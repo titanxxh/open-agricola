@@ -77,6 +77,7 @@ export async function migratePostgres(db: PostgresDatabase): Promise<void> {
     migrations.push(reclaimUnreachableRecovery)
     await movePrereleaseMigrationVersions(db)
     migrations.push('9047-prerelease-sessions.sql')
+    migrations.push('9048-team-room-members.sql')
     migrations.push('9050-prerelease-handoff-receipts.sql')
     for (const [index, migration] of migrations.entries()) {
       const version = typeof migration === 'string' && migration !== 'schema.sql'

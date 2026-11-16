@@ -33,6 +33,7 @@ export type CardMeta = {
   alsoCountsAs?: string[]
   enablesPalisades?: boolean
   implemented?: boolean
+  palisadeTargetFarmPolicy?: 'own'
   artUrl?: string
   scanDeck?: 'L' | 'X' | 'legendairy-forest'
   scanNumber?: string
