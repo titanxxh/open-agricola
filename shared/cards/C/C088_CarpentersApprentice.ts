@@ -1,3 +1,4 @@
+import { resolveBuildPlayers } from '../../actions/helpers/build-players'
 import { defineOccupationCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { Trade } from '../../contract/types'
@@ -32,7 +33,9 @@ const stablesCostListener: CardListenerRegistration = {
     if (totalBuilt <= 0) return
     const unitCost = context.params?.stableUnitCost as Partial<Record<'wood', number>> | undefined
     if ((unitCost?.wood ?? 0) <= 0) return
-    const before = getStableCountForCards(context.player)
+    const build = resolveBuildPlayers(context)
+    if (!build) return
+    const before = getStableCountForCards(build.farmOwner)
     const after = before + totalBuilt
     let discounted = 0
     if (before < 3 && after >= 3) discounted += 1
@@ -63,8 +66,10 @@ const fenceCostListener: CardListenerRegistration = {
     const newFenceEdges = context.params?.newFenceEdges as string[] | undefined
     const buildingNow = newFenceEdges?.length ?? 0
     if (buildingNow <= 0) return
-    const before = getOwnOrdinaryFenceCount(context.player)
-    const buildLimit = getOwnOrdinaryFenceBuildLimit(context.player)
+    const build = resolveBuildPlayers(context)
+    if (!build) return
+    const before = getOwnOrdinaryFenceCount(build.farmOwner)
+    const buildLimit = getOwnOrdinaryFenceBuildLimit(build.farmOwner)
     const start = before + 1
     const end = before + buildingNow
     const free = Math.max(0, Math.min(end, buildLimit) - Math.max(start, 13) + 1)

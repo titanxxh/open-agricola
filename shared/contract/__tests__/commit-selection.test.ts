@@ -13,7 +13,6 @@ describe('parseCommitSelectionPayload', () => {
 
   it.each([
     [null],
-    [{ marketplaceTransfers: [{ resource: 'wood', direction: 'give', teammatePlayerId: 'p2', amount: 1 }] }],
     [{}],
     [{ specialStable: undefined }],
     [{ edges: ['H-0-0'], extraWood: 0 }],

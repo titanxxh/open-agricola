@@ -97,6 +97,7 @@ export type CardDefinition = {
   }[]
   mustBePlayedViaMajorImprovementAction?: boolean
   enablesPalisades?: boolean
+  palisadeTargetFarmPolicy?: 'own'
   alsoCountsAs?: CardType[]
   cardField?: {
     allowedCrops: readonly FieldCrop[]

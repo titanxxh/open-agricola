@@ -6,6 +6,7 @@ import { isFourPointCategory } from '../helpers/scoring-categories'
 const CARD_ID = 'E127_DiligentFarmer'
 
 const FREE_SINGLE_ROOM_CONTEXT = {
+  targetFarmPolicy: 'own',
   maxRooms: 1,
   exactCost: { max: 1 },
   trueAction: false,
