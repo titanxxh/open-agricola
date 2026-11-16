@@ -248,6 +248,7 @@ const restoreTreeFromCursor = (cursors: NodeCursor[]): EngineNode | null => {
         }
         action.beforePhaseResolved = data.beforePhaseResolved === true
         action.bodyStarted = data.bodyStarted === true
+        action.farmTargetSelection = data.farmTargetSelection === true
         action.selectedBranchChoice = typeof data.selectedBranchChoice === 'string' ? data.selectedBranchChoice : undefined
         action.emittedRequest = data.emittedRequest as InteractionRequest | undefined
         action.deferredHostResult = data.deferredHostResult as ActionExecutionResult | undefined

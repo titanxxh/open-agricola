@@ -1,9 +1,11 @@
 import { isFieldCrop } from '../field-crops'
 import type { FieldCrop } from '../field-crops'
+import { readMarketplaceTransfers, type MarketplaceTransfer } from '../marketplace'
 import type { FarmTilePosition, Resource, ResourceBatchExchangePayload } from '../types'
 import { isFenceEdges, isFenceSources } from './farm-selection'
 
 export type CommitSelectionPayload = {
+  marketplaceTransfers?: MarketplaceTransfer[]
   cancel?: boolean
   positions?: FarmTilePosition[]
   cardIds?: string[]
@@ -28,6 +30,7 @@ const isCrop = (value: unknown): boolean => isPosition(value)
   && isFieldCrop((value as { crop?: unknown }).crop)
 
 const fieldValidators: Record<keyof CommitSelectionPayload, (value: unknown) => boolean> = {
+  marketplaceTransfers: value => readMarketplaceTransfers(value) !== undefined,
   cancel: value => value === true,
   positions: isPositions,
   cardIds: value => Array.isArray(value) && value.every(id => typeof id === 'string'),

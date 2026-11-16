@@ -308,6 +308,7 @@ export type CardEffect = {
   modifySowAmount?: (context: SowAmountContext) => SowAmountModifier | undefined
   computeLockedFarmTiles?: (player: PlayerState) => FarmTilePosition[]
   getSpecialStablePositions?: (state: GameState, player: PlayerState) => FarmTilePosition[]
+  specialStableTargetFarmPolicy?: 'own'
   applySpecialStable?: (state: GameState, player: PlayerState, position: FarmTilePosition) => boolean
   getBuiltSpecialStables?: (player: PlayerState) => FarmTilePosition[]
   returnSpecialStable?: (player: PlayerState, position: FarmTilePosition) => boolean
@@ -1011,19 +1012,21 @@ export const collectBuiltSpecialStables = (
 
 export const collectSpecialStablePositions = (
   state: GameState,
-  player: PlayerState,
+  builder: PlayerState,
+  farmOwner: PlayerState,
 ): SpecialStableCandidate[] => {
   const allCards = [
-    ...player.improvements,
-    ...player.minorPlayed,
-    ...player.occupationPlayed,
+    ...builder.improvements,
+    ...builder.minorPlayed,
+    ...builder.occupationPlayed,
   ]
   const candidates: SpecialStableCandidate[] = []
   for (const cardId of allCards) {
     const effect = getCardEffect(cardId)
     if (!effect?.getSpecialStablePositions) continue
+    if (effect.specialStableTargetFarmPolicy === 'own' && builder.id !== farmOwner.id) continue
     try {
-      for (const position of effect.getSpecialStablePositions(state, player)) {
+      for (const position of effect.getSpecialStablePositions(state, farmOwner)) {
         candidates.push({ position, sourceCardId: cardId })
       }
     } catch (err) {
@@ -1039,19 +1042,21 @@ export const collectSpecialStablePositions = (
 
 export const applySpecialStableAt = (
   state: GameState,
-  player: PlayerState,
+  builder: PlayerState,
+  farmOwner: PlayerState,
   position: FarmTilePosition,
 ): { sourceCardId: string } | null => {
   const allCards = [
-    ...player.improvements,
-    ...player.minorPlayed,
-    ...player.occupationPlayed,
+    ...builder.improvements,
+    ...builder.minorPlayed,
+    ...builder.occupationPlayed,
   ]
   for (const cardId of allCards) {
     const effect = getCardEffect(cardId)
     if (!effect?.applySpecialStable) continue
+    if (effect.specialStableTargetFarmPolicy === 'own' && builder.id !== farmOwner.id) continue
     try {
-      if (effect.applySpecialStable(state, player, position)) {
+      if (effect.applySpecialStable(state, farmOwner, position)) {
         return { sourceCardId: cardId }
       }
     } catch (err) {
