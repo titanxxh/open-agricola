@@ -1,4 +1,5 @@
 import { setImmediate as nextTurn } from 'node:timers/promises'
+import type { TeamResultArchive } from '../../shared/contract/team'
 import type { PostgresDatabase as Database } from '../database/postgres'
 import { prereleaseArchiveExpired } from './prerelease-archive-retention'
 import type { CustomCardDef } from '../../shared/contract/protocol/game.ts'
@@ -38,6 +39,7 @@ type ReplayParticipantRow = {
   player_index: number
   display_name: string
   name_is_default: number
+  team_index: number | null
 }
 
 type ReplaySegmentRow = {
@@ -250,11 +252,11 @@ export const readReplayParticipants = async (
   db: StoreDatabase,
   roomId: string,
 ): Promise<ReplayParticipant[]> => ((await db.prepare(`
-  SELECT player_index, display_name, name_is_default
+  SELECT player_index, display_name, name_is_default, team_index
   FROM game_result_players
   WHERE room_id = ?
   UNION ALL
-  SELECT player_index, display_name, name_is_default
+  SELECT player_index, display_name, name_is_default, NULL AS team_index
   FROM game_termination_players
   WHERE room_id = ?
   ORDER BY player_index
@@ -262,7 +264,17 @@ export const readReplayParticipants = async (
   playerIndex: participant.player_index,
   displayName: participant.display_name,
   ...(participant.name_is_default === 1 ? { nameIsDefault: true } : {}),
+  ...(participant.team_index !== null ? { teamIndex: participant.team_index } : {}),
 }))
+
+const readReplayTeam = async (db: StoreDatabase, roomId: string): Promise<TeamResultArchive | null> => {
+  const row = await db.prepare('SELECT team_mode, team_scoring, team_scores FROM game_results WHERE room_id = ?').get<{
+    team_mode: TeamResultArchive['mode'] | null; team_scoring: TeamResultArchive['scoring'] | null; team_scores: TeamResultArchive['scores'] | null
+  }>(roomId)
+  return row?.team_mode && row.team_scoring && row.team_scores
+    ? { mode: row.team_mode, scoring: row.team_scoring, scores: row.team_scores }
+    : null
+}
 
 export class ReplayStore {
   private readonly db: StoreDatabase
@@ -362,6 +374,8 @@ export class ReplayStore {
     continueRead(signal)
     const participants = await readReplayParticipants(this.db, roomId)
     continueRead(signal)
+    const team = await readReplayTeam(this.db, roomId)
+    continueRead(signal)
     let steps: ReplayStepSummary[]
     try {
       steps = ((await this.db.prepare(`
@@ -427,6 +441,7 @@ export class ReplayStore {
       lastStepNo: header.latestStepNo,
       missingPrefix: header.missingPrefix,
       participants,
+      ...(team ? { team } : {}),
       segments,
       steps,
       corruptRanges,
