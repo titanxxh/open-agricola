@@ -1,3 +1,5 @@
+import { PrereleaseBoundary } from '../app/PrereleaseBoundary'
+import { isPrereleaseClient } from '../services/prerelease-runtime'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { AppErrorBoundary } from '../app/AppErrorBoundary'
@@ -17,11 +19,11 @@ export async function initializeWorkshopGame(root: HTMLElement): Promise<void> {
   const manifest = await loadLanguageManifest()
   const saved = readStoredLocale()
   const locale = manifest.languages.find(language => language.id === saved)?.id ?? manifest.defaultLocale
-  await Promise.all([loadFullLanguage(locale), loadCardsManifest()])
+  await Promise.all([loadFullLanguage(locale), isPrereleaseClient() ? undefined : loadCardsManifest()])
   createRoot(root).render(
     <StrictMode>
       <AppErrorBoundary fallback={<StandaloneLink />}>
-        <LocaleProvider><AuthProvider><WorkshopGame /></AuthProvider></LocaleProvider>
+        <LocaleProvider><PrereleaseBoundary><AuthProvider><WorkshopGame /></AuthProvider></PrereleaseBoundary></LocaleProvider>
       </AppErrorBoundary>
     </StrictMode>,
   )

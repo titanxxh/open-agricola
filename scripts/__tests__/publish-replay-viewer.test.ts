@@ -37,9 +37,10 @@ describe('publishReplayViewer', () => {
     const target = join(root, 'published')
     const first = publishReplayViewer(target, createStaging(root))
 
-    expect(loadReplayViewerBuild(target, first.buildId)).not.toBeNull()
-    const manifest = JSON.parse(readFileSync(join(target, first.buildId, 'manifest.json'), 'utf8'))
-    expect(manifest.replayPackageVersion).toBe(1)
+    expect(JSON.parse(readFileSync(join(first.directory, 'manifest.json'), 'utf8'))).toMatchObject({
+      replayPackageVersion: 1, bridge: { protocolVersion: 1, replaySchemaVersions: [1] },
+    })
+    expect(loadReplayViewerBuild(target, first.buildId)?.bridge).toEqual({ protocolVersion: 1, replaySchemaVersions: [1] })
     expect(readdirSync(target)).toEqual([first.buildId])
 
     const second = publishReplayViewer(target, createStaging(root))

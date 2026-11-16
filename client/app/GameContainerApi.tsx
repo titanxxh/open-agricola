@@ -1,4 +1,6 @@
 import { BoardAppearance } from '../components/board/landscape/BoardAppearance'
+import { PublicSandboxAccess, pausePublicSandbox, PUBLIC_SANDBOX_PAUSED_EVENT } from '../local-sandbox/public-access'
+import { isPrereleaseClient } from '../services/prerelease-runtime'
 import { PublicOpeningProgress } from './PublicOpeningProgress'
 import { GameEndControls } from './GameEndControls'
 import type { RoomColorErrorCode } from '../../shared/contract/protocol/ws'
@@ -239,6 +241,8 @@ const useTransportSetup = (
         setLocalTransport(transport)
         setLocalReady(true)
       } catch (err) {
+        transport.destroy()
+        if (isPrereleaseClient()) pausePublicSandbox()
         console.error('[local-sandbox] failed to start:', err)
         const error = err instanceof Error ? err.message : String(err)
         sandboxStatus.failed(error)
@@ -427,6 +431,16 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
   const lockedViewPlayerId = requestedPlayerId
   const { locale } = useLocale()
   const { user } = useAuth()
+  const [publicSandboxPaused, setPublicSandboxPaused] = useState(false)
+  useEffect(() => {
+    if (!isPrereleaseClient() || isWsMode) return
+    const pause = () => setPublicSandboxPaused(true)
+    window.addEventListener(PUBLIC_SANDBOX_PAUSED_EVENT, pause)
+    const config = readLocalSandboxConfig(user?.id ?? 'anon')
+    const access = !isLocalMode && config?.publicInputs ? new PublicSandboxAccess(config.publicInputs) : undefined
+    if (access) void access.start().catch(pausePublicSandbox)
+    return () => { access?.stop(); window.removeEventListener(PUBLIC_SANDBOX_PAUSED_EVENT, pause) }
+  }, [isWsMode, isLocalMode, user?.id])
   const { connectedPlayerIndexes, transport, wsStatus, lastReadyStatus, isWs, isReady, wsTransport, recoveryNotice, clearRecoveryNotice, roomColorError, changePlayerColor } = useTransportSetup(
     requestedPlayerId,
     user?.displayNameIsDefault ? undefined : user?.displayName,
@@ -1784,6 +1798,8 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
       </div>
     )
   }
+
+  if (publicSandboxPaused) return <main role="alert"><p>{t(locale, 'platform.publicSandboxPaused')}</p><button type="button" onClick={() => window.location.reload()}>{t(locale, 'platform.retry')}</button></main>
 
   if (!hasGameView) {
     const fetchPhase =
