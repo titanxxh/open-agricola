@@ -1,3 +1,5 @@
+import { browserApiFetch } from '../services/browser-api'
+import { isPrereleaseClient } from '../services/prerelease-runtime'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CompletedGameContextDescriptor, TerminatedGameContextDescriptor } from '../../shared/contract/protocol/game-context'
 import type {
@@ -79,7 +81,8 @@ const loadV1Manifest = async (
   replay: NonNullable<CompletedGameContextDescriptor['replay']>,
   signal: AbortSignal,
 ): Promise<ReplayManifest> => {
-  const response = await fetch(
+  const read = isPrereleaseClient() ? browserApiFetch : fetch
+  const response = await read(
     `${API_BASE}/api/v1/replays/${encodeURIComponent(roomId)}/manifest`,
     { credentials: 'omit', signal },
   )
@@ -87,7 +90,7 @@ const loadV1Manifest = async (
   if (!manifest.ok) throw new Error('replay_manifest_unavailable')
   const link = linkedAnchor()
   if (!link) return manifest
-  const anchorResponse = await fetch(
+  const anchorResponse = await read(
     `${API_BASE}/api/v1/replays/${encodeURIComponent(roomId)}/anchors/${link.stepNo}?frame=${link.frameHash}`,
     { credentials: 'omit', signal },
   )
