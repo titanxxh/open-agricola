@@ -1,3 +1,4 @@
+import type { PublicSandboxInputs, PublicSandboxWorkerLease } from '../../shared/contract/public-sandbox'
 import type { CardEdition, ClassicAdmissionErrorCode, ClassicPoolShortfall } from '../../shared/contract/card-edition'
 import type { OutcomeRehearsalCommand, OutcomeRehearsalOffer, OutcomeRehearsalUpdate } from '../../shared/contract/protocol/outcome-rehearsal'
 import type { GameSyncPayload } from '../../shared/contract/protocol/game.ts'
@@ -49,10 +50,10 @@ export type LocalSnapshot = {
 }
 
 export type LocalSandboxRequest =
-  | { id: number; kind: 'init'; config: LocalGameConfig; viewer: ViewerSpec }
-  | { id: number; kind: 'restore'; persisted: PersistedLocalGame; viewer: ViewerSpec }
-  | { id: number; kind: 'rehearse'; playerIndex: number; input: LocalRehearsalInput; viewer: ViewerSpec }
-  | { id: number; kind: 'call'; method: string; args: unknown[]; viewer: ViewerSpec }
+  | { admission?: PublicSandboxWorkerLease; id: number; kind: 'init'; config: LocalGameConfig; viewer: ViewerSpec }
+  | { admission?: PublicSandboxWorkerLease; id: number; kind: 'restore'; persisted: PersistedLocalGame; viewer: ViewerSpec }
+  | { admission?: PublicSandboxWorkerLease; id: number; kind: 'rehearse'; playerIndex: number; input: LocalRehearsalInput; viewer: ViewerSpec }
+  | { admission?: PublicSandboxWorkerLease; id: number; kind: 'call'; method: string; args: unknown[]; viewer: ViewerSpec }
 
 export type LocalSandboxResponse =
   | { kind: 'ready'; origin?: string }

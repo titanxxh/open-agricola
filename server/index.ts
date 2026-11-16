@@ -112,6 +112,8 @@ import {
 } from './bug-report/bug-report-store.ts'
 import { GitHubIssueClient } from './bug-report/github-issue-client.ts'
 import { applyReplayRemovalLedger } from './game/replay-removal.ts'
+import { listEndedGames } from './game/prerelease-archive-retention'
+import { collectPrereleaseArchives } from './game/prerelease-archive-cleanup'
 import { adminTakedownCard, markBuiltInMergedCards, reconcilePendingMerges } from './workshop-drafts.ts'
 import { ALL_CARD_IMPLS } from '../shared/cards/register-all.ts'
 import { createFrontendHosting } from './frontend-hosting'
@@ -195,6 +197,7 @@ await initializeDatabase()
 }
 if (process.env.NODE_ENV !== 'test') {
   await applyReplayRemovalLedger(getDb(), { resources: getResources() })
+  await collectPrereleaseArchives(getDb(), getResources(), process.env.REPLAY_VIEWER_BUILD_ID ?? '')
 }
 
 const directory = new RoomDirectory(getDb())
@@ -458,6 +461,12 @@ const replayPackageTimer = setNonOverlappingInterval(
   error => { console.error('[replay-package] scheduling deferred', error) },
 )
 replayPackageTimer.unref()
+const prereleaseArchiveCleanupTimer = process.env.RELEASE_CHANNEL === 'prerelease' ? setNonOverlappingInterval(
+  () => tasks.run(() => collectPrereleaseArchives(getDb(), getResources(), process.env.REPLAY_VIEWER_BUILD_ID ?? '')),
+  60_000,
+  error => console.error('[storage] prerelease archive cleanup pending', error),
+) : undefined
+prereleaseArchiveCleanupTimer?.unref()
 
 const bugReportDeliveryTimer = setNonOverlappingInterval(
   () => tasks.run(async () => {
@@ -532,6 +541,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     return
   }
 
+  if (await handlePrereleasePublicSandbox(req, res)) return
   if (await handleCommunityQr(req, res)) return
   if (await handleWhatsNew(req, res)) return
   if (await handlePrereleaseLifecycle(req, res)) return
@@ -1080,14 +1090,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
 
   if (req.method === 'GET' && req.url === '/api/lobby/ended-games') {
     if (!requestUser) { sendJson(res, 401, { ok: false, error: 'Not authenticated' }); return }
-    const games = await getDb().prepare(`
-      SELECT g.room_id AS id, 'completed' AS outcome, g.finished_at AS ended_at
-      FROM game_results g JOIN game_result_players p USING(room_id) WHERE p.user_id=?
-      UNION
-      SELECT t.room_id AS id, 'terminated' AS outcome, t.ended_at
-      FROM game_terminations t JOIN game_termination_players p USING(room_id) WHERE p.user_id=?
-      ORDER BY ended_at DESC LIMIT 20
-    `).all(requestUser.id, requestUser.id)
+    const games = await listEndedGames(getDb(), requestUser.id)
     sendJson(res, 200, { ok: true, games })
     return
   }
@@ -1165,6 +1168,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     bugReportRuntime,
     requestUser,
     requestUser ? isAdmin(requestUser.username) : false,
+    { db: getDb() },
   )) return
 
   sendJson(res, 404, { error: 'Not found' })
@@ -1179,6 +1183,7 @@ const shutdown = installShutdownHandlers({
       closed = http.stop()
       void tasks.run(() => prereleaseSessions?.close())
       clearInterval(sessionCleanupTimer)
+      if (prereleaseArchiveCleanupTimer) clearInterval(prereleaseArchiveCleanupTimer)
       clearInterval(invalidationTimer)
       clearInterval(bugReportDeliveryTimer)
       if (pushTimer) clearInterval(pushTimer)
