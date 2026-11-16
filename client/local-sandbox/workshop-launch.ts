@@ -1,3 +1,4 @@
+import { prereleaseStorageKey } from '../services/prerelease-runtime'
 import type { LocalCardInput, LocalGameConfig } from './protocol.ts'
 
 const STASH_KEY = 'open-agricola-local-sandbox-config'
@@ -58,16 +59,16 @@ export const buildLocalGameConfig = (
 })
 
 export const stashLocalSandboxConfig = (config: LocalGameConfig, ownerKey: string): void => {
-  sessionStorage.setItem(STASH_KEY, JSON.stringify({ owner: ownerKey, config }))
+  sessionStorage.setItem(prereleaseStorageKey(STASH_KEY), JSON.stringify({ owner: ownerKey, config }))
 }
 
 export const readLocalSandboxConfig = (ownerKey: string): LocalGameConfig | null => {
   try {
-    const raw = sessionStorage.getItem(STASH_KEY)
+    const raw = sessionStorage.getItem(prereleaseStorageKey(STASH_KEY))
     if (!raw) return null
     const parsed = JSON.parse(raw) as { owner?: string; config?: LocalGameConfig }
     if (parsed.owner !== ownerKey || !parsed.config) {
-      sessionStorage.removeItem(STASH_KEY)
+      sessionStorage.removeItem(prereleaseStorageKey(STASH_KEY))
       return null
     }
     return parsed.config

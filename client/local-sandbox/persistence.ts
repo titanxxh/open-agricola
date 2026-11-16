@@ -1,3 +1,4 @@
+import { prereleaseStorageKey } from '../services/prerelease-runtime'
 import { LOCAL_SANDBOX_SCHEMA_VERSION, type PersistedLocalGame } from './protocol.ts'
 
 const DB_NAME = 'open-agricola-local-sandbox'
@@ -84,7 +85,7 @@ export class IndexedDbGameStore implements LocalGameStore {
 }
 
 export const openLocalGameStore = (ownerKey = 'anon'): LocalGameStore => {
-  const slotKey = `current:${ownerKey}`
+  const slotKey = prereleaseStorageKey(`current:${ownerKey}`)
   return typeof indexedDB === 'undefined' ? new MemoryGameStore() : new IndexedDbGameStore(slotKey)
 }
 
