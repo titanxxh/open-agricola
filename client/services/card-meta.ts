@@ -1,3 +1,5 @@
+import { resourceFetch } from './resource-fetch'
+import { assertPrereleaseAccess, isPrereleaseClient } from './prerelease-runtime'
 import {
   getCustomCardMetadata,
   getCustomCardMetadataRevision,
@@ -58,9 +60,9 @@ const fetchCardsManifest: CardsManifestSource = () => {
     (typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL) || '/'
   const normalised = base.endsWith('/') ? base : `${base}/`
   const sha256: string | undefined = import.meta.env.VITE_CARDS_MANIFEST_SHA256
-  if (!sha256) return fetch(`${normalised}cards-manifest.json`, { cache: 'no-cache' })
+  if (!sha256) return resourceFetch(`${normalised}cards-manifest.json`, { cache: 'no-cache' })
   if (!/^[a-f0-9]{64}$/.test(sha256)) return Promise.reject(new Error('Invalid cards manifest fingerprint'))
-  return fetchVerifiedResource(`${normalised}cards-manifest.${sha256}.json`, sha256)
+  return fetchVerifiedResource(`${normalised}cards-manifest.${sha256}.json`, sha256, {}, resourceFetch)
 }
 
 type ManifestLoad = {
@@ -71,6 +73,10 @@ type ManifestLoad = {
 
 let current: ManifestLoad | null = null
 
+const assertManifestReadable = (): void => {
+  if (isPrereleaseClient()) assertPrereleaseAccess()
+}
+
 export const getCardMetadataSnapshot = () => ({
   manifest: current?.value,
   customRevision: getCustomCardMetadataRevision(),
@@ -80,7 +86,12 @@ export const hasCardsManifest = (): boolean => current?.value != null
 
 export const loadCardsManifest = (source?: CardsManifestSource): Promise<Record<string, CardMeta>> => {
   if (current && (source === undefined || current.source === source)) {
-    return current.value ? Promise.resolve(current.value) : current.promise
+    const cached = current.value
+    if (cached) return Promise.resolve().then(() => {
+      assertManifestReadable()
+      return cached
+    })
+    return current.promise
   }
   const load: ManifestLoad = { source: source ?? fetchCardsManifest, value: null, promise: Promise.resolve({}) }
   current = load
@@ -98,6 +109,7 @@ export const loadCardsManifest = (source?: CardsManifestSource): Promise<Record<
       for (const [id, entry] of Object.entries(payload)) {
         if (entry?.meta) flat[id] = entry.meta
       }
+      assertManifestReadable()
       load.value = flat
       return flat
     })
