@@ -4,6 +4,7 @@ import type { CropStack } from '../contract/types'
 type CropType = CropStack['kind']
 
 export type PromptKey =
+  | 'ui.marketplace.prompt'
   | 'ui.interactionAnimalReorg'
   | 'ui.confirmNextPlayer'
   | 'ui.confirmPlayerSwitch'
@@ -15,6 +16,7 @@ export type PromptKey =
   | 'ui.interactionSelectReplacement'
   | 'ui.interactionOptionalAction'
   | 'ui.interactionEngineBlocked'
+  | 'ui.targetFarm.prompt'
   | 'ui.interactionBeforeAnytime'
   | 'ui.interactionIndividualFoodCost'
   | 'ui.interactionPlow' | 'ui.interactionPlowSelect'

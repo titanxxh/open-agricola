@@ -24,6 +24,7 @@ export class ActionNode extends BaseNode {
   public resolvedReplacement?: { actionId: string; sourceCard?: string }
   public beforePhaseResolved = false
   public bodyStarted = false
+  public farmTargetSelection = true
   public selectedBranchChoice?: string
   public internalHostNodeId?: string
   public internalResultKey?: string
@@ -98,6 +99,7 @@ export class ActionNode extends BaseNode {
       resolvedReplacement: this.resolvedReplacement,
       beforePhaseResolved: this.beforePhaseResolved,
       bodyStarted: this.bodyStarted,
+      farmTargetSelection: this.farmTargetSelection,
       selectedBranchChoice: this.selectedBranchChoice,
       emittedRequest: this.emittedRequest,
       internalHostNodeId: this.internalHostNodeId,
