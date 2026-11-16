@@ -1,4 +1,6 @@
 import { useSyncExternalStore } from 'react'
+import { PrereleaseBoundary } from './app/PrereleaseBoundary'
+import { PrereleaseBanner } from './app/PrereleaseBanner'
 import { AuthProvider } from './contexts/AuthProvider'
 import { LocaleProvider } from './contexts/LocaleProvider'
 import { AppErrorBoundary } from './app/AppErrorBoundary'
@@ -14,11 +16,13 @@ function App() {
   const reloadRequired = useSyncExternalStore(subscribeBrowserReload, getBrowserReloadRequired)
   return (
     <LocaleProvider>
-      {reloadRequired ? <AppLoadFailure /> : <GameContextRouter>
-        <AppErrorBoundary fallback={<AppLoadFailure />}>
-          <AuthProvider><InboxProvider><WebPushClickRouter /><PageRouter /></InboxProvider></AuthProvider>
-        </AppErrorBoundary>
-      </GameContextRouter>}
+      {reloadRequired ? <><PrereleaseBanner /><AppLoadFailure /></> : <PrereleaseBoundary>
+        <GameContextRouter>
+          <AppErrorBoundary fallback={<AppLoadFailure />}>
+            <AuthProvider><InboxProvider><WebPushClickRouter /><PageRouter /></InboxProvider></AuthProvider>
+          </AppErrorBoundary>
+        </GameContextRouter>
+      </PrereleaseBoundary>}
     </LocaleProvider>
   )
 }
