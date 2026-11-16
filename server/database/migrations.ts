@@ -27,6 +27,19 @@ async function lockMigration(db: PostgresDatabase): Promise<void> {
   await db.prepare('SELECT pg_advisory_xact_lock(962, hashtext(?))').get(row.schema)
 }
 
+async function movePrereleaseMigrationVersions(db: PostgresDatabase): Promise<void> {
+  const row = await db.prepare(`
+    SELECT to_regclass('prerelease_external_identities') IS NOT NULL AS prerelease,
+      to_regclass('web_push_bindings') IS NOT NULL AS web_push,
+      EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'rooms' AND column_name = 'card_edition') AS card_edition,
+      EXISTS (SELECT 1 FROM postgres_schema_migrations WHERE version = 9047) AS moved,
+      EXISTS (SELECT 1 FROM postgres_schema_migrations WHERE version = 47) AS legacy
+  `).get<{ prerelease: boolean; web_push: boolean; card_edition: boolean; moved: boolean; legacy: boolean }>()
+  if (!row?.prerelease || row.moved || !row.legacy) return
+  if (row.web_push || row.card_edition) throw new Error('Prerelease migration versions 47-50 are ambiguous; restore the database from its backup')
+  await db.exec('UPDATE postgres_schema_migrations SET version = version + 9000 WHERE version IN (47, 48, 50)')
+}
+
 export async function migratePostgres(db: PostgresDatabase): Promise<void> {
   await db.transaction(async () => {
     await lockMigration(db)
@@ -62,8 +75,13 @@ export async function migratePostgres(db: PostgresDatabase): Promise<void> {
     migrations.push('054-replay-packages.sql')
     migrations.push(clearStoredUndoHistory)
     migrations.push(reclaimUnreachableRecovery)
+    await movePrereleaseMigrationVersions(db)
+    migrations.push('9047-prerelease-sessions.sql')
+    migrations.push('9050-prerelease-handoff-receipts.sql')
     for (const [index, migration] of migrations.entries()) {
-      const version = index + 1
+      const version = typeof migration === 'string' && migration !== 'schema.sql'
+        ? Number.parseInt(migration.slice(0, migration.indexOf('-')), 10)
+        : index + 1
       if (await db.prepare('SELECT version FROM postgres_schema_migrations WHERE version = ?').get(version)) continue
       if (typeof migration === 'string') await db.exec(readFileSync(join(import.meta.dirname, migration), 'utf8'))
       else await migration(db)
