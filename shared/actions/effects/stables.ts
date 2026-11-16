@@ -20,6 +20,8 @@ import { stableWoodCost } from './fencing'
 import { canExecuteWithCostPreview } from '../helpers/cost-preview'
 import { PaymentSolver, describePaymentEffectPreview } from '../payment'
 import { buildInternalPayChild } from '../helpers/pay-child'
+import { resolveBuildPlayers } from '../helpers/build-players'
+import { candidateBuildFarmPlayers, withTargetFarm } from '../helpers/target-farm'
 import { playerBoard } from '../../domain'
 import {
   collectLockedFarmTileKeys,
@@ -108,11 +110,13 @@ const validateStablePlacement = (
   ctx: ActionMutationContext,
   stables: FarmTilePosition[],
 ): ActionExecutionResult | undefined => {
-  const lockedKeys = collectLockedFarmTileKeys(ctx.player)
-  const idx = ctx.state.players.indexOf(ctx.player)
+  const roles = resolveBuildPlayers(ctx)
+  if (!roles) return { type: 'fail', errorKey: 'log.buildStableFail' }
+  const lockedKeys = collectLockedFarmTileKeys(roles.farmOwner)
+  const idx = ctx.state.players.indexOf(roles.farmOwner)
   const validated = playerBoard(ctx.state, idx).farmyard.canBuildStable(stables, lockedKeys)
   if (!validated.ok) return { type: 'fail', errorKey: validated.code ?? 'log.buildStableFail' }
-  if (!isWithinStableZoneFilter(ctx.player, stables, ctx.actionContext)) {
+  if (!isWithinStableZoneFilter(roles.farmOwner, stables, ctx.actionContext)) {
     return { type: 'fail', errorKey: 'log.buildStableFail' }
   }
   return undefined
@@ -121,10 +125,11 @@ const validateStablePlacement = (
 const resolveStableTotalCost = (
   actionContext: Record<string, unknown> | undefined,
   count: number,
+  partner = false,
 ) => {
   if (!isWithinStableMax(actionContext, count)) return null
   return PaymentSolver.resolveUnitCostWithDelta(
-    { wood: stableWoodCost },
+    { wood: partner && !readCostOverride(actionContext) ? 3 : stableWoodCost },
     PaymentSolver.readExactCost(actionContext),
     readStableCostDelta(actionContext),
     count,
@@ -144,8 +149,10 @@ const resolveStableTotalCostWithDiscount = (
 ): StableCostResolution | null => {
   const { state, player } = context
   const actionContext = readStableActionContext(context)
-  const baseCost = resolveStableTotalCost(actionContext, totalUnits)
-  const unitCost = resolveStableTotalCost(actionContext, 1)
+  const roles = resolveBuildPlayers({ state, player, actionContext })
+  const partner = roles !== undefined && roles.builder.id !== roles.farmOwner.id
+  const baseCost = resolveStableTotalCost(actionContext, totalUnits, partner)
+  const unitCost = resolveStableTotalCost(actionContext, 1, partner)
   if (!baseCost || !unitCost) return null
   const adjustments = collectFarmChoiceCostAdjustments(requireActionHookRegistry(context.actionHooks), state, player, 'stables', {
     ...context.params,
@@ -179,11 +186,14 @@ const buildStableFarmSelection = (
 ) => {
   const { state, player } = context
   const actionContext = readStableActionContext(context)
+  const roles = resolveBuildPlayers({ state, player, actionContext })
+  if (!roles) return undefined
+  const { farmOwner } = roles
   const zoneFilter = actionContext?.zoneFilter
   const max = actionContext?.max
-  const reserve = getAvailableStableSupplyCount(state, player, readFutureStableId(actionContext))
+  const reserve = getAvailableStableSupplyCount(state, farmOwner, readFutureStableId(actionContext))
   const selectionMax = typeof max === 'number' ? Math.min(max, reserve) : reserve
-  const idx = state.players.indexOf(player)
+  const idx = state.players.indexOf(farmOwner)
   let affordableMax = 0
   for (let count = 1; count <= selectionMax; count += 1) {
     const resolution = resolveStableTotalCostWithDiscount(context, count)
@@ -200,19 +210,32 @@ const buildStableFarmSelection = (
   if (farm.farmType !== 'stable') return farm
   farm.maxSelections = Math.min(farm.selectableTiles.length, affordableMax)
   const specialStablePositions = isSpecialStableEntry(actionContext)
-    ? collectSpecialStablePositions(state, player).map((c) => c.position)
+    ? collectSpecialStablePositions(state, player, farmOwner).map((c) => c.position)
     : []
   return specialStablePositions.length > 0 ? { ...farm, specialStablePositions } : farm
 }
 
 const isStableStructurallyPossible = (context: ActionAvailabilityContext): boolean => {
-  return getAvailableStableSupplyCount(context.state, context.player,
+  const actionContext = readStableActionContext(context)
+  if (actionContext?.targetFarmPlayerId === undefined && context.state.team?.configuration.cooperationRules) {
+    return candidateBuildFarmPlayers({ ...context, actionContext }).some(farmOwner => isStableStructurallyPossible({
+      ...context, actionContext: withTargetFarm(actionContext, farmOwner.id),
+    }))
+  }
+  const roles = resolveBuildPlayers({ ...context, actionContext: readStableActionContext(context) })
+  return roles !== undefined && getAvailableStableSupplyCount(context.state, roles.farmOwner,
     readFutureStableId(readStableActionContext(context))) > 0
 }
 
 const canExecuteStableCostPreview = (
   context: ActionAvailabilityContext,
 ): boolean => {
+  const actionContext = readStableActionContext(context)
+  if (actionContext?.targetFarmPlayerId === undefined && context.state.team?.configuration.cooperationRules) {
+    return candidateBuildFarmPlayers({ ...context, actionContext }).some(farmOwner => canExecuteStableCostPreview({
+      ...context, actionContext: withTargetFarm(actionContext, farmOwner.id),
+    }))
+  }
   if (!isStableStructurallyPossible(context)) return false
   const farm = buildStableFarmSelection(context)
   if (!farm || farm.farmType !== 'stable') return false
@@ -225,7 +248,8 @@ const stablesCostPreview: ActionCostPreview = {
   isStructurallyPossible: isStableStructurallyPossible,
   getBaseCost: (context) => {
     const actionContext = readStableActionContext(context)
-    return resolveStableTotalCost(actionContext, 1) ?? {}
+    const roles = resolveBuildPlayers({ ...context, actionContext })
+    return resolveStableTotalCost(actionContext, 1, roles !== undefined && roles.builder.id !== roles.farmOwner.id) ?? {}
   },
   canExecute: canExecuteStableCostPreview,
 }
@@ -248,9 +272,11 @@ const finalizeStables = (
   paymentChoice: string | undefined,
   specialStable: FarmTilePosition | undefined,
 ): ActionExecutionResult => {
-  const { player } = ctx
+  const roles = resolveBuildPlayers(ctx)
+  if (!roles) return { type: 'fail', errorKey: 'log.buildStableFail', recoverable: true }
+  const { builder, farmOwner } = roles
   const totalUnits = stables.length + (specialStable ? 1 : 0)
-  if (totalUnits > getAvailableStableSupplyCount(ctx.state, player, readFutureStableId(ctx.actionContext))) {
+  if (totalUnits > getAvailableStableSupplyCount(ctx.state, farmOwner, readFutureStableId(ctx.actionContext))) {
     return { type: 'fail', errorKey: 'log.buildStableFail' }
   }
   const placementError = stables.length > 0 ? validateStablePlacement(ctx, stables) : undefined
@@ -261,7 +287,7 @@ const finalizeStables = (
   )
   if (!costResolution) return { type: 'fail', errorKey: 'log.buildStableFail' }
   const payment = PaymentSolver.resolveTypedFlatPaymentSelection(
-    player,
+    builder,
     costResolution.paymentCost,
     'pay:stable',
     paymentChoice,
@@ -272,35 +298,35 @@ const finalizeStables = (
   if (payment.type !== 'selected') {
     return { type: 'fail', errorKey: 'log.buildStableFail', recoverable: payment.type === 'fail' && payment.recoverable === true }
   }
-  const nextPlayer = JSON.parse(JSON.stringify(player)) as PlayerState
+  const nextPlayer = JSON.parse(JSON.stringify(farmOwner)) as PlayerState
   let specialSourceCardId: string | undefined
   if (specialStable) {
-    const applied = applySpecialStableAt(ctx.state, nextPlayer, specialStable)
+    const applied = applySpecialStableAt(ctx.state, builder, nextPlayer, specialStable)
     if (!applied) return { type: 'fail', errorKey: 'log.buildStableFail', recoverable: true }
     specialSourceCardId = applied.sourceCardId
   }
-  const farmOperation = commitFarmOperation(player, { kind: 'stables', positions: stables, standingSpecialStableCount: getStandingSpecialStableCount(player), specialStables: specialStable && specialSourceCardId ? [{ ...specialStable, sourceCardId: specialSourceCardId }] : [], preparedPlayer: nextPlayer, sourceCardId: ctx.sourceCard }, ctx.eventSink)
-  const futureStable = findMatureFutureStableEntry(ctx.state, player, readFutureStableId(ctx.actionContext))
+  const farmOperation = commitFarmOperation(farmOwner, { kind: 'stables', positions: stables, standingSpecialStableCount: getStandingSpecialStableCount(farmOwner), specialStables: specialStable && specialSourceCardId ? [{ ...specialStable, sourceCardId: specialSourceCardId }] : [], preparedPlayer: nextPlayer, sourceCardId: ctx.sourceCard }, ctx.eventSink, builder)
+  const futureStable = findMatureFutureStableEntry(ctx.state, farmOwner, readFutureStableId(ctx.actionContext))
   if (futureStable) futureStable.resources.stable = Math.max(0, (futureStable.resources.stable ?? 0) - totalUnits)
   recordActionCostAttribution(
-    player,
+    builder,
     costResolution.farmCostAttribution,
     costResolution.baseCost,
     costResolution.finalCost,
   )
   if (ctx.sourceCard) {
-    addCardResourceGained(player, ctx.sourceCard, { stable: stables.length })
+    addCardResourceGained(builder, ctx.sourceCard, { stable: stables.length })
   }
   const resourcesPaid = sanitizePayableCost(payment.solution.resourcesPaid)
   const stableItems: FarmStableBuiltEvent['stables'] = stables.map((stable) => ({
-    playerId: player.id,
+    playerId: farmOwner.id,
     row: stable.row,
     col: stable.col,
     kind: 'normal',
   }))
   if (specialStable && specialSourceCardId) {
     stableItems.push({
-      playerId: player.id,
+      playerId: farmOwner.id,
       row: specialStable.row,
       col: specialStable.col,
       kind: 'special',
@@ -310,8 +336,8 @@ const finalizeStables = (
   const seasonalGrant = readSeasonalGrant(ctx.actionContext?.seasonalGrant)
   ctx.eventSink?.emit<'farm.stableBuilt'>({
     type: 'farm.stableBuilt',
-    actorPlayerId: player.id,
-    targetPlayerId: player.id,
+    actorPlayerId: builder.id,
+    targetPlayerId: farmOwner.id,
     newlyUsedTiles: farmOperation.newlyUsedTiles,
     sourceActionId: ctx.space.id,
     stables: stableItems,
@@ -339,6 +365,7 @@ const finalizeStables = (
 
 export const stablesAction: ActionDefinition = {
   id: 'stables',
+  farmBuild: { kinds: ['stables'] },
   nameKey: 'actions.stables.name',
   descriptionKey: 'actions.stables.description',
   roundAvailable: 1,
@@ -370,6 +397,7 @@ export const stablesAction: ActionDefinition = {
       type: 'request',
       request: {
         kind: 'farm-select',
+        ...(resolveBuildPlayers(context)?.farmOwner.id !== context.player.id ? { farmOwnerPlayerId: resolveBuildPlayers(context)?.farmOwner.id } : {}),
         farm,
         options: [
           { value: 'confirm', labelKey: 'ui.interactionStableConfirm' },
@@ -379,6 +407,8 @@ export const stablesAction: ActionDefinition = {
     }
   },
   resolveChoice: (ctx, choice, payload): ActionExecutionResult => {
+    const roles = resolveBuildPlayers(ctx)
+    if (!roles) return { type: 'fail', errorKey: 'log.buildStableFail', recoverable: true }
     if (choice === 'cancel') {
       return {
         type: 'fail',
@@ -409,12 +439,12 @@ export const stablesAction: ActionDefinition = {
       if (totalUnits === 0) {
         return { type: 'fail', errorKey: 'NO_SELECTION', recoverable: true }
       }
-      if (totalUnits > getAvailableStableSupplyCount(ctx.state, ctx.player, readFutureStableId(ctx.actionContext))) {
+      if (totalUnits > getAvailableStableSupplyCount(ctx.state, roles.farmOwner, readFutureStableId(ctx.actionContext))) {
         return { type: 'fail', errorKey: 'log.buildStableFail', recoverable: true }
       }
       const placementError = stables.length > 0 ? validateStablePlacement(ctx, stables) : undefined
       if (placementError?.type === 'fail') return { ...placementError, recoverable: true }
-      if (specialStable && !collectSpecialStablePositions(ctx.state, ctx.player).some(({ position }) =>
+      if (specialStable && !collectSpecialStablePositions(ctx.state, roles.builder, roles.farmOwner).some(({ position }) =>
         position.row === specialStable.row && position.col === specialStable.col,
       )) {
         return { type: 'fail', errorKey: 'log.buildStableFail', recoverable: true }

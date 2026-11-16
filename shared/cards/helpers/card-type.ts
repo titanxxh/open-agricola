@@ -113,8 +113,9 @@ export const isCookingHearthIdentityCard = (cardId: string): boolean => {
   return false
 }
 
-export const playerCanBuildPalisades = (player: PlayerState): boolean =>
-  getPlayedCardDefinitions(player).some(card => card.enablesPalisades === true)
+export const playerCanBuildPalisades = (builder: PlayerState, farmOwner: PlayerState): boolean =>
+  getPlayedCardDefinitions(builder).some(card => card.enablesPalisades === true
+    && (card.palisadeTargetFarmPolicy !== 'own' || builder.id === farmOwner.id))
 
 export const getPrintedImprovementVp = (cardId: string): number => {
   const vp = isMajorCardId(cardId) ? getMajorCard(cardId)?.vp : getRegisteredMinorImprovement(cardId)?.vp
