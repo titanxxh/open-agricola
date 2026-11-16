@@ -41,7 +41,7 @@ const cardImpl = {
       type: 'leaf' as const,
       actionId: 'fence',
       sourceCard: CARD_ID,
-      actionContext: { fencePolicy: fencePolicy(player) },
+      actionContext: { targetFarmPolicy: 'own', fencePolicy: fencePolicy(player) },
     }),
   },
   reaches: [] as readonly string[],
