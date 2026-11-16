@@ -23,6 +23,7 @@ export const interactionRequestChoices = (request: InteractionRequest): ActionCh
     case 'engine-blocked':
     case 'resource-quantity-select':
     case 'resource-batch-exchange-select':
+    case 'marketplace-select':
       return []
     default: {
       const exhaustive: never = request

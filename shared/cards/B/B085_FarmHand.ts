@@ -71,6 +71,7 @@ const cardImpl = {
     computeExtraRoomCapacity: (player: PlayerState) =>
       readFarmHandPosition(player) ? 1 : 0,
     getSpecialStablePositions: getFarmHandStablePositions,
+    specialStableTargetFarmPolicy: 'own',
     applySpecialStable: applyFarmHandStable,
     getBuiltSpecialStables: (player: PlayerState) => {
       const position = readFarmHandPosition(player)

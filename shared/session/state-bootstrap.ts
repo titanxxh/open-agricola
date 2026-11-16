@@ -1,3 +1,5 @@
+import { createTeamActionSpaces } from '../team/action-spaces'
+import { createTeamState } from '../domain/team-scoring'
 import { restoreSessionState } from './state-recovery'
 import { isMoorBalanceRulesEnabled } from '../contract/game-variants'
 
@@ -219,7 +221,7 @@ export const normalizeState = (raw: GameState, getActionDefinition?: ActionDefin
     raw.roundActionOrder?.length === 14
       ? raw.roundActionOrder
       : generateRoundActionOrder(seed)
-  const baseSpaces = createActionSpaces(raw.players?.length)
+  const baseSpaces = [...createActionSpaces(raw.players?.length), ...createTeamActionSpaces(raw.team?.configuration, raw.players?.length ?? 2)]
   const spaceMap = new Map(
     (raw.actionSpaces ?? []).map((space) => [space.id, space]),
   )
@@ -277,7 +279,7 @@ export const normalizeState = (raw: GameState, getActionDefinition?: ActionDefin
   const knownIds = new Set(actionSpaces.map((s) => s.id))
   for (const stored of raw.actionSpaces ?? []) {
     if (knownIds.has(stored.id)) continue
-    if (allBaseActionIds.has(stored.id) || seasonActionIds.includes(stored.id)) continue
+    if (allBaseActionIds.has(stored.id) || seasonActionIds.includes(stored.id) || stored.id === 'marketplace') continue
     const definition = typeof stored.canBeExecutedByPlayer === 'function' && typeof stored.execute === 'function'
       ? stored : getActionDefinition?.(stored.id)
     if (!definition) continue
@@ -892,6 +894,7 @@ export const createInitialState = (
     players,
     actionSpaces: [
       ...createActionSpaces(players.length),
+      ...createTeamActionSpaces(options.teamConfig, players.length),
       ...(enableFarmersOfTheMoor ? createMoorActionSpaces(players.length) : []),
       ...(options.enableThroughTheSeasons ? createSeasonActionSpaces(players.length) : []),
     ],
@@ -911,6 +914,7 @@ export const createInitialState = (
     nextPublicEventArchivePacketSeq: 2,
     roundActionOrder,
     gameSeed,
+    ...(options.teamConfig ? { team: createTeamState(options.teamConfig, players.length, gameSeed, options.teamAssignments) } : {}),
     availableMajorImprovements: getVisibleMajorImprovementIds(majorImprovementSupply) ?? [...standardMajorImprovementIds],
     majorImprovementSupply,
     futureMeeples: [],
