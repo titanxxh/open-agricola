@@ -513,7 +513,6 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     return
   }
 
-  if (await handlePrereleasePublicSandbox(req, res)) return
   if (await handleCommunityQr(req, res)) return
   if (await handleWhatsNew(req, res)) return
   if (await handlePrereleaseLifecycle(req, res)) return
