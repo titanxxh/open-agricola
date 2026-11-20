@@ -579,7 +579,6 @@ const isStateWithCursor = (value: unknown): value is StateWithCursor => {
 export interface GameCoreOptions {
   stateOrSeed?: GameState | number | StateWithCursor
   customCards?: CustomCardData[]
-  customCardRegistration?: 'strict' | 'warn'
   initialStateOptions?: InitialStateOptions
   registerCustomCardImpl?: (data: CustomCardData) => void
   cardRegistry?: CardRegistry
@@ -908,10 +907,6 @@ export class GameCore {
             this.registerCustomCardImpl(cardData)
           } catch (err) {
             const msg = `Failed to register card ${cardData.cardJson.id}: ${err instanceof Error ? err.message : String(err)}`
-            if (options.customCardRegistration === 'strict') {
-              this.dispose()
-              throw new Error(msg, { cause: err })
-            }
             console.warn(`[game-core] ${msg}`)
             this.cardWarnings.push(msg)
           }
