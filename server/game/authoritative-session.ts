@@ -4,7 +4,7 @@ import type { GameSyncPayload } from '../../shared/contract/protocol/game.ts'
 import type { SerializedGameState } from '../../shared/session/serialization.ts'
 import type { InitialStateOptions } from '../../shared/session/state-bootstrap.ts'
 import type { CustomCardData } from '../../shared/cards/session-card-context.ts'
-import { GameCore, type GameCoreOptions, type SessionResponse as CoreSessionResponse, type StateWithCursor } from '../../shared/session/session-core.ts'
+import { GameCore, type SessionResponse as CoreSessionResponse, type StateWithCursor } from '../../shared/session/session-core.ts'
 import { buildSyncPayload, createSyncPayloadBatch as createBatch, type HistoryNameProjection, type SyncPayloadMode } from '../../shared/session/sync-payload.ts'
 import { buildRoomHistoryPage as buildPage, type HistoryHashFactory } from '../../shared/session/history-window.ts'
 
@@ -30,7 +30,6 @@ export class GameSession extends GameCore {
     stateOrSeed?: GameState | number | StateWithCursor,
     customCards?: CustomCardData[],
     initialStateOptions?: InitialStateOptions,
-    options: Pick<GameCoreOptions, 'customCardRegistration'> = {},
   ) {
     super({
       stateOrSeed,
