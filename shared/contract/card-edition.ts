@@ -1,6 +1,6 @@
 export type CardEdition = 'revised' | 'classic'
 
-export const CLASSIC_EDITION_ENABLED: boolean = false
+export const CLASSIC_EDITION_ENABLED: boolean = true
 
 export type ClassicPoolErrorCode = 'classic_pool_insufficient'
 
