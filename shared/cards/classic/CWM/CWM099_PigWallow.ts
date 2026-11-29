@@ -1,11 +1,13 @@
-import type { ActionHookRegistry } from '../../../actions/hooks'
-import { canStartFencing } from '../../../actions/effects/fencing'
 import {
   registerSelectionEffect,
   registerSelectionValidator,
 } from '../../../actions/helpers/selection-effect-registry'
-import type { ActionFlow, GameState, PlayerState } from '../../../contract/types'
+import type { ActionFlow, FarmTilePosition, GameState, PlayerState } from '../../../contract/types'
 import { positionKey } from '../../../domain/farm'
+import { getFarmyardTilePositions } from '../../../domain/farmyard-geometry'
+import { playerBoard } from '../../../domain/player-board'
+import { getOwnOrdinaryFenceBuildLimit, getOwnOrdinaryFenceReserveCount } from '../../../domain/supply-tokens'
+import { collectLockedFarmTileKeys } from '../../card-effects'
 import { defineMinorCard } from '../../card-source'
 import {
   listReturnableEmptyFieldTiles,
@@ -18,19 +20,36 @@ const CARD_ID = 'CWM099_PigWallow'
 const SELECT = CARD_ID + '-return-field'
 
 // A single new one-space pasture, fenced without Wood; normal fencing rules and the fence supply still apply.
-const ONE_SPACE_PASTURE_CONTEXT = {
-  trueAction: false,
-  fencePolicy: {
-    segmentBounds: { total: { min: 1, max: 4 } },
-    newPastureBounds: { count: { min: 1, max: 1 }, totalSize: { min: 1, max: 1 } },
-    costPolicy: { fence: { wood: 0 } },
-  },
+const ONE_SPACE_POLICY = {
+  segmentBounds: { total: { min: 1, max: 4 } },
+  newPastureBounds: { count: { min: 1, max: 1 }, totalSize: { min: 1, max: 1 } },
+  costPolicy: { fence: { wood: 0 } },
+}
+const ONE_SPACE_PASTURE_CONTEXT = { trueAction: false, fencePolicy: ONE_SPACE_POLICY }
+
+const spaceEdges = ({ row, col }: FarmTilePosition) =>
+  [`H-${row}-${col}`, `H-${row + 1}-${col}`, `V-${row}-${col}`, `V-${row}-${col + 1}`]
+
+/** The card's own target: some farmyard space can become a new one-space pasture under the fence rules and supply. */
+const canFenceOneSpace = (state: GameState, player: PlayerState): boolean => {
+  const farmyard = playerBoard({ ...state, players: [player] }, 0).farmyard
+  const existing = new Set(player.fenceSegments.map((segment) => segment.edge))
+  const lockedKeys = collectLockedFarmTileKeys(player)
+  const options = {
+    ...ONE_SPACE_POLICY,
+    skipPayment: true,
+    ordinaryFenceBuildLimit: getOwnOrdinaryFenceBuildLimit(player),
+    availableOrdinaryFenceTokens: getOwnOrdinaryFenceReserveCount(player),
+  }
+  return getFarmyardTilePositions(player).some((tile) => {
+    const edges = spaceEdges(tile).filter((edge) => !existing.has(edge))
+    return edges.length > 0 && farmyard.canBuildFence({ edges, freeFences: edges.length, options, lockedKeys }).ok
+  })
 }
 
 /** Empty fields whose return still leaves a legal single-space pasture to fence. */
-const returnableFields = (state: GameState, player: PlayerState, actionHooks: ActionHookRegistry | undefined) =>
-  listReturnableEmptyFieldTiles(player).filter((tile) =>
-    canStartFencing(actionHooks, state, previewWithoutFieldTile(player, tile), undefined, ONE_SPACE_PASTURE_CONTEXT))
+const returnableFields = (state: GameState, player: PlayerState) =>
+  listReturnableEmptyFieldTiles(player).filter((tile) => canFenceOneSpace(state, previewWithoutFieldTile(player, tile)))
 
 registerSelectionValidator(SELECT, ({ player, positions }) => {
   const allowed = new Set(listReturnableEmptyFieldTiles(player).map(positionKey))
@@ -46,12 +65,12 @@ registerSelectionEffect(SELECT, ({ player, positions, eventSink, recordFarmOpera
 })
 
 const cardImpl = {
-  // The printed prerequisite; fencing feasibility needs the Session's hooks, so onBuy filters the fields.
-  prerequisiteCheck: (player) => listReturnableEmptyFieldTiles(player).length > 0,
+  // Printed "1 empty Field", which must also leave a space to fence once returned (Admission).
+  prerequisiteCheck: (player, state) => state !== undefined && returnableFields(state, player).length > 0,
   effect: {
     id: CARD_ID,
-    onBuy: (state, player, _payment, context) => {
-      const selectableTiles = returnableFields(state, player, context?.actionHooks)
+    onBuy: (state, player) => {
+      const selectableTiles = returnableFields(state, player)
       if (selectableTiles.length === 0) return
       return {
         type: 'leaf',

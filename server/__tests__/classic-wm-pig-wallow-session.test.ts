@@ -3,7 +3,7 @@ import { CWM099_PigWallow } from '../../shared/cards/classic/CWM/CWM099_PigWallo
 import type { GameState } from '../../shared/contract/types'
 import { getOwnOrdinaryFenceReserveCount } from '../../shared/domain/supply-tokens'
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
-import { playMinor, sessionOptions } from './_helpers/card-regression-session'
+import { playMinor } from './_helpers/card-regression-session'
 import { assertUndoRestored, undoRuleSnapshot } from './_helpers/session-assertions'
 import { createWorkSession } from './_helpers/session-fixtures'
 
@@ -46,6 +46,13 @@ function fence(session: GameSession, edges: readonly string[]): SessionResponse 
   const response = session.commitSelectionChoice(0, { edges: [...edges] })
   expect(response.ok, response.error).toBe(true)
   return response
+}
+
+/** Whether the minor-improvement menu offers Pig Wallow; a sole offer is taken at once. */
+function offersPigWallow(session: GameSession): boolean {
+  const played = playMinor(session, PIG_WALLOW)
+  expect(played.ok, played.error).toBe(true)
+  return !played.state.players[0]!.minorHand.includes(PIG_WALLOW)
 }
 
 describe('CWM099_PigWallow session', () => {
@@ -92,9 +99,8 @@ describe('CWM099_PigWallow session', () => {
     const sown = setup((state) => {
       state.players[0]!.fields = [{ row: 0, col: 2, stacks: [{ kind: 'grain', remaining: 3 }] }]
     })
-    const menu = sown.takeAction(0, 'meeting-place')
-    expect(menu.ok, menu.error).toBe(true)
-    expect(sessionOptions(menu).map((option) => option.value)).not.toContain(PIG_WALLOW)
+    expect(offersPigWallow(sown)).toBe(false)
+    expect(offersPigWallow(setup(() => {}))).toBe(true)
 
     const mixed = setup((state) => {
       state.players[0]!.fields = [
@@ -108,17 +114,9 @@ describe('CWM099_PigWallow session', () => {
     })
   })
 
-  it('keeps the field when no single-space pasture can be fenced', () => {
-    const session = setup((state) => {
-      state.players[0]!.supplyTokensConsumed = { fence: 15 }
-    })
-    const played = playMinor(session, PIG_WALLOW)
-    expect(played.ok, played.error).toBe(true)
-    const [owner, left] = played.state.players
-    expect(owner!.fields).toEqual([{ row: 0, col: 2, stacks: [] }])
-    expect(owner!.pastures).toEqual([])
-    expect(left!.minorHand).toContain(PIG_WALLOW)
-    expect(played.state.events.some((event) => event.type === 'farm.tilesRemoved')).toBe(false)
+  it('cannot be played when the returned field could not be fenced for lack of fences', () => {
+    const session = setup((state) => { state.players[0]!.supplyTokensConsumed = { fence: 15 } })
+    expect(offersPigWallow(session)).toBe(false)
   })
 
   it('restores the field, fences and both hands on undo', () => {
