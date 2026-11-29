@@ -11,7 +11,7 @@ Issue [#1998](https://github.com/titanxxh/open-agricola/issues/1998). `CWM084_Fr
 
 - A pasture keeps `animalType` and `animalCount` and adds `animalCounts` only while several species share it; then `animalType` is null and `animalCount` is the total. A one-species pasture is stored as before. `getPastureAnimalCounts()`, `withPastureAnimalCounts()` and `setPastureAnimalCounts()` in `shared/domain/pasture.ts` are the only readers and writers of species counts.
 - A source lets a pasture zone mix species by setting `allowedAnimalType: null` in `onComputeAnimalZones`, as card zones already do. The zone field `maxAnimalTypes` caps the number of species; normalization, the accommodation search, prefill and reorganization validation all apply it. Capacity is shared by all species.
-- Fence validation keeps the assignment of every pasture whose tiles did not change; it refills only new or reshaped pastures.
+- Fence validation keeps the assignment of every pasture whose tiles did not change, fills new or reshaped pastures one species each and tops up pastures with spare room for a species they already hold. When refilling every pasture from scratch would house more animals, that layout wins, so keeping assignments never loses animals the previous rule housed.
 - The pending-animal check counts what each zone may legally keep, after normalization, instead of raw counts clamped to capacity. Losing a stable or the source keeps resource totals and prompts a reorganization, where the player chooses which animals to keep (the rule of [ADR 0029](0029-loose-stables-retain-animal-species-and-count.md)).
 
 ## Consequences

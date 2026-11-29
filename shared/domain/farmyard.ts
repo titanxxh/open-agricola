@@ -398,31 +398,46 @@ const enforcePastureAnimalCapacity = (
   }
   // A region that keeps its tiles keeps its stables, capacity and assignment.
   const previousByRegion = new Map((sourcePlayer.pastures ?? []).map((pasture) => [regionKey(pasture.tiles), pasture]))
-  for (const pasture of player.pastures ?? []) {
-    const previous = previousByRegion.get(regionKey(pasture.tiles))
-    const stored = getPastureAnimalCounts(previous ?? pasture)
-    let capacity = previous ? Infinity : getPastureCapacity(player, pasture)
-    const kept: Partial<Record<AnimalKey, number>> = {}
-    for (const animalType of animalTypes) {
-      const count = Math.min(stored[animalType] ?? 0, totals[animalType] ?? 0, capacity)
-      if (count <= 0) continue
-      kept[animalType] = count
-      totals[animalType] = (totals[animalType] ?? 0) - count
-      capacity -= count
+  const settle = (keepPrevious: boolean) => {
+    const remaining = { ...totals }
+    const layout = (player.pastures ?? []).map((pasture) => {
+      const previous = keepPrevious ? previousByRegion.get(regionKey(pasture.tiles)) : undefined
+      const stored: Partial<Record<AnimalKey, number>> = previous ? getPastureAnimalCounts(previous) : {}
+      const counts: Partial<Record<AnimalKey, number>> = {}
+      for (const animalType of animalTypes) {
+        const count = Math.min(stored[animalType] ?? 0, remaining[animalType] ?? 0)
+        if (count <= 0) continue
+        counts[animalType] = count
+        remaining[animalType] = (remaining[animalType] ?? 0) - count
+      }
+      return counts
+    })
+    const spare = (index: number) => Math.max(0, getPastureCapacity(player, player.pastures[index]!)
+      - animalTypes.reduce((sum, animalType) => sum + (layout[index]![animalType] ?? 0), 0))
+    const place = (index: number, animalType: FarmAnimalType) => {
+      const count = Math.min(remaining[animalType] ?? 0, spare(index))
+      if (count <= 0) return
+      layout[index]![animalType] = (layout[index]![animalType] ?? 0) + count
+      remaining[animalType] = (remaining[animalType] ?? 0) - count
     }
-    setPastureAnimalCounts(pasture, kept)
+    // An empty pasture takes the first species left; a held species tops up its own pastures.
+    layout.forEach((counts, index) => {
+      if (animalTypes.some((animalType) => (counts[animalType] ?? 0) > 0)) return
+      const animalType = animalTypes.find((candidate) => (remaining[candidate] ?? 0) > 0)
+      if (animalType) place(index, animalType)
+    })
+    layout.forEach((counts, index) => {
+      for (const animalType of animalTypes) if ((counts[animalType] ?? 0) > 0) place(index, animalType)
+    })
+    const placed = layout.reduce((sum, counts) =>
+      sum + animalTypes.reduce((count, animalType) => count + (counts[animalType] ?? 0), 0), 0)
+    return { layout, placed }
   }
-  for (const pasture of player.pastures) {
-    if (pasture.animalCount > 0) continue
-    for (const animalType of animalTypes) {
-      const remaining = totals[animalType] ?? 0
-      if (remaining <= 0) continue
-      const count = Math.min(remaining, getPastureCapacity(player, pasture))
-      totals[animalType] = remaining - count
-      setPastureAnimalCounts(pasture, { [animalType]: count })
-      break
-    }
-  }
+  // Keeping assignments never houses fewer animals than refilling every pasture from scratch.
+  const kept = settle(true)
+  const refilled = settle(false)
+  const chosen = refilled.placed > kept.placed ? refilled : kept
+  ;(player.pastures ?? []).forEach((pasture, index) => setPastureAnimalCounts(pasture, chosen.layout[index]!))
   animalTypes.forEach((animalType) => {
     const pastureCount = player.pastures
       .reduce((sum, pasture) => sum + (getPastureAnimalCounts(pasture)[animalType] ?? 0), 0)

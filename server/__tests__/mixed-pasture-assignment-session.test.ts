@@ -4,6 +4,7 @@ import { assertRejectedUnchanged } from './_helpers/session-assertions'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { rehydrateState, serializeSessionSnapshot } from '../../shared/session/serialization'
 import { getPastureStableCount } from '../../shared/domain/pasture'
+import { isFatherRequirementSatisfied } from '../../shared/parents/father-completion'
 import type { CardImpl } from '../../shared/cards/registry'
 import type { GameState, InteractionAnimalReorgZone, PlayerState } from '../../shared/contract/types'
 
@@ -184,6 +185,44 @@ describe('Pastures that hold two species', () => {
     expect(player.pastures).toHaveLength(3)
     expect(player.resources).toMatchObject({ sheep: 2, boar: 2, wood: 0 })
     expect(fenced.state.events.some(event => event.type === 'farm.animalDiscarded')).toBe(false)
+  })
+
+  it('houses every animal when a fence divides a pasture next to a retained one', () => {
+    // 7 sheep in a two-tile pasture with one stable (capacity 8), 1 sheep in an unchanged
+    // one-tile pasture (capacity 2). Dividing the first leaves capacities 4, 2 and 2.
+    const session = createWorkSession({ seed: 4242, configure(state) {
+      for (const player of state.players) Object.assign(player.resources, { food: 40, sheep: 0, boar: 0, cattle: 0 })
+      const player = state.players[0]!
+      player.minorPlayed = []
+      player.resources.wood = 1
+      player.stableTiles = [{ row: 0, col: 4 }]
+      player.stableAnimals = {}
+      player.houseAnimals = {}
+      player.fenceSegments = ['H-0-3', 'H-0-4', 'H-1-3', 'H-1-4', 'V-0-3', 'V-0-5', ...cellEdges(2, 4)].map(edge => own(state, edge))
+      player.pastures = [
+        { id: 'pasture-1', tiles: [{ row: 0, col: 3 }, { row: 0, col: 4 }], animalType: 'sheep', animalCount: 7 },
+        { id: 'pasture-2', tiles: [{ row: 2, col: 4 }], animalType: 'sheep', animalCount: 1 },
+      ]
+      player.resources.sheep = 8
+    } })
+    succeeded(session.takeAction(0, 'fencing'))
+    const fenced = succeeded(session.commitSelectionChoice(0, { edges: ['V-0-4'] }))
+    const player = fenced.state.players[0]!
+    expect(player.pastures).toHaveLength(3)
+    expect(player.pastures.reduce((sum, entry) => sum + entry.animalCount, 0)).toBe(8)
+    expect(player.resources.sheep).toBe(8)
+  })
+
+  it('counts each species of a mixed pasture for father requirements', () => {
+    const session = setup({ pastureA: { sheep: 3, boar: 1 } })
+    const state = session.state
+    const player = state.players[0]!
+    const satisfied = (requirement: Parameters<typeof isFatherRequirementSatisfied>[2]) =>
+      session.withCtx(() => isFatherRequirementSatisfied(state, player, requirement))
+    expect(satisfied({ type: 'animal-type-count-at-least', amount: 2 })).toBe(true)
+    expect(satisfied({ type: 'same-animal-type-at-least', amount: 3 })).toBe(true)
+    expect(satisfied({ type: 'animal-at-least', animal: 'boar', amount: 1 })).toBe(true)
+    expect(satisfied({ type: 'same-animal-type-at-least', amount: 4 })).toBe(false)
   })
 
   it('restores a pre-change pending reorganization and accepts a mixed assignment as the next command', () => {
