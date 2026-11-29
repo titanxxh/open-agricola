@@ -53,8 +53,15 @@ const zoneAnimalCounts = (zone: InteractionAnimalReorgZone) => {
   return counts
 }
 
-const cardZoneAllowsMixedAnimals = (zone: InteractionAnimalReorgZone) =>
-  zone.zoneType === 'card' && zone.allowedAnimalType === null
+/** The server marks a zone that may mix species with `allowedAnimalType: null`. */
+const zoneAllowsMixedAnimals = (zone: InteractionAnimalReorgZone) =>
+  zone.allowedAnimalType === null
+
+const zoneSpeciesLimit = (zone: InteractionAnimalReorgZone) =>
+  typeof zone.maxAnimalTypes === 'number' ? zone.maxAnimalTypes : Infinity
+
+const occupiedSpeciesCount = (counts: Partial<Record<ReorgAnimalType, number>>) =>
+  REORG_ANIMAL_TYPES.filter((type) => (counts[type] ?? 0) > 0).length
 
 const addAnimalCounts = (
   target: Record<ReorgAnimalType, number>,
@@ -82,12 +89,12 @@ const restoreDraftAssignments = (
     const previousCounts = zoneAnimalCounts(oldZone)
     const counts = emptyAnimalTotals()
     let capacity = zone.capacity
-    const allowsMixed = cardZoneAllowsMixedAnimals(zone)
+    const allowsMixed = zoneAllowsMixedAnimals(zone)
     for (const animal of REORG_ANIMAL_TYPES) {
       if (zone.allowedAnimalType && zone.allowedAnimalType !== animal) continue
       if (zone.allowedAnimalTypes && !zone.allowedAnimalTypes.includes(animal)) continue
       const count = Math.min(previousCounts[animal], remaining[animal], capacity)
-      if (count <= 0) continue
+      if (count <= 0 || occupiedSpeciesCount(counts) >= zoneSpeciesLimit(zone)) continue
       counts[animal] = count
       capacity -= count
       if (!allowsMixed) break
@@ -215,9 +222,10 @@ export const useAnimalReorgDraftPresentation = ({
         const remaining = available[animalType] - baseTotals[animalType]
         if (remaining <= 0) return prev
 
-        if (cardZoneAllowsMixedAnimals(current)) {
+        if (zoneAllowsMixedAnimals(current)) {
           const nextCounts = { ...currentCounts }
           if (animalCountsTotal(nextCounts) >= capacity) return prev
+          if (nextCounts[animalType] <= 0 && occupiedSpeciesCount(nextCounts) >= zoneSpeciesLimit(current)) return prev
           nextCounts[animalType] += 1
           const nextTotal = animalCountsTotal(nextCounts)
           const zones = prev.zones.map((zone) => {
@@ -249,7 +257,7 @@ export const useAnimalReorgDraftPresentation = ({
         return { ...prev, zones, confirmDiscard: false }
       }
 
-      if (cardZoneAllowsMixedAnimals(current)) {
+      if (zoneAllowsMixedAnimals(current)) {
         const currentCounts = zoneAnimalCounts(current)
         if (currentCounts[animalType] <= 0) return prev
         const nextCounts = { ...currentCounts, [animalType]: currentCounts[animalType] - 1 }

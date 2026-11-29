@@ -421,7 +421,13 @@ export type FarmBoardView = {
   pastureTiles: Map<string, { pastureId: string; isCorner: boolean }>
   pastureDisplayMap: Map<
     string,
-    { animalType: AnimalType | null; animalCount: number }
+    {
+      animalType: AnimalType | null
+      animalCount: number
+      animalCounts?: Partial<Record<AnimalType, number>>
+      allowedAnimalType?: AnimalType | null
+      maxAnimalTypes?: number
+    }
   >
   pastureCapacityMap: Map<string, number>
   houseDisplayMap: Map<string, { animalType: AnimalType | null; animalCount: number }>
@@ -1365,6 +1371,12 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
             : 0
           const pastureAnimalType = pastureDisplay?.animalType ?? null
           const pastureAnimalCount = pastureDisplay?.animalCount ?? 0
+          const pastureAnimalCounts = pastureDisplay?.animalCounts
+          const pastureCountOf = (animalType: AnimalType) => pastureAnimalCounts
+            ? Math.max(0, pastureAnimalCounts[animalType] ?? 0)
+            : pastureAnimalType === animalType ? pastureAnimalCount : 0
+          const pastureSpecies = ANIMAL_CONTROL_TYPES.filter((animalType) => pastureCountOf(animalType) > 0).length
+          const pastureMixes = pastureDisplay?.allowedAnimalType === null
           const houseDisplay = houseDisplayMap.get(tileKey)
           const houseLabel =
             houseDisplay !== undefined
@@ -1469,18 +1481,19 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
               {cropStack}
               {pastureInfo?.isCorner ? (
                 <div className="pasture-info">
-                  <div className="pasture-count"><AnimalCount count={pastureAnimalCount} animalType={pastureAnimalType} capacity={pastureCapacity} /></div>
+                  <div className="pasture-count"><AnimalCount count={pastureAnimalCount} animalType={pastureAnimalType} animalCounts={pastureAnimalCounts} capacity={pastureCapacity} /></div>
                   {isReorgActive ? (
                     <div className="pasture-controls">
                       {ANIMAL_CONTROL_TYPES.map((animalType) => {
-                        const count =
-                          pastureAnimalType === animalType ? pastureAnimalCount : 0
-                        const canDecrease =
-                          pastureAnimalType === animalType && count > 0
+                        const count = pastureCountOf(animalType)
+                        const canDecrease = count > 0
                         const canIncrease =
                           (reorgRemaining?.[animalType] ?? 0) > 0 &&
                           pastureCapacity > 0 &&
-                          (pastureAnimalType !== animalType || count < pastureCapacity)
+                          (pastureMixes
+                            ? pastureAnimalCount < pastureCapacity &&
+                              (count > 0 || pastureSpecies < (pastureDisplay?.maxAnimalTypes ?? Infinity))
+                            : pastureAnimalType !== animalType || count < pastureCapacity)
                         return (
                           <div key={animalType} className="pasture-control-row">
                             <span className="pasture-control-label">

@@ -17,6 +17,7 @@ type AnimalDisplay = {
   animalCounts?: Partial<Record<AnimalType, number>>
   allowedAnimalType?: AnimalType | null
   allowedAnimalTypes?: AnimalType[]
+  maxAnimalTypes?: number
 }
 
 export type CardAnimalDisplay = AnimalDisplay & {
@@ -87,15 +88,24 @@ export const applyAnimalReorgToPlayer = (params: {
   const pastureZones = animalReorg.zones.filter((zone) => zone.zoneType === 'pasture')
   player.pastures = player.pastures.map((pasture) => {
     const assigned = pastureZones.find((zone) => zone.id === pasture.id)
-    if (!assigned || !assigned.animalType) {
-      return { ...pasture, animalType: null, animalCount: 0 }
+    let capacity = getPastureCapacity(pasture)
+    const counts: Partial<Record<AnimalType, number>> = {}
+    for (const animal of ALL_ANIMAL_KEYS) {
+      const wanted = assigned?.animalCounts
+        ? assigned.animalCounts[animal] ?? 0
+        : assigned?.animalType === animal ? assigned.animalCount : 0
+      const count = Math.max(0, Math.min(capacity, wanted))
+      if (count <= 0) continue
+      counts[animal] = count
+      capacity -= count
     }
-    const capacity = getPastureCapacity(pasture)
-    const count = Math.max(0, Math.min(capacity, assigned.animalCount))
+    const types = ALL_ANIMAL_KEYS.filter((animal) => (counts[animal] ?? 0) > 0)
+    const { animalCounts: _previous, ...rest } = pasture
     return {
-      ...pasture,
-      animalType: count > 0 ? assigned.animalType : null,
-      animalCount: count,
+      ...rest,
+      animalType: types.length === 1 ? types[0]! : null,
+      animalCount: types.reduce((sum, animal) => sum + (counts[animal] ?? 0), 0),
+      ...(types.length > 1 ? { animalCounts: counts } : {}),
     }
   })
   player.houseAnimals = Object.fromEntries(animalReorg.zones
@@ -124,6 +134,7 @@ export const buildPastureDisplayMap = (
     map.set(pasture.id, {
       animalType: pasture.animalType,
       animalCount: pasture.animalCount,
+      ...(pasture.animalCounts ? { animalCounts: pasture.animalCounts } : {}),
     })
   })
   animalReorg?.zones
@@ -132,6 +143,9 @@ export const buildPastureDisplayMap = (
       map.set(zone.id, {
         animalType: zone.animalType,
         animalCount: zone.animalCount,
+        ...(zone.animalCounts ? { animalCounts: zone.animalCounts } : {}),
+        ...(zone.allowedAnimalType !== undefined ? { allowedAnimalType: zone.allowedAnimalType } : {}),
+        ...(zone.maxAnimalTypes !== undefined ? { maxAnimalTypes: zone.maxAnimalTypes } : {}),
       })
     })
   return map

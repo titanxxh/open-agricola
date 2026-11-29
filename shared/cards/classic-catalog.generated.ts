@@ -2397,6 +2397,25 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "kind": "minor"
   },
   {
+    "id": "CWM084_FriendlyPastures",
+    "name": "Friendly Pastures",
+    "deck": "CWM",
+    "number": 84,
+    "desc": [
+      "Your pastures with a <STABLE> may hold 2 different animal types. (This card does not change the capacity of your pastures.)"
+    ],
+    "cost": {
+      "wood": 2
+    },
+    "vp": 1,
+    "prerequisite": "",
+    "passing": false,
+    "extraVp": false,
+    "implemented": true,
+    "artUrl": "/assets/classic/CWM/CWM084.png",
+    "kind": "minor"
+  },
+  {
     "id": "CWM085_Fruitcake",
     "name": "Fruitcake",
     "deck": "CWM",
