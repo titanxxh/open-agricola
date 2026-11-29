@@ -2,7 +2,7 @@ import type { ActionChoiceOption, ActionDefinition, ActionExecutionContext, Acti
 import { animalKeysForState, type AnimalKey } from '../contract/animals'
 import { countUnusedFarmyardSpaces } from '../domain/farm'
 import { getFencedStableCount } from '../domain/pasture'
-import { computeAnimalZones } from '../domain/animal-zones'
+import { computeAnimalZones, readAnimalCountsForZoneAssignment } from '../domain/animal-zones'
 import { buildSowFarmInteraction } from '../domain/farmyard-interaction'
 import { validateSow } from '../actions/effects/sow'
 import type { SowSelection } from '../domain'
@@ -72,10 +72,10 @@ const animalCounts = (state: GameState, player: PlayerState): Partial<Record<Ani
   const counts: Partial<Record<AnimalKey, number>> = {}
   for (const zone of computeAnimalZones(player, state)) {
     if (zone.blocked) continue
-    const type = zone.animalType
-    const count = zone.animalCount ?? 0
-    if (type && allowed.has(type) && count > 0) {
-      counts[type] = (counts[type] ?? 0) + count
+    const assigned = readAnimalCountsForZoneAssignment(zone)
+    for (const type of allowed) {
+      const count = assigned[type] ?? 0
+      if (count > 0) counts[type] = (counts[type] ?? 0) + count
     }
   }
   return counts
