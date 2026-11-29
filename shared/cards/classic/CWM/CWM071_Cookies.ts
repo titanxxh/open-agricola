@@ -27,6 +27,7 @@ const cardImpl = {
         return flow ? { sourceCard: CARD_ID, flow } : undefined
       },
     },
+    rooms.listener,
   ],
   effect: {
     id: CARD_ID,

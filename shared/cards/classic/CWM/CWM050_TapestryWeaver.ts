@@ -6,6 +6,7 @@ const CARD_ID = 'CWM050_TapestryWeaver'
 
 const rooms = roomFoodMarkers(CARD_ID, false)
 const cardImpl = {
+  listeners: [rooms.listener],
   effect: {
     id: CARD_ID,
     onStartHarvestFieldPhase: (_state, player) =>

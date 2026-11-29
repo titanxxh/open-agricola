@@ -16,7 +16,7 @@ const cardImpl = {
       const flow = rooms.flow(context.player, built.size, built)
       return flow ? { sourceCard: CARD_ID, flow } : undefined
     },
-  }],
+  }, rooms.listener],
   effect: {
     id: CARD_ID,
     computeBonusScore: (_state, player) => rooms.score(player),

@@ -1,4 +1,5 @@
 import type { ActionFlow, PlayerState } from '../../contract/types'
+import type { CardListenerRegistration } from '../card-listeners'
 import { positionKey } from '../../domain/farm'
 import {
   registerSelectionEffect,
@@ -26,7 +27,29 @@ export function roomFoodMarkers(cardId: string, paid: boolean, resource: 'food' 
     writeCardExtraData(player, cardId, resource + 'Rooms', [...marked(player), ...positions])
     if (paid && positions.length) return payLeaf({ cardId, cost: { [resource]: positions.length } })
   })
+  /** A returned room takes its goods with it; a room built later on that space starts empty. */
+  const pruneReturnedRooms: CardListenerRegistration = {
+    id: cardId + '-returned-rooms',
+    cardIds: [cardId],
+    events: ['farm.tilesRemoved'],
+    phases: ['after'],
+    mandatory: true,
+    handler: ({ player }) => {
+      const kept = marked(player).filter((key) => player.roomTiles.some((tile) => positionKey(tile) === key))
+      if (kept.length === marked(player).length) return
+      return {
+        sourceCard: cardId,
+        flow: {
+          type: 'leaf',
+          actionId: 'special-effect',
+          sourceCard: cardId,
+          params: { kind: 'set-extra-data', key: resource + 'Rooms', value: kept },
+        },
+      }
+    },
+  }
   return {
+    listener: pruneReturnedRooms,
     flow(player: PlayerState, count: number, allowedRooms?: ReadonlySet<string>): ActionFlow | undefined {
       const selectableTiles = available(player).filter(tile => !allowedRooms || allowedRooms.has(positionKey(tile)))
       const maxSelections = Math.min(

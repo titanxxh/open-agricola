@@ -12,6 +12,8 @@ export type FarmOperation = (
   | { kind: 'extension'; extension: FarmyardExtension; terrain: PlayerState['farmTerrain']; positions: readonly FarmTilePosition[] }
   | { kind: 'remove-stables'; positions: readonly FarmTilePosition[] }
   | { kind: 'remove-fences'; indexes: readonly number[]; positions: readonly FarmTilePosition[] }
+  | { kind: 'remove-fields'; positions: readonly FarmTilePosition[] }
+  | { kind: 'remove-rooms'; positions: readonly FarmTilePosition[] }
   | { kind: 'crops'; preparedPlayer: PlayerState; positions: readonly FarmTilePosition[] }
   | { kind: 'rooms'; positions: readonly FarmTilePosition[] }
   | { kind: 'stables'; positions: readonly FarmTilePosition[]; preparedPlayer?: PlayerState;
@@ -79,6 +81,18 @@ export function commitFarmOperation(player: PlayerState, operation: FarmOperatio
     case 'remove-fences':
       player.fenceSegments = player.fenceSegments.filter((_, index) => !operation.indexes.includes(index))
       break
+    case 'remove-fields': {
+      const removed = new Set(operation.positions.map(positionKey))
+      player.fields = player.fields.filter(field => !removed.has(positionKey(field)))
+      break
+    }
+    case 'remove-rooms': {
+      const removed = new Set(operation.positions.map(positionKey))
+      const remaining = player.roomTiles.filter(tile => !removed.has(positionKey(tile)))
+      player.rooms -= player.roomTiles.length - remaining.length
+      player.roomTiles = remaining
+      break
+    }
     case 'rooms':
       player.roomTiles = [...player.roomTiles, ...operation.positions.map(({ row, col }) => ({ row, col }))]
       player.rooms += operation.positions.length
@@ -115,6 +129,18 @@ export function commitFarmOperation(player: PlayerState, operation: FarmOperatio
     type: 'farm.spacesUsed', newlyUsedTiles: result.newlyUsedTiles,
     ...(operation.sourceCardId ? { sourceCardId: operation.sourceCardId } : {}),
   })
+  if (operation.kind === 'remove-fields' || operation.kind === 'remove-rooms') {
+    const kind = operation.kind === 'remove-fields' ? 'field' as const : 'room' as const
+    const remaining = new Set((kind === 'field' ? player.fields : player.roomTiles).map(positionKey))
+    const previous = kind === 'field' ? before.fields : before.roomTiles
+    const removedTiles = previous
+      .filter(tile => operation.positions.some(position => positionKey(position) === positionKey(tile)) && !remaining.has(positionKey(tile)))
+      .map(({ row, col }) => ({ playerId: player.id, row, col, kind }))
+    if (removedTiles.length > 0) eventSink?.emit<'farm.tilesRemoved'>({
+      type: 'farm.tilesRemoved', removedTiles,
+      ...(operation.sourceCardId ? { sourceCardId: operation.sourceCardId } : {}),
+    })
+  }
   if (operation.kind === 'rooms') {
     if (operation.positions.length > 0 && player.turnConstruction) player.turnConstruction.roomType = player.houseType
     return { ...result, kind: 'rooms', roomType: player.houseType }

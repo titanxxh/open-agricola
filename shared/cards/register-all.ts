@@ -666,6 +666,7 @@ import { CWM071_Cookies } from './classic/CWM/CWM071_Cookies'
 import { CWM072_Crib } from './classic/CWM/CWM072_Crib'
 import { CWM073_DiamondMine } from './classic/CWM/CWM073_DiamondMine'
 import { CWM074_Donkey } from './classic/CWM/CWM074_Donkey'
+import { CWM075_Downsizing } from './classic/CWM/CWM075_Downsizing'
 import { CWM076_DrainedPond } from './classic/CWM/CWM076_DrainedPond'
 import { CWM077_EdibleRoots } from './classic/CWM/CWM077_EdibleRoots'
 import { CWM078_FarmSchool } from './classic/CWM/CWM078_FarmSchool'
@@ -688,6 +689,7 @@ import { CWM095_MountainCave } from './classic/CWM/CWM095_MountainCave'
 import { CWM096_OakCask } from './classic/CWM/CWM096_OakCask'
 import { CWM097_OpenGate } from './classic/CWM/CWM097_OpenGate'
 import { CWM098_PettingZoo } from './classic/CWM/CWM098_PettingZoo'
+import { CWM099_PigWallow } from './classic/CWM/CWM099_PigWallow'
 import { CWM100_PlumPatch } from './classic/CWM/CWM100_PlumPatch'
 import { CWM101_PrizewinningSheep } from './classic/CWM/CWM101_PrizewinningSheep'
 import { CWM102_Ram } from './classic/CWM/CWM102_Ram'
@@ -1845,6 +1847,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'CWM072_Crib': CWM072_Crib.impl,
   'CWM073_DiamondMine': CWM073_DiamondMine.impl,
   'CWM074_Donkey': CWM074_Donkey.impl,
+  'CWM075_Downsizing': CWM075_Downsizing.impl,
   'CWM076_DrainedPond': CWM076_DrainedPond.impl,
   'CWM077_EdibleRoots': CWM077_EdibleRoots.impl,
   'CWM078_FarmSchool': CWM078_FarmSchool.impl,
@@ -1867,6 +1870,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'CWM096_OakCask': CWM096_OakCask.impl,
   'CWM097_OpenGate': CWM097_OpenGate.impl,
   'CWM098_PettingZoo': CWM098_PettingZoo.impl,
+  'CWM099_PigWallow': CWM099_PigWallow.impl,
   'CWM100_PlumPatch': CWM100_PlumPatch.impl,
   'CWM101_PrizewinningSheep': CWM101_PrizewinningSheep.impl,
   'CWM102_Ram': CWM102_Ram.impl,
