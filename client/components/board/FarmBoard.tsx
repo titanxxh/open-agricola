@@ -1,5 +1,6 @@
 import { t as translateMessage } from '../../../shared/i18n'
 import type { CardStatePresentation } from '../../../shared/contract/card-state'
+import { FIELD_CROPS } from '../../../shared/contract/field-crops'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { CardPlayOutcome } from '../../hooks/useCardPlayChoice'
@@ -240,10 +241,7 @@ const SowChoiceButtons = ({
   tileKey,
   currentValue,
   allowedCrops,
-  availableGrain,
-  availableVegetable,
-  availableWood,
-  availableStone,
+  sowRemaining,
   isInteractive,
   updateSowSelection,
   tile,
@@ -252,32 +250,18 @@ const SowChoiceButtons = ({
   tileKey: string
   currentValue: PendingSowCrop | ''
   allowedCrops: PendingSowCrop[]
-  availableGrain: number
-  availableVegetable: number
-  availableWood: number
-  availableStone: number
+  /** Seeds left after the other pending selections; this tile's own choice is added back. */
+  sowRemaining: Record<PendingSowCrop, number>
   isInteractive: boolean
   updateSowSelection: (tile: FarmTilePosition, value: string) => void
   tile: FarmTilePosition
 }) => {
-  const options = ([
-    {
-      crop: 'grain',
-      enabled: allowedCrops.includes('grain') && availableGrain > 0,
-    },
-    {
-      crop: 'vegetable',
-      enabled: allowedCrops.includes('vegetable') && availableVegetable > 0,
-    },
-    {
-      crop: 'wood',
-      enabled: allowedCrops.includes('wood') && availableWood > 0,
-    },
-    {
-      crop: 'stone',
-      enabled: allowedCrops.includes('stone') && availableStone > 0,
-    },
-  ] as const).filter((option) => option.enabled || currentValue === option.crop)
+  const options = FIELD_CROPS
+    .map((crop) => ({
+      crop,
+      enabled: allowedCrops.includes(crop) && sowRemaining[crop] + (currentValue === crop ? 1 : 0) > 0,
+    }))
+    .filter((option) => option.enabled || currentValue === option.crop)
 
   return (
     <div className="sow-choice-group" role="radiogroup" aria-label={`${tileKey}-sow-choice`}>
@@ -1372,14 +1356,6 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
           const allowedSowCrops = cell.sowSelectableCrops ?? []
           const isSowSelectable = isInteractive && allowedSowCrops.length > 0
           const currentSowChoice = isInteractive ? (pendingSowSelections[tileKey] ?? '') : ''
-          const availableGrain =
-            sowRemaining.grain + (currentSowChoice === 'grain' ? 1 : 0)
-          const availableVegetable =
-            sowRemaining.vegetable + (currentSowChoice === 'vegetable' ? 1 : 0)
-          const availableWood =
-            sowRemaining.wood + (currentSowChoice === 'wood' ? 1 : 0)
-          const availableStone =
-            sowRemaining.stone + (currentSowChoice === 'stone' ? 1 : 0)
           const pastureInfo = pastureTiles.get(tileKey)
           const pastureDisplay = pastureInfo
             ? pastureDisplayMap.get(pastureInfo.pastureId)
@@ -1484,10 +1460,7 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
                   tileKey={tileKey}
                   currentValue={currentSowChoice}
                   allowedCrops={allowedSowCrops}
-                  availableGrain={availableGrain}
-                  availableVegetable={availableVegetable}
-                  availableWood={availableWood}
-                  availableStone={availableStone}
+                  sowRemaining={sowRemaining}
                   isInteractive={isInteractive}
                   updateSowSelection={updateSowSelection}
                   tile={{ row: tileRow, col: tileCol }}
@@ -1830,14 +1803,6 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
               const baseLabel = target.sourceCard ? getCardDisplayName(locale, target.sourceCard) : target.key
               const label = total > 1 ? `${baseLabel} (${idx}/${total})` : baseLabel
               const currentSowChoice = isInteractive ? (pendingSowSelections[target.key] ?? '') : ''
-              const availableGrain =
-                sowRemaining.grain + (currentSowChoice === 'grain' ? 1 : 0)
-              const availableVegetable =
-                sowRemaining.vegetable + (currentSowChoice === 'vegetable' ? 1 : 0)
-              const availableWood =
-                sowRemaining.wood + (currentSowChoice === 'wood' ? 1 : 0)
-              const availableStone =
-                sowRemaining.stone + (currentSowChoice === 'stone' ? 1 : 0)
               return (
                 <div key={target.key} className="extra-sow-target">
                   <div className="extra-sow-label">{label}</div>
@@ -1846,10 +1811,7 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
                     tileKey={target.key}
                     currentValue={currentSowChoice}
                     allowedCrops={target.allowedCrops}
-                    availableGrain={availableGrain}
-                    availableVegetable={availableVegetable}
-                    availableWood={availableWood}
-                    availableStone={availableStone}
+                    sowRemaining={sowRemaining}
                     isInteractive={isInteractive}
                     updateSowSelection={updateSowSelection}
                     tile={target.tile}

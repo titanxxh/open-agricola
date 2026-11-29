@@ -1,3 +1,4 @@
+import type { FieldCrop } from '../../shared/contract/field-crops'
 import type { ClientInteractionState } from '../../shared/contract/protocol/game'
 import { authoritativeCommandKey } from '../../shared/contract/authoritative-command'
 import type {
@@ -149,7 +150,7 @@ export type InteractionSubmitDraft = {
   stableTiles?: readonly FarmTilePosition[]
   farmHand?: FarmTilePosition | null
   plowTile?: FarmTilePosition | null
-  sowSelections?: Record<string, 'grain' | 'vegetable' | 'wood' | 'stone'>
+  sowSelections?: Record<string, FieldCrop>
 }
 
 export type InteractionFeedSelection = {
@@ -393,13 +394,13 @@ const positionsFromKeys = (keys: readonly string[] | undefined): FarmTilePositio
 
 const cropsFromSowSelections = (
   selections: InteractionSubmitDraft['sowSelections'],
-): Array<{ row: number; col: number; crop: 'grain' | 'vegetable' | 'wood' | 'stone' }> =>
+): Array<{ row: number; col: number; crop: FieldCrop }> =>
   Object.entries(selections ?? {})
     .map(([key, crop]) => {
       const tile = parsePositionKey(key)
       return tile ? { row: tile.row, col: tile.col, crop } : null
     })
-    .filter((entry): entry is { row: number; col: number; crop: 'grain' | 'vegetable' | 'wood' | 'stone' } => !!entry)
+    .filter((entry): entry is { row: number; col: number; crop: FieldCrop } => !!entry)
 
 export const areRequiredEmptyAnimalZoneGroupsSatisfied = (
   requestZones: readonly InteractionAnimalReorgZone[],

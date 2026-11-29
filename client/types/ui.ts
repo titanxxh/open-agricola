@@ -1,3 +1,4 @@
+import type { FieldCrop } from '../../shared/contract/field-crops'
 import type { ActionChoiceOption, ChoiceMultiSelect } from '../../shared/contract/types'
 import type { FarmTilePosition, GameState, InteractionAnimalReorgZone } from '../../shared/contract/types'
 
@@ -23,7 +24,7 @@ export type AnimalReorgState = {
   confirmDiscard: boolean
 }
 
-export type PendingSowCrop = 'grain' | 'vegetable' | 'wood' | 'stone'
+export type PendingSowCrop = FieldCrop
 
 export type ExtraSowTarget = {
   key: string

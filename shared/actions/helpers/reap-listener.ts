@@ -1,3 +1,4 @@
+import { FIELD_CROPS, type FieldCrop } from '../../contract/field-crops'
 import type { ActionHookRegistry } from '../hooks'
 import { emptyResources } from '../../contract/state-constants'
 import type { ActionFlow, ActionSpace, GameState, PlayerState } from '../../contract/types'
@@ -19,7 +20,7 @@ export type ReapListenerOptions = {
   afterCompletion?: 'manual' | 'action'
 }
 
-type ReapCrop = 'grain' | 'vegetable' | 'wood' | 'stone'
+type ReapCrop = FieldCrop
 export type ReapedCropAmounts = Partial<Record<ReapCrop, number>>
 export type ReapReceipt = { reapedCropAmounts: ReapedCropAmounts; trigger: ReapTrigger; sourceCard?: string }
 
@@ -64,7 +65,7 @@ export const dispatchReapListeners = (
         : { type: 'parallel', mode: 'trigger-select', targetPlayerId: ownerPlayerId, children: activations })
     }
   }
-  for (const crop of ['grain', 'vegetable', 'wood', 'stone'] as const) {
+  for (const crop of FIELD_CROPS) {
     const amount = amounts[crop] ?? 0
     if (amount <= 0) continue
     appendPhase('immediatelyAfter', { crop, amount, trigger, ...(options.sourceCard ? { sourceCard: options.sourceCard } : {}) })

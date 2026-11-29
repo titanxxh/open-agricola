@@ -1,3 +1,4 @@
+import type { FieldCrop } from '../contract/field-crops'
 import type {
   ExactCost,
   FarmTilePosition,
@@ -9,6 +10,7 @@ import type {
 import { PaymentSolver } from '../actions/payment'
 import { collectLockedFarmTileKeys, computeExtraSowableFields } from '../cards/card-effects.ts'
 import { readCardExtraData } from '../cards/helpers/card-state.ts'
+import { getOrdinaryFieldCrops } from '../cards/card-rule-contributions'
 import { getFarmyardTilePositions, positionKey } from './farm.ts'
 import {
   getAllEdgeIds,
@@ -23,7 +25,6 @@ import { getPastureSize } from './pasture'
 import { buildFarmPositionSelectionRequest } from './farm-position-selection.ts'
 
 const STABLE_WOOD_COST = 2
-const DEFAULT_NORMAL_FIELD_CROPS = ['grain', 'vegetable'] as const satisfies readonly SowSelection['crop'][]
 
 const roomNeighbors = (tile: FarmTilePosition) => [
   { row: tile.row - 1, col: tile.col },
@@ -237,11 +238,11 @@ export const buildSowFarmInteraction = (
   const normalized = normalizePlayerFarm(player)
   const excludedKeys = getExcludedFieldKeys(actionContext)
   const allowedKeys = getAllowedSelectedFieldKeys(player, actionContext)
-  const normalAllowed = permittedSowCrops(DEFAULT_NORMAL_FIELD_CROPS, actionContext)
+  const normalAllowed = permittedSowCrops(getOrdinaryFieldCrops(player), actionContext)
 
   const selectableFields: {
     tile: FarmTilePosition
-    allowedCrops: ('grain' | 'vegetable' | 'wood' | 'stone')[]
+    allowedCrops: FieldCrop[]
     sourceCard?: string
     groupKey?: string
   }[] = normalized.fields.flatMap((field) => {
@@ -249,16 +250,7 @@ export const buildSowFarmInteraction = (
     const key = positionKey({ row: field.row, col: field.col })
     if (excludedKeys.has(key)) return []
     if (allowedKeys && !allowedKeys.has(key)) return []
-    const allowedCrops: ('grain' | 'vegetable' | 'wood' | 'stone')[] = []
-    if (normalAllowed.includes('grain') && (normalized.resources.grain ?? 0) > 0) {
-      allowedCrops.push('grain')
-    }
-    if (
-      normalAllowed.includes('vegetable') &&
-      (normalized.resources.vegetable ?? 0) > 0
-    ) {
-      allowedCrops.push('vegetable')
-    }
+    const allowedCrops = normalAllowed.filter((crop) => (normalized.resources[crop] ?? 0) > 0)
     if (allowedCrops.length === 0) return []
     return [{ tile: { row: field.row, col: field.col }, allowedCrops }]
   })

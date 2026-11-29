@@ -1,5 +1,6 @@
 import type { AnimalKey } from '../contract/animals'
 import type { CardRuleContributions } from '../contract/card-state'
+import { isFieldCrop, type FieldCrop } from '../contract/field-crops'
 import type { PlayerState, SupplyTokenKey } from '../contract/types'
 import { getCardEffect } from './card-effects'
 
@@ -42,3 +43,12 @@ export const getCardScoringAnimalCount = (player: PlayerState, animal: AnimalKey
   collectCardRuleContributions(player).reduce(
     (sum, contribution) => sum + nonNegativeInteger(contribution.scoringAnimals?.[animal]), 0,
   )
+
+/** Ordinary farmyard fields take grain and vegetables, plus the goods a played card adds. */
+export const getOrdinaryFieldCrops = (player: PlayerState): FieldCrop[] => {
+  const crops = new Set<FieldCrop>(['grain', 'vegetable'])
+  for (const contribution of collectCardRuleContributions(player)) {
+    for (const crop of contribution.farmyardFieldCrops ?? []) if (isFieldCrop(crop)) crops.add(crop)
+  }
+  return [...crops]
+}

@@ -1,3 +1,5 @@
+import { isFieldCrop } from '../field-crops'
+import type { FieldCrop } from '../field-crops'
 import type { FarmTilePosition, Resource, ResourceBatchExchangePayload } from '../types'
 import { isFenceEdges, isFenceSources } from './farm-selection'
 
@@ -14,7 +16,7 @@ export type CommitSelectionPayload = {
   stables?: FarmTilePosition[]
   farmHand?: FarmTilePosition
   tile?: FarmTilePosition
-  crops?: (FarmTilePosition & { crop: 'grain' | 'vegetable' | 'wood' | 'stone' })[]
+  crops?: (FarmTilePosition & { crop: FieldCrop })[]
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -23,7 +25,7 @@ const isPosition = (value: unknown): boolean =>
   isRecord(value) && typeof value.row === 'number' && typeof value.col === 'number'
 const isPositions = (value: unknown): boolean => Array.isArray(value) && value.every(isPosition)
 const isCrop = (value: unknown): boolean => isPosition(value)
-  && ['grain', 'vegetable', 'wood', 'stone'].includes((value as { crop?: unknown }).crop as string)
+  && isFieldCrop((value as { crop?: unknown }).crop)
 
 const fieldValidators: Record<keyof CommitSelectionPayload, (value: unknown) => boolean> = {
   cancel: value => value === true,

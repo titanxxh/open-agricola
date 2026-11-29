@@ -1,3 +1,4 @@
+import type { FieldCrop } from '../../contract/field-crops'
 import { getStandingSpecialStableCount } from '../../domain/stables'
 import { addFarmyardSpaceState, commitFarmOperation } from '../../domain/farm-operations'
 import { resolveActionTargetPlayer } from '../helpers/target-player'
@@ -107,7 +108,7 @@ export type SpecialEffectParams =
     }
 
 type CardFieldStack = {
-  crop: 'grain' | 'vegetable' | 'wood' | 'stone'
+  crop: FieldCrop
   remaining: number
 }
 
@@ -615,7 +616,7 @@ export const specialEffectAction: ActionDefinition = {
           location:
             | { kind: 'field'; playerId: string; row: number; col: number }
             | { kind: 'card'; playerId: string; cardId: string }
-          crop: 'grain' | 'vegetable' | 'wood' | 'stone'
+          crop: FieldCrop
           amount: number
         }> = []
         for (const loc of p.locations) {

@@ -1,3 +1,4 @@
+import type { FieldCrop } from '../../contract/field-crops'
 import type { ActionHookRegistry } from '../hooks'
 import type { ActionDefinition, ActionExecutionResult, ActionFlow, GameState, HarvestReapSummary, PlayerState } from '../../contract/types'
 import type { EventSink } from '../../contract/events'
@@ -40,7 +41,7 @@ const appendHarvestedCrop = (
   reapSummary: HarvestReapSummary,
   row: number,
   col: number,
-  crop: 'grain' | 'vegetable' | 'wood' | 'stone',
+  crop: FieldCrop,
   amount: number,
   sources: string[],
 ) => {
@@ -60,7 +61,7 @@ const appendHarvestCountApplication = (
   reapSummary: HarvestReapSummary,
   row: number,
   col: number,
-  crop: 'grain' | 'vegetable' | 'wood' | 'stone',
+  crop: FieldCrop,
   count: number,
   sources: string[],
   tags: string[],
@@ -94,7 +95,7 @@ export const reap = (
     harvestCountApplications: [],
     harvestedPositions: [],
   }
-  const reapedCropAmounts: Partial<Record<'grain' | 'vegetable' | 'wood' | 'stone', number>> = {}
+  const reapedCropAmounts: Partial<Record<FieldCrop, number>> = {}
   const countedFieldCrops = new Set<string>()
   const reactionChildren: ActionFlow[] = []
   const ownerReactionChildren: ActionFlow[] = []

@@ -1,3 +1,4 @@
+import { FIELD_CROPS, type FieldCrop } from '../contract/field-crops'
 import { commitFirstAvailableRoom } from './farm-operations'
 import type {
   CropStack,
@@ -187,7 +188,7 @@ export type PlowValidationResult<T extends PlayerFarmState = PlayerFarmState> =
 export type SowSelection = {
   row: number
   col: number
-  crop: 'grain' | 'vegetable' | 'wood' | 'stone'
+  crop: FieldCrop
 }
 
 export type SowValidationError = {
@@ -218,15 +219,14 @@ type SowValidationOptions = {
    *  with the same groupKey count as 1 selection towards maxSelections. */
   extraGroupKeys?: Map<string, string>
   /** Normal field allowed crops. Defaults to ['grain','vegetable']. Caller
-   *  should derive from `actionContext.cropType` (wood/stone → [] since
-   *  normal fields don't physically host wood/stone stacks). */
+   *  should derive from `getOrdinaryFieldCrops()` and `actionContext.cropType`. */
   normalFieldAllowedCrops?: SowSelection['crop'][]
   /** Final goods per sown farmyard field, keyed by position; defaults to `BASE_SOW_AMOUNT`. */
   sowAmounts?: ReadonlyMap<string, number>
 }
 
 const DEFAULT_NORMAL_FIELD_CROPS = ['grain', 'vegetable'] as const satisfies readonly SowSelection['crop'][]
-const ALL_CROPS = ['grain', 'vegetable', 'wood', 'stone'] as const satisfies readonly SowSelection['crop'][]
+const ALL_CROPS = FIELD_CROPS
 
 export const isBorrowedFenceSourcePolicy = (
   policy: FenceSourcePolicy | undefined,
@@ -526,18 +526,9 @@ export const validateSowSelection = <T extends PlayerFarmState>(
   const excluded = new Set(
     (options.excludedFields ?? []).map((field) => localPositionKey(field)),
   )
-  const cropCount: Record<SowSelection['crop'], number> = {
-    grain: 0,
-    vegetable: 0,
-    wood: 0,
-    stone: 0,
-  }
-  const farmyardCropCount: Record<SowSelection['crop'], number> = {
-    grain: 0,
-    vegetable: 0,
-    wood: 0,
-    stone: 0,
-  }
+  const noCrops = () => Object.fromEntries(ALL_CROPS.map((crop) => [crop, 0])) as Record<SowSelection['crop'], number>
+  const cropCount = noCrops()
+  const farmyardCropCount = noCrops()
   for (const selection of selections) {
     const row = Number(selection?.row)
     const col = Number(selection?.col)
@@ -605,7 +596,6 @@ export const validateSowSelection = <T extends PlayerFarmState>(
     if (!selection) return field
     const key = localPositionKey({ row: field.row, col: field.col })
     if (options.extraAllowedCrops?.has(key)) return field
-    if (selection.crop !== 'grain' && selection.crop !== 'vegetable') return field
     return {
       ...field,
       stacks: [...field.stacks, {
@@ -619,8 +609,8 @@ export const validateSowSelection = <T extends PlayerFarmState>(
     fields: updatedFields,
     resources: {
       ...normalized.resources,
-      grain: (normalized.resources?.grain ?? 0) - farmyardCropCount.grain,
-      vegetable: (normalized.resources?.vegetable ?? 0) - farmyardCropCount.vegetable,
+      ...Object.fromEntries(ALL_CROPS.filter((crop) => farmyardCropCount[crop] > 0)
+        .map((crop) => [crop, (normalized.resources?.[crop] ?? 0) - farmyardCropCount[crop]])),
     },
   }
   return { ok: true, player: updated as T }

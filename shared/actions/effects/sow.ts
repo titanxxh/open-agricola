@@ -12,6 +12,7 @@ import { positionKey } from '../../domain/farm'
 import { playerBoard, type SowSelection } from '../../domain'
 import { buildFarmPositionSelectionInteraction, buildSowFarmInteraction, getAllowedSelectedFieldKeys, permittedSowCrops } from '../../domain/farmyard-interaction'
 import { handleSowExtraField } from '../../cards/card-effects'
+import { getOrdinaryFieldCrops } from '../../cards/card-rule-contributions'
 import { getLogicalFields, mutateLogicalFields } from '../../cards/helpers/card-field'
 import type { SowTarget } from '../../cards/card-effects'
 import { BASE_SOW_AMOUNT } from '../../domain/sow-amount'
@@ -62,7 +63,7 @@ export const getEmptyFields = (player: PlayerState) =>
 
 export const canSow = (player: PlayerState) =>
   getEmptyFields(player).length > 0 &&
-  (player.resources.grain > 0 || player.resources.vegetable > 0)
+  getOrdinaryFieldCrops(player).some((crop) => player.resources[crop] > 0)
 
 /** An unconditional Sow keeps the usual field, crop and stack permissions.
  * Seed availability does not change whether the action itself is restricted. */
@@ -82,7 +83,7 @@ export const isUnconditionalSow = (
   })) return false
   const permissionPlayer = {
     ...player,
-    resources: { ...player.resources, grain: 1, vegetable: 1, wood: 1, stone: 1 },
+    resources: { ...player.resources, grain: 1, vegetable: 1, wood: 1, stone: 1, reed: 1 },
   }
   const usual = buildSowFarmInteraction(permissionPlayer)
   const constrained = buildSowFarmInteraction(permissionPlayer, actionContext)
@@ -143,7 +144,7 @@ export const validateSow = (
       )
       .map((field) => [positionKey(field.tile), field.groupKey] as const),
   )
-  const normalFieldAllowedCrops = permittedSowCrops(['grain', 'vegetable'], ctx.actionContext)
+  const normalFieldAllowedCrops = permittedSowCrops(getOrdinaryFieldCrops(player), ctx.actionContext)
   const validated = board.farmyard.canSow(
     { fields: crops },
     {
