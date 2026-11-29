@@ -6,6 +6,7 @@
 import { playerBoard, type SowSelection, normalizePlayerFarm } from '../domain/index.ts'
 import { playerCanBuildPalisades } from '../cards/helpers/card-type.ts'
 import { collectLockedFarmTileKeys } from '../cards/card-effects.ts'
+import { getOrdinaryFieldCrops } from '../cards/card-rule-contributions.ts'
 import type { FarmTilePosition, GameState } from '../contract/types.ts'
 
 export type FarmChoiceType = 'fence' | 'room' | 'stable' | 'plow' | 'sow'
@@ -75,7 +76,9 @@ export const validateFarmChoice = (
     if (!Array.isArray(crops)) {
       return { valid: false, error: 'NO_SELECTION' }
     }
-    const result = board.farmyard.canSow({ fields: crops as SowSelection[] })
+    const result = board.farmyard.canSow({ fields: crops as SowSelection[] }, {
+      normalFieldAllowedCrops: getOrdinaryFieldCrops(state.players[playerIndex]!),
+    })
     return { valid: result.ok, error: result.ok ? null : result.error?.code ?? 'validation failed' }
   }
   return { valid: false, error: 'Unknown validation type', requestError: true }

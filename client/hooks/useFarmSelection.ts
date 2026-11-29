@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FarmTilePosition } from '../../shared/contract/types'
 import type { PendingSowCrop } from '../types/ui'
+import { isFieldCrop } from '../../shared/contract/field-crops'
 import { isBorderEdge } from '../../shared/domain/farm'
 
 const computeEffectiveCount = (
@@ -191,14 +192,7 @@ export const useFarmSelection = () => {
         delete next[key]
         return next
       }
-      if (
-        value !== 'grain' &&
-        value !== 'vegetable' &&
-        value !== 'wood' &&
-        value !== 'stone'
-      ) {
-        return prev
-      }
+      if (!isFieldCrop(value)) return prev
       const alreadySelected = Object.prototype.hasOwnProperty.call(prev, key)
       if (!alreadySelected && typeof maxSeedSelections === 'number' && Object.keys(prev).length >= maxSeedSelections) return prev
       if (

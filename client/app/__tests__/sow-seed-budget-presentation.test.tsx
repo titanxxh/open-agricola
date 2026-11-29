@@ -27,3 +27,16 @@ it('a server seed budget limits slots without changing the logical-field group c
   act(() => result.current.controls.updateSowSelection({ row: -1, col: 4076 }, 'wood'))
   expect(result.current.submitDraft.sowSelections).toEqual({ '-1-4076': 'wood' })
 })
+
+it('selects reed through the real sow draft when the field offers it', () => {
+  const plan: InteractionPresentationPlan = {
+    kind: 'farm-sow-selection',
+    pendingChoice: { playerIndex: 0, spaceId: 'grain-utilization', options: [{ value: 'confirm', labelKey: 'ui.interactionConfirmButton' }] },
+    farm: { farmType: 'sow', selectableFields: [{ tile: { row: 0, col: 2 }, allowedCrops: ['grain', 'reed'] }] },
+  }
+  const player = { id: 'p1', name: 'Player 1', color: 'red' as const, resources: { ...emptyResources, grain: 1, reed: 1 } }
+  const { result } = renderHook(() => useFarmSelectionDraftPresentation({ interactionPresentationPlan: plan, locale: 'en', displayPlayer: player, players: [player] }))
+  act(() => result.current.controls.updateSowSelection({ row: 0, col: 2 }, 'reed'))
+  expect(result.current.submitDraft.sowSelections).toEqual({ '0-2': 'reed' })
+  expect(result.current.farmBoardDraft.sowRemaining).toMatchObject({ reed: 0, grain: 1 })
+})

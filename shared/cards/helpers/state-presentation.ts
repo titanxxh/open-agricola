@@ -1,10 +1,11 @@
 import type { CardPresentationDeclaration, CardStatePresentation } from '../../contract/card-state'
 import type { CropStack, PlayerState } from '../../contract/types'
 import { readCardResourceStats } from './card-state'
+import { isFieldCrop } from '../../contract/field-crops'
 import { readPublicCardMarkers } from './public-card-markers'
 
 const cropStack = (kind: unknown, remaining: unknown): CropStack | null =>
-  (kind === 'grain' || kind === 'vegetable' || kind === 'wood' || kind === 'stone')
+  isFieldCrop(kind)
     && typeof remaining === 'number' && Number.isFinite(remaining) && remaining > 0
     ? { kind, remaining } : null
 
