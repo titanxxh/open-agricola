@@ -46,7 +46,7 @@ const view: PlayerFarmPanelProps['view'] = {
   positionSelectableSet: new Set(),
   pendingPositionSelections: new Set(),
   pendingSowSelections: {},
-  sowRemaining: { grain: 0, vegetable: 0, wood: 0, stone: 0 },
+  sowRemaining: { grain: 0, vegetable: 0, wood: 0, stone: 0, reed: 0 },
   sowSelectableMap: new Map(),
   extraSowTargets: [],
   pastureTiles: new Map(),

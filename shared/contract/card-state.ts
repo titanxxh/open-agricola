@@ -1,3 +1,4 @@
+import type { FieldCrop } from './field-crops'
 import type { CardResourceStats, CropStack, Resource, SupplyTokenKey } from './types'
 import type { AnimalKey } from './animals'
 
@@ -7,6 +8,8 @@ export type CardRuleContributions = {
   unusedSpaceReduction?: number
   farmerScoreAdjustment?: number
   scoringAnimals?: Partial<Record<AnimalKey, number>>
+  /** Extra goods the owner may sow on ordinary farmyard fields, as if they were grain. */
+  farmyardFieldCrops?: FieldCrop[]
 }
 
 export type PublicCardMarker = {

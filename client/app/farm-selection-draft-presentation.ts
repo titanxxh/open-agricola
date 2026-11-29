@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo } from 'react'
+import { FIELD_CROPS, type FieldCrop } from '../../shared/contract/field-crops'
 import type {
   FarmTilePosition,
   InteractionFarmSelection,
@@ -214,12 +215,9 @@ export const useFarmSelectionDraftPresentation = ({
       ),
     [farmInteraction],
   )
-  const sowRemaining = useMemo(() => ({
-    grain: Math.max(0, (displayPlayer?.resources.grain ?? 0) - cropCount(farmDraft.pendingSowSelections, 'grain')),
-    vegetable: Math.max(0, (displayPlayer?.resources.vegetable ?? 0) - cropCount(farmDraft.pendingSowSelections, 'vegetable')),
-    wood: Math.max(0, (displayPlayer?.resources.wood ?? 0) - cropCount(farmDraft.pendingSowSelections, 'wood')),
-    stone: Math.max(0, (displayPlayer?.resources.stone ?? 0) - cropCount(farmDraft.pendingSowSelections, 'stone')),
-  }), [displayPlayer?.resources, farmDraft.pendingSowSelections])
+  const sowRemaining = useMemo(() => Object.fromEntries(FIELD_CROPS.map((crop) => [
+    crop, Math.max(0, (displayPlayer?.resources[crop] ?? 0) - cropCount(farmDraft.pendingSowSelections, crop)),
+  ])) as Record<FieldCrop, number>, [displayPlayer?.resources, farmDraft.pendingSowSelections])
 
   const submitDraft = useMemo<FarmSelectionSubmitDraft>(() => ({
     positionSelectionKeys: [...farmDraft.pendingPositionSelections],

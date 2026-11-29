@@ -1,5 +1,6 @@
 // Pure card-related types. Sourced from S6a split of shared/cards/types.ts.
 
+import type { FieldCrop } from './field-crops'
 import type { Resource, PaymentResourceMap, TradeSideEffect, ComplexCost, InteractionRequest } from './types'
 
 export type CardType = 'major' | 'minor' | 'occupation'
@@ -114,7 +115,7 @@ export type CardDefinition = {
    * `onReap` callback, not via this metadata.
    */
   cardField?: {
-    allowedCrops: readonly ('grain' | 'vegetable' | 'wood' | 'stone')[]
+    allowedCrops: readonly FieldCrop[]
     capacity: number
   }
   artUrl?: string

@@ -1,3 +1,4 @@
+import type { FieldCrop } from '../../contract/field-crops'
 import { BASE_SOW_AMOUNT } from '../../domain/sow-amount'
 import { addFarmyardSpaceState, commitFarmOperation } from '../../domain/farm-operations'
 import { defineMinorCard } from '../card-source'
@@ -34,7 +35,7 @@ const discardableTiles = (player: PlayerState): FarmTilePosition[] =>
 /** Takes 1 crop from each planted space and returns the harvest as a `gain`, as fields yield in the field phase. */
 const reapCropSpaces = (player: PlayerState) => {
   const next = []
-  const harvested: Partial<Record<'grain' | 'vegetable' | 'wood' | 'stone', number>> = {}
+  const harvested: Partial<Record<FieldCrop, number>> = {}
   for (const state of getFarmyardSpaceStates(player)) {
     if (
       state.sourceCardId !== CARD_ID ||

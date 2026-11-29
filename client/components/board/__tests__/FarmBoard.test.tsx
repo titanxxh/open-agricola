@@ -215,7 +215,7 @@ const createFarmBoardProps = (
     positionSelectableSet: new Set(),
     pendingPositionSelections: new Set(),
     pendingSowSelections: {},
-    sowRemaining: { grain: 0, vegetable: 0, wood: 0, stone: 0 },
+    sowRemaining: { grain: 0, vegetable: 0, wood: 0, stone: 0, reed: 0 },
     sowSelectableMap: new Map(),
     extraSowTargets: [],
     pastureTiles: new Map(),
@@ -1491,7 +1491,7 @@ describe('FarmBoard', () => {
       <FarmBoard
         {...createFarmBoardProps(player, {
           farmCells: [{ key: '1-1', type: 'tile', tileRow: 0, tileCol: 0 }],
-          sowRemaining: { grain: 0, vegetable: 0, wood: 2, stone: 0 },
+          sowRemaining: { grain: 0, vegetable: 0, wood: 2, stone: 0, reed: 0 },
           extraSowTargets: [
             {
               key: '-1-68',
@@ -1515,13 +1515,27 @@ describe('FarmBoard', () => {
       <FarmBoard
         {...createFarmBoardProps(player, {
           farmCells: [{ key: 'tile-0-0', type: 'tile', tileRow: 0, tileCol: 0, tileKey: '0-0', sowSelectableCrops: ['grain'] }],
-          sowRemaining: { grain: 1, vegetable: 0, wood: 0, stone: 0 },
+          sowRemaining: { grain: 1, vegetable: 0, wood: 0, stone: 0, reed: 0 },
         })}
       />,
     )
 
     expect(html).toContain('0-0-sow-choice')
     expect(html).not.toContain('extra-sow-tray')
+  })
+
+  it('offers reed beside grain on an ordinary field when a card allows it', () => {
+    const player = createPlayer('p1', 'Player 1', 'red')
+    const updateSowSelection = vi.fn()
+    render(<FarmBoard {...createFarmBoardProps(player, {
+      farmCells: [{ key: 'tile-0-2', type: 'tile', tileRow: 0, tileCol: 2, tileKey: '0-2', sowSelectableCrops: ['grain', 'reed'] }],
+      sowRemaining: { grain: 1, vegetable: 0, wood: 0, stone: 0, reed: 1 },
+    }, { updateSowSelection })} />)
+
+    const offered = screen.getByRole('radiogroup', { name: '0-2-sow-choice' })
+    expect(within(offered).getByTitle('Grain')).toBeTruthy()
+    fireEvent.click(within(offered).getByTitle('Reed'))
+    expect(updateSowSelection).toHaveBeenCalledWith({ row: 0, col: 2 }, 'reed')
   })
 
   it('sows the offered crop on an occupied field while other occupied fields stay unavailable', () => {
@@ -1536,7 +1550,7 @@ describe('FarmBoard', () => {
     })
     const updateSowSelection = vi.fn()
     render(<FarmBoard {...createFarmBoardProps(player, {
-      farmCells, sowRemaining: { grain: 1, vegetable: 1, wood: 0, stone: 0 },
+      farmCells, sowRemaining: { grain: 1, vegetable: 1, wood: 0, stone: 0, reed: 0 },
     }, { updateSowSelection })} />)
 
     const offered = screen.getByRole('radiogroup', { name: '0-1-sow-choice' })
@@ -1606,7 +1620,7 @@ describe('FarmBoard', () => {
       <FarmBoard
         {...createFarmBoardProps(player, {
           farmCells: [{ key: '1-1', type: 'tile', tileRow: 0, tileCol: 0 }],
-          sowRemaining: { grain: 0, vegetable: 0, wood: 0, stone: 2 },
+          sowRemaining: { grain: 0, vegetable: 0, wood: 0, stone: 2, reed: 0 },
           extraSowTargets: [
             {
               key: '-80-0',

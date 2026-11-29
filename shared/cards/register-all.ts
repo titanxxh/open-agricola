@@ -694,6 +694,7 @@ import { CWM100_PlumPatch } from './classic/CWM/CWM100_PlumPatch'
 import { CWM101_PrizewinningSheep } from './classic/CWM/CWM101_PrizewinningSheep'
 import { CWM102_Ram } from './classic/CWM/CWM102_Ram'
 import { CWM103_Raspberries } from './classic/CWM/CWM103_Raspberries'
+import { CWM104_ReedNursery } from './classic/CWM/CWM104_ReedNursery'
 import { CWM105_RotherhamPlow } from './classic/CWM/CWM105_RotherhamPlow'
 import { CWM106_Ruins } from './classic/CWM/CWM106_Ruins'
 import { CWM107_SlapdashRenovation } from './classic/CWM/CWM107_SlapdashRenovation'
@@ -1875,6 +1876,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'CWM101_PrizewinningSheep': CWM101_PrizewinningSheep.impl,
   'CWM102_Ram': CWM102_Ram.impl,
   'CWM103_Raspberries': CWM103_Raspberries.impl,
+  'CWM104_ReedNursery': CWM104_ReedNursery.impl,
   'CWM105_RotherhamPlow': CWM105_RotherhamPlow.impl,
   'CWM106_Ruins': CWM106_Ruins.impl,
   'CWM107_SlapdashRenovation': CWM107_SlapdashRenovation.impl,

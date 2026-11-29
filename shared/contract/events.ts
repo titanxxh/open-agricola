@@ -1,3 +1,4 @@
+import type { FieldCrop } from './field-crops'
 import type { AnytimeTurnAffiliation } from './anytime-activation'
 import type { SeasonalGrant } from './seasonal-grant'
 import type { PersonUseReceipt } from './person-use'
@@ -107,7 +108,7 @@ export type ResourcePaidEvent = GameEventBase<'resource.paid'> & {
 export type FarmSownEvent = GameEventBase<'farm.sown'> & {
   sows: Array<{
     location: ResourceLocation
-    crop: 'grain' | 'vegetable' | 'wood' | 'stone'
+    crop: FieldCrop
     added: number
   }>
   placementOnly?: boolean
@@ -116,7 +117,7 @@ export type FarmSownEvent = GameEventBase<'farm.sown'> & {
 export type FarmCropAddedEvent = GameEventBase<'farm.cropAdded'> & {
   crops: Array<{
     location: ResourceLocation
-    crop: 'grain' | 'vegetable' | 'wood' | 'stone'
+    crop: FieldCrop
     amount: number
   }>
   reason: 'sow' | 'cardEffect' | 'placement'
@@ -125,7 +126,7 @@ export type FarmCropAddedEvent = GameEventBase<'farm.cropAdded'> & {
 export type FarmCropRemovedEvent = GameEventBase<'farm.cropRemoved'> & {
   crops: Array<{
     location: ResourceLocation
-    crop: 'grain' | 'vegetable' | 'wood' | 'stone'
+    crop: FieldCrop
     amount: number
   }>
   reason: 'harvest' | 'reap' | 'pay' | 'cardEffect' | 'discard'

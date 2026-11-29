@@ -1,3 +1,4 @@
+import type { FieldCrop } from '../contract/field-crops'
 import { retainedTimedRuleHook, retainedTimedTurnSkip, timedRuleSources, timedExtraTurnFlow } from './timed-rule-obligations'
 import { flowCardEffectHooks, type CardEffectHook, type FlowCardEffectHook, type RoundPreparationHook, type RoundPreparationContext } from '../contract/card-effect-hooks'
 import type { TimedRule } from '../contract/rule-plans'
@@ -21,7 +22,7 @@ import { ALL_ANIMAL_KEYS, type AnimalKey } from '../contract/animals'
  */
 export type ExtraSowableField = {
   tile: FarmTilePosition
-  allowedCrops: ('grain' | 'vegetable' | 'wood' | 'stone')[]
+  allowedCrops: FieldCrop[]
   sourceCard: string
   groupKey?: string
   /** True when card text treats this space as a field (B072 pastures); false for non-field crop spaces. */

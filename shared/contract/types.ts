@@ -1,3 +1,4 @@
+import type { FieldCrop } from './field-crops'
 import type { MoorCompletionFrame } from '../moor/completion-types'
 import type { AnytimeActivation } from './anytime-activation'
 import type { PersonUseReceipt } from './person-use'
@@ -312,7 +313,7 @@ export type PaymentSolution = {
 export type PaymentSource = 'reserve' | 'field' | 'card'
 
 export type CropStack = {
-  kind: 'grain' | 'vegetable' | 'wood' | 'stone'
+  kind: FieldCrop
   remaining: number
 }
 
@@ -1348,7 +1349,7 @@ export type InteractionRequest = (
             farmType: 'sow'
             selectableFields: {
               tile: FarmTilePosition
-              allowedCrops: ('grain' | 'vegetable' | 'wood' | 'stone')[]
+              allowedCrops: FieldCrop[]
               sourceCard?: string
               groupKey?: string
             }[]
@@ -1472,7 +1473,7 @@ export type InteractionFarmSelection =
       farmType: 'sow'
       selectableFields: {
         tile: FarmTilePosition
-        allowedCrops: ('grain' | 'vegetable' | 'wood' | 'stone')[]
+        allowedCrops: FieldCrop[]
         sourceCard?: string
         groupKey?: string
       }[]

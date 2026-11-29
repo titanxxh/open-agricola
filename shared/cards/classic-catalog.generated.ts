@@ -2777,6 +2777,25 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "kind": "minor"
   },
   {
+    "id": "CWM104_ReedNursery",
+    "name": "Reed Nursery",
+    "deck": "CWM",
+    "number": 104,
+    "desc": [
+      "You may __Sow__ and harvest <REED> in your <FIELD> as if it were <GRAIN>. At the end of the game, you may exchange 1/4/6/8 <REED> from your supply or from your <FIELD> for 1/2/3/4 bonus <SCORE>."
+    ],
+    "cost": {
+      "reed": 1
+    },
+    "vp": 0,
+    "prerequisite": "",
+    "passing": false,
+    "extraVp": true,
+    "implemented": true,
+    "artUrl": "/assets/classic/CWM/CWM104.png",
+    "kind": "minor"
+  },
+  {
     "id": "CWM105_RotherhamPlow",
     "name": "Rotherham Plow",
     "deck": "CWM",
