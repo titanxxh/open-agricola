@@ -1,5 +1,6 @@
 import { defineOccupationCard } from '../card-source'
-import { getPastureStableCount } from '../../domain/pasture'
+import { getPastureAnimalCounts, getPastureStableCount } from '../../domain/pasture'
+import { ALL_ANIMAL_KEYS } from '../../contract/animals'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { gainLeaf } from '../helpers/pay-gain-node'
@@ -27,9 +28,9 @@ const listener: CardListenerRegistration = {
     // Check each pasture for stables and animals
     for (const pasture of context.player.pastures) {
       if (getPastureStableCount(context.player, pasture) === 0) continue
-      if (pasture.animalType && pasture.animalCount > 0) {
-        const animalKey = pasture.animalType as keyof Resource
-        gain[animalKey] = (gain[animalKey] ?? 0) + 1
+      const counts = getPastureAnimalCounts(pasture)
+      for (const animalKey of ALL_ANIMAL_KEYS) {
+        if ((counts[animalKey] ?? 0) > 0) gain[animalKey] = (gain[animalKey] ?? 0) + 1
       }
     }
 

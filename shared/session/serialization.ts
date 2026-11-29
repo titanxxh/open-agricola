@@ -131,6 +131,7 @@ const serializeAnimalZone = (zone: AnimalZone): InteractionAnimalReorgZone => {
   if (zone.animalCounts) out.animalCounts = zone.animalCounts
   if (zone.allowedAnimalType !== undefined) out.allowedAnimalType = zone.allowedAnimalType
   if (zone.allowedAnimalTypes) out.allowedAnimalTypes = zone.allowedAnimalTypes
+  if (zone.maxAnimalTypes !== undefined) out.maxAnimalTypes = zone.maxAnimalTypes
   if (zone.farmPosition) out.farmPosition = zone.farmPosition
   if (zone.countsFarmyardSpaceAsUnused !== undefined) {
     out.countsFarmyardSpaceAsUnused = zone.countsFarmyardSpaceAsUnused

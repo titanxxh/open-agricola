@@ -1,4 +1,5 @@
 import { countRoomAnimals } from '../../domain/animals'
+import { getPastureAnimalCounts } from '../../domain/pasture'
 import { defineMinorCard } from '../card-source'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import { registerAdHocAction } from '../../actions/helpers/ad-hoc-action-registry'
@@ -19,7 +20,7 @@ const harvestRounds = [4, 7, 9, 11, 13, 14]
 
 const hasSheepInPasture = (player: PlayerState): boolean =>
   player.pastures.some(
-    (pasture) => pasture.animalType === 'sheep' && pasture.animalCount > 0,
+    (pasture) => getPastureAnimalCounts(pasture).sheep > 0,
   )
 
 const hasSheepAnywhere = (player: PlayerState): boolean =>

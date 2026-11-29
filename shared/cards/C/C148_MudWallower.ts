@@ -1,4 +1,5 @@
 import { countRoomAnimals } from '../../domain/animals'
+import { getPastureAnimalCounts } from '../../domain/pasture'
 import { defineOccupationCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
@@ -91,8 +92,7 @@ const beforeAccumulationSpaceListener: CardListenerRegistration = {
  */
 const computePigsInC148 = (player: PlayerState): number => {
   const pastureBoars = player.pastures
-    .filter((p) => p.animalType === 'boar')
-    .reduce((sum, p) => sum + p.animalCount, 0)
+    .reduce((sum, p) => sum + getPastureAnimalCounts(p).boar, 0)
   const houseBoars = countRoomAnimals(player, 'boar')
   const stableBoars = Object.values(player.stableAnimals ?? {})
     .reduce((sum, assignment) => sum + (assignment.animalType === 'boar' ? assignment.animalCount : 0), 0)

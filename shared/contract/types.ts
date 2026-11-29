@@ -498,8 +498,12 @@ export type FarmyardSpaceState = {
 export type Pasture = {
   id: string
   tiles: FarmTilePosition[]
+  /** The single species, or null when empty or holding several species. */
   animalType: AnimalKey | null
+  /** Total animals of every species. */
   animalCount: number
+  /** Per-species counts, present only while the pasture holds several species. */
+  animalCounts?: Partial<Record<AnimalKey, number>>
 }
 
 export type MajorEffectState = {
@@ -1439,6 +1443,7 @@ export type InteractionAnimalReorgZone = {
   animalCounts?: Partial<Record<AnimalKey, number>>
   allowedAnimalType?: AnimalKey | null
   allowedAnimalTypes?: AnimalKey[]
+  maxAnimalTypes?: number
   capacity: number
   farmPosition?: FarmTilePosition
   countsFarmyardSpaceAsUnused?: boolean

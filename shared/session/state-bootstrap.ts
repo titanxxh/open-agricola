@@ -37,6 +37,7 @@ import type { ActionDefinition, ActionSpace, Field, GameState, OrdinaryCardDecks
 import { createPlayerActionSpaces } from '../cards/player-action-space'
 import { normalizeFarmyardSpaceStates } from '../domain/farmyard-space-states'
 import { normalizeBlockedBy, normalizeTakenBy } from '../domain/space'
+import { getPastureAnimalCounts, withPastureAnimalCounts } from '../domain/pasture'
 import { restoreCardWorkerSpaces } from '../domain/card-worker-space'
 import { createInitialPlayerStats } from './stats'
 import { createParentSelectionState, dealParentCardsIfNeeded, ensureParentMotherScheduleLogs, startParentSelectionIfNeeded } from '../parents/selection'
@@ -513,14 +514,12 @@ export const normalizeState = (raw: GameState, getActionDefinition?: ActionDefin
       return [{ ...field, row: next.row, col: next.col }]
     })
     normalized.fields = normalizedFields
-    normalized.pastures = (normalized.pastures ?? []).map((pasture, index) => {
-      return {
-        id: pasture.id ?? `pasture-${index + 1}`,
-        tiles: pasture.tiles ?? [],
-        animalType: pasture.animalType,
-        animalCount: pasture.animalCount,
-      }
-    })
+    normalized.pastures = (normalized.pastures ?? []).map((pasture, index) => withPastureAnimalCounts({
+      id: pasture.id ?? `pasture-${index + 1}`,
+      tiles: pasture.tiles ?? [],
+      animalType: null,
+      animalCount: 0,
+    }, getPastureAnimalCounts(pasture)))
     const pastureTileKeys = new Set(
       normalized.pastures.flatMap((pasture) =>
         (pasture.tiles ?? []).map((tile) => positionKey(tile)),

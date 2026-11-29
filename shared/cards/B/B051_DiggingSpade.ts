@@ -1,4 +1,5 @@
 import { countRoomAnimals } from '../../domain/animals'
+import { getPastureAnimalCounts } from '../../domain/pasture'
 import { defineMinorCard } from '../card-source'
 import type { PlayerState, Pasture } from '../../contract/types'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
@@ -23,8 +24,7 @@ const countBoarInFarmyard = (player: PlayerState): number => {
     0,
   )
   const inPastures = (player.pastures ?? []).reduce(
-    (sum: number, p: Pasture) =>
-      sum + (p.animalType === 'boar' ? p.animalCount : 0),
+    (sum: number, p: Pasture) => sum + getPastureAnimalCounts(p).boar,
     0,
   )
   return inHouse + inStables + inPastures
