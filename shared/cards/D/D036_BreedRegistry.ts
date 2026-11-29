@@ -9,7 +9,7 @@ import type {
   ResourceMovedEvent,
 } from '../../contract/events'
 import type { CardImpl } from '../registry'
-import { computeAnimalZones } from '../../domain/animal-zones'
+import { computeAnimalZones, readAnimalCountsForZoneAssignment } from '../../domain/animal-zones'
 
 const CARD_ID = 'D036_BreedRegistry'
 const BOARD_SHEEP_KEY = 'boardSheep'
@@ -200,7 +200,7 @@ const cardImpl = {
   ],
   prerequisiteCheck: (player, state) =>
     computeAnimalZones(player, state)
-      .every((zone) => zone.animalType !== 'sheep' || (zone.animalCount ?? 0) <= 0),
+      .every((zone) => (readAnimalCountsForZoneAssignment(zone).sheep ?? 0) <= 0),
   effect: {
     id: CARD_ID,
     onBuy: (_state, player) =>

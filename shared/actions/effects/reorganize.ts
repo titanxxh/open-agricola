@@ -42,6 +42,7 @@ import {
   subtractAnimalsFromBoard,
 } from '../../domain/animals'
 import { findPlayerById } from '../../domain/player'
+import { withPastureAnimalCounts } from '../../domain/pasture'
 import { notifyAnimalsRemovedFromCardEffects } from '../../cards/card-effects'
 
 export type ReorganizeTrigger =
@@ -185,10 +186,15 @@ const applyReorganizeMutate = (
   const pastureZones = zones.filter((z) => z.zoneType === 'pasture')
   commitFarmOperation(player, { kind: 'pastures', positions: [], pastures: player.pastures.map((p) => {
     const a = pastureZones.find((z) => z.id === p.id)
-    const animalType = normalizeAnimalType(a?.animalType)
-    if (!a || !animalType) return { ...p, animalType: null, animalCount: 0 }
-    const count = Math.max(0, Math.min(cap(p.id), a.animalCount))
-    return { ...p, animalType: count > 0 ? animalType : null, animalCount: count }
+    const counts = createAnimalCounts(state.enableFarmersOfTheMoor === true)
+    const submitted = readAnimalCountsForZoneAssignment(a)
+    let capacity = Math.max(0, cap(p.id))
+    for (const animal of animalKeys) {
+      const count = Math.min(Math.max(0, submitted[animal] ?? 0), capacity)
+      counts[animal] = count
+      capacity -= count
+    }
+    return withPastureAnimalCounts(p, counts)
   }) })
 
   player.houseAnimals = Object.fromEntries(zones

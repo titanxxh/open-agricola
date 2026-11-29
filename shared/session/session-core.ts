@@ -144,7 +144,7 @@ import {
 import { recordReturnHomePlacements, resetRoundPlacements } from '../cards/helpers/round-placement.ts'
 import { familySize, findPlayerById, findPlayerIndexById, smallestAvailableWorker } from '../domain/player.ts'
 import { animalKeysForState, type AnimalKey } from '../contract/animals.ts'
-import { getPlacedAnimalsByType, readAnimalCountsForZoneAssignment } from '../domain/animal-zones.ts'
+import { getPlacedAnimalsByType } from '../domain/animal-zones.ts'
 import {
   canAffordTrade,
   getMaxTradeTimes,
@@ -1806,21 +1806,12 @@ export class GameCore {
   }
 
   private getAssignedAnimalCountForPending(p: PlayerState) {
-    const idx = this.state.players.indexOf(p)
-    const animalKeys = animalKeysForState(this.state)
-    if (idx < 0) return 0
-    let assigned = 0
-    for (const zone of playerBoard(this.state, idx).animals.zones()) {
-      const zoneCounts = readAnimalCountsForZoneAssignment(zone)
-      let zoneTotal = 0
-      for (const key of animalKeys) {
-        zoneTotal += zoneCounts[key] ?? 0
-      }
-      // Capacity may shrink while stored assignment data still holds the
-      // displaced animals. Keep inventory intact and request reorganization.
-      assigned += Math.min(zoneTotal, zone.capacity)
-    }
-    return assigned
+    if (!this.state.players.includes(p)) return 0
+    // Capacity or a zone's species permission may shrink while stored assignment
+    // data still holds the displaced animals. Count only what each zone may
+    // legally keep, keep inventory intact and request reorganization.
+    const placed = getPlacedAnimalsByType(p, this.state)
+    return animalKeysForState(this.state).reduce((sum, key) => sum + (placed[key] ?? 0), 0)
   }
 
   private hasPendingAnimals(p: PlayerState) {

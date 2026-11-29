@@ -90,6 +90,28 @@ describe('B168_PastureMaster session', () => {
     }
   })
 
+  it('gains 1 animal of each species kept in a mixed pasture with stable', () => {
+    const { session, state } = createBaseState()
+    const listener = findListener(session, 'B168-pasture-master-after-renovate')
+    const player = state.players[0]!
+    player.occupationPlayed = [CARD_ID]
+    player.pastures = [
+      { id: 'p1', tiles: [{ row: 0, col: 2 }], animalType: null, animalCount: 3, animalCounts: { sheep: 1, boar: 2 } },
+    ]
+    player.stableTiles = [{ row: 0, col: 2 }]
+
+    const result = session.withCtx(() => executeCardListener(listener!, {
+      state,
+      player,
+      space: mkActionSpace({ id: 'renovate-house' }),
+      actionId: 'renovate-house',
+      phase: 'after',
+      result: { type: 'ok' },
+    } as CardListenerContext))
+
+    expect(result!.flow?.type === 'leaf' && result!.flow.params).toEqual({ food: 2, sheep: 1, boar: 1 })
+  })
+
   it('gains animals from multiple pastures with stables', () => {
 
 

@@ -4,7 +4,13 @@ import { countRoomAnimals } from './animals'
 import type { GameState, PlayerState, Pasture } from '../contract/types.ts'
 import { ALL_ANIMAL_KEYS, animalKeysForState, type AnimalKey } from '../contract/animals.ts'
 import { positionKey } from '../domain/farm.ts'
-import { getPastureCapacity, getPastureViews, type Pasture as PastureView } from './pasture'
+import {
+  getPastureAnimalCounts,
+  getPastureCapacity,
+  getPastureViews,
+  withPastureAnimalCounts,
+  type Pasture as PastureView,
+} from './pasture'
 import {
   getCardEffect,
   notifyAnimalsRemovedFromCardEffects,
@@ -41,6 +47,8 @@ export type AnimalZone = {
   animalCounts?: Partial<Record<AnimalType, number>>
   allowedAnimalType?: AnimalType | null
   allowedAnimalTypes?: AnimalType[]
+  /** At most this many species may share the zone; requires `allowedAnimalType: null`. */
+  maxAnimalTypes?: number
   cardId?: string
   ownerPlayerId?: string
   animalOwnerPlayerId?: string
@@ -179,6 +187,26 @@ const fixedAnimalTypeForZone = (state: GameState, zone: AnimalZone): AnimalType 
 const allowsMixedAnimalTypes = (zone: AnimalZone): boolean =>
   'allowedAnimalType' in zone && zone.allowedAnimalType == null
 
+const maxAnimalTypesForZone = (zone: Pick<AnimalZone, 'maxAnimalTypes'>): number =>
+  typeof zone.maxAnimalTypes === 'number' && Number.isFinite(zone.maxAnimalTypes)
+    ? Math.max(1, Math.floor(zone.maxAnimalTypes))
+    : Infinity
+
+const occupiedAnimalTypeCount = (counts: Partial<Record<AnimalType, number>>): number =>
+  ALL_ANIMAL_KEYS.filter((key) => (counts[key] ?? 0) > 0).length
+
+/** Keep the most numerous species up to the zone's species limit. */
+const limitAnimalTypes = (
+  zone: Pick<AnimalZone, 'maxAnimalTypes'>,
+  counts: Partial<Record<AnimalType, number>>,
+) => {
+  const limit = maxAnimalTypesForZone(zone)
+  const occupied = ALL_ANIMAL_KEYS.filter((key) => (counts[key] ?? 0) > 0)
+  if (occupied.length <= limit) return
+  const kept = new Set([...occupied].sort((a, b) => (counts[b] ?? 0) - (counts[a] ?? 0)).slice(0, limit))
+  for (const key of occupied) if (!kept.has(key)) counts[key] = 0
+}
+
 const preferredSingleAnimalType = (
   state: GameState,
   value: unknown,
@@ -239,6 +267,8 @@ export const normalizeAnimalCountsForZone = (
     for (const key of keys) {
       if (key !== type) raw[key] = 0
     }
+  } else {
+    limitAnimalTypes(zone, raw)
   }
   let counts = raw
   const total = sumAnimalCounts(counts)
@@ -490,12 +520,16 @@ export const computeAnimalZones = (
         { player, state, pasture, pastureIndex: index },
         pastureCapacityModifiers,
       )
+      const counts = getPastureAnimalCounts(pasture)
+      const animalType = singleAnimalType(counts)
+      const animalCount = sumAnimalCounts(counts)
       return {
         id: pasture.id,
         zoneType: 'pasture' as const,
         capacity,
-        animalType: pasture.animalType ?? null,
-        animalCount: pasture.animalCount,
+        animalType,
+        animalCount,
+        ...(animalCount > 0 && !animalType ? { animalCounts: compactAnimalCounts(counts) } : {}),
         pastureIndex: index,
       }
     }),
@@ -721,6 +755,8 @@ const canPlaceAnimalInWorkZone = (
   if (!allowsMixedAnimalTypes(zone) && zone.animalCount > 0 && (zone.animalCounts[type] ?? 0) <= 0) {
     return null
   }
+  if ((zone.animalCounts[type] ?? 0) <= 0
+    && occupiedAnimalTypeCount(zone.animalCounts) >= maxAnimalTypesForZone(zone)) return null
   const next = candidateZoneWithAnimal(zone, type)
   return computeInvalidAnimalsForZone(state, player, next).length === 0 ? next : null
 }
@@ -799,6 +835,7 @@ export const prefillAnimalZones = (
       || (zone.blocked && zone.animalCount > 0)
       || occupied.some((type) => !keys.includes(type))
       || (!allowsMixedAnimalTypes(zone) && occupied.length > 1)
+      || occupied.length > maxAnimalTypesForZone(zone)
       || (zone.allowedAnimalType != null && occupied.some((type) => type !== zone.allowedAnimalType))
       || computeInvalidAnimalsForZone(state, player, zone).length > 0) return zones
     if (groupKey(zone) !== undefined && zone.animalCount > 0) {
@@ -907,18 +944,17 @@ export const enforceAnimalCapacity = (
     if (assignment) stableAnimals[key] = { ...assignment }
   })
   commitFarmOperation(player, { kind: 'pastures', positions: [], pastures: player.pastures.map((pasture) => {
-    const capacity = zoneCapacity(pasture.id)
-    if (pasture.animalType) {
-      const remaining = totals[pasture.animalType] ?? 0
-      const count = Math.min(remaining, capacity)
-      totals[pasture.animalType] = remaining - count
-      return {
-        ...pasture,
-        animalCount: count,
-        animalType: count > 0 ? pasture.animalType : null,
-      }
+    let capacity = zoneCapacity(pasture.id)
+    const stored = getPastureAnimalCounts(pasture)
+    const kept = createAnimalCounts(state.enableFarmersOfTheMoor === true)
+    for (const animalType of animalKeys) {
+      const count = Math.min(stored[animalType] ?? 0, totals[animalType] ?? 0, capacity)
+      if (count <= 0) continue
+      kept[animalType] = count
+      totals[animalType] = (totals[animalType] ?? 0) - count
+      capacity -= count
     }
-    return { ...pasture, animalCount: 0, animalType: null }
+    return withPastureAnimalCounts(pasture, kept)
   }) })
   const houseZones = zones.filter(zone => zone.zoneType === 'house')
   player.houseAnimals = {}
@@ -951,14 +987,10 @@ export const enforceAnimalCapacity = (
     if (remaining <= 0) return pasture
     const count = Math.min(remaining, capacity)
     totals[animalType] = remaining - count
-    return {
-      ...pasture,
-      animalType,
-      animalCount: count,
-    }
+    return withPastureAnimalCounts(pasture, { [animalType]: count })
   }
   commitFarmOperation(player, { kind: 'pastures', positions: [], pastures: player.pastures.map((pasture) => {
-    if (pasture.animalType) return pasture
+    if (pasture.animalCount > 0) return pasture
     for (const animalType of animalKeys) {
       const next = fillPasture(pasture, animalType)
       if (next.animalType) return next
@@ -987,8 +1019,7 @@ export const enforceAnimalCapacity = (
   for (const animalType of animalKeys) {
     player.resources[animalType] = reservedCardTotals[animalType] ?? 0
     player.resources[animalType] += player.pastures
-      .filter((pasture) => pasture.animalType === animalType)
-      .reduce((sum, pasture) => sum + pasture.animalCount, 0)
+      .reduce((sum, pasture) => sum + (getPastureAnimalCounts(pasture)[animalType] ?? 0), 0)
     player.resources[animalType] += Object.values(player.houseAnimals).filter(animal => animal === animalType).length
     Object.values(stableAnimals).forEach((assignment) => {
       if (assignment.animalType === animalType) player.resources[animalType] = (player.resources[animalType] ?? 0) + assignment.animalCount

@@ -21,7 +21,14 @@ import {
 } from '../domain/farm.ts'
 import { ANIMAL_KEYS } from './animal-holder-state.ts'
 import { ALL_ANIMAL_KEYS, type AnimalKey } from '../contract/animals.ts'
-import { getPastureCapacity, getPastureSize, getPastureViews, type Pasture as PastureView } from './pasture.ts'
+import {
+  getPastureAnimalCounts,
+  getPastureCapacity,
+  getPastureSize,
+  getPastureViews,
+  setPastureAnimalCounts,
+  type Pasture as PastureView,
+} from './pasture.ts'
 import { isOwnOrdinaryFenceSegment } from './fence-segments.ts'
 import { computeFencedRegions } from './farmyard-regions.ts'
 import { BASE_SOW_AMOUNT } from './sow-amount.ts'
@@ -358,7 +365,7 @@ const animalTypesForPlayer = (player: PlayerFarmAnimalState): readonly AnimalKey
   (player.resources?.horse ?? 0) > 0 ||
   Object.values(player.houseAnimals ?? {}).includes('horse') ||
   Object.values(player.stableAnimals ?? {}).some(assignment => assignment.animalType === 'horse' && assignment.animalCount > 0) ||
-  (player.pastures ?? []).some((pasture) => pasture.animalType === 'horse')
+  (player.pastures ?? []).some((pasture) => (getPastureAnimalCounts(pasture).horse ?? 0) > 0)
     ? ALL_ANIMAL_KEYS
     : ANIMAL_KEYS
 
@@ -389,34 +396,36 @@ const enforcePastureAnimalCapacity = (
       ((player.resources?.[animalType] ?? 0) as number) - (nonPastureTotals[animalType] ?? 0),
     )
   }
+  // A region that keeps its tiles keeps its stables, capacity and assignment.
+  const previousByRegion = new Map((sourcePlayer.pastures ?? []).map((pasture) => [regionKey(pasture.tiles), pasture]))
   for (const pasture of player.pastures ?? []) {
-    const capacity = getPastureCapacity(player, pasture)
-    if (pasture.animalType) {
-      const remaining = totals[pasture.animalType] ?? 0
-      const count = Math.min(remaining, capacity)
-      totals[pasture.animalType] = remaining - count
-      pasture.animalCount = count
-      if (count === 0) pasture.animalType = null
-    } else {
-      pasture.animalCount = 0
+    const previous = previousByRegion.get(regionKey(pasture.tiles))
+    const stored = getPastureAnimalCounts(previous ?? pasture)
+    let capacity = previous ? Infinity : getPastureCapacity(player, pasture)
+    const kept: Partial<Record<AnimalKey, number>> = {}
+    for (const animalType of animalTypes) {
+      const count = Math.min(stored[animalType] ?? 0, totals[animalType] ?? 0, capacity)
+      if (count <= 0) continue
+      kept[animalType] = count
+      totals[animalType] = (totals[animalType] ?? 0) - count
+      capacity -= count
     }
+    setPastureAnimalCounts(pasture, kept)
   }
   for (const pasture of player.pastures) {
-    if (pasture.animalType) continue
+    if (pasture.animalCount > 0) continue
     for (const animalType of animalTypes) {
       const remaining = totals[animalType] ?? 0
       if (remaining <= 0) continue
       const count = Math.min(remaining, getPastureCapacity(player, pasture))
       totals[animalType] = remaining - count
-      pasture.animalType = animalType
-      pasture.animalCount = count
+      setPastureAnimalCounts(pasture, { [animalType]: count })
       break
     }
   }
   animalTypes.forEach((animalType) => {
     const pastureCount = player.pastures
-      .filter((pasture) => pasture.animalType === animalType)
-      .reduce((sum, pasture) => sum + pasture.animalCount, 0)
+      .reduce((sum, pasture) => sum + (getPastureAnimalCounts(pasture)[animalType] ?? 0), 0)
     player.resources[animalType] =
       pastureCount +
       Math.min(nonPastureTotals[animalType] ?? 0, player.resources?.[animalType] ?? 0)

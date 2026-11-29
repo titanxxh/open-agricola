@@ -9,6 +9,7 @@ import {
   sumAnimalCounts,
   writeAnimalHolderCounts,
 } from './animal-holder-state'
+import { getPastureAnimalCounts, setPastureAnimalCounts } from './pasture'
 export type { AnimalKey }
 
 export const getRoomAnimals = (player: Pick<PlayerState, 'houseAnimals' | 'roomTiles'>): Record<string, AnimalKey> => {
@@ -115,11 +116,7 @@ const subtractFromCountsByZone = (
  */
 export const getAssignedAnimalsByType = (player: PlayerState, state?: GameState): AnimalCounts => {
   const result: AnimalCounts = { ...ZERO }
-  for (const pasture of player.pastures ?? []) {
-    if (pasture.animalType && pasture.animalCount > 0 && isAnimalKey(pasture.animalType)) {
-      result[pasture.animalType] = (result[pasture.animalType] ?? 0) + pasture.animalCount
-    }
-  }
+  for (const pasture of player.pastures ?? []) addCounts(result, getPastureAnimalCounts(pasture))
   for (const animal of Object.values(getRoomAnimals(player))) result[animal] = (result[animal] ?? 0) + 1
   for (const assignment of Object.values(player.stableAnimals ?? {})) {
     if (isAnimalKey(assignment.animalType)) {
@@ -168,11 +165,12 @@ export const subtractAnimalsFromBoard = (
     // 1. pasture
     for (const pasture of player.pastures ?? []) {
       if (remaining <= 0) break
-      if (pasture.animalType !== type) continue
-      const take = Math.min(pasture.animalCount, remaining)
-      pasture.animalCount -= take
+      const counts = getPastureAnimalCounts(pasture)
+      const take = Math.min(counts[type] ?? 0, remaining)
+      if (take <= 0) continue
+      counts[type] = (counts[type] ?? 0) - take
       remaining -= take
-      if (pasture.animalCount <= 0) pasture.animalType = null
+      setPastureAnimalCounts(pasture, counts)
     }
     // 2. house animal
     for (const [room, animal] of Object.entries(getRoomAnimals(player))) {

@@ -1,4 +1,5 @@
 import { countRoomAnimals } from '../../domain/animals'
+import { getPastureAnimalCounts } from '../../domain/pasture'
 import { defineMinorCard } from '../card-source'
 import type { CardImpl } from '../registry'
 import type { PlayerState } from '../../contract/types'
@@ -7,7 +8,7 @@ const CARD_ID = 'A038_WoolBlankets'
 const countSheepOnBoard = (player: PlayerState): number => {
   let total = 0
   for (const pasture of player.pastures) {
-    if (pasture.animalType === 'sheep') total += pasture.animalCount
+    total += getPastureAnimalCounts(pasture).sheep
   }
   total += countRoomAnimals(player, 'sheep')
   for (const animal of Object.values(player.stableAnimals ?? {})) {
