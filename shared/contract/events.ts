@@ -138,6 +138,11 @@ export type FarmSpacesUsedEvent = GameEventBase<'farm.spacesUsed'> & {
   newlyUsedTiles: FarmyardTileUsage[]
 }
 
+/** Existing farmyard tiles whose room or field a committed farm operation returned to the supply. */
+export type FarmTilesRemovedEvent = GameEventBase<'farm.tilesRemoved'> & {
+  removedTiles: Array<FarmyardTileUsage & { kind: 'room' | 'field' }>
+}
+
 export type FarmTerrainChangedEvent = GameEventBase<'farm.terrainChanged'> & {
   playerId: string
   operation: FarmTerrainOperationMode
@@ -495,6 +500,7 @@ export type GameEvent =
   | FarmCropRemovedEvent
   | FarmFieldPlowedEvent
   | FarmSpacesUsedEvent
+  | FarmTilesRemovedEvent
   | FarmTerrainChangedEvent
   | FarmRoomBuiltEvent
   | FarmRenovatedEvent

@@ -1100,7 +1100,7 @@ export type FarmOperationResult = {
 } & (
   | { kind: 'rooms'; roomType: PlayerState['houseType'] }
   | { kind: 'stables'; stables: StableConstruction[] }
-  | { kind: 'plow' | 'fence' | 'pastures' | 'space-states' | 'extension' | 'remove-stables' | 'remove-fences' | 'crops' }
+  | { kind: 'plow' | 'fence' | 'pastures' | 'space-states' | 'extension' | 'remove-stables' | 'remove-fences' | 'remove-fields' | 'remove-rooms' | 'crops' }
   | { kind: 'terrain'; terrainMode: FarmTerrainOperationMode; terrainChanges: FarmTerrainChange[] }
 )
 

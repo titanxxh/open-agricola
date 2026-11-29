@@ -260,6 +260,7 @@ Every cost runs through one payment pipeline ([payment](architecture/payment.md)
 | The card's own cost depends on the game state | `impl.getBaseCosts` | `B036_Bottles` |
 | A printed choice between costs | `meta.altCosts` | `A004_Baseboards` |
 | "You can use goods from … to pay" | goods on an Action Space: `computeCosts` returning `paymentResourceProviders`; goods on the card: a `bonuses` choice with `choiceAffectsState` plus an `after` listener on `pay` that removes what was used | `B155_ArtTeacher`, `E123_ResourceHoarder` |
+| A discount paid for by giving something up, such as returning a room for free fences | `computeCosts` returning a `bonuses` entry whose `choices` include `{ discount: {} }` for declining, with `trackChoiceIndex` and `choiceAffectsState`; a plain `optional` bonus is pruned as the dearer payment. An `after` listener on `pay` reads `bonusChoiceIndex` and gives the thing up | `CWM075_Downsizing` |
 | "Each time you pay …", "each time another player pays …" | `actions: ['pay'], phases: ['after']`; the context's `costType` names the purpose, and `sumActualPaidResource` / `sumResourcePaid` in `helpers/event-provenance.ts` read the amounts | `E122_Cottar`, `D171_SeniorTeacher` |
 | Points for goods held at scoring, where each good counts for one card only | `effect.computeCostedBonus` returning `{ cost, score }` levels | `Major_Pottery`, `CWM086_GlassblowersShop` |
 
@@ -320,6 +321,7 @@ A card grants a rule action by returning that action's leaf: `plow`, `sow`, `con
 | A stack of goods on the card | `push-to-card-stack` / `pop-card-stack` leaves with `presentation: { stack: true }` | `CWM022_FoodConnoisseur` |
 | Putting goods back on an Action Space | `returnToSpaceThenGainFlow` in `helpers/pay-gain-node.ts` | `A164_WoodWorker` |
 | Returning a built stable | `helpers/stable-removal.ts` | `CWM069_ChangingPlans` |
+| Returning an empty field tile or a room built this game | `helpers/field-removal.ts`, `helpers/room-removal.ts`; a card that marked the tile subscribes to `farm.tilesRemoved` | `CWM099_PigWallow`, `CWM075_Downsizing`, `CWM060_Attic` |
 | Rehousing animals after the card changes where they may live | a `reorganize` leaf | `CWM074_Donkey`, `E083_ShepherdsWhistle` |
 | A cooking improvement | `meta.isCookery: true` with `exchanges` | `A060_OrientalFireplace` |
 | Public markers on the card or the farm | `presentation`, or `effect.getStatePresentation` for computed markers | `CWM050_TapestryWeaver` |

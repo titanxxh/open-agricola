@@ -40,6 +40,7 @@ const expectedPublicEventTypes = [
   'farm.spacesUsed',
   'farm.stableBuilt',
   'farm.terrainChanged',
+  'farm.tilesRemoved',
   'futureMeeple.queued',
   'futureMeeple.removed',
   'futureMeeple.resolved',
@@ -320,6 +321,18 @@ describe('event mapping policy', () => {
     const event: GameEvent = {
       ...base, type: 'farm.spacesUsed', sourceCardId: 'M064_FamilyBurialPlot',
       newlyUsedTiles: [{ playerId: 'p1', row: 1, col: 3 }],
+    }
+    expect(isPublicEventReplayable(event)).toBe(true)
+    expect(eventsToLogEntries([event], { playerNames: { p1: 'P1' } })).toEqual([])
+    for (const surface of ['log', 'notification', 'highlight', 'resourceAnimation'] as const) {
+      expect(publicEventMappingPolicy[event.type][surface].mode).toBe('silent')
+    }
+  })
+
+  it('replays returned rooms and fields without duplicate presentation', () => {
+    const event: GameEvent = {
+      ...base, type: 'farm.tilesRemoved', sourceCardId: 'CWM099_PigWallow',
+      removedTiles: [{ playerId: 'p1', row: 0, col: 2, kind: 'field' }],
     }
     expect(isPublicEventReplayable(event)).toBe(true)
     expect(eventsToLogEntries([event], { playerNames: { p1: 'P1' } })).toEqual([])

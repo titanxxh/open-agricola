@@ -27,7 +27,7 @@ shared/domain/
 
 **农场。**
 
-- `farm-operations.ts` 将建房、建厩、犁地、围栏、牧场、地形、扩展、格子状态及作物方案提交到权威玩家状态。校验器只准备投影，由共同操作实际写入，包含移除厩和围栏。`FARM_LAYOUT_KEYS` 定义结构快照与写入边界；格子状态与扩展放置 helper 也经该 owner 提交，扩展初始地形和新增坐标为同一次操作。独立的 `FarmOperationResult` 捕获成功坐标及修改前后布局；新增已用格只包含操作前已存在的坐标。结果归属原行动宿主。游戏操作通过该宿主的事件 sink 为新增已用坐标发出 `farm.spacesUsed`；建局和恢复不派发反应。牧场转换续行可通过 `replacesTerrain` 携带原地形变化；操作将被替换坐标纳入临时已用基准，地形连续转牧场不会产生虚假的新增已用事实。独立的后续操作只读取当时几何。
+- `farm-operations.ts` 将建房、建厩、犁地、围栏、牧场、地形、扩展、格子状态及作物方案提交到权威玩家状态。校验器只准备投影，由共同操作实际写入，包含移除厩和围栏。`FARM_LAYOUT_KEYS` 定义结构快照与写入边界；格子状态与扩展放置 helper 也经该 owner 提交，扩展初始地形和新增坐标为同一次操作。独立的 `FarmOperationResult` 捕获成功坐标及修改前后布局；新增已用格只包含操作前已存在的坐标。结果归属原行动宿主。游戏操作通过该宿主的事件 sink 为新增已用坐标发出 `farm.spacesUsed`；建局和恢复不派发反应。牧场转换续行可通过 `replacesTerrain` 携带原地形变化；操作将被替换坐标纳入临时已用基准，地形连续转牧场不会产生虚假的新增已用事实。独立的后续操作只读取当时几何。移除田地和房间（`remove-fields`、`remove-rooms`）发出带被退还坐标的 `farm.tilesRemoved`；`room-construction.ts` 的 `commitRoomRemoval()` 同时更新房间数，并把养在被退还房间里的动物移到其余空房间。卡牌标在该格上的东西由卡牌订阅该事件后自行清除（`helpers/room-food-markers.ts`）。
 - 建造回执固定建房时的材质，以及每座普通棚和来源卡持有特殊棚的在场序号。`stable-pieces.ts` 按当前位置保留普通棚棋子身份，返还后复用棋子；拆除不清除当前 Turn 的建造记录。`construction-events.ts` 读取当前宿主回执并显式过滤对象归属，不以外层行动事件或 Turn 起点布局净差替代。建造 listener 区分行动者和卡主，返回 flow、效果与次数限制均归卡主。围栏计数和新增圈地面积同样使用当前宿主修改前后回执。测试：`server/__tests__/construction-facts-session.test.ts`。
 - 已用 / 未用格只从 `farmyard-usage-core.ts` 读取，包含扩展、地形、封锁格与派生的牧场格；`farmyard-usage.ts` 与 `farm.ts` 只是兼容 facade。卡牌从不手动数格子。房间、地形、田地、马厩与牧场格始终计为已用；`farmyardSpaceStates` 中的条目只有带 `blocksPlacement` 时才计入。
 - 农场计分消费者将规范使用查询与 `getFarmyardTilePositions()` 的真实几何结合。卡牌实现门禁拒绝在计分中局部重建占用集合，反例夹具保留旧实现；`server/__tests__/farmyard-scoring-cards-session.test.ts` 验证计分、扩展格邻接和恢复。

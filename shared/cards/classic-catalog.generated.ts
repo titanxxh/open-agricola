@@ -2204,6 +2204,26 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "kind": "minor"
   },
   {
+    "id": "CWM075_Downsizing",
+    "name": "Downsizing",
+    "deck": "CWM",
+    "number": 75,
+    "desc": [
+      "Once during the game, when you build at least 1 <FENCE>, you may return 1 wooden room that you built this game and build up to 7 additional <FENCE> from your supply at no cost. If there was a person in that room, move them into the rest of your home."
+    ],
+    "cost": {},
+    "vp": 0,
+    "prerequisite": "1 Occupation",
+    "occupationPrerequisites": {
+      "min": 1
+    },
+    "passing": false,
+    "extraVp": false,
+    "implemented": true,
+    "artUrl": "/assets/classic/CWM/CWM075.png",
+    "kind": "minor"
+  },
+  {
     "id": "CWM076_DrainedPond",
     "name": "Drained Pond",
     "deck": "CWM",
@@ -2662,6 +2682,23 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "extraVp": true,
     "implemented": true,
     "artUrl": "/assets/classic/CWM/CWM098.png",
+    "kind": "minor"
+  },
+  {
+    "id": "CWM099_PigWallow",
+    "name": "Pig Wallow",
+    "deck": "CWM",
+    "number": 99,
+    "desc": [
+      "Immediately return 1 empty <FIELD> to the general supply to <FENCE> a single farmyard space (in the same or different space). (Normal <FENCE> rules still apply.) You do not need to pay <WOOD> for the <FENCE>. After you play this card, pass it to the player on your left, who adds it to his/her hand."
+    ],
+    "cost": {},
+    "vp": 0,
+    "prerequisite": "1 empty Field",
+    "passing": true,
+    "extraVp": false,
+    "implemented": true,
+    "artUrl": "/assets/classic/CWM/CWM099.png",
     "kind": "minor"
   },
   {

@@ -45,7 +45,7 @@ export const isCardListenerAction = (target: unknown): target is CardListenerAct
 export const listenerEventContract = [
   'farm.animalMoved', 'farm.sown', 'farm.cropAdded', 'farm.cropRemoved', 'resource.moved',
   'farm.fieldPlowed', 'farm.roomBuilt', 'farm.stableBuilt', 'farm.fenceBuilt', 'farm.spacesUsed',
-  'worker.useCompleted', 'farm.terrainChanged',
+  'farm.tilesRemoved', 'worker.useCompleted', 'farm.terrainChanged',
   'anytime.completed',
 ] as const satisfies readonly GameEvent['type'][]
 Object.freeze(listenerEventContract)

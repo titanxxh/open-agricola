@@ -37,6 +37,7 @@ const eventKeysByType: Record<string, readonly string[]> = {
   'farm.cropRemoved': ['crops', 'reason'],
   'farm.fieldPlowed': ['fields', 'newlyUsedTiles', 'payment'],
   'farm.spacesUsed': ['newlyUsedTiles'],
+  'farm.tilesRemoved': ['removedTiles'],
   'farm.terrainChanged': ['playerId', 'operation', 'changes', 'newlyUsedTiles'],
   'farm.roomBuilt': ['rooms', 'newlyUsedTiles'],
   'farm.renovated': ['playerId', 'from', 'to', 'rooms'],
@@ -501,6 +502,13 @@ const assertKnownEventDetails = (type: string, event: Record<string, unknown>): 
       return
     case 'farm.spacesUsed':
       assertBoardPositions(event.newlyUsedTiles, 'newlyUsedTiles', ['playerId', 'row', 'col'])
+      return
+    case 'farm.tilesRemoved':
+      assertBoardPositions(event.removedTiles, 'removedTiles', ['playerId', 'row', 'col', 'kind'])
+      for (const raw of event.removedTiles as unknown[]) {
+        const kind = (raw as { kind?: unknown }).kind
+        if (kind !== 'room' && kind !== 'field') throw new Error('GameEvent removed tile kind is invalid')
+      }
       return
     case 'farm.terrainChanged':
       assertStringField(event.playerId, 'playerId')

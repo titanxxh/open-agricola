@@ -262,6 +262,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 | 卡自身的费用取决于对局状态 | `impl.getBaseCosts` | `B036_Bottles` |
 | 卡面印着几种费用可选 | `meta.altCosts` | `A004_Baseboards` |
 | "You can use goods from … to pay" | 行动格上的资源：`computeCosts` 返回 `paymentResourceProviders`；卡上的资源：带 `choiceAffectsState` 的 `bonuses` 选项，再加一个订阅 `pay` 的 `after` listener 把用掉的资源移走 | `B155_ArtTeacher`、`E123_ResourceHoarder` |
+| 以放弃某物换取减费，例如退还房间换免费栅栏 | `computeCosts` 返回一个 `bonuses` 项，其 `choices` 包含表示放弃的 `{ discount: {} }`，并设 `trackChoiceIndex` 与 `choiceAffectsState`；单纯的 `optional` 减免会被当作更贵的付款剪掉。`pay` 的 `after` 监听读取 `bonusChoiceIndex` 后再放弃该物 | `CWM075_Downsizing` |
 | "Each time you pay …"、"each time another player pays …" | `actions: ['pay'], phases: ['after']`；上下文里的 `costType` 表示支付目的，`helpers/event-provenance.ts` 里的 `sumActualPaidResource` / `sumResourcePaid` 读取数量 | `E122_Cottar`、`D171_SeniorTeacher` |
 | 计分时按持有的资源给分，且每个资源只能为一张卡计分 | `effect.computeCostedBonus` 返回 `{ cost, score }` 档位 | `Major_Pottery`、`CWM086_GlassblowersShop` |
 
@@ -322,6 +323,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 | 卡上的一摞资源 | `push-to-card-stack` / `pop-card-stack` leaf，配合 `presentation: { stack: true }` | `CWM022_FoodConnoisseur` |
 | 把资源放回行动格 | `helpers/pay-gain-node.ts` 里的 `returnToSpaceThenGainFlow` | `A164_WoodWorker` |
 | 退回一个已建的马厩 | `helpers/stable-removal.ts` | `CWM069_ChangingPlans` |
+| 退还一块空田或本局建的房间 | `helpers/field-removal.ts`、`helpers/room-removal.ts`；在该格做过标记的卡订阅 `farm.tilesRemoved` | `CWM099_PigWallow`、`CWM075_Downsizing`、`CWM060_Attic` |
 | 卡改变了动物可以待的地方之后重新安置动物 | `reorganize` leaf | `CWM074_Donkey`、`E083_ShepherdsWhistle` |
 | 一张烹饪类改良 | `meta.isCookery: true` 加 `exchanges` | `A060_OrientalFireplace` |
 | 卡上或农场上的公开标记 | `presentation`；需要计算的标记用 `effect.getStatePresentation` | `CWM050_TapestryWeaver` |

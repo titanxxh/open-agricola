@@ -134,6 +134,13 @@ export const publicEventMappingPolicy = {
     resourceAnimation: silent(noAnimation),
     replay: 'replayable',
   },
+  'farm.tilesRemoved': {
+    log: silent('the source card presents the returned room or field'),
+    notification: silent('removal qualification is a rule fact rather than an additional notification'),
+    highlight: silent('the source card presents its farm changes'),
+    resourceAnimation: silent(noAnimation),
+    replay: 'replayable',
+  },
   'farm.terrainChanged': {
     log: silent('terrain results accompany the original operation log'),
     notification: silent('terrain results are rule facts'),
