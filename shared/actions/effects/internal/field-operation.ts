@@ -1,3 +1,4 @@
+import { isFieldCrop } from '../../../contract/field-crops'
 import { commitFarmOperation } from '../../../domain/farm-operations'
 import type { ActionDefinition, ActionFlow, Field, PlayerState, Resource } from '../../../contract/types'
 import { REAL_RESOURCE_KEYS } from '../../../contract/resource-keys'
@@ -13,7 +14,7 @@ const crop = (value: unknown): value is 'grain' | 'vegetable' => value === 'grai
 const readSourceCrops = (value: object): { sourceCrops?: Field['stacks'][number]['kind'][] } | undefined => {
   if (!('sourceCrops' in value)) return {}
   if (!Array.isArray(value.sourceCrops) || !value.sourceCrops.length ||
-      !value.sourceCrops.every((kind): kind is Field['stacks'][number]['kind'] => crop(kind) || kind === 'wood' || kind === 'stone')) return
+      !value.sourceCrops.every((kind): kind is Field['stacks'][number]['kind'] => isFieldCrop(kind))) return
   return { sourceCrops: value.sourceCrops }
 }
 const resources = (value: unknown): Partial<Resource> | undefined => {

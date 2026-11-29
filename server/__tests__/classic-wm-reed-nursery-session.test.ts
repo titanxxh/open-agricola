@@ -84,6 +84,13 @@ describe('CWM104_ReedNursery session', () => {
     expect(rejected.state.players[1]!.fields[0]!.stacks).toEqual([])
   })
 
+  it('passes a reed sow through farm-choice prevalidation only for the card owner', () => {
+    const session = setup(() => {})
+    const reed = { crops: [{ row: 0, col: 2, crop: 'reed' }] }
+    expect(session.validateFarmChoice('sow', 'p1', reed)).toMatchObject({ valid: true })
+    expect(session.validateFarmChoice('sow', 'p2', reed)).toMatchObject({ valid: false, error: 'INVALID_CROP' })
+  })
+
   it('keeps reed out of a sow restricted to grain', () => {
     const session = setup(() => {})
     const crops = session.withCtx(() =>
