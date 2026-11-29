@@ -21,6 +21,7 @@
 - **Minimal prompts（最少询问）。** 只在仍有真实选择时询问玩家：动态过滤后只剩一个分支时直接返回该子节点而非单分支 `xor`，不可放弃的反应设 `mandatory: true`（`CWM018_ExpertBuilder`），已接受的 `sow` 锁定唯一田地与唯一作物时设 `autoResolveSingleSelection: true`（`E070_CropRotationField`、`CWM014_CropRotator`），除实时兑换可能改变单选项外不设 `requiresExplicitChoice`。见 [engine：节点类型](architecture/engine_zh.md#节点类型)和 §4.16。
 - **Scope（范围）。** 卡按卡面写的生命周期读取数据。"本次行动"是 handler 的 `actionEvents` / `eventQuery`；"本回合（Turn）"是 Turn Scope，通过 `helpers/turn-token.ts` 读取（`A074_StableTree`）；"本轮"是 `state.round`。`state.events` 是整局游戏已提交的日志：仍在执行的行动的事件可能还不在里面；依赖先后顺序的累计要按顺序逐步计算（`CWM056_Almshouse`）。见 [session：Turn Scope](architecture/session_zh.md#turn-scope-与行动执行作用域)和 [hooks：事件](architecture/hooks_zh.md#hook-系统)。
 - **Identity（身份）。** 卡用坐标记住农场上的东西：一个格子或一段围栏。`pasture.id` 按位置生成，围栏变化时会重新编号；数组下标也会移动（`CWM074_Donkey`）。读取自己的标记时，卡要确认被标记的东西仍然在（`CWM005_BeeKeeper`）。见 [domain](architecture/domain_zh.md) 的"农场"段。
+- **Pasture animals（牧场动物）。** 卡通过 `getPastureAnimalCounts()` 读取牧场里的动物种类，不读 `pasture.animalType`；多种动物共处时它为 null（`B168_PastureMaster`）。见 [ADR 0056](adr/0056-pastures-retain-counts-per-species.md)。
 - **Edition（版本）。** 新旧版卡牌同在一局时，卡仍然正确，版本差异由卡自己声明；没有规则读取对局的 Card Edition（[ADR 0050](adr/0050-rules-code-does-not-assume-one-card-edition.md)）。
 - **Supply limits（供应上限）。** 围栏和马厩的上限来自 supply token helper 和支付管线，例如 `getAvailableStableSupplyCount()`。见 [payment](architecture/payment_zh.md) 的 supply token 段。
 - **Card text（卡面文字）。** `meta.desc` 把资源、动物、地形和分数写成图标 token（`<FOOD>`、`bonus <SCORE>`），把确切的行动、行动格和卡牌名称写成 `__Name__`。见 [cards：Card Source](architecture/cards_zh.md#card-source-与投影)。门禁：`scripts/__tests__/card-description-icons.test.ts` 和 `card-description-double-underscore.test.ts`。
@@ -316,6 +317,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 | 一个 Guest | `helpers/guest-flow.ts` 里的 `grantGuestLeaf` / `grantImmediateGuestLeaf` | `CZ314_Keg`、`CI073_Guest` |
 | 多个玩家都可能得到的分数 | `effect.computeSharedPostScore` 返回 `{ playerId, score }` 条目 | `A135_AnimalReeve`、`CWM087_GoldMedal` |
 | 限制卡上的区域能留哪些动物 | `effect.getInvalidAnimals` | `B011_Feedyard` |
+| 让牧场容纳多种动物 | `effect.onComputeAnimalZones` 在牧场区设置 `allowedAnimalType: null` 和 `maxAnimalTypes`（[ADR 0056](adr/0056-pastures-retain-counts-per-species.md)） | `CWM084_FriendlyPastures` |
 | 在普通田上像麦一样播种其他物品 | `effect.getRuleContributions` 返回 `farmyardFieldCrops`；卡牌田保持自身作物 | `CWM104_ReedNursery` |
 | 在其他格子播种，或播种数量不同 | `effect.onComputeSowableFields` 配合 `onSowExtraField`；`effect.modifySowAmount` | `B072_LoveforAgriculture`、`CFL001_FarmCart`（在已有作物的田上按原坐标播种）、`E071_CowPatty` |
 | 玩家可能想留到收获再用的资源 | `effect.preHarvestGoodsWanted` | `A061_WinnowingFan` |

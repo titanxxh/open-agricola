@@ -80,6 +80,29 @@ const animalReorgInteraction = (): ClientInteractionState => ({
 })
 
 describe('useAnimalReorgDraftPresentation', () => {
+  it('mixes up to the server species limit in a pasture the server lets mix', () => {
+    const target = player({ resources: { ...emptyResources, sheep: 2, boar: 2, cattle: 1 } })
+    const interaction = animalReorgInteraction()
+    if (interaction.stateId !== 'wait' || interaction.request.kind !== 'animal-reorg') throw new Error('animal-reorg')
+    interaction.request.zones = [
+      { id: 'pasture-1', zoneType: 'pasture', animalType: null, animalCount: 0, allowedAnimalType: null, maxAnimalTypes: 2, capacity: 4 },
+      { id: 'pasture-2', zoneType: 'pasture', animalType: null, animalCount: 0, capacity: 2 },
+    ]
+    const { result } = renderHook(() => useAnimalReorgDraftPresentation({
+      state: state(target), pendingAnimalReorg: { playerIndex: 0, spaceId: 'animal-reorg' },
+    }))
+    act(() => result.current.syncFromInteraction(interaction, state(target)))
+    for (const type of ['sheep', 'boar', 'cattle'] as const) act(() => result.current.controls.adjustAnimal('pasture-1', type, 1))
+    act(() => result.current.controls.adjustAnimal('pasture-1', 'boar', 1))
+    act(() => result.current.controls.adjustAnimal('pasture-2', 'sheep', 1))
+    act(() => result.current.controls.adjustAnimal('pasture-2', 'cattle', 1))
+
+    expect(result.current.submitDraft.animalReorgZones).toEqual([
+      expect.objectContaining({ id: 'pasture-1', animalType: null, animalCount: 3, animalCounts: { sheep: 1, boar: 2 } }),
+      expect.objectContaining({ id: 'pasture-2', animalType: 'cattle', animalCount: 1 }),
+    ])
+  })
+
   it('preserves manual changes on repeated snapshots and resets when inventory changes', () => {
     const snapshot = state()
     const { result } = renderHook(() => useAnimalReorgDraftPresentation({

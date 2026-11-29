@@ -65,6 +65,10 @@ export type FarmBoardProjectionFieldInfo = { stacks: CropStack[] }
 export type FarmBoardProjectionAnimalDisplay = {
   animalType: AnimalKey | null
   animalCount: number
+  /** Per-species counts while a pasture holds several species. */
+  animalCounts?: Partial<Record<AnimalKey, number>>
+  allowedAnimalType?: AnimalKey | null
+  maxAnimalTypes?: number
 }
 export type FarmBoardProjectionPastureTile = { pastureId: string; isCorner: boolean }
 export type FarmBoardProjectionAnimalTotals = Record<AnimalKey, number>

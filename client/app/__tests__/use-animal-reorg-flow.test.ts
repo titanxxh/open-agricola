@@ -123,6 +123,20 @@ describe('use-animal-reorg-flow helpers', () => {
     expect(target.pastures[1].animalCount).toBe(0)
   })
 
+  it('writes back and displays two species in a pasture the server lets mix', () => {
+    const target = player()
+    const reorg = animalReorgState()
+    reorg.zones = reorg.zones.map((zone) => zone.id === 'pasture-1'
+      ? { ...zone, animalType: null, animalCount: 3, animalCounts: { sheep: 1, boar: 2 }, allowedAnimalType: null, maxAnimalTypes: 2 }
+      : zone)
+    applyAnimalReorgToPlayer({ player: target, animalReorg: reorg, totals: { sheep: 1, boar: 2, cattle: 0 }, getPastureCapacity: () => 4 })
+    expect(target.pastures[0]).toMatchObject({ animalType: null, animalCount: 3, animalCounts: { sheep: 1, boar: 2 } })
+    expect(buildPastureDisplayMap(target, null).get('pasture-1')).toEqual({ animalType: null, animalCount: 3, animalCounts: { sheep: 1, boar: 2 } })
+    expect(buildPastureDisplayMap(target, reorg).get('pasture-1')).toEqual({
+      animalType: null, animalCount: 3, animalCounts: { sheep: 1, boar: 2 }, allowedAnimalType: null, maxAnimalTypes: 2,
+    })
+  })
+
   it('writes back house, stable and resource totals', () => {
     const target = player()
     applyAnimalReorgToPlayer({
