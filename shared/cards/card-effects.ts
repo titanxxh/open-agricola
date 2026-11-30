@@ -430,7 +430,7 @@ export const getCardEffect = (id: string): CardEffect | null => {
   return active.getEffect(id) ?? null
 }
 
-export const resourceCommitmentsSatisfied = (state: GameState): boolean => {
+const committedResourceTotals = (state: GameState): Map<string, Partial<Resource>> => {
   const totals = new Map<string, Partial<Resource>>()
   for (const owner of state.players) {
     for (const cardId of [...owner.improvements, ...owner.minorPlayed, ...owner.occupationPlayed]) {
@@ -444,6 +444,15 @@ export const resourceCommitmentsSatisfied = (state: GameState): boolean => {
       }
     }
   }
+  return totals
+}
+
+/** Goods that played cards commit for this player: they may not be spent, nor used in any other way. */
+export const getCommittedResources = (state: GameState | undefined, playerId: string): Partial<Resource> =>
+  state ? committedResourceTotals(state).get(playerId) ?? {} : {}
+
+export const resourceCommitmentsSatisfied = (state: GameState): boolean => {
+  const totals = committedResourceTotals(state)
   return [...totals].every(([playerId, resources]) => {
     const player = state.players.find((entry) => entry.id === playerId)
     return player !== undefined && Object.entries(resources).every(([key, amount]) =>
