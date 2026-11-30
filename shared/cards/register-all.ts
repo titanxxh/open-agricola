@@ -650,6 +650,7 @@ import { CWM053_VillageFool } from './classic/CWM/CWM053_VillageFool'
 import { CWM054_WheelbarrowPusher } from './classic/CWM/CWM054_WheelbarrowPusher'
 import { CWM055_WoodWorker } from './classic/CWM/CWM055_WoodWorker'
 import { CWM056_Almshouse } from './classic/CWM/CWM056_Almshouse'
+import { CWM057_AnimalNursery } from './classic/CWM/CWM057_AnimalNursery'
 import { CWM058_AppleTree } from './classic/CWM/CWM058_AppleTree'
 import { CWM059_Apprenticeship } from './classic/CWM/CWM059_Apprenticeship'
 import { CWM060_Attic } from './classic/CWM/CWM060_Attic'
@@ -1835,6 +1836,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'CWM054_WheelbarrowPusher': CWM054_WheelbarrowPusher.impl,
   'CWM055_WoodWorker': CWM055_WoodWorker.impl,
   'CWM056_Almshouse': CWM056_Almshouse.impl,
+  'CWM057_AnimalNursery': CWM057_AnimalNursery.impl,
   'CWM058_AppleTree': CWM058_AppleTree.impl,
   'CWM059_Apprenticeship': CWM059_Apprenticeship.impl,
   'CWM060_Attic': CWM060_Attic.impl,

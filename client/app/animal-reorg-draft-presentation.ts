@@ -259,6 +259,7 @@ export const useAnimalReorgDraftPresentation = ({
 
       // A stored mix is removed per species even after the zone lost its permission to mix.
       const storedCounts = zoneAnimalCounts(current)
+      if (storedCounts[animalType] <= (current.minimumAnimalCounts?.[animalType] ?? 0)) return prev
       if (zoneAllowsMixedAnimals(current) || occupiedSpeciesCount(storedCounts) > 1) {
         if (storedCounts[animalType] <= 0) return prev
         const nextCounts = { ...storedCounts, [animalType]: storedCounts[animalType] - 1 }

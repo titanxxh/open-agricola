@@ -1886,6 +1886,23 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "kind": "minor"
   },
   {
+    "id": "CWM057_AnimalNursery",
+    "name": "Animal Nursery",
+    "deck": "CWM",
+    "number": 57,
+    "cost": {
+      "wood": 2
+    },
+    "vp": 1,
+    "desc": [
+      "You may place newborn animals of any type on this card immediately after their birth. They cannot be used for any purpose or moved off this card, but are counted at the end of the game. (This card does not count as a pasture or <STABLE>.)"
+    ],
+    "artUrl": "/assets/classic/CWM/CWM057.png",
+    "animalHolder": true,
+    "implemented": true,
+    "kind": "minor"
+  },
+  {
     "id": "CWM058_AppleTree",
     "name": "Apple Tree",
     "deck": "CWM",

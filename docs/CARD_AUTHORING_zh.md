@@ -240,6 +240,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 - **农场上的资源：** 未使用格子上的一个 token 用 `helpers/farm-token-selection.ts` 里的 `farmTokenSelection`（`CWM064_Bonre`）；每个房间一个标记用 `helpers/room-food-markers.ts` 里的 `roomFoodMarkers`（`CWM071_Cookies`）。
 - **动物：** `meta.animalHolder: true`，并用 `effect.onComputeAnimalZones` 添加一个 `card:<id>` 区域（`B012_Stockyard`）。
   容量全部来自实体农场格时使用 `buildFarmyardCardAnimalZone()`。绑定单格的区域传入 `farmPosition`（`M034_HomeWood`），汇总区域传入总容量（`A011_MudPatch`）。见[动物区域](architecture/domain_zh.md)。
+  永远不能离开卡的动物给区域设 `minimumAnimalCounts`，整理不能低于它，并用 `computeResourceCommitments` 让它们留在库存中（`CWM057_AnimalNursery`）。新生动物在安置本次出生的整理之前、于 `reorganize` 的 `before` listener 中提供放上卡的选择：`breed` 的完成反应要等这次整理之后才运行。
 - **作物：** 修订版和经典版卡田都用 `makeCardFieldImpl`。卡牌可限制本田允许播种的轮次（`CFL006_EndiveField`；[cards](architecture/cards_zh.md#card-field-与-logical-field-seam)）。
 
 ### 4.13 还没放置的人，以及 "place another person"
