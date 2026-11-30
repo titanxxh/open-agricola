@@ -12,6 +12,8 @@ const NURSERY = 'CWM057_AnimalNursery'
 const RAM = 'CWM102_Ram'
 const LOOM = 'B039_Loom'
 const FIREPLACE = 'Major_Fireplace1'
+const BOG_PONY = 'M084_BogPony'
+const LIE_HORSE = 'M084-bog-pony-anytime'
 const CARD_ZONE = `card:${NURSERY}`
 const HOUSE = 'house:2-0'
 
@@ -276,6 +278,37 @@ describe('CWM057_AnimalNursery', () => {
     expect(second.error).toBe('command would break a resource commitment')
     expect(second.state.players[0]!.resources).toMatchObject({ sheep: 1, food: 22 })
     expect(nursery(second)).toEqual({ sheep: 1 })
+  })
+
+  it('cannot lay a horse on the card down for fuel', () => {
+    const session = createWorkSession({
+      seed: 5701,
+      options: { enableFarmersOfTheMoor: true, allowIncompleteFarmersOfTheMoorMinorDeal: true },
+      configure: (state) => {
+        state.round = 5
+        for (const player of state.players) {
+          player.minorHand = ['__test_placeholder__']
+          player.occupationHand = ['__test_placeholder__']
+        }
+        const player = state.players[0]!
+        player.minorPlayed = [NURSERY, BOG_PONY]
+        player.houseAnimals = { '2-0': 'horse' }
+        placeOnNursery(player, { horse: 1 })
+        player.cardStates[BOG_PONY] = { extraData: { lyingHorseCount: 0 } }
+        player.resources.horse = 2
+        player.resources.fuel = 0
+      },
+    })
+    sessions.push(session)
+    expect(session.getState().interaction.anytimeActions.map((action) => action.id)).toContain(LIE_HORSE)
+
+    // The house horse lies down; the horse on the card may not.
+    const laid = ok(session.takeAnytimeAction(0, LIE_HORSE))
+    expect(laid.state.players[0]!.resources).toMatchObject({ horse: 2, fuel: 2 })
+    expect(laid.state.players[0]!.cardStates[BOG_PONY]?.extraData?.lyingHorseCount).toBe(1)
+    expect(laid.interaction.anytimeActions.map((action) => action.id)).not.toContain(LIE_HORSE)
+    assertRejectedUnchanged(session, () => session.takeAnytimeAction(0, LIE_HORSE))
+    expect(nursery(laid)).toEqual({ horse: 1 })
   })
 
   it('does not use the animals on the card as breeding parents', () => {

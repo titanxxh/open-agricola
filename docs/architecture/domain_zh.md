@@ -49,7 +49,7 @@ shared/domain/
 - `buildFarmyardCardAnimalZone()` 构造容量全部来自所有者农场实体格的卡牌区域。绑定单格时传入 `farmPosition`。汇总区域用运行时标记 `farmyardBacked` 记录放置事实，沿用汇总区域的 ID、存储和展示。
 - `isHouseAnimalZone()` / `countHouseAnimals()` 包含标记了 `houseAnimalZone` 的区域；`blocksHouseAnimalZones` 会移除它们。
 - 动物统计与消耗（`getAssignedAnimalsByType()`、`subtractAnimalsFromBoard()`）同时读写旧 holder 字段与 `animalCountsByZone`。支付顺序在 `animal-payment.ts`：先卡牌局部的 `consumeAnimalPayment()`，再农场与 holder，最后是标记 `capacityCounterKey` / `capacityLossOnPayment` 的计数型 holder。`animalPaymentPreference.prefer` 指定的具体卡牌计数器最先扣，并关闭计数型 holder 的回退。系统移除通过 `onAnimalRemoved()` 通知卡牌。
-- 动物整理在修改前校验身份、物种、数量、混放、容量、库存、互斥上限、必空组与区下限；区下限（`minimumAnimalCounts`）按种类规定该区必须留下的动物，它们不能移出或弃养（`CWM057_AnimalNursery`）。设下限的卡同时用 `computeResourceCommitments` 让这些动物留在库存中；非法输入返回可恢复的 `log.reorganizeFail` 且不改变任何东西。省略的区域为空；少分配表示主动弃养。进入整理时，从停用或缩小的卡牌存储中移出的动物回到待安置状态，总数不减少。
+- 动物整理在修改前校验身份、物种、数量、混放、容量、库存、互斥上限、必空组与区下限；区下限（`minimumAnimalCounts`）按种类规定该区必须留下的动物，它们不能移出或弃养（`CWM057_AnimalNursery`）。设下限的卡同时用 `computeResourceCommitments` 让这些动物留在库存中；不消耗动物的使用（如让马躺下的 `lie-animal`）经 `getCommittedResources()` 跳过已承诺的动物；非法输入返回可恢复的 `log.reorganizeFail` 且不改变任何东西。省略的区域为空；少分配表示主动弃养。进入整理时，从停用或缩小的卡牌存储中移出的动物回到待安置状态，总数不减少。
 - 动物重整自动补位（`prefillAnimalZones()`）固定合法的现有占用，先用待安置动物、再用其他区多出的动物把各区补到下限，再尽量补入待安置动物，确认前不写入安置；`actionContext.prefill=false` 可关闭。
 - 仅限农场动物的兑换（`CardExchange.fromFarmyard` / `Trade.fromFarmyard`）在兑换与有序喂食路径中都只能用当前已安置的动物支付；feed 请求发布已安置余额，同批喂食中刚获得的动物仍算未安置。
 - 只有启用 Farmers of the Moor 时 `animalKeysForState()` 才加入马。繁殖与计分调整使用 `computeBreedableAnimalCount()` 与 `computeAnimalScoreAdjustment()`。
