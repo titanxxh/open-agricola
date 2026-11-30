@@ -83,13 +83,16 @@ async function joinClients(clients: Page[], request: import('@playwright/test').
 
 const cellEdges = (row: number, col: number) => [`H-${row}-${col}`, `H-${row + 1}-${col}`, `V-${row}-${col}`, `V-${row}-${col + 1}`]
 
-/** Pasture 0-4 has a stable (capacity 4) and holds 2 boar; pasture 2-4 has none (capacity 2). */
-function fixture() {
+/**
+ * Pasture 0-4 has a stable (capacity 4) and holds 2 boar; pasture 2-4 has none (capacity 2).
+ * Without the card, pasture 0-4 holds a stored mix of 2 sheep and 2 boar it may no longer keep.
+ */
+function fixture(card = true) {
   return createWorkSession({ seed: 4242, configure(state) {
     state.round = 5
     for (const player of state.players) Object.assign(player.resources, { food: 40, sheep: 0, boar: 0, cattle: 0 })
     const owner = state.players[0]!
-    owner.minorPlayed = ['CWM084_FriendlyPastures']
+    owner.minorPlayed = card ? ['CWM084_FriendlyPastures'] : []
     owner.roomTiles = [{ row: 1, col: 0 }, { row: 2, col: 0 }]
     owner.stableTiles = [{ row: 0, col: 4 }]
     owner.stableAnimals = {}
@@ -102,6 +105,11 @@ function fixture() {
     ]
     Object.assign(owner.resources, { boar: 2, cattle: 2 })
     state.actionSpaces.find(space => space.id === 'sheep-market')!.resources.sheep = 2
+    if (!card) {
+      owner.houseAnimals = {}
+      owner.pastures[0] = { id: 'pasture-1', tiles: [{ row: 0, col: 4 }], animalType: null, animalCount: 4, animalCounts: { sheep: 2, boar: 2 } }
+      Object.assign(owner.resources, { sheep: 2, boar: 2, cattle: 0 })
+    }
   } })
 }
 
@@ -151,6 +159,43 @@ test('a pasture with a stable takes a second species in the reorganization panel
     await expect(reloaded.locator('.res-icon-sheep')).toBeVisible()
     await expect(reloaded.locator('.res-icon-boar')).toBeVisible()
     await page.screenshot({ path: testInfo.outputPath('friendly-pastures.png'), fullPage: true })
+  } finally {
+    await observer.close()
+  }
+})
+
+test('a stored mix that lost its permission is split in the reorganization panel and confirmed', async ({ page, browser, request }) => {
+  const observer = await browser.newPage()
+  try {
+    await joinClients([page, observer], request)
+    const session = fixture(false)
+    try {
+      const loaded = await command(page, { type: 'loadGame', state: session.withCtx(() => serializeState(session.state, {})) })
+      expect(loaded.receipt.outcome.ok).toBe(true)
+    } finally { session.dispose() }
+
+    await page.locator('[data-action-id="day-laborer"] button').first().click()
+    const panel = page.locator('.interaction-reorg-panel')
+    await expect(panel).toBeVisible()
+    const stabled = page.locator('[data-farm-tile-key="0-4"][data-farm-tile-player="p1"]')
+    const plain = page.locator('[data-farm-tile-key="2-4"][data-farm-tile-player="p1"]')
+    const row = (tile: typeof stabled, name: RegExp) => tile.locator('.pasture-control-row').filter({ hasText: name })
+    for (let i = 0; i < 2; i++) await row(stabled, /Boar|Pig/i).getByRole('button', { name: '-', exact: true }).click()
+    await expect(stabled.locator('div.pasture-count .res-icon-boar')).toHaveCount(0)
+    await expect(stabled.locator('div.pasture-count .res-icon-sheep')).toBeVisible()
+    for (let i = 0; i < 2; i++) await row(plain, /Boar|Pig/i).getByRole('button', { name: '+', exact: true }).click()
+
+    await panel.getByRole('button', { name: 'Confirm', exact: true }).click()
+    await expect(panel).toHaveCount(0)
+    for (const client of [page, observer]) {
+      await expect.poll(() => client.evaluate(() => window.mixedPasturePayload?.state.players[0]!.pastures))
+        .toEqual([
+          expect.objectContaining({ animalType: 'sheep', animalCount: 2 }),
+          expect.objectContaining({ animalType: 'boar', animalCount: 2 }),
+        ])
+      await expect.poll(() => client.evaluate(() => window.mixedPasturePayload?.state.players[0]!.resources))
+        .toMatchObject({ sheep: 2, boar: 2 })
+    }
   } finally {
     await observer.close()
   }

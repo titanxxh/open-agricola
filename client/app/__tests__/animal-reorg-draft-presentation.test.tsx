@@ -103,6 +103,31 @@ describe('useAnimalReorgDraftPresentation', () => {
     ])
   })
 
+  it('removes species one by one from a stored mix after the pasture lost its permission to mix', () => {
+    const target = player({ resources: { ...emptyResources, sheep: 2, boar: 2, cattle: 0 } })
+    const interaction = animalReorgInteraction()
+    if (interaction.stateId !== 'wait' || interaction.request.kind !== 'animal-reorg') throw new Error('animal-reorg')
+    interaction.request.zones = [
+      { id: 'pasture-1', zoneType: 'pasture', animalType: null, animalCount: 4, animalCounts: { sheep: 2, boar: 2 }, capacity: 4 },
+      { id: 'pasture-2', zoneType: 'pasture', animalType: null, animalCount: 0, capacity: 2 },
+    ]
+    const { result } = renderHook(() => useAnimalReorgDraftPresentation({
+      state: state(target), pendingAnimalReorg: { playerIndex: 0, spaceId: 'animal-reorg' },
+    }))
+    act(() => result.current.syncFromInteraction(interaction, state(target)))
+    act(() => result.current.controls.adjustAnimal('pasture-1', 'boar', -1))
+    expect(result.current.submitDraft.animalReorgZones[0]).toMatchObject({ animalType: null, animalCount: 3, animalCounts: { sheep: 2, boar: 1 } })
+    act(() => result.current.controls.adjustAnimal('pasture-1', 'boar', -1))
+    act(() => result.current.controls.adjustAnimal('pasture-2', 'boar', 1))
+    act(() => result.current.controls.adjustAnimal('pasture-2', 'boar', 1))
+
+    expect(result.current.submitDraft.animalReorgZones).toEqual([
+      expect.objectContaining({ id: 'pasture-1', animalType: 'sheep', animalCount: 2 }),
+      expect.objectContaining({ id: 'pasture-2', animalType: 'boar', animalCount: 2 }),
+    ])
+    expect(result.current.submitDraft.animalReorgZones[0]!.animalCounts).toBeUndefined()
+  })
+
   it('preserves manual changes on repeated snapshots and resets when inventory changes', () => {
     const snapshot = state()
     const { result } = renderHook(() => useAnimalReorgDraftPresentation({
