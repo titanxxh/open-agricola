@@ -1235,6 +1235,7 @@ describe('dependency routine verification plan', () => {
       'e2e-tests/farm-card-targets.spec.ts',
       'e2e-tests/farm-interaction-focus.spec.ts',
       'e2e-tests/farm-select.spec.ts',
+      'e2e-tests/friendly-pastures.spec.ts',
       'e2e-tests/frontend-browser-scenario-matrix.spec.ts',
       'e2e-tests/garden-path-marker.spec.ts',
       'e2e-tests/grain-distillery-scoring.spec.ts',
