@@ -257,16 +257,19 @@ export const useAnimalReorgDraftPresentation = ({
         return { ...prev, zones, confirmDiscard: false }
       }
 
-      if (zoneAllowsMixedAnimals(current)) {
-        const currentCounts = zoneAnimalCounts(current)
-        if (currentCounts[animalType] <= 0) return prev
-        const nextCounts = { ...currentCounts, [animalType]: currentCounts[animalType] - 1 }
+      // A stored mix is removed per species even after the zone lost its permission to mix.
+      const storedCounts = zoneAnimalCounts(current)
+      if (zoneAllowsMixedAnimals(current) || occupiedSpeciesCount(storedCounts) > 1) {
+        if (storedCounts[animalType] <= 0) return prev
+        const nextCounts = { ...storedCounts, [animalType]: storedCounts[animalType] - 1 }
         const nextTotal = animalCountsTotal(nextCounts)
+        const keepCounts = zoneAllowsMixedAnimals(current) || occupiedSpeciesCount(nextCounts) > 1
         const zones = prev.zones.map((zone) => {
           if (zone.id !== zoneId) return zone
+          const { animalCounts: _animalCounts, ...rest } = zone
           return {
-            ...zone,
-            animalCounts: compactAnimalCounts(nextCounts),
+            ...rest,
+            ...(keepCounts ? { animalCounts: compactAnimalCounts(nextCounts) } : {}),
             animalType: singleAnimalType(nextCounts),
             animalCount: nextTotal,
           }
