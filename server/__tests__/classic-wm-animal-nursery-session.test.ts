@@ -100,6 +100,8 @@ function advance(session: GameSession, initial: SessionResponse, stop: (response
     const { playerIndex, request } = interaction
     if (request.kind === 'confirm-next-player' || request.kind === 'confirm-player-switch') {
       response = ok(session.resolveChoice(request.kind === 'confirm-player-switch' ? request.fromPlayerIndex : playerIndex, 'confirm'))
+    } else if (request.kind === 'heating') {
+      response = ok(session.resolveChoice(playerIndex, 'confirm', { fuelUsed: request.required, woodToFuel: 0 }))
     } else if (request.kind === 'feed') {
       response = ok(session.resolveChoice(playerIndex, 'confirm', { selections: [] }))
     } else if (request.kind === 'animal-reorg') {
@@ -232,6 +234,42 @@ describe('CWM057_AnimalNursery', () => {
       .filter((paid) => (paid.sheep ?? 0) > 0 || (paid.horse ?? 0) > 0)
     expect(animalTrades).toEqual([{ sheep: 1 }])
     expect(idle.scores[0]!.categories.find((category) => category.key === 'horses')).toMatchObject({ quantity: 1 })
+  })
+
+  it('takes only the newborn, never a housed animal or its card marker', () => {
+    // Bog Pony: one of three horses lies down; the two standing ones breed.
+    const session = createWorkSession({
+      seed: 5701,
+      options: { enableFarmersOfTheMoor: true, allowIncompleteFarmersOfTheMoorMinorDeal: true },
+      configure: (state) => {
+        state.round = 4
+        for (const player of state.players) {
+          player.minorHand = ['__test_placeholder__']
+          player.occupationHand = ['__test_placeholder__']
+          player.resources.food = 20
+          markAllWorkersUsed(state, player)
+        }
+        const player = state.players[0]!
+        player.minorPlayed = [NURSERY, BOG_PONY]
+        setPastures(player, [{ animal: 'horse', count: 3 }])
+        player.resources.horse = 3
+        player.cardStates[BOG_PONY] = { extraData: { lyingHorseCount: 1 } }
+        for (const each of state.players) each.resources.fuel = 10
+      },
+    })
+    sessions.push(session)
+    const offer = advance(session, session.performRoundEnd(), isNurseryChoice)
+    expect(offer.state.players[0]!.resources.horse).toBe(4)
+    const placed = ok(session.resolveChoice(0, placeOption(offer, { horse: 1 })!.value))
+    expect(placed.state.players[0]!.resources.horse).toBe(3)
+    expect(placed.state.players[0]!.cardStates[BOG_PONY]?.extraData?.lyingHorseCount).toBe(1)
+    const after = toWork(session, placed)
+    expect(after.state.events.filter((event) => event.type === 'resource.moved' && event.sourceCardId === NURSERY))
+      .toEqual([expect.objectContaining({ resources: { horse: 1 }, from: expect.objectContaining({ kind: 'player' }), to: expect.objectContaining({ kind: 'card', cardId: NURSERY }) })])
+    expect(after.state.players[0]!.pastures[0]).toMatchObject({ animalType: 'horse', animalCount: 3 })
+    expect(after.state.players[0]!.cardStates[BOG_PONY]?.extraData?.lyingHorseCount).toBe(1)
+    expect(nursery(after)).toEqual({ horse: 1 })
+    expect(after.state.events.filter((event) => event.type === 'resource.paid' && event.sourceCardId === NURSERY)).toEqual([])
   })
 
   it('does not use the animals on the card as breeding parents', () => {
