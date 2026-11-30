@@ -49,8 +49,8 @@ shared/domain/
 - `buildFarmyardCardAnimalZone()` 构造容量全部来自所有者农场实体格的卡牌区域。绑定单格时传入 `farmPosition`。汇总区域用运行时标记 `farmyardBacked` 记录放置事实，沿用汇总区域的 ID、存储和展示。
 - `isHouseAnimalZone()` / `countHouseAnimals()` 包含标记了 `houseAnimalZone` 的区域；`blocksHouseAnimalZones` 会移除它们。
 - 动物统计与消耗（`getAssignedAnimalsByType()`、`subtractAnimalsFromBoard()`）同时读写旧 holder 字段与 `animalCountsByZone`。支付顺序在 `animal-payment.ts`：先卡牌局部的 `consumeAnimalPayment()`，再农场与 holder，最后是标记 `capacityCounterKey` / `capacityLossOnPayment` 的计数型 holder。`animalPaymentPreference.prefer` 指定的具体卡牌计数器最先扣，并关闭计数型 holder 的回退。系统移除通过 `onAnimalRemoved()` 通知卡牌。
-- 动物整理在修改前校验身份、物种、数量、混放、容量、库存、互斥上限、必空组与区下限；区下限（`minimumAnimalCounts`）按种类规定该区必须留下的动物，它们不能移出或弃养（`CWM057_AnimalNursery`）。设下限的卡同时用 `computeResourceCommitments` 让这些动物留在库存中；不消耗动物的使用（如让马躺下的 `lie-animal`）经 `getCommittedResources()` 跳过已承诺的动物；非法输入返回可恢复的 `log.reorganizeFail` 且不改变任何东西。省略的区域为空；少分配表示主动弃养。进入整理时，从停用或缩小的卡牌存储中移出的动物回到待安置状态，总数不减少。
-- 动物重整自动补位（`prefillAnimalZones()`）固定合法的现有占用，先用待安置动物、再用其他区多出的动物把各区补到下限，再尽量补入待安置动物，确认前不写入安置；`actionContext.prefill=false` 可关闭。
+- 动物整理在修改前校验身份、物种、数量、混放、容量、库存、互斥上限与必空组；非法输入返回可恢复的 `log.reorganizeFail` 且不改变任何东西。省略的区域为空；少分配表示主动弃养。进入整理时，从停用或缩小的卡牌存储中移出的动物回到待安置状态，总数不减少。
+- 动物重整自动补位（`prefillAnimalZones()`）固定合法的现有占用，尽量补入待安置动物，确认前不写入安置；`actionContext.prefill=false` 可关闭。
 - 仅限农场动物的兑换（`CardExchange.fromFarmyard` / `Trade.fromFarmyard`）在兑换与有序喂食路径中都只能用当前已安置的动物支付；feed 请求发布已安置余额，同批喂食中刚获得的动物仍算未安置。
 - 只有启用 Farmers of the Moor 时 `animalKeysForState()` 才加入马。繁殖与计分调整使用 `computeBreedableAnimalCount()` 与 `computeAnimalScoreAdjustment()`。
 - 特殊马厩使用卡牌效果三件套 `getSpecialStablePositions`、`applySpecialStable` 与 `getBuiltSpecialStables`；核心马厩代码不导入任何卡牌。只有 `actionContext.farmHand === true`（农场扩建的建马厩 leaf）时才通过协议字段 `farmHandPositions` 提供它们。已建成的特殊马厩投影到 `SerializedPlayerState.specialStables`（rehydrate 时剥离）；没有卡牌接受的位置会让整批提交被可恢复地拒绝。
@@ -63,6 +63,7 @@ shared/domain/
 - 田地基础分只统计 Farmyard Field。谷物和蔬菜分统计库存，以及 `getLogicalFields()` 返回的每个槽、每层作物的实际数量，包含已打出的 Card Field。计分查询不移除作物。
 - `cardBonusVp` 展示按 `cardId` / `cardType` 归因的卡牌非印刷分及独立的 `marker` 条目；印刷分留在 `cards`。标记保留自己的 ID、来源、标签和持有者。`score-rules.ts` 的通常负分查询忽略标记，同时保留正分类合计中的真实负分贡献。每个奖励来源只进入该类别一次：通用计分已读取 `cardStates[cardId].counters.bonusVp`，因此把分数存进该计数器的卡牌不能再从 `computeBonusScore` 返回它们。`bonus-vp` leaf（`params.amount`，默认 1）和兑换的 `sideEffect: { type: 'bonusVp' }` 都写入这个计数器。旧的 `cardsBonus` / `cardStateBonusVp` / `cardBonus` 形状已删除。
 - `CardRuleContributions.farmerScoreAdjustment` 是有符号的有限整数修正，由消费者向零取整；它在奖励与负分查询前改变有效人物分，不产生独立卡牌惩罚。`CardRuleContributions.scoringAnimals` 在奖励与终局后置查询前将非负动物数计入有效动物类别分。覆盖：`server/__tests__/source-aware-scoring-session.test.ts`。
+- `CardRuleContributions.heldAnimals` 表示卡牌保存在农场与库存之外的动物。计分以外的规则都看不到它们；`computeScores()` 在一个视图上计分，视图把它们并入拥有者的库存与该卡的动物存储，因此类别、奖励、带成本奖励与终局后置共享计分都计入它们，且不写回状态（`CWM057_AnimalNursery`）。覆盖：`shared/domain/__tests__/scoring-held-animals.test.ts`。
 - 田上的作物栈只能是 `FIELD_CROPS`（`shared/contract/field-crops.ts`）中的物品。普通农场田接受麦和菜，以及每个 `CardRuleContributions.farmyardFieldCrops` 条目；播种准入与校验通过 `getOrdinaryFieldCrops()` 读取。这些物品按 `BASE_SOW_AMOUNT` 播种、与其他作物栈一样收割，行动的 `cropType` 仍会过滤它们。覆盖：`server/__tests__/classic-wm-reed-nursery-session.test.ts`。
 - Scoring Reserve 是终局计分预留，不是支付，通过 `special-effect` 的 `record-scoring-reserve-bonus` 记录。`computeScores()` 在有费用奖励求解之前从计分副本中扣除每个已选预留，基于资源的大改良计分读取该副本，组合付不起时整组失效。
 

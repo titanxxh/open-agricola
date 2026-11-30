@@ -44,6 +44,23 @@ export const getCardScoringAnimalCount = (player: PlayerState, animal: AnimalKey
     (sum, contribution) => sum + nonNegativeInteger(contribution.scoringAnimals?.[animal]), 0,
   )
 
+/** Animals each played card holds for scoring only, keyed by the holding card. */
+export const getCardHeldAnimals = (player: PlayerState): { cardId: string; animals: Partial<Record<AnimalKey, number>> }[] => {
+  const held: { cardId: string; animals: Partial<Record<AnimalKey, number>> }[] = []
+  const sources = new Set([...(player.improvements ?? []), ...(player.minorPlayed ?? []), ...(player.occupationPlayed ?? [])])
+  for (const cardId of sources) {
+    const query = getCardEffect(cardId)?.getRuleContributions
+    if (!query) continue
+    const animals = query(JSON.parse(JSON.stringify(player)) as PlayerState)?.heldAnimals
+    if (!animals) continue
+    const counts = Object.fromEntries(Object.entries(animals)
+      .map(([animal, count]) => [animal, nonNegativeInteger(count)])
+      .filter(([, count]) => (count as number) > 0)) as Partial<Record<AnimalKey, number>>
+    if (Object.keys(counts).length > 0) held.push({ cardId, animals: counts })
+  }
+  return held
+}
+
 /** Ordinary farmyard fields take grain and vegetables, plus the goods a played card adds. */
 export const getOrdinaryFieldCrops = (player: PlayerState): FieldCrop[] => {
   const crops = new Set<FieldCrop>(['grain', 'vegetable'])

@@ -49,8 +49,6 @@ export type AnimalZone = {
   allowedAnimalTypes?: AnimalType[]
   /** At most this many species may share the zone; requires `allowedAnimalType: null`. */
   maxAnimalTypes?: number
-  /** Animals that must stay in this zone, by species: no reorganization may lower them. */
-  minimumAnimalCounts?: Partial<Record<AnimalType, number>>
   cardId?: string
   ownerPlayerId?: string
   animalOwnerPlayerId?: string
@@ -193,13 +191,6 @@ const maxAnimalTypesForZone = (zone: Pick<AnimalZone, 'maxAnimalTypes'>): number
   typeof zone.maxAnimalTypes === 'number' && Number.isFinite(zone.maxAnimalTypes)
     ? Math.max(1, Math.floor(zone.maxAnimalTypes))
     : Infinity
-
-/** True when every zone keeps at least its `minimumAnimalCounts` of each species. */
-export const areZoneAnimalMinimumsSatisfied = (
-  zones: readonly Pick<AnimalZone, 'minimumAnimalCounts' | 'animalCounts'>[],
-): boolean => zones.every((zone) => ALL_ANIMAL_KEYS.every((key) =>
-  (zone.animalCounts?.[key] ?? 0) >= (zone.minimumAnimalCounts?.[key] ?? 0),
-))
 
 const occupiedAnimalTypeCount = (counts: Partial<Record<AnimalType, number>>): number =>
   ALL_ANIMAL_KEYS.filter((key) => (counts[key] ?? 0) > 0).length
@@ -856,35 +847,6 @@ export const prefillAnimalZones = (
     || workZones.some((zone) => groupKey(zone) !== undefined && zone.occupiedZoneLimit !== undefined
       && (exclusiveCounts.get(groupKey(zone)) ?? 0) > zone.occupiedZoneLimit)) return zones
 
-  // A zone's floor is filled first, from unplaced animals and then from other zones' spare ones.
-  let raisedToFloors = false
-  for (const zone of workZones) {
-    for (const type of keys) {
-      let missing = (zone.minimumAnimalCounts?.[type] ?? 0) - (zone.animalCounts[type] ?? 0)
-      if (missing <= 0) continue
-      const unplaced = Math.min(missing, Math.max(0, (player.resources[type] ?? 0) - (placed[type] ?? 0)))
-      placed[type] = (placed[type] ?? 0) + unplaced
-      missing -= unplaced
-      let added = unplaced
-      for (const other of workZones) {
-        if (missing <= 0) break
-        if (other === zone) continue
-        const spare = Math.min(missing, (other.animalCounts[type] ?? 0) - (other.minimumAnimalCounts?.[type] ?? 0))
-        if (spare <= 0) continue
-        other.animalCounts[type] = (other.animalCounts[type] ?? 0) - spare
-        other.animalCount -= spare
-        other.animalType = singleAnimalType(other.animalCounts)
-        missing -= spare
-        added += spare
-      }
-      if (added <= 0) continue
-      zone.animalCounts[type] = (zone.animalCounts[type] ?? 0) + added
-      zone.animalCount += added
-      zone.animalType = singleAnimalType(zone.animalCounts)
-      raisedToFloors = true
-    }
-  }
-
   const freeCapacity = workZones.reduce((sum, zone) => sum + Math.max(0, zone.capacity - zone.animalCount), 0)
   const animals = keys.flatMap((type) => Array.from({
     length: Math.min(freeCapacity, Math.max(0, Math.floor(player.resources[type] ?? 0) - (placed[type] ?? 0))),
@@ -946,7 +908,7 @@ export const prefillAnimalZones = (
     search(index + 1, current, added)
   }
   search(0, workZones, 0)
-  if (bestAdded === 0 && !raisedToFloors) return zones
+  if (bestAdded === 0) return zones
   return best.map((zone, index) => ({
     ...zones[index]!,
     animalType: zone.animalType,

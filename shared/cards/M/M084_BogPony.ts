@@ -9,7 +9,6 @@ import {
   writeBogPonyLyingHorseCount,
 } from './M084_BogPony-state'
 import { getAssignedAnimalsByType, subtractAnimalsFromBoard } from '../../domain/animals'
-import { getCommittedResources } from '../card-effects'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import type { CardImpl } from '../registry'
 import type { AnimalKey } from '../../contract/animals'
@@ -17,11 +16,9 @@ import type { AnimalKey } from '../../contract/animals'
 const CARD_ID = 'M084_BogPony'
 const LIE_HORSE = { animal: 'horse', amount: 1, fuel: 2, counter: 'lyingHorseCount' } as const
 
-/** Standing horses that may lie down: committed horses cannot be used. */
 const countStandingHorses = (state: GameState | undefined, player: PlayerState): number => {
   const lyingHorses = getBogPonyLyingHorseCount(player)
-  const committed = getCommittedResources(state, player.id).horse ?? 0
-  return Math.max(0, (getAssignedAnimalsByType(player, state).horse ?? 0) - lyingHorses - committed)
+  return Math.max(0, (getAssignedAnimalsByType(player, state).horse ?? 0) - lyingHorses)
 }
 
 const consumeLyingHorses = (

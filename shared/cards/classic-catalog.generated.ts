@@ -1898,7 +1898,6 @@ export const classicCardDefinitions: readonly (CardDefinition & {
       "You may place newborn animals of any type on this card immediately after their birth. They cannot be used for any purpose or moved off this card, but are counted at the end of the game. (This card does not count as a pasture or <STABLE>.)"
     ],
     "artUrl": "/assets/classic/CWM/CWM057.png",
-    "animalHolder": true,
     "implemented": true,
     "kind": "minor"
   },
