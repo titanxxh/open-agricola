@@ -139,7 +139,7 @@ export const ScoringPad = ({ locale, scores, players, onClose, showDraftHistory 
   scores.forEach((player) => {
     const cardsCategory = player.categories.find((item) => item.key === 'cards')
     cardsCategory?.entries.forEach((entry) => {
-      if (entry.type === 'card' && entry.score !== 0) {
+      if (entry.type === 'card' && (entry.score !== 0 || entry.pledgedBy)) {
         cardMap.set(entry.cardId, entry.cardType)
       }
     })
@@ -298,9 +298,21 @@ export const ScoringPad = ({ locale, scores, players, onClose, showDraftHistory 
                           item.type === 'card' && item.cardId === row.cardId,
                       )
                       const score = entry ? formatScore(entry.score) : '0'
+                      const pledgedBy = entry?.type === 'card' ? entry.pledgedBy : undefined
                       return (
                         <div key={`${row.id}-${player.playerId}`} className="scoring-cell">
-                          <div className="scoring-cell-value">{score}</div>
+                          <div className="scoring-cell-value">
+                            {score}
+                            {pledgedBy ? (
+                              <span
+                                className="scoring-pledge-badge"
+                                data-testid="scoring-pledge-badge"
+                                title={t(locale, 'ui.pledgedImprovement.tooltip', { card: getCardDisplayName(locale, pledgedBy) })}
+                              >
+                                {t(locale, 'ui.pledgedImprovement.badge')}
+                              </span>
+                            ) : null}
+                          </div>
                         </div>
                       )
                     }

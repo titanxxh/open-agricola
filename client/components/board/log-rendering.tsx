@@ -308,6 +308,7 @@ const collectReferencedCardIds = (params: Record<string, unknown> | undefined): 
   if (typeof params.cardId === 'string') cardIds.push(params.cardId)
   if (typeof params.fromCardId === 'string') cardIds.push(params.fromCardId)
   if (typeof params.toCardId === 'string') cardIds.push(params.toCardId)
+  if (typeof params.sourceCardId === 'string') cardIds.push(params.sourceCardId)
   if (typeof params.sourceCard === 'string') cardIds.push(params.sourceCard)
   if (params.improvements) {
     const ids = Array.isArray(params.improvements)
@@ -346,7 +347,7 @@ const collectReferencedCardIds = (params: Record<string, unknown> | undefined): 
 }
 
 const richResourceParamKeys = ['resources', 'animals', 'crops', 'goods', 'tax'] as const
-const cardDisplayParamKeys = ['cardId', 'fromCardId', 'toCardId'] as const
+const cardDisplayParamKeys = ['cardId', 'fromCardId', 'toCardId', 'sourceCardId'] as const
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value)

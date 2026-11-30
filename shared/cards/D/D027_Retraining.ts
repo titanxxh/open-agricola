@@ -5,6 +5,7 @@ import { isCardFlagged } from '../helpers/card-state'
 import type { ActionFlow, GameState, PlayerState } from '../../contract/types'
 import type { CardImpl } from '../registry'
 import { isMajorImprovementAvailable } from '../major/supply'
+import { isImprovementPledged } from '../../domain/pledged-improvement'
 
 const CARD_ID = 'D027_Retraining'
 /**
@@ -30,7 +31,7 @@ const determineSwap = (
   state: GameState,
   player: PlayerState,
 ): { from: string; to: string } | null => {
-  const playedMajors = new Set(player.improvements)
+  const playedMajors = new Set(player.improvements.filter((id) => !isImprovementPledged(player, id)))
   if (playedMajors.has('Major_Joinery') && isMajorImprovementAvailable(state, 'Major_Pottery')) {
     return { from: 'Major_Joinery', to: 'Major_Pottery' }
   }

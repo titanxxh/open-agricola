@@ -141,3 +141,9 @@ export const isCookingHearthIdentityCard = (cardId: string): boolean => {
  */
 export const playerCanBuildPalisades = (player: PlayerState): boolean =>
   getPlayedCardDefinitions(player).some(card => card.enablesPalisades === true)
+
+/** Printed points of an improvement, as the `cards` score category counts them. */
+export const getPrintedImprovementVp = (cardId: string): number => {
+  const vp = isMajorCardId(cardId) ? getMajorCard(cardId)?.vp : getRegisteredMinorImprovement(cardId)?.vp
+  return typeof vp === 'number' && Number.isFinite(vp) ? vp : 0
+}

@@ -24,6 +24,7 @@
 - **Pasture animals（牧场动物）。** 卡通过 `getPastureAnimalCounts()` 读取牧场里的动物种类，不读 `pasture.animalType`；多种动物共处时它为 null（`B168_PastureMaster`）。见 [ADR 0056](adr/0056-pastures-retain-counts-per-species.md)。
 - **Edition（版本）。** 新旧版卡牌同在一局时，卡仍然正确，版本差异由卡自己声明；没有规则读取对局的 Card Edition（[ADR 0050](adr/0050-rules-code-does-not-assume-one-card-edition.md)）。
 - **Supply limits（供应上限）。** 围栏和马厩的上限来自 supply token helper 和支付管线，例如 `getAvailableStableSupplyCount()`。见 [payment](architecture/payment_zh.md) 的 supply token 段。
+- **Pledged improvements（典当改良）。** 归还、交换或移除改良的来源，在提供选项前用 `isImprovementPledged()` 排除典当改良，包括它自己这张卡（`C060_SmallPottersOven`、`CWM102_Ram`、`M032_PeatHut`）。`returnCardToBoard`、`swap-improvement-with-board` 和直接移除都会断言这一点（[ADR 0058](adr/0058-a-pledge-belongs-to-the-pledged-improvement.md)）。门禁：`shared/actions/effects/__tests__/pledge-improvement.test.ts`。
 - **Card text（卡面文字）。** `meta.desc` 把资源、动物、地形和分数写成图标 token（`<FOOD>`、`bonus <SCORE>`），把确切的行动、行动格和卡牌名称写成 `__Name__`。见 [cards：Card Source](architecture/cards_zh.md#card-source-与投影)。门禁：`scripts/__tests__/card-description-icons.test.ts` 和 `card-description-double-underscore.test.ts`。
 - **Evidence（证据）。** 卡有一个正例测试（效果触发）和一个反例测试（效果不得触发）（§5、[CARD_TEST_TEMPLATE](CARD_TEST_TEMPLATE_zh.md)）。
 
@@ -327,6 +328,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 | 卡上的一摞资源 | `push-to-card-stack` / `pop-card-stack` leaf，配合 `presentation: { stack: true }` | `CWM022_FoodConnoisseur` |
 | 把资源放回行动格 | `helpers/pay-gain-node.ts` 里的 `returnToSpaceThenGainFlow` | `A164_WoodWorker` |
 | 退回一个已建的马厩 | `helpers/stable-removal.ts` | `CWM069_ChangingPlans` |
+| 典当一张改良：印刷分记 0，之后不能再离场 | `kind: 'pledge-improvement'` 的 `special-effect` leaf | `CWM039_Pawnbroker` |
 | 退还一块空田或本局建的房间 | `helpers/field-removal.ts`、`helpers/room-removal.ts`；在该格做过标记的卡订阅 `farm.tilesRemoved` | `CWM099_PigWallow`、`CWM075_Downsizing`、`CWM060_Attic` |
 | 卡改变了动物可以待的地方之后重新安置动物 | `reorganize` leaf | `CWM074_Donkey`、`E083_ShepherdsWhistle` |
 | 一张烹饪类改良 | `meta.isCookery: true` 加 `exchanges` | `A060_OrientalFireplace` |

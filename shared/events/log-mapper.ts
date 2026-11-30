@@ -10,6 +10,7 @@ import type {
   CardReturnedToBoardEvent,
   CardStackChangedEvent,
   CardSwappedWithBoardEvent,
+  CardPledgedEvent,
   CardTriggeredEvent,
   FarmAnimalMovedEvent,
   FarmCropAddedEvent,
@@ -572,6 +573,19 @@ const mapCardReturnedToBoard = (
   },
 })
 
+const mapCardPledged = (
+  event: CardPledgedEvent,
+  ctx: EventLogMapperContext,
+): LogEntry => ({
+  key: 'log.cardPledged',
+  playerId: event.playerId,
+  params: {
+    player: playerName(ctx, event.playerId),
+    cardId: event.cardId,
+    ...(event.sourceCardId ? { sourceCardId: event.sourceCardId } : {}),
+  },
+})
+
 const mapCardDestroyed = (event: CardDestroyedEvent, ctx: EventLogMapperContext): LogEntry => ({
   key: 'log.cardDestroyed',
   playerId: event.playerId ?? event.actorPlayerId,
@@ -900,6 +914,10 @@ export const buildLogPresentationPlan = (
 
       if (event.type === 'card.returnedToBoard') {
         return presentationRows(event, [mapCardReturnedToBoard(event, ctx)])
+      }
+
+      if (event.type === 'card.pledged') {
+        return presentationRows(event, [mapCardPledged(event, ctx)])
       }
 
       if (event.type === 'card.destroyed') {

@@ -84,6 +84,7 @@ type PlayedCardDisplay = {
   cardStacks: CropStack[] | null
   cardStackSelectionTiles: (FarmTilePosition | null)[]
   heldWorkerId?: string
+  pledgedBy?: string
   resourceGroups: NonNullable<CardStatePresentation['resourceGroups']>
   animalMarkers: NonNullable<CardStatePresentation['animalMarkers']>
 }
@@ -559,6 +560,7 @@ const PlayedCardStats = ({
   selectedPositionKeys,
   togglePositionSelection,
   heldWorkerId,
+  pledgedBy,
   playerColor,
   inlineStats,
 }: {
@@ -566,6 +568,7 @@ const PlayedCardStats = ({
   rawId: string
   cardType: CardType
   cardInfobox?: string
+  pledgedBy?: string
   devMode: boolean
   futureEntries: {
     playerId: string
@@ -661,6 +664,7 @@ const PlayedCardStats = ({
         cardId={rawId}
         cardType={cardType}
         infobox={cardInfobox}
+        pledgedBy={pledgedBy}
         devMode={devMode}
       />
       {inlineStats && hasResourceStats ? (
@@ -1901,6 +1905,7 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
                 selectedPositionKeys={pendingPositionSelections}
                 togglePositionSelection={isInteractive ? togglePositionSelection : undefined}
                 heldWorkerId={card.heldWorkerId}
+                pledgedBy={card.pledgedBy}
                 playerColor={displayPlayer.color}
                 inlineStats={inlineCardStats}
               />

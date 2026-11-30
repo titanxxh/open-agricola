@@ -9,13 +9,14 @@ import { gainLeaf } from '../helpers/pay-gain-node'
 import { returnCardToBoard } from '../helpers/return-card'
 import type { CardImpl } from '../registry'
 import { isMajorImprovementAvailable } from '../major/supply'
+import { isImprovementPledged } from '../../domain/pledged-improvement'
 
 const CARD_ID = 'C060_SmallPottersOven'
 const OVEN_IDS = ['Major_ClayOven', 'Major_StoneOven'] as const
 type OvenId = (typeof OVEN_IDS)[number]
 
 const getReturnableOvens = (player: CardListenerContext['player']) =>
-  OVEN_IDS.filter((id) => player.improvements.includes(id))
+  OVEN_IDS.filter((id) => player.improvements.includes(id) && !isImprovementPledged(player, id))
 
 const returnOvenLeaf = (id: OvenId): ActionFlow => ({
   type: 'leaf',

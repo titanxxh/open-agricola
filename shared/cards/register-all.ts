@@ -633,6 +633,7 @@ import { CWM035_Mailman } from './classic/CWM/CWM035_Mailman'
 import { CWM036_MasterCook } from './classic/CWM/CWM036_MasterCook'
 import { CWM037_MasterStableman } from './classic/CWM/CWM037_MasterStableman'
 import { CWM038_Minimalist } from './classic/CWM/CWM038_Minimalist'
+import { CWM039_Pawnbroker } from './classic/CWM/CWM039_Pawnbroker'
 import { CWM040_Permaculturist } from './classic/CWM/CWM040_Permaculturist'
 import { CWM041_Politician } from './classic/CWM/CWM041_Politician'
 import { CWM042_Remodeler } from './classic/CWM/CWM042_Remodeler'
@@ -1819,6 +1820,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'CWM036_MasterCook': CWM036_MasterCook.impl,
   'CWM037_MasterStableman': CWM037_MasterStableman.impl,
   'CWM038_Minimalist': CWM038_Minimalist.impl,
+  'CWM039_Pawnbroker': CWM039_Pawnbroker.impl,
   'CWM040_Permaculturist': CWM040_Permaculturist.impl,
   'CWM041_Politician': CWM041_Politician.impl,
   'CWM042_Remodeler': CWM042_Remodeler.impl,

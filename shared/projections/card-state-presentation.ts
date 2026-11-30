@@ -71,5 +71,7 @@ export const normalizeCardStatePresentation = (value: unknown): CardStatePresent
     return [result]
   })
   if (input.completedTier === 1 || input.completedTier === 2 || input.completedTier === 3) out.completedTier = input.completedTier
+  const pledge = record(input.pledge)
+  if (typeof pledge?.sourceCardId === 'string') out.pledge = { sourceCardId: pledge.sourceCardId }
   return out
 }

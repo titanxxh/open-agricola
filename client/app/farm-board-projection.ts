@@ -89,6 +89,7 @@ export type FarmBoardProjectionPlayedCardDisplay = {
   cardStacks: CropStack[] | null
   cardStackSelectionTiles: (FarmTilePosition | null)[]
   heldWorkerId?: string
+  pledgedBy?: string
   resourceGroups: NonNullable<CardStatePresentation['resourceGroups']>
   animalMarkers: NonNullable<CardStatePresentation['animalMarkers']>
 }
@@ -258,6 +259,7 @@ const buildPlayedCardDisplays = (
         layer.top ? cardSelectionTargets.find((position) => position.cardFieldSlot === layer.slotIndex) ?? null : null,
       ) ?? cardStacks?.map(() => null) ?? [],
       heldWorkerId: facts?.heldWorkerId,
+      ...(facts?.pledge ? { pledgedBy: facts.pledge.sourceCardId } : {}),
       animalMarkers: facts?.animalMarkers ?? [],
     }
   })

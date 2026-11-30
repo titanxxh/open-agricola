@@ -369,6 +369,11 @@ export type CardReturnedToBoardEvent = GameEventBase<'card.returnedToBoard'> & {
   cardId: string
 }
 
+export type CardPledgedEvent = GameEventBase<'card.pledged'> & {
+  playerId: string
+  cardId: string
+}
+
 export type CardDestroyedEvent = GameEventBase<'card.destroyed'> & {
   playerId?: string
   cardId: string
@@ -536,6 +541,7 @@ export type GameEvent =
   | CardResourcePairsStoredEvent
   | CardSwappedWithBoardEvent
   | CardReturnedToBoardEvent
+  | CardPledgedEvent
   | CardDestroyedEvent
   | CardPassedEvent
   | RoundStartedEvent

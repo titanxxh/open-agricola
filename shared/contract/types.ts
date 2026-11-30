@@ -518,6 +518,12 @@ export type CardState = {
   /** Explicitly private to the player storing this state, including after passing a card. */
   privateData?: Record<string, unknown>
   stack?: string[]
+  /** Platform fact on a Pledged Improvement: its printed points score 0 and it cannot leave play (ADR 0058). */
+  pledge?: ImprovementPledge
+}
+
+export type ImprovementPledge = {
+  sourceCardId: string
 }
 
 export type CardResourceStats = {

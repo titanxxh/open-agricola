@@ -38,6 +38,8 @@ export type CardStatePresentation = {
   farmTerrainMarkers?: { row: number; col: number; kind: string; workerId?: string }[]
   publicCardMarkers?: PublicCardMarker[]
   completedTier?: 1 | 2 | 3
+  /** Present on a Pledged Improvement; added by the platform, not by card declarations. */
+  pledge?: { sourceCardId: string }
 }
 
 /** Source-owned opt-ins to established display adapters. Internal keys are never enumerated. */

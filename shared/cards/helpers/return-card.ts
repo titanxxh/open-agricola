@@ -11,12 +11,14 @@
 
 import type { GameState, PlayerState } from '../../contract/types'
 import { returnMajorImprovementToSupply } from '../major/supply'
+import { assertImprovementCanLeave } from '../../domain/pledged-improvement'
 
 export const returnCardToBoard = (
   player: PlayerState,
   cardId: string,
   state?: Pick<GameState, 'availableMajorImprovements' | 'majorImprovementSupply'>,
 ): void => {
+  assertImprovementCanLeave(player, cardId)
   const improvementIndex = player.improvements.indexOf(cardId)
   if (improvementIndex > -1) {
     player.improvements.splice(improvementIndex, 1)

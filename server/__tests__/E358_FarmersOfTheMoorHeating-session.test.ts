@@ -641,6 +641,22 @@ describe('Farmers of the Moor heating, sick workers, and Infirmary', () => {
     expect(response.state.events.some((event) => event.type === 'farm.roomBuilt')).toBe(false)
   })
 
+  it('does not offer Peat Hut replacement once Peat Hut is a Pledged Improvement', () => {
+    const session = prepareMoorHeatingSession()
+    const player = session.state.players[0]!
+    player.minorPlayed = ['M032_PeatHut']
+    player.cardStates.M032_PeatHut = { pledge: { sourceCardId: 'CWM039_Pawnbroker' } }
+    player.resources.clay = 2
+    player.resources.reed = 1
+
+    const resp = session.takeAction(0, 'house-redevelopment')
+
+    expect(resp.ok, resp.error).toBe(true)
+    expect((resp.interaction.request?.options ?? []).some((option) => option.sourceCard === 'M032_PeatHut')).toBe(false)
+    expect(resp.state.players[0]!.minorPlayed).toContain('M032_PeatHut')
+    expect(resp.state.players[0]!.houseType).toBe('clay')
+  })
+
   it('does not offer Peat Hut replacement when no wooden room can be built', () => {
     const session = prepareMoorHeatingSession()
     const player = session.state.players[0]!

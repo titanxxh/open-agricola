@@ -16,7 +16,7 @@ import type { CardPlayOutcome } from '../../hooks/useCardPlayChoice'
 import { ResourceText } from './ResourceText'
 import { CardDescriptionText } from './CardDescriptionText'
 import { paymentResourceIconClass } from './resource-icon-class'
-import { getCardDisplayText, type CardType } from './cardText'
+import { getCardDisplayName, getCardDisplayText, type CardType } from './cardText'
 
 export type { CardType } from './cardText'
 
@@ -27,6 +27,8 @@ type PlayerCardProps = {
   cardId: string
   cardType: CardType
   infobox?: string
+  /** Source card of a pledge: the card's printed points score 0 and it cannot leave play. */
+  pledgedBy?: string
   devMode?: boolean
   onClick?: () => CardPlayOutcome
   touchInteraction?: CardTouchInteraction
@@ -123,6 +125,7 @@ export const PlayerCard = ({
   cardId,
   cardType,
   infobox,
+  pledgedBy,
   devMode = false,
   onClick,
   touchInteraction,
@@ -284,6 +287,7 @@ export const PlayerCard = ({
       cardId={cardId}
       cardType={cardType}
       infobox={infobox}
+      pledgedBy={pledgedBy}
       enablePreview={false}
       className="player-card-preview-body"
       cardMeta={cardMeta}
@@ -342,9 +346,20 @@ export const PlayerCard = ({
 
         <div className="card-title">{cardData.name}</div>
         
-        {'vp' in cardData && cardData.vp !== undefined && cardData.vp !== 0 && (
+        {pledgedBy ? (
+          <div className="card-score" data-pledged="true">0</div>
+        ) : 'vp' in cardData && cardData.vp !== undefined && cardData.vp !== 0 && (
           <div className="card-score">{cardData.vp}</div>
         )}
+        {pledgedBy ? (
+          <div
+            className="card-pledge-badge"
+            data-testid="card-pledge-badge"
+            title={t(locale, 'ui.pledgedImprovement.tooltip', { card: getCardDisplayName(locale, pledgedBy) })}
+          >
+            {t(locale, 'ui.pledgedImprovement.badge')}
+          </div>
+        ) : null}
 
         {'players' in cardData && cardData.players && (
           <div className="card-players" data-n={cardData.players} />
