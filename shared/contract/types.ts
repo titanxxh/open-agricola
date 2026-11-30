@@ -1444,6 +1444,8 @@ export type InteractionAnimalReorgZone = {
   allowedAnimalType?: AnimalKey | null
   allowedAnimalTypes?: AnimalKey[]
   maxAnimalTypes?: number
+  /** Animals that must stay in this zone, by species; a submission below it is rejected. */
+  minimumAnimalCounts?: Partial<Record<AnimalKey, number>>
   capacity: number
   farmPosition?: FarmTilePosition
   countsFarmyardSpaceAsUnused?: boolean
