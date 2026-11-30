@@ -175,3 +175,26 @@ describe('CWM084_FriendlyPastures session', () => {
     expect(accepted.state.players[0]!.resources).toMatchObject({ sheep: 2, boar: 2 })
   })
 })
+
+describe('CWM084_FriendlyPastures when a fence divides a mixed pasture', () => {
+  it('keeps every animal and lets the player rebuild the mix in the stabled part', () => {
+    const session = setup((state) => {
+      state.players[0]!.resources.wood = 1
+    }, { sheep: 3, boar: 3 })
+    succeeded(session.takeAction(0, 'fencing'))
+    const fenced = succeeded(session.commitSelectionChoice(0, { edges: ['V-0-4'] }))
+    expect(fenced.state.players[0]!.resources).toMatchObject({ sheep: 3, boar: 3 })
+    expect(fenced.state.events.some(event => event.type === 'farm.animalDiscarded')).toBe(false)
+    const pastureAt = (col: number, row = 0) => fenced.state.players[0]!.pastures
+      .find(entry => entry.tiles.some(tile => tile.row === row && tile.col === col))!.id
+    expect(reorgZones(fenced).find(zone => zone.id === pastureAt(4))).toMatchObject({ capacity: 4, allowedAnimalType: null })
+
+    const accepted = succeeded(session.resolveChoice(0, 'confirm', { zones: assign(fenced, {
+      [pastureAt(3)]: { sheep: 2 }, [pastureAt(4)]: { sheep: 1, boar: 3 },
+    }) }))
+    const player = accepted.state.players[0]!
+    expect(player.pastures.find(entry => entry.id === pastureAt(4))).toMatchObject({ animalCounts: { sheep: 1, boar: 3 } })
+    expect(player.resources).toMatchObject({ sheep: 3, boar: 3 })
+    expect(accepted.state.events.some(event => event.type === 'farm.animalDiscarded')).toBe(false)
+  })
+})
