@@ -1,6 +1,7 @@
 import type { ActionDefinition } from '../../../contract/types'
 import { cardEffectHandChangedEvent } from '../../../session/private-hand-events'
 import { completeMinorCardPass } from '../../helpers/minor-card-passing'
+import { assertImprovementCanLeave } from '../../../domain/pledged-improvement'
 
 const ACTION_ID = 'pass-minor-card-to-left'
 
@@ -24,6 +25,7 @@ export const passMinorCardToLeftAction: ActionDefinition = {
   execute: ({ state, player, params, sourceCard, emitPrivateEvent, eventSink }) => {
     const cardId = readCardId(params)
     if (!cardId) return { type: 'fail', errorKey: 'log.cardEffectFail' }
+    assertImprovementCanLeave(player, cardId)
     const removed = removeCard(player.minorPlayed, cardId) || removeCard(player.improvements, cardId)
     if (!removed) return { type: 'fail', errorKey: 'log.cardEffectFail' }
     if (player.cardStates) {

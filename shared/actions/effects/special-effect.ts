@@ -26,7 +26,7 @@ import { findActionSpaceById, removeWorkerRef } from '../../domain/space'
 import { getNextEmptyTileForPlayer } from '../../domain/farm'
 import { returnCardToBoard } from '../../cards/helpers/return-card'
 import { assertImprovementCanLeave, isImprovementPledged } from '../../domain/pledged-improvement'
-import { getPrintedImprovementVp } from '../../cards/helpers/card-type'
+import { getCardDefinitionById, getPrintedImprovementVp } from '../../cards/helpers/card-type'
 import {
   isMajorImprovementAvailable,
   moveMajorImprovementToSupplyTop,
@@ -292,7 +292,8 @@ export const specialEffectAction: ActionDefinition = {
         return { type: 'ok' }
       case 'pledge-improvement': {
         const inFront = target.improvements.includes(p.cardId) || target.minorPlayed.includes(p.cardId)
-        if (!inFront || getPrintedImprovementVp(p.cardId) <= 0 || isImprovementPledged(target, p.cardId)) {
+        if (!inFront || getPrintedImprovementVp(p.cardId) <= 0 || isImprovementPledged(target, p.cardId)
+          || getCardDefinitionById(p.cardId)?.passesOnFromPlay === true) {
           return { type: 'fail', errorKey: 'log.specialEffectFail' }
         }
         target.cardStates ??= {}

@@ -7,6 +7,7 @@ import { M068_Church } from '../../../cards/M/M068_Church'
 import type { ActionExecutionContext, ActionSpace, GameState, PlayerState, Resource } from '../../../contract/types'
 import type { DraftGameEvent } from '../../../contract/events'
 import { specialEffectAction } from '../special-effect'
+import { passMinorCardToLeftAction } from '../internal/pass-minor-card-to-left'
 
 const PAWNBROKER = 'CWM039_Pawnbroker'
 
@@ -46,6 +47,7 @@ describe('pledge-improvement special effect', () => {
   it.each([
     ['an improvement not in front of the player', (player: PlayerState) => { player.improvements = [] }],
     ['an improvement without printed points', (player: PlayerState) => { player.minorPlayed = ['A076_Cob'] }],
+    ['a card that passes itself on from play', (player: PlayerState) => { player.minorPlayed = ['M102_SavingsDeposit'] }],
     ['an improvement already pledged', (player: PlayerState) => {
       player.improvements = ['Major_Well']
       player.cardStates.Major_Well = { pledge: { sourceCardId: PAWNBROKER } }
@@ -84,6 +86,18 @@ describe('a Pledged Improvement cannot leave play', () => {
       params: { kind: 'swap-improvement-with-board', from: 'Major_Joinery', to: 'Major_Pottery' },
     }))).toThrow(/cannot leave play/)
     expect(player.improvements).toEqual(['Major_Joinery'])
+  })
+
+  it('pass-minor-card-to-left throws', () => {
+    const player = makePlayer()
+    player.minorPlayed = ['M102_SavingsDeposit']
+    player.cardStates.M102_SavingsDeposit = { pledge: { sourceCardId: PAWNBROKER } }
+    const state = { players: [player, { ...makePlayer(), id: 'p2' }] } as unknown as GameState
+    expect(() => withActiveRegistry(createOfficialCardRegistry(), () => passMinorCardToLeftAction.execute({
+      state, player, space: { id: 'pass-minor-card-to-left' } as ActionSpace, sourceCard: 'M102_SavingsDeposit',
+      params: { cardId: 'M102_SavingsDeposit' },
+    }))).toThrow(/cannot leave play/)
+    expect(player.minorPlayed).toEqual(['M102_SavingsDeposit'])
   })
 
   it('M068_Church cannot be played on a pledged Village Church, and its removal asserts', () => {

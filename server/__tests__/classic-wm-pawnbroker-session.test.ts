@@ -28,8 +28,9 @@ const pledge = (player: PlayerState, cardId: string, sourceCardId = PAWNBROKER) 
   player.cardStates[cardId] = { ...(player.cardStates[cardId] ?? {}), pledge: { sourceCardId } }
 }
 
-function setup(configure: (state: GameState) => void, { seed = 3901, round = 5 } = {}) {
-  const session = createWorkSession({ seed, options: { playerCount: 2 }, configure: state => {
+function setup(configure: (state: GameState) => void, { seed = 3901, round = 5, moor = false } = {}) {
+  const options = moor ? { playerCount: 2, enableFarmersOfTheMoor: true, allowIncompleteFarmersOfTheMoorMinorDeal: true } : { playerCount: 2 }
+  const session = createWorkSession({ seed, options, configure: state => {
     state.round = round
     state.currentPlayerIndex = 0
     for (const player of state.players) {
@@ -281,6 +282,24 @@ describe('CWM039_Pawnbroker', () => {
       expect(p0.minorPlayed).toContain(RAM)
       expect(p0.resources.begging).toBe(5)
     })
+  })
+
+  it('S8 M102_SavingsDeposit passes itself on at each Harvest, so it is never offered for a pledge', () => {
+    const session = setup(state => {
+      const p0 = state.players[0]!
+      p0.occupationPlayed = [PAWNBROKER]
+      p0.minorPlayed = ['M102_SavingsDeposit']
+      own(state, p0, [WELL])
+      for (const player of state.players) player.resources.food = 20
+    }, { moor: true })
+    const pledged = session.takeAnytimeAction(0, PLEDGE_ACTION)
+    expect(pledged.ok, pledged.error).toBe(true)
+    expect(pledged.interaction.stateId).not.toBe('wait')
+    expect(pledged.state.players[0]!.cardStates[WELL]?.pledge).toEqual({ sourceCardId: PAWNBROKER })
+    expect(pledged.state.players[0]!.cardStates.M102_SavingsDeposit?.pledge).toBeUndefined()
+    expect(cardEntry(pledged, 'M102_SavingsDeposit')).toMatchObject({ score: 1 })
+    expect(anytimeIds(pledged)).not.toContain(PLEDGE_ACTION)
+    assertRejectedUnchanged(session, () => session.takeAnytimeAction(0, PLEDGE_ACTION))
   })
 
   it('S6 an opponent pledge does not lock my own Fireplace', () => {

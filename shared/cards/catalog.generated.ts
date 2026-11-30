@@ -15213,6 +15213,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
       "vegetable": 2
     },
     "vp": 1,
+    "passesOnFromPlay": true,
     "implemented": true,
     "requiresFarmersOfTheMoor": true,
     "kind": "minor"
