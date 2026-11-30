@@ -18,7 +18,7 @@ Issue [#1998](https://github.com/titanxxh/open-agricola/issues/1998). `CWM084_Fr
 
 - Statistics, payment, occupied-space scoring, horse detection and the cards that count one species in pastures read species through the pasture helpers.
 - Retained games need no migration: no deployed build has offered mixed pastures, and a save without `animalCounts` reads as before. A game that has stored a mixed pasture and is restored by an older backend loses the second species from that pasture, keeps the resource totals and is asked to reorganize.
-- A reshaped pasture is still refilled one species at a time, as before this decision.
+- A reshaped pasture is still refilled one species at a time; animals that do not fit stay for a reorganization ([ADR 0057](0057-fencing-never-removes-animals.md)).
 
 ## Alternatives considered
 

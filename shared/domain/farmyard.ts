@@ -381,11 +381,17 @@ const countNonPastureAnimals = (player: PlayerFarmAnimalState) => {
   return totals
 }
 
-const enforcePastureAnimalCapacity = (
+/**
+ * Assign pasture animals after a fence change. Animal totals never change here:
+ * animals that do not fit stay in the player's inventory, so the Session asks the
+ * player to place, cook or discard them in a reorganization (ADR 0057).
+ * Returns the animals left unplaced.
+ */
+const settlePastureAnimals = (
   player: PlayerFarmState,
   sourcePlayer: PlayerFarmState = player,
   assignedNonPastureAnimals?: Partial<Record<AnimalKey, number>>,
-) => {
+): Partial<Record<AnimalKey, number>> => {
   const sourceAnimalPlayer = sourcePlayer as PlayerFarmAnimalState
   const nonPastureTotals = assignedNonPastureAnimals ?? countNonPastureAnimals(sourceAnimalPlayer)
   const animalTypes = animalTypesForPlayer(sourceAnimalPlayer)
@@ -438,13 +444,13 @@ const enforcePastureAnimalCapacity = (
   const refilled = settle(false)
   const chosen = refilled.placed > kept.placed ? refilled : kept
   ;(player.pastures ?? []).forEach((pasture, index) => setPastureAnimalCounts(pasture, chosen.layout[index]!))
-  animalTypes.forEach((animalType) => {
-    const pastureCount = player.pastures
-      .reduce((sum, pasture) => sum + (getPastureAnimalCounts(pasture)[animalType] ?? 0), 0)
-    player.resources[animalType] =
-      pastureCount +
-      Math.min(nonPastureTotals[animalType] ?? 0, player.resources?.[animalType] ?? 0)
-  })
+  const unplaced: Partial<Record<AnimalKey, number>> = {}
+  for (const animalType of animalTypes) {
+    const placed = chosen.layout.reduce((sum, counts) => sum + (counts[animalType] ?? 0), 0)
+    const left = (totals[animalType] ?? 0) - placed
+    if (left > 0) unplaced[animalType] = left
+  }
+  return unplaced
 }
 
 // ---------------------------------------------------------------------------
@@ -1289,12 +1295,6 @@ export const validateFenceSelection = <T extends PlayerFarmState>(
       source: { kind: 'own' as const, ownerPlayerId: normalized.id },
     })),
   ]
-  const animalTotalsBefore = {
-    sheep: normalized.resources?.sheep ?? 0,
-    boar: normalized.resources?.boar ?? 0,
-    cattle: normalized.resources?.cattle ?? 0,
-  }
-
   const updated: PlayerFarmState = {
     ...normalized,
     resources: {
@@ -1306,18 +1306,10 @@ export const validateFenceSelection = <T extends PlayerFarmState>(
     fenceSegments: [...(normalized.fenceSegments ?? []), ...newSegments],
     pastures,
   }
-  enforcePastureAnimalCapacity(updated, normalized, options.nonPastureAnimalCounts)
+  const unplacedAnimals = settlePastureAnimals(updated, normalized, options.nonPastureAnimalCounts)
+  // Fencing never removes animals; this policy also requires the new pastures to house them all.
   if (options.preserveAnimalTotals) {
-    const animalTotalsAfter = {
-      sheep: updated.resources?.sheep ?? 0,
-      boar: updated.resources?.boar ?? 0,
-      cattle: updated.resources?.cattle ?? 0,
-    }
-    if (
-      animalTotalsBefore.sheep !== animalTotalsAfter.sheep ||
-      animalTotalsBefore.boar !== animalTotalsAfter.boar ||
-      animalTotalsBefore.cattle !== animalTotalsAfter.cattle
-    ) {
+    if (Object.values(unplacedAnimals).some((count) => (count ?? 0) > 0)) {
       return {
         ok: false,
         error: {

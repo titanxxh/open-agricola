@@ -213,6 +213,37 @@ describe('Pastures that hold two species', () => {
     expect(player.resources.sheep).toBe(8)
   })
 
+  it('keeps animals a smaller fence layout cannot hold and lets the player decide in a reorganization', () => {
+    // 8 sheep in a two-tile pasture with one stable (capacity 8). Dividing it leaves
+    // capacities 2 and 4, plus 1 in the house: one sheep has no room.
+    const session = createWorkSession({ seed: 4242, configure(state) {
+      for (const player of state.players) Object.assign(player.resources, { food: 40, sheep: 0, boar: 0, cattle: 0 })
+      const player = state.players[0]!
+      player.minorPlayed = []
+      player.resources.wood = 1
+      player.stableTiles = [{ row: 0, col: 4 }]
+      player.stableAnimals = {}
+      player.houseAnimals = {}
+      player.fenceSegments = ['H-0-3', 'H-0-4', 'H-1-3', 'H-1-4', 'V-0-3', 'V-0-5'].map(edge => own(state, edge))
+      player.pastures = [{ id: 'pasture-1', tiles: [{ row: 0, col: 3 }, { row: 0, col: 4 }], animalType: 'sheep', animalCount: 8 }]
+      player.resources.sheep = 8
+    } })
+    succeeded(session.takeAction(0, 'fencing'))
+    const fenced = succeeded(session.commitSelectionChoice(0, { edges: ['V-0-4'] }))
+    expect(fenced.state.players[0]!.resources.sheep).toBe(8)
+    expect(fenced.state.events.some(event => event.type === 'farm.animalDiscarded')).toBe(false)
+    const zones = reorgZones(fenced)
+    const byTile = (col: number) => fenced.state.players[0]!.pastures.find(entry => entry.tiles.some(tile => tile.col === col))!.id
+    const houseZone = zones.find(zone => zone.zoneType === 'house')!.id
+    // Discarding is the player's explicit choice in the reorganization.
+    const accepted = succeeded(session.resolveChoice(0, 'confirm', { zones: assign(fenced, {
+      [byTile(3)]: { sheep: 2 }, [byTile(4)]: { sheep: 4 }, [houseZone]: { sheep: 1 },
+    }) }))
+    expect(accepted.state.players[0]!.resources.sheep).toBe(7)
+    expect(accepted.state.events.filter(event => event.type === 'farm.animalDiscarded'))
+      .toEqual([expect.objectContaining({ animals: { sheep: 1 }, reason: 'noRoom' })])
+  })
+
   it('counts each species of a mixed pasture for father requirements', () => {
     const session = setup({ pastureA: { sheep: 3, boar: 1 } })
     const state = session.state
