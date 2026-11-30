@@ -2,8 +2,9 @@ import { registerAdHocAction } from '../../../actions/helpers/ad-hoc-action-regi
 import { ALL_ANIMAL_KEYS, animalKeysForState, type AnimalKey } from '../../../contract/animals'
 import type { ActionFlow, GameState, PlayerState } from '../../../contract/types'
 import { defineMinorCard } from '../../card-source'
-import { readCardExtraData } from '../../helpers/card-state'
-import { payLeaf } from '../../helpers/pay-gain-node'
+import { readCardExtraData, writeCardExtraData } from '../../helpers/card-state'
+import { getAssignedAnimalsByType } from '../../../domain/animals'
+import { syncBreedPlacements } from '../../../domain/harvest-breed-placement'
 import type { CardImpl } from '../../registry'
 
 const CARD_ID = 'CWM057_AnimalNursery'
@@ -40,25 +41,29 @@ registerAdHocAction({
     from: { kind: 'player' },
     to: { kind: 'card', cardId: CARD_ID },
   }),
-  // Like Omnifarmer's irretrievable deposit: the newborns leave the supply, then the card records them.
-  execute: ({ player, params }) => {
+  // Only unplaced newborns move: a payment would take housed animals and card markers first,
+  // and would count as paying.
+  execute: ({ state, player, params, eventSink }) => {
     const animals = placedAnimals(params)
     if (total(animals) <= 0) return { type: 'fail', errorKey: 'log.action' }
+    const housed = getAssignedAnimalsByType(player, state)
     const next = { ...nurseryAnimals(player) }
     for (const [animal, count] of Object.entries(animals) as [AnimalKey, number][]) {
-      if ((player.resources[animal] ?? 0) < count) return { type: 'fail', errorKey: 'log.action' }
+      if ((player.resources[animal] ?? 0) - (housed[animal] ?? 0) < count) return { type: 'fail', errorKey: 'log.action' }
       next[animal] = (next[animal] ?? 0) + count
     }
-    return {
-      type: 'flow',
-      flow: {
-        type: 'seq',
-        children: [
-          payLeaf({ cardId: CARD_ID, cost: animals }),
-          { type: 'leaf', actionId: 'special-effect', sourceCard: CARD_ID, params: { kind: 'set-extra-data', key: 'nursery', value: next } },
-        ],
-      },
-    }
+    for (const [animal, count] of Object.entries(animals) as [AnimalKey, number][]) player.resources[animal] -= count
+    writeCardExtraData(player, CARD_ID, 'nursery', next)
+    syncBreedPlacements(state, player)
+    eventSink?.emit<'resource.moved'>({
+      type: 'resource.moved',
+      resources: animals,
+      from: { kind: 'player', playerId: player.id },
+      to: { kind: 'card', playerId: player.id, cardId: CARD_ID },
+      reason: 'cardEffect',
+      sourceCardId: CARD_ID,
+    })
+    return { type: 'ok' }
   },
 })
 
