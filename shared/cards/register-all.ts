@@ -611,6 +611,7 @@ import { CWM013_Cowboy } from './classic/CWM/CWM013_Cowboy'
 import { CWM014_CropRotator } from './classic/CWM/CWM014_CropRotator'
 import { CWM015_DebrisDealer } from './classic/CWM/CWM015_DebrisDealer'
 import { CWM016_Diplomat } from './classic/CWM/CWM016_Diplomat'
+import { CWM017_Engineer } from './classic/CWM/CWM017_Engineer'
 import { CWM018_ExpertBuilder } from './classic/CWM/CWM018_ExpertBuilder'
 import { CWM019_FamilyPlanner } from './classic/CWM/CWM019_FamilyPlanner'
 import { CWM020_FarmSchoolGraduate } from './classic/CWM/CWM020_FarmSchoolGraduate'
@@ -700,6 +701,7 @@ import { CWM106_Ruins } from './classic/CWM/CWM106_Ruins'
 import { CWM107_SlapdashRenovation } from './classic/CWM/CWM107_SlapdashRenovation'
 import { CWM108_Steamer } from './classic/CWM/CWM108_Steamer'
 import { CWM109_SteelPlow } from './classic/CWM/CWM109_SteelPlow'
+import { CWM110_StorageShed } from './classic/CWM/CWM110_StorageShed'
 import { CWM111_UndisturbedPond } from './classic/CWM/CWM111_UndisturbedPond'
 import { CWM112_VillageSchool } from './classic/CWM/CWM112_VillageSchool'
 import { CWM113_WildBreeding } from './classic/CWM/CWM113_WildBreeding'
@@ -1793,6 +1795,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'CWM014_CropRotator': CWM014_CropRotator.impl,
   'CWM015_DebrisDealer': CWM015_DebrisDealer.impl,
   'CWM016_Diplomat': CWM016_Diplomat.impl,
+  'CWM017_Engineer': CWM017_Engineer.impl,
   'CWM018_ExpertBuilder': CWM018_ExpertBuilder.impl,
   'CWM019_FamilyPlanner': CWM019_FamilyPlanner.impl,
   'CWM020_FarmSchoolGraduate': CWM020_FarmSchoolGraduate.impl,
@@ -1882,6 +1885,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'CWM107_SlapdashRenovation': CWM107_SlapdashRenovation.impl,
   'CWM108_Steamer': CWM108_Steamer.impl,
   'CWM109_SteelPlow': CWM109_SteelPlow.impl,
+  'CWM110_StorageShed': CWM110_StorageShed.impl,
   'CWM111_UndisturbedPond': CWM111_UndisturbedPond.impl,
   'CWM112_VillageSchool': CWM112_VillageSchool.impl,
   'CWM113_WildBreeding': CWM113_WildBreeding.impl,
