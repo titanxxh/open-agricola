@@ -56,6 +56,12 @@ export type CardDefinition = {
   improvementPrerequisites?: CardPrerequisites
   players?: string
   passing?: boolean
+  /**
+   * The played card leaves play by its own text whatever happens, as
+   * `M102_SavingsDeposit` passes itself on at each Harvest. Such a card cannot
+   * become a Pledged Improvement (ADR 0058).
+   */
+  passesOnFromPlay?: boolean
   exchanges?: CardExchange[]
   implemented?: boolean
   evenMoreSet?: boolean

@@ -1,7 +1,7 @@
 import type { ActionFlow, PlayerState } from '../../../contract/types'
 import { isImprovementPledged } from '../../../domain/pledged-improvement'
 import { defineOccupationCard } from '../../card-source'
-import { getPrintedImprovementVp } from '../../helpers/card-type'
+import { getCardDefinitionById, getPrintedImprovementVp } from '../../helpers/card-type'
 import { gainLeaf } from '../../helpers/pay-gain-node'
 import type { CardImpl } from '../../registry'
 
@@ -11,6 +11,8 @@ const FOOD_PER_POINT = 3
 const pledgeableImprovements = (player: PlayerState) =>
   [...new Set([...player.improvements, ...player.minorPlayed])].flatMap((cardId) => {
     const vp = getPrintedImprovementVp(cardId)
+    // A card that passes itself on by its own text cannot stay in front of the player.
+    if (getCardDefinitionById(cardId)?.passesOnFromPlay === true) return []
     return vp > 0 && !isImprovementPledged(player, cardId) ? [{ cardId, vp }] : []
   })
 

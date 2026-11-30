@@ -68,6 +68,7 @@ export const M102_SavingsDeposit = defineMinorCard({
         "vegetable": 2
     },
     vp: 1,
+    passesOnFromPlay: true,
     implemented: true,
     requiresFarmersOfTheMoor: true,
   },
