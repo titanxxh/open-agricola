@@ -19,6 +19,7 @@ const expectedPublicEventTypes = [
   'card.infoboxChanged',
   'card.passed',
   'card.played',
+  'card.pledged',
   'card.returnedToBoard',
   'card.resourcePairsStored',
   'card.stackChanged',

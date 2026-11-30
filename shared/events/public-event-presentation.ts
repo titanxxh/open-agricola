@@ -251,6 +251,13 @@ const messageForPublicEvent = (event: GameEvent, locale: Locale): PublicEventNot
       message: t(locale, 'ui.publicEvents.cardReturned', { card: cardName(locale, event.cardId) }),
     }
   }
+  if (event.type === 'card.pledged') {
+    return {
+      id: event.id,
+      kind: 'card',
+      message: t(locale, 'ui.publicEvents.cardPledged', { card: cardName(locale, event.cardId) }),
+    }
+  }
   if (event.type === 'farm.fenceBuilt') {
     return {
       id: event.id,

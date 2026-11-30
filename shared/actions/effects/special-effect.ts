@@ -25,6 +25,8 @@ import { findFirstNewborn, findPlayerById } from '../../domain/player'
 import { findActionSpaceById, removeWorkerRef } from '../../domain/space'
 import { getNextEmptyTileForPlayer } from '../../domain/farm'
 import { returnCardToBoard } from '../../cards/helpers/return-card'
+import { assertImprovementCanLeave, isImprovementPledged } from '../../domain/pledged-improvement'
+import { getPrintedImprovementVp } from '../../cards/helpers/card-type'
 import {
   isMajorImprovementAvailable,
   moveMajorImprovementToSupplyTop,
@@ -71,6 +73,7 @@ export type SpecialEffectParams =
   | { kind: 'move-major-improvement-to-top'; cardId: string }
   | { kind: 'swap-improvement-with-board'; from: string; to: string }
   | { kind: 'return-card-to-board'; cardId: string }
+  | { kind: 'pledge-improvement'; cardId: string }
   | { kind: 'set-flag'; flag: boolean }
   | { kind: 'set-infobox'; text: string }
   | { kind: 'add-farmyard-space-state'; state: FarmyardSpaceState }
@@ -265,6 +268,7 @@ export const specialEffectAction: ActionDefinition = {
         const playerIndex = target.improvements.indexOf(p.from)
         if (playerIndex < 0 || !isMajorImprovementAvailable(state, p.to)) return { type: 'ok' }
         if (target.improvements.includes(p.to)) return { type: 'ok' }
+        assertImprovementCanLeave(target, p.from)
         target.improvements[playerIndex] = p.to
         swapMajorImprovementWithSupply(state, p.from, p.to)
         eventSink?.emit<'card.swappedWithBoard'>({
@@ -286,6 +290,21 @@ export const specialEffectAction: ActionDefinition = {
           cardId: p.cardId,
         })
         return { type: 'ok' }
+      case 'pledge-improvement': {
+        const inFront = target.improvements.includes(p.cardId) || target.minorPlayed.includes(p.cardId)
+        if (!inFront || getPrintedImprovementVp(p.cardId) <= 0 || isImprovementPledged(target, p.cardId)) {
+          return { type: 'fail', errorKey: 'log.specialEffectFail' }
+        }
+        target.cardStates ??= {}
+        target.cardStates[p.cardId] = { ...(target.cardStates[p.cardId] ?? {}), pledge: { sourceCardId: sourceCard } }
+        eventSink?.emit<'card.pledged'>({
+          type: 'card.pledged',
+          sourceCardId: sourceCard,
+          playerId: target.id,
+          cardId: p.cardId,
+        })
+        return { type: 'ok' }
+      }
       case 'set-flag':
         setCardFlag(target, sourceCard, p.flag)
         emitCardStateChanged(eventSink, sourceCard, target, 'flagged')

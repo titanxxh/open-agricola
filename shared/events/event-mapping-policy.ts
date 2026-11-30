@@ -286,6 +286,13 @@ export const publicEventMappingPolicy = {
     resourceAnimation: silent('card return does not move resources'),
     replay: 'replayable',
   },
+  'card.pledged': {
+    log: mapped(),
+    notification: mapped(),
+    highlight: silent('the pledge badge on the card marks it'),
+    resourceAnimation: silent('a pledge does not move resources'),
+    replay: 'replayable',
+  },
   'card.destroyed': silentPublicCues(mapped()),
   'card.passed': silentPublicCues(mapped()),
   'futureMeeple.queued': {

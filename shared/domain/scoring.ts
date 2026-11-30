@@ -31,6 +31,7 @@ import {
 import { getParentCardDefinition } from '../parents'
 import { readAllPublicCardMarkers } from '../cards/helpers/public-card-markers.ts'
 import { readAnimalHolderCounts, writeAnimalHolderCounts } from './animal-holder-state.ts'
+import { getImprovementPledge } from './pledged-improvement'
 
 // ---------------------------------------------------------------------------
 // Score types (formerly exported from `shared/logic/scoring.ts`).
@@ -62,6 +63,8 @@ export type ScoreEntry =
       cardId: string
       cardType: 'major' | 'minor' | 'occupation'
       score: number
+      /** Source of the pledge when the printed points of a Pledged Improvement score 0 (ADR 0058). */
+      pledgedBy?: string
     }
   | {
       type: 'bonus'
@@ -330,6 +333,19 @@ const playedCardType = (
   }
   if (player.minorPlayed.includes(cardId)) return 'minor'
   if (player.occupationPlayed.includes(cardId)) return 'occupation'
+}
+
+/** A Pledged Improvement keeps its entry but its printed points score 0 (Base Score Adjustment). */
+const improvementCardEntry = (
+  player: PlayerState,
+  cardId: string,
+  cardType: 'major' | 'minor',
+  printedVp: number,
+): Extract<ScoreEntry, { type: 'card' }> => {
+  const pledge = getImprovementPledge(player, cardId)
+  return pledge
+    ? { type: 'card', cardId, cardType, score: 0, pledgedBy: pledge.sourceCardId }
+    : { type: 'card', cardId, cardType, score: printedVp }
 }
 
 const applyPostScoreAdjustment = (
@@ -602,16 +618,11 @@ export const computeScores = (authoritativeState: GameState): PlayerScoreSummary
       if (!isMajorCardId(cardId)) return
       const card = getMajorCard(cardId)
       if (!card) return
-      cardEntries.push({
-        type: 'card',
-        cardId,
-        cardType: 'major',
-        score: card.vp ?? 0,
-      })
+      cardEntries.push(improvementCardEntry(player, cardId, 'major', card.vp ?? 0))
     })
     player.minorPlayed.forEach((cardId) => {
       const vp = getRegisteredMinorImprovement(cardId)?.vp ?? 0
-      cardEntries.push({ type: 'card', cardId, cardType: 'minor', score: vp })
+      cardEntries.push(improvementCardEntry(player, cardId, 'minor', vp))
     })
     player.occupationPlayed.forEach((cardId) => {
       const vp = getRegisteredOccupation(cardId)?.vp ?? 0

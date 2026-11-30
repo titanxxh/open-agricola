@@ -1,16 +1,21 @@
 import { defineMinorCard } from '../card-source'
 import type { CardImpl } from '../registry'
+import type { PlayerState } from '../../contract/types'
+import { assertImprovementCanLeave, isImprovementPledged } from '../../domain/pledged-improvement'
 import { gainLeaf, payLeaf } from '../helpers/pay-gain-node'
 
 const CARD_ID = 'M068_Church'
 const TARGET = 'Major_Moor_VillageChurch'
+const canUpgrade = (player: PlayerState) =>
+  player.improvements.includes(TARGET) && !isImprovementPledged(player, TARGET)
 
 const cardImpl = {
-  prerequisiteCheck: (player) => player.improvements.includes(TARGET),
+  prerequisiteCheck: canUpgrade,
   effect: {
     id: CARD_ID,
     onBuy: (_state, player) => {
       if (!player.improvements.includes(TARGET)) return
+      assertImprovementCanLeave(player, TARGET)
       player.improvements = player.improvements.filter((id) => id !== TARGET)
       return gainLeaf(CARD_ID, { food: 2 })
     },

@@ -71,6 +71,7 @@ const eventKeysByType: Record<string, readonly string[]> = {
   'card.resourcePairsStored': ['cardId', 'targetPlayerId', 'pairs'],
   'card.swappedWithBoard': ['playerId', 'fromPlayerCardId', 'toPlayerCardId'],
   'card.returnedToBoard': ['playerId', 'cardId'],
+  'card.pledged': ['playerId', 'cardId'],
   'card.destroyed': ['playerId', 'cardId', 'reason'],
   'card.passed': ['fromPlayerId', 'toPlayerId', 'cardId'],
   'futureMeeple.queued': ['playerId', 'cardId', 'entries', 'sourceSummary'],
@@ -699,6 +700,7 @@ const assertKnownEventDetails = (type: string, event: Record<string, unknown>): 
       assertStringField(event.toPlayerCardId, 'toPlayerCardId')
       return
     case 'card.returnedToBoard':
+    case 'card.pledged':
       assertStringField(event.playerId, 'playerId')
       assertStringField(event.cardId, 'cardId')
       return

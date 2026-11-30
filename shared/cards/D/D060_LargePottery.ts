@@ -1,12 +1,15 @@
 import { defineMinorCard } from '../card-source'
 import { returnCardToBoard } from '../helpers/return-card'
 import type { CardImpl } from '../registry'
+import type { PlayerState } from '../../contract/types'
+import { isImprovementPledged } from '../../domain/pledged-improvement'
 
 const CARD_ID = 'D060_LargePottery'
+const canReturnPottery = (player: PlayerState) =>
+  player.improvements.includes('Major_Pottery') && !isImprovementPledged(player, 'Major_Pottery')
 
 const cardImpl = {
-  prerequisiteCheck: (player) =>
-    player.improvements.includes('Major_Pottery'),
+  prerequisiteCheck: canReturnPottery,
   effect: {
   id: CARD_ID,
   onBuy: (state, player) => {

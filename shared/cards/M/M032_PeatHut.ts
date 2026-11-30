@@ -4,6 +4,7 @@ import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import type { ActionFlow } from '../../contract/types'
 import type { CardImpl } from '../registry'
 import { constructAction } from '../../actions/effects/construct'
+import { isImprovementPledged } from '../../domain/pledged-improvement'
 
 const CARD_ID = 'M032_PeatHut'
 const CONVERSION_ACTION_CONTEXT = { maxRooms: 1, exactCost: {}, trueAction: false }
@@ -11,6 +12,7 @@ const CONVERSION_ACTION_CONTEXT = { maxRooms: 1, exactCost: {}, trueAction: fals
 const canConvert = (context: CardListenerContext) =>
   context.player.houseType === 'wood' &&
   context.player.minorPlayed.includes(CARD_ID) &&
+  !isImprovementPledged(context.player, CARD_ID) &&
   constructAction.canBeExecutedByPlayer?.(context.state, context.player, { actionHooks: context.actionHooks,
     actionContext: CONVERSION_ACTION_CONTEXT,
   }) === true

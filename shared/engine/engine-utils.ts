@@ -796,6 +796,7 @@ const specialEffectDescriptionLabelKey = (node: ActionNode): string | null | und
     case 'pop-card-stack-top':
     case 'swap-improvement-with-board':
     case 'return-card-to-board':
+    case 'pledge-improvement':
     case 'consume-pending-extra-turns':
     case 'remove-future-meeples':
     case 'promote-first-newborn':

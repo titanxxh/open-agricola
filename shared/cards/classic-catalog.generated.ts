@@ -1582,6 +1582,21 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "kind": "occupation"
   },
   {
+    "id": "CWM039_Pawnbroker",
+    "name": "Pawnbroker",
+    "deck": "CWM",
+    "number": 39,
+    "players": "1+",
+    "cost": {},
+    "vp": 0,
+    "desc": [
+      "At any time, you may convert all the printed <SCORE> (if any) of an improvement in front of you to 3 <FOOD> per point. Afterward, you may not return or remove the improvement and you no longer receive its <SCORE>. If the Pawnbroker gets turned face down or discarded, you still lose the points."
+    ],
+    "artUrl": "/assets/classic/CWM/CWM039.png",
+    "implemented": true,
+    "kind": "occupation"
+  },
+  {
     "id": "CWM040_Permaculturist",
     "name": "Permaculturist",
     "deck": "CWM",

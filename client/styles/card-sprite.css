@@ -272,6 +272,26 @@
   box-sizing: border-box;
 }
 
+/* A Pledged Improvement: its printed points score 0 and it cannot leave play.
+   Centered under the title band, clear of the cost column and the rounded corners. */
+.card-pledge-badge {
+  position: absolute;
+  top: 54px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  z-index: 2;
+  font-size: 13px;
+  line-height: 18px;
+  border-radius: 1px;
+  border: 1px solid #000;
+  background-color: #8b1e1e;
+  color: #fff;
+  padding: 0 4px;
+  box-sizing: border-box;
+  cursor: help;
+}
+
 /* Card numbering */
 .card-numbering {
   position: absolute;

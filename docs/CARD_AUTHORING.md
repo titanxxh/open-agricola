@@ -22,6 +22,7 @@ Every card keeps every rule below. Check each rule against the card before calli
 - **Pasture animals.** The card reads the species in a pasture through `getPastureAnimalCounts()`, not `pasture.animalType`, which is null while several species share it (`B168_PastureMaster`). See [ADR 0056](adr/0056-pastures-retain-counts-per-species.md).
 - **Edition.** The card stays correct when classic and revised cards share one game, and declares its own edition difference; no rule reads the game's Card Edition ([ADR 0050](adr/0050-rules-code-does-not-assume-one-card-edition.md)).
 - **Supply limits.** Fence and stable limits come from the supply-token helpers and the payment pipeline, such as `getAvailableStableSupplyCount()`. See the supply-token paragraph of [payment](architecture/payment.md).
+- **Pledged improvements.** A source that returns, swaps or removes an improvement leaves out Pledged Improvements with `isImprovementPledged()` before offering it, including its own card (`C060_SmallPottersOven`, `CWM102_Ram`, `M032_PeatHut`). `returnCardToBoard`, `swap-improvement-with-board` and direct removals assert it ([ADR 0058](adr/0058-a-pledge-belongs-to-the-pledged-improvement.md)). Gate: `shared/actions/effects/__tests__/pledge-improvement.test.ts`.
 - **Card text.** `meta.desc` writes goods, animals, terrain and points as icon tokens (`<FOOD>`, `bonus <SCORE>`) and exact action, space and card names as `__Name__`. See [cards: Card Source](architecture/cards.md#card-source-and-projections). Gate: `scripts/__tests__/card-description-icons.test.ts` and `card-description-double-underscore.test.ts`.
 - **Evidence.** The card has a positive test, where the effect fires, and a negative test, where it must stay silent (§5, [CARD_TEST_TEMPLATE](CARD_TEST_TEMPLATE.md)).
 
@@ -325,6 +326,7 @@ A card grants a rule action by returning that action's leaf: `plow`, `sow`, `con
 | A stack of goods on the card | `push-to-card-stack` / `pop-card-stack` leaves with `presentation: { stack: true }` | `CWM022_FoodConnoisseur` |
 | Putting goods back on an Action Space | `returnToSpaceThenGainFlow` in `helpers/pay-gain-node.ts` | `A164_WoodWorker` |
 | Returning a built stable | `helpers/stable-removal.ts` | `CWM069_ChangingPlans` |
+| Pledging an improvement: its printed points score 0 and it can no longer leave play | a `special-effect` leaf with `kind: 'pledge-improvement'` | `CWM039_Pawnbroker` |
 | Returning an empty field tile or a room built this game | `helpers/field-removal.ts`, `helpers/room-removal.ts`; a card that marked the tile subscribes to `farm.tilesRemoved` | `CWM099_PigWallow`, `CWM075_Downsizing`, `CWM060_Attic` |
 | Rehousing animals after the card changes where they may live | a `reorganize` leaf | `CWM074_Donkey`, `E083_ShepherdsWhistle` |
 | A cooking improvement | `meta.isCookery: true` with `exchanges` | `A060_OrientalFireplace` |
