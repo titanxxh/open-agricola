@@ -1160,6 +1160,21 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "kind": "occupation"
   },
   {
+    "id": "CWM017_Engineer",
+    "name": "Engineer",
+    "deck": "CWM",
+    "number": 17,
+    "players": "3+",
+    "cost": {},
+    "vp": 0,
+    "desc": [
+      "Whenever you play an improvement, you receive 1 <FOOD> before paying the costs of the improvement. If the improvement has a printed <STONE> cost, you receive 2 <FOOD> instead of 1."
+    ],
+    "artUrl": "/assets/classic/CWM/CWM017.png",
+    "implemented": true,
+    "kind": "occupation"
+  },
+  {
     "id": "CWM018_ExpertBuilder",
     "name": "Expert Builder",
     "deck": "CWM",
@@ -2941,6 +2956,21 @@ export const classicCardDefinitions: readonly (CardDefinition & {
       "Once during the game, when you use either the __space:farmland|Farmland__ or __space:cultivation|Cultivation__ action space, you can plow up to 4 <FIELD> instead of 1."
     ],
     "artUrl": "assets/classic/CWM/CWM109.png",
+    "implemented": true,
+    "kind": "minor"
+  },
+  {
+    "id": "CWM110_StorageShed",
+    "name": "Storage Shed",
+    "deck": "CWM",
+    "number": 110,
+    "cost": {},
+    "vp": 1,
+    "prerequisite": "1 stable",
+    "desc": [
+      "Remove 1 built <STABLE> and place it on this card (you may not build it again later). Whenever you play a minor improvement, take 1 building resource of your choice from the general supply before paying the costs of the improvement."
+    ],
+    "artUrl": "/assets/classic/CWM/CWM110.png",
     "implemented": true,
     "kind": "minor"
   },
