@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { GameSession } from '../../../server/game/authoritative-session'
-import { validateAnimalAssignments } from '../../actions/effects/reorganize'
 import { buildAnimalReorgRequest } from '../animal-reorg'
 import { prefillAnimalZones, type AnimalZone } from '../animal-zones'
 
@@ -112,46 +111,5 @@ describe('fixed-layout animal prefill', () => {
     })
     expect(ruleSession.withCtx(() => buildAnimalReorgRequest(state, player)).zones[0]).toMatchObject({ id: 'house:2-0', animalType: 'sheep', animalCount: 1 })
     expect(Object.values(player.houseAnimals).length).toBe(0)
-  })
-})
-
-describe('animal zone floors', () => {
-  const floor = (overrides: Partial<AnimalZone> = {}) => zone('card:floor', 2, {
-    zoneType: 'card', allowedAnimalType: null, minimumAnimalCounts: { sheep: 1 }, ...overrides,
-  })
-
-  it('fills a floor from unplaced animals before anything else', () => {
-    const { session: ruleSession, state, player } = setup()
-    player.resources.sheep = 2
-    const current = [zone('p', 4, { animalType: 'sheep', animalCount: 1 }), floor()]
-    const before = JSON.stringify(current)
-    const next = ruleSession.withCtx(() => prefillAnimalZones(state, player, current))
-    expect(next[0]).toMatchObject({ animalType: 'sheep', animalCount: 1 })
-    expect(next[1]).toMatchObject({ animalType: 'sheep', animalCount: 1, animalCounts: { sheep: 1 } })
-    expect(JSON.stringify(current)).toBe(before)
-  })
-
-  it('moves an animal another zone does not need onto a floor', () => {
-    const { session: ruleSession, state, player } = setup()
-    player.resources.sheep = 3
-    const next = ruleSession.withCtx(() => prefillAnimalZones(state, player, [
-      zone('p', 4, { animalType: 'sheep', animalCount: 3 }), floor({ capacity: 1 }),
-    ]))
-    expect(next[0]).toMatchObject({ animalType: 'sheep', animalCount: 2 })
-    expect(next[1]).toMatchObject({ animalType: 'sheep', animalCount: 1 })
-  })
-
-  it('rejects a reorganization that leaves a floor short', () => {
-    const { session: ruleSession, state, player } = setup()
-    player.resources.sheep = 2
-    const computed = [zone('p', 4), floor()]
-    const validate = (pasture: number, card: number) => ruleSession.withCtx(() => validateAnimalAssignments(state, player, computed, [
-      { id: 'p', zoneType: 'pasture', animalType: pasture ? 'sheep' : null, animalCount: pasture },
-      { id: 'card:floor', zoneType: 'card', animalType: card ? 'sheep' : null, animalCount: card, animalCounts: card ? { sheep: card } : {} },
-    ]))
-    expect(validate(2, 0)).toBeUndefined()
-    expect(validate(0, 0)).toBeUndefined()
-    expect(validate(1, 1)).toHaveLength(2)
-    expect(validate(0, 2)).toHaveLength(2)
   })
 })

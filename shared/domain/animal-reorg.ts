@@ -28,7 +28,6 @@ export const buildAnimalReorgRequest = (
       ...(zone.allowedAnimalType !== undefined ? { allowedAnimalType: zone.allowedAnimalType } : {}),
       ...(zone.zoneType === 'card' ? { allowedAnimalTypes: allowedTypesByZone.get(zone.id) } : {}),
       ...(zone.maxAnimalTypes !== undefined ? { maxAnimalTypes: zone.maxAnimalTypes } : {}),
-      ...(zone.minimumAnimalCounts ? { minimumAnimalCounts: zone.minimumAnimalCounts } : {}),
       ...(zone.farmPosition ? { farmPosition: zone.farmPosition } : {}),
       ...(zone.countsFarmyardSpaceAsUnused !== undefined ? { countsFarmyardSpaceAsUnused: zone.countsFarmyardSpaceAsUnused } : {}),
       ...(zone.displaySource ? { displaySource: zone.displaySource } : {}),

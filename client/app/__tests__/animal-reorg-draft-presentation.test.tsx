@@ -128,30 +128,6 @@ describe('useAnimalReorgDraftPresentation', () => {
     expect(result.current.submitDraft.animalReorgZones[0]!.animalCounts).toBeUndefined()
   })
 
-  it('never lowers a zone below the animals the server requires it to keep', () => {
-    const target = player({ resources: { ...emptyResources, sheep: 3, boar: 1 } })
-    const interaction = animalReorgInteraction()
-    if (interaction.stateId !== 'wait' || interaction.request.kind !== 'animal-reorg') throw new Error('animal-reorg')
-    interaction.request.zones = [
-      { id: 'pasture-1', zoneType: 'pasture', animalType: 'sheep', animalCount: 1, capacity: 4 },
-      {
-        id: 'card:nursery', zoneType: 'card', animalType: null, animalCount: 3, animalCounts: { sheep: 2, boar: 1 },
-        allowedAnimalType: null, minimumAnimalCounts: { sheep: 1, boar: 1 }, capacity: 3,
-      },
-    ]
-    const { result } = renderHook(() => useAnimalReorgDraftPresentation({
-      state: state(target), pendingAnimalReorg: { playerIndex: 0, spaceId: 'animal-reorg' },
-    }))
-    act(() => result.current.syncFromInteraction(interaction, state(target)))
-    act(() => result.current.controls.adjustAnimal('card:nursery', 'boar', -1))
-    act(() => result.current.controls.adjustAnimal('card:nursery', 'sheep', -1))
-    act(() => result.current.controls.adjustAnimal('card:nursery', 'sheep', -1))
-
-    expect(result.current.submitDraft.animalReorgZones[1]).toMatchObject({
-      animalCount: 2, animalCounts: { sheep: 1, boar: 1 },
-    })
-  })
-
   it('preserves manual changes on repeated snapshots and resets when inventory changes', () => {
     const snapshot = state()
     const { result } = renderHook(() => useAnimalReorgDraftPresentation({

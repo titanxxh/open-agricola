@@ -22,7 +22,6 @@ import type {
 import { animalKeysForState, type AnimalKey } from '../../contract/animals'
 import {
   areRequiredEmptyZoneGroupsSatisfied,
-  areZoneAnimalMinimumsSatisfied,
   buildCardAnimalZoneId,
   getAllowedAnimalTypesForZone,
   getPlacedAnimalsByType,
@@ -404,7 +403,6 @@ export const validateAnimalAssignments = (
   }))
   if (!areRequiredEmptyZoneGroupsSatisfied(finalZones)) return
   if (!areZoneOccupancyLimitsSatisfied(finalZones)) return
-  if (!areZoneAnimalMinimumsSatisfied(finalZones)) return
   return [...byId.values()]
 }
 

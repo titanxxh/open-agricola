@@ -1,5 +1,6 @@
 import {
   getCardFarmerScoreAdjustment,
+  getCardHeldAnimals,
   getCardScoringAnimalCount,
   getCardUnusedSpaceReduction,
 } from '../cards/card-rule-contributions'
@@ -29,6 +30,7 @@ import {
 } from './scoring-reserve.ts'
 import { getParentCardDefinition } from '../parents'
 import { readAllPublicCardMarkers } from '../cards/helpers/public-card-markers.ts'
+import { readAnimalHolderCounts, writeAnimalHolderCounts } from './animal-holder-state.ts'
 
 // ---------------------------------------------------------------------------
 // Score types (formerly exported from `shared/logic/scoring.ts`).
@@ -358,7 +360,34 @@ const applyPostScoreAdjustment = (
   })
 }
 
-export const computeScores = (state: GameState): PlayerScoreSummary[] => {
+/**
+ * The player as scoring sees them: animals a card holds off the farm (`heldAnimals`)
+ * join the supply and that card's animal storage, so every category, bonus and shared
+ * score counts them while no rule outside scoring does.
+ */
+const withHeldAnimals = (player: PlayerState): PlayerState => {
+  const held = getCardHeldAnimals(player)
+  if (held.length === 0) return player
+  const resources = { ...player.resources }
+  const cardStates = { ...player.cardStates }
+  for (const { cardId, animals } of held) {
+    const extraData = { ...(cardStates[cardId]?.extraData ?? {}) }
+    const stored = readAnimalHolderCounts(extraData)
+    for (const [animal, count] of Object.entries(animals) as [keyof typeof stored, number][]) {
+      resources[animal] = (resources[animal] ?? 0) + count
+      stored[animal] = (stored[animal] ?? 0) + count
+    }
+    writeAnimalHolderCounts(extraData, stored)
+    cardStates[cardId] = { ...cardStates[cardId], extraData }
+  }
+  return { ...player, resources, cardStates }
+}
+
+export const computeScores = (authoritativeState: GameState): PlayerScoreSummary[] => {
+  const players = authoritativeState.players.map(withHeldAnimals)
+  const state = players.some((player, index) => player !== authoritativeState.players[index])
+    ? { ...authoritativeState, players }
+    : authoritativeState
   const summaries = state.players.map((player) => {
     const categories: ScoreCategoryResult[] = []
 

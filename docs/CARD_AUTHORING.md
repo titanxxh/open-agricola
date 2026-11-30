@@ -238,7 +238,7 @@ Tests: `E160_KelpGatherer-session.test.ts` (with `confirmPlayerSwitch`) and `A13
 - **Goods on the farmyard:** a token on an unused space is `farmTokenSelection` in `helpers/farm-token-selection.ts` (`CWM064_Bonre`); one marker per room is `roomFoodMarkers` in `helpers/room-food-markers.ts` (`CWM071_Cookies`).
 - **Animals:** `meta.animalHolder: true` with `effect.onComputeAnimalZones` adding a `card:<id>` zone (`B012_Stockyard`).
   Use `buildFarmyardCardAnimalZone()` for capacity supplied entirely by physical farmyard spaces. Pass a `farmPosition` for a holder tied to one tile (`M034_HomeWood`), or supply aggregate capacity (`A011_MudPatch`). See [animal zones](architecture/domain.md).
-  Animals that may never leave the card set the zone's `minimumAnimalCounts`, which reorganization cannot lower, and stay in the supply through `computeResourceCommitments` (`CWM057_AnimalNursery`). Newborns are offered a place before the reorganization that settles their birth, in a `reorganize` `before` listener: `breed` completion reactions run only after it.
+- **Animals off the farm that only scoring counts:** pay them from the supply onto the card's own state and return them as `getRuleContributions().heldAnimals`; scoring adds them back for every category and bonus (`CWM057_AnimalNursery`). Newborns are offered in a `reorganize` `before` listener, before the reorganization that settles their birth: `breed` completion reactions run only after it.
 - **Crops:** use `makeCardFieldImpl` for revised or classic Card Fields. A card can restrict when its field is sowable (`CFL006_EndiveField`; [cards](architecture/cards.md#card-fields-and-the-logical-field-seam)).
 
 ### 4.13 People left to place and "place another person"

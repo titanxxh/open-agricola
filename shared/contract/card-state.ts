@@ -8,6 +8,8 @@ export type CardRuleContributions = {
   unusedSpaceReduction?: number
   farmerScoreAdjustment?: number
   scoringAnimals?: Partial<Record<AnimalKey, number>>
+  /** Animals kept on the card, off the farm and out of the supply: only scoring counts them, as the owner's animals. */
+  heldAnimals?: Partial<Record<AnimalKey, number>>
   /** Extra goods the owner may sow on ordinary farmyard fields, as if they were grain. */
   farmyardFieldCrops?: FieldCrop[]
 }
