@@ -1,8 +1,9 @@
 import type { FarmTilePosition, GameState, PlayerState } from '../../contract/types'
-import { getFarmyardTilePositions } from '../../domain/farmyard-geometry'
+import { getFarmyardTilePositions, isFarmyardBorderEdge } from '../../domain/farmyard-geometry'
 import { playerBoard } from '../../domain/player-board'
-import { getOwnOrdinaryFenceBuildLimit, getOwnOrdinaryFenceReserveCount } from '../../domain/supply-tokens'
+import { getOwnOrdinaryFenceHeldOnCardsCount, getOwnOrdinaryFenceReserveCount } from '../../domain/supply-tokens'
 import { collectLockedFarmTileKeys } from '../card-effects'
+import { playerCanBuildPalisades } from './card-type'
 
 /** `fencePolicy` of a free fence that builds exactly one new one-space pasture; normal fencing rules and the fence supply still apply. */
 export const ONE_SPACE_FREE_FENCE_POLICY = {
@@ -15,22 +16,25 @@ const spaceEdges = ({ row, col }: FarmTilePosition) =>
   [`H-${row}-${col}`, `H-${row + 1}-${col}`, `V-${row}-${col}`, `V-${row}-${col + 1}`]
 
 /**
- * Whether some farmyard space can become a new one-space pasture under the fence rules, locked tiles
- * and the fence supply. It needs no action hooks, so a card's `prerequisiteCheck` can use it for
- * Admission (`CWM099_PigWallow`, `B002_MiniPasture`).
+ * Admission for a card that grants that fence on play (`CWM099_PigWallow`, `B002_MiniPasture`): some space
+ * closes into a new pasture under the fence rules and locked tiles, with enough fence pieces. Fences held
+ * on cards count as available, and a player who can build palisades needs no fence on the farmyard border.
+ * Whether a card releases its fences and whether the palisades' wood can be paid stay undecided: a play
+ * that turns out to have no plan blocks the fence step until undo. It needs no action hooks, so
+ * `prerequisiteCheck` can call it on every menu.
  */
 export const canFenceOneNewSpace = (state: GameState, player: PlayerState): boolean => {
   const farmyard = playerBoard({ ...state, players: [player] }, 0).farmyard
   const existing = new Set(player.fenceSegments.map((segment) => segment.edge))
   const lockedKeys = collectLockedFarmTileKeys(player)
-  const options = {
-    ...ONE_SPACE_FREE_FENCE_POLICY,
-    skipPayment: true,
-    ordinaryFenceBuildLimit: getOwnOrdinaryFenceBuildLimit(player),
-    availableOrdinaryFenceTokens: getOwnOrdinaryFenceReserveCount(player),
-  }
+  // Geometry alone: the piece count is checked separately, over every source of pieces.
+  const geometry = { ...ONE_SPACE_FREE_FENCE_POLICY, skipPayment: true, ordinaryFenceBuildLimit: Number.MAX_SAFE_INTEGER }
+  const fences = getOwnOrdinaryFenceReserveCount(player) + getOwnOrdinaryFenceHeldOnCardsCount(player)
+  const palisades = playerCanBuildPalisades(player)
   return getFarmyardTilePositions(player).some((tile) => {
     const edges = spaceEdges(tile).filter((edge) => !existing.has(edge))
-    return edges.length > 0 && farmyard.canBuildFence({ edges, freeFences: edges.length, options, lockedKeys }).ok
+    if (edges.length === 0) return false
+    const needed = palisades ? edges.filter((edge) => !isFarmyardBorderEdge(player, edge)).length : edges.length
+    return needed <= fences && farmyard.canBuildFence({ edges, freeFences: edges.length, options: geometry, lockedKeys }).ok
   })
 }
