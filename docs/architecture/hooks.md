@@ -2,7 +2,7 @@
 
 [English](hooks.md) | [中文](hooks_zh.md)
 
-The hook registry, the public action execution order, Stage Dispatch and the listener purity rule; part of `shared/actions/` ([actions](actions.md)).
+For action definitions, see [shared/actions/](actions.md).
 
 ## Hook system
 
@@ -13,8 +13,8 @@ The hook registry, the public action execution order, Stage Dispatch and the lis
 isDoable                 change whether an action is executable
 computeReplace           replace an entire action
 computeCosts             adjust costs, including fencing and card-purchase discounts
-computeArgs              add options to a choice returned by execute()
-computeChoiceCandidates  inject candidates into opt-in getBaseChoiceOptions
+computeArgs              add extraOptions to a choice, except on actions with authoritativeChoiceOptions or getBaseChoiceOptions
+computeChoiceCandidates  add candidates before admission in improvement or getBaseChoiceOptions
 computeExchanges         inject runtime CardExchange values
 before / immediatelyAfter / after
 anytime                  register additional anytime actions

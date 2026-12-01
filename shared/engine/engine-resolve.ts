@@ -8,7 +8,6 @@ import type {
   ActionExecutionResult,
   ActionFlow,
   InternalActionChild,
-  InteractionRequest,
   Resource,
   ActionSpace,
 } from '../contract/types'
@@ -29,6 +28,7 @@ import { rejectProtectedActionCancel } from './protected-action-cancel'
 import { mergeContinuationEvents, recordOwnActionEvents } from './continuation-events'
 import { evaluateTriggerSelect, type TriggerSelectEvaluationOptions } from './trigger-select'
 import {
+  appendComputeArgsOptions,
   applyDefaultSourceCardToFlow,
   applyBeforeHostContributions,
   applyInteractionRequest,
@@ -697,29 +697,12 @@ export function engineResolveChoice(
         return { type: 'ok' }
       }
       if (result.type === 'request') {
-        // Every request kind from the selected child stays pending until it
-        // is submitted. Only 'choice' merges computeArgs extraOptions.
-        // Its facts so far survive a commit while the request waits.
+        // Keep the selected child and its facts pending until the player submits the request.
         child.deferredHostTransactionEvents = [...currentEventReadContext(int).transactionEvents]
         child.deferredHostActionEvents = [...completedEvents]
-        const argResults = result.request.kind === 'choice'
-          ? int.hooks.computeArgs(
-              { ...executionContext, ...currentEventReadContext(int), actionId },
-              result,
-            )
-          : []
-        const baseOptions = interactionRequestChoices(result.request)
-        const existingValues = new Set(baseOptions.map((o) => o.value))
-        const extraOptions = argResults
-          .flatMap((entry) => entry.extraOptions ?? [])
-          .filter((option) => option && !existingValues.has(option.value))
-        const mergedOptions = extraOptions.length > 0
-          ? [...baseOptions, ...extraOptions]
-          : baseOptions
-        const updatedRequest: InteractionRequest =
-          result.request.kind === 'choice' && extraOptions.length > 0
-            ? { ...result.request, options: mergedOptions }
-            : result.request
+        const updatedRequest = appendComputeArgsOptions(action, result.request, () =>
+          int.hooks.computeArgs({ ...executionContext, ...currentEventReadContext(int), actionId }, result),
+        )
         // Carry-over (Task 7 reviewer S1): the XorNode follow-up branch
         // previously skipped the actionContextWrite shallow-merge that the
         // L1410 (main 'request') and L1899 (resolveChoice second-pass)
@@ -736,7 +719,7 @@ export function engineResolveChoice(
           request: updatedRequest,
           promptKey: result.promptKey,
           promptParams: result.promptParams,
-          choiceOptions: mergedOptions,
+          choiceOptions: interactionRequestChoices(updatedRequest),
           actionId,
           ownerNodeId: node instanceof XorNode ? node.id : null,
           params: executionContext.params,
@@ -750,9 +733,7 @@ export function engineResolveChoice(
           contextWritePatch,
         })
         copyInternalMetadataToPending(child)
-        return extraOptions.length > 0
-          ? { ...result, request: updatedRequest }
-          : result
+        return updatedRequest === result.request ? result : { ...result, request: updatedRequest }
       }
       const eventReadContext = currentEventReadContext(int, completedEvents)
       const triggerSnapshot = result.type === 'ok'

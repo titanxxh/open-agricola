@@ -4,7 +4,7 @@
 
 > 本文件是中文翻译镜像；[hooks.md](hooks.md) 是唯一权威版本。
 
-Hook 注册表、公开行动的执行顺序、Stage Dispatch 与 listener 纯度规则；属于 `shared/actions/`（[actions](actions_zh.md)）。
+行动定义见 [shared/actions/](actions_zh.md)。
 
 ## Hook 系统
 
@@ -15,8 +15,8 @@ Hook 注册表、公开行动的执行顺序、Stage Dispatch 与 listener 纯�
 isDoable                 修改行动是否可执行
 computeReplace           替换整个行动
 computeCosts             调整费用，包括围栏与卡牌购买折扣
-computeArgs              为 execute() 返回的选择追加选项
-computeChoiceCandidates  向 opt-in 的 getBaseChoiceOptions 注入候选
+computeArgs              为选择追加 extraOptions；声明 authoritativeChoiceOptions 或 getBaseChoiceOptions 的行动自行确定候选
+computeChoiceCandidates  在准入校验前为改良或使用 getBaseChoiceOptions 的行动追加候选
 computeExchanges         注入运行时 CardExchange
 before / immediatelyAfter / after
 anytime                  注册额外的 anytime 行动

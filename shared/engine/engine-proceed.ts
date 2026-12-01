@@ -37,6 +37,7 @@ import {
 import { incCardUsed } from '../cards/helpers/card-state'
 import type { EngineInternals } from './engine-internals'
 import {
+  appendComputeArgsOptions,
   applyDefaultSourceCardToFlow,
   applyBeforeHostContributions,
   applyInteractionRequest,
@@ -1383,34 +1384,10 @@ export function engineProceed(
         result.extraData && typeof result.extraData === 'object'
           ? (result.extraData.actionContextWrite as Record<string, unknown> | undefined)
           : undefined
-      let choiceOptions: ActionChoiceOption[]
-      let updatedRequest: InteractionRequest = result.request
-      if (result.request.kind === 'choice') {
-        // computeArgs hook can inject extra options (e.g. D50 ForeignAid
-        // filter, A94 LazySowman extras). Skip when the action provides its
-        // own getBaseChoiceOptions builder (already authoritative).
-        let mergedOptions = result.request.options
-        if (!action.getBaseChoiceOptions) {
-          const argResults = int.hooks.computeArgs(
-            { ...executionContext, ...currentEventReadContext(int), actionId: replacedActionId },
-            result,
-          )
-          const existingValues = new Set(result.request.options.map((o) => o.value))
-          const extraOptions = argResults
-            .flatMap((entry) => entry.extraOptions ?? [])
-            .filter((option) => option && !existingValues.has(option.value))
-          if (extraOptions.length > 0) {
-            mergedOptions = [...result.request.options, ...extraOptions]
-            // Build a fresh request instead of mutating the action's
-            // returned object — input-mutation breaks immutability and
-            // surprises emitters that reuse a constant request literal.
-            updatedRequest = { ...result.request, options: mergedOptions }
-          }
-        }
-        choiceOptions = mergedOptions
-      } else {
-        choiceOptions = interactionRequestChoices(result.request)
-      }
+      let updatedRequest = appendComputeArgsOptions(action, result.request, () =>
+        int.hooks.computeArgs({ ...executionContext, ...currentEventReadContext(int), actionId: replacedActionId }, result),
+      )
+      const choiceOptions = interactionRequestChoices(updatedRequest)
       // An optional leaf owns its accept/skip window. Its execution may reuse
       // this node for a payment choice, which must declare its own window.
       if (node.optional !== true && node.anytimeWindow !== undefined) {
