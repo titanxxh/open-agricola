@@ -1,13 +1,14 @@
+import { getRoundActionSpaceUses } from '../../../domain/action-space-use'
 import { filterActionSpacesByIds, isSpaceOccupied } from '../../../domain/space'
 import { defineOccupationCard } from '../../card-source'
 import { ownerSpecialEffect } from '../../helpers/action-space-tokens'
-import { ACTION_SPACE_ATTACHMENTS_KEY, getActionSpaceAttachments, type ActionSpaceAttachment } from '../../helpers/card-state'
+import { ACTION_SPACE_ATTACHMENTS_KEY, getActionSpaceAttachments, readCardExtraData, writeCardExtraData, type ActionSpaceAttachment } from '../../helpers/card-state'
 import { gainLeaf } from '../../helpers/pay-gain-node'
 import { getBoardColumnSpaceIds } from '../../helpers/round-action-topology'
-import { getSpaceUsePersonPlacementOrdinal } from '../../helpers/round-placement'
 import type { CardImpl } from '../../registry'
 
 const CARD_ID = 'CFL056_FlemishPatriot'
+const FIRST_USE_ID = 'firstUseId'
 
 const setAttachments = (ownerId: string, entries: ActionSpaceAttachment[]) =>
   ownerSpecialEffect(CARD_ID, ownerId, {
@@ -17,19 +18,47 @@ const setAttachments = (ownerId: string, entries: ActionSpaceAttachment[]) =>
   })
 
 const cardImpl = {
+  effect: {
+    id: CARD_ID,
+    onBuy: (state, player, _payment, context) => {
+      if (state.round % 2 !== 0) return
+      // Lessons can play this occupation between the entry and completion of the first use.
+      const first = [...state.events, ...(context?.transactionEvents ?? [])].find(event =>
+        event.type === 'actionSpace.useStarted' && event.round === state.round && event.actorPlayerId === player.id)
+      if (first?.type === 'actionSpace.useStarted') writeCardExtraData(player, CARD_ID, FIRST_USE_ID, first.useId)
+    },
+  },
   listeners: [
+    {
+      id: CARD_ID + '-first-use',
+      cardIds: [CARD_ID],
+      actionSpaces: 'all',
+      phases: ['before'],
+      mandatory: true,
+      handler: ({ state, player, actionSpaceUse, transactionEvents }) => {
+        const useId = actionSpaceUse?.useId
+        if (state.round % 2 !== 0 || !useId) return
+        // The entry receipt is visible here even when the use and its completion share a transaction.
+        if (getRoundActionSpaceUses(state, player.id, useId, transactionEvents).length !== 1) return
+        return {
+          countCardUse: false,
+          flow: ownerSpecialEffect(CARD_ID, player.id, { kind: 'set-extra-data', key: FIRST_USE_ID, value: useId }),
+        }
+      },
+    },
     {
       id: CARD_ID + '-distribute',
       cardIds: [CARD_ID],
       actionSpaces: 'all',
       phases: ['after'],
-      requiresNewPlacement: true,
       mandatory: true,
-      handler: ({ state, player, space, actionContext }) => {
-        if (state.round % 2 !== 0 || getSpaceUsePersonPlacementOrdinal(player, actionContext) !== 1) return
+      handler: ({ state, player, space, actionSpaceUse }) => {
+        const useId = actionSpaceUse?.useId
+        if (state.round % 2 !== 0 || !useId) return
+        if (readCardExtraData(player, CARD_ID, FIRST_USE_ID) !== useId) return
         const gain = gainLeaf(CARD_ID, { food: 1 })
         const emptySpaces = filterActionSpacesByIds(state, getBoardColumnSpaceIds(state, space.id))
-          .filter(candidate => candidate.id !== space.id && !isSpaceOccupied(candidate))
+          .filter(candidate => !isSpaceOccupied(candidate))
         if (!emptySpaces.length) return { flow: gain }
 
         const attachments = new Map(getActionSpaceAttachments(player, CARD_ID).map(entry => [entry.spaceId, entry]))
