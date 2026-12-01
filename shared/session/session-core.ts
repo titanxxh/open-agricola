@@ -171,10 +171,9 @@ import {
 } from '../events/archive.ts'
 import { REAL_RESOURCE_KEYS } from '../contract/resource-keys'
 import {
-  isMajorImprovementPlayable,
-  isMinorImprovementPlayable,
-} from '../actions/effects/improvement.ts'
-import { isMinorImprovementEligibleForAction } from '../actions/helpers/improvement-helpers'
+  createImprovementChoiceQuery,
+  isMinorImprovementEligibleForAction,
+} from '../actions/helpers/improvement-helpers'
 import { getPlayerActionSpaceConfig } from '../cards/player-action-space.ts'
 import {
   getOccupationActionCost,
@@ -4289,8 +4288,10 @@ export class GameCore {
       )
     })
 
+    const query = { state: this.state, player, actionHooks: this.actionHooks }
+    const { canBuyFromMinorHand } = createImprovementChoiceQuery({ ...query, sourceCard: 'improvement', actionContext: {} })
     player.minorHand.forEach((improvementId) => {
-      const basePlayable = isMinorImprovementPlayable(this.state, player, improvementId, undefined, undefined, undefined, undefined, this.actionHooks)
+      const basePlayable = canBuyFromMinorHand(improvementId)
       const improvement = getMinorImprovement(improvementId) ?? undefined
       result[`minor:${improvementId}`] =
         (canUseMinorImprovement &&
@@ -4301,15 +4302,9 @@ export class GameCore {
           isMinorImprovementEligibleForAction(improvement, ['major', 'minor']))
     })
 
+    const { canBuyFromMajorSupply } = createImprovementChoiceQuery({ ...query, sourceCard: 'improvement-any' })
     getAvailableMajorImprovementIds(this.state).forEach((improvementId) => {
-      result[`major:${improvementId}`] =
-        canUseImprovementAny &&
-        isMajorImprovementPlayable(
-          this.state,
-          player,
-          improvementId,
-          'improvement-any', undefined, this.actionHooks
-        )
+      result[`major:${improvementId}`] = canUseImprovementAny && canBuyFromMajorSupply(improvementId)
     })
 
     return result
