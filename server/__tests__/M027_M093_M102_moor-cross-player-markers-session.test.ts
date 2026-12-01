@@ -9,6 +9,7 @@ import { resolveCardCostDetailedForTest } from '../../shared/actions/payment/__t
 import { runCardListeners } from '../../shared/cards/card-listeners'
 import { passMinorCardToLeftAction } from '../../shared/actions/effects/internal/pass-minor-card-to-left'
 import { getCardEffect } from '../../shared/cards/card-effects'
+import { playMinor } from './_helpers/card-regression-session'
 
 import '../../shared/cards/B/B004_WoodPile'
 import '../../shared/cards/M/M027_GardenPath'
@@ -237,6 +238,29 @@ describe('FoM M027/M093/M102 cross-player markers and transfers', () => {
       transactionEvents: [cardPassed(solo.id, solo.id)],
     }))
     expect(soloResult.flatMap((entry) => actionIds(entry.flow))).toEqual([])
+  })
+
+  it.each([
+    { food: 2, vegetable: 2, played: true },
+    { food: 0, vegetable: 2, played: false },
+  ])('M102 costs 2 food as printed on the revised card: %j', ({ food, vegetable, played }) => {
+    const session = setup(2)
+    const state = session.getState().state
+    const player = state.players[0]!
+    player.minorHand = [M102]
+    player.resources = resources({ food, vegetable })
+    setWorkersAtHome(state, player, 2)
+    for (const space of state.actionSpaces) if (space.resources) space.resources = {}
+    session.loadState(state)
+
+    const response = playMinor(session, M102)
+
+    const after = response.state.players[0]!
+    expect(after.minorPlayed.includes(M102)).toBe(played)
+    expect(after.resources.vegetable).toBe(vegetable)
+    const paid = response.state.events.filter((event) => event.type === 'card.played' && event.cardId === M102)
+    expect(paid).toEqual(played ? [expect.objectContaining({ payment: expect.objectContaining({ resources: { food: 2 } }) })] : [])
+    if (played) expect(after.resources.food).toBe(0)
   })
 
   it('M102 rewards the current holder, passes left at harvest start, and moves ownership on later harvests', () => {
