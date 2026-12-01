@@ -28,6 +28,7 @@ export const CFL022_CornMaze = defineMinorCard({
     prerequisite: '2 grain fields',
     forbidsHarvestFieldPhaseSkip: true,
     desc: ['At the start of each round, you receive 1 <WOOD> and 1 <REED> if you have 4 <GRAIN> <FIELD> arranged 2×2. (In the field phase of each harvest, you may not skip harvesting.)'],
+    rules: ['If you take part in a harvest, you must carry out its field phase. You can still use an effect that lets you skip the entire harvest.'],
     implemented: true,
     artUrl: 'assets/classic/CFL/CFL022.png',
   },

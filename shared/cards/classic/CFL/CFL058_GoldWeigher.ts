@@ -12,6 +12,7 @@ export const CFL058_GoldWeigher = defineOccupationCard({
     number: 58,
     players: '4+',
     desc: ['Whenever another player plays an improvement with 2 or more printed <SCORE> (excluding bonus <SCORE>), they must first pay you 1 <FOOD>.'],
+    rules: ['The buyer must have 1 <FOOD> in their supply before choosing the improvement. They may use an anytime conversion beforehand.'],
     artUrl: 'assets/classic/CFL/CFL058.png',
     implemented: true,
   },
