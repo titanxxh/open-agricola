@@ -22,7 +22,7 @@ import {
 } from '../../domain/field'
 import { removeFutureMeeples } from './internal/future-meeples'
 import { findFirstNewborn, findPlayerById } from '../../domain/player'
-import { findActionSpaceById, removeWorkerRef } from '../../domain/space'
+import { findActionSpaceById, releaseWorkerFromBoard } from '../../domain/space'
 import { getNextEmptyTileForPlayer } from '../../domain/farm'
 import { returnCardToBoard } from '../../cards/helpers/return-card'
 import { assertImprovementCanLeave, isImprovementPledged } from '../../domain/pledged-improvement'
@@ -400,9 +400,7 @@ export const specialEffectAction: ActionDefinition = {
         const newborn = findFirstNewborn(target)
         if (!newborn) return { type: 'ok' }
         newborn.isNewborn = false
-        for (const space of state.actionSpaces) {
-          removeWorkerRef(state, space, target.id, newborn.id)
-        }
+        releaseWorkerFromBoard(state, target.id, newborn.id)
         eventSink?.emit<'worker.promoted'>({
           type: 'worker.promoted',
           sourceCardId: sourceCard,

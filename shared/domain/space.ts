@@ -160,21 +160,26 @@ export const removeSyntheticLinkedOccupancyRefs = (
   return removed
 }
 
+export const releaseWorkerFromBoard = (state: ActionSpaceQueryState, playerId: string, workerId: string): void => {
+  for (const space of state.actionSpaces) {
+    space.takenBy = space.takenBy.filter(ref => ref.playerId !== playerId || (
+      ref.synthetic ? !isSyntheticLinkedOccupancy(ref, { linkedWorkerId: workerId }) : ref.workerId !== workerId
+    ))
+    if (space.blockedBy?.length) {
+      space.blockedBy = space.blockedBy.filter(block => block.playerId !== playerId || block.workerId !== workerId)
+    }
+  }
+}
+
 export const removeWorkerRef = (
   state: ActionSpaceQueryState,
   space: ActionSpace,
   playerId: string,
   workerId?: string,
 ): WorkerRef | null => {
-  const index = space.takenBy.findIndex(ref =>
+  const worker = space.takenBy.find(ref =>
     !ref.synthetic && ref.playerId === playerId && (workerId === undefined || ref.workerId === workerId))
-  if (index < 0) return null
-  const worker = space.takenBy.splice(index, 1)[0]!
-  for (const linked of state.actionSpaces) {
-    removeSyntheticLinkedOccupancyRefs(linked, playerId, worker.workerId)
-    if (linked.blockedBy?.length) {
-      linked.blockedBy = linked.blockedBy.filter(block => block.playerId !== playerId || block.workerId !== worker.workerId)
-    }
-  }
+  if (!worker) return null
+  releaseWorkerFromBoard(state, playerId, worker.workerId)
   return worker
 }
