@@ -21,18 +21,19 @@ type BoardActionItem = {
 type BoardColumnState = Pick<GameState, 'round' | 'roundActionOrder' | 'actionSpaces'>
 type BoardLayoutState = BoardColumnState & Pick<GameState, 'players'>
 
-// Revised board columns run left to right, with slots ordered top to bottom.
-// Numbers identify round slots. Action boxes can be offset within their column.
-const BOARD_COLUMNS: (string | number)[][] = [
-  ['farm-supplies-6', 'resource-trade-6', 'corral-6', 'side-job-6', 'improvement-6'],
-  ['lessons-56-2f', 'riverbank-forest-56', 'lessons-56-variable', 'animal-market-56', 'house-building-56'],
-  ['copse-56', 'grove-56', 'modest-wish-children-56', 'resource-market-56', 'hollow-56', 'traveling-players-56'],
-  ['copse', 'grove', 'resource-market-4', 'resource-market', 'hollow-4', 'hollow', 'lessons-4', 'lessons-3', 'traveling-players'],
-  ['farm-expansion', 'meeting-place', 'grain-seeds', 'farmland', 'lessons', 'day-laborer', 12],
-  [1, 'forest', 'clay-pit', 'reed-bank', 'fishing', 13],
-  [2, 5, 8, 10],
-  [3, 6, 9, 11, 14],
-  [4, 7],
+type Board = 'main' | 'extension'
+
+// Columns run left to right on the revised board, with slots ordered top to bottom. Numbers identify round slots.
+const BOARD_COLUMNS: { board: Board; slots: (string | number)[] }[] = [
+  { board: 'extension', slots: ['farm-supplies-6', 'resource-trade-6', 'corral-6', 'side-job-6', 'improvement-6'] },
+  { board: 'extension', slots: ['lessons-56-2f', 'riverbank-forest-56', 'lessons-56-variable', 'animal-market-56', 'house-building-56'] },
+  { board: 'extension', slots: ['copse-56', 'grove-56', 'modest-wish-children-56', 'resource-market-56', 'hollow-56', 'traveling-players-56'] },
+  { board: 'extension', slots: ['copse', 'grove', 'resource-market-4', 'resource-market', 'hollow-4', 'hollow', 'lessons-4', 'lessons-3', 'traveling-players'] },
+  { board: 'main', slots: ['farm-expansion', 'meeting-place', 'grain-seeds', 'farmland', 'lessons', 'day-laborer', 12] },
+  { board: 'main', slots: [1, 'forest', 'clay-pit', 'reed-bank', 'fishing', 13] },
+  { board: 'main', slots: [2, 5, 8, 10] },
+  { board: 'main', slots: [3, 6, 9, 11, 14] },
+  { board: 'main', slots: [4, 7] },
 ]
 
 const SIDE_PANEL_OFFSET = 170
@@ -269,15 +270,22 @@ export const getLeftBoardActionSpaceId = (state: BoardLayoutState, actionId: str
   return current ? findLeftBoardActionSpaceId(items, current) : null
 }
 
-export const getBoardColumns = (state: BoardColumnState): string[][] => {
+const revealedBoardColumns = (state: BoardColumnState) => {
   const present = new Set(state.actionSpaces.map((space) => space.id))
-  return BOARD_COLUMNS.map((column) =>
-    column.flatMap((slot) => {
+  return BOARD_COLUMNS.map(({ board, slots }) => ({
+    board,
+    spaceIds: slots.flatMap((slot) => {
       const id = typeof slot === 'number' ? getRoundSpaceActionId(state, slot) : slot
       return id && present.has(id) ? [id] : []
     }),
-  ).filter((column) => column.length > 0)
+  })).filter(({ spaceIds }) => spaceIds.length > 0)
 }
+
+export const getBoardColumns = (state: BoardColumnState): string[][] =>
+  revealedBoardColumns(state).map(({ spaceIds }) => spaceIds)
+
+export const getBoardActionSpaceBoard = (state: BoardColumnState, actionId: string): Board | null =>
+  revealedBoardColumns(state).find(({ spaceIds }) => spaceIds.includes(actionId))?.board ?? null
 
 export const getBoardColumnSpaceIds = (state: BoardColumnState, actionId: string): string[] =>
   getBoardColumns(state).find((column) => column.includes(actionId)) ?? []

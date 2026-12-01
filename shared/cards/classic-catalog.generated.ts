@@ -141,6 +141,21 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "kind": "minor"
   },
   {
+    "id": "CFL008_WoodenDraisine",
+    "name": "Wooden Draisine",
+    "deck": "CFL",
+    "number": 8,
+    "cost": {
+      "wood": 2
+    },
+    "desc": [
+      "You can use 2 orthogonally adjacent accumulation spaces on the same game board with 1 person by placing the person between the spaces. (Afterward, both spaces count as occupied.) You must leave 2 of the goods on each space."
+    ],
+    "implemented": true,
+    "artUrl": "assets/classic/CFL/CFL008.png",
+    "kind": "minor"
+  },
+  {
     "id": "CFL009_EbonyShoe",
     "name": "Ebony Shoe",
     "deck": "CFL",

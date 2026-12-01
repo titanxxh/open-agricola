@@ -3,6 +3,7 @@ import { createCardWorkerSpace } from '../../../domain/card-worker-space'
 import { createInitialState } from '../../../session/state-bootstrap'
 import {
   getAdjacentBoardActionSpaceIds,
+  getBoardActionSpaceBoard,
   getBoardColumns,
   getBoardColumnSpaceIds,
   getLeftBoardActionSpaceId,
@@ -98,6 +99,18 @@ describe('revised board columns and adjacency', () => {
     expect(getAdjacentBoardActionSpaceIds(state, 'round-5').sort()).toEqual(
       ['forest', 'round-2', 'round-6', 'round-8'].sort(),
     )
+  })
+
+  it.each([
+    { playerCount: 3, extension: ['grove', 'hollow'] },
+    { playerCount: 4, extension: ['copse', 'lessons-4'] },
+    { playerCount: 5, extension: ['riverbank-forest-56', 'grove-56'] },
+    { playerCount: 6, extension: ['farm-supplies-6', 'riverbank-forest-56', 'grove-56'] },
+  ])('groups action spaces by physical board with $playerCount players', ({ playerCount, extension }) => {
+    const state = stateFor(5, [], playerCount)
+    for (const id of ['forest', 'round-5']) expect(getBoardActionSpaceBoard(state, id)).toBe('main')
+    for (const id of extension) expect(getBoardActionSpaceBoard(state, id)).toBe('extension')
+    for (const id of ['round-6', 'unknown']) expect(getBoardActionSpaceBoard(state, id)).toBeNull()
   })
 
   it('hides unrevealed round spaces even when their action IDs exist in state', () => {
