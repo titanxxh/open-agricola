@@ -67,7 +67,7 @@ for (const outcome of ['complete', 'fail'] as const) {
         })).toBe(true)
         await chooseInRehearsal(actor, option =>
           option.effectPreview?.kind === 'resourceExchange' && option.effectPreview.resourcesGained?.clay === 1)
-        await expect(actor.getByRole('alert').filter({ hasText: `The rehearsal for ${names[2]} failed.` })).toBeVisible()
+        await expect(actor.getByRole('alert').filter({ hasText: `Suppose you draw ${names[2]}: the mandatory follow-up can't be guaranteed.` })).toBeVisible()
         await expect(entry).toBeVisible()
         await expect(hand).toBeVisible()
         expect((await roomSnapshot(actor)).interaction).toEqual(rejected.interaction)
