@@ -594,6 +594,7 @@ import { CFL054_ChansonSinger } from './classic/CFL/CFL054_ChansonSinger'
 import { CFL055_Recluse } from './classic/CFL/CFL055_Recluse'
 import { CFL056_FlemishPatriot } from './classic/CFL/CFL056_FlemishPatriot'
 import { CFL057_Chaplain } from './classic/CFL/CFL057_Chaplain'
+import { CFL058_GoldWeigher } from './classic/CFL/CFL058_GoldWeigher'
 import { CFL059_PillarBiter } from './classic/CFL/CFL059_PillarBiter'
 import { CFL060_VirtuousHero } from './classic/CFL/CFL060_VirtuousHero'
 import { CFL061_BlacklegChicken } from './classic/CFL/CFL061_BlacklegChicken'
@@ -1790,6 +1791,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'CFL055_Recluse': CFL055_Recluse.impl,
   'CFL056_FlemishPatriot': CFL056_FlemishPatriot.impl,
   'CFL057_Chaplain': CFL057_Chaplain.impl,
+  'CFL058_GoldWeigher': CFL058_GoldWeigher.impl,
   'CFL059_PillarBiter': CFL059_PillarBiter.impl,
   'CFL060_VirtuousHero': CFL060_VirtuousHero.impl,
   'CFL061_BlacklegChicken': CFL061_BlacklegChicken.impl,

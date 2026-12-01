@@ -894,6 +894,19 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "kind": "occupation"
   },
   {
+    "id": "CFL058_GoldWeigher",
+    "name": "Gold Weigher",
+    "deck": "CFL",
+    "number": 58,
+    "players": "4+",
+    "desc": [
+      "Whenever another player plays an improvement with 2 or more printed <SCORE> (excluding bonus <SCORE>), they must first pay you 1 <FOOD>."
+    ],
+    "artUrl": "assets/classic/CFL/CFL058.png",
+    "implemented": true,
+    "kind": "occupation"
+  },
+  {
     "id": "CFL059_PillarBiter",
     "name": "Pillar Biter",
     "deck": "CFL",
