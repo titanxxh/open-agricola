@@ -1,27 +1,21 @@
 import { defineMinorCard } from '../card-source'
+import { ONE_SPACE_FREE_FENCE_POLICY, canFenceOneNewSpace } from '../helpers/one-space-fence'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'B002_MiniPasture'
 
 const cardImpl = {
+  // The mandatory fence on play needs a space to fence, checked before the card is offered (Admission).
+  prerequisiteCheck: (player, state) => state !== undefined && canFenceOneNewSpace(state, player),
   effect: {
-  id: CARD_ID,
-  onBuy: (_state, _player) => ({
-    type: 'leaf' as const,
-    actionId: 'fence',
-    sourceCard: CARD_ID,
-    actionContext: {
-      fencePolicy: {
-        segmentBounds: { total: { min: 1, max: 4 } },
-        newPastureBounds: {
-          count: { min: 1, max: 1 },
-          totalSize: { min: 1, max: 1 },
-        },
-        costPolicy: { fence: { wood: 0 } },
-      },
-    },
-  }),
-},
+    id: CARD_ID,
+    onBuy: () => ({
+      type: 'leaf' as const,
+      actionId: 'fence',
+      sourceCard: CARD_ID,
+      actionContext: { fencePolicy: ONE_SPACE_FREE_FENCE_POLICY },
+    }),
+  },
   reaches: [] as readonly string[],
 } satisfies CardImpl
 
