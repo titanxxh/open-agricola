@@ -8,6 +8,7 @@ import type { RoomDiscoveryResponse } from '../../shared/contract/protocol/routi
 import { RoomCommandJournal } from './room-command-journal'
 import type { CommandScope, InputWindow, CommandOutcome } from '../../shared/contract/protocol/commands'
 import type { CommitSelectionPayload } from '../../shared/contract/protocol/commit-selection'
+import type { OutcomeRehearsalCommand, OutcomeRehearsalUpdate } from '../../shared/contract/protocol/outcome-rehearsal'
 import type { RoomHistoryPage } from '../../shared/contract/protocol/history'
 import { parseFenceSelectionQuote } from '../../shared/contract/protocol/farm-selection'
 import type { FenceSelectionPayload, FenceSelectionQuote, GameSyncPayload } from '../../shared/contract/protocol/game'
@@ -23,6 +24,8 @@ export type ValidateResult = {
 }
 
 export type SnapshotListener = (payload: GameSyncPayload, roomId?: string) => void
+export type RehearsalOffer = { playerIndex: number; offerId: string }
+export type RehearsalOfferListener = (offer: RehearsalOffer | null) => void
 export type PersistenceStatusListener = (paused: boolean) => void
 export type GetStateOptions = { unredacted?: boolean }
 export type RoomCreationOptions = Omit<Extract<ClientCommand, { type: 'createRoom' }>, 'type' | 'requestId' | 'commandContext'>
@@ -43,6 +46,9 @@ type MoorSpecialActionPayload = {
 
 export interface GameTransport {
   getState(options?: GetStateOptions): Promise<GameSyncPayload>
+  onOutcomeRehearsalOffer?(listener: RehearsalOfferListener): () => void
+  startOutcomeRehearsal?(playerIndex: number, offerId: string): Promise<OutcomeRehearsalUpdate>
+  applyOutcomeRehearsalCommand?(playerIndex: number, rehearsalId: string, command: OutcomeRehearsalCommand['command']): Promise<OutcomeRehearsalUpdate>
   getHistory?(cursor?: string): Promise<RoomHistoryPage>
   quoteFenceSelection(playerIndex: number, requestKey: string, payload: FenceSelectionPayload): Promise<FenceSelectionQuote>
   takeAction(playerIndex: number, spaceId: string): Promise<GameSyncPayload>
@@ -291,8 +297,8 @@ export type RoomConnectionOptions = {
 }
 type ReceiptEvent = Extract<ServerEvent, { type: 'commandReceipt' }>
 type PendingEvent = { match: (event: ServerEvent) => boolean; resolve: (event: ServerEvent) => void; reject: (error: Error) => void }
-const readOnlyCommand = (command: ClientCommand): boolean =>
-  ['auth', 'joinRoom', 'spectateRoom', 'getState', 'getHistory', 'quoteFenceSelection', 'getCommandScope', 'getCommandReceipt', 'getGameEndProposal'].includes(command.type)
+const nonJournaledCommand = (command: ClientCommand): boolean =>
+  ['auth', 'joinRoom', 'spectateRoom', 'getState', 'getHistory', 'quoteFenceSelection', 'startOutcomeRehearsal', 'outcomeRehearsal', 'getCommandScope', 'getCommandReceipt', 'getGameEndProposal'].includes(command.type)
 const terminalCode = (code?: string): boolean => !!code && [
   'seat_replaced', 'login_required', 'not_participant', 'unknown_context', 'context_changed',
   'context_expired', 'context_removed', 'command_scope_expired',
@@ -315,6 +321,14 @@ export class WsGameTransport implements GameTransport {
   }>()
   private pendingCreations = new Map<string, { resolve: () => void; reject: (error: Error) => void }>()
   private pendingHistoryResolvers = new Map<string, { resolve: (page: RoomHistoryPage) => void; reject: (error: Error) => void }>()
+  private rehearsalOfferListeners = new Set<RehearsalOfferListener>()
+  private pendingRehearsals = new Map<string, {
+    roomId: string
+    playerIndex: number
+    version: number
+    resolve: (update: OutcomeRehearsalUpdate) => void
+    reject: (error: Error) => void
+  }>()
   private pendingFenceQuoteResolvers = new Map<string, { resolve: (quote: FenceSelectionQuote) => void; reject: (error: Error) => void; version: number; roomId: string }>()
   private eventWaiters = new Set<PendingEvent>()
   private commandScope?: CommandScope
@@ -539,6 +553,21 @@ export class WsGameTransport implements GameTransport {
   }
 
   private receive(msg: ServerEvent): void {
+    if (msg.type === 'outcomeRehearsalUpdate') {
+      const current = this.roomId === msg.roomId && this.committedVersion === msg.version && this.controlsSeat(msg.playerIndex)
+      if (msg.update.status === 'offered') {
+        if (current) this.publishRehearsalOffer({ playerIndex: msg.playerIndex, offerId: msg.update.offerId })
+      } else if (msg.requestId) {
+        const pending = this.pendingRehearsals.get(msg.requestId)
+        this.pendingRehearsals.delete(msg.requestId)
+        if (pending) {
+          const matches = current && pending.roomId === msg.roomId && pending.playerIndex === msg.playerIndex &&
+            (pending.version === msg.version || msg.update.status === 'completed')
+          pending.resolve(matches ? msg.update : { status: 'rejected' })
+        }
+      }
+      return
+    }
     if (msg.type === 'stateUpdate') {
       responseReceived(msg.requestId, msg.payload.state, msg.payload.ok ? 'ok' : 'rejected'); snapshotReceived(msg.payload.state)
       if (this.connectStarted !== undefined) { observeBrowser('connect_ready', this.connectStarted, msg.payload.state); this.connectStarted = undefined }
@@ -598,6 +627,7 @@ export class WsGameTransport implements GameTransport {
         }
         return
       }
+      if (msg.roomId !== this.roomId || msg.version !== this.committedVersion) this.publishRehearsalOffer(null)
       this.setRoom(msg.roomId)
       this.committedVersion = msg.version
       this.inputWindow = msg.inputWindow
@@ -617,6 +647,7 @@ export class WsGameTransport implements GameTransport {
     } else if (msg.type === 'error') {
       const error = Object.assign(new Error(msg.error), { code: msg.code })
       if (msg.requestId) {
+        this.pendingRehearsals.get(msg.requestId)?.reject(error); this.pendingRehearsals.delete(msg.requestId)
         this.pendingFenceQuoteResolvers.get(msg.requestId)?.reject(error); this.pendingFenceQuoteResolvers.delete(msg.requestId)
         this.pendingHistoryResolvers.get(msg.requestId)?.reject(error); this.pendingHistoryResolvers.delete(msg.requestId)
         const pending = this.pendingResolvers.get(msg.requestId)
@@ -711,7 +742,7 @@ export class WsGameTransport implements GameTransport {
   }
   private identify(cmd: ClientCommand): ClientCommand {
     if (this.roomViewer.kind === 'spectator' && !['auth', 'joinRoom', 'spectateRoom', 'getState', 'getHistory', 'getCommandScope', 'getCommandReceipt'].includes(cmd.type)) throw new Error('Spectators cannot issue game commands')
-    if (readOnlyCommand(cmd)) return cmd
+    if (nonJournaledCommand(cmd)) return cmd
     if (!this.commandScope) throw new Error('Command scope is unavailable')
     if (this.journal.commands.size >= 32) throw new Error('Too many unconfirmed commands')
     const identified: ClientCommand = { ...cmd, commandContext: {
@@ -724,6 +755,8 @@ export class WsGameTransport implements GameTransport {
   }
   private rejectReads(error: Error): void {
     for (const [id, pending] of this.pendingResolvers) if (!pending.commandId) { pending.reject(error); this.pendingResolvers.delete(id) }
+    this.pendingRehearsals.forEach(pending => pending.reject(error)); this.pendingRehearsals.clear()
+    this.publishRehearsalOffer(null)
     this.pendingFenceQuoteResolvers.forEach(pending => pending.reject(error)); this.pendingFenceQuoteResolvers.clear()
     this.pendingHistoryResolvers.forEach(pending => pending.reject(error)); this.pendingHistoryResolvers.clear()
   }
@@ -752,6 +785,33 @@ export class WsGameTransport implements GameTransport {
       const version = this.committedVersion
       this.pendingFenceQuoteResolvers.set(requestId, { resolve, reject, version, roomId: this.roomId })
       this.sendRaw({ type: 'quoteFenceSelection', playerIndex, requestKey, payload, expectedVersion: version, requestId })
+    })
+  }
+  private controlsSeat(playerIndex: number): boolean {
+    const viewer = this.roomViewer
+    return viewer.kind === 'participant' &&
+      (viewer.playerIndex === playerIndex || viewer.controlledPlayerIndexes?.includes(playerIndex) === true)
+  }
+  private publishRehearsalOffer(offer: RehearsalOffer | null): void {
+    this.rehearsalOfferListeners.forEach(listener => listener(offer))
+  }
+  onOutcomeRehearsalOffer(listener: RehearsalOfferListener): () => void {
+    this.rehearsalOfferListeners.add(listener)
+    return () => { this.rehearsalOfferListeners.delete(listener) }
+  }
+  startOutcomeRehearsal(playerIndex: number, offerId: string): Promise<OutcomeRehearsalUpdate> {
+    return this.requestRehearsal({ type: 'startOutcomeRehearsal', playerIndex, offerId, expectedVersion: this.committedVersion })
+  }
+  applyOutcomeRehearsalCommand(playerIndex: number, rehearsalId: string, command: OutcomeRehearsalCommand['command']): Promise<OutcomeRehearsalUpdate> {
+    return this.requestRehearsal({ type: 'outcomeRehearsal', playerIndex, rehearsalId, command, expectedVersion: this.committedVersion })
+  }
+  private requestRehearsal(command: Extract<ClientCommand, { type: 'startOutcomeRehearsal' | 'outcomeRehearsal' }>): Promise<OutcomeRehearsalUpdate> {
+    if (!this.connected) return Promise.reject(new Error('WebSocket reconnecting'))
+    if (!this.controlsSeat(command.playerIndex)) return Promise.resolve({ status: 'rejected' })
+    return new Promise((resolve, reject) => {
+      const requestId = commandUuid()
+      this.pendingRehearsals.set(requestId, { resolve, reject, playerIndex: command.playerIndex, version: this.committedVersion, roomId: this.roomId })
+      this.sendRaw({ ...command, requestId })
     })
   }
   private sendCommand(cmd: ClientCommand): Promise<GameSyncPayload> {
@@ -943,6 +1003,7 @@ export class WsGameTransport implements GameTransport {
     this.generation++
     this.listeners.clear()
     this.eventListeners.clear()
+    this.rehearsalOfferListeners.clear()
     this.connectionListeners.clear()
     this.recoveryListeners.clear()
     this.persistenceStatusListeners.clear()

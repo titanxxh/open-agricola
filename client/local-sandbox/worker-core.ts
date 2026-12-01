@@ -28,7 +28,8 @@ import {
   type InitialStateOptions,
 } from '../../shared/session/state-bootstrap.ts'
 import type { CustomCardData } from '../../shared/cards/session-card-context.ts'
-import type { FenceSelectionPayload, FenceSelectionQuote, GameSyncPayload } from '../../shared/contract/protocol/game.ts'
+import type { OutcomeRehearsalUpdate } from '../../shared/contract/protocol/outcome-rehearsal'
+import type { FenceSelectionPayload, FenceSelectionQuote } from '../../shared/contract/protocol/game.ts'
 import type {
   FarmChoiceType,
   FarmChoiceValidation,
@@ -38,16 +39,15 @@ import {
   LOCAL_SANDBOX_SCHEMA_VERSION,
   type LocalCardInput,
   type LocalGameConfig,
+  type LocalRehearsalInput,
+  type LocalSnapshot,
   type LocalSandboxRequest,
   type LocalSandboxResponse,
   type PersistedLocalGame,
   type ViewerSpec,
 } from './protocol.ts'
 
-export type LocalSandboxResult = {
-  payload: GameSyncPayload
-  persist: PersistedLocalGame
-}
+export type { LocalSnapshot as LocalSandboxResult } from './protocol'
 
 const compileCards = (cards: LocalCardInput[]): CustomCardData[] =>
   cards.map((card) => {
@@ -108,11 +108,11 @@ export class LocalSandboxCore {
     this.classicEditionEnabled = classicEditionEnabled
   }
 
-  init(config: LocalGameConfig, viewer: ViewerSpec): LocalSandboxResult {
+  init(config: LocalGameConfig, viewer: ViewerSpec): LocalSnapshot {
     return this.respond(this.reinit(config), viewer)
   }
 
-  restore(persisted: PersistedLocalGame, viewer: ViewerSpec): LocalSandboxResult {
+  restore(persisted: PersistedLocalGame, viewer: ViewerSpec): LocalSnapshot {
     if (persisted.schemaVersion !== LOCAL_SANDBOX_SCHEMA_VERSION) {
       throw new Error(
         `Persisted local game schema ${persisted.schemaVersion} does not match ${LOCAL_SANDBOX_SCHEMA_VERSION}`,
@@ -130,12 +130,38 @@ export class LocalSandboxCore {
     return this.respond(core.withCtx(() => core.getState()), viewer)
   }
 
-  call(method: string, args: unknown[], viewer: ViewerSpec): LocalSandboxResult {
+  call(method: string, args: unknown[], viewer: ViewerSpec): LocalSnapshot {
     const core = this.requireCore()
     // Run inside the session card context (like the server router's
     // session.withCtx) so custom-card effects/hooks resolve from
     // SessionCardContext for every command, not just the ones that self-wrap.
-    return this.respond(core.withCtx(() => this.dispatch(core, method, args)), viewer)
+    const response = core.withCtx(() => this.dispatch(core, method, args))
+    const result = this.respond(response, viewer)
+    if (response.error === 'protectedObservationRejected') {
+      for (const [playerIndex, player] of response.state.players.entries()) {
+        if (viewer.mode !== 'debug' && !viewer.visiblePlayerIds.includes(player.id)) continue
+        const offer = core.getOutcomeRehearsalOffer(playerIndex)
+        if (offer) result.rehearsalOffer = { playerIndex, offerId: offer.id }
+      }
+    }
+    return result
+  }
+
+  rehearse(playerIndex: number, input: LocalRehearsalInput, viewer: ViewerSpec): LocalSnapshot | { update: OutcomeRehearsalUpdate } {
+    const core = this.requireCore()
+    const player = core.state.players[playerIndex]
+    if (!player || viewer.mode !== 'debug' && !viewer.visiblePlayerIds.includes(player.id)) {
+      return { update: { status: 'rejected' } }
+    }
+    const update = input.type === 'startOutcomeRehearsal'
+      ? core.startOutcomeRehearsal(playerIndex, input.offerId)
+      : core.applyOutcomeRehearsalCommand(playerIndex, input)
+    if (update.status === 'completed') return this.respond(update.response, viewer)
+    if (update.status === 'abandoned' || update.status === 'failed') {
+      const offer = core.getOutcomeRehearsalOffer(playerIndex)
+      return { update: { ...update, ...(offer ? { offerId: offer.id } : {}) } }
+    }
+    return { update }
   }
 
   quoteFenceSelection(playerIndex: number, requestKey: string, payload: FenceSelectionPayload): FenceSelectionQuote {
@@ -207,7 +233,7 @@ export class LocalSandboxCore {
     return core.withCtx(() => core.getState())
   }
 
-  private respond(resp: SessionResponse, viewer: ViewerSpec): LocalSandboxResult {
+  private respond(resp: SessionResponse, viewer: ViewerSpec): LocalSnapshot {
     const core = this.requireCore()
     return {
       payload: buildSyncPayload(core, resp, viewer.visiblePlayerIds, viewer.mode),
@@ -235,6 +261,9 @@ export const handleLocalSandboxRequest = (
   request: LocalSandboxRequest,
 ): LocalSandboxResponse => {
   try {
+    if (request.kind === 'rehearse') {
+      return { kind: 'result', id: request.id, ok: true, ...core.rehearse(request.playerIndex, request.input, request.viewer) }
+    }
     if (request.kind === 'call' && request.method === 'quoteFenceSelection') {
       const [playerIndex, requestKey, payload] = request.args
       if (typeof playerIndex !== 'number' || typeof requestKey !== 'string') throw new Error('Invalid fence quote request')

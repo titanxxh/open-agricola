@@ -125,6 +125,57 @@ describe('Room reconnect and durable commands', () => {
     } finally { first.destroy(); restored?.destroy() }
   })
 
+  it('drops a private rehearsal request and offer when the same room version reconnects', async () => {
+    const { WsGameTransport } = await import('../gameTransport')
+    const transport = new WsGameTransport('ws://test', 'room-1', undefined, {
+      route: false, reconnectDelayMs: 1, journalKey: 'rehearsal-journal',
+    })
+    const offers = vi.fn()
+    const snapshots = vi.fn()
+    transport.onOutcomeRehearsalOffer(offers)
+    transport.onSnapshot(snapshots)
+    try {
+      await transport.connect()
+      const first = Socket.all[0]!
+      first.emit(joined())
+      first.emit(snapshot(4))
+      const event = { type: 'outcomeRehearsalUpdate', roomId: 'room-1', version: 4, playerIndex: 1 } as const
+      first.emit({ ...event, playerIndex: 0, update: { status: 'offered', offerId: 'other-seat' } })
+      expect(offers).not.toHaveBeenCalledWith(expect.objectContaining({ offerId: 'other-seat' }))
+      first.emit({ ...event, update: { status: 'offered', offerId: 'offer' } })
+      expect(offers).toHaveBeenLastCalledWith({ playerIndex: 1, offerId: 'offer' })
+
+      const starting = transport.startOutcomeRehearsal(1, 'offer')
+      const start = first.sent.at(-1)!
+      expect(start).toEqual({ type: 'startOutcomeRehearsal', offerId: 'offer', playerIndex: 1,
+        expectedVersion: 4, requestId: expect.any(String) })
+      const branch = snapshot(4)
+      if (branch.type !== 'stateUpdate') throw new Error('Expected snapshot fixture')
+      first.emit({ ...event, requestId: start.requestId, update: {
+        status: 'active', id: 'run', position: 1, total: 3, candidate: 'D162_ClayFirer', response: branch.payload,
+      } })
+      expect(await starting).toMatchObject({ status: 'active', id: 'run' })
+      expect(snapshots).toHaveBeenCalledTimes(1)
+
+      const applying = transport.applyOutcomeRehearsalCommand(1, 'run', { type: 'choice', value: 'confirm' })
+      expect(first.sent.at(-1)).toEqual({ type: 'outcomeRehearsal', playerIndex: 1, rehearsalId: 'run',
+        command: { type: 'choice', value: 'confirm' }, expectedVersion: 4, requestId: expect.any(String) })
+      expect(sessionStorage.getItem('rehearsal-journal')).toBeNull()
+      const dropped = expect(applying).rejects.toThrow('disconnected')
+      first.close(1006)
+      await dropped
+      expect(offers).toHaveBeenLastCalledWith(null)
+      await tick()
+      const second = Socket.all[1]!
+      await vi.waitFor(() => expect(second.sent.some(msg => msg.type === 'joinRoom')).toBe(true))
+      second.emit(joined())
+      second.emit(snapshot(4))
+      await vi.waitFor(() => expect(transport.connected).toBe(true))
+      expect(second.sent.map(msg => msg.type)).toEqual(['getCommandScope', 'joinRoom'])
+      expect(snapshots).toHaveBeenCalledTimes(2)
+    } finally { transport.destroy() }
+  })
+
   it('reconnects a spectator without a seat or command replay and stops after an offline notice', async () => {
     const { WsGameTransport } = await import('../gameTransport')
     const transport = new WsGameTransport('ws://test', 'room-1', undefined, { route: false, reconnectDelayMs: 1 })
