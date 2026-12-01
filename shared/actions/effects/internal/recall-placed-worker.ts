@@ -1,5 +1,4 @@
 import type { ActionDefinition, ActionSpace } from '../../../contract/types'
-import { getRoundPlacementDetails } from '../../../cards/helpers/round-placement'
 import { findActionSpaceById, findActionSpaceByWorker, removeWorkerRef } from '../../../domain/space'
 import { holdWorkerOnCard } from '../../../cards/helpers/card-held-workers'
 import { recallWorkerById } from '../../../cards/helpers/recall-worker'
@@ -96,8 +95,7 @@ export const recallPlacedWorkerAction: ActionDefinition = {
     const spaces = p.workerId !== undefined
       ? directSource ? [directSource] : []
       : recallCandidates(state, player, p)
-    const placements = getRoundPlacementDetails(player)
-    return { kind: 'workerRecall', destination: p.targetCardHold ? { kind: 'card', cardId: p.targetCardHold } : { kind: 'home' }, workers: spaces.map(space => ({ spaceId: space.id, spaceNameKey: space.nameKey, workerId: p.workerId ?? placements.find(entry => entry.spaceId === space.id)?.workerId })), select: p.workerId === undefined && spaces.length > 1, noOp: p.workerId !== undefined && spaces.length === 0 && p.noOpIfMissing === true }
+    return { kind: 'workerRecall', destination: p.targetCardHold ? { kind: 'card', cardId: p.targetCardHold } : { kind: 'home' }, workers: spaces.map(space => ({ spaceId: space.id, spaceNameKey: space.nameKey, workerId: p.workerId ?? space.takenBy.find(ref => !ref.synthetic && ref.playerId === player.id)?.workerId })), select: p.workerId === undefined && spaces.length > 1, noOp: p.workerId !== undefined && spaces.length === 0 && p.noOpIfMissing === true }
   },
   execute: ({ state, player, params, sourceCard }) => {
     const p = recallParams(params)

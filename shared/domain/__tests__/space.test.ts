@@ -130,6 +130,25 @@ describe('space helpers', () => {
     expect(removeWorkerRef({ actionSpaces: [s] }, s, 'p2')).toBe(null)
   })
 
+  it('finds the physical person and removes only that person’s linked occupancy and blocks', () => {
+    const first = mkSpace([{ playerId: 'p1', workerId: '1' }])
+    const second = mkSpace([])
+    const blocked = mkSpace([])
+    const state = { actionSpaces: [second, first, blocked] }
+    addSyntheticLinkedOccupancyRef(second, 'p1', '1', 'linked-card')
+    addSyntheticLinkedOccupancyRef(second, 'p2', '1', 'other-card')
+    blocked.blockedBy = [
+      { playerId: 'p1', workerId: '1', sourceSpaceId: second.id },
+      { playerId: 'p2', workerId: '1', sourceSpaceId: second.id },
+    ]
+
+    expect(findActionSpaceByWorker(state, 'p1', '1')).toBe(first)
+    expect(removeWorkerRef(state, second, 'p1', '1')).toBeNull()
+    expect(removeWorkerRef(state, first, 'p1', '1')).toEqual({ playerId: 'p1', workerId: '1' })
+    expect(second.takenBy.map(ref => ref.playerId)).toEqual(['p2'])
+    expect(blocked.blockedBy.map(ref => ref.playerId)).toEqual(['p2'])
+  })
+
   it('adds and recognizes synthetic linked occupancy metadata', () => {
     const s = mkSpace([])
     addSyntheticLinkedOccupancyRef(s, 'p1', '1', 'C023_JobContract')

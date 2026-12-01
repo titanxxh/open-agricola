@@ -166,6 +166,7 @@ describe('effects architecture guard', () => {
       'store-on-card',
       'take-from-card',
       'turn-scope',
+      'use-linked-space',
     ])
   })
 
