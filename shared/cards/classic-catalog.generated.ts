@@ -257,6 +257,23 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "kind": "minor"
   },
   {
+    "id": "CFL016_JannekenPis",
+    "name": "Jeanneke-Pis",
+    "deck": "CFL",
+    "number": 16,
+    "playerActionCardType": "minor",
+    "artUrl": "assets/classic/CFL/CFL016.png",
+    "prerequisite": "Have a Well",
+    "cost": {
+      "stone": 1
+    },
+    "vp": 1,
+    "desc": [
+      "Your __Well__ is an additional action space for you only. Whenever you use your __Well__, you activate its effect again. (Wells are cards whose name ends with \"Well\".)"
+    ],
+    "kind": "playerAction"
+  },
+  {
     "id": "CFL017_BobbinTable",
     "name": "Bobbin Table",
     "deck": "CFL",
