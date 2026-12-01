@@ -512,7 +512,8 @@ describe('D014 Hammer Crusher provisional continuation', () => {
 
     response = session.commitSelectionChoice(0, { rooms: [room] })
 
-    expect(response.ok).toBe(false)
+    expect(response).toMatchObject({ ok: false, error: 'commandRejected' })
+    expect(session.getOutcomeRehearsalOffer(0)).toBeUndefined()
     expect(response.state.players[0]).toMatchObject({
       houseType: 'clay',
       rooms: 2,

@@ -1,3 +1,6 @@
+import { OutcomeRehearsal, rehearsalBoundaryKey, type OutcomeRehearsalCommand, type RehearsalBoundary, type RehearsalPath, type RehearsalStep } from './outcome-rehearsal'
+import { buildSyncPayload } from './sync-payload'
+import { rollAndCacheCardPick, withRehearsedCardPick, writeCachedCardPick } from '../cards/helpers/card-random'
 import { constructFarmSelection } from '../actions/effects/construct'
 import type { FenceSelectionPayload, FenceSelectionQuote } from '../contract/protocol/game'
 import type { RoundPreparationContext } from '../contract/card-effect-hooks'
@@ -33,6 +36,7 @@ import type {
   InteractionRequest,
   InteractionSelection,
   InteractionState,
+  KnownCandidateRandom,
   ParentSelectionSubmission,
   PlayerState,
   ProtectedObservation,
@@ -388,9 +392,18 @@ type ActiveCommandSettlement = {
   scopeSnapshot: ProvisionalContinuationScope[]
   failedCommandSnapshot: FailedAuthoritativeCommand[]
   protectedObservations: ProtectedObservation[]
+  nextScopeIdAtEntry: number
+  rehearsalSource?: { playerIndex: number; captureReplay: () => (core: GameCore) => SessionResponse }
   provisional: boolean
   abortScopeId?: string
   rejectedInput?: string
+}
+
+type RejectedCardPick = {
+  playerIndex: number
+  observation: ProtectedObservation
+  pick: KnownCandidateRandom
+  replay: (core: GameCore) => SessionResponse
 }
 
 export type SessionPrivateCursor = Omit<SessionCommandCheckpoint, 'state'> & {
@@ -565,6 +578,8 @@ export interface GameCoreOptions {
    * `withCtx`; constructing a Core never publishes a default environment.
    */
   cardRegistry?: CardRegistry
+  /** Copy the running rules when constructing a private hypothetical Core. */
+  forkRulesFrom?: GameCore
 }
 
 /**
@@ -628,6 +643,8 @@ export class GameCore {
   private activeCommandSettlement: ActiveCommandSettlement | null = null
   private commandSettlementDepth = 0
   private nextProvisionalScopeId = 1
+  private readonly outcomeRehearsal = new OutcomeRehearsal()
+  private rehearsalTrace?: { actorId: string; failed: boolean; observation: ProtectedObservation }
 
   // ─────────────────────────────────────────────────────────────────────
   // S2 Tasks 9-12: internal accessor / mutator API for phase mixins.
@@ -860,7 +877,15 @@ export class GameCore {
     seasonActionDefinitions.forEach((a) => this.registry.register(a))
     internalActionDefinitions.forEach((a) => this.registry.register(a))
     getAllAdHocActions().forEach((a) => this.registry.register(a))
-    registerThroughTheSeasonsHooks(this.actionHooks)
+    const source = options.forkRulesFrom
+    if (source) {
+      this.cardWarnings.push(...source.cardWarnings)
+      for (const action of source.registry.values()) this.registry.register(cloneCommandValue(action))
+      for (const hook of source.actionHooks.getRegistered()) this.actionHooks.register(hook)
+      this.sessionCardContext = source.sessionCardContext?.fork(this.cardWarnings) ?? null
+    } else {
+      registerThroughTheSeasonsHooks(this.actionHooks)
+    }
     this.hookDispatcher = new HookDispatcher(this.actionHooks)
     this.engineLog = new LogStore()
     this.stageDispatch = new StageDispatch({
@@ -938,7 +963,9 @@ export class GameCore {
 
     // Build or accept a per-session card registry. Official entries are
     // protected from broad remove* cleanup; test/custom entries remain mutable.
-    if (options.cardRegistry) {
+    if (source) {
+      this.cardRegistry = source.cardRegistry.clone()
+    } else if (options.cardRegistry) {
       this.cardRegistry = options.cardRegistry
     } else {
       this.cardRegistry = new CardRegistry()
@@ -950,10 +977,10 @@ export class GameCore {
       allOccupationCards,
       allMinorImprovementCards,
     )
-    registerThroughTheSeasonsCardListeners(this.cardRegistry)
+    if (!source) registerThroughTheSeasonsCardListeners(this.cardRegistry)
     // Register majors as effect bundles so getCardEffect resolves them after
     // the older getMajorCardEffect path is removed.
-    this.cardRegistry.registerEffects(majorCardDefinitions, { protected: true })
+    if (!source) this.cardRegistry.registerEffects(majorCardDefinitions, { protected: true })
 
     // Register custom workshop cards into a per-session context (sandbox mode)
     if (customCards && customCards.length > 0) {
@@ -1091,7 +1118,9 @@ export class GameCore {
 
   private restoreEngineStackFromCursor(cursor: EngineStackCursor): void {
     if (!cursor || cursor.frames.length === 0) return
-    this.engineStack = EngineStack.fromCursor(cursor, (source, snapshot, frame) => {
+    // Engine nodes mutate nested completion records. A restored engine must
+    // never write into a rollback checkpoint or another Core's cursor.
+    this.engineStack = EngineStack.fromCursor(structuredClone(cursor), (source, snapshot, frame) => {
       const engine = this.createEngineFromSource(source, frame.ownerPlayerIndex)
       engine.restore(snapshot)
       return engine
@@ -1179,7 +1208,7 @@ export class GameCore {
   }
 
   private canInterleaveAnytimeAction(): boolean {
-    return this.provisionalContinuationScopes.every((scope) => !scope.guarded)
+    return !!this.rehearsalTrace || this.provisionalContinuationScopes.every((scope) => !scope.guarded)
   }
 
   private hasUnguardedContinuation(playerIndex: number): boolean {
@@ -1201,21 +1230,22 @@ export class GameCore {
         ...scope,
         failedCommandsAtCheckpoint: scope.failedCommandsAtCheckpoint.map((entry) => ({ ...entry })),
       })),
+      nextScopeIdAtEntry: this.nextProvisionalScopeId,
       failedCommandSnapshot: this.failedAuthoritativeCommands.map((entry) => ({ ...entry })),
       protectedObservations: [],
       provisional: this.provisionalContinuationScopes.length > 0,
     }
   }
 
-  private runAuthoritativeCommand(
+  private runAuthoritativeCommand<T>(
     type: string,
     playerIndex: number | null,
-    payload: unknown,
-    run: () => SessionResponse,
+    payload: T,
+    run: (core: GameCore, input: T) => SessionResponse,
   ): SessionResponse {
     return this.withCtx(() => {
       this.refreshPendingInteractionRequest()
-      if (this.commandSettlementDepth > 0) return run()
+      if (this.commandSettlementDepth > 0) return run(this, payload)
       const command = normalizedCommand(type, playerIndex, payload)
       if (type === 'anytime' && !this.canInterleaveAnytimeAction()) {
         return this.respond(false, 'anytime action unavailable during mandatory continuation')
@@ -1226,10 +1256,19 @@ export class GameCore {
       beginHistoryOperation(this.state, (type === 'action' || type === 'anytime' || type === 'specialAction') && this.engineStack.depth() === 0)
       if (type === 'undoStep' || type === 'undoAction') assertPublicEventArchiveCanAppend(this.state)
       const settlement = this.createActiveCommandSettlement(command)
+      if (playerIndex !== null) {
+        settlement.rehearsalSource = {
+          playerIndex,
+          captureReplay: () => {
+            const input = structuredClone(payload)
+            return core => core.runAuthoritativeCommand(type, playerIndex, structuredClone(input), run)
+          },
+        }
+      }
       this.activeCommandSettlement = settlement
       this.commandSettlementDepth = 1
       try {
-        const response = run()
+        const response = run(this, payload)
         const warnings = this.cardWarnings.slice(settlement.checkpoint.cardWarningCount)
         if (warnings.length > 0) {
           this.restoreCommandCheckpoint(settlement.checkpoint)
@@ -1238,7 +1277,9 @@ export class GameCore {
           this.cardWarnings.push(...warnings)
           return this.respond(false, warnings.join('; '))
         }
-        return this.settleAuthoritativeCommand(response, settlement)
+        const settled = this.settleAuthoritativeCommand(response, settlement)
+        if (settled.ok && !this.rehearsalTrace) this.resetOutcomeRehearsal()
+        return settled
       } catch (error) {
         const warnings = this.cardWarnings.slice(settlement.checkpoint.cardWarningCount)
         this.restoreCommandCheckpoint(settlement.checkpoint)
@@ -1265,7 +1306,7 @@ export class GameCore {
         space,
         ownerPlayerId,
         {
-          protectedObservations: this.activeCommandSettlement?.protectedObservations,
+          protectedObservations: this.rehearsalTrace ? [this.rehearsalTrace.observation] : this.activeCommandSettlement?.protectedObservations,
           activeHostNodeIds: new Set(this.provisionalContinuationScopes
             .filter((scope) => scope.frameId === frame.frameId)
             .map((scope) => scope.hostNodeId)),
@@ -1322,6 +1363,14 @@ export class GameCore {
   }
 
   private reportProtectedObservation(observation: ProtectedObservation): void {
+    if (!this.activeCommandSettlement) return
+    if (this.rehearsalTrace && (observation.kind === 'random' || !observation.knownToPlayerIds?.includes(this.rehearsalTrace.actorId))) {
+      this.rehearsalTrace.failed = true
+    }
+    this.bufferProtectedObservation(observation)
+  }
+
+  private bufferProtectedObservation(observation: ProtectedObservation): void {
     if (!this.activeCommandSettlement) return
     this.activeCommandSettlement.protectedObservations.push(structuredClone(observation))
     this.openProvisionalScopesForRisk()
@@ -1479,7 +1528,7 @@ export class GameCore {
   ): SessionResponse {
     this.restoreCommandCheckpoint(settlement.checkpoint)
     this.provisionalContinuationScopes = settlement.scopeSnapshot
-    this.failedAuthoritativeCommands = settlement.failedCommandSnapshot
+    this.failedAuthoritativeCommands = [...settlement.failedCommandSnapshot]
     if (failedScope) {
       this.rememberFailedAuthoritativeCommand(settlement.command, settlement.interactionKey)
       const declined = this.declineExhaustedOptionalFlow(failedScope)
@@ -1488,13 +1537,171 @@ export class GameCore {
     const reason = settlement.protectedObservations.length > 0 ? 'protectedObservationRejected' : 'commandRejected'
     appendImmediateEvents(this.state, [{ type: 'continuation.restored', reason }])
     this.rememberFailedAuthoritativeCommand(settlement.command, settlement.interactionKey)
+    if (this.rehearsalTrace) this.rehearsalTrace.failed = true
+    else {
+      this.resetOutcomeRehearsal()
+      if (reason === 'protectedObservationRejected') this.offerOutcomeRehearsal(settlement)
+    }
     return {
       ...this.respond(false, reason),
       durableTransition: true,
     }
   }
 
+  getOutcomeRehearsalOffer(playerIndex: number) {
+    return this.outcomeRehearsal.getOffer(playerIndex)
+  }
+
+  startOutcomeRehearsal(playerIndex: number, offerId: string) {
+    return this.withCtx(() => this.outcomeRehearsal.start(playerIndex, offerId))
+  }
+
+  applyOutcomeRehearsalCommand(playerIndex: number, command: OutcomeRehearsalCommand) {
+    return this.withCtx(() => this.outcomeRehearsal.apply(playerIndex, command))
+  }
+
+  resetOutcomeRehearsal(playerIndex?: number): void {
+    this.outcomeRehearsal.clear(playerIndex)
+  }
+
+  private offerOutcomeRehearsal(settlement: ActiveCommandSettlement): void {
+    const source = settlement.rehearsalSource
+    // Later observations may depend on the secret first roll.
+    const first = settlement.protectedObservations[0]
+    if (!source || !first?.knownCandidateRandom || first.kind !== 'random' ||
+        first.recipientPlayerIds[0] !== this.state.players[source.playerIndex]?.id) return
+    const rejected = {
+      playerIndex: source.playerIndex, observation: first, pick: first.knownCandidateRandom,
+      replay: source.captureReplay(),
+    }
+    const { state, ...runtime } = settlement.checkpoint
+    const entry = { state, sessionCursor: {
+      ...runtime, provisionalContinuationScopes: settlement.scopeSnapshot,
+      failedAuthoritativeCommands: settlement.failedCommandSnapshot,
+      nextProvisionalScopeId: settlement.nextScopeIdAtEntry,
+    } }
+    const ruleKey = ruleStateKey(this.state)
+    const pendingKey = settlement.interactionKey
+    this.outcomeRehearsal.offer({
+      playerIndex: source.playerIndex,
+      candidates: rejected.pick.candidates,
+      valid: () => this.currentInteractionKey() === pendingKey && ruleStateKey(this.state) === ruleKey,
+      start: candidate => {
+        const fork = new GameCore({ stateOrSeed: entry, forkRulesFrom: this })
+        const actor = fork.state.players[rejected.playerIndex]!
+        writeCachedCardPick(actor, rejected.pick, candidate)
+        let initial: RehearsalBoundary
+        try {
+          initial = fork.replayRehearsalEntry(rejected)
+        } catch (error) {
+          fork.dispose()
+          throw error
+        }
+        return {
+          initial,
+          apply: step => fork.runRehearsalStep(rejected, step),
+          view: response => buildSyncPayload(fork, response, [actor.id]),
+          dispose: () => fork.dispose(),
+        }
+      },
+      finish: pathFor => this.completeOutcomeRehearsal(rejected, pathFor),
+    })
+  }
+
+  private rehearsalBoundary({ playerIndex, observation }: RejectedCardPick, run: () => SessionResponse): RehearsalBoundary {
+    const trace = { actorId: this.state.players[playerIndex]!.id, failed: false, observation }
+    this.rehearsalTrace = trace
+    try {
+      const response = run()
+      const interaction = response.interaction
+      if (trace.failed || (interaction.stateId === 'wait' && interaction.request.kind === 'engine-blocked')) {
+        return { status: 'failed', response }
+      }
+      if (this.provisionalContinuationScopes.every(scope => scope.guarded)) return { status: 'passed', response }
+      const failed = interaction.stateId !== 'wait' || interaction.playerIndex !== playerIndex ||
+        interaction.request.kind === 'confirm-player-switch' ||
+        interaction.request.kind === 'confirm-next-player'
+      return { status: failed ? 'failed' : 'active', response }
+    } finally {
+      this.rehearsalTrace = undefined
+    }
+  }
+
+  private runRehearsalStep(rejected: RejectedCardPick, step: RehearsalStep): RehearsalBoundary {
+    const actor = rejected.playerIndex
+    return this.rehearsalBoundary(rejected, () => {
+      switch (step.type) {
+        case 'choice': return this.resolveChoice(actor, step.value, step.payload)
+        case 'anytime': return this.takeAnytimeAction(actor, step.actionId)
+        case 'commitSelection': return this.commitSelectionChoice(actor, step.payload)
+      }
+    })
+  }
+
+  private replayRehearsalEntry(rejected: RejectedCardPick): RehearsalBoundary {
+    let consumed = false
+    const boundary = this.rehearsalBoundary(rejected, () =>
+      withRehearsedCardPick(this.state, this.state.players[rejected.playerIndex]!.id, rejected.pick, () => {
+        consumed = true
+        this.bufferProtectedObservation(rejected.observation)
+      }, () => rejected.replay(this)))
+    return consumed && boundary.response.ok ? boundary : { status: 'failed', response: boundary.response }
+  }
+
+  /** Neither user undo nor a later mandatory-scope abort may restore an unseen roll. */
+  private sealRehearsedDraw(): void {
+    this.history = []
+    this.actionStartIndex = null
+    this.state.pendingUndoBoundary = true
+    const checkpoint = this.createCommandCheckpoint()
+    this.provisionalContinuationScopes = this.provisionalContinuationScopes.map(scope => ({
+      ...scope, checkpoint, failedCommandsAtCheckpoint: [...this.failedAuthoritativeCommands],
+    }))
+  }
+
+  private completeOutcomeRehearsal(
+    rejected: RejectedCardPick, pathFor: (pick: string) => RehearsalPath | undefined,
+  ): SessionResponse {
+    const { playerIndex, pick } = rejected
+    const actual = rollAndCacheCardPick(this.state, this.state.players[playerIndex]!, pick.cardId, pick.key,
+      pick.candidates, undefined, pick.visibility)
+    this.sealRehearsedDraw()
+    const path = pathFor(actual)
+    const events: PrivateGameEvent[] = []
+    const cancellations: PublicEventCancellation[] = []
+    const checked = (run: () => RehearsalBoundary, expected: string | undefined): boolean => {
+      const point = this.createActiveCommandSettlement(normalizedCommand('outcomeRehearsal', playerIndex, {}))
+      try {
+        const boundary = run()
+        if (boundary.response.ok && boundary.status !== 'failed' && rehearsalBoundaryKey(boundary) === expected) {
+          events.push(...boundary.response.privateEvents ?? [])
+          cancellations.push(...boundary.response.publicEventCancellations ?? [])
+          return true
+        }
+      } catch {
+        // A changed card implementation can also throw while replaying an accepted choice.
+      }
+      this.restoreCommandCheckpoint(point.checkpoint)
+      this.provisionalContinuationScopes = point.scopeSnapshot
+      this.failedAuthoritativeCommands = point.failedCommandSnapshot
+      this.nextProvisionalScopeId = point.nextScopeIdAtEntry
+      this.cardWarnings.push(`Outcome Rehearsal path diverged for ${pick.cardId} (${actual})`)
+      return false
+    }
+    if (checked(() => this.replayRehearsalEntry(rejected), path?.initial)) {
+      this.sealRehearsedDraw()
+      for (const step of path!.steps) {
+        if (!checked(() => this.runRehearsalStep(rejected, step.command), step.after)) break
+      }
+    }
+    return {
+      ...this.respond(true, undefined, events, cancellations.length ? { publicEventCancellations: cancellations } : {}),
+      durableTransition: true,
+    }
+  }
+
   private abortProvisionalScope(scope: ProvisionalContinuationScope): SessionResponse {
+    if (this.rehearsalTrace) this.rehearsalTrace.failed = true
     const beforeEvents = [...this.state.events]
     const beforeArchive = this.capturePublicEventArchive()
     const removed = new Set([scope.id])
@@ -1549,7 +1756,7 @@ export class GameCore {
       this.failedAuthoritativeCommands = settlement.failedCommandSnapshot
       return this.respond(false, 'command would break a resource commitment')
     }
-    if (settlement.protectedObservations.length > 0) this.openProvisionalScopesForRisk()
+    if (settlement.protectedObservations.length > 0 || this.rehearsalTrace) this.openProvisionalScopesForRisk()
     if (settlement.abortScopeId) {
       const scope = this.provisionalContinuationScopes.find((entry) => entry.id === settlement.abortScopeId)
       if (scope) {
@@ -1576,7 +1783,7 @@ export class GameCore {
       }
     }
     if (
-      settlement.protectedObservations.length > 0 &&
+      settlement.protectedObservations.length > 0 && (!this.rehearsalTrace || this.rehearsalTrace.failed) &&
       this.provisionalContinuationScopes.some(
         (scope) => !completedScopeIds.has(scope.id) && !scope.guarded,
       )
@@ -1608,6 +1815,7 @@ export class GameCore {
 
   /** Dispose of session resources. Call when replacing or removing a session. */
   dispose(): void {
+    this.resetOutcomeRehearsal()
     this.actionHooks.clear()
     this.sessionCardContext?.dispose()
     this.sessionCardContext = null
@@ -3858,7 +4066,7 @@ export class GameCore {
       this.flushEngineLog()
 
       if (step.type === 'blocked' && step.mandatory === true) {
-        if (this.markProvisionalHostBlocked(frame, step.nodeId)) return
+        if (!this.rehearsalTrace && this.markProvisionalHostBlocked(frame, step.nodeId)) return
         if (this.hasPausingAnytimeEntry() && frame.engine.offerBeforeAnytimeWindow(step.nodeId)) {
           frame.engine.flushEventTransaction({ actionHooks: this.actionHooks, state: this.state, player, space })
           this.flushEngineLog()
@@ -4338,7 +4546,7 @@ export class GameCore {
       'action',
       playerIndex,
       { spaceId },
-      () => roundPhase.takeAction(this, playerIndex, spaceId),
+      core => roundPhase.takeAction(core, playerIndex, spaceId),
     )
   }
 
@@ -4352,7 +4560,7 @@ export class GameCore {
       'specialAction',
       playerIndex,
       { cardId, actionId, payload },
-      () => roundPhase.takeSpecialAction(this, playerIndex, cardId, actionId, payload),
+      (core, { payload }) => roundPhase.takeSpecialAction(core, playerIndex, cardId, actionId, payload),
     )
   }
 
@@ -4362,7 +4570,7 @@ export class GameCore {
       'anytime',
       playerIndex,
       { actionId },
-      () => roundPhase.takeAnytimeAction(this, playerIndex, actionId),
+      core => roundPhase.takeAnytimeAction(core, playerIndex, actionId),
     )
   }
 
@@ -4375,17 +4583,17 @@ export class GameCore {
       'ordinaryDrawKeep',
       playerIndex,
       { choiceId, keepCardId },
-      () => {
-        const player = this.state.players[playerIndex]
-        if (!player) return this.respond(false, 'invalid player')
-        const result = resolveOrdinaryCardDrawChoice(this.state, {
+      core => {
+        const player = core.state.players[playerIndex]
+        if (!player) return core.respond(false, 'invalid player')
+        const result = resolveOrdinaryCardDrawChoice(core.state, {
           playerId: player.id,
           choiceId,
           keepCardId,
         })
-        if (!result.ok) return this.respond(false, result.error)
-        roundPhase.startPendingExtraTurnIfAny(this)
-        return this.respond(true, undefined, result.privateEvents)
+        if (!result.ok) return core.respond(false, result.error)
+        roundPhase.startPendingExtraTurnIfAny(core)
+        return core.respond(true, undefined, result.privateEvents)
       },
     )
   }
@@ -4511,7 +4719,7 @@ export class GameCore {
       'choice',
       playerIndex,
       { value, payload },
-      () => this.resolveChoiceInContext(playerIndex, value, payload),
+      (core, { payload }) => core.resolveChoiceInContext(playerIndex, value, payload),
     )
   }
 
@@ -4563,7 +4771,7 @@ export class GameCore {
       'devFenceSelect',
       playerIndex,
       {},
-      () => this.startDevFenceSelectInContext(playerIndex),
+      core => core.startDevFenceSelectInContext(playerIndex),
     )
   }
 
@@ -4808,10 +5016,10 @@ export class GameCore {
 
   /** S2 Task 10 part 7: thin delegator — body lives in `phases/round.ts`. */
   performRoundEnd(): SessionResponse {
-    return this.runAuthoritativeCommand('performRoundEnd', null, {}, () => {
-      if (!roundPhase.roundWorkComplete(this.state, this.actionHooks)) return this.respond(false, 'not all workers used')
-      if (this.peekEnginePendingEnvelope()) return this.respond(false, 'pending action exists')
-      return this.continueAllWorkersPlacedHooks()
+    return this.runAuthoritativeCommand('performRoundEnd', null, {}, core => {
+      if (!roundPhase.roundWorkComplete(core.state, core.actionHooks)) return core.respond(false, 'not all workers used')
+      if (core.peekEnginePendingEnvelope()) return core.respond(false, 'pending action exists')
+      return core.continueAllWorkersPlacedHooks()
     })
   }
 
@@ -5041,14 +5249,14 @@ export class GameCore {
    * value it froze when first evaluated.
    */
   setPlayerPreferences(playerIndex: number, preferences: unknown): SessionResponse {
-    return this.runAuthoritativeCommand('setPlayerPreferences', playerIndex, preferences, () => {
-      const player = this.state.players[playerIndex]
-      if (!player) return this.respond(false, 'invalid player index')
+    return this.runAuthoritativeCommand('setPlayerPreferences', playerIndex, preferences, (core, preferences) => {
+      const player = core.state.players[playerIndex]
+      if (!player) return core.respond(false, 'invalid player index')
       const parsed = parsePlayerPreferences(preferences)
-      if (!parsed) return this.respond(false, 'invalid preferences')
-      if (this.state.gameOver) return this.respond(false, 'game is over')
+      if (!parsed) return core.respond(false, 'invalid preferences')
+      if (core.state.gameOver) return core.respond(false, 'game is over')
       player.preferences = parsed
-      return this.respond()
+      return core.respond()
     })
   }
 
@@ -5057,32 +5265,32 @@ export class GameCore {
       'draftPick',
       this.state.players.findIndex((player) => player.id === playerId),
       { playerId, pick },
-      () => draftPhase.submitDraftPick(this, playerId, pick),
+      (core, { pick }) => draftPhase.submitDraftPick(core, playerId, pick),
     )
   }
 
   submitSoloHandSelection(playerIndex: number, submission: unknown): SessionResponse {
-    return this.runAuthoritativeCommand('soloHandSelection', playerIndex, submission, () => {
-      const selection = this.state.soloHandSelection
-      const player = this.state.players[playerIndex]
-      if (this.state.phase !== 'solo-hand-selection' || !selection || selection.kept ||
-          this.state.players.length !== 1 || !player || player.id !== selection.playerId) {
-        return this.respond(false, 'not in solo hand selection')
+    return this.runAuthoritativeCommand('soloHandSelection', playerIndex, submission, (core, submission) => {
+      const selection = core.state.soloHandSelection
+      const player = core.state.players[playerIndex]
+      if (core.state.phase !== 'solo-hand-selection' || !selection || selection.kept ||
+          core.state.players.length !== 1 || !player || player.id !== selection.playerId) {
+        return core.respond(false, 'not in solo hand selection')
       }
       const kept = validateSoloHandSelection(selection, submission)
-      if (!kept) return this.respond(false, 'invalid complete solo hand selection')
+      if (!kept) return core.respond(false, 'invalid complete solo hand selection')
       player.occupationHand = kept.groups.filter(group => group.kind === 'occupation').flatMap(group => group.cardIds)
       player.minorHand = kept.groups.filter(group => group.kind !== 'occupation').flatMap(group => group.cardIds)
       selection.kept = kept
-      this.state.phase = this.state.parentSelection ? 'parent-selection' : 'playing'
-      const candidates = this.state.parentSelection?.candidates[player.id]
+      core.state.phase = core.state.parentSelection ? 'parent-selection' : 'playing'
+      const candidates = core.state.parentSelection?.candidates[player.id]
       if (candidates?.mother.length === 1 && candidates.father.length === 1) {
         const mother = candidates.mother[0]!
         const father = candidates.father[0]!
-        const result = commitParentSelection(this.state, player.id, { mother, father })
+        const result = commitParentSelection(core.state, player.id, { mother, father })
         if (!result.ok) throw new Error(result.error)
       }
-      const response = this.startFirstRoundAfterSetup()
+      const response = core.startFirstRoundAfterSetup()
       return { ...response, privateEvents: [...(response.privateEvents ?? []), {
         schemaVersion: 1, type: 'private.handChanged', recipientPlayerId: player.id,
         cardIds: [...player.occupationHand, ...player.minorHand], cardType: 'mixed', reason: 'solo-hand-selected',
@@ -5098,7 +5306,7 @@ export class GameCore {
       'parentSelection',
       playerIndex,
       submission,
-      () => this.submitParentSelectionInContext(playerIndex, submission),
+      (core, submission) => core.submitParentSelectionInContext(playerIndex, submission),
     )
   }
 
@@ -5114,7 +5322,7 @@ export class GameCore {
   }
 
   loadState(raw: unknown): SessionResponse {
-    return this.runAuthoritativeCommand('loadState', null, {}, () => this.loadStateInContext(raw))
+    return this.runAuthoritativeCommand('loadState', null, {}, core => core.loadStateInContext(raw))
   }
 
   private loadStateInContext(raw: unknown): SessionResponse {
@@ -5124,6 +5332,7 @@ export class GameCore {
   }
 
   restoreStateSnapshot(raw: unknown): void {
+    this.resetOutcomeRehearsal()
     this.withCtx(() => this.restoreStateSnapshotInContext(raw))
   }
 
@@ -5323,7 +5532,7 @@ export class GameCore {
       'commitSelection',
       playerIndex,
       payload,
-      () => this.commitSelectionChoiceInContext(playerIndex, payload),
+      (core, payload) => core.commitSelectionChoiceInContext(playerIndex, payload),
     )
   }
 
@@ -5513,7 +5722,7 @@ export class GameCore {
       'devSetResources',
       playerIndex,
       resources,
-      () => this.devSetResourcesInContext(playerIndex, resources),
+      (core, resources) => core.devSetResourcesInContext(playerIndex, resources),
     )
   }
 
@@ -5537,19 +5746,19 @@ export class GameCore {
   }
 
   devSetRound(round: number): SessionResponse {
-    return this.runAuthoritativeCommand('devSetRound', null, { round }, () => {
-      this.state.round = round
-      return this.respond()
+    return this.runAuthoritativeCommand('devSetRound', null, { round }, core => {
+      core.state.round = round
+      return core.respond()
     })
   }
 
   devSetCurrentPlayer(playerIndex: number): SessionResponse {
-    return this.runAuthoritativeCommand('devSetCurrentPlayer', playerIndex, {}, () => {
-      if (playerIndex < 0 || playerIndex >= this.state.players.length) {
-        return this.respond(false, 'invalid player index')
+    return this.runAuthoritativeCommand('devSetCurrentPlayer', playerIndex, {}, core => {
+      if (playerIndex < 0 || playerIndex >= core.state.players.length) {
+        return core.respond(false, 'invalid player index')
       }
-      this.state.currentPlayerIndex = playerIndex
-      return this.respond()
+      core.state.currentPlayerIndex = playerIndex
+      return core.respond()
     })
   }
 
@@ -5594,7 +5803,7 @@ export class GameCore {
       'devDrawCard',
       playerIndex,
       { cardId: cardIdInput },
-      () => this.devDrawCardInContext(playerIndex, cardIdInput),
+      core => core.devDrawCardInContext(playerIndex, cardIdInput),
     )
   }
 
@@ -5639,7 +5848,7 @@ export class GameCore {
       'devPlayCard',
       playerIndex,
       { cardId: cardIdInput },
-      () => this.devPlayCardInContext(playerIndex, cardIdInput),
+      core => core.devPlayCardInContext(playerIndex, cardIdInput),
     )
   }
 
@@ -5690,7 +5899,7 @@ export class GameCore {
       'devSetSpaceTaken',
       playerId ? this.state.players.findIndex((player) => player.id === playerId) : null,
       { spaceId, playerId },
-      () => this.devSetSpaceTakenInContext(spaceId, playerId),
+      core => core.devSetSpaceTakenInContext(spaceId, playerId),
     )
   }
 
@@ -5713,7 +5922,7 @@ export class GameCore {
       'devAddRooms',
       playerIndex,
       { rooms },
-      () => this.devAddRoomsInContext(playerIndex, rooms),
+      (core, { rooms }) => core.devAddRoomsInContext(playerIndex, rooms),
     )
   }
 
@@ -5725,7 +5934,7 @@ export class GameCore {
   }
 
   undoStep(): SessionResponse {
-    return this.runAuthoritativeCommand('undoStep', null, {}, () => this.undoStepInContext())
+    return this.runAuthoritativeCommand('undoStep', null, {}, core => core.undoStepInContext())
   }
 
   private undoStepInContext(): SessionResponse {
@@ -5809,7 +6018,7 @@ export class GameCore {
   }
 
   undoAction(): SessionResponse {
-    return this.runAuthoritativeCommand('undoAction', null, {}, () => this.undoActionInContext())
+    return this.runAuthoritativeCommand('undoAction', null, {}, core => core.undoActionInContext())
   }
 
   private undoActionInContext(): SessionResponse {

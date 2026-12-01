@@ -8,7 +8,8 @@ import {
   clearCustomCards,
 } from '../custom-registry'
 import type { CardDefinition } from '../../contract/cards'
-import type { CustomCardData } from '../session-card-context'
+import { SessionCardContext, withSessionContext, type CustomCardData } from '../session-card-context'
+import { getCardEffect } from '../card-effects'
 import { CardRegistry } from '../registry'
 import { setActiveCardRegistry } from '../active-registry'
 
@@ -87,6 +88,34 @@ describe('clearCustomCards', () => {
     expect(getCustomMinorImprovement('CUSTOM_TestMinor')).toBeNull()
     expect(getCustomOccupation('CUSTOM_TestOcc')).toBeNull()
   })
+})
+
+it('disposes hypothetical Workshop state without clearing the source rules or warnings', () => {
+  const liveWarnings = ['original']
+  const live = new SessionCardContext(liveWarnings)
+  live.registerCard({ cardType: 'minor', cardJson: minorJson, artUrl: 'minor.png' })
+  live.registerCard({ cardType: 'occupation', cardJson: occupationJson })
+  live.registerEffect({ id: minorJson.id, maySkipHarvestFieldPhase: true })
+  live.registerListener({ id: 'custom-gain', actions: ['gain'], phases: ['after'], handler: () => undefined })
+
+  const warnings: string[] = []
+  const branch = live.fork(warnings)
+  withSessionContext(branch, () => {
+    expect(getCustomOccupation(occupationJson.id)).toEqual(occupationJson)
+    expect(getCardEffect(minorJson.id)?.maySkipHarvestFieldPhase).toBe(true)
+    expect(branch.customListeners.map(listener => listener.id)).toEqual(['custom-gain'])
+    expect(branch.customArtUrls.get(minorJson.id)).toBe('minor.png')
+    getCustomMinorImprovement(minorJson.id)!.desc.push('branch only')
+    branch.reportWarning('branch warning')
+  })
+  expect(warnings).toEqual(['branch warning'])
+  branch.dispose()
+  withSessionContext(live, () => {
+    expect(getCustomMinorImprovement(minorJson.id)?.desc).toEqual(['Test card'])
+    expect(getCardEffect(minorJson.id)?.maySkipHarvestFieldPhase).toBe(true)
+    expect(live.customListeners.map(listener => listener.id)).toEqual(['custom-gain'])
+  })
+  expect(liveWarnings).toEqual(['original'])
 })
 
 describe('ID list functions', () => {

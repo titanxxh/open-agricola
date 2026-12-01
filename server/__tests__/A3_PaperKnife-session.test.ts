@@ -36,7 +36,7 @@ import { getCardEffect } from '../../shared/cards/card-effects'
 import { A003_PaperKnife_impl } from '../../shared/cards/A/A003_PaperKnife'
 import { meetsCardPrerequisites } from '../../shared/cards/helpers/prerequisites'
 import type { GameState, PlayerState } from '../../shared/contract/types'
-import { GameSession, type SessionResponse } from '../game/authoritative-session'
+import { GameSession } from '../game/authoritative-session'
 import { setWorkersAtHome, setActiveWorkerCount } from '../../shared/domain/player'
 
 import '../../shared/cards/A/A003_PaperKnife'
@@ -49,9 +49,7 @@ import type { ActionFlow } from '../../shared/contract/types'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit02Immediate from './_helpers/audit/ae-negative-02-immediate'
-import { order as roundActionOrder } from './_helpers/audit/ae-negative-33-native'
-import { getChoiceOptions } from './_helpers/session-assertions'
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createPaperKnifeSelection, paperKnifeCandidates } from './_helpers/outcome-rehearsal-fixture'
 
 const CARD_ID = 'A003_PaperKnife'
 
@@ -265,37 +263,10 @@ const playA3 = (session: GameSession) => {
 // ---------------------------------------------------------------------------
 describe('A003_PaperKnife session-tier: flow', () => {
   it('rejects the random pick before the mandatory renovation can be guaranteed', ({ onTestFinished }) => {
-    const cardIds = ['D162_ClayFirer', 'D122_ClayCarrier', 'E105_Pioneer']
-    const session = createWorkSession({
-      seed: 4233,
-      configure(state) {
-        state.round = 6
-        state.roundActionOrder = [...roundActionOrder]
-        const player = state.players[0]!
-        Object.assign(player.resources, { wood: 0, clay: 0, reed: 0, food: 5 })
-        player.occupationPlayed = ['B145_BrushwoodCollector', 'D117_WoodExpert']
-        player.minorPlayed = ['C028_TeachersDesk']
-        player.occupationHand = ['A096_TaskArtisan', ...cardIds]
-        player.minorHand = [CARD_ID]
-      },
-    })
+    const cardIds = [...paperKnifeCandidates]
+    const session = createPaperKnifeSelection()
     onTestFinished(() => session.dispose())
-    const acceptFlow = (response: SessionResponse, sourceCard: string) => {
-      expect(response.ok, response.error).toBe(true)
-      const option = getChoiceOptions(response).find(o => o.sourceCard === sourceCard && o.value !== '__skip__')
-      assert.ok(option, `Missing flow option for ${sourceCard}`)
-      return session.resolveChoice(0, option.value)
-    }
-
-    const desk = session.takeAction(0, 'house-redevelopment')
-    const occupations = acceptFlow(desk, 'C028_TeachersDesk')
-    expect(getChoiceOptions(occupations).map(o => o.value)).toContain('A096_TaskArtisan')
-    const artisan = session.resolveChoice(0, 'A096_TaskArtisan')
-    const payments = acceptFlow(artisan, 'A096_TaskArtisan')
-    const foodPayment = getChoiceOptions(payments).find(o =>
-      o.effectPreview?.kind === 'payment' && o.effectPreview.resourcesPaid?.food === 1)
-    assert.ok(foodPayment)
-    const selection = session.resolveChoice(0, foodPayment.value)
+    const selection = session.getState()
     expect(selection.ok, selection.error).toBe(true)
     expect(selection.interaction).toMatchObject({
       stateId: 'wait', sourceCard: CARD_ID,

@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { createPaperKnifeSelection, paperKnifeCandidates } from '../../__tests__/_helpers/outcome-rehearsal-fixture'
 import { createTestDatabase } from '../../__tests__/_helpers/postgres'
 import type { PostgresDatabase } from '../../database/postgres'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -34,9 +35,7 @@ describe('RoomCommitter private cursor ownership', () => {
     vi.resetModules()
   })
 
-  const makeRoom = (): Room => {
-    const session = new GameSession(587, undefined, { playerCount: 2 })
-    stabilizeRandomHands(session.state.players)
+  const makeRoom = (session: GameSession): Room => {
     return {
       id: 'private-cursor-room', session, players: [], seatOwners: [],
       maxPlayers: 2, version: 0, status: 'playing', replayRecording: true, replayViewerBuildId: 'viewer-1', replayGameBuildId: 'game-1', startedAt: 100,
@@ -53,7 +52,8 @@ describe('RoomCommitter private cursor ownership', () => {
   const intent = replayIntentFromCommand({ type: 'action', spaceId: 'forest' })!
 
   it('skips private equality when the public Frame changes or a durable rejection forces a Step', async () => {
-    const room = makeRoom()
+    const room = makeRoom(new GameSession(587, undefined, { playerCount: 2 }))
+    stabilizeRandomHands(room.session.state.players)
     const committer = makeCommitter()
     ;(await committer.prepareRoom(room, { missingPrefix: false }))
     const compare = vi.spyOn(cursorComparison, 'privateCursorEquals')
@@ -69,5 +69,34 @@ describe('RoomCommitter private cursor ownership', () => {
       .toEqual({ kind: 'unchanged' })
     expect((await committer.commit(room, room.session.getState(), intent, 0))).toEqual({ kind: 'unchanged' })
     expect(compare).toHaveBeenCalledOnce()
+  })
+
+  it('leaves room version and Replay Step unchanged while an A003_PaperKnife candidate is active', async ({ onTestFinished }) => {
+    const session = createPaperKnifeSelection()
+    onTestFinished(() => session.dispose())
+    const room = makeRoom(session)
+    const committer = makeCommitter()
+    const payload = { cardIds: [...paperKnifeCandidates] }
+    const selectionIntent = replayIntentFromCommand({ type: 'commitSelection', playerIndex: 0, payload })!
+    expect(await committer.prepareRoom(room, { missingPrefix: false })).toMatchObject({ kind: 'committed', stepNo: 0 })
+    const rejected = session.commitSelectionChoice(0, payload)
+    expect(rejected.error).toBe('protectedObservationRejected')
+    expect(await committer.commit(room, rejected, selectionIntent, 0)).toMatchObject({ kind: 'committed', stepNo: 1 })
+    const offer = session.getOutcomeRehearsalOffer(0)
+    expect(offer).toBeDefined()
+    const branch = session.startOutcomeRehearsal(0, offer!.id)
+    expect(branch.status).toBe('active')
+    if (branch.status !== 'active') throw new Error('expected first candidate')
+    // Pass an ok live response to exercise the Frame and private cursor comparison.
+    const version = room.version
+    expect(await committer.commit(room, session.getState(), selectionIntent, 0)).toEqual({ kind: 'unchanged' })
+    const interaction = branch.response.interaction
+    if (interaction.stateId !== 'wait' || interaction.request.kind !== 'choice') throw new Error('expected occupation choice')
+    const play = interaction.request.options.find(option => option.value !== '__skip__')!
+    expect(session.applyOutcomeRehearsalCommand(0, {
+      type: 'outcomeRehearsal', rehearsalId: branch.id, command: { type: 'choice', value: play.value },
+    })).toMatchObject({ status: 'active', position: 2 })
+    expect(await committer.commit(room, session.getState(), selectionIntent, 0)).toEqual({ kind: 'unchanged' })
+    expect(room.version).toBe(version)
   })
 })

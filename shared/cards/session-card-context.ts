@@ -59,6 +59,16 @@ export class SessionCardContext {
     this.warnings = warnings
   }
 
+  fork(warnings: string[]): SessionCardContext {
+    const copy = new SessionCardContext(warnings)
+    for (const [id, effect] of this.customEffects) copy.customEffects.set(id, effect)
+    copy.listenerEntries.push(...this.listenerEntries)
+    for (const [id, card] of this.customMinors) copy.customMinors.set(id, structuredClone(card))
+    for (const [id, card] of this.customOccupations) copy.customOccupations.set(id, structuredClone(card))
+    for (const [id, url] of this.customArtUrls) copy.customArtUrls.set(id, url)
+    return copy
+  }
+
   reportWarning(warning: string): void {
     if (!this.warnings.includes(warning)) this.warnings.push(warning)
   }

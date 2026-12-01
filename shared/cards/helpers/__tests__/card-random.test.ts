@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { rollAndCacheCardPick } from '../card-random'
+import { rollAndCacheCardPick, withRehearsedCardPick, writeCachedCardPick } from '../card-random'
 import type { GameState, PlayerState, ProtectedObservation } from '../../../contract/types'
 
 const mkPlayer = (): PlayerState => ({
@@ -35,18 +35,21 @@ describe('rollAndCacheCardPick', () => {
     expect(state.rngTick).toBe(1)
   })
 
-  it('reports only the first random result', () => {
+  it.each(['internal', 'player-private'] as const)('reports the original candidates only on a new %s roll', visibility => {
     const state = mkState(42)
     const player = mkPlayer()
     const observations: ProtectedObservation[] = []
     const report = (observation: ProtectedObservation) => observations.push(observation)
 
-    rollAndCacheCardPick(state, player, 'CARD', 'k', ['a', 'b'], report)
-    rollAndCacheCardPick(state, player, 'CARD', 'k', ['a', 'b'], report)
+    const hand = ['a', 'b']
+    const pick = rollAndCacheCardPick(state, player, 'CARD', 'k', hand, report, visibility)
+    hand.reverse()
+    expect(rollAndCacheCardPick(state, player, 'CARD', 'k', hand, report, visibility)).toBe(pick)
 
     expect(observations).toEqual([{
       kind: 'random',
       recipientPlayerIds: ['p1'],
+      knownCandidateRandom: { cardId: 'CARD', key: 'k', candidates: ['a', 'b'], visibility },
     }])
   })
 
@@ -56,6 +59,29 @@ describe('rollAndCacheCardPick', () => {
     rollAndCacheCardPick(state, player, 'CARD', 'k1', ['a', 'b'])
     rollAndCacheCardPick(state, player, 'CARD', 'k2', ['x', 'y'])
     expect(state.rngTick).toBe(2)
+  })
+
+  it('observes one matching preloaded pick and reports a subsequent real roll normally', () => {
+    const state = mkState(42)
+    const player = mkPlayer()
+    const descriptor = { cardId: 'CARD', key: 'first', candidates: ['a', 'b'], visibility: 'player-private' } as const
+    writeCachedCardPick(player, descriptor, 'b')
+    const observations: ProtectedObservation[] = []
+    const pick = (key: string, candidates: readonly string[]) => rollAndCacheCardPick(
+      state, player, 'CARD', key, candidates, obs => observations.push(obs), 'player-private',
+    )
+    let matches = 0
+    withRehearsedCardPick(state, player.id, descriptor, () => { matches++ }, () => {
+      pick('first', ['b', 'a'])
+      expect(matches).toBe(0)
+      expect(pick('first', descriptor.candidates)).toBe('b')
+      pick('first', descriptor.candidates)
+      expect(matches).toBe(1)
+      expect(state.rngTick).toBe(0)
+      pick('second', ['x', 'y'])
+    })
+    expect(observations.map(obs => obs.knownCandidateRandom?.key)).toEqual(['second'])
+    expect(state.rngTick).toBe(1)
   })
 
   it('is deterministic given the same gameSeed and rngTick sequence', () => {
@@ -80,7 +106,7 @@ describe('rollAndCacheCardPick', () => {
 
   it('handles undefined initial rngTick (treats as 0)', () => {
     const state = mkState(42)
-    delete (state as any).rngTick
+    delete state.rngTick
     const player = mkPlayer()
     rollAndCacheCardPick(state, player, 'CARD', 'k', ['a', 'b'])
     expect(state.rngTick).toBe(1)

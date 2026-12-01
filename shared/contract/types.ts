@@ -844,11 +844,20 @@ export type ActionAvailabilityContext = {
   actionContext?: ActionContext
 }
 
+export type KnownCandidateRandom = {
+  cardId: string
+  key: string
+  candidates: readonly string[]
+  visibility: 'internal' | 'player-private'
+}
+
 export type ProtectedObservation = {
-  kind: 'random' | 'hidden-information'
   recipientPlayerIds: string[]
   knownToPlayerIds?: string[]
-}
+} & (
+  | { kind: 'random'; knownCandidateRandom?: KnownCandidateRandom }
+  | { kind: 'hidden-information'; knownCandidateRandom?: never }
+)
 
 export type ActionSpaceUseContext = { newPlacement: boolean; personUse?: PersonUseReceipt; useId?: string }
 

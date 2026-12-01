@@ -37,6 +37,16 @@ loadState(raw)
 undoStep() / undoAction()
 ```
 
+## 结果演练
+
+命令返回 `protectedObservationRejected` 且首个受保护观察是已知候选随机时，`GameCore.getOutcomeRehearsalOffer` 向提交者提供从原待处理交互开始的私有分支。入口和候选顺序只取决于首个抽签之前的信息。`startOutcomeRehearsal` 从命令前的检查点复制会话，把当前候选写入抽取缓存。`applyOutcomeRehearsalCommand` 将选择、anytime 行动或撤销绑定到行动者和当前结果演练 ID。过期或其他玩家的 ID 无法执行游戏命令。
+
+只有行动者能收到假设交互。权威 Core 保留真实的随机计数、事件、日志和失败记忆，对手和观战者仍看到普通等待。分支和路径只存在内存里，私有会话游标和 Replay Step 都不记录这些数据，因此假设命令使 Durable Room Commit 返回 `unchanged`。重启或迁移会清除分支。连接层可在断线时调用 `resetOutcomeRehearsal(playerIndex)`，使该座位的入口和 ID 失效。
+
+所有相关强制续行都已受保证或完成，该候选即通过。行动者遇到新的受保护观察或需要交接给其他玩家时，该候选失败，这也包括重放命令时出现第二次已知候选随机。全部通过后，真实会话才抽签并自动执行抽中候选的路径。若某一步不一致，会话记一条 card warning，把控制权交还给玩家，回滚最早只能回到抽签之后。见 [ADR 0059](../adr/0059-publish-known-candidate-random-after-outcome-rehearsal.md)。
+
+`server/__tests__/outcome-rehearsal-session.test.ts` 验证结果演练路径，`server/game/__tests__/room-committer-private-cursor.test.ts` 验证持久化边界。
+
 ## 农场选择的只读费用查询
 
 `quoteFenceSelection(playerIndex, requestKey, payload)` 将草稿绑定到当前 Interaction Player 和围栏等待步骤，复用结算使用的几何费用 hook、贡献、季节与策略计算。尚未闭合的边可以有费用，但不会因此变为合法提交。查询保持 state、cursor、历史与事件不变。

@@ -35,6 +35,16 @@ loadState(raw)
 undoStep() / undoAction()
 ```
 
+## Outcome Rehearsal
+
+`GameCore.getOutcomeRehearsalOffer` offers the submitter a private branch at the restored pending interaction if the first Protected Observation in a `protectedObservationRejected` command was Known-Candidate Random. The offer and candidate order depend only on information available before that draw. `startOutcomeRehearsal` forks the command-entry checkpoint and seeds the pick cache with the current candidate. `applyOutcomeRehearsalCommand` binds each choice, anytime action or undo to the actor and current Outcome Rehearsal ID. Stale and foreign IDs cannot execute game commands.
+
+Only the actor receives the hypothetical interaction. The authoritative Core keeps its real RNG tick, events, logs and failure memory. Opponents and spectators retain their usual waiting view. Branches and paths stay outside the private session cursor and Replay Steps, so hypothetical commands leave Durable Room Commit unchanged. Restart and migration discard the branch. Connection code can call `resetOutcomeRehearsal(playerIndex)` on disconnect to invalidate the seat's offer and ID.
+
+Each path ends when every relevant Mandatory Continuation is guarded or complete. A new Protected Observation for the actor or a required handoff fails that candidate. This includes a second Known-Candidate Random during the replayed command. If all paths pass, the live Session draws once and automatically follows the selected path. A mismatch records a card warning and returns control at the divergent step with rollback bounded by the draw. [ADR 0059](../adr/0059-publish-known-candidate-random-after-outcome-rehearsal.md).
+
+Tests cover these paths in `server/__tests__/outcome-rehearsal-session.test.ts` and durability in `server/game/__tests__/room-committer-private-cursor.test.ts`.
+
 ## Read-only farm selection quotes
 
 `quoteFenceSelection(playerIndex, requestKey, payload)` binds a draft to the current Interaction Player and pending fence request. It reuses settlement's geometry-sensitive cost hooks, contribution, season and policy calculation; incomplete geometry can have a quoted cost without becoming a legal submission. Reads preserve state, cursor, history and events.
