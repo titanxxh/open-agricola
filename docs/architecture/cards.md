@@ -74,6 +74,7 @@ Tests: `server/__tests__/card-state-visibility-session.test.ts`.
 
 ## Helpers under `shared/cards/helpers/`
 
+- `round-action-topology.ts` defines columns on the revised board. A space's neighbors are the preceding and following spaces in its column, its left neighbor, and every space that has it as a left neighbor. Queries include only spaces present on the board and round cards already revealed. [ADR 0049](../adr/0049-classic-card-edition-behind-a-switch.md)
 - `pay-gain-node.ts`: leaf and flow builders: `gainLeaf`, `payLeaf`, `bonusVpLeaf`, optional `payGainFlow` / `payGainNode`, mandatory `payGainActionFlow`, `payThenActionFlow` and return-then-gain templates.
 - `reserved-resources.ts`: `evaluateWithReservedResources()` checks an action after subtracting a resource reservation; `evaluateWithGrantedResources()` checks it after adding a preceding reward. Both pass a copied player and matching state view to the evaluator without changing stored resources.
 - `farmyard-events.ts`: `getActionFarmOperations()` reads the successful original host's typed farm receipts, including detached before/after layouts. Usage and terrain queries reuse those receipts; only absent receipts permit an event fallback. An empty receipt excludes nested child facts. Tests: `shared/cards/helpers/__tests__/farmyard-events.test.ts`.

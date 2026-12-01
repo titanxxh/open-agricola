@@ -18,6 +18,23 @@ type BoardActionItem = {
   pos: BoardActionPos
 }
 
+type BoardColumnState = Pick<GameState, 'round' | 'roundActionOrder' | 'actionSpaces'>
+type BoardLayoutState = BoardColumnState & Pick<GameState, 'players'>
+
+// Revised board columns run left to right, with slots ordered top to bottom.
+// Numbers identify round slots. Action boxes can be offset within their column.
+const BOARD_COLUMNS: (string | number)[][] = [
+  ['farm-supplies-6', 'resource-trade-6', 'corral-6', 'side-job-6', 'improvement-6'],
+  ['lessons-56-2f', 'riverbank-forest-56', 'lessons-56-variable', 'animal-market-56', 'house-building-56'],
+  ['copse-56', 'grove-56', 'modest-wish-children-56', 'resource-market-56', 'hollow-56', 'traveling-players-56'],
+  ['copse', 'grove', 'resource-market-4', 'resource-market', 'hollow-4', 'hollow', 'lessons-4', 'lessons-3', 'traveling-players'],
+  ['farm-expansion', 'meeting-place', 'grain-seeds', 'farmland', 'lessons', 'day-laborer', 12],
+  [1, 'forest', 'clay-pit', 'reed-bank', 'fishing', 13],
+  [2, 5, 8, 10],
+  [3, 6, 9, 11, 14],
+  [4, 7],
+]
+
 const SIDE_PANEL_OFFSET = 170
 const SHARED_EXTENSION_OFFSET = 360
 const SIX_PLAYER_RAIL_OFFSET = 180
@@ -164,9 +181,7 @@ const getBasePositions = (playerCount: 2 | 3 | 4 | 5 | 6): Record<string, BoardA
   ) as Record<string, BoardActionPos>
 }
 
-const getBoardActionItems = (
-  state: Pick<GameState, 'players' | 'round' | 'roundActionOrder' | 'actionSpaces'>,
-): BoardActionItem[] => {
+const getBoardActionItems = (state: BoardLayoutState): BoardActionItem[] => {
   const playerCount = getBoardPlayerCount(state)
   const leftOffset = getBoardOffset(playerCount)
   const positions = getBasePositions(playerCount)
@@ -230,25 +245,56 @@ export const getLeftRoundActionSpaceId = (
   return getRoundSpaceActionId(state, leftRoundNumber)
 }
 
-export const getLeftBoardActionSpaceId = (
-  state: Pick<GameState, 'players' | 'round' | 'roundActionOrder' | 'actionSpaces'>,
-  actionId: string,
+const findLeftBoardActionSpaceId = (
+  items: BoardActionItem[],
+  current: BoardActionItem,
 ): string | null => {
-  const items = getBoardActionItems(state)
-  const current = items.find((item) => item.id === actionId)?.pos
-  if (!current) return null
   let best: BoardActionItem | null = null
   for (const candidateItem of items) {
     const candidate = candidateItem.pos
-    if (candidateItem.id === actionId) continue
-    if (!isSameHorizontalBand(current, candidate)) continue
-    if (centerX(candidate) >= centerX(current)) continue
-    if (candidate.left + candidate.width > current.left) continue
+    if (candidateItem.id === current.id) continue
+    if (!isSameHorizontalBand(current.pos, candidate)) continue
+    if (centerX(candidate) >= centerX(current.pos)) continue
+    if (candidate.left + candidate.width > current.pos.left) continue
     if (!best || candidate.left + candidate.width > best.pos.left + best.pos.width) {
       best = candidateItem
     }
   }
   return best?.id ?? null
+}
+
+export const getLeftBoardActionSpaceId = (state: BoardLayoutState, actionId: string): string | null => {
+  const items = getBoardActionItems(state)
+  const current = items.find((item) => item.id === actionId)
+  return current ? findLeftBoardActionSpaceId(items, current) : null
+}
+
+export const getBoardColumns = (state: BoardColumnState): string[][] => {
+  const present = new Set(state.actionSpaces.map((space) => space.id))
+  return BOARD_COLUMNS.map((column) =>
+    column.flatMap((slot) => {
+      const id = typeof slot === 'number' ? getRoundSpaceActionId(state, slot) : slot
+      return id && present.has(id) ? [id] : []
+    }),
+  ).filter((column) => column.length > 0)
+}
+
+export const getBoardColumnSpaceIds = (state: BoardColumnState, actionId: string): string[] =>
+  getBoardColumns(state).find((column) => column.includes(actionId)) ?? []
+
+export const getAdjacentBoardActionSpaceIds = (state: BoardLayoutState, actionId: string): string[] => {
+  const column = getBoardColumnSpaceIds(state, actionId)
+  const row = column.indexOf(actionId)
+  if (row < 0) return []
+  const neighbors = new Set(column.filter((_, index) => Math.abs(index - row) === 1))
+  const items = getBoardActionItems(state)
+  for (const item of items) {
+    if (!item.id) continue
+    const left = findLeftBoardActionSpaceId(items, item)
+    if (item.id === actionId && left) neighbors.add(left)
+    if (left === actionId) neighbors.add(item.id)
+  }
+  return [...neighbors]
 }
 
 export const isRoundSpaceOccupied = (

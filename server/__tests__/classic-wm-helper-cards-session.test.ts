@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { collectCardStatePresentation } from '../../shared/cards/card-state-presentation'
-import { getClassicAdjacentSpaceIds } from '../../shared/cards/helpers/classic-board-topology'
 import type { GameState } from '../../shared/contract/types'
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
 import { playMinor, playOccupation, sessionOptions } from './_helpers/card-regression-session'
@@ -16,9 +15,10 @@ import {
   wmPayment,
   wmSession,
 } from './_helpers/classic-wm-session'
+import { expectCardEffectBeforeHostCollect } from './_helpers/space-use-order'
 
 // Plan: new four-player work games with explicit hands and zero resources.
-// Each card relies only on card-level helpers: printed board adjacency, a farmyard
+// Each card relies only on card-level helpers: revised board adjacency, a farmyard
 // token, or markers on rooms. Drive public commands and assert resources, farm
 // state, markers, scores and the cases that must not trigger.
 function anytime(session: GameSession, n: number) {
@@ -57,39 +57,41 @@ const reveal = (state: GameState, round: number, spaceId: string) => {
 }
 
 describe('WM cards built on card-level helpers in four-player sessions', () => {
-  it.each(['reed-bank', 'day-laborer', 'vegetable-seeds'])('Fish Hook may take one food after using the printed neighbour %s', space => {
-    const session = wmSession([80], state => {
-      state.round = 4
-      state.roundActionOrder[3] = 'vegetable-seeds'
-      state.actionSpaces.find(s => s.id === 'fishing')!.resources.food = 3
-    })
-    let response = wmOk(session.takeAction(0, space))
-    response = wmAction(session, response, 'actions.collect.name')
-    expect(response.state.players[0]!.resources.food).toBe(space === 'day-laborer' ? 3 : 1)
-    expect(response.state.actionSpaces.find(s => s.id === 'fishing')!.resources.food).toBe(2)
+  const fishHook = (round: number, food = 3) => wmSession([80], state => {
+    state.round = round
+    reveal(state, round, 'vegetable-seeds')
+    state.actionSpaces.find(s => s.id === 'fishing')!.resources.food = food
   })
-  it('Fish Hook can be declined and the printed round-four neighbour must first be revealed', () => {
-    const session = wmSession([80], state => {
-      state.roundActionOrder[3] = 'vegetable-seeds'
-      state.actionSpaces.find(s => s.id === 'fishing')!.resources.food = 2
-    })
-    expect(getClassicAdjacentSpaceIds(session.state, 'fishing')).not.toContain('vegetable-seeds')
+  it.each(['reed-bank', 'day-laborer', 'vegetable-seeds'])('Fish Hook may take one food after using %s in round ten', space => {
+    const session = fishHook(10)
+    const offer = wmOk(session.takeAction(0, space))
+    const foodBefore = offer.state.players[0]!.resources.food
+    const response = wmAction(session, offer, 'actions.collect.name')
+    expect(response.state.players[0]!.resources.food).toBe(foodBefore + 1)
+    expect(response.state.actionSpaces.find(s => s.id === 'fishing')!.resources.food).toBe(2)
+    expect(response.state.events).toContainEqual(expect.objectContaining({
+      type: 'resource.moved', sourceCardId: id(80), resources: { food: 1 },
+      from: { kind: 'actionSpace', spaceId: 'fishing' },
+    }))
+  })
+  it('Fish Hook skips Vegetable Seeds when it is revealed in round four', () => {
+    const session = fishHook(4)
+    const response = wmOk(session.takeAction(0, 'vegetable-seeds'))
+    expect(sessionOptions(response).map(o => o.labelKey)).not.toContain('actions.collect.name')
+    expect(response.state.players[0]!.resources).toMatchObject({ vegetable: 1, food: 0 })
+    expect(response.state.actionSpaces.find(s => s.id === 'fishing')!.resources.food).toBe(3)
+  })
+  it('Fish Hook leaves the food on Fishing when declined', () => {
+    const session = fishHook(10)
     const response = wmChoose(session, wmOk(session.takeAction(0, 'reed-bank')), '__skip__')
     expect(response.state.players[0]!.resources.food).toBe(0)
-    expect(response.state.actionSpaces.find(s => s.id === 'fishing')!.resources.food).toBe(2)
+    expect(response.state.actionSpaces.find(s => s.id === 'fishing')!.resources.food).toBe(3)
   })
-  it('Fish Hook collects the actual fishing food through an adjacent space without draining other goods', () => {
-    const session = wmSession([80], (state) => {
-      state.actionSpaces.find((s) => s.id === 'fishing')!.resources.food = 3
-    })
-    const response = wmAction(session, wmOk(session.takeAction(0, 'day-laborer')), 'actions.collect.name')
-    expect(response.state.players[0]!.resources.food).toBe(3)
-    expect(response.state.actionSpaces.find((s) => s.id === 'fishing')!.resources.food).toBe(2)
-    wmEvent(response, 80)
-    const empty = wmSession([80], (state) => {
-      state.actionSpaces.find((s) => s.id === 'fishing')!.resources.food = 0
-    })
-    expect(wmOk(empty.takeAction(0, 'day-laborer')).state.players[0]!.resources.food).toBe(2)
+  it('Fish Hook skips collection when Fishing is empty', () => {
+    const session = fishHook(10, 0)
+    const response = wmOk(session.takeAction(0, 'day-laborer'))
+    expect(sessionOptions(response).map(o => o.labelKey)).not.toContain('actions.collect.name')
+    expect(response.state.players[0]!.resources.food).toBe(2)
   })
   it('Free Range Chickens requires a planted grain field, grows at round start and scores retained food', () => {
     const session = wmSession([83], (state) => {
@@ -142,19 +144,20 @@ describe('WM cards built on card-level helpers in four-player sessions', () => {
         state.actionSpaces.find((s) => s.id === 'wish-children')!.takenBy.push({ playerId: other.id, workerId: other.workers[0]!.id })
       }
     })
-  it('Godfather grants grain before using a printed neighbour of an occupied Wish for Children', () => {
+  it.each([
+    { space: 'western-quarry', goods: { stone: 1 } },
+    { space: 'forest', goods: { wood: 3 } },
+  ])('Godfather grants grain before using $space beside an occupied round-five Wish for Children', ({ space, goods }) => {
     const session = godfather(true)
-    expect(getClassicAdjacentSpaceIds(session.state, 'wish-children')).toContain('western-quarry')
-    const response = wmOk(session.takeAction(0, 'western-quarry'))
-    expect(response.state.players[0]!.resources).toMatchObject({ grain: 1, stone: 1 })
-    wmEvent(response, 25)
+    const response = wmOk(session.takeAction(0, space))
+    expect(response.state.players[0]!.resources).toMatchObject({ grain: 1, ...goods })
+    expectCardEffectBeforeHostCollect(response, { cardId: id(25), spaceId: space, type: 'resource.moved' })
   })
   it('Godfather gives nothing when Wish for Children is empty or the space is not adjacent', () => {
     const empty = godfather(false)
     expect(wmOk(empty.takeAction(0, 'western-quarry')).state.players[0]!.resources).toMatchObject({ grain: 0, stone: 1 })
     const far = godfather(true)
-    expect(getClassicAdjacentSpaceIds(far.state, 'wish-children')).not.toContain('forest')
-    expect(wmOk(far.takeAction(0, 'forest')).state.players[0]!.resources.grain).toBe(0)
+    expect(wmOk(far.takeAction(0, 'clay-pit')).state.players[0]!.resources).toMatchObject({ grain: 0, clay: 1 })
   })
   it('Bonfire places its wood on one unused farmyard space when played', () => {
     const session = wmSession([64], (state) => sheepPasture(state, 2), false)

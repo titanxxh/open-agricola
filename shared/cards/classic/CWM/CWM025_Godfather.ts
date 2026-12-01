@@ -1,6 +1,6 @@
 import { defineOccupationCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
-import { getClassicAdjacentSpaceIds } from '../../helpers/classic-board-topology'
+import { getAdjacentBoardActionSpaceIds } from '../../helpers/round-action-topology'
 import { gainLeaf } from '../../helpers/pay-gain-node'
 
 const CARD_ID = 'CWM025_Godfather'
@@ -17,7 +17,7 @@ const cardImpl = {
           (space) =>
             ['wish-children', 'urgent-wish-children'].includes(space.id) &&
             space.takenBy.length > 0 &&
-            getClassicAdjacentSpaceIds(context.state, space.id).includes(context.space.id),
+            getAdjacentBoardActionSpaceIds(context.state, space.id).includes(context.space.id),
         )
         return neighbor ? { sourceCard: CARD_ID, flow: gainLeaf(CARD_ID, { grain: 1 }) } : undefined
       },
