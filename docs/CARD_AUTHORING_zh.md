@@ -37,7 +37,7 @@
 - 后续选择使用现有的 optional 节点、trigger-select 和 continuation；
 - 不改核心路径，例如 `shared/actions/effects/pay.ts`、`shared/actions/effects/improvement.ts`、`shared/session/session-core.ts` 或 `server/game/authoritative-session.ts`，也不新增 hook 点、phase、action 或引擎节点。
 
-卡需要上述任何一种核心改动，或者需要 §4、module 文档和现有卡都不提供的机制时，它**需要平台改动（needs a platform change）**。报告缺失的 seam，并附证据：查过的文件和符号、最接近的现有卡、它表达不了什么。平台改动若给共享数据新增一个值或状态，例如新的作物种类、可为 null 的字段或锁定标记，先用 `rg` 列出该字段或字面量的全部读取方，包括客户端草稿 hook 和 `shared/session/farm-choice-validation.ts`；逐个更新或说明为何不受影响，并把清单写进 PR 描述（#2059、#2060、#2066）。
+卡需要上述任何一种核心改动，或者需要 §4、module 文档和现有卡都不提供的机制时，它**需要平台改动（needs a platform change）**。报告缺失的 seam，并附证据：查过的文件和符号、最接近的现有卡、它表达不了什么。平台改动若给共享数据新增一个值或状态，例如新的作物种类、可为 null 的字段或锁定标记，先用 `rg` 列出该字段或字面量的全部读取方，包括客户端草稿 hook 和 `shared/session/farm-choice-validation.ts`；逐个更新或说明为何不受影响，并把清单写进 PR 描述（#2059、#2060、#2066）。盘点中发现改动之前就已出错的读取方，在清单里标为既有问题，并链接另开的修复它的 `fix:` PR；平台 PR 不把这项修复并进来。
 
 卡面文字没有说清时机、由谁选择或某个边界情况，而 §3 的规则也定不下来时，它**需要更多信息（needs more information）**。提一个准确的问题。
 
