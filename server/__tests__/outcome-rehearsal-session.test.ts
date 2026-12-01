@@ -95,6 +95,23 @@ describe('Outcome Rehearsal', () => {
     expect(session.cardWarnings).toEqual([])
   })
 
+  it('finishes the winning path when the opponent renames themselves between candidates', () => {
+    const session = createPaperKnifeSelection()
+    onTestFinished(() => session.dispose())
+    allCandidatesGiveClay(session)
+    const offer = rejectSelection(session)
+    const first = active(session.startOutcomeRehearsal(0, offer.id), 1)
+    const second = active(playOccupation(session, first), 2)
+    session.updatePlayerName(1, 'New name')
+    const third = active(playOccupation(session, second), 3)
+    const result = playOccupation(session, third)
+    assert.ok(result.status === 'completed')
+    expect(result.response.state.players[0]!.houseType).toBe('clay')
+    expect(result.response.state.players[0]!.occupationPlayed).toContain('D162_ClayFirer')
+    expect(result.response.state.players[1]!.name).toBe('New name')
+    expect(session.cardWarnings).toEqual([])
+  })
+
   it('names E105_Pioneer when its single clay cannot fund renovation and restores the prior pending', () => {
     const session = createPaperKnifeSelection()
     onTestFinished(() => session.dispose())
@@ -111,6 +128,7 @@ describe('Outcome Rehearsal', () => {
       status: 'failed', candidate: 'E105_Pioneer',
     })
     expect(liveSnapshot(session)).toBe(baseline)
+    expect(session.startOutcomeRehearsal(0, offer.id).status).toBe('rejected')
     const retry = session.getOutcomeRehearsalOffer(0)
     assert.ok(retry)
     active(session.startOutcomeRehearsal(0, retry.id), 1)
@@ -147,6 +165,7 @@ describe('Outcome Rehearsal', () => {
     expect(command(session, second.id, { type: 'abandon' }).status).toBe('abandoned')
     expect(command(session, second.id, choice).status).toBe('rejected')
     expect(liveSnapshot(session)).toBe(baseline)
+    expect(session.startOutcomeRehearsal(0, offer.id).status).toBe('rejected')
     const retry = session.getOutcomeRehearsalOffer(0)
     assert.ok(retry)
     active(session.startOutcomeRehearsal(0, retry.id), 1)
