@@ -328,7 +328,7 @@ A card grants a rule action by returning that action's leaf: `plow`, `sow`, `con
 | A read-only fact that shared rules add up, such as reserved pieces or a score adjustment | `effect.getRuleContributions` | `E159_OldMiser`, `CWM021_FenceDealer` |
 | Rewriting a request the card's own action raised | `effect.projectInteractionRequest` | `C127_Lover` |
 | A stack of goods on the card | `push-to-card-stack` / `pop-card-stack` leaves with `presentation: { stack: true }` | `CWM022_FoodConnoisseur` |
-| Putting goods back on an Action Space | `returnToSpaceThenGainFlow` in `helpers/pay-gain-node.ts` | `A164_WoodWorker` |
+| Putting goods back on an Action Space | `returnToSpaceThenGainFlow` in `helpers/pay-gain-node.ts`. For a partial take from another space, pass its movement receipt’s source as `targetSpaceId`. | `A164_WoodWorker` |
 | Returning a built stable | `helpers/stable-removal.ts` | `CWM069_ChangingPlans` |
 | Pledging an improvement: its printed points score 0 and it can no longer leave play | a `special-effect` leaf with `kind: 'pledge-improvement'` | `CWM039_Pawnbroker` |
 | Returning an empty field tile or a room built this game | `helpers/field-removal.ts`, `helpers/room-removal.ts`; a card that marked the tile subscribes to `farm.tilesRemoved` | `CWM099_PigWallow`, `CWM075_Downsizing`, `CWM060_Attic` |

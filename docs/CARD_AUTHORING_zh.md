@@ -330,7 +330,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 | 由共享规则汇总的只读事实，例如预留的棋子或分数调整 | `effect.getRuleContributions` | `E159_OldMiser`、`CWM021_FenceDealer` |
 | 改写由卡自己的行动发起的请求 | `effect.projectInteractionRequest` | `C127_Lover` |
 | 卡上的一摞资源 | `push-to-card-stack` / `pop-card-stack` leaf，配合 `presentation: { stack: true }` | `CWM022_FoodConnoisseur` |
-| 把资源放回行动格 | `helpers/pay-gain-node.ts` 里的 `returnToSpaceThenGainFlow` | `A164_WoodWorker` |
+| 把资源放回行动格 | `helpers/pay-gain-node.ts` 里的 `returnToSpaceThenGainFlow`，跨格部分收取时用 `targetSpaceId` 指定移动记录里的来源格 | `A164_WoodWorker` |
 | 退回一个已建的马厩 | `helpers/stable-removal.ts` | `CWM069_ChangingPlans` |
 | 典当一张改良：印刷分记 0，之后不能再离场 | `kind: 'pledge-improvement'` 的 `special-effect` leaf | `CWM039_Pawnbroker` |
 | 退还一块空田或本局建的房间 | `helpers/field-removal.ts`、`helpers/room-removal.ts`；在该格做过标记的卡订阅 `farm.tilesRemoved` | `CWM099_PigWallow`、`CWM075_Downsizing`、`CWM060_Attic` |

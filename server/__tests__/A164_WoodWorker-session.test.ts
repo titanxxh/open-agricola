@@ -1,6 +1,8 @@
-import { describe, expect, it, afterEach } from 'vitest'
+import { describe, expect, it, afterEach, onTestFinished } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { setWorkersAtHome } from '../../shared/domain/player'
+import { createPartialTakeFromSpaceLeaf } from '../../shared/cards/helpers/partial-take'
+import { createWorkSession } from './_helpers/session-fixtures'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 
 import '../../shared/cards/A/A164_WoodWorker'
@@ -115,6 +117,46 @@ describe('A164 Wood Worker parity', () => {
 
     expect(response.state.players[0]!.resources).toMatchObject({ wood: 3, sheep: 0 })
     expect(response.state.actionSpaces.find((space) => space.id === 'forest')!.resources.wood).toBe(0)
+  })
+
+  it.each([
+    { source: 'forest', resource: 'food', offered: false },
+    { source: 'clay-pit', resource: 'wood', offered: true },
+    { source: 'day-laborer', resource: 'wood', offered: false },
+  ] as const)('after taking one $resource from $source the exchange is offered: $offered', ({ source, resource, offered }) => {
+    const hostId = '__wood_worker_partial_take__'
+    const session = createWorkSession({ options: { playerCount: 4 }, configure(state) {
+      const owner = state.players[0]!
+      owner.occupationPlayed = [CARD_ID]
+      Object.assign(owner.resources, { food: 0, wood: 1, sheep: 0 })
+      const target = state.actionSpaces.find(space => space.id === source)!
+      Object.assign(target.resources, { food: 2, wood: 3 })
+      const forest = state.actionSpaces.find(space => space.id === 'forest')!
+      state.actionSpaces.push({
+        ...forest, id: hostId, resources: { ...forest.resources, wood: 0 }, takenBy: [],
+        flow: { type: 'seq', children: [createPartialTakeFromSpaceLeaf({
+          sourceCard: '__test_partial_take__', spaceId: source, resource, amount: 1,
+        })] },
+      })
+    } })
+    onTestFinished(() => session.dispose())
+
+    let response = session.takeAction(0, hostId)
+    expect(response.ok, response.error).toBe(true)
+    expect(Boolean(cardOption(response))).toBe(offered)
+    if (offered) {
+      response = keepSheepInHouse(session, accept(session, response))
+      expect(response.ok, response.error).toBe(true)
+      expect(response.state.players[0]!.resources).toMatchObject({ wood: 1, sheep: 1 })
+      expect(response.state.actionSpaces.find(space => space.id === source)?.resources.wood).toBe(3)
+      expect(response.state.actionSpaces.find(space => space.id === hostId)?.resources.wood).toBe(0)
+      expect(response.state.events).toContainEqual(expect.objectContaining({
+        type: 'resource.moved', reason: 'return', to: { kind: 'actionSpace', spaceId: source }, resources: { wood: 1 },
+      }))
+    }
+    expect(response.state.events).toContainEqual(expect.objectContaining({
+      type: 'resource.moved', reason: 'collect', from: { kind: 'actionSpace', spaceId: source }, resources: { [resource]: 1 },
+    }))
   })
 
   it('A164 S4: an empty wood accumulation space is rejected despite wood already in supply', () => {
