@@ -1,45 +1,71 @@
 import { describe, expect, it } from 'vitest'
-import { GameSession } from '../game/authoritative-session'
 import { playOccupationAction } from '../../shared/actions/effects/occupation'
 import type { ActionExecutionContext } from '../../shared/contract/types'
+import { markAllWorkersUsed } from '../../shared/domain/player'
+import { bonusScore, playOccupation } from './_helpers/card-play-lifecycle'
+import { autoAdvanceRoundEnd } from './_helpers/round-end'
+import { assertRejectedUnchanged, confirmNext } from './_helpers/session-assertions'
+import { createWorkSession } from './_helpers/session-fixtures'
 
 const CARD_ID = 'B176_VillageIdiot'
+const LANTERN = 'C035_LanternHouse'
+const otherOccupations = ['A174_MasterHora', 'D172_PutcherMaker']
 
-const setup = () => {
-  const session = new GameSession(42, undefined, { playerCount: 5 })
-  const state = session.getState().state
-  state.players.forEach((player) => {
-    player.minorHand = ['__test_placeholder__']
-    player.occupationHand = ['__test_placeholder__']
-  })
-  session.loadState(state)
-  return session
-}
+const setup = () => createWorkSession({ options: { playerCount: 5 } })
 
 describe('B176 Village Idiot', () => {
   it.each([5, 6])('discards the remaining occupation hand when played in a %i-player game', (playerCount) => {
-    const session = new GameSession(176, undefined, { playerCount })
-    const state = session.getState().state
-    for (const player of state.players) {
-      player.minorHand = ['__test_placeholder__']
-      player.occupationHand = ['__test_placeholder__']
-    }
-    state.currentPlayerIndex = 0
-    state.players[0]!.occupationHand = [CARD_ID, 'A174_MasterHora', 'D172_PutcherMaker']
-    state.players[0]!.resources.food = 4
-    session.loadState(state)
+    const session = createWorkSession({
+      seed: 176,
+      options: { playerCount },
+      configure: state => {
+        state.players[0]!.occupationHand = [CARD_ID, ...otherOccupations]
+        state.players[0]!.resources.food = 4
+      },
+    })
 
-    let response = session.takeAction(0, 'lessons')
-    expect(response.ok).toBe(true)
-    expect(response.interaction.stateId).toBe('wait')
-    expect(response.interaction.request.options?.map((option) => option.value)).toContain(CARD_ID)
-    response = session.resolveChoice(0, CARD_ID)
-    expect(response.ok).toBe(true)
+    const response = playOccupation(session, CARD_ID)
     expect(response.state.players).toHaveLength(playerCount)
     expect(response.state.players[0]!.occupationPlayed).toEqual([CARD_ID])
     expect(response.state.players[0]!.occupationHand).toEqual([])
     expect(response.state.players[0]!.resources.food).toBe(4)
+    expect(response.privateEvents).toContainEqual(expect.objectContaining({
+      type: 'private.handChanged', reason: 'card-effect', sourceCard: CARD_ID, cardIds: otherOccupations,
+    }))
     expect(response.state.log.some((entry) => JSON.stringify(entry.params).includes(CARD_ID))).toBe(true)
+  })
+
+  it('keeps protected occupations unplayable in hand and counts them for Lantern House at scoring', () => {
+    const session = createWorkSession({
+      options: { playerCount: 5 },
+      configure: state => {
+        state.round = 14
+        const owner = state.players[0]!
+        owner.occupationHand = [CARD_ID, ...otherOccupations]
+        owner.minorPlayed = [LANTERN]
+        owner.minorHand = ['B004_WoodPile']
+        for (const player of state.players) {
+          player.resources.food = 10
+          if (player !== owner) markAllWorkersUsed(state, player)
+        }
+      },
+    })
+
+    expect(session.getActionAvailability(0)['lessons-56-variable']).toBe(true)
+    const played = playOccupation(session, CARD_ID)
+    expect(played.state.players[0]!.occupationPlayed).toEqual([CARD_ID])
+    expect(played.state.players[0]!.occupationHand).toEqual(otherOccupations)
+    expect(played.privateEvents ?? []).not.toContainEqual(expect.objectContaining({
+      type: 'private.handChanged', reason: 'card-effect', sourceCard: CARD_ID,
+    }))
+
+    if (played.interaction.stateId === 'wait') confirmNext(session, played)
+    expect(session.getActionAvailability(0)['lessons-56-variable']).toBe(false)
+    assertRejectedUnchanged(session, () => session.takeAction(0, 'lessons-56-variable'))
+    const lastAction = session.takeAction(0, 'day-laborer')
+    const scored = autoAdvanceRoundEnd(session, { initialResponse: lastAction })
+    expect(scored.state.gameOver).toBe(true)
+    expect(bonusScore(scored, LANTERN)).toBe(-3)
   })
 
   it('cannot be played when the player already has another occupation', () => {
