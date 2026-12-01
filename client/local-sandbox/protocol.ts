@@ -3,6 +3,7 @@
  * local-sandbox engine worker. See wayfinder T1 (#606) for the design notes.
  */
 import type { CardEdition, ClassicAdmissionErrorCode, ClassicPoolShortfall } from '../../shared/contract/card-edition'
+import type { OutcomeRehearsalCommand, OutcomeRehearsalUpdate } from '../../shared/contract/protocol/outcome-rehearsal'
 import type { GameSyncPayload } from '../../shared/contract/protocol/game.ts'
 import type { PersistedSessionSnapshot } from '../../shared/session/serialization.ts'
 import type { SyncPayloadMode } from '../../shared/session/sync-payload.ts'
@@ -48,13 +49,22 @@ export type PersistedLocalGame = {
   serializedState: PersistedSessionSnapshot
 }
 
+export type LocalRehearsalInput = { type: 'startOutcomeRehearsal'; offerId: string } | OutcomeRehearsalCommand
+export type LocalSnapshot = {
+  payload: GameSyncPayload
+  persist: PersistedLocalGame
+  rehearsalOffer?: { playerIndex: number; offerId: string }
+}
+
 export type LocalSandboxRequest =
   | { id: number; kind: 'init'; config: LocalGameConfig; viewer: ViewerSpec }
   | { id: number; kind: 'restore'; persisted: PersistedLocalGame; viewer: ViewerSpec }
+  | { id: number; kind: 'rehearse'; playerIndex: number; input: LocalRehearsalInput; viewer: ViewerSpec }
   | { id: number; kind: 'call'; method: string; args: unknown[]; viewer: ViewerSpec }
 
 export type LocalSandboxResponse =
   | { kind: 'ready'; origin?: string }
-  | { kind: 'result'; id: number; ok: true; payload: GameSyncPayload; persist: PersistedLocalGame }
+  | ({ kind: 'result'; id: number; ok: true } & LocalSnapshot)
+  | { kind: 'result'; id: number; ok: true; update: OutcomeRehearsalUpdate }
   | { kind: 'result'; id: number; ok: true; raw: unknown }
   | { kind: 'result'; id: number; ok: false; error: string; code?: ClassicAdmissionErrorCode; shortfall?: ClassicPoolShortfall }

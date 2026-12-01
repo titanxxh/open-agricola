@@ -11,13 +11,15 @@
  */
 import { parseFenceSelectionQuote } from '../../shared/contract/protocol/farm-selection'
 import type { FenceSelectionPayload, FenceSelectionQuote, GameSyncPayload } from '../../shared/contract/protocol/game.ts'
+import type { OutcomeRehearsalCommand, OutcomeRehearsalUpdate } from '../../shared/contract/protocol/outcome-rehearsal'
 import type { DraftPickPayload } from '../../shared/draft/types'
 import type { SoloHandSelectionSubmission } from '../../shared/contract/solo-hand-selection'
 import type { ParentSelectionSubmission, PlayerPreferences } from '../../shared/contract/types'
 import type { MoorSpecialActionId } from '../../shared/moor/types'
-import type { GameTransport, SnapshotListener, ValidateResult } from '../services/gameTransport.ts'
+import type { GameTransport, RehearsalOfferListener, SnapshotListener, ValidateResult } from '../services/gameTransport.ts'
 import type {
   LocalGameConfig,
+  LocalRehearsalInput,
   LocalSandboxRequest,
   LocalSandboxResponse,
   PersistedLocalGame,
@@ -63,6 +65,7 @@ export class LocalGameTransport implements GameTransport {
   private reqCounter = 0
   private lastPersist: PersistedLocalGame | null = null
   private listeners = new Set<SnapshotListener>()
+  private rehearsalOfferListeners = new Set<RehearsalOfferListener>()
   private viewer: ViewerSpec
   private recovering = false
   private destroyed = false
@@ -93,6 +96,7 @@ export class LocalGameTransport implements GameTransport {
 
   setViewer(viewer: ViewerSpec): void {
     this.viewer = viewer
+    this.rehearsalOfferListeners.forEach(listener => listener(null))
   }
 
   getState() { return this.call('getState', [], false) }
@@ -139,6 +143,30 @@ export class LocalGameTransport implements GameTransport {
     return this.call('parentSubmit', [playerIndex, selection])
   }
 
+  onOutcomeRehearsalOffer(listener: RehearsalOfferListener): () => void {
+    this.rehearsalOfferListeners.add(listener)
+    return () => { this.rehearsalOfferListeners.delete(listener) }
+  }
+
+  startOutcomeRehearsal(playerIndex: number, offerId: string): Promise<OutcomeRehearsalUpdate> {
+    return this.rehearse(playerIndex, { type: 'startOutcomeRehearsal', offerId })
+  }
+
+  applyOutcomeRehearsalCommand(playerIndex: number, rehearsalId: string, command: OutcomeRehearsalCommand['command']): Promise<OutcomeRehearsalUpdate> {
+    return this.rehearse(playerIndex, { type: 'outcomeRehearsal', rehearsalId, command })
+  }
+
+  private rehearse(playerIndex: number, input: LocalRehearsalInput): Promise<OutcomeRehearsalUpdate> {
+    return this.guardMutation(async () => {
+      const viewer = this.viewer
+      const response = await this.request({ kind: 'rehearse', playerIndex, input, viewer })
+      if ('update' in response) return viewer === this.viewer ? response.update : { status: 'rejected' }
+      // Only a completed real draw produces a new authoritative snapshot.
+      this.accept(response)
+      return { status: 'completed' }
+    })
+  }
+
   async quoteFenceSelection(playerIndex: number, requestKey: string, payload: FenceSelectionPayload): Promise<FenceSelectionQuote> {
     const response = await this.request({ kind: 'call', method: 'quoteFenceSelection',
       args: [playerIndex, requestKey, payload], viewer: this.viewer })
@@ -164,33 +192,33 @@ export class LocalGameTransport implements GameTransport {
     this.destroyed = true
     this.rejectAllPending(new Error('transport destroyed'))
     this.listeners.clear()
+    this.rehearsalOfferListeners.clear()
     this.worker?.terminate()
     this.worker = null
   }
 
   private async call(method: string, args: unknown[], guard = true): Promise<GameSyncPayload> {
-    // Serialize mutating commands (match the HTTP transport's in-flight guard):
-    // a double-click must not post two commands that resolve against different
-    // states. Reads (getState) pass guard=false and stay concurrent.
-    if (guard && this.inflight) {
-      return Promise.reject(new Error('request already in flight'))
-    }
-    if (guard) this.inflight = true
-    try {
+    const dispatch = async () => {
       const response = await this.request({ kind: 'call', method, args, viewer: this.viewer })
-      return this.accept(response)
-    } finally {
-      if (guard) this.inflight = false
+      return this.accept(response, guard)
     }
+    return guard ? this.guardMutation(dispatch) : dispatch()
   }
 
-  private accept(response: LocalSandboxResponse & { ok: true }): GameSyncPayload {
+  private async guardMutation<T>(operation: () => Promise<T>): Promise<T> {
+    if (this.inflight) throw new Error('request already in flight')
+    this.inflight = true
+    try { return await operation() } finally { this.inflight = false }
+  }
+
+  private accept(response: LocalSandboxResponse & { ok: true }, changed = true): GameSyncPayload {
     if (!('payload' in response)) {
       throw new Error('local sandbox returned no payload')
     }
     this.lastPersist = response.persist
     this.opts.onPersist?.(response.persist)
     this.emit(response.payload)
+    if (changed) this.rehearsalOfferListeners.forEach(listener => listener(response.rehearsalOffer ?? null))
     return response.payload
   }
 
@@ -247,7 +275,8 @@ export class LocalGameTransport implements GameTransport {
   private request(
     request: Omit<Extract<LocalSandboxRequest, { kind: 'init' }>, 'id'>
       | Omit<Extract<LocalSandboxRequest, { kind: 'restore' }>, 'id'>
-      | Omit<Extract<LocalSandboxRequest, { kind: 'call' }>, 'id'>,
+      | Omit<Extract<LocalSandboxRequest, { kind: 'call' }>, 'id'>
+      | Omit<Extract<LocalSandboxRequest, { kind: 'rehearse' }>, 'id'>,
   ): Promise<LocalSandboxResponse & { ok: true }> {
     if (this.destroyed) return Promise.reject(new Error('transport destroyed'))
     if (this.recovering) return Promise.reject(new Error('local sandbox is recovering'))
@@ -278,6 +307,7 @@ export class LocalGameTransport implements GameTransport {
   private async recoverFromTimeout(timedOutId: number): Promise<void> {
     if (this.destroyed || this.recovering) return
     this.recovering = true
+    this.rehearsalOfferListeners.forEach(listener => listener(null))
     const error = 'local sandbox timed out'
     this.rejectAllPending(new Error(error))
     this.worker?.terminate()

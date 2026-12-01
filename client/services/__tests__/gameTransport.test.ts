@@ -244,6 +244,33 @@ describe('WsGameTransport request correlation', () => {
     transport.destroy()
   })
 
+  it('accepts only private replies for the requested seat and version, including the final committed draw', async () => {
+    const { WsGameTransport } = await import('../gameTransport')
+    const transport = new WsGameTransport('ws://test', 'room-1', 0, { route: false })
+    try {
+      await transport.connect()
+      const socket = FakeWebSocket.instances[0]!
+      const real = buildEnvelope('initial', 4)
+      socket.emit(real)
+      const event = { type: 'outcomeRehearsalUpdate', roomId: real.roomId, version: real.version, playerIndex: 0 }
+      const active = { status: 'active', id: 'run', position: 1, total: 3, candidate: 'D162_ClayFirer', response: real.payload }
+      for (const mismatch of [{ playerIndex: 1 }, { roomId: 'other' }, { version: 3 }]) {
+        const pending = transport.startOutcomeRehearsal(0, 'old-offer')
+        socket.emit({ ...event, ...mismatch, requestId: socket.sent.at(-1)!.requestId, update: active })
+        expect(await pending).toEqual({ status: 'rejected' })
+      }
+      const snapshots = vi.fn()
+      transport.onSnapshot(snapshots)
+      const final = transport.applyOutcomeRehearsalCommand(0, 'last-run', { type: 'choice', value: 'play' })
+      const requestId = String(socket.sent.at(-1)!.requestId)
+      socket.emit(buildEnvelope(requestId, 5))
+      socket.emit({ ...event, requestId, version: 5, update: { status: 'completed' } })
+      expect(await final).toEqual({ status: 'completed' })
+      expect(snapshots).toHaveBeenCalledTimes(1)
+      expect(snapshots.mock.calls[0]?.[0]?.historyLength).toBe(5)
+    } finally { transport.destroy() }
+  })
+
   it('sends request ids and only resolves the matching pending command', async () => {
     const { WsGameTransport } = await import('../gameTransport')
     const transport = new WsGameTransport('ws://test', undefined, undefined, { route: false })

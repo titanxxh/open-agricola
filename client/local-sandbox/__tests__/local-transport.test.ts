@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { createPaperKnifeSelection, paperKnifeCandidates } from '../../../server/__tests__/_helpers/outcome-rehearsal-fixture'
+import { serializeSessionSnapshot } from '../../../shared/session/serialization'
+import type { RehearsalOffer } from '../../services/gameTransport'
 import { LocalGameTransport } from '../local-transport.ts'
 import type { GameSyncPayload } from '../../../shared/contract/protocol/game.ts'
 import { FakeWorker } from './fake-worker.ts'
@@ -54,6 +57,57 @@ describe('LocalGameTransport', () => {
       transports.forEach(transport => transport.destroy())
       setActiveCardRegistry(previous)
     }
+  })
+
+  it('keeps local rehearsal previews in the worker and persists only the real draw', async () => {
+    const candidates = [...paperKnifeCandidates.slice(0, 2), 'C121_ClayKneader']
+    const selection = createPaperKnifeSelection(4233, candidates)
+    const persisted = {
+      schemaVersion: 1, config: CONFIG, serializedState: serializeSessionSnapshot(selection.state, selection),
+    }
+    selection.dispose()
+    const saves = vi.fn()
+    const snapshots = vi.fn()
+    const offers: RehearsalOffer[] = []
+    const transport = new LocalGameTransport(CONFIG, {
+      viewer: { mode: 'viewer', visiblePlayerIds: ['p1'] }, workerFactory: () => new FakeWorker(), onPersist: saves,
+    })
+    transport.onSnapshot(snapshots)
+    transport.onOutcomeRehearsalOffer(offer => { if (offer) offers.push(offer) })
+    try {
+      await transport.startFromPersisted(persisted)
+      expect(await transport.commitSelection(0, { cardIds: candidates })).toMatchObject({
+        ok: false, error: 'protectedObservationRejected',
+      })
+      expect(offers).toEqual([{ playerIndex: 0, offerId: expect.any(String) }])
+      const offer = offers[0]!
+      saves.mockClear()
+      snapshots.mockClear()
+      let result = await transport.startOutcomeRehearsal(0, offer.offerId)
+      expect(result).toMatchObject({ status: 'active', position: 1 })
+      if (result.status !== 'active') throw new Error('Expected active rehearsal')
+      expect(await transport.applyOutcomeRehearsalCommand(1, result.id, { type: 'abandon' })).toEqual({ status: 'rejected' })
+      const abandoned = await transport.applyOutcomeRehearsalCommand(0, result.id, { type: 'abandon' })
+      expect(abandoned).toMatchObject({ status: 'abandoned', offerId: expect.any(String) })
+      if (abandoned.status !== 'abandoned' || !abandoned.offerId) throw new Error('Expected replacement offer')
+      expect(await transport.startOutcomeRehearsal(0, offer.offerId)).toEqual({ status: 'rejected' })
+      result = await transport.startOutcomeRehearsal(0, abandoned.offerId)
+      for (const candidate of candidates) {
+        expect(result).toMatchObject({ status: 'active', candidate })
+        if (result.status !== 'active') throw new Error('Expected active rehearsal')
+        const interaction = result.response.interaction
+        if (interaction.stateId !== 'wait' || interaction.request.kind !== 'choice') throw new Error('Expected play choice')
+        const play = interaction.request.options.find(option => option.sourceCard === 'A003_PaperKnife' && option.value !== '__skip__')
+        if (!play) throw new Error('Expected A003_PaperKnife choice')
+        expect(saves).not.toHaveBeenCalled()
+        expect(snapshots).not.toHaveBeenCalled()
+        result = await transport.applyOutcomeRehearsalCommand(0, result.id, { type: 'choice', value: play.value })
+      }
+      expect(result).toEqual({ status: 'completed' })
+      expect(saves).toHaveBeenCalledTimes(1)
+      expect(snapshots).toHaveBeenCalledTimes(1)
+      expect(snapshots.mock.calls[0]![0].state.players[0].houseType).toBe('clay')
+    } finally { transport.destroy() }
   })
 
   it('quotes a fence draft through the worker without publishing or persisting a new snapshot', async () => {
