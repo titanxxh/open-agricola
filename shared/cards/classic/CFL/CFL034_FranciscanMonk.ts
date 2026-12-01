@@ -22,11 +22,9 @@ registerAdHocAction({
   roundAvailable: 1,
   gainPerRound: {},
   canBeExecutedByPlayer: canExchange,
-  execute: ({ player }) => ({
-    type: 'request',
-    promptKey: 'ui.interactionDiscardFromHand',
-    request: { kind: 'choice', options: player.minorHand.map(id => cardIdentityChoice(id, 'minor')) },
-  }),
+  choicePromptKey: 'ui.interactionDiscardFromHand',
+  getBaseChoiceOptions: ({ player }) => player.minorHand.map(id => cardIdentityChoice(id, 'minor')),
+  execute: () => ({ type: 'fail', errorKey: 'log.actionFail' }),
   resolveChoice: ({ state, player, emitPrivateEvent }, choice) => {
     const index = player.minorHand.indexOf(choice)
     if (index < 0 || !canExchange(state, player)) {
@@ -75,8 +73,9 @@ export const CFL034_FranciscanMonk = defineOccupationCard({
           labelKey: 'cards.CFL034_FranciscanMonk.exchange',
           flow: { type: 'seq', children: [
             { type: 'leaf', actionId: DISCARD, sourceCard: CARD_ID },
-            { type: 'leaf', actionId: 'draw-ordinary-cards', actionContext: draw, sourceCard: CARD_ID },
+            // A mandatory leaf after the disclosure would close the pre-scoring window.
             { type: 'leaf', actionId: PROTECT_DRAW, sourceCard: CARD_ID },
+            { type: 'leaf', actionId: 'draw-ordinary-cards', actionContext: draw, sourceCard: CARD_ID },
           ] },
         }
       },
