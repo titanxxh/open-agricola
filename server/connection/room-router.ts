@@ -1,5 +1,6 @@
 import { addRoomSpectator, isRoomSpectator, removeRoomSpectator } from '../game/room-spectators'
 import { isPublicSpectatableRoom } from '../game/room'
+import type { OutcomeRehearsalCommand, OutcomeRehearsalUpdate } from '../../shared/contract/protocol/outcome-rehearsal'
 import type { FenceSelectionQuote } from '../../shared/contract/protocol/game'
 import { parseCommitSelectionPayload } from '../../shared/contract/protocol/commit-selection'
 import { playerColorOptions } from '../../shared/contract/state-constants'
@@ -212,6 +213,28 @@ const persistResponseReceipt = async (ctx: ConnectionCtx, room: Room, response: 
   await ctx.commands.db.transaction(async () => { await ctx.commands!.complete(ctx.activeCommand!.request, outcome) })()
 }
 
+// The real transition records the retried submission with its normal replay intent.
+// Only this connection may drive its private forks, even if another socket takes the seat.
+const rehearsalOwners = new WeakMap<Room['session'], {
+  ws: ConnectionCtx['ws']
+  seat: number
+  command: ClientCommand
+  cause: StateUpdateCause
+}>()
+
+function releaseRehearsal(room: Room, ws: ConnectionCtx['ws']): void {
+  const owner = rehearsalOwners.get(room.session)
+  if (owner?.ws !== ws) return
+  room.session.resetOutcomeRehearsal(owner.seat)
+  rehearsalOwners.delete(room.session)
+}
+
+function sendRehearsalUpdate(ctx: ConnectionCtx, room: Room, playerIndex: number, update: OutcomeRehearsalUpdate, requestId?: string) {
+  return ctx.broadcaster.sendRoomEvent(ctx.ws, room, {
+    type: 'outcomeRehearsalUpdate', roomId: room.id, version: room.version, playerIndex, requestId, update,
+  })
+}
+
 const publishCommandResponse = async (
   ctx: ConnectionCtx,
   room: Room,
@@ -220,6 +243,7 @@ const publishCommandResponse = async (
   cause: StateUpdateCause,
   /** The executing seat, which may differ from the connection's primary seat. */
   seat: number = ctx.currentPlayerIndex,
+  onCommitted?: () => void | Promise<void>,
 ): Promise<Awaited<void | Promise<void>>> => {
   const finishObservation = captureCommandOutcome()
   if (!response.ok) commandOutcome('rule_rejected')
@@ -248,6 +272,14 @@ const publishCommandResponse = async (
       command.requestId,
       requesterResponse,
     )
+    if (response.error === 'protectedObservationRejected') {
+      const offer = room.session.getOutcomeRehearsalOffer(seat)
+      if (offer) {
+        rehearsalOwners.set(room.session, { ws: ctx.ws, seat, command, cause })
+        await sendRehearsalUpdate(ctx, room, seat, { status: 'offered', offerId: offer.id }, command.requestId)
+      }
+    }
+    await onCommitted?.()
   }
   const result = (await measure('commit', () => ctx.committer!.commit(
     room,
@@ -278,9 +310,14 @@ const publishCommandResponse = async (
       return
     }
     return new Promise((resolve) => {
-      if (!ctx.committer?.waitUntilReady(room.id, error => { finishObservation(error ? 'blocked' : response.ok ? 'committed' : 'rule_rejected'); resolve() })) {
-        finishObservation(ctx.committer?.isBlocked(room.id) || !ctx.committer?.hasReplay(room.id) ? 'blocked' : response.ok ? 'committed' : 'rule_rejected')
+      const finish = (error?: string) => {
+        finishObservation(error ? 'blocked' : response.ok ? 'committed' : 'rule_rejected')
+        // Private requests have no receipt to settle their promise when a retry fails permanently.
+        if (error && !ctx.activeCommand) sendCommandError(ctx, error, command.requestId)
         resolve()
+      }
+      if (!ctx.committer!.waitUntilReady(room.id, finish)) {
+        finish(ctx.committer!.blockedError(room.id) ?? (ctx.committer!.hasReplay(room.id) ? undefined : 'room recording is unavailable'))
       }
     })
   }
@@ -450,6 +487,7 @@ async function handleAuth(ctx: ConnectionCtx, msg: Extract<ClientCommand, { type
 
 const detachPreviousRoom = async (ctx: ConnectionCtx, next: Room, previous = ctx.currentRoom): Promise<void> => {
   if (!previous || previous === next) return
+  releaseRehearsal(previous, ctx.ws)
   if (removeRoomSpectator(previous, ctx.ws)) return
   const player = previous.players.find(candidate => candidate.ws === ctx.ws)
   removePlayerFromRoom(previous, ctx.ws)
@@ -815,6 +853,7 @@ async function handleJoinRoom(ctx: ConnectionCtx, msg: Extract<ClientCommand, { 
   }
   const publishSeatReplacement = (): void => {
     if (replacedPlayer && replacedPlayer.ws !== ctx.ws) {
+      releaseRehearsal(room, replacedPlayer.ws)
       ctx.broadcaster.sendTo(replacedPlayer.ws, {
         type: 'seat_replaced',
         roomId,
@@ -1092,6 +1131,57 @@ async function handleGetHistory(ctx: ConnectionCtx, msg: Extract<ClientCommand, 
     await ctx.broadcaster.sendRoomEvent(ctx.ws, room, { type: 'historyPage', roomId: room.id, requestId: msg.requestId, page })
   } catch (error) {
     sendCommandError(ctx, error instanceof Error ? error.message : String(error), msg.requestId, error instanceof HistoryProjectionChangedError ? 'history_projection_changed' : error instanceof HistoryBranchChangedError ? 'history_branch_changed' : undefined)
+  }
+}
+
+type RehearsalRequest = Extract<ClientCommand, { type: 'startOutcomeRehearsal' | 'outcomeRehearsal' }>
+
+function validatedRehearsalCommand(msg: Extract<RehearsalRequest, { type: 'outcomeRehearsal' }>): OutcomeRehearsalCommand | undefined {
+  const step = msg.command
+  switch (step?.type) {
+    case 'commitSelection':
+      try { return { ...msg, command: { type: step.type, payload: parseCommitSelectionPayload(step.payload) } } }
+      catch { return undefined }
+    case 'choice':
+      if (typeof step.value !== 'string' || (step.payload !== undefined &&
+          (!step.payload || typeof step.payload !== 'object' || Array.isArray(step.payload)))) return
+      return msg
+    case 'anytime':
+      return typeof step.actionId === 'string' ? msg : undefined
+    case 'undoStep':
+    case 'undoAction':
+    case 'abandon':
+      return msg
+  }
+}
+
+async function handleOutcomeRehearsal(ctx: ConnectionCtx, msg: RehearsalRequest): Promise<void> {
+  // Either a start or a step can finish the last candidate and publish a real draw.
+  const room = requireWritableRoom(ctx, msg.requestId)
+  if (!room || !assertOwnSeat(ctx, msg.playerIndex, msg.requestId)) return
+  const { playerIndex, requestId } = msg
+  const send = (update: OutcomeRehearsalUpdate) => sendRehearsalUpdate(ctx, room, playerIndex, update, requestId)
+  const owner = rehearsalOwners.get(room.session)
+  if (msg.expectedVersion !== room.version || owner?.ws !== ctx.ws || owner.seat !== playerIndex) {
+    await send({ status: 'rejected' })
+    return
+  }
+  const result = measureRule('native', () => {
+    if (msg.type === 'startOutcomeRehearsal') return room.session.startOutcomeRehearsal(playerIndex, msg.offerId)
+    const command = validatedRehearsalCommand(msg)
+    return command ? room.session.applyOutcomeRehearsalCommand(playerIndex, command) : { status: 'rejected' as const }
+  })
+  if (result.status === 'completed') {
+    rehearsalOwners.delete(room.session)
+    await publishCommandResponse(ctx, room, result.response, { ...owner.command, requestId }, owner.cause, playerIndex,
+      () => send({ status: 'completed' }))
+  } else if (result.status === 'failed' || result.status === 'abandoned') {
+    const offer = room.session.getOutcomeRehearsalOffer(playerIndex)
+    await send({ ...result, ...(offer ? { offerId: offer.id } : {}) })
+  } else if (result.status === 'active') {
+    await send(result)
+  } else {
+    await send({ status: 'rejected' })
   }
 }
 
@@ -1570,6 +1660,8 @@ const handlers: { [K in ClientCommand['type']]: Handler<Extract<ClientCommand, {
   getState: handleGetState,
   getHistory: handleGetHistory,
   quoteFenceSelection: handleFenceQuote,
+  startOutcomeRehearsal: handleOutcomeRehearsal,
+  outcomeRehearsal: handleOutcomeRehearsal,
   action: handleAction,
   specialAction: handleSpecialAction,
   choice: handleChoice,
@@ -1633,7 +1725,7 @@ async function dispatchCommand(ctx: ConnectionCtx, msg: ClientCommand): Promise<
       if (isRoomSpectator(ctx.currentRoom, ctx.ws) && !['auth', 'joinRoom', 'spectateRoom', 'getState', 'getHistory', 'getCommandScope', 'getCommandReceipt'].includes(msg.type)) {
         sendCommandError(ctx, 'Spectators cannot issue game commands', msg.requestId); return
       }
-      const writes = !['auth', 'joinRoom', 'spectateRoom', 'getState', 'getHistory', 'quoteFenceSelection', 'getCommandScope', 'getCommandReceipt', 'getGameEndProposal'].includes(msg.type)
+      const writes = !['auth', 'joinRoom', 'spectateRoom', 'getState', 'getHistory', 'quoteFenceSelection', 'startOutcomeRehearsal', 'outcomeRehearsal', 'getCommandScope', 'getCommandReceipt', 'getGameEndProposal'].includes(msg.type)
       if (writes) {
         if (!commands || !msg.commandContext) throw new CommandError('command_identity_required', 'A stable command identity is required')
         const targetRoomId = msg.type === 'createRoom' ? null : msg.commandContext.roomId ?? null
@@ -1724,7 +1816,10 @@ export async function finishConnection(ctx: ConnectionCtx, work: () => void | Pr
     await waitForConnection(ctx)
     const room = ctx.currentRoom
     if (!room) { await work(); return }
-    const queued = () => enqueueRoomTask(room, work)
+    const queued = () => enqueueRoomTask(room, () => {
+      releaseRehearsal(room, ctx.ws)
+      return work()
+    })
     if (ctx.authority) await ctx.authority.withRooms([room.id], queued)
     else await queued()
   }

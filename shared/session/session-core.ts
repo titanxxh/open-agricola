@@ -1,4 +1,5 @@
-import { OutcomeRehearsal, rehearsalBoundaryKey, type OutcomeRehearsalCommand, type RehearsalBoundary, type RehearsalPath, type RehearsalStep } from './outcome-rehearsal'
+import { OutcomeRehearsal, rehearsalBoundaryKey, type RehearsalBoundary, type RehearsalPath } from './outcome-rehearsal'
+import type { OutcomeRehearsalCommand, RehearsalStep } from '../contract/protocol/outcome-rehearsal'
 import { buildSyncPayload } from './sync-payload'
 import { drawCardPick, readCachedCardPick, withRehearsedCardPick } from '../cards/helpers/card-random'
 import { constructFarmSelection } from '../actions/effects/construct'
