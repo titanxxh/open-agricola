@@ -137,6 +137,24 @@ const pushAnimation = (
   pushUnique(animations, seen, animationKey(normalized), normalized)
 }
 
+const paymentText = (event: Extract<GameEvent, { type: 'resource.paid' }>, locale: Locale): string => {
+  const sources = event.paymentSources
+  if (!sources?.some(({ from }) => from.kind === 'card' || from.kind === 'actionSpace')) {
+    return resourceText(event.resources, locale)
+  }
+  return sources.flatMap(({ from, resources }) => {
+    const goods = resourceText(resources, locale)
+    if (!goods) return []
+    if (from.kind === 'card') return [`${goods} (${cardName(locale, from.cardId)})`]
+    if (from.kind === 'actionSpace') return [`${goods} (${actionName(locale, from.spaceId)})`]
+    if (from.kind === 'player') {
+      const seat = /^p([1-9]\d*)$/.exec(from.playerId)
+      if (seat) return [`${goods} (${t(locale, 'ui.defaultPlayerName', { number: seat[1] })})`]
+    }
+    return [goods]
+  }).join(t(locale, 'ui.publicEvents.resourceSeparator'))
+}
+
 const messageForPublicEvent = (event: GameEvent, locale: Locale): PublicEventNotification | null => {
   if (event.type === 'resource.exchanged') {
     const paid = resourceText(positiveResources(event.paid), locale)
@@ -148,9 +166,8 @@ const messageForPublicEvent = (event: GameEvent, locale: Locale): PublicEventNot
     }
   }
   if (event.type === 'resource.paid') {
-    const resources = positiveResources(event.resources)
-    if (Object.keys(resources).length === 0) return null
-    const paid = resourceText(resources, locale)
+    const paid = paymentText(event, locale)
+    if (!paid) return null
     return {
       id: event.id,
       kind: 'payment',

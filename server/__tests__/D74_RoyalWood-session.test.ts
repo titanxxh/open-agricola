@@ -2,6 +2,7 @@ import { createWorkSession } from './_helpers/session-fixtures'
 import { describe, expect, it, afterEach } from 'vitest'
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
 import { setWorkersAtHome } from '../../shared/domain/player'
+import { getStoredResource } from '../../shared/cards/helpers/card-storage'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import { resolveTriggerIfPresent } from './_helpers/trigger-select'
 import { playImprovement } from './_helpers/card-play-lifecycle'
@@ -137,6 +138,53 @@ describe('D074 Royal Wood parity', () => {
     expect(response.state.players[0]!.minorPlayed).toContain(TWO_WOOD_MINOR)
     expect(response.state.players[0]!.resources.wood).toBe(1)
     expect(response.state.players[0]!.cardStates[CARD_ID]?.extraData?.woodSpent ?? 0).toBe(0)
+  })
+
+  it('refunds one wood when the two wood for a minor improvement come from a card', ({ onTestFinished }) => {
+    const stock = 'Test_StoredWood'
+    const session = createWorkSession({
+      cardImpls: {
+        [stock]: {
+          listeners: [{
+            id: 'stored-wood-for-improvements',
+            cardIds: [stock],
+            actions: ['improvement'],
+            phases: ['computeCosts'],
+            handler: ({ player }) => ({
+              paymentResourceProviders: [{
+                key: `${stock}:wood`,
+                sourceCard: stock,
+                available: getStoredResource(player, stock, 'wood'),
+                covers: [{ resource: 'wood', costAmount: 1, paymentAmount: 1 }],
+                consume: { type: 'cardCounter', playerId: player.id, cardId: stock, resource: 'wood' },
+              }],
+            }),
+          }],
+        },
+      },
+      configure: state => {
+        const owner = state.players[0]!
+        owner.minorPlayed = [CARD_ID, stock]
+        owner.minorHand = [TWO_WOOD_MINOR, FILLER]
+        owner.resources.wood = 0
+        owner.cardStates[stock] = { counters: { wood: 2 } }
+      },
+    })
+    onTestFinished(() => session.dispose())
+
+    const response = finishRoyalTrigger(session, playMinor(session, TWO_WOOD_MINOR))
+    const owner = response.state.players[0]!
+    expect(response.ok, response.error).toBe(true)
+    expect(owner.minorPlayed).toContain(TWO_WOOD_MINOR)
+    expect(getStoredResource(owner, stock, 'wood')).toBe(0)
+    expect(owner.resources.wood).toBe(1)
+    expect(response.state.events).toContainEqual(expect.objectContaining({
+      type: 'resource.paid', paymentFor: 'minor-improvement',
+      paymentSources: [{ from: { kind: 'card', playerId: owner.id, cardId: stock }, resources: { wood: 2 } }],
+    }))
+    expect(response.state.events).toContainEqual(expect.objectContaining({
+      type: 'resource.moved', sourceCardId: CARD_ID, resources: { wood: 1 },
+    }))
   })
 
   it('D074 S5: five wood paid for a Farm Expansion room returns two wood at turn end', () => {

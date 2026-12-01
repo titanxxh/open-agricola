@@ -1072,6 +1072,25 @@ describe('payAction', () => {
     expect(readCardResourceStats(enabledPlayer, 'B082_ValueAssets')?.paid).toEqual({ food: 1 })
   })
 
+  it('counts personal and card-stock food as food in the paying effect’s stats', () => {
+    const player = createMockPlayer({ food: 1 })
+    const stock = 'Test_StoredFood'
+    player.cardStates = { [stock]: { counters: { food: 1 } } }
+    const cost: ComplexCost = {
+      fee: { food: 2 },
+      paymentResourceProviders: [{
+        key: 'Test_StoredFood:food', sourceCard: stock, available: 1,
+        covers: [{ resource: 'food', costAmount: 1, paymentAmount: 1 }],
+        consume: { type: 'cardCounter', playerId: player.id, cardId: stock, resource: 'food' },
+      }],
+    }
+    const { result } = callPay(player, { cost }, { sourceCard: 'Test_PaidEffect' })
+
+    expect(result.type).toBe('ok')
+    expect(readCardResourceStats(player, 'Test_PaidEffect')?.paid).toEqual({ food: 2 })
+    expect(readCardResourceStats(player, stock)).toBeUndefined()
+  })
+
   it('records selected card-purchase candidate attribution without source-card PAID stats', () => {
     const player = createMockPlayer({ wood: 3, food: 1 })
     const cost: ComplexCost = {
