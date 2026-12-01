@@ -1,3 +1,4 @@
+import { loadTestCardImpls } from './_helpers/session-fixtures'
 import { createPartialTakeFromSpaceLeaf } from '../../shared/cards/helpers/partial-take'
 import { getAvailableStableSupplyCount } from '../../shared/domain/supply-tokens'
 import { describe, expect, it } from 'vitest'
@@ -10,6 +11,7 @@ import {
   wmId as id,
   wmOk,
   wmPayment,
+  wmRestore,
   wmSession
 } from './_helpers/classic-wm-session'
 
@@ -115,6 +117,39 @@ describe('WM farm construction and collection reactions', () => {
     expect(response.state.actionSpaces.find(space => space.id === 'clay-pit')!.resources.clay).toBe(left)
     expect(response.state.actionSpaces.find(space => space.id === host)!.resources.clay).toBe(0)
     expect(sessionOptions(response).some(option => option.sourceCard === id(24))).toBe(false)
+  })
+
+  it('restores the original pile through a paused nested collection and clears it before offering the exchange', () => {
+    const refill = '__test_refill_after_collect__'
+    let session = wmSession([24], state => {
+      state.round = 9
+      state.players[0]!.minorPlayed = [refill]
+      state.actionSpaces.find(space => space.id === 'clay-pit')!.resources.clay = 3
+    })
+    const install = () => loadTestCardImpls(session, { [refill]: { listeners: [{
+      id: refill, cardIds: [refill], actions: ['collect'], phases: ['immediatelyAfter'], mandatory: true,
+      handler: context => {
+        if (context.actionContext?.spaceId) return
+        return { flow: { type: 'seq', optional: true, children: [
+          { type: 'leaf', actionId: 'special-effect', sourceCard: refill, choiceLabelKey: 'actions.collect.name',
+            params: { kind: 'add-resource-to-space', resource: 'clay', amount: 3, spaceId: 'clay-pit' } },
+          createPartialTakeFromSpaceLeaf({ sourceCard: refill, spaceId: 'clay-pit', resource: 'clay' }),
+        ] } }
+      },
+    }] } })
+    install()
+    const refillChoice = wmOk(session.takeAction(0, 'clay-pit'))
+    expect(refillChoice.state.players[0]!.cardStates[id(24)]?.extraData?.['clayAtCollectEntry:clay-pit']).toEqual([3])
+    expect(sessionOptions(refillChoice).some(option => option.sourceCard === refill)).toBe(true)
+    session = wmRestore(session)
+    install()
+    const gemHunterChoice = wmAction(session, session.getState(), 'actions.collect.name')
+    expect(gemHunterChoice.state.players[0]!.resources).toMatchObject({ clay: 4, stone: 1 })
+    expect(gemHunterChoice.state.actionSpaces.find(space => space.id === 'clay-pit')!.resources.clay).toBe(2)
+    expect(gemHunterChoice.state.players[0]!.cardStates[id(24)]?.extraData?.['clayAtCollectEntry:clay-pit']).toBeNull()
+    const result = wmAction(session, gemHunterChoice, 'actions.return-to-space.name')
+    expect(result.state.players[0]!.resources).toMatchObject({ clay: 3, stone: 2 })
+    expect(result.state.actionSpaces.find(space => space.id === 'clay-pit')!.resources.clay).toBe(3)
   })
 
   it('neither card rewards a two-wood Forest collection', () => {
