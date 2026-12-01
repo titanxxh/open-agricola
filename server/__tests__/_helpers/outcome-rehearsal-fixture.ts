@@ -7,7 +7,7 @@ import { createWorkSession } from './session-fixtures'
 export const paperKnifeCandidates = ['D162_ClayFirer', 'D122_ClayCarrier', 'E105_Pioneer']
 
 /** Stop at the selection before A003_PaperKnife draws during a mandatory renovation. */
-export function createPaperKnifeSelection(seed = 4233) {
+export function createPaperKnifeSelection(seed = 4233, candidates = paperKnifeCandidates) {
   const session = createWorkSession({
     seed,
     configure(state) {
@@ -17,7 +17,7 @@ export function createPaperKnifeSelection(seed = 4233) {
       Object.assign(player.resources, { wood: 0, clay: 0, reed: 0, food: 5 })
       player.occupationPlayed = ['B145_BrushwoodCollector', 'D117_WoodExpert']
       player.minorPlayed = ['C028_TeachersDesk']
-      player.occupationHand = ['A096_TaskArtisan', ...paperKnifeCandidates]
+      player.occupationHand = ['A096_TaskArtisan', ...candidates]
       player.minorHand = ['A003_PaperKnife']
     },
   })
@@ -41,7 +41,7 @@ export function createPaperKnifeSelection(seed = 4233) {
     assert.equal(selection.interaction.sourceCard, 'A003_PaperKnife')
     assert.ok(selection.interaction.request.kind === 'selection')
     assert.equal(selection.interaction.request.selection?.kind, 'occupation-hand')
-    assert.deepEqual(selection.interaction.request.selection?.selectableCards, paperKnifeCandidates)
+    assert.deepEqual(selection.interaction.request.selection?.selectableCards, candidates)
     return session
   } catch (error) {
     session.dispose()
