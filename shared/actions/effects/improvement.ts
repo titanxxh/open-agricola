@@ -3,7 +3,7 @@ import type { ActionAvailabilityContext, ActionDefinition, ActionExecutionContex
 import { payAction } from './pay'
 import { MAX_DETAILED_CARD_CHOICES, readTrueAction } from '../helpers/card-choice'
 import { getMinorImprovement } from '../../cards/registry-display'
-import { CardPurchasePayment, PaymentSolver } from '../payment'
+import { CardPurchasePayment } from '../payment'
 import type { CardPurchasePreview } from '../payment'
 import { getMajorCard, majorCardDefinitions } from '../../cards/major'
 import { meetsCardPrerequisites } from '../../cards/helpers/prerequisites'
@@ -13,7 +13,8 @@ import { isMajorImprovementAvailable } from '../../cards/major/supply'
 import { buildInternalPayChild, paymentInfoFromPayResult, type PayChildOptions } from '../helpers/pay-child'
 import {
   canBuyImprovementChoice,
-  improvementChoicePolicy,
+  createImprovementChoiceQuery,
+  improvementExactCost,
   constrainedImprovementPreview,
   costActionCardId,
   canPlayMajor,
@@ -308,9 +309,6 @@ const purchaseActionCardId = (context: Pick<ActionExecutionContext, 'sourceCard'
     ? context.actionContext.purchaseActionCardId
     : context.sourceCard ?? context.space?.id ?? 'improvement'
 
-const improvementExactCost = (context?: { params?: Record<string, unknown>; actionContext?: Record<string, unknown> }) =>
-  PaymentSolver.readExactCost(context?.params) ?? PaymentSolver.readExactCost(context?.actionContext)
-
 /** `params.allowedPurchases` limits every candidate source: majors, hand minors and injected options. */
 export const readAllowedPurchases = (params: unknown): string[] | undefined => {
   const allowed = (params as { allowedPurchases?: unknown } | undefined)?.allowedPurchases
@@ -402,8 +400,8 @@ const improvementOptions = (context: ActionAvailabilityContext): ActionChoiceOpt
     if (kind === 'major' && !canPlayMajor(state, id, allowed)) continue
     if (kind === 'minor') {
       const minor = getMinorImprovement(id)
-      if (!isMinorImprovementEligibleForAction(minor, types, trueAction)
-        || !minor || !meetsCardPrerequisites(player, minor, state.round, state)) continue
+      if (!minor || !isMinorImprovementEligibleForAction(minor, types, trueAction)
+        || !meetsCardPrerequisites(player, minor, state.round, state)) continue
     }
     if (!kind) continue
     seen.add(option.value)
@@ -412,8 +410,10 @@ const improvementOptions = (context: ActionAvailabilityContext): ActionChoiceOpt
   return options
 }
 
-const improvementCandidates = (context: ActionAvailabilityContext) =>
-  improvementOptions(context).filter(option => canBuyImprovementChoice(context, option.value))
+const improvementCandidates = (context: ActionAvailabilityContext) => {
+  const { canBuy } = createImprovementChoiceQuery(context)
+  return improvementOptions(context).filter(option => canBuy(option.value))
+}
 
 const describeImprovementCandidates = (
   context: ActionExecutionContext,
@@ -451,11 +451,13 @@ export const improvementAction: ActionDefinition = {
   gainPerRound: {},
   canBeOfferedByPlayer: (state, player, context) => {
     const query = { ...context, state, player, actionHooks: context?.actionHooks }
-    return improvementOptions(query).some(option => !option.disabled && improvementChoicePolicy(query, parseImprovementChoice(option.value).id).doable)
+    const { policyFor } = createImprovementChoiceQuery(query)
+    return improvementOptions(query).some(option => !option.disabled && policyFor(parseImprovementChoice(option.value).id).doable)
   },
   canBeExecutedByPlayer: (state, player, context) => {
     const query = { ...context, state, player, actionHooks: context?.actionHooks }
-    return improvementOptions(query).some(option => !option.disabled && canBuyImprovementChoice(query, option.value))
+    const { canBuy } = createImprovementChoiceQuery(query)
+    return improvementOptions(query).some(option => !option.disabled && canBuy(option.value))
   },
   execute: ({ state, player, space, sourceCard, params, actionContext, actionHooks }) => {
     const types = readImprovementTypes({ params, actionContext })
@@ -482,7 +484,7 @@ export const improvementAction: ActionDefinition = {
     }
     if (!isAllowedPurchase(readAllowedPurchases(params), choice)
       || !canBuyImprovementChoice({ state, player, actionHooks, sourceCard, space, params, actionContext }, choice)) {
-      return { type: 'fail', errorKey: 'log.improvementFail' }
+      return { type: 'fail', errorKey: 'log.improvementFail', recoverable: true }
     }
     const internalChildren = buildImprovementInternalChildren(
       state,

@@ -128,15 +128,19 @@ describe('B176 Village Idiot', () => {
     expect(player.occupationHand).toContain('A174_MasterHora')
   })
 
-  it('vetoes an occupation-granting minor while leaving an ordinary minor playable at Meeting Place', () => {
+  it.each(['meeting-place', 'major-improvement'])('vetoes an occupation-granting minor while leaving an ordinary minor playable at %s', (space) => {
     const danceFloor = 'D025_WitchesDanceFloor'
     const woodPile = 'B004_WoodPile'
     const session = createWorkSession({ seed: 176, options: { playerCount: 5 }, configure(state) {
       state.players[0]!.occupationPlayed = [CARD_ID]
+      state.round = 7
       state.players[0]!.minorHand = [danceFloor, woodPile, 'B007_Wage']
     } })
     try {
-      let response = session.takeAction(0, 'meeting-place')
+      const availability = session.getCardAvailability(0)
+      expect(availability[`minor:${danceFloor}`]).toBe(false)
+      expect(availability[`minor:${woodPile}`]).toBe(true)
+      let response = session.takeAction(0, space)
       const branch = response.interaction.request.options?.find(option => option.value.startsWith('action-improvement-'))
       if (branch) response = choose(session, response, branch.value)
       const values = response.interaction.request.options?.map(option => option.value)

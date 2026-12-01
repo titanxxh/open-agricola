@@ -612,28 +612,39 @@ const makeDummySpace = (actionId: string): ActionSpace => ({
   available: true,
 } as unknown as ActionSpace)
 
-/** A candidate veto is final. Resource reserves are per-resource minima. */
-export function collectCardChoicePolicy(
-  context: Pick<CardListenerDispatchInput, 'state' | 'player' | 'actionHooks' | 'params' | 'actionContext' | 'sourceCard' | 'actionCardId' | 'extraData'> & {
-    actionId: 'improvement' | 'occupation'
-    choice: string
-    space?: ActionSpace
-  },
-) {
-  const results = runCardListeners({
-    ...context, space: context.space ?? makeDummySpace(context.actionId), phase: 'isDoable', doable: true,
-  })
-  let reserveResources: Partial<Resource> | undefined
-  for (const result of results) {
-    if (!result.reserveResources) continue
-    reserveResources ??= {}
-    for (const [key, amount] of Object.entries(result.reserveResources)) {
-      if (typeof amount !== 'number' || amount <= 0) continue
-      const resource = key as keyof Resource
-      reserveResources[resource] = Math.max(reserveResources[resource] ?? 0, amount)
+type CardChoicePolicyContext = Pick<CardListenerDispatchInput, 'state' | 'player' | 'actionHooks' | 'params' | 'actionContext' | 'sourceCard' | 'actionCardId' | 'extraData'> & {
+  actionId: 'improvement' | 'occupation'
+  space?: ActionSpace
+}
+
+/** Within one synchronous admission query, owners are fixed. Vetoes and reserves depend on the candidate. */
+export function createCardChoicePolicy(context: CardChoicePolicyContext) {
+  const base = { ...context, space: context.space ?? makeDummySpace(context.actionId), phase: 'isDoable' as const, doable: true }
+  let matched: MatchedCardListener[] | undefined
+  return (choice: string) => {
+    matched ??= getMatchingListeners(base)
+    if (matched.length === 0) return { doable: true, reserveResources: undefined }
+    const invocation = { ...base, choice }
+    let doable = true
+    let reserveResources: Partial<Resource> | undefined
+    for (const entry of matched) {
+      const result = executeCardListener(entry.registration, invocation, listenerOwnerOptions(entry))
+      if (!result) continue
+      if (result.doable === false) doable = false
+      if (!result.reserveResources) continue
+      reserveResources ??= {}
+      for (const [key, amount] of Object.entries(result.reserveResources)) {
+        if (typeof amount !== 'number' || amount <= 0) continue
+        const resource = key as keyof Resource
+        reserveResources[resource] = Math.max(reserveResources[resource] ?? 0, amount)
+      }
     }
+    return { doable, reserveResources }
   }
-  return { doable: !results.some(result => result.doable === false), reserveResources }
+}
+
+export function collectCardChoicePolicy(context: CardChoicePolicyContext & { choice: string }) {
+  return createCardChoicePolicy(context)(context.choice)
 }
 
 /**
