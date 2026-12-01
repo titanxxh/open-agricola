@@ -25,6 +25,7 @@ B072 把种在牧场里的作物单独存储。当前主线中，同一玩家往
 | 维护者于 2026-10-30 确认的项目解释：完整取得格上货物，再可选返还一半换动物，保留原始取得事实和阈值判断。取得动物后先正常完成整理，包括弃养，再进入返还；不能通过返还绕过该结算。按 [#1481](https://github.com/titanxxh/open-agricola/issues/1481) 取代本卡 #1336 的旧口径，不作为新查证的官方裁定，不改变其他卡按数量或类型取物的能力。 | `D180_PartTimeWorker` |
 | 同一 Turn 内，放人末尾反应再授予 Bake Bread 时不能再次替代，不受参考实现清标记反应顺序影响。维护者裁定见 [#1331](https://github.com/titanxxh/open-agricola/issues/1331)。 | `A097_Freshman` |
 | 农用推车把第二种作物播在原有作物下方。混种田同时计入麦田和菜田，按普通田地的顺序收割。[#1997](https://github.com/titanxxh/open-agricola/issues/1997) | `CFL001_FarmCart` |
+| 用手中的小改良换职业算作弃掉这张小改良。禁止弃手牌的玩家无法使用这次交换。[#1997](https://github.com/titanxxh/open-agricola/issues/1997) | `CFL034_FranciscanMonk` |
 | [#1998](https://github.com/titanxxh/open-agricola/issues/1998) 中的维护者裁定：动物哺育室在安置本次出生的整理开始时收下新生动物，早于无处安置的新生动物跑掉。它们离开库存与农场，游戏中的数量、门槛、繁殖与任何使用都看不到它们；只有计分计入它们，包括所有奖励分计算。 | `CWM057_AnimalNursery` |
 | [#1998](https://github.com/titanxxh/open-agricola/issues/1998) 中关于典当商的维护者裁定：被典当的公羊不能弃掉，因此每次收获都必须喂养，付不起的费用记 1 张乞讨卡；储蓄存款每次收获都会自行传走，因此不能被典当。 | `CWM039_Pawnbroker`、`CWM102_Ram`、`M102_SavingsDeposit` |
 | [#1998](https://github.com/titanxxh/open-agricola/issues/1998) 中关于退还板块与芦苇的维护者裁定：退耕还牧的免费单格牧场按授予的圈地处理，不算进行圈地行动（`trueAction: false`），尽管 WM 规则汇编称其为圈地行动。房屋拆迁是圈地付款中的一个选项：退还 1 间本局建造的木屋，本次除第 1 段外最多 7 段栅栏免费（`min(7, n−1)`），腾出的格子不能在同一次圈地中使用。芦苇地只在普通农场田上播种芦苇，不作用于卡牌田和未使用格。 | `CWM099_PigWallow`、`CWM075_Downsizing`、`CWM104_ReedNursery` |

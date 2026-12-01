@@ -310,6 +310,25 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "kind": "minor"
   },
   {
+    "id": "CFL019_LanternWonder",
+    "name": "Lantern Wonder",
+    "deck": "CFL",
+    "number": 19,
+    "vp": 8,
+    "extraVp": true,
+    "prerequisite": "No Occupations",
+    "occupationPrerequisites": {
+      "max": 0
+    },
+    "preventsHandDiscard": true,
+    "desc": [
+      "At the end of the game, you receive 1 negative <SCORE> for each card in your hand. (Cards must be played and cannot be discarded.)"
+    ],
+    "artUrl": "assets/classic/CFL/CFL019.png",
+    "implemented": true,
+    "kind": "minor"
+  },
+  {
     "id": "CFL020_LoveGarden",
     "name": "Love Garden",
     "deck": "CFL",
@@ -489,6 +508,18 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     ],
     "implemented": true,
     "artUrl": "assets/classic/CFL/CFL033.png",
+    "kind": "occupation"
+  },
+  {
+    "id": "CFL034_FranciscanMonk",
+    "name": "Franciscan Monk",
+    "deck": "CFL",
+    "number": 34,
+    "players": "1+",
+    "artUrl": "assets/classic/CFL/CFL034.png",
+    "desc": [
+      "When you play this card, you receive 1 <GRAIN>. You may immediately discard a begging card. At any time, you may exchange 1 minor improvement from your hand for 1 new occupation taken randomly from the deck."
+    ],
     "kind": "occupation"
   },
   {
