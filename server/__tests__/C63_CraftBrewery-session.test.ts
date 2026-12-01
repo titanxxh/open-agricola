@@ -3,7 +3,7 @@ import { GameSession, type SessionResponse } from '../game/authoritative-session
 import { runCardEffectHook } from '../../shared/cards/card-effects'
 import type { ActionFlow } from '../../shared/contract/types'
 import { runSelectionEffect } from '../../shared/actions/helpers/selection-effect-registry'
-import { setActiveWorkerCount } from '../../shared/domain/player'
+import { markAllWorkersUsed } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 
 import '../../shared/cards/C/C063_CraftBrewery'
@@ -154,14 +154,14 @@ describe('C063_CraftBrewery session (verify-only)', () => {
     stabilizeRandomHands(session.state.players)
     session.state.round = 4
     session.state.players.forEach((candidate) => {
-      setActiveWorkerCount(candidate, 0)
+      markAllWorkersUsed(session.state, candidate)
       candidate.minorHand = ['__test_placeholder__']
       candidate.occupationHand = ['__test_placeholder__']
       candidate.minorPlayed = []
       candidate.occupationPlayed = []
       candidate.cardStates = {}
       candidate.fields = []
-      candidate.resources.food = 0
+      candidate.resources.food = 4
       candidate.resources.grain = 0
     })
     const player = session.state.players[0]!

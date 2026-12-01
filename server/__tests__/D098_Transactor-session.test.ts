@@ -3,7 +3,7 @@ import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { requireActiveCardRegistry } from '../../shared/cards/active-registry'
 import type { CardEffect } from '../../shared/cards/card-effects'
-import { markAllWorkersUsed, setActiveWorkerCount } from '../../shared/domain/player'
+import { markAllWorkersUsed } from '../../shared/domain/player'
 import { rehydrateState, serializeSessionSnapshot } from '../../shared/session/serialization'
 
 import '../../shared/cards/D/D098_Transactor'
@@ -25,14 +25,13 @@ const setupFinalHarvest = (withBuildingResources = true) => {
   state.roundPhase = 'work'
   state.players.forEach((player) => {
     markAllWorkersUsed(state, player)
-    setActiveWorkerCount(player, 0)
     player.minorHand = ['__test_placeholder__']
     player.occupationHand = ['__test_placeholder__']
     player.occupationPlayed = []
     player.minorPlayed = []
     player.improvements = []
     player.cardStates = {}
-    player.resources.food = 20
+    player.resources.food = 24
   })
   state.players[0]!.occupationPlayed = [CARD_ID]
   for (const space of state.actionSpaces) {

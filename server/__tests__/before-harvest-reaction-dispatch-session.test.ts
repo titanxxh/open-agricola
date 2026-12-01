@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { requireActiveCardRegistry } from '../../shared/cards/active-registry'
 import type { CardEffect } from '../../shared/cards/card-effects'
-import { markAllWorkersUsed, setActiveWorkerCount } from '../../shared/domain/player'
+import { markAllWorkersUsed } from '../../shared/domain/player'
 import { writeCardExtraData } from '../../shared/cards/helpers/card-state'
 import { rehydrateState, serializeSessionSnapshot } from '../../shared/session/serialization'
 import { confirmPlayerSwitch } from './_helpers/pending-confirms'
@@ -24,7 +24,6 @@ const setPlaceholderHands = (session: GameSession) => {
     player.cardStates = {}
     player.resources.food = 20
     markAllWorkersUsed(session.state, player)
-    setActiveWorkerCount(player, 0)
   })
 }
 
@@ -96,7 +95,8 @@ describe('Before-Harvest reaction dispatch', () => {
     expect(response.interaction.request.options?.some((option) => option.value === '__skip__')).toBe(true)
     response = session.resolveChoice(0, '__skip__')
     expect(response.ok, response.error).toBe(true)
-    expect(response.interaction.stateId).not.toBe('wait')
+    expect(response.interaction.stateId).toBe('idle')
+    expect(response.state.round).toBe(5)
   })
 
   it('starts from the Start Player Marker and wraps through seat order', () => {
@@ -191,7 +191,7 @@ describe('Before-Harvest reaction dispatch', () => {
     const afterOptional = session.resolveChoice(0, OPTIONAL)
     expect(afterOptional.state.players[0]!.resources.wood).toBe(1)
     // The mandatory effect is then the last source and runs without asking; it cannot be passed.
-    expect(afterOptional.state.players[0]!.resources.food).toBe(21)
+    expect(afterOptional.state.players[0]!.resources.food).toBe(17) // 20 + 1 from the card - 4 for feeding
     expect(afterOptional.state.events.filter((event) => event.type === 'resource.moved'
       && event.sourceCardId === MANDATORY)).toHaveLength(1)
   })
