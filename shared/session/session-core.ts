@@ -1477,15 +1477,11 @@ export class GameCore {
       const declined = this.declineExhaustedOptionalFlow(failedScope)
       if (declined) return declined
     }
-    appendImmediateEvents(this.state, [{
-      type: 'continuation.restored',
-      reason: settlement.protectedObservations.length > 0
-        ? 'protectedObservationRejected'
-        : 'commandRejected',
-    }])
+    const reason = settlement.protectedObservations.length > 0 ? 'protectedObservationRejected' : 'commandRejected'
+    appendImmediateEvents(this.state, [{ type: 'continuation.restored', reason }])
     this.rememberFailedAuthoritativeCommand(settlement.command, settlement.interactionKey)
     return {
-      ...this.respond(false, 'command would break a mandatory continuation'),
+      ...this.respond(false, reason),
       durableTransition: true,
     }
   }

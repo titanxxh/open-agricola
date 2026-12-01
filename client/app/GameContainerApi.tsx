@@ -10,6 +10,7 @@ import { ActionReferencePlayerCount } from '../contexts/ActionReferenceContext'
 import { setPage } from '../utils/platform-page-url'
 import type { ActionSpace, FarmTilePosition, InteractionCommand, PlayerState, Resource } from '../../shared/contract/types'
 import { t, type Locale } from '../../shared/i18n'
+import { continuationRestoredMessageKeys } from '../../shared/events/log-mapper'
 import { playerPreferences } from '../../shared/domain/player-preferences'
 import { getPlayerDisplayName } from '../utils/player-name'
 import {
@@ -420,7 +421,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     isLocalMode,
     user?.id ?? 'anon',
   )
-  const { state, interaction, scores, pastureCapacities, historyLength, hasActionStartSnapshot, actionAvailability, cardAvailability, privateEvents, historyWindow, waitingSeatIndexes, applySnapshot } =
+  const { state, interaction, scores, pastureCapacities, error, historyLength, hasActionStartSnapshot, actionAvailability, cardAvailability, privateEvents, historyWindow, waitingSeatIndexes, applySnapshot } =
     useGameSync()
   const roomHistory = useRoomHistory(transport, state, historyWindow)
   const privateEventNotificationBatchSeqRef = useRef(0)
@@ -1685,8 +1686,15 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
   const visiblePrivateNotifications = isPublicFarmView ? [] : isHotseat
     ? privateEventNotifications.filter(notification => notification.recipientPlayerId === hotseatAudienceId)
     : privateEventNotifications
-  const notificationStack = recoveryNotice || persistencePaused || visiblePrivateNotifications.length > 0 || displayPublicEventNotifications.length > 0 ? (
+  const rejectionMessage = error === 'protectedObservationRejected' || error === 'commandRejected'
+    ? t(locale, continuationRestoredMessageKeys[error]) : null
+  const notificationStack = rejectionMessage || recoveryNotice || persistencePaused || visiblePrivateNotifications.length > 0 || displayPublicEventNotifications.length > 0 ? (
     <div className="event-notifications" role="status" aria-live="polite">
+      {rejectionMessage && (
+        <div role="alert" className="private-event-notification" data-kind="prompt">
+          {rejectionMessage}
+        </div>
+      )}
       {recoveryNotice ? (
         <div role="alert" className="event-notification">
           {t(locale, 'platform.roomInputChanged')}

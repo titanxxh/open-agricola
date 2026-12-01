@@ -1046,7 +1046,7 @@ describe('durable rejection publication', () => {
       ...room.session.getState(),
       ok: false,
       durableTransition: true,
-      error: 'command would break a mandatory continuation',
+      error: 'protectedObservationRejected',
     })
     const commit = vi.fn((target: typeof room, response: SessionResponse) => {
       target.version += 1
@@ -1071,7 +1071,7 @@ describe('durable rejection publication', () => {
       requestId: 'durable-rejection',
       payload: expect.objectContaining({
         ok: false,
-        error: 'command would break a mandatory continuation',
+        error: 'protectedObservationRejected',
       }),
     }))
     const peerUpdate = sentMessagesOf(guest).find(({ type }) => type === 'stateUpdate')

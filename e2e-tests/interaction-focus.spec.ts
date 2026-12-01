@@ -3,11 +3,17 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 import { createInitialState } from '../shared/session/state-bootstrap'
 import { serializeState } from '../shared/session/serialization'
 import { GameSession, type SessionResponse } from '../server/game/authoritative-session'
+import type { GameSyncPayload } from '../shared/contract/protocol/game'
 import type { GameState } from '../shared/contract/types'
 import { browserRequestHeaders, BACKEND_URL } from './fixtures'
 import { matrixVariant } from './helpers/extended'
 
-const openOccupationScenario = async (page: Page, request: APIRequestContext, configure?: (state: GameState) => void) => {
+const openOccupationScenario = async (
+  page: Page,
+  request: APIRequestContext,
+  configure?: (state: GameState) => void,
+  locale: 'en' | 'zh' = 'en',
+) => {
   const fresh = await request.post(`${BACKEND_URL}/api/game/new-sandbox`, { headers: browserRequestHeaders(),
     data: { seed: 1367, playerCount: 2, customCardIds: [] },
   })
@@ -27,9 +33,36 @@ const openOccupationScenario = async (page: Page, request: APIRequestContext, co
     })
     expect(loaded.ok(), await loaded.text()).toBe(true)
   } finally { session.dispose() }
-  await page.addInitScript(() => localStorage.setItem('open-agricola-locale-v2', 'en'))
+  await page.addInitScript(locale => localStorage.setItem('open-agricola-locale-v2', locale), locale)
   await page.goto('/?page=game&player=p1&embedded=1&devMode=1')
   await expect(page.locator('.game-layout')).toBeVisible()
+}
+
+for (const [locale, protectedMessage, ordinaryMessage] of [
+  ['zh', '当前行动的必做后续尚未确定可以完成，因此结果不能公开', '执行后会导致当前行动的必做后续无法完成'],
+  ['en', 'its result cannot be revealed before the current action\'s mandatory follow-up is guaranteed',
+    'it would make the current action\'s mandatory follow-up impossible'],
+] as const) {
+  test(`shows the reason for a rejected continuation until the next successful action in ${locale}`, async ({ page, request }) => {
+    await openOccupationScenario(page, request, undefined, locale)
+    const state = await request.get(`${BACKEND_URL}/api/game/state`, { headers: browserRequestHeaders() })
+    const snapshot: GameSyncPayload = await state.json()
+    const alert = page.locator('.event-notifications').getByRole('alert')
+    const action = (space: string) => page.locator(`[data-action-id="${space}"] button`).first()
+    for (const [error, text, space] of [
+      ['protectedObservationRejected', protectedMessage, 'forest'],
+      ['commandRejected', ordinaryMessage, 'day-laborer'],
+    ] as const) {
+      await page.route('**/api/game/action', route => route.fulfill({
+        json: { ...snapshot, ok: false, error },
+      }), { times: 1 })
+      await action(space).click()
+      await expect(alert).toContainText(text)
+      await expect(alert).toBeVisible()
+    }
+    await action('grain-seeds').click()
+    await expect(alert).toHaveCount(0)
+  })
 }
 
 test('a card-granted occupation hand selection focuses the hand and retains whole-selection confirmation', async ({ page, request }) => {
