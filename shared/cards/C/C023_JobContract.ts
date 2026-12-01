@@ -45,7 +45,7 @@ const cardImpl = {
     actionSpaces: ['day-laborer'],
     handler: context => {
       const { state, player, actionContext, actionSpaceUse, space } = context
-      const workerId = actionSpaceUse?.personUse?.workerId ?? actionContext?.moveFarmerWorkerId ?? actionContext?.workerId
+      const workerId = actionSpaceUse?.personUse?.workerId ?? (actionContext?.viaCardJump ? actionContext.workerId : actionContext?.moveFarmerWorkerId ?? actionContext?.placedWorkerId)
       if (typeof workerId !== 'string' || space.takenBy.length !== 1 || !space.takenBy.some(ref =>
         ref.playerId === player.id && ref.workerId === workerId && !ref.synthetic)) return
       const placementOrdinal = actionSpaceUse?.personUse?.placementOrdinal ?? getSpaceUsePersonPlacementOrdinal(player, { workerId })

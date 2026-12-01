@@ -13,13 +13,17 @@ const readUse = (sourceCard?: string, params?: Record<string, unknown>): LinkedS
 
 export const useLinkedSpaceAction: ActionDefinition = {
   id: 'use-linked-space',
-  nameKey: 'actions.place-farmer.name',
-  descriptionKey: 'actions.place-farmer.description',
+  nameKey: 'actions.special-effect.name',
+  descriptionKey: 'actions.special-effect.description',
   roundAvailable: 1,
   gainPerRound: {},
   canBeExecutedByPlayer: (state, player, context) => {
     const use = readUse(context?.sourceCard, context?.params)
     return !!use && canUseLinkedSpace({ state, player, actionHooks: context?.actionHooks }, use)
+  },
+  previewEffect: ({ state, params }) => {
+    const space = typeof params?.targetSpaceId === 'string' && findActionSpaceById(state, params.targetSpaceId)
+    return space ? { kind: 'actionSpace', spaceId: space.id, nameKey: space.nameKey } : undefined
   },
   execute: context => {
     const { state, player, sourceCard, params, actionHooks } = context
