@@ -207,7 +207,7 @@ describe('D024 Brotherly Love session', () => {
     const player = state.players[0]!
     const clayPit = state.actionSpaces.find((space) => space.id === 'clay-pit')!
     const grainSeeds = state.actionSpaces.find((space) => space.id === 'grain-seeds')!
-    removeWorkerRef(clayPit, player.id, '2')
+    removeWorkerRef(state, clayPit, player.id, '2')
     addWorkerRef(grainSeeds, player.id, '2')
     recordRoundPlacement(player, grainSeeds.id, '2', true)
     session.loadState(state)
@@ -225,7 +225,7 @@ describe('D024 Brotherly Love session', () => {
     const player = state.players[0]!
     const dayLaborer = state.actionSpaces.find((space) => space.id === 'day-laborer')!
     const grainSeeds = state.actionSpaces.find((space) => space.id === 'grain-seeds')!
-    removeWorkerRef(dayLaborer, player.id, '3')
+    removeWorkerRef(state, dayLaborer, player.id, '3')
     addWorkerRef(grainSeeds, player.id, '3')
     recordRoundPlacement(player, grainSeeds.id, '3', true)
 

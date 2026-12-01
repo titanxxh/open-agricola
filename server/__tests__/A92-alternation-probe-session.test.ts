@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { setActiveWorkerCount, setWorkersAtHome, workersAvailable, newbornCount } from '../../shared/domain/player'
-import { removeWorkerRef } from '../../shared/domain/space'
+import { releaseWorkerFromBoard } from '../../shared/domain/space'
 import { nextSeatedPlayerIdx } from '../../shared/session/phases/round'
 import { hasPendingExtraTurn } from '../../shared/cards/card-effects'
 import '../../shared/cards/A/A092_AdoptiveParents'
@@ -43,7 +43,7 @@ describe('A92 alternation probe (session)', () => {
 
     const lnb = lp0.workers.find((w) => w.isActive && w.isNewborn)!
     lnb.isNewborn = false
-    for (const s of loaded.actionSpaces) removeWorkerRef(s, lp0.id, lnb.id)
+    releaseWorkerFromBoard(loaded, lp0.id, lnb.id)
 
     expect(workersAvailable(loaded, lp0)).toBe(1)
     expect(newbornCount(lp0)).toBe(0)
