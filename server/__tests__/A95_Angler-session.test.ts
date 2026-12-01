@@ -5,7 +5,9 @@ import type { DraftGameEvent } from '../../shared/contract/events'
 import { A095_Angler_impl } from '../../shared/cards/A/A095_Angler'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
-import { resolveTriggerIfPresent } from './_helpers/trigger-select'
+import { expectWait, orderReactionsManually, resolveNonSkipChoice, resolveSkipChoice, resolveTriggerIfPresent } from './_helpers/trigger-select'
+import { createWorkSession } from './_helpers/session-fixtures'
+import { restoreSession } from './_helpers/card-play-lifecycle'
 
 import '../../shared/cards/A/A095_Angler'
 import '../../shared/cards/A/A031_DebtSecurity'
@@ -14,6 +16,7 @@ import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit12Replacement from './_helpers/audit/ae-negative-12-replacement'
 
 const CARD_ID = 'A095_Angler'
+const afterFishing = A095_Angler_impl.listeners.find(listener => listener.id === 'A95-angler-after-collect')!
 const TEST_MINOR = 'A006_StorageBarn'
 
 const setup = (fishingFood: number, actor = 0, withMinor = true) => {
@@ -100,7 +103,7 @@ const runListener = (
   transactionEvents: DraftGameEvent[],
   resourcesGained: { food?: number },
   actionEvents?: DraftGameEvent[],
-) => A095_Angler_impl.listeners![0]!.handler({
+) => afterFishing.handler({
   state: { players: [{ id: 'p1', occupationPlayed: [CARD_ID] }] },
   player: { id: 'p1' },
   space: { id: 'fishing', gainPerRound: { food: 1 } },
@@ -110,6 +113,24 @@ const runListener = (
   actionEvents,
   result: { type: 'ok', resourcesGained },
 } as unknown as CardListenerContext)
+
+const ROASTMASTER = 'E166_Roastmaster'
+const SUNDAY_WORKER = 'CWM048_SundayWorker'
+
+const fishingSession = (amount: number, cards: string[], legacy = false) => createWorkSession({
+  options: { playerCount: 4 },
+  // A retained use may have started before Angler had a before listener.
+  cardImpls: legacy ? { [CARD_ID]: { listeners: [afterFishing] } } : undefined,
+  configure(state) {
+    orderReactionsManually(state)
+    state.round = 7
+    const owner = state.players[0]!
+    owner.occupationPlayed = [CARD_ID, ...cards]
+    owner.minorHand = ['C057_Crudite']
+    owner.resources.food = 0
+    state.actionSpaces.find(space => space.id === 'fishing')!.resources.food = amount
+  },
+})
 
 describe('A095_Angler session', () => {
   it('A095 S1: Angler is played as the first occupation without paying food', () => {
@@ -159,6 +180,89 @@ describe('A095_Angler session', () => {
     if (resp.interaction.stateId !== 'wait') return
     expect(resp.interaction.sourceCard).not.toBe(CARD_ID)
     expect(resp.interaction.promptKey).not.toBe('ui.interactionOptionalAction')
+  })
+
+  it.each([
+    { amount: 2, first: CARD_ID, legacy: false, eligible: true },
+    { amount: 3, first: CARD_ID, legacy: false, eligible: false },
+    { amount: 3, first: ROASTMASTER, legacy: false, eligible: true },
+    { amount: 3, first: ROASTMASTER, legacy: true, eligible: true },
+  ])('Fishing with $amount food and $first first (retained: $legacy)', ({ amount, first, legacy, eligible }) => {
+    const session = fishingSession(amount, [ROASTMASTER], legacy)
+    let response = session.takeAction(0, 'fishing')
+    if (!legacy) {
+      const order = expectWait(response).interaction.request
+      expect(order.kind).toBe('select-trigger')
+      expect(order.options?.filter(option => option.sourceCard).map(option => option.sourceCard))
+        .toEqual(expect.arrayContaining([CARD_ID, ROASTMASTER]))
+      response = resolveTriggerIfPresent(session, response, first)
+    }
+    const roast = expectWait(resolveTriggerIfPresent(session, response, ROASTMASTER))
+    expect(roast.interaction.sourceCard).toBe(ROASTMASTER)
+    const reorg = expectWait(resolveNonSkipChoice(session, roast))
+    assert.ok(reorg.interaction.request.kind === 'animal-reorg')
+    const restored = restoreSession(session)
+    expect(restored.getState().interaction).toEqual(reorg.interaction)
+    const result = expectWait(restored.resolveChoice(0, 'confirm', reorg.interaction.request.zones))
+
+    expect(result.state.players[0]!.resources.food).toBe(amount - 1)
+    expect(result.state.actionSpaces.find(space => space.id === 'fishing')!.resources.food).toBe(0)
+    if (eligible) {
+      expect(result.interaction.sourceCard).toBe(CARD_ID)
+      expect(result.interaction.request.options?.map(option => option.value)).toContain('__skip__')
+    } else {
+      expect(result.interaction.request.kind).toBe('confirm-next-player')
+    }
+    const use = result.state.events.find(event => event.type === 'actionSpace.useStarted' && event.spaceId === 'fishing')
+    assert.ok(use?.type === 'actionSpace.useStarted')
+    expect(result.state.players[0]!.cardStates[CARD_ID]?.extraData?.[`fishingFood:${use.useId}`]).toBeUndefined()
+    restored.dispose()
+    session.dispose()
+  })
+
+  it('keeps the first Fishing snapshot when Sunday Worker uses Fishing again without placing a second person', () => {
+    const session = fishingSession(3, [ROASTMASTER, SUNDAY_WORKER])
+    let result = resolveTriggerIfPresent(session, session.takeAction(0, 'fishing'), CARD_ID)
+    result = resolveTriggerIfPresent(session, result, ROASTMASTER)
+    const reorg = expectWait(resolveNonSkipChoice(session, result))
+    assert.ok(reorg.interaction.request.kind === 'animal-reorg')
+    result = session.resolveChoice(0, 'confirm', reorg.interaction.request.zones)
+    expect(result.state.players[0]!.resources.food).toBe(2)
+
+    // Restock the two food that were collected and use Fishing before the first after reaction.
+    result = resolveTriggerIfPresent(session, result, SUNDAY_WORKER)
+    result = resolveNonSkipChoice(session, result)
+    result = resolveTriggerIfPresent(session, result, CARD_ID)
+    result = resolveSkipChoice(session, result) // Pass on Roastmaster during the repeat.
+    expect(expectWait(result).interaction.sourceCard).toBe(CARD_ID)
+    const end = expectWait(resolveSkipChoice(session, result))
+    expect(end.interaction.request.kind).toBe('confirm-next-player')
+    expect(end.state.players[0]!.resources.food).toBe(3)
+    const uses = end.state.events.filter(event => event.type === 'actionSpace.useStarted')
+    expect(uses.map(event => [event.spaceId, event.newPlacement])).toEqual([['fishing', true], ['fishing', false]])
+    session.dispose()
+  })
+
+  it('takes food with Fish Hook from adjacent Reed Bank without using Fishing', () => {
+    const session = createWorkSession({
+      configure(state) {
+        const owner = state.players[0]!
+        owner.occupationPlayed = [CARD_ID]
+        owner.minorPlayed = ['CWM080_FishHook']
+        owner.minorHand = ['C057_Crudite']
+        owner.resources.food = 0
+        state.actionSpaces.find(space => space.id === 'fishing')!.resources.food = 2
+      },
+    })
+    const hook = resolveTriggerIfPresent(session, session.takeAction(0, 'reed-bank'), 'CWM080_FishHook')
+    const result = expectWait(resolveNonSkipChoice(session, hook))
+
+    expect(result.state.players[0]!.resources.food).toBe(1)
+    expect(result.state.actionSpaces.find(space => space.id === 'fishing')!.resources.food).toBe(1)
+    expect(result.interaction.request.kind).toBe('confirm-next-player')
+    expect(result.state.events.filter(event => event.type === 'actionSpace.useStarted').map(event => event.spaceId))
+      .toEqual(['reed-bank'])
+    session.dispose()
   })
 
   it('A095 S5: using a non-Fishing accumulation space offers no improvement', () => {

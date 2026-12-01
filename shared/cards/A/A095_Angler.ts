@@ -1,43 +1,50 @@
 import { defineOccupationCard } from '../card-source'
-import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
-import type { ActionHookResult } from '../../actions/hooks'
-import type { CardImpl } from '../registry'
+import type { ActionFlow } from '../../contract/types'
+import { readCardExtraData } from '../helpers/card-state'
 import { sumResourceMovedFromActionSpace } from '../helpers/event-provenance'
+import type { CardImpl } from '../registry'
 
 const CARD_ID = 'A095_Angler'
-
-const listener: CardListenerRegistration = {
-  id: 'A95-angler-after-collect',
-  cardIds: [CARD_ID],
-  phases: ['after'],
-  actionSpaces: 'all',
-  handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (context.space?.id !== 'fishing') return
-    const foodGained = sumResourceMovedFromActionSpace(
-      context.actionEvents ?? context.transactionEvents,
-      'food',
-      (event) =>
-        event.from.kind === 'actionSpace' &&
-        event.from.spaceId === 'fishing' &&
-        event.to.kind === 'player' &&
-        event.to.playerId === context.player.id,
-    )
-    if (foodGained > 2) return
-    if (foodGained <= 0) return
-    return {
-      flow: {
-        type: 'leaf',
-        actionId: 'improvement',
-        optional: true,
-        sourceCard: CARD_ID,
-      },
-      sourceCard: CARD_ID,
-    }
-  },
-}
+const fishingFoodKey = (useId: string) => `fishingFood:${useId}`
+const setFishingFood = (useId: string, food: number | undefined): ActionFlow => ({
+  type: 'leaf', actionId: 'special-effect', sourceCard: CARD_ID,
+  params: { kind: 'set-extra-data', key: fishingFoodKey(useId), value: food },
+})
+const improvement: ActionFlow = { type: 'leaf', actionId: 'improvement', optional: true, sourceCard: CARD_ID }
 
 const cardImpl = {
-  listeners: [listener],
+  listeners: [{
+    id: 'A95-angler-remember-fishing-food',
+    cardIds: [CARD_ID],
+    actionSpaces: ['fishing'],
+    phases: ['before'],
+    mandatory: true,
+    handler: ({ space, actionSpaceUse }) => {
+      const useId = actionSpaceUse?.useId
+      if (useId) return { flow: setFishingFood(useId, space.resources.food ?? 0), countCardUse: false }
+    },
+  }, {
+    id: 'A95-angler-after-collect',
+    cardIds: [CARD_ID],
+    actionSpaces: ['fishing'],
+    phases: ['after'],
+    handler: ({ player, space, actionSpaceUse, actionEvents, transactionEvents }) => {
+      // Already queued activations from the former all-space listener can also resume here.
+      if (space.id !== 'fishing') return
+      const useId = actionSpaceUse?.useId
+      const food = useId ? readCardExtraData<number>(player, CARD_ID, fishingFoodKey(useId)) : undefined
+      if (useId && food !== undefined) {
+        const clear = setFishingFood(useId, undefined)
+        if (food > 2) return { flow: clear, countCardUse: false }
+        return { flow: { type: 'seq', children: [clear, improvement] } }
+      }
+      // A retained use can already be past the before window when the card implementation changes.
+      const collected = sumResourceMovedFromActionSpace(actionEvents ?? transactionEvents, 'food',
+        event => event.from.kind === 'actionSpace' && event.from.spaceId === 'fishing'
+          && event.to.kind === 'player' && event.to.playerId === player.id)
+      if (collected > 0 && collected <= 2) return { flow: improvement }
+    },
+  }],
   reaches: [] as readonly string[],
 } satisfies CardImpl
 
