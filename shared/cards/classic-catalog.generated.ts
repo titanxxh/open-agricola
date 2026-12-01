@@ -429,6 +429,25 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "kind": "minor"
   },
   {
+    "id": "CFL025_Cockaigne",
+    "name": "Cockaigne",
+    "deck": "CFL",
+    "number": 25,
+    "cost": {},
+    "vp": 0,
+    "extraVp": true,
+    "prerequisite": "At most 1 Occupation",
+    "occupationPrerequisites": {
+      "max": 1
+    },
+    "desc": [
+      "Once during the game, when you have at least 1 <FOOD>, 1 <GRAIN>, and 1 <VEGETABLE> in your personal supply and 1 <SHEEP> and 1 <PIG> on your farmyard, you may choose not to place any people in a round and instead receive 7 bonus <SCORE>."
+    ],
+    "implemented": true,
+    "artUrl": "assets/classic/CFL/CFL025.png",
+    "kind": "minor"
+  },
+  {
     "id": "CFL026_SpeculoosBakery",
     "name": "Speculoos Bakery",
     "deck": "CFL",
@@ -775,6 +794,20 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     ],
     "implemented": true,
     "artUrl": "assets/classic/CFL/CFL051.png",
+    "kind": "occupation"
+  },
+  {
+    "id": "CFL052_Scribbler",
+    "name": "Scribbler",
+    "deck": "CFL",
+    "number": 52,
+    "players": "3+",
+    "extraVp": true,
+    "implemented": true,
+    "artUrl": "assets/classic/CFL/CFL052.png",
+    "desc": [
+      "Whenever another player uses __space:day-laborer|Day Laborer__, you both receive 1 additional <FOOD>. In each round that __space:day-laborer|Day Laborer__ is not used, add 1 <FOOD> from the general supply to this card. Whenever you play an Occupation, you may pay any costs using <FOOD> from this card. At the end of the game, you receive 1/2/3/4 bonus <SCORE> for 4/6/8/10+ <FOOD> on this card."
+    ],
     "kind": "occupation"
   },
   {

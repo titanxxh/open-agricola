@@ -561,6 +561,7 @@ import { CFL020_LoveGarden } from './classic/CFL/CFL020_LoveGarden'
 import { CFL021_LionsMound } from './classic/CFL/CFL021_LionsMound'
 import { CFL023_CarrotMuseum } from './classic/CFL/CFL023_CarrotMuseum'
 import { CFL024_LoversTryst } from './classic/CFL/CFL024_LoversTryst'
+import { CFL025_Cockaigne } from './classic/CFL/CFL025_Cockaigne'
 import { CFL026_SpeculoosBakery } from './classic/CFL/CFL026_SpeculoosBakery'
 import { CFL027_TrappistBeer } from './classic/CFL/CFL027_TrappistBeer'
 import { CFL028_HashwithFries } from './classic/CFL/CFL028_HashwithFries'
@@ -586,6 +587,7 @@ import { CFL048_Botanist } from './classic/CFL/CFL048_Botanist'
 import { CFL049_Accountant } from './classic/CFL/CFL049_Accountant'
 import { CFL050_MeatSupplier } from './classic/CFL/CFL050_MeatSupplier'
 import { CFL051_NorthSeaFisherman } from './classic/CFL/CFL051_NorthSeaFisherman'
+import { CFL052_Scribbler } from './classic/CFL/CFL052_Scribbler'
 import { CFL053_CafeSinger } from './classic/CFL/CFL053_CafeSinger'
 import { CFL054_ChansonSinger } from './classic/CFL/CFL054_ChansonSinger'
 import { CFL057_Chaplain } from './classic/CFL/CFL057_Chaplain'
@@ -1752,6 +1754,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'CFL021_LionsMound': CFL021_LionsMound.impl,
   'CFL023_CarrotMuseum': CFL023_CarrotMuseum.impl,
   'CFL024_LoversTryst': CFL024_LoversTryst.impl,
+  'CFL025_Cockaigne': CFL025_Cockaigne.impl,
   'CFL026_SpeculoosBakery': CFL026_SpeculoosBakery.impl,
   'CFL027_TrappistBeer': CFL027_TrappistBeer.impl,
   'CFL028_HashwithFries': CFL028_HashwithFries.impl,
@@ -1777,6 +1780,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'CFL049_Accountant': CFL049_Accountant.impl,
   'CFL050_MeatSupplier': CFL050_MeatSupplier.impl,
   'CFL051_NorthSeaFisherman': CFL051_NorthSeaFisherman.impl,
+  'CFL052_Scribbler': CFL052_Scribbler.impl,
   'CFL053_CafeSinger': CFL053_CafeSinger.impl,
   'CFL054_ChansonSinger': CFL054_ChansonSinger.impl,
   'CFL057_Chaplain': CFL057_Chaplain.impl,
