@@ -1,3 +1,4 @@
+import { readTrueAction } from './card-choice'
 import type { ActionHookRegistry } from '../hooks'
 import type { ActionAvailabilityContext, ComplexCost, ExactCost, GameState, PaymentResourceMap, PlayerState, ResourceKey } from '../../contract/types'
 import type { PaymentInfo } from '../../cards/card-effects'
@@ -375,7 +376,9 @@ export const costActionCardId = (context?: Pick<ActionAvailabilityContext, 'sour
 export const improvementChoicePolicy = (context: ActionAvailabilityContext, cardId: string) =>
   collectCardChoicePolicy({
     state: context.state, player: context.player, actionHooks: context.actionHooks,
-    space: context.space, params: context.params, actionContext: context.actionContext,
+    space: context.space, params: context.params,
+    actionContext: readTrueAction(context.params, context.actionContext) === false
+      ? { ...context.actionContext, trueAction: false } : context.actionContext,
     sourceCard: context.sourceCard, actionId: 'improvement', actionCardId: costActionCardId(context), choice: cardId,
   })
 
