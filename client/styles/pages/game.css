@@ -813,6 +813,14 @@
 .private-event-notification[data-kind="prompt"] {
   border-left-color: #b7791f;
 }
+.rehearsal-notification {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.rehearsal-notification button {
+  pointer-events: auto;
+}
 .private-event-notification[data-kind="draft"] {
   border-left-color: #2b6cb0;
 }

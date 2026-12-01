@@ -1,0 +1,74 @@
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { GameSyncPayload } from '../../shared/contract/protocol/game'
+import type { OutcomeRehearsalCommand, OutcomeRehearsalUpdate } from '../../shared/contract/protocol/outcome-rehearsal'
+import type { GameTransport } from '../services/gameTransport'
+
+type PrivateUpdate = { transport: GameTransport; playerIndex: number; update: OutcomeRehearsalUpdate }
+
+// The private reply has its own lifetime. Only a real snapshot may enter useGameSync.
+export const useOutcomeRehearsal = (transport: GameTransport, audienceIndex: number | null) => {
+  const [current, setCurrent] = useState<PrivateUpdate | null>(null)
+  const [pending, setPending] = useState(false)
+  const inFlight = useRef<PrivateUpdate | null>(null)
+  const latest = useRef<PrivateUpdate | null>(null)
+  const replace = useCallback((next: PrivateUpdate | null) => {
+    inFlight.current = null
+    setPending(false)
+    latest.current = next
+    setCurrent(next)
+  }, [])
+
+  useLayoutEffect(() => {
+    const unsubscribe = transport.onOutcomeRehearsalOffer?.(offer => {
+      replace(offer ? { transport, playerIndex: offer.playerIndex, update: { status: 'offered', offerId: offer.offerId } } : null)
+    })
+    return () => {
+      unsubscribe?.()
+      latest.current = null
+      inFlight.current = null
+    }
+  }, [replace, transport])
+
+  const visible = current?.transport === transport && current.playerIndex === audienceIndex ? current : null
+  const update = visible?.update
+  const active = update?.status === 'active' ? update : null
+  const offerId = update && 'offerId' in update ? update.offerId : undefined
+  const send = useCallback(async (command?: OutcomeRehearsalCommand['command']): Promise<{
+    ok: boolean; error?: string; interaction?: GameSyncPayload['interaction']
+  }> => {
+    if (!visible || visible !== latest.current || inFlight.current) return { ok: false }
+    inFlight.current = visible
+    setPending(true)
+    try {
+      const reply = active && command
+        ? await transport.applyOutcomeRehearsalCommand?.(visible.playerIndex, active.id, command)
+        : offerId && !command ? await transport.startOutcomeRehearsal?.(visible.playerIndex, offerId) : undefined
+      // A reconnect or a real update may already have invalidated the request.
+      if (inFlight.current !== visible) return { ok: reply?.status === 'completed' }
+      if (!reply || reply.status === 'rejected' || reply.status === 'completed') {
+        replace(null)
+        return { ok: reply?.status === 'completed' }
+      }
+      replace({ transport, playerIndex: visible.playerIndex, update: reply })
+      return reply.status === 'active' ? reply.response : { ok: false }
+    } catch {
+      if (inFlight.current === visible) replace(null)
+      return { ok: false }
+    }
+  }, [active, offerId, replace, transport, visible])
+
+  const commands = useMemo(() => active ? {
+    resolveChoice: (_seat: number, value: string, payload?: Record<string, unknown>) =>
+      send({ type: 'choice', value, payload }),
+    commitSelection: (_seat: number, payload: Parameters<GameTransport['commitSelection']>[1]) =>
+      send({ type: 'commitSelection', payload }),
+    takeAnytimeAction: (_seat: number, actionId: string) => send({ type: 'anytime', actionId }),
+    confirmFeed: (_seat: number, selections: Parameters<GameTransport['confirmFeed']>[1]) =>
+      send({ type: 'choice', value: 'confirm', payload: { selections } }),
+    undoStep: () => send({ type: 'undoStep' }),
+    undoAction: () => send({ type: 'undoAction' }),
+  } : transport, [active, send, transport])
+
+  return { active, offerId, inProgress: current?.transport === transport && current.update.status === 'active', failedCandidate: update?.status === 'failed' ? update.candidate : undefined,
+    pending: !!visible && pending, commands, start: () => send(), abandon: () => send({ type: 'abandon' }) }
+}

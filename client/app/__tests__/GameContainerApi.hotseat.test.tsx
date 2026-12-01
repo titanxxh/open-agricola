@@ -5,6 +5,7 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import userEvent from '@testing-library/user-event'
 import '@testing-library/jest-dom/vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { OutcomeRehearsalUpdate } from '../../../shared/contract/protocol/outcome-rehearsal'
 import type { GameSyncPayload } from '../../../shared/contract/protocol/game'
 import { createWorkSession } from '../../../server/__tests__/_helpers/session-fixtures'
 import { EngineStack } from '../../../shared/engine'
@@ -175,6 +176,120 @@ afterEach(() => {
   window.history.replaceState(null, '', '/')
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
+})
+
+describe('private outcome rehearsal in hotseat', () => {
+  const update = (playerIndex: number, update: OutcomeRehearsalUpdate, requestId?: unknown) =>
+    GameSocket.emit({ type: 'outcomeRehearsalUpdate', roomId: 'room-1098', version: GameSocket.version, playerIndex, update, requestId })
+  const rejected = () => ({ ...choicePayload(0), ok: false, error: 'protectedObservationRejected' })
+
+  it('keeps the offer and assumed board on the acting seat, and restores the live choice when its rehearsal expires', async () => {
+    const user = userEvent.setup()
+    renderGame()
+    await confirmAlice(user)
+    act(() => {
+      GameSocket.snapshot(rejected())
+      update(1, { status: 'offered', offerId: 'wrong-seat' })
+    })
+    expect(screen.queryByTestId('outcome-rehearsal-start')).toBeNull()
+    act(() => update(0, { status: 'offered', offerId: 'offer' }))
+    await user.click(screen.getByTestId('outcome-rehearsal-start'))
+    const start = ruleCommands().at(-1)!
+    expect(start).toMatchObject({ type: 'startOutcomeRehearsal', playerIndex: 0, offerId: 'offer' })
+    const response = choicePayload(0)
+    if (response.interaction.stateId !== 'wait' || response.interaction.request.kind !== 'choice') throw new Error('Expected choice fixture')
+    response.interaction.request.options = [{ value: 'private', labelKey: 'Hypothetical response' }]
+    act(() => update(0, { status: 'active', id: 'attempt', position: 1, total: 3, candidate: 'D162_ClayFirer', response }, start.requestId))
+    expect(await screen.findByTestId('outcome-rehearsal-progress')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Hypothetical response' })).toBeEnabled()
+
+    await selectBob(user)
+    expect(screen.queryByTestId('outcome-rehearsal-progress')).toBeNull()
+    expect(screen.queryByText('Hypothetical response')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Return to Alice to continue' }))
+    await user.click(screen.getByRole('button', { name: 'Hypothetical response' }))
+    const step = ruleCommands().at(-1)!
+    expect(step).toMatchObject({ type: 'outcomeRehearsal', playerIndex: 0, rehearsalId: 'attempt', command: { type: 'choice', value: 'private' } })
+    act(() => update(0, { status: 'rejected' }, step.requestId))
+    expect(await screen.findByRole('button', { name: 'Private response' })).toBeEnabled()
+    expect(screen.queryByTestId('outcome-rehearsal-progress')).toBeNull()
+    expect(screen.queryByTestId('outcome-rehearsal-start')).toBeNull()
+    expect(ruleCommands()).toHaveLength(2)
+  })
+
+  it('submits fences, anytime actions and undo to the candidate without requesting a live fence quote', async () => {
+    const user = userEvent.setup()
+    const { container } = renderGame()
+    await confirmAlice(user)
+    act(() => {
+      GameSocket.snapshot(rejected())
+      update(0, { status: 'offered', offerId: 'offer' })
+    })
+    await user.click(screen.getByTestId('outcome-rehearsal-start'))
+    const edges = ['H-2-2', 'H-3-2', 'V-2-2', 'V-2-3']
+    const response: GameSyncPayload = {
+      ...workPayload(), historyLength: 1, hasActionStartSnapshot: true,
+      interaction: {
+        stateId: 'wait', playerIndex: 0, requestKey: 'fence', promptKey: 'ui.interactionFenceSelect',
+        allowedCommands: ['commitSelection', 'undoStep', 'undoAction'],
+        anytimeActions: [{ id: 'extra', labelKey: 'Hypothetical anytime' }],
+        request: { kind: 'farm-select', farm: { farmType: 'fence', selectableEdges: edges },
+          options: [{ value: 'confirm', labelKey: 'ui.interactionConfirmButton' }] },
+      },
+    }
+    const reply = () => act(() => update(0,
+      { status: 'active', id: 'attempt', position: 2, total: 3, candidate: 'D122_ClayCarrier', response },
+      ruleCommands().at(-1)!.requestId))
+    reply()
+    for (const [label, command] of [
+      ['Hypothetical anytime', { type: 'anytime', actionId: 'extra' }],
+      [t('en', 'ui.undoStep'), { type: 'undoStep' }],
+      [t('en', 'ui.undoAction'), { type: 'undoAction' }],
+    ] as const) {
+      await user.click(await screen.findByRole('button', { name: label }))
+      expect(ruleCommands().at(-1)).toMatchObject({ type: 'outcomeRehearsal', rehearsalId: 'attempt', command })
+      reply()
+    }
+    await waitFor(() => expect(within(screen.getByTestId('outcome-rehearsal-progress')).getByRole('button')).toBeEnabled())
+    for (const edge of edges) {
+      const button = container.querySelector(`[data-fence-edge="${edge}"] .farm-fence-hit`)!
+      await waitFor(() => expect(button).toBeEnabled())
+      await user.click(button)
+      expect(button).toHaveAttribute('aria-pressed', 'true')
+    }
+    expect(container.querySelector('.interaction-bar [data-choice-value="confirm"]')).toBeEnabled()
+    await user.click(container.querySelector('.interaction-bar [data-choice-value="confirm"]')!)
+    expect(ruleCommands().at(-1)).toMatchObject({
+      type: 'outcomeRehearsal', rehearsalId: 'attempt', command: { type: 'commitSelection', payload: { edges } },
+    })
+    expect(ruleCommands().map(command => command.type)).toEqual([
+      'startOutcomeRehearsal', 'outcomeRehearsal', 'outcomeRehearsal', 'outcomeRehearsal', 'outcomeRehearsal',
+    ])
+  })
+
+  it('offers the new retry after failure or abandonment without issuing a regular game command', async () => {
+    const user = userEvent.setup()
+    renderGame()
+    await confirmAlice(user)
+    act(() => {
+      GameSocket.snapshot(rejected())
+      update(0, { status: 'offered', offerId: 'first-offer' })
+    })
+    await user.click(screen.getByTestId('outcome-rehearsal-start'))
+    act(() => update(0, { status: 'failed', candidate: 'E105_Pioneer', offerId: 'retry-offer' }, ruleCommands().at(-1)!.requestId))
+    expect(await screen.findByRole('button', { name: 'Private response' })).toBeEnabled()
+    const failure = t('en', 'ui.outcomeRehearsalFailed', { candidate: 'Pioneer' })
+    expect(screen.getByRole('alert')).toHaveTextContent(failure)
+    await user.click(screen.getByTestId('outcome-rehearsal-start'))
+    expect(ruleCommands().at(-1)).toMatchObject({ type: 'startOutcomeRehearsal', offerId: 'retry-offer' })
+    act(() => update(0, { status: 'active', id: 'retry', position: 1, total: 3, candidate: 'D162_ClayFirer', response: choicePayload(0) }, ruleCommands().at(-1)!.requestId))
+    await user.click(within(await screen.findByTestId('outcome-rehearsal-progress')).getByRole('button'))
+    expect(ruleCommands().at(-1)).toMatchObject({ type: 'outcomeRehearsal', rehearsalId: 'retry', command: { type: 'abandon' } })
+    act(() => update(0, { status: 'abandoned', offerId: 'after-abandon' }, ruleCommands().at(-1)!.requestId))
+    expect(await screen.findByTestId('outcome-rehearsal-start')).toBeEnabled()
+    expect(screen.queryByText(failure)).toBeNull()
+    expect(ruleCommands()).toHaveLength(3)
+  })
 })
 
 describe('hotseat public farm browsing', () => {
