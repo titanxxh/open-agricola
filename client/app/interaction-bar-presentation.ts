@@ -7,6 +7,7 @@ import type {
   Resource,
 } from '../../shared/contract/types'
 import type { Locale } from '../../shared/i18n'
+import type { PromptKey } from '../../shared/contract/prompt-keys'
 import type { MoorSoloChoice } from '../../shared/moor/types'
 import { t } from '../../shared/i18n'
 import { getPlayerDisplayName } from '../utils/player-name'
@@ -71,7 +72,7 @@ export type InteractionBarPresentationInput = {
       promptParams?: Record<string, unknown>
     } | null
     nextPlayerIndex: number | null
-    playerSwitch: { fromPlayerIndex: number; toPlayerIndex: number } | null
+    playerSwitch: { fromPlayerIndex: number; toPlayerIndex: number; promptKey?: PromptKey } | null
     harvestFeedPlayerName: string | null
     harvestFeedConfirmDisabled?: boolean
     nextPlayerConfirmDisabled?: boolean
@@ -297,10 +298,11 @@ const buildBodyModel = (input: InteractionBarPresentationInput): InteractionBarB
   }
   if (pending.choice && isInteractive) return { kind: 'choice' }
   if (pending.playerSwitch && isInteractive) {
+    const { promptKey, toPlayerIndex } = pending.playerSwitch
     return {
       kind: 'playerSwitch',
-      title: textKey('ui.interactionPlayerSwitchPrompt', {
-        player: getPlayerDisplayName(input.locale, playerNames[pending.playerSwitch.toPlayerIndex], pending.playerSwitch.toPlayerIndex),
+      title: textKey(promptKey === 'ui.confirmPlayerSwitchUnpayable' ? promptKey : 'ui.interactionPlayerSwitchPrompt', {
+        player: getPlayerDisplayName(input.locale, playerNames[toPlayerIndex], toPlayerIndex),
       }),
     }
   }

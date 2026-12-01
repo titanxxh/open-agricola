@@ -1182,6 +1182,14 @@ export class GameCore {
     return this.provisionalContinuationScopes.every((scope) => !scope.guarded)
   }
 
+  private hasUnguardedContinuation(playerIndex: number): boolean {
+    return this.provisionalContinuationScopes.some((scope) => {
+      if (scope.guarded || scope.fallbackCommand) return false
+      const frame = this.engineStack.allFrames().find((entry) => entry.frameId === scope.frameId)
+      return frame !== undefined && this.effectiveOwnerIndexForFrame(frame, scope.hostNodeId) === playerIndex
+    })
+  }
+
   private createActiveCommandSettlement(
     command: NormalizedAuthoritativeCommand,
   ): ActiveCommandSettlement {
@@ -2451,6 +2459,12 @@ export class GameCore {
       ),
     })
     if (interaction.stateId !== 'wait') return interaction
+    if (
+      interaction.request.kind === 'confirm-player-switch' &&
+      this.hasUnguardedContinuation(interaction.request.fromPlayerIndex)
+    ) {
+      interaction.promptKey = 'ui.confirmPlayerSwitchUnpayable'
+    }
     if (interaction.request.kind === 'animal-reorg' && interaction.anytimeActions.some(action => action.id === 'exchange')) {
       const player = this.state.players[interaction.playerIndex]
       const acquired = player && (this.peekHostContextSnapshot()?.actionContext?.animalAcquisition === true

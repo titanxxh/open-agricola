@@ -82,6 +82,7 @@ export type InteractionPresentationPlan =
       kind: 'confirm-player-switch'
       fromPlayerIndex: number
       toPlayerIndex: number
+      promptKey: WaitInteraction['promptKey']
     }
   | {
       kind: 'harvest-feed'
@@ -313,6 +314,7 @@ export const buildInteractionPresentationPlan = (
       kind: 'confirm-player-switch',
       fromPlayerIndex: interaction.request.fromPlayerIndex,
       toPlayerIndex: interaction.request.toPlayerIndex,
+      promptKey: interaction.promptKey,
     }
   }
   if (interaction.request.kind === 'feed') {

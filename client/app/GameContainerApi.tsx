@@ -990,10 +990,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
       : null
   const pendingPlayerSwitch =
     interactionPresentationPlan.kind === 'confirm-player-switch'
-      ? {
-          fromPlayerIndex: interactionPresentationPlan.fromPlayerIndex,
-          toPlayerIndex: interactionPresentationPlan.toPlayerIndex,
-        }
+      ? interactionPresentationPlan
       : null
   const harvestPending = useMemo(
     () =>

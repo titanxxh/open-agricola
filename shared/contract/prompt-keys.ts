@@ -8,6 +8,7 @@ export type PromptKey =
   | 'ui.interactionAnimalReorg'
   | 'ui.confirmNextPlayer'
   | 'ui.confirmPlayerSwitch'
+  | 'ui.confirmPlayerSwitchUnpayable'
   | 'ui.harvestFeed'
   | 'ui.harvestHeating'
   | 'ui.interactionE134Prompt'
