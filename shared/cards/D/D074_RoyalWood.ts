@@ -2,7 +2,7 @@ import { defineMinorCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { readCardExtraData, writeCardExtraData } from '../helpers/card-state'
-import { sumResourcePaid } from '../helpers/event-provenance'
+import { sumActualPaidResource } from '../helpers/event-provenance'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'D074_RoyalWood'
@@ -17,7 +17,7 @@ const afterListener: CardListenerRegistration = {
   phases: ['after' as ActionHookPhase],
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const events = context.actionEvents ?? context.transactionEvents
-    const wood = sumResourcePaid(events, 'wood', (event) =>
+    const wood = sumActualPaidResource(events, 'wood', (event) =>
       TRACKED_PAIRED_PURPOSES.has(event.paymentFor),
     )
     if (wood <= 0) return
@@ -41,7 +41,7 @@ const afterPayListener: CardListenerRegistration = {
   phases: ['after' as ActionHookPhase],
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const events = context.actionEvents ?? context.transactionEvents
-    const wood = sumResourcePaid(events, 'wood', (event) =>
+    const wood = sumActualPaidResource(events, 'wood', (event) =>
       TRACKED_PAY_PURPOSES.has(event.paymentFor),
     )
     if (wood <= 0) return

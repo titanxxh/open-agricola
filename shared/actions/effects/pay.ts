@@ -11,7 +11,7 @@ import type {
   PlayerState,
   Resource,
 } from '../../contract/types'
-import type { CardPayment, EventSink, PaymentPurpose, ResourceLocation } from '../../contract/events'
+import type { CardPayment, EventSink, PaymentPurpose, ResourcePaidEvent } from '../../contract/events'
 import { addCardResourcePaid, recordCardCostAttribution } from '../../cards/helpers/card-state'
 import { PaymentSolver } from '../payment'
 import type { PaymentCtx, PaymentExecuteError, PaymentReceipt } from '../payment'
@@ -110,13 +110,15 @@ const positiveResources = (resources: PaymentResourceMap): PaymentResourceMap =>
   return out
 }
 
+type PaymentSources = NonNullable<ResourcePaidEvent['paymentSources']>
+
 const buildPaymentSources = (
   player: PlayerState,
   resources: PaymentResourceMap,
   providers: CardProvidedPaymentResourceProvider[] | undefined,
-): Array<{ from: ResourceLocation; resources: PaymentResourceMap }> => {
+): PaymentSources => {
   const remaining = positiveResources(resources)
-  const sources: Array<{ from: ResourceLocation; resources: PaymentResourceMap }> = []
+  const sources: PaymentSources = []
 
   for (const provider of providers ?? []) {
     const amount = remaining[provider.key] ?? 0
@@ -169,7 +171,7 @@ const buildPaymentCtx = (
 
 const emitPaidEvent = (
   eventSink: EventSink | undefined,
-  player: PlayerState,
+  paymentSources: PaymentSources,
   resources: PaymentResourceMap,
   costType: CostModifierType | undefined,
   sourceCard: string | undefined,
@@ -181,7 +183,6 @@ const emitPaidEvent = (
     returnedCardId?: string
     /** Cost Candidate sources of the selected row (rendered as log "via"). */
     candidateSources?: readonly string[]
-    paymentResourceProviders?: CardProvidedPaymentResourceProvider[]
     seasonalAdjustments?: SeasonalAdjustment[]
   } = {},
 ): CardPayment => {
@@ -213,7 +214,7 @@ const emitPaidEvent = (
     resources: paid,
     to: { kind: 'supply' },
     paymentFor: paymentPurpose(costType),
-    paymentSources: buildPaymentSources(player, paid, provenance.paymentResourceProviders),
+    paymentSources,
     ...(sourceCard ? { sourceCardId: sourceCard } : {}),
     ...(bonusSources.length > 0 ? { bonusSources } : {}),
     ...(provenance.bonusChoiceIndex ? { bonusChoiceIndex: provenance.bonusChoiceIndex } : {}),
@@ -238,17 +239,17 @@ const buildSelectedResult = (
     returnCardToBoard(player, receipt.returnedCardId, state)
   }
   const resourcesPaid = receipt.resourcesPaid
+  const paymentSources = buildPaymentSources(player, resourcesPaid, receipt.paymentResourceProviders)
   if (sourceCard && trackSourceCardPaymentStats) {
-    addCardResourcePaid(player, sourceCard, resourcesPaid)
+    for (const source of paymentSources) addCardResourcePaid(player, sourceCard, source.resources)
   }
-  const publicPayment = emitPaidEvent(eventSink, player, resourcesPaid, costType, sourceCard, sourceActionId, {
+  const publicPayment = emitPaidEvent(eventSink, paymentSources, resourcesPaid, costType, sourceCard, sourceActionId, {
     paymentId,
     bonusUsed: receipt.bonusUsed,
     bonusChoiceIndex: receipt.bonusChoiceIndex,
     returnedCardId: receipt.returnedCardId,
     candidateSources: receipt.candidateSources,
     seasonalAdjustments: receipt.seasonalAdjustments,
-    paymentResourceProviders: receipt.paymentResourceProviders as CardProvidedPaymentResourceProvider[] | undefined,
   })
   recordCardCostAttribution(player, receipt.costAttribution)
   const extraData: Record<string, unknown> = {

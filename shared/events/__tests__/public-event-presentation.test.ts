@@ -15,6 +15,33 @@ const base = {
 } as const
 
 describe('public event presentation', () => {
+  it('names the actual goods and source of card-only and mixed payments', () => {
+    const card = 'CFL049_Accountant'
+    const providerKey = 'CFL049_Accountant:stored-food'
+    const useStore = { kind: 'card', cardId: card, playerId: 'p1' } as const
+    const full: GameEvent = {
+      ...base, type: 'resource.paid', paymentFor: 'occupation', resources: { [providerKey]: 2 },
+      paymentSources: [{ from: useStore, resources: { food: 2 } }],
+    }
+    const mixed: GameEvent = {
+      ...full, id: 'evt-mixed', resources: { food: 1, [providerKey]: 1 },
+      paymentSources: [
+        { from: { kind: 'player', playerId: 'p1' }, resources: { food: 1 } },
+        { from: useStore, resources: { food: 1 } },
+      ],
+    }
+    const messages = (locale: 'en' | 'zh') => collectPublicEventFeedback([full, mixed], locale)
+      .notifications.map(({ message }) => message)
+    expect(messages('en')).toEqual([
+      'Resources paid: 2 Food (Accountant)',
+      'Resources paid: 1 Food (Player 1) · 1 Food (Accountant)',
+    ])
+    expect(messages('zh')).toEqual([
+      '支付资源：2 食物 (会计师)',
+      '支付资源：1 食物 (玩家 1) · 1 食物 (会计师)',
+    ])
+  })
+
   it('uses a third language package for public notifications and accumulation targets', () => {
     registerLanguagePack({ version: 1, locale: 'fr-public-events', messages: {
       'resources.wood': 'bois',
