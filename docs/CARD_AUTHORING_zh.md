@@ -14,7 +14,7 @@
 - **Local state（局部状态）。** 计数器、标记和 flag 持久化在 `player.cardStates[cardId]`，在 `presentation` 声明公开之前都是内部状态。公开的计数器 key 不是资源时，语言源里要有 `ui.cardCounters.<key>` 标签。见 [cards：局部状态](architecture/cards_zh.md#cardstates-中的局部状态)。门禁：`client/components/board/__tests__/card-counter-label.test.ts`。
 - **Purity（纯度）。** listener handler 读取状态，返回 flow、成本或选项。每一次修改，包括写卡自己的状态，都是一个返回的 leaf。见 [hooks：listener 纯度](architecture/hooks_zh.md#listener-纯度)。门禁：每个测试 project 里的 listener 纯度守卫。
 - **Timing（时机）。** 订阅和 phase 按卡面文字，照 §3 的表格选择（[ADR 0033](adr/0033-card-listener-timing-follows-project-semantics.md)）。阶段效果按 §4.3 选卡面时机对应的 hook，写法相同的卡挂同一个 hook（[ADR 0055](adr/0055-same-timing-sources-resolve-by-a-seat-setting.md)）。门禁：`shared/cards/__tests__/printed-timing-hooks.test.ts`。
-- **Admission（准入）。** 提供选项之前，卡检查自己能控制的东西：卡面前提，以及现在必须可用的目标，例如已翻开的行动格或能够开始的授予行动（`CWM061_BackDoor`），还有卡自己的费用，用 `reserve` 传入，让目标按付费之后的资源判断（`CWM023_ForestFarmer`、`C150_ParrotBreeder`）。后续的宿主步骤归引擎管，引擎只检查当前一步：玩家已接受的选择让后面某个必选步骤付不起时，Session 显示 `engine-blocked`，直到 `undoStep` / `undoAction`（`D014_HammerCrusher`、`CWM042_Remodeler`）。见 [hooks：当前步骤准入](architecture/hooks_zh.md#当前步骤准入与-blocked-恢复)、[ADR 0015](adr/0015-provisional-cross-player-continuation-resolution.md)，以及 [cards：helper](architecture/cards_zh.md#sharedcardshelpers-中的-helper) 里的 `reserved-resources.ts`。
+- **Admission（准入）。** 提供选项之前，卡检查自己能控制的东西：卡面前提，以及现在必须可用的目标，例如已翻开的行动格或能够开始的授予行动（`CWM061_BackDoor`），还有卡自己的费用，用 `reserve` 传入，让目标按付费之后的资源判断（`CWM023_ForestFarmer`、`C150_ParrotBreeder`）。打出即生效的必选效果在 `prerequisiteCheck` 里检查目标，因为到 `onBuy` 时卡已提交并传走；`prerequisiteCheck` 拿不到 `actionHooks`，所以用不依赖 hook 的 domain 校验器判断几何与库存，例如用 `Farmyard.canBuildFence` 判断能否圈出新牧场（`CWM099_PigWallow`）。后续的宿主步骤归引擎管，引擎只检查当前一步：玩家已接受的选择让后面某个必选步骤付不起时，Session 显示 `engine-blocked`，直到 `undoStep` / `undoAction`（`D014_HammerCrusher`、`CWM042_Remodeler`）。见 [hooks：当前步骤准入](architecture/hooks_zh.md#当前步骤准入与-blocked-恢复)、[ADR 0015](adr/0015-provisional-cross-player-continuation-resolution.md)，以及 [cards：helper](architecture/cards_zh.md#sharedcardshelpers-中的-helper) 里的 `reserved-resources.ts`。
 - **Standard leaves（标准 leaf）。** 资源通过标准 leaf 移动：新资源用 `gain`，行动格上的资源用 `collect`，卡上的资源用 `take-from-card` 和 `receive`，兑换用 `exchange`，费用用 `pay`。其他卡的反应订阅这些 leaf，统计也读取它们，所以两者都能看到这次移动（`CWM055_WoodWorker`、`CWM066_Brazier`）。对"获得资源"的反应，要订阅每一个可能入账该资源的 leaf（§4.1）。见 [actions：effect 与内部行动](architecture/actions_zh.md#effect-与内部行动)。
 - **Action parameters（行动参数）。** `params` 和 `actionContext` 的键名从该行动的 effect 文件或一张用过它的卡照抄，因为未知的键会被忽略而不报错：`shared/actions/effects/construct.ts` 用 `maxRooms` 限制房间数，`shared/actions/effects/stables.ts` 用 `max` 限制马厩数（`C149_ResourceRecycler`、`CWM037_MasterStableman`）。Session 测试提交比上限多一个的数量，预期被拒绝。
 - **Optionality（可选性）。** 卡面写的 "may"、"can" 和 "up to" 把选择权交给玩家：节点是 `optional`，或者菜单里带一个停止选项（`CWM069_ChangingPlans`、`CWM045_StableDeliveryman`）。hook 返回的非 optional leaf 会不经询问直接执行。见 [engine：节点类型](architecture/engine_zh.md#节点类型)和 §4.4。
@@ -25,7 +25,7 @@
 - **Edition（版本）。** 新旧版卡牌同在一局时，卡仍然正确，版本差异由卡自己声明；没有规则读取对局的 Card Edition（[ADR 0050](adr/0050-rules-code-does-not-assume-one-card-edition.md)）。
 - **Supply limits（供应上限）。** 围栏和马厩的上限来自 supply token helper 和支付管线，例如 `getAvailableStableSupplyCount()`。见 [payment](architecture/payment_zh.md) 的 supply token 段。
 - **Pledged improvements（典当改良）。** 归还、交换或移除改良的来源，在提供选项前用 `isImprovementPledged()` 排除典当改良，包括它自己这张卡（`C060_SmallPottersOven`、`CWM102_Ram`、`M032_PeatHut`）。牌面规定无论如何都会自行离场的卡声明 `passesOnFromPlay`，不能被典当（`M102_SavingsDeposit`）。`returnCardToBoard`、`swap-improvement-with-board`、`pass-minor-card-to-left` 和直接移除都会断言这一点（[ADR 0058](adr/0058-a-pledge-belongs-to-the-pledged-improvement.md)）。门禁：`shared/actions/effects/__tests__/pledge-improvement.test.ts`。
-- **Card text（卡面文字）。** `meta.desc` 把资源、动物、地形和分数写成图标 token（`<FOOD>`、`bonus <SCORE>`），把确切的行动、行动格和卡牌名称写成 `__Name__`。见 [cards：Card Source](architecture/cards_zh.md#card-source-与投影)。门禁：`scripts/__tests__/card-description-icons.test.ts` 和 `card-description-double-underscore.test.ts`。
+- **Card text（卡面文字）。** `meta.cost`、`vp`、`prerequisite` 和 `passing` 以 `artUrl` 的牌图为准，不取自参考实现或备份分支。`meta.desc` 把资源、动物、地形和分数写成图标 token（`<FOOD>`、`bonus <SCORE>`），把确切的行动、行动格和卡牌名称写成 `__Name__`。见 [cards：Card Source](architecture/cards_zh.md#card-source-与投影)。门禁：`scripts/__tests__/card-description-icons.test.ts` 和 `card-description-double-underscore.test.ts`。
 - **Evidence（证据）。** 卡有一个正例测试（效果触发）和一个反例测试（效果不得触发）（§5、[CARD_TEST_TEMPLATE](CARD_TEST_TEMPLATE_zh.md)）。
 
 ## 1. 先判断可行性
@@ -37,7 +37,7 @@
 - 后续选择使用现有的 optional 节点、trigger-select 和 continuation；
 - 不改核心路径，例如 `shared/actions/effects/pay.ts`、`shared/actions/effects/improvement.ts`、`shared/session/session-core.ts` 或 `server/game/authoritative-session.ts`，也不新增 hook 点、phase、action 或引擎节点。
 
-卡需要上述任何一种核心改动，或者需要 §4、module 文档和现有卡都不提供的机制时，它**需要平台改动（needs a platform change）**。报告缺失的 seam，并附证据：查过的文件和符号、最接近的现有卡、它表达不了什么。
+卡需要上述任何一种核心改动，或者需要 §4、module 文档和现有卡都不提供的机制时，它**需要平台改动（needs a platform change）**。报告缺失的 seam，并附证据：查过的文件和符号、最接近的现有卡、它表达不了什么。平台改动若给共享数据新增一个值或状态，例如新的作物种类、可为 null 的字段或锁定标记，先用 `rg` 列出该字段或字面量的全部读取方，包括客户端草稿 hook 和 `shared/session/farm-choice-validation.ts`；逐个更新或说明为何不受影响，并把清单写进 PR 描述（#2059、#2060、#2066）。
 
 卡面文字没有说清时机、由谁选择或某个边界情况，而 §3 的规则也定不下来时，它**需要更多信息（needs more information）**。提一个准确的问题。
 
