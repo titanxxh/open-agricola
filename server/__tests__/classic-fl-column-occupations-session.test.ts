@@ -1,13 +1,16 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { GameState } from '../../shared/contract/types'
+import { jumpLeaf } from '../../shared/cards/helpers/jump-leaf'
+import { createPartialTakeFromSpaceLeaf } from '../../shared/cards/helpers/partial-take'
 import { getActionSpaceAttachments } from '../../shared/cards/helpers/card-state'
 import { getRoundSpaceActionId } from '../../shared/cards/helpers/round-action-topology'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { addSyntheticLinkedOccupancyRef, addWorkerRef, findActionSpaceById } from '../../shared/domain/space'
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
-import { confirmTurns } from './_helpers/classic-fl'
+import { choose, playOccupation } from './_helpers/card-play-lifecycle'
+import { confirmTurns, flOptions } from './_helpers/classic-fl'
 import { autoAdvanceRoundEnd } from './_helpers/round-end'
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession, loadTestCardImpls } from './_helpers/session-fixtures'
 
 const RECLUSE = 'CFL055_Recluse'
 const PATRIOT = 'CFL056_FlemishPatriot'
@@ -118,6 +121,98 @@ describe('CFL056 Flemish Patriot', () => {
     expect(second.state.players[0]!.resources.food).toBe(22)
     expect(attachments(second)).toEqual({ [roundOne]: 1, fishing: 1 })
     expect(cardGains(second, PATRIOT)).toEqual([{ playerId: ownerId, food: 1 }, { playerId: ownerId, food: 1 }])
+  })
+
+  it.each([true, false])('can reward the Lessons use that plays the occupation (first space=%s)', firstSpace => {
+    const session = setup(2, undefined, state => {
+      state.players[0]!.occupationHand = [PATRIOT]
+    })
+    if (!firstSpace) {
+      for (const space of ['forest', 'grove', 'copse', 'clay-pit']) take(session, space)
+    }
+
+    const result = confirmTurns(session, playOccupation(session, PATRIOT))
+    const owner = result.state.players[0]!
+    expect(owner.occupationPlayed).toEqual([PATRIOT])
+    expect(result.interaction.stateId).toBe('idle')
+    expect(owner.resources.food).toBe(firstSpace ? 21 : 20)
+    expect(cardGains(result, PATRIOT)).toEqual(firstSpace ? [{ playerId: owner.id, food: 1 }] : [])
+    expect(attachments(result)).toEqual(firstSpace
+      ? { 'farm-expansion': 1, 'meeting-place': 1, 'grain-seeds': 1, farmland: 1, 'day-laborer': 1 }
+      : {})
+  })
+
+  it.each(['forest', 'lessons'])('rewards the Master Cook Guest’s first space, %s', spaceId => {
+    const cook = 'CWM036_MasterCook'
+    const playOnLessons = spaceId === 'lessons'
+    const session = setup(2, cook, state => {
+      const owner = state.players[0]!
+      if (playOnLessons) owner.occupationHand = [PATRIOT]
+      else owner.occupationPlayed.push(PATRIOT)
+    })
+    const cooking = confirmTurns(session, session.takeAnytimeAction(0, cook + '-first'))
+    expect(cooking.state.players[0]!.resources.food).toBe(22)
+    expect(cooking.state.events.filter(event => event.type === 'actionSpace.useStarted')).toEqual([])
+    for (const space of ['grain-seeds', 'grove', 'copse']) take(session, space)
+
+    const turn = session.getState()
+    const guest = flOptions(turn).find(option => option.labelKey === 'actions.activate-extra-turn.name')!
+    const targets = choose(session, turn, guest.value)
+    const result = confirmTurns(session, choose(session, targets, spaceId))
+    const owner = result.state.players[0]!
+    expect(owner.occupationPlayed).toContain(PATRIOT)
+    expect(result.state.events).toContainEqual(expect.objectContaining({
+      type: 'actionSpace.useStarted', round: 2, spaceId, newPlacement: true,
+      personUse: { workerId: 'guest:1', placementOrdinal: 2 },
+    }))
+    expect(owner.resources.food).toBe(playOnLessons ? 22 : 23)
+    expect(attachments(result)).toMatchObject(playOnLessons
+      ? { 'farm-expansion': 1, farmland: 1, 'day-laborer': 1 }
+      : { 'clay-pit': 1, 'reed-bank': 1, fishing: 1 })
+    expect(cardGains(result, PATRIOT)).toEqual([{ playerId: owner.id, food: 1 }])
+  })
+
+  it('ignores collecting from a space, then rewards its first workerless use and skips the later placement', () => {
+    const grant = 'TEST_GrantedSpaceUse'
+    const session = setup(2, PATRIOT, state => {
+      state.players[0]!.minorPlayed = [grant]
+      findActionSpaceById(state, 'forest')!.resources.wood = 4
+    })
+    loadTestCardImpls(session, {
+      [grant]: {
+        listeners: [
+          {
+            id: grant + '-collect', cardIds: [grant], actions: ['anytime'], phases: ['anytime'],
+            handler: () => ({ flow: createPartialTakeFromSpaceLeaf({ sourceCard: grant, spaceId: 'forest', resource: 'wood' }) }),
+          },
+          {
+            id: grant + '-use', cardIds: [grant], actions: ['anytime'], phases: ['anytime'],
+            handler: () => ({ flow: jumpLeaf({ sourceCard: grant, targetSpaceId: 'forest' }) }),
+          },
+        ],
+      },
+    })
+    const collected = session.takeAnytimeAction(0, grant + '-collect')
+    expect(collected.ok, collected.error).toBe(true)
+    expect(collected.state.players[0]!.resources).toMatchObject({ wood: 1, food: 20 })
+    expect(collected.state.events.filter(event => event.type === 'actionSpace.useStarted')).toEqual([])
+    expect(attachments(collected)).toEqual({})
+
+    const first = session.takeAnytimeAction(0, grant + '-use')
+    expect(first.ok, first.error).toBe(true)
+    expect(first.interaction.stateId).toBe('idle')
+    expect(first.state.events).toContainEqual(expect.objectContaining({
+      type: 'actionSpace.useStarted', spaceId: 'forest', newPlacement: false, useId: expect.any(String),
+    }))
+    expect(findActionSpaceById(first.state, 'forest')!.takenBy).toEqual([])
+    expect(first.state.players[0]!.resources).toMatchObject({ wood: 4, food: 21 })
+    const remainingFood = attachments(first)
+    expect(remainingFood).toMatchObject({ forest: 1, 'clay-pit': 1, 'reed-bank': 1, fishing: 1 })
+
+    const second = take(session, 'grain-seeds')
+    expect(second.state.players[0]!.resources).toMatchObject({ grain: 1, food: 21 })
+    expect(attachments(second)).toEqual(remainingFood)
+    expect(cardGains(second, PATRIOT)).toEqual([{ playerId: second.state.players[0]!.id, food: 1 }])
   })
 
   it('carries food between rounds, stacks two even rounds and pays the next opponent the whole pile', () => {
