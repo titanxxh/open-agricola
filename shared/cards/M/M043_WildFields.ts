@@ -33,7 +33,7 @@ export const M043_WildFields = defineMinorCard({
         "You can immediately place up to 2 <FIELD> tiles, one at a time, on unused farmyard spaces that are not adjacent to existing <FIELD>. You can connect your <FIELD> later. All future <FIELD> must be adjacent to at least one existing <FIELD>."
     ],
     cost: {
-        "vegetable": 2
+        "food": 2
     },
     prerequisite: "2 Fields",
     implemented: true,

@@ -13796,7 +13796,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
       "You immediately get goods until you have at least 1 <FUEL>, 1 <FOOD>, 1 <WOOD>, 1 <CLAY>, 1 <REED>, 1 <STONE>, and 1 <GRAIN> in your supply."
     ],
     "cost": {
-      "wood": 1
+      "vegetable": 1
     },
     "passing": true,
     "implemented": true,
@@ -14119,7 +14119,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
       "You can immediately place up to 2 <FIELD> tiles, one at a time, on unused farmyard spaces that are not adjacent to existing <FIELD>. You can connect your <FIELD> later. All future <FIELD> must be adjacent to at least one existing <FIELD>."
     ],
     "cost": {
-      "vegetable": 2
+      "food": 2
     },
     "prerequisite": "2 Fields",
     "implemented": true,
@@ -14187,7 +14187,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
       "Place 1 <FOREST> each on as many of your <MOOR> as you wish. You cannot take the __Slash and Burn__ special action or use the covered <MOOR> on these farmyard spaces unless you remove the <FOREST> with a __Fell Trees__ special action first."
     ],
     "cost": {
-      "vegetable": 1
+      "food": 1
     },
     "prerequisite": "3 Improvements",
     "implemented": true,
@@ -14219,7 +14219,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
       "Place a <FIELD> tile on round space 11, a <MOOR> on round space 12, and a <FOREST> on round space 13. At the start of these rounds, you can place the respective tile on an unused farmyard space per the normal rules."
     ],
     "cost": {
-      "vegetable": 2
+      "food": 2
     },
     "prerequisite": "Play in Round 2 or Before",
     "maxRound": 2,
@@ -14273,7 +14273,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     ],
     "cost": {
       "wood": 2,
-      "food": 1
+      "vegetable": 1
     },
     "prerequisite": "4 Horses",
     "implemented": true,
@@ -14387,8 +14387,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
       "Each time after you take the __Slash and Burn__ special action, you also get a __Sow__ action for the new <FIELD> only. This also applies when you exchange 1 <MOOR> for 1 <FIELD> tile via a minor improvement."
     ],
     "cost": {
-      "vegetable": 2,
-      "boar": 1
+      "food": 2
     },
     "prerequisite": "1 Major Improvement",
     "implemented": true,
@@ -14564,7 +14563,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
       "Each time you have at least 3 <HORSE>, you get 1 bonus <SCORE> for each <CATTLE> that you turn into <FOOD>."
     ],
     "cost": {
-      "vegetable": 1
+      "food": 1
     },
     "vp": 1,
     "extraVp": true,
@@ -14635,7 +14634,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
       "During scoring, if you have at least 1 animal of each of the 4 types, you get 1 bonus <SCORE> for each other player in the game. These points are doubled or tripled if you have 2 or 3 animals of each type, respectively."
     ],
     "cost": {
-      "sheep": 1
+      "grain": 1
     },
     "extraVp": true,
     "prerequisite": "No Unused Farmyard Spaces",
@@ -14706,7 +14705,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
       "Each time you take the __Cut Peat__ special action, add 3 to the current round and place 2 <FUEL> on the corresponding round space. At the start of that round, you get the <FUEL>."
     ],
     "cost": {
-      "vegetable": 2
+      "food": 2
     },
     "vp": 1,
     "implemented": true,
@@ -15028,7 +15027,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
       "Each harvest, you get your choice of 1 <FUEL> or 1 <FOOD> for each of your craft buildings (Joinery, Pottery, and Basketmaker's Workshop) that you choose not to use to turn a building resource into <FOOD>."
     ],
     "cost": {
-      "vegetable": 1
+      "food": 1
     },
     "prerequisite": "No Improvements",
     "implemented": true,
@@ -15210,7 +15209,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
       "At the start of each harvest, shuffle all start cards and draw one. If its number is equal to or lower than the amount of <CLAY> you have, you immediately get 6 <FOOD>. Then pass this card to the player on your left, who adds it to their hand."
     ],
     "cost": {
-      "vegetable": 2
+      "food": 2
     },
     "vp": 1,
     "passesOnFromPlay": true,
@@ -15455,7 +15454,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     ],
     "cost": {
       "stone": 2,
-      "sheep": 1
+      "grain": 1
     },
     "vp": 1,
     "extraVp": true,
@@ -15538,7 +15537,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
       "Each time before you take the __Cut Peat__ special action, you can place 1 additional crop of the same type on all <FIELD> and farmyard spaces containing <GRAIN> or <VEGETABLE>. Do not place any crops on empty <FIELD> and farmyard spaces."
     ],
     "cost": {
-      "vegetable": 1
+      "food": 1
     },
     "implemented": true,
     "requiresFarmersOfTheMoor": true,
@@ -15588,7 +15587,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
       "When you play this card, you immediately get 2 <WOOD>. Each time you turn <PIG>, <CATTLE>, or <HORSE> into <FOOD>, you get 1 additional <WOOD> for each of these animals that you turn."
     ],
     "cost": {
-      "vegetable": 1
+      "food": 1
     },
     "prerequisite": "2 Major Improvements",
     "implemented": true,
@@ -15605,7 +15604,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
       "Each time you take the __Cut Peat__ special action, you also get 2 <WOOD>."
     ],
     "cost": {
-      "vegetable": 2
+      "food": 2
     },
     "vp": 1,
     "prerequisite": "3 Rooms",
@@ -15662,7 +15661,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
       "Each time you take the __Fell Trees__ special action, you also get your choice of 1 <WOOD> or 1 <REED>."
     ],
     "cost": {
-      "vegetable": 2
+      "food": 2
     },
     "vp": 1,
     "prerequisite": "2 Improvements",
@@ -15732,7 +15731,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
       "Place 5 <STONE>--only 3 <STONE> in 3-player games--on this card. Each time you take the __Hiring Fair__ special action, you also get 1 <STONE> from this card."
     ],
     "cost": {
-      "vegetable": 3
+      "food": 3
     },
     "vp": 1,
     "implemented": true,
@@ -15856,7 +15855,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
       "Each time you use the __Grain Seeds__ action space, you also get 1 <HORSE>."
     ],
     "cost": {
-      "vegetable": 1
+      "food": 1
     },
     "prerequisite": "1 Major Improvement",
     "implemented": true,

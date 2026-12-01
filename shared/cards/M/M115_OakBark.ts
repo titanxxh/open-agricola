@@ -47,7 +47,7 @@ export const M115_OakBark = defineMinorCard({
         "When you play this card, you immediately get 2 <WOOD>. Each time you turn <PIG>, <CATTLE>, or <HORSE> into <FOOD>, you get 1 additional <WOOD> for each of these animals that you turn."
     ],
     cost: {
-        "vegetable": 1
+        "food": 1
     },
     prerequisite: "2 Major Improvements",
     implemented: true,

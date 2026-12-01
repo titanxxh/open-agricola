@@ -31,7 +31,7 @@ export const M049_SurveyorsMap = defineMinorCard({
         "Place a <FIELD> tile on round space 11, a <MOOR> on round space 12, and a <FOREST> on round space 13. At the start of these rounds, you can place the respective tile on an unused farmyard space per the normal rules."
     ],
     cost: {
-        "vegetable": 2
+        "food": 2
     },
     prerequisite: "Play in Round 2 or Before",
     maxRound: 2,

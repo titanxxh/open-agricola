@@ -46,7 +46,7 @@ export const M108_GrainDistillery = defineMinorCard({
     ],
     cost: {
         "stone": 2,
-        "sheep": 1
+        "grain": 1
     },
     vp: 1,
     extraVp: true,

@@ -34,7 +34,7 @@ export const M130_Nosebag = defineMinorCard({
         "Each time you use the __Grain Seeds__ action space, you also get 1 <HORSE>."
     ],
     cost: {
-        "vegetable": 1
+        "food": 1
     },
     prerequisite: "1 Major Improvement",
     implemented: true,

@@ -294,7 +294,7 @@ describe('Moor room and future terrain clause audit', () => {
     const session = setupMoorAudit()
     session.state.players[0]!.fields = [{ row: 0, col: 2, stacks: [] }, { row: 0, col: 3, stacks: [] }]
     session.state.players[0]!.minorHand = ['M043_WildFields']
-    session.state.players[0]!.resources.vegetable = 2
+    session.state.players[0]!.resources.food = 2
     session.loadState(session.state)
     expect(session.takeAction(0, 'major-improvement').ok).toBe(true)
     let response = session.resolveChoice(0, 'M043_WildFields')
@@ -310,7 +310,7 @@ describe('Moor room and future terrain clause audit', () => {
     response = session.resolveChoice(0, '__skip__')
     expect(response.ok, response.error).toBe(true)
     expect(response.state.players[0]!.fields).toHaveLength(2 + count)
-    expect(response.state.players[0]!.resources.vegetable).toBe(0)
+    expect(response.state.players[0]!.resources.food).toBe(0)
     expect(session.resolveChoice(0, 'confirm').ok).toBe(true)
     expect(session.takeAction(1, 'day-laborer').ok).toBe(true)
     expect(session.resolveChoice(1, 'confirm').ok).toBe(true)

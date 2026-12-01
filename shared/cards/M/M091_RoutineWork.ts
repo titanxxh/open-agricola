@@ -114,7 +114,7 @@ export const M091_RoutineWork = defineMinorCard({
         "Each harvest, you get your choice of 1 <FUEL> or 1 <FOOD> for each of your craft buildings (Joinery, Pottery, and Basketmaker's Workshop) that you choose not to use to turn a building resource into <FOOD>."
     ],
     cost: {
-        "vegetable": 1
+        "food": 1
     },
     prerequisite: "No Improvements",
     implemented: true,

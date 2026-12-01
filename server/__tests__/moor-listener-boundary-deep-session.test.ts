@@ -190,7 +190,7 @@ describe('Moor remaining listener clauses', () => {
     ['M083_CoalSeam', { wood: 19, clay: 19, fuel: 21 }, 1],
     ['M099_HealingClay', { clay: 19, food: 21 }, 1],
     ['M104_WildHarvest', { food: 21 }, 0],
-    ['M115_OakBark', { vegetable: 0, wood: 22 }, 0],
+    ['M115_OakBark', { food: 19, wood: 22 }, 0],
   ] as const)('%s pays for its actual immediate resource reward and publishes its printed score', (cardId, resources, score) => {
     const session = setupMoorAudit()
     session.state.players[0]!.improvements = ['Major_Fireplace1', 'Major_Fireplace2']

@@ -45,6 +45,7 @@ describe('Moor major purchase clause audit', () => {
   it.each([1, 2])('M093 awards the recipient only when a real passing minor comes from their right: owner %i', (owner) => {
     const session = setupMoorAudit(3)
     session.state.players[owner]!.minorPlayed = ['M093_FarmhandsQuarters']
+    session.state.players[0]!.resources.vegetable = 1
     const response = playMoorAuditMinor(session, 'M024_BasicSupplies')
     expect(response.state.players[1]!.minorHand).toContain('M024_BasicSupplies')
     expect(response.state.players[owner]!.resources.food).toBe(owner === 1 ? 21 : 20)

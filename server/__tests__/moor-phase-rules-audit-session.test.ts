@@ -200,20 +200,22 @@ describe('Moor delayed and harvest printed-rule audit', () => {
     },
   )
 
-  it.each([2, 6])('M073 scores the post-payment complete animal sets, capped at three, with %i players', (playerCount) => {
+  it.each([2, 6])('M073 scores the complete animal sets, capped at three, with %i players', (playerCount) => {
     for (const sets of [0, 1, 2, 3, 4]) {
       const session = setupMoorAudit(playerCount)
       const player = session.state.players[0]!
-      player.pastures = (['sheep', 'boar', 'cattle', 'horse'] as const).map((animalType, index) => ({
+      const animals = ['sheep', 'boar', 'cattle', 'horse'] as const
+      player.pastures = animals.map((animalType, index) => ({
         id: animalType, size: 2, tiles: [{ row: 0, col: index + 1 }, { row: 1, col: index + 1 }],
-        stables: index === 0 ? 1 : 0, animalType, animalCount: sets + (index === 0 ? 1 : 0),
+        stables: index === 0 ? 1 : 0, animalType: sets > 0 ? animalType : null, animalCount: sets,
       }))
       player.stableTiles = [{ row: 0, col: 1 }]
-      for (const pasture of player.pastures) player.resources[pasture.animalType!] = pasture.animalCount
+      for (const animal of animals) player.resources[animal] = sets
+      player.resources.grain = 1
       const occupied = [...player.roomTiles, ...player.pastures.flatMap((pasture) => pasture.tiles)]
       player.farmTerrain = getAllTilePositions().filter((tile) => !occupied.some((entry) => entry.row === tile.row && entry.col === tile.col)).map((tile) => ({ ...tile, kind: 'forest' }))
       const response = playMoorAuditMinor(session, 'M073_StockBreedingPrize')
-      expect(response.state.players[0]!.resources.sheep).toBe(sets)
+      expect(response.state.players[0]!.resources).toMatchObject({ grain: 0, sheep: sets })
       expect(response.scores![0]!.categories.find((category) => category.key === 'cardBonusVp')?.total ?? 0).toBe(Math.min(sets, 3) * (playerCount - 1))
     }
   })

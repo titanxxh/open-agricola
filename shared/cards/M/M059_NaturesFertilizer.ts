@@ -86,8 +86,7 @@ export const M059_NaturesFertilizer = defineMinorCard({
         "Each time after you take the __Slash and Burn__ special action, you also get a __Sow__ action for the new <FIELD> only. This also applies when you exchange 1 <MOOR> for 1 <FIELD> tile via a minor improvement."
     ],
     cost: {
-        "vegetable": 2,
-        "boar": 1
+        "food": 2
     },
     prerequisite: "1 Major Improvement",
     implemented: true,

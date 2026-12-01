@@ -23,7 +23,7 @@ export const M047_BogForest = defineMinorCard({
         "Place 1 <FOREST> each on as many of your <MOOR> as you wish. You cannot take the __Slash and Burn__ special action or use the covered <MOOR> on these farmyard spaces unless you remove the <FOREST> with a __Fell Trees__ special action first."
     ],
     cost: {
-        "vegetable": 1
+        "food": 1
     },
     prerequisite: "3 Improvements",
     implemented: true,

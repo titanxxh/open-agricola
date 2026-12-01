@@ -234,6 +234,7 @@ describe('Moor immediate and terrain clause audit', () => {
     const session = setupMoorAudit()
     const player = session.state.players[0]!
     player.resources.horse = mode === 'three-horses' ? 3 : 4
+    player.resources.vegetable = 1
     player.minorHand = ['M052_WeddingCoach']
     if (mode === 'no-supply') setActiveWorkerCount(player, 5)
     session.loadState(session.state)
@@ -246,7 +247,7 @@ describe('Moor immediate and terrain clause audit', () => {
     else {
       if (mode === 'decline') response = session.resolveChoice(0, '__skip__')
       expect(response.ok, response.error).toBe(true)
-      expect(response.state.players[0]!.resources).toMatchObject({ wood: 18, food: 19, horse: 4 })
+      expect(response.state.players[0]!.resources).toMatchObject({ wood: 18, vegetable: 0, food: 20, horse: 4 })
       expect(familySize(response.state.players[0]!)).toBe(mode === 'decline' ? 2 : 5)
     }
   })

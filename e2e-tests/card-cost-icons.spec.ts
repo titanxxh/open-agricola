@@ -8,9 +8,9 @@ const costs = [
   ['D009_GameTrade', [['sheep', 2]]],
   ['E021_SheepRug', [['sheep', 1]]],
   ['M032_PeatHut', [['reed', 2], ['fuel', 5]]],
-  ['M059_NaturesFertilizer', [['vegetable', 2], ['boar', 1]]],
-  ['M073_StockBreedingPrize', [['sheep', 1]]],
-  ['M108_GrainDistillery', [['stone', 2], ['sheep', 1]]],
+  ['M059_NaturesFertilizer', [['food', 2]]],
+  ['M073_StockBreedingPrize', [['grain', 1]]],
+  ['M108_GrainDistillery', [['stone', 2], ['grain', 1]]],
 ] as const
 
 for (const locale of ['en', 'zh'] as const) {
