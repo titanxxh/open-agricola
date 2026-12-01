@@ -40,7 +40,7 @@ const setup = (cardId: string, covered = false, extraMinor?: string) => {
   state.roundPhase = 'work'
   state.players.forEach((player, index) => {
     player.resources = resources(index === 0
-      ? { wood: 10, food: 20, fuel: 20, horse: cardId === M052 ? 4 : 0 }
+      ? { wood: 10, food: 20, fuel: 20, horse: cardId === M052 ? 4 : 0, vegetable: cardId === M052 ? 1 : 0 }
       : { food: 20, fuel: 20 })
     player.minorHand = index === 0 ? [cardId, ...(extraMinor ? [extraMinor] : [])] : [PLACEHOLDER]
     player.occupationHand = [PLACEHOLDER]

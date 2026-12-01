@@ -185,7 +185,7 @@ describe('Moor future terrain minor cards', () => {
   it('M049 schedules field, moor, and forest future placements', () => {
     const { session } = setup(2)
     const player = session.state.players[0]!
-    player.resources.vegetable = 2
+    player.resources.food = 2
     player.minorHand = ['M049_SurveyorsMap']
     playMinor(session, 'M049_SurveyorsMap')
 
