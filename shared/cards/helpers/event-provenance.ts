@@ -1,3 +1,4 @@
+import { findActionSpaceById } from '../../domain/space'
 import type { Resource } from '../../contract/types'
 import type { DraftGameEvent, ResourceExchangedEvent, ResourceMovedEvent, ResourcePaidEvent } from '../../contract/events'
 import type { QueryableGameEvent } from '../../events/query'
@@ -84,6 +85,19 @@ export const sumActionSpaceMovedToPlayer = (
   sumResourceMovedToPlayer(events, resource, playerId, (event) =>
     event.from.kind === 'actionSpace',
   )
+
+/** The pile and goods transferred by this collect, even when the action is hosted elsewhere. */
+export const getAccumulationCollection = (context: CardListenerContext) => {
+  const actorId = (context.triggerPlayer ?? context.player).id
+  const events = context.ownActionEvents ?? context.actionEvents ?? context.transactionEvents
+  for (const event of events) {
+    if (!isResourceMovedEvent(event) || event.reason !== 'collect' || event.from.kind !== 'actionSpace'
+      || event.to.kind !== 'player' || event.to.playerId !== actorId) continue
+    const space = findActionSpaceById(context.state, event.from.spaceId)
+    if (space && Object.values(space.gainPerRound).some(amount => amount > 0)) return { space, resources: event.resources }
+  }
+  return undefined
+}
 
 /** Count an acquisition at its emitting host, not again in a parent's aggregate receipt.
  * Older retained activations have only the original action/transaction receipt.

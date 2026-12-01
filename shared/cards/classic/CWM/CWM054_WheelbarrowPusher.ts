@@ -1,7 +1,7 @@
 import { defineOccupationCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
 import { gainLeaf } from '../../helpers/pay-gain-node'
-import { createEventQuery } from '../../../events/query'
+import { getAccumulationCollection } from '../../helpers/event-provenance'
 
 const CARD_ID = 'CWM054_WheelbarrowPusher'
 
@@ -14,17 +14,9 @@ const cardImpl = {
       phases: ['after'],
       handler: (context) => {
         const keys = ['wood', 'clay', 'reed', 'stone'] as const
-        if (!keys.some((key) => (context.space.gainPerRound[key] ?? 0) > 0)) return
-        const count = createEventQuery(context.actionEvents ?? [])
-          .filter('resource.moved')
-          .filter(
-            (e) =>
-              e.from.kind === 'actionSpace' &&
-              e.from.spaceId === context.space.id &&
-              e.to.kind === 'player' &&
-              e.to.playerId === context.player.id,
-          )
-          .reduce((sum, e) => sum + keys.reduce((n, key) => n + (e.resources[key] ?? 0), 0), 0)
+        const collection = getAccumulationCollection(context)
+        if (!collection) return
+        const count = keys.reduce((total, key) => total + (collection.resources[key] ?? 0), 0)
         if (count !== 1) return
         const resources = context.state.players.length <= 3 ? [...keys, 'food'] : keys
         return {
