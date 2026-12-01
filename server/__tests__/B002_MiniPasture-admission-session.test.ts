@@ -40,6 +40,21 @@ function offeredMinors(session: GameSession): string[] {
   return sessionOptions(response).map((option) => option.value)
 }
 
+// Two three-space pastures over rows 0-1, columns 2-4, built from 13 ordinary fences: two fences remain,
+// so (2,4) needs V-2-4 as a fence and the border edges H-3-4 and V-2-5 as Wood Palisades.
+const nearlyOutOfFences = (wood: number) => (state: GameState) => {
+  const player = state.players[0]!
+  player.minorPlayed = ['B030_WoodPalisades']
+  player.resources.wood = wood
+  player.pastures = [
+    { id: 'top', tiles: [{ row: 0, col: 2 }, { row: 0, col: 3 }, { row: 0, col: 4 }], animalType: null, animalCount: 0 },
+    { id: 'middle', tiles: [{ row: 1, col: 2 }, { row: 1, col: 3 }, { row: 1, col: 4 }], animalType: null, animalCount: 0 },
+  ]
+  player.fenceSegments = ownFences(player, [
+    'H-0-2', 'H-0-3', 'H-0-4', 'H-1-2', 'H-1-3', 'H-1-4', 'H-2-2', 'H-2-3', 'H-2-4', 'V-0-2', 'V-1-2', 'V-0-5', 'V-1-5',
+  ])
+}
+
 describe('B002_MiniPasture admission', () => {
   it('is offered when a new one-space pasture can be fenced', () => {
     const session = setup()
@@ -68,5 +83,46 @@ describe('B002_MiniPasture admission', () => {
     expect(owner!.minorHand).toContain(CARD)
     expect(left!.minorHand).not.toContain(CARD)
     expect(owner!.resources.food).toBe(2)
+  })
+
+  it('counts Wood Palisades and their wood when only they complete the pasture', () => {
+    const session = setup(nearlyOutOfFences(4))
+    expect(offeredMinors(session)).toContain(CARD)
+    const bought = session.resolveChoice(0, CARD)
+    expect(bought.ok, bought.error).toBe(true)
+    const fenced = session.commitSelectionChoice(0, { edges: ['V-2-4'], palisadeEdges: ['H-3-4', 'V-2-5'] })
+    expect(fenced.ok, fenced.error).toBe(true)
+    const owner = fenced.state.players[0]!
+    expect(owner.pastures).toHaveLength(3)
+    expect(owner.pastures).toEqual(expect.arrayContaining([expect.objectContaining({ tiles: [{ row: 2, col: 4 }] })]))
+  })
+
+  it('lets a palisade play through without pricing it; when the wood is short the fence blocks until undo', () => {
+    // Accepted difference (#2075): Admission does not price palisades, so this play reaches engine-blocked.
+    const session = setup(nearlyOutOfFences(0))
+    expect(offeredMinors(session)).toContain(CARD)
+    const bought = session.resolveChoice(0, CARD)
+    expect(bought.ok, bought.error).toBe(true)
+    expect(bought.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'engine-blocked' } })
+    const undone = session.undoAction()
+    expect(undone.ok, undone.error).toBe(true)
+    const owner = undone.state.players[0]!
+    expect(owner.minorHand).toContain(CARD)
+    expect(owner.resources.food).toBe(2)
+    expect(undone.state.players[1]!.minorHand).not.toContain(CARD)
+  })
+
+  it('counts fences held on cards, such as Ash Trees, as available', () => {
+    const session = setup((state) => {
+      const player = state.players[0]!
+      player.minorPlayed = ['E074_AshTrees']
+      player.cardStates = { E074_AshTrees: { counters: { fences: 5 } } }
+      // One six-space pasture over rows 0-1, columns 2-4 from 10 fences; the other 5 sit on Ash Trees.
+      player.pastures = [{
+        id: 'big', tiles: [0, 1].flatMap((row) => [2, 3, 4].map((col) => ({ row, col }))), animalType: null, animalCount: 0,
+      }]
+      player.fenceSegments = ownFences(player, ['H-0-2', 'H-0-3', 'H-0-4', 'H-2-2', 'H-2-3', 'H-2-4', 'V-0-2', 'V-1-2', 'V-0-5', 'V-1-5'])
+    })
+    expect(offeredMinors(session)).toContain(CARD)
   })
 })
