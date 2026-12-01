@@ -2,6 +2,7 @@ import { defineOccupationCard } from '../card-source'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { getMinorImprovement } from '../registry-display'
+import { playerHasCardCapability } from '../helpers/card-type'
 import type { CardImpl } from '../registry'
 import type { ActionDefinition } from '../../contract/types'
 import { registerAdHocAction } from '../../actions/helpers/ad-hoc-action-registry'
@@ -18,6 +19,7 @@ const discardOccupations: ActionDefinition = {
   gainPerRound: {},
   canBeExecutedByPlayer: (_state, player) => player.occupationPlayed.includes(CARD_ID),
   execute: ({ player, emitPrivateEvent }) => {
+    if (playerHasCardCapability(player, 'preventsHandDiscard')) return { type: 'ok' }
     const discarded = player.occupationHand
     player.occupationHand = []
     if (discarded.length > 0) {
