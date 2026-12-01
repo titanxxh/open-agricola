@@ -152,7 +152,7 @@ anytime                  注册额外的 anytime 行动
 
 ## Listener 纯度
 
-`CardListenerRegistration.handler` 在分发、预览和可执行判断路径上是状态纯的 flow 构造器，对齐参考实现：反应收集只构造激活 leaf，状态修改发生在行动 leaf 中。
+`CardListenerRegistration.handler` 在分发、预览和可执行性检查期间构造 flow，保持状态不变。
 
 - handler 可以读取状态与事件，返回 `ActionHookResult`、`ActionFlow`、费用、可执行性或选项。每次修改，包括写自身 `cardStates[cardId]`，都是返回的 leaf（`gain`、`pay`、`special-effect`、`exchange` 或可复用的内部行动）。
 - 规则动作、用格、放人和 Moor 反应的来源发现均构造普通内部 `activate-card` leaf，携带 listener、卡牌、事件、owner 和触发玩家。用格和放人来源合并到同一个 owner 分组；具体格与用格类型跨选择和恢复保留。发现时固定匹配来源，不求值 handler。激活读取实时状态，返回效果时才给 owner 卡计次，`countCardUse: false` 除外；查询与空结果不计次。pending 保留完成状态，撤销恢复计数。
@@ -161,7 +161,7 @@ anytime                  注册额外的 anytime 行动
 - 全部 `before` 反应使用已捕获的 `activate-card` 来源和 owner/trigger-select 调度。handler 在选中时读取实时状态，休眠 sibling 保留供重新判断，可选反应保留 Pass。用格和放人 before 保留原 flow 的义务：非可选返回 flow 禁用 Pass，可选根仍可跳过。未指定目标的返回效果在用格和放人 before 中归行动者，在其他反应中归持卡人；选序和计次归持卡人。新卡不回填已捕获窗口。规则动作可达性放宽在 `skipBeforeTriggers` 下让开；Pass 带该标记检查真实宿主和行动者，再检查通用替换回退。用格准入保留 ADR 0033 的当前步骤策略。
 - **逐配方分发**：`trade-applied` 执行确定性 `seq` / `parallel` flow 中的非可选 `special-effect` 与 `gain` leaf（`executeImmediateSpecialEffectFlows()`）。完整喂食批次使用普通 `exchange` 反应，支付与交互 flow 完成后才恢复喂食结算。
 - **Owner 与切换**：owner 与触发玩家显式传递；跨玩家确认和撤销边界由运行时负责。`confirm-player-switch` 由交出控制的玩家提交，并建立撤销边界。阶段效果派发中，交出控制的玩家是 `stage-hook` 帧携带的交接来源玩家；其他玩家作选择前由它确认。没有交接来源或交给其他玩家整理动物时，直接交接并建立撤销边界。阶段帧结束时不把控制交回其所有者；交回普通流程时只在下一位等待的玩家是其他人时写入撤销边界，不新增确认。
-- **暂定续行**（[ADR 0015](../adr/0015-provisional-cross-player-continuation-resolution.md)）：每个修改命令都经过一个结算边界，带规范化身份与检查点；作用域、守卫、受保护观察和失败记忆保存在私有会话游标中。
+- 命令结算期间暂存受保护观察。作用域、守卫和失败记忆写入私有会话游标（[ADR 0015](../adr/0015-provisional-cross-player-continuation-resolution.md)）。只有 `rollAndCacheCardPick` 为[结果演练](session_zh.md#结果演练)上报行动者已知的候选。
 - 不要给 `CardListenerRegistration` 增加 `order` 字段；稳定的回退顺序来自 `playOrderIndex`。
 
 测试：`shared/cards/__tests__/listener-purity-guard.test.ts`、`shared/cards/__tests__/listener-purity-wave*.test.ts`、`server/__tests__/authoritative-command-settlement.test.ts`、`server/__tests__/stage-hook-player-switch-boundary.test.ts`。

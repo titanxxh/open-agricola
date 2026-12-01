@@ -432,8 +432,16 @@ _Avoid_: 数据库 Transaction、普通 Undo Scope、普通 optional after respo
 _Avoid_: 单次 doability 检查、资源预留、玩家 Undo boundary
 
 **Protected Observation（受保护观察）**:
-玩家一旦看见便无法通过状态恢复消除的随机结果或新隐藏信息。它只有在所有祖先 continuation 均受保证后才能离开权威会话边界。
+玩家一旦看见便无法通过状态恢复消除的随机结果或新隐藏信息。发布前必须保证所有祖先 continuation，或对 Known-Candidate Random 通过 Outcome Rehearsal 取得放行许可。
 _Avoid_: 普通公开暂定状态、跨玩家询问本身、前端动画
+
+**Known-Candidate Random（已知候选随机）**:
+抽取前候选集合对行动者已知的随机结果，例如从自己选定的几张手牌中随机抽一张。只有这一类随机可以做 Outcome Rehearsal；从牌库等隐藏区抽取不属于此类。
+_Avoid_: 可枚举随机、公开随机、牌库抽牌
+
+**Outcome Rehearsal（结果演练）**:
+命令因 Mandatory Continuation 尚无 Continuation Guard 而被拒时，若首个 Protected Observation 是 Known-Candidate Random，行动者可选择对该次抽取的每个候选做一次私有假设结算，直到所有相关 Mandatory Continuation 都受保证或完成。入口和候选只取决于首个抽签之前的信息。全部走通后才真正抽取，并按抽中候选的那条路径结算。途中出现对行动者而言新的随机或隐藏信息（包括第二次已知候选随机），或需要其他玩家操作，该候选即告失败。其他玩家和回放都看不到结果演练。失败或放弃都回到提交前。
+_Avoid_: 演练、rehearsal、dry run、发布演练、预检搜索
 
 **Turn（规则回合）**:
 用于解释“在你的回合”和“同一回合”的规则结算单位；一个 Turn 可以包含多个 Rule Action。工作阶段轮转中的普通放工或沼泽特殊行动会开启 Turn；卡牌在轮转之外移动或放置人员并使用行动格时也可以开启 Turn，例如 D051 Archway 的移动和 E010 Straw Hat 移动的每个 worker 分别是独立 Turn，并按人员行动触发其回合结束时点。

@@ -129,6 +129,8 @@ describe('B003_Moonshine session', () => {
   it('keeps the revealed occupation private after Moonshine passes to the next player', () => {
     const session = makeSession({ food: 3, gameSeed: 42 })
     const response = playB3(session)
+    expect(session.getOutcomeRehearsalOffer(0)).toBeUndefined()
+    expect(response.state.rngTick).toBe(1)
     expect(response.ok).toBe(true)
     expect(response.interaction.stateId).toBe('wait')
     if (response.interaction.stateId !== 'wait') throw new Error('expected revealed choice')
