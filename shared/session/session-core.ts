@@ -1,6 +1,6 @@
 import { OutcomeRehearsal, rehearsalBoundaryKey, type OutcomeRehearsalCommand, type RehearsalBoundary, type RehearsalPath, type RehearsalStep } from './outcome-rehearsal'
 import { buildSyncPayload } from './sync-payload'
-import { rollAndCacheCardPick, withRehearsedCardPick, writeCachedCardPick } from '../cards/helpers/card-random'
+import { drawCardPick, readCachedCardPick, withRehearsedCardPick } from '../cards/helpers/card-random'
 import { constructFarmSelection } from '../actions/effects/construct'
 import type { FenceSelectionPayload, FenceSelectionQuote } from '../contract/protocol/game'
 import type { RoundPreparationContext } from '../contract/card-effect-hooks'
@@ -403,6 +403,7 @@ type RejectedCardPick = {
   playerIndex: number
   observation: ProtectedObservation
   pick: KnownCandidateRandom
+  commandKey: string
   replay: (core: GameCore) => SessionResponse
 }
 
@@ -644,7 +645,12 @@ export class GameCore {
   private commandSettlementDepth = 0
   private nextProvisionalScopeId = 1
   private readonly outcomeRehearsal = new OutcomeRehearsal()
-  private rehearsalTrace?: { actorId: string; failed: boolean; observation: ProtectedObservation }
+  private rehearsalTrace?: {
+    actorId: string
+    failed: boolean
+    observation: ProtectedObservation
+    acceptDraw?: (first: ProtectedObservation) => boolean
+  }
 
   // ─────────────────────────────────────────────────────────────────────
   // S2 Tasks 9-12: internal accessor / mutator API for phase mixins.
@@ -1278,7 +1284,7 @@ export class GameCore {
           return this.respond(false, warnings.join('; '))
         }
         const settled = this.settleAuthoritativeCommand(response, settlement)
-        if (settled.ok && !this.rehearsalTrace) this.resetOutcomeRehearsal()
+        if (settled.ok && !this.rehearsalTrace) this.outcomeRehearsal.invalidateIfChanged()
         return settled
       } catch (error) {
         const warnings = this.cardWarnings.slice(settlement.checkpoint.cardWarningCount)
@@ -1364,8 +1370,12 @@ export class GameCore {
 
   private reportProtectedObservation(observation: ProtectedObservation): void {
     if (!this.activeCommandSettlement) return
-    if (this.rehearsalTrace && (observation.kind === 'random' || !observation.knownToPlayerIds?.includes(this.rehearsalTrace.actorId))) {
-      this.rehearsalTrace.failed = true
+    const trace = this.rehearsalTrace
+    if (trace?.acceptDraw) {
+      if (!trace.acceptDraw(observation)) trace.failed = true
+      trace.acceptDraw = undefined
+    } else if (trace && (observation.kind === 'random' || !observation.knownToPlayerIds?.includes(trace.actorId))) {
+      trace.failed = true
     }
     this.bufferProtectedObservation(observation)
   }
@@ -1572,10 +1582,12 @@ export class GameCore {
         first.recipientPlayerIds[0] !== this.state.players[source.playerIndex]?.id) return
     const rejected = {
       playerIndex: source.playerIndex, observation: first, pick: first.knownCandidateRandom,
-      replay: source.captureReplay(),
+      commandKey: settlement.command.key, replay: source.captureReplay(),
     }
-    const { state, ...runtime } = settlement.checkpoint
-    const entry = { state, sessionCursor: {
+    const { state: _entryState, ...runtime } = settlement.checkpoint
+    // Rejection restored the command-entry state and appended one public event.
+    // Keep that published history as the prefix of every recoverable branch.
+    const entry = { state: this.state, sessionCursor: {
       ...runtime, provisionalContinuationScopes: settlement.scopeSnapshot,
       failedAuthoritativeCommands: settlement.failedCommandSnapshot,
       nextProvisionalScopeId: settlement.nextScopeIdAtEntry,
@@ -1589,16 +1601,16 @@ export class GameCore {
       start: candidate => {
         const fork = new GameCore({ stateOrSeed: entry, forkRulesFrom: this })
         const actor = fork.state.players[rejected.playerIndex]!
-        writeCachedCardPick(actor, rejected.pick, candidate)
         let initial: RehearsalBoundary
         try {
-          initial = fork.replayRehearsalEntry(rejected)
+          initial = fork.replayRehearsalEntry(rejected, candidate)
         } catch (error) {
           fork.dispose()
           throw error
         }
+        const restoreAfterDraw = this.rehearsalRecovery(fork, initial.response)
         return {
-          initial,
+          initial, restoreAfterDraw,
           apply: step => fork.runRehearsalStep(rejected, step),
           view: response => buildSyncPayload(fork, response, [actor.id]),
           dispose: () => fork.dispose(),
@@ -1608,8 +1620,28 @@ export class GameCore {
     })
   }
 
-  private rehearsalBoundary({ playerIndex, observation }: RejectedCardPick, run: () => SessionResponse): RehearsalBoundary {
-    const trace = { actorId: this.state.players[playerIndex]!.id, failed: false, observation }
+  private rehearsalRecovery(fork: GameCore, response: SessionResponse) {
+    const point = fork.createCommandCheckpoint()
+    const scopes = fork.provisionalContinuationScopes.map(scope => ({ ...scope }))
+    const failures = [...fork.failedAuthoritativeCommands]
+    const nextScopeId = fork.nextProvisionalScopeId
+    const privateEvents = response.privateEvents
+    return (rngTick: number) => {
+      this.restoreCommandCheckpoint(point)
+      this.provisionalContinuationScopes = scopes
+      this.failedAuthoritativeCommands = failures
+      this.nextProvisionalScopeId = nextScopeId
+      this.state.rngTick = rngTick
+      this.sealRehearsedDraw()
+      return this.respond(true, undefined, privateEvents)
+    }
+  }
+
+  private rehearsalBoundary(
+    { playerIndex, observation }: RejectedCardPick, run: () => SessionResponse,
+    acceptDraw?: (first: ProtectedObservation) => boolean,
+  ): RehearsalBoundary {
+    const trace = { actorId: this.state.players[playerIndex]!.id, failed: false, observation, acceptDraw }
     this.rehearsalTrace = trace
     try {
       const response = run()
@@ -1638,11 +1670,12 @@ export class GameCore {
     })
   }
 
-  private replayRehearsalEntry(rejected: RejectedCardPick): RehearsalBoundary {
+  private replayRehearsalEntry(rejected: RejectedCardPick, candidate: string): RehearsalBoundary {
     let consumed = false
     const boundary = this.rehearsalBoundary(rejected, () =>
-      withRehearsedCardPick(this.state, this.state.players[rejected.playerIndex]!.id, rejected.pick, () => {
+      withRehearsedCardPick(this.state, this.state.players[rejected.playerIndex]!.id, rejected.pick, candidate, () => {
         consumed = true
+        this.state.rngTick = (this.state.rngTick ?? 0) + 1
         this.bufferProtectedObservation(rejected.observation)
       }, () => rejected.replay(this)))
     return consumed && boundary.response.ok ? boundary : { status: 'failed', response: boundary.response }
@@ -1663,17 +1696,21 @@ export class GameCore {
     rejected: RejectedCardPick, pathFor: (pick: string) => RehearsalPath | undefined,
   ): SessionResponse {
     const { playerIndex, pick } = rejected
-    const actual = rollAndCacheCardPick(this.state, this.state.players[playerIndex]!, pick.cardId, pick.key,
-      pick.candidates, undefined, pick.visibility)
-    this.sealRehearsedDraw()
-    const path = pathFor(actual)
+    const seed = { gameSeed: this.state.gameSeed, rngTick: this.state.rngTick }
+    let actual: string | undefined
+    let path: RehearsalPath | undefined
+    // Only the proven submission may retry this particular failed command.
+    const pendingKey = this.currentInteractionKey()
+    this.failedAuthoritativeCommands = this.failedAuthoritativeCommands.filter(entry =>
+      entry.commandKey !== rejected.commandKey || entry.interactionKey !== pendingKey)
     const events: PrivateGameEvent[] = []
     const cancellations: PublicEventCancellation[] = []
-    const checked = (run: () => RehearsalBoundary, expected: string | undefined): boolean => {
+    const warn = () => this.cardWarnings.push(`Outcome Rehearsal path diverged for ${pick.cardId} (${actual})`)
+    const checked = (run: () => RehearsalBoundary, expected: () => string | undefined): boolean => {
       const point = this.createActiveCommandSettlement(normalizedCommand('outcomeRehearsal', playerIndex, {}))
       try {
         const boundary = run()
-        if (boundary.response.ok && boundary.status !== 'failed' && rehearsalBoundaryKey(boundary) === expected) {
+        if (boundary.response.ok && boundary.status !== 'failed' && rehearsalBoundaryKey(boundary) === expected()) {
           events.push(...boundary.response.privateEvents ?? [])
           cancellations.push(...boundary.response.publicEventCancellations ?? [])
           return true
@@ -1685,13 +1722,33 @@ export class GameCore {
       this.provisionalContinuationScopes = point.scopeSnapshot
       this.failedAuthoritativeCommands = point.failedCommandSnapshot
       this.nextProvisionalScopeId = point.nextScopeIdAtEntry
-      this.cardWarnings.push(`Outcome Rehearsal path diverged for ${pick.cardId} (${actual})`)
       return false
     }
-    if (checked(() => this.replayRehearsalEntry(rejected), path?.initial)) {
-      this.sealRehearsedDraw()
-      for (const step of path!.steps) {
-        if (!checked(() => this.runRehearsalStep(rejected, step.command), step.after)) break
+    // Let the real command pay its costs and draw at the normal rule site.
+    // If that command itself diverges, the witnessed post-draw interaction
+    // preserves its accepted prefix, the original published history and pick.
+    const runEntry = () => this.rehearsalBoundary(rejected, () => rejected.replay(this), first => {
+      if (canonicalJson(first) !== canonicalJson(rejected.observation) ||
+          this.state.rngTick !== (seed.rngTick ?? 0) + 1) return false
+      actual = readCachedCardPick<string>(this.state.players[playerIndex]!, pick)
+      path = actual === undefined ? undefined : pathFor(actual)
+      return path !== undefined
+    })
+    const entryMatched = checked(runEntry, () => path?.initial)
+    if (!entryMatched || !path) {
+      // Even a failure before reaching the roll site must honor the certified draw.
+      actual ??= drawCardPick(seed, pick.candidates).pick
+      const fallback = pathFor(actual)
+      if (!fallback) throw new Error('Missing witnessed candidate')
+      const response = fallback.restoreAfterDraw((seed.rngTick ?? 0) + 1)
+      warn()
+      return { ...response, durableTransition: true }
+    }
+    this.sealRehearsedDraw()
+    for (const step of path.steps) {
+      if (!checked(() => this.runRehearsalStep(rejected, step.command), () => step.after)) {
+        warn()
+        break
       }
     }
     return {

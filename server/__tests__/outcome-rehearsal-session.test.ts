@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import type { ActionFlow } from '../../shared/contract/types'
 import { rollAndCacheCardPick } from '../../shared/cards/helpers/card-random'
+import type { CardImpl } from '../../shared/cards/registry'
 import { gainLeaf } from '../../shared/cards/helpers/pay-gain-node'
 import { serializeSessionSnapshot } from '../../shared/session/serialization'
 import { GameSession } from '../game/authoritative-session'
@@ -110,6 +111,19 @@ describe('Outcome Rehearsal', () => {
     expect(result.response.state.players[0]!.occupationPlayed).toContain('D162_ClayFirer')
     expect(result.response.state.players[1]!.name).toBe('New name')
     expect(session.cardWarnings).toEqual([])
+  })
+
+  it('continues the active candidate when the opponent repeats the same saved seat preferences', () => {
+    const session = createPaperKnifeSelection()
+    onTestFinished(() => session.dispose())
+    const preferences = { autoResolveIndependentReactions: false }
+    expect(session.setPlayerPreferences(1, preferences).ok).toBe(true)
+    const offer = rejectSelection(session)
+    const first = active(session.startOutcomeRehearsal(0, offer.id), 1)
+    const before = liveSnapshot(session)
+    expect(session.setPlayerPreferences(1, { ...preferences }).ok).toBe(true)
+    expect(liveSnapshot(session)).toBe(before)
+    active(playOccupation(session, first), 2)
   })
 
   it('names E105_Pioneer when its single clay cannot fund renovation and restores the prior pending', () => {
@@ -330,6 +344,63 @@ describe('Outcome Rehearsal', () => {
       expect(liveSnapshot(session)).toBe(baseline)
     },
   )
+
+  it('restores the paid post-entry choice when the original drawing command diverges on replay', () => {
+    const session = createPaperKnifeSelection()
+    onTestFinished(() => session.dispose())
+    const payment = replaceBeforePayment(session)
+    allCandidatesGiveClay(session)
+    const paperKnife = (changed: boolean): CardImpl => ({ effect: {
+      id: 'A003_PaperKnife',
+      onBuy: () => ({
+        type: 'leaf', actionId: 'emit-choice', sourceCard: 'A003_PaperKnife',
+        params: { requiresExplicitChoice: true, options: [
+          { value: 'attempt', labelKey: 'actions.lessons.name' },
+          { value: 'decline', labelKey: 'ui.interactionOptionalSkip' },
+        ] },
+      }),
+      resolveChoice: (state, player, value, ctx) => {
+        if (value !== 'attempt') return
+        player.resources.food--
+        const pick = rollAndCacheCardPick(state, player, 'A003_PaperKnife', 'pick', paperKnifeCandidates,
+          ctx.reportProtectedObservation, 'player-private')
+        if (changed && pick === 'D162_ClayFirer') player.resources.grain++
+        state.pendingUndoBoundary = true
+        return { type: 'leaf', actionId: 'occupation', optional: true, sourceCard: 'A003_PaperKnife',
+          params: { exactCost: {}, allowedCards: [pick] } }
+      },
+    } })
+    loadTestCardImpls(session, { A003_PaperKnife: paperKnife(false) })
+    const initial = session.resolveChoice(0, payment)
+    expect(getChoiceOptions(initial).map(option => option.value)).toEqual(['attempt', 'decline'])
+    const initialFood = initial.state.players[0]!.resources.food
+    const initialGrain = initial.state.players[0]!.resources.grain
+    const tick = initial.state.rngTick ?? 0
+    expect(session.resolveChoice(0, 'attempt')).toMatchObject({ ok: false, error: 'protectedObservationRejected' })
+    const offer = session.getOutcomeRehearsalOffer(0)
+    assert.ok(offer)
+    const first = active(session.startOutcomeRehearsal(0, offer.id), 1)
+    const postDrawOptions = choices(first).map(o => o.value)
+    const second = active(playOccupation(session, first), 2)
+    const third = active(playOccupation(session, second), 3)
+    loadTestCardImpls(session, { A003_PaperKnife: paperKnife(true) })
+    const result = playOccupation(session, third)
+    assert.ok(result.status === 'completed')
+    expect(session.cardWarnings).toHaveLength(1)
+    for (const read of [() => result.response, () => session.undoStep(), () => session.undoAction()]) {
+      const response = read()
+      expect(response.state.players[0]).toMatchObject({
+        resources: { food: initialFood - 1, grain: initialGrain },
+        cardStates: { A003_PaperKnife: { privateData: { pick: 'D162_ClayFirer' } } },
+      })
+      expect(response.state.rngTick).toBe(tick + 1)
+      expect(getChoiceOptions(response).map(o => o.value)).toEqual(postDrawOptions)
+    }
+    expect(session.resolveChoice(0, 'decline').ok).toBe(false)
+    const play = getChoiceOptions(session.getState()).find(option => option.value !== '__skip__')
+    assert.ok(play)
+    expect(session.resolveChoice(0, play.value).state.players[0]!.houseType).toBe('clay')
+  })
 
   it('keeps the real roll when the winning path diverges and preserves the post-draw undo boundary', () => {
     const session = createPaperKnifeSelection()
