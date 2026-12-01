@@ -837,6 +837,32 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "kind": "occupation"
   },
   {
+    "id": "CFL055_Recluse",
+    "name": "Recluse",
+    "deck": "CFL",
+    "number": 55,
+    "players": "4+",
+    "desc": [
+      "At the end of a Work phase, if one or more of your people are the only people in a column of the board, you receive 1 <FOOD>. You can receive at most 1 <FOOD> from this card each round."
+    ],
+    "implemented": true,
+    "artUrl": "assets/classic/CFL/CFL055.png",
+    "kind": "occupation"
+  },
+  {
+    "id": "CFL056_FlemishPatriot",
+    "name": "Flemish Patriot",
+    "deck": "CFL",
+    "number": 56,
+    "players": "4+",
+    "desc": [
+      "In each even-numbered round, you receive 1 <FOOD> after you use your first Action space. Then place 1 <FOOD> from the general supply on each unoccupied Action space in the same column. The next player to use each space receives its <FOOD>, even in a later round."
+    ],
+    "implemented": true,
+    "artUrl": "assets/classic/CFL/CFL056.png",
+    "kind": "occupation"
+  },
+  {
     "id": "CFL057_Chaplain",
     "name": "Chaplain",
     "deck": "CFL",
