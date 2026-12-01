@@ -36,11 +36,13 @@ export type FlowActionResolver = (actionId: string) => ActionDefinition | undefi
 export type FlowDoableContext = ActionExecutionContext
   & Partial<Pick<ActionHookContext, 'transactionEvents' | 'actionEvents' | 'eventQuery'>>
 
-const canAccessActionSpace = (actionId: string, context: FlowDoableContext): boolean =>
-  actionId !== context.space.id
-  || getPlayerActionSpaceConfig(actionId)?.access !== 'owner'
-  || context.player.minorPlayed.includes(actionId)
-  || context.player.occupationPlayed.includes(actionId)
+const canAccessActionSpace = (actionId: string, context: FlowDoableContext): boolean => {
+  if (actionId !== context.space.id) return true
+  const config = getPlayerActionSpaceConfig(actionId)
+  if (config?.access !== 'owner') return true
+  if (context.space.ownerId && context.space.ownerId !== context.player.id) return false
+  return context.player.minorPlayed.includes(config.cardId) || context.player.occupationPlayed.includes(config.cardId)
+}
 
 const childCanBeExecutedContext = (context: FlowDoableContext): CanBeExecutedByPlayerContext => ({
   actionHooks: context.actionHooks,

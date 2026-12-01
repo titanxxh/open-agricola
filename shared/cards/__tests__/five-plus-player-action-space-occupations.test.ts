@@ -54,7 +54,7 @@ describe('5+ player action space occupations', () => {
     expect(session.withCtx(() => space?.canBeExecutedByPlayer(state, owner, { actionHooks: session.actionHooks }))).toBe(true)
     expect(session.withCtx(() => space?.canBeExecutedByPlayer(state, other, { actionHooks: session.actionHooks }))).toBe(false)
 
-    const result = session.withCtx(() => config!.createDefinition(owner.id).execute({
+    const result = session.withCtx(() => space!.execute({
       actionHooks: session.actionHooks,
       state,
       player: owner,
@@ -73,7 +73,7 @@ describe('5+ player action space occupations', () => {
     state.roundActionOrder = state.roundActionOrder.map(() => null)
     const owner = state.players[0]!
     const space = createPlayerActionSpaces(state).find((candidate) => candidate.id === 'B171_GreenhouseBuilder')!
-    const definition = getPlayerActionSpaceConfig('B171_GreenhouseBuilder')!.createDefinition(owner.id)
+    const definition = state.actionSpaces.find(candidate => candidate.id === 'B171_GreenhouseBuilder')!
 
     expect(session.withCtx(() => definition.canBeExecutedByPlayer(state, owner, { actionHooks: session.actionHooks }))).toBe(false)
 
@@ -99,7 +99,7 @@ describe('5+ player action space occupations', () => {
     state.roundActionOrder = state.roundActionOrder.map(() => null)
     state.roundActionOrder[6] = 'fencing'
     const owner = state.players[0]!
-    const definition = getPlayerActionSpaceConfig('B171_GreenhouseBuilder')!.createDefinition(owner.id)
+    const definition = state.actionSpaces.find(candidate => candidate.id === 'B171_GreenhouseBuilder')!
 
     expect(session.withCtx(() => definition.canBeExecutedByPlayer(state, owner, { actionHooks: session.actionHooks }))).toBe(false)
 
@@ -118,7 +118,7 @@ describe('5+ player action space occupations', () => {
     user.resources.food = 0
     user.resources.wood = 4
     const space = createPlayerActionSpaces(state).find((candidate) => candidate.id === 'D170_FoldBuilder')!
-    const definition = getPlayerActionSpaceConfig('D170_FoldBuilder')!.createDefinition(owner.id)
+    const definition = state.actionSpaces.find(candidate => candidate.id === 'D170_FoldBuilder')!
 
     expect(session.withCtx(() => definition.canBeExecutedByPlayer(state, owner, { actionHooks: session.actionHooks }))).toBe(true)
     expect(session.withCtx(() => definition.canBeExecutedByPlayer(state, user, { actionHooks: session.actionHooks }))).toBe(false)
@@ -167,7 +167,7 @@ describe('5+ player action space occupations', () => {
     state.round = 6
     const owner = state.players[0]!
     const other = state.players[1]!
-    const definition = getPlayerActionSpaceConfig('D179_Bullcatcher')!.createDefinition(owner.id)
+    const definition = state.actionSpaces.find(candidate => candidate.id === 'D179_Bullcatcher')!
 
     expect(session.withCtx(() => definition.canBeExecutedByPlayer(state, owner, { actionHooks: session.actionHooks }))).toBe(false)
     occupyRoundSlot(state, 3, other.id)

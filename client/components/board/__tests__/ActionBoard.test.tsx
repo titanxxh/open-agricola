@@ -289,6 +289,21 @@ describe('ActionBoard', () => {
     expect(takeAction).toHaveBeenCalledWith(expect.objectContaining({ id: 'D023_PioneeringSpirit' }))
   })
 
+  it('renders a hosted space on its host card and places on the distinct space ID', () => {
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+    const owner = createPlayer('p1', 'Alice', 'red')
+    const id = 'TestRegistration:D023_PioneeringSpirit'
+    const space = { ...createAction(id, 'cards.D023_PioneeringSpirit.name'), hostCardId: 'D023_PioneeringSpirit', ownerId: owner.id }
+    const takeAction = vi.fn()
+    const { container } = render(<ActionBoard locale="en" baseActions={[space]} roundSlots={[]}
+      currentPlayer={owner} players={[owner]} futureMeeples={[]} canTakeAction={() => true}
+      takeAction={takeAction} currentRound={1} devMode={false} />)
+    const holder = container.querySelector(`[data-action-id="${id}"]`)!
+    expect(holder.querySelector('.player-action-card-owner')?.textContent).toBe('Alice')
+    fireEvent.click(holder.querySelector('.player-card')!)
+    expect(takeAction).toHaveBeenCalledWith(space)
+  })
+
   it('uses the canonical name in a card action without loaded metadata', () => {
     const player = createPlayer('p1', 'PlayerA', 'red')
     const html = renderToStaticMarkup(

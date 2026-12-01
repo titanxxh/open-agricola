@@ -1,5 +1,5 @@
 import { createActionSpaces } from '../actions'
-import { createPlayerActionSpaces } from '../cards/player-action-space'
+import { createPlayerActionSpaces, getPlayerActionSpaceConfig } from '../cards/player-action-space'
 import { restoreCardWorkerSpaces } from '../domain/card-worker-space'
 import { createMoorActionSpaces } from '../moor/action-spaces'
 import { createSeasonActionSpaces } from '../seasons/action-spaces'
@@ -42,7 +42,9 @@ export function restoreSessionState(raw: GameState, lookup?: ActionDefinitionLoo
   state.actionSpaces = state.actionSpaces.flatMap(stored => {
     const original = raw.actionSpaces.find(space => space.id === stored.id)
     const workerSpace = workerSpaces.get(stored.id)
-    const definition = workerSpace ?? (original && typeof original.execute === 'function'
+    const registered = getPlayerActionSpaceConfig(stored.id)
+    const dynamic = registered && definitions.get(stored.id)
+    const definition = dynamic ?? workerSpace ?? (original && typeof original.execute === 'function'
       ? original : lookup?.(stored.id) ?? definitions.get(stored.id))
     // Unknown serialized executables are excluded under the existing load
     // contract; known card-worker holders are reconstructed above.

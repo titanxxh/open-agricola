@@ -77,3 +77,24 @@ describe('PlayerActionSpaceConfig.shouldRegister', () => {
     expect(spaces.find((s) => s.id === TEST_CARD)).toBeUndefined()
   })
 })
+
+it('keeps one stable ID per host when a registration yields multiple definitions', () => {
+  const cardId = '__TEST_HOSTED_SPACES__'
+  registerPlayerActionSpace({
+    cardId,
+    access: 'owner',
+    createDefinitions: (state, ownerId) => state.players.find(player => player.id === ownerId)!.improvements.map(hostCardId => ({
+      id: `${cardId}:${hostCardId}`, hostCardId, nameKey: 'test.name', descriptionKey: 'test.desc',
+      canBeExecutedByPlayer: () => true, execute: () => ({ type: 'ok' }),
+    })),
+  })
+  const player = createPlayer('p1', [cardId])
+  player.improvements = ['first', 'second']
+  const state = createState([player])
+  const identities = () => createPlayerActionSpaces(state).map(({ id, hostCardId }) => [id, hostCardId])
+  const expected = [[`${cardId}:first`, 'first'], [`${cardId}:second`, 'second']]
+  expect(identities()).toEqual(expected)
+  player.improvements.reverse()
+  expect(identities()).toEqual(expected.toReversed())
+  expect(getPlayerActionSpaceConfig(`${cardId}:first`)).toMatchObject({ cardId, access: 'owner' })
+})

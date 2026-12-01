@@ -313,6 +313,7 @@ A card grants a rule action by returning that action's leaf: `plow`, `sow`, `con
 
 | The card needs | Seam | Example |
 |---|---|---|
+| An Action Space on this card or one per host card | `registerPlayerActionSpace` with `createDefinition` or `createDefinitions`. Add missing spaces by ID when the card acquires a host. | [Player Action Spaces](architecture/cards.md) |
 | An extra turn or person this round | `effect.contributeExtraTurn`, with `extraTurnBeforeWorkers` when it comes before the player's own people; `timedRules` for one scheduled in a later round | `E093_Motivator`, `A022_Telegram` |
 | A Guest | `grantGuestLeaf` / `grantImmediateGuestLeaf` in `helpers/guest-flow.ts` | `CZ314_Keg`, `CI073_Guest` |
 | Points that several players can earn | `effect.computeSharedPostScore` returning `{ playerId, score }` entries | `A135_AnimalReeve`, `CWM087_GoldMedal` |

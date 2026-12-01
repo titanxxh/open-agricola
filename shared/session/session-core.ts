@@ -1102,7 +1102,8 @@ export class GameCore {
 
   private syncDynamicActionSpaces() {
     for (const space of this.state.actionSpaces) {
-      if (!this.registry.get(space.id)) {
+      const registered = this.registry.get(space.id)
+      if (!registered || (registered !== space && getPlayerActionSpaceConfig(space.id))) {
         this.registry.register(space)
       }
     }
@@ -5583,8 +5584,9 @@ export class GameCore {
   }
 
   private clearDevDynamicActionSpace(cardId: string): void {
-    if (!getPlayerActionSpaceConfig(cardId)) return
-    this.state.actionSpaces = this.state.actionSpaces.filter(space => space.id !== cardId)
+    this.state.actionSpaces = this.state.actionSpaces.filter(space =>
+      space.hostCardId !== cardId && getPlayerActionSpaceConfig(space.id)?.cardId !== cardId,
+    )
   }
 
   devDrawCard(playerIndex: number, cardIdInput: string): SessionResponse {
@@ -5680,10 +5682,6 @@ export class GameCore {
     if (flow && this.engineStack.depth() > 0) return this.rejectInput('pending action exists')
     if (flow) this.startTopLevelFlow(playerIndex, flow)
     this.syncDynamicActionSpaces()
-    const dynamicSpace = findActionSpaceById(this.state, cardId)
-    if (dynamicSpace && getPlayerActionSpaceConfig(cardId)) {
-      this.registry.register(dynamicSpace)
-    }
     return this.respond()
   }
 
