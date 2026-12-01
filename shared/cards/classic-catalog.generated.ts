@@ -394,6 +394,24 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "kind": "minor"
   },
   {
+    "id": "CFL022_CornMaze",
+    "name": "Corn Maze",
+    "deck": "CFL",
+    "number": 22,
+    "cost": {
+      "food": 2
+    },
+    "vp": 0,
+    "prerequisite": "2 grain fields",
+    "forbidsHarvestFieldPhaseSkip": true,
+    "desc": [
+      "At the start of each round, you receive 1 <WOOD> and 1 <REED> if you have 4 <GRAIN> <FIELD> arranged 2×2. (In the field phase of each harvest, you may not skip harvesting.)"
+    ],
+    "implemented": true,
+    "artUrl": "assets/classic/CFL/CFL022.png",
+    "kind": "minor"
+  },
+  {
     "id": "CFL023_CarrotMuseum",
     "name": "Carrot Museum",
     "deck": "CFL",

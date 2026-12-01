@@ -39,7 +39,12 @@ const OTHER_MECHANISM: Record<string, string> = {
 }
 
 const printedStageTimings = () => Object.entries(ALL_CARD_IMPLS).flatMap(([cardId, impl]) => {
-  const text = (getCardDefinition(cardId)?.desc ?? []).join(' ')
+  const card = getCardDefinition(cardId)
+  const description = (card?.desc ?? []).join(' ')
+  // The field-phase skip prohibition is enforced when a skip is offered, before the field phase.
+  const text = card?.forbidsHarvestFieldPhaseSkip
+    ? description.replace(/in the field phase of each harvest, you may not skip harvesting/i, '')
+    : description
   const effect = impl.effect as Partial<Record<string, unknown>> & { timedRules?: { at: { phase?: string } }[] } | undefined
   const hooks = new Set<string>([
     ...flowCardEffectHooks.filter(hook => hook !== 'onBuy' && typeof effect?.[hook] === 'function'),
