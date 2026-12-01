@@ -15,8 +15,13 @@ const captureRoom = async (page: Page) => {
     localStorage.setItem('open-agricola-locale-v2', 'en')
     const NativeWebSocket = window.WebSocket
     window.WebSocket = class extends NativeWebSocket {
+      // Vite's own HMR socket ("vite-hmr", "vite-ping") sends a {type:"ping"} heartbeat every 30 s; only the game
+      // socket is observed, so the heartbeat cannot land in a read-only window.
+      probed = false
       constructor(url: string | URL, protocols?: string | string[]) {
         super(url, protocols)
+        if ([protocols ?? []].flat().some(protocol => protocol.startsWith('vite-'))) return
+        this.probed = true
         window.hotseatProbe = { socket: this, sent: [] }
         this.addEventListener('message', event => {
           const message = JSON.parse(event.data as string) as ServerEvent
@@ -24,7 +29,7 @@ const captureRoom = async (page: Page) => {
         })
       }
       override send(data: Parameters<WebSocket['send']>[0]) {
-        if (typeof data === 'string') window.hotseatProbe.sent.push(JSON.parse(data) as { type: string })
+        if (this.probed && typeof data === 'string') window.hotseatProbe.sent.push(JSON.parse(data) as { type: string })
         super.send(data)
       }
     }
