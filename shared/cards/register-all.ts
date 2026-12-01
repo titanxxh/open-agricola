@@ -559,6 +559,7 @@ import { CFL018_Oce } from './classic/CFL/CFL018_Oce'
 import { CFL019_LanternWonder } from './classic/CFL/CFL019_LanternWonder'
 import { CFL020_LoveGarden } from './classic/CFL/CFL020_LoveGarden'
 import { CFL021_LionsMound } from './classic/CFL/CFL021_LionsMound'
+import { CFL022_CornMaze } from './classic/CFL/CFL022_CornMaze'
 import { CFL023_CarrotMuseum } from './classic/CFL/CFL023_CarrotMuseum'
 import { CFL024_LoversTryst } from './classic/CFL/CFL024_LoversTryst'
 import { CFL025_Cockaigne } from './classic/CFL/CFL025_Cockaigne'
@@ -1754,6 +1755,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'CFL019_LanternWonder': CFL019_LanternWonder.impl,
   'CFL020_LoveGarden': CFL020_LoveGarden.impl,
   'CFL021_LionsMound': CFL021_LionsMound.impl,
+  'CFL022_CornMaze': CFL022_CornMaze.impl,
   'CFL023_CarrotMuseum': CFL023_CarrotMuseum.impl,
   'CFL024_LoversTryst': CFL024_LoversTryst.impl,
   'CFL025_Cockaigne': CFL025_Cockaigne.impl,
