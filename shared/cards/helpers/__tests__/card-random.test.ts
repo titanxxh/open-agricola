@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { rollAndCacheCardPick, withRehearsedCardPick, writeCachedCardPick } from '../card-random'
+import { rollAndCacheCardPick, withRehearsedCardPick } from '../card-random'
 import type { GameState, PlayerState, ProtectedObservation } from '../../../contract/types'
 
 const mkPlayer = (): PlayerState => ({
@@ -65,14 +65,13 @@ describe('rollAndCacheCardPick', () => {
     const state = mkState(42)
     const player = mkPlayer()
     const descriptor = { cardId: 'CARD', key: 'first', candidates: ['a', 'b'], visibility: 'player-private' } as const
-    writeCachedCardPick(player, descriptor, 'b')
     const observations: ProtectedObservation[] = []
     const pick = (key: string, candidates: readonly string[]) => rollAndCacheCardPick(
       state, player, 'CARD', key, candidates, obs => observations.push(obs), 'player-private',
     )
     let matches = 0
-    withRehearsedCardPick(state, player.id, descriptor, () => { matches++ }, () => {
-      pick('first', ['b', 'a'])
+    withRehearsedCardPick(state, player.id, descriptor, 'b', () => { matches++ }, () => {
+      expect(player.cardStates.CARD?.privateData?.first).toBeUndefined()
       expect(matches).toBe(0)
       expect(pick('first', descriptor.candidates)).toBe('b')
       pick('first', descriptor.candidates)

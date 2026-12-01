@@ -27,6 +27,7 @@ export type RehearsalBoundary = { status: 'active' | 'passed' | 'failed'; respon
 
 export type RehearsalBranch = {
   initial: RehearsalBoundary
+  restoreAfterDraw: (rngTick: number) => SessionResponse
   apply: (step: RehearsalStep) => RehearsalBoundary
   view: (response: SessionResponse) => GameSyncPayload
   dispose: () => void
@@ -34,6 +35,7 @@ export type RehearsalBranch = {
 
 export type RehearsalPath = {
   initial: string
+  restoreAfterDraw: RehearsalBranch['restoreAfterDraw']
   steps: { command: RehearsalStep; after: string }[]
 }
 
@@ -98,6 +100,10 @@ export class OutcomeRehearsal {
     this.run?.attempt?.branch.dispose()
     this.run = undefined
     this.offered = undefined
+  }
+
+  invalidateIfChanged(): void {
+    if (this.offered && !this.offered.valid()) this.clear()
   }
 
   getOffer(playerIndex: number): { id: string } | undefined {
@@ -169,7 +175,7 @@ export class OutcomeRehearsal {
         const branch = run.offer.start(candidate)
         const attempt: Attempt = {
           candidate, branch, id: crypto.randomUUID(), boundary: branch.initial,
-          path: { initial: rehearsalBoundaryKey(branch.initial), steps: [] },
+          path: { initial: rehearsalBoundaryKey(branch.initial), restoreAfterDraw: branch.restoreAfterDraw, steps: [] },
         }
         run.attempt = attempt
         if (!attempt.boundary.response.ok || attempt.boundary.status === 'failed') return this.fail(candidate)
