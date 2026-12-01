@@ -9,7 +9,7 @@ const CARD_ID = 'CFL052_Scribbler'
 const cardImpl = {
   effect: {
     id: CARD_ID,
-    onAllWorkersPlaced: (state) => {
+    onRoundEnd: (state) => {
       const used = state.events.some(event => event.type === 'actionSpace.useStarted'
         && event.round === state.round && event.spaceId === 'day-laborer')
       if (!used) return { type: 'leaf', actionId: 'store-on-card', sourceCard: CARD_ID, params: { food: 1 } }
