@@ -15,7 +15,7 @@
 isDoable                 修改行动是否可执行
 computeReplace           替换整个行动
 computeCosts             调整费用，包括围栏与卡牌购买折扣
-computeArgs              为选择追加 extraOptions；声明 authoritativeChoiceOptions 或 getBaseChoiceOptions 的行动自行确定候选
+computeArgs              对未声明 authoritativeChoiceOptions 或 getBaseChoiceOptions 的行动，每个新 value 只追加 extraOptions 中的第一项
 computeChoiceCandidates  在准入校验前为改良或使用 getBaseChoiceOptions 的行动追加候选
 computeExchanges         注入运行时 CardExchange
 before / immediatelyAfter / after

@@ -13,7 +13,7 @@ For action definitions, see [shared/actions/](actions.md).
 isDoable                 change whether an action is executable
 computeReplace           replace an entire action
 computeCosts             adjust costs, including fencing and card-purchase discounts
-computeArgs              add extraOptions to a choice, except on actions with authoritativeChoiceOptions or getBaseChoiceOptions
+computeArgs              append extraOptions (first per unseen value) unless authoritativeChoiceOptions or getBaseChoiceOptions is set
 computeChoiceCandidates  add candidates before admission in improvement or getBaseChoiceOptions
 computeExchanges         inject runtime CardExchange values
 before / immediatelyAfter / after
