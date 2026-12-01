@@ -1,4 +1,5 @@
 import type { CommandIdentity, CommandInput, CommandScope, CommandReceipt, CommandErrorCode } from './commands'
+import type { OutcomeRehearsalCommand, OutcomeRehearsalUpdate } from './outcome-rehearsal'
 import type { RoomHistoryPage } from './history'
 import type { CommitSelectionPayload } from './commit-selection'
 import type { FenceSelectionPayload, FenceSelectionQuote, StateUpdateEnvelope } from './game'
@@ -46,6 +47,8 @@ type ClientCommandBody =
   | { type: 'getState'; unredacted?: boolean }
   | { type: 'getHistory'; cursor?: string }
   | { type: 'spectateRoom'; roomId: string }
+  | { type: 'startOutcomeRehearsal'; playerIndex: number; offerId: string; expectedVersion: number }
+  | (OutcomeRehearsalCommand & { playerIndex: number; expectedVersion: number })
   | { type: 'quoteFenceSelection'; playerIndex: number; requestKey: string; payload: FenceSelectionPayload; expectedVersion: number }
   | {
       type: 'createRoom'
@@ -122,6 +125,7 @@ export type ServerEvent =
   | { type: 'commandScope'; scope: CommandScope; requestId?: string }
   | { type: 'commandReceipt'; status: 'completed'; receipt: CommandReceipt; requestId?: string }
   | { type: 'commandReceipt'; status: 'pending' | 'unknown'; identity: CommandIdentity; requestId?: string }
+  | { type: 'outcomeRehearsalUpdate'; roomId: string; version: number; playerIndex: number; update: OutcomeRehearsalUpdate; requestId?: string }
   | { type: 'fenceSelectionQuote'; roomId: string; version: number; quote: FenceSelectionQuote; requestId?: string }
   | { type: 'historyPage'; roomId: string; page: RoomHistoryPage; requestId?: string }
   | StateUpdateEnvelope

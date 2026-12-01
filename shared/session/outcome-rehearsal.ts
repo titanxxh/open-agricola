@@ -1,24 +1,13 @@
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js'
 import { canonicalJson } from '../contract/authoritative-command'
-import type { CommitSelectionPayload } from '../contract/protocol/commit-selection'
+import type { ActiveOutcomeRehearsal, OutcomeRehearsalCommand, RehearsalStep } from '../contract/protocol/outcome-rehearsal'
 import type { ClientInteractionState, GameSyncPayload } from '../contract/protocol/game'
 import type { InteractionCommand, InteractionState } from '../contract/types'
 import type { SessionResponse } from './session-core'
 
-export type RehearsalStep =
-  | { type: 'choice'; value: string; payload?: Record<string, unknown> }
-  | { type: 'anytime'; actionId: string }
-  | { type: 'commitSelection'; payload: CommitSelectionPayload }
-
-export type OutcomeRehearsalCommand = {
-  type: 'outcomeRehearsal'
-  rehearsalId: string
-  command: RehearsalStep | { type: 'undoStep' | 'undoAction' | 'abandon' }
-}
-
 export type OutcomeRehearsalResult =
-  | { status: 'active'; id: string; candidate: string; position: number; total: number; response: GameSyncPayload }
+  | ActiveOutcomeRehearsal
   | { status: 'failed'; candidate: string }
   | { status: 'rejected' | 'abandoned' }
   | { status: 'completed'; response: SessionResponse }

@@ -128,6 +128,8 @@ export const replayIntentFromCommand = (command: ClientCommand): ReplayIntent | 
     case 'getGameEndProposal':
     case 'getState':
     case 'getHistory':
+    case 'startOutcomeRehearsal':
+    case 'outcomeRehearsal':
     case 'quoteFenceSelection':
     case 'newGame':
       return null
