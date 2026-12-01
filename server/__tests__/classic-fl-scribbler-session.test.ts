@@ -6,6 +6,7 @@ import { bonusScore, choose, playImprovement } from './_helpers/card-play-lifecy
 import { sessionOptions } from './_helpers/card-regression-session'
 import { chooseBranch, confirmTurns } from './_helpers/classic-fl'
 import { createWorkSession } from './_helpers/session-fixtures'
+import { buyMinor } from './_helpers/standard-solo-cards'
 
 const SCRIBBLER = 'CFL052_Scribbler'
 const OCCUPATIONS = ['A088_HedgeKeeper', 'A090_PlowDriver']
@@ -61,6 +62,29 @@ describe('CFL052 Scribbler', () => {
     expect(response.state.log).toContainEqual(expect.objectContaining({
       key: 'log.cardEffectGain', params: expect.objectContaining({ cardId: SCRIBBLER, gain: { food: 1 } }),
     }))
+  })
+
+  it('counts a Keg Guest using Day Laborer after all ordinary workers have been placed', () => {
+    const keg = 'CZ314_Keg'
+    const session = setup(state => {
+      state.players[0]!.minorHand = [keg]
+      state.players[0]!.resources.wood = 1
+    })
+    confirmTurns(session, buyMinor(session, keg))
+    for (const space of ['forest', 'clay-pit', 'reed-bank', 'fishing', 'grove']) {
+      confirmTurns(session, session.takeAction(session.state.currentPlayerIndex, space))
+    }
+    const offer = session.getState()
+    const guest = sessionOptions(offer).find(option => option.labelParams?.guestCardId === keg)
+    expect(guest, JSON.stringify(offer.interaction)).toBeDefined()
+    const targets = choose(session, offer, guest!.value)
+    const nextRound = choose(session, targets, 'day-laborer')
+    expect(nextRound.state.events).toContainEqual(expect.objectContaining({
+      type: 'actionSpace.useStarted', round: 1, spaceId: 'day-laborer', workPhase: true,
+      personUse: expect.objectContaining({ workerId: 'guest:1' }),
+    }))
+    expect(nextRound.state.round).toBe(2)
+    expect(stored(nextRound)).toBe(0)
   })
 
   it('remembers the owner using Day Laborer even after Basket Chair recalls that worker', () => {
