@@ -123,7 +123,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 - 范例：`A042_ForestLakeHut`（`before`，用 `'all'` 加行动格判断）和 `C051_FishingNet`（显式 `actionSpaces`）。
 - "After you use" 用 `phases: ['after']`（`D101_SugarBaker`）。
 - "Each time you get food from an action space" 是一次获取：`E118_KindlingGatherer`，用 `helpers/event-provenance.ts` 里的 `hasActionSpaceAcquisition`。需要核对来源累积格和所取货物的 `collect` 反应用同文件的 `getAccumulationCollection`，卡牌从其他格拿货时也能取得实际来源。
-- 两版卡牌的“与某格相邻”和“同一列”都按修订版版图判断。用 `helpers/round-action-topology.ts` 中的 `getAdjacentBoardActionSpaceIds` 查相邻格（`CWM080_FishHook`、`CWM025_Godfather`），用 `getBoardColumnSpaceIds` 查某格所在列，用 `getBoardColumns` 查所有列。已翻开轮次格之间的左右关系与 `A171_Sidekick` 一致。[ADR 0049](adr/0049-classic-card-edition-behind-a-switch.md)
+- 两版卡牌的“与某格相邻”和“同一列”都按修订版版图判断。用 `helpers/round-action-topology.ts` 中的 `getAdjacentBoardActionSpaceIds` 查相邻格（`CWM080_FishHook`、`CWM025_Godfather`），用 `getBoardColumnSpaceIds` 查某格所在列，用 `getBoardColumns` 查所有列。用 `getBoardActionSpaceBoard` 区分主版图和对应人数的扩展板。已翻开轮次格之间的左右关系与 `A171_Sidekick` 一致。[ADR 0049](adr/0049-classic-card-edition-behind-a-switch.md)
 - 测试：`A42_ForestLakeHut-session.test.ts`；空格子的准入见 `empty-accumulation-admission-session.test.ts`。
 
 ### 4.2 打出时，以及 Card Definition 字段

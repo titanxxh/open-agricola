@@ -546,6 +546,7 @@ import { CFL004_EducationalBuilding } from './classic/CFL/CFL004_EducationalBuil
 import { CFL005_Brabant } from './classic/CFL/CFL005_Brabant'
 import { CFL006_EndiveField } from './classic/CFL/CFL006_EndiveField'
 import { CFL007_DiamondTradingPost } from './classic/CFL/CFL007_DiamondTradingPost'
+import { CFL008_WoodenDraisine } from './classic/CFL/CFL008_WoodenDraisine'
 import { CFL009_EbonyShoe } from './classic/CFL/CFL009_EbonyShoe'
 import { CFL010_StuckCart } from './classic/CFL/CFL010_StuckCart'
 import { CFL011_Towhead } from './classic/CFL/CFL011_Towhead'
@@ -1743,6 +1744,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'CFL005_Brabant': CFL005_Brabant.impl,
   'CFL006_EndiveField': CFL006_EndiveField.impl,
   'CFL007_DiamondTradingPost': CFL007_DiamondTradingPost.impl,
+  'CFL008_WoodenDraisine': CFL008_WoodenDraisine.impl,
   'CFL009_EbonyShoe': CFL009_EbonyShoe.impl,
   'CFL010_StuckCart': CFL010_StuckCart.impl,
   'CFL011_Towhead': CFL011_Towhead.impl,
