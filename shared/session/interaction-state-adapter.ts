@@ -92,17 +92,20 @@ export const redactInteractionForViewer = (
   if (recipient !== null && visiblePlayerIds.includes(recipient)) return interaction
   if (recipient === null) return visiblePlayerIds.length === 0
     ? { stateId: 'idle', allowedCommands: [], anytimeActions: [] } : interaction
+  const promptKey = interaction.request.kind === 'confirm-player-switch'
+    ? 'ui.confirmPlayerSwitch'
+    : interaction.promptKey
   return {
     stateId: 'wait',
     playerIndex: interaction.playerIndex,
     sourceCard: interaction.sourceCard,
-    promptKey: interaction.promptKey,
+    promptKey,
     request: {
       kind: 'private-prompt',
       playerIndex: interaction.playerIndex,
       promptKind: interaction.request.kind,
       sourceCard: interaction.sourceCard,
-      promptKey: interaction.promptKey,
+      promptKey,
     },
     allowedCommands: [],
     anytimeActions: [],

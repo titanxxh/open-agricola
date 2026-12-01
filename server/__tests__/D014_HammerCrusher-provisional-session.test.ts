@@ -178,27 +178,42 @@ const registerDirectReorgHelper = (session: GameSession, invalidateHost = true):
   return helperPlayerIndex
 }
 
+const buildRoomBeforeRenovation = (session: GameSession) => {
+  const start = session.takeAction(0, 'house-redevelopment')
+  if (start.interaction.stateId !== 'wait' || start.interaction.request.kind !== 'choice') {
+    throw new Error('expected Construct choice')
+  }
+  const construct = start.interaction.request.options.find(option => option.value !== '__skip__')
+  if (!construct) throw new Error('expected Construct option')
+  const plan = session.resolveChoice(0, construct.value)
+  if (plan.interaction.stateId !== 'wait' || plan.interaction.request.kind !== 'farm-select') {
+    throw new Error('expected room selection')
+  }
+  const room = plan.interaction.request.farm.selectableTiles[0]!
+  return { room, handoff: session.commitSelectionChoice(0, { rooms: [room] }) }
+}
+
 describe('D014 Hammer Crusher provisional continuation', () => {
-  it('restores the room plan while retaining Hammer Crusher resources', () => {
+  it('warns before handing off an unpayable renovation and restores the room plan after the reply', () => {
     let session = setup()
-    let response = advanceSwitches(session, session.takeAction(0, 'house-redevelopment'))
+    const { room, handoff } = buildRoomBeforeRenovation(session)
+    expect(handoff.interaction).toMatchObject({
+      stateId: 'wait',
+      playerIndex: 0,
+      promptKey: 'ui.confirmPlayerSwitchUnpayable',
+      request: { kind: 'confirm-player-switch', fromPlayerIndex: 0, toPlayerIndex: 1 },
+      allowedCommands: ['resolveChoice', 'undoStep', 'undoAction'],
+    })
+    for (const visiblePlayerIds of [[session.state.players[1]!.id], []]) {
+      expect(session.buildSyncPayload(handoff, visiblePlayerIds).interaction).toMatchObject({
+        stateId: 'wait',
+        promptKey: 'ui.confirmPlayerSwitch',
+        request: { kind: 'private-prompt', promptKey: 'ui.confirmPlayerSwitch' },
+        allowedCommands: [],
+      })
+    }
 
-    expect(response.interaction.stateId).toBe('wait')
-    if (response.interaction.stateId !== 'wait') throw new Error('expected Construct choice')
-    const construct = response.interaction.request.options?.find(
-      (option) => option.value !== '__skip__',
-    )
-    expect(construct).toBeDefined()
-
-    response = session.resolveChoice(0, construct!.value)
-    expect(response.interaction.stateId).toBe('wait')
-    if (
-      response.interaction.stateId !== 'wait' ||
-      response.interaction.request.kind !== 'farm-select'
-    ) throw new Error('expected room selection')
-    const room = response.interaction.request.farm.selectableTiles[0]!
-
-    response = advanceSwitches(session, session.commitSelectionChoice(0, { rooms: [room] }))
+    let response = confirmPlayerSwitch(session)
     expect(response.interaction.stateId).toBe('wait')
     if (response.interaction.stateId !== 'wait') throw new Error('expected Building Tycoon choice')
     expect(response.interaction.sourceCard).toBe('D128_BuildingTycoon')
@@ -232,6 +247,43 @@ describe('D014 Hammer Crusher provisional continuation', () => {
     const retry = session.commitSelectionChoice(0, { rooms: [room] })
     expect(retry.ok).toBe(false)
     expect(retry.interaction.stateId).toBe('wait')
+  })
+
+  it('uses the ordinary handoff when construction leaves the renovation payable', () => {
+    const session = setup({ reed: 2, stone: 3 })
+    const { handoff } = buildRoomBeforeRenovation(session)
+    expect(session.createSessionPrivateCursor().provisionalContinuationScopes)
+      .toEqual([expect.objectContaining({ guarded: true })])
+    expect(handoff.interaction).toMatchObject({
+      stateId: 'wait',
+      playerIndex: 0,
+      promptKey: 'ui.confirmPlayerSwitch',
+      request: { kind: 'confirm-player-switch', fromPlayerIndex: 0, toPlayerIndex: 1 },
+    })
+    expect(confirmPlayerSwitch(session).interaction).toMatchObject({ playerIndex: 1, sourceCard: 'D128_BuildingTycoon' })
+    const settled = advanceSwitches(session, session.resolveChoice(1, '__skip__'))
+    expect(settled.state.players[0]).toMatchObject({ rooms: 3, houseType: 'stone' })
+    expect(settled.state.log.some(entry => entry.key === 'log.provisionalContinuationRollback')).toBe(false)
+  })
+
+  it('lets the outgoing player undo the room plan before confirming', () => {
+    const session = setup()
+    buildRoomBeforeRenovation(session)
+    const backToPlan = session.undoStep()
+    expect(backToPlan).toMatchObject({
+      ok: true,
+      interaction: { stateId: 'wait', playerIndex: 0, request: { kind: 'farm-select' } },
+    })
+    expect(backToPlan.state.players[0]).toMatchObject({ rooms: 2, resources: { clay: 5, reed: 2 } })
+  })
+
+  it('lets the outgoing player undo the whole action before confirming', () => {
+    const session = setup()
+    buildRoomBeforeRenovation(session)
+    const backToAction = session.undoAction()
+    expect(backToAction).toMatchObject({ ok: true, interaction: { stateId: 'idle' } })
+    expect(backToAction.state.players[0]).toMatchObject({ rooms: 2, resources: { clay: 3, reed: 1 } })
+    expect(backToAction.state.actionSpaces.find(space => space.id === 'house-redevelopment')?.takenBy).toEqual([])
   })
 
   it('keeps a recovered ordinary pet in its legal room after a provisional continuation rolls back', () => {
@@ -389,6 +441,10 @@ describe('D014 Hammer Crusher provisional continuation', () => {
 
     const snapshot = serializeSessionSnapshot(session.state, session)
     expect(snapshot.frame.engineStack.frames).toEqual([])
+    expect(snapshot.sessionCursor.engineStackCursor.frames.at(-1)?.engineSnapshot.pendingData)
+      .toContainEqual(expect.objectContaining({ pending: expect.objectContaining({
+        syntheticKind: 'confirm-player-switch', promptKey: 'ui.confirmPlayerSwitch',
+      }) }))
     const db = await createTestDatabase()
     const persistence = new PostgresRoomPersistence(db)
     await persistence.save('nested', snapshot, { createdBy: null, maxPlayers: 2, customCardDbIds: [], status: 'playing', players: [] })
@@ -400,6 +456,10 @@ describe('D014 Hammer Crusher provisional continuation', () => {
     restored.restoreSessionPrivateCursor(restoredState.sessionCursor!)
     session = restored
     response = session.getState()
+    expect(response.interaction).toMatchObject({
+      promptKey: 'ui.confirmPlayerSwitchUnpayable',
+      request: { kind: 'confirm-player-switch', fromPlayerIndex: 0, toPlayerIndex: helperPlayerIndex },
+    })
     expect(session.createSessionPrivateCursor().provisionalContinuationScopes)
       .toEqual(snapshot.sessionCursor.provisionalContinuationScopes)
 
@@ -644,7 +704,12 @@ describe('D014 Hammer Crusher provisional continuation', () => {
     const accept = response.interaction.request.options.find(
       (option) => option.value !== '__skip__',
     )
-    response = advanceSwitches(session, session.resolveChoice(helperPlayerIndex, accept!.value))
+    response = session.resolveChoice(helperPlayerIndex, accept!.value)
+    expect(response.interaction).toMatchObject({
+      promptKey: 'ui.confirmPlayerSwitch',
+      request: { kind: 'confirm-player-switch', fromPlayerIndex: helperPlayerIndex, toPlayerIndex: 0 },
+    })
+    response = advanceSwitches(session, response)
 
     expect(session.createSessionPrivateCursor().provisionalContinuationScopes)
       .toEqual([expect.objectContaining({ guarded: false })])

@@ -76,9 +76,9 @@ for (const locale of ['en'] as const) {
     await page.screenshot({ path: `output/playwright/bga-thresher-${locale}.png` })
   })
 
-  test(`${locale} uses one Hammer Crusher name in its face, prompt, trigger, and log`, async ({ page, request }) => {
+  test('localizes D014_HammerCrusher and warns before handing control to D128_BuildingTycoon', async ({ page, request }) => {
     await page.addInitScript((value) => localStorage.setItem('open-agricola-locale-v2', value), locale)
-    await postJson(request, `${BACKEND_URL}/api/game/new`, { seed: 7, maxPlayers: 2 })
+    await postJson(request, `${BACKEND_URL}/api/game/new`, { seed: 7, maxPlayers: 3 })
     const { state } = await getJson(request, `${BACKEND_URL}/api/game/state`)
     state.phase = 'playing'
     state.currentPlayerIndex = 0
@@ -94,6 +94,9 @@ for (const locale of ['en'] as const) {
     actor.roomTiles = [{ row: 1, col: 0 }, { row: 2, col: 0 }]
     Object.assign(actor.resources, { clay: 3, reed: 1, stone: 2 })
     actor.minorPlayed = ['D014_HammerCrusher']
+    const responder = state.players[1]
+    Object.assign(responder, { name: 'Robin', nameIsDefault: false, occupationPlayed: ['D128_BuildingTycoon'] })
+    responder.resources.food = 1
     expect((await postJson(request, `${BACKEND_URL}/api/game/load`, { state })).ok).toBe(true)
     await page.goto(`${FRONTEND_URL}/?page=game&player=p1&embedded=1&devMode=1`)
     const name = 'Hammer Crusher'
@@ -101,9 +104,20 @@ for (const locale of ['en'] as const) {
     await page.locator('.action-card-holder[data-action-id="house-redevelopment"]').click()
     await expect(page.locator('.interaction-bar')).toContainText('Hammer Crusher: Build rooms?')
     await expect(page.locator('.interaction-bar')).toContainText('Triggered by Hammer Crusher')
-    await page.getByRole('button', { name: 'Skip', exact: true }).click()
+    const bar = page.locator('.interaction-bar')
+    await bar.locator('[data-choice-value]:not([data-choice-value="__skip__"])').click()
+    await page.locator('.farm-tile.selectable').first().click()
+    await bar.getByRole('button', { name: 'Confirm expansion', exact: true }).click()
     await expect(page.locator('.action-log')).toContainText(name)
     await expect(page.locator('.game-layout')).not.toContainText(/碎锤|\{card:/)
+    const title = bar.locator('.interaction-title')
+    await expect(title).toHaveText("You can't pay for your mandatory follow-up yet. After you confirm, Robin chooses. If you still can't pay, the game returns to before this step.")
+    await expect(bar.getByRole('button', { name: 'Undo Step', exact: true })).toBeEnabled()
+    await expect(bar.getByRole('button', { name: 'Undo Action', exact: true })).toBeEnabled()
+    await page.getByRole('button', { name: /Display language/ }).click()
+    await page.getByRole('option', { name: '简体中文', exact: true }).click()
+    await expect(title).toHaveText('你的必做后续现在还付不起。确认后轮到 Robin 选择。如果之后仍付不起，对局会退回到你这一步之前。')
+    await expect(bar.getByRole('button', { name: '确认切换', exact: true })).toBeEnabled()
   })
 
   test(`${locale} localizes the workshop sandbox Moor settings`, async ({ page }) => {
