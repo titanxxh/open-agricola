@@ -19,7 +19,7 @@ import type {
 import type { EventSink } from '../contract/events'
 import type { GameEvent } from '../contract/events'
 import type { PromptKey } from '../contract/prompt-keys'
-import type { FollowUpAction, ActionHookContext, ActionHookPhase } from '../actions/hooks'
+import type { FollowUpAction, ActionHookContext, ActionHookPhase, ActionHookResult } from '../actions/hooks'
 import {
   ActionNode,
   OrNode,
@@ -1134,6 +1134,20 @@ export function buildListenerEvent(
     ...(executionContext.params ? { params: { ...executionContext.params } } : {}),
     trueAction: resolveTrueAction(executionContext.actionContext),
   }
+}
+
+/** Append computeArgs options only to choices that allow additions after execution. */
+export function appendComputeArgsOptions(
+  action: ActionDefinition,
+  request: InteractionRequest,
+  computeArgs: () => ActionHookResult[],
+): InteractionRequest {
+  if (request.kind !== 'choice' || action.authoritativeChoiceOptions || action.getBaseChoiceOptions) return request
+  const additions = computeArgs().flatMap(result => result.extraOptions ?? [])
+  if (!additions.length) return request
+  const existing = new Set(request.options.map(option => option.value))
+  const extraOptions = additions.filter(option => option && !existing.has(option.value))
+  return extraOptions.length ? { ...request, options: [...request.options, ...extraOptions] } : request
 }
 
 /**

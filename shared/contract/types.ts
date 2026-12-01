@@ -1241,6 +1241,8 @@ export type ActionDefinition = {
    * ComplexCost multi-solution still emits a payment choice.
    */
   skipChoiceWrap?: boolean
+  /** The action returns its final choice list. The engine skips computeArgs.extraOptions. */
+  authoritativeChoiceOptions?: boolean
   /**
    * Opt-in: when defined, the engine bypasses `execute()` and instead builds a
    * choice from `getBaseChoiceOptions(ctx)` merged with hook-injected

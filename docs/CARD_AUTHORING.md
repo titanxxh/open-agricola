@@ -292,7 +292,7 @@ A card grants a rule action by returning that action's leaf: `plow`, `sow`, `con
 | "You can take action X even without …" | `phases: ['isDoable']` on that action, returning `{ doable: true }` only when `context.doable` is false and the card supplies what is missing | `A065_SeedPellets`, `D014_HammerCrusher` |
 | "You can use an occupied space", other extra placement targets | `actions: ['place-farmer'], phases: ['computeArgs']` returning `extraOptions` whose value starts with `OCCUPIED_SPACE_CHOICE_PREFIX`. An accumulation space its occupant emptied stays closed to `isDoable`; a different reward there is a `computeReplace` on that space, which tells the arriving person by `actionSpaceUse.personUse` | `A025_Bassinet`, `CWM016_Diplomat`, `CWM013_Cowboy` |
 | "You cannot play this improvement", or goods required before buying it | An `improvement` `isDoable` listener checks `context.choice` (the card ID) and returns `{ doable: false }` or `{ reserveResources }`. A `before` listener on `pay` moves any goods owed before purchase. | `B176_VillageIdiot` |
-| "You can also buy … there" | `phases: ['computeChoiceCandidates']` on `improvement`, returning `extraOptions` | `C027_Blueprint` |
+| "You can also buy … there" | Only `computeChoiceCandidates` on `improvement` can add purchase candidates. Return them in `extraOptions` for the usual admission checks. | `C027_Blueprint` |
 
 ### 4.18 Reading what happened
 

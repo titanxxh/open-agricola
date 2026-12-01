@@ -435,6 +435,7 @@ const improvementChoiceOptions = (context: ActionExecutionContext): ActionChoice
 
 export const improvementAction: ActionDefinition = {
   id: 'improvement',
+  authoritativeChoiceOptions: true,
   nameKey: 'actions.improvement.name',
   descriptionKey: 'actions.improvement.description',
   previewEffect: context => {

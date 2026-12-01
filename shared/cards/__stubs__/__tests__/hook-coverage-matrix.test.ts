@@ -10,7 +10,7 @@ import { Engine } from '../../../engine/engine'
 import { EngineTree } from '../../../engine/tree'
 import { HookDispatcher } from '../../../engine/dispatcher'
 import { LogStore } from '../../../engine/log-store'
-import { ActionNode, SequenceNode } from '../../../engine/nodes'
+import { ActionNode } from '../../../engine/nodes'
 import { ActionHookRegistry } from '../../../actions/hooks'
 import { registerStubCards, clearStubCards } from '../index'
 import { readObservation } from '../helpers'
@@ -21,6 +21,10 @@ import { CARD_ID as COMPUTE_ARGS_ID } from '../Stub_ComputeArgs_ExtraOption'
 import { CARD_ID as IS_DOABLE_ID } from '../Stub_IsDoable_Override'
 import { CARD_ID as SCOPE_OPPONENT_ID } from '../Stub_Scope_Opponent'
 import { internalActionDefinitions } from '../../../actions/index'
+import { placeFarmerAction } from '../../../actions/effects/place-farmer'
+import { OCCUPIED_SPACE_CHOICE_PREFIX } from '../../../actions/helpers/placement-constants'
+import { dayLaborer } from '../../action/common-day-laborer'
+import { grainSeeds } from '../../action/common-grain-seeds'
 import { getFenceCount } from '../../../actions/effects/fencing'
 import { requireActiveCardRegistry } from '../../active-registry'
 
@@ -123,24 +127,6 @@ const makeGainAction = (): ActionDefinition => ({
     player.resources.food += 2
     return { type: 'ok' }
   },
-})
-
-const makeImprovementAction = (): ActionDefinition => ({
-  id: 'improvement',
-  nameKey: 'actions.improvementAny.name',
-  descriptionKey: 'actions.improvementAny.description',
-  roundAvailable: 1,
-  gainPerRound: {},
-  canBeExecutedByPlayer: () => true,
-  execute: () => ({
-    type: 'request',
-    request: {
-      kind: 'choice',
-      options: [{ value: 'major-a', labelKey: 'Major A' }],
-    },
-    promptKey: 'ui.selectImprovement',
-  }),
-  resolveChoice: () => ({ type: 'ok' }),
 })
 
 const makePlowAction = (): ActionDefinition => ({
@@ -315,32 +301,40 @@ describe('Stub card: Stub_ComputeArgs_ExtraOption', () => {
     registerStubCards()
   })
 
-  it('adds extra option to improvement choice', () => {
+  it('places a worker on the occupied Day Laborer space offered by the stub', () => {
     const player = createPlayer()
+    const opponent = createPlayer('p2', 'P2')
+    const state = createState(player, opponent)
     player.minorPlayed = [COMPUTE_ARGS_ID]
-    const action = makeImprovementAction()
+    const occupied = createSpace(dayLaborer)
+    occupied.takenBy = [{ playerId: opponent.id, workerId: '1' }]
+    state.actionSpaces = [createSpace(grainSeeds), occupied]
+    const context = { state, player, space: createSpace(placeFarmerAction) }
     const registry = new ActionRegistry()
-    registry.register(action)
-    const log = new LogStore()
+    for (const action of [placeFarmerAction, dayLaborer, grainSeeds, gainAction]) registry.register(action)
     const engine = new Engine({
-      tree: new EngineTree(
-        new SequenceNode('seq', [
-          new ActionNode('a', 'improvement'),
-        ]),
-      ),
+      tree: new EngineTree(new ActionNode('a', placeFarmerAction.id)),
       registry,
       hooks: new HookDispatcher(actionHooks),
-      log,
+      log: new LogStore(),
     })
-    const space = createSpace(action)
-    const state = createState(player)
 
-    const step = engine.proceed({ state, player, space })
-    expect(step.type).toBe('choice')
-    if (step.type !== 'choice') return
-    const values = step.choice.options.map((o) => o.value)
-    expect(values).toContain('stub-bonus-improvement')
-    expect(readObservation(player, COMPUTE_ARGS_ID)).toBe(1)
+    const step = runToCompletion(engine, context)
+    if (step.type !== 'choice') throw new Error('Expected a placement choice')
+    const occupiedChoice = OCCUPIED_SPACE_CHOICE_PREFIX + occupied.id
+    expect(step.choice.options).toMatchObject([
+      { value: grainSeeds.id },
+      { value: occupiedChoice, sourceCard: COMPUTE_ARGS_ID },
+    ])
+
+    const food = player.resources.food
+    engine.resolveChoice(occupiedChoice, context)
+    expect(runToCompletion(engine, context).type).toBe('done')
+    expect(occupied.takenBy).toEqual([
+      { playerId: opponent.id, workerId: '1' },
+      { playerId: player.id, workerId: '1' },
+    ])
+    expect(player.resources.food).toBe(food + 2)
   })
 })
 

@@ -484,6 +484,7 @@ const buildOccupationInternalChildren = (
 
 export const playOccupationAction: ActionDefinition = {
   id: 'occupation',
+  authoritativeChoiceOptions: true,
   nameKey: 'actions.lessons.name',
   descriptionKey: 'actions.lessons.description',
   previewEffect: ({ state, player, space, params, previewMode, actionHooks }) => {
