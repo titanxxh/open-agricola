@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { CardProvidedPaymentResourceProvider, ComplexCost, GameState, PaymentSolution, PlayerState } from '../../../contract/types'
+import { getStoredResource, setStoredResource } from '../../../cards/helpers/card-storage'
 import { createInitialState } from '../../../session/state-bootstrap'
 import { PaymentSolver } from '..'
 
@@ -88,5 +89,36 @@ describe('payment enumeration follows live provider backing', () => {
 
     setClayPit(state, 2)
     expect(optionsFor(state, player, cost).map(paid)).toEqual([{ 'Test_Provider:a': 1, 'Test_Provider:b': 1 }])
+  })
+
+  it('checks live card stock across provider keys before deducting any goods', () => {
+    const state = freshState()
+    const owner = state.players[0]!
+    const other = state.players[1]!
+    const stockCard = 'Test_Stock'
+    const fromCard = (key: string, player: PlayerState): CardProvidedPaymentResourceProvider => ({
+      ...provider(key),
+      consume: { type: 'cardCounter', playerId: player.id, cardId: stockCard, resource: 'food' },
+    })
+    for (const player of state.players) setStoredResource(player, stockCard, 'food', 1)
+    const ctx = { actionId: 'test-payment', costType: 'none' as const }
+    const cost: ComplexCost = {
+      fee: { food: 2 },
+      paymentResourceProviders: [fromCard('a', owner), fromCard('b', owner)],
+    }
+
+    expect(PaymentSolver.hasPaymentOption(state, 0, cost, ctx)).toBe(false)
+    setStoredResource(owner, stockCard, 'food', 2)
+    expect(PaymentSolver.hasPaymentOption(state, 0, cost, ctx)).toBe(true)
+    setStoredResource(owner, stockCard, 'food', 1)
+    expect(PaymentSolver.resolvePayment(state, 0, cost, ctx)).toMatchObject({ type: 'failed' })
+    expect(getStoredResource(owner, stockCard, 'food')).toBe(1)
+    expect(getStoredResource(other, stockCard, 'food')).toBe(1)
+
+    // A second copy of the same card in another player's farm has separate stock.
+    cost.paymentResourceProviders = [fromCard('a', owner), fromCard('b', other)]
+    expect(PaymentSolver.resolvePayment(state, 0, cost, ctx)).toMatchObject({ type: 'paid' })
+    expect(getStoredResource(owner, stockCard, 'food')).toBe(0)
+    expect(getStoredResource(other, stockCard, 'food')).toBe(0)
   })
 })

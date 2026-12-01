@@ -264,7 +264,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 | 改良或职业更便宜，或改付别的东西 | `actions: ['improvement']` 或 `['occupation']`，`phases: ['computeCosts']`，配合 `deriveCardCostCandidate`，用 `PaymentSolver.discountCardCostCandidate` 构造 | `A143_Stonecutter`、`E060_WorkingGloves` |
 | 卡自身的费用取决于对局状态 | `impl.getBaseCosts` | `B036_Bottles` |
 | 卡面印着几种费用可选 | `meta.altCosts` | `A004_Baseboards` |
-| "You can use goods from … to pay" | 行动格上的资源：`computeCosts` 返回 `paymentResourceProviders`；卡上的资源：带 `choiceAffectsState` 的 `bonuses` 选项，再加一个订阅 `pay` 的 `after` listener 把用掉的资源移走 | `B155_ArtTeacher`、`E123_ResourceHoarder` |
+| "You can use goods from … to pay" | 由 `computeCosts` 返回 `paymentResourceProviders`。行动格库存使用 `consume.type: 'actionSpace'`，玩家卡上的资源计数器使用 `'cardCounter'`。结算时按所选来源扣除库存并记录实际支付的货物 | `B155_ArtTeacher`、[支付](architecture/payment_zh.md) |
 | 以放弃某物换取减费，例如退还房间换免费栅栏 | `computeCosts` 返回一个 `bonuses` 项，其 `choices` 包含表示放弃的 `{ discount: {} }`，并设 `trackChoiceIndex` 与 `choiceAffectsState`；单纯的 `optional` 减免会被当作更贵的付款剪掉。`pay` 的 `after` 监听读取 `bonusChoiceIndex` 后再放弃该物 | `CWM075_Downsizing` |
 | "Each time you pay …"、"each time another player pays …" | `actions: ['pay'], phases: ['after']`；上下文里的 `costType` 表示支付目的，`helpers/event-provenance.ts` 里的 `sumActualPaidResource` / `sumResourcePaid` 读取数量 | `E122_Cottar`、`D171_SeniorTeacher` |
 | 计分时按持有的资源给分，且每个资源只能为一张卡计分 | `effect.computeCostedBonus` 返回 `{ cost, score }` 档位 | `Major_Pottery`、`CWM086_GlassblowersShop` |

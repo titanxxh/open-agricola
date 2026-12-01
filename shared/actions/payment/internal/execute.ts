@@ -23,34 +23,7 @@ import { recordPaymentStats } from '../../../cards/helpers/payment-stats'
 import { incCounter } from '../../../cards/helpers/card-state'
 import { payResources, paySupplyTokens } from './affordability'
 import { findActionSpaceById } from '../../../domain/space'
-import { canConsumePaymentResourceProviders } from './provider-backing'
-
-export { canConsumePaymentResourceProviders }
-
-const providerAmountPaid = (
-  solution: PaymentSolution,
-  provider: CardProvidedPaymentResourceProvider,
-): number => solution.resourcesPaid[provider.key] ?? 0
-
-const consumePaymentResourceProviders = (
-  state: GameState | undefined,
-  solution: PaymentSolution,
-  providers: CardProvidedPaymentResourceProvider[] | undefined,
-): boolean => {
-  if (!canConsumePaymentResourceProviders(state, solution, providers)) return false
-  const providerByKey = new Map((providers ?? []).map((provider) => [provider.key, provider]))
-  for (const provider of providerByKey.values()) {
-    const amount = providerAmountPaid(solution, provider)
-    if (amount <= 0) continue
-    if (provider.consume.type === 'actionSpace') {
-      const space = state ? findActionSpaceById(state, provider.consume.spaceId) : undefined
-      if (!space?.resources) return false
-      space.resources[provider.consume.resource] =
-        (space.resources[provider.consume.resource] ?? 0) - amount
-    }
-  }
-  return true
-}
+import { consumePaymentResourceProviders } from './provider-backing'
 
 const buildBonusReductions = (
   player: PlayerState,
