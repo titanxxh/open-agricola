@@ -17,6 +17,8 @@ import {
   positionKey,
 } from '../../shared/domain/farm'
 import { useGameSync } from '../hooks/useGameSync'
+import { rehydrateStateForClient } from '../services/rehydrate'
+import { useOutcomeRehearsal } from './use-outcome-rehearsal'
 import { gameNeedsTurnTab, useTurnTabTitle } from './use-turn-tab-title'
 import { interactionFocusRequestKey, useInteractionFocus } from './interaction-focus'
 import { getImprovementSelection } from './improvement-selection'
@@ -134,6 +136,7 @@ import { BugReportBar } from './BugReportBar'
 type RoundSlot = { round: number; action?: ActionSpace }
 type SelectedSpecialAction = { cardId: string; actionId: MoorSpecialActionId } | null
 
+const emptyProjection: Record<string, never> = {}
 const httpTransportSingleton = new HttpGameTransport()
 
 /** Update browser URL to include room= so the link can be shared; same room id = same game. */
@@ -421,9 +424,9 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     isLocalMode,
     user?.id ?? 'anon',
   )
-  const { state, interaction, scores, pastureCapacities, error, historyLength, hasActionStartSnapshot, actionAvailability, cardAvailability, privateEvents, historyWindow, waitingSeatIndexes, applySnapshot } =
-    useGameSync()
-  const roomHistory = useRoomHistory(transport, state, historyWindow)
+  const live = useGameSync()
+  const { error, historyWindow, privateEvents, waitingSeatIndexes, applySnapshot } = live
+  const roomHistory = useRoomHistory(transport, live.state, historyWindow)
   const privateEventNotificationBatchSeqRef = useRef(0)
   const privateEventNotificationTimersRef = useRef<number[]>([])
   const [privateEventNotifications, setPrivateEventNotifications] = useState<PrivateEventNotification[]>([])
@@ -503,12 +506,6 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     })
   }, [privateEvents, locale])
 
-  const currentPlayer = state?.players[state.currentPlayerIndex] ?? null
-  const defaultDevPlayerId = viewPlayerId ?? currentPlayer?.id ?? ''
-  const devPlayerId = devPlayerIdOverride ?? defaultDevPlayerId
-  const setDevPlayerId = useCallback((value: string) => {
-    setDevPlayerIdOverride(value)
-  }, [])
   // A lost or failed connection asks whether the server itself is unavailable (#1816); meanwhile the last ready room
   // answer keeps the viewer, hotseat and spectator guards exactly as they were, so a board shown under the maintenance
   // overlay reveals nothing the ready view would not.
@@ -524,11 +521,41 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
   const participantViewer = viewerStatus?.viewer.kind === 'participant' ? viewerStatus.viewer : null
   const controlledPlayerIndexes = participantViewer?.controlledPlayerIndexes ?? (participantViewer ? [participantViewer.playerIndex] : [])
   const localPlayerId = lockedViewPlayerId ?? wsAssignedPlayerId
+  const hotseatRoomId = isHotseat && viewerStatus ? viewerStatus.roomId : null
+  const liveSeatIndex = live.interaction.stateId === 'wait' ? live.interaction.playerIndex : live.state?.currentPlayerIndex
+  const liveSeatId = liveSeatIndex !== undefined ? live.state?.players[liveSeatIndex]?.id : undefined
+  const hotseatAudienceId = isHotseat && live.state
+    ? live.state.phase === 'draft' && live.state.draft
+      ? nextHotseatDraftSeatId(live.state.draft)
+      : live.state.phase === 'parent-selection'
+        ? nextHotseatParentSeatId(live.state)
+        : liveSeatId ?? null
+    : null
+  const hotseatAudienceKey = hotseatRoomId && hotseatAudienceId
+    ? `${hotseatRoomId}:${hotseatAudienceId}` : null
+  const viewingOwnSeat = (viewPlayerId ?? (isHotseat ? liveSeatId : localPlayerId)) === liveSeatId
+  const rehearsalAudience = !isWs || (wsStatus.phase === 'ready' && !isSpectator && viewingOwnSeat &&
+    (isHotseat ? hotseatSeatConfirmed === hotseatAudienceKey && hotseatAudienceId === liveSeatId
+      : liveSeatIndex !== undefined && controlledPlayerIndexes.includes(liveSeatIndex)))
+  const rehearsal = useOutcomeRehearsal(transport, rehearsalAudience ? liveSeatIndex ?? null : null)
+  const privateView = rehearsal.active?.response
+  const state = privateView ? rehydrateStateForClient(privateView.state) : live.state
+  const { interaction, scores, historyLength, hasActionStartSnapshot } = privateView ?? live
+  const pastureCapacities = privateView ? privateView.pastureCapacities ?? emptyProjection : live.pastureCapacities
+  const actionAvailability = privateView ? privateView.actionAvailability ?? emptyProjection : live.actionAvailability
+  const cardAvailability = privateView ? privateView.cardAvailability ?? emptyProjection : live.cardAvailability
+  const input = rehearsal.commands
+  const currentPlayer = state?.players[state.currentPlayerIndex] ?? null
+  const defaultDevPlayerId = viewPlayerId ?? currentPlayer?.id ?? ''
+  const devPlayerId = devPlayerIdOverride ?? defaultDevPlayerId
+  const setDevPlayerId = useCallback((value: string) => {
+    setDevPlayerIdOverride(value)
+  }, [])
   const activePlayer = interaction.stateId === 'wait' && typeof interaction.playerIndex === 'number'
       ? state?.players[interaction.playerIndex] ?? currentPlayer
       : currentPlayer
   // One-device HTTP play follows the Interaction Player, including reactions.
-  const selfPlayer = isSpectator ? null : isWs && localPlayerId && !isHotseat
+  const selfPlayer = isSpectator ? null : isWs && localPlayerId && !isHotseat && !privateView
     ? state?.players.find((p) => p.id === localPlayerId) ?? currentPlayer
     : activePlayer
   const viewedPlayer = state?.players.find((p) => p.id === viewPlayerId) ?? selfPlayer ?? currentPlayer
@@ -538,16 +565,6 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     ? ((viewPlayerId ? viewedPlayer : selfPlayer ?? currentPlayer) ?? state?.players[0] ?? null)
     : (selfPlayer ?? currentPlayer ?? state?.players[0] ?? null)
   const isPublicFarmView = isHotseat && displayPlayer?.id !== activePlayer?.id
-  const hotseatRoomId = isHotseat && viewerStatus ? viewerStatus.roomId : null
-  const hotseatAudienceId = isHotseat && state
-    ? state.phase === 'draft' && state.draft
-      ? nextHotseatDraftSeatId(state.draft)
-      : state.phase === 'parent-selection'
-        ? nextHotseatParentSeatId(state)
-        : activePlayer?.id ?? null
-    : null
-  const hotseatAudienceKey = hotseatRoomId && hotseatAudienceId
-    ? `${hotseatRoomId}:${hotseatAudienceId}` : null
   const lastHotseatAudienceRef = useRef<string | null>(null)
   useLayoutEffect(() => {
     // A short disconnect has no audience; it must not erase same-seat confirmation.
@@ -563,7 +580,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
   }
   const isMyTurn = !!(activePlayer && selfPlayer && activePlayer.id === selfPlayer.id)
   // In HTTP (non-WS) mode, one human controls all players — always interactive
-  const isInteractive = !isSpectator && (isHotseat
+  const isInteractive = !rehearsal.pending && !isSpectator && (isHotseat
     ? !persistencePaused && !!activePlayer && hotseatSeatConfirmed === hotseatAudienceKey && !isPublicFarmView
     : isWs
       ? !persistencePaused && (!isWs || wsStatus.phase === 'ready') && !!(activePlayer && selfPlayer && displayPlayer &&
@@ -583,7 +600,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
   // An unconfirmed hotseat seat never shows its board: hotseat snapshots carry every hand.
   const hotseatHandoffPending = isHotseat && hotseatSeatConfirmed !== hotseatAudienceKey
   const maintenanceOverBoard = serverMaintenance && hasGameView && !openingView && !hotseatHandoffPending
-  const canResetGame = !isSpectator && hasGameView && !persistencePaused && (!isWs || wsStatus.phase === 'ready') &&
+  const canResetGame = !rehearsal.inProgress && !rehearsal.pending && !isSpectator && hasGameView && !persistencePaused && (!isWs || wsStatus.phase === 'ready') &&
     (!isHotseat || isInteractive) &&
     (!isWs || isHotseat || selfPlayer?.id === displayPlayer?.id)
   const bugReportRoomId = !isSpectator && isWs && wsStatus.phase === 'ready'
@@ -637,7 +654,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     [interaction],
   )
   const improvementSelection = getImprovementSelection(interaction, activePlayer?.minorHand ?? [], state?.availableMajorImprovements ?? [])
-  const canPresentInteractionFocus = hasGameView && !persistencePaused && (!isWs || wsStatus.phase === 'ready') &&
+  const canPresentInteractionFocus = !(rehearsal.inProgress && !privateView) && hasGameView && !persistencePaused && (!isWs || wsStatus.phase === 'ready') &&
     (!isHotseat || hotseatSeatConfirmed === hotseatAudienceKey) && !encyclopediaOpen
   const interactionFocus = useInteractionFocus({
     interaction,
@@ -679,13 +696,13 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
   const { submit: submitFence, submitting: fenceSubmitting, syncRequest: syncFenceRequest } =
     useFenceSelectionConfirmation(fenceRequestKey, transport, onFenceRejected)
   const fenceQuoteRequest = useMemo(() => {
-    if (!isInteractive || interaction.stateId !== 'wait' || !interaction.requestKey ||
+    if (privateView || !isInteractive || interaction.stateId !== 'wait' || !interaction.requestKey ||
       interaction.request.kind !== 'farm-select' || interaction.request.farm.farmType !== 'fence') return null
     const draft = farmSelectionDraft.submitDraft
     return { playerIndex: interaction.playerIndex, requestKey: interaction.requestKey,
       payload: buildFenceCommitPayload([...(draft.fenceEdges ?? [])], [...(draft.palisadeEdges ?? [])],
         interaction.request.farm.fenceSource, draft.fenceSources ?? {}) }
-  }, [farmSelectionDraft.submitDraft, interaction, isInteractive])
+  }, [farmSelectionDraft.submitDraft, interaction, isInteractive, privateView])
   const fenceQuote = useFenceSelectionQuote({ snapshot: state, request: fenceQuoteRequest, transport })
   const pendingAnimalReorg = useMemo(
     () =>
@@ -724,12 +741,12 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     if (interaction.stateId === 'wait') {
       const option = placeFarmerChoiceBySpaceId.get(space.id)
       if (!option || option.disabled) return
-      void transport.resolveChoice(interaction.playerIndex, option.value).catch((e) => console.error(e))
+      void input.resolveChoice(interaction.playerIndex, option.value).catch((e) => console.error(e))
       return
     }
-    if (interaction.stateId !== 'idle') return
+    if (privateView || interaction.stateId !== 'idle') return
     void transport.takeAction(state.currentPlayerIndex, space.id).catch((e) => console.error('takeAction error', e))
-  }, [state, transport, isInteractive, interaction, placeFarmerChoiceBySpaceId])
+  }, [state, transport, input, privateView, isInteractive, interaction, placeFarmerChoiceBySpaceId])
 
   const allowedCommands = interaction.allowedCommands as readonly InteractionCommand[]
   const canUndoStep = allowedCommands.includes('undoStep')
@@ -750,13 +767,13 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
 
   const undoStep = useCallback(() => {
     if (!isInteractive || !canUndoStep) return
-    void transport.undoStep().catch((e) => console.error('undo error', e))
-  }, [transport, isInteractive, canUndoStep])
+    void input.undoStep().catch((e) => console.error('undo error', e))
+  }, [input, isInteractive, canUndoStep])
 
   const undoAction = useCallback(() => {
     if (!isInteractive || !canUndoAction) return
-    void transport.undoAction().catch((e) => console.error('undoAction error', e))
-  }, [transport, isInteractive, canUndoAction])
+    void input.undoAction().catch((e) => console.error('undoAction error', e))
+  }, [input, isInteractive, canUndoAction])
 
   const takeAnytimeAction = useCallback((actionId: string) => {
     if (!state || !isInteractive) return
@@ -764,35 +781,35 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
       interaction.stateId === 'wait'
         ? interaction.playerIndex
         : state.currentPlayerIndex
-    void transport.takeAnytimeAction(targetIdx, actionId).catch((e) => {
+    void input.takeAnytimeAction(targetIdx, actionId).catch((e) => {
       console.error('takeAnytimeAction error', e)
     })
-  }, [state, transport, isInteractive, interaction])
+  }, [state, input, isInteractive, interaction])
 
   const canTakeSpecialAction = useCallback((card: MoorSpecialActionCardState, actionId: MoorSpecialActionId) => {
     if (!state || !currentPlayer || !isInteractive) return false
     if (interaction.stateId === 'wait' && pendingMoorSpecialActionChoices.isActive) {
       return hasPendingMoorSpecialActionChoice(pendingMoorSpecialActionChoices, card.id, actionId)
     }
-    if (interaction.stateId !== 'idle') return false
+    if (privateView || interaction.stateId !== 'idle') return false
     return canTakeVisibleMoorSpecialAction(state, currentPlayer, card, actionId)
-  }, [currentPlayer, interaction.stateId, isInteractive, pendingMoorSpecialActionChoices, state])
+  }, [currentPlayer, interaction.stateId, isInteractive, pendingMoorSpecialActionChoices, state, privateView])
 
   const takeImmediateSpecialAction = useCallback((cardId: string, actionId: MoorSpecialActionId) => {
     if (!state || !isInteractive) return
     if (interaction.stateId === 'wait' && pendingMoorSpecialActionChoices.isActive) {
       const option = getPendingMoorSpecialActionChoice(pendingMoorSpecialActionChoices, cardId, actionId)
       if (!option) return
-      void transport.resolveChoice(interaction.playerIndex, option.value).catch((e) => {
+      void input.resolveChoice(interaction.playerIndex, option.value).catch((e) => {
         console.error('resolveChoice error', e)
       })
       return
     }
-    if (interaction.stateId !== 'idle') return
+    if (privateView || interaction.stateId !== 'idle') return
     void transport.takeSpecialAction(state.currentPlayerIndex, cardId, actionId).catch((e) => {
       console.error('takeSpecialAction error', e)
     })
-  }, [interaction, isInteractive, pendingMoorSpecialActionChoices, state, transport])
+  }, [interaction, isInteractive, pendingMoorSpecialActionChoices, state, transport, input, privateView])
 
   const selectTerrainSpecialAction = useCallback((cardId: string, actionId: MoorSpecialActionId) => {
     setSelectedSpecialAction((current) =>
@@ -828,7 +845,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     if (!isInteractive || submitCommand.kind === 'none') return false
     if (submitCommand.kind === 'rejected') return true
     if (submitCommand.kind === 'undoStep') {
-      void transport.undoStep().catch((e) => console.error('undoStep error', e))
+      void input.undoStep().catch((e) => console.error('undoStep error', e))
       return true
     }
     if (submitCommand.kind === 'localFarmError') {
@@ -836,13 +853,13 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
       return true
     }
     if (submitCommand.kind === 'commitSelection') {
-      if (farmType === 'fence') {
+      if (farmType === 'fence' && !privateView) {
         submitFence(submitCommand.playerIndex, submitCommand.payload)
         return true
       }
-      void transport.commitSelection(submitCommand.playerIndex, submitCommand.payload)
+      void input.commitSelection(submitCommand.playerIndex, submitCommand.payload)
         .then((resp) => {
-          if (!resp.ok && farmType) setFarmCommitError(farmType, resp.error)
+          if (!resp.ok && resp.interaction && farmType) setFarmCommitError(farmType, resp.error)
         })
         .catch((e) => {
           console.error(e)
@@ -851,24 +868,25 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
       return true
     }
     if (submitCommand.kind === 'resolveChoice') {
-      void transport
+      void input
         .resolveChoice(submitCommand.playerIndex, submitCommand.value, submitCommand.payload)
         .catch((e) => console.error(e))
       return true
     }
     if (submitCommand.kind === 'confirmFeed') {
-      void transport
+      void input
         .confirmFeed(submitCommand.playerIndex, submitCommand.selections)
         .catch((e) => console.error(e))
       return true
     }
+    if (privateView) return true
     if (submitCommand.kind === 'confirmNextPlayer') {
       void transport.confirmNextPlayer().catch((e) => console.error(e))
       return true
     }
     void transport.confirmPlayerSwitch().catch((e) => console.error(e))
     return true
-  }, [isInteractive, setFarmCommitError, setLocalFarmSubmitError, submitFence, transport])
+  }, [isInteractive, setFarmCommitError, setLocalFarmSubmitError, submitFence, transport, input, privateView])
 
   const resolveChoice = useCallback((value: string) => {
     if (!isInteractive) return
@@ -896,32 +914,33 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     ) {
       return
     }
-    void transport
+    void input
       .resolveChoice(interactionPresentationPlan.pendingChoice.playerIndex, value)
       .catch((e) => console.error(e))
-  }, [interaction, interactionPresentationPlan, currentPlayer, animalReorgSubmitDraft, farmSelectionDraft.submitDraft, transport, isInteractive, runInteractionSubmitCommand])
+  }, [interaction, interactionPresentationPlan, currentPlayer, animalReorgSubmitDraft, farmSelectionDraft.submitDraft, input, isInteractive, runInteractionSubmitCommand])
 
-  const cardPlayRequestKey = interactionFocusRequestKey(interaction)
+  const cardPlayRequestKey = rehearsal.active
+    ? `${rehearsal.active.id}:${interactionFocusRequestKey(interaction)}` : interactionFocusRequestKey(interaction)
   const playCardChoice = useCardPlayChoice(cardPlayRequestKey, async value => {
     if (!isInteractive || !isDomainWaitInteraction(interaction) || !interaction.allowedCommands.includes('resolveChoice')) return false
     const choiceValue = findEnabledCardChoiceValue(interactionChoiceOptions(interaction), value)
     if (!choiceValue) return false
-    const response = await transport.resolveChoice(interaction.playerIndex, choiceValue)
+    const response = await input.resolveChoice(interaction.playerIndex, choiceValue)
     return response.ok
   })
 
   const confirmNextPlayer = useCallback(() => {
-    if (!isInteractive) return
+    if (!isInteractive || privateView) return
     const submitCommand = buildInteractionSubmitCommand(interaction, { value: 'confirm' })
     if (runInteractionSubmitCommand(submitCommand)) return
     void transport.confirmNextPlayer().catch((e) => console.error(e))
-  }, [interaction, runInteractionSubmitCommand, transport, isInteractive])
+  }, [interaction, runInteractionSubmitCommand, transport, isInteractive, privateView])
   const confirmPlayerSwitch = useCallback(() => {
-    if (!isInteractive) return
+    if (!isInteractive || privateView) return
     const submitCommand = buildInteractionSubmitCommand(interaction, { value: 'confirm' })
     if (runInteractionSubmitCommand(submitCommand)) return
     void transport.confirmPlayerSwitch().catch((e) => console.error(e))
-  }, [interaction, runInteractionSubmitCommand, transport, isInteractive])
+  }, [interaction, runInteractionSubmitCommand, transport, isInteractive, privateView])
   const resetGame = useCallback(() => {
     if (!canResetGame) return
     const parsed = resetSeedInput ? Number(resetSeedInput) : undefined
@@ -1096,7 +1115,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     highlightedFarmTileKeys,
     highlightedFenceEdgeIds,
   } = usePublicEventCuePresentation({
-    state,
+    state: live.state,
     scopeKey: wsTransport?.roomId ?? (isLocalMode ? `local:${user?.id ?? 'anon'}` : 'debug'),
     locale,
     replayFeedback,
@@ -1199,28 +1218,41 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
   const draftRequestKey = useRef<string | null>(null)
   const animalReorgRoom = useRef<string | null>(null)
   const [showHarvestShortfall, setShowHarvestShortfall] = useState(false)
-  const handleSnapshot = useCallback((payload: GameSyncPayload, roomId?: string) => {
-    const roomChanged = !!roomId && !!animalReorgRoom.current && animalReorgRoom.current !== roomId
+  const livePayload = useRef<GameSyncPayload | null>(null)
+  const displayedAttempt = useRef<string | undefined>(undefined)
+  const syncInteractionDrafts = useCallback((payload: GameSyncPayload, newContext: boolean) => {
     const nextRequestKey = interactionFocusRequestKey(payload.interaction)
-    syncFenceRequest(nextRequestKey, roomChanged)
-    if (roomId) {
-      if (roomChanged) resetAnimalReorgDraft()
-      animalReorgRoom.current = roomId
-      setRoomInUrl(roomId)
-    }
-    applySnapshot(payload)
-    setShowHarvestShortfall(false)
-    applySnapshotPublicEventCancellations(payload)
+    syncFenceRequest(nextRequestKey, newContext)
+    if (newContext) resetAnimalReorgDraft()
     syncAnimalReorgFromInteraction(payload.interaction, payload.state)
-    if (payload.ok) {
-      if (draftRequestKey.current !== nextRequestKey) {
+    setShowHarvestShortfall(false)
+    if (newContext || payload.ok) {
+      if (newContext || draftRequestKey.current !== nextRequestKey) {
         setSelectedSpecialAction(null)
         resetFarmSelectionDraft()
       }
       draftRequestKey.current = nextRequestKey
       resetExchangeDraft()
     }
-  }, [applySnapshot, applySnapshotPublicEventCancellations, resetAnimalReorgDraft, resetExchangeDraft, resetFarmSelectionDraft, syncAnimalReorgFromInteraction, syncFenceRequest])
+  }, [resetAnimalReorgDraft, resetExchangeDraft, resetFarmSelectionDraft, syncAnimalReorgFromInteraction, syncFenceRequest])
+  const handleSnapshot = useCallback((payload: GameSyncPayload, roomId?: string) => {
+    const roomChanged = !!roomId && !!animalReorgRoom.current && animalReorgRoom.current !== roomId
+    if (roomId) {
+      animalReorgRoom.current = roomId
+      setRoomInUrl(roomId)
+    }
+    livePayload.current = payload
+    applySnapshot(payload)
+    applySnapshotPublicEventCancellations(payload)
+    if (roomChanged || !displayedAttempt.current) syncInteractionDrafts(payload, roomChanged)
+  }, [applySnapshot, applySnapshotPublicEventCancellations, syncInteractionDrafts])
+  const attemptId = rehearsal.active?.id
+  useLayoutEffect(() => {
+    const changed = attemptId !== displayedAttempt.current
+    displayedAttempt.current = attemptId
+    if (privateView) syncInteractionDrafts(privateView, changed)
+    else if (changed && livePayload.current) syncInteractionDrafts(livePayload.current, true)
+  }, [attemptId, privateView, syncInteractionDrafts])
 
   const snapshotTransport = isWs ? wsTransport : transport
   useEffect(() => {
@@ -1262,7 +1294,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
       feedSelections: harvestFeedSelections,
     })
     if (runInteractionSubmitCommand(submitCommand)) return
-    void transport
+    void input
       .confirmFeed(interactionPresentationPlan.playerIndex, harvestFeedSelections)
       .catch((e) => console.error(e))
   }
@@ -1358,8 +1390,8 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     retainForCooking(requestKey)
     reserveCooking.close()
     try {
-      const response = await transport.resolveChoice(command.playerIndex, command.value, command.payload)
-      if (!response.ok || (response.interaction.stateId === 'wait' && response.interaction.requestKey === requestKey)) {
+      const response = await input.resolveChoice(command.playerIndex, command.value, command.payload)
+      if (!response.ok || (response.interaction?.stateId === 'wait' && response.interaction.requestKey === requestKey)) {
         cancelCooking(requestKey)
         if (response.ok) cancelAnimalDiscardPrompt()
       }
@@ -1388,12 +1420,12 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
         tile,
       )
       if (!option) return
-      void transport.resolveChoice(interaction.playerIndex, option.value).catch((e) => {
+      void input.resolveChoice(interaction.playerIndex, option.value).catch((e) => {
         console.error('resolveChoice error', e)
       })
       return
     }
-    if (selectedSpecialAction && state && isInteractive && interaction.stateId === 'idle') {
+    if (!privateView && selectedSpecialAction && state && isInteractive && interaction.stateId === 'idle') {
       void transport.takeSpecialAction(
         state.currentPlayerIndex,
         selectedSpecialAction.cardId,
@@ -1683,13 +1715,26 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
   const visiblePrivateNotifications = isPublicFarmView ? [] : isHotseat
     ? privateEventNotifications.filter(notification => notification.recipientPlayerId === hotseatAudienceId)
     : privateEventNotifications
-  const rejectionMessage = error === 'protectedObservationRejected' || error === 'commandRejected'
+  const rejectionMessage = !isSpectator && !isPublicFarmView && !privateView && (error === 'protectedObservationRejected' || error === 'commandRejected')
     ? t(locale, continuationRestoredMessageKeys[error]) : null
-  const notificationStack = rejectionMessage || recoveryNotice || persistencePaused || visiblePrivateNotifications.length > 0 || displayPublicEventNotifications.length > 0 ? (
+  const offerRehearsal = !!rehearsal.offerId && error === 'protectedObservationRejected' && !persistencePaused
+  const notificationStack = rehearsal.active || rehearsal.failedCandidate || rejectionMessage || recoveryNotice || persistencePaused || visiblePrivateNotifications.length > 0 || displayPublicEventNotifications.length > 0 ? (
     <div className="event-notifications" role="status" aria-live="polite">
-      {rejectionMessage && (
-        <div role="alert" className="private-event-notification" data-kind="prompt">
-          {rejectionMessage}
+      {rehearsal.active ? (
+        <div className="private-event-notification rehearsal-notification" data-kind="prompt" data-testid="outcome-rehearsal-progress">
+          {t(locale, 'ui.outcomeRehearsalProgress', { position: rehearsal.active.position, total: rehearsal.active.total, candidate: cardLabel(rehearsal.active.candidate) })}
+          <button type="button" className="btn-secondary" disabled={rehearsal.pending} onClick={() => void rehearsal.abandon()}>
+            {t(locale, 'ui.outcomeRehearsalAbandon')}
+          </button>
+        </div>
+      ) : (rehearsal.failedCandidate || rejectionMessage) && (
+        <div role="alert" className="private-event-notification rehearsal-notification" data-kind="prompt">
+          {rehearsal.failedCandidate ? t(locale, 'ui.outcomeRehearsalFailed', { candidate: cardLabel(rehearsal.failedCandidate) }) : rejectionMessage}
+          {offerRehearsal && (
+            <button type="button" className="btn-secondary" data-testid="outcome-rehearsal-start" disabled={rehearsal.pending} onClick={() => void rehearsal.start()}>
+              {t(locale, 'ui.outcomeRehearsalStart')}
+            </button>
+          )}
         </div>
       )}
       {recoveryNotice ? (
@@ -1731,7 +1776,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
         type="checkbox"
         data-testid="seat-auto-resolve-reactions"
         checked={playerPreferences(preferenceSeat).autoResolveIndependentReactions}
-        disabled={persistencePaused || (isWs && wsStatus.phase !== 'ready')}
+        disabled={rehearsal.inProgress || rehearsal.pending || persistencePaused || (isWs && wsStatus.phase !== 'ready')}
         onChange={(event) => {
           void transport.setPlayerPreferences(preferenceSeatIndex, {
             autoResolveIndependentReactions: event.target.checked,
@@ -2239,7 +2284,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
         animations={displayPublicEventCardPassAnimations}
       />
       <div hidden={isPublicFarmView} inert={isPublicFarmView}>
-        {selfPlayer ? (
+        {selfPlayer && !privateView ? (
           <OrdinaryCardDrawOverlay
             state={state}
             playerId={selfPlayer.id}
@@ -2297,7 +2342,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
         startingHandSelection={state.players.length === 1 ? state.soloHandSelection : undefined}
         completionActions={state.gameOver && state.players.length === 1 && isWs && wsTransport?.roomId
           ? <SameConfigurationRematch key={wsTransport.roomId} roomId={wsTransport.roomId} locale={locale} displayName={state.players[0]?.nameIsDefault ? undefined : state.players[0]?.name} /> : undefined} /> : null}
-      {shouldShowDevPanel({ devMode: devMode && !isPublicFarmView, hasGameView }) ? (
+      {shouldShowDevPanel({ devMode: devMode && !rehearsal.inProgress && !rehearsal.pending && !isPublicFarmView, hasGameView }) ? (
         <DevPanel
           locale={locale} players={state.players}
           devPlayerId={devPlayerId} devResource={devResource} devAmount={devAmount} devRound={devRound}

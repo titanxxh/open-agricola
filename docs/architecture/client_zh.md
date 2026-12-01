@@ -52,6 +52,7 @@
 - `card-meta.ts` 加载构建固定身份的卡牌元数据，包含已移植的旧版卡，其卡面显示带 `C` 前缀的编号（[cards](cards_zh.md)）；标准 `public/cards-manifest.json` 仍保留为生成的工具产物。`rehydrate.ts` rehydrate 快照时不导入 `shared/actions` 或卡牌目录。
 - `card-encyclopedia.ts` 在首次使用时加载并校验百科文件的哈希，从不在启动时加载；加载失败时下次调用重试（[cards](cards_zh.md)）。
 - `client/hooks/useGameSync.ts` 在每次 `stateUpdate` 时整体替换 `state`、`pending`、`interaction` 与 `scores`。没有乐观提交：点击发送命令，游戏 UI 只在快照到达后改变。本地临时态（hover、草稿、输入框）独立存在，新快照到达时清除无效的选择。
+- `use-outcome-rehearsal.ts` 只向提交者展示演练入口和假设快照，热座还要核对已确认的 `hotseatAudienceId`。选择、提交选区、anytime、撤销和放弃都携带当前演练 ID。WebSocket 和本地沙盒传输都只在内存中传递私有回复。ID 过期或断线后回到真实待处理交互，重连只重发已记入命令日志的命令。见 ADR 0059 和 `GameContainerApi.hotseat.test.tsx`。
 - 候场消息提供权威座位颜色与连接状态；`WaitingRoomPlayers` 显示所有座位及空位，断线玩家保留姓名和座位并标为离线。其选色器提供六种颜色，禁用其他玩家已占用的颜色，并等待服务端发布保存后的选择。
 - 重连执行 `joinRoom` → `roomJoined(status, …)`：`waiting` 恢复等待页，只有 `playing` 才继续 `getState`；`newGame` 之后的 `roomWaiting` 广播会隐藏旧版图。
 - 客户端按 `occurrenceId` 消费公开事件，用于临时通知、高亮与动画；首个快照初始化游标，不重放历史。Action Log 把 `publicEventArchive` 当作只读时间线读取。
