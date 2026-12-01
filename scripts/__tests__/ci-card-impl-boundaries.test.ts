@@ -20,6 +20,7 @@ const architectureChecks = [
   'pnpm run check:catalog-types',
   'pnpm run check:card-impl-boundaries',
   'pnpm run check:card-state-boundaries',
+  'pnpm run check:field-crop-literals',
   'pnpm run check:architecture-types',
   'pnpm run check:verification-types',
   'pnpm run check:architecture-tests',

@@ -1,6 +1,7 @@
 import type { CardStatePresentation, PublicCardMarker } from '../contract/card-state'
 import type { CardResourceStats, CropStack, Resource } from '../contract/types'
 import { ALL_ANIMAL_KEYS } from '../contract/animals'
+import { isFieldCrop } from '../contract/field-crops'
 import { PSEUDO_RESOURCE_KEYS, REAL_RESOURCE_KEYS } from '../contract/resource-keys'
 
 const record = (value: unknown): Record<string, unknown> | undefined =>
@@ -14,7 +15,7 @@ const crop = (value: unknown): CropStack | undefined => {
   const input = record(value)
   const kind = input?.kind
   const remaining = integer(input?.remaining)
-  return (kind === 'grain' || kind === 'vegetable' || kind === 'wood' || kind === 'stone') && remaining > 0
+  return isFieldCrop(kind) && remaining > 0
     ? { kind, remaining } : undefined
 }
 
