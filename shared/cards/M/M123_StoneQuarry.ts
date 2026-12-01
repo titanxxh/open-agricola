@@ -53,7 +53,7 @@ export const M123_StoneQuarry = defineMinorCard({
         "Place 5 <STONE>--only 3 <STONE> in 3-player games--on this card. Each time you take the __Hiring Fair__ special action, you also get 1 <STONE> from this card."
     ],
     cost: {
-        "vegetable": 3
+        "food": 3
     },
     vp: 1,
     implemented: true,

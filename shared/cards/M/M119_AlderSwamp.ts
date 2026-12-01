@@ -45,7 +45,7 @@ export const M119_AlderSwamp = defineMinorCard({
         "Each time you take the __Fell Trees__ special action, you also get your choice of 1 <WOOD> or 1 <REED>."
     ],
     cost: {
-        "vegetable": 2
+        "food": 2
     },
     vp: 1,
     prerequisite: "2 Improvements",

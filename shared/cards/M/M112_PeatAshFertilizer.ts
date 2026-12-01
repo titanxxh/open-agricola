@@ -57,7 +57,7 @@ export const M112_PeatAshFertilizer = defineMinorCard({
         "Each time before you take the __Cut Peat__ special action, you can place 1 additional crop of the same type on all <FIELD> and farmyard spaces containing <GRAIN> or <VEGETABLE>. Do not place any crops on empty <FIELD> and farmyard spaces."
     ],
     cost: {
-        "vegetable": 1
+        "food": 1
     },
     implemented: true,
     requiresFarmersOfTheMoor: true,

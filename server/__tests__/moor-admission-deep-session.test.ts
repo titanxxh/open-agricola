@@ -4,11 +4,11 @@ import { setupMoorAudit } from './_helpers/moor-rules-audit'
 const MAJORS = ['Major_Well', 'Major_ClayOven', 'Major_StoneOven', 'Major_Fireplace1']
 
 describe('Moor printed prerequisites through actual improvement actions', () => {
-  it.each([2, 3])('M116 requires three rooms when actually paying two vegetables: %i rooms', (rooms) => {
+  it.each([2, 3])('M116 requires three rooms when actually paying two food: %i rooms', (rooms) => {
     const session = setupMoorAudit()
     const player = session.state.players[0]!
     player.minorHand = ['M116_MoorBirchTrees']
-    player.resources.vegetable = 2
+    player.resources.food = 2
     player.rooms = rooms
     if (rooms === 3) player.roomTiles.push({ row: 0, col: 0 })
     session.loadState(session.state)
@@ -18,7 +18,7 @@ describe('Moor printed prerequisites through actual improvement actions', () => 
     const response = session.resolveChoice(0, 'M116_MoorBirchTrees')
     expect(response.ok).toBe(rooms === 3)
     if (rooms === 2) expect(JSON.stringify(response.state)).toBe(before)
-    else expect(response.state.players[0]!.resources.vegetable).toBe(0)
+    else expect(response.state.players[0]!.resources.food).toBe(0)
   })
 
   it.each([1, 2])('M111 requires two fields at actual purchase: %i fields', (fields) => {

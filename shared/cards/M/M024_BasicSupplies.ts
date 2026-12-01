@@ -32,7 +32,7 @@ export const M024_BasicSupplies = defineMinorCard({
         "You immediately get goods until you have at least 1 <FUEL>, 1 <FOOD>, 1 <WOOD>, 1 <CLAY>, 1 <REED>, 1 <STONE>, and 1 <GRAIN> in your supply."
     ],
     cost: {
-        "wood": 1
+        "vegetable": 1
     },
     passing: true,
     implemented: true,

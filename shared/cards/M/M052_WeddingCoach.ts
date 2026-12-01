@@ -40,7 +40,7 @@ export const M052_WeddingCoach = defineMinorCard({
     ],
     cost: {
         "wood": 2,
-        "food": 1
+        "vegetable": 1
     },
     prerequisite: "4 Horses",
     implemented: true,

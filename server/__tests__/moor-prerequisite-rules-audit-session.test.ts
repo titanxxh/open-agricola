@@ -198,11 +198,11 @@ describe('Moor prerequisite printed-rule audit', () => {
     },
   )
 
-  it('M024 pays its wood before topping up only the missing goods and passing left', () => {
+  it('M024 pays its vegetable, then tops up only the missing goods and passes left', () => {
     const session = setupMoorAudit()
-    session.state.players[0]!.resources = { ...session.state.players[0]!.resources, wood: 1, clay: 0, grain: 0, food: 3, fuel: 0 }
+    session.state.players[0]!.resources = { ...session.state.players[0]!.resources, vegetable: 1, wood: 0, clay: 0, grain: 0, food: 3, fuel: 0 }
     const response = playMoorAuditMinor(session, 'M024_BasicSupplies')
-    expect(response.state.players[0]!.resources).toMatchObject({ wood: 1, clay: 1, reed: 20, stone: 20, food: 3, fuel: 1, grain: 1 })
+    expect(response.state.players[0]!.resources).toMatchObject({ vegetable: 0, wood: 1, clay: 1, reed: 20, stone: 20, food: 3, fuel: 1, grain: 1 })
     expect(response.state.players[0]!.minorPlayed).not.toContain('M024_BasicSupplies')
     expect(response.state.players[1]!.minorHand).toContain('M024_BasicSupplies')
   })

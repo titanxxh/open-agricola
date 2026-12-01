@@ -120,11 +120,11 @@ describe('Moor action printed-rule native audit', () => {
 
   it.each([2, 3, 5, 6])('M123 buys and exhausts the printed stone supply with %i players', (playerCount) => {
     const session = setupMoorAudit(playerCount)
-    session.state.players[0]!.resources.vegetable = 3
+    session.state.players[0]!.resources.food = 3
     let response = playMoorAuditMinor(session, 'M123_StoneQuarry')
     const count = playerCount === 3 ? 3 : 5
     expect(response.state.players[0]!.cardStates.M123_StoneQuarry?.counters?.usage).toBe(count)
-    expect(response.state.players[0]!.resources.vegetable).toBe(0)
+    expect(response.state.players[0]!.resources.food).toBe(0)
     for (let used = 1; used <= count + 1; used++) {
       advanceMoorAuditToRound(session, 5 + used)
       const card = session.state.farmersOfTheMoor!.specialActionCards.find((entry) => entry.actions.includes('hiring-fair'))!

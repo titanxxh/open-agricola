@@ -210,11 +210,12 @@ describe('Moor Batch 1 immediate resource minors', () => {
     const session = setup()
     const player = session.state.players[0]!
     player.minorHand = ['M024_BasicSupplies']
-    player.resources = { ...baseResources(), wood: 1, food: 2, clay: 3 }
+    player.resources = { ...baseResources(), vegetable: 1, wood: 1, food: 2, clay: 3 }
 
     const resp = playMinor(session, 'M024_BasicSupplies')
 
     expect(resp.state.players[0]!.resources).toMatchObject({
+      vegetable: 0,
       fuel: 1,
       food: 2,
       wood: 1,

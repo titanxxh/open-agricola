@@ -43,7 +43,7 @@ export const M077_DryingField = defineMinorCard({
         "Each time you take the __Cut Peat__ special action, add 3 to the current round and place 2 <FUEL> on the corresponding round space. At the start of that round, you get the <FUEL>."
     ],
     cost: {
-        "vegetable": 2
+        "food": 2
     },
     vp: 1,
     implemented: true,

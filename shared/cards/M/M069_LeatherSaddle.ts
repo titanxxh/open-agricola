@@ -57,7 +57,7 @@ export const M069_LeatherSaddle = defineMinorCard({
         "Each time you have at least 3 <HORSE>, you get 1 bonus <SCORE> for each <CATTLE> that you turn into <FOOD>."
     ],
     cost: {
-        "vegetable": 1
+        "food": 1
     },
     vp: 1,
     extraVp: true,

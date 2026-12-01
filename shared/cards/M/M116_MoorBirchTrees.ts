@@ -19,7 +19,7 @@ export const M116_MoorBirchTrees = defineMinorCard({
         "Each time you take the __Cut Peat__ special action, you also get 2 <WOOD>."
     ],
     cost: {
-        "vegetable": 2
+        "food": 2
     },
     vp: 1,
     prerequisite: "3 Rooms",

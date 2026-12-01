@@ -16,9 +16,9 @@ describe.each(['en', 'zh'] as const)('PlayerCard printed costs in %s', locale =>
     ['D009_GameTrade', [{ amount: 2, icon: 'res-icon-sheep' }]],
     ['E021_SheepRug', [{ amount: 1, icon: 'res-icon-sheep' }]],
     ['M032_PeatHut', [{ amount: 2, icon: 'res-icon-reed' }, { amount: 5, icon: 'res-icon-fuel' }]],
-    ['M059_NaturesFertilizer', [{ amount: 2, icon: 'res-icon-vegetable' }, { amount: 1, icon: 'res-icon-boar' }]],
-    ['M073_StockBreedingPrize', [{ amount: 1, icon: 'res-icon-sheep' }]],
-    ['M108_GrainDistillery', [{ amount: 2, icon: 'res-icon-stone' }, { amount: 1, icon: 'res-icon-sheep' }]],
+    ['M059_NaturesFertilizer', [{ amount: 2, icon: 'res-icon-food' }]],
+    ['M073_StockBreedingPrize', [{ amount: 1, icon: 'res-icon-grain' }]],
+    ['M108_GrainDistillery', [{ amount: 2, icon: 'res-icon-stone' }, { amount: 1, icon: 'res-icon-grain' }]],
   ] as const)('shows the full printed cost of %s', (cardId, expected) => {
     const html = renderToStaticMarkup(<PlayerCard locale={locale} cardId={cardId} cardType="minor" />)
     expect(costItems(html)).toEqual(expected)
