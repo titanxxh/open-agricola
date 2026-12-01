@@ -1,6 +1,9 @@
 // @covers client/local-sandbox/
 // @covers client/sandbox/
 import { test, expect, type Page } from '@playwright/test'
+import type { PersistedLocalGame } from '../client/local-sandbox/protocol'
+import { createPaperKnifeSelection, paperKnifeCandidates } from '../server/__tests__/_helpers/outcome-rehearsal-fixture'
+import { serializeSessionSnapshot } from '../shared/session/serialization'
 
 // Browser-local workshop sandbox, the only place Workshop code runs (ADR 0052).
 // The engine and custom card code run in a Worker inside an opaque-origin
@@ -60,8 +63,8 @@ const addWoodToPlayerA = async (page: Page, amount: number) => {
   await page.getByRole('button', { name: '增加资源' }).click()
 }
 
-const expectSavedWood = async (page: Page, amount: number) => {
-  await expect.poll(() => page.evaluate(() => new Promise<number | undefined>((resolve, reject) => {
+const readSave = (page: Page) =>
+  page.evaluate(() => new Promise<PersistedLocalGame | undefined>((resolve, reject) => {
     const open = indexedDB.open('open-agricola-local-sandbox')
     open.onupgradeneeded = () => open.transaction?.abort()
     open.onerror = () => resolve(undefined)
@@ -70,10 +73,13 @@ const expectSavedWood = async (page: Page, amount: number) => {
       const tx = db.transaction('games', 'readonly')
       const request = tx.objectStore('games').get('current:p1')
       request.onerror = () => reject(request.error)
-      request.onsuccess = () => resolve(request.result?.serializedState.state.players[0]?.resources.wood)
+      request.onsuccess = () => resolve(request.result)
       tx.oncomplete = () => db.close()
     }
-  }))).toBe(amount)
+  }))
+
+const expectSavedWood = async (page: Page, amount: number) => {
+  await expect.poll(async () => (await readSave(page))?.serializedState.state.players[0]?.resources.wood).toBe(amount)
 }
 
 test.describe('browser-local sandbox', () => {
@@ -105,6 +111,39 @@ test.describe('browser-local sandbox', () => {
     await expect(page.locator('.action-board, [class*="ActionBoard"]').first())
       .toBeVisible({ timeout: 30_000 })
     await expect(page.locator('.farm-header', { hasText: '玩家 1' }).first()).toContainText('88')
+  })
+
+  test('reload drops a private A003_PaperKnife rehearsal and resumes the real hand selection', async ({ page }) => {
+    const gameApiCalls = await seedAndOpen(page)
+    const session = createPaperKnifeSelection()
+    try {
+      await page.locator('.dev-row input[type=file]').setInputFiles({
+        name: 'selection.json', mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify(serializeSessionSnapshot(session.state, session))),
+      })
+    } finally { session.dispose() }
+    const hand = page.locator('[data-interaction-focus="occupation-hand"][data-focus-player="p1"]')
+    for (const cardId of paperKnifeCandidates) await hand.locator(`[data-card-anchor="${cardId}"]`).click()
+    await page.getByTestId('occupation-hand-confirm').click()
+    const entry = page.getByRole('button', { name: '演练所有结果' })
+    await expect(entry).toBeVisible()
+    // Wait for the real rejection to reach IndexedDB before inspecting the fork.
+    await expect.poll(async () => (await readSave(page))?.serializedState.state.events.at(-1)?.type).toBe('continuation.restored')
+    const before = (await readSave(page))!.serializedState.state
+    await entry.click()
+    const progress = page.getByTestId('outcome-rehearsal-progress')
+    await expect(progress).toContainText('1/3')
+    await expect(page.getByRole('button', { name: '放弃演练' })).toBeVisible()
+    page.once('dialog', dialog => { void dialog.accept() })
+    await page.reload()
+    await expect(page.getByTestId('occupation-hand-confirm')).toBeVisible({ timeout: 30_000 })
+    for (const cardId of paperKnifeCandidates) await expect(hand.locator(`[data-card-anchor="${cardId}"]`)).toBeVisible()
+    await expect(progress).toHaveCount(0)
+    await expect(entry).toHaveCount(0)
+    const resumed = (await readSave(page))!.serializedState.state
+    expect(resumed.rngTick).toBe(before.rngTick)
+    expect(resumed.events).toEqual(before.events)
+    expect(gameApiCalls).toEqual([])
   })
 
   for (const restart of ['explicit restart', 'declining resume']) {
