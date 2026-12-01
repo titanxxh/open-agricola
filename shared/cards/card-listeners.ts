@@ -612,6 +612,30 @@ const makeDummySpace = (actionId: string): ActionSpace => ({
   available: true,
 } as unknown as ActionSpace)
 
+/** A candidate veto is final. Resource reserves are per-resource minima. */
+export function collectCardChoicePolicy(
+  context: Pick<CardListenerDispatchInput, 'state' | 'player' | 'actionHooks' | 'params' | 'actionContext' | 'sourceCard' | 'actionCardId' | 'extraData'> & {
+    actionId: 'improvement' | 'occupation'
+    choice: string
+    space?: ActionSpace
+  },
+) {
+  const results = runCardListeners({
+    ...context, space: context.space ?? makeDummySpace(context.actionId), phase: 'isDoable', doable: true,
+  })
+  let reserveResources: Partial<Resource> | undefined
+  for (const result of results) {
+    if (!result.reserveResources) continue
+    reserveResources ??= {}
+    for (const [key, amount] of Object.entries(result.reserveResources)) {
+      if (typeof amount !== 'number' || amount <= 0) continue
+      const resource = key as keyof Resource
+      reserveResources[resource] = Math.max(reserveResources[resource] ?? 0, amount)
+    }
+  }
+  return { doable: !results.some(result => result.doable === false), reserveResources }
+}
+
 /**
  * Run `computeCosts` phase listeners (action hooks + card listeners) for a
  * farm-choice commit pass. Used by the farm selection commit path to

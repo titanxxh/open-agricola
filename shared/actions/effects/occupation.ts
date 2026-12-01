@@ -4,7 +4,7 @@ import type { ActionChoiceOption, ActionDefinition, ActionExecutionResult, Actio
 import type { CardPayment, EventSink } from '../../contract/events'
 import { meetsCardPrerequisites } from '../../cards/helpers/prerequisites'
 import { getOccupation } from '../../cards/registry-display'
-import { runCardListeners } from '../../cards/card-listeners'
+import { collectCardChoicePolicy } from '../../cards/card-listeners'
 import { describePaymentEffectPreview, PaymentSolver } from '../payment'
 import { ensureCardModifiers } from '../../cards/card-modifiers'
 import { activateCardEffect } from './internal/activate-card-effect'
@@ -254,25 +254,6 @@ const getOccupationActionBaseCost = (
   return getLessonsCost(player, spaceId)
 }
 
-type OccupationChoicePolicy = {
-  doable: boolean
-  reserveResources?: Partial<Resource>
-}
-
-const mergeResourceReserve = (
-  left: Partial<Resource> | undefined,
-  right: Partial<Resource> | undefined,
-): Partial<Resource> | undefined => {
-  if (!right) return left
-  const merged: Partial<Resource> = { ...(left ?? {}) }
-  Object.entries(right).forEach(([rawKey, rawValue]) => {
-    if (typeof rawValue !== 'number' || rawValue <= 0) return
-    const key = rawKey as keyof Resource
-    merged[key] = Math.max(merged[key] ?? 0, rawValue)
-  })
-  return merged
-}
-
 const playableOccupationCandidates = (
   state: GameState,
   player: PlayerState,
@@ -336,33 +317,10 @@ const getOccupationChoicePolicy = (
   baseCost: Partial<PlayerState['resources']>,
   actionCardId?: string,
   actionHooks?: ActionHookRegistry,
-): OccupationChoicePolicy => {
-  let doable = true
-  let reserveResources: Partial<Resource> | undefined
-  const results = runCardListeners({
-    actionHooks,
-    state,
-    player,
-    space,
-    actionId: 'occupation',
-    phase: 'isDoable',
-    doable,
-    choice: occupationId,
-    sourceCard: actionCardId,
-    actionCardId,
-    extraData: { occupationBaseCost: baseCost },
-  })
-  for (const result of results) {
-    if (result.doable === false) {
-      doable = false
-    }
-    reserveResources = mergeResourceReserve(
-      reserveResources,
-      result.reserveResources,
-    )
-  }
-  return { doable, reserveResources }
-}
+) => collectCardChoicePolicy({
+  actionHooks, state, player, space, actionId: 'occupation', choice: occupationId,
+  sourceCard: actionCardId, actionCardId, extraData: { occupationBaseCost: baseCost },
+})
 
 export const hasPlayableOccupationChoice = (
   state: GameState,

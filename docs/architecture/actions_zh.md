@@ -89,6 +89,7 @@ type ActionDefinition = {
 | `reap` | 普通收获与私人田间阶段收获，见 [阶段 hook](hooks_zh.md#阶段-hook)。 |
 
 - 职业可用性、选择提交和直接 / 免费打出共用同一个前置门禁。改良费用预览与支付以授予的 `sourceCard` 或实体行动格 ID 作为 `actionCardId`。
+- 职业与改良的逐卡查询均以卡牌 ID 作为 `choice`。职业将 `reserveResources` 传入支付 leaf。改良在提供和提交候选时先留出这些货物，再检查购买费用。支付 leaf 运行前，`before` listener 可以用掉预留货物。
 - 选择类后续行动在 `actionContext` 中携带语义来源；后续卡牌读取该标记，不读来源卡 ID。
 - 从行动格取得的 listener 使用标准 `collect` / `gain` 的 after 完成点和 `hasActionSpaceAcquisition()`（`cards/helpers/event-provenance.ts`）。直接宿主事实确定真实来源和一次取得，不依赖整格使用。测试：`server/__tests__/action-space-acquisition-session.test.ts`、`shared/engine/__tests__/resource-acquisition-scope.test.ts`。
 - 资源获得类 listener 订阅实际入账的行动（`gain`、`collect`、`receive`、`reap`、`exchange`），不订阅把入账交给 `receive` 的来源动作；同一次移动不能两次到达同一个 listener。关心卡牌自身 counter 或栈的 listener 可以订阅来源动作。
