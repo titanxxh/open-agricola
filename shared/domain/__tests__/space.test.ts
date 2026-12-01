@@ -100,7 +100,7 @@ describe('space helpers', () => {
     addWorkerRef(from, 'p1', 'guest:1')
     expect(from.takenBy).toEqual([{ playerId: 'p1', workerId: 'guest:1', guest: true }])
 
-    const moved = removeWorkerRef(from, 'p1', 'guest:1')!
+    const moved = removeWorkerRef({ actionSpaces: [from, to] }, from, 'p1', 'guest:1')!
     addWorkerRef(to, 'p1', moved.workerId)
     expect(from.takenBy).toEqual([])
     expect(to.takenBy).toEqual([{ playerId: 'p1', workerId: 'guest:1', guest: true }])
@@ -111,7 +111,7 @@ describe('space helpers', () => {
       { playerId: 'p1', workerId: '1' },
       { playerId: 'p2', workerId: '1' },
     ])
-    const removed = removeWorkerRef(s, 'p1')
+    const removed = removeWorkerRef({ actionSpaces: [s] }, s, 'p1')
     expect(removed).toEqual({ playerId: 'p1', workerId: '1' })
     expect(s.takenBy).toEqual([{ playerId: 'p2', workerId: '1' }])
   })
@@ -121,13 +121,13 @@ describe('space helpers', () => {
       { playerId: 'p1', workerId: '1' },
       { playerId: 'p1', workerId: '2' },
     ])
-    removeWorkerRef(s, 'p1', '2')
+    removeWorkerRef({ actionSpaces: [s] }, s, 'p1', '2')
     expect(s.takenBy).toEqual([{ playerId: 'p1', workerId: '1' }])
   })
 
   it('removeWorkerRef returns null when no match', () => {
     const s = mkSpace([{ playerId: 'p1', workerId: '1' }])
-    expect(removeWorkerRef(s, 'p2')).toBe(null)
+    expect(removeWorkerRef({ actionSpaces: [s] }, s, 'p2')).toBe(null)
   })
 
   it('adds and recognizes synthetic linked occupancy metadata', () => {

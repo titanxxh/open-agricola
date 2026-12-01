@@ -14,7 +14,6 @@ import { writeActionSnapshotExtraData } from '../../cards/helpers/action-snapsho
 import {
   addLinkedSpaceBlocks,
   addWorkerRef,
-  clearLinkedSpaceBlocksForWorker,
   findActionSpaceById,
   findActionSpaceByWorker,
   removeWorkerRef,
@@ -276,8 +275,8 @@ export const placeFarmerAction: ActionDefinition = {
       ]
 
       if (!isWorkerless && fromSpace) {
-        removeWorkerRef(fromSpace, player.id, workerId!)
-        clearLinkedSpaceBlocksForWorker(state, player.id, workerId!)
+        removeWorkerRef(state, fromSpace, player.id, workerId!)
+
         addWorkerRef(targetSpace, player.id, workerId!)
         addLinkedSpaceBlocks(state, targetSpace, player.id, workerId!)
         recordRoundPlacement(player, targetSpace.id, workerId!, true)

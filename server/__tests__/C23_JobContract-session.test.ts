@@ -1,219 +1,16 @@
-import { CardRegistry as TestCardRegistry } from '../../shared/cards/registry'
-import { withActiveRegistry } from '../../shared/cards/active-registry'
-import { createOfficialCardRegistry } from '../../shared/cards/__tests__/card-environment'
-import { describe, expect, it, afterEach } from 'vitest'
-import { getRegisteredCardListeners, executeCardListener, type CardListenerContext } from '../../shared/cards/card-listeners'
-import type { GameState, PlayerState, ActionSpace , ActionFlow } from '../../shared/contract/types'
+import { afterEach, describe, expect, it } from 'vitest'
+import assert from 'node:assert/strict'
 import { isSyntheticLinkedOccupancy } from '../../shared/domain/space'
-import { getAdHocAction } from '../../shared/actions/helpers/ad-hoc-action-registry'
-import { createTriggerSnapshot } from '../../shared/cards/helpers/trigger-snapshot'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { markAllWorkersUsed, setWorkersAtHome, workersAvailable } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
-
-import '../../shared/cards/C/C023_JobContract'
-import assert from 'node:assert/strict'
+import { createWorkSession } from './_helpers/session-fixtures'
+import { confirmTurns } from './_helpers/classic-fl'
+import { choose } from './_helpers/card-play-lifecycle'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit32Placement from './_helpers/audit/ae-negative-32-placement'
 
 const CARD_ID = 'C023_JobContract'
-const OCCUPY_ACTION_ID = 'card_C023_JobContract_occupyLessons'
-
-const createPlayer = (id = 'p1'): PlayerState =>
-  ({
-    id, name: id, color: 'red',
-    resources: {
-      wood: 0, clay: 0, reed: 0, stone: 0, food: 0,
-      grain: 0, vegetable: 0, sheep: 0, boar: 0, cattle: 0, begging: 0,
-    },
-    workers: [
-      { id: '1', isActive: true, isNewborn: false },
-      { id: '2', isActive: true, isNewborn: false },
-      { id: '3', isActive: false, isNewborn: false },
-      { id: '4', isActive: false, isNewborn: false },
-      { id: '5', isActive: false, isNewborn: false },
-    ],
-    rooms: 2, houseType: 'wood' as const,
-    fields: [], fences: 0, roomTiles: [{ row: 0, col: 0 }, { row: 1, col: 0 }],
-    stableTiles: [],
-    improvements: [], minorHand: [], minorPlayed: [],
-    occupationHand: [], occupationPlayed: [],houseAnimals: {}, stableAnimals: {},
-    pastures: [], fenceSegments: [],
-    majorEffects: { wellRounds: 0 }, startPlayer: false,
-    activeModifiers: [],
-    cardStates: {},
-  }) as unknown as PlayerState
-
-const createSpace = (id: string, takenBy: string | null = null): ActionSpace =>
-  ({
-    id, nameKey: `actions.${id}.name`, descriptionKey: `actions.${id}.description`,
-    roundAvailable: 1, gainPerRound: {},
-    canBeExecutedByPlayer: () => true, execute: () => ({ type: 'ok' }),
-    takenBy: takenBy ? [{ playerId: takenBy, workerId: '1' }] : [],
-  }) as unknown as ActionSpace
-
-const createState = (
-  players: PlayerState[],
-  spaces: ActionSpace[],
-): GameState =>
-  ({
-    round: 3, currentPlayerIndex: 0, players,
-    actionSpaces: spaces, log: [],
-    roundActionOrder: Array.from({ length: 14 }).map(() => null),
-    gameSeed: 1, availableMajorImprovements: [],
-    futureMeeples: [], pendingFutureMeeples: [],
-    gameOver: false, workPhaseObtainedResources: {},
-  }) as GameState
-
-const findListener = (ruleOwner: TestCardRegistry) =>
-  {
-  const lookupRule1 = () => getRegisteredCardListeners().find((l) => l.id === 'C23-job-contract-after-day-laborer')
-  return withActiveRegistry(ruleOwner, lookupRule1)
-}
-
-describe('C023_JobContract listener', () => {
-  it('does nothing when the action is not day-laborer', () => {
-    const ruleRegistry = createOfficialCardRegistry()
-    const listener = findListener(ruleRegistry)!
-    const player = createPlayer('p1')
-    player.minorPlayed.push(CARD_ID)
-    player.occupationHand = ['A009_SheepFarmer']
-    const otherSpace = createSpace('grain-seeds', player.id)
-    const lessonsSpace = createSpace('lessons')
-    const state = createState([player], [otherSpace, lessonsSpace])
-
-    const result = withActiveRegistry(ruleRegistry, () => executeCardListener(listener, {
-      state, player, space: otherSpace, actionId: 'place-farmer', phase: 'after',
-    } as unknown as CardListenerContext))
-
-    expect(result).toBeUndefined()
-    expect(lessonsSpace.takenBy).toEqual([])
-  })
-
-  it('does nothing when the lessons space is already occupied', () => {
-    const ruleRegistry = createOfficialCardRegistry()
-    const listener = findListener(ruleRegistry)!
-    const player = createPlayer('p1')
-    player.minorPlayed.push(CARD_ID)
-    player.occupationHand = ['A009_SheepFarmer']
-    const daySpace = createSpace('day-laborer', player.id)
-    const lessonsSpace = createSpace('lessons', 'p2') // taken by someone else
-    const state = createState([player], [daySpace, lessonsSpace])
-
-    const result = withActiveRegistry(ruleRegistry, () => executeCardListener(listener, {
-      state, player, space: daySpace, actionId: 'place-farmer', phase: 'after',
-    } as unknown as CardListenerContext))
-
-    expect(result).toBeUndefined()
-    expect(lessonsSpace.takenBy[0]?.playerId).toBe('p2')
-  })
-
-  it('returns an optional flow without occupying lessons during listener dispatch', () => {
-    const ruleRegistry = createOfficialCardRegistry()
-    const listener = findListener(ruleRegistry)!
-    const player = createPlayer('p1')
-    player.minorPlayed.push(CARD_ID)
-    const daySpace = createSpace('day-laborer', player.id)
-    const lessonsSpace = createSpace('lessons')
-    const state = createState([player], [daySpace, lessonsSpace])
-
-    const result = withActiveRegistry(ruleRegistry, () => executeCardListener(listener, {
-      state, player, space: daySpace, actionId: 'place-farmer', phase: 'after',
-    } as unknown as CardListenerContext))
-
-    expect(result).toBeDefined()
-    expect(result!.flow).toBeDefined()
-    expect(lessonsSpace.takenBy).toEqual([])
-  })
-
-  it('places the occupancy action after the occupation leaf', () => {
-    const ruleRegistry = createOfficialCardRegistry()
-    const listener = findListener(ruleRegistry)!
-    const player = createPlayer('p1')
-    player.minorPlayed.push(CARD_ID)
-    player.occupationHand = ['A009_SheepFarmer']
-    const daySpace = createSpace('day-laborer', player.id)
-    const lessonsSpace = createSpace('lessons')
-    const state = createState([player], [daySpace, lessonsSpace])
-
-    const result = withActiveRegistry(ruleRegistry, () => executeCardListener(listener, {
-      state, player, space: daySpace, actionId: 'place-farmer', phase: 'after',
-    } as unknown as CardListenerContext))
-
-    expect(result).toBeDefined()
-    expect(result!.flow).toBeDefined()
-    const flow = result!.flow as Extract<ActionFlow, { type: 'seq' }>
-    expect(flow.type).toBe('seq')
-    expect(flow.optional).toBe(true)
-    expect(flow.children[0].actionId).toBe('occupation')
-    expect(flow.children[0].sourceCard).toBe(CARD_ID)
-    expect(flow.children[1]).toMatchObject({
-      type: 'leaf',
-      actionId: OCCUPY_ACTION_ID,
-      sourceCard: CARD_ID,
-      params: { spaceId: 'lessons', linkedWorkerId: '1' },
-    })
-    expect(lessonsSpace.takenBy).toEqual([])
-  })
-
-  it('occupies lessons only when the occupancy action executes', () => {
-    const ruleRegistry = createOfficialCardRegistry()
-    const player = createPlayer('p1')
-    const lessonsSpace = createSpace('lessons')
-    const state = createState([player], [lessonsSpace])
-    const action = getAdHocAction(OCCUPY_ACTION_ID)!
-
-    expect(action).toBeDefined()
-    expect(withActiveRegistry(ruleRegistry, () => action.execute({
-      state,
-      player,
-      space: lessonsSpace,
-      params: { spaceId: 'lessons', linkedWorkerId: '1' },
-    } as never))).toEqual({ type: 'ok' })
-    expect(isSyntheticLinkedOccupancy(lessonsSpace.takenBy[0], {
-      sourceCard: CARD_ID,
-      linkedWorkerId: '1',
-    })).toBe(true)
-  })
-
-  it('passes exactCost with 0 food when the player has no occupations played', () => {
-    const ruleRegistry = createOfficialCardRegistry()
-    const listener = findListener(ruleRegistry)!
-    const player = createPlayer('p1')
-    player.minorPlayed.push(CARD_ID)
-    player.occupationHand = ['A009_SheepFarmer']
-    const daySpace = createSpace('day-laborer', player.id)
-    const lessonsSpace = createSpace('lessons')
-    const state = createState([player], [daySpace, lessonsSpace])
-    const triggerSnapshot = createTriggerSnapshot(state)
-    player.occupationPlayed.push('played-later')
-
-    const result = withActiveRegistry(ruleRegistry, () => executeCardListener(listener, {
-      state, player, space: daySpace, actionId: 'place-farmer', phase: 'after',
-      triggerSnapshot,
-    } as unknown as CardListenerContext))
-    const flow = result!.flow as Extract<ActionFlow, { type: 'seq' }>
-    expect(flow.children[0].params.exactCost).toEqual({})
-  })
-
-  it('passes exactCost with 1 food when the player has played occupations', () => {
-    const ruleRegistry = createOfficialCardRegistry()
-    const listener = findListener(ruleRegistry)!
-    const player = createPlayer('p1')
-    player.minorPlayed.push(CARD_ID)
-    player.occupationHand = ['A009_SheepFarmer']
-    player.occupationPlayed.push('A113_HeresyTeacher')
-    const daySpace = createSpace('day-laborer', player.id)
-    const lessonsSpace = createSpace('lessons')
-    const state = createState([player], [daySpace, lessonsSpace])
-
-    const result = withActiveRegistry(ruleRegistry, () => executeCardListener(listener, {
-      state, player, space: daySpace, actionId: 'place-farmer', phase: 'after',
-    } as unknown as CardListenerContext))
-    const flow = result!.flow as Extract<ActionFlow, { type: 'seq' }>
-    expect(flow.children[0].params.exactCost).toEqual({ food: 1 })
-  })
-})
 
 describe('C023_JobContract session flow', () => {
   const setupPlay = (withOccupation: boolean) => {
@@ -294,6 +91,56 @@ describe('C023_JobContract session flow', () => {
     })).toBe(true)
     expect(resp.state.log.length).toBeGreaterThan(0)
     expect(resp.scores).toHaveLength(2)
+  })
+
+  it('uses Lessons with the original person, resolves Tasting, and pays the native occupation cost once', () => {
+    const session = createWorkSession({ seed: 23, configure(state) {
+      const owner = state.players[0]!
+      owner.minorPlayed = [CARD_ID, 'B063_Tasting']
+      owner.occupationPlayed = ['A116_WoodCutter']
+      owner.occupationHand = ['A110_Roughcaster']
+      owner.resources.grain = 1
+      owner.resources.food = 0
+    } })
+    try {
+      let response = session.takeAction(0, 'day-laborer')
+      const option = response.interaction.stateId === 'wait'
+        && response.interaction.request.options?.find(entry => entry.value !== '__skip__')
+      expect(option).toBeTruthy()
+      if (!option) throw new Error('Job Contract offer missing')
+      response = choose(session, response, option.value)
+      for (let step = 0; step < 5 && response.interaction.stateId === 'wait' &&
+        (response.interaction.request.kind === 'choice' || response.interaction.request.kind === 'select-trigger'); step++) {
+        const next = response.interaction.request.options.find(entry => !entry.disabled && !entry.value.startsWith('__'))
+        if (!next) throw new Error('No executable option')
+        response = choose(session, response, next.value)
+      }
+      response = confirmTurns(session, response)
+      expect(response.interaction.stateId, JSON.stringify(response.interaction)).toBe('idle')
+      expect(response.state.players[0]!.occupationPlayed).toContain('A110_Roughcaster')
+      expect(response.state.players[0]!.resources).toMatchObject({ grain: 0, food: 5 })
+      expect(workersAvailable(response.state, response.state.players[0]!)).toBe(1)
+      expect(response.state.events.filter(event => event.type === 'actionSpace.useStarted')).toMatchObject([
+        { spaceId: 'day-laborer', newPlacement: true, personUse: { workerId: '1', placementOrdinal: 1 } },
+        { spaceId: 'lessons', newPlacement: false, personUse: { workerId: '1', placementOrdinal: 1 } },
+      ])
+      expect(response.state.log.filter(entry => entry.key === 'log.placeFarmer')).toHaveLength(1)
+      expect(response.scores).toHaveLength(2)
+    } finally { session.dispose() }
+  })
+
+  it('honors the Lessons veto from Farm School Graduate', () => {
+    const session = createWorkSession({ seed: 23, configure(state) {
+      state.players[0]!.minorPlayed = [CARD_ID]
+      state.players[0]!.occupationPlayed = ['CWM020_FarmSchoolGraduate']
+      state.players[0]!.occupationHand = ['A110_Roughcaster']
+    } })
+    try {
+      const result = confirmTurns(session, session.takeAction(0, 'day-laborer'))
+      expect(result.interaction.stateId).toBe('idle')
+      expect(result.state.players[0]!.occupationHand).toEqual(['A110_Roughcaster'])
+      expect(result.state.actionSpaces.find(space => space.id === 'lessons')!.takenBy).toEqual([])
+    } finally { session.dispose() }
   })
 
   it('C023 S3: declining after Day Laborer leaves Lessons unoccupied and the occupation in hand', () => {

@@ -30,6 +30,7 @@ import { bonusVpAction } from './effects/bonus-vp'
 import { breedAction } from './effects/breed'
 import { takeFromCardAction } from './effects/internal/take-from-card'
 import { emitChoiceAction } from './effects/internal/emit-choice'
+import { useLinkedSpaceAction } from './effects/internal/use-linked-space'
 import { recallPlacedWorkerAction } from './effects/internal/recall-placed-worker'
 import { reserveFenceSupplyAction } from './effects/internal/reserve-fence-supply'
 import { occupationGateAction } from './effects/internal/occupation-gate'
@@ -100,6 +101,7 @@ export const createInternalActionDefinitions = (resolveAction: FlowActionResolve
   takeFromCardAction,
   emitChoiceAction,
   recallPlacedWorkerAction,
+  useLinkedSpaceAction,
   reserveFenceSupplyAction,
   occupationGateAction,
   storeOnCardAction,
