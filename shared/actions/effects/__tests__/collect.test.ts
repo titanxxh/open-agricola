@@ -51,6 +51,27 @@ describe('collect.execute', () => {
     expect(ctx.player.stats.resourcesFromBoard).toMatchObject({ wood: 2, clay: 3 })
   })
 
+  it('checks the whole exact take again at execution after a valid preview', () => {
+    const resources = { wood: 2, sheep: 1 }
+    const ctx = makeCtx({ spaceId: 'wood-cutter', resources })
+    ctx.space.resources.sheep = 1
+    expect(collectAction.previewEffect?.(ctx)).toEqual({ kind: 'resourceExchange', resourcesGained: resources })
+    ctx.space.resources.sheep = 0
+    expect(collectAction.execute(ctx)).toEqual({ type: 'fail', errorKey: 'log.collectNotEnough' })
+    expect(ctx.player.resources.wood).toBe(0)
+    expect(ctx.space.resources.wood).toBe(5)
+    expect(ctx.capturedEvents).toEqual([])
+  })
+
+  it.each([{}, { wood: 0 }, { stone: 1.5 }, { wood: 1, invalid: 1 }, { wood: -2 }, null])(
+    'rejects a malformed quantity map (%j)', resources => {
+      const ctx = makeCtx({ spaceId: 'wood-cutter', resources })
+      expect(collectAction.execute(ctx)).toEqual({ type: 'fail', errorKey: 'log.collectInvalidPartial' })
+      expect(ctx.space.resources.wood).toBe(5)
+      expect(ctx.capturedEvents).toEqual([])
+    },
+  )
+
   it('rejects an invalid resource-type list without draining the space', () => {
     const ctx = makeCtx({ spaceId: 'wood-cutter', resourceTypes: ['wood', 'unknown'] })
 

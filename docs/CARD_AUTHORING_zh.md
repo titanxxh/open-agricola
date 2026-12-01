@@ -232,7 +232,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 ### 4.11 从累积格拿走一部分
 
 - `helpers/partial-take.ts` 里的 `createPartialTakeFromSpaceLeaf({ sourceCard, spaceId, resource, amount })`（`B081_Handcart`、`E005_NightLoot`）。
-- 剩余数量少于 `amount` 时 `collect` 会失败。
+- 同一次从一格拿取多种货物时，传 `resources: { reed: 2, stone: 2 }`，每项填写正整数。收取前检查各项库存，只要有一项不足，整次收取就会失败。成功时只产生一笔包含所有所取货物的 `resource.moved`。
 - 对手的 `before` 反应把行动者即将收取的格子拿空，这种情况没有测试覆盖；如果一张卡需要它，先测试，受阻时报告缺口。
 
 ### 4.12 卡上的资源、动物或作物
