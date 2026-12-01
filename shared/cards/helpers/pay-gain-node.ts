@@ -275,7 +275,7 @@ export const returnToSpaceThenGainFlow = ({
   gain,
   promptKey,
   choiceLabelKey,
-}: ReturnToSpaceThenGainFlowOptions): ActionHookResult =>
+}: ReturnToSpaceThenGainFlowOptions) =>
   ({
     flow: buildSequenceNode(promptKey, returnToSpaceThenGainActionFlow({
       cardId,
