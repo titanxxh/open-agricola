@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, expect, it } from 'vitest'
+import { pushToCardStack } from '../../shared/cards/helpers/card-state'
 import type { GameState } from '../../shared/contract/types'
-import type { GameSession } from '../game/authoritative-session'
+import { markAllWorkersUsed, setActiveWorkerCount } from '../../shared/domain/player'
+import type { GameSession, SessionResponse } from '../game/authoritative-session'
+import { choose } from './_helpers/card-play-lifecycle'
 import { playMinor, playOccupation, sessionOptions } from './_helpers/card-regression-session'
 import { confirmTurns } from './_helpers/classic-fl'
 import { assertRejectedUnchanged, assertUndoRestored, undoRuleSnapshot } from './_helpers/session-assertions'
@@ -140,5 +143,46 @@ describe('CFL034 Franciscan Monk', () => {
     expect(session.takeAction(0, 'farmland').interaction.request.kind).toBe('farm-select')
     assertUndoRestored(afterDraw, session.undoAction(0))
     assertRejectedUnchanged(session, () => session.undoStep(0))
+  })
+
+  it('offers both exchanges before scoring and then lets the next player buy from Grocer', () => {
+    const grocer = 'A102_Grocer'
+    const session = setup(state => {
+      state.round = 14
+      for (const player of state.players) {
+        markAllWorkersUsed(state, player)
+        setActiveWorkerCount(player, 0)
+        player.resources.food = 5
+      }
+      state.players[0]!.occupationPlayed = [MONK]
+      state.players[0]!.occupationHand = ['__test_placeholder__']
+      state.players[1]!.occupationPlayed = [grocer]
+      pushToCardStack(state.players[1]!, grocer, ['vegetable'])
+    })
+    const useAtScoring = (response: SessionResponse, seat: number, card: string) => {
+      expect(response.interaction).toMatchObject({
+        stateId: 'wait', playerIndex: seat, promptKey: 'ui.interactionOptionalAction',
+      })
+      const option = sessionOptions(response).find(entry => entry.sourceCard === card)
+      assert(option)
+      return choose(session, response, option.value)
+    }
+
+    const afterFirstReap = choose(session, session.performRoundEnd(), '__skip__')
+    const scoring = choose(session, afterFirstReap, '__skip__')
+    const first = useAtScoring(scoring, 0, MONK)
+    expect(sessionOptions(first).map(option => option.value)).toEqual([CLAY, BOARDS])
+    const afterFirst = choose(session, first, BOARDS)
+    expect(afterFirst.state.players[0]!.minorHand).toEqual([CLAY])
+    expect(afterFirst.state.ordinaryCardDecks.occupation).toEqual([NEXT])
+
+    const afterSecond = useAtScoring(afterFirst, 0, MONK)
+    expect(afterSecond.state.players[0]!.minorHand).toEqual([])
+    expect(afterSecond.state.players[0]!.occupationHand).toEqual(['__test_placeholder__', TOP, NEXT])
+    expect(afterSecond.state.ordinaryCardDecks.occupation).toEqual([])
+    const bought = useAtScoring(confirmTurns(session, afterSecond), 1, grocer)
+    expect(bought.state.players[1]!.resources).toMatchObject({ food: 4, vegetable: 1 })
+    expect(bought.interaction.stateId).toBe('gameover')
+    expect(bought.scores).toHaveLength(2)
   })
 })
