@@ -7,8 +7,11 @@ import { sessionOptions } from './_helpers/card-regression-session'
 import { chooseBranch, confirmTurns } from './_helpers/classic-fl'
 import { createWorkSession } from './_helpers/session-fixtures'
 import { buyMinor } from './_helpers/standard-solo-cards'
+import { resolveTriggerIfPresent } from './_helpers/trigger-select'
 
 const SCRIBBLER = 'CFL052_Scribbler'
+const STOCK_FOOD = 'CFL052_Scribbler:food'
+const FURNITURE_MAKER = 'C116_FurnitureMaker'
 const OCCUPATIONS = ['A088_HedgeKeeper', 'A090_PlowDriver']
 const BASKET_CHAIR = 'C022_BasketChair'
 const sessions: GameSession[] = []
@@ -31,18 +34,20 @@ const stored = (response: SessionResponse) => getStoredResource(response.state.p
 function paymentSession(supply = 1) {
   return setup(state => {
     const owner = state.players[0]!
+    owner.occupationPlayed.push(FURNITURE_MAKER)
     owner.occupationHand = [...OCCUPATIONS]
     owner.cardStates[SCRIBBLER] = { counters: { food: 2 } }
     owner.resources.food = supply
+    owner.resources.wood = 0
   })
 }
 
-function payWithCard(session: GameSession, response: SessionResponse, personalFood: number) {
-  const option = sessionOptions(response).find(({ effectPreview }) =>
-    effectPreview?.kind === 'payment' && effectPreview.sourceCards?.includes(SCRIBBLER)
-    && (effectPreview.resourcesPaid.food ?? 0) === personalFood)
+function payOccupation(session: GameSession, response: SessionResponse, personalFood: number, cardFood: number) {
+  const option = sessionOptions(response).find(({ effectPreview }) => effectPreview?.kind === 'payment'
+    && (effectPreview.resourcesPaid.food ?? 0) === personalFood
+    && (effectPreview.resourcesPaid[STOCK_FOOD] ?? 0) === cardFood)
   expect(option, JSON.stringify(response.interaction)).toBeDefined()
-  return choose(session, response, option!.value)
+  return resolveTriggerIfPresent(session, choose(session, response, option!.value), FURNITURE_MAKER)
 }
 
 describe('CFL052 Scribbler', () => {
@@ -124,8 +129,8 @@ describe('CFL052 Scribbler', () => {
       expect(quote.effectPreview).toMatchObject({
         kind: 'rule',
         description: { parts: expect.arrayContaining([
-          expect.objectContaining({ effectPreview: expect.objectContaining({ resourcesPaid: expect.objectContaining({ food: 0 }), sourceCards: [SCRIBBLER] }) }),
-          expect.objectContaining({ effectPreview: expect.objectContaining({ resourcesPaid: expect.objectContaining({ food: 1 }) }) }),
+          expect.objectContaining({ effectPreview: expect.objectContaining({ resourcesPaid: expect.objectContaining({ food: 0, [STOCK_FOOD]: 1 }), sourceCards: [SCRIBBLER] }) }),
+          expect.objectContaining({ effectPreview: expect.objectContaining({ resourcesPaid: expect.objectContaining({ food: 1, [STOCK_FOOD]: 0 }) }) }),
         ]) },
       })
     }
@@ -139,12 +144,15 @@ describe('CFL052 Scribbler', () => {
     expect(stored(restored)).toBe(2)
     const second = choose(session, restored, OCCUPATIONS[1]!)
     expect(sessionOptions(second).map(option => option.effectPreview)).toEqual(firstPrices)
-    const paid = payWithCard(session, second, 0)
-    expect(paid.state.players[0]!.occupationPlayed).toEqual([SCRIBBLER, OCCUPATIONS[1]])
+    const paid = payOccupation(session, second, 0, 1)
+    const owner = paid.state.players[0]!
+    expect(owner.occupationPlayed).toEqual([SCRIBBLER, FURNITURE_MAKER, OCCUPATIONS[1]])
     expect(stored(paid)).toBe(1)
-    expect(paid.state.players[0]!.resources.food).toBe(1)
-    expect(paid.state.events.filter(event => event.type === 'resource.paid' && event.bonusSources?.includes(SCRIBBLER)))
-      .toMatchObject([{ paymentFor: 'occupation', resources: {}, bonusChoiceIndex: { [SCRIBBLER]: 1 } }])
+    expect(owner.resources).toMatchObject({ food: 1, wood: 1 })
+    expect(paid.state.events.filter(event => event.type === 'resource.paid')).toMatchObject([{
+      paymentFor: 'occupation', sourceCardId: OCCUPATIONS[1],
+      paymentSources: [{ from: { kind: 'card', playerId: owner.id, cardId: SCRIBBLER }, resources: { food: 1 } }],
+    }])
   })
 
   it('cancels the pending occupation payment without spending stored or personal food', () => {
@@ -160,17 +168,30 @@ describe('CFL052 Scribbler', () => {
     expect(cancelled.state.events.some(event => event.type === 'resource.paid')).toBe(false)
   })
 
-  it.each([0, 1, 2])('spends exactly %i stored food at the two-food Lessons space', cardFood => {
+  it.each([[2, 0], [1, 1], [0, 2]])('pays %i personal and %i stored food and gains two wood from Furniture Maker', (personalFood, cardFood) => {
     const session = paymentSession(2)
     const payment = choose(session, session.takeAction(0, 'lessons-3'), OCCUPATIONS[0]!)
-    const choices = sessionOptions(payment)
-    expect(choices).toHaveLength(3)
-    const option = choices.find(({ effectPreview }) => effectPreview?.kind === 'payment'
-      && (effectPreview.resourcesPaid.food ?? 0) === 2 - cardFood)
-    expect(option).toBeDefined()
-    const paid = choose(session, payment, option!.value)
+    expect(sessionOptions(payment)).toHaveLength(3)
+    const paid = payOccupation(session, payment, personalFood, cardFood)
+    const owner = paid.state.players[0]!
     expect(stored(paid)).toBe(2 - cardFood)
-    expect(paid.state.players[0]!.resources.food).toBe(cardFood)
+    expect(owner.resources).toMatchObject({ food: 2 - personalFood, wood: 2 })
+    expect(paid.state.events.filter(event => event.type === 'resource.paid')).toMatchObject([{
+      actorPlayerId: owner.id, paymentFor: 'occupation', sourceCardId: OCCUPATIONS[0],
+      paymentSources: [
+        ...(personalFood ? [{ from: { kind: 'player', playerId: owner.id }, resources: { food: personalFood } }] : []),
+        ...(cardFood ? [{ from: { kind: 'card', playerId: owner.id, cardId: SCRIBBLER }, resources: { food: cardFood } }] : []),
+      ],
+    }])
+    expect(paid.state.events).toContainEqual(expect.objectContaining({
+      type: 'resource.moved', sourceCardId: FURNITURE_MAKER, resources: { wood: 2 },
+      to: { kind: 'player', playerId: owner.id },
+    }))
+    const undone = session.undoAction(0)
+    expect(undone.ok, undone.error).toBe(true)
+    expect(stored(undone)).toBe(2)
+    expect(undone.state.players[0]!.resources).toMatchObject({ wood: 0, food: 2 })
+    expect(undone.state.events.some(event => event.type === 'resource.paid')).toBe(false)
   })
 
   it('admits both occupations when only the food on the card can cover Lessons', () => {
@@ -180,7 +201,7 @@ describe('CFL052 Scribbler', () => {
     const quotes = sessionOptions(candidates)
     expect(quotes.map(option => option.value)).toEqual(OCCUPATIONS)
     for (const quote of quotes) {
-      expect(quote.effectPreview).toMatchObject({ kind: 'payment', sourceCards: [SCRIBBLER], resourcesPaid: { food: 0 } })
+      expect(quote.effectPreview).toMatchObject({ kind: 'payment', sourceCards: [SCRIBBLER], resourcesPaid: { food: 0, [STOCK_FOOD]: 2 } })
     }
     const paid = choose(session, candidates, OCCUPATIONS[0]!)
     expect(paid.state.players[0]!.occupationPlayed).toContain(OCCUPATIONS[0])
@@ -200,6 +221,21 @@ describe('CFL052 Scribbler', () => {
     expect(paid.state.players[0]!.minorPlayed).toContain(minor)
     expect(paid.state.players[0]!.resources.food).toBe(0)
     expect(stored(paid)).toBe(2)
+  })
+
+  it('cannot play a minor improvement when its food cost is only available on Scribbler', () => {
+    const minor = 'A049_NestSite'
+    const session = setup(state => {
+      const owner = state.players[0]!
+      owner.minorHand = [minor]
+      owner.resources.food = 0
+      owner.cardStates[SCRIBBLER] = { counters: { food: 2 } }
+    })
+    const response = session.takeAction(0, 'meeting-place')
+    expect(response.ok, response.error).toBe(true)
+    expect(response.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'confirm-next-player' } })
+    expect(response.state.players[0]!.minorHand).toContain(minor)
+    expect(stored(response)).toBe(2)
   })
 
   it.each([[3, 0], [4, 1], [5, 1], [6, 2], [7, 2], [8, 3], [9, 3], [10, 4], [11, 4]])(

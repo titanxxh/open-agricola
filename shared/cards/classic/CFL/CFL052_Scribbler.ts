@@ -1,4 +1,3 @@
-import { createEventQuery } from '../../../events/query'
 import { defineOccupationCard } from '../../card-source'
 import { getStoredResource } from '../../helpers/card-storage'
 import { gainLeaf } from '../../helpers/pay-gain-node'
@@ -46,29 +45,14 @@ const cardImpl = {
         const food = getStoredResource(player, CARD_ID, 'food')
         if (!food) return
         return {
-          bonuses: [{
-            choices: Array.from({ length: food + 1 }, (_, amount) => ({ discount: amount ? { food: amount } : {} })),
-            choiceAffectsState: true,
-            sources: [CARD_ID],
+          paymentResourceProviders: [{
+            key: `${CARD_ID}:food`,
+            sourceCard: CARD_ID,
+            available: food,
+            covers: [{ resource: 'food', costAmount: 1, paymentAmount: 1 }],
+            consume: { type: 'cardCounter', playerId: player.id, cardId: CARD_ID, resource: 'food' },
           }],
         }
-      },
-    },
-    {
-      id: CARD_ID + '-spend-food',
-      cardIds: [CARD_ID],
-      actions: ['pay'],
-      phases: ['after'],
-      mandatory: true,
-      handler: ({ ownActionEvents, actionEvents }) => {
-        const payment = createEventQuery(ownActionEvents ?? actionEvents ?? []).find('resource.paid',
-          event => event.paymentFor === 'occupation' && event.bonusSources?.includes(CARD_ID) === true)
-        const spent = payment?.bonusChoiceIndex?.[CARD_ID]
-        if (!spent) return
-        return { flow: {
-          type: 'leaf', actionId: 'special-effect', sourceCard: CARD_ID,
-          params: { kind: 'increment-counter', key: 'food', amount: -spent },
-        } }
       },
     },
   ],
