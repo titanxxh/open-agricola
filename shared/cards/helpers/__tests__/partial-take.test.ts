@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { collectTakeAmount, createPartialTakeFromSpaceLeaf } from '../partial-take'
+import { collectTakeAmount, createPartialTakeFromSpaceLeaf, isPartialTake } from '../partial-take'
 import { mkActionSpace } from '../../__tests__/fixtures'
 
 describe('createPartialTakeFromSpaceLeaf', () => {
@@ -51,6 +51,22 @@ describe('collectTakeAmount', () => {
     const actionContext = { spaceId: 'forest', resource: 'wood', amount: 3 }
     expect(collectTakeAmount({ state, space: forest, actionContext }, 'wood')).toBe(3)
     expect(collectTakeAmount({ state, space: forest, actionContext }, 'clay')).toBe(0)
+  })
+
+  it('reports partial amounts and their preview for a mixed take from another space', () => {
+    const resources = { wood: 2, food: 1 }
+    const leaf = createPartialTakeFromSpaceLeaf({
+      sourceCard: 'test', spaceId: 'forest', targetSpaceId: 'forest', resources, includeEffectPreview: true,
+    })
+    expect(leaf.effectPreview).toEqual({ kind: 'resourceExchange', resourcesGained: resources })
+    expect(leaf.type).toBe('leaf')
+    if (leaf.type !== 'leaf') throw new Error('Expected collect leaf')
+    expect(leaf.actionContext).toEqual({ spaceId: 'forest', targetSpaceId: 'forest', resources })
+    expect(isPartialTake(leaf.actionContext)).toBe(true)
+    const context = { state, space: reedBank, actionContext: leaf.actionContext }
+    expect(collectTakeAmount(context, 'wood')).toBe(2)
+    expect(collectTakeAmount(context, 'food')).toBe(1)
+    expect(collectTakeAmount(context, 'clay')).toBe(0)
   })
 
   it('reads the hinted space for resource-type takes', () => {

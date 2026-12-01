@@ -230,7 +230,7 @@ Tests: `E160_KelpGatherer-session.test.ts` (with `confirmPlayerSwitch`) and `A13
 ### 4.11 Taking part of an accumulation space
 
 - `createPartialTakeFromSpaceLeaf({ sourceCard, spaceId, resource, amount })` in `helpers/partial-take.ts` (`B081_Handcart`, `E005_NightLoot`).
-- `collect` fails when fewer than `amount` remain.
+- For several quantities from one space, pass `resources: { reed: 2, stone: 2 }` in place of `resource, amount`. Include only positive integers. The leaf checks all quantities before taking any goods and emits one `resource.moved` for the whole take.
 - No test covers an opponent's `before` reaction emptying the space the actor is about to collect; if a card needs that, test it and report a gap when it blocks.
 
 ### 4.12 Goods, animals or crops on the card

@@ -1,12 +1,14 @@
 import type { CardProvidedPaymentResourceKey, PaymentResourceKey, Resource } from '../contract/types'
 
+export const COLLECTABLE_RESOURCE_KEYS = [
+  'wood', 'clay', 'reed', 'stone', 'food', 'grain', 'vegetable', 'sheep', 'boar', 'cattle',
+] as const satisfies readonly (keyof Resource)[]
+export type CollectableResource = (typeof COLLECTABLE_RESOURCE_KEYS)[number]
+
 // Real resources actually held in player.resources / space.resources.
 // `begging` is included as a real key because it tracks begging-card count.
 export const REAL_RESOURCE_KEYS = [
-  'wood', 'clay', 'reed', 'stone',
-  'food', 'grain', 'vegetable',
-  'sheep', 'boar', 'cattle', 'horse', 'fuel',
-  'begging',
+  ...COLLECTABLE_RESOURCE_KEYS, 'horse', 'fuel', 'begging',
 ] as const satisfies ReadonlyArray<keyof Resource>
 
 export const PAYMENT_RESOURCE_KEYS = [
