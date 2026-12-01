@@ -1,5 +1,6 @@
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
+import { createWorkSession } from './_helpers/session-fixtures'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import { getCardEffect } from '../../shared/cards/card-effects'
 import { markAllWorkersUsed, setActiveWorkerCount } from '../../shared/domain/player'
@@ -101,6 +102,43 @@ describe('E058_LunchtimeBeer onStartHarvest flow shape', () => {
 })
 
 describe('E058_LunchtimeBeer harvest-phase skip integration', () => {
+  it('reaps the field before offering a grain consumer when a played card requires the field phase', ({ onTestFinished }) => {
+    const requiredField = 'CUSTOM_RequiredHarvestField'
+    const homeBrewer = 'C110_HomeBrewer'
+    const session = createWorkSession({
+      customCards: [{
+        cardType: 'minor',
+        cardJson: {
+          id: requiredField, name: 'Required harvest field', deck: 'CUSTOM', number: 0, desc: [],
+          forbidsHarvestFieldPhaseSkip: true,
+        },
+      }],
+      configure(state) {
+        state.round = 4
+        for (const player of state.players) {
+          markAllWorkersUsed(state, player)
+          player.resources.food = 10
+        }
+        const player = state.players[0]!
+        player.minorPlayed = [CARD_ID, requiredField]
+        player.occupationPlayed = ['C105_BasketCarrier', homeBrewer]
+        player.fields = [{ row: 0, col: 2, stacks: [{ kind: 'grain', remaining: 2 }] }]
+      },
+    })
+
+    onTestFinished(() => session.dispose())
+    const harvest = session.performRoundEnd()
+    expect(harvest.ok, harvest.error).toBe(true)
+    expect(harvest.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, sourceCard: homeBrewer })
+    const player = harvest.state.players[0]!
+    expect(player.resources).toMatchObject({ grain: 1, food: 10 })
+    expect(player.fields[0]!.stacks[0]!.remaining).toBe(1)
+    expect(player.cardStates[CARD_ID]?.extraData?.passFieldAndBreedRound).toBeUndefined()
+    expect(harvest.state.events).toContainEqual(expect.objectContaining({
+      type: 'harvest.phaseStarted', harvestPhase: 'field',
+    }))
+  })
+
   it('accepting the SEQ at round 4: +1 food, passFieldAndBreedRound=4, reap skipped, breed skipped', () => {
     const { session, state } = setupHarvestRound(4)
     const p1 = state.players[0]!

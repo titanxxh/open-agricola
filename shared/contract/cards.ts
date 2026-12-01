@@ -86,6 +86,7 @@ export type CardDefinition = {
   potteryIdentity?: boolean
   wellIdentity?: boolean
   preventsHandDiscard?: boolean
+  forbidsHarvestFieldPhaseSkip?: boolean
   animalHolder?: boolean
   blocksHouseAnimalZones?: boolean
   blocksRenovation?: boolean

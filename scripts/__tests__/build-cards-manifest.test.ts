@@ -166,6 +166,7 @@ describe('buildCardsManifest — Card Source projection', () => {
       `    desc: CARD_DESC,\n` +
       `    rules: CARD_RULES,\n` +
       `    cost: CARD_COST,\n` +
+      `    forbidsHarvestFieldPhaseSkip: true,\n` +
       `    artUrl: '/card-art/community/A001_SourceMinor.webp',\n` +
       `    locales: { zh: { name: '来源小改良', desc: ['中文描述。'], rules: ['补充裁定。'] } },\n` +
       `  },\n` +
@@ -186,6 +187,7 @@ describe('buildCardsManifest — Card Source projection', () => {
       desc: ['A source minor.'],
       rules: ['Supplemental ruling.'],
       cost: { wood: 1, clay: 2 },
+      forbidsHarvestFieldPhaseSkip: true,
       artUrl: '/card-art/community/A001_SourceMinor.webp',
       locales: {
         zh: {

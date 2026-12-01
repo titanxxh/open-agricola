@@ -64,6 +64,7 @@ export const collectCardsAs = (
 
 export type CardCapability =
   | 'preventsHandDiscard'
+  | 'forbidsHarvestFieldPhaseSkip'
   | 'fireplaceIdentity'
   | 'cookingHearthIdentity'
   | 'ovenIdentity'

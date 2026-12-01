@@ -135,6 +135,7 @@ import { Scoring, playerBoard, type PlayerScoreSummary } from '../domain'
 import { reap } from '../actions/effects/reap.ts'
 import { breedLeaf } from '../actions/effects/breed'
 import { computeHarvestFeedingRequirement } from '../actions/helpers/harvest-feeding-requirement.ts'
+import { playerHasCardCapability } from '../cards/helpers/card-type.ts'
 import { releaseWorkerFromCard } from '../cards/helpers/card-held-workers.ts'
 import {
   activatePendingHarvestSkips,
@@ -1922,6 +1923,7 @@ export class GameCore {
     ]
     const effects = cardIds.map((cardId) => getCardEffect(cardId))
     const maySkipFieldPhase = effects.some((effect) => effect?.maySkipHarvestFieldPhase)
+      && !playerHasCardCapability(player, 'forbidsHarvestFieldPhaseSkip')
     for (const effect of effects) {
       for (const resource of effect?.preHarvestGoodsWantedBeforeReap ?? []) {
         beforeReapDemand.set(resource, (beforeReapDemand.get(resource) ?? 0) + 1)

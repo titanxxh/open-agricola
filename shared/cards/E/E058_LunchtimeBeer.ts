@@ -1,4 +1,5 @@
 import { defineMinorCard } from '../card-source'
+import { playerHasCardCapability } from '../helpers/card-type'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
@@ -8,23 +9,26 @@ const cardImpl = {
   effect: {
     id: CARD_ID,
     maySkipHarvestFieldPhase: true,
-    onStartHarvest: (state, _player) => ({
-      type: 'seq',
-      optional: true,
-      children: [
-        gainLeaf(CARD_ID, { food: 1 }),
-        {
-          type: 'leaf',
-          actionId: 'special-effect',
-          sourceCard: CARD_ID,
-          params: {
-            kind: 'set-extra-data',
-            key: 'passFieldAndBreedRound',
-            value: state.round,
+    onStartHarvest: (state, player) => {
+      if (playerHasCardCapability(player, 'forbidsHarvestFieldPhaseSkip')) return
+      return {
+        type: 'seq',
+        optional: true,
+        children: [
+          gainLeaf(CARD_ID, { food: 1 }),
+          {
+            type: 'leaf',
+            actionId: 'special-effect',
+            sourceCard: CARD_ID,
+            params: {
+              kind: 'set-extra-data',
+              key: 'passFieldAndBreedRound',
+              value: state.round,
+            },
           },
-        },
-      ],
-    }),
+        ],
+      }
+    },
   },
   reaches: [] as readonly string[],
 } satisfies CardImpl

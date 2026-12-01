@@ -61,6 +61,7 @@ export type CardMeta = {
   potteryIdentity?: boolean
   wellIdentity?: boolean
   preventsHandDiscard?: boolean
+  forbidsHarvestFieldPhaseSkip?: boolean
   animalHolder?: boolean
   blocksHouseAnimalZones?: boolean
   blocksRenovation?: boolean
@@ -99,7 +100,7 @@ const META_FIELDS = new Set([
   'occupationPrerequisites', 'improvementPrerequisites', 'implemented',
   'evenMoreSet', 'extraVp', 'providesField', 'providesOccupation', 'isField',
   'fireplaceIdentity', 'cookingHearthIdentity', 'ovenIdentity', 'firewoodBuildTrigger', 'joineryIdentity', 'potteryIdentity', 'wellIdentity',
-  'preventsHandDiscard', 'animalHolder', 'blocksHouseAnimalZones', 'blocksRenovation',
+  'preventsHandDiscard', 'forbidsHarvestFieldPhaseSkip', 'animalHolder', 'blocksHouseAnimalZones', 'blocksRenovation',
   'waresSalesmanGains', 'mustBePlayedViaMinorAction',
   'requiresFarmersOfTheMoor', 'heatingRoomDiscount', 'heatingFuelCap',
   'heatingWoodToFuelDiscount',
