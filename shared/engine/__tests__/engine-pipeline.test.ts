@@ -316,7 +316,7 @@ describe('Engine pipeline phase order', () => {
     expect(receivedCosts).toEqual({ wood: -2 })
   })
 
-  it('merges computeArgs extraOptions into choice options', () => {
+  it('keeps the first choice for each value when two computeArgs hooks add options', () => {
     const action: ActionDefinition = {
       id: 'args-action',
       nameKey: 'test',
@@ -333,11 +333,25 @@ describe('Engine pipeline phase order', () => {
     }
 
     actionHooks.register({
-      id: 'extra-args',
+      id: 'first-extra-args',
       actions: ['args-action'],
       phases: ['computeArgs'],
       handler: () => ({
-        extraOptions: [{ value: 'extra', labelKey: 'Extra' }],
+        extraOptions: [
+          { value: 'base', labelKey: 'Duplicate base' },
+          { value: 'extra', labelKey: 'First extra' },
+        ],
+      }),
+    })
+    actionHooks.register({
+      id: 'second-extra-args',
+      actions: ['args-action'],
+      phases: ['computeArgs'],
+      handler: () => ({
+        extraOptions: [
+          { value: 'extra', labelKey: 'Second extra' },
+          { value: 'other', labelKey: 'Other' },
+        ],
       }),
     })
 
@@ -360,9 +374,11 @@ describe('Engine pipeline phase order', () => {
     const step = engine.proceed({ state, player, space })
     expect(step.type).toBe('choice')
     if (step.type !== 'choice') return
-    const values = step.choice.options.map((o) => o.value)
-    expect(values).toContain('base')
-    expect(values).toContain('extra')
+    expect(step.choice.options).toEqual([
+      { value: 'base', labelKey: 'Base' },
+      { value: 'extra', labelKey: 'First extra' },
+      { value: 'other', labelKey: 'Other' },
+    ])
   })
 
   it('hook flow returned from immediatelyAfter is inserted and executed', () => {

@@ -1145,8 +1145,13 @@ export function appendComputeArgsOptions(
   if (request.kind !== 'choice' || action.authoritativeChoiceOptions || action.getBaseChoiceOptions) return request
   const additions = computeArgs().flatMap(result => result.extraOptions ?? [])
   if (!additions.length) return request
-  const existing = new Set(request.options.map(option => option.value))
-  const extraOptions = additions.filter(option => option && !existing.has(option.value))
+  const seen = new Set(request.options.map(option => option.value))
+  const extraOptions: ActionChoiceOption[] = []
+  for (const option of additions) {
+    if (!option || seen.has(option.value)) continue
+    seen.add(option.value)
+    extraOptions.push(option)
+  }
   return extraOptions.length ? { ...request, options: [...request.options, ...extraOptions] } : request
 }
 
