@@ -1,6 +1,6 @@
 import type { GameState, PlayerState, SupplyWorkerSource, Worker, WorkerRef } from '../contract/types'
 import { inactiveWorkersInSupply } from './player'
-import { clearLinkedSpaceBlocksForWorker, removeWorkerRef } from './space'
+import { removeWorkerRef } from './space'
 import { releaseWorkerFromCard } from '../cards/helpers/card-held-workers'
 
 export const findSupplyWorker = (
@@ -30,8 +30,8 @@ export const reserveSupplyWorker = (
 }
 
 export const releaseSupplyWorker = (state: GameState, player: PlayerState, worker: Worker): void => {
-  for (const space of state.actionSpaces) removeWorkerRef(space, player.id, worker.id)
-  clearLinkedSpaceBlocksForWorker(state, player.id, worker.id)
+  for (const space of state.actionSpaces) removeWorkerRef(state, space, player.id, worker.id)
+
   for (const [cardId, cardState] of Object.entries(player.cardStates ?? {})) {
     if (cardState.extraData?.heldWorkerId === worker.id) releaseWorkerFromCard(player, cardId)
   }

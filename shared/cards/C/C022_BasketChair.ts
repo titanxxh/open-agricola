@@ -8,6 +8,7 @@ import type { CardImpl } from '../registry'
 const CARD_ID = 'C022_BasketChair'
 const CLEANUP_JOB_CONTRACT_FAKE_ACTION_ID = 'card_C022_BasketChair_cleanupJobContractFake'
 
+// Old pending Basket Chair choices may still contain this cleanup leaf.
 const cleanupJobContractFakeAction: ActionDefinition = {
   id: CLEANUP_JOB_CONTRACT_FAKE_ACTION_ID,
   nameKey: 'actions.special-effect.name',
@@ -40,15 +41,6 @@ const cardImpl = {
       (t) => t.playerId === player.id && t.workerId === first.workerId,
     )) return
 
-    const cleanupFlow = first.spaceId === 'day-laborer'
-      ? [{
-          type: 'leaf' as const,
-          actionId: CLEANUP_JOB_CONTRACT_FAKE_ACTION_ID,
-          params: { linkedWorkerId: first.workerId },
-          sourceCard: CARD_ID,
-        }]
-      : []
-
     return {
       type: 'seq',
       optional: true,
@@ -59,7 +51,6 @@ const cardImpl = {
           params: { workerId: first.workerId, targetCardHold: CARD_ID },
           sourceCard: CARD_ID,
         },
-        ...cleanupFlow,
         {
           type: 'leaf',
           actionId: 'place-farmer',

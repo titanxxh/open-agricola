@@ -5,7 +5,6 @@ import { recordActionSpaceUse } from '../../../domain/action-space-use'
 import {
   addLinkedSpaceBlocks,
   addWorkerRef,
-  clearLinkedSpaceBlocksForWorker,
   filterActionSpacesByIds,
   findActionSpaceById,
   findActionSpaceByWorker,
@@ -43,12 +42,12 @@ const findMoveSource = (
   const source = sourceSpaceId
     ? findActionSpaceById(state, sourceSpaceId)
     : currentSpace?.takenBy.some((worker) =>
-      worker.playerId === player.id && (!workerId || worker.workerId === workerId)
+      !worker.synthetic && worker.playerId === player.id && (!workerId || worker.workerId === workerId)
     )
       ? currentSpace
       : findActionSpaceByWorker(state, player.id, workerId)
   return source?.takenBy.some((worker) =>
-    worker.playerId === player.id && (!workerId || worker.workerId === workerId)
+    !worker.synthetic && worker.playerId === player.id && (!workerId || worker.workerId === workerId)
   ) ? source : undefined
 }
 
@@ -116,9 +115,8 @@ export const moveFarmerToSpaceAction: ActionDefinition = {
 
     const sourceSpace = findMoveSource(state, player, space, sourceSpaceId, workerId)
     if (!sourceSpace) return { type: 'fail', errorKey: 'log.actionFail' }
-    const movedWorker = removeWorkerRef(sourceSpace, player.id, workerId)
+    const movedWorker = removeWorkerRef(state, sourceSpace, player.id, workerId)
     if (!movedWorker) return { type: 'fail', errorKey: 'log.actionFail' }
-    clearLinkedSpaceBlocksForWorker(state, player.id, movedWorker.workerId)
 
     addWorkerRef(targetSpace, player.id, movedWorker.workerId)
     addLinkedSpaceBlocks(state, targetSpace, player.id, movedWorker.workerId)

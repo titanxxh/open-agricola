@@ -589,7 +589,7 @@ const assertKnownEventDetails = (type: string, event: Record<string, unknown>): 
         const receipt = assertRecord(event.personUse, 'personUse')
         assertOnlyKeys(receipt, ['workerId', 'placementOrdinal'], 'personUse')
         assertStringField(receipt.workerId, 'personUse.workerId')
-        if (!event.newPlacement || !Number.isSafeInteger(receipt.placementOrdinal) || Number(receipt.placementOrdinal) < 1) throw new Error('Invalid person-use receipt')
+        if (!Number.isSafeInteger(receipt.placementOrdinal) || Number(receipt.placementOrdinal) < 1) throw new Error('Invalid person-use receipt')
       }
       return
     }

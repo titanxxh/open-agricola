@@ -401,7 +401,7 @@ export const specialEffectAction: ActionDefinition = {
         if (!newborn) return { type: 'ok' }
         newborn.isNewborn = false
         for (const space of state.actionSpaces) {
-          removeWorkerRef(space, target.id, newborn.id)
+          removeWorkerRef(state, space, target.id, newborn.id)
         }
         eventSink?.emit<'worker.promoted'>({
           type: 'worker.promoted',

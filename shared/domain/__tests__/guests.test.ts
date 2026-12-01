@@ -43,7 +43,7 @@ describe('Guest records', () => {
 
     expect(dispatchableGuests(state, player).map(entry => entry.id)).toEqual(['guest:3'])
     // Another player's person with the same id does not stand in for this player's Guest.
-    removeWorkerRef(forest, 'p1', 'guest:1')
+    removeWorkerRef(state, forest, 'p1', 'guest:1')
     addWorkerRef(forest, 'p2', 'guest:1')
     expect(dispatchableGuests(state, player).map(entry => entry.id)).toEqual(['guest:1', 'guest:3'])
     expect(dispatchableGuests(state, makePlayer('p2'))).toEqual([])

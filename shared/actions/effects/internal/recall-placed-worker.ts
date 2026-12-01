@@ -1,6 +1,6 @@
 import type { ActionDefinition, ActionSpace } from '../../../contract/types'
 import { getRoundPlacementDetails } from '../../../cards/helpers/round-placement'
-import { clearLinkedSpaceBlocksForWorker, findActionSpaceById, findActionSpaceByWorker, removeWorkerRef, spaceHasPlayer } from '../../../domain/space'
+import { findActionSpaceById, findActionSpaceByWorker, removeWorkerRef } from '../../../domain/space'
 import { holdWorkerOnCard } from '../../../cards/helpers/card-held-workers'
 import { recallWorkerById } from '../../../cards/helpers/recall-worker'
 import { setCardFlag } from '../../../cards/helpers/card-state'
@@ -80,7 +80,7 @@ const recallParams = (raw: Record<string, unknown> | undefined): RecallPlacedWor
   logCardTrigger: raw?.logCardTrigger === true,
 })
 const recallCandidates = (state: import('../../../contract/types').GameState, player: import('../../../contract/types').PlayerState, params: RecallPlacedWorkerParams): ActionSpace[] => state.actionSpaces.filter(space =>
-  spaceHasPlayer(space, player.id) && space.id !== params.excludeSpaceId && (!(params.excludeMeetingPlace ?? true) || !isMeetingPlace(space.id)),
+  space.takenBy.some(ref => !ref.synthetic && ref.playerId === player.id) && space.id !== params.excludeSpaceId && (!(params.excludeMeetingPlace ?? true) || !isMeetingPlace(space.id)),
 )
 
 export const recallPlacedWorkerAction: ActionDefinition = {
@@ -103,11 +103,8 @@ export const recallPlacedWorkerAction: ActionDefinition = {
     const p = recallParams(params)
     const targetCardHold = p.targetCardHold
 
-    const applyRelocation = (space: ActionSpace, workerId: string | undefined) => {
-      const removed = removeWorkerRef(space, player.id, workerId)
-      if (removed) {
-        clearLinkedSpaceBlocksForWorker(state, player.id, removed.workerId)
-      }
+    const applyRelocation = (space: ActionSpace) => {
+      const removed = removeWorkerRef(state, space, player.id)
       if (removed && targetCardHold) {
         holdWorkerOnCard(player, targetCardHold, removed.workerId)
       }
@@ -127,9 +124,7 @@ export const recallPlacedWorkerAction: ActionDefinition = {
 
     if (candidates.length === 1) {
       const only = candidates[0]!
-      const placements = getRoundPlacementDetails(player)
-      const entry = placements.find((e) => e.spaceId === only.id)
-      applyRelocation(only, entry?.workerId)
+      applyRelocation(only)
       return finishOk(player, sourceCard, p)
     }
 
@@ -148,14 +143,8 @@ export const recallPlacedWorkerAction: ActionDefinition = {
   resolveChoice: ({ state, player, params, sourceCard }, choice) => {
     const p = recallParams(params)
     const target = findActionSpaceById(state, choice)
-    if (target && !spaceHasPlayer(target, player.id)) return { type: 'fail', errorKey: 'log.actionFail' }
-    if (!target) return { type: 'fail', errorKey: 'log.actionFail' }
-    const placements = getRoundPlacementDetails(player)
-    const entry = placements.find((e) => e.spaceId === target.id)
-    const removed = removeWorkerRef(target, player.id, entry?.workerId)
-    if (removed) {
-      clearLinkedSpaceBlocksForWorker(state, player.id, removed.workerId)
-    }
+    if (!target || !recallCandidates(state, player, p).includes(target)) return { type: 'fail', errorKey: 'log.actionFail' }
+    const removed = removeWorkerRef(state, target, player.id)
     if (removed && p.targetCardHold) {
       holdWorkerOnCard(player, p.targetCardHold, removed.workerId)
     }

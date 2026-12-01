@@ -32,7 +32,7 @@ export const findActionSpaceByWorker = (
 ): ActionSpace | undefined =>
   state.actionSpaces.find((space) =>
     space.takenBy.some((worker) =>
-      worker.playerId === playerId &&
+      !worker.synthetic && worker.playerId === playerId &&
       (workerId === undefined || worker.workerId === workerId),
     ),
   )
@@ -100,18 +100,6 @@ export const addLinkedSpaceBlocks = (
   }
 }
 
-export const clearLinkedSpaceBlocksForWorker = (
-  state: GameState,
-  playerId: string,
-  workerId: string,
-): void => {
-  for (const space of state.actionSpaces) {
-    space.blockedBy = (space.blockedBy ?? []).filter((block) =>
-      block.playerId !== playerId || block.workerId !== workerId,
-    )
-  }
-}
-
 export const clearAllLinkedSpaceBlocks = (state: GameState): void => {
   for (const space of state.actionSpaces) {
     space.blockedBy = []
@@ -173,15 +161,20 @@ export const removeSyntheticLinkedOccupancyRefs = (
 }
 
 export const removeWorkerRef = (
-  s: ActionSpace,
+  state: ActionSpaceQueryState,
+  space: ActionSpace,
   playerId: string,
   workerId?: string,
 ): WorkerRef | null => {
-  const arr = s.takenBy
-  const idx = workerId
-    ? arr.findIndex(t => t.playerId === playerId && t.workerId === workerId)
-    : arr.findIndex(t => t.playerId === playerId)
-  if (idx < 0) return null
-  const [removed] = arr.splice(idx, 1)
-  return removed
+  const index = space.takenBy.findIndex(ref =>
+    !ref.synthetic && ref.playerId === playerId && (workerId === undefined || ref.workerId === workerId))
+  if (index < 0) return null
+  const worker = space.takenBy.splice(index, 1)[0]!
+  for (const linked of state.actionSpaces) {
+    removeSyntheticLinkedOccupancyRefs(linked, playerId, worker.workerId)
+    if (linked.blockedBy?.length) {
+      linked.blockedBy = linked.blockedBy.filter(block => block.playerId !== playerId || block.workerId !== worker.workerId)
+    }
+  }
+  return worker
 }

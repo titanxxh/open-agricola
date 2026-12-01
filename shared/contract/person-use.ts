@@ -1,4 +1,4 @@
-/** Captured when a real person is placed; relocation never creates a receipt. */
+/** Captured once per placement. A linked second use carries the original receipt. */
 export type PersonUseReceipt = {
   workerId: string
   placementOrdinal: number

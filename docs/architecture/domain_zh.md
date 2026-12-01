@@ -76,5 +76,7 @@ shared/domain/
 
 `domain/action-space-use.ts` 在实际接受目标后、反应前记录 `actionSpace.useStarted`，冻结用格身份、累积属性、工作阶段资格和人员凭据。before 与完成上下文共用该身份。历史查询合并已提交与当前 transaction 的事实，按身份去重并停在触发条目，嵌套用格不会改变原用格序号。查询与只放人不执行目标的效果不登记；blocked 用格在撤销前仍是已接受事实。
 
+同一人使用关联的第二格时，`actionSpace.useStarted` 保留首次放人的回执并标记 `newPlacement: false`。第二格执行准入、用格前反应和完整行动。`findActionSpaceByWorker` 返回人实际站立的格，移走该人时一并清除其关联占用和阻挡。
+
 `work.ended` 在 `onBeforeReturnHome` 完成后、归家位置快照及临时人员归还前关闭工作阶段资格。工作末尾和回家前的用格仍符合资格，即使显示的 `roundPhase` 已是 `returning-home`；之后的归家用格不符合。该事实不改变阶段 hook 顺序。覆盖：`server/__tests__/action-space-use-history-session.test.ts`。
 

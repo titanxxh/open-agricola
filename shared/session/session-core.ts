@@ -2202,7 +2202,7 @@ export class GameCore {
         : typeof pendingActionContext?.placedWorkerId === 'string'
           ? pendingActionContext.placedWorkerId
           : undefined
-    removeWorkerRef(targetSpace ?? frameSpace, player.id, placedWorkerId)
+    removeWorkerRef(this.state, targetSpace ?? frameSpace, player.id, placedWorkerId)
   }
 
   /**
@@ -4844,7 +4844,7 @@ export class GameCore {
   private returnWorkersHome(): void {
     // Guests leave with the cleared spaces but go back to the general supply, not home.
     const returnedWorkers = this.state.actionSpaces.flatMap((space) =>
-      (space.takenBy ?? []).filter((worker) => !isGuestWorkerId(worker.workerId)).map((worker) => ({
+      (space.takenBy ?? []).filter((worker) => !worker.synthetic && !isGuestWorkerId(worker.workerId)).map((worker) => ({
         playerId: worker.playerId,
         workerId: worker.workerId,
       })),

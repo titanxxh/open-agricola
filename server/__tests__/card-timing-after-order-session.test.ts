@@ -182,7 +182,7 @@ describe('Job Contract timing', () => {
     const card = 'C023_JobContract'
     const target = 'A100_Curator'
     const session = setup({ card, configure: state => { state.players[0]!.occupationHand = [target] } })
-    companion(session, { actionSpaces: 'all' })
+    companion(session, { actionSpaces: ['day-laborer'] })
     let response = session.takeAction(0, 'day-laborer')
     expect(response.ok, response.error).toBe(true)
     expect(response.interaction.stateId === 'wait' && response.interaction.sourceCard, JSON.stringify(response.interaction)).toBe(card)
