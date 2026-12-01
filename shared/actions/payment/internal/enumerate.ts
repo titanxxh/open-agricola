@@ -951,7 +951,7 @@ export const computeAllBuyableCombinations = (
     : normalizedCost
   validateComplexCost(effectiveCost)
 
-  // Provider backing is live action-space state, outside the cache key.
+  // Provider backing is live action-space or card stock, outside the cache key.
   const canUseCache = !hasSupplyTokenCost(effectiveCost) && !effectiveCost.paymentResourceProviders?.length
   const cacheKey = canUseCache ? makeCacheKey(player, effectiveCost, costType, playedCards) : ''
   const cached = canUseCache ? solutionCache.get(cacheKey) : undefined

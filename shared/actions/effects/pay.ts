@@ -122,12 +122,13 @@ const buildPaymentSources = (
     const amount = remaining[provider.key] ?? 0
     if (amount <= 0) continue
     delete remaining[provider.key]
-    if (provider.consume.type === 'actionSpace') {
-      sources.push({
-        from: { kind: 'actionSpace', spaceId: provider.consume.spaceId },
-        resources: { [provider.consume.resource]: amount },
-      })
-    }
+    const source = provider.consume
+    sources.push({
+      from: source.type === 'actionSpace'
+        ? { kind: 'actionSpace', spaceId: source.spaceId }
+        : { kind: 'card', playerId: source.playerId, cardId: source.cardId },
+      resources: { [source.resource]: amount },
+    })
   }
 
   if (Object.keys(remaining).length > 0) {

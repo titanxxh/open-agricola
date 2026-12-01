@@ -95,6 +95,7 @@ export type CardProvidedPaymentResourceCover = {
 
 export type CardProvidedPaymentResourceConsume =
   | { type: 'actionSpace'; spaceId: string; resource: ResourceKey }
+  | { type: 'cardCounter'; playerId: string; cardId: string; resource: ResourceKey }
 
 export type CardProvidedPaymentResourceProvider = {
   key: CardProvidedPaymentResourceKey

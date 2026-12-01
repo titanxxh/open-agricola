@@ -19,9 +19,9 @@ import { clearPaymentCache } from './internal/cache'
 import { computeAllBuyableCombinations } from './internal/enumerate'
 import {
   applyTradeSideEffect,
-  canConsumePaymentResourceProviders,
   executePaymentSolution,
 } from './internal/execute'
+import { canConsumePaymentResourceProviders } from './internal/provider-backing'
 import {
   addCardCostCandidateAttribution,
   cardCostCandidateMetadataForSolution,
