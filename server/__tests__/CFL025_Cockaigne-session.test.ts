@@ -62,6 +62,41 @@ function expectOnlyOpponentPlacements(response: SessionResponse, spaces: string[
 }
 
 describe(CARD, () => {
+  it('advances a solo game through a round with both people held and allows placement next round', () => {
+    const session = createWorkSession({
+      seed: 2504,
+      options: { playerCount: 1 },
+      configure: state => {
+        const owner = state.players[0]!
+        owner.minorPlayed = [CARD]
+        Object.assign(owner.resources, { food: 1, grain: 1, vegetable: 1, sheep: 1, boar: 1 })
+        owner.houseAnimals = { '2-0': 'sheep' }
+        owner.stableTiles = [{ row: 0, col: 1 }]
+        owner.stableAnimals = { '0-1': { animalType: 'boar', animalCount: 1 } }
+      },
+    })
+    sessions.push(session)
+    confirmTurns(session, session.takeAction(0, 'forest'))
+    const offer = confirmTurns(session, session.takeAction(0, 'clay-pit'))
+    expect(offer.state.round).toBe(2)
+    expect(offer.interaction).toMatchObject({ stateId: 'wait', sourceCard: CARD, playerIndex: 0 })
+    const resumed = confirmTurns(session, resolveNonSkipChoice(session, offer))
+    expect(cardScore(resumed)).toBe(7)
+    expect(resumed.state.round).toBe(3)
+    expect(resumed.interaction.stateId).toBe('idle')
+    const owner = resumed.state.players[0]!
+    expect(owner.resources).toMatchObject({ food: 1, grain: 1, vegetable: 1, sheep: 1, boar: 1 })
+    expect(getWorkersHeldOnCard(owner, CARD)).toEqual([])
+    expect(workersAvailable(resumed.state, owner)).toBe(2)
+    expect(resumed.state.events.filter(event => event.round === 2 && event.type === 'worker.placed')).toEqual([])
+    expect(resumed.state.events.filter(event => event.round === 2 && event.type === 'work.ended')).toHaveLength(1)
+    const placed = session.takeAction(0, 'grain-seeds')
+    expect(placed.ok, placed.error).toBe(true)
+    expect(placed.state.events).toContainEqual(expect.objectContaining({
+      type: 'worker.placed', round: 3, actorPlayerId: owner.id, spaceId: 'grain-seeds',
+    }))
+  })
+
   it('forfeits the Keg Guest granted after the other player finishes placing', () => {
     const scholar = 'B097_Scholar'
     const keg = 'CZ314_Keg'
