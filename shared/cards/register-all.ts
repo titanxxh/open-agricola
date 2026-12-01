@@ -553,6 +553,7 @@ import { CFL012_Cart } from './classic/CFL/CFL012_Cart'
 import { CFL013_GiftTable } from './classic/CFL/CFL013_GiftTable'
 import { CFL014_JeneverDistillery } from './classic/CFL/CFL014_JeneverDistillery'
 import { CFL015_CourtyardGarden } from './classic/CFL/CFL015_CourtyardGarden'
+import { CFL017_BobbinTable } from './classic/CFL/CFL017_BobbinTable'
 import { CFL018_Oce } from './classic/CFL/CFL018_Oce'
 import { CFL019_LanternWonder } from './classic/CFL/CFL019_LanternWonder'
 import { CFL020_LoveGarden } from './classic/CFL/CFL020_LoveGarden'
@@ -1742,6 +1743,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'CFL013_GiftTable': CFL013_GiftTable.impl,
   'CFL014_JeneverDistillery': CFL014_JeneverDistillery.impl,
   'CFL015_CourtyardGarden': CFL015_CourtyardGarden.impl,
+  'CFL017_BobbinTable': CFL017_BobbinTable.impl,
   'CFL018_Oce': CFL018_Oce.impl,
   'CFL019_LanternWonder': CFL019_LanternWonder.impl,
   'CFL020_LoveGarden': CFL020_LoveGarden.impl,

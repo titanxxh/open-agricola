@@ -257,6 +257,21 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "kind": "minor"
   },
   {
+    "id": "CFL017_BobbinTable",
+    "name": "Bobbin Table",
+    "deck": "CFL",
+    "number": 17,
+    "playerActionCardType": "minor",
+    "cost": {
+      "wood": 1
+    },
+    "artUrl": "assets/classic/CFL/CFL017.png",
+    "desc": [
+      "This card is an additional action space for you only. Whenever you use this space, you may afterward (and until the next harvest) use action spaces even if they are occupied."
+    ],
+    "kind": "playerAction"
+  },
+  {
     "id": "CFL018_Oce",
     "name": "Office",
     "deck": "CFL",
