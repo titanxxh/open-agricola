@@ -1,0 +1,83 @@
+// @covers client/app/use-outcome-rehearsal.ts
+// @covers client/services/gameTransport.ts
+// @covers server/connection/room-router.ts
+import { expect, test, type Page } from '@playwright/test'
+import type { ActionChoiceOption } from '../shared/contract/types'
+import { serializeSessionSnapshot } from '../shared/session/serialization'
+import { createPaperKnifeSelection, paperKnifeCandidates } from '../server/__tests__/_helpers/outcome-rehearsal-fixture'
+import { joinRoomClients, roomDriver, roomSnapshot } from './room-command-driver'
+
+async function chooseInRehearsal(actor: Page, match: (option: ActionChoiceOption) => boolean) {
+  const options = await actor.evaluate(() => {
+    const event = window.lifecycleMessages.findLast(message => message.type === 'outcomeRehearsalUpdate')
+    if (event?.type !== 'outcomeRehearsalUpdate' || event.update.status !== 'active') return []
+    const interaction = event.update.response.interaction
+    return interaction.stateId === 'wait' && interaction.request.kind === 'choice' ? interaction.request.options : []
+  })
+  const choice = options.find(match)
+  if (!choice) throw new Error('Missing expected rehearsal choice')
+  await actor.locator(`.interaction-bar [data-choice-value="${choice.value}"]`).click()
+}
+
+for (const outcome of ['complete', 'fail'] as const) {
+  test(`A003_PaperKnife privately rehearses three outcomes: ${outcome}`, async ({ browser, request }) => {
+    const pages: [Page, Page] = [await browser.newPage(), await browser.newPage()]
+    const [actor, peer] = pages
+    const candidates = outcome === 'complete' ? ['D162_ClayFirer', 'D122_ClayCarrier', 'C121_ClayKneader'] : paperKnifeCandidates
+    const session = createPaperKnifeSelection(4233, candidates)
+    try {
+      await joinRoomClients(pages, request)
+      const driver = roomDriver(pages)
+      await driver.command(0, { type: 'loadGame', state: serializeSessionSnapshot(session.state, session) })
+      const hand = actor.locator('[data-interaction-focus="occupation-hand"][data-focus-player="p1"]')
+      const names: string[] = []
+      for (const id of candidates) {
+        const card = hand.locator(`[data-card-anchor="${id}"]`)
+        names.push(await card.locator('.card-title').innerText())
+        await card.click()
+      }
+      const before = await roomSnapshot(actor)
+      const entry = actor.getByRole('button', { name: 'Rehearse all outcomes' })
+      await expect(entry).toHaveCount(0)
+      await actor.getByTestId('occupation-hand-confirm').click()
+      await entry.click()
+      const rejected = await roomSnapshot(actor)
+      const peerState = await roomSnapshot(peer)
+      for (const [index, name] of names.entries()) {
+        await expect(actor.getByTestId('outcome-rehearsal-progress')).toContainText(`${index + 1}/3: Suppose you draw ${name}`)
+        await expect(actor.getByRole('button', { name: 'Abandon rehearsal' })).toBeVisible()
+        await expect(peer.locator('.header-compact .waiting-turn')).toBeVisible()
+        await expect(peer.getByText(/Suppose you draw|Rehearse all outcomes|Abandon rehearsal/)).toHaveCount(0)
+        expect(await roomSnapshot(peer)).toEqual(peerState)
+        await chooseInRehearsal(actor, option => option.sourceCard === 'A003_PaperKnife' && option.value !== '__skip__')
+      }
+
+      if (outcome === 'complete') {
+        await expect.poll(async () => (await roomSnapshot(peer)).state.players[0]!.houseType).toBe('clay')
+        const events = (await roomSnapshot(actor)).state.events.slice(before.state.events.length)
+        expect(events.filter(event => event.type === 'card.played').map(event => event.cardId)).toEqual(['D162_ClayFirer'])
+        expect(events.filter(event => event.type === 'farm.renovated')).toHaveLength(1)
+      } else {
+        await expect(actor.locator('.interaction-bar [data-choice-value]').first()).toBeVisible()
+        await expect.poll(() => actor.evaluate(() => {
+          const event = window.lifecycleMessages.findLast(message => message.type === 'outcomeRehearsalUpdate')
+          if (event?.type !== 'outcomeRehearsalUpdate' || event.update.status !== 'active') return false
+          const interaction = event.update.response.interaction
+          return interaction.stateId === 'wait' && interaction.sourceCard === 'E105_Pioneer'
+        })).toBe(true)
+        await chooseInRehearsal(actor, option =>
+          option.effectPreview?.kind === 'resourceExchange' && option.effectPreview.resourcesGained?.clay === 1)
+        await expect(actor.getByRole('alert').filter({ hasText: `The rehearsal for ${names[2]} failed.` })).toBeVisible()
+        await expect(entry).toBeVisible()
+        await expect(hand).toBeVisible()
+        expect((await roomSnapshot(actor)).interaction).toEqual(rejected.interaction)
+        expect((await roomSnapshot(peer)).state.players[0]!.houseType).toBe('wood')
+      }
+      await expect(actor.getByRole('button', { name: 'Abandon rehearsal' })).toHaveCount(0)
+      expect(await peer.evaluate(() => window.lifecycleMessages.some(message => message.type === 'outcomeRehearsalUpdate'))).toBe(false)
+    } finally {
+      session.dispose()
+      await Promise.all(pages.map(page => page.close()))
+    }
+  })
+}
