@@ -12,6 +12,7 @@ import type {
   CardSwappedWithBoardEvent,
   CardPledgedEvent,
   CardTriggeredEvent,
+  ContinuationRestoredEvent,
   FarmAnimalMovedEvent,
   FarmCropAddedEvent,
   FarmCropRemovedEvent,
@@ -41,6 +42,12 @@ export type EventLogMapperContext = {
   playerNames: Record<string, string>
   actionNames?: Record<string, string>
 }
+
+export const continuationRestoredMessageKeys = {
+  scopeRollback: 'log.provisionalContinuationRollback',
+  protectedObservationRejected: 'log.provisionalProtectedObservationRejected',
+  commandRejected: 'log.provisionalContinuationCommandRejected',
+} satisfies Record<ContinuationRestoredEvent['reason'], string>
 
 export type LogPresentationEventRef = Pick<GameEvent, 'id' | 'seq' | 'type'>
 
@@ -1092,12 +1099,7 @@ export const buildLogPresentationPlan = (
       }
 
       if (event.type === 'continuation.restored') {
-        const key = event.reason === 'scopeRollback'
-          ? 'log.provisionalContinuationRollback'
-          : event.reason === 'protectedObservationRejected'
-            ? 'log.provisionalProtectedObservationRejected'
-            : 'log.provisionalContinuationCommandRejected'
-        return presentationRows(event, [{ key }])
+        return presentationRows(event, [{ key: continuationRestoredMessageKeys[event.reason] }])
       }
 
       if (event.type === 'farm.sown') {
