@@ -63,7 +63,8 @@ export function rehearsalBoundaryKey({ status, response: { state, interaction } 
     ? { ...base, playerIndex: interaction.playerIndex, spaceId: interaction.spaceId, promptKey: interaction.promptKey,
         promptParams: interaction.promptParams, sourceCard: interaction.sourceCard, request: interaction.request }
     : base
-  return bytesToHex(sha256(utf8ToBytes(canonicalJson({ status, rules, decision }))))
+  const players = state.players.map(({ name: _name, nameIsDefault: _defaultName, ...player }) => player)
+  return bytesToHex(sha256(utf8ToBytes(canonicalJson({ status, rules: { ...rules, players }, decision }))))
 }
 
 type Attempt = {
