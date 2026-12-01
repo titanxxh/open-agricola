@@ -2,7 +2,7 @@ import { describe, expect, it, onTestFinished, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import type { Resource } from '../../shared/contract/types'
 import { getStoredResource, setStoredResource } from '../../shared/cards/helpers/card-storage'
-import { setActiveWorkerCount } from '../../shared/domain/player'
+import { confirmTurns } from './_helpers/classic-fl'
 import { rehydrateState, serializeSessionSnapshot } from '../../shared/session/serialization'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import { createWorkSession } from './_helpers/session-fixtures'
@@ -111,14 +111,20 @@ describe('E052 Cubbyhole through Session', () => {
     const owner = session.state.players[0]!
     session.state.round = 4
     session.state.players.forEach((player) => {
-      setActiveWorkerCount(player, 0)
-      player.resources.food = 0
+      player.resources.food = 4
     })
     owner.minorPlayed = ['E052_Cubbyhole']
     setStoredResource(owner, 'E052_Cubbyhole', 'food', 3)
     session.loadState(session.state)
 
-    const first = session.performRoundEnd()
+    const finishWork = (game: GameSession) => {
+      for (const space of ['forest', 'clay-pit', 'reed-bank', 'grain-seeds']) {
+        confirmTurns(game, game.takeAction(game.state.currentPlayerIndex, space))
+      }
+      return game.getState()
+    }
+    const first = finishWork(session)
+    expect(first.state.round).toBe(5)
     expect(first.ok, first.error).toBe(true)
     expect(first.state.players[0]!.resources.food).toBe(3)
     expect(getStoredResource(first.state.players[0]!, 'E052_Cubbyhole', 'food')).toBe(3)
@@ -126,13 +132,13 @@ describe('E052 Cubbyhole through Session', () => {
     session.state.round = 7
     session.state.roundPhase = 'work'
     session.state.players.forEach((player) => {
-      setActiveWorkerCount(player, 0)
-      player.resources.food = 0
+      player.resources.food = 4
     })
     session.loadState(session.state)
     const snapshot = serializeSessionSnapshot(session.state, session)
     const restored = new GameSession(rehydrateState(JSON.parse(JSON.stringify(snapshot))))
-    const second = restored.performRoundEnd()
+    const second = finishWork(restored)
+    expect(second.state.round).toBe(8)
     expect(second.ok, second.error).toBe(true)
     expect(second.state.players[0]!.resources.food).toBe(3)
     expect(getStoredResource(second.state.players[0]!, 'E052_Cubbyhole', 'food')).toBe(3)

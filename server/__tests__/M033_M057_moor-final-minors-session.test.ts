@@ -129,7 +129,6 @@ describe('M033 Night Pasture', () => {
     secondGuest.startPlayer = false
     state.players.forEach((player) => {
       markAllWorkersUsed(state, player)
-      setActiveWorkerCount(player, 0)
       player.resources.food = 10
       player.resources.fuel = 2
       player.fields = []

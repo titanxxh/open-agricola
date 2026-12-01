@@ -82,6 +82,7 @@ type SessionResponse = {
 
 - `contributeExtraTurn?: (state, player) => ActionFlow | void` 是 `CardEffect` hook，由 `shared/session/phases/round.ts` 的轮转显式消费，`runCardEffectHook` 不会执行它。
 - `collectExtraTurnContributions()` 是唯一来源；`hasPendingExtraTurn()` 据此判断，`collectExtraTurnFlow()` 构造交互。它汇集卡牌 provider 和通过 `registerExtraTurnProvider()` 注册的 provider（见下文食客）。每个贡献带有自己的计数键、是否可在所有者还有人未放时使用，以及与其他机会并列时提供的 leaf。三个门禁把待处理的额外回合视为资格：`nextSeatedPlayerIdx`、`roundWorkComplete` 与轮转跳过循环。
+- 准备阶段结束后，Session 在工作阶段入口检查 `roundWorkComplete`。如果所有座位都已无人可放，也没有额外回合，即使本轮放人次数为零，也执行 `onAllWorkersPlaced` 并进入回家阶段。
 - `startPendingExtraTurnIfAny(core)` 是唯一注入路径，工作阶段入口、确认下一玩家的轮转、加载状态、撤销恢复，以及不属于任何回合的流程结束时（空闲工作回合中的随时操作）共用，且只在当前座位的空栈中注入。它的历史条目带有 `turnOffer` 标记：恢复该条目只会让同一个机会再次出现，所以在未动过的机会上逐步撤回会撤回它之前的那一步，但不会越过撤回边界。带 `extraTurnBeforeWorkers: true` 的 provider 与普通放人及合法的沼泽特殊行动并列出现；其余 provider 在普通工人用完后才运行。供应类 provider 只有在普通工人用完后才能放弃；选择普通放人会保留之后的机会，除非该卡要求占用第一个回合，此时它在 `onEndTurn` 中消耗该机会。待处理的普通抽牌会推迟注入。
 - 可重复的 provider 可定义 `countExtraTurns`。跳过与强制消耗按贡献的计数键（卡牌 ID 或食客 ID）计入 `PlayerState` 字段，`countPendingExtraTurns()` 复用 provider 聚合，而不用玩家级计数器；只有在必须自动推进时，非交互回退才按稳定卡序消耗一个来源。
 - `onBeforePlayerTurn` 返回 `{ skipTurn: true }` 时，轮转在该玩家回合开始前跳过他。

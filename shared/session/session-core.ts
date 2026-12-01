@@ -3616,13 +3616,6 @@ export class GameCore {
     this.state.roundPhase = 'work'
     appendImmediateEvents(this.state, [{ type: 'work.started' }])
     const workComplete = roundPhase.roundWorkComplete(this.state, this.actionHooks)
-    let roundStartedSeq = -1
-    for (const event of this.state.events) {
-      if (event.type === 'round.started') roundStartedSeq = event.seq
-    }
-    const placedBeforeWork = this.state.events.some((event) =>
-      event.type === 'worker.placed' && event.seq > roundStartedSeq,
-    )
     if (!workComplete) {
       const previousIdx = (frozenOrderStartIdx + this.state.players.length - 1) % this.state.players.length
       this.state.currentPlayerIndex = roundPhase.nextSeatedPlayerIdx(
@@ -3634,7 +3627,7 @@ export class GameCore {
     this.engineStack.clear()
     this.history = []
     this.actionStartIndex = null
-    if (workComplete && placedBeforeWork) return this.continueAllWorkersPlacedHooks()
+    if (workComplete) return this.continueAllWorkersPlacedHooks()
     roundPhase.startPendingExtraTurnIfAny(this)
     return this.respond()
   }
