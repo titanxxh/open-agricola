@@ -168,6 +168,28 @@ describe('improvement choice policy', () => {
     expect(improvementAction.canBeExecutedByPlayer(context.state, context.player, context)).toBe(true)
   })
 
+  it('uses the granting action flag for candidate vetoes at offer, execution and submission', () => {
+    const context = setup()
+    const target = 'A050_MilkJug'
+    context.player.resources.clay = 1
+    const source = 'test-veto-ordinary-improvement'
+    context.state.players[1]!.occupationPlayed = [source]
+    requireActiveCardRegistry('improvement offer test').loadImpl(source, { listeners: [{
+      id: source, cardIds: [source], scope: 'opponent', actions: ['improvement'], phases: ['isDoable'],
+      handler: ({ choice, trueAction }) => choice === target && trueAction ? { doable: false } : undefined,
+    }] })
+
+    for (const flagSource of ['ordinary', 'params', 'actionContext']) {
+      const granted = flagSource !== 'ordinary'
+      context.params = flagSource === 'params' ? { trueAction: false } : {}
+      context.actionContext = { types: ['minor'], ...(flagSource === 'actionContext' ? { trueAction: false } : {}) }
+      expect(improvementAction.canBeOfferedByPlayer!(context.state, context.player, context)).toBe(granted)
+      expect(improvementAction.canBeExecutedByPlayer(context.state, context.player, context)).toBe(granted)
+      expect(improvementAction.execute(context).type === 'request').toBe(granted)
+      expect(improvementAction.resolveChoice!(context, target).type === 'ok').toBe(granted)
+    }
+  })
+
   it('applies the same reserve to majors injected into a minor improvement action', () => {
     const target = 'Major_Joinery'
     const context = reserveFoodFor(target)

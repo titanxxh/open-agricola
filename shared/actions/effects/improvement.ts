@@ -1,7 +1,7 @@
 import type { ActionHookRegistry } from '../hooks'
 import type { ActionAvailabilityContext, ActionDefinition, ActionExecutionContext, ActionExecutionResult, ActionChoiceOption, ChoiceEffectPreview, ExactCost, GameState, InternalActionChild, InternalActionChildren, PaymentResourceMap, PlayerState } from '../../contract/types'
 import { payAction } from './pay'
-import { MAX_DETAILED_CARD_CHOICES } from '../helpers/card-choice'
+import { MAX_DETAILED_CARD_CHOICES, readTrueAction } from '../helpers/card-choice'
 import { getMinorImprovement } from '../../cards/registry-display'
 import { CardPurchasePayment, PaymentSolver } from '../payment'
 import type { CardPurchasePreview } from '../payment'
@@ -82,15 +82,6 @@ const privateHandChangeContext = (
   }
   return context
 }
-
-const readTrueAction = (
-  params?: unknown,
-  actionContext?: Record<string, unknown>,
-) =>
-  ((params as { trueAction?: boolean } | undefined)?.trueAction === false ||
-    actionContext?.trueAction === false)
-    ? false
-    : undefined
 
 const readImprovementCommitData = (
   result: Extract<ActionExecutionResult, { type: 'ok' }>,

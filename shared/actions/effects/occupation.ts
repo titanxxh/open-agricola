@@ -1,5 +1,5 @@
 import type { ActionHookRegistry } from '../hooks'
-import { cardIdentityChoice, MAX_DETAILED_CARD_CHOICES } from '../helpers/card-choice'
+import { cardIdentityChoice, MAX_DETAILED_CARD_CHOICES, readTrueAction } from '../helpers/card-choice'
 import type { ActionChoiceOption, ActionDefinition, ActionExecutionResult, ActionSpace, ChoiceEffectPreview, ComplexCost, GameState, InternalActionChild, InternalActionChildren, PaymentSolution, PlayerState, ProtectedObservation, Resource } from '../../contract/types'
 import type { CardPayment, EventSink } from '../../contract/events'
 import { meetsCardPrerequisites } from '../../cards/helpers/prerequisites'
@@ -27,15 +27,6 @@ const privateHandChangeContext = (
       ? { privateHandChangeSourceCard: sourceCard }
       : {}),
   })
-
-const readTrueAction = (
-  params?: unknown,
-  actionContext?: Record<string, unknown>,
-) =>
-  ((params as { trueAction?: boolean } | undefined)?.trueAction === false ||
-    actionContext?.trueAction === false)
-    ? false
-    : undefined
 
 const compactContext = (
   context: Record<string, unknown>,

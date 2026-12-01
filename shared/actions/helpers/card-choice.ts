@@ -9,3 +9,6 @@ export const cardIdentityChoice = (cardId: string, kind: keyof typeof cardNameNa
   value,
   labelKey: `${cardNameNamespaces[kind]}.${cardId}.name`,
 })
+
+export const readTrueAction = (params?: Record<string, unknown>, actionContext?: Record<string, unknown>) =>
+  params?.trueAction === false || actionContext?.trueAction === false ? false : undefined
