@@ -30,6 +30,7 @@ export const CardName = defineOccupationCard({   // the constant shares the file
 - 百科构建读取 `CLASSIC_EDITION_ENABLED`。开关开启后，构建器将已移植的旧版卡牌放入一个顶层分组，并保留牌组代号供筛选。语言包缺少旧版卡文案时，百科显示源码英文。旧版卡面、百科文本及搜索均识别已知图标的小写写法。
 - 扫描卡（`shared/scan-cards/`）只给百科展示，不是 Card Source，不进发牌池。每个扩展的插图、框和徽记放在各自的 `assets/` 目录。客户端在这些框上绘制标题和正文。卡背不进正面渲染。
 - `definePlayerActionCard` 声明 `playerActionCardType`；发牌池与 UI 据此区分，不靠卡号或 i18n 猜测。
+- 单格用 `createDefinition(ownerId)` 注册，格 ID 沿用注册卡的 ID。要在多张已打出的卡上各建一格，用 `createDefinitions(state, ownerId)`。每个定义带宿主的 `hostCardId`，格 ID 固定为 `${cardId}:${hostCardId}`。放人权限由注册卡决定。读档按格 ID 恢复各格的定义，保留原有工人和资源。
 - 生产卡牌描述中的资源、动物、地形和分数通过 `ResourceText` token 渲染为图标；`__…__` 只标记精确的卡名、行动名和行动格名。`scripts/__tests__/card-description-icons.test.ts` 与 `card-description-double-underscore.test.ts` 负责门禁。
 - 卡面、触发标签、日志预览和 Replay 共用 `client/components/common/cardText.ts`：官方名字和文字字段读取已加载的语言包；自定义预览/房间/回放 metadata 由共享 catalog 按字段归一化，跳过空译文，卡牌自有的提示用 `{card:<id>}` 引用卡名。玩家名按 `client/utils/player-name.ts` 中的生成名来源处理（[client](client_zh.md)）。
 

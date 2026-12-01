@@ -4,7 +4,7 @@ installOfficialCardRegistry()
 
 import { describe, expect, it } from 'vitest'
 import { getCardEffect } from '../card-effects'
-import { getPlayerActionSpaceConfig } from '../player-action-space'
+import { createPlayerActionSpaces, getPlayerActionSpaceConfig } from '../player-action-space'
 import type { GameState, PlayerState, Resource } from '../../contract/types'
 
 import '../C/C039_StudioBoat'
@@ -55,9 +55,8 @@ describe('C039_StudioBoat', () => {
     })
 
     it('creates a definition that anyone can use', () => {
-      const config = getPlayerActionSpaceConfig(CARD_ID)!
-      const def = config.createDefinition('p1')
       const state = createState(createPlayer())
+      const [def] = createPlayerActionSpaces(state)
       const otherPlayer = createPlayer('p2', 'P2')
       expect(def.canBeExecutedByPlayer(state, otherPlayer)).toBe(true)
     })

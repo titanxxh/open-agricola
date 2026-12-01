@@ -804,7 +804,8 @@ export const ActionBoard = ({
   const localAdditionalActions = additionalActions.filter(space => !actionSpaceOutlets.has(space.id))
   const renderAdditionalAction = (space: ActionSpace) => {
     const canTake = canTakeAction(space, currentPlayer)
-    const meta = getCardMeta(space.id)
+    const cardId = space.hostCardId ?? space.id
+    const meta = getCardMeta(cardId)
     if (!meta) {
       return (
         <div
@@ -841,15 +842,10 @@ export const ActionBoard = ({
         </div>
       )
     }
-    let cardType: 'occupation' | 'minor'
-    if (meta?.type === 'playerAction') {
-      cardType = meta.playerActionCardType ?? 'minor'
-    } else {
-      cardType = meta?.type === 'occupation' ? 'occupation' : 'minor'
-    }
-    const owner = players.find((p) =>
-      p.minorPlayed.includes(space.id) || p.occupationPlayed.includes(space.id)
-    )
+    const cardType = meta.type === 'playerAction' ? meta.playerActionCardType ?? 'minor' : meta.type ?? 'minor'
+    const owner = players.find(player => space.ownerId
+      ? player.id === space.ownerId
+      : player.minorPlayed.includes(cardId) || player.occupationPlayed.includes(cardId))
     return (
       <div
         key={space.id}
@@ -862,7 +858,7 @@ export const ActionBoard = ({
       >
         <PlayerCard
           locale={locale}
-          cardId={space.id}
+          cardId={cardId}
           cardType={cardType}
           onClick={() => canTake && takeAction(space)}
           disabled={!canTake}

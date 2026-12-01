@@ -1,5 +1,8 @@
 import type { ActionDefinition, ActionFlow, ActionSpace, GameState, Resource } from '../contract/types'
 
+type SpaceDefinition = Omit<ActionDefinition, 'roundAvailable' | 'gainPerRound'>
+type HostedDefinition = SpaceDefinition & { hostCardId: string }
+
 export type PlayerActionSpaceConfig = {
   /** The card ID */
   cardId: string
@@ -12,9 +15,10 @@ export type PlayerActionSpaceConfig = {
    * is conditional on player count or other game state.
    */
   shouldRegister?: (state: GameState) => boolean
-  /** Build the ActionDefinition for this card's action space */
-  createDefinition: (ownerId: string) => Omit<ActionDefinition, 'roundAvailable' | 'gainPerRound'>
-}
+} & (
+  | { createDefinition: (ownerId: string) => SpaceDefinition; createDefinitions?: never }
+  | { createDefinitions: (state: GameState, ownerId: string) => readonly HostedDefinition[]; createDefinition?: never }
+)
 
 const registry = new Map<string, PlayerActionSpaceConfig>()
 
@@ -22,7 +26,13 @@ export const registerPlayerActionSpace = (config: PlayerActionSpaceConfig) => {
   registry.set(config.cardId, config)
 }
 
-export const getPlayerActionSpaceConfig = (cardId: string) => registry.get(cardId)
+/** Legacy spaces use their card ID. Hosted spaces use the registration card ID and host card ID. */
+export const getPlayerActionSpaceConfig = (spaceId: string) => {
+  const separator = spaceId.indexOf(':')
+  if (separator < 0) return registry.get(spaceId)
+  const config = registry.get(spaceId.slice(0, separator))
+  return config?.createDefinitions ? config : undefined
+}
 
 export const getRegisteredPlayerActionSpaceIds = (): readonly string[] => [...registry.keys()]
 
@@ -40,40 +50,46 @@ const emptyResources: Resource = {
   begging: 0,
 }
 
-/**
- * Scan all players' minorPlayed, find PlayerActionCards with registered configs,
- * and create ActionSpace objects for them.
- */
+const buildSpace = (def: SpaceDefinition, config: PlayerActionSpaceConfig, ownerId: string): ActionSpace => {
+  const plan = def.flowFactory
+  return {
+    ...def,
+    flowFactory: plan && (context => {
+      if (context.previewMode !== 'base') return plan(context)
+      const actors = config.access === 'owner' ? context.state.players.filter(actor => actor.id === ownerId) : context.state.players
+      return { type: 'xor', children: actors.flatMap(actor => {
+        const flow = plan({ ...context, player: actor })
+        return flow ? [{ ...flow, targetPlayerId: actor.id }] : []
+      }) }
+    }),
+    roundAvailable: 1,
+    gainPerRound: { ...config.gainPerRound },
+    strictCanExecute: def.strictCanExecute ?? true,
+    resources: { ...emptyResources },
+    takenBy: [],
+  }
+}
+
 export const createPlayerActionSpaces = (state: GameState): ActionSpace[] => {
-  const spaces: ActionSpace[] = []
+  const spaces = new Map<string, ActionSpace>()
   for (const player of state.players) {
-    const allPlayed = [...player.minorPlayed, ...player.occupationPlayed]
-    for (const cardId of allPlayed) {
+    for (const cardId of [...player.minorPlayed, ...player.occupationPlayed]) {
       const config = registry.get(cardId)
-      if (!config) continue
-      if (config.shouldRegister && !config.shouldRegister(state)) continue
-      if (spaces.some((s) => s.id === cardId)) continue
-      const def = config.createDefinition(player.id)
-      spaces.push({
-        ...def,
-        ...(def.flowFactory ? { flowFactory: context => {
-          if (context.previewMode !== 'base') return def.flowFactory?.(context)
-          const actors = config.access === 'owner' ? context.state.players.filter(actor => actor.id === player.id) : context.state.players
-          return { type: 'xor', children: actors.flatMap(actor => {
-            const flow = def.flowFactory?.({ ...context, player: actor })
-            return flow ? [{ ...flow, targetPlayerId: actor.id }] : []
-          }) }
-        } } : {}),
-        id: cardId,
-        roundAvailable: 1,
-        gainPerRound: { ...config.gainPerRound },
-        strictCanExecute: def.strictCanExecute ?? true,
-        resources: { ...emptyResources },
-        takenBy: [],
-      } as ActionSpace)
+      if (!config || (config.shouldRegister && !config.shouldRegister(state))) continue
+      if (config.createDefinition) {
+        if (!spaces.has(cardId)) {
+          const def = { ...config.createDefinition(player.id), id: cardId }
+          spaces.set(cardId, buildSpace(def, config, player.id))
+        }
+        continue
+      }
+      for (const def of config.createDefinitions(state, player.id)) {
+        if (def.id !== `${cardId}:${def.hostCardId}`) throw new Error(`Invalid hosted action space ID: ${def.id}`)
+        if (!spaces.has(def.id)) spaces.set(def.id, { ...buildSpace(def, config, player.id), hostCardId: def.hostCardId, ownerId: player.id })
+      }
     }
   }
-  return spaces
+  return [...spaces.values()]
 }
 
 /** The same pure plan drives runtime effects and recursive descriptions. */

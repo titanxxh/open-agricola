@@ -1273,6 +1273,10 @@ export type ActionDefinition = {
 }
 
 export type ActionSpace = ActionDefinition & {
+  /** Played card on which a registered action space is hosted. */
+  hostCardId?: string
+  /** Owner of the registration that created a hosted space. */
+  ownerId?: string
   resources: Resource
   takenBy: WorkerRef[]
   blockedBy?: BlockedActionSpaceRef[]

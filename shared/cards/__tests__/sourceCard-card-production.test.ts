@@ -5,7 +5,7 @@ installOfficialCardRegistry()
 import { describe, expect, it } from 'vitest'
 import { executeCardListener, getRegisteredCardListeners } from '../card-listeners'
 import { runCardEffectHook } from '../card-effects'
-import { getPlayerActionSpaceConfig } from '../player-action-space'
+import { createPlayerActionSpaces } from '../player-action-space'
 import type { ActionSpace, GameState, PlayerState } from '../../contract/types'
 import { getMajorCard } from '../major'
 
@@ -204,14 +204,12 @@ describe('sourceCard card production contract', () => {
   })
 
   it('B42 Forest Inn tags its xor exchange leaves with sourceCard', () => {
-    const config = getPlayerActionSpaceConfig('B042_ForestInn')
-    expect(config).toBeDefined()
     const player = createPlayer()
     player.minorPlayed = ['B042_ForestInn']
     player.resources.wood = 9
     const state = createState([player])
 
-    const result = config!.createDefinition(player.id).execute({
+    const result = createPlayerActionSpaces(state)[0]!.execute({
       state,
       player,
       space: createSpace('B042_ForestInn'),

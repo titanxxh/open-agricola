@@ -315,6 +315,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 
 | 卡需要 | Seam | 范例 |
 |---|---|---|
+| 此卡上有一个行动格，或每张宿主卡上各有一个行动格 | 用 `registerPlayerActionSpace` 的 `createDefinition` 或 `createDefinitions` 注册。获得新宿主时按格 ID 补上缺少的格。 | [玩家行动格](architecture/cards_zh.md) |
 | 本轮多一个回合或多一个人 | `effect.contributeExtraTurn`，排在玩家自己的人之前时加 `extraTurnBeforeWorkers`；安排在之后某一轮的用 `timedRules` | `E093_Motivator`、`A022_Telegram` |
 | 一个 Guest | `helpers/guest-flow.ts` 里的 `grantGuestLeaf` / `grantImmediateGuestLeaf` | `CZ314_Keg`、`CI073_Guest` |
 | 多个玩家都可能得到的分数 | `effect.computeSharedPostScore` 返回 `{ playerId, score }` 条目 | `A135_AnimalReeve`、`CWM087_GoldMedal` |

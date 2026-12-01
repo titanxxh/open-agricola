@@ -336,7 +336,7 @@ export const normalizeState = (raw: GameState, getActionDefinition?: ActionDefin
     }
   }
   // Append PlayerActionCard dynamic spaces
-  const playerActionSpaces = createPlayerActionSpaces({ players: raw.players } as GameState)
+  const playerActionSpaces = createPlayerActionSpaces(raw)
   for (const pas of playerActionSpaces) {
     const stored = spaceMap.get(pas.id)
     if (stored) {
