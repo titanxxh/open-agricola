@@ -1,3 +1,4 @@
+import { requireActiveCardRegistry } from '../../../cards/active-registry'
 import { installOfficialCardRegistry } from '../../../cards/__tests__/card-environment'
 
 installOfficialCardRegistry()
@@ -127,5 +128,62 @@ describe('improvement purchase opportunity', () => {
     expect(result.request.options.map(option => option.value)).toEqual(['Major_Joinery'])
     expect(context.player.resources.wood).toBe(2)
     expect(context.player.resources.stone).toBe(1)
+  })
+})
+
+describe('improvement choice policy', () => {
+  function reserveFoodFor(cardId: string) {
+    const context = setup()
+    const source = 'test-improvement-reserve'
+    context.state.players[1]!.occupationPlayed = [source]
+    requireActiveCardRegistry('improvement offer test').loadImpl(source, { listeners: [{
+      id: source, cardIds: [source], scope: 'opponent', actions: ['improvement'], phases: ['isDoable'],
+      handler: ({ choice }) => choice === cardId ? { reserveResources: { food: 1 } } : undefined,
+    }] })
+    return context
+  }
+
+  it('checks the exact price with the reserve for a card-granted improvement and rechecks a submitted choice', () => {
+    const target = 'Major_Well'
+    const context = reserveFoodFor(target)
+    context.state.availableMajorImprovements = [target]
+    context.player.minorHand = []
+    context.sourceCard = 'test-granted-improvement'
+    context.actionContext = { types: ['major'], exactCost: { food: 1 }, minimumResourcesPaid: { food: 1 } }
+    context.player.resources.food = 2
+
+    expect(improvementAction.canBeExecutedByPlayer(context.state, context.player, context)).toBe(true)
+    expect(improvementAction.execute(context)).toMatchObject({ type: 'request', request: { options: [{ value: target }] } })
+    expect(improvementAction.resolveChoice!(context, target)).toMatchObject({ type: 'ok' })
+
+    context.player.resources.food = 1
+    expect(improvementAction.canBeExecutedByPlayer(context.state, context.player, context)).toBe(false)
+    expect(improvementAction.execute(context).type).toBe('fail')
+    expect(improvementAction.resolveChoice!(context, target).type).toBe('fail')
+    expect(context.player.resources.food).toBe(1)
+
+    context.actionContext = { types: ['major'], exactCost: {}, minimumResourcesPaid: { food: 1 } }
+    expect(improvementAction.canBeExecutedByPlayer(context.state, context.player, context)).toBe(false)
+    context.actionContext = { types: ['major'], exactCost: {} }
+    expect(improvementAction.canBeExecutedByPlayer(context.state, context.player, context)).toBe(true)
+  })
+
+  it('applies the same reserve to majors injected into a minor improvement action', () => {
+    const target = 'Major_Joinery'
+    const context = reserveFoodFor(target)
+    context.player.minorPlayed = ['C027_Blueprint']
+    context.state.availableMajorImprovements = [target]
+    context.player.minorHand = ['B007_Wage']
+    Object.assign(context.player.resources, { wood: 2, stone: 1 })
+    const options = () => {
+      const result = improvementAction.execute(context)
+      if (result.type !== 'request' || result.request.kind !== 'choice') throw new Error('Expected improvements')
+      return result.request.options.map(option => option.value)
+    }
+    expect(options()).toEqual(['B007_Wage'])
+    expect(improvementAction.resolveChoice!(context, target).type).toBe('fail')
+    context.player.resources.food = 1
+    expect(options()).toEqual(['B007_Wage', target])
+    expect(improvementAction.resolveChoice!(context, target).type).toBe('ok')
   })
 })

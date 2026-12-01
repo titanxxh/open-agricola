@@ -87,6 +87,7 @@ Generic internal actions and their contracts:
 | `reap` | Ordinary and private-field harvest; see [Stage hooks](hooks.md#stage-hooks). |
 
 - Occupation availability, choice submission and direct or free play share one prerequisite gate. Improvement cost preview and payment use the granting `sourceCard` or physical action-space ID as `actionCardId`.
+- Occupation and improvement candidate queries pass the card ID as `choice`. Occupations carry `reserveResources` into the payment leaf. Improvements check the purchase price with those goods set aside at admission and submission. A `before` listener may spend them before the payment leaf runs.
 - Selection follow-ups carry semantic provenance in `actionContext`; later cards read the marker, never the source card ID.
 - Action-space acquisition listeners use standard `collect` / `gain` after completions and `hasActionSpaceAcquisition()` (`cards/helpers/event-provenance.ts`). Direct-host facts determine actual origin and one acquisition, independently of whole-space use. Tests: `server/__tests__/action-space-acquisition-session.test.ts`, `shared/engine/__tests__/resource-acquisition-scope.test.ts`.
 - A resource listener subscribes to the action that credits the goods (`gain`, `collect`, `receive`, `reap`, `exchange`), never to a source action that hands its credit to `receive`; one movement must not reach the same listener twice. A listener about a card's own counters or stack may subscribe to the source action.

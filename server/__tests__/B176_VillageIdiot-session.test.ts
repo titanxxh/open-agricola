@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { playOccupationAction } from '../../shared/actions/effects/occupation'
 import type { ActionExecutionContext } from '../../shared/contract/types'
 import { markAllWorkersUsed } from '../../shared/domain/player'
-import { bonusScore, playOccupation } from './_helpers/card-play-lifecycle'
+import { bonusScore, choose, playOccupation } from './_helpers/card-play-lifecycle'
 import { autoAdvanceRoundEnd } from './_helpers/round-end'
 import { assertRejectedUnchanged, confirmNext } from './_helpers/session-assertions'
 import { createWorkSession } from './_helpers/session-fixtures'
@@ -128,23 +128,27 @@ describe('B176 Village Idiot', () => {
     expect(player.occupationHand).toContain('A174_MasterHora')
   })
 
-  it('blocks minors that provide an occupation after it is played', () => {
-    const session = setup()
-    const state = session.getState().state
-    const player = state.players[0]!
-    player.occupationPlayed = [CARD_ID]
-    player.minorHand = ['D025_WitchesDanceFloor']
-    player.resources.food = 2
-    session.loadState(state)
-
-    const resp = session.takeAction(0, 'minor-improvement')
-
-    const options = resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'choice'
-      ? resp.interaction.request.options
-      : []
-    expect(options.some((option) => option.value === 'D025_WitchesDanceFloor')).toBe(false)
-    expect(resp.state.players[0]!.minorHand).toContain('D025_WitchesDanceFloor')
-    expect(resp.state.players[0]!.extraOccupationsFromCards).toEqual([])
+  it('vetoes an occupation-granting minor while leaving an ordinary minor playable at Meeting Place', () => {
+    const danceFloor = 'D025_WitchesDanceFloor'
+    const woodPile = 'B004_WoodPile'
+    const session = createWorkSession({ seed: 176, options: { playerCount: 5 }, configure(state) {
+      state.players[0]!.occupationPlayed = [CARD_ID]
+      state.players[0]!.minorHand = [danceFloor, woodPile, 'B007_Wage']
+    } })
+    try {
+      let response = session.takeAction(0, 'meeting-place')
+      const branch = response.interaction.request.options?.find(option => option.value.startsWith('action-improvement-'))
+      if (branch) response = choose(session, response, branch.value)
+      const values = response.interaction.request.options?.map(option => option.value)
+      expect(values).toContain(woodPile)
+      expect(values).not.toContain(danceFloor)
+      assertRejectedUnchanged(session, () => session.resolveChoice(0, danceFloor))
+      const bought = choose(session, session.getState(), woodPile)
+      expect(bought.state.players[1]!.minorHand).toContain(woodPile)
+      expect(bought.state.players[0]!.minorHand).toContain(danceFloor)
+    } finally {
+      session.dispose()
+    }
   })
 
   it('rewards the owner when an opponent uses Meeting Place', () => {

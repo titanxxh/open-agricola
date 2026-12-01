@@ -30,7 +30,7 @@ const makePlayer = (): PlayerState =>
   ({
     id: 'p1',
     name: 'P1',
-    resources: { ...emptyResources(), clay: 3 },
+    resources: { ...emptyResources(), clay: 3, stone: 1 },
     improvements: [],
     minorPlayed: [],
     minorHand: [],
