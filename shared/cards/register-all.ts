@@ -554,6 +554,7 @@ import { CFL013_GiftTable } from './classic/CFL/CFL013_GiftTable'
 import { CFL014_JeneverDistillery } from './classic/CFL/CFL014_JeneverDistillery'
 import { CFL015_CourtyardGarden } from './classic/CFL/CFL015_CourtyardGarden'
 import { CFL018_Oce } from './classic/CFL/CFL018_Oce'
+import { CFL019_LanternWonder } from './classic/CFL/CFL019_LanternWonder'
 import { CFL020_LoveGarden } from './classic/CFL/CFL020_LoveGarden'
 import { CFL021_LionsMound } from './classic/CFL/CFL021_LionsMound'
 import { CFL023_CarrotMuseum } from './classic/CFL/CFL023_CarrotMuseum'
@@ -566,6 +567,7 @@ import { CFL030_WildBoarHunt } from './classic/CFL/CFL030_WildBoarHunt'
 import { CFL031_OldMaster } from './classic/CFL/CFL031_OldMaster'
 import { CFL032_Elder } from './classic/CFL/CFL032_Elder'
 import { CFL033_Sculptor } from './classic/CFL/CFL033_Sculptor'
+import { CFL034_FranciscanMonk } from './classic/CFL/CFL034_FranciscanMonk'
 import { CFL035_Freemason } from './classic/CFL/CFL035_Freemason'
 import { CFL036_VegetableSeller } from './classic/CFL/CFL036_VegetableSeller'
 import { CFL038_ShepherdwithFlock } from './classic/CFL/CFL038_ShepherdwithFlock'
@@ -1741,6 +1743,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'CFL014_JeneverDistillery': CFL014_JeneverDistillery.impl,
   'CFL015_CourtyardGarden': CFL015_CourtyardGarden.impl,
   'CFL018_Oce': CFL018_Oce.impl,
+  'CFL019_LanternWonder': CFL019_LanternWonder.impl,
   'CFL020_LoveGarden': CFL020_LoveGarden.impl,
   'CFL021_LionsMound': CFL021_LionsMound.impl,
   'CFL023_CarrotMuseum': CFL023_CarrotMuseum.impl,
@@ -1753,6 +1756,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'CFL031_OldMaster': CFL031_OldMaster.impl,
   'CFL032_Elder': CFL032_Elder.impl,
   'CFL033_Sculptor': CFL033_Sculptor.impl,
+  'CFL034_FranciscanMonk': CFL034_FranciscanMonk.impl,
   'CFL035_Freemason': CFL035_Freemason.impl,
   'CFL036_VegetableSeller': CFL036_VegetableSeller.impl,
   'CFL038_ShepherdwithFlock': CFL038_ShepherdwithFlock.impl,
