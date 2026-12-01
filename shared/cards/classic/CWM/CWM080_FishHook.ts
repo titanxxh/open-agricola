@@ -1,6 +1,6 @@
 import { defineMinorCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
-import { getClassicAdjacentSpaceIds } from '../../helpers/classic-board-topology'
+import { getAdjacentBoardActionSpaceIds } from '../../helpers/round-action-topology'
 
 const CARD_ID = 'CWM080_FishHook'
 
@@ -12,7 +12,7 @@ const cardImpl = {
       actionSpaces: 'all',
       phases: ['after'],
       handler: (context) => {
-        if (!getClassicAdjacentSpaceIds(context.state, 'fishing').includes(context.space.id)) return
+        if (!getAdjacentBoardActionSpaceIds(context.state, 'fishing').includes(context.space.id)) return
         if (
           (context.state.actionSpaces.find((space) => space.id === 'fishing')?.resources.food ??
             0) <= 0
