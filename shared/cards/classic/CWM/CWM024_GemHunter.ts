@@ -1,8 +1,7 @@
 import { defineOccupationCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
-import { gainLeaf } from '../../helpers/pay-gain-node'
-import { returnToSpaceThenGainFlow } from '../../helpers/pay-gain-node'
-import { createEventQuery } from '../../../events/query'
+import { gainLeaf, returnToSpaceThenGainFlow } from '../../helpers/pay-gain-node'
+import { getAccumulationCollection } from '../../helpers/event-provenance'
 
 const CARD_ID = 'CWM024_GemHunter'
 
@@ -14,21 +13,14 @@ const cardImpl = {
       actions: ['collect'],
       phases: ['after'],
       handler: (context) => {
-        if (!(context.space.gainPerRound.clay ?? 0)) return
-        const clay = createEventQuery(context.actionEvents ?? [])
-          .filter('resource.moved')
-          .filter(
-            (e) =>
-              e.from.kind === 'actionSpace' &&
-              e.from.spaceId === context.space.id &&
-              e.to.kind === 'player' &&
-              e.to.playerId === context.player.id,
-          )
-          .reduce((sum, e) => sum + (e.resources.clay ?? 0), 0)
-        if (!clay) return
-        return context.state.round <= 9 && clay >= 3
-          ? returnToSpaceThenGainFlow({ cardId: CARD_ID, cost: { clay: 1 }, gain: { stone: 1 } })
-          : { sourceCard: CARD_ID, flow: gainLeaf(CARD_ID, { stone: 1 }) }
+        const collection = getAccumulationCollection(context)
+        if (!collection || !collection.resources.clay) return
+        if (context.state.round <= 9 && collection.resources.clay >= 3 && !collection.space.resources.clay) {
+          return returnToSpaceThenGainFlow({
+            cardId: CARD_ID, targetSpaceId: collection.space.id, cost: { clay: 1 }, gain: { stone: 1 },
+          })
+        }
+        return { sourceCard: CARD_ID, flow: gainLeaf(CARD_ID, { stone: 1 }) }
       },
     },
   ],

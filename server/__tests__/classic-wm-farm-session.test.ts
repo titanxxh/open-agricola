@@ -1,3 +1,4 @@
+import { createPartialTakeFromSpaceLeaf } from '../../shared/cards/helpers/partial-take'
 import { getAvailableStableSupplyCount } from '../../shared/domain/supply-tokens'
 import { describe, expect, it } from 'vitest'
 import { playMinor, playOccupation, sessionOptions } from './_helpers/card-regression-session'
@@ -62,6 +63,69 @@ describe('WM farm construction and collection reactions', () => {
       )
     },
   )
+  it.each([24, 54])('reacts with WM %i when Night Loot takes one clay while using Meeting Place', (card) => {
+    const loot = 'E005_NightLoot'
+    const session = wmSession([card], state => {
+      state.round = 10
+      state.players[0]!.minorHand = [loot]
+      state.players[0]!.resources.food = 2
+      for (const space of state.actionSpaces) Object.assign(space.resources, { wood: 0, clay: 0, reed: 0, stone: 0 })
+      state.actionSpaces.find(space => space.id === 'clay-pit')!.resources.clay = 1
+    })
+    let response = wmPayment(session, playMinor(session, loot))
+    if (card === 54) {
+      const reward = sessionOptions(response).find(option => option.effectPreview?.resourcesGained?.wood === 1)
+      expect(reward, JSON.stringify(response.interaction)).toBeDefined()
+      response = wmChoose(session, response, reward!.value)
+    }
+    expect(response.state.players[0]!.resources).toMatchObject({
+      clay: 1, stone: card === 24 ? 1 : 0, wood: card === 54 ? 1 : 0, food: card === 54 ? 1 : 0,
+    })
+    expect(response.state.actionSpaces.find(space => space.id === 'clay-pit')?.takenBy).toEqual([])
+    expect(response.state.events).toContainEqual(expect.objectContaining({
+      type: 'resource.moved', reason: 'collect', from: { kind: 'actionSpace', spaceId: 'clay-pit' }, resources: { clay: 1 },
+    }))
+  })
+
+  it.each([
+    { round: 9, stock: 3, take: 1, exchange: 'automatic', kept: 1, left: 2, stone: 1 },
+    { round: 9, stock: 5, take: 3, exchange: 'automatic', kept: 3, left: 2, stone: 1 },
+    { round: 9, stock: 3, take: 3, exchange: 'accept', kept: 2, left: 1, stone: 1 },
+    { round: 9, stock: 3, take: 3, exchange: 'decline', kept: 3, left: 0, stone: 0 },
+    { round: 9, stock: 2, take: 2, exchange: 'automatic', kept: 2, left: 0, stone: 1 },
+    { round: 10, stock: 3, take: 3, exchange: 'automatic', kept: 3, left: 0, stone: 1 },
+  ])('Gem Hunter in round $round takes $take from $stock clay ($exchange)', ({ round, stock, take, exchange, kept, left, stone }) => {
+    const host = '__gem_hunter_partial_take__'
+    const session = wmSession([24], state => {
+      state.round = round
+      const clayPit = state.actionSpaces.find(space => space.id === 'clay-pit')!
+      clayPit.resources.clay = stock
+      const template = state.actionSpaces.find(space => space.id === 'day-laborer')!
+      state.actionSpaces.push({
+        ...template, id: host, takenBy: [], resources: { ...template.resources },
+        flow: { type: 'seq', children: [createPartialTakeFromSpaceLeaf({
+          sourceCard: '__test_partial_take__', spaceId: clayPit.id, resource: 'clay', amount: take,
+        })] },
+      })
+    })
+    let response = wmOk(session.takeAction(0, host))
+    if (exchange === 'accept') response = wmAction(session, response, 'actions.return-to-space.name')
+    if (exchange === 'decline') response = wmChoose(session, response, '__skip__')
+    expect(response.state.players[0]!.resources).toMatchObject({ clay: kept, stone })
+    expect(response.state.actionSpaces.find(space => space.id === 'clay-pit')!.resources.clay).toBe(left)
+    expect(response.state.actionSpaces.find(space => space.id === host)!.resources.clay).toBe(0)
+    expect(sessionOptions(response).some(option => option.sourceCard === id(24))).toBe(false)
+  })
+
+  it('neither card rewards a two-wood Forest collection', () => {
+    const session = wmSession([24, 54], state => {
+      state.actionSpaces.find(space => space.id === 'forest')!.resources.wood = 2
+    })
+    const response = wmOk(session.takeAction(0, 'forest'))
+    expect(response.state.players[0]!.resources).toMatchObject({ wood: 2, stone: 0, food: 0 })
+    expect(sessionOptions(response).filter(option => option.sourceCard === id(54))).toEqual([])
+  })
+
   it('Silo Girl schedules alternating crops only after living in stone, including play in a stone house', () => {
     const session = wmSession(
       [44],

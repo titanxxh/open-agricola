@@ -120,7 +120,7 @@ Leaf helpers live in `shared/cards/helpers/pay-gain-node.ts`:
 
 - Examples: `A042_ForestLakeHut` (`before`, with `'all'` and a space check) and `C051_FishingNet` (explicit `actionSpaces`).
 - "After you use" uses `phases: ['after']` (`D101_SugarBaker`).
-- "Each time you get food from an action space" is an acquisition: `E118_KindlingGatherer`, with `hasActionSpaceAcquisition` in `helpers/event-provenance.ts`.
+- "Each time you get food from an action space" is an acquisition: `E118_KindlingGatherer`, with `hasActionSpaceAcquisition` in `helpers/event-provenance.ts`. A `collect` reaction that needs the actual accumulation space and its transferred goods uses `getAccumulationCollection` from the same module, including when a card takes goods from elsewhere.
 - "Adjacent to space X" and "in the same column" use the revised board layout for both card editions. In `helpers/round-action-topology.ts`, use `getAdjacentBoardActionSpaceIds` for neighbors (`CWM080_FishHook`, `CWM025_Godfather`), `getBoardColumnSpaceIds` for one space's column, and `getBoardColumns` for all columns. Revealed round cards follow the same left/right relation as `A171_Sidekick`. [ADR 0049](adr/0049-classic-card-edition-behind-a-switch.md)
 - Test: `A42_ForestLakeHut-session.test.ts`; empty-space admission in `empty-accumulation-admission-session.test.ts`.
 
