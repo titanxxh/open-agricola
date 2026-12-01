@@ -16,7 +16,7 @@ import { sourceFingerprint } from './verify'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
-const NON_MAJOR_CARD_ID_RE = /^(?:[A-E]|M)\d+_[A-Z]\w*$/
+const NON_MAJOR_CARD_ID_RE = /^(?:[A-E]|M|C[A-Z]+)\d+_[A-Z]\w*$/
 
 export type CardImplBoundaryViolation = {
   file: string
@@ -397,10 +397,15 @@ function isInsidePublicPlayedMembershipCheck(node: ts.Node): boolean {
 
 function isAllowedNamedPrintedTargetReference(
   node: ts.Node,
+  cardId: string,
   referencedCardId: string,
   reaches: Set<string>,
 ): boolean {
-  return reaches.has(referencedCardId) && isInsidePublicPlayedMembershipCheck(node)
+  if (!reaches.has(referencedCardId)) return false
+  if (isInsidePublicPlayedMembershipCheck(node)) return true
+  // #1997 gives this well a distinct reactivation rule. Only comparing its ID is allowed.
+  return cardId === 'CFL016_JannekenPis' && referencedCardId === 'CWM062_BackyardWell'
+    && ts.isBinaryExpression(node.parent) && node.parent.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken
 }
 
 export function checkCardImplBoundaries(
@@ -446,7 +451,7 @@ export function checkCardImplBoundaries(
         isForbiddenReference(cardId, node.text) &&
         !isInsideAllowedProperty(node) &&
         !isInsideConstAliasDeclaration(node, aliases) &&
-        !isAllowedNamedPrintedTargetReference(node, node.text, reaches)
+        !isAllowedNamedPrintedTargetReference(node, cardId, node.text, reaches)
       ) {
         const { line } = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile))
         violations.push({
@@ -466,7 +471,7 @@ export function checkCardImplBoundaries(
       ) {
         const { line } = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile))
         for (const referencedCardId of aliases.get(node.text)!) {
-          if (isAllowedNamedPrintedTargetReference(node, referencedCardId, reaches)) continue
+          if (isAllowedNamedPrintedTargetReference(node, cardId, referencedCardId, reaches)) continue
           violations.push({
             file,
             line: line + 1,
