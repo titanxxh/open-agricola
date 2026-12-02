@@ -1,13 +1,13 @@
 {
   "format": 1,
   "repository": "titanxxh/open-agricola",
-  "baselineMainSha": "1b0b4818553c0861bc1881815d1a2ac8bfc6ddfa",
+  "baselineMainSha": "0da27c2c2993dd3d9b6575623b5eaa071e9300de",
   "features": [
     {
       "id": "pre-identity",
       "dependsOn": [],
       "sourceSha": "087e71b429fb2316972ab57db65369f8d928a619",
-      "integratedSha": "46e2e18bbbed27ae7f401bb867be895ed6820b9a"
+      "integratedSha": "60d226305610aaa70888b509c85d26226d40a037"
     },
     {
       "id": "pre-lifecycle",
@@ -15,7 +15,7 @@
         "pre-identity"
       ],
       "sourceSha": "de07e4f5ff291d0d65bd7f9507d52ba15e213ea5",
-      "integratedSha": "1203419dcf169eed61c91db7f4edeaba73cb96d1"
+      "integratedSha": "67663b02c0c5584e52920382847b699bdc9137d7"
     },
     {
       "id": "private-replay",
@@ -24,7 +24,7 @@
         "pre-lifecycle"
       ],
       "sourceSha": "de07e4f5ff291d0d65bd7f9507d52ba15e213ea5",
-      "integratedSha": "1203419dcf169eed61c91db7f4edeaba73cb96d1"
+      "integratedSha": "67663b02c0c5584e52920382847b699bdc9137d7"
     },
     {
       "id": "team-cooperation",
@@ -32,13 +32,13 @@
         "pre-identity"
       ],
       "sourceSha": "de07e4f5ff291d0d65bd7f9507d52ba15e213ea5",
-      "integratedSha": "ec8634a226dc74819752635cd20990b9d6634ab9"
+      "integratedSha": "6d32887b05bc374b2f6ab23173e64d28141977dc"
     },
     {
       "id": "classic-edition",
       "dependsOn": [],
       "sourceSha": "dc2fd8567b884e0cfb1b9ebbc07cad83809b4eb9",
-      "integratedSha": "4e6cb1f32b61b945b30926dcaa1b4050fa588eca"
+      "integratedSha": "4055cc17a91a8a25087c9773fda4e3847c9a34ce"
     }
   ]
 }
