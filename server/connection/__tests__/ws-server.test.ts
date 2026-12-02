@@ -223,11 +223,11 @@ it('retries a timed-out instance heartbeat on the next tick and signals shutdown
   const heartbeat = directory.heartbeat.bind(directory)
   const attempt = vi.spyOn(directory, 'heartbeat').mockImplementationOnce((id, lease) => heartbeat(id, lease, 200))
   const log = vi.spyOn(console, 'error').mockImplementation(() => {})
-  const kill = vi.spyOn(process, 'kill').mockReturnValue(true)
+  const onLeaseLost = vi.fn()
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
   const instanceId = 'heartbeat-test'
   const backend = await createWsServer(createServer(), {
-    persistence: new PostgresRoomPersistence(db), directory, instanceId, ...recording,
+    persistence: new PostgresRoomPersistence(db), directory, instanceId, onLeaseLost, ...recording,
   })
   const locked = Promise.withResolvers<void>()
   const unlock = Promise.withResolvers<void>()
@@ -242,20 +242,20 @@ it('retries a timed-out instance heartbeat on the next tick and signals shutdown
     expect(attempt).toHaveBeenCalledTimes(1)
     await expect(attempt.mock.results[0].value).rejects.toThrow('PostgreSQL query deadline exceeded')
     expect(log).toHaveBeenCalledTimes(1)
-    expect(kill).not.toHaveBeenCalled()
+    expect(onLeaseLost).not.toHaveBeenCalled()
     unlock.resolve()
     await blocker
     await vi.advanceTimersByTimeAsync(5_000)
     expect(attempt).toHaveBeenCalledTimes(2)
     const renewed = await attempt.mock.results[1].value
     expect(renewed.leaseUntil).toBeGreaterThan(attempt.mock.calls[0][1])
-    expect(kill).not.toHaveBeenCalled()
+    expect(onLeaseLost).not.toHaveBeenCalled()
 
     await db.prepare('UPDATE app_instances SET lease_until=0 WHERE instance_id=?').run(instanceId)
     await vi.advanceTimersByTimeAsync(5_000)
     expect(attempt).toHaveBeenCalledTimes(3)
     await expect(attempt.mock.results[2].value).rejects.toMatchObject({ code: 'room_owner_changed' })
-    expect(kill).toHaveBeenCalledExactlyOnceWith(process.pid, 'SIGTERM')
+    await vi.waitFor(() => expect(onLeaseLost).toHaveBeenCalledOnce())
   } finally {
     unlock.resolve()
     try { await blocker }
