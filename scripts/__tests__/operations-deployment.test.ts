@@ -1,4 +1,4 @@
-// @covers operations/deploy.mjs scripts/observability.mjs
+// @covers operations/deploy.mjs operations/prometheus.mjs operations/compose.prod.yml operations/prometheus/alerts.yml scripts/observability.mjs
 // The owner entry that ships the operations source to the host is tested in the owner repository; `archive` here
 // reproduces its host side: a git archive with umask 0022, unpacked and deployed under the owner's umask 077.
 import { execFileSync, spawnSync } from 'node:child_process'
@@ -51,6 +51,9 @@ it('publishes only monitoring services, preserves game identity and keeps creden
   expect(result.status, result.stderr).toBe(0)
   expect(JSON.parse(result.stdout.trim())).toEqual({ operationsBuildId: build, gameContainersUnchanged: true })
   expect(readFileSync(join(root, 'deployed-build-id'), 'utf8')).toBe(build + '\n')
+  const release = join(root, 'releases', build)
+  expect(readFileSync(join(release, 'config/prometheus.yml'), 'utf8')).toContain('rule_files:\n  - /etc/prometheus/operations-alerts.yml\n')
+  expect(readFileSync(join(release, 'operations/compose.prod.yml'), 'utf8')).toContain('./prometheus/alerts.yml:/etc/prometheus/operations-alerts.yml:ro')
   expect(recorded.filter(args => args[0] === 'stop')).toEqual([['stop', 'legacy-prometheus', 'legacy-grafana', 'legacy-node-exporter']])
   expect(recorded.filter(args => args[0] === 'inspect')).toHaveLength(2)
   for (const args of recorded.filter(args => args[0] === 'compose')) {
@@ -73,7 +76,7 @@ it('preserves readable source permissions under the non-root deployment umask wh
   const { root, build, result } = deploy(false, { archive: true })
   expect(result.status, result.stderr).toBe(0)
   const release = join(root, 'releases', build)
-  for (const file of ['accounts-exporter.ts', 'provision.ts', 'package.json']) {
+  for (const file of ['accounts-exporter.ts', 'provision.ts', 'package.json', 'prometheus/alerts.yml']) {
     expect(statSync(join(release, 'operations', file)).mode & 0o777).toBe(0o644)
   }
   expect(statSync(join(release, 'config/runtime.env')).mode & 0o777).toBe(0o600)
@@ -111,4 +114,5 @@ else if(args.includes('up')) fs.writeFileSync(process.env.OPS_TEST_ACCESS,proces
   ])
   expect(new URL(readFileSync(join(root, 'reader-url'), 'utf8')).username).toBe('agricola_operations_accounts')
   expect(statSync(join(data, 'observability/accounts-password')).mode & 0o777).toBe(0o600)
+  expect(readFileSync(join(data, 'observability/prometheus.local.yml'), 'utf8')).not.toContain('rule_files:')
 })

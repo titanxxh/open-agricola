@@ -1,9 +1,10 @@
-export function prometheusConfig({ app, host, accounts, self = 'localhost:9090' }) {
+export function prometheusConfig({ app, host, accounts, self = 'localhost:9090', operationsAlerts = false }) {
   const authorization = '    authorization:\n      credentials_file: /etc/prometheus/metrics-token\n'
+  const rules = operationsAlerts ? 'rule_files:\n  - /etc/prometheus/operations-alerts.yml\n' : ''
   return `global:
   scrape_interval: 15s
   scrape_timeout: 5s
-scrape_configs:
+${rules}scrape_configs:
   - job_name: agricola-ingress
     metrics_path: /internal/metrics
 ${authorization}    static_configs:

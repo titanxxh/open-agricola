@@ -34,7 +34,9 @@ const values = {
 const envFile = join(config, 'runtime.env')
 writeFileSync(envFile, Object.entries(values).map(([key, value]) => `${key}='${value.replaceAll("'", "'\\''")}'`).join('\n') + '\n', { mode: 0o600 })
 writeFileSync(join(config, 'metrics-token'), dependencies.OBSERVABILITY_METRICS_TOKEN, { mode: 0o600 })
-writeFileSync(join(config, 'prometheus.yml'), prometheusConfig({ app: 'app:5175', host: 'node-exporter:9100', accounts: 'accounts-exporter:9201' }), { mode: 0o600 })
+writeFileSync(join(config, 'prometheus.yml'), prometheusConfig({
+  app: 'app:5175', host: 'node-exporter:9100', accounts: 'accounts-exporter:9201', operationsAlerts: true,
+}), { mode: 0o600 })
 for (const folder of ['prometheus', 'grafana']) mkdirSync(join(values.OBSERVABILITY_DATA_DIR, folder), { recursive: true })
 const docker = (args, options = {}) => execFileSync('docker', args, { encoding: 'utf8', ...options })
 const compose = (directory, args, options = {}) => docker(['compose', '--project-name', 'open-agricola-operations', '--env-file', join(directory, 'config/runtime.env'), '-f', join(directory, 'operations/compose.prod.yml'), ...args], { stdio: 'inherit', ...options })

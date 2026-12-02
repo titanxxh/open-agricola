@@ -20,6 +20,7 @@ services:
       - ${OBSERVABILITY_DATA_DIR:?}/prometheus:/prometheus
       - ${OPERATIONS_CONFIG_DIR:?}/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ${OPERATIONS_CONFIG_DIR:?}/metrics-token:/etc/prometheus/metrics-token:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/operations-alerts.yml:ro
     networks: [dependencies]
     restart: unless-stopped
   grafana:

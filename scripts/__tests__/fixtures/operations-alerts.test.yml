@@ -1,0 +1,107 @@
+rule_files:
+  - ../../../operations/prometheus/alerts.yml
+
+evaluation_interval: 15s
+
+tests:
+  - name: a lost application slot with a live child
+    interval: 15s
+    input_series:
+      - series: 'up{job="agricola-app",instance="app-5275"}'
+        values: '1 0x8 1'
+      - series: 'up{job="agricola-app",instance="app-5276"}'
+        values: '1x10'
+      - series: 'agricola_nodejs_active_handles{job="agricola-ingress",instance="app:5175",role="ingress",slot="0",type="ChildProcess"}'
+        values: '2x10'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: AgricolaTooFewOnlineInstances
+      - eval_time: 2m
+        alertname: AgricolaIngressChildProcessMismatch
+      - eval_time: 2m15s
+        alertname: AgricolaTooFewOnlineInstances
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: Fewer than two Agricola application instances are online
+              description: 1 of the 2 expected application slots are discoverable and scrapeable.
+      - eval_time: 2m15s
+        alertname: AgricolaIngressChildProcessMismatch
+        exp_alerts:
+          - exp_labels:
+              instance: app:5175
+              job: agricola-ingress
+              role: ingress
+              slot: '0'
+              type: ChildProcess
+              severity: warning
+            exp_annotations:
+              summary: Ingress has more child processes than online application instances
+              description: app:5175 holds 2 child process handles. Check for a child that has lost its lease or stopped serving.
+      - eval_time: 2m30s
+        alertname: AgricolaTooFewOnlineInstances
+      - eval_time: 2m30s
+        alertname: AgricolaIngressChildProcessMismatch
+
+  - name: all application targets disappear
+    interval: 15s
+    input_series:
+      - series: 'up{job="agricola-app",instance="app-5275"}'
+        values: '1 stale'
+      - series: 'up{job="agricola-app",instance="app-5276"}'
+        values: '1 stale'
+      - series: 'up{job="agricola-ingress",instance="app:5175"}'
+        values: '1x9'
+    alert_rule_test:
+      - eval_time: 2m15s
+        alertname: AgricolaTooFewOnlineInstances
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: Fewer than two Agricola application instances are online
+              description: 0 of the 2 expected application slots are discoverable and scrapeable.
+      - eval_time: 2m15s
+        alertname: AgricolaIngressChildProcessMismatch
+
+  - name: resource alerts require continuous saturation on the same instance
+    interval: 15s
+    input_series:
+      - series: 'agricola_platform{job="agricola-app",instance="app-5275",kind="db_pool_waiting"}'
+        values: '0 1 1 0 3x4 0'
+      - series: 'agricola_platform{job="agricola-app",instance="app-5276",kind="db_pool_waiting"}'
+        values: '0x5 2x2 0'
+      - series: 'agricola_platform{job="agricola-ingress",instance="app:5175",kind="event_loop_utilization"}'
+        values: '0.9 1 1 0.9 0.95x4 0.9'
+    alert_rule_test:
+      - eval_time: 1m45s
+        alertname: AgricolaDatabasePoolWaiting
+      - eval_time: 1m45s
+        alertname: AgricolaEventLoopHighUtilization
+      - eval_time: 2m
+        alertname: AgricolaDatabasePoolWaiting
+        exp_alerts:
+          - exp_labels:
+              instance: app-5275
+              job: agricola-app
+              kind: db_pool_waiting
+              severity: warning
+            exp_annotations:
+              summary: Database connection pool has waiters on app-5275
+              description: 3 requests are waiting to acquire a database connection.
+      - eval_time: 2m
+        alertname: AgricolaEventLoopHighUtilization
+        exp_alerts:
+          - exp_labels:
+              instance: app:5175
+              job: agricola-ingress
+              kind: event_loop_utilization
+              severity: warning
+            exp_annotations:
+              summary: Event loop utilization is above 90% on app:5175
+              description: The latest observed utilization ratio is 0.95.
+      - eval_time: 2m15s
+        alertname: AgricolaDatabasePoolWaiting
+      - eval_time: 2m15s
+        alertname: AgricolaEventLoopHighUtilization

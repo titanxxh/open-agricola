@@ -1,0 +1,41 @@
+groups:
+  - name: agricola-operations
+    interval: 15s
+    rules:
+      - alert: AgricolaTooFewOnlineInstances
+        expr: (sum(up{job="agricola-app"}) or vector(0)) < 2
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: Fewer than two Agricola application instances are online
+          description: '{{ $value }} of the 2 expected application slots are discoverable and scrapeable.'
+
+      - alert: AgricolaDatabasePoolWaiting
+        expr: agricola_platform{job=~"agricola-(app|ingress)",kind="db_pool_waiting"} > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Database connection pool has waiters on {{ $labels.instance }}'
+          description: '{{ $value }} requests are waiting to acquire a database connection.'
+
+      - alert: AgricolaEventLoopHighUtilization
+        expr: agricola_platform{job=~"agricola-(app|ingress)",kind="event_loop_utilization"} > 0.9
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Event loop utilization is above 90% on {{ $labels.instance }}'
+          description: 'The latest observed utilization ratio is {{ printf "%.2f" $value }}.'
+
+      - alert: AgricolaIngressChildProcessMismatch
+        expr: >-
+          agricola_nodejs_active_handles{job="agricola-ingress",type="ChildProcess"}
+          > scalar(sum(up{job="agricola-app"}) or vector(0))
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Ingress has more child processes than online application instances'
+          description: '{{ $labels.instance }} holds {{ $value }} child process handles. Check for a child that has lost its lease or stopped serving.'
