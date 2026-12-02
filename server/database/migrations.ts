@@ -49,8 +49,8 @@ type CodeMigration = { name: string; run: (db: PostgresDatabase) => Promise<unkn
  */
 async function movePrereleaseMigrationVersions(db: PostgresDatabase): Promise<void> {
   const row = await db.prepare(`
-    SELECT to_regclass('prerelease_external_identities') IS NOT NULL AS prerelease,
-      to_regclass('web_push_bindings') IS NOT NULL AS web_push,
+    SELECT to_regclass(format('%I.prerelease_external_identities', current_schema())) IS NOT NULL AS prerelease,
+      to_regclass(format('%I.web_push_bindings', current_schema())) IS NOT NULL AS web_push,
       EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'rooms' AND column_name = 'card_edition') AS card_edition,
       EXISTS (SELECT 1 FROM postgres_schema_migrations WHERE version = 9047) AS moved,
       EXISTS (SELECT 1 FROM postgres_schema_migrations WHERE version = 47) AS legacy

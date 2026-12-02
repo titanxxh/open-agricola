@@ -32,7 +32,7 @@ export const canFenceOneNewSpace = (state: GameState, player: PlayerState): bool
   const geometry = { ...ONE_SPACE_FREE_FENCE_POLICY, skipPayment: true, ordinaryFenceBuildLimit: Number.MAX_SAFE_INTEGER }
   const fences = getOwnOrdinaryFenceReserveCount(player)
     + getCardFallbackFenceSupplies(player).reduce((sum, supply) => sum + supply.count, 0)
-  const palisades = playerCanBuildPalisades(player)
+  const palisades = playerCanBuildPalisades(player, player)
   return getFarmyardTilePositions(player).some((tile) => {
     const edges = spaceEdges(tile).filter((edge) => !existing.has(edge))
     if (edges.length === 0) return false
