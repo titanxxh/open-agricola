@@ -44,6 +44,7 @@ export class PostgresDatabase {
   private readonly clients = new Set<PoolClient>()
   private readonly unusable = new WeakSet<PoolClient>()
   private closing?: Promise<void>
+  private aborted = false
 
   constructor({ schema = 'public', ...config }: PoolConfig & { schema?: string }) {
     if (!/^[a-z_][a-z0-9_]*$/.test(schema)) throw new Error('Invalid database schema')
@@ -60,6 +61,7 @@ export class PostgresDatabase {
     this.pool.on('connect', client => {
       this.clients.add(client)
       client.on('error', () => { this.unusable.add(client) })
+      if (this.aborted) this.disconnect(client)
     })
     this.pool.on('remove', client => this.clients.delete(client))
     this.pool.on('error', observeDatabaseError)
@@ -195,6 +197,7 @@ export class PostgresDatabase {
 
   /** Abort queries and transactions over this pool's existing transports. */
   abort(): void {
+    this.aborted = true
     this.closing ??= this.pool.end()
     for (const client of this.clients) this.disconnect(client)
   }

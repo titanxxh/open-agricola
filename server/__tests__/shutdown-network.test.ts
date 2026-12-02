@@ -9,6 +9,7 @@ import { allocateTestPort } from '../../scripts/test-ports'
 import { afterEach, expect, it } from 'vitest'
 import type { StateUpdateEnvelope } from '../../shared/contract/protocol/game'
 import type { ServerEvent } from '../../shared/contract/protocol/ws'
+import { PostgresDatabase } from '../database/postgres'
 import { BROWSER_TEST_ORIGIN, browserRequestHeaders } from './_helpers/browser-auth'
 import { createFormalSoloRecording, SoloNetworkPeer } from './_helpers/formal-solo-network'
 import { createTestDatabase, getTestDatabaseUrl } from './_helpers/postgres'
@@ -71,6 +72,21 @@ async function postgresRelay() {
     },
   }
 }
+
+it('discards a PostgreSQL connection that completes its handshake after cancellation', async () => {
+  const relay = await postgresRelay()
+  const applicationName = 'shutdown-test-connecting'
+  const db = new PostgresDatabase({ connectionString: relay.url, application_name: applicationName })
+  cleanups.push(() => db.close())
+  const entered = relay.hold(applicationName)
+  const query = db.prepare('SELECT 1 AS value').get()
+  const rejected = expect(query).rejects.toThrow()
+  await entered
+  db.abort()
+  relay.resume()
+  await rejected
+  await db.close()
+}, 15_000)
 
 type Instance = { id: string; url: string }
 
