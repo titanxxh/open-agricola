@@ -470,7 +470,7 @@ const replayPackageTimer = setNonOverlappingInterval(
 )
 replayPackageTimer.unref()
 const prereleaseArchiveCleanupTimer = process.env.RELEASE_CHANNEL === 'prerelease' ? setNonOverlappingInterval(
-  () => tasks.run(() => collectPrereleaseArchives(getDb(), getResources(), process.env.REPLAY_VIEWER_BUILD_ID ?? '')),
+  () => tasks.run(async () => { await collectPrereleaseArchives(getDb(), getResources(), process.env.REPLAY_VIEWER_BUILD_ID ?? '') }),
   60_000,
   error => console.error('[storage] prerelease archive cleanup pending', error),
 ) : undefined
