@@ -2,13 +2,15 @@ import { descriptionEffects } from './_helpers/choice-description'
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
-import { getRegisteredCardListeners, executeCardListener, type CardListenerContext } from '../../shared/cards/card-listeners'
 
 import '../../shared/cards/E/E074_AshTrees'
 import '../../shared/cards/B/B030_WoodPalisades'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged, assertRuleOutcome } from './_helpers/negative-rule-audit'
 import * as audit41Resources from './_helpers/audit/ae-negative-41-resources'
+import { createWorkSession } from './_helpers/session-fixtures'
+import { sessionOptions } from './_helpers/card-regression-session'
+import type { GameState } from '../../shared/contract/types'
 
 const edgesForTile = (row: number, col: number) => [
   `H-${row}-${col}`,
@@ -38,19 +40,6 @@ describe('E074_AshTrees session flow', () => {
     }
 
     session.loadState(state)
-    const listener = session.withCtx(() => getRegisteredCardListeners()).find((entry) => entry.id === 'E74-ash-trees-isdoable-fence')
-    expect(listener).toBeDefined()
-    const currentState = session.getState().state
-    const direct = session.withCtx(() => executeCardListener(listener!, {
-      actionHooks: session.actionHooks,
-      state: currentState,
-      player: currentState.players[0]!,
-      space: currentState.actionSpaces.find((space) => space.id === 'fencing')!,
-      actionId: 'fence',
-      phase: 'isDoable',
-      doable: false,
-    } as unknown as CardListenerContext))
-    expect(direct?.doable).toBe(true)
 
     let resp = session.takeAction(0, 'fencing')
     expect(resp.interaction.stateId).toBe('wait')
@@ -142,5 +131,66 @@ describe('ae-negative-41-resources', () => {
   })
   it('E074 N4 six free fences cannot be requested from five stored fences and a legal five fence plus wood control builds six',()=>{
    const s=setup('E074_AshTrees',st=>{planted(st);st.players[0]!.resources.wood=1},false,5),bought=play(s,'E074_AshTrees');next(s,bought);next(s,finish(s,ok(s.takeAction(1,'reed-bank'))));const p=ok(s.takeAction(0,'fencing'));assert.ok(!opts(p).some(o=>o.effectPreview?.kind==='fenceReserve'&&o.effectPreview.amount===6));const bad=assertRejectedUnchanged(s,()=>s.resolveChoice(0,'xor:5')),q=select(s,p,o=>o.effectPreview?.kind==='fenceReserve'&&o.effectPreview.amount===5),r=finish(s,ok(s.commitSelectionChoice(0,{edges:['H-0-1','H-0-2','H-1-1','H-1-2','V-0-1','V-0-3']})));assert.equal(r.state.players[0]!.resources.wood,0);assert.equal(r.state.players[0]!.cardStates.E074_AshTrees?.counters?.fences,0);assert.equal(r.state.players[0]!.fenceSegments.length,6);save('E074-N4',{p,bad,q,r})
+  })
+})
+
+describe('E074_AshTrees fallback supply', () => {
+  const sessions: GameSession[] = []
+  afterEach(() => sessions.splice(0).forEach((session) => session.dispose()))
+
+  // One six-space pasture over rows 0-1, columns 2-4 from 10 fences and 4 fences on the card: one ordinary fence is left.
+  const setup = (wood: number) => {
+    const session = createWorkSession({
+      seed: 4242,
+      configure: (state: GameState) => {
+        state.round = 14
+        const player = state.players[0]!
+        player.resources.wood = wood
+        player.minorHand = ['__test_placeholder__']
+        player.minorPlayed = ['E074_AshTrees']
+        player.cardStates = { E074_AshTrees: { counters: { fences: 4 } } }
+        player.pastures = [{
+          id: 'big', tiles: [0, 1].flatMap((row) => [2, 3, 4].map((col) => ({ row, col }))), animalType: null, animalCount: 0,
+        }]
+        player.fenceSegments = ['H-0-2', 'H-0-3', 'H-0-4', 'H-2-2', 'H-2-3', 'H-2-4', 'V-0-2', 'V-1-2', 'V-0-5', 'V-1-5']
+          .map((edge) => ({ edge, type: 'fence' as const, source: { kind: 'own' as const, ownerPlayerId: player.id } }))
+      },
+    })
+    sessions.push(session)
+    return session
+  }
+
+  it('builds from the ordinary supply first and takes the rest from the card for free after skipping', () => {
+    const session = setup(1)
+    const placed = session.takeAction(0, 'fencing')
+    expect(placed.ok, placed.error).toBe(true)
+    expect(placed.interaction).toMatchObject({ stateId: 'wait', promptKey: 'ui.interactionAshTrees' })
+    expect(sessionOptions(placed).map((option) => option.value)).toContain('__skip__')
+    const skipped = session.resolveChoice(0, '__skip__')
+    expect(skipped.ok, skipped.error).toBe(true)
+    expect(skipped.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'farm-select' } })
+    const requestKey = skipped.interaction.stateId === 'wait' ? skipped.interaction.requestKey : ''
+    expect(session.quoteFenceSelection(0, requestKey, { edges: ['H-3-4', 'V-2-4', 'V-2-5'] }))
+      .toMatchObject({ woodCost: 1, valid: true })
+
+    const fenced = session.commitSelectionChoice(0, { edges: ['H-3-4', 'V-2-4', 'V-2-5'] })
+    expect(fenced.ok, fenced.error).toBe(true)
+    const player = fenced.state.players[0]!
+    expect(player.pastures).toHaveLength(2)
+    expect(player.resources.wood).toBe(0)
+    expect(player.cardStates.E074_AshTrees?.counters?.fences).toBe(2)
+    expect(player.fenceSegments).toHaveLength(13)
+  })
+
+  it('does not take card fences while the ordinary supply covers the build', () => {
+    const session = setup(1)
+    session.takeAction(0, 'fencing')
+    session.resolveChoice(0, '__skip__')
+    // The one remaining ordinary fence covers a single new fence, so it still costs wood.
+    const requestKey = (() => {
+      const interaction = session.getState().interaction
+      return interaction.stateId === 'wait' ? interaction.requestKey : ''
+    })()
+    expect(session.quoteFenceSelection(0, requestKey, { edges: ['H-3-4'] })).toMatchObject({ woodCost: 1 })
   })
 })

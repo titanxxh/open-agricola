@@ -5,6 +5,11 @@ import type { AnimalKey } from './animals'
 /** Derived rule facts. Storage and interpretation belong to the contributing Card Source. */
 export type CardRuleContributions = {
   reservedSupply?: Partial<Record<SupplyTokenKey, number>>
+  /**
+   * Fences held on the card that an own fence build takes, free, once the ordinary supply runs out.
+   * `count` is the card's whole stock under `counterKey`; fences already reserved from it this build are excluded by the action.
+   */
+  fallbackFenceSupply?: { counterKey: string; count: number }
   unusedSpaceReduction?: number
   farmerScoreAdjustment?: number
   scoringAnimals?: Partial<Record<AnimalKey, number>>

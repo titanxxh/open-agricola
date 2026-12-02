@@ -130,11 +130,13 @@ describe('B015 / E074 fence contributions', () => {
     expect(finish(session, response).ok).toBe(true)
   })
 
-  it('does not turn the Bench discount into a sixteenth physical fence', () => {
+  it('does not turn the Bench discount into an extra physical fence', () => {
+    // Five fences consumed for good leave ten: four built, five on Ash Trees and one ordinary fence in supply.
     const session = setup(state => {
       const player = state.players[0]!
       player.fenceSegments = square.map(edge => ({ edge, type: 'fence' }))
       player.pastures = [{ id: 'existing', tiles: [{ row: 0, col: 0 }], animalType: null, animalCount: 0 }]
+      player.supplyTokensConsumed = { fence: 5 }
       state.actionSpaces.find(space => space.id === 'forest')!.resources.wood = 6
     })
     let response = acceptBench(session, session.takeAction(0, 'forest'))
@@ -145,11 +147,12 @@ describe('B015 / E074 fence contributions', () => {
     })
     expect(response).toMatchObject({ ok: false, error: 'MAX_FENCES_EXCEEDED' })
     expect(response.state.players[0]).toEqual(before)
+    // One ordinary fence, made free by the Bench, and two fences taken from Ash Trees after the skip.
     response = session.commitSelectionChoice(0, { edges: ['H-0-1', 'H-1-1', 'V-0-2'] })
     expect(response.ok).toBe(true)
     expect(response.state.players[0]!.fenceSegments).toHaveLength(7)
-    expect(response.state.players[0]!.resources.wood).toBe(4)
-    expect(response.state.players[0]!.cardStates[ASH]?.counters?.fences).toBe(5)
+    expect(response.state.players[0]!.resources.wood).toBe(6)
+    expect(response.state.players[0]!.cardStates[ASH]?.counters?.fences).toBe(3)
   })
 
   it('admits a one-wood Bench action completed by two selected Ash fences', () => {

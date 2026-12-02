@@ -19,7 +19,6 @@ import '../D/D049_Bookshelf'
 import '../D/D066_PotterCeramics'
 import '../D/D119_WoodBarterer'
 import '../D/D152_Patron'
-import '../E/E074_AshTrees'
 import '../__stubs__/STUB_BeforeBakeGainClay'
 
 const resources = () => ({
@@ -57,7 +56,6 @@ const player = (): PlayerState => ({
     'D014_HammerCrusher',
     'D049_Bookshelf',
     'D152_Patron',
-    'E074_AshTrees',
   ],
   houseAnimals: {},
   stableAnimals: {},
@@ -65,9 +63,7 @@ const player = (): PlayerState => ({
   fenceSegments: [],
   majorEffects: { wellRounds: 0 },
   startPlayer: false,
-  cardStates: {
-    E074_AshTrees: { counters: { fences: 4 } },
-  },
+  cardStates: {},
 }) as PlayerState
 
 const state = (p: PlayerState): GameState => ({
@@ -115,7 +111,6 @@ const cases = [
   ['D49-bookshelf-isdoable-occupation', 'occupation'],
   ['D66-potter-ceramics-isdoable-bake', 'bake-bread'],
   ['D152-patron-isdoable-occupation', 'occupation'],
-  ['E74-ash-trees-isdoable-fence', 'fence'],
   ['STUB-before-bake-gain-clay-isdoable', 'bake-bread'],
 ] as const
 

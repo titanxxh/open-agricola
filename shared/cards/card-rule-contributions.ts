@@ -61,6 +61,21 @@ export const getCardHeldAnimals = (player: PlayerState): { cardId: string; anima
   return held
 }
 
+/** Fences each played card holds as a free fallback for own fence builds, keyed by the holding card. */
+export const getCardFallbackFenceSupplies = (player: PlayerState): { cardId: string; counterKey: string; count: number }[] => {
+  const supplies: { cardId: string; counterKey: string; count: number }[] = []
+  const sources = new Set([...(player.improvements ?? []), ...(player.minorPlayed ?? []), ...(player.occupationPlayed ?? [])])
+  for (const cardId of sources) {
+    const query = getCardEffect(cardId)?.getRuleContributions
+    if (!query) continue
+    const supply = query(JSON.parse(JSON.stringify(player)) as PlayerState)?.fallbackFenceSupply
+    if (!supply || typeof supply.counterKey !== 'string') continue
+    const count = nonNegativeInteger(supply.count)
+    if (count > 0) supplies.push({ cardId, counterKey: supply.counterKey, count })
+  }
+  return supplies.sort((left, right) => left.cardId.localeCompare(right.cardId))
+}
+
 /** Ordinary farmyard fields take grain and vegetables, plus the goods a played card adds. */
 export const getOrdinaryFieldCrops = (player: PlayerState): FieldCrop[] => {
   const crops = new Set<FieldCrop>(['grain', 'vegetable'])
