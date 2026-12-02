@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ReplayViewer } from '../../../replay-viewer/src/ReplayViewer'
 
@@ -61,6 +61,7 @@ const response = (body: unknown) =>
 
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   vi.restoreAllMocks()
   viewerMocks.registerCustomCardMetadata.mockReset()
   viewerMocks.replayBoardProps = null
@@ -146,6 +147,54 @@ describe('ReplayViewer recovery', () => {
     fireEvent.click(screen.getByText('000').closest('button')!)
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3))
+  })
+
+  it('fetches only the settled slider segment and aborts it if the slider moves again', async () => {
+    window.history.replaceState(null, '', '/?room=room-1&perspective=open')
+    const steps = [step(0), step(1), step(2), step(3)]
+    const segment = (entry: ReturnType<typeof step>) => response({
+      ok: true,
+      checkpointStepNo: entry.checkpointStepNo,
+      steps: [{ ...entry, frame: { players: [] } }],
+    })
+    const pending = Promise.withResolvers<Response>()
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
+      .mockImplementationOnce(() => response(manifest(steps)))
+      .mockImplementationOnce(() => segment(step(0)))
+      .mockImplementationOnce(() => pending.promise)
+      .mockImplementationOnce(() => segment(step(3)))
+
+    render(<ReplayViewer locale="en" />)
+    await screen.findByText('visible replay frame')
+    vi.useFakeTimers()
+    const slider = screen.getByRole('slider', { name: 'Step' })
+    const scrubTo = (value: string) => fireEvent.change(slider, { target: { value } })
+    const advance = async (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
+
+    scrubTo('1')
+    await advance(125)
+    scrubTo('2')
+    await advance(249)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    await advance(1)
+    expect(fetchMock).toHaveBeenLastCalledWith(expect.stringMatching(/\/segments\/2$/), expect.anything())
+    const signal = fetchMock.mock.lastCall?.[1]?.signal
+    expect(signal?.aborted).toBe(false)
+
+    scrubTo('3')
+    expect(signal?.aborted).toBe(true)
+    await advance(250)
+    expect(fetchMock).toHaveBeenLastCalledWith(expect.stringMatching(/\/segments\/3$/), expect.anything())
+    await act(() => pending.resolve(new Response(JSON.stringify({
+      ok: false,
+      code: 'replay_segment_unavailable',
+    }))))
+    expect(screen.queryByText('replay_segment_unavailable')).not.toBeInTheDocument()
+
+    scrubTo('0')
+    await advance(250)
+    expect(screen.getByText('visible replay frame')).toBeVisible()
+    expect(fetchMock).toHaveBeenCalledTimes(4)
   })
 
   it('stops automatic playback before a corrupt gap', async () => {
