@@ -159,7 +159,7 @@ POST   /api/v1/issue-submission-connection/github/complete
 POST   /api/v1/github-app/webhook
 ```
 
-Public Replay APIs return versioned JSON, never PostgreSQL encoding. A Segment expands at most one checkpoint chain with every Frame Hash verified; an Anchor must match `stepNo + frameHash` exactly. Public reads have per-IP quotas and size caps; authenticated evidence and report endpoints are rate-limited per account.
+Public Replay APIs return versioned JSON. A Segment expands at most one checkpoint chain and verifies every Frame Hash. An Anchor matches `stepNo + frameHash` exactly. Manifest, Segment, and Anchor builds share a per-instance concurrency and queue limit. Refusals carry `Retry-After`. Reads check for disconnects between queries and frames. Segment expansion stops when the encoded steps exceed the response budget. Segment and Anchor reads share an additional per-IP quota. Authenticated evidence and report endpoints are rate-limited per account.
 
 Viewer entry HTML revalidates its response policy; content-addressed assets remain immutable. Its CSP explicitly allows the `PUBLIC_API_BASE` origin (the request origin in local development) for public reads from the opaque sandbox, while scripts remain restricted to `'self'`. Coverage: `replay-routes.test.ts` and `replay-viewer-csp.spec.ts`.
 

@@ -84,7 +84,7 @@ import { GameContextStore } from './game/game-context-store.ts'
 import { buildGameResult } from './game/room-persistence-checkpoint.ts'
 import { handleGameContextRoute } from './game-context-routes.ts'
 import { ReplayStore } from './game/replay-store.ts'
-import { handleReplayRoute, ReplayReadLimiter } from './replay-routes.ts'
+import { handleReplayRoute, ReplayBuildGate, ReplayReadLimiter, SEGMENT_READ_LIMIT_PER_MINUTE } from './replay-routes.ts'
 import { GameSession } from './game/authoritative-session.ts'
 import { encodeReplayFrame, type JsonValue } from './game/replay-codec.ts'
 import { abortResources, getResources, closeResources } from './storage/runtime'
@@ -210,6 +210,8 @@ const handleGamePreferences = createGamePreferencesHandler({ store: gamePreferen
   authenticate: async req => validateSession(await getAuthToken(req)) })
 const replayStore = new ReplayStore(getDb())
 const replayReadLimiter = new ReplayReadLimiter()
+const replaySegmentLimiter = new ReplayReadLimiter(SEGMENT_READ_LIMIT_PER_MINUTE)
+const replayBuildGate = new ReplayBuildGate()
 const externalWork = new AbortController()
 const shutdownAwareFetch: typeof fetch = (input, init) => {
   const callerSignal = init?.signal ?? (input instanceof Request ? input.signal : undefined)
@@ -527,6 +529,8 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     if ((await handleReplayRoute(req, res, replayStore, {
       resources: new ReplayResources(getResources()),
       limiter: replayReadLimiter,
+      segmentLimiter: replaySegmentLimiter,
+      gate: replayBuildGate,
     }))) return
   }
 

@@ -1,3 +1,4 @@
+import { setImmediate as nextTurn } from 'node:timers/promises'
 import type { PostgresDatabase as Database } from '../database/postgres'
 import type { CustomCardDef } from '../../shared/contract/protocol/game.ts'
 import type { GameContextLifecycle } from '../../shared/contract/protocol/game-context.ts'
@@ -86,6 +87,28 @@ export const parseCustomCards = (raw: string): CustomCardDef[] => {
   if (!Array.isArray(value)) throw new Error('invalid replay custom cards')
   return value as CustomCardDef[]
 }
+
+type ReplayReadOptions = {
+  signal?: AbortSignal
+}
+
+/** The requester went away; nothing should be sent and no further work done. */
+export class ReplayReadAbortedError extends Error {
+  constructor() {
+    super('Replay read aborted')
+    this.name = 'ReplayReadAbortedError'
+  }
+}
+
+const continueRead = (signal: AbortSignal | undefined): void => {
+  if (signal?.aborted) throw new ReplayReadAbortedError()
+}
+
+export const replayResponseTooLarge = (): ReplayUnavailableError => replayError(
+  'replay_segment_unavailable',
+  'Replay response exceeds the public size limit',
+  'completed',
+)
 
 const parseIntent = (raw: string): ReplayJsonValue =>
   JSON.parse(raw) as ReplayJsonValue
@@ -276,9 +299,11 @@ export class ReplayStore {
     `).all(roomId, roomId)) as ReplayParticipantRow[]
   }
 
-  async manifest(roomId: string): Promise<Awaited<ReplayManifestResponse>> {
+  async manifest(roomId: string, { signal }: ReplayReadOptions = {}): Promise<Awaited<ReplayManifestResponse>> {
+    continueRead(signal)
     const header = (await this.header(roomId))
     if ('ok' in header) return header
+    continueRead(signal)
     const segments = (await this.segmentDescriptors(roomId))
     if (segments.length === 0) {
       return replayError(
@@ -287,7 +312,9 @@ export class ReplayStore {
         'completed',
       )
     }
+    continueRead(signal)
     const participants = (await this.participants(roomId))
+    continueRead(signal)
     let steps: ReplayStepSummary[]
     try {
       steps = ((await this.db.prepare(`
@@ -364,9 +391,15 @@ export class ReplayStore {
     }
   }
 
-  async segment(roomId: string, checkpointStepNo: number): Promise<Awaited<ReplaySegmentResponse>> {
+  async segment(
+    roomId: string,
+    checkpointStepNo: number,
+    { signal, maxStepBytes }: ReplayReadOptions & { maxStepBytes?: number } = {},
+  ): Promise<Awaited<ReplaySegmentResponse>> {
+    continueRead(signal)
     const header = (await this.header(roomId))
     if ('ok' in header) return header
+    continueRead(signal)
     const descriptor = (await this.segmentDescriptors(roomId))
       .find((segment) => segment.checkpointStepNo === checkpointStepNo)
     if (!descriptor) {
@@ -376,6 +409,7 @@ export class ReplayStore {
         'completed',
       )
     }
+    continueRead(signal)
     const rows = (await this.db.prepare(`
       SELECT step_no,
              room_version,
@@ -391,6 +425,7 @@ export class ReplayStore {
       WHERE room_id = ? AND checkpoint_step_no = ?
       ORDER BY step_no
     `).all(roomId, checkpointStepNo)) as ReplayStepRow[]
+    continueRead(signal)
     const participantNames = new Map(
       (await this.participants(roomId)).map((participant) => [
         participant.player_index,
@@ -398,9 +433,14 @@ export class ReplayStore {
       ]),
     )
     let previousFrame: JsonValue | null = null
+    let stepBytes = 0
     const steps: ReplayFrameStep[] = []
     try {
       for (const row of rows) {
+        // Each Frame is decoded synchronously; yielding between Frames lets
+        // lease heartbeats and other requests run and delivers aborts.
+        if (steps.length > 0) await nextTurn()
+        continueRead(signal)
         if (
           row.checkpoint_step_no !== checkpointStepNo
           || (steps.length === 0 && (
@@ -416,7 +456,7 @@ export class ReplayStore {
         })
         previousFrame = frame
         const serializedFrame = frame as unknown as ReplayGameState
-        steps.push({
+        const step: ReplayFrameStep = {
           stepNo: row.step_no,
           roomVersion: row.room_version,
           checkpointStepNo: row.checkpoint_step_no,
@@ -426,9 +466,16 @@ export class ReplayStore {
           frameHash: row.frame_hash,
           createdAt: row.created_at,
           frame: projectReplayParticipantNames(serializedFrame, participantNames),
-        })
+        }
+        if (maxStepBytes !== undefined) {
+          stepBytes += Buffer.byteLength(JSON.stringify(step))
+          if (stepBytes > maxStepBytes) return replayResponseTooLarge()
+        }
+        steps.push(step)
       }
-    } catch {
+    } catch (error) {
+      if (error instanceof ReplayReadAbortedError) throw error
+      continueRead(signal)
       const nextCheckpointStepNo = (await this.segmentDescriptors(roomId))
         .find((segment) => segment.checkpointStepNo > checkpointStepNo)
         ?.checkpointStepNo
@@ -457,9 +504,16 @@ export class ReplayStore {
     }
   }
 
-  async anchor(roomId: string, stepNo: number, expectedHash: string): Promise<Awaited<ReplayAnchorResponse>> {
+  async anchor(
+    roomId: string,
+    stepNo: number,
+    expectedHash: string,
+    { signal }: ReplayReadOptions = {},
+  ): Promise<Awaited<ReplayAnchorResponse>> {
+    continueRead(signal)
     const header = (await this.header(roomId))
     if ('ok' in header) return header
+    continueRead(signal)
     const row = (await this.db.prepare(`
       SELECT checkpoint_step_no, frame_hash
       FROM game_replay_steps
@@ -472,7 +526,7 @@ export class ReplayStore {
         'completed',
       )
     }
-    const segment = (await this.segment(roomId, row.checkpoint_step_no))
+    const segment = (await this.segment(roomId, row.checkpoint_step_no, { signal }))
     if (!segment.ok) {
       return {
         ...segment,

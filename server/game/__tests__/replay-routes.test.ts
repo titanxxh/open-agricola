@@ -1,8 +1,9 @@
 import { createHash, randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { EventEmitter } from 'node:events'
 import { Writable } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { handleReplayRoute, ReplayReadLimiter } from '../../replay-routes.ts'
+import { handleReplayRoute, ReplayBuildGate, ReplayReadLimiter } from '../../replay-routes.ts'
 import type { ReplayStore } from '../replay-store.ts'
 
 import { createTestDatabase } from '../../__tests__/_helpers/postgres'
@@ -23,23 +24,41 @@ const response = (): { captured: CapturedResponse; res: ServerResponse } => {
     headers: {},
     body: Buffer.alloc(0),
   }
-  return {
-    captured,
-    res: {
-      writeHead(status: number, headers: Record<string, string>) {
-        captured.status = status
-        captured.headers = headers
-        return this
-      },
-      end(body?: string | Buffer) {
-        captured.body = Buffer.isBuffer(body)
-          ? body
-          : Buffer.from(body ?? '')
-        return this
-      },
-    } as unknown as ServerResponse,
-  }
+  const res = Object.assign(new EventEmitter(), {
+    writableFinished: false,
+    writeHead(status: number, headers: Record<string, string>) {
+      captured.status = status
+      captured.headers = headers
+      return res
+    },
+    end(body?: string | Buffer) {
+      captured.body = Buffer.isBuffer(body)
+        ? body
+        : Buffer.from(body ?? '')
+      res.writableFinished = true
+      res.emit('close')
+      return res
+    },
+  })
+  return { captured, res: res as unknown as ServerResponse }
 }
+
+const deferred = <T>() => {
+  let resolve!: (value: T) => void
+  const promise = new Promise<T>((done) => { resolve = done })
+  return { promise, resolve }
+}
+
+const segmentResponse = (buildId: string, checkpointStepNo = 0) => ({
+  ok: true,
+  kind: 'replaySegment',
+  apiVersion: 1,
+  roomId: 'room-1',
+  schemaVersion: 1,
+  viewerBuildId: buildId,
+  checkpointStepNo,
+  steps: [],
+})
 
 const streamingResponse = (): {
   captured: CapturedResponse
@@ -127,16 +146,7 @@ describe('public replay routes', () => {
         corruptRanges: [],
         customCards: [],
       })),
-      segment: vi.fn(() => ({
-        ok: true,
-        kind: 'replaySegment',
-        apiVersion: 1,
-        roomId: 'room-1',
-        schemaVersion: 1,
-        viewerBuildId: buildId,
-        checkpointStepNo: 0,
-        steps: [],
-      })),
+      segment: vi.fn(() => segmentResponse(buildId)),
       anchor: vi.fn(() => ({
         ok: false,
         code: 'anchor_mismatch',
@@ -153,15 +163,20 @@ describe('public replay routes', () => {
     await resources.storage.db.close()
   })
 
+  const routeOptions = (overrides: Partial<Parameters<typeof handleReplayRoute>[3]> = {}) => ({
+    resources,
+    limiter: new ReplayReadLimiter(),
+    segmentLimiter: new ReplayReadLimiter(),
+    gate: new ReplayBuildGate(),
+    ...overrides,
+  })
+
   const handle = async (
     req: IncomingMessage,
     limiter = new ReplayReadLimiter(),
   ): Promise<Awaited<CapturedResponse>> => {
     const { captured, res } = response()
-    expect((await handleReplayRoute(req, res, store, {
-      resources,
-      limiter,
-    }))).toBe(true)
+    expect((await handleReplayRoute(req, res, store, routeOptions({ limiter })))).toBe(true)
     return captured
   }
 
@@ -170,10 +185,7 @@ describe('public replay routes', () => {
     limiter = new ReplayReadLimiter(),
   ): Promise<CapturedResponse> => {
     const { captured, res, done } = streamingResponse()
-    expect((await handleReplayRoute(req, res, store, {
-      resources,
-      limiter,
-    }))).toBe(true)
+    expect((await handleReplayRoute(req, res, store, routeOptions({ limiter })))).toBe(true)
     await done
     return captured
   }
@@ -340,5 +352,131 @@ describe('public replay routes', () => {
       code: 'invalid_context_link',
     })
     expect(store.anchor).not.toHaveBeenCalled()
+  })
+
+  it('revalidates segment ETags without changing the public body', async () => {
+    const first = await handle(request('/api/v1/replays/room-1/segments/0'))
+    expect(first.status).toBe(200)
+    expect(JSON.parse(first.body.toString())).toEqual(segmentResponse(buildId))
+    expect(first.headers['Access-Control-Expose-Headers']).toBe('ETag, Retry-After')
+    expect(first.headers).not.toHaveProperty('Retry-After')
+    const second = await handle(request('/api/v1/replays/room-1/segments/0', { 'if-none-match': first.headers.ETag! }))
+    expect(second.status).toBe(304)
+    expect(store.segment).toHaveBeenLastCalledWith('room-1', 0, expect.objectContaining({ maxStepBytes: 8 * 1024 * 1024 }))
+  })
+
+  it('applies a lower per-IP quota to segments and anchors and says when to retry', async () => {
+    const now = 10_000
+    const options = routeOptions({ segmentLimiter: new ReplayReadLimiter(1, () => now) })
+    const run = async (url: string) => {
+      const { captured, res } = response()
+      await handleReplayRoute(request(url), res, store, options)
+      return captured
+    }
+    expect((await run('/api/v1/replays/room-1/segments/0')).status).toBe(200)
+    const limited = await run(`/api/v1/replays/room-1/anchors/1?frame=${'a'.repeat(64)}`)
+    expect(limited.status).toBe(429)
+    expect(limited.headers['Retry-After']).toBe('60')
+    expect(JSON.parse(limited.body.toString())).toMatchObject({ ok: false, code: 'rate_limited' })
+    expect(store.anchor).not.toHaveBeenCalled()
+    expect((await run('/api/v1/replays/room-1/manifest')).status).toBe(200)
+  })
+
+  it('runs a bounded number of builds, queues briefly in order and refuses the overflow', async () => {
+    const pending = [deferred<unknown>(), deferred<unknown>()]
+    const started: number[] = []
+    store.segment = vi.fn((_roomId: string, checkpointStepNo: number) => {
+      started.push(checkpointStepNo)
+      return checkpointStepNo < 2 ? pending[checkpointStepNo]!.promise : segmentResponse(buildId, checkpointStepNo)
+    }) as unknown as ReplayStore['segment']
+    const options = routeOptions({ gate: new ReplayBuildGate({ active: 1, queued: 1, perClient: 5 }) })
+    const run = (checkpointStepNo: number, ip: string) => {
+      const { captured, res } = response()
+      const req = { ...request(`/api/v1/replays/room-1/segments/${checkpointStepNo}`), socket: { remoteAddress: ip } } as IncomingMessage
+      return handleReplayRoute(req, res, store, options).then(() => captured)
+    }
+    const first = run(0, '192.0.2.1')
+    const second = run(1, '192.0.2.2')
+    const refused = await run(2, '192.0.2.3')
+    expect(refused.status).toBe(503)
+    expect(refused.headers['Retry-After']).toBe('2')
+    expect(JSON.parse(refused.body.toString())).toEqual({
+      ok: false,
+      code: 'replay_segment_unavailable',
+      message: 'Replay reads are busy; retry shortly',
+    })
+    expect(started).toEqual([0])
+    pending[0]!.resolve(segmentResponse(buildId, 0))
+    expect((await first).status).toBe(200)
+    await vi.waitFor(() => expect(started).toEqual([0, 1]))
+    pending[1]!.resolve(segmentResponse(buildId, 1))
+    expect((await second).status).toBe(200)
+    expect((await run(3, '192.0.2.3')).status).toBe(200)
+  })
+
+  it('refuses a queued build that waited too long', async () => {
+    vi.useFakeTimers()
+    try {
+      const pending = deferred<unknown>()
+      store.segment = vi.fn(() => pending.promise) as unknown as ReplayStore['segment']
+      const options = routeOptions({ gate: new ReplayBuildGate({ active: 1, queued: 1, perClient: 5, waitMs: 1_000 }) })
+      const first = handleReplayRoute(request('/api/v1/replays/room-1/segments/0'), response().res, store, options)
+      const { captured, res } = response()
+      const queued = handleReplayRoute(request('/api/v1/replays/room-1/segments/1'), res, store, options)
+      await vi.advanceTimersByTimeAsync(1_000)
+      await queued
+      expect(captured.status).toBe(503)
+      expect(store.segment).toHaveBeenCalledTimes(1)
+      pending.resolve(segmentResponse(buildId))
+      await first
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('limits concurrent builds from one client', async () => {
+    const pending = deferred<unknown>()
+    store.segment = vi.fn(() => pending.promise) as unknown as ReplayStore['segment']
+    const options = routeOptions({ gate: new ReplayBuildGate({ active: 4, queued: 4, perClient: 1 }) })
+    const first = handleReplayRoute(request('/api/v1/replays/room-1/segments/0'), response().res, store, options)
+    const { captured, res } = response()
+    await handleReplayRoute(request('/api/v1/replays/room-1/segments/1'), res, store, options)
+    expect(captured.status).toBe(429)
+    expect(captured.headers['Retry-After']).toBe('1')
+    expect(store.segment).toHaveBeenCalledTimes(1)
+    pending.resolve(segmentResponse(buildId))
+    await first
+    const { captured: after, res: afterRes } = response()
+    await handleReplayRoute(request('/api/v1/replays/room-1/segments/1'), afterRes, store, options)
+    expect(after.status).toBe(200)
+  })
+
+  it('stops running and queued builds when the client disconnects', async () => {
+    const pending = deferred<unknown>()
+    let runningSignal: AbortSignal | undefined
+    store.segment = vi.fn((_roomId: string, _checkpointStepNo: number, options: { signal: AbortSignal }) => {
+      runningSignal = options.signal
+      return pending.promise
+    }) as unknown as ReplayStore['segment']
+    const options = routeOptions({ gate: new ReplayBuildGate({ active: 1, queued: 1, perClient: 5 }) })
+    const running = response()
+    const runningDone = handleReplayRoute(request('/api/v1/replays/room-1/segments/0'), running.res, store, options)
+    const queued = response()
+    const queuedDone = handleReplayRoute(request('/api/v1/replays/room-1/segments/1'), queued.res, store, options)
+
+    queued.res.emit('close')
+    await queuedDone
+    expect(queued.captured.status).toBe(0)
+
+    running.res.emit('close')
+    expect(runningSignal?.aborted).toBe(true)
+    pending.resolve(segmentResponse(buildId))
+    await runningDone
+    expect(running.captured.status).toBe(0)
+    expect(store.segment).toHaveBeenCalledTimes(1)
+
+    const next = response()
+    await handleReplayRoute(request('/api/v1/replays/room-1/segments/2'), next.res, store, options)
+    expect(next.captured.status).toBe(200)
   })
 })

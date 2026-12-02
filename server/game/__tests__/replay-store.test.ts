@@ -1,14 +1,14 @@
 import { gzipSync } from 'node:zlib'
 import { createTestDatabase } from '../../__tests__/_helpers/postgres'
 import type { PostgresDatabase } from '../../database/postgres'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   canonicalJson,
   encodeReplayFrame,
   frameHash,
   type JsonValue,
 } from '../replay-codec.ts'
-import { projectReplayParticipantNames, ReplayStore } from '../replay-store.ts'
+import { projectReplayParticipantNames, ReplayReadAbortedError, ReplayStore } from '../replay-store.ts'
 import { createInitialState } from '../../../shared/session/state-bootstrap'
 
 it('clears generated-name provenance when a replay identity replaces the seat name', () => {
@@ -287,6 +287,56 @@ describe('ReplayStore', () => {
     })
     const next = (await store.segment('room-1', 2))
     expect(next.ok).toBe(true)
+  })
+
+  const corruptStepOne = async () => (await db.prepare('UPDATE game_replay_steps SET payload_gzip = ? WHERE room_id = ? AND step_no = 1')
+    .run(Buffer.from('broken'), 'room-1'))
+
+  it('stops expanding a segment as soon as its frames exceed the size bound', async () => {
+    await corruptStepOne()
+    // Step 1 is corrupt, so reaching it would report an integrity failure instead.
+    expect(await store.segment('room-1', 0, { maxStepBytes: 1 })).toEqual({
+      ok: false,
+      code: 'replay_segment_unavailable',
+      lifecycle: 'completed',
+      message: 'Replay response exceeds the public size limit',
+    })
+    expect(await store.segment('room-1', 2, { maxStepBytes: 1_000_000 })).toMatchObject({ ok: true })
+  })
+
+  it('does no database work for a read whose client already left', async () => {
+    const controller = new AbortController()
+    controller.abort()
+    const prepare = vi.spyOn(db, 'prepare')
+    await expect(store.segment('room-1', 0, { signal: controller.signal })).rejects.toBeInstanceOf(ReplayReadAbortedError)
+    await expect(store.manifest('room-1', { signal: controller.signal })).rejects.toBeInstanceOf(ReplayReadAbortedError)
+    await expect(store.anchor('room-1', 1, frameHash(frames[1]), { signal: controller.signal }))
+      .rejects.toBeInstanceOf(ReplayReadAbortedError)
+    expect(prepare).not.toHaveBeenCalled()
+  })
+
+  it('stops between frames once the client leaves', async () => {
+    await corruptStepOne()
+    const controller = new AbortController()
+    const queries: string[] = []
+    const watched = new ReplayStore({
+      prepare: (sql: string) => {
+        queries.push(sql)
+        const statement = db.prepare(sql)
+        return {
+          ...statement,
+          all: async (...values: unknown[]) => {
+            const rows = await statement.all(...values)
+            // Frame 0 decodes synchronously after the participant query; the
+            // abort lands before the store's next turn reaches frame 1.
+            if (sql.includes('game_result_players')) setImmediate(() => controller.abort())
+            return rows
+          },
+        }
+      },
+    } as unknown as PostgresDatabase)
+    await expect(watched.segment('room-1', 0, { signal: controller.signal })).rejects.toBeInstanceOf(ReplayReadAbortedError)
+    expect(queries.at(-1)).toContain('game_result_players')
   })
 
   it('reports missing final rows instead of silently truncating the timeline', async () => {
