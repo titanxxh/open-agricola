@@ -1,4 +1,4 @@
-// @covers operations/deploy.mjs operations/prometheus.mjs operations/compose.prod.yml operations/prometheus/alerts.yml scripts/observability.mjs
+// @covers operations/deploy.mjs operations/prometheus.mjs operations/compose.prod.yml operations/compose.alertmanager.yml operations/prometheus/alerts.yml scripts/observability.mjs
 // The owner entry that ships the operations source to the host is tested in the owner repository; `archive` here
 // reproduces its host side: a git archive with umask 0022, unpacked and deployed under the owner's umask 077.
 import { execFileSync, spawnSync } from 'node:child_process'
@@ -10,7 +10,7 @@ import { afterEach, expect, it } from 'vitest'
 const repository = resolve(import.meta.dirname, '../..')
 const roots: string[] = []
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }) })
-const deploy = (fail: boolean, { archive = false }: { archive?: boolean } = {}) => {
+const deploy = (fail: boolean, { archive = false, email = false }: { archive?: boolean; email?: boolean } = {}) => {
   const root = mkdtempSync(join(tmpdir(), 'oa-operations-'))
   roots.push(root)
   const build = archive ? execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repository, encoding: 'utf8' }).trim() : 'a'.repeat(40)
@@ -19,6 +19,10 @@ const deploy = (fail: boolean, { archive = false }: { archive?: boolean } = {}) 
   const bin = join(root, 'bin')
   mkdirSync(bin)
   mkdirSync(join(game, 'data'), { recursive: true })
+  if (email) {
+    mkdirSync(join(root, 'alertmanager'), { mode: 0o700 })
+    writeFileSync(join(root, 'alertmanager/alertmanager.yml'), 'route: { receiver: oncall }\nreceivers: [{ name: oncall }]\n', { mode: 0o600 })
+  }
   if (!archive) cpSync(join(repository, 'operations'), join(release, 'operations'), { recursive: true, filter: source => !source.includes('node_modules') })
   writeFileSync(join(game, '.env'), 'PUBLIC_API_BASE=https://api.example.invalid\n')
   writeFileSync(join(game, 'data/dependencies.compose.env'), 'DATABASE_URL=postgresql://owner:private@postgres/agricola\nOBSERVABILITY_METRICS_TOKEN=private-scrape-token\n')
@@ -54,6 +58,7 @@ it('publishes only monitoring services, preserves game identity and keeps creden
   const release = join(root, 'releases', build)
   expect(readFileSync(join(release, 'config/prometheus.yml'), 'utf8')).toContain('rule_files:\n  - /etc/prometheus/operations-alerts.yml\n')
   expect(readFileSync(join(release, 'operations/compose.prod.yml'), 'utf8')).toContain('./prometheus/alerts.yml:/etc/prometheus/operations-alerts.yml:ro')
+  expect(readFileSync(join(release, 'config/prometheus.yml'), 'utf8')).not.toContain('alertmanagers:')
   expect(recorded.filter(args => args[0] === 'stop')).toEqual([['stop', 'legacy-prometheus', 'legacy-grafana', 'legacy-node-exporter']])
   expect(recorded.filter(args => args[0] === 'inspect')).toHaveLength(2)
   for (const args of recorded.filter(args => args[0] === 'compose')) {
@@ -62,6 +67,26 @@ it('publishes only monitoring services, preserves game identity and keeps creden
   expect(recorded.some(args => args.includes('container-entry.ts') || args.includes('storage-archive-cli.ts') || args.includes('game-container') && args[0] !== 'inspect')).toBe(false)
   expect(result.stdout + result.stderr).not.toContain('private-scrape-token')
   expect(result.stdout + result.stderr).not.toContain('owner:private')
+})
+
+it('validates the private receiver before replacing monitoring and reloads its configuration', () => {
+  const { root, build, result, recorded } = deploy(false, { email: true })
+  expect(result.status, result.stderr).toBe(0)
+  const release = join(root, 'releases', build)
+  expect(readFileSync(join(release, 'config/prometheus.yml'), 'utf8')).toContain('targets: [alertmanager:9093]')
+  expect(readFileSync(join(release, 'config/runtime.env'), 'utf8')).toContain(join(root, 'alertmanager'))
+  const validate = recorded.findIndex(args => args.includes('check-config'))
+  const stop = recorded.findIndex(args => args[0] === 'stop')
+  const start = recorded.findIndex(args => args.includes('up'))
+  const reload = recorded.findIndex(args => args.includes('http://127.0.0.1:9093/-/reload'))
+  expect(validate).toBeGreaterThanOrEqual(0)
+  expect(stop).toBeGreaterThan(validate)
+  expect(start).toBeGreaterThan(stop)
+  expect(reload).toBeGreaterThan(start)
+  for (const args of recorded.filter(args => args[0] === 'compose')) {
+    expect(args).toContain(join(release, 'operations/compose.alertmanager.yml'))
+  }
+  expect(statSync(join(root, 'game/data/observability/alertmanager')).mode & 0o777).toBe(0o700)
 })
 
 it('restores legacy monitoring when the first independent deployment fails and leaves the version marker absent', () => {

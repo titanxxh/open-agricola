@@ -1004,6 +1004,8 @@ Grafana 关闭预装插件自动更新（`plugins.preinstall_auto_update=false`�
 
 正式站 Prometheus 每 15 秒评估一次[运维规则](../operations/prometheus/alerts.yml)。从监控私网查询 Prometheus 的 `/api/v1/rules`，可查看等待达标和已经触发的告警。本地监控可以只运行一个应用 slot，生成的本地配置不加载这些规则。
 
+要启用邮件投递，owner 在私有运维目录下安装 `alertmanager/alertmanager.yml`，再部署监控。邮件接收器设置 `send_resolved: true`，SMTP 密码从同目录的文件读取。目录权限为 0700，文件权限为 0600。部署工具在替换监控容器前校验接收器配置。Prometheus 通过专用 Docker 网络投递告警。通知历史和静默规则保存在 `data/observability/alertmanager`。
+
 | 告警 | 触发条件 |
 |---|---|
 | `AgricolaTooFewOnlineInstances` | 能发现并抓取的应用 slot 少于 2 个，持续 2 分钟。发现列表为空时按 0 个计算。 |

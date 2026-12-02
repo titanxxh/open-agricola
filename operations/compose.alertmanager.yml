@@ -1,0 +1,23 @@
+services:
+  prometheus:
+    networks: [dependencies, alert-delivery]
+  alertmanager:
+    image: prom/alertmanager:v0.35.1
+    user: "${OBSERVABILITY_UID:-1000}:${OBSERVABILITY_GID:-1000}"
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+      - --cluster.listen-address=
+    volumes:
+      - ${ALERTMANAGER_CONFIG_DIR:?}:/etc/alertmanager:ro
+      - ${OBSERVABILITY_DATA_DIR:?}/alertmanager:/alertmanager
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9093/-/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks: [alert-delivery]
+    read_only: true
+    restart: unless-stopped
+networks:
+  alert-delivery: {}
