@@ -11,6 +11,9 @@ import { testStorageEnvironment } from '../../__tests__/_helpers/objects'
 import { S3ObjectStore } from '../../storage/s3-store'
 import { ResourceStore } from '../../storage/resource-store'
 import { ReplayResources } from '../../storage/replay-resources'
+import { createInitialState } from '../../../shared/session/state-bootstrap'
+import { serializeState } from '../../../shared/session/serialization'
+import type { ReplaySegment } from '../../../shared/contract/protocol/replay'
 
 type CapturedResponse = {
   status: number
@@ -49,7 +52,7 @@ const deferred = <T>() => {
   return { promise, resolve }
 }
 
-const segmentResponse = (buildId: string, checkpointStepNo = 0) => ({
+const segmentResponse = (buildId: string, checkpointStepNo = 0): ReplaySegment => ({
   ok: true,
   kind: 'replaySegment',
   apiVersion: 1,
@@ -362,7 +365,32 @@ describe('public replay routes', () => {
     expect(first.headers).not.toHaveProperty('Retry-After')
     const second = await handle(request('/api/v1/replays/room-1/segments/0', { 'if-none-match': first.headers.ETag! }))
     expect(second.status).toBe(304)
-    expect(store.segment).toHaveBeenLastCalledWith('room-1', 0, expect.objectContaining({ maxStepBytes: 8 * 1024 * 1024 }))
+    expect(store.segment).toHaveBeenLastCalledWith('room-1', 0, expect.objectContaining({ maxStepBytes: 20 * 1024 * 1024 }))
+  })
+
+  it('serves a long archived segment through its exact UTF-8 byte limit and rejects the next byte', async () => {
+    const segment = segmentResponse(buildId, 912)
+    const frame = serializeState(createInitialState(42, { playerCount: 2 }), { actionHooks: undefined })
+    const frameHash = 'a'.repeat(64)
+    segment.steps = Array.from({ length: 16 }, (_, index) => ({
+      stepNo: 912 + index, roomVersion: 912 + index, checkpointStepNo: 912, playerIndex: 0,
+      commandType: 'action', intent: {}, frameHash, createdAt: index,
+      frame: { ...frame, log: [{ key: '木'.repeat(350_000) }] },
+    }))
+    const limit = 20 * 1024 * 1024
+    const padding = limit - Buffer.byteLength(JSON.stringify(segment))
+    const last = segment.steps.at(-1)!
+    last.frame.log[0]!.key += 'x'.repeat(padding)
+    vi.mocked(store.segment).mockResolvedValue(segment)
+    const url = '/api/v1/replays/room-1/segments/912'
+    const accepted = await handle(request(url))
+    expect(accepted.status).toBe(200)
+    expect(accepted.body.byteLength).toBe(limit)
+    expect(accepted.headers.ETag).toBe(`"${createHash('sha256').update(accepted.body).digest('hex')}"`)
+    last.frame.log[0]!.key += 'x'
+    const rejected = await handle(request(url))
+    expect(rejected.status).toBe(503)
+    expect(JSON.parse(rejected.body.toString())).toMatchObject({ code: 'replay_segment_unavailable' })
   })
 
   it('applies a lower per-IP quota to segments and anchors and says when to retry', async () => {

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { isCapturedHistoryRecord } from '../../shared/session/history-streams.ts'
 
@@ -75,6 +76,24 @@ const buildDelta = (
 ): void => {
   if (Object.is(before, after)) return
   if (Array.isArray(before) && Array.isArray(after)) {
+    // The newest log entries are at the front. Undo removes that prefix.
+    // Compare the whole suffix because older frames need not share references.
+    if (path === '/log' && before.length !== after.length) {
+      const [shorter, longer] = before.length < after.length ? [before, after] : [after, before]
+      const offset = longer.length - shorter.length
+      if (shorter.every((item, index) => isDeepStrictEqual(item, longer[offset + index]))) {
+        if (before.length < after.length) {
+          for (let index = 0; index < offset; index += 1) {
+            operations.push({ op: 'add', path: `${path}/${index}`, value: structuredClone(after[index]!) })
+          }
+        } else {
+          for (let index = offset - 1; index >= 0; index -= 1) {
+            operations.push({ op: 'remove', path: `${path}/${index}` })
+          }
+        }
+        return
+      }
+    }
     const sharedLength = Math.min(before.length, after.length)
     for (let index = 0; index < sharedLength; index += 1) {
       buildDelta(before[index]!, after[index]!, `${path}/${index}`, operations)

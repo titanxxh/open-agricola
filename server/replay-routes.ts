@@ -21,6 +21,8 @@ const VIEWER_ROUTE = /^\/replay-viewers\/([a-f0-9]{64})\/(.+)$/
 const ASSET_ROUTE = /^\/replay-assets\/([a-f0-9]{64})$/
 const CONTEXT_ID = /^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/
 const MAX_RESPONSE_BYTES = 8 * 1024 * 1024
+// A retained v1 Segment contains up to sixteen complete Frames.
+const MAX_SEGMENT_BYTES = 20 * 1024 * 1024
 const READ_LIMIT_PER_MINUTE = 240
 /** Segments and Anchors expand whole checkpoint chains; a debounced viewer needs far fewer. */
 export const SEGMENT_READ_LIMIT_PER_MINUTE = 30
@@ -70,7 +72,8 @@ const sendJson = (
 ): void => {
   let status = response.ok ? 200 : statusForCode(response.code)
   let body = JSON.stringify(response)
-  if (Buffer.byteLength(body) > MAX_RESPONSE_BYTES) {
+  const limit = response.ok && response.kind === 'replaySegment' ? MAX_SEGMENT_BYTES : MAX_RESPONSE_BYTES
+  if (Buffer.byteLength(body) > limit) {
     status = 503
     body = JSON.stringify(replayResponseTooLarge())
   }
@@ -401,7 +404,7 @@ export async function handleReplayRoute(
         }
       }
     } else if (segmentMatch) {
-      response = await store.segment(roomId, checkpointStepNo!, { signal, maxStepBytes: MAX_RESPONSE_BYTES })
+      response = await store.segment(roomId, checkpointStepNo!, { signal, maxStepBytes: MAX_SEGMENT_BYTES })
     } else {
       response = await store.anchor(roomId, stepNo!, frameHash, { signal })
     }
