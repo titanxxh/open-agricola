@@ -13,7 +13,7 @@ import { S3ObjectStore, objectHash } from '../storage/s3-store'
 import { ReplayResources } from '../storage/replay-resources'
 import { ReplayStore } from '../game/replay-store'
 import { encodeReplayFrame } from '../game/replay-codec'
-import { handleReplayRoute, ReplayReadLimiter } from '../replay-routes'
+import { handleReplayRoute, ReplayBuildGate, ReplayReadLimiter, SEGMENT_READ_LIMIT_PER_MINUTE } from '../replay-routes'
 import { BROWSER_AUTH_HEADER, BROWSER_AUTH_VERSION } from '../../shared/contract/browser-auth'
 import { PRERELEASE_BUILD_HEADER, PRERELEASE_GENERATION_HEADER } from '../../shared/contract/prerelease-runtime'
 
@@ -60,9 +60,15 @@ beforeEach(async () => {
   frameHash = encoded.frameHash
   await db.prepare("INSERT INTO game_replay_steps(room_id,step_no,room_version,checkpoint_step_no,player_index,command_type,intent_json,payload_kind,payload_gzip,frame_hash,created_at) VALUES ('room-1',0,0,0,NULL,'initial','{}',?,?,?,?)")
     .run(encoded.payloadKind, encoded.payloadGzip, encoded.frameHash, Date.now())
+  const replayOptions = {
+    resources,
+    limiter: new ReplayReadLimiter(),
+    segmentLimiter: new ReplayReadLimiter(SEGMENT_READ_LIMIT_PER_MINUTE),
+    gate: new ReplayBuildGate(),
+  }
   server = createServer((req,res) => { void (async () => {
     if (!await requirePrereleaseRequest(req,res)) return
-    if (await handleReplayRoute(req,res,store,{resources,limiter:new ReplayReadLimiter()})) return
+    if (await handleReplayRoute(req, res, store, replayOptions)) return
     if (await handleBugReportRoute(req,res,reportEncryptionAvailable ? reports : null,{id:'u1',username:'u1',displayName:'One'},false,{db,resources})) return
     res.writeHead(404); res.end()
   })().catch(error => { res.writeHead(500); res.end(String(error)) }) })
