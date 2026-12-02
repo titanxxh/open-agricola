@@ -40,6 +40,11 @@ vi.mock('../connection/ws-server.ts', () => ({
   }),
 }))
 
+vi.mock('../shutdown', async importOriginal => ({
+  ...await importOriginal<typeof import('../shutdown')>(),
+  installShutdownHandlers: () => ({ start: vi.fn(), started: false }),
+}))
+
 vi.mock('../oauth/providers.ts', () => ({
   assertOAuthProvider: (provider: string) => {
     if (provider !== 'github' && provider !== 'google') throw new Error('unsupported oauth provider')
