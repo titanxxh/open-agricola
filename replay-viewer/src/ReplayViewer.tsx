@@ -113,6 +113,8 @@ function ReportedEvidenceViewer({ locale }: { locale: Locale }) {
   )
 }
 
+const SCRUB_SEGMENT_DELAY_MS = 250
+
 function ArchiveReplayViewer({ locale }: { locale: Locale }) {
   const params = new URLSearchParams(window.location.search)
   const roomId = params.get('room') ?? ''
@@ -125,7 +127,7 @@ function ArchiveReplayViewer({ locale }: { locale: Locale }) {
   const [layout, setLayout] = useState<ReplayLayout>(() =>
     resolveLayout(params.get('layout'), window.innerWidth),
   )
-  const [stepNo, setStepNo] = useState(0)
+  const [{ stepNo, fromSlider }, setSelection] = useState({ stepNo: 0, fromSlider: false })
   const [playing, setPlaying] = useState(false)
   const [showScores, setShowScores] = useState(true)
   const [segmentRetry, setSegmentRetry] = useState(0)
@@ -152,7 +154,7 @@ function ArchiveReplayViewer({ locale }: { locale: Locale }) {
         }))
         setManifest(response)
         setPerspective(validPerspective(params.get('perspective'), response))
-        setStepNo(readInitialStep(response))
+        setSelection({ stepNo: readInitialStep(response), fromSlider: false })
       })
       .catch((reason: unknown) => {
         if (reason instanceof DOMException && reason.name === 'AbortError') return
@@ -162,33 +164,45 @@ function ArchiveReplayViewer({ locale }: { locale: Locale }) {
   }, [apiBase, roomId])
 
   const descriptor = manifest ? segmentForStep(manifest, stepNo) : null
+  const scrubStepNo = fromSlider ? stepNo : null
   useEffect(() => {
     if (!descriptor || segments[descriptor.checkpointStepNo]) return
     const controller = new AbortController()
-    fetch(
-      `${apiBase}/api/v1/replays/${encodeURIComponent(roomId)}/segments/${descriptor.checkpointStepNo}`,
-      { credentials: 'omit', signal: controller.signal },
-    )
-      .then(async (result) => await result.json() as ReplaySegmentResponse)
-      .then((response) => {
-        if (!response.ok) {
-          setError(response)
+    const loadSegment = () => {
+      void fetch(
+        `${apiBase}/api/v1/replays/${encodeURIComponent(roomId)}/segments/${descriptor.checkpointStepNo}`,
+        { credentials: 'omit', signal: controller.signal },
+      )
+        .then(async (result) => await result.json() as ReplaySegmentResponse)
+        .then((response) => {
+          if (controller.signal.aborted) return
+          if (!response.ok) {
+            setError(response)
+            setPlaying(false)
+            return
+          }
+          setSegments((current) => ({
+            ...current,
+            [response.checkpointStepNo]: response,
+          }))
+          setError(null)
+        })
+        .catch(() => {
+          if (controller.signal.aborted) return
+          setError({ ok: false, code: 'replay_segment_unavailable', message: 'Replay segment is unavailable' })
           setPlaying(false)
-          return
-        }
-        setSegments((current) => ({
-          ...current,
-          [response.checkpointStepNo]: response,
-        }))
-        setError(null)
-      })
-      .catch((reason: unknown) => {
-        if (reason instanceof DOMException && reason.name === 'AbortError') return
-        setError({ ok: false, code: 'replay_segment_unavailable', message: 'Replay segment is unavailable' })
-        setPlaying(false)
-      })
-    return () => controller.abort()
-  }, [apiBase, descriptor, roomId, segmentRetry, segments])
+        })
+    }
+    if (scrubStepNo === null) {
+      loadSegment()
+      return () => controller.abort()
+    }
+    const timer = window.setTimeout(loadSegment, SCRUB_SEGMENT_DELAY_MS)
+    return () => {
+      window.clearTimeout(timer)
+      controller.abort()
+    }
+  }, [apiBase, descriptor, roomId, scrubStepNo, segmentRetry, segments])
 
   const current = descriptor
     ? segments[descriptor.checkpointStepNo]?.steps.find((step) => step.stepNo === stepNo)
@@ -199,11 +213,11 @@ function ArchiveReplayViewer({ locale }: { locale: Locale }) {
   const canMovePrevious = previousStep?.stepNo === stepNo - 1
   const canMoveNext = nextStep?.stepNo === stepNo + 1
 
-  const selectStep = useCallback((nextStepNo: number) => {
+  const selectStep = useCallback((nextStepNo: number, fromSlider = false) => {
     if (!manifest?.steps.some((step) => step.stepNo === nextStepNo)) return
     if (nextStepNo === stepNo) setSegmentRetry((value) => value + 1)
     setError(null)
-    setStepNo(nextStepNo)
+    setSelection({ stepNo: nextStepNo, fromSlider })
   }, [manifest, stepNo])
   const move = useCallback((delta: number) => {
     if (!manifest) return
@@ -450,7 +464,7 @@ function ArchiveReplayViewer({ locale }: { locale: Locale }) {
           onChange={(event) => {
             const index = Number(event.target.value)
             const step = manifest.steps[index]
-            if (step && step.stepNo - stepNo === index - stepIndex) selectStep(step.stepNo)
+            if (step && step.stepNo - stepNo === index - stepIndex) selectStep(step.stepNo, true)
           }}
         />
         <output>{stepNo} / {manifest.lastStepNo}</output>
