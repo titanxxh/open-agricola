@@ -2,7 +2,7 @@
 import { isArrayBuffer } from 'node:util/types'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { attachReplayBridge, serveReplayBridge } from '../replay-bridge'
-import type { ReplayBridgeContext } from '../../../shared/contract/protocol/replay-bridge'
+import { parseReplayBridgeReply, REPLAY_BRIDGE_MAX_BYTES, type ReplayBridgeContext } from '../../../shared/contract/protocol/replay-bridge'
 import type { ReplayManifest } from '../../../shared/contract/protocol/replay'
 
 const NativeMessageChannel = globalThis.MessageChannel
@@ -53,6 +53,29 @@ describe('authenticated parent replay bridge', () => {
     revoke()
     expect(await closed).toEqual({ type: 'close', nonce: context.nonce })
   })
+  it('transfers a segment larger than 8 MiB and keeps other reads bounded', async () => {
+    const segment = {
+      ok: true, kind: 'replaySegment', roomId: context.roomId, viewerBuildId: context.viewerBuildId,
+      schemaVersion: 1, checkpointStepNo: 0, steps: [],
+    }
+    const padding = ' '.repeat(REPLAY_BRIDGE_MAX_BYTES)
+    const { port, next } = fixture({
+      read: async url => new Response(padding + JSON.stringify(String(url).endsWith('/manifest') ? manifest : segment)),
+    })
+    const received = next()
+    port.postMessage({ type: 'read', nonce: context.nonce, requestId: 'r1', read: { kind: 'segment', checkpointStepNo: 0 } })
+    const message = await received
+    expect(message).toMatchObject({ type: 'data', requestId: 'r1', status: 200 })
+    if (!message || typeof message !== 'object' || !('bytes' in message) || !isArrayBuffer(message.bytes)) throw new Error('missing bytes')
+    // MessageChannel transfers a Node realm buffer into this jsdom test.
+    const reply = { ...message, bytes: new Uint8Array(message.bytes).slice().buffer }
+    expect(parseReplayBridgeReply(reply, () => 'segment')?.type).toBe('data')
+    expect(parseReplayBridgeReply(reply, () => 'manifest')).toBeNull()
+    const denied = next()
+    port.postMessage({ type: 'read', nonce: context.nonce, requestId: 'r2', read: { kind: 'manifest' } })
+    expect(await denied).toMatchObject({ type: 'error', code: 'unavailable' })
+  })
+
   it('rechecks the current server lifecycle before forwarding an initial manifest', async () => {
     const read = vi.fn(async () => new Response(JSON.stringify({ok:false,code:'context_expired'}), {status:410}))
     const {port,next} = fixture({read})
