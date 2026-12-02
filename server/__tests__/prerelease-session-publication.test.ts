@@ -34,9 +34,9 @@ beforeEach(async () => {
     PRERELEASE_IDENTITY_SERVICE_KEY: 'publication-fixture-key-'.repeat(2) })) vi.stubEnv(key, value)
   events = []; betaAccess = true; statusCalls = 0; frames = []
   expiresAt = Date.now() + 86_400_000
-  const state = (): PrereleaseIdentityState => ({ protocolVersion: 1, channel: 'prerelease', targetOrigin: 'https://pre.example.test', generationId: generation,
+  const state = (confirmedAt = Date.now()): PrereleaseIdentityState => ({ protocolVersion: 1, channel: 'prerelease', targetOrigin: 'https://pre.example.test', generationId: generation,
     grantId: 'g'.repeat(43), account: { kind: 'active', subject: { id: 'publication-user', username: 'publication_user', displayName: 'Publication farmer' } },
-    source: { kind: 'active', expiresAt }, grant: { kind: 'active', expiresAt }, betaAccess, confirmedAt: Date.now(), validUntil: Date.now() + 30_000 })
+    source: { kind: 'active', expiresAt }, grant: { kind: 'active', expiresAt }, betaAccess, confirmedAt, validUntil: confirmedAt + 30_000 })
   vi.stubGlobal('fetch', vi.fn(async (input: string | URL | Request) => {
     if (String(input).endsWith('/status')) statusCalls++
     return Response.json({ ok: true, state: state() })

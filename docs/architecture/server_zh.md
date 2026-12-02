@@ -55,8 +55,8 @@ server/game/
 - 开发槽 `dev2`–`dev6` 映射到跨重启保持的永久对局身份；重开或重置会分配新身份，completed、expired 或 removed 的 context 从不复活。开发账号可以持有多个座位，开发恢复需要座位提示或唯一归属的座位；普通 Room 的座位由已认证的归属推导。客户端的 `devMode` 标志不授予任何开发权限。`room_players` 以 `(room_id, player_index)` 存储归属。
 - 候场命令 `setPlayerColor` 只修改发送者自己的座位。已入座和保留座位独占颜色；选择空位颜色时交换两处颜色。`GameSession.updatePlayerColors` 应用颜色变更。Room 队列串行处理竞争请求，checkpoint 把颜色与命令回执一同持久化后再广播；开局后锁定颜色。
 - 普通 Room 等最后到达者发送 `confirmPlayerColor`，持久化的 `colorConfirmationPlayerIndex` 标识该玩家。Step 0 提交后才进入游戏。热座与开发 Room 自动开局，Room 状态是权威。测试见 `room-router.test.ts`、`room-invitations.spec.ts`。
-- `room-queue.ts` 按 Room 串行化授权、规则、异步提交与发布；移动连接会同时占用两个 Room 队列与连接队列。关闭时停止输入、排空已接受的工作并关闭连接池。
-- **分布式 Room**（[ADR 0022](../adr/0022-distributed-room-recovery.md)）：`RoomDirectory` 用租约与单调 epoch 把 Room 绑定到实例；提交与发布都校验 owner 与期望版本。`/api/rooms/locate` 返回由只读 ingress 转发的 `/nodes/<instanceId>/ws` 路由。HTTP 解散请求先认证，再由 `room-http-routing.ts` 转发给 owner；owner 重复准入和创建者检查。`CommandStore` 预留内容指纹，并把回执与 Room 状态转换一同提交；重试返回原回执。`InvalidationStore` 持久记录卡牌 / 用户屏障与实例任务，执行与发布都检查屏障；全部相关实例确认或租约到期后操作才完成。
+- `room-queue.ts` 串行处理 Room 工作。移动连接会占用两个 Room 队列与连接队列。[应用关停](../HOW_TO_DEPLOY_zh.md#应用关停)
+- **分布式 Room** 使用租约与 epoch。提交和发布校验 owner 与版本。`RoomDirectory` 用一条 SQL 按最近确认的租约续租，截止时间 8 秒。Ingress 按 `/api/rooms/locate` 转发。HTTP 解散请求先认证，`room-http-routing.ts` 转给 owner 复核准入和创建者。`CommandStore` 随状态转换提交命令回执。`InvalidationStore` 设置屏障，等全部实例确认或租约到期。[ADR 0022](../adr/0022-distributed-room-recovery.md)
 - **历史与恢复**（[ADR 0021](../adr/0021-room-owned-history-branches-and-recovery-snapshots.md)）：不可变的历史节点与恢复记录是 Room 拥有的行，随 Room transaction 写入。恢复会还原权威会话、撤销历史与暂定检查点，而不解码 Replay payload。查询失败原样向上抛出，供存储重试；只有已读取数据的解码与完整性失败才以 `RoomHistoryCorruptionError` 封闭失败。
 - **快照所有权**：`serializeSessionSnapshot` 只捕获一次权威核心；`state` 与 `frame` 共享不可变值；`rehydrateState` 在规范化之前复制。`RoomCommitter` 持有已捕获的 Frame 与 payload，用于比较与重试。
 - **历史窗口**：视角快照携带最近 20 个完整操作组，带稳定记录 ID、按视角绑定的分支 ID、`projectionHash` 锚点与更早一页的游标。`getHistory` / `historyPage` 使用活动座位授权与完整视角过滤；分支或投影变化时返回 `history_branch_changed` / `history_projection_changed`。读取从不写 Room。HTTP、本地与 debug payload 保持完整。
