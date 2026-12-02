@@ -1014,6 +1014,8 @@ No monitoring service publishes a production host port. Their private dependency
 
 The production Prometheus evaluates [the operations rules](../operations/prometheus/alerts.yml) every 15 seconds. Inspect pending and firing alerts through the private Prometheus `/api/v1/rules` endpoint from the monitoring network. The local stack can run with one application slot, so its generated configuration omits these rules.
 
+To enable email delivery, the owner installs `alertmanager/alertmanager.yml` under the private operations directory and redeploys monitoring. Configure an email receiver with `send_resolved: true` and mount its SMTP password from a file in the same directory. Use mode 0700 for the directory and 0600 for its files. The deployment validates the receiver configuration before replacing monitoring. Prometheus sends alerts to Alertmanager over a dedicated Docker network. Notification history and silences live in `data/observability/alertmanager`.
+
 | Alert | Fires when |
 |---|---|
 | `AgricolaTooFewOnlineInstances` | Fewer than two discovered application slots can be scraped for two minutes. No discovered targets counts as zero. |
