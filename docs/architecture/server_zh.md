@@ -165,7 +165,7 @@ POST   /api/v1/github-app/webhook
 
 公开 Replay 返回版本化 JSON。Segment 校验一条 checkpoint 链，达到大小上限时停止。Anchor 匹配 `stepNo + frameHash`。构建共用实例配额，客户端断开时停止，拒绝时返回 `Retry-After`。Segment 和 Anchor 共用按 IP 的配额。证据和报告按账号限流。
 
-Viewer HTML 复验 CSP，不可变脚本仅允许 'self'。公开 Replay 允许已配置的 API 来源；pre 桥接 Build 允许 blob 图片。`replay-routes.test.ts` 与 `replay-viewer-csp.spec.ts` 覆盖这两种策略。
+Viewer HTML 复验 CSP，脚本限于 'self'。公开 Replay 允许 API 来源，pre 桥接构建允许 blob 图片。测试见 `replay-routes.test.ts` 和 `replay-viewer-csp.spec.ts`。
 
 ## 工坊后端
 
