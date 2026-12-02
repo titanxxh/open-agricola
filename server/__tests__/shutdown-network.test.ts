@@ -182,6 +182,9 @@ it('drains an accepted room write, closes both workers, and reloads the same rec
   const run = await app.start()
   const first = await app.connectRoom('dev2', 0)
   const second = await app.connectRoom('dev2', 1)
+  // A random opening hand can trigger an occupation offer before the first action.
+  const { state: seeded } = await first.peer.mutate({ type: 'newGame', seed: 428029 }, first.state)
+  expect(seeded.payload.state.roundPhase).toBe('work')
   const health = await app.workers()
   const sandbox = await fetch(health[0]!.url + '/api/game/new-sandbox', {
     method: 'POST', headers: { ...browserRequestHeaders, 'Content-Type': 'application/json' }, body: '{}',
@@ -201,16 +204,19 @@ it('drains an accepted room write, closes both workers, and reloads the same rec
   expect(await checkIdle()).toBe(false)
   expect(await checkIdle()).toBe(true)
 
-  const actor = first.state.payload.state.currentPlayerIndex === 0 ? first : second
+  const actor = seeded.payload.state.currentPlayerIndex === 0 ? first : second
   actor.peer.socket.send(JSON.stringify({ type: 'getState', requestId: 'before-drain' }))
   const opening = await actor.peer.wait((event): event is StateUpdateEnvelope =>
     event.type === 'stateUpdate' && event.requestId === 'before-drain')
+  expect(opening.roomId).toBe(seeded.roomId)
   const prepared = await actor.peer.prepare({ type: 'action', spaceId: 'forest' }, opening)
   const entered = relay.hold('INSERT INTO game_replay_steps')
-  actor.peer.socket.send(JSON.stringify(prepared.command))
-  await entered.catch(error => { throw new Error(JSON.stringify(actor.peer.events.filter(event => event.type === 'error')), { cause: error }) })
   const receipt = actor.peer.wait((event): event is Extract<ServerEvent, { type: 'commandReceipt' }> =>
     event.type === 'commandReceipt' && event.requestId === prepared.requestId)
+  actor.peer.socket.send(JSON.stringify(prepared.command))
+  await Promise.race([entered, receipt.then(result => {
+    throw new Error(`Command finished before reaching the replay write: ${JSON.stringify(result)}`)
+  })])
   const finishing = Promise.all([receipt, run.leave()])
   void finishing.catch(() => {})
   try {
@@ -230,7 +236,7 @@ it('drains an accepted room write, closes both workers, and reloads the same rec
   expect(await app.workers()).toEqual([])
 
   const restarted = await app.start()
-  const resumed = await app.connectRoom(actor.state.roomId, actor === first ? 0 : 1)
+  const resumed = await app.connectRoom(opening.roomId, actor === first ? 0 : 1)
   expect(resumed.state.version).toBe(opening.version + 1)
   expect(resumed.state.payload.state.actionSpaces.find(space => space.id === 'forest')?.takenBy).toHaveLength(1)
   resumed.peer.socket.send(JSON.stringify({ type: 'getCommandReceipt', identity: prepared.identity, requestId: 'after-restart' }))
