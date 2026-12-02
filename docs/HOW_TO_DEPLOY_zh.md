@@ -1000,6 +1000,19 @@ Grafana 关闭预装插件自动更新（`plugins.preinstall_auto_update=false`�
 
 所有监控服务都不发布生产主机端口。私有 dependency network 是可信服务器边界，不能另加 Caddy 直连监控服务；公网仅通过应用网关访问 `/ops/`。不挂 Docker socket；Node Exporter 只读挂载 host root，并使用 host PID 可见性。部署账号不是 1000 时设置 `OBSERVABILITY_UID/GID`，确保该账号可读写 `data/observability/{prometheus,grafana}` 并读取 token 文件；应用继续使用 `APP_UID/GID`。
 
+### 正式站告警
+
+正式站 Prometheus 每 15 秒评估一次[运维规则](../operations/prometheus/alerts.yml)。从监控私网查询 Prometheus 的 `/api/v1/rules`，可查看等待达标和已经触发的告警。本地监控可以只运行一个应用 slot，生成的本地配置不加载这些规则。
+
+| 告警 | 触发条件 |
+|---|---|
+| `AgricolaTooFewOnlineInstances` | 能发现并抓取的应用 slot 少于 2 个，持续 2 分钟。发现列表为空时按 0 个计算。 |
+| `AgricolaDatabasePoolWaiting` | 某个应用或 ingress 实例的连接池有等待请求，持续 1 分钟。 |
+| `AgricolaEventLoopHighUtilization` | 某个应用或 ingress 实例的事件循环利用率超过 90%，持续 1 分钟。 |
+| `AgricolaIngressChildProcessMismatch` | ingress 的子进程句柄数大于可抓取的应用 slot 数，持续 2 分钟。检查是否有子进程失去租约或停止服务。 |
+
+在仓库根目录使用运维 Compose 锁定版本的 Prometheus，运行 `promtool check rules operations/prometheus/alerts.yml` 和 `promtool test rules scripts/__tests__/fixtures/operations-alerts.test.yml`。
+
 ### 玩家开局看板
 
 平台运行看板新增 **Open Agricola 玩家开局与对局情况** 入口，UID 为 `open-agricola-players`。通过 `node operations/build-player-dashboard.mjs` 生成已提交的 JSON；加 `--check` 可只检查生成结果。统计窗口包括 UTC+8 今日、滚动 24 小时和滚动 7 天。成熟注册批次包括近 7 天或近 30 天注册、且截至观察时已满 24 小时的账号。

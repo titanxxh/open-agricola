@@ -1010,6 +1010,19 @@ Administrator authentication remains in the game application's `/ops/` gateway. 
 
 No monitoring service publishes a production host port. Their private dependency network is a trusted server boundary; do not add a Caddy route directly to them. Only `/ops/` through the application gateway is public. The services run without a Docker socket; Node Exporter mounts the host root read only and uses host PID visibility for host observations. Configure `OBSERVABILITY_UID/GID` when the deployment account differs from 1000 and ensure `data/observability/{prometheus,grafana}` and the token file are readable/writable by that account. The application still runs as `APP_UID/GID`.
 
+### Production alerts
+
+The production Prometheus evaluates [the operations rules](../operations/prometheus/alerts.yml) every 15 seconds. Inspect pending and firing alerts through the private Prometheus `/api/v1/rules` endpoint from the monitoring network. The local stack can run with one application slot, so its generated configuration omits these rules.
+
+| Alert | Fires when |
+|---|---|
+| `AgricolaTooFewOnlineInstances` | Fewer than two discovered application slots can be scraped for two minutes. No discovered targets counts as zero. |
+| `AgricolaDatabasePoolWaiting` | The pool on an application or ingress instance has waiters for one minute. |
+| `AgricolaEventLoopHighUtilization` | Event loop utilization on an application or ingress instance exceeds 90% for one minute. |
+| `AgricolaIngressChildProcessMismatch` | For two minutes, ingress reports more child process handles than there are scrapeable application slots. Check for a child that has lost its lease or stopped serving. |
+
+Run `promtool check rules operations/prometheus/alerts.yml` and `promtool test rules scripts/__tests__/fixtures/operations-alerts.test.yml` from the repository root with the Prometheus version pinned in the operations Compose file.
+
 ### Player opening dashboard
 
 The platform dashboard links to **Open Agricola 玩家开局与对局情况** (`open-agricola-players`). Rebuild its checked-in JSON with `node operations/build-player-dashboard.mjs`; use `--check` to verify generated output without writing files. The window selector offers the UTC+8 calendar day, rolling 24 hours and rolling seven days. The mature-registration selector offers registrations from the last seven or 30 days, ending at least 24 hours before observation.
