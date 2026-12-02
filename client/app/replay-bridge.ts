@@ -76,7 +76,7 @@ export function serveReplayBridge(port: ReplayBridgePort, context: ReplayBridgeC
       if (!path) throw new Error('denied')
       const response = await fetchData(path, { method: 'GET', credentials: 'include', cache: 'no-store', signal: controller.signal })
       assert()
-      const limit = replayBridgeReadLimit(response.ok ? read.kind : 'manifest')
+      const limit = replayBridgeReadLimit(read.kind, response.status)
       const length = Number(response.headers.get('content-length'))
       if (Number.isFinite(length) && length > limit) throw new Error('unavailable')
       const reader = response.body?.getReader()

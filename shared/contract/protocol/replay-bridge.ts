@@ -27,8 +27,8 @@ export type ReplayBridgeRead =
   | { kind: 'anchor'; stepNo: number; frameHash: string }
   | { kind: 'asset'; hash: string }
   | { kind: 'evidence' }
-export const replayBridgeReadLimit = (kind: ReplayBridgeRead['kind']) =>
-  kind === 'segment' ? REPLAY_SEGMENT_MAX_BYTES : REPLAY_BRIDGE_MAX_BYTES
+export const replayBridgeReadLimit = (kind: ReplayBridgeRead['kind'] | undefined, status: number) =>
+  kind === 'segment' && status === 200 ? REPLAY_SEGMENT_MAX_BYTES : REPLAY_BRIDGE_MAX_BYTES
 export type ReplayBridgeRequest =
   | { type: 'read'; nonce: string; requestId: string; read: ReplayBridgeRead }
   | { type: 'cancel'; nonce: string; requestId: string }
@@ -101,9 +101,10 @@ export function parseReplayBridgeReply(value: unknown, readKind?: (requestId: st
   if (value.type === 'error' && keys(value, ['type', 'nonce', 'requestId', 'code'])
     && (value.code === 'unavailable' || value.code === 'denied' || value.code === 'cancelled')) return { type: 'error', nonce: value.nonce, requestId: value.requestId, code: value.code }
   if (value.type === 'data' && keys(value, ['type', 'nonce', 'requestId', 'bytes', 'contentType', 'status'])
-    && value.bytes instanceof ArrayBuffer && value.bytes.byteLength <= (readKind?.(value.requestId) === 'segment' && value.status === 200 && value.contentType === 'application/json' ? REPLAY_SEGMENT_MAX_BYTES : REPLAY_BRIDGE_MAX_BYTES)
+    && value.bytes instanceof ArrayBuffer
     && typeof value.contentType === 'string' && (value.contentType === 'application/json' || replayBridgeImageType(value.contentType))
-    && step(value.status) && (value.status === 200 || value.status >= 400 && value.status <= 599)) return { type: 'data', nonce: value.nonce, requestId: value.requestId,
+    && step(value.status) && (value.status === 200 || value.status >= 400 && value.status <= 599)
+    && value.bytes.byteLength <= replayBridgeReadLimit(value.contentType === 'application/json' ? readKind?.(value.requestId) : 'asset', value.status)) return { type: 'data', nonce: value.nonce, requestId: value.requestId,
       bytes: value.bytes, contentType: value.contentType, status: value.status }
   return null
 }
