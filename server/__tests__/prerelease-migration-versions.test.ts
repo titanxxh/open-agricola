@@ -11,7 +11,8 @@ const versions = async (target: PostgresDatabase) =>
     .map(row => row.version)
 
 const mainSchema = async (target: PostgresDatabase) => target.prepare(`
-  SELECT to_regclass('web_push_bindings') IS NOT NULL AS web_push,
+  SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = current_schema()
+      AND table_name = 'web_push_bindings') AS web_push,
     EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema()
       AND table_name = 'rooms' AND column_name = 'card_edition') AS card_edition
 `).get<{ web_push: boolean; card_edition: boolean }>()
