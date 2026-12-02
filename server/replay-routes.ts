@@ -11,7 +11,7 @@ import type {
 import { ReplayResources, validViewerPath } from './storage/replay-resources'
 import { ResourceIntegrityError } from './storage/resource-store'
 import { objectHash } from './storage/s3-store'
-import { ReplayStore } from './game/replay-store.ts'
+import { ReplayReadAbortedError, replayResponseTooLarge, ReplayStore } from './game/replay-store.ts'
 import { getRequestOrigin } from './http-origin'
 
 const MANIFEST_ROUTE = /^\/api\/v1\/replays\/([^/]+)\/manifest$/
@@ -22,6 +22,9 @@ const ASSET_ROUTE = /^\/replay-assets\/([a-f0-9]{64})$/
 const CONTEXT_ID = /^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/
 const MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 const READ_LIMIT_PER_MINUTE = 240
+/** Segments and Anchors expand whole checkpoint chains; a debounced viewer needs far fewer. */
+export const SEGMENT_READ_LIMIT_PER_MINUTE = 30
+const BUSY_RETRY_AFTER_SECONDS = 2
 type ReplayResponse = ReplayManifestResponse | ReplaySegmentResponse | ReplayAnchorResponse
 
 const statusForCode = (code: GameContextErrorCode): number => {
@@ -52,7 +55,7 @@ const publicHeaders = (contentType: string, cacheControl: string): Record<string
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET,OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type',
-  'Access-Control-Expose-Headers': 'ETag',
+  'Access-Control-Expose-Headers': 'ETag, Retry-After',
   'Cache-Control': cacheControl,
   'Content-Type': contentType,
   'Cross-Origin-Resource-Policy': 'cross-origin',
@@ -63,19 +66,16 @@ const sendJson = (
   req: IncomingMessage,
   res: ServerResponse,
   response: ReplayResponse,
+  retryAfterSeconds?: number,
 ): void => {
   let status = response.ok ? 200 : statusForCode(response.code)
   let body = JSON.stringify(response)
   if (Buffer.byteLength(body) > MAX_RESPONSE_BYTES) {
     status = 503
-    body = JSON.stringify({
-      ok: false,
-      code: 'replay_segment_unavailable',
-      lifecycle: 'completed',
-      message: 'Replay response exceeds the public size limit',
-    })
+    body = JSON.stringify(replayResponseTooLarge())
   }
   const headers = publicHeaders('application/json; charset=utf-8', 'no-cache')
+  if (retryAfterSeconds !== undefined) headers['Retry-After'] = String(retryAfterSeconds)
   if (status === 200) {
     const etag = `"${createHash('sha256').update(body).digest('hex')}"`
     headers.ETag = etag
@@ -125,7 +125,12 @@ export class ReplayReadLimiter {
   }
 
   allow(ip: string): boolean {
-    if (process.env.DISABLE_RATE_LIMIT === '1') return true
+    return this.check(ip) === null
+  }
+
+  /** Counts one read; returns null when allowed, otherwise seconds until the window resets. */
+  check(ip: string): number | null {
+    if (process.env.DISABLE_RATE_LIMIT === '1') return null
     const now = this.now()
     if (now >= this.nextCleanupAt) {
       for (const [key, entry] of this.reads) {
@@ -136,11 +141,94 @@ export class ReplayReadLimiter {
     const current = this.reads.get(ip)
     if (!current || current.resetAt <= now) {
       this.reads.set(ip, { count: 1, resetAt: now + 60_000 })
-      return true
+      return null
     }
     current.count += 1
-    return current.count <= this.max
+    return current.count <= this.max ? null : Math.max(1, Math.ceil((current.resetAt - now) / 1000))
   }
+}
+
+type GateRefusal = 'busy' | 'client_busy' | 'aborted'
+type GateWaiter = { grant: () => void }
+
+/**
+ * Per-instance admission for expensive Replay reads (manifest, Segment,
+ * Anchor). Building them is CPU-bound on the shared event loop, so a few run
+ * at a time; a short FIFO queue absorbs bursts and anything beyond it is
+ * refused immediately instead of piling onto the database pool (#2110).
+ */
+export class ReplayBuildGate {
+  private active = 0
+  private readonly queue: GateWaiter[] = []
+  private readonly perClient = new Map<string, number>()
+  private readonly limits: { active: number; queued: number; perClient: number; waitMs: number }
+
+  constructor(limits: Partial<ReplayBuildGate['limits']> = {}) {
+    this.limits = { active: 2, queued: 8, perClient: 2, waitMs: 5_000, ...limits }
+  }
+
+  async acquire(client: string, signal: AbortSignal): Promise<{ release: () => void } | GateRefusal> {
+    if (signal.aborted) return 'aborted'
+    if ((this.perClient.get(client) ?? 0) >= this.limits.perClient) return 'client_busy'
+    if (this.active >= this.limits.active || this.queue.length > 0) {
+      if (this.queue.length >= this.limits.queued) return 'busy'
+      this.hold(client)
+      const outcome = await new Promise<'granted' | 'busy' | 'aborted'>((resolve) => {
+        const settle = (value: 'granted' | 'busy' | 'aborted') => {
+          clearTimeout(timer)
+          signal.removeEventListener('abort', onAbort)
+          const index = this.queue.indexOf(waiter)
+          if (index >= 0) this.queue.splice(index, 1)
+          resolve(value)
+        }
+        const waiter: GateWaiter = { grant: () => settle('granted') }
+        const onAbort = () => settle('aborted')
+        const timer = setTimeout(() => settle('busy'), this.limits.waitMs)
+        signal.addEventListener('abort', onAbort, { once: true })
+        this.queue.push(waiter)
+      })
+      if (outcome !== 'granted') {
+        this.drop(client)
+        return outcome
+      }
+    } else {
+      this.active += 1
+      this.hold(client)
+    }
+    let released = false
+    return {
+      release: () => {
+        if (released) return
+        released = true
+        this.drop(client)
+        const next = this.queue[0]
+        // The slot passes straight to the next waiter, so `active` is unchanged.
+        if (next) next.grant()
+        else this.active -= 1
+      },
+    }
+  }
+
+  private hold(client: string): void {
+    this.perClient.set(client, (this.perClient.get(client) ?? 0) + 1)
+  }
+
+  private drop(client: string): void {
+    const count = (this.perClient.get(client) ?? 0) - 1
+    if (count > 0) this.perClient.set(client, count)
+    else this.perClient.delete(client)
+  }
+}
+
+/** Aborts when the client disconnects before the response finished. */
+const abortWhenClosed = (res: ServerResponse): AbortSignal => {
+  const controller = new AbortController()
+  const abortBeforeFinish = () => {
+    if (!res.writableFinished) controller.abort()
+  }
+  if (res.destroyed) abortBeforeFinish()
+  else res.once('close', abortBeforeFinish)
+  return controller.signal
 }
 
 const mimeType = (path: string): string => {
@@ -221,6 +309,9 @@ export async function handleReplayRoute(
   options: {
     resources: ReplayResources
     limiter: ReplayReadLimiter
+    /** Additional per-IP quota for Segments and Anchors. */
+    segmentLimiter: ReplayReadLimiter
+    gate: ReplayBuildGate
   },
 ): Promise<Awaited<boolean>> {
   if (req.method !== 'GET' || !req.url) return false
@@ -237,12 +328,15 @@ export async function handleReplayRoute(
     && !segmentMatch
     && !anchorMatch
   ) return false
-  if (!options.limiter.allow(clientIp(req))) {
+  const ip = clientIp(req)
+  const retryAfter = options.limiter.check(ip)
+    ?? (segmentMatch || anchorMatch ? options.segmentLimiter.check(ip) : null)
+  if (retryAfter !== null) {
     sendJson(req, res, {
       ok: false,
       code: 'rate_limited',
       message: 'Too many replay requests',
-    })
+    }, retryAfter)
     return true
   }
   if (viewerMatch) {
@@ -267,42 +361,56 @@ export async function handleReplayRoute(
   }
   const match = manifestMatch ?? segmentMatch ?? anchorMatch
   const roomId = decodeRoomId(match![1]!)
-  if (!roomId) {
-    sendInvalidLink(req, res)
-    return true
-  }
-  if (manifestMatch) {
-    const response = (await store.manifest(roomId))
-    if (
-      response.ok
-      && !await options.resources.viewer(response.viewerBuildId)
-    ) {
-      sendJson(req, res, {
-        ok: false,
-        code: 'viewer_unavailable',
-        lifecycle: 'completed',
-        message: 'Replay viewer is unavailable',
-      })
-      return true
-    }
-    sendJson(req, res, response)
-    return true
-  }
-  if (segmentMatch) {
-    const checkpointStepNo = parseStepNo(segmentMatch[2]!)
-    if (checkpointStepNo === null) {
-      sendInvalidLink(req, res)
-      return true
-    }
-    sendJson(req, res, (await store.segment(roomId, checkpointStepNo)))
-    return true
-  }
-  const stepNo = parseStepNo(anchorMatch![2]!)
+  const checkpointStepNo = segmentMatch ? parseStepNo(segmentMatch[2]!) : null
+  const stepNo = anchorMatch ? parseStepNo(anchorMatch[2]!) : null
   const frameHash = url.searchParams.get('frame') ?? ''
-  if (stepNo === null || !/^[a-f0-9]{64}$/.test(frameHash)) {
+  if (
+    !roomId
+    || (segmentMatch && checkpointStepNo === null)
+    || (anchorMatch && (stepNo === null || !/^[a-f0-9]{64}$/.test(frameHash)))
+  ) {
     sendInvalidLink(req, res)
     return true
   }
-  sendJson(req, res, (await store.anchor(roomId, stepNo, frameHash)))
+  const signal = abortWhenClosed(res)
+  const admission = await options.gate.acquire(ip, signal)
+  if (admission === 'aborted') return true
+  if (admission === 'client_busy') {
+    sendJson(req, res, { ok: false, code: 'rate_limited', message: 'Too many replay requests' }, 1)
+    return true
+  }
+  if (admission === 'busy') {
+    sendJson(req, res, {
+      ok: false,
+      code: 'replay_segment_unavailable',
+      message: 'Replay reads are busy; retry shortly',
+    }, BUSY_RETRY_AFTER_SECONDS)
+    return true
+  }
+  try {
+    let response: ReplayResponse
+    if (manifestMatch) {
+      response = await store.manifest(roomId, { signal })
+      if (signal.aborted) return true
+      if (response.ok && !await options.resources.viewer(response.viewerBuildId)) {
+        response = {
+          ok: false,
+          code: 'viewer_unavailable',
+          lifecycle: 'completed',
+          message: 'Replay viewer is unavailable',
+        }
+      }
+    } else if (segmentMatch) {
+      response = await store.segment(roomId, checkpointStepNo!, { signal, maxStepBytes: MAX_RESPONSE_BYTES })
+    } else {
+      response = await store.anchor(roomId, stepNo!, frameHash, { signal })
+    }
+    if (signal.aborted) return true
+    sendJson(req, res, response)
+  } catch (error) {
+    if (!(error instanceof ReplayReadAbortedError)) throw error
+  } finally {
+    admission.release()
+  }
   return true
 }
