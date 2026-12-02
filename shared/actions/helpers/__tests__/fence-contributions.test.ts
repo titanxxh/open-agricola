@@ -32,6 +32,8 @@ describe('settleFenceContributions with a card-held fallback', () => {
 
   it('takes no fallback for builds that do not allow it', () => {
     expect(settleFenceContributions(ashTreesOwner(5), undefined, 3, 1)).toEqual({ supplyUsage: [], costAttribution: [] })
+    expect(settleFenceContributions(ashTreesOwner(5), { targetFarmPlayerId: 'p3' }, 3, 1, 0))
+      .toEqual({ supplyUsage: [], costAttribution: [] })
   })
 
   it('never takes more than the card holds beyond its reservation', () => {
