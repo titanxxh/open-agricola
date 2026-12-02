@@ -6,7 +6,6 @@ import { describe, expect, it } from 'vitest'
 import { getRegisteredCardListeners, executeCardListener } from '../card-listeners'
 import { getCardEffect } from '../card-effects'
 import { specialEffectAction } from '../../actions/effects/special-effect'
-import { ActionHookRegistry } from '../../actions/hooks'
 import type { ActionFlow, ActionSpace, GameState, PlayerState } from '../../contract/types'
 import { setFencesForTest } from './__fixtures__/fence'
 
@@ -128,40 +127,24 @@ describe('E074_AshTrees', () => {
     })
   })
 
-  it('marks fence action doable with stored fences even without wood', () => {
-    const listener = findListener('E74-ash-trees-isdoable-fence')
+  it('offers its stored fences as a free fallback supply, also without wood', () => {
     const player = createPlayer()
     player.resources.wood = 0
-
-    const result = executeCardListener(listener!, {
-      actionHooks: new ActionHookRegistry(),
-      state: createState(player),
-      player,
-      space: createSpace('fence'),
-      actionId: 'fence',
-      phase: 'isDoable',
-      doable: false,
-    } as unknown as CardListenerContext)
-
-    expect(result?.doable).toBe(true)
+    const stored = player.cardStates.E074_AshTrees?.counters?.fences ?? 0
+    expect(stored).toBeGreaterThan(0)
+    expect(getCardEffect('E074_AshTrees')?.getRuleContributions?.(player)).toEqual({
+      reservedSupply: { fence: stored },
+      fallbackFenceSupply: { counterKey: 'fences', count: stored },
+    })
   })
 
-  it('does not create card state while probing isDoable or before-fence', () => {
-    const isDoable = findListener('E74-ash-trees-isdoable-fence')
+  it('does not create card state while probing before-fence', () => {
     const beforeFence = findListener('E74-ash-trees-before-fence')
     const player = createPlayer()
     delete player.cardStates.E074_AshTrees
     const state = createState(player)
     const before = JSON.stringify(player.cardStates)
 
-    const isDoableResult = executeCardListener(isDoable!, {
-      state,
-      player,
-      space: createSpace('fence'),
-      actionId: 'fence',
-      phase: 'isDoable',
-      doable: false,
-    } as unknown as CardListenerContext)
     const beforeResult = executeCardListener(beforeFence!, {
       state,
       player,
@@ -170,7 +153,6 @@ describe('E074_AshTrees', () => {
       phase: 'before',
     } as unknown as CardListenerContext)
 
-    expect(isDoableResult).toBeUndefined()
     expect(beforeResult).toBeUndefined()
     expect(JSON.stringify(player.cardStates)).toBe(before)
   })

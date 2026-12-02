@@ -1,4 +1,5 @@
 import type { ActionCostAttribution, PlayerState } from '../../contract/types'
+import { getCardFallbackFenceSupplies } from '../../cards/card-rule-contributions'
 
 export type FenceCostDiscount = { sourceCard: string; fenceCount: number }
 export type FenceSupplyReservation = { sourceCard: string; counterKey: string; selectedCount: number }
@@ -30,6 +31,35 @@ export const readFenceSupplyReservations = (
 export const selectedFenceSupplyCount = (player: PlayerState, context?: Record<string, unknown>): number =>
   readFenceSupplyReservations(player, context).reduce((sum, entry) => sum + entry.selectedCount, 0)
 
+/** Card-held fences an own build may still take once the ordinary supply runs out, net of this build's reservations. */
+export const readFenceSupplyFallbacks = (
+  player: PlayerState,
+  context?: Record<string, unknown>,
+): { sourceCard: string; counterKey: string; availableCount: number }[] => {
+  const reservations = readFenceSupplyReservations(player, context)
+  return getCardFallbackFenceSupplies(player).flatMap(({ cardId, counterKey, count }) => {
+    const reserved = reservations
+      .filter((entry) => entry.sourceCard === cardId && entry.counterKey === counterKey)
+      .reduce((sum, entry) => sum + entry.selectedCount, 0)
+    const availableCount = Math.max(0, count - reserved)
+    return availableCount > 0 ? [{ sourceCard: cardId, counterKey, availableCount }] : []
+  })
+}
+
+export const fallbackFenceSupplyCount = (player: PlayerState, context?: Record<string, unknown>): number =>
+  readFenceSupplyFallbacks(player, context).reduce((sum, entry) => sum + entry.availableCount, 0)
+
+/** New ordinary fences the fallback supplies: reservations go first, then the ordinary supply. */
+export const fallbackFenceUseCount = (
+  player: PlayerState,
+  context: Record<string, unknown> | undefined,
+  ordinaryFenceCount: number,
+  ordinaryReserve: number,
+): number => Math.min(
+  fallbackFenceSupplyCount(player, context),
+  Math.max(0, ordinaryFenceCount - selectedFenceSupplyCount(player, context) - ordinaryReserve),
+)
+
 export const fenceCostDiscountCount = (context?: Record<string, unknown>): number =>
   readFenceCostDiscounts(context).reduce((sum, entry) => sum + entry.fenceCount, 0)
 
@@ -38,6 +68,8 @@ export const settleFenceContributions = (
   context: Record<string, unknown> | undefined,
   ordinaryFenceCount: number,
   woodPerFence: number,
+  /** The own ordinary supply before this build; omitted for builds that may not take card-held fallbacks. */
+  ordinaryReserve?: number,
 ): { supplyUsage: FenceSupplyUsage[]; costAttribution: ActionCostAttribution[] } => {
   let remaining = ordinaryFenceCount
   const costAttribution: ActionCostAttribution[] = []
@@ -47,6 +79,15 @@ export const settleFenceContributions = (
     if (usedCount > 0) costAttribution.push({ sourceCard: entry.sourceCard, costs: { wood: -usedCount * woodPerFence } })
     return { sourceCard: entry.sourceCard, counterKey: entry.counterKey, usedCount }
   })
+  let fallbackNeeded = ordinaryReserve === undefined ? 0 : Math.max(0, remaining - ordinaryReserve)
+  for (const fallback of ordinaryReserve === undefined ? [] : readFenceSupplyFallbacks(player, context)) {
+    const usedCount = Math.min(fallbackNeeded, fallback.availableCount)
+    if (usedCount <= 0) continue
+    fallbackNeeded -= usedCount
+    remaining -= usedCount
+    costAttribution.push({ sourceCard: fallback.sourceCard, costs: { wood: -usedCount * woodPerFence } })
+    supplyUsage.push({ sourceCard: fallback.sourceCard, counterKey: fallback.counterKey, usedCount })
+  }
   for (const discount of readFenceCostDiscounts(context)) {
     const used = Math.min(remaining, discount.fenceCount)
     remaining -= used

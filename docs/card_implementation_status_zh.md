@@ -48,7 +48,7 @@ B072 把种在牧场里的作物单独存储。当前主线中，同一玩家往
 | Candidate Closure：optional 分支候选集是参考实现单一 topo 序产物的合法超集；solver 层支配剪枝（ADR 0004）后玩家可选集合与参考实现 optimal 集一致，单选项 auto-resolve；卡牌提供的虚拟支付资源以自身 key 进入 `resourcesPaid`，与玩家库存资源不互相支配 | 全部 card-purchase / unit-trade cost 修改卡；B155 这类行动格支付资源 |
 | Candidate Closure：等价候选行（同 resources + originalFeeIndex、仅 sources 不同）只保留一条代表行（sources 最少 → key 字典序，ADR 0004）；玩家不再看到仅归因不同的重复支付选项，未选中链的卡不进该选项 hover 归因 | 全部 card-purchase cost 修改卡（C95/E109 fixed-price 双子、A75/D117 bypass 链等） |
 | B104 沿用系统 exchange 默认窗口，有意移除原独立入口的计分前机会；收获配方继续可用。 | `B104_SheepWalker` |
-| OA 保留明确选择卡上围栏数量。跳过后普通库存不足时拒绝提交，不自动补用卡上库存。选中的实体独立于 B015 折扣：选四建四扣四，选五建四也只扣四。 | `E074_AshTrees` |
+| 从卡上选中的围栏独立于 B015 折扣：选四建四扣四，选五建四也只扣四。 | `E074_AshTrees` |
 | 没有相反作物种子时，不可执行的可选播种分支自动跳过，不显示拒绝提示。 | `E070_CropRotationField` |
 | 可选 Moor Balance Rules 对以下八张卡采用已选定的参考行为，默认关闭。两种模式共用统一农场 used 与卡牌身份；范围和成对预期见 [#1449](https://github.com/titanxxh/open-agricola/issues/1449)。 | `A033_BigCountry`, `B132_EstateMaster`, `A133_Braggart`, `B153_Housemaster`, `A031_DebtSecurity`, `A101_CookeryOutfitter`, `D030_ArtisanDistrict`, `E098_Prodigy` |
 | 维护者保留按当前编写的积累格牌文匹配，不采用参考实现的历史目标名单。 | `B100_Clutterer` |

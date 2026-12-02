@@ -74,6 +74,14 @@ describe('B002_MiniPasture admission', () => {
       ]
       player.rooms = player.roomTiles.length
     }],
+    ['the only fences left are the three Fence Dealer withholds', (state: GameState) => {
+      const player = state.players[0]!
+      // Eight fences consumed for good and four built leave three, all withheld: (2,3) needs three new fences.
+      player.occupationPlayed = ['CWM021_FenceDealer']
+      player.supplyTokensConsumed = { fence: 8 }
+      player.pastures = [{ id: 'old', tiles: [{ row: 2, col: 4 }], animalType: null, animalCount: 0 }]
+      player.fenceSegments = ownFences(player, ['H-2-4', 'H-3-4', 'V-2-4', 'V-2-5'])
+    }],
   ])('is not offered when %s, and stays in hand with the food unpaid', (_label, configure) => {
     const session = setup(configure)
     const offered = offeredMinors(session)
@@ -112,17 +120,62 @@ describe('B002_MiniPasture admission', () => {
     expect(undone.state.players[1]!.minorHand).not.toContain(CARD)
   })
 
-  it('counts fences held on cards, such as Ash Trees, as available', () => {
-    const session = setup((state) => {
-      const player = state.players[0]!
-      player.minorPlayed = ['E074_AshTrees']
-      player.cardStates = { E074_AshTrees: { counters: { fences: 5 } } }
-      // One six-space pasture over rows 0-1, columns 2-4 from 10 fences; the other 5 sit on Ash Trees.
-      player.pastures = [{
-        id: 'big', tiles: [0, 1].flatMap((row) => [2, 3, 4].map((col) => ({ row, col }))), animalType: null, animalCount: 0,
-      }]
-      player.fenceSegments = ownFences(player, ['H-0-2', 'H-0-3', 'H-0-4', 'H-2-2', 'H-2-3', 'H-2-4', 'V-0-2', 'V-1-2', 'V-0-5', 'V-1-5'])
-    })
+  // One six-space pasture over rows 0-1, columns 2-4 from 10 fences; the other 5 sit on Ash Trees,
+  // so the ordinary supply is empty and (2,4) needs H-3-4, V-2-4 and V-2-5 from the card.
+  const ashTreesHoldTheRest = (stored: number) => (state: GameState) => {
+    const player = state.players[0]!
+    player.minorPlayed = ['E074_AshTrees']
+    player.cardStates = { E074_AshTrees: { counters: { fences: stored } } }
+    player.pastures = [{
+      id: 'big', tiles: [0, 1].flatMap((row) => [2, 3, 4].map((col) => ({ row, col }))), animalType: null, animalCount: 0,
+    }]
+    player.fenceSegments = ownFences(player, ['H-0-2', 'H-0-3', 'H-0-4', 'H-2-2', 'H-2-3', 'H-2-4', 'V-0-2', 'V-1-2', 'V-0-5', 'V-1-5'])
+  }
+  const cornerEdges = ['H-3-4', 'V-2-4', 'V-2-5']
+
+  it.each([
+    ['skips the Ash Trees choice', () => '__skip__'],
+    ['takes one fence from Ash Trees', (options: string[]) => options[0]!],
+  ])('fences with the fences held on Ash Trees when the player %s', (_label, pick) => {
+    const session = setup(ashTreesHoldTheRest(5))
     expect(offeredMinors(session)).toContain(CARD)
+    const bought = session.resolveChoice(0, CARD)
+    expect(bought.ok, bought.error).toBe(true)
+    expect(bought.interaction).toMatchObject({ stateId: 'wait', sourceCard: 'E074_AshTrees', request: { kind: 'choice' } })
+    const [owner, left] = bought.state.players
+    expect(owner!.resources.food).toBe(0)
+    expect(owner!.minorHand).not.toContain(CARD)
+    expect(left!.minorHand).toContain(CARD)
+
+    const options = sessionOptions(bought).map((option) => option.value)
+    expect(options).toContain('__skip__')
+    const chosen = session.resolveChoice(0, pick(options.filter((value) => value !== '__skip__')))
+    expect(chosen.ok, chosen.error).toBe(true)
+    expect(chosen.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'farm-select' } })
+    const requestKey = chosen.interaction.stateId === 'wait' ? chosen.interaction.requestKey : ''
+    expect(session.quoteFenceSelection(0, requestKey, { edges: cornerEdges })).toMatchObject({ woodCost: 0, valid: true })
+
+    const fenced = session.commitSelectionChoice(0, { edges: cornerEdges })
+    expect(fenced.ok, fenced.error).toBe(true)
+    const player = fenced.state.players[0]!
+    expect(player.pastures).toHaveLength(2)
+    expect(player.pastures).toEqual(expect.arrayContaining([expect.objectContaining({ tiles: [{ row: 2, col: 4 }] })]))
+    expect(player.cardStates.E074_AshTrees?.counters?.fences).toBe(2)
+    expect(player.resources.wood).toBe(0)
+  })
+
+  it('is not offered when the ordinary supply and Ash Trees together cannot close the space', () => {
+    // Two fences on the card and three consumed for good: the ordinary supply is empty and only two fences remain.
+    const session = setup((state) => {
+      ashTreesHoldTheRest(2)(state)
+      state.players[0]!.supplyTokensConsumed = { fence: 3 }
+    })
+    const offered = offeredMinors(session)
+    expect(offered).toEqual(expect.arrayContaining([OTHER_MINOR, THIRD_MINOR]))
+    expect(offered).not.toContain(CARD)
+    const owner = session.getState().state.players[0]!
+    expect(owner.minorHand).toContain(CARD)
+    expect(owner.resources.food).toBe(2)
+    expect(owner.cardStates.E074_AshTrees?.counters?.fences).toBe(2)
   })
 })

@@ -3,29 +3,11 @@ import type { CardListenerRegistration, CardListenerContext } from '../card-list
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { writeCardInfobox, initCardState } from '../helpers/card-state'
 import { getLogicalFields } from '../helpers/card-field'
-import { canStartFencing } from '../../actions/effects/fencing'
 import { getOwnOrdinaryFenceReserveCount } from '../../domain/supply-tokens'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'E074_AshTrees'
 const MAX_FREE_FENCES = 5
-
-const isDoableListener: CardListenerRegistration = {
-  id: 'E74-ash-trees-isdoable-fence',
-  cardIds: [CARD_ID],
-  phases: ['isDoable' as ActionHookPhase],
-  actions: ['fence'],
-  handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (context.doable) return
-    if (context.actionContext?.skipBeforeTriggers === true) return
-    const stored = context.player.cardStates?.[CARD_ID]?.counters?.fences ?? 0
-    if (stored <= 0) return
-    return { doable: canStartFencing(context.actionHooks, context.state, context.player, undefined, {
-      ...context.actionContext,
-      fenceSupplyReservations: { [CARD_ID]: { counterKey: 'fences', selectedCount: stored } },
-    }) }
-  },
-}
 
 const beforeFenceListener: CardListenerRegistration = {
   id: 'E74-ash-trees-before-fence',
@@ -80,10 +62,14 @@ const afterFenceListener: CardListenerRegistration = {
 
 const cardImpl = {
   prerequisiteCheck: (player) => getLogicalFields(player).filter(field => field.stacks.length > 0).length >= 2,
-  listeners: [isDoableListener, beforeFenceListener, afterFenceListener],
+  listeners: [beforeFenceListener, afterFenceListener],
   effect: {
   id: CARD_ID,
-  getRuleContributions: (player) => ({ reservedSupply: { fence: player.cardStates?.[CARD_ID]?.counters?.fences ?? 0 } }),
+  getRuleContributions: (player) => {
+    const stored = player.cardStates?.[CARD_ID]?.counters?.fences ?? 0
+    // Fences not chosen in `before` are still taken, free, once the ordinary supply runs out.
+    return { reservedSupply: { fence: stored }, fallbackFenceSupply: { counterKey: 'fences', count: stored } }
+  },
   onBuy: (_state, player) => {
     const initial = Math.min(MAX_FREE_FENCES, getOwnOrdinaryFenceReserveCount(player))
     const counters = initCardState(player, CARD_ID)

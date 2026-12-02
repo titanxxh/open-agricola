@@ -63,6 +63,8 @@ import { recordActionCostAttribution, resolveActionCostAttribution } from '../..
 import {
   selectedFenceSupplyCount,
   fenceCostDiscountCount,
+  fallbackFenceSupplyCount,
+  fallbackFenceUseCount,
   settleFenceContributions,
 } from '../helpers/fence-contributions'
 import { isThroughTheSeasonsSeason } from '../../seasons/rules'
@@ -240,6 +242,7 @@ const sourceOrdinaryCapacity = (
   player: PlayerState,
   policy: FenceActionPolicy,
   selectedSupplyFences: number,
+  fallbackSupplyFences: number,
 ): number => {
   if (isBorrowedFenceSourcePolicy(policy.sourcePolicy)) {
     return borrowedFenceDonorCapTotal(policy.sourcePolicy)
@@ -249,9 +252,13 @@ const sourceOrdinaryCapacity = (
     getOwnOrdinaryFenceBuildLimit(player) - getOwnOrdinaryFenceCount(player),
   )
   const availableOrdinaryFenceTokens =
-    getOwnOrdinaryFenceReserveCount(player) + selectedSupplyFences
+    getOwnOrdinaryFenceReserveCount(player) + selectedSupplyFences + fallbackSupplyFences
   return Math.min(remainingBuildCapacity, availableOrdinaryFenceTokens)
 }
+
+/** The own ordinary supply before a build, which card-held fallbacks follow; none for borrowed builds. */
+const fallbackOrdinaryReserve = (player: PlayerState, policy: FenceActionPolicy): number | undefined =>
+  isBorrowedFenceSourcePolicy(policy.sourcePolicy) ? undefined : getOwnOrdinaryFenceReserveCount(player)
 
 const farmTiles = (player: PlayerState): Array<{ row: number; col: number }> =>
   getFarmyardTilePositions(player)
@@ -384,7 +391,8 @@ const fenceValidationOptions = (
     suppressTerrainRegions: policy.suppressTerrainRegions,
     ordinaryFenceBuildLimit: borrowedCapacity ?? getOwnOrdinaryFenceBuildLimit(player),
     availableOrdinaryFenceTokens:
-      borrowedCapacity ?? getOwnOrdinaryFenceReserveCount(player) + selectedSupplyFences,
+      borrowedCapacity ?? getOwnOrdinaryFenceReserveCount(player) + selectedSupplyFences
+        + fallbackFenceSupplyCount(contributor, actionContext),
     fenceSources,
   }
 }
@@ -456,7 +464,9 @@ const computeFenceCostAdjustment = (
   bonuses: Bonus[]
   paymentResourceProviders: ComplexCost['paymentResourceProviders']
 } => {
+  const ordinaryReserve = fallbackOrdinaryReserve(player, policy)
   const contributedFreeFences = selectedFenceSupplyCount(player, actionContext) + fenceCostDiscountCount(actionContext)
+    + (ordinaryReserve === undefined ? 0 : fallbackFenceUseCount(player, actionContext, newFenceEdges.length, ordinaryReserve))
   const fenceOverride = collectFarmChoiceCostAdjustments(
     actionHooks,
     state,
@@ -483,7 +493,8 @@ const computeFenceCostAdjustment = (
     extraWood: Math.max(0, hookWood),
     springWoodSaved: springFreeFences * (policy.costPolicy?.fence?.wood ?? defaultFenceWoodCosts.fence),
     costAttribution: [...settleFenceContributions(player, actionContext, newFenceEdges.length,
-      policy.costPolicy?.fence?.wood ?? defaultFenceWoodCosts.fence).costAttribution, ...fenceOverride.costAttribution],
+      policy.costPolicy?.fence?.wood ?? defaultFenceWoodCosts.fence, ordinaryReserve).costAttribution,
+    ...fenceOverride.costAttribution],
     trades: fenceOverride.trades,
     bonuses: fenceOverride.bonuses,
     paymentResourceProviders: fenceOverride.paymentResourceProviders,
@@ -671,7 +682,8 @@ const finalizeFence = (
   const contributor = nextPlayer
   const supplyUsage = isBorrowedFenceSourcePolicy(currentPolicy.sourcePolicy) ? []
     : settleFenceContributions(contributor, ctx.actionContext, validated.newFenceEdges.length,
-      currentPolicy.costPolicy?.fence?.wood ?? defaultFenceWoodCosts.fence).supplyUsage
+      currentPolicy.costPolicy?.fence?.wood ?? defaultFenceWoodCosts.fence,
+      fallbackOrdinaryReserve(normalized, currentPolicy)).supplyUsage
   for (const usage of supplyUsage) {
     const counters = contributor.cardStates[usage.sourceCard]?.counters
     if (counters) counters[usage.counterKey] = (counters[usage.counterKey] ?? 0) - usage.usedCount
@@ -786,7 +798,9 @@ function* affordableFencePlans(
   const existing = new Set((player.fenceSegments ?? []).map((segment) => segment.edge))
   const selectable = request.farm.selectableEdges.filter((edge) => !existing.has(edge))
   const options = fenceValidationOptions(player, playerCanBuildPalisades(player), policy, undefined, context.actionContext, player)
-  const capacity = Math.min(sourceOrdinaryCapacity(player, policy, selectedFenceSupplyCount(player, context.actionContext)),
+  const ordinaryReserve = fallbackOrdinaryReserve(player, policy)
+  const capacity = Math.min(sourceOrdinaryCapacity(player, policy, selectedFenceSupplyCount(player, context.actionContext),
+    ordinaryReserve === undefined ? 0 : fallbackFenceSupplyCount(player, context.actionContext)),
     policy.segmentBounds?.fence?.max ?? selectable.length)
   const border = playerCanBuildPalisades(player) && !isBorrowedFenceSourcePolicy(policy.sourcePolicy)
     && (!policy.allowedSegmentTypes || policy.allowedSegmentTypes.includes('palisade'))
@@ -807,6 +821,7 @@ function* affordableFencePlans(
         || fences < (policy.segmentBounds?.fence?.min ?? 0) || palisades < (policy.segmentBounds?.palisade?.min ?? 0)) continue
       if (!geometryCosts) {
         const free = (selectedFenceSupplyCount(player, context.actionContext) + fenceCostDiscountCount(context.actionContext)) + Math.max(0, -(costOverride?.wood ?? 0))
+          + (ordinaryReserve === undefined ? 0 : fallbackFenceUseCount(player, context.actionContext, fences, ordinaryReserve))
         const extra = Math.max(0, costOverride?.wood ?? 0)
         const spring = computeSpringFreeFences(state, player, Array.from({ length: fences }, () => ''), policy, free, extra)
         const wood = Math.max(0, fences - free - spring) * (policy.costPolicy?.fence?.wood ?? defaultFenceWoodCosts.fence)
