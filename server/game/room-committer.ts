@@ -1,5 +1,6 @@
 import type { GameTermination } from '../../shared/contract/protocol/game-termination'
 import { measure } from '../observability/metrics'
+import { ShutdownTasks } from '../shutdown'
 import { roomPushOpportunities, newRoomPushEvents } from '../web-push/room-opportunities'
 import { ExecutionRevokedError } from './execution-access'
 import type { OwnerToken } from './room-directory'
@@ -296,6 +297,7 @@ export class RoomCommitter {
   }
 
   waitUntilReady(roomId: string, callback: (error?: string, cause?: CommandError) => void): boolean {
+    if (this.stopped) return false
     const pending = this.pending.get(roomId) ?? this.pendingReplayLoads.get(roomId)
     if (!pending) return false
     pending.waiters.push(callback)
@@ -499,16 +501,25 @@ export class RoomCommitter {
     return (await this.persist(room, commit, frame, encoded, onCommitted))
   }
 
-  shutdown(): void {
+  private readonly retryWork = new ShutdownTasks()
+
+  stopRetries(): void {
+    if (this.stopped) return
     this.stopped = true
     for (const pending of this.pending.values()) {
       if (pending.timer !== null) this.scheduler.clearTimeout(pending.timer)
-      pending.waiters.forEach(waiter => waiter('server shutdown'))
+      pending.waiters.splice(0).forEach(waiter => waiter('server shutdown'))
     }
     for (const pending of this.pendingReplayLoads.values()) {
       if (pending.timer !== null) this.scheduler.clearTimeout(pending.timer)
+      pending.waiters.splice(0).forEach(waiter => waiter('server shutdown'))
     }
-    for (const pending of this.pendingReplayLoads.values()) pending.waiters.forEach(waiter => waiter('server shutdown'))
+  }
+
+  drainRetries(): Promise<void> { return this.retryWork.drain() }
+
+  shutdown(): void {
+    this.stopRetries()
     this.pending.clear()
     this.pendingReplayLoads.clear()
     this.heads.clear()
@@ -657,7 +668,7 @@ export class RoomCommitter {
     pending.retryIndex += 1
     pending.timer = this.scheduler.setTimeout(async () => {
       pending.timer = null
-      ;(await this.retry(pending))
+      await this.retryWork.run(() => this.retry(pending))
     }, delay)
   }
 
@@ -703,6 +714,7 @@ export class RoomCommitter {
     options: PrepareRoomOptions,
     error: string,
   ): Extract<RoomCommitResult, { kind: 'blocked' }> {
+    if (this.stopped) return { kind: 'blocked', error }
     const pending: PendingReplayLoad = {
       room,
       options,
@@ -728,7 +740,7 @@ export class RoomCommitter {
     pending.retryIndex += 1
     pending.timer = this.scheduler.setTimeout(async () => {
       pending.timer = null
-      ;(await this.retryReplayLoad(pending))
+      await this.retryWork.run(() => this.retryReplayLoad(pending))
     }, delay)
   }
 

@@ -78,7 +78,7 @@ import {
 } from './oauth/handler.ts'
 import { assertOAuthProvider } from './oauth/providers.ts'
 import { createOnboardingTicket, findIdentity } from './oauth/store.ts'
-import { installShutdownHandlers } from './shutdown.ts'
+import { createHttpDrain, installShutdownHandlers, ShutdownTasks, WORKER_SHUTDOWN_MESSAGE } from './shutdown.ts'
 import { GameContextStore } from './game/game-context-store.ts'
 import { buildGameResult } from './game/room-persistence-checkpoint.ts'
 import { handleGameContextRoute } from './game-context-routes.ts'
@@ -86,7 +86,7 @@ import { ReplayStore } from './game/replay-store.ts'
 import { handleReplayRoute, ReplayReadLimiter } from './replay-routes.ts'
 import { GameSession } from './game/authoritative-session.ts'
 import { encodeReplayFrame, type JsonValue } from './game/replay-codec.ts'
-import { getResources, closeResources } from './storage/runtime'
+import { abortResources, getResources, closeResources } from './storage/runtime'
 import { ReplayResources } from './storage/replay-resources'
 import { objectHash } from './storage/s3-store'
 import { REPLAY_SCHEMA_VERSION } from './game/room-committer.ts'
@@ -209,8 +209,15 @@ const handleGamePreferences = createGamePreferencesHandler({ store: gamePreferen
   authenticate: async req => validateSession(await getAuthToken(req)) })
 const replayStore = new ReplayStore(getDb())
 const replayReadLimiter = new ReplayReadLimiter()
+const externalWork = new AbortController()
+const shutdownAwareFetch: typeof fetch = (input, init) => {
+  const callerSignal = init?.signal ?? (input instanceof Request ? input.signal : undefined)
+  return fetch(input, { ...init, signal: callerSignal
+    ? AbortSignal.any([callerSignal, externalWork.signal])
+    : externalWork.signal })
+}
 const bugReportCipher = TokenCipher.fromEnv()
-const bugReportGithub = GitHubIssueClient.fromEnv()
+const bugReportGithub = GitHubIssueClient.fromEnv(shutdownAwareFetch)
 const bugReportStore = bugReportCipher
   ? new BugReportStore(getDb(), bugReportCipher)
   : null
@@ -350,6 +357,7 @@ const createCompletedReplayFixture = async (defaultNames = false, recordReplay =
 }
 
 let wssCtx: Awaited<ReturnType<typeof createWsServer>> | null = null
+const tasks = new ShutdownTasks()
 
 let invalidationRunning = false
 const processInvalidations = async (): Promise<void> => {
@@ -389,36 +397,36 @@ const retryPendingAccountDeletion = async (userId?: string): Promise<void> => {
 }
 
 const invalidationTimer = setInterval(() => {
-  void processInvalidations().catch(error => console.error('[invalidation] cleanup pending', error))
+  void tasks.run(processInvalidations).catch(error => console.error('[invalidation] cleanup pending', error))
 }, 1000)
 
 // Periodically clean expired sessions and replay evidence (every hour)
-const sessionCleanupTimer = setInterval(async () => {
-  try {
+const sessionCleanupTimer = setInterval(() => {
+  void tasks.run(async () => {
     await cleanExpiredSessions()
     await pushStore.discardUnavailableDeliveries()
     await directory.cleanup()
     await new CommandStore(getDb()).cleanup()
     await wssCtx?.committer?.cleanupReplayAssets()
-  } catch (error) { console.error('[storage] periodic cleanup pending', error) }
+  }).catch(error => console.error('[storage] periodic cleanup pending', error))
 }, 60 * 60 * 1000)
 const pushStore = new WebPushStore(getDb())
-const pushRuntime = webPushRuntime()
+const pushRuntime = webPushRuntime(process.env, shutdownAwareFetch)
 const handleWebPush = createWebPushHandler({ store: pushStore, ...pushRuntime, sendJson })
 const pushDelivery = pushRuntime.send ? new WebPushDelivery(pushStore, pushRuntime.send) : null
 const pushTimer = pushDelivery ? setInterval(() => {
-  void pushDelivery.deliverDue(WEB_PUSH_KINDS).catch(() => { console.warn('[web-push] delivery deferred') })
+  void tasks.run(() => pushDelivery.deliverDue(WEB_PUSH_KINDS)).catch(() => { console.warn('[web-push] delivery deferred') })
 }, 5_000) : null
 pushTimer?.unref()
 
 const bugReportDeliveryTimer = setInterval(() => {
-  void retryPendingAccountDeletion().then(
+  void tasks.run(() => retryPendingAccountDeletion().then(
     () => bugReportDelivery?.retryGrantRevocation(),
   ).then(
     () => isBugReportRuntimeReady(bugReportRuntime)
       ? bugReportDelivery?.deliverDue()
       : undefined,
-  ).catch(() => {
+  )).catch(() => {
     console.error('[bug-report-delivery] delivery loop failed')
   })
 }, 5_000)
@@ -426,11 +434,11 @@ const bugReportDeliveryTimer = setInterval(() => {
 const observationDb = createObservationDatabase()
 const handleOperations = createOperationsHandler({ db: getDb(), collect: createCollector(getDb(), 'app', () => wssCtx?.observation(), () => wssCtx?.authority?.instanceId, async () => (await wssCtx?.committer?.canCreateRoom())?.ok === true, observationDb) })
 let submissionRecoveryRunning = false
-const submissionApp = WorkshopGitHubApp.fromEnv()
+const submissionApp = WorkshopGitHubApp.fromEnv(shutdownAwareFetch)
 const submissionRecoveryTimer = setInterval(() => {
   if (!submissionApp || process.env.WORKSHOP_PR_ENABLED !== 'true' || submissionRecoveryRunning) return
   submissionRecoveryRunning = true
-  void recoverPendingSubmissions(new SubmissionStore(getDb()),submissionApp)
+  void tasks.run(() => recoverPendingSubmissions(new SubmissionStore(getDb()), submissionApp))
     .catch(() => { console.warn('[workshop] submission reconciliation deferred') })
     .finally(() => { submissionRecoveryRunning = false })
 },15_000)
@@ -438,12 +446,18 @@ submissionRecoveryTimer.unref()
 
 const server = createServer((req, res) => {
   operationsMetrics.http(req, res)
-  return handleRequest(req, res).catch(error => {
+  if (!http.accepting) {
+    res.setHeader('Connection', 'close')
+    sendJson(res, 503, { error: 'Application is shutting down' })
+    return
+  }
+  void tasks.run(() => handleRequest(req, res)).catch(error => {
     console.error('[http] request failed', error)
     if (!res.headersSent) sendJson(res, 503, { error: 'Service temporarily unavailable' })
     else res.destroy()
   })
 })
+const http = createHttpDrain(server)
 
 async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise<void> {
   if (await handleFrontend(req, res)) return
@@ -1124,36 +1138,59 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
   sendJson(res, 404, { error: 'Not found' })
 }
 
-wssCtx = (await createWsServer(server, {
+const shutdown = installShutdownHandlers({
+  role: 'app',
+  run: async context => {
+    let closed: Promise<void> | undefined
+    await context.step('stop-admission', () => {
+      closed = http.stop()
+      clearInterval(sessionCleanupTimer)
+      clearInterval(invalidationTimer)
+      clearInterval(bugReportDeliveryTimer)
+      if (pushTimer) clearInterval(pushTimer)
+      clearInterval(submissionRecoveryTimer)
+      wssCtx?.stopAdmission()
+      if (process.connected) process.send?.(WORKER_SHUTDOWN_MESSAGE, () => {})
+    })
+    const ws = await context.step('websocket-startup', () => websocketStartup)
+    ws.stopAdmission()
+    if (context.signal.aborted) ws.abort()
+    await context.step('http-and-background-work', () => tasks.drain())
+    await ws.shutdown(context)
+    await context.step('http-close', () => closed)
+    await context.step('sandbox-dispose', shutdownSandboxSessions)
+    await context.step('storage-close', closeResources)
+    await context.step('observation-db', () => observationDb.close())
+    await context.step('app-db', () => getDb().close())
+  },
+  force: () => {
+    http.abort()
+    wssCtx?.abort()
+    externalWork.abort()
+    abortResources()
+    observationDb.abort()
+    getDb().abort()
+  },
+})
+const websocketStartup = createWsServer(server, {
   persistence,
   gameContextStore,
   gamePreferences: gamePreferencesStore,
   directory,
   internalUrl: process.env.INSTANCE_INTERNAL_URL,
-}))
-
-configureSandboxAuthority(new SandboxAuthority(directory, wssCtx.authority!.instanceId))
-await processInvalidations()
-
-const PORT = Number(process.env.BACKEND_PORT) || 5175
-const HOST = process.env.BACKEND_HOST || undefined
-server.listen(PORT, HOST, () => {
-  const addr = HOST ? `http://${HOST}:${PORT}` : `http://localhost:${PORT}`
-  console.log(`Server listening on ${addr}`)
-  console.log(`WebSocket available at ws://${HOST || 'localhost'}:${PORT}/ws`)
+  onLeaseLost: () => shutdown.start('lease-lost'),
 })
-
-installShutdownHandlers(async () => {
-  const closed = new Promise<void>(resolve => server.close(() => resolve()))
-  clearInterval(sessionCleanupTimer)
-  clearInterval(invalidationTimer)
-  shutdownSandboxSessions()
-  clearInterval(bugReportDeliveryTimer)
-  if (pushTimer) clearInterval(pushTimer)
-  clearInterval(submissionRecoveryTimer)
-  await wssCtx?.shutdown()
-  await observationDb.close()
-  await closed
-  closeResources()
-  await getDb().close()
-})
+wssCtx = await websocketStartup
+if (!shutdown.started) {
+  configureSandboxAuthority(new SandboxAuthority(directory, wssCtx.authority!.instanceId))
+  await tasks.run(processInvalidations)
+}
+if (!shutdown.started) {
+  const port = Number(process.env.BACKEND_PORT) || 5175
+  const host = process.env.BACKEND_HOST || undefined
+  server.listen(port, host, () => {
+    const addr = host ? `http://${host}:${port}` : `http://localhost:${port}`
+    console.log(`Server listening on ${addr}`)
+    console.log(`WebSocket available at ws://${host || 'localhost'}:${port}/ws`)
+  })
+}

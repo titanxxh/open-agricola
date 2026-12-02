@@ -7,7 +7,7 @@ import { createServer, request as httpRequest, type IncomingMessage, type Server
 import type { Duplex } from 'node:stream'
 import { RoomDirectory } from './game/room-directory'
 import { getDb, initializeDatabase } from './db'
-import { installShutdownHandlers } from './shutdown'
+import { createHttpDrain, installShutdownHandlers, ShutdownTasks, type ShutdownContext } from './shutdown'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { clientIp } from './client-ip'
@@ -26,7 +26,7 @@ export function createPublicIngress(directory: RoomDirectory, secureCookies: boo
   const handleFrontend = createFrontendHosting()
   const collect = createCollector(directory.db, 'ingress', undefined, undefined, undefined, observationDb)
   let next = 0
-  const sockets = new Set<Duplex>()
+  const tasks = new ShutdownTasks()
   const forwarded = (req: IncomingMessage, upgrade = false) => ({
     ...req.headers,
     'x-forwarded-for': clientIp(req, trustProxy),
@@ -36,7 +36,12 @@ export function createPublicIngress(directory: RoomDirectory, secureCookies: boo
   })
   const server = createServer((req, res) => {
     operationsMetrics.http(req, res)
-    void (async () => {
+    if (!http.accepting) {
+      res.setHeader('Connection', 'close')
+      jsonError(res, 503, 'Application is shutting down')
+      return
+    }
+    void tasks.run(async () => {
       if (process.env.NODE_ENV === 'production' && !isApiHost(req) && req.url !== '/api/health' && !req.url?.startsWith('/internal/metrics')) {
         jsonError(res, 403, 'Invalid public host'); return
       }
@@ -71,6 +76,7 @@ export function createPublicIngress(directory: RoomDirectory, secureCookies: boo
         if (instanceId) selected = instances.find(instance => instance.instance_id === instanceId)
       }
       if (!selected) { jsonError(res, 503, 'No application instance is ready'); return }
+      if (req.aborted || res.destroyed) return
       const target = new URL(selected.internal_url)
       const proxy = httpRequest({ hostname: target.hostname, port: target.port, method: req.method, path: req.url, headers: forwarded(req) }, upstream => {
         const headers = { ...upstream.headers }
@@ -82,21 +88,29 @@ export function createPublicIngress(directory: RoomDirectory, secureCookies: boo
       req.on('aborted', () => proxy.destroy())
       res.on('close', () => { if (!res.writableEnded) proxy.destroy() })
       req.pipe(proxy)
-    })().catch(() => { if (!res.headersSent) jsonError(res, 503, 'Instance directory is unavailable'); else res.destroy() })
+    }).catch(() => { if (!res.headersSent) jsonError(res, 503, 'Instance directory is unavailable'); else res.destroy() })
   })
-  server.on('connection', socket => { sockets.add(socket); socket.on('close', () => sockets.delete(socket)) })
+  const http = createHttpDrain(server)
+  const rejectUpgrade = (socket: Duplex) => socket.end('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n')
   server.on('upgrade', (req, socket, head) => {
-    void (async () => {
+    if (!http.accepting) { rejectUpgrade(socket); return }
+    void tasks.run(async () => {
       if (process.env.NODE_ENV === 'production' && !isApiHost(req)) {
         socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); return
       }
       const match = nodePath.exec(req.url ?? '')
       if (!match) { socket.end('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n'); return }
       const selected = (await directory.instances()).find(instance => instance.instance_id === match[1])
-      if (!selected) { socket.end('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n'); return }
+      if (socket.destroyed) return
+      if (!http.accepting || !selected) { rejectUpgrade(socket); return }
       const target = new URL(selected.internal_url)
       const proxy = httpRequest({ hostname: target.hostname, port: target.port, path: `/ws${match[2] ? `?${match[2]}` : ''}`, headers: forwarded(req, true) })
       proxy.on('upgrade', (response, upstream, upstreamHead) => {
+        if (socket.destroyed || !http.accepting) {
+          upstream.destroy()
+          if (!socket.destroyed) rejectUpgrade(socket)
+          return
+        }
         socket.write(`HTTP/1.1 101 Switching Protocols\r\n${response.rawHeaders.reduce((lines, value, index, headers) => index % 2 ? lines : `${lines}${value}: ${headers[index + 1]}\r\n`, '')}\r\n`)
         if (head.length) upstream.write(head)
         if (upstreamHead.length) socket.write(upstreamHead)
@@ -110,15 +124,25 @@ export function createPublicIngress(directory: RoomDirectory, secureCookies: boo
       proxy.on('error', () => socket.destroy())
       socket.on('close', () => proxy.destroy())
       proxy.end()
-    })().catch(() => socket.destroy())
+    }).catch(() => socket.destroy())
   })
   return {
     server,
-    shutdown: async () => {
-      const closed = new Promise<void>(done => server.close(() => done()))
-      for (const socket of sockets) socket.end()
-      await closed
-      await observationDb?.close()
+    stopAdmission: http.stop,
+    abort: () => {
+      http.abort()
+      observationDb?.abort()
+    },
+    shutdown: async (context?: ShutdownContext) => {
+      const closed = http.stop()
+      if (context) {
+        await context.step('ingress-http', async () => { await Promise.all([closed, tasks.drain()]) })
+        await context.step('ingress-observation-db', () => observationDb?.close())
+      } else {
+        http.abort()
+        await Promise.all([closed, tasks.drain()])
+        await observationDb?.close()
+      }
     },
   }
 }
@@ -128,5 +152,12 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const ingress = createPublicIngress(new RoomDirectory(getDb()), process.env.PUBLIC_API_BASE?.startsWith('https:') === true, undefined, createObservationDatabase())
   const port = Number(process.env.BACKEND_PORT) || 5175
   ingress.server.listen(port, process.env.BACKEND_HOST ?? '127.0.0.1', () => console.log(`[ingress] Public backend listening on ${port}`))
-  installShutdownHandlers(async () => { await ingress.shutdown(); await getDb().close() })
+  installShutdownHandlers({
+    role: 'ingress',
+    run: async context => {
+      await ingress.shutdown(context)
+      await context.step('ingress-db', () => getDb().close())
+    },
+    force: () => { ingress.abort(); getDb().abort() },
+  })
 }

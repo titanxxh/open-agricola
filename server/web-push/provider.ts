@@ -93,11 +93,11 @@ export function createPushProvider(vapid: Vapid, request = fetch, now = Date.now
   }
 }
 
-export function webPushRuntime(env = process.env): { publicKey: string | null; allowed: WebPushPreferences; send: PushProvider | null } {
+export function webPushRuntime(env = process.env, request = fetch): { publicKey: string | null; allowed: WebPushPreferences; send: PushProvider | null } {
   const vapid = env.RELEASE_CHANNEL === 'prerelease' ? null : vapidFromEnv(env)
   return {
     publicKey: vapid?.publicKey ?? null,
     allowed: { turn: !!vapid, draft: !!vapid, 'bug-report-inbox': !!vapid },
-    send: vapid ? createPushProvider(vapid) : null,
+    send: vapid ? createPushProvider(vapid, request) : null,
   }
 }

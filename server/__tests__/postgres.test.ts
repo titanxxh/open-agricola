@@ -31,6 +31,22 @@ it('rolls back every write when an asynchronous transaction rejects', async () =
   expect(await db.prepare('SELECT amount FROM balances WHERE id = $1').get('alice')).toBeUndefined()
 })
 
+it('discards a timed-out transaction connection and preserves the rollback', async () => {
+  const bounded = new PostgresDatabase({ connectionString, schema, max: 1, query_timeout: 500 })
+  let timedOutPid: number | undefined
+  try {
+    await expect(bounded.transaction(async () => {
+      timedOutPid = (await bounded.prepare('SELECT pg_backend_pid() AS pid').get<{ pid: number }>())?.pid
+      await bounded.prepare('INSERT INTO balances(id, amount) VALUES (?, ?)').run('timed-out', 10)
+      await bounded.exec('SELECT pg_sleep(2)')
+    })()).rejects.toThrow('Query read timeout')
+    expect(timedOutPid).toBeTypeOf('number')
+    const next = await bounded.prepare('SELECT pg_backend_pid() AS pid').get<{ pid: number }>()
+    expect(next?.pid).not.toBe(timedOutPid)
+    expect(await bounded.prepare('SELECT amount FROM balances WHERE id = ?').get('timed-out')).toBeUndefined()
+  } finally { await bounded.close() }
+})
+
 it('keeps concurrent transactions isolated and preserves exact binary and text parameters', async () => {
   await db.exec('CREATE TABLE encoded (id text PRIMARY KEY, body text NOT NULL, payload bytea NOT NULL)')
   const body = '{ "ordered": 1, "second": 2 }\n'

@@ -7,7 +7,11 @@ let database: PostgresDatabase | undefined
 export function getDb(): PostgresDatabase {
   if (!database) {
     if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required; start local dependencies with restart-local.sh')
-    database = new PostgresDatabase({ connectionString: process.env.DATABASE_URL, schema: process.env.DATABASE_SCHEMA })
+    database = new PostgresDatabase({
+      connectionString: process.env.DATABASE_URL,
+      schema: process.env.DATABASE_SCHEMA,
+      query_timeout: 35_000,
+    })
   }
   return database
 }
