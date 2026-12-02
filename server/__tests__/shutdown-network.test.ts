@@ -305,7 +305,11 @@ it.each(['active-http', 'disconnected-http', 'background'] as const)(
 it('terminates an unresponsive WebSocket at the drain deadline', async () => {
   const app = await fixture()
   const run = await app.start()
-  const { peer } = await app.connectRoom('dev2')
+  const [worker] = await app.workers()
+  if (!worker) throw new Error('Missing private application listener')
+  // At the same deadline, ingress destroys its own sockets and could close a proxied connection first.
+  const peer = await SoloNetworkPeer.connect(worker.url.replace('http:', 'ws:') + '/ws', '')
+  cleanups.push(() => peer.socket.terminate())
   peer.socket.pause()
   try {
     expect(await run.leave()).toEqual({ code: 1, signal: null })
