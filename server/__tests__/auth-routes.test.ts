@@ -226,10 +226,12 @@ describe('auth routes', () => {
     process.env.ACCOUNT_REGISTRATION_POLICY = 'open'
     const { RoomDirectory } = await import('../game/room-directory')
     const directory = new RoomDirectory(getDb())
-    if (!await getDb().prepare('SELECT 1 FROM app_instances WHERE instance_id=?').get('auth-routes-test')) {
+    const instance = await getDb().prepare('SELECT lease_until FROM app_instances WHERE instance_id=?')
+      .get<{ lease_until: number }>('auth-routes-test')
+    if (!instance) {
       await directory.register('auth-routes-test', 'http://test', 'test')
       await directory.activate('auth-routes-test')
-    } else await directory.heartbeat('auth-routes-test')
+    } else await directory.heartbeat('auth-routes-test', instance.lease_until)
     ;(await getDb().exec(`
       DELETE FROM prerelease_identity_handoffs;
       DELETE FROM prerelease_identity_grants;

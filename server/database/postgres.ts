@@ -82,6 +82,46 @@ export class PostgresDatabase {
     catch (error) { observeDatabaseError(error); throw error }
   }
 
+  /** A single statement outside an enclosing transaction, with a checkout and execution deadline. */
+  async queryWithDeadline<Row extends QueryResultRow>(sql: string, values: unknown[], timeoutMs: number) {
+    if (this.current.getStore()) throw new Error('A query with a deadline requires its own connection')
+    const expiresAt = performance.now() + timeoutMs
+    const timeoutError = new Error('PostgreSQL query deadline exceeded')
+    let client: PoolClient | undefined
+    let expired = false
+    let timer: NodeJS.Timeout | undefined
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        expired = true
+        client?.release(true)
+        client = undefined
+        reject(timeoutError)
+      }, timeoutMs)
+    })
+    const execute = async () => {
+      const checkedOut = await measure('db_pool_wait', () => this.pool.connect())
+      // The pool may hand off a connection after the caller has already timed out.
+      if (expired || performance.now() >= expiresAt) {
+        checkedOut.release()
+        throw timeoutError
+      }
+      client = checkedOut
+      let discard = true
+      try {
+        const result = await measure('db_query', () => checkedOut.query<Row>(sql, values))
+        if (expired || performance.now() >= expiresAt) throw timeoutError
+        discard = false
+        return result
+      } finally {
+        client?.release(discard)
+        client = undefined
+      }
+    }
+    try { return await Promise.race([execute(), timeout]) }
+    catch (error) { observeDatabaseError(error); throw error }
+    finally { clearTimeout(timer) }
+  }
+
   async exec(sql: string): Promise<void> {
     await this.query(sql)
   }
