@@ -28,7 +28,7 @@ export const canFenceOneNewSpace = (
   const fences = getOwnOrdinaryFenceReserveCount(player)
     + getCardFallbackFenceSupplies(player).reduce((sum, supply) => sum + supply.count, 0)
   const palisades = (!policy.allowedSegmentTypes || policy.allowedSegmentTypes.includes('palisade'))
-    && playerCanBuildPalisades(player)
+    && playerCanBuildPalisades(player, player)
   const candidates = policy.allowedNewRegionTiles ?? getFarmyardTilePositions(player)
   return candidates.some((tile) => {
     const edges = spaceEdges(tile).filter((edge) => !existing.has(edge))
