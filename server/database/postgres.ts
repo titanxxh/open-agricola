@@ -41,6 +41,9 @@ const safeInteger = (value: string): number => {
 export class PostgresDatabase {
   private readonly pool: Pool
   private readonly current = new AsyncLocalStorage<Transaction>()
+  private readonly clients = new Set<PoolClient>()
+  private readonly unusable = new WeakSet<PoolClient>()
+  private closing?: Promise<void>
 
   constructor({ schema = 'public', ...config }: PoolConfig & { schema?: string }) {
     if (!/^[a-z_][a-z0-9_]*$/.test(schema)) throw new Error('Invalid database schema')
@@ -54,6 +57,12 @@ export class PostgresDatabase {
       options: `-c search_path=${schema},public${config.statement_timeout === 0 ? ' -c statement_timeout=0' : ''}`,
       types: { getTypeParser: (oid: number) => oid === 20 ? safeInteger : types.getTypeParser(oid) },
     })
+    this.pool.on('connect', client => {
+      this.clients.add(client)
+      client.on('error', () => { this.unusable.add(client) })
+    })
+    this.pool.on('remove', client => this.clients.delete(client))
+    this.pool.on('error', observeDatabaseError)
   }
 
   async query<Row extends QueryResultRow = QueryResultRow>(sql: string, values: unknown[] = []) {
@@ -63,7 +72,11 @@ export class PostgresDatabase {
       await transaction.nested
       if (!transaction.active) throw new Error('Query escaped its transaction')
     }
-    try { return await measure('db_query', () => (transaction?.client ?? this.pool).query<Row>(sql, values)) }
+    try {
+      return await measure('db_query', () => transaction
+        ? this.clientQuery<Row>(transaction.client, sql, values)
+        : this.pool.query<Row>(sql, values))
+    }
     catch (error) { observeDatabaseError(error); throw error }
   }
 
@@ -72,8 +85,23 @@ export class PostgresDatabase {
   }
 
   private async transactionControl(client: PoolClient, sql: string): Promise<void> {
-    try { await client.query(sql) }
+    try { await this.clientQuery(client, sql) }
     catch (error) { observeDatabaseError(error); throw error }
+  }
+
+  private async clientQuery<Row extends QueryResultRow>(client: PoolClient, sql: string, values?: unknown[]) {
+    if (this.unusable.has(client)) throw new Error('PostgreSQL transaction connection closed')
+    try { return await client.query<Row>(sql, values) }
+    catch (error) {
+      // pg's client read timeout rejects the call while the wire query is still active.
+      if (error instanceof Error && error.message === 'Query read timeout') this.disconnect(client)
+      throw error
+    }
+  }
+
+  private disconnect(client: PoolClient): void {
+    this.unusable.add(client)
+    client.connection.stream.destroy()
   }
 
   prepare(sql: string) {
@@ -113,8 +141,12 @@ export class PostgresDatabase {
           } catch (error) {
             await child.nested
             child.active = false
-            await this.transactionControl(parent.client, `ROLLBACK TO SAVEPOINT ${savepoint}`)
-            await this.transactionControl(parent.client, `RELEASE SAVEPOINT ${savepoint}`)
+            if (!this.unusable.has(parent.client)) {
+              try {
+                await this.transactionControl(parent.client, `ROLLBACK TO SAVEPOINT ${savepoint}`)
+                await this.transactionControl(parent.client, `RELEASE SAVEPOINT ${savepoint}`)
+              } catch { this.disconnect(parent.client) }
+            }
             throw error
           }
         })
@@ -136,11 +168,14 @@ export class PostgresDatabase {
       } catch (error) {
         await transaction.nested
         transaction.active = false
-        await this.transactionControl(client, 'ROLLBACK')
+        if (!this.unusable.has(client)) {
+          try { await this.transactionControl(client, 'ROLLBACK') }
+          catch { this.disconnect(client) }
+        }
         throw error
       } finally {
         transaction.active = false
-        client.release()
+        client.release(this.unusable.has(client))
         safe(() => operationsMetrics.operationDuration.observe({ stage: 'db_transaction', outcome }, (performance.now() - started) / 1000))
       }
     }
@@ -154,7 +189,13 @@ export class PostgresDatabase {
     if (!this.current.getStore()?.active) throw new Error('This write requires an enclosing transaction')
   }
 
-  async close(): Promise<void> {
-    await this.pool.end()
+  close(): Promise<void> {
+    return this.closing ??= this.pool.end()
+  }
+
+  /** Abort queries and transactions over this pool's existing transports. */
+  abort(): void {
+    this.closing ??= this.pool.end()
+    for (const client of this.clients) this.disconnect(client)
   }
 }

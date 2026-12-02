@@ -43,6 +43,7 @@ import type { GameContextStore } from '../game/game-context-store.ts'
 import { getResources } from '../storage/runtime'
 import { ReplayResources } from '../storage/replay-resources'
 import { allowAnonymousAccess } from '../anonymous-access.ts'
+import { ShutdownTasks, type ShutdownContext } from '../shutdown'
 
 const WS_AUTH_TIMEOUT_MS = 5000
 const ROOM_CLEANUP_INTERVAL_MS = 5 * 60 * 1000
@@ -171,12 +172,13 @@ const startRoomCleanup = (
   registry: RoomRegistry,
   checkpoint: RoomPersistenceCheckpoint,
   committer: RoomCommitter | undefined,
+  tasks: ShutdownTasks,
   intervalMs: number = ROOM_CLEANUP_INTERVAL_MS,
   authority?: RoomAuthority,
   gameContextStore?: GameContextStore,
 ): NodeJS.Timeout => {
   return setInterval(() => {
-    void (async () => {
+    void tasks.run(async () => {
       const now = Date.now()
       await authority?.cleanupRetainedRooms()
       for (const room of registry.iter()) {
@@ -197,7 +199,7 @@ const startRoomCleanup = (
           console.log(`[ws-server] cleaned up empty room ${room.id}`)
         })
       }
-    })().catch(error => console.error('[ws-server] room cleanup failed', error))
+    }).catch(error => console.error('[ws-server] room cleanup failed', error))
   }, intervalMs)
 }
 
@@ -216,6 +218,8 @@ type ConnectionDeps = {
   commands: CommandStore
   activeUserSockets: Map<string, Set<WebSocket>>
   allowAnonymous: boolean
+  tasks: ShutdownTasks
+  accepting: () => boolean
 }
 
 const handleConnection = async (ws: WebSocket, req: IncomingMessage, deps: ConnectionDeps): Promise<Awaited<void>> => {
@@ -226,6 +230,7 @@ const handleConnection = async (ws: WebSocket, req: IncomingMessage, deps: Conne
 
   const buffered: Buffer[] = []
   const bufferMessage = (raw: Buffer): void => {
+    if (!deps.accepting()) return
     if (buffered.length < 32) buffered.push(raw)
     else ws.close(1008, 'too many pending messages')
   }
@@ -297,19 +302,24 @@ const handleConnection = async (ws: WebSocket, req: IncomingMessage, deps: Conne
       authTimer = undefined
     }
   }
+  const acceptMessage = (raw: Buffer): void => {
+    if (deps.accepting()) void deps.tasks.run(() => onMessage(raw))
+  }
   ws.off('message', bufferMessage)
-  ws.on('message', onMessage)
-  for (const raw of buffered) void onMessage(raw)
+  ws.on('message', acceptMessage)
+  // These frames arrived before authentication completed, while admission was open.
+  for (const raw of buffered) void deps.tasks.run(() => onMessage(raw))
 
   ws.on('close', () => {
     const disconnectedAt = Date.now()
     const disconnectedRoom = ctx.currentRoom
     if (disconnectedRoom && roomConnections(disconnectedRoom).includes(ws) && deps.authority && deps.registry.has(disconnectedRoom.id)) {
       if (roomConnectedPlayerCount(disconnectedRoom) === 0) deps.registry.touchActivity(disconnectedRoom.id, disconnectedAt)
-      void deps.authority.updatePresence(disconnectedRoom)
+      const authority = deps.authority
+      void deps.tasks.run(() => authority.updatePresence(disconnectedRoom))
         .catch(error => console.error('[ws-server] presence update failed', error))
     }
-    void finishConnection(ctx, async () => {
+    void deps.tasks.run(() => finishConnection(ctx, async () => {
     clearTimeout(authTimer)
     if (trackedUserId) untrack(trackedUserId)
     if (ctx.currentRoom && deps.registry.has(ctx.currentRoom.id)) {
@@ -328,7 +338,7 @@ const handleConnection = async (ws: WebSocket, req: IncomingMessage, deps: Conne
         else await deps.gameContextStore?.ensureActiveExpiry(ctx.currentRoom.id, ctx.currentRoom.status === 'playing' ? 'playing' : 'waiting', now)
       }
     }
-    }).catch(error => console.error('[ws-server] disconnect failed', error))
+    })).catch(error => console.error('[ws-server] disconnect failed', error))
   })
 }
 
@@ -346,7 +356,9 @@ export type CreateWsServerResult = {
   authority?: RoomAuthority
   applyInvalidation: (operation: InvalidationOperation) => Promise<void>
   closeUserConnections: (userId: string) => void
-  shutdown: () => Promise<void>
+  stopAdmission: () => void
+  abort: () => void
+  shutdown: (context?: ShutdownContext) => Promise<void>
 }
 
 export async function createWsServer(
@@ -363,6 +375,7 @@ export async function createWsServer(
     directory?: RoomDirectory
     instanceId?: string
     internalUrl?: string
+    onLeaseLost?: () => void
   },
 ): Promise<Awaited<CreateWsServerResult>> {
   const registry = new RoomRegistry()
@@ -386,15 +399,17 @@ export async function createWsServer(
   const instanceId = deps.instanceId ?? randomUUID()
   const authority = deps.directory ? new RoomAuthority(deps.directory, instanceId, registry, deps.persistence, checkpoint, committer, deps.gameContextStore) : undefined
   const broadcaster = new Broadcaster(deps.directory)
+  const tasks = new ShutdownTasks()
+  let accepting = true
   let heartbeatTimer: NodeJS.Timeout | undefined
-  let heartbeatRunning = false
+  let heartbeat: Promise<void> | undefined
   if (authority) {
     await authority.directory.register(instanceId, deps.internalUrl ?? `http://127.0.0.1:${process.env.BACKEND_PORT ?? 5175}`, replay.gameBuildId)
     heartbeatTimer = setInterval(() => {
-      if (heartbeatRunning) return
-      heartbeatRunning = true
-      void authority.directory.heartbeat(instanceId).then(async lost => {
+      if (heartbeat) return
+      heartbeat = authority.directory.heartbeat(instanceId).then(async lost => {
         for (const id of lost) {
+          if (!accepting) break
           const room = registry.get(id)
           if (!room) continue
           await enqueueRoomTask(room, async () => {
@@ -407,8 +422,11 @@ export async function createWsServer(
         }
       }).catch(error => {
         console.error('[ws-server] instance lease unavailable', error)
-        if (error instanceof RoomOwnershipError) process.kill(process.pid, 'SIGTERM')
-      }).finally(() => { heartbeatRunning = false })
+        if (error instanceof RoomOwnershipError) {
+          clearInterval(heartbeatTimer)
+          deps.onLeaseLost?.()
+        }
+      }).finally(() => { heartbeat = undefined })
     }, 5000)
     heartbeatTimer.unref()
   }
@@ -427,12 +445,13 @@ export async function createWsServer(
   } else {
     await restoreRooms(registry, deps.persistence, checkpoint, committer, deps.gameContextStore, Date.now())
   }
-  const cleanupTimer = startRoomCleanup(registry, checkpoint, committer, ROOM_CLEANUP_INTERVAL_MS, authority, deps.gameContextStore)
+  const cleanupTimer = startRoomCleanup(registry, checkpoint, committer, tasks, ROOM_CLEANUP_INTERVAL_MS, authority, deps.gameContextStore)
 
   const allowAnonymous = allowAnonymousWs()
   const wss = new WebSocketServer({
     server, path: '/ws',
     verifyClient: ({ req }: { req: IncomingMessage }, done) => {
+      if (!accepting) { done(false, 503, 'Application is shutting down'); return }
       const admission = websocketAdmission(req)
       if (admission.ok) done(true)
       else done(false, admission.status, admission.code)
@@ -440,7 +459,7 @@ export async function createWsServer(
     handleProtocols: protocols => protocols.has(BROWSER_WS_PROTOCOL) ? BROWSER_WS_PROTOCOL : false,
   })
   wss.on('connection', (ws, req) => {
-    void handleConnection(ws, req, {
+    void tasks.run(() => handleConnection(ws, req, {
       registry,
       authority,
       persistence: deps.persistence,
@@ -453,7 +472,9 @@ export async function createWsServer(
       commands: new CommandStore(getDb()),
       activeUserSockets,
       allowAnonymous,
-    }).catch(error => {
+      tasks,
+      accepting: () => accepting,
+    })).catch(error => {
       console.error('[ws-server] connection initialization failed', error)
       ws.close(1013, 'authentication unavailable')
     })
@@ -488,24 +509,47 @@ export async function createWsServer(
     }
   }
 
-  const shutdown = async (): Promise<Awaited<void>> => {
+  const stopAdmission = () => {
+    accepting = false
     clearInterval(cleanupTimer)
+  }
+  const abort = () => {
     clearInterval(heartbeatTimer)
-    for (const client of wss.clients) {
-      client.removeAllListeners('message')
-      client.close(1001, 'server shutdown')
-    }
-    // Cancel pending retries to release their command waiters; already-running
-    // transactions finish before the database and sessions are disposed.
-    committer.shutdown()
-    await drainRoomWork()
-    if (authority) await authority.directory.stop(instanceId)
-    checkpoint.shutdown()
-    for (const room of registry.iter()) {
-      room.session.dispose()
-      registry.delete(room.id)
-    }
-    await new Promise<void>(resolve => wss.close(() => resolve()))
+    committer.stopRetries()
+    for (const client of wss.clients) client.terminate()
+  }
+  const shutdown = async (context?: ShutdownContext): Promise<void> => {
+    const step = context?.step ?? (async <T>(_name: string, work: () => T | Promise<T>) => work())
+    stopAdmission()
+    if (!context) committer.stopRetries()
+    await step('room-work', async () => {
+      await tasks.drain()
+      await drainRoomWork()
+      committer.stopRetries()
+      await committer.drainRetries()
+    })
+    await step('websocket-close', async () => {
+      for (const client of wss.clients) client.close(1001, 'server shutdown')
+      await new Promise<void>(resolve => wss.close(() => resolve()))
+    })
+    await step('room-disconnects', async () => {
+      await tasks.drain()
+      await drainRoomWork()
+    })
+    clearInterval(heartbeatTimer)
+    if (context?.signal.aborted) return
+    await step('lease-release', async () => {
+      await heartbeat
+      if (!context?.signal.aborted && authority) await authority.directory.stop(instanceId)
+    })
+    await step('room-dispose', () => {
+      committer.shutdown()
+      checkpoint.shutdown()
+      for (const room of registry.iter()) {
+        room.session.dispose()
+        registry.delete(room.id)
+      }
+    })
   }
 
   return {
@@ -523,6 +567,8 @@ export async function createWsServer(
     cleanupTimer,
     closeUserConnections,
     applyInvalidation,
+    stopAdmission,
+    abort,
     shutdown,
   }
 }

@@ -7,4 +7,5 @@ export const createObservationDatabase = () => new PostgresDatabase({
   max: 1,
   connectionTimeoutMillis: 1000,
   statement_timeout: 2000,
+  query_timeout: 3000,
 })

@@ -660,6 +660,10 @@ docker pull --platform linux/amd64 caddy@sha256:<approved-manifest-sha256>
 
 默认路径仍是既有部署升级。显式 bootstrap 要求不存在 app/Caddy 容器或保留的项目 volume、既有镜像选择器、部署记录、备份/ledger 或本地旧数据。同一维护锁内，固定目标镜像的 `check-empty` 只读查询所有非系统 schema 的 PostgreSQL relation，并列出 S3 namespace，不写表或 ledger。应用 S3 身份须有列举权限；未知响应、权限错误、任意数据库 relation 或对象（包括空删除 ledger）都会拒绝。旧候选没有该命令也会拒绝。证明使用直接创建的只读临时容器，仅接依赖网络和选定私有数据环境，沿用临时资源限额及内存临时目录，不挂载 host 或项目 volume；失败时也按返回的 container ID 清理。空证明前不执行 `docker compose run`，因此临时证明失败不会创建保留的项目 volume。预置 Caddy 的 digest、原生 image ID、Linux AMD64 平台须匹配，交付中不 pull 或 build。仅同一 digest 的官方 `caddy@sha256:...` 与 `docker.io/library/caddy@sha256:...` 等价名称可接受，其他 registry 或仓库拒绝。仅空证明成功后才复用 `check-live` 初始化和目标验证，随后核对 app/Caddy 实际身份并原子发布选择器。bootstrap 失败保持关闭，排空新启动的服务。既有数据升级仍执行旧 source 捕获、新 target 恢复验证，不能因为容器不存在就当成新数据。初始化失败后须明确设计既有数据恢复，不自动重试 bootstrap。
 
+#### 应用关停
+
+`scripts/local-backend.ts` 先关闭 ingress 准入，再向实例发送信号。实例停止接收新的 HTTP 和 WebSocket 工作，排空已接受的写入和断连工作后释放租约。第 45 秒，`server/shutdown.ts` 取消在途 I/O 并关闭剩余连接，第 60 秒强制结束进程，早于 Docker 的 90 秒宽限期。强制关停和子进程异常退出都会使父进程返回非零。失租后开始自关停的实例通过 IPC 通知父进程。Ingress 仍在服务时，父进程监督该实例的截止时间，并在确认实例退出后补位。应用池和观测池的客户端读取截止时间分别为 35 秒和 3 秒，高于各自的服务端语句截止时间。测试见 `server/__tests__/shutdown-network.test.ts`。
+
 ### 清理正式应用旧镜像
 
 正式部署验收通过后，先用 owner 维护入口查看服务器当前库存。主机从私有工具的 mirror 取出清理代码运行（见 [Owner 运维](#owner-operations)），默认只生成只读计划：

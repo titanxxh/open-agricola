@@ -167,8 +167,8 @@ export function startObservation(stage: Operation): (outcome?: string) => void {
 
 export function observeDatabaseError(error: unknown): void {
   const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : ''
-  const poolTimeout = !code && error instanceof Error && /timeout exceeded when trying to connect|connection terminated due to connection timeout/i.test(error.message)
-  const reason = code === '40P01' ? 'deadlock' : code === '57014' || poolTimeout ? 'timeout' : code === '53300' ? 'connection_limit'
+  const clientTimeout = !code && error instanceof Error && /query read timeout|timeout exceeded when trying to connect|connection terminated due to connection timeout/i.test(error.message)
+  const reason = code === '40P01' ? 'deadlock' : code === '57014' || clientTimeout ? 'timeout' : code === '53300' ? 'connection_limit'
     : /^(08|ECONN|ETIMEDOUT|EPIPE)/.test(code) ? 'unavailable' : 'query'
   safe(() => operationsMetrics.dbErrors.inc({ reason }))
 }
