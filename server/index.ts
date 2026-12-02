@@ -37,6 +37,7 @@ import { listMyActiveRooms } from './lobby-my-rooms'
 import { handleGameRoute, configureSandboxAuthority, disposeSandboxSessionsForUser, shutdownSandboxSessions } from './game-router.ts'
 import { handleWorkshopRoute } from './workshop.ts'
 import { createWsServer } from './connection/ws-server.ts'
+import { setNonOverlappingInterval } from './non-overlapping-interval'
 import { initializeDatabase, getDb, cleanExpiredSessions } from './db.ts'
 import { PostgresRoomPersistence } from './game/persistence/postgres-adapter.ts'
 import {
@@ -414,22 +415,22 @@ const pushStore = new WebPushStore(getDb())
 const pushRuntime = webPushRuntime(process.env, shutdownAwareFetch)
 const handleWebPush = createWebPushHandler({ store: pushStore, ...pushRuntime, sendJson })
 const pushDelivery = pushRuntime.send ? new WebPushDelivery(pushStore, pushRuntime.send) : null
-const pushTimer = pushDelivery ? setInterval(() => {
-  void tasks.run(() => pushDelivery.deliverDue(WEB_PUSH_KINDS)).catch(() => { console.warn('[web-push] delivery deferred') })
-}, 5_000) : null
+const pushTimer = pushDelivery ? setNonOverlappingInterval(
+  () => tasks.run(() => pushDelivery.deliverDue(WEB_PUSH_KINDS)),
+  5_000,
+  () => { console.warn('[web-push] delivery deferred') },
+) : null
 pushTimer?.unref()
 
-const bugReportDeliveryTimer = setInterval(() => {
-  void tasks.run(() => retryPendingAccountDeletion().then(
-    () => bugReportDelivery?.retryGrantRevocation(),
-  ).then(
-    () => isBugReportRuntimeReady(bugReportRuntime)
-      ? bugReportDelivery?.deliverDue()
-      : undefined,
-  )).catch(() => {
-    console.error('[bug-report-delivery] delivery loop failed')
-  })
-}, 5_000)
+const bugReportDeliveryTimer = setNonOverlappingInterval(
+  () => tasks.run(async () => {
+    await retryPendingAccountDeletion()
+    await bugReportDelivery?.retryGrantRevocation()
+    if (isBugReportRuntimeReady(bugReportRuntime)) await bugReportDelivery?.deliverDue()
+  }),
+  5_000,
+  () => { console.error('[bug-report-delivery] delivery loop failed') },
+)
 
 const observationDb = createObservationDatabase()
 const handleOperations = createOperationsHandler({ db: getDb(), collect: createCollector(getDb(), 'app', () => wssCtx?.observation(), () => wssCtx?.authority?.instanceId, async () => (await wssCtx?.committer?.canCreateRoom())?.ok === true, observationDb) })

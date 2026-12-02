@@ -5,6 +5,7 @@ import type { InvalidationOperation } from '../invalidation'
 import { randomUUID } from 'node:crypto'
 import { RoomAuthority } from '../game/room-authority'
 import { RoomDirectory, RoomOwnershipError, RoomCapacityError } from '../game/room-directory'
+import { setNonOverlappingInterval } from '../non-overlapping-interval'
 import { CommandStore } from '../game/command-store'
 import { getDb } from '../db'
 import { enqueueRoomTask, drainRoomWork } from '../game/room-queue.ts'
@@ -404,11 +405,12 @@ export async function createWsServer(
   let heartbeatTimer: NodeJS.Timeout | undefined
   let heartbeat: Promise<void> | undefined
   if (authority) {
-    await authority.directory.register(instanceId, deps.internalUrl ?? `http://127.0.0.1:${process.env.BACKEND_PORT ?? 5175}`, replay.gameBuildId)
+    let leaseUntil = await authority.directory.register(instanceId, deps.internalUrl ?? `http://127.0.0.1:${process.env.BACKEND_PORT ?? 5175}`, replay.gameBuildId)
     heartbeatTimer = setInterval(() => {
       if (heartbeat) return
-      heartbeat = authority.directory.heartbeat(instanceId).then(async lost => {
-        for (const id of lost) {
+      heartbeat = authority.directory.heartbeat(instanceId, leaseUntil).then(async result => {
+        leaseUntil = result.leaseUntil
+        for (const id of result.lostRooms) {
           if (!accepting) break
           const room = registry.get(id)
           if (!room) continue
@@ -427,7 +429,7 @@ export async function createWsServer(
           deps.onLeaseLost?.()
         }
       }).finally(() => { heartbeat = undefined })
-    }, 5000)
+    }, 5_000)
     heartbeatTimer.unref()
   }
   const activeUserSockets = new Map<string, Set<WebSocket>>()

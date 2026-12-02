@@ -7,6 +7,7 @@ import { sessionCapacity } from './session-capacity'
 
 export const INSTANCE_LEASE_MS = 30000
 export const ROOM_ADMISSION_MS = 30000
+const HEARTBEAT_TIMEOUT_MS = 8_000
 const ALLOCATION_LEASE_MS = 5 * 60000
 export type OwnerToken = { instanceId: string; epoch: number }
 export type RoomRoute = { roomId: string; owner: OwnerToken; wsPath: string }
@@ -23,18 +24,20 @@ export class RoomDirectory {
   private async now(): Promise<number> { return (await this.db.prepare('SELECT (extract(epoch FROM clock_timestamp()) * 1000)::bigint AS now').get<{ now: number }>())!.now }
   private async serial(): Promise<void> { await this.db.exec('SELECT pg_advisory_xact_lock(973)') }
 
-  async register(instanceId: string, internalUrl: string, generation: string, capacity = sessionCapacity.rooms): Promise<void> {
+  async register(instanceId: string, internalUrl: string, generation: string, capacity = sessionCapacity.rooms): Promise<number> {
     const url = new URL(internalUrl)
     if (url.protocol !== 'http:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash) throw new Error('Invalid private instance URL')
     if (!/^[A-Za-z0-9-]+$/.test(instanceId) || !generation || !Number.isSafeInteger(capacity) || capacity < 1) throw new Error('Invalid instance registration')
-    await this.db.transaction(async () => {
+    return this.db.transaction(async () => {
       await this.serial()
       const now = await this.now()
       if (await this.db.prepare("SELECT 1 FROM app_instances WHERE lease_until > ? AND status IN ('starting','ready') AND generation != ? LIMIT 1").get(now, generation)) throw new Error('Stop the previous deployment generation before starting this build')
       if (await this.db.prepare("SELECT 1 FROM app_instances WHERE (instance_id = ? OR internal_url = ?) AND lease_until > ? AND status != 'stopped'").get(instanceId, url.origin, now)) throw new Error('Application instance is already registered')
       // Each process uses a new identity, including after a normal restart.
+      const leaseUntil = now + INSTANCE_LEASE_MS
       await this.db.prepare(`INSERT INTO app_instances(instance_id, internal_url, generation, status, room_capacity, lease_until, updated_at)
-        VALUES (?, ?, ?, 'starting', ?, ?, ?)`).run(instanceId, url.origin, generation, capacity, now + INSTANCE_LEASE_MS, now)
+        VALUES (?, ?, ?, 'starting', ?, ?, ?)`).run(instanceId, url.origin, generation, capacity, leaseUntil, now)
+      return leaseUntil
     })()
   }
 
@@ -44,17 +47,36 @@ export class RoomDirectory {
     if (!result.changes) throw new RoomOwnershipError('Instance lease expired during startup')
   }
 
-  async heartbeat(instanceId: string): Promise<string[]> {
-    return this.db.transaction(async () => {
-      const instance = await this.db.prepare('SELECT * FROM app_instances WHERE instance_id=? FOR UPDATE').get<Instance>(instanceId)
-      const now = await this.now()
-      if (!instance || instance.lease_until <= now || !['starting', 'ready'].includes(instance.status)) throw new RoomOwnershipError('Application instance no longer owns its lease')
-      const lost = await this.db.prepare("SELECT room_id FROM room_ownership WHERE instance_id=? AND status!='retired' AND lease_until<=?").all<{ room_id: string }>(instanceId, now)
-      await this.db.prepare('UPDATE app_instances SET lease_until=?, updated_at=? WHERE instance_id=?').run(now + INSTANCE_LEASE_MS, now, instanceId)
-      await this.db.prepare(`UPDATE room_ownership owner SET lease_until=? WHERE instance_id=? AND status!='retired' AND lease_until>?
-        AND (status='active' OR development OR EXISTS(SELECT 1 FROM room_allocations a WHERE a.room_id=owner.room_id AND a.expires_at>?))`).run(now + INSTANCE_LEASE_MS, instanceId, now, now)
-      return lost.map(owner => owner.room_id)
-    })()
+  async heartbeat(instanceId: string, leaseUntil: number, timeoutMs = HEARTBEAT_TIMEOUT_MS) {
+    // A dropped connection cannot tell us whether PostgreSQL already committed.
+    // Only the attempt with the current lease can advance it. A retry can adopt
+    // a newer lease from an earlier commit whose reply never arrived.
+    const { rows: [result] } = await this.db.queryWithDeadline<{ lease_until: number; lost_rooms: string[] }>(`
+      WITH locked_instance AS MATERIALIZED (
+        SELECT status, lease_until FROM app_instances WHERE instance_id=$1 FOR UPDATE
+      ), sampled_instance AS MATERIALIZED (
+        SELECT status, lease_until, (extract(epoch FROM clock_timestamp()) * 1000)::bigint AS now FROM locked_instance
+      ), live_instance AS (
+        SELECT lease_until, now FROM sampled_instance WHERE lease_until>now AND status IN ('starting','ready')
+      ), renewed_instance AS (
+        UPDATE app_instances i SET lease_until=live.now+$3::bigint, updated_at=live.now
+        FROM live_instance live
+        WHERE i.instance_id=$1 AND live.lease_until=$2 AND live.lease_until<live.now+$3
+        RETURNING i.lease_until
+      ), renewed_rooms AS (
+        UPDATE room_ownership owner SET lease_until=renewed.lease_until
+        FROM renewed_instance renewed, live_instance live
+        WHERE owner.instance_id=$1 AND owner.status!='retired' AND owner.lease_until>live.now
+          AND (owner.status='active' OR owner.development OR EXISTS(
+            SELECT 1 FROM room_allocations a WHERE a.room_id=owner.room_id AND a.expires_at>live.now
+          ))
+      )
+      SELECT COALESCE((SELECT lease_until FROM renewed_instance), live.lease_until) AS lease_until,
+        ARRAY(SELECT room_id FROM room_ownership WHERE instance_id=$1 AND status!='retired' AND lease_until<=live.now) AS lost_rooms
+      FROM live_instance live
+    `, [instanceId, leaseUntil, INSTANCE_LEASE_MS], timeoutMs)
+    if (!result) throw new RoomOwnershipError('Application instance no longer owns its lease')
+    return { leaseUntil: result.lease_until, lostRooms: result.lost_rooms }
   }
 
   async stop(instanceId: string): Promise<void> {

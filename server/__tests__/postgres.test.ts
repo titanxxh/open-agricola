@@ -1,6 +1,6 @@
 import { createTestDatabase, getTestDatabaseUrl } from './_helpers/postgres'
 import { randomUUID } from 'node:crypto'
-import { afterAll, beforeAll, expect, it } from 'vitest'
+import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import { PostgresDatabase } from '../database/postgres'
 import { migratePostgres } from '../database/migrations'
 
@@ -45,6 +45,50 @@ it('discards a timed-out transaction connection and preserves the rollback', asy
     expect(next?.pid).not.toBe(timedOutPid)
     expect(await bounded.prepare('SELECT amount FROM balances WHERE id = ?').get('timed-out')).toBeUndefined()
   } finally { await bounded.close() }
+})
+
+it('returns a late checkout without sending the timed-out statement', async () => {
+  const single = new PostgresDatabase({ connectionString, schema, max: 1 })
+  const checkedOut = Promise.withResolvers<void>()
+  const release = Promise.withResolvers<void>()
+  const blocker = single.transaction(async () => {
+    checkedOut.resolve()
+    await release.promise
+  })()
+  try {
+    await Promise.race([blocker, checkedOut.promise])
+    await expect(single.queryWithDeadline('INSERT INTO balances VALUES ($1, $2)', ['late-checkout', 1], 20))
+      .rejects.toThrow('PostgreSQL query deadline exceeded')
+    release.resolve()
+    await blocker
+    expect(await single.prepare('SELECT amount FROM balances WHERE id=?').get('late-checkout')).toBeUndefined()
+  } finally {
+    release.resolve()
+    await Promise.allSettled([blocker, single.close()])
+  }
+})
+
+it('discards a connection when its statement is still in flight at the deadline', async () => {
+  const single = new PostgresDatabase({ connectionString, schema, max: 1 })
+  try {
+    const backend = () => single.prepare('SELECT pg_backend_pid() AS pid').get<{ pid: number }>()
+    const before = await backend()
+    // Fake only the deadline clock. The PostgreSQL backend continues running a real query.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const slow = single.queryWithDeadline('SELECT pg_sleep($1)', [2], 8_000)
+    const timedOut = expect(slow).rejects.toThrow('PostgreSQL query deadline exceeded')
+    await vi.waitFor(async () => {
+      expect(await db.prepare("SELECT 1 FROM pg_stat_activity WHERE pid=? AND state='active' AND query='SELECT pg_sleep($1)'")
+        .get(before!.pid)).toBeDefined()
+    })
+    await vi.advanceTimersByTimeAsync(8_000)
+    await timedOut
+    vi.useRealTimers()
+    expect(await backend()).not.toEqual(before)
+  } finally {
+    vi.useRealTimers()
+    await single.close()
+  }
 })
 
 it('keeps concurrent transactions isolated and preserves exact binary and text parameters', async () => {

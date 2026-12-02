@@ -217,6 +217,55 @@ describe('server shutdown', () => {
   })
 })
 
+it('retries a timed-out instance heartbeat on the next tick and signals shutdown on confirmed lease loss', async () => {
+  const db = getDb()
+  const directory = new RoomDirectory(db)
+  const heartbeat = directory.heartbeat.bind(directory)
+  const attempt = vi.spyOn(directory, 'heartbeat').mockImplementationOnce((id, lease) => heartbeat(id, lease, 200))
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const kill = vi.spyOn(process, 'kill').mockReturnValue(true)
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+  const instanceId = 'heartbeat-test'
+  const backend = await createWsServer(createServer(), {
+    persistence: new PostgresRoomPersistence(db), directory, instanceId, ...recording,
+  })
+  const locked = Promise.withResolvers<void>()
+  const unlock = Promise.withResolvers<void>()
+  const blocker = db.transaction(async () => {
+    await db.prepare('SELECT 1 FROM app_instances WHERE instance_id=? FOR UPDATE').get(instanceId)
+    locked.resolve()
+    await unlock.promise
+  })()
+  try {
+    await Promise.race([blocker, locked.promise])
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(attempt).toHaveBeenCalledTimes(1)
+    await expect(attempt.mock.results[0].value).rejects.toThrow('PostgreSQL query deadline exceeded')
+    expect(log).toHaveBeenCalledTimes(1)
+    expect(kill).not.toHaveBeenCalled()
+    unlock.resolve()
+    await blocker
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(attempt).toHaveBeenCalledTimes(2)
+    const renewed = await attempt.mock.results[1].value
+    expect(renewed.leaseUntil).toBeGreaterThan(attempt.mock.calls[0][1])
+    expect(kill).not.toHaveBeenCalled()
+
+    await db.prepare('UPDATE app_instances SET lease_until=0 WHERE instance_id=?').run(instanceId)
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(attempt).toHaveBeenCalledTimes(3)
+    await expect(attempt.mock.results[2].value).rejects.toMatchObject({ code: 'room_owner_changed' })
+    expect(kill).toHaveBeenCalledExactlyOnceWith(process.pid, 'SIGTERM')
+  } finally {
+    unlock.resolve()
+    try { await blocker }
+    finally {
+      try { await backend.shutdown() }
+      finally { vi.useRealTimers() }
+    }
+  }
+})
+
 const waitForOpen = async (ws: WebSocket): Promise<void> => {
   await new Promise<void>((resolve) => ws.once('open', () => resolve()))
 }

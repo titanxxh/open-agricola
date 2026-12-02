@@ -1,8 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { QueryResultRow } from 'pg'
 import { createTestDatabase } from './_helpers/postgres'
-import { RoomDirectory, type OwnerToken } from '../game/room-directory'
+import { INSTANCE_LEASE_MS, RoomDirectory, RoomOwnershipError, type OwnerToken } from '../game/room-directory'
 import { EXPERIMENTAL_FEATURES } from '../../shared/contract/experimental-features'
 import { serializeSessionSnapshot } from '../../shared/session/serialization'
 import { PostgresRoomPersistence } from '../game/persistence/postgres-adapter'
@@ -11,8 +10,9 @@ let directory: RoomDirectory
 beforeEach(async () => { directory = new RoomDirectory(await createTestDatabase()) })
 afterEach(async () => { await directory.db.close() })
 const start = async (id: string, port: number, capacity = 30, generation = 'build-one') => {
-  await directory.register(id, `http://127.0.0.1:${port}`, generation, capacity)
+  const leaseUntil = await directory.register(id, `http://127.0.0.1:${port}`, generation, capacity)
   await directory.activate(id)
+  return leaseUntil
 }
 
 const recordConnected = async (roomId: string, owner: OwnerToken) => {
@@ -130,42 +130,39 @@ it('publishes presence while a simultaneous resume holds the admission lock and 
 })
 
 it('consumes an allocation while a heartbeat holds the instance lock without reversing the owner lock order', async () => {
-  await start('only', 9001, 1)
+  const leaseUntil = await start('only', 9001, 1)
   const allocation = await directory.allocate('alice', randomUUID())
   const identity = { scopeId: randomUUID(), commandId: randomUUID() }
-  let instanceLocked!: () => void
-  let releaseHeartbeat!: () => void
-  const instanceReady = new Promise<void>(done => { instanceLocked = done })
-  const continueHeartbeat = new Promise<void>(done => { releaseHeartbeat = done })
-  const prepare = directory.db.prepare.bind(directory.db)
-  const observeLock = vi.spyOn(directory.db, 'prepare').mockImplementation(sql => {
-    const statement = prepare(sql)
-    return { ...statement, get: async <Row extends QueryResultRow = QueryResultRow>(...args: unknown[]) => {
-      if (sql.includes('FROM app_instances') && sql.endsWith('FOR SHARE')) releaseHeartbeat()
-      const result = await statement.get<Row>(...args)
-      if (sql === 'SELECT * FROM app_instances WHERE instance_id=? FOR UPDATE') {
-        instanceLocked()
-        await continueHeartbeat
-      }
-      return result
-    } }
-  })
-  const heartbeat = directory.heartbeat('only')
-  let creating: Promise<unknown> | undefined
+  const roomLocked = Promise.withResolvers<number>()
+  const releaseRoom = Promise.withResolvers<void>()
+  const db = directory.db
+  const blocker = db.transaction(async () => {
+    const row = await db.prepare('SELECT pg_backend_pid() AS pid FROM room_ownership WHERE room_id=? FOR UPDATE')
+      .get<{ pid: number }>(allocation.roomId)
+    roomLocked.resolve(row!.pid)
+    await releaseRoom.promise
+  })()
+  const blocking = (pid: number) => db.prepare(`SELECT pid FROM pg_stat_activity
+    WHERE ?=ANY(pg_blocking_pids(pid))`).get<{ pid: number }>(pid)
+  await roomLocked.promise
+  const heartbeat = directory.heartbeat('only', leaseUntil)
+  let creating: ReturnType<RoomDirectory['consumeAllocation']> | undefined
   try {
-    await instanceReady
-    creating = directory.db.transaction(() => directory.consumeAllocation('alice', allocation.allocationId, identity, 'only'))()
-    const attempts = await Promise.allSettled([creating, heartbeat])
-    expect(attempts).toEqual([
-      { status: 'fulfilled', value: { roomId: allocation.roomId, owner: allocation.owner, wsPath: '/nodes/only/ws' } },
-      { status: 'fulfilled', value: [] },
-    ])
-    expect(await directory.db.prepare('SELECT scope_id,command_id FROM room_allocations WHERE room_id=?').get(allocation.roomId))
+    const heartbeatPid = await vi.waitFor(async () => {
+      const waiter = await blocking(await roomLocked.promise)
+      if (!waiter) throw new Error('Heartbeat did not wait for the room lock')
+      return waiter.pid
+    })
+    creating = db.transaction(() => directory.consumeAllocation('alice', allocation.allocationId, identity, 'only'))()
+    await vi.waitFor(async () => { expect(await blocking(heartbeatPid)).toBeDefined() })
+    releaseRoom.resolve()
+    await expect(creating).resolves.toEqual({ roomId: allocation.roomId, owner: allocation.owner, wsPath: '/nodes/only/ws' })
+    await expect(heartbeat).resolves.toMatchObject({ lostRooms: [] })
+    expect(await db.prepare('SELECT scope_id,command_id FROM room_allocations WHERE room_id=?').get(allocation.roomId))
       .toEqual({ scope_id: identity.scopeId, command_id: identity.commandId })
   } finally {
-    releaseHeartbeat()
-    await Promise.allSettled([creating, heartbeat])
-    observeLock.mockRestore()
+    releaseRoom.resolve()
+    await Promise.allSettled([blocker, creating, heartbeat])
   }
 })
 
@@ -220,17 +217,80 @@ it('preserves increasing epochs across graceful owner release and fences old wri
 })
 
 it('will not renew an expired ownership epoch or accept a mixed deployment generation', async () => {
-  await start('a', 9001)
+  const leaseUntil = await start('a', 9001)
   const owner = await directory.claim('logical-expiry', 'a')
   // Logical guard test only, with no application process or fault injection.
   await directory.db.prepare("UPDATE room_ownership SET lease_until=0 WHERE room_id='logical-expiry'").run()
-  expect(await directory.heartbeat('a')).toEqual(['logical-expiry'])
+  expect((await directory.heartbeat('a', leaseUntil)).lostRooms).toEqual(['logical-expiry'])
   await expect(directory.publish('logical-expiry', owner.owner, () => undefined)).rejects.toThrow('ownership changed')
   const reacquired = await directory.claim('logical-expiry', 'a')
   expect(reacquired.owner.epoch).toBe(owner.owner.epoch + 1)
   await expect(start('b', 9002, 30, 'build-two')).rejects.toThrow('previous deployment generation')
   await directory.stop('a')
-  await expect(start('b', 9002, 30, 'build-two')).resolves.toBeUndefined()
+  await expect(start('b', 9002, 30, 'build-two')).resolves.toBeGreaterThan(0)
+})
+
+it('renews the instance and only its eligible live rooms in one statement', async () => {
+  const firstLease = await directory.register('a', 'http://127.0.0.1:9001', 'build-one')
+  const starting = await directory.heartbeat('a', firstLease)
+  expect(starting.lostRooms).toEqual([])
+  await directory.activate('a')
+  const active = await directory.claim('active', 'a')
+  const allocated = await directory.allocate('alice', randomUUID())
+  const abandoned = await directory.allocate('bob', randomUUID())
+  await directory.claim('development', 'a', true)
+  await directory.claim('expired', 'a')
+  const retired = await directory.claim('retired', 'a')
+  await start('b', 9002)
+  await directory.claim('foreign', 'b')
+  await directory.db.transaction(async () => {
+    await directory.markActive(active.roomId, active.owner)
+    await directory.retire(retired.roomId, retired.owner)
+  })()
+  await directory.db.prepare('UPDATE room_allocations SET expires_at=0 WHERE room_id=?').run(abandoned.roomId)
+  await directory.db.exec("UPDATE room_ownership SET lease_until=0 WHERE room_id='expired'")
+  const readLeases = async () => new Map((await directory.db.prepare('SELECT room_id, lease_until FROM room_ownership')
+    .all<{ room_id: string; lease_until: number }>()).map(room => [room.room_id, room.lease_until]))
+  const before = await readLeases()
+  const query = vi.spyOn(directory.db, 'queryWithDeadline')
+  const ordinaryQuery = vi.spyOn(directory.db, 'query')
+  const transaction = vi.spyOn(directory.db, 'transaction')
+  const renewed = await directory.heartbeat('a', starting.leaseUntil)
+  expect(query).toHaveBeenCalledTimes(1)
+  expect(ordinaryQuery).not.toHaveBeenCalled()
+  expect(transaction).not.toHaveBeenCalled()
+  expect(renewed.lostRooms).toEqual(['expired'])
+  expect(await directory.db.prepare("SELECT lease_until-updated_at AS duration FROM app_instances WHERE instance_id='a'").get())
+    .toEqual({ duration: INSTANCE_LEASE_MS })
+  for (const id of ['active', 'development', allocated.roomId]) before.set(id, renewed.leaseUntil)
+  expect(await readLeases()).toEqual(before)
+})
+
+it.each(['missing', 'expired', 'stopped', 'draining'])('rejects a %s instance without changing room leases', async state => {
+  const leaseUntil = await start('a', 9001)
+  await directory.claim('room', 'a', true)
+  const readRoom = () => directory.db.prepare("SELECT lease_until FROM room_ownership WHERE room_id='room'").get()
+  const before = await readRoom()
+  if (state === 'expired') await directory.db.exec("UPDATE app_instances SET lease_until=0 WHERE instance_id='a'")
+  if (state === 'stopped' || state === 'draining') {
+    await directory.db.prepare("UPDATE app_instances SET status=? WHERE instance_id='a'").run(state)
+  }
+  await expect(directory.heartbeat(state === 'missing' ? 'missing' : 'a', leaseUntil)).rejects.toBeInstanceOf(RoomOwnershipError)
+  expect(await readRoom()).toEqual(before)
+})
+
+it('fences a late heartbeat with an older lease and adopts an unacknowledged renewal', async () => {
+  const firstLease = await start('a', 9001)
+  const room = await directory.claim('room', 'a', true)
+  const renewed = await directory.heartbeat('a', firstLease)
+  expect(renewed.leaseUntil).toBeGreaterThan(firstLease)
+  // Allow enough database time to make a second write observable in both lease rows.
+  await directory.db.exec('SELECT pg_sleep(0.01)')
+  expect(await directory.heartbeat('a', firstLease)).toEqual(renewed)
+  expect(await directory.db.prepare('SELECT lease_until FROM room_ownership WHERE room_id=?').get(room.roomId))
+    .toEqual({ lease_until: renewed.leaseUntil })
+  const next = await directory.heartbeat('a', renewed.leaseUntil)
+  expect(next.leaseUntil).toBeGreaterThan(renewed.leaseUntil)
 })
 
 it('claims each fixed development room only once and excludes it from ordinary admission', async () => {
