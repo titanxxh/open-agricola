@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type { Locale } from '../../../shared/i18n'
 import { t } from '../../../shared/i18n'
-import type { GameState } from '../../../shared/contract/types'
+import type { GameState, PlayerState } from '../../../shared/contract/types'
 import { LogParts, prepareLogEntry } from './log-rendering'
 import { pickLogIcon, type LogIconKey } from './action-log-icons'
 import { GuestIcon } from '../common/GuestIcon'
@@ -16,6 +16,7 @@ interface Props {
   locale: Locale
   log: GameState['log']
   playerNames?: Readonly<Record<string, string>>
+  players?: readonly Pick<PlayerState, 'id' | 'color'>[]
   currentRound: number
   /** Cap entries (newest first) to keep the panel snappy. Default: 80. */
   limit?: number
@@ -128,6 +129,7 @@ export function ActionLog({
   locale,
   log,
   playerNames = {},
+  players,
   currentRound,
   limit = 80,
   timelineBuckets,
@@ -144,6 +146,7 @@ export function ActionLog({
   history,
 }: Props) {
   const isTimelineMode = !!timelineBuckets
+  const playerColors = useMemo(() => new Map(players?.map(({ id, color }) => [id, color])), [players])
   const stateLogBuckets = useMemo(
     () => groupByRound(log.slice(0, limit), currentRound),
     [log, currentRound, limit],
@@ -241,7 +244,7 @@ export function ActionLog({
             <ul className="action-log__list">
               {bucket.rows.map((row) => {
                 const entry = row.logEntry
-                const prepared = entry ? prepareLogEntry(entry, locale, playerNames) : null
+                const prepared = entry ? prepareLogEntry(entry, locale, playerNames, playerColors) : null
                 const plainText = prepared?.plainText ?? row.label
                 const playerName =
                   entry?.playerId && playerNames[entry.playerId] !== undefined

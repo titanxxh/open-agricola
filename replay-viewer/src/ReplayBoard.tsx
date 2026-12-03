@@ -383,6 +383,7 @@ function ReplayBoardContent({
         log={frame.log}
         currentRound={state.round}
         playerNames={playerNames}
+        players={frame.players}
         timelineBuckets={timelineBuckets}
         hideReplayControls
       />

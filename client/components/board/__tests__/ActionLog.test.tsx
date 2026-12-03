@@ -130,6 +130,41 @@ it('localizes both ends of a pass by identity and deduplicates the snapshot agai
   expect(log[0]!.params!.toPlayer).toBe('Player 2')
 })
 
+it.each(['en', 'zh'])('colors both seats passing a card even when all three names are identical in %s', locale => {
+  const cardId = 'A001_Shelter'
+  const name = t(locale, `cardFaces.${cardId}.name`)
+  const playerNames = { p1: name, p2: name }
+  const log = eventsToLogEntries([{
+    schemaVersion: 1, id: 'pass', seq: 1, round: 1, phase: 'work', visibility: 'public',
+    type: 'card.passed', fromPlayerId: 'p2', toPlayerId: 'p1', cardId,
+  }], { playerNames })
+  const { container } = render(<ActionLog locale={locale} log={log} currentRound={1} playerNames={playerNames}
+    players={[{ id: 'p1', color: 'yellow' }, { id: 'p2', color: 'blue' }]} />)
+
+  const row = container.querySelector('.action-log__text')!
+  expect(row.textContent).toBe(t(locale, 'log.cardPassed', { fromPlayer: name, toPlayer: name, cardId: name }))
+  expect(Array.from(row.querySelectorAll('[data-player-color]'), el => [el.textContent, el.getAttribute('data-player-color')]))
+    .toEqual([[name, 'blue'], [name, 'yellow']])
+  expect(row.childNodes[0]).toBe(row.querySelector('[data-player-color="blue"]'))
+  expect(row.lastChild).toBe(row.querySelector('[data-player-color="yellow"]'))
+})
+
+it('keeps literal text, system rows and names without a known color readable', () => {
+  const log = [
+    { key: 'log.takeAction', playerId: 'p1', params: { player: 'Old name', action: '__rich_0__' } },
+    { key: 'log.takeAction', playerId: 'unknown', params: { player: 'Archived name', action: 'Forest' } },
+    { key: 'log.takeAction', params: { player: '{card:A001_Shelter}', action: 'Fishing' } },
+    { key: 'log.startGame' },
+  ]
+  const { container } = render(<ActionLog locale="en" log={log} currentRound={1}
+    playerNames={{ p1: '{player}' }} players={[{ id: 'p1', color: 'red' }]} />)
+  expect(Array.from(container.querySelectorAll('.action-log__text'), row => row.textContent)).toEqual([
+    '{player} takes __rich_0__', 'Archived name takes Forest', '{card:A001_Shelter} takes Fishing', t('en', 'log.startGame'),
+  ])
+  expect(container.querySelectorAll('[data-player-color]')).toHaveLength(1)
+  expect(container.querySelector('[data-player-color="red"]')).toHaveTextContent('{player}')
+})
+
 it('resolves snapshot log names by player identity when account and generated names collide', () => {
   const log = [
     { key: 'log.takeAction', playerId: 'p1', params: { player: 'Player 6', action: '森林' } },
@@ -413,6 +448,7 @@ describe('ActionLog', () => {
           },
           {
             key: 'log.resourceAccumulated',
+            playerId: 'p1',
             params: {
               target: 'card',
               player: 'Alice',
@@ -429,6 +465,7 @@ describe('ActionLog', () => {
             params: { target: 'roundCard', round: Number.NaN, resources: { clay: 1 } },
           },
         ]}
+        players={[{ id: 'p1', color: 'purple' }]}
       />,
     )
 
@@ -436,6 +473,7 @@ describe('ActionLog', () => {
     expect(text).toContain('Forest')
     expect(text).toContain('Fishing')
     expect(text).toContain('Clay Oven')
+    expect(container.querySelector('[data-player-color="purple"]')).toHaveTextContent('Alice')
     expect(text).toContain('Round 7')
     expect(text).toContain('round card')
     expect(text).not.toContain('log.actionAccumulated')
@@ -452,16 +490,23 @@ describe('ActionLog', () => {
     expect(container.querySelector('[data-resource="clay"][data-amount="1"]')).not.toBeNull()
   })
 
-  it('fills the current player name into a card text that names a player', () => {
+  it('colors only the named player part of an older card text in the timeline', () => {
+    const playerNames = { p2: '小红' }
+    const log = [{ key: 'log.cardInfoboxChanged', params: { cardId: 'D159_ReedSeller', text: '',
+      textParts: [{ playerId: 'p2' }, { text: ': 小红 2 <FOOD>' }] } }]
     const { container } = render(
       <ActionLog
         locale="en"
         currentRound={2}
-        playerNames={{ p2: '小红' }}
-        log={[{ key: 'log.cardInfoboxChanged', params: { cardId: 'D159_ReedSeller', text: '', textParts: [{ playerId: 'p2' }, { text: ': 2 <FOOD>' }] } }]}
+        playerNames={playerNames}
+        players={[{ id: 'p2', color: 'green' }]}
+        log={log}
+        timelineBuckets={buildActionLogTimelineRows({ entries: [], stateLog: log, currentRound: 2, locale: 'en', playerNames })}
       />,
     )
-    expect(container.textContent).toContain('小红: 2 <FOOD>')
+    expect(container.textContent).toContain('小红: 小红 2 <FOOD>')
+    expect(container.querySelectorAll('[data-player-color]')).toHaveLength(1)
+    expect(container.querySelector('[data-player-color="green"]')).toHaveTextContent('小红')
   })
 
   it('renders rich card and resource log params without leaking raw objects or html', () => {

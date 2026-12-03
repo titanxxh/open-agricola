@@ -1,7 +1,7 @@
 import { t as translateMessage } from '../../../shared/i18n'
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Locale } from '../../../shared/i18n'
-import { t } from '../../../shared/i18n'
+import { formatMessage, t } from '../../../shared/i18n'
 import type { GameState, PaymentResourceMap, PlayerState, Resource } from '../../../shared/contract/types'
 import type { ActionDetailParts } from '../../../shared/contract/protocol/game'
 import type { SeasonalAdjustment } from '../../../shared/contract/seasonal-adjustments'
@@ -10,7 +10,8 @@ import { ResourceLine } from '../common/ResourceLine'
 import { ResourceText } from '../common/ResourceText'
 import { getCardDisplayText, translateCardText } from '../common/cardText'
 import { getCardMeta } from '../../services/card-meta'
-import { resolveLogPlayerNames } from '../../../shared/events/log-player-names'
+import { logPlayerRefs, resolveLogPlayerNames } from '../../../shared/events/log-player-names'
+import { readCardInfoboxParts } from '../../../shared/projections/card-infobox'
 import { resolveCardDisplayName, resolveCardRef, type CardRef } from './card-reference'
 import { cardActionSourceCardId } from '../../../shared/projections/card-action-id'
 
@@ -51,13 +52,14 @@ const parentMotherRewardLabel = (locale: Locale, reward: string): string => {
 const resolveAccumulationTarget = (
   locale: Locale,
   params: Record<string, unknown>,
+  playerName: ReactNode,
 ): ReactNode => {
   if (params.target === 'actionSpace') return String(params.action ?? '')
   if (params.target === 'card') {
     const cardId = typeof params.cardId === 'string' ? params.cardId : ''
     const cardName = cardId ? resolveCardDisplayName(locale, cardId) : ''
     const player = typeof params.player === 'string' ? params.player : ''
-    return player ? translateMessage(locale, 'ui.cardOwner', { player, cardName }) : cardName
+    return player ? renderRichTemplate(locale, 'ui.cardOwner', { cardName }, { player: playerName ?? player }) : cardName
   }
   if (params.target === 'roundCard') {
     const round = Number(params.round)
@@ -97,26 +99,17 @@ const renderRichTemplate = (
   textParams: Record<string, string | number>,
   richParams: Record<string, ReactNode>,
 ): ReactNode[] => {
-  const entries = Object.entries(richParams)
-  if (entries.length === 0) return [translateCardText(locale, key, textParams)]
+  const keys = Object.keys(richParams)
+  if (!keys.length) return [translateCardText(locale, key, textParams)]
+  // Split only the locale's rich placeholders, before any player-supplied text is inserted.
+  const placeholders = new RegExp(`\\{(${keys.map(escapeRegExp).join('|')})\\}`, 'g')
+  return translateCardText(locale, key).split(placeholders).map((part, index) =>
+    index % 2 ? <Fragment key={index}>{richParams[part]}</Fragment> : formatMessage(undefined, part, textParams),
+  ).filter(part => part !== '')
+}
 
-  const markerEntries = entries.map(([paramKey], index) => [paramKey, `__rich_${index}__`] as const)
-  const markerParams = Object.fromEntries(markerEntries)
-  const template = translateCardText(locale, key, { ...textParams, ...markerParams })
-  const markerToNode = new Map<string, ReactNode>(
-    markerEntries.map(([paramKey, marker]) => [marker, richParams[paramKey]]),
-  )
-  const pattern = markerEntries.map(([, marker]) => escapeRegExp(marker)).join('|')
-  return template
-    .split(new RegExp(`(${pattern})`, 'g'))
-    .filter(Boolean)
-    .map((part, index) => {
-      const richNode = markerToNode.get(part)
-      if (richNode !== undefined) {
-        return <Fragment key={`rich-${key}-${index}`}>{richNode}</Fragment>
-      }
-      return part
-    })
+function LogPlayerName({ name, color }: { name: string; color?: PlayerState['color'] }) {
+  return color ? <span className="action-log__player-name" data-player-color={color}>{name}</span> : name
 }
 
 const renderSeasonalCostAdjustments = (
@@ -373,11 +366,23 @@ const accumulationSeasonDetails = (locale: Locale, params: Record<string, unknow
 export const prepareLogEntry = (
   entry: GameState['log'][number],
   locale: Locale,
-  playerNames: Readonly<Record<string, string>> = {},
+  playerNames: Readonly<Record<string, string>>,
+  playerColors: ReadonlyMap<string, PlayerState['color']>,
 ): PreparedLogEntry => {
   const cardIds = collectReferencedCardIds(entry.params)
   const params = resolveLogPlayerNames(entry, playerNames).params
   const richParams: Record<string, ReactNode> = {}
+  for (const [param, id] of Object.entries(logPlayerRefs(entry))) {
+    const name = params?.[param]
+    if (typeof name === 'string') {
+      richParams[param] = <LogPlayerName name={name} color={id ? playerColors.get(id) : undefined} />
+    }
+  }
+  const textParts = readCardInfoboxParts(entry.params?.textParts)
+  if (textParts) {
+    richParams.text = textParts.map((part, index) => 'text' in part ? part.text :
+      <LogPlayerName key={index} name={playerNames[part.playerId] ?? '?'} color={playerColors.get(part.playerId)} />)
+  }
   if (params && typeof params.action === 'string') {
     params.action = resolveMaybeTranslationKey(locale, params.action)
   }
@@ -580,7 +585,7 @@ export const prepareLogEntry = (
       <ResourceLine locale={locale} resources={params.resources as Partial<Resource>} />
     )
     if (entry.key === 'log.resourceAccumulated') {
-      richParams.target = resolveAccumulationTarget(locale, params)
+      richParams.target = resolveAccumulationTarget(locale, params, richParams.player)
     }
   }
   if (params && entry.key === 'log.cardResourcePairsStored' && Array.isArray(params.pairs)) {
