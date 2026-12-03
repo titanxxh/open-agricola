@@ -5,6 +5,19 @@ import type { GameEvent } from '../../contract/events'
 import { buildLogPresentationPlan, eventsToLogEntries } from '../log-mapper'
 
 describe('eventsToLogEntries', () => {
+  it('names the recalled worker’s owner and source while keeping the stored return key', () => {
+    const event = {
+      schemaVersion: 1, id: 'return', occurrenceId: 'recall', seq: 1, round: 4, phase: 'work', visibility: 'public',
+      type: 'worker.returned', actorPlayerId: 'p1', workers: [{ playerId: 'p2', workerId: '2' }], to: 'home',
+      trigger: { recallFromSpaceId: 'A039_Chapel' },
+    } satisfies GameEvent
+    const log = eventsToLogEntries([event], { playerNames: { p1: 'Alice', p2: 'Bob' }, actionNames: { A039_Chapel: 'cards.A039_Chapel.name' } })
+    expect(log).toEqual([{
+      key: 'log.workerReturned', playerId: 'p2', params: { player: 'Bob', destination: 'home', fromSpace: 'cards.A039_Chapel.name' },
+      sourceEvent: { occurrenceId: 'recall', rowIndex: 0 },
+    }])
+  })
+
   it('names a recalled person’s source using the card-provided action space', () => {
     const event = {
       schemaVersion: 1, id: 'move', seq: 1, round: 4, phase: 'work', type: 'action.detailLogged', visibility: 'public',

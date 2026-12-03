@@ -1,5 +1,4 @@
 import { defineMinorCard } from '../card-source'
-import { recallWorkerById } from '../helpers/recall-worker'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'E003_TeaTime'
@@ -12,17 +11,17 @@ const cardImpl = {
     return space.takenBy.some((t) => t.playerId === player.id)
   },
   effect: {
-  id: CARD_ID,
-  onBuy: (state, player) => {
-    // The reference reads the actual occupancy on Grain Utilization (not round-placement
-    // history). Grab whichever of this player's workers is sitting there and
-    // recall it via the shared helper.
-    const space = state.actionSpaces.find((s) => s.id === 'grain-utilization')
-    const ref = space?.takenBy.find((t) => t.playerId === player.id)
-    if (!ref) return
-    recallWorkerById(state, player, ref.workerId)
+    id: CARD_ID,
+    onBuy: (state, player) => {
+      const space = state.actionSpaces.find((s) => s.id === 'grain-utilization')
+      const ref = space?.takenBy.find((t) => t.playerId === player.id)
+      if (!ref) return
+      return {
+        type: 'leaf', actionId: 'recall-placed-worker', sourceCard: CARD_ID,
+        params: { workerId: ref.workerId, noOpIfMissing: true },
+      }
+    },
   },
-},
   reaches: [] as readonly string[],
 } satisfies CardImpl
 

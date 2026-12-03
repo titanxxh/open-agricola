@@ -248,6 +248,10 @@ export type AnytimeCompletedEvent = GameEventBase<'anytime.completed'> & {
 export type WorkerReturnedEvent = GameEventBase<'worker.returned'> & {
   workers: Array<{ playerId: string; workerId: string }>
   to: 'home' | 'reserve' | 'supply' | 'removed'
+  trigger?: GameEventBase<'worker.returned'>['trigger'] & {
+    /** A single person recalled from an action space, before the ordinary return home. */
+    recallFromSpaceId?: string
+  }
 }
 
 /** A card handed `playerId` a Guest to dispatch in `targetRound`. */

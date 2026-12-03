@@ -576,6 +576,12 @@ const assertKnownEventDetails = (type: string, event: Record<string, unknown>): 
         assertStringField(record.workerId, `workers[${index}].workerId`)
       })
       assertStringField(event.to, 'to')
+      if (isRecord(event.trigger) && event.trigger.recallFromSpaceId !== undefined) {
+        assertStringField(event.trigger.recallFromSpaceId, 'trigger.recallFromSpaceId')
+        if (event.to !== 'home' || event.workers.length !== 1) {
+          throw new Error('GameEvent trigger.recallFromSpaceId requires one worker returning home')
+        }
+      }
       return
     case 'worker.placed':
       assertStringField(event.workerId, 'workerId')

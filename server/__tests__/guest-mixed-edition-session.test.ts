@@ -13,6 +13,7 @@ import { confirmNextPlayer } from './_helpers/pending-confirms'
 import { getChoiceOptions } from './_helpers/session-assertions'
 import { createWorkSession } from './_helpers/session-fixtures'
 import { chooseSupplyWorkerTurn, takeNormalWorkerTurn } from './_helpers/supply-worker-turn'
+import { expectCardRecalls } from './_helpers/worker-recall'
 
 // ADR 0050 (#1864): the Guest mechanism in a game that holds cards of both editions. Animal Farm is
 // the classic card that grants the Guest; the other card of each scenario is a revised one.
@@ -130,9 +131,8 @@ const space = (response: SessionResponse, spaceId: string) =>
 const personUses = (response: SessionResponse, playerId: string) => response.state.events.flatMap(event =>
   event.type === 'actionSpace.useStarted' && event.actorPlayerId === playerId ? [event.personUse] : [])
 const farmersScore = (response: SessionResponse) => response.scores![0]!.categories.find(category => category.key === 'farmers')
-/** The people a return home sent `to` that place, as `player:person`. */
-const returned = (response: SessionResponse, to: 'home' | 'supply') => response.state.events
-  .flatMap(event => event.type === 'worker.returned' && event.to === to ? event.workers : [])
+const phaseReturns = (response: SessionResponse, to: 'home' | 'supply') => response.state.events
+  .flatMap(event => event.type === 'worker.returned' && !event.trigger?.recallFromSpaceId && event.to === to ? event.workers : [])
   .map(worker => `${worker.playerId}:${worker.workerId}`).sort()
 
 describe('Guest next to a revised Supply Person card', () => {
@@ -288,8 +288,8 @@ describe('Guest next to a revised Supply Person card', () => {
     // The Guest leaves for the general supply, which no fact reports.
     const feeding = confirmNextPlayer(session)
     expect(feeding.state.actionSpaces.flatMap(candidate => candidate.takenBy)).toEqual([])
-    expect(returned(feeding, 'supply')).toEqual([`${a}:5`])
-    expect(returned(feeding, 'home')).toEqual([`${a}:1`, `${a}:2`, `${a}:3`, `${a}:4`, `${b}:1`, `${b}:2`])
+    expect(phaseReturns(feeding, 'supply')).toEqual([`${a}:5`])
+    expect(phaseReturns(feeding, 'home')).toEqual([`${a}:1`, `${a}:2`, `${a}:3`, `${a}:4`, `${b}:1`, `${b}:2`])
     expect(feeding.state.events.filter(event => event.type === 'guest.voided')).toEqual([])
     const home = feeding.state.players[0]!
     expect(home.workers.find(worker => worker.id === '5')).toEqual({ id: '5', isActive: false, isNewborn: false })
@@ -366,7 +366,8 @@ describe('Guest recalled by a revised card', () => {
     expect(next.state.round).toBe(round + 1)
     expect(next.state.players[0]!.guests).toEqual([])
     expect(next.state.events.filter(event => event.type === 'guest.voided')).toEqual([])
-    expect(returned(next, 'home')).toEqual([`${a}:1`, `${a}:2`, `${b}:1`, `${b}:2`])
+    expectCardRecalls(next, [{ cardId: TEA_TIME, playerId: 'p1', workerId: 'guest:1', fromSpaceId: 'grain-utilization' }])
+    expect(phaseReturns(next, 'home')).toEqual([`${a}:1`, `${a}:2`, `${b}:1`, `${b}:2`])
   })
 })
 

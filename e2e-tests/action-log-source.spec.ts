@@ -146,3 +146,35 @@ test('Basket Chair names the original space and destination card in the log', as
   await expect(row).toHaveCount(1)
   await expect(row.locator('.log-card-link')).toHaveText('藤椅')
 })
+
+for (const [locale, expected] of [
+  ['zh', '玩家 1 将一名工人从「谷物利用」召回家中'],
+  ['en', 'Player 1 brings a person home from Grain Utilization'],
+] as const) {
+  test(`Tea Time names the person’s owner and original space in ${locale}`, matrixVariant(locale === 'zh'), async ({ page, request }) => {
+    const cardId = 'E003_TeaTime'
+    const fresh: GameSyncPayload = await postJson(request, `${BACKEND_URL}/api/game/new-sandbox`, {
+      seed: 3, playerCount: 2, customCardIds: [],
+    })
+    expect(fresh.ok).toBe(true)
+    const state = fresh.state
+    state.round = 8
+    state.currentPlayerIndex = 0
+    const owner = state.players[0]!
+    owner.minorHand = [cardId, 'C016_FieldFences']
+    owner.resources.food = 2
+    const grainSpace = state.actionSpaces.find(space => space.id === 'grain-utilization')!
+    grainSpace.takenBy = [{ playerId: owner.id, workerId: owner.workers.find(worker => worker.isActive)!.id }]
+    expect((await postJson(request, `${BACKEND_URL}/api/game/load`, { state })).ok).toBe(true)
+
+    await page.addInitScript(lang => localStorage.setItem('open-agricola-locale-v2', lang), locale)
+    await page.goto('/?page=game&player=p1&embedded=1&devMode=1')
+    await page.locator('[data-action-id="meeting-place"] button').first().click()
+    await page.locator('.interaction-actions [data-choice-value]:not([data-choice-value="__skip__"])').click()
+    await page.locator(`[data-choice-value="${cardId}"]`).click()
+    const row = page.locator('.action-log__text').filter({ hasText: expected })
+    await expect(row).toHaveCount(1)
+    await page.reload()
+    await expect(row).toHaveCount(1)
+  })
+}

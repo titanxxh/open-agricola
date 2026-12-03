@@ -7,7 +7,7 @@ import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import { getRegisteredCardListeners, executeCardListener, type CardListenerContext } from '../../shared/cards/card-listeners'
 import { setCardFlag, isCardFlagged } from '../../shared/cards/helpers/card-state'
-import { markAllWorkersUsed, setWorkersAtHome, workersAtHome } from '../../shared/domain/player'
+import { markAllWorkersUsed, setActiveWorkerCount, workersAtHome } from '../../shared/domain/player'
 import type {
   ActionSpace,
   GameState,
@@ -21,6 +21,7 @@ import { confirmPlayerSwitch } from './_helpers/pending-confirms'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged, confirmNext } from './_helpers/negative-rule-audit'
 import * as audit45Placement from './_helpers/audit/ae-negative-45-placement'
+import { expectCardRecalls } from './_helpers/worker-recall'
 
 const CARD_ID = 'D093_SheepInspector'
 
@@ -239,12 +240,11 @@ describe('D093_SheepInspector end-to-end via GameSession', () => {
     // Give the player enough resources: 1 sheep + 2 food (plus 1 worker to place).
     player.resources.sheep = 1
     player.resources.food = 2
-    setWorkersAtHome(state, player, 1)
+    setActiveWorkerCount(player, 3)
     state.players[1]!.workersAvailable = 1
 
-    // Pretend the player already placed another worker earlier on 'forest'.
-    const forest = state.actionSpaces.find((s) => s.id === 'forest')
-    if (forest) forest.takenBy = [{ playerId: player.id, workerId: '1' }]
+    state.actionSpaces.find(space => space.id === 'forest')!.takenBy = [{ playerId: player.id, workerId: '1' }]
+    state.actionSpaces.find(space => space.id === 'reed-bank')!.takenBy = [{ playerId: player.id, workerId: '2' }]
 
     session.loadState(state)
     return session
@@ -282,25 +282,19 @@ describe('D093_SheepInspector end-to-end via GameSession', () => {
     resp = session.resolveChoice(0, acceptOption!.value)
     resp = walkToChoice(session, resp)
 
-    // If multiple candidate spaces existed we'd see another choice; here only
-    // `forest` is a candidate (excluding the just-placed `day-laborer`), so the
-    // helper auto-resolves. But if it pops a choice for recall, resolve it.
-    if (resp.interaction.stateId === 'wait') {
-      const opts = resp.interaction.request.options ?? []
-      const forestOption = opts.find((o: ActionChoiceOption) => String(o.value) === 'forest')
-      expect(forestOption).toBeDefined()
-      resp = session.resolveChoice(0, forestOption!.value)
-      resp = walkToChoice(session, resp)
-    }
+    expect(resp.interaction.request.options?.map(option => option.value).sort()).toEqual(['forest', 'reed-bank'])
+    expectCardRecalls(resp, [])
+    resp = session.resolveChoice(0, 'reed-bank')
+    expect(resp.ok, resp.error).toBe(true)
 
     const after = resp.state.players[0]!
     expect(after.resources.sheep).toBe(sheepBefore - 1)
     // day-laborer +2 food, paid -2 food → net 0.
     expect(after.resources.food).toBe(foodBefore + 2 - 2)
 
-    // Forest is unoccupied again.
-    const forestAfter = resp.state.actionSpaces.find((s) => s.id === 'forest')
-    expect(forestAfter?.takenBy).toEqual([])
+    expect(resp.state.actionSpaces.find(space => space.id === 'forest')!.takenBy).toEqual([{ playerId: after.id, workerId: '1' }])
+    expect(resp.state.actionSpaces.find(space => space.id === 'reed-bank')!.takenBy).toEqual([])
+    expectCardRecalls(resp, [{ cardId: CARD_ID, playerId: after.id, workerId: '2', fromSpaceId: 'reed-bank' }])
 
     // Card flagged (used this work phase).
     expect(isCardFlagged(after, CARD_ID)).toBe(true)
@@ -328,6 +322,7 @@ describe('D093_SheepInspector end-to-end via GameSession', () => {
     const forestAfter = resp.state.actionSpaces.find((s) => s.id === 'forest')
     expect(forestAfter?.takenBy.some((t) => t.playerId === after.id)).toBe(true)
     expect(isCardFlagged(after, CARD_ID)).toBe(false)
+    expectCardRecalls(resp, [])
   })
 })
 
@@ -367,6 +362,9 @@ describe('ae-negative-45-placement', () => {
       r = confirmNext(s, r)
     r = finish(s, r)
     assert.equal(r.state.round, 9)
+    expectCardRecalls(r, [{ cardId: CARD_ID, playerId: 'p1', workerId: '1', fromSpaceId: 'forest' }])
+    expect(r.state.log.filter(entry => entry.key === 'log.workerReturned' && !entry.params?.fromSpace))
+      .toMatchObject([{ params: { destination: 'home' } }])
     assert.equal(r.state.players[0]!.cardStates.D093_SheepInspector?.flagged, false)
     save('D093-N3', r)
   })
