@@ -835,8 +835,17 @@ const mapStableBuilt = (
 const mapActionDetailLogged = (
   event: ActionDetailLoggedEvent,
   ctx: EventLogMapperContext,
-): LogEntry =>
-  actionDetailLog(ctx, event.playerId, event.actionId, event.detailParts)
+): LogEntry => {
+  const move = event.trigger?.workerMoveToCard
+  if (move) {
+    return {
+      key: 'log.workerMovedToCard',
+      playerId: event.playerId,
+      params: { player: playerName(ctx, event.playerId), fromSpace: actionName(ctx, move.fromSpaceId), cardId: move.cardId },
+    }
+  }
+  return actionDetailLog(ctx, event.playerId, event.actionId, event.detailParts)
+}
 
 const mapParentMotherScheduled = (
   event: ParentMotherScheduledEvent,

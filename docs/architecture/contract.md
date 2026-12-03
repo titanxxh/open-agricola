@@ -262,7 +262,7 @@ Tests: `shared/actions/__tests__/future-schedule-preview.test.ts`, `server/__tes
 
 An action without a name that follows the `card_<CardId>_<action>` convention renders as its card's effect, including rows already recorded; a card triggered by its own action does not repeat it. Public event cues name cards and Action Spaces instead of ids. Tests: `ActionLog.test.tsx`, `card-action-id.test.ts`, `public-event-presentation.test.ts`.
 
-A placement and the goods it collects are named by the Action Space the person lands on, not by a wrapper action such as `place-farmer`. When a card takes a person via `spend-worker`, its `worker.useCompleted` event supplies the card name and the person’s placement ordinal for the log. A synthetic sub-flow (`__subflow:*`, for example a Guest turn) adds no Session action-detail row; its leaves log from their own events. Tests: `log-mapper.test.ts`, `classic-guest-session.test.ts`.
+A placement and the goods it collects are named by the Action Space the person lands on, not by a wrapper action such as `place-farmer`. When a card takes a person via `spend-worker`, its `worker.useCompleted` event supplies the card name and the person’s placement ordinal for the log. Moving an already placed person onto a card records the original space, destination card and worker ID in an action detail. The move keeps the existing placement ordinal. A synthetic sub-flow (`__subflow:*`, for example a Guest turn) adds no Session action-detail row; its leaves log from their own events. Tests: `log-mapper.test.ts`, `classic-guest-session.test.ts`.
 
 
 ## Beta qualification

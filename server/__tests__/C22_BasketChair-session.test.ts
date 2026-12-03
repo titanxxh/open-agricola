@@ -188,6 +188,7 @@ describe('C022_BasketChair session', () => {
     const forest = resp.state.actionSpaces.find((s) => s.id === 'forest')!
     expect(forest.takenBy.some((t) => t.playerId === 'p1' && t.workerId === '1')).toBe(true)
     expect(getWorkerHeldOnCard(resp.state.players[0]!, CARD_ID)).toBeUndefined()
+    expect(resp.state.log.some(entry => entry.key === 'log.workerMovedToCard')).toBe(false)
     // Two workers placed (forest prefab + meeting-place), one at home.
     expect(workersAvailable(resp.state, resp.state.players[0]!)).toBe(1)
   })
@@ -245,8 +246,16 @@ describe('C022_BasketChair session', () => {
     expect(getWorkerHeldOnCard(recalled.state.players[0]!, CARD_ID)).toBe('1')
     const response = session.resolveChoice(0, '__skip__')
     expect(response.ok, response.error).toBe(true)
-    expect(getWorkerHeldOnCard(response.state.players[0]!, CARD_ID)).toBe('1')
-    expect(workersAvailable(response.state, response.state.players[0]!)).toBe(1)
+    const player = response.state.players[0]!
+    expect(getWorkerHeldOnCard(player, CARD_ID)).toBe('1')
+    expect(workersAvailable(response.state, player)).toBe(1)
+    expect(response.state.log.filter(entry => entry.key === 'log.workerMovedToCard')).toMatchObject([
+      { playerId: player.id, params: { player: player.name, cardId: CARD_ID, fromSpace: 'actions.forest.name' } },
+    ])
+    expect(response.state.log.some(entry => entry.key === 'log.cardPersonPlaced')).toBe(false)
+    expect(getRoundPlacementDetails(player).map(placement => placement.spaceId)).toEqual(['forest', 'meeting-place'])
+    expect(response.state.events.filter(event => event.type === 'actionSpace.useStarted'))
+      .toMatchObject([{ spaceId: 'meeting-place' }])
   })
 
   it('C022 S5: without another person Basket Chair still recalls the first worker', () => {
@@ -268,6 +277,7 @@ describe('C022_BasketChair session', () => {
     const undone = session.undoStep(0)
     expect(undone.ok, undone.error).toBe(true)
     expect(getWorkerHeldOnCard(undone.state.players[0]!, CARD_ID)).toBeUndefined()
+    expect(undone.state.log.some(entry => entry.key === 'log.workerMovedToCard')).toBe(false)
   })
 
   it('C022 S6: recalling from Wish for Children moves only the adult and leaves the newborn', () => {

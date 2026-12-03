@@ -17,6 +17,15 @@ describe('event guards', () => {
     visibility: 'public',
   } as const
 
+  it('accepts a completed card relocation only with public person and destination identities', () => {
+    const event = { ...baseEvent, type: 'action.detailLogged', actionId: 'recall-placed-worker', playerId: 'p1', detailParts: {} }
+    const move = { workerId: '1', fromSpaceId: 'forest', cardId: 'C022_BasketChair' }
+    expect(() => assertKnownGameEventShape({ ...event, trigger: { workerMoveToCard: move } })).not.toThrow()
+    for (const invalid of [{ ...move, workerId: '' }, { ...move, fromSpaceId: null }, { ...move, cardId: 1 }, { ...move, extra: true }]) {
+      expect(() => assertKnownGameEventShape({ ...event, trigger: { workerMoveToCard: invalid } })).toThrow(/workerMoveToCard/)
+    }
+  })
+
   it('accepts a reserved fence payment identity and rejects malformed identities', () => {
     const fence = { ...baseEvent, type: 'farm.fenceBuilt', fences: [], newlyUsedTiles: [], newlyEnclosedPastureTiles: [] }
     expect(() => assertKnownGameEventShape({ ...fence, paymentId: 'fence-payment' })).not.toThrow()

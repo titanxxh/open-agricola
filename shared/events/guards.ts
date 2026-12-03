@@ -645,11 +645,17 @@ const assertKnownEventDetails = (type: string, event: Record<string, unknown>): 
       assertStringField(event.playerId, 'playerId')
       assertStringField(event.sourceCardId, 'sourceCardId')
       return
-    case 'action.detailLogged':
+    case 'action.detailLogged': {
       assertStringField(event.playerId, 'playerId')
       assertStringField(event.actionId, 'actionId')
       assertActionDetailParts(event.detailParts)
+      if (isRecord(event.trigger) && event.trigger.workerMoveToCard !== undefined) {
+        const move = assertRecord(event.trigger.workerMoveToCard, 'trigger.workerMoveToCard')
+        assertOnlyKeys(move, ['workerId', 'fromSpaceId', 'cardId'], 'trigger.workerMoveToCard')
+        for (const key of ['workerId', 'fromSpaceId', 'cardId']) assertStringField(move[key], `trigger.workerMoveToCard.${key}`)
+      }
       return
+    }
     case 'action.granted':
       assertStringField(event.playerId, 'playerId')
       assertStringField(event.actionId, 'actionId')
