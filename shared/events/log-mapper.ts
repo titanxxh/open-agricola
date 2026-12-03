@@ -837,14 +837,11 @@ const mapActionDetailLogged = (
   ctx: EventLogMapperContext,
 ): LogEntry => {
   const move = event.trigger?.workerMoveToCard
-  if (move) {
-    return {
-      key: 'log.workerMovedToCard',
-      playerId: event.playerId,
-      params: { player: playerName(ctx, event.playerId), fromSpace: actionName(ctx, move.fromSpaceId), cardId: move.cardId },
-    }
-  }
-  return actionDetailLog(ctx, event.playerId, event.actionId, event.detailParts)
+  // Frozen Replay Viewers match the stored row to this event by log key and occurrence.
+  return actionDetailLog(ctx, event.playerId, event.actionId, event.detailParts, move && {
+    fromSpace: actionName(ctx, move.fromSpaceId),
+    cardId: move.cardId,
+  })
 }
 
 const mapParentMotherScheduled = (
@@ -971,10 +968,11 @@ export const buildLogPresentationPlan = (
 
       if (event.type === 'worker.useCompleted' && event.sourceActionId === 'spend-worker' && event.sourceCardId) {
         return presentationRows(event, [{
-          key: 'log.cardPersonPlaced',
+          key: 'log.placeFarmer',
           playerId: event.actorPlayerId,
           params: {
             player: playerName(ctx, event.actorPlayerId),
+            action: `cards.${event.sourceCardId}.name`,
             cardId: event.sourceCardId,
             placementOrdinal: event.placementOrdinal,
           },

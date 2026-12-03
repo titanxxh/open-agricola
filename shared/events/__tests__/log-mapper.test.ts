@@ -13,8 +13,8 @@ describe('eventsToLogEntries', () => {
     } satisfies GameEvent
     const log = eventsToLogEntries([event], { playerNames: { p1: 'Alice' }, actionNames: { A039_Chapel: 'cards.A039_Chapel.name' } })
     expect(log).toEqual([{
-      key: 'log.workerMovedToCard', playerId: 'p1',
-      params: { player: 'Alice', fromSpace: 'cards.A039_Chapel.name', cardId: 'C022_BasketChair' },
+      key: 'log.actionDetail', playerId: 'p1',
+      params: { player: 'Alice', action: 'recall-placed-worker', detailParts: {}, fromSpace: 'cards.A039_Chapel.name', cardId: 'C022_BasketChair' },
     }])
   })
 
@@ -25,8 +25,8 @@ describe('eventsToLogEntries', () => {
       sourceActionId: 'spend-worker', sourceCardId: 'D103_CanalBoatman', workerId: 'guest:1', placementOrdinal: 2,
     } satisfies GameEvent
     expect(eventsToLogEntries([event], { playerNames: { p1: 'Alice' } })).toEqual([{
-      key: 'log.cardPersonPlaced', playerId: 'p1',
-      params: { player: 'Alice', cardId: 'D103_CanalBoatman', placementOrdinal: 2 },
+      key: 'log.placeFarmer', playerId: 'p1',
+      params: { player: 'Alice', action: 'cards.D103_CanalBoatman.name', cardId: 'D103_CanalBoatman', placementOrdinal: 2 },
       sourceEvent: { occurrenceId: 'person-on-card', rowIndex: 0 },
     }])
   })
