@@ -14,7 +14,9 @@ import type {
   SupplyTokenKey,
 } from '../../contract/types'
 import type { EventSink } from '../../contract/events'
-import { setCardFlag, writeCardInfobox, readCardExtraData, writeCardExtraData, writePrivateCardData, popFromCardStack, initCardState } from '../../cards/helpers/card-state'
+import type { CardInfoboxPart } from '../../contract/card-state'
+import { publishCardInfobox } from '../../cards/helpers/card-infobox'
+import { setCardFlag, readCardExtraData, writeCardExtraData, writePrivateCardData, popFromCardStack, initCardState } from '../../cards/helpers/card-state'
 import {
   fieldFindStackOfKind,
   fieldHasCrop,
@@ -75,7 +77,7 @@ export type SpecialEffectParams =
   | { kind: 'return-card-to-board'; cardId: string }
   | { kind: 'pledge-improvement'; cardId: string }
   | { kind: 'set-flag'; flag: boolean }
-  | { kind: 'set-infobox'; text: string }
+  | { kind: 'set-infobox'; text: string | CardInfoboxPart[] }
   | { kind: 'add-farmyard-space-state'; state: FarmyardSpaceState }
   | { kind: 'grow-field-and-non-field-crops' }
   | { kind: 'consume-supply-token'; key: SupplyTokenKey; amount?: number }
@@ -311,14 +313,7 @@ export const specialEffectAction: ActionDefinition = {
         emitCardStateChanged(eventSink, sourceCard, target, 'flagged')
         return { type: 'ok' }
       case 'set-infobox':
-        writeCardInfobox(target, sourceCard, p.text)
-        eventSink?.emit<'card.infoboxChanged'>({
-          type: 'card.infoboxChanged',
-          sourceCardId: sourceCard,
-          cardId: sourceCard,
-          text: p.text,
-          targetPlayerId: target.id,
-        })
+        publishCardInfobox(eventSink, target, sourceCard, p.text)
         return { type: 'ok' }
       case 'add-farmyard-space-state': {
         const farmOperation = addFarmyardSpaceState(target, p.state, eventSink)

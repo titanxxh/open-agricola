@@ -9,6 +9,7 @@ import { ResourceStore } from '../server/storage/resource-store'
 import { ErasureLedger, type ErasureBatch } from '../server/storage/erasure-ledger'
 import { objectHash, S3ObjectStore } from '../server/storage/s3-store'
 import { applyReplayRemovalLedger } from '../server/game/replay-removal'
+import { requeueReplayPackagesAfterRestore } from '../server/game/replay-package/restore'
 import { migratePostgres } from '../server/database/migrations'
 import { validateStorage, type StorageValidationOptions } from './storage-validation'
 import { storageValidationConcurrency } from './storage-validation-concurrency'
@@ -63,6 +64,7 @@ export async function restoreStorageArchive(connectionString: string, db: Postgr
     await record('importing')
     const resources = new ResourceStore(db, objects)
     await applyReplayRemovalLedger(db, { resources })
+    await requeueReplayPackagesAfterRestore(db)
     const report = await validateStorage(db, resources, validation)
     await record('validated', report)
     return { manifest, validation: report }

@@ -180,7 +180,7 @@ export class EventStore {
       targetPlayerId: targetPlayerId ?? defaults.targetPlayerId,
       sourceActionId: sourceActionId ?? defaults.sourceActionId,
       sourceCardId: sourceCardId ?? defaults.sourceCardId,
-      trigger: trigger ?? defaults.trigger,
+      trigger: trigger ? { ...defaults.trigger, ...trigger } : defaults.trigger,
     }
     Object.entries(envelope).forEach(([key, value]) => {
       if (value !== undefined) event[key] = value

@@ -1,3 +1,4 @@
+import { queueReplayPackage } from '../replay-package/job-store.ts'
 import { operationsMetrics, safe } from '../../observability/metrics'
 import { enqueueWebPush, type RoomPushEvent } from '../../web-push/store'
 import { replaceDevelopmentRoom } from '../development-room-slots'
@@ -50,6 +51,7 @@ type RoomRow = {
   replay_recording: number | null
   replay_viewer_build_id: string | null
   replay_game_build_id: string | null
+  replay_package_version: number | null
   enable_parent_cards: number
   draft_parents: number | null
   enable_through_the_seasons: number
@@ -90,6 +92,7 @@ export type ReplayCommit = {
     gameBuildId: string
     missingPrefix: boolean
     customCardsJson: string
+    packageVersion?: number
   }
   step: {
     stepNo: number
@@ -190,6 +193,7 @@ const roomValues = (
   replayRecording: meta.replayRecording === undefined ? null : (meta.replayRecording ? 1 : 0),
   replayViewerBuildId: meta.replayViewerBuildId ?? null,
   replayGameBuildId: meta.replayGameBuildId ?? null,
+  replayPackageVersion: meta.replayPackageVersion ?? null,
   enableParentCards: meta.enableParentCards === true ? 1 : 0,
   draftParents: typeof meta.draftParents === 'boolean' ? (meta.draftParents ? 1 : 0) : null,
   enableThroughTheSeasons: meta.enableThroughTheSeasons === true ? 1 : 0,
@@ -238,6 +242,9 @@ const toSnapshot = (
     ...(row.replay_game_build_id === null
       ? {}
       : { replayGameBuildId: row.replay_game_build_id }),
+    ...(row.replay_package_version === null
+      ? {}
+      : { replayPackageVersion: row.replay_package_version }),
     enableParentCards: row.enable_parent_cards === 1,
     draftParents: row.draft_parents === null ? undefined : row.draft_parents === 1,
     enableThroughTheSeasons: row.enable_through_the_seasons === 1,
@@ -307,7 +314,7 @@ export class PostgresRoomPersistence implements RoomPersistence {
     this.loadRoom = db.prepare(
       `SELECT configuration_json AS creation_configuration_json, id, created_by, invited_user_ids, color_confirmation_player_index, state_json, input_window_json, end_proposal_json, awaiting_rematch_players, max_players, solo_hand_mode, status, version, custom_card_ids,
               custom_cards_runtime_json,
-              replay_recording, replay_viewer_build_id, replay_game_build_id,
+              replay_recording, replay_viewer_build_id, replay_game_build_id, replay_package_version,
               enable_parent_cards, draft_parents, enable_through_the_seasons, enable_farmers_of_the_moor, enable_moor_balance_rules,
               allow_incomplete_farmers_of_the_moor_minor_deal, enable_snake_opening, card_edition, classic_deck_ids, hotseat,
               started_at, updated_at
@@ -320,14 +327,14 @@ export class PostgresRoomPersistence implements RoomPersistence {
       INSERT INTO rooms (
         id, created_by, invited_user_ids, color_confirmation_player_index, state_json, input_window_json, end_proposal_json, awaiting_rematch_players, max_players, status, version, custom_card_ids,
         custom_cards_runtime_json, solo_hand_mode,
-        replay_recording, replay_viewer_build_id, replay_game_build_id,
+        replay_recording, replay_viewer_build_id, replay_game_build_id, replay_package_version,
         enable_parent_cards, draft_parents, enable_through_the_seasons, enable_farmers_of_the_moor, enable_moor_balance_rules,
         allow_incomplete_farmers_of_the_moor_minor_deal, enable_snake_opening, card_edition, classic_deck_ids, hotseat, started_at,
         created_at, updated_at
       ) VALUES (
         @id, @createdBy, @invitedUserIds::jsonb, @colorConfirmationPlayerIndex, @stateJson, @inputWindowJson, @endProposalJson, @awaitingRematchPlayers, @maxPlayers, @status, COALESCE(@version, 0), @customCardIds,
         @customCards, @soloHandMode,
-        @replayRecording, @replayViewerBuildId, @replayGameBuildId,
+        @replayRecording, @replayViewerBuildId, @replayGameBuildId, @replayPackageVersion,
         @enableParentCards, @draftParents, @enableThroughTheSeasons, @enableFarmersOfTheMoor, @enableMoorBalanceRules,
         @allowIncompleteFarmersOfTheMoorMinorDeal, @enableSnakeOpening, @cardEdition, @classicDeckIds, @hotseat, @startedAt,
         @now, @now
@@ -346,6 +353,7 @@ export class PostgresRoomPersistence implements RoomPersistence {
         replay_recording = COALESCE(rooms.replay_recording, excluded.replay_recording),
         replay_viewer_build_id = COALESCE(rooms.replay_viewer_build_id, excluded.replay_viewer_build_id),
         replay_game_build_id = COALESCE(rooms.replay_game_build_id, excluded.replay_game_build_id),
+        replay_package_version = COALESCE(rooms.replay_package_version, excluded.replay_package_version),
         enable_parent_cards = excluded.enable_parent_cards,
         draft_parents = excluded.draft_parents,
         enable_through_the_seasons = excluded.enable_through_the_seasons,
@@ -427,7 +435,7 @@ export class PostgresRoomPersistence implements RoomPersistence {
       SELECT configuration_json AS creation_configuration_json, rooms.id, rooms.created_by, rooms.invited_user_ids, rooms.color_confirmation_player_index, rooms.state_json, rooms.input_window_json,
              rooms.end_proposal_json, rooms.awaiting_rematch_players, rooms.max_players, rooms.solo_hand_mode, rooms.status,
              rooms.version, rooms.custom_card_ids, rooms.custom_cards_runtime_json,
-             rooms.replay_recording, rooms.replay_viewer_build_id, rooms.replay_game_build_id,
+             rooms.replay_recording, rooms.replay_viewer_build_id, rooms.replay_game_build_id, rooms.replay_package_version,
              rooms.enable_parent_cards, rooms.draft_parents,
              rooms.enable_through_the_seasons, rooms.enable_farmers_of_the_moor,
              rooms.allow_incomplete_farmers_of_the_moor_minor_deal, rooms.enable_snake_opening,
@@ -479,10 +487,10 @@ export class PostgresRoomPersistence implements RoomPersistence {
     this.insertReplayHeader = db.prepare(`
       INSERT INTO game_replays (
         room_id, schema_version, viewer_build_id, game_build_id, status,
-        latest_step_no, missing_prefix, custom_cards_json, created_at, completed_at
+        latest_step_no, missing_prefix, custom_cards_json, package_version, created_at, completed_at
       ) VALUES (
         @roomId, @schemaVersion, @viewerBuildId, @gameBuildId, 'recording',
-        -1, @missingPrefix, @customCardsJson, @createdAt, NULL
+        -1, @missingPrefix, @customCardsJson, @packageVersion, @createdAt, NULL
       )
       ON CONFLICT(room_id) DO NOTHING
     `)
@@ -659,6 +667,7 @@ export class PostgresRoomPersistence implements RoomPersistence {
           roomId: commit.roomId,
           ...commit.header,
           missingPrefix: commit.header.missingPrefix ? 1 : 0,
+          packageVersion: commit.header.packageVersion ?? null,
           createdAt: commit.step.createdAt,
         }))
       }
@@ -717,6 +726,7 @@ export class PostgresRoomPersistence implements RoomPersistence {
           roomId: commit.roomId,
           completedAt: commit.result.finishedAt,
         }))
+        await queueReplayPackage(db, commit.roomId)
         ;(await this.completeContext.run({
           roomId: commit.roomId,
           completedAt: commit.result.finishedAt,
@@ -846,6 +856,7 @@ export class PostgresRoomPersistence implements RoomPersistence {
     if (updated.changes !== 1) throw new ReplayConflictError('Game is no longer active')
     const replay = await this.completeReplay.run({ roomId: id, completedAt: termination.endedAt })
     if (replay.changes !== 1) throw new ReplayConflictError('Game replay is not recording')
+    await queueReplayPackage(db, id)
     await db.prepare(`INSERT INTO game_terminations
       (room_id, reason, intent, proposer_index, started_at, ended_at, round) VALUES (?, ?, ?, ?, ?, ?, ?)`)
       .run(id, termination.reason, termination.intent, termination.proposerIndex, termination.startedAt, termination.endedAt, termination.round)

@@ -515,6 +515,73 @@ describe('GameContextRouter', () => {
     },
   )
 
+  describe('public Replay package', () => {
+    const viewerManifest = JSON.stringify({ entrypoint: 'index.html', files: { 'index.html': '0'.repeat(64) } })
+    const viewerBuildId = createHash('sha256').update(viewerManifest).digest('hex')
+    const replay = { firstStepNo: 0, lastStepNo: 2, missingPrefix: false, schemaVersion: 1, viewerBuildId, packageVersion: 1 }
+    const manifest = {
+      ok: true, kind: 'replayPackageManifest', packageVersion: 1, roomId: 'game', schemaVersion: 1, viewerBuildId,
+      gameBuildId: 'game-build', firstStepNo: 0, lastStepNo: 2, missingPrefix: false, customCards: [],
+      participants: [{ playerIndex: 0, displayName: 'Alice' }],
+      segments: [0, 2].map((stepNo, segmentNo) => ({ segmentNo, firstStepNo: stepNo, lastStepNo: stepNo, contentHash: 'c', gzipBytes: 1, uncompressedBytes: 1 })),
+      steps: [0, 1, 2].map((stepNo) => ({ stepNo, frameHash: String(stepNo).repeat(64) })),
+      unavailable: [{ firstStepNo: 1, lastStepNo: 1, reason: 'damaged' }],
+    }
+    const open = (search: string, replies: Response[] = []) => {
+      const urls: string[] = []
+      vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input)
+        if (url.includes('/game-contexts/')) {
+          return new Response(JSON.stringify({
+            ok: true, roomId: 'game', lifecycle: 'completed', replayStatus: 'available',
+            result: { players: [{ playerIndex: 0, displayName: 'Alice', score: 42 }] }, replay,
+          }))
+        }
+        if (url.endsWith('/manifest.json')) return new Response(viewerManifest)
+        if (!url.includes('/api/v1/replays/')) return new Response(JSON.stringify({ ok: true, enabled: false, connected: false }))
+        urls.push(url)
+        return replies.shift() ?? new Response(JSON.stringify(manifest))
+      }))
+      window.history.replaceState(null, '', `/?context=game${search}`)
+      render(<GameContextRouter><div>active app</div></GameContextRouter>)
+      return urls
+    }
+    const failure = (status: number, code: string, retryAfter?: string) =>
+      new Response(JSON.stringify({ ok: false, code, message: code }), { status, headers: retryAfter ? { 'Retry-After': retryAfter } : {} })
+
+    it('checks a share link against the manifest and opens the first step it can show', async () => {
+      const urls = open(`&step=1&frame=${'1'.repeat(64)}`)
+      fireEvent.click(await screen.findByRole('button', { name: 'platform.gameContext.watchOpen' }))
+      const iframe = await screen.findByTitle('platform.gameContext.replayFrameTitle')
+      expect(new URL(iframe.getAttribute('src')!, window.location.href).searchParams.get('step')).toBe('2')
+      expect(new URLSearchParams(window.location.search).get('frame')).toBe('2'.repeat(64))
+      expect(urls).toEqual(['/api/v1/replays/game/package/manifest'])
+    })
+
+    it.each([
+      ['another hash', `&step=0&frame=${'f'.repeat(64)}`],
+      ['an unknown step', `&step=9&frame=${'0'.repeat(64)}`],
+      ['no hash', '&step=0'],
+    ])('refuses a link with %s', async (_, search) => {
+      const urls = open(search)
+      expect(await screen.findByRole('alert')).toHaveTextContent('platform.gameContext.replayLinkMismatch')
+      expect(urls.some((url) => url.includes('/anchors/'))).toBe(false)
+    })
+
+    it('waits while the replay is prepared, then opens it', async () => {
+      open('', [failure(503, 'replay_preparing', '0.05'), failure(429, 'rate_limited', '0.05')])
+      expect(await screen.findByText('platform.gameContext.replayPreparing')).toBeVisible()
+      expect(screen.getByText('Alice')).toBeVisible()
+      expect(await screen.findByRole('button', { name: 'platform.gameContext.watchOpen' })).toBeVisible()
+    })
+
+    it('says that the replay is unavailable after a final failure', async () => {
+      open('', [failure(404, 'replay_unavailable')])
+      expect(await screen.findByRole('alert')).toHaveTextContent('platform.gameContext.replayUnavailable')
+      expect(screen.getByText('Alice')).toBeVisible()
+    })
+  })
+
   it('keeps completed results and a saved draft visible when replay verification fails', async () => {
     window.history.replaceState(
       null,

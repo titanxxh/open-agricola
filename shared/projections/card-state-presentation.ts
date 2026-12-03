@@ -1,6 +1,7 @@
 import type { CardStatePresentation, PublicCardMarker } from '../contract/card-state'
 import type { CardResourceStats, CropStack, Resource } from '../contract/types'
 import { ALL_ANIMAL_KEYS } from '../contract/animals'
+import { readCardInfoboxParts } from './card-infobox'
 import { isFieldCrop } from '../contract/field-crops'
 import { PSEUDO_RESOURCE_KEYS, REAL_RESOURCE_KEYS } from '../contract/resource-keys'
 
@@ -25,6 +26,8 @@ export const normalizeCardStatePresentation = (value: unknown): CardStatePresent
   if (!input) return {}
   const out: CardStatePresentation = {}
   if (typeof input.infobox === 'string') out.infobox = input.infobox
+  const infoboxParts = readCardInfoboxParts(input.infoboxParts)
+  if (infoboxParts && out.infobox === undefined) out.infoboxParts = infoboxParts
   const counters = record(input.counters)
   if (counters) out.counters = Object.fromEntries(Object.entries(counters).flatMap(([key, count]) =>
     integer(count) > 0 ? [[key, integer(count)]] : [],

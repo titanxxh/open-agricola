@@ -6,12 +6,25 @@ import type {
   ReportedEvidence,
   ReportedEvidenceViewerDataMessage,
   ReportedEvidenceViewerReadyMessage,
-  ReplayManifest,
-  ReplayManifestResponse,
-  ReplaySegment,
-  ReplaySegmentResponse,
   ReplayUnavailableError,
 } from '../../shared/contract/protocol/replay'
+import { ReplayPackageSegmentDecoder } from '../../shared/replay-package/decoder'
+import type {
+  ReplayPackageManifest,
+  ReplayPackageSegmentDescriptor,
+  ReplayPackageUnavailableRange,
+} from '../../shared/replay-package/format'
+import { createReplayNameResolver } from '../../shared/replay-package/names'
+import {
+  nearestViewableStep,
+  replayPackageSegmentAt,
+  viewableReplaySteps,
+} from '../../shared/replay-package/navigation'
+import {
+  fetchReplayPackageManifest,
+  fetchReplayPackageSegment,
+  prefetchReplayPackageSegment,
+} from '../../client/services/replay-package'
 import { registerCustomCardMetadata } from '../../shared/cards/custom-card-metadata'
 import { ScoringPad } from '../../client/components/board/ScoringPad'
 import { ReplayBoard } from './ReplayBoard'
@@ -20,12 +33,12 @@ import {
   intentForPerspective,
   replayAssetUrl,
   resolveLayout,
-  segmentForStep,
   validPerspective,
 } from './model'
+import { SegmentPrefetch } from './segment-prefetch'
 import type { ReplayLayout, ReplayPerspective } from './types'
 
-const labels = (locale: string) => ({ "title": translateMessage(locale, "ui.copy.ReplayViewer.game_archive_fee7cb"), "choose": translateMessage(locale, "ui.copy.ReplayViewer.choose_a_perspective_to_open_this_replay_44c8b4"), "open": translateMessage(locale, "ui.copy.ReplayViewer.open_information_fc2521"), "timeline": translateMessage(locale, "ui.copy.ReplayViewer.timeline_first_ee2519"), "board": translateMessage(locale, "ui.copy.ReplayViewer.board_first_49810f"), "play": translateMessage(locale, "ui.copy.ReplayViewer.play_2f621d"), "pause": translateMessage(locale, "ui.copy.ReplayViewer.pause_c65f06"), "previous": translateMessage(locale, "ui.copy.ReplayViewer.previous_2c0f2a"), "next": translateMessage(locale, "ui.copy.ReplayViewer.next_b52706"), "loading": translateMessage(locale, "ui.copy.ReplayViewer.opening_archive_cbcdcf"), "missingPrefix": translateMessage(locale, "ui.copy.ReplayViewer.the_beginning_of_this_game_was_not_cdc5fa"), "unavailable": translateMessage(locale, "ui.copy.ReplayViewer.this_replay_range_is_unavailable_5ab826"), "continue": translateMessage(locale, "ui.copy.ReplayViewer.continue_at_the_next_intact_checkpoint_96ee67"), "evidence": translateMessage(locale, "ui.copy.ReplayViewer.frame_evidence_d38efd"), "actor": translateMessage(locale, "ui.copy.ReplayViewer.actor_c3823b"), "command": translateMessage(locale, "ui.copy.ReplayViewer.command_9cfdf5"), "intent": translateMessage(locale, "ui.copy.ReplayViewer.intent_6f9f82"), "round": translateMessage(locale, "ui.copy.ReplayViewer.round_a7a6c3"), "step": translateMessage(locale, "ui.copy.ReplayViewer.step_f2fb72"), "frameHash": translateMessage(locale, "ui.copy.ReplayViewer.frame_hash_4c9bf7"), "hiddenIntent": translateMessage(locale, "ui.copy.ReplayViewer.hidden_for_this_perspective_874967"), "scores": translateMessage(locale, "ui.copy.ReplayViewer.final_scores_81e002") })
+const labels = (locale: string) => ({ "title": translateMessage(locale, "ui.copy.ReplayViewer.game_archive_fee7cb"), "choose": translateMessage(locale, "ui.copy.ReplayViewer.choose_a_perspective_to_open_this_replay_44c8b4"), "open": translateMessage(locale, "ui.copy.ReplayViewer.open_information_fc2521"), "timeline": translateMessage(locale, "ui.copy.ReplayViewer.timeline_first_ee2519"), "board": translateMessage(locale, "ui.copy.ReplayViewer.board_first_49810f"), "play": translateMessage(locale, "ui.copy.ReplayViewer.play_2f621d"), "pause": translateMessage(locale, "ui.copy.ReplayViewer.pause_c65f06"), "previous": translateMessage(locale, "ui.copy.ReplayViewer.previous_2c0f2a"), "next": translateMessage(locale, "ui.copy.ReplayViewer.next_b52706"), "loading": translateMessage(locale, "ui.copy.ReplayViewer.opening_archive_cbcdcf"), "unavailable": translateMessage(locale, "ui.copy.ReplayViewer.this_replay_range_is_unavailable_5ab826"), "preparing": translateMessage(locale, "platform.gameContext.replayPreparing"), "replayUnavailable": translateMessage(locale, "platform.gameContext.replayUnavailable"), "evidence": translateMessage(locale, "ui.copy.ReplayViewer.frame_evidence_d38efd"), "actor": translateMessage(locale, "ui.copy.ReplayViewer.actor_c3823b"), "command": translateMessage(locale, "ui.copy.ReplayViewer.command_9cfdf5"), "intent": translateMessage(locale, "ui.copy.ReplayViewer.intent_6f9f82"), "round": translateMessage(locale, "ui.copy.ReplayViewer.round_a7a6c3"), "step": translateMessage(locale, "ui.copy.ReplayViewer.step_f2fb72"), "frameHash": translateMessage(locale, "ui.copy.ReplayViewer.frame_hash_4c9bf7"), "hiddenIntent": translateMessage(locale, "ui.copy.ReplayViewer.hidden_for_this_perspective_874967"), "scores": translateMessage(locale, "ui.copy.ReplayViewer.final_scores_81e002") })
 
 type LocationMessage = {
   type: 'open-agricola-replay-location'
@@ -34,11 +47,9 @@ type LocationMessage = {
   step: number
 }
 
-const readInitialStep = (manifest: ReplayManifest): number => {
-  const raw = Number(new URLSearchParams(window.location.search).get('step'))
-  return manifest.steps.some((step) => step.stepNo === raw)
-    ? raw
-    : manifest.firstStepNo
+const readInitialStep = (manifest: ReplayPackageManifest): number => {
+  const raw = new URLSearchParams(window.location.search).get('step')
+  return raw !== null && /^(0|[1-9]\d*)$/.test(raw) ? Number(raw) : manifest.firstStepNo
 }
 
 function ReportedEvidenceViewer({ locale }: { locale: Locale }) {
@@ -114,23 +125,38 @@ function ReportedEvidenceViewer({ locale }: { locale: Locale }) {
 }
 
 const SCRUB_SEGMENT_DELAY_MS = 250
+const PREFETCH_DISTANCE_STEPS = 8
+
+const skippedSegment = (segment: ReplayPackageSegmentDescriptor): ReplayPackageUnavailableRange => ({
+  firstStepNo: segment.firstStepNo,
+  lastStepNo: segment.lastStepNo,
+  reason: 'damaged',
+})
+
+/** Only `forward` continues playback; `jump` and `slider` cancel a prefetch. */
+type StepOrigin = 'forward' | 'jump' | 'slider'
 
 function ArchiveReplayViewer({ locale }: { locale: Locale }) {
   const params = new URLSearchParams(window.location.search)
   const roomId = params.get('room') ?? ''
   const apiBase = (params.get('api') ?? window.location.origin).replace(/\/$/, '')
   const text = labels(locale)
-  const [manifest, setManifest] = useState<ReplayManifest | null>(null)
+  const [manifest, setManifest] = useState<ReplayPackageManifest | null>(null)
+  const [preparing, setPreparing] = useState(false)
   const [error, setError] = useState<ReplayUnavailableError | null>(null)
-  const [segments, setSegments] = useState<Record<number, ReplaySegment>>({})
+  const [decoder, setDecoder] = useState<ReplayPackageSegmentDecoder | null>(null)
+  const [unreadable, setUnreadable] = useState<ReplayPackageUnavailableRange[]>([])
   const [perspective, setPerspective] = useState<ReplayPerspective | null>(null)
   const [layout, setLayout] = useState<ReplayLayout>(() =>
     resolveLayout(params.get('layout'), window.innerWidth),
   )
-  const [{ stepNo, fromSlider }, setSelection] = useState({ stepNo: 0, fromSlider: false })
+  const [selection, setSelection] = useState<{ stepNo: number; origin: StepOrigin; jumps: number }>(
+    { stepNo: 0, origin: 'jump', jumps: 0 },
+  )
   const [playing, setPlaying] = useState(false)
   const [showScores, setShowScores] = useState(true)
   const [segmentRetry, setSegmentRetry] = useState(0)
+  const [prefetch] = useState(() => new SegmentPrefetch())
 
   useEffect(() => {
     if (!roomId) {
@@ -138,12 +164,9 @@ function ArchiveReplayViewer({ locale }: { locale: Locale }) {
       return
     }
     const controller = new AbortController()
-    fetch(`${apiBase}/api/v1/replays/${encodeURIComponent(roomId)}/manifest`, {
-      credentials: 'omit',
-      signal: controller.signal,
-    })
-      .then(async (result) => await result.json() as ReplayManifestResponse)
+    fetchReplayPackageManifest(apiBase, roomId, controller.signal, () => setPreparing(true))
       .then((response) => {
+        if (controller.signal.aborted) return
         if (!response.ok) {
           setError(response)
           return
@@ -154,87 +177,140 @@ function ArchiveReplayViewer({ locale }: { locale: Locale }) {
         }))
         setManifest(response)
         setPerspective(validPerspective(params.get('perspective'), response))
-        setSelection({ stepNo: readInitialStep(response), fromSlider: false })
+        setSelection({ stepNo: readInitialStep(response), origin: 'jump', jumps: 0 })
       })
-      .catch((reason: unknown) => {
-        if (reason instanceof DOMException && reason.name === 'AbortError') return
+      .catch(() => {
+        if (controller.signal.aborted) return
         setError({ ok: false, code: 'viewer_unavailable', message: 'Replay manifest is unavailable' })
       })
     return () => controller.abort()
   }, [apiBase, roomId])
 
-  const descriptor = manifest ? segmentForStep(manifest, stepNo) : null
-  const scrubStepNo = fromSlider ? stepNo : null
-  useEffect(() => {
-    if (!descriptor || segments[descriptor.checkpointStepNo]) return
-    const controller = new AbortController()
-    const loadSegment = () => {
-      void fetch(
-        `${apiBase}/api/v1/replays/${encodeURIComponent(roomId)}/segments/${descriptor.checkpointStepNo}`,
-        { credentials: 'omit', signal: controller.signal },
-      )
-        .then(async (result) => await result.json() as ReplaySegmentResponse)
-        .then((response) => {
-          if (controller.signal.aborted) return
-          if (!response.ok) {
-            setError(response)
-            setPlaying(false)
-            return
-          }
-          setSegments((current) => ({
-            ...current,
-            [response.checkpointStepNo]: response,
-          }))
-          setError(null)
-        })
-        .catch(() => {
-          if (controller.signal.aborted) return
-          setError({ ok: false, code: 'replay_segment_unavailable', message: 'Replay segment is unavailable' })
-          setPlaying(false)
-        })
+  const unavailable = useMemo(
+    () => [...manifest?.unavailable ?? [], ...unreadable],
+    [manifest, unreadable],
+  )
+  const viewable = useMemo(
+    () => manifest ? viewableReplaySteps({ ...manifest, unavailable }) : [],
+    [manifest, unavailable],
+  )
+  const stepNo = nearestViewableStep(viewable, selection.stepNo) ?? selection.stepNo
+  const stepIndex = viewable.indexOf(stepNo)
+  const previousStepNo = viewable[stepIndex - 1]
+  const nextStepNo = stepIndex < 0 ? undefined : viewable[stepIndex + 1]
+
+  const segment = manifest && stepIndex >= 0 ? replayPackageSegmentAt(manifest, stepNo) : null
+  const loaded = segment !== null && decoder?.firstStepNo === segment.firstStepNo
+  const { origin, jumps } = selection
+  const fromSlider = origin === 'slider'
+  const openSegment = useCallback((target: ReplayPackageSegmentDescriptor, json: string) => {
+    try {
+      const next = new ReplayPackageSegmentDecoder(json)
+      if (next.firstStepNo !== target.firstStepNo || next.lastStepNo !== target.lastStepNo) {
+        throw new Error('Replay package segment covers other steps')
+      }
+      setDecoder(next)
+      setError(null)
+    } catch {
+      setUnreadable((current) => [...current, skippedSegment(target)])
     }
-    if (scrubStepNo === null) {
-      loadSegment()
+  }, [])
+  useEffect(() => {
+    if (!segment || loaded) return
+    const controller = new AbortController()
+    const loadSegment = async () => {
+      const prefetched = await prefetch.take(segment, controller.signal)
+      if (controller.signal.aborted) return
+      const result = prefetched === null
+        ? await fetchReplayPackageSegment(apiBase, roomId, segment, controller.signal)
+        : { json: prefetched }
+      if (controller.signal.aborted) return
+      if ('json' in result) {
+        openSegment(segment, result.json)
+      } else if (result.missing) {
+        setUnreadable((current) => [...current, skippedSegment(segment)])
+      } else {
+        setError(result.error)
+        setPlaying(false)
+      }
+    }
+    const load = () => void loadSegment().catch(() => {
+      if (controller.signal.aborted) return
+      setError({ ok: false, code: 'replay_segment_unavailable', message: 'Replay segment is unavailable' })
+      setPlaying(false)
+    })
+    if (!fromSlider) {
+      load()
       return () => controller.abort()
     }
-    const timer = window.setTimeout(loadSegment, SCRUB_SEGMENT_DELAY_MS)
+    const timer = window.setTimeout(load, SCRUB_SEGMENT_DELAY_MS)
     return () => {
       window.clearTimeout(timer)
       controller.abort()
     }
-  }, [apiBase, descriptor, roomId, scrubStepNo, segmentRetry, segments])
+  }, [apiBase, fromSlider, loaded, openSegment, prefetch, roomId, segment, segmentRetry])
 
-  const current = descriptor
-    ? segments[descriptor.checkpointStepNo]?.steps.find((step) => step.stepNo === stepNo)
-    : undefined
-  const stepIndex = manifest?.steps.findIndex((step) => step.stepNo === stepNo) ?? -1
-  const previousStep = manifest?.steps[stepIndex - 1]
-  const nextStep = manifest?.steps[stepIndex + 1]
-  const canMovePrevious = previousStep?.stepNo === stepNo - 1
-  const canMoveNext = nextStep?.stepNo === stepNo + 1
+  const stepAfterSegment = segment ? viewable.find((candidate) => candidate > segment.lastStepNo) : undefined
+  const nextSegment = manifest && stepAfterSegment !== undefined
+    ? replayPackageSegmentAt(manifest, stepAfterSegment)
+    : null
+  const prefetchWanted = loaded
+    && (origin === 'forward' || (playing && origin === 'jump'))
+    && segment.lastStepNo - stepNo <= PREFETCH_DISTANCE_STEPS
+  useEffect(() => {
+    if (!prefetchWanted || !nextSegment) return
+    prefetch.start(nextSegment, (signal) => prefetchReplayPackageSegment(apiBase, roomId, nextSegment, signal))
+  }, [apiBase, jumps, nextSegment, prefetch, prefetchWanted, roomId])
+  useEffect(() => () => prefetch.cancel(), [prefetch])
 
-  const selectStep = useCallback((nextStepNo: number, fromSlider = false) => {
-    if (!manifest?.steps.some((step) => step.stepNo === nextStepNo)) return
-    if (nextStepNo === stepNo) setSegmentRetry((value) => value + 1)
+  const resolveNames = useMemo(
+    () => createReplayNameResolver(manifest?.participants ?? []),
+    [manifest],
+  )
+  const frame = useMemo(() => {
+    if (!loaded || !decoder) return null
+    try {
+      return resolveNames(decoder.frameAt(stepNo))
+    } catch {
+      return null
+    }
+  }, [decoder, loaded, resolveNames, stepNo])
+  useEffect(() => {
+    if (!loaded || frame || !decoder) return
+    setUnreadable((current) => [...current, { firstStepNo: stepNo, lastStepNo: decoder.lastStepNo, reason: 'damaged' }])
+  }, [decoder, frame, loaded, stepNo])
+  const current = frame ? manifest?.steps.find((step) => step.stepNo === stepNo) : undefined
+
+  const selectStep = useCallback((target: number, origin: StepOrigin = 'jump') => {
+    // The target may lie in the segment that failed, which nothing else would load again.
+    if (error) setSegmentRetry((value) => value + 1)
+    if (origin !== 'forward') prefetch.cancel()
     setError(null)
-    setSelection({ stepNo: nextStepNo, fromSlider })
-  }, [manifest, stepNo])
-  const move = useCallback((delta: number) => {
-    if (!manifest) return
-    const index = manifest.steps.findIndex((step) => step.stepNo === stepNo)
-    const next = manifest.steps[index + delta]
-    if (next?.stepNo === stepNo + delta) selectStep(next.stepNo)
-  }, [manifest, selectStep, stepNo])
+    setSelection((current) => ({
+      stepNo: target,
+      origin,
+      jumps: origin === 'forward' ? current.jumps : current.jumps + 1,
+    }))
+    const shown = nearestViewableStep(viewable, target)
+    const targetSegment = manifest && shown !== null ? replayPackageSegmentAt(manifest, shown) : null
+    const ready = targetSegment ? prefetch.takeReady(targetSegment) : null
+    // Decoding here shows the new segment in the same render.
+    if (targetSegment && ready !== null) openSegment(targetSegment, ready)
+  }, [error, manifest, openSegment, prefetch, viewable])
+  const move = useCallback((delta: -1 | 1) => {
+    const target = delta < 0 ? previousStepNo : nextStepNo
+    if (target !== undefined) selectStep(target, delta < 0 ? 'jump' : 'forward')
+  }, [nextStepNo, previousStepNo, selectStep])
 
   useEffect(() => {
     if (!playing || !manifest || !current) return
-    if (!nextStep || !canMoveNext) {
+    if (nextStepNo === undefined) {
       setPlaying(false)
       return
     }
-    const timer = window.setTimeout(() => selectStep(nextStep.stepNo), 1200)
+    const timer = window.setTimeout(() => selectStep(nextStepNo, 'forward'), 1200)
     return () => window.clearTimeout(timer)
-  }, [canMoveNext, current, manifest, nextStep, playing, selectStep])
+  }, [current, manifest, nextStepNo, playing, selectStep])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -253,7 +329,7 @@ function ArchiveReplayViewer({ locale }: { locale: Locale }) {
   }, [manifest, move, selectStep])
 
   useEffect(() => {
-    if (!manifest || !perspective) return
+    if (!manifest || !perspective || stepIndex < 0) return
     const url = new URL(window.location.href)
     url.searchParams.set('perspective', perspective)
     url.searchParams.set('layout', layout)
@@ -265,13 +341,13 @@ function ArchiveReplayViewer({ locale }: { locale: Locale }) {
       layout,
       step: stepNo,
     } satisfies LocationMessage, '*')
-  }, [layout, manifest, perspective, stepNo])
+  }, [layout, manifest, perspective, stepIndex, stepNo])
 
   const visibleFrame = useMemo(
-    () => current && perspective
-      ? frameForPerspective(current.frame, perspective)
+    () => frame && perspective
+      ? frameForPerspective(frame, perspective)
       : null,
-    [current, perspective],
+    [frame, perspective],
   )
   const participantName = (playerIndex: number): string => {
     const player = manifest?.participants.find((candidate) => candidate.playerIndex === playerIndex)
@@ -286,13 +362,13 @@ function ArchiveReplayViewer({ locale }: { locale: Locale }) {
   const scores = visibleFrame?.gameOver ? visibleFrame.scores : undefined
 
   if (!manifest && !error) {
-    return <main className="replay-loading">{text.loading}</main>
+    return <main className="replay-loading">{preparing ? text.preparing : text.loading}</main>
   }
-  if (!manifest) {
+  if (!manifest || viewable.length === 0) {
     return (
       <main className="replay-loading replay-error">
-        <strong>{error?.code}</strong>
-        <span>{error?.message}</span>
+        <span>{text.replayUnavailable}</span>
+        {error ? <small>{error.code}</small> : null}
       </main>
     )
   }
@@ -305,7 +381,6 @@ function ArchiveReplayViewer({ locale }: { locale: Locale }) {
     )
   }
 
-  const unavailable = error?.unavailableRange
   return (
     <main className={`replay-app replay-app--${layout}`}>
       <header className="replay-header">
@@ -344,36 +419,19 @@ function ArchiveReplayViewer({ locale }: { locale: Locale }) {
         </div>
       </header>
 
-      {(manifest.missingPrefix || manifest.corruptRanges.length > 0 || error) && (
+      {(unavailable.length > 0 || error) && (
         <div className="replay-warning-stack">
-          {manifest.missingPrefix && <div className="replay-warning">{text.missingPrefix}</div>}
-          {manifest.corruptRanges.map((range) => (
+          {unavailable.map((range) => (
             <div
               key={`${range.firstStepNo}-${range.lastStepNo}`}
               className="replay-warning replay-warning--error"
             >
               {text.unavailable} {range.firstStepNo}–{range.lastStepNo}
-              {range.nextCheckpointStepNo !== undefined && (
-                <button
-                  type="button"
-                  onClick={() => selectStep(range.nextCheckpointStepNo!)}
-                >
-                  {text.continue}
-                </button>
-              )}
             </div>
           ))}
           {error && (
             <div className="replay-warning replay-warning--error">
               <strong>{error.code}</strong> {error.message || text.unavailable}
-              {unavailable?.nextCheckpointStepNo !== undefined && (
-                <button
-                  type="button"
-                  onClick={() => selectStep(unavailable.nextCheckpointStepNo!)}
-                >
-                  {text.continue}
-                </button>
-              )}
             </div>
           )}
         </div>
@@ -442,7 +500,7 @@ function ArchiveReplayViewer({ locale }: { locale: Locale }) {
       </aside>
 
       <footer className="replay-transport">
-        <button type="button" onClick={() => move(-1)} disabled={!canMovePrevious}>
+        <button type="button" onClick={() => move(-1)} disabled={previousStepNo === undefined}>
           {text.previous}
         </button>
         <button type="button" className="replay-play" onClick={() => setPlaying((value) => !value)}>
@@ -451,7 +509,7 @@ function ArchiveReplayViewer({ locale }: { locale: Locale }) {
         <button
           type="button"
           onClick={() => move(1)}
-          disabled={!canMoveNext}
+          disabled={nextStepNo === undefined}
         >
           {text.next}
         </button>
@@ -459,12 +517,11 @@ function ArchiveReplayViewer({ locale }: { locale: Locale }) {
           aria-label={text.step}
           type="range"
           min={0}
-          max={Math.max(0, manifest.steps.length - 1)}
+          max={Math.max(0, viewable.length - 1)}
           value={Math.max(0, stepIndex)}
           onChange={(event) => {
-            const index = Number(event.target.value)
-            const step = manifest.steps[index]
-            if (step && step.stepNo - stepNo === index - stepIndex) selectStep(step.stepNo, true)
+            const target = viewable[Number(event.target.value)]
+            if (target !== undefined) selectStep(target, 'slider')
           }}
         />
         <output>{stepNo} / {manifest.lastStepNo}</output>

@@ -78,7 +78,7 @@ export class RoomAuthority {
       room.owner = owner
       room.executionStamp = await new ExecutionAccess(this.directory.db).capture(room.customCardDbIds ?? [], [room.createdBy, ...(room.seatOwners ?? []).map(seat => seat.userId)].filter((id): id is string => !!id))
       if (room.status === 'waiting' && room.replayRecording !== true) {
-        this.committer.lockNewRoom(room)
+        await this.committer.lockNewRoom(room)
         await this.checkpoint.recordMeta(room)
       }
       const result = await this.committer.prepareRoom(room, { missingPrefix: room.status === 'playing' })

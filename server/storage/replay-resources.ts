@@ -4,7 +4,12 @@ import { objectHash } from './s3-store'
 import { cardArtKey } from '../../shared/utils/card-art-url'
 
 export class ReplayAssetValidationError extends Error {}
-export type ViewerManifest = { entrypoint: 'index.html'; files: Record<string, string> }
+export type ViewerManifest = {
+  entrypoint: 'index.html'
+  files: Record<string, string>
+  /** The package version this build reads. Builds without it read the v1 Replay. */
+  replayPackageVersion?: number
+}
 const HASH = /^[a-f0-9]{64}$/
 export function validViewerPath(path: string): boolean {
   return !!path && !path.includes('\\') && path.split('/').every(part => !!part && part !== '.' && part !== '..')
@@ -14,6 +19,7 @@ export function parseViewerManifest(body: Buffer, buildId: string): ViewerManife
   const value = JSON.parse(body.toString('utf8')) as ViewerManifest
   if (value.entrypoint !== 'index.html' || !value.files || typeof value.files !== 'object' || Array.isArray(value.files)
     || !Object.hasOwn(value.files, 'index.html')
+    || (value.replayPackageVersion !== undefined && !(Number.isSafeInteger(value.replayPackageVersion) && value.replayPackageVersion > 0))
     || Object.entries(value.files).some(([path, hash]) => path === 'manifest.json' || !validViewerPath(path) || typeof hash !== 'string' || !HASH.test(hash))) throw new Error('Invalid viewer manifest')
   return value
 }

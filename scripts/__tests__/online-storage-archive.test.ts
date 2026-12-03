@@ -48,7 +48,7 @@ it('restores one two-player recovery point while real game commands, uploads and
   } })
   cleanups.register(() => session.dispose())
   const room: Room = { id: 'backup-room', session, players: [], seatOwners: [], maxPlayers: 2, version: 0, status: 'playing' }
-  committer.lockNewRoom(room)
+  await committer.lockNewRoom(room)
   expect((await committer.prepareRoom(room, { missingPrefix: false })).kind).toBe('committed')
   const directory = new RoomDirectory(db)
   await directory.register('online-node', 'http://127.0.0.1:19999', 'a'.repeat(40))

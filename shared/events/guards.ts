@@ -2,6 +2,7 @@ import { parseAnytimeTurnAffiliation } from '../contract/anytime-activation'
 import { readSeasonalGrant } from '../contract/seasonal-grant'
 import { PAYMENT_RESOURCE_KEYS, REAL_RESOURCE_KEYS, isPaymentResourceKey } from '../contract/resource-keys'
 import type { GameEvent } from '../contract/events'
+import { readCardInfoboxParts } from '../projections/card-infobox'
 import { seasonIds } from '../seasons/types'
 
 export const assertPublicGameEvent = (event: unknown): void => {
@@ -430,6 +431,13 @@ const assertSeasonalAdjustments = (value: unknown, path: string): void => {
   })
 }
 
+const assertInfoboxParts = (trigger: unknown): void => {
+  const parts = isRecord(trigger) ? trigger.infoboxParts : undefined
+  if (parts !== undefined && !readCardInfoboxParts(parts)) {
+    throw new Error('GameEvent trigger.infoboxParts must be text or player parts')
+  }
+}
+
 const assertKnownEventDetails = (type: string, event: Record<string, unknown>): void => {
   switch (type) {
     case 'resource.moved':
@@ -680,6 +688,7 @@ const assertKnownEventDetails = (type: string, event: Record<string, unknown>): 
     case 'card.infoboxChanged':
       assertStringField(event.cardId, 'cardId')
       assertStringValue(event.text, 'text')
+      assertInfoboxParts(event.trigger)
       assertStringField(event.targetPlayerId, 'targetPlayerId')
       return
     case 'card.stackChanged':

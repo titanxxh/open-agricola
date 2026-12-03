@@ -141,11 +141,13 @@ describe('RoomCommitter', () => {
     viewerBuildExists?: (viewerBuildId: string) => boolean
     viewerBuildId?: string
     gameBuildId?: string
+    viewerPackageVersion?: number
   } = {}) => new RoomCommitter({
     persistence,
     viewerBuildId: options.viewerBuildId ?? 'viewer-1',
     gameBuildId: options.gameBuildId ?? 'game-1',
     viewerBuildExists: options.viewerBuildExists ?? (() => true),
+    viewerPackageVersion: async () => options.viewerPackageVersion,
     resources,
     scheduler: options.scheduler,
     now: () => 1_000,
@@ -242,10 +244,65 @@ describe('RoomCommitter', () => {
     })
   })
 
+  it('locks the package version together with the Viewer Build that reads it', async () => {
+    const withPackage = makeRoom('with-package')
+    await createCommitter({ viewerPackageVersion: 1 }).lockNewRoom(withPackage)
+    expect(withPackage).toMatchObject({ replayViewerBuildId: 'viewer-1', replayPackageVersion: 1 })
+
+    // A Viewer Build from before packages reads the v1 Replay.
+    const olderViewer = makeRoom('older-viewer')
+    await createCommitter().lockNewRoom(olderViewer)
+    expect(olderViewer).toMatchObject({ replayRecording: true, replayViewerBuildId: 'viewer-1' })
+    expect(olderViewer.replayPackageVersion).toBeUndefined()
+
+    const unsupported = createCommitter({ viewerPackageVersion: 99 })
+    expect(await unsupported.canCreateRoom()).toEqual({ ok: false, error: 'replay viewer reads an unsupported package version' })
+    for (const committer of [unsupported, createCommitter({ viewerBuildId: '' }), createCommitter({ viewerBuildExists: () => false })]) {
+      const room: Room = { ...makeRoom('unlocked'), replayRecording: undefined, replayViewerBuildId: undefined, replayGameBuildId: undefined }
+      await committer.lockNewRoom(room)
+      expect(room.replayRecording).toBeUndefined()
+      expect(room.replayViewerBuildId).toBeUndefined()
+      expect(room.replayPackageVersion).toBeUndefined()
+    }
+  })
+
+  it('drops the lock of an earlier game when a new one cannot be locked', async () => {
+    for (const viewerBuildExists of [() => false, () => { throw new Error('storage offline') }]) {
+      const room: Room = { ...makeRoom('rematch'), replayPackageVersion: 1 }
+      await createCommitter({ viewerBuildExists }).lockNewRoom(room)
+      expect(room.replayRecording).toBeUndefined()
+      expect(room.replayViewerBuildId).toBeUndefined()
+      expect(room.replayGameBuildId).toBeUndefined()
+      expect(room.replayPackageVersion).toBeUndefined()
+    }
+  })
+
+  it('keeps a waiting Room usable while storage cannot be read, and locks it when the game starts', async () => {
+    const { scheduler, tasks } = fakeScheduler()
+    let offline = true
+    const committer = createCommitter({ scheduler, viewerPackageVersion: 1, viewerBuildExists: () => {
+      if (offline) throw new Error('storage offline')
+      return true
+    } })
+    const room: Room = { ...makeRoom('waiting'), status: 'waiting', replayRecording: undefined, replayViewerBuildId: undefined, replayGameBuildId: undefined }
+    await committer.lockNewRoom(room)
+    expect(await committer.prepareRoom(room, { missingPrefix: false })).toEqual({ kind: 'unchanged' })
+
+    room.status = 'playing'
+    expect(await committer.prepareRoom(room, { missingPrefix: false })).toMatchObject({ kind: 'blocked', error: 'storage offline' })
+    expect(committer.isRetrying(room.id)).toBe(true)
+    offline = false
+    await tasks.shift()!.callback()
+    expect(committer.isBlocked(room.id)).toBe(false)
+    expect(await persistence.loadReplayHead(room.id)).toMatchObject({ viewerBuildId: 'viewer-1', gameBuildId: 'game-1' })
+    expect(await db.prepare('SELECT package_version FROM game_replays WHERE room_id = ?').get(room.id)).toEqual({ package_version: 1 })
+    expect((await persistence.load(room.id))!.meta).toMatchObject({ replayRecording: true, replayPackageVersion: 1 })
+  })
+
   it('pins build identities at creation and refuses to invent a missing recorded prefix', async () => {
     const room = makeRoom()
     const initial = createCommitter()
-    initial.lockNewRoom(room)
+    await initial.lockNewRoom(room)
     expect(room).toMatchObject({ replayRecording: true, replayViewerBuildId: 'viewer-1', replayGameBuildId: 'game-1', replayViewerBuildId: 'viewer-1', replayGameBuildId: 'game-1' })
     await initial.prepareRoom(room, { missingPrefix: false })
     const restored = snapshotToRoom((await persistence.load(room.id))!)
@@ -253,7 +310,7 @@ describe('RoomCommitter', () => {
     expect(await next.prepareRoom(restored, { missingPrefix: true })).toMatchObject({ kind: 'committed', stepNo: 0 })
     expect(await persistence.loadReplayHead(room.id)).toMatchObject({ viewerBuildId: 'viewer-1', gameBuildId: 'game-1' })
     const corrupt = makeRoom('missing-header')
-    initial.lockNewRoom(corrupt)
+    await initial.lockNewRoom(corrupt)
     expect(await next.prepareRoom(corrupt, { missingPrefix: true })).toMatchObject({ kind: 'blocked', error: 'recorded room replay header is missing' })
     expect(await persistence.loadReplayHead(corrupt.id)).toBeNull()
   })
@@ -770,7 +827,7 @@ describe('RoomCommitter', () => {
       artUrl,
     }], { playerCount: 2 })
     const committer = createCommitter()
-    committer.lockNewRoom(room)
+    await committer.lockNewRoom(room)
 
     expect((await committer.prepareRoom(room, { missingPrefix: false }))).toMatchObject({
       kind: 'committed',
@@ -804,7 +861,7 @@ describe('RoomCommitter', () => {
     }], { playerCount: 2 })
     await resources.storage.ledger.append({ version: 1, entries: [], assetTakedowns: [{ hash, reason: 'moderation', removedAt: 1 }] })
     const committer = createCommitter()
-    committer.lockNewRoom(room)
+    await committer.lockNewRoom(room)
 
     expect((await committer.prepareRoom(room, { missingPrefix: false }))).toEqual({
       kind: 'blocked',
@@ -829,7 +886,7 @@ describe('RoomCommitter', () => {
     const { scheduler, tasks } = fakeScheduler()
     const committer = createCommitter({ scheduler })
     const ready: number[] = []
-    committer.lockNewRoom(room)
+    await committer.lockNewRoom(room)
 
     const result = (await committer.prepareRoom(room, {
       missingPrefix: false,
@@ -865,7 +922,7 @@ describe('RoomCommitter', () => {
     }], { playerCount: 2 })
     const { scheduler, tasks } = fakeScheduler()
     const committer = createCommitter({ scheduler })
-    committer.lockNewRoom(room)
+    await committer.lockNewRoom(room)
 
     expect((await committer.prepareRoom(room, { missingPrefix: false }))).toEqual({
       kind: 'blocked',
@@ -913,8 +970,8 @@ describe('RoomCommitter', () => {
     const second = makeRoom('asset-room-2')
     second.session = new GameSession(587, customCards, { playerCount: 2 })
     const committer = createCommitter()
-    committer.lockNewRoom(first)
-    committer.lockNewRoom(second)
+    await committer.lockNewRoom(first)
+    await committer.lockNewRoom(second)
     ;(await committer.prepareRoom(first, { missingPrefix: false }))
     ;(await committer.prepareRoom(second, { missingPrefix: false }))
 

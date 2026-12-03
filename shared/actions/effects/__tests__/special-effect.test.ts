@@ -364,6 +364,18 @@ describe('specialEffectAction — mutation dispatcher', () => {
     expect(readCardInfobox(player, CARD_ID)).toBe('used 3x')
   })
 
+  it('set-infobox: replaces plain text with parts that name players, and back', () => {
+    const ruleRegistry = createOfficialCardRegistry()
+    const player = makePlayer()
+    const parts = [{ playerId: 'p2' }, { text: ': 2' }]
+    for (const text of ['plain', parts]) {
+      withActiveRegistry(ruleRegistry, () => specialEffectAction.execute(makeCtx(player, { kind: 'set-infobox', text }, CARD_ID)))
+    }
+    expect(player.cardStates[CARD_ID]).toEqual({ infoboxParts: parts })
+    withActiveRegistry(ruleRegistry, () => specialEffectAction.execute(makeCtx(player, { kind: 'set-infobox', text: '' }, CARD_ID)))
+    expect(player.cardStates[CARD_ID]).toEqual({ infobox: '' })
+  })
+
   it('set-infobox: emits a public card infobox event', () => {
     const ruleRegistry = createOfficialCardRegistry()
     const player = makePlayer()

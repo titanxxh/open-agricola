@@ -590,7 +590,7 @@ async function handleCreateRoom(ctx: ConnectionCtx, msg: Extract<ClientCommand, 
     enableSnakeOpening: setup.enableSnakeOpening,
     ...(setup.cardEdition === 'classic' ? { cardEdition: 'classic', classicDeckIds: setup.classicDeckIds } : {}),
   }
-  ctx.committer?.lockNewRoom(room)
+  await ctx.committer?.lockNewRoom(room)
 
   const creatorSeat = resolveJoinPlayerIndex(room, undefined, ctx.currentUserId)
   if (!creatorSeat.ok) throw new Error(creatorSeat.error)
@@ -1500,7 +1500,7 @@ async function handleNewGame(ctx: ConnectionCtx, msg: Extract<ClientCommand, { t
         customCardDbIds: [], customCards: [],
       }
       nextRoom.startedAt = nextRoom.status === 'playing' ? Date.now() : undefined
-      ctx.committer!.lockNewRoom(nextRoom)
+      await ctx.committer!.lockNewRoom(nextRoom)
       const adopt = async (): Promise<void> => {
         ctx.broadcaster.endSpectating(room, termination ? 'terminated' : room.session.state.gameOver ? 'completed' : 'removed')
         const previousSession = room.session

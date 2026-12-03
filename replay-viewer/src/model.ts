@@ -5,15 +5,13 @@ import type {
 import type {
   ReplayJsonValue,
   ReplayGameState,
-  ReplayManifest,
-  ReplaySegmentDescriptor,
-  ReplayStepSummary,
 } from '../../shared/contract/protocol/replay'
+import type { ReplayPackageManifest, ReplayPackageStep } from '../../shared/replay-package/format'
 import { filterSerializedStateForPlayer } from '../../shared/projections/serialized-state'
 
 export const validPerspective = (
   value: string | null,
-  manifest: ReplayManifest,
+  manifest: ReplayPackageManifest,
 ): ReplayPerspective | null => {
   if (value === 'open') return value
   const match = /^p([1-9]\d*)$/.exec(value ?? '')
@@ -34,14 +32,6 @@ export const resolveLayout = (
       ? 'board'
       : 'timeline'
 
-export const segmentForStep = (
-  manifest: ReplayManifest,
-  stepNo: number,
-): ReplaySegmentDescriptor | null =>
-  manifest.segments.find((segment) =>
-    stepNo >= segment.firstStepNo && stepNo <= segment.lastStepNo,
-  ) ?? null
-
 export const frameForPerspective = (
   frame: ReplayGameState,
   perspective: ReplayPerspective,
@@ -53,7 +43,7 @@ export const frameForPerspective = (
 }
 
 export const intentForPerspective = (
-  step: ReplayStepSummary,
+  step: ReplayPackageStep,
   perspective: ReplayPerspective,
 ): ReplayJsonValue | undefined =>
   perspective === 'open'

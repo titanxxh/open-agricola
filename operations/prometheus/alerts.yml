@@ -29,6 +29,22 @@ groups:
           summary: 'Event loop utilization is above 90% on {{ $labels.instance }}'
           description: 'The latest observed utilization ratio is {{ printf "%.2f" $value }}.'
 
+      - alert: AgricolaReplayPackageFailed
+        expr: agricola_platform{job="agricola-ingress",kind="replay_packages_failed"} > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: Public Replays are unavailable because their packages could not be generated
+          description: '{{ $value }} Replay packages failed all four attempts. See last_error in replay_package_jobs.'
+
+      - alert: AgricolaReplayPackageQueueDelayed
+        expr: agricola_platform{job="agricola-ingress",kind="replay_packages_oldest_wait_seconds"} > 900
+        labels:
+          severity: warning
+        annotations:
+          summary: A Replay package has been waiting for more than 15 minutes
+          description: 'The oldest due Replay package has waited {{ humanizeDuration $value }}.'
+
       - alert: AgricolaIngressChildProcessMismatch
         expr: >-
           agricola_nodejs_active_handles{job="agricola-ingress",type="ChildProcess"}

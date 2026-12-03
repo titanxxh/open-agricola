@@ -235,7 +235,23 @@ _Avoid_: 命令日志、Public Event、近似 UI patch
 
 **Replay Segment**:
 一个完整权威 checkpoint 加其后有界数量 Replay State Delta 组成的独立回放存储区段。随机定位和损坏恢复只依赖目标区段，不从整局初始状态重建。
-_Avoid_: 无限 delta 链、回合、SQLite transaction
+_Avoid_: 无限 delta 链、回合、SQLite transaction、Public Package Segment
+
+**Public Replay Package**（公开回放包）:
+对局结束后从 Game Replay Archive 生成一次的不可变公开副本，供浏览器解码播放。它由归档得出，可以重做，不是取证依据；随 Game Replay Archive 的保留期删除（ADR 0060）。
+_Avoid_: Game Replay Archive、权威归档、每次请求现算的回放
+
+**Public Package Manifest**（公开包清单）:
+每次播放先取的公开包目录，列出 Public Package Segment、每步的原归档哈希、损坏的段和座位名字表。
+_Avoid_: Viewer manifest、v1 Replay manifest
+
+**Public Package Segment**（公开包分段）:
+Public Replay Package 中可独立播放的一段，开头是含截至当步历史的完整状态，后面是相邻状态的变化，只含座位占位符。它的边界与 Replay Segment 的 checkpoint 无关。
+_Avoid_: Replay Segment、归档检查点、预取窗口
+
+**Public Package Version**（公开包版本号）:
+开局时和 Replay Viewer Build 一起锁定的公开包格式版本，独立于归档版本号。没有它的对局走 v1 回放接口。
+_Avoid_: 归档 schemaVersion、Viewer Build ID
 
 **Replay Viewer Build**:
 Game Replay Archive 固定关联的不可变只读查看器版本，按对应归档结构展示 Replay Frame；它不裁定规则、不发送 ClientCommand，也不运行历史后端。

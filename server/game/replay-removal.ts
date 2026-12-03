@@ -136,8 +136,7 @@ const applyEntries = async (
     if (!current) continue
     if (current.lifecycle !== 'removed') {
       ;(await db.prepare('DELETE FROM rooms WHERE id = ?').run(entry.roomId))
-      ;(await db.prepare('DELETE FROM game_replay_steps WHERE room_id = ?').run(entry.roomId))
-      ;(await db.prepare('DELETE FROM game_replays WHERE room_id = ?').run(entry.roomId))
+      // Package generation locks the context before its job, so the context comes first here too.
       ;(await db.prepare(`
         UPDATE game_contexts
         SET lifecycle = 'removed',
@@ -148,6 +147,9 @@ const applyEntries = async (
             updated_at = ?
         WHERE room_id = ?
       `).run(entry.reason, entry.removedAt, entry.roomId))
+      ;(await db.prepare('DELETE FROM game_replay_steps WHERE room_id = ?').run(entry.roomId))
+      // Cascades to the Replay package and its job.
+      ;(await db.prepare('DELETE FROM game_replays WHERE room_id = ?').run(entry.roomId))
       removedRoomIds.push(entry.roomId)
     } else if (entry.eraseResult) {
       ;(await db.prepare(`

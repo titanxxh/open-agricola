@@ -564,6 +564,29 @@ Open Agricola 已上线。升级必须保留所有尚在保留期内的 Room，�
 
 [#1661](https://github.com/titanxxh/open-agricola/issues/1661) 的 Beta 业务直接迁出将旧 Team、Multihand 与协作存档排除在此次切换之外。main 移除这些业务路径，不新增旧 Beta 排空、库存门禁、迁移或参与者补偿。此例外不减弱普通保留局恢复要求，也不授权修改生产数据。已执行迁移 034/035 和不可变历史 Replay、Viewer 产物继续作为历史记录保留。pre 以干净 main 为基线正向重建业务；整体反转清理会覆盖正式身份、入口和运维基础设施。
 
+### 带公开回放包的版本：退版与停止
+
+迁移 054 只新增列、表和一个触发器（[ADR 0060](adr/0060-ended-games-get-one-static-public-replay-package.md)），所以上一个版本（`9d2356647`）可以在迁移后的数据库上运行。不要撤销这个迁移。#2136 用真实 PostgreSQL 和两个应用进程测过整个来回，包括正常停止和生成途中强制杀掉两种情况。
+
+| 退回旧版本后 | 重新升级后 |
+|---|---|
+| 进行中的对局继续，包括新版本开的 | 能打到结束，并生成回放包 |
+| 新版本创建的等待房间能开局，触发器会保留公开包版本 | 结束后生成回放包 |
+| 对局结束会正常记录，但不会排生成任务 | 启动后几秒内补排缺少的任务 |
+| 有公开包版本的对局，回放打不开：旧后端没有公开包接口。退版前先说明 | 恢复可看；超过七天或已下架的除外 |
+| 排队或进行中的任务停着等 | 继续。进行中的任务 60 秒没有心跳后重新开始，占用一次次数 |
+| 到期和下架照常。有 Bug Report 证据保留归档时，没人读取的公开包数据可能留下 | 第一次每小时清理时删除 |
+| 旧版本开的房间用 v1 | 仍用 v1 |
+| `D159_ReedSeller` 等卡牌的文字会直接写入玩家名字 | 公开包里的这段文字会保留名字，账号删除后也一样，直到回放到期 |
+
+- 先完全停止正在运行的版本。正常停止会把进行中的任务放回队列，不占次数。
+- 强制杀掉后，等 30 秒让实例租约过期。在此之前，另一个版本会拒绝启动，报错 `Stop the previous deployment generation before starting this build`。
+- 重新升级后，确认没有任务一直停在 `queued`、`running` 或 `failed`：
+
+    ```sql
+    SELECT status, count(*) FROM replay_package_jobs GROUP BY status;
+    ```
+
 <a id="supported-browser-and-backend-overlap"></a>
 
 ### 支持的浏览器与后端版本重叠
@@ -867,7 +890,7 @@ bash scripts/backup-storage.sh "manual-$(date -u +%Y%m%dT%H%M%SZ)"
 
 正式站的每日和普通手动备份在线执行。脚本检查运行中应用镜像及其资源删除协议，再使用该不可变的受保护 main 镜像完成捕获和隔离恢复验证。启用这些脚本前，先部署支持在线备份的完整应用代际。旧镜像或混合代际会使备份失败，不会停止或重启应用。
 
-捕获先保护资源字节免受物理回收，再为数据库 dump 和对象清单固定同一个 PostgreSQL 快照。游戏命令和上传继续执行。逻辑下架仍立即禁止访问，恢复时以最新删除事实为准。快照后的新对象属于后续备份。发布前调用者显式传 `--already-stopped`，维护停机由部署调用者持有。
+捕获先保护资源字节免受物理回收，再为数据库 dump 和对象清单固定同一个 PostgreSQL 快照。游戏命令和上传继续执行。逻辑下架仍立即禁止访问，恢复时以最新删除事实为准。快照后的新对象属于后续备份。所有捕获格式都保留公开包的表结构和任务，但不含 `replay_packages` 与 `replay_package_segments` 的数据，因为公开包可以从归档重算（ADR 0060）。发布前调用者显式传 `--already-stopped`，维护停机由部署调用者持有。
 
 捕获、验证、打包、异机同步及有界清理共用 30 分钟预算。取得资源删除保护最多等待 60 秒。超时使本轮失败，不降级停机，也不立即自动重试。具名工具容器有独立的截止时间监督；后续备份回收过期工具和已记录的临时资源。`backups/.backup-scratch-*.json` 私有记录只含资源身份和期限，不含凭据，清理成功前应保留。
 
@@ -898,7 +921,7 @@ docker compose -f docker-compose.prod.yml run --rm --no-deps app \
 docker compose -f docker-compose.prod.yml up -d --no-build --wait app caddy
 ```
 
-恢复先合并当前删除事实，再放置允许保留的对象、恢复 PostgreSQL、应用目标 migration，并验证 Room-owned 恢复、Replay 全链及资源。恢复出的路由租约会与来源的运行中进程解除关联，保留 ownership epoch、游戏记录和座位。失败不能启用目标库；保留原数据端点并处理报错。切换配置不是迁移数据，不能省略导出/恢复/校验。当前单机功能不承诺故障时间或物理主机高可用。
+恢复先合并当前删除事实，再放置允许保留的对象、恢复 PostgreSQL、应用目标 migration，并验证 Room-owned 恢复、Replay 全链及资源。恢复出的路由租约会与来源的运行中进程解除关联，保留 ownership epoch、游戏记录和座位。备份不含公开包：对仍公开且结束未满七天的对局，恢复会把缺少公开包的已完成任务和被中断的任务重新排队，应用启动后生成。已下架或到期 Replay 的任务会被删除；原本已失败的任务保持失败。旧镜像制作的备份可能仍含公开包数据。失败不能启用目标库；保留原数据端点并处理报错。切换配置不是迁移数据，不能省略导出/恢复/校验。当前单机功能不承诺故障时间或物理主机高可用。
 
 ### Replay 下架
 
@@ -1011,6 +1034,8 @@ Grafana 关闭预装插件自动更新（`plugins.preinstall_auto_update=false`�
 | `AgricolaTooFewOnlineInstances` | 能发现并抓取的应用 slot 少于 2 个，持续 2 分钟。发现列表为空时按 0 个计算。 |
 | `AgricolaDatabasePoolWaiting` | 某个应用或 ingress 实例的连接池有等待请求，持续 1 分钟。 |
 | `AgricolaEventLoopHighUtilization` | 某个应用或 ingress 实例的事件循环利用率超过 90%，持续 1 分钟。 |
+| `AgricolaReplayPackageFailed` | 保留期内有回放因公开包 4 次尝试都失败而不可用。回放到期或任务离开 `failed` 状态后解除。 |
+| `AgricolaReplayPackageQueueDelayed` | 有已到开始时间的公开包排队超过 15 分钟。重试前的等待时间不计。 |
 | `AgricolaIngressChildProcessMismatch` | ingress 的子进程句柄数大于可抓取的应用 slot 数，持续 2 分钟。检查是否有子进程失去租约或停止服务。 |
 
 在仓库根目录使用运维 Compose 锁定版本的 Prometheus，运行 `promtool check rules operations/prometheus/alerts.yml` 和 `promtool test rules scripts/__tests__/fixtures/operations-alerts.test.yml`。

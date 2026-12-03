@@ -68,6 +68,6 @@ export const buildReplayActionLogPresentation = ({
     replayStepEntries: filterReplayTimeline(replayTimeline, replayFilter)
       .filter((entry) => entry.replayable),
     selectedReplayEntry,
-    replayFeedback: buildReplayFeedback(selectedReplayEntry, locale),
+    replayFeedback: buildReplayFeedback(selectedReplayEntry, locale, playerNames),
   }
 }

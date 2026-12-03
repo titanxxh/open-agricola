@@ -159,7 +159,7 @@ POST   /api/v1/issue-submission-connection/github/complete
 POST   /api/v1/github-app/webhook
 ```
 
-Public Replay serves versioned JSON. A Segment verifies one checkpoint chain and stops at the size cap. An Anchor matches `stepNo + frameHash`. Builds share per-instance limits, stop on disconnect, and refuse with `Retry-After`. Segments and Anchors share a per-IP quota. Evidence and reports are limited per account.
+v1 Replay serves JSON; new games use [packages](replay-package.md). A Segment verifies one checkpoint chain and stops at the size cap. An Anchor matches `stepNo + frameHash`. Builds share per-instance limits, stop on disconnect, and refuse with `Retry-After`. Segments and Anchors share a per-IP quota. Evidence and reports are limited per account.
 
 Viewer entry HTML revalidates its response policy; content-addressed assets remain immutable. Its CSP explicitly allows the `PUBLIC_API_BASE` origin (the request origin in local development) for public reads from the opaque sandbox, while scripts remain restricted to `'self'`. Coverage: `replay-routes.test.ts` and `replay-viewer-csp.spec.ts`.
 

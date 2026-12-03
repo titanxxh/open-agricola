@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { extname } from 'node:path'
 import type { GameContextErrorCode } from '../shared/contract/protocol/game-context.ts'
+import type { ReplayPackageManifestResponse } from '../shared/replay-package/format.ts'
 import type {
   ReplayAnchorResponse,
   ReplayManifestResponse,
@@ -12,11 +13,15 @@ import { ReplayResources, validViewerPath } from './storage/replay-resources'
 import { ResourceIntegrityError } from './storage/resource-store'
 import { objectHash } from './storage/s3-store'
 import { ReplayReadAbortedError, replayResponseTooLarge, ReplayStore } from './game/replay-store.ts'
+import type { ReplayPackageStore } from './game/replay-package/package-store.ts'
+import { REPLAY_RETENTION_MS } from './game/replay-retention.ts'
 import { getRequestOrigin } from './http-origin'
 
 const MANIFEST_ROUTE = /^\/api\/v1\/replays\/([^/]+)\/manifest$/
 const SEGMENT_ROUTE = /^\/api\/v1\/replays\/([^/]+)\/segments\/(\d+)$/
 const ANCHOR_ROUTE = /^\/api\/v1\/replays\/([^/]+)\/anchors\/(\d+)$/
+const PACKAGE_MANIFEST_ROUTE = /^\/api\/v1\/replays\/([^/]+)\/package\/manifest$/
+const PACKAGE_SEGMENT_ROUTE = /^\/api\/v1\/replays\/([^/]+)\/package\/segments\/(\d+)\/([a-f0-9]{64})$/
 const VIEWER_ROUTE = /^\/replay-viewers\/([a-f0-9]{64})\/(.+)$/
 const ASSET_ROUTE = /^\/replay-assets\/([a-f0-9]{64})$/
 const CONTEXT_ID = /^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/
@@ -27,7 +32,14 @@ const READ_LIMIT_PER_MINUTE = 240
 /** Segments and Anchors expand whole checkpoint chains; a debounced viewer needs far fewer. */
 export const SEGMENT_READ_LIMIT_PER_MINUTE = 30
 const BUSY_RETRY_AFTER_SECONDS = 2
-type ReplayResponse = ReplayManifestResponse | ReplaySegmentResponse | ReplayAnchorResponse
+const PREPARING_RETRY_AFTER_SECONDS = 10
+const MAX_SEGMENT_NO = 2 ** 31 - 1
+/**
+ * Only the browser may keep a segment: a shared cache would serve it after removal.
+ * `no-transform` keeps proxies from re-encoding the stored bytes.
+ */
+const PACKAGE_SEGMENT_CACHE = `private, max-age=${REPLAY_RETENTION_MS / 1000}, immutable, no-transform`
+type ReplayResponse = ReplayManifestResponse | ReplaySegmentResponse | ReplayAnchorResponse | ReplayPackageManifestResponse
 
 const statusForCode = (code: GameContextErrorCode): number => {
   switch (code) {
@@ -38,6 +50,7 @@ const statusForCode = (code: GameContextErrorCode): number => {
     case 'not_participant':
       return 403
     case 'unknown_context':
+    case 'replay_unavailable':
       return 404
     case 'anchor_mismatch':
     case 'context_changed':
@@ -48,6 +61,7 @@ const statusForCode = (code: GameContextErrorCode): number => {
     case 'rate_limited':
       return 429
     case 'replay_segment_unavailable':
+    case 'replay_preparing':
     case 'viewer_unavailable':
       return 503
   }
@@ -69,6 +83,7 @@ const sendJson = (
   res: ServerResponse,
   response: ReplayResponse,
   retryAfterSeconds?: number,
+  cacheControl: 'no-cache' | 'no-store' = 'no-cache',
 ): void => {
   let status = response.ok ? 200 : statusForCode(response.code)
   let body = JSON.stringify(response)
@@ -77,9 +92,9 @@ const sendJson = (
     status = 503
     body = JSON.stringify(replayResponseTooLarge())
   }
-  const headers = publicHeaders('application/json; charset=utf-8', 'no-cache')
+  const headers = publicHeaders('application/json; charset=utf-8', cacheControl)
   if (retryAfterSeconds !== undefined) headers['Retry-After'] = String(retryAfterSeconds)
-  if (status === 200) {
+  if (status === 200 && cacheControl !== 'no-store') {
     const etag = `"${createHash('sha256').update(body).digest('hex')}"`
     headers.ETag = etag
     if (req.headers['if-none-match'] === etag) {
@@ -305,14 +320,66 @@ const serveReplayAsset = async (req: IncomingMessage, res: ServerResponse, resou
   res.end(object.body)
 }
 
+/** Sends one segment exactly as stored. */
+const sendPackageSegment = (
+  req: IncomingMessage,
+  res: ServerResponse,
+  payload: Buffer,
+  contentHash: string,
+): void => {
+  const headers: Record<string, string> = {
+    ...publicHeaders('application/json; charset=utf-8', PACKAGE_SEGMENT_CACHE),
+    ETag: `"${contentHash}"`,
+  }
+  if (req.headers['if-none-match'] === headers.ETag) {
+    res.writeHead(304, headers)
+    res.end()
+    return
+  }
+  headers['Content-Encoding'] = 'gzip'
+  headers['Content-Length'] = String(payload.length)
+  res.writeHead(200, headers)
+  res.end(payload)
+}
+
+const handlePackageRoute = async (
+  req: IncomingMessage,
+  res: ServerResponse,
+  packages: ReplayPackageStore,
+  resources: ReplayResources,
+  route: { roomId: string; segment: { segmentNo: number; contentHash: string } | null },
+  signal: AbortSignal,
+): Promise<void> => {
+  let response: ReplayPackageManifestResponse
+  if (route.segment) {
+    const { segmentNo, contentHash } = route.segment
+    const payload = await packages.segment(route.roomId, segmentNo, contentHash)
+    if (signal.aborted) return
+    if (Buffer.isBuffer(payload)) {
+      sendPackageSegment(req, res, payload, contentHash)
+      return
+    }
+    response = payload
+  } else {
+    response = await packages.manifest(route.roomId)
+    if (response.ok && !await resources.viewer(response.viewerBuildId)) {
+      response = { ok: false, code: 'viewer_unavailable', message: 'Replay viewer is unavailable' }
+    }
+    if (signal.aborted) return
+  }
+  const retryAfter = !response.ok && response.code === 'replay_preparing' ? PREPARING_RETRY_AFTER_SECONDS : undefined
+  sendJson(req, res, response, retryAfter, 'no-store')
+}
+
 export async function handleReplayRoute(
   req: IncomingMessage,
   res: ServerResponse,
   store: ReplayStore,
   options: {
     resources: ReplayResources
+    packages: ReplayPackageStore
     limiter: ReplayReadLimiter
-    /** Additional per-IP quota for Segments and Anchors. */
+    /** Additional per-IP quota for Segments, package segments and Anchors. */
     segmentLimiter: ReplayReadLimiter
     gate: ReplayBuildGate
   },
@@ -324,22 +391,27 @@ export async function handleReplayRoute(
   const manifestMatch = MANIFEST_ROUTE.exec(url.pathname)
   const segmentMatch = SEGMENT_ROUTE.exec(url.pathname)
   const anchorMatch = ANCHOR_ROUTE.exec(url.pathname)
+  const packageManifestMatch = PACKAGE_MANIFEST_ROUTE.exec(url.pathname)
+  const packageSegmentMatch = PACKAGE_SEGMENT_ROUTE.exec(url.pathname)
+  const packageMatch = packageManifestMatch ?? packageSegmentMatch
   if (
     !viewerMatch
     && !assetMatch
     && !manifestMatch
     && !segmentMatch
     && !anchorMatch
+    && !packageMatch
   ) return false
+  const cacheControl = packageMatch ? 'no-store' : 'no-cache'
   const ip = clientIp(req)
   const retryAfter = options.limiter.check(ip)
-    ?? (segmentMatch || anchorMatch ? options.segmentLimiter.check(ip) : null)
+    ?? (segmentMatch || anchorMatch || packageSegmentMatch ? options.segmentLimiter.check(ip) : null)
   if (retryAfter !== null) {
     sendJson(req, res, {
       ok: false,
       code: 'rate_limited',
       message: 'Too many replay requests',
-    }, retryAfter)
+    }, retryAfter, cacheControl)
     return true
   }
   if (viewerMatch) {
@@ -362,14 +434,16 @@ export async function handleReplayRoute(
     }
     return true
   }
-  const match = manifestMatch ?? segmentMatch ?? anchorMatch
+  const match = manifestMatch ?? segmentMatch ?? anchorMatch ?? packageMatch
   const roomId = decodeRoomId(match![1]!)
   const checkpointStepNo = segmentMatch ? parseStepNo(segmentMatch[2]!) : null
+  const packageSegmentNo = packageSegmentMatch ? parseStepNo(packageSegmentMatch[2]!) : null
   const stepNo = anchorMatch ? parseStepNo(anchorMatch[2]!) : null
   const frameHash = url.searchParams.get('frame') ?? ''
   if (
     !roomId
     || (segmentMatch && checkpointStepNo === null)
+    || (packageSegmentMatch && (packageSegmentNo === null || packageSegmentNo > MAX_SEGMENT_NO))
     || (anchorMatch && (stepNo === null || !/^[a-f0-9]{64}$/.test(frameHash)))
   ) {
     sendInvalidLink(req, res)
@@ -379,7 +453,7 @@ export async function handleReplayRoute(
   const admission = await options.gate.acquire(ip, signal)
   if (admission === 'aborted') return true
   if (admission === 'client_busy') {
-    sendJson(req, res, { ok: false, code: 'rate_limited', message: 'Too many replay requests' }, 1)
+    sendJson(req, res, { ok: false, code: 'rate_limited', message: 'Too many replay requests' }, 1, cacheControl)
     return true
   }
   if (admission === 'busy') {
@@ -387,10 +461,19 @@ export async function handleReplayRoute(
       ok: false,
       code: 'replay_segment_unavailable',
       message: 'Replay reads are busy; retry shortly',
-    }, BUSY_RETRY_AFTER_SECONDS)
+    }, BUSY_RETRY_AFTER_SECONDS, cacheControl)
     return true
   }
   try {
+    if (packageMatch) {
+      await handlePackageRoute(req, res, options.packages, options.resources, {
+        roomId,
+        segment: packageSegmentMatch
+          ? { segmentNo: packageSegmentNo!, contentHash: packageSegmentMatch[3]! }
+          : null,
+      }, signal)
+      return true
+    }
     let response: ReplayResponse
     if (manifestMatch) {
       response = await store.manifest(roomId, { signal })
@@ -404,9 +487,9 @@ export async function handleReplayRoute(
         }
       }
     } else if (segmentMatch) {
-      response = await store.segment(roomId, checkpointStepNo!, { signal, maxStepBytes: MAX_SEGMENT_BYTES })
+      response = await store.segment(roomId, checkpointStepNo!, { signal, withoutPackage: true, maxStepBytes: MAX_SEGMENT_BYTES })
     } else {
-      response = await store.anchor(roomId, stepNo!, frameHash, { signal })
+      response = await store.anchor(roomId, stepNo!, frameHash, { signal, withoutPackage: true })
     }
     if (signal.aborted) return true
     sendJson(req, res, response)

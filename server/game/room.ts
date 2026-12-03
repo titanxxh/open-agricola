@@ -54,6 +54,7 @@ export type Room = {
   replayRecording?: boolean
   replayViewerBuildId?: string
   replayGameBuildId?: string
+  replayPackageVersion?: number
   enableParentCards?: boolean
   draftParents?: boolean
   draftMode?: 'simultaneous'
@@ -243,6 +244,9 @@ export const toRoomMeta = (room: Room): RoomMeta => ({
   ...(room.replayGameBuildId === undefined
     ? {}
     : { replayGameBuildId: room.replayGameBuildId }),
+  ...(room.replayPackageVersion === undefined
+    ? {}
+    : { replayPackageVersion: room.replayPackageVersion }),
   enableParentCards: room.enableParentCards ?? room.session.state.enableParentCards,
   draftParents: room.draftParents,
   enableThroughTheSeasons: room.enableThroughTheSeasons ?? room.session.state.enableThroughTheSeasons,
@@ -442,6 +446,7 @@ export const snapshotToRoom = (
     replayRecording: snapshot.meta.replayRecording,
     replayViewerBuildId: snapshot.meta.replayViewerBuildId,
     replayGameBuildId: snapshot.meta.replayGameBuildId,
+    replayPackageVersion: snapshot.meta.replayPackageVersion,
     hotseat: snapshot.meta.hotseat === true,
     enableParentCards: snapshot.meta.enableParentCards ?? snapshot.serialized?.state?.enableParentCards ?? false,
     draftParents: snapshot.meta.draftParents,

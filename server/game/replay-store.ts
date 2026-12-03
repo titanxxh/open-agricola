@@ -9,11 +9,13 @@ import type {
   ReplayJsonValue,
   ReplayManifest,
   ReplayManifestResponse,
+  ReplayParticipant,
   ReplaySegmentDescriptor,
   ReplaySegmentResponse,
   ReplayStepSummary,
   ReplayUnavailableError,
 } from '../../shared/contract/protocol/replay.ts'
+import { fillCardInfoboxTexts, fillEventInfoboxText, fillLogInfoboxText } from '../../shared/projections/card-infobox.ts'
 import { decodeReplayFrame, type JsonValue } from './replay-codec.ts'
 
 type StoreDatabase = Pick<Database, 'prepare'>
@@ -28,6 +30,7 @@ type ReplayHeaderRow = {
   latest_step_no: number | null
   missing_prefix: number | null
   custom_cards_json: string | null
+  package_version: number | null
 }
 
 type ReplayParticipantRow = {
@@ -71,7 +74,7 @@ type AvailableHeader = {
   customCards: CustomCardDef[]
 }
 
-const replayError = (
+export const replayError = (
   code: ReplayUnavailableError['code'],
   message: string,
   lifecycle?: GameContextLifecycle,
@@ -90,6 +93,8 @@ export const parseCustomCards = (raw: string): CustomCardDef[] => {
 
 type ReplayReadOptions = {
   signal?: AbortSignal
+  /** Refuses games with a public package: their requests must not decode the archive. */
+  withoutPackage?: boolean
 }
 
 /** The requester went away; nothing should be sent and no further work done. */
@@ -148,11 +153,23 @@ export const projectReplayParticipantNames = (
       ? { ...zone, displayOwnerName: name }
       : zone
   })
+  const names = Object.fromEntries(namesByPlayerId)
   return {
     ...frame,
+    ...(frame.events ? { events: frame.events.map((event) => fillEventInfoboxText(event, names)) } : {}),
+    ...(frame.publicEventArchive
+      ? {
+          publicEventArchive: frame.publicEventArchive.map((packet) => packet.type === 'publicEvents.canceled'
+            ? { ...packet, canceledEvents: packet.canceledEvents.map((event) => fillEventInfoboxText(event, names)) }
+            : packet),
+        }
+      : {}),
     players: frame.players.map((player, playerIndex) => ({
       ...player,
       name: participantNames.get(playerIndex) ?? player.name,
+      ...(player.cardStatePresentation
+        ? { cardStatePresentation: fillCardInfoboxTexts(player.cardStatePresentation, names) }
+        : {}),
       ...(player.nameIsDefault && participantNames.has(playerIndex)
         && participantNames.get(playerIndex) !== player.name ? { nameIsDefault: false } : {}),
       ...(player.playedCardAnimalZones
@@ -169,7 +186,7 @@ export const projectReplayParticipantNames = (
       ? {
           log: frame.log.map((entry) => {
             if (!entry.params) return entry
-            const params = { ...entry.params }
+            const params: Record<string, unknown> = { ...fillLogInfoboxText(entry.params, names) }
             logPlayerNameKeys.forEach((key) => {
               if (typeof params[key] === 'string') {
                 const idKey = key === 'fromPlayer'
@@ -204,6 +221,48 @@ export const projectReplayParticipantNames = (
   }
 }
 
+/** Why a Context has no ended, public Replay; null when it has one. */
+export const replayAccessError = (
+  row: Pick<ReplayHeaderRow, 'lifecycle' | 'replay_status' | 'status'> | undefined,
+): ReplayUnavailableError | null => {
+  if (!row) return replayError('unknown_context', 'Game context not found')
+  if (row.lifecycle === 'removed') {
+    return replayError('context_removed', 'Replay has been removed', 'removed')
+  }
+  if (row.lifecycle === 'expired') {
+    return replayError('context_expired', 'Replay has expired', 'expired')
+  }
+  if (row.lifecycle === 'active') {
+    return replayError('context_changed', 'Game is still active', 'active')
+  }
+  if (row.replay_status !== 'available' || row.status !== 'completed') {
+    return replayError(
+      'replay_segment_unavailable',
+      'This completed game has no replay archive',
+      'completed',
+    )
+  }
+  return null
+}
+
+export const readReplayParticipants = async (
+  db: StoreDatabase,
+  roomId: string,
+): Promise<ReplayParticipant[]> => ((await db.prepare(`
+  SELECT player_index, display_name, name_is_default
+  FROM game_result_players
+  WHERE room_id = ?
+  UNION ALL
+  SELECT player_index, display_name, name_is_default
+  FROM game_termination_players
+  WHERE room_id = ?
+  ORDER BY player_index
+`).all(roomId, roomId)) as ReplayParticipantRow[]).map((participant) => ({
+  playerIndex: participant.player_index,
+  displayName: participant.display_name,
+  ...(participant.name_is_default === 1 ? { nameIsDefault: true } : {}),
+}))
+
 export class ReplayStore {
   private readonly db: StoreDatabase
 
@@ -211,7 +270,7 @@ export class ReplayStore {
     this.db = db
   }
 
-  private async header(roomId: string): Promise<Awaited<AvailableHeader | ReplayUnavailableError>> {
+  private async header(roomId: string, withoutPackage = false): Promise<Awaited<AvailableHeader | ReplayUnavailableError>> {
     const row = (await this.db.prepare(`
       SELECT context.lifecycle,
              context.replay_status,
@@ -221,25 +280,19 @@ export class ReplayStore {
              replay.game_build_id,
              replay.latest_step_no,
              replay.missing_prefix,
-             replay.custom_cards_json
+             replay.custom_cards_json,
+             replay.package_version
       FROM game_contexts AS context
       LEFT JOIN game_replays AS replay ON replay.room_id = context.room_id
       WHERE context.room_id = ?
     `).get(roomId)) as ReplayHeaderRow | undefined
-    if (!row) return replayError('unknown_context', 'Game context not found')
-    if (row.lifecycle === 'removed') {
-      return replayError('context_removed', 'Replay has been removed', 'removed')
-    }
-    if (row.lifecycle === 'expired') {
-      return replayError('context_expired', 'Replay has expired', 'expired')
-    }
-    if (row.lifecycle === 'active') {
-      return replayError('context_changed', 'Game is still active', 'active')
+    const refused = replayAccessError(row)
+    if (!row || refused) return refused!
+    if (withoutPackage && row.package_version !== null) {
+      return replayError('replay_unavailable', 'This game is read from its replay package', row.lifecycle)
     }
     if (
-      row.replay_status !== 'available'
-      || row.status !== 'completed'
-      || row.schema_version === null
+      row.schema_version === null
       || row.viewer_build_id === null
       || row.game_build_id === null
       || row.latest_step_no === null
@@ -286,19 +339,6 @@ export class ReplayStore {
     }))
   }
 
-  private async participants(roomId: string): Promise<Awaited<ReplayParticipantRow[]>> {
-    return (await this.db.prepare(`
-      SELECT player_index, display_name, name_is_default
-      FROM game_result_players
-      WHERE room_id = ?
-      UNION ALL
-      SELECT player_index, display_name, name_is_default
-      FROM game_termination_players
-      WHERE room_id = ?
-      ORDER BY player_index
-    `).all(roomId, roomId)) as ReplayParticipantRow[]
-  }
-
   async manifest(roomId: string, { signal }: ReplayReadOptions = {}): Promise<Awaited<ReplayManifestResponse>> {
     continueRead(signal)
     const header = (await this.header(roomId))
@@ -313,7 +353,7 @@ export class ReplayStore {
       )
     }
     continueRead(signal)
-    const participants = (await this.participants(roomId))
+    const participants = await readReplayParticipants(this.db, roomId)
     continueRead(signal)
     let steps: ReplayStepSummary[]
     try {
@@ -379,11 +419,7 @@ export class ReplayStore {
       firstStepNo: 0,
       lastStepNo: header.latestStepNo,
       missingPrefix: header.missingPrefix,
-      participants: participants.map((participant) => ({
-        playerIndex: participant.player_index,
-        displayName: participant.display_name,
-        ...(participant.name_is_default === 1 ? { nameIsDefault: true } : {}),
-      })),
+      participants,
       segments,
       steps,
       corruptRanges,
@@ -394,10 +430,10 @@ export class ReplayStore {
   async segment(
     roomId: string,
     checkpointStepNo: number,
-    { signal, maxStepBytes }: ReplayReadOptions & { maxStepBytes?: number } = {},
+    { signal, withoutPackage, maxStepBytes }: ReplayReadOptions & { maxStepBytes?: number } = {},
   ): Promise<Awaited<ReplaySegmentResponse>> {
     continueRead(signal)
-    const header = (await this.header(roomId))
+    const header = (await this.header(roomId, withoutPackage))
     if ('ok' in header) return header
     continueRead(signal)
     const descriptor = (await this.segmentDescriptors(roomId))
@@ -427,9 +463,9 @@ export class ReplayStore {
     `).all(roomId, checkpointStepNo)) as ReplayStepRow[]
     continueRead(signal)
     const participantNames = new Map(
-      (await this.participants(roomId)).map((participant) => [
-        participant.player_index,
-        participant.display_name,
+      (await readReplayParticipants(this.db, roomId)).map((participant) => [
+        participant.playerIndex,
+        participant.displayName,
       ]),
     )
     let previousFrame: JsonValue | null = null
@@ -508,10 +544,10 @@ export class ReplayStore {
     roomId: string,
     stepNo: number,
     expectedHash: string,
-    { signal }: ReplayReadOptions = {},
+    { signal, withoutPackage }: ReplayReadOptions = {},
   ): Promise<Awaited<ReplayAnchorResponse>> {
     continueRead(signal)
-    const header = (await this.header(roomId))
+    const header = (await this.header(roomId, withoutPackage))
     if ('ok' in header) return header
     continueRead(signal)
     const row = (await this.db.prepare(`

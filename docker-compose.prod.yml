@@ -20,6 +20,8 @@ services:
       - ${DEPENDENCIES_ENV_FILE:-./data/dependencies.compose.env}
     networks: [default, dependencies]
     stop_grace_period: 90s
+    # Collects the Replay package process of an application process that crashed.
+    init: true
     expose:
       - "5175"
     environment:

@@ -1120,6 +1120,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     locale,
     replayFeedback,
     displayPlayerId: displayPlayer?.id ?? '',
+    playerNames,
   })
 
   useEffect(() => {

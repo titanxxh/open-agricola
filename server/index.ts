@@ -37,6 +37,9 @@ import { listMyActiveRooms } from './lobby-my-rooms'
 import { handleGameRoute, configureSandboxAuthority, disposeSandboxSessionsForUser, shutdownSandboxSessions } from './game-router.ts'
 import { handleWorkshopRoute } from './workshop.ts'
 import { createWsServer } from './connection/ws-server.ts'
+import { ReplayPackageStore } from './game/replay-package/package-store'
+import { queueReplayPackage } from './game/replay-package/job-store'
+import { ReplayPackageScheduler } from './game/replay-package/scheduler'
 import { setNonOverlappingInterval } from './non-overlapping-interval'
 import { initializeDatabase, getDb, cleanExpiredSessions } from './db.ts'
 import { PostgresRoomPersistence } from './game/persistence/postgres-adapter.ts'
@@ -209,6 +212,7 @@ const gamePreferencesStore = new GamePreferencesStore(getDb())
 const handleGamePreferences = createGamePreferencesHandler({ store: gamePreferencesStore,
   authenticate: async req => validateSession(await getAuthToken(req)) })
 const replayStore = new ReplayStore(getDb())
+const replayPackageStore = new ReplayPackageStore(getDb())
 const replayReadLimiter = new ReplayReadLimiter()
 const replaySegmentLimiter = new ReplayReadLimiter(SEGMENT_READ_LIMIT_PER_MINUTE)
 const replayBuildGate = new ReplayBuildGate()
@@ -240,9 +244,14 @@ const bugReportRuntime = bugReportStore
     }
   : null
 
-const createCompletedReplayFixture = async (defaultNames = false, recordReplay = true, initialState?: unknown, ownerUserId?: string) => {
+type ReplayFixture = 'ready' | 'preparing' | 'failed' | 'damaged' | 'v1' | 'none'
+const REPLAY_FIXTURES: readonly ReplayFixture[] = ['ready', 'preparing', 'failed', 'damaged', 'v1', 'none']
+
+const createCompletedReplayFixture = async (defaultNames: boolean, replay: ReplayFixture, initialState?: unknown, ownerUserId?: string) => {
+  const recordReplay = replay !== 'none'
   const viewerBuildId = process.env.REPLAY_VIEWER_BUILD_ID ?? ''
-  if (recordReplay && !await new ReplayResources(getResources()).viewer(viewerBuildId)) {
+  const viewer = await new ReplayResources(getResources()).viewer(viewerBuildId)
+  if (recordReplay && !viewer) {
     throw new Error('Replay viewer build is unavailable')
   }
   const roomId = `replay-${randomUUID()}`
@@ -272,7 +281,8 @@ const createCompletedReplayFixture = async (defaultNames = false, recordReplay =
   const encoded = frames.map((frame, stepNo) => {
     const step = encodeReplayFrame({
       frame,
-      previousFrame: frames[stepNo - 1] ?? null,
+      // A new checkpoint keeps step 2 intact when step 1 is damaged.
+      previousFrame: replay === 'damaged' && stepNo === 2 ? null : frames[stepNo - 1] ?? null,
       stepNo,
       previousCheckpointStepNo: checkpointStepNo,
     })
@@ -298,8 +308,8 @@ const createCompletedReplayFixture = async (defaultNames = false, recordReplay =
       ;(await db.prepare(`
         INSERT INTO game_replays (
           room_id, schema_version, viewer_build_id, game_build_id, status,
-          latest_step_no, missing_prefix, custom_cards_json, created_at, completed_at
-        ) VALUES (?, ?, ?, ?, 'completed', ?, 0, '[]', ?, ?)
+          latest_step_no, missing_prefix, custom_cards_json, created_at, completed_at, package_version
+        ) VALUES (?, ?, ?, ?, 'completed', ?, 0, '[]', ?, ?, ?)
       `).run(
         roomId,
         REPLAY_SCHEMA_VERSION,
@@ -308,6 +318,7 @@ const createCompletedReplayFixture = async (defaultNames = false, recordReplay =
         frames.length - 1,
         now,
         now,
+        replay === 'v1' ? null : viewer?.replayPackageVersion ?? null,
       ))
       const insertStep = db.prepare(`
         INSERT INTO game_replay_steps (
@@ -326,7 +337,7 @@ const createCompletedReplayFixture = async (defaultNames = false, recordReplay =
         commandTypes[stepNo],
         JSON.stringify(stepNo === 0 ? {} : { value: stepNo }),
         step.payloadKind,
-        step.payloadGzip,
+        replay === 'damaged' && stepNo === 1 ? Buffer.from('damaged') : step.payloadGzip,
         step.frameHash,
         now + stepNo,
       )
@@ -350,13 +361,32 @@ const createCompletedReplayFixture = async (defaultNames = false, recordReplay =
       await insertPlayer.run(roomId, player.playerIndex, player.gamePlayerId, player.userId,
         player.displayName, player.score, player.nameIsDefault === true ? 1 : 0)
     }
+    await queueReplayPackage(db, roomId)
+    if (replay === 'preparing') {
+      await db.prepare('UPDATE replay_package_jobs SET available_at = ? WHERE room_id = ?').run(now + DAY_MS, roomId)
+    } else if (replay === 'failed') {
+      await db.prepare("UPDATE replay_package_jobs SET status = 'failed', attempts = 4, finished_at = ? WHERE room_id = ?").run(now, roomId)
+    }
   })())
+  if (replay === 'ready' || replay === 'damaged') await waitForReplayPackage(roomId)
   return {
     ok: true,
     roomId,
     firstStepHash: encoded[0]!.frameHash,
     ...(ownerUserId ? { ownedPlayerIndexes: result.players.filter(player => player.userId === ownerUserId).map(player => player.playerIndex) } : {}),
   }
+}
+
+/** Another caller may already be running this job, or another one. */
+const waitForReplayPackage = async (roomId: string): Promise<void> => {
+  for (let attempt = 0; attempt < 600; attempt += 1) {
+    await replayPackages.runDue()
+    const job = await getDb().prepare('SELECT status FROM replay_package_jobs WHERE room_id = ?').get<{ status: string }>(roomId)
+    if (!job || job.status === 'ready') return
+    if (job.status === 'failed') break
+    await new Promise(resolve => setTimeout(resolve, 50))
+  }
+  throw new Error('Replay package fixture was not generated')
 }
 
 let wssCtx: Awaited<ReturnType<typeof createWsServer>> | null = null
@@ -423,6 +453,14 @@ const pushTimer = pushDelivery ? setNonOverlappingInterval(
   () => { console.warn('[web-push] delivery deferred') },
 ) : null
 pushTimer?.unref()
+
+const replayPackages = new ReplayPackageScheduler(getDb(), `${process.env.INSTANCE_SLOT ?? 'app'}:${process.pid}`)
+const replayPackageTimer = setNonOverlappingInterval(
+  () => tasks.run(() => replayPackages.runDue()),
+  5_000,
+  error => { console.error('[replay-package] scheduling deferred', error) },
+)
+replayPackageTimer.unref()
 
 const bugReportDeliveryTimer = setNonOverlappingInterval(
   () => tasks.run(async () => {
@@ -528,6 +566,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
   ) {
     if ((await handleReplayRoute(req, res, replayStore, {
       resources: new ReplayResources(getResources()),
+      packages: replayPackageStore,
       limiter: replayReadLimiter,
       segmentLimiter: replaySegmentLimiter,
       gate: replayBuildGate,
@@ -860,10 +899,12 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     }
     try {
       const params = new URLSearchParams(req.url.split('?')[1])
+      const replay = REPLAY_FIXTURES.find(value => value === (params.get('replay') ?? 'ready'))
+      if (!replay) throw new Error('Unknown Replay fixture')
       const raw = await readBody(req)
       const body = raw ? JSON.parse(raw) as { state?: unknown } : {}
       const owner = await validateSession(await getAuthToken(req))
-      sendJson(res, 201, (await createCompletedReplayFixture(params.get('defaultNames') === '1', params.get('recordReplay') !== '0', body.state, owner?.id)))
+      sendJson(res, 201, (await createCompletedReplayFixture(params.get('defaultNames') === '1', replay, body.state, owner?.id)))
     } catch (error) {
       sendJson(res, 503, {
         ok: false,
@@ -1153,6 +1194,8 @@ const shutdown = installShutdownHandlers({
       clearInterval(invalidationTimer)
       clearInterval(bugReportDeliveryTimer)
       if (pushTimer) clearInterval(pushTimer)
+      clearInterval(replayPackageTimer)
+      replayPackages.stop()
       clearInterval(submissionRecoveryTimer)
       wssCtx?.stopAdmission()
       if (process.connected) process.send?.(WORKER_SHUTDOWN_MESSAGE, () => {})

@@ -112,6 +112,15 @@ describe('event guards', () => {
     })).not.toThrow()
   })
 
+  it.each([[true, [{ playerId: 'p2' }, { text: ': —' }]], [false, 'p2'], [false, [{ name: 'x' }]], [false, [{ text: 1 }]]])(
+    'accepts infobox parts only as text and player ids: %s %j', (valid, infoboxParts) => {
+      const check = () => assertKnownGameEventShape({
+        ...baseEvent, type: 'card.infoboxChanged', cardId: 'C115_Sower', text: '', targetPlayerId: 'p1', trigger: { infoboxParts },
+      })
+      if (valid) expect(check).not.toThrow()
+      else expect(check).toThrow(/infoboxParts/)
+    })
+
   it('accepts action exclusive-use clear events', () => {
     expect(() => assertKnownGameEventShape({
       ...baseEvent,

@@ -19,6 +19,9 @@ export type CardRuleContributions = {
   farmyardFieldCrops?: FieldCrop[]
 }
 
+/** One piece of a card's public text: literal text, or a player whose name each viewer fills in. */
+export type CardInfoboxPart = { text: string } | { playerId: string }
+
 export type PublicCardMarker = {
   id: string
   label: string
@@ -31,6 +34,8 @@ export type PublicCardMarker = {
 /** Public display facts derived by the owning source. The map key carries source identity. */
 export type CardStatePresentation = {
   infobox?: string
+  /** Text that names players; shown only without `infobox`. */
+  infoboxParts?: CardInfoboxPart[]
   counters?: Record<string, number>
   stack?: string[]
   resourceStats?: CardResourceStats

@@ -5,11 +5,14 @@ import type {
   ReplayManifest,
   ReplayManifestResponse,
 } from '../../shared/contract/protocol/replay'
+import type { ReplayPackageManifest } from '../../shared/replay-package/format'
+import { nearestViewableStep, viewableReplaySteps } from '../../shared/replay-package/navigation'
 import { BrandMark } from '../components/common/BrandMark'
 import { LocaleSwitcher } from '../components/common/LocaleSwitcher'
 import { SiteCommunityLinks } from '../components/common/SiteCommunityLinks'
 import { API_BASE } from '../config'
 import { useLocale } from '../contexts/LocaleContext'
+import { fetchReplayPackageManifest } from '../services/replay-package'
 import { getPlayerDisplayName } from '../utils/player-name'
 import { BugReportBar } from './BugReportBar'
 import { verifyReplayViewerBuild } from './replay-viewer-build'
@@ -23,7 +26,90 @@ type ReplayLocation = {
   step: number | null
 }
 
-const readLocation = (manifest: ReplayManifest | null): {
+/** Games without a locked package version keep the v1 Replay. */
+type ShellManifest = ReplayManifest | ReplayPackageManifest
+type Problem = 'viewerUnavailable' | 'replayUnavailable' | 'replayLinkMismatch'
+
+class ReplayProblem extends Error {
+  readonly problem: Problem
+
+  constructor(problem: Problem) {
+    super(problem)
+    this.problem = problem
+  }
+}
+
+/** The step to show for this target; a package skips what it cannot show. */
+const shownStep = (manifest: ShellManifest, stepNo: number): number | null =>
+  manifest.kind === 'replayPackageManifest'
+    ? nearestViewableStep(viewableReplaySteps(manifest), stepNo)
+    : stepNo
+
+/** The link's position, or null when it names none. */
+const linkedAnchor = (): { stepNo: number; frameHash: string } | null => {
+  const params = new URLSearchParams(window.location.search)
+  const rawStep = params.get('step')
+  const frameHash = params.get('frame')
+  if (rawStep === null && frameHash === null) return null
+  if (!/^(0|[1-9]\d*)$/.test(rawStep ?? '') || !/^[a-f0-9]{64}$/.test(frameHash ?? '')) {
+    throw new ReplayProblem('replayLinkMismatch')
+  }
+  return { stepNo: Number(rawStep), frameHash: frameHash! }
+}
+
+const loadPackageManifest = async (
+  roomId: string,
+  signal: AbortSignal,
+  onPreparing: () => void,
+): Promise<ReplayPackageManifest> => {
+  const manifest = await fetchReplayPackageManifest(API_BASE, roomId, signal, onPreparing)
+  if (!manifest.ok) {
+    throw new ReplayProblem(manifest.code === 'viewer_unavailable' ? 'viewerUnavailable' : 'replayUnavailable')
+  }
+  const anchor = linkedAnchor()
+  if (anchor && manifest.steps.find((step) => step.stepNo === anchor.stepNo)?.frameHash !== anchor.frameHash) {
+    throw new ReplayProblem('replayLinkMismatch')
+  }
+  if (shownStep(manifest, manifest.firstStepNo) === null) throw new ReplayProblem('replayUnavailable')
+  return manifest
+}
+
+const loadV1Manifest = async (
+  roomId: string,
+  replay: NonNullable<CompletedGameContextDescriptor['replay']>,
+  signal: AbortSignal,
+): Promise<ReplayManifest> => {
+  const response = await fetch(
+    `${API_BASE}/api/v1/replays/${encodeURIComponent(roomId)}/manifest`,
+    { credentials: 'omit', signal },
+  )
+  const manifest = await response.json() as ReplayManifestResponse
+  if (!manifest.ok) throw new Error('replay_manifest_unavailable')
+  const link = linkedAnchor()
+  if (!link) return manifest
+  const anchorResponse = await fetch(
+    `${API_BASE}/api/v1/replays/${encodeURIComponent(roomId)}/anchors/${link.stepNo}?frame=${link.frameHash}`,
+    { credentials: 'omit', signal },
+  )
+  const anchor = await anchorResponse.json() as ReplayAnchorResponse
+  if (!anchor.ok) {
+    if (anchor.code === 'anchor_mismatch') throw new ReplayProblem('replayLinkMismatch')
+    if (
+      anchor.code !== 'replay_segment_unavailable'
+      || anchor.verifiedAnchor?.stepNo !== link.stepNo
+      || anchor.verifiedAnchor.frameHash !== link.frameHash
+    ) throw new Error('replay_anchor_unavailable')
+  } else if (
+    anchor.roomId !== roomId
+    || anchor.schemaVersion !== replay.schemaVersion
+    || anchor.viewerBuildId !== replay.viewerBuildId
+    || anchor.anchor.stepNo !== link.stepNo
+    || anchor.anchor.frameHash !== link.frameHash
+  ) throw new ReplayProblem('replayLinkMismatch')
+  return manifest
+}
+
+const readLocation = (manifest: ShellManifest | null): {
   perspective: Perspective | null
   layout: Layout | null
   step: number | null
@@ -45,7 +131,7 @@ const readLocation = (manifest: ReplayManifest | null): {
   const rawStep = Number(params.get('step'))
   const step = Number.isSafeInteger(rawStep)
     && manifest?.steps.some((candidate) => candidate.stepNo === rawStep)
-    ? rawStep
+    ? shownStep(manifest, rawStep)
     : null
   return { perspective, layout, step }
 }
@@ -129,9 +215,10 @@ export function ReplayShell({
   context: CompletedGameContextDescriptor | Extract<TerminatedGameContextDescriptor, { replayStatus: 'available' }>
 }) {
   const { locale, t } = useLocale()
-  const [manifest, setManifest] = useState<ReplayManifest | null>(null)
+  const [manifest, setManifest] = useState<ShellManifest | null>(null)
   const [verified, setVerified] = useState(false)
-  const [error, setError] = useState(false)
+  const [preparing, setPreparing] = useState(false)
+  const [problem, setProblem] = useState<Problem | null>(null)
   const [location, setLocation] = useState(() => readLocation(null))
   const iframeRef = useRef<HTMLIFrameElement | null>(null)
   const setIframe = useCallback((node: HTMLIFrameElement | null) => {
@@ -143,61 +230,28 @@ export function ReplayShell({
     if (!replay) return
     const controller = new AbortController()
     const verify = async () => {
-      const replayResponse = await fetch(
-        `${API_BASE}/api/v1/replays/${encodeURIComponent(context.roomId)}/manifest`,
-        { credentials: 'omit', signal: controller.signal },
-      )
-      const replayManifest = await replayResponse.json() as ReplayManifestResponse
+      const replayManifest = replay.packageVersion === undefined
+        ? await loadV1Manifest(context.roomId, replay, controller.signal)
+        : await loadPackageManifest(context.roomId, controller.signal, () => setPreparing(true))
       if (
-        !replayManifest.ok
-        || replayManifest.roomId !== context.roomId
+        replayManifest.roomId !== context.roomId
         || replayManifest.schemaVersion !== replay.schemaVersion
         || replayManifest.viewerBuildId !== replay.viewerBuildId
+        || (replayManifest.kind === 'replayPackageManifest'
+          && replayManifest.packageVersion !== replay.packageVersion)
       ) throw new Error('replay_manifest_mismatch')
-
-      const params = new URLSearchParams(window.location.search)
-      const rawAnchorStep = params.get('step')
-      const frameHash = params.get('frame')
-      if ((rawAnchorStep === null) !== (frameHash === null)) {
-        throw new Error('incomplete_replay_anchor')
-      }
-      if (rawAnchorStep !== null && frameHash !== null) {
-        if (!/^(0|[1-9]\d*)$/.test(rawAnchorStep) || !/^[a-f0-9]{64}$/.test(frameHash)) {
-          throw new Error('invalid_replay_anchor')
-        }
-        const anchorStep = Number(rawAnchorStep)
-        const anchorResponse = await fetch(
-          `${API_BASE}/api/v1/replays/${encodeURIComponent(context.roomId)}/anchors/${anchorStep}?frame=${frameHash}`,
-          { credentials: 'omit', signal: controller.signal },
-        )
-        const anchor = await anchorResponse.json() as ReplayAnchorResponse
-        if (!anchor.ok) {
-          if (
-            anchor.code !== 'replay_segment_unavailable'
-            || anchor.verifiedAnchor?.stepNo !== anchorStep
-            || anchor.verifiedAnchor.frameHash !== frameHash
-          ) throw new Error('replay_anchor_mismatch')
-        } else if (
-          anchor.roomId !== context.roomId
-          || anchor.schemaVersion !== replay.schemaVersion
-          || anchor.viewerBuildId !== replay.viewerBuildId
-          || anchor.anchor.stepNo !== anchorStep
-          || anchor.anchor.frameHash !== frameHash
-        ) {
-          throw new Error('replay_anchor_mismatch')
-        }
-      }
 
       await verifyReplayViewerBuild(replay.viewerBuildId, controller.signal)
 
       setManifest(replayManifest)
       setLocation(readLocation(replayManifest))
-      setError(false)
+      setPreparing(false)
+      setProblem(null)
       setVerified(true)
     }
     void verify().catch((reason: unknown) => {
-      if (reason instanceof DOMException && reason.name === 'AbortError') return
-      setError(true)
+      if (controller.signal.aborted) return
+      setProblem(reason instanceof ReplayProblem ? reason.problem : 'viewerUnavailable')
     })
     return () => controller.abort()
   }, [context.roomId, replay])
@@ -239,17 +293,19 @@ export function ReplayShell({
     return () => window.removeEventListener('message', onMessage)
   }, [manifest])
 
+  const firstStepNo = manifest ? shownStep(manifest, manifest.firstStepNo) : null
+
   const choosePerspective = (perspective: Perspective) => {
     const next = {
       perspective,
       layout: location.layout,
-      step: location.step ?? manifest?.firstStepNo ?? null,
+      step: location.step ?? firstStepNo,
     }
     const frameHash = manifest?.steps.find((step) => step.stepNo === next.step)?.frameHash ?? null
     setLocation(next)
     updateLocation(next.perspective, next.layout, next.step, frameHash)
   }
-  const reportStepNo = location.step ?? manifest?.firstStepNo ?? null
+  const reportStepNo = location.step ?? firstStepNo
   const reportFrameHash = manifest?.steps.find(
     (step) => step.stepNo === reportStepNo,
   )?.frameHash
@@ -268,12 +324,15 @@ export function ReplayShell({
     </div>
   )
 
-  if (!replay || error) {
+  const waiting = preparing && !verified && !problem
+  if (!replay || problem || waiting) {
     return (
       <main className="replay-shell replay-shell--status">
         {navigation}
         <h1>{t(context.lifecycle === 'terminated' ? 'platform.gameEnd.terminated' : 'platform.gameContext.completedTitle')}</h1>
-        <p role="alert">{t('platform.gameContext.viewerUnavailable')}</p>
+        {waiting
+          ? <p role="status">{t('platform.gameContext.replayPreparing')}</p>
+          : <p role="alert">{t(`platform.gameContext.${problem ?? 'viewerUnavailable'}`)}</p>}
         <ol className="replay-results">
           {(context.lifecycle === 'terminated' ? context.termination.players : context.result.players).map((player) => (
             <li key={player.playerIndex}>

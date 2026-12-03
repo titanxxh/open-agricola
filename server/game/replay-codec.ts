@@ -1,20 +1,11 @@
 import { createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { gunzipSync, gzipSync } from 'node:zlib'
+import { applyJsonPatch, isJsonObject as isObject, type JsonPatchOperation, type JsonValue } from '../../shared/replay-package/json-patch.ts'
 import { isCapturedHistoryRecord } from '../../shared/session/history-streams.ts'
 
-export type JsonValue =
-  | null
-  | boolean
-  | number
-  | string
-  | JsonValue[]
-  | { [key: string]: JsonValue }
-
-export type ReplayDeltaOperation =
-  | { op: 'add'; path: string; value: JsonValue }
-  | { op: 'remove'; path: string }
-  | { op: 'replace'; path: string; value: JsonValue }
+export type { JsonValue } from '../../shared/replay-package/json-patch.ts'
+export type ReplayDeltaOperation = JsonPatchOperation
 
 export type EncodedReplayFrame = {
   payloadKind: 'checkpoint' | 'delta'
@@ -62,9 +53,6 @@ export const canonicalJson = (value: unknown): string => {
 
 export const frameHash = (frame: unknown): string =>
   createHash('sha256').update(canonicalJson(frame)).digest('hex')
-
-const isObject = (value: JsonValue): value is Record<string, JsonValue> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
 
 const escapePointer = (value: string): string => value.replaceAll('~', '~0').replaceAll('/', '~1')
 
@@ -132,24 +120,6 @@ export const createReplayDelta = (
   return operations
 }
 
-const unescapePointer = (value: string): string => {
-  if (/~(?:[^01]|$)/.test(value)) throw new Error('invalid JSON pointer')
-  return value.replaceAll('~1', '/').replaceAll('~0', '~')
-}
-
-const pointerParts = (path: string): string[] => {
-  if (path === '') return []
-  if (!path.startsWith('/')) throw new Error('invalid JSON pointer')
-  return path.slice(1).split('/').map(unescapePointer)
-}
-
-const arrayIndex = (raw: string, length: number, allowEnd: boolean): number => {
-  if (!/^(0|[1-9]\d*)$/.test(raw)) throw new Error('invalid array index')
-  const index = Number(raw)
-  if (index > length || (!allowEnd && index >= length)) throw new Error('array index out of bounds')
-  return index
-}
-
 export type ReplayDeltaApplication = {
   /**
    * The caller hands over both `frame` and the operation values: they are
@@ -157,56 +127,21 @@ export type ReplayDeltaApplication = {
    * readers that discard the previous frame, such as storage validation.
    */
   inPlace?: boolean
+  /** The result shares unchanged parts with `frame`, so both must stay unmodified. */
+  shared?: boolean
 }
 
 export const applyReplayDelta = (
   frame: JsonValue,
   operations: readonly ReplayDeltaOperation[],
-  { inPlace = false }: ReplayDeltaApplication = {},
-): JsonValue => {
-  const own = <T extends JsonValue>(value: T): T => inPlace ? value : structuredClone(value)
-  let result = own(frame)
-  for (const operation of operations) {
-    const parts = pointerParts(operation.path)
-    if (parts.length === 0) {
-      if (operation.op === 'remove') throw new Error('cannot remove replay frame root')
-      result = own(operation.value)
-      continue
-    }
-    let parent: JsonValue = result
-    for (const part of parts.slice(0, -1)) {
-      if (Array.isArray(parent)) {
-        parent = parent[arrayIndex(part, parent.length, false)]!
-      } else if (isObject(parent) && Object.hasOwn(parent, part)) {
-        parent = parent[part]!
-      } else {
-        throw new Error('JSON pointer does not exist')
-      }
-    }
-    const key = parts.at(-1)!
-    if (Array.isArray(parent)) {
-      const index = arrayIndex(key, parent.length, operation.op === 'add')
-      if (operation.op === 'add') parent.splice(index, 0, own(operation.value))
-      else if (operation.op === 'remove') parent.splice(index, 1)
-      else parent[index] = own(operation.value)
-    } else if (isObject(parent)) {
-      if (operation.op === 'remove') {
-        if (!Object.hasOwn(parent, key)) throw new Error('JSON pointer does not exist')
-        delete parent[key]
-      } else {
-        if (operation.op === 'replace' && !Object.hasOwn(parent, key)) {
-          throw new Error('JSON pointer does not exist')
-        }
-        Object.defineProperty(parent, key, {
-          value: own(operation.value), enumerable: true, configurable: true, writable: true,
-        })
-      }
-    } else {
-      throw new Error('JSON pointer parent is not a container')
-    }
-  }
-  return result
-}
+  { inPlace = false, shared = false }: ReplayDeltaApplication = {},
+): JsonValue => shared
+  ? applyJsonPatch(frame, operations)
+  : applyJsonPatch(
+      inPlace ? frame : structuredClone(frame),
+      inPlace ? operations : structuredClone(operations),
+      { inPlace: true },
+    )
 
 export const encodeReplayFrame = (input: {
   frame: JsonValue

@@ -1,6 +1,6 @@
 # 11. Replay archives use bounded authoritative state deltas
 
-- Status: Accepted
+- Status: Accepted (public reads of new games use [ADR 0060](0060-ended-games-get-one-static-public-replay-package.md); the archive format is unchanged)
 - Date: 2026-07-26
 
 ## Context

@@ -20,6 +20,7 @@ import { S3ObjectStore } from '../../server/storage/s3-store'
 import { PostgresRoomPersistence } from '../../server/game/persistence/postgres-adapter'
 import { snapshotToRoom } from '../../server/game/room'
 import { RoomDirectory } from '../../server/game/room-directory'
+import { queueMissingReplayPackages } from '../../server/game/replay-package/job-store'
 import { assertStorageReady } from '../../server/db'
 // A timed-out test body keeps running and may register more cleanups during or
 // after teardown, so every cleanup is self-contained and runs even after a failure.
@@ -229,3 +230,55 @@ it('does not leave database service credentials when the dump deadline has expir
   expect((await readdir(tmpdir())).filter(name => name.startsWith('agricola-pg-client-') && !before.has(name))).toEqual([])
   expect((await readdir(archive)).filter(name => name.startsWith('.pg-client-'))).toEqual([])
 })
+
+it.each(['custom', 'directory'] as const)('leaves Replay packages out of a %s dump and queues them again after a restore', async databaseFormat => {
+  const fixture = await storageFixture(); cleanups.register(() => fixture.close())
+  const day = 24 * 60 * 60 * 1000, now = Date.now()
+  const games = {
+    ready: { status: 'ready', context: 'available', endedAt: now - 6 * day },
+    running: { status: 'running', context: 'available', endedAt: now },
+    failed: { status: 'failed', context: 'available', endedAt: now },
+    // Past seven days, but the hourly sweep has not marked it yet.
+    old: { status: 'ready', context: 'available', endedAt: now - 8 * day },
+    oldQueued: { status: 'queued', context: 'available', endedAt: now - 8 * day },
+    oldMissing: { status: null, context: 'available', endedAt: now - 8 * day },
+    missing: { status: null, context: 'available', endedAt: now },
+    expired: { status: 'ready', context: 'expired', endedAt: now },
+    removed: { status: 'ready', context: 'available', endedAt: now },
+  }
+  for (const [roomId, game] of Object.entries(games)) {
+    await fixture.db.prepare("INSERT INTO game_contexts (room_id, lifecycle, replay_status, created_at, updated_at) VALUES (?, 'completed', ?, 1, 1)").run(roomId, game.context)
+    await fixture.db.prepare(`INSERT INTO game_replays SELECT (jsonb_populate_record(replay, @header::jsonb)).* FROM game_replays AS replay WHERE room_id = 'recorded'`)
+      .run({ header: JSON.stringify({ room_id: roomId, status: 'completed', completed_at: game.endedAt, package_version: 1 }) })
+    await fixture.db.prepare(`INSERT INTO game_replay_steps SELECT (jsonb_populate_record(step, @row::jsonb)).* FROM game_replay_steps AS step WHERE room_id = 'recorded'`)
+      .run({ row: JSON.stringify({ room_id: roomId }) })
+    if (!game.status) continue
+    await fixture.db.prepare(`INSERT INTO replay_package_jobs (room_id, package_version, status, attempts, queued_at, available_at, claim_id)
+      VALUES (?, 1, ?, 2, 1, 1, ?)`).run(roomId, game.status, game.status === 'running' ? 'claim' : null)
+    await fixture.db.prepare("INSERT INTO replay_packages VALUES (?, 1, '{}', 1)").run(roomId)
+    await fixture.db.prepare("INSERT INTO replay_package_segments VALUES (?, 0, 'hash', ?)").run(roomId, Buffer.from('package'))
+  }
+  const root = join(fixture.root, `packages-${databaseFormat}`)
+  const manifest = await exportStorageArchive({ connectionString: getTestDatabaseUrl(), db: fixture.db, objects: fixture.resources.objects, root,
+    sourceBuildId: 'test-build', mode: 'maintenance', databaseFormat, signal: new AbortController().signal })
+  const name = `backup_${randomUUID().replaceAll('-', '')}`
+  const admin = databaseMaintenance()
+  try { await admin.exec(`CREATE DATABASE "${name}"`) } finally { await admin.close() }
+  const url = new URL(getTestDatabaseUrl()); url.pathname = `/${name}`
+  const db = new PostgresDatabase({ connectionString: url.toString(), schema: manifest.schema })
+  const objects = S3ObjectStore.fromEnv(testStorageEnvironment(), `test/${randomUUID()}/`)
+  cleanups.register(() => releaseAll([() => objects.clearPrefix(), () => objects.close(), () => db.close(), () => dropDatabase(name)]))
+  const ledger = [{ version: 1 as const, entries: [{ version: 1 as const, roomId: 'removed', reason: 'legal' as const, removedAt: now, eraseResult: false, assetHashes: [] }], assetTakedowns: [] }]
+  expect((await restoreStorageArchive(url.toString(), db, objects, root, ledger)).validation.replayCount).toBe(9)
+  for (const table of ['replay_packages', 'replay_package_segments']) {
+    expect(await db.prepare(`SELECT 1 FROM ${table}`).get()).toBeUndefined()
+  }
+  expect(await queueMissingReplayPackages(db)).toBe(1)
+  const jobs = await db.prepare('SELECT room_id, status, attempts FROM replay_package_jobs ORDER BY room_id').all()
+  expect(jobs).toEqual([
+    { room_id: 'failed', status: 'failed', attempts: 2 },
+    { room_id: 'missing', status: 'queued', attempts: 0 },
+    { room_id: 'ready', status: 'queued', attempts: 0 },
+    { room_id: 'running', status: 'queued', attempts: 0 },
+  ])
+}, 120000)

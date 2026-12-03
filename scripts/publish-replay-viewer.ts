@@ -13,6 +13,7 @@ import {
 } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { REPLAY_PACKAGE_VERSION } from '../shared/replay-package/format.ts'
 import { loadReplayViewerBuild } from '../server/game/replay-viewer-build.ts'
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))
@@ -40,6 +41,7 @@ export const publishReplayViewer = (
     .sort()
   const manifest = Buffer.from(JSON.stringify({
     entrypoint: 'index.html',
+    replayPackageVersion: REPLAY_PACKAGE_VERSION,
     files: Object.fromEntries(files.map((path) => [path, hashFile(join(staging, path))])),
   }))
   const buildId = createHash('sha256').update(manifest).digest('hex')
