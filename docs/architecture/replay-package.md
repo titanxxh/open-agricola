@@ -19,7 +19,7 @@ After a game that locked a public package version ends, the server builds one im
 - **Archive first.** [ADR 0011](../adr/0011-bounded-authoritative-state-delta-replays.md) remains the source of truth, and its write format is unchanged. A package is derived and can be rebuilt. Bug Report evidence reads the archive.
 - **Build once.** Generation runs in a child process, one game at a time across all instances. Job state survives restarts. Three failed retries make the Replay unavailable and raise an alert. Requests never decode the archive as a fallback.
 - **Independent segments.** Each starts with a full state and then holds changes. The limit is 64 steps or 4 MiB uncompressed. One larger Frame is a segment of its own up to 20 MiB; beyond that it is unavailable.
-- **No names in segments.** Segments hold seat placeholders. The manifest supplies current names. Card text that names players holds player ids, so it needs no placeholder. v1 responses fill that text on the server for their older Viewer Builds. One exception: after a rollback, the old release writes such text with names. A package keeps that text, because names inside free text cannot be told apart safely.
+- **No names in segments.** Segments hold seat placeholders. The manifest supplies current names. Every log parameter listed in `playerRefs` counts as a name. Card text that names players holds player ids, so it needs no placeholder. v1 responses fill that text on the server for their older Viewer Builds. One exception: after a rollback, the old release writes such text with names. A package keeps that text, because names inside free text cannot be told apart safely.
 - **Verify once.** Generation checks every archive hash. The manifest lists each step's archive hash and the damaged segments. The Viewer compares links with that list and does not recompute hashes.
 - **Immutable bytes.** Stored gzip segments have content-hash URLs and long cache lifetimes. The manifest is fetched for every playback, with no cache or a very short one.
 - **Access is always checked.** Manifest and segment endpoints both refuse removed or expired Replays. Browser copies cannot be recalled.
@@ -49,6 +49,14 @@ GET /api/v1/replays/:roomId/package/segments/:segmentNo/:contentHash
 - Only the current segment is decoded. Returning to another one reads it again; the browser cache usually answers, but a private window may not keep it. Every read that reaches the server counts towards the limit of 30 a minute. Past it, the Viewer waits for `Retry-After`.
 - Playback prefetches the next segment near the end of the current one (`replay-viewer/src/segment-prefetch.ts`). Stepping back, jumping or scrubbing cancels a running prefetch. A failed prefetch is silent.
 - After a failed download, any selection asks for the segment again.
+
+## Prerelease
+
+- Both package routes pass the current build, data generation, session and Beta checks before any read. Each response then checks the archive and 30-day deadline, the Viewer Build's bridge support, and the archive again before bytes leave. Nothing is cached: `no-store`, no `ETag`, no `304`, no CORS.
+- The Viewer never fetches. It asks the parent through the [private bridge](shared-other.md) for `packageManifest` or `packageSegment`. The parent allows only a segment number and hash listed in the manifest it opened with, and checks the exact uncompressed size, package version and first step. A bounded `Retry-After` is forwarded for package reads only, because earlier builds reject unknown reply fields.
+- `manifest.json` lists `bridge.replayPackageVersions`. On pre, `RoomCommitter` refuses a build that reads packages but does not list its version there. Rooms locked to earlier builds stay v1.
+- Custom card images use the room's private asset route. Losing access, the lease or the page closes the bridge, aborts reads and clears the display.
+- Tests: `server/__tests__/prerelease-replay-routes.test.ts`, `client/app/__tests__/replay-bridge*.test.ts`, `e2e-tests/prerelease-session.spec.ts`.
 
 ## Entry points
 

@@ -5,6 +5,7 @@ import { ReplayResources } from '../../server/storage/replay-resources'
 import { ResourceStore } from '../../server/storage/resource-store'
 import { objectHash, S3ObjectStore } from '../../server/storage/s3-store'
 import { encodeReplayFrame, type JsonValue } from '../../server/game/replay-codec'
+import { queueReplayPackage } from '../../server/game/replay-package/job-store'
 import type { CustomCardDef } from '../../shared/contract/protocol/game'
 
 export async function seedPrivateReplay({ databaseUrl, schema, prefix, dependencies, userId, evidence = false }: {
@@ -30,7 +31,7 @@ export async function seedPrivateReplay({ databaseUrl, schema, prefix, dependenc
     session.dispose()
     const now = Date.now()
     await db.prepare("INSERT INTO game_contexts(room_id,lifecycle,replay_status,created_at,updated_at) VALUES (?,'completed','available',?,?)").run(roomId,now,now)
-    await db.prepare("INSERT INTO game_replays(room_id,schema_version,viewer_build_id,game_build_id,status,latest_step_no,missing_prefix,custom_cards_json,created_at,completed_at) VALUES (?,1,?,?,'completed',1,0,?,?,?)")
+    await db.prepare("INSERT INTO game_replays(room_id,schema_version,viewer_build_id,game_build_id,status,latest_step_no,missing_prefix,custom_cards_json,created_at,completed_at,package_version) VALUES (?,1,?,?,'completed',1,0,?,?,?,1)")
       .run(roomId,viewer.build_id,'a'.repeat(40),JSON.stringify([card]),now,now)
     let checkpoint = 0, firstHash = ''
     for (const [stepNo, frame] of [first,second].entries()) {
@@ -50,6 +51,8 @@ export async function seedPrivateReplay({ databaseUrl, schema, prefix, dependenc
       await db.prepare("INSERT INTO bug_reports(submission_id,reporter_user_id,room_id,player_index,lifecycle,room_version,step_no,frame_hash,status,submitted_at,evidence_expires_at,created_at,updated_at) VALUES (?, ?, ?, 0, 'active', 0, 0, ?, 'submitted', ?, ?, ?, ?)")
         .run(randomUUID(),userId,roomId,firstHash,now,now+60_000,now,now)
     }
+    // The running application builds the package.
+    else await queueReplayPackage(db,roomId)
     return {roomId,firstHash,assetHash,viewerBuildId:viewer.build_id}
   } finally { resources.storage.objects.close(); await db.close() }
 }

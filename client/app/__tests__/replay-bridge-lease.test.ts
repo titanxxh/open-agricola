@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { Buffer } from 'node:buffer'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fetchReplayPackageManifest } from '../../services/replay-package'
 import { ReplayBridgeTransport } from '../../../replay-viewer/src/bridge-transport'
 import { parseReplayBridgeRequest, type ReplayBridgeContext } from '../../../shared/contract/protocol/replay-bridge'
 
@@ -117,5 +118,31 @@ describe('Viewer shared authorization lease',()=>{
     document.dispatchEvent(new Event('visibilitychange'))
     expect(transport.check()).toBe(false)
     await expect(transport.read({kind:'manifest'},new AbortController().signal)).rejects.toThrow()
+  })
+  it('waits as long as a package that is being prepared asks, and stops when its display closes',async()=>{
+    const {transport,reply,port}=await fixture()
+    await reply(30_000)
+    const reads: unknown[]=[]
+    port.addEventListener('message',event=>{
+      const request=parseReplayBridgeRequest(event.data)
+      if(request?.type==='lease') port.postMessage({type:'lease',nonce:context.nonce,requestId:request.requestId,remainingMs:30_000})
+      if(request?.type!=='read') return
+      reads.push(request.read)
+      const bytes=new TextEncoder().encode(JSON.stringify({ok:false,code:'replay_preparing',message:'Preparing'})).buffer
+      port.postMessage({type:'data',nonce:context.nonce,requestId:request.requestId,bytes,contentType:'application/json',status:503,retryAfterSeconds:2},[bytes])
+    })
+    const controller=new AbortController()
+    const preparing=vi.fn()
+    const stopped=expect(fetchReplayPackageManifest((read,signal)=>transport.read(read,signal),controller.signal,preparing)).rejects.toThrow()
+    await vi.waitFor(()=>expect(preparing).toHaveBeenCalledTimes(1))
+    await vi.advanceTimersByTimeAsync(1_900)
+    expect(reads).toEqual([{kind:'packageManifest'}])
+    await vi.advanceTimersByTimeAsync(200)
+    await vi.waitFor(()=>expect(preparing).toHaveBeenCalledTimes(2))
+    expect(reads).toHaveLength(2)
+    transport.close()
+    await vi.advanceTimersByTimeAsync(2_100)
+    await stopped
+    expect(reads).toHaveLength(2)
   })
 })

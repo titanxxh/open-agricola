@@ -405,7 +405,7 @@ export async function createWsServer(
         viewerPackageVersion: async (buildId) => (await resources.viewer(buildId))?.replayPackageVersion,
         viewerBuildExists: async (buildId) => {
           const viewer = await resources.viewer(buildId)
-          return !!viewer && (!isPrerelease() || supportsReplayBridge(viewer, REPLAY_SCHEMA_VERSION))
+          return !!viewer && (!isPrerelease() || supportsReplayBridge(viewer, REPLAY_SCHEMA_VERSION, viewer.replayPackageVersion))
         },
         resources,
       })

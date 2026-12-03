@@ -24,7 +24,9 @@ import {
 import {
   fetchReplayPackageManifest,
   fetchReplayPackageSegment,
+  httpReplayPackageReader,
   prefetchReplayPackageSegment,
+  type ReplayPackageReader,
 } from '../../client/services/replay-package'
 import { registerCustomCardMetadata } from '../../shared/cards/custom-card-metadata'
 import { ScoringPad } from '../../client/components/board/ScoringPad'
@@ -170,6 +172,10 @@ function ArchiveReplayViewer({ locale, bridge }: { locale: Locale; bridge?: Repl
   const [showScores, setShowScores] = useState(true)
   const [segmentRetry, setSegmentRetry] = useState(0)
   const [prefetch] = useState(() => new SegmentPrefetch())
+  const reader = useMemo<ReplayPackageReader>(
+    () => bridge ? (read, signal) => bridge.read(read, signal) : httpReplayPackageReader(apiBase, roomId),
+    [apiBase, bridge, roomId],
+  )
 
   useEffect(() => {
     if (!roomId) {
@@ -177,8 +183,8 @@ function ArchiveReplayViewer({ locale, bridge }: { locale: Locale; bridge?: Repl
       return
     }
     const controller = new AbortController()
-    fetchReplayPackageManifest(apiBase, roomId, controller.signal, () => setPreparing(true))
-      .then((response) => {
+    fetchReplayPackageManifest(reader, controller.signal, () => setPreparing(true))
+      .then(async (response) => {
         if (controller.signal.aborted) return
         if (!response.ok) {
           setError(response)
@@ -196,10 +202,11 @@ function ArchiveReplayViewer({ locale, bridge }: { locale: Locale; bridge?: Repl
       })
       .catch(() => {
         if (controller.signal.aborted) return
+        if (bridge) { bridge.close(); return }
         setError({ ok: false, code: 'viewer_unavailable', message: 'Replay manifest is unavailable' })
       })
     return () => controller.abort()
-  }, [apiBase, bridge, roomId])
+  }, [apiBase, bridge, reader, roomId])
 
   const unavailable = useMemo(
     () => [...manifest?.unavailable ?? [], ...unreadable],
@@ -237,7 +244,7 @@ function ArchiveReplayViewer({ locale, bridge }: { locale: Locale; bridge?: Repl
       const prefetched = await prefetch.take(segment, controller.signal)
       if (controller.signal.aborted) return
       const result = prefetched === null
-        ? await fetchReplayPackageSegment(apiBase, roomId, segment, controller.signal)
+        ? await fetchReplayPackageSegment(reader, segment, controller.signal)
         : { json: prefetched }
       if (controller.signal.aborted) return
       if ('json' in result) {
@@ -263,7 +270,7 @@ function ArchiveReplayViewer({ locale, bridge }: { locale: Locale; bridge?: Repl
       window.clearTimeout(timer)
       controller.abort()
     }
-  }, [apiBase, fromSlider, loaded, openSegment, prefetch, roomId, segment, segmentRetry])
+  }, [fromSlider, loaded, openSegment, prefetch, reader, segment, segmentRetry])
 
   const stepAfterSegment = segment ? viewable.find((candidate) => candidate > segment.lastStepNo) : undefined
   const nextSegment = manifest && stepAfterSegment !== undefined
@@ -274,8 +281,8 @@ function ArchiveReplayViewer({ locale, bridge }: { locale: Locale; bridge?: Repl
     && segment.lastStepNo - stepNo <= PREFETCH_DISTANCE_STEPS
   useEffect(() => {
     if (!prefetchWanted || !nextSegment) return
-    prefetch.start(nextSegment, (signal) => prefetchReplayPackageSegment(apiBase, roomId, nextSegment, signal))
-  }, [apiBase, jumps, nextSegment, prefetch, prefetchWanted, roomId])
+    prefetch.start(nextSegment, (signal) => prefetchReplayPackageSegment(reader, nextSegment, signal))
+  }, [jumps, nextSegment, prefetch, prefetchWanted, reader])
   useEffect(() => () => prefetch.cancel(), [prefetch])
 
   const resolveNames = useMemo(

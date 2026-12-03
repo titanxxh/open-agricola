@@ -326,18 +326,17 @@ const serveReplayAsset = async (req: IncomingMessage, res: ServerResponse, resou
   res.end(object.body)
 }
 
-/** Sends one segment exactly as stored. */
+/** Sends one segment exactly as stored; a private one is never cached. */
 const sendPackageSegment = (
   req: IncomingMessage,
   res: ServerResponse,
   payload: Buffer,
   contentHash: string,
 ): void => {
-  const headers: Record<string, string> = {
-    ...publicHeaders('application/json; charset=utf-8', PACKAGE_SEGMENT_CACHE),
-    ETag: `"${contentHash}"`,
-  }
-  if (req.headers['if-none-match'] === headers.ETag) {
+  const headers: Record<string, string> = isPrerelease()
+    ? privateHeaders('application/json; charset=utf-8')
+    : { ...publicHeaders('application/json; charset=utf-8', PACKAGE_SEGMENT_CACHE), ETag: `"${contentHash}"` }
+  if (headers.ETag && req.headers['if-none-match'] === headers.ETag) {
     res.writeHead(304, headers)
     res.end()
     return
@@ -352,29 +351,37 @@ const handlePackageRoute = async (
   req: IncomingMessage,
   res: ServerResponse,
   packages: ReplayPackageStore,
+  store: ReplayStore,
   resources: ReplayResources,
   route: { roomId: string; segment: { segmentNo: number; contentHash: string } | null },
   signal: AbortSignal,
 ): Promise<void> => {
-  let response: ReplayPackageManifestResponse
-  if (route.segment) {
-    const { segmentNo, contentHash } = route.segment
-    const payload = await packages.segment(route.roomId, segmentNo, contentHash)
-    if (signal.aborted) return
-    if (Buffer.isBuffer(payload)) {
-      sendPackageSegment(req, res, payload, contentHash)
-      return
-    }
-    response = payload
-  } else {
+  // A private segment passes every check of its manifest first, and the archive is checked again before bytes leave.
+  const refused = isPrerelease() ? await store.archiveUnavailable(route.roomId) : null
+  if (refused) { sendJson(req, res, refused); return }
+  let response: ReplayPackageManifestResponse | null = null
+  if (!route.segment || isPrerelease()) {
     response = await packages.manifest(route.roomId)
-    if (response.ok && !await resources.viewer(response.viewerBuildId)) {
-      response = { ok: false, code: 'viewer_unavailable', message: 'Replay viewer is unavailable' }
-    }
     if (signal.aborted) return
+    if (response.ok) {
+      const viewer = await resources.viewer(response.viewerBuildId)
+      if (!viewer || isPrerelease() && !supportsReplayBridge(viewer, response.schemaVersion, response.packageVersion)) {
+        response = { ok: false, code: 'viewer_unavailable', message: 'Replay viewer is unavailable' }
+      }
+    }
   }
-  const retryAfter = !response.ok && response.code === 'replay_preparing' ? PREPARING_RETRY_AFTER_SECONDS : undefined
-  sendJson(req, res, response, retryAfter, 'no-store')
+  let payload: Buffer | null = null
+  if (route.segment && (response === null || response.ok)) {
+    const stored = await packages.segment(route.roomId, route.segment.segmentNo, route.segment.contentHash)
+    if (Buffer.isBuffer(stored)) payload = stored
+    else response = stored
+  }
+  const unavailable = isPrerelease() && (payload || response?.ok) ? await store.archiveUnavailable(route.roomId) : null
+  if (signal.aborted) return
+  if (unavailable) { sendJson(req, res, unavailable); return }
+  if (payload) { sendPackageSegment(req, res, payload, route.segment!.contentHash); return }
+  const retryAfter = !response!.ok && response!.code === 'replay_preparing' ? PREPARING_RETRY_AFTER_SECONDS : undefined
+  sendJson(req, res, response!, retryAfter, 'no-store')
 }
 
 export async function handleReplayRoute(
@@ -474,7 +481,7 @@ export async function handleReplayRoute(
   }
   try {
     if (packageMatch) {
-      await handlePackageRoute(req, res, options.packages, options.resources, {
+      await handlePackageRoute(req, res, options.packages, store, options.resources, {
         roomId,
         segment: packageSegmentMatch
           ? { segmentNo: packageSegmentNo!, contentHash: packageSegmentMatch[3]! }

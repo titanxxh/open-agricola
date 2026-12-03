@@ -1,6 +1,6 @@
 import { browserApiFetch } from '../services/browser-api'
 import { assertPrereleaseAccess, getPrereleaseRuntime, isPrereleaseClient, subscribePrereleaseAccess } from '../services/prerelease-runtime'
-import { attachReplayBridge } from './replay-bridge'
+import { attachReplayBridge, type ReplayBridgeSource } from './replay-bridge'
 import type { ReplayBridgeContext } from '../../shared/contract/protocol/replay-bridge'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CompletedGameContextDescriptor, TerminatedGameContextDescriptor } from '../../shared/contract/protocol/game-context'
@@ -8,7 +8,6 @@ import type {
   ReplayAnchorResponse,
   ReplayManifest,
   ReplayManifestResponse,
-  ReportedEvidence,
 } from '../../shared/contract/protocol/replay'
 import type { ReplayPackageManifest } from '../../shared/replay-package/format'
 import { nearestViewableStep, viewableReplaySteps } from '../../shared/replay-package/navigation'
@@ -17,7 +16,7 @@ import { LocaleSwitcher } from '../components/common/LocaleSwitcher'
 import { SiteCommunityLinks } from '../components/common/SiteCommunityLinks'
 import { API_BASE } from '../config'
 import { useLocale } from '../contexts/LocaleContext'
-import { fetchReplayPackageManifest } from '../services/replay-package'
+import { fetchReplayPackageManifest, httpReplayPackageReader } from '../services/replay-package'
 import { getPlayerDisplayName } from '../utils/player-name'
 import { BugReportBar } from './BugReportBar'
 import { verifyReplayViewerBuild } from './replay-viewer-build'
@@ -67,7 +66,8 @@ const loadPackageManifest = async (
   signal: AbortSignal,
   onPreparing: () => void,
 ): Promise<ReplayPackageManifest> => {
-  const manifest = await fetchReplayPackageManifest(API_BASE, roomId, signal, onPreparing)
+  const reader = httpReplayPackageReader(API_BASE, roomId, isPrereleaseClient() ? browserApiFetch : fetch)
+  const manifest = await fetchReplayPackageManifest(reader, signal, onPreparing)
   if (!manifest.ok) {
     throw new ReplayProblem(manifest.code === 'viewer_unavailable' ? 'viewerUnavailable' : 'replayUnavailable')
   }
@@ -179,7 +179,7 @@ export function ReplayFrame({
   setFrame: (node: HTMLIFrameElement | null) => void
   title: string
   mode?: 'reported-evidence'
-  source?: ReplayManifest | ReportedEvidence
+  source?: ReplayBridgeSource
 }) {
   const [retired, setRetired] = useState(false)
   const stopBridge = useRef<(() => void) | undefined>(undefined)
@@ -276,7 +276,7 @@ export function ReplayShell({
           && replayManifest.packageVersion !== replay.packageVersion)
       ) throw new Error('replay_manifest_mismatch')
 
-      await verifyReplayViewerBuild(replay.viewerBuildId, controller.signal, replay.schemaVersion)
+      await verifyReplayViewerBuild(replay.viewerBuildId, controller.signal, replay.schemaVersion, replay.packageVersion)
 
       setManifest(replayManifest)
       setLocation(readLocation(replayManifest))
