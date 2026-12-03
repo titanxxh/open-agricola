@@ -12,6 +12,11 @@ import { ResourceStore } from '../storage/resource-store'
 import { S3ObjectStore, objectHash } from '../storage/s3-store'
 import { ReplayResources } from '../storage/replay-resources'
 import { ReplayStore } from '../game/replay-store'
+import { queueReplayPackage } from '../game/replay-package/job-store'
+import { ReplayPackageScheduler } from '../game/replay-package/scheduler'
+import { ReplayPackageStore } from '../game/replay-package/package-store'
+import { expirePrereleaseReplay, removeReplay } from '../game/replay-removal'
+import type { ReplayPackageManifest } from '../../shared/replay-package/format'
 import { encodeReplayFrame } from '../game/replay-codec'
 import { handleReplayRoute, ReplayBuildGate, ReplayReadLimiter, SEGMENT_READ_LIMIT_PER_MINUTE } from '../replay-routes'
 import { BROWSER_AUTH_HEADER, BROWSER_AUTH_VERSION } from '../../shared/contract/browser-auth'
@@ -62,6 +67,7 @@ beforeEach(async () => {
     .run(encoded.payloadKind, encoded.payloadGzip, encoded.frameHash, Date.now())
   const replayOptions = {
     resources,
+    packages: new ReplayPackageStore(db),
     limiter: new ReplayReadLimiter(),
     segmentLimiter: new ReplayReadLimiter(SEGMENT_READ_LIMIT_PER_MINUTE),
     gate: new ReplayBuildGate(),
@@ -265,4 +271,144 @@ describe('private prerelease replay HTTP against PostgreSQL and S3', () => {
     expect(await result.json()).toMatchObject({ok:false,code:'context_expired'})
   })
 
+  describe('of a game with a locked package', () => {
+    let packageViewer: string, manifestPath: string, segmentPath: string, manifest: ReplayPackageManifest
+    const root = '/api/v1/replays/room-1/package'
+    const publish = async (viewer: object) => {
+      const html = Buffer.from('<main>Package viewer</main>')
+      const bytes = Buffer.from(JSON.stringify({ entrypoint: 'index.html', files: { 'index.html': objectHash(html) }, ...viewer }))
+      const id = objectHash(bytes)
+      await resources.storage.stage(`replay-viewers/${id}/index.html`, html, 'text/html')
+      await resources.publishViewer(id, bytes)
+      return id
+    }
+    const bridge = { protocolVersion: 1, replaySchemaVersions: [1] }
+    beforeEach(async () => {
+      const db = resources.storage.db
+      packageViewer = await publish({ replayPackageVersion: 1, bridge: { ...bridge, replayPackageVersions: [1] } })
+      await db.prepare("UPDATE game_replays SET viewer_build_id=?, package_version=1 WHERE room_id='room-1'").run(packageViewer)
+      await queueReplayPackage(db, 'room-1')
+      manifestPath = `${root}/manifest`
+    })
+    const build = async () => {
+      await new ReplayPackageScheduler(resources.storage.db, 'test').runDue()
+      const response = await read(manifestPath)
+      expect(response.status).toBe(200)
+      manifest = await response.json() as ReplayPackageManifest
+      segmentPath = `${root}/segments/0/${manifest.segments[0]!.contentHash}`
+    }
+    const refused = async (status: number, code: string, paths = [manifestPath, segmentPath]) => {
+      for (const path of paths) {
+        const response = await read(path, { 'if-none-match': '*', range: 'bytes=0-3' })
+        expect(response.status, path).toBe(status)
+        expect(response.headers.get('cache-control')).toBe('no-store')
+        expect(response.headers.get('access-control-allow-origin')).toBeNull()
+        expect(await response.json()).toMatchObject({ ok: false, code })
+      }
+    }
+
+    it('answers preparing with a wait time, then serves both without caching, conditional reads or CORS', async () => {
+      const preparing = await read(manifestPath)
+      expect(preparing.status).toBe(503)
+      expect(preparing.headers.get('retry-after')).toBe('10')
+      expect(await preparing.json()).toMatchObject({ ok: false, code: 'replay_preparing' })
+      await build()
+      expect(manifest).toMatchObject({ kind: 'replayPackageManifest', roomId: 'room-1', viewerBuildId: packageViewer, customCards: [{ artUrl: `/replay-assets/${assetHash}` }] })
+      for (const path of [manifestPath, segmentPath]) {
+        const response = await read(path, { 'if-none-match': `"${manifest.segments[0]!.contentHash}"`, range: 'bytes=0-3' })
+        expect(response.status).toBe(200)
+        expect(response.headers.get('cache-control')).toBe('no-store')
+        expect(response.headers.get('cross-origin-resource-policy')).toBe('same-origin')
+        expect(response.headers.get('etag')).toBeNull()
+        expect(response.headers.get('access-control-allow-origin')).toBeNull()
+        const text = await response.text()
+        if (path === segmentPath) {
+          expect(text).toHaveLength(manifest.segments[0]!.uncompressedBytes)
+          expect(text).not.toContain('One')
+        }
+      }
+      const image = await read(`/api/v1/replays/room-1/assets/${assetHash}`)
+      expect(image.status).toBe(200)
+      expect((await read(`/replay-assets/${assetHash}`)).status).toBe(403)
+    })
+
+    it('refuses requests without a session, Beta access, the current build or generation before any read', async () => {
+      await build()
+      const rows = vi.spyOn(ReplayPackageStore.prototype, 'manifest'), bytes = vi.spyOn(ReplayPackageStore.prototype, 'segment')
+      for (const path of [manifestPath, segmentPath]) {
+        for (const extra of [{ cookie: '' }, { [PRERELEASE_BUILD_HEADER]: 'b'.repeat(40) }, { [PRERELEASE_GENERATION_HEADER]: '99999999-2222-4333-8444-555555555555' }]) {
+          const response = await read(path, extra)
+          expect([401, 426]).toContain(response.status)
+          expect(response.headers.get('cache-control')).toBe('no-store')
+        }
+        fixture.authorize(false)
+        expect((await read(path)).status).toBe(403)
+        fixture.authorize(true)
+      }
+      expect(rows).not.toHaveBeenCalled()
+      expect(bytes).not.toHaveBeenCalled()
+    })
+
+    it('holds back a segment when access is lost while it is read', async () => {
+      await build()
+      const original = ReplayPackageStore.prototype.segment
+      vi.spyOn(ReplayPackageStore.prototype, 'segment').mockImplementation(async function (this: ReplayPackageStore, ...args) {
+        const stored = await original.apply(this, args)
+        fixture.authorize(false)
+        return stored
+      })
+      const response = await read(segmentPath)
+      expect(response.status).toBe(403)
+      expect(await response.json()).toEqual({ ok: false, code: 'prerelease_access_expired' })
+    })
+
+    it('holds back a segment when its archive is removed while it is read', async () => {
+      await build()
+      const original = ReplayPackageStore.prototype.segment
+      vi.spyOn(ReplayPackageStore.prototype, 'segment').mockImplementation(async function (this: ReplayPackageStore, ...args) {
+        const stored = await original.apply(this, args)
+        await resources.storage.db.prepare("UPDATE game_contexts SET lifecycle='removed' WHERE room_id='room-1'").run()
+        return stored
+      })
+      await refused(410, 'context_removed', [segmentPath])
+    })
+
+    it('refuses a forged hash, another segment number and malformed paths', async () => {
+      await build()
+      const hash = manifest.segments[0]!.contentHash
+      await refused(503, 'replay_segment_unavailable', [`${root}/segments/0/${'0'.repeat(64)}`, `${root}/segments/1/${hash}`])
+      for (const path of [`${root}/segments/0`, `${root}/segments/00/${hash}`, `${root}/segments/0/${hash.slice(1)}`, `${root}/other`, root]) {
+        expect((await read(path)).status, path).toBe(403)
+      }
+    })
+
+    it.each([
+      ['reads packages but not through the bridge', { replayPackageVersion: 1, bridge }],
+      ['has no bridge', { replayPackageVersion: 1 }],
+      ['reads another package version', { replayPackageVersion: 2, bridge: { ...bridge, replayPackageVersions: [2] } }],
+    ])('refuses a viewer build that %s', async (_name, viewer) => {
+      await build()
+      await resources.storage.db.prepare("UPDATE game_replays SET viewer_build_id=? WHERE room_id='room-1'").run(await publish(viewer))
+      await refused(503, 'viewer_unavailable')
+    })
+
+    it('refuses like v1 and deletes the package when the archive reaches its 30 days', async () => {
+      await build()
+      const db = resources.storage.db
+      await db.prepare("UPDATE game_replays SET completed_at=? WHERE room_id='room-1'").run(Date.now() - 30 * 86_400_000)
+      await refused(410, 'context_expired', [manifestPath, segmentPath, '/api/v1/replays/room-1/manifest'])
+      expect(await expirePrereleaseReplay(db, { roomId: 'room-1', resources: resources.storage })).toBe(true)
+      for (const table of ['replay_package_jobs', 'replay_packages', 'replay_package_segments', 'game_replay_steps']) {
+        expect(await db.prepare(`SELECT room_id FROM ${table} WHERE room_id='room-1'`).all()).toEqual([])
+      }
+      await refused(410, 'context_removed')
+    })
+
+    it('refuses and deletes an erased package', async () => {
+      await build()
+      await removeReplay(resources.storage.db, { roomId: 'room-1', reason: 'legal', resources: resources.storage, eraseResult: true })
+      await refused(410, 'context_removed')
+      expect(await resources.storage.db.prepare('SELECT room_id FROM replay_package_segments').all()).toEqual([])
+    })
+  })
 })
