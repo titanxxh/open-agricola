@@ -146,6 +146,18 @@
   border: 0;
 }
 
+/* The viewer's playback bar sits at the bottom of the iframe, so the button clears it from the shell's edge. */
+.replay-shell--viewer > .bug-report-trigger {
+  position: absolute;
+  bottom: 84px;
+}
+
+@media (max-width: 900px) {
+  .replay-shell--viewer > .bug-report-trigger {
+    bottom: 108px;
+  }
+}
+
 .completed-game-context {
   height: 100vh;
   height: 100dvh;

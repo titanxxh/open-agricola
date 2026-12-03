@@ -117,6 +117,19 @@ input {
   cursor: pointer;
 }
 
+/* WebKit keeps the native white menu behind our light text unless the native look is off. */
+.replay-header select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 30px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentcolor 50%),
+    linear-gradient(-45deg, transparent 50%, currentcolor 50%);
+  background-repeat: no-repeat;
+  background-position: right 16px center, right 11px center;
+  background-size: 5px 5px;
+}
+
 .replay-header button:hover,
 .replay-transport button:hover:not(:disabled),
 .replay-warning button:hover {
