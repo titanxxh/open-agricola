@@ -1,7 +1,6 @@
 import type { ActionDefinition, ActionSpace } from '../../../contract/types'
-import { findActionSpaceById, findActionSpaceByWorker, removeWorkerRef } from '../../../domain/space'
-import { holdWorkerOnCard } from '../../../cards/helpers/card-held-workers'
-import { recallWorkerById } from '../../../cards/helpers/recall-worker'
+import { findActionSpaceById, findActionSpaceByWorker } from '../../../domain/space'
+import { recallWorkerById, recallWorkerFromSpace } from '../../../cards/helpers/recall-worker'
 import { setCardFlag } from '../../../cards/helpers/card-state'
 
 type RecallPlacedWorkerParams = {
@@ -97,20 +96,13 @@ export const recallPlacedWorkerAction: ActionDefinition = {
       : recallCandidates(state, player, p)
     return { kind: 'workerRecall', destination: p.targetCardHold ? { kind: 'card', cardId: p.targetCardHold } : { kind: 'home' }, workers: spaces.map(space => ({ spaceId: space.id, spaceNameKey: space.nameKey, workerId: p.workerId ?? space.takenBy.find(ref => !ref.synthetic && ref.playerId === player.id)?.workerId })), select: p.workerId === undefined && spaces.length > 1, noOp: p.workerId !== undefined && spaces.length === 0 && p.noOpIfMissing === true }
   },
-  execute: ({ state, player, params, sourceCard }) => {
+  execute: ({ state, player, params, sourceCard, eventSink }) => {
     const p = recallParams(params)
-    const targetCardHold = p.targetCardHold
-
-    const applyRelocation = (space: ActionSpace) => {
-      const removed = removeWorkerRef(state, space, player.id)
-      if (removed && targetCardHold) {
-        holdWorkerOnCard(player, targetCardHold, removed.workerId)
-      }
-    }
+    const options = { targetCardHold: p.targetCardHold, eventSink }
 
     // ── Direct mode ────────────────────────────────────────────────
     if (p.workerId !== undefined) {
-      const ok = recallWorkerById(state, player, p.workerId, { targetCardHold })
+      const ok = recallWorkerById(state, player, p.workerId, options)
       if (!ok && !p.noOpIfMissing) return { type: 'fail', errorKey: 'log.actionFail' }
       return finishOk(player, sourceCard, p)
     }
@@ -122,7 +114,7 @@ export const recallPlacedWorkerAction: ActionDefinition = {
 
     if (candidates.length === 1) {
       const only = candidates[0]!
-      applyRelocation(only)
+      recallWorkerFromSpace(state, player, only, options)
       return finishOk(player, sourceCard, p)
     }
 
@@ -138,14 +130,11 @@ export const recallPlacedWorkerAction: ActionDefinition = {
       promptKey: 'ui.interactionRecallPlacedWorker',
     }
   },
-  resolveChoice: ({ state, player, params, sourceCard }, choice) => {
+  resolveChoice: ({ state, player, params, sourceCard, eventSink }, choice) => {
     const p = recallParams(params)
     const target = findActionSpaceById(state, choice)
     if (!target || !recallCandidates(state, player, p).includes(target)) return { type: 'fail', errorKey: 'log.actionFail' }
-    const removed = removeWorkerRef(state, target, player.id)
-    if (removed && p.targetCardHold) {
-      holdWorkerOnCard(player, p.targetCardHold, removed.workerId)
-    }
+    recallWorkerFromSpace(state, player, target, { targetCardHold: p.targetCardHold, eventSink })
     return finishOk(player, sourceCard, p)
   },
 }

@@ -1,10 +1,32 @@
-import type { GameState, PlayerState } from '../../contract/types'
+import type { EventSink } from '../../contract/events'
+import type { ActionSpace, GameState, PlayerState } from '../../contract/types'
 import { findActionSpaceByWorker, removeWorkerRef } from '../../domain/space'
 import { holdWorkerOnCard } from './card-held-workers'
 
 type RecallOptions = {
   /** Park the recalled worker on this card instead of returning it home. */
   targetCardHold?: string
+  eventSink?: EventSink
+}
+
+export const recallWorkerFromSpace = (
+  state: GameState,
+  player: PlayerState,
+  space: ActionSpace,
+  options: RecallOptions & { workerId?: string },
+): boolean => {
+  const removed = removeWorkerRef(state, space, player.id, options.workerId)
+  if (!removed) return false
+
+  if (options.targetCardHold) {
+    const cardId = options.targetCardHold
+    holdWorkerOnCard(player, cardId, removed.workerId)
+    options.eventSink?.emit<'action.detailLogged'>({
+      type: 'action.detailLogged', playerId: player.id, actionId: 'recall-placed-worker', detailParts: {},
+      trigger: { workerMoveToCard: { workerId: removed.workerId, fromSpaceId: space.id, cardId } },
+    })
+  }
+  return true
 }
 
 /**
@@ -28,12 +50,5 @@ export const recallWorkerById = (
   options?: RecallOptions,
 ): boolean => {
   const space = findActionSpaceByWorker(state, player.id, workerId)
-  if (!space) return false
-  const removed = removeWorkerRef(state, space, player.id, workerId)
-  if (!removed) return false
-
-  if (options?.targetCardHold) {
-    holdWorkerOnCard(player, options.targetCardHold, removed.workerId)
-  }
-  return true
+  return space !== undefined && recallWorkerFromSpace(state, player, space, { ...options, workerId })
 }

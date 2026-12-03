@@ -301,6 +301,10 @@ export type ActionDetailLoggedEvent = GameEventBase<'action.detailLogged'> & {
   playerId: string
   actionId: string
   detailParts: ActionDetailParts
+  /** Older event guards accept trigger extensions, but reject additional detailParts fields. */
+  trigger?: GameEventBase<'action.detailLogged'>['trigger'] & {
+    workerMoveToCard?: { workerId: string; fromSpaceId: string; cardId: string }
+  }
 }
 
 export type ActionGrantedEvent = GameEventBase<'action.granted'> & {

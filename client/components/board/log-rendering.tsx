@@ -386,6 +386,9 @@ export const prepareLogEntry = (
   if (params && typeof params.action === 'string') {
     params.action = resolveMaybeTranslationKey(locale, params.action)
   }
+  if (entry.key === 'log.workerMovedToCard' && typeof params?.fromSpace === 'string') {
+    params.fromSpace = resolveMaybeTranslationKey(locale, params.fromSpace)
+  }
   if (params && (entry.key === 'log.guestGranted' || entry.key === 'log.guestVoided') && typeof params.cardId === 'string') {
     params.card = resolveCardDisplayName(locale, params.cardId)
   }
@@ -499,6 +502,7 @@ export const prepareLogEntry = (
     (entry.key === 'log.cardEffectGain' ||
       entry.key === 'log.cardEffectPay' ||
       entry.key === 'log.cardPersonPlaced' ||
+      entry.key === 'log.workerMovedToCard' ||
       entry.key === 'log.cardEffectBonusVp' ||
       entry.key === 'log.cardEffectOtherPlayersGain' ||
       entry.key === 'log.salterFutureFood')

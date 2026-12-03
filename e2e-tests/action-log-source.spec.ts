@@ -73,7 +73,7 @@ for (const [locale, actionName] of [['en', 'Gain Bonus VP']] as const) {
 
     // A newly pinned completed archive must retain the relation in its Frame,
     // independently of Room History display metadata and current runtime objects.
-    const completed = await request.post(`${BACKEND_URL}/api/test/replays/completed`, { headers: browserRequestHeaders(), data: { state: second.state } })
+    const completed = await request.post(`${BACKEND_URL}/api/test/replays/completed?replay=v1`, { headers: browserRequestHeaders(), data: { state: second.state } })
     expect(completed.status(), await completed.text()).toBe(201)
     const { roomId } = await completed.json() as { roomId: string }
     const segmentResponse = await request.get(`${BACKEND_URL}/api/v1/replays/${roomId}/segments/0`)
@@ -114,3 +114,35 @@ for (const [locale, expected] of [
     await expect(row.locator('.log-card-link')).toHaveText(locale === 'zh' ? '运河船夫' : 'Canal Boatman')
   })
 }
+
+test('Basket Chair names the original space and destination card in the log', async ({ page, request }) => {
+  const cardId = 'C022_BasketChair'
+  const fresh: GameSyncPayload = await postJson(request, `${BACKEND_URL}/api/game/new-sandbox`, {
+    seed: 22, playerCount: 2, customCardIds: [],
+  })
+  expect(fresh.ok).toBe(true)
+  const state = fresh.state
+  state.currentPlayerIndex = 0
+  for (const player of state.players) {
+    player.minorHand = ['__test_placeholder__']
+    player.occupationHand = ['__test_placeholder__']
+  }
+  state.players[0]!.minorHand = [cardId, 'C016_FieldFences']
+  state.players[0]!.resources.reed = 1
+  expect((await postJson(request, `${BACKEND_URL}/api/game/load`, { state })).ok).toBe(true)
+  for (const [playerIndex, spaceId] of [[0, 'forest'], [1, 'day-laborer']] as const) {
+    expect((await postJson(request, `${BACKEND_URL}/api/game/action`, { playerIndex, spaceId })).ok).toBe(true)
+    expect((await postJson(request, `${BACKEND_URL}/api/game/choice`, { playerIndex, value: 'confirm' })).ok).toBe(true)
+  }
+
+  await page.addInitScript(() => localStorage.setItem('open-agricola-locale-v2', 'zh'))
+  await page.goto('/?page=game&player=p1&embedded=1&devMode=1')
+  await page.locator('[data-action-id="meeting-place"] button').first().click()
+  const accept = page.locator('.interaction-actions [data-choice-value]:not([data-choice-value="__skip__"])')
+  await accept.click()
+  await page.locator(`[data-choice-value="${cardId}"]`).click()
+  await accept.click()
+  const row = page.locator('.action-log__text').filter({ hasText: '将一名工人从「森林」移到了「藤椅」上' })
+  await expect(row).toHaveCount(1)
+  await expect(row.locator('.log-card-link')).toHaveText('藤椅')
+})
