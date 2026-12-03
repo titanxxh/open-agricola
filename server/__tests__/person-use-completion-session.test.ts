@@ -79,7 +79,17 @@ const assertRewardWaiting = (response: SessionResponse) => {
   expect(getChoiceOptions(response)).toHaveLength(2)
   expect(response.state.players[0]!.resources).toMatchObject({ stone: 0, grain: 0, vegetable: 0 })
 }
-const stoneReward = (session: GameSession, response: SessionResponse, placementLogs: 3 | 4 = 3) => {
+const assertPlacementLogs = (response: SessionResponse, fourthSpace?: string) => {
+  const placements = response.state.log.filter(entry => entry.key === 'log.placeFarmer').toReversed()
+  expect(placements).toMatchObject([
+    { playerId: 'p1', params: { action: 'actions.forest.name' } },
+    { playerId: 'p2', params: { action: 'actions.clay-pit.name' } },
+    { playerId: 'p1', params: { action: 'actions.fishing.name' } },
+    { playerId: 'p1', params: { cardId: CANAL, placementOrdinal: 3 } },
+    ...(fourthSpace ? [{ playerId: 'p1', params: { action: `actions.${fourthSpace}.name` } }] : []),
+  ])
+}
+const stoneReward = (session: GameSession, response: SessionResponse, fourthSpace?: string) => {
   assertRewardWaiting(response)
   const result = accept(session, response)
   expect(result.state.players[0]!.resources).toMatchObject({ stone: 3, grain: 0, vegetable: 0 })
@@ -87,7 +97,7 @@ const stoneReward = (session: GameSession, response: SessionResponse, placementL
   expect(result.state.events.filter(event => event.type === 'worker.useCompleted')).toEqual([
     expect.objectContaining({ actorPlayerId: 'p1', sourceCardId: CANAL, workerId: '3', placementOrdinal: 3 }),
   ])
-  expect(result.state.log.filter(entry => entry.key === 'log.placeFarmer')).toHaveLength(placementLogs)
+  assertPlacementLogs(result, fourthSpace)
   expect(result.scores?.find(score => score.playerId === 'p1')?.total).toBe(-6)
   record('completed-person-use', result)
   return result
@@ -124,7 +134,7 @@ describe('person-use completion', () => {
       expect.objectContaining({ actorPlayerId: 'p1', sourceCardId: CANAL, workerId: '3', placementOrdinal: 3 }),
     ])
     expect(response.state.events.filter(event => event.type === 'worker.placed')).toHaveLength(4)
-    expect(response.state.log.filter(entry => entry.key === 'log.placeFarmer')).toHaveLength(4)
+    assertPlacementLogs(response, 'grain-seeds')
     expect(response.scores?.find(score => score.playerId === 'p1')?.total).toBe(-4)
     record('fourth-before-reward', response)
   })
@@ -156,7 +166,7 @@ describe('person-use completion', () => {
     session = restore(session)
     response = session.getState()
     assertRewardWaiting(response)
-    response = stoneReward(session, response, 4)
+    response = stoneReward(session, response, 'day-laborer')
     expect(workersAvailable(response.state, response.state.players[0]!)).toBe(0)
   })
 
@@ -171,10 +181,10 @@ describe('person-use completion', () => {
     expect(workersAvailable(response.state, response.state.players[0]!)).toBe(1)
     expect(response.state.players[0]!.resources.food).toBe(2)
     response = choose(session, response, 'day-laborer')
-    stoneReward(session, response, 4)
+    stoneReward(session, response, 'day-laborer')
     response = ok(session.undoStep())
     assertRewardWaiting(response)
-    response = stoneReward(session, response, 4)
+    response = stoneReward(session, response, 'day-laborer')
     expect(workersAvailable(response.state, response.state.players[0]!)).toBe(0)
   })
 
