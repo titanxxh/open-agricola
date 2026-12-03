@@ -154,7 +154,7 @@ export async function requirePrereleaseRequest(req: IncomingMessage, res: Server
   if (blockedPath.startsWith('/api/auth/') || blockedPath.startsWith('/api/admin/') || blockedPath.startsWith('/api/prerelease/')
     || blockedPath.startsWith('/ops/') || isPrereleaseClosedRoute(blockedPath) || blockedPath.includes('/oauth/')
     || blockedPath.startsWith('/api/v1/replays/') && !(req.method === 'GET'
-      && /^\/api\/v1\/replays\/[A-Za-z0-9-]{1,128}\/(?:manifest|segments\/(?:0|[1-9]\d*)|anchors\/(?:0|[1-9]\d*)|assets\/[a-f0-9]{64})$/.test(blockedPath))
+      && /^\/api\/v1\/replays\/[A-Za-z0-9-]{1,128}\/(?:manifest|segments\/(?:0|[1-9]\d*)|anchors\/(?:0|[1-9]\d*)|assets\/[a-f0-9]{64}|package\/(?:manifest|segments\/(?:0|[1-9]\d*)\/[a-f0-9]{64}))$/.test(blockedPath))
     || blockedPath.startsWith('/replay-assets/')) {
     send(res, 403, { ok: false, code: 'prerelease_readonly' }); return false
   }
