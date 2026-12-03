@@ -163,6 +163,7 @@ const visibleReplayDerivedLogCounts = (
 const splitReplayIndependentStateLogRows = (
   stateLog: readonly LogEntry[],
   contextualLogEntries: ReadonlyMap<string, LogPresentationRow>,
+  playerNames: Record<string, string>,
 ): { leading: LogEntry[]; trailing: LogEntry[] } => {
   const counts = visibleReplayDerivedLogCounts(contextualLogEntries)
   if (counts.size === 0) return { leading: [], trailing: [...stateLog] }
@@ -172,7 +173,9 @@ const splitReplayIndependentStateLogRows = (
 
   stateLog.forEach((entry) => {
     if (entry.key !== 'log.enterRound') {
-      const key = logPresentationRowIdentityKey(logPresentationRowIdentity(entry))
+      // Legacy rows compare localized parameters. Keep the original name tokens for rendering.
+      const comparable = entry.sourceEvent ? entry : resolveLogPlayerNames(entry, playerNames)
+      const key = logPresentationRowIdentityKey(logPresentationRowIdentity(comparable))
       const remaining = counts.get(key) ?? 0
       if (remaining > 0) {
         counts.set(key, remaining - 1)
@@ -250,9 +253,7 @@ export const buildActionLogTimelineRows = ({
         strikethrough: entry.status === 'canceled',
       }]
     })
-  const visibleStateLog = splitReplayIndependentStateLogRows(
-    stateLog.map((entry) => resolveLogPlayerNames(entry, playerNames)), contextualLogEntries,
-  )
+  const visibleStateLog = splitReplayIndependentStateLogRows(stateLog, contextualLogEntries, playerNames)
   const leadingStateLog = groupStateLog(visibleStateLog.leading, currentRound)
   const leadingStateLogRows = leadingStateLog.buckets
     .flatMap((bucket) => bucket.rows)

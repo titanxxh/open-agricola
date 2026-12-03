@@ -6541,6 +6541,14 @@ details[open] .ai-prompt-summary::before { transform: rotate(90deg); }
 .action-log__player + .action-log__text {
   grid-column: 4 / -1;
 }
+/* Seat colors for small text on parchment, including the faded history rows. */
+.action-log__player-name { font-weight: 700; }
+.action-log__player-name[data-player-color="red"] { color: #750013; }
+.action-log__player-name[data-player-color="yellow"] { color: #3e2a00; }
+.action-log__player-name[data-player-color="blue"] { color: #082d70; }
+.action-log__player-name[data-player-color="black"] { color: #141414; }
+.action-log__player-name[data-player-color="green"] { color: #003710; }
+.action-log__player-name[data-player-color="purple"] { color: #4c145d; }
 .action-log__controls {
   display: flex;
   flex-wrap: wrap;

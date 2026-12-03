@@ -2418,6 +2418,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
             history={historyWindow ? roomHistory : undefined}
             limit={historyWindow ? Number.MAX_SAFE_INTEGER : undefined}
             playerNames={playerNames}
+            players={state.players}
             currentRound={state.round ?? 1}
             timelineBuckets={actionLogTimelineBuckets}
             selectedReplayKey={selectedReplayKey}
