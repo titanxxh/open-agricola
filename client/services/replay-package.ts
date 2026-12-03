@@ -4,6 +4,12 @@ import type {
   ReplayPackageSegmentDescriptor,
 } from '../../shared/replay-package/format'
 
+/** The two things playback reads. The private bridge carries the same requests. */
+export type ReplayPackageRead =
+  | { kind: 'packageManifest' }
+  | { kind: 'packageSegment'; segmentNo: number; contentHash: string }
+export type ReplayPackageReader = (read: ReplayPackageRead, signal: AbortSignal) => Promise<Response>
+
 const DEFAULT_RETRY_SECONDS = 5
 const MAX_RETRY_SECONDS = 60
 
@@ -30,12 +36,13 @@ const readError = async (response: Response): Promise<ReplayUnavailableError> =>
 }
 
 const read = async (
-  url: string,
+  send: ReplayPackageReader,
+  target: ReplayPackageRead,
   signal: AbortSignal,
   { onPreparing, waitForServer = true }: { onPreparing?: () => void; waitForServer?: boolean } = {},
 ): Promise<Response | { status: number; error: ReplayUnavailableError }> => {
   for (;;) {
-    const response = await fetch(url, { credentials: 'omit', signal })
+    const response = await send(target, signal)
     if (response.ok) return response
     const retryAfter = response.headers.get('Retry-After')
     const error = await readError(response)
@@ -50,40 +57,44 @@ const read = async (
   }
 }
 
-const packageUrl = (apiBase: string, roomId: string): string =>
-  `${apiBase}/api/v1/replays/${encodeURIComponent(roomId)}/package`
-
-const segmentUrl = (apiBase: string, roomId: string, segment: ReplayPackageSegmentDescriptor): string =>
-  `${packageUrl(apiBase, roomId)}/segments/${segment.segmentNo}/${segment.contentHash}`
-
-export const fetchReplayPackageManifest = async (
+export const httpReplayPackageReader = (
   apiBase: string,
   roomId: string,
+  fetchData: (url: string, init: RequestInit) => Promise<Response> = fetch,
+): ReplayPackageReader => (target, signal) => {
+  const root = `${apiBase}/api/v1/replays/${encodeURIComponent(roomId)}/package`
+  const path = target.kind === 'packageManifest' ? 'manifest' : `segments/${target.segmentNo}/${target.contentHash}`
+  return fetchData(`${root}/${path}`, { credentials: 'omit', signal })
+}
+
+const segmentRead = ({ segmentNo, contentHash }: ReplayPackageSegmentDescriptor): ReplayPackageRead =>
+  ({ kind: 'packageSegment', segmentNo, contentHash })
+
+export const fetchReplayPackageManifest = async (
+  reader: ReplayPackageReader,
   signal: AbortSignal,
   onPreparing: () => void,
 ): Promise<ReplayPackageManifestResponse> => {
-  const result = await read(`${packageUrl(apiBase, roomId)}/manifest`, signal, { onPreparing })
+  const result = await read(reader, { kind: 'packageManifest' }, signal, { onPreparing })
   return 'error' in result ? result.error : await result.json() as ReplayPackageManifestResponse
 }
 
 export const fetchReplayPackageSegment = async (
-  apiBase: string,
-  roomId: string,
+  reader: ReplayPackageReader,
   segment: ReplayPackageSegmentDescriptor,
   signal: AbortSignal,
 ): Promise<{ json: string } | { error: ReplayUnavailableError; missing: boolean }> => {
-  const result = await read(segmentUrl(apiBase, roomId, segment), signal)
+  const result = await read(reader, segmentRead(segment), signal)
   return 'error' in result
     ? { error: result.error, missing: result.status === 503 && result.error.code === 'replay_segment_unavailable' }
     : { json: await result.text() }
 }
 
 export const prefetchReplayPackageSegment = async (
-  apiBase: string,
-  roomId: string,
+  reader: ReplayPackageReader,
   segment: ReplayPackageSegmentDescriptor,
   signal: AbortSignal,
 ): Promise<string | null> => {
-  const result = await read(segmentUrl(apiBase, roomId, segment), signal, { waitForServer: false })
+  const result = await read(reader, segmentRead(segment), signal, { waitForServer: false })
   return 'error' in result ? null : await result.text()
 }

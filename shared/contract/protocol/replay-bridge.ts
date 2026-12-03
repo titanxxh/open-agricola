@@ -5,6 +5,7 @@ export const REPLAY_SEGMENT_MAX_BYTES = 20 * 1024 * 1024
 export const REPLAY_BRIDGE_MAX_REQUESTS = 4
 export const REPLAY_BRIDGE_HEARTBEAT_MS = 1_000
 export const REPLAY_BRIDGE_PARENT_TIMEOUT_MS = 3_000
+export const REPLAY_BRIDGE_MAX_RETRY_SECONDS = 60
 
 export type ReplayBridgeMode = { kind: 'archive' } | {
   kind: 'evidence'; stepNo: number; frameHash: string; perspective: `p${number}`
@@ -25,16 +26,23 @@ export type ReplayBridgeRead =
   | { kind: 'manifest' }
   | { kind: 'segment'; checkpointStepNo: number }
   | { kind: 'anchor'; stepNo: number; frameHash: string }
+  | { kind: 'packageManifest' }
+  | { kind: 'packageSegment'; segmentNo: number; contentHash: string }
   | { kind: 'asset'; hash: string }
   | { kind: 'evidence' }
+/** Only package reads may carry a wait time: earlier Viewer Builds reject replies with unknown fields. */
+export const replayBridgeRetryAfter = (kind: ReplayBridgeRead['kind'] | undefined, status: number, seconds: number): number | undefined =>
+  (kind === 'packageManifest' || kind === 'packageSegment') && (status === 429 || status === 503) && Number.isSafeInteger(seconds) && seconds > 0
+    ? Math.min(REPLAY_BRIDGE_MAX_RETRY_SECONDS, seconds) : undefined
+/** An unknown kind is a late reply to a cancelled read; the Viewer discards it. */
 export const replayBridgeReadLimit = (kind: ReplayBridgeRead['kind'] | undefined, status: number) =>
-  kind === 'segment' && status === 200 ? REPLAY_SEGMENT_MAX_BYTES : REPLAY_BRIDGE_MAX_BYTES
+  (kind === undefined || kind === 'segment' || kind === 'packageSegment') && status === 200 ? REPLAY_SEGMENT_MAX_BYTES : REPLAY_BRIDGE_MAX_BYTES
 export type ReplayBridgeRequest =
   | { type: 'read'; nonce: string; requestId: string; read: ReplayBridgeRead }
   | { type: 'cancel'; nonce: string; requestId: string }
   | { type: 'lease'; nonce: string; requestId: string }
 export type ReplayBridgeReply =
-  | { type: 'data'; nonce: string; requestId: string; bytes: ArrayBuffer; contentType: string; status: number }
+  | { type: 'data'; nonce: string; requestId: string; bytes: ArrayBuffer; contentType: string; status: number; retryAfterSeconds?: number }
   | { type: 'error'; nonce: string; requestId: string; code: 'unavailable' | 'denied' | 'cancelled' }
   | { type: 'lease'; nonce: string; requestId: string; remainingMs: number }
   | { type: 'close'; nonce: string }
@@ -79,6 +87,8 @@ function parseRead(value: unknown): ReplayBridgeRead | null {
   if (value.kind === 'evidence' && keys(value, ['kind'])) return { kind: 'evidence' }
   if (value.kind === 'segment' && keys(value, ['kind', 'checkpointStepNo']) && step(value.checkpointStepNo)) return { kind: 'segment', checkpointStepNo: value.checkpointStepNo }
   if (value.kind === 'anchor' && keys(value, ['kind', 'stepNo', 'frameHash']) && step(value.stepNo) && hash(value.frameHash)) return { kind: 'anchor', stepNo: value.stepNo, frameHash: value.frameHash }
+  if (value.kind === 'packageManifest' && keys(value, ['kind'])) return { kind: 'packageManifest' }
+  if (value.kind === 'packageSegment' && keys(value, ['kind', 'segmentNo', 'contentHash']) && step(value.segmentNo) && hash(value.contentHash)) return { kind: 'packageSegment', segmentNo: value.segmentNo, contentHash: value.contentHash }
   if (value.kind === 'asset' && keys(value, ['kind', 'hash']) && hash(value.hash)) return { kind: 'asset', hash: value.hash }
   return null
 }
@@ -100,11 +110,16 @@ export function parseReplayBridgeReply(value: unknown, readKind?: (requestId: st
     return { type: 'lease', nonce: value.nonce, requestId: value.requestId, remainingMs: value.remainingMs }
   if (value.type === 'error' && keys(value, ['type', 'nonce', 'requestId', 'code'])
     && (value.code === 'unavailable' || value.code === 'denied' || value.code === 'cancelled')) return { type: 'error', nonce: value.nonce, requestId: value.requestId, code: value.code }
-  if (value.type === 'data' && keys(value, ['type', 'nonce', 'requestId', 'bytes', 'contentType', 'status'])
+  const kind = readKind?.(value.requestId)
+  const retryAfter = 'retryAfterSeconds' in value ? { retryAfterSeconds: Number(value.retryAfterSeconds) } : {}
+  if (value.type === 'data' && keys(value, ['type', 'nonce', 'requestId', 'bytes', 'contentType', 'status', ...Object.keys(retryAfter)])
     && value.bytes instanceof ArrayBuffer
     && typeof value.contentType === 'string' && (value.contentType === 'application/json' || replayBridgeImageType(value.contentType))
     && step(value.status) && (value.status === 200 || value.status >= 400 && value.status <= 599)
-    && value.bytes.byteLength <= replayBridgeReadLimit(value.contentType === 'application/json' ? readKind?.(value.requestId) : 'asset', value.status)) return { type: 'data', nonce: value.nonce, requestId: value.requestId,
-      bytes: value.bytes, contentType: value.contentType, status: value.status }
+    && value.bytes.byteLength <= replayBridgeReadLimit(value.contentType === 'application/json' ? kind : 'asset', value.status)
+    && (retryAfter.retryAfterSeconds === undefined || retryAfter.retryAfterSeconds === value.retryAfterSeconds
+      // A cancelled package read is no longer known here.
+      && retryAfter.retryAfterSeconds === replayBridgeRetryAfter(kind ?? 'packageSegment', value.status, retryAfter.retryAfterSeconds))) return { type: 'data', nonce: value.nonce, requestId: value.requestId,
+      bytes: value.bytes, contentType: value.contentType, status: value.status, ...retryAfter }
   return null
 }
