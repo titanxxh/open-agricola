@@ -10,7 +10,7 @@ import type { GameTermination } from '../../../shared/contract/protocol/game-ter
 import type { ReplayGameState, ReplayParticipant } from '../../../shared/contract/protocol/replay'
 import { ReplayPackageSegmentDecoder } from '../../../shared/replay-package/decoder'
 import type { ReplayPackageIndex } from '../../../shared/replay-package/format'
-import { createReplayNameResolver } from '../../../shared/replay-package/names'
+import { createReplayNameRemover, createReplayNameResolver } from '../../../shared/replay-package/names'
 import { rehydrateState, type PersistedSessionSnapshot } from '../../../shared/session/serialization'
 import { PostgresRoomPersistence } from '../persistence/postgres-adapter'
 import { RoomCommitter } from '../room-committer'
@@ -502,4 +502,18 @@ it.each([
   await db.prepare("UPDATE game_termination_players SET display_name = 'Deleted player (seat 3)' WHERE player_index = 2").run()
   expect((await shownByPackage('sale')).map(({ infobox }) => infobox)).toContain(`${names[1]}: 2 <FOOD>; Deleted player (seat 3): 2 <FOOD>`)
   expect((await shownByV1('sale')).map(({ infobox }) => infobox)).toContain(`${names[1]}: 2 <FOOD>; Deleted player (seat 3): 2 <FOOD>`)
+})
+
+it('keeps every name a cooperative log row refers to out of the package', () => {
+  const players = ['Giver', 'Receiver', 'Owner'].map((name, seat) => ({ id: `p${seat + 1}`, name }))
+  const frame = { round: 1, players, log: [
+    { key: 'log.marketplaceTransfer', playerId: 'p1', playerRefs: { giver: 'p1', receiver: 'p2' }, params: { giver: 'Giver', receiver: 'Receiver' } },
+    { key: 'log.partnerStablesBuilt', playerId: 'p1', playerRefs: { owner: 'p3' }, params: { player: 'Giver', owner: 'Owner', count: 1 } },
+  ] } as unknown as ReplayGameState
+  const stored = createReplayNameRemover()(frame)
+  expect(JSON.stringify(stored)).not.toMatch(/Giver|Receiver|Owner/)
+  const resolve = createReplayNameResolver(['Anna', 'Ben', 'Cleo'].map((displayName, playerIndex) => ({ playerIndex, displayName })))
+  expect(resolve(stored).log?.map(entry => entry.params)).toEqual([
+    { giver: 'Anna', receiver: 'Ben' }, { player: 'Anna', owner: 'Cleo', count: 1 },
+  ])
 })

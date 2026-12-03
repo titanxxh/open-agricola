@@ -94,7 +94,8 @@ export class ReplayBridgeTransport {
     this.pending.delete(reply.requestId)
     request.clean()
     if (reply.type === 'error') request.reject(new Error(reply.code))
-    else request.resolve(new Response(reply.bytes, { status: reply.status, headers: { 'Content-Type': reply.contentType, 'Cache-Control': 'no-store' } }))
+    else request.resolve(new Response(reply.bytes, { status: reply.status, headers: { 'Content-Type': reply.contentType, 'Cache-Control': 'no-store',
+      ...(reply.retryAfterSeconds === undefined ? {} : { 'Retry-After': String(reply.retryAfterSeconds) }) } }))
   }
   check = (): boolean => {
     if (this.retired) return false

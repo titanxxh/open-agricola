@@ -13,6 +13,10 @@ const logNameIdKeys = [
   ['toPlayer', 'toPlayerId'],
 ] as const
 
+/** Further params that hold a name, such as the owner of a cooperative build. */
+const referencedNameKeys = (entry: LogEntry): string[] =>
+  Object.keys(entry.playerRefs ?? {}).filter((key) => !logNameIdKeys.some(([known]) => known === key))
+
 const logPlayerId = (
   entry: LogEntry,
   key: typeof logNameIdKeys[number][0],
@@ -67,6 +71,10 @@ const projectNames = (frame: ReplayGameState, fields: NameFields): ReplayGameSta
             for (const [key, idKey] of logNameIdKeys) {
               const value = params[key]
               if (typeof value === 'string') params[key] = fields.name(value, logPlayerId(entry, key, idKey))
+            }
+            for (const key of referencedNameKeys(entry)) {
+              const value = params[key]
+              if (typeof value === 'string') params[key] = fields.name(value, entry.playerRefs?.[key])
             }
             return { ...entry, params }
           })),
