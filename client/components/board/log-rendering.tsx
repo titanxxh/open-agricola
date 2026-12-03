@@ -498,6 +498,7 @@ export const prepareLogEntry = (
     params.cardId &&
     (entry.key === 'log.cardEffectGain' ||
       entry.key === 'log.cardEffectPay' ||
+      entry.key === 'log.cardPersonPlaced' ||
       entry.key === 'log.cardEffectBonusVp' ||
       entry.key === 'log.cardEffectOtherPlayersGain' ||
       entry.key === 'log.salterFutureFood')
