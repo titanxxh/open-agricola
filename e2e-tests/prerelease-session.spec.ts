@@ -1,3 +1,5 @@
+// @covers client/services/replay-package.ts
+// @covers server/replay-routes.ts
 // @covers client/app/replay-bridge.ts
 // @covers replay-viewer/src/bridge-transport.ts
 import { seedPrivateReplay } from './_helpers/prerelease-replay'
@@ -430,6 +432,12 @@ async function fixture(playwright: PlaywrightWorkerArgs['playwright'],
       .get<{ pending: number }>(preOrigin, user.id))?.pending).toBe(0)
     return { context, browser, close, enter, createParticipant, retainedRoom, prepareRetainedRoom, assertPrincipal, assertFormalSession, formalOrigin, formalCookieName, preOrigin, user, source, generationId,
       upstreamReads,
+      roomPackageVersion: async (roomId: string) => {
+        const db = new PostgresDatabase({ connectionString: databaseUrl, schema, max: 1 })
+        try {
+          return (await db.prepare('SELECT replay_package_version FROM rooms WHERE id=?').get<{ replay_package_version: number | null }>(roomId))?.replay_package_version
+        } finally { await db.close() }
+      },
       seedReplay: (evidence = false) => seedPrivateReplay({ databaseUrl, schema, prefix, dependencies, userId: user.id, evidence }),
       waitForIdentityEvents,
       beforeNextExchange: (callback: () => Promise<void>) => { beforeNextExchange = callback } }
@@ -453,6 +461,7 @@ test('real prerelease HTTP and room WebSocket restore the same principal after r
     await environment.assertPrincipal(page)
     const originalSeat = wire.created[0]!
     const roomId = originalSeat.roomId
+    expect(await environment.roomPackageVersion(roomId)).toBe(1)
     await expect(page).toHaveURL(new RegExp(`room=${roomId}`))
     const roomUrl = page.url()
     const cookie = (await environment.context.cookies(environment.preOrigin)).find(row => row.name === '__Host-oa-pre-session')
@@ -538,7 +547,8 @@ test('private replay uses an authenticated parent bridge and clears idle display
     })
     await page.goto(`${environment.preOrigin}/open-agricola/?room=${replay.roomId}&perspective=p1`)
     const frame = page.frameLocator('iframe')
-    try { await expect(frame.locator('.replay-app')).toBeVisible() } catch(error) {
+    // The package is built after the game ended; until then the page waits and asks again.
+    try { await expect(frame.locator('.replay-app')).toBeVisible({ timeout: 40_000 }) } catch(error) {
       debug.push(await page.locator('iframe').getAttribute('src').catch(()=>null))
       for(const child of page.frames()) debug.push({url:child.url(),text:await child.locator('body').innerText().catch(()=>'(unavailable)')})
       writeFileSync(testInfo.outputPath('replay-bridge-debug.json'),JSON.stringify(debug,null,2))
@@ -559,6 +569,10 @@ test('private replay uses an authenticated parent bridge and clears idle display
     await expect.poll(() => environment.upstreamReads.some(read => /\/replay-viewers\/.+\/index\.html$/.test(read.path) && read.status === 200 && read.bytes > 0)).toBe(true)
     await expect.poll(() => environment.upstreamReads.some(read => /\/replay-viewers\/.+\.js$/.test(read.path) && read.status === 200 && read.bytes > 0)).toBe(true)
     expect(environment.upstreamReads.some(read => read.path.startsWith(`/api/v1/replays/${replay.roomId}/`) && read.status === 200 && read.cookieNames.includes('__Host-oa-pre-session'))).toBe(true)
+    const archiveReads = environment.upstreamReads.filter(read => read.path.startsWith(`/api/v1/replays/${replay.roomId}/`) && read.status === 200)
+      .map(read => read.path.slice(`/api/v1/replays/${replay.roomId}/`.length))
+    expect(archiveReads.some(path => /^package\/segments\/0\/[a-f0-9]{64}$/.test(path))).toBe(true)
+    expect(archiveReads.every(path => /^(?:package\/|assets\/)/.test(path))).toBe(true)
     await page.screenshot({ path: testInfo.outputPath('private-replay.png'), fullPage: true })
     await frame.locator('.replay-transport button').nth(2).click()
     await expect(frame.locator('.replay-transport output')).toContainText('1 / 1')
