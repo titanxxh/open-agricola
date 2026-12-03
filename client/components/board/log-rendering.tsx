@@ -371,6 +371,15 @@ export const prepareLogEntry = (
 ): PreparedLogEntry => {
   const cardIds = collectReferencedCardIds(entry.params)
   const params = resolveLogPlayerNames(entry, playerNames).params
+  let templateKey = entry.key
+  if (typeof params?.cardId === 'string') {
+    if (entry.key === 'log.placeFarmer' && typeof params.placementOrdinal === 'number') {
+      templateKey = 'log.cardPersonPlaced'
+    } else if (entry.key === 'log.actionDetail' && typeof params.fromSpace === 'string') {
+      templateKey = 'log.workerMovedToCard'
+      params.fromSpace = resolveMaybeTranslationKey(locale, params.fromSpace)
+    }
+  }
   const richParams: Record<string, ReactNode> = {}
   for (const [param, id] of Object.entries(logPlayerRefs(entry))) {
     const name = params?.[param]
@@ -385,9 +394,6 @@ export const prepareLogEntry = (
   }
   if (params && typeof params.action === 'string') {
     params.action = resolveMaybeTranslationKey(locale, params.action)
-  }
-  if (entry.key === 'log.workerMovedToCard' && typeof params?.fromSpace === 'string') {
-    params.fromSpace = resolveMaybeTranslationKey(locale, params.fromSpace)
   }
   if (params && (entry.key === 'log.guestGranted' || entry.key === 'log.guestVoided') && typeof params.cardId === 'string') {
     params.card = resolveCardDisplayName(locale, params.cardId)
@@ -501,8 +507,8 @@ export const prepareLogEntry = (
     params.cardId &&
     (entry.key === 'log.cardEffectGain' ||
       entry.key === 'log.cardEffectPay' ||
-      entry.key === 'log.cardPersonPlaced' ||
-      entry.key === 'log.workerMovedToCard' ||
+      templateKey === 'log.cardPersonPlaced' ||
+      templateKey === 'log.workerMovedToCard' ||
       entry.key === 'log.cardEffectBonusVp' ||
       entry.key === 'log.cardEffectOtherPlayersGain' ||
       entry.key === 'log.salterFutureFood')
@@ -621,7 +627,7 @@ export const prepareLogEntry = (
       }
     })
   }
-  if (params && params.detailParts && entry.key === 'log.actionDetail') {
+  if (params && params.detailParts && templateKey === 'log.actionDetail') {
     const detailParts = params.detailParts as ActionDetailParts
     const grantSeason = detailParts.seasonalGrant
       ? t(locale, `ui.seasons.${detailParts.seasonalGrant.season}`) : undefined
@@ -794,7 +800,7 @@ export const prepareLogEntry = (
         ),
       ) as Record<string, string | number>)
     : undefined
-  const parts = renderRichTemplate(locale, entry.key, textParams ?? {}, richParams)
+  const parts = renderRichTemplate(locale, templateKey, textParams ?? {}, richParams)
   if (entry.key === 'log.actionAccumulated' && params) {
     const seasonalDetails = accumulationSeasonDetails(locale, params)
     if (seasonalDetails.length > 0) {
@@ -806,6 +812,6 @@ export const prepareLogEntry = (
       }))
     }
   }
-  const plainText = t(locale, entry.key, stringifyParams(entry.params))
+  const plainText = t(locale, templateKey, templateKey === entry.key ? stringifyParams(entry.params) : textParams)
   return { parts, cardRefs, plainText }
 }

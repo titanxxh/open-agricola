@@ -41,7 +41,7 @@ const spendWorker = (session: GameSession): SessionResponse => {
   if (response.interaction.stateId !== 'wait' || response.interaction.request.kind !== 'choice') throw new Error('Expected D103 reward')
   expect(cardEffectLog(response)).toMatchObject([
     { key: 'log.cardEffectPay' },
-    { key: 'log.cardPersonPlaced', playerId: 'p1', params: { placementOrdinal: 2 } },
+    { key: 'log.placeFarmer', playerId: 'p1', params: { cardId: CARD_ID, placementOrdinal: 2 } },
   ])
   response = session.resolveChoice(0, response.interaction.request.options[0]!.value)
   expect(response.ok, response.error).toBe(true)
@@ -49,8 +49,10 @@ const spendWorker = (session: GameSession): SessionResponse => {
   expect(workersAvailable(response.state, response.state.players[0]!)).toBe(0)
   expect(response.state.actionSpaces.find(space => space.id === SPACE_ID)?.takenBy).toEqual([{ playerId: 'p1', workerId: '2' }])
   expect(cardEffectLog(response).map(entry => entry.key)).toEqual([
-    'log.cardEffectPay', 'log.cardPersonPlaced', 'log.cardEffectGain',
+    'log.cardEffectPay', 'log.placeFarmer', 'log.cardEffectGain',
   ])
+  expect(response.state.events.filter(event => event.type === 'worker.useCompleted' && event.sourceCardId === CARD_ID))
+    .toMatchObject([{ workerId: '2', placementOrdinal: 2 }])
   expect(response.state.events.filter(event => event.type === 'actionSpace.useStarted'))
     .toMatchObject([{ spaceId: 'fishing' }])
   return response

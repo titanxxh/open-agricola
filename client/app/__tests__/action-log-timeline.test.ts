@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { GameEvent } from '../../../shared/contract/events'
 import type { LogEntry } from '../../../shared/contract/types'
+import { eventsToLogEntries } from '../../../shared/events/log-mapper'
 import type { ReplayTimelineEntry } from '../replay-timeline'
 import { buildActionLogTimelineRows } from '../action-log-timeline'
 
@@ -113,6 +114,23 @@ const replayEntryForEvent = (
 })
 
 describe('buildActionLogTimelineRows', () => {
+  it('keeps one recall row when the viewer only understands the original action detail', () => {
+    const action = {
+      schemaVersion: 1, id: '8', occurrenceId: 'recall', seq: 8, round: 4, phase: 'work',
+      visibility: 'public', type: 'action.detailLogged', playerId: 'p1', actionId: 'recall-placed-worker', detailParts: {},
+    } satisfies GameEvent
+    const recorded = { ...action, trigger: {
+      workerMoveToCard: { workerId: '1', fromSpaceId: 'forest', cardId: 'C022_BasketChair' },
+    } }
+    const stateLog = eventsToLogEntries([recorded], { playerNames: { p1: 'Alice' } })
+    const rows = buildActionLogTimelineRows({
+      entries: [replayEntryForEvent(action, 1)], stateLog, currentRound: 4, locale: 'en', playerNames: { p1: 'Alice' },
+    }).flatMap(bucket => bucket.rows)
+    expect(rows).toMatchObject([{
+      kind: 'event', logEntry: { key: 'log.actionDetail', params: { action: 'recall-placed-worker' } },
+    }])
+  })
+
   it.each(['zh', 'en'] as const)('shows one non-harvest birth from the event and cached log in %s', locale => {
     const event: GameEvent = {
       schemaVersion: 1, id: 'spring-breed', occurrenceId: 'spring-birth', seq: 4, round: 1, phase: 'work',

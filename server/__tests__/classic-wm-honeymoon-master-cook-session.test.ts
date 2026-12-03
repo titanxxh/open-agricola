@@ -227,6 +227,7 @@ describe('CWM090_Honeymoon & CWM036_MasterCook session', () => {
     expect(undone.state.players[0]!.guests ?? []).toHaveLength(0)
     expect(workersAvailable(undone.state, undone.state.players[0]!)).toBe(2)
     expect(undone.state.currentPlayerIndex).toBe(0)
+    expect(undone.state.log.filter(entry => entry.key === 'log.placeFarmer')).toEqual([])
 
     // Re-invoke Master Cook and confirm turn handoff to Seat 1
     let r = confirmTurns(session, session.takeAnytimeAction(0, MASTER_COOK_ANYTIME_ID))
@@ -235,9 +236,11 @@ describe('CWM090_Honeymoon & CWM036_MasterCook session', () => {
     expect(
       r.state.actionSpaces.find((space) => space.id === `card-worker:${MASTER_COOK}`)?.takenBy,
     ).toHaveLength(1)
-    expect(r.state.log.filter(entry => entry.key === 'log.cardPersonPlaced')).toMatchObject([
+    expect(r.state.log.filter(entry => entry.key === 'log.placeFarmer')).toMatchObject([
       { playerId: 'p1', params: { cardId: MASTER_COOK, placementOrdinal: 1 } },
     ])
+    expect(r.state.events.filter(event => event.type === 'worker.useCompleted' && event.sourceCardId === MASTER_COOK))
+      .toMatchObject([{ workerId: '1', placementOrdinal: 1 }])
     expect(r.state.events.filter(event => event.type === 'actionSpace.useStarted')).toEqual([])
     expect(r.state.currentPlayerIndex).toBe(1)
 

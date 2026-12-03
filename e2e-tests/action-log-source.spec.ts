@@ -141,7 +141,7 @@ test('Basket Chair names the original space and destination card in the log', as
   const accept = page.locator('.interaction-actions [data-choice-value]:not([data-choice-value="__skip__"])')
   await accept.click()
   await page.locator(`[data-choice-value="${cardId}"]`).click()
-  await accept.click()
+  await page.getByRole('button', { name: /森林.*藤椅/ }).click()
   const row = page.locator('.action-log__text').filter({ hasText: '将一名工人从「森林」移到了「藤椅」上' })
   await expect(row).toHaveCount(1)
   await expect(row.locator('.log-card-link')).toHaveText('藤椅')

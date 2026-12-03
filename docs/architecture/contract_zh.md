@@ -264,7 +264,7 @@ Choice Preview 由共享的可执行规则计划派生（[ADR 0024](../adr/0024-
 
 没有名称、符合 `card_<CardId>_<action>` 约定的行动显示为该卡的效果，已记录的行也一样；卡牌由自己的行动触发时不再重复。公共事件提示用卡名和行动格名，不用 ID。测试：`ActionLog.test.tsx`、`card-action-id.test.ts`、`public-event-presentation.test.ts`。
 
-放置与它收取的货物按人员落下的行动格命名，不用 `place-farmer` 等包装行动。卡牌通过 `spend-worker` 放人上牌时，日志从 `worker.useCompleted` 读取目标卡牌和玩家本轮的放人序号。把已经放置的工人移到牌上时，行动明细记录原行动格、目标卡牌和工人 ID；这次移动保留原放人序号。合成子流程（`__subflow:*`，例如访客回合）不追加 Session 行动明细行，其叶子按自身事件记录。测试：`log-mapper.test.ts`、`classic-guest-session.test.ts`。
+放置与它收取的货物按人员落下的行动格命名，不用 `place-farmer` 等包装行动。卡牌通过 `spend-worker` 放人上牌时，日志从 `worker.useCompleted` 读取目标卡牌和玩家本轮的放人序号。把已经放置的工人移到牌上时，行动明细记录原行动格、目标卡牌和工人 ID，放人序号保持不变。两类记录分别沿用放人和行动明细的日志键，旧房间固定的回放查看器也能将每次操作显示为一行。合成子流程（`__subflow:*`，例如访客回合）不追加 Session 行动明细行，其叶子按自身事件记录。测试：`log-mapper.test.ts`、`classic-guest-session.test.ts`。
 
 
 ## Beta 资格

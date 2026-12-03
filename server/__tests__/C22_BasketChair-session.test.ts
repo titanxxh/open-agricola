@@ -30,6 +30,10 @@ import * as audit32Placement from './_helpers/audit/ae-negative-32-placement'
 const CARD_ID = 'C022_BasketChair'
 const FILLER_MINOR = 'C057_Crudite' // free-cost, no prerequisites
 
+const movementLogs = (response: SessionResponse) => response.state.log.filter(
+  entry => entry.key === 'log.actionDetail' && entry.params?.cardId === CARD_ID,
+)
+
 /**
  * Simulate that `workerId` of player `p` has already been placed on
  * `spaceId` earlier in the work phase: add the worker ref to the space and
@@ -188,7 +192,7 @@ describe('C022_BasketChair session', () => {
     const forest = resp.state.actionSpaces.find((s) => s.id === 'forest')!
     expect(forest.takenBy.some((t) => t.playerId === 'p1' && t.workerId === '1')).toBe(true)
     expect(getWorkerHeldOnCard(resp.state.players[0]!, CARD_ID)).toBeUndefined()
-    expect(resp.state.log.some(entry => entry.key === 'log.workerMovedToCard')).toBe(false)
+    expect(movementLogs(resp)).toEqual([])
     // Two workers placed (forest prefab + meeting-place), one at home.
     expect(workersAvailable(resp.state, resp.state.players[0]!)).toBe(1)
   })
@@ -249,10 +253,14 @@ describe('C022_BasketChair session', () => {
     const player = response.state.players[0]!
     expect(getWorkerHeldOnCard(player, CARD_ID)).toBe('1')
     expect(workersAvailable(response.state, player)).toBe(1)
-    expect(response.state.log.filter(entry => entry.key === 'log.workerMovedToCard')).toMatchObject([
+    expect(movementLogs(response)).toMatchObject([
       { playerId: player.id, params: { player: player.name, cardId: CARD_ID, fromSpace: 'actions.forest.name' } },
     ])
-    expect(response.state.log.some(entry => entry.key === 'log.cardPersonPlaced')).toBe(false)
+    expect(response.state.log.filter(entry => entry.key === 'log.placeFarmer')).toMatchObject([
+      { playerId: player.id, params: { action: 'actions.meeting-place.name' } },
+    ])
+    expect(response.state.events.filter(event => event.type === 'action.detailLogged' && event.trigger?.workerMoveToCard))
+      .toMatchObject([{ trigger: { workerMoveToCard: { workerId: '1', fromSpaceId: 'forest', cardId: CARD_ID } } }])
     expect(getRoundPlacementDetails(player).map(placement => placement.spaceId)).toEqual(['forest', 'meeting-place'])
     expect(response.state.events.filter(event => event.type === 'actionSpace.useStarted'))
       .toMatchObject([{ spaceId: 'meeting-place' }])
@@ -277,7 +285,7 @@ describe('C022_BasketChair session', () => {
     const undone = session.undoStep(0)
     expect(undone.ok, undone.error).toBe(true)
     expect(getWorkerHeldOnCard(undone.state.players[0]!, CARD_ID)).toBeUndefined()
-    expect(undone.state.log.some(entry => entry.key === 'log.workerMovedToCard')).toBe(false)
+    expect(movementLogs(undone)).toEqual([])
   })
 
   it('C022 S6: recalling from Wish for Children moves only the adult and leaves the newborn', () => {
