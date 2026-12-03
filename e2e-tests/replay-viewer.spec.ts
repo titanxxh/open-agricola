@@ -308,6 +308,26 @@ test('mobile replay defaults to board first and preserves an explicit toggle', a
   await expect.poll(() => new URL(page.url()).searchParams.get('layout')).toBe('timeline')
 })
 
+for (const width of [320, 390, 800, 1280]) {
+  test(`replay controls stay readable at ${width}px @webkit`, async ({ page, request }) => {
+    const fixture = await createReplay(request)
+    await page.setViewportSize({ width, height: 664 })
+    await page.goto(`/?room=${fixture.roomId}&perspective=open&step=0&frame=${fixture.firstStepHash}`)
+    const replay = page.frameLocator('iframe')
+    const select = replay.locator('.replay-header select')
+    await expect(select).toBeVisible()
+    expect(await select.evaluate(element => getComputedStyle(element).appearance)).toBe('none')
+    const trigger = page.locator('.replay-shell--viewer > .bug-report-trigger')
+    await expect(trigger).toBeVisible()
+    for (const scroll of [0, 1000]) {
+      await page.evaluate(top => window.scrollTo(0, top), scroll)
+      const button = (await trigger.boundingBox())!
+      const bar = (await replay.locator('.replay-transport').boundingBox())!
+      expect(button.y + button.height).toBeLessThanOrEqual(bar.y)
+    }
+  })
+}
+
 for (const requestedLocale of [null, 'unknown-language']) {
   test(`replay uses the package default when locale is ${requestedLocale ?? 'absent'}`, async ({ page, request }) => {
     const fixture = await createReplay(request)
