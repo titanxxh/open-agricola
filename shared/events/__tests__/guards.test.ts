@@ -17,6 +17,18 @@ describe('event guards', () => {
     visibility: 'public',
   } as const
 
+  it('only accepts a recall origin for one worker returning home', () => {
+    const worker = { playerId: 'p1', workerId: '1' }
+    const event = { ...baseEvent, type: 'worker.returned', workers: [worker], to: 'home', trigger: { recallFromSpaceId: 'forest' } }
+    expect(() => assertKnownGameEventShape(event)).not.toThrow()
+    for (const invalid of [
+      { ...event, trigger: { recallFromSpaceId: '' } }, { ...event, to: 'supply' },
+      { ...event, workers: [] }, { ...event, workers: [worker, { playerId: 'p2', workerId: '2' }] },
+    ]) {
+      expect(() => assertKnownGameEventShape(invalid)).toThrow(/recallFromSpaceId/)
+    }
+  })
+
   it('accepts a completed card relocation only with public person and destination identities', () => {
     const event = { ...baseEvent, type: 'action.detailLogged', actionId: 'recall-placed-worker', playerId: 'p1', detailParts: {} }
     const move = { workerId: '1', fromSpaceId: 'forest', cardId: 'C022_BasketChair' }

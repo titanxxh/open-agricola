@@ -25,6 +25,11 @@ export const recallWorkerFromSpace = (
       type: 'action.detailLogged', playerId: player.id, actionId: 'recall-placed-worker', detailParts: {},
       trigger: { workerMoveToCard: { workerId: removed.workerId, fromSpaceId: space.id, cardId } },
     })
+  } else {
+    options.eventSink?.emit<'worker.returned'>({
+      type: 'worker.returned', to: 'home', workers: [{ playerId: player.id, workerId: removed.workerId }],
+      trigger: { recallFromSpaceId: space.id },
+    })
   }
   return true
 }
@@ -38,10 +43,6 @@ export const recallWorkerFromSpace = (
  * `getRoundPlacementDetails(player)` or by inspecting `space.takenBy`, then
  * pass it here. Because a single space may host more than one of the player's
  * workers, identifying by workerId is unambiguous.
- *
- * Used by:
- * - `recall-placed-worker` ActionDefinition (engine-driven leaf path).
- * - Cards whose onBuy / onHook directly mutates state (E003_TeaTime).
  */
 export const recallWorkerById = (
   state: GameState,

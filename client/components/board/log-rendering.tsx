@@ -421,7 +421,12 @@ export const prepareLogEntry = (
     }
   }
   if (params && entry.key === 'log.workerReturned' && typeof params.destination === 'string') {
-    params.destination = workerDestinationLabel(locale, params.destination)
+    if (params.destination === 'home' && typeof params.fromSpace === 'string') {
+      templateKey = 'log.workerRecalledHome'
+      params.fromSpace = resolveMaybeTranslationKey(locale, params.fromSpace)
+    } else {
+      params.destination = workerDestinationLabel(locale, params.destination)
+    }
   }
   if (params && entry.key === 'log.parentMotherScheduled' && typeof params.reward === 'string') {
     params.reward = parentMotherRewardLabel(locale, params.reward)

@@ -6,6 +6,7 @@ import type { GameSession, SessionResponse } from '../game/authoritative-session
 import { playMinor, playOccupation, sessionOptions } from './_helpers/card-regression-session'
 import { wmAction, wmChoose, wmEndRound, wmId as id, wmOk, wmPayment, wmSession } from './_helpers/classic-wm-session'
 import { returnStableAtTile } from '../../shared/cards/helpers/stable-removal'
+import { expectCardRecalls } from './_helpers/worker-recall'
 
 // Plan: new four-player work games with explicit hands and zero resources.
 // Each case pins a timing or identity rule: which receipt or Turn a card reads,
@@ -74,6 +75,22 @@ const remodeler = (clay: number) => wmSession([42], (state) => {
 })
 
 describe('WM timing, identity and limits in four-player sessions', () => {
+  it('Slapdash Renovation returns the person from House Redevelopment at turn end', () => {
+    const session = wmSession([107], state => {
+      state.round = 5
+      reveal(state, 5, 'house-redevelopment')
+      Object.assign(state.players[0]!.resources, { clay: 2, reed: 1, wood: 1 })
+      state.players[0]!.minorHand = [id(89)]
+    })
+    const renovated = wmOk(session.takeAction(0, 'house-redevelopment'))
+    expect(p0(renovated).houseType).toBe('clay')
+    expect(renovated.state.actionSpaces.find(space => space.id === 'house-redevelopment')!.takenBy)
+      .toMatchObject([{ playerId: 'p1', workerId: '1' }])
+    expectCardRecalls(renovated, [])
+    const end = wmChoose(session, renovated, '__skip__')
+    expect(end.state.actionSpaces.find(space => space.id === 'house-redevelopment')!.takenBy).toEqual([])
+    expectCardRecalls(end, [{ cardId: id(107), playerId: 'p1', workerId: '1', fromSpaceId: 'house-redevelopment' }])
+  })
   it('Almshouse lets the owner discard a later feeding begging card after Borrower markers were repaid first', () => {
     const session = borrowerRepaid()
     const offer = harvest(session, 3)

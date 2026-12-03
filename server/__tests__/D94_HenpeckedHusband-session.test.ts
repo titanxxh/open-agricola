@@ -12,6 +12,7 @@ import '../../shared/cards/E/E014_WoodSaw'
 import assert from 'node:assert/strict'
 import { assertUndoRestored, undoRuleSnapshot } from './_helpers/negative-rule-audit'
 import * as audit02Placement from './_helpers/audit/ae-negative-02-placement'
+import { expectCardRecalls } from './_helpers/worker-recall'
 
 const CARD_ID = 'D094_HenpeckedHusband'
 const HARDWORKING_MAN = 'D127_HardworkingMan'
@@ -175,6 +176,7 @@ describe('D094 Henpecked Husband parity', () => {
     expect(workerOn(response, 'farm-expansion')).toBe(true)
     expect(response.state.players[0]!.rooms).toBe(3)
     expect(triggerCount(response)).toBe(1)
+    expectCardRecalls(response, [{ cardId: CARD_ID, playerId: 'p1', workerId: firstId, fromSpaceId: 'forest' }])
   })
 
   it('D094 S3: preserves both workers for the Meeting Place exemption through a real second-person room build', () => {
@@ -191,6 +193,7 @@ describe('D094 Henpecked Husband parity', () => {
     expect(workerOn(response, 'farm-expansion', secondId)).toBe(true)
     expect(response.state.players[0]!.rooms).toBe(3)
     expect(triggerCount(response)).toBe(0)
+    expectCardRecalls(response, [])
   })
 
   it('D094 S4: a room built by the first placed person recalls nobody', () => {

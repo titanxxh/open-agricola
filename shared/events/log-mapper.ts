@@ -669,12 +669,20 @@ const mapFutureMeepleRemoved = (
   },
 })
 
-const mapWorkerReturned = (event: WorkerReturnedEvent): LogEntry => ({
-  key: event.to === 'removed' ? 'log.workerRemoved' : 'log.workerReturned',
-  params: {
-    destination: event.to,
-  },
-})
+const mapWorkerReturned = (event: WorkerReturnedEvent, ctx: EventLogMapperContext): LogEntry => {
+  const fromSpace = event.trigger?.recallFromSpaceId
+  const playerId = event.workers[0]?.playerId
+  if (fromSpace && playerId) {
+    return {
+      key: 'log.workerReturned', playerId,
+      params: { player: playerName(ctx, playerId), fromSpace: actionName(ctx, fromSpace), destination: event.to },
+    }
+  }
+  return {
+    key: event.to === 'removed' ? 'log.workerRemoved' : 'log.workerReturned',
+    params: { destination: event.to },
+  }
+}
 
 const mapWorkerPromoted = (event: WorkerPromotedEvent, ctx: EventLogMapperContext): LogEntry => ({
   key: 'log.workerPromoted',
@@ -1003,7 +1011,7 @@ export const buildLogPresentationPlan = (
       }
 
       if (event.type === 'worker.returned') {
-        return presentationRows(event, [mapWorkerReturned(event)])
+        return presentationRows(event, [mapWorkerReturned(event, ctx)])
       }
 
       if (event.type === 'worker.promoted') {
