@@ -23,6 +23,7 @@ export const verifyReplayViewerBuild = async (
   viewerBuildId: string,
   signal: AbortSignal,
   schemaVersion = 1,
+  packageVersion?: number,
 ): Promise<void> => {
   const response = await fetch(
     `${API_BASE}/replay-viewers/${viewerBuildId}/manifest.json`,
@@ -34,6 +35,6 @@ export const verifyReplayViewerBuild = async (
     !response.ok
     || await responseHash(response, bytes) !== viewerBuildId
     || !manifest
-    || isPrereleaseClient() && !supportsReplayBridge(manifest, schemaVersion)
+    || isPrereleaseClient() && !supportsReplayBridge(manifest, schemaVersion, packageVersion)
   ) throw new Error('viewer_manifest_mismatch')
 }

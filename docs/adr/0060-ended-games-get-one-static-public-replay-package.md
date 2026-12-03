@@ -89,3 +89,7 @@ If the phone budget is missed, segments become 32 steps.
 - **Shipping the capability first and enabling it in a later release:** the owner rejected two releases and accepted that new Replays cannot open on the previous version.
 
 Converting older games' segments over 20 MiB and changing the archive write format are out of scope. The decisions were confirmed in [#2127](https://github.com/titanxxh/open-agricola/issues/2127), following #2110.
+
+## Prerelease amendment
+
+Prerelease serves the same packages privately ([ADR 0042](0042-experimental-feature-availability.md)). The routes require current access, nothing is cached, and the Viewer reads only through the authenticated parent bridge. A Viewer Build must declare which package versions it reads over that bridge before a prerelease room can lock one.

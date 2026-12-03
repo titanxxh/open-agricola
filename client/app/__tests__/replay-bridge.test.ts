@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { isArrayBuffer } from 'node:util/types'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { attachReplayBridge, serveReplayBridge } from '../replay-bridge'
+import { attachReplayBridge, serveReplayBridge, type ReplayBridgeSource } from '../replay-bridge'
 import { parseReplayBridgeReply, REPLAY_BRIDGE_MAX_BYTES, type ReplayBridgeContext } from '../../../shared/contract/protocol/replay-bridge'
 import type { ReplayManifest } from '../../../shared/contract/protocol/replay'
+import type { ReplayPackageManifest } from '../../../shared/replay-package/format'
 
 const NativeMessageChannel = globalThis.MessageChannel
 const context: ReplayBridgeContext = {
@@ -18,7 +19,7 @@ const manifest: ReplayManifest = { ok: true, kind: 'replayManifest', apiVersion:
 const close: (() => void)[] = []
 afterEach(() => { close.splice(0).forEach(fn => fn()); vi.unstubAllGlobals(); document.body.innerHTML = '' })
 
-function fixture(options: { read?: typeof fetch; source?: ReplayManifest; context?: ReplayBridgeContext } = {}) {
+function fixture(options: { read?: typeof fetch; source?: ReplayBridgeSource; context?: ReplayBridgeContext } = {}) {
   const { port1, port2 } = new NativeMessageChannel()
   let active = true
   const listeners = new Set<() => void>()
@@ -182,4 +183,118 @@ describe('authenticated parent replay bridge', () => {
     release()
   })
 
+  describe('of a game with a locked package', () => {
+    const contentHash = 'e'.repeat(64)
+    const body = JSON.stringify({ packageVersion: 1, firstStepNo: 0, frame: {}, patches: [] })
+    const source: ReplayPackageManifest = { ok: true, kind: 'replayPackageManifest', packageVersion: 1, roomId: 'room-1',
+      viewerBuildId: 'b'.repeat(64), schemaVersion: 1, gameBuildId: 'a'.repeat(40), missingPrefix: false, firstStepNo: 0, lastStepNo: 0,
+      participants: [], customCards: [], steps: [], unavailable: [],
+      segments: [{ segmentNo: 0, firstStepNo: 0, lastStepNo: 0, contentHash, gzipBytes: 1, uncompressedBytes: body.length }] }
+    const ask = (port: MessagePort, read: object, id = 1) =>
+      port.postMessage({ type: 'read', nonce: context.nonce, requestId: `r${id}`, read })
+
+    it('reads the manifest and a listed segment through the authenticated client', async () => {
+      const read = vi.fn(async (url: string | URL | Request) => new Response(String(url).endsWith('/manifest') ? JSON.stringify(source) : body))
+      const { port, next } = fixture({ source, read })
+      const first = next()
+      ask(port, { kind: 'packageManifest' })
+      expect(await first).toMatchObject({ type: 'data', status: 200 })
+      const second = next()
+      ask(port, { kind: 'packageSegment', segmentNo: 0, contentHash }, 2)
+      const message = await second
+      expect(message).toMatchObject({ type: 'data', status: 200, contentType: 'application/json' })
+      if (!message || typeof message !== 'object' || !('bytes' in message) || !isArrayBuffer(message.bytes)) throw new Error('missing bytes')
+      expect(new TextDecoder().decode(message.bytes)).toBe(body)
+      expect(read.mock.calls.map(([url]) => url)).toEqual(['/api/v1/replays/room-1/package/manifest', `/api/v1/replays/room-1/package/segments/0/${contentHash}`])
+      for (const call of read.mock.calls) expect(call.slice(1)).toEqual([expect.objectContaining({ credentials: 'include', cache: 'no-store' })])
+    })
+
+    it.each([
+      { kind: 'packageSegment', segmentNo: 0, contentHash: 'f'.repeat(64) },
+      { kind: 'packageSegment', segmentNo: 1, contentHash },
+      { kind: 'manifest' }, { kind: 'segment', checkpointStepNo: 0 }, { kind: 'anchor', stepNo: 0, frameHash: 'f'.repeat(64) },
+      { kind: 'asset', hash: 'f'.repeat(64) },
+    ])('denies %j without a request', async target => {
+      const read = vi.fn()
+      const { port, next } = fixture({ source, read })
+      const result = next()
+      ask(port, target)
+      expect(await result).toMatchObject({ type: 'error', code: 'denied' })
+      expect(read).not.toHaveBeenCalled()
+    })
+
+    it('denies package reads of a game without a package', async () => {
+      const read = vi.fn()
+      const { port, next } = fixture({ read })
+      for (const [index, target] of [{ kind: 'packageManifest' }, { kind: 'packageSegment', segmentNo: 0, contentHash }].entries()) {
+        const result = next()
+        ask(port, target, index + 1)
+        expect(await result).toMatchObject({ type: 'error', code: 'denied' })
+      }
+      expect(read).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      { kind: 'packageSegment', segmentNo: -1, contentHash }, { kind: 'packageSegment', segmentNo: 0, contentHash: '../manifest' },
+      { kind: 'packageSegment', segmentNo: 0 }, { kind: 'packageManifest', url: '/private' },
+    ])('retires the channel on the malformed read %j', async target => {
+      const { port, next } = fixture({ source })
+      const result = next()
+      ask(port, target)
+      expect(await result).toEqual({ type: 'close', nonce: context.nonce })
+    })
+
+    it.each([
+      ['another size', body + ' '],
+      ['another package version', body.replace('"packageVersion":1', '"packageVersion":2')],
+      ['other steps', body.replace('"firstStepNo":0', '"firstStepNo":9')],
+    ])('refuses a segment with %s', async (_name, text) => {
+      const { port, next } = fixture({ source, read: async () => new Response(text) })
+      const result = next()
+      ask(port, { kind: 'packageSegment', segmentNo: 0, contentHash })
+      expect(await result).toMatchObject({ type: 'error', code: 'unavailable' })
+    })
+
+    it.each([{ roomId: 'other' }, { packageVersion: 2 }, { viewerBuildId: 'f'.repeat(64) }, { schemaVersion: 2 }, { kind: 'replayManifest' }])(
+      'refuses a manifest of another context %j', async patch => {
+        const { port, next } = fixture({ source, read: async () => new Response(JSON.stringify({ ...source, ...patch })) })
+        const result = next()
+        ask(port, { kind: 'packageManifest' })
+        expect(await result).toMatchObject({ type: 'error', code: 'unavailable' })
+      })
+
+    it.each([['10', 10], ['4000', 60], ['soon', undefined], ['0', undefined], ['-5', undefined]] as const)(
+      'forwards Retry-After %s of a package that is being prepared as %s', async (header, expected) => {
+        const { port, next } = fixture({ source, read: async () => new Response(JSON.stringify({ ok: false, code: 'replay_preparing' }),
+          { status: 503, headers: { 'Retry-After': header } }) })
+        const result = next()
+        ask(port, { kind: 'packageManifest' })
+        const message = await result
+        expect(message).toMatchObject({ type: 'data', status: 503 })
+        expect(Object(message).retryAfterSeconds).toBe(expected)
+      })
+
+    it('never adds a field to a v1 reply, which earlier Viewer Builds would reject', async () => {
+      const { port, next } = fixture({ read: async () => new Response(JSON.stringify({ ok: false, code: 'rate_limited' }),
+        { status: 429, headers: { 'Retry-After': '10' } }) })
+      const result = next()
+      ask(port, { kind: 'manifest' })
+      expect(Object.keys(Object(await result)).sort()).toEqual(['bytes', 'contentType', 'nonce', 'requestId', 'status', 'type'])
+    })
+
+    it('aborts a running segment read and closes when access is lost', async () => {
+      let entered = () => {}, signal: AbortSignal | null | undefined
+      const reached = new Promise<void>(resolve => { entered = resolve })
+      const { port, next, revoke } = fixture({ source, read: async (_url, init) => {
+        signal = init?.signal; entered()
+        return new Promise<Response>(() => {})
+      } })
+      ask(port, { kind: 'packageSegment', segmentNo: 0, contentHash })
+      await reached
+      const result = next()
+      revoke()
+      expect(await result).toEqual({ type: 'close', nonce: context.nonce })
+      expect(signal?.aborted).toBe(true)
+    })
+  })
 })
