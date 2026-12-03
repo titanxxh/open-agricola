@@ -137,7 +137,7 @@ pnpm run check:bundle-size
 
 ## 固定候选完整回执
 
-发布证明的选择以 [标准 owner 发布契约](../HOW_TO_DEPLOY.md#standard-owner-machine-release) 为准。下述原生 GitHub 回执是默认通路；owner 明确授权的完整本机通路按该文档执行，不把本机命令记录成 GitHub run 或 job。日常定向检查不能替代任一完整候选通路。
+发布证明的选择以 [标准 owner 发布契约](../HOW_TO_DEPLOY.md#standard-owner-machine-release) 为准。完整 owner-local 回执是默认通路（ADR 0046），按该文档执行，不把本机命令记录成 GitHub run 或 job；下述原生 GitHub 回执是备用通路。日常定向检查不能替代任一完整候选通路。
 
 `candidate-verification.yml` is a main-only formal workflow_dispatch producer P for an admitted candidate C. P supplies every privileged setup and controller command; its readonly token can read PR metadata and effective rules and never reaches candidate execution. Native receipts bind repository ID, stable channel, C, P and both configuration trees. The candidate ref remains a request lease, while dispatch uses main. `candidate-rehearsal.yml` is the separate ten-task implementation rehearsal called by ordinary CI; its native workflow identity cannot authorize publication or deployment.
 
