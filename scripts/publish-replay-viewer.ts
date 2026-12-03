@@ -43,7 +43,11 @@ export const publishReplayViewer = (
   const manifest = Buffer.from(JSON.stringify({
     entrypoint: 'index.html',
     replayPackageVersion: REPLAY_PACKAGE_VERSION,
-    bridge: { protocolVersion: REPLAY_BRIDGE_PROTOCOL_VERSION, replaySchemaVersions: REPLAY_BRIDGE_SCHEMA_VERSIONS },
+    bridge: {
+      protocolVersion: REPLAY_BRIDGE_PROTOCOL_VERSION,
+      replaySchemaVersions: REPLAY_BRIDGE_SCHEMA_VERSIONS,
+      replayPackageVersions: [REPLAY_PACKAGE_VERSION],
+    },
     files: Object.fromEntries(files.map((path) => [path, hashFile(join(staging, path))])),
   }))
   const buildId = createHash('sha256').update(manifest).digest('hex')
