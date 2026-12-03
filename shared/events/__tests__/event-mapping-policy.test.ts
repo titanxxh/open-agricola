@@ -147,6 +147,12 @@ const publicEventFixtureMatrix: Partial<PublicEventFixtureMatrix> = {
       silent: { ...base, type: 'worker.placed', workerId: 'guest:1', spaceId: 'fishing' },
     },
   },
+  'worker.useCompleted': {
+    log: {
+      mapped: { ...base, type: 'worker.useCompleted', workerId: '2', placementOrdinal: 2, sourceActionId: 'spend-worker', sourceCardId: 'D103_CanalBoatman' },
+      silent: { ...base, type: 'worker.useCompleted', workerId: '2', placementOrdinal: 2, sourceActionId: 'spend-worker' },
+    },
+  },
   'actionSpace.useStarted': {
     log: {
       mapped: { ...base, type: 'actionSpace.useStarted', useId: 'use', spaceId: 'fishing', newPlacement: true, personUse: { workerId: 'guest:1', placementOrdinal: 3 }, accumulation: {}, workPhase: true },
@@ -342,11 +348,12 @@ describe('event mapping policy', () => {
     }
   })
 
-  it('retains person-use facts without a duplicate placement log or visual cue', () => {
-    const event: GameEvent = { ...base, type: 'worker.useCompleted', workerId: '3', placementOrdinal: 3 }
+  it('keeps a person-use completion from a different card action silent and replayable', () => {
+    const event: GameEvent = { ...base, type: 'worker.useCompleted', workerId: '3', placementOrdinal: 3,
+      sourceActionId: 'place-farmer', sourceCardId: 'D024_BrotherlyLove' }
     expect(isPublicEventReplayable(event)).toBe(true)
     expect(eventsToLogEntries([event], { playerNames: { p1: 'P1' } })).toEqual([])
-    for (const surface of ['log', 'notification', 'highlight', 'resourceAnimation'] as const) {
+    for (const surface of ['notification', 'highlight', 'resourceAnimation'] as const) {
       expect(publicEventMappingPolicy[event.type][surface].mode).toBe('silent')
     }
   })

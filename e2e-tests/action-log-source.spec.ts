@@ -3,9 +3,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 import type { GameSyncPayload } from '../shared/contract/protocol/game'
 import type { ReplaySegment } from '../shared/contract/protocol/replay'
 import { browserRequestHeaders, BACKEND_URL, getJson, postJson } from './fixtures'
-import { sessionCovered } from './helpers/extended'
-
-sessionCovered('server/__tests__/action-log-source-session.test.ts', 'client/app/__tests__/action-log-source.test.tsx')
+import { matrixVariant, sessionCovered } from './helpers/extended'
 
 const CARD = 'B033_Mantlepiece'
 const snapshot = async (request: APIRequestContext): Promise<GameSyncPayload> =>
@@ -36,6 +34,7 @@ const play = async (page: Page, request: APIRequestContext) => {
 
 for (const [locale, actionName] of [['en', 'Gain Bonus VP']] as const) {
   test(`new ${locale} bonus-vp logs stay singular across reload and distinct after undo`, async ({ page, request }) => {
+    sessionCovered('server/__tests__/action-log-source-session.test.ts', 'client/app/__tests__/action-log-source.test.tsx')
     expect((await postJson(request, `${BACKEND_URL}/api/game/new-sandbox`, {
       seed: 1097, playerCount: 2, customCardIds: [],
     })).ok).toBe(true)
@@ -84,5 +83,34 @@ for (const [locale, actionName] of [['en', 'Gain Bonus VP']] as const) {
     expect(frame.events.find(event => event.occurrenceId === newTrigger.occurrenceId)).toBeDefined()
     expect(frame.log.find(log => log.key === 'log.cardTriggered' && log.params?.cardId === CARD)?.sourceEvent)
       .toEqual({ occurrenceId: newTrigger.occurrenceId, rowIndex: 0 })
+  })
+}
+
+for (const [locale, expected] of [
+  ['zh', '将本轮第 2 名工人放到了「运河船夫」上'],
+  ['en', 'places a person on Canal Boatman (placement 2 this round)'],
+] as const) {
+  test(`card-held placement names the destination and ordinal in ${locale}`, matrixVariant(locale === 'zh'), async ({ page, request }) => {
+    const fresh: GameSyncPayload = await postJson(request, `${BACKEND_URL}/api/game/new-sandbox`, {
+      seed: 103, playerCount: 2, customCardIds: [],
+    })
+    expect(fresh.ok).toBe(true)
+    const state = fresh.state
+    for (const player of state.players) {
+      player.minorHand = ['__test_placeholder__']
+      player.occupationHand = ['__test_placeholder__']
+    }
+    state.currentPlayerIndex = 0
+    state.players[0]!.occupationPlayed = ['D103_CanalBoatman']
+    expect((await postJson(request, `${BACKEND_URL}/api/game/load`, { state })).ok).toBe(true)
+
+    await page.addInitScript(lang => localStorage.setItem('open-agricola-locale-v2', lang), locale)
+    await page.goto('/?page=game&player=p1&embedded=1&devMode=1')
+    await page.locator('[data-action-id="fishing"] button').first().click()
+    await page.locator('.interaction-bar [data-choice-value="__skip__"]').waitFor()
+    await page.locator('.interaction-actions [data-choice-value]:not([data-choice-value="__skip__"])').click()
+    const row = page.locator('.action-log__text').filter({ hasText: expected })
+    await expect(row).toHaveCount(1)
+    await expect(row.locator('.log-card-link')).toHaveText(locale === 'zh' ? '运河船夫' : 'Canal Boatman')
   })
 }

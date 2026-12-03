@@ -172,7 +172,7 @@ export const publicEventMappingPolicy = {
     replay: 'replayable',
   },
   'worker.useCompleted': {
-    log: silent('person-use completion is a rule timing fact'),
+    log: conditional('spend-worker places a person on its source card', 'other person-use completions only mark rule timing'),
     notification: silent('person-use completion is a rule timing fact'),
     highlight: silent('person-use completion has no separate board cue'),
     resourceAnimation: silent('person-use completion moves no resources'),

@@ -24,6 +24,10 @@ const setup = () => {
   return session
 }
 
+const cardEffectLog = (response: SessionResponse) => response.state.log.filter(
+  entry => entry.params?.cardId === CARD_ID && entry.key !== 'log.cardTriggered',
+).toReversed()
+
 const spendWorker = (session: GameSession): SessionResponse => {
   let response = session.takeAction(0, 'fishing')
   expect(response.ok, response.error).toBe(true)
@@ -35,11 +39,20 @@ const spendWorker = (session: GameSession): SessionResponse => {
   response = session.resolveChoice(0, accept.value)
   expect(response.ok, response.error).toBe(true)
   if (response.interaction.stateId !== 'wait' || response.interaction.request.kind !== 'choice') throw new Error('Expected D103 reward')
+  expect(cardEffectLog(response)).toMatchObject([
+    { key: 'log.cardEffectPay' },
+    { key: 'log.cardPersonPlaced', playerId: 'p1', params: { placementOrdinal: 2 } },
+  ])
   response = session.resolveChoice(0, response.interaction.request.options[0]!.value)
   expect(response.ok, response.error).toBe(true)
   expect(response.state.players[0]!.resources).toMatchObject({ food: 2, stone: 3, grain: 0, vegetable: 0 })
   expect(workersAvailable(response.state, response.state.players[0]!)).toBe(0)
   expect(response.state.actionSpaces.find(space => space.id === SPACE_ID)?.takenBy).toEqual([{ playerId: 'p1', workerId: '2' }])
+  expect(cardEffectLog(response).map(entry => entry.key)).toEqual([
+    'log.cardEffectPay', 'log.cardPersonPlaced', 'log.cardEffectGain',
+  ])
+  expect(response.state.events.filter(event => event.type === 'actionSpace.useStarted'))
+    .toMatchObject([{ spaceId: 'fishing' }])
   return response
 }
 
@@ -94,6 +107,7 @@ describe('card-held worker recovery (#1205)', () => {
     expect(undone.state.players[0]!.resources).toEqual(originalResources)
     expect(workersAvailable(undone.state, undone.state.players[0]!)).toBe(2)
     expect(undone.state.actionSpaces.find(space => space.id === SPACE_ID)?.takenBy ?? []).toEqual([])
+    expect(cardEffectLog(undone)).toEqual([])
     expect(undone.scores).toEqual(before.scores)
     const retried = spendWorker(restored)
     expect(retried.state.events.filter(event => event.type === 'resource.paid')).toHaveLength(1)
@@ -158,6 +172,7 @@ describe('card-held worker recovery (#1205)', () => {
     expect(response.ok, response.error).toBe(true)
     expect(response.state.players[0]!.resources).toMatchObject({ food: 3, stone: 0 })
     expect(response.state.actionSpaces.some(space => space.id === SPACE_ID)).toBe(false)
+    expect(cardEffectLog(response)).toEqual([])
 
     const noWorker = setup()
     noWorker.state.players[0]!.workers[1]!.isActive = false

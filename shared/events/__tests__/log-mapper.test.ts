@@ -5,6 +5,19 @@ import type { GameEvent } from '../../contract/events'
 import { buildLogPresentationPlan, eventsToLogEntries } from '../log-mapper'
 
 describe('eventsToLogEntries', () => {
+  it('logs the actor, card and placement order for a person placed on a card', () => {
+    const event = {
+      schemaVersion: 1, id: 'evt-69', occurrenceId: 'person-on-card', seq: 69,
+      round: 4, phase: 'work', type: 'worker.useCompleted', visibility: 'public', actorPlayerId: 'p1',
+      sourceActionId: 'spend-worker', sourceCardId: 'D103_CanalBoatman', workerId: 'guest:1', placementOrdinal: 2,
+    } satisfies GameEvent
+    expect(eventsToLogEntries([event], { playerNames: { p1: 'Alice' } })).toEqual([{
+      key: 'log.cardPersonPlaced', playerId: 'p1',
+      params: { player: 'Alice', cardId: 'D103_CanalBoatman', placementOrdinal: 2 },
+      sourceEvent: { occurrenceId: 'person-on-card', rowIndex: 0 },
+    }])
+  })
+
   it('logs a Guest grant, its dispatch to an action space and a declined Guest', () => {
     const base = { schemaVersion: 1, round: 2, phase: 'work', visibility: 'public', actorPlayerId: 'p1' } as const
     const guest = { playerId: 'p1', guestId: 'guest:1', cardId: 'CI073_Guest' }

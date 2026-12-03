@@ -960,6 +960,18 @@ export const buildLogPresentationPlan = (
         return entry ? presentationRows(event, [entry]) : []
       }
 
+      if (event.type === 'worker.useCompleted' && event.sourceActionId === 'spend-worker' && event.sourceCardId) {
+        return presentationRows(event, [{
+          key: 'log.cardPersonPlaced',
+          playerId: event.actorPlayerId,
+          params: {
+            player: playerName(ctx, event.actorPlayerId),
+            cardId: event.sourceCardId,
+            placementOrdinal: event.placementOrdinal,
+          },
+        }])
+      }
+
       if (event.type === 'actionSpace.useStarted' && event.newPlacement && isGuestWorkerId(event.personUse?.workerId)) {
         return presentationRows(event, [{
           key: 'log.guestDispatched',

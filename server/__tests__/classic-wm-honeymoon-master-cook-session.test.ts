@@ -235,7 +235,10 @@ describe('CWM090_Honeymoon & CWM036_MasterCook session', () => {
     expect(
       r.state.actionSpaces.find((space) => space.id === `card-worker:${MASTER_COOK}`)?.takenBy,
     ).toHaveLength(1)
-    expect(r.state.log.length).toBeGreaterThan(0)
+    expect(r.state.log.filter(entry => entry.key === 'log.cardPersonPlaced')).toMatchObject([
+      { playerId: 'p1', params: { cardId: MASTER_COOK, placementOrdinal: 1 } },
+    ])
+    expect(r.state.events.filter(event => event.type === 'actionSpace.useStarted')).toEqual([])
     expect(r.state.currentPlayerIndex).toBe(1)
 
     // Seats 1 and 2 place their first workers in between
