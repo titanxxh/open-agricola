@@ -21,7 +21,7 @@ it.each(['playing', 'waiting', 'discard'] as const)('retires a completed owned R
   await directory.register('a', 'http://127.0.0.1:9001', 'test'); await directory.activate('a')
   const room: Room = { id: 'finished', owner: (await directory.claim('finished', 'a')).owner, session,
     players: [], seatOwners: [], status: 'playing', startedAt: 1, version: 0, maxPlayers: 2 }
-  committer.lockNewRoom(room)
+  await committer.lockNewRoom(room)
   await checkpoint.recordCreated(room)
   await committer.prepareRoom(room, { missingPrefix: false })
   const finished = session.loadState({ ...session.state, gameOver: true })
@@ -41,7 +41,7 @@ it.each(['playing', 'waiting', 'discard'] as const)('retires a completed owned R
     successor.session = new GameSession(43, undefined, { playerCount: 2, enableParentCards: false })
     for (const player of successor.session.state.players) { player.minorHand = ['__test_placeholder__']; player.occupationHand = ['__test_placeholder__'] }
     try {
-      committer.lockNewRoom(successor)
+      await committer.lockNewRoom(successor)
       if (next === 'waiting') await checkpoint.recordCreated(successor, options)
       else expect(await committer.prepareRoom(successor, { ...options, missingPrefix: false })).toMatchObject({ kind: 'committed', stepNo: 0 })
       expect((await persistence.load(successor.id))?.meta.status).toBe(next)
@@ -65,7 +65,7 @@ it('checks owner/version with metadata and Replay writes, preserving retry ident
   await directory.register('a', 'http://127.0.0.1:9001', 'test'); await directory.activate('a')
   const allocated = await directory.claim('owned', 'a')
   const room: Room = { id: 'owned', owner: allocated.owner, session, players: [], seatOwners: [], status: 'playing', version: 0, maxPlayers: 2 }
-  committer.lockNewRoom(room)
+  await committer.lockNewRoom(room)
   await checkpoint.recordCreated(room)
   expect(await committer.prepareRoom(room, { missingPrefix: false })).toMatchObject({ kind: 'committed', roomVersion: 0 })
   const spy = vi.spyOn(persistence, 'commitReplay')

@@ -23,6 +23,7 @@ import {
   type EncodedReplayFrame,
   type JsonValue,
 } from './replay-codec.ts'
+import { REPLAY_PACKAGE_VERSION } from '../../shared/replay-package/format.ts'
 import { buildGameResult } from './room-persistence-checkpoint.ts'
 import { capturePrivateCursor, privateCursorEquals, type PrivateCursorComparison } from './private-cursor-comparison.ts'
 import { toRoomMeta, type Room } from './room.ts'
@@ -218,6 +219,7 @@ export class RoomCommitter {
   private readonly persistence: PostgresRoomPersistence
   private readonly viewerBuildId: string
   private readonly gameBuildId: string
+  private readonly viewerPackageVersion: (viewerBuildId: string) => Promise<number | undefined>
   private readonly viewerBuildExists: (viewerBuildId: string) => boolean | Promise<boolean>
   private readonly resources?: ReplayResources
   private readonly scheduler: RoomCommitScheduler
@@ -233,6 +235,8 @@ export class RoomCommitter {
     persistence: PostgresRoomPersistence
     viewerBuildId: string
     gameBuildId: string
+    /** The package version a Viewer Build reads; a build without one reads the v1 Replay. */
+    viewerPackageVersion?: (viewerBuildId: string) => Promise<number | undefined>
     viewerBuildExists: (viewerBuildId: string) => boolean | Promise<boolean>
     resources?: ReplayResources
     scheduler?: RoomCommitScheduler
@@ -241,6 +245,7 @@ export class RoomCommitter {
     this.persistence = deps.persistence
     this.viewerBuildId = deps.viewerBuildId.trim()
     this.gameBuildId = deps.gameBuildId.trim()
+    this.viewerPackageVersion = deps.viewerPackageVersion ?? (async () => undefined)
     this.viewerBuildExists = deps.viewerBuildExists
     this.resources = deps.resources
     this.scheduler = deps.scheduler ?? defaultScheduler
@@ -255,18 +260,50 @@ export class RoomCommitter {
 
   async canCreateRoom(): Promise<{ ok: true } | { ok: false; error: string }> {
     if (this.storageFailed) return { ok: false, error: 'replay storage unavailable' }
-    if (!this.viewerBuildId) return { ok: false, error: 'replay viewer build is missing' }
-    if (!await this.viewerBuildExists(this.viewerBuildId)) {
-      return { ok: false, error: 'replay viewer build not found' }
-    }
+    const viewer = await this.readableViewer()
+    if (!viewer.ok) return viewer
     if (!this.gameBuildId) return { ok: false, error: 'game build id is missing' }
     return { ok: true }
   }
 
-  lockNewRoom(room: Room): void {
+  private async readableViewer(): Promise<{ ok: true; packageVersion: number | undefined } | { ok: false; error: string }> {
+    if (!this.viewerBuildId) return { ok: false, error: 'replay viewer build is missing' }
+    if (!await this.viewerBuildExists(this.viewerBuildId)) {
+      return { ok: false, error: 'replay viewer build not found' }
+    }
+    const packageVersion = await this.viewerPackageVersion(this.viewerBuildId)
+    if (packageVersion !== undefined && packageVersion !== REPLAY_PACKAGE_VERSION) {
+      return { ok: false, error: 'replay viewer reads an unsupported package version' }
+    }
+    return { ok: true, packageVersion }
+  }
+
+  /**
+   * Locks the Viewer Build and the package version that this build reads. A room
+   * stays unlocked while the build cannot be used, so the two always match. A
+   * storage failure does not stop the caller: starting the game tries again.
+   */
+  async lockNewRoom(room: Room): Promise<Awaited<void>> {
+    delete room.replayRecording
+    delete room.replayViewerBuildId
+    delete room.replayGameBuildId
+    delete room.replayPackageVersion
+    try {
+      const result = await this.lock(room)
+      if (!result.ok) console.warn(`[room-committer] room ${room.id} has no replay viewer: ${result.error}`)
+    } catch (error) {
+      console.error(`[room-committer] room ${room.id} could not read its replay viewer:`, errorMessage(error))
+    }
+  }
+
+  private async lock(room: Room): Promise<{ ok: true } | { ok: false; error: string }> {
+    const viewer = await this.readableViewer()
+    if (!viewer.ok) return viewer
     room.replayRecording = true
     room.replayViewerBuildId = this.viewerBuildId
     room.replayGameBuildId = this.gameBuildId
+    room.replayPackageVersion = viewer.packageVersion
+    return { ok: true }
   }
 
   hasReplay(roomId: string): boolean {
@@ -366,8 +403,12 @@ export class RoomCommitter {
   ): Promise<Awaited<RoomCommitResult>> {
     if (!persisted && room.status === 'waiting') return { kind: 'unchanged' }
     if (persisted) return (await this.restoreHead(room, persisted))
-    if (options.missingPrefix || room.replayRecording !== true) {
+    if (options.missingPrefix) {
       return this.blockPermanently(room.id, 'recorded room replay header is missing')
+    }
+    if (room.replayRecording !== true) {
+      const locked = await this.lock(room)
+      if (!locked.ok) return this.blockPermanently(room.id, locked.error)
     }
     const { serialized, frame } = replayFrame(room)
     const viewerBuildId = room.replayViewerBuildId?.trim() ?? ''
@@ -416,6 +457,7 @@ export class RoomCommitter {
         gameBuildId,
         missingPrefix: false,
         customCardsJson,
+        packageVersion: room.replayPackageVersion,
       },
       step: {
         stepNo: 0,

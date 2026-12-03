@@ -161,7 +161,7 @@ POST   /api/v1/issue-submission-connection/github/complete
 POST   /api/v1/github-app/webhook
 ```
 
-公开 Replay 返回版本化 JSON。Segment 校验一条 checkpoint 链，达到大小上限时停止。Anchor 匹配 `stepNo + frameHash`。构建共用实例配额，客户端断开时停止，拒绝时返回 `Retry-After`。Segment 和 Anchor 共用按 IP 的配额。证据和报告按账号限流。
+v1 公开 Replay 返回 JSON；新对局使用[公开包](replay-package_zh.md)。Segment 校验一条 checkpoint 链，达到大小上限时停止。Anchor 匹配 `stepNo + frameHash`。构建共用实例配额，客户端断开时停止，拒绝时返回 `Retry-After`。Segment 和 Anchor 共用按 IP 的配额。证据和报告按账号限流。
 
 Viewer 入口 HTML 重新验证响应策略；内容寻址的资源仍永久缓存。其 CSP 显式允许 `PUBLIC_API_BASE` 的来源（本地开发使用请求来源），供不透明来源的沙箱读取公开资源，脚本仍限于 `'self'`。覆盖：`replay-routes.test.ts` 与 `replay-viewer-csp.spec.ts`。
 

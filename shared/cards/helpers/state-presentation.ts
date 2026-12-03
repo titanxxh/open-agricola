@@ -20,6 +20,7 @@ export const projectDeclaredCardState = (
   const data = state.extraData ?? {}
   const facts: CardStatePresentation = {}
   if (typeof state.infobox === 'string') facts.infobox = state.infobox
+  else if (state.infoboxParts) facts.infoboxParts = structuredClone(state.infoboxParts)
   const stats = readCardResourceStats(player, cardId)
   if (stats) facts.resourceStats = stats
   if (declaration.counters) {

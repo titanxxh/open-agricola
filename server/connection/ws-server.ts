@@ -116,7 +116,7 @@ const ensureFixedDevRooms = async (
         allowIncompleteFarmersOfTheMoorMinorDeal: startupOptions.allowIncompleteFarmersOfTheMoorMinorDeal === true,
         enableSnakeOpening: session.state.enableSnakeOpening === true,
       }
-      committer.lockNewRoom(room)
+      await committer.lockNewRoom(room)
       registry.set(room)
       await checkpoint.recordCreated(room)
       const prepared = await committer.prepareRoom(room, { missingPrefix: false })
@@ -147,7 +147,7 @@ const restoreRooms = async (
     const room = snapshotToRoom(snap, snap.meta.customCards ?? [])
     let metaChanged = snap.meta.customCards === undefined
     if (room.status === 'waiting' && room.replayRecording !== true) {
-      committer?.lockNewRoom(room)
+      await committer?.lockNewRoom(room)
       metaChanged = true
     }
     registry.set(room)
@@ -393,6 +393,7 @@ export async function createWsServer(
         persistence: deps.persistence,
         viewerBuildId: replay.viewerBuildId,
         gameBuildId: replay.gameBuildId,
+        viewerPackageVersion: async (buildId) => (await resources.viewer(buildId))?.replayPackageVersion,
         viewerBuildExists: async (buildId) => !!await resources.viewer(buildId),
         resources,
       })

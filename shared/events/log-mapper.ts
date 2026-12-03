@@ -37,6 +37,7 @@ import type {
 import type { ActionDetailParts } from '../contract/protocol/game'
 import type { FutureMeepleResourceMap, LogEntry, Resource } from '../contract/types'
 import { isGuestWorkerId } from '../domain/guest-id'
+import { eventInfoboxParts } from '../projections/card-infobox'
 
 export type EventLogMapperContext = {
   playerNames: Record<string, string>
@@ -547,13 +548,17 @@ const mapCardResourcePairsStored = (
   },
 })
 
-const mapCardInfoboxChanged = (event: CardInfoboxChangedEvent): LogEntry => ({
-  key: 'log.cardInfoboxChanged',
-  params: {
-    cardId: event.cardId,
-    text: event.text,
-  },
-})
+const mapCardInfoboxChanged = (event: CardInfoboxChangedEvent): LogEntry => {
+  const textParts = eventInfoboxParts(event)
+  return {
+    key: 'log.cardInfoboxChanged',
+    params: {
+      cardId: event.cardId,
+      text: event.text,
+      ...(textParts ? { textParts } : {}),
+    },
+  }
+}
 
 const mapCardSwappedWithBoard = (
   event: CardSwappedWithBoardEvent,

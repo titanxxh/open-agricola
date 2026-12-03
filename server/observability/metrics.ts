@@ -40,6 +40,9 @@ export class OperationsMetrics {
   readonly payloadSize = new Histogram({ name: 'agricola_persistence_payload_bytes', help: 'Confirmed snapshot body/reference JSON or encoded Replay gzip bytes; excludes WAL/physical IO.', labelNames: ['kind'], buckets: BYTES, registers: [this.registry] })
   readonly commitResults = new Counter({ name: 'agricola_commit_attempts_total', help: 'Durable commit attempts by bounded result; retries are separate attempts.', labelNames: ['outcome'], registers: [this.registry] })
   readonly logicalBytes = new Counter({ name: 'agricola_persistence_payload_bytes_total', help: 'Confirmed logical payload bytes by representation, not physical disk writes.', labelNames: ['kind'], registers: [this.registry] })
+  readonly replayPackageQueueTime = new Histogram({ name: 'agricola_replay_package_queue_seconds', help: 'Time a due Replay package attempt waited to start; retry delays are excluded.', buckets: [1, 5, 15, 60, 300, 900, 1800, 3600], registers: [this.registry] })
+  readonly replayPackageGenerationTime = new Histogram({ name: 'agricola_replay_package_generation_seconds', help: 'Duration of one Replay package attempt by outcome.', labelNames: ['outcome'], buckets: [1, 5, 15, 30, 60, 120, 300, 600], registers: [this.registry] })
+  readonly replayPackageFailures = new Counter({ name: 'agricola_replay_package_failures_total', help: 'Failed Replay package attempts: retry when another attempt follows, final when the Replay is unavailable.', labelNames: ['outcome'], registers: [this.registry] })
   readonly data = new Gauge({ name: 'agricola_platform', help: 'Bounded current platform gauges; use collector freshness before interpreting a value.', labelNames: ['kind'], registers: [this.registry] })
   readonly collectorStatus = new Gauge({ name: 'agricola_collector_status', help: 'Last attempted source collection: 1 success, 0 failure; absent before first attempt.', labelNames: ['source'], registers: [this.registry] })
   readonly collectorSuccess = new Gauge({ name: 'agricola_collector_last_success_unixtime', help: 'Last successful complete observation by source; absent before first success.', labelNames: ['source'], registers: [this.registry] })
@@ -50,6 +53,7 @@ export class OperationsMetrics {
   constructor() {
     // Establish a sampleable baseline so increase() can see the first failure.
     for (const reason of ['deadlock', 'timeout', 'connection_limit', 'unavailable', 'query']) this.dbErrors.inc({ reason }, 0)
+    for (const outcome of ['retry', 'final']) this.replayPackageFailures.inc({ outcome }, 0)
   }
 
   initialize(role: 'app' | 'ingress'): void {

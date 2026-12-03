@@ -51,6 +51,7 @@ beforeAll(async () => {
     M034_HomeWood: manifestEntry('M034_HomeWood', 'Home Wood', 'minor'),
     M035_HorseTrough: manifestEntry('M035_HorseTrough', 'Horse Trough', 'minor'),
     M084_BogPony: manifestEntry('M084_BogPony', 'Bog Pony', 'minor'),
+    D159_ReedSeller: manifestEntry('D159_ReedSeller', 'Reed Seller', 'occupation'),
   }
   __resetCardsManifestCache()
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
@@ -1641,6 +1642,24 @@ describe('FarmBoard', () => {
     expect(html).toMatch(/sow-choice-button[^<]*<span class="res-icon res-icon-stone/)
     // Sow-choice radiogroup must exist for the E80 slot key.
     expect(html).toContain('-80-0-sow-choice')
+  })
+
+  it('fills the current player name into a card text that names a player', () => {
+    const player: PlayerState = {
+      ...createPlayer('p1', '小明', 'red'),
+      occupationPlayed: ['D159_ReedSeller'],
+      cardStates: { D159_ReedSeller: { infoboxParts: [{ playerId: 'p2' }, { text: ': 2 <FOOD>' }] } },
+    }
+    const html = (name: string, text: object = {}) => renderToStaticMarkup(
+      <FarmBoard {...createFarmBoardProps({ ...player, cardStates: { D159_ReedSeller: { ...player.cardStates.D159_ReedSeller, ...text } } }, {
+        players: [player, createPlayer('p2', name, 'blue')], playedCards: ['occupation:D159_ReedSeller'],
+      })} />,
+    )
+    expect(html('小红')).toContain('<div class="card-infobox">小红: 2 &lt;FOOD&gt;</div>')
+    expect(html('Deleted player (seat 2)')).toContain('Deleted player (seat 2): 2 &lt;FOOD&gt;')
+    // A release without parts writes plain text and leaves the parts behind.
+    expect(html('小红', { infobox: 'plain' })).toContain('<div class="card-infobox">plain</div>')
+    expect(html('小红', { infobox: '' })).not.toContain('card-infobox')
   })
 
   it('renders 2 wood stacks on D75 card when cardFieldStacks has 2 entries', () => {

@@ -4,6 +4,7 @@ import { EventEmitter } from 'node:events'
 import { Writable } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { handleReplayRoute, ReplayBuildGate, ReplayReadLimiter } from '../../replay-routes.ts'
+import type { ReplayPackageStore } from '../replay-package/package-store.ts'
 import type { ReplayStore } from '../replay-store.ts'
 
 import { createTestDatabase } from '../../__tests__/_helpers/postgres'
@@ -168,6 +169,7 @@ describe('public replay routes', () => {
 
   const routeOptions = (overrides: Partial<Parameters<typeof handleReplayRoute>[3]> = {}) => ({
     resources,
+    packages: {} as ReplayPackageStore,
     limiter: new ReplayReadLimiter(),
     segmentLimiter: new ReplayReadLimiter(),
     gate: new ReplayBuildGate(),

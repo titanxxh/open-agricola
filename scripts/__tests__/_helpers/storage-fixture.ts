@@ -42,7 +42,7 @@ export async function storageFixture() {
     const room: Room = { id: 'recorded', session: new GameSession(42, undefined, { playerCount: 2, enableParentCards: false }), players: [], seatOwners: [], maxPlayers: 2, version: 0, status: 'playing' }
     for (const player of room.session.state.players) { player.minorHand = ['__test_placeholder__']; player.occupationHand = ['__test_placeholder__'] }
     releases.push(() => committer.shutdown(), () => room.session.dispose())
-    committer.lockNewRoom(room)
+    await committer.lockNewRoom(room)
     const prepared = await committer.prepareRoom(room, { missingPrefix: false })
     if (prepared.kind !== 'committed') throw new Error(`Fixture initial commit failed: ${JSON.stringify(prepared)}`)
     for (const spaceId of ['forest', null, 'clay-pit']) {

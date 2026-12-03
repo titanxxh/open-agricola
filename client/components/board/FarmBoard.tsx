@@ -16,6 +16,7 @@ import type {
 } from '../../../shared/contract/types'
 import { formatResources } from '../../utils/format'
 import { getPlayerDisplayName } from '../../utils/player-name'
+import { cardInfoboxText } from '../../../shared/projections/card-infobox'
 import { emptyResources } from '../../../shared/contract/state-constants'
 import type { ParentCardId } from '../../../shared/parents'
 import type {
@@ -78,6 +79,7 @@ type PlayedCardDisplay = {
   rawId: string
   cardType: CardType
   infobox?: string
+  infoboxParts?: CardStatePresentation['infoboxParts']
   displayCounters: Record<string, number>
   resourceStats?: CardResourceStats
   stack: string[]
@@ -1893,7 +1895,8 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
                 locale={locale}
                 rawId={rawId}
                 cardType={cardType}
-                cardInfobox={card.infobox}
+                cardInfobox={cardInfoboxText(card, Object.fromEntries(players.map((player, index) =>
+                  [player.id, getPlayerDisplayName(locale, player.name, index, player.nameIsDefault)])))}
                 devMode={devMode}
                 futureEntries={futureEntries}
                 displayCounters={card.displayCounters}

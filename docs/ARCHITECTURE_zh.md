@@ -27,6 +27,7 @@
 | `shared/domain/` | [domain](architecture/domain_zh.md) | `PlayerBoard`、农场、动物、计分、大改良供应 |
 | `shared/draft/`、`shared/custom-code/`、游戏变体、`i18n`、`utils` | [shared-other](architecture/shared-other_zh.md) | 异步轮抽、游戏变体、工坊准入、本地化、工具函数 |
 | `server/` | [server](architecture/server_zh.md) | 连接、Room、Durable Room Commit、Replay、Bug Report、工坊后端、持久化、运维 |
+| 回放生成、读取接口与 Viewer | [replay-package](architecture/replay-package_zh.md) | 已结束对局的公开回放包 |
 | `operations/` | [服务端部署边界](architecture/server_zh.md#部署回滚与可观测性) | 独立监控部署和受限账户聚合 |
 | `client/` | [client](architecture/client_zh.md) | Bundle、传输与同步状态、视图、Replay Viewer、Bug Report |
 | `shared/scan-cards/`、`client/components/scan-cards/` | [scan-cards](architecture/scan-cards.md)（仅英文） | 扫描扩展卡牌面：记录、由部件拼成的框体模板、新增卡牌 |

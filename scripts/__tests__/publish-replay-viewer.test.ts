@@ -2,6 +2,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   rmSync,
   unlinkSync,
   writeFileSync,
@@ -37,6 +38,8 @@ describe('publishReplayViewer', () => {
     const first = publishReplayViewer(target, createStaging(root))
 
     expect(loadReplayViewerBuild(target, first.buildId)).not.toBeNull()
+    const manifest = JSON.parse(readFileSync(join(target, first.buildId, 'manifest.json'), 'utf8'))
+    expect(manifest.replayPackageVersion).toBe(1)
     expect(readdirSync(target)).toEqual([first.buildId])
 
     const second = publishReplayViewer(target, createStaging(root))

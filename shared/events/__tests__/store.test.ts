@@ -44,6 +44,18 @@ const makeEvent = (overrides?: Partial<GameEvent>): GameEvent => ({
 } as GameEvent)
 
 describe('EventStore', () => {
+  it.each([
+    ['adds the trigger of an event to the one its action set', { infoboxParts: [{ playerId: 'p2' }] }, { phase: 'harvest', infoboxParts: [{ playerId: 'p2' }] }],
+    ['lets the event win where both set a field', { phase: 'work' }, { phase: 'work' }],
+    ['uses the trigger its action set when the event has none', undefined, { phase: 'harvest' }],
+  ])('%s', (_rule, trigger, expected) => {
+    const store = new EventStore()
+    store.beginTransaction()
+    const frame = store.beginFrame({ trigger: { phase: 'harvest' } })
+    frame.sink.emit({ type: 'card.infoboxChanged', cardId: 'C115_Sower', text: '', targetPlayerId: 'p1', ...(trigger ? { trigger } : {}) })
+    expect(frame.complete(makeState())[0]!.trigger).toEqual(expected)
+  })
+
   it('completes leaf frames into transaction events without appending state', () => {
     const state = makeState()
     const store = new EventStore()

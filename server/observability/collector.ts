@@ -73,6 +73,8 @@ export function createCollector(db: PostgresDatabase, role: 'app' | 'ingress', r
           UNION ALL SELECT 'games_completed_24h',count(*)::text FROM game_results WHERE finished_at>$1-86400000
           UNION ALL SELECT 'reports_backlog',count(*)::text FROM bug_reports WHERE status IN ('queued','retry','reconcile')
           UNION ALL SELECT 'reports_oldest_age_seconds',coalesce(($1-min(created_at))/1000,0)::text FROM bug_reports WHERE status IN ('queued','retry','reconcile')
+          UNION ALL SELECT 'replay_packages_failed',count(*)::text FROM replay_package_jobs j JOIN game_contexts c USING(room_id) WHERE j.status='failed' AND c.replay_status='available'
+          UNION ALL SELECT 'replay_packages_oldest_wait_seconds',greatest(coalesce(($1-min(j.available_at))/1000,0),0)::text FROM replay_package_jobs j JOIN game_contexts c USING(room_id) WHERE j.status='queued' AND c.replay_status='available'
           UNION ALL SELECT 'deletions_backlog',count(*)::text FROM account_deletion_requests
           UNION ALL SELECT 'revocations_backlog',count(*)::text FROM github_grant_revocations
           UNION ALL SELECT 'objects_stored_bytes',coalesce(sum(size_bytes),0)::text FROM stored_objects WHERE state='ready'

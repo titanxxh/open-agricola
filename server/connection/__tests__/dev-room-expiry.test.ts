@@ -84,3 +84,10 @@ it('allocates a fresh permanent game after an explicit development reset without
   expect(await persistence.loadReplayHead('dev2')).toBeNull()
   expect(await recording.gameContextStore.lifecycle('dev2')).toBe('expired')
 })
+
+it.each([[1, 1], [undefined, null]])('locks the package version that the configured Viewer Build reads (%s)', async (viewer, locked) => {
+  await recording.close(); recording = await recordingResources(db, viewer)
+  await start()
+  expect(await db.prepare("SELECT viewer_build_id, package_version FROM game_replays WHERE room_id = 'dev2'").get())
+    .toEqual({ viewer_build_id: recording.replay.viewerBuildId, package_version: locked })
+})

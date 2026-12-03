@@ -167,7 +167,7 @@ export const runRoomWorkload = async (workload: RoomWorkload, options: {
     })),
     maxPlayers: workload.players, status: 'playing', version: 0, startedAt: 1, createdBy: 'u0',
   }
-  committer.lockNewRoom(room)
+  await committer.lockNewRoom(room)
   const latencies: number[] = []
   const ruleSamples: number[] = []
   const classifications: string[] = []

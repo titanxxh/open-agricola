@@ -24,6 +24,8 @@ export type StorageArchive = {
   database: { sha256: string; size: number; format?: 'directory'; files?: DumpFile[] }; objects: ArchivedObject[]
 }
 export type DatabaseDumpFormat = 'custom' | 'directory'
+/** Derived data: a restore queues Replay packages again from the archived steps (ADR 0060). */
+const EXCLUDED_TABLE_DATA = ['replay_packages', 'replay_package_segments']
 const DUMP_FILE = /^(?:toc\.dat|[0-9]+\.dat)$/
 
 /** One digest over the sorted file list binds a directory dump as a whole. */
@@ -152,6 +154,7 @@ export async function exportStorageArchive(request: ArchiveExport): Promise<Stor
     const args = directory
       ? ['--format=directory', '--compress=0', '--no-owner', '--no-acl', `--schema=${schema}`, '--file=/archive/database']
       : ['--format=custom', '--no-owner', '--no-acl', `--schema=${schema}`, '--file=/archive/database.dump']
+    args.push(...EXCLUDED_TABLE_DATA.map(table => `--exclude-table-data=${schema}.${table}`))
     if (view.kind === 'online') args.push(`--snapshot=${view.snapshotId}`)
     await pgTool('pg_dump', connectionString, root, args, signal, request.deadlineEpochMs)
     if (directory) {

@@ -39,6 +39,8 @@ export async function cleanExpiredSessions(db = getDb()): Promise<void> {
     ;(await db.prepare('DELETE FROM password_reset_tokens WHERE expires_at < ?').run(now))
     ;(await db.prepare('DELETE FROM bug_report_attempts WHERE expires_at < ?').run(now))
     await expireReplayArchives(db, now)
+    // Bug evidence can keep the header, so the package does not always go with it.
+    await db.prepare(`DELETE FROM replay_package_jobs WHERE room_id IN (${RETIRED_REPLAY_CONTEXTS})`).run()
     ;(await db.prepare(`
       DELETE FROM game_replay_steps
       WHERE room_id IN (${RETIRED_REPLAY_CONTEXTS})

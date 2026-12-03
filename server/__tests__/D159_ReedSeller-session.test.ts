@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { markAllWorkersUsed } from '../../shared/domain/player'
 import { rehydrateState, serializeSessionSnapshot } from '../../shared/session/serialization'
+import { cardInfoboxText, eventInfoboxText } from '../../shared/projections/card-infobox'
+import { resolveLogPlayerNames } from '../../shared/events/log-player-names'
+import { createWorkSession } from './_helpers/session-fixtures'
 import { requireActiveCardRegistry } from '../../shared/cards/active-registry'
 
 const CARD_ID = 'D159_ReedSeller'
@@ -301,5 +304,153 @@ describe('D159 Reed Seller', () => {
     expect(response.state.players[0]!.cardStates[CARD_ID]?.extraData?.sale).toBeUndefined()
     expect(response.state.log.some((entry) => JSON.stringify(entry.params).includes(CARD_ID))).toBe(true)
     expect(session.takeAnytimeAction(0, SALE).ok).toBe(true)
+  })
+})
+
+describe('D159 Reed Seller structured hint', () => {
+  const NAMES = ['小明', '小红', '小刚']
+  const names = { p1: '小明', p2: '小红', p3: '小刚' }
+  const BOUGHT = [{ playerId: 'p2' }, { text: ': 2 <FOOD>' }]
+  const setupSale = (playerCount = 2, hayloft = false) => createWorkSession({
+    options: { playerCount, playerNames: NAMES.slice(0, playerCount) },
+    configure: (state) => {
+      const [seller, ...buyers] = state.players
+      for (const player of state.players) {
+        player.minorHand = ['__test_placeholder__']
+        player.occupationHand = ['__test_placeholder__']
+        player.cardStates = {}
+      }
+      seller!.occupationPlayed = [CARD_ID]
+      Object.assign(seller!.resources, { reed: 1, food: 0 })
+      for (const buyer of buyers) Object.assign(buyer.resources, { reed: 0, food: 2 })
+      if (hayloft) {
+        seller!.minorPlayed = ['B021_HayloftBarn']
+        seller!.cardStates = { B021_HayloftBarn: { infobox: '4 Food', extraData: { foodCount: 4 } } }
+      }
+    },
+  })
+  const presentation = (session: GameSession) => session.buildSyncPayload(session.getState(), ['p1']).state.players[0]!.cardStatePresentation
+  const hint = (session: GameSession) => {
+    const { infobox, infoboxParts } = presentation(session)[CARD_ID] ?? {}
+    return { infobox, infoboxParts }
+  }
+  const CLEARED = { infobox: '', infoboxParts: undefined }
+  const infoboxEvents = (response: SessionResponse) => response.state.events.flatMap((event) => event.type === 'card.infoboxChanged' ? [event] : [])
+  const infoboxLog = (response: SessionResponse) => response.state.log.filter((entry) => entry.key === 'log.cardInfoboxChanged')
+  const shownLog = (response: SessionResponse) => infoboxLog(response).map((entry) => resolveLogPlayerNames(entry, names).params!.text)
+  const goods = (response: SessionResponse) => response.state.players.map(({ resources }) => [resources.reed, resources.food])
+  const points = (response: SessionResponse) => response.scores!.map(({ total }) => total)
+  const expectNoNames = (value: unknown) => {
+    for (const name of NAMES) expect(JSON.stringify(value)).not.toContain(name)
+  }
+  const saveOf = (session: GameSession) => JSON.parse(JSON.stringify(serializeSessionSnapshot(session.state, session)))
+
+  it('records a two-player purchase by player id, shows the name, and clears the hint', () => {
+    const session = setupSale()
+    const before = points(session.getState())
+    let response = session.takeAnytimeAction(0, SALE)
+    expect(response.ok, response.error).toBe(true)
+    response = confirmSwitches(session, response)
+    expect(response.interaction).toMatchObject({ stateId: 'wait', playerIndex: 1, sourceCard: CARD_ID })
+    expect(hint(session)).toEqual(CLEARED)
+    expect([infoboxEvents(response), infoboxLog(response)]).toEqual([[], []])
+    expect(goods(response)).toEqual([[1, 0], [0, 2]])
+    expect(points(response)).toEqual(before)
+
+    response = confirmSwitches(session, session.resolveChoice(1, 'buy'))
+    expect(response.ok, response.error).toBe(true)
+    expect(response.interaction).toMatchObject({ stateId: 'idle' })
+    const [event] = infoboxEvents(response)
+    expect(event).toMatchObject({ text: '', targetPlayerId: 'p1', trigger: { infoboxParts: BOUGHT } })
+    expect(infoboxLog(response).map(({ params }) => params)).toEqual([{ cardId: CARD_ID, text: '', textParts: BOUGHT }])
+    expect(shownLog(response)).toEqual(['小红: 2 <FOOD>'])
+    expect(goods(response)).toEqual([[0, 2], [1, 0]])
+    expect(hint(session)).toEqual(CLEARED)
+    expect(session.state.players[0]!.cardStates[CARD_ID]).not.toHaveProperty('infoboxParts')
+    expect(points(response)).toEqual(before)
+    const saved = saveOf(session)
+    expectNoNames([saved.state.players[0].cardStates, saved.state.events, infoboxLog(response)])
+  })
+
+  it('shows answers on the card while the sale waits for another player', () => {
+    const session = setupSale(3)
+    let response = answer(session, session.takeAnytimeAction(0, SALE), 1, 'buy')
+    expect(hint(session)).toEqual({ infobox: undefined, infoboxParts: BOUGHT })
+    expect(cardInfoboxText(hint(session), names)).toBe('小红: 2 <FOOD>')
+    const saved = saveOf(session)
+    expectNoNames([saved.state.players[0].cardStates, saved.frame.players[0].cardStatePresentation, saved.state.events, infoboxLog(response)])
+    response = answer(session, response, 2, 'buy')
+    expect(cardInfoboxText(hint(session), names)).toBe('小红: 2 <FOOD>; 小刚: 2 <FOOD>')
+    response = confirmSwitches(session, response)
+    expect(response.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0 })
+    response = session.resolveChoice(0, 'p3')
+    expect(response.ok, response.error).toBe(true)
+    expect(goods(response)).toEqual([[0, 2], [0, 2], [1, 0]])
+    expect(hint(session)).toEqual(CLEARED)
+    expect(shownLog(response).sort()).toEqual(['小红: 2 <FOOD>', '小红: 2 <FOOD>; 小刚: 2 <FOOD>'])
+  })
+
+  it('shows a refusal and pays the seller from the supply', () => {
+    const session = setupSale()
+    const before = points(session.getState())
+    confirmSwitches(session, session.takeAnytimeAction(0, SALE))
+    const response = confirmSwitches(session, session.resolveChoice(1, 'decline'))
+    expect(response.interaction).toMatchObject({ stateId: 'idle' })
+    expect(shownLog(response)).toEqual(['小红: —'])
+    expect(goods(response)).toEqual([[0, 3], [0, 2]])
+    expect(hint(session)).toEqual(CLEARED)
+    expect(points(response)).toEqual(before)
+  })
+
+  it('restores the hint on undo and after saving in the middle of a sale', () => {
+    let session = setupSale(3)
+    answer(session, session.takeAnytimeAction(0, SALE), 1, 'buy')
+    session = new GameSession(rehydrateState(saveOf(session)))
+    let response = session.getState()
+    expect(hint(session)).toEqual({ infobox: undefined, infoboxParts: BOUGHT })
+    expect(infoboxEvents(response)).toHaveLength(1)
+    expect(shownLog(response)).toEqual(['小红: 2 <FOOD>'])
+    for (let step = 0; step < 3 && infoboxEvents(response).length > 0; step++) {
+      response = session.undoStep()
+      expect(response.ok, response.error).toBe(true)
+    }
+    expect(response.interaction).toMatchObject({ stateId: 'wait', playerIndex: 1, sourceCard: CARD_ID })
+    expect(hint(session)).toEqual(CLEARED)
+    expect([infoboxEvents(response), infoboxLog(response)]).toEqual([[], []])
+    expect(response.state.publicEventArchive.at(-1)).toMatchObject({ type: 'publicEvents.canceled' })
+    expectNoNames(response.state.publicEventArchive)
+    response = answer(session, response, 1, 'decline')
+    expect(cardInfoboxText(hint(session), names)).toBe('小红: —')
+    response = confirmSwitches(session, answer(session, response, 2, 'buy'))
+    expect(goods(response)).toEqual([[0, 2], [0, 2], [1, 0]])
+  })
+
+  it('continues a retained sale that stored its hint as plain text', () => {
+    const saving = setupSale(3)
+    answer(saving, saving.takeAnytimeAction(0, SALE), 1, 'buy')
+    const saved = saveOf(saving)
+    const plain = '小红: 2 <FOOD>'
+    saved.state.players[0].cardStates[CARD_ID].infobox = plain
+    delete saved.state.players[0].cardStates[CARD_ID].infoboxParts
+    for (const event of saved.state.events) if (event.type === 'card.infoboxChanged') { event.text = plain; delete event.trigger }
+    const session = new GameSession(rehydrateState(saved))
+    expect(hint(session)).toEqual({ infobox: plain, infoboxParts: undefined })
+    let response = answer(session, session.getState(), 2, 'decline')
+    expect(infoboxEvents(response).map((event) => eventInfoboxText(event, names)).sort())
+      .toEqual([plain, '小红: 2 <FOOD>; 小刚: —'])
+    response = confirmSwitches(session, response)
+    expect(goods(response)).toEqual([[0, 2], [1, 0], [0, 2]])
+    expect(hint(session)).toEqual(CLEARED)
+  })
+
+  it('leaves plain text on other cards alone', () => {
+    const session = setupSale(3, true)
+    const hayloft = () => session.state.players[0]!.cardStates.B021_HayloftBarn
+    const before = structuredClone(hayloft())
+    const response = answer(session, session.takeAnytimeAction(0, SALE), 1, 'decline')
+    expect(response.ok, response.error).toBe(true)
+    expect(hayloft()).toEqual(before)
+    expect(presentation(session).B021_HayloftBarn).toMatchObject({ infobox: '4 Food' })
+    expect(presentation(session).B021_HayloftBarn).not.toHaveProperty('infoboxParts')
   })
 })

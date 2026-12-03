@@ -1,3 +1,4 @@
+import type { CardInfoboxPart } from './card-state'
 import type { FieldCrop } from './field-crops'
 import type { AnytimeTurnAffiliation } from './anytime-activation'
 import type { SeasonalGrant } from './seasonal-grant'
@@ -37,6 +38,8 @@ export type GameEventBase<T extends string> = {
     phase?: string
     actionId?: string
     cardId?: string
+    /** Only on `card.infoboxChanged`. v0.13 event guards reject new top-level fields, so it stays here. */
+    infoboxParts?: CardInfoboxPart[]
   }
 }
 

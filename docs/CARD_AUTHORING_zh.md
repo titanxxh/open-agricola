@@ -11,7 +11,7 @@
 每张卡都遵守下面每一条规则。交付一张卡之前逐条核对，评审一张卡时再核对一遍。每条规则写的是卡该怎么做；链接指向定义该机制的 module 文档或 ADR，列出的卡是代码范例。
 
 - **Closure（闭环）。** 卡符合 §1 的可行性定义：一个闭环的文件，不改核心路径，不新增 hook 点、phase、action 或引擎节点。它通过能力和带类型的 metadata 访问其他卡。见 [cards：边界](architecture/cards_zh.md#命名能力与边界)。门禁：`pnpm run check:card-impl-boundaries` 拒绝卡读取另一张卡的 ID，`pnpm run check:card-state-boundaries` 拒绝核心代码读取单张卡的状态。
-- **Local state（局部状态）。** 计数器、标记和 flag 持久化在 `player.cardStates[cardId]`，在 `presentation` 声明公开之前都是内部状态。公开的计数器 key 不是资源时，语言源里要有 `ui.cardCounters.<key>` 标签。见 [cards：局部状态](architecture/cards_zh.md#cardstates-中的局部状态)。门禁：`client/components/board/__tests__/card-counter-label.test.ts`。
+- **Local state（局部状态）。** 计数器、标记和 flag 持久化在 `player.cardStates[cardId]`，在 `presentation` 声明公开之前都是内部状态。公开的计数器 key 不是资源时，语言源里要有 `ui.cardCounters.<key>` 标签。见 [cards：局部状态](architecture/cards_zh.md#cardstates-中的局部状态)。卡上的文字不存玩家名字，用 infobox parts 存玩家 id（§4）。门禁：`client/components/board/__tests__/card-counter-label.test.ts`。
 - **Purity（纯度）。** listener handler 读取状态，返回 flow、成本或选项。每一次修改，包括写卡自己的状态，都是一个返回的 leaf。见 [hooks：listener 纯度](architecture/hooks_zh.md#listener-纯度)。门禁：每个测试 project 里的 listener 纯度守卫。
 - **Timing（时机）。** 订阅和 phase 按卡面文字，照 §3 的表格选择（[ADR 0033](adr/0033-card-listener-timing-follows-project-semantics.md)）。阶段效果按 §4.3 选卡面时机对应的 hook，写法相同的卡挂同一个 hook（[ADR 0055](adr/0055-same-timing-sources-resolve-by-a-seat-setting.md)）。门禁：`shared/cards/__tests__/printed-timing-hooks.test.ts`。
 - **Admission（准入）。** 提供选项之前，卡检查自己能控制的东西：卡面前提，以及现在必须可用的目标，例如已翻开的行动格或能够开始的授予行动（`CWM061_BackDoor`），还有卡自己的费用，用 `reserve` 传入，让目标按付费之后的资源判断（`CWM023_ForestFarmer`、`C150_ParrotBreeder`）。打出即生效的必选效果在 `prerequisiteCheck` 里检查目标，因为到 `onBuy` 时卡已提交并传走；`prerequisiteCheck` 拿不到 `actionHooks`，所以用不依赖 hook 的 domain 校验器判断几何与库存，例如用 `helpers/one-space-fence.ts` 的 `canFenceOneNewSpace` 判断能否圈出一格新的单格牧场（`CWM099_PigWallow`、`B002_MiniPasture`）。卡上存放的栅栏只有在该卡以 `fallbackFenceSupply` 提供给主人圈地时才计入（`E074_AshTrees`）；卡扣下（`CWM021_FenceDealer`）或已送出（`CFL060_VirtuousHero`）的栅栏不计入。校验器判断不了的来源，例如围篱的木头，一律放行：若实际没有可行方案，授予的步骤会阻塞，直到撤销。后续的宿主步骤归引擎管，引擎只检查当前一步：玩家已接受的选择让后面某个必选步骤付不起时，Session 显示 `engine-blocked`，直到 `undoStep` / `undoAction`（`D014_HammerCrusher`、`CWM042_Remodeler`）。见 [hooks：当前步骤准入](architecture/hooks_zh.md#当前步骤准入与-blocked-恢复)、[ADR 0015](adr/0015-provisional-cross-player-continuation-resolution.md)，以及 [cards：helper](architecture/cards_zh.md#sharedcardshelpers-中的-helper) 里的 `reserved-resources.ts`。
@@ -339,7 +339,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 | 卡改变了动物可以待的地方之后重新安置动物 | `reorganize` leaf | `CWM074_Donkey`、`E083_ShepherdsWhistle` |
 | 一张烹饪类改良 | `meta.isCookery: true` 加 `exchanges` | `A060_OrientalFireplace` |
 | 卡上或农场上的公开标记 | `presentation`；需要计算的标记用 `effect.getStatePresentation` | `CWM050_TapestryWeaver` |
-| 显示在卡上的文字 | `set-infobox` 的 `special-effect` leaf | `A173_ClayThief` |
+| 显示在卡上的文字 | `set-infobox` 的 `special-effect` leaf；要写玩家名字时传 `{ text }` / `{ playerId }` parts，不写 `player.name` | `A173_ClayThief`、`D159_ReedSeller` |
 | 卡自己的状态变化，而没有标准 leaf 能表达 | 卡牌私有行动：`shared/actions/helpers/ad-hoc-action-registry.ts` 里的 `registerAdHocAction`，id 以 `card_` 开头；资源仍然通过标准 leaf 移动（[actions：effect 与内部行动](architecture/actions_zh.md#effect-与内部行动)） | `A040_PottersYard`、`E073_Scythe` |
 
 ## 5. Session 测试

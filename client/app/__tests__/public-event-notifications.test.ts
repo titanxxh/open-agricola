@@ -203,6 +203,14 @@ describe('public event notifications', () => {
     ])
   })
 
+  it('fills current player names into a card note that names players', () => {
+    const event: GameEvent = {
+      ...base, type: 'card.infoboxChanged', cardId: 'D159_ReedSeller', text: '', targetPlayerId: 'p1',
+      trigger: { infoboxParts: [{ playerId: 'p2' }, { text: ': —' }] },
+    }
+    expect(collectPublicEventFeedback([event], 'en', '', { p2: '小红' }).notifications[0]!.message).toContain('小红: —')
+  })
+
   it('maps selected card, future, and worker events to public notifications', () => {
     const events: GameEvent[] = [
       { ...base, type: 'card.infoboxChanged', cardId: 'B021_HayloftBarn', text: '+2 food', targetPlayerId: 'p1' },

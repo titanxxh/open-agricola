@@ -83,6 +83,7 @@ export type FarmBoardProjectionPlayedCardDisplay = {
   rawId: string
   cardType: FarmBoardProjectionCardType
   infobox?: string
+  infoboxParts?: CardStatePresentation['infoboxParts']
   displayCounters: Record<string, number>
   resourceStats?: CardResourceStats
   stack: string[]
@@ -250,6 +251,7 @@ const buildPlayedCardDisplays = (
       rawId,
       cardType,
       infobox: facts?.infobox,
+      ...(facts?.infoboxParts ? { infoboxParts: facts.infoboxParts } : {}),
       displayCounters: facts?.counters ?? {},
       resourceStats: facts?.resourceStats,
       stack: facts?.stack ?? [],

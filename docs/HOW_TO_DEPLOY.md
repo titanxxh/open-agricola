@@ -544,6 +544,29 @@ Completed Replays keep their recorded Frames, hashes and frozen Viewer Builds; h
 
 The direct Beta-business move in [#1661](https://github.com/titanxxh/open-agricola/issues/1661) excludes old Team, Multihand and cooperation saves from this transition. Main removes those business paths; it adds no old-Beta drain, inventory gate, migration or participant compensation. This exception does not weaken ordinary retained-game recovery or authorize production data changes. Executed migrations 034/035 and immutable historical Replay/Viewer artifacts remain historical records. Pre reconstructs the business as forward feature changes on the cleaned main baseline; reversing the entire cleanup would overwrite formal identity, entry and operations infrastructure.
 
+### Roll back or stop a release with Replay packages
+
+Migration 054 only adds columns, tables and one trigger ([ADR 0060](adr/0060-ended-games-get-one-static-public-replay-package.md)), so the previous release (`9d2356647`) runs on the migrated database. Do not remove the migration. #2136 tested the whole round trip with real PostgreSQL and two application processes, after both a normal stop and a hard kill during generation.
+
+| After the rollback | After upgrading again |
+|---|---|
+| Games in progress continue, including those the newer release opened | Continue to their end and get a package |
+| Waiting Rooms of the newer release start; a trigger keeps their package version | Get a package when they end |
+| Games that end are recorded, but no package job is queued | Missing jobs are queued within a few seconds of the start |
+| Replays of games with a package version cannot open: the old backend has no package route. Say so before rolling back | Open again, unless the seven days have passed or they were taken down |
+| A queued or running job waits | Continues. A running one starts again after 60 seconds without a heartbeat, using one attempt |
+| Expiry and takedown work. If Bug Report evidence keeps the archive, unread package rows can stay | The first hourly sweep deletes those rows |
+| Rooms opened by the old release use v1 | Stay v1 |
+| Text of cards such as `D159_ReedSeller` is written with player names | Packages keep those names in that text, also after an account is deleted, until the Replay expires |
+
+- Stop the running release fully first. A normal stop returns a running job to the queue without using an attempt.
+- After a hard kill, wait 30 seconds until the instance leases expire. Until then, the other build refuses to start with `Stop the previous deployment generation before starting this build`.
+- After upgrading again, check that no job stays `queued`, `running` or `failed`:
+
+    ```sql
+    SELECT status, count(*) FROM replay_package_jobs GROUP BY status;
+    ```
+
 ### Supported browser and backend overlap
 
 HTTP game requests carry `X-Open-Agricola-Client-Capabilities`. Backends that do not allow this header in CORS preflight cannot serve the current Pages build, including ordinary HTTP sandbox requests. Deploy backend capability and CORS support before publishing Pages. Ordinary clients can omit capability declarations; empty or unknown declarations grant no additional behavior.
@@ -843,7 +866,7 @@ bash scripts/backup-storage.sh "manual-$(date -u +%Y%m%dT%H%M%SZ)"
 
 Stable daily and ordinary manual backups run online. They inspect the running application image and its resource-deletion protocol, then use that immutable protected-main image for capture and isolated restore validation. Deploy the complete generation supporting online backup before enabling these scripts. A legacy image or mixed generation fails backup without stopping or restarting applications.
 
-Capture protects resource bytes from physical collection, then fixes one PostgreSQL snapshot for both the native dump and object catalog. Game commands and uploads continue. Logical takedowns still deny access immediately, and current deletion facts take precedence during restoration. Objects created after the snapshot belong to a later backup. Pre-deployment callers pass `--already-stopped`; only the deployment caller owns that maintenance window.
+Capture protects resource bytes from physical collection, then fixes one PostgreSQL snapshot for both the native dump and object catalog. Game commands and uploads continue. Logical takedowns still deny access immediately, and current deletion facts take precedence during restoration. Objects created after the snapshot belong to a later backup. Every capture format keeps the Replay package tables and their jobs but leaves out the rows of `replay_packages` and `replay_package_segments`, because packages can be rebuilt from the archive (ADR 0060). Pre-deployment callers pass `--already-stopped`; only the deployment caller owns that maintenance window.
 
 One 30-minute budget covers capture, validation, packaging, offsite synchronization and bounded cleanup. Acquiring resource deletion protection waits at most 60 seconds. Timeout fails the attempt without a maintenance fallback or automatic immediate retry. Named tool containers have their own deadline supervisors, and subsequent backups reap expired tools and recorded scratch resources. Private scratch records under `backups/.backup-scratch-*.json` contain resource identities and deadlines, not credentials; retain them until cleanup succeeds.
 
@@ -874,7 +897,7 @@ docker compose -f docker-compose.prod.yml run --rm --no-deps app \
 docker compose -f docker-compose.prod.yml up -d --no-build --wait app caddy
 ```
 
-Restore merges current deletion facts before placing allowed historical objects, restores PostgreSQL, applies target migrations, and verifies Room-owned recovery, complete Replay chains, and resources. Restored routing leases are detached from the source's running processes; ownership epochs, game records and seats remain intact. A failed target must stay detached; preserve the source and resolve the error. Changing endpoints is not data migration and cannot replace export/restore/validation. Current single-host functionality makes no fault-timing or physical-host availability claim.
+Restore merges current deletion facts before placing allowed historical objects, restores PostgreSQL, applies target migrations, and verifies Room-owned recovery, complete Replay chains, and resources. Restored routing leases are detached from the source's running processes; ownership epochs, game records and seats remain intact. Replay packages are not in the backup: for games still public and within seven days of their end, restore queues finished jobs without a package and interrupted jobs again, and the application generates the packages after it starts. Jobs of removed or expired Replays are dropped; jobs that had already failed stay failed. Backups taken with an older image may still contain package rows. A failed target must stay detached; preserve the source and resolve the error. Changing endpoints is not data migration and cannot replace export/restore/validation. Current single-host functionality makes no fault-timing or physical-host availability claim.
 
 ### Remove a Replay
 
@@ -1021,6 +1044,8 @@ To enable email delivery, the owner installs `alertmanager/alertmanager.yml` und
 | `AgricolaTooFewOnlineInstances` | Fewer than two discovered application slots can be scraped for two minutes. No discovered targets counts as zero. |
 | `AgricolaDatabasePoolWaiting` | The pool on an application or ingress instance has waiters for one minute. |
 | `AgricolaEventLoopHighUtilization` | Event loop utilization on an application or ingress instance exceeds 90% for one minute. |
+| `AgricolaReplayPackageFailed` | A Replay still within its retention period is unavailable because its package failed all four attempts. Clears when the Replay expires or its job leaves `failed`. |
+| `AgricolaReplayPackageQueueDelayed` | A package that is due to start has waited for more than 15 minutes. Retry delays do not count. |
 | `AgricolaIngressChildProcessMismatch` | For two minutes, ingress reports more child process handles than there are scrapeable application slots. Check for a child that has lost its lease or stopped serving. |
 
 Run `promtool check rules operations/prometheus/alerts.yml` and `promtool test rules scripts/__tests__/fixtures/operations-alerts.test.yml` from the repository root with the Prometheus version pinned in the operations Compose file.

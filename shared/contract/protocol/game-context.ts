@@ -57,6 +57,8 @@ export type CompletedGameContextDescriptor = {
     missingPrefix: boolean
     schemaVersion: number
     viewerBuildId: string
+    /** Set when the game has a public Replay package; absent games use the v1 Replay. */
+    packageVersion?: number
   }
 }
 
@@ -91,6 +93,10 @@ export type GameContextErrorCode =
   | 'context_removed'
   | 'rate_limited'
   | 'replay_segment_unavailable'
+  /** The public Replay package is not built yet. */
+  | 'replay_preparing'
+  /** There is no public Replay package and none will be built. */
+  | 'replay_unavailable'
   | 'viewer_unavailable'
 
 export type GameContextError = {

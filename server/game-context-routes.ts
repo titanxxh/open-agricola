@@ -18,6 +18,7 @@ const errorStatus = (error: GameContextError): number => {
     case 'not_participant':
       return 403
     case 'unknown_context':
+    case 'replay_unavailable':
       return 404
     case 'anchor_mismatch':
     case 'context_changed':
@@ -28,6 +29,7 @@ const errorStatus = (error: GameContextError): number => {
     case 'rate_limited':
       return 429
     case 'replay_segment_unavailable':
+    case 'replay_preparing':
     case 'viewer_unavailable':
       return 503
   }

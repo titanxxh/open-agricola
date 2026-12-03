@@ -3,6 +3,7 @@ import type { GameEvent } from '../../shared/contract/events'
 import type { GameSyncPayload } from '../../shared/contract/protocol/game'
 import type { Resource } from '../../shared/contract/types'
 import { resourceKeyList } from '../../shared/contract/state-constants'
+import type { PlayerNames } from '../../shared/projections/card-infobox'
 import type { Locale } from '../../shared/i18n'
 import type {
   PublicEventFenceEdgeHighlightTarget,
@@ -59,9 +60,10 @@ export const clearReplayFeedback = (): ReplayFeedback => ({
 export const buildReplayFeedback = (
   entry: ReplayTimelineEntry | null,
   locale: Locale,
+  playerNames: PlayerNames = {},
 ): ReplayFeedback => {
   if (!entry?.event || !entry.replayable || entry.kind !== 'event') return clearReplayFeedback()
-  return collectPublicEventFeedback([entry.event], locale, `replay:${entry.key}`)
+  return collectPublicEventFeedback([entry.event], locale, `replay:${entry.key}`, playerNames)
 }
 
 export const hasPublicEventHighlights = (targets: PublicEventHighlightTargets): boolean =>
@@ -162,6 +164,7 @@ type UsePublicEventCuePresentationArgs = {
   replayFeedback: ReplayFeedback
   displayPlayerId: string
   scopeKey?: string
+  playerNames?: PlayerNames
 }
 
 export const usePublicEventCuePresentation = ({
@@ -170,6 +173,7 @@ export const usePublicEventCuePresentation = ({
   replayFeedback,
   displayPlayerId,
   scopeKey = '',
+  playerNames = {},
 }: UsePublicEventCuePresentationArgs) => {
   const publicEventNotificationBatchSeqRef = useRef(0)
   const publicEventNotificationTimersRef = useRef<number[]>([])
@@ -178,6 +182,9 @@ export const usePublicEventCuePresentation = ({
   const publicEventCardPassAnimationTimersRef = useRef<number[]>([])
   const occurrenceCursorRef = useRef<PublicEventOccurrenceCursor | null>(null)
   const scopeRef = useRef(scopeKey)
+  // A rename alone is not a new event, so it must not rerun the effect below.
+  const playerNamesRef = useRef(playerNames)
+  playerNamesRef.current = playerNames
   const [publicEventNotifications, setPublicEventNotifications] = useState<PublicEventNotification[]>([])
   const [publicEventHighlights, setPublicEventHighlights] = useState<PublicEventHighlightTargets>(() => emptyPublicEventHighlightTargets())
   const [publicEventResourceAnimations, setPublicEventResourceAnimations] = useState<PublicEventResourceAnimation[]>([])
@@ -220,6 +227,7 @@ export const usePublicEventCuePresentation = ({
       occurrenceCursorRef.current,
       locale,
       `public-batch-${publicEventNotificationBatchSeqRef.current}`,
+      playerNamesRef.current,
     )
     occurrenceCursorRef.current = batch.nextCursor
     if (hasPublicEventHighlights(batch.highlights)) {

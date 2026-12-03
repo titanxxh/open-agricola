@@ -83,7 +83,7 @@ describe('room retention lifecycle', () => {
       seatOwners: [{ userId: 'u1', playerIndex: 0 }, { userId: 'u2', playerIndex: 1 }],
       createdBy: 'u1', access: { kind: 'invited', invitedUserIds: ['u2'] }, owner: assigned.owner,
       ...(status === 'playing' ? { startedAt: Date.now() } : {}) }
-    committer.lockNewRoom(room)
+    await committer.lockNewRoom(room)
     await checkpoint.recordCreated(room)
     await committer.prepareRoom(room, { missingPrefix: false })
     await db.prepare('UPDATE room_ownership SET admission_until=0 WHERE room_id=?').run(id)
@@ -109,6 +109,20 @@ describe('room retention lifecycle', () => {
     expect(await new GameContextStore(db).ensureActiveExpiry(room.id, 'waiting', now + 1000)).toBe(now + 1000 + 5 * DAY)
     await contexts.clearActiveExpiry(room.id)
     expect(await contexts.ensureActiveExpiry(room.id, 'playing', now)).toBe(now + 9 * DAY)
+  })
+
+  it('loads a waiting room that has no lock while storage cannot be read', async () => {
+    const room = await createRoom('unlocked-waiting')
+    await db.prepare('UPDATE rooms SET replay_recording = NULL, replay_viewer_build_id = NULL, replay_game_build_id = NULL WHERE id = ?').run(room.id)
+    registry.delete(room.id)
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const offline = new RoomCommitter({ persistence, viewerBuildId: 'test-viewer', gameBuildId: 'test-build',
+      viewerBuildExists: () => { throw new Error('storage offline') } })
+    const loaded = await new RoomAuthority(directory, 'retention-worker', registry, persistence, checkpoint, offline, contexts).load(room.id)
+    expect(loaded).toMatchObject({ id: room.id, status: 'waiting' })
+    expect(offline.isBlocked(room.id)).toBe(false)
+    sessions.add(loaded!.session)
+    offline.shutdown()
   })
 
   it('preserves an existing deadline and expires a loaded room from that deadline', async () => {

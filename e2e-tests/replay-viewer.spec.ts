@@ -1,7 +1,7 @@
 // @covers replay-viewer/src/
 import { browserRequestHeaders } from './fixtures'
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type APIRequestContext } from '@playwright/test'
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 
 const backend = process.env.BACKEND_URL ?? 'http://localhost:5175'
 
@@ -11,8 +11,8 @@ test.beforeEach(async ({ page }) => {
   })
 })
 
-const createReplay = async (request: APIRequestContext) => {
-  const response = await request.post(`${backend}/api/test/replays/completed`, { headers: browserRequestHeaders() })
+const createReplay = async (request: APIRequestContext, replay = 'ready') => {
+  const response = await request.post(`${backend}/api/test/replays/completed?replay=${replay}`, { headers: browserRequestHeaders() })
   expect(response.status()).toBe(201)
   return await response.json() as {
     roomId: string
@@ -22,7 +22,7 @@ const createReplay = async (request: APIRequestContext) => {
 
 for (const recordReplay of [true, false]) {
   test(`completed results localize generated names and preserve account names (replay=${recordReplay})`, async ({ page, request }) => {
-    const response = await request.post(`${backend}/api/test/replays/completed?defaultNames=1&recordReplay=${recordReplay ? 1 : 0}`, { headers: browserRequestHeaders() })
+    const response = await request.post(`${backend}/api/test/replays/completed?defaultNames=1&replay=${recordReplay ? 'ready' : 'none'}`, { headers: browserRequestHeaders() })
     expect(response.status()).toBe(201)
     const { roomId } = await response.json() as { roomId: string }
     await page.goto(`/?room=${roomId}`, { waitUntil: 'domcontentloaded' })
@@ -105,15 +105,6 @@ test('anonymous completed replay supports perspectives, playback, layout, and an
     page.url(),
   ).search).toBe('')
 
-  const anchor = await request.get(
-    `${backend}/api/v1/replays/${fixture.roomId}/anchors/0?frame=${fixture.firstStepHash}`,
-  )
-  expect(anchor.status()).toBe(200)
-  const mismatch = await request.get(
-    `${backend}/api/v1/replays/${fixture.roomId}/anchors/0?frame=${'0'.repeat(64)}`,
-  )
-  expect(mismatch.status()).toBe(409)
-
   await page.goto(
     `/?room=${fixture.roomId}&step=0&frame=${fixture.firstStepHash}`,
   )
@@ -121,11 +112,174 @@ test('anonymous completed replay supports perspectives, playback, layout, and an
   await page.goto(
     `/?room=${fixture.roomId}&step=0&frame=${'0'.repeat(64)}`,
   )
-  await expect(page.getByRole('alert')).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveText('This link does not match the replay.')
   await expect(page.locator('iframe')).toHaveCount(0)
   await page.getByRole('link', { name: 'Back to Lobby' }).click()
   await expect(page.locator('#username')).toBeVisible()
   expect(new URL(page.url()).searchParams.has('context')).toBe(false)
+})
+
+const replayRequests = (page: Page) => {
+  const paths: string[] = []
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname
+    if (path.includes('/api/v1/replays/')) paths.push(path.replace(/^.*\/api\/v1\/replays\/[^/]+/, ''))
+  })
+  return paths
+}
+
+test('a package replay plays, jumps and shares links without the v1 interface @webkit', async ({ page, request }) => {
+  const { roomId, firstStepHash } = await createReplay(request)
+  const paths = replayRequests(page)
+  await page.goto(`/?room=${roomId}&perspective=p1&layout=timeline&step=0&frame=${firstStepHash}`)
+  const replay = page.frameLocator('iframe')
+  const position = replay.locator('.replay-transport output')
+  await expect(replay.locator('[data-hand-anchor="p1"] .player-card-inner')).toHaveCount(14)
+  await expect(replay.locator('button[data-player="p2"]')).toContainText('Bob')
+
+  await replay.getByRole('button', { name: 'Next' }).click()
+  await expect(position).toHaveText('1 / 2')
+  await replay.getByRole('button', { name: 'Previous' }).click()
+  await expect(position).toHaveText('0 / 2')
+  await replay.getByRole('slider', { name: 'Step' }).fill('1')
+  await expect(position).toHaveText('1 / 2')
+  await replay.locator('.replay-header select').selectOption('p2')
+  await replay.locator('button[data-player="p1"]').click()
+  await expect(replay.locator('[data-hand-anchor="p1"]')).toHaveCount(0)
+  await replay.locator('.replay-header select').selectOption('open')
+  await replay.locator('button[data-player="p1"]').click()
+  await expect(replay.locator('[data-hand-anchor="p1"] .player-card-inner')).toHaveCount(14)
+  await expect.poll(() => new URL(page.url()).searchParams.get('step')).toBe('1')
+  const shared = page.url()
+  await replay.locator('.replay-play').click()
+  await expect(position).toHaveText('2 / 2')
+  await expect(replay.getByText('Scoring Pad')).toBeVisible()
+
+  await page.goto('about:blank')
+  await page.goto(shared)
+  await expect(position).toHaveText('1 / 2')
+  expect(new Set(paths.map((path) => path.replace(/[a-f0-9]{64}$/, ':hash'))))
+    .toEqual(new Set(['/package/manifest', '/package/segments/0/:hash']))
+
+  await page.goto(`/?room=${roomId}&step=1&frame=${firstStepHash}`)
+  await expect(page.getByRole('alert')).toHaveText('This link does not match the replay.')
+  expect(paths.some((path) => path.includes('/anchors/'))).toBe(false)
+})
+
+test('a replay that is still prepared opens by itself @webkit', async ({ page, request }) => {
+  const [preparing, ready] = [await createReplay(request, 'preparing'), await createReplay(request)]
+  const manifestPath = (roomId: string) => `/api/v1/replays/${roomId}/package/manifest`
+  let finished = false
+  // The server's real answers for an unfinished job, then for a finished one.
+  await page.route(`**${manifestPath(ready.roomId)}`, async (route) => {
+    if (finished) return route.fallback()
+    const response = await route.fetch({ url: `${backend}${manifestPath(preparing.roomId)}` })
+    expect(response.status()).toBe(503)
+    expect(response.headers()['retry-after']).toBe('10')
+    await route.fulfill({ response, headers: { ...response.headers(), 'retry-after': '1' } })
+  })
+  await page.goto(`/?room=${ready.roomId}`)
+  await expect(page.getByRole('status')).toHaveText('The replay is being prepared. It will open here when it is ready.')
+  await expect(page.locator('.replay-results li')).toHaveCount(2)
+  finished = true
+  await page.getByRole('button', { name: /Alice/ }).click()
+  await expect(page.frameLocator('iframe').locator('.replay-transport output')).toHaveText('0 / 2')
+})
+
+test('a replay whose package failed is unavailable @webkit', async ({ page, request }) => {
+  const { roomId } = await createReplay(request, 'failed')
+  await page.goto(`/?room=${roomId}`)
+  await expect(page.getByRole('alert')).toHaveText('This replay is unavailable.')
+  await expect(page.locator('.replay-results li')).toHaveCount(2)
+  await expect(page.locator('iframe')).toHaveCount(0)
+})
+
+test('playback, the timeline and links skip a damaged step @webkit', async ({ page, request }) => {
+  const { roomId } = await createReplay(request, 'damaged')
+  const manifest = await (await request.get(`${backend}/api/v1/replays/${roomId}/package/manifest`)).json() as
+    { steps: Array<{ stepNo: number; frameHash: string }>; unavailable: unknown[] }
+  expect(manifest.unavailable).toEqual([{ firstStepNo: 1, lastStepNo: 1, reason: 'damaged' }])
+  await page.goto(`/?room=${roomId}&perspective=open&layout=timeline`)
+  const replay = page.frameLocator('iframe')
+  const position = replay.locator('.replay-transport output')
+  await expect(position).toHaveText('0 / 2')
+  await expect(replay.locator('.replay-warning')).toContainText('1–1')
+  await replay.getByRole('button', { name: 'Next' }).click()
+  await expect(position).toHaveText('2 / 2')
+  await replay.getByRole('button', { name: 'Close' }).click()
+  await replay.getByRole('button', { name: 'Previous' }).click()
+  await expect(position).toHaveText('0 / 2')
+  await replay.locator('.replay-timeline button').nth(1).click()
+  await expect(position).toHaveText('2 / 2')
+
+  const damaged = manifest.steps.find((step) => step.stepNo === 1)!
+  await page.goto('about:blank')
+  await page.goto(`/?room=${roomId}&perspective=open&layout=board&step=1&frame=${damaged.frameHash}`)
+  await expect(position).toHaveText('2 / 2')
+  await expect.poll(() => new URL(page.url()).searchParams.get('step')).toBe('2')
+})
+
+test('playback reads the next segment early and fast scrubbing stays quiet @webkit', async ({ page, request }) => {
+  // Its damaged step separates two segments.
+  const { roomId } = await createReplay(request, 'damaged')
+  const paths = replayRequests(page)
+  const segments = () => paths.flatMap((path) => /^\/package\/segments\/(\d+)\//.exec(path)?.[1] ?? [])
+  await page.goto(`/?room=${roomId}&perspective=p1&layout=board`)
+  const replay = page.frameLocator('iframe')
+  const position = replay.locator('.replay-transport output')
+  await expect(replay.locator('[data-hand-anchor="p1"]')).toBeVisible()
+  expect(segments()).toEqual(['0'])
+
+  // The segment is asked for while the first step is still shown.
+  const askedAtStep = page.waitForRequest((asked) => asked.url().includes('/package/segments/1/'))
+    .then(() => new URL(page.url()).searchParams.get('step'))
+  await replay.locator('.replay-play').click()
+  expect(await askedAtStep).toBe('0')
+  await expect(position).toHaveText('2 / 2')
+  expect(segments()).toEqual(['0', '1'])
+  await replay.getByRole('button', { name: 'Close' }).click()
+
+  await replay.getByRole('slider', { name: 'Step' }).evaluate(async (slider: HTMLInputElement) => {
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+    for (let move = 0; move < 40; move += 1) {
+      setValue.call(slider, String(move % 2))
+      slider.dispatchEvent(new Event('input', { bubbles: true }))
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    }
+    setValue.call(slider, '0')
+    slider.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await expect(position).toHaveText('0 / 2')
+  await expect(replay.locator('[data-hand-anchor="p1"]')).toBeVisible()
+  // At most one more request, for the step where the slider stopped.
+  expect(segments().length).toBeLessThanOrEqual(3)
+})
+
+test('a game without a package keeps the v1 interface and its locked viewer @webkit', async ({ page, request }) => {
+  const { roomId, firstStepHash } = await createReplay(request, 'v1')
+  // Stands in for a Viewer Build from before packages, which reads v1 manifests and segments.
+  // Only its script is replaced, so the browser still loads the page itself from the server.
+  await page.route('**/replay-viewers/*/assets/*.js', (route) => route.fulfill({
+    contentType: 'text/javascript',
+    headers: { 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin' },
+    body: `
+      const query = new URLSearchParams(location.search)
+      const base = query.get('api') + '/api/v1/replays/' + query.get('room')
+      const output = document.body.appendChild(document.createElement('output'))
+      const read = async path => await (await fetch(base + path)).json()
+      const manifest = await read('/manifest')
+      const segment = await read('/segments/' + manifest.segments[0].checkpointStepNo)
+      output.textContent = segment.steps.map(step => step.stepNo).join() + ' ' + segment.steps[0].frame.players[0].name
+    `,
+  }))
+  const paths = replayRequests(page)
+  await page.goto(`/?room=${roomId}&step=0&frame=${firstStepHash}`)
+  await page.getByRole('button', { name: /Alice/ }).click()
+  await expect(page.frameLocator('iframe').locator('output')).toHaveText('0,1,2 Alice')
+  expect(new Set(paths)).toEqual(new Set(['/manifest', '/anchors/0', '/segments/0']))
+
+  await page.goto(`/?room=${roomId}&step=0&frame=${'0'.repeat(64)}`)
+  await expect(page.getByRole('alert')).toHaveText('This link does not match the replay.')
 })
 
 test('mobile replay defaults to board first and preserves an explicit toggle', async ({

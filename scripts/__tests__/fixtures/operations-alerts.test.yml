@@ -105,3 +105,51 @@ tests:
         alertname: AgricolaDatabasePoolWaiting
       - eval_time: 2m15s
         alertname: AgricolaEventLoopHighUtilization
+
+  - name: an unavailable Replay alerts until it is repaired or expires
+    interval: 15s
+    input_series:
+      - series: 'agricola_platform{job="agricola-ingress",instance="app:5175",kind="replay_packages_failed"}'
+        values: '0 0 2 2 0'
+    alert_rule_test:
+      - eval_time: 15s
+        alertname: AgricolaReplayPackageFailed
+      - eval_time: 30s
+        alertname: AgricolaReplayPackageFailed
+        exp_alerts:
+          - exp_labels:
+              instance: app:5175
+              job: agricola-ingress
+              kind: replay_packages_failed
+              severity: warning
+            exp_annotations:
+              summary: Public Replays are unavailable because their packages could not be generated
+              description: 2 Replay packages failed all four attempts. See last_error in replay_package_jobs.
+      - eval_time: 1m
+        alertname: AgricolaReplayPackageFailed
+
+  - name: a Replay package waits longer than 15 minutes
+    interval: 15s
+    input_series:
+      - series: 'agricola_platform{job="agricola-ingress",instance="app:5175",kind="replay_packages_oldest_wait_seconds"}'
+        values: '0 900 960 0'
+      - series: 'agricola_platform{job="agricola-ingress",instance="app:5175",kind="replay_packages_failed"}'
+        values: '0x3'
+    alert_rule_test:
+      - eval_time: 15s
+        alertname: AgricolaReplayPackageQueueDelayed
+      - eval_time: 30s
+        alertname: AgricolaReplayPackageQueueDelayed
+        exp_alerts:
+          - exp_labels:
+              instance: app:5175
+              job: agricola-ingress
+              kind: replay_packages_oldest_wait_seconds
+              severity: warning
+            exp_annotations:
+              summary: A Replay package has been waiting for more than 15 minutes
+              description: The oldest due Replay package has waited 16m 0s.
+      - eval_time: 30s
+        alertname: AgricolaReplayPackageFailed
+      - eval_time: 45s
+        alertname: AgricolaReplayPackageQueueDelayed

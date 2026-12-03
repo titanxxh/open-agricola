@@ -1,3 +1,4 @@
+import type { CardInfoboxPart } from './card-state'
 import type { FieldCrop } from './field-crops'
 import type { MoorCompletionFrame } from '../moor/completion-types'
 import type { AnytimeActivation } from './anytime-activation'
@@ -514,6 +515,8 @@ export type MajorEffectState = {
 export type CardState = {
   flagged?: boolean
   infobox?: string
+  /** Replaces `infobox` when the text names players; names themselves are never stored. */
+  infoboxParts?: CardInfoboxPart[]
   counters?: Record<string, number>
   extraData?: Record<string, unknown>
   /** Explicitly private to the player storing this state, including after passing a card. */

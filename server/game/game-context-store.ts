@@ -56,10 +56,14 @@ type ResultPlayerRow = {
 type ReplayRow = {
   schema_version: number
   viewer_build_id: string
+  package_version: number | null
   latest_step_no: number
   missing_prefix: number
   first_step_no: number
 }
+
+const packageVersion = (replay: ReplayRow): { packageVersion?: number } =>
+  replay.package_version === null ? {} : { packageVersion: replay.package_version }
 
 const removedReason = (
   value: string | null,
@@ -248,14 +252,14 @@ export class GameContextStore {
         players: players.map(player => ({ playerIndex: player.player_index, displayName: player.display_name,
           ...(player.name_is_default ? { nameIsDefault: true } : {}), agreedAt: player.agreed_at })) }
       if (context.replay_status === 'expired') return { ok: true, roomId, lifecycle: 'terminated', replayStatus: 'expired', termination }
-      const replay = await this.db.prepare(`SELECT r.schema_version, r.viewer_build_id, r.latest_step_no, r.missing_prefix,
+      const replay = await this.db.prepare(`SELECT r.schema_version, r.viewer_build_id, r.package_version, r.latest_step_no, r.missing_prefix,
         MIN(s.step_no) AS first_step_no FROM game_replays r JOIN game_replay_steps s USING(room_id)
         WHERE r.room_id=? GROUP BY r.room_id`).get<ReplayRow>(roomId)
       if (!replay) return unavailable
       return {
         ok: true, roomId, lifecycle: 'terminated', replayStatus: 'available', termination,
         replay: { firstStepNo: replay.first_step_no, lastStepNo: replay.latest_step_no,
-          missingPrefix: replay.missing_prefix === 1, schemaVersion: replay.schema_version, viewerBuildId: replay.viewer_build_id },
+          missingPrefix: replay.missing_prefix === 1, schemaVersion: replay.schema_version, viewerBuildId: replay.viewer_build_id, ...packageVersion(replay) },
       }
     }
     if (context.lifecycle === 'active') {
@@ -366,6 +370,7 @@ export class GameContextStore {
       const replay = (await this.db.prepare(`
         SELECT replay.schema_version,
                replay.viewer_build_id,
+               replay.package_version,
                replay.latest_step_no,
                replay.missing_prefix,
                MIN(step.step_no) AS first_step_no
@@ -381,6 +386,7 @@ export class GameContextStore {
           missingPrefix: replay.missing_prefix === 1,
           schemaVersion: replay.schema_version,
           viewerBuildId: replay.viewer_build_id,
+          ...packageVersion(replay),
         }
       }
     }

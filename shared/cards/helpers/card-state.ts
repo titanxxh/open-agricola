@@ -1,3 +1,4 @@
+import type { CardInfoboxPart } from '../../contract/card-state'
 import type {
   ActionCostAttribution,
   CardResourceStats,
@@ -96,9 +97,13 @@ export const readCardInfobox = (
 export const writeCardInfobox = (
   player: PlayerState,
   cardId: string,
-  infobox: string,
+  content: string | CardInfoboxPart[],
 ) => {
-  ensureCardState(player, cardId).infobox = infobox
+  const state = ensureCardState(player, cardId)
+  delete state.infobox
+  delete state.infoboxParts
+  if (typeof content === 'string') state.infobox = content
+  else state.infoboxParts = content
 }
 
 export const readCardExtraData = <T>(

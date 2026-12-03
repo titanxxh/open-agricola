@@ -1,6 +1,7 @@
 import type { GameEvent, ResourceLocation } from '../contract/events'
 import { resourceKeyList } from '../contract/state-constants'
 import type { Resource } from '../contract/types'
+import { eventInfoboxText, type PlayerNames } from '../projections/card-infobox'
 import { cardText, t, type Locale } from '../i18n'
 
 export type PublicEventNotification = {
@@ -155,7 +156,11 @@ const paymentText = (event: Extract<GameEvent, { type: 'resource.paid' }>, local
   }).join(t(locale, 'ui.publicEvents.resourceSeparator'))
 }
 
-const messageForPublicEvent = (event: GameEvent, locale: Locale): PublicEventNotification | null => {
+const messageForPublicEvent = (
+  event: GameEvent,
+  locale: Locale,
+  playerNames: PlayerNames,
+): PublicEventNotification | null => {
   if (event.type === 'resource.exchanged') {
     const paid = resourceText(positiveResources(event.paid), locale)
     const gained = resourceText(positiveResources(event.gained), locale)
@@ -241,7 +246,7 @@ const messageForPublicEvent = (event: GameEvent, locale: Locale): PublicEventNot
     return {
       id: event.id,
       kind: 'card',
-      message: t(locale, 'ui.publicEvents.cardNote', { card: cardName(locale, event.cardId), text: event.text }),
+      message: t(locale, 'ui.publicEvents.cardNote', { card: cardName(locale, event.cardId), text: eventInfoboxText(event, playerNames) }),
     }
   }
   if (event.type === 'card.stackChanged') {
@@ -515,6 +520,7 @@ const collectPublicEventNotifications = (
   events: readonly GameEvent[],
   locale: Locale,
   idPrefix = '',
+  playerNames: PlayerNames = {},
 ): PublicEventNotification[] => {
   const notifications: PublicEventNotification[] = []
   const seen = new Set<string>()
@@ -522,7 +528,7 @@ const collectPublicEventNotifications = (
     const key = event.id || String(event.seq)
     if (seen.has(key)) continue
     seen.add(key)
-    const notification = messageForPublicEvent(event, locale)
+    const notification = messageForPublicEvent(event, locale, playerNames)
     if (!notification) continue
     notifications.push({
       ...notification,
@@ -554,8 +560,9 @@ export const collectPublicEventFeedback = (
   events: readonly GameEvent[],
   locale: Locale,
   idPrefix = '',
+  playerNames: PlayerNames = {},
 ): PublicEventFeedback => ({
-  notifications: collectPublicEventNotifications(events, locale, idPrefix),
+  notifications: collectPublicEventNotifications(events, locale, idPrefix, playerNames),
   highlights: collectPublicEventHighlightTargets(events),
   resourceAnimations: namespacePublicEventResourceAnimations(
     collectPublicEventResourceAnimations(events),
@@ -582,6 +589,7 @@ export const collectUnseenPublicEventFeedback = (
   cursor: PublicEventOccurrenceCursor | null,
   locale: Locale,
   idPrefix = '',
+  playerNames: PlayerNames = {},
 ): PublicEventFeedback & { nextCursor: PublicEventOccurrenceCursor } => {
   const seen = new Set(cursor ?? [])
   const unseen = events.filter(event => {
@@ -593,7 +601,7 @@ export const collectUnseenPublicEventFeedback = (
   // Cue ids are presentation-only; keep distinct occurrences distinct even if
   // authoritative display ids were reused by an undo/replacement.
   const cueEvents = unseen.map(event => ({ ...event, id: event.occurrenceId ?? event.id }))
-  return { ...collectPublicEventFeedback(cueEvents, locale, idPrefix), nextCursor: seen }
+  return { ...collectPublicEventFeedback(cueEvents, locale, idPrefix, playerNames), nextCursor: seen }
 }
 
 export const maxPublicEventSeq = (events?: readonly { seq: number }[]): number =>
@@ -604,6 +612,7 @@ export const collectNewPublicEventFeedback = (
   lastSeenSeq: number | null,
   locale: Locale,
   idPrefix = '',
+  playerNames: PlayerNames = {},
 ): PublicEventFeedbackBatch => {
   const maxSeq = maxPublicEventSeq(events)
   if (lastSeenSeq === null || maxSeq < lastSeenSeq) {
@@ -617,7 +626,7 @@ export const collectNewPublicEventFeedback = (
   }
   const nextEvents = events.filter((event) => event.seq > lastSeenSeq)
   return {
-    ...collectPublicEventFeedback(nextEvents, locale, idPrefix),
+    ...collectPublicEventFeedback(nextEvents, locale, idPrefix, playerNames),
     nextCursor: maxSeq,
   }
 }

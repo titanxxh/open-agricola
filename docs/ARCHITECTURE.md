@@ -25,6 +25,7 @@
 | `shared/domain/` | [domain](architecture/domain.md) | `PlayerBoard`, farmyard, animals, scoring, major supply |
 | `shared/draft/`, `shared/custom-code/`, Game Variants, `i18n`, `utils` | [shared-other](architecture/shared-other.md) | Asynchronous draft, Game Variants, Workshop admission, locale, utilities |
 | `server/` | [server](architecture/server.md) | Connections, Rooms, Durable Room Commit, Replay, Bug Report, Workshop backend, persistence, operations |
+| Replay generation, read endpoints and Viewer | [replay-package](architecture/replay-package.md) | Public Replay packages for ended games |
 | `operations/` | [server deployment boundary](architecture/server.md#deployment-rollback-and-observability) | Independent monitoring deployment and restricted account aggregates |
 | `client/` | [client](architecture/client.md) | Bundles, transport and synchronized state, views, Replay Viewer, Bug Report |
 | `shared/scan-cards/`, `client/components/scan-cards/` | [scan-cards](architecture/scan-cards.md) | Scanned expansion faces: records, frame templates built from parts, adding a card |

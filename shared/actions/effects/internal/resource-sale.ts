@@ -1,6 +1,7 @@
 import type { PromptKey } from '../../../contract/prompt-keys'
 import type { ActionDefinition, ActionFlow, ActionMutationContext, GameState, PlayerState, Resource } from '../../../contract/types'
 import { readCardExtraData, writeCardExtraData, writeCardInfobox } from '../../../cards/helpers/card-state'
+import { publishCardInfobox } from '../../../cards/helpers/card-infobox'
 import { gainAction } from '../gain'
 
 export type ResourceSalePlan = { resource: keyof Resource; amount: number; supplyFood: number; buyerFood: number; offerPrompt: PromptKey; buyerPrompt: PromptKey }
@@ -22,12 +23,14 @@ export const createResourceSaleActions = (cardId: string, plan: ResourceSalePlan
 
   const publishProgress = (context: ActionMutationContext, seller: PlayerState, sale: Sale) => {
     writeCardExtraData(seller, cardId, 'sale', sale)
-    const text = context.state.players.filter((player) => sale.asked.includes(player.id))
-      .map((player) => `${player.name}: ${sale.willing.includes(player.id) ? `${plan.buyerFood} <FOOD>` : '—'}`).join('; ')
-    writeCardInfobox(seller, cardId, text)
-    if (text) context.eventSink?.emit<'card.infoboxChanged'>({
-      type: 'card.infoboxChanged', sourceCardId: cardId, cardId: cardId, targetPlayerId: seller.id, text,
-    })
+    if (sale.asked.length === 0) return writeCardInfobox(seller, cardId, '')
+    publishCardInfobox(context.eventSink, seller, cardId, context.state.players
+      .filter((player) => sale.asked.includes(player.id))
+      .flatMap((player, index) => [
+        ...(index > 0 ? [{ text: '; ' }] : []),
+        { playerId: player.id },
+        { text: `: ${sale.willing.includes(player.id) ? `${plan.buyerFood} <FOOD>` : '—'}` },
+      ]))
   }
 
   const nextFlow = (state: GameState, seller: PlayerState, sale: Sale): ActionFlow => {

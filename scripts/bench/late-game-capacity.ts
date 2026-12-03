@@ -130,7 +130,7 @@ try {
     entry.room = { id: `late-${index}`, session: new GameSession(rehydrateState(structuredClone(selected))), players,
       maxPlayers: 4, status: 'playing', version: 0, startedAt: 1, createdBy: players[0]!.userId }
     entries.push(entry)
-    committer.lockNewRoom(entry.room)
+    await committer.lockNewRoom(entry.room)
     const initial = await committer.prepareRoom(entry.room, { missingPrefix: false })
     if (initial.kind === 'blocked') throw new Error(initial.error)
   }

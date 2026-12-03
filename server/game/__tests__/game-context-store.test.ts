@@ -239,6 +239,8 @@ describe('GameContextStore', () => {
         viewerBuildId: 'viewer-1',
       },
     })
+    await db.prepare("UPDATE game_replays SET package_version = 1 WHERE room_id = 'completed-room'").run()
+    expect(await store.resolve('completed-room')).toMatchObject({ replay: { viewerBuildId: 'viewer-1', packageVersion: 1 } })
     expect(JSON.stringify((await store.resolve('completed-room')))).not.toContain('u1')
     expect((await store.resolve('legacy-room'))).toMatchObject({
       ok: true,

@@ -29,6 +29,7 @@ export type RoomMeta = {
   replayRecording?: boolean
   replayViewerBuildId?: string
   replayGameBuildId?: string
+  replayPackageVersion?: number
   enableParentCards?: boolean
   draftParents?: boolean
   enableThroughTheSeasons?: boolean
