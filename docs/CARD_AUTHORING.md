@@ -40,6 +40,12 @@ The card **needs a platform change** when it needs any of those core changes, or
 
 The card **needs more information** when the printed text leaves the timing, the choosing player or an edge case open, and the rules in §3 do not settle it. Ask one precise question.
 
+Before asking, a repository agent with network access checks the rule sources below. It quotes the passage it relies on, names the edition, and labels unofficial sources as such. Authority runs from the printed card text and icons, to publisher rulebooks, errata and rulings, to maintainer decisions recorded in issues and [the status document](card_implementation_status.md). Reference implementations are implementation evidence only. Classic (2007/2009) and revised (2016/2018) texts of the same card can differ: the 2009 No-Till Farming restricts "not a field" to scoring, while the revised `M111_NoTillFarming` applies it always. Use the edition the card ID names.
+
+- Revised base rulebook and appendix: <https://www.lookout-spiele.de/upload/en_agricolare.html_Rules_Agricola-RE_EN.pdf>, <https://www.lookout-spiele.de/upload/en_agricolare.html_Appendix_Agricola-RE_EN.pdf>. Farmers of the Moor 2018: <https://www.lookout-spiele.de/upload/en_agricolare_farmers_re.html_Rules_Agricola-RE-Farmers_EN.pdf>. Classic base rulebook (2008): <https://www.lookout-spiele.de/upload/de_agricola.html_Rules_Agricola_EN.pdf>. Extract the PDFs with `pdftotext -layout`.
+- Card texts of every edition, including the revised and Moor decks, are in the AgricolaDB master CSV: `gh api -H "Accept: application/vnd.github.raw" "repos/AgricolaDevJP/agricoladb-server/contents/initdb/masterdata/agricoladb-master%20-%20cards.csv"`. IDs `1xxxxx` are classic and `2xxxxx` revised; rows with `is_official_ja=1` quote the official Japanese product or errata. Trust it for the Japanese text, not for English names or costs.
+- Classic card texts and numbered rulings: Unofficial Agricola Compendium v9.0, <https://m.alavigne.net/Gaming/Agricola/agricola-comp-v9.0.html>. Its italic notes are the compiler's own rulings, not official ones.
+
 In the Workshop, record this verdict with `report_feasibility` before writing artifacts; a `needs-platform` verdict lets the author prefill a GitHub issue with your evidence and gaps.
 
 Absence of evidence is not evidence of absence. Before declaring a gap, search the card text pattern in §4, the hook list in `shared/cards/card-effects.ts`, the subscription contract in `shared/cards/listener-contract.ts`, and a similar existing card.
