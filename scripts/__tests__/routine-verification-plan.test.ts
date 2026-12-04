@@ -1221,6 +1221,7 @@ describe('dependency routine verification plan', () => {
   it('selects repository browser evidence from covers, entries, and the smoke set', () => {
     const board = [
       'e2e-tests/a040-clay-positions.spec.ts',
+      'e2e-tests/action-log-player-colors.spec.ts',
       'e2e-tests/action-log-source.spec.ts',
       'e2e-tests/action-space-icons.spec.ts',
       'e2e-tests/action-space-use.spec.ts',
@@ -1278,6 +1279,7 @@ describe('dependency routine verification plan', () => {
     ])
     expect(replay.fullTrigger).toBe(false)
     expect(replay.browserFiles).toEqual([
+      { file: 'e2e-tests/action-log-player-colors.spec.ts', grep: null },
       ...replayViewerSpecs,
     ])
   }, 180_000)
