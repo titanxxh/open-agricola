@@ -47,6 +47,9 @@ const plant = (player: PlayerState, stacks: Stack[]) => {
 }
 const planted = (response: SessionResponse) =>
   response.state.players[0]!.cardStates[LOVE]?.extraData?.farmyardFields
+/** What the opponent's client receives to draw the pasture crops. */
+const publicCrops = (session: GameSession, response: SessionResponse) =>
+  session.buildSyncPayload(response, ['p2']).state.players[0]!.cardStatePresentation[LOVE]?.farmyardCrops
 const noTillSpace = (row: number, col: number, kind: Stack['kind']) => ({
   spaceKey: `${row}-${col}`, sourceCardId: NO_TILL, kind: 'non-field-crop-space' as const, crop: { kind, remaining: 2 },
 })
@@ -77,6 +80,8 @@ describe('B072 sown pastures as logical fields', () => {
     expect(sown.ok, sown.error).toBe(true)
     expect(sown.state.players[0]!.resources).toMatchObject({ grain: 0, vegetable: 0 })
     expect(planted(sown)).toEqual([{ ...PASTURE, stacks: [{ kind: 'vegetable', remaining: 2 }, { kind: 'grain', remaining: 2 }] }])
+    expect(publicCrops(session, sown))
+      .toEqual([{ ...PASTURE, stacks: [{ kind: 'vegetable', remaining: 2 }, { kind: 'grain', remaining: 2 }] }])
     expect(sown.state.players[0]!.fields).toEqual([{ row: 0, col: 0, stacks: [] }])
     expect(quantity(sown, 'grains')).toBe(2)
     expect(quantity(sown, 'vegetables')).toBe(2)
@@ -148,6 +153,7 @@ describe('B072 sown pastures as logical fields', () => {
     const harvest = autoAdvanceRoundEnd(session)
     expect(harvest.state.players[0]!.resources.grain).toBe(3)
     expect(planted(harvest)).toEqual([])
+    expect(publicCrops(session, harvest)).toEqual([])
     expect(session.withCtx(() => getLogicalFields(harvest.state.players[0]!)).map(field => field.id)).toEqual(['farmyard:0:0'])
     expect(session.withCtx(() => computeAnimalZones(harvest.state.players[0]!, harvest.state))
       .find(zone => zone.id === 'love')?.capacity).toBe(2)

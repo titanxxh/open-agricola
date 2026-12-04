@@ -87,6 +87,7 @@ const cardImpl = {
 } satisfies CardImpl
 
 export const B072_LoveforAgriculture = defineMinorCard({
+  presentation: { farmyardFields: true },
   meta: {
     id: CARD_ID,
     name: "Love for Agriculture",

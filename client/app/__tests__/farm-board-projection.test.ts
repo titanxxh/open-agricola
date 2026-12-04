@@ -375,6 +375,24 @@ describe('buildFarmBoardProjection', () => {
     ])
   })
 
+  it('draws crops a card holds on a pasture space without turning the space into a field tile', () => {
+    const stacks = [{ kind: 'vegetable' as const, remaining: 1 }, { kind: 'grain' as const, remaining: 2 }]
+    const player = createPlayer({
+      fields: [{ row: 0, col: 1, stacks: [{ kind: 'grain', remaining: 1 }] }],
+      pastures: [{ id: 'love', tiles: [{ row: 2, col: 2 }], animalType: null, animalCount: 0 }],
+      cardStatePresentation: { HolderCard: { farmyardCrops: [{ row: 2, col: 2, stacks }] } },
+    })
+    const projection = buildFarmBoardProjection({
+      displayPlayer: player,
+      interaction: idleInteraction(),
+      selectionInteraction: null,
+      players: [player],
+    })
+    expect(projectedTile(projection, '2-2')).toMatchObject({ isField: false, fieldInfo: { stacks } })
+    expect(projectedTile(projection, '0-1')).toMatchObject({ isField: true, fieldInfo: { stacks: [{ kind: 'grain', remaining: 1 }] } })
+    expect(projection.fieldMap.has('2-2')).toBe(false)
+  })
+
   it('projects render-ready tile cells for farm board rendering', () => {
     const stacks = [{ kind: 'grain' as const, remaining: 2 }]
     const player = createPlayer({
