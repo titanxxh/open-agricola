@@ -42,6 +42,12 @@
 
 卡面文字没有说清时机、由谁选择或某个边界情况，而 §3 的规则也定不下来时，它**需要更多信息（needs more information）**。提一个准确的问题。
 
+提问之前，能联网的仓库 agent 先查下列规则来源，引用所依据的原文并写明版本，非官方来源要标注为非官方。权威顺序依次为：卡面文字与图标；出版方规则书、勘误与裁定；记录在 issue 和[实现现状文档](card_implementation_status_zh.md)中的维护者决定。参考实现只是实现证据。同一张卡的旧版（2007/2009）与修订版（2016/2018）文字可能不同：2009 版“直播”只在计分时不算田，修订版 `M111_NoTillFarming` 则任何时候都不算田。以卡牌 ID 对应的版本为准。
+
+- 修订版基础规则书及附录：<https://www.lookout-spiele.de/upload/en_agricolare.html_Rules_Agricola-RE_EN.pdf>、<https://www.lookout-spiele.de/upload/en_agricolare.html_Appendix_Agricola-RE_EN.pdf>。泥沼 2018：<https://www.lookout-spiele.de/upload/en_agricolare_farmers_re.html_Rules_Agricola-RE-Farmers_EN.pdf>。旧版基础规则书（2008）：<https://www.lookout-spiele.de/upload/de_agricola.html_Rules_Agricola_EN.pdf>。PDF 用 `pdftotext -layout` 提取。
+- 各版本卡面文字，包括修订版与泥沼牌组，都在 AgricolaDB 主 CSV 中：`gh api -H "Accept: application/vnd.github.raw" "repos/AgricolaDevJP/agricoladb-server/contents/initdb/masterdata/agricoladb-master%20-%20cards.csv"`。ID `1xxxxx` 为旧版，`2xxxxx` 为修订版；`is_official_ja=1` 的行引用官方日文产品或勘误。日文文字可信，英文名与费用不可信。
+- 旧版卡面文字与编号裁定：Unofficial Agricola Compendium v9.0，<https://m.alavigne.net/Gaming/Agricola/agricola-comp-v9.0.html>。其中斜体注释是编者自己的裁定，不是官方裁定。
+
 在工坊里，写产物之前用 `report_feasibility` 记录这个结论；`needs-platform` 结论让作者能用你的证据和缺口预填一个 GitHub issue。
 
 没找到证据不等于不存在。声明缺口之前，先搜 §4 的卡面句式、`shared/cards/card-effects.ts` 里的 hook 列表、`shared/cards/listener-contract.ts` 里的订阅契约，以及一张相似的现有卡。
