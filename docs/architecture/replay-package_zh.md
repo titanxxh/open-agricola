@@ -59,7 +59,8 @@ GET /api/v1/replays/:roomId/package/segments/:segmentNo/:contentHash
 - 只有应用能结束子进程，它忽略 SIGINT 和 SIGTERM。任务结束、取消或超时，应用就杀掉它。应用死亡时通道关闭，子进程处理完当前行后退出，由 `docker-compose.prod.yml` 的 `init: true` 回收。
 - 监管进程和 `AgricolaIngressChildProcessMismatch` 告警都看不到这个子进程：它属于应用进程，不属于 ingress。应用的内存指标不含它。
 - 每次写入都先锁对局上下文，再核对本次尝试的 claim。已下架、已到期的回放和失去任务的尝试都写不进数据。
-- 下架和到期先写对局上下文，再删回放和公开包的行。与生成用同一顺序，避免死锁。删除回放头会一并删除公开包。到期还要删任务行，因为 Bug Report 证据可能留住回放头。
+- 到期清理和下架先在同一事务内按数据库的 `room_id` 顺序锁定涉及的上下文，再写回放或公开包。清理将本轮新到期和仍有待清理数据的旧上下文一并加锁，复核资格后只清理已锁定的房间。删除回放头会级联删除包；Bug Report 可能保留回放头，所以到期还显式删除任务。
+- 下架按原 ledger 顺序应用各条记录。遇到 PostgreSQL 死锁时只重试已回滚的数据库事务，沿用已持久化的条目和时间。独立 ledger 的追加、素材禁令与后续对象清理各自保留原边界。
 - `scripts/storage-archive.ts` 备份时不含公开包的行。`restore.ts` 在恢复时把受影响的任务重新排队，应用本身不调用它。
 - `package-store.ts` 从数据库读清单和分段，`server/replay-routes.ts` 发出。
 - `scheduler.ts` 运行任务。`claimReplayPackageJob` 先取数据库锁，所有实例都没有任务在运行时才开始一个。持有者定期发心跳；60 秒没有心跳，另一个实例就把这次尝试记为失败并继续。

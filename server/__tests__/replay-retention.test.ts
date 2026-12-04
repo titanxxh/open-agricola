@@ -3,7 +3,6 @@ import { cleanExpiredSessions } from '../db'
 import type { PostgresDatabase } from '../database/postgres'
 import { GameContextStore } from '../game/game-context-store'
 import { ReplayStore } from '../game/replay-store'
-import { expireReplayArchives, REPLAY_RETENTION_MS } from '../game/replay-retention'
 import { createTestDatabase } from './_helpers/postgres'
 import { migratePostgres } from '../database/migrations'
 
@@ -103,19 +102,32 @@ it('keeps a Bug Report evidence segment until its deadline, then removes the res
   expect(await header('reported')).toBeUndefined()
 })
 
-it('marks at most one batch per sweep and leaves other replay states alone', async () => {
+it('marks 100 new archives and also cleans previously retired rooms that still have work', async () => {
   const now = Date.now()
-  await recordedGame('old-a', 'completed', now - 9 * DAY)
-  await recordedGame('old-b', 'completed', now - 9 * DAY)
+  await db.exec(`
+    INSERT INTO game_contexts (room_id, lifecycle, replay_status, created_at, updated_at)
+    SELECT 'due-' || lpad(i::text, 3, '0'), 'completed', 'available', 1, 1 FROM generate_series(1,101) i;
+    INSERT INTO game_results (room_id, started_at, finished_at, rounds_played, player_count, enable_community_deck,
+      enable_parent_cards, enable_through_the_seasons, enable_farmers_of_the_moor)
+    SELECT room_id, 1, 2, 14, 1, 0, 0, 0, 0 FROM game_contexts WHERE room_id LIKE 'due-%';
+    INSERT INTO game_contexts (room_id, lifecycle, created_at, updated_at) VALUES ('old-unfinished', 'expired', 1, 1);
+    INSERT INTO game_context_participants (room_id, player_index) VALUES ('old-unfinished', 0)`)
+  await recordedGame('old-archive', 'completed', now - 9 * DAY)
+  await db.exec("UPDATE game_contexts SET replay_status = 'expired' WHERE room_id = 'old-archive'")
   await recordedGame('legacy', 'completed', now - 30 * DAY)
-  await db.prepare("UPDATE game_contexts SET replay_status = 'legacy_no_replay' WHERE room_id = 'legacy'").run()
+  await db.exec("UPDATE game_contexts SET replay_status = 'legacy_no_replay' WHERE room_id = 'legacy'")
 
-  expect(await expireReplayArchives(db, now, { limit: 1 })).toBe(1)
-  expect(await expireReplayArchives(db, now, { limit: 1 })).toBe(1)
-  expect(await expireReplayArchives(db, now, { limit: 1 })).toBe(0)
-  expect([await replayStatus('old-a'), await replayStatus('old-b'), await replayStatus('legacy')])
-    .toEqual(['expired', 'expired', 'legacy_no_replay'])
-  expect(await expireReplayArchives(db, now + REPLAY_RETENTION_MS)).toBe(0)
+  await cleanExpiredSessions(db)
+  expect(await db.prepare("SELECT COUNT(*) AS n FROM game_contexts WHERE room_id LIKE 'due-%' AND replay_status='expired'").get())
+    .toEqual({ n: 100 })
+  expect(await replayStatus('due-101')).toBe('available')
+  expect(await header('old-archive')).toBeUndefined()
+  expect(await db.prepare("SELECT room_id FROM game_context_participants ORDER BY room_id").all())
+    .toEqual([{ room_id: 'legacy' }, { room_id: 'old-archive' }])
+  await cleanExpiredSessions(db)
+  expect(await replayStatus('due-101')).toBe('expired')
+  expect(await replayStatus('legacy')).toBe('legacy_no_replay')
+  expect(await header('legacy')).toBeDefined()
 })
 
 it('gives earlier completed-game reports a 30-day evidence deadline when the retention migration runs', async () => {

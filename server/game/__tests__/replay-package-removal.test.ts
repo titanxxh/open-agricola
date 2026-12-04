@@ -5,7 +5,7 @@ import { createTestDatabase } from '../../__tests__/_helpers/postgres'
 import type { PostgresDatabase } from '../../database/postgres'
 import { cleanExpiredSessions } from '../../db'
 import { ResourceStore } from '../../storage/resource-store'
-import { S3ObjectStore } from '../../storage/s3-store'
+import { objectHash, S3ObjectStore } from '../../storage/s3-store'
 import { encodeReplayFrame, type JsonValue } from '../replay-codec'
 import {
   claimReplayPackageJob,
@@ -299,4 +299,181 @@ describe('ledger replay after a restore', () => {
     await applyReplayRemovalLedger(restored, { resources: new ResourceStore(restored, objects) })
     expect(await packageRows('restored-only', restored)).toEqual(NOTHING)
   })
+})
+
+const artwork = Buffer.from('batch takedown fixture')
+const batchHash = objectHash(artwork)
+const assetKey = `replay-assets/${batchHash}`
+const batchRooms = ['game', 'z-game']
+const removalEntry = (roomId: string) => ({
+  version: 1 as const, roomId, reason: 'moderation' as const, removedAt: 123, assetHashes: [batchHash], eraseResult: false,
+})
+const resources = () => new ResourceStore(db, objects)
+const applyLedger = () => applyReplayRemovalLedger(db, { resources: resources() })
+const removeAsset = () => remove({ reason: 'moderation', assetHash: batchHash })
+
+async function prepareBatch({ discovered = false } = {}) {
+  const customCards = JSON.stringify([{ artUrl: `/replay-assets/${batchHash}` }])
+  await resources().stage(assetKey, artwork, 'image/webp')
+  for (const roomId of batchRooms) {
+    await endedGame(roomId, { customCards })
+    await resources().reference('replay', roomId, [assetKey])
+  }
+  await endedGame('kept')
+  if (discovered) {
+    await endedGame('recorded')
+    await resources().ledger.append({ version: 1, entries: [removalEntry('recorded')],
+      assetTakedowns: [{ hash: batchHash, reason: 'moderation', removedAt: 123 }] })
+  }
+  await generateAll()
+}
+
+async function expectBatchRemoved() {
+  for (const roomId of batchRooms) {
+    expect(await db.prepare('SELECT lifecycle FROM game_contexts WHERE room_id=?').get(roomId)).toEqual({ lifecycle: 'removed' })
+    expect(await packageRows(roomId)).toEqual(NOTHING)
+  }
+  expect(await queueMissingReplayPackages(db, BEFORE_CUTOFF)).toBe(0)
+  expect(await packageRows('kept')).toEqual(PUBLISHED)
+  expect(await objects.get(assetKey)).toBeNull()
+}
+
+describe.each(['recorded entries', 'offending asset', 'restored references'] as const)('%s racing expiry', (route) => {
+  it.each(['expiry', 'removal'] as const)('locks rooms in order when %s arrives first', async (first) => {
+    await prepareBatch({ discovered: route === 'restored references' })
+    if (route === 'recorded entries') {
+      // The last room in database order was the first room recorded in the ledger.
+      await resources().ledger.append({ version: 1, entries: [...batchRooms].reverse().map(removalEntry), assetTakedowns: [] })
+    }
+    await db.prepare('UPDATE game_results SET finished_at=? WHERE room_id = ANY(?::text[])').run(Date.now() - 8 * DAY, batchRooms)
+    // The first room is historical cleanup work. The second room becomes due this sweep.
+    await db.exec("UPDATE game_contexts SET replay_status='expired' WHERE room_id='game'")
+    const removeBatch = route === 'offending asset' ? removeAsset : applyLedger
+    const expireBatch = () => cleanExpiredSessions(db)
+    const ordered = first === 'expiry' ? [expireBatch, removeBatch] : [removeBatch, expireBatch]
+    const release = await holdLock("SELECT room_id FROM game_contexts WHERE room_id='z-game' FOR UPDATE")
+    const writers: Promise<PromiseSettledResult<unknown>[]>[] = []
+    try {
+      writers.push(Promise.allSettled([ordered[0]!()]))
+      await waitForBlocked(1)
+      // A writer waiting on z-game must already own game, even before touching its children.
+      await expect(db.prepare("SELECT room_id FROM game_contexts WHERE room_id='game' FOR NO KEY UPDATE NOWAIT").get())
+        .rejects.toMatchObject({ code: '55P03' })
+      writers.push(Promise.allSettled([ordered[1]!()]))
+      await waitForBlocked(2)
+    } finally {
+      await release()
+      await Promise.all(writers)
+    }
+    for (const writer of writers) expect(await writer).toMatchObject([{ status: 'fulfilled' }])
+    await expectBatchRemoved()
+    const batches = await resources().ledger.read()
+    expect(batches.flatMap(batch => batch.entries).map(entry => entry.roomId).sort())
+      .toEqual(route === 'restored references' ? ['game', 'recorded', 'z-game'] : batchRooms)
+    expect(batches.flatMap(batch => batch.assetTakedowns)).toHaveLength(route === 'recorded entries' ? 0 : 1)
+  })
+})
+
+// A sequence counts attempts across rollbacks. The trigger reports an injected SQLSTATE
+// after real SQL has deleted the header, so these cases do not depend on PostgreSQL choosing a victim.
+async function failHeaderDeletion(attempts: number, code: '40P01' | '23514') {
+  await db.exec(`CREATE SEQUENCE removal_attempt;
+    CREATE FUNCTION fail_attempt() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+      IF nextval('removal_attempt') <= ${attempts} THEN RAISE EXCEPTION 'injected removal failure' USING ERRCODE = '${code}'; END IF;
+      RETURN OLD;
+    END $$;
+    CREATE TRIGGER fail_attempt AFTER DELETE ON game_replays FOR EACH ROW
+      WHEN (OLD.room_id = 'z-game') EXECUTE FUNCTION fail_attempt()`)
+}
+
+it('retries only the database part of a recorded asset takedown', async () => {
+  await prepareBatch()
+  await failHeaderDeletion(1, '40P01')
+  let timestamps = 0
+  const result = await remove({ reason: 'moderation', assetHash: batchHash, now: () => ++timestamps })
+  expect(result.roomIds).toEqual(batchRooms)
+  expect(timestamps).toBe(1)
+  expect(await db.prepare('SELECT last_value FROM removal_attempt').get()).toEqual({ last_value: 2 })
+  expect(await resources().ledger.read()).toEqual([{ version: 1,
+    entries: batchRooms.map(id => ({ ...removalEntry(id), removedAt: 1 })),
+    assetTakedowns: [{ hash: batchHash, reason: 'moderation', removedAt: 1 }] }])
+  await expectBatchRemoved()
+})
+
+it('keeps the first restored batch committed and resumes the failed discovery from the durable ledger', async () => {
+  await prepareBatch({ discovered: true })
+  await failHeaderDeletion(3, '40P01')
+  await expect(applyLedger()).rejects.toMatchObject({ code: '40P01', message: 'injected removal failure' })
+  expect(await db.prepare('SELECT last_value FROM removal_attempt').get()).toEqual({ last_value: 3 })
+  expect(await packageRows('recorded')).toEqual(NOTHING)
+  expect(await db.prepare("SELECT lifecycle FROM game_contexts WHERE room_id='recorded'").get()).toEqual({ lifecycle: 'removed' })
+  for (const id of batchRooms) expect(await packageRows(id)).toEqual(PUBLISHED)
+  const ledger = await resources().ledger.read()
+  expect(ledger).toHaveLength(2)
+  expect(ledger[1]).toEqual({ version: 1, entries: batchRooms.map(removalEntry), assetTakedowns: [] })
+  expect(await resources().ledger.isHashRemoved(batchHash)).toBe(true)
+  expect(await objects.get(assetKey)).toMatchObject({ body: artwork })
+  expect(await resources().read(assetKey)).toBeNull()
+  expect(await db.prepare('SELECT blocked FROM stored_objects WHERE object_key=?').get(assetKey)).toEqual({ blocked: true })
+  await applyLedger()
+  expect(await resources().ledger.read()).toEqual(ledger)
+  await expectBatchRemoved()
+})
+
+it('surfaces a non-deadlock database error so the saved asset takedown can be replayed', async () => {
+  await prepareBatch()
+  await failHeaderDeletion(1, '23514')
+  await expect(removeAsset()).rejects.toMatchObject({ code: '23514' })
+  expect(await db.prepare('SELECT last_value FROM removal_attempt').get()).toEqual({ last_value: 1 })
+  for (const id of batchRooms) expect(await packageRows(id)).toEqual(PUBLISHED)
+  const ledger = await resources().ledger.read()
+  expect(ledger).toHaveLength(1)
+  expect(await resources().ledger.isHashRemoved(batchHash)).toBe(true)
+  expect(await objects.get(assetKey)).toMatchObject({ body: artwork })
+  expect(await resources().read(assetKey)).toBeNull()
+  expect(await db.prepare('SELECT blocked FROM stored_objects WHERE object_key=?').get(assetKey)).toEqual({ blocked: true })
+  await applyLedger()
+  expect(await resources().ledger.read()).toEqual(ledger)
+  await expectBatchRemoved()
+})
+
+it('rolls back the earlier maintenance work when replay expiry fails', async () => {
+  await endedGame('game')
+  await generateAll()
+  await db.exec("INSERT INTO request_rate_limits VALUES ('test','expired',1,1)")
+  const release = await holdLock("SELECT room_id FROM game_contexts WHERE room_id='game' FOR UPDATE")
+  await db.exec("UPDATE game_results SET finished_at=1 WHERE room_id='game'")
+  try {
+    const sweep = db.transaction(async () => {
+      await db.exec("SET LOCAL lock_timeout = '500ms'")
+      await cleanExpiredSessions(db)
+    })()
+    const result = expect(sweep).rejects.toMatchObject({ code: '55P03' })
+    await waitForBlocked(1)
+    await result
+  } finally { await release() }
+  expect(await db.prepare("SELECT count(*) AS n FROM request_rate_limits WHERE subject='expired'").get()).toEqual({ n: 1 })
+  expect(await packageRows('game')).toEqual(PUBLISHED)
+  await cleanExpiredSessions(db)
+  expect(await db.prepare("SELECT count(*) AS n FROM request_rate_limits WHERE subject='expired'").get()).toEqual({ n: 0 })
+  expect(await packageRows('game')).toEqual(NOTHING)
+})
+
+it('rechecks the end time after waiting and leaves newly retired rooms for the next sweep', async () => {
+  await endedGame('game')
+  await endedGame('other')
+  await generateAll()
+  await db.exec("UPDATE game_results SET finished_at=1 WHERE room_id='game'")
+  const release = await holdLock("SELECT room_id FROM game_contexts WHERE room_id='game' FOR UPDATE")
+  const clearing = cleanExpiredSessions(db)
+  try {
+    await waitForBlocked(1)
+    await db.prepare("UPDATE game_results SET finished_at=? WHERE room_id='game'").run(Date.now())
+    await db.exec("UPDATE game_contexts SET replay_status='expired' WHERE room_id='other'")
+  } finally { await release(); await clearing }
+  expect(await db.prepare("SELECT replay_status FROM game_contexts WHERE room_id='game'").get()).toEqual({ replay_status: 'available' })
+  expect(await packageRows('game')).toEqual(PUBLISHED)
+  expect(await packageRows('other')).toEqual(PUBLISHED)
+  await cleanExpiredSessions(db)
+  expect(await packageRows('other')).toEqual(NOTHING)
 })
