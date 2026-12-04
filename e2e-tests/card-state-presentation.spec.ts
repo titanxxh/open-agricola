@@ -14,6 +14,16 @@ const expectPublicCards = async (view: Page | FrameLocator) => {
   expect(await lying.locator('.res-icon-horse').evaluate(element => getComputedStyle(element).transform))
     .toBe('matrix(0, 1, -1, 0, 0, 0)')
   await expect(view.locator('.played-card-slot').filter({ has: view.locator('[data-card-anchor="D075_WoodField"]') }).locator('.field-crop-segment')).toHaveCount(2)
+  // Love for Agriculture: the crops sit on the pasture space, which stays a pasture, not a field tile.
+  const sownPasture = view.locator('[data-farm-tile-player="p1"][data-farm-tile-key="2-2"]')
+  await expect(sownPasture.locator('.field-crop-segment')).toHaveCount(2)
+  await expect(sownPasture.locator('.field-crop .res-icon-grain')).toHaveCount(2)
+  await expect(sownPasture.locator('.field-crop .res-icon-vegetable')).toHaveCount(1)
+  await expect(sownPasture).not.toHaveClass(/(^|\s)field(\s|$)/)
+  // No-Till Farming: a planted space that is not a field shows its crop and stays unused ground.
+  const noTillSpace = view.locator('[data-farm-tile-player="p1"][data-farm-tile-key="0-4"]')
+  await expect(noTillSpace.locator('.field-crop .res-icon-vegetable')).toHaveCount(2)
+  await expect(noTillSpace).not.toHaveClass(/(^|\s)field(\s|$)/)
   await expect(view.getByTestId('played-card-held-worker-C022_BasketChair')).toBeVisible()
   await expect(view.locator('.lazybones-stable-marker')).toHaveAttribute('title', /Lazybones/)
   const labourer = view.locator('.played-card-slot').filter({ has: view.locator('[data-card-anchor="C120_AgriculturalLabourer"]') })
@@ -36,7 +46,12 @@ test('public Card State facts render in live seat views and a newly pinned Repla
   }
   const owner = state.players[0]!
   owner.occupationPlayed = ['C146_WorkshopAssistant', 'E148_Lazybones', 'C120_AgriculturalLabourer', 'A102_Grocer']
-  owner.minorPlayed = ['M084_BogPony', 'D075_WoodField', 'C022_BasketChair']
+  owner.minorPlayed = ['M084_BogPony', 'D075_WoodField', 'C022_BasketChair', 'B072_LoveforAgriculture', 'M111_NoTillFarming']
+  owner.farmyardSpaceStates = [{ spaceKey: '0-4', sourceCardId: 'M111_NoTillFarming', kind: 'non-field-crop-space',
+    crop: { kind: 'vegetable', remaining: 2 } }]
+  owner.pastures = [{ id: 'love', tiles: [{ row: 2, col: 2 }], animalType: null, animalCount: 0 }]
+  owner.fenceSegments = ['H-2-2', 'H-3-2', 'V-2-2', 'V-2-3']
+    .map(edge => ({ edge, type: 'fence' as const, source: { kind: 'own' as const, ownerPlayerId: owner.id } }))
   owner.cardStates = {
     C146_WorkshopAssistant: { extraData: { pairs: ['WC', 'CS', 'RS'], internal: 'INTERNAL_BROWSER_SENTINEL' },
       privateData: { observed: 'OWNER_BROWSER_SECRET' } },
@@ -46,6 +61,9 @@ test('public Card State facts render in live seat views and a newly pinned Repla
     E148_Lazybones: { extraData: { reservedActionSpaces: ['forest'] } },
     C120_AgriculturalLabourer: { counters: { clay: 8 } },
     A102_Grocer: { stack: ['reed', 'grain', 'wood'] },
+    B072_LoveforAgriculture: { extraData: { farmyardFields: [
+      { row: 2, col: 2, stacks: [{ kind: 'vegetable', remaining: 1 }, { kind: 'grain', remaining: 2 }] },
+    ] } },
   }
   expect((await postJson(request, `${BACKEND_URL}/api/game/load`, { state })).ok).toBe(true)
   for (const viewer of ['p1', 'p2']) {

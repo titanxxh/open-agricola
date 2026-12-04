@@ -83,8 +83,8 @@ describe('B072 Love for Agriculture parity', () => {
     expect(response.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'farm-select', farm: { farmType: 'sow' } } })
     response = session.commitSelectionChoice(0, { crops: [{ row: 2, col: 2, crop }] })
     expect(response.ok, response.error).toBe(true)
-    const crops = response.state.players[0]!.cardStates.B072_LoveforAgriculture?.extraData?.pastureCrops as Array<{ crop: string; remaining: number }>
-    expect(crops).toContainEqual(expect.objectContaining({ crop, remaining }))
+    expect(response.state.players[0]!.cardStates.B072_LoveforAgriculture?.extraData?.farmyardFields)
+      .toEqual([{ row: 2, col: 2, stacks: [{ kind: crop, remaining }] }])
   })
 
   it('B072 S4: a three-space pasture is not sowable', () => {
@@ -99,14 +99,14 @@ describe('B072 Love for Agriculture parity', () => {
     const session = setup('B072_LoveforAgriculture', 4)
     const owner = session.state.players[0]!
     owner.pastures = [pasture(1)]
-    owner.cardStates.B072_LoveforAgriculture = { extraData: { pastureCrops: [{
-      pastureId: 'p1', tiles: [{ row: 2, col: 2 }], crop: 'grain', remaining: 3,
-    }] } }
+    owner.cardStates.B072_LoveforAgriculture = { extraData: { farmyardFields: [
+      { row: 2, col: 2, stacks: [{ kind: 'grain', remaining: 3 }] },
+    ] } }
     session.loadState(session.state)
     const response = endRound(session)
     expect(response.state.players[0]!.resources.grain).toBe(1)
-    const crops = response.state.players[0]!.cardStates.B072_LoveforAgriculture?.extraData?.pastureCrops as Array<{ remaining: number }>
-    expect(crops[0]!.remaining).toBe(2)
+    expect(response.state.players[0]!.cardStates.B072_LoveforAgriculture?.extraData?.farmyardFields)
+      .toEqual([{ row: 2, col: 2, stacks: [{ kind: 'grain', remaining: 2 }] }])
   })
 
   it('B072 S6: a sown one-space pasture loses one animal capacity', () => {
@@ -114,9 +114,9 @@ describe('B072 Love for Agriculture parity', () => {
     const owner = session.state.players[0]!
     owner.pastures = [pasture(1)]
     owner.resources.sheep = 2
-    owner.cardStates.B072_LoveforAgriculture = { extraData: { pastureCrops: [{
-      pastureId: 'p1', tiles: [{ row: 2, col: 2 }], crop: 'grain', remaining: 3,
-    }] } }
+    owner.cardStates.B072_LoveforAgriculture = { extraData: { farmyardFields: [
+      { row: 2, col: 2, stacks: [{ kind: 'grain', remaining: 3 }] },
+    ] } }
     session.loadState(session.state)
     const response = session.takeAction(0, 'day-laborer')
     expect(response.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'animal-reorg' } })

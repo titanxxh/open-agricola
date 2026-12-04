@@ -41,6 +41,8 @@ export type CardStatePresentation = {
   resourceStats?: CardResourceStats
   resourceGroups?: Partial<Resource>[]
   cropLayers?: { stack: CropStack; slotIndex?: number; top?: boolean }[]
+  /** Crops a card holds on farmyard spaces, bottom stack first, drawn on those spaces. */
+  farmyardCrops?: { row: number; col: number; stacks: CropStack[] }[]
   animalMarkers?: { animal: AnimalKey; count: number; pose?: 'lying' }[]
   heldWorkerId?: string
   reservedActionSpaces?: string[]
@@ -57,6 +59,7 @@ export type CardPresentationDeclaration = {
   counters?: readonly string[]
   stack?: boolean
   cardFields?: boolean
+  farmyardFields?: boolean
   heldWorker?: boolean
   reservedActionSpaces?: boolean
   actionSpaceAttachments?: boolean

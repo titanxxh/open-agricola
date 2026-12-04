@@ -47,7 +47,7 @@ import {
   addConsumedSupplyTokenCount,
   getOwnOrdinaryFenceReserveCount,
 } from '../../domain/supply-tokens'
-import { getLogicalFields, mutateLogicalFields } from '../../cards/helpers/card-field'
+import { farmyardFieldAt, getLogicalFields, mutateLogicalFields } from '../../cards/helpers/card-field'
 
 export type PlantAdditionalGoodLocation =
   | { kind: 'field'; row: number; col: number }
@@ -634,9 +634,7 @@ export const specialEffectAction: ActionDefinition = {
         }> = []
         for (const loc of p.locations) {
           if (loc.kind === 'field') {
-            const field = target.fields.find(
-              (f) => f.row === loc.row && f.col === loc.col,
-            )
+            const field = farmyardFieldAt(target, loc)
             if (!field) {
               throw new Error(
                 `plant-additional-good: missing field at row=${loc.row} col=${loc.col}`,

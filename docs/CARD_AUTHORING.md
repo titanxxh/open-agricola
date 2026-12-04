@@ -241,7 +241,7 @@ Tests: `E160_KelpGatherer-session.test.ts` (with `confirmPlayerSwitch`) and `A13
 - **Animals:** `meta.animalHolder: true` with `effect.onComputeAnimalZones` adding a `card:<id>` zone (`B012_Stockyard`).
   Use `buildFarmyardCardAnimalZone()` for capacity supplied entirely by physical farmyard spaces. Pass a `farmPosition` for a holder tied to one tile (`M034_HomeWood`), or supply aggregate capacity (`A011_MudPatch`). See [animal zones](architecture/domain.md).
 - **Animals off the farm that only scoring counts:** move them from the supply onto the card's own state with a card-private action that takes only unplaced animals and emits `resource.moved` and return them as `getRuleContributions().heldAnimals`; scoring adds them back for every category and bonus (`CWM057_AnimalNursery`). Newborns are offered in a `reorganize` `before` listener, before the reorganization that settles their birth: `breed` completion reactions run only after it.
-- **Crops:** use `makeCardFieldImpl` for revised or classic Card Fields. A card can restrict when its field is sowable (`CFL006_EndiveField`; [cards](architecture/cards.md#card-fields-and-the-logical-field-seam)).
+- **Crops:** use `makeCardFieldImpl` for revised or classic Card Fields. A card can restrict when its field is sowable (`CFL006_EndiveField`; [cards](architecture/cards.md#card-fields-and-the-logical-field-seam)). A farmyard space that counts as a field while it holds the card's crops uses `registerCardFarmyardFields` and `plantCardFarmyardField` (`B072_LoveforAgriculture`); a planted space the text calls a non-field stays a `non-field-crop-space` state (`M111_NoTillFarming`).
 
 ### 4.13 People left to place and "place another person"
 

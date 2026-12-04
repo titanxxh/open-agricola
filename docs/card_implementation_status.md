@@ -12,8 +12,6 @@
 
 Reference PHP paths are relative to the reference implementation's source tree; OA paths are relative to this repository.
 
-Love for Agriculture stores crops sown in a pasture separately from Farmyard and Card Fields. On current main, sowing grain in that pasture skips Tinsmith Master’s optional extra grain. The same player receives the choice on a normal field. Interactions that need to enumerate already planted pastures, including Farm Cart and Carrot Museum, also lack a logical field target.
-
 `CFL037_RoughBaker` is not implemented. Letting the Clay Oven bake like the Stone Oven, and the reverse, needs the two recipes of one oven to be mutually exclusive within a Bake Bread action, and card exchanges can only add recipes. The maintainer deferred it until a second card needs that mechanism; tracked in [#2107](https://github.com/titanxxh/open-agricola/issues/2107).
 
 ## 2. Accepted differences

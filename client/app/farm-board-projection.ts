@@ -469,6 +469,7 @@ const attachTileRenderState = (
     terrainMap,
     roomPositions,
     fieldMap,
+    farmyardCropMap,
     stablePositions,
     pendingRoomSet,
     pendingStableSet,
@@ -483,6 +484,7 @@ const attachTileRenderState = (
     terrainMap: Map<string, NonNullable<PlayerState['farmTerrain']>[number]>
     roomPositions: Set<string>
     fieldMap: Map<string, FarmBoardProjectionFieldInfo>
+    farmyardCropMap: Map<string, FarmBoardProjectionFieldInfo>
     stablePositions: Set<string>
     pendingRoomSet: Set<string>
     pendingStableSet: Set<string>
@@ -509,7 +511,7 @@ const attachTileRenderState = (
       isRoom: roomPositions.has(tileKey),
       isField: fieldMap.has(tileKey),
       isStable: stablePositions.has(tileKey),
-      fieldInfo: fieldMap.get(tileKey),
+      fieldInfo: fieldMap.get(tileKey) ?? farmyardCropMap.get(tileKey),
       terrain: terrainMap.get(tileKey),
       terrainMarkers: farmTerrainMarkerMap.get(tileKey) ?? [],
       isPendingRoom: pendingRoomSet.has(tileKey),
@@ -648,6 +650,21 @@ export const buildFarmBoardProjection = ({
   ;(displayPlayer?.fields ?? []).forEach((field) => {
     fieldMap.set(positionKey({ row: field.row, col: field.col }), { stacks: field.stacks })
   })
+  // Crops on farmyard spaces that are not field tiles are drawn on those spaces: a card's
+  // planted spaces that count as fields, and non-field crop spaces.
+  const farmyardCropMap = new Map<string, FarmBoardProjectionFieldInfo>()
+  if (displayPlayer) {
+    Object.values(cardPresentation(displayPlayer)).forEach((facts) => {
+      (facts.farmyardCrops ?? []).forEach(({ row, col, stacks }) => {
+        farmyardCropMap.set(positionKey({ row, col }), { stacks })
+      })
+    })
+    ;(displayPlayer.farmyardSpaceStates ?? []).forEach((space) => {
+      if (space.kind === 'non-field-crop-space' && space.crop && space.crop.remaining > 0) {
+        farmyardCropMap.set(space.spaceKey, { stacks: [space.crop] })
+      }
+    })
+  }
   const stablePositions = new Set(
     (displayPlayer?.stableTiles ?? []).map((pos: FarmTilePosition) => positionKey(pos)),
   )
@@ -749,6 +766,7 @@ export const buildFarmBoardProjection = ({
     terrainMap,
     roomPositions,
     fieldMap,
+    farmyardCropMap,
     stablePositions,
     pendingRoomSet,
     pendingStableSet,
