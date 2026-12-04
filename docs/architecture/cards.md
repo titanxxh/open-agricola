@@ -100,6 +100,7 @@ cardField?: {
 - `makeCardFieldImpl(cardId, def, options?)` registers the Card Field owner and derives sow integration; a card adds only configuration and optional `onReap` / `onCropRemoved` callbacks. `deriveVirtualTileCol(cardId, slotIdx)` preserves the existing A–E coordinates. Classic Card Fields use a separate range for each deck and card number so their slots remain distinct in mixed games.
 - The card-facing interface has three entries: `getLogicalFields(player)` (an immutable projection of Farmyard Fields plus every played Card Field, including empty fixed slots), `getFarmyardFields(player)` (geometry, fencing, adjacency, occupancy), and `mutateLogicalFields(state, player, options?)` with named `place`, `insertBottom`, `grow`, `remove` and atomic `replace`, which validates the target and then writes through the owning adapter.
 - Storage accepts every legal field good. `allowedCrops` is the ordinary Sow capability, not the storage schema: `place` enforces it unless a card effect bypasses it explicitly; Sow and `replace` always enforce it; `insertBottom` adds a rule-granted crop under the top without a new slot or the Sow whitelist.
+- A card that declares a farmyard space a field while the space holds its crops calls `registerCardFarmyardFields(cardId)` and plants with `plantCardFarmyardField`. The helper stores such a field in the card's state and returns it from `getLogicalFields` as a field at its real coordinates, with no `sourceCard`, so every card addresses it like a Farmyard Field. `getFarmyardFields` and base field scoring exclude it because it is not a field tile. It leaves the projection when its last crop is removed. Planted spaces whose card text says they are not fields remain `non-field-crop-space` states outside this seam.
 - `fieldOperationFlow` `move` accepts `sourceCrops`; the destination continuation rechecks the source crop and quantity, destination occupancy and `allowedCrops` before storing positions or mutating.
 - Card Field slots store a top `{ crop, remaining }` and optional `below` layers. Normal Reap takes one crop per occupied slot; extra and whole-field harvest continue through lower layers.
 - A Card Field has one stable Logical Field id and one `groupKey`; its slots keep stable coordinates. Base field scoring counts Farmyard Fields only.
@@ -107,7 +108,7 @@ cardField?: {
 - `reap` is the single reaping implementation for both storage owners ([Stage hooks](hooks.md#stage-hooks)). A multi-slot Card Field reaps every occupied slot but counts once per Logical Field and crop.
 - The low-level adapter inside `card-field.ts` is the only Card Impl code that touches `PlayerState.fields`; `check:card-impl-boundaries` rejects any property or bracket access named `fields` in other production card and helper sources, whatever the receiver, with no allowlist.
 
-Tests: `shared/cards/__tests__/{AB,CD,EM}-logical-field-boundary.test.ts`, `shared/actions/effects/__tests__/{reap,sow-permissions}.test.ts`.
+Tests: `shared/cards/__tests__/{AB,CD,EM}-logical-field-boundary.test.ts`, `shared/actions/effects/__tests__/{reap,sow-permissions}.test.ts`, `server/__tests__/card-farmyard-fields-session.test.ts`.
 
 ## Naming, capabilities and boundaries
 

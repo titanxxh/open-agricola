@@ -60,7 +60,7 @@ shared/domain/
 
 保留分数来源身份的计分规则见 [ADR 0035](../adr/0035-score-rules-preserve-source-identity.md)。
 
-- 田地基础分只统计 Farmyard Field。谷物和蔬菜分统计库存，以及 `getLogicalFields()` 返回的每个槽、每层作物的实际数量，包含已打出的 Card Field。计分查询不移除作物。
+- 田地基础分只统计 Farmyard Field。谷物和蔬菜分统计库存，以及 `getLogicalFields()` 返回的每个槽、每层作物的实际数量，包含已打出的 Card Field 和卡牌声明为田地的农场格。计分查询不移除作物。
 - `cardBonusVp` 展示按 `cardId` / `cardType` 归因的卡牌非印刷分及独立的 `marker` 条目；印刷分留在 `cards`。标记保留自己的 ID、来源、标签和持有者。`score-rules.ts` 的通常负分查询忽略标记，同时保留正分类合计中的真实负分贡献。每个奖励来源只进入该类别一次：通用计分已读取 `cardStates[cardId].counters.bonusVp`，因此把分数存进该计数器的卡牌不能再从 `computeBonusScore` 返回它们。`bonus-vp` leaf（`params.amount`，默认 1）和兑换的 `sideEffect: { type: 'bonusVp' }` 都写入这个计数器。旧的 `cardsBonus` / `cardStateBonusVp` / `cardBonus` 形状已删除。
 - `CardRuleContributions.farmerScoreAdjustment` 是有符号的有限整数修正，由消费者向零取整；它在奖励与负分查询前改变有效人物分，不产生独立卡牌惩罚。`CardRuleContributions.scoringAnimals` 在奖励与终局后置查询前将非负动物数计入有效动物类别分。覆盖：`server/__tests__/source-aware-scoring-session.test.ts`。
 - `CardRuleContributions.heldAnimals` 表示卡牌保存在农场与库存之外的动物。计分以外的规则都看不到它们；`computeScores()` 在一个视图上计分，视图把它们并入拥有者的库存与该卡的动物存储，因此类别、奖励、带成本奖励与终局后置共享计分都计入它们，且不写回状态（`CWM057_AnimalNursery`）。覆盖：`shared/domain/__tests__/scoring-held-animals.test.ts`。

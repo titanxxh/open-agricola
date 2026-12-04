@@ -19,9 +19,9 @@ const CARD_ID = 'B115_TinsmithMaster'
 const cardImpl = {
   effect: {
   id: CARD_ID,
-  // Any grain or vegetable field, including Card Fields; the player chooses per field.
+  // Any grain or vegetable field, including Card Fields and spaces a card declares fields; the player chooses per field.
   modifySowAmount: ({ crop, target }) =>
-    (crop === 'grain' || crop === 'vegetable') && target.kind !== 'extra'
+    (crop === 'grain' || crop === 'vegetable') && (target.kind !== 'extra' || target.isField)
       ? { delta: 1, optional: true }
       : undefined,
   onComputeAnimalZones: (player: PlayerState, zones: AnimalZone[], _state) => {

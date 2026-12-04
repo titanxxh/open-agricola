@@ -243,7 +243,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 - **动物：** `meta.animalHolder: true`，并用 `effect.onComputeAnimalZones` 添加一个 `card:<id>` 区域（`B012_Stockyard`）。
   容量全部来自实体农场格时使用 `buildFarmyardCardAnimalZone()`。绑定单格的区域传入 `farmPosition`（`M034_HomeWood`），汇总区域传入总容量（`A011_MudPatch`）。见[动物区域](architecture/domain_zh.md)。
 - **离开农场、只在计分时计入的动物：** 用卡牌私有行动从库存移到卡牌自己的状态（只取未安置的动物，并发出 `resource.moved`），并通过 `getRuleContributions().heldAnimals` 返回；计分时它们重新计入每个类别与奖励（`CWM057_AnimalNursery`）。新生动物在安置本次出生的整理之前、于 `reorganize` 的 `before` listener 中提供选择：`breed` 的完成反应要等这次整理之后才运行。
-- **作物：** 修订版和经典版卡田都用 `makeCardFieldImpl`。卡牌可限制本田允许播种的轮次（`CFL006_EndiveField`；[cards](architecture/cards_zh.md#card-field-与-logical-field-seam)）。
+- **作物：** 修订版和经典版卡田都用 `makeCardFieldImpl`。卡牌可限制本田允许播种的轮次（`CFL006_EndiveField`；[cards](architecture/cards_zh.md#card-field-与-logical-field-seam)）。放有本卡作物期间算作田地的农场格，用 `registerCardFarmyardFields` 和 `plantCardFarmyardField`（`B072_LoveforAgriculture`）；卡面称为“不算田”的种植格仍是 `non-field-crop-space` 状态（`M111_NoTillFarming`）。
 
 ### 4.13 还没放置的人，以及 "place another person"
 

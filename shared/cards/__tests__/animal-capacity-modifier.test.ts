@@ -197,12 +197,7 @@ describe('pasture capacity modifiers', () => {
       cardStates: {
         B072_LoveforAgriculture: {
           extraData: {
-            pastureCrops: [{
-              pastureId: 'p1',
-              tiles: [],
-              crop: 'grain',
-              remaining: 3,
-            }],
+            farmyardFields: [{ ...pastureTiles.p1[0]!, stacks: [{ kind: 'grain', remaining: 3 }] }],
           },
         },
       },

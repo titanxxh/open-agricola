@@ -18,7 +18,6 @@ const HOME_BREWER = 'C110_HomeBrewer'
 const LUNCHTIME_BEER = 'E058_LunchtimeBeer'
 const DRUDGERY_REEVE = 'A136_DrudgeryReeve'
 const PERMACULTURIST = 'CWM040_Permaculturist'
-const LOVE_FOR_AGRICULTURE = 'B072_LoveforAgriculture'
 const NO_TILL_FARMING = 'M111_NoTillFarming'
 // End-of-work sources whose conditions always hold; the printed ones need a Family Growth or two seed spaces.
 const WORK_END_FOOD = 'TEST_WorkEndFood'
@@ -292,22 +291,6 @@ describe('field phase', () => {
 })
 
 describe('field-phase harvests through standard leaves', () => {
-  it('Love for Agriculture harvests each sown pasture with a gain and keeps the rest on the card', () => {
-    const session = roundEnd(4, state => {
-      const owner = state.players[0]!
-      owner.minorPlayed = [LOVE_FOR_AGRICULTURE]
-      owner.cardStates[LOVE_FOR_AGRICULTURE] = { extraData: { pastureCrops: [
-        { pastureId: 'a', tiles: [{ row: 0, col: 3 }], crop: 'grain', remaining: 3 },
-        { pastureId: 'b', tiles: [{ row: 0, col: 4 }], crop: 'vegetable', remaining: 1 },
-      ] } }
-    })
-    const response = advanceUntil(session, session.performRoundEnd(), afterFieldPhase)
-    expect(gained(response, LOVE_FOR_AGRICULTURE, 4)).toEqual([{ player: 'p1', resources: { grain: 1, vegetable: 1 } }])
-    expect(response.state.players[0]!.cardStates[LOVE_FOR_AGRICULTURE]?.extraData?.pastureCrops).toEqual([
-      { pastureId: 'a', tiles: [{ row: 0, col: 3 }], crop: 'grain', remaining: 2 },
-    ])
-  })
-
   it('No-Till Farming harvests its planted spaces with a gain and clears an emptied space', () => {
     const session = roundEnd(4, state => {
       const owner = state.players[0]!
