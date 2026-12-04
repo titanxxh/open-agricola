@@ -19,6 +19,7 @@ import { CLASSIC_EDITION_ENABLED, type CardEdition } from '../../shared/contract
 import { resolveCardArtUrl } from '../../shared/utils/card-art-url'
 import { API_BASE } from '../config'
 import { refreshPrStatus, extractPrNumber } from '../services/workshop-pr'
+import { prefetchLocalSandboxEngine } from '../local-sandbox/opaque-worker'
 import { buildLocalGameConfig, parseLocalSandboxStatus, stashLocalSandboxConfig, toLocalCard, type LocalSandboxStatus } from '../local-sandbox/workshop-launch'
 import type { LocalCardInput } from '../local-sandbox/protocol'
 import { randomUuid } from '../utils/uuid'
@@ -1348,6 +1349,9 @@ export function WorkshopPage() {
   const { user, apiFetch } = useAuth()
   const { locale, t } = useLocale()
   const [view, setView] = useState<View>('home')
+  // Both views can launch a sandbox frame; warm the engine bundle's HTTP cache first.
+  const sandboxCapableView = view === 'sandbox' || view === 'editor'
+  useEffect(() => { if (sandboxCapableView) prefetchLocalSandboxEngine() }, [sandboxCapableView])
   const [browseCards, setBrowseCards] = useState<WorkshopCard[]>([])
   const [featuredCards, setFeaturedCards] = useState<WorkshopCard[]>([])
   const [myCards, setMyCards] = useState<WorkshopCard[]>([])

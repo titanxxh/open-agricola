@@ -8,7 +8,7 @@ let runtime: Promise<{ source: string; id: string }> | undefined
 import.meta.hot?.on('browser-card-tests:invalidate', () => { runtime = undefined })
 
 function loadRuntime() {
-  runtime ??= fetch(workerUrl, { credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT_MS) }).then(async response => {
+  runtime ??= fetch(workerUrl, { credentials: 'omit', signal: AbortSignal.timeout(TIMEOUT_MS) }).then(async response => {
     if (!response.ok) throw new Error('Browser test runtime is unavailable')
     const bytes = await response.arrayBuffer()
     const hash = await crypto.subtle.digest('SHA-256', bytes)

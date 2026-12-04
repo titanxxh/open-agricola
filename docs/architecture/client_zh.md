@@ -100,7 +100,7 @@
 - `common/CardWithCopy.tsx` 负责触屏查看详情和绑定当前请求的出牌确认。`CardDetails.tsx` 使用模态对话框，内容独立滚动，关闭与打出按钮持续可见。`useCardPlayChoice` 防止手牌或供应区重复提交，跟随传输结果解除失败请求的提交锁；提交权限取自当前权威选项与本机座位。提交锁与详情权限使用 `useRequestActivation`：重复快照保留当前激活阶段，离开请求后即使恢复同一标识，也建立新的激活阶段；迟到结果仅影响所属阶段。职业多选保留整组确认。覆盖见 `PlayerCard.touch.test.tsx`、`touch-card-play.spec.ts` 与 `card-play-undo.spec.ts`。
 - `improvement-selection.ts` 将当前可用请求选项与应答玩家手牌、主要改良供应区求交。发展请求有小发展候选时聚焦手牌，仅主要改良合法时展开并聚焦供应区，两者皆无候选时聚焦操作控件。`PlayerFarmPanel.improvementSupply` 将唯一供应区视图放在手牌旁；`GameContainerApi` 持有绑定请求标识的展开状态，重复快照及响应式手牌挂载位置变化都保留该状态。覆盖见 `GameContainerApi.presentation.test.tsx`、`MajorImprovements.test.tsx` 与 `improvement-focus.spec.ts`。
 - `FarmBoard` 在格盘旁显示当前 Card Field 与牌上动物控件。`farm-board-projection.ts` 保留权威槽位 metadata；托盘与按时序排列的牌面共用草稿回调及动物区域 ID，包含借用的牌上区域。多个不透明选项继续使用既有目标选项器。统一农场聚焦区域包含格盘与托盘，短屏横屏时并排显示在固定操作栏上方。公开浏览不展示交互玩家草稿或可操作托盘。覆盖见 `farm-card-slots-session.test.ts`、`FarmBoard.test.tsx`、`GameContainerApi.presentation.test.tsx` 与 `farm-card-targets.spec.ts`。
-- 工坊试玩只在浏览器中运行（ADR 0052）：`LocalGameTransport` 在禁止联网的 opaque iframe 内的 Worker 中运行 `GameCore`（`opaque-worker.ts`），IndexedDB 持久化留在页面一侧。每次启动都有 `instanceId`；游戏 iframe 向工坊发送 `LOCAL_SANDBOX_STATUS`，试玩确认绑定到这次启动。十秒超时会从最后一份快照恢复，且该超时会持续报告。启动成功后保存首份快照；启动被拒时保留原有存档；schema 不匹配时清除存档。覆盖见 `workshop-launch.test.ts`、`local-sandbox.spec.ts`。
+- 工坊试玩只在浏览器中运行（ADR 0052）：`LocalGameTransport` 在禁止联网的 opaque iframe 内的 Worker 中运行 `GameCore`（`opaque-worker.ts`），IndexedDB 持久化留在页面一侧。每次启动都有 `instanceId`；游戏 iframe 向工坊发送 `LOCAL_SANDBOX_STATUS`，试玩确认绑定到这次启动。工坊预取可缓存的引擎 bundle，启动计时不含下载。十秒超时会从最后一份快照恢复，且该超时会持续报告。启动成功后保存首份快照；启动被拒时保留原有存档；schema 不匹配时清除存档。覆盖见 `workshop-launch.test.ts`、`local-sandbox.spec.ts`。
 - `AuthContext` 是站点登录会话（密码、GitHub 或 Google），不保存 Issue 写入授权；`LocaleContext` 切换语言。
 
 ### 预发布入口

@@ -226,6 +226,31 @@ describe('LocalGameTransport', () => {
     transport.destroy()
   })
 
+  it('starts the startup deadline only after the worker code is downloaded', async () => {
+    let finishDownload!: () => void
+    const loaded = new Promise<void>(resolve => { finishDownload = resolve })
+    const transport = new LocalGameTransport(CONFIG, {
+      timeoutMs: 20,
+      workerFactory: () => new FakeWorker(() => false, { loaded }),
+    })
+    const started = transport.start()
+    // The download outlasts the 20 ms startup deadline without failing start().
+    await new Promise(resolve => setTimeout(resolve, 60))
+    finishDownload()
+    const initial = await started
+    expect(initial.state.players).toHaveLength(2)
+    transport.destroy()
+  })
+
+  it('reports a failed download instead of the startup deadline', async () => {
+    const transport = new LocalGameTransport(CONFIG, {
+      timeoutMs: 20,
+      workerFactory: () => new FakeWorker(() => false, { failOnStart: true, loaded: new Promise<void>(() => undefined) }),
+    })
+    await expect(transport.start()).rejects.toMatchObject({ message: 'worker failed to load' })
+    transport.destroy()
+  })
+
   it('serializes mutating commands — a concurrent second command is rejected', async () => {
     let swallow = false
     const transport = new LocalGameTransport(CONFIG, {
