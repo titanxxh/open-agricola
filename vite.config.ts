@@ -72,6 +72,7 @@ if (publicAssets.localDir) {
 if (pagesWorker) plugins.push(serviceWorkerPlugin(publicAssets))
 
 export default defineConfig({
+  cacheDir: process.env.OA_VITE_CACHE_DIR,
   base: process.env.VITE_BASE_PATH ?? '/',
   plugins,
   optimizeDeps: {
