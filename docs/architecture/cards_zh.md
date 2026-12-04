@@ -102,7 +102,7 @@ cardField?: {
 - `makeCardFieldImpl(cardId, def, options?)` 注册 Card Field owner 并派生播种接入；卡牌只添加配置与可选的 `onReap` / `onCropRemoved` 回调。`deriveVirtualTileCol(cardId, slotIdx)` 保留 A–E 卡田的已有坐标。经典卡田按牌组和卡号分配独立区间，混用两个版本时各槽的坐标也互不冲突。
 - 面向卡牌的 interface 有三个入口：`getLogicalFields(player)`（Farmyard Field 加上每张已打出 Card Field 的不可变投影，含空的固定槽）、`getFarmyardFields(player)`（几何、围栏、相邻与占用），以及带具名 `place`、`insertBottom`、`grow`、`remove` 与原子 `replace` 的 `mutateLogicalFields(state, player, options?)`，它先校验目标，再通过所属 adapter 写入。
 - 存储接受所有合法田地货物。`allowedCrops` 是普通播种能力，不是存储 schema：`place` 默认执行该白名单，卡牌效果可显式绕过；播种与 `replace` 始终执行；`insertBottom` 在顶层之下加入规则授予的作物，不新增槽，也不受播种白名单限制。
-- 卡牌在某个农场格放有它的作物期间把该格视为田地时，调用 `registerCardFarmyardFields(cardId)`，并用 `plantCardFarmyardField` 播种。helper 把这种田存在该卡的状态里，`getLogicalFields` 按真实坐标返回它，且不带 `sourceCard`，所以所有卡都像对待 Farmyard Field 一样处理它。它不是田地板块，因此 `getFarmyardFields` 与基础田地计分不包含它。最后一个作物被移除后，它退出投影。卡牌声明 `presentation: { farmyardFields: true }`，把作物作为 `farmyardCrops` 公开；农场版图把它们画在对应格上，但不会把这些格显示成田地板块。卡面称为“不算田”的种植格仍是该 seam 之外的 `non-field-crop-space` 状态。
+- 卡牌在某个农场格放有它的作物期间把该格视为田地时，调用 `registerCardFarmyardFields(cardId)`，并用 `plantCardFarmyardField` 播种。helper 把这种田存在该卡的状态里，`getLogicalFields` 按真实坐标返回它，且不带 `sourceCard`，所以所有卡都像对待 Farmyard Field 一样处理它。它不是田地板块，因此 `getFarmyardFields` 与基础田地计分不包含它。最后一个作物被移除后，它退出投影。卡牌声明 `presentation: { farmyardFields: true }`，把作物作为 `farmyardCrops` 公开；农场版图把它们画在对应格上，但不会把这些格显示成田地板块。卡面称为“不算田”的种植格仍是该 seam 之外的 `non-field-crop-space` 状态；农场版图从 `farmyardSpaceStates` 读取它们的作物，画在未使用的格上。
 - `fieldOperationFlow` 的 `move` 接受 `sourceCrops`；目标续行在保存位置或修改田地之前重新检查来源作物与数量、目标占用与 `allowedCrops`。
 - Card Field 槽保存顶层 `{ crop, remaining }` 与可选的 `below` 层。普通收割每个有作物的槽取一个；额外与整田收获继续深入下层。
 - Card Field 只有一个稳定的 Logical Field id 和一个 `groupKey`；槽保持稳定坐标。基础田地计分只计 Farmyard Field。

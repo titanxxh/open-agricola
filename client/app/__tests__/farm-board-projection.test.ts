@@ -393,6 +393,25 @@ describe('buildFarmBoardProjection', () => {
     expect(projection.fieldMap.has('2-2')).toBe(false)
   })
 
+  it('draws the crop of a non-field crop space on that space without making it a field tile', () => {
+    const crop = { kind: 'vegetable' as const, remaining: 2 }
+    const player = createPlayer({
+      farmyardSpaceStates: [
+        { spaceKey: '1-3', sourceCardId: 'NoTillCard', kind: 'non-field-crop-space', crop },
+        { spaceKey: '1-4', sourceCardId: 'BlockCard', kind: 'blocked-farmyard-space', blocksPlacement: true },
+      ],
+    })
+    const projection = buildFarmBoardProjection({
+      displayPlayer: player,
+      interaction: idleInteraction(),
+      selectionInteraction: null,
+      players: [player],
+    })
+    expect(projectedTile(projection, '1-3')).toMatchObject({ isField: false, fieldInfo: { stacks: [crop] } })
+    expect(projectedTile(projection, '1-4')).toMatchObject({ isField: false })
+    expect(projectedTile(projection, '1-4')?.fieldInfo).toBeUndefined()
+  })
+
   it('projects render-ready tile cells for farm board rendering', () => {
     const stacks = [{ kind: 'grain' as const, remaining: 2 }]
     const player = createPlayer({

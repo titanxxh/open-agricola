@@ -650,13 +650,19 @@ export const buildFarmBoardProjection = ({
   ;(displayPlayer?.fields ?? []).forEach((field) => {
     fieldMap.set(positionKey({ row: field.row, col: field.col }), { stacks: field.stacks })
   })
-  // Crops a card holds on farmyard spaces that are not field tiles are drawn on those spaces.
+  // Crops on farmyard spaces that are not field tiles are drawn on those spaces: a card's
+  // planted spaces that count as fields, and non-field crop spaces.
   const farmyardCropMap = new Map<string, FarmBoardProjectionFieldInfo>()
   if (displayPlayer) {
     Object.values(cardPresentation(displayPlayer)).forEach((facts) => {
       (facts.farmyardCrops ?? []).forEach(({ row, col, stacks }) => {
         farmyardCropMap.set(positionKey({ row, col }), { stacks })
       })
+    })
+    ;(displayPlayer.farmyardSpaceStates ?? []).forEach((space) => {
+      if (space.kind === 'non-field-crop-space' && space.crop && space.crop.remaining > 0) {
+        farmyardCropMap.set(space.spaceKey, { stacks: [space.crop] })
+      }
     })
   }
   const stablePositions = new Set(
