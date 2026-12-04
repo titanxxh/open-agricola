@@ -1,3 +1,4 @@
+import { LOCK_REPLAY_CONTEXTS_IN_ORDER } from './replay-retention'
 import type { ResourceStore } from '../storage/resource-store'
 import type { PostgresDatabase as Database } from '../database/postgres'
 import {
@@ -125,16 +126,21 @@ const appendLedger = async (resources: ResourceStore, batch: ReplayRemovalLedger
   for (const rule of batch.assetTakedowns) await resources.blockHash(rule.hash)
 }
 
-const applyEntries = async (
+const applyEntriesTransaction = async (
   db: Database,
   entries: ReplayRemovalLedgerEntry[],
 ): Promise<Awaited<string[]>> => (await db.transaction(async () => {
+  const locked = await db.prepare(`
+    SELECT context.room_id, context.lifecycle FROM game_contexts AS context WHERE context.room_id = ANY(?::text[])
+    ${LOCK_REPLAY_CONTEXTS_IN_ORDER}
+  `).all<Pick<ReplayRow, 'room_id' | 'lifecycle'>>(entries.map(entry => entry.roomId))
+  const lifecycles = new Map(locked.map(row => [row.room_id, row.lifecycle]))
   const removedRoomIds: string[] = []
   for (const entry of entries) {
     await db.prepare("DELETE FROM object_references WHERE owner_kind = 'room-preparation' AND owner_id = ?").run(entry.roomId)
-    const current = (await loadReplay(db, entry.roomId))
-    if (!current) continue
-    if (current.lifecycle !== 'removed') {
+    const lifecycle = lifecycles.get(entry.roomId)
+    if (!lifecycle) continue
+    if (lifecycle !== 'removed') {
       ;(await db.prepare('DELETE FROM rooms WHERE id = ?').run(entry.roomId))
       // Package generation locks the context before its job, so the context comes first here too.
       ;(await db.prepare(`
@@ -150,6 +156,7 @@ const applyEntries = async (
       ;(await db.prepare('DELETE FROM game_replay_steps WHERE room_id = ?').run(entry.roomId))
       // Cascades to the Replay package and its job.
       ;(await db.prepare('DELETE FROM game_replays WHERE room_id = ?').run(entry.roomId))
+      lifecycles.set(entry.roomId, 'removed')
       removedRoomIds.push(entry.roomId)
     } else if (entry.eraseResult) {
       ;(await db.prepare(`
@@ -181,6 +188,18 @@ const applyEntries = async (
   }
   return removedRoomIds
 })())
+
+/** Retry only the rolled-back SQL work, using the entries already persisted in the ledger. */
+async function applyEntries(db: Database, entries: ReplayRemovalLedgerEntry[]): Promise<string[]> {
+  if (!entries.length) return []
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await applyEntriesTransaction(db, entries)
+    } catch (error) {
+      if (attempt >= 3 || !(error instanceof Error && 'code' in error && error.code === '40P01')) throw error
+    }
+  }
+}
 
 const deleteUnreferencedAssets = async (db: Database, resources: ResourceStore, candidates: Iterable<string>): Promise<string[]> => {
   const referenced = await referencedAssetHashes(db)

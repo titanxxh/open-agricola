@@ -1,6 +1,6 @@
 import { PostgresDatabase } from './database/postgres'
 import { migratePostgres } from './database/migrations'
-import { expireReplayArchives, RETIRED_REPLAY_CONTEXTS } from './game/replay-retention'
+import { expireReplayArchives } from './game/replay-retention'
 
 let database: PostgresDatabase | undefined
 
@@ -38,12 +38,13 @@ export async function cleanExpiredSessions(db = getDb()): Promise<void> {
     ;(await db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(now))
     ;(await db.prepare('DELETE FROM password_reset_tokens WHERE expires_at < ?').run(now))
     ;(await db.prepare('DELETE FROM bug_report_attempts WHERE expires_at < ?').run(now))
-    await expireReplayArchives(db, now)
+    const roomIds = await expireReplayArchives(db, now)
+    if (roomIds.length === 0) return
     // Bug evidence can keep the header, so the package does not always go with it.
-    await db.prepare(`DELETE FROM replay_package_jobs WHERE room_id IN (${RETIRED_REPLAY_CONTEXTS})`).run()
+    await db.prepare('DELETE FROM replay_package_jobs WHERE room_id = ANY(?::text[])').run(roomIds)
     ;(await db.prepare(`
       DELETE FROM game_replay_steps
-      WHERE room_id IN (${RETIRED_REPLAY_CONTEXTS})
+      WHERE room_id = ANY(?::text[])
         AND NOT EXISTS (
           SELECT 1
           FROM bug_reports AS report
@@ -55,7 +56,7 @@ export async function cleanExpiredSessions(db = getDb()): Promise<void> {
             AND game_replay_steps.step_no
               BETWEEN anchor.checkpoint_step_no AND report.step_no
         )
-    `).run(now))
+    `).run(roomIds, now))
     ;(await db.prepare(`
       UPDATE game_replays
       SET latest_step_no = (
@@ -63,29 +64,29 @@ export async function cleanExpiredSessions(db = getDb()): Promise<void> {
         FROM game_replay_steps
         WHERE room_id = game_replays.room_id
       )
-      WHERE room_id IN (${RETIRED_REPLAY_CONTEXTS})
+      WHERE room_id = ANY(?::text[])
         AND EXISTS (
           SELECT 1 FROM game_replay_steps
           WHERE room_id = game_replays.room_id
         )
-    `).run())
+    `).run(roomIds))
     ;(await db.prepare(`
       DELETE FROM game_replays
-      WHERE room_id IN (${RETIRED_REPLAY_CONTEXTS})
+      WHERE room_id = ANY(?::text[])
         AND NOT EXISTS (
           SELECT 1 FROM game_replay_steps
           WHERE room_id = game_replays.room_id
         )
-    `).run())
+    `).run(roomIds))
     ;(await db.prepare(`
       DELETE FROM game_context_participants
       WHERE room_id IN (
-        SELECT room_id FROM game_contexts WHERE lifecycle = 'expired'
+        SELECT room_id FROM game_contexts WHERE room_id = ANY(?::text[]) AND lifecycle = 'expired'
       )
         AND NOT EXISTS (
           SELECT 1 FROM game_replays
           WHERE room_id = game_context_participants.room_id
         )
-    `).run())
+    `).run(roomIds))
   })())
 }

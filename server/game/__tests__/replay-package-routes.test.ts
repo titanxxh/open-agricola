@@ -234,7 +234,7 @@ it('still verifies v1 anchors of a game without a package', async () => {
 
 it.each([
   ['removal', 'context_removed', async () => { await removeReplay(db, { roomId: 'game', reason: 'legal', resources: resources.storage }) }],
-  ['expiry', 'context_expired', async () => { await expireReplayArchives(db, Date.now() + 8 * 24 * 60 * 60 * 1000) }],
+  ['expiry', 'context_expired', async () => { await db.transaction(() => expireReplayArchives(db, Date.now() + 8 * 24 * 60 * 60 * 1000))() }],
 ])('refuses the manifest and known segment URLs after %s, also for cached copies', async (_case, code, end) => {
   await archive()
   await generate()
