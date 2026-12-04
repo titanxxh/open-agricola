@@ -44,6 +44,7 @@ if (operation === 'create') {
     BACKEND_PORT: String(backend), FRONTEND_PORT: String(frontend), APP_BASE_PORT: String(appBase),
     // The launcher then stops only the processes it started for this environment.
     OWNED_PROCESSES_FILE: join(root, 'owned-processes'),
+    OA_VITE_CACHE_DIR: join(root, 'vite-cache'),
     BACKEND_LOG: join(root, 'backend.log'), FRONTEND_LOG: join(root, 'frontend.log'),
     OBSERVABILITY_ENABLED: 'false', NODE_ENV: 'test', ACCOUNT_REGISTRATION_POLICY: 'open', ALLOW_ANONYMOUS_WS: 'true',
     ENABLE_AUTH_TEST_HELPERS: '1', DISABLE_RATE_LIMIT: '1', WORKSHOP_PR_MOCK_MODE: 'true',
