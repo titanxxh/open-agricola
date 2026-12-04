@@ -11,18 +11,36 @@ import { randomUuid } from '../utils/uuid.ts'
 
 // The Vite plugin emits a self-contained classic Worker, including in dev.
 const workerUrl = new URL('./worker.ts', import.meta.url).href
-const FETCH_TIMEOUT_MS = 20_000
+// The engine bundle is several MB, so its download gets its own deadline; the
+// transport's startup deadline only starts once the bundle is in hand.
+const FETCH_TIMEOUT_MS = 120_000
 let bundle: Promise<string> | undefined
 import.meta.hot?.on('local-sandbox-engine:invalidate', () => { bundle = undefined })
 
+// Built bundles carry a content hash, so normal HTTP caching is safe; the dev
+// route answers with `Cache-Control: no-store` itself.
 function loadBundle(): Promise<string> {
-  bundle ??= fetch(workerUrl, { credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })
+  bundle ??= fetch(workerUrl, { credentials: 'omit', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })
     .then(async response => {
       if (!response.ok) throw new Error('Local sandbox engine is unavailable')
       return response.text()
     })
-    .catch(error => { bundle = undefined; throw error })
+    .catch((error: unknown) => {
+      bundle = undefined
+      if (error instanceof DOMException && error.name === 'TimeoutError') throw new Error('Local sandbox engine download timed out')
+      throw error
+    })
   return bundle
+}
+
+/** Warms the HTTP cache with the engine bundle before a sandbox page needs it. */
+let prefetched = false
+export function prefetchLocalSandboxEngine(): void {
+  if (import.meta.env.DEV || prefetched) return
+  prefetched = true
+  void fetch(workerUrl, { credentials: 'omit' })
+    .then(response => response.ok ? response.arrayBuffer() : undefined)
+    .catch(() => { prefetched = false })
 }
 
 const frameDocument = (channel: string, nonce: string) => `<!doctype html><html><head>
@@ -68,10 +86,27 @@ export function createOpaqueEngineWorker(): WorkerLike {
   const queued: LocalSandboxRequest[] = []
   let ready = false
   let terminated = false
+  let frameReady = false
+  let workerSource: string | undefined
+  const startFrame = () => {
+    if (!terminated && frameReady && workerSource !== undefined) {
+      frame.contentWindow?.postMessage({ channel, kind: 'start', workerSource }, '*')
+    }
+  }
+  // Download the bundle alongside the frame load; download failures reach the
+  // transport through onerror.
+  const source = loadBundle()
+  const loaded = source.then(() => undefined)
+  loaded.catch(() => undefined)
+  source.then(
+    text => { workerSource = text; startFrame() },
+    (error: unknown) => fail(error instanceof Error ? error.message : String(error)),
+  )
 
   const worker: WorkerLike = {
     onmessage: null,
     onerror: null,
+    loaded,
     postMessage(message) {
       if (terminated) return
       if (!ready) { queued.push(message); return }
@@ -94,9 +129,8 @@ export function createOpaqueEngineWorker(): WorkerLike {
     const data = event.data
     if (!data || typeof data !== 'object' || !('channel' in data) || data.channel !== channel || !('kind' in data)) return
     if (data.kind === 'frame-ready') {
-      void loadBundle().then(workerSource => {
-        if (!terminated) frame.contentWindow?.postMessage({ channel, kind: 'start', workerSource }, '*')
-      }, (error: unknown) => fail(error instanceof Error ? error.message : String(error)))
+      frameReady = true
+      startFrame()
     } else if (data.kind === 'error') {
       fail('error' in data ? String(data.error) : 'Local sandbox Worker failed')
     } else if (data.kind === 'worker' && 'message' in data) {

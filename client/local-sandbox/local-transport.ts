@@ -33,6 +33,12 @@ export type WorkerLike = {
   terminate(): void
   onmessage: ((event: { data: LocalSandboxResponse }) => void) | null
   onerror?: ((event: unknown) => void) | null
+  /**
+   * Resolves once the worker's code is downloaded. The startup deadline starts
+   * then, so a slow download does not count against it; a failed download is
+   * reported through `onerror`.
+   */
+  loaded?: Promise<void>
 }
 
 export type LocalTransportOptions = {
@@ -237,15 +243,24 @@ export class LocalGameTransport implements GameTransport {
     this.isReady = false
     worker.onmessage = (event) => this.handleMessage(event.data)
     return new Promise((resolve, reject) => {
-      // Reject on worker error or a startup deadline so a chunk that fails to
-      // fetch (or a blocked worker) surfaces instead of hanging on the loading
-      // screen forever — the request-level timeout only arms after start().
-      const timer = setTimeout(
-        () => reject(new Error('local sandbox worker failed to start')),
-        this.opts.timeoutMs ?? DEFAULT_TIMEOUT_MS,
-      )
-      const settleReady = () => { clearTimeout(timer); resolve() }
+      // Reject on worker error or a startup deadline so a blocked worker
+      // surfaces instead of hanging on the loading screen forever — the
+      // request-level timeout only arms after start(). The deadline starts
+      // once the worker's code is downloaded; the download has its own limit.
+      let timer: ReturnType<typeof setTimeout> | undefined
+      let settled = false
+      const armStartup = () => {
+        if (settled) return
+        timer = setTimeout(
+          () => reject(new Error('local sandbox worker failed to start')),
+          this.opts.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+        )
+      }
+      if (worker.loaded) worker.loaded.then(armStartup, () => undefined)
+      else armStartup()
+      const settleReady = () => { settled = true; clearTimeout(timer); resolve() }
       worker.onerror = (event) => {
+        settled = true
         clearTimeout(timer)
         const message = (event as { message?: string })?.message ?? 'local sandbox worker error'
         reject(new Error(message))

@@ -11,18 +11,21 @@ export class FakeWorker implements WorkerLike {
   onmessage: ((event: { data: LocalSandboxResponse }) => void) | null = null
   onerror: ((event: unknown) => void) | null = null
   terminated = false
+  loaded?: Promise<void>
   private readonly core = new LocalSandboxCore()
   private readonly swallow: (request: LocalSandboxRequest) => boolean
 
   constructor(
     swallow: (request: LocalSandboxRequest) => boolean = () => false,
-    opts: { failOnStart?: boolean } = {},
+    opts: { failOnStart?: boolean; loaded?: Promise<void> } = {},
   ) {
     this.swallow = swallow
+    this.loaded = opts.loaded
     if (opts.failOnStart) {
       queueMicrotask(() => this.onerror?.({ message: 'worker failed to load' }))
     } else {
-      queueMicrotask(() => this.onmessage?.({ data: { kind: 'ready' } }))
+      // Like the opaque frame, the worker reports ready only after its code arrives.
+      void (opts.loaded ?? Promise.resolve()).then(() => this.onmessage?.({ data: { kind: 'ready' } }))
     }
   }
 
