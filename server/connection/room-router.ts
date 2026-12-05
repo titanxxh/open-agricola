@@ -1153,12 +1153,13 @@ function validatedRehearsalCommand(msg: Extract<RehearsalRequest, { type: 'outco
     case 'undoStep':
     case 'undoAction':
     case 'abandon':
+    case 'nextCandidate':
       return msg
   }
 }
 
 async function handleOutcomeRehearsal(ctx: ConnectionCtx, msg: RehearsalRequest): Promise<void> {
-  // Either a start or a step can finish the last candidate and publish a real draw.
+  // Confirming the final candidate publishes the real draw.
   const room = requireWritableRoom(ctx, msg.requestId)
   if (!room || !assertOwnSeat(ctx, msg.playerIndex, msg.requestId)) return
   const { playerIndex, requestId } = msg
@@ -1180,7 +1181,7 @@ async function handleOutcomeRehearsal(ctx: ConnectionCtx, msg: RehearsalRequest)
   } else if (result.status === 'failed' || result.status === 'abandoned') {
     const offer = room.session.getOutcomeRehearsalOffer(playerIndex)
     await send({ ...result, ...(offer ? { offerId: offer.id } : {}) })
-  } else if (result.status === 'active') {
+  } else if (result.status === 'active' || result.status === 'passed') {
     await send(result)
   } else {
     await send({ status: 'rejected' })

@@ -9,10 +9,13 @@ export type RehearsalStep =
 export type OutcomeRehearsalCommand = {
   type: 'outcomeRehearsal'
   rehearsalId: string
-  command: RehearsalStep | { type: 'undoStep' | 'undoAction' | 'abandon' }
+  command: RehearsalStep | { type: 'undoStep' | 'undoAction' | 'abandon' | 'nextCandidate' }
 }
 
-export type ActiveOutcomeRehearsal = { status: 'active'; id: string; candidate: string; position: number; total: number; response: GameSyncPayload }
+type CandidateView = { id: string; candidate: string; position: number; total: number; response: GameSyncPayload }
+
+export type ActiveOutcomeRehearsal = CandidateView & { status: 'active' }
+export type PassedOutcomeRehearsal = CandidateView & { status: 'passed' }
 
 export type OutcomeRehearsalOffer = { offerId: string; requiredActionNameKey?: string }
 
@@ -20,6 +23,7 @@ export type OutcomeRehearsalOffer = { offerId: string; requiredActionNameKey?: s
 export type OutcomeRehearsalUpdate =
   | ({ status: 'offered' } & OutcomeRehearsalOffer)
   | ActiveOutcomeRehearsal
+  | PassedOutcomeRehearsal
   | { status: 'failed'; candidate: string; offerId?: string }
   | { status: 'abandoned'; offerId?: string }
   | { status: 'rejected' }

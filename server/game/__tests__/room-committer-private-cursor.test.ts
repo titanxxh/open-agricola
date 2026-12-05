@@ -95,7 +95,7 @@ describe('RoomCommitter private cursor ownership', () => {
     const play = interaction.request.options.find(option => option.value !== '__skip__')!
     expect(session.applyOutcomeRehearsalCommand(0, {
       type: 'outcomeRehearsal', rehearsalId: branch.id, command: { type: 'choice', value: play.value },
-    })).toMatchObject({ status: 'active', position: 2 })
+    })).toMatchObject({ status: 'passed', position: 1 })
     expect(await committer.commit(room, session.getState(), selectionIntent, 0)).toEqual({ kind: 'unchanged' })
     expect(room.version).toBe(version)
   })

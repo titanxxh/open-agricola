@@ -3,11 +3,20 @@ import type { GameSyncPayload } from '../../shared/contract/protocol/game'
 import type { OutcomeRehearsalCommand, OutcomeRehearsalUpdate } from '../../shared/contract/protocol/outcome-rehearsal'
 import type { GameTransport } from '../services/gameTransport'
 
+type CandidateLog = {
+  id: string
+  candidate: string
+  position: number
+  total: number
+  entries: GameSyncPayload['state']['log']
+}
+
 type PrivateUpdate = {
   transport: GameTransport
   playerIndex: number
   requiredActionNameKey?: string
   update: OutcomeRehearsalUpdate
+  logs?: CandidateLog[]
 }
 
 // The private reply has its own lifetime. Only a real snapshot may enter useGameSync.
@@ -37,7 +46,7 @@ export const useOutcomeRehearsal = (transport: GameTransport, audienceIndex: num
 
   const visible = current?.transport === transport && current.playerIndex === audienceIndex ? current : null
   const update = visible?.update
-  const active = update?.status === 'active' ? update : null
+  const branch = update?.status === 'active' || update?.status === 'passed' ? update : null
   const offerId = update && 'offerId' in update ? update.offerId : undefined
   const send = useCallback(async (command?: OutcomeRehearsalCommand['command']): Promise<{
     ok: boolean; error?: string; interaction?: GameSyncPayload['interaction']
@@ -46,8 +55,8 @@ export const useOutcomeRehearsal = (transport: GameTransport, audienceIndex: num
     inFlight.current = visible
     setPending(true)
     try {
-      const reply = active && command
-        ? await transport.applyOutcomeRehearsalCommand?.(visible.playerIndex, active.id, command)
+      const reply = branch && command
+        ? await transport.applyOutcomeRehearsalCommand?.(visible.playerIndex, branch.id, command)
         : offerId && !command ? await transport.startOutcomeRehearsal?.(visible.playerIndex, offerId) : undefined
       // A reconnect or a real update may already have invalidated the request.
       if (inFlight.current !== visible) return { ok: reply?.status === 'completed' }
@@ -55,15 +64,21 @@ export const useOutcomeRehearsal = (transport: GameTransport, audienceIndex: num
         replace(null)
         return { ok: reply?.status === 'completed' }
       }
-      replace({ ...visible, update: reply })
-      return reply.status === 'active' ? reply.response : { ok: false }
+      if (reply.status === 'active' || reply.status === 'passed') {
+        const { id, candidate, position, total, response } = reply
+        const previous = visible.logs?.filter(log => log.position < position) ?? []
+        replace({ ...visible, update: reply, logs: [{ id, candidate, position, total, entries: response.state.log }, ...previous] })
+        return response
+      }
+      replace({ ...visible, update: reply, logs: undefined })
+      return { ok: false }
     } catch {
       if (inFlight.current === visible) replace(null)
       return { ok: false }
     }
-  }, [active, offerId, replace, transport, visible])
+  }, [branch, offerId, replace, transport, visible])
 
-  const commands = useMemo(() => active ? {
+  const commands = useMemo(() => branch ? {
     resolveChoice: (_seat: number, value: string, payload?: Record<string, unknown>) =>
       send({ type: 'choice', value, payload }),
     commitSelection: (_seat: number, payload: Parameters<GameTransport['commitSelection']>[1]) =>
@@ -73,9 +88,9 @@ export const useOutcomeRehearsal = (transport: GameTransport, audienceIndex: num
       send({ type: 'choice', value: 'confirm', payload: { selections } }),
     undoStep: () => send({ type: 'undoStep' }),
     undoAction: () => send({ type: 'undoAction' }),
-  } : transport, [active, send, transport])
+  } : transport, [branch, send, transport])
 
-  return { active, offerId, inProgress: current?.transport === transport && current.update.status === 'active', failedCandidate: update?.status === 'failed' ? update.candidate : undefined,
+  return { branch, logs: visible?.logs, offerId, inProgress: current?.transport === transport && (current.update.status === 'active' || current.update.status === 'passed'), failedCandidate: update?.status === 'failed' ? update.candidate : undefined,
     requiredActionNameKey: visible?.requiredActionNameKey,
-    pending: !!visible && pending, commands, start: () => send(), abandon: () => send({ type: 'abandon' }) }
+    pending: !!visible && pending, commands, start: () => send(), nextCandidate: () => send({ type: 'nextCandidate' }), abandon: () => send({ type: 'abandon' }) }
 }

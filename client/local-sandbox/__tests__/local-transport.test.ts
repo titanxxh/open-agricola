@@ -104,6 +104,13 @@ describe('LocalGameTransport', () => {
         expect(saves).not.toHaveBeenCalled()
         expect(snapshots).not.toHaveBeenCalled()
         result = await transport.applyOutcomeRehearsalCommand(0, result.id, { type: 'choice', value: play.value })
+        if (result.status !== 'passed') throw new Error('Expected a passed candidate awaiting confirmation')
+        expect(result.response.state.log).toContainEqual(expect.objectContaining({
+          key: 'log.playOccupation', params: expect.objectContaining({ occupations: candidate }),
+        }))
+        expect(saves).not.toHaveBeenCalled()
+        expect(snapshots).not.toHaveBeenCalled()
+        result = await transport.applyOutcomeRehearsalCommand(0, result.id, { type: 'nextCandidate' })
       }
       expect(result).toEqual({ status: 'completed' })
       expect(saves).toHaveBeenCalledTimes(1)

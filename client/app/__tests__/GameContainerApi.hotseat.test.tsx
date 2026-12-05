@@ -202,10 +202,13 @@ describe('private outcome rehearsal in hotseat', () => {
     act(() => update(0, { status: 'active', id: 'attempt', position: 1, total: 3, candidate: 'D162_ClayFirer', response }, start.requestId))
     expect(await screen.findByTestId('outcome-rehearsal-progress')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Hypothetical response' })).toBeEnabled()
+    const privateLog = () => screen.queryByRole('heading', { name: t('en', 'ui.outcomeRehearsalLog') })
+    expect(privateLog()).toBeVisible()
 
     await selectBob(user)
     expect(screen.queryByTestId('outcome-rehearsal-progress')).toBeNull()
     expect(screen.queryByText('Hypothetical response')).toBeNull()
+    expect(privateLog()).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Return to Alice to continue' }))
     await user.click(screen.getByRole('button', { name: 'Hypothetical response' }))
     const step = ruleCommands().at(-1)!

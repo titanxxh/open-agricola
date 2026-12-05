@@ -43,7 +43,7 @@ undoStep() / undoAction()
 
 只有行动者能收到假设交互。权威 Core 保留真实的随机计数、事件、日志和失败记忆，对手和观战者仍看到普通等待。分支和路径只存在内存里，私有会话游标和 Replay Step 都不记录这些数据，因此假设命令使 Durable Room Commit 返回 `unchanged`。重启或迁移会清除分支。WebSocket 路由将入口和私有回复绑定到提交命令的连接和席位。断线或席位被替换后，两类 ID 都失效。全部候选通过后，路由将真实抽取和对应路径作为原命令的一条 Replay Step 持久化，再广播结算状态。见 `outcome-rehearsal.test.ts`。
 
-所有相关强制续行都已受保证或完成，该候选即通过。行动者遇到新的受保护观察或需要交接给其他玩家时，该候选失败，这也包括重放命令时出现第二次已知候选随机。全部通过后，真实会话才抽签并自动执行抽中候选的路径。若某一步不一致，会话记一条 card warning，把控制权交还给玩家，回滚最早只能回到抽签之后。若初始命令本身出现偏差，恢复抽中候选的抽签后检查点，保留该命令的选择和已付费用。见 [ADR 0059](../adr/0059-publish-known-candidate-random-after-outcome-rehearsal.md)。
+所有相关强制续行都已受保证或完成，该候选即通过。玩家确认当前候选已通过后，才会开始下一个候选的演练。行动者遇到新的受保护观察或需要交接给其他玩家时，该候选失败，这也包括重放命令时出现第二次已知候选随机。玩家确认最后一个候选通过后，真实会话才抽签并自动执行抽中候选的路径。若某一步不一致，会话记一条 card warning，把控制权交还给玩家，回滚最早只能回到抽签之后。若初始命令本身出现偏差，恢复抽中候选的抽签后检查点，保留该命令的选择和已付费用。见 [ADR 0059](../adr/0059-publish-known-candidate-random-after-outcome-rehearsal.md)。
 
 `server/__tests__/outcome-rehearsal-session.test.ts` 验证结果演练路径，`server/game/__tests__/room-committer-private-cursor.test.ts` 验证持久化边界。
 

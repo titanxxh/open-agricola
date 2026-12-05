@@ -1622,6 +1622,7 @@ export class GameCore {
     } }
     const ruleKey = ruleStateKey(this.state)
     const pendingKey = settlement.interactionKey
+    const firstRehearsalEvent = this.state.events.length
     this.outcomeRehearsal.offer({
       playerIndex: source.playerIndex,
       candidates: rejected.pick.candidates,
@@ -1641,7 +1642,12 @@ export class GameCore {
         return {
           initial, restoreAfterDraw,
           apply: step => fork.runRehearsalStep(rejected, step),
-          view: response => buildSyncPayload(fork, response, [actor.id]),
+          view: response => {
+            const payload = buildSyncPayload(fork, response, [actor.id])
+            const occurrences = new Set(response.state.events.slice(firstRehearsalEvent).map(event => event.occurrenceId))
+            const log = payload.state.log.filter(row => row.sourceEvent && occurrences.has(row.sourceEvent.occurrenceId))
+            return { ...payload, state: { ...payload.state, log } }
+          },
           dispose: () => fork.dispose(),
         }
       },
