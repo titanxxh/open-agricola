@@ -188,7 +188,7 @@ type GameSyncPayload = {
 - 参与者的房间握手与 `RoomViewer` 分别携带 `controlledPlayerIndexes` 和 `visiblePlayerIds`；省略数组表示主座位。它们表达连接权限与私密展示，不是账号 ID 或规则状态。房间 envelope 只向拥有交互座位的连接授予命令与 anytime 能力；在线状态覆盖全部自有座位。
 - `cardWarnings` 只出现在 HTTP 调试与沙盒 payload。HTTP 信封携带 `gameInstanceId`，加载状态后轮换；它既不是授权也不是模型输入。
 - `waitingSeatIndexes` 是权威 Waiting Seat 投影，独立于视角和 Interaction Player。大厅 `MyActiveRoom` 暴露 `waiting_player_indexes`、`owned_player_indexes` 与 `hotseat`；归属标记和提醒匹配任一自有待行动座位，不授予命令权限。省略归属数组时回退到主座位。见 [session](session.md#unified-sessionresponse)。
-- 结果演练通过连接私有的 `outcomeRehearsalUpdate` 回复。入口可以携带抽签前已知的必做行动名称键。`startOutcomeRehearsal` 和 `outcomeRehearsal` 携带行动座位、已提交版本和入口或演练 ID。全部候选通过后的真实结算才发布房间状态更新。重连时丢弃演练请求。见 [ADR 0059](../adr/0059-publish-known-candidate-random-after-outcome-rehearsal.md)。
+- 私有 `outcomeRehearsalUpdate` 入口可以点明抽签前已知的必做行动。请求绑定行动座位、版本和入口或演练 ID。只有真实结算更新房间状态。重连时丢弃演练请求。见 [ADR 0059](../adr/0059-publish-known-candidate-random-after-outcome-rehearsal.md)。
 - 托管写入携带 `commandContext`（scope、稳定命令 ID、Room ID、期望的已提交版本）；同时进行的选秀与父母选择共用一个 input-window ID。路由先解析持久回执再判断新鲜度，拒绝同一身份下内容不同的命令，并把结果随 Room transaction 持久化。回执只含结果标识与哈希，仅对其发起者可见。`requestId` 只关联一次交换。
 
 ## InteractionState：前端渲染权威
