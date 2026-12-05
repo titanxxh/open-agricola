@@ -34,6 +34,9 @@ for (const outcome of ['complete', 'fail'] as const) {
       const hand = actor.locator('[data-interaction-focus="occupation-hand"][data-focus-player="p1"]')
       const bar = actor.locator('.interaction-bar')
       const confirm = bar.getByTestId('occupation-hand-confirm')
+      const log = actor.locator('.action-log')
+      const peerLog = peer.locator('.action-log')
+      const privateTitle = 'Rehearsal log (only you)'
       const entry = bar.getByRole('button', { name: 'Rehearse all outcomes' })
       const cards = candidates.map(id => hand.locator(`[data-card-anchor="${id}"]`))
       const names = await Promise.all(cards.map(card => card.locator('.card-title').innerText()))
@@ -47,6 +50,8 @@ for (const outcome of ['complete', 'fail'] as const) {
       await expect(bar.getByRole('status')).toContainText('You must complete Renovate House.')
       await expect(confirm).toHaveCount(0)
       await entry.click()
+      await expect(log.getByRole('heading', { name: privateTitle })).toBeVisible()
+      await expect(log.locator('.action-log__entry')).toHaveCount(0)
       const rejected = await roomSnapshot(actor)
       const peerState = await roomSnapshot(peer)
       for (const [index, name] of names.entries()) {
@@ -58,13 +63,22 @@ for (const outcome of ['complete', 'fail'] as const) {
         const next = bar.getByRole('button', { name: 'Start next rehearsal' })
         await expect(next).toHaveCount(0)
         await chooseInRehearsal(actor, option => option.sourceCard === 'A003_PaperKnife' && option.value !== '__skip__')
-        if (index < names.length - 1) {
+        const groups = log.locator('.action-log__round-group')
+        await expect(groups).toHaveCount(index + 1)
+        for (const [groupIndex, previousName] of names.slice(0, index + 1).reverse().entries()) {
+          const group = groups.nth(groupIndex)
+          await expect(group.locator('.action-log__round-header')).toContainText(previousName)
+          await expect(group.locator('.action-log__entry').filter({ hasText: previousName }).first()).toBeVisible()
+        }
+        await expect(peerLog.getByRole('heading', { name: privateTitle })).toHaveCount(0)
+        if (index < names.length - 1 || outcome === 'complete') {
           const progress = bar.getByTestId('outcome-rehearsal-progress')
           await expect(progress).toContainText(`${index + 1}/3: Suppose you draw ${name}`)
           await expect(progress).toContainText('The requirements for Renovate House are met.')
           await expect(bar.locator('[data-choice-value]')).toHaveCount(0)
           expect(await roomSnapshot(peer)).toEqual(peerState)
-          await next.click()
+          if (index < names.length - 1) await next.click()
+          else await bar.getByRole('button', { name: 'Finish rehearsal and draw' }).click()
         }
       }
 
@@ -101,6 +115,8 @@ for (const outcome of ['complete', 'fail'] as const) {
         await expect(entry).toHaveCount(0)
         await expect(confirm).toBeDisabled()
       }
+      await expect(log.getByRole('heading', { name: privateTitle })).toHaveCount(0)
+      await expect(log.getByRole('heading', { name: 'Action Log', exact: true })).toBeVisible()
       await expect(actor.getByRole('button', { name: 'Abandon rehearsal' })).toHaveCount(0)
       expect(await peer.evaluate(() => window.lifecycleMessages.some(message => message.type === 'outcomeRehearsalUpdate'))).toBe(false)
     } finally {

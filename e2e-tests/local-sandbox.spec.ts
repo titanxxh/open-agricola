@@ -133,7 +133,9 @@ test.describe('browser-local sandbox', () => {
     const before = (await readSave(page))!.serializedState.state
     await entry.click()
     const progress = page.getByTestId('outcome-rehearsal-progress')
+    const privateLog = page.getByRole('heading', { name: '演练日志（仅自己可见）' })
     await expect(progress).toContainText('1/3')
+    await expect(privateLog).toBeVisible()
     await expect(page.getByRole('button', { name: '放弃演练' })).toBeVisible()
     page.once('dialog', dialog => { void dialog.accept() })
     await page.reload()
@@ -141,6 +143,7 @@ test.describe('browser-local sandbox', () => {
     for (const cardId of paperKnifeCandidates) await expect(hand.locator(`[data-card-anchor="${cardId}"]`)).toBeVisible()
     await expect(bar.getByTestId('occupation-hand-confirm')).toHaveCount(0)
     await expect(progress).toHaveCount(0)
+    await expect(privateLog).toHaveCount(0)
     await expect(entry).toHaveCount(0)
     const resumed = (await readSave(page))!.serializedState.state
     expect(resumed.rngTick).toBe(before.rngTick)

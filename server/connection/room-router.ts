@@ -1159,7 +1159,7 @@ function validatedRehearsalCommand(msg: Extract<RehearsalRequest, { type: 'outco
 }
 
 async function handleOutcomeRehearsal(ctx: ConnectionCtx, msg: RehearsalRequest): Promise<void> {
-  // Either a start or a step can finish the last candidate and publish a real draw.
+  // Confirming the final candidate publishes the real draw.
   const room = requireWritableRoom(ctx, msg.requestId)
   if (!room || !assertOwnSeat(ctx, msg.playerIndex, msg.requestId)) return
   const { playerIndex, requestId } = msg

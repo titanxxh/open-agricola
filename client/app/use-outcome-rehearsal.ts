@@ -3,11 +3,20 @@ import type { GameSyncPayload } from '../../shared/contract/protocol/game'
 import type { OutcomeRehearsalCommand, OutcomeRehearsalUpdate } from '../../shared/contract/protocol/outcome-rehearsal'
 import type { GameTransport } from '../services/gameTransport'
 
+type CandidateLog = {
+  id: string
+  candidate: string
+  position: number
+  total: number
+  entries: GameSyncPayload['state']['log']
+}
+
 type PrivateUpdate = {
   transport: GameTransport
   playerIndex: number
   requiredActionNameKey?: string
   update: OutcomeRehearsalUpdate
+  logs?: CandidateLog[]
 }
 
 // The private reply has its own lifetime. Only a real snapshot may enter useGameSync.
@@ -55,8 +64,14 @@ export const useOutcomeRehearsal = (transport: GameTransport, audienceIndex: num
         replace(null)
         return { ok: reply?.status === 'completed' }
       }
-      replace({ ...visible, update: reply })
-      return reply.status === 'active' || reply.status === 'passed' ? reply.response : { ok: false }
+      if (reply.status === 'active' || reply.status === 'passed') {
+        const { id, candidate, position, total, response } = reply
+        const previous = visible.logs?.filter(log => log.position < position) ?? []
+        replace({ ...visible, update: reply, logs: [{ id, candidate, position, total, entries: response.state.log }, ...previous] })
+        return response
+      }
+      replace({ ...visible, update: reply, logs: undefined })
+      return { ok: false }
     } catch {
       if (inFlight.current === visible) replace(null)
       return { ok: false }
@@ -75,7 +90,7 @@ export const useOutcomeRehearsal = (transport: GameTransport, audienceIndex: num
     undoAction: () => send({ type: 'undoAction' }),
   } : transport, [branch, send, transport])
 
-  return { branch, offerId, inProgress: current?.transport === transport && (current.update.status === 'active' || current.update.status === 'passed'), failedCandidate: update?.status === 'failed' ? update.candidate : undefined,
+  return { branch, logs: visible?.logs, offerId, inProgress: current?.transport === transport && (current.update.status === 'active' || current.update.status === 'passed'), failedCandidate: update?.status === 'failed' ? update.candidate : undefined,
     requiredActionNameKey: visible?.requiredActionNameKey,
     pending: !!visible && pending, commands, start: () => send(), nextCandidate: () => send({ type: 'nextCandidate' }), abandon: () => send({ type: 'abandon' }) }
 }

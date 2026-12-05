@@ -83,14 +83,12 @@ describe('Outcome Rehearsal', () => {
       expect(liveSnapshot(session)).toBe(baseline)
       expect(command(session, branch.id, { type: 'nextCandidate' }).status).toBe('rejected')
       result = playOccupation(session, branch)
-      if (index < paperKnifeCandidates.length - 1) {
-        expect(result).toMatchObject({ status: 'passed', candidate: branch.candidate, position: index + 1 })
-        expect(liveSnapshot(session)).toBe(baseline)
-        expect(command(session, branch.id, { type: 'undoStep' }).status).toBe('rejected')
-        expect(command(session, branch.id, { type: 'nextCandidate' }, 1).status).toBe('rejected')
-        result = confirmPassed(session, result)
-        expect(command(session, branch.id, { type: 'nextCandidate' }).status).toBe('rejected')
-      }
+      expect(result).toMatchObject({ status: 'passed', candidate: branch.candidate, position: index + 1 })
+      expect(liveSnapshot(session)).toBe(baseline)
+      expect(command(session, branch.id, { type: 'undoStep' }).status).toBe('rejected')
+      expect(command(session, branch.id, { type: 'nextCandidate' }, 1).status).toBe('rejected')
+      result = confirmPassed(session, result)
+      expect(command(session, branch.id, { type: 'nextCandidate' }).status).toBe('rejected')
     }
     expect(ids.size).toBe(3)
     assert.ok(result.status === 'completed')
@@ -119,7 +117,7 @@ describe('Outcome Rehearsal', () => {
     const second = active(confirmPassed(session, playOccupation(session, first)), 2)
     session.updatePlayerName(1, 'New name')
     const third = active(confirmPassed(session, playOccupation(session, second)), 3)
-    const result = playOccupation(session, third)
+    const result = confirmPassed(session, playOccupation(session, third))
     assert.ok(result.status === 'completed')
     expect(result.response.state.players[0]!.houseType).toBe('clay')
     expect(result.response.state.players[0]!.occupationPlayed).toContain('D162_ClayFirer')
@@ -232,7 +230,10 @@ describe('Outcome Rehearsal', () => {
     const third = active(confirmPassed(session, playOccupation(session, second)), 3)
     const undo = { type }
     const resources = active(playOccupation(session, third), 3)
+    expect(third.response.state.log).toEqual([])
+    expect(resources.response.state.log.map(entry => entry.key)).toContain('log.playOccupation')
     const initial = active(command(session, resources.id, undo), 3)
+    expect(initial.response.state.log).toEqual(third.response.state.log)
     expect(choices(initial)).toEqual(choices(third))
     const atBoundary = command(session, initial.id, undo)
     if (atBoundary.status === 'active') {
@@ -255,14 +256,20 @@ describe('Outcome Rehearsal', () => {
     assert.ok(first.status === 'active' && first.candidate === 'D122_ClayCarrier')
     const trade = playOccupation(session, first)
     assert.ok(trade.status === 'active' && trade.candidate === 'D122_ClayCarrier')
+    expect(first.response.state.log).toEqual([])
+    expect(trade.response.state.log.map(entry => entry.key)).toContain('log.playOccupation')
     const purchase = trade.response.interaction.anytimeActions.find(action => action.sourceCard === 'D122_ClayCarrier')
     assert.ok(purchase)
     const passed = command(session, trade.id, { type: 'anytime', actionId: purchase.id })
     expect(passed).toMatchObject({ status: 'passed', position: 1, candidate: 'D122_ClayCarrier' })
+    assert.ok(passed.status === 'passed')
+    expect(passed.response.state.log.map(entry => entry.key)).toEqual(expect.arrayContaining([
+      'log.playOccupation', 'log.cardEffectPay', 'log.cardEffectGain',
+    ]))
     const second = confirmPassed(session, passed)
     assert.ok(second.status === 'active' && second.candidate === 'D162_ClayFirer')
     const third = active(confirmPassed(session, playOccupation(session, second)), 3)
-    const result = playOccupation(session, third)
+    const result = confirmPassed(session, playOccupation(session, third))
     assert.ok(result.status === 'completed')
     const { state } = result.response
     expect(state.players[0]!.occupationPlayed).toContain('D122_ClayCarrier')
@@ -401,7 +408,7 @@ describe('Outcome Rehearsal', () => {
     const second = active(confirmPassed(session, playOccupation(session, first)), 2)
     const third = active(confirmPassed(session, playOccupation(session, second)), 3)
     loadTestCardImpls(session, { A003_PaperKnife: paperKnife(true) })
-    const result = playOccupation(session, third)
+    const result = confirmPassed(session, playOccupation(session, third))
     assert.ok(result.status === 'completed')
     expect(session.cardWarnings).toHaveLength(1)
     for (const read of [() => result.response, () => session.undoStep(), () => session.undoAction()]) {
@@ -430,7 +437,7 @@ describe('Outcome Rehearsal', () => {
     const third = active(confirmPassed(session, playOccupation(session, second)), 3)
     // Change the winning rule after it has passed so its previously witnessed choice now diverges.
     loadTestCardImpls(session, { D162_ClayFirer: { effect: { id: 'D162_ClayFirer', onBuy: () => undefined } } })
-    const result = playOccupation(session, third)
+    const result = confirmPassed(session, playOccupation(session, third))
     assert.ok(result.status === 'completed')
     expect(session.cardWarnings).toHaveLength(1)
     expect(result.response.interaction).toMatchObject({ stateId: 'wait', sourceCard: 'A003_PaperKnife', request: { kind: 'choice' } })

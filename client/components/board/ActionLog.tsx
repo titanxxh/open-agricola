@@ -15,6 +15,7 @@ import type {
 interface Props {
   locale: Locale
   log: GameState['log']
+  rehearsalGroups?: { id: string; title: string; entries: GameState['log'] }[]
   playerNames?: Readonly<Record<string, string>>
   players?: readonly Pick<PlayerState, 'id' | 'color'>[]
   currentRound: number
@@ -66,18 +67,15 @@ const groupByRound = (log: GameState['log'], currentRound: number): RoundBucket[
   return buckets
 }
 
-const stateLogBucketsToTimeline = (buckets: RoundBucket[]): ActionLogTimelineBucket[] =>
-  buckets.map((bucket, bucketIndex) => ({
-    round: bucket.round,
-    rows: bucket.entries.map((logEntry, entryIndex) => ({
-      kind: 'stateLog',
-      key: `state-log-${bucketIndex}-${entryIndex}`,
-      logEntry,
-      label: '',
-      round: bucket.round,
-      replayable: false,
-      strikethrough: false,
-    })),
+const stateLogRows = (entries: GameState['log'], round: number, groupKey: string): ActionLogTimelineRow[] =>
+  entries.map((logEntry, entryIndex) => ({
+    kind: 'stateLog',
+    key: `state-log-${groupKey}-${entryIndex}`,
+    logEntry,
+    label: '',
+    round,
+    replayable: false,
+    strikethrough: false,
   }))
 
 const filterRows = (
@@ -128,6 +126,7 @@ function LogIcon({ icon }: { icon: LogIconKey }) {
 export function ActionLog({
   locale,
   log,
+  rehearsalGroups,
   playerNames = {},
   players,
   currentRound,
@@ -147,22 +146,24 @@ export function ActionLog({
 }: Props) {
   const isTimelineMode = !!timelineBuckets
   const playerColors = useMemo(() => new Map(players?.map(({ id, color }) => [id, color])), [players])
-  const stateLogBuckets = useMemo(
-    () => groupByRound(log.slice(0, limit), currentRound),
-    [log, currentRound, limit],
-  )
-  const buckets = useMemo(
-    () => {
-      if (!timelineBuckets) return stateLogBucketsToTimeline(stateLogBuckets)
-      return filterRows(timelineBuckets, replayFilter)
-    },
-    [stateLogBuckets, replayFilter, timelineBuckets],
-  )
+  const sections = useMemo(() => {
+    if (rehearsalGroups) return rehearsalGroups.map(group => ({
+      key: group.id, title: group.title, rows: stateLogRows(group.entries, currentRound, group.id),
+    }))
+    const buckets = timelineBuckets ? filterRows(timelineBuckets, replayFilter)
+      : groupByRound(log.slice(0, limit), currentRound).map((bucket, index) => ({
+        round: bucket.round, rows: stateLogRows(bucket.entries, bucket.round, String(index)),
+      }))
+    return buckets.map((bucket, index) => ({
+      key: isTimelineMode ? `round-${bucket.round}` : `round-${bucket.round}-${index}`,
+      title: t(locale, 'ui.roundHeader', { round: bucket.round }), rows: bucket.rows,
+    }))
+  }, [rehearsalGroups, timelineBuckets, replayFilter, log, limit, currentRound, isTimelineMode, locale])
   const filters: ReplayTimelineFilter[] = ['all', 'active', 'canceled']
 
   return (
     <div className="action-log">
-      <h3 className="action-log__title">{t(locale, 'ui.actionLog')}</h3>
+      <h3 className="action-log__title">{t(locale, rehearsalGroups ? 'ui.outcomeRehearsalLog' : 'ui.actionLog')}</h3>
       {isTimelineMode && !hideReplayControls && (
         <div className="action-log__controls">
           {filters.map((filter) => {
@@ -233,16 +234,15 @@ export function ActionLog({
         </div>
       )}
       <div className="action-log__body">
-        {buckets.length === 0 && (
+        {sections.length === 0 && (
           <p className="action-log__empty">{t(locale, 'ui.noLogEntries')}</p>
         )}
-        {buckets.map((bucket, idx) => (
-          <div key={isTimelineMode ? `round-${bucket.round}` : `round-${bucket.round}-${idx}`} className="action-log__round-group">
-            <div className="action-log__round-header">
-              {t(locale, 'ui.roundHeader', { round: bucket.round })}
-            </div>
+        {sections.map(section => (
+          <div key={section.key} className="action-log__round-group">
+            <div className="action-log__round-header">{section.title}</div>
+            {section.rows.length === 0 && <p className="action-log__empty">{t(locale, 'ui.noLogEntries')}</p>}
             <ul className="action-log__list">
-              {bucket.rows.map((row) => {
+              {section.rows.map((row) => {
                 const entry = row.logEntry
                 const prepared = entry ? prepareLogEntry(entry, locale, playerNames, playerColors) : null
                 const plainText = prepared?.plainText ?? row.label
