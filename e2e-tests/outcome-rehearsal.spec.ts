@@ -1,4 +1,5 @@
 // @covers client/app/use-outcome-rehearsal.ts
+// @covers client/app/GameContainerApi.tsx
 // @covers client/services/gameTransport.ts
 // @covers server/connection/room-router.ts
 import { expect, test, type Page } from '@playwright/test'
@@ -33,18 +34,16 @@ for (const outcome of ['complete', 'fail'] as const) {
       const hand = actor.locator('[data-interaction-focus="occupation-hand"][data-focus-player="p1"]')
       const bar = actor.locator('.interaction-bar')
       const confirm = bar.getByTestId('occupation-hand-confirm')
-      await expect(confirm).toBeDisabled()
-      await expect(bar.getByRole('button', { name: 'Confirm', exact: true })).toHaveCount(0)
-      const names: string[] = []
-      for (const id of candidates) {
-        const card = hand.locator(`[data-card-anchor="${id}"]`)
-        names.push(await card.locator('.card-title').innerText())
-        await card.click()
-      }
-      const before = await roomSnapshot(actor)
       const entry = bar.getByRole('button', { name: 'Rehearse all outcomes' })
-      await expect(entry).toHaveCount(0)
-      await confirm.click()
+      const cards = candidates.map(id => hand.locator(`[data-card-anchor="${id}"]`))
+      const names = await Promise.all(cards.map(card => card.locator('.card-title').innerText()))
+      if (outcome === 'fail') {
+        await expect(confirm).toBeDisabled()
+        await expect(bar.getByRole('button', { name: 'Confirm', exact: true })).toHaveCount(0)
+        await expect(entry).toHaveCount(0)
+        for (const card of cards) await card.click()
+        await confirm.click()
+      }
       await expect(bar.getByRole('status')).toContainText('You must complete Renovate House.')
       await expect(confirm).toHaveCount(0)
       await entry.click()
@@ -61,7 +60,7 @@ for (const outcome of ['complete', 'fail'] as const) {
 
       if (outcome === 'complete') {
         await expect.poll(async () => (await roomSnapshot(peer)).state.players[0]!.houseType).toBe('clay')
-        const events = (await roomSnapshot(actor)).state.events.slice(before.state.events.length)
+        const events = (await roomSnapshot(actor)).state.events.slice(session.state.events.length)
         expect(events.filter(event => event.type === 'card.played').map(event => event.cardId)).toEqual(['D162_ClayFirer'])
         expect(events.filter(event => event.type === 'farm.renovated')).toHaveLength(1)
       } else {

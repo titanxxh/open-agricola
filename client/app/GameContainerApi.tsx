@@ -140,9 +140,11 @@ type OccupationHandDraft = {
   cards: readonly string[]
   submittedCards?: readonly string[]
   submitting?: boolean
+  submitFailed?: boolean
 }
 
 const emptyProjection: Record<string, never> = {}
+const emptyOccupationCards: readonly string[] = []
 const httpTransportSingleton = new HttpGameTransport()
 
 /** Update browser URL to include room= so the link can be shared; same room id = same game. */
@@ -659,12 +661,18 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     () => buildInteractionPresentationPlan(interaction),
     [interaction],
   )
+  const occupationSelection = interactionPresentationPlan.kind === 'occupation-hand-selection'
+    ? interactionPresentationPlan.selection : null
+  const automaticOccupationCards = occupationSelection && occupationSelection.minSelections > 0 &&
+    occupationSelection.minSelections === occupationSelection.selectableCards.length &&
+    occupationSelection.maxSelections >= occupationSelection.selectableCards.length
+    ? occupationSelection.selectableCards : undefined
   const improvementSelection = getImprovementSelection(interaction, activePlayer?.minorHand ?? [], state?.availableMajorImprovements ?? [])
   const canPresentInteractionFocus = !(rehearsal.inProgress && !privateView) && hasGameView && !persistencePaused && (!isWs || wsStatus.phase === 'ready') &&
     (!isHotseat || hotseatSeatConfirmed === hotseatAudienceKey) && !encyclopediaOpen
   const interactionFocus = useInteractionFocus({
     interaction,
-    targetOverride: improvementSelection?.target,
+    targetOverride: automaticOccupationCards ? 'controls' : improvementSelection?.target,
     playerId: activePlayer?.id ?? '',
     canFocus: canPresentInteractionFocus && (!isWs || isHotseat || activePlayer?.id === selfPlayer?.id),
     canReturnToActions: canPresentInteractionFocus,
@@ -931,7 +939,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
   const occupationDraftScope = privateView ? 'rehearsal' : 'live'
   const storedOccupationDraft = occupationDrafts[occupationDraftScope]
   const occupationDraft = storedOccupationDraft?.key === cardPlayRequestKey ? storedOccupationDraft : undefined
-  const occupationCards = occupationDraft?.cards ?? []
+  const occupationCards = automaticOccupationCards ?? occupationDraft?.cards ?? emptyOccupationCards
   const submittedOccupationCards = occupationDraft?.submittedCards
   const matchesRehearsalSelection = !occupationHandInteraction || (!!submittedOccupationCards &&
     occupationCards.length === submittedOccupationCards.length &&
@@ -954,7 +962,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
   const occupationConfirmDisabled = !isInteractive || !occupationHandInteraction || !!occupationDraft?.submitting ||
     occupationCards.length < occupationHandInteraction.minSelections ||
     occupationSelectionRejected
-  const confirmOccupationHand = () => {
+  const confirmOccupationHand = useCallback(() => {
     if (occupationConfirmDisabled) return
     const command = buildInteractionSubmitCommand(interaction, { value: 'confirm', occupationCardIds: occupationCards })
     if (command.kind !== 'commitSelection') return
@@ -962,12 +970,24 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
       key: cardPlayRequestKey, cards: occupationCards, submittedCards: occupationCards, submitting: true,
     }
     setOccupationDrafts(previous => ({ ...previous, [occupationDraftScope]: submitted }))
-    void input.commitSelection(command.playerIndex, command.payload)
-      .catch(e => console.error(e))
-      .finally(() => setOccupationDrafts(previous => previous[occupationDraftScope] === submitted
-        ? { ...previous, [occupationDraftScope]: { ...submitted, submitting: false } }
-        : previous))
-  }
+    const settle = (ok: boolean) => setOccupationDrafts(previous => previous[occupationDraftScope] === submitted
+      ? { ...previous, [occupationDraftScope]: { ...submitted, submitting: false, submitFailed: !ok } }
+      : previous)
+    void input.commitSelection(command.playerIndex, command.payload).then(response => settle(response.ok), error => {
+      console.error(error)
+      settle(false)
+    })
+  }, [cardPlayRequestKey, input, interaction, occupationCards, occupationConfirmDisabled, occupationDraftScope])
+  const automaticOccupationAttempt = useRef<string | null>(null)
+  useEffect(() => {
+    if (!automaticOccupationCards || occupationSelectionRejected) {
+      automaticOccupationAttempt.current = null
+      return
+    }
+    if (persistencePaused || occupationConfirmDisabled || automaticOccupationAttempt.current === cardPlayRequestKey) return
+    automaticOccupationAttempt.current = cardPlayRequestKey
+    confirmOccupationHand()
+  }, [automaticOccupationCards, cardPlayRequestKey, confirmOccupationHand, occupationConfirmDisabled, occupationSelectionRejected, persistencePaused])
   const playCardChoice = useCardPlayChoice(cardPlayRequestKey, async value => {
     if (!isInteractive || !isDomainWaitInteraction(interaction) || !interaction.allowedCommands.includes('resolveChoice')) return false
     const choiceValue = findEnabledCardChoiceValue(interactionChoiceOptions(interaction), value)
@@ -1040,7 +1060,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
   })
   const interactionBarPendingChoice =
     interactionPresentationPlan.kind === 'exchange-center' ||
-    interactionPresentationPlan.kind === 'moor-special-action'
+    interactionPresentationPlan.kind === 'moor-special-action' || automaticOccupationCards
       ? null
       : currentSelectionRejected && farmChoiceBar
         ? {
@@ -1767,10 +1787,15 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
   const visiblePrivateNotifications = isPublicFarmView ? [] : isHotseat
     ? privateEventNotifications.filter(notification => notification.recipientPlayerId === hotseatAudienceId)
     : privateEventNotifications
-  const rejectionMessage = !isSpectator && !isPublicFarmView && !privateView && (error === 'protectedObservationRejected' || error === 'commandRejected')
-    ? t(locale, continuationRestoredMessageKeys[error]) : null
+  const restoredOccupationEvent = automaticOccupationCards && occupationSelectionRejected ? state.events.at(-1) : undefined
+  const rejectionReason = error === 'protectedObservationRejected' || error === 'commandRejected'
+    ? error : restoredOccupationEvent?.type === 'continuation.restored' ? restoredOccupationEvent.reason : null
+  const rejectionMessage = !isSpectator && !isPublicFarmView && !privateView && rejectionReason
+    ? t(locale, continuationRestoredMessageKeys[rejectionReason]) : null
   const hasRehearsalOffer = !!rehearsal.offerId && error === 'protectedObservationRejected'
   const offerRehearsal = hasRehearsalOffer && matchesRehearsalSelection
+  const showOccupationHandAction = occupationHandInteraction &&
+    (offerRehearsal || !automaticOccupationCards || (occupationDraft?.submitFailed && !occupationSelectionRejected))
   const failedCandidate = matchesRehearsalSelection ? rehearsal.failedCandidate : undefined
   const requiredAction = rehearsal.requiredActionNameKey ? t(locale, rehearsal.requiredActionNameKey) : undefined
   const startRehearsal = () => { void rehearsal.start() }
@@ -2059,7 +2084,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     devMode: !isPublicFarmView && devMode,
     isInteractive,
     cardPlayRequestKey,
-    occupationHandSelection: occupationHandInteraction
+    occupationHandSelection: occupationHandInteraction && !automaticOccupationCards
       ? { ...occupationHandInteraction, selectedCards: occupationCards } : undefined,
     highlightedHandCardId,
     highlightedFarmTileKeys,
@@ -2505,7 +2530,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
         <InteractionBar model={interactionBarModel} actions={interactionBarActions}
           fenceQuote={fenceQuote}
           rehearsalNotice={rehearsalNotice}
-          occupationHandAction={occupationHandInteraction ? {
+          occupationHandAction={showOccupationHandAction ? {
             label: offerRehearsal ? t(locale, 'ui.outcomeRehearsalStart') : t(locale, 'ui.interactionOccupationHandConfirm', {
               selected: occupationCards.length, max: occupationHandInteraction.maxSelections,
             }),

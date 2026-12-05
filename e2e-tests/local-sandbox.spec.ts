@@ -113,7 +113,7 @@ test.describe('browser-local sandbox', () => {
     await expect(page.locator('.farm-header', { hasText: '玩家 1' }).first()).toContainText('88')
   })
 
-  test('reload drops a private A003_PaperKnife rehearsal and resumes the real hand selection', async ({ page }) => {
+  test('reload drops a private A003_PaperKnife rehearsal and keeps the rejected automatic selection', async ({ page }) => {
     const gameApiCalls = await seedAndOpen(page)
     const session = createPaperKnifeSelection()
     try {
@@ -123,11 +123,10 @@ test.describe('browser-local sandbox', () => {
       })
     } finally { session.dispose() }
     const hand = page.locator('[data-interaction-focus="occupation-hand"][data-focus-player="p1"]')
-    for (const cardId of paperKnifeCandidates) await hand.locator(`[data-card-anchor="${cardId}"]`).click()
-    await page.getByTestId('occupation-hand-confirm').click()
     const bar = page.locator('.interaction-bar')
     const entry = bar.getByRole('button', { name: '演练所有结果' })
     await expect(entry).toBeVisible()
+    await expect(bar.getByTestId('occupation-hand-confirm')).toHaveCount(0)
     await expect(bar.getByRole('status')).toContainText('这次行动必须完成住宅翻修。')
     // Wait for the real rejection to reach IndexedDB before inspecting the fork.
     await expect.poll(async () => (await readSave(page))?.serializedState.state.events.at(-1)?.type).toBe('continuation.restored')
@@ -138,8 +137,9 @@ test.describe('browser-local sandbox', () => {
     await expect(page.getByRole('button', { name: '放弃演练' })).toBeVisible()
     page.once('dialog', dialog => { void dialog.accept() })
     await page.reload()
-    await expect(page.getByTestId('occupation-hand-confirm')).toBeVisible({ timeout: 30_000 })
+    await expect(bar.getByRole('alert')).toContainText('当前行动的必做后续尚未确定可以完成', { timeout: 30_000 })
     for (const cardId of paperKnifeCandidates) await expect(hand.locator(`[data-card-anchor="${cardId}"]`)).toBeVisible()
+    await expect(bar.getByTestId('occupation-hand-confirm')).toHaveCount(0)
     await expect(progress).toHaveCount(0)
     await expect(entry).toHaveCount(0)
     const resumed = (await readSave(page))!.serializedState.state
