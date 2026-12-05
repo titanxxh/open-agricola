@@ -1153,6 +1153,7 @@ function validatedRehearsalCommand(msg: Extract<RehearsalRequest, { type: 'outco
     case 'undoStep':
     case 'undoAction':
     case 'abandon':
+    case 'nextCandidate':
       return msg
   }
 }
@@ -1180,7 +1181,7 @@ async function handleOutcomeRehearsal(ctx: ConnectionCtx, msg: RehearsalRequest)
   } else if (result.status === 'failed' || result.status === 'abandoned') {
     const offer = room.session.getOutcomeRehearsalOffer(playerIndex)
     await send({ ...result, ...(offer ? { offerId: offer.id } : {}) })
-  } else if (result.status === 'active') {
+  } else if (result.status === 'active' || result.status === 'passed') {
     await send(result)
   } else {
     await send({ status: 'rejected' })
