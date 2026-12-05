@@ -1645,8 +1645,8 @@ export class GameCore {
           view: response => {
             const payload = buildSyncPayload(fork, response, [actor.id])
             const occurrences = new Set(response.state.events.slice(firstRehearsalEvent).map(event => event.occurrenceId))
-            payload.state.log = payload.state.log.filter(row => row.sourceEvent && occurrences.has(row.sourceEvent.occurrenceId))
-            return payload
+            const log = payload.state.log.filter(row => row.sourceEvent && occurrences.has(row.sourceEvent.occurrenceId))
+            return { ...payload, state: { ...payload.state, log } }
           },
           dispose: () => fork.dispose(),
         }
