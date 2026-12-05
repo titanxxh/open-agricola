@@ -1809,7 +1809,9 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
           : t(locale, 'ui.outcomeRehearsalPassed')}</div>}
       </div>
       {passedCandidate && <button className="is-primary" type="button" disabled={rehearsal.pending || persistencePaused}
-        onClick={() => void rehearsal.nextCandidate()}>{t(locale, 'ui.outcomeRehearsalNext')}</button>}
+        onClick={() => void rehearsal.nextCandidate()}>
+        {t(locale, rehearsal.branch.position === rehearsal.branch.total ? 'ui.outcomeRehearsalFinish' : 'ui.outcomeRehearsalNext')}
+      </button>}
       <button type="button" disabled={rehearsal.pending} onClick={() => void rehearsal.abandon()}>
         {t(locale, 'ui.outcomeRehearsalAbandon')}
       </button>
@@ -2508,14 +2510,18 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
             {t(locale, 'ui.scoringPadButton')}
           </button>
           <ActionLog
+            key={rehearsal.branch ? 'rehearsal' : 'room'}
             locale={locale}
-            log={roomHistory.log}
-            history={historyWindow ? roomHistory : undefined}
+            rehearsalGroups={rehearsal.logs?.map(group => ({ id: group.id, entries: group.entries,
+              title: t(locale, 'ui.outcomeRehearsalProgress', { position: group.position, total: group.total, candidate: cardLabel(group.candidate) }),
+            }))}
+            log={privateView?.state.log ?? roomHistory.log}
+            history={!privateView && historyWindow ? roomHistory : undefined}
             limit={historyWindow ? Number.MAX_SAFE_INTEGER : undefined}
             playerNames={playerNames}
             players={state.players}
             currentRound={state.round ?? 1}
-            timelineBuckets={actionLogTimelineBuckets}
+            timelineBuckets={privateView ? undefined : actionLogTimelineBuckets}
             selectedReplayKey={selectedReplayKey}
             replayFilter={replayFilter}
             replaySummary={replaySummary}

@@ -113,11 +113,14 @@ describe('WebSocket Outcome Rehearsal', () => {
       candidate = await nextCandidate(await send(play(candidate)))
     }
     assert.ok(candidate.status === 'active' && candidate.position === 3)
+    const passed = await send(play(candidate))
+    assert.ok(passed.status === 'passed')
     actor.messages.length = 0
     const version = room.version
     const durable = vi.spyOn(deps.persistence, 'commitReplay').mockRejectedValueOnce(new Error('temporary write failure'))
     if (conflict) durable.mockResolvedValueOnce({ kind: 'conflict', error: 'Replay conflict' })
-    const completion = dispatch(actor.ctx, play(candidate))
+    const completion = dispatch(actor.ctx, { type: 'outcomeRehearsal', requestId: 'finish', playerIndex: 0,
+      expectedVersion: version, rehearsalId: passed.id, command: { type: 'nextCandidate' } })
     await vi.waitFor(() => expect(actor.messages.map(event => event.type)).toEqual(['roomPersistencePaused']))
     expect((await deps.persistence.loadReplayHead(room.id))?.latestStepNo).toBe(version)
     for (const viewer of viewers) expect(viewer.messages.map(event => event.type)).toEqual(['roomPersistencePaused'])
@@ -128,7 +131,7 @@ describe('WebSocket Outcome Rehearsal', () => {
       expect(room.version).toBe(version)
       expect(actor.messages).toEqual([
         expect.objectContaining({ type: 'roomPersistencePaused' }),
-        expect.objectContaining({ type: 'error', requestId: 'play', error: 'Replay conflict' }),
+        expect.objectContaining({ type: 'error', requestId: 'finish', error: 'Replay conflict' }),
       ])
       for (const viewer of viewers) {
         expect(viewer.messages.map(event => event.type)).toEqual(['roomPersistencePaused'])
@@ -138,7 +141,7 @@ describe('WebSocket Outcome Rehearsal', () => {
     } else {
       expect(room.version).toBe(version + 1)
       expect(actor.messages.map(event => event.type)).toEqual(['roomPersistencePaused', 'stateUpdate', 'outcomeRehearsalUpdate', 'roomPersistenceResumed'])
-      expect(actor.messages[2]).toMatchObject({ requestId: 'play', update: { status: 'completed' } })
+      expect(actor.messages[2]).toMatchObject({ requestId: 'finish', update: { status: 'completed' } })
       for (const viewer of viewers) expect(viewer.messages.map(event => event.type)).toEqual(['roomPersistencePaused', 'stateUpdate', 'roomPersistenceResumed'])
     }
     expect((await deps.persistence.loadReplayHead(room.id))?.latestStepNo).toBe(room.version)

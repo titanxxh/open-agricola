@@ -132,7 +132,9 @@ export class OutcomeRehearsal {
       case 'nextCandidate':
         if (attempt.boundary.status !== 'passed') return { status: 'rejected' }
         this.savePath(run, attempt)
-        return this.advance(run)
+        if (run.position < run.offer.candidates.length) return this.advance(run)
+        this.clear()
+        return { status: 'completed', response: run.offer.finish(pick => run.paths.get(pick)) }
       case 'abandon':
         this.returnToOffer()
         return { status: 'abandoned' }
@@ -183,11 +185,6 @@ export class OutcomeRehearsal {
 
   private present(run: Run, attempt: Attempt): OutcomeRehearsalResult {
     if (attempt.boundary.status !== 'passed') return this.view(run, attempt)
-    if (run.position === run.offer.candidates.length) {
-      this.savePath(run, attempt)
-      this.clear()
-      return { status: 'completed', response: run.offer.finish(pick => run.paths.get(pick)) }
-    }
     const view = attempt.branch.view(attempt.boundary.response)
     return {
       status: 'passed', id: attempt.id, position: run.position, total: run.offer.candidates.length, candidate: attempt.candidate,
