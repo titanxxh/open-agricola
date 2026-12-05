@@ -65,13 +65,14 @@ for (const [locale, protectedMessage, ordinaryMessage] of [
   })
 }
 
-test('a card-granted occupation hand selection focuses the hand and retains whole-selection confirmation', async ({ page, request }) => {
+test('Paper Knife submits the only three occupations and asks whether to play the draw', async ({ page, request }) => {
   await page.setViewportSize({ width: 375, height: 812 })
   await openOccupationScenario(page, request, state => {
     state.players[0]!.occupationHand.push('A125_Priest')
     state.players[0]!.minorHand = ['A003_PaperKnife']
     state.players[0]!.resources.wood = 1
   })
+  const selected = page.waitForResponse(response => response.url().endsWith('/api/game/commit-selection'))
   const placed = page.waitForResponse(response => response.url().endsWith('/api/game/action'))
   await page.locator('[data-action-id="meeting-place"] button').first().click()
   let response: SessionResponse = await (await placed).json()
@@ -87,20 +88,14 @@ test('a card-granted occupation hand selection focuses the hand and retains whol
     await page.locator('.interaction-bar').locator(`[data-choice-value="${option.value}"]`).click()
     response = await (await committed).json()
   }
-  const hand = page.locator('[data-interaction-focus="occupation-hand"][data-focus-player="p1"]')
-  await expect(hand).toHaveAttribute('data-interaction-focused', 'true')
   const bar = page.locator('.interaction-bar')
-  const confirm = bar.getByTestId('occupation-hand-confirm')
-  await expect(bar.getByRole('button', { name: 'Confirm', exact: true })).toHaveCount(0)
-  await expect(confirm).toBeDisabled()
-  for (const id of ['A116_WoodCutter', 'A124_Knapper', 'A125_Priest']) {
-    await hand.locator(`[data-card-anchor="${id}"]`).click()
-  }
-  await expect(confirm).toBeEnabled()
-  const selected = page.waitForResponse(response => response.url().endsWith('/api/game/commit-selection'))
-  await confirm.click()
-  const continuation: SessionResponse = await (await selected).json()
+  const selection = await selected
+  expect(selection.request().postDataJSON()).toMatchObject({
+    payload: { cardIds: ['A116_WoodCutter', 'A124_Knapper', 'A125_Priest'] },
+  })
+  const continuation: SessionResponse = await selection.json()
   expect(continuation.ok, continuation.error).toBe(true)
+  await expect(bar.getByTestId('occupation-hand-confirm')).toHaveCount(0)
   expect(continuation.state.players[0]!.occupationPlayed).toHaveLength(0)
   await expect(page.locator('[data-interaction-focus="actions"]')).not.toHaveAttribute('data-interaction-focused', 'true')
   if (continuation.interaction.stateId !== 'wait' || !('options' in continuation.interaction.request)) {
@@ -108,7 +103,7 @@ test('a card-granted occupation hand selection focuses the hand and retains whol
   }
   const accept = continuation.interaction.request.options?.find(option => option.value !== '__skip__')
   if (!accept) throw new Error('Expected an occupation to accept')
-  await page.locator('.interaction-bar').locator(`[data-choice-value="${accept.value}"]`).click()
+  await bar.locator(`[data-choice-value="${accept.value}"]`).click()
   await expect(page.locator('[data-interaction-focus="actions"]')).toHaveAttribute('data-interaction-focused', 'true')
 })
 
