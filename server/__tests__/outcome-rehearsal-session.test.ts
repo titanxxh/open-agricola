@@ -337,6 +337,7 @@ describe('Outcome Rehearsal', () => {
       const baseline = liveSnapshot(session)
       const offer = session.getOutcomeRehearsalOffer(0)
       assert.ok(offer)
+      expect(offer.requiredActionNameKey).toBe('actions.renovate-house.name')
       const first = session.startOutcomeRehearsal(0, offer.id)
       expect(first).toMatchObject({ status: 'active', total: 2, position: 1, candidate: 'D162_ClayFirer' })
       assert.ok(first.status === 'active')

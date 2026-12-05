@@ -24,12 +24,17 @@ for (const outcome of ['complete', 'fail'] as const) {
     const pages: [Page, Page] = [await browser.newPage(), await browser.newPage()]
     const [actor, peer] = pages
     const candidates = outcome === 'complete' ? ['D162_ClayFirer', 'D122_ClayCarrier', 'C121_ClayKneader'] : paperKnifeCandidates
-    const session = createPaperKnifeSelection(4233, candidates)
+    const extra = 'C121_ClayKneader'
+    const session = createPaperKnifeSelection(4233, outcome === 'fail' ? [...candidates, extra] : candidates)
     try {
       await joinRoomClients(pages, request)
       const driver = roomDriver(pages)
       await driver.command(0, { type: 'loadGame', state: serializeSessionSnapshot(session.state, session) })
       const hand = actor.locator('[data-interaction-focus="occupation-hand"][data-focus-player="p1"]')
+      const bar = actor.locator('.interaction-bar')
+      const confirm = bar.getByTestId('occupation-hand-confirm')
+      await expect(confirm).toBeDisabled()
+      await expect(bar.getByRole('button', { name: 'Confirm', exact: true })).toHaveCount(0)
       const names: string[] = []
       for (const id of candidates) {
         const card = hand.locator(`[data-card-anchor="${id}"]`)
@@ -37,14 +42,16 @@ for (const outcome of ['complete', 'fail'] as const) {
         await card.click()
       }
       const before = await roomSnapshot(actor)
-      const entry = actor.getByRole('button', { name: 'Rehearse all outcomes' })
+      const entry = bar.getByRole('button', { name: 'Rehearse all outcomes' })
       await expect(entry).toHaveCount(0)
-      await actor.getByTestId('occupation-hand-confirm').click()
+      await confirm.click()
+      await expect(bar.getByRole('status')).toContainText('You must complete Renovate House.')
+      await expect(confirm).toHaveCount(0)
       await entry.click()
       const rejected = await roomSnapshot(actor)
       const peerState = await roomSnapshot(peer)
       for (const [index, name] of names.entries()) {
-        await expect(actor.getByTestId('outcome-rehearsal-progress')).toContainText(`${index + 1}/3: Suppose you draw ${name}`)
+        await expect(bar.getByTestId('outcome-rehearsal-progress')).toContainText(`${index + 1}/3: Suppose you draw ${name}`)
         await expect(actor.getByRole('button', { name: 'Abandon rehearsal' })).toBeVisible()
         await expect(peer.locator('.header-compact .waiting-turn')).toBeVisible()
         await expect(peer.getByText(/Suppose you draw|Rehearse all outcomes|Abandon rehearsal/)).toHaveCount(0)
@@ -67,11 +74,23 @@ for (const outcome of ['complete', 'fail'] as const) {
         })).toBe(true)
         await chooseInRehearsal(actor, option =>
           option.effectPreview?.kind === 'resourceExchange' && option.effectPreview.resourcesGained?.clay === 1)
-        await expect(actor.getByRole('alert').filter({ hasText: `Suppose you draw ${names[2]}: the mandatory follow-up can't be guaranteed.` })).toBeVisible()
+        await expect(bar.getByRole('alert')).toContainText(`With ${names[2]}, the rehearsal could not complete Renovate House. You are back at your previous choice.`)
         await expect(entry).toBeVisible()
         await expect(hand).toBeVisible()
         expect((await roomSnapshot(actor)).interaction).toEqual(rejected.interaction)
         expect((await roomSnapshot(peer)).state.players[0]!.houseType).toBe('wood')
+        const replaced = hand.locator(`[data-card-anchor="${candidates[0]}"]`)
+        const replacement = hand.locator(`[data-card-anchor="${extra}"]`)
+        await replaced.click()
+        await replacement.click()
+        await expect(entry).toHaveCount(0)
+        await expect(confirm).toBeEnabled()
+        await confirm.click()
+        await expect(entry).toBeEnabled()
+        await replacement.click()
+        await replaced.click()
+        await expect(entry).toHaveCount(0)
+        await expect(confirm).toBeDisabled()
       }
       await expect(actor.getByRole('button', { name: 'Abandon rehearsal' })).toHaveCount(0)
       expect(await peer.evaluate(() => window.lifecycleMessages.some(message => message.type === 'outcomeRehearsalUpdate'))).toBe(false)

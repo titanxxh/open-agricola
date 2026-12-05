@@ -125,8 +125,10 @@ test.describe('browser-local sandbox', () => {
     const hand = page.locator('[data-interaction-focus="occupation-hand"][data-focus-player="p1"]')
     for (const cardId of paperKnifeCandidates) await hand.locator(`[data-card-anchor="${cardId}"]`).click()
     await page.getByTestId('occupation-hand-confirm').click()
-    const entry = page.getByRole('button', { name: '演练所有结果' })
+    const bar = page.locator('.interaction-bar')
+    const entry = bar.getByRole('button', { name: '演练所有结果' })
     await expect(entry).toBeVisible()
+    await expect(bar.getByRole('status')).toContainText('这次行动必须完成住宅翻修。')
     // Wait for the real rejection to reach IndexedDB before inspecting the fork.
     await expect.poll(async () => (await readSave(page))?.serializedState.state.events.at(-1)?.type).toBe('continuation.restored')
     const before = (await readSave(page))!.serializedState.state

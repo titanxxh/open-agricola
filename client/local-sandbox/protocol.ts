@@ -3,7 +3,7 @@
  * local-sandbox engine worker. See wayfinder T1 (#606) for the design notes.
  */
 import type { CardEdition, ClassicAdmissionErrorCode, ClassicPoolShortfall } from '../../shared/contract/card-edition'
-import type { OutcomeRehearsalCommand, OutcomeRehearsalUpdate } from '../../shared/contract/protocol/outcome-rehearsal'
+import type { OutcomeRehearsalCommand, OutcomeRehearsalOffer, OutcomeRehearsalUpdate } from '../../shared/contract/protocol/outcome-rehearsal'
 import type { GameSyncPayload } from '../../shared/contract/protocol/game.ts'
 import type { PersistedSessionSnapshot } from '../../shared/session/serialization.ts'
 import type { SyncPayloadMode } from '../../shared/session/sync-payload.ts'
@@ -53,7 +53,7 @@ export type LocalRehearsalInput = { type: 'startOutcomeRehearsal'; offerId: stri
 export type LocalSnapshot = {
   payload: GameSyncPayload
   persist: PersistedLocalGame
-  rehearsalOffer?: { playerIndex: number; offerId: string }
+  rehearsalOffer?: OutcomeRehearsalOffer & { playerIndex: number }
 }
 
 export type LocalSandboxRequest =

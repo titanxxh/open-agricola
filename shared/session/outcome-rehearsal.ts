@@ -31,6 +31,7 @@ export type RehearsalPath = {
 type RehearsalOffer = {
   playerIndex: number
   candidates: readonly string[]
+  requiredActionNameKey?: string
   valid: () => boolean
   start: (candidate: string) => RehearsalBranch
   finish: (pathFor: (actualPick: string) => RehearsalPath | undefined) => SessionResponse
@@ -95,14 +96,14 @@ export class OutcomeRehearsal {
     if (this.offered && !this.offered.valid()) this.clear()
   }
 
-  getOffer(playerIndex: number): { id: string } | undefined {
+  getOffer(playerIndex: number): { id: string; requiredActionNameKey?: string } | undefined {
     const offer = this.offered
     if (!offer || offer.playerIndex !== playerIndex) return
     if (!offer.valid()) {
       this.clear()
       return
     }
-    if (!this.run) return { id: offer.id }
+    if (!this.run) return { id: offer.id, requiredActionNameKey: offer.requiredActionNameKey }
   }
 
   start(playerIndex: number, offerId: string): OutcomeRehearsalResult {

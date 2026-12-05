@@ -39,7 +39,7 @@ undoStep() / undoAction()
 
 ## 结果演练
 
-命令返回 `protectedObservationRejected` 且首个受保护观察是已知候选随机时，`GameCore.getOutcomeRehearsalOffer` 向提交者提供从原待处理交互开始的私有分支。入口和候选顺序只取决于首个抽签之前的信息。`startOutcomeRehearsal` 从命令前的检查点复制会话，把当前候选写入抽取缓存。`applyOutcomeRehearsalCommand` 将选择、anytime 行动或撤销绑定到行动者和当前结果演练 ID。过期或其他玩家的 ID 无法执行游戏命令。
+命令返回 `protectedObservationRejected` 且首个受保护观察是已知候选随机时，`GameCore.getOutcomeRehearsalOffer` 向提交者提供从原待处理交互开始的私有分支。入口、候选顺序和可明确识别的强制续行名称只取决于首个抽签之前的信息。`startOutcomeRehearsal` 从命令前的检查点复制会话，把当前候选写入抽取缓存。`applyOutcomeRehearsalCommand` 将选择、anytime 行动或撤销绑定到行动者和当前结果演练 ID。过期或其他玩家的 ID 无法执行游戏命令。
 
 只有行动者能收到假设交互。权威 Core 保留真实的随机计数、事件、日志和失败记忆，对手和观战者仍看到普通等待。分支和路径只存在内存里，私有会话游标和 Replay Step 都不记录这些数据，因此假设命令使 Durable Room Commit 返回 `unchanged`。重启或迁移会清除分支。WebSocket 路由将入口和私有回复绑定到提交命令的连接和席位。断线或席位被替换后，两类 ID 都失效。全部候选通过后，路由将真实抽取和对应路径作为原命令的一条 Replay Step 持久化，再广播结算状态。见 `outcome-rehearsal.test.ts`。
 

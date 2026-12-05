@@ -1864,97 +1864,29 @@ describe('FarmBoard', () => {
 
 const BASE_OCC_HAND = ['A102_Grocer', 'A105_BarrowPusher', 'A106_SlurrySpreader', 'A108_MushroomCollector']
 
-const renderWithOccSelection = (
-  occupationHandSelection?: {
-    kind: 'occupation-hand'
-    selectableCards: string[]
-    minSelections: number
-    maxSelections: number
-  },
-  overrides: Partial<FarmBoardProps['actions']> = {},
-) => {
-  const player = createPlayer('p1', 'Player A', 'red')
-  const displayPlayer = { ...player, occupationHand: BASE_OCC_HAND }
-
-  return renderToStaticMarkup(
-    <FarmBoard
-      {...createFarmBoardProps(displayPlayer, {
-        occupationHandSelection,
-      }, {
-        onConfirmOccupationHandSelection: overrides.onConfirmOccupationHandSelection,
-        isOccupationHandSelectionRejected: overrides.isOccupationHandSelectionRejected,
-      })}
-    />,
-  )
-}
-
 describe('FarmBoard occupation-hand multi-select mode', () => {
   it('keeps a visible inactive hand read-only during another hand selection', () => {
     const player = { ...createPlayer('p3', 'Other owned farm', 'red'), occupationHand: BASE_OCC_HAND }
     const props = createFarmBoardProps(player, { activePlayerId: 'p1', isInteractive: false,
-      occupationHandSelection: { kind: 'occupation-hand', selectableCards: BASE_OCC_HAND, minSelections: 1, maxSelections: 3 },
+      occupationHandSelection: { kind: 'occupation-hand', selectableCards: BASE_OCC_HAND, selectedCards: [] },
     })
     const { container } = render(<FarmBoard {...props} />)
     expect(container.querySelector('[data-hand-anchor="p3"]')).toBeVisible()
-    expect(screen.queryByTestId('occupation-hand-confirm')).not.toBeInTheDocument()
     expect(container.querySelector('.hand-cards .selectable')).toBeNull()
   })
-  it('renders confirm button (disabled at 0 selections) when occupationHandSelection is active', () => {
-    const html = renderWithOccSelection({
-      kind: 'occupation-hand',
-      selectableCards: BASE_OCC_HAND.slice(0, 3),
-      minSelections: 3,
-      maxSelections: 3,
-    })
-
-    // Confirm button should be present with the testid
-    expect(html).toContain('data-testid="occupation-hand-confirm"')
-
-    // Starts at 0 selected < min=3, so button must be disabled
-    expect(html).toContain('disabled=""')
-  })
-
-  it('disables an exact rejected occupation-hand selection', () => {
-    const html = renderWithOccSelection({
-      kind: 'occupation-hand',
-      selectableCards: BASE_OCC_HAND.slice(0, 3),
-      minSelections: 0,
-      maxSelections: 3,
-    }, {
-      isOccupationHandSelectionRejected: () => true,
-    })
-
-    expect(html).toContain('data-testid="occupation-hand-confirm"')
-    expect(html).toContain('disabled=""')
-  })
-
-  it('marks selectable cards with selectable class and non-selectable cards with unselectable', () => {
-    const selectableCards = [BASE_OCC_HAND[0], BASE_OCC_HAND[1], BASE_OCC_HAND[2]]
-    const nonSelectableCard = BASE_OCC_HAND[3]
-
-    const html = renderWithOccSelection({
-      kind: 'occupation-hand',
-      selectableCards,
-      minSelections: 1,
-      maxSelections: 3,
-    })
-
-    // Selectable cards should get the selectable class
-    expect(html).toMatch(/\bselectable\b/)
-
-    // The non-selectable card should not appear with selectable class and should be disabled
-    // We verify via unselectable class applied to disabled cards
-    expect(html).toMatch(/\bunselectable\b/)
-
-    // The non-selectable card ID should still appear in the HTML (card is rendered)
-    expect(html).toContain(nonSelectableCard)
-  })
-
-  it('does not render confirm button when occupationHandSelection is undefined', () => {
-    const html = renderWithOccSelection(undefined)
-
-    // No multi-select mode — confirm button must be absent
-    expect(html).not.toContain('data-testid="occupation-hand-confirm"')
-    expect(html).not.toContain('hand-select-confirm')
+  it('displays the selection from the interaction and only toggles an eligible card', () => {
+    const player = { ...createPlayer('p1', 'Ada', 'red'), occupationHand: BASE_OCC_HAND }
+    const toggleOccupationCard = vi.fn()
+    const props = createFarmBoardProps(player, {
+      occupationHandSelection: {
+        kind: 'occupation-hand', selectableCards: BASE_OCC_HAND.slice(0, 3), selectedCards: [BASE_OCC_HAND[0]],
+      },
+    }, { toggleOccupationCard })
+    const { container } = render(<FarmBoard {...props} />)
+    const card = (id: string) => container.querySelector(`[data-card-anchor="${id}"]`)!
+    expect(card(BASE_OCC_HAND[0])).toHaveClass('selected', 'selectable')
+    expect(card(BASE_OCC_HAND[3])).toHaveClass('unselectable')
+    fireEvent.click(card(BASE_OCC_HAND[1]))
+    expect(toggleOccupationCard).toHaveBeenCalledExactlyOnceWith(BASE_OCC_HAND[1])
   })
 })
