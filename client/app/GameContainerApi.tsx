@@ -546,7 +546,8 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     (isHotseat ? hotseatSeatConfirmed === hotseatAudienceKey && hotseatAudienceId === liveSeatId
       : liveSeatIndex !== undefined && controlledPlayerIndexes.includes(liveSeatIndex)))
   const rehearsal = useOutcomeRehearsal(transport, rehearsalAudience ? liveSeatIndex ?? null : null)
-  const privateView = rehearsal.active?.response
+  const passedCandidate = rehearsal.branch?.status === 'passed' ? rehearsal.branch : null
+  const privateView = rehearsal.branch?.response
   const state = privateView ? rehydrateStateForClient(privateView.state) : live.state
   const { interaction, scores, historyLength, hasActionStartSnapshot } = privateView ?? live
   const pastureCapacities = privateView ? privateView.pastureCapacities ?? emptyProjection : live.pastureCapacities
@@ -559,9 +560,8 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
   const setDevPlayerId = useCallback((value: string) => {
     setDevPlayerIdOverride(value)
   }, [])
-  const activePlayer = interaction.stateId === 'wait' && typeof interaction.playerIndex === 'number'
-      ? state?.players[interaction.playerIndex] ?? currentPlayer
-      : currentPlayer
+  const respondingSeat = passedCandidate ? liveSeatIndex : interaction.stateId === 'wait' ? interaction.playerIndex : undefined
+  const activePlayer = respondingSeat === undefined ? currentPlayer : state?.players[respondingSeat] ?? currentPlayer
   // One-device HTTP play follows the Interaction Player, including reactions.
   const selfPlayer = isSpectator ? null : isWs && localPlayerId && !isHotseat && !privateView
     ? state?.players.find((p) => p.id === localPlayerId) ?? currentPlayer
@@ -588,7 +588,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
   }
   const isMyTurn = !!(activePlayer && selfPlayer && activePlayer.id === selfPlayer.id)
   // In HTTP (non-WS) mode, one human controls all players — always interactive
-  const isInteractive = !rehearsal.pending && !isSpectator && (isHotseat
+  const isInteractive = !passedCandidate && !rehearsal.pending && !isSpectator && (isHotseat
     ? !persistencePaused && !!activePlayer && hotseatSeatConfirmed === hotseatAudienceKey && !isPublicFarmView
     : isWs
       ? !persistencePaused && (!isWs || wsStatus.phase === 'ready') && !!(activePlayer && selfPlayer && displayPlayer &&
@@ -677,7 +677,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     canFocus: canPresentInteractionFocus && (!isWs || isHotseat || activePlayer?.id === selfPlayer?.id),
     canReturnToActions: canPresentInteractionFocus,
     onViewPlayer: setViewPlayerId,
-    localRequest: selectedSpecialAction && isMoorTerrainAction(selectedSpecialAction.actionId)
+    localRequest: passedCandidate ? { key: passedCandidate.id, target: 'controls' } : selectedSpecialAction && isMoorTerrainAction(selectedSpecialAction.actionId)
       ? { key: `terrain:${selectedSpecialAction.cardId}:${selectedSpecialAction.actionId}`, target: 'farm' }
       : undefined,
   })
@@ -933,8 +933,8 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
       .catch((e) => console.error(e))
   }, [interaction, interactionPresentationPlan, currentPlayer, animalReorgSubmitDraft, farmSelectionDraft.submitDraft, input, isInteractive, runInteractionSubmitCommand])
 
-  const cardPlayRequestKey = rehearsal.active
-    ? `${rehearsal.active.id}:${interactionFocusRequestKey(interaction)}` : interactionFocusRequestKey(interaction)
+  const cardPlayRequestKey = rehearsal.branch
+    ? `${rehearsal.branch.id}:${interactionFocusRequestKey(interaction)}` : interactionFocusRequestKey(interaction)
   const [occupationDrafts, setOccupationDrafts] = useState<Partial<Record<'live' | 'rehearsal', OccupationHandDraft>>>({})
   const occupationDraftScope = privateView ? 'rehearsal' : 'live'
   const storedOccupationDraft = occupationDrafts[occupationDraftScope]
@@ -1318,7 +1318,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     applySnapshotPublicEventCancellations(payload)
     if (roomChanged || !displayedAttempt.current) syncInteractionDrafts(payload, roomChanged)
   }, [applySnapshot, applySnapshotPublicEventCancellations, syncInteractionDrafts])
-  const attemptId = rehearsal.active?.id
+  const attemptId = rehearsal.branch?.id
   useLayoutEffect(() => {
     const changed = attemptId !== displayedAttempt.current
     displayedAttempt.current = attemptId
@@ -1800,11 +1800,16 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
   const requiredAction = rehearsal.requiredActionNameKey ? t(locale, rehearsal.requiredActionNameKey) : undefined
   const startRehearsal = () => { void rehearsal.start() }
   const startRehearsalDisabled = rehearsal.pending || persistencePaused
-  const rehearsalNotice = rehearsal.active ? (
+  const rehearsalNotice = rehearsal.branch ? (
     <div className="interaction-rehearsal interaction-actions" data-testid="outcome-rehearsal-progress">
       <div role="status">
-        {t(locale, 'ui.outcomeRehearsalProgress', { position: rehearsal.active.position, total: rehearsal.active.total, candidate: cardLabel(rehearsal.active.candidate) })}
+        {t(locale, 'ui.outcomeRehearsalProgress', { position: rehearsal.branch.position, total: rehearsal.branch.total, candidate: cardLabel(rehearsal.branch.candidate) })}
+        {passedCandidate && <div>{requiredAction
+          ? t(locale, 'ui.outcomeRehearsalPassedWithAction', { action: requiredAction })
+          : t(locale, 'ui.outcomeRehearsalPassed')}</div>}
       </div>
+      {passedCandidate && <button className="is-primary" type="button" disabled={rehearsal.pending || persistencePaused}
+        onClick={() => void rehearsal.nextCandidate()}>{t(locale, 'ui.outcomeRehearsalNext')}</button>}
       <button type="button" disabled={rehearsal.pending} onClick={() => void rehearsal.abandon()}>
         {t(locale, 'ui.outcomeRehearsalAbandon')}
       </button>
@@ -2235,6 +2240,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     },
   })
   // Keep choice-local drafts mounted under the privacy cover, with controls disabled.
+  if (passedCandidate) interactionBarModel.body = { kind: 'none' }
   if (isPublicFarmView && interactionBarPendingChoice) interactionBarModel.body = { kind: 'choice' }
   const interactionBarActions = buildInteractionBarActions({
     resolveChoice,

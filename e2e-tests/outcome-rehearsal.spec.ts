@@ -55,7 +55,17 @@ for (const outcome of ['complete', 'fail'] as const) {
         await expect(peer.locator('.header-compact .waiting-turn')).toBeVisible()
         await expect(peer.getByText(/Suppose you draw|Rehearse all outcomes|Abandon rehearsal/)).toHaveCount(0)
         expect(await roomSnapshot(peer)).toEqual(peerState)
+        const next = bar.getByRole('button', { name: 'Start next rehearsal' })
+        await expect(next).toHaveCount(0)
         await chooseInRehearsal(actor, option => option.sourceCard === 'A003_PaperKnife' && option.value !== '__skip__')
+        if (index < names.length - 1) {
+          const progress = bar.getByTestId('outcome-rehearsal-progress')
+          await expect(progress).toContainText(`${index + 1}/3: Suppose you draw ${name}`)
+          await expect(progress).toContainText('The requirements for Renovate House are met.')
+          await expect(bar.locator('[data-choice-value]')).toHaveCount(0)
+          expect(await roomSnapshot(peer)).toEqual(peerState)
+          await next.click()
+        }
       }
 
       if (outcome === 'complete') {

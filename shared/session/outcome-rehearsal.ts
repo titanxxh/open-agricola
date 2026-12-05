@@ -1,13 +1,14 @@
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js'
 import { canonicalJson } from '../contract/authoritative-command'
-import type { ActiveOutcomeRehearsal, OutcomeRehearsalCommand, RehearsalStep } from '../contract/protocol/outcome-rehearsal'
+import type { ActiveOutcomeRehearsal, OutcomeRehearsalCommand, PassedOutcomeRehearsal, RehearsalStep } from '../contract/protocol/outcome-rehearsal'
 import type { ClientInteractionState, GameSyncPayload } from '../contract/protocol/game'
 import type { InteractionCommand, InteractionState } from '../contract/types'
 import type { SessionResponse } from './session-core'
 
 export type OutcomeRehearsalResult =
   | ActiveOutcomeRehearsal
+  | PassedOutcomeRehearsal
   | { status: 'failed'; candidate: string }
   | { status: 'rejected' | 'abandoned' }
   | { status: 'completed'; response: SessionResponse }
@@ -124,7 +125,14 @@ export class OutcomeRehearsal {
       this.clear()
       return { status: 'rejected' }
     }
+    if (attempt.boundary.status === 'passed' && envelope.command.type !== 'nextCandidate' && envelope.command.type !== 'abandon') {
+      return { status: 'rejected' }
+    }
     switch (envelope.command.type) {
+      case 'nextCandidate':
+        if (attempt.boundary.status !== 'passed') return { status: 'rejected' }
+        this.savePath(run, attempt)
+        return this.advance(run)
       case 'abandon':
         this.returnToOffer()
         return { status: 'abandoned' }
@@ -145,13 +153,11 @@ export class OutcomeRehearsal {
           if (boundary.response.ok) {
             attempt.path.steps.push({ command, after: rehearsalBoundaryKey(boundary) })
           }
-          attempt.boundary = boundary
-          if (!boundary.response.ok || boundary.status === 'active') return this.view(run, attempt)
+          attempt.boundary = boundary.response.ok ? boundary : { ...boundary, status: 'active' }
         } catch {
           return this.fail(attempt.candidate)
         }
-        this.savePath(run, attempt)
-        return this.advance(run)
+        return this.present(run, attempt)
       }
       default:
         return { status: 'rejected' }
@@ -159,24 +165,35 @@ export class OutcomeRehearsal {
   }
 
   private advance(run: Run): OutcomeRehearsalResult {
-    while (run.position < run.offer.candidates.length) {
-      const candidate = run.offer.candidates[run.position++]!
-      try {
-        const branch = run.offer.start(candidate)
-        const attempt: Attempt = {
-          candidate, branch, id: crypto.randomUUID(), boundary: branch.initial,
-          path: { initial: rehearsalBoundaryKey(branch.initial), restoreAfterDraw: branch.restoreAfterDraw, steps: [] },
-        }
-        run.attempt = attempt
-        if (!attempt.boundary.response.ok || attempt.boundary.status === 'failed') return this.fail(candidate)
-        if (attempt.boundary.status === 'active') return this.view(run, attempt)
-        this.savePath(run, attempt)
-      } catch {
-        return this.fail(candidate)
+    const candidate = run.offer.candidates[run.position++]!
+    let attempt: Attempt
+    try {
+      const branch = run.offer.start(candidate)
+      attempt = {
+        candidate, branch, id: crypto.randomUUID(), boundary: branch.initial,
+        path: { initial: rehearsalBoundaryKey(branch.initial), restoreAfterDraw: branch.restoreAfterDraw, steps: [] },
       }
+      run.attempt = attempt
+      if (!attempt.boundary.response.ok || attempt.boundary.status === 'failed') return this.fail(candidate)
+    } catch {
+      return this.fail(candidate)
     }
-    this.clear()
-    return { status: 'completed', response: run.offer.finish(pick => run.paths.get(pick)) }
+    return this.present(run, attempt)
+  }
+
+  private present(run: Run, attempt: Attempt): OutcomeRehearsalResult {
+    if (attempt.boundary.status !== 'passed') return this.view(run, attempt)
+    if (run.position === run.offer.candidates.length) {
+      this.savePath(run, attempt)
+      this.clear()
+      return { status: 'completed', response: run.offer.finish(pick => run.paths.get(pick)) }
+    }
+    const view = attempt.branch.view(attempt.boundary.response)
+    return {
+      status: 'passed', id: attempt.id, position: run.position, total: run.offer.candidates.length, candidate: attempt.candidate,
+      response: { ...view, historyLength: 0, hasActionStartSnapshot: false,
+        interaction: { stateId: 'idle', allowedCommands: [], anytimeActions: [] } },
+    }
   }
 
   private savePath(run: Run, attempt: Attempt): void {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, expect, it, vi } from 'vitest'
 import type { WebSocket } from 'ws'
 import { gainLeaf } from '../../../shared/cards/helpers/pay-gain-node'
-import type { ActiveOutcomeRehearsal } from '../../../shared/contract/protocol/outcome-rehearsal'
+import type { ActiveOutcomeRehearsal, OutcomeRehearsalUpdate } from '../../../shared/contract/protocol/outcome-rehearsal'
 import type { ClientCommand, ServerEvent } from '../../../shared/contract/protocol/ws'
 import { createPaperKnifeSelection, paperKnifeCandidates } from '../../__tests__/_helpers/outcome-rehearsal-fixture'
 import { recordedRouterFixture } from '../../__tests__/_helpers/room-router'
@@ -66,12 +66,17 @@ async function pendingSelection(allGiveClay = false) {
     expect(message).toMatchObject({ roomId: room.id, version: room.version, requestId: cmd.requestId, playerIndex: 0 })
     return message.update
   }
-  return { deps, room, actor, opponent, spectator, viewers, start, play, send }
+  const nextCandidate = (passed: OutcomeRehearsalUpdate) => {
+    assert.ok(passed.status === 'passed')
+    return send({ type: 'outcomeRehearsal', requestId: 'next', playerIndex: 0, expectedVersion: room.version,
+      rehearsalId: passed.id, command: { type: 'nextCandidate' } })
+  }
+  return { deps, room, actor, opponent, spectator, viewers, start, play, send, nextCandidate }
 }
 
 describe('WebSocket Outcome Rehearsal', () => {
   it('keeps each candidate private and commits the real renovation once before publishing it', async () => {
-    const { deps, room, actor, viewers, start, send, play } = await pendingSelection(true)
+    const { deps, room, actor, viewers, start, send, play, nextCandidate } = await pendingSelection(true)
     const commit = vi.spyOn(deps.committer, 'commit')
     const version = room.version
     const tick = room.session.state.rngTick ?? 0
@@ -85,6 +90,7 @@ describe('WebSocket Outcome Rehearsal', () => {
       expect(room.session.state.rngTick ?? 0).toBe(tick)
       for (const viewer of viewers) expect(viewer.messages).toEqual([])
       result = await send(play(result))
+      if (result.status === 'passed') result = await nextCandidate(result)
     }
     expect(result).toEqual({ status: 'completed' })
     expect(commit).toHaveBeenCalledTimes(1)
@@ -100,11 +106,11 @@ describe('WebSocket Outcome Rehearsal', () => {
   })
 
   it.each([false, true])('holds the real draw behind persistence and settles a private request after retry (conflict=%s)', async (conflict) => {
-    const { deps, room, actor, viewers, send, start, play } = await pendingSelection(true)
+    const { deps, room, actor, viewers, send, start, play, nextCandidate } = await pendingSelection(true)
     let candidate = await send(start())
     for (let i = 0; i < 2; i++) {
       assert.ok(candidate.status === 'active')
-      candidate = await send(play(candidate))
+      candidate = await nextCandidate(await send(play(candidate)))
     }
     assert.ok(candidate.status === 'active' && candidate.position === 3)
     actor.messages.length = 0
@@ -172,13 +178,14 @@ describe('WebSocket Outcome Rehearsal', () => {
   })
 
   it('names the failed candidate only to its owner and renews the offer after failure or abandonment', async () => {
-    const { room, viewers, start, play, send } = await pendingSelection()
+    const { room, viewers, start, play, send, nextCandidate } = await pendingSelection()
     const version = room.version
     let next = await send(start())
     for (const candidate of paperKnifeCandidates) {
       assert.ok(next.status === 'active')
       expect(next.candidate).toBe(candidate)
       next = await send(play(next))
+      if (next.status === 'passed') next = await nextCandidate(next)
     }
     assert.ok(next.status === 'active')
     const { interaction } = next.response
@@ -204,7 +211,7 @@ describe('WebSocket Outcome Rehearsal', () => {
   })
 
   it('binds the fork to the submitting seat and socket and discards it on disconnect', async () => {
-    const { deps, room, actor, opponent, spectator, start, send, play } = await pendingSelection()
+    const { deps, room, actor, opponent, spectator, start, send, play, nextCandidate } = await pendingSelection()
     const version = room.version
     const first = await send(start())
     assert.ok(first.status === 'active')
@@ -217,7 +224,7 @@ describe('WebSocket Outcome Rehearsal', () => {
     await dispatch(spectator.ctx, cmd)
     expect(spectator.messages.at(-1)).toMatchObject({ type: 'error' })
     await finishConnection(opponent.ctx, () => { removePlayerFromRoom(room, opponent.ctx.ws) })
-    const second = await send(cmd)
+    const second = await nextCandidate(await send(cmd))
     assert.ok(second.status === 'active' && second.position === 2)
     const stale = play(second)
     const replacement = client(deps, 'actor')

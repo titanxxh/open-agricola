@@ -24,6 +24,11 @@ function active(result: Result, position: number): Active {
   return result
 }
 
+function confirmPassed(session: GameSession, result: Result) {
+  assert.ok(result.status === 'passed')
+  return command(session, result.id, { type: 'nextCandidate' })
+}
+
 function choices(branch: Active) {
   const interaction = branch.response.interaction
   assert.ok(interaction.stateId === 'wait' && interaction.request.kind === 'choice')
@@ -76,7 +81,16 @@ describe('Outcome Rehearsal', () => {
       const branch = active(result, index + 1)
       ids.add(branch.id)
       expect(liveSnapshot(session)).toBe(baseline)
+      expect(command(session, branch.id, { type: 'nextCandidate' }).status).toBe('rejected')
       result = playOccupation(session, branch)
+      if (index < paperKnifeCandidates.length - 1) {
+        expect(result).toMatchObject({ status: 'passed', candidate: branch.candidate, position: index + 1 })
+        expect(liveSnapshot(session)).toBe(baseline)
+        expect(command(session, branch.id, { type: 'undoStep' }).status).toBe('rejected')
+        expect(command(session, branch.id, { type: 'nextCandidate' }, 1).status).toBe('rejected')
+        result = confirmPassed(session, result)
+        expect(command(session, branch.id, { type: 'nextCandidate' }).status).toBe('rejected')
+      }
     }
     expect(ids.size).toBe(3)
     assert.ok(result.status === 'completed')
@@ -102,9 +116,9 @@ describe('Outcome Rehearsal', () => {
     allCandidatesGiveClay(session)
     const offer = rejectSelection(session)
     const first = active(session.startOutcomeRehearsal(0, offer.id), 1)
-    const second = active(playOccupation(session, first), 2)
+    const second = active(confirmPassed(session, playOccupation(session, first)), 2)
     session.updatePlayerName(1, 'New name')
-    const third = active(playOccupation(session, second), 3)
+    const third = active(confirmPassed(session, playOccupation(session, second)), 3)
     const result = playOccupation(session, third)
     assert.ok(result.status === 'completed')
     expect(result.response.state.players[0]!.houseType).toBe('clay')
@@ -123,7 +137,7 @@ describe('Outcome Rehearsal', () => {
     const before = liveSnapshot(session)
     expect(session.setPlayerPreferences(1, { ...preferences }).ok).toBe(true)
     expect(liveSnapshot(session)).toBe(before)
-    active(playOccupation(session, first), 2)
+    active(confirmPassed(session, playOccupation(session, first)), 2)
   })
 
   it('names E105_Pioneer when its single clay cannot fund renovation and restores the prior pending', () => {
@@ -132,8 +146,8 @@ describe('Outcome Rehearsal', () => {
     const offer = rejectSelection(session)
     const baseline = liveSnapshot(session)
     const first = active(session.startOutcomeRehearsal(0, offer.id), 1)
-    const second = active(playOccupation(session, first), 2)
-    const third = active(playOccupation(session, second), 3)
+    const second = active(confirmPassed(session, playOccupation(session, first)), 2)
+    const third = active(confirmPassed(session, playOccupation(session, second)), 3)
     const resources = active(playOccupation(session, third), 3)
     const gainClay = choices(resources).find(o =>
       o.effectPreview?.kind === 'resourceExchange' && o.effectPreview.resourcesGained?.clay === 1)
@@ -167,7 +181,7 @@ describe('Outcome Rehearsal', () => {
     const choice = { type: 'choice', value: play.value } as const
     expect(command(session, 'forged', choice).status).toBe('rejected')
     expect(command(session, first.id, choice, 1).status).toBe('rejected')
-    const second = active(command(session, first.id, choice), 2)
+    const second = active(confirmPassed(session, command(session, first.id, choice)), 2)
     expect(command(session, first.id, choice).status).toBe('rejected')
     expect(viewerPayloads()).toEqual(before)
     expect(liveSnapshot(session)).toBe(baseline)
@@ -192,7 +206,7 @@ describe('Outcome Rehearsal', () => {
     const baseline = liveSnapshot(session)
     const first = active(session.startOutcomeRehearsal(0, offer.id), 1)
     session.resetOutcomeRehearsal(1)
-    const second = active(playOccupation(session, first), 2)
+    const second = active(confirmPassed(session, playOccupation(session, first)), 2)
     session.resetOutcomeRehearsal(0)
     expect(command(session, second.id, { type: 'choice', value: 'confirm' }).status).toBe('rejected')
     expect(session.getOutcomeRehearsalOffer(0)).toBeUndefined()
@@ -214,8 +228,8 @@ describe('Outcome Rehearsal', () => {
     onTestFinished(() => session.dispose())
     const offer = rejectSelection(session)
     const first = active(session.startOutcomeRehearsal(0, offer.id), 1)
-    const second = active(playOccupation(session, first), 2)
-    const third = active(playOccupation(session, second), 3)
+    const second = active(confirmPassed(session, playOccupation(session, first)), 2)
+    const third = active(confirmPassed(session, playOccupation(session, second)), 3)
     const undo = { type }
     const resources = active(playOccupation(session, third), 3)
     const initial = active(command(session, resources.id, undo), 3)
@@ -243,9 +257,11 @@ describe('Outcome Rehearsal', () => {
     assert.ok(trade.status === 'active' && trade.candidate === 'D122_ClayCarrier')
     const purchase = trade.response.interaction.anytimeActions.find(action => action.sourceCard === 'D122_ClayCarrier')
     assert.ok(purchase)
-    const second = command(session, trade.id, { type: 'anytime', actionId: purchase.id })
+    const passed = command(session, trade.id, { type: 'anytime', actionId: purchase.id })
+    expect(passed).toMatchObject({ status: 'passed', position: 1, candidate: 'D122_ClayCarrier' })
+    const second = confirmPassed(session, passed)
     assert.ok(second.status === 'active' && second.candidate === 'D162_ClayFirer')
-    const third = active(playOccupation(session, second), 3)
+    const third = active(confirmPassed(session, playOccupation(session, second)), 3)
     const result = playOccupation(session, third)
     assert.ok(result.status === 'completed')
     const { state } = result.response
@@ -341,7 +357,7 @@ describe('Outcome Rehearsal', () => {
       const first = session.startOutcomeRehearsal(0, offer.id)
       expect(first).toMatchObject({ status: 'active', total: 2, position: 1, candidate: 'D162_ClayFirer' })
       assert.ok(first.status === 'active')
-      expect(playOccupation(session, first)).toEqual({ status: 'failed', candidate: 'D122_ClayCarrier' })
+      expect(confirmPassed(session, playOccupation(session, first))).toEqual({ status: 'failed', candidate: 'D122_ClayCarrier' })
       expect(liveSnapshot(session)).toBe(baseline)
     },
   )
@@ -382,8 +398,8 @@ describe('Outcome Rehearsal', () => {
     assert.ok(offer)
     const first = active(session.startOutcomeRehearsal(0, offer.id), 1)
     const postDrawOptions = choices(first).map(o => o.value)
-    const second = active(playOccupation(session, first), 2)
-    const third = active(playOccupation(session, second), 3)
+    const second = active(confirmPassed(session, playOccupation(session, first)), 2)
+    const third = active(confirmPassed(session, playOccupation(session, second)), 3)
     loadTestCardImpls(session, { A003_PaperKnife: paperKnife(true) })
     const result = playOccupation(session, third)
     assert.ok(result.status === 'completed')
@@ -410,8 +426,8 @@ describe('Outcome Rehearsal', () => {
     const offer = rejectSelection(session)
     const baselineTick = session.state.rngTick ?? 0
     const first = active(session.startOutcomeRehearsal(0, offer.id), 1)
-    const second = active(playOccupation(session, first), 2)
-    const third = active(playOccupation(session, second), 3)
+    const second = active(confirmPassed(session, playOccupation(session, first)), 2)
+    const third = active(confirmPassed(session, playOccupation(session, second)), 3)
     // Change the winning rule after it has passed so its previously witnessed choice now diverges.
     loadTestCardImpls(session, { D162_ClayFirer: { effect: { id: 'D162_ClayFirer', onBuy: () => undefined } } })
     const result = playOccupation(session, third)
