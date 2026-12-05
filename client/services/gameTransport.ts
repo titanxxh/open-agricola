@@ -8,7 +8,7 @@ import type { RoomDiscoveryResponse } from '../../shared/contract/protocol/routi
 import { RoomCommandJournal } from './room-command-journal'
 import type { CommandScope, InputWindow, CommandOutcome } from '../../shared/contract/protocol/commands'
 import type { CommitSelectionPayload } from '../../shared/contract/protocol/commit-selection'
-import type { OutcomeRehearsalCommand, OutcomeRehearsalUpdate } from '../../shared/contract/protocol/outcome-rehearsal'
+import type { OutcomeRehearsalCommand, OutcomeRehearsalOffer, OutcomeRehearsalUpdate } from '../../shared/contract/protocol/outcome-rehearsal'
 import type { RoomHistoryPage } from '../../shared/contract/protocol/history'
 import { parseFenceSelectionQuote } from '../../shared/contract/protocol/farm-selection'
 import type { FenceSelectionPayload, FenceSelectionQuote, GameSyncPayload } from '../../shared/contract/protocol/game'
@@ -24,7 +24,7 @@ export type ValidateResult = {
 }
 
 export type SnapshotListener = (payload: GameSyncPayload, roomId?: string) => void
-export type RehearsalOffer = { playerIndex: number; offerId: string }
+export type RehearsalOffer = OutcomeRehearsalOffer & { playerIndex: number }
 export type RehearsalOfferListener = (offer: RehearsalOffer | null) => void
 export type PersistenceStatusListener = (paused: boolean) => void
 export type GetStateOptions = { unredacted?: boolean }
@@ -556,7 +556,11 @@ export class WsGameTransport implements GameTransport {
     if (msg.type === 'outcomeRehearsalUpdate') {
       const current = this.roomId === msg.roomId && this.committedVersion === msg.version && this.controlsSeat(msg.playerIndex)
       if (msg.update.status === 'offered') {
-        if (current) this.publishRehearsalOffer({ playerIndex: msg.playerIndex, offerId: msg.update.offerId })
+        if (current) {
+          const { offerId, requiredActionNameKey } = msg.update
+          this.publishRehearsalOffer({ playerIndex: msg.playerIndex, offerId,
+            ...(requiredActionNameKey ? { requiredActionNameKey } : {}) })
+        }
       } else if (msg.requestId) {
         const pending = this.pendingRehearsals.get(msg.requestId)
         this.pendingRehearsals.delete(msg.requestId)

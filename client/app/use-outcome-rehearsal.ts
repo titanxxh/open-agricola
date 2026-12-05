@@ -3,7 +3,12 @@ import type { GameSyncPayload } from '../../shared/contract/protocol/game'
 import type { OutcomeRehearsalCommand, OutcomeRehearsalUpdate } from '../../shared/contract/protocol/outcome-rehearsal'
 import type { GameTransport } from '../services/gameTransport'
 
-type PrivateUpdate = { transport: GameTransport; playerIndex: number; update: OutcomeRehearsalUpdate }
+type PrivateUpdate = {
+  transport: GameTransport
+  playerIndex: number
+  requiredActionNameKey?: string
+  update: OutcomeRehearsalUpdate
+}
 
 // The private reply has its own lifetime. Only a real snapshot may enter useGameSync.
 export const useOutcomeRehearsal = (transport: GameTransport, audienceIndex: number | null) => {
@@ -20,7 +25,8 @@ export const useOutcomeRehearsal = (transport: GameTransport, audienceIndex: num
 
   useLayoutEffect(() => {
     const unsubscribe = transport.onOutcomeRehearsalOffer?.(offer => {
-      replace(offer ? { transport, playerIndex: offer.playerIndex, update: { status: 'offered', offerId: offer.offerId } } : null)
+      replace(offer ? { transport, playerIndex: offer.playerIndex, requiredActionNameKey: offer.requiredActionNameKey,
+        update: { status: 'offered', offerId: offer.offerId } } : null)
     })
     return () => {
       unsubscribe?.()
@@ -49,7 +55,7 @@ export const useOutcomeRehearsal = (transport: GameTransport, audienceIndex: num
         replace(null)
         return { ok: reply?.status === 'completed' }
       }
-      replace({ transport, playerIndex: visible.playerIndex, update: reply })
+      replace({ ...visible, update: reply })
       return reply.status === 'active' ? reply.response : { ok: false }
     } catch {
       if (inFlight.current === visible) replace(null)
@@ -70,5 +76,6 @@ export const useOutcomeRehearsal = (transport: GameTransport, audienceIndex: num
   } : transport, [active, send, transport])
 
   return { active, offerId, inProgress: current?.transport === transport && current.update.status === 'active', failedCandidate: update?.status === 'failed' ? update.candidate : undefined,
+    requiredActionNameKey: visible?.requiredActionNameKey,
     pending: !!visible && pending, commands, start: () => send(), abandon: () => send({ type: 'abandon' }) }
 }

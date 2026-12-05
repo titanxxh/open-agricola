@@ -89,7 +89,9 @@ test('a card-granted occupation hand selection focuses the hand and retains whol
   }
   const hand = page.locator('[data-interaction-focus="occupation-hand"][data-focus-player="p1"]')
   await expect(hand).toHaveAttribute('data-interaction-focused', 'true')
-  const confirm = hand.getByTestId('occupation-hand-confirm')
+  const bar = page.locator('.interaction-bar')
+  const confirm = bar.getByTestId('occupation-hand-confirm')
+  await expect(bar.getByRole('button', { name: 'Confirm', exact: true })).toHaveCount(0)
   await expect(confirm).toBeDisabled()
   for (const id of ['A116_WoodCutter', 'A124_Knapper', 'A125_Priest']) {
     await hand.locator(`[data-card-anchor="${id}"]`).click()

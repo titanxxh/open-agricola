@@ -276,7 +276,9 @@ const publishCommandResponse = async (
       const offer = room.session.getOutcomeRehearsalOffer(seat)
       if (offer) {
         rehearsalOwners.set(room.session, { ws: ctx.ws, seat, command, cause })
-        await sendRehearsalUpdate(ctx, room, seat, { status: 'offered', offerId: offer.id }, command.requestId)
+        await sendRehearsalUpdate(ctx, room, seat, {
+          status: 'offered', offerId: offer.id, requiredActionNameKey: offer.requiredActionNameKey,
+        }, command.requestId)
       }
     }
     await onCommitted?.()

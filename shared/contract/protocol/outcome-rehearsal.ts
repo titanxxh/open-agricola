@@ -14,9 +14,11 @@ export type OutcomeRehearsalCommand = {
 
 export type ActiveOutcomeRehearsal = { status: 'active'; id: string; candidate: string; position: number; total: number; response: GameSyncPayload }
 
+export type OutcomeRehearsalOffer = { offerId: string; requiredActionNameKey?: string }
+
 /** Private to the submitting connection and its acting seat. */
 export type OutcomeRehearsalUpdate =
-  | { status: 'offered'; offerId: string }
+  | ({ status: 'offered' } & OutcomeRehearsalOffer)
   | ActiveOutcomeRehearsal
   | { status: 'failed'; candidate: string; offerId?: string }
   | { status: 'abandoned'; offerId?: string }

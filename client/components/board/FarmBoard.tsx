@@ -1,7 +1,7 @@
 import { t as translateMessage } from '../../../shared/i18n'
 import type { CardStatePresentation } from '../../../shared/contract/card-state'
 import { FIELD_CROPS } from '../../../shared/contract/field-crops'
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { CardPlayOutcome } from '../../hooks/useCardPlayChoice'
 import { useElementWidth } from '../../hooks/useElementWidth'
@@ -476,8 +476,7 @@ export type FarmBoardView = {
   occupationHandSelection?: {
     kind: 'occupation-hand'
     selectableCards: string[]
-    minSelections: number
-    maxSelections: number
+    selectedCards: readonly string[]
   }
   highlightedHandCardId?: string
   infirmaryWorkerCount?: number
@@ -503,8 +502,7 @@ export type FarmBoardActions = {
   setViewPlayerId: (value: string) => void
   resolveChoice: (value: string) => void
   playCardChoice?: (value: string) => CardPlayOutcome
-  onConfirmOccupationHandSelection?: (cardIds: string[]) => void
-  isOccupationHandSelectionRejected?: (cardIds: string[]) => boolean
+  toggleOccupationCard?: (cardId: string) => void
 }
 
 export type FarmBoardProps = {
@@ -911,8 +909,7 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
     adjustReorgAnimal,
     setViewPlayerId,
     resolveChoice,
-    onConfirmOccupationHandSelection,
-    isOccupationHandSelectionRejected,
+    toggleOccupationCard,
   } = actions
   const activeFarmPlayerId = activePlayerId ?? currentPlayer.id
   const turnPlayerId = respondingPlayerId ?? currentPlayer.id
@@ -941,27 +938,6 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
   const roomIconClass = `res-icon-room-${displayPlayer.houseType}`
   const compactLabels = { "family": translateMessage(locale, "ui.copy.components_board_FarmBoard.family_capacity_cba19b"), "rooms": translateMessage(locale, "ui.copy.components_board_FarmBoard.rooms_ab0d1a"), "housing": translateMessage(locale, "ui.copy.components_board_FarmBoard.housing_capacity_9ccd49"), "fields": translateMessage(locale, "ui.copy.components_board_FarmBoard.fields_839fcb"), "fence": translateMessage(locale, "ui.copy.components_board_FarmBoard.fence_capacity_fc820c"), "stable": translateMessage(locale, "ui.copy.components_board_FarmBoard.stable_supply_516fd2"), "infirmary": translateMessage(locale, "ui.copy.components_board_FarmBoard.infirmary_workers_e1198a") }
 
-  // Multi-select state for occupation-hand selection interaction
-  const isMultiOccupationSelect = !!occupationHandSelection && canInteractHand
-  const [selectedOccIds, setSelectedOccIds] = useState<Set<string>>(new Set())
-
-  useEffect(() => {
-    setSelectedOccIds(new Set())
-  }, [occupationHandSelection?.selectableCards.join('|')])
-
-  const toggleOcc = (id: string) => {
-    setSelectedOccIds((prev) => {
-      if (prev.has(id)) {
-        const next = new Set(prev)
-        next.delete(id)
-        return next
-      }
-      if (occupationHandSelection && prev.size >= occupationHandSelection.maxSelections) return prev
-      const next = new Set(prev)
-      next.add(id)
-      return next
-    })
-  }
   const renderPlayedCardReorg = (cardDisplay: CardAnimalDisplay) => (
     <div className="played-card-reorg">
       <AnimalCount
@@ -1046,8 +1022,8 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
                 <div className="hand-empty">{t(locale, 'ui.noOccupationCards')}</div>
               ) : (
                 displayPlayer.occupationHand.map((cardId) => {
-                  if (isMultiOccupationSelect) {
-                    const isSelectable = occupationHandSelection!.selectableCards.includes(cardId)
+                  if (occupationHandSelection && canInteractHand) {
+                    const isSelectable = occupationHandSelection.selectableCards.includes(cardId)
                     return (
                       <PlayerCard
                         key={`occupation-${cardId}`}
@@ -1056,11 +1032,11 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
                         cardType="occupation"
                         devMode={devMode}
                         onClick={() => {
-                          if (isSelectable) toggleOcc(cardId)
+                          if (isSelectable) toggleOccupationCard?.(cardId)
                         }}
                         disabled={!isSelectable}
                         selectable={isSelectable}
-                        selected={selectedOccIds.has(cardId) || highlightedHandCardId === cardId}
+                        selected={occupationHandSelection.selectedCards.includes(cardId) || highlightedHandCardId === cardId}
                       />
                     )
                   }
@@ -1098,25 +1074,6 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
                 })
               )}
             </div>
-            {isMultiOccupationSelect && occupationHandSelection && (
-              <div className="hand-select-confirm">
-                <button
-                  type="button"
-                  disabled={
-                    selectedOccIds.size < occupationHandSelection.minSelections ||
-                    selectedOccIds.size > occupationHandSelection.maxSelections ||
-                    isOccupationHandSelectionRejected?.([...selectedOccIds])
-                  }
-                  onClick={() => onConfirmOccupationHandSelection?.([...selectedOccIds])}
-                  data-testid="occupation-hand-confirm"
-                >
-                  {t(locale, 'ui.interactionOccupationHandConfirm', {
-                    selected: selectedOccIds.size,
-                    max: occupationHandSelection.maxSelections,
-                  })}
-                </button>
-              </div>
-            )}
           </div>
           <div className="hand-section minor" data-interaction-focus="minor-hand" data-focus-player={displayPlayer.id}>
             <div className="hand-section-title">{t(locale, 'ui.minorCards')}</div>

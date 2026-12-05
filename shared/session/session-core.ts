@@ -1301,7 +1301,10 @@ export class GameCore {
     })
   }
 
-  private mandatoryContinuationProbes(): Array<MandatoryContinuationProbe & { frameId: string }> {
+  private mandatoryContinuationProbes(
+    protectedObservations: readonly ProtectedObservation[] | undefined =
+      this.rehearsalTrace ? [this.rehearsalTrace.observation] : this.activeCommandSettlement?.protectedObservations,
+  ): Array<MandatoryContinuationProbe & { frameId: string }> {
     const probes: Array<MandatoryContinuationProbe & { frameId: string }> = []
     for (const frame of this.engineStack.allFrames()) {
       if (!frame.frameId) continue
@@ -1313,7 +1316,7 @@ export class GameCore {
         space,
         ownerPlayerId,
         {
-          protectedObservations: this.rehearsalTrace ? [this.rehearsalTrace.observation] : this.activeCommandSettlement?.protectedObservations,
+          protectedObservations,
           activeHostNodeIds: new Set(this.provisionalContinuationScopes
             .filter((scope) => scope.frameId === frame.frameId)
             .map((scope) => scope.hostNodeId)),
@@ -1575,12 +1578,36 @@ export class GameCore {
     this.outcomeRehearsal.clear(playerIndex)
   }
 
+  private rehearsalRequiredActionNameKey(
+    first: ProtectedObservation,
+    actorId: string,
+    checkpoint: ActiveCommandSettlement['checkpoint'],
+  ): string | undefined {
+    // Inspect the restored command entry using only the first observation. The rejected draw
+    // may have changed both the remaining actions and the observations buffered after it.
+    const probes = this.mandatoryContinuationProbes([first])
+    const [probe] = probes
+    if (probes.length !== 1 || !probe || probe.ownerPlayerId !== actorId) return
+    const frame = checkpoint.engineStackCursor.frames.find(entry => entry.frameId === probe.frameId)
+    const node = frame?.engineSnapshot.treeCursor.find(entry => entry.id === probe.nodeId)
+    if (node?.type !== 'action' || node.data.resolvedReplacement) return
+    const action = this.registry.get(probe.actionId)
+    const flow = action?.flow
+    if (!flow) return action?.nameKey
+    const required = flow.type === 'seq' ? flow.children.filter(child => !child.optional) : [flow]
+    const [leaf] = required
+    if (required.length === 1 && leaf?.type === 'leaf' && !leaf.optional) {
+      return this.registry.get(leaf.actionId)?.nameKey
+    }
+  }
+
   private offerOutcomeRehearsal(settlement: ActiveCommandSettlement): void {
     const source = settlement.rehearsalSource
     // Later observations may depend on the secret first roll.
     const first = settlement.protectedObservations[0]
-    if (!source || !first?.knownCandidateRandom || first.kind !== 'random' ||
-        first.recipientPlayerIds[0] !== this.state.players[source.playerIndex]?.id) return
+    const actorId = source && this.state.players[source.playerIndex]?.id
+    if (!source || !actorId || !first?.knownCandidateRandom || first.kind !== 'random' ||
+        first.recipientPlayerIds[0] !== actorId) return
     const rejected = {
       playerIndex: source.playerIndex, observation: first, pick: first.knownCandidateRandom,
       commandKey: settlement.command.key, replay: source.captureReplay(),
@@ -1598,6 +1625,7 @@ export class GameCore {
     this.outcomeRehearsal.offer({
       playerIndex: source.playerIndex,
       candidates: rejected.pick.candidates,
+      requiredActionNameKey: this.rehearsalRequiredActionNameKey(first, actorId, settlement.checkpoint),
       valid: () => this.currentInteractionKey() === pendingKey && ruleStateKey(this.state) === ruleKey,
       start: candidate => {
         const fork = new GameCore({ stateOrSeed: entry, forkRulesFrom: this })

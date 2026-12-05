@@ -370,6 +370,13 @@ type Props = {
   onReturnToTarget?: () => void
   prioritizeTask?: boolean
   fenceQuote?: FenceSelectionQuoteState
+  rehearsalNotice?: ReactNode
+  occupationHandAction?: {
+    label: string
+    testId: string
+    disabled: boolean
+    onClick: () => void
+  }
 }
 
 export const InteractionBar = ({
@@ -378,6 +385,8 @@ export const InteractionBar = ({
   onReturnToTarget,
   prioritizeTask = false,
   fenceQuote,
+  rehearsalNotice,
+  occupationHandAction,
 }: Props) => {
   const barRef = useRef<HTMLDivElement>(null)
   const { locale, isInteractive } = model
@@ -463,8 +472,9 @@ export const InteractionBar = ({
           variant="inline"
         />
       </div>
-      {body.kind !== 'none' ? (
+      {body.kind !== 'none' || rehearsalNotice || occupationHandAction ? (
         <div className="interaction-bar__body">
+          {rehearsalNotice}
           {body.kind === 'animalReorg' ? (
             <>
               <div className="interaction-title">
@@ -739,6 +749,14 @@ export const InteractionBar = ({
               {body.title ? renderInteractionText(locale, body.title) : null}
             </div>
           )}
+          {occupationHandAction ? (
+            <div className="interaction-actions">
+              <button type="button" className="is-primary" data-testid={occupationHandAction.testId}
+                disabled={occupationHandAction.disabled} onClick={occupationHandAction.onClick}>
+                {occupationHandAction.label}
+              </button>
+            </div>
+          ) : null}
         </div>
       ) : null}
     </div>

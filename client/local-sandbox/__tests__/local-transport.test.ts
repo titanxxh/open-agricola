@@ -79,7 +79,9 @@ describe('LocalGameTransport', () => {
       expect(await transport.commitSelection(0, { cardIds: candidates })).toMatchObject({
         ok: false, error: 'protectedObservationRejected',
       })
-      expect(offers).toEqual([{ playerIndex: 0, offerId: expect.any(String) }])
+      expect(offers).toEqual([{
+        playerIndex: 0, offerId: expect.any(String), requiredActionNameKey: 'actions.renovate-house.name',
+      }])
       const offer = offers[0]!
       saves.mockClear()
       snapshots.mockClear()

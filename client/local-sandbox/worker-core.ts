@@ -141,7 +141,10 @@ export class LocalSandboxCore {
       for (const [playerIndex, player] of response.state.players.entries()) {
         if (viewer.mode !== 'debug' && !viewer.visiblePlayerIds.includes(player.id)) continue
         const offer = core.getOutcomeRehearsalOffer(playerIndex)
-        if (offer) result.rehearsalOffer = { playerIndex, offerId: offer.id }
+        if (offer) result.rehearsalOffer = {
+          playerIndex, offerId: offer.id,
+          ...(offer.requiredActionNameKey ? { requiredActionNameKey: offer.requiredActionNameKey } : {}),
+        }
       }
     }
     return result
