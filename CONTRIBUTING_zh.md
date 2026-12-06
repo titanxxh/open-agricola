@@ -64,7 +64,7 @@ Session 夹具区分真实开局和预设工作阶段场景，见[卡牌测试�
 - 后端 `GameSession`（`server/game/authoritative-session.ts`）是 `GameState` 的唯一写入者。
 - 卡牌能力尽量在卡牌文件内部闭环；**禁止**在核心文件加单卡 `if-else`、建集中式卡牌效果注册表、在前端硬编码卡牌规则。
 
-完整规范（卡牌实现规则、Card Workflow、文档同步硬规则）见 [AGENTS.md](AGENTS.md)，架构细节见 [docs/ARCHITECTURE_zh.md](docs/ARCHITECTURE_zh.md)。卡牌相关改动前请先阅读 [docs/CARD_TEST_TEMPLATE_zh.md](docs/CARD_TEST_TEMPLATE_zh.md) 并提供测试说明。
+卡牌规则见 [docs/CARD_AUTHORING_zh.md](docs/CARD_AUTHORING_zh.md) 开头的 Card contract，可机械检查的部分由 `pnpm run check:architecture` 执行；架构细节见 [docs/ARCHITECTURE_zh.md](docs/ARCHITECTURE_zh.md)。卡牌相关改动前请先阅读 [docs/CARD_TEST_TEMPLATE_zh.md](docs/CARD_TEST_TEMPLATE_zh.md) 并提供测试说明。
 
 ## Commit 与 PR
 

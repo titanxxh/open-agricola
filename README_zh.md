@@ -122,7 +122,7 @@ docs/      架构、部署、平台设计、卡牌进度
 
 ## Contributing
 
-PRs welcome. 开发环境、测试、commit 与 PR 规范见 [CONTRIBUTING_zh.md](CONTRIBUTING_zh.md)。AI 协作约束（卡牌实现规范、文档同步硬规则、测试边界）见 [AGENTS.md](AGENTS.md)。安全漏洞请按 [SECURITY_zh.md](SECURITY_zh.md) 私下报告。
+PRs welcome. 开发环境、测试、commit 与 PR 规范见 [CONTRIBUTING_zh.md](CONTRIBUTING_zh.md)。AI agent 从 [AGENTS.md](AGENTS.md) 开始。安全漏洞请按 [SECURITY_zh.md](SECURITY_zh.md) 私下报告。
 
 ## 支持项目
 
