@@ -20,7 +20,6 @@ const setupOwner = () => {
   state.players = state.players.slice(0, 2)
   const player = state.players[0]!
   player.minorPlayed.push(CARD_ID)
-  // Inject the static modifier as the playMinor flow would.
   player.activeModifiers = [
     ...player.activeModifiers,
     {
@@ -58,9 +57,6 @@ describe('C013_WoodSlideHammer — renovation -2 stone discount gated by conditi
       cardId: CARD_ID,
       discount: { stone: 2 },
     })
-    // Wood → clay base cost is 5 clay + 1 reed; the discount on stone won't help
-    // here, but canRenovate should still return true (modifier doesn't add cost).
-    // The interesting case: house already clay would block via condition gating.
   })
 
   it('4 rooms → modifier surfaces statically, but minNumRooms gates inside enumerate', () => {
@@ -75,8 +71,6 @@ describe('C013_WoodSlideHammer — renovation -2 stone discount gated by conditi
     const mods = c13RenovationModifiers(player)
     expect(mods).toHaveLength(1)
 
-    // End-to-end: 4 rooms wood→stone renovation. C13 condition
-    // (minNumRooms:5) fails at the enumerate condition gate → no discount.
     const sols = computePaymentOptionsForTest(
       player,
       { fee: { stone: 4, reed: 1 } },
@@ -116,7 +110,6 @@ describe('C013_WoodSlideHammer — renovation -2 stone discount gated by conditi
       { row: 0, col: 0 }, { row: 0, col: 1 }, { row: 1, col: 0 },
       { row: 1, col: 1 }, { row: 2, col: 0 },
     ]
-    // Wood→clay needs 5 clay + 1 reed (one per room)
     player.resources = { ...player.resources, reed: 5, clay: 5, stone: 0 }
     expect(canRenovate(player)).toBe(true)
   })
@@ -136,27 +129,16 @@ describe('C013_WoodSlideHammer — renovation -2 stone discount gated by conditi
 })
 
 describe('C013_WoodSlideHammer — payment-outcome boundary (Sprint 5 mech-E follow-up)', () => {
-  // These cases verify the conditions chain end-to-end on the unified
-  // ComplexCost.bonuses payment path. The C13 BonusModifier flows through:
-  //   active modifier → PaymentSolver.computeOptions().
-  // The post-unification design preserves Bonus.conditions so the nb-aware
-  // gate (minNumRooms) runs against the actual renovation/construct nb.
-
   it('5 wood rooms + stone payment → C13 surfaces a -2 stone discount path', () => {
     const { player } = setupOwner()
     player.houseType = 'wood'
     player.rooms = 5
     player.resources = { ...player.resources, stone: 5, reed: 2 }
 
-    // Drive the payment evaluator directly with a synthetic stone-flavoured
-    // renovation cost (matching wood→stone direct path that A87 Conservator
-    // would surface). Without C13 the player would pay 5 stone; with C13 the
-    // bonus path reduces it to 3.
     const mods = c13RenovationModifiers(player)
     expect(mods).toHaveLength(1)
     const sols = computePaymentOptionsForTest(player, { fee: { stone: 5, reed: 1 } }, 'renovation')
     expect(sols.length).toBeGreaterThan(0)
-    // At least one solution applies the C13 discount → stone paid <= 3.
     expect(sols.some((s) => (s.resourcesPaid.stone ?? 0) <= 3)).toBe(true)
   })
 
@@ -166,12 +148,9 @@ describe('C013_WoodSlideHammer — payment-outcome boundary (Sprint 5 mech-E fol
     player.rooms = 4
     player.resources = { ...player.resources, stone: 5, reed: 2 }
 
-    // T1.7: static-only filter at getModifiersForCostType (houseType passes).
-    // The end-to-end check below verifies minNumRooms still gates the discount.
     const mods = c13RenovationModifiers(player)
     expect(mods).toHaveLength(1)
     const sols = computePaymentOptionsForTest(player, { fee: { stone: 4, reed: 1 } }, 'renovation')
-    // No bonus path → all solutions pay full stone (and full reed).
     expect(sols.length).toBeGreaterThan(0)
     expect(sols.every((s) => (s.resourcesPaid.stone ?? 0) === 4)).toBe(true)
   })

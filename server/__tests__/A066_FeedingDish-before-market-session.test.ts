@@ -5,16 +5,6 @@ import { positionKey } from '../../shared/domain/farm'
 import { serializeSessionSnapshot, rehydrateState } from '../../shared/session/serialization'
 import type { GameState, PlayerState } from '../../shared/contract/types'
 
-/**
- * Confirmed #1131 boundary: actual animal-market use automatically checks live
- * ownership and grants grain before the collect reaction menu. Cooking in that
- * later menu preserves the reward; cooking before market use prevents it. Real 2-player
- * seed-42 work sessions start in round 8, fixed placeholder hands, two rooms,
- * food 20 and grain 0. Each scenario prepares actual animal placements before
- * loading, then uses takeAction/resolveChoice and generic anytime exchange.
- * Assertions cover immediate resources, pending, authoritative events, logs,
- * scores, ownership, cooking order, snapshot restoration and undo/retry.
- */
 const CARD = 'A066_FeedingDish'
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))

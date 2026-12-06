@@ -10,7 +10,6 @@ const CARD_ID = 'C023_JobContract'
 const LESSONS_SPACE_IDS = ['lessons', 'lessons-4'] as const
 const OCCUPY_ACTION_ID = 'card_C023_JobContract_occupyLessons'
 
-// A retained cursor may already have resolved the occupation and only need to occupy Lessons.
 const occupyLessonsAction: ActionDefinition = {
   id: OCCUPY_ACTION_ID,
   nameKey: 'actions.special-effect.name',

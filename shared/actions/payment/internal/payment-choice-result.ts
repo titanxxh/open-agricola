@@ -1,15 +1,3 @@
-/**
- * Choice request constructors: buildPaymentChoiceResult,
- * resolvePaymentSolutionSelection, resolveCostPaymentSelection. Glue between
- * PaymentSolver options and the engine's ActionExecutionResult choice
- * mechanism. Builds the choice prompt that effect layer surfaces to the
- * player when length > 1; resolves the selection on the way back.
- *
- * Internal to shared/actions/payment/. Not exported from the package
- * barrel (shared/actions/payment/index.ts). Use PaymentSolver from
- * the public API instead.
- */
-
 import type {
   ActionExecutionResult,
   ChoiceDescriptionPreview,
@@ -174,12 +162,6 @@ const fnv1a = (text: string, seed: number): string => {
   return (hash >>> 0).toString(36)
 }
 
-/**
- * Identity of one offered payment, carried in its option value. Resources or
- * provider supplies can change while a menu is open (for example through an
- * anytime action), so the submitted option is matched by identity, never by
- * its old position in a recomputed list.
- */
 const paymentSolutionIdentity = (solution: PaymentSolution): string => {
   const resourcesPaid = Object.fromEntries(Object.entries(solution.resourcesPaid)
     .filter(([, amount]) => amount !== undefined && amount !== 0))
@@ -224,18 +206,13 @@ export const resolvePaymentSolutionSelection = (
   | ActionExecutionResult
   | { type: 'selected'; solution: PaymentSolution } => {
   const orderedSolutions = sortPaymentSolutions(solutions)
-  // A submitted choice is checked first: even when no payment remains
-  // affordable, it is rejected recoverably and the issued menu is kept.
   if (paymentChoice !== undefined) {
     const [indexPart, identity] = paymentChoice.split(PAYMENT_IDENTITY_SEPARATOR)
     const atIndex = orderedSolutions[parseInt(indexPart!, 10)]
-    // An issued option names its payment; a choice whose payment is no longer
-    // available fails instead of settling whatever now sits at that index.
     const solution = identity === undefined || (atIndex && paymentSolutionIdentity(atIndex) === identity)
       ? atIndex
       : orderedSolutions.find((candidate) => paymentSolutionIdentity(candidate) === identity)
     if (!solution) {
-      // Keep the issued menu so the player can choose a payment that still exists.
       return failure.type === 'fail' ? { ...failure, recoverable: true } : failure
     }
     return { type: 'selected', solution }

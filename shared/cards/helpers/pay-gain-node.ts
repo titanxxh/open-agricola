@@ -116,7 +116,6 @@ export const gainLeaf = (
   }
 }
 
-/** One `bonus-vp` leaf worth `amount` points (see `bonusVpAmount`). */
 export const bonusVpLeaf = (cardId: string, amount = 1): ActionFlow => ({
   type: 'leaf',
   actionId: 'bonus-vp',

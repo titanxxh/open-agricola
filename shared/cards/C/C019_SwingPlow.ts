@@ -16,7 +16,6 @@ const listener: CardListenerRegistration = {
     if (stack.length === 0) return
 
     if (stack.length >= 2) {
-      // 2+ fields remaining — offer up to 2 plows (nested optional)
       return {
         flow: {
           type: 'seq',
@@ -37,7 +36,6 @@ const listener: CardListenerRegistration = {
         sourceCard: CARD_ID,
       }
     } else {
-      // Only 1 field left — offer 1 plow
       return {
         flow: {
           type: 'seq',

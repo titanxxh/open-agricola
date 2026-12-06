@@ -66,15 +66,10 @@ function chromiumSuite(cwd: string): string[] {
 export const BROWSER_SPEC_WEIGHTS = 'scripts/ci/browser-spec-weights.json'
 export type BrowserSpecWeights = Record<string, number>
 
-/** Measured seconds per browser spec file; part of the verification configuration (scripts/ci/). */
 export function browserSpecWeights(): BrowserSpecWeights {
   return parseBrowserSpecWeights(readFileSync(join(import.meta.dirname, 'browser-spec-weights.json'), 'utf8'))
 }
 
-/**
- * The weight table of the catalog at `sha`, or null for a catalog from before weighted assignment, whose chromium
- * tasks were index-modulo `pnpm verify` selections. Reproducing an earlier producer's plan must use its own table.
- */
 export function browserSpecWeightsAt(cwd: string, sha: string): BrowserSpecWeights | null {
   fullSha(sha)
   const listed = execFileSync('git', ['ls-tree', '--name-only', sha, '--', BROWSER_SPEC_WEIGHTS], { cwd, encoding: 'utf8' }).trim()
@@ -89,11 +84,6 @@ export function parseBrowserSpecWeights(text: string): BrowserSpecWeights {
   return Object.fromEntries(Object.entries(files).map(([file, weight]) => [file, Number(weight)]))
 }
 
-/**
- * Deterministic longest-first packing of files into `groups` by weight: each file goes to the lightest group so far
- * (lowest index on ties), heavier files first, ties by path. Files missing from the table weigh the table's median,
- * so new specs need no scheduling metadata. Every file lands in exactly one group; each group's files are sorted.
- */
 export function weightedAssignment(files: readonly string[], groups: number, weights: Record<string, number>): string[][] {
   if (!Number.isSafeInteger(groups) || groups < 1) throw new Error('Weighted assignment needs at least one group')
   const known = Object.values(weights).sort((a, b) => a - b)
@@ -109,9 +99,6 @@ export function weightedAssignment(files: readonly string[], groups: number, wei
   return bins.map(bin => bin.files.sort())
 }
 
-// Each task runs its files through `verify:parallel`, which splits them further into lanes when the machine sets
-// VERIFY_PARALLEL_LANES (default one lane: an in-place `pnpm verify`). Without a weight table (a catalog from before
-// weighted assignment) the tasks keep that catalog's index-modulo `pnpm verify` selections.
 function chromiumCommands(cwd: string, shard: number, weights: BrowserSpecWeights | null): VerificationCommand[] {
   if (!weights) {
     const legacy = chromiumSuite(cwd).filter((_, index) => index % 4 === shard)
@@ -121,40 +108,25 @@ function chromiumCommands(cwd: string, shard: number, weights: BrowserSpecWeight
   return selected.length ? [{ command: 'pnpm', args: ['verify:parallel', ...selected] }] : []
 }
 
-/**
- * Docker Hub images that tasks start themselves. Preparation pulls them with network retries, so a registry stall
- * cannot fail a task midway; a test checks that each literal still appears in its file.
- */
 export const TASK_FIXTURE_IMAGES = [
   { image: 'ubuntu:26.04@sha256:065aa8626841f16057b78b027b464cd59c4fac36c204c72dcbf48d66f5fa8a96', file: 'scripts/__tests__/candidate-verification-isolation.test.ts' },
   { image: 'prom/prometheus:v3.15.0', file: 'e2e-tests/operations-dashboard.spec.ts' },
   { image: 'grafana/grafana:13.2.3', file: 'e2e-tests/operations-dashboard.spec.ts' },
 ] as const
 
-/**
- * Fixture images the planned commands of `task` need: those whose file the task runs. GitHub tasks pull them before
- * the timed run (the owner-local harness pulls all of them during preparation).
- */
 export function taskFixtureImages(cwd: string, task: string, weights: BrowserSpecWeights | null = browserSpecWeights()): string[] {
   const files = new Set(taskCommands(cwd, task, weights).flatMap(command => command.args))
   return [...new Set(TASK_FIXTURE_IMAGES.filter(({ file }) => files.has(file)).map(({ image }) => image))]
 }
 
-/** A chromium task's `VERIFY_PARALLEL_LANES` from the runner environment; a lane count never enters the task command. */
 export function chromiumLaneEnvironment(task: string, env: NodeJS.ProcessEnv = process.env): Record<string, string> {
   return verificationTask(task).id.startsWith('chromium-') && env.VERIFY_PARALLEL_LANES ? { VERIFY_PARALLEL_LANES: env.VERIFY_PARALLEL_LANES } : {}
 }
 
-/**
- * The `fast` task's `VITEST_MAX_WORKERS` from the runner environment (#1939: four workers on a 4 vCPU GitHub runner;
- * `slow` keeps Vitest's default because four workers time out `D099_EarthenwarePotter-session` there). Like the lane
- * count it never enters the task command.
- */
 export function fastWorkerEnvironment(task: string, env: NodeJS.ProcessEnv = process.env): Record<string, string> {
   return verificationTask(task).id === 'fast' && env.VITEST_MAX_WORKERS ? { VITEST_MAX_WORKERS: env.VITEST_MAX_WORKERS } : {}
 }
 
-/** `weights` defaults to this catalog's table; pass an earlier producer's table (or null) to reproduce its plan. */
 export function taskCommands(cwd: string, input: string, weights: BrowserSpecWeights | null = browserSpecWeights()): VerificationCommand[] {
   const task = verificationTask(input)
   switch (task.id) {
@@ -186,7 +158,6 @@ const configurationPath = (file: string): boolean =>
   || /^scripts\/verification[^/]*\.ts$/.test(file)
   || /^scripts\/verify[^/]*\.(?:ts|sh)$/.test(file)
   || file === 'scripts/test-project-globs.ts'
-  // Removed with the release tools (#1978); still an input of earlier commits, so their hashes recompute unchanged.
   || file === 'scripts/release/requirements.json'
   || ['package.json', 'pnpm-lock.yaml', 'vitest.config.ts', 'playwright.config.ts', 'vite.config.ts'].includes(file)
   || /^tsconfig[^/]*\.json$/.test(file)
@@ -195,9 +166,6 @@ export function verificationConfiguration(cwd: string, sha: string): string {
   fullSha(sha)
   const git = (args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' })
   const tree = git(['ls-tree', '-r', '--name-only', sha]).trim().split('\n')
-  // Recomputing an earlier commit's hash must reproduce the value its verification bound. Inputs added later are
-  // therefore keyed to a file that only newer catalogs contain: verify-parallel.mjs runs the chromium tasks only
-  // since the weight table exists, so it counts only in trees that have that table.
   const weighted = tree.includes(BROWSER_SPEC_WEIGHTS)
   const files = tree.filter(file => configurationPath(file) || weighted && file === 'scripts/verify-parallel.mjs').sort()
   for (const required of ['.github/workflows/candidate-verification.yml', 'scripts/ci/verification-tasks.ts', 'scripts/ci/candidate-verification.ts', 'package.json', 'pnpm-lock.yaml']) {

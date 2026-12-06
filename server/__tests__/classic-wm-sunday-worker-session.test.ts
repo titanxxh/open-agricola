@@ -47,7 +47,6 @@ describe('CWM048_SundayWorker session', () => {
       state.actionSpaces.find((s) => s.id === 'clay-pit')!.resources.clay = 3
     })
 
-    // First worker in round 7 visits Forest (6 wood):
     const forestResp = session.takeAction(0, 'forest')
     expect(forestResp.ok, forestResp.error).toBe(true)
     expect(forestResp.state.players[0]!.resources.wood).toBe(6)
@@ -70,7 +69,6 @@ describe('CWM048_SundayWorker session', () => {
     )
     expect(woodCollects).toHaveLength(2)
 
-    // Second worker in round 7 visits Clay Pit -> Sunday Worker does NOT fire a second time in round 7!
     confirmTurns(session, doubled)
     const opp = session.takeAction(1, 'day-laborer')
     confirmTurns(session, opp)
@@ -79,7 +77,6 @@ describe('CWM048_SundayWorker session', () => {
     expect(clayResp.state.players[0]!.resources.clay).toBe(3)
     expect(clayResp.interaction.request.kind).toBe('confirm-next-player')
 
-    // Round 14 with 0 initial food + 2 food on Fishing: food collected on the first use can fund Sunday Worker!
     const round14 = setup(14, (state) => {
       const p0 = state.players[0]!
       p0.occupationPlayed = [SUNDAY_WORKER]
@@ -92,7 +89,6 @@ describe('CWM048_SundayWorker session', () => {
     expect(fishFirst.interaction).toMatchObject({ stateId: 'wait', sourceCard: SUNDAY_WORKER })
     const fishDoubled = resolveNonSkipChoice(round14, fishFirst)
     expect(fishDoubled.ok, fishDoubled.error).toBe(true)
-    // 2 collected - 1 paid + 2 collected = 3 food!
     expect(fishDoubled.state.players[0]!.resources.food).toBe(3)
     expect(fishDoubled.state.players[0]!.cardStates[SUNDAY_WORKER]?.extraData?.usedRound).toBe(14)
   })
@@ -109,12 +105,10 @@ describe('CWM048_SundayWorker session', () => {
     let step = session.commitSelectionChoice(0, { tile: { row: 0, col: 2 } })
     expect(step.ok, step.error).toBe(true)
 
-    // Hill Farmer grants 2 food for plowing with a 2-room house; trigger it first if select-trigger appears:
     if (step.interaction.stateId === 'wait' && step.interaction.request.kind === 'select-trigger') {
       const hillOpt = sessionOptions(step).find((o) => o.sourceCard === HILL_FARMER || o.value === HILL_FARMER)
       if (hillOpt) step = session.resolveChoice(0, hillOpt.value)
     }
-    // Now player has 2 food, so Sunday Worker is offered!
     if (step.interaction.stateId === 'wait' && step.interaction.request.kind === 'select-trigger') {
       const sundayOpt = sessionOptions(step).find((o) => o.sourceCard === SUNDAY_WORKER || o.value === SUNDAY_WORKER)
       if (sundayOpt) step = session.resolveChoice(0, sundayOpt.value)
@@ -137,12 +131,10 @@ describe('CWM048_SundayWorker session', () => {
     }
     expect(afterSecondPlow.ok, afterSecondPlow.error).toBe(true)
     expect(afterSecondPlow.state.players[0]!.fields).toHaveLength(2)
-    // 0 + 2 (Hill Farmer #1) - 1 (Sunday Worker) + 2 (Hill Farmer #2) = 3 food
     expect(afterSecondPlow.state.players[0]!.resources.food).toBe(3)
   })
 
   it('stays silent outside rounds 7/14, on worker-less card jumps, and when target cannot execute again after paying 1 food', () => {
-    // 1. Round 6 and Round 8 stay silent.
     for (const round of [6, 8]) {
       const s = setup(round, (state) => {
         state.players[0]!.occupationPlayed = [SUNDAY_WORKER]
@@ -153,7 +145,6 @@ describe('CWM048_SundayWorker session', () => {
       expect(r.interaction.request.kind).toBe('confirm-next-player')
     }
 
-    // 2. Worker-less use via Elder in Round 7 does NOT trigger Sunday Worker ("one of your peoples' actions").
     const elderSession = setup(7, (state) => {
       const p0 = state.players[0]!
       p0.occupationPlayed = [ELDER, SUNDAY_WORKER]
@@ -176,8 +167,6 @@ describe('CWM048_SundayWorker session', () => {
     expect(elderFished.interaction.sourceCard).not.toBe(SUNDAY_WORKER)
     expect(elderFished.state.players[0]!.cardStates[SUNDAY_WORKER]?.extraData?.usedRound).toBeUndefined()
 
-    // 3. Admission check: playing the LAST occupation in hand on Lessons in Round 7 leaves no second occupation to play,
-    // so Sunday Worker must NOT prompt a dead-end 1-food offer!
     const lastOccSession = setup(7, (state) => {
       const p0 = state.players[0]!
       p0.occupationPlayed = []

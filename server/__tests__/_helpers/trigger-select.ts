@@ -55,15 +55,10 @@ export const resolveSkipChoice = (
   return session.resolveChoice(wait.interaction.playerIndex, option!.value)
 }
 
-/**
- * Every seat orders its same-timing reactions itself (#2039: the auto-resolve
- * setting off), so a test can choose each order, including independent sources.
- */
 export const orderReactionsManually = (state: Pick<GameState, 'players'>): void => {
   for (const player of state.players) player.preferences = { autoResolveIndependentReactions: false }
 }
 
-/** Fixture options whose `configure` first makes every seat order reactions itself. */
 export const withManualReactionOrder = <T extends { configure?: (state: GameState) => void }>(options: T): T => ({
   ...options,
   configure: (state: GameState) => {

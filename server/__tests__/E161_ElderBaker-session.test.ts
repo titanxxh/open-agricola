@@ -45,7 +45,6 @@ const setup = (
   if (overrides.playE161 !== false) {
     owner.occupationPlayed.push(CARD_ID)
   }
-  // Plenty of resources to keep Stone Oven affordable (cost 1 stone).
   owner.resources = {
     ...owner.resources,
     food: 10,

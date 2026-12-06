@@ -1,8 +1,3 @@
-// client/services/llm/types.ts
-// Shared types for the LLM provider registry. No runtime code — keep this
-// file import-free (no provider files, no dispatcher) so it can be imported
-// anywhere without cycles.
-
 export type ProviderId =
   | 'gemini'
   | 'openrouter'
@@ -32,7 +27,6 @@ export type ModelDef = {
   id: string
   label: string
   labelKey?: string
-  /** Per-model capability override. Falls back to provider-level when omitted. */
   capabilities?: Partial<Capabilities>
 }
 
@@ -45,7 +39,6 @@ export type ProviderDef = {
   apiKeyHint: string
   apiKeyHelpUrl?: string
   capabilities: Capabilities
-  /** Override default 8192-token cap for openai-compat chat. */
   maxOutputTokens?: number
 
   generateImage?: (

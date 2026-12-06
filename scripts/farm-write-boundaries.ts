@@ -14,7 +14,6 @@ export function walkProductionFarmFiles(repoRoot: string): string[] {
   })
 }
 
-/** A closed list of setup/restore functions; new game writers belong in the owner. */
 export function checkFarmWriteBoundaries(repoRoot: string): { filesChecked: number; violations: FarmWriteViolation[] } {
   const files = walkProductionFarmFiles(repoRoot)
   const violations: FarmWriteViolation[] = []
@@ -30,8 +29,6 @@ export function checkFarmWriteBoundaries(repoRoot: string): { filesChecked: numb
   for (const [owner] of FARM_WRITE_OWNERS) {
     if (!usedOwners.has(owner)) violations.push({ file: owner, message: 'stale farm-write owner exception' })
   }
-  // A new dependency of authoritative used/placement geometry must join the same
-  // receipt/write contract, rather than silently remaining outside this scan.
   for (const relative of ['shared/domain/farmyard-usage-core.ts', 'shared/domain/farmyard-geometry.ts', 'shared/domain/farmyard-space-states.ts']) {
     const file = path.join(repoRoot, relative)
     const source = parseSource(file)

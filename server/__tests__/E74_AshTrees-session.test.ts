@@ -76,9 +76,6 @@ describe('E074_AshTrees session flow', () => {
     state.currentPlayerIndex = 0
 
     const player = state.players[0]!
-    // 3 fence edges * 1 wood = 3, minus 3 freeFences = 0
-    // 2 palisade edges * 2 wood = 4
-    // total = 4 wood
     player.resources.wood = 4
     player.minorPlayed.push('E074_AshTrees', 'B030_WoodPalisades')
     player.cardStates = {
@@ -92,7 +89,6 @@ describe('E074_AshTrees session flow', () => {
     expect(resp.ok).toBe(true)
     expect(resp.interaction.stateId).toBe('wait')
 
-    // Select "use 3" to reserve freeFences=3
     if (resp.interaction.stateId !== 'wait') throw new Error('expected choice')
     const useThree = resp.interaction.request.options?.find(
       (o) => descriptionEffects(o.descriptionPreview).some(effect => effect.kind === 'fenceReserve' && effect.amount === 3),
@@ -100,10 +96,6 @@ describe('E074_AshTrees session flow', () => {
     expect(useThree).toBeDefined()
     resp = session.resolveChoice(0, useThree!.value)
 
-    // Enclose tile (0,0) with 2 fences + 2 palisades.
-    // Palisades must be on border: H-0-0 (top), V-0-0 (left).
-    // Fences on internal edges: H-1-0, V-0-1.
-    // Cost: 2 fences × 1 = 2, minus 2 freeFences = 0; 2 palisades × 2 = 4. Total = 4 wood.
     resp = session.commitSelectionChoice(0, {
       edges: ['H-1-0', 'V-0-1'],
       palisadeEdges: ['H-0-0', 'V-0-0'],
@@ -112,7 +104,6 @@ describe('E074_AshTrees session flow', () => {
     expect(resp.ok).toBe(true)
     const result = resp.state.players[0]!
     expect(result.resources.wood).toBe(0)
-    // counter decrements by 2 (newFenceEdges.length), not 5 — palisades do NOT decrement E74 counter
     expect(result.cardStates?.E074_AshTrees?.counters?.fences).toBe(3)
   })
 })
@@ -138,7 +129,6 @@ describe('E074_AshTrees fallback supply', () => {
   const sessions: GameSession[] = []
   afterEach(() => sessions.splice(0).forEach((session) => session.dispose()))
 
-  // One six-space pasture over rows 0-1, columns 2-4 from 10 fences and 4 fences on the card: one ordinary fence is left.
   const setup = (wood: number) => {
     const session = createWorkSession({
       seed: 4242,
@@ -186,7 +176,6 @@ describe('E074_AshTrees fallback supply', () => {
     const session = setup(1)
     session.takeAction(0, 'fencing')
     session.resolveChoice(0, '__skip__')
-    // The one remaining ordinary fence covers a single new fence, so it still costs wood.
     const requestKey = (() => {
       const interaction = session.getState().interaction
       return interaction.stateId === 'wait' ? interaction.requestKey : ''

@@ -2,8 +2,6 @@ import type { BonusModifier } from '../../contract/types'
 
 const STUB_BONUS_CHOICE_MODIFIER_CARD = 'Stub_BonusChoiceModifier'
 
-// BonusModifier with choices for appliesTo: ['construct']. Use by pushing onto
-// player.activeModifiers in tests.
 export const stubBonusChoiceModifier: BonusModifier = {
   type: 'bonus',
   cardId: STUB_BONUS_CHOICE_MODIFIER_CARD,

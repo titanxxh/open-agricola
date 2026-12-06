@@ -36,7 +36,6 @@ describe('C115_Sower session', () => {
     return session
   }
 
-  /** Enter an active interaction so we can test anytime actions */
   const enterActiveInteraction = (session: GameSession) => {
     const resp = session.takeAction(0, 'farmland')
     expect(resp.ok).toBe(true)
@@ -44,12 +43,10 @@ describe('C115_Sower session', () => {
     return resp
   }
 
-  /** Play a major improvement (Fireplace, cost 2 clay) to trigger the after-improvement listener */
   const playMajorImprovement = (session: GameSession) => {
     const state = session.getState().state
     const player = state.players[0]!
     player.resources.clay = 5
-    // Make sure Fireplace1 is available
     if (!state.availableMajorImprovements.includes('Major_Fireplace1')) {
       state.availableMajorImprovements.push('Major_Fireplace1')
     }
@@ -138,10 +135,6 @@ describe('C115_Sower session', () => {
     const session = setup()
     const state = session.getState().state
     const player = state.players[0]!
-    // Manually push a reed to test that minor improvements don't trigger
-    // We'll check that the stack stays empty after a minor improvement play
-    // Since we can't easily test a minor improvement in the major-improvement space,
-    // we just verify the stack is empty after setup (no majors played)
     session.loadState(state)
 
     const updatedPlayer = session.getState().state.players[0]!
@@ -151,7 +144,6 @@ describe('C115_Sower session', () => {
 
   it('anytime action available when reed is on card', () => {
     const session = setup()
-    // Manually put reed on the card stack
     const state = session.getState().state
     const player = state.players[0]!
     if (!player.cardStates) player.cardStates = {}
@@ -234,10 +226,8 @@ describe('C115_Sower session', () => {
 
     enterActiveInteraction(session)
 
-    // Take the anytime action — XOR choice should be presented
     const resp = session.takeAnytimeAction(0, 'C115-sower-anytime')
     expect(resp.ok).toBe(true)
-    // XOR presents options; choose the first one (Option A: take reed)
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
 
@@ -274,7 +264,6 @@ describe('C115_Sower session', () => {
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
 
-    // Choose Option B (second option — sow)
     const optionB = resp.interaction.request.options[1]!
     expect(optionB.descriptionPreview).toMatchObject({
       kind: 'group',
@@ -307,7 +296,7 @@ describe('C115_Sower session', () => {
       crops: [{ row: 0, col: 0, crop: 'grain' }],
     })
     expect(resp3.ok).toBe(true)
-    expect(resp3.state.players[0]!.resources.grain).toBe(1) // 2 - 1 sown
+    expect(resp3.state.players[0]!.resources.grain).toBe(1)
     expect(resp3.state.players[0]!.fields).toContainEqual({
       row: 0,
       col: 0,
@@ -354,7 +343,6 @@ describe('C115_Sower session', () => {
 
   it('reed accumulates from multiple major improvements', () => {
     const session = setup()
-    // Simulate accumulation by directly setting the stack
     const state = session.getState().state
     const player = state.players[0]!
     if (!player.cardStates) player.cardStates = {}
@@ -366,7 +354,6 @@ describe('C115_Sower session', () => {
 
     enterActiveInteraction(session)
 
-    // Take reed via anytime (Option A)
     let resp = session.takeAnytimeAction(0, 'C115-sower-anytime')
     expect(resp.ok).toBe(true)
     expect(resp.interaction.stateId).toBe('wait')
@@ -379,7 +366,6 @@ describe('C115_Sower session', () => {
     expect(getCardStack(updatedPlayer, 'C115_Sower').length).toBe(2)
     expect(updatedPlayer.cardStates?.C115_Sower?.infobox).toBe('2 Reed')
 
-    // Take another reed
     resp = session.takeAnytimeAction(0, 'C115-sower-anytime')
     expect(resp.ok).toBe(true)
     expect(resp.interaction.stateId).toBe('wait')
@@ -392,7 +378,6 @@ describe('C115_Sower session', () => {
     expect(getCardStack(updatedPlayer, 'C115_Sower').length).toBe(1)
     expect(updatedPlayer.cardStates?.C115_Sower?.infobox).toBe('1 Reed')
 
-    // Take the last reed
     resp = session.takeAnytimeAction(0, 'C115-sower-anytime')
     expect(resp.ok).toBe(true)
     expect(resp.interaction.stateId).toBe('wait')
@@ -404,7 +389,6 @@ describe('C115_Sower session', () => {
     expect(updatedPlayer.resources.reed).toBe(3)
     expect(getCardStack(updatedPlayer, 'C115_Sower').length).toBe(0)
 
-    // Anytime should no longer be available
     const anytimeIds = resp.interaction.anytimeActions.map((a: AnytimeAction) => a.id)
     expect(anytimeIds).not.toContain('C115-sower-anytime')
   })

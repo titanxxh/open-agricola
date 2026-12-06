@@ -31,7 +31,6 @@ const offer = (response: SessionResponse) => {
   return option
 }
 
-/** The optional improvement reads as that one optional action, not as a one-step sequence. */
 const describedImprovement = (response: SessionResponse) => {
   const description = offer(response).descriptionPreview
   expect(description).toMatchObject({ kind: 'action', optional: true })

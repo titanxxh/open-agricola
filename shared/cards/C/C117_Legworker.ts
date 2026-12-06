@@ -7,23 +7,7 @@ import { spaceHasPlayer } from '../../domain/space'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C117_Legworker'
-/**
- * C117 Legworker (Occupation)
- *
- * "Each time you use an action space that is orthogonally adjacent to another
- * action space occupied by one of your people, you get 1 wood."
- *
- * Rule: isActionCardEvent(null) — fires for any action-card placement.
- * onPlayerPlaceFarmer checks hasAdjacentWorker via a static adjacency map.
- *
- * In open-agricola we use the space-id adjacency map below. Round-numbered
- * spaces (the reference indices 1..14) are resolved through state.roundActionOrder.
- * We intentionally cover the spaces we ship; any id not present in the map
- * simply yields no neighbours.
- */
 
-// Neighbours for the common (non-round-revealed) action spaces. Round spaces
-// are handled separately via position indices 1..14.
 const COMMON_ADJACENCY: Record<string, (string | number)[]> = {
   forest: [1, 5, 'grain-seeds', 'clay-pit'],
   'clay-pit': [8, 'forest', 'farmland', 'reed-bank'],

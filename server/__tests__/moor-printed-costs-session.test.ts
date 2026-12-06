@@ -5,11 +5,6 @@ import { setupMoorAudit } from './_helpers/moor-rules-audit'
 
 type Cost = Partial<Resource>
 
-/**
- * Costs printed on the 2018 revised Farmers of the Moor cards (#2068), checked against the
- * Japanese AgricolaDB revised entries. `M073_StockBreedingPrize` needs a full farmyard and is
- * covered in `moor-phase-rules-audit-session.test.ts`.
- */
 const CASES: { card: string; cost: Cost; oldCost: Cost; round?: number; prepare?: (player: PlayerState) => void }[] = [
   { card: 'M024_BasicSupplies', cost: { vegetable: 1 }, oldCost: { wood: 1 } },
   { card: 'M043_WildFields', cost: { food: 2 }, oldCost: { vegetable: 2 },
@@ -60,7 +55,6 @@ describe('Farmers of the Moor minors cost what the revised card prints (#2068)',
     const session = holding(entry, entry.cost)
     let response = session.takeAction(0, 'major-improvement')
     expect(response.ok, response.error).toBe(true)
-    // A sole affordable purchase resolves without a menu.
     if (response.interaction.stateId === 'wait' && response.interaction.request.options?.some(option => option.value === entry.card)) {
       response = session.resolveChoice(0, entry.card)
     }
@@ -68,7 +62,6 @@ describe('Farmers of the Moor minors cost what the revised card prints (#2068)',
       response = session.resolveChoice(0, response.interaction.request.options!.find(option => option.value !== 'cancel')!.value)
     }
     expect(response.ok, response.error).toBe(true)
-    // The player held exactly the printed cost, and no card here gives those goods back on play.
     const player = response.state.players[0]!
     expect(player.minorHand).not.toContain(entry.card)
     for (const resource of Object.keys(entry.cost) as (keyof Resource)[]) expect(player.resources[resource]).toBe(0)

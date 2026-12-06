@@ -3,7 +3,6 @@ import type { FarmTilePosition, PlayerState } from '../../contract/types'
 import { positionKey } from '../../domain/farm'
 import { collectBuiltSpecialStables, getCardEffect } from '../card-effects'
 
-/** Return ordinary tiles directly and delegate special tiles to their owning source. */
 const removeStableAtTile = (
   player: PlayerState,
   tile: FarmTilePosition,
@@ -17,11 +16,6 @@ const removeStableAtTile = (
   return true
 }
 
-/**
- * Selection-candidate list for "return-a-stable" flows: normal stables
- * first, then source-tagged special stables. Useful as `selectableTiles`
- * input to a farm-position selection action.
- */
 export const listReturnableStableTiles = (
   player: PlayerState,
 ): FarmTilePosition[] => {
@@ -37,7 +31,6 @@ export const listReturnableStableTiles = (
 
 export type ReturnedStableKind = 'normal' | 'special'
 
-/** Return the unique source at this position; ambiguous overlaps are rejected without mutation. */
 export const returnStableAtTile = (
   player: PlayerState,
   tile: FarmTilePosition,

@@ -136,17 +136,15 @@ describe('A048_ShavingHorse session', () => {
   })
 
   it('offers optional exchange when wood reaches 5', () => {
-    const session = setup({ forestWood: 3, playerWood: 2 }) // after collect: 5
+    const session = setup({ forestWood: 3, playerWood: 2 })
     const resp = resolveShavingHorseTriggerIfPresent(session, session.takeAction(0, 'forest'))
     expect(resp.ok).toBe(true)
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
     expect(resp.interaction.request.options).toHaveLength(2)
-    // player resources not yet charged
     expect(resp.state.players[0]!.resources.wood).toBe(5)
     expect(resp.state.players[0]!.resources.food).toBe(0)
 
-    // Accept (first option is the action node; '__skip__' is the decline option)
     const acceptOption = (resp.interaction.request.options ?? []).find((o) => o.value !== '__skip__')!
     const resp2 = session.resolveChoice(0, acceptOption.value)
     expect(resp2.ok).toBe(true)
@@ -168,10 +166,9 @@ describe('A048_ShavingHorse session', () => {
   })
 
   it('forces mandatory exchange when wood reaches 7', () => {
-    const session = setup({ forestWood: 3, playerWood: 4 }) // after collect: 7
+    const session = setup({ forestWood: 3, playerWood: 4 })
     const resp = resolveShavingHorseTriggerIfPresent(session, session.takeAction(0, 'forest'))
     expect(resp.ok).toBe(true)
-    // No choice prompt — mandatory flow runs through automatically
     expect(resp.interaction.stateId === 'wait' ? resp.interaction.request.kind : resp.interaction.stateId).toBe('confirm-next-player')
     expect(resp.state.players[0]!.resources.wood).toBe(6)
     expect(resp.state.players[0]!.resources.food).toBe(3)
@@ -370,7 +367,7 @@ describe('A048_ShavingHorse session', () => {
   })
 
   it('A048 S2: obtaining wood and reaching five wood may exchange one wood for three food', () => {
-    const session = setup({ forestWood: 3, playerWood: 2 }) // after collect: 5
+    const session = setup({ forestWood: 3, playerWood: 2 })
     const resp = resolveShavingHorseTriggerIfPresent(session, session.takeAction(0, 'forest'))
     expect(resp.ok).toBe(true)
     expect(resp.interaction.stateId).toBe('wait')
@@ -401,7 +398,7 @@ describe('A048_ShavingHorse session', () => {
   })
 
   it('A048 S4: reaching seven wood makes the exchange mandatory', () => {
-    const session = setup({ forestWood: 3, playerWood: 4 }) // after collect: 7
+    const session = setup({ forestWood: 3, playerWood: 4 })
     const resp = resolveShavingHorseTriggerIfPresent(session, session.takeAction(0, 'forest'))
     expect(resp.ok).toBe(true)
 

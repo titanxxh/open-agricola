@@ -8,8 +8,6 @@ const CARD_ID = 'E151_DeliveryNurse'
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach((session) => session.dispose()))
 
-// Confirmed Session seam: ordinary growth preserves the allowance, and a real
-// next-round placement consumes it only after extra housing is full (#1126).
 const waiting = (response: SessionResponse) => {
   expect(response.interaction.stateId).toBe('wait')
   if (response.interaction.stateId !== 'wait') throw new Error('Expected pending interaction')

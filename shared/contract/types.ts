@@ -46,11 +46,6 @@ export type FutureMeepleResourceMap = Partial<Resource> & {
   moor?: number
 }
 
-// Pseudo-resource map — used ONLY by CardResourceStats.gained to record
-// "Plows: N / Built: N rooms / Occupations played: N" lines via
-// the same Partial<Resource>-shaped storage slot. These keys are NEVER
-// stored in player.resources or space.resources. See
-// shared/contract/resource-keys.ts for the runtime list / discriminator.
 export type PseudoResourceMap = {
   occupation?: number
   field?: number
@@ -60,9 +55,6 @@ export type PseudoResourceMap = {
   stable?: number
 }
 
-// Storage shape for `CardResourceStats.gained`: real-resource counts plus
-// optional pseudo-resource counters. All Partial because individual cards
-// only touch the keys they care about.
 export type CardStatGained = Partial<Resource> & PseudoResourceMap
 
 export type ResourceKey = keyof Resource
@@ -128,19 +120,17 @@ export type Trade = {
   fromFarmyard?: boolean
   blockedAnytimeInteractionKinds?: InteractionRequest['kind'][]
   max?: number
-  scope?: 'action' | 'unit'   // default 'action' (back-compat)
+  scope?: 'action' | 'unit'
   groupId?: string
   groupMin?: number
   groupMax?: number
   replaceUpTo?: boolean
-  /** Unit-cost substitution of the entire current amount of each `to` resource. */
   replaceAll?: boolean
   minCost?: Partial<Resource>
   maxCost?: Partial<Resource>
   source?: string
   sourceId?: string
   sideEffect?: TradeSideEffect
-  /** Alternative complete unit price, chosen before ordinary cost transformations. */
   unitPrice?: Partial<Resource>
 }
 
@@ -150,14 +140,6 @@ export type BonusChoice = {
   trackChoiceIndex?: boolean
   choiceAffectsState?: boolean
   sources?: string[]
-  /**
-   * Player-state conditions evaluated by `computeAllBuyableCombinations`
-   * (`shared/actions/helpers/payment.ts`). Supported keys:
-   *   - `minNumRooms` — player.rooms >= N
-   *   - `houseTypeWood` / `houseTypeClay` / `houseTypeStone` — player.houseType match
-   * For roomCount-dependent gating in the construct path, prefer a
-   * `BonusModifier` — `room-payment.ts` evaluates per build call.
-   */
   conditions?: Record<string, number>
   minCost?: Partial<Resource>
   maxCost?: Partial<Resource>
@@ -171,14 +153,6 @@ export type Bonus = {
   choiceAffectsState?: boolean
   optional?: boolean
   sources?: string[]
-  /**
-   * Player-state conditions evaluated by `computeAllBuyableCombinations`
-   * (`shared/actions/helpers/payment.ts`). Supported keys:
-   *   - `minNumRooms` — player.rooms >= N
-   *   - `houseTypeWood` / `houseTypeClay` / `houseTypeStone` — player.houseType match
-   * For roomCount-dependent gating in the construct path, prefer a
-   * `BonusModifier` — `room-payment.ts` evaluates per build call.
-   */
   conditions?: Record<string, number>
   minCost?: Partial<Resource>
   maxCost?: Partial<Resource>
@@ -193,7 +167,7 @@ export type TradeModifier = {
   from: Partial<Resource>
   to: Partial<Resource>
   max?: number
-  scope?: 'action' | 'unit'   // default 'action'
+  scope?: 'action' | 'unit'
   groupId?: string
   groupMin?: number
   groupMax?: number
@@ -201,14 +175,6 @@ export type TradeModifier = {
   replaceAll?: boolean
   minCost?: Partial<Resource>
   maxCost?: Partial<Resource>
-  /**
-   * Player-state conditions evaluated when the modifier is applied. Same
-   * supported keys as `Bonus.conditions` (`minNumRooms`, `houseTypeWood` /
-   * `houseTypeClay` / `houseTypeStone`). For the `construct` cost type,
-   * `room-payment.ts` evaluates these per build call (mirrors the existing
-   * BonusModifier path). Other cost types apply the same checks via
-   * `getModifiersForCostType` / `evaluateConditions`.
-   */
   conditions?: Record<string, number>
   unitPrice?: Partial<Resource>
 }
@@ -246,18 +212,11 @@ export type CostModifier = TradeModifier | BonusModifier | CostResourceRemovalMo
 export type ComplexCost = {
   fee?: PaymentResourceMap
   fees?: PaymentResourceMap[]
-  /**
-   * Payment-path identity per fees index (Cost Candidate originalFeeIndex).
-   * Solutions with different identities are never dominance-pruned against
-   * each other — the chosen path can drive later effects (B65). Omitted ⇒
-   * all rows share one identity.
-   */
   feeIdentities?: number[]
-  unitFee?: PaymentResourceMap      // per-unit cost; total fee += nb × unitFee
+  unitFee?: PaymentResourceMap
   roomMaterial?: PlayerState['houseType']
-  /** A source-specific exact room price excludes ordinary room-price alternatives. */
   unitPriceAlternatives?: boolean
-  nb?: number                       // unit count; construct=rooms, renovation=player.rooms
+  nb?: number
   trades?: Trade[]
   paymentResourceProviders?: CardProvidedPaymentResourceProvider[]
   paymentBudget?: PaymentResourceMap
@@ -307,7 +266,6 @@ export type PaymentSolution = {
   bonusChoiceAffectsState?: Record<string, boolean>
   bonusReductions?: Record<string, PaymentResourceMap>
   feeIndex?: number
-  /** Payment-path identity from ComplexCost.feeIdentities (dominance-pruning scope). */
   feeIdentity?: number
   paymentResourceCovers?: PaymentResourceCoverUsage[]
 }
@@ -352,30 +310,21 @@ export type WorkerRef = {
     sourceCard: string
     linkedWorkerId: string
   }
-  /** The person standing here is a Guest, not one of the player's family tokens. */
   guest?: true
 }
 
-/** The action spaces a Guest may be dispatched to; a Guest without one may go to any space. */
 export type GuestPlacementScope =
   | { kind: 'spaces'; spaceIds: string[] }
   | { kind: 'accumulation' }
 
-/**
- * A Guest: a person token from the general supply that a card grants for one
- * round. It is never one of the family tokens in `workers`.
- */
 export type GuestRecord = {
   id: string
   sourceCardId: string
-  /** The only round in which it can be dispatched, on any of its owner's work turns. */
   round: number
   where?: GuestPlacementScope
-  /** Set once it has been dispatched to an action space. */
   dispatched?: true
 }
 
-/** `place-farmer` person source for a Guest already granted to the player. */
 export type GuestWorkerSource = { kind: 'guest'; guestId: string }
 
 export type BlockedActionSpaceRef = {
@@ -395,7 +344,6 @@ export type FarmyardExtension = {
   tiles: FarmTilePosition[]
 }
 
-/** An occupied loose stable; empty stables have no assignment entry. */
 export type StableAnimalAssignment = {
   animalType: AnimalKey
   animalCount: number
@@ -404,7 +352,6 @@ export type StableAnimalAssignment = {
 export type PlayerState = {
   id: string
   name: string
-  /** True only for an engine-generated seat name; chosen account names stay literal. */
   nameIsDefault?: boolean
   color: 'red' | 'yellow' | 'blue' | 'black' | 'green' | 'purple'
   resources: Resource
@@ -412,7 +359,6 @@ export type PlayerState = {
   farmTerrain?: FarmTerrainTile[]
   farmyardSpaceStates?: FarmyardSpaceState[]
   workers: Worker[]
-  /** Guests granted to this player; absent when there has never been one. */
   guests?: GuestRecord[]
   sickWorkerIds?: string[]
   rooms: number
@@ -420,9 +366,7 @@ export type PlayerState = {
   fields: Field[]
   roomTiles: FarmTilePosition[]
   stableTiles: FarmTilePosition[]
-  /** Ordinary stable token identities, keyed by their current farm position. */
   stablePieceIds?: Record<string, number>
-  /** Construction facts retained only while this player's Turn scope is open. */
   turnConstruction?: {
     stablePieces: string[]
     roomType?: PlayerState['houseType']
@@ -447,31 +391,13 @@ export type PlayerState = {
   lastDraftSubmission?: import('../draft/types').DraftPickPayload
   parentCards: PlayerParentCards
   supplyTokensConsumed?: SupplyTokenCounts
-  /** Seat settings that shape rule resolution; absent means the defaults. Survive undo. */
   preferences?: PlayerPreferences
-  /**
-   * Session-transient scratchpad: card ids of `BonusModifier` entries whose
-   * `sources` fired during the currently-executing action. Initialised by
-   * `GameCore` at action start and cleared at action end; appended by
-   * `executePaymentSolution` when a bonus path is taken. Used only for
-   * attributing the `log.actionDetail` entry to the triggering card.
-   */
   _activeActionBonusSources?: string[]
-  /**
-   * Session-transient count: mandatory skip-turn effects (e.g. D134
-   * OysterEater) consume this many turn-rotation extra-action opportunities
-   * before the remaining contributed extra turns are offered. Keyed by the
-   * contribution: a card id, or a Guest id.
-   */
   _extraTurnSkipCountsByCard?: Record<string, number>
   _extraTurnConsumedCountsByCard?: Record<string, number>
 }
 
 export type PlayerPreferences = {
-  /**
-   * Resolve a same-timing reaction that needs no decision before the player orders
-   * the rest (reference: NODE_PARALLEL independent children). Default true.
-   */
   autoResolveIndependentReactions: boolean
 }
 
@@ -500,11 +426,8 @@ export type FarmyardSpaceState = {
 export type Pasture = {
   id: string
   tiles: FarmTilePosition[]
-  /** The single species, or null when empty or holding several species. */
   animalType: AnimalKey | null
-  /** Total animals of every species. */
   animalCount: number
-  /** Per-species counts, present only while the pasture holds several species. */
   animalCounts?: Partial<Record<AnimalKey, number>>
 }
 
@@ -515,14 +438,11 @@ export type MajorEffectState = {
 export type CardState = {
   flagged?: boolean
   infobox?: string
-  /** Replaces `infobox` when the text names players; names themselves are never stored. */
   infoboxParts?: CardInfoboxPart[]
   counters?: Record<string, number>
   extraData?: Record<string, unknown>
-  /** Explicitly private to the player storing this state, including after passing a card. */
   privateData?: Record<string, unknown>
   stack?: string[]
-  /** Platform fact on a Pledged Improvement: its printed points score 0 and it cannot leave play (ADR 0058). */
   pledge?: ImprovementPledge
 }
 
@@ -532,7 +452,7 @@ export type ImprovementPledge = {
 
 export type CardResourceStats = {
   used: number
-  gained: CardStatGained             // includes pseudo-resource keys
+  gained: CardStatGained
   paid: Partial<Resource>
   saved: Partial<Resource>
   receivedPayment: Partial<Resource>
@@ -567,10 +487,8 @@ export type PlayerStats = {
 export type LogEntry = {
   key: string
   params?: Record<string, unknown>
-  /** Association with the event occurrence that produced this presentation row. */
   sourceEvent?: { occurrenceId: string; rowIndex: number }
   playerId?: string
-  /** Identity for additional player-name parameters such as fromPlayer/toPlayer. */
   playerRefs?: Record<string, string>
 }
 
@@ -674,11 +592,6 @@ export type HarvestReapSummary = {
   vegetableFields: number
   harvestedCrops?: HarvestedCropSummaryEntry[]
   harvestCountApplications?: HarvestCountApplication[]
-  /**
-   * Positions of every logical field that produced a crop in this reap pass.
-   * Ordinary fields use farm coordinates; card fields use their canonical
-   * virtual coordinate.
-   */
   harvestedPositions?: { row: number; col: number }[]
 }
 
@@ -688,7 +601,6 @@ export type HarvestBreedSummary = {
   animalCount: number
 }
 
-/** Unsettled newborns: animals to keep per type and the counts last synchronized. */
 export type BreedPlacement = {
   minimums: Partial<Record<AnimalKey, number>>
   animalCounts: Partial<Record<AnimalKey, number>>
@@ -708,24 +620,15 @@ export type MajorSupplyStack = {
 }
 
 export type SnakeOpeningState = {
-  /** True once the round-1 work rotation has wrapped and now walks the Round Work Order backwards. */
   reversed: boolean
 }
 
-/**
- * Either an Explicit Seed (a number given by a test, a dev room or a debug
- * endpoint) or a wide seed (a string carrying at least 128 random bits). Only
- * wide seeds protect hidden information; see ADR-0020.
- */
 export type GameSeed = number | string
 
 export type GameState = {
   round: number
-  /** Opening hands, multiplayer draft, parent selection, or ordinary play. */
   phase: 'draft' | 'solo-hand-selection' | 'parent-selection' | 'playing'
-  /** Round sub-phase (preparation/work/returning-home/harvest/field/feeding/breeding). */
   roundPhase: RoundPhase
-  /** Draft state when `phase === 'draft'`, otherwise null. */
   draft: import('../draft/types').DraftState | null
   draftMode?: 'simultaneous'
   draftPoolSize?: number
@@ -734,7 +637,6 @@ export type GameState = {
   parentSelection: ParentSelectionState | null
   currentPlayerIndex: number
   roundFirstPlayerId?: string
-  /** The round whose work-end window (`onAllWorkersPlaced`) has begun; absent before the first one. */
   workEndWindowRound?: number
   players: PlayerState[]
   actionSpaces: ActionSpace[]
@@ -745,17 +647,13 @@ export type GameState = {
   nextPublicEventArchivePacketSeq: number
   roundActionOrder: (string | null)[]
   gameSeed: GameSeed
-  /** Monotonic counter incremented every time a card consumes randomness. */
   rngTick?: number
-  /** One-shot flag: cards set this before emitting a pending-choice that must not be undone across.
-   * GameSession.pushHistory reads, honors, and clears this flag. */
   pendingUndoBoundary?: boolean
   availableMajorImprovements: string[]
   majorImprovementSupply?: MajorSupplyStack[]
   futureMeeples: FutureMeeple[]
   pendingFutureMeeples: FutureMeepleRequest[]
   gameOver: boolean
-  /** When true, community-deck cards are included in the deal pool. */
   enableCommunityDeck: boolean
   enableParentCards: boolean
   enableThroughTheSeasons: boolean
@@ -763,12 +661,9 @@ export type GameState = {
   enableFarmersOfTheMoor?: boolean
   enableMoorBalanceRules?: boolean
   farmersOfTheMoor?: FarmersOfTheMoorState | null
-  /** Snake Opening variant: every player starts with 3 food and the round-1 second placement runs in reverse Round Work Order. */
   enableSnakeOpening: boolean
   snakeOpening: SnakeOpeningState | null
-  /** Card Edition (ADR 0049): written only for classic games; absent means revised. */
   cardEdition?: CardEdition
-  /** The normalized Classic Decks a classic game deals from, including fallback and legacy decks. */
   classicDeckIds?: string[]
   ordinaryCardDecks: OrdinaryCardDecks
   ordinaryCardDrawChoices: Record<string, OrdinaryCardDrawChoice>
@@ -777,39 +672,16 @@ export type GameState = {
   harvestReapSummary?: Record<string, HarvestReapSummary>
   harvestBreedSummary?: Record<string, HarvestBreedSummary>
   harvestBreedPlacement?: Record<string, BreedPlacement>
-  /**
-   * Newborns from a breeding outside the harvest (a season action or a card),
-   * by player, until the following animal reorganization settles them. While a
-   * record exists, the player cannot turn animals into food.
-   */
   nonHarvestBreedPlacement?: Record<string, NonHarvestBreedPlacement>
-  /**
-   * Number of feeding phases that have completed (incremented once at the
-   * start of each breeding phase, after all players have fed).
-   * Consumed by A148_Woolgrower / B086_TruffleSearcher animal capacity.
-   * Mirrors the reference `Globals::getCompletedFeedingPhases`.
-   */
   completedFeedingPhases: number
 }
 
 export type CanBeExecutedByPlayerContext = {
   turnScopeProjection?: TurnScopeProjection
-  /** Session-owned runtime dependency; never part of action metadata or snapshots. */
   actionHooks: ActionHookRegistry | undefined
   params?: Record<string, unknown>
   space?: ActionSpace
-  /**
-   * The card id that originated this action invocation, if any. Forwarded so
-   * doable checks can route through the same per-card cost/effect modifiers
-   * that pay-time uses (e.g. D95 Site Manager treats `actionCardId === 'D095_SiteManager'`
-   * as the trigger for its food-for-resource substitution).
-   */
   sourceCard?: string
-  /**
-   * Listener-driven actionContext (e.g. `tradeIds` for E53 BoarSpear's
-   * listener-only exchange). Sprint 6b: forwarded so doable checks see the
-   * same metadata the engine will pass to `execute()`.
-   */
   actionContext?: ActionContext
 }
 
@@ -819,10 +691,8 @@ export type CanBeExecutedByPlayer = (
   context?: CanBeExecutedByPlayerContext,
 ) => boolean
 
-/** Serializable inputs owned by one action invocation. */
 export type ActionContext = Record<string, unknown> & {
   allowedRoomTypes?: readonly PlayerState['houseType'][]
-  /** Renovation bonuses supplied by this invocation, separate from computeCosts results. */
   costBonuses?: Bonus[]
   submittedExchangeBatch?: ExchangeBatchEntry[]
   reserveAnimalPayment?: true
@@ -837,7 +707,6 @@ export type ExchangeBatchEntry = {
 }
 
 export type ActionAvailabilityContext = {
-  /** Session-owned runtime dependency; never part of action metadata or snapshots. */
   actionHooks: ActionHookRegistry | undefined
   state: GameState
   player: PlayerState
@@ -864,13 +733,11 @@ export type ProtectedObservation = {
 
 export type ActionSpaceUseContext = { newPlacement: boolean; personUse?: PersonUseReceipt; useId?: string }
 
-/** A pure admission query for the Turn that ordinary placement will open. */
 export type TurnScopeProjection = { kind: 'next-turn'; playerId: string }
 
 export type ActionExecutionContext = {
   actionSpaceUse?: ActionSpaceUseContext
   turnScopeProjection?: TurnScopeProjection
-  /** Session-owned runtime dependency; never part of action metadata or snapshots. */
   actionHooks: ActionHookRegistry | undefined
   completedTransactionEvents?: readonly GameEvent[]
   previewMode?: 'base'
@@ -889,7 +756,6 @@ export type ActionExecutionContext = {
   reportProtectedObservation?: (observation: ProtectedObservation) => void
 }
 
-/** Explicit pure planning input. Planning cannot emit events or protected observations. */
 export type ActionFlowPlanningContext = Pick<ActionExecutionContext,
   'actionHooks' | 'state' | 'player' | 'space' | 'params' | 'sourceCard' | 'actionContext' | 'previewMode'
   | 'costs' | 'costTrades' | 'costBonuses' | 'paymentResourceProviders' | 'costAttribution'>
@@ -1005,7 +871,6 @@ export type ChoiceEffectPreview =
       kind: 'payment'
       resourcesPaid?: PaymentResourceMap
       cardUsed?: string
-      /** Card ids whose modifiers contributed to this payment (bonus.sources + trade.sourceId). */
       sourceCards?: string[]
     }
   | {
@@ -1042,38 +907,18 @@ export type ChoiceFarmTarget =
 export type ActionChoiceOption = {
   value: string
   labelKey: string
-  /** A selected entity's name remains visible alongside its consequence tree. */
   labelRole?: 'identity'
   labelParams?: Record<string, unknown>
   sourceCard?: string
   effectPreview?: ChoiceEffectPreview
   descriptionPreview?: ChoiceDescriptionPreview
-  /** Legal displayed targets bound to this opaque choice, declared by the backend. */
   quantityLimit?: number
   target?: ChoiceFarmTarget
   targetCard?: { cardId: string; actionNameKeys: string[] }
-  /** When true, UI greys out the option and server rejects attempts to pick it. */
   disabled?: boolean
-  /** i18n key shown as tooltip explaining why the option is disabled. */
   disabledReasonKey?: string
 }
 
-/**
- * `extraData.actionContextWrite` (optional, plain object): when present on a
- * `{ type: 'request', request: { kind: 'choice' } }` result, the engine
- * shallow-merges its keys into `pendingInteractionContext.actionContext`,
- * which then surfaces in `pending.actionContext` via `engine.snapshot()`.
- * Used by ActionDef.resolveChoice to persist commit-time payload (e.g. fence
- * geometry) across a payment-combo second prompt round-trip. Key conflicts:
- * later writes overwrite earlier.
- *
- * Lifecycle: only consumed when the result type is 'request' (which produces
- * a new pending). For 'ok' / 'fail' / 'flow' results the field is ignored
- * because pending is being cleared or transformed differently.
- *
- * Writes are shallow: top-level keys are merged, nested objects replace (not deep-merge).
- * Use plain JSON-serializable values; Map/Set/Date are not preserved across snapshot/rehydrate.
- */
 export type InternalActionChild = {
   actionId: string
   targetPlayerId?: string
@@ -1090,14 +935,12 @@ export type InternalActionChildren = {
   afterHostListeners?: InternalActionChild[]
 }
 
-/** A before reaction contributes to its original host, keyed by source. */
 export type BeforeHostContextContribution = {
   key: string
   sourceCard: string
   value: Record<string, unknown>
 }
 
-/** The visible and covered layers changed at one coordinate by a terrain commit. */
 export type FarmTerrainChange = FarmTilePosition & {
   before: Pick<FarmTerrainTile, 'kind' | 'covered'> | null
   after: Pick<FarmTerrainTile, 'kind' | 'covered'> | null
@@ -1110,10 +953,8 @@ export type StableConstruction = FarmTilePosition & { ordinal: number } & (
   | { kind: 'special'; sourceCardId: string }
 )
 
-/** Structural farm properties shared by receipts and the production write boundary. */
 export const FARM_LAYOUT_KEYS = ['roomTiles', 'stableTiles', 'fields', 'fenceSegments', 'pastures', 'farmTerrain', 'farmyardExtensions', 'farmyardSpaceStates'] as const satisfies readonly (keyof PlayerState)[]
 
-/** A transient receipt of one committed farm operation, owned by its action host. */
 export type FarmOperationResult = {
   playerId: string
   positions: FarmTilePosition[]
@@ -1133,7 +974,6 @@ export type ActionExecutionResult =
   | { type: 'request'; request: InteractionRequest; promptKey?: PromptKey; promptParams?: Record<string, unknown>; sourceCard?: string; extraData?: Record<string, unknown> }
   | { type: 'fail'; errorKey: string; recoverable?: boolean }
   | { type: 'flow'; flow: ActionFlow; personUse?: PersonUseReceipt; extraData?: Record<string, unknown>; farmOperations?: FarmOperationResult[] }
-/** Permissions for this waiting step; declarations do not flow into nested steps. */
 export type AnytimeWindow = { allowed: true; blockedIds?: string[] } | { allowed: false }
 
 export type ActionFlow = (
@@ -1149,28 +989,12 @@ export type ActionFlow = (
       choiceLabelKey?: string
       choiceLabelParams?: Record<string, unknown>
       effectPreview?: ChoiceEffectPreview
-      /**
-       * Runs this flow node under another player when compiled into the
-       * runtime engine. Card-facing flows describe ownership as metadata.
-       */
       targetPlayerId?: string
-      /**
-       * Opt-in: when true and `registry.get(actionId).flow` exists, the engine
-       * expands this leaf into the action's inner flow subtree (mirroring
-       * `createEngine(actionId)` semantics). The outer leaf's `actionContext`
-       * and `sourceCard` are merged into every inner leaf so downstream
-       * listeners still see jump metadata. When false (default) or when the
-       * action has no inner flow, the engine falls back to the standard
-       * `ActionNode(actionId)` path.
-       */
       expandFlow?: boolean
-      /** Native entry; completePlacement supplies the callback when no place-farmer host owns it. */
       spaceUse?: ActionSpaceUseContext & { completePlacement?: true }
-      /** Native settlement after effects, before the primary completion window. */
       completionBarrier?: true
     }
   | ({
-      /** Keep the decision open and refresh unselected branches after anytime actions. */
       requiresExplicitChoice?: boolean
       anytimeActionId?: string
       anytimeActivation?: AnytimeActivation
@@ -1183,10 +1007,6 @@ export type ActionFlow = (
       sourceCard?: string
       choiceLabelKey?: string
       choiceLabelParams?: Record<string, unknown>
-      /**
-       * Runs this flow node under another player when compiled into the
-       * runtime engine. Card-facing flows describe ownership as metadata.
-       */
       targetPlayerId?: string
     } & ({ type: 'seq'; moorCompletion?: MoorCompletionFrame } | { type: 'or' | 'xor' | 'parallel' }))
  ) & { anytimeWindow?: AnytimeWindow }
@@ -1203,22 +1023,17 @@ export type ActionDefinition = {
   linkedGroupId?: string
   maxOccupancy?: number | null
   strictCanExecute?: boolean
-  /** Mark as an anytime action that can interrupt the current flow. */
   anytime?: boolean
   allowAnytimeReentry?: boolean
   idleOnly?: boolean
   canBeExecutedByPlayer: CanBeExecutedByPlayer
-  /** Structural eligibility of the original body; independent replacement flows remain available. */
   originalActionCondition?: (context: ActionExecutionContext) => boolean
-  /** Non-payment eligibility for an explicit optional decision; never authorizes execution. */
   canBeOfferedByPlayer?: CanBeExecutedByPlayer
   isAlreadySatisfied?: (
     context: ActionExecutionContext & { transactionEvents: readonly GameEvent[] },
   ) => boolean
   costPreview?: ActionCostPreview
-  /** Pure description of this shared primitive, derived from its executable rule parameters. */
   previewEffect?: (context: ActionExecutionContext) => ChoiceEffectPreview | undefined
-  /** Pure native pending refresh after an interrupting action changes legality. */
   projectInteractionRequest?: (
     state: GameState,
     player: PlayerState,
@@ -1228,7 +1043,6 @@ export type ActionDefinition = {
     sourceCard?: string,
     context?: Pick<ActionExecutionContext, 'params' | 'space'>,
   ) => { request: InteractionRequest; promptKey?: PromptKey }
-  /** Pure executable plan, also used for descriptions. Base mode includes all potential branches. */
   flowFactory?: (context: ActionFlowPlanningContext) => ActionFlow | undefined
   execute: (context: ActionMutationContext) => ActionExecutionResult
   resolveChoice?: (
@@ -1241,56 +1055,19 @@ export type ActionDefinition = {
     result: Extract<ActionExecutionResult, { type: 'ok' }>,
     internalResults: Record<string, ActionExecutionResult>,
   ) => Extract<ActionExecutionResult, { type: 'ok' }>
-  /**
-   * Opt-out: when true the engine builds a bare ActionNode instead of the
-   * default pending-choice wrap that is normally
-   * triggered by the presence of `resolveChoice`. Used by leaf actions whose
-   * `execute` typically returns `ok` (so a paired pending host would dangle
-   * empty and block the seq), and which only emit `choice` for one specific
-   * branch (handled via the engine's fallback pending host id
-   * path that already routes the player choice back through `resolveChoice`).
-   * Currently set on the `pay` leaf — typed-flat costs resolve eagerly while
-   * ComplexCost multi-solution still emits a payment choice.
-   */
   skipChoiceWrap?: boolean
-  /** The action returns its final choice list. The engine skips computeArgs.extraOptions. */
   authoritativeChoiceOptions?: boolean
-  /**
-   * Opt-in: when defined, the engine bypasses `execute()` and instead builds a
-   * choice from `getBaseChoiceOptions(ctx)` merged with hook-injected
-   * `extraOptions` from the `computeChoiceCandidates` phase. The merged list is
-   * filtered for affordability via the action's cost preview (with
-   * `params.selectedOption` injected). The engine then:
-   *   - 0 affordable options → returns a `fail` result with `noChoiceLogKey`.
-   *   - 1 affordable option   → auto-resolves by invoking `resolveChoice(ctx, value)`.
-   *   - ≥2 affordable options → emits a `choice` result with `choicePromptKey`.
-   * The chosen value is also written back into `params.selectedOption` for the
-   * `resolveChoice` call.
-   */
   getBaseChoiceOptions?: (
     context: ActionExecutionContext,
   ) => ActionChoiceOption[]
-  /** Prompt key used when `getBaseChoiceOptions` produces a multi-option choice. */
   choicePromptKey?: PromptKey
-  /** Log key used when no candidate is affordable in the opt-in choice path. */
   noChoiceLogKey?: string
-  /**
-   * Opt-in: when this action runs as a non-top-level leaf inside a parent
-   * action (e.g. the renovate-house leaf inside `house-redevelopment`'s
-   * SEQ), the session emits a partial `log.actionDetail` immediately on
-   * completion using this action's `nameKey`, then advances the snapshot
-   * baseline so subsequent leaves and the final aggregate don't double-log
-   * the same effect. Leave undefined for actions that should be folded into
-   * the wrapping action's final aggregate detail (default behavior).
-   */
   emitLeafActionDetail?: boolean
   flow?: ActionFlow
 }
 
 export type ActionSpace = ActionDefinition & {
-  /** Played card on which a registered action space is hosted. */
   hostCardId?: string
-  /** Owner of the registration that created a hosted space. */
   ownerId?: string
   resources: Resource
   takenBy: WorkerRef[]
@@ -1338,7 +1115,6 @@ export type SubFlowKind =
 export type FarmSelectType = 'plow' | 'sow' | 'fence' | 'room' | 'stable'
 export type SelectionKind = 'farm-position' | 'occupation-hand'
 
-/** Bounded subsets of choice options, submitted as prefix + comma-separated values. */
 export type ChoiceMultiSelect = {
   valuePrefix: string
   minSelections: number
@@ -1384,7 +1160,6 @@ export type InteractionRequest = (
             }[]
             minSelections?: number
             maxSelections?: number
-            /** Maximum seed placements, independently of logical-field groups. */
             maxSeedSelections?: number
           }
         | {
@@ -1509,7 +1284,6 @@ export type InteractionFarmSelection =
       }[]
       minSelections?: number
       maxSelections?: number
-      /** Maximum seed placements, independently of logical-field groups. */
       maxSeedSelections?: number
     }
 
@@ -1549,7 +1323,6 @@ export type InteractionState =
   | (InteractionBase & { stateId: 'idle' })
   | (InteractionBase & {
       stateId: 'wait'
-      /** Opaque identity of the pending step, stable when its candidates refresh. */
       requestKey?: string
       playerIndex: number
       spaceId?: string

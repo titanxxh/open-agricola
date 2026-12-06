@@ -5,12 +5,6 @@ import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'A050_MilkJug'
-/**
- * A50 Milk Jug — Each time any player (including you) uses the Cattle Market
- * accumulation space, you get 3 food and each other player gets 1 food.
- *
- * scope 'any' — fires once for the card owner regardless of who triggered.
- */
 const listener: CardListenerRegistration = {
   id: 'A50-milk-jug-any-cattle-market',
   cardIds: [CARD_ID],
@@ -19,7 +13,6 @@ const listener: CardListenerRegistration = {
   scope: 'any',
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (context.space?.id !== 'cattle-market') return
-    // Owner always gets 3 food; every other player gets 1 food.
     return {
       flow: {
         type: 'seq',

@@ -125,7 +125,6 @@ describe('E069_MelonPatch session', () => {
       const vegBefore = player.resources.vegetable
       const flow = session.withCtx(() => reap(state, player)).reactionFlow
       expect(player.resources.vegetable).toBe(vegBefore + 1)
-      // remaining was 2, now 1 — no plow since not last
       expect(flow).toBeUndefined()
       const stacks = player.cardStates[CARD_ID]?.extraData?.cardFieldStacks as any[]
       expect(stacks[0].remaining).toBe(1)
@@ -156,10 +155,8 @@ describe('E069_MelonPatch session', () => {
       const vegBefore = player.resources.vegetable
       const flow = session.withCtx(() => reap(state, player)).reactionFlow
       expect(player.resources.vegetable).toBe(vegBefore + 1)
-      // Stack should be cleared
       const stacks = player.cardStates[CARD_ID]?.extraData?.cardFieldStacks as any[]
       expect(stacks ?? []).toEqual([null])
-      // Should return optional plow
       expect(flow).toBeDefined()
       expect(flow!.type).toBe('parallel')
       const plow = (flow as Extract<ActionFlow, { type: 'parallel' }>).children[0] as Extract<ActionFlow, { type: 'leaf' }>

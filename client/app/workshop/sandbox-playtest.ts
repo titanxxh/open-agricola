@@ -1,21 +1,18 @@
 import type { ClassicPoolShortfall } from '../../../shared/contract/card-edition'
 import type { PlaytestFailure, PlaytestSource } from '../../services/llm/generation/request'
 
-/** Error body of a Workshop sandbox settings request. */
 export type SandboxStartResult = {
   ok: boolean
   error?: string
   shortfall?: ClassicPoolShortfall
 }
 
-/** Page-local proof; none of these envelope fields enters a model request. */
 export type SandboxPlaytest = {
   source: PlaytestSource
   instanceId: string
   warningScope: 'single-custom-card' | 'unattributed'
 }
 
-/** Binds a pinned version to the browser launch that loads it. */
 export function bindSandboxPlaytest(launch: {
   instanceId: string
   seed: number

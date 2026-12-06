@@ -334,7 +334,6 @@ export async function handleOAuthCallback(req: IncomingMessage, res: ServerRespo
     const fragment = new URLSearchParams({ accountLinkProvider: provider, accountLinkState: rawState })
     if (error) fragment.set('accountLinkError', error)
     else fragment.set('accountLinkCode', code)
-    // Do not consume or exchange here: navigation has left the frontend's cookie partition.
     redirect(res, `${appLocation('/?page=settings')}#${fragment}`, {
       'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
     })

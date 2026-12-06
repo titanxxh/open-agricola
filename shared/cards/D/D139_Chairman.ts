@@ -19,9 +19,7 @@ const opponentListener: CardListenerRegistration = {
       flow: {
         type: 'seq',
         children: [
-          // Give food to the opponent (acting player) — runs under acting player context
           gainLeaf(CARD_ID, { food: 1 }),
-          // Give food to the card owner via targeted gain
           {
             type: 'leaf',
             actionId: 'gain',

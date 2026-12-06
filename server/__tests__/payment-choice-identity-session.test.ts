@@ -19,7 +19,6 @@ const scoreOf = (r: SessionResponse, key?: string) => {
   return key ? score?.categories.find((category) => category.key === key)?.total : score?.total
 }
 
-/** After Forest, the test card asks for one of three alternative payments. */
 const payAfterForest = (fees: Array<Record<string, number>>) => ({
   id: `${CARD}:after`, cardIds: [CARD], phases: ['after' as const], actions: ['place-farmer'], mandatory: true,
   handler: (ctx: { space?: { id: string } }) => ctx.space?.id !== 'forest' ? undefined : {
@@ -37,7 +36,6 @@ describe('#1070 payment menu choice after an anytime action', () => {
       state.availableMajorImprovements = state.availableMajorImprovements.filter((id) => id !== 'Major_Fireplace1')
       player.resources = { ...player.resources, food: 0, reed: 1, grain: 1, vegetable: 1 }
     } })
-    // Stand-in for a card cost with three alternatives (ComplexCost.fees).
     session.withCtx(() => requireActiveCardRegistry('stale payment menu').registerListener(payAfterForest([{ food: 1 }, { grain: 1 }, { reed: 1 }])))
 
     let r = session.takeAction(0, 'forest')
@@ -64,9 +62,8 @@ describe('#1070 payment menu choice after an anytime action', () => {
     expect(logs(r, 'log.cardEffectPay')).toEqual([])
     expect(scoreOf(r, 'vegetables')).toBe(1)
 
-    r = session.resolveChoice(0, 'trade:3:1') // Fireplace: 1 vegetable -> 2 food
+    r = session.resolveChoice(0, 'trade:3:1')
     expect(r.ok, r.error).toBe(true)
-    // The issued payment menu is shown again unchanged.
     expect(waiting(r)).toEqual({ kind: 'choice', playerIndex: 0 })
     expect(choiceOptions(r).map((option) => option.value)).toEqual(issued)
     expect(choiceOptions(r).map(paid)).toEqual(['{"reed":1}', '{"grain":1}'])
@@ -79,7 +76,6 @@ describe('#1070 payment menu choice after an anytime action', () => {
     expect(scoreOf(r, 'grains')).toBe(1)
 
     r = session.resolveChoice(0, grain.value)
-    // Before the fix: ok=true and 1 food was paid instead of the selected grain.
     expect(r.ok, r.error).toBe(true)
     expect(waiting(r)).toEqual({ kind: 'confirm-next-player', playerIndex: 0 })
     expect(r.state.players[0]!.resources).toMatchObject({ food: 2, grain: 0, reed: 1 })
@@ -98,7 +94,6 @@ describe('#1070 payment menu choice after an anytime action', () => {
     session.withCtx(() => {
       const registry = requireActiveCardRegistry('stale payment menu')
       registry.registerListener(payAfterForest([{ clay: 1 }, { reed: 1 }, { grain: 1 }]))
-      // Stand-in for an anytime ability that spends the clay.
       registry.registerListener({
         id: `${CARD}:spend-clay`, cardIds: [CARD], actions: ['anytime'], phases: ['anytime'],
         handler: ({ player }) => (player.resources.clay ?? 0) > 0
@@ -157,7 +152,6 @@ describe('#1070 payment menu choice after an anytime action', () => {
     session.withCtx(() => {
       const registry = requireActiveCardRegistry('stale payment menu')
       registry.registerListener(payAfterForest([{ clay: 1 }, { reed: 1 }, { grain: 1 }]))
-      // Stand-ins for anytime abilities that spend both resources, then return one.
       registry.registerListener({
         id: `${CARD}:spend-all`, cardIds: [CARD], actions: ['anytime'], phases: ['anytime'],
         handler: ({ player }) => (player.resources.clay ?? 0) > 0 && (player.resources.reed ?? 0) > 0
@@ -189,7 +183,6 @@ describe('#1070 payment menu choice after an anytime action', () => {
     expect(logs(r, 'log.cardEffectPay')).toHaveLength(1)
     expect(scoreOf(r)).toBe(total)
 
-    // No offered payment is affordable now; the choice is rejected and the menu stays.
     r = session.resolveChoice(0, clay!.value)
     expect(r.ok).toBe(false)
     expect(r.error).toBeTruthy()

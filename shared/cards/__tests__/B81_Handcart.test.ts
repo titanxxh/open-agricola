@@ -111,7 +111,6 @@ describe('B081_Handcart', () => {
     const xor = flow as Extract<ActionFlow, { type: 'seq' }>
     expect(xor.type).toBe('xor')
     expect(xor.optional).toBe(true)
-    // Only wood qualifies (9 >= 6), clay doesn't (3 < 5)
     expect(xor.children).toHaveLength(1)
     expect(xor.children[0].actionId).toBe('collect')
     expect(xor.children[0].actionContext).toMatchObject({
@@ -146,7 +145,6 @@ describe('B081_Handcart', () => {
   it('offers multiple options when multiple spaces qualify', () => {
     const player = createPlayer()
     const state = createState(player)
-    // Make clay space qualify too (>= 5)
     const claySpace = state.actionSpaces.find((s) => s.id === 'clay-pit')!
     claySpace.resources.clay = 5
 
@@ -159,7 +157,6 @@ describe('B081_Handcart', () => {
   it('returns nothing when no space qualifies', () => {
     const player = createPlayer()
     const state = createState(player)
-    // Reduce wood below threshold
     const woodSpace = state.actionSpaces.find((s) => s.id === 'wood-accumulation')!
     woodSpace.resources.wood = 5
 

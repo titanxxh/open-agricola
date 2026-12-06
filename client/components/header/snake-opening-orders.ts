@@ -2,11 +2,6 @@ import type { GameState } from '../../../shared/contract/types'
 import type { Locale } from '../../../shared/i18n'
 import { getPlayerDisplayName } from '../../utils/player-name'
 
-/**
- * Round-1 placement orders shown by the Snake Opening pill: the first pass
- * follows the Round Work Order from `roundFirstPlayerId`, the second pass is
- * that order reversed. Display-only; the server owns the actual rotation.
- */
 export const snakeOpeningPlacementOrders = (
   state: Pick<GameState, 'players' | 'roundFirstPlayerId'>,
   locale: Locale,

@@ -8,10 +8,6 @@ export type LanguagePack = Readonly<{
   locale: Locale
   messages: Readonly<Record<string, string>>
 }>
-/**
- * A language ships as a Core Language Pack, which startup waits for, and a Card Text Pack, which only screens that
- * show cards wait for. Together they hold every message of that language.
- */
 export type LanguagePart = 'core' | 'cards'
 export type LanguagePackFile = Readonly<{ file: string; sha256: string }>
 export type Language = Readonly<{ id: Locale; name: string; core: LanguagePackFile; cards: LanguagePackFile; sourceSha256: string }>
@@ -61,7 +57,6 @@ export function parseLanguagePack(value: unknown): LanguagePack {
   return Object.freeze({ version: 1, locale: value.locale, messages: Object.freeze(messages) })
 }
 
-/** Joins the two files of one language, for build tools and the server that read them directly. */
 export function combineLanguageParts(core: unknown, cards: unknown): LanguagePack {
   const first = parseLanguagePack(core)
   const second = parseLanguagePack(cards)
@@ -70,7 +65,6 @@ export function combineLanguageParts(core: unknown, cards: unknown): LanguagePac
   return Object.freeze({ version: 1, locale: first.locale, messages: Object.freeze(messages) })
 }
 
-/** Registers one part of a language; translations read the union of the parts registered so far. */
 export function registerLanguagePack(value: unknown, part: LanguagePart = 'core'): LanguagePack {
   const pack = parseLanguagePack(value)
   const registered = { ...parts.get(pack.locale), [part]: pack }
@@ -108,7 +102,6 @@ export type CardTextSource = {
   locales?: Record<string, { name?: string; desc?: readonly string[]; rules?: readonly string[]; prerequisite?: string }>
 }
 
-/** Authored draft/replay content stays scoped to the supplied card, never the global packs. */
 export function cardText(locale: Locale, id: string, source?: CardTextSource) {
   const messages = packs.get(locale)?.messages
   const translated = source?.locales?.[locale]

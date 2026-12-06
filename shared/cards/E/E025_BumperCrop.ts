@@ -8,7 +8,6 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   onBuy: (_state, player) => {
-    // Only trigger reap if there are planted fields with crops to harvest
     const hasCrops = getLogicalFields(player).some((field) => field.stacks.length > 0)
     if (!hasCrops) return
     return {

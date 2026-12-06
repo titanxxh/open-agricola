@@ -59,16 +59,6 @@ import {
   tagInjectedAnytimeFlow,
 } from './action-context-flags'
 
-/**
- * S4c PR5 — module-private utilities extracted from `Engine`. Each function
- * accepts an `EngineInternals` snapshot (`int`) instead of `this` access, so
- * `Engine.proceed` / `Engine.resolveChoice` (and the public class) can stay
- * lean. Mutable primitive state (`counterRef.value`, `pendingNodeIdRef.value`)
- * is boxed so updates propagate back to the Engine instance.
- *
- * Not exported from the package barrel — see `shared/engine/index.ts`.
- */
-
 export function parseFollowUpAction(
   followUp: FollowUpAction,
 ): { actionId: string; sourceCard?: string } {
@@ -631,14 +621,12 @@ export function getActionEffectPreview(node: ActionNode, registry?: ActionRegist
       })
       return { kind: 'rule', description: { kind: 'group', operator: 'xor', separator: ' / ', parts } }
     }
-    // A stage activation reads as the plan its card returns for this hook, on a detached preview.
     const activationFlow = node.actionId === 'activate-card-effect' && registry && !descriptionPath.includes(node.actionId)
       ? previewActivateCardEffectChild(node, previewContext).result?.flow
       : undefined
     if (activationFlow && registry) {
       const planned = buildFlowNode({ registry, counterRef: { value: 0 } }, applyDefaultSourceCardToFlow(activationFlow, node.sourceCard), previewContext.player.id)
       const description = getNodeDescriptionPreview(planned, registry, previewContext, [...descriptionPath, node.actionId])
-      // An optional activation already says so; its plan does not repeat it.
       if (description) return { kind: 'rule', description: node.optional && description.optional ? { ...description, optional: undefined } : description }
     }
     if (definition?.flowFactory && registry && !descriptionPath.includes(node.actionId)) {
@@ -703,7 +691,6 @@ export function collectOrderedActionNodes(node: EngineNode): ActionNode[] | null
   return null
 }
 
-/** Prune optional descendants and unresolved alternatives during storage projection. */
 const collectMandatoryActionNodes = (node: EngineNode): ActionNode[] => {
   if (node.optional) return []
   if (node instanceof ActionNode) return [node]
@@ -860,7 +847,6 @@ export function getNodeDescriptionPreview(
       kind: 'action',
       ...metadata,
       ...(redundantScheduleLabel ? { showLabel: false } : {}),
-      // A stage activation is named by the card it activates, not by the internal action.
       labelKey: useChoiceLabelAsDescription
         ? node.choiceLabelKey!
         : specialEffectLabelKey
@@ -886,8 +872,6 @@ export function getNodeDescriptionPreview(
     node instanceof OrNode ||
     node instanceof ParallelNode
   ) {
-    // Only deterministic storage writes are projected in order. Resource/farm actions
-    // and unresolved alternatives are never executed to predict a branch's score.
     const projection = context && node instanceof SequenceNode ? {
       ...context,
       state: { ...context.state, players: context.state.players.map((player) => ({ ...player, cardStates: structuredClone(player.cardStates ?? {}), resources: { ...player.resources } })) },
@@ -911,7 +895,6 @@ export function getNodeDescriptionPreview(
       })
       .filter((part): part is ChoiceDescriptionPreview => part !== undefined)
     if (parts.length === 0) return undefined
-    // A one-part group reads as that part; an optional group keeps its optionality on it.
     if (parts.length === 1 && !actor && !node.choiceLabelKey) return node.optional ? { ...parts[0]!, optional: true } : parts[0]
     return {
       kind: 'group',
@@ -988,8 +971,6 @@ function buildFlowNodeContent(
       const scope = wrapSpaceUse(nextSequenceId('space-use'), actionNode, flow.actionId, flow.spaceUse, ownerPlayerId, actionNode.actionContext, flow.spaceUse.completePlacement === true)
       return attachChoiceLabel(flow.optional ? markOptional(scope, flow.promptKey) : scope, flow.choiceLabelKey, flow.choiceLabelParams)
     }
-    // A nonoptional leaf owns its initial request. Optional metadata belongs
-    // to the optional prompt, not the action's later selection or continuation.
     if (flow.optional !== true) actionNode.anytimeWindow = flow.anytimeWindow
     const definition = int.registry.get(flow.actionId)
     if (definition?.resolveChoice && !definition.skipChoiceWrap) {
@@ -1081,15 +1062,6 @@ export function buildReplacementChoiceNode(
   return node
 }
 
-/**
- * Walk a flow subtree and stamp outer `actionContext` / `sourceCard` onto
- * every leaf — used by the leaf `expandFlow` path so the inner flow's
- * leaves carry jump metadata (viaCardJump / jumpChain / sourceCard) into
- * downstream listeners. Outer context fields are merged with **inner
- * priority**: any field already set on the inner leaf wins. Always returns
- * a deep copy — never mutates the input flow (action.flow is a
- * module-level constant).
- */
 export function mergeContextIntoFlow(
   flow: ActionFlow,
   outerContext: Record<string, unknown> | undefined,
@@ -1136,7 +1108,6 @@ export function buildListenerEvent(
   }
 }
 
-/** Append computeArgs options only to choices that allow additions after execution. */
 export function appendComputeArgsOptions(
   action: ActionDefinition,
   request: InteractionRequest,
@@ -1155,18 +1126,6 @@ export function appendComputeArgsOptions(
   return extraOptions.length ? { ...request, options: [...request.options, ...extraOptions] } : request
 }
 
-/**
- * Opt-in choice flow for actions that declare `getBaseChoiceOptions`.
- * Returns:
- *   - `null` when the action does not opt in (caller should run `execute()`).
- *   - a `fail` result when no candidate option is affordable.
- *   - the result of `action.resolveChoice` when exactly one option is affordable
- *     (auto short-circuit, no UI choice presented).
- *   - a `choice` result with the merged & affordability-filtered options when
- *     two or more options remain (caller hands it to the regular choice flow).
- * Mutates `executionContext.params.selectedOption` for the auto-resolve case so
- * downstream `immediatelyAfter/after` hooks can read which option was picked.
- */
 export function maybeBuildChoiceCandidates(
   int: EngineInternals,
   executionContext: ActionExecutionContext,
@@ -1318,12 +1277,6 @@ export const isActionStrictlyDoableWithoutBeforeTriggers = (
   })
 }
 
-/**
- * Apply an InteractionRequest emitted by action execution to the node that
- * now owns the waiting state. The host remains unresolved; `pending` is the
- * marker that makes subsequent `proceed()` calls re-emit the prompt instead
- * of executing the action again.
- */
 export function applyInteractionRequest(
   int: EngineInternals,
   args: {
@@ -1343,13 +1296,7 @@ export function applyInteractionRequest(
     costAttribution?: ActionExecutionContext['costAttribution']
     sourceCard: string | undefined
     actionContext: Record<string, unknown> | undefined
-    /** Optional ActionDef-declared actionContext patch (typically extracted
-     *  from `result.extraData.actionContextWrite`). When provided the helper
-     *  performs the shallow merge so all three call sites can stop repeating
-     *  the same boilerplate inline. */
     contextWritePatch?: Record<string, unknown>
-    /** When true, keep the existing envelope owner pointer during multi-step
-     *  resolveChoice prompts. */
     preserveOwner?: boolean
   },
 ): void {
@@ -1549,6 +1496,5 @@ export function pendingEnvelopeFromHostNode(node: EngineNode | null): PendingEnv
   return null
 }
 
-/** Preserve the legacy first-effect view while deriving the complete description once. */
 export const firstDescriptionEffect = (description?: ChoiceDescriptionPreview): ChoiceEffectPreview | undefined =>
   description?.kind === 'action' ? description.effectPreview : description?.kind === 'conditional' ? firstDescriptionEffect(description.body) : description?.parts.map(firstDescriptionEffect).find((effect) => effect !== undefined)

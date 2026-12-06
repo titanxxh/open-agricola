@@ -31,7 +31,6 @@ const cardImpl = {
 
     const children: ActionFlow[] = []
 
-    // Option A: Move 1 food to this card → gain missing resource
     if (hasFood) {
       children.push({
         type: 'seq',
@@ -43,7 +42,6 @@ const cardImpl = {
       })
     }
 
-    // Option B: Discard 1 food from card → gain missing resource
     if (hasStoredFood) {
       children.push({
         type: 'seq',

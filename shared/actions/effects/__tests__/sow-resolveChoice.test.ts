@@ -100,7 +100,6 @@ describe('sowAction.resolveChoice', () => {
   it('first call with invalid selection returns fail', () => {
     const ctx = makeCtx()
     const result = sowAction.resolveChoice!(ctx, 'confirm', {
-      // Targeting a tile that is not a field — should fail.
       crops: [{ row: 1, col: 0, crop: 'grain' }],
     })
     expect(result.type).toBe('fail')
@@ -113,8 +112,6 @@ describe('sowAction.resolveChoice', () => {
   })
 
   it('bare confirm with no payload returns fail', () => {
-    // The legacy compatibility branch was removed in Task 3; a confirm without
-    // a crops payload is no longer a valid commit and surfaces as fail.
     const ctx = makeCtx()
     const result = sowAction.resolveChoice!(ctx, 'confirm')
     expect(result.type).toBe('fail')

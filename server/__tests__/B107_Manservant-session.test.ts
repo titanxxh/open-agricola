@@ -23,18 +23,13 @@ describe('B107_Manservant session', () => {
     return session
   }
 
-  // Playing B107 runs its onBuy flow, which devPlayCard does not execute; the
-  // real Lessons plays in ae-negative-26 (N1, N2, N4) cover the onBuy schedule.
-
   it('after renovation to stone, triggers future food placement', () => {
     const session = setup({ houseType: 'clay', round: 5 })
     const state = session.getState().state
     const player = state.players[0]!
 
-    // No pending yet (clay house at buy time)
     expect(state.pendingFutureMeeples.length).toBe(0)
 
-    // Set up renovation from clay to stone
     player.resources.stone = player.rooms + 10
     player.resources.reed = 10
 
@@ -52,7 +47,6 @@ describe('B107_Manservant session', () => {
     const updatedPlayer = updatedState.players[0]!
 
     if (updatedPlayer.houseType === 'stone') {
-      // Future food meeples should exist
       const foodEntries = updatedState.futureMeeples.filter(
         (e) => e.cardId === 'B107_Manservant',
       )
@@ -68,7 +62,6 @@ describe('B107_Manservant session', () => {
     const state = session.getState().state
     const player = state.players[0]!
 
-    // Set up renovation from wood to clay
     player.resources.clay = player.rooms + 10
     player.resources.reed = 10
 

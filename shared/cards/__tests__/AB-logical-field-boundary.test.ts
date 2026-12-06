@@ -112,7 +112,6 @@ describe('A/B Logical Field consumers', () => {
       children: [expect.objectContaining({ params: { food: 1 } })],
     })
     expect(ruleSession.withCtx(() => A106_SlurrySpreader_impl.effect.onAfterReap!(state, player))).toMatchObject({ params: { food: 2 } })
-    // The card's food moves through returned leaves; the handler itself changes nothing.
     expect(ruleSession.withCtx(() => B021_HayloftBarn_impl.effect.onAfterReap!(state, player))).toMatchObject({
       type: 'seq',
       children: [

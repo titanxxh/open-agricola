@@ -7,7 +7,6 @@ export class ReplayAssetValidationError extends Error {}
 export type ViewerManifest = {
   entrypoint: 'index.html'
   files: Record<string, string>
-  /** The package version this build reads. Builds without it read the v1 Replay. */
   replayPackageVersion?: number
 }
 const HASH = /^[a-f0-9]{64}$/
@@ -70,8 +69,6 @@ export class ReplayResources {
       const hash = objectHash(object.body)
       const key = `replay-assets/${hash}`
       await this.storage.stage(key, object.body, object.contentType)
-      // Survives process exit and frozen-commit retries. Initial Replay commit
-      // atomically converts this preparation into its permanent reference.
       await this.storage.reference('room-preparation', roomId, [key])
       archived.push({ ...definition, artUrl: `/${key}` })
     }

@@ -21,7 +21,6 @@ const jsonError = (res: ServerResponse, status: number, message: string) => {
 }
 const nodePath = /^\/nodes\/([A-Za-z0-9-]+)\/ws(?:\?(.*))?$/
 
-/** One public origin. Routing cookies convey affinity only, never authentication. */
 export function createPublicIngress(directory: RoomDirectory, secureCookies: boolean, trustProxy = process.env.REPLAY_TRUST_PROXY === 'true' || process.env.REPLAY_TRUST_PROXY === '1', observationDb?: PostgresDatabase) {
   const handleFrontend = createFrontendHosting()
   const collect = createCollector(directory.db, 'ingress', undefined, undefined, undefined, observationDb)

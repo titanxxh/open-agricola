@@ -114,22 +114,18 @@ export const buildHarvestFeedOptions = (
     })
   }
 
-  // 1. Basic conversion (synthetic source)
   pushFromExchanges(BASIC_CONVERSION_SOURCE_ID, basicSourceName, basicConversionExchanges)
 
-  // 2. Improvements (includes majors)
   for (const cardId of player.improvements) {
     const card = getCardMeta(cardId)
     pushFromExchanges(cardId, cardLabel(cardId), card?.exchanges)
   }
 
-  // 3. Minors
   for (const cardId of player.minorPlayed) {
     const card = getCardMeta(cardId)
     pushFromExchanges(cardId, cardLabel(cardId), card?.exchanges)
   }
 
-  // 4. Occupations
   for (const cardId of player.occupationPlayed) {
     const card = getCardMeta(cardId)
     pushFromExchanges(cardId, cardLabel(cardId), card?.exchanges)

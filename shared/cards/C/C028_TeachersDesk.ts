@@ -4,20 +4,6 @@ import type { ActionHookResult } from '../../actions/hooks'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C028_TeachersDesk'
-/**
- * C28 Teacher's Desk (Minor Improvement)
- *
- * "Each time you use the Major Improvement or House Redevelopment action
- * space, you can also play 1 occupation at an occupation cost of 1 food."
- *
- * Rule: isActionCardEvent for MajorImprovement or HouseRedevelopment;
- * onPlayerPlaceFarmer → OCCUPATION action with cost [FOOD => 1].
- *
- * In open-agricola: before place-farmer on major-improvement or
- * house-redevelopment, offer optional occupation with exactCost
- * (food: 1). Same pattern as D28 Writing Desk (which uses 'lessons').
- * Requires at least 1 occupation in hand.
- */
 
 const TRIGGER_SPACES = ['major-improvement', 'house-redevelopment']
 

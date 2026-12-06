@@ -22,7 +22,6 @@ const cardImpl = {
     id: CARD_ID,
     onBuy: (state, player, _payment, context) => {
       if (state.round % 2 !== 0) return
-      // Lessons can play this occupation between the entry and completion of the first use.
       const first = [...state.events, ...(context?.transactionEvents ?? [])].find(event =>
         event.type === 'actionSpace.useStarted' && event.round === state.round && event.actorPlayerId === player.id)
       if (first?.type === 'actionSpace.useStarted') writeCardExtraData(player, CARD_ID, FIRST_USE_ID, first.useId)
@@ -38,7 +37,6 @@ const cardImpl = {
       handler: ({ state, player, actionSpaceUse, transactionEvents }) => {
         const useId = actionSpaceUse?.useId
         if (state.round % 2 !== 0 || !useId) return
-        // The entry receipt is visible here even when the use and its completion share a transaction.
         if (getRoundActionSpaceUses(state, player.id, useId, transactionEvents).length !== 1) return
         return {
           countCardUse: false,

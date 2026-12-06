@@ -50,8 +50,6 @@ const ROOM_CLEANUP_INTERVAL_MS = 5 * 60 * 1000
 
 const allowAnonymousWs = (): boolean => allowAnonymousAccess()
 
-// ── Startup helpers ──────────────────────────────────────────────────────────
-
 const ensureFixedDevRooms = async (
   registry: RoomRegistry,
   persistence: RoomPersistence,
@@ -143,7 +141,6 @@ const restoreRooms = async (
   ;(await committer?.cleanupReplayAssets())
   for (const snap of snapshots) {
     if (registry.has(snap.id)) continue
-    // Games carry no Workshop cards (ADR 0052); an older row's empty card fields still load.
     const room = snapshotToRoom(snap, snap.meta.customCards ?? [])
     let metaChanged = snap.meta.customCards === undefined
     if (room.status === 'waiting' && room.replayRecording !== true) {
@@ -202,8 +199,6 @@ const startRoomCleanup = (
     }).catch(error => console.error('[ws-server] room cleanup failed', error))
   }, intervalMs)
 }
-
-// ── Per-connection handler ───────────────────────────────────────────────────
 
 type ConnectionDeps = {
   authority?: RoomAuthority
@@ -307,7 +302,6 @@ const handleConnection = async (ws: WebSocket, req: IncomingMessage, deps: Conne
   }
   ws.off('message', bufferMessage)
   ws.on('message', acceptMessage)
-  // These frames arrived before authentication completed, while admission was open.
   for (const raw of buffered) void deps.tasks.run(() => onMessage(raw))
 
   ws.on('close', () => {
@@ -341,8 +335,6 @@ const handleConnection = async (ws: WebSocket, req: IncomingMessage, deps: Conne
     })).catch(error => console.error('[ws-server] disconnect failed', error))
   })
 }
-
-// ── Public entry ─────────────────────────────────────────────────────────────
 
 export type CreateWsServerResult = {
   observation: () => { users: string[]; values: Record<string, number> }
@@ -387,7 +379,6 @@ export async function createWsServer(
     gameBuildId: process.env.GAME_BUILD_ID ?? '',
   }
   if (!(deps.persistence instanceof PostgresRoomPersistence)) throw new Error('Rooms require PostgreSQL persistence')
-  // Legacy cleanup belongs to the stopped-app importer, never a live node.
   const resources = deps.resources ?? new ReplayResources(getResources())
   const committer = new RoomCommitter({
         persistence: deps.persistence,
@@ -495,8 +486,6 @@ export async function createWsServer(
     if (operation.kind === 'user') closeUserConnections(operation.subjectId)
     for (const room of [...registry.iter()]) {
       if (!operation.roomIds.includes(room.id)) continue
-      // Release paused-command waiters before entering their queue, then
-      // acknowledge only after all work has drained.
       await committer.retireRoom(room.id)
       await enqueueRoomTask(room, async () => {
         try {

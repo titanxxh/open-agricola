@@ -7,7 +7,6 @@ export const playerPreferences = (player: Pick<PlayerState, 'preferences'> | und
   ...player?.preferences,
 })
 
-/** Validates untrusted input (a command payload or an account request); null when malformed. */
 export const parsePlayerPreferences = (value: unknown): PlayerPreferences | null => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null
   const entries = Object.entries(value)

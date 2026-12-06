@@ -33,7 +33,6 @@ const computeArgsListener: CardListenerRegistration = {
     const targetId = findFirstNonAccumSpaceThisWorkPhase(context.state)
     if (!targetId) return
     if (targetId === MEETING_PLACE_ID) return
-    // takenBy holds one WorkerRef per person on the space, newborns included.
     if ((findActionSpaceById(context.state, targetId)?.takenBy.length ?? 0) !== 1) return
     const space = context.state.actionSpaces.find((s) => s.id === targetId)
     if (!space) return

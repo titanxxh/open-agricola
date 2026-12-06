@@ -21,11 +21,9 @@ const cardImpl = {
     let clayRounds: number[]
 
     if (currentRound % 2 === 0) {
-      // played on even round: food on +2,+6,+10 (even+2); clay on +4,+8,+12
       foodRounds = [currentRound + 2, currentRound + 6, currentRound + 10].filter((r) => r <= 14 && r > currentRound)
       clayRounds = [currentRound + 4, currentRound + 8, currentRound + 12].filter((r) => r <= 14 && r > currentRound)
     } else {
-      // played on odd round: food on +1,+5,+9,+13; clay on +3,+7,+11
       foodRounds = [currentRound + 1, currentRound + 5, currentRound + 9, currentRound + 13].filter((r) => r <= 14 && r > currentRound)
       clayRounds = [currentRound + 3, currentRound + 7, currentRound + 11].filter((r) => r <= 14 && r > currentRound)
     }

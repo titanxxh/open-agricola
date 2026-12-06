@@ -7,8 +7,6 @@ const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach((session) => session.dispose()))
 
 describe('deferred composite ownership through GameSession', () => {
-  // Generic action-definition seam: register a composite on a real board space.
-  // The Session driver must recompute the actor after its children become visible.
   it('gives the first expanded gain to the other player and the next gain to the owner', () => {
     const session = createWorkSession({ configure: (state) => {
       state.players.forEach((player) => { player.resources.wood = 0; player.resources.reed = 0 })

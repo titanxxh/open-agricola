@@ -15,7 +15,6 @@ const readPreferences = async (response: Response): Promise<PlayerPreferences> =
   return preferences
 }
 
-/** Account defaults for seat settings (#2039); each new game copies them when it starts. */
 export function GamePreferencesSettings() {
   const { user, apiFetch } = useAuth()
   const { t } = useLocale()

@@ -1,14 +1,3 @@
-/**
- * Pure code-generation module for workshop → PR integration.
- *
- * Given a workshop card row + upstream file contents, produce the 4-5 files
- * that should be committed to a fork branch:
- *   1. shared/cards/community/{card_id}.ts              — main card file
- *   2. shared/cards/register-all.ts                     — patched from upstream main
- *   3. shared/cards/catalog.generated.ts                — patched from upstream main
- *   4. docs/community_cards.md                          — patched (new row)
- *   5. public/card-art/community/{card_id}.{ext}        — (optional) binary art
- */
 import ts from 'typescript'
 import { isNativeCardSource, LEGACY_CARD_SOURCE_MESSAGE } from '../../shared/custom-code/card-source-admission.ts'
 
@@ -78,11 +67,6 @@ function propertyNameMatches(name: ts.PropertyName, expected: string): boolean {
     && name.text === expected
 }
 
-/**
- * A Workshop draft (ADR 0052) is already the Card Source module its pull
- * request adds: drop translations, which ship as a separate language patch,
- * set the adopted artwork, and add the `_impl` export the registry imports.
- */
 function generateNativeCardSourceFile(
   wcard: WorkshopCardForGen & { card_json?: string },
   ctx: { githubLogin: string; iso: string; artUrl?: string | null },
@@ -106,7 +90,7 @@ function generateNativeCardSourceFile(
   const result = ts.transform(sf, [transformer])
   let body: string
   try {
-    body = ts.createPrinter({ newLine: ts.NewLineKind.LineFeed }).printFile(result.transformed[0]!).trim()
+    body = ts.createPrinter({ newLine: ts.NewLineKind.LineFeed, removeComments: true }).printFile(result.transformed[0]!).trim()
       .replace(/\\u([0-9a-fA-F]{4})/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
   } finally {
     result.dispose()
@@ -130,16 +114,6 @@ export function generateCardSourceFile(
   return generateNativeCardSourceFile(wcard, ctx)
 }
 
-
-// ---------------------------------------------------------------------------
-// C-15: register-all.ts patcher
-// ---------------------------------------------------------------------------
-
-/**
- * Insert a new CUSTOM_* import and ALL_CARD_IMPLS entry into register-all.ts,
- * keeping CUSTOM_* entries sorted alphabetically among themselves. Idempotent:
- * returns the input unchanged if the card is already registered.
- */
 export function patchRegisterAll(
   source: string,
   args: { card_id: string },
@@ -429,10 +403,6 @@ export function patchCatalogGenerated(
   return lines.join('\n')
 }
 
-// ---------------------------------------------------------------------------
-// C-16: community_cards.md patcher
-// ---------------------------------------------------------------------------
-
 export function patchCommunityCardsMarkdown(
   source: string,
   args: {
@@ -452,10 +422,6 @@ export function patchCommunityCardsMarkdown(
   if (idx === -1) throw new Error('community_cards.md markers not found')
   return source.slice(0, idx) + row + '\n' + source.slice(idx)
 }
-
-// ---------------------------------------------------------------------------
-// C-17: generatePrFiles main entry
-// ---------------------------------------------------------------------------
 
 export type PrFile = {
   path: string
@@ -509,9 +475,7 @@ export async function generatePrFiles(args: GenArgs): Promise<PrFile[]> {
       const parsed = JSON.parse(wcard.card_json) as { name?: string }
       if (parsed.name) cardName = parsed.name
     }
-  } catch {
-    /* keep fallback */
-  }
+  } catch {}
 
   const newCommunityMd = patchCommunityCardsMarkdown(upstream_community_md, {
     card_id: wcard.card_id,

@@ -5,8 +5,6 @@ import { ActionFrame, type ActionFrameBand } from './ActionFrame'
 import { ScanText } from './ScanText'
 import { ScanCategory, ScanPortrait } from './ScanFrame'
 
-// The title band gains two turns of the side vines and the text panel loses rows from its middle, so the corner
-// sprouts, the knot and the bottom border keep their size.
 const BANDS: readonly ActionFrameBand[] = [
   [0, 122, 0, 122],
   [86, 122, 122, 157],

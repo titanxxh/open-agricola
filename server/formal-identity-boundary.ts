@@ -11,7 +11,6 @@ function imageBoundary(): string | undefined {
 }
 const marker = imageBoundary()
 
-/** Only the formal image producer supplies this marker. Bind it to the running image and public target configuration. */
 export function formalIdentityPolicy(buildId: string): { identityBoundary?: string } {
   if (!marker || process.env.RELEASE_CHANNEL !== 'stable') return {}
   const match = /^([a-f0-9]{40}) ([a-f0-9]{64})$/.exec(marker)

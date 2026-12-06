@@ -115,8 +115,6 @@ export function LoginPage() {
   const [inviteCode, setInviteCode] = useState('')
   const [registrationSent, setRegistrationSent] = useState(false)
   const [loginNeedsVerification, setLoginNeedsVerification] = useState(false)
-  // A request the server could not answer. While the server is unavailable the router replaces this form with the
-  // maintenance page, so the misleading network error is shown only when the server itself is reachable.
   const reportFailure = async () => {
     if (await checkServerAvailability() !== 'unavailable') setError(t('platform.networkError'))
   }

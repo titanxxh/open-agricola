@@ -8,7 +8,6 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   onBuy: (state, player) => {
-    // Place 1 food on each remaining round space (all remaining rounds up to 14)
     const count = 14 - state.round
     if (count <= 0) return
     return queueFutureMeeplesFlow(state, {

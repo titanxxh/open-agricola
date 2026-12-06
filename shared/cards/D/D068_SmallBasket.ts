@@ -14,7 +14,6 @@ const listener: CardListenerRegistration = {
     if (context.space?.id !== 'reed-bank') return
     const playerCount = context.state.players.length
     if (playerCount >= 4) {
-      // Place reed back on space instead of paying
       return {
         flow: {
           type: 'seq',

@@ -1,7 +1,6 @@
 // @covers client/services/server-availability.ts client/app/MaintenancePage.tsx client/app/PageRouter.tsx client/contexts/AuthContext.tsx client/app/LoginPage.tsx client/app/GameContainerApi.tsx
 import { expect, test, type Page, type WebSocketRoute } from '@playwright/test'
 
-// While the formal backend is down, Caddy answers every API request with this 503 (deploy/Caddyfile.example, #1816).
 const UNAVAILABLE = { status: 503, contentType: 'application/json', body: JSON.stringify({ ok: false, code: 'server_unavailable' }) }
 const TITLE = 'The server is under maintenance or temporarily unavailable'
 const GAME_TEXT = 'The server is under maintenance or temporarily unavailable. The game reconnects automatically when it is back; game progress is not lost.'
@@ -9,13 +8,9 @@ const GAME_TEXT = 'The server is under maintenance or temporarily unavailable. T
 async function englishPage(page: Page) {
   await page.addInitScript(() => { localStorage.setItem('open-agricola-locale-v2', 'en') })
 }
-// Only the API itself: the dev server also serves source modules whose paths contain `/api/`.
 const apiRequest = (url: URL) => url.pathname.startsWith('/api/')
 const serverDown = (page: Page) => page.route(apiRequest, route => route.fulfill(UNAVAILABLE))
 const serverBack = (page: Page) => page.unroute(apiRequest)
-// client/services/server-availability.ts probes again after SERVER_RETRY_MS. Cases that wait for that probe install the
-// page clock and skip most of the interval while the server is still down: a jump fires every due timer at once, and
-// after recovery that would also abort requests in flight. The last seconds pass in real time.
 const SERVER_RETRY_MS = 15_000
 const skipToNextProbe = (page: Page) => page.clock.fastForward(SERVER_RETRY_MS - 2_000)
 
@@ -68,7 +63,6 @@ test('a game that loses an unavailable server keeps its board under the maintena
   }
   const overlay = page.getByTestId('server-maintenance-overlay')
   await expect(overlay.getByRole('alert')).toHaveText(GAME_TEXT)
-  // The last board stays visible underneath and cannot be operated.
   await expect(layout).toBeVisible()
   expect(await layout.evaluate(element => element.closest('[inert]') !== null)).toBe(true)
 
@@ -85,7 +79,6 @@ test('a game whose room cannot be found while the server is unavailable says so 
   await page.clock.install()
   await serverDown(page)
   await page.goto('/?player=p1&transport=ws&room=dev5&devMode=1')
-  // Room discovery fails before any WebSocket opens; the stopped transport cannot retry, so the page reloads on recovery.
   await expect(page.locator('.ws-status-text')).toHaveText(GAME_TEXT)
   await skipToNextProbe(page)
   await serverBack(page)
@@ -95,7 +88,6 @@ test('a game whose room cannot be found while the server is unavailable says so 
 test('a real room link opened during the outage shows the maintenance page and resolves the room when it answers', async ({ page }) => {
   await englishPage(page)
   await serverDown(page)
-  // A real (non-development) room link is resolved by the game context router before the session is known.
   await page.goto(`/?room=${crypto.randomUUID()}`)
   const maintenance = page.getByTestId('server-maintenance')
   await expect(maintenance.getByRole('heading', { name: TITLE })).toBeVisible()

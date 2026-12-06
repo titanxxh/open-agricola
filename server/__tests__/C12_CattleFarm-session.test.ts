@@ -33,7 +33,6 @@ describe('C012_CattleFarm session', () => {
     player.minorPlayed = played ? [CARD_ID] : []
     player.resources.wood = wood
 
-    // Set up pastures
     player.pastures = []
     for (let i = 0; i < pastureCount; i++) {
       player.pastures.push({

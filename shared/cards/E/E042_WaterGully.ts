@@ -19,7 +19,6 @@ const cardImpl = {
 
     if (entries.length === 0) return
 
-    // Queue all entries together grouped by resource type
     const cattleEntries = entries.filter((e) => 'cattle' in e.resources)
     const grainEntries = entries.filter((e) => 'grain' in e.resources)
 

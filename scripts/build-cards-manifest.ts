@@ -1,13 +1,4 @@
 #!/usr/bin/env tsx
-/**
- * Build cards manifest for lazy loading.
- *
- * Scans shared/cards/{A,B,C,D,E,M,major,community}/*.ts, the classic decks in
- * shared/cards/classic/<deck>/*.ts, plus dev/test stubs in shared/cards/__stubs__/*.ts
- * and extracts meta fields from Card Source files.
- *
- * Output: public/cards-manifest.json
- */
 import ts from 'typescript'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -21,7 +12,6 @@ export type CardMeta = {
   name: string
   deck: string
   number: number
-  /** Construction type: which card class/literal produced this entry. */
   type: 'occupation' | 'minor' | 'major' | 'playerAction'
   playerActionCardType?: 'minor' | 'occupation'
   category?: string
@@ -267,11 +257,9 @@ function resolveIdentifierRefs(
   return value
 }
 
-/** Parse all `export const <name>: MajorCardData = {...}` literal vars. */
 function parseMajorCardDataVars(
   sf: ts.SourceFile,
 ): Array<{ varName: string; obj: Record<string, unknown> }> {
-  // Pass 1: collect every typed `MajorCardData` variable's literal object (with spread placeholders).
   type Entry = { varName: string; obj: Record<string, unknown>; spreads: string[] }
   const entries: Entry[] = []
 
@@ -283,7 +271,6 @@ function parseMajorCardDataVars(
       if (!ts.isIdentifier(decl.name)) continue
       if (!decl.type) continue
       const typeText = decl.type.getText()
-      // Accept legacy major literal shapes for manifest fixtures.
       if (typeText !== 'MajorCardData' && typeText !== 'MajorCardDisplay') continue
       if (!decl.initializer || !ts.isObjectLiteralExpression(decl.initializer)) continue
 
@@ -308,7 +295,6 @@ function parseMajorCardDataVars(
     }
   }
 
-  // Pass 2: resolve spreads (lookup earlier entries in same file).
   const byName = new Map<string, Entry>()
   const resolved: Array<{ varName: string; obj: Record<string, unknown> }> = []
   for (const entry of entries) {
@@ -324,13 +310,11 @@ function parseMajorCardDataVars(
   return resolved
 }
 
-/** Parse MajorCardData literal into a CardMeta. */
 function majorEffectObjectToMeta(
   obj: Record<string, unknown>,
 ): CardMeta | null {
   const id = typeof obj.id === 'string' ? obj.id : null
   if (!id) return null
-  // Number: try to extract trailing integer from id (e.g. Major_Fireplace1 -> 1)
   let number = 0
   const m = id.match(/(\d+)$/)
   if (m) number = Number(m[1])
@@ -421,7 +405,6 @@ export function parseCardFile(filePath: string, options: ParseCardFileOptions = 
   const source = fs.readFileSync(filePath, 'utf8')
   const sf = ts.createSourceFile(filePath, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
 
-  // Pass 1: collect module-level string/number constants so we can resolve CARD_ID-style refs.
   const constants = new Map<string, unknown>()
   const constInitializers = collectModuleConstInitializers(sf)
   for (const stmt of sf.statements) {
@@ -439,7 +422,6 @@ export function parseCardFile(filePath: string, options: ParseCardFileOptions = 
 
   const metas: CardMeta[] = []
 
-  // Pattern A: `new <CardClass>({...})` anywhere in the file.
   const visit = (node: ts.Node): void => {
     if (includeCardSources && ts.isCallExpression(node)) {
       const sourceMeta = cardSourceCallToMeta(filePath, node, constInitializers)
@@ -477,13 +459,11 @@ export function parseCardFile(filePath: string, options: ParseCardFileOptions = 
   }
   visit(sf)
 
-  // Pattern B: `export const x: MajorCardData = {...}`
   if (includeMajorLiterals) {
     const majorEffects = parseMajorCardDataVars(sf)
     for (const { obj } of majorEffects) {
       const meta = majorEffectObjectToMeta(obj)
       if (!meta) continue
-      // Skip if we already captured this id via Pattern A (unlikely but defensive).
       if (metas.some((m) => m.id === meta.id)) continue
       metas.push(meta)
     }
@@ -506,7 +486,7 @@ export function buildCardsManifest(cardsRoot: string): CardsManifest {
       const modulePath = path.relative(repoRoot, filePath.replace(/\.ts$/, ''))
       for (const meta of metas) {
         if (!meta.id) continue
-        if (manifest[meta.id]) continue // prefer the first definition we encounter
+        if (manifest[meta.id]) continue
         manifest[meta.id] = {
           meta,
           module: modulePath,
@@ -519,7 +499,6 @@ export function buildCardsManifest(cardsRoot: string): CardsManifest {
   for (const deck of decks) {
     scanDir(path.join(repoRoot, 'shared', 'cards', deck), cardSourcesOnly)
   }
-  // Ported classic cards always ship, so classic faces render wherever a game holds them (ADR 0049).
   const classicRoot = path.join(repoRoot, 'shared', 'cards', 'classic')
   const classicDecks = fs.existsSync(classicRoot)
     ? fs.readdirSync(classicRoot, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort()

@@ -16,8 +16,6 @@ import { getDb } from '../server/db'
 import { handleLinkedIdentities, handleOAuthCallback, handleOAuthLinkComplete, handleOAuthStart } from '../server/oauth/handler'
 import { findIdentity } from '../server/oauth/store'
 
-// Exercise the real UI, handlers, DB and cookie serializer on two HTTPS sites.
-// Only provider authorization/token/profile responses are simulated; no personal accounts or secrets are used.
 for (const provider of ['github', 'google'] as const) {
   for (const sameSite of [false, true]) {
   for (const cancelled of [false, true]) {
@@ -124,7 +122,6 @@ for (const provider of ['github', 'google'] as const) {
         await page.goto(`${appOrigin}/?page=settings`)
         await page.getByRole('button', { name: provider === 'github' ? '绑定 GitHub' : '绑定 Google' }).click()
         if (cancelled) {
-          // The harness stubs only the binding routes, so other settings sections may raise their own alerts.
           await expect(page.getByRole('alert').filter({ hasText: '授权已取消' })).toBeVisible()
           expect(await findIdentity(provider, subject)).toBeNull()
           expect(exchanges).toBe(0)

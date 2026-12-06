@@ -27,7 +27,6 @@ export class PrereleaseLifecycleError extends Error {
   constructor(code: string, status = 409) { super(code); this.code = code; this.status = status }
 }
 
-/** Also acquired by source-revocation triggers: erase and future cleanup cannot pass one another. */
 export async function lockPrereleaseIdentity(db: PostgresDatabase): Promise<void> {
   await db.exec("SELECT pg_advisory_xact_lock(hashtextextended('open-agricola:prerelease-identity',0))")
 }

@@ -1,5 +1,3 @@
-// A miniature Vite entry asks the actual application plugins to emit one production worker.
-// A new process for each entry releases Rolldown's native allocations between the large TypeScript bundles.
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { build } from 'vite'
@@ -8,10 +6,8 @@ const [worker, directory] = process.argv.slice(2)
 if (process.env.RELEASE_CHANNEL !== 'prerelease' || process.env.OA_PREPARED_FRONTEND_WORKERS || !directory ||
     !['card-tests', 'sandbox'].includes(worker)) throw new Error('Expected an independent prerelease worker preparation')
 const entry = 'virtual:prerelease-prepare-worker'
-// Both Workers are self-contained opaque-frame bundles emitted for their host module.
 const input = worker === 'sandbox' ? 'import * as host from "/client/local-sandbox/opaque-worker.ts"; console.log(host)'
   : 'import * as tests from "/client/local-sandbox/card-tests.ts"; console.log(tests)'
-// vite.config.ts selects production data defines using the CLI build argument.
 process.argv.push('build')
 const result = await build({
   publicDir: false,

@@ -11,7 +11,6 @@ const SHEEP_IN_HOUSE = { zones: [{ id: 'house:2-0', zoneType: 'house', animalTyp
 
 type Reaction = { actionId: string; phase: string; sourceCard?: string; space?: string; result?: string }
 
-/** Records every listener phase of `actionId` for the test card's owner. */
 const recordPhases = (actionId: string, reactions: Reaction[]): CardListenerRegistration[] =>
   (['before', 'immediatelyAfter', 'after'] as const).map((phase) => ({
     id: `${CARD}:${actionId}:${phase}`,
@@ -24,7 +23,6 @@ const recordPhases = (actionId: string, reactions: Reaction[]): CardListenerRegi
     },
   }))
 
-/** After Day Laborer, the test card grants `grant`; reorganize phases are recorded. */
 const setupGrant = (grant: ActionFlow, sheep = 1) => {
   const session = createWorkSession({ configure: (state) => {
     const player = state.players[0]!
@@ -54,11 +52,9 @@ const total = (r: SessionResponse) => r.scores?.find((score) => score.playerId =
 
 const HOST = { sourceCard: CARD, space: 'day-laborer' }
 
-/** Asserts the reorganization wait of a granted `reorganize`, then submits it. */
 const reorganizeGrantedSheep = (session: GameSession, reactions: Reaction[], response: SessionResponse, baseline: number | undefined) => {
   expect(response.ok, response.error).toBe(true)
   expect(waiting(response)).toEqual({ kind: 'animal-reorg', playerIndex: 0 })
-  // The host ran its before phase once; the sub-flow leaf does not repeat it.
   expect(reactions).toEqual([{ actionId: 'reorganize', phase: 'before', ...HOST, result: undefined }])
   expect(response.state.players[0]).toMatchObject({ houseAnimals: {} })
   expect(response.state.players[0]!.resources.sheep).toBe(1)
@@ -71,7 +67,6 @@ const reorganizeGrantedSheep = (session: GameSession, reactions: Reaction[], res
 
   expect(submitted.ok, submitted.error).toBe(true)
   expect(waiting(submitted)).toEqual({ kind: 'confirm-next-player', playerIndex: 0 })
-  // Completion reactions run once, after the reorganization, as the host.
   expect(reactions).toEqual([
     { actionId: 'reorganize', phase: 'before', ...HOST, result: undefined },
     { actionId: 'reorganize', phase: 'immediatelyAfter', ...HOST, result: 'ok' },
@@ -158,7 +153,6 @@ describe('an action that hands its animal reorganization to the sub-flow', () =>
 
     expect(enforced.ok, enforced.error).toBe(true)
     expect(waiting(enforced)).toEqual({ kind: 'animal-reorg', playerIndex: 0 })
-    // One sheep cannot breed; the card still requires a final reorganization.
     expect(enforced.state.harvestBreedSummary?.[enforced.state.players[0]!.id]).toEqual({ resources: {}, animalTypes: 0, animalCount: 0 })
     expect(enforced.state.players[0]).toMatchObject({ houseAnimals: { '2-0': 'sheep' }, })
     expect(enforced.state.gameOver).toBe(false)
@@ -167,7 +161,6 @@ describe('an action that hands its animal reorganization to the sub-flow', () =>
     expect(total(enforced)).toBe(baseline)
     const breedBefore = reactions.find((reaction) => reaction.actionId === 'breed')
     expect(breedBefore).toMatchObject({ phase: 'before', sourceCard: 'harvest', result: undefined })
-    // The reorganization is a real sub-flow for a breed host: its own phases stay.
     expect(reactions).toEqual([
       breedBefore,
       { actionId: 'reorganize', phase: 'before', sourceCard: undefined, space: '__subflow:reorganize', result: undefined },

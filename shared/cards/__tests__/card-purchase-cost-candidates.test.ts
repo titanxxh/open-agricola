@@ -92,8 +92,6 @@ describe('card-purchase cost candidate cards', () => {
       listener.phases?.includes('computeCosts') && listener.actions?.includes('improvement'),
     )
 
-  // Closure output order is traversal-defined; compare fees+metadata as a
-  // set of rows instead of a positional array.
   const rowKey = (row: { resources: PaymentResourceMap; meta?: unknown }) =>
     JSON.stringify({
       resources: Object.entries(row.resources)

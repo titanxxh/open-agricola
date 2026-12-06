@@ -28,7 +28,6 @@ const withFakeExtra = (entries: ExtraSowableField[], fn: () => void) => {
 }
 
 afterEach(() => {
-  // safety net: ensure no stale registry leaks between cases
   setActiveCardRegistry(null)
 })
 

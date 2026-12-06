@@ -59,7 +59,6 @@ describe('computeAllBuyableCombinations: bonusChoiceIndex', () => {
 describe('hashSolution dedupe with bonusChoiceIndex', () => {
   it('different choiceIndex produces distinct solutions', () => {
     const player = mkPlayer({ wood: 5, clay: 5 })
-    // Two candidates with same discount shape — must remain distinct via choiceIndex.
     const cost: ComplexCost = {
       fee: { wood: 2 },
       bonuses: [

@@ -8,7 +8,6 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   onBeforeHarvest: (_state, player) => {
-    // Only offer if player has room in house
     if (player.rooms <= familySize(player)) return
     if (player.resources.food < 3) return
 

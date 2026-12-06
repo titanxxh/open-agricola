@@ -55,7 +55,6 @@ describe('C154_TwinResearcher session', () => {
       phase: 'before',
     } as unknown as CardListenerContext))
     expect(result).toBeDefined()
-    // Expect a pay-gain flow (sequence with pay-resources then bonus-vp)
     const flow = result!.flow as Extract<ActionFlow, { type: 'seq' }>
     expect(flow.type).toBe('seq')
     expect(flow.optional).toBe(true)

@@ -11,7 +11,6 @@ const listener: CardListenerRegistration = {
   phases: ['after' as ActionHookPhase],
   actions: ['occupation'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    // Do not trigger for this card itself
     if (context.choice === CARD_ID) return
     return {
       flow: {

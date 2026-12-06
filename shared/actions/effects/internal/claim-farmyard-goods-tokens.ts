@@ -6,7 +6,6 @@ const isPositionList = (value: unknown): value is FarmTilePosition[] =>
   Array.isArray(value) && value.every(position =>
     position && Number.isInteger(position.row) && Number.isInteger(position.col))
 
-/** Removes the source card's claimable Farmyard goods tokens and credits their goods through `receive`. */
 export const claimFarmyardGoodsTokensAction: ActionDefinition = {
   id: 'claim-farmyard-goods-tokens',
   nameKey: 'actions.claim-farmyard-goods-tokens.name',

@@ -182,7 +182,6 @@ export class BugReportFeedbackService {
   }
 
   private async lockFixGraph(issueNumbers: number[]): Promise<ReportRow[]> {
-    // Serialize graph edits; lock every recipient before any report, matching account deletion.
     await this.db.query('SELECT pg_advisory_xact_lock(1673001)')
     const placeholders = issueNumbers.map(() => '?').join(',')
     const reports = await this.db.prepare(`SELECT DISTINCT r.submission_id,r.reporter_user_id,r.github_issue_number,r.recipient_version FROM bug_report_feedback_subjects r
@@ -339,7 +338,6 @@ export class BugReportFeedbackService {
       })()
     } catch (error) {
       if (error instanceof FeedbackError && error.code === 'feedback_operation_not_found') throw error
-      // Keep the operation and its proof committed even if the atomic inbox transaction fails.
       await this.db.prepare(`UPDATE bug_report_feedback_operations SET error='notification_transaction_failed' WHERE operation_id=? AND status='pending'`).run(operationId)
       const pending = await this.db.prepare('SELECT * FROM bug_report_feedback_operations WHERE operation_id=?').get<OperationRow>(operationId)
       if (!pending) throw error

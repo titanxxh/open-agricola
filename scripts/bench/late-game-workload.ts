@@ -23,8 +23,6 @@ const CARD_SETS = [
 ]
 const increment = (counts: Record<string, number>, key: string): void => { counts[key] = (counts[key] ?? 0) + 1 }
 
-// Recorder-only instrumentation, scoped to each session's registry. The fixture
-// contains ordinary cards, never these wrappers or a special rule implementation.
 const observeHooks = (session: GameSession, calls: Record<string, number>): void => session.withCtx(() => {
   const registry = requireActiveCardRegistry('late-game recorder')
   const selected = new Set(CARD_SETS.flatMap(set => [...set.occupations, ...set.minors]))
@@ -124,12 +122,8 @@ const prepareLateGame = (): { session: GameSession; prefixCommands: number } => 
     writeCardExtraData(player, cards.minors[1]!, 'cardFieldStacks', [{ crop: index === 2 ? 'wood' : 'vegetable', remaining: index === 2 ? 3 : 2 }])
     if (index === 2) writeCardExtraData(player, 'B048_ForestStone', 'foodCount', 2)
   }
-  // Explicit preparation is a new undo boundary, not part of the preceding game.
-  // Keep actual log/events/archive, discard the old two-worker command cursor.
   session.loadState(state)
   assertPrepared(session)
-  // Match the consumer's fresh-session restoration boundary, including private
-  // engine frame-id allocation, before capturing the recorded starting point.
   const prepared = serializeSessionSnapshot(session.state, session)
   session.dispose()
   session = new GameSession(rehydrateState(JSON.parse(JSON.stringify(prepared))))
@@ -145,7 +139,6 @@ const selectCommand = (session: GameSession, response: SessionResponse): Command
     if (request.kind === 'feed') return { type: 'choice', actor, value: 'confirm', payload: { selections: [] } }
     if (request.kind === 'animal-reorg') return { type: 'choice', actor, value: 'confirm', payload: { zones: request.zones } }
     if (request.kind === 'choice' || request.kind === 'select-trigger') {
-      // Prefer actual optional effects/payments; stop open-ended repeat menus.
       const options = request.options.filter(option => !('disabled' in option && option.disabled))
       const choice = options.find(option => option.value === '__done__') ??
         options.find(option => option.value !== '__skip__' && !option.value.startsWith('occupation:')) ?? options[0]

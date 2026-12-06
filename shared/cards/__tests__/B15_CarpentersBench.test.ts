@@ -83,8 +83,6 @@ describe('B015_CarpentersBench', () => {
       space: woodSpace,
       actionId: 'collect',
       phase: 'immediatelyAfter',
-      // Actually-collected wood (the reference L42-46 counts wood meeples on space) is
-      // the source of truth for bench cap, not space.gainPerRound.
       result: { type: 'ok', resourcesGained: { wood: 3 } },
       transactionEvents: [woodMoved(3, player.id)],
       actionEvents: [woodMoved(3, player.id)],
@@ -118,8 +116,6 @@ describe('B015_CarpentersBench', () => {
     const listener = findListener('B15-carpenters-bench-after-collect')
     const player = createPlayer()
     const state = createState(player)
-    // Space declares wood:3 per round, but the player only got 1 wood this
-    // particular collect (e.g. due to other accumulations consumed earlier).
     const woodSpace = createSpace('forest', { gainPerRound: { wood: 3 } })
 
     const result = executeCardListener(listener!, {

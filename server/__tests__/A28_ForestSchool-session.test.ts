@@ -117,11 +117,6 @@ describe('A028_ForestSchool session', () => {
   it('A028 payment regression: one-food occupation cost exposes and honours the wood replacement', () => {
     const session = setup(true)
 
-    // D152_Patron triggers `before` on occupation and grants +2 food.
-    // After that hook the player holds {food: 2, wood: 1} and the lessons
-    // cost (1 food) is payable two distinct ways: directly via 1 food, or
-    // via A28 ForestSchool's wood→food trade (1 wood, 0 food). The pay
-    // leaf must surface `prompt.selectPayment` instead of auto-picking.
     let resp = session.takeAction(0, 'lessons')
     expect(resp.ok).toBe(true)
     expect(resp.interaction.stateId).toBe('wait')
@@ -140,7 +135,6 @@ describe('A028_ForestSchool session', () => {
     expect(resp.interaction.stateId === 'wait' ? resp.interaction.request.kind : resp.interaction.stateId).toBe('confirm-next-player')
     expect(workersAvailable(resp.state, resp.state.players[0]!)).toBe(1)
     expect(resp.state.players[0]!.resources.wood).toBe(0)
-    // D152 granted 2 food; A28 trade burned the wood instead of any food.
     expect(resp.state.players[0]!.resources.food).toBe(2)
     expect(resp.state.players[0]!.occupationPlayed).toContain('A123_FrameBuilder')
     expect(resp.state.players[0]!.occupationHand).not.toContain('A123_FrameBuilder')
@@ -148,10 +142,6 @@ describe('A028_ForestSchool session', () => {
   })
 
   it('auto-pays when only one payment solution is affordable', () => {
-    // Strip A28 ForestSchool so the wood→food trade modifier never activates.
-    // Player still receives D152 Patron's +2 food, but the only viable
-    // payment path is direct food — the pay leaf should auto-resolve and
-    // never surface a selectPayment prompt.
     const session = new GameSession(undefined, undefined, { playerCount: 2 })
     stabilizeRandomHands(session.state.players)
     const state = session.getState().state
@@ -171,8 +161,6 @@ describe('A028_ForestSchool session', () => {
     expect(resp.ok).toBe(true)
     expect(resp.interaction.stateId === 'wait' ? resp.interaction.request.kind : resp.interaction.stateId).toBe('confirm-next-player')
     expect(resp.state.players[0]!.resources.wood).toBe(0)
-    // D152 granted 2 food; lessons cost (1 food) was auto-paid without
-    // surfacing a selectPayment prompt — net food: 2 - 1 = 1.
     expect(resp.state.players[0]!.resources.food).toBe(1)
     expect(resp.state.players[0]!.occupationPlayed).toContain('A123_FrameBuilder')
   })

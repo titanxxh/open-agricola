@@ -9,12 +9,9 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   onStartHarvest: (_state, player) => {
-
-    // Count fenced stables: sum of stables inside pastures
     const fencedStables = getFencedStableCount(player)
     if (fencedStables === 0) return
 
-    // 1 fenced stable → sheep; 2 → pig; 3+ → cattle
     if (fencedStables >= 3) return gainLeaf(CARD_ID, { cattle: 1 })
     if (fencedStables === 2) return gainLeaf(CARD_ID, { boar: 1 })
     return gainLeaf(CARD_ID, { sheep: 1 })

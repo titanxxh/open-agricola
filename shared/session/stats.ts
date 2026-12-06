@@ -128,12 +128,6 @@ export const recordDraftPlayed = (
   entry.playedTurn = currentTurn
 }
 
-/**
- * Reserved for future pre-game discard mechanic. The current repo's draft
- * flow does not have a "discard before final pool" step, so this helper has
- * no production call site. Kept here so future work can wire it in once the
- * discard flow lands.
- */
 export const recordDraftDiscarded = (player: PlayerState, cardId: string) => {
   const stats = ensureStats(player)
   if (!stats.draftDiscarded.includes(cardId)) {

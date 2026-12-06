@@ -119,7 +119,6 @@ describe('passing-mechanism: E005_NightLoot complex onBuy', () => {
     state.players[1]!.occupationHand = ['__test_placeholder__']
     state.players[0]!.resources.food = 5
 
-    // 设置仅一个 wood+stone pair 的 accumulation space
     const woodSpace = state.actionSpaces.find((s: ActionSpace) => (s.gainPerRound.wood ?? 0) > 0)
     const stoneSpace = state.actionSpaces.find((s: ActionSpace) => (s.gainPerRound.stone ?? 0) > 0)
     state.actionSpaces.forEach((s: ActionSpace) => {
@@ -137,25 +136,20 @@ describe('passing-mechanism: E005_NightLoot complex onBuy', () => {
     const buyResp = buyMinor(session, 0, action, 'E005_NightLoot')
     expect(buyResp.ok).toBe(true)
 
-    // 卡已传给 P2（passing 核心行为）
     expect(buyResp.state.players[1]!.minorHand).toContain('E005_NightLoot')
     expect(buyResp.state.players[0]!.minorPlayed).not.toContain('E005_NightLoot')
 
     if (!woodSpace || !stoneSpace) return
 
-    // 单一 pair 时 xor 自动 collapse + seq 两个 collect leaf auto-execute
-    // onBuy 在 resolveChoice 内即完成，P0 立即获得 wood + stone
     const buyer = buyResp.state.players[0]!
     expect(buyer.resources.wood).toBeGreaterThanOrEqual(1)
     expect(buyer.resources.stone).toBeGreaterThanOrEqual(1)
 
-    // accumulation space 资源已减少
     const woodSpaceAfter = buyResp.state.actionSpaces.find((s: ActionSpace) => s.id === woodSpace.id)
     const stoneSpaceAfter = buyResp.state.actionSpaces.find((s: ActionSpace) => s.id === stoneSpace.id)
     expect(woodSpaceAfter?.resources.wood).toBeLessThan(3)
     expect(stoneSpaceAfter?.resources.stone).toBeLessThan(2)
 
-    // card.passed event 存在
     const passedEvents = buyResp.state.events.filter((e) => e.type === 'card.passed')
     expect(passedEvents).toHaveLength(1)
     expect(passedEvents[0]).toMatchObject({

@@ -12,10 +12,6 @@ import '../../shared/cards/E/E071_CowPatty'
 import '../../shared/cards/M/M111_NoTillFarming'
 import '../../shared/cards/B/B072_LoveforAgriculture'
 
-/**
- * #1891 Sow amount modifier point: fixed and optional modifiers are settled
- * inside the Sow before anything is placed.
- */
 const SKIMMER = 'E017_SkimmerPlow'
 const TINSMITH = 'B115_TinsmithMaster'
 const COW_PATTY = 'E071_CowPatty'
@@ -120,11 +116,9 @@ describe('#1891 Sow amount modifiers through Session', () => {
         promptParams: { minSelections: 0, maxSelections: 1 },
         request: { selection: { kind: 'farm-position', selectablePositions: [{ row: 0, col: 2 }] } },
       })
-      // Nothing is placed or paid while the bonus is open, and a new crop selection is refused.
       expect(stacksAt(prompt, 0, 2)).toEqual([])
       expect(prompt.state.players[0]!.resources.vegetable).toBe(1)
       expect(sownEvents(prompt)).toEqual([])
-      // Seeds are committed but unpaid, so no anytime action can spend them here.
       expect(prompt.interaction.stateId === 'wait' ? prompt.interaction.anytimeActions : undefined).toEqual([])
       const discard = session.takeAnytimeAction(0, 'discard-goods')
       expect(discard.ok).toBe(false)
@@ -170,7 +164,6 @@ describe('#1891 Sow amount modifiers through Session', () => {
         id: GRANTER,
         modifySowAmount: ({ sourceCard }) => sourceCard === GRANTER ? { delta: 2 } : undefined,
       })
-      // Stand-in for a card that grants one Sow after Forest.
       registry.registerListener({
         id: `${GRANTER}:after-forest`, cardIds: [GRANTER], phases: ['after'], actions: ['place-farmer'], mandatory: true,
         handler: (context) => context.space?.id !== 'forest' ? undefined : {

@@ -32,7 +32,6 @@ describe('E138 counts owned placed farm animals exactly once', () => {
     const session = setup(11, animal, 'pasture')
     const reward = playOccupation(session, CARD)
     expect(reward.ok, reward.error).toBe(true)
-    // This assertion precedes reorg: discarding an over-award cannot make it pass.
     expect(reward.state.players[0]!.resources[animal]).toBe(4)
     expect(reward.interaction.stateId).toBe('wait')
     if (reward.interaction.stateId !== 'wait' || reward.interaction.request.kind !== 'animal-reorg') throw new Error('Expected animal placement')

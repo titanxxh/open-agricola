@@ -17,21 +17,16 @@ import * as audit19Farm from './_helpers/audit/ae-negative-19-farm'
 
 const CARD_ID = 'B038_FutureBuildingSite'
 
-// Default 2-player layout: rooms at (2,0) and (1,0).
-// Locked tiles (adjacent to rooms, but not rooms themselves): (0,0), (1,1), (2,1)
 const DEFAULT_LOCKED: FarmTilePosition[] = [
   { row: 0, col: 0 },
   { row: 1, col: 1 },
   { row: 2, col: 1 },
 ]
 
-// Deterministic setup: fixed seed + explicit non-card placeholder hands so the
-// dealt-hand randomness from `new GameSession()` never leaks into the test.
-// See the equivalent comment in `worker-identity-fg.test.ts` for the rationale.
 const FILLER = '__test_filler__'
 
 const setup = (opts: { withCard?: boolean; locked?: FarmTilePosition[] } = {}) => {
-  const session = new GameSession(/* seed */ 1)
+  const session = new GameSession(1)
   const state = session.getState().state
   state.players = state.players.slice(0, 2)
   state.currentPlayerIndex = 0
@@ -77,10 +72,7 @@ describe('B38 FutureBuildingSite — session', () => {
   })
 
   it('onBuy computes correct locked tiles for default 2-player layout', () => {
-    // Independent setup (does NOT use the file-level setup helper because we want
-    // B38 to be unplayed in hand at the start). Apply the same deterministic
-    // hand-control as the file-level setup.
-    const session = new GameSession(/* seed */ 1)
+    const session = new GameSession(1)
     const state = session.getState().state
     state.players = state.players.slice(0, 2)
     state.currentPlayerIndex = 0
@@ -93,18 +85,11 @@ describe('B38 FutureBuildingSite — session', () => {
     state.players[0]!.minorHand = [CARD_ID]
     session.loadState(state)
 
-    // meeting-place flow: seq[ set-first-player, optional(minor-improvement) ]
-    // After takeAction the engine surfaces the optional metadata choice
-    // (accept-execute / __skip__).
     let resp = session.takeAction(0, 'meeting-place')
     expect(resp.ok).toBe(true)
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
 
-    // Sole choice surfaced: the optional host for `minor-improvement`
-    // (accept-execute / __skip__). Because B38 is the only playable minor in the
-    // player's hand, `minor-improvement.execute` short-circuits the per-card
-    // choice and B38's onBuy runs immediately.
     const acceptMinor = resp.interaction.request.options?.find((o) => o.value !== '__skip__')
     expect(acceptMinor).toBeDefined()
     resp = session.resolveChoice(0, acceptMinor!.value)
@@ -129,7 +114,6 @@ describe('B38 FutureBuildingSite — session', () => {
     let resp = session.takeAction(0, 'farmland')
     expect(resp.ok).toBe(true)
 
-    // Locked tile (0,0) should NOT be in selectable tiles
     const selectableTiles = resp.interaction.request.farm.selectableTiles
     const lockedKeys = new Set(DEFAULT_LOCKED.map(positionKey))
     const selectableKeys = new Set(selectableTiles.map(positionKey))
@@ -137,8 +121,6 @@ describe('B38 FutureBuildingSite — session', () => {
       expect(selectableKeys.has(lk)).toBe(false)
     }
 
-    // Try to directly plow a locked tile — plowAction.resolveChoice returns
-    // fail, which surfaces as ok=false with pending cleared and no field added.
     const fieldsBefore = resp.state.players[0]!.fields.length
     resp = session.commitSelectionChoice(0, { tile: { row: 0, col: 0 } })
     expect(resp.ok).toBe(false)
@@ -151,7 +133,6 @@ describe('B38 FutureBuildingSite — session', () => {
     let resp = session.takeAction(0, 'farmland')
     expect(resp.ok).toBe(true)
 
-    // (0,1) is free and not locked
     const tile = { row: 0, col: 1 }
     const selectableTiles = resp.interaction.request.farm.selectableTiles
     const selectableKeys = new Set(selectableTiles.map(positionKey))
@@ -181,7 +162,6 @@ describe('B38 FutureBuildingSite — session', () => {
     let resp = session.takeAction(0, 'farm-expansion')
     expect(resp.ok).toBe(true)
 
-    // Select stable building (option value is `seq-stables-<n>`)
     if (resp.interaction.stateId === 'wait') {
       const stableOpt = resp.interaction.request.options?.find(
         (o: ActionChoiceOption) => o.labelKey === 'actions.stables.name',
@@ -191,7 +171,6 @@ describe('B38 FutureBuildingSite — session', () => {
       }
     }
 
-    // Locked tiles should not be in selectable tiles for stable
     if (resp.interaction?.farm?.selectableTiles) {
       const selectableKeys = new Set(resp.interaction.request.farm.selectableTiles.map(positionKey))
       for (const lt of DEFAULT_LOCKED) {
@@ -199,9 +178,6 @@ describe('B38 FutureBuildingSite — session', () => {
       }
     }
 
-    // Try building stable on locked tile (0,0) — stablesAction.resolveChoice
-    // returns fail, surfaced as ok=false with pending cleared and no stable
-    // added.
     const stablesBefore = resp.state.players[0]!.stableTiles.length
     resp = session.commitSelectionChoice(0, { stables: [{ row: 0, col: 0 }] })
     expect(resp.ok).toBe(false)
@@ -214,8 +190,6 @@ describe('B38 FutureBuildingSite — session', () => {
     let resp = session.takeAction(0, 'fencing')
     expect(resp.ok).toBe(true)
 
-    // Try to fence tile (0,0) which is locked
-    // Edges around (0,0): H-0-0 (top), H-1-0 (bottom), V-0-0 (left), V-0-1 (right)
     resp = session.commitSelectionChoice(0, {
       edges: ['H-0-0', 'H-1-0', 'V-0-0', 'V-0-1'],
       palisadeEdges: [],
@@ -228,12 +202,6 @@ describe('B38 FutureBuildingSite — session', () => {
     const state = session.getState().state
     const player = state.players[0]!
 
-    // Fill all non-locked tiles except the locked ones.
-    // Grid is 3x5 = 15 tiles.
-    // Rooms: (2,0), (1,0) — 2 tiles
-    // Locked: (0,0), (1,1), (2,1) — 3 tiles
-    // Non-locked free: 15 - 2 - 3 = 10 tiles
-    // Fill them all with fields and stables
     const allTiles = [] as FarmTilePosition[]
     for (let row = 0; row < 3; row++) {
       for (let col = 0; col < 5; col++) {
@@ -247,19 +215,15 @@ describe('B38 FutureBuildingSite — session', () => {
       return !roomKeys.has(key) && !lockedKeys.has(key)
     })
 
-    // Place fields on all non-locked free tiles
     for (const tile of nonLockedFree) {
       player.fields.push({ row: tile.row, col: tile.col, stacks: [] })
     }
 
     session.loadState(state)
 
-    // Now locked tiles should be unlocked — try to plow (0,0)
-    // But (0,0) is a locked tile and all non-locked tiles are used, so it should be available
     let resp = session.takeAction(0, 'fencing')
     expect(resp.ok).toBe(true)
 
-    // Try to fence locked tile (0,0) — should succeed now
     resp = session.commitSelectionChoice(0, {
       edges: ['H-0-0', 'H-1-0', 'V-0-0', 'V-0-1'],
       palisadeEdges: [],
@@ -270,12 +234,9 @@ describe('B38 FutureBuildingSite — session', () => {
   it('scores 3 VP from card vp field', () => {
     const session = setup()
 
-    // The card's vp=3 is automatically counted in the 'cards' scoring category
     const vp = vpForCards(session)
-    // vp includes the 3 from B38, there could be other minor cards with 0 vp
     expect(vp).toBeGreaterThanOrEqual(3)
 
-    // More precisely, check the entry
     const state = session.getState().state
     const scores = session.withCtx(() => computeScores(state))
     const summary = scores.find((s) => s.playerId === state.players[0]!.id)!

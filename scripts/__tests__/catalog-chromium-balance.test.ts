@@ -35,12 +35,10 @@ describe('complete catalog chromium tasks', () => {
     expect(chromiumTasks.map(id => plannedSpecs(root, id))).toEqual(first)
     expect(first.flat().sort()).toEqual(suite)
     expect(chromiumTasks.every(id => taskCommands(root, id)[0].args[0] === 'verify:parallel')).toBe(true)
-    // Longest-first packing keeps the spread below the heaviest single spec file.
     const weights = browserSpecWeights(), values = Object.values(weights).sort((a, b) => a - b)
     const median = values[Math.floor(values.length / 2)]
     const totals = first.map(files => files.reduce((sum, file) => sum + (weights[file] ?? median), 0))
     expect(Math.max(...totals) - Math.min(...totals)).toBeLessThanOrEqual(Math.max(...values))
-    // The table measures the current suite; a stale table would silently unbalance the tasks.
     expect(suite.filter(file => weights[file] === undefined)).toEqual([])
     expect(FULL_TASK_IDS).toEqual([
       'quality', 'fast', 'slow', 'build',

@@ -37,13 +37,6 @@ export const findActionSpaceByWorker = (
     ),
   )
 
-/**
- * Coerce a deserialized or test-fixture `takenBy` into a `WorkerRef[]`.
- *
- * Tests sometimes set `space.takenBy = playerId` for brevity (auto-pinned to
- * worker '1'); this helper keeps that shorthand working when the value is
- * piped through `loadState` / `rehydrateState`.
- */
 export const normalizeTakenBy = (value: unknown): WorkerRef[] => {
   if (!value) return []
   if (Array.isArray(value)) return value as WorkerRef[]
@@ -112,7 +105,6 @@ export const spaceOccupantCount = (s: ActionSpace): number =>
 export const spaceHasPlayer = (s: ActionSpace, playerId: string): boolean =>
   s.takenBy.some(t => t.playerId === playerId)
 
-/** A Guest's ref is marked wherever it is placed or moved, so readers need no lookup to tell it from a family member. */
 export const addWorkerRef = (s: ActionSpace, playerId: string, workerId: string): void => {
   s.takenBy.push(isGuestWorkerId(workerId) ? { playerId, workerId, guest: true } : { playerId, workerId })
 }

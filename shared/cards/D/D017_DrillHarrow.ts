@@ -6,15 +6,6 @@ import type { CardImpl } from '../registry'
 import { isUnconditionalSow } from '../../actions/effects/sow'
 
 const CARD_ID = 'D017_DrillHarrow'
-/**
- * D17 Drill Harrow (Minor Improvement):
- * Each time before you take an unconditional Sow action, you can pay 3 food to plow 1 field.
- *
- * - isListeningTo: before Sow event, only if Sow.isUnconditional
- * - onPlayerBeforeSow: optional seq(pay 3 food, plow)
- * - onPlayerIsDoable: if action == SOW, set isDoable = true
- *   (because even without seeds, you can plow a field which may enable sowing)
- */
 
 const beforeSowListener: CardListenerRegistration = {
   id: 'D17-drill-harrow-before-sow',
@@ -46,7 +37,6 @@ const isDoableListener: CardListenerRegistration = {
     if (context.doable) return
     if (context.actionContext?.skipBeforeTriggers === true) return
     if (!isUnconditionalSow(context.actionContext, context.player)) return
-    // Player can plow to create an empty field, making sow possible
     if (context.player.resources.food < 3) return
     return { doable: true }
   },

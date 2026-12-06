@@ -5,7 +5,6 @@ import type { DraftGameEvent } from '../contract/events'
 import type { MoorSpecialActionPayload } from './special-actions'
 import type { MoorSpecialActionId } from './types'
 
-/** Native trigger facts; never inherited by ordinary child actions. */
 export type MoorActionContext = {
   actionId: MoorSpecialActionId
   payload: MoorSpecialActionPayload
@@ -17,7 +16,6 @@ export type MoorActionContext = {
   terrainCleared?: boolean
 })
 
-/** Captured at base commit, before improvement/onBuy/animal follow-ups. */
 export type MoorCompletionFrame = Omit<Extract<MoorActionContext, { phase: 'after' }>, 'phase'> & {
   terrainEvent?: DraftGameEvent<'farm.terrainChanged'>
   sources: ({

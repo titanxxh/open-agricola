@@ -8,7 +8,6 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   onAfterReap: (_state, player) => {
-    // Check if at least 2 grain were harvested from fields
     const grainFields = _state.harvestReapSummary?.[player.id]?.grainFields ?? 0
     if (grainFields < 2) return
     return {

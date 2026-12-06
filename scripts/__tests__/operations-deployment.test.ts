@@ -1,6 +1,4 @@
 // @covers operations/deploy.mjs operations/prometheus.mjs operations/compose.prod.yml operations/compose.alertmanager.yml operations/prometheus/alerts.yml scripts/observability.mjs
-// The owner entry that ships the operations source to the host is tested in the owner repository; `archive` here
-// reproduces its host side: a git archive with umask 0022, unpacked and deployed under the owner's umask 077.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'

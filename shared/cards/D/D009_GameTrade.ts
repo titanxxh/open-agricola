@@ -7,8 +7,6 @@ const CARD_ID = 'D009_GameTrade'
 const cardImpl = {
   effect: {
   id: CARD_ID,
-  // Cost of 2 sheep is paid at buy time via card cost field.
-  // onBuy grants 1 pig + 1 cattle.
   onBuy: () => gainLeaf(CARD_ID, { boar: 1, cattle: 1 }),
 },
   reaches: [] as readonly string[],

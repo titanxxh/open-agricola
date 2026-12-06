@@ -17,10 +17,6 @@ import { expectCardEffectBeforeHostCollect } from './_helpers/space-use-order'
 const CARD_ID = 'A072_CalciumFertilizers'
 
 describe('A072_CalciumFertilizers session', () => {
-  /**
-   * Setup with A72 already played.
-   * Player has sown fields and quarry spaces have accumulated resources.
-   */
   const setup = (round = 4) => {
     const session = new GameSession(42)
     stabilizeRandomHands(session.state.players)
@@ -32,7 +28,6 @@ describe('A072_CalciumFertilizers session', () => {
     const player = state.players[0]!
     player.minorPlayed.push(CARD_ID)
 
-    // Eastern quarry available from round 4, western quarry from round 2
     const easternQuarry = state.actionSpaces.find((s) => s.id === 'eastern-quarry')
     if (easternQuarry) easternQuarry.resources.stone = 2
 
@@ -47,7 +42,6 @@ describe('A072_CalciumFertilizers session', () => {
     const session = setup()
     const state = session.getState().state
     const player = state.players[0]!
-    // Set up planted grain fields
     player.fields = [
       { row: 0, col: 3, stacks: [{ kind: 'grain', remaining: 2 }] },
       { row: 0, col: 4, stacks: [{ kind: 'grain', remaining: 1 }] },
@@ -58,7 +52,6 @@ describe('A072_CalciumFertilizers session', () => {
     expect(resp.ok).toBe(true)
 
     const p = resp.state.players[0]!
-    // Each grain field should have +1 remaining
     expect(p.fields[0]!.stacks[0]?.remaining ?? 0).toBe(3)
     expect(p.fields[1]!.stacks[0]?.remaining ?? 0).toBe(2)
   })
@@ -214,7 +207,7 @@ describe('A072_CalciumFertilizers session', () => {
     player.fields = [
       { row: 0, col: 3, stacks: [{ kind: 'grain', remaining: 3 }] },
       { row: 0, col: 4, stacks: [{ kind: 'vegetable', remaining: 1 }] },
-      { row: 1, col: 3, stacks: [] }, // empty field — should not be affected
+      { row: 1, col: 3, stacks: [] },
     ]
     session.loadState(state)
 
@@ -222,9 +215,9 @@ describe('A072_CalciumFertilizers session', () => {
     expect(resp.ok).toBe(true)
 
     const p = resp.state.players[0]!
-    expect(p.fields[0]!.stacks[0]?.remaining ?? 0).toBe(4) // grain +1
-    expect(p.fields[1]!.stacks[0]?.remaining ?? 0).toBe(2) // vegetable +1
-    expect(p.fields[2]!.stacks[0]?.remaining ?? 0).toBe(0) // empty stays 0
+    expect(p.fields[0]!.stacks[0]?.remaining ?? 0).toBe(4)
+    expect(p.fields[1]!.stacks[0]?.remaining ?? 0).toBe(2)
+    expect(p.fields[2]!.stacks[0]?.remaining ?? 0).toBe(0)
     expect(p.fields[2]!.stacks[0]?.kind ?? null).toBeNull()
   })
 
@@ -232,7 +225,6 @@ describe('A072_CalciumFertilizers session', () => {
     const session = setup()
     const state = session.getState().state
     const player = state.players[0]!
-    // Only empty fields
     player.fields = [
       { row: 0, col: 3, stacks: [] },
     ]
@@ -243,9 +235,7 @@ describe('A072_CalciumFertilizers session', () => {
     expect(resp.ok).toBe(true)
 
     const p = resp.state.players[0]!
-    // Still gets stone from the quarry
     expect(p.resources.stone).toBeGreaterThan(initialStone)
-    // Empty field unchanged
     expect(p.fields[0]!.stacks[0]?.remaining ?? 0).toBe(0)
     expect(p.fields[0]!.stacks[0]?.kind ?? null).toBeNull()
   })
@@ -259,12 +249,10 @@ describe('A072_CalciumFertilizers session', () => {
     ]
     session.loadState(state)
 
-    // Use farmland instead of quarry
     const resp = session.takeAction(0, 'farmland')
     expect(resp.ok).toBe(true)
 
     const p = resp.state.players[0]!
-    // Field should not have changed from the card effect
     expect(p.fields[0]!.stacks[0]?.remaining ?? 0).toBe(2)
   })
 
@@ -272,7 +260,6 @@ describe('A072_CalciumFertilizers session', () => {
     const session = setup()
     const state = session.getState().state
     const player = state.players[0]!
-    // Remove the card
     player.minorPlayed = player.minorPlayed.filter((id) => id !== CARD_ID)
     player.fields = [
       { row: 0, col: 3, stacks: [{ kind: 'grain', remaining: 2 }] },
@@ -283,7 +270,6 @@ describe('A072_CalciumFertilizers session', () => {
     expect(resp.ok).toBe(true)
 
     const p = resp.state.players[0]!
-    // Field should not have changed
     expect(p.fields[0]!.stacks[0]?.remaining ?? 0).toBe(2)
   })
 
@@ -296,11 +282,9 @@ describe('A072_CalciumFertilizers session', () => {
     state.round = 1
 
     const player = state.players[0]!
-    // Player has fields — should not be able to play A72
     player.fields = [
       { row: 0, col: 3, stacks: [] },
     ]
-    // Ensure ONLY A72 is in hand so the test is deterministic
     player.minorHand = [CARD_ID]
 
     session.loadState(state)
@@ -308,16 +292,12 @@ describe('A072_CalciumFertilizers session', () => {
     const resp = session.takeAction(0, 'meeting-place')
     expect(resp.ok).toBe(true)
 
-    // A72 fails prerequisite (has field tiles), so no minor improvement is offered.
-    // The optional minor-improvement step is auto-skipped, going to confirmNextPlayer.
     if (resp.interaction.stateId === 'wait') {
-      // If a choice is somehow presented, A72 should NOT be in the options
       const a72Option = resp.interaction.request.options?.find(
         (option) => option.value === CARD_ID,
       )
       expect(a72Option).toBeUndefined()
     } else {
-      // Expected: the optional is auto-skipped because A72 is the only card and it fails prerequisite
       expect(resp.interaction.stateId === 'wait' ? resp.interaction.request.kind : resp.interaction.stateId).toBe('confirm-next-player')
     }
   })
@@ -326,7 +306,6 @@ describe('A072_CalciumFertilizers session', () => {
     const session = setup()
     const state = session.getState().state
     const player = state.players[0]!
-    // Mixed: one grain field, one stone-clearing field (kind:'stone', remaining:1)
     player.fields = [
       { row: 0, col: 3, stacks: [{ kind: 'grain', remaining: 2 }] },
       { row: 0, col: 4, stacks: [{ kind: 'stone', remaining: 1 }] },
@@ -337,16 +316,12 @@ describe('A072_CalciumFertilizers session', () => {
     expect(resp.ok).toBe(true)
 
     const p = resp.state.players[0]!
-    // Grain field bumped from 2 → 3
     expect(p.fields[0]!.stacks[0]?.remaining ?? 0).toBe(3)
-    // Stone field stays at 1 (guarded)
     expect(p.fields[1]!.stacks[0]?.kind).toBe('stone')
     expect(p.fields[1]!.stacks[0]?.remaining ?? 0).toBe(1)
   })
 
   it('prerequisite: can buy if player has no fields (prerequisite text check)', () => {
-    // The "No Field Tiles" prerequisite is handled by the prerequisite system.
-    // We verify the prerequisite string is correctly set on the card definition.
     const session = new GameSession(42)
     stabilizeRandomHands(session.state.players)
     const state = session.getState().state
@@ -355,11 +330,9 @@ describe('A072_CalciumFertilizers session', () => {
     state.round = 1
 
     const player = state.players[0]!
-    // Player has NO fields — prerequisite should pass
     player.fields = []
     player.minorPlayed.push(CARD_ID)
 
-    // Give the player quarry resources to verify the card works when played
     const easternQuarry = state.actionSpaces.find((s) => s.id === 'eastern-quarry')
     if (easternQuarry) easternQuarry.resources.stone = 1
     state.round = 4
@@ -372,7 +345,6 @@ describe('A072_CalciumFertilizers session', () => {
 
     const resp = session.takeAction(0, 'eastern-quarry')
     expect(resp.ok).toBe(true)
-    // Card should work — field gets +1
     expect(resp.state.players[0]!.fields[0]!.stacks[0]?.remaining ?? 0).toBe(3)
   })
 })

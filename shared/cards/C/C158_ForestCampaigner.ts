@@ -7,24 +7,10 @@ import { evaluateWithGrantedResources } from '../helpers/reserved-resources'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C158_ForestCampaigner'
-/**
- * C158 Forest Campaigner (Occupation):
- * Before placing a family member, if there are 8 or more wood on all
- * accumulation spaces combined, you receive 1 food.
- *
- * Accumulation spaces are those with gainPerRound containing wood:
- * forest (3 wood/round), grove (2 wood/round), copse (1 wood/round).
- *
- * The check counts wood resources currently sitting on ALL accumulation
- * spaces (any resource type that accumulates, but we count wood specifically
- * across all spaces that have any gainPerRound).
- */
 
-/** Count total wood sitting on all accumulation spaces */
 export const countWoodOnAccumulationSpaces = (state: GameState): number => {
   let totalWood = 0
   for (const space of state.actionSpaces) {
-    // An accumulation space is one that has any positive gainPerRound
     const hasAccumulation = Object.values(space.gainPerRound).some(
       (v) => typeof v === 'number' && v > 0,
     )

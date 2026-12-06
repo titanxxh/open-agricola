@@ -1,7 +1,3 @@
-/**
- * postMessage protocol between the main thread (`LocalGameTransport`) and the
- * local-sandbox engine worker. See wayfinder T1 (#606) for the design notes.
- */
 import type { CardEdition, ClassicAdmissionErrorCode, ClassicPoolShortfall } from '../../shared/contract/card-edition'
 import type { OutcomeRehearsalCommand, OutcomeRehearsalOffer, OutcomeRehearsalUpdate } from '../../shared/contract/protocol/outcome-rehearsal'
 import type { GameSyncPayload } from '../../shared/contract/protocol/game.ts'
@@ -9,19 +5,16 @@ import type { PersistedSessionSnapshot } from '../../shared/session/serializatio
 import type { SyncPayloadMode } from '../../shared/session/sync-payload.ts'
 import type { CustomCardData } from '../../shared/cards/session-card-context.ts'
 
-/** Bumped when a persisted local game can no longer be restored. */
 export const LOCAL_SANDBOX_SCHEMA_VERSION = 1
 
 export type LocalCardInput = {
   cardType: 'minor' | 'occupation'
   cardJson: CustomCardData['cardJson']
-  /** Native Card Source module, loaded inside the worker. Null for data-only cards. */
   source: string | null
   artUrl?: string | null
 }
 
 export type LocalGameConfig = {
-  /** Identifies one Workshop launch; status messages and playtest binding carry it. */
   instanceId?: string
   cards: LocalCardInput[]
   playerCount: number
@@ -42,7 +35,6 @@ export type ViewerSpec = {
   mode: SyncPayloadMode
 }
 
-/** Everything needed to rebuild the worker: timeout recovery and IndexedDB resume share it. */
 export type PersistedLocalGame = {
   schemaVersion: number
   config: LocalGameConfig

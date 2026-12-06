@@ -1,4 +1,3 @@
-// Helpers of ae-negative-51-family-session.test.ts from the negative audit snapshot fafd4f51b.
 import assert from 'node:assert/strict'
 import fs from '../audit-evidence-fs'
 import type { ActionChoiceOption, GameState } from '../../../../shared/contract/types'

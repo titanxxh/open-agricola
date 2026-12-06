@@ -6,14 +6,6 @@ import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'E105_Pioneer'
-/**
- * E105 Pioneer (Occupation):
- * On purchase: XOR choice of 1 building resource (wood/clay/reed/stone) + 1 food.
- * Each time before you use the most recently revealed action space: same XOR choice.
- *
- * "Most recently revealed" = the action space revealed at the start of the current
- * round, i.e., state.roundActionOrder[state.round - 1].
- */
 
 const buildPioneerChoiceFlow = (): ActionFlow => ({
   type: 'xor',
@@ -25,7 +17,6 @@ const buildPioneerChoiceFlow = (): ActionFlow => ({
   ],
 })
 
-/** Get the action space ID most recently revealed this round */
 export const getMostRecentlyRevealedSpaceId = (state: { round: number; roundActionOrder: (string | null)[] }): string | null => {
   if (state.round < 1 || state.round > 14) return null
   return state.roundActionOrder[state.round - 1] ?? null

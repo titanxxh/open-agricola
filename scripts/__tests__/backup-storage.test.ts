@@ -8,9 +8,6 @@ import { expect, it } from 'vitest'
 
 const sourceBuild = 'a'.repeat(40), image = `sha256:${'b'.repeat(64)}`, container = 'c'.repeat(64)
 
-// Real shell, timeout, tar and hashing; native PG/S3 and resident app cgroups have separate tests. A prerelease backup
-// hands each storage-archive step to the owner's archive adapter (BACKUP_ARCHIVE_POLICY); the owner tools test the
-// adapter itself, so here it is a stub that records its arguments and forwards them to the Docker stub.
 function backup(fail = '', stopped = false, duplicate = false, options: {
   deadline?: 'missing' | 'expired'
   adapter?: 'missing' | 'relative' | 'not-executable'
@@ -147,7 +144,6 @@ it('captures online from the running immutable image without stopping or restart
   expect(result.calls.some(call => call.includes('export-online /backup/'))).toBe(true)
   expect(result.calls.some(call => call.includes('--label org.open-agricola.backup.run=fixture-run'))).toBe(true)
   expect(result.calls.some(call => call.includes('app timeout --signal=TERM'))).toBe(true)
-  // Validation shares the host with players and stays single-threaded.
   expect(result.calls.some(call => call.includes('STORAGE_VALIDATION_CONCURRENCY'))).toBe(false)
   expect(result.report).toMatchObject({ environment: 'stable', retentionDays: 30, sourceBuildId: sourceBuild, targetBuildId: sourceBuild,
     archiveSizeBytes: result.archive!.length, archiveSha256: createHash('sha256').update(result.archive!).digest('hex'),
@@ -214,7 +210,6 @@ it('captures an open prerelease source only through the owner archive adapter', 
   expect(steps).toContain(`${result.policyRoot} archive-policy export-online /backup/.pending-fixture-run/capture`)
   expect(steps).toContain(`${result.policyRoot} archive-policy validate /backup/.pending-fixture-run/capture`)
   expect(result.adapterCalls.every(call => call.split('|')[1] === 'fixture-run' && /^\d+$/.test(call.split('|')[2]))).toBe(true)
-  // Every storage-archive step goes through the adapter; the shell starts no tool container of its own.
   expect(result.calls.some(call => call.includes(' run --rm --no-deps '))).toBe(false)
   expect(result.calls.some(call => /^(?:buildx|build|pull|load)\b/.test(call))).toBe(false)
   expect(result.report).toMatchObject({ environment: 'prerelease-test', sourceBuildId: sourceBuild, targetBuildId: sourceBuild, createdAt: result.capturedAt, retentionDays: 7,

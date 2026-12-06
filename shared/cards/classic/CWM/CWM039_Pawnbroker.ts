@@ -11,7 +11,6 @@ const FOOD_PER_POINT = 3
 const pledgeableImprovements = (player: PlayerState) =>
   [...new Set([...player.improvements, ...player.minorPlayed])].flatMap((cardId) => {
     const vp = getPrintedImprovementVp(cardId)
-    // A card that passes itself on by its own text cannot stay in front of the player.
     if (getCardDefinitionById(cardId)?.passesOnFromPlay === true) return []
     return vp > 0 && !isImprovementPledged(player, cardId) ? [{ cardId, vp }] : []
   })
@@ -23,7 +22,6 @@ const pledgeFlow = ({ cardId, vp }: { cardId: string; vp: number }): ActionFlow 
       type: 'leaf',
       actionId: 'special-effect',
       sourceCard: CARD_ID,
-      // The option takes its label from the first leaf of the sequence.
       choiceLabelKey: 'ui.pledgeImprovementOption',
       choiceLabelParams: { card: `{card:${cardId}}`, vp, food: vp * FOOD_PER_POINT },
       params: { kind: 'pledge-improvement', cardId },

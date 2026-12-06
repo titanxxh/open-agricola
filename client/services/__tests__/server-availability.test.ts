@@ -7,7 +7,6 @@ afterEach(() => {
   vi.resetModules()
 })
 
-/** A fetch stub answering the health probe with `health` and this frontend's own build file with `frontend`. */
 function stubFetch(health: () => Promise<Response>, frontend: () => Promise<Response> = async () => new Response('{}')) {
   const fetchMock = vi.fn(async (url: string) => (url.includes('/api/health') ? health() : frontend()))
   vi.stubGlobal('fetch', fetchMock)
@@ -28,7 +27,6 @@ describe('server availability probe', () => {
     const fetchMock = stubFetch(health)
     const { probeServer } = await import('../server-availability')
     await expect(probeServer()).resolves.toBe(expected)
-    // The probe is a plain GET without credentials or custom headers, so no CORS preflight precedes it.
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
     expect(url).toMatch(/\/api\/health$/)
     expect(init).toMatchObject({ credentials: 'omit', cache: 'no-store' })
@@ -53,7 +51,6 @@ describe('server availability probe', () => {
     const recovered = vi.fn()
     availability.onServerRecovered(recovered)
 
-    // Concurrent checks share one probe.
     const [first, second] = await Promise.all([availability.checkServerAvailability(), availability.checkServerAvailability()])
     expect([first, second, availability.getServerAvailability()]).toEqual(['unavailable', 'unavailable', 'unavailable'])
     expect(fetchMock).toHaveBeenCalledTimes(1)
@@ -66,7 +63,6 @@ describe('server availability probe', () => {
     await vi.advanceTimersByTimeAsync(availability.SERVER_RETRY_MS)
     expect(availability.getServerAvailability()).toBe('up')
     expect(recovered).toHaveBeenCalledTimes(1)
-    // Once up, nothing keeps probing.
     await vi.advanceTimersByTimeAsync(availability.SERVER_RETRY_MS * 3)
     expect(fetchMock).toHaveBeenCalledTimes(3)
   })
@@ -78,7 +74,6 @@ describe('server availability probe', () => {
     await availability.checkServerAvailability()
     await availability.retryServerNow()
     expect(fetchMock).toHaveBeenCalledTimes(2)
-    // The replaced retry does not fire on top of the manual one.
     await vi.advanceTimersByTimeAsync(availability.SERVER_RETRY_MS - 1)
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
@@ -89,7 +84,6 @@ describe('server availability probe', () => {
     window.dispatchEvent(new Event('pagehide'))
     await expect(availability.checkServerAvailability()).resolves.toBe('unknown')
     expect(fetchMock).not.toHaveBeenCalled()
-    // A page restored from the back-forward cache probes again.
     window.dispatchEvent(new Event('pageshow'))
     await expect(availability.checkServerAvailability()).resolves.toBe('offline')
   })

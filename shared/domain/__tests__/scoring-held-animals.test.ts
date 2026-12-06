@@ -20,7 +20,6 @@ describe('animals a card holds for scoring only', () => {
     expect(score!.categories.filter((category) => ['sheeps', 'boars'].includes(category.key))
       .map((category) => category.quantity)).toEqual([3, 1])
     expect(JSON.stringify(state)).toBe(before)
-    // Outside scoring the held animals are nobody's animals.
     expect(session.withCtx(() => getAssignedAnimalsByType(player, state))).toMatchObject({ sheep: 1, boar: 0 })
   })
 })

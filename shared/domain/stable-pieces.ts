@@ -3,7 +3,6 @@ import { positionKey } from './farmyard-geometry'
 
 export const getOrdinaryStableCount = (player: Pick<PlayerState, 'stableTiles'>): number => player.stableTiles.length
 
-/** Preserve standing tokens and reuse the first returned token for the next build. */
 export function assignStablePieceIds(player: PlayerState): Record<string, number> {
   const pieces: Record<string, number> = {}
   const used = new Set<number>()

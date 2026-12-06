@@ -8,19 +8,6 @@ import { findTravelingPlayersSpace, TRAVELING_PLAYERS_SPACE_IDS } from '../helpe
 const CARD_ID = 'B155_ArtTeacher'
 const TRAVELING_PLAYERS_FOOD = `${CARD_ID}:traveling-players-food` as const
 
-/**
- * B155 Art Teacher (Occupation, 4+ players).
- *
- * Rule:
- *   - onBuy → gain 1 wood + 1 reed.
- *   - onPlayerComputeCostsOccupation → occupation cost can use food from
- *     the Traveling Players accumulation space.
- *
- * Implementation:
- *   - occupation computeCosts listener provides a card-scoped payment
- *     resource backed by Traveling Players food.
- */
-
 const computeCostsListener: CardListenerRegistration = {
   id: 'B155-art-teacher-compute-costs',
   cardIds: [CARD_ID],

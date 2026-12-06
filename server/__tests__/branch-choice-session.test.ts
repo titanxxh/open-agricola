@@ -51,9 +51,6 @@ describe('completion choice of a leaf selected through an XOR branch', () => {
     expect(response.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'confirm-next-player' } })
     expect(response.ok, response.error).toBe(true)
     expect(response.state.players[0]!.occupationPlayed).toContain(PLAYED)
-    // Listeners read the submitted card, not the branch that offered the action;
-    // Field Merchant's onBuy reward has already completed before this reaction.
-    // Reaction previews also call the handler; every call sees the same choice.
     expect(new Set(seen)).toEqual(new Set([PLAYED]))
     expect(response.state.players[0]!.resources).toMatchObject({ wood: 1, reed: 1, clay: 0, stone: 1 })
   })

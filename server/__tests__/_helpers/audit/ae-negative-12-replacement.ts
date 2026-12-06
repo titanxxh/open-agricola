@@ -1,4 +1,3 @@
-// Helpers of ae-negative-12-replacement-session.test.ts from the negative audit snapshot fafd4f51b.
 import assert from 'node:assert/strict'
 import fs from '../audit-evidence-fs'
 import type { GameSession, SessionResponse } from '../../../game/authoritative-session'
@@ -6,8 +5,6 @@ import type { ActionChoiceOption, GameState } from '../../../../shared/contract/
 import { createWorkSession } from '../session-fixtures'
 import { confirmNext, passPreparationExchanges } from '../negative-rule-audit'
 
-// Design: two-player work sessions, fixed hands before loading, real placement,
-// payment and preparation. Round order is controlled, not claimed opening history.
 export const LAZY = 'A094_LazySowman', ANGLER = 'A095_Angler', ARTISAN = 'A096_TaskArtisan', FRESH = 'A097_Freshman'
 export const MINOR = 'A030_BakingSheet', DEBT = 'A031_DebtSecurity', OCC = 'A114_SeasonalWorker'
 export const sessions: GameSession[] = []

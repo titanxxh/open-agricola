@@ -144,12 +144,9 @@ describe('E123_ResourceHoarder use-top-k (reference full)', () => {
     expect(bonus.optional).toBe(true)
     expect(bonus.sources).toEqual([CARD_ID])
     expect(bonus.choices).toBeDefined()
-    expect(bonus.choices!).toHaveLength(3) // k=0, k=1, k=2
-    // k=0: no discount
+    expect(bonus.choices!).toHaveLength(3)
     expect(bonus.choices![0]!.discount).toEqual({})
-    // k=1: top item (clay)
     expect(bonus.choices![1]!.discount).toEqual({ clay: 1 })
-    // k=2: top 2 (clay + stone)
     expect(bonus.choices![2]!.discount).toEqual({ clay: 1, stone: 1 })
   })
 

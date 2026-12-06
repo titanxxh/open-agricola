@@ -39,7 +39,6 @@ describe('E160_KelpGatherer session', () => {
     setWorkersAtHome(state, opponent, 2)
     opponent.resources.food = 0
 
-    // Ensure fishing has accumulated resources
     const fishing = state.actionSpaces.find((s) => s.id === 'fishing')
     if (fishing) fishing.resources.food = 2
 
@@ -57,15 +56,12 @@ describe('E160_KelpGatherer session', () => {
     let resp = session.takeAction(1, 'fishing')
     expect(resp.ok).toBe(true)
 
-    // Walk through player switches for card effect
     while (resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'confirm-player-switch') {
       resp = confirmPlayerSwitch(session)
     }
 
     const after = session.getState().state
-    // Owner gets 1 vegetable
     expect(after.players[0]!.resources.vegetable).toBe(vegBefore + 1)
-    // Opponent gets fishing food + 1 extra from KelpGatherer
     expect(after.players[1]!.resources.food).toBe(opponentFoodBefore + fishingFood + 1)
     expect(after.players[2]!.resources.food).toBe(0)
     expect(after.players[2]!.resources.vegetable).toBe(0)
@@ -81,7 +77,6 @@ describe('E160_KelpGatherer session', () => {
     expect(resp.ok).toBe(true)
 
     const after = session.getState().state
-    // Owner should NOT get vegetable — scope is 'opponent'
     expect(after.players[0]!.resources.vegetable).toBe(vegBefore)
     expect(after.players[1]!.resources.vegetable).toBe(0)
     expect(after.players[2]!.resources.vegetable).toBe(0)

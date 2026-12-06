@@ -7,10 +7,6 @@ import type { CardImpl } from '../registry'
 
 const CARD_ID = 'D158_BeanCounter'
 
-/**
- * Each time you use an action space on round spaces 1 to 8,
- * place 1 food on this card. When it reaches 3, gain them.
- */
 const listener: CardListenerRegistration = {
   id: 'D158-bean-counter-before-space-use',
   cardIds: [CARD_ID],

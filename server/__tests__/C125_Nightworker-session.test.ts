@@ -29,8 +29,6 @@ describe('C125_Nightworker session — place-farmer flow', () => {
     player.resources.reed = 3
     player.resources.stone = 2
 
-    // Ensure at least one wood-accumulation space is set up unoccupied with
-    // wood resource.
     const woodSpace = state.actionSpaces.find(
       (s: ActionSpace) => (s.gainPerRound.wood ?? 0) > 0,
     )
@@ -92,7 +90,6 @@ describe('C125_Nightworker session — place-farmer flow', () => {
     player.resources.reed = 3
     player.resources.stone = 2
 
-    // Mark every wood space as taken by opponent.
     let anyWood = false
     state.actionSpaces.forEach((s: ActionSpace) => {
       if ((s.gainPerRound.wood ?? 0) > 0) {

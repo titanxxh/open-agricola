@@ -2,10 +2,6 @@ import { expect, it } from 'vitest'
 import { createWorkSession } from './_helpers/session-fixtures'
 import { collectNewPublicEventFeedback, collectUnseenPublicEventFeedback, maxPublicEventSeq } from '../../shared/events/public-event-presentation'
 
-// Generic projection/cue regression, not a card ability change. New two-player
-// work fixture (seed 10 reveals Sheep Market); p2 holds Breed Registry. Legal
-// forest -> sheep/discard -> fishing -> free minor play exposes its earlier
-// hand-zone bookkeeping and renumbers an already consumed fishing occurrence.
 it('does not replay a fishing receipt when a legal card reveal renumbers the viewer stream', () => {
   const session = createWorkSession({ seed: 10, configure: state => {
     state.players[1]!.minorHand = ['D036_BreedRegistry']
@@ -48,8 +44,6 @@ it('does not replay a fishing receipt when a legal card reveal renumbers the vie
     const after = session.buildSyncPayload(response, ['p1'])
     const sameFishing = after.state.events.find(event => event.occurrenceId === fishing.occurrenceId)!
     expect(sameFishing.seq).toBeGreaterThan(fishing.seq)
-    // Old numeric cursor visibly replays this already granted food; occurrence
-    // cursor must not. This assertion preserves the original failure evidence.
     expect(collectNewPublicEventFeedback(after.state.events, maxPublicEventSeq(before.state.events), 'en').resourceAnimations.length).toBeGreaterThan(0)
     const feedback = collectUnseenPublicEventFeedback(after.state.events, cursor, 'en')
     expect(feedback.resourceAnimations).toEqual([])

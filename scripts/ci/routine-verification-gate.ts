@@ -54,7 +54,6 @@ export function assertRoutineGate(input: { sha: string; needs: unknown }) {
   const catalog = text(plan.outputs.catalog_tasks)
   const tasks = catalog === NO_CATALOG_TASKS ? '' : selectedTasks(catalog).join(',')
   const hasPartitions = selected.some(partition => partition.expected !== null)
-  // A full plan also runs the tooling projects (#1952), which only use the unit partitions.
   const hasBrowserPartitions = selected.some(partition => partition.expected !== null && !isUnitPartition(partition.id))
   if (catalog !== NO_CATALOG_TASKS && tasks !== catalog) throw new Error('Verification task selection is empty or noncanonical')
   if (mode === 'full' && !hasPartitions && !tasks) throw new Error('Verification task selection is empty or noncanonical')

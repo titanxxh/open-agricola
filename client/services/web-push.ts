@@ -69,7 +69,6 @@ export async function reconcileWebPushDevice(
     localStorage.setItem(PENDING_UNBIND, JSON.stringify([...new Set([...pendingUnbinds(), binding.deviceId])]))
     localStorage.removeItem(DEVICE)
     if (options.unsubscribe) {
-      // Explicit sign-out tries local unsubscribe even if there is no network.
       const registration = await localPushRegistration('retireSubscription').catch(() => null)
       const subscription = await registration?.pushManager.getSubscription().catch(() => null)
       if (!currentDevice()) await subscription?.unsubscribe().catch(() => false)
@@ -78,7 +77,6 @@ export async function reconcileWebPushDevice(
   await drainWebPushUnbinds()
 }
 
-/** Ignore a session response issued before a different tab changed this browser's device. */
 export function captureWebPushAccountReconciliation(): (userId: string | null) => void {
   const initial = webPushEnabledBuild ? currentDevice()?.deviceId : undefined
   return userId => {
@@ -152,7 +150,6 @@ export async function setWebPushPreference(args: {
   locale: string
 }): Promise<WebPushStatus> {
   const { registration, userId, key, kind, enabled, locale } = args
-  // Subscribe while the browser still has the click's user activation.
   const device = currentDevice()
   if (!device || device.userId !== userId) throw new Error('Notification account changed')
   const subscription = enabled

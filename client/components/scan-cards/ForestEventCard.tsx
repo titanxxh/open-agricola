@@ -5,15 +5,10 @@ import { roundedPath, type FrameCorner } from './framePath'
 import { ScanText } from './ScanText'
 import { ScanCategory, ScanPortrait } from './ScanFrame'
 
-// Bronze-rimmed tiles on white stock: a header with the title plate (on hex stories a taller top tile
-// cut around the hexagon), the art window, and a lower tile around the text panel. Wood is inlaid
-// wherever a tile is wider than its rim. Edges are in face pixels; strokes sit on the printed lines.
 const MID = 117.45
 const SLOPE = Math.tan(Math.PI / 6)
 const SIDE = 1 / Math.cos(Math.PI / 6)
 const KEY = 0.6
-// The hex window's outer edge. The pointed window's foot follows its lower half, and the tiles are cut
-// CUT outside it.
 const HEX = { top: 56.94, bottom: 198.86, waist: 127.7, half: 82.25 }
 const CUT = 3
 const HEADER = { left: 0.89, right: 234.09, top: 0.98, bottom: 53.67 }
@@ -25,7 +20,6 @@ const ART_BLEED = 2.5
 const RIM = 3
 const MEDALLION = { x: 191, y: 154.75, size: 38.5 }
 
-/** Half-width at height y of the hexagon grown by g. */
 const hexHalf = (y: number, g: number) => HEX.half + g * SIDE - Math.abs(y - HEX.waist) * SLOPE
 
 const box = (b: typeof HEADER, d: number, top: number, bottom: number) => roundedPath([
@@ -98,7 +92,6 @@ const lowerTile = (d: number) => {
 const mirrored = (half: readonly FrameCorner[]): FrameCorner[] =>
   [...half, ...[...half].reverse().map(([x, y, r]): FrameCorner => [2 * MID - x, y, r])]
 
-// Plate outlines run half a line outside the printed paper edge.
 const PLATES = {
   title: roundedPath([[6.32, 6.4, 8.95], [228.54, 6.4, 8.95], [228.54, 48.35, 1.3], [6.32, 48.35, 1.3]]),
   hexTitle: roundedPath([
@@ -132,7 +125,6 @@ const PATHS = {
   panel: PLATES.panel,
 }
 
-// Bronze ramp across the bevel: shadowed slope, the wood-brown flat, lit slope.
 const BRONZE = { shade: [42, 39, 37], flat: [118, 86, 52], lit: [190, 170, 128], mottle: 0.12 }
 const ramp = (channel: 0 | 1 | 2) => {
   const { shade, flat, lit } = BRONZE
@@ -140,7 +132,6 @@ const ramp = (channel: 0 | 1 | 2) => {
   return stops.map((c) => (c / 255).toFixed(4)).join(' ')
 }
 
-// The official minor-card sprigs from the meeples sheet, re-toned from gold to bronze by luminance.
 const SPRIGS = [
   { sx: 1401, x: 0, y: 108.75, scale: 0.3775 },
   { sx: 1565, x: 189.25, y: 109.75, scale: 0.3737 },

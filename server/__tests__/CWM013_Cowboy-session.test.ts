@@ -31,10 +31,6 @@ const ARCHWAY = 'D051_Archway'
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach((session) => session.dispose()))
 
-/**
- * A new two-player game in round 12, not a harvest round, with every market revealed and empty.
- * P1 has played Cowboy; both players have two people at home, only rooms and a house pet place.
- */
 function setup(configure?: (state: GameState) => void, current: 0 | 1 = 1) {
   const session = createWorkSession({
     seed: 13,
@@ -79,7 +75,6 @@ const cowboyLogs = (response: SessionResponse) =>
 const cowboyEvents = (response: SessionResponse) =>
   response.state.events.filter((event) => event.sourceCardId === COWBOY)
 
-/** Accepts the server's own animal layout and hands the turn on, leaving every other wait in place. */
 function settle(session: GameSession, initial: SessionResponse) {
   let response = ok(initial)
   for (let step = 0; step < 6 && response.interaction.stateId === 'wait'; step++) {
@@ -91,7 +86,6 @@ function settle(session: GameSession, initial: SessionResponse) {
   return response
 }
 
-/** Cowboy's single animal: the log names the card as a replacement and the gain is exactly one. */
 function expectOneAnimalFromCowboy(response: SessionResponse, animal: Animal) {
   expect(cowboyLogs(response)).toContainEqual(expect.objectContaining({
     key: 'log.cardTriggered',

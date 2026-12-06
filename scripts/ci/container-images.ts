@@ -118,20 +118,9 @@ export function assertExpectedContainerImage(receipt: ContainerImageReceipt, exp
   if (receipt.purpose !== expected.purpose || receipt.sourceSha !== expected.sourceSha || receipt.producerSha !== expected.producerSha) throw new Error('Imported image differs from the fixed source or policy')
 }
 
-/**
- * Public files an image and its consumers must share with protected main: the image workflow and receipt code, the
- * intake limits, the production Compose file and the backup scripts the host runs from the deployed checkout. The
- * owner's release and host tools are no longer in this repository (#1978); their binding to the producer is the
- * owner repository's producer checkout and contract tests (#1964 item 3).
- */
 const TRUSTED_PRODUCER_PATHS = [CONTAINER_IMAGE_WORKFLOW, ':(glob)scripts/ci/container-images*.ts', 'scripts/image-intake.ts', 'docker-compose.prod.yml',
   'scripts/backup-storage.sh', 'scripts/backup-process.sh', 'scripts/backup-files.mjs']
 
-/**
- * `ownerPolicy` is the owner checkout's policy commit, which host owner-tools also run. Its own trusted-policy image
- * stays importable after main changes the verification configuration or image tooling; it must still be reachable
- * from protected main. Every other producer must remain compatible with current main.
- */
 function trustedProducer(cwd: string, producer: string, ownerPolicy?: string): { repositoryId: number; main: string } {
   fullSha(producer)
   const repository = record(github(RELEASE_REPOSITORY, '')), main = mainCommit(RELEASE_REPOSITORY)
@@ -206,8 +195,6 @@ export function verifyContainerImageBuild({ cwd, runId, runAttempt, artifactId, 
     const receipt = parseContainerImageReceipt(JSON.parse(execFileSync('unzip', ['-p', path, CONTAINER_IMAGE_RECEIPT_FILE],
       { encoding: 'utf8', maxBuffer: 128 * 1024, timeout: 5000 })))
     if (receipt.repositoryId !== authority.repositoryId || receipt.producerSha !== producer || receipt.build.runId !== runId || receipt.build.runAttempt !== runAttempt) throw new Error('Image receipt differs from its native GitHub provenance')
-    // Only the owner policy's own trusted-policy image skips current-main compatibility; containerImageVerification
-    // rechecks every other purpose against current main.
     const verification = containerImageVerification({ cwd, purpose: receipt.purpose, sourceSha: receipt.sourceSha, producerSha: producer, ownerPolicy })
     if (JSON.stringify(verification) !== JSON.stringify(receipt.verification)) throw new Error('Image verification is incomplete, stale or incompatible')
     return { ...receipt, [verifiedImage]: true }

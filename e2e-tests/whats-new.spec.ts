@@ -31,7 +31,6 @@ function publish(testInfo: TestInfo, latest: number) {
   execFileSync(process.execPath, ['scripts/update-whats-new.ts', '--local', path, communityDirectory()])
 }
 
-/** Header buttons may sit below the fold on phones; only horizontal overflow is a layout fault. */
 async function expectHorizontallyWithin(page: Page, locator: Locator) {
   const bounds = await locator.boundingBox()
   const viewport = page.viewportSize()
@@ -64,7 +63,6 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
       const read = page.getByRole('button', { name: "What's new", exact: true })
       await expect(unread).toBeVisible()
       await expect(unread.locator('.whats-new-button__dot')).toBeVisible()
-      // The login card slides in; two boxes read during the slide come from different frames.
       await animationsSettled(page)
       const feishu = await page.getByRole('button', { name: 'Feishu player group', exact: true }).boundingBox()
       const own = await unread.boundingBox()

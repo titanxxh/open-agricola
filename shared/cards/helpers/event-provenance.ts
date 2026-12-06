@@ -86,7 +86,6 @@ export const sumActionSpaceMovedToPlayer = (
     event.from.kind === 'actionSpace',
   )
 
-/** The pile and goods transferred by this collect, even when the action is hosted elsewhere. */
 export const getAccumulationCollection = (context: CardListenerContext) => {
   const actorId = (context.triggerPlayer ?? context.player).id
   const events = context.ownActionEvents ?? context.actionEvents ?? context.transactionEvents
@@ -99,9 +98,6 @@ export const getAccumulationCollection = (context: CardListenerContext) => {
   return undefined
 }
 
-/** Count an acquisition at its emitting host, not again in a parent's aggregate receipt.
- * Older retained activations have only the original action/transaction receipt.
- */
 export const hasActionSpaceAcquisition = (
   context: CardListenerContext,
   resources: readonly (keyof Resource)[],

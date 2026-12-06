@@ -32,7 +32,6 @@ const cardImpl = {
       }
     }
 
-    // Both available — player chooses
     return {
       type: 'xor' as const,
       optional: true,

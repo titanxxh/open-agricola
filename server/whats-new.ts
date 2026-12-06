@@ -4,7 +4,6 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { corsHeaders } from './http-origin'
 import { parseWhatsNew, WHATS_NEW_FILENAME, WHATS_NEW_MAX_BYTES, WHATS_NEW_RELEASE_LIMIT } from '../shared/contract/whats-new'
 
-/** Serves the newest host-maintained release notes; edits apply on the next request. */
 export function createWhatsNewHandler(directory = process.env.COMMUNITY_DATA_DIR ?? 'data/community') {
   return async (req: IncomingMessage, res: ServerResponse): Promise<boolean> => {
     if (new URL(req.url ?? '/', 'http://localhost').pathname !== '/api/whats-new') return false

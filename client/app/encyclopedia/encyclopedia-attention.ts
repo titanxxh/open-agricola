@@ -4,11 +4,6 @@ import { draftSeatProgress } from '../../../shared/projections/draft-progress'
 import { interactionFocusRequestKey } from '../interaction-focus'
 import { computeParentSelectionViewModel } from '../parents/ParentSelectionOverlay'
 
-/**
- * Identity of the input window the local player can act in, or null while they
- * cannot. Built only from the projected interaction and setup progress, so it
- * never decides what a command would be allowed to do.
- */
 export function encyclopediaAttentionWindow({ state, interaction, playerId }: {
   state: GameState
   interaction: ClientInteractionState
@@ -37,7 +32,6 @@ export type EncyclopediaAttention = { window: string | null; pending: boolean }
 export const initialEncyclopediaAttention = (window: string | null): EncyclopediaAttention =>
   ({ window, pending: false })
 
-/** The window present when the panel opens is the baseline; only a later new window asks for attention. */
 export function nextEncyclopediaAttention(previous: EncyclopediaAttention, window: string | null): EncyclopediaAttention {
   if (window === previous.window) return previous
   return { window, pending: window !== null }

@@ -18,10 +18,8 @@ const virtualId = `\0${virtualEntry}`
 
 type WorkerFeatures = {
   assets: boolean
-  /** This build's content-addressed files with their SHA-256 and background warm set; omitted to leave them to the HTTP cache. */
   appShell?: Readonly<{ digests: Readonly<Record<string, string>>; warm: readonly string[] }>
   roomOffline: boolean
-  /** Site-relative URL of the brand icon that notifications display. */
   notificationIcon: string
   emergencyTakeover: boolean
 }
@@ -42,7 +40,6 @@ function roomOfflineCopy(locale: 'en' | 'zh') {
   return { message: message('ui.roomOfflineMessage'), retry: message('platform.retry') }
 }
 
-/** The bundled brand logo, which the app already loads, as the notification icon. */
 export function notificationIcon(bundle: Rolldown.OutputBundle, base: string): string {
   const logo = Object.values(bundle).find(output => output.type === 'asset'
     && output.originalFileNames.some(name => name.split(path.sep).join('/').endsWith('client/assets/brand-logo.png')))
@@ -57,7 +54,6 @@ export function serviceWorkerPlugin(config: PublicAssetConfig): Plugin {
     apply: 'build',
     enforce: 'post',
     configResolved: resolved => { base = resolved.base },
-    // The Worker lists the finished bundle's hashed files, so it is built after every plugin has rewritten them.
     generateBundle: { order: 'post', async handler(_options, bundle) {
       const source = await buildServiceWorker(config, {
         assets: PUBLIC_ASSET_CACHE_ENABLED,
@@ -75,12 +71,6 @@ export function serviceWorkerPlugin(config: PublicAssetConfig): Plugin {
 
 const sha256 = (bytes: string | Uint8Array) => createHash('sha256').update(bytes).digest('hex')
 
-/**
- * Bundled `assets/*` files carry a content hash in their names, and so do the published language packs and the
- * cards manifest copied from `public/`. Unhashed public files (`i18n/manifest.json`, `cards-manifest.json`) are
- * left out because their bytes change under the same name.
- */
-/** The chunk whose entry module is `entry`, with every chunk and stylesheet it loads, as site-relative paths. */
 export function screenFiles(bundle: Rolldown.OutputBundle, entry: string): string[] {
   const chunks = new Map<string, Rolldown.OutputChunk>()
   for (const output of Object.values(bundle)) if (output.type === 'chunk') chunks.set(output.fileName, output)
@@ -111,7 +101,6 @@ export function appShellDigests(bundle: Rolldown.OutputBundle, publicDir: string
   for (const name of readdirSync(publicDir)) {
     if (/^cards-manifest\.[a-f0-9]{64}\.json$/.test(name)) add(name)
   }
-  // The encyclopedia's catalog and search files are content-named too; its manifest names the current pair.
   const encyclopedia = path.join(publicDir, 'card-encyclopedia/manifest.json')
   if (existsSync(encyclopedia)) {
     const manifest: unknown = JSON.parse(readFileSync(encyclopedia, 'utf8'))
@@ -126,7 +115,6 @@ export function appShellDigests(bundle: Rolldown.OutputBundle, publicDir: string
 
 export async function buildServiceWorker(config: AssetWorkerConfig, features: WorkerFeatures) {
   if (features.assets && !config.digests) throw new Error('The Pages asset Worker requires verified public asset digests')
-  // The app and Worker can share source files, but an installed Worker must not load app chunks.
   const result = await build({
     root,
     configFile: false,

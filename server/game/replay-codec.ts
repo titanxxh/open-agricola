@@ -14,8 +14,6 @@ export type EncodedReplayFrame = {
   frameHash: string
 }
 
-// Cache records, not growing history arrays: retained encodings then scale with
-// live record content instead of duplicating every historical array prefix.
 const canonicalHistoryRecords = new WeakMap<object, string>()
 
 const canonical = (value: unknown, inArray: boolean): string | undefined => {
@@ -64,8 +62,6 @@ const buildDelta = (
 ): void => {
   if (Object.is(before, after)) return
   if (Array.isArray(before) && Array.isArray(after)) {
-    // The newest log entries are at the front. Undo removes that prefix.
-    // Compare the whole suffix because older frames need not share references.
     if (path === '/log' && before.length !== after.length) {
       const [shorter, longer] = before.length < after.length ? [before, after] : [after, before]
       const offset = longer.length - shorter.length
@@ -121,13 +117,7 @@ export const createReplayDelta = (
 }
 
 export type ReplayDeltaApplication = {
-  /**
-   * The caller hands over both `frame` and the operation values: they are
-   * mutated or adopted instead of copied. Only for single-pass sequential
-   * readers that discard the previous frame, such as storage validation.
-   */
   inPlace?: boolean
-  /** The result shares unchanged parts with `frame`, so both must stay unmodified. */
   shared?: boolean
 }
 

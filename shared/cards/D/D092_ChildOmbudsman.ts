@@ -11,17 +11,6 @@ const CARD_ID = 'D092_ChildOmbudsman'
 const effectiveRooms = (player: PlayerState) =>
   player.rooms + getExtraRoomCapacity(player)
 
-/**
- * D92 Child Ombudsman — From round 5 on, after each place-farmer action,
- * if the player still has free room, offer an optional SEQ that:
- *   1. Records 2 negative VP (via special-effect leaf into cardStates)
- *   2. Performs a free family-growth action
- *
- * Mutation flow rule: the negativeScore counter MUST be incremented via the
- * `special-effect` leaf so the engine sees the mutation only when the player
- * accepts the optional SEQ. Direct writeCardExtraData inside the listener
- * handler would mis-fire on declined SEQ.
- */
 const afterPlaceFarmerListener: CardListenerRegistration = {
   id: 'D92-after-place-farmer',
   cardIds: [CARD_ID],

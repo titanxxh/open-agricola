@@ -8,7 +8,6 @@ const CARD_ID = 'CWM017_Engineer'
 const cardImpl = {
   listeners: [
     {
-      // The first food arrives before the improvement menu, so it can pay for the purchase.
       id: CARD_ID + '-before-improvement',
       cardIds: [CARD_ID],
       actions: ['improvement'],
@@ -27,7 +26,6 @@ const cardImpl = {
       },
     },
     {
-      // The second food depends on the chosen improvement, so it waits for that improvement's payment.
       id: CARD_ID + '-before-stone-payment',
       cardIds: [CARD_ID],
       actions: ['pay'],

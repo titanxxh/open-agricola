@@ -289,7 +289,6 @@ describe('person-use completion', () => {
     expect(source(response)).not.toBe(BROTHERS)
     expect(workersAvailable(response.state, response.state.players[0]!)).toBe(0)
     expect(response.state.players[0]!.resources.food).toBe(3)
-    // Canal Boatman cannot spend another person; its optional flow is unavailable.
     expect(response.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'confirm-next-player' } })
     response = ok(session.undoAction())
     expect(workersAvailable(response.state, response.state.players[0]!)).toBe(1)

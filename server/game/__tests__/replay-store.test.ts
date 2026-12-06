@@ -294,7 +294,6 @@ describe('ReplayStore', () => {
 
   it('stops expanding a segment as soon as its frames exceed the size bound', async () => {
     await corruptStepOne()
-    // Step 1 is corrupt, so reaching it would report an integrity failure instead.
     expect(await store.segment('room-1', 0, { maxStepBytes: 1 })).toEqual({
       ok: false,
       code: 'replay_segment_unavailable',
@@ -327,8 +326,6 @@ describe('ReplayStore', () => {
           ...statement,
           all: async (...values: unknown[]) => {
             const rows = await statement.all(...values)
-            // Frame 0 decodes synchronously after the participant query; the
-            // abort lands before the store's next turn reaches frame 1.
             if (sql.includes('game_result_players')) setImmediate(() => controller.abort())
             return rows
           },

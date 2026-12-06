@@ -4,7 +4,6 @@ import { reconcileOrdinaryHousePet } from './animal-zones'
 import { commitFarmOperation, commitFirstAvailableRoom } from './farm-operations'
 import { positionKey } from './farmyard-geometry'
 
-/** Commit room geometry and its ordinary pet assignment before trailing rules run. */
 export function commitRoomConstruction(
   state: GameState,
   player: PlayerState,
@@ -28,7 +27,6 @@ export function commitFirstAvailableRoomConstruction(
   return receipt
 }
 
-/** Return rooms to the supply; an animal kept in a returned room moves into a free remaining room. */
 export function commitRoomRemoval(
   state: GameState,
   player: PlayerState,

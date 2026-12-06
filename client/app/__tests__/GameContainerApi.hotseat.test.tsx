@@ -39,7 +39,6 @@ const workPayload = (): GameSyncPayload => {
   }
 }
 
-// Mock only the socket boundary; the container, transport, sync and farm UI are real.
 class GameSocket {
   static readonly OPEN = 1
   static latest: GameSocket
@@ -420,7 +419,6 @@ describe('hotseat public farm browsing', () => {
     if (!candidate || !unavailable) throw new Error('Expected public major supply')
     payload.interaction.promptKey = 'ui.interactionChooseImprovement'
     payload.interaction.request.options = [{ value: candidate, labelKey: 'Private improvement' }]
-    // Projection keys combine card type and id; this fixture does not parse choice values.
     payload.cardAvailability = {
       [['major', candidate].join(':')]: true,
       [['major', unavailable].join(':')]: false,
@@ -667,7 +665,6 @@ describe('hotseat public farm browsing', () => {
     expect(await screen.findByRole('button', { name: "I'm Bob — continue" })).toBeVisible()
     expect(container.querySelector('.farm-grid')).not.toBeInTheDocument()
     expect(container.querySelector('[data-hand-anchor]')).not.toBeInTheDocument()
-    // Bob did not confirm: returning to Alice must still require a fresh handoff.
     act(() => GameSocket.snapshot(choicePayload(0)))
     await confirmAlice(user)
     act(() => GameSocket.snapshot(choicePayload(1)))
@@ -752,7 +749,6 @@ describe('consensual game end placement', () => {
 })
 
 describe('hotseat during a server outage (#1816)', () => {
-  // Health and room discovery answer Caddy's 503 while `down`; reconnects then keep failing before any socket opens.
   const outage = () => {
     const server = { down: false }
     vi.stubGlobal('fetch', vi.fn(async (url: string | URL) => {
@@ -780,7 +776,6 @@ describe('hotseat during a server outage (#1816)', () => {
       server.down = true
       act(() => GameSocket.latest.close())
       await screen.findByText(maintenanceText, {}, { timeout: 5000 })
-      // The status card replaces the handoff: no farm, no hand and no overlay over a board that holds every hand.
       expect(container.querySelector('.farm-grid')).not.toBeInTheDocument()
       expect(container.querySelector('[data-hand-anchor]')).not.toBeInTheDocument()
       expect(screen.queryByTestId('server-maintenance-overlay')).not.toBeInTheDocument()

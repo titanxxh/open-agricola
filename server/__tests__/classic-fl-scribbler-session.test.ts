@@ -112,7 +112,6 @@ describe('CFL052 Scribbler', () => {
     expect(nextRound.state.round).toBe(2)
     expect(stored(nextRound)).toBe(0)
 
-    // The same committed use no longer counts in the next work phase.
     for (const space of ['forest', 'clay-pit', 'reed-bank', 'fishing', 'grain-seeds', 'grove']) {
       confirmTurns(session, session.takeAction(session.state.currentPlayerIndex, space))
     }

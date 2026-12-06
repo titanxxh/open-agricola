@@ -181,11 +181,9 @@ describe('improvement logging', () => {
     player.minorHand = ['A053_Claypipe']
     player.occupationPlayed = ['E130_Overachiever']
 
-    // Without sourceCard, cannot afford (clay = 0, Claypipe costs 1 clay)
     const resultWithout = playImprovement(state, player, 'minor:A053_Claypipe', 'any')
     expect(resultWithout.type).toBe('fail')
 
-    // With sourceCard = E130_Overachiever, discount applies
     const result = playImprovement(state, player, 'minor:A053_Claypipe', 'any', undefined, 'E130_Overachiever')
     expect(result.type).toBe('ok')
     expect(player.minorPlayed).toContain('A053_Claypipe')

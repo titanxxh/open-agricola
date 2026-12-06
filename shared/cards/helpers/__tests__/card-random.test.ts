@@ -29,7 +29,6 @@ describe('rollAndCacheCardPick', () => {
     expect(candidates).toContain(pick1)
     expect(state.rngTick).toBe(1)
 
-    // Subsequent call with same key returns cached value, does NOT advance tick
     const pick2 = rollAndCacheCardPick(state, player, 'CARD', 'k', candidates)
     expect(pick2).toBe(pick1)
     expect(state.rngTick).toBe(1)

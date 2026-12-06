@@ -8,7 +8,6 @@ export type AssetTakedown = { hash: string; reason: ErasureEntry['reason']; remo
 export type ErasureBatch = { version: 1; entries: ErasureEntry[]; assetTakedowns: AssetTakedown[] }
 const KEY = 'erasure/ledger.json'
 
-/** Independent of PostgreSQL backups. Never restored or collected with app data. */
 export class ErasureLedger {
   private readonly objects: S3ObjectStore
   constructor(objects: S3ObjectStore) { this.objects = objects }
@@ -16,8 +15,6 @@ export class ErasureLedger {
   private decode(raw: Buffer): ErasureBatch[] {
     const ledger: unknown = JSON.parse(raw.toString('utf8'))
     if (!ledger || typeof ledger !== 'object' || !('version' in ledger) || ledger.version !== 1 || !('batches' in ledger) || !Array.isArray(ledger.batches)) throw new Error('Invalid independent erasure ledger')
-    // Full domain validation occurs before applying the ledger. Resource reads
-    // also fail closed if its minimal deny-list structure has been damaged.
     for (const batch of ledger.batches) {
       if (!batch || batch.version !== 1 || !Array.isArray(batch.entries) || !Array.isArray(batch.assetTakedowns)
         || batch.assetTakedowns.some((rule: AssetTakedown) => !rule || !/^[a-f0-9]{64}$/.test(rule.hash))) throw new Error('Invalid independent erasure ledger')

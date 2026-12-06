@@ -23,7 +23,6 @@ describe('C064_CornSchnappsDistillery session', () => {
     player.resources.clay = 2
     player.resources.grain = 3
     player.resources.food = 0
-    // Directly place card
     player.minorPlayed.push('C064_CornSchnappsDistillery')
     session.loadState(state)
     return session

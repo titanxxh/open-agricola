@@ -23,7 +23,6 @@ describe('A111_WallBuilder session', () => {
 
     const player = state.players[0]!
     player.occupationPlayed.push(CARD_ID)
-    // Enough for a wood room (5 wood + 2 reed).
     player.resources = { ...player.resources, wood: 10, reed: 3, clay: 0, stone: 0 }
     player.houseType = 'wood'
 
@@ -36,7 +35,6 @@ describe('A111_WallBuilder session', () => {
 
     let resp = session.takeAction(0, 'farm-expansion')
     expect(resp.ok).toBe(true)
-    // farm-expansion OR between construct & stables with both resources present.
     if (resp.interaction.stateId === 'wait') {
       const constructOption = resp.interaction.request.options?.find(
         (o) => o.labelKey === 'actions.construct.name',

@@ -20,7 +20,6 @@ export type CardListenerContext = ActionExecutionContext & {
   phase: ActionHookPhase
   transactionEvents: readonly (GameEvent | DraftGameEvent)[]
   actionEvents?: readonly (GameEvent | DraftGameEvent)[]
-  /** This host's own committed events, excluding continuation descendants. Absent in older cursors. */
   ownActionEvents?: readonly (GameEvent | DraftGameEvent)[]
   eventQuery: EventQuery
   result?: ActionExecutionResult
@@ -73,40 +72,22 @@ export type CardListenerRegistration = ({
   events?: never
 }) & {
   id: string
-  /** Previous activation IDs still referenced by retained native Session cursors. */
   previousIds?: readonly string[]
   cardIds?: string[]
   phases: ActionHookPhase[]
   scope?: CardListenerScope
   zones?: CardListenerZone[]
   mandatory?: boolean
-  /** Space listeners that require placing a new worker. */
   requiresNewPlacement?: true
   preScoring?: boolean | 'only'
   allowAnytimeReentry?: boolean
-  /**
-   * This anytime entry is a complete replacement for the owner's current
-   * turn opportunity. Turn replacements are only offered from an idle work
-   * phase and advance normal turn rotation after their flow completes.
-   */
   replacesTurn?: boolean
   monotoneFenceCost?: boolean
   blockedAnytimeInteractionKinds?: readonly InteractionRequest['kind'][]
-  /**
-   * Card-purchase cost candidate transform (Candidate Closure, ADR 0004).
-   * Receives one Cost Candidate and returns the derived candidate(s), or
-   * null when not applicable. The closure engine handles traversal, dedupe
-   * and per-card use limits — declaration order never matters.
-   */
   deriveCardCostCandidate?: (
     context: CardListenerContext,
     candidate: CardCostCandidate,
   ) => CardCostCandidate | readonly CardCostCandidate[] | null
-  /**
-   * Mandatory Saturation flag for `deriveCardCostCandidate` (the reference "costs
-   * less" semantics): candidates this transform still applies to are not
-   * shown to the player; only saturated candidates surface.
-   */
   cardCostCandidateMandatory?: boolean
   handler?: (context: CardListenerContext) => ActionHookResult | void
 }
@@ -120,11 +101,6 @@ export type CardListenerInvocation =
       candidate: CardCostCandidate
     }
 
-/**
- * Wraps every card-listener invocation (handler and cost-candidate transform).
- * Production leaves this unset so listeners run directly; test setups install a
- * purity guard here to prove listeners only read authoritative state.
- */
 export type CardListenerInvocationInterceptor = <T>(
   invocation: CardListenerInvocation,
   invoke: (context: CardListenerContext) => T,
@@ -456,7 +432,6 @@ export const executeCardListener = (
     { kind: 'handler', registration, context: listenerContext },
     (invocationContext) => handler(invocationContext),
   )
-  // Every card, community and Workshop ones included, returns native results (ADR 0052).
   return result ?? undefined
 }
 
@@ -528,16 +503,6 @@ export const getListenerById = (listenerId: string): CardListenerRegistration | 
     ?? listeners.find(listener => listener.previousIds?.includes(listenerId))
 }
 
-/**
- * Run `computeChoiceCandidates` phase listeners for a given action and merge
- * their `extraOptions`. This is a generic extension point for action handlers
- * that build their own choice list via `execute()` (i.e. without the
- * engine-managed `getBaseChoiceOptions` opt-in flow): the handler can call
- * this helper to let cards inject extra candidates.
- *
- * Used by minor-improvement.execute so cards like D131 CraftsmanshipPromoter
- * can inject bottom-row major candidates into the minor-improvement choice.
- */
 export const collectComputeChoiceCandidates = (
   state: GameState,
   player: PlayerState,
@@ -566,17 +531,6 @@ export const collectComputeChoiceCandidates = (
   return out
 }
 
-/**
- * Run `computeExchanges` phase listeners for a given exchange window and merge
- * their `extraExchanges`. Generic extension point sister to
- * `collectComputeChoiceCandidates`. Used by `getExchangesInWindow` so cards
- * like C62 CookeryExtension can inject runtime-derived trades that depend on
- * other played cards (e.g. C62 doubles food output of every isCookery card
- * during harvest, with a per-cookery shared used flag).
- *
- * Each returned `CardExchange` is converted to a `Trade` via `exchangeToTrade`,
- * with the listener's owning card id as fallback `sourceId`.
- */
 export const collectComputeExchanges = (
   state: GameState,
   player: PlayerState,
@@ -604,7 +558,6 @@ export const collectComputeExchanges = (
   return out
 }
 
-// SAFETY: Compute-only preview contexts read space identity, never execute this synthetic action.
 const makeDummySpace = (actionId: string): ActionSpace => ({
   id: `${actionId}-cost-preview`,
   position: 0,
@@ -617,7 +570,6 @@ type CardChoicePolicyContext = Pick<CardListenerDispatchInput, 'state' | 'player
   space?: ActionSpace
 }
 
-/** Within one synchronous admission query, owners are fixed. Vetoes and reserves depend on the candidate. */
 export function createCardChoicePolicy(context: CardChoicePolicyContext) {
   const base = { ...context, space: context.space ?? makeDummySpace(context.actionId), phase: 'isDoable' as const, doable: true }
   let matched: MatchedCardListener[] | undefined
@@ -647,16 +599,6 @@ export function collectCardChoicePolicy(context: CardChoicePolicyContext & { cho
   return createCardChoicePolicy(context)(context.choice)
 }
 
-/**
- * Run `computeCosts` phase listeners (action hooks + card listeners) for a
- * farm-choice commit pass. Used by the farm selection commit path to
- * obtain a cost override that includes farm-payload-aware listeners (e.g.
- * E16 BriarHedge sees `params.newFenceEdges`).
- *
- * Mirrors `HookDispatcher.computeCosts` but aggregates results into a
- * `Partial<Resource>`. Callers can preserve the invocation's space, source
- * and action context while supplying the selected farm payload.
- */
 export type FarmChoiceCostAdjustments = {
   costs: Partial<Resource>
   costAttribution: ActionCostAttribution[]

@@ -88,7 +88,6 @@ describe('E047_SyrupTap session', () => {
   it('collecting wood from forest queues 1 food on next round', () => {
     const session = setup()
     const state = session.getState().state
-    // Ensure forest has wood
     const forest = state.actionSpaces.find((s) => s.id === 'forest')
     expect(forest).toBeDefined()
     if (forest) {
@@ -99,7 +98,6 @@ describe('E047_SyrupTap session', () => {
     const resp = session.takeAction(0, 'forest')
     expect(resp.ok).toBe(true)
 
-    // Check futureMeeples are queued for round 2
     const futureMeeples = resp.state.futureMeeples.filter(
       (fm) => fm.cardId === CARD_ID,
     )
@@ -177,7 +175,6 @@ describe('E047_SyrupTap session', () => {
   it('collecting non-wood resources does not trigger', () => {
     const session = setup()
     const state = session.getState().state
-    // Use clay-pit (clay accumulation space)
     const clayPit = state.actionSpaces.find((s) => s.id === 'clay-pit')
     expect(clayPit).toBeDefined()
     if (clayPit) {

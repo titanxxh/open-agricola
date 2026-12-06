@@ -25,12 +25,11 @@ const setupForHarvestField = (options?: {
   stabilizeRandomHands(session.state.players)
   const state = session.getState().state
   state.players = state.players.slice(0, 2)
-  state.round = 4 // harvest round (field phase yields)
+  state.round = 4
 
-  // Make every farmer used so harvest immediately enters end-of-round flow.
   state.players.forEach((p) => {
     markAllWorkersUsed(state, p)
-    p.resources.food = 100 // plenty for feeding; we measure deltas
+    p.resources.food = 100
   })
 
   const player = state.players[0]!
@@ -48,7 +47,6 @@ const setupForHarvestField = (options?: {
     }
   }
 
-  // No fields with grain — keep harvest reap deterministic.
   player.fields = []
 
   session.loadState(state)
@@ -63,8 +61,6 @@ const drainPending = (session: GameSession, accept: boolean) => {
       resp = session.resolveChoice(resp.interaction.playerIndex, 'confirm', { selections: [] })
     } else {
       const opts = resp.interaction.request.options ?? []
-      // Optional SEQ surfaces as 2-option choice: [actionNode, __skip__].
-      // Accepting picks the non-skip option; declining picks __skip__.
       const skipOpt = opts.find((o: ActionChoiceOption) => o.value === '__skip__')
       const nonSkip = opts.find((o: ActionChoiceOption) => o.value !== '__skip__')
       const target = accept ? nonSkip ?? opts[0] : skipOpt ?? nonSkip ?? opts[0]
@@ -132,7 +128,6 @@ describe('C054_MarketBooth session', () => {
     stabilizeRandomHands(session.state.players)
     const state = session.getState().state
     const player = state.players[0]!
-    // Even with all 4 stables built, the reference does not gate the purchase.
     player.stableTiles = [
       { row: 0, col: 0 }, { row: 0, col: 1 }, { row: 0, col: 2 }, { row: 1, col: 0 },
     ]
@@ -171,20 +166,17 @@ describe('C054_MarketBooth session', () => {
     const fenceBefore = getFenceCount(beforeAccept)
     const foodBefore = beforeAccept.resources.food
 
-    // Compare against an identical decline run to factor out feeding-phase food cost.
     const sessionDecline = setupForHarvestField()
-    const respDecline = drainPending(sessionDecline, /* accept */ false)
+    const respDecline = drainPending(sessionDecline, false)
     const afterDecline = respDecline.state.players[0]!
 
-    const respAccept = drainPending(sessionAccept, /* accept */ true)
+    const respAccept = drainPending(sessionAccept, true)
     const afterAccept = respAccept.state.players[0]!
 
     expect(afterAccept.resources.grain).toBe(grainBefore - 1)
     expect(getFenceCount(afterAccept)).toBe(fenceBefore)
     expect(afterAccept.supplyTokensConsumed?.fence).toBe(1)
-    // accept flow nets +5 food relative to decline flow (other phases identical)
     expect(afterAccept.resources.food - afterDecline.resources.food).toBe(5)
-    // Sanity: foodBefore unchanged on the original snapshot
     expect(foodBefore).toBe(100)
   })
 
@@ -194,7 +186,7 @@ describe('C054_MarketBooth session', () => {
     const grainBefore = before.resources.grain
     const fenceBefore = getFenceCount(before)
 
-    const resp = drainPending(session, /* accept */ false)
+    const resp = drainPending(session, false)
     const after = resp.state.players[0]!
     expect(after.resources.grain).toBe(grainBefore)
     expect(getFenceCount(after)).toBe(fenceBefore)
@@ -206,7 +198,7 @@ describe('C054_MarketBooth session', () => {
     const before = session.getState().state.players[0]!
     const grainBefore = before.resources.grain
     const fenceBefore = getFenceCount(before)
-    const resp = drainPending(session, /* accept */ true)
+    const resp = drainPending(session, true)
     const after = resp.state.players[0]!
     expect(after.resources.grain).toBe(grainBefore)
     expect(getFenceCount(after)).toBe(fenceBefore)
@@ -220,10 +212,10 @@ describe('C054_MarketBooth session', () => {
     const fenceBefore = getFenceCount(before)
 
     const sessionDecline = setupForHarvestField({ builtFences: 0, consumedFences: 15 })
-    const respDecline = drainPending(sessionDecline, /* accept */ false)
+    const respDecline = drainPending(sessionDecline, false)
     const afterDecline = respDecline.state.players[0]!
 
-    const respAccept = drainPending(sessionAccept, /* accept */ true)
+    const respAccept = drainPending(sessionAccept, true)
     const afterAccept = respAccept.state.players[0]!
 
     expect(afterAccept.resources.grain).toBe(grainBefore)
@@ -234,7 +226,7 @@ describe('C054_MarketBooth session', () => {
 
   it('does not trigger when player has 0 grain', () => {
     const session = setupForHarvestField({ grain: 0 })
-    const resp = drainPending(session, /* accept */ true)
+    const resp = drainPending(session, true)
     const after = resp.state.players[0]!
     expect(after.resources.grain).toBe(0)
     expect(getFenceCount(after)).toBe(4)

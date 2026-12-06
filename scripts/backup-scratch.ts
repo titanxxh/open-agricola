@@ -47,7 +47,6 @@ function targetUrl(record: ScratchRecord, env: NodeJS.ProcessEnv): URL {
   const target = new URL(record.target.kind === 'provided' ? env.VALIDATION_DATABASE_URL || '' : source.toString())
   if (record.target.kind === 'created') target.pathname = `/${databaseName(record.token)}`
   if (!['postgres:', 'postgresql:'].includes(target.protocol)) throw new Error('Invalid backup validation database configuration')
-  // Distinct names also reject aliases of the source host without trusting DNS spelling.
   if (identity(source)[2] === identity(target)[2]) throw new Error('Backup scratch must never use the source database')
   return target
 }
@@ -136,8 +135,6 @@ async function cleanOwned(record: ScratchRecord, env: NodeJS.ProcessEnv, mode: '
   signal?.throwIfAborted()
   if (record.target.kind === 'created') {
     const admin = await connect(sourceUrl(env).toString(), 0)
-    // A pool can resolve end() before its sockets finish closing. Normal cleanup
-    // lets PostgreSQL drain them; only expired, abandoned workers require FORCE.
     try { await admin.query(`DROP DATABASE IF EXISTS "${databaseName(record.token)}"${mode === 'expired' ? ' WITH (FORCE)' : ''}`) }
     finally { await admin.end() }
   } else {
@@ -162,7 +159,6 @@ async function cleanOwned(record: ScratchRecord, env: NodeJS.ProcessEnv, mode: '
   try { await objects.clearPrefix() } finally { objects.close() }
 }
 
-/** Records live beside archives, never inside the disposable capture directory. */
 export async function withBackupScratch<T>(request: {
   directory: string; env: NodeJS.ProcessEnv; schema: string; deadlineEpochMs: number; signal: AbortSignal
 }, work: (scratch: Scratch) => Promise<T>): Promise<T> {
@@ -194,7 +190,6 @@ export async function withBackupScratch<T>(request: {
       try { await admin.query(`CREATE DATABASE "${databaseName(token)}"`) }
       catch (error) {
         if (error instanceof Error && 'code' in error && error.code === '42P04') {
-          // A known creation collision is not ownership of that database.
           await rm(join(directory, recordName(token)))
           recorded = false
         }
@@ -236,7 +231,6 @@ async function cleanupScratchRecords(directory: string, env: NodeJS.ProcessEnv,
   return cleaned
 }
 
-/** Expired records remain available after every failed cleanup for the next job. */
 export async function cleanupBackupScratch(directory: string, env: NodeJS.ProcessEnv = process.env,
   now = Date.now(), signal?: AbortSignal): Promise<number> {
   let entries: Dirent[]

@@ -24,7 +24,7 @@ async function readInput(req: IncomingMessage): Promise<Record<string, unknown>>
   try {
     const value: unknown = JSON.parse(Buffer.concat(chunks).toString('utf8'))
     if (object(value)) return value
-  } catch { /* Invalid JSON shares the bounded request error. */ }
+  } catch {}
   throw new PrereleaseAuthorityError('prerelease_request_invalid', 400)
 }
 

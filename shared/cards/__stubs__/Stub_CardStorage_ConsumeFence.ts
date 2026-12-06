@@ -6,11 +6,6 @@ const CARD_ID = 'Stub_CardStorage_ConsumeFence'
 const storedFences = (player: Parameters<typeof observe>[0] & { cardStates?: Record<string, { counters?: Record<string, number> }> }) =>
   player.cardStates?.[CARD_ID]?.counters?.fences ?? 0
 
-/**
- * Card-storage pattern under listener purity: the cost query only reads the
- * stored token count, and the consumption is a returned `special-effect` leaf
- * that executes after the fence action instead of a write inside the query.
- */
 export const computeCostsListener: CardListenerRegistration = {
   id: 'stub-card-storage-costs-fence',
   cardIds: [CARD_ID],

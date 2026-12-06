@@ -6,20 +6,9 @@ import type { CardImpl } from '../registry'
 
 const CARD_ID = 'B115_TinsmithMaster'
 
-/**
- * B115 Tinsmith Master (Occupation):
- *
- * EFFECT 1 (passive): Each pasture WITHOUT a stable gets +1 animal capacity.
- *   - Implemented via onComputeAnimalZones
- *
- * EFFECT 2 (Sow amount): each sown grain / vegetable field may get 1 more good,
- *   chosen inside the Sow before placement.
- */
-
 const cardImpl = {
   effect: {
   id: CARD_ID,
-  // Any grain or vegetable field, including Card Fields and spaces a card declares fields; the player chooses per field.
   modifySowAmount: ({ crop, target }) =>
     (crop === 'grain' || crop === 'vegetable') && (target.kind !== 'extra' || target.isField)
       ? { delta: 1, optional: true }

@@ -12,7 +12,6 @@ export const logPlayerRefs = ({ playerId, playerRefs, params }: LogEntry): Recor
   }
 }
 
-/** Resolve display text by identity without changing the authoritative log cache. */
 export const resolveLogPlayerNames = (
   entry: LogEntry,
   playerNames: Readonly<Record<string, string>>,

@@ -68,7 +68,6 @@ describe('recall-placed-worker — forceFirst + targetCardHold', () => {
     expect(result.type).toBe('ok')
     expect(forest.takenBy).toEqual([])
     expect(getWorkerHeldOnCard(p, 'C022_BasketChair')).toBe('1')
-    // 2 active workers minus 1 held = 1 at home
     expect(workersAvailable(s, p)).toBe(1)
   })
 
@@ -100,7 +99,6 @@ describe('recall-placed-worker — forceFirst + targetCardHold', () => {
     } as unknown as ActionExecutionContext)
 
     expect(result.type).toBe('fail')
-    // No recall happened.
     expect(mp.takenBy).toEqual([{ playerId: 'p1', workerId: '1' }])
     expect(getWorkerHeldOnCard(p, 'C022_BasketChair')).toBeUndefined()
   })
@@ -120,7 +118,6 @@ describe('recall-placed-worker — forceFirst + targetCardHold', () => {
 
     expect(result.type).toBe('ok')
     expect(forest.takenBy).toEqual([])
-    // No card hold; worker is at home again.
     expect(workersAvailable(s, p)).toBe(2)
   })
 })

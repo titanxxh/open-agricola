@@ -10,7 +10,6 @@ export type RecoveryHistoryCatalog = {
   recoveries: Array<{ path: Path; id: string }>
 }
 
-/** Worker IPC and JSON preserve the logical Frame; this sidecar preserves identities outside it. */
 export const exportRecoveryCatalog = (snapshot: PersistedSessionSnapshot, preserveAliases = true): RecoveryHistoryCatalog => {
   const catalog: RecoveryHistoryCatalog = { nodes: [], streams: [], recoveries: [] }
   const nodes = new Set<string>()

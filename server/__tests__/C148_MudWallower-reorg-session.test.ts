@@ -33,7 +33,6 @@ describe('C148_MudWallower reorg-after sync (zone-based)', () => {
       },
     ]
 
-    // Force PRNG-stable hands per CLAUDE.md Common Pitfalls.
     state.players.forEach((p, index) => {
       p.minorHand = [`__c148_minor_p${index + 1}__`]
       p.occupationHand = [`__c148_occupation_p${index + 1}__`]
@@ -138,10 +137,6 @@ describe('C148_MudWallower reorg-after sync (zone-based)', () => {
   })
 
   it('C148 S4: moving held boars out during reorganization permanently lowers held', () => {
-    // Start: held=3 (cap), boar=2 (all conceptually in C148 zone, none in pasture).
-    // Player collects 1 boar from pig-market → boar=3, engine triggers animal-reorg.
-    // Player submits zones with 2 boars in pasture-1 → pigsInC148 = 3-2 = 1.
-    // After-reorg listener should sync held down to 1 (the reference decreaseRoom semantic).
     const session = setupWorkPhase({ boar: 2, held: 3 })
     let resp = session.takeAction(0, 'pig-market')
     expect(resp.ok).toBe(true)

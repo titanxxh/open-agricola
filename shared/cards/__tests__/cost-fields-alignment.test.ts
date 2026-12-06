@@ -11,10 +11,6 @@ type Case = {
   id: string
   cost: CostMap
   vp?: number
-  // E95 is an occupation; C39 is a PlayerActionCard not registered in the
-  // catalog arrays (it only side-effect-imports for action-space registration),
-  // so resolve it via direct module import. Everything else flows through
-  // getMinorImprovementCard.
   kind: 'minor' | 'occupation' | 'direct'
 }
 
@@ -36,11 +32,9 @@ const cases: Case[] = [
   { id: 'E034_LandRegister',        kind: 'minor', cost: { wood: 1 } },
   { id: 'E095_Miller',              kind: 'occupation', cost: {} },
   { id: 'A039_Chapel',             kind: 'minor', cost: { wood: 3, clay: 2 }, vp: 3 },
-  // metadata-3b forward 3
   { id: 'A025_Bassinet',           kind: 'minor', cost: { wood: 1, reed: 1 } },
   { id: 'A031_DebtSecurity',       kind: 'minor', cost: { food: 2 } },
   { id: 'E035_Misanthropy',        kind: 'minor', cost: { wood: 1 } },
-  // metadata-3b reverse 8 (deleted to match the reference missing)
   { id: 'A001_Shelter',             kind: 'minor', cost: {} },
   { id: 'A064_BarleyMill',         kind: 'minor', cost: {} },
   { id: 'B026_AgrarianFences',     kind: 'minor', cost: {} },

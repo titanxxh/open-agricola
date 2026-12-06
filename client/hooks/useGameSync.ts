@@ -34,7 +34,6 @@ export const useGameSync = () => {
 
   const applySnapshot = useCallback((payload: GameSyncPayload) => {
     if (!mountedRef.current) return
-    // Register custom card metadata for frontend display.
     if (payload.customCardDefs) {
       for (const def of payload.customCardDefs) {
         registerCustomCardMetadata({ cardType: def.cardType, cardJson: def.cardJson, artUrl: def.artUrl })

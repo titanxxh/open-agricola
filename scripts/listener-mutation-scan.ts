@@ -1,20 +1,5 @@
 import ts from 'typescript'
 
-/**
- * Static companion to the runtime listener purity guard.
- *
- * Scans one resolved card-listener function body for explicit writes whose
- * target chain is rooted in the listener's context parameter: assignments
- * (including compound assignment), `delete`, `++`/`--`, mutating array
- * methods, and `Object.assign` / `Object.defineProperty` / `Object.freeze` /
- * `Reflect.set` style calls. Local aliases declared from context chains
- * (`const p = ctx.player`, destructuring, `??` / `||` / ternary fallbacks,
- * `.find()` results, `Object.values()` / `Object.getOwnPropertyDescriptor()`
- * results, `for...of` variables and array callback parameters) are followed
- * inside the same function. It does not follow calls into other functions or
- * files; runtime coverage owns those paths.
- */
-
 export const LISTENER_CONTEXT_STATE_KEYS = new Set([
   'state',
   'player',
@@ -42,9 +27,7 @@ const MUTATING_STATICS: Record<string, ReadonlySet<string>> = {
   Object: new Set(['assign', 'defineProperty', 'defineProperties', 'setPrototypeOf', 'freeze', 'seal', 'preventExtensions']),
   Reflect: new Set(['set', 'deleteProperty', 'defineProperty', 'setPrototypeOf', 'preventExtensions']),
 }
-/** Method calls whose result still refers into the receiver (so the chain root is preserved). */
 const PASSTHROUGH_CALLS = new Set(['find', 'findLast', 'at'])
-/** Static calls whose result still refers into their first argument. */
 const PASSTHROUGH_STATICS: Record<string, ReadonlySet<string>> = {
   Object: new Set(['values', 'entries', 'getOwnPropertyDescriptor', 'getOwnPropertyDescriptors']),
   Reflect: new Set(['get', 'getOwnPropertyDescriptor']),
@@ -70,7 +53,6 @@ const unwrap = (node: ts.Expression): ts.Expression => {
   return cur
 }
 
-/** Returns `Namespace.method` when `callee` is a listed static call such as `Object.assign`. */
 const staticCallName = (callee: ts.Expression, table: Record<string, ReadonlySet<string>>): string | null => {
   if (!ts.isPropertyAccessExpression(callee)) return null
   const receiver = unwrap(callee.expression)
@@ -79,7 +61,6 @@ const staticCallName = (callee: ts.Expression, table: Record<string, ReadonlySet
   return methods?.has(callee.name.text) ? `${receiver.text}.${callee.name.text}` : null
 }
 
-/** Parses a runtime function through `Function.prototype.toString`. */
 export function parseListenerFunction(fn: unknown, fileName: string): ts.FunctionLikeDeclaration | null {
   const source = Function.prototype.toString.call(fn)
   for (const text of [`const handler = (${source})`, `const holder = { ${source} }`]) {
@@ -162,10 +143,6 @@ const contextBindingNames = (pattern: ts.ObjectBindingPattern): ts.Identifier[] 
   return names
 }
 
-/**
- * Returns explicit writes to authoritative context state inside `fn`.
- * Returns an empty array for a pure function body.
- */
 export function collectListenerMutationFindings(fn: ts.FunctionLikeDeclaration): ListenerMutationFinding[] {
   const findings: ListenerMutationFinding[] = []
   const authoritative = new Set<string>()

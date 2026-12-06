@@ -19,13 +19,6 @@ import { returnCardToBoard } from '../../cards/helpers/return-card'
 import { isPaymentResourceKey } from '../../contract/resource-keys'
 import type { SeasonalAdjustment } from '../../contract/seasonal-adjustments'
 
-/**
- * Construct a minimal GameState wrapping a single player. Used by
- * pay's PaymentSolver.canAfford / computeOptions calls where the function
- * signature doesn't carry GameState (canExecute callback). Safe ONLY for
- * simple-cost and ComplexCost affordability checks — do not pass to
- * hook-firing code paths.
- */
 const buildSingletonState = (player: PlayerState): GameState =>
   ({ ...({} as GameState), players: [player] })
 
@@ -43,26 +36,6 @@ export type PayParams = {
   seasonalAdjustments?: SeasonalAdjustment[]
   trackSourceCardPaymentStats?: boolean
 }
-
-/**
- * Pay leaf success result includes `extraData.bonusUsed` (string[] of card ids
- * whose BonusModifier.sources fired this payment), `bonusChoiceIndex`
- * (per-card chosen variant index, only when the bonus had multiple choices),
- * `feeIndex` (which fee variant in a fees[] array was paid), and
- * `returnedCardId` (when `includeReturnedCard` was set on params and the
- * payment consumed a card).
- *
- * Listeners on `actions: ['pay']` read these via `context.result.extraData`.
- * This is the canonical signal for "the card I own contributed to this
- * payment" — see E054_Contraband / E122_Cottar / E128_Saddler /
- * E123_ResourceHoarder for examples.
- *
- * Current attribution note: `player._activeActionBonusSources` is still maintained by
- * `executePaymentSolution` for `log.actionDetail` attribution (read by
- * `GameCore.buildActionDetailParts`) and the direct `playOccupation` /
- * `playImprovement` HTTP entries that don't go through the `pay` leaf.
- * New listeners should not depend on it.
- */
 
 const PAY_PARAM_KEYS = new Set([
   'cost',
@@ -93,7 +66,6 @@ const normalizePayParams = (
   raw: Record<string, unknown> | undefined,
 ): PayParams | undefined => {
   if (!raw) return undefined
-  // SAFETY: internal pay-flow params use this shape; PaymentSolver validates costs before deduction.
   if ('cost' in raw) return raw as unknown as PayParams
   if (looksLikeFlatResource(raw)) {
     return { cost: raw as PaymentResourceMap }
@@ -181,7 +153,6 @@ const emitPaidEvent = (
     bonusUsed?: string
     bonusChoiceIndex?: Record<string, number>
     returnedCardId?: string
-    /** Cost Candidate sources of the selected row (rendered as log "via"). */
     candidateSources?: readonly string[]
     seasonalAdjustments?: SeasonalAdjustment[]
   } = {},
@@ -278,7 +249,6 @@ const buildSelectedResult = (
   }
 }
 
-/** A choice that matches no current payment keeps the menu for another choice. */
 const payFailure = (reason: PaymentExecuteError): ActionExecutionResult => (
   { type: 'fail', errorKey: 'log.payFail', recoverable: reason === 'invalid-choice' }
 )
@@ -289,12 +259,6 @@ export const payAction: ActionDefinition = {
   descriptionKey: 'actions.pay.description',
   roundAvailable: 1,
   gainPerRound: {},
-  // Typed-flat costs resolve eagerly inside execute() and return `ok`, so
-  // the default Sequence([ActionNode, InteractionNode]) wrap would leave a
-  // dangling empty InteractionNode that blocks the surrounding seq (D129 etc.).
-  // ComplexCost multi-solution emits a payment choice via the engine's
-  // fallback `pendingInteractionNodeId = node.id` path, which still routes the
-  // player choice back through resolveChoice.
   skipChoiceWrap: true,
   canBeExecutedByPlayer: () => true,
   previewEffect: ({ state, player, params, sourceCard }) => {
@@ -312,12 +276,6 @@ export const payAction: ActionDefinition = {
       if (PaymentSolver.isComplexCost(p.cost)) return p.cost.fee ?? {}
       return p.cost
     },
-    // ComplexCost may be affordable only via bonus/trade variants. The default
-    // `canPayResources(getBaseCost())` check would erroneously fail because it
-    // ignores those alternatives. Explicitly route ComplexCost through
-    // computeAllBuyableCombinations so multi-solution payments — including
-    // ones that require returning a card via cards.list — stay doable
-    // inside seq nodes.
     canExecute: ({ state, player, params }) => {
       const p = normalizePayParams(params)
       if (!p?.cost) return false
@@ -358,12 +316,6 @@ export const payAction: ActionDefinition = {
       p.paymentId,
     )
   },
-  // Multi-solution payments emit a `prompt.selectPayment` choice from
-  // `execute`; when the player picks a solution the engine routes the value
-  // here so we can re-run the cost selection with `paymentChoice` set, this
-  // time landing on the `selected` branch and actually mutating resources.
-  // Without this hook the engine's fallthrough would return `{type:'ok'}`
-  // without paying, leaving host action completion running on un-paid state.
   resolveChoice: ({ actionHooks, player, params, sourceCard, state, eventSink }, choice) => {
     const p = normalizePayParams(params)
     if (!p?.cost) return { type: 'fail', errorKey: 'log.payFail' }
@@ -411,13 +363,6 @@ export const payAction: ActionDefinition = {
     if (!PaymentSolver.isComplexCost(p.cost)) {
       return { type: 'fail', errorKey: 'log.payFail' }
     }
-    // If the value isn't one of the payment-prefix options the player saw,
-    // assume it's a stale/improvement-level choice that landed here because
-    // game-core's pendingInteractionActionId now points at `pay` (vs the
-    // improvement-any it would point at in the legacy mutate-in-place path).
-    // Re-emit the same selectPayment prompt by re-invoking execute so the
-    // player can pick again, matching the reference's "missed the prompt → ask again"
-    // UX and keeping legacy D83-style upper-flow tests compatible.
     if (!choiceLooksLikePayment) {
       return payAction.execute({
         actionHooks,

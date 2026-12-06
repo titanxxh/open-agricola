@@ -1,4 +1,3 @@
-// Only the external GitHub boundary is replaced. Auth, HTTP, service and PostgreSQL stay real.
 const originalFetch = globalThis.fetch
 const repository = 'titanxxh/open-agricola'
 const commits = ['a'.repeat(40), 'b'.repeat(40)]

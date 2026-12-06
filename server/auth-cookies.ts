@@ -33,7 +33,7 @@ function configuredHttpsUrl(name: 'PUBLIC_APP_ORIGIN' | 'PUBLIC_API_BASE'): URL 
     try {
       const url = new URL(raw)
       if (url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash) return url
-    } catch { /* Report the missing or invalid configuration below. */ }
+    } catch {}
   }
   throw new Error(`${name} must configure an HTTPS URL for production authentication`)
 }

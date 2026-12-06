@@ -5,25 +5,12 @@ import { findDispatchableGuest, guestMayEnter } from '../../domain/guests'
 import { findSupplyWorker } from '../../domain/supply-workers'
 import { findActionSpaceByWorker } from '../../domain/space'
 
-/**
- * The person `place-farmer` puts down when `actionContext.workerSource` names
- * one, instead of the player's next family member at home.
- */
 export type PlacementPerson = {
-  /** The placement is only available while this person has a legal target. */
   needsTarget?: true
-  /** Reserves the person before targets are offered. */
   claim?: () => void
-  /** Narrows the legal targets to those this person may enter. */
   allowsSpace?: (space: ActionSpace) => boolean
-  /** The identity the person takes on the accepted space, or undefined when it can no longer enter. */
   enter: (space: ActionSpace) => string | undefined
-  /** Runs once the person stands on the space; returns actionContext fields for the space's action. */
   placed?: () => Record<string, unknown> | undefined
-  /**
-   * The person, not the card that placed it, takes the space: the use carries no card
-   * source, as for a family member on an ordinary turn.
-   */
   ownsUse?: true
 }
 
@@ -34,7 +21,6 @@ export type PlacementPersonInput = {
   sourceCard: string | undefined
 }
 
-/** Resolves the declared source to a person that can still be placed. */
 export type PlacementPersonSource = (input: PlacementPersonInput) => PlacementPerson | undefined
 
 const readSupplySource = (
@@ -49,7 +35,6 @@ const readSupplySource = (
   return source as SupplyWorkerSource
 }
 
-/** A Supply Person: one of the player's own tokens, used without family growth. */
 const supplyPerson: PlacementPersonSource = ({ state, player, actionContext, sourceCard }) => {
   const source = readSupplySource(actionContext)
   if (!source) return
@@ -81,8 +66,6 @@ const guestPerson: PlacementPersonSource = ({ state, player, actionContext, sour
   if (!guest) return
   return {
     needsTarget: true,
-    // Dispatched by rotation or by the card that granted it, the Guest takes its own turn.
-    // Sent by another card as that card's extra person, the use is that card's, as a family member's would be.
     ...(sourceCard === undefined || sourceCard === guest.sourceCardId ? { ownsUse: true as const } : {}),
     allowsSpace: (space) => guestMayEnter(guest.where, space),
     enter: () => guest.id,
@@ -98,11 +81,9 @@ const placementPersonSources: Record<string, PlacementPersonSource> = {
   guest: guestPerson,
 }
 
-/** Whether the placement declares a person source at all; an ordinary placement does not. */
 export const declaresPlacementPerson = (actionContext: Record<string, unknown> | undefined): boolean =>
   actionContext?.workerSource !== undefined
 
-/** The declared person, or undefined when the source is unknown or its person is unavailable. */
 export const resolvePlacementPerson = (input: PlacementPersonInput): PlacementPerson | undefined => {
   const source = input.actionContext?.workerSource
   if (!source || typeof source !== 'object' || !('kind' in source) || typeof source.kind !== 'string') return

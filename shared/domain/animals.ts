@@ -96,24 +96,6 @@ const subtractFromCountsByZone = (
   return remaining
 }
 
-/**
- * Count animals placed on a player's board (pasture + house + stable + animal-holder cards).
- * Does NOT include reserve / unassigned animals — for total persisted count use
- * `player.resources.{sheep,boar,cattle}` directly.
- *
- * Equivalent to the reference `countAnimalsOnBoard` semantically.
- *
- * Animal-holder cards report held animals via
- *   `cardStates[cardId].extraData.animalCounts`, or legacy single-type
- *   `{ held: number, animalType: AnimalKey }`.
- *
- * Note: cards using `cardStates[cardId].counters.held` (e.g. C148_MudWallower)
- * are intentionally NOT counted here — that counter encodes permanent capacity,
- * not the current on-card population, so summing it would over-count animals
- * still tracked in `player.resources`. See spec
- * `docs/superpowers/specs/2026-05-17-B157_Salter-design.md` §7 for the known
- * B157 deviation this causes.
- */
 export const getAssignedAnimalsByType = (player: PlayerState, state?: GameState): AnimalCounts => {
   const result: AnimalCounts = { ...ZERO }
   for (const pasture of player.pastures ?? []) addCounts(result, getPastureAnimalCounts(pasture))
@@ -142,18 +124,6 @@ export const getAssignedAnimalCount = (player: PlayerState, state?: GameState): 
   return sumAnimalCounts(byType)
 }
 
-/**
- * Remove `counts` animals from player's board zones, decrementing player.resources.
- * Priority: pasture -> house -> stable -> animal-holder cards.
- * Caller must guarantee counts <= getAssignedAnimalsByType(player).
- *
- * Note: The reference `removeAnimals` PHP source not located; this simplified order matches
- * the B157 reserve=0 scenario semantics. If a future card requires closest-empty
- * pasture order, revisit.
- *
-   * Does NOT trigger `CardEffect.onAnimalRemoved` — direct mutation only.
-   * Callers that model system discards must notify card effects themselves.
-   */
 export const subtractAnimalsFromBoard = (
   player: PlayerState,
   counts: Partial<Record<AnimalKey, number>>,
@@ -162,7 +132,6 @@ export const subtractAnimalsFromBoard = (
   for (const type of ALL_ANIMAL_KEYS) {
     let remaining = counts[type] ?? 0
     if (remaining <= 0) continue
-    // 1. pasture
     for (const pasture of player.pastures ?? []) {
       if (remaining <= 0) break
       const counts = getPastureAnimalCounts(pasture)
@@ -172,14 +141,12 @@ export const subtractAnimalsFromBoard = (
       remaining -= take
       setPastureAnimalCounts(pasture, counts)
     }
-    // 2. house animal
     for (const [room, animal] of Object.entries(getRoomAnimals(player))) {
       if (remaining <= 0) break
       if (animal !== type) continue
       delete player.houseAnimals[room]
       remaining -= 1
     }
-    // 3. stable animals
     if (remaining > 0 && player.stableAnimals) {
       for (const [key, assignment] of Object.entries(player.stableAnimals)) {
         if (remaining <= 0) break
@@ -190,7 +157,6 @@ export const subtractAnimalsFromBoard = (
         if (assignment.animalCount === 0) delete player.stableAnimals[key]
       }
     }
-    // 4. animal-holder cards
     if (remaining > 0) {
       for (const state of Object.values(player.cardStates ?? {})) {
         if (remaining <= 0) break
@@ -220,7 +186,6 @@ export const subtractAnimalsFromBoard = (
         }
       }
     }
-    // 5. player.resources total
     player.resources[type] = Math.max(0, (player.resources[type] ?? 0) - (counts[type] ?? 0))
   }
 }

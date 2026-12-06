@@ -105,8 +105,6 @@ describe('E077 Mattock resource-market placement', () => {
   })
 })
 
-// Capture genuine old-format pending trees, including dormant placement reactions,
-// then restore them with the current official registry rather than rewriting IDs.
 const installRetainedMattock = (session: GameSession, generation: 'original' | 'whole-space') => session.withCtx(() => {
   const registry = requireActiveCardRegistry('retained Mattock fixture')
   registry.loadImpl('E033_BeaverColony', {
@@ -150,7 +148,6 @@ const installRetainedMattock = (session: GameSession, generation: 'original' | '
 
 const restore = (session: GameSession, retainedFormat = false) => {
   const snapshot = session.withCtx(() => serializeSessionSnapshot(session.state, session))
-  // These deployed generations predate direct-host receipts, in nodes and activation frames.
   const restored = new GameSession(rehydrateState(JSON.parse(JSON.stringify(snapshot,
     (key, value) => retainedFormat && key === 'ownActionEvents' ? undefined : value,
   ))))

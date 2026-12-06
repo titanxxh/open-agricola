@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { GitHubClient, GitHubApiError } from '../github-client.ts'
 
-// Helper: construct a Response for fetch stubs
 function okJson(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
     status,
@@ -779,7 +778,6 @@ describe('GitHubClient', () => {
     })
   })
 
-  // Satisfies the isolatedModules pipeline and keeps the import used.
   it('GitHubApiError is exported with code and status fields', () => {
     const err = new GitHubApiError('msg', 'code_x', 500)
     expect(err.code).toBe('code_x')

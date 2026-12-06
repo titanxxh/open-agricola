@@ -62,7 +62,6 @@ test('four-player draft keeps moving around an offline seat and resumes its queu
       }
     }
 
-    // Seats are randomized at admission; use authoritative order for the passing chain.
     const opening = host.state.players.map(player => [player.id, player.name, player.color])
     const seats = host.state.players.map(player => {
       const participant = participants.find(participant => participant.name === player.name)

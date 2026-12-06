@@ -5,7 +5,6 @@ import { GitHubApiError } from './github-transport'
 export const submissionFailureCode = (error: unknown): string =>
   error instanceof GitHubApiError ? error.code : 'submission_internal_error'
 
-/** Private audit data only. Never serialize the error, its message/cause, URLs or response bodies. */
 export async function recordSubmissionFailure(db: PostgresDatabase, context: {
   cardId: string; authorId: string; phase: string; submissionId?: string; attempt?: number
 }, error: unknown): Promise<void> {

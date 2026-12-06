@@ -74,7 +74,6 @@ describe('E072_ArtichokeField session', () => {
       const session = setup({ grain: 2 })
       const state = session.getState().state
       const player = state.players[0]!
-      // Manually set a crop on the card
       player.cardStates[CARD_ID] = {
         extraData: { cardFieldStacks: [{ crop: 'grain', remaining: 3 }] },
       }
@@ -92,7 +91,6 @@ describe('E072_ArtichokeField session', () => {
       expect(resp.ok).toBe(true)
       expect(resp.interaction.stateId).toBe('wait')
 
-      // Sow grain into virtual card tile
       resp = session.commitSelectionChoice(0, {
         crops: [{ row: ROW, col: COL, crop: 'grain' }],
       })
@@ -127,7 +125,7 @@ describe('E072_ArtichokeField session', () => {
     it('makes sow doable when only card field exists (no empty regular fields)', () => {
       const session = setup({
         grain: 1,
-        fields: [{ row: 0, col: 0, stacks: [{ kind: 'grain', remaining: 2 }] }], // no empty fields
+        fields: [{ row: 0, col: 0, stacks: [{ kind: 'grain', remaining: 2 }] }],
       })
 
       const resp = session.takeAction(0, 'grain-utilization')
@@ -157,9 +155,7 @@ describe('E072_ArtichokeField session', () => {
       const resp = session.performRoundEnd()
       const playerAfter = resp.state.players[0]!
 
-      // Should gain 1 grain from harvest
       expect(playerAfter.resources.grain).toBe(1)
-      // Should gain 1 bonus food (on top of existing 10, minus feeding cost)
       const stacks = playerAfter.cardStates[CARD_ID]?.extraData?.cardFieldStacks as any[]
       expect(stacks).toBeDefined()
       expect(stacks[0].remaining).toBe(2)
@@ -185,29 +181,10 @@ describe('E072_ArtichokeField session', () => {
       const playerAfter = resp.state.players[0]!
 
       expect(playerAfter.resources.grain).toBe(1)
-      // Stack should be cleared
       const stacks = playerAfter.cardStates[CARD_ID]?.extraData?.cardFieldStacks as any[]
       expect(stacks ?? []).toEqual([null])
     })
 
-    /**
-     * The reference-equivalence verification (Sprint 5e):
-     *
-     * The reference implements ArtichokeField as a Reap-event listener that fires
-     * "+1 food if harvested>=1 from this card" once per harvest field
-     * phase. Our implementation routes the +1 food through the
-     * onHarvestFieldPhase callback alongside the +1 crop.
-     *
-     * Spot-check claim from `docs/sprint-5d-audit-report.md`: per-harvest
-     * food output is identical (1 bonus per harvest with crop>=1, regardless
-     * of dispatch path).
-     *
-     * This test verifies the totals across the full life of a 3-grain
-     * field and a 2-vegetable field by repeatedly invoking the
-     * onHarvestFieldPhase hook (the engine drives one call per harvest
-     * round). If totals match the reference expectations the structural deviation
-     * is non-observable and can be demoted to deliberate divergence.
-     */
     it('multi-harvest food totals equal reference expectation (3 grain → 3 food bonus)', () => {
       const session = setup()
       const state = session.getState().state
@@ -220,7 +197,6 @@ describe('E072_ArtichokeField session', () => {
       }
       session.loadState(state)
 
-      // Drive 4 harvests — last one is a no-op once remaining=0.
       for (let i = 0; i < 4; i++) {
         session.withCtx(() => reap(state, player))
       }
@@ -255,7 +231,6 @@ describe('E072_ArtichokeField session', () => {
       const player = state.players[0]!
       player.minorPlayed.push(CARD_ID)
       player.resources.food = 0
-      // No stacks set — empty card field.
       session.loadState(state)
 
       session.withCtx(() => reap(state, player))

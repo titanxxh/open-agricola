@@ -1,14 +1,3 @@
-/**
- * Client-side card metadata service.
- *
- * Loads generated card metadata and exposes synchronous lookups for UI components.
- * Production builds pin an exact content fingerprint. Replaces direct imports of
- * `shared/cards/catalog.ts` / `shared/cards/major` from the client, which
- * would otherwise pull 886 card instances (~260KB gzip) into the main bundle.
- *
- * The manifest is built by `scripts/build-cards-manifest.ts` — keep the
- * `CardMeta` type in sync with that script's output.
- */
 import {
   getCustomCardMetadata,
   type CustomCardMetadata,
@@ -22,7 +11,6 @@ export type CardMeta = {
   name: string
   deck: string
   number: number
-  /** Construction type: mirrors the backing card class. */
   type?: 'occupation' | 'minor' | 'major' | 'playerAction'
   playerActionCardType?: 'minor' | 'occupation'
   category?: string
@@ -97,7 +85,6 @@ export const loadCardsManifest = (): Promise<Record<string, CardMeta>> => {
         return flat
       })
       .catch((err) => {
-        // Reset so a subsequent call can retry.
         manifestPromise = null
         throw err
       })
@@ -135,14 +122,9 @@ const getCustomCardMeta = (id: string): CardMeta | undefined => {
   return custom ? customCardToMeta(custom) : undefined
 }
 
-/**
- * Synchronous lookup; returns undefined if neither the static manifest nor the
- * runtime custom-card registry knows this id.
- */
 export const getCardMeta = (id: string): CardMeta | undefined =>
   manifestCache?.[id] ?? getCustomCardMeta(id)
 
-/** Test-only helper: discard cache + in-flight promise. Do not call from runtime. */
 export const __resetCardsManifestCache = (): void => {
   manifestCache = null
   manifestPromise = null

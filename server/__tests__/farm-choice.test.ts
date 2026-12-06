@@ -73,7 +73,6 @@ describe('farm choice', () => {
     expect(interaction.farmType).toBe('room')
     if (interaction.farmType !== 'room') return
 
-    // Single combo resolves immediately and schedules payment as a pay child.
     const result = withActiveRegistry(ruleRegistry, () => constructAction.resolveChoice!(buildRoomCtx(player), 'confirm', {
       rooms: [interaction.selectableTiles[0]!],
     }))
@@ -112,8 +111,6 @@ describe('farm choice', () => {
       rooms: [interaction.selectableTiles[0]!],
     }))
 
-    // Multi-combo: returns `request` with payment `choice` kind (engine forwards
-    // it as a payment-select pending) rather than a fail.
     expect(result.type).toBe('request')
     if (result.type !== 'request') return
     expect(result.request.kind).toBe('choice')

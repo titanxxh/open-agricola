@@ -18,7 +18,6 @@ import { createWorkSession, loadTestCardImpls } from './_helpers/session-fixture
 
 const CARD_ID = 'CUSTOM_SessionRuleEnvironment'
 type TestCard = { card: CustomCardData; impl: CardImpl }
-// The browser runs the Card Source module; server Sessions load the same rules as a native impl.
 const customCard = (discount: number, reward: number): TestCard => {
   const modifier = { type: 'bonus', cardId: CARD_ID, appliesTo: ['occupation'], discount: { food: discount } } as const
   const source = `import { defineMinorCard } from '../card-source'
@@ -60,8 +59,6 @@ const configuredSession = ({ card, impl }: TestCard) => createWorkSession({
   },
 })
 
-// These tests deliberately have no ambient rule environment. Session commands
-// must bind their own registry; unrelated Sessions cannot supply a default.
 beforeEach(() => setActiveCardRegistry(null))
 
 describe('Session card rule environment', () => {

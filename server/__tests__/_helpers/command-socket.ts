@@ -4,7 +4,6 @@ import type { ClientCommand, ServerEvent } from '../../../shared/contract/protoc
 
 const inputs = new WeakMap<WebSocket, { state?: Extract<ServerEvent, { type: 'stateUpdate' }>; joined?: Extract<ServerEvent, { type: 'roomJoined' | 'roomCreated' }> }>()
 
-/** Send through the public protocol with a server-issued scope and current input. */
 export async function sendCommand(ws: WebSocket & { received: ServerEvent[] }, command: ClientCommand): Promise<void> {
   if (!inputs.has(ws)) {
     const input: NonNullable<ReturnType<typeof inputs.get>> = {}
@@ -29,8 +28,6 @@ export async function sendCommand(ws: WebSocket & { received: ServerEvent[] }, c
     })
     ws.send(JSON.stringify(command))
     const event = await joined
-    // This helper prepares a playable game. Raw admission checks send joinRoom
-    // directly so they can assert the final player's confirmation gate.
     if (event?.status === 'waiting' && event.colorConfirmationPlayerIndex === event.playerIndex) {
       await sendCommand(ws, { type: 'confirmPlayerColor' })
     }

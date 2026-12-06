@@ -12,7 +12,7 @@ import '../App.css'
 async function loadInitialLanguage() {
   const manifest = await loadLanguageManifest()
   let saved: string | null = null
-  try { saved = localStorage.getItem('open-agricola-locale-v2') } catch { /* storage may be disabled */ }
+  try { saved = localStorage.getItem('open-agricola-locale-v2') } catch {}
   const locale = manifest.languages.find(language => language.id === saved)?.id ?? manifest.defaultLocale
   await loadFullLanguage(locale)
 }

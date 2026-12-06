@@ -1,6 +1,6 @@
 export async function startApplication(root: HTMLElement, start: () => Promise<void>): Promise<void> {
   let topLevel = false
-  try { topLevel = window.top === window.self } catch { /* An unreadable context cannot start account UI. */ }
+  try { topLevel = window.top === window.self } catch {}
   if (topLevel) {
     await start()
     return

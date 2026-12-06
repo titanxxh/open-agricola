@@ -6,7 +6,6 @@ import { Pool, types, type PoolClient, type PoolConfig, type QueryResultRow } fr
 type Transaction = { client: PoolClient; active: boolean; sequence: { value: number }; nested: Promise<void> }
 export type WriteResult = { changes: number }
 
-/** Bind values only. Quoted SQL and comments are never interpreted as parameters. */
 const parameters = (sql: string, args: unknown[]): { sql: string; values: unknown[] } => {
   const values: unknown[] = []
   let position = 0
@@ -37,7 +36,6 @@ const safeInteger = (value: string): number => {
   return parsed
 }
 
-/** One asynchronous database boundary; a transaction owns one connection across awaits. */
 export class PostgresDatabase {
   private readonly pool: Pool
   private readonly current = new AsyncLocalStorage<Transaction>()
@@ -53,8 +51,6 @@ export class PostgresDatabase {
       connectionTimeoutMillis: 10_000,
       statement_timeout: 30_000,
       ...config,
-      // pg leaves a zero statement_timeout out of the startup packet, which would
-      // keep a role or database default in force; 0 means no limit here.
       options: `-c search_path=${schema},public${config.statement_timeout === 0 ? ' -c statement_timeout=0' : ''}`,
       types: { getTypeParser: (oid: number) => oid === 20 ? safeInteger : types.getTypeParser(oid) },
     })
@@ -82,7 +78,6 @@ export class PostgresDatabase {
     catch (error) { observeDatabaseError(error); throw error }
   }
 
-  /** A single statement outside an enclosing transaction, with a checkout and execution deadline. */
   async queryWithDeadline<Row extends QueryResultRow>(sql: string, values: unknown[], timeoutMs: number) {
     if (this.current.getStore()) throw new Error('A query with a deadline requires its own connection')
     const expiresAt = performance.now() + timeoutMs
@@ -100,7 +95,6 @@ export class PostgresDatabase {
     })
     const execute = async () => {
       const checkedOut = await measure('db_pool_wait', () => this.pool.connect())
-      // The pool may hand off a connection after the caller has already timed out.
       if (expired || performance.now() >= expiresAt) {
         checkedOut.release()
         throw timeoutError
@@ -135,7 +129,6 @@ export class PostgresDatabase {
     if (this.unusable.has(client)) throw new Error('PostgreSQL transaction connection closed')
     try { return await client.query<Row>(sql, values) }
     catch (error) {
-      // pg's client read timeout rejects the call while the wire query is still active.
       if (error instanceof Error && error.message === 'Query read timeout') this.disconnect(client)
       throw error
     }
@@ -166,9 +159,6 @@ export class PostgresDatabase {
       const parent = this.current.getStore()
       if (parent) {
         if (!parent.active) throw new Error('Transaction already completed')
-        // SAVEPOINTs are connection-wide. Sibling asynchronous transactions
-        // must not release or roll back one another's scope. Child ALS scopes
-        // have their own queue, so genuinely nested work remains reentrant.
         const pending = parent.nested.then(async () => {
           if (!parent.active) throw new Error('Transaction already completed')
           const savepoint = `nested_${++parent.sequence.value}`
@@ -235,7 +225,6 @@ export class PostgresDatabase {
     return this.closing ??= this.pool.end()
   }
 
-  /** Abort queries and transactions over this pool's existing transports. */
   abort(): void {
     this.aborted = true
     this.closing ??= this.pool.end()

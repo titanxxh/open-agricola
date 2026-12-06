@@ -8,7 +8,6 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   onReturnHome: (state, _player) => {
-    // Check if any action space has wood on it
     const totalWood = state.actionSpaces.reduce(
       (sum, s) => sum + ((s.resources?.wood ?? 0)),
       0,

@@ -110,10 +110,6 @@ describe('construct room payment session', () => {
 
     const commitResp = session.commitSelectionChoice(0, { rooms: [] })
     expect(commitResp.ok).toBe(false)
-    // Engine path: empty rooms triggers NO_SELECTION (validateRoomSelection),
-    // surfacing as a fail. The previous "farm-expansion requires …" message
-    // came from the farm-expansion guard; that guard is now
-    // covered by the same NO_SELECTION rejection at the listener layer.
   })
 
   it('undoStep can be used repeatedly to leave room selection and then undo the whole action', () => {

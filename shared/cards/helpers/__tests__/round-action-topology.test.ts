@@ -16,7 +16,6 @@ import {
 const stateFor = (round: number, occupiedIds: string[] = [], playerCount = 5) => {
   const state = createInitialState(1, { playerCount })
   state.round = round
-  // Name the shuffled cards by slot so geometry assertions can be read against the board.
   for (const space of state.actionSpaces) {
     const slot = state.roundActionOrder.indexOf(space.id)
     if (slot >= 0) space.id = `round-${slot + 1}`

@@ -47,7 +47,6 @@ export const CFL001_FarmCart = defineMinorCard({
         const site = plantingSites(player).find(site =>
           site.tile.row === tile.row && site.tile.col === tile.col && site.crop === crop)
         if (!site) return false
-        // An ordinary Sow fills empty slots. Only a second pile in an occupied slot uses the cart.
         const beforeSow = state.players.find(owner => owner.id === player.id)
         if (!beforeSow || layeredFieldCount(player) > layeredFieldCount(beforeSow)) return false
         const fields = mutateLogicalFields(state, player, { emitEvents: false })

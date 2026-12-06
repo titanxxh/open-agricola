@@ -378,7 +378,7 @@ test('independent dashboards render registration, rooms and durable player openi
       const file = name.startsWith('oa-ops-grafana-') ? 'operations-grafana.log' : 'operations-prometheus.log'
       writeFileSync(join('output', file), logs.stdout + logs.stderr)
       writeFileSync(testInfo.outputPath(file), logs.stdout + logs.stderr)
-      try { docker(['rm', '-f', name]) } catch { /* Already stopped. */ }
+      try { docker(['rm', '-f', name]) } catch {}
     }
     await Promise.all(servers.map(server => new Promise<void>(done => server.close(() => done()))))
     await reader.close()

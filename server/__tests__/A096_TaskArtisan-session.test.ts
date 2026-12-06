@@ -1,7 +1,6 @@
 import { createWorkSession as createFixtureWorkSession } from './_helpers/session-fixtures'
 import { withManualReactionOrder } from './_helpers/trigger-select'
 
-// These scenarios choose every reaction order themselves (#2039: auto-resolve off).
 const createWorkSession = (options: Parameters<typeof createFixtureWorkSession>[0] = {}) =>
   createFixtureWorkSession(withManualReactionOrder(options))
 import { describe, expect, it, afterEach } from 'vitest'
@@ -227,8 +226,6 @@ describe('A096 Task Artisan parity', () => {
       .not.toBe(CARD_ID)
   })
 
-  // The generic nested-optional window needs a Session boundary: real round
-  // progression, mandatory pass rejection and live payment share one cursor.
   it('A096 S6: retains grain conversion without allowing the mandatory Quarry wood reward to be passed', () => {
     const session = setupNestedReaction('western-quarry')
     try {
@@ -260,7 +257,6 @@ describe('A096 Task Artisan parity', () => {
       response = session.resolveChoice(0, `bulk:${grain.value.split(':')[1]}=1`)
       expect(response.ok, response.error).toBe(true)
       expect(response.state.players[0]!.resources).toMatchObject({ food: 1, grain: 0 })
-      // After the conversion, the Quarry reward is the last mandatory source and runs without asking.
       response = resolveTriggerIfPresent(session, response, CARD_ID)
       expect(response.ok, response.error).toBe(true)
       expect(response.state.players[0]!.resources.wood).toBe(4)
@@ -312,8 +308,6 @@ describe('A096 Task Artisan parity', () => {
     }
   })
 
-  // The newly granted wood is the only Furniture Stall input. The internal
-  // optional purchase must survive until its owner can convert that reward.
   it('A096 S8: restores the optional minor purchase after converting its Quarry wood reward into clay', () => {
     const session = setupFurnitureStallReaction()
     let restored: GameSession | undefined

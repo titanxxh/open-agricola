@@ -11,7 +11,7 @@ function detectInitialLocale(): Locale {
   try {
     const saved = window.localStorage.getItem(LOCALE_STORAGE_KEY)
     if (saved && hasLanguagePack(saved)) return saved
-  } catch { /* ignore */ }
+  } catch {}
   return getLanguageManifest()?.defaultLocale ?? 'zh'
 }
 
@@ -34,7 +34,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     const commit = () => {
       if (switchVersion.current !== version) return
       setLocaleState(l)
-      try { window.localStorage.setItem(LOCALE_STORAGE_KEY, l) } catch { /* ignore */ }
+      try { window.localStorage.setItem(LOCALE_STORAGE_KEY, l) } catch {}
     }
     if (hasFullLanguage(l)) commit()
     else void loadFullLanguage(l).then(commit).catch(() => {
@@ -44,7 +44,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = locale
-    try { window.localStorage.setItem(LOCALE_STORAGE_KEY, locale) } catch { /* ignore */ }
+    try { window.localStorage.setItem(LOCALE_STORAGE_KEY, locale) } catch {}
 
     let timeout: number | undefined
     const refreshBackground = () => {

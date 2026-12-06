@@ -66,9 +66,6 @@ const cardImpl = {
       }),
     },
     {
-      // Whoever occupies the market, a use that finds another person there gets 1 animal instead
-      // of the pile. The person making this use is the placed one (`personUse`) or the moved one
-      // (a move or jump names it in `actionContext`); while admitting, it is not on the space yet.
       id: CARD_ID + '-animal',
       cardIds: [CARD_ID],
       actionSpaces: Object.keys(animals),

@@ -1,4 +1,3 @@
-/** A Woodpile Hook card as the native Card Source a Workshop draft holds (ADR 0052). */
 export const WOODPILE_SOURCE = `import { defineMinorCard } from '../card-source'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardListenerRegistration } from '../card-listeners'

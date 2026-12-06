@@ -5,12 +5,10 @@ import { normalizeClassicCardTextIcons } from '../../../shared/projections/card-
 import type { EncyclopediaItem } from './encyclopedia-item'
 
 export type EncyclopediaFieldText = Readonly<{
-  /** Card-face markup as the game shows it; empty when the field is missing in every language. */
   text: string
   status: EncyclopediaTextStatus
 }>
 
-/** Text comes from the current language pack, the same source as in-game card faces. */
 export const encyclopediaFieldText = (
   { entry, document }: EncyclopediaItem,
   field: EncyclopediaTextField,

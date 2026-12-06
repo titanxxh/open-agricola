@@ -41,7 +41,6 @@ describe('room removal helper', () => {
       p.roomTiles = [{ row: 2, col: 0 }, { row: 1, col: 0 }, { row: 0, col: 0 }, { row: 0, col: 1 }]
       p.rooms = 4
     })
-    // (0,0) joins (0,1) to the starting rooms; only the far end can go.
     expect(listReturnableBuiltRoomTiles(player)).toEqual([{ row: 0, col: 1 }])
   })
 

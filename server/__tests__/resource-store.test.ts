@@ -9,7 +9,6 @@ import { ResourceStore } from '../storage/resource-store'
 let resources: ResourceStore
 let peer: ResourceStore
 let now = Date.now()
-// Every test gets its own database and object prefix: collector counts must not see another test's objects.
 beforeEach(async () => {
   now = Date.now()
   const objects = S3ObjectStore.fromEnv(testStorageEnvironment(), `test/${randomUUID()}/`)
@@ -42,7 +41,6 @@ it('keeps the erasure barrier independent of a restored database and merges conc
   const hash = await resources.stage('card-art/removed.png', body, 'image/png')
   await Promise.all(Array.from({ length: 6 }, (_, i) => peer.ledger.append({ version: 1, entries: [], assetTakedowns: [{ hash: i ? i.toString().repeat(64) : hash, reason: 'moderation', removedAt: now }] })))
   expect(await resources.ledger.read()).toHaveLength(6)
-  // No DB barrier yet, as with an older DB backup. Public access still closes.
   expect(await peer.read('card-art/removed.png')).toBeNull()
   await expect(peer.stage('card-art/resurrect.png', body, 'image/png')).rejects.toThrow('removed')
   await resources.blockHash(hash)

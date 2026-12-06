@@ -168,11 +168,6 @@ describe('applyCostModifiers propagates nb-aware conditions to Bonus', () => {
     const result = applyCostModifiers(baseCost, [modifier])
     expect(result.bonuses).toBeDefined()
     expect(result.bonuses!.length).toBe(1)
-    // The generated Bonus retains conditions so enumerate's
-    // evaluateConditions(_, _, nb) can gate nb-aware constraints (minNumRooms)
-    // against the actual renovation/construct nb. Static conditions (houseType*)
-    // are already filtered upstream by getModifiersForCostType; preserving them
-    // here is harmless.
     expect(result.bonuses![0].conditions).toEqual({ houseTypeWood: 1, minNumRooms: 5 })
     expect(result.bonuses![0].discount).toEqual({ stone: 2 })
   })

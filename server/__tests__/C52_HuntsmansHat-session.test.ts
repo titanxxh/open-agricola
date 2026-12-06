@@ -154,7 +154,7 @@ describe('C052_HuntsmansHat listener — generic boar-gain trigger (any space)',
   it('triggers on a non-pig-market space when a boar is gained (reference generic behavior)', () => {
 
     const { session, context: ctx } = setupListenerContext('gain', 'forest', 1)
-    const listener = findListener(session, LISTENER_ID)! // arbitrary space
+    const listener = findListener(session, LISTENER_ID)!
     const result = session.withCtx(() => executeCardListener(listener, ctx))
     expect(result?.flow).toBeDefined()
     const leaf = result!.flow as Extract<ActionFlow, { type: 'leaf' }>
@@ -231,13 +231,8 @@ describe('C052_HuntsmansHat listener — generic boar-gain trigger (any space)',
       phase: 'immediatelyAfter' as const,
       result: { type: 'ok', resourcesGained: { boar: 5 } } as ActionExecutionResult,
     } as unknown as CardListenerContext
-    // Listener is filtered by `actions: ['gain','collect','receive']`, so
-    // the dispatcher would never invoke it on plow. We simulate by checking
-    // the configured actions list directly.
     expect(listener.actions).toBeDefined()
     expect(listener.actions).not.toContain('plow')
-    // Even if forced through the handler, the action-id guard inside the
-    // handler should prevent firing.
     const result = session.withCtx(() => executeCardListener(listener, ctx))
     expect(result).toBeUndefined()
   })

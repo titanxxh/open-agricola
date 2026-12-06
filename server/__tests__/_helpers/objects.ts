@@ -5,7 +5,6 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { parseEnv } from 'node:util'
 
-/** Test objects always use a separate local bucket and per-test prefix. */
 export function testStorageEnvironment(): NodeJS.ProcessEnv {
   const root = dirname(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' }).trim())
   const values = { ...parseEnv(readFileSync(join(root, 'data/dependencies.local'), 'utf8')), ...process.env }
@@ -16,7 +15,6 @@ export function testStorageEnvironment(): NodeJS.ProcessEnv {
   }).concat([['S3_FORCE_PATH_STYLE', 'true']]))
 }
 
-/** Reference-only aggregate fixtures; these do not assert that bytes exist in S3. */
 export async function seedResourceCatalog(db: PostgresDatabase, filenames: string[]): Promise<void> {
   for (const filename of filenames) {
     const body = Buffer.from(filename)

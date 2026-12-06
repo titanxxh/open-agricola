@@ -8,11 +8,6 @@ import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit51Family from './_helpers/audit/ae-negative-51-family'
 
-/**
- * Helper: occupy a space with a player's worker and record it as their Nth round placement.
- * If `isFirstPlacement` is true, this is the first entry in their round placements.
- * If false, a prior placement is recorded first.
- */
 function occupySpace(
   state: ReturnType<GameSession['getState']>['state'],
   playerIdx: number,
@@ -24,7 +19,6 @@ function occupySpace(
   const space = state.actionSpaces.find(s => s.id === spaceId)!
   space.takenBy.push({ playerId: player.id, workerId })
   if (!isFirstPlacement) {
-    // Record a prior placement on some other space so this one is NOT the first
     recordRoundPlacement(player, 'forest', `${workerId}-prior`)
   }
   recordRoundPlacement(player, spaceId, workerId)
@@ -41,7 +35,6 @@ const setup = (options?: {
   state.currentPlayerIndex = 0
   state.round = 5
 
-  // Open urgent-wish-children at round 1
   state.roundActionOrder = state.roundActionOrder.map((spaceId) =>
     spaceId === 'urgent-wish-children' ? null : spaceId,
   )
@@ -70,14 +63,13 @@ describe('C129_SecondSpouse session', () => {
     expect(resp.ok).toBe(true)
     expect(familySize(resp.state.players[0]!)).toBe(3)
     expect(newbornCount(resp.state.players[0]!)).toBe(1)
-    // Original occupant preserved
     const space = resp.state.actionSpaces.find(s => s.id === 'urgent-wish-children')!
     expect(space.takenBy.some(t => t.playerId === resp.state.players[1]!.id)).toBe(true)
   })
 
   it('NOT allowed when occupier is NOT other player\'s first placed worker', () => {
     const { session, state } = setup({ withCard: true, playerCount: 3 })
-    occupySpace(state, 1, 'urgent-wish-children', 'b2', false) // b2 is second placement
+    occupySpace(state, 1, 'urgent-wish-children', 'b2', false)
     session.loadState(state)
 
     expect(session.getState().actionAvailability?.['urgent-wish-children']).toBe(false)
@@ -87,9 +79,7 @@ describe('C129_SecondSpouse session', () => {
 
   it('allowed when 2 occupants and at least one is first placed', () => {
     const { session, state } = setup({ withCard: true, playerCount: 3 })
-    // Player B: first placement on urgent-wish-children
     occupySpace(state, 1, 'urgent-wish-children', 'b1', true)
-    // Player C: NOT first placement on urgent-wish-children
     occupySpace(state, 2, 'urgent-wish-children', 'c2', false)
     session.loadState(state)
 
@@ -100,7 +90,6 @@ describe('C129_SecondSpouse session', () => {
     const { session, state } = setup({ withCard: true, playerCount: 3 })
     occupySpace(state, 1, 'urgent-wish-children', 'b1', true)
     occupySpace(state, 2, 'urgent-wish-children', 'c1', true)
-    // Push a third occupant manually
     const space = state.actionSpaces.find(s => s.id === 'urgent-wish-children')!
     space.takenBy.push({ playerId: 'extra', workerId: 'x1' })
     session.loadState(state)
@@ -129,7 +118,7 @@ describe('C129_SecondSpouse session', () => {
 
   it('does not allow if occupied by own farmer', () => {
     const { session, state } = setup({ withCard: true, playerCount: 3 })
-    occupySpace(state, 0, 'urgent-wish-children', 'a1', true) // Own farmer
+    occupySpace(state, 0, 'urgent-wish-children', 'a1', true)
     session.loadState(state)
 
     expect(session.getState().actionAvailability?.['urgent-wish-children']).toBe(false)
@@ -137,7 +126,6 @@ describe('C129_SecondSpouse session', () => {
 
   it('does not affect normal wish-children space', () => {
     const { session, state } = setup({ withCard: true, playerCount: 3 })
-    // Make wish-children available and occupy it
     state.roundActionOrder = state.roundActionOrder.map((id) =>
       id === 'wish-children' ? null : id,
     )
@@ -153,7 +141,6 @@ describe('C129_SecondSpouse session', () => {
     occupySpace(state, 1, 'urgent-wish-children', 'b1', true)
     session.loadState(state)
 
-    // Card triggers even in 2-player (runtime doesn't block; deck config prevents)
     expect(session.getState().actionAvailability?.['urgent-wish-children']).toBe(true)
   })
 })

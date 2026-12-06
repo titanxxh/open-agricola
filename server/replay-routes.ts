@@ -26,18 +26,12 @@ const VIEWER_ROUTE = /^\/replay-viewers\/([a-f0-9]{64})\/(.+)$/
 const ASSET_ROUTE = /^\/replay-assets\/([a-f0-9]{64})$/
 const CONTEXT_ID = /^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/
 const MAX_RESPONSE_BYTES = 8 * 1024 * 1024
-// A retained v1 Segment contains up to sixteen complete Frames.
 const MAX_SEGMENT_BYTES = 20 * 1024 * 1024
 const READ_LIMIT_PER_MINUTE = 240
-/** Segments and Anchors expand whole checkpoint chains; a debounced viewer needs far fewer. */
 export const SEGMENT_READ_LIMIT_PER_MINUTE = 30
 const BUSY_RETRY_AFTER_SECONDS = 2
 const PREPARING_RETRY_AFTER_SECONDS = 10
 const MAX_SEGMENT_NO = 2 ** 31 - 1
-/**
- * Only the browser may keep a segment: a shared cache would serve it after removal.
- * `no-transform` keeps proxies from re-encoding the stored bytes.
- */
 const PACKAGE_SEGMENT_CACHE = `private, max-age=${REPLAY_RETENTION_MS / 1000}, immutable, no-transform`
 type ReplayResponse = ReplayManifestResponse | ReplaySegmentResponse | ReplayAnchorResponse | ReplayPackageManifestResponse
 
@@ -146,7 +140,6 @@ export class ReplayReadLimiter {
     return this.check(ip) === null
   }
 
-  /** Counts one read; returns null when allowed, otherwise seconds until the window resets. */
   check(ip: string): number | null {
     if (process.env.DISABLE_RATE_LIMIT === '1') return null
     const now = this.now()
@@ -169,12 +162,6 @@ export class ReplayReadLimiter {
 type GateRefusal = 'busy' | 'client_busy' | 'aborted'
 type GateWaiter = { grant: () => void }
 
-/**
- * Per-instance admission for expensive Replay reads (manifest, Segment,
- * Anchor). Building them is CPU-bound on the shared event loop, so a few run
- * at a time; a short FIFO queue absorbs bursts and anything beyond it is
- * refused immediately instead of piling onto the database pool (#2110).
- */
 export class ReplayBuildGate {
   private active = 0
   private readonly queue: GateWaiter[] = []
@@ -220,7 +207,6 @@ export class ReplayBuildGate {
         released = true
         this.drop(client)
         const next = this.queue[0]
-        // The slot passes straight to the next waiter, so `active` is unchanged.
         if (next) next.grant()
         else this.active -= 1
       },
@@ -238,7 +224,6 @@ export class ReplayBuildGate {
   }
 }
 
-/** Aborts when the client disconnects before the response finished. */
 const abortWhenClosed = (res: ServerResponse): AbortSignal => {
   const controller = new AbortController()
   const abortBeforeFinish = () => {
@@ -314,13 +299,11 @@ const serveReplayAsset = async (req: IncomingMessage, res: ServerResponse, resou
   }
   if (objectHash(object.body) !== hash) throw new Error('Replay asset integrity failure')
   const headers = { ...publicHeaders(object.contentType, 'public, max-age=0, must-revalidate'), ETag: `"${hash}"` }
-  // The shared barrier is checked even for conditional browser requests.
   if (req.headers['if-none-match'] === headers.ETag) { res.writeHead(304, headers); res.end(); return }
   res.writeHead(200, headers)
   res.end(object.body)
 }
 
-/** Sends one segment exactly as stored. */
 const sendPackageSegment = (
   req: IncomingMessage,
   res: ServerResponse,
@@ -379,7 +362,6 @@ export async function handleReplayRoute(
     resources: ReplayResources
     packages: ReplayPackageStore
     limiter: ReplayReadLimiter
-    /** Additional per-IP quota for Segments, package segments and Anchors. */
     segmentLimiter: ReplayReadLimiter
     gate: ReplayBuildGate
   },

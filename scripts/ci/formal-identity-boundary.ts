@@ -4,10 +4,6 @@ import { posix } from 'node:path'
 import { IDENTITY_BOUNDARY_PATHS } from './identity-boundary-paths.ts'
 import { fullSha } from './verification-tasks.ts'
 
-// The HTTP, WS and page routers wire the identity modules into a large application. Bind the wiring itself;
-// traverse the identity modules below, so unrelated game handlers and page implementations can ship independently.
-// A listed file counts only where the tree has it: deploy-backend.sh left with the owner tools (#1978), which changes
-// the boundary of later commits once, while earlier commits still recompute the boundary they were accepted with.
 const wiring = [
   'server/index.ts', 'server/connection/ws-server.ts', 'client/main.tsx', 'client/App.tsx', 'client/app/PageRouter.tsx',
   'Dockerfile', 'docker-compose.prod.yml', 'docker-compose.yml', 'deploy-backend.sh', 'deploy/Caddyfile.example',
@@ -37,8 +33,6 @@ export function formalIdentityBoundary(cwd: string, sourceSha: string): string {
     if (!/\.[cm]?[jt]sx?$/.test(path)) continue
     const code = git(['cat-file', 'blob', `${sourceSha}:${path}`])
       .replace(/^\s*(?:import|export)\s+type\s+(?:\{[^{}]*\}|\w+)\s+from\s*['"][^'"\n]+['"]/gm, '')
-    // Every quoted relative path counts, including re-exports, side effects and literal dynamic imports.
-    // A computed module name or alias cannot prove an unchanged closure for a later build.
     for (const call of code.matchAll(/\b(?:require|import)(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\n]*\n)*\(/g)) {
       if (!/^\s*['"][^'"\\\n]+['"]\s*\)/.test(code.slice(call.index + call[0].length))) return unclassified()
     }

@@ -10,7 +10,6 @@ const TRIGGER_SPACE_IDS = new Set(['day-laborer', 'reed-bank'])
 const isRound4ActionSpace = (context: CardListenerContext): boolean => {
   if (!context.space) return false
   const roundOrder = context.state.roundActionOrder
-  // Round 4 is index 3 (0-based)
   const round4SpaceId = roundOrder[3]
   return round4SpaceId !== null && context.space.id === round4SpaceId
 }

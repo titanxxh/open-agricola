@@ -33,10 +33,6 @@ import { readAllPublicCardMarkers } from '../cards/helpers/public-card-markers.t
 import { readAnimalHolderCounts, writeAnimalHolderCounts } from './animal-holder-state.ts'
 import { getImprovementPledge } from './pledged-improvement'
 
-// ---------------------------------------------------------------------------
-// Score types (formerly exported from `shared/logic/scoring.ts`).
-// ---------------------------------------------------------------------------
-
 type ScoreCategoryKey =
   | 'fields'
   | 'pastures'
@@ -63,7 +59,6 @@ export type ScoreEntry =
       cardId: string
       cardType: 'major' | 'minor' | 'occupation'
       score: number
-      /** Source of the pledge when the printed points of a Pledged Improvement score 0 (ADR 0058). */
       pledgedBy?: string
     }
   | {
@@ -98,10 +93,6 @@ export type PlayerScoreSummary = {
   categories: ScoreCategoryResult[]
   total: number
 }
-
-// ---------------------------------------------------------------------------
-// Bonus solver types + impl (formerly `shared/logic/scoring-bonus-solver.ts`).
-// ---------------------------------------------------------------------------
 
 export type SolverInput = {
   state: GameState
@@ -296,10 +287,6 @@ export function solveBonusScoring(input: SolverInput): SolverResult {
   }
 }
 
-// ---------------------------------------------------------------------------
-// computeScores (formerly `shared/logic/scoring.ts`).
-// ---------------------------------------------------------------------------
-
 const parseQuantityRange = (range: string) => {
   if (range.includes('-')) {
     const [min, max] = range.split('-').map(Number)
@@ -335,7 +322,6 @@ const playedCardType = (
   if (player.occupationPlayed.includes(cardId)) return 'occupation'
 }
 
-/** A Pledged Improvement keeps its entry but its printed points score 0 (Base Score Adjustment). */
 const improvementCardEntry = (
   player: PlayerState,
   cardId: string,
@@ -376,11 +362,6 @@ const applyPostScoreAdjustment = (
   })
 }
 
-/**
- * The player as scoring sees them: animals a card holds off the farm (`heldAnimals`)
- * join the supply and that card's animal storage, so every category, bonus and shared
- * score counts them while no rule outside scoring does.
- */
 const withHeldAnimals = (player: PlayerState): PlayerState => {
   const held = getCardHeldAnimals(player)
   if (held.length === 0) return player
@@ -556,11 +537,6 @@ export const computeScores = (authoritativeState: GameState): PlayerScoreSummary
       ],
     })
 
-    // Solve bonus scoring (free + costed). Solver mutates `player.resources -= bestCost`
-    // on the object it receives. We pass a SHALLOW CLONE (resources spread one level)
-    // so `computeScores` stays a pure function — repeat invocations (e.g. UI re-render)
-    // must not double-deduct. Major scoring + free handlers downstream read the same
-    // clone, so they observe the post-solve remaining values.
     const bonusCtx: BonusScoringContext = { categories: [...categories] }
     const allCardsForBonus = [
       ...player.improvements,
@@ -783,28 +759,20 @@ export const computeScores = (authoritativeState: GameState): PlayerScoreSummary
   return summaries
 }
 
-/** Query one source card's present contribution, including shared scoring adjustments. */
 export const computeSourceCardContribution = (state: GameState, playerId: string, cardId: string): number =>
   computeScores(state).find((score) => score.playerId === playerId)?.categories
     .flatMap((category) => category.entries)
     .filter((entry) => 'cardId' in entry && entry.cardId === cardId)
     .reduce((sum, entry) => sum + entry.score, 0) ?? 0
 
-// ---------------------------------------------------------------------------
-// Scoring namespace — domain facade over scoring queries.
-// ---------------------------------------------------------------------------
-
-/** Compute full per-player score summaries (one entry per player). */
 function computeAll(state: GameState): PlayerScoreSummary[] {
   return computeScores(state)
 }
 
-/** Solve cross-player bonus scoring (which player wins each comparison). */
 function solveBonus(input: SolverInput): SolverResult {
   return solveBonusScoring(input)
 }
 
-/** Single player's score breakdown by index. Throws on out-of-range. */
 function breakdown(state: GameState, idx: number): PlayerScoreSummary {
   const all = computeScores(state)
   const entry = all[idx]
@@ -812,15 +780,10 @@ function breakdown(state: GameState, idx: number): PlayerScoreSummary {
   return entry
 }
 
-/** Convenience: total score for a single player by index. */
 function totalFor(state: GameState, idx: number): number {
   return breakdown(state, idx).total
 }
 
-/**
- * Cross-player scoring views. Top-level (NOT under PlayerBoard) because
- * scoring is inherently a multi-player query.
- */
 export const Scoring = {
   computeAll,
   solveBonus,

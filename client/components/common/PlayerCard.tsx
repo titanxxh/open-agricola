@@ -27,7 +27,6 @@ type PlayerCardProps = {
   cardId: string
   cardType: CardType
   infobox?: string
-  /** Source card of a pledge: the card's printed points score 0 and it cannot leave play. */
   pledgedBy?: string
   devMode?: boolean
   onClick?: () => CardPlayOutcome
@@ -40,7 +39,6 @@ type PlayerCardProps = {
   enablePreview?: boolean
   cardMeta?: CardMeta
   artUrl?: string | null
-  /** Draws the description and prerequisite in place of the card-text markup. */
   renderText?: (text: string) => ReactNode
 }
 
@@ -58,7 +56,6 @@ const getMoorMajorDisplay = (cardId: string): MoorMajorDisplay | undefined => {
 const getCardNumbering = (cardId: string): string => {
   const official = officialCardDisplayNumber(cardId)
   if (official) return official
-  // Custom cards: O-series numbering (minor O001+, occupation O500+)
   if (cardId.startsWith('CUSTOM_')) return getCustomCardNumbering(cardId) ?? ''
   return cardId
 }
@@ -95,7 +92,6 @@ const isComplexCost = (cost: unknown): cost is ComplexCost =>
 const extractMajorDisplayCost = (cost: PaymentResourceMap | ComplexCost): { baseCost: PaymentResourceMap; upgradeCost?: PaymentResourceMap } => {
   if (!isComplexCost(cost)) return { baseCost: cost }
   const fees = cost.fees ?? (cost.fee ? [cost.fee] : [{}])
-  // First fee is the base (full) price; if cards exist, the card-return cost is cards.cost
   const baseCost = fees[0] ?? {}
   const upgradeCost = cost.cards?.cost
   return { baseCost, upgradeCost }
@@ -227,14 +223,7 @@ export const PlayerCard = ({
         backgroundPosition: `${pos.x} ${pos.y}`,
       }
     }
-    // Custom card art: use the uploaded image URL.
-    // `contain`, not `cover`: official deck art is pre-cropped to the icon box,
-    // but workshop art is whatever the generator or upload produced (DALL·E is
-    // 1:1, uploads are arbitrary). `cover` scales it up until it fills the
-    // 180.9x189.6 box and crops both sides — a 3:2 image loses ~36% of its
-    // width. `contain` keeps the whole frame visible.
     if (runtimeArt) {
-      // artUrl is a relative path like /card-art/xxx.png — resolve against API_BASE (lazy import to avoid window access in tests)
       const apiBase = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE) || ''
       const fullUrl = resolveCardArtUrl(runtimeArt, apiBase)
       return {

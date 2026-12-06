@@ -15,17 +15,6 @@ const LUMBER_PILE = 'E076_LumberPile'
 const TILE = { row: 0, col: 4 }
 const PASTURE_ID = 'occupied-pasture'
 
-/**
- * Common mechanism repair, not a Shelter-only rule change. Session coverage
- * exercises optional construction, passing, payment, undo and state recovery.
- * Fresh seeded two-player work games fix both hands before loading. Player 0
- * has a wooden two-room house, two workers at home, no fields/terrain or card
- * state, and one real one-space fenced pasture holding two sheep. No action
- * space is occupied. Unless overridden, all other resources are zero and
- * there are no played cards. Queries must preserve pasture identity/animals.
- * No eligible pasture or remaining stable supply must not build a stable;
- * illegal locations and multiple stables must not mutate the farm.
- */
 const setup = ({ card = SHELTER, wood = 0, stable = false, played = [], pastureSize = 1, twoPastures = false }: {
   card?: string
   wood?: number

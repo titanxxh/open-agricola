@@ -105,7 +105,6 @@ async function generate() {
 }
 
 type Reply = { status: number; headers: IncomingHttpHeaders; body: Buffer }
-/** Plain HTTP, so the bytes are the ones on the wire; fetch would decompress them. */
 const get = (path: string, headers: Record<string, string> = {}) => new Promise<Reply>((resolve, reject) => {
   httpRequest(origin + path, { headers }, (res) => {
     const chunks: Buffer[] = []
@@ -124,7 +123,6 @@ const storedSegment = async () =>
 it('serves everything playback needs, and the stored bytes without reading the archive', async () => {
   const hashes = await archive()
   await generate()
-  // Nothing below can come from decoding the archive.
   await db.exec('DELETE FROM game_replay_steps')
 
   const reply = await get(MANIFEST)
@@ -155,7 +153,6 @@ it('serves everything playback needs, and the stored bytes without reading the a
   const decoder = new ReplayPackageSegmentDecoder(gunzipSync(segment.body).toString())
   const resolve = createReplayNameResolver(value.participants)
   expect(resolve(decoder.frameAt(2))).toEqual(frame(3) as unknown as ReplayGameState)
-  // A browser decodes the response itself.
   expect(await (await fetch(origin + segmentPath(value), { headers: { Origin: 'null' } })).json()).toMatchObject({ firstStepNo: 0 })
 })
 
@@ -196,12 +193,10 @@ it('answers preparing until the package is ready and unavailable after the final
   await queueMissingReplayPackages(db)
   await expectBoth(503, 'replay_preparing', '10')
   await db.exec("UPDATE replay_package_jobs SET status = 'running', claim_id = 'claim'")
-  // Segments of an unfinished attempt are already stored; they stay private.
   await db.prepare("INSERT INTO replay_package_segments VALUES ('game', 0, ?, ?)").run('a'.repeat(64), Buffer.from('partial'))
   await expectBoth(503, 'replay_preparing', '10')
   await db.exec("UPDATE replay_package_jobs SET status = 'failed', claim_id = NULL")
   await expectBoth(404, 'replay_unavailable', undefined)
-  // A database restored without packages, before its jobs are queued again.
   await db.exec("DELETE FROM replay_package_segments; UPDATE replay_package_jobs SET status = 'ready'")
   await expectBoth(503, 'replay_preparing', '10')
 })

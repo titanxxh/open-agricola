@@ -73,8 +73,6 @@ const fencePrompt = (session: GameSession, response: SessionResponse) => {
   expect(wait(current).request.kind).toBe('farm-select')
   return current
 }
-// Stock Protector settles immediately after the Fencing use (#1889), alone and before
-// Asparagus Gift's ordinary fence-after reaction.
 const beginOuter = (session: GameSession) => {
   fencePrompt(session, ok(session.takeAction(0, 'fencing')))
   const response = ok(session.commitSelectionChoice(0, { edges: OUTER }))
@@ -203,8 +201,6 @@ describe('A068 committed host fence events', () => {
     beginInner(session, beginOuter(session))
     const complete = settle(session, ok(session.commitSelectionChoice(0, { edges: INNER })))
     assertNestedComplete(complete)
-    // The outer reward is the only source left after the nested placement, so it settles
-    // in the same step as the inner fence commit (#1889) and one undo step removes both.
     const undone = ok(session.undoStep())
     expect(wait(undone).request.kind).toBe('farm-select')
     expect(undone.state.players[0]!.resources).toMatchObject({ wood: 21, vegetable: 0 })

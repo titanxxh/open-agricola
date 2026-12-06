@@ -20,7 +20,6 @@ const crop = (value: unknown): CropStack | undefined => {
     ? { kind, remaining } : undefined
 }
 
-/** A closed wire contract, shared by recorded native and sandbox display queries. */
 export const normalizeCardStatePresentation = (value: unknown): CardStatePresentation => {
   const input = record(value)
   if (!input) return {}

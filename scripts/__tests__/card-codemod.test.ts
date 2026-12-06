@@ -34,7 +34,6 @@ describe('card-codemod transformCardFile', () => {
   })
 
   it('reports cardId extracted from new Occupation literal when no CARD_ID const', () => {
-    // TEST_1 fixture has no CARD_ID const — id is inline in `new Occupation({id: 'TEST_1', ...})`
     const { before } = loadPair('inline_listener')
     const result = transformCardFile(before, 'TEST_1.ts')
     expect(result.cardId).toBe('TEST_1')

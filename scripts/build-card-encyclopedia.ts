@@ -7,7 +7,6 @@ import { buildSearchDocuments, loadEncyclopediaLanguages } from './card-encyclop
 import { loadEncyclopediaSources } from './card-encyclopedia/sources'
 import { buildActionReferences } from './build-action-references'
 
-/** Runs after `prepare-language-packs`, which provides the pinned packs and their source dictionaries. */
 export function buildCardEncyclopedia(root = resolve('.'), classicEditionEnabled = CLASSIC_EDITION_ENABLED) {
   buildActionReferences(root)
   const languages = loadEncyclopediaLanguages(root)

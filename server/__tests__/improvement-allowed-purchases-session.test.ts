@@ -11,7 +11,6 @@ const OTHER_MINOR = 'A037_Bucksaw'
 
 type Restriction = { types: string[]; allowedPurchases: string[] }
 
-/** After Day Laborer, the test card offers an optional restricted improvement. */
 const setup = (restriction: Restriction, configure: (state: GameState) => void, injectMajor?: string) => {
   const session = createWorkSession({ configure: (state) => {
     state.players[0]!.minorPlayed = [CARD]
@@ -77,7 +76,6 @@ describe('improvement allowedPurchases', () => {
     const response = session.takeAction(0, 'day-laborer')
 
     expect(response.ok, response.error).toBe(true)
-    // The turn ends normally instead of offering (and then blocking on) the purchase.
     expect(waiting(response)).toEqual({ kind: 'confirm-next-player', playerIndex: 0, options: undefined })
     expect(response.state.players[0]!.improvements).toEqual([])
     expect(response.state.players[0]!.resources).toMatchObject({ clay: 2, food: 2 })
@@ -103,7 +101,6 @@ describe('improvement allowedPurchases', () => {
     expect(logs(response, 'log.playImprovement')).toEqual([])
     expect(cardPoints(response)).toBe(0)
 
-    // Accepting settles the only allowed improvement directly.
     response = session.resolveChoice(0, waiting(response).options![0]!)
 
     expect(response.ok, response.error).toBe(true)
@@ -135,7 +132,6 @@ describe('improvement allowedPurchases', () => {
     response = session.resolveChoice(0, waiting(response).options![0]!)
 
     expect(response.ok, response.error).toBe(true)
-    // Neither the other hand minor nor the injected major is offered.
     expect(waiting(response)).toEqual({ kind: 'choice', playerIndex: 0, options: [ALLOWED_MINOR, SECOND_ALLOWED_MINOR] })
     expect(response.state.players[0]!.minorHand).toEqual([ALLOWED_MINOR, SECOND_ALLOWED_MINOR, OTHER_MINOR])
     expect(response.state.players[0]!.resources).toMatchObject({ wood: 2, clay: 2, food: 2 })

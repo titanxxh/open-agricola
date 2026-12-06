@@ -77,7 +77,6 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   onBuy: (_state, _player) => {
-    // Place 2 of each building resource on the card
     return {
       type: 'seq',
       children: BUILDING_RESOURCES.map((resource) => ({

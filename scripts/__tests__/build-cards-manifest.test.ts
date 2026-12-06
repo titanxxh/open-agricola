@@ -131,10 +131,8 @@ describe('buildCardsManifest — extended patterns', () => {
     expect(meta.id).toBe('Major_FakeOven2')
     expect(meta.deck).toBe('major')
     expect(meta.number).toBe(2)
-    // Overrides applied:
     expect(meta.cost).toEqual({ clay: 3 })
     expect(meta.vp).toBe(2)
-    // Inherited via spread:
     expect(meta.desc).toEqual([
       '[Baking action:]',
       '<GRAIN> <ARROW> 2<FOOD>',

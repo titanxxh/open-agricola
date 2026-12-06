@@ -88,8 +88,6 @@ export function PageRouter() {
     )
   }
 
-  // An unavailable server is neither a signed-out session nor a lobby to act in. A signed-in game keeps its board under
-  // an overlay; a game opened while the session is still unknown waits on this page instead of the login form.
   if (availability === 'unavailable' && (page !== 'game' || !user)) return <MaintenancePage />
 
   if (loading) {
@@ -97,7 +95,6 @@ export function PageRouter() {
     return <GameLoadScreen percent={percent} label={t(labelKey)} />
   }
 
-  // A reset link may be opened while another account is signed in; completing it switches accounts.
   if (page === 'reset-password') return <ResetPasswordPage />
   if (page === 'prerelease-handoff') return <PrereleaseHandoffPage />
 

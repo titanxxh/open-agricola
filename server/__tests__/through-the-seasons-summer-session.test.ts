@@ -529,9 +529,6 @@ describe('Through the Seasons Summer rules', () => {
     expect(resp.state.players[0]!.resources.grain).toBe(grainBefore + 1)
   })
 
-  // Variant-local fix using the existing bonus resource effect; no new rule mechanism.
-  // A fresh two-player session with fixed hands must preserve the resource event
-  // and derived log through undo/retry, not only mutate the resource total.
   it('records Summer grain in public events and logs once per placement, including undo and retry', () => {
     const session = setupSummer()
     const before = { ...session.state.players[0]!.resources }

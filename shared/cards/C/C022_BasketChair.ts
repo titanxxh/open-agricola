@@ -8,7 +8,6 @@ import type { CardImpl } from '../registry'
 const CARD_ID = 'C022_BasketChair'
 const CLEANUP_JOB_CONTRACT_FAKE_ACTION_ID = 'card_C022_BasketChair_cleanupJobContractFake'
 
-// Old pending Basket Chair choices may still contain this cleanup leaf.
 const cleanupJobContractFakeAction: ActionDefinition = {
   id: CLEANUP_JOB_CONTRACT_FAKE_ACTION_ID,
   nameKey: 'actions.special-effect.name',

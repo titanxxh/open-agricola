@@ -10,11 +10,6 @@ import { interactionRecipientPlayerId } from '../../shared/session/interaction-s
 import { rehydrateState } from '../../shared/session/serialization.ts'
 import { executeWorkloadCommand, type RoomWorkload } from './room-performance.ts'
 
-/**
- * Plays seeded games over real WebSockets against a running isolated backend. It can
- * generate one package again and again, and let viewers scrub, at the same time.
- * Seed first with replay-package-load-seed.ts. Writes every sample to --output.
- */
 const flag = (key: string, fallback: string) => process.argv.includes(key) ? process.argv[process.argv.indexOf(key) + 1]! : fallback
 const prefix = flag('--prefix', ''), roomCount = Number(flag('--rooms', '8')), seconds = Number(flag('--seconds', '90'))
 const rate = Number(flag('--action-rate', '0.45125')), warmup = Number(flag('--warmup-seconds', '15'))
@@ -26,7 +21,6 @@ const appPort = Number(process.env.APP_BASE_PORT)
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 2 })
 const workload = JSON.parse(readFileSync(process.env.LOAD_WORKLOAD!, 'utf8')) as RoomWorkload
 
-/** The recorded commands, each with the seat the live server accepts it from. */
 const commands = (() => {
   const session = new GameSession(rehydrateState(structuredClone(workload.initial)))
   try {
@@ -43,7 +37,6 @@ const commands = (() => {
 })()
 const sleep = (ms: number) => new Promise<void>(done => setTimeout(done, Math.max(0, ms)))
 
-/** The public entry accepts only its configured host name. */
 const host = new URL(process.env.PUBLIC_API_BASE!).host
 const locate = (roomId: string, token: string) => new Promise<{ wsPath: string }>((resolve, reject) => {
   const req = request(`${base}/api/rooms/locate`, { method: 'POST', headers: { host, authorization: `Bearer ${token}`, 'content-type': 'application/json' } }, res => {
@@ -55,7 +48,6 @@ const locate = (roomId: string, token: string) => new Promise<{ wsPath: string }
   req.end(JSON.stringify({ roomId }))
 })
 
-/** The server may send about 1 MB per update; only its head and tail are read here. */
 class Seat {
   version = 0
   private readonly waiting = new Map<string, (event: { type: string; text: string }) => void>()
@@ -125,7 +117,6 @@ async function playRoom(room: number, start: number, end: number): Promise<void>
     const play: Play = { at: sentAt, room, index, type: command.type, latencyMs: 0, queueMs: Math.max(0, sentAt - due) }
     plays.push(play)
     try {
-      // What the player waits for: the new state that answers this command.
       const event = await update
       play.latencyMs = performance.now() - started
       if (event.type === 'error') throw new Error(event.text.slice(0, 300))
@@ -138,7 +129,6 @@ async function playRoom(room: number, start: number, end: number): Promise<void>
   for (const seat of seats) { seat.socket.removeAllListeners('close'); seat.socket.terminate() }
 }
 
-// ── process samples ───────────────────────────────────────────────
 const pidOf = (port: number): number | undefined => {
   try { return Number(execFileSync('lsof', ['-t', `-iTCP:${port}`, '-sTCP:LISTEN'], { encoding: 'utf8' }).trim().split('\n')[0]) } catch { return undefined }
 }
@@ -146,14 +136,12 @@ const pids = [pidOf(appPort), pidOf(appPort + 1)]
 const status = (pid: number | undefined, key: string) => {
   try { return Number(new RegExp(`${key}:\\s+(\\d+)`).exec(readFileSync(`/proc/${pid}/status`, 'utf8'))?.[1] ?? 0) / 1024 } catch { return 0 }
 }
-/** The process that generates a package, if this instance is running one. */
 const childrenOf = (pid: number | undefined): number[] => {
   try { return readFileSync(`/proc/${pid}/task/${pid}/children`, 'utf8').split(' ').filter(Boolean).map(Number) } catch { return [] }
 }
 const cpuTicks = (pid: number | undefined) => {
   try { const part = readFileSync(`/proc/${pid}/stat`, 'utf8').split(') ')[1]!.split(' '); return Number(part[11]) + Number(part[12]) } catch { return 0 }
 }
-/** Busy share of the pinned CPUs, all processes of the machine included. */
 const pinned = flag('--cpus', '0,1').split(',')
 const hostTicks = () => readFileSync('/proc/stat', 'utf8').split('\n').filter(line => pinned.some(cpu => line.startsWith(`cpu${cpu} `)))
   .map(line => line.split(/\s+/).slice(1).map(Number)).reduce((sum, part) => {
@@ -176,7 +164,6 @@ async function sample(): Promise<void> {
   if (failures) console.error(`${failures} samples failed`)
 }
 
-// ── package generation ────────────────────────────────────────────
 type Generation = { queuedAt: number; startedAt: number; finishedAt: number; attempts: number; status: string; by: string }
 const generations: Generation[] = []
 async function generate(until: number): Promise<void> {
@@ -196,10 +183,8 @@ async function generate(until: number): Promise<void> {
   }
 }
 
-// ── viewers ───────────────────────────────────────────────────────
 type Read = { at: number; viewer: number; kind: 'manifest' | 'segment'; status: number; ms: number; bytes: number }
 const reads: Read[] = []
-/** Each viewer has its own address, so the per-client limits apply as in production. */
 const read = (viewer: number, kind: Read['kind'], path: string, abortAfter?: number) => new Promise<{ status: number; body: Buffer; retryAfter: number }>(resolve => {
   const at = Date.now(), started = performance.now()
   let answered = false
@@ -227,7 +212,6 @@ async function view(viewer: number, until: number): Promise<void> {
     const manifest = await read(viewer, 'manifest', `/api/v1/replays/${viewed}/package/manifest`)
     if (manifest.status !== 200) { await sleep(Math.max(1, manifest.retryAfter) * 1000); continue }
     const { segments } = JSON.parse(manifest.body.toString()) as { segments: Array<{ segmentNo: number; contentHash: string }> }
-    // Scrub: a jump four times per second, the pace of the Viewer's debounce. Every second jump is dropped early.
     for (let jump = 0; jump < 60 && Date.now() < until; jump++) {
       const segment = segments[Math.floor(Math.random() * segments.length)]!
       const answer = await read(viewer, 'segment', `/api/v1/replays/${viewed}/package/segments/${segment.segmentNo}/${segment.contentHash}`, jump % 2 ? 5 : undefined)

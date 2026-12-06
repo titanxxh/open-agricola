@@ -13,7 +13,6 @@ import { hasInactiveWorkerInSupply } from '../domain/player'
 export type TimedRuleResolver = (cardId: string) => readonly TimedRule[]
 const playedCards = (player: PlayerState): string[] => [...player.minorPlayed, ...player.occupationPlayed, ...player.improvements]
 
-/** Only declarations explicitly retaining an activated obligation survive source removal. */
 export const timedRuleSources = (state: GameState, player: PlayerState, resolveRules: TimedRuleResolver, transactionEvents: readonly (GameEvent | DraftGameEvent)[] = []): { cardId: string; rules: readonly TimedRule[] }[] => {
   const owned = new Set(playedCards(player))
   const scheduledSources = state.futureMeeples.filter(entry => entry.playerId === player.id).map(entry => entry.cardId)
@@ -26,7 +25,6 @@ export const timedRuleSources = (state: GameState, player: PlayerState, resolveR
   })
 }
 
-/** Stage callers append these flows after ordinary owned-card hooks; never call old standing hooks. */
 export const retainedTimedHookFlows = (state: GameState, player: PlayerState, phase: Exclude<FlowCardEffectHook, 'onBuy'>, resolveRules: TimedRuleResolver): ActionFlow[] => {
   const owned = new Set(playedCards(player))
   return timedRuleSources(state, player, resolveRules).filter(source => !owned.has(source.cardId)).flatMap(source => {
@@ -85,10 +83,6 @@ export const timedExtraTurnFlow = (state: GameState, player: PlayerState, cardId
   const due = timedRuleOccurrences(state, player, cardId, rules, 'contributeExtraTurn').filter(occurrence => occurrence.round === state.round && occurrence.rule.at.phase === 'contributeExtraTurn')
   return due.length ? { type: 'seq', children: due.map(occurrence => compileRuleBody(cardId, occurrence.rule.key, occurrence.rule.body)) } : undefined
 }
-/**
- * An extra turn that resolves this round's due `contributeExtraTurn` rules. Each
- * one is recorded as it resolves, so the card offers it once, for any body.
- */
 export const timedExtraTurnResolution = (state: GameState, player: PlayerState, cardId: string, rules: readonly TimedRule[]): ActionFlow | undefined => {
   const due = timedRuleOccurrences(state, player, cardId, rules, 'contributeExtraTurn').filter(occurrence => occurrence.round === state.round && occurrence.rule.at.phase === 'contributeExtraTurn')
   return due.length ? { type: 'seq', children: due.map((occurrence): ActionFlow => ({

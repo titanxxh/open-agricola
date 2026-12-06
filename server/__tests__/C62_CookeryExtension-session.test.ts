@@ -130,7 +130,6 @@ describe('C62 CookeryExtension', () => {
     seedCookery(state, FIREPLACE1)
     session.loadState(state)
     const p1 = state.players[0]!
-    // A cookery used in an earlier harvest is available again in this one.
     p1.cardStates![C62]!.extraData![`usedCookeryIds:${state.round - 3}`] = [FIREPLACE1]
 
     const trades = session.withCtx(() => getExchangesInWindow(p1, 'harvest', state))

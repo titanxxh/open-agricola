@@ -23,10 +23,8 @@ describe('A124_Knapper session', () => {
     const player = state.players[0]!
     player.occupationPlayed.push(CARD_ID)
 
-    // Reveal the specified action-card space on the given round.
     state.roundActionOrder[round - 1] = revealedSpaceId
 
-    // Stock the revealed space with some resources so we can measure gain.
     const space = state.actionSpaces.find((s) => s.id === revealedSpaceId)
     if (space) {
       space.resources.stone = 1
@@ -42,7 +40,6 @@ describe('A124_Knapper session', () => {
     expect(resp.ok).toBe(true)
 
     const p = resp.state.players[0]!
-    // Space yields 1 stone (we stocked 1). Card adds +1. Total = 2.
     expect(p.resources.stone ?? 0).toBe(2)
   })
 
@@ -61,20 +58,15 @@ describe('A124_Knapper session', () => {
     expect(resp.ok).toBe(true)
 
     const p = resp.state.players[0]!
-    // day-laborer is a common (not round-card) space; knapper shouldn't fire.
     expect(p.resources.stone ?? 0).toBe(0)
   })
 
   it('does not trigger on round 4 action-card space (outside 5-7 range)', () => {
-    // Space revealed on round 4 — the card should NOT trigger.
     const session = setupForRound(4, 'eastern-quarry')
     const resp = session.takeAction(0, 'eastern-quarry')
     expect(resp.ok).toBe(true)
 
     const p = resp.state.players[0]!
-    // eastern-quarry gives stone from its accumulated resources, but Knapper
-    // should add nothing (only 1 stone from the space, not 2).
-    // We stocked the space with 1 stone, so total should be exactly 1.
     expect(p.resources.stone ?? 0).toBe(1)
   })
 
@@ -96,7 +88,6 @@ describe('A124_Knapper session', () => {
     expect(resp.ok).toBe(true)
 
     const p = resp.state.players[0]!
-    // Only the space's own stone (1), no bonus from Knapper.
     expect(p.resources.stone ?? 0).toBe(1)
   })
 })

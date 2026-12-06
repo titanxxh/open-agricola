@@ -5,11 +5,6 @@ import { payLeaf, gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C153_PatternMaker'
-/**
- * C153 Pattern Maker:
- * Each time another player renovates, the card owner can optionally
- * pay 2 wood to get 1 grain + 1 food + 1 bonus VP.
- */
 const listener: CardListenerRegistration = {
   id: 'C153-pattern-maker-opponent-renovate',
   cardIds: [CARD_ID],

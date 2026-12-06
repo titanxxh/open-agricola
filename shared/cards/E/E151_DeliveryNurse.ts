@@ -23,18 +23,6 @@ const canUseDeliveryNurse = (context: CardListenerContext): boolean => {
   if (!hasInactiveWorkerInSupply(context.player)) return false
   return context.player.rooms + getExtraRoomCapacity(context.player) <= familySize(context.player)
 }
-/**
- * E151 Delivery Nurse — Once this game, if you have all types of animals,
- * you can use any __Wish for Children__ action space even without room.
- *
- * Rule: onPlayerComputePlaceFarmerFlow — if WishChildren action, player has all
- * 3 animal types, and card not flagged: change wish-children-growth to
- * grow-family-without-room (and flag the card after).
- *
- * Implementation: computeReplace listener on wish-children-growth to swap
- * with grow-family-without-room, followed by flagging the card.
- * Players: 4+.
- */
 const computeReplaceListener: CardListenerRegistration = {
   id: 'E151-delivery-nurse-replace-wish-children',
   cardIds: [CARD_ID],

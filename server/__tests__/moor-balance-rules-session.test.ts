@@ -12,7 +12,6 @@ import { GameSession, type SessionResponse } from '../game/authoritative-session
 import { createWorkSession as createFixtureWorkSession } from './_helpers/session-fixtures'
 import { withManualReactionOrder } from './_helpers/trigger-select'
 
-// These scenarios choose every reaction order themselves (#2039: auto-resolve off).
 const createWorkSession = (options: Parameters<typeof createFixtureWorkSession>[0] = {}) =>
   createFixtureWorkSession(withManualReactionOrder(options))
 
@@ -182,7 +181,6 @@ describe('Moor optional balance rules', () => {
     const order = [first, first === 'B132_EstateMaster' ? 'M059_NaturesFertilizer' : 'B132_EstateMaster']
     for (const [index, source] of order.entries()) {
       assert.equal(response.interaction.stateId, 'wait')
-      // The second source is then the last mandatory one and starts without asking.
       if (index === 0) {
         const option = response.interaction.request.options?.find(option => option.sourceCard === source)
         assert.ok(option, JSON.stringify(response.interaction))

@@ -85,8 +85,6 @@ const { getDb } = await import('../db.ts')
 const { authCookieNames } = await import('../auth-cookies.ts')
 const emailModule = await import('../email.ts')
 
-// Keep background workers idle unless a test explicitly schedules a competing drain.
-// Database time, request I/O and retry deadlines still use the real clock.
 vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
 await import('../index.ts')
 
@@ -439,7 +437,6 @@ describe('auth routes', () => {
       release.resolve()
       await drained.promise
       expect(await new InvalidationStore(getDb()).latest('user', user.id)).toMatchObject({ pending: false })
-      // Wait for the real persisted backoff; advancing only interval scheduling cannot bypass it.
       await new Promise(done => setTimeout(done, Math.max(0, deferred.next_attempt_at - Date.now() + 10)))
       const deleted = Promise.withResolvers<boolean>()
       vi.spyOn(auth, 'finishAccountDeletion').mockImplementationOnce(async claim => {
@@ -1056,13 +1053,11 @@ describe('auth routes', () => {
         return await requestJson('POST', '/api/auth/password-reset/complete', { token: resetTokenFrom(mail, call), password, confirmPassword: password })
       }
 
-      // The login verified the old hash, then the reset committed before the session was issued.
       const verifiedBeforeFirstReset = await passwordHash()
       expect((await reset('racelogin', 0, 'newpassword')).status).toBe(200)
       await expect(createSession(userId, verifiedBeforeFirstReset)).resolves.toBeNull()
       expect(await sessionTokens()).toHaveLength(1)
 
-      // Overlapping in either order, only the reset's own session survives.
       await getDb().prepare('DELETE FROM password_reset_tokens WHERE user_id = ?').run(userId)
       const verifiedBeforeSecondReset = await passwordHash()
       const [, second] = await Promise.all([createSession(userId, verifiedBeforeSecondReset), reset('racelogin@example.com', 1, 'thirdpassword')])
@@ -1081,7 +1076,6 @@ describe('auth routes', () => {
         requestJson('POST', '/api/auth/password-reset/complete', { token, password: 'resetpassword', confirmPassword: 'resetpassword' }),
       ])
       expect(reset.status).toBe(200)
-      // Whichever order the writes land in, the recovered password is the one that holds.
       expect([null, 'Current password is incorrect']).toContain(changed)
       await expect(login('racechange', 'resetpassword')).resolves.toMatchObject({ ok: true })
       await expect(login('racechange', 'changedpassword')).resolves.toMatchObject({ ok: false, code: 'invalid_login' })
@@ -1094,7 +1088,6 @@ describe('auth routes', () => {
       await requestJson('POST', '/api/auth/password-reset/request', { identifier: 'racelock' })
       const token = resetTokenFrom(mail)
 
-      // Hold the user the way requestPasswordReset() does, then supersede the token once completion waits on it.
       let userLocked!: () => void
       let supersede!: () => void
       const locked = new Promise<void>(resolve => { userLocked = resolve })
@@ -2600,7 +2593,6 @@ describe('auth routes', () => {
     const acknowledged = await pre.target('acknowledgements', { eventId: event.id, outcome: 'deleted' })
     expect(acknowledged.status).toBe(200)
     expect(acknowledged.json).toMatchObject({ ok: true, receipt: { eventId: event.id, outcome: 'deleted', completedAt: expect.any(Number) } })
-    // Make the durable retry due; its public completion boundary still owns deletion.
     await getDb().prepare('UPDATE account_deletion_requests SET next_attempt_at=0 WHERE user_id=?').run(user.id)
     const claim = await claimPendingAccountDeletion(user.id)
     if (!claim) throw new Error('Expected deletion retry claim')

@@ -30,7 +30,6 @@ const setup = () => {
   player.resources.reed = 10
   player.resources.stone = 10
 
-  // Manually add card
   player.minorPlayed.push(CARD_ID)
   if (!player.cardStates) player.cardStates = {}
   player.cardStates[CARD_ID] = {
@@ -38,7 +37,6 @@ const setup = () => {
     infobox: '3 Food',
   }
 
-  // Put wood on forest space
   const forest = state.actionSpaces.find((s) => s.id === 'forest')
   if (forest) forest.resources.wood = 6
 
@@ -90,10 +88,8 @@ describe('B055_MaintenancePremium session', () => {
   it('renovation restocks foodCount to 3', () => {
     const session = setup()
 
-    // Deplete foodCount first
     const state = session.getState().state
     state.players[0]!.cardStates![CARD_ID]!.extraData!.foodCount = 0
-    // Set round to when house-redevelopment is available
     state.round = 6
     const player = state.players[0]!
     player.houseType = 'wood'
@@ -103,11 +99,9 @@ describe('B055_MaintenancePremium session', () => {
     setWorkersAtHome(state, player, 2)
     session.loadState(state)
 
-    // Take house-redevelopment action (renovation + minor improvement)
     const resp = session.takeAction(0, 'house-redevelopment')
     expect(resp.ok).toBe(true)
 
-    // After renovation, foodCount should be restocked to 3
     const updated = resp.state.players[0]!
     expect(readCardExtraData<number>(updated, CARD_ID, 'foodCount')).toBe(3)
   })

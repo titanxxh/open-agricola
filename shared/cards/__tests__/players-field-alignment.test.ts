@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getOccupationCard } from '../catalog'
 
-// All 10 P0 occupations in this batch.
-// Reference: the reference $this->players
 const cases: Array<{ id: string; expected: string }> = [
   { id: 'A154_Paymaster', expected: '4+' },
   { id: 'A158_CulinaryArtist', expected: '4+' },

@@ -9,10 +9,8 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   onBuy: (state, player) => {
-    // Only triggers when this is the 1st occupation played (including this card)
     if (player.occupationPlayed.length !== 1) return
 
-    // Count all improvements: major + minor improvements
     const improvementCount = [...player.improvements, ...player.minorPlayed]
       .filter(cardId => countsForMoorBalanceRules(state, cardId)).length
     if (improvementCount <= 0) return

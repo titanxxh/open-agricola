@@ -26,8 +26,6 @@ const growFamilyCore = (
   if (options.holdNewbornOnCard) {
     holdWorkerOnCard(player, options.holdNewbornOnCard, newborn.id)
   } else if (fgSpace) {
-    // Push newborn WorkerRef onto the FG space.
-    // Deliberately NOT calling recordRoundPlacement — newborns don't count as placements.
     addWorkerRef(fgSpace, player.id, newborn.id)
   }
   eventSink?.emit<'worker.placed'>({
@@ -38,12 +36,6 @@ const growFamilyCore = (
   return { type: 'ok' }
 }
 
-/**
- * Sprint 6a: unified `family-growth` action. Replaces both
- * `wish-children-growth` (room-required) and `grow-family-without-room`.
- * Pass `actionContext.skipRoomCheck: true` from the calling flow / space to
- * bypass the free-room precondition (urgent wish-children, E22, etc.).
- */
 export const familyGrowthAction: ActionDefinition = {
   id: 'family-growth',
   nameKey: 'actions.family-growth.name',

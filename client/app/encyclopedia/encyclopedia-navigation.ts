@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { encyclopediaEntryHref, readEncyclopediaEntry } from './encyclopedia-url'
 
-/** How the browser opens and closes a detail; it never reads or writes the URL itself. */
 export type EncyclopediaNavigation = Readonly<{
   selectedKey: string | null
   openEntry: (key: string) => void
   closeEntry: () => void
 }>
 
-/** For surfaces that must not touch the URL, such as the in-game panel. */
 export function useMemoryEncyclopediaNavigation(initialKey: string | null = null): EncyclopediaNavigation {
   const [selectedKey, setSelectedKey] = useState(initialKey)
   const closeEntry = useCallback(() => setSelectedKey(null), [])
@@ -17,10 +15,6 @@ export function useMemoryEncyclopediaNavigation(initialKey: string | null = null
 
 const DETAIL_STATE_KEY = 'encyclopediaDetail'
 
-/**
- * History state survives a reload but the entry before it then belongs to a discarded document,
- * so only details opened by this document may close with `history.back()`.
- */
 const DOCUMENT_TOKEN = `${Date.now()}-${Math.random()}`
 
 const detailToken = (): unknown => {
@@ -29,7 +23,6 @@ const detailToken = (): unknown => {
 }
 
 export type EncyclopediaUrlNavigationOptions = {
-  /** Called when a detail the visitor landed on from a link closes, rather than one opened from the results. */
   onCloseLanding?: () => void
 }
 

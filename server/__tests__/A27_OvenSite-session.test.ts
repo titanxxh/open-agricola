@@ -18,8 +18,6 @@ import * as audit06Improvements from './_helpers/audit/ae-negative-06-improvemen
 
 const CARD_ID = 'A027_OvenSite'
 
-// Catalog registration is handled by the parent agent; for local testing we
-// splice the card into the minor-improvements registry if absent.
 if (!minorImprovements.some((c) => c.id === CARD_ID)) {
   minorImprovements.push(A027_OvenSite)
 }
@@ -30,8 +28,6 @@ describe('A027_OvenSite session', () => {
     state.players = state.players.slice(0, 2)
     state.currentPlayerIndex = 0
     const player = state.players[0]!
-    // Prereq (Fireplace + CookingHearth); not enforced server-side by our engine
-    // (prerequisite is a display field only), but give them to match intent.
     player.improvements = ['Major_Fireplace1', 'Major_CookingHearth1']
     player.minorHand = [CARD_ID]
     player.resources = {
@@ -41,7 +37,6 @@ describe('A027_OvenSite session', () => {
       stone: 3,
     }
 
-    // Ensure ovens available
     if (!state.availableMajorImprovements.includes('Major_ClayOven')) {
       state.availableMajorImprovements.push('Major_ClayOven')
     }
@@ -77,7 +72,6 @@ describe('A027_OvenSite session', () => {
     stabilizeRandomHands(session.state.players)
     const resp = playA27(session)
     expect(resp.ok).toBe(true)
-    // After playing A27: should have 2 wood from onBuy gain
     const player = resp.state.players[0]!
     expect(player.resources.wood).toBe(2)
     expect(player.minorPlayed).toContain(CARD_ID)
@@ -87,7 +81,6 @@ describe('A027_OvenSite session', () => {
     const session = new GameSession(42)
     stabilizeRandomHands(session.state.players)
     let resp = playA27(session)
-    // Walk pending choices until either oven purchase offer or done
     const maxSteps = 10
     let steps = 0
     while (resp.interaction.stateId === 'wait' && steps < maxSteps) {
@@ -97,11 +90,9 @@ describe('A027_OvenSite session', () => {
       if (skip) {
         resp = session.resolveChoice(0, skip.value)
       } else {
-        // No skip option → bail out; test asserts flow ended gracefully
         break
       }
     }
-    // Verify card played but no oven was built
     const player = resp.state.players[0]!
     expect(player.minorPlayed).toContain(CARD_ID)
     expect(player.improvements).not.toContain('Major_ClayOven')
@@ -130,7 +121,6 @@ describe('A027_OvenSite session', () => {
         clayOvenBought = true
         continue
       }
-      // Fall through: pick a non-skip/non-cancel option to progress
       const progressOption = options.find(
         (o) => o.value !== '__skip__' && o.value !== 'cancel',
       )
@@ -143,7 +133,6 @@ describe('A027_OvenSite session', () => {
 
     const player = resp.state.players[0]!
     expect(player.improvements).toContain('Major_ClayOven')
-    // Base Clay Oven cost is 3 clay + 1 stone = paid 1 clay + 1 stone per A27
     expect(clayBefore - player.resources.clay).toBe(1)
     expect(stoneBefore - player.resources.stone).toBe(1)
   })

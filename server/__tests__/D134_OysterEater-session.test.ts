@@ -73,11 +73,6 @@ describe('D134_OysterEater session', () => {
 
     const resp = session.takeAction(1, 'fishing')
     expect(resp.ok).toBe(true)
-    // The flag is written by the increment-extra-data SE in the listener
-    // chain, which runs before the engine yields control. Inspect state
-    // immediately, without confirming the next-player transition (which
-    // would consume the flag via onBeforePlayerTurn — see
-    // D134_OysterEater-skip-deferred-session.test.ts).
     const after = session.getState().state
     const extra = after.players[0]!.cardStates?.D134_OysterEater?.extraData
     expect(extra?.skipNextPlacement).toBe(1)

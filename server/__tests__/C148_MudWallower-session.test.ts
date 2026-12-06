@@ -152,7 +152,6 @@ describe('C148_MudWallower', () => {
     withActiveRegistry(ruleRegistry, () => effect!.onBuy!(createState(player), player))
     const state = createState(player)
 
-    // Place farmer on an accumulation space (wood: 3 per round)
     const result = withActiveRegistry(ruleRegistry, () => executeCardListener(listener!, {
       state, player, space: createSpace('forest', { wood: 3 }),
       actionId: 'place-farmer', phase: 'before',
@@ -187,12 +186,10 @@ describe('C148_MudWallower', () => {
     const effect = withActiveRegistry(ruleRegistry, () => getCardEffect(CARD_ID))
     withActiveRegistry(ruleRegistry, () => effect!.onBuy!(createState(player), player))
 
-    // Simulate 3 previous accumulation uses
     player.cardStates![CARD_ID]!.counters!.counter = 3
 
     const state = createState(player)
 
-    // 4th placement
     const result = withActiveRegistry(ruleRegistry, () => executeCardListener(listener!, {
       state, player, space: createSpace('forest', { wood: 3 }),
       actionId: 'place-farmer', phase: 'before',
@@ -231,7 +228,6 @@ describe('C148_MudWallower', () => {
       ],
     })
 
-    // Counter and held update only when the engine executes the returned flow.
     expect(player.cardStates?.[CARD_ID]?.counters?.counter).toBe(3)
     expect(player.cardStates?.[CARD_ID]?.counters?.held).toBe(0)
   })
@@ -252,7 +248,6 @@ describe('C148_MudWallower', () => {
       actionId: 'place-farmer', phase: 'before',
     } as unknown as CardListenerContext))
 
-    // Counter should not increment
     expect(player.cardStates?.[CARD_ID]?.counters?.counter).toBe(0)
     expect(result).toBeUndefined()
   })
@@ -298,7 +293,6 @@ describe('C148_MudWallower', () => {
     player.cardStates = {
       [CARD_ID]: { counters: { counter: 0, held: 2 } },
     }
-    // Player has only 1 pig now (1 was cooked / paid away)
     player.resources.boar = 1
 
     const state = createState(player)
@@ -320,8 +314,6 @@ describe('C148_MudWallower', () => {
 
   it('held is permanent - does not increase when pig count grows back', () => {
     const ruleRegistry = createOfficialCardRegistry()
-    // The reference behavior: once cap is reduced, it stays reduced even if pig count
-    // returns to the original level (e.g., via breeding).
     const exchangeListener = findListener(ruleRegistry, 'C148-mud-wallower-after-exchange')
     expect(exchangeListener).toBeDefined()
 
@@ -329,7 +321,6 @@ describe('C148_MudWallower', () => {
     player.cardStates = {
       [CARD_ID]: { counters: { counter: 0, held: 1 } },
     }
-    // Player has 3 pigs - more than held cap. syncHeld should NOT raise cap.
     player.resources.boar = 3
 
     const state = createState(player)
@@ -340,7 +331,6 @@ describe('C148_MudWallower', () => {
       actionId: 'exchange', phase: 'after',
     } as unknown as CardListenerContext))
 
-    // held remains at 1 (no upward sync)
     expect(player.cardStates?.[CARD_ID]?.counters?.held).toBe(1)
   })
 })

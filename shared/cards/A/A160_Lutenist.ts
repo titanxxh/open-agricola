@@ -6,13 +6,6 @@ import type { CardImpl } from '../registry'
 import { isTravelingPlayersSpaceId } from '../helpers/action-space-categories'
 
 const CARD_ID = 'A160_Lutenist'
-/**
- * A160 Lutenist:
- * Each time another player uses the Traveling Players accumulation space,
- * you automatically get 1 food + 1 wood.
- * Then you can optionally pay 2 food to get 1 vegetable.
- * Players 3+.
- */
 const listener: CardListenerRegistration = {
   id: 'A160-lutenist-opponent-traveling-players',
   cardIds: [CARD_ID],

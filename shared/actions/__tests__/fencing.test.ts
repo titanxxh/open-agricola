@@ -32,7 +32,6 @@ const hedgeKeeperModifier = { ...A088_HedgeKeeper.impl.modifiers![0] } as TradeM
 
 const fakeState = { actionSpaces: [], players: [] } as unknown as GameState
 
-// Encloses the top-left tile (row 0, col 0) using 4 edges
 const tile00Edges = ['H-0-0', 'H-1-0', 'V-0-0', 'V-0-1']
 
 describe('fencing pasture', () => {
@@ -54,10 +53,6 @@ describe('fencing pasture', () => {
   })
 
   it('allows minimum-pasture fencing with Hedge Keeper discount (canStartFencing path)', () => {
-    // Note: the Hedge Keeper discount is applied by payTypedFlatCost inside
-    // farm-choice.ts, not in validateFenceSelection's payableWoodCost. Asserting
-    // canStartFencing here is sufficient for the discount-entry behavior; the
-    // end-to-end wood deduction is covered by session-level fence-payment tests.
     const player = createPlayer()
     player.resources.wood = 1
     player.activeModifiers = [hedgeKeeperModifier]

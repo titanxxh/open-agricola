@@ -1,4 +1,3 @@
-// Helpers of ae-negative-11-farm-future-session.test.ts from the negative audit snapshot fafd4f51b.
 import assert from 'node:assert/strict'
 import { appendFileSync, mkdirSync } from '../audit-evidence-fs'
 import { it } from 'vitest'

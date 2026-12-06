@@ -75,12 +75,10 @@ describe('native TypeScript preload', () => {
   })
 
   it('loads the production entries’ module graph without tsx', () => {
-    // Modules the production entries import; the entries themselves start services.
     const entries = ['server/index.ts', 'scripts/container-entry.ts', 'scripts/local-backend.ts']
     const modules = entries.flatMap(entry => [...readFileSync(join(repository, entry), 'utf8')
       .matchAll(/^(?:import|export)\s[^'"]*?from\s+'(\.{1,2}\/[^']+)'|^import\s+'(\.{1,2}\/[^']+)'/gm)]
       .map(match => resolve(repository, entry, '..', match[1] ?? match[2])))
-      // Language packs are build outputs; container-entry hands off to local-backend.
       .filter(path => !/language-packs$|scripts\/local-backend$/.test(path))
       .map(path => [path, `${path}.ts`, join(path, 'index.ts')].find(file => file.endsWith('.ts') && existsSync(file))!)
     expect(modules.length).toBeGreaterThan(40)
@@ -90,11 +88,9 @@ describe('native TypeScript preload', () => {
       process.exit(0)
     `
 
-    // A file entry, so the loader hooks apply exactly as in production.
     const root = mkdtempSync(join(tmpdir(), 'oa-typescript-runtime-'))
     temporary.push(root)
     writeFileSync(join(root, 'probe.mjs'), probe)
-    // This guard makes a silent tsx fallback fail the probe.
     writeFileSync(join(root, 'forbid-tsx.mjs'), `import { registerHooks } from 'node:module'
 registerHooks({ resolve(specifier, context, next) {
   if (specifier === 'tsx' || specifier.startsWith('tsx/')) throw new Error('tsx loaded under the native runtime: ' + specifier)

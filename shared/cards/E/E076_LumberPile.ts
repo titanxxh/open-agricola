@@ -12,18 +12,6 @@ import type { CardImpl } from '../registry'
 const CARD_ID = 'E076_LumberPile'
 const FIELD_EFFECT = 'lumber-pile-return-stables'
 
-/**
- * E76 Lumber Pile (Minor, E, 76):
- * - onBuy: player may immediately return up to 3 stables from the farmyard
- *   to their supply (normal stables OR the B85 FarmHand stable). Each
- *   returned stable grants 3 WOOD.
- *
- * Rule: optional returnStables → max 3 stables
- * (including the FarmHand stable), then gainNode(WOOD => 3 * count).
- * Candidate listing + removal dispatch go through the shared
- * `stable-removal` helper so this card stays agnostic of the FarmHand
- * storage (see spec §3.5.1).
- */
 registerSelectionEffect(FIELD_EFFECT, ({ player, positions, sourceCard }) => {
   let removed = 0
   for (const position of positions) {

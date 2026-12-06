@@ -11,7 +11,6 @@ class ThreeExpansionGame {
   felled = 0
   retained = false
   autumn = false
-  // Food spent on parent rewards since the round ledger last read it.
   parentFood = 0
   readonly heating: Array<{ round: number; required: number; wood: number }> = []
   readonly ledger: unknown[] = []
@@ -79,7 +78,6 @@ class ThreeExpansionGame {
         && (this.mother === 'PR01' && request.farm.farmType === 'stable' || this.mother === 'PR02' && request.farm.farmType === 'plow')) {
         const tile = request.farm.selectableTiles[0]
         if (!tile) throw new Error(`No native parent reward target: ${JSON.stringify(interaction)}`)
-        // Through the Seasons charges 1 food for every plow in Winter, including the PR02 round-12 field.
         const food = this.mother === 'PR02' && d.state.throughTheSeasons!.currentSeason === 'winter' ? 1 : 0
         const before = d.state.players[0]!.resources.food
         await d.page.locator(`[data-farm-tile-player="p1"][data-farm-tile-key="${tile.row}-${tile.col}"]`).click()
@@ -172,7 +170,6 @@ test('formal three-expansion choose-7 reaches natural scoring and both owner rem
       await d.confirm()
       await game.settle()
       if ([4, 7, 9, 11, 13, 14].includes(round)) food -= 6
-      // settle() may already have resolved the next round's opening parent reward.
       food -= game.parentFood
       game.parentFood = 0
       expect(d.state.players[0]!.resources.food).toBe(food)
@@ -286,7 +283,6 @@ test('formal three-expansion choose-7 reaches natural scoring and both owner rem
       await page.getByRole('button', { name: 'Play again with these settings' }).click()
       const settings = page.getByRole('dialog', { name: 'Review the original settings' })
       await expect(settings).toBeVisible()
-      // Games load only merged cards (ADR 0052): the retained Workshop selection is dropped.
       await expect(settings.getByRole('checkbox', { name: 'fixture-unavailable-card' })).toHaveCount(0)
       await expect(settings.getByRole('checkbox', { name: 'Enable Parent Cards expansion' })).toBeChecked()
       await expect(settings.getByRole('checkbox', { name: 'Enable Through the Seasons expansion' })).toBeChecked()

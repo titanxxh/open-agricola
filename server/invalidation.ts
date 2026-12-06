@@ -7,7 +7,6 @@ export type InvalidationStatus = InvalidationOperation & { pending: boolean }
 type Row = { id: string; kind: 'card' | 'user'; subject_id: string; room_ids: string; card_ids: string }
 const decode = (row: Row): InvalidationOperation => ({ id: row.id, kind: row.kind, subjectId: row.subject_id, roomIds: JSON.parse(row.room_ids), cardIds: JSON.parse(row.card_ids) })
 
-/** Durable fan-out: notifications may accelerate this, but cannot replace acks. */
 export class InvalidationStore {
   readonly db: PostgresDatabase
   readonly access: ExecutionAccess
@@ -16,8 +15,6 @@ export class InvalidationStore {
 
   async begin(kind: 'card' | 'user', subjectId: string, mutate: () => Promise<void>): Promise<InvalidationOperation> {
     return this.db.transaction(async () => {
-      // Same ordering as authoritative writes: shared barrier, then owner rows,
-      // then platform rows. No Room can reappear across the invalidation.
       await this.db.exec('SELECT pg_advisory_xact_lock(975)')
       const previous = await this.db.prepare('SELECT * FROM invalidation_operations WHERE kind=? AND subject_id=? ORDER BY created_at DESC LIMIT 1').get<Row>(kind, subjectId)
       if (previous && (await this.status(previous.id))?.pending) return decode(previous)

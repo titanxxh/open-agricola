@@ -1,20 +1,3 @@
-/**
- * Manual smoke test for AiHubMix free-tier models.
- *
- *   pnpm run smoke:aihubmix
- *   pnpm run smoke:aihubmix:image
- *   pnpm run smoke:gemini:image
- *   pnpm run smoke:aihubmix:image --dry-run  # validate prompts without calling APIs
- *
- * Reads test API keys from .env (do NOT commit the key — .env is gitignored).
- * Performs real network calls:
- *   1. coding-glm-5.1-free  — chat completion
- *   2. k2.6-code-preview-free — chat completion
- *   3. gemini-3.1-flash-image-preview-free — two card-art image cases
- * Writes generated code and image artifacts to output/tmp/aihubmix-smoke/.
- *
- * Exits 0 on full success, 1 on any failure (with response body dumped).
- */
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -24,21 +7,13 @@ import { prepareLanguagePacks } from './prepare-language-packs.ts'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const WORKTREE_ROOT = path.resolve(__dirname, '..')
 
-/**
- * Resolve the main repo root even when running from a git worktree.
- * In a worktree, .git is a file like: "gitdir: /path/to/.git/worktrees/<name>"
- * We walk up to .git/worktrees/<name>/../../.. to reach the main repo root.
- * Falls back to WORKTREE_ROOT if the .git file doesn't match the pattern.
- */
 function resolveRepoRoot(): string {
   const gitFile = path.join(WORKTREE_ROOT, '.git')
   if (fs.existsSync(gitFile) && fs.statSync(gitFile).isFile()) {
     const content = fs.readFileSync(gitFile, 'utf8').trim()
-    // "gitdir: /abs/path/.git/worktrees/<name>"
     const m = content.match(/^gitdir:\s*(.+)$/)
     if (m) {
       const gitdir = m[1].trim()
-      // gitdir = <mainRepo>/.git/worktrees/<name>  → go up 3 levels
       const candidate = path.resolve(gitdir, '../../..')
       if (fs.existsSync(path.join(candidate, '.git'))) {
         return candidate
@@ -138,7 +113,6 @@ async function smokeChat(model: string): Promise<void> {
   if (!resp.ok) {
     await failFromResponse(`Chat ${model}`, resp)
   }
-  // Collect SSE deltas
   const reader = resp.body!.getReader()
   const decoder = new TextDecoder()
   let buffer = ''
@@ -158,7 +132,7 @@ async function smokeChat(model: string): Promise<void> {
         const data = JSON.parse(payload) as { choices?: Array<{ delta?: { content?: string } }> }
         const c = data.choices?.[0]?.delta?.content
         if (c) collected += c
-      } catch { /* mid-stream parse */ }
+      } catch {}
     }
   }
   if (!collected.trim()) {
@@ -222,7 +196,6 @@ async function generateAiHubMixImage(model: string, prompt: string): Promise<{ d
     await failFromResponse(`Image ${model}`, resp)
   }
   const data = await resp.json() as {
-    // AiHubMix uses snake_case: inline_data / data / mime_type (verified 2026-04-26)
     choices?: Array<{ message?: { multi_mod_content?: Array<{ inline_data?: { data?: string; mime_type?: string } }> } }>
   }
   const parts = data.choices?.[0]?.message?.multi_mod_content ?? []

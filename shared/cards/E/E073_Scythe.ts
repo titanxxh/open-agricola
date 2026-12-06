@@ -11,7 +11,6 @@ const CARD_ID = 'E073_Scythe'
 
 const HARVEST_ACTION_ID = 'card_E073_Scythe_harvest-field'
 const FULL_REAP_POSITION_KEY = 'fullReapPosition'
-/** The Harvest, by its round, the chosen field belongs to; a later Harvest never reuses it. */
 const FULL_REAP_ROUND_KEY = 'fullReapRound'
 
 const fieldKey = (row: number, col: number) => `${row}-${col}`

@@ -95,7 +95,6 @@ describe('E/M Farmyard Field consumers', () => {
 
     const fieldDoctor = E092_FieldDoctor_impl.listeners![0]!
     expect(ruleSession.withCtx(() => E034_LandRegister_impl.effect.computeBonusScore!(state, player))).toBe(0)
-    // Cow Patty only adds to farmyard fields, even if a Card Field sits at a pasture-adjacent column.
     expect(E071_CowPatty_impl.effect.modifySowAmount!({
       state,
       player,

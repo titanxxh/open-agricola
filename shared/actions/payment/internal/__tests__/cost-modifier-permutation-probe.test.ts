@@ -2,15 +2,6 @@ import { installOfficialCardRegistry } from '../../../../cards/__tests__/card-en
 
 installOfficialCardRegistry()
 
-/**
- * Permutation-invariance property suite for cost modifiers (ADR 0004).
- *
- * Born as `.fails` probes (#288) proving the numeric `order` workaround was
- * load-bearing; promoted to permanent properties once the candidate closure
- * landed (#290 unit trades, #291 card-purchase pipeline). Every case asserts
- * the same contract: shuffling modifier registration order / listener naming
- * never changes the resulting payment candidate set.
- */
 import { describe, expect, it, beforeEach, afterEach } from 'vitest'
 import type { Trade } from '../../../../contract/types'
 import { computeAllBuyableCombinations } from '../enumerate'
@@ -36,11 +27,6 @@ import {
 } from './permutation-harness'
 
 describe('unit-trade ordering probes (current impl applies trades in array/order sequence)', () => {
-  // Synthetic trades mirroring D015_ClaySupports (full row replacement: pay
-  // 1 wood instead of 3 clay + 1 reed) and B145_BrushwoodCollector
-  // (replaceUpTo: pay 1 wood instead of up to 2 reed). Today these cards
-  // need order:10 / order:20 to sequence correctly; the probes drop `order`
-  // to model the target authoring experience.
   const rowReplacement: Trade = {
     from: { wood: 1 },
     to: { clay: 3, reed: 1 },
@@ -61,11 +47,6 @@ describe('unit-trade ordering probes (current impl applies trades in array/order
     return solutionPaidSet(computeAllBuyableCombinations(player, cost))
   }
 
-  // Ordering hazard this guards: applying reedSwap first strips reed from
-  // the base row ({clay:5,reed:2} → {clay:5,wood:1}), so a sequential fold
-  // would never let rowReplacement match its `to` requirement on that
-  // derived row, losing the cheap combined row {clay:2,wood:2}. The closure
-  // reaches both regardless of order.
   it('payment candidate set is invariant under unit-trade permutation (D15+B145 shape)', () => {
     const runs = runPermutations([rowReplacement, reedSwap], computePaidSets)
     expect(distinctResults(runs)).toHaveLength(1)
@@ -77,9 +58,6 @@ describe('unit-trade ordering probes (current impl applies trades in array/order
     expect(computePaidSets([reedSwap, rowReplacement])).toContain(combinedRow)
   })
 
-  // Three-trade chain (adds an A123_FrameBuilder-shaped wood→clay swap).
-  // Deeper chains compound the misses: every permutation that runs reedSwap
-  // before rowReplacement loses the rows derived through both.
   const claySwap: Trade = {
     from: { wood: 1 },
     to: { clay: 2 },
@@ -92,8 +70,6 @@ describe('unit-trade ordering probes (current impl applies trades in array/order
     expect(distinctResults(runs)).toHaveLength(1)
   })
 
-  // PR #293 review: own-usage cap (max) and group allowance (groupMax) are
-  // independent guards — a max:2/groupMax:2 trade must reach both uses.
   it('grouped unit trade with max 2 reaches its full usage', () => {
     const grouped: Trade = {
       from: { food: 1 },
@@ -131,12 +107,7 @@ describe('card-purchase pipeline ordering probes (current impl folds listeners b
     >
   }
 
-  // Registers the same synthetic modifiers under permuted listener ids
-  // (listener-a, listener-b, ...). Renaming a listener is semantically
-  // meaningless, so the resulting candidate set must not change.
   const computeFeeSets = (listeners: SyntheticCardCostListener[]) => {
-    // Re-seed a clean registry per run: computeFeeSets is called once per
-    // permutation and module-level listener registration would accumulate.
     const fresh = new CardRegistry()
     setActiveCardRegistry(fresh)
     snapshot.forEach((listener) => fresh.registerListener(listener))
@@ -166,9 +137,6 @@ describe('card-purchase pipeline ordering probes (current impl folds listeners b
     return feeResourceSet(fees)
   }
 
-  // Mirrors A027_OvenSite-shaped optional fixed price plus A143_Stonecutter
-  // (stone discount derived from every candidate). Under the closure the
-  // fixed row is always reachable for the discount, whatever the ids.
   const fixedPrice: SyntheticCardCostListener = {
     cardId: 'ProbeFixed',
     deriveCardCostCandidate: (_context, candidate) =>
@@ -193,9 +161,6 @@ describe('card-purchase pipeline ordering probes (current impl folds listeners b
     expect(computeFeeSets([stoneDiscount, fixedPrice])).toContain(discounted)
   })
 
-  // Mirrors D117_WoodExpert: derives new candidates from candidates produced
-  // by OTHER cost cards (sources non-empty). The closure makes the derived
-  // rows reachable regardless of listener naming.
   const deriveFromDiscounted: SyntheticCardCostListener = {
     cardId: 'ProbeDerive',
     deriveCardCostCandidate: (_context, candidate) =>
@@ -227,10 +192,6 @@ describe('real-card and bonus-stage permutation properties (#292)', () => {
     snapshot.forEach((listener) => fresh.registerListener(listener))
   })
 
-  // Capped bonuses (E123 ResourceHoarder shape) evaluate in the enumerate
-  // stage AFTER all trades — a fixed pipeline stage, not a card ordering.
-  // Shuffling both the trades and bonuses arrays must not change the
-  // reachable payment set.
   it('payment set is invariant under trade and capped-bonus array permutations', () => {
     const player = createProbePlayer({ wood: 10, clay: 10, reed: 10, stone: 10, food: 10 })
     const trades = [

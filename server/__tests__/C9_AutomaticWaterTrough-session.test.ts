@@ -9,23 +9,13 @@ const CARD_ID = 'C009_AutomaticWaterTrough'
 
 describe('C009_AutomaticWaterTrough session', () => {
   it('onBuy returns undefined when player has no zone that can hold any animal', () => {
-    // The reference `getValidAnimals` returns empty list when no zone can accommodate
-    // sheep / boar / cattle. In that case `onBuy` returns void, so the player
-    // does not enter a degenerate XOR with no real options.
     const session = new GameSession(42)
     const state = session.getState().state
     state.players = state.players.slice(0, 2)
     const player = state.players[0]!
     player.minorPlayed.push(CARD_ID)
-    // No pastures, no stables, but the default house zone has capacity 1 and
-    // is empty — so it CAN accommodate any 1 animal. To force no valid
-    // animals, mark the house zone as already full of grain (impossible per
-    // game rules but we use it to simulate a saturated state).
     player.houseAnimals = Object.fromEntries(player.roomTiles.slice(0, 1).map(tile => [`${tile.row}-${tile.col}`, 'sheep' as never]));
     player.resources.sheep = 1
-    // Also put a sheep already in any default stable / pasture so no zone
-    // has spare capacity. Player has no pastures by default so house +
-    // stables-only is enough.
     player.stableAnimals = {}
     session.loadState(state)
 
@@ -42,7 +32,6 @@ describe('C009_AutomaticWaterTrough session', () => {
     const player = state.players[0]!
     player.minorPlayed.push(CARD_ID)
     player.resources.food = 5
-    // House holds an empty zone (capacity 1) — can take any 1 animal
     player.houseAnimals = {};
     session.loadState(state)
 
@@ -51,7 +40,6 @@ describe('C009_AutomaticWaterTrough session', () => {
     expect(flow).toBeDefined()
     expect(flow!.type).toBe('xor')
     const xor = flow as Extract<ActionFlow, { type: 'xor' }>
-    // All 3 animal types should be available since house zone is empty
     expect(xor.children.length).toBe(3)
     expect(xor.optional).toBe(true)
   })
@@ -63,10 +51,6 @@ describe('C009_AutomaticWaterTrough session', () => {
     const player = state.players[0]!
     player.minorPlayed.push(CARD_ID)
     player.resources.food = 5
-    // House holds a sheep — this is the only zone, so only sheep is valid
-    // (zone occupied by sheep, capacity 1, count 1 → no spare). No other
-    // animal can be placed; even sheep can't fit another. So result should
-    // be undefined.
     player.houseAnimals = Object.fromEntries(player.roomTiles.slice(0, 1).map(tile => [`${tile.row}-${tile.col}`, 'sheep' as never]));
     player.resources.sheep = 1
     session.loadState(state)

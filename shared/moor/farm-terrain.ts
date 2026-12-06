@@ -93,7 +93,6 @@ const hasAdjacentField = (fields: readonly Field[], tile: FarmTilePosition): boo
     .some(neighbor => fieldKeys.has(positionKey(neighbor)))
 }
 
-/** Validate and prepare the whole ordered batch without writing live state. */
 export function planTerrainOperation(player: PlayerState, request: TerrainOperation): TerrainPlan {
   let terrain = (player.farmTerrain ?? []).map(tile => ({ ...tile }))
   const fields = player.fields.map(field => ({ ...field, stacks: field.stacks.map(stack => ({ ...stack })) }))

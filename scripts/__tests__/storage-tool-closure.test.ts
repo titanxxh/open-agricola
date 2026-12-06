@@ -1,6 +1,5 @@
 import { existsSync } from 'node:fs'
 import { expect, it } from 'vitest'
-// Imported for the routine plan only: a change anywhere in the closure selects this guard.
 import '../storage-archive-cli'
 import {
   STORAGE_TOOL_FORBIDDEN, STORAGE_TOOL_LAZY_IMPORTS, STORAGE_TOOL_RUNTIME_ACCESS, STORAGE_TOOL_RUNTIME_FILES, storageToolClosure,

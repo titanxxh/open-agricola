@@ -39,7 +39,6 @@ export const formatCardStatsLines = (
     out.push({ key: 'used', labelKey: 'ui.cardStats.used', value: stats.used })
   }
 
-  // gained: real resources
   const gainedReal = filterRealResources(stats.gained as Record<string, number | undefined>)
   if (hasResources(gainedReal)) {
     out.push({
@@ -49,7 +48,6 @@ export const formatCardStatsLines = (
     })
   }
 
-  // gained: pseudo keys
   const gainedRecord = stats.gained as Record<string, number | undefined>
   if ((gainedRecord.occupation ?? 0) > 0) {
     out.push({

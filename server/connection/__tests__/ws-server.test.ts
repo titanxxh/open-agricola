@@ -32,12 +32,10 @@ vi.mock('../../db.ts', async () => {
   const db = await createTestDatabase()
   return { getDb: () => db }
 })
-// A real S3 request can retry beyond Vitest's default 10 second hook budget.
 const cleanupTimeout = 120_000
 let recording: Awaited<ReturnType<typeof recordingResources>>
 let pendingCleanup = Promise.resolve()
 beforeEach(async () => {
-  // A timed-out hook keeps running; never reuse its database until it finishes.
   await pendingCleanup
   vi.stubEnv('ALLOW_ANONYMOUS_WS', 'true')
   vi.stubEnv('PUBLIC_APP_ORIGIN', BROWSER_TEST_ORIGIN)
@@ -454,7 +452,6 @@ it.each(['card-epoch', 'retired-lease', 'lifecycle-read', 'other-active-lease'] 
   }
   try {
     await waitForOpen(peer)
-    // Games load only merged cards (ADR 0052): an explicit Workshop selection creates nothing.
     const workshopSelection = await create({ type: 'createRoom', maxPlayers: 1, enableCommunityDeck: true, customCardIds: [workshopId] }, 'workshop-selection')
     expect(workshopSelection).toMatchObject({ status: 'completed', receipt: { outcome: { ok: false } } })
     expect(await db.prepare('SELECT count(*) AS count FROM rooms WHERE max_players=1').get()).toEqual({ count: 0 })
@@ -530,7 +527,6 @@ describe('room-manager ws sync', () => {
   const sockets: TestSocket[] = []
 
   beforeEach(async () => {
-    // Transport tests start in work; random hands can now offer Elder first.
     const resolveSeed = rng.resolveSeed
     vi.spyOn(rng, 'resolveSeed').mockImplementation((seed) => resolveSeed(seed ?? 42))
     persistence = new PostgresRoomPersistence(getDb())
@@ -944,7 +940,6 @@ describe('room-manager ws sync', () => {
       return { seat0, seat1, initial }
     }
 
-    /** Sends a command and resolves with the caller's own reply once its receipt has also arrived. */
     const issue = async (ws: TestSocket, command: ClientCommand) => {
       const requestId = randomUUID()
       await sendCommand(ws, { ...command, requestId } as ClientCommand)
@@ -965,10 +960,6 @@ describe('room-manager ws sync', () => {
 
     const currentState = (ws: TestSocket) => applied(ws, { type: 'getState' })
 
-    /**
-     * Each command is refused only to its sender: the room keeps its version and
-     * state, and the other seat hears nothing about it.
-     */
     const expectRefusedPrivately = async (
       sender: TestSocket,
       peer: TestSocket,
@@ -1271,9 +1262,6 @@ describe('room-manager ws sync', () => {
     expect(initialP2.payload.state.phase).toBe('draft')
     expect(initialP2.payload.state.draft).not.toBeNull()
     expect(initialP2.payload.state.draft?.stages[0]?.poolSize).toBe(8)
-    // After Task 13.5 removed GameSyncPayload.pending, callers detect the
-    // draft phase via state.phase + state.draft (more authoritative than the
-    // transitional pending-action mirror).
     expect(initialP2.payload.state.phase).toBe('draft')
     expect(initialP2.payload.interaction.stateId).toBe('idle')
     for (const player of initialP2.payload.state.players) {
@@ -1306,7 +1294,6 @@ describe('room-manager ws sync', () => {
   })
 })
 
-// Exercise the same stable scope/identity/input contract as the browser client.
 const sendCommand = async (ws: TestSocket, command: ClientCommand): Promise<void> => {
   if (command.type === 'joinRoom') {
     const start = ws.received.length

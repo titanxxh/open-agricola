@@ -7,17 +7,6 @@ import { isSpaceOccupied, spaceHasPlayer } from '../../domain/space'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'E129_Imitator'
-/**
- * E129 Imitator — If you have a person on the __Day Laborer__ action space,
- * you can use non-accumulating round 1-9 action spaces even if they are occupied.
- *
- * Rule: adds occupied non-accumulating round 1–9 spaces to computeArgsPlaceFarmer.
- * The non-accumulating spaces available from round 1-9 are:
- * grain-utilization, fencing, major-improvement, wish-children,
- * house-redevelopment, vegetable-seeds.
- *
- * Players: 3+.
- */
 const NON_ACCUMULATING_ROUND_1_9_SPACES = new Set([
   'grain-utilization',
   'fencing',
@@ -33,14 +22,12 @@ const computeArgsListener: CardListenerRegistration = {
   phases: ['computeArgs' as ActionHookPhase],
   actions: ['place-farmer'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    // Must have a person on Day Laborer
     const dayLaborerSpace = context.state.actionSpaces.find((s) => s.id === 'day-laborer')
     if (!dayLaborerSpace || !spaceHasPlayer(dayLaborerSpace, context.player.id)) return
-    // Find occupied non-accumulating round 1–9 spaces
     const extraOptions: ActionChoiceOption[] = context.state.actionSpaces
       .filter((s) => {
         if (!NON_ACCUMULATING_ROUND_1_9_SPACES.has(s.id)) return false
-        if (!isSpaceOccupied(s)) return false // free spaces already selectable
+        if (!isSpaceOccupied(s)) return false
         if (s.roundAvailable > 9) return false
         return true
       })

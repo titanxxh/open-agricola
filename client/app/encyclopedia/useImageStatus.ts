@@ -30,10 +30,6 @@ const combinedStatus = (urls: readonly string[]): ImageStatus => {
   return statuses.every(status => status === 'loaded') ? 'loaded' : 'loading'
 }
 
-/**
- * One probe per URL for the page's lifetime, so gallery and detail agree without refetching.
- * Several URLs report `failed` as soon as any of them fails.
- */
 export function useImageStatus(urls: readonly string[]): ImageStatus | undefined {
   const key = urls.join('\n')
   const status = useSyncExternalStore(subscribe, () => combinedStatus(urls))

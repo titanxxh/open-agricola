@@ -76,7 +76,6 @@ describe('place-farmer-on-space internal action', () => {
     for (const mutate of [
       (space: ActionSpace) => { space.blockedBy = [{ playerId: 'p2', workerId: '1', sourceSpaceId: 'linked' }] },
       (space: ActionSpace) => { space.roundAvailable = 2 },
-      // Ordinary placement reads a flow space's own condition only when it is strict.
       (space: ActionSpace) => { space.strictCanExecute = true; space.canBeExecutedByPlayer = () => false },
       (_space: ActionSpace, ctx: ActionExecutionContext) => { setWorkersAtHome(ctx.state, ctx.player, 0) },
     ]) {

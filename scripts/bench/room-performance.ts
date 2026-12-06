@@ -92,7 +92,6 @@ const selectCommand = (session: GameSession, response: SessionResponse): Command
 
 export const recordRoomWorkload = (players: number): RoomWorkload => {
   let session = new GameSession(563, undefined, { playerCount: players })
-  // Explicit stress preparation; the recorded commands themselves follow real rules.
   const state = session.getState().state
   for (const player of state.players) {
     player.minorHand = ['A075_LumberMill']

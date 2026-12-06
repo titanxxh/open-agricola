@@ -32,17 +32,8 @@ import { recordActionSpaceUse } from '../../domain/action-space-use'
 
 export { OCCUPIED_SPACE_CHOICE_PREFIX } from '../helpers/placement-constants'
 
-/** Marks a card's placement whose person has been chosen as a family member. */
 const FAMILY_PERSON_KEY = 'familyPerson'
 
-/**
- * Low-level helper: place a worker belonging to `player` onto `space`.
- *
- * Picks the smallest-id worker currently at home via `smallestAvailableWorker`.
- * This helper does NOT guard against already-occupied spaces — callers that
- * respect the "space free" rule must check `isSpaceOccupied(space)` first.
- * (canUseOccupied paths bypass that check intentionally.)
- */
 const usesLiveBuildingResourceConstraints = (
   actionContext: Record<string, unknown> | undefined,
 ): boolean => actionContext?.constraintsMode === 'missing-building-resource'
@@ -141,11 +132,6 @@ const placePerson = (
   return { type: 'ok', workerId, personUse }
 }
 
-/**
- * The Guests of this round a card's "place another person" may send instead of a family
- * member: those a legal target awaits under this placement's constraints. An ordinary
- * turn's placement has no source card, and rotation offers Guests on their own.
- */
 const cardPlacementGuests = (
   state: GameState,
   player: PlayerState,
@@ -157,7 +143,6 @@ const cardPlacementGuests = (
   : dispatchableGuests(state, player).filter(guest => legalPlacements(state, player, actionHooks, sourceCard,
     { ...actionContext, workerSource: { kind: 'guest', guestId: guest.id } }).length > 0)
 
-/** Asks which person a card's placement sends when a Guest could go; a single candidate goes directly. */
 const choosePlacementPerson = (
   state: GameState,
   player: PlayerState,
@@ -234,8 +219,6 @@ export const placeFarmerAction: ActionDefinition = {
     return target ? { kind: 'actionSpace', spaceId: target.id, nameKey: target.nameKey } : undefined
   },
   execute: ({ actionHooks, state, player, sourceCard, actionContext, eventSink, completedTransactionEvents }) => {
-    // viaCardJump branch (Sprint 5 mech-A): move farmer + return flow leaf so
-    // the engine runs the second placement through the standard ActionNode path.
     if (actionContext?.viaCardJump) {
       const sourceCard = actionContext.sourceCard as string | undefined
       const workerId = actionContext.workerId as string | undefined
@@ -244,8 +227,6 @@ export const placeFarmerAction: ActionDefinition = {
         return { type: 'fail', errorKey: 'log.placeFarmerFail' }
       }
 
-      // worker-less mode: A151-style "use this action space" trigger during
-      // return-home phase, where there is no farmer in hand to relocate.
       const isWorkerless = !workerId
 
       let fromSpace: ActionSpace | undefined
@@ -260,8 +241,6 @@ export const placeFarmerAction: ActionDefinition = {
         return { type: 'fail', errorKey: 'log.placeFarmerFail' }
       }
 
-      // Reachability check only applies to worker mode (worker-less is invoked
-      // by cards that have already verified the space is unoccupied / valid).
       if (!isWorkerless) {
         const allowed = computeAllowedPlacementSpaces(state, player, { actionHooks, actionSpaceUse: { newPlacement: false }, sourceCard, actionContext, ignoreWorkerAvailability: true })
         if (!allowed.some(a => a.spaceId === targetSpaceId)) {
@@ -289,14 +268,6 @@ export const placeFarmerAction: ActionDefinition = {
         })
       }
 
-      // Hand the second placement to the engine via a leaf with `expandFlow`.
-      // When the target action defines an inner flow, the engine's
-      // buildFlowNode expands it into the action's flow subtree (with
-      // sourceCard + actionContext merged into every inner leaf). When the
-      // target has no inner flow (grain-seeds / day-laborer / traveling-players),
-      // the engine falls back to the standard ActionNode path. This mirrors
-      // the `createEngine(actionId)` semantics used when the player triggers
-      // the action directly via takeAction.
       const use = recordActionSpaceUse({ state, player, space: targetSpace, eventSink, sourceCard, completedTransactionEvents }, { newPlacement: false })
       const targetLeaf: ActionFlow = {
         type: 'leaf',
@@ -360,7 +331,6 @@ export const placeFarmerAction: ActionDefinition = {
     incPlacedFarmers(player)
     writeActionSnapshotExtraData(player, 'placedWorkerId', placeResult.workerId)
     const personActionContext = person?.placed?.()
-    // A Guest's use is its own, whichever card granted it; a card-supplied person keeps the card as the use's source.
     const useSourceCard = person?.ownsUse ? undefined : sourceCard
     eventSink?.emit<'worker.placed'>({
       type: 'worker.placed',

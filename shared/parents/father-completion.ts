@@ -20,7 +20,6 @@ const COMPLETED_TIER_KEY = 'fatherCompletedTier'
 const BUILDING_RESOURCES = ['wood', 'clay', 'reed', 'stone'] as const
 type BuildingResource = typeof BUILDING_RESOURCES[number]
 
-/** Parent completion owns these fields; consumers receive only recorded display facts. */
 export const projectParentCardState = (player: Readonly<PlayerState>): Record<string, CardStatePresentation> =>
   Object.fromEntries([player.parentCards.mother, player.parentCards.father].flatMap((id) => {
     if (!id) return []

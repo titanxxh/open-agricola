@@ -29,7 +29,6 @@ const functionOwner = (node: ts.Node): string => {
   return '<module>'
 }
 
-/** Syntax-level structural writes. Crop stacks and animal assignments are not layout. */
 export function collectFarmWrites(source: ts.SourceFile): FarmWriteFinding[] {
   let arrays = new Set<string>()
   let elements = new Set<string>()

@@ -1,16 +1,3 @@
-/**
- * Module-level solution cache for the payment solver. Holds the result of
- * computeAllBuyableCombinations keyed by (player, cost, costType, playedCards).
- *
- * Cache is shared across GameSession instances — the cache key fully captures
- * the state-dependent inputs, so cross-session leak is impossible. Tests
- * call PaymentSolver.clearCache() between cases via the public namespace.
- *
- * Internal to shared/actions/payment/. Not exported from the package
- * barrel (shared/actions/payment/index.ts). Use PaymentSolver from
- * the public API instead.
- */
-
 import type { ComplexCost, CostModifierType, PaymentSolution, PlayerState } from '../../../contract/types'
 
 class LRUCache<K, V> {
@@ -53,8 +40,6 @@ export const makeCacheKey = (
   const costKey = JSON.stringify(cost)
   const typeKey = costType ?? 'none'
   const playedCardsKey = [...(playedCards ?? [])].sort().join(',')
-  // Bonus conditions read rooms and house type; include them so players
-  // with the same resources never share solutions.
   return `${reserveKey}|${player.rooms}|${player.houseType}|${costKey}|${typeKey}|${playedCardsKey}`
 }
 

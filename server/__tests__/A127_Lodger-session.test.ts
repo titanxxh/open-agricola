@@ -18,9 +18,6 @@ const READER = 'D085_Reader'
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 
-// Approved seam: three-player Session for the 3+ card, natural work/return-home commands.
-// Snapshots prepare round, rooms, family and card facts; no expiry handler is called directly.
-// An optional start-of-return-home source that pauses the window before the Lodger expires.
 const PAUSE = 'TEST_StartReturnHomeOffer'
 const pauseCard = { [PAUSE]: testCardImpl(PAUSE, "{ effect: { id: CARD_ID, onStartReturnHome: () => ({ ...gainLeaf(CARD_ID, { food: 1 }), optional: true }) } }") }
 
@@ -120,7 +117,6 @@ describe('A127 Lodger', () => {
     expect(familySize(expired.state.players[0]!)).toBe(2)
     expect(getFamilyTokenLimit(expired.state.players[0]!)).toBe(4)
     const state = expired.state
-    // Controlled post-expiry housing isolates later real growth; it does not simulate building five rooms.
     state.players[0]!.rooms = 5
     state.players[0]!.roomTiles = [
       { row: 1, col: 0 }, { row: 2, col: 0 }, { row: 1, col: 1 }, { row: 2, col: 1 }, { row: 0, col: 1 },
@@ -174,12 +170,10 @@ describe('A127 Lodger', () => {
       lessons.blockedBy = [{ playerId: owner.id, workerId: '1', sourceSpaceId: 'forest' }]
     }, pauseCard)
     const entering = finishRound(session, true)
-    // The start-of-return-home window (#2039) holds the offer and the Lodger's mandatory expiry.
     const selector = entering.interaction.stateId === 'wait' ? entering.interaction.request : undefined
     expect(selector?.kind).toBe('select-trigger')
     expect(selector?.options?.map(option => option.value)).toEqual([PAUSE, LODGER, '__pass__'])
     expect(session.withCtx(() => getExtraRoomCapacity(entering.state.players[0]!))).toBe(1)
-    // Taking the offer leaves the Lodger as the sole mandatory source, which then expires the room.
     const returning = ok(session.resolveChoice(0, PAUSE))
     expect(returning.state.roundPhase).toBe('returning-home')
     expect(returning.interaction).toMatchObject({ stateId: 'wait', sourceCard: 'A029_AleBenches' })

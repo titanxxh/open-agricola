@@ -5,10 +5,6 @@ import { getCardStack, pushToCardStack } from '../helpers/card-state'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'E040_BeeStatue'
-/**
- * Stack order (bottom to top): vegetable, stone, grain, stone, grain.
- * Each time the owner uses Day Laborer, automatically take the top good.
- */
 const STACK_ITEMS = ['vegetable', 'stone', 'grain', 'stone', 'grain']
 
 const beforeSpaceUseListener: CardListenerRegistration = {

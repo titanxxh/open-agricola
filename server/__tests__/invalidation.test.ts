@@ -42,7 +42,6 @@ it('persists the card barrier and lifecycle before reporting pending, then waits
   await store.drain('b', execute)
   expect(execute).toHaveBeenCalledTimes(2)
   expect(await store.status(operation.id)).toMatchObject({ pending: false })
-  // A newly opened author sandbox may use the new draft generation.
   await sandbox.publish(await store.access.capture(['card']), response)
   expect(response).toHaveBeenCalledTimes(2)
 })

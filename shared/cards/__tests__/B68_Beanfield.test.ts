@@ -166,7 +166,6 @@ describe('B068_Beanfield', () => {
       expect(listener).toBeDefined()
       const player = createPlayer()
       player.resources.vegetable = 1
-      // No normal fields, so canSow() returns false
       const result = executeCardListener(listener, {
         state: createState(player), player, space: createSpace('sow'),
         actionId: 'sow', phase: 'isDoable',
@@ -190,7 +189,6 @@ describe('B068_Beanfield', () => {
       const listener = findListener(LISTENER_ID)!
       const player = createPlayer()
       player.resources.vegetable = 1
-      // Add a normal empty field so canSow() returns true
       player.fields = [{ row: 0, col: 0, stacks: [] }] as any
       const result = executeCardListener(listener, {
         state: createState(player), player, space: createSpace('sow'),

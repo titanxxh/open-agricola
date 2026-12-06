@@ -20,7 +20,6 @@ describe('improvement: pay fail idempotent', () => {
     const player = state.players[0]!
     setWorkersAtHome(state, player, 2)
     setWorkersAtHome(state, state.players[1]!, 0)
-    // Zero out resources so Major_Fireplace1 (2 clay or 3 food) cannot be paid.
     player.resources = {
       ...player.resources,
       wood: 0, clay: 0, reed: 0, stone: 0, food: 0,
@@ -30,14 +29,9 @@ describe('improvement: pay fail idempotent', () => {
       state.availableMajorImprovements.push('Major_Fireplace1')
     }
     session.loadState(state)
-    // Drop minor hand AFTER loadState (loadState's normalizeState re-deals
-    // empty minorHand from the seed). Mutating the live state directly
-    // bypasses that.
     session.getState().state.players[0]!.minorHand = []
     session.getState().state.players[0]!.minorPlayed = []
     session.getState().state.players[0]!.occupationHand = []
-    // Also zero opponent's hand so minor-improvement-card listeners that
-    // scope = 'any' / 'opponent' don't surprise us.
     session.getState().state.players[1]!.minorHand = []
     session.getState().state.players[1]!.minorPlayed = []
     const before = session.getState().state.players[0]!
@@ -47,8 +41,6 @@ describe('improvement: pay fail idempotent', () => {
     const beforeAvail = [...session.getState().state.availableMajorImprovements]
 
     const resp = session.takeAction(0, 'major-improvement')
-    // No options affordable -> action should fail without mutating state.
-    // (Either resp.ok=false / fail errorKey, or pending=choice with no Fireplace1 option.)
     const after = resp.state.players[0]!
     expect(after.improvements).toEqual(beforeImprovements)
     expect(after.minorPlayed).toEqual(beforeMinorPlayed)

@@ -133,7 +133,6 @@ const skippedSegment = (segment: ReplayPackageSegmentDescriptor): ReplayPackageU
   reason: 'damaged',
 })
 
-/** Only `forward` continues playback; `jump` and `slider` cancel a prefetch. */
 type StepOrigin = 'forward' | 'jump' | 'slider'
 
 function ArchiveReplayViewer({ locale }: { locale: Locale }) {
@@ -282,7 +281,6 @@ function ArchiveReplayViewer({ locale }: { locale: Locale }) {
   const current = frame ? manifest?.steps.find((step) => step.stepNo === stepNo) : undefined
 
   const selectStep = useCallback((target: number, origin: StepOrigin = 'jump') => {
-    // The target may lie in the segment that failed, which nothing else would load again.
     if (error) setSegmentRetry((value) => value + 1)
     if (origin !== 'forward') prefetch.cancel()
     setError(null)
@@ -294,7 +292,6 @@ function ArchiveReplayViewer({ locale }: { locale: Locale }) {
     const shown = nearestViewableStep(viewable, target)
     const targetSegment = manifest && shown !== null ? replayPackageSegmentAt(manifest, shown) : null
     const ready = targetSegment ? prefetch.takeReady(targetSegment) : null
-    // Decoding here shows the new segment in the same render.
     if (targetSegment && ready !== null) openSegment(targetSegment, ready)
   }, [error, manifest, openSegment, prefetch, viewable])
   const move = useCallback((delta: -1 | 1) => {

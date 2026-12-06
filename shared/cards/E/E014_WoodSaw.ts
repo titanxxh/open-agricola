@@ -5,16 +5,6 @@ import { familySize } from '../../domain/player'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'E014_WoodSaw'
-/**
- * E14 Wood Saw — Each time all other players have more people than you,
- * you can take a __Build Rooms__ action without placing a person.
- *
- * Rule: isListeningTo → all other players have more farmers than this player.
- * onPlayerAtAnytime → construct action (optional).
- *
- * Implementation: anytime listener checks if ALL other players have more
- * farmers. If so, offer the construct action.
- */
 const anytimeListener: CardListenerRegistration = {
   id: 'E14-wood-saw-anytime',
   cardIds: [CARD_ID],
@@ -23,7 +13,6 @@ const anytimeListener: CardListenerRegistration = {
   preScoring: true,
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const myFamilySize = familySize(context.player)
-    // Check if ALL other players have more farmers than current player
     const otherPlayers = context.state.players.filter(
       (p) => p.id !== context.player.id,
     )

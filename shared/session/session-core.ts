@@ -229,12 +229,6 @@ import {
 
 export type { FeedSelection, FeedSelections } from './pending-command-resolution'
 
-/**
- * Synthetic action-space ID prefix for sub-flow frames pushed onto the
- * engine stack (e.g. reorganize, future feed/confirm sub-flows). Centralised
- * here so `getSpaceById` can recognise sub-flow IDs without matching every
- * leading underscore.
- */
 const SUBFLOW_SPACE_PREFIX = '__subflow:' as const
 
 const subflowSpaceId = (reason: SubFlowReason): string =>
@@ -326,20 +320,12 @@ const futureMeepleActionCount = (
 
 export type HistoryEntry = {
   state: GameState
-  /**
-   * Pending-shape discriminator at the moment of the snapshot. Only the
-   * 'choice' bit is read (by `undoStep()`'s `canRestorePriorChoice`
-   * branch); we don't need the full `PendingAction` value, so keep it
-   * compact instead of cloning the deprecated union.
-   */
   hadChoicePending: boolean
   engineStackCursor: EngineStackCursor
   turnOwnerPlayerIndex: number | null
   actionStart: boolean
-  /** At action start, the boundary protects older history, not this post-observation snapshot. */
   undoBoundary?: boolean
   postObservation?: true
-  /** Taken before an extra-turn offer was injected; restoring it brings the same offer back. */
   turnOffer?: true
 }
 
@@ -414,8 +400,6 @@ export type SessionPrivateCursor = Omit<SessionCommandCheckpoint, 'state'> & {
   nextProvisionalScopeId: number
 }
 
-
-/** Preserve in-memory command value shape while sharing the immutable histories. */
 const cloneCommandValue = <T>(value: T): T => {
   if (Array.isArray(value)) return value.map(entry => cloneCommandValue(entry)) as T
   if (!value || typeof value !== 'object') return value
@@ -439,7 +423,6 @@ const serializableCheckpoint = (checkpoint: SessionCommandCheckpoint): SessionCo
   return saved
 }
 
-/** Seat attributes outside the rules timeline: undo and rollback keep the current display name and settings. */
 const preserveSeatAttributes = (current: GameState, restored: GameState): GameState => {
   const currentPlayers = new Map(current.players.map((player) => [player.id, player]))
   for (const player of restored.players) {
@@ -489,8 +472,6 @@ const ruleStateKey = (state: GameState): string => {
   } = state
   return canonicalJson({
     ...rules,
-    // Lifecycle bookkeeping alone does not reopen a failed command. Completion
-    // reactions still invalidate it through their own state changes or facts.
     events: rules.events.filter((event) => event.type !== 'continuation.restored' && event.type !== 'anytime.completed'),
     players: rules.players.map(({ name: _name, nameIsDefault: _nameIsDefault, ...player }) => player),
   })
@@ -526,17 +507,6 @@ type PublicEventCancellationPlan = {
   archiveAfterAppend?: PublicEventArchiveSnapshot
 }
 
-/**
- * Options for constructing a `GameCore`. Exported so that server-side
- * subclasses (`GameSession`) and other consumers can inject dependencies
- * without importing Node-only modules into the shared layer.
- */
-/**
- * Pre-built state plus an `EngineStack` cursor produced by
- * `rehydrateState`. When supplied, `GameCore` will rebuild every
- * sub-flow frame in the stack via `Engine.restore` so that an in-flight
- * pending interaction (reorganize, choice, ...) survives a cold restart.
- */
 export type StateWithCursor = {
   state: GameState
   sessionCursor?: SessionPrivateCursor
@@ -558,40 +528,14 @@ const isStateWithCursor = (value: unknown): value is StateWithCursor => {
 }
 
 export interface GameCoreOptions {
-  /**
-   * Pre-built state (object), seeded fresh state (number), or a state +
-   * engine-stack cursor pair returned from `rehydrateState`.
-   */
   stateOrSeed?: GameState | number | StateWithCursor
-  /** Workshop custom cards to register into a per-session context. */
   customCards?: CustomCardData[]
-  /** Options forwarded to `createInitialState`. */
   initialStateOptions?: InitialStateOptions
-  /**
-   * Optional registrar for a custom card's implementation. The browser Worker
-   * loads a native Card Source module here; the server leaves it unset and
-   * never executes Workshop code (ADR 0052), so only definitions register.
-   */
   registerCustomCardImpl?: (data: CustomCardData) => void
-  /**
-   * Optional pre-built per-session card registry. When omitted, `GameCore`
-   * constructs a new `CardRegistry` and populates it from `ALL_CARD_IMPLS`.
-   * Rule execution and registration bind this registry temporarily through
-   * `withCtx`; constructing a Core never publishes a default environment.
-   */
   cardRegistry?: CardRegistry
-  /** Copy the running rules when constructing a private hypothetical Core. */
   forkRulesFrom?: GameCore
 }
 
-/**
- * Build the InteractionSelection payload for an "occupation-hand" selection.
- * Reads actionContext: selectableCards (string[]), minSelections, maxSelections.
- * Falls back to the player's current occupationHand if selectableCards is absent.
- *
- * Inlined in PR5 from a former occupation-hand-interaction helper —
- * only used here, so kept local rather than surfacing on the domain facade.
- */
 const buildOccupationHandSelectionInteraction = (
   player: PlayerState,
   actionContext?: Record<string, unknown>,
@@ -606,17 +550,8 @@ const buildOccupationHandSelectionInteraction = (
 }
 
 export class GameCore {
-  /**
-   * @internal phase access — the canonical GameState. Phase mixins read/write
-   * `state.players` / `state.actionSpaces` / `state.log` / `state.round` etc
-   * on every method, so wrapping each field in a getter/setter is impractical.
-   * Keep this field public for `shared/session/phases/*` consumption only;
-   * outside that directory the field is treated as if it were private.
-   */
   state: GameState
   private engineStack = new EngineStack()
-  // Read-only views backed by engineStack.current(). All writes go through
-  // engineStack.push/pop or by mutating engineStack.current() fields directly.
   private get engine(): Engine | null { return this.engineStack.current()?.engine ?? null }
   private get engineSource(): EngineSource | null { return this.engineStack.current()?.source ?? null }
   private get activeSpaceId(): string | null { return this.engineStack.current()?.spaceId ?? null }
@@ -633,11 +568,6 @@ export class GameCore {
   }
   private responsePrivateEvents: PrivateGameEvent[] = []
   private deferPrivateEventDrainDepth = 0
-  /**
-   * Supplies synthetic node ids and preferred Turn Scope tokens. Snapshot
-   * state persists its own last token and raises stale values after reload;
-   * synthetic ids may restart because each one is local to its Engine.
-   */
   private nextActionToken = 1
   private turnOwnerPlayerIndex: number | null = null
   private provisionalContinuationScopes: ProvisionalContinuationScope[] = []
@@ -653,43 +583,17 @@ export class GameCore {
     acceptDraw?: (first: ProtectedObservation) => boolean
   }
 
-  // ─────────────────────────────────────────────────────────────────────
-  // S2 Tasks 9-12: internal accessor / mutator API for phase mixins.
-  //
-  // Phase classes in `shared/session/phases/` are organisationally split
-  // out from this file but logically still part of the GameCore session
-  // implementation. Rather than promoting each tightly-coupled private
-  // field to public (which would expose the field to all of `shared/`),
-  // each cross-module read/write goes through one of the named methods
-  // below. This keeps a single insertion point for invariants, logs, and
-  // metrics, and makes "who reaches into engineStack/history/turnOwner"
-  // grep-discoverable.
-  //
-  // Accessor naming convention: `<verb><Subject>` (`pushEngineFrame`,
-  // `setTurnOwner`, `allocActionToken`). Direct read of immutable derived
-  // views (`peekEngineFrame`, `engineStackDepth`) skip the verb prefix.
-  // ─────────────────────────────────────────────────────────────────────
-
-  /** @internal phase access — push a new frame onto the engine stack. */
   pushEngineFrame(frame: EngineFrame): void { this.engineStack.push(frame) }
-  /** @internal phase access — pop the top frame off the engine stack. */
   popEngineFrame(): EngineFrame | undefined { return this.engineStack.pop() }
-  /** @internal phase access — current top frame (read-only view). */
   peekEngineFrame(): EngineFrame | undefined { return this.engineStack.current() }
-  /** @internal phase access — mark the current frame's deferred player switch as confirmed. */
   confirmCurrentDeferredPlayerSwitch(fromPlayerIndex: number, toPlayerIndex: number): boolean {
     return this.engineStack.confirmDeferredPlayerSwitch(fromPlayerIndex, toPlayerIndex)
   }
-  /** @internal phase access — current pending envelope if any. */
   peekEnginePendingEnvelope(): PendingEnvelope | null { return this.engineStack.peekPendingEnvelope() }
-  /** @internal phase access — total stack depth. */
   engineStackDepth(): number { return this.engineStack.depth() }
-  /** @internal phase access — drop all frames (used by confirm-next-player turn switch). */
   clearEngineStack(): void { this.engineStack.clear() }
 
-  /** @internal phase access — append history entry (Round/Harvest/Draft mixins). */
   appendHistory(actionStart = false, undoBoundary = false): void { this.pushHistory(actionStart, undoBoundary) }
-  /** @internal phase access — the action-start snapshot of an injected extra-turn offer. */
   appendTurnOfferHistory(): void {
     this.pushHistory(true)
     this.history[this.history.length - 1]!.turnOffer = true
@@ -697,29 +601,20 @@ export class GameCore {
   appendAnytimeHistory(replacesTurn: boolean): void {
     this.pushHistory(replacesTurn, false, this.state.pendingUndoBoundary === true)
   }
-  /** @internal phase access — drop all history entries. */
   clearHistory(): void { this.history = [] }
 
-  /** @internal phase access — set the player index whose turn is currently owned by this session run. */
   setTurnOwner(idx: number | null): void { this.turnOwnerPlayerIndex = idx }
-  /** @internal phase access — read turnOwnerPlayerIndex. */
   getTurnOwner(): number | null { return this.turnOwnerPlayerIndex }
 
-  /** @internal phase access — set the action-start index marker (used by undoAction). */
   setActionStartIndex(idx: number | null): void { this.actionStartIndex = idx }
-  /** @internal phase access — read actionStartIndex. */
   getActionStartIndex(): number | null { return this.actionStartIndex }
 
-  /** @internal phase access — capture pre-action player snapshot for stats / undo. */
   setActionStartPlayerSnapshot(snapshot: PlayerState | null): void { this.actionStartPlayerSnapshot = snapshot }
 
-  /** @internal phase access — allocate next monotonic action token. */
   allocActionToken(): number { return this.nextActionToken++ }
 
-  /** @internal phase access — reset per-action resource details from leaf results. */
   resetActionResultDetails(): void { this.actionResultDetailsSinceFlush = { gains: {}, costs: {} } }
 
-  /** @internal phase access — emit a SessionResponse with the current state. */
   emitResponse(ok = true, error?: string, privateEvents?: PrivateGameEvent[]): SessionResponse {
     return this.respond(ok, error, privateEvents)
   }
@@ -728,18 +623,13 @@ export class GameCore {
     this.responsePrivateEvents.push(event)
   }
 
-  /** @internal phase access — drive the engine's step loop until it blocks. */
   driveEngineSteps(): void { this.withCtx(() => this.runEngineSteps()) }
 
-  /** @internal phase access — flush queued log entries into the canonical log. */
   flushEngineLogPublic(): void { this.flushEngineLog() }
 
-  /** @internal phase access — deep-clone a player snapshot. */
   cloneSessionPlayer(p: PlayerState): PlayerState { return this.clonePlayer(p) }
 
-  /** @internal phase access — animal-reorg pivot detection used by Harvest/Round. */
   hasPendingAnimalsCheck(player: PlayerState): boolean { return this.hasPendingAnimals(player) }
-  /** @internal phase access — start a reorganize sub-flow frame. */
   startReorgSubFlow(
     playerIndex: number,
     trigger: ReorganizeTrigger,
@@ -747,9 +637,7 @@ export class GameCore {
   ): void {
     this.startReorganizeSubFlow(playerIndex, trigger, options)
   }
-  /** @internal phase access — synthetic pending id generator. */
   mintSyntheticNodeId(prefix: string): string { return this.nextSyntheticNodeId(prefix) }
-  /** @internal phase access — Round phase listenersVetoIsDoable check. */
   listenersVetoIsDoableCheck(player: PlayerState, space: ActionSpace): boolean {
     return this.listenersVetoIsDoable(player, space)
   }
@@ -760,15 +648,10 @@ export class GameCore {
       resolveAction: (actionId) => this.registry.get(actionId),
     })
   }
-  /** @internal Harvest phase trampoline — kicks off the beforeHarvest stage hook chain. */
   invokeHarvestFromBeforeHarvest(): SessionResponse { return this.withCtx(() => this.continueHarvestFromBeforeHarvest()) }
-  /** @internal Harvest phase trampoline — kicks off the breed-phase continuation chain. */
   invokeAfterFeedingPhase(): SessionResponse { return this.withCtx(() => this.continueAfterFeedingPhase()) }
-  /** @internal Round phase trampoline — onAllWorkersPlaced + performRoundEnd cascade. */
   invokeAllWorkersPlacedHooks(): SessionResponse { return this.withCtx(() => this.continueAllWorkersPlacedHooks()) }
-  /** @internal Round phase — set state.currentPlayerIndex (only by handleConfirmNextPlayerResolved). */
   setCurrentPlayerIndex(idx: number): void { this.state.currentPlayerIndex = idx }
-  /** @internal Round phase — read activePlayerIndex view (engineStack-derived). */
   readActivePlayerIndex(): number | null { return this.activePlayerIndex }
   readAnytimePlayerIndex(): number | null {
     const frame = this.engineStack.current()
@@ -776,15 +659,10 @@ export class GameCore {
     if (this.provisionalContinuationScopes.some((scope) => scope.frameId === frame.frameId)) return frame.ownerPlayerIndex
     return this.effectiveOwnerIndexForFrame(frame, this.engineStack.peekPendingCursor()?.hostNodeId, this.engineStack.peekPendingView())
   }
-  /** @internal Round phase — read activeSpaceId view (engineStack-derived). */
   readActiveSpaceId(): string | null { return this.activeSpaceId }
-  /** @internal Round phase — pushHistory + undoBoundary helper exposed for handlers. */
   appendHistoryWithUndoBoundary(): void { this.pushHistory(false, true) }
-  /** @internal Round phase — read engine on the current frame (used by takeAnytimeAction). */
   peekEngine(): import('../engine').Engine | null { return this.engine }
-  /** @internal Round phase — read engineSource (used by takeAnytimeAction). */
   peekEngineSource(): EngineSource | null { return this.engineSource }
-  /** @internal Round phase — engine context for ad-hoc anytime invocations. */
   buildAdhocEngineFrame(actionId: string, sourceCard: string | undefined, flowOverride?: ActionFlow, requireRootCompletion = false): {
     engine: import('../engine').Engine; source: EngineSource
   } {
@@ -795,12 +673,10 @@ export class GameCore {
       source: { kind: 'flow', flow },
     }
   }
-  /** @internal Round phase — enumerate currently-available anytime entries for the active interaction context. */
   listAnytimeEntries(): { descriptor: AnytimeAction; flow: AnytimeActivationFlow; replacesTurn?: boolean }[] {
     return this.buildAnytimeEntries()
   }
 
-  /** @internal — derive policy input from the current pending envelope. */
   private getAnytimePolicyInput(): AnytimePolicyInput {
     const view = this.engineStack.peekPendingView()
     const request = view?.request
@@ -813,49 +689,33 @@ export class GameCore {
     }
   }
 
-  /** @internal — used by phases/round.ts takeAnytimeAction + buildInteraction allowedCommands sync. */
   computeAnytimePolicySnapshot(): AnytimePolicy {
     return computeAnytimePolicy(this.getAnytimePolicyInput())
   }
-  /** @internal Round phase — finalize per-action stats / detail log. */
   invokeFinalizeActionLog(player: PlayerState): void { this.finalizeActionLog(player) }
-  /** @internal Round phase — `state.round` after-harvest finalization. */
   invokeFinalizeRound(): void { this.finalizeRound() }
-  /** @internal Round phase — onEndTurn stage hook trampoline. */
   invokeEndTurnHooks(playerIndex: number, triggerActionId?: string | null): SessionResponse {
     return this.withCtx(() => this.continueEndTurnHooks(playerIndex, triggerActionId))
   }
-  /** @internal Harvest phase — read the harvestRounds set (for returning-home decision). */
   isHarvestRound(round: number): boolean { return harvestRounds.includes(round) }
-  /** @internal Harvest phase — find next player still owing a harvest-breed reorg. */
   findNextHarvestReorgPlayerIndex(playerIndex: number): number { return this.findNextHarvestReorgPlayer(playerIndex) }
-  /** @internal Harvest phase — onEndHarvest stage hook chain trampoline. */
   invokeEndHarvestEffects(): SessionResponse { return this.withCtx(() => this.continueEndHarvestEffects()) }
-  /** @internal Draft phase — assign processed draft state back. */
   setDraftState(draft: GameState['draft']): void { this.state.draft = draft }
-  /** @internal Draft phase — finalize the draft (copies kept piles back to hands). */
   applyDraftFinalize(): void {
     this.state = finalizeDraft(this.state)
     startParentSelectionIfNeeded(this.state, this.parentSelectionSeed)
     ensureParentMotherScheduleLogs(this.state)
     this.startFirstRoundAfterSetup()
   }
-  /** @internal Round phase — read the captured pre-action player snapshot. */
   getActionStartPlayerSnapshot(): PlayerState | null { return this.actionStartPlayerSnapshot }
-  /** @internal Round phase — emit `log.actionDetail`. */
   invokeLogActionDetail(before: PlayerState, after: PlayerState): void { this.logActionDetail(before, after) }
-  /** @internal Round phase — onBeforeReturnHome stage hook chain trampoline. */
   invokeBeforeReturnHomeHooks(): SessionResponse { return this.withCtx(() => this.continueBeforeReturnHomeHooks()) }
-  /** @internal Round phase — onAfterRoundEnd stage hook chain trampoline. */
   invokeAfterRoundEnd(): SessionResponse { return this.withCtx(() => this.continueAfterRoundEnd()) }
-  /** @internal Round phase — onRoundEnd stage hook chain trampoline. */
   invokeRoundEndHooks(): SessionResponse { return this.withCtx(() => this.continueRoundEndHooks()) }
-  /** @internal phase access — build a fresh Engine for a top-level action space. */
   createEngineForSpace(actionId: string, use: NonNullable<ActionExecutionContext['actionSpaceUse']>): Engine {
     return Engine.fromActionSpace(actionId, { ...this.engineDeps(), requireRootCompletion: true },
       this.state.players[this.state.currentPlayerIndex]?.id, use)
   }
-  /** @internal phase access — push a synthetic pending-only frame. */
   pushSyntheticPendingFrame(envelope: PendingEnvelope, ownerPlayerIndex: number, reason: SubFlowReason): void {
     this.pushPendingFrame(envelope, ownerPlayerIndex, reason)
   }
@@ -876,9 +736,7 @@ export class GameCore {
     const { stateOrSeed, customCards, initialStateOptions, registerCustomCardImpl } = options
     const isFreshState = stateOrSeed === undefined || typeof stateOrSeed === 'number'
     this.parentSelectionSeed = initialStateOptions?.parentSelectionSeed
-    this.registerCustomCardImpl = registerCustomCardImpl ?? (() => {
-      // No-op default: the server registers definitions only.
-    })
+    this.registerCustomCardImpl = registerCustomCardImpl ?? (() => {})
     this.registry = new ActionRegistry()
     actionDefinitions.forEach((a) => this.registry.register(a))
     seasonActionDefinitions.forEach((a) => this.registry.register(a))
@@ -924,7 +782,6 @@ export class GameCore {
       },
       harvestPrepWindow: (stageResume) => { this.continueHarvestPrepWindow(stageResume.playerIndex) },
       onAfterReap: (stageResume) => { this.continueAfterReapEffects(stageResume.playerIndex, stageResume.extra) },
-      // The reap reactions run before the after-reap window opens.
       afterHarvestReapReaction: () => { this.continueAfterReapEffects() },
       onHarvest: (stageResume) => { this.continueHarvestEffects(stageResume.playerIndex, stageResume.extra) },
       onEndHarvest: (stageResume) => { this.continueEndHarvestEffects(stageResume.playerIndex, stageResume.extra) },
@@ -968,8 +825,6 @@ export class GameCore {
       onReorganizeComplete: (stageResume) => { this.continueAfterSubFlow(stageResume) },
     })
 
-    // Build or accept a per-session card registry. Official entries are
-    // protected from broad remove* cleanup; test/custom entries remain mutable.
     if (source) {
       this.cardRegistry = source.cardRegistry.clone()
     } else if (options.cardRegistry) {
@@ -985,11 +840,8 @@ export class GameCore {
       allMinorImprovementCards,
     )
     if (!source) registerThroughTheSeasonsCardListeners(this.cardRegistry)
-    // Register majors as effect bundles so getCardEffect resolves them after
-    // the older getMajorCardEffect path is removed.
     if (!source) this.cardRegistry.registerEffects(majorCardDefinitions, { protected: true })
 
-    // Register custom workshop cards into a per-session context (sandbox mode)
     if (customCards && customCards.length > 0) {
       this.sessionCardContext = new SessionCardContext(this.cardWarnings)
       this.withCtx(() => {
@@ -1031,11 +883,6 @@ export class GameCore {
     if (isFreshState) this.withCtx(() => this.startFirstRoundAfterSetup())
   }
 
-  /**
-   * Read-only access to the EngineStack so that the serialization layer can
-   * call `engineStack.toCursor()` when persisting the session. All writes
-   * still go through GameCore's existing engineStack.push/pop sites.
-   */
   getEngineStack(): EngineStack {
     return this.engineStack
   }
@@ -1125,15 +972,11 @@ export class GameCore {
 
   private restoreEngineStackFromCursor(cursor: EngineStackCursor): void {
     if (!cursor || cursor.frames.length === 0) return
-    // Engine nodes mutate nested completion records. A restored engine must
-    // never write into a rollback checkpoint or another Core's cursor.
     this.engineStack = EngineStack.fromCursor(structuredClone(cursor), (source, snapshot, frame) => {
       const engine = this.createEngineFromSource(source, frame.ownerPlayerIndex)
       engine.restore(snapshot)
       return engine
     })
-    // Restore the captured cursor and buffers without advancing pending nodes
-    // or flushing deferred facts. The next command owns further progression.
   }
 
   private syncDynamicActionSpaces() {
@@ -1145,7 +988,6 @@ export class GameCore {
     }
   }
 
-  /** Run a function with this session's card context active. */
   withCtx<T>(fn: () => T): T {
     return withActiveRegistry(this.cardRegistry, () => withSessionContext(this.sessionCardContext, fn))
   }
@@ -1583,8 +1425,6 @@ export class GameCore {
     actorId: string,
     checkpoint: ActiveCommandSettlement['checkpoint'],
   ): string | undefined {
-    // Inspect the restored command entry using only the first observation. The rejected draw
-    // may have changed both the remaining actions and the observations buffered after it.
     const probes = this.mandatoryContinuationProbes([first])
     const [probe] = probes
     if (probes.length !== 1 || !probe || probe.ownerPlayerId !== actorId) return
@@ -1603,7 +1443,6 @@ export class GameCore {
 
   private offerOutcomeRehearsal(settlement: ActiveCommandSettlement): void {
     const source = settlement.rehearsalSource
-    // Later observations may depend on the secret first roll.
     const first = settlement.protectedObservations[0]
     const actorId = source && this.state.players[source.playerIndex]?.id
     if (!source || !actorId || !first?.knownCandidateRandom || first.kind !== 'random' ||
@@ -1613,8 +1452,6 @@ export class GameCore {
       commandKey: settlement.command.key, replay: source.captureReplay(),
     }
     const { state: _entryState, ...runtime } = settlement.checkpoint
-    // Rejection restored the command-entry state and appended one public event.
-    // Keep that published history as the prefix of every recoverable branch.
     const entry = { state: this.state, sessionCursor: {
       ...runtime, provisionalContinuationScopes: settlement.scopeSnapshot,
       failedAuthoritativeCommands: settlement.failedCommandSnapshot,
@@ -1716,7 +1553,6 @@ export class GameCore {
     return consumed && boundary.response.ok ? boundary : { status: 'failed', response: boundary.response }
   }
 
-  /** Neither user undo nor a later mandatory-scope abort may restore an unseen roll. */
   private sealRehearsedDraw(): void {
     this.history = []
     this.actionStartIndex = null
@@ -1734,7 +1570,6 @@ export class GameCore {
     const seed = { gameSeed: this.state.gameSeed, rngTick: this.state.rngTick }
     let actual: string | undefined
     let path: RehearsalPath | undefined
-    // Only the proven submission may retry this particular failed command.
     const pendingKey = this.currentInteractionKey()
     this.failedAuthoritativeCommands = this.failedAuthoritativeCommands.filter(entry =>
       entry.commandKey !== rejected.commandKey || entry.interactionKey !== pendingKey)
@@ -1750,18 +1585,13 @@ export class GameCore {
           cancellations.push(...boundary.response.publicEventCancellations ?? [])
           return true
         }
-      } catch {
-        // A changed card implementation can also throw while replaying an accepted choice.
-      }
+      } catch {}
       this.restoreCommandCheckpoint(point.checkpoint)
       this.provisionalContinuationScopes = point.scopeSnapshot
       this.failedAuthoritativeCommands = point.failedCommandSnapshot
       this.nextProvisionalScopeId = point.nextScopeIdAtEntry
       return false
     }
-    // Let the real command pay its costs and draw at the normal rule site.
-    // If that command itself diverges, the witnessed post-draw interaction
-    // preserves its accepted prefix, the original published history and pick.
     const runEntry = () => this.rehearsalBoundary(rejected, () => rejected.replay(this), first => {
       if (canonicalJson(first) !== canonicalJson(rejected.observation) ||
           this.state.rngTick !== (seed.rngTick ?? 0) + 1) return false
@@ -1771,7 +1601,6 @@ export class GameCore {
     })
     const entryMatched = checked(runEntry, () => path?.initial)
     if (!entryMatched || !path) {
-      // Even a failure before reaching the roll site must honor the certified draw.
       actual ??= drawCardPick(seed, pick.candidates).pick
       const fallback = pathFor(actual)
       if (!fallback) throw new Error('Missing witnessed candidate')
@@ -1905,7 +1734,6 @@ export class GameCore {
     }
   }
 
-  /** Dispose of session resources. Call when replacing or removing a session. */
   dispose(): void {
     this.resetOutcomeRehearsal()
     this.actionHooks.clear()
@@ -1913,17 +1741,10 @@ export class GameCore {
     this.sessionCardContext = null
   }
 
-  /**
-   * Export custom card definitions for the frontend.
-   * Returns an array of { cardType, cardJson } for each custom card in this session.
-   * Frontend uses this to register custom cards into its card registry so they
-   * render identically to built-in cards.
-   */
   getCustomCardDefs(): import('../contract/protocol/game.ts').CustomCardDef[] {
     return setupPhase.getCustomCardDefs(this.sessionCardContext)
   }
 
-  /** Update a player's display name in the game state (called after WS join). */
   updatePlayerName(playerIndex: number, name: string): void {
     setupPhase.updatePlayerName(this.state.players[playerIndex], name)
   }
@@ -1953,7 +1774,6 @@ export class GameCore {
       triggerActionId?: string | null
       harvestBreedPlacementMinimums?: unknown
       animalAcquisition?: boolean
-      /** The leaf only performs the interaction of a host `reorganize` node. */
       hostOwnedListenerPhases?: boolean
     } = {},
   ): void {
@@ -1961,8 +1781,6 @@ export class GameCore {
     const visiblePlayerIndex = visibleFrame
       ? this.visiblePlayerIndexForFrame(visibleFrame)
       : this.state.currentPlayerIndex
-    // A stage frame decides from its Handoff Source; housing animals is a
-    // direct handoff behind an undo boundary, never a confirmation.
     const foreignResponse = visibleFrame?.reason === 'stage-hook'
       ? this.stageHandoff(visibleFrame, playerIndex) !== null
       : visiblePlayerIndex !== playerIndex
@@ -2017,11 +1835,6 @@ export class GameCore {
     this.runEngineSteps()
   }
 
-  /**
-   * Synthetic frame factory used by the start*-confirm/start*-feed triggers.
-   * Pushes an `__interaction_only__` leaf flow frame whose root engine node
-   * already owns the pending envelope.
-   */
   private pushPendingFrame(
     envelope: PendingEnvelope,
     ownerPlayerIndex: number,
@@ -2045,7 +1858,6 @@ export class GameCore {
     return `${prefix}-${this.nextActionToken++}`
   }
 
-  /** S2 Task 10: thin delegator retained because internal handlers still call it. */
   private startConfirmPlayerSwitch(fromPlayerIndex: number, toPlayerIndex: number): void {
     this.openProvisionalScopesForRisk()
     roundPhase.startConfirmPlayerSwitch(this, fromPlayerIndex, toPlayerIndex)
@@ -2112,9 +1924,6 @@ export class GameCore {
 
   private getAssignedAnimalCountForPending(p: PlayerState) {
     if (!this.state.players.includes(p)) return 0
-    // Capacity or a zone's species permission may shrink while stored assignment
-    // data still holds the displaced animals. Count only what each zone may
-    // legally keep, keep inventory intact and request reorganization.
     const placed = getPlacedAnimalsByType(p, this.state)
     return animalKeysForState(this.state).reduce((sum, key) => sum + (placed[key] ?? 0), 0)
   }
@@ -2153,13 +1962,6 @@ export class GameCore {
     return harvestPhase.getHarvestPlayerIndices(this.state)
   }
 
-  /**
-   * True when the player has a card that flagged them to skip the field +
-   * breeding phase of the current harvest. Cards register the skip by writing
-   * `cardStates[CARD_ID].extraData.passFieldAndBreedRound = state.round` (e.g.
-   * E58 LunchtimeBeer's onStartHarvest opt-in). The flag naturally expires
-   * next round — we compare against the current round on every check.
-   */
   private hasPassFieldAndBreed(player: PlayerState): boolean {
     return fieldAndBreedSkipSources(this.state, player).length > 0
   }
@@ -2483,11 +2285,6 @@ export class GameCore {
     }
   }
 
-  /**
-   * Read-through helper for the pending envelope's context snapshot on the
-   * current engine-stack frame. Replaces the previous GameCore pending field's
-   * `actionContext` and host-node-specific context readers.
-   */
   private getActionContextFromTopFrame(): Record<string, unknown> | undefined {
     return this.peekHostContextSnapshot()?.actionContext
   }
@@ -2513,18 +2310,10 @@ export class GameCore {
     removeWorkerRef(this.state, targetSpace ?? frameSpace, player.id, placedWorkerId)
   }
 
-  /**
-   * Task 2 — read pending context through PendingEnvelope. The envelope
-   * adapter owns pending host lookup.
-   */
   private peekHostContextSnapshot(): PendingContextSnapshot | null {
     return pendingContextSnapshot(this.engineStack.peekPendingCursor())
   }
 
-  /**
-   * Task 2 — read the pending action id through PendingEnvelope. Returns
-   * undefined when no pending envelope or the host did not record an action id.
-   */
   private peekHostPendingActionId(): string | undefined {
     return this.engineStack.peekPendingCursor()?.pendingActionId
   }
@@ -2575,7 +2364,6 @@ export class GameCore {
         flow: { type: 'leaf', actionId: action.id, ...(actionContext ? { actionContext } : {}) },
       })
     }
-    // Card-sourced anytime actions via CardListener phases:['anytime']
     const anytimeContext: import('../cards/card-listeners').CardListenerDispatchInput = {
       actionHooks: this.actionHooks, state: this.state,
       player,
@@ -2601,9 +2389,6 @@ export class GameCore {
         { actionHooks: this.actionHooks, state: this.state, player, space },
         (actionId) => this.registry.get(actionId),
       )) continue
-      // anytime listeners are queried during build (idempotent peek), not
-      // fire — do not increment used here. The increment is done when the
-      // player actually picks the anytime entry and triggers the flow.
       anytimeEntries.push({
         descriptor: {
           id: entry.registration.id,
@@ -2639,16 +2424,10 @@ export class GameCore {
     return this.pausingAnytimeEntryIds().length > 0
   }
 
-  /** Windows that exist only to offer anytime actions ignore voluntary supply discard. */
   private pausingAnytimeEntryIds(): string[] {
     return this.buildAnytimeEntries().map((entry) => entry.descriptor.id).filter((id) => id !== 'discard-goods')
   }
 
-  /**
-   * After a feeding batch, reopen feeding only for what its owner could not choose on
-   * submission: a new pausing anytime action or a reaction gain beyond the recipes.
-   * A continuation saved without a baseline reopens for any pausing anytime action.
-   */
   private hasNewFeedingOpportunity(player: PlayerState, baseline: FeedOpportunityBaseline | undefined): boolean {
     const anytimeIds = this.pausingAnytimeEntryIds()
     if (anytimeIds.length === 0) return false
@@ -2789,16 +2568,11 @@ export class GameCore {
     return Scoring.computeAll(this.state).map((s) => ({ playerId: s.playerId, total: s.total }))
   }
 
-  /** The current InteractionState without building a full response. */
   getInteraction(): InteractionState {
     return this.withCtx(() => this.currentInteraction())
   }
 
   private currentInteraction(): InteractionState {
-    // While the top-level game phase is 'draft', the client uses
-    // DraftOverlay (which reads `state.draft` directly), so surface an
-    // idle interaction. Otherwise let `buildInteraction()` derive the
-    // wait/idle/gameover shape from the engine stack.
     const isDrafting = this.state.phase === 'draft' && this.state.draft != null
     const isParentSelecting = this.state.phase === 'parent-selection' && this.state.parentSelection != null
     return isDrafting || isParentSelecting
@@ -2824,8 +2598,6 @@ export class GameCore {
       scores: Scoring.computeAll(this.state),
       pastureCapacities: this.getPastureCapacities(),
     }
-    // Include backend-computed availability for the current player when
-    // they're free to act (idle interaction, not gameover, not drafting).
     if (!this.state.gameOver && interaction.stateId === 'idle' && !isDrafting && !isParentSelecting) {
       const actionAvailability = this.getActionAvailability(this.state.currentPlayerIndex)
       resp.actionAvailability = actionAvailability
@@ -2949,14 +2721,6 @@ export class GameCore {
     }
   }
 
-  /**
-   * Whether the current engine-stack state is an engine choice — i.e. the
-   * top-of-stack pending envelope has a `choice` / `animal-reorg` /
-   * `farm-select` / `selection` request, OR a composite pending
-   * choice from a composite choice node or an optional metadata host. Used by `pushHistory()`
-   * to populate `HistoryEntry.hadChoicePending`, which `undoStep()`
-   * consults via the `canRestorePriorChoice` branch.
-   */
   private currentIsChoicePending(): boolean {
     const frame = this.engineStack.current()
     if (!frame) return false
@@ -2968,19 +2732,12 @@ export class GameCore {
   }
 
   private pushHistory(actionStart = false, undoBoundary = false, postObservation = false) {
-    // Cards can flag a one-shot undo boundary on state via `state.pendingUndoBoundary`
-    // (e.g. immediately after rolling random). Merge it with the explicit parameter,
-    // then clear the flag so it fires exactly once.
     const effectiveBoundary = undoBoundary || this.state.pendingUndoBoundary === true
     if (this.state.pendingUndoBoundary) {
       this.state.pendingUndoBoundary = false
     }
     const entry: HistoryEntry = {
       state: captureStateWithHistory(this.state),
-      // Task 10/11: the previous GameCore pending field is gone; derive the
-      // snapshot from the pending envelope. S2 Task 13.6 contracted the
-      // HistoryEntry pending snapshot down to a single boolean — `undoStep()`
-      // only consults the 'choice' discriminator (see `canRestorePriorChoice`).
       hadChoicePending: this.currentIsChoicePending(),
       engineStackCursor: structuredClone(this.engineStack.toCursor()),
       turnOwnerPlayerIndex: this.turnOwnerPlayerIndex,
@@ -3002,11 +2759,6 @@ export class GameCore {
     this.state = preserveSeatAttributes(this.state, restoreSessionState(entry.state, id => this.registry.get(id)))
     if (isRestorableUndoBoundary(entry)) this.state.pendingUndoBoundary = true
     this.reconcileRoomAnimals()
-    // Task 10/11: the previous GameCore pending field was deleted from
-    // `GameState`. S2 Task 13.6 collapsed the HistoryEntry pending snapshot to a single boolean
-    // (`hadChoicePending`) consumed by `undoStep()`'s `canRestorePriorChoice`
-    // branch. Live pending/interaction shape is rederived from
-    // the pending envelope after the stack is restored below.
     this.turnOwnerPlayerIndex = entry.turnOwnerPlayerIndex
     this.engineStack = EngineStack.fromCursor(structuredClone(entry.engineStackCursor), (source, snapshot, frame) => {
       const engine = this.createEngineFromSource(source, frame.ownerPlayerIndex)
@@ -3037,11 +2789,6 @@ export class GameCore {
     return -1
   }
 
-  /**
-   * The snapshot a step undo restores. An untouched extra-turn offer comes
-   * straight back when its own snapshot is restored, so stepping back from it
-   * undoes the step before the offer instead (never across an undo boundary).
-   */
   private undoStepIndex(): number {
     const top = this.history.length - 1
     const offer = this.history[top]
@@ -3262,7 +3009,6 @@ export class GameCore {
   }
 
   private logActionDetail(before: PlayerState, player: PlayerState) {
-    // A synthetic sub-flow, such as a Guest turn, is no space a player chose; its leaves log from their own events.
     if (!this.activeSpaceId || this.activeSpaceId.startsWith(SUBFLOW_SPACE_PREFIX)) return
     const space = this.getSpaceById(this.activeSpaceId)
     if (!space) return
@@ -3283,18 +3029,6 @@ export class GameCore {
     this.actionStartPlayerSnapshot = this.clonePlayer(player)
   }
 
-  /**
-   * Mid-flow flush: when a leaf action node inside a SEQ/optional flow finishes,
-   * emit a partial `log.actionDetail` for that sub-action and advance the
-   * baseline snapshot. Subsequent leaves and the final aggregate then only see
-   * the remaining state changes, avoiding duplicate logs.
-   *
-   * Skipped when:
-   *   - no active snapshot (no in-flight action),
-   *   - leaf actionId equals the top-level activeSpaceId (the wrapper itself),
-   *   - the resulting change is already covered by a dedicated event-derived
-   *     log (for example improvement / bake-bread).
-   */
   private flushLeafActionDetail(
     actionId: string | undefined,
     hasOwnLogKey: boolean,
@@ -3346,7 +3080,6 @@ export class GameCore {
     }
   }
 
-  /** S2 Task 10 part 6: thin delegator — body lives in `phases/round.ts`. */
   private finalizeActionLog(player: PlayerState) { return roundPhase.finalizeActionLog(this, player) }
 
   private buildRoundStartScheduleFlows(playerIndex: number): ActionFlow[] {
@@ -3400,7 +3133,6 @@ export class GameCore {
     } : null
   }
 
-  /** S2 Task 10 part 6: thin delegator — body lives in `phases/round.ts`. */
   private finishCompletedActionTurn(playerIndex: number): SessionResponse {
     return roundPhase.finishCompletedActionTurn(this, playerIndex)
   }
@@ -3459,7 +3191,6 @@ export class GameCore {
   }
 
   private continueHarvestFieldStart(orderOffset = 0, extra?: StageResumeState['extra']): SessionResponse {
-    // Only the window's entry starts the field phase; a resumed window carries its frozen order.
     if (!extra?.playerOrder) {
       this.state.roundPhase = 'field'
       appendImmediateEvents(this.state, [{
@@ -3511,8 +3242,6 @@ export class GameCore {
     harvestOrder.forEach((index) => {
       const player = this.state.players[index]
       if (!player) return
-      // E58 LunchtimeBeer (and any future card) may flag a player to skip
-      // the field phase of the current harvest. Flagged players are not reaped.
       if (this.hasPassFieldAndBreed(player)) {
         appendImmediateEvents(this.state, [{ type: 'harvest.reapSkipped', playerId: player.id }], {
           actorPlayerId: player.id,
@@ -3723,8 +3452,6 @@ export class GameCore {
     const advanced = context.nextRound > this.state.round
     this.state.round = context.nextRound
     if (advanced) advanceThroughTheSeasons(this.state)
-    // Each breeding is settled by the reorganization that follows it; never let
-    // an unsettled record outlive its round and keep blocking animal cooking.
     if (advanced) delete this.state.nonHarvestBreedPlacement
     this.state.players.forEach((player) => {
       resetRoundPlacements(player)
@@ -3943,17 +3670,14 @@ export class GameCore {
     return this.respond()
   }
 
-  /** S2 Task 10 part 5: thin delegator — body lives in `phases/round.ts`. */
   private continueAfterReorganize_returningHome(_playerIndex: number): void {
     return roundPhase.continueAfterReorganizeReturningHome(this)
   }
 
-  /** S2 Task 11 part 3: thin delegator — body lives in `phases/harvest.ts`. */
   private continueAfterReorganize_harvestBreed(playerIndex: number): void {
     return harvestPhase.continueAfterReorganizeHarvestBreed(this, playerIndex)
   }
 
-  /** S2 Task 10 part 5: thin delegator — body lives in `phases/round.ts`. */
   private continueAfterReorganize_roundEnd(
     playerIndex: number,
     originPlayerIndex: number | null,
@@ -3962,15 +3686,6 @@ export class GameCore {
     return roundPhase.continueAfterReorganizeRoundEnd(this, playerIndex, originPlayerIndex, triggerActionId)
   }
 
-  /**
-   * Umbrella resume entry-point for sub-flow frames that complete via stage
-   * resume. Today only `onReorganizeComplete` flows through here — it
-   * dispatches to one of the trigger-specific continueAfterReorganize_*
-   * helpers based on `extra.trigger`. Future sub-flows (feed, confirm) will
-   * register their own switch arms here as Task 9 introduces them.
-   *
-   * Non-reorganize hooks are resumed by StageDispatch.
-   */
   private continueAfterSubFlow(stageResume: StageResumeState) {
     if (stageResume.hook === 'onReorganizeComplete') {
       const trigger = stageResume.extra?.trigger ?? 'anytime'
@@ -3991,11 +3706,6 @@ export class GameCore {
           stageResume.extra?.triggerActionId ?? null,
         )
       }
-      // 'anytime': the reorganize frame has already been popped in
-      // runEngineSteps' done/blocked branch. If a parent frame remains on
-      // the stack, we are returning from an "anytime" sub-flow detour
-      // (formerly the `pausedEngine` save/restore path) — just resume the
-      // parent engine.
       if (this.engineStack.depth() > 0) {
         this.runEngineSteps()
         return
@@ -4029,13 +3739,6 @@ export class GameCore {
       : frame.ownerPlayerIndex
   }
 
-  /**
-   * Stage Dispatch handoff before `toPlayerIndex` gets a prompt in a stage
-   * frame, decided from the Handoff Source: another source confirms, the
-   * source itself keeps control. Without a source, a player other than the one
-   * the frame shows gets control directly behind an undo boundary. `null`
-   * means no handoff, including when control was already handed to this player.
-   */
   private stageHandoff(
     frame: EngineFrame,
     toPlayerIndex: number,
@@ -4048,10 +3751,6 @@ export class GameCore {
     return visiblePlayerIndex === toPlayerIndex ? null : { kind: 'direct', fromPlayerIndex: visiblePlayerIndex }
   }
 
-  /**
-   * Hand a stage frame's pending prompt to its player. Returns true when a
-   * `confirm-player-switch` now waits for the Handoff Source.
-   */
   private handOffStagePrompt(frame: EngineFrame, player: PlayerState, space: ActionSpace): boolean {
     if (frame.reason !== 'stage-hook') return false
     const toPlayerIndex = this.effectiveOwnerIndexForFrame(
@@ -4074,16 +3773,10 @@ export class GameCore {
     return false
   }
 
-  /** An accepted player response makes that player the Handoff Source of the current Stage Dispatch. */
   private recordAcceptedResponse(playerIndex: number, result: { type: string } | undefined): void {
     if (result?.type !== 'fail') this.engineStack.recordHandoffSource(playerIndex)
   }
 
-  /**
-   * A Stage Dispatch handed back to ordinary flow without a confirmation. When
-   * the player that flow waits on is not the Handoff Source, an undo boundary
-   * keeps them from undoing the Handoff Source's responses.
-   */
   private sealStageHandBack(handoffSourcePlayerIndex: number): void {
     if (this.state.gameOver) return
     const frame = this.engineStack.current()
@@ -4173,15 +3866,10 @@ export class GameCore {
       }
 
       if (step.type === 'blocked' || step.type === 'done') {
-        // Snapshot the relevant fields from the current frame BEFORE deciding
-        // whether to pop. Completion may mutate the same frame's
-        // engine, so we keep the frame on the stack for that branch.
         const visiblePlayerIndex = this.visiblePlayerIndexForFrame(frame)
         const returnTarget = step.type === 'done'
           ? { playerIndex: frame.ownerPlayerIndex }
           : this.returnTargetIndexForFrame(frame)
-        // Stage frames hand off at the next interaction from their Handoff
-        // Source; completing one never returns control to its owner.
         if (frame.reason !== 'stage-hook' && visiblePlayerIndex !== returnTarget.playerIndex) {
           this.engineStack.setDeferredPlayerSwitch({
             fromPlayerIndex: visiblePlayerIndex,
@@ -4198,8 +3886,6 @@ export class GameCore {
         if (frame.stageResume && frame.stageResume.hook !== 'onReorganizeComplete') {
           const animalOwnerIndex = this.state.players.findIndex(candidate => this.hasPendingAnimals(candidate))
           if (animalOwnerIndex !== -1) {
-            // Keep the completed stage frame until animal handling resumes it.
-            // A choice callback may have gained animals before this driver ran.
             this.startReorganizeSubFlow(animalOwnerIndex,
               frame.stageResume.hook === 'onBreedPhase' ? 'harvest-breed' : 'anytime')
             return
@@ -4247,8 +3933,6 @@ export class GameCore {
         }
         this.finalizeActionLog(frameOwnerPlayer)
         this.engineStack.pop()
-        // A flow outside any turn (an anytime action from an idle work turn) can
-        // leave the player to move with a new extra-turn opportunity.
         if (this.engineStack.depth() === 0) roundPhase.startPendingExtraTurnIfAny(this)
         return
       }
@@ -4256,16 +3940,6 @@ export class GameCore {
       if (step.type === 'choice') {
         this.refreshPendingInteractionRequest()
         step.choice.options = this.engineStack.peekPendingView()?.choices ?? step.choice.options
-        // An action that needs the player to arrange animals (a `reorganize`
-        // leaf, or `breed` under last-harvest enforcement) returns an
-        // `animal-reorg` request, which surfaces here as a choice step.
-        // Detect it via the host's pending request and hand the
-        // reorganization to the reorganize sub-flow pushed on top of this
-        // frame. The host settles now; its completion reactions run once
-        // when this frame resumes, after the reorganization. A host
-        // `reorganize` keeps all of its listener phases, so the sub-flow
-        // leaf only performs the interaction.
-        // Read public wait data through PendingView and resume metadata through PendingCursor.
         const pendingView = this.engineStack.peekPendingView()
         const pendingCursor = this.engineStack.peekPendingCursor()
         const hostRequestKind = pendingView?.request.kind ?? null
@@ -4289,18 +3963,6 @@ export class GameCore {
           })
           return
         }
-        // Synthetic interaction-only frames (the `__interaction_only__`
-        // leaf-flow frames pushed by start* triggers — confirm-next-player /
-        // confirm-player-switch / feed / dev-fence-select) must NOT enter
-        // the auto-resolve path below. Their engine has no registered
-        // handler for `__interaction_only__`, so `resolveChoice` would
-        // silently no-op without resolving the pending host and the
-        // next `proceed()` would surface the same step again — an infinite
-        // loop. The pending envelope itself is the source of truth;
-        // yield to the client and wait for the matching resolveChoice
-        // command. Predicate `isSyntheticInteractionFrame` (S-2) replaces
-        // the previous hard-coded kind list so future synthetic frames
-        // (Task 11+) inherit the right behaviour automatically.
         if (isSyntheticInteractionFrame(frame) && pendingView?.syntheticKind) {
           if (
             frame.reason === 'post-reap-anytime' &&
@@ -4316,14 +3978,9 @@ export class GameCore {
           }
           return
         }
-        // Reorganize confirmations carry the zone assignment in the resolve
-        // payload. Even when only "confirm" is offered (harvest/return-home),
-        // this cannot use the generic single-option auto-resolve path.
         if (hostRequestKind === 'animal-reorg') {
           return
         }
-        // Lazy confirmation: if we silently switched players and now hit a choice,
-        // show confirmPlayerSwitch first. The parent pending host stays unresolved in the engine.
         if (frame.reason !== 'stage-hook') {
           const choiceOwnerIndex = this.effectiveOwnerIndexForFrame(
             frame,
@@ -4361,7 +4018,6 @@ export class GameCore {
         const explicitChoice = pendingView?.request.kind === 'choice' && pendingView.request.requiresExplicitChoice
         const autoResolves = !selectionPrompt && !externalResolution && !explicitChoice &&
           step.choice.options.length === 1 && step.choice.options[0]?.disabled !== true
-        // Stage frames hand off only before a choice that will actually prompt.
         if (!autoResolves && this.handOffStagePrompt(frame, player, space)) return
         if (selectionPrompt) {
           frame.engine.flushEventTransaction({ actionHooks: this.actionHooks, state: this.state, player, space })
@@ -4398,10 +4054,6 @@ export class GameCore {
                 autoOptions = requestOptions
                 continue
               }
-              // The follow-up pending host now lives on the engine's tree
-              // (applyInteractionRequest -> pending envelope). The previous
-              // GameCore pending-field mirror is gone (Task 10): every
-              // consumer reads the live pending envelope.
               this.handOffStagePrompt(frame, player, space)
               return
             }
@@ -4431,10 +4083,6 @@ export class GameCore {
           }
           continue
         }
-        // The pending host that produced this `step.type === 'choice'`
-        // is the canonical source of the pending interaction (Task 10).
-        // Yield to the client; `buildInteraction()` derives the response
-        // shape from the pending envelope.
         frame.engine.flushEventTransaction({ actionHooks: this.actionHooks, state: this.state, player, space })
         this.flushEngineLog()
         return
@@ -4466,21 +4114,12 @@ export class GameCore {
         this.flushLeafActionDetail(step.actionId, false)
       }
 
-      // `breed` with newborns returns `'ok'`, so its completion reactions run
-      // on the post-breeding state before the generic
-      // `getAnimalCount > before` check below starts the reorganize
-      // sub-flow. An `animal-reorg` request (last-harvest enforcement without
-      // newborns) is handled in the `step.type === 'choice'` block above.
-
       if (this.getAnimalCount(player) > animalCountBefore &&
         !(step.type === 'ok' && step.result.type === 'ok' &&
           step.result.internalChildren?.afterHostListeners?.some((child) => child.actionId === 'reorganize'))) {
         const pIdx = effectivePlayerIndex
         frame.engine.flushEventTransaction({ actionHooks: this.actionHooks, state: this.state, player, space })
         this.flushEngineLog()
-        // Parent frame stays on the stack; reorganize sub-flow is pushed on
-        // top. When it completes, StageDispatch resumes onReorganizeComplete
-        // and calls back into the reorganize continuation.
         this.startReorganizeSubFlow(pIdx, 'anytime', {
           harvestBreedPlacementMinimums: step.type === 'ok' && step.result.type === 'ok'
             ? step.result.extraData?.harvestBreedPlacementMinimums
@@ -4495,11 +4134,6 @@ export class GameCore {
     return this.withCtx(() => this.respond())
   }
 
-  /**
-   * Returns true when at least one global action hook or card listener for the
-   * `isDoable` phase explicitly vetoes the action. It starts from `true` so
-   * base unavailability does not masquerade as a listener veto.
-   */
   private listenersVetoIsDoable(player: PlayerState, space: ActionSpace): boolean {
     return isActionVetoedInFlowContext({ actionHooks: this.actionHooks, state: this.state, player, space, actionId: space.id })
   }
@@ -4530,10 +4164,6 @@ export class GameCore {
       .map((space) => ({ spaceId: space.id, nameKey: space.nameKey }))
   }
 
-  /**
-   * Compute which action spaces can be executed by the current player.
-   * Returns a map of spaceId -> isExecutable for all action spaces.
-   */
   getActionAvailability(playerIndex: number): Record<string, boolean> {
     return this.withCtx(() => this.getActionAvailabilityInContext(playerIndex))
   }
@@ -4656,7 +4286,6 @@ export class GameCore {
     )
   }
 
-  /** S2 Task 10 part 4: thin delegator — body lives in `phases/round.ts`. */
   takeAnytimeAction(playerIndex: number, actionId: string): SessionResponse {
     return this.runAuthoritativeCommand(
       'anytime',
@@ -4695,10 +4324,6 @@ export class GameCore {
     return this.respond(false, error)
   }
 
-  /**
-   * `playerResponse` is false only for a system decline after a provisional
-   * rollback: it neither records undo history nor makes a Handoff Source.
-   */
   private resolveEngineChoice(
     playerIndex: number,
     value: string,
@@ -4713,14 +4338,6 @@ export class GameCore {
       : -1
     const pendingOptions = view?.choices ?? []
     const pendingSourceCard = view?.sourceCard ?? choicesSourceCard(pendingOptions)
-    // 'choice' (typed), 'animal-reorg' (pending-envelope commit pathway), and any
-    // ChoiceNode-emitted untyped request all flow through the engine's
-    // resolveChoice path. Composite-node and optional-host emissions are
-    // also accepted: those don't carry a special node but the engine
-    // has a pending choice on the host node itself.
-    // 'feed' / 'confirm-next-player' / 'confirm-player-switch' are
-    // dispatched by the public `resolveChoice` to dedicated handlers and
-    // never reach this method.
     const requestKind = view?.request.kind
     const isResolveChoiceTarget =
       requestKind === 'choice' ||
@@ -4729,8 +4346,6 @@ export class GameCore {
     if (!isResolveChoiceTarget || pendingPlayerIndex !== playerIndex) {
       return this.rejectInput('no pending choice for this player')
     }
-    // Reject attempts to resolve a choice with an option that's been marked disabled
-    // (e.g. B3 Moonshine's "play" option when the player can't afford 2 food).
     const chosenOption = pendingOptions.find((o) => o.value === value)
     if (chosenOption?.disabled) {
       return this.rejectInput('option disabled')
@@ -4767,9 +4382,6 @@ export class GameCore {
       this.flushLeafActionDetail(resolvedActionId, false)
     }
     if (result.type === 'request' && result.request.kind === 'choice') {
-      // The engine's `applyInteractionRequest` already wired the follow-up
-      // pending envelope (with promptKey + promptParams + options) onto the
-      // tree; no previous GameCore pending-field mirror is needed (Task 10).
       return this.respond()
     }
     if (result.type === 'fail') {
@@ -4794,14 +4406,6 @@ export class GameCore {
     return this.respond()
   }
 
-  /**
-   * Unified entry-point for resolving any pending envelope hosted on the
-   * engineStack. Dispatches on the top-of-stack InteractionRequest's `kind`
-   * discriminator so the previous `confirmNextPlayer` / `confirmPlayerSwitch` /
-   * `confirmHarvestFeed` / `commitAnimalReorg` paths collapse into one
-   * client-facing call. Plain `choice` interactions still route through
-   * `resolveEngineChoice` after finite option validation.
-   */
   resolveChoice(
     playerIndex: number,
     value: string,
@@ -4873,9 +4477,6 @@ export class GameCore {
     const player = this.state.players[playerIndex]
     if (!player) return this.respond(false, 'invalid player')
     if (this.engineStack.peekPendingEnvelope()) return this.respond(false, 'pending action exists')
-    // Push a synthetic pending-only frame so `buildInteraction()` surfaces
-    // the dev fence-select prompt via the same engineStack-driven path as
-    // every other choice (Task 10).
     const options: ActionChoiceOption[] = [
         { value: 'confirm', labelKey: 'ui.interactionFenceConfirm' },
         { value: 'cancel', labelKey: 'ui.interactionFenceCancel' },
@@ -5083,7 +4684,6 @@ export class GameCore {
     return this.continuePostReapAnytimeWindow(playerIndex)
   }
 
-  /** S2 Task 10 part 3: thin delegator — body lives in `phases/round.ts`. */
   private handleConfirmPlayerSwitchResolved(
     fromPlayerIndex: number,
     toPlayerIndex: number,
@@ -5091,13 +4691,11 @@ export class GameCore {
     return roundPhase.handleConfirmPlayerSwitchResolved(this, fromPlayerIndex, toPlayerIndex)
   }
 
-  /** S2 Task 10 part 3: thin delegator — body lives in `phases/round.ts`. */
   private handleConfirmNextPlayerResolved(nextPlayerIndex: number): SessionResponse {
     return roundPhase.handleConfirmNextPlayerResolved(this, nextPlayerIndex)
   }
 
   private continueAllWorkersPlacedHooks(orderOffset = 0, extra?: StageResumeState['extra']): SessionResponse {
-    // No work turn follows this window, so a Guest granted from here on is placed at once.
     this.state.workEndWindowRound = this.state.round
     const playerOrder = extra?.playerOrder ?? roundPhase.startPlayerOrder(this.state)
     if (this.stageDispatch.continueReactionWindow('onAllWorkersPlaced', playerOrder, orderOffset)) {
@@ -5106,7 +4704,6 @@ export class GameCore {
     return roundPhase.performRoundEnd(this)
   }
 
-  /** S2 Task 10 part 7: thin delegator — body lives in `phases/round.ts`. */
   performRoundEnd(): SessionResponse {
     return this.runAuthoritativeCommand('performRoundEnd', null, {}, core => {
       if (!roundPhase.roundWorkComplete(core.state, core.actionHooks)) return core.respond(false, 'not all workers used')
@@ -5115,11 +4712,6 @@ export class GameCore {
     })
   }
 
-  /**
-   * A return-home or round-end window (#2039): a frozen-order reaction window,
-   * clockwise from the Start Player. The step that follows a window runs once,
-   * after the window completes.
-   */
   private continueStartPlayerWindow(
     hook: 'onBeforeReturnHome' | 'onStartReturnHome' | 'onReturnHome' | 'onAfterReturnHome' | 'onRoundEnd' | 'onAfterRoundEnd',
     orderOffset: number,
@@ -5154,9 +4746,7 @@ export class GameCore {
     return this.continueAfterReturnHomeHooks()
   }
 
-  /** Ordinary people come home, Guests and held workers leave, and the work-phase records clear. */
   private returnWorkersHome(): void {
-    // Guests leave with the cleared spaces but go back to the general supply, not home.
     const returnedWorkers = this.state.actionSpaces.flatMap((space) =>
       (space.takenBy ?? []).filter((worker) => !worker.synthetic && !isGuestWorkerId(worker.workerId)).map((worker) => ({
         playerId: worker.playerId,
@@ -5173,10 +4763,8 @@ export class GameCore {
     this.state.players.forEach((p) => clearWorkPhaseBuildingResources(this.state, p.id))
     recoverInfirmaryWorkers(this.state)
     resetMoorSpecialActionCards(this.state)
-    // workersAvailable is derived from workers[]; clearing takenBy returns workers home.
     this.state.actionSpaces.forEach((s) => { s.takenBy = [] })
     clearAllLinkedSpaceBlocks(this.state)
-    // Release any workers that cards were holding (e.g. C022_BasketChair).
     for (const p of this.state.players) {
       const cardStates = p.cardStates ?? {}
       for (const cardId of Object.keys(cardStates)) {
@@ -5205,7 +4793,6 @@ export class GameCore {
     return this.finalizeRound()
   }
 
-  /** S2 Task 11: thin delegators — bodies live in `phases/harvest.ts`. */
   private startHarvest(): SessionResponse { return harvestPhase.startHarvest(this) }
   private startBreedPhase(): SessionResponse { return harvestPhase.startBreedPhase(this) }
 
@@ -5223,7 +4810,6 @@ export class GameCore {
     this.state.harvestBreedSummary = {}
     this.state.harvestBreedPlacement = {}
 
-    // E58 LunchtimeBeer-style cards opt out of breeding for the current round.
     const breedOrder = harvestOrder.filter((index) => {
       const p = this.state.players[index]
       return p ? !this.hasPassFieldAndBreed(p) : false
@@ -5276,7 +4862,6 @@ export class GameCore {
     return { type: 'seq', children }
   }
 
-  /** S2 Task 10 part 7: thin delegator — body lives in `phases/round.ts`. */
   private finalizeRound(): SessionResponse { return roundPhase.finalizeRound(this) }
 
   private continueRoundEndHooks(orderOffset = 0, extra?: StageResumeState['extra']): SessionResponse {
@@ -5335,11 +4920,6 @@ export class GameCore {
     return this.respond()
   }
 
-  /**
-   * Changes one seat's settings (#2039). A setting is not a rule step: it adds
-   * no undo history, undo keeps it, and an open trigger selector keeps the
-   * value it froze when first evaluated.
-   */
   setPlayerPreferences(playerIndex: number, preferences: unknown): SessionResponse {
     return this.runAuthoritativeCommand('setPlayerPreferences', playerIndex, preferences, (core, preferences) => {
       const player = core.state.players[playerIndex]
@@ -5507,8 +5087,6 @@ export class GameCore {
     }
 
     if (result.type === 'request' && result.request.kind === 'choice') {
-      // Engine wired the new pending envelope (with promptKey + promptParams);
-      // no previous GameCore pending-field mirror needed (Task 10).
       return this.respond()
     }
     if (result.type === 'fail') {
@@ -5656,10 +5234,6 @@ export class GameCore {
       return this.resolveFarmSelectionChoice(playerIndex, payload, true)
     }
 
-    // resource-quantity-select 分支：包装 resourceCounts 到 payload，透传到 action.resolveChoice。
-    // 与 occupation-hand path `{cards: cardIds}` / farm-position path `{positions: positionStrings}` 风格一致。
-    // Generic pre-validation: read availableByResource from envelope, check shape (int, >=0, <= avail)
-    // and >=1 total when requireAtLeastOne. Effect-layer bounds remain inside resolveChoice as defense-in-depth.
     if (plan.isResourceQuantity && envelope && envelope.request.kind === 'resource-quantity-select') {
       const validation = validateResourceQuantityCommit({
         request: envelope.request,
@@ -5673,14 +5247,12 @@ export class GameCore {
         ...this.buildEngineExecutionContext(player, space),
       }, { resourceCounts: counts })
       this.recordAcceptedResponse(playerIndex, result)
-      // Explicit input rejection restores this command; accepted failure keeps its blocking contract.
       if (result?.type === 'fail') {
         if (result.disposition === 'rejected-input') return this.rejectInput(result.errorKey)
         if (!result.recoverable) this.blockFailedMandatoryAction()
         this.flushEngineLog()
         return this.respond(false, result.errorKey ?? 'invalid resource-quantity selection')
       }
-      // 与 occupation-hand 分支保持一致（line 3384）：只 record ok 结果。
       if (result?.type === 'ok') {
         this.recordActionResultDetails(
           result,
@@ -5733,7 +5305,6 @@ export class GameCore {
     const maxSelections = (interactionContext?.maxSelections as number) ?? 1
     const minSelections = (interactionContext?.minSelections as number) ?? 1
 
-    // occupation-hand: validate card IDs
     if (selectionKind === 'occupation-hand') {
       const cardIds = payload.cardIds ?? []
       const validation = validateOccupationHandCommit({
@@ -5744,10 +5315,6 @@ export class GameCore {
       })
       if (!validation.ok) return this.rejectInput(validation.error)
       this.pushHistory()
-      // S2 Task 7: forward structured payload via engine.resolveChoice's
-      // `payload` arg; selection.resolveChoice now reads `payload.cards` first
-      // and only splits the previous comma-joined `cardIds` choice string
-      // when payload is absent.
       const space = this.getSpaceById(this.activeSpaceId!) ?? this.createSyntheticSpace('selection')
       const result = this.engine?.resolveChoice('confirm', {
         ...this.buildEngineExecutionContext(this.state.players[playerIndex]!, space),
@@ -5772,7 +5339,6 @@ export class GameCore {
       return this.continueAfterResolvedFarmChoice(playerIndex)
     }
 
-    // farm-position (default)
     const positions = payload.positions ?? []
     const validation = validateFarmPositionCommit({ state: this.state,
       player,
@@ -5855,12 +5421,9 @@ export class GameCore {
   }
 
   private isOccupationCard(cardId: string): boolean {
-    // Built-in cards: [A-E]NNN_ pattern, check if it's NOT a minor improvement
     if (cardId.match(/^[A-E]\d+_/)) return !getMinorImprovement(cardId)
-    // Classic cards (C-prefixed decks) are outside the catalog; their generated definitions carry the kind.
     const classicKind = getClassicCardKind(cardId)
     if (classicKind) return classicKind === 'occupation'
-    // Custom cards: check session card context
     if (this.sessionCardContext) {
       if (this.sessionCardContext.getCustomOccupation(cardId)) return true
       if (this.sessionCardContext.getCustomMinor(cardId)) return false
@@ -5976,7 +5539,6 @@ export class GameCore {
       }
     }
     ensureCardModifiers(player, cardId)
-    // Trigger onBuy hook (creates PlayerActionCard action spaces, etc.)
     const flow = runCardEffectHook(this.state, player, cardId, 'onBuy', undefined, { actionHooks: this.actionHooks,
       reportProtectedObservation: (observation) => this.reportProtectedObservation(observation),
     })
@@ -6033,8 +5595,6 @@ export class GameCore {
     if (this.state.gameOver) return this.respond(false, 'game is over')
     const view = this.engineStack.peekPendingView()
     const interactionFrame = this.engineStack.current()
-    // Farm-select kind carries the same promptKey shape as the previous
-    // choice farm prompts, so the history-restore undo path applies to both.
     const isPlainChoiceOrFarmSelect =
       view &&
       (view.request.kind === 'choice' ||
@@ -6080,11 +5640,6 @@ export class GameCore {
         return this.applyPreparedPublicEventCancellation(beforeArchive, cancellationPlan)
       }
     }
-    // Task 0.6 introduced `state.pendingUndoBoundary` to signal an undo-blocker from a
-    // card's handler (e.g. after rolling random). pushHistory consumes the flag and marks
-    // the next history entry. But between the roll and the next pushHistory, the flag
-    // lives only on state. Honor it directly here so undo cannot cross the roll even in
-    // that window.
     if (this.state.pendingUndoBoundary === true) {
       return this.respond(false, 'cannot undo past boundary')
     }

@@ -153,7 +153,6 @@ describe('listener purity guard: rejected writes', () => {
 
   it('rejects writes through a local alias and through the owner/effect player references', () => {
     const { context } = makeContext()
-    // ownerPlayer is the same object as player here, so the shared proxy keeps the first path it was reached by.
     expectViolation(
       () => invokeListenerHandlerUnderGuard(registration((ctx) => {
         const owner = ctx.ownerPlayer ?? ctx.player
@@ -302,7 +301,6 @@ describe('listener purity guard: rejected writes', () => {
     expect(isListenerGuardedInPlace(direct)).toBe(true)
     expectViolation(() => direct.handler!(context), { kind: 'set', path: 'player.resources.wood' })
     expect(player.resources.wood).toBe(2)
-    // Dispatching the rewritten handler through executeCardListener guards it exactly once.
     expectViolation(() => executeCardListener(direct, context), { kind: 'set', path: 'player.resources.wood' })
   })
 

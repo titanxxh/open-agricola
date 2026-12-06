@@ -36,7 +36,6 @@ describe('B156_StorehouseKeeper session', () => {
     let resp = session.takeAction(0, 'resource-market-4')
     expect(resp.ok).toBe(true)
 
-    // Resolve the clay/grain XOR by choosing clay
     let safety = 10
     while (safety-- > 0 && resp.interaction.stateId === 'wait') {
       const opts = resp.interaction.request.options ?? []
@@ -51,7 +50,6 @@ describe('B156_StorehouseKeeper session', () => {
     }
 
     const after = resp.state.players[0]!
-    // resource-market-4 baseline gives food+reed+stone. Plus Keeper = +1 clay OR +1 grain
     const clayDelta = after.resources.clay - clayBefore
     const grainDelta = after.resources.grain - grainBefore
     expect(clayDelta + grainDelta).toBe(1)

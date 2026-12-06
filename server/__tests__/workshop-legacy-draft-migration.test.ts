@@ -15,7 +15,6 @@ const CARD_IMPL = {
   effect: { id: CARD_ID, onHarvest: (_state, player) => gainLeaf(CARD_ID, { food: bonus(player) }) },
   listeners: [{ cardIds: [CARD_ID], actions: ['fishing'], phases: ['after'], handler: () => ({ flow: gainLeaf(CARD_ID, { wood: 1 }) }) }],
 }`
-// No CARD_DEF: the old normalization cannot recover the card's metadata.
 const UNCONVERTIBLE_SOURCE = `const CARD_ID = 'CUSTOM_LegacyBroken'
 const CARD_IMPL = { effect: { id: CARD_ID } }`
 
@@ -41,7 +40,6 @@ it('converts the old normalization output into an admitted Card Source module', 
     valid: true, cardType: 'minor',
     meta: { id: 'CUSTOM_LegacyHarvester', deck: 'community', prerequisite: '1 Occupations', occupationPrerequisites: { min: 1 } },
   })
-  // The injected helper becomes an import; unreachable sandbox helpers are pruned.
   expect(converted).toContain("import { gainLeaf } from '../helpers/pay-gain-node'")
   expect(converted).toContain('CUSTOM_LegacyHarvester-listener-1')
   expect(converted).not.toContain('pruned')
@@ -60,7 +58,6 @@ it('runs once at startup: converts legacy drafts, flags the rest and leaves nati
   await insertDraft('empty', 'CUSTOM_NoAbility', { id: 'CUSTOM_NoAbility', name: 'No Ability' }, null)
   const before = { native: await row('native'), empty: await row('empty') }
 
-  // Rerun only 050-native-workshop-drafts (the 50th migration).
   await db.prepare('DELETE FROM postgres_schema_migrations WHERE version=50').run()
   await migratePostgres(db)
 
@@ -72,7 +69,6 @@ it('runs once at startup: converts legacy drafts, flags the rest and leaves nati
   expect(JSON.parse(legacy.code_manifest!)).toMatchObject({ format: 'native-card-source', cardDefinition: { cardType: 'minor', meta: { id: 'CUSTOM_LegacyHarvester' } } })
   expect(legacy.draft_revision).toBe(2)
 
-  // A failed conversion keeps the authored text and loses its validation evidence.
   const broken = (await row('broken'))!
   expect(JSON.parse(broken.card_json)).toEqual({ id: 'CUSTOM_LegacyBroken', name: 'Legacy Broken', _code: UNCONVERTIBLE_SOURCE })
   expect(broken.code_manifest).toBeNull()
@@ -82,7 +78,6 @@ it('runs once at startup: converts legacy drafts, flags the rest and leaves nati
   expect(await row('native')).toEqual(before.native)
   expect(await row('empty')).toEqual(before.empty)
 
-  // Recorded once: a later startup does not touch the drafts again.
   await db.prepare("UPDATE workshop_cards SET card_json=? WHERE id='broken'").run(JSON.stringify({ id: 'CUSTOM_LegacyBroken', name: 'Legacy Broken', _code: LEGACY_SOURCE }))
   await migratePostgres(db)
   expect(JSON.parse((await row('broken'))!.card_json)._code).toBe(LEGACY_SOURCE)

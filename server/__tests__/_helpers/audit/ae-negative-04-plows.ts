@@ -1,4 +1,3 @@
-// Helpers of ae-negative-04-plows-session.test.ts from the negative audit snapshot fafd4f51b.
 import assert from 'node:assert/strict'
 import type { GameSession, SessionResponse } from '../../../game/authoritative-session'
 import type { FarmTilePosition, PlayerState } from '../../../../shared/contract/types'

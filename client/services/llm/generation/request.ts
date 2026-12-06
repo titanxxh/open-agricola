@@ -40,10 +40,6 @@ function freeze<T>(value: T): T {
   return value
 }
 
-/** Every entry point captures an immutable input. No config/credential belongs
- * here. A repair always targets the version which actually failed, regardless
- * of which candidate is currently selected in the editor.
- */
 export function buildGenerationRequest(options: {
   workspaceId: string
   baseRevision: number
@@ -66,8 +62,6 @@ export function buildGenerationRequest(options: {
   const source = intent.kind === 'repair' ? intent.failure.source : selected?.sourceCode ?? draft.effectCode
   const tests = intent.kind === 'repair' ? null : selected ? selected.testing?.code ?? null : currentAbilityTesting(draft)?.code ?? null
   const fingerprint = source === null ? null : sourceFingerprint(source)
-  // A tested version owns its metadata in the recorded source. The current
-  // draft (or another selected candidate) may describe a different version.
   const cardJson = intent.kind === 'repair' ? {} : selected?.cardJson ?? draft.cardJson
   const definition = { ...cardJson }
   const description = intent.kind === 'repair' ? '' : selected

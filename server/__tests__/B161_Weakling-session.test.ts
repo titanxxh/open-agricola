@@ -122,7 +122,6 @@ describe('B161_Weakling session', () => {
     setWorkersAtHome(state, player, 2)
     state.players[1]!.workersAvailable = 2
 
-    // Pile 6 wood on the Forest to create a 5+ accumulation space
     const forest = state.actionSpaces.find((s) => s.id === 'forest')
     if (forest) forest.resources.wood = 6
 
@@ -133,7 +132,6 @@ describe('B161_Weakling session', () => {
   it('gains 1 vegetable when 5+ space exists and you use a different space', () => {
     const session = setup()
     const before = session.getState().state.players[0]!.resources.vegetable
-    // Use day-laborer (accumulation space but with 0 resources)
     const resp = session.takeAction(0, 'day-laborer')
     expect(resp.ok).toBe(true)
     const after = resp.state.players[0]!
@@ -153,7 +151,7 @@ describe('B161_Weakling session', () => {
     const session = setup()
     const state = session.getState().state
     const forest = state.actionSpaces.find((s) => s.id === 'forest')
-    if (forest) forest.resources.wood = 2 // below threshold
+    if (forest) forest.resources.wood = 2
     session.loadState(state)
 
     const before = state.players[0]!.resources.vegetable

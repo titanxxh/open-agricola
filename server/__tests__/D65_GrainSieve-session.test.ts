@@ -22,7 +22,7 @@ describe('D065_GrainSieve session', () => {
     const state = session.getState().state
     state.players = state.players.slice(0, 2)
     state.currentPlayerIndex = 0
-    state.round = 4 // harvest round
+    state.round = 4
 
     const player = state.players[0]!
     player.minorPlayed.push(CARD_ID)
@@ -32,11 +32,10 @@ describe('D065_GrainSieve session', () => {
       ...(options.vegetableFields ?? []),
     ]
 
-    // Set workers to 0 for round end
     state.players.forEach((p) => {
       markAllWorkersUsed(state, p)
       setActiveWorkerCount(p, 1)
-      p.resources.food = 10 // enough to feed
+      p.resources.food = 10
     })
 
     session.loadState(state)
@@ -113,7 +112,6 @@ describe('D065_GrainSieve session', () => {
     })
 
     const player = session.getState().state.players[0]!
-    // 2 grain fields harvested (1 each = 2 grain) + 1 bonus grain from sieve = grainBefore + 3
     expect(player.resources.grain).toBe(grainBefore + 2 + 1)
   })
 
@@ -129,7 +127,6 @@ describe('D065_GrainSieve session', () => {
     autoAdvanceRoundEnd(session)
 
     const player = session.getState().state.players[0]!
-    // Only 1 grain field (remaining: 2 yields 1 grain) => +1 grain from harvest, no bonus
     expect(player.resources.grain).toBe(grainBefore + 1)
   })
 })

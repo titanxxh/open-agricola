@@ -33,7 +33,7 @@ type ShutdownRuntime = {
 
 export function logShutdown(record: object): void {
   try { writeSync(2, JSON.stringify({ event: 'shutdown', pid: process.pid, slot: process.env.INSTANCE_SLOT, ...record }) + '\n') }
-  catch { /* Logging must not prevent cancellation or process exit. */ }
+  catch {}
 }
 
 const runtime: ShutdownRuntime = {
@@ -43,7 +43,6 @@ const runtime: ShutdownRuntime = {
   finish: code => { if (code !== 0 || process.exitCode === undefined) process.exitCode = code },
 }
 
-/** Permit a shorter bound for local process tests without lengthening deployments. */
 export function shutdownTimeoutMs(): number {
   if (process.env.NODE_ENV !== 'test') return SHUTDOWN_TIMEOUT_MS
   const duration = Number(process.env.TEST_SHUTDOWN_TIMEOUT_MS ?? SHUTDOWN_TIMEOUT_MS)
@@ -120,7 +119,6 @@ export function installShutdownHandlers(options: ShutdownOptions, host = runtime
         host.finish(1)
       } finally {
         clearTimeout(drainTimer)
-        // Keep the final bound for handles missed by cleanup without delaying natural exit.
         hardTimer.unref()
       }
     })()
@@ -135,7 +133,6 @@ function errorName(error: unknown): string {
   return error instanceof Error && /^[A-Za-z0-9_]+$/.test(error.name) ? error.name : 'Error'
 }
 
-/** Track accepted work independently of client disconnects or response completion. */
 export class ShutdownTasks {
   private readonly pending = new Set<Promise<unknown>>()
 
@@ -161,7 +158,6 @@ export function createHttpDrain(server: Server) {
   })
   server.on('request', (_request, response) => {
     response.once('finish', () => {
-      // An active keep-alive connection can become idle after server.close().
       if (closing) server.closeIdleConnections()
     })
   })

@@ -4,15 +4,6 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 
-/**
- * `.env` is untracked, so `git worktree add` produces a checkout without one.
- * The launcher has to fall back to the main repo's file; otherwise a fresh
- * worktree starts with no GH_TOKEN / OAuth config / API bases, and the first
- * visible symptom is an opaque 403 from the public asset inventory fetch.
- *
- * These tests run the script's own resolution logic against real repos and
- * worktrees rather than asserting on its source text.
- */
 const script = readFileSync('restart-local.sh', 'utf8')
 
 const RESOLVER = script.slice(
@@ -24,10 +15,6 @@ const TOOL_RESOLVER = script.slice(
   script.indexOf('if ! command -v lsof'),
 )
 
-/**
- * A name only this test writes, so the assertions never depend on — or print —
- * a real credential such as GH_TOKEN.
- */
 const PROBE = 'RESTART_LOCAL_ENV_PROBE'
 
 const dirs: string[] = []
@@ -57,12 +44,6 @@ const installFakeTools = (root: string): void => {
   writeFileSync(join(dependency, 'index.js'), 'module.exports = true\n')
 }
 
-/**
- * Run the launcher's env-resolution prologue with SCRIPT_DIR pointed at `dir`.
- * The probe variable is stripped from the child environment so the result
- * reflects what the resolved .env supplied, not what the caller happened to
- * export.
- */
 const resolveEnvFile = (dir: string): { envFile: string; probe: string } => {
   const env = { ...process.env }
   delete env[PROBE]

@@ -8,7 +8,6 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   onBuy: (state, player) => {
-    // Place 1 reed on each of the next 3 round spaces
     const count = Math.min(3, 14 - state.round)
     if (count <= 0) return
     return queueFutureMeeplesFlow(state, {

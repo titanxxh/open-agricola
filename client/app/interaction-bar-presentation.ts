@@ -60,7 +60,6 @@ export type InteractionBarResourceBatchExchangeSelect = {
 
 export type InteractionBarPresentationInput = {
   locale: Locale
-  /** Display names already resolved from each seat's authoritative name provenance. */
   playerNames: string[]
   isInteractive: boolean
   moorSolo?: MoorSoloChoice & { food: number }
@@ -160,7 +159,6 @@ export type InteractionBarVisibleOption = {
   option: ActionChoiceOption
   disabled: boolean
   disabledTitleKey?: string
-  /** A trigger option labelled by what it does, such as Receive, also names the card it comes from. */
   sourceCardName?: string
 }
 
@@ -406,7 +404,6 @@ const buildChoiceModel = (
     ? visibleOptions.find((option) => !isSkipChoiceOption(option))
     : undefined
   const optionalActionName = getOptionalActionName(locale, optionalActionOption)
-  // A prompt may name the card it asks about without changing the action's source card.
   const triggerCardId = typeof choice.promptParams?.triggerCardId === 'string'
     ? choice.promptParams.triggerCardId
     : choice.sourceCard

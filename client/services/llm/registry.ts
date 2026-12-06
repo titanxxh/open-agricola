@@ -1,6 +1,3 @@
-// client/services/llm/registry.ts
-// Central registry of LLM providers. Adding a provider = create a file under
-// providers/, import it here, and add one entry to PROVIDERS.
 import type { Capabilities, ModelDef, ProviderDef, ProviderId } from './types'
 import { geminiProvider } from './providers/gemini'
 import { openrouterProvider } from './providers/openrouter'
@@ -21,15 +18,9 @@ export function getProvider(id: ProviderId): ProviderDef {
 }
 
 export function listProviders(): ProviderDef[] {
-  // Object.values preserves insertion order — providers appear in registration order.
   return Object.values(PROVIDERS)
 }
 
-/**
- * Return the subset of a provider's models that support the requested
- * capability. A model declares capabilities explicitly; if not, falls back
- * to the provider-level capability flag.
- */
 export function listModelsFor(
   provider: ProviderDef,
   cap: keyof Capabilities,
@@ -40,12 +31,6 @@ export function listModelsFor(
   })
 }
 
-/**
- * Pick the best default model for a (provider, capability) pair:
- * 1. provider.defaultModel if it supports the capability
- * 2. otherwise, the first capability-matching model
- * 3. otherwise, null (no valid model — caller should disable UI)
- */
 export function defaultModelFor(
   provider: ProviderDef,
   cap: keyof Capabilities,

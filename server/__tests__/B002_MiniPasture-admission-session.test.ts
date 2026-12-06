@@ -19,7 +19,6 @@ function setup(configure: (state: GameState) => void = () => {}) {
     configure: (state) => {
       state.round = 14
       for (const player of state.players) Object.assign(player.resources, { food: 2, wood: 0 })
-      // Two other playable minors keep the menu from taking a sole remaining offer by itself.
       state.players[0]!.minorHand = [CARD, OTHER_MINOR, THIRD_MINOR]
       configure(state)
     },
@@ -40,8 +39,6 @@ function offeredMinors(session: GameSession): string[] {
   return sessionOptions(response).map((option) => option.value)
 }
 
-// Two three-space pastures over rows 0-1, columns 2-4, built from 13 ordinary fences: two fences remain,
-// so (2,4) needs V-2-4 as a fence and the border edges H-3-4 and V-2-5 as Wood Palisades.
 const nearlyOutOfFences = (wood: number) => (state: GameState) => {
   const player = state.players[0]!
   player.minorPlayed = ['B030_WoodPalisades']
@@ -65,7 +62,6 @@ describe('B002_MiniPasture admission', () => {
     ['the fence supply is used up', (state: GameState) => { state.players[0]!.supplyTokensConsumed = { fence: 15 } }],
     ['every space that could join the existing pasture is used', (state: GameState) => {
       const player = state.players[0]!
-      // Pasture (2,4) in the corner; (1,3), (1,4) and (2,3) share an edge or corner with it and hold rooms.
       player.pastures = [{ id: 'old', tiles: [{ row: 2, col: 4 }], animalType: null, animalCount: 0 }]
       player.fenceSegments = ownFences(player, ['H-2-4', 'H-3-4', 'V-2-4', 'V-2-5'])
       player.roomTiles = [
@@ -76,7 +72,6 @@ describe('B002_MiniPasture admission', () => {
     }],
     ['the only fences left are the three Fence Dealer withholds', (state: GameState) => {
       const player = state.players[0]!
-      // Eight fences consumed for good and four built leave three, all withheld: (2,3) needs three new fences.
       player.occupationPlayed = ['CWM021_FenceDealer']
       player.supplyTokensConsumed = { fence: 8 }
       player.pastures = [{ id: 'old', tiles: [{ row: 2, col: 4 }], animalType: null, animalCount: 0 }]
@@ -106,7 +101,6 @@ describe('B002_MiniPasture admission', () => {
   })
 
   it('lets a palisade play through without pricing it; when the wood is short the fence blocks until undo', () => {
-    // Accepted difference (#2075): Admission does not price palisades, so this play reaches engine-blocked.
     const session = setup(nearlyOutOfFences(0))
     expect(offeredMinors(session)).toContain(CARD)
     const bought = session.resolveChoice(0, CARD)
@@ -120,8 +114,6 @@ describe('B002_MiniPasture admission', () => {
     expect(undone.state.players[1]!.minorHand).not.toContain(CARD)
   })
 
-  // One six-space pasture over rows 0-1, columns 2-4 from 10 fences; the other 5 sit on Ash Trees,
-  // so the ordinary supply is empty and (2,4) needs H-3-4, V-2-4 and V-2-5 from the card.
   const ashTreesHoldTheRest = (stored: number) => (state: GameState) => {
     const player = state.players[0]!
     player.minorPlayed = ['E074_AshTrees']
@@ -165,7 +157,6 @@ describe('B002_MiniPasture admission', () => {
   })
 
   it('is not offered when the ordinary supply and Ash Trees together cannot close the space', () => {
-    // Two fences on the card and three consumed for good: the ordinary supply is empty and only two fences remain.
     const session = setup((state) => {
       ashTreesHoldTheRest(2)(state)
       state.players[0]!.supplyTokensConsumed = { fence: 3 }

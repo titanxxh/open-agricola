@@ -35,7 +35,6 @@ function ports(): AttemptPorts {
 }
 const feasibility = { verdict: 'feasible', summary: 'The card pays out through an existing hook.', evidence: [{ path: 'docs/CARD_AUTHORING.md', finding: 'Action-space hooks exist.' }], gaps: [], questions: [] }
 const feasible = (verdict = feasibility, id = 'feasibility') => call('report_feasibility', verdict, id)
-/** Research comes first: the first turn that writes artifacts records a feasible verdict. */
 function withFeasibility(turns: ModelTurn[]): ModelTurn[] {
   const first = turns.findIndex(item => item.calls.some(entry => entry.function.name === 'write_artifacts'))
   if (first < 0 || turns.slice(0, first + 1).some(item => item.calls.some(entry => entry.function.name === 'report_feasibility'))) return turns

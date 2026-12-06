@@ -108,7 +108,6 @@ const sow = (session: GameSession, crops: Array<FieldSpec & { crop: Crop }>) => 
   return session.commitSelectionChoice(0, { crops })
 }
 
-/** Cow Patty is asked inside the Sow, before the crop is placed. */
 const cowPattyPrompted = (response: SessionResponse) => response.interaction.stateId === 'wait'
   && response.interaction.promptParams?.triggerCardId === CARD_ID
 
@@ -232,7 +231,6 @@ describe('E071 Cow Patty parity', () => {
     expect(response.ok, response.error).toBe(true)
     expect(cropCount(response, 'grain', 1, 1)).toBe(all ? 4 : 3)
     expect(cropCount(response, 'vegetable', 1, 3)).toBe(3)
-    // Undoing the bonus step returns to the prompt; nothing has been placed there yet.
     const undone = session.undoStep(0)
     expect(undone.ok, undone.error).toBe(true)
     expect(cowPattyPrompted(undone)).toBe(true)

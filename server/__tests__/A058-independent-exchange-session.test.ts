@@ -7,9 +7,6 @@ const CARD_ID = 'A058_AsparagusKnife'
 const sessions: ReturnType<typeof createWorkSession>[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 
-// Local rule fix, no infrastructure gap. The agreed seam is a fresh two-player
-// Session: actual placements reach return-home, then field selection and an
-// independent payment choice. Check resources, field, interaction and events.
 const setup = (round = 8, configure?: (state: GameState) => void) => {
   const session = createWorkSession({ seed: 42, configure: state => {
     state.round = round

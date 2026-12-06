@@ -5,7 +5,6 @@ import { playImprovement, playOccupation, choose, bonusScore } from './_helpers/
 import { createWorkSession as createFixtureWorkSession } from './_helpers/session-fixtures'
 import { orderReactionsManually, withManualReactionOrder } from './_helpers/trigger-select'
 
-// These scenarios choose every reaction order themselves (#2039: auto-resolve off).
 const createWorkSession = (options: Parameters<typeof createFixtureWorkSession>[0] = {}) =>
   createFixtureWorkSession(withManualReactionOrder(options))
 import { resolveNonSkipChoice, resolveTriggerIfPresent } from './_helpers/trigger-select'
@@ -198,8 +197,6 @@ describe('FL: individual card triggers and exclusions', () => {
     })
     const pointOffer = resolveTriggerIfPresent(session, offered, researcher)
     expect(pointOffer.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, sourceCard: researcher })
-    // After the point, the remaining sources are each the last mandatory one in turn:
-    // the bonus and the Fishing Net fee settle without further choices.
     const response = chooseBranch(session, pointOffer)
 
     const actor = response.state.players[0]!
@@ -443,7 +440,6 @@ describe('FL: individual card triggers and exclusions', () => {
         expect.objectContaining({ sourceCard: net, disabled: true }),
       ]) },
     })
-    // After the Fisherman's donation, the Fishing Net is the owner's last mandatory source and runs without asking.
     const response = accept(session, choose(session, beforeDonation, fisherman))
 
     const actor = response.state.players[0]!

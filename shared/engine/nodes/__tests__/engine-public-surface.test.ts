@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Engine } from '../../engine'
 
-/**
- * S4c — Engine surface guard (target: 5 public methods).
- *
- * PR1 sets the target. Tests fail until PR4+PR5 internalize the 8 methods.
- * Update PUBLIC_API here when methods are intentionally added/removed.
- * Update PRIVATE_HELPERS when private implementation methods change.
- */
 describe('Engine surface guard', () => {
   const PUBLIC_API = [
     'describe',
@@ -18,9 +11,6 @@ describe('Engine surface guard', () => {
     'snapshot',
   ]
 
-  // Implementation-detail methods that live on the prototype because TS `private`
-  // is compile-time only. Listed here so the guard fails loudly on accidental rename
-  // or new private addition. Does NOT count toward public-API surface.
   const PRIVATE_HELPERS = [
     '_internals',
     'getActiveAnytimeActionIds',

@@ -7,28 +7,6 @@ import { familySize } from '../../domain/player'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'D021_Recruitment'
-/**
- * D21 Recruitment (Minor Improvement, D, 21)
- * From round 5 on, provided you have room in your house, each time you get a
- * Minor Improvement action, you can take a Family Growth action instead.
- *
- * Rule:
- *  - onPlayerComputeReplaceImprovement: returns WISHCHILDREN,
- *    when event types contains MINOR and trueAction and round >= 5.
- *  - checkArgs: MINOR in args['types'] && trueAction && Globals::getTurn() >= 5
- *  - onPlayerIsDoable: allow the IMPROVEMENT action when checkArgs true (so the
- *    player can still choose to take the action and trigger the replace path).
- *
- * Implementation:
- *  - computeReplace listener on both 'minor-improvement' and 'improvement-any'
- *    (our engine's equivalents of MINOR / IMPROVEMENT entry points).
- *  - Returns decline=true with an alternativeFlow that triggers
- *    'wish-children-growth' (the standard family-growth action) after explicit selection.
- *  - Only fires when round >= 5 AND player has room in the house
- *    (rooms + extraRoomCapacity > familySize).
- *  - isDoable listener: keeps the action available even when the player has
- *    no affordable improvements, because the replace path can still be taken.
- */
 
 const effectiveRooms = (player: CardListenerContext['player']) =>
   player.rooms + getExtraRoomCapacity(player)
@@ -84,12 +62,6 @@ const isDoableListener: CardListenerRegistration = {
 }
 
 const cardImpl = {
-  /**
-   * The reference `onBuy` throws when `getNextFarmerAvailable` is not null — i.e. the
-   * player still has a farmer waiting at home. We model this as the
-   * `prerequisite` handler so the card is filtered from the buy list while any
-   * active farmer is still at home (= not placed on an action space).
-   */
   prerequisiteCheck: (player, state) => {
     if (!state) return true
     const active = (player.workers ?? []).filter((w) => w.isActive)

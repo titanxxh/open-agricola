@@ -51,11 +51,11 @@ describe('optional metadata passes actionContext to isDoable', () => {
     const actionNode = new ActionNode(
       'action-1',
       'collect',
-      'TestCard',       // sourceCard
-      undefined,        // params
-      undefined,        // choiceLabelKey
-      undefined,        // choiceLabelParams
-      { override: true, customKey: 42 },  // actionContext
+      'TestCard',
+      undefined,
+      undefined,
+      undefined,
+      { override: true, customKey: 42 },
     )
     actionNode.optional = true
     actionNode.optionalActive = false
@@ -103,7 +103,7 @@ describe('optional metadata passes actionContext to isDoable', () => {
     const actionNode = new ActionNode(
       'action-1',
       'collect',
-      'TestCard',       // sourceCard
+      'TestCard',
     )
     actionNode.optional = true
     actionNode.optionalActive = false

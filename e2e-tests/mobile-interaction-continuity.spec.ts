@@ -32,8 +32,6 @@ test('workshop sandbox keeps a farm request on the continuous page', async ({ pa
   await page.locator('.ws-sandbox-btns').getByRole('button', { name: 'Start Sandbox' }).click()
   const iframe = page.locator('iframe[title="Sandbox"]')
   await expect(iframe).toBeVisible({ timeout: 30_000 })
-  // This work-phase test needs a real deal without an Elder opening offer;
-  // keep the seed and sandbox settings independent of other tests.
   await relaunchBrowserSandbox(iframe, {
     seed: 4242, cards: [], playerCount: 2, deckIds: ['A', 'B', 'C', 'D', 'E'],
     enableThroughTheSeasons: false, enableFarmersOfTheMoor: false, enableSnakeOpening: false,

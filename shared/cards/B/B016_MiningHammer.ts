@@ -5,14 +5,6 @@ import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'B016_MiningHammer'
-/**
- * B16 Mining Hammer:
- * - onBuy: immediately get 1 food.
- * - After renovation: can build 1 stable without paying wood.
- *
- * Rule: onBuy → gain 1 food.
- *       afterRenovation → optional stables action (max 1, free cost).
- */
 
 const afterRenovateListener: CardListenerRegistration = {
   id: 'B16-mining-hammer-after-renovate',

@@ -12,7 +12,6 @@ import { getLanguagePack, registerLanguagePack } from '../../../../shared/i18n'
 import { getCardDisplayName, translateCardText } from '../cardText'
 import { resolveCardDisplayName, resolveCardRef } from '../../board/card-reference'
 import { ActionLog } from '../../board/ActionLog'
-// Cards-manifest is preloaded by `client/__tests__/setup-card-manifest.ts`.
 
 describe('PlayerCard dual-type rendering (alsoCountsAs)', () => {
   beforeEach(() => {
@@ -151,8 +150,6 @@ describe('PlayerCard dual-type rendering (alsoCountsAs)', () => {
 
   it('does not emit data-also-counts-as on plain (non-dual) minors', () => {
     const html = renderToStaticMarkup(
-      // D34 is a plain minor with no alsoCountsAs; picking it keeps this
-      // test independent of any dual-type flag regressions on other cards.
       <PlayerCard locale="en" cardId="D034_LuxuriousHostel" cardType="minor" />,
     )
     expect(html).not.toContain('data-also-counts-as=')
@@ -182,7 +179,6 @@ describe('PlayerCard dual-type rendering (alsoCountsAs)', () => {
   })
 
   it('renders desc placeholders as inline icons (no literal <WOOD> text)', () => {
-    // E076_LumberPile description contains <WOOD> and <STABLE> placeholders.
     const html = renderToStaticMarkup(
       <PlayerCard locale="zh" cardId="E076_LumberPile" cardType="minor" />,
     )
@@ -385,7 +381,6 @@ describe('PlayerCard dual-type rendering (alsoCountsAs)', () => {
     expect(html).not.toContain('English description.')
     expect(html).toContain(`${base}card-art/community/CUSTOM_LocalisedCard.webp`)
     expect(html).not.toContain('/assets/revised/')
-    // `cover` would crop a non-square image against the ~0.95:1 icon box.
     expect(html).toContain('background-size:contain')
   })
 
@@ -584,7 +579,6 @@ describe('PlayerCard dual-type rendering (alsoCountsAs)', () => {
 describe('PlayerCard supplemental rules', () => {
   it('uses the global translation for major-improvement rules', () => {
     const original = getLanguagePack('zh')!
-    // Card faces belong to the Card Text Pack, so the override replaces that part.
     registerLanguagePack({ ...original, messages: { ...original.messages, 'cardFaces.Major_Fireplace1.rules': '主改良规则翻译' } }, 'cards')
     try {
       const html = renderToStaticMarkup(

@@ -44,7 +44,6 @@ export type CardEncyclopediaArtifacts = {
   readonly languages: readonly string[]
 }
 
-/** Content-addressed catalog and search files plus a small always-revalidated manifest. */
 export const writeCardEncyclopedia = ({ outputDir, entries, documents, languages }: CardEncyclopediaArtifacts): CardEncyclopediaManifest => {
   entries.forEach((entry, index) => {
     if (documents[index]?.key !== entry.key) throw new Error(`Search document out of step with catalog entry ${entry.key}`)

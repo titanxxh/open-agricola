@@ -24,7 +24,6 @@ const steamMachineListener: CardListenerRegistration = {
       return
     }
 
-    // Check if player has this card
     if (!player.minorPlayed.includes(CARD_ID)) {
       return
     }
@@ -32,7 +31,6 @@ const steamMachineListener: CardListenerRegistration = {
     if (workersAvailable(state, player) > 0) {
       return
     }
-    // A Guest still to place on a legal space makes a later one the last; it is never consumed here.
     if (hasPendingGuestPlacement(state, player, context.actionHooks)) {
       return
     }

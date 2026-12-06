@@ -66,7 +66,6 @@ describe('A150_Stagehand session', () => {
     if (resp.interaction.stateId !== 'wait') return
     expect(resp.interaction.playerIndex).toBe(0)
 
-    // First choice: optional "do or skip" wrapping the XOR
     resp = session.resolveChoice(0, '__skip__')
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
@@ -93,11 +92,9 @@ describe('A150_Stagehand session', () => {
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
 
-    // One-step XOR: fence, stables, construct, skip
     const xorOptions = resp.interaction.request.options?.filter((o: ActionChoiceOption) => o.value !== '__skip__') ?? []
     expect(xorOptions.length).toBe(3)
 
-    // Choose construct (find it by label)
     const constructOption = xorOptions.find((o: ActionChoiceOption) => o.labelKey?.includes('construct'))
     expect(constructOption).toBeDefined()
     resp = session.resolveChoice(0, constructOption!.value)
@@ -105,10 +102,8 @@ describe('A150_Stagehand session', () => {
     if (resp.interaction.stateId !== 'wait') return
     expect(resp.interaction.request.farm.farmType).toBe('room')
     if (resp.interaction.request.farm.farmType !== 'room') return
-    // Rule: Stagehand's construct does not cap room count (unlike A128/D128).
     expect(resp.interaction.request.farm.maxSelections).toBeGreaterThan(1)
 
-    // Build a room
     resp = session.commitSelectionChoice(0, { rooms: [{ row: 0, col: 0 }] })
     expect(resp.ok).toBe(true)
     expect(resp.state.players[0]!.rooms).toBe(3)
@@ -132,7 +127,6 @@ describe('A150_Stagehand session', () => {
 
     const resp = session.takeAction(0, 'traveling-players')
     expect(resp.ok).toBe(true)
-    // Owner using the space should NOT trigger stagehand (scope: opponent)
     expect(resp.interaction.stateId === 'wait' ? resp.interaction.request.kind : resp.interaction.stateId).not.toBe('confirm-player-switch')
   })
 
@@ -140,7 +134,6 @@ describe('A150_Stagehand session', () => {
     const session = setup()
     const resp = session.takeAction(1, 'day-laborer')
     expect(resp.ok).toBe(true)
-    // No player switch should happen for a different space
     expect(resp.interaction.stateId === 'wait' ? resp.interaction.request.kind : resp.interaction.stateId).not.toBe('confirm-player-switch')
   })
 })

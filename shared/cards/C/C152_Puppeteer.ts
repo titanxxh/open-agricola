@@ -5,12 +5,6 @@ import type { CardImpl } from '../registry'
 import { isTravelingPlayersSpaceId } from '../helpers/action-space-categories'
 
 const CARD_ID = 'C152_Puppeteer'
-/**
- * C152 Puppeteer:
- * Each time another player uses the Traveling Players accumulation space,
- * you can pay them 1 food to play 1 occupation for free.
- * Players 3+.
- */
 const listener: CardListenerRegistration = {
   id: 'C152-puppeteer-opponent-traveling-players',
   cardIds: [CARD_ID],

@@ -1,7 +1,6 @@
 import type { ActionChoiceOption, FarmTilePosition } from '../../shared/contract/types'
 import { positionKey } from '../../shared/domain/farm'
 
-/** Bind server-declared targets; legality and opaque choice values stay server-owned. */
 export const buildFarmTargetChoiceBindings = (options: readonly ActionChoiceOption[], playerId: string | undefined): Map<string, ActionChoiceOption[]> => {
   const bindings = new Map<string, ActionChoiceOption[]>()
   for (const option of options) {

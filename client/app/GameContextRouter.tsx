@@ -282,7 +282,6 @@ function PublicContext({
   }
   if (response.ok && response.lifecycle === 'terminated') {
     if (response.replayStatus === 'available') return <ReplayShell context={response} />
-    // Past retention (ADR 0053) only the termination record remains.
     return statusPage(
       t('platform.backToLobbyPlain'),
       t('platform.gameContext.room', { id: response.roomId }),
@@ -363,8 +362,6 @@ export function GameContextRouter({ children }: { children: ReactNode }) {
     key: string
     response: GameContextResponse
   } | null>(null)
-  // A room or context link opened while the server is unavailable shows the maintenance page instead of an unavailable
-  // context, and resolves again once the server answers (#1816).
   const serverAvailability = useServerAvailability()
   useEffect(() => hasContext ? onServerRecovered(() => {
     setLocation(previous => ({ search: window.location.search, version: previous.version + 1 }))

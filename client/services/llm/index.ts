@@ -1,6 +1,3 @@
-// client/services/llm/index.ts
-// Public API for provider configuration, browser translation and image generation.
-// Workshop ability generation uses the generation/ module.
 import type { LlmConfig, ReferenceImage } from './types'
 import { getProvider, listModelsFor } from './registry'
 import { openaiCompatGenerateImage } from './openai-compat'
@@ -30,18 +27,15 @@ export async function generateCardArt(
 export function supportsImageGeneration(config: LlmConfig): boolean {
   try {
     const def = getProvider(config.provider)
-    // Curated providers: the specific saved model must be image-capable.
     if (def.models.length > 0) {
       return listModelsFor(def, 'image').some(m => m.id === config.model)
     }
-    // Custom (free-form) providers: fall back to provider-level capability.
     return def.capabilities.image
   } catch {
     return false
   }
 }
 
-// ── localStorage-backed config helpers ──────────────────────────────────────
 const KEY_LLM_CONFIG = 'open-agricola-llm-config'
 export const KEY_LLM_CONFIG_ART = 'open-agricola-llm-config-art'
 
@@ -63,7 +57,6 @@ export function clearLlmConfig(storageKey?: string): void {
   localStorage.removeItem(storageKey ?? KEY_LLM_CONFIG)
 }
 
-// ── Re-export card-utils ────────────────────────────────────────────────────
 export {
   translateCardContent,
   buildCardArtPrompt,

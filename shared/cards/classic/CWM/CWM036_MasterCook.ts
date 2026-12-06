@@ -18,7 +18,6 @@ import type { CardImpl } from '../../registry'
 
 const CARD_ID = 'CWM036_MasterCook'
 
-// Guests and supply people (Guest Room, Lady-in-Waiting, ...) are not family members.
 const isFamilyMember = (player: PlayerState, workerId: string): boolean =>
   !isGuestWorkerId(workerId) &&
   player.workers.some((worker) => worker.id === workerId && worker.supplyUse === undefined)
@@ -26,16 +25,12 @@ const isFamilyMember = (player: PlayerState, workerId: string): boolean =>
 const hasPlacedFamilyMemberThisRound = (player: PlayerState): boolean =>
   getRoundPersonPlacementDetails(player).some((entry) => isFamilyMember(player, entry.workerId))
 
-// A player still has a turn this round: an ordinary worker or any pending extra
-// turn (Guests, Adoptive Parents' newborn, ...), the same test round end uses.
 const hasTurnLeft = (
   state: GameState,
   player: PlayerState,
   actionHooks: ActionHookRegistry | undefined,
 ): boolean => workersAvailable(state, player) > 0 || hasPendingExtraTurn(state, player, actionHooks)
 
-// Whether `player` actually places on their next turn: a planned skip (e.g. D134_OysterEater)
-// passes it. Skip handlers consume their counter in `cardStates`, so they run on a copy.
 const placesOnNextTurn = (
   state: GameState,
   player: PlayerState,

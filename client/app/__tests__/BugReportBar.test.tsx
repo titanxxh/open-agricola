@@ -211,7 +211,6 @@ describe('BugReportBar', () => {
 
       const trigger = await screen.findByRole('button', { name: 'Report a bug' })
       expect(app.style.getPropertyValue('--bug-report-trigger-extent')).toBe('130px')
-      // A breakpoint can move the trigger without resizing it.
       reach = 178
       window.dispatchEvent(new Event('resize'))
       expect(app.style.getPropertyValue('--bug-report-trigger-extent')).toBe('178px')

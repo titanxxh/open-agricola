@@ -99,8 +99,6 @@ describe('Resource acquisition completion scope', () => {
         type: 'leaf', actionId: 'gain', params: { reed: 1, food: 1 },
         actionContext: { sourceLocation: { kind: 'actionSpace', spaceId: 'reed-bank' } },
       }
-      // Infrastructure fixture: expose aggregate parent receipts, including a
-      // child with the same action ID. This is not a production-card scenario.
       const parent: ActionDefinition = {
         id: parentActionId, nameKey: 'actions.collect.name', roundAvailable: 1, gainPerRound: {},
         canBeExecutedByPlayer: () => true,

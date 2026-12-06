@@ -15,7 +15,6 @@ import {
 
 export type PlayerPanelSupplySummary = {
   family: { used: number; limit: number }
-  /** Guests the player can still dispatch this round; absent while there is none. */
   guests?: { pending: number }
   rooms: { count: number }
   housingCapacity: { value: number }

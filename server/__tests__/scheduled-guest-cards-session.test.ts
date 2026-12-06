@@ -42,7 +42,6 @@ function playCard(session: GameSession, cardId: string) {
   return played
 }
 
-// Lessons used A's first family member. Finish that round via the normal rotation.
 function finishPurchaseRound(session: GameSession) {
   expect(confirmNextPlayer(session).ok).toBe(true)
   for (const [seat, space] of [[1, 'day-laborer'], [0, 'forest'], [1, 'clay-pit']] as const) {
@@ -126,7 +125,6 @@ describe('Employer', () => {
 describe('Anatomist', () => {
   const bookedRounds = (response: SessionResponse) =>
     [7, 10, 13].filter(round => response.state.players[0]!.cardStates[ANATOMIST]?.extraData?.[`guestRound${round}`] === round)
-  // The public round-space markers, as clients receive them.
   const markerRounds = (session: GameSession, response: SessionResponse) => (session.buildSyncPayload(response, []).state.players[0]!.scheduledEffects ?? [])
     .filter(effect => effect.sourceCard === ANATOMIST).map(effect => effect.round)
 
@@ -134,7 +132,6 @@ describe('Anatomist', () => {
     'books only unrevealed rounds when played in round %i, shown on those round spaces', (round, expectedRounds) => {
       const session = setup(round, ANATOMIST)
       const played = playCard(session, ANATOMIST)
-      // The card books the rounds itself; no Guest exists until its round's extra turn.
       expect(played.state.players[0]!.guests ?? []).toEqual([])
       expect(grantRounds(played, ANATOMIST)).toEqual([])
       expect(bookedRounds(played)).toEqual(expectedRounds)
@@ -170,7 +167,6 @@ describe('Anatomist', () => {
     expect(placed.state.actionSpaces.find(space => space.id === 'forest')?.takenBy).toEqual([
       { playerId: placed.state.players[0]!.id, workerId: 'guest:1', guest: true },
     ])
-    // The round's Guest is used: it is not offered again, and only round 13 is still booked.
     expect(markerRounds(session, placed)).toEqual([13])
     expect(confirmNextPlayer(session).state.round).toBe(11)
   })
@@ -207,7 +203,6 @@ describe('Anatomist', () => {
         space.exclusiveUse = { playerId: state.players[1]!.id, sourceCardId: 'B023_FinalScenario', untilRound: 11 }
       }
     })
-    // A's extra turn finds no accumulation space for the Guest, which is void; A then hands over as usual.
     const voidTurn = placeFamilies(session, ['forest', 'clay-pit', 'reed-bank', 'fishing'])
     expect(voidTurn.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, request: { kind: 'confirm-next-player' } })
     const next = confirmNextPlayer(session)
@@ -234,7 +229,6 @@ describe('Anatomist', () => {
       playCard(session, ANATOMIST)
       finishPurchaseRound(session)
       loadRound(session, 10, withSteamMachine)
-      // A's last family member takes Forest; Fishing is still free for the Guest, so Forest is not A's last space.
       const offered = placeFamilies(session, ['clay-pit', 'grain-seeds', 'forest', 'day-laborer'])
       expect(offered.state.players[0]!.resources.grain).toBe(1)
       expect(offered.state.players[0]!._extraTurnConsumedCountsByCard?.[ANATOMIST] ?? 0).toBe(0)
@@ -246,7 +240,6 @@ describe('Anatomist', () => {
       expect(placed.state.actionSpaces.find(space => space.id === 'fishing')?.takenBy).toEqual([
         { playerId: placed.state.players[0]!.id, workerId: 'guest:1', guest: true },
       ])
-      // The Guest's Fishing is A's last action space and its own use: Steam Machine offers its bake now.
       expect(placed.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, sourceCard: STEAM_MACHINE })
     })
 
@@ -266,7 +259,6 @@ describe('Anatomist', () => {
         expect(session.takeAction(seat, spaceId).ok).toBe(true)
         expect(confirmNextPlayer(session).ok).toBe(true)
       }
-      // Reed Bank is the last accumulation space: the Guest will find none, so Steam Machine offers its bake.
       const last = session.takeAction(0, 'reed-bank')
       expect(last.ok, last.error).toBe(true)
       expect(last.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, sourceCard: STEAM_MACHINE })
@@ -274,7 +266,6 @@ describe('Anatomist', () => {
       expect(skip, JSON.stringify(last.interaction)).toBeDefined()
       const skipped = session.resolveChoice(0, skip!.value)
       expect(skipped.ok, skipped.error).toBe(true)
-      // Steam Machine consumes no Guest: A's extra turn still comes, finds no space and voids the Guest.
       expect(skipped.state.players[0]!._extraTurnConsumedCountsByCard?.[ANATOMIST] ?? 0).toBe(0)
       expect(confirmNextPlayer(session).ok).toBe(true)
       expect(session.takeAction(1, 'day-laborer').ok).toBe(true)

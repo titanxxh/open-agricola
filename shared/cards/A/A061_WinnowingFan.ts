@@ -15,12 +15,10 @@ const cardImpl = {
     const bakeRates = getPlayerBakeRates(player)
     if (bakeRates.length === 0) return
 
-    // Build one option per unique food gain for exactly 1 grain → food
-    // (each baking improvement that converts grain to food)
     const children: ActionFlow[] = []
     const seenFood = new Set<number>()
     for (const rate of bakeRates) {
-      const food = Math.floor(rate.rate) // rate.rate is food per grain
+      const food = Math.floor(rate.rate)
       if (food > 0 && !seenFood.has(food)) {
         seenFood.add(food)
         children.push({

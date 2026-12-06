@@ -26,7 +26,6 @@ describe('A043_FarmyardManure session', () => {
 
     const player = state.players[0]!
     player.minorPlayed.push(CARD_ID)
-    // Give wood so we can afford stables (1 wood each).
     player.resources.wood = 5
 
     session.loadState(state)
@@ -38,7 +37,6 @@ describe('A043_FarmyardManure session', () => {
 
     let resp = session.takeAction(0, 'farm-expansion')
     expect(resp.ok).toBe(true)
-    // With wood only (no reed), farm-expansion auto-selects stables → farmSelect.
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
     expect(resp.interaction.request.farm.farmType).toBe('stable')
@@ -48,7 +46,6 @@ describe('A043_FarmyardManure session', () => {
     resp = session.commitSelectionChoice(0, { stables: [stable] })
     expect(resp.ok).toBe(true)
 
-    // Expect 3 future-meeple entries owned by our player for the next 3 rounds.
     const playerId = resp.state.players[0]!.id
     const entries = resp.state.futureMeeples.filter(
       (e) => e.cardId === CARD_ID && e.playerId === playerId,
@@ -74,7 +71,6 @@ describe('A043_FarmyardManure session', () => {
     expect(resp.ok).toBe(true)
 
     const entries = resp.state.futureMeeples.filter((e) => e.cardId === CARD_ID)
-    // Still only 3 entries (not 6) because the card fires once per Turn.
     expect(entries).toHaveLength(3)
   })
 

@@ -13,11 +13,6 @@ import {
   renovateHouseAction,
 } from '../../shared/actions/effects/renovation'
 
-// Reference card files for awareness of where each cost-override originates.
-// The matrix asserts the post-spec ComplexCost shape (unitFee + nb + fees[0])
-// produced by buildRenovationPlan composed with mergeRenovationCost via
-// resolveChoice — independent of card listener wiring.
-
 const createPlayer = (
   overrides: Partial<PlayerState> = {},
 ): PlayerState => ({
@@ -89,7 +84,6 @@ const totalOf = (cost: ComplexCost): Partial<Resource> => {
 
 describe('renovation computeCosts matrix', () => {
   it('D121_ClayPlasterer wood→clay 3 rooms — total = 1 clay + 1 reed', () => {
-    // D121 hook: { clay: -(rooms - 1) } = { clay: -2 }
     const player = createPlayer({ rooms: 3, houseType: 'wood' })
     const plan = buildRenovationPlan(player, 'clay')!
     expect(plan.cost.unitFee).toEqual({ clay: 1 })
@@ -112,7 +106,6 @@ describe('renovation computeCosts matrix', () => {
   })
 
   it('D154_ChimneySweep clay→stone 3 rooms — total = 1 stone + 1 reed', () => {
-    // D154 hook: { stone: -2 } per-action
     const player = createPlayer({ rooms: 3, houseType: 'clay' })
     const plan = buildRenovationPlan(player, 'stone')!
     expect(plan.cost.unitFee).toEqual({ stone: 1 })
@@ -126,7 +119,6 @@ describe('renovation computeCosts matrix', () => {
   })
 
   it('D081_RoofLadder wood→clay 3 rooms — total = 3 clay (reed waived)', () => {
-    // D81 hook: { reed: -1 } per-action
     const player = createPlayer({ rooms: 3, houseType: 'wood' })
     const ctx = buildContext(player, { selectedOption: 'clay' }, { reed: -1 })
     const result = renovateHouseAction.resolveChoice!(ctx, 'clay')
@@ -136,7 +128,6 @@ describe('renovation computeCosts matrix', () => {
   })
 
   it('D013_Trowel wood→stone 3 rooms — total = 3 stone + 3 reed + 3 food', () => {
-    // D13 hook for wood→stone: { food: rooms, reed: rooms - 1 } = { food: 3, reed: 2 }
     const player = createPlayer({ rooms: 3, houseType: 'wood' })
     const ctx = buildContext(player, { selectedOption: 'stone' }, { food: 3, reed: 2 })
     const result = renovateHouseAction.resolveChoice!(ctx, 'stone')
@@ -146,7 +137,6 @@ describe('renovation computeCosts matrix', () => {
   })
 
   it('B128_Plumber wood→clay 3 rooms — total = 1 clay + 1 reed', () => {
-    // B128 hook (clay target): { clay: -2 } per-action; same shape as D121
     const player = createPlayer({ rooms: 3, houseType: 'wood' })
     const ctx = buildContext(player, { selectedOption: 'clay' }, { clay: -2 })
     const result = renovateHouseAction.resolveChoice!(ctx, 'clay')
@@ -162,17 +152,12 @@ describe('renovation computeCosts matrix', () => {
     expect(totalOf(cost)).toEqual({ reed: 1, stone: 1 })
   })
 
-  it.skip('E027_PiggyBank does not target renovation', () => {
-    // E27 hook only attaches to `improvement` actions. Listed in spec §6.2
-    // verification deliverable for completeness; no renovation matrix case.
-  })
+  it.skip('E027_PiggyBank does not target renovation', () => {})
 
-  // Edge: nb=1 and nb=2 sanity for D121 path
   it('D121 nb=1 wood→clay — total = 1 clay + 1 reed (override clamps clay to 0 net)', () => {
     const player = createPlayer({ rooms: 1, houseType: 'wood' })
     const plan = buildRenovationPlan(player, 'clay')!
     expect(plan.cost.nb).toBe(1)
-    // override = { clay: -(rooms-1) } = { clay: 0 } => merge applied but value 0
     const ctx = buildContext(player, { selectedOption: 'clay' }, { clay: 0 })
     const result = renovateHouseAction.resolveChoice!(ctx, 'clay')
     const cost = extractPayCost(result)

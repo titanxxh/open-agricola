@@ -1,15 +1,3 @@
-/**
- * S4b Task 13 — sourceCard / label / replace-aware helpers absorbed from
- * `shared/engine/engine.ts`. These are pure (or dependency-injected) helpers
- * operating on EngineNode subtrees; the engine no longer holds them as
- * instance methods. Pre-PR3 they lived as `Engine.attachChoiceLabel /
- * getChoiceLabel / getNodeSourceCard / buildReplaceChoiceFlow /
- * getReplaceAwareChoiceLabel`. Two of them (`getChoiceLabel`,
- * `getReplaceAwareChoiceLabel`) accept the engine's `ActionRegistry` /
- * `HookDispatcher` as explicit parameters because they read the action's
- * default `nameKey` and run the `computeReplace` hook respectively.
- */
-
 import type {
   ActionExecutionContext,
   ActionFlow,
@@ -44,11 +32,6 @@ export function resolveChoiceSourceCard(
   return sourceCard ?? getOptionsSourceCard(options)
 }
 
-/**
- * Stamp `choiceLabelKey` / `choiceLabelParams` onto an EngineNode. The fields
- * live on `BaseNode` (assignable on every node subclass) so the cast is
- * structural only. No-op when `choiceLabelKey` is undefined.
- */
 export function attachChoiceLabel(
   node: EngineNode,
   choiceLabelKey?: string,
@@ -64,14 +47,6 @@ export function attachChoiceLabel(
   return node
 }
 
-/**
- * Walk an EngineNode subtree to derive the choice label: explicit
- * `choiceLabelKey` wins; ActionNode falls back to its registered action's
- * `nameKey`; composite nodes recurse into their first labelled descendant.
- * Returns `null` when no label is found.
- *
- * Needs the `ActionRegistry` to look up `nameKey` for ActionNode fallbacks.
- */
 export function getChoiceLabel(
   node: EngineNode,
   registry: ActionRegistry,
@@ -104,12 +79,6 @@ export function getChoiceLabel(
   return null
 }
 
-/**
- * Aggregate the sourceCard advertised by every descendant `ActionNode` of
- * `node`. Returns the unique value when all leaves agree, otherwise
- * `undefined` (mixed or absent sourceCards). Pure recursion — no
- * dependencies.
- */
 export function getNodeSourceCard(node: EngineNode): string | undefined {
   const sourceCards = new Set<string>()
   const visit = (entry: EngineNode) => {
@@ -130,12 +99,6 @@ export function getNodeSourceCard(node: EngineNode): string | undefined {
   return sourceCards.size === 1 ? [...sourceCards][0] : undefined
 }
 
-/**
- * Recursively walk an `ActionFlow` (the declarative tree, not the live
- * EngineNode tree) and return the unique `sourceCard` if every leaf agrees.
- * Used by `getReplaceAwareChoiceLabel` to pick the alternative-flow card.
- * Pure recursion — no dependencies.
- */
 export function getFlowSourceCard(flow: ActionFlow): string | undefined {
   if (flow.type === 'leaf') return flow.sourceCard
   const sourceCards = [...new Set(
@@ -146,12 +109,6 @@ export function getFlowSourceCard(flow: ActionFlow): string | undefined {
   return sourceCards.length === 1 ? sourceCards[0] : undefined
 }
 
-/**
- * Mark the original declined action as having been processed by
- * `computeReplace`. The original-action branch keeps the broad
- * `checkedReplaceAction` marker because card-local replacement listeners use
- * it to avoid re-wrapping the declined root action.
- */
 function markCheckedReplaceAction(
   actionContext?: Record<string, unknown>,
 ): Record<string, unknown> {
@@ -178,9 +135,6 @@ function markFlowSkippedComputeReplaceListeners(
   }
 }
 
-/**
- * Wrap replacement alternatives + the original action into a `xor` flow.
- */
 export function buildReplaceChoiceFlow(
   actionNode: Pick<
     ActionNode,
@@ -215,18 +169,6 @@ export function buildReplaceChoiceFlow(
   }
 }
 
-/**
- * Compute the choice label that an OrNode/XorNode option should surface,
- * accounting for the `computeReplace` hook. When the hook declines, the
- * label flips to `ui.interactionActionOrReplace` so the player sees a
- * "do action OR alternative" prompt; otherwise the original label stands.
- * Always returns a `sourceCard` field so callers don't need to derive it from
- * `getNodeSourceCard` themselves.
- *
- * Needs the `HookDispatcher` to invoke `computeReplace`. The default-source
- * helper is injected so this label helper stays focused on choice metadata
- * while the caller owns flow-tree normalization.
- */
 export function getReplaceAwareChoiceLabel(
   actionNode: ActionNode,
   executionContext: ActionExecutionContext,
@@ -255,6 +197,4 @@ export function getReplaceAwareChoiceLabel(
   }
 }
 
-// Suppress unused-import warning for ActionChoiceOption — it's part of the
-// re-export's transitive type surface.
 export type { ActionChoiceOption }

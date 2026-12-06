@@ -535,7 +535,6 @@ describe('Stub card: Stub_CardStorage_ConsumeFence', () => {
     expect(player.cardStates[STORAGE_ID]?.counters?.fences).toBe(4)
     expect(readObservation(player, STORAGE_ID)).toBe(1)
     expect(getFenceCount(player)).toBe(1)
-    // Cost was 1 wood, but discount of -1 makes effective cost 0
     expect(player.resources.wood).toBe(10)
   })
 

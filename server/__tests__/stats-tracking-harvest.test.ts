@@ -8,7 +8,6 @@ describe('PlayerStats harvest tracking', () => {
     stabilizeRandomHands(session.state.players)
     const state = session.getState().state
     const player = state.players[0]!
-    // give player 2 grain fields each with 2 grain on top
     player.fields = [
       {
         row: 0, col: 0,
@@ -22,9 +21,6 @@ describe('PlayerStats harvest tracking', () => {
     session.loadState(state)
     expect(session.getState().state.players[0]!.stats.harvestedGrain).toBe(0)
 
-    // call the private reap routine directly via cast.
-    // Enter from continueHarvestFieldStart so harvestReapSummary is initialized
-    // (continueHarvestReap now relies on entries pre-allocated in field-start).
     const core = session as unknown as { continueHarvestFieldStart: () => void }
     session.withCtx(() => core.continueHarvestFieldStart())
 

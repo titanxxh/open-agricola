@@ -234,7 +234,6 @@ describe('AuthProvider', () => {
     function Probe() {
       const { user, apiFetch } = useAuth()
       useEffect(() => {
-        // Bound a possible loop so a regression fails without hanging the test.
         if (user && fetchMock.mock.calls.length < 3) void apiFetch('/api/rooms/my')
       }, [user, apiFetch])
       return <div>{user?.username ?? 'anonymous'}</div>

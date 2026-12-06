@@ -8,8 +8,6 @@ import '../D/D075_WoodField'
 
 const CARD_ID = 'C008_PlantFertilizer'
 
-// C8 onBuy only reads {fields, minorPlayed, occupationPlayed, cardStates};
-// remaining PlayerState fields are cast away intentionally.
 const blankPlayer = (overrides: Partial<PlayerState> = {}): PlayerState => ({
   id: 'p1',
   resources: {

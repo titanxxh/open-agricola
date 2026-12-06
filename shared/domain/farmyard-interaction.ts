@@ -222,7 +222,6 @@ export const getPermittedExtraSowableFields = (
   })
 }
 
-/** The action's crop permissions intersect each field's usual permissions. */
 export const permittedSowCrops = (
   usual: readonly SowSelection['crop'][],
   actionContext?: Record<string, unknown>,

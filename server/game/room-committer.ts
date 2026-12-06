@@ -205,7 +205,6 @@ const replayFrame = (
   frame: JsonValue
 } => {
   const serialized = serializeSessionSnapshot(room.session.state, room.session)
-  // Native serialization transfers a fresh, detached Frame.
   const frame = scores === undefined
     ? serialized.frame
     : { ...serialized.frame, scores: JSON.parse(JSON.stringify(scores)) as SessionResponse['scores'] }
@@ -235,7 +234,6 @@ export class RoomCommitter {
     persistence: PostgresRoomPersistence
     viewerBuildId: string
     gameBuildId: string
-    /** The package version a Viewer Build reads; a build without one reads the v1 Replay. */
     viewerPackageVersion?: (viewerBuildId: string) => Promise<number | undefined>
     viewerBuildExists: (viewerBuildId: string) => boolean | Promise<boolean>
     resources?: ReplayResources
@@ -278,11 +276,6 @@ export class RoomCommitter {
     return { ok: true, packageVersion }
   }
 
-  /**
-   * Locks the Viewer Build and the package version that this build reads. A room
-   * stays unlocked while the build cannot be used, so the two always match. A
-   * storage failure does not stop the caller: starting the game tries again.
-   */
   async lockNewRoom(room: Room): Promise<Awaited<void>> {
     delete room.replayRecording
     delete room.replayViewerBuildId
@@ -831,7 +824,6 @@ export class RoomCommitter {
     pending.waiters.splice(0).forEach((waiter) => waiter(error))
   }
 
-  /** The durable outcome is known. Never replay adoption callbacks after a partial publication. */
   private async publishRecovered(room: Room, publish: () => void | Promise<void>): Promise<string | undefined> {
     try {
       await publish()
@@ -842,10 +834,8 @@ export class RoomCommitter {
         this.permanentErrors.set(room.id, message)
       }
       console.warn(JSON.stringify({ event: 'durable_room_publication_failed', roomId: room.id, error: message }))
-      // Release the command queue even if publication failed; reconnect recovers
-      // the committed receipt and snapshot without executing the command twice.
       for (const player of room.players) {
-        try { player.ws.close(1012, 'Reload committed room state') } catch { /* Already disconnected. */ }
+        try { player.ws.close(1012, 'Reload committed room state') } catch {}
       }
       return message
     }

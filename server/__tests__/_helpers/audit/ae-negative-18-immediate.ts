@@ -1,4 +1,3 @@
-// Helpers of ae-negative-18-immediate-session.test.ts from the negative audit snapshot fafd4f51b.
 import assert from 'node:assert/strict'
 import fs from '../audit-evidence-fs'
 import type { GameSession, SessionResponse } from '../../../game/authoritative-session'

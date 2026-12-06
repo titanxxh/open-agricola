@@ -132,7 +132,6 @@ describe('breed core helper', () => {
     const state = makeState(player)
     const { breedSummary } = breed(state, player, { sourceCard: 'harvest' })
     expect(breedSummary.animalCount).toBeGreaterThan(0)
-    // 至少一类繁殖成功
     expect(player.resources.sheep + player.resources.boar + player.resources.cattle)
       .toBeGreaterThan(6)
   })
@@ -166,7 +165,6 @@ describe('breed core helper', () => {
   })
 
   it('breeds every eligible type without checking room; reorganization decides what is housed', () => {
-    // Default house zone has capacity=1; no pasture, no stable.
     const player = makePlayer({
       resources: {
         wood: 0, clay: 0, reed: 0, stone: 0, food: 0, grain: 0,
@@ -193,8 +191,6 @@ describe('breed core helper', () => {
   })
 
   it('keeps a larger litter from suppressing later types when parents outnumber room (#1799)', () => {
-    // One sheep, one boar and one cattle, plus phantom parents counted for breeding:
-    // effective parents 4/2/2 make 2 + 1 + 1 newborns, more than the capacity of 3.
     const player = makePlayer({ occupationPlayed: ['TEST_Parents', CE203_Shepherd.meta.id], pastures: [makePasture(1)] })
     Object.assign(player.resources, { sheep: 1, boar: 1, cattle: 1 })
     const state = makeState(player)

@@ -34,7 +34,7 @@ export async function initializeWorkshopGame(root: HTMLElement): Promise<void> {
   installStaleChunkRecovery()
   const manifest = await loadLanguageManifest()
   let saved: string | null = null
-  try { saved = localStorage.getItem('open-agricola-locale-v2') } catch { /* storage may be disabled */ }
+  try { saved = localStorage.getItem('open-agricola-locale-v2') } catch {}
   const locale = manifest.languages.find(language => language.id === saved)?.id ?? manifest.defaultLocale
   await Promise.all([loadFullLanguage(locale), loadCardsManifest()])
   createRoot(root).render(

@@ -5,20 +5,6 @@ import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C026_Flail'
-/**
- * C26 Flail (Minor Improvement)
- *
- * "When you play this card, you immediately get 2 food. Each time you use
- * the Farmland or Cultivation action space, you can also take a Bake Bread
- * action."
- *
- * Rule: onBuy → gainNode(FOOD => 2); listens to Farmland and Cultivation
- * action-card events; onPlayerPlaceFarmer offers optional EXCHANGE with
- * trigger=BREAD (a Bake Bread action).
- *
- * In open-agricola: onBuy grants 2 food; before using
- * farmland/cultivation, offer an optional bake-bread follow-up.
- */
 
 const TRIGGER_SPACES = ['farmland', 'cultivation']
 

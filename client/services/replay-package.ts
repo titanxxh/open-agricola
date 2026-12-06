@@ -29,7 +29,6 @@ const readError = async (response: Response): Promise<ReplayUnavailableError> =>
   }
 }
 
-/** Reads once the server can answer: a rate limit, a busy server and an unfinished package say when to ask again. */
 const read = async (
   url: string,
   signal: AbortSignal,
@@ -67,7 +66,6 @@ export const fetchReplayPackageManifest = async (
   return 'error' in result ? result.error : await result.json() as ReplayPackageManifestResponse
 }
 
-/** The segment JSON; `missing` when this package has no such segment. */
 export const fetchReplayPackageSegment = async (
   apiBase: string,
   roomId: string,
@@ -80,7 +78,6 @@ export const fetchReplayPackageSegment = async (
     : { json: await result.text() }
 }
 
-/** One attempt to read a segment before it is needed; null when the server cannot answer now. */
 export const prefetchReplayPackageSegment = async (
   apiBase: string,
   roomId: string,

@@ -29,7 +29,6 @@ const cardImpl = {
     actionSpaces: ['fishing'],
     phases: ['after'],
     handler: ({ player, space, actionSpaceUse, actionEvents, transactionEvents }) => {
-      // Already queued activations from the former all-space listener can also resume here.
       if (space.id !== 'fishing') return
       const useId = actionSpaceUse?.useId
       const food = useId ? readCardExtraData<number>(player, CARD_ID, fishingFoodKey(useId)) : undefined
@@ -38,7 +37,6 @@ const cardImpl = {
         if (food > 2) return { flow: clear, countCardUse: false }
         return { flow: { type: 'seq', children: [clear, improvement] } }
       }
-      // A retained use can already be past the before window when the card implementation changes.
       const collected = sumResourceMovedFromActionSpace(actionEvents ?? transactionEvents, 'food',
         event => event.from.kind === 'actionSpace' && event.from.spaceId === 'fishing'
           && event.to.kind === 'player' && event.to.playerId === player.id)

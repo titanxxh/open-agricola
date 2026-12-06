@@ -5,8 +5,6 @@ import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { createTestDatabase, getTestDatabaseUrl } from '../../server/__tests__/_helpers/postgres'
 
-// feedback-owner-cli.ts runs from the candidate's app container in production, so these cases stay in release
-// verification. The owner tools that assemble and send the deployment receipt are tested in the owner repository.
 const repository = resolve(import.meta.dirname, '../..')
 const sha = 'a'.repeat(40), version = 'v9.9.9', observedAt = Date.now()
 

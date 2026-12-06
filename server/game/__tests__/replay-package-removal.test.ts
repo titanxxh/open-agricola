@@ -18,7 +18,6 @@ import { ReplayPackageScheduler } from '../replay-package/scheduler'
 import { applyReplayRemovalLedger, removeReplay, type ReplayRemovalOptions } from '../replay-removal'
 
 const DAY = 24 * 60 * 60 * 1000
-/** A clock at which every test game is still within retention, so only its context can stop a job. */
 const BEFORE_CUTOFF = Date.now() - 5 * DAY
 const ASSET = 'c'.repeat(64)
 const SEGMENT = { segmentNo: 0, contentHash: 'h', payloadGzip: Buffer.from('x') }
@@ -43,7 +42,6 @@ afterEach(async () => {
   objects.close()
 })
 
-/** An ended game with a queued package job. */
 async function endedGame(roomId: string, { target = db, endedAt = Date.now() - DAY, steps = 2, customCards = '[]' } = {}) {
   await target.prepare("INSERT INTO game_contexts (room_id, lifecycle, replay_status, created_at, updated_at) VALUES (?, 'completed', 'available', 1, 1)").run(roomId)
   await target.prepare(`INSERT INTO game_results (room_id, started_at, finished_at, rounds_played, player_count, enable_community_deck,
@@ -81,7 +79,6 @@ const expire = async () => {
   await db.prepare("UPDATE game_results SET finished_at = ? WHERE room_id = 'game'").run(Date.now() - 8 * DAY)
   await cleanExpiredSessions(db)
 }
-/** A report on step 1 keeps the archive header and its steps past the retention window. */
 const keepEvidence = () => db.prepare(`INSERT INTO bug_reports (submission_id, room_id, player_index, lifecycle, room_version, step_no, frame_hash,
   evidence_expires_at, submitted_at, created_at, updated_at) VALUES ('report', 'game', 0, 'completed', 1, 1, ?, ?, 1, 1, 1)`)
   .run(ASSET, Date.now() + DAY)
@@ -162,7 +159,6 @@ describe.each(deletions)('%s', (_name, deleteReplay) => {
   })
 })
 
-/** Waits until exactly this many sessions of the test schema wait for a lock. */
 async function waitForBlocked(count: number) {
   for (const until = Date.now() + 10_000; Date.now() < until;) {
     const { blocked } = (await db.prepare(`
@@ -178,7 +174,6 @@ async function waitForBlocked(count: number) {
   throw new Error(`Expected ${count} blocked sessions`)
 }
 
-/** Holds the row lock of one statement until released. */
 async function holdLock(sql: string) {
   let release!: () => void
   let held!: () => void
@@ -198,7 +193,6 @@ const LOCK_JOB = "SELECT 1 FROM replay_package_jobs WHERE room_id = 'game' FOR U
 describe.each(deletions)('%s racing a running generation', (name, deleteReplay) => {
   beforeEach(() => endedGame('game'))
 
-  // Either side may reach the job row first. Deleting before touching the context deadlocks here.
   it.each([['the deletion', true], ['the segment write', false]])('leaves nothing when %s reaches the job first', async (_first, deletionFirst) => {
     const job = (await claimReplayPackageJob(db, 'one'))!
     const unlock = await holdLock(LOCK_JOB)
@@ -220,7 +214,6 @@ describe.each(deletions)('%s racing a running generation', (name, deleteReplay) 
 
   it('does not queue a missing job again behind the deletion', async () => {
     await db.exec('DELETE FROM replay_package_jobs')
-    // The deletion stops after it wrote the context and before it commits.
     const unlock = await holdLock(HOLD_DELETION)
     const deletion = deleteReplay()
     await waitForBlocked(1)
@@ -234,7 +227,6 @@ describe.each(deletions)('%s racing a running generation', (name, deleteReplay) 
 
   it('stops the real generator when the deletion reaches the context first', async () => {
     const job = (await claimReplayPackageJob(db, 'one'))!
-    // The deletion stops after it wrote the context and before it commits.
     const unlock = await holdLock(HOLD_DELETION)
     const deletion = deleteReplay()
     await waitForBlocked(1)
@@ -260,8 +252,6 @@ describe.each(deletions)('%s racing a running generation', (name, deleteReplay) 
     await waitForBlocked(2)
     await unlock()
     await deletion
-    // PostgreSQL may let the publish step pass the waiting deletion. Then the
-    // package exists for a moment, and the deletion removes it with the rest.
     const error = await generation
     if (error !== null) expect(error, name).toBeInstanceOf(ReplayPackageClaimLostError)
     expect(await packageRows('game')).toEqual(NOTHING)
@@ -342,11 +332,9 @@ describe.each(['recorded entries', 'offending asset', 'restored references'] as 
   it.each(['expiry', 'removal'] as const)('locks rooms in order when %s arrives first', async (first) => {
     await prepareBatch({ discovered: route === 'restored references' })
     if (route === 'recorded entries') {
-      // The last room in database order was the first room recorded in the ledger.
       await resources().ledger.append({ version: 1, entries: [...batchRooms].reverse().map(removalEntry), assetTakedowns: [] })
     }
     await db.prepare('UPDATE game_results SET finished_at=? WHERE room_id = ANY(?::text[])').run(Date.now() - 8 * DAY, batchRooms)
-    // The first room is historical cleanup work. The second room becomes due this sweep.
     await db.exec("UPDATE game_contexts SET replay_status='expired' WHERE room_id='game'")
     const removeBatch = route === 'offending asset' ? removeAsset : applyLedger
     const expireBatch = () => cleanExpiredSessions(db)
@@ -356,7 +344,6 @@ describe.each(['recorded entries', 'offending asset', 'restored references'] as 
     try {
       writers.push(Promise.allSettled([ordered[0]!()]))
       await waitForBlocked(1)
-      // A writer waiting on z-game must already own game, even before touching its children.
       await expect(db.prepare("SELECT room_id FROM game_contexts WHERE room_id='game' FOR NO KEY UPDATE NOWAIT").get())
         .rejects.toMatchObject({ code: '55P03' })
       writers.push(Promise.allSettled([ordered[1]!()]))
@@ -374,8 +361,6 @@ describe.each(['recorded entries', 'offending asset', 'restored references'] as 
   })
 })
 
-// A sequence counts attempts across rollbacks. The trigger reports an injected SQLSTATE
-// after real SQL has deleted the header, so these cases do not depend on PostgreSQL choosing a victim.
 async function failHeaderDeletion(attempts: number, code: '40P01' | '23514') {
   await db.exec(`CREATE SEQUENCE removal_attempt;
     CREATE FUNCTION fail_attempt() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN

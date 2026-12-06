@@ -15,7 +15,6 @@ type SourceResult = { ok: true; record: GameCreationRecord }
 
 const rejected = (code: SoloCreationErrorCode, message: string): SourceResult => ({ ok: false, code, message })
 
-/** Private creation metadata; authorization never depends on Replay availability. */
 export class GameCreationStore {
   private readonly db: Pick<PostgresDatabase, 'prepare' | 'transaction'>
   constructor(db: Pick<PostgresDatabase, 'prepare' | 'transaction'>) { this.db = db }

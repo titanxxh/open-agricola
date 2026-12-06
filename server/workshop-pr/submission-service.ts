@@ -60,12 +60,10 @@ function validatePr(data: SubmissionPayload, pr: Awaited<ReturnType<GitHubClient
   if (pr.draft || pr.base !== 'main') throw new GitHubApiError('PR paused by maintainer','pr_paused',409)
 }
 
-/** Bounded restart reconciliation. No new operation is allocated here. */
 export async function recoverPendingSubmissions(store: SubmissionStore, app: WorkshopGitHubApp): Promise<void> {
   for (const row of await store.due()) await deliverSubmission(store,row,app)
 }
 
-/** Resumes one fixed-version delivery. Each remotely visible step has a committed checkpoint first. */
 export async function deliverSubmission(store: SubmissionStore, source: SubmissionRow, app: WorkshopGitHubApp, reviewProvider: ReviewProvider = new GitHubReviewProvider(app.options)): Promise<SubmissionRow> {
   const row = await store.claim(source.id)
   if (!row) return (await store.latest(source.card_id))!
@@ -98,7 +96,6 @@ export async function deliverSubmission(store: SubmissionStore, source: Submissi
             throw new GitHubApiError('PR contains changes requiring maintainer integration','pr_scope_changed',409)
           }
         }
-        // The files endpoint is not a transaction with the head lookup.
         if ((await client.getPullRequest(data.pr.number)).headSha !== pr.headSha) throw new GitHubApiError('PR changed during preparation','branch_conflict',409)
       } else {
         data.expectedHead = null
@@ -225,7 +222,7 @@ export async function deliverSubmission(store: SubmissionStore, source: Submissi
           cardId:row.card_id, authorId:row.author_id, submissionId:row.id, attempt:row.attempts, phase:row.phase,
         }, error)
       })()
-    } catch { /* A newer execution owns the record; never replace it. */ }
+    } catch {}
   } finally {
     await store.release(row)
   }

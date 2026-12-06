@@ -14,7 +14,6 @@ describe('placement consistency: takeAction vs computeAllowedPlacementSpaces', (
     st.currentPlayerIndex = 0
     st.round = 5
 
-    // Open urgent-wish-children at round 1
     st.roundActionOrder = st.roundActionOrder.map((id) =>
       id === 'urgent-wish-children' ? null : id,
     )
@@ -26,17 +25,14 @@ describe('placement consistency: takeAction vs computeAllowedPlacementSpaces', (
     setActiveWorkerCount(p0, 2)
     p0.rooms = 3
 
-    // p0 holds C129
     p0.occupationPlayed.push('C129_SecondSpouse')
 
-    // p1 occupies urgent-wish-children (first placement this round)
     const urgent = st.actionSpaces.find((s) => s.id === 'urgent-wish-children')!
     urgent.takenBy.push({ playerId: p1.id, workerId: 'b1' })
     recordRoundPlacement(p1, 'urgent-wish-children', 'b1')
 
     session.loadState(st)
 
-    // Check helper
     const { state } = session.getState()
     const allowed = session.withCtx(() => computeAllowedPlacementSpaces(state, state.players[0]!, { actionHooks: session.actionHooks }))
     const entry = allowed.find((a) => a.spaceId === 'urgent-wish-children')
@@ -45,7 +41,6 @@ describe('placement consistency: takeAction vs computeAllowedPlacementSpaces', (
     expect(session.getState().actionAvailability?.['urgent-wish-children']).toBe(true)
     expect(session.getAvailableActions(0).map((action) => action.spaceId)).toContain('urgent-wish-children')
 
-    // Check takeAction succeeds
     const resp = session.takeAction(0, 'urgent-wish-children')
     expect(resp.ok).toBe(true)
   })
@@ -68,7 +63,6 @@ describe('placement consistency: takeAction vs computeAllowedPlacementSpaces', (
     setActiveWorkerCount(p0, 2)
     p0.rooms = 3
 
-    // p1 occupies urgent-wish-children — NO C129
     const urgent = st.actionSpaces.find((s) => s.id === 'urgent-wish-children')!
     urgent.takenBy.push({ playerId: p1.id, workerId: 'b1' })
     recordRoundPlacement(p1, 'urgent-wish-children', 'b1')

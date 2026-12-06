@@ -1,15 +1,3 @@
-/**
- * Smoke test for CardEffect.resolveChoice hook + GameSession dispatch.
- *
- * Strategy:
- *  1. Register a synthetic test occupation (__TEST_RC_CARD__) whose onBuy returns an XOR
- *     choice flow (building resources), so the engine emits a pending 'choice' with
- *     sourceCard = '__TEST_RC_CARD__' after the card is played.
- *  2. Play the card via the `lessons` action path so onBuy is triggered properly.
- *  3. With the resolveChoice handler registered on the test card, call resolveChoice on
- *     the XOR choice. Assert the handler was invoked with correct args.
- *  4. When the handler returns an ActionFlow (gain 5 food), verify the resource was granted.
- */
 import { describe, expect, it, beforeEach, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { getCardEffect } from '../../shared/cards/card-effects'
@@ -25,8 +13,6 @@ import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 
 const TEST_CARD_ID = '__TEST_RC_CARD__'
 
-// Build an XOR flow: pick one building resource (all children carry sourceCard so
-// the engine propagates pending.sourceCard correctly).
 const buildTestOnBuyFlow = (): ActionFlow => ({
   type: 'xor',
   children: [
@@ -35,7 +21,6 @@ const buildTestOnBuyFlow = (): ActionFlow => ({
   ],
 })
 
-// Synthetic Occupation card so getOccupation() can find it.
 const testCard = new Occupation({
   id: TEST_CARD_ID,
   name: 'Test ResolveChoice Card',
@@ -46,7 +31,6 @@ const testCard = new Occupation({
   players: '1+',
 })
 
-// Track the occupation so getOccupation() returns it.
 let occupationRegistered = false
 
 beforeEach(() => {
@@ -59,10 +43,6 @@ beforeEach(() => {
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 
-/**
- * Build a session with player 0 having the test card in hand and enough food
- * to play it for free (first occupation on lessons = 0 food).
- */
 const makeSession = (effect: CardEffect) => {
   const session = new GameSession(undefined, undefined, { playerCount: 4 })
   sessions.push(session)
@@ -109,25 +89,18 @@ describe('CardEffect.resolveChoice hook', () => {
     const session = makeSession(effect)
     activeSession.current = session
 
-    // takeAction on lessons auto-resolves occupation when only one occupation
-    // is in hand (engine.maybeBuildChoiceCandidates short-circuits with 1 option).
-    // That triggers onBuy, which returns our XOR flow.  The engine steps into the
-    // XOR and blocks, leaving pending.type === 'choice' with sourceCard === TEST_CARD_ID.
     let resp = session.takeAction(0, 'lessons')
     expect(resp.ok).toBe(true)
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
 
-    // The pending choice should be the onBuy XOR, attributed to our test card
     expect(resp.interaction.sourceCard).toBe(TEST_CARD_ID)
 
-    // Resolve the XOR choice → our resolveChoice handler should fire
     const xorOption = resp.interaction.request.options[0]
     expect(xorOption).toBeDefined()
     resp = session.resolveChoice(0, xorOption!.value)
     expect(resp.ok).toBe(true)
 
-    // Assert handler was called with the expected arguments
     expect(invocations.length).toBe(1)
     expect(invocations[0]!.choice).toBe(xorOption!.value)
     expect(invocations[0]!.ctx.sourceCard).toBe(TEST_CARD_ID)
@@ -149,7 +122,6 @@ describe('CardEffect.resolveChoice hook', () => {
 
     const session = makeSession(effect)
 
-    // lessons auto-resolves the occupation (one card in hand) → onBuy XOR
     let resp = session.takeAction(0, 'lessons')
     expect(resp.ok).toBe(true)
     expect(resp.interaction.stateId).toBe('wait')
@@ -160,12 +132,9 @@ describe('CardEffect.resolveChoice hook', () => {
     const xorOption = resp.interaction.request.options[0]
     expect(xorOption).toBeDefined()
 
-    // resolveChoice fires our handler, which inserts a gain-food flow.
-    // The engine then resolves the XOR and executes the inserted flow.
     resp = session.resolveChoice(0, xorOption!.value)
     expect(resp.ok).toBe(true)
 
-    // The handler returned a gain-food flow; engine should have executed it
     const foodAfter = resp.state.players[0]!.resources.food
     expect(foodAfter).toBeGreaterThanOrEqual(foodBefore + BONUS_FOOD)
   })
@@ -226,12 +195,8 @@ describe('CardEffect.resolveChoice hook', () => {
       },
     }
 
-    // Use a different session path that does not produce a pending choice with
-    // sourceCard === TEST_CARD_ID.  We test this by verifying the handler is
-    // never called when there is no pending choice with our sourceCard.
     const session = makeSession(effect)
     activeSession.current = session
-    // day-laborer: no pending choice produced (all resources granted immediately)
     const resp = session.takeAction(0, 'day-laborer')
     expect(resp.ok).toBe(true)
     expect(resp.interaction.stateId === 'wait' ? resp.interaction.request.kind : resp.interaction.stateId).toBe('confirm-next-player')

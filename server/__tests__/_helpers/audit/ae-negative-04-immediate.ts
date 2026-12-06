@@ -1,4 +1,3 @@
-// Helpers of ae-negative-04-immediate-session.test.ts from the negative audit snapshot fafd4f51b.
 import { countRoomAnimals } from '../../../../shared/domain/animals'
 import assert from 'node:assert/strict'
 import type { GameSession, SessionResponse } from '../../../game/authoritative-session'

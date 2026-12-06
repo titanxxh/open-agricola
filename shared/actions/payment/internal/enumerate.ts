@@ -1,17 +1,3 @@
-/**
- * Combinatorial core: computeAllBuyableCombinations, keepOnlyOptimals,
- * sortPaymentSolutions, generateTradeCombinations. Builds the full set of
- * payment decompositions for a ComplexCost given the player's resources,
- * trade options, bonuses, and played cards.
- *
- * Future split candidate: split the enumeration core from the
- * post-processing (Pareto filter + sort) if it grows further.
- *
- * Internal to shared/actions/payment/. Not exported from the package
- * barrel (shared/actions/payment/index.ts). Use PaymentSolver from
- * the public API instead.
- */
-
 import type {
   ComplexCost,
   CostAttribution,
@@ -241,22 +227,6 @@ const mergeBonusReductionsBySource = (
     current,
   )
 
-/**
- * Dominance pruning over AFFORDABLE solutions (ADR 0004 amendment, restoring
- * the reference keepOnlyOptimals semantics dropped in b2b00d96): a solution paying
- * >= another on every resource (and more on at least one) is never shown.
- * The reference's optional-append cost model relies on this to make appended fixed
- * prices and discounts behave as the printed card text (e.g. C95 "build the
- * Basket for 1 stone and 1 reed").
- *
- * Exemptions (mirroring the reference isWorseThan):
- * - different fee identities (B65 payment-path identity drives later effects)
- * - choices whose identity is consumed later for state side effects (E123)
- * - card payments (never compared, like the reference's `card` combinations)
- *
- * Must run AFTER affordability filtering: pruning resource-blind would drop
- * the only row a poorer player can actually pay.
- */
 const solutionIdentity = (solution: PaymentSolution): number | undefined =>
   solution.feeIdentity
 
@@ -951,7 +921,6 @@ export const computeAllBuyableCombinations = (
     : normalizedCost
   validateComplexCost(effectiveCost)
 
-  // Provider backing is live action-space or card stock, outside the cache key.
   const canUseCache = !hasSupplyTokenCost(effectiveCost) && !effectiveCost.paymentResourceProviders?.length
   const cacheKey = canUseCache ? makeCacheKey(player, effectiveCost, costType, playedCards) : ''
   const cached = canUseCache ? solutionCache.get(cacheKey) : undefined
@@ -974,11 +943,6 @@ export const computeAllBuyableCombinations = (
     : effectiveCost.fee
       ? [effectiveCost.fee]
       : [{}]
-  // Clamp negative resource entries to 0 after merging fees + unitFee*nb.
-  // Negative deltas (e.g. D154_ChimneySweep `costs: { stone: -2 }`) cancel
-  // against the matching positive amount in unitFee×nb. They MUST NOT remain
-  // negative — otherwise canCoverCost / resourcesPaid leak a phantom refund
-  // on resources the player isn't actually paying (per spec §6.2 trace).
   const clampNonNegative = (fee: PaymentResourceMap): PaymentResourceMap => {
     const out: PaymentResourceMap = {}
     for (const [k, v] of Object.entries(fee)) {
@@ -1291,7 +1255,6 @@ export const computeAllBuyableCombinations = (
     withinPaymentBudget(solution, effectiveCost.paymentBudget)
       && Object.entries(effectiveCost.minimumResourcesPaid ?? {}).every(([resource, amount]) =>
         (solution.resourcesPaid[resource as PaymentResourceKey] ?? 0) >= (amount ?? 0))
-      // Offer only provider payments that settlement could consume now.
       && (!state || canConsumePaymentResourceProviders(state, solution, paymentResourceProviders)),
   )
   const result = sortPaymentSolutions(keepOnlyOptimals(budgetedSolutions))

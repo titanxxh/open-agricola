@@ -77,7 +77,6 @@ export function findTestRuleEnvironmentViolations(root: string): TestRuleEnviron
         ts.forEachChild(node, collect)
       }
       collect(source)
-      // Resolve ordinary local aliases without importing or executing test code.
       let changed = true
       while (changed) {
         changed = false

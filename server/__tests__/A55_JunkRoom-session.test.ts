@@ -10,7 +10,6 @@ import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import { createWorkSession as createFixtureWorkSession } from './_helpers/session-fixtures'
 import { orderReactionsManually, withManualReactionOrder } from './_helpers/trigger-select'
 
-// These scenarios choose every reaction order themselves (#2039: auto-resolve off).
 const createWorkSession = (options: Parameters<typeof createFixtureWorkSession>[0] = {}) =>
   createFixtureWorkSession(withManualReactionOrder(options))
 import { expectWait } from './_helpers/trigger-select'
@@ -71,8 +70,6 @@ describe('A055_JunkRoom session log dedupe', () => {
   })
 })
 
-// #1063: migrate a local listener to existing after reactions. The real purchase
-// and same-timing selection require Session tests, including self-construction.
 describe('A055 Junk Room after-reaction ordering', () => {
   const CARD_ID = 'A055_JunkRoom'
   const UPHOLSTERY = 'E031_Upholstery'
@@ -171,7 +168,6 @@ describe('A055 Junk Room after-reaction ordering', () => {
           stateId: 'wait', sourceCard: UPHOLSTERY, request: { kind: 'choice' },
         })
       }
-      // The host's transaction publishes its card logs when all reactions drain.
       expect(response.state.log).toEqual(purchaseLogs)
       expect(response.scores).toEqual(purchaseScores)
     }
@@ -203,7 +199,6 @@ describe('A055 Junk Room after-reaction ordering', () => {
     resolve(first)
     if (first === UPHOLSTERY) acceptUpholstery()
     const second = first === CARD_ID ? UPHOLSTERY : CARD_ID
-    // The Junk Room is mandatory: as the last source it runs without asking. Upholstery stays optional.
     if (second === UPHOLSTERY) {
       const remaining = expectWait(response)
       expect(remaining.interaction.request.kind).toBe('select-trigger')

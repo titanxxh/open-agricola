@@ -30,12 +30,6 @@ import {
   type AnimalCounts,
 } from './animal-holder-state.ts'
 
-// ---------------------------------------------------------------------------
-// AnimalZone type and computation helpers (formerly in
-// `shared/actions/helpers/animal-zones.ts`). Inlined here so the domain
-// layer is self-contained.
-// ---------------------------------------------------------------------------
-
 export type AnimalZone = {
   id: string
   zoneType: 'pasture' | 'house' | 'stable' | 'card'
@@ -47,7 +41,6 @@ export type AnimalZone = {
   animalCounts?: Partial<Record<AnimalType, number>>
   allowedAnimalType?: AnimalType | null
   allowedAnimalTypes?: AnimalType[]
-  /** At most this many species may share the zone; requires `allowedAnimalType: null`. */
   maxAnimalTypes?: number
   cardId?: string
   ownerPlayerId?: string
@@ -56,7 +49,6 @@ export type AnimalZone = {
   displayOwnerName?: string
   pastureIndex?: number
   farmPosition?: { row: number; col: number }
-  /** Aggregate capacity supplied entirely by spaces on the zone owner's farm. */
   farmyardBacked?: true
   countsFarmyardSpaceAsUnused?: boolean
   displaySource?: 'played-card' | 'farm-position' | 'borrowed-played-card'
@@ -195,7 +187,6 @@ const maxAnimalTypesForZone = (zone: Pick<AnimalZone, 'maxAnimalTypes'>): number
 const occupiedAnimalTypeCount = (counts: Partial<Record<AnimalType, number>>): number =>
   ALL_ANIMAL_KEYS.filter((key) => (counts[key] ?? 0) > 0).length
 
-/** Keep the most numerous species up to the zone's species limit. */
 const limitAnimalTypes = (
   zone: Pick<AnimalZone, 'maxAnimalTypes'>,
   counts: Partial<Record<AnimalType, number>>,
@@ -494,7 +485,6 @@ const reserveCardZoneAnimals = (
   return reserved
 }
 
-/** Loose-stable tile keys (stables not inside any pasture). */
 export const getLooseStableKeys = (player: PlayerState) => {
   const pastureTiles = new Set(
     player.pastures.flatMap((pasture) =>
@@ -506,7 +496,6 @@ export const getLooseStableKeys = (player: PlayerState) => {
     .filter((key) => !pastureTiles.has(key))
 }
 
-/** Compute the full list of animal zones (pastures + house + loose stables + card zones). */
 export const computeAnimalZones = (
   player: PlayerState,
   state: GameState = { completedFeedingPhases: 0 } as GameState,
@@ -616,9 +605,6 @@ export const computeAnimalZones = (
   return zones
 }
 
-/** Canonicalize an existing ordinary pet at an authoritative write boundary.
- * This is a move of its room identity, not a new animal placement.
- */
 export const reconcileOrdinaryHousePet = (player: PlayerState, state: GameState): void => {
   const animals = Object.values(player.houseAnimals ?? {})
   const animal = animals[0]
@@ -630,7 +616,6 @@ export const reconcileOrdinaryHousePet = (player: PlayerState, state: GameState)
   if (player.houseAnimals?.[key] !== animal) player.houseAnimals = { [key]: animal }
 }
 
-/** Total assigned animal count across pastures + house + loose stables. */
 export const getAssignedAnimalCount = (player: PlayerState) => {
   const pastureCount = player.pastures.reduce(
     (sum, pasture) => sum + pasture.animalCount,
@@ -641,7 +626,6 @@ export const getAssignedAnimalCount = (player: PlayerState) => {
   return pastureCount + houseCount + stableCount
 }
 
-/** Total animal capacity across all zones. */
 export const getTotalAnimalCapacity = (
   player: PlayerState,
   state: GameState = { completedFeedingPhases: 0 } as GameState,
@@ -663,11 +647,6 @@ const expandZoneToMeeples = (zone: AnimalZone): Meeple[] => {
   return expandCountsToMeeples(counts)
 }
 
-/**
- * Run the owning card's `getInvalidAnimals` hook for a card-typed zone.
- * Returns the meeples flagged invalid by the card. Returns an empty list if
- * the zone is not card-typed or the card has no hook registered.
- */
 export const computeInvalidAnimalsForZone = (
   state: GameState,
   player: PlayerState,
@@ -810,11 +789,6 @@ export const canAccommodateAllAnimals = (
   return canAccommodateAnimalTotals(state, player, targetCounts)
 }
 
-/**
- * Propose additions to the current layout, without moving or removing animals.
- * Unlike accommodation queries, this maximizes a partial fixed-layout result.
- * Invalid existing layouts remain the player's responsibility.
- */
 export const prefillAnimalZones = (
   state: GameState,
   player: PlayerState,
@@ -876,7 +850,6 @@ export const prefillAnimalZones = (
       const reserved = Math.min(...current.filter((zone) =>
         zone.animalCount === 0 && zone.requiredEmptyZoneGroupIds?.includes(group),
       ).map((zone) => zone.capacity))
-      // Use each group's bound separately: overlapping groups may share an empty zone.
       capacityBound = Math.min(capacityBound, free - reserved)
     }
     let exclusiveBound = free
@@ -918,13 +891,6 @@ export const prefillAnimalZones = (
   }))
 }
 
-/**
- * Imperative: rebalance animals across zones to fit current capacity.
- *
- * **MUTATES** `player.pastures`, `player.houseAnimals`,
- * `player.stableAnimals`, card animal-holder storage, and the per-type
- * counters in `player.resources`.
- */
 export const enforceAnimalCapacity = (
   player: PlayerState,
   state: GameState = { completedFeedingPhases: 0 } as GameState,
@@ -1032,12 +998,6 @@ export const enforceAnimalCapacity = (
   }
   if (sumAnimalCounts(removed) > 0) notifyAnimalsRemovedFromCardEffects(state, player, removed)
 
-  // Per-card zone validation hook: The reference `getInvalidAnimals($zone,...)`. We
-  // run this for each card-typed zone so card authors can mirror the reference's
-  // per-meeple constraint logic (e.g. C11 WildlifeReserve at most 1 of each
-  // animal type, C12 CattleFarm dynamic-cap = pasture count). Concrete
-  // resource adjustment on hook violations is per-card; the helper only
-  // surfaces the invalid list so cards can react in their own listeners.
   const zonesForHook = computeAnimalZones(player, state)
   for (const zone of zonesForHook) {
     if (zone.zoneType !== 'card') continue
@@ -1045,18 +1005,6 @@ export const enforceAnimalCapacity = (
   }
 }
 
-// ---------------------------------------------------------------------------
-// AnimalZones — domain facade class.
-// ---------------------------------------------------------------------------
-
-/**
- * View of a player's animal zones (pastures + house + loose stables +
- * card-typed zones). Owns the computation previously delegated to
- * `actions/helpers/animal-zones.ts`.
- *
- * Mutation contract: query methods do NOT mutate the underlying
- * `PlayerState`. Only `enforceCapacity()` mutates by design.
- */
 export class AnimalZones {
   private readonly player: PlayerState
   private readonly state: GameState
@@ -1066,12 +1014,10 @@ export class AnimalZones {
     this.state = state
   }
 
-  /** All zones (pastures, house, loose stables, card zones) the player has. */
   zones(): AnimalZone[] {
     return computeAnimalZones(this.player, this.state)
   }
 
-  /** Actual animals already assigned outside pastures; capacity is never an animal count. */
   nonPastureAnimalCounts(): AnimalCounts {
     const totals = createAnimalCounts(this.state.enableFarmersOfTheMoor === true)
     for (const zone of this.zones()) {
@@ -1082,9 +1028,6 @@ export class AnimalZones {
     return totals
   }
 
-  /**
-   * Count of a given animal type, or all assigned animals if no type given.
-   */
   countAnimals(type?: AnimalType): number {
     if (type === undefined) {
       return getAssignedAnimalCount(this.player)
@@ -1092,16 +1035,10 @@ export class AnimalZones {
     return (this.player.resources[type] as number) ?? 0
   }
 
-  /** Total capacity across all zones (used for room-for-X questions). */
   totalCapacity(): number {
     return getTotalAnimalCapacity(this.player, this.state)
   }
 
-  /**
-   * Per-type remaining capacity (animals that still fit on the board).
-   * NOTE: total capacity is type-agnostic in the reference; we report the same
-   * `free` value for each animal type.
-   */
   capacityRemaining(): Record<AnimalType, number> {
     const total = this.totalCapacity()
     const assigned = getAssignedAnimalCount(this.player)
@@ -1111,32 +1048,20 @@ export class AnimalZones {
     return result
   }
 
-  /**
-   * Imperative: rebalance animals across zones to fit current capacity.
-   * **MUTATES** `player.pastures`, `player.houseAnimals`,
-   * `player.stableAnimals`, and the per-type counters in `player.resources`.
-   */
   enforceCapacity(): void {
     enforceAnimalCapacity(this.player, this.state)
   }
 
-  /** Capacity of a specific pasture zone (0 if not a pasture). */
   pastureCapacity(zoneId: string): number {
     const pasture = (this.player.pastures ?? []).find((p) => p.id === zoneId)
     if (!pasture) return 0
     return getPastureCapacity(this.player, pasture)
   }
 
-  /** Loose-stable tile keys (stables not inside any pasture). */
   looseStableKeys(): string[] {
     return getLooseStableKeys(this.player)
   }
 
-  /**
-   * Per-card invalid-animals hook for a given zone. Returns the list of
-   * meeple records flagged invalid by the card (e.g. C11 WildlifeReserve).
-   * Returns empty list if zone is unknown or not card-typed.
-   */
   invalidAnimalsForZone(zoneId: string) {
     const zone = this.zones().find((z) => z.id === zoneId)
     if (!zone) return []

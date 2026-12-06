@@ -14,7 +14,7 @@ const groups: number[] = []
 
 afterEach(() => {
   for (const group of groups.splice(0)) {
-    try { process.kill(-group, 'SIGKILL') } catch { /* Already stopped. */ }
+    try { process.kill(-group, 'SIGKILL') } catch {}
   }
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
 })
@@ -47,8 +47,6 @@ describe('restart-local listener ownership without setsid', () => {
       if (mode === 'idle') setInterval(() => {}, 1000)
       else spawn(process.execPath, mode === 'grandchild' ? ['wrapper.cjs', 'child'] : ['listener.cjs'], { stdio: 'inherit' })
     `)
-    // Exercise the launcher's real helpers while forcing its macOS/no-setsid
-    // branch on Linux too. A sibling shares the process group but is not owned.
     const shell = `
       set -euo pipefail
       ${helpers}

@@ -10,11 +10,6 @@ import assert from 'node:assert/strict'
 import * as audit56Purchase from './_helpers/audit/ae-negative-56-purchase'
 
 describe('D156_RetailDealer session', () => {
-  /**
-   * Setup with D156_RetailDealer already played.
-   * Keep a 4-player board so resource-market-4 exists, but disable extra workers
-   * for players 3/4 so turn order still only rotates across the first two seats.
-   */
   const setup = () => {
     const session = new GameSession(undefined, undefined, { playerCount: 4 })
     stabilizeRandomHands(session.state.players)
@@ -55,10 +50,8 @@ describe('D156_RetailDealer session', () => {
     expect(resp.ok).toBe(true)
 
     const p = resp.state.players[0]!
-    // resource-market-4 gives reed:1, stone:1, food:1
-    // card gives grain:1, food:1
     expect(p.resources.grain).toBe(initialGrain + 1)
-    expect(p.resources.food).toBe(initialFood + 1 + 1) // base + card
+    expect(p.resources.food).toBe(initialFood + 1 + 1)
 
     const remaining = readCardExtraData<number>(
       p, 'D156_RetailDealer', 'remaining',
@@ -69,7 +62,6 @@ describe('D156_RetailDealer session', () => {
   it('counter decrements each use until exhausted', () => {
     const session = setup()
 
-    // First use
     let resp = session.takeAction(0, 'resource-market-4')
     expect(resp.ok).toBe(true)
     let remaining = readCardExtraData<number>(
@@ -77,7 +69,6 @@ describe('D156_RetailDealer session', () => {
     )
     expect(remaining).toBe(2)
 
-    // Advance turn: p1 takes an action, then p0 gets another turn
     resp = confirmNextPlayer(session)
     resp = session.takeAction(1, 'grain-seeds')
     if (resp.interaction.stateId === 'wait') {
@@ -85,13 +76,11 @@ describe('D156_RetailDealer session', () => {
     }
     resp = confirmNextPlayer(session)
 
-    // Reset resource-market-4 for re-use
     const state2 = session.getState().state
     const rm = state2.actionSpaces.find(s => s.id === 'resource-market-4')
     if (rm) rm.takenBy = []
     session.loadState(state2)
 
-    // Second use
     resp = session.takeAction(0, 'resource-market-4')
     expect(resp.ok).toBe(true)
     remaining = readCardExtraData<number>(
@@ -99,7 +88,6 @@ describe('D156_RetailDealer session', () => {
     )
     expect(remaining).toBe(1)
 
-    // Advance turn again
     resp = confirmNextPlayer(session)
     resp = session.takeAction(1, 'farmland')
     const tile = resp.interaction.stateId === 'wait'
@@ -110,13 +98,11 @@ describe('D156_RetailDealer session', () => {
     if (tile) resp = session.commitSelectionChoice(1, { tile })
     resp = confirmNextPlayer(session)
 
-    // Reset resource-market-4 again
     const state3 = session.getState().state
     const rm3 = state3.actionSpaces.find(s => s.id === 'resource-market-4')
     if (rm3) rm3.takenBy = []
     session.loadState(state3)
 
-    // Third use
     resp = session.takeAction(0, 'resource-market-4')
     expect(resp.ok).toBe(true)
     remaining = readCardExtraData<number>(
@@ -137,9 +123,8 @@ describe('D156_RetailDealer session', () => {
     expect(resp.ok).toBe(true)
 
     const p = resp.state.players[0]!
-    // Only base gain from resource-market-4: food:1 (no grain, no extra food)
     expect(p.resources.grain).toBe(initialGrain)
-    expect(p.resources.food).toBe(initialFood + 1) // just base food
+    expect(p.resources.food).toBe(initialFood + 1)
   })
 
   it('other action spaces do not trigger bonus', () => {
@@ -153,7 +138,6 @@ describe('D156_RetailDealer session', () => {
     const remaining = readCardExtraData<number>(
       resp.state.players[0]!, 'D156_RetailDealer', 'remaining',
     )
-    // Counter unchanged
     expect(remaining).toBe(3)
   })
 })

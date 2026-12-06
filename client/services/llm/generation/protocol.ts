@@ -14,7 +14,6 @@ export function resolveGenerationTarget(config: LlmConfig): GenerationTarget {
   return { provider: config.provider, endpoint: url.href, model: config.model }
 }
 
-/** Opaque protocol state: never place these objects in React recovery or drafts. */
 export type WireMessage = Record<string, unknown> & { role: 'system' | 'user' | 'assistant' | 'tool' }
 export type ToolCall = Record<string, unknown> & {
   id: string
@@ -35,8 +34,6 @@ export type ModelTurn = {
 
 export const UNKNOWN_USAGE: GenerationUsage = { inputTokens: null, outputTokens: null, cachedInputTokens: null, reasoningTokens: null }
 export const GENERATION_MODEL_SETTINGS = Object.freeze({ max_tokens: 16384, stream: true, stream_options: { include_usage: true } })
-// SSE repeats IDs/metadata per token. Bound that wire overhead separately from
-// the assembled opaque message, without truncating reasoning or signatures.
 export const MODEL_STREAM_LIMITS = Object.freeze({ wireBytes: 32 * 1024 * 1024, eventBytes: 2 * 1024 * 1024, messageBytes: 2 * 1024 * 1024 })
 
 export class ModelTurnError extends Error {
@@ -68,10 +65,6 @@ function readUsage(value: unknown): GenerationUsage {
   }
 }
 
-/** Text/argument/reasoning fragments concatenate; identities must not change.
- * Indexed provider arrays retain their order and every opaque field, including
- * Gemini extra_content and OpenRouter encrypted reasoning/signatures.
- */
 function mergeDelta(target: Record<string, unknown>, delta: Record<string, unknown>, path = ''): void {
   for (const [key, value] of Object.entries(delta)) {
     if (['__proto__', 'prototype', 'constructor'].includes(key)) throw new ModelTurnError('protocol', 'Invalid protocol object key.')
@@ -133,7 +126,7 @@ export async function readModelTurn(response: Response, signal: AbortSignal, onT
     if (raw === '[DONE]') { done = true; return }
     let frame: Record<string, unknown>
     try { frame = object(JSON.parse(raw)) } catch { throw new ModelTurnError('protocol', 'Malformed provider stream event.', usage) }
-    if (frame.usage) usage = readUsage(frame.usage) // cumulative frame, never add it twice
+    if (frame.usage) usage = readUsage(frame.usage)
     if (frame.error) throw new ModelTurnError('protocol', 'The provider reported an error inside the response stream.', usage)
     if (typeof frame.model === 'string') returnedModel = frame.model
     if (typeof frame.id === 'string') requestId = frame.id
@@ -149,9 +142,6 @@ export async function readModelTurn(response: Response, signal: AbortSignal, onT
         finishReason = choice.finish_reason
       }
     }
-    // Checking after each 64 KiB of frames avoids quadratic serialization of
-    // a growing message for every tiny token fragment. Final output is checked
-    // again before it can become a complete turn.
     if (bytesSinceMessageCheck >= 64 * 1024) checkMessageSize()
   }
   const lines = (eof = false) => {
@@ -224,7 +214,6 @@ export type ToolTransport = {
   complete(messages: readonly WireMessage[], tools: readonly ToolDefinition[], signal: AbortSignal, onText?: (text: string) => void): Promise<ModelTurn>
 }
 
-/** Only this closure owns the LLM credential. No GitHub/backend port receives it. */
 export function createToolTransport(config: LlmConfig, options: {
   fetch?: typeof fetch
 } = {}): ToolTransport {

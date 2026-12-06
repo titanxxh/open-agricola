@@ -19,12 +19,6 @@ const modes = [
   { name: 'ordinary draft and dealt parents', draft: true, parents: true, draftParents: false },
 ] as const
 
-// Issue #1057: a real fresh two-player Session must enter all round-one stages.
-// Fixed seeds give Elder to either seat; every irrelevant hand is explicitly
-// replaced before the first action. Setup keeps the default resources/farm,
-// two home workers, no played cards, no occupied spaces, and empty cardStates.
-// Payment, optional choice, stage continuation and persistence require Session
-// tests; directly calling the card hook would bypass the defect.
 const start = (mode: typeof modes[number], ownerIndex: number) => {
   const awaitingSetup = mode.draft || (mode.parents && mode.draftParents)
   const session = createOpeningSession({
@@ -76,8 +70,6 @@ const start = (mode: typeof modes[number], ownerIndex: number) => {
     response = session.resolveChoice(response.interaction.playerIndex, 'confirm')
     expect(response.ok, response.error).toBe(true)
   }
-  // PR10 and Elder now share the player's StartOfTurn window. These lifecycle
-  // cases explicitly choose the mandatory parent receipt before the Elder offer.
   for (let step = 0; step < 4; step++) {
     response = session.getState()
     if (response.interaction.stateId !== 'wait' || response.interaction.request.kind !== 'select-trigger') break
@@ -127,7 +119,6 @@ describe.each(modes)('Elder round-one lifecycle: $name', (mode) => {
     const workersBefore = before.state.players.map((player) => workersAvailable(before.state, player))
     const scoresBefore = before.scores.map((score) => score.total)
     if (mode.parents) {
-      // Parent seed 1 gives seat 0 PR10: its round-one wood must arrive before Elder.
       expect(before.state.players[0]!.resources.wood).toBe(1)
       expect(before.state.futureMeeples.some((entry) => entry.cardId === 'PR10')).toBe(false)
     }
@@ -168,8 +159,6 @@ describe.each(modes)('Elder round-one lifecycle: $name', (mode) => {
     state.players.forEach((player) => markAllWorkersUsed(state, player))
     session.loadState(state)
     let nextRound = session.performRoundEnd()
-    // A selected mother can offer a separate round-two action; finish only
-    // its skip/seat-confirmation windows and reject any repeated Elder offer.
     for (let step = 0; step < 4 && nextRound.interaction.stateId === 'wait'; step++) {
       const interaction = nextRound.interaction
       expect(interaction.sourceCard).not.toBe(CARD_ID)

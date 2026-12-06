@@ -143,7 +143,6 @@ describe('LobbyPage main navigation', () => {
   const encyclopediaLink = () => within(screen.getByRole('navigation', { name: 'Main navigation' }))
     .getByRole('link', { name: 'Card Encyclopedia' })
 
-  /** Reports whether the browser would follow the link, then stops jsdom from trying. */
   const clickFollowsLink = (link: HTMLElement, init?: MouseEventInit) => {
     let follows = false
     const observe = (event: Event) => {
@@ -459,7 +458,6 @@ describe('LobbyPage player count selection', () => {
     fireEvent.click(screen.getByLabelText('Enable Farmers of the Moor expansion'))
     fireEvent.click(screen.getByRole('button', { name: 'Start Hotseat Game' }))
 
-    // Hotseat is an ordinary room, flagged so one device can hold every seat.
     expect(setPage).toHaveBeenCalledWith('game', {
       transport: 'ws',
       hotseat: '1',

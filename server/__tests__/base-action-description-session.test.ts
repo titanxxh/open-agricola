@@ -41,7 +41,6 @@ describe('authoritative base rules and current actor prices', () => {
   })
 
   it.each([0, 1, 2])('Lessons 4 keeps its base fee schedule and charges the actual fee after %i occupations', played => {
-    // This fee schedule belongs to the four-player board; all other scenarios use two players.
     const session = createWorkSession({ seed: 6024, options: { playerCount: 4 }, configure: state => {
       const player = state.players[0]!
       player.occupationPlayed = Array.from({ length: played }, (_, index) => `__played_placeholder_${index}`)

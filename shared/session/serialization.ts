@@ -40,11 +40,6 @@ export type SerializedActionSpace = Omit<
   'canBeExecutedByPlayer' | 'originalActionCondition' | 'execute' | 'resolveChoice' | 'flow' | 'previewEffect' | 'flowFactory'
 >
 
-/**
- * Player as seen by the client. Adds generic snapshot-only display fields
- * derived from card effects. The domain truth stays in `cardStates`; these
- * never enter `PlayerState`.
- */
 export type SerializedPlayerState = Omit<PlayerState, 'pastures'> & {
   pastures: Omit<PastureView, 'capacity' | 'hasWell'>[]
   cardStatePresentation: Record<string, CardStatePresentation>
@@ -83,11 +78,8 @@ export type SerializedGameState = Omit<
   'actionSpaces' | 'players' | 'parentSelection' | 'gameSeed'
 > & {
   farmersOfTheMoor?: (FarmersOfTheMoorState & { soloSupply?: MoorSoloSupplyView }) | null
-  /** Present in the authoritative frame; withheld from every viewer projection (ADR-0020). */
   gameSeed?: GameSeed
   actionSpaces: SerializedActionSpace[]
-  // Always null. GameState no longer has this field; the key stays in the
-  // serialized frame so Replay Frame hashes and the sync payload are unchanged.
   roundStartSnapshot: null
   engineStack: EngineStackCursor
   players: SerializedPlayerState[]
@@ -242,7 +234,6 @@ export const serializeState = (
   }
 }
 
-/** The two snapshot views share only owned, immutable core values. */
 const freezeSnapshotCore = (value: unknown): void => {
   if (!value || typeof value !== 'object' || Object.isFrozen(value)) return
   Object.values(value).forEach(freezeSnapshotCore)
@@ -303,7 +294,6 @@ export const rebuildActiveModifiers = (state: GameState): GameState => {
   state.players.forEach((player) => {
     const playedCardIds = [...(player.minorPlayed ?? []), ...(player.occupationPlayed ?? [])]
     playedCardIds.forEach((cardId) => ensureCardModifiers(player, cardId))
-    // Ensure extraOccupationsFromCards is initialized
     if (!player.extraOccupationsFromCards) {
       player.extraOccupationsFromCards = []
     }
@@ -320,12 +310,8 @@ export const rehydrateState = (
   if (persisted) importRecoveryCatalog(persisted)
   const raw = captureStateWithHistory((persisted?.state ?? input) as SerializedGameState)
   const { engineStack: _engineStack, players, ...rest } = raw
-  // Strip snapshot-only display projections so they never
-  // leaks into the authoritative `PlayerState` domain shape.
   const rawWithoutCursor = {
     ...rest,
-    // Persisted public history still enforces its JSON/privacy boundary.
-    // Valid captured events retain their values, order and sequence cursor.
     events: rest.events.filter(isPersistedGameEvent),
     players: players.map(({
       moorSpecialActionAvailability: _moorSpecialActionAvailability,
@@ -345,16 +331,12 @@ export const rehydrateState = (
       ...player
     }) => {
       if (persisted) return player
-      // Frame pasture facts are presentation projections of tiles/stables.
-      // They are absent from the authoritative pasture assignment shape.
       return { ...player, pastures: player.pastures.map(({
         size: _size, stables: _stables,
         ...pasture
       }) => pasture) }
     }),
   }
-  // Decode data before a Core exists. Definition reattachment and modifier
-  // reconstruction run only after that Core registers its cards.
   return {
     state: rawWithoutCursor as unknown as GameState,
     ...(persisted ? { sessionCursor: persisted.sessionCursor } : {}),

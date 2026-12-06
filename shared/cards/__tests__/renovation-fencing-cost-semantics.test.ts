@@ -288,8 +288,6 @@ const cases: CostCase[] = [
     expected: [{ resources: { clay: 3 }, sources: ['D081_RoofLadder'] }],
   },
   {
-    // ADR 0004 amendment: the undiscounted {wood:1} row is strictly
-    // dominated by the sourced free row and is pruned, matching the reference.
     name: 'Hunting Trophy surfaces only the sourced Farm Redevelopment fence discount',
     cardId: 'D082_HuntingTrophy',
     zone: 'minorPlayed',

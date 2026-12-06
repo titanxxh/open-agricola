@@ -6,9 +6,6 @@ import {
 } from './owner-local-format.ts'
 import { fullSha } from './verification-tasks.ts'
 
-// Acceptance of owner-local evidence: the owner's native commit status, the release and asset it names, the asset
-// bytes, and the receipt they carry, checked against the selected candidate and producer.
-
 export type OwnerLocalGitHubReader = (endpoint: string, collection?: string) => unknown
 
 const object = (value: unknown): Record<string, unknown> => {

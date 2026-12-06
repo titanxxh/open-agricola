@@ -49,11 +49,9 @@ describe('C098_CubeCutter session', () => {
     expect((flow as Extract<ActionFlow, { type: 'leaf' }>).optional).toBe(true)
     const children = (flow as Extract<ActionFlow, { type: 'seq' }>).children
     expect(children).toHaveLength(2)
-    // First child: pay wood+food
     expect(children[0].type).toBe('leaf')
     expect(children[0].actionId).toBe('pay')
     expect(children[0].params).toEqual({ wood: 1, food: 1 })
-    // Second child: bonus-vp
     expect(children[1].type).toBe('leaf')
     expect(children[1].actionId).toBe('bonus-vp')
     expect(children[1].sourceCard).toBe(CARD_ID)

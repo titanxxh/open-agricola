@@ -75,7 +75,6 @@ export class InMemoryRoomPersistence implements RoomPersistence {
     return out
   }
 
-  /** Test helper — adjust an entry's updatedAt to simulate TTL elapse. */
   __setUpdatedAtForTest(id: string, updatedAt: number): void {
     const row = this.rooms.get(id)
     if (row) row.updatedAt = updatedAt

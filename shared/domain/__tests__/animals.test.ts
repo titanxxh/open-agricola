@@ -161,8 +161,6 @@ describe('getAssignedAnimalsByType', () => {
   })
 
   it('ignores cardStates.counters.held (C148-style permanent capacity counter)', () => {
-    // C148_MudWallower uses counters.held as permanent capacity, not current
-    // count, so we intentionally do NOT sum it here. See animals.ts JSDoc.
     const p = mkPlayer({
       cardStates: {
         C148_MudWallower: {
@@ -178,7 +176,7 @@ describe('getAssignedAnimalsByType', () => {
     const p = mkPlayer({
       cardStates: {
         SomeCard: { extraData: { held: 0, animalType: 'sheep' } },
-        OtherCard: { extraData: { held: 5 } }, // no animalType
+        OtherCard: { extraData: { held: 5 } },
         ThirdCard: { extraData: { held: 3, animalType: 'unknown' } },
       } as unknown as PlayerState['cardStates'],
     })

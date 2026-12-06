@@ -12,7 +12,6 @@ import { positionKey } from './farmyard-geometry'
 
 type PastureAnimals = Pick<PastureState, 'animalType' | 'animalCount' | 'animalCounts'>
 
-/** Animals in a pasture by species; a pasture with one species stores no `animalCounts`. */
 export const getPastureAnimalCounts = (pasture: PastureAnimals): AnimalCounts => {
   const counts = createAnimalCounts()
   const stored = pasture.animalCounts
@@ -29,7 +28,6 @@ export const getPastureAnimalCounts = (pasture: PastureAnimals): AnimalCounts =>
   return counts
 }
 
-/** Write an animal assignment in place; animal assignments are not farm layout. */
 export const setPastureAnimalCounts = (
   pasture: PastureState,
   counts: Partial<Record<AnimalKey, number>>,
@@ -41,7 +39,6 @@ export const setPastureAnimalCounts = (
   else delete pasture.animalCounts
 }
 
-/** The canonical pasture assignment: `animalCounts` only while several species share it. */
 export const withPastureAnimalCounts = <T extends PastureState>(
   pasture: T,
   counts: Partial<Record<AnimalKey, number>>,
@@ -58,7 +55,6 @@ export const withPastureAnimalCounts = <T extends PastureState>(
   } as T
 }
 
-/** Read-only pasture facts derived from the current farm, never stored. */
 export type Pasture = Readonly<PastureState> & {
   readonly size: number
   readonly stables: number
@@ -77,7 +73,6 @@ export const getPastureStableCount = (
   return pasture.tiles.filter(tile => stableKeys.has(positionKey(tile))).length
 }
 
-/** Base capacity; animal-zone queries apply card capacity modifiers afterwards. */
 export const getPastureCapacity = (
   player: Pick<PlayerState, 'stableTiles'>,
   pasture: Pick<PastureState, 'tiles'>,

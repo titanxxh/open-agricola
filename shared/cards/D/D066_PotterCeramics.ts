@@ -7,10 +7,6 @@ import { getPlayerBakeRates } from '../helpers/exchange-registry'
 
 const CARD_ID = 'D066_PotterCeramics'
 
-/**
- * Before bake-bread: exchange 1 clay for 1 grain. Trigger-select handles
- * optionality and disables this option while the exchange is unaffordable.
- */
 const beforeBakeListener: CardListenerRegistration = {
   id: 'D66-potter-ceramics-before-bake',
   cardIds: [CARD_ID],
@@ -32,9 +28,6 @@ const beforeBakeListener: CardListenerRegistration = {
   },
 }
 
-/**
- * isDoable: if player has clay and can bake (after gaining grain), bake-bread is doable.
- */
 const isDoableListener: CardListenerRegistration = {
   id: 'D66-potter-ceramics-isdoable-bake',
   cardIds: [CARD_ID],

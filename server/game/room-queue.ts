@@ -3,8 +3,6 @@ import { performance } from 'node:perf_hooks'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import type { Room } from './room.ts'
 
-// Reserve every touched room and connection before awaiting any predecessor.
-// Nested lifecycle operations may reuse locks already held by their command.
 const queues = new WeakMap<object, Promise<void>>()
 const active = new Set<Promise<void>>()
 const waiting = new Map<object, number>()
@@ -54,7 +52,6 @@ export async function drainRoomWork(): Promise<void> {
 }
 
 const commandQueues = new Map<string, { key: object; users: number }>()
-/** Creation has no Room object yet; duplicate identities still share one queue. */
 export function enqueueRoomCommand<T>(identity: { scopeId: string; commandId: string } | undefined, keys: readonly object[], work: () => T | Promise<T>): Promise<T> {
   if (!identity || typeof identity.scopeId !== 'string' || typeof identity.commandId !== 'string' || identity.scopeId.length !== 36 || identity.commandId.length !== 36) return enqueueRoomWork(keys, work)
   const id = `${identity.scopeId}:${identity.commandId}`

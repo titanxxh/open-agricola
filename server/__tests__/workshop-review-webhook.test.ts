@@ -592,10 +592,8 @@ describe('workshop review webhook', () => {
       reviewStatus: 'merged',
       live: true,
     })
-    // the graduation transition needs no GitHub round-trip
     expect(reviewRuntime.provider.getPullRequestSnapshot).not.toHaveBeenCalled()
 
-    // duplicate delivery is idempotent
     const dup = await deliver({
       action: 'closed',
       repository: { full_name: 'titanxxh/open-agricola' },
@@ -610,9 +608,6 @@ describe('workshop review webhook', () => {
   })
 
   it('persists an out-of-order merge and graduates once the approval lands', async () => {
-    // approved_version_id is still null: the merge arrived before the
-    // approval landed. GitHub does not redeliver acknowledged hooks, so the
-    // merge fact is persisted and reconciled later.
     await insertReviewedCard({ id: 'card-early-merge', prNumber: 48, reviewStatus: 'in_review', live: false })
     const payload = {
       action: 'closed',
@@ -632,7 +627,6 @@ describe('workshop review webhook', () => {
       SELECT github_pr_status FROM workshop_cards WHERE id = 'card-early-merge'
     `).get())).toEqual({ github_pr_status: 'merged' })
 
-    // the approval lands: the next reconciliation point graduates the card
     ;(await db.prepare(`
       UPDATE workshop_cards
       SET review_status = 'approved', approved_version_id = 'ver-48'
@@ -641,7 +635,6 @@ describe('workshop review webhook', () => {
     expect((await reconcilePendingMerges(db))).toBe(1)
     expect((await loadWorkspace(db, 'card-early-merge', 'author')).reviewStatus).toBe('merged')
 
-    // duplicate delivery of the original hook is idempotent
     const dup = await deliver(payload, 'pull_request', 'delivery-early-merge', runtime())
     expect(JSON.parse(dup.body)).toEqual({ ok: true, duplicate: true })
   })
@@ -669,8 +662,6 @@ describe('workshop review webhook', () => {
       },
     }, 'pull_request', 'delivery-retargeted-merge', reviewRuntime)
 
-    // merged outside main never reaches the built-in registry: the card must
-    // not terminalize, and no false pending-merge fact may be left behind
     expect(JSON.parse(res.body)).toEqual({ ok: true, invalidated: 1 })
     expect((await loadWorkspace(db, 'card-retargeted-merge', 'author'))).toMatchObject({
       reviewStatus: 'stale',
@@ -682,8 +673,6 @@ describe('workshop review webhook', () => {
   })
 
   it('records closure when a non-main merge closes an already-stale card', async () => {
-    // The earlier `edited` webhook already demoted the retargeted PR's card:
-    // the subsequent close must still land github_pr_status = 'closed'.
     await insertReviewedCard({
       id: 'card-stale-retarget',
       prNumber: 51,
@@ -727,7 +716,6 @@ describe('workshop review webhook', () => {
       UPDATE workshop_cards SET github_pr_status = 'closed' WHERE id = 'card-closed-stale'
     `).run())
 
-    // snapshot available: the status is re-derived, never defaulted to 'open'
     const reviewRuntime = runtime()
     vi.mocked(reviewRuntime.provider.getPullRequestSnapshot).mockResolvedValue({
       ...openSnapshot('head-52-b'),
@@ -747,7 +735,6 @@ describe('workshop review webhook', () => {
       SELECT github_pr_status FROM workshop_cards WHERE id = 'card-closed-stale'
     `).get())).toEqual({ github_pr_status: 'closed' })
 
-    // GitHub unavailable: fail-closed has no snapshot and must not overwrite
     const failingRuntime = runtime()
     vi.mocked(failingRuntime.provider.getPullRequestSnapshot)
       .mockRejectedValue(new Error('github down'))
@@ -782,7 +769,6 @@ describe('workshop review webhook', () => {
       commitSha: 'head-50',
     }))
 
-    // merge delivery arrives first: only the merge fact is persisted
     const mergeRes = await deliver({
       action: 'closed',
       repository: { full_name: 'titanxxh/open-agricola' },
@@ -795,8 +781,6 @@ describe('workshop review webhook', () => {
     }, 'pull_request', 'delivery-late-approval-merge', runtime())
     expect(JSON.parse(mergeRes.body)).toEqual({ ok: true, pendingMerge: true })
 
-    // the release containing the card is already running when the delayed
-    // approval lands: graduation must reconcile the takeover immediately
     const reviewRuntime = runtime()
     vi.mocked(reviewRuntime.provider.getPullRequestSnapshot).mockResolvedValue({
       ...openSnapshot('head-50'),

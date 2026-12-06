@@ -3,7 +3,6 @@ import { EmptyArt, type EmptyArtName } from './EmptyArt'
 
 interface EmptyStateProps {
   icon?: ReactNode
-  /** Named SVG illustration. Takes precedence over icon when provided. */
   art?: EmptyArtName
   title: string
   description?: string

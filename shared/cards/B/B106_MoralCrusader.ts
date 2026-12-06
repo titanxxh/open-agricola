@@ -8,7 +8,6 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   onBeforeStartOfTurn: (state, player, ctx) => {
-    // Check if player has any future meeple entries (goods promised for future rounds)
     const upcomingRound = ctx?.roundPreparation?.kind === 'before-reveal' ? ctx.roundPreparation.nextRound : state.round + 1
     const hasFutureGoods = state.futureMeeples.some(
       (entry) => entry.playerId === player.id &&

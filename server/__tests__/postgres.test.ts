@@ -4,7 +4,6 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import { PostgresDatabase } from '../database/postgres'
 import { migratePostgres } from '../database/migrations'
 
-// A test-owned schema in the explicitly configured test service, never the app schema.
 const schema = `test_${randomUUID().replaceAll('-', '')}`
 const connectionString = getTestDatabaseUrl()
 if (!connectionString) throw new Error('TEST_DATABASE_URL is required for PostgreSQL integration tests')
@@ -73,7 +72,6 @@ it('discards a connection when its statement is still in flight at the deadline'
   try {
     const backend = () => single.prepare('SELECT pg_backend_pid() AS pid').get<{ pid: number }>()
     const before = await backend()
-    // Fake only the deadline clock. The PostgreSQL backend continues running a real query.
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     const slow = single.queryWithDeadline('SELECT pg_sleep($1)', [2], 8_000)
     const timedOut = expect(slow).rejects.toThrow('PostgreSQL query deadline exceeded')
@@ -104,7 +102,6 @@ it('keeps concurrent transactions isolated and preserves exact binary and text p
     inserted()
     await gate
   })()
-  // Surface an insertion failure instead of leaving the test waiting forever.
   await Promise.race([ready, pending])
   try {
     expect(await db.prepare('SELECT body FROM encoded WHERE id = ?').get('private')).toBeUndefined()
@@ -130,7 +127,6 @@ it('initializes the platform once under concurrent startup and enforces case-ins
 
 it('retains participant identity and expires a discarded active Game Context', async () => {
   const now = 1_800_000_000_000
-  // Its own migrated schema keeps the concurrent-startup test above on a schema nobody migrated yet.
   const db = await createTestDatabase()
   try {
     await db.prepare('INSERT INTO users (id, username, display_name, password_hash, created_at) VALUES (?, ?, ?, ?, ?)')

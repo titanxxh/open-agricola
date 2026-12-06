@@ -7,8 +7,6 @@ import { confirmPlayerSwitch } from './_helpers/pending-confirms'
 import { descriptionEffects } from './_helpers/choice-description'
 import { resolveTriggerIfPresent } from './_helpers/trigger-select'
 
-// A158 and B135 turn animals into food through the shared Exchange path, so
-// every card that observes animal-to-food exchanges sees these conversions.
 const CULINARY_ARTIST = 'A158_CulinaryArtist'
 const NUTRITION_EXPERT = 'B135_NutritionExpert'
 const BREED_REGISTRY = 'D036_BreedRegistry'
@@ -44,7 +42,6 @@ const cardBonusVp = (response: SessionResponse, playerIndex: number, cardId: str
   response.scores?.[playerIndex]?.categories.find((category) => category.key === 'cardBonusVp')?.entries
     .find((entry) => 'cardId' in entry && entry.cardId === cardId)?.score ?? 0
 
-/** Round 3 ends with every worker used, so Nutrition Expert offers its exchange at the start of round 4. */
 function nutritionExpertSession(
   animal: 'sheep' | 'boar' | 'cattle',
   occupations: string[],
@@ -86,7 +83,6 @@ function expectNutritionExpertExchange(response: SessionResponse, animal: 'sheep
 }
 
 describe('animal-to-food exchanges from Culinary Artist and Nutrition Expert', () => {
-  // Culinary Artist is a 4+ player card and Traveling Players exists only in those games.
   it.each([
     { resource: 'sheep', food: 5, converted: true, bonus: 0 },
     { resource: 'grain', food: 4, converted: false, bonus: 3 },

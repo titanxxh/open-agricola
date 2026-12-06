@@ -6,15 +6,6 @@ import type { CardImpl } from '../registry'
 import { PaymentSolver } from '../../actions/payment'
 
 const CARD_ID = 'A143_Stonecutter'
-/**
- * A143 Stonecutter — Every improvement, room, and renovation costs you 1 stone less.
- *
- * Reference: onPlayerComputeCardCosts (improvements), onPlayerComputeCostsConstruct,
- * onPlayerComputeCostsRenovation.
- *
- * For construct and renovation we use the modifier system.
- * For improvements (majors/minors) we append sourced card-purchase cost candidates.
- */
 
 const improvementCostListener: CardListenerRegistration = {
   id: 'A143-stonecutter-costs-improvement',

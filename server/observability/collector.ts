@@ -4,7 +4,6 @@ import type { PostgresDatabase } from '../database/postgres'
 import { operationsMetrics as metrics } from './metrics'
 
 type Runtime = { users: string[]; values: Record<string, number> }
-/** Scrapes share one bounded observation; collectors never traverse game snapshots. */
 export function createCollector(db: PostgresDatabase, role: 'app' | 'ingress', runtime?: () => Runtime | undefined, instanceId?: () => string | undefined, ready?: () => Promise<boolean>, observationDb = db) {
   metrics.initialize(role)
   let elu = performance.eventLoopUtilization()
@@ -45,7 +44,7 @@ export function createCollector(db: PostgresDatabase, role: 'app' | 'ingress', r
               : [...text.matchAll(new RegExp(`${field}=(\\d+)`, 'g'))].reduce((sum, match) => sum + Number(match[1]), 0)
             if (Number.isFinite(value)) metrics.data.set({ kind }, value)
             else metrics.data.remove({ kind })
-          } catch { metrics.data.remove({ kind }) /* Missing cgroups remain unknown. */ }
+          } catch { metrics.data.remove({ kind })}
         }
       } else {
         const rows = await observationDb.query<{ kind: string; value: string }>(`
@@ -87,7 +86,6 @@ export function createCollector(db: PostgresDatabase, role: 'app' | 'ingress', r
           UNION ALL SELECT 'pg_deadlocks',deadlocks::text FROM pg_stat_database WHERE datname=current_database()
         `, [now])
         metrics.data.remove({ kind: 'online_users' })
-        // Explicit zeroes only for a successful query with an empty known category.
         for (const kind of ['rooms_waiting', 'rooms_playing']) metrics.data.set({ kind }, 0)
         for (const row of rows.rows) if (Number.isFinite(Number(row.value))) metrics.data.set({ kind: row.kind }, Number(row.value))
       }

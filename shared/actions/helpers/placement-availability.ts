@@ -91,17 +91,10 @@ const canExecutePlacementSpace = (
 }
 
 export type WorkerPlacementCheck = PlacementContextOverrides & {
-  /** Relaxes only the occupancy limit; blocking, round availability, worker health and doability still apply. */
   allowOccupied?: boolean
-  /** Resources the placing card spends first; doability is judged after deducting them. */
   reserve?: Partial<Resource>
 }
 
-/**
- * The one admission checklist for placing a person on `space`, shared by
- * ordinary placement, `place-farmer-on-space` and cards that place a person
- * themselves, including the Farmers of the Moor healthy-person rule.
- */
 export const canPlaceWorkerOnSpace = (
   state: GameState,
   player: PlayerState,

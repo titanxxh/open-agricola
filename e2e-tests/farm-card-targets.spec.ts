@@ -130,7 +130,6 @@ for (const viewport of [{ width: 375, height: 812 }, { width: 844, height: 390 }
     const before: SessionResponse = await (await request.get(`${BACKEND_URL}/api/game/state`, { headers: browserRequestHeaders() })).json()
     expect(before.state.players[0]!.resources.grain).toBe(2)
     expect(before.state.players[0]!.fields[0]!.stacks).toEqual([])
-    // Tinsmith Master is asked inside the Sow, before anything is placed or paid.
     const sown = await confirm(page)
     expect(sown.state.players[0]!.resources.grain).toBe(2)
     expect(sown.state.players[0]!.fields[0]!.stacks).toEqual([])
@@ -142,7 +141,6 @@ for (const viewport of [{ width: 375, height: 812 }, { width: 844, height: 390 }
     const slot = tray(page).locator('[data-card-field-position="-1-2113"]')
     await slot.click()
     await expect(slot).toHaveAttribute('aria-pressed', 'true')
-    // The Card Field is still empty at this step, so only the tray target exists.
     await expect(page.locator('.played-card-slot [data-card-field-position="-1-2113"]')).toHaveCount(0)
     expect(await order(page)).toEqual(beforeOrder)
     await page.screenshot({ path: `output/playwright/farm-card-targets-sow-${viewport.width}.png` })

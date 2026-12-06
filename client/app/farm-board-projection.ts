@@ -65,7 +65,6 @@ export type FarmBoardProjectionFieldInfo = { stacks: CropStack[] }
 export type FarmBoardProjectionAnimalDisplay = {
   animalType: AnimalKey | null
   animalCount: number
-  /** Per-species counts while a pasture holds several species. */
   animalCounts?: Partial<Record<AnimalKey, number>>
   allowedAnimalType?: AnimalKey | null
   maxAnimalTypes?: number
@@ -650,8 +649,6 @@ export const buildFarmBoardProjection = ({
   ;(displayPlayer?.fields ?? []).forEach((field) => {
     fieldMap.set(positionKey({ row: field.row, col: field.col }), { stacks: field.stacks })
   })
-  // Crops on farmyard spaces that are not field tiles are drawn on those spaces: a card's
-  // planted spaces that count as fields, and non-field crop spaces.
   const farmyardCropMap = new Map<string, FarmBoardProjectionFieldInfo>()
   if (displayPlayer) {
     Object.values(cardPresentation(displayPlayer)).forEach((facts) => {

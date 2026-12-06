@@ -77,14 +77,11 @@ describe('D92 Child Ombudsman — listener', () => {
     expect(flow?.type).toBe('seq')
     expect(flow?.optional).toBe(true)
     expect(flow?.children).toHaveLength(2)
-    // First child mutates negativeScore via special-effect leaf (no direct
-    // writeCardExtraData inside the handler).
     expect(flow?.children[0]!.actionId).toBe('special-effect')
     expect(flow?.children[0]!.sourceCard).toBe(CARD_ID)
     expect(flow?.children[0]!.params?.kind).toBe('increment-extra-data')
     expect(flow?.children[0]!.params?.key).toBe('negativeScore')
     expect(flow?.children[0]!.params?.amount).toBe(2)
-    // Second child performs the free family-growth.
     expect(flow?.children[1]!.actionId).toBe('family-growth')
     expect(flow?.children[1]!.sourceCard).toBe(CARD_ID)
   })
@@ -101,7 +98,7 @@ describe('D92 Child Ombudsman — listener', () => {
       phase: 'after' as ActionHookPhase,
     } as unknown as CardListenerContext))
     const after = readCardExtraData<number>(player, CARD_ID, 'negativeScore') ?? 0
-    expect(after).toBe(before) // unchanged: mutation only happens via special-effect leaf
+    expect(after).toBe(before)
   })
 
   it('computeBonusScore: returns -negativeScore (post-mutation total)', () => {

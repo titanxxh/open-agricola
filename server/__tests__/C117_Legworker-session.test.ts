@@ -133,8 +133,6 @@ describe('C117_Legworker session', () => {
     const state = session.getState().state
     state.players = state.players.slice(0, 2)
     const player = state.players[0]!
-    // Force farmland and grain-seeds into the state (common spaces)
-    // grain-seeds is adjacent to farmland in COMMON_ADJACENCY for farmland.
     const farmland = state.actionSpaces.find((s) => s.id === 'farmland')
     const grainSeeds = state.actionSpaces.find((s) => s.id === 'grain-seeds')
     if (!farmland || !grainSeeds) return

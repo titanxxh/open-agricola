@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import type { PostgresDatabase } from '../database/postgres'
 import { createTestDatabase } from './_helpers/postgres'
 
-// fast-server enables schema reuse in its setup file; these tests run in order (never shuffled) and observe the shared pool.
 const schemaOf = async (db: PostgresDatabase) =>
   (await db.prepare('SELECT current_schema() AS name').get<{ name: string }>())!.name
 
@@ -22,7 +21,6 @@ describe('test schema reuse', { shuffle: false }, () => {
     const first = await createTestDatabase()
     firstSchema = await schemaOf(first)
     fresh = await snapshot(first)
-    // Dirty plain tables, seeded rows (one only through the users FK cascade) and a sequence.
     await first.exec(`INSERT INTO users(id, username, display_name, password_hash, created_at) VALUES ('u1', 'u1', 'U1', 'x', 1)`)
     await first.exec(`UPDATE room_retention_policy SET revision = 2, waiting_days = 9, updated_by_user_id = 'u1'`)
     await first.exec('DELETE FROM postgres_schema_migrations WHERE version = 1')
@@ -45,7 +43,6 @@ describe('test schema reuse', { shuffle: false }, () => {
     const next = await createTestDatabase()
     try {
       expect(await schemaOf(next)).not.toBe(firstSchema)
-      // A new schema records its own migration time.
       expect({ ...await snapshot(next), tracking: [] }).toEqual({ ...fresh, tracking: [] })
       const gone = await next.prepare('SELECT count(*)::int AS n FROM pg_namespace WHERE nspname = ?').get<{ n: number }>(firstSchema)
       expect(gone!.n).toBe(0)

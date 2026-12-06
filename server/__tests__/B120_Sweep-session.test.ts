@@ -33,7 +33,6 @@ describe('B120_Sweep session', () => {
     const resp = session.takeAction(0, 'day-laborer')
     expect(resp.ok).toBe(true)
     const after = resp.state.players[0]!
-    // Sweep adds 2 clay
     expect(after.resources.clay).toBe(before + 2)
   })
 
@@ -58,7 +57,6 @@ describe('B120_Sweep session', () => {
   it('does not trigger for non-matching space in round 12', () => {
     const session = setup(12)
     const before = session.getState().state.players[0]!.resources.clay
-    // In round 12 "above" = day-laborer, so using fishing must not trigger
     const resp = session.takeAction(0, 'fishing')
     expect(resp.ok).toBe(true)
     const after = resp.state.players[0]!

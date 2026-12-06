@@ -82,8 +82,8 @@ for (const engine of ['chromium', 'webkit'] satisfies Array<'chromium' | 'webkit
               socket.send(JSON.stringify({ type: 'getCommandScope' }))
               socket.send(JSON.stringify({ type: 'joinRoom', roomId: 'retained-participant-room', intent: window.top === window ? 'resume' : 'join' }))
               socket.send(JSON.stringify({ type: 'quoteFenceSelection', payload: { edges: [] } }))
-              try { socket.send(JSON.stringify({ type: 'choice', value: 'confirm' })) } catch { /* Expected guard rejection. */ }
-              try { socket.send(JSON.stringify({ type: 'joinRoom', roomId: 'other-room', intent: 'resume' })) } catch { /* Expected guard rejection. */ }
+              try { socket.send(JSON.stringify({ type: 'choice', value: 'confirm' })) } catch {}
+              try { socket.send(JSON.stringify({ type: 'joinRoom', roomId: 'other-room', intent: 'resume' })) } catch {}
             }
             socket.onmessage = () => { socket.close(); resolve() }
           })

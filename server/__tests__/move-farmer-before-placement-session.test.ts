@@ -16,8 +16,6 @@ const MOVERS: Array<typeof ARCHWAY | typeof STRAW_HAT> = [ARCHWAY, STRAW_HAT]
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 
-// Approved generic adapter seam: real 2p work Sessions because movement can
-// pause in another card's before-placement payment, then resume the target.
 function setup({ mover, bonus = COMB, actor = 0, placementCard, prepareMove = true }: {
   mover?: typeof ARCHWAY | typeof STRAW_HAT
   bonus?: typeof COMB | typeof BUCKET
@@ -211,8 +209,6 @@ function horaPurchase(response: SessionResponse) {
     && option.effectPreview.resourcesGained?.vegetable === 1)
 }
 
-// Placement-only boundary: C158 requires 4p and A174 requires 5p. First place
-// the worker through the public action, then reuse it; movement is space use.
 describe('moving an existing worker does not repeat placement-only rewards', () => {
   it.each(MOVERS)('%s keeps the one C158 reward from its original placement', mover => {
     const { session, workerId } = setup({ mover, placementCard: CAMPAIGNER, prepareMove: false })
@@ -260,8 +256,6 @@ describe('moving an existing worker does not repeat placement-only rewards', () 
       startMove(session, mover)
       let response = session.resolveChoice(0, target)
       expect(response.ok, response.error).toBe(true)
-      // Exercise any erroneous purchase so resource assertions prove it cannot
-      // reward a move, even when the target subsequently has its own pending.
       const extraPurchase = horaPurchase(response)
       if (extraPurchase) {
         response = session.resolveChoice(0, extraPurchase.value)

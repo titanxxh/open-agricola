@@ -31,7 +31,6 @@ if (operation === 'create') {
   taken.push(backend)
   const frontend = requestedFrontend ?? await allocateTestPort({ taken })
   taken.push(frontend)
-  // Parent runners reserve disjoint lane ports; ordinary verify allocates its own.
   const appBase = requestedAppBase ?? await allocateTestPort({ span: 2, taken })
   const schema = `test_${randomUUID().replaceAll('-', '')}`
   const url = getTestDatabaseUrl()
@@ -42,7 +41,6 @@ if (operation === 'create') {
     DATABASE_URL: url, DATABASE_SCHEMA: schema, S3_PREFIX: `test/e2e-${randomUUID()}/`,
     LOCAL_ENV_FILE: envPath, SHARED_DATA_DIR: root, REPLAY_VIEWER_ROOT: join(root, 'replay-viewers'),
     BACKEND_PORT: String(backend), FRONTEND_PORT: String(frontend), APP_BASE_PORT: String(appBase),
-    // The launcher then stops only the processes it started for this environment.
     OWNED_PROCESSES_FILE: join(root, 'owned-processes'),
     OA_VITE_CACHE_DIR: join(root, 'vite-cache'),
     BACKEND_LOG: join(root, 'backend.log'), FRONTEND_LOG: join(root, 'frontend.log'),

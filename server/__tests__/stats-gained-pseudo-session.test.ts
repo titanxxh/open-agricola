@@ -6,10 +6,6 @@ import { setWorkersAtHome } from '../../shared/domain/player'
 import '../../shared/cards/A/A116_WoodCutter'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 
-// Plow positive test driven via commitSelectionChoice on a pending farm choice
-// that carries a sourceCard. We assemble the pending state manually rather
-// than running a full card scenario, since most "free plow" cards need a
-// long lead-in (round / stage / occupation conditions).
 describe('gained.field pseudo-stat', () => {
   it('writes gained.field to sourceCard when commitSelectionChoice plows', () => {
     const session = new GameSession(undefined, undefined, { playerCount: 4 })
@@ -19,16 +15,12 @@ describe('gained.field pseudo-stat', () => {
     state.currentPlayerIndex = 0
     state.round = 1
 
-    // Inject a pending plow choice with a sourceCard. The sourceCard does not
-    // need to be a real card — we just need the stats write-point to fire.
     state.players[0]!.fields = []
 
     session.loadState(state)
-    // Manually open the engine to a plow farm-choice via takeAction(`farmland`).
     const resp = session.takeAction(0, 'farmland')
     expect(resp.ok).toBe(true)
 
-    // Inject sourceCard onto the pending envelope for this assertion.
     const ctx = session.getEngineStack().peekPendingEnvelope()?.contextSnapshot as
       | { sourceCard?: string }
       | undefined
@@ -57,7 +49,6 @@ describe('gained.stable pseudo-stat', () => {
     const resp = session.takeAction(0, 'farm-expansion')
     expect(resp.ok).toBe(true)
 
-    // Inject sourceCard onto the pending envelope (see plow case).
     const ctx = session.getEngineStack().peekPendingEnvelope()?.contextSnapshot as
       | { sourceCard?: string }
       | undefined
@@ -73,8 +64,6 @@ describe('gained.stable pseudo-stat', () => {
 
 describe('gained.occupation pseudo-stat', () => {
   it('does NOT write gained.occupation to the directly-played occupation card', () => {
-    // Standard player-driven `lessons` action -> playOccupation has no sourceCard,
-    // so the played occupation should not accumulate gained.occupation on itself.
     const session = new GameSession(undefined, undefined, { playerCount: 4 })
     stabilizeRandomHands(session.state.players)
     const state = session.getState().state
@@ -90,11 +79,9 @@ describe('gained.occupation pseudo-stat', () => {
     state.players.slice(2).forEach((extraPlayer) => setWorkersAtHome(state, extraPlayer, 0))
 
     session.loadState(state)
-    // Drive `occupation` via lessons action with the chosen card
     const lessonsResp = session.takeAction(0, 'lessons')
     expect(lessonsResp.ok).toBe(true)
 
-    // Resolve the choice -> play A116
     if (session.getState().interaction.stateId === 'wait') {
       session.resolveChoice(0, 'A116_WoodCutter')
     }

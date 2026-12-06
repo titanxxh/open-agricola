@@ -166,8 +166,6 @@ describe('E033_BeaverColony pasture constraint', () => {
   })
 })
 
-// ─── Reed bonus VP ──────────────────────────────────────────────────
-
 describe('E033_BeaverColony reed acquisition from an Action Space', () => {
   it.each([
     { spaceId: 'reed-bank', reed: 3, actionId: 'collect' as const },

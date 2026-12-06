@@ -19,8 +19,6 @@ import { GameSession } from '../game/authoritative-session'
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach((session) => session.dispose()))
 
-// All cases use a deterministic four-player Work fixture; irrelevant hands are
-// fixed before Session construction. Each test supplies its played cards and goods.
 function setup(configure: (state: GameState) => void) {
   const session = flSession(configure)
   sessions.push(session)

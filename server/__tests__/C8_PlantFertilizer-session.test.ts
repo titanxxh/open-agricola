@@ -62,7 +62,6 @@ const setupSession = () => {
   state.currentPlayerIndex = 0
   state.round = 1
   const player = state.players[0]!
-  // Avoid random re-deal interference (CLAUDE.md "Session 测试里卡牌不要随机")
   for (const p of state.players) {
     p.minorHand = ['__test_placeholder__']
     p.occupationHand = ['__test_placeholder__']
@@ -194,10 +193,6 @@ describe('C8 PlantFertilizer session', () => {
     const seq = flow as Extract<ActionFlow, { type: 'seq' }>
     const leaf = seq.children[0]! as Extract<ActionFlow, { type: 'leaf' }>
 
-    // Invoke the special-effect action's execute directly. The project
-    // does not expose a public flow runner on GameSession for tests
-    // (only `takeAction` / `loadState` / `getState`); the leaf is pure
-    // and synchronous, so direct execute is the honest minimal form.
     const result = session.withCtx(() => specialEffectAction.execute!({
       state,
       player,
@@ -216,13 +211,9 @@ describe('C8 PlantFertilizer session', () => {
     session.loadState(state)
 
     const flow = session.withCtx(() => runCardEffectHook(state, player, CARD_ID, 'onBuy'))!
-    // Decline: we simply do NOT execute the leaf. The optional SEQ wrapper
-    // allows the player to skip the whole effect.
     expect(player.fields[0]!.stacks[0]!.remaining).toBe(1)
     expect(player.resources.grain ?? 0).toBe(0)
     expect(player.minorPlayed.includes(CARD_ID)).toBe(true)
-    // Sanity: shape is still optional, confirming the wrapper exposes a
-    // decline affordance.
     expect((flow as Extract<ActionFlow, { type: 'seq' }>).optional).toBe(true)
   })
 
@@ -277,18 +268,12 @@ describe('C8 PlantFertilizer session', () => {
     player.minorPlayed.push('A011_MudPatch')
     session.loadState(state)
 
-    // Drive A11's onComputeAnimalZones — it should push a card-zone, NOT
-    // mutate field.stacks. A011_MudPatch_impl is statically imported at
-    // the top of the file (same convention used in other session tests
-    // that need impl-level access, e.g. C006_StoneClearing-session test).
     const zones: Parameters<NonNullable<typeof A011_MudPatch_impl.effect.onComputeAnimalZones>>[1] =
       []
     session.withCtx(() => A011_MudPatch_impl.effect.onComputeAnimalZones?.(player, zones, state))
 
-    // The single empty field stays empty (no stack injected).
     expect(player.fields[0]!.stacks).toEqual([])
 
-    // C8 sees no eligible field — onBuy returns null.
     const flow = session.withCtx(() => runCardEffectHook(state, player, CARD_ID, 'onBuy'))
     expect(flow).toBeNull()
   })

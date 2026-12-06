@@ -733,10 +733,6 @@ describe('stage hook flows', () => {
       ? resp.interaction.request.farm.maxSelections
       : undefined).toBe(1)
 
-    // Sowing within the 1-newborn cap succeeds. (Note: PR 3 unified the sow
-    // commit onto resolveChoice; an over-cap submission now clears pending,
-    // so we no longer assert a fail-then-retry path here — the limit is
-    // already exercised by maxSelections in the validator unit tests.)
     resp = session.commitSelectionChoice(0, {
       crops: [{ row: 0, col: 0, crop: 'grain' }],
     })

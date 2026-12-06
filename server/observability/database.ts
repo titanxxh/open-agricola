@@ -1,6 +1,5 @@
 import { PostgresDatabase } from '../database/postgres'
 
-/** One bounded connection per collector, independent of the game command pool. */
 export const createObservationDatabase = () => new PostgresDatabase({
   connectionString: process.env.DATABASE_URL,
   schema: process.env.DATABASE_SCHEMA,

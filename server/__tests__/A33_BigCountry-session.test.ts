@@ -24,7 +24,6 @@ describe('A033_BigCountry prerequisite', () => {
     const session = new GameSession(42)
     const state = session.getState().state
     const player = state.players[0]!
-    // Cover the 15 spaces by stuffing them as roomTiles for the prereq check.
     player.roomTiles = getAllTilePositions()
     player.fields = []
     player.stableTiles = []

@@ -76,7 +76,6 @@ describe('E105_Pioneer', () => {
       expect(flow).toBeDefined()
       expect(flow.type).toBe('xor')
       expect(flow.children).toHaveLength(4)
-      // Check each option offers 1 building resource + 1 food
       expect(flow.children[0].params).toEqual({ wood: 1, food: 1 })
       expect(flow.children[1].params).toEqual({ clay: 1, food: 1 })
       expect(flow.children[2].params).toEqual({ reed: 1, food: 1 })
@@ -88,13 +87,13 @@ describe('E105_Pioneer', () => {
     it('returns the space revealed at current round', () => {
       const state = createState(createPlayer())
       state.round = 5
-      expect(getMostRecentlyRevealedSpaceId(state)).toBe('wish-children') // index 4
+      expect(getMostRecentlyRevealedSpaceId(state)).toBe('wish-children')
     })
 
     it('returns the space for round 1', () => {
       const state = createState(createPlayer())
       state.round = 1
-      expect(getMostRecentlyRevealedSpaceId(state)).toBe('sheep-market') // index 0
+      expect(getMostRecentlyRevealedSpaceId(state)).toBe('sheep-market')
     })
 
     it('returns null for round 0', () => {
@@ -117,7 +116,7 @@ describe('E105_Pioneer', () => {
       expect(listener).toBeDefined()
       const player = createPlayer()
       const state = createState(player)
-      state.round = 5 // revealed: wish-children (index 4)
+      state.round = 5
       const result = executeCardListener(listener, {
         state, player, space: createSpace('wish-children'),
         actionId: 'place-farmer', phase: 'before',
@@ -133,7 +132,7 @@ describe('E105_Pioneer', () => {
       const listener = findListener('E105-pioneer-before-place-farmer')!
       const player = createPlayer()
       const state = createState(player)
-      state.round = 5 // revealed: wish-children
+      state.round = 5
       const result = executeCardListener(listener, {
         state, player, space: createSpace('sheep-market'),
         actionId: 'place-farmer', phase: 'before',
@@ -146,9 +145,9 @@ describe('E105_Pioneer', () => {
       const listener = findListener('E105-pioneer-before-place-farmer')!
       const player = createPlayer()
       const state = createState(player)
-      state.round = 1 // revealed: sheep-market
+      state.round = 1
       const result = executeCardListener(listener, {
-        state, player, space: createSpace('forest'), // forest is base, not round-action
+        state, player, space: createSpace('forest'),
         actionId: 'place-farmer', phase: 'before',
       } as unknown as CardListenerContext)
       expect(result).toBeUndefined()

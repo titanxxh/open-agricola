@@ -6,10 +6,6 @@ import { payLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'B083_MuddyPuddles'
-/**
- * Stack order (bottom to top): boar, food, cattle, food, sheep.
- * Player pays 1 clay to take the top good at any time.
- */
 const STACK_ITEMS = ['boar', 'food', 'cattle', 'food', 'sheep']
 
 const anytimeListener: CardListenerRegistration = {

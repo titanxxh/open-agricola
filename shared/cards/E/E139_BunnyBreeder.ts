@@ -1,9 +1,4 @@
 import { defineOccupationCard } from '../card-source'
-/**
- * E139 Bunny Breeder — On buy, choose a single future round n+i (1 <= i <=
- * 14 - n). Place i food on that round's space; at the start of that round,
- * the player gains the food. XOR optional: player may decline.
- */
 
 import { futureMeeplesNode } from '../../actions/effects/internal/future-meeples'
 import type { ActionFlow } from '../../contract/types'
@@ -18,9 +13,6 @@ const cardImpl = {
       const turnsLeft = 14 - state.round
       if (turnsLeft <= 0) return
 
-      // Engine XOR child execution path: each child carries an inline
-      // FutureMeepleRequest in params; futureMeeplesAction.execute reads the
-      // request and queues + resolves it. Only the chosen child executes.
       const children: ActionFlow[] = []
       for (let i = 1; i <= turnsLeft; i += 1) {
         children.push(

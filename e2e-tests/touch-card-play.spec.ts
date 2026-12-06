@@ -178,7 +178,6 @@ test('a failed transport submission can retry the same live card request', async
 
 test.describe('iPad without container units or CSS length division', () => {
   test.beforeEach(async ({ page }) => {
-    // Reproduce Safari 15's rejected declarations, rather than changing its user agent.
     await page.route(/\/client\/.*\.css(?:\?|$)/, async route => {
       const response = await route.fetch()
       const source = await response.text()

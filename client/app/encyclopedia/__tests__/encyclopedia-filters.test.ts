@@ -63,7 +63,6 @@ const MOOR_START: EncyclopediaEntry = {
   score: { fixed: null, extraVp: false },
 }
 
-/** Catalog order, as the published catalog sorts it. */
 const CATALOG: readonly EncyclopediaItem[] = [
   PAPER_KNIFE, BASEBOARDS, DRINKING_TROUGH, ORIENTAL_FIREPLACE, HOMEKEEPER,
   UPSCALE_LIFESTYLE, MANTLEPIECE, FARM_HAND,

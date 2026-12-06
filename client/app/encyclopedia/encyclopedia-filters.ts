@@ -10,17 +10,11 @@ import { encyclopediaPointsApply } from './encyclopedia-labels'
 
 export type EncyclopediaCostResource = typeof PAYMENT_RESOURCE_KEYS[number]
 
-/**
- * One key per filter group: options within a group match if any of them matches,
- * and every group with a selection must match.
- */
 export type EncyclopediaFilters = Readonly<{
   groups: readonly EncyclopediaGroup[]
   classicDecks?: readonly string[]
   types: readonly EncyclopediaPublicType[]
-  /** Printed payment data only; the return-a-card upgrade is a separate option of the same group. */
   cost: Readonly<{ resources: readonly EncyclopediaCostResource[]; upgradeReturn: boolean }>
-  /** Inclusive bounds on the printed fixed score; `unlisted` adds entries that print none. */
   points: Readonly<{ min: number | null; max: number | null; unlisted: boolean }>
   extraVp: boolean
 }>
@@ -54,7 +48,6 @@ const printedResources = ({ cost }: EncyclopediaEntry): EncyclopediaCostResource
     ? PAYMENT_RESOURCE_KEYS.filter(resource => cost.paths.some(path => (path[resource] ?? 0) > 0))
     : []
 
-/** Only options some entry of the catalog can match. */
 export function encyclopediaFilterOptions(items: readonly EncyclopediaItem[]): EncyclopediaFilterOptions {
   const groups = new Set(items.map(({ entry }) => entry.group))
   const classicDecks = new Set(items.flatMap(({ entry }) => entry.classicDeck ? [entry.classicDeck] : []))
@@ -86,7 +79,6 @@ const matchesPoints = (entry: EncyclopediaEntry, { min, max, unlisted }: Encyclo
   return ranged && (min === null || fixed >= min) && (max === null || fixed <= max)
 }
 
-/** Keeps the incoming order. */
 export const filterEncyclopedia = (
   items: readonly EncyclopediaItem[],
   filters: EncyclopediaFilters,
@@ -109,7 +101,6 @@ const optionsOf = <T extends string>(order: readonly T[], value: unknown): T[] =
 const boundOf = (value: unknown): number | null =>
   typeof value === 'number' && Number.isFinite(value) ? value : null
 
-/** Turns any outside value, such as a stored snapshot, into valid filters; anything unrecognised is dropped. */
 export function normalizeEncyclopediaFilters(value: unknown): EncyclopediaFilters {
   const fields = fieldsOf(value)
   const cost = fieldsOf(fields.cost)

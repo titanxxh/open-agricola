@@ -7,7 +7,6 @@ const cardImpl = {
   effect: {
     id: CARD_ID,
     onBuy: (_state, player) => {
-      // Only triggers when this is the 3rd occupation played (including this card)
       if (player.occupationPlayed.length !== 3) return
 
       return {

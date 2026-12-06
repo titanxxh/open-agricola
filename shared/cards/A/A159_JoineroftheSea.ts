@@ -5,12 +5,6 @@ import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'A159_JoineroftheSea'
-/**
- * A159 Joiner of the Sea:
- * Each time another player uses Fishing or Reed Bank,
- * you can optionally give them 1 wood to get 2 food (Fishing) or 3 food (Reed Bank).
- * Players 4+.
- */
 const listener: CardListenerRegistration = {
   id: 'A159-joiner-of-the-sea-opponent-fishing-reed',
   cardIds: [CARD_ID],

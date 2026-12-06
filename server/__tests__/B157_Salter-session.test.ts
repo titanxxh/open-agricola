@@ -20,7 +20,6 @@ import * as audit02Payments from './_helpers/audit/ae-negative-02-payments'
 const CARD_ID = 'B157_Salter'
 const placeholder = ['__test_placeholder__']
 
-// 直接 mutate state（参考 A010_WoodenShed-session.test.ts:13-19 现有模式，不调 loadState）
 const setup = (options?: {
   resources?: Partial<{ sheep: number; boar: number; cattle: number; food: number }>
   pastures?: Array<{ id:string; size:number; tiles:{row:number;col:number}[]; stables:number; animalType:'sheep'|'boar'|'cattle'|null; animalCount:number }>
@@ -43,7 +42,6 @@ const setup = (options?: {
   player.stableAnimals = options?.stableAnimals ?? {}
   player.occupationPlayed.push(CARD_ID)
 
-  // CLAUDE.md Common Pitfall #3：显式 hand placeholder 避免随机 hand 影响判定
   for (const p of state.players) {
     p.minorHand = [...placeholder]
     p.occupationHand = [...placeholder]
@@ -169,7 +167,6 @@ describe('B157_Salter session', () => {
     expect(p.pastures[0].animalCount).toBe(0)
     expect(p.pastures[0].animalType).toBeNull()
     expect(p.stableAnimals['2-1']).toBeUndefined()
-    // futureMeeples: sheep×2 in rounds 4/5/6, cattle×1 in rounds 4..10
     const fms = resp.state.futureMeeples
     const sheepRounds = fms.filter((e) => e.resources.food === 2).map((e) => e.round).sort((a, b) => a - b)
     const cattleRounds = fms.filter((e) => e.resources.food === 1).map((e) => e.round).sort((a, b) => a - b)
@@ -282,15 +279,12 @@ describe('B157_Salter session', () => {
     const open = session.takeAnytimeAction(0, 'B157-salter-anytime')
     expect(open.ok).toBe(true)
     expect(open.interaction.stateId).toBe('wait')
-    // over-board commit: counts.sheep=99 > onBoard.sheep=2
     const bad = session.commitSelectionChoice(0, { resourceCounts: { sheep:99, boar:0, cattle:0 } })
     expect(bad.ok).toBe(false)
-    // pending envelope 仍保留（玩家可以再次提交）
     expect(bad.interaction.stateId).toBe('wait')
     if (bad.interaction.stateId === 'wait') {
       expect(bad.interaction.request.kind).toBe('resource-quantity-select')
     }
-    // 重试合法 counts → success
     const good = session.commitSelectionChoice(0, { resourceCounts: { sheep:2, boar:0, cattle:0 } })
     expect(good.ok).toBe(true)
     const p = good.state.players[0]!
@@ -304,7 +298,7 @@ describe('B157_Salter session', () => {
       pastures: [{ id:'p1',size:1,tiles:[{row:2,col:0}],stables:0,animalType:'sheep',animalCount:1 }],
       round: 13,
     })
-    const resp = session.takeAnytimeAction(0, 'B157-salter-anytime')  // single fast path
+    const resp = session.takeAnytimeAction(0, 'B157-salter-anytime')
     expect(resp.ok).toBe(true)
     const fms = resp.state.futureMeeples
     expect(fms.length).toBe(1)

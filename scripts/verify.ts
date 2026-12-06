@@ -31,7 +31,6 @@ const modes = ['focus', 'prepush', 'e2e'] as const
 const recordDirectory = 'output/verification'
 const git = (cwd: string, args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trimEnd()
 
-/** Includes staged, unstaged, untracked and deleted sources; records never hash themselves. */
 export function sourceFingerprint(cwd: string, options: { excludeFiles?: readonly string[] } = {}): string {
   const excludedFiles = new Set(options.excludeFiles)
   const hash = createHash('sha256')
@@ -91,8 +90,6 @@ export function verificationPlan(cwd: string, input: string[]): Plan {
       { name: 'lint', command: 'pnpm', args: ['run', 'lint'] },
     ] }
   }
-  // Preserve the existing pnpm verify [Playwright args] contract, including no arguments.
-  // A verify:parallel lane reuses its parent's build of the same sources (scripts/verify-lanes.ts checks the match).
   const hosted = process.env.VERIFY_HOSTED_FRONTEND_SOURCE ? ['exec', 'tsx', 'scripts/verify-lanes.ts', 'hosted-frontend'] : ['run', 'build:hosted-frontend']
   return { mode: 'e2e', requirementsPath: parsed.path, steps: [
     { name: 'hosted-frontend', command: 'pnpm', args: hosted },
@@ -124,8 +121,6 @@ export function runVerification(cwd: string, plan: Plan, run: RunCommand = runCo
       let environment: NodeJS.ProcessEnv | undefined
       if (browserRun && step.name === 'browser-tests') {
         if (process.env.PW_TEST_REPORTER) throw new Error('PW_TEST_REPORTER is already set; use the Playwright config or --reporter for user reporters')
-        // Playwright appends PW_TEST_REPORTER after the user's configured/CLI reporters.
-        // Missing or incompatible reporter support cannot pass the results check below.
         environment = { ...process.env,
           PW_TEST_REPORTER: fileURLToPath(new URL('./verification-reporter.ts', import.meta.url)),
           [reporterContextEnvironment]: browserRun.path,

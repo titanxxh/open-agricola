@@ -50,7 +50,7 @@ describe('B089_Groom session', () => {
     const session = setup({ houseType: 'stone' })
     const state = session.getState().state
     const player = state.players[0]!
-    player.resources.wood = 3 // enough for stable
+    player.resources.wood = 3
 
     const flow = session.withCtx(() => runCardEffectHook(state, player, 'B089_Groom', 'onRoundStart'))
     expect(flow).not.toBeNull()
@@ -70,8 +70,6 @@ describe('B089_Groom session', () => {
     player.resources.wood = 0
 
     const flow = session.withCtx(() => runCardEffectHook(state, player, 'B089_Groom', 'onRoundStart'))
-    // The reference does not block at trigger time — payability is checked when player
-    // chooses to act. Effect must still emit the leaf.
     expect(flow).not.toBeNull()
     expect(flow!.type).toBe('leaf')
     const leaf = flow as Extract<ActionFlow, { type: 'leaf' }>

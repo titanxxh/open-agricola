@@ -141,7 +141,6 @@ describe('collect.execute', () => {
     const ctx = makeCtx({ spaceId: 'nonexistent-space', resource: 'wood', amount: 1 })
     const result = collectAction.execute(ctx)
     expect(result.type).toBe('fail')
-    // ctx.space.resources.wood must NOT have been drained by the wrong space
     expect(ctx.space.resources.wood).toBe(5)
   })
 

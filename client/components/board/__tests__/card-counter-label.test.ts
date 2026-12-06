@@ -8,7 +8,6 @@ import { cardCounterLabel } from '../card-counter-label'
 
 installOfficialCardRegistry()
 
-/** Every counter key a card can publish: declared keys read 1 through a permissive counter map. */
 const publishedCounterKeys = (): Map<string, string[]> => {
   const keys = new Map<string, string[]>()
   const anyCounter = new Proxy({}, { get: (_target, key) => (typeof key === 'string' ? 1 : undefined) })

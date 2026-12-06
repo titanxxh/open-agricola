@@ -12,12 +12,6 @@ type FixtureOptions = {
   customCards?: CustomCardData[]
 }
 
-/**
- * Loads card implementations into one Session's registry, as the browser
- * Worker does for a Workshop Card Source module. The server itself never loads
- * Workshop code (ADR 0052); tests use this to drive engine paths with a card
- * that is not in the catalog. Load again into a Session restored from a snapshot.
- */
 export function loadTestCardImpls<T extends GameSession>(session: T, impls: Record<string, CardImpl>): T {
   session.withCtx(() => {
     const registry = requireActiveCardRegistry('loadTestCardImpls')
@@ -67,7 +61,6 @@ const fixedOptions = (options: InitialStateOptions = {}): InitialStateOptions =>
   return { playerCount: 2, ...options, ordinaryCardDeckSeed, parentSelectionSeed }
 }
 
-/** Runs the real constructor/setup lifecycle; never consumes an opening choice. */
 export function createOpeningSession({
   seed, options, customCards, expected,
 }: FixtureOptions & { seed: number | 'random'; expected: SessionFixtureExpectation }): GameSession {
@@ -84,7 +77,6 @@ export function createOpeningSession({
   }
 }
 
-/** Loads an explicit work scenario. Opening hooks belong in createOpeningSession tests. */
 export function createWorkSession({
   seed = 42, options, customCards, cardImpls, configure,
 }: FixtureOptions & { seed?: number; cardImpls?: Record<string, CardImpl>; configure?: (state: GameState) => void } = {}): GameSession {
@@ -106,7 +98,6 @@ export function createWorkSession({
   const session = new GameSession(state, customCards)
   try {
     if (cardImpls) loadTestCardImpls(session, cardImpls)
-    // The public loader rebuilds modifiers and clears cursors before validation.
     session.loadState(state)
     assert.equal(session.state.players.length, options?.playerCount ?? 2)
     assertSessionFixture(session, {

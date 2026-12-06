@@ -1,4 +1,3 @@
-// client/services/llm/__tests__/dispatcher.test.ts
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { generateCardArt, streamChat } from '../index'
 import type { LlmConfig } from '../types'
@@ -14,7 +13,6 @@ function makeFakeStream(chunks: string[]): ReadableStream<Uint8Array> {
 }
 
 function fakeOpenAISseChunks(text: string): string[] {
-  // Two SSE chunks: one delta with the text, then a [DONE].
   return [
     `data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\n\n`,
     `data: [DONE]\n\n`,

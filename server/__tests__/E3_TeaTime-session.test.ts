@@ -33,7 +33,6 @@ describe('E003_TeaTime session', () => {
     const state = session.getState().state
     const owner = state.players[0]!
 
-    // Simulate owner has occupied grain-utilization: place one of owner's workers there
     const grainSpace = state.actionSpaces.find((s) => s.id === 'grain-utilization')!
     const ownerWorker = owner.workers.find((w) => w.isActive)!
     grainSpace.takenBy = [{ playerId: owner.id, workerId: ownerWorker.id }]
@@ -54,7 +53,6 @@ describe('E003_TeaTime session', () => {
     const session = setup()
     const state = session.getState().state
     const owner = state.players[0]!
-    // Make sure another player's worker is on the space
     const grainSpace = state.actionSpaces.find((s) => s.id === 'grain-utilization')!
     const other = state.players[1]!
     const otherWorker = other.workers.find((w) => w.isActive)!
@@ -67,9 +65,7 @@ describe('E003_TeaTime session', () => {
 
     const after = session.getState().state
     const space = after.actionSpaces.find((s) => s.id === 'grain-utilization')!
-    // Opponent's worker should remain
     expect(space.takenBy.some((t) => t.playerId === state.players[1]!.id)).toBe(true)
-    // No extra worker returned to owner
     expect(workersAvailable(after, after.players[0]!)).toBe(workersBefore)
     expectCardRecalls(resp, [])
   })

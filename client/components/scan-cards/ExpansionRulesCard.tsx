@@ -4,10 +4,7 @@ import { publicAssetUrl } from '../../utils/public-asset-url'
 import { ScanText } from './ScanText'
 import { ScanPortrait } from './ScanFrame'
 
-// The parchment is toned by its luminance alone, so its own warm cast drops out and its grain lands on the
-// print's olive tan.
 const OLIVE_TAN = '0.4032 0.7916 0.1537 0 -0.1762  0.4111 0.8071 0.1567 0 -0.2434  0.4941 0.97 0.1884 0 -0.6125  0 0 0 1 0'
-// The print pales towards its cut edge over about 6 face px; a blurred stroke on the card outline gives that falloff.
 const RIM = { color: '#fbf6e4', width: 4, blur: 2.3 }
 
 export function ExpansionRulesCard({ card, locale }: { card: ScanExpansionRulesCard; locale: Locale }) {

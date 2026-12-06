@@ -3,16 +3,11 @@ import { readFileSync } from 'node:fs'
 import { build, type Plugin } from 'vite'
 
 type OpaqueWorkerEntry = {
-  /** Plugin and dev-route name; the dev route is `/@<name>.js`. */
   name: string
-  /** Host module whose `new URL(...)` expression names the Worker. */
   host: string
   entry: string
-  /** Asset file name emitted for production builds. */
   fileName: string
-  /** HMR event that tells the host to drop its cached bundle. */
   event: string
-  /** File name of this Worker in a prerelease prepared-workers directory. */
   prepared: string
 }
 
@@ -80,11 +75,6 @@ function opaqueWorkerPlugin(spec: OpaqueWorkerEntry, preparedDirectory?: string)
   }
 }
 
-/**
- * Blob Workers in opaque frames cannot fetch an ESM graph, including in Vite dev.
- * A prerelease build may pass the directory where an earlier process emitted
- * these same Worker assets (`scripts/prerelease/prepare-frontend-worker.mjs`).
- */
 export function browserCardTestsPlugin(preparedDirectory?: string): Plugin[] {
   return OPAQUE_WORKER_ENTRIES.map(spec => opaqueWorkerPlugin(spec, preparedDirectory))
 }

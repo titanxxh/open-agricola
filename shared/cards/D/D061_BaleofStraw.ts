@@ -9,8 +9,6 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   onStartHarvest: (_state, player) => {
-
-    // Count grain fields (fields with grain crop planted)
     const grainFieldCount = getLogicalFields(player).filter(
       (field) => field.stacks.some((stack) => stack.kind === 'grain'),
     ).length

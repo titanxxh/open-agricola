@@ -77,7 +77,6 @@ async function authFetch(path: string, body: Record<string, unknown>, retries = 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       })
-      // An unavailable server answers with a JSON code (Caddy's `server_unavailable`); the probe switches the app over.
       if (isServerUnavailableStatus(resp.status)) void checkServerAvailability()
       return await resp.json()
     } catch (err) {
@@ -128,8 +127,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setState({ user: null, loading: false })
       }
     } catch {
-      // A failed check is not a signed-out answer: while the server is unavailable the session stays as it was and the
-      // router shows the maintenance page; the check repeats when the server answers again.
       const availability = await checkServerAvailability()
       setState(previous => ({ user: availability === 'unavailable' ? previous.user : null, loading: false }))
     }
@@ -137,7 +134,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => onServerRecovered(() => { void refreshSessionFn() }), [refreshSessionFn])
 
-  // Check existing session on mount
   useEffect(() => {
     const devUser = devShortcutUserFromLocation()
     if (devUser) {
@@ -177,7 +173,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return await resp.json()
   }, [])
 
-  // No retry: a lost response could otherwise send a second email or replay a consumed link.
   const requestPasswordResetFn = useCallback(async (identifier: string): Promise<AuthResultMessage> => {
     const resp = await browserApiFetch(`${API_BASE}/api/auth/password-reset/request`, {
       method: 'POST',
@@ -226,8 +221,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (resp.status === 401) {
       const devUser = devShortcutUserFromLocation()
       setState((previous) => {
-        // Dev identities have no cookie session. Keep their object stable so
-        // user-dependent lobby effects do not issue another request on every 401.
         if (devUser && previous.user?.id === devUser.id && !previous.loading) return previous
         return { user: devUser, loading: false }
       })

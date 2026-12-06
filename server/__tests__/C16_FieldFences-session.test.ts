@@ -39,15 +39,9 @@ const setup = (opts: { wood: number; withField?: boolean; food?: number }) => {
 }
 
 const playC16 = (session: GameSession): void => {
-  // meeting-place: SEQ(set-first-player, optional minor-improvement)
   let resp = session.takeAction(0, 'meeting-place')
   expect(resp.ok).toBe(true)
 
-  // Drive the prompt chain until we land on the fencing farm-select prompt
-  // (interaction.stateId === 'wait'). Along the way we:
-  //   - accept any optional-action wrapper ("action-…" / "accept")
-  //   - pick C16 from the minor-improvement options
-  //   - accept C16's own SEQ-optional wrapper before the fencing leaf
   let safety = 0
   while (resp.interaction.stateId === 'wait' && safety < 12) {
     safety += 1
@@ -58,7 +52,6 @@ const playC16 = (session: GameSession): void => {
       resp = session.resolveChoice(0, cardOption)
       continue
     }
-    // Accept any non-skip prompt (optional accept etc.). __skip__ is decline.
     const acceptOption = opts.find((v) => v !== '__skip__')
     if (acceptOption) {
       resp = session.resolveChoice(0, acceptOption)
@@ -77,16 +70,10 @@ describe('C16 FieldFences session', () => {
     const player = state.players[0]!
     expect(player.minorPlayed).toContain(CARD_ID)
     expect(player.resources.food).toBe(0)
-    // After buying C16, the engine should be waiting on the fencing
-    // farm-select prompt (or an accept/decline wrapper around it).
     expect(session.getState().interaction.stateId).toBe('wait')
   })
 
   it('field-adjacent edges are free of wood; non-adjacent edges still cost wood', () => {
-    // field at (0,1) → its edges: H-0-1, H-1-1, V-0-1, V-0-2
-    // We fence tile (0,0): edges H-0-0, H-1-0, V-0-0, V-0-1
-    // Overlap with field-adjacent set = { V-0-1 } → discount 1
-    // Total fences = 4, payable = 4 - 1 = 3 wood
     const session = setup({ wood: 3, withField: true })
     playC16(session)
 
@@ -98,14 +85,12 @@ describe('C16 FieldFences session', () => {
 
     const player = resp.state.players[0]!
     expect(getFenceCount(player)).toBe(4)
-    expect(player.resources.wood).toBe(0) // 3 - 3 paid = 0
+    expect(player.resources.wood).toBe(0)
     expect(player.pastures).toHaveLength(1)
     expect(readCardResourceStats(player, CARD_ID)?.saved).toEqual({ wood: 1 })
   })
 
   it('without C16 the same selection costs full 4 wood (no discount)', () => {
-    // No card → control: no discount, need 4 wood for 4 fences.
-    // Use takeAction('fencing') directly so we exercise the same edges.
     const session = setup({ wood: 4, withField: true, food: 0 })
     const state = session.getState().state
     const player = state.players[0]!
@@ -126,12 +111,6 @@ describe('C16 FieldFences session', () => {
   })
 
   it('three field-adjacent + one non-adjacent: pays 1 wood for non-adjacent only', () => {
-    // Fields at (0,0), (0,2), (1,1); enclose tile (0,1).
-    // Edges of (0,1): H-0-1 (top, NO field neighbour, top of board not a field),
-    //                 H-1-1 (shared with field (1,1) — discount),
-    //                 V-0-1 (shared with field (0,0) — discount),
-    //                 V-0-2 (shared with field (0,2) — discount).
-    // → 3 free + 1 paid = 1 wood total.
     const session = setup({ wood: 1, withField: true })
     const state = session.getState().state
     const player = state.players[0]!
@@ -155,8 +134,6 @@ describe('C16 FieldFences session', () => {
   })
 
   it('after C16 fencing completes, the field-adjacent discount is no longer active', () => {
-    // Run C16, complete fencing, then take a regular fencing action and
-    // confirm the discount no longer applies.
     const session = setup({ wood: 5, withField: true })
     playC16(session)
 
@@ -165,15 +142,12 @@ describe('C16 FieldFences session', () => {
       palisadeEdges: [],
     })
     expect(resp.ok).toBe(true)
-    // Used 3 wood (4 - 1 field-adjacent), 5 - 3 = 2 left
     expect(resp.state.players[0]!.resources.wood).toBe(2)
 
-    // Walk past any switch / done pendings until back to 'none'
     while (resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'confirm-player-switch') {
       resp = confirmPlayerSwitch(session)
     }
 
-    // Now ensure flag cleared by inspecting cardState
     const after = session.getState().state.players[0]!
     const flag = after.cardStates?.[CARD_ID]?.extraData?.c16Active
     expect(flag).toBeFalsy()

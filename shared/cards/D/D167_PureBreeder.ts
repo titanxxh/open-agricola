@@ -16,7 +16,7 @@ const cardImpl = {
   id: CARD_ID,
   onBuy: () => gainLeaf(CARD_ID, { wood: 1 }),
   onAfterRoundEnd: (state, player) => {
-    if (harvestRounds.includes(state.round)) return // harvest round — skip
+    if (harvestRounds.includes(state.round)) return
     const children: ActionFlow[] = BREEDABLE
       .filter((t) => canBreedAnimals(state, player, { sourceCard: CARD_ID, animalTypes: [t] })
         && canAccommodateAllAnimals(state, player, [t]))

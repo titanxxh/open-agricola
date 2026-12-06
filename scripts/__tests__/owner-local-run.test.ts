@@ -27,7 +27,6 @@ function inputs(channel: 'stable' | 'prerelease'): Inputs {
     policyFiles: { 'scripts/ci/owner-local-run.ts': '1'.repeat(64) }, servicePorts: { postgres: 41001, objects: 41002 }, retries: 1, testWorkers: 6, publicAssets: assets, profile: false, browserJobs: 2, ownerHome: '/home/owner', lanes: 3, cpuBudget: 20, imageCache: join(output, 'images') }
 }
 
-/** A fake daemon's answers: every image resolves to the digest it names, or to a fixed digest of its tag. */
 const imageDigest = (image: string) => /@(sha256:[0-9a-f]{64})$/.exec(image)?.[1] ?? `sha256:${sha256(image)}`
 function fakeDockerOutput(command: string, args: string[], phase: string, io?: { stdout?: string }): string {
   if (command === 'docker' && args[0] === 'image' && args[1] === 'inspect') return `["${args.at(-1)!.replace(/[:@].*$/, '')}@${imageDigest(args.at(-1)!)}"]\n`
@@ -39,7 +38,6 @@ function fakeDockerOutput(command: string, args: string[], phase: string, io?: {
   return `log ${phase}\n`
 }
 
-/** Records every call; each candidate command writes its log and exits with the configured code. */
 function fakeRunner(value: Inputs, { exit = {} as Record<string, number>, changed = [] as string[], startFails = false } = {}) {
   const calls: string[] = [], running = { now: 0, max: 0 }
   const runner: Runner = {
@@ -124,7 +122,6 @@ describe('owner-local CPU budget scheduling', () => {
     const { events, peak } = await trace(['fast', 'slow', 'a', 'b', 'c', 'd', 'e'], 20, item => costs[item])
     expect(events.slice(0, 4)).toEqual(['+fast', '-fast', '+slow', '-slow'])
     expect(peak).toBeLessThanOrEqual(20)
-    // a and b fill 16, then the small d and e fit before c, which waits for a lane budget.
     expect(events.slice(4, 8)).toEqual(['+a', '+b', '+d', '+e'])
   })
 
@@ -175,32 +172,25 @@ describe('isolated owner-local run', () => {
     if ('failed' in result) throw new Error(result.failed.join('; '))
     const isolation = fake.calls.filter(call => call.startsWith('isolation')).map(call => call.split(' ')[1])
     expect(isolation).toEqual(['start', 'stop', 'cleanup'])
-    // Sources are verified only after the stop, for every task copy.
     const stopAt = fake.calls.findIndex(call => call.startsWith('isolation stop'))
     expect(fake.calls.slice(stopAt).filter(call => call.startsWith('verify')).length).toBe(FULL_TASK_IDS.length)
     expect(fake.calls.slice(0, stopAt).some(call => call.startsWith('verify'))).toBe(false)
-    // Every image comes first, before the smoke and any candidate code: the smoke's pinned image, then the images
-    // tasks start themselves, pulled by the trusted Docker CLI so a registry stall can retry, and saved to the cache.
     const phases = fake.calls.filter(call => call.startsWith('candidate ')).map(call => call.split(' ')[1])
     expect(phases.slice(phases.indexOf('smoke'), phases.indexOf('smoke') + 2)).toEqual(['smoke', `install-${TASK_ORDER[0]}`])
     expect(phases.slice(0, phases.indexOf('smoke'))).toEqual([isolationSmokeImage(), ...TASK_FIXTURE_IMAGES.map(({ image }) => image)].flatMap((_, index) => [`image-${index + 1}`, `image-${index + 1}-digest`, `image-${index + 1}-save`]))
     for (const [index, image] of [isolationSmokeImage(), ...TASK_FIXTURE_IMAGES.map(({ image }) => image)].entries()) expect(fake.calls.find(call => call.startsWith(`candidate image-${index + 1} `))).toContain(` docker pull --quiet ${image} `)
     expect(fake.calls.some(call => call.startsWith('candidate services ') && call.includes('scripts/local-services.mjs --test'))).toBe(true)
-    // The ACL fixture is built before the services, and both before every task.
     const prepared = ['browsers', 'acl-fixture-image', 'services'].map(phase => phases.indexOf(phase))
     expect(prepared.every((index, i) => index > (prepared[i - 1] ?? -1))).toBe(true)
     expect(prepared.at(-1)).toBeLessThan(phases.findIndex(phase => phase.startsWith('task-')))
-    // Every candidate command, preparation included, uses the run's own service ports.
     const candidateCalls = fake.calls.filter(call => call.startsWith('candidate '))
     expect(candidateCalls.every(call => call.includes(`"LOCAL_POSTGRES_PORT":"41001","LOCAL_S3_PORT":"41002","LOCAL_POSTGRES_ARGS":"${HARNESS_POSTGRES_ARGS}","TMPDIR":"/home/oa-candidate/tmp","PUBLIC_ASSET_VALIDATION_DIR":"/home/oa-candidate/public-assets","E2E_PUBLIC_ASSET_DIR":"/home/oa-candidate/public-assets","VITEST_MAX_WORKERS":"6"`) && call.includes(' PrivateTmp=yes,InaccessiblePaths=/home/owner'))).toBe(true)
-    // The browser wave starts only after every CPU-bound task finished.
     const taskStarts = candidateCalls.filter(call => call.startsWith('candidate task-')).map(call => call.split(' ')[1].replace(/^task-|-\d+$/g, ''))
     expect(taskStarts.slice(0, taskStarts.findIndex(task => task.startsWith('chromium')))).toEqual(['fast', 'fast', 'slow'])
     expect(taskStarts.findIndex(task => task.startsWith('chromium'))).toBeGreaterThan(taskStarts.lastIndexOf('fast'))
     const receipt = JSON.parse(readFileSync(result.receipt, 'utf8'))
     expect(receipt.tasks.map((task: { id: string }) => task.id)).toEqual([...FULL_TASK_IDS])
     expect(receipt.tasks.flatMap((task: { commands: unknown[] }) => task.commands).every((command: { exitCode: number }) => command.exitCode === 0)).toBe(true)
-    // Recorded commands keep their canonical spelling; only execution uses the trusted toolchain paths.
     expect(receipt.tasks.find((task: { id: string }) => task.id === 'fast').commands[0]).toEqual({ command: 'node', args: ['scripts/local-services.mjs', '--test'], exitCode: 0, logSha256: sha256('log task-fast-0\n') })
     expect(fake.calls.some(call => call.startsWith('candidate task-fast-0 /home/oa-candidate/work/fast /opt/oa-owner-local/node/bin/node scripts/local-services.mjs'))).toBe(true)
     expect(receipt).toMatchObject({ repository: 'titanxxh/open-agricola', repositoryId: 123, testedSha: sha, candidateSha: sha,
@@ -270,7 +260,6 @@ describe('isolated owner-local run', () => {
     expect(failed.calls.filter(call => call.startsWith('candidate smoke ')).length).toBe(1)
     expect(slept).toEqual([5_000])
     expect(isolationSmokeImage()).toMatch(/^postgres:[\w.-]+@sha256:[0-9a-f]{64}$/)
-    // Fixture images stay the ones their tasks start; the ACL fixture builds on the isolation test's pinned Ubuntu.
     for (const { image, file } of TASK_FIXTURE_IMAGES) expect(readFileSync(resolve(import.meta.dirname, '../..', file), 'utf8'), file).toContain(`'${image}'`)
     expect(aclFixtureBuild()).toContain(`'FROM ${TASK_FIXTURE_IMAGES[0].image}'`)
     expect(aclFixtureBuild()).toContain(`docker build --quiet -t ${ACL_FIXTURE_IMAGE} -`)

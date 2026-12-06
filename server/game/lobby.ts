@@ -37,7 +37,7 @@ export function createLobby(deps: {
     registry.delete(room.id)
     registry.clearActivity(room.id)
     for (const ws of connections) {
-      try { ws.close() } catch { /* transport already closed */ }
+      try { ws.close() } catch {}
     }
   }
   return {
@@ -58,9 +58,6 @@ export function createLobby(deps: {
       })
     },
     async endRoomsUsingCard(cardDbId) {
-      // Admin kill switch (#641): terminate every running game that embeds
-      // the card. Dev rooms are not spared — the whole point is that the
-      // card's code must stop executing.
       const endedRoomIds: string[] = []
       for (const room of [...registry.iter()]) {
         if (!room.customCardDbIds?.includes(cardDbId)) continue

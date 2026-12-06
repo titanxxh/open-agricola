@@ -1,5 +1,3 @@
-// No test here imports it any more; the owner repository's tests import it from their producer checkout (#1978).
-// Public policy documents and journal hashes from the original #1662 provisioning.
 export const provisionedObjectPolicies = {
   "app": {
     "sha256": "4604766016eed7c3a6ee7323d2d663f8ca78894047e5f2fceb1553d3309b6113",

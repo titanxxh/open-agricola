@@ -33,11 +33,6 @@ import { addCardResourceGained, recordActionCostAttribution } from '../../cards/
 import { findMatureFutureStableEntry, getAvailableStableSupplyCount } from '../../domain/supply-tokens'
 import { getPastureSize } from '../../domain/pasture'
 
-// `actionContext.farmHand === true` is the generic gate set by the
-// Farm-Expansion stables leaf wrapper to allow special card stables (e.g. B85
-// FarmHand). Other "build a stable" effects (E148 / A089 / C94) leave it unset,
-// so no special stable is offered there. The `farmHand` payload/protocol field
-// names are kept for client compatibility.
 const isSpecialStableEntry = (actionContext?: Record<string, unknown>): boolean =>
   actionContext?.farmHand === true
 
@@ -52,14 +47,6 @@ const readSpecialStablePayload = (
   return { row: farmHand.row, col: farmHand.col }
 }
 
-/**
- * Construct a minimal GameState wrapping a single player. Used by
- * buildStable's PaymentSolver.canAfford call where the function signature
- * doesn't carry GameState. Safe ONLY for simple-cost (non-ComplexCost)
- * affordability checks — those route through canPayResources which only
- * reads player.resources. Do not pass to ComplexCost paths or hook-firing
- * code paths.
- */
 const buildSingletonState = (player: PlayerState): GameState =>
   ({ ...({} as GameState), players: [player] })
 
@@ -163,9 +150,6 @@ const resolveStableTotalCost = (
   )
 }
 
-/**
- * Resolve payload-aware stable costs while retaining their per-unit structure.
- */
 type StableCostResolution = {
   baseCost: Partial<Resource>
   finalCost: Partial<Resource>
@@ -182,9 +166,6 @@ const resolveStableTotalCostWithDiscount = (
   const baseCost = resolveStableTotalCost(actionContext, totalUnits)
   const unitCost = resolveStableTotalCost(actionContext, 1)
   if (!baseCost || !unitCost) return null
-  // Recompute the complete contribution with the selected quantity. Generic
-  // ctx.costs was queried before that quantity existed and must not also
-  // become a per-unit delta in the same payment plan.
   const adjustments = collectFarmChoiceCostAdjustments(requireActionHookRegistry(context.actionHooks), state, player, 'stables', {
     ...context.params,
     stableCount: totalUnits,
@@ -222,13 +203,6 @@ const buildStableFarmSelection = (
   const reserve = getAvailableStableSupplyCount(state, player, readFutureStableId(actionContext))
   const selectionMax = typeof max === 'number' ? Math.min(max, reserve) : reserve
   const idx = state.players.indexOf(player)
-  // Affordability must use the count-dependent TOTAL cost, which the farmyard's
-  // per-unit `costOverride` scan cannot express when a discount is non-uniform
-  // (e.g. C88 only cheapens the 3rd/4th card-facing stable). Probe each build
-  // count 1..reserve through `resolveStableTotalCostWithDiscount` — the same
-  // total used at settlement — and take the largest count the player can pay.
-  // Total cost is monotonic in count (each extra stable adds ≥1 wood), so the
-  // first unaffordable count terminates the scan.
   let affordableMax = 0
   for (let count = 1; count <= selectionMax; count += 1) {
     const resolution = resolveStableTotalCostWithDiscount(context, count)
@@ -243,9 +217,6 @@ const buildStableFarmSelection = (
     max: selectionMax,
   })
   if (farm.farmType !== 'stable') return farm
-  // Replace the farmyard's per-unit affordability cap with our count-aware one.
-  // `affordableMax` already folds in supply reserve and `actionContext.max`
-  // (its scan bound is `selectionMax`); geometry bounds it via selectable tiles.
   farm.maxSelections = Math.min(farm.selectableTiles.length, affordableMax)
   const farmHandPositions = isSpecialStableEntry(actionContext)
     ? collectSpecialStablePositions(state, player).map((c) => c.position)
@@ -435,7 +406,6 @@ export const stablesAction: ActionDefinition = {
       }
     }
 
-    // Second call: payment combo selected after multi-combo prompt.
     if (choice.startsWith('pay:stable:')) {
       const farmPayload = ctx.actionContext?.farmPayload as
         | { stables?: FarmTilePosition[]; farmHand?: FarmTilePosition }
@@ -448,7 +418,6 @@ export const stablesAction: ActionDefinition = {
       return finalizeStables(ctx, stables, choice, farmHand)
     }
 
-    // First call: client submitted stable geometry alongside `confirm`.
     if (payload && choice === 'confirm') {
       const stables = (payload as { stables?: FarmTilePosition[] }).stables ?? []
       const farmHand = readSpecialStablePayload(

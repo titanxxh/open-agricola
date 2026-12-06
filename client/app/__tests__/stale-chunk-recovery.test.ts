@@ -53,7 +53,6 @@ describe('stale chunk recovery', () => {
     expect(cancelled.defaultPrevented).toBe(false)
     expect(reload).not.toHaveBeenCalled()
 
-    // A page restored from the back/forward cache recovers again.
     listeners.get('pageshow')?.(new Event('pageshow'))
     const stale = new Event('vite:preloadError', { cancelable: true })
     listeners.get('vite:preloadError')?.(stale)

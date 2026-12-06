@@ -10,19 +10,6 @@ import { writeCardInfobox, initCardState } from '../helpers/card-state'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C148_MudWallower'
-/**
- * C148 Mud Wallower:
- * Every fourth time you use an accumulation space, you get 1 PIG, held by this card.
- *
- * Rule: Tracks a counter and held pig count. Each use of an accumulation space
- * increments the counter before the space is collected. At 4, gains 1 pig and resets.
- * The card acts as an animal holder zone for pigs.
- *
- * Implementation:
- * - onBuy: initialize counter to 0, held to 0
- * - before an accumulation space is collected: increment counter, if >=4 gain pig
- * - onComputeAnimalZones: provide pig holder zone with capacity = held count
- */
 
 const isAccumulationSpace = (context: CardListenerContext): boolean => {
   if (!context.space) return false
@@ -78,18 +65,6 @@ const beforeAccumulationSpaceListener: CardListenerRegistration = {
   },
 }
 
-/**
- * Sync C148.held downward when fewer pigs remain on the card than the
- * permanent capacity. The reference semantic: `decreaseRoom` — each pig that moves
- * off the card permanently reduces capacity; pigs returning later (e.g.
- * via breeding) do NOT restore it.
- *
- * Zone-based formula: pigsInC148 = boar − pasture_boars − house_boars − stable_boars.
- * Mathematically equivalent to the legacy `min(held, total_boars)` approximation
- * on pay / exchange / place-farmer paths (those paths reduce total_boars
- * without redistributing zones, so the subtraction reduces by the same amount).
- * Correct on the reorg path where zones change but total_boars does not.
- */
 const computePigsInC148 = (player: PlayerState): number => {
   const pastureBoars = player.pastures
     .reduce((sum, p) => sum + getPastureAnimalCounts(p).boar, 0)
@@ -176,11 +151,6 @@ const cardImpl = {
       capacityLossOnPayment: true,
     })
   },
-  /**
-   * The reference `Cards/C/the reference::getInvalidAnimals` returns []:
-   * the held counter manages capacity; zone constraint is PIG-only via
-   * onPlayerComputeDropZones. Mirror the reference exactly.
-   */
   getInvalidAnimals: () => [],
 },
   reaches: [] as readonly string[],

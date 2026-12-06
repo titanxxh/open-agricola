@@ -8,8 +8,6 @@ const B104 = 'B104_SheepWalker'
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 
-// Issue #1118: native two-player Session coverage for payment, pending,
-// batch limits and undo. Prefill is a draft, never placed-animal credit.
 const setup = (placed = 1, played = true) => {
   const session = createWorkSession({ seed: 1118, configure: state => {
     state.round = 5

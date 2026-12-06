@@ -3,7 +3,6 @@ import { GameSession, type SessionResponse } from '../game/authoritative-session
 import { createWorkSession as createFixtureWorkSession } from './_helpers/session-fixtures'
 import { withManualReactionOrder } from './_helpers/trigger-select'
 
-// These scenarios choose every reaction order themselves (#2039: auto-resolve off).
 const createWorkSession = (options: Parameters<typeof createFixtureWorkSession>[0] = {}) =>
   createFixtureWorkSession(withManualReactionOrder(options))
 import { requireActiveCardRegistry } from '../../shared/cards/active-registry'
@@ -242,7 +241,6 @@ describe('simultaneous immediate family-growth sources', () => {
     expect(options(response).find(option => option.value === '__pass__')?.disabled).toBe(true)
     const selected = options(response).find(option => option.sourceCard === first)
     expect(selected, JSON.stringify(response.interaction)).toBeDefined()
-    // The second source is then the last mandatory one and runs without asking.
     response = choose(session, response, selected!.value)
     expect(response.state.players[0]!.resources).toMatchObject({ food: 2, fuel: 1 })
     expect(response.state.players[0]!.cardStates.M089_BirthingHouse?.counters?.bonusVp).toBe(1)

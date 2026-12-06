@@ -4,7 +4,6 @@ import { computeAnimalZones, readAnimalCountsForZoneAssignment } from './animal-
 import { getFarmyardTileKeySet, positionKey } from './farmyard-geometry'
 import { getPastureAnimalCounts } from './pasture'
 
-/** Pastures retain aggregate occupancy; coordinate holders count their real farm space once. */
 export const countAnimalOccupiedFarmyardSpaces = (player: PlayerState, state: GameState, animal: AnimalKey): number => {
   const pastureTiles = new Set(player.pastures.flatMap(pasture => pasture.tiles.map(positionKey)))
   const pastureCount = player.pastures.reduce((sum, pasture) => sum + (

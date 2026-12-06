@@ -34,7 +34,6 @@ describe('official card display numbers', () => {
     expect(officialCardDeck('C057_Crudite')).toBe('C')
     expect(officialCardDeck('Major_Moor_CeramicsStall')).toBe('M')
     expect(officialCardDeck('Major_Well')).toBeUndefined()
-    // Classic faces print the deck in their number and carry no revised deck badge.
     expect(officialCardDeck('CE203_Shepherd')).toBeUndefined()
   })
 })

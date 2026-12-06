@@ -304,7 +304,6 @@ describe('D014 Hammer Crusher provisional continuation', () => {
       expect(response.interaction.stateId === 'wait' ? response.interaction.sourceCard : undefined).toBe('D128_BuildingTycoon')
 
       const input = rehydrateState(JSON.parse(JSON.stringify(serializeSessionSnapshot(original.state, original))))
-      // The saved game and its genuine continuation checkpoints contain the reported upper-room pet.
       input.state.players[0]!.houseAnimals = { '1-0': 'sheep' }
       const scopes = input.sessionCursor?.provisionalContinuationScopes
       expect(scopes?.length).toBeGreaterThan(0)

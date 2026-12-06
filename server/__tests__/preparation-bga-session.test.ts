@@ -15,9 +15,6 @@ const NEW_PURCHASE = 'B070_NewPurchase'
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 
-// #1145: a new two-player work fixture advances round 6 through real placements.
-// Quarry reactions, purchases and subsequent preparation windows are observed
-// through GameSession responses, including the authoritative event history.
 const prepare = (configure: (state: GameState) => void): GameSession => {
   const session = createWorkSession({
     seed: 4242,

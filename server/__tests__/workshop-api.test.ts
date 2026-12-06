@@ -1,10 +1,5 @@
 import { seedResourceCatalog } from './_helpers/objects'
 import { WORKSHOP_CARDS_UNAVAILABLE } from '../game/game-setup-options'
-/**
- * Workshop API integration tests.
- * Tests card CRUD, like toggle, and comment operations
- * by calling the handler functions with mock req/res objects.
- */
 import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from 'vitest'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { EventEmitter } from 'node:events'
@@ -38,15 +33,12 @@ const testedCandidate = <T extends { sourceCode: string }>(candidate: T) => {
   } } satisfies WorkshopAbilityTestingContract }
 }
 
-// ── Mock DB ──────────────────────────────────────────────────────────────────
-
 const db = await createTestDatabase()
 await seedResourceCatalog(db, ['private.png', 'published.png', 'unpublished.png'])
 afterAll(async () => { await db.close() })
 
 vi.mock('../db.ts', () => ({ getDb: () => db, cleanExpiredSessions: () => {} }))
 
-// Seed user and session
 const NOW = Date.now()
 ;(await db.prepare('INSERT INTO users (id, username, display_name, password_hash, created_at, last_login_at) VALUES (?,?,?,?,?,?)').run('u1', 'alice', 'Alice', 'hash', NOW, null))
 ;(await db.prepare('INSERT INTO sessions (token, user_id, expires_at, created_at, auth_policy_version) VALUES (?,?,?,?, 2)').run('tok-alice', 'u1', NOW + 86400000, NOW))
@@ -69,8 +61,6 @@ vi.mock('../auth.ts', async () => {
     },
   }
 })
-
-// ── HTTP helpers ─────────────────────────────────────────────────────────────
 
 function mockReq(method: string, url: string, body: unknown = null, token?: string): IncomingMessage {
   const bodyStr = body ? JSON.stringify(body) : ''
@@ -113,9 +103,6 @@ function mockRes(): ServerResponse & { statusCode: number; body: string } {
   } as unknown as ServerResponse & { statusCode: number; body: string }
 }
 
-// ── Tests ─────────────────────────────────────────────────────────────────────
-
-// Imported lazily after mocks are set up
 let handleWorkshopRoute: (req: IncomingMessage, res: ServerResponse, classicEditionEnabled?: boolean) => Promise<boolean>
 const reviewProvider = vi.fn(async () => ({
   reviewDecision: 'APPROVED',
@@ -307,8 +294,6 @@ it('requires a project GitHub identity instead of falling back to anonymous meta
   vi.stubEnv('WORKSHOP_REVIEW_GITHUB_PRIVATE_KEY', '')
   const upstream = vi.fn<typeof fetch>()
   vi.stubGlobal('fetch', upstream)
-  // The App client is memoized for the process once its credentials exist; load a fresh module so an
-  // App built by another test in this file cannot stand in for the missing identity.
   vi.resetModules()
   const fresh = await import('../workshop.ts')
   try {
@@ -1371,7 +1356,6 @@ export const CUSTOM_PinnedPublic = defineMinorCard({
           desc: ['unpublished text'],
         },
       }
-      // live cards cannot be edited (#638): the projection stays immutable
       const blockedRes = mockRes()
       await handleWorkshopRoute(mockReq('PUT', `/api/workshop/cards/${cardDbId}/draft`, {
         baseRevision: workspace.revision,
@@ -1389,14 +1373,12 @@ export const CUSTOM_PinnedPublic = defineMinorCard({
       expect(publicListRes.body).not.toContain('generation-time subject')
       expect(publicListRes.body).not.toContain('Unpublished change')
 
-      // Another user can no longer run a live card in their own sandbox (ADR 0052).
       const foreignSandboxRes = mockRes()
       await handleWorkshopRoute(mockReq('POST', '/api/workshop/sandbox', {
         workshop_card_ids: [cardDbId],
       }, 'tok-bob'), foreignSandboxRes)
       expect(foreignSandboxRes.statusCode).toBe(400)
 
-      // taking the card offline unlocks editing; the fork voids the approval
       await handleWorkshopRoute(mockReq('POST', `/api/workshop/cards/${cardDbId}/unpublish`, {
         baseRevision: workspace.revision,
       }, 'tok-alice'), mockRes())
@@ -1508,7 +1490,6 @@ export const CUSTOM_PinnedPublic = defineMinorCard({
     })
 
     it('returns default sandbox settings when none saved', async () => {
-      // Other sandbox tests save Alice's settings, so read as a user who never saved any.
       await db.prepare('INSERT INTO users (id, username, display_name, password_hash, created_at, last_login_at) VALUES (?,?,?,?,?,?)').run('u-sandbox-default', 'sandbox_default', 'Sandbox Default', 'hash', NOW, null)
       await db.prepare('INSERT INTO sessions (token, user_id, expires_at, created_at, auth_policy_version) VALUES (?,?,?,?, 2)').run('tok-sandbox-default', 'u-sandbox-default', NOW + 86400000, NOW)
       const req = mockReq('GET', '/api/workshop/sandbox', null, 'tok-sandbox-default')

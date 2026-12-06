@@ -1,20 +1,3 @@
-/**
- * Markup for scan-card text, transcribed from the printed originals.
- *
- *   blank line         paragraph
- *   `\n`               line break inside a paragraph
- *   `*i*`              italic; there is no bold, numerals keep the body weight
- *   `{sc}…{/sc}`       small caps; capitals inside stay full size
- *   `[icon:name]`      glyph printed inline
- *
- * A paragraph may start with `{small}`, `{left}`, or `{pile}` (a vertical
- * stack of its lines, so two piles sit side by side). Or it is a diagram:
- * `{art:PATH|WIDTH}` on its own, or `{row:PATH|WIDTH}text` with the text to
- * the diagram's right. WIDTH is in card pixels (the card is 235 wide).
- * `|top` keeps the text at the top of a tall picture. `|mid` centers a
- * leading arrow on the picture and starts the text level with it.
- */
-
 export type ScanInline =
   | { readonly kind: 'text'; readonly text: string; readonly italic: boolean; readonly smallCaps: boolean }
   | { readonly kind: 'icon'; readonly name: string }
@@ -35,11 +18,6 @@ export type ScanBlock =
   | { readonly kind: 'art'; readonly src: string; readonly width: number }
   | { readonly kind: 'row'; readonly src: string; readonly width: number; readonly top: boolean; readonly mid: boolean; readonly inline: readonly ScanInline[] }
 
-/**
- * Icons scan text prints inline, each with the word plain text reads for it:
- * the A–E resource icons, plus the person, llama, fairy, dog, and forest-tree
- * tokens that no A–E card prints.
- */
 export const SCAN_TEXT_ICONS: Readonly<Record<string, string>> = {
   wood: 'wood', clay: 'clay', reed: 'reed', stone: 'stone', grain: 'grain', vegetable: 'vegetable', food: 'food',
   sheep: 'sheep', boar: 'boar', cattle: 'cattle', horse: 'horse', llama: 'llama', fairy: 'fairy', person: 'person',
@@ -48,7 +26,6 @@ export const SCAN_TEXT_ICONS: Readonly<Record<string, string>> = {
   dog: 'dog', 'tree-small': 'tree',
 }
 
-/** The line forest events print under their rules when they go back into the deck. */
 export const SCAN_RESHUFFLE_LINE = '{sc}Shuffle this card back into the deck.{/sc}'
 
 const INLINE = /\*|\{sc\}|\{\/sc\}|\[icon:([a-z0-9-]+)\]|\{art:([^|}]+)\|(\d+)\|end\}|\n/g
@@ -108,7 +85,6 @@ const plainInline = (inline: readonly ScanInline[]): string =>
     ? (part.smallCaps ? part.text.toUpperCase() : part.text)
     : part.kind === 'break' ? '\n' : part.kind === 'icon' ? (SCAN_TEXT_ICONS[part.name] ?? '') : '').join('').replace(/ {2,}/g, ' ')
 
-/** The words of a scan text without markup or diagrams, one line per paragraph. */
 export function scanPlainText(text: string): string {
   return parseScanText(text)
     .flatMap((block) => block.kind === 'art' ? [] : [
@@ -117,7 +93,6 @@ export function scanPlainText(text: string): string {
     .join('\n')
 }
 
-/** Diagram images a scan text draws. */
 export function scanTextArt(text: string): string[] {
   return parseScanText(text).flatMap((block) => block.kind === 'paragraph'
     ? block.inline.flatMap((part) => part.kind === 'art' ? [part.src] : [])

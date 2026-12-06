@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { recordedRouterFixture } from '../../__tests__/_helpers/room-router'
 import { createConnectionCtx } from '../connection-ctx'
 
-// #2039: a seat's auto-resolve setting is authoritative game state, changed only by that seat.
 const { newDeps, dispatch } = recordedRouterFixture()
 
 const client = (deps: ReturnType<typeof newDeps>, userId: string) => {

@@ -69,13 +69,13 @@ describe('C026_Flail session', () => {
     const listener = findListener(session, 'C26-flail-before-place-farmer')!
     const state = session.getState().state
     state.players = state.players.slice(0, 2)
-    state.round = 5 // cultivation available from round 5
+    state.round = 5
     const player = state.players[0]!
     player.minorPlayed.push(CARD_ID)
     session.loadState(state)
 
     const space = state.actionSpaces.find((s) => s.id === 'cultivation')
-    if (!space) return // not present in state; skip the assertion path
+    if (!space) return
     const result = session.withCtx(() => executeCardListener(listener, {
       state,
       player,

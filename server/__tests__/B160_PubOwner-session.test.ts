@@ -40,7 +40,6 @@ describe('B160_PubOwner session', () => {
     player.occupationPlayed.push(CARD_ID)
     player.resources.grain = 0
 
-    // Mark all three spaces as taken
     const forest = state.actionSpaces.find((s) => s.id === 'forest')
     const clayPit = state.actionSpaces.find((s) => s.id === 'clay-pit')
     const reedBank = state.actionSpaces.find((s) => s.id === 'reed-bank')
@@ -69,7 +68,6 @@ describe('B160_PubOwner session', () => {
     player.occupationPlayed.push(CARD_ID)
     player.resources.grain = 0
 
-    // Only clay-pit and reed-bank taken, forest not taken
     const clayPit = state.actionSpaces.find((s) => s.id === 'clay-pit')
     const reedBank = state.actionSpaces.find((s) => s.id === 'reed-bank')
     if (clayPit) clayPit.takenBy = [{ playerId: 'p1', workerId: '1' }]
@@ -93,7 +91,6 @@ describe('B160_PubOwner session', () => {
     player.occupationPlayed.push(CARD_ID)
     player.resources.grain = 0
 
-    // No spaces taken
     session.loadState(state)
 
     const effect = session.withCtx(() => getCardEffect(CARD_ID))
@@ -117,7 +114,6 @@ describe('B160_PubOwner session', () => {
     player.occupationPlayed.push(CARD_ID)
     player.resources.grain = 2
 
-    // Mark all three spaces as occupied
     const forest = state.actionSpaces.find((s) => s.id === 'forest')
     const clayPit = state.actionSpaces.find((s) => s.id === 'clay-pit')
     const reedBank = state.actionSpaces.find((s) => s.id === 'reed-bank')
@@ -129,7 +125,6 @@ describe('B160_PubOwner session', () => {
 
     let resp = session.performRoundEnd()
 
-    // Drive through any pending choices
     let safety = 30
     while (safety-- > 0 && resp.interaction.stateId === 'wait') {
       if (resp.interaction.stateId === 'wait') {
@@ -144,7 +139,6 @@ describe('B160_PubOwner session', () => {
       }
     }
 
-    // After round end, PubOwner should have given 1 grain during return home phase
     expect(resp.state.players[0]!.resources.grain).toBe(2 + 1)
   })
 })

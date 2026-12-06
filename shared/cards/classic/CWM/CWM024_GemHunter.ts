@@ -10,7 +10,6 @@ import { getAccumulationCollection } from '../../helpers/event-provenance'
 
 const CARD_ID = 'CWM024_GemHunter'
 
-// A before reaction can start another collect of the same pile before the outer collect finishes.
 const entryKey = (spaceId: string) => 'clayAtCollectEntry:' + spaceId
 const entriesFor = (player: PlayerState, spaceId: string) =>
   readCardExtraData<number[]>(player, CARD_ID, entryKey(spaceId)) ?? []

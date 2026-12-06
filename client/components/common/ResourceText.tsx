@@ -2,26 +2,7 @@ import { Fragment, type Key, type ReactNode } from 'react'
 import type { CardTextIconToken } from '../../../shared/projections/card-text-icons'
 import { parseActionReference, type ActionReference } from '../../../shared/contract/action-reference'
 
-/**
- * Renders card description text with inline resource icons and
- * markup. Tokens include:
- *
- *   `<TAG>`     — resource / arrow / action sprite (see `RESOURCE_TAGS`)
- *   `[text]` — section label, rendered as an italic block (the reference's
- *                 `formatStringMeeples` `<span class="text">…</span>`).
- *   `__text__`  — italic emphasis used for in-line action references
- *                 (the reference's `<span class="action-card-name-reference">…</span>`).
- *   `__space:id|label__` / `__moor:id|label__` — typed references, rendered
- *                 interactively only by card-description callers.
- *
- * Tokens may nest — e.g. `[__Bake Bread__ action:]` becomes a labelled
- * block whose `Bake Bread` portion is additionally emphasised.
- *
- * `\n` splits the input into lines separated by `<br/>`.
- */
-
 const RESOURCE_TAGS: Readonly<Record<string, string>> = {
-  // ── Resources ──
   WOOD: 'wood',
   CLAY: 'clay',
   REED: 'reed',
@@ -31,21 +12,19 @@ const RESOURCE_TAGS: Readonly<Record<string, string>> = {
   VEGETABLE: 'vegetable',
   SHEEP: 'sheep',
   BOAR: 'boar',
-  PIG: 'boar', // desc text uses PIG; CSS class is .res-icon-boar
+  PIG: 'boar',
   CATTLE: 'cattle',
   HORSE: 'horse',
   FUEL: 'fuel',
-  STABLE: 'barn', // desc text uses STABLE; reuses .res-icon-barn (stables.png gray column)
+  STABLE: 'barn',
   BEGGING: 'begging',
-  SCORE: 'score', // CSS class .res-icon-score is an alias for .res-icon-bonusVp (game.css)
+  SCORE: 'score',
 
-  // ── Arrows (the "→" used in exchanges and scoring maps) ──
   ARROW: 'arrow',
   'ARROW-1X': 'arrow-1x',
   'ARROW-2X': 'arrow-2x',
 
-  // ── Action / farm iconography ──
-  BAKE: 'bake', // The reference meeple-bake: bread-baking action icon
+  BAKE: 'bake',
   FIELD: 'field',
   FOREST: 'forest',
   MOOR: 'moor',
@@ -53,14 +32,6 @@ const RESOURCE_TAGS: Readonly<Record<string, string>> = {
   GRAIN_VEG_STACK: 'grain-veg-stack',
 } satisfies Record<CardTextIconToken, string>
 
-// One regex covers all three token kinds — alternation captures into
-// distinct groups so the dispatch loop knows which kind it matched.
-//   1 = <TAG>
-//   2 = [label]
-//   3 = __em__
-//
-// A factory rather than a module-scoped instance — `parseDescription`
-// recurses, and a shared `lastIndex` would clobber the outer scan.
 const makeTokenRegex = () => /<([A-Z0-9_-]+)>|\[([^\]]+)\]|__([^_]+)__/g
 
 type Part =
@@ -83,9 +54,8 @@ function parseDescription(text: string): Part[] {
       const tag = match[1]
       const resource = RESOURCE_TAGS[tag]
       if (resource) parts.push({ type: 'icon', resource, tag })
-      else parts.push({ type: 'text', text: match[0] }) // unknown tag → keep literal
+      else parts.push({ type: 'text', text: match[0] })
     } else if (match[2]) {
-      // [text] — recurse so nested tokens still get parsed.
       parts.push({ type: 'label', children: parseDescription(match[2]) })
     } else if (match[3]) {
       const reference = parseActionReference(match[3])

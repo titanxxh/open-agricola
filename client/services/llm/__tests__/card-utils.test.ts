@@ -1,4 +1,3 @@
-// client/services/llm/__tests__/card-utils.test.ts
 import { describe, expect, it } from 'vitest'
 import { buildCardArtPrompt } from '../card-utils'
 

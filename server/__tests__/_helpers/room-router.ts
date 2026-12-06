@@ -1,5 +1,4 @@
 import { openingSeatRandom } from './opening-seat-random'
-// After the seat mock: this store loads room.ts, which must bind the mocked `randomInt`.
 import { GamePreferencesStore } from '../../game/game-preferences-store'
 import { randomUUID } from 'node:crypto'
 import { beforeEach, afterEach, vi } from 'vitest'
@@ -18,7 +17,6 @@ import { Broadcaster } from '../../connection/broadcaster'
 import { dispatch as dispatchCommand } from '../../connection/room-router'
 import type { ConnectionCtx } from '../../connection/connection-ctx'
 
-/** Real recorded Room fixtures; transport messages remain visible to each test. */
 export function recordedRouterFixture() {
   let db: Awaited<ReturnType<typeof createTestDatabase>>
   let recording: Awaited<ReturnType<typeof recordingResources>>
@@ -59,7 +57,6 @@ export function recordedRouterFixture() {
     return deps
   }
   const dispatch = async (ctx: ConnectionCtx, command: ClientCommand, options: { confirmFinalColor?: boolean } = {}) => {
-    // Capture the client's version before asynchronous scope/user preparation.
     const input = ctx.currentRoom ? { roomId: ctx.currentRoom.id, expectedVersion: ctx.currentRoom.version,
       inputWindowId: ctx.currentRoom.inputWindow?.id } : {}
     const actor = ctx.currentUserId ? `user:${ctx.currentUserId}` : 'development-anonymous'
@@ -72,8 +69,6 @@ export function recordedRouterFixture() {
     await dispatchCommand(ctx, { ...command, commandContext: command.commandContext ?? {
       scopeId: scopes.get(actor)!, commandId: randomUUID(), ...(command.type === 'createRoom' ? {} : input),
     } })
-    // Game fixtures finish the final player's color selection through the public
-    // command. Admission tests opt out to inspect the full waiting room itself.
     if (command.type === 'joinRoom' && options.confirmFinalColor !== false && ctx.currentRoom?.status === 'waiting'
       && ctx.currentRoom.id === command.roomId
       && ctx.currentRoom.colorConfirmationPlayerIndex === ctx.currentPlayerIndex) {

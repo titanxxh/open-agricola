@@ -8,24 +8,6 @@ import { isMajorImprovementAvailable } from '../major/supply'
 import { isImprovementPledged } from '../../domain/pledged-improvement'
 
 const CARD_ID = 'D027_Retraining'
-/**
- * D27 Retraining (Minor, D, 27):
- * - At the end of each turn in which the player renovates, they may exchange
- *   their Joinery for the Pottery, OR their Pottery for the Basketmaker's
- *   Workshop (one swap, at most once per renovation).
- *
- * Rule:
- * - Listens to Renovation (unflagged) → flags the card.
- * - Listens to PlaceFarmer (after) → if flagged, builds an optional node
- *   offering the currently-available swap, then unflags.
- *
- * Implementation:
- * - After a `renovate-house` action, return a flow leaf that flags the card.
- * - After the same player's next `place-farmer`, if flagged and a swap is
- *   available, return a flow that clears the flag and then optionally swaps a
- *   player major with the board. Declining the optional branch only clears the
- *   renovation marker.
- */
 
 const determineSwap = (
   state: GameState,

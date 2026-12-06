@@ -19,10 +19,9 @@ function writeStorage(token: string | null): void {
   try {
     if (token) sessionStorage.setItem(TOKEN_KEY, token)
     else sessionStorage.removeItem(TOKEN_KEY)
-  } catch { /* the in-memory token still works for this page view */ }
+  } catch {}
 }
 
-/** Moves the emailed token out of the address bar so it stays out of history; a reload keeps it per tab. */
 function readResetToken(): string | null {
   const fragment = new URLSearchParams(window.location.hash.slice(1))
   const token = fragment.get(FRAGMENT_KEY)
@@ -95,7 +94,6 @@ export function ResetPasswordPage() {
         {linkInvalid ? (
           <>
             <p role="alert" className="form-error">{authErrorMessage('password_reset_token_invalid', undefined, t)}</p>
-            {/* Requested in place: the login page redirects a signed-in viewer to the lobby. */}
             <ForgotPasswordForm submitLabel={t('platform.requestNewResetLink')} />
           </>
         ) : (

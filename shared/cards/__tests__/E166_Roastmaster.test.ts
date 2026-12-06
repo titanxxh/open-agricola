@@ -60,7 +60,7 @@ describe('E166_Roastmaster', () => {
     const listener = findListener()
     expect(listener).toBeDefined()
     const player = createPlayer()
-    const state = createState(player, /*fishingFood*/ 2, /*tpFood*/ 0)
+    const state = createState(player, 2, 0)
     const fishing = state.actionSpaces.find((s) => s.id === 'fishing')!
 
     const result = executeCardListener(listener!, {
@@ -71,11 +71,8 @@ describe('E166_Roastmaster', () => {
     expect(result).toBeDefined()
     expect(result!.flow!.type).toBe('seq')
     const children = (result!.flow as Extract<ActionFlow, { type: 'seq' }>).children
-    // Must contain at least: a move-food side effect and a gain cattle
-    // The flow should be SEQ so that moving food and gaining cattle are atomic
     expect(children.length).toBeGreaterThanOrEqual(2)
 
-    // The flow should reference both spaces: source 'fishing' and dest 'traveling-players'
     const flowJson = JSON.stringify(result!.flow)
     expect(flowJson).toContain('fishing')
     expect(flowJson).toContain('traveling-players')
@@ -84,7 +81,7 @@ describe('E166_Roastmaster', () => {
   it('skips when there is no food on the placed space', () => {
     const listener = findListener()
     const player = createPlayer()
-    const state = createState(player, /*fishingFood*/ 0, /*tpFood*/ 0)
+    const state = createState(player, 0, 0)
     const fishing = state.actionSpaces.find((s) => s.id === 'fishing')!
 
     const result = executeCardListener(listener!, {

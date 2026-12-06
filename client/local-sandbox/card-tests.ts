@@ -1,7 +1,6 @@
 import type { WorkshopBrowserTestOutcome } from '../../shared/contract/workshop.ts'
 import { randomUuid } from '../utils/uuid.ts'
 
-// The Vite plugin emits a self-contained classic Worker, including in dev.
 const workerUrl = new URL('./card-tests.worker.ts', import.meta.url).href
 const TIMEOUT_MS = 20_000
 let runtime: Promise<{ source: string; id: string }> | undefined
@@ -38,10 +37,6 @@ function parseOutcome(value: unknown): WorkshopBrowserTestOutcome {
   throw new Error('Invalid browser test result')
 }
 
-/**
- * Each run gets an opaque iframe and a fresh Worker. Cancellation kills the Worker, and so does the runaway timeout
- * (20 s unless `timeoutMs` says otherwise; browser acceptance shortens it instead of waiting the full timeout).
- */
 export async function runBrowserCardTests(input: {
   source: string; tests: string; signal: AbortSignal; timeoutMs?: number
 }): Promise<{ browserRuntimeId: string; outcome: WorkshopBrowserTestOutcome }> {

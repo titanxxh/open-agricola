@@ -299,7 +299,7 @@ describe('computeAllBuyableCombinations', () => {
     }
     const solutions = computeAllBuyableCombinations(player, cost)
     expect(solutions.length).toBe(1)
-    expect(solutions[0]!.resourcesPaid.wood).toBe(3)  // 5 - 1 - 1 = 3
+    expect(solutions[0]!.resourcesPaid.wood).toBe(3)
   })
 
   it('expands optional bonuses into use-or-skip paths', () => {
@@ -311,8 +311,6 @@ describe('computeAllBuyableCombinations', () => {
       ],
     }
     const solutions = computeAllBuyableCombinations(player, cost)
-    // Dominance pruning hides the skip path (strictly worse than using the
-    // discount) — matching the reference's keepOnlyOptimals.
     expect(solutions.map((s) => s.resourcesPaid.wood).sort()).toEqual([3])
   })
 
@@ -345,7 +343,6 @@ describe('computeAllBuyableCombinations', () => {
       ],
     }
     const solutions = computeAllBuyableCombinations(player, cost)
-    // Two Pareto-incomparable solutions survive.
     expect(solutions.length).toBe(2)
     const paid = solutions.map((s) => ({
       clay: s.resourcesPaid.clay ?? 0,
@@ -372,9 +369,6 @@ describe('computeAllBuyableCombinations', () => {
       ],
     }
     const solutions = computeAllBuyableCombinations(player, cost)
-    // Skip path pays {clay:2, stone:2} (0 wood). Each choice pays 3 total but
-    // spends 1 wood. Under Pareto dominance (skip uses less wood), skip is
-    // NOT dominated by either choice — all 3 paths survive.
     expect(solutions.length).toBe(3)
     const paid = solutions.map((s) => ({
       clay: s.resourcesPaid.clay ?? 0,
@@ -914,7 +908,6 @@ describe('Integration: Cooking Hearth upgrade scenario', () => {
     }
     const solutions = computeAllBuyableCombinations(player, cost, player.improvements)
     expect(solutions.some(s => s.cardUsed === 'Major_Fireplace1')).toBe(true)
-    // Card return costs no resources
     const cardSol = solutions.find(s => s.cardUsed === 'Major_Fireplace1')!
     const totalPaid = Object.values(cardSol.resourcesPaid).reduce((sum, v) => sum + (v ?? 0), 0)
     expect(totalPaid).toBe(0)
@@ -928,7 +921,6 @@ describe('Integration: Cooking Hearth upgrade scenario', () => {
       cards: { type: 'Major', list: ['Major_Fireplace1', 'Major_Fireplace2'] },
     }
     const solutions = computeAllBuyableCombinations(player, cost, player.improvements)
-    // Should have both: pay 4 clay OR return Fireplace
     expect(solutions.some(s => !s.cardUsed && (s.resourcesPaid.clay ?? 0) === 4)).toBe(true)
     expect(solutions.some(s => s.cardUsed === 'Major_Fireplace1')).toBe(true)
     expect(solutions.length).toBeGreaterThanOrEqual(2)
@@ -1327,7 +1319,6 @@ describe('payAction: ComplexCost multi-solution choice', () => {
         {
           sources: ['TestBonusCard'],
           choices: [
-            // discount applies as fee minus discount, so positive 1 = save 1
             { discount: { wood: 1 } },
             { discount: { clay: 1 } },
           ],
@@ -1339,7 +1330,6 @@ describe('payAction: ComplexCost multi-solution choice', () => {
     expect(initial.type).toBe('request')
     if (initial.type !== 'request') throw new Error('expected request')
     if (initial.request.kind !== 'choice') throw new Error('expected choice kind')
-    // pick the option that saves wood (paid 1 wood + 2 clay)
     const woodSaveOption = initial.request.options.find((o) => {
       const paid = (
         (o.labelParams as { resourcesPaid?: Record<string, number> } | undefined)

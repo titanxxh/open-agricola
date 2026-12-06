@@ -6,14 +6,6 @@ import { isSpaceOccupied } from '../../domain/space'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C145_ForestReviewer'
-/**
- * C145 Forest Reviewer:
- * When any player uses an unoccupied Grove or Forest while the other
- * (Forest or Grove) is occupied, the card owner gets 1 reed.
- *
- * Logic: The triggering player places on 'forest' or 'grove'. We check
- * if the OTHER wood space is occupied (takenBy !== null).
- */
 const PAIRED_SPACE: Record<string, string> = {
   forest: 'grove',
   grove: 'forest',

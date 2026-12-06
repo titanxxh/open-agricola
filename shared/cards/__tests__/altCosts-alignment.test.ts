@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getMinorImprovementCard } from '../catalog'
 
-// Reference: the reference $this->costs = [[X],[Y]]
-// Locked in by 2026-05-12 metadata-3b real-deviation fix (P0 gameplay).
 const cases: Array<{ id: string; altCosts: Record<string, number>[] }> = [
   { id: 'B048_ForestStone', altCosts: [{ wood: 2 }, { stone: 1 }] },
   { id: 'C040_CanvasSack', altCosts: [{ grain: 1 }, { reed: 1 }] },

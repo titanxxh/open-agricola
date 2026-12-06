@@ -1,16 +1,3 @@
-/**
- * Decide whether a card declared with `players: <field>` should be eligible
- * for the current game's player count.
- *
- * Recognized formats:
- *   - undefined / empty   → always eligible
- *   - "N+"                → playerCount >= N
- *   - "N-M"               → N <= playerCount <= M
- *   - "N"                 → playerCount === N
- *
- * Unknown formats fail open (return true) so a malformed `players` value
- * never silently deletes a card from the pool.
- */
 export const cardAllowedForPlayerCount = (
   playersField: string | undefined,
   playerCount: number,

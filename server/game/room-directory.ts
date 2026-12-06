@@ -17,7 +17,6 @@ type Instance = { instance_id: string; internal_url: string; generation: string;
 type Ownership = { room_id: string; instance_id: string; epoch: number; lease_until: number; status: string; development: boolean; admission_until: number }
 const route = (owner: Ownership): RoomRoute => ({ roomId: owner.room_id, owner: { instanceId: owner.instance_id, epoch: owner.epoch }, wsPath: `/nodes/${encodeURIComponent(owner.instance_id)}/ws` })
 
-/** Shared placement and fencing. Room state and undo never contain this epoch. */
 export class RoomDirectory {
   readonly db: PostgresDatabase
   constructor(db: PostgresDatabase) { this.db = db }
@@ -33,7 +32,6 @@ export class RoomDirectory {
       const now = await this.now()
       if (await this.db.prepare("SELECT 1 FROM app_instances WHERE lease_until > ? AND status IN ('starting','ready') AND generation != ? LIMIT 1").get(now, generation)) throw new Error('Stop the previous deployment generation before starting this build')
       if (await this.db.prepare("SELECT 1 FROM app_instances WHERE (instance_id = ? OR internal_url = ?) AND lease_until > ? AND status != 'stopped'").get(instanceId, url.origin, now)) throw new Error('Application instance is already registered')
-      // Each process uses a new identity, including after a normal restart.
       const leaseUntil = now + INSTANCE_LEASE_MS
       await this.db.prepare(`INSERT INTO app_instances(instance_id, internal_url, generation, status, room_capacity, lease_until, updated_at)
         VALUES (?, ?, ?, 'starting', ?, ?, ?)`).run(instanceId, url.origin, generation, capacity, leaseUntil, now)
@@ -48,9 +46,6 @@ export class RoomDirectory {
   }
 
   async heartbeat(instanceId: string, leaseUntil: number, timeoutMs = HEARTBEAT_TIMEOUT_MS) {
-    // A dropped connection cannot tell us whether PostgreSQL already committed.
-    // Only the attempt with the current lease can advance it. A retry can adopt
-    // a newer lease from an earlier commit whose reply never arrived.
     const { rows: [result] } = await this.db.queryWithDeadline<{ lease_until: number; lost_rooms: string[] }>(`
       WITH locked_instance AS MATERIALIZED (
         SELECT status, lease_until FROM app_instances WHERE instance_id=$1 FOR UPDATE
@@ -90,7 +85,6 @@ export class RoomDirectory {
     return this.db.prepare("SELECT * FROM app_instances WHERE status='ready' AND lease_until>? ORDER BY instance_id").all<Instance>(await this.now())
   }
 
-  /** Resolve an existing live owner without reserving capacity or extending admission. */
   async currentRoute(roomId: string): Promise<RoomRoute | undefined> {
     const now = await this.now()
     const owner = await this.db.prepare(`SELECT o.* FROM room_ownership o JOIN app_instances i ON i.instance_id=o.instance_id
@@ -99,7 +93,6 @@ export class RoomDirectory {
     return owner ? route(owner) : undefined
   }
 
-  /** Suggest spare capacity without creating an owner or reserving its admission slot. */
   async availableInstanceId(): Promise<string | undefined> {
     try { return (await this.selectInstance()).instance_id }
     catch (error) {
@@ -145,7 +138,6 @@ export class RoomDirectory {
     return route(owner!)
   }
 
-  /** Boot recovery or discovery chooses one live owner; the process then loads it. */
   async claim(roomId: string, preferred?: string, development = false): Promise<RoomRoute> {
     return this.db.transaction(async () => { await this.serial(); return this.claimLocked(roomId, preferred, development) })()
   }
@@ -157,7 +149,6 @@ export class RoomDirectory {
     })()
   }
 
-  /** One-for-one rematches retain this node's capacity slot until atomic retirement. */
   async replacement(roomId: string, previousId: string, previousOwner: OwnerToken, development: boolean): Promise<RoomRoute> {
     return this.db.transaction(async () => {
       await this.serial()
@@ -178,7 +169,6 @@ export class RoomDirectory {
     })()
   }
 
-  /** Collect only abandoned admission work; a valid pending receipt can still retry. */
   async cleanup(): Promise<void> {
     await this.db.transaction(async () => {
       await this.serial()
@@ -197,7 +187,6 @@ export class RoomDirectory {
     })()
   }
 
-  /** Admission binds the reserved destination to exactly one durable command. */
   async consumeAllocation(actorId: string, allocationId: string, identity: CommandIdentity, instanceId: string): Promise<RoomRoute> {
     this.db.assertInTransaction()
     await this.serial()
@@ -213,7 +202,6 @@ export class RoomDirectory {
     return admitted
   }
 
-  /** Must run inside the same transaction as the authoritative write/publication. */
   async assertOwner(roomId: string, owner: OwnerToken, expectedVersion?: number | null, retired = false): Promise<void> {
     this.db.assertInTransaction()
     await this.db.exec('SELECT pg_advisory_xact_lock_shared(975)')
@@ -249,8 +237,6 @@ export class RoomDirectory {
     await this.assertOwner(roomId, owner)
     if (expectedVersion !== undefined) {
       const active = await this.db.prepare('SELECT version FROM rooms WHERE id=? FOR UPDATE').get<{ version: number }>(roomId)
-      // Completion removes active recovery data. Only lifecycle retirement may
-      // use the final Step's version; ordinary writes still require a live row.
       const completed = !active && expectedVersion !== null
         ? await this.db.prepare(`SELECT s.room_version AS version FROM game_contexts c
             JOIN game_replays r ON r.room_id=c.room_id

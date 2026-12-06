@@ -12,7 +12,6 @@ const repository = 'titanxxh/open-agricola'
 const requestPath = '.github/workflows/pages-release-request.yml'
 const legacyPath = '.github/workflows/deploy-pages.yml'
 const brokerPath = '.github/workflows/deploy-pages-broker.yml'
-// These release-tool cases drive git and CLI subprocesses; several take ~5 s locally, so low-core CI needs a file-local test budget.
 vi.setConfig({ testTimeout: 30_000 })
 const roots: string[] = []
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }) })

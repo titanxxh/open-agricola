@@ -15,7 +15,6 @@ const listener: CardListenerRegistration = {
   actionSpaces: 'all',
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (!isWoodAccumulationSpace(context.space)) return
-    // Check if there is at least 1 pig on the pig-market space
     const pigMarket = context.state.actionSpaces.find((s) => s.id === 'pig-market')
     const pigsOnMarket = pigMarket?.resources?.boar ?? 0
     if (pigsOnMarket < 1) return

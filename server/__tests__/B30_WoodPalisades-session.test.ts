@@ -11,11 +11,8 @@ import * as audit19Farm from './_helpers/audit/ae-negative-19-farm'
 
 const CARD_ID = 'B030_WoodPalisades'
 
-// Tile (0,0) corner edges:
-// H-0-0 = top border (border), H-1-0 = bottom of tile (internal)
-// V-0-0 = left border (border), V-0-1 = right of tile (internal)
-const tile00Fences = ['H-1-0', 'V-0-1']     // internal edges
-const tile00Palisades = ['H-0-0', 'V-0-0']  // border edges
+const tile00Fences = ['H-1-0', 'V-0-1']
+const tile00Palisades = ['H-0-0', 'V-0-0']
 
 const setup = (overrides: { withCard?: boolean; wood?: number } = {}) => {
   const session = new GameSession(42)
@@ -104,7 +101,7 @@ describe('B30 Wood Palisades — session', () => {
 
     resp = session.commitSelectionChoice(0, {
       edges: ['H-0-0', 'V-0-0'],
-      palisadeEdges: ['H-1-0'], // internal
+      palisadeEdges: ['H-1-0'],
     })
     expect(resp.ok).toBe(false)
     expect(resp.error).toBe('PALISADE_NOT_ON_BORDER')

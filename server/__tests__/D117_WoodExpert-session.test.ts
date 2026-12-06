@@ -24,7 +24,7 @@ const setup = (opts?: {
   clay?: number
   minor?: string
 }) => {
-  const session = new GameSession(/* seed */ 1)
+  const session = new GameSession(1)
   const state = session.getState().state
   state.players = state.players.slice(0, 2)
   state.currentPlayerIndex = 0
@@ -86,7 +86,7 @@ describe('D117_WoodExpert session — card-purchase cost candidates', () => {
     if (resp.interaction.stateId !== 'wait') return
     resp = chooseMinor(session, resp, 'B081_Handcart')
     expect(resp.interaction.stateId === 'wait' ? resp.interaction.request.kind : resp.interaction.stateId).toBe('confirm-next-player')
-    expect(resp.state.players[0]!.resources.food).toBe(9) // -1 food (trade)
+    expect(resp.state.players[0]!.resources.food).toBe(9)
     expect(resp.state.players[0]!.resources.wood).toBe(0)
   })
 
@@ -96,7 +96,7 @@ describe('D117_WoodExpert session — card-purchase cost candidates', () => {
     if (resp.interaction.stateId !== 'wait') return
     resp = chooseMinor(session, resp, 'B081_Handcart')
     expect(resp.interaction.stateId === 'wait' ? resp.interaction.request.kind : resp.interaction.stateId).toBe('confirm-next-player')
-    expect(resp.state.players[0]!.resources.wood).toBe(1) // -1 wood
+    expect(resp.state.players[0]!.resources.wood).toBe(1)
     expect(resp.state.players[0]!.resources.food).toBe(0)
   })
 
@@ -111,7 +111,6 @@ describe('D117_WoodExpert session — card-purchase cost candidates', () => {
   })
 
   it('altCosts minor (B43 Chophouse altCosts:[{wood:2},{clay:2}]) → wood-base + D117 candidate + clay-base', () => {
-    // D117 appends one candidate for the wood fee and leaves the clay fee alone.
     const session = setup({ food: 10, wood: 2, clay: 2, minor: 'B043_Chophouse' })
     let resp = session.takeAction(0, 'major-improvement')
     if (resp.interaction.stateId !== 'wait') return
@@ -142,8 +141,6 @@ describe('D117_WoodExpert session — card-purchase cost candidates', () => {
   })
 
   it('altCosts minor + food=10 wood=2 clay=0 → wood-base + D117 candidate (clay alt unaffordable)', () => {
-    // food=10 wood=2 clay=0 — wood-base (wood:2) and D117 candidate (wood:0+food:1)
-    // are affordable; clay-base alt (clay:2) is not.
     const session = setup({ food: 10, wood: 2, clay: 0, minor: 'B043_Chophouse' })
     let resp = session.takeAction(0, 'major-improvement')
     if (resp.interaction.stateId !== 'wait') return

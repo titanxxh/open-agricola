@@ -49,7 +49,7 @@ describe('C028_TeachersDesk session', () => {
     const listener = findListener(session, 'C28-teachers-desk-before-place-farmer')!
     const state = session.getState().state
     state.players = state.players.slice(0, 2)
-    state.round = 3 // house-redevelopment becomes available by mid game
+    state.round = 3
     const player = state.players[0]!
     player.minorPlayed.push(CARD_ID)
     player.occupationHand.push('C107_Baker')

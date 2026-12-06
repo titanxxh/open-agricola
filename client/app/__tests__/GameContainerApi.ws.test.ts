@@ -96,9 +96,7 @@ describe('GameContainerApi WS player identity', () => {
       'game-container-helpers.ts',
       '__tests__/GameContainerApi.ws.test.ts',
       '__tests__/interaction-presentation.test.ts',
-      // Snapshot chronology fixtures contain type-prefixed card keys, not choice parsing.
       '__tests__/farm-board-projection.test.ts',
-      // Responsive interaction fixtures contain authoritative choice values.
       '__tests__/GameContainerApi.presentation.test.tsx',
     ])
     const offenders = listAppSourceFiles(appDir).flatMap((file) => {
@@ -217,7 +215,6 @@ describe('GameContainerApi WS player identity', () => {
       baseActions: [forest],
       seasonActions: [winter],
     })
-    // An Unrevealed Round Card arrives as null in the order; it must not turn into a base action.
     const cattle = makeSpace('cattle-market')
     expect(splitBoardActionSpaces([forest, sheep, cattle, winter], ['sheep-market', null])).toEqual({
       baseActions: [forest],

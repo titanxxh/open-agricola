@@ -4,7 +4,6 @@ import type { PromptKey } from './prompt-keys'
 import type { FlowCardEffectHook } from './card-effect-hooks'
 import type { FutureMeepleResourceMap, Resource, RuleAmount, RuleCondition } from './types'
 
-/** Executable purchase rules, indexed by original payment path, not actual discounted payment. */
 export type PurchaseOutcomeRule =
   | { kind: 'gain'; resources: Partial<Resource> }
   | { kind: 'future-prefix'; offset: number; count: number; resources: FutureMeepleResourceMap }
@@ -26,7 +25,6 @@ export type TimedRuleEventPhase = typeof timedRuleEventPhases[number]
 export type TimedRulePhase = Exclude<FlowCardEffectHook, 'onBuy'> | TimedRuleEventPhase
 
 export type TimedRule = {
-  /** Continue only this activated obligation when its source leaves the played zone. */
   retainAfterCardLeaves?: true
   key: string
   at: (

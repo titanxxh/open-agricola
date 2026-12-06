@@ -119,7 +119,6 @@ test.describe('WS dual-player sync', () => {
     const context = await browser.newContext()
     await authenticate(context, request, `dev_seats_${Date.now().toString(36)}`)
     try {
-      // The seat mapping is the same for every room size; the ends cover the first and last seat index.
       for (const count of [2, 6]) {
         const p1 = await context.newPage()
         const other = await context.newPage()
@@ -261,7 +260,6 @@ test.describe('WS dual-player sync', () => {
     const creatorSeat = observeWsOpening(p1)
     const guestSeat = observeWsOpening(p2)
 
-    // Step 1: P1 creates room
     console.log('\n=== Step 1: P1 creates room ===')
     await p1.goto(`${FRONTEND_URL}/?player=p1&transport=ws`)
     await p1.waitForSelector('text=/等待玩家加入|waiting for other player/i', { timeout: 15000 })
@@ -272,7 +270,6 @@ test.describe('WS dual-player sync', () => {
     expect(roomId).toBeTruthy()
     saveState('ws-room', { roomId })
 
-    // Step 2: P2 joins room
     console.log('\n=== Step 2: P2 joins room ===')
     await p2.goto(`${FRONTEND_URL}/?player=p2&transport=ws&room=${roomId}`)
     await p2.getByRole('button', { name: /^(确认颜色并开始|Confirm color and start)$/ }).click()
@@ -299,7 +296,6 @@ test.describe('WS dual-player sync', () => {
     await saveScreenshot(p1, '02-p1-board')
     await saveScreenshot(p2, '02-p2-board')
 
-    // Step 3: P1 takes action (Forest) -> P2 sees taken
     console.log('\n=== Step 3: P1 action -> P2 sync ===')
     const initialTaken = await countTaken(p2)
 
@@ -317,7 +313,6 @@ test.describe('WS dual-player sync', () => {
     await saveScreenshot(p1, '03-p1-after-action')
     await saveScreenshot(p2, '03-p2-after-action')
 
-    // Step 4: Undo must roll both players back to the same taken count
     console.log('\n=== Step 4: Undo sync ===')
     const undoBtn = p1.getByRole('button', { name: /撤销上一步|Undo Step/ })
     await expect(undoBtn).toBeEnabled()
@@ -329,7 +324,6 @@ test.describe('WS dual-player sync', () => {
     await saveScreenshot(p1, '04-p1-after-undo')
     await saveScreenshot(p2, '04-p2-after-undo')
 
-    // Step 5: Make one new action, then reconnect P2 and assert snapshot convergence
     console.log('\n=== Step 5: Reconnect sync ===')
     const replayBtn = p1.locator('.action-card-holder button:not([disabled])').first()
     await expect(replayBtn).toBeVisible()
@@ -355,7 +349,6 @@ test.describe('WS dual-player sync', () => {
     await ctx2.close()
   })
 
-  // This lifecycle case retires the fixed Room used by the join cases above.
   test('development reset opens a new game from p1 during another seat turn', async ({ browser, request }) => {
     const context = await browser.newContext()
     await authenticate(context, request, `dev_reset_${Date.now().toString(36)}`)

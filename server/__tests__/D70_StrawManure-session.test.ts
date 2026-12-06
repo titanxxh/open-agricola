@@ -33,7 +33,6 @@ describe('D070_StrawManure session', () => {
     player.minorPlayed.push('D070_StrawManure')
     player.resources.grain = 3
 
-    // Two vegetable fields with crops + one grain field
     player.fields = [
       { row: 0, col: 0, stacks: [{ kind: 'vegetable', remaining: 2 }] },
       { row: 0, col: 1, stacks: [{ kind: 'vegetable', remaining: 1 }] },
@@ -66,21 +65,16 @@ describe('D070_StrawManure session', () => {
     autoAdvanceRoundEnd(session, { initialResponse: resp })
 
     const p = session.getState().state.players[0]!
-    // Initial grain=3, paid 1, harvested 1 from grain field: 3 - 1 + 1 = 3
     expect(p.resources.grain).toBe(3)
 
-    // After card effect: field 0-0 remaining 2→3, then normal harvest reaps 1 → 2
     const f0 = p.fields.find(f => f.row === 0 && f.col === 0)!
     expect(f0.stacks[0]?.remaining ?? 0).toBe(2)
 
-    // After card effect: field 0-1 remaining 1→2, then normal harvest reaps 1 → 1
     const f1 = p.fields.find(f => f.row === 0 && f.col === 1)!
     expect(f1.stacks[0]?.remaining ?? 0).toBe(1)
 
-    // Player gained vegetables from harvest: 2 (normal) from 2 veg fields
     expect(p.resources.vegetable).toBeGreaterThanOrEqual(2)
 
-    // Grain field: was 3, harvested 1 → remaining 2
     const f2 = p.fields.find(f => f.row === 0 && f.col === 2)!
     expect(f2.stacks[0]?.remaining ?? 0).toBe(2)
   })
@@ -95,7 +89,6 @@ describe('D070_StrawManure session', () => {
     autoAdvanceRoundEnd(session, { initialResponse: resp })
 
     const p = session.getState().state.players[0]!
-    // Grain not spent: initial 3 + 1 from harvest = 4
     expect(p.resources.grain).toBe(4)
   })
 
@@ -135,7 +128,6 @@ describe('D070_StrawManure session', () => {
 
     session.loadState(state)
     const resp = session.performRoundEnd()
-    // No optional choice since grain = 0
     if (resp.interaction.stateId === 'wait') {
       expect(resp.interaction.promptKey).not.toBe('ui.interactionOptionalAction')
     }
@@ -162,7 +154,6 @@ describe('D070_StrawManure session', () => {
 
     session.loadState(state)
     const resp = session.performRoundEnd()
-    // No choice for Straw Manure since no vegetable fields
     if (resp.interaction.stateId === 'wait') {
       expect(resp.interaction.promptKey).not.toBe('ui.interactionOptionalAction')
     }

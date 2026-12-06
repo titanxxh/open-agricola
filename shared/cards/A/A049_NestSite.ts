@@ -8,7 +8,6 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   onPreparation: (state, _player) => {
-    // Check if reed-bank currently has reed on it (i.e., no one took it last round)
     const reedBank = state.actionSpaces.find((s) => s.id === 'reed-bank')
     if (!reedBank || (reedBank.resources?.reed ?? 0) <= 0) return
     return gainLeaf(CARD_ID, { food: 1 })

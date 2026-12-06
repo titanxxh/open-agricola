@@ -42,7 +42,6 @@ describe('B054_Tumbrel session', () => {
     const space = state.actionSpaces.find((s) => s.id === 'grain-utilization')!
     session.loadState(state)
 
-    // Find the Tumbrel sow listener
     const listener = session.withCtx(() => getRegisteredCardListeners()).find(
       (reg) => reg.id === 'B54-tumbrel-after-sow',
     )

@@ -11,7 +11,6 @@ const cardImpl = {
   id: CARD_ID,
   onStartReturnHome: (state, _player) => {
     const occupied = new Set(getReturnHomePlacements(state).map((entry) => entry.spaceId))
-    // At least one lessons space must be unoccupied
     const anyUnoccupied = LESSONS_SPACE_IDS.some(
       (id) => {
         const space = state.actionSpaces.find((s) => s.id === id)

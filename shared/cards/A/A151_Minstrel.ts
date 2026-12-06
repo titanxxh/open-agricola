@@ -6,20 +6,6 @@ import { jumpLeaf } from '../helpers/jump-leaf'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'A151_Minstrel'
-/**
- * A151 Minstrel:
- * At the start of each returning home phase, if only one stage-1 action space
- * card on round space 1 to 4 is unoccupied, you can use that action space.
- *
- * The reference uses useActionSpaceNode against the unoccupied stage-1
- * space. We mirror this with viaCardJump worker-less mode (jumpLeaf without
- * workerId): the engine expands the target space's full flow, accumulation
- * resources auto-clear via the action's execute, third-party listeners on the
- * second space fire, ReplaceHook / computeCosts / isDoable run identically to
- * a direct placement.
- *
- * Stage-1 actions: sheep-market, grain-utilization, fencing, major-improvement.
- */
 const STAGE_1_ACTIONS = [
   'sheep-market',
   'grain-utilization',
@@ -66,8 +52,6 @@ const cardImpl = {
           jumpLeaf({
             sourceCard: CARD_ID,
             targetSpaceId,
-            // workerId omitted — worker-less mode (no farmer in hand during
-            // return-home phase).
           }),
         ],
       }

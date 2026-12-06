@@ -143,7 +143,6 @@ describe('duplicate six-player major behavior', () => {
     for (const entry of state.players) markAllWorkersUsed(state, entry)
     session.loadState(state)
     let response = session.performRoundEnd()
-    // The six harvest conversions share one window; each selection converts that building once.
     for (const [index, cardId] of player.improvements.entries()) {
       expect(response.interaction).toMatchObject({ stateId: 'wait', spaceId: '__stage:onHarvest', request: { kind: 'select-trigger' } })
       const options = response.interaction.stateId === 'wait' ? response.interaction.request.options ?? [] : []

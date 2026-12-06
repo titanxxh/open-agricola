@@ -339,7 +339,6 @@ export const splitBoardActionSpaces = (
   roundActionOrder: readonly (string | null | undefined)[] | null | undefined,
 ): { baseActions: ActionSpace[]; seasonActions: ActionSpace[] } => {
   if (!actionSpaces || !roundActionOrder) return { baseActions: [], seasonActions: [] }
-  // Unrevealed Round Cards arrive as null, so the order alone no longer names every round card.
   const roundIds = new Set([...roundCardActionIds, ...roundActionOrder.filter((id): id is string => !!id)])
   const seasonIds = new Set(seasonActionIds)
   return {

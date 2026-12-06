@@ -29,11 +29,9 @@ describe('C051_FishingNet session', () => {
     const s = session.getState().state
     const ownerFoodBefore = s.players[0]!.resources.food
 
-    // Opponent (p1) uses fishing
     let resp = session.takeAction(1, 'fishing')
     expect(resp.ok).toBe(true)
 
-    // Walk through any pending states
     let safety = 20
     while (resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'confirm-player-switch' || resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'confirm-next-player') {
       if (--safety <= 0) break
@@ -45,18 +43,15 @@ describe('C051_FishingNet session', () => {
     }
 
     const after = session.getState().state
-    // Card owner should have gained 1 food
     expect(after.players[0]!.resources.food).toBe(ownerFoodBefore + 1)
   })
 
   it('records a pending deposit and an independent activation episode after opponent uses fishing', () => {
     const session = setup(1)
 
-    // Opponent (p1) uses fishing
     let resp = session.takeAction(1, 'fishing')
     expect(resp.ok).toBe(true)
 
-    // Walk through pending player switches
     while (resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'confirm-player-switch') {
       resp = confirmPlayerSwitch(session)
     }
@@ -74,24 +69,20 @@ describe('C051_FishingNet session', () => {
     const owner = state.players[0]!
     owner.minorPlayed = ['C051_FishingNet']
 
-    // Each player has 1 worker
     state.players.forEach((p) => {
       setActiveWorkerCount(p, 1)
       setWorkersAtHome(state, p, 1)
       p.resources.food = 10
     })
 
-    // Fishing space has 2 accumulated food
     const fishingSpace = state.actionSpaces.find((s) => s.id === 'fishing')!
     fishingSpace.resources.food = 2
 
     session.loadState(state)
 
-    // Opponent (p1) uses fishing — collects 2 food, card triggers: owner gains 1 food and a pending deposit
     let resp = session.takeAction(1, 'fishing')
     expect(resp.ok).toBe(true)
 
-    // Walk through all pending states until stable
     let safety = 20
     while (resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'confirm-player-switch' || resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'confirm-next-player') {
       if (--safety <= 0) break
@@ -102,11 +93,9 @@ describe('C051_FishingNet session', () => {
       }
     }
 
-    // Owner uses day-laborer
     resp = session.takeAction(0, 'day-laborer')
     expect(resp.ok).toBe(true)
 
-    // Walk through all pending states (round end should happen automatically)
     safety = 20
     while (resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'confirm-player-switch' || resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'confirm-next-player') {
       if (--safety <= 0) break
@@ -119,8 +108,6 @@ describe('C051_FishingNet session', () => {
 
     const after = session.getState().state
     const afterFishing = after.actionSpaces.find((s) => s.id === 'fishing')!
-    // Fishing space: was 2, opponent collected it (→ 0), onReturnHome adds +2 (→ 2),
-    // round growth adds +1 for new round (→ 3)
     expect(afterFishing.resources.food).toBe(3)
     expect(after.round).toBe(2)
     expect(after.players[0]!.cardStates.C051_FishingNet?.extraData).toMatchObject({ pendingDeposits: 0, depositEpisode: 1 })
@@ -135,18 +122,14 @@ describe('C051_FishingNet session', () => {
     const fishingSpace = s.actionSpaces.find((sp) => sp.id === 'fishing')!
     const fishingFoodBefore = fishingSpace.resources.food
 
-    // Owner (p0) uses fishing — opponent scope should NOT trigger
     let resp = session.takeAction(0, 'fishing')
     expect(resp.ok).toBe(true)
 
-    // Walk through any pending player switches (there should be none for this card)
     while (resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'confirm-player-switch') {
       resp = confirmPlayerSwitch(session)
     }
 
     const after = session.getState().state
-    // Owner gains food from the fishing space itself (accumulated 2 food)
-    // But should NOT gain the extra 1 food from FishingNet (opponent scope only)
     expect(after.players[0]!.resources.food).toBe(ownerFoodBefore + fishingFoodBefore)
     expect(after.players[0]!.cardStates.C051_FishingNet?.extraData?.pendingDeposits ?? 0).toBe(0)
     expect(after.players[0]!.cardStates.C051_FishingNet?.extraData?.depositEpisode ?? 0).toBe(0)
@@ -173,8 +156,6 @@ describe('C051_FishingNet session', () => {
     }
 
     const after = session.getState().state
-    // Opponent gains 2 from fishing accumulation but pays 1 to FishingNet owner via payerId.
-    // Net: +2 - 1 = +1
     expect(after.players[1]!.resources.food).toBe(opponentFoodBefore + 2 - 1)
     const actionDetail = after.log.find((entry) =>
       entry.key === 'log.actionDetail'
@@ -190,17 +171,14 @@ describe('C051_FishingNet session', () => {
   it('opponent without food cannot use fishing while owner has C51 (reference transferOrLose)', () => {
     const session = setup(1)
     const s = session.getState().state
-    // Opponent has 0 food — by the reference rule, they cannot use Fishing.
     s.players[1]!.resources.food = 0
     session.loadState(s)
 
     const resp = session.takeAction(1, 'fishing')
     expect(resp.ok).toBe(false)
-    // Fishing space should still hold its accumulated food (untouched).
     const after = session.getState().state
     const fishingAfter = after.actionSpaces.find((sp) => sp.id === 'fishing')!
     expect(fishingAfter.resources.food).toBe(2)
-    // Owner did not gain anything either.
     expect(after.players[0]!.cardStates.C051_FishingNet?.extraData?.pendingDeposits ?? 0).toBe(0)
   })
 
@@ -222,24 +200,19 @@ describe('C051_FishingNet session', () => {
     const owner = state.players[0]!
     owner.minorPlayed = ['C051_FishingNet']
 
-    // All workers used, ready for round end
     state.players.forEach((p) => {
       markAllWorkersUsed(state, p)
       setActiveWorkerCount(p, 2)
       p.resources.food = 10
     })
 
-    // fishing space food before round end
     const fishingSpace = state.actionSpaces.find((s) => s.id === 'fishing')!
     fishingSpace.resources.food = 0
 
     session.loadState(state)
     const resp = session.performRoundEnd()
 
-    // After round end, fishing space should have accumulated food for next round but no extra from card
     const afterFishing = resp.state.actionSpaces.find((s) => s.id === 'fishing')!
-    // Fishing accumulates 1 food per round. Round 1 → round 2 start adds 1 food.
-    // No extra 2 food because no deposit was activated.
     expect(afterFishing.resources.food).toBe(1)
   })
 })

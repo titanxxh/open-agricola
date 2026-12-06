@@ -2,7 +2,6 @@ import type { ActionFlow, GameState, PlayerState } from '../../contract/types'
 import { getCardEffect } from '../card-effects'
 import { timedRuleSources } from '../timed-rule-obligations'
 
-/** Freeze sources at entry; activation preview determines live qualification. */
 export const buildEndTurnReactionFlow = (
   state: GameState,
   player: PlayerState,

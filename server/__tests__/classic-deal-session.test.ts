@@ -11,9 +11,6 @@ import { classicFixtureCards } from '../../shared/cards/__tests__/__fixtures__/c
 import { firstDraftPick } from '../../shared/draft/__tests__/draft-fixtures'
 import { createOpeningSession } from './_helpers/session-fixtures'
 
-// ADR 0049: a classic game deals only eligible cards (implemented, player-count limits) of its chosen classic decks,
-// for the plain deal, draft and fallback deck, and keeps its edition and decks. Only two classic cards are ported, so these tests size the
-// pool with test-only classic definitions.
 const FIXTURES = [
   ...classicFixtureCards('CE', 'occupation', 8),
   ...classicFixtureCards('CE', 'occupation', 2, { from: 920, players: '3+' }),
@@ -25,7 +22,6 @@ const FIXTURES = [
   ...classicFixtureCards('CZ', 'occupation', 6),
   ...classicFixtureCards('CZ', 'minor', 6),
 ]
-/** Eligible fixture IDs at 2 players, where the 3+ cards stay out. */
 const eligibleIn = (decks: string[], kind: 'occupation' | 'minor') => new Set(FIXTURES
   .filter(card => decks.includes(card.deck) && card.kind === kind && card.players !== '3+')
   .map(card => card.id))
@@ -42,12 +38,10 @@ const open = (options: InitialStateOptions, seed = 1872) => {
 
 const handOf = (player: PlayerState, kind: 'occupation' | 'minor') =>
   kind === 'occupation' ? player.occupationHand : player.minorHand
-/** Every card of a type the game holds: hands plus the face-down deck. */
 const cardsOf = (state: GameState, kind: 'occupation' | 'minor') => [
   ...state.players.flatMap(player => handOf(player, kind)),
   ...state.ordinaryCardDecks[kind],
 ]
-/** Every card in the draft: each seat's kept cards and waiting packets. */
 const draftCardsOf = (state: GameState, kind: 'occupation' | 'minor') => (state.draft?.stages ?? [])
   .flatMap(stage => Object.values(stage.seats))
   .flatMap(seat => [seat.kept, ...Object.values(seat.inbox)])
@@ -72,7 +66,6 @@ describe('classic game deal', () => {
         expect(player.occupationHand).toHaveLength(7)
         expect(player.minorHand).toHaveLength(7)
       }
-      // 16 eligible occupations (the CE 3+ cards are out at 2 players) and 18 minors: 14 dealt, the rest in the deck.
       for (const kind of ['occupation', 'minor'] as const) {
         const eligible = eligibleIn(['CE', 'CI'], kind)
         const held = cardsOf(state, kind)
@@ -233,12 +226,10 @@ describe('classic pool check', () => {
     withClassicCardDefinitions(FIXTURES, () => {
       const classic = { cardEdition: 'classic', classicDeckIds: ['CE', 'CI'] } as const
       expect(getClassicDealShortfall({ ...classic, playerCount: 2 })).toBeNull()
-      // A 9-card draft needs 18 of each; the 3+ occupations stay out at 2 players.
       expect(getClassicDealShortfall({ ...classic, playerCount: 2, draftMode: 'simultaneous', draftPoolSize: 9 })).toEqual({
         code: 'classic_pool_insufficient', playerCount: 2, classicDeckIds: ['CE', 'CI'],
         needed: { occupation: 18, minor: 18 }, eligible: { occupation: 16, minor: 18 },
       })
-      // At 3 players they count, but 21 cards of each are needed.
       expect(getClassicDealShortfall({ ...classic, playerCount: 3 })).toMatchObject({
         needed: { occupation: 21, minor: 21 }, eligible: { occupation: 18, minor: 18 },
       })

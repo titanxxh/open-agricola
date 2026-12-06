@@ -3,22 +3,11 @@ import { join } from 'node:path'
 import type { PostgresDatabase } from './postgres'
 import { convertLegacyWorkshopDrafts } from './050-native-workshop-drafts.ts'
 
-/** Extensions belong to the database, not to a schema; `schema.sql` installs them for whichever schema migrates first. */
 export const DATABASE_EXTENSIONS = ['citext']
-/**
- * One migration transaction holds about 1,200 lock-table entries, and PostgreSQL's default table
- * (`max_locks_per_transaction` 64) fits about five of them. `docker-compose.local.yml` sets this size so that
- * test and E2E schemas can migrate at the same time; a smaller table keeps every migration serialized.
- */
 export const CONCURRENT_MIGRATION_LOCKS = 1024
 
 export type MigrationLockInput = { schema: string | null; maxLocksPerTransaction: number; installedExtensions: number }
 
-/**
- * `database` is the lock every deployment has always taken. `schema` lets migrations of different non-default
- * schemas run concurrently, and applies only where that is safe: the lock table is large enough and the
- * database-wide extensions already exist. The default schema of the formal and prerelease applications is never scoped.
- */
 export function migrationLockScope({ schema, maxLocksPerTransaction, installedExtensions }: MigrationLockInput): 'database' | 'schema' {
   return schema !== null && schema !== 'public' && maxLocksPerTransaction >= CONCURRENT_MIGRATION_LOCKS
     && installedExtensions === DATABASE_EXTENSIONS.length ? 'schema' : 'database'
@@ -33,16 +22,12 @@ async function lockMigration(db: PostgresDatabase): Promise<void> {
     await db.query('SELECT pg_advisory_xact_lock(962)')
     return
   }
-  // The shared database-wide lock still excludes a default-schema migration and any instance from before
-  // schema scoping, which take it exclusively; the two-key lock serializes this schema alone.
   await db.query('SELECT pg_advisory_xact_lock_shared(962)')
   await db.prepare('SELECT pg_advisory_xact_lock(962, hashtext(?))').get(row.schema)
 }
 
-/** A data migration that needs application code; it runs once, in the same transaction as the SQL migrations. */
 type CodeMigration = { name: string; run: (db: PostgresDatabase) => Promise<unknown> }
 
-/** Serialize schema changes before any application instance starts accepting requests. */
 export async function migratePostgres(db: PostgresDatabase): Promise<void> {
   await db.transaction(async () => {
     await lockMigration(db)

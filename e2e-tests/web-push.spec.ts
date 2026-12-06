@@ -3,9 +3,6 @@
 // @covers client/app/WebPushSettings.tsx
 // @covers client/services/web-push.ts
 // @covers server/web-push/
-//
-// This drives the published Worker with an injected browser event and the real Pages app,
-// backend and PostgreSQL. Operating-system delivery and click permission require a real device.
 import { randomUUID } from 'node:crypto'
 import { cpSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -23,7 +20,6 @@ import { authenticateSolo, SoloBrowserDriver } from './helpers/standard-solo-acc
 
 type Displayed = { title: string; body?: string; icon?: string; badge?: string; data: unknown; tag?: string }
 
-/** Dispatches a push with this payload to the Worker and returns what it asked the browser to show. */
 async function showPush(worker: Worker, payload: unknown) {
   return worker.evaluate(async payload => {
     const scope = self as unknown as ServiceWorkerGlobalScope
@@ -47,7 +43,6 @@ async function showPush(worker: Worker, payload: unknown) {
 
 async function clickPush(worker: Worker, kind: WebPushKind, deliveryId: string, title: string) {
   return worker.evaluate(async ({ kind, deliveryId, title }) => {
-    // The Playwright callback runs in the active classic Service Worker.
     const scope = self as unknown as ServiceWorkerGlobalScope
     const push = new PushEvent('push', { data: JSON.stringify({ kind, deliveryId, title }) })
     let messageShown: Promise<unknown> | undefined
@@ -72,8 +67,6 @@ async function clickPush(worker: Worker, kind: WebPushKind, deliveryId: string, 
       waitUntil: { value: (work: Promise<unknown>) => { clickComplete = work } },
     })
 
-    // Synthetic events do not carry OS activation. Record the actual WindowClient
-    // that the Worker selected, without requiring the desktop to grant focus.
     let focusedUrl: string | null = null
     let openedUrl: string | null = null
     const open = scope.clients.openWindow
@@ -170,12 +163,10 @@ test('shows the account device count and opens draft, inbox and turn notificatio
       const activeSocket = sockets.at(-1)
       expect(activeSocket?.isClosed()).toBe(false)
       const beforeClick = sockets.length
-      // The current backend's payload: generic copy under the site name with the bundled brand icon.
       const icon = expect.stringMatching(/^\/assets\/brand-logo-[\w-]+\.png$/)
       const draftCopy = "It's your turn to pick cards in the draft."
       expect(await clickPush(worker, 'draft', draft, draftCopy))
         .toEqual({ title: 'Open Agricola', body: draftCopy, icon, focusedUrl: gameClient, openedUrl: null })
-      // Payloads stay generic: an added field never reaches the notification, and an unreadable one still shows the site name.
       const extra = await showPush(worker, { kind: 'draft', deliveryId: draft, title: draftCopy, roomName: 'Secret room' })
       expect(extra).toEqual({ title: 'Open Agricola', body: draftCopy, icon, data: { kind: 'draft', deliveryId: draft }, tag: draft })
       expect(await showPush(worker, { title: 'Not a delivery' })).toEqual({ title: 'Open Agricola', icon })
@@ -190,8 +181,6 @@ test('shows the account device count and opens draft, inbox and turn notificatio
       await noApp.route(url => url.pathname.startsWith('/assets/index-'), route => route.abort())
       await noApp.goto(`${site.origin}/?bg=none`)
       await noApp.bringToFront()
-      // A newer tab on the same browser still renders the other account after
-      // the session cookie switches back. It can only return a generic probe.
       const otherCookie = (await otherContext.cookies(site.origin)).find(item => item.name === authCookieNames().session)
       if (!otherCookie) throw new Error('Missing the second test account login')
       await context.addCookies([otherCookie])
@@ -205,7 +194,6 @@ test('shows the account device count and opens draft, inbox and turn notificatio
         .toContain('page=settings')
 
       const lookup = game.waitForResponse(response => new URL(response.url()).pathname === `/api/v1/inbox/${messageId}`)
-      // A backend from before the copy change sends its short line as the title; it becomes the body.
       expect(await clickPush(worker, 'bug-report-inbox', inbox, 'You have a new inbox message'))
         .toEqual({ title: 'Open Agricola', body: 'You have a new inbox message', icon, focusedUrl: gameClient, openedUrl: null })
       expect((await lookup).status()).toBe(200)

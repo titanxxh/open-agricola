@@ -17,8 +17,6 @@ const RECRUITMENT = 'D021_Recruitment'
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach((session) => session.dispose()))
 
-// Confirmed #1128 seam: Session action grants, choices, purchases and payments.
-// D127 is a printed 3+ card; unrelated purchase paths use the default two players.
 const setup = ({ worker = true, configure }: { worker?: boolean; configure?: (state: GameState) => void } = {}) => {
   const session = createWorkSession({
     seed: 42,

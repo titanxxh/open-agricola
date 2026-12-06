@@ -26,10 +26,6 @@ const animalGainFlow = (context: CardListenerContext): ActionFlow => {
   }
 }
 
-/**
- * computeReplace on gain action when on day-laborer space:
- * Offer an alternative: gain 1 sheep + 1 boar + 1 cattle, then pay 1 food per remaining harvest.
- */
 const computeReplaceListener: CardListenerRegistration = {
   id: 'C168-animal-catcher-replace-day-laborer',
   cardIds: [CARD_ID],

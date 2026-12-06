@@ -91,7 +91,7 @@ describe('Broadcaster.sendStateTo / broadcastEvent / sendTo', () => {
   it('sendTo skips closed sockets', () => {
     const b = new Broadcaster()
     const ws = makeFakeWs()
-    ws.readyState = 3 // CLOSED
+    ws.readyState = 3
     b.sendTo(ws as never, { type: 'gameStarted' })
     expect(ws.sent).toEqual([])
   })

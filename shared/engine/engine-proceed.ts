@@ -216,8 +216,6 @@ const deferredHostEventReadContext = (
 ) => {
   const liveEvents = int.events.currentTransactionEvents()
   const capturedTransactionEvents = node.deferredHostTransactionEvents ?? []
-  // After a commit the live transaction no longer contains the captured
-  // prefix, so join by event identity instead of by position.
   const capturedIds = new Set(capturedTransactionEvents.map((event) => event.id))
   const transactionEvents = mergeContinuationEvents(capturedTransactionEvents, liveEvents)
   const actionEvents = mergeContinuationEvents(
@@ -667,9 +665,6 @@ const executeActivateCardAction = (
     ownerCardId: params.cardId,
     ownerCardZone: params.ownerCardZone,
   })
-  // Track per-card `used` stat: count a use only when the listener
-  // actually returned an effect. Pure no-op fires and universal listeners
-  // without a cardId are skipped.
   if (
     params.cardId &&
     result &&
@@ -904,11 +899,6 @@ const executeDeferredHostAction = (
   return { type: 'ok', nodeId: node.id, actionId: node.actionId, sourceCard: executionContext.sourceCard, result }
 }
 
-/**
- * S4c PR5 — extracted from `Engine.proceed`. Drives one step of the engine
- * tree. Mutates `int.tree` / `int.pendingNodeIdRef`
- * via the boxed refs in `EngineInternals`.
- */
 export function engineProceed(
   int: EngineInternals,
   context: EngineContext,
@@ -1046,13 +1036,10 @@ export function engineProceed(
       contextSnapshot: compositeCtxSnapshot,
       effectiveOwnerPlayerId: node.ownerPlayerId,
     })
-    // Transitional cursor fields retained for older tests/snapshots; the
-    // production pending surface is the envelope above.
     node.emittedChoices = options
     node.emittedPromptKey = compositePromptKey
     node.emittedPromptParams = undefined
     node.emittedRequest = undefined
-    // Composite host owns pending context snapshot through its envelope.
     node.pendingActionId = null
     node.pendingContextSnapshot = compositeCtxSnapshot
     return {
@@ -1092,7 +1079,6 @@ export function engineProceed(
       if (autoChild) {
         node.autoSelectSoleInitialTrigger = false
         const child = node.chooseCard(autoChild.child.id)
-        // Selecting accepts the activation, as a player's selection does; the card's own flow keeps its optional root.
         if (child?.optional === true) child.optionalActive = true
         return { type: 'ok', nodeId: node.id, result: { type: 'ok' } }
       }
@@ -1371,15 +1357,8 @@ export function engineProceed(
       ? createTriggerSnapshot(context.state)
       : undefined
     if (result.type === 'request') {
-      // Its facts so far survive a commit while the request waits.
       node.deferredHostTransactionEvents = [...eventReadContext.transactionEvents]
       node.deferredHostActionEvents = [...completedEvents]
-      // Mirror the resolveChoice second-pass: ActionDef-declared
-      // actionContext patches in result.extraData.actionContextWrite are
-      // shallow-merged into the pending-interaction context so subsequent
-      // prompts see the patched context. The merge itself is delegated to
-      // `applyInteractionRequest` via `contextWritePatch` for parity with
-      // the XorNode follow-up branch and the resolveChoice second-pass.
       const contextWritePatch =
         result.extraData && typeof result.extraData === 'object'
           ? (result.extraData.actionContextWrite as Record<string, unknown> | undefined)
@@ -1388,8 +1367,6 @@ export function engineProceed(
         int.hooks.computeArgs({ ...executionContext, ...currentEventReadContext(int), actionId: replacedActionId }, result),
       )
       const choiceOptions = interactionRequestChoices(updatedRequest)
-      // An optional leaf owns its accept/skip window. Its execution may reuse
-      // this node for a payment choice, which must declare its own window.
       if (node.optional !== true && node.anytimeWindow !== undefined) {
         updatedRequest = { ...updatedRequest, anytimeWindow: node.anytimeWindow }
       }
@@ -1424,8 +1401,6 @@ export function engineProceed(
         },
       }
     }
-    // A leaf selected through OR/XOR keeps that choice even when it runs here
-    // after before reactions or an owner handoff.
     const choice = node.selectedBranchChoice
     captureSpaceUseEvents(int, node, result, eventReadContext.actionEvents)
     const immediatePhase = int.hooks.immediatelyAfter(
@@ -1501,10 +1476,6 @@ export function engineProceed(
           executionContext.player.id,
         )
       : []
-    // 7b1: when the action returns a `flow`, the wrapper action's `after`
-    // / `immediatelyAfter` listeners (and follow-ups) must observe the
-    // post-flow state. We therefore insert flow body FIRST (last call wins via
-    // insertAfter), and trailing hooks AFTER the flow.
     const trailingHookNodes = [
       ...buildFollowUpNodes(int, followUps, node.id, context.player, context.state, executionContext.actionContext),
       ...immediateActivateNodes,
@@ -1530,10 +1501,6 @@ export function engineProceed(
       if (node.continuationParentHostNodeId) {
         stampContinuationParentHost(flowNode, node.continuationParentHostNodeId)
       }
-      // Insertion order: trailing hooks first (deepest behind), then flow
-      // body, then leading nodes. insertAfter prepends each batch to
-      // node.id+1, so the resulting child layout is:
-      //   [..., node, leadingNodes..., flowNode, trailingHookNodes..., ...]
       if (trailingHookNodes.length > 0) {
         int.tree.insertAfter(node.id, trailingHookNodes)
       }

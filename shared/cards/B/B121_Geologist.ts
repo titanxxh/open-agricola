@@ -5,14 +5,6 @@ import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'B121_Geologist'
-/**
- * B121 Geologist — Each time you use the Forest or Reed Bank accumulation space,
- * you also get 1 CLAY. In games with 3 or more players, this also applies to
- * the Clay Pit.
- *
- * Rule: isActionCardEvent for 'Forest', 'ReedBank', or
- * (3+ players) 'ClayPit' → onPlayerPlaceFarmer returns gainNode([CLAY => 1]).
- */
 const listener: CardListenerRegistration = {
   id: 'B121-geologist-before-place-farmer',
   cardIds: [CARD_ID],

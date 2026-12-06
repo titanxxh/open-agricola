@@ -14,7 +14,6 @@ registerAdHocAction({
   descriptionKey: `cards.${CARD_ID}.name`,
   roundAvailable: 1,
   gainPerRound: {},
-  // Once the occupation has been played, no transfer is a valid outcome.
   canBeExecutedByPlayer: () => true,
   execute: ({ state, player }) => {
     const options = state.players
@@ -69,7 +68,6 @@ registerAdHocAction({
         TRANSFER,
       ),
     )
-    // extraData is server-only. Even the owner must not learn the face-down identity.
     const hidden = [
       ...(readCardExtraData<string[]>(player, CARD_ID, 'faceDownOccupations') ?? []),
       state.ordinaryCardDecks.occupation.shift()!,

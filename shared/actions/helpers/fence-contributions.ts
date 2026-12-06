@@ -31,7 +31,6 @@ export const readFenceSupplyReservations = (
 export const selectedFenceSupplyCount = (player: PlayerState, context?: Record<string, unknown>): number =>
   readFenceSupplyReservations(player, context).reduce((sum, entry) => sum + entry.selectedCount, 0)
 
-/** Card-held fences an own build may still take once the ordinary supply runs out, net of this build's reservations. */
 export const readFenceSupplyFallbacks = (
   player: PlayerState,
   context?: Record<string, unknown>,
@@ -49,7 +48,6 @@ export const readFenceSupplyFallbacks = (
 export const fallbackFenceSupplyCount = (player: PlayerState, context?: Record<string, unknown>): number =>
   readFenceSupplyFallbacks(player, context).reduce((sum, entry) => sum + entry.availableCount, 0)
 
-/** New ordinary fences the fallback supplies: reservations go first, then the ordinary supply. */
 export const fallbackFenceUseCount = (
   player: PlayerState,
   context: Record<string, unknown> | undefined,
@@ -68,7 +66,6 @@ export const settleFenceContributions = (
   context: Record<string, unknown> | undefined,
   ordinaryFenceCount: number,
   woodPerFence: number,
-  /** The own ordinary supply before this build; omitted for builds that may not take card-held fallbacks. */
   ordinaryReserve?: number,
 ): { supplyUsage: FenceSupplyUsage[]; costAttribution: ActionCostAttribution[] } => {
   let remaining = ordinaryFenceCount

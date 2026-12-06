@@ -68,7 +68,6 @@ const resourceText = (resources: Partial<Resource>, locale: Locale): string =>
     .map((key) => `${resources[key]} ${t(locale, `resources.${key}`)}`)
     .join(t(locale, 'ui.publicEvents.resourceSeparator'))
 
-/** Public cues name cards and action spaces as players see them, never by internal id. */
 const cardName = (locale: Locale, cardId: string): string => cardText(locale, cardId).name
 
 const actionName = (locale: Locale, actionId: string): string => {
@@ -583,7 +582,6 @@ export const publicEventOccurrenceCursorFor = (
   previous: PublicEventOccurrenceCursor = new Set(),
 ): PublicEventOccurrenceCursor => new Set([...previous, ...events.map(occurrenceKey)])
 
-/** Live cues follow occurrences, not a reusable sequence or the sliding window. */
 export const collectUnseenPublicEventFeedback = (
   events: readonly GameEvent[],
   cursor: PublicEventOccurrenceCursor | null,
@@ -596,10 +594,8 @@ export const collectUnseenPublicEventFeedback = (
     const key = occurrenceKey(event)
     if (seen.has(key)) return false
     seen.add(key)
-    return cursor !== null // Initial snapshot is a baseline, not live feedback.
+    return cursor !== null
   })
-  // Cue ids are presentation-only; keep distinct occurrences distinct even if
-  // authoritative display ids were reused by an undo/replacement.
   const cueEvents = unseen.map(event => ({ ...event, id: event.occurrenceId ?? event.id }))
   return { ...collectPublicEventFeedback(cueEvents, locale, idPrefix, playerNames), nextCursor: seen }
 }

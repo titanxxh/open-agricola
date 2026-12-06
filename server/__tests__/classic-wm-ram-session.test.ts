@@ -117,18 +117,14 @@ describe('CWM102_Ram session', () => {
       addSheepPasture(state, 2)
     })
 
-    // Play Ram via Meeting Place: pays 1 sheep -> 1 physical sheep remains
     let r = confirmTurns(session, playMinor(session, RAM))
     expect(r.ok, r.error).toBe(true)
     expect(r.state.players[0]!.minorPlayed).toContain(RAM)
     expect(r.state.players[0]!.resources.sheep).toBe(1)
 
-    // Seat 1 places 1st worker so it returns to Seat 0's idle work turn
     r = confirmTurns(session, session.takeAction(1, 'forest'))
     expect(r.state.currentPlayerIndex).toBe(0)
 
-    // Verify if the sole physical sheep is cooked on Fireplace, sheep becomes 0, Ram CANNOT be cooked,
-    // and scoring counts 0 physical sheep + Ram = 1 sheep directly in the sheeps category (score 1 instead of -1)
     const openCook = session.takeAnytimeAction(0, 'exchange')
     expect(openCook.ok, openCook.error).toBe(true)
     const tradeOpt = sessionOptions(openCook).find(
@@ -146,7 +142,6 @@ describe('CWM102_Ram session', () => {
     )
     expect(zeroSheepCategory).toMatchObject({ quantity: 1, total: 1 })
 
-    // Undo the Fireplace cook and close the anytime exchange menu so 1 physical sheep remains
     r = session.undoStep()
     while (r.ok && r.interaction.stateId === 'wait') {
       r = session.undoStep()
@@ -154,7 +149,6 @@ describe('CWM102_Ram session', () => {
     expect(r.ok, r.error).toBe(true)
     expect(r.state.players[0]!.resources.sheep).toBe(1)
 
-    // Finish Round 6 work phase and advance Round 6 end: Ram + 1 physical sheep = 2 parents -> breeds +1 sheep!
     confirmTurns(session, session.takeAction(0, 'day-laborer'))
     r = stepUntil(session, session.takeAction(1, 'clay-pit'))
     expect(r.state.round).toBe(7)
@@ -162,7 +156,6 @@ describe('CWM102_Ram session', () => {
     expect(r.state.players[0]!.resources.sheep).toBe(2)
     expect(r.state.log.length).toBeGreaterThan(0)
 
-    // Finish Round 7 work phase (Seat 0 gains +2 food from day-laborer -> 14 food) -> enter Round 7 Harvest Feeding Phase
     r = stepUntil(
       session,
       finishFourWorkerRound(session),
@@ -182,21 +175,17 @@ describe('CWM102_Ram session', () => {
     expect(payOption).toBeDefined()
     expect(discardOption).toBeDefined()
 
-    // Feed 1 food to keep Ram -> family pays 4 food (14 - 1 - 4 = 9 food), 0 begging, then sheep breed to 3!
     r = stepUntil(session, session.resolveChoice(0, payOption!.value))
     expect(r.state.round).toBe(8)
     expect(r.state.players[0]!.minorPlayed).toContain(RAM)
     expect(r.state.players[0]!.resources.food).toBe(9)
     expect(r.state.players[0]!.resources.begging).toBe(0)
     expect(r.state.players[0]!.resources.sheep).toBe(3)
-    // 3 physical sheep + 1 Ram = 4 sheep directly in sheeps category (2 VP)!
     expect(r.scores[0]!.categories.find((category) => category.key === 'sheeps')).toMatchObject({
       quantity: 4,
       total: 2,
     })
 
-    // Mixed-edition category consumers: 7 physical sheep + Ram = 8 sheep (4 VP) triggers D100_LordoftheManor
-    // and wins CWM087_GoldMedal outright against an opponent with 7 sheep (3 VP)
     const categorySession = setup(7, (state) => {
       addSheepPasture(state, 7, 0)
       addSheepPasture(state, 7, 1)
@@ -229,11 +218,10 @@ describe('CWM102_Ram session', () => {
   })
 
   it('allows voluntary discard, preserves feeding choice when cooking can fund 1 food from 0 food, auto-discards with 0 food and no conversions, and stays silent without a physical sheep or outside Rounds 6/8/10/12', () => {
-    // 1. Voluntary discard when food reaches 4 at Harvest saves all 4 food for family (0 begging) and prevents breeding with 1 physical sheep
     const voluntaryDiscard = setup(7, (state) => {
       const p0 = state.players[0]!
       p0.minorPlayed = [RAM]
-      p0.resources.food = 2 // +2 from day-laborer -> 4 food at Harvest
+      p0.resources.food = 2
       addSheepPasture(state, 1)
     })
 
@@ -254,9 +242,8 @@ describe('CWM102_Ram session', () => {
     expect(r1.state.players[0]!.minorPlayed).not.toContain(RAM)
     expect(r1.state.players[0]!.resources.food).toBe(0)
     expect(r1.state.players[0]!.resources.begging).toBe(0)
-    expect(r1.state.players[0]!.resources.sheep).toBe(1) // did not breed after Ram was discarded!
+    expect(r1.state.players[0]!.resources.sheep).toBe(1)
 
-    // 2. When food = 0 at Harvest but Fireplace + 1 sheep can fund Ram's fee, pauses on Ram's explicit choice so player can cook and feed Ram!
     const cookToFeedRam = setup(7, (state) => {
       const p0 = state.players[0]!
       p0.minorPlayed = [RAM]
@@ -294,12 +281,11 @@ describe('CWM102_Ram session', () => {
     expect(rCook.state.round).toBe(8)
     expect(rCook.state.players[0]!.minorPlayed).toContain(RAM)
 
-    // 3. Auto-discards without prompting when food = 0 and no anytime conversions exist (Minimal prompts; no extra begging from Ram)
     const autoDiscard = setup(7, (state) => {
       const p0 = state.players[0]!
       p0.minorPlayed = [RAM]
       p0.resources.food = 0
-      addSheepPasture(state, 1) // no cooking improvement -> sheep cannot convert to food
+      addSheepPasture(state, 1)
     })
     confirmTurns(autoDiscard, autoDiscard.takeAction(0, 'clay-pit'))
     confirmTurns(autoDiscard, autoDiscard.takeAction(1, 'forest'))
@@ -307,10 +293,9 @@ describe('CWM102_Ram session', () => {
     const r2 = stepUntil(autoDiscard, autoDiscard.takeAction(1, 'day-laborer'))
     expect(r2.state.round).toBe(8)
     expect(r2.state.players[0]!.minorPlayed).not.toContain(RAM)
-    expect(r2.state.players[0]!.resources.begging).toBe(4) // 4 from 2 unfed family members, 0 from Ram!
+    expect(r2.state.players[0]!.resources.begging).toBe(4)
     expect(r2.state.players[0]!.resources.sheep).toBe(1)
 
-    // 3b. With 0 food but 1 grain and no cooking improvement, the basic grain -> food conversion can fund the fee: keep the choice
     const grainToFeedRam = setup(7, (state) => {
       const p0 = state.players[0]!
       p0.minorPlayed = [RAM]
@@ -339,11 +324,9 @@ describe('CWM102_Ram session', () => {
     expect(rGrain.state.round).toBe(8)
     expect(rGrain.state.players[0]!.minorPlayed).toContain(RAM)
     expect(rGrain.state.players[0]!.resources.grain).toBe(0)
-    // The crop went through the standard basic conversion, not a raw card cost.
     expect(rGrain.state.players[0]!.stats?.resourcesConverted.grain).toBe(1)
     expect(rGrain.state.players[0]!.stats?.foodFromConversion.grain).toBe(1)
 
-    // 4. Stays silent at Round 5 end (not 6/8/10/12) even with 1 physical sheep, and at Round 6 end with 0 physical sheep
     const roundFive = setup(5, (state) => {
       state.players[0]!.minorPlayed = [RAM]
       addSheepPasture(state, 1)

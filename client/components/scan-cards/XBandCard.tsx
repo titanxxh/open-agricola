@@ -7,16 +7,12 @@ import { ScanBadge, ScanCategory, ScanPortrait } from './ScanFrame'
 
 type BandCard = ScanSpaceMerchantCard | ScanAlienEventCard
 
-// The face is three tiles printed on white stock: a header with the title plate, the art window
-// with its foot, and a lower tile with the side plates and the text panel. Outer tile edges are in
-// face pixels; outlines are stroked on the centre of the printed lines.
 const MID = 117.5
 const LEFT = 1.15
 const RIGHT = 233.85
 const HEADER = { top: 1.05, bottom: 53.8 }
 const WINDOW = { top: 56.6, bottom: 148.75, foot: 198.9, footHalf: 70.2 }
 const LOWER = { top: 151.75, notch: 201.85, notchHalf: 71.9, bottom: 372.95 }
-// The foot's sides run at 60 degrees; insetting a side by d moves it d / cos(30deg) sideways.
 const SLOPE = Math.tan(Math.PI / 6)
 const SIDE = 1 / Math.cos(Math.PI / 6)
 const KEY = 0.6
@@ -77,20 +73,17 @@ const PATHS = {
   ]),
 }
 
-// Tile colours: shadowed bevel, flat face, lit bevel, and how strongly the print is mottled.
 const BODY = {
   'space-merchant': { shade: [50, 44, 42], flat: [199, 79, 50], lit: [205, 152, 125], mottle: 0.05 },
   'alien-event': { shade: [45, 52, 58], flat: [98, 142, 184], lit: [192, 208, 220], mottle: 0.25 },
 } as const
 
-// Lighting at 30 degrees puts a flat face at 0.5, so the ramp runs shade, flat, lit across the bevel.
 const ramp = (layout: BandCard['layout'], channel: 0 | 1 | 2) => {
   const { shade, flat, lit } = BODY[layout]
   const stops = [shade[channel], (shade[channel] + flat[channel]) / 2, flat[channel], lit[channel], lit[channel]]
   return stops.map((c) => (c / 255).toFixed(4)).join(' ')
 }
 
-// The official parchment tile, scaled to span a plate without a seam across it.
 const PARCHMENT = { width: 222, height: 104.79, left: 6.5 }
 
 function XBandFrame({ id, layout, parchment }: { id: string; layout: BandCard['layout']; parchment: string }) {

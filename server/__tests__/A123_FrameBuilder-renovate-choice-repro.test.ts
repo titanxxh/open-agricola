@@ -20,10 +20,6 @@ describe('A123_FrameBuilder renovation choice repro', () => {
     owner.occupationPlayed.push(CARD_ID)
     owner.houseType = 'wood'
     owner.rooms = 2
-    // User scenario: 2 clay + 1 reed + 4 wood
-    // Base cost (wood→clay, 2 rooms) = 2 clay + 1 reed → payable directly
-    // FrameBuilder bonus → −2 clay / +1 wood → payable as 1 wood + 1 reed
-    // Expectation: player should be prompted to choose one of the two.
     owner.resources = {
       ...owner.resources,
       wood: 4,
@@ -37,13 +33,10 @@ describe('A123_FrameBuilder renovation choice repro', () => {
     let resp = session.takeAction(0, 'house-redevelopment')
     expect(resp.ok).toBe(true)
 
-    // Skip the renovation-target choice if presented (wood→clay only option).
     if (resp.interaction.stateId === 'wait' && resp.interaction.promptKey === 'ui.interactionChooseRenovationTarget') {
       resp = session.resolveChoice(0, 'clay')
     }
 
-    // After renovation target resolution, we expect a payment-choice pending.
-    // Currently (bug): this auto-picks direct path and skips the prompt.
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
     expect(resp.interaction.promptKey).toBe('prompt.selectPayment')
@@ -52,7 +45,6 @@ describe('A123_FrameBuilder renovation choice repro', () => {
     expect(resp.state.players[0]!.resources.reed).toBe(1)
     expect(resp.interaction.request.options?.length).toBeGreaterThanOrEqual(2)
 
-    // Confirm both options are present.
     type PaymentLabel = {
       resourcesPaid?: Record<string, number>
       sourceCards?: string[]
@@ -68,7 +60,6 @@ describe('A123_FrameBuilder renovation choice repro', () => {
     )
     expect(direct).toBeDefined()
     expect(bonus).toBeDefined()
-    // Direct payment didn't use FrameBuilder; bonus payment did.
     expect(direct?.sourceCards ?? []).toEqual([])
     expect(bonus?.sourceCards).toEqual([CARD_ID])
   })

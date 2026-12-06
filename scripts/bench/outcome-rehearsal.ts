@@ -7,7 +7,6 @@ import { requireActiveCardRegistry } from '../../shared/cards/active-registry'
 import { writePrivateCardData } from '../../shared/cards/helpers/card-state'
 import { GameCore } from '../../shared/session/session-core'
 
-// Stage-one spike for #2094. Both commands only have access to the hypothetical Core.
 const actor = 0
 const candidate = 'D162_ClayFirer'
 const payload = { cardIds: [...paperKnifeCandidates] }

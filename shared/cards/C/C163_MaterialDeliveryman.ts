@@ -7,11 +7,6 @@ import type { Resource } from '../../contract/types'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C163_MaterialDeliveryman'
-/**
- * C163 Material Deliveryman:
- * scope 'any' -- when any player takes 5+ goods from an accumulation space,
- * the card owner gets 1 building resource: 5->wood, 6->clay, 7->reed, 8+->stone.
- */
 const AMOUNT_RESOURCE_MAP: [number, keyof Resource][] = [
   [8, 'stone'],
   [7, 'reed'],

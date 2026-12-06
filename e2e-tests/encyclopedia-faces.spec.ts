@@ -18,7 +18,6 @@ const galleryItem = (page: Page, name: string) =>
   page.getByRole('listitem').filter({ has: page.getByRole('button', { name: `View ${name}`, exact: true }) })
 const galleryFace = (page: Page, name: string) => galleryItem(page, name).locator('.encyclopedia-gallery__face')
 
-/** Pages forward through the whole catalog until the entry shows up in the gallery. */
 async function pageTo(page: Page, name: string) {
   const status = page.getByText(/^Page \d+ of \d+$/)
   await expect(status).toBeVisible()
@@ -38,7 +37,6 @@ async function expectImagesLoaded(images: Locator) {
 const terrainRows = (scope: Locator) => scope.getByRole('table', { name: 'Starting terrain layout' }).getByRole('row')
   .evaluateAll(rows => rows.map(row => [...row.querySelectorAll('[role="cell"]')].map(cell => cell.getAttribute('aria-label') ?? '')))
 
-/** Fails when part of the element is cut off by an ancestor that clips its overflow. */
 async function expectUnclipped(element: Locator, container: Locator) {
   const [inner, outer] = await Promise.all([element.boundingBox(), container.boundingBox()])
   expect(inner).not.toBeNull()

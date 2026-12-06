@@ -1,11 +1,5 @@
 import { browserApiFetch } from '../../services/browser-api'
 import { t as translateMessage } from '../../../shared/i18n'
-/**
- * Workshop AI Card Designer.
- * Browser generation and reference tools live in client/services/llm/generation/.
- * Workshop code runs only in the browser sandbox; docs/CUSTOM_CARD_SANDBOX.md
- * explains where it runs and what the server checks. UI guidance links there.
- */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   getLlmConfig, saveLlmConfig, clearLlmConfig,
@@ -43,14 +37,11 @@ const cookieApiFetch: ApiFetch = (path, init) => browserApiFetch(`${API_BASE}${p
   credentials: 'include',
 })
 
-/** Generate a card ID from a display name — English only */
 function autoCardId(name: string): string {
-  // Keep only ASCII letters, digits, underscores
   const slug = name.trim().replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_]/g, '').slice(0, 40)
   return slug ? `CUSTOM_${slug}` : ''
 }
 
-/** Check if a card ID is valid (CUSTOM_ prefix, ASCII only, min length) */
 function isValidCardId(id: string, locale: string = 'zh'): { valid: boolean; reason?: string } {
   if (!id.startsWith('CUSTOM_')) {
     return {
@@ -139,12 +130,6 @@ async function uploadArt(
   }
 }
 
-// ── Types ─────────────────────────────────────────────────────────────────────
-
-/**
- * Build the "current language" content fed to LocalizationModal. The modal
- * shows this read-only as the source for the translate button.
- */
 export function pickLocalizationCurrentContent(args: {
   cardLocales: Record<string, { name: string; desc: string[]; prerequisite?: string }>
   cardName: string
@@ -181,14 +166,14 @@ export type ExtractedCard = {
 
 
 export type ApiCard = {
-  id: string          // DB row id
-  card_id: string     // CUSTOM_xxx
+  id: string
+  card_id: string
   card_type: string
   name: string
   description: string
   art_url: string | null
   effect_code: string | null
-  card_json: Record<string, unknown>  // already parsed by server
+  card_json: Record<string, unknown>
   review_status: string
   live: boolean
   updated_at: number
@@ -201,10 +186,6 @@ type WorkshopDraftVersion = {
   art_url: string | null
   created_at: number
 }
-
-// ── Markdown with code copy ─────────────────────────────────────────────────
-
-// ── Inline Config Bar ─────────────────────────────────────────────────────────
 
 function ConfigBar({ config, onConfigured, onClear, storageKey, capability }: {
   config: LlmConfig | null
@@ -220,9 +201,6 @@ function ConfigBar({ config, onConfigured, onClear, storageKey, capability }: {
   const [apiKey, setApiKey] = useState('')
   const [model, setModel] = useState(() => {
     if (!config) return defaultModelFor(getProvider('gemini'), capability) ?? ''
-    // Validate the saved model against this panel's capability. If it doesn't
-    // qualify (e.g. user saved a chat-only model in the image panel), fall back
-    // to the provider's preferred model for this capability.
     const def = getProvider(config.provider)
     const valid = listModelsFor(def, capability)
     if (valid.some(m => m.id === config.model)) return config.model
@@ -251,9 +229,6 @@ function ConfigBar({ config, onConfigured, onClear, storageKey, capability }: {
   }
 
   if (!expanded && config) {
-    // Detect stale-but-saved model that no longer matches the panel's capability
-    // (e.g. a previously saved gemini-2.5-flash for the image panel after Task 3
-    // trimmed the model list). Surface a subtle warning so the user knows to fix it.
     let stale = false
     try {
       const def = getProvider(config.provider)
@@ -261,7 +236,7 @@ function ConfigBar({ config, onConfigured, onClear, storageKey, capability }: {
         const validIds = listModelsFor(def, capability).map(m => m.id)
         if (!validIds.includes(config.model)) stale = true
       }
-    } catch { /* unknown provider — leave hint off */ }
+    } catch {}
 
     return (
       <div className="ai-config-bar">
@@ -302,7 +277,6 @@ function ConfigBar({ config, onConfigured, onClear, storageKey, capability }: {
         {(() => {
           const availableModels = listModelsFor(providerDef, capability)
           if (availableModels.length === 0) {
-            // Provider has models but none support this capability.
             return (
               <span className="ai-model-mismatch">
                 {capability === 'image'
@@ -385,14 +359,10 @@ function ConfigStatusSummary({
   )
 }
 
-// ── the reference Reference Image Picker ────────────────────────────────────────────────
-
-/** The reference card image URL given deck letter and card number */
 function refImgUrl(deck: string, num: number) {
   return publicAssetUrl(`/assets/revised/deck${deck}/${deck}${String(num).padStart(3, '0')}.png`)
 }
 
-// All the reference card images: decks A-E, minors 1-84, occupations 85-168
 const DECKS = ['A', 'B', 'C', 'D', 'E'] as const
 const MINOR_REF_IMAGES = DECKS.flatMap(d => Array.from({ length: 84 }, (_, i) => refImgUrl(d, i + 1)))
 const OCC_REF_IMAGES = DECKS.flatMap(d => Array.from({ length: 84 }, (_, i) => refImgUrl(d, i + 85)))
@@ -425,7 +395,6 @@ function RefImagePicker({ cardType, selected, onToggle }: {
 }) {
   const { locale } = useLocale()
   const allImages = cardType === 'minor' ? MINOR_REF_IMAGES : OCC_REF_IMAGES
-  // Show 6 random images, stable per mount
   const [images] = useState(() => sampleN(allImages, 6))
 
   return (
@@ -457,27 +426,11 @@ function RefImagePicker({ cardType, selected, onToggle }: {
   )
 }
 
-// ── Canvas Art Processing ──────────────────────────────────────────────────────
-
-// Card face icon box geometry, mirrored from client/styles/card-sprite.css:
-//   .player-card.occupation .card-icon { width: 180.95px;  height: 189.645px }
-//   .player-card.minor      .card-icon { width: 182.125px; height: 189.9975px }
-// Both boxes are slightly taller than wide. Art must ship at that ratio —
-// a square canvas leaves the card face no good option, only cropping the
-// sides (cover) or letterboxing it (contain).
 const CARD_ART_ICON_BOX = {
   occupation: { width: 180.95, height: 189.645 },
   minor: { width: 182.125, height: 189.9975 },
 } as const
 
-// Badge width as a share of the canvas width, measured off official deck art
-// (which uses the very same badge-with-transparent-corners layout):
-//   deckE/E089.png (occupation): circle   383x383 of 512 -> 74.8% wide
-//   deckE/E001.png (minor):      hexagon  441x384 of 512 -> 86.1% wide
-// The two card types differ because a flat-top hexagon is 1.155x wider than
-// tall, so it needs more width to carry the same visual height. Filling the
-// canvas edge to edge instead swallows the frame's wheat-ear ornaments and
-// reads as "the art is too big" next to an official card.
 export const CARD_ART_BADGE_RATIO = {
   occupation: 383 / 512,
   minor: 441 / 512,
@@ -496,8 +449,6 @@ async function processCardArt(dataUrl: string, cardType: 'minor' | 'occupation')
   const { width: WIDTH, height: HEIGHT } = cardArtCanvasSize(cardType)
   const BORDER = 8
   const GOLD = '#c9a227'
-  // R is the path radius; the stroke straddles it, so the badge's outer edge
-  // lands exactly on WIDTH * ratio.
   const R = (WIDTH * CARD_ART_BADGE_RATIO[cardType]) / 2 - BORDER / 2
 
   return new Promise((resolve, reject) => {
@@ -515,7 +466,6 @@ async function processCardArt(dataUrl: string, cardType: 'minor' | 'occupation')
         if (cardType === 'occupation') {
           ctx.arc(cx, cy, R, 0, Math.PI * 2)
         } else {
-          // Flat-top hexagon (matching the reference card sprites)
           for (let i = 0; i < 6; i++) {
             const angle = (Math.PI / 3) * i
             const x = cx + R * Math.cos(angle)
@@ -527,9 +477,6 @@ async function processCardArt(dataUrl: string, cardType: 'minor' | 'occupation')
         }
       }
 
-      // Cover-fit the badge's bounding box, not the whole canvas: scaling to
-      // the canvas would push most of the picture outside the clip. A flat-top
-      // hexagon is only sqrt(3)*R tall against its 2*R width.
       ctx.save()
       buildPath()
       ctx.clip()
@@ -541,7 +488,6 @@ async function processCardArt(dataUrl: string, cardType: 'minor' | 'occupation')
       ctx.drawImage(img, cx - iw / 2, cy - ih / 2, iw, ih)
       ctx.restore()
 
-      // Gold border on top
       buildPath()
       ctx.strokeStyle = GOLD
       ctx.lineWidth = BORDER
@@ -553,8 +499,6 @@ async function processCardArt(dataUrl: string, cardType: 'minor' | 'occupation')
     img.src = dataUrl
   })
 }
-
-// ── Art Panel ─────────────────────────────────────────────────────────────────
 
 function ArtPanel({
   cardType,
@@ -859,14 +803,10 @@ function ArtPanel({
   )
 }
 
-// ── Ability Chat Panel ────────────────────────────────────────────────────────
-
 function sampleN<T>(arr: T[], n: number): T[] {
   const shuffled = [...arr].sort(() => Math.random() - 0.5)
   return shuffled.slice(0, n)
 }
-
-// ── Main AiCardDesigner ───────────────────────────────────────────────────────
 
 type CardLocaleEntry = {
   name: string
@@ -921,7 +861,6 @@ type AiCardDesignerProps = {
   initialCardId?: string
   onClose: () => void
   onAddToSandboxAndRestart?: (cardDbId: string, card: LocalCardInput, source: PlaytestSource) => Promise<boolean>
-  /** Latest status the embedded browser sandbox reported for the current launch. */
   sandboxStatus?: LocalSandboxStatus | null
   sandboxErrors?: string[] | null
   sandboxPlaytest?: SandboxPlaytest | null
@@ -966,7 +905,6 @@ export function AiCardDesigner({
   const [runtimeSandboxErrors, setRuntimeSandboxErrors] = useState<string[] | null>(null)
   const [runtimeSandboxFailure, setRuntimeSandboxFailure] = useState<PlaytestFailure | null>(null)
   const testedSource = sandboxPlaytest?.source
-  // Errors of a resumed save belong to another game, never to the pinned source.
   const sandboxFailure = sandboxStatus && sandboxStatus.instanceId !== sandboxPlaytest?.instanceId
     ? null : sandboxFailureFor(sandboxPlaytest, sandboxErrors ?? [])
   const sandboxGateErrors = sandboxErrors?.length ? sandboxErrors : runtimeSandboxErrors
@@ -1462,7 +1400,6 @@ export function AiCardDesigner({
     setSaving(true)
     setError('')
     try {
-      // The embedded browser sandbox reports the launch it runs and its card warnings.
       if (!sandboxStatus || sandboxStatus.kind !== 'running') {
         throw new Error(translateMessage(locale, "ui.copy.app_workshop_AiCardDesigner.the_playtest_version_changed_pin_and_start_e267da"))
       }

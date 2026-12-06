@@ -16,9 +16,6 @@ const cases: Array<{ kind: string; request: InteractionRequest; context?: Record
   { kind: 'resource batch', request: { kind: 'resource-batch-exchange-select', cardId: '__input_contract__', discardAvailableByResource: { wood: 3 }, receiveResources: ['clay'], maxTotal: 3, requireAtLeastOne: true }, invalid: { resourceBatchExchange: { discard: { wood: 1 }, receive: { clay: 2 } } }, retryable: { resourceBatchExchange: { discard: { wood: 2 }, receive: { clay: 2 } } }, valid: { resourceBatchExchange: { discard: { wood: 1 }, receive: { clay: 1 } } } },
 ]
 
-// A bounded public Session fixture distinguishes front-door validation from
-// effect rejection after history was pushed. The effect intentionally mutates
-// before its retryable failure so incomplete checkpoints cannot pass.
 function setup(testCase: typeof cases[number]) {
   const session = evidence.track(createWorkSession({ seed: 42, configure(state) {
     state.players[0]!.occupationHand = ['A110_HedgeKeeper', 'A126_Mason']
@@ -60,7 +57,6 @@ describe('input rejection at structured public Session seams', () => {
       expect(snapshot(session.getState())).toEqual(before)
     }
     assertRejectedUnchanged(session, () => session.commitSelectionChoice(1, testCase.valid))
-    // Same Session retains the fixture's registry while restoring JSON cursor.
     session.loadState(rehydrateState(JSON.parse(JSON.stringify(serializeSessionSnapshot(session.state, session)))))
     assertRejectedUnchanged(session, () => session.commitSelectionChoice(0, testCase.retryable))
     const accepted = session.commitSelectionChoice(0, testCase.valid)

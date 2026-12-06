@@ -12,11 +12,6 @@ interface Props {
   disabled?: boolean
 }
 
-/**
- * Renders a horizontal row of cards from one draft pool. Each card is clickable
- * and calls `onSelect(id)` — the selected id is highlighted. When `disabled` the
- * row is non-interactive (used after the player submits while waiting on others).
- */
 export function DraftPoolRow({ kind, ids, selectedId, onSelect, locale, disabled }: Props) {
   const cardType: CardType = kind === 'occ' ? 'occupation' : 'minor'
   return (

@@ -23,7 +23,6 @@ describe('C101_StallHolder session', () => {
     player.resources.food = 0
 
     if (opts?.stableCount) {
-      // Add unfenced stables (not inside any pasture)
       for (let i = 0; i < opts.stableCount; i++) {
         player.stableTiles.push({ row: 0, col: 2 + i })
       }
@@ -64,8 +63,8 @@ describe('C101_StallHolder session', () => {
     expect(resp.ok).toBe(true)
 
     const player = resp.state.players[0]!
-    expect(player.resources.grain).toBe(3) // 5 - 2
-    expect(player.resources.food).toBe(1) // 0 + 1 (0 unfenced stables + 1)
+    expect(player.resources.grain).toBe(3)
+    expect(player.resources.food).toBe(1)
     expect(player.cardStates?.C101_StallHolder?.counters?.bonusVp).toBe(1)
     expect(isCardFlagged(player, 'C101_StallHolder')).toBe(true)
   })
@@ -79,8 +78,8 @@ describe('C101_StallHolder session', () => {
     expect(resp.ok).toBe(true)
 
     const player = resp.state.players[0]!
-    expect(player.resources.grain).toBe(3) // 5 - 2
-    expect(player.resources.food).toBe(4) // 0 + 4 (3 unfenced stables + 1)
+    expect(player.resources.grain).toBe(3)
+    expect(player.resources.food).toBe(4)
     expect(player.cardStates?.C101_StallHolder?.counters?.bonusVp).toBe(1)
     expect(isCardFlagged(player, 'C101_StallHolder')).toBe(true)
   })
@@ -100,14 +99,14 @@ describe('C101_StallHolder session', () => {
 
     const resp = session.takeAnytimeAction(0, 'C101-stall-holder-anytime')
     expect(resp.ok).toBe(true)
-    expect(resp.state.players[0]!.resources.food).toBe(2) // 1 unfenced stable + 1
+    expect(resp.state.players[0]!.resources.food).toBe(2)
   })
 
   it('C101 S4: fewer than 2 grain keeps Stall Holder unavailable', () => {
     const session = setup()
     const state = session.getState().state
     const player = state.players[0]!
-    player.resources.grain = 1 // Not enough (need 2)
+    player.resources.grain = 1
     session.loadState(state)
 
     const resp = enterActiveInteraction(session)
@@ -124,7 +123,6 @@ describe('C101_StallHolder session', () => {
     expect(resp.ok).toBe(true)
     expect(isCardFlagged(resp.state.players[0]!, 'C101_StallHolder')).toBe(true)
 
-    // Verify anytime action is no longer available
     const anytimeIds = resp.interaction.anytimeActions.map((a: AnytimeAction) => a.id)
     expect(anytimeIds).not.toContain('C101-stall-holder-anytime')
   })

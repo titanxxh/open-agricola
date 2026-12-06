@@ -2,7 +2,6 @@ import type { GameState, PlayerState, Resource } from '../../contract/types'
 
 const BUILDING_RESOURCES = ['wood', 'clay', 'reed', 'stone'] as const satisfies readonly (keyof Resource)[]
 
-/** Unoccupied accumulation spaces holding a building resource the player does not have in supply. */
 export function missingBuildingResourceSpaceIds(state: GameState, player: PlayerState): string[] {
   const missing = BUILDING_RESOURCES.filter((resource) => (player.resources[resource] ?? 0) === 0)
   const ids: string[] = []

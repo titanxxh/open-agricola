@@ -78,8 +78,6 @@ const returnTurnToKettleOwner = (session: GameSession) => {
   return response
 }
 
-// Kettle's Card Bonus VP lives only in its bonusVp counter: one score entry that
-// matches the counter, never a second entry from a parallel store.
 const bonusVp = (response: SessionResponse) => {
   const entries = response.scores[0]!.categories.find((category) => category.key === 'cardBonusVp')?.entries
     .filter((entry) => 'cardId' in entry && entry.cardId === CARD_ID) ?? []

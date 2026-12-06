@@ -5,14 +5,6 @@ import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'D149_CasualWorker'
-/**
- * D149 Casual Worker:
- * Each time another player uses the Eastern Quarry or Western Quarry,
- * the card owner can choose: get 1 food OR build 1 free stable.
- *
- * Rule: isListeningTo → PlaceFarmer on EasternQuarry/WesternQuarry.
- *      onOpponentPlaceFarmer → xor: gain 1 food OR stables(max:1, free).
- */
 const QUARRY_SPACES = new Set(['eastern-quarry', 'western-quarry'])
 
 const listener: CardListenerRegistration = {

@@ -15,15 +15,6 @@ import type { StateUpdateEnvelope } from '../../shared/contract/protocol/game.ts
 import { firstDraftPick } from '../../shared/draft/__tests__/draft-fixtures'
 import { CARD_ID, prepareVisibilitySession } from './_helpers/card-visibility'
 
-/**
- * WebSocket broadcast privacy: every `stateUpdate` envelope must be filtered
- * per viewer — the receiving player's own hand is visible, every other
- * player's hand is masked to same-length '?' arrays (see
- * `serializeStateForPlayer`).
- *
- * Mirrors the harness used in `room-manager-ws-sync.test.ts`.
- */
-
 type TestSocket = WebSocket & { received: ServerEvent[] }
 
 const attachCollector = (ws: TestSocket) => {
@@ -71,7 +62,6 @@ describe('WS broadcast per-viewer filter', () => {
   let recording: Awaited<ReturnType<typeof recordingResources>>
 
   beforeEach(async () => {
-    // Privacy assertions need a work-phase fixture, not a random opening offer.
     const resolveSeed = rng.resolveSeed
     vi.spyOn(rng, 'resolveSeed').mockImplementation((seed) => resolveSeed(seed ?? 42))
     db = await createTestDatabase()
@@ -231,36 +221,29 @@ describe('WS broadcast per-viewer filter', () => {
     const p1AsP2 = initialP2.payload.state.players[0]!
     const p2AsP2 = initialP2.payload.state.players[1]!
 
-    // Sanity: both envelopes saw the same player count and ids.
     expect(p1AsP1.id).toBe('p1')
     expect(p2AsP1.id).toBe('p2')
     expect(p1AsP2.id).toBe('p1')
     expect(p2AsP2.id).toBe('p2')
 
-    // Viewer = p1 → own hand is the real string payload (no '?')
     expect(p1AsP1.occupationHand.length).toBeGreaterThan(0)
     expect(p1AsP1.minorHand.length).toBeGreaterThan(0)
     expect(p1AsP1.occupationHand.every((c) => c !== '?')).toBe(true)
     expect(p1AsP1.minorHand.every((c) => c !== '?')).toBe(true)
 
-    // Viewer = p1 → opponent p2's hand is masked to same-length '?'
     expect(p2AsP1.occupationHand.length).toBe(p2AsP2.occupationHand.length)
     expect(p2AsP1.minorHand.length).toBe(p2AsP2.minorHand.length)
     expect(p2AsP1.occupationHand.every((c) => c === '?')).toBe(true)
     expect(p2AsP1.minorHand.every((c) => c === '?')).toBe(true)
 
-    // Viewer = p2 → own hand visible
     expect(p2AsP2.occupationHand.every((c) => c !== '?')).toBe(true)
     expect(p2AsP2.minorHand.every((c) => c !== '?')).toBe(true)
 
-    // Viewer = p2 → opponent p1's hand masked
     expect(p1AsP2.occupationHand.length).toBe(p1AsP1.occupationHand.length)
     expect(p1AsP2.minorHand.length).toBe(p1AsP1.minorHand.length)
     expect(p1AsP2.occupationHand.every((c) => c === '?')).toBe(true)
     expect(p1AsP2.minorHand.every((c) => c === '?')).toBe(true)
 
-    // The two sockets must genuinely see DIFFERENT card strings for each own
-    // hand — otherwise both players would know both hands.
     expect(p1AsP1.occupationHand).not.toEqual(p1AsP2.occupationHand)
     expect(p2AsP2.occupationHand).not.toEqual(p2AsP1.occupationHand)
   })
@@ -271,7 +254,6 @@ describe('WS broadcast per-viewer filter', () => {
     for (const envelope of [initialP1, initialP2]) {
       const { state } = envelope.payload
       expect(state).not.toHaveProperty('gameSeed')
-      // Only round 1 has started; every later round card stays face down.
       expect(state.roundActionOrder.map((actionId) => actionId !== null)).toEqual([
         true, false, false, false, false, false, false, false, false, false, false, false, false, false,
       ])
@@ -288,7 +270,6 @@ describe('WS broadcast per-viewer filter', () => {
       expect(state.roundActionOrder).toHaveLength(14)
       expect(state.roundActionOrder.every((actionId) => typeof actionId === 'string')).toBe(true)
     }
-    // Per-seat redaction is unchanged: the opponent's hand is still masked.
     expect(initialP1.payload.state.players[1]!.occupationHand.every((card) => card === '?')).toBe(true)
   })
 
@@ -315,7 +296,6 @@ describe('WS broadcast per-viewer filter', () => {
         isStateUpdate(event) && event.version === actionP1.version,
     )
 
-    // p1 sees own hand, p2 masked
     expect(
       actionP1.payload.state.players[0]!.occupationHand.every((c) => c !== '?'),
     ).toBe(true)
@@ -323,7 +303,6 @@ describe('WS broadcast per-viewer filter', () => {
       actionP1.payload.state.players[1]!.occupationHand.every((c) => c === '?'),
     ).toBe(true)
 
-    // p2 sees own hand, p1 masked
     expect(
       actionP2.payload.state.players[1]!.occupationHand.every((c) => c !== '?'),
     ).toBe(true)
@@ -331,7 +310,6 @@ describe('WS broadcast per-viewer filter', () => {
       actionP2.payload.state.players[0]!.occupationHand.every((c) => c === '?'),
     ).toBe(true)
 
-    // Public mutation (action taken) is identical across viewers
     const spaceP1 = actionP1.payload.state.actionSpaces.find(
       (s) => s.id === freeSpace,
     )!
@@ -499,8 +477,6 @@ describe('WS broadcast per-viewer filter', () => {
     room.session.loadState(room.session.state)
     const { p1, p2, initialP1, initialP2 } = await joinTwoPlayerDevRoom()
     const spectator = await connectSocket()
-    // The broadcast audience can contain an unseated reader. No playing-seat
-    // permission is granted to that connection by this fixture.
     const seatedSockets = new Set(room.players.map((seat) => seat.ws))
     const spectatorPeer = [...wsServerResult.wss.clients].find((socket) => !seatedSockets.has(socket))!
     room.players.push({ ws: spectatorPeer, playerIndex: -1, name: 'Observer' })
@@ -544,7 +520,6 @@ describe('WS broadcast per-viewer filter', () => {
         isStateUpdate(event) && event.requestId === 'state-p2',
     )
 
-    // p1 getState reply: own hand visible, p2 masked
     expect(
       stateP1.payload.state.players[0]!.occupationHand.every((c) => c !== '?'),
     ).toBe(true)
@@ -552,7 +527,6 @@ describe('WS broadcast per-viewer filter', () => {
       stateP1.payload.state.players[1]!.occupationHand.every((c) => c === '?'),
     ).toBe(true)
 
-    // p2 getState reply: own hand visible, p1 masked
     expect(
       stateP2.payload.state.players[1]!.occupationHand.every((c) => c !== '?'),
     ).toBe(true)

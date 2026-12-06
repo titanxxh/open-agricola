@@ -1,9 +1,7 @@
-// Literal kept in sync with client/service-worker/app-shell.worker.ts; the page does not import Worker code.
 const APP_SHELL_WARM_MESSAGE = 'open-agricola:app-shell-warm-v1'
 
 type WorkerLike = Pick<ServiceWorker, 'state' | 'postMessage' | 'addEventListener' | 'removeEventListener'>
 
-/** The newest Worker of the registration: a waiting or installing build serves this page's files on the next visit. */
 async function newestWorker(registration: Pick<ServiceWorkerRegistration, 'installing' | 'waiting' | 'active'>): Promise<WorkerLike | null> {
   const installing = registration.installing
   if (installing) {
@@ -18,10 +16,6 @@ async function newestWorker(registration: Pick<ServiceWorkerRegistration, 'insta
   return registration.waiting ?? registration.active
 }
 
-/**
- * Tells the Pages Worker which same-origin files this page has finished downloading. The Worker keeps the ones its
- * build lists, from the HTTP cache, so the next visit reads them locally even when this visit was not yet controlled.
- */
 export async function warmAppShell(
   container: Pick<ServiceWorkerContainer, 'getRegistration'> = navigator.serviceWorker,
   entries: () => readonly { name: string }[] = () => performance.getEntriesByType('resource'),

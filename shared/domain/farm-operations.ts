@@ -37,9 +37,6 @@ const copyLayout = (player: PlayerState): FarmOperationResult['before'] => ({
   ...(player.farmyardExtensions ? { farmyardExtensions: player.farmyardExtensions.map(extension => ({ ...extension, tiles: extension.tiles.map(({ row, col }) => ({ row, col })) })) } : {}),
 })
 
-/** Commit the validated proposal and its payment/animal settlement together.
- * Validators only prepare projections; this is the authoritative layout writer.
- */
 const commitPreparedPlayer = (player: PlayerState, prepared: PlayerState): void => {
   for (const key of Object.keys(player) as Array<keyof PlayerState>) {
     if (!(key in prepared)) delete player[key]
@@ -47,9 +44,6 @@ const commitPreparedPlayer = (player: PlayerState, prepared: PlayerState): void 
   Object.assign(player, prepared)
 }
 
-/** The caller owns validation and the completion phase; this operation owns writes.
- * No hooks run here: its receipt stays with the original host's trailing reactions.
- */
 export function commitFarmOperation(player: PlayerState, operation: FarmOperation, eventSink?: EventSink): FarmOperationResult {
   if (operation.kind === 'stables' || operation.kind === 'remove-stables') assignStablePieceIds(player)
   const before = copyLayout(player)

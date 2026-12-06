@@ -36,7 +36,6 @@ export type TriggerOptionState = {
   actionId: string
   phase: string
   resourcesAfter?: Resource
-  /** Applicable, needs no decision: resolved before the player orders the rest when auto-resolve is on. */
   independent: boolean
 }
 
@@ -134,7 +133,6 @@ const previewContextForChild = (
     ownerCardZone: params.ownerCardZone,
     mandatory: params.mandatory,
   }
-  // Preview reads the same captured scope that activation will execute with.
   const eventReadContext = activationEventReadContext(params, context.transactionEvents ?? [])
   if (params.countCardUse !== undefined) event.countCardUse = params.countCardUse
   const eventActionContext = params.event.actionContext && typeof params.event.actionContext === 'object'
@@ -365,8 +363,6 @@ export const evaluateTriggerSelect = (
       ? (() => {
         previewState = preview.previewState
         previewPlayer = preview.effectPlayer
-        // Card listeners are state-pure flow builders: applicability comes only
-        // from the returned result, never from a mutation of the preview clone.
         return executeCardListener(listener, preview.listenerContext, {
           ownerPlayerId: preview.ownerPlayerId,
           ownerCardId: entry.cardId,
@@ -413,8 +409,6 @@ export const evaluateTriggerSelect = (
     }
     optionStates.push(state)
     if (!applicable) continue
-    // Only a child that comes from a card names one; a helper such as an injected exchange has no card,
-    // and when it cannot start it explains nothing, so it is not offered.
     const sourceCard = isActivateCardActionNode(child) ? state.cardId : getNodeSourceCard(child)
     if (!doable && !sourceCard) continue
     options.push({

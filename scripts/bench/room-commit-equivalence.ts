@@ -7,7 +7,6 @@ import { runRoomWorkload, type RoomWorkload } from './room-performance.ts'
 const [fixtures, output] = process.argv.slice(2)
 if (!fixtures || !output) throw new Error('usage: room-commit-equivalence.ts <fixtures> <output.jsonl>')
 
-// Separate correctness run: full logical values never enter acceptance timing.
 writeFileSync(output, '')
 let players = 0
 let previous: JsonValue | null = null

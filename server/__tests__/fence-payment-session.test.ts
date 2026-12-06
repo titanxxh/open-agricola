@@ -111,16 +111,12 @@ describe('fence payment session', () => {
   })
 
   it('preserves palisade selection across fence payment-choice resolution', () => {
-    // Regression (I2): when a fence commit triggers a payment-choice pending,
-    // the stored farmPayment payload must retain palisadeEdges so the resumed
-    // applyFarmChoice places palisades instead of silently dropping them.
     const session = new GameSession(42)
     stabilizeRandomHands(session.state.players)
     const state = session.getState().state
     state.currentPlayerIndex = 0
 
     const player = state.players[0]!
-    // 1 wood forces a payment choice when total cost is 3 (1 fence + 1 palisade*2).
     player.resources = {
       ...player.resources,
       wood: 1,
@@ -135,8 +131,6 @@ describe('fence payment session', () => {
     let resp = session.takeAction(0, 'fencing')
     expect(resp.ok).toBe(true)
 
-    // Enclose tile (0,1) using 3 fences + 1 palisade on the top (border) edge.
-    // H-0-1 is row=0 (border). H-1-1, V-0-1, V-0-2 are internal fences.
     resp = session.commitSelectionChoice(0, {
       edges: ['H-1-1', 'V-0-1', 'V-0-2'],
       palisadeEdges: ['H-0-1'],
@@ -145,8 +139,6 @@ describe('fence payment session', () => {
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
 
-    // Pick any offered option — correctness of the post-resume application
-    // (palisade placed, not dropped) is what we assert.
     const option = resp.interaction.request.options[0]
     expect(option).toBeDefined()
 

@@ -16,10 +16,6 @@ import type { CardImpl } from '../registry'
 const CARD_ID = 'C150_ParrotBreeder'
 const RIGHT_KEY = 'right'
 
-/** Tracks the right neighbour's latest actual target, including moves.
- * Settlement of an enclosing use must not overwrite a later target.
- */
-
 const rightNeighbourIndex = (state: { players: PlayerState[] }, ownerId: string): number => {
   const n = state.players.length
   const ownerIdx = state.players.findIndex((p) => p.id === ownerId)
@@ -63,7 +59,6 @@ const afterPlaceFarmerSelfListener: CardListenerRegistration = {
   phases: ['after'],
   scope: 'player',
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    // Owner just placed; consume the flag/tracker pairing.
     const flagged = isCardFlagged(context.player, CARD_ID)
     const right = readCardExtraData<string | null>(context.player, CARD_ID, RIGHT_KEY) ?? null
     if (!flagged && right === null) return
@@ -166,8 +161,6 @@ const cardImpl = {
   ],
   effect: {
     id: CARD_ID,
-    // Defensive clear at round start so a dropped after-place hook can never
-    // leak state across rounds.
     onBeforeStartOfTurn: () => trackerFlow(null).flow,
   },
   reaches: [] as readonly string[],

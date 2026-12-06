@@ -8,7 +8,6 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   onComputeAnimalZones: (player, zones, _state) => {
-    // Collect pasture IDs that have stables
     const stabledPastureIndices = new Set<number>(
       player.pastures
         .map((p, i) => (getPastureStableCount(player, p) > 0 ? i : -1))
@@ -16,11 +15,9 @@ const cardImpl = {
     )
     for (const zone of zones) {
       if (zone.zoneType === 'stable') {
-        // Unfenced stable: +1 capacity
         zone.capacity += 1
       } else if (zone.zoneType === 'pasture' && zone.pastureIndex !== undefined) {
         if (stabledPastureIndices.has(zone.pastureIndex)) {
-          // Pasture with stable: +2 capacity
           zone.capacity += 2
         }
       }

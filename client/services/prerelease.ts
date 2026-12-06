@@ -36,7 +36,6 @@ export class PrereleaseHandoffFailure extends Error {
   constructor(kind: PrereleaseHandoffFailure['kind']) { super(`Prerelease handoff ${kind}`); this.kind = kind }
 }
 
-/** Issues one short-lived code, and accepts only the authority's configured callback. */
 export async function preparePrereleaseHandoff(apiFetch: (path: string, init?: RequestInit) => Promise<Response>, input: HandoffInput, formalOrigin: string): Promise<string> {
   const decode = async (response: Response): Promise<unknown> => {
     if (response.status === 401 || response.status === 403) throw new PrereleaseHandoffFailure('access')

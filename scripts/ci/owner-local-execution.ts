@@ -4,16 +4,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { browserSpecWeights, browserSpecWeightsAt, fullSha, taskCommands, verificationTask, type FullTaskId, type VerificationCommand } from './verification-tasks.ts'
 
-// The owner-local execution plan: the exact commands an owner-local run executes and its receipt must record.
-
 const git = (cwd: string, args: string[]): Buffer => execFileSync('git', args, {
   cwd, env: { ...process.env, GIT_NO_REPLACE_OBJECTS: '1' }, maxBuffer: 32 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'],
 })
 
-/**
- * The complete plan for `sha`. With `producerSha` the chromium selections follow that producer's catalog (its weight
- * table, or the earlier index-modulo assignment), so a receipt carried from an earlier producer keeps its own plan.
- */
 export function canonicalOwnerLocalCommands(cwd: string, sha: string, channel: 'stable' | 'prerelease' = 'stable', producerSha?: string): Record<FullTaskId, VerificationCommand[]> {
   const weights = producerSha === undefined ? browserSpecWeights() : browserSpecWeightsAt(cwd, producerSha)
   const root = mkdtempSync(join(tmpdir(), 'oa-local-plan-'))

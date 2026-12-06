@@ -20,7 +20,7 @@ describe('E110_Dentist session', () => {
     stabilizeRandomHands(session.state.players)
     const state = session.getState().state
     state.players = state.players.slice(0, 2)
-    state.round = 4 // harvest round
+    state.round = 4
 
     const player = state.players[0]!
     player.occupationPlayed.push(CARD_ID)
@@ -66,7 +66,6 @@ describe('E110_Dentist session', () => {
     player.occupationPlayed.push(CARD_ID)
     player.resources.food = 0
 
-    // Manually push wood items to the card stack
     if (!player.cardStates) player.cardStates = {}
     player.cardStates[CARD_ID] = {
       stack: ['wood', 'wood', 'wood'],
@@ -78,7 +77,6 @@ describe('E110_Dentist session', () => {
     const flow = session.withCtx(() => effect!.onHarvestFeedingPhase!(state, player))
     expect(flow).toBeDefined()
     expect(flow!.type).toBe('leaf')
-    // Should gain 3 food (1 per wood on card)
     expect((flow as Extract<ActionFlow, { type: 'leaf' }>).params?.food).toBe(3)
   })
 
@@ -105,7 +103,7 @@ describe('E110_Dentist session', () => {
     stabilizeRandomHands(session.state.players)
     const state = session.getState().state
     state.players = state.players.slice(0, 2)
-    state.round = 4 // harvest round
+    state.round = 4
     state.players.forEach((p) => {
       markAllWorkersUsed(state, p)
       p.resources.food = 10
@@ -115,7 +113,6 @@ describe('E110_Dentist session', () => {
     player.occupationPlayed.push(CARD_ID)
     player.resources.wood = 3
 
-    // Pre-place some wood on card from a prior harvest
     if (!player.cardStates) player.cardStates = {}
     player.cardStates[CARD_ID] = { stack: ['wood', 'wood'] }
 
@@ -123,13 +120,11 @@ describe('E110_Dentist session', () => {
 
     let resp = session.performRoundEnd()
 
-    // Should be prompted with optional choice to place wood at harvest start
     let safety = 20
     while (safety-- > 0 && resp.interaction.stateId === 'wait') {
       const skipOption = resp.interaction.request.options?.find((o: ActionChoiceOption) => o.value === '__skip__')
       const acceptOption = resp.interaction.request.options?.find((o: ActionChoiceOption) => o.value !== '__skip__')
       if (acceptOption) {
-        // Accept the first non-skip option (pay 1 wood to place on card)
         resp = session.resolveChoice(0, acceptOption.value)
       } else if (skipOption) {
         resp = session.resolveChoice(0, '__skip__')
@@ -138,7 +133,6 @@ describe('E110_Dentist session', () => {
       }
     }
 
-    // Drain remaining harvest phases
     safety = 30
     while (safety-- > 0 && resp.interaction.stateId === 'wait') {
       if (resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'feed') {
@@ -157,10 +151,8 @@ describe('E110_Dentist session', () => {
       }
     }
 
-    // After harvest, card should have wood placed on it
     const updated = resp.state.players[0]!
     const stack = getCardStack(updated, CARD_ID)
-    // Should have at least 2 (pre-existing) + potentially 1 new from this harvest
     expect(stack.length).toBeGreaterThanOrEqual(2)
   })
 })

@@ -66,7 +66,6 @@ describe('Web Push provider', () => {
       vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 201 })))
     expect(await send(delivery, 60)).toEqual({ kind: 'accepted' })
     const [[, , plaintext]] = vi.mocked(encrypt).mock.calls as [[string, string, string, string]]
-    // The exact object: no report title, message, room or player can ride along, and old Workers read every field.
     expect(JSON.parse(plaintext)).toStrictEqual({ kind, deliveryId: delivery.deliveryId, title })
   })
 

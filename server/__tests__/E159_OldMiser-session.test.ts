@@ -55,7 +55,7 @@ describe('E159_OldMiser session', () => {
       stabilizeRandomHands(session.state.players)
       const state = session.getState().state
       state.players = state.players.slice(0, 2)
-      state.round = 4 // harvest round
+      state.round = 4
 
       state.players.forEach((p) => {
         markAllWorkersUsed(state, p)
@@ -115,7 +115,6 @@ describe('E159_OldMiser session', () => {
       setActiveWorkerCount(player, 2)
       setNewbornCount(player, 0)
       player.resources.food = 2
-      // Card NOT played
 
       const player2 = state.players[1]!
       setActiveWorkerCount(player2, 2)
@@ -144,7 +143,6 @@ describe('E159_OldMiser session', () => {
         }
       }
 
-      // Without card: 2 adults need 4 food, only had 2 → 2 begging
       expect(resp.state.players[0]!.resources.begging).toBe(2)
       expect(resp.state.players[0]!.resources.food).toBe(0)
     })
@@ -232,7 +230,6 @@ describe('E159_OldMiser session', () => {
       const state = createState(player)
       const [result] = withActiveRegistry(ruleRegistry, () => computeScores(state))
 
-      // No post-score card effect should be registered without the card
       const postScoreCat = result.categories.find((c) => c.key === 'cardBonusVp')
       expect(postScoreCat).toBeUndefined()
     })

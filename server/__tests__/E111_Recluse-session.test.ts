@@ -87,18 +87,14 @@ describe('E111_Recluse session', () => {
     const state = session.getState().state
     const player = state.players[0]!
 
-    // Initially no minors → should grant food
     let flow = session.withCtx(() => runCardEffectHook(state, player, 'E111_Recluse', 'onRoundStart'))
     expect(flow).not.toBeNull()
 
-    // Play a minor improvement
     player.minorPlayed.push('STUB_MINOR')
 
-    // Should no longer grant food
     flow = session.withCtx(() => runCardEffectHook(state, player, 'E111_Recluse', 'onRoundStart'))
     expect(flow).toBeNull()
 
-    // Should no longer grant wood at harvest
     flow = session.withCtx(() => runCardEffectHook(state, player, 'E111_Recluse', 'onStartHarvest'))
     expect(flow).toBeNull()
   })

@@ -16,7 +16,6 @@ const triggerListener: CardListenerRegistration = {
   actionSpaces: 'all',
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (context.space?.id !== 'major-improvement') return
-    // Only offer if renovation is actually possible
     const renovation = getRenovation(context.player)
     if (!renovation) return
     return {

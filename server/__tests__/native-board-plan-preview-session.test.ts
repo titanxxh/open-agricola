@@ -16,7 +16,6 @@ const baseDescription = (session: ReturnType<typeof createWorkSession>, id: stri
 
 describe('native board plans preserve all base cases and real admission', () => {
   it.each([4, 5, 14])('six-player Improvement includes both source-plan periods in round %i', round => {
-    // These action spaces only exist on the six-player rail.
     const session = open({ seed: 7317, options: { playerCount: 6 }, configure: state => { state.round = round } })
     const before = JSON.stringify(session.state)
     for (let read = 0; read < 3; read++) expect(baseDescription(session, 'improvement-6')).toMatchObject({

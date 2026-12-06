@@ -1,4 +1,3 @@
-// Helpers of ae-negative-45-merchant-session.test.ts from the negative audit snapshot fafd4f51b.
 import fs from '../audit-evidence-fs'
 import { expect, it as nativeIt } from 'vitest'
 import '../../../../shared/cards/A/A068_AsparagusGift'

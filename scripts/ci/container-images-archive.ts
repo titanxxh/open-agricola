@@ -54,7 +54,6 @@ function identity(config: Record<string, unknown>, expected: Pick<ExpectedContai
   if (labels['org.opencontainers.image.revision'] !== expected.sourceSha || labels['io.open-agricola.release-channel'] !== channel) throw new Error('Image source or channel differs from the receipt')
 }
 
-/** Architectures an image archive may carry: the deployed images are amd64; the owner's validator image is arm64 (#1817). */
 export type ImageArchitecture = 'amd64' | 'arm64'
 
 export function inspectLoadedContainerImage({ imageId: id, expected, architecture = 'amd64' }: { imageId: string; expected: ExpectedContainerImage; architecture?: ImageArchitecture }, runDocker: (args: string[]) => string = docker): string {

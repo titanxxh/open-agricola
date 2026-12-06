@@ -8,18 +8,7 @@ import type { CardImpl } from '../registry'
 import { constructUnitDiscountTrade, constructedRoomMaterial } from '../helpers/construct-cost'
 
 const CARD_ID = 'E150_RockBeater'
-/**
- * E150 Rock Beater — Occupation (players: 4+).
- * 1. You can use an action space providing both stone and a different building resource
- *    even if it is occupied by another player. (resource-market-4 gives reed+stone+food)
- * 2. Stone rooms cost you 2 stone less each.
- *
- * Rule:
- * onPlayerComputeArgsPlaceFarmer → adds ActionResourceMarket4 as an extra occupied option.
- * onPlayerComputeCostsConstruct → removes 2 stone when stone is in the trade cost.
- */
 
-// 1. Allow placing farmer on resource-market-4 when occupied
 const computeArgsListener: CardListenerRegistration = {
   id: 'E150-rock-beater-compute-args-place-farmer',
   cardIds: [CARD_ID],
@@ -27,7 +16,6 @@ const computeArgsListener: CardListenerRegistration = {
   actions: ['place-farmer'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const space = context.state.actionSpaces.find((s) => s.id === 'resource-market-4')
-    // Only add when occupied by another player
     if (!space || !isSpaceOccupied(space) || spaceHasPlayer(space, context.player.id)) return
     if (!space.canBeExecutedByPlayer(context.state, context.player, { actionHooks: context.actionHooks })) return
     const extraOptions: ActionChoiceOption[] = [

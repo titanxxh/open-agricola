@@ -32,7 +32,6 @@ beforeAll(async () => {
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
   HTMLDialogElement.prototype.close = function () { this.removeAttribute('open') }
   Element.prototype.scrollIntoView = vi.fn()
-  // The panel content is a lazy chunk; compiling it on first open can outlast a findBy wait on a busy runner.
   await import('../InGameEncyclopediaContent')
 })
 

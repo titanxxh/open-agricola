@@ -1,8 +1,3 @@
-/**
- * Farm-choice pre-validation implementation for the GameCore public query.
- * The caller binds the session rules before running the farmyard validators
- * against the normalized player view.
- */
 import { playerBoard, type SowSelection, normalizePlayerFarm } from '../domain/index.ts'
 import { playerCanBuildPalisades } from '../cards/helpers/card-type.ts'
 import { collectLockedFarmTileKeys } from '../cards/card-effects.ts'
@@ -11,9 +6,6 @@ import type { FarmTilePosition, GameState } from '../contract/types.ts'
 
 export type FarmChoiceType = 'fence' | 'room' | 'stable' | 'plow' | 'sow'
 
-// `requestError` marks a malformed request (missing player / unknown type) that
-// the HTTP endpoint should answer with 400, versus an ordinary invalid farm
-// placement which is a well-formed 200 response with `valid: false`.
 export type FarmChoiceValidation = { valid: boolean; error: string | null; requestError?: boolean }
 
 export const validateFarmChoice = (
@@ -27,8 +19,6 @@ export const validateFarmChoice = (
     return { valid: false, error: 'Player not found', requestError: true }
   }
   const player = normalizePlayerFarm(state.players[playerIndex]!)
-  // Validate against the normalized player by swapping it into a shallow
-  // state clone — validators run on the normalized view, not the raw state.
   const normalizedPlayers = state.players.slice()
   normalizedPlayers[playerIndex] = player
   const normalizedState = { ...state, players: normalizedPlayers }

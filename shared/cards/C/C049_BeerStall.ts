@@ -22,7 +22,6 @@ const cardImpl = {
         ],
       }
     }
-    // Multiple exchanges: offer XOR with 1..maxExchanges options
     const children = Array.from({ length: maxExchanges }, (_, i) => {
       const count = i + 1
       return {

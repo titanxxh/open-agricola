@@ -5,7 +5,6 @@ import type { ActionChoiceOption, GameState, Resource } from '../../shared/contr
 import { createWorkSession as createFixtureWorkSession } from './_helpers/session-fixtures'
 import { withManualReactionOrder } from './_helpers/trigger-select'
 
-// These scenarios choose every reaction order themselves (#2039: auto-resolve off).
 const createWorkSession = (options: Parameters<typeof createFixtureWorkSession>[0] = {}) =>
   createFixtureWorkSession(withManualReactionOrder(options))
 import { confirmPlayerSwitch } from './_helpers/pending-confirms'
@@ -17,8 +16,6 @@ const CARD_ID = 'D180_PartTimeWorker'
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 
-// Five players satisfy D180's printed 5+ requirement. Fresh round-1 work game,
-// placeholder hands, P0 to act, no goods or animals in P0's supply.
 function setup(forest: Partial<Resource>, configure?: (state: GameState) => void) {
   const session = createWorkSession({ options: { playerCount: 5 }, configure: state => {
     state.currentPlayerIndex = 0
@@ -39,7 +36,6 @@ const options = (response: SessionResponse): ActionChoiceOption[] =>
 const spaceResources = (response: SessionResponse, spaceId: string) =>
   response.state.actionSpaces.find(space => space.id === spaceId)!.resources
 
-/** Keeps the proposed housing when the new animal opens a reorganization. */
 const settleAnimals = (session: GameSession, response: SessionResponse) => {
   if (response.interaction.stateId !== 'wait' || response.interaction.request.kind !== 'animal-reorg') return response
   const zones = response.interaction.request.zones.map(({ id, zoneType, animalType, animalCount }) =>
@@ -73,7 +69,6 @@ const finishSwitches = (session: GameSession, response: SessionResponse) => {
   return response
 }
 
-/** Take a card's offer through an optional select-trigger and its own optional prompt. */
 const acceptCard = (session: GameSession, response: SessionResponse, cardId: string) => {
   for (let step = 0; step < 3; step += 1) {
     const option = options(response).find(candidate => candidate.sourceCard === cardId && !candidate.value.startsWith('__'))

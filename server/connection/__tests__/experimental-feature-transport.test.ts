@@ -73,7 +73,6 @@ it('uses empty or unknown capabilities with a real ordinary transport, durable r
   expect(client.recoveringCommands).toBe(false)
   expect(client.connected).toBe(true)
   expect(events).toContainEqual(expect.objectContaining({ type: 'commandReceipt', status: 'completed', receipt: expect.objectContaining({ outcome: expect.objectContaining({ ok: false }) }) }))
-  // A fresh allocation belongs to the next creation command.
   client.destroy()
   const nextAllocationId = randomUUID()
   await host.runtime().directory.allocate(`user:${host.user.id}`, nextAllocationId)

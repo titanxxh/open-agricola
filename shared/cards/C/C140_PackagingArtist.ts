@@ -5,36 +5,6 @@ import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C140_PackagingArtist'
-/**
- * C140 Packaging Artist — Each time you get a Minor Improvement action, you
- * can take a Bake Bread action instead.
- *
- * Rule: `onPlayerComputeReplaceImprovement` returns `bakeBreadNode`. the reference's
- * `onPlayerComputeArgsPlaceFarmer` adds the Major Improvement space to the
- * placeFarmer pool, so a major-improvement space can also be retargeted to
- * bake-bread. The reference `onPlayerIsDoable` forces the underlying action doable so
- * the player can pick the space even with no minor cards in hand.
- *
- * Implementation:
- *   1. `computeReplace` listener registered on BOTH `minor-improvement` and
- *      `improvement-any` (the latter is this project's Major Improvement
- *      space — same shape B103 FieldMerchant uses). Returns
- *      `decline + alternativeFlow: bake-bread leaf`.
- *   2. `isDoable` listener on both actions, force `doable: true` so the
- *      player can place a farmer there even when no real improvement is
- *      affordable / available. Maps the reference `ignoreResources: true`.
- *   3. Both handlers bail out on `actionContext.checkedReplaceAction === true`
- *      so picking the original branch from the inserted XOR does not re-fire
- *      this listener and cause infinite XOR insertion. The engine
- *      (`shared/engine/nodes/interaction-helpers.ts buildReplaceChoiceFlow`)
- *      marks the original leaf with `checkedReplaceAction: true` but does NOT
- *      add the listener id to `skipComputeReplaceListenerIds`, so this guard
- *      is listener-side responsibility.
- *
- * Note: listener IDs keep the legacy `*-minor-improvement` suffix despite now
- * covering `improvement-any` too — they are pure string keys (test lookup +
- * skip-listener tracking), not behavior-affecting.
- */
 const computeReplaceListener: CardListenerRegistration = {
   id: 'C140-packaging-artist-replace-minor-improvement',
   cardIds: [CARD_ID],

@@ -7,12 +7,6 @@ import { getLogicalFields } from '../helpers/card-field'
 
 const CARD_ID = 'C069_LandConsolidation'
 
-/**
- * C69 Land Consolidation (MinorImprovement, C, 69)
- * Rule: At any time, if you have a grain field with exactly 3 sown grain,
- * swap the grain on that field for 1 vegetable (remaining=1) on the same field.
- * No supply cost, no per-round limit — trigger is field-local.
- */
 const anytimeListener: CardListenerRegistration = {
   id: 'C69-land-consolidation-anytime',
   cardIds: [CARD_ID],

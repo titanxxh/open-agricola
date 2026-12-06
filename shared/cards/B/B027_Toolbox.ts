@@ -22,7 +22,6 @@ const ALLOWED_MAJORS = ['Major_Joinery', 'Major_Pottery', 'Major_Basket']
 const WINDOW_OFFERED_TURN_TOKEN_KEY = 'windowOfferedTurnToken'
 
 const setFlagHandler = (context: CardListenerContext): ActionHookResult | void => {
-  // The work-end window (`onAllWorkersPlaced`) follows the last Turn, so a build there counts for none.
   if (context.state.roundPhase !== 'work' || isWorkEndWindowOpen(context.state)) return
   if (context.actionId === 'fence' && !hasOrdinaryFenceBuiltEvent(context)) return
 

@@ -13,7 +13,6 @@ registerPlayerActionSpace({
     nameKey: 'cards.A039_Chapel.name',
     descriptionKey: 'cards.A039_Chapel.desc',
     canBeExecutedByPlayer: (_state, player) => {
-      // Non-owner must have grain to pay
       if (player.id !== ownerId && player.resources.grain < 1) return false
       return true
     },

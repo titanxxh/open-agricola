@@ -6,12 +6,6 @@ import type { CardImpl } from '../registry'
 import { PaymentSolver } from '../../actions/payment'
 
 const CARD_ID = 'B095_MasterBricklayer'
-/**
- * B95 Master Bricklayer — Each time you build a major improvement, reduce the stone cost
- * by the number of rooms you have built onto your initial house.
- * Rule: onPlayerComputeCardCosts, applies to MAJOR type only.
- * Discount = (current rooms - 2) stone.
- */
 const computeCostsListener: CardListenerRegistration = {
   id: 'B95-master-bricklayer-compute-costs',
   cardIds: [CARD_ID],

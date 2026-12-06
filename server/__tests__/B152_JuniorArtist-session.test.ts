@@ -73,7 +73,6 @@ describe('B152_JuniorArtist session', () => {
     const accept = resp.interaction.request.options?.find((o) => o.value !== '__skip__')
     expect(accept).toBeDefined()
     resp = session.resolveChoice(0, accept!.value)
-    // pay-resources runs as the first step of the optional seq
     const currentFood = resp.state.players[0]!.resources.food
     expect(currentFood).toBeLessThanOrEqual(foodAfterDayLaborer - 1)
   })
@@ -170,7 +169,7 @@ describe('B152_JuniorArtist session', () => {
       actionId: 'place-farmer',
       phase: 'after',
     } as unknown as CardListenerContext))
-    if (!result) return  // ok if reachability rejects all candidates
+    if (!result) return
     const flow = result.flow as ActionFlow
     const findJumpToLessons = (node: ActionFlow): boolean => {
       if (!node) return false
@@ -195,7 +194,6 @@ describe('B152_JuniorArtist session', () => {
       travelingPlayersFood: 0,
     })
     const s = session.getState().state
-    // Confirm lessons-4 exists in 4p (otherwise this test is meaningless)
     expect(s.actionSpaces.some((x) => x.id === 'lessons-4')).toBe(true)
     const space = dayLaborerCtx(s)
     const listener = session.withCtx(() => getRegisteredCardListeners()).find(

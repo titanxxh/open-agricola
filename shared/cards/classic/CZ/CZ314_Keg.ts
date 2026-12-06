@@ -7,10 +7,8 @@ import type { CardImpl } from '../../registry'
 
 const CARD_ID = 'CZ314_Keg'
 const PLAYED_ROUND_KEY = 'playedRound'
-/** Each purchase in the round books its own Guest; a player can buy the passed card again before the window. */
 const GUESTS_KEY = 'guests'
 
-/** Once everyone has placed, the buyer may place a Guest. It stays the buyer's after the card is passed on. */
 const workEndGuest = {
   retainAfterCardLeaves: true,
   key: 'work-end-guest',
@@ -22,7 +20,6 @@ const cardImpl = {
   effect: {
     id: CARD_ID,
     onBuy: (state, player) => {
-      // Bought within the work-end window, everyone has already placed: the Guest comes now.
       if (isWorkEndWindowOpen(state)) return grantGuestLeaf(CARD_ID)
       const booked = readCardExtraData<unknown>(player, CARD_ID, PLAYED_ROUND_KEY) === state.round
       const guests = readCardExtraData<unknown>(player, CARD_ID, GUESTS_KEY)

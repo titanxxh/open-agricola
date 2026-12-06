@@ -23,24 +23,6 @@ const scaleResources = (
 const hasPositiveResources = (resources: Partial<Resource>): boolean =>
   Object.values(resources).some((value) => typeof value === 'number' && value > 0)
 
-/**
- * Distribute `paid` and `saved` over each card that contributed to a
- * PaymentSolution. Mirrors the reference `Pay::updateSourceCardStatsFromCost`
- * (`the reference`) but uses our pre-built
- * solution so we don't have to re-derive a "reference combination".
- *
- * Trade attribution rules:
- *  - Unit-cost trades use their recorded actual cost attribution.
- *  - Other trades with sourceId derive attribution from their declaration:
- *    saved[res] += times * trade.from[res]
- *    paid[res]  += times * trade.to[res]
- *  - tradesUsed without sourceId are engine-internal and skipped.
- *
- * Bonus attribution: bonusUsed is a comma-separated list of card ids. The
- * caller passes an optional `bonusReductions` map keyed by card id giving the
- * resources each bonus saved. We need this externally because PaymentSolution
- * doesn't carry the bonus's "from/to" semantics directly.
- */
 export const recordPaymentStats = (
   player: PlayerState,
   solution: PaymentSolution,

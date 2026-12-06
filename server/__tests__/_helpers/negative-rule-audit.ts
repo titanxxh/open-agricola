@@ -58,7 +58,6 @@ export function assertUndoRestored(before: string, after: SessionResponse): void
   assert.equal(packet.reason, 'undoAction')
 }
 
-/** Finish only the system exchange sources; card decisions remain explicit in each scenario. */
 export function passPreparationExchanges(session: GameSession, response: SessionResponse): SessionResponse {
   for (let step = 0; step < 8 && response.interaction.stateId === 'wait'
     && response.interaction.request.kind === 'select-trigger'; step++) {

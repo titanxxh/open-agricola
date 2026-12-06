@@ -187,7 +187,6 @@ describe('ScoringPad', () => {
     expect(screen.getByRole('button', { name: 'Score' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Stats' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Draft' })).toBeNull()
-    // total score row visible
     expect(screen.getAllByText('Total').length).toBeGreaterThan(0)
   })
 
@@ -222,12 +221,9 @@ describe('ScoringPad', () => {
     render(<ScoringPad locale="en" scores={mockScores} players={players} onClose={() => {}} showDraftHistory />)
     fireEvent.click(screen.getByRole('button', { name: 'Draft' }))
 
-    // Alice's two picks should appear (rendered by getCardDisplayName)
     expect(screen.getByText(/Adoptive Parents/)).toBeTruthy()
     expect(screen.getByText(/Corf/)).toBeTruthy()
-    // Discarded section appears for Alice
     expect(screen.getByText(/Discarded/)).toBeTruthy()
-    // Played turn label appears for the entry that was played
     expect(screen.getByText(/T3/)).toBeTruthy()
   })
 
@@ -260,7 +256,6 @@ describe('ScoringPad', () => {
     expect(screen.getByText('Rooms built')).toBeTruthy()
     expect(screen.getByText('Major improvements')).toBeTruthy()
     expect(screen.getByText('Resources from board')).toBeTruthy()
-    // numeric value 14 should appear at least once
     expect(screen.getAllByText('14').length).toBeGreaterThan(0)
   })
 

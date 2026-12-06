@@ -4,22 +4,6 @@ import { createWorkSession } from './_helpers/session-fixtures'
 import { markAllWorkersUsed } from '../../shared/domain/player'
 import type { GameState } from '../../shared/contract/types'
 
-/**
- * Confirmed PR1144 regressions use public Session commands because replacement,
- * reaction choices and partial collection must preserve the complete host action.
- * New seed-42 work games start in round 8 with fixed placeholder hands, no
- * occupied spaces, real rooms and one sheep in the two-tile pasture at 0-3/0-4.
- * Player 0 owns Feeding Dish, food 20, grain/reed 0. Sheep Market has one sheep;
- * Reed Bank has three reed. The pass case uses two players. Printed D138/A137
- * restrictions require three players for those cases. Other players have no cards.
- * Resolve actual reaction/replacement choices and confirm animal placement;
- * assert resources, source events, pending completion, logs and literal scores.
- * Accepted timing: automatic grain at actual market use, before collect choices.
- * Lasso covers both orders of two real placements. Minstrel uses the sole empty
- * stage-one market in a four-player return-home phase without a new worker.
- * Straw Hat moves an existing Farmland worker to the market in round 6; inspect
- * the resulting animal-reorg boundary before unrelated harvest processing.
- */
 const DISH = 'A066_FeedingDish'
 const PET_LOVER = 'D138_PetLover'
 const RIVERINE = 'A137_RiverineShepherd'

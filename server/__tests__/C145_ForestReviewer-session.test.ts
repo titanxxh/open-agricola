@@ -98,8 +98,8 @@ describe('C145_ForestReviewer', () => {
     owner.occupationPlayed.push(CARD_ID)
     const trigger = createPlayer('p2')
 
-    const forestSpace = createForestSpace('p1') // occupied
-    const groveSpace = createGroveSpace(null) // being used now
+    const forestSpace = createForestSpace('p1')
+    const groveSpace = createGroveSpace(null)
 
     const state = createState([owner, trigger], [forestSpace, groveSpace])
 
@@ -128,8 +128,8 @@ describe('C145_ForestReviewer', () => {
     owner.occupationPlayed.push(CARD_ID)
     const trigger = createPlayer('p2')
 
-    const forestSpace = createForestSpace(null) // being used now
-    const groveSpace = createGroveSpace('p2') // occupied
+    const forestSpace = createForestSpace(null)
+    const groveSpace = createGroveSpace('p2')
 
     const state = createState([owner, trigger], [forestSpace, groveSpace])
 
@@ -157,8 +157,8 @@ describe('C145_ForestReviewer', () => {
     owner.occupationPlayed.push(CARD_ID)
     const trigger = createPlayer('p2')
 
-    const forestSpace = createForestSpace(null) // not occupied
-    const groveSpace = createGroveSpace(null) // being used now
+    const forestSpace = createForestSpace(null)
+    const groveSpace = createGroveSpace(null)
 
     const state = createState([owner, trigger], [forestSpace, groveSpace])
 
@@ -218,7 +218,6 @@ describe('C145_ForestReviewer', () => {
     const trigger = createPlayer('p2')
 
     const groveSpace = createGroveSpace(null)
-    // State has no forest space (e.g. 2-player game with only grove)
     const state = createState([owner, trigger], [groveSpace])
 
     const result = withActiveRegistry(ruleRegistry, () => executeCardListener(listener, {

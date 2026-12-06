@@ -10,8 +10,6 @@ const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 type Crop = 'grain' | 'vegetable'
 
-// A custom purchase supplies only the generic Sow context. The public Session
-// proves restricted admission and before-hooks without inventing an official card.
 function sowCard(allowedCrops: readonly Crop[]): { card: CustomCardData; impl: CardImpl } {
   const id = `CUSTOM_DrillHarrowSow_${allowedCrops.join('_')}`
   return {
@@ -30,8 +28,6 @@ function setup(allowedCrops: readonly Crop[]) {
     Object.assign(owner.resources, { grain: 1, vegetable: 0, food: 3, wood: 0 })
   } })
   sessions.push(session)
-  // Native ActionFlow fixture, not a sandbox capability. allowedCrops stays
-  // outside the Workshop whitelist; the compiled card supplies only its identity.
   session.withCtx(() => {
     const context = getCurrentSessionContext()
     if (!context) throw new Error('Missing custom card Session context')

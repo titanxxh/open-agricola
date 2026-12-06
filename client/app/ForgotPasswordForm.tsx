@@ -9,7 +9,6 @@ type ForgotPasswordFormProps = {
   onBack?: () => void
 }
 
-/** Requests a reset email without leaving the current page, so it also works while another account is signed in. */
 export function ForgotPasswordForm({ initialIdentifier = '', submitLabel, onBack }: ForgotPasswordFormProps) {
   const { requestPasswordReset } = useAuth()
   const { t } = useLocale()

@@ -52,33 +52,26 @@ describe('B025_BreadPaddle session', () => {
     setActiveWorkerCount(state.players[1]!, 1)
     markAllWorkersUsed(state, state.players[1]!)
 
-    // Play B25 as minor improvement
     player.minorPlayed.push(CARD_ID)
 
-    // Add an occupation to hand to play
     const occId = 'A114_SeasonalWorker'
     player.occupationHand = [occId, 'A110_Roughcaster']
 
-    // Give player a fireplace so they can bake bread
     player.improvements.push('Major_Fireplace1')
     player.resources.grain = 3
 
     session.loadState(state)
 
-    // Use lessons to play occupation (first occupation is free)
     let resp = session.takeAction(0, 'lessons')
     expect(resp.ok).toBe(true)
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
 
-    // Choose the occupation
     const occOption = resp.interaction.request.options?.find((o: ActionChoiceOption) => o.value === occId)
     expect(occOption).toBeDefined()
     resp = session.resolveChoice(0, occId)
     expect(resp.ok).toBe(true)
 
-    // The card should trigger bake-bread after playing occupation
-    // Check that occupation was played
     const p = resp.state.players[0]!
     expect(p.occupationPlayed).toContain(occId)
   })
@@ -150,7 +143,6 @@ describe('B025_BreadPaddle session', () => {
     setActiveWorkerCount(state.players[1]!, 1)
     markAllWorkersUsed(state, state.players[1]!)
 
-    // Card NOT in minorPlayed
     const occId = 'A114_SeasonalWorker'
     player.occupationHand = [occId, 'A110_Roughcaster']
 

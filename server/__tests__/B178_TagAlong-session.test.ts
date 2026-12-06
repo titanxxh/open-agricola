@@ -112,7 +112,6 @@ describe('B178 Tag-Along session', () => {
     })
 
     it('does not offer to follow when only a sick person is at home', () => {
-      // setWorkersAtHome parks person 1 elsewhere, so person 2 is the one at home.
       const session = setup({ enableFarmersOfTheMoor: true, ownerWorkersAtHome: 1, ownerSickWorkerIds: ['2'] })
 
       const resp = session.takeAction(1, 'resource-market-56')

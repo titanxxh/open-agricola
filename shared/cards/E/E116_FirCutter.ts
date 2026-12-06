@@ -6,20 +6,6 @@ import { getSpaceUsePersonPlacementOrdinal } from '../helpers/round-placement'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'E116_FirCutter'
-/**
- * E116 Fir Cutter:
- * When you play this card, you immediately get 1 food.
- * Each time after you use an animal accumulation space (sheep-market,
- * pig-market, cattle-market) with your 1st/2nd/3rd/4th/5th person,
- * you get 1/1/2/2/3 wood.
- *
- * Rule: onBuy → gain 1 food.
- *      isListeningTo → PlaceFarmer on SheepMarket/PigMarket/CattleMarket.
- *      onPlayerAfterPlaceFarmer → map = [null, 1, 1, 2, 2, 3], gain wood[countPlacedFarmers].
- *
- * countPlacedFarmers excludes card-jump relocations from the recorded round placement order.
- *
- */
 const ANIMAL_MARKET_SPACES = new Set(['sheep-market', 'pig-market', 'cattle-market'])
 
 const WOOD_BY_PLACEMENT = [0, 1, 1, 2, 2, 3]

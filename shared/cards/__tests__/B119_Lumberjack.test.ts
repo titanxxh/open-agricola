@@ -47,10 +47,8 @@ describe('B119_Lumberjack', () => {
 
     const result = effect.onBuy!(state, player)
 
-    // result is a seq with gain(wood: 1) + queueFutureMeeplesFlow(count=3)
     expect(result?.type).toBe('seq')
     if (result?.type !== 'seq') return
-    // Immediate +1 wood leaf is first child; queue flow only present when fences > 0.
     expect(result.children.length).toBe(2)
   })
 

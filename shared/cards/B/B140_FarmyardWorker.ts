@@ -46,7 +46,6 @@ const cardImpl = {
   listeners: [farmyardListener],
   effect: {
   id: CARD_ID,
-  // A plain source, not a timed rule: the work-end window rechecks it after a sibling places a good.
   onAllWorkersPlaced: (state, player) =>
     readCardExtraData<number>(player, CARD_ID, PLACED_ROUND_KEY) === state.round ? gainLeaf(CARD_ID, { food: 2 }) : undefined,
 },

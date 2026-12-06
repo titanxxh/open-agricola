@@ -3,17 +3,6 @@ import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'D063_Lynchet'
-/**
- * D63 Lynchet (Sprint 7a F7).
- *
- * The reference `Cards/D/the reference::countFields($event)`:
- *   $fields = $player->board()->getHarvestedFieldTilePositions($event['crops']);
- *   foreach ($fields as $field) if (isAdjacentToType($field['x'], $field['y'], roomType)) $n++;
- *
- * The reap summary now exposes `harvestedPositions` (Sprint 7a F7) — exact tile
- * positions of every field that produced a crop this reap. We count those that
- * are orthogonally adjacent to any room tile.
- */
 const isAdjacent = (a: { row: number; col: number }, b: { row: number; col: number }) =>
   Math.abs(a.row - b.row) + Math.abs(a.col - b.col) === 1
 

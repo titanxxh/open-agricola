@@ -39,11 +39,6 @@ const branchValue = (r: SessionResponse, index: number): string => {
   return found.value
 }
 
-/**
- * Two-player rotation fixture mirroring A92-extra-turn-session.test.ts: P0
- * holds A92 and is OUT of ordinary workers (its only active worker is a parked
- * Newborn occupying an action space). P1 is the current player with `p1Workers`.
- */
 const setupRotation = (opts: {
   food?: number
   newborns?: number
@@ -124,7 +119,6 @@ const driveToP0ExtraTurn = (session: GameSession): SessionResponse => {
   return drainConfirms(session, taken)
 }
 
-/** Anytime entries sourced from A92 (by descriptor.sourceCard). */
 const a92AnytimeIds = (session: GameSession): string[] =>
   session.withCtx(() => session
     .listAnytimeEntries())
@@ -195,17 +189,10 @@ describe('A92 P2 fixes', () => {
       const session = setupRotation({ food: 3 })
       const offer = driveToP0ExtraTurn(session)
       expect(reqKind(offer)).toBe('choice')
-      // The XOR wait belongs to A92's own extra-turn frame. Letting the A92
-      // anytime grow fire here would let the player promote+park a worker AND
-      // then forfeit, double-dipping a placement. It must be suppressed.
       expect(a92AnytimeIds(session)).toEqual([])
     })
 
     it('regression: A92 anytime grow IS available outside its own pending frame when a worker can still act', () => {
-      // The suppression is scoped to A92's own pending frame, not a blanket
-      // disable. Exercise the listener directly: with no A92 pending frame and
-      // an ordinary worker still available, it must still contribute its grow
-      // flow.
       const session = setupRotation({ food: 3 })
       const state = session.getState().state
       const p0 = state.players[0]!
@@ -222,7 +209,6 @@ describe('A92 P2 fixes', () => {
         phase: 'anytime',
       }))
       expect(noFrame?.flow).toBeTruthy()
-      // Inside A92's own pending frame it is suppressed.
       const inFrame = session.withCtx(() => executeCardListener(reg, {
         state,
         player: p0,
@@ -262,27 +248,18 @@ describe('A92 P2 fixes', () => {
       expect(session.withCtx(() => hasPendingExtraTurn(pre.state, pre.state.players[0]!))).toBe(true)
       expect(d134Skip(pre)).toBe(1)
 
-      // P1 places on a fixed non-`fishing` space: D134 OysterEater's
-      // scope:'any' after-fishing listener would otherwise bump P0's
-      // skipNextPlacement 1→2, masking the "consumed exactly once" assertion.
       const p1Space = placeableSpaces(session).find((id) => id !== 'fishing')!
       const taken = session.takeAction(1, p1Space)
       expect(taken.ok).toBe(true)
       const after = drainConfirms(session, taken)
 
-      // Skip must win over the extra turn: P0 is never offered the XOR. If the
-      // T3 gate regressed, the rotation would inject P0's extra-turn XOR here
-      // (reqKind === 'choice') instead of skipping past them.
       expect(reqKind(after)).not.toBe('choice')
-      // P0 went through the skip path, not the extra-turn path.
       expect(
         after.state.events.some(
           (e) => e.type === 'turn.skipped' && e.playerId === after.state.players[0]!.id,
         ),
       ).toBe(true)
-      // The next preparation window clears the consumed skip to zero.
       expect(d134Skip(after)).toBe(0)
-      // Round advanced instead of stalling on P0's (now-forfeited) extra turn.
       expect(after.state.round).toBe(2)
     })
 
@@ -355,15 +332,8 @@ describe('A92 P2 fixes', () => {
       const used = session.resolveChoice(0, branchValue(offer, 0))
       expect(used.ok).toBe(true)
       expect(['farm-select', 'choice']).toContain(reqKind(used))
-      // The injected extra-turn frame must initialize per-action state the way
-      // takeAction does (recordActionSnapshot). Without it, build/stable/fence
-      // stat deltas (getRoomsBuiltThisAction etc.) fall back to absolute counts
-      // and over-trigger cards like A23 Toolbox. The snapshot lives in
-      // cardStates['__actionSnapshot__'] (readTurnScopeToken). RED: token
-      // is undefined because no recordActionSnapshot ran for the extra turn.
       expect(readTurnScopeToken(used.state.players[0]!)).not.toBeUndefined()
 
-      // Resolve the placement onto a real space (use the prompt's own options).
       const placeVal = used.interaction.stateId === 'wait' ? used.interaction.request.options![0]!.value : ''
       const placed = session.resolveChoice(0, placeVal)
       expect(placed.ok).toBe(true)

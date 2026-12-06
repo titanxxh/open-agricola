@@ -28,7 +28,6 @@ it.each(['playing', 'waiting', 'discard'] as const)('retires a completed owned R
   expect(await committer.commit(room, finished, replayIntentFromCommand({ type: 'roundEnd' })!, 0)).toMatchObject({ kind: 'committed', roomVersion: 1 })
   expect(await persistence.load(room.id)).toBeNull()
   const finalStep = await db.prepare('SELECT * FROM game_replay_steps WHERE room_id=? AND step_no=1').get(room.id)
-  // Completion does not authorize ordinary writes or stale lifecycle changes.
   await expect(checkpoint.recordMeta(room)).rejects.toThrow('version changed')
   await expect(persistence.discard(room.id, { owner: room.owner, expectedVersion: 0 })).rejects.toThrow('version changed')
   if (next === 'discard') {
@@ -37,7 +36,6 @@ it.each(['playing', 'waiting', 'discard'] as const)('retires a completed owned R
     const successor: Room = { ...room, id: 'successor', status: next, version: 0,
       owner: (await directory.replacement('successor', room.id, room.owner!, false)).owner }
     const options = { retireRoomId: room.id, retiredOwner: room.owner, retiredVersion: room.version }
-    // A rematch's new session starts from a fresh, deterministic two-seat state.
     successor.session = new GameSession(43, undefined, { playerCount: 2, enableParentCards: false })
     for (const player of successor.session.state.players) { player.minorHand = ['__test_placeholder__']; player.occupationHand = ['__test_placeholder__'] }
     try {

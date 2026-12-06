@@ -25,21 +25,12 @@ const withoutInternalValue = (event: GameEvent): GameEvent => {
 
 const emptyCtx = () => ({ engineStack: new EngineStack() })
 
-// ---------- helpers ----------
-
-/**
- * Build a 2-player state in the normal (non-draft) 'playing' phase with real
- * dealt hands. Then sprinkle some non-secret fields to verify they pass
- * through untouched.
- */
 function makePlayingState(): GameState {
   const state = createInitialState(42, { playerCount: 2 })
-  // Guarantee hands have content
   expect(state.players[0].occupationHand.length).toBeGreaterThan(0)
   expect(state.players[0].minorHand.length).toBeGreaterThan(0)
   expect(state.players[1].occupationHand.length).toBeGreaterThan(0)
   expect(state.players[1].minorHand.length).toBeGreaterThan(0)
-  // Mutate some public fields so the test can check they survive filtering.
   state.players[0].resources.wood = 3
   state.players[0].resources.food = 5
   state.players[1].resources.clay = 2
@@ -48,10 +39,6 @@ function makePlayingState(): GameState {
   return state
 }
 
-/**
- * Build a 2-player state in the 'draft' phase so `state.draft` (and its pools)
- * are populated by real code.
- */
 function makeDraftState(): GameState {
   const state = createInitialState(1337, {
     playerCount: 2,
@@ -65,8 +52,6 @@ function makeDraftState(): GameState {
   expect(state.draft!.stages[0].seats.p2.inbox[1].minor).toHaveLength(7)
   return state
 }
-
-// ---------- tests ----------
 
 describe('serializeStateForPlayer', () => {
   it('applies the same visibility rules to an archived serialized frame', () => {
@@ -149,11 +134,9 @@ describe('serializeStateForPlayer', () => {
     const outP1 = out.players.find((p) => p.id === 'p1')!
     const outP2 = out.players.find((p) => p.id === 'p2')!
 
-    // Viewer's hand is unchanged
     expect(outP1.occupationHand).toEqual(p1Occ)
     expect(outP1.minorHand).toEqual(p1Minor)
 
-    // Opponent's hand is masked to same-length arrays of '?'
     expect(outP2.occupationHand).toEqual(Array(p2Occ.length).fill('?'))
     expect(outP2.minorHand).toEqual(Array(p2Minor.length).fill('?'))
   })
@@ -163,7 +146,6 @@ describe('serializeStateForPlayer', () => {
     const raw = serializeState(state, emptyCtx())
     const filtered = serializeStateForPlayer(state, ['p1'], emptyCtx())
 
-    // Top-level scalars / public structures should match verbatim.
     expect(filtered.round).toBe(raw.round)
     expect(filtered.phase).toBe(raw.phase)
     expect(filtered.roundPhase).toBe(raw.roundPhase)
@@ -174,7 +156,6 @@ describe('serializeStateForPlayer', () => {
       raw.availableMajorImprovements,
     )
 
-    // Public player fields should match verbatim for BOTH players.
     for (let i = 0; i < raw.players.length; i++) {
       const rp = raw.players[i]
       const fp = filtered.players[i]

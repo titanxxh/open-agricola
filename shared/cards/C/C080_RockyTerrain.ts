@@ -6,18 +6,6 @@ import { isFieldCard } from '../catalog'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C080_RockyTerrain'
-/**
- * C80 Rocky Terrain (the reference `Cards/C/the reference`):
- *   "Each time you plow a field (tile or card), you can also buy 1 STONE for 1 FOOD."
- *
- * Mirrors the reference isListeningTo: Plow / Improvement / Occupation, with the
- * latter two gated on the played card carrying `field=true` (the reference ruling
- * "Playing field cards counts as plowing a field"). We mirror via the
- * generic `isField` metadata flag (Sprint 7d basis) plus three listeners:
- *   - after `plow`             — always fires (field tile plow)
- *   - after `improvement-any`  — fires when the built improvement isField
- *   - after `occupation`  — fires when the played occupation isField
- */
 
 const buyStoneForFood = (player: CardListenerContext['player']): ActionHookResult | void => {
   if (player.resources.food < 1) return

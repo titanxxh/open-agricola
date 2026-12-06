@@ -17,11 +17,6 @@ const indexCatalog = (definitions: readonly ClassicCardDefinition[]): ClassicCat
 const generatedCatalog = indexCatalog(classicCardDefinitions)
 let activeCatalog = generatedCatalog
 
-/**
- * Test seam: while `run` executes, lookups, deck selection and the classic deal pool read `definitions` instead of
- * the ported classic cards, so tests can size a classic pool without porting cards. An asynchronous `run` keeps them
- * until its promise settles, for tests that create games through rooms or HTTP routes.
- */
 export const withClassicCardDefinitions = <T>(definitions: readonly ClassicCardDefinition[], run: () => T): T => {
   const previous = activeCatalog
   activeCatalog = indexCatalog(definitions)
@@ -38,9 +33,6 @@ export const withClassicCardDefinitions = <T>(definitions: readonly ClassicCardD
   return result
 }
 
-/**
- * Classic Card Definitions. Exact-ID lookups, the classic deal pool, and dev draw and play use this catalog.
- */
 export const getClassicCardDefinition = (id: string): ClassicCardDefinition | undefined => activeCatalog.byId.get(id)
 
 const kindOf = (card: ClassicCardDefinition): 'occupation' | 'minor' =>
@@ -53,26 +45,20 @@ export const getClassicCardKind = (id: string): 'occupation' | 'minor' | undefin
   return card ? kindOf(card) : undefined
 }
 
-/** Classic minor-like definitions (minor or minor-type player action), for lookups by exact ID only. */
 export const getClassicMinorImprovement = (id: string): ClassicCardDefinition | undefined =>
   getClassicCardKind(id) === 'minor' ? activeCatalog.byId.get(id) : undefined
 
-/** Classic occupation-like definitions (occupation or occupation-type player action), for lookups by exact ID only. */
 export const getClassicOccupation = (id: string): ClassicCardDefinition | undefined =>
   getClassicCardKind(id) === 'occupation' ? activeCatalog.byId.get(id) : undefined
 
-/** Classic Card Definitions printed as `<deck><number>`, for the dev deck-number shorthand (`CE203`). */
 export const getClassicCardsByDeckNumber = (deck: string, number: number): readonly ClassicCardDefinition[] =>
   activeCatalog.definitions.filter(card => card.deck === deck && card.number === number)
 
-/** Classic Decks a game can choose: those with at least one ported card (ADR 0049). */
 export const getSelectableClassicDeckIds = (): string[] =>
   [...new Set(activeCatalog.definitions.map(card => card.deck))].sort()
 
-/** CE, CI and CK where they have cards; every selectable deck when none of them has. */
 export const getDefaultClassicDeckIds = (): string[] => defaultClassicDeckIds(getSelectableClassicDeckIds())
 
-/** Trims, uppercases and filters chosen decks by the selectable list, like sandbox decks; none left means default. */
 export const normalizeClassicDeckIds = (raw: unknown): string[] => {
   const selectable = new Set(getSelectableClassicDeckIds())
   const chosen = Array.isArray(raw)
@@ -84,7 +70,6 @@ export const normalizeClassicDeckIds = (raw: unknown): string[] => {
   return chosen.length > 0 ? [...new Set(chosen)] : getDefaultClassicDeckIds()
 }
 
-/** The cards a classic game deals and counts: implemented cards of the chosen decks that admit the player count. */
 export const getEligibleClassicCardIds = (
   deckIds: readonly string[],
   playerCount: number,

@@ -1,13 +1,4 @@
 #!/usr/bin/env tsx
-/**
- * i18n audit: scan static i18n key references in source code, diff against
- * the pinned external language packages, report missing keys.
- *
- * Usage:
- *   pnpm exec tsx scripts/i18n-audit.ts            # default: print report + exit non-zero on missing
- *   pnpm exec tsx scripts/i18n-audit.ts --json     # write output/tmp/i18n-{missing,dynamic-keys}.json
- *   pnpm exec tsx scripts/i18n-audit.ts --no-fail  # always exit 0 (for diagnostic)
- */
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { fileURLToPath } from 'node:url'

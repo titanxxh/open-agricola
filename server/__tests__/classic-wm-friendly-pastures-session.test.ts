@@ -27,10 +27,6 @@ const pastureOf = (id: string, tiles: Pasture['tiles'], counts: Counts): Pasture
   }
 }
 
-/**
- * Pasture A covers 0-3 and 0-4 with one stable at 0-4 (capacity 8); pasture B
- * covers 2-4 without a stable (capacity 2). The rooms are 1-0 and 2-0.
- */
 function setup(configure: (state: GameState) => void = () => {}, pastureA: Counts = {}) {
   const session = createWorkSession({
     seed: 84,
@@ -119,11 +115,8 @@ describe('CWM084_FriendlyPastures session', () => {
       }
       const current = session.getState()
       for (const byZone of [
-        // a third species in the stabled pasture
         { 'pasture-1': { sheep: 3, boar: 4, cattle: 1 }, 'house:2-0': { cattle: 1 } },
-        // two species without a stable
         { 'pasture-1': { boar: 4, cattle: 1 }, 'pasture-2': { sheep: 1, cattle: 1 }, 'house:2-0': { sheep: 1 } },
-        // shared capacity: 9 animals in a pasture for 8
         { 'pasture-1': { sheep: 3, boar: 4, cattle: 2 } },
       ] as Record<string, Counts>[]) {
         assertRejectedUnchanged(session, () => session.resolveChoice(0, 'confirm', { zones: assign(current, byZone) }))
@@ -161,7 +154,6 @@ describe('CWM084_FriendlyPastures session', () => {
       response = succeeded(session.resolveChoice(0, options[0]!.value))
     }
     expect(response.state.players[0]!.stableTiles).toEqual([])
-    // Capacity 4 still holds the 4 animals; only the second species lost its permission.
     const zone = reorgZones(response).find(entry => entry.id === 'pasture-1')!
     expect(zone).toMatchObject({ capacity: 4 })
     expect(zone.allowedAnimalType).toBeUndefined()

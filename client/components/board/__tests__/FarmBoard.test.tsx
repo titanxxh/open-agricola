@@ -1292,10 +1292,8 @@ describe('FarmBoard', () => {
       />,
     )
 
-    // Center overlay sits on the geometric-center post (grid key 4-4 for top-left 1-1).
     expect(html).toMatch(/farmhand-center-overlay[^"]*\bfarmhand-center-candidate\b/)
     expect(html).toContain('data-farmhand-center-key="1-1"')
-    // The 2x2 top-left tile itself is no longer the farmHand click target.
     expect(html).not.toMatch(/farm-tile[^"]*\bfarmhand-selectable\b/)
   })
 
@@ -1570,13 +1568,11 @@ describe('FarmBoard', () => {
       },
     }
 
-    // With heldWorkerId — overlay must be present
     const htmlWith = renderToStaticMarkup(
       <FarmBoard {...createFarmBoardProps(player, { playedCards: ['minor:C022_BasketChair'] })} />,
     )
     expect(htmlWith).toContain('data-testid="played-card-held-worker-C022_BasketChair"')
 
-    // Without heldWorkerId — overlay must be absent
     const playerNoWorker: PlayerState = {
       ...player,
       cardStates: {
@@ -1605,8 +1601,6 @@ describe('FarmBoard', () => {
       />,
     )
 
-    // The farm-fence-h cell for the pending-palisade edge must carry the
-    // `palisade` class marker so CSS can style it distinctly.
     expect(html).toMatch(/farm-fence-h[^"]*\bpalisade\b/)
     expect(html).toContain('selected')
   })
@@ -1635,12 +1629,7 @@ describe('FarmBoard', () => {
       />,
     )
 
-    // The extra-sow-tray for the E80 slot must include a sow-choice button
-    // whose inner icon span carries the stone class. We assert via a regex
-    // that finds a `<button class="sow-choice-button..."` followed by a
-    // `res-icon-stone` icon span before the closing button tag.
     expect(html).toMatch(/sow-choice-button[^<]*<span class="res-icon res-icon-stone/)
-    // Sow-choice radiogroup must exist for the E80 slot key.
     expect(html).toContain('-80-0-sow-choice')
   })
 
@@ -1657,7 +1646,6 @@ describe('FarmBoard', () => {
     )
     expect(html('小红')).toContain('<div class="card-infobox">小红: 2 &lt;FOOD&gt;</div>')
     expect(html('Deleted player (seat 2)')).toContain('Deleted player (seat 2): 2 &lt;FOOD&gt;')
-    // A release without parts writes plain text and leaves the parts behind.
     expect(html('小红', { infobox: 'plain' })).toContain('<div class="card-infobox">plain</div>')
     expect(html('小红', { infobox: '' })).not.toContain('card-infobox')
   })
@@ -1689,8 +1677,6 @@ describe('FarmBoard', () => {
       />,
     )
 
-    // Each stack renders a separate `field-crop-segment` span. With 2 wood
-    // stacks we expect 2 segments to be present (multi-stack render path).
     const segments = html.match(/field-crop-segment/g) ?? []
     expect(segments.length).toBeGreaterThanOrEqual(2)
   })
@@ -1857,10 +1843,6 @@ describe('FarmBoard', () => {
     expect(tab?.querySelector('.turn-marker')).toHaveAccessibleName(t('en', 'ui.currentPlayer'))
   })
 })
-
-// ---------------------------------------------------------------------------
-// Occupation-hand multi-select mode (Task 5.1)
-// ---------------------------------------------------------------------------
 
 const BASE_OCC_HAND = ['A102_Grocer', 'A105_BarrowPusher', 'A106_SlurrySpreader', 'A108_MushroomCollector']
 

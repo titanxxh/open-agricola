@@ -42,7 +42,7 @@ export function collectBugReportDiagnostics(roomId: string): BugReportDiagnostic
       const diagnostics = parseBugReportDiagnostics(saved.diagnostics)
       if (diagnostics) history = { roomId, diagnostics }
     }
-  } catch { /* Keep in-memory history when browser storage is unavailable. */ }
+  } catch {}
   const now = Date.now()
   const disconnects = history?.roomId === roomId
     ? history.diagnostics.disconnects.filter(event => event.occurredAt <= now && now - event.occurredAt < HISTORY_TTL_MS)
@@ -61,5 +61,5 @@ export function recordBugReportDisconnect(roomId: string, event: Pick<CloseEvent
   if (!diagnostics) return
   lastHistory = { roomId, diagnostics }
   try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(lastHistory)) }
-  catch { /* Recording diagnostics must not interrupt reconnect. */ }
+  catch {}
 }

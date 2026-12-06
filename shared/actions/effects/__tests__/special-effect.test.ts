@@ -684,7 +684,6 @@ describe('specialEffectAction — mutation dispatcher', () => {
     p2.id = 'p2'
     const state = { players: [p1, p2] } as unknown as GameState
 
-    // Default: mutation goes to context.player (p1)
     withActiveRegistry(ruleRegistry, () => specialEffectAction.execute({
       state,
       player: p1,
@@ -695,7 +694,6 @@ describe('specialEffectAction — mutation dispatcher', () => {
     expect(readCardExtraData<number>(p1, CARD_ID, 'foo')).toBe(5)
     expect(readCardExtraData<number>(p2, CARD_ID, 'foo')).toBeUndefined()
 
-    // With targetPlayerId='p2', mutation goes to p2
     withActiveRegistry(ruleRegistry, () => specialEffectAction.execute({
       state,
       player: p1,
@@ -1016,9 +1014,6 @@ describe('specialEffectAction — mutation dispatcher', () => {
     })
   })
 
-  // E166 Roastmaster relies on this SE kind. The plan (Task 9, F9) calls out
-  // The reference's "actually move the food meeple" semantic — verify the source space
-  // truly decrements and the destination truly increments.
   describe('move-resource-between-spaces (E166 parity)', () => {
     const makeSpace = (id: string, food: number): ActionSpace => ({
       id,
@@ -1061,7 +1056,6 @@ describe('specialEffectAction — mutation dispatcher', () => {
       expect(result.type).toBe('ok')
       expect(fishing.resources.food).toBe(2)
       expect(tp.resources.food).toBe(2)
-      // Player resources unchanged: this is a meeple-move, not a gain.
       expect(p1.resources.food).toBe(0)
       expect(events).toEqual([
         expect.objectContaining({

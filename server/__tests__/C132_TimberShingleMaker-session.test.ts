@@ -85,19 +85,16 @@ describe('C132_TimberShingleMaker', () => {
     expect(result).toBeDefined()
     expect(result!.flow!.type).toBe('xor')
     const children = (result!.flow as Extract<ActionFlow, { type: 'seq' }>).children
-    // Should have 3 options (1 wood for 1VP, 2 for 2VP, 3 for 3VP)
     expect(children).toHaveLength(3)
 
-    // First option: pay 1 wood, then increment-counter woodPlaced=1
     expect(children[0].type).toBe('seq')
     expect(children[0].children[0].actionId).toBe('pay')
     expect(children[0].children[0].params).toEqual({ wood: 1 })
     expect(children[0].children[1].actionId).toBe('special-effect')
     expect(children[0].children[1].params).toMatchObject({ kind: 'increment-counter', key: 'woodPlaced', amount: 1 })
 
-    // Third option: pay 3 wood, then increment-counter woodPlaced=3
     expect(children[2].children[0].params).toEqual({ wood: 3 })
-    expect(children[2].children).toHaveLength(2) // pay + 1 SE
+    expect(children[2].children).toHaveLength(2)
     expect(children[2].children[1].params).toMatchObject({ kind: 'increment-counter', key: 'woodPlaced', amount: 3 })
   })
 
@@ -125,7 +122,7 @@ describe('C132_TimberShingleMaker', () => {
 
     const player = createPlayer()
     player.rooms = 5
-    player.resources.wood = 2  // Only 2 wood available
+    player.resources.wood = 2
     const state = createState(player)
 
     const result = withActiveRegistry(ruleRegistry, () => executeCardListener(listener!, {
@@ -135,7 +132,6 @@ describe('C132_TimberShingleMaker', () => {
 
     expect(result).toBeDefined()
     const children = (result!.flow as Extract<ActionFlow, { type: 'seq' }>).children
-    // Should only have 2 options (limited by wood)
     expect(children).toHaveLength(2)
   })
 

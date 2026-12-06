@@ -71,8 +71,6 @@ for (const [locale, actionName] of [['en', 'Gain Bonus VP']] as const) {
     expect(second.state.log.filter(log => log.key === 'log.cardTriggered' && log.params?.cardId === CARD))
       .toMatchObject([{ sourceEvent: { occurrenceId: newTrigger.occurrenceId, rowIndex: 0 } }])
 
-    // A newly pinned completed archive must retain the relation in its Frame,
-    // independently of Room History display metadata and current runtime objects.
     const completed = await request.post(`${BACKEND_URL}/api/test/replays/completed?replay=v1`, { headers: browserRequestHeaders(), data: { state: second.state } })
     expect(completed.status(), await completed.text()).toBe(201)
     const { roomId } = await completed.json() as { roomId: string }

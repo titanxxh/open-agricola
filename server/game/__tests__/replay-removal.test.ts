@@ -321,7 +321,6 @@ describe('replay removal', () => {
   it('still applies a full-record legal erasure after the archive passed its retention', async () => {
     const live = (await createDb())
     ;(await seedReplay(live, 'room-one'))
-    // finished_at = 2 is far past the seven-day window.
     ;(await cleanExpiredSessions(live))
     expect(await live.prepare("SELECT replay_status FROM game_contexts WHERE room_id = 'room-one'").get()).toEqual({ replay_status: 'expired' })
     expect(await live.prepare("SELECT 1 FROM game_replays WHERE room_id = 'room-one'").get()).toBeUndefined()

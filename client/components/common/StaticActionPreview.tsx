@@ -31,7 +31,6 @@ export function StaticActionPreview({ reference, locale, playerCount }: {
     : !catalog.moorCards.some(card => card.actions.includes(id)))) {
     return <p role="alert">{t(locale, 'ui.actionReference.invalid')}</p>
   }
-  // Identical printed content at several counts appears once, with all applicable counts.
   const groups = new Map<string, { entry: typeof entries[number]; players: number[] }>()
   for (const entry of entries) {
     const { players, ...printed } = entry

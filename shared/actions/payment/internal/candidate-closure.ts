@@ -1,35 +1,12 @@
-/**
- * Candidate Closure core (ADR 0004).
- *
- * Order-agnostic replacement for cost modifier ordering: instead of applying
- * cost transforms in a curated sequence, compute the fixpoint of the
- * transform set over the base candidates. The result equals the union of
- * every application order's output, so it cannot depend on registration
- * order. Mandatory Saturation then keeps only candidates with no applicable
- * mandatory transform left, so mandatory chains converge to the same
- * terminal set regardless of order.
- *
- * Internal to shared/actions/payment/. Pure: no GameState dependency.
- */
-
 export type CandidateTransform<C> = {
-  /** Card id owning this transform — used for use-tracking and tie-break. */
   source: string
-  /** The reference "costs less" (true) vs "can pay instead" (false/omitted). */
   mandatory?: boolean
-  /** Applications allowed per derivation chain. Default 1. */
   maxUses?: number
-  /**
-   * Returns the derived candidate(s), or null when not applicable.
-   * Returning an array fans one candidate out into several derived rows.
-   */
   apply: (candidate: C) => C | readonly C[] | null
 }
 
 export type CandidateClosureOptions<C> = {
-  /** Dedupe key for candidates (resources + identity metadata). */
   key: (candidate: C) => string
-  /** Defensive cap: emit a warning (no truncation) past this node count. */
   warnLimit?: number
   onWarn?: (nodeCount: number) => void
 }
@@ -46,8 +23,6 @@ export const closeCandidates = <C>(
   transforms: readonly CandidateTransform<C>[],
   options: CandidateClosureOptions<C>,
 ): C[] => {
-  // Fixed source-id ordering: a reproducibility tie-break only — the
-  // resulting set is permutation-invariant by construction.
   const ordered = [...transforms].sort((left, right) =>
     left.source < right.source ? -1 : left.source > right.source ? 1 : 0,
   )
@@ -98,8 +73,6 @@ export const closeCandidates = <C>(
         })
       }
     }
-    // Mandatory Saturation: only emit candidates with no applicable
-    // mandatory transform left; unsaturated nodes stay derivation-only.
     const saturated = ordered.every((transform) => {
       if (!transform.mandatory) return true
       const used = node.usesBySource[transform.source] ?? 0

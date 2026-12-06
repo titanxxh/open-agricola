@@ -2,7 +2,6 @@ export const ENCYCLOPEDIA_PAGE_SIZE = 24
 
 export type EncyclopediaPageSlice<T> = Readonly<{
   items: readonly T[]
-  /** 1-based and always within `1..pageCount`. */
   page: number
   pageCount: number
   total: number

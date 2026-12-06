@@ -1,16 +1,4 @@
 import { compileTimedRuleHooks } from '../actions/timed-rules'
-/**
- * CardRegistry — per-session, injectable card registration container.
- *
- * Holds the rules read by card listeners, effects, modifiers, prerequisite
- * checks and dynamic costs inside the Core's temporary rule environment.
- *
- * Design:
- * - Each session (multiplayer room or local sandbox) owns one registry
- * - `loadImpl(cardId, impl)` is called when a card is added to the pool
- * - `unload(cardId)` is called when a room closes to free references
- * - Getters are read-only queries the engine uses during `step()`
- */
 import type { CardListenerRegistration } from './card-listeners'
 import type { CardEffect } from './card-effects'
 import type { CardDefinition } from '../contract/cards'
@@ -91,7 +79,6 @@ export class CardRegistry {
     }
   }
 
-  /** Append a single listener to a card, preserving existing ones; dedupes by id. */
   addListener(cardId: string, listener: CardListenerRegistration): void {
     this.addListenerSnapshot(cardId, snapshotCardListener(listener))
   }
@@ -104,11 +91,6 @@ export class CardRegistry {
     this.listenersWithoutCardIds = null
   }
 
-  /**
-   * Register a listener using its own `cardIds`. Listeners without explicit
-   * `cardIds` go under the synthetic `__global__` bucket so `getAllListeners()`
-   * still returns them.
-   */
   registerListener(listener: CardListenerRegistration): void {
     const snapshot = snapshotCardListener(listener)
     const ids = snapshot.cardIds && snapshot.cardIds.length > 0
@@ -117,12 +99,10 @@ export class CardRegistry {
     for (const id of ids) this.addListenerSnapshot(id, snapshot)
   }
 
-  /** Set or replace the effect keyed by its id. */
   setEffect(effect: CardEffect): void {
     this.effectsByCard.set(effect.id, withTimedRuleHooks(effect))
   }
 
-  /** Remove listeners matching a predicate across all cards. */
   removeListenersWhere(predicate: (reg: CardListenerRegistration) => boolean): void {
     for (const [cardId, listeners] of this.listenersByCard) {
       const kept = listeners.filter((l) => this.protectedListenerIds.has(l.id) || !predicate(l))
@@ -135,14 +115,12 @@ export class CardRegistry {
     this.listenersWithoutCardIds = null
   }
 
-  /** Remove effects matching a predicate. */
   removeEffectsWhere(predicate: (id: string) => boolean): void {
     for (const id of [...this.effectsByCard.keys()]) {
       if (!this.protectedEffectIds.has(id) && predicate(id)) this.effectsByCard.delete(id)
     }
   }
 
-  /** Set or replace the modifier list keyed by cardId. Empty list deletes. */
   setModifiersForCard(cardId: string, modifiers: CostModifier[]): void {
     if (modifiers.length > 0) {
       this.modifiersByCard.set(cardId, modifiers)
@@ -157,13 +135,6 @@ export class CardRegistry {
   ): void {
   }
 
-  /**
-   * Register card effect bundles into the registry. Used to load majors
-   * (CardDefinition + CardEffect intersection) so getEffect resolves them
-   * after the legacy `getMajorCardEffect` fallback in card-effects.ts is
-   * removed. Each entry that has at least one CardEffect hook (anything
-   * besides id) is set as the effect for `entry.id`.
-   */
   registerEffects(effects: readonly CardEffect[], options: CardRegistryLoadOptions = {}): void {
     for (const effect of effects) {
       if (this.effectsByCard.has(effect.id)) continue
@@ -172,7 +143,6 @@ export class CardRegistry {
     }
   }
 
-  /** Shallow clone: new CardRegistry with the same listener / effect / modifier entries. */
   clone(): CardRegistry {
     const copy = new CardRegistry()
     copy.mergeFrom(this)
@@ -200,13 +170,6 @@ export class CardRegistry {
     for (const id of other.protectedEffectIds) this.protectedEffectIds.add(id)
   }
 
-  /**
-   * Batch-load multiple cards through a lookup function. Intended for the
-   * draft lifecycle: after players finalize their card pool, the server
-   * walks the picked ids and loads only those impls. Unknown ids (lookup
-   * returns undefined) are skipped silently so callers can pass the raw
-   * pool without pre-filtering.
-   */
   loadByIds(ids: string[], lookup: (id: string) => CardImpl | undefined): void {
     const staged = new CardRegistry()
     for (const id of ids) {

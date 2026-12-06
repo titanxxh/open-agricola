@@ -11,10 +11,6 @@ const temp = () => { const root = mkdtempSync(join(tmpdir(), 'oa-image-cache-'))
 const digest = (char: string) => `sha256:${char.repeat(64)}`
 const PINNED = `postgres:18-bookworm@${digest('a')}`, TAGGED = 'grafana/grafana:13.2.3'
 
-/**
- * A fake candidate daemon: `resolves` is what `image inspect` reports per image, `saves` the digest each saved
- * archive's index names, `fails` the phases that exit 1.
- */
 function daemon(directory: string, { resolves = {} as Record<string, string>, saves = {} as Record<string, string>, fails = [] as string[] } = {}) {
   const calls: string[] = [], outputs = new Map<string, string>()
   const context: ImageCacheContext = { directory, attempts: 3, retry: async () => { calls.push('retry') },
@@ -42,7 +38,6 @@ describe('owner-local image cache', () => {
       { image: PINNED, digest: digest('a'), source: 'registry' }, { image: TAGGED, digest: digest('b'), source: 'registry' }])
     expect(cold.phases()).toEqual(['image-1', 'image-1-digest', 'image-1-save', 'image-2', 'image-2-digest', 'image-2-save'])
     expect(readdirSync(directory).sort()).toEqual([`grafana+grafana@${'b'.repeat(64)}.tar`, `postgres@${'a'.repeat(64)}.tar`, 'tags.json'])
-    // Only tag references need the recorded digest; a pinned reference names its own.
     expect(JSON.parse(readFileSync(join(directory, 'tags.json'), 'utf8'))).toEqual({ [TAGGED]: digest('b') })
     const warm = daemon(directory, { resolves })
     expect(await prepareImages([PINNED, TAGGED], warm.context)).toEqual([
@@ -62,7 +57,6 @@ describe('owner-local image cache', () => {
     expect(loadFails.calls.filter(call => !call.startsWith('image-1-save')).map(call => call.split(' ')[0])).toEqual(['image-1-load', 'image-1', 'retry', 'image-1-a1', 'image-1-digest'])
     const unnamed = daemon(directory, { resolves: { [PINNED]: digest('a') }, fails: ['image-1-tag'] })
     expect((await prepareImages([PINNED], unnamed.context))[0].source).toBe('registry')
-    // A tag that now resolves elsewhere is pulled again and its new digest recorded.
     const moved = daemon(directory, { resolves: { [TAGGED]: digest('c') } })
     expect(await prepareImages([TAGGED], moved.context)).toEqual([{ image: TAGGED, digest: digest('c'), source: 'registry' }])
     expect(moved.phases()).toEqual(['image-1-load', 'image-1-tag', 'image-1-check', 'image-1', 'image-1-digest', 'image-1-save'])

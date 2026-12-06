@@ -9,23 +9,6 @@ import { getFarmyardFields } from '../helpers/card-field'
 const CARD_ID = 'C016_FieldFences'
 const FLAG_KEY = 'c16Active'
 
-/**
- * C16 Field Fences — Minor Improvement
- *
- * Rule: `C016_FieldFences::onBuy` returns SEQ optional with a single
- * `FENCING` action carrying `fieldFences: true` (the reference
- * looks at `getCtxArgs()['fieldFences']`, then for each new fence whose
- * (x,y) coordinate is in `getAvailableFieldFences()` the wood cost is
- * reduced by 1 — so any fence built next to a field tile is free).
- *
- * Implementation strategy (no main-path edits): we drive a SEQ optional
- *   1. `special-effect` → set `cardStates.C016_FieldFences.extraData.c16Active = true`
- *   2. `fencing` leaf
- *   3. `special-effect` → unset the flag
- * Discount is delivered through a `computeCosts` listener on `fence`,
- * gated by the flag. This mirrors how E16 BriarHedge handles "free border
- * edges" but only while the card-induced fencing flow is active.
- */
 const fieldEdgeIds = (fields: FarmTilePosition[]): Set<string> => {
   const edges = new Set<string>()
   for (const tile of fields) {

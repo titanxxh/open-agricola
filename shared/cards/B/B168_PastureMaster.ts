@@ -8,14 +8,6 @@ import type { Resource } from '../../contract/types'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'B168_PastureMaster'
-/**
- * B168 Pasture Master:
- * Each time you renovate, you get 2 food and 1 additional animal of the
- * respective type in each of your pastures with stable.
- *
- * Rule: isActionEvent(Renovation). onPlayerAfterRenovation → gain food + animals.
- * getAnimals iterates zones: pasture type with stables > 0 → add 1 of each animal type present.
- */
 const listener: CardListenerRegistration = {
   id: 'B168-pasture-master-after-renovate',
   cardIds: [CARD_ID],
@@ -25,7 +17,6 @@ const listener: CardListenerRegistration = {
 
     const gain: Partial<Resource> = { food: 2 }
 
-    // Check each pasture for stables and animals
     for (const pasture of context.player.pastures) {
       if (getPastureStableCount(context.player, pasture) === 0) continue
       const counts = getPastureAnimalCounts(pasture)

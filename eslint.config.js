@@ -6,9 +6,9 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 import { architectureImportRule } from './scripts/architecture-policy.mjs'
+import { noCommentsRule } from './scripts/comment-policy.mjs'
 
 export default defineConfig([
-  // `output/` is git-ignored and holds run artifacts, including model-generated card sources.
   globalIgnores(['dist', 'output/**', '**/.build/**', '.worktree/**', '.scratch/**', '.gitnexus/**', 'scripts/__tests__/fixtures/**', 'public/**']),
   {
     files: ['**/*.{ts,tsx}'],
@@ -22,12 +22,6 @@ export default defineConfig([
       ecmaVersion: 2020,
       globals: globals.browser,
     },
-    // All pre-existing violations downgraded from `error` → `warn`. CLAUDE.md
-    // documents lint as informational ("~340 个 pre-existing any 警告，不阻塞").
-    // `_`-prefixed vars are intentionally unused. Remaining categories
-    // (react-hooks, react-compiler, cosmetic JS rules) are all pre-existing
-    // architectural debt not introduced by recent refactors; separate cleanup
-    // PRs can re-raise individual rules to error as they're resolved.
     rules: {
       '@typescript-eslint/no-explicit-any': 'warn',
       '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
@@ -45,17 +39,17 @@ export default defineConfig([
       'no-useless-escape': 'warn',
       'no-constant-binary-expression': 'warn',
       'no-useless-catch': 'warn',
-      // ESLint 10 promotes this to error. The hits are defensive initialisers
-      // (`let x = fallback` overwritten in every branch) and test helpers that
-      // assign a response they do not read; neither is a defect.
       'no-useless-assignment': 'warn',
-      'no-empty': 'warn',
+      'no-empty': ['warn', { allowEmptyCatch: true }],
     },
   },
   {
     files: ['**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}'],
-    plugins: { architecture: { rules: { imports: architectureImportRule } } },
-    rules: { 'architecture/imports': 'error' },
+    plugins: {
+      architecture: { rules: { imports: architectureImportRule } },
+      comments: { rules: { 'no-comments': noCommentsRule } },
+    },
+    rules: { 'architecture/imports': 'error', 'comments/no-comments': 'error' },
   },
   {
     files: ['client/**/*.{ts,tsx}'],

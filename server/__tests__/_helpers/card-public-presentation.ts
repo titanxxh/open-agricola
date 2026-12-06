@@ -4,7 +4,6 @@ import type { CardStatePresentation } from '../../../shared/contract/card-state'
 import { serializeState } from '../../../shared/session/serialization'
 import { frameForPerspective } from '../../../replay-viewer/src/model'
 
-/** Assert the public goods after a real card transaction in every ordinary and Replay view. */
 export const expectPublicCardGoods = (session: GameSession, cardId: string, goods: CardStatePresentation) => {
   const before = JSON.stringify(session.state)
   const response = session.getState()

@@ -15,7 +15,6 @@ import { registerSelectionEffect } from '../../actions/helpers/selection-effect-
 const CARD_ID = 'D072_StableManure'
 const SELECTED_ROUND_EFFECT = 'd72-stable-manure-selected-round'
 
-// The selection marks its Harvest by round, so a later Harvest never reuses it.
 registerSelectionEffect(SELECTED_ROUND_EFFECT, ({ state }) => ({
   type: 'leaf',
   actionId: 'special-effect',

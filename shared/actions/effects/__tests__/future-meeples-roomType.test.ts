@@ -110,7 +110,6 @@ describe('future-meeples roomType resolution', () => {
 
     expect(player.rooms).toBe(beforeRooms + 1)
     expect(player.roomTiles.length).toBe(beforeTiles + 1)
-    // entry consumed
     expect(
       state.futureMeeples.some(
         (e) => e.cardId === 'B014_Hawktower' && e.playerId === player.id,
@@ -132,7 +131,6 @@ describe('future-meeples roomType resolution', () => {
 
     expect(player.rooms).toBe(beforeRooms)
     expect(player.roomTiles.length).toBe(beforeTiles)
-    // entry still consumed (dropped)
     expect(
       state.futureMeeples.some(
         (e) => e.cardId === 'B014_Hawktower' && e.playerId === player.id,
