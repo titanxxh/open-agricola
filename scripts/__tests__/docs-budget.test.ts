@@ -116,3 +116,26 @@ describe('Card contract', () => {
     }
   })
 })
+
+describe('Chinese mirrors', () => {
+  const mirrors = readdirSync('.', { recursive: true, encoding: 'utf8' })
+    .filter(path => path.endsWith('_zh.md') && !/(?:^|\/)(?:node_modules|\.worktree|output|dist)\//.test(path))
+
+  it.each(mirrors)('%s keeps the heading outline of its English source', (mirror) => {
+    const source = mirror.replace(/_zh\.md$/, '.md')
+    expect(existsSync(source), source).toBe(true)
+    expect(headings(readFileSync(mirror, 'utf8')), mirror).toEqual(headings(readFileSync(source, 'utf8')))
+  })
+})
+
+describe('repository paths in agent-facing documents', () => {
+  const live = ['AGENTS.md', ...INDEXES, ...modules, AUTHORING, 'docs/CARD_TEST_TEMPLATE.md', 'docs/CUSTOM_CARD_SANDBOX.md', 'docs/card_implementation_status.md']
+    .filter(path => existsSync(path) && !path.endsWith('_zh.md'))
+  const repoPath = /`((?:shared|server|client|scripts|e2e-tests|docs|tests|replay-viewer)\/[\w./-]+\.[a-z]{2,4})`/g
+
+  it.each(live)('%s names only files that exist', (doc) => {
+    const missing = [...readFileSync(doc, 'utf8').matchAll(repoPath)].map(match => match[1]!)
+      .filter(path => !path.includes('CARD_ID') && !existsSync(path))
+    expect(missing, doc).toEqual([])
+  })
+})

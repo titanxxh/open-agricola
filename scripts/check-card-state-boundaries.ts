@@ -10,7 +10,7 @@ export const CARD_STATE_SCAN_ROOTS = [
   'shared/domain', 'shared/actions', 'shared/engine', 'shared/session',
   'shared/projections', 'server', 'client', 'replay-viewer/src',
 ] as const
-export type CardStateBoundaryKind = 'single-card-state' | 'card-prompt-policy' | 'card-storage-import' | 'raw-client-state'
+export type CardStateBoundaryKind = 'single-card-state' | 'card-prompt-policy' | 'card-storage-import' | 'raw-client-state' | 'card-id-literal'
 export type CardStateBoundaryFinding = { file: string; line: number; kind: CardStateBoundaryKind; reason: string }
 export type CardStateBoundaryException = Pick<CardStateBoundaryFinding, 'file' | 'line' | 'kind'> & { reason: string }
 export type CardStateBoundaryResult = { findings: CardStateBoundaryFinding[]; scopeErrors: string[]; filesChecked: number }
@@ -26,7 +26,9 @@ const unwrap = (value: ts.Expression): ts.Expression => {
 const member = (node: ts.Node): string | undefined => ts.isPropertyAccessExpression(node) ? node.name.text
   : ts.isElementAccessExpression(node) && node.argumentExpression && (ts.isStringLiteral(node.argumentExpression) || ts.isNoSubstitutionTemplateLiteral(node.argumentExpression)) ? node.argumentExpression.text : undefined
 
-export const scanCardStateSource = (source: ts.SourceFile, file: string, cardPromptKeys: readonly string[], cardNames: readonly string[] = []): CardStateBoundaryFinding[] => {
+const CARD_ID_TOKEN = /(?<![A-Za-z0-9])[A-Z]{1,4}\d{2,3}_[A-Z][A-Za-z0-9]*(?![A-Za-z0-9])/g
+
+export const scanCardStateSource = (source: ts.SourceFile, file: string, cardPromptKeys: readonly string[], cardNames: readonly string[] = [], cardIds: ReadonlySet<string> = new Set()): CardStateBoundaryFinding[] => {
   const aliases = new Map<string, ts.Expression>()
   const importedHelpers = new Map<string, string>()
   const stateContainers = new Set<string>(['cardStates'])
@@ -136,6 +138,11 @@ export const scanCardStateSource = (source: ts.SourceFile, file: string, cardPro
       && ((prompt(node.left) && isCardPrompt(literal(node.right))) || (prompt(node.right) && isCardPrompt(literal(node.left))))) report(node, 'card-prompt-policy', 'Card-specific prompt comparisons cannot decide behavior; use an explicit interaction contract.')
     if (ts.isCaseClause(node) && isCardPrompt(literal(node.expression)) && ts.isCaseBlock(node.parent) && ts.isSwitchStatement(node.parent.parent)
       && prompt(node.parent.parent.expression)) report(node, 'card-prompt-policy', 'Card-specific prompt switch cases cannot decide behavior; use an explicit interaction contract.')
+    if ((ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node))
+      && !(ts.isImportDeclaration(node.parent) || ts.isExportDeclaration(node.parent) || ts.isExternalModuleReference(node.parent))) {
+      const named = (node.text.match(CARD_ID_TOKEN) ?? []).filter((id) => cardIds.has(id))
+      if (named.length) report(node, 'card-id-literal', `Generic code names card ${named[0]}; move the behavior into that Card Source and reach it through a hook, modifier, capability or typed metadata.`)
+    }
     ts.forEachChild(node, visit)
   }
   visit(source)
@@ -176,12 +183,14 @@ export const checkCardStateBoundaries = (repoRoot: string, exceptions: readonly 
   }
   let cardPromptKeys: string[] = []
   let cardNames: string[] = []
+  let cardIds = new Set<string>()
   try {
     const authorFiles = walkSourceFiles(cardRoot)
     cardNames = authorFiles.flatMap((file) => {
       const name = path.basename(file).match(/^(?:[A-E]|M)\d+_(\w+)\.ts$/)?.[1]
       return name ? [name] : []
     })
+    cardIds = new Set(authorFiles.flatMap((file) => path.basename(file).match(/^([A-Z]{1,4}\d{2,3}_[A-Z]\w*)\.ts$/)?.[1] ?? []))
     if (!authorFiles.some((file) => /^(?:[A-E]|M)\d+_\w+\.ts$/.test(path.basename(file)))) result.scopeErrors.push('Card Source discovery contains no author sources')
     const genericFiles = ['shared/actions', 'shared/engine', 'shared/session'].flatMap((root) => walkSourceFiles(path.join(repoRoot, root)))
     const genericPrompts = declaredPrompts(genericFiles)
@@ -194,7 +203,7 @@ export const checkCardStateBoundaries = (repoRoot: string, exceptions: readonly 
     if (!files.length) { result.scopeErrors.push(`${root}: required production root is empty`); continue }
     for (const file of files) {
       const relative = path.relative(repoRoot, file).split(path.sep).join('/')
-      try { result.findings.push(...scanCardStateSource(parseSource(file), relative, cardPromptKeys, cardNames)); result.filesChecked++ }
+      try { result.findings.push(...scanCardStateSource(parseSource(file), relative, cardPromptKeys, cardNames, cardIds)); result.filesChecked++ }
       catch (error) { result.scopeErrors.push(`${relative}: ${String(error)}`) }
     }
   }

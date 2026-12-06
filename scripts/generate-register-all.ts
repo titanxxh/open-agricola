@@ -78,7 +78,12 @@ const collectSources = (
       const filePath = path.join(deckDir, file)
       const source = fs.readFileSync(filePath, 'utf8')
       const moduleRel = `./${deck}/${path.basename(file, '.ts')}`
-      sources.push(...extractCardSourceExports(source, moduleRel, filePath))
+      const exports = extractCardSourceExports(source, moduleRel, filePath)
+      // One card per file, named after it: `A123_FrameBuilder.ts` exports `A123_FrameBuilder`.
+      if (exports.length && deck !== '__stubs__' && (exports.length > 1 || exports[0]!.name !== path.basename(file, '.ts'))) {
+        throw new Error(`${filePath}: a card file exports exactly one card named after the file; found ${exports.map((entry) => entry.name).join(', ')}`)
+      }
+      sources.push(...exports)
     }
   }
   return sources.sort((a, b) => a.name.localeCompare(b.name))

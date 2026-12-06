@@ -502,7 +502,7 @@ const resp = session.takeAction(X, 'ACTION_ID')
   - 支付、选择 / pending、延迟、跨玩家和多步 flow 的 `GameSession` 集成测试
 
 - `e2e-tests/CARD_ID.spec.ts`
-  - Playwright，只在需要验证真实 UI / 多窗口同步时增加（如 `e2e-tests/C22_BasketChair.spec.ts`）
+  - Playwright，只在需要验证真实 UI / 多窗口同步时增加（如 `e2e-tests/card-play-lifecycle.spec.ts`）
 
 并不是每张卡都必须三层都写满，但至少要满足：
 

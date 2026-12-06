@@ -487,7 +487,7 @@ For each card, consider these test files using current repository naming convent
 - `server/__tests__/CARD_ID-session.test.ts`
   - `GameSession` integration tests for payment, choices or pending state, delayed effects, cross-player behavior, and multi-step flows.
 - `e2e-tests/CARD_ID.spec.ts`
-  - Playwright tests only when the real UI or multi-window synchronization must be verified, as in `e2e-tests/C22_BasketChair.spec.ts`.
+  - Playwright tests only when the real UI or multi-window synchronization must be verified, as in `e2e-tests/card-play-lifecycle.spec.ts`.
 
 Not every card needs all three layers, but every card must meet these minimums:
 

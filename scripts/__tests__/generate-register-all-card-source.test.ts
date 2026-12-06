@@ -40,6 +40,23 @@ describe('generate-register-all Card Source', () => {
     }
   })
 
+  it.each([
+    ['a file named after another card', 'A002_Wrong.ts', ['A001_Right']],
+    ['two cards in one file', 'A001_Right.ts', ['A001_Right', 'A003_Extra']],
+  ])('rejects %s', (_case, file, ids) => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'card-file-name-'))
+    const dir = path.join(tmp, 'shared', 'cards', 'A')
+    try {
+      fs.mkdirSync(dir, { recursive: true })
+      fs.writeFileSync(path.join(dir, file), ids.map((id) => `export const ${id} = defineMinorCard({
+          meta: { id: '${id}', name: 'Card', deck: 'A', number: 1, desc: [], cost: {} },
+        })\n`).join(''))
+      expect(() => buildRegisterAll({ repoRoot: tmp })).toThrow(/exports exactly one card named after the file/)
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true })
+    }
+  })
+
   it('rejects a classic source that is a placeholder, so ported and implemented classic cards are one set', () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'classic-placeholder-'))
     const dir = path.join(tmp, 'shared', 'cards', 'classic', 'CK')

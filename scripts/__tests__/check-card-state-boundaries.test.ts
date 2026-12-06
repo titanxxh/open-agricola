@@ -60,6 +60,25 @@ describe('generic Card State architecture boundaries', () => {
     '// player.cardStates.B085_FarmHand.extraData.position\nconst valid = true',
     'for (const [source, facts] of Object.entries(player.cardStatePresentation)) render(facts.counters)',
   ])('accepts generic facts and static metadata: %s', (code) => expect(scan(code)).toEqual([]))
+  const ids = new Set(['CWM055_WoodWorker', 'A123_FrameBuilder', 'B085_FarmHand'])
+  const scanIds = (code: string, file = 'shared/actions/effects/pay.ts') =>
+    scanCardStateSource(ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true), file, prompts, [], ids)
+  it.each([
+    "if (sourceCard === 'CWM055_WoodWorker') return 0",
+    "switch (cardId) { case 'A123_FrameBuilder': return discount }",
+    "const label = `cards.A123_FrameBuilder.${field}`",
+    "const meta = getCard('B085_FarmHand').name",
+  ])('rejects a card ID in generic code: %s', (code) => {
+    expect(scanIds(code)).toEqual([expect.objectContaining({ kind: 'card-id-literal', line: 1 })])
+  })
+  it.each([
+    '// CWM055_WoodWorker adds wood here\nconst fee = 1',
+    "import { CWM055_WoodWorker } from '../../cards/classic/CWM/CWM055_WoodWorker'",
+    "const unknown = 'Z999_NotACard'",
+    "const major = 'Major_Fireplace1'",
+  ])('accepts comments, imports, unknown IDs and major improvements: %s', (code) => {
+    expect(scanIds(code).filter((finding) => finding.kind === 'card-id-literal')).toEqual([])
+  })
   it('discovers new nested production directories and excludes tests and fixtures', () => {
     const root = fixture()
     fs.mkdirSync(path.join(root, 'shared/actions/effects/internal/new-directory'), { recursive: true })
@@ -70,6 +89,11 @@ describe('generic Card State architecture boundaries', () => {
     expect(checkCardStateBoundaries(root)).toMatchObject({ scopeErrors: [], findings: [expect.objectContaining({
       file: 'shared/actions/effects/internal/new-directory/read.ts', kind: 'single-card-state',
     })] })
+  })
+  it('collects card IDs from Card Source file names', () => {
+    const root = fixture()
+    fs.writeFileSync(path.join(root, 'shared/session/branch.ts'), "export const special = (id: string) => id === 'A003_PaperKnife'")
+    expect(checkCardStateBoundaries(root).findings).toEqual([expect.objectContaining({ file: 'shared/session/branch.ts', kind: 'card-id-literal' })])
   })
   it.each(CARD_STATE_SCAN_ROOTS)('fails closed if mandatory root %s is missing or empty', (name) => {
     const root = fixture(); fs.rmSync(path.join(root, name), { recursive: true })
