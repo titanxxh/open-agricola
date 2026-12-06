@@ -76,10 +76,8 @@ describe('A082_WorkCertificate', () => {
     const flow = result!.flow as Extract<ActionFlow, { type: 'xor' }>
     expect(flow.type).toBe('xor')
     expect(flow.children.length).toBeGreaterThan(0)
-    // All children must be `collect` leaves with actionContext (not `gain`).
     for (const child of flow.children) {
       expect(child.type).toBe('leaf')
-      // narrow
       if (child.type === 'leaf') {
         expect(child.actionId).toBe('collect')
         expect(child.actionContext?.spaceId).toBe('forest')

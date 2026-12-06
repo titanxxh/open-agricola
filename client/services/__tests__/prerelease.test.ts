@@ -14,7 +14,6 @@ const api = (result: unknown = issued) => vi.fn()
   .mockResolvedValueOnce(Response.json(result))
 
 it.each([98_000, 100_000, 165_000])('passes the source-issued code to its fixed callback independently of browser clock %i', async browserNow => {
-  // The source issued at 100000 with a 60000 ms TTL; browser time is independent.
   vi.spyOn(Date, 'now').mockReturnValue(browserNow)
   const destination = new URL(await preparePrereleaseHandoff(api(), input, formalOrigin))
   expect(destination.origin).toBe('https://pre.agricola.test')

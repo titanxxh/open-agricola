@@ -1,6 +1,5 @@
 export type SoloHandMode = 'random' | 'choose-7'
 
-/** Accepted choices only. Seeds, dealt cards and executable code are not configuration. */
 export type SoloCreationConfiguration = {
   kind: 'standard-solo'
   maxPlayers: 1

@@ -4,7 +4,6 @@ import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js'
 
 let pending: Promise<ActionReferenceCatalog> | undefined
 
-/** Static build data, loaded on the first reference inspection. Failures can be retried. */
 export function loadActionReferences(): Promise<ActionReferenceCatalog> {
   pending ??= fetch(`${import.meta.env.BASE_URL}action-references.json`, { cache: 'no-cache' }).then(async response => {
     if (!response.ok) throw new Error(`Action references unavailable (${response.status})`)
@@ -18,7 +17,6 @@ export function loadActionReferences(): Promise<ActionReferenceCatalog> {
     if (!content.ok) throw new Error(`Action references unavailable (${content.status})`)
     const raw = await content.text()
     if (bytesToHex(sha256(utf8ToBytes(raw))) !== manifest.sha256) throw new Error('Action reference checksum mismatch')
-    // The digest binds this value to the static catalog produced by the build projection.
     const catalog: ActionReferenceCatalog = JSON.parse(raw)
     if (catalog.version !== 1 || !Array.isArray(catalog.spaces) || !Array.isArray(catalog.moorCards)) {
       throw new Error('Invalid action reference catalog')

@@ -21,7 +21,6 @@ const ATTEMPT_TIMEOUT_MS = 10 * 60_000
 
 export type ReplayPackageSchedulerOptions = { heartbeatMs?: number; attemptTimeoutMs?: number; memoryLimits?: ReplayPackageMemoryLimits }
 
-/** Runs due jobs one after the other; the job store allows one running job across all instances. */
 export class ReplayPackageScheduler {
   private readonly db: PostgresDatabase
   private readonly instanceId: string
@@ -35,7 +34,6 @@ export class ReplayPackageScheduler {
     this.options = options
   }
 
-  /** Runs every due job; resolves when none may start or the scheduler stops. */
   async runDue(): Promise<void> {
     const { signal } = this.stopping
     if (signal.aborted) return
@@ -90,7 +88,6 @@ export class ReplayPackageScheduler {
     }
   }
 
-  /** Reports a claim as lost when another attempt holds it, or when no heartbeat got through before it timed out. */
   private startHeartbeat(job: ReplayPackageJob, onLost: () => void): () => void {
     let renewedAt = performance.now()
     const renew = setNonOverlappingInterval(
@@ -102,7 +99,6 @@ export class ReplayPackageScheduler {
       this.options.heartbeatMs ?? HEARTBEAT_MS,
       error => { console.error(`[replay-package] heartbeat failed for ${job.roomId}`, error) },
     )
-    // A separate timer: the renewal itself may be waiting for the database.
     const watch = setInterval(() => {
       if (performance.now() - renewedAt >= REPLAY_PACKAGE_CLAIM_TIMEOUT_MS) onLost()
     }, 1_000)

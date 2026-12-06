@@ -1,4 +1,3 @@
-// This file is copied from the trusted producer into a root-owned directory before execution.
 import { execFile, execFileSync, spawnSync } from 'node:child_process'
 import { createServer } from 'node:http'
 import { connect, createServer as createTcpServer } from 'node:net'
@@ -25,7 +24,6 @@ await new Promise<void>((done, reject) => {
 })
 const security: unknown = JSON.parse(execFileSync('docker', ['info', '--format', '{{json .SecurityOptions}}'], { encoding: 'utf8' }))
 assert(Array.isArray(security) && security.includes('name=rootless'), 'Docker is not rootless')
-// GitHub runners install the pinned 29.9.3; an owner machine pins the rootless extras to its installed engine.
 const expectedDocker = context.kind === 'owner-local' ? context.dockerVersion : '29.9.3'
 assert(execFileSync('docker', ['version', '--format', '{{.Server.Version}}'], { encoding: 'utf8' }).trim() === expectedDocker, 'Unexpected rootless Docker version')
 const directory = mkdtempSync('/home/oa-candidate/bind-'); chmodSync(directory, 0o700)
@@ -52,6 +50,5 @@ try {
   assert(ready, 'Native PostgreSQL startup failed')
   await new Promise<void>((done, reject) => { const socket = connect(allocated.port, '127.0.0.1', () => { socket.destroy(); done() }); socket.once('error', reject) })
 } finally { await run('docker', ['rm', '-f', name]) }
-// Keep one genuine subuid container alive for the final recursive cgroup teardown proof.
 await run('docker', ['run', '--mount', 'type=volume,target=/var/lib/postgresql,volume-nocopy', '-d', '--name', 'oa-isolation-lifecycle', '--network', 'none', '--user', '65534:65534', image, 'sleep', '3600'])
 console.log('Distinct UID, protected files, NNP client, rootless bind and bidirectional native loopback passed')

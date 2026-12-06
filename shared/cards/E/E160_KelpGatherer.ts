@@ -5,17 +5,6 @@ import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'E160_KelpGatherer'
-/**
- * E160 Kelp Gatherer (Occupation, E, 160)
- * Each time another player uses the Fishing accumulation space,
- * the opponent gets 1 extra food and the card owner gets 1 vegetable.
- *
- * Rule: onPlayerPlaceFarmer — if opponent uses Fishing, opponent gains 1 food
- * and owner gains 1 vegetable.
- *
- * scope 'opponent' — fires when an opponent uses the fishing space.
- * Players 4+.
- */
 
 const listener: CardListenerRegistration = {
   id: 'E160-kelp-gatherer-opponent-fishing',

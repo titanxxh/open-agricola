@@ -20,8 +20,6 @@ import { BugReportFeedbackService } from '../server/bug-report/feedback-service'
 import type { DeploymentProof } from '../server/bug-report/deployment-proof'
 import type { HistoricalPreview } from '../server/bug-report/historical-feedback'
 
-// One isolated application serves every bug-report administration case. It replaces only the external GitHub API
-// (helpers/github-fix-fixture.mjs) and encrypts reporter tokens with a fixed isolated key.
 let app: Awaited<ReturnType<typeof startHostedReleaseAppWithBetaAccess>>
 test.use({ actionTimeout: 10000 })
 test.beforeAll(async () => {
@@ -43,7 +41,6 @@ test.beforeAll(async () => {
 })
 test.afterAll(async () => { await app?.close() })
 
-// The historical backfill CLI reads every report in the database, so it runs before the other cases add theirs.
 test('owner preview and explicit backfill deliver historical feedback without creating native report authority', async ({ browser }, testInfo) => {
   test.setTimeout(120000)
   const reporter = await browser.newContext(), administrator = await browser.newContext(), other = await browser.newContext()
@@ -385,7 +382,6 @@ test('administrator requests specific details and reassesses the same report whi
     await member.screenshot({ path: testInfo.outputPath('triage-inbox-mobile-zh.png'), fullPage: true })
     await member.keyboard.press('Escape')
 
-    // A stale administrator must reload before replacing a newer assessment.
     const update = await administrator.request.post(`${app.apiUrl}/api/admin/bug-report-feedback`, { headers: browserRequestHeaders(app.apiUrl), data: {
       issueNumber, requestId: 'triage-newer-version', expectedVersion: 1, kind: 'confirmed_bug',
       reportSummary: 'Page disconnected during feeding', explanation: 'Reassessment reproduced the socket disconnect.' } })

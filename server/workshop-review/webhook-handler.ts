@@ -205,9 +205,6 @@ export async function handleWorkshopReviewWebhook(
     return true
   }
 
-  // Graduation only follows a merge into main: a PR retargeted to another
-  // branch and merged never reaches the built-in registry, so it is handled
-  // below like an unmerged close (stale·offline) instead of terminalizing.
   const mergedIntoMain = eventName === 'pull_request'
     && payload.action === 'closed'
     && payload.pull_request?.merged === true
@@ -215,8 +212,6 @@ export async function handleWorkshopReviewWebhook(
   const closesUnmerged = eventName === 'pull_request'
     && payload.action === 'closed'
     && !mergedIntoMain
-  // Graduation (#642): the PR merged — terminal transition, no binding or
-  // SHA verification needed (GitHub's merge is the fact to reflect).
   if (mergedIntoMain) {
     const result = (await db.transaction(async () => {
       const inserted = (await db.prepare(`
@@ -227,10 +222,6 @@ export async function handleWorkshopReviewWebhook(
       if (!inserted) return { duplicate: true as const }
       const merged = (await markCardMerged(db, { prUrl }))
       if (merged === 0) {
-        // Out-of-order delivery: the approval binding has not landed yet.
-        // GitHub does not redeliver acknowledged hooks, so persist the merge
-        // fact — reconcilePendingMerges graduates the card once the approval
-        // arrives (approval webhook, refresh, or startup).
         ;(await db.prepare(`
           UPDATE workshop_cards
           SET github_pr_status = 'merged', github_pr_last_synced_at = ?
@@ -238,9 +229,6 @@ export async function handleWorkshopReviewWebhook(
         `).run(Date.now(), prUrl))
         return { pendingMerge: true as const }
       }
-      // A late merge delivery may arrive after the release already shipped:
-      // reconcile the built-in takeover immediately instead of waiting for
-      // the next restart.
       return { merged, builtIn: (await markBuiltInMergedCards(db, Object.keys(ALL_CARD_IMPLS))).flagged }
     })())
     sendJson(res, 200, { ok: true, ...result })
@@ -350,9 +338,6 @@ export async function handleWorkshopReviewWebhook(
     } catch {
       return (await failClosed())
     }
-    // A merged PR can still receive its (delayed) approval delivery: the
-    // head is frozen after merge, so the #629 SHA binding stays verifiable —
-    // without this the pending graduation (#642) could never complete.
     const approvedReview = findApprovedHeadReview(snapshot)
       ?? findApprovedMergedHeadReview(snapshot)
     const result = (await db.transaction(async () => {
@@ -360,9 +345,6 @@ export async function handleWorkshopReviewWebhook(
       if (!sameReviewBinding((await getReviewBinding(db, prUrl)), binding)) {
         return { ignored: true as const }
       }
-      // Capture the pending-merge fact BEFORE the approval overwrites
-      // github_pr_status with 'open' — otherwise the reconciliation below
-      // would read zero pending rows and the card would stay 'approved'.
       const wasPendingMerge = snapshot.state === 'MERGED'
         || ((await db.prepare(
           'SELECT github_pr_status FROM workshop_cards WHERE github_pr_url = ?',
@@ -377,15 +359,10 @@ export async function handleWorkshopReviewWebhook(
           }))
         : 0
       if (approvedReview) {
-        // The merge event may have arrived first: graduate immediately now
-        // that the approval binding exists.
         const graduated = approved > 0 && wasPendingMerge
           ? (await markCardMerged(db, { prUrl }))
           : 0
         if (graduated > 0) {
-          // The release containing the card may already be running (it
-          // shipped between the merge delivery and this delayed approval):
-          // reconcile the built-in takeover now instead of at next restart.
           const builtIn = (await markBuiltInMergedCards(db, Object.keys(ALL_CARD_IMPLS))).flagged
           return { approved, graduated, builtIn }
         }

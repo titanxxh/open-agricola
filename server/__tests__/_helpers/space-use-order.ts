@@ -15,10 +15,6 @@ const isHostCollect = (event: GameEvent, spaceId: string): boolean =>
 const isCardEvent = (event: GameEvent, cardId: string, type: GameEvent['type']): boolean =>
   event.type === type && (event.sourceCardId === cardId || ('cardId' in event && event.cardId === cardId))
 
-/**
- * Asserts that the card's latest `type` event comes before the latest collect
- * from `spaceId`: the card's effect resolved before the host took the goods.
- */
 export function expectCardEffectBeforeHostCollect(
   response: SessionResponse,
   { cardId, spaceId, type }: { cardId: string; spaceId: string; type: GameEvent['type'] },

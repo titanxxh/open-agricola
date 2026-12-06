@@ -27,7 +27,6 @@ describe('A102_Grocer session', () => {
     return session
   }
 
-  /** Take farmland action to enter active interaction with a plow choice */
   const enterActiveInteraction = (session: GameSession) => {
     const resp = session.takeAction(0, 'farmland')
     expect(resp.ok).toBe(true)
@@ -78,7 +77,6 @@ describe('A102_Grocer session', () => {
     const state = session.getState().state
     const player = state.players[0]!
     player.resources.food = 5
-    // Clear the stack
     player.cardStates!['A102_Grocer']!.stack = []
     session.loadState(state)
 
@@ -102,9 +100,8 @@ describe('A102_Grocer session', () => {
     expect(resp.ok).toBe(true)
 
     const updatedPlayer = resp.state.players[0]!
-    expect(updatedPlayer.resources.food).toBe(4) // 5 - 1
+    expect(updatedPlayer.resources.food).toBe(4)
     expect(updatedPlayer.resources.wood).toBe(1)
-    // Stack should now have 7 items
     const stack = getCardStack(updatedPlayer, 'A102_Grocer')
     expect(stack.length).toBe(7)
     expect(stack[stack.length - 1]).toBe('grain')
@@ -122,17 +119,15 @@ describe('A102_Grocer session', () => {
 
     enterActiveInteraction(session)
 
-    // First take: wood
     const resp1 = session.takeAnytimeAction(0, 'A102-grocer-anytime')
     expect(resp1.ok).toBe(true)
     expect(resp1.state.players[0]!.resources.wood).toBe(1)
 
-    // Second take: grain
     const resp2 = session.takeAnytimeAction(0, 'A102-grocer-anytime')
     expect(resp2.ok).toBe(true)
 
     const updatedPlayer = resp2.state.players[0]!
-    expect(updatedPlayer.resources.food).toBe(3) // 5 - 2
+    expect(updatedPlayer.resources.food).toBe(3)
     expect(updatedPlayer.resources.grain).toBe(1)
     expect(updatedPlayer.resources.wood).toBe(1)
     const stack = getCardStack(updatedPlayer, 'A102_Grocer')
@@ -149,7 +144,6 @@ describe('A102_Grocer session', () => {
 
     enterActiveInteraction(session)
 
-    // Take all 8 items
     let lastResp: SessionResponse | undefined
     for (let i = 0; i < 8; i++) {
       lastResp = session.takeAnytimeAction(0, 'A102-grocer-anytime')
@@ -157,12 +151,11 @@ describe('A102_Grocer session', () => {
     }
 
     const updatedPlayer = lastResp.state.players[0]!
-    expect(updatedPlayer.resources.food).toBe(2) // 10 - 8
+    expect(updatedPlayer.resources.food).toBe(2)
     const stack = getCardStack(updatedPlayer, 'A102_Grocer')
     expect(stack.length).toBe(0)
     expectPublicCardGoods(session, 'A102_Grocer', { stack: [] })
 
-    // Verify anytime is no longer available after stack is drained
     const anytimeIds = lastResp.interaction.anytimeActions.map((a: AnytimeAction) => a.id)
     expect(anytimeIds).not.toContain('A102-grocer-anytime')
   })

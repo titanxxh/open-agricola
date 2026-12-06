@@ -556,7 +556,6 @@ export const ActionBoard = ({
     const offset: React.CSSProperties = space ? resourceOffsets[space.id]
       ?? (isRound ? { bottom: 6, right: 30 } : {})
       : (isRound ? { bottom: 6, right: 30 } : {})
-    // Each kind of good keeps its own pile and count, so mixed goods never hide one another.
     const holders = items.map((item) => (
       <div
         key={item.resource}

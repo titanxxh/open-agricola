@@ -8,7 +8,6 @@ for (const scenario of [
   { locale: 'en', width: 1440, playerCount: 3 },
   { locale: 'en', width: 1440, playerCount: 4 },
   { locale: 'en', width: 1440, playerCount: 5 },
-  // Six players also exercises the extra action frames at phone width.
   { locale: 'en', width: 390, playerCount: 6 },
 ] as const) {
   test(`${scenario.playerCount}p action symbols and rule-derived costs in ${scenario.locale} at ${scenario.width}px`, async ({ page, request }) => {
@@ -78,13 +77,11 @@ for (const scenario of [
 }
 
 test('mixed goods on a revealed round space keep one pile and count per kind', async ({ page, request }) => {
-  // Tall enough that the bottom interaction bar does not cover the round-card rows.
   await page.setViewportSize({ width: 1440, height: 1600 })
   expect((await postJson(request, `${BACKEND_URL}/api/game/new-sandbox`, {
     seed: 6069, playerCount: 2, customCardIds: [],
   })).ok).toBe(true)
   const { state }: { state: GameState } = await getJson(request, `${BACKEND_URL}/api/game/state`)
-  // The Western Quarry is a stage-2 card, revealed by round 7.
   state.round = 7
   for (const player of state.players) {
     player.minorHand = ['__test_placeholder__']

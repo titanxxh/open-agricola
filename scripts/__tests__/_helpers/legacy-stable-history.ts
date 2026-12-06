@@ -9,7 +9,6 @@ export const legacyStableHistory = {
   newer: '3dab161ce0e48a82e2ee9886b1a1ecf8d3a8b82b',
 }
 
-/** Original public commit/tree/blob objects, with an explicit three-parent shallow boundary. */
 export function createLegacyStableOrigin(directory: string): string {
   const path = resolve(import.meta.dirname, '../../../tests/fixtures/git/legacy-stable-history.pack')
   const metadata = lstatSync(path)

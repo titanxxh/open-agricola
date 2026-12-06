@@ -40,7 +40,6 @@ describe('reorganization chosen through an XOR branch', () => {
     expect(response.ok, response.error).toBe(true)
     expect(response.interaction.stateId === 'wait' && response.interaction.request.kind).toBe('animal-reorg')
     expect(response.interaction.stateId === 'wait' && response.interaction.playerIndex).toBe(0)
-    // The branch's request is pending; completion reactions must not run on it.
     expect(seen).toEqual([])
     expect(response.state.players[0]!.resources.wood).toBe(0)
   })

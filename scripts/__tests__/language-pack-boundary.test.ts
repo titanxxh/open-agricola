@@ -6,8 +6,6 @@ import { buildCardsManifest } from '../build-cards-manifest'
 import { getLanguagePack, type LanguageManifest } from '../../shared/i18n'
 
 const FACE_FIELDS = ['name', 'description', 'rules', 'prerequisite'] as const
-// Classic Card Sources are written in English, and both the language package builder and `cardText` fall back to
-// that text, so only the English package may omit classic faces (ADR 0049). Every other package carries every face.
 const CLASSIC_CARD_ID = /^C[A-Z]+\d{3}_/
 const SOURCE_TEXT_LOCALE = 'en'
 

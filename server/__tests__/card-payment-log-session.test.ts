@@ -2,10 +2,6 @@ import { expect, it } from 'vitest'
 import { createWorkSession } from './_helpers/session-fixtures'
 import { eventsToLogEntries } from '../../shared/events/log-mapper'
 
-// Generic log/payment regression, not a change to either card's ability.
-// Two-player work fixture; paid Hammer followed by free Rammed Clay through
-// real takeAction/resolveChoice. Mapping the complete authoritative event list
-// reproduces nearest-payment reuse even when choices commit separate packets.
 it('keeps a paid card and subsequent free card costs distinct in a legal two-player Session', () => {
   const session = createWorkSession({ seed: 563, configure: state => {
     state.players[0]!.minorHand = ['A014_CarpentersHammer', 'A016_RammedClay']

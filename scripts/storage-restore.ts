@@ -1,6 +1,3 @@
-// Restore and target-build validation decode every Replay Step with the rule
-// engine. The archive CLI loads this module only for `validate`, `restore` and
-// `check-live`, so export, ledger and scratch commands stay engine-free (#2024).
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -16,7 +13,6 @@ import { storageValidationConcurrency } from './storage-validation-concurrency'
 import { mergeLedger, pgTool, verifiedDump, type StorageArchive } from './storage-archive'
 import { withBackupScratch } from './backup-scratch'
 
-/** Restore into an EMPTY database. Caller supplies current, independent erasure facts. */
 export async function restoreStorageArchive(connectionString: string, db: PostgresDatabase, objects: S3ObjectStore, root: string, currentErasureFacts: ErasureBatch[], signal?: AbortSignal, validation: StorageValidationOptions = {}) {
   signal?.throwIfAborted()
   const manifest = JSON.parse(await readFile(join(root, 'archive.json'), 'utf8')) as StorageArchive
@@ -24,8 +20,6 @@ export async function restoreStorageArchive(connectionString: string, db: Postgr
   if (await db.prepare("SELECT 1 FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog','information_schema') LIMIT 1").get()) throw new Error('Restore requires an empty target database')
   const dumpPath = await verifiedDump(root, manifest)
   const barrier = `restore:${manifest.database.sha256}`
-  // The target stays detached from ingress until validation succeeds. The
-  // durable barrier also prevents accidental startup after a failed restore.
   const record = async (status: 'importing' | 'validated' | 'failed', report: unknown = null) => {
     await db.prepare(`INSERT INTO data_imports(source_hash,status,report_json,updated_at) VALUES (?,?,?,?)
       ON CONFLICT(source_hash) DO UPDATE SET status=excluded.status,report_json=excluded.report_json,updated_at=excluded.updated_at`)
@@ -34,7 +28,6 @@ export async function restoreStorageArchive(connectionString: string, db: Postgr
   const restoreDirectory = await mkdtemp(join(tmpdir(), 'agricola-restore-'))
   const restoreList = join(restoreDirectory, 'restore.list')
   try {
-    // Apply the CURRENT ledger before placing any historical bytes in the target.
     await mergeLedger(objects, currentErasureFacts)
     const ledger = new ErasureLedger(objects)
     for (const item of manifest.objects) {
@@ -46,17 +39,11 @@ export async function restoreStorageArchive(connectionString: string, db: Postgr
       if (objectHash(body) !== item.sha256 || body.length !== item.size) throw new Error(`Object archive integrity failure: ${item.key}`)
       await objects.putImmutable(item.key, body, item.contentType)
     }
-    // pg_dump --schema omits extension definitions; citext lives in public for
-    // every application schema. Use the PostgreSQL client's native restore.
     await db.exec('CREATE EXTENSION IF NOT EXISTS citext WITH SCHEMA public')
     const listing = await pgTool('pg_restore', connectionString, root, ['--list', dumpPath], signal)
-    // public already exists and owns citext in a fresh target database. Omit
-    // only its schema-creation entry, keeping every application object.
     await writeFile(restoreList, listing.split('\n').filter(line => !/^\d+; \d+ \d+ SCHEMA - public /.test(line)).join('\n'), { mode: 0o600 })
     await pgTool('pg_restore', connectionString, root, ['--use-list=/archive-restore.list', '--exit-on-error', '--single-transaction', '--no-owner', '--no-acl', dumpPath], signal, undefined, restoreList)
     await migratePostgres(db)
-    // Restored routing leases belong to source processes. Detach them without
-    // changing Room recovery, permanent identities or ownership fencing epochs.
     await db.transaction(async () => {
       await db.exec("UPDATE app_instances SET status='stopped', lease_until=0")
       await db.exec('UPDATE room_ownership SET lease_until=0, admission_until=0')
@@ -69,15 +56,12 @@ export async function restoreStorageArchive(connectionString: string, db: Postgr
     await record('validated', report)
     return { manifest, validation: report }
   } catch (error) {
-    // Native restore is transactional. If it failed before schema creation,
-    // initialize the empty target only to leave a permanent startup barrier.
     await migratePostgres(db)
     await record('failed', { error: error instanceof Error ? error.message : 'Restore validation failed' })
     throw error
   } finally { await rm(restoreDirectory, { recursive: true, force: true }) }
 }
 
-/** Target-build validation never connects an application to historical data. */
 export async function validateArchiveInIsolation(root: string, env: NodeJS.ProcessEnv = process.env, signal?: AbortSignal) {
   if (!env.DATABASE_URL) throw new Error('DATABASE_URL is required')
   const concurrency = storageValidationConcurrency(env.STORAGE_VALIDATION_CONCURRENCY)
@@ -96,7 +80,6 @@ export async function validateArchiveInIsolation(root: string, env: NodeJS.Proce
   } finally { sourceObjects.close() }
 }
 
-/** `check-live`: migrate and validate stopped live storage in place behind a durable target-build barrier. */
 export async function validateLiveStorage(db: PostgresDatabase, objects: S3ObjectStore, buildId: string, validation: StorageValidationOptions) {
   const existing = await db.prepare("SELECT to_regclass('app_instances') AS instances").get<{ instances: string | null }>()
   if (existing?.instances && await db.prepare("SELECT 1 FROM app_instances WHERE status!='stopped' AND lease_until>(extract(epoch FROM clock_timestamp())*1000)::bigint LIMIT 1").get()) throw new Error('Stop all applications before validating the target build')

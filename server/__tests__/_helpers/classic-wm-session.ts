@@ -209,7 +209,6 @@ export function wmRestore(session: GameSession) {
   return restored
 }
 
-/** Four-player work fixture. Every hand is fixed before load; no accidental redeal. */
 export function wmSession(
   numbers: number[],
   configure?: (state: GameState) => void,
@@ -273,7 +272,6 @@ export function wmChoose(session: GameSession, response: SessionResponse, value:
   if (response.interaction.stateId !== 'wait') throw new Error('Expected pending choice')
   return wmOk(session.resolveChoice(response.interaction.playerIndex, value))
 }
-/** Resolve only forced payments; keep effects and optional decisions visible to assertions. */
 export function wmPayment(session: GameSession, initial: SessionResponse) {
   let response = wmOk(initial)
   for (let step = 0; step < 6; step++) {

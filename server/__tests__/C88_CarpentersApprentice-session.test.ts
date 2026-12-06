@@ -174,8 +174,6 @@ describe('C88 Carpenter\'s Apprentice — session w/ palisades', () => {
     state.currentPlayerIndex = 0
 
     const player = state.players[0]!
-    // 0 fence: 第 1、2 个 fence 不在 13-15 区间 → 不免费。
-    // 2 fence × 1 wood = 2,2 palisade × 2 wood = 4,total = 6 wood。
     player.resources.wood = 6
     player.occupationPlayed.push('C088_CarpentersApprentice')
     player.minorPlayed.push('B030_WoodPalisades')
@@ -207,7 +205,6 @@ describe('C88 Carpenter\'s Apprentice — session w/ palisades', () => {
     state.currentPlayerIndex = 0
 
     const player = state.players[0]!
-    // 需 6 wood(2 fence 全额 + 2 palisade 全额);只有 5 → 不足。
     player.resources.wood = 5
     player.occupationPlayed.push('C088_CarpentersApprentice')
     player.minorPlayed.push('B030_WoodPalisades')
@@ -432,8 +429,6 @@ describe('C88 — fence 折扣 Session 端到端(第 13-14 个免费)', () => {
     state.currentPlayerIndex = 0
 
     const player = state.players[0]!
-    // 14 个普通 fence 围 row 0-2, col 1-4 的 3×4 矩形(col 0 是初始房间):
-    // 第 1-12 个付 12 wood,第 13、14 个免费。
     player.resources.wood = 12
     player.occupationPlayed.push('C088_CarpentersApprentice')
     player.minorHand = ['__test_placeholder__']

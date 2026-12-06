@@ -23,7 +23,6 @@ const ROOM = '/?room=room-1&perspective=open&locale=en&api=https%3A%2F%2Fapi.tes
 const API = 'https://api.test/api/v1/replays/room-1/package'
 const hash = (segmentNo: number) => String(segmentNo).padStart(64, 'a')
 
-/** Each inner array lists one segment's steps. Frames differ only in `round`. */
 const publishedPackage = (
   segments: number[][],
   { unavailable = [] as Array<{ firstStepNo: number; lastStepNo: number; reason: 'damaged' | 'too_large' }>, frame = {} as object } = {},
@@ -67,7 +66,6 @@ const failure = (status: number, code: string, retryAfter?: number) =>
   })
 
 type Reply = () => Response | Promise<Response>
-/** Serves the package; `replies` answer first, one per request whose URL ends with the key. */
 const serve = (published: ReturnType<typeof publishedPackage>, replies: Record<string, Reply[]> = {}) =>
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     const path = String(input).replace(API, '')
@@ -158,7 +156,6 @@ describe('ReplayViewer recovery', () => {
     const mock = serve(publishedPackage([[0, 1, 2], [3, 4]]))
     render(<ReplayViewer locale="en" />)
     await waitFor(() => expect(shownRound()).toBe(0))
-    // Names come from the manifest, not from the segment.
     expect(viewerMocks.replayBoardProps?.frame).toMatchObject({ players: [{ name: 'Alice' }] })
 
     for (const round of [1, 2]) {
@@ -175,7 +172,6 @@ describe('ReplayViewer recovery', () => {
     await waitFor(() => expect(shownRound()).toBe(3))
     fireEvent.click(previous())
     await waitFor(() => expect(shownRound()).toBe(2))
-    // The segment that was left is not kept.
     expect(requests(mock)).toEqual(['/manifest', segmentUrl(0), segmentUrl(1), segmentUrl(0)])
   })
 
@@ -199,7 +195,6 @@ describe('ReplayViewer recovery', () => {
     const board = screen.getByText('visible replay frame')
     await advance(1_200)
     expect(shownRound()).toBe(12)
-    // The board stays in place: nothing was loading in between.
     expect(screen.getByText('visible replay frame')).toBe(board)
     expect(requests(mock)).toEqual(['/manifest', segmentUrl(0), segmentUrl(1)])
   })
@@ -236,7 +231,6 @@ describe('ReplayViewer recovery', () => {
     expect(signal?.aborted).toBe(true)
     expect(shownRound()).toBe(0)
 
-    // Going on reads it again.
     fireEvent.click(next())
     await waitFor(() => expect(requests(mock)).toEqual(['/manifest', segmentUrl(0), segmentUrl(1), segmentUrl(1)]))
   })
@@ -272,7 +266,6 @@ describe('ReplayViewer recovery', () => {
     let mostRunning = 0
     const mock = serve(published)
     const answer = mock.getMockImplementation()!
-    // Every answer takes 400 ms, so a request the viewer does not cancel overlaps the next one.
     mock.mockImplementation(async (input, init) => {
       mostRunning = Math.max(mostRunning, running += 1)
       try {
@@ -296,14 +289,12 @@ describe('ReplayViewer recovery', () => {
       fireEvent.change(slider, { target: { value: String(move % 2 ? 2 : 17) } })
       await advance(50)
     }
-    // Nothing is read while the slider moves.
     expect(mock.mock.calls.length - before).toBe(0)
     await advance(250)
     await advance(400)
     expect(shownRound()).toBe(2)
     expect(mock.mock.calls.length - before).toBe(1)
 
-    // With a pause at each stop: one request per stop.
     for (let move = 0; move < 10; move += 1) {
       fireEvent.change(slider, { target: { value: String(move % 2 ? 2 : 17) } })
       await advance(300)
@@ -366,7 +357,6 @@ describe('ReplayViewer recovery', () => {
     scrubTo('3')
     expect(signal?.aborted).toBe(true)
     await advance(125)
-    // Moving within one segment keeps its request.
     scrubTo('4')
     await advance(125)
     expect(requests(mock)).toEqual(['/manifest', segmentUrl(0), segmentUrl(2), segmentUrl(3)])

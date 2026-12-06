@@ -25,7 +25,6 @@ describe('A151_Minstrel session — viaCardJump worker-less', () => {
   it('returns optional jumpLeaf seq when exactly 1 stage-1 space is unoccupied', () => {
     const { session, state, owner } = setup4P()
 
-    // Mark only sheep-market unoccupied; occupy other stage-1 spaces.
     const sheep = state.actionSpaces.find((s) => s.id === 'sheep-market')!
     sheep.takenBy = []
     sheep.resources = { ...sheep.resources, sheep: 5 }
@@ -35,7 +34,6 @@ describe('A151_Minstrel session — viaCardJump worker-less', () => {
       space.takenBy = [{ playerId: 'opponent', workerId: '1' }]
     }
 
-    // roundActionOrder must include all stage-1 ids in positions 0..3 by round 4
     state.roundActionOrder = state.roundActionOrder.map(() => null)
     state.roundActionOrder[0] = 'sheep-market'
     state.roundActionOrder[1] = 'grain-utilization'
@@ -101,7 +99,6 @@ describe('A151_Minstrel session — viaCardJump worker-less', () => {
     const sheep = state.actionSpaces.find((s) => s.id === 'sheep-market')!
     sheep.takenBy = []
     state.roundActionOrder = state.roundActionOrder.map(() => null)
-    // sheep-market scheduled for round 5 (posIndex 4) — skip in round 4
     state.roundActionOrder[4] = 'sheep-market'
     state.round = 4
 

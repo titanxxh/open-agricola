@@ -62,12 +62,10 @@ describe('CWM062_BackyardWell & CWM081_FishPond session', () => {
     const selectTile = session.takeAnytimeAction(0, anytime.id)
     expect(selectTile.ok, selectTile.error).toBe(true)
 
-    // Non-adjacent tile (0, 4) must be rejected without mutating state:
     const badTile = session.commitSelectionChoice(0, { positions: ['0-4'] })
     expect(badTile.ok).toBe(false)
     expect(badTile.state.players[0]!.farmyardSpaceStates ?? []).toHaveLength(0)
 
-    // Orthogonally adjacent tile (0, 0) (above room (1, 0)) succeeds:
     const placed = session.commitSelectionChoice(0, { positions: ['0-0'] })
     expect(placed.ok, placed.error).toBe(true)
     expect(placed.state.players[0]!.farmyardSpaceStates).toContainEqual(
@@ -91,7 +89,6 @@ describe('CWM062_BackyardWell & CWM081_FishPond session', () => {
     expect(placed.interaction.anytimeActions.some((a) => a.sourceCard === BACKYARD_WELL)).toBe(false)
     expect(placed.state.log.length).toBeGreaterThan(0)
 
-    // Tile (0, 0) now counts as used -> cannot be plowed on Farmland!
     confirmTurns(session, placed)
     confirmTurns(session, session.takeAction(1, 'day-laborer'))
     session.takeAction(0, 'farmland')
@@ -101,7 +98,6 @@ describe('CWM062_BackyardWell & CWM081_FishPond session', () => {
     expect(legalPlow.ok, legalPlow.error).toBe(true)
     confirmTurns(session, legalPlow)
 
-    // Advance to start of Round 2 -> player 0 receives 1 scheduled food (5 -> 6):
     for (const p of session.state.players) markAllWorkersUsed(session.state, p)
     const round2 = session.performRoundEnd()
     expect(round2.ok, round2.error).toBe(true)
@@ -112,7 +108,6 @@ describe('CWM062_BackyardWell & CWM081_FishPond session', () => {
   it('CWM081_FishPond costs 1 clay, requires 1 unused space, scores -1 at 0 food, caps Fishing deposits to space food, and scores +2/+4 at 4/8 food', () => {
     expect(CWM081_FishPond.meta.cost).toEqual({ clay: 1 })
 
-    // Negative prerequisite: 0 unused spaces blocks playing Fish Pond!
     const fullFarm = setup(1, (state) => {
       const p0 = state.players[0]!
       p0.minorHand = [FISH_POND]
@@ -125,7 +120,6 @@ describe('CWM062_BackyardWell & CWM081_FishPond session', () => {
     const fullMeeting = fullFarm.takeAction(0, 'meeting-place')
     expect(fullMeeting.interaction.request.kind).toBe('confirm-next-player')
 
-    // Positive: play Fish Pond for 1 clay, place clay marker at (0, 4), verify -1 bonus VP at 0 food:
     const session = setup(1, (state) => {
       const p0 = state.players[0]!
       p0.minorHand = [FISH_POND]
@@ -151,13 +145,11 @@ describe('CWM062_BackyardWell & CWM081_FishPond session', () => {
     confirmTurns(session, afterPlace)
     confirmTurns(session, session.takeAction(1, 'day-laborer'))
 
-    // Non-Fishing food action (Day Laborer) does NOT trigger Fish Pond:
     session.state.actionSpaces.find((s) => s.id === 'day-laborer')!.takenBy = []
     const dayLab = session.takeAction(0, 'day-laborer')
     expect(dayLab.interaction.request.kind).toBe('confirm-next-player')
     session.undoAction(0)
 
-    // Visit Fishing (4 food on space, 5 already in supply = 9 total): options must cap at 4 food (NOT 5..9), plus __skip__!
     const fish1 = session.takeAction(0, 'fishing')
     expect(fish1.ok, fish1.error).toBe(true)
     const storeOpts = sessionOptions(fish1)
@@ -178,7 +170,6 @@ describe('CWM062_BackyardWell & CWM081_FishPond session', () => {
     expect(afterStore4.state.players[0]!.cardStates[FISH_POND]?.counters?.food).toBe(4)
     expect(cardBonusScore(afterStore4, FISH_POND)).toBe(2)
 
-    // Advance naturally to Round 2, restock Fishing to 4 food, and store 4 more -> 8 food = +4 bonus VP!
     confirmTurns(session, afterStore4)
     for (const p of session.state.players) markAllWorkersUsed(session.state, p)
     const r2 = session.performRoundEnd()
@@ -211,12 +202,10 @@ describe('CWM062_BackyardWell & CWM081_FishPond session', () => {
     }
     const minorOptions = sessionOptions(meeting)
     expect(minorOptions.some((o) => o.value === 'A006_StorageBarn')).toBe(true)
-    // E042_WaterGully explicitly requires "Major Well", so minor Backyard Well does not unlock it:
     expect(minorOptions.some((o) => o.value === 'E042_WaterGully')).toBe(false)
 
     const playedBarn = session.resolveChoice(0, 'A006_StorageBarn')
     expect(playedBarn.ok, playedBarn.error).toBe(true)
-    // A006_StorageBarn is a passing minor (passes to player 1's hand) and awards 1 stone from Backyard Well's wellIdentity:
     expect(playedBarn.state.players[1]!.minorHand).toContain('A006_StorageBarn')
     expect(playedBarn.state.players[0]!.resources.stone).toBe(2)
   })

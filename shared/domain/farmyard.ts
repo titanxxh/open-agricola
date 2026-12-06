@@ -36,14 +36,6 @@ import { BASE_SOW_AMOUNT } from './sow-amount.ts'
 export { computeFencedRegions } from './farmyard-regions.ts'
 export const defaultFenceWoodCosts = { fence: 1, palisade: 2 } as const
 
-// ---------------------------------------------------------------------------
-// Local farm validation types for the inlined validators. These mirror the
-// shapes previously exported from `shared/logic/farm/fence-validation.ts`. We keep
-// `PlayerFarmState` separate from `PlayerState` because validators are
-// generic over `T extends PlayerFarmState` and several callers pass
-// stripped-down farm-only objects (rather than full `PlayerState`).
-// ---------------------------------------------------------------------------
-
 export type FarmField = {
   stacks: CropStack[]
   row: number
@@ -163,7 +155,6 @@ export type FenceValidationOptions = {
   ordinaryFenceBuildLimit?: number
   availableOrdinaryFenceTokens?: number
   fenceSources?: Record<string, string>
-  /** Authoritative zone aggregation supplied by PlayerBoard, independent of card storage. */
   nonPastureAnimalCounts?: Partial<Record<AnimalKey, number>>
   pastureBounds?: {
     newPastures?: Bounds
@@ -212,23 +203,14 @@ export type SowValidationResult<T extends PlayerFarmState = PlayerFarmState> =
   | { ok: false; error: SowValidationError }
 
 type SowValidationOptions = {
-  /** Selection cap, counted by LOGICAL GROUP (extra-field same groupKey merges to 1). */
   maxSelections?: number
-  /** Seed cap, counted by distinct sowing slots rather than logical fields. */
   maxSeedSelections?: number
-  /** Minimum selected logical fields. Defaults to 1 to preserve ordinary sow validation. */
   minSelections?: number
   allowedFieldKeys?: ReadonlySet<string>
   excludedFields?: FarmTilePosition[]
-  /** Extra sowable fields keyed by position, with their allowed crops. */
   extraAllowedCrops?: Map<string, SowSelection['crop'][]>
-  /** Extra sowable fields' logical-field group keys. Multi-slot virtual tiles
-   *  with the same groupKey count as 1 selection towards maxSelections. */
   extraGroupKeys?: Map<string, string>
-  /** Normal field allowed crops. Defaults to ['grain','vegetable']. Caller
-   *  should derive from `getOrdinaryFieldCrops()` and `actionContext.cropType`. */
   normalFieldAllowedCrops?: SowSelection['crop'][]
-  /** Final goods per sown farmyard field, keyed by position; defaults to `BASE_SOW_AMOUNT`. */
   sowAmounts?: ReadonlyMap<string, number>
 }
 
@@ -261,10 +243,6 @@ export type StableSelectionResult =
   | { ok: true; selectedKeys: Set<string> }
   | { ok: false; code: string }
 
-// ---------------------------------------------------------------------------
-// Local geometry helpers (previously private in legacy modules).
-// ---------------------------------------------------------------------------
-
 const MAX_FENCES = 15
 const MAX_STABLE_COUNT = 4
 
@@ -288,12 +266,6 @@ const getEdgeVertices = (edgeId: string): FarmTilePosition[] => {
     { row: row + 1, col },
   ]
 }
-
-// ---------------------------------------------------------------------------
-// Public utility helpers (formerly in `shared/logic/farm/fence-validation.ts`
-// and `shared/logic/farm.ts`). Exported so callers and tests can reference
-// them without going through the `Farmyard` class wrapper.
-// ---------------------------------------------------------------------------
 
 export const getAllEdgeIds = (player?: Pick<PlayerFarmState, 'farmyardExtensions'>) =>
   getFarmyardEdgeIds(player)
@@ -381,12 +353,6 @@ const countNonPastureAnimals = (player: PlayerFarmAnimalState) => {
   return totals
 }
 
-/**
- * Assign pasture animals after a fence change. Animal totals never change here:
- * animals that do not fit stay in the player's inventory, so the Session asks the
- * player to place, cook or discard them in a reorganization (ADR 0057).
- * Returns the animals left unplaced.
- */
 const settlePastureAnimals = (
   player: PlayerFarmState,
   sourcePlayer: PlayerFarmState = player,
@@ -402,7 +368,6 @@ const settlePastureAnimals = (
       ((player.resources?.[animalType] ?? 0) as number) - (nonPastureTotals[animalType] ?? 0),
     )
   }
-  // A region that keeps its tiles keeps its stables, capacity and assignment.
   const previousByRegion = new Map((sourcePlayer.pastures ?? []).map((pasture) => [regionKey(pasture.tiles), pasture]))
   const settle = (keepPrevious: boolean) => {
     const remaining = { ...totals }
@@ -426,7 +391,6 @@ const settlePastureAnimals = (
       layout[index]![animalType] = (layout[index]![animalType] ?? 0) + count
       remaining[animalType] = (remaining[animalType] ?? 0) - count
     }
-    // An empty pasture takes the first species left; a held species tops up its own pastures.
     layout.forEach((counts, index) => {
       if (animalTypes.some((animalType) => (counts[animalType] ?? 0) > 0)) return
       const animalType = animalTypes.find((candidate) => (remaining[candidate] ?? 0) > 0)
@@ -439,7 +403,6 @@ const settlePastureAnimals = (
       sum + animalTypes.reduce((count, animalType) => count + (counts[animalType] ?? 0), 0), 0)
     return { layout, placed }
   }
-  // Keeping assignments never houses fewer animals than refilling every pasture from scratch.
   const kept = settle(true)
   const refilled = settle(false)
   const chosen = refilled.placed > kept.placed ? refilled : kept
@@ -452,10 +415,6 @@ const settlePastureAnimals = (
   }
   return unplaced
 }
-
-// ---------------------------------------------------------------------------
-// Validators (inlined from `shared/logic/farm/{plow,sow,fence,validators}.ts`).
-// ---------------------------------------------------------------------------
 
 const getFencedTileKeys = (player: PlayerFarmState) => {
   const edgeSet = new Set((player.fenceSegments ?? []).map((s) => s.edge))
@@ -1084,9 +1043,6 @@ export const validateFenceSelection = <T extends PlayerFarmState>(
   const previousPastureKeys = new Set(
     normalized.pastures.map((pasture) => regionKey(pasture.tiles)),
   )
-  // A region that was already fenced and keeps the same tiles is not built by this
-  // selection. It keeps what it was: a pasture stays one, and an enclosure that was
-  // not a pasture (a card fenced terrain into it) is neither judged again nor promoted.
   const previouslyFencedKeys = new Set(
     computeFencedRegions(existingEdges, normalized)
       .filter((region) => region.fenced)
@@ -1307,7 +1263,6 @@ export const validateFenceSelection = <T extends PlayerFarmState>(
     pastures,
   }
   const unplacedAnimals = settlePastureAnimals(updated, normalized, options.nonPastureAnimalCounts)
-  // Fencing never removes animals; this policy also requires the new pastures to house them all.
   if (options.preserveAnimalTotals) {
     if (Object.values(unplacedAnimals).some((count) => (count ?? 0) > 0)) {
       return {
@@ -1332,15 +1287,6 @@ export const validateFenceSelection = <T extends PlayerFarmState>(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Build-room helper (formerly `shared/logic/farm/build-room-helper.ts`).
-// ---------------------------------------------------------------------------
-
-/**
- * Try to add one room tile at any free farmyard position.
- * Increments player.rooms and pushes to player.roomTiles on success.
- * Used by future-meeples roomType resolution (B14 Hawktower at round 12).
- */
 export const tryAddRoomTile = (
   player: PlayerState,
   _type: 'wood' | 'clay' | 'stone',
@@ -1358,11 +1304,6 @@ export type FenceSpec = {
   lockedKeys?: Set<string>
 }
 
-/**
- * View of a player's farmyard. Owns farm-validation/query logic. Query
- * methods do NOT mutate the underlying `PlayerState` (mutation contract by
- * convention).
- */
 export class Farmyard {
   private readonly player: PlayerState
   private readonly state: Readonly<GameState>
@@ -1378,16 +1319,10 @@ export class Farmyard {
     this.nonPastureAnimalCounts = nonPastureAnimalCounts
   }
 
-  /** Underlying state (escape hatch for downstream migrations). */
   protected getState(): Readonly<GameState> {
     return this.state
   }
 
-  /**
-   * Validate a single plow tile selection. `coord` may be undefined to
-   * mirror legacy `validatePlowSelection` behavior — that returns
-   * `NO_SELECTION` rather than throwing.
-   */
   canPlow(
     coord: FarmTilePosition | undefined,
     lockedKeys?: Set<string>,
@@ -1396,7 +1331,6 @@ export class Farmyard {
     return validatePlowSelection(this.player, coord, lockedKeys, options)
   }
 
-  /** Validate a sow selection (one or more fields with crop assignments). */
   canSow(
     selection: { fields: SowSelection[] },
     options?: SowValidationOptions,
@@ -1404,7 +1338,6 @@ export class Farmyard {
     return validateSowSelection(this.player, selection.fields, options)
   }
 
-  /** Validate a fence-build spec (edges + optional palisades). */
   canBuildFence(spec: FenceSpec): FenceValidationResult<PlayerState> {
     const options = {
       ...(spec.options ?? {}),
@@ -1422,11 +1355,6 @@ export class Farmyard {
     )
   }
 
-  /**
-   * Validate a room-build selection. Accepts either a single tile or an
-   * array of contiguous tiles (multi-room build, e.g. via construct.ts
-   * with cards that reduce per-room cost).
-   */
   canBuildRoom(
     rooms: FarmTilePosition | FarmTilePosition[],
     lockedKeys?: Set<string>,
@@ -1435,11 +1363,6 @@ export class Farmyard {
     return validateRoomSelection(this.player, list, lockedKeys)
   }
 
-  /**
-   * Validate a stable-build selection. Accepts either a single tile or
-   * an array of tiles (multi-stable build via stables.ts with cards
-   * granting extra stables in one action).
-   */
   canBuildStable(
     stables: FarmTilePosition | FarmTilePosition[],
     lockedKeys?: Set<string>,
@@ -1448,12 +1371,10 @@ export class Farmyard {
     return validateStableSelection(this.player, list, lockedKeys)
   }
 
-  /** Derived pasture view (projected from `player.pastures`). */
   pastures(): PastureView[] {
     return getPastureViews(this.player)
   }
 
-  /** Currently-placed fence edges (raw edge IDs). */
   emptyFences(): string[] {
     return (this.player.fenceSegments ?? []).map((s) => s.edge)
   }

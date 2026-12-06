@@ -68,7 +68,6 @@ describe('A123_FrameBuilder', () => {
     expect(A123_FrameBuilder).toBeDefined()
     expect(A123_FrameBuilder.impl.modifiers).toBeDefined()
     const modifiers = A123_FrameBuilder.impl.modifiers ?? []
-    // 2 construct unit-trades (clay-house, stone-house) + 1 renovation bonus
     expect(modifiers.length).toBe(3)
 
     const construct = modifiers.filter((m) =>
@@ -81,8 +80,6 @@ describe('A123_FrameBuilder', () => {
       expect(tm.scope).toBe('unit')
       expect(tm.from).toEqual({ wood: 1 })
     })
-    // One targets clay-house, the other stone-house — mutually exclusive via
-    // conditions so the same construct call never offers both swap shapes.
     const claySwap = construct.find((m) => (m as TradeModifier).to.clay === 2)
     const stoneSwap = construct.find((m) => (m as TradeModifier).to.stone === 2)
     expect((claySwap as TradeModifier).conditions).toEqual({ roomMaterialClay: 1 })
@@ -100,8 +97,6 @@ describe('A123_FrameBuilder', () => {
   })
 
   it('construct clay house: scope:unit budget bounds k∈{0..nb}', () => {
-    // nb=2, baseFee = {clay:10, reed:4}; with 2 wood + 6 clay + 4 reed,
-    // only k=2 is affordable (clay:6 + wood:2).
     const player = createMockPlayer({ wood: 2, clay: 6, reed: 4 }, 'clay')
     const cost: ComplexCost = { unitFee: { clay: 5, reed: 2 }, nb: 2 }
     const solutions = computePaymentOptionsForTest(player, cost, 'construct')
@@ -111,9 +106,7 @@ describe('A123_FrameBuilder', () => {
         s.tradesUsed.reduce((acc, t) => acc + t.times, 0),
       ),
     )
-    // Affordability filter keeps only k=2 (pays {clay:6, reed:4, wood:2}).
     expect(swapCounts.has(2)).toBe(true)
-    // No solution should exceed Σ-times = nb.
     solutions.forEach((s) => {
       const total = s.tradesUsed.reduce((acc, t) => acc + t.times, 0)
       expect(total).toBeLessThanOrEqual(2)
@@ -125,12 +118,10 @@ describe('A123_FrameBuilder', () => {
     const cost: ComplexCost = { unitFee: { stone: 5, reed: 2 }, nb: 1 }
     const solutions = computePaymentOptionsForTest(player, cost, 'construct')
     expect(solutions.length).toBeGreaterThan(0)
-    // Best swap solution: 1 wood replaces 2 stone → pays {stone:3, reed:2, wood:1}.
     const swapped = solutions.some(
       (s) => (s.resourcesPaid.stone ?? 0) === 3 && (s.resourcesPaid.wood ?? 0) === 1,
     )
     expect(swapped).toBe(true)
-    // No solution should record a clay-swap (no clay in resourcesPaid).
     solutions.forEach((s) => {
       expect(s.resourcesPaid.clay ?? 0).toBe(0)
     })
@@ -141,7 +132,6 @@ describe('A123_FrameBuilder', () => {
     const cost: ComplexCost = { unitFee: { wood: 5, reed: 2 }, nb: 1 }
     const solutions = computePaymentOptionsForTest(player, cost, 'construct')
     expect(solutions.length).toBeGreaterThan(0)
-    // No trade should fire (both conditions houseTypeClay/Stone are false).
     solutions.forEach((s) => {
       const used = s.tradesUsed.reduce((acc, t) => acc + t.times, 0)
       expect(used).toBe(0)
@@ -153,7 +143,6 @@ describe('A123_FrameBuilder', () => {
     const cost: ComplexCost = { fee: { stone: 2, reed: 2 } }
     const solutions = computePaymentOptionsForTest(player, cost, 'renovation')
     expect(solutions.length).toBeGreaterThan(0)
-    // Stone-replace bonus: pay 1 wood instead of 2 stone.
     const swapped = solutions.some(
       (s) => (s.resourcesPaid.stone ?? 0) === 0 && (s.resourcesPaid.wood ?? 0) === 1,
     )

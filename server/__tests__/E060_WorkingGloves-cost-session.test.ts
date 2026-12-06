@@ -7,9 +7,6 @@ const OCCUPATION = 'A116_WoodCutter'
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 
-// #1168: occupation payment has choices and a committed receipt, so the seam is
-// a real two-player Session. One previously played occupation makes Lessons cost
-// one food. All irrelevant hands are fixed before loading the work fixture.
 function setup(material: 'wood' | 'clay' | 'reed' | 'stone', food = 0) {
   const session = createWorkSession({ configure(state) {
     const owner = state.players[0]!

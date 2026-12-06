@@ -8,8 +8,6 @@ import { orderReactionsManually } from './_helpers/trigger-select'
 import { testCardImpl } from './_helpers/test-card-impl'
 import { confirmNextPlayer, confirmPlayerSwitch } from './_helpers/pending-confirms'
 
-// #2039 PR4+5: "at the end of each round" / "at the end of round N" → onRoundEnd;
-// "after each round" → onAfterRoundEnd. Both are frozen-order reaction windows.
 const CREDIT = 'A054_Credit'
 const SCULPTURE = 'B053_SculptureCourse'
 const CARROT_MUSEUM = 'D079_CarrotMuseum'
@@ -73,7 +71,6 @@ const creditChoice = (session: GameSession, response: SessionResponse, pay: bool
   expect(option!.disabled).not.toBe(true)
   return choose(session, response, option!.value)
 }
-/** Declines optional windows and confirms hand-offs until the next round's work phase. */
 const toNextRound = (session: GameSession, response: SessionResponse, round: number) => {
   for (let step = 0; step < 40 && !(response.state.round === round + 1 && response.interaction.stateId === 'idle'); step += 1) {
     const interaction = waiting(response)
@@ -111,10 +108,8 @@ describe('the round-end window orders "at the end of each round" cards', () => {
 
   it('Sculpture Course first turns the wood into food that pays the Credit', () => {
     const session = creditAndSculpture(2, false)
-    // Only the wood exchange is affordable, so choosing the card runs it.
     let response = choose(session, session.performRoundEnd(), SCULPTURE)
     expect(response.state.players[0]!.resources).toMatchObject({ wood: 0, food: 2 })
-    // Credit, now the sole mandatory source, asks its own pay-or-beg choice.
     response = creditChoice(session, response, true)
     expect(response.state.round).toBe(3)
     expect(response.state.players[0]!.resources).toMatchObject({ wood: 0, food: 1, begging: 0 })
@@ -124,7 +119,6 @@ describe('the round-end window orders "at the end of each round" cards', () => {
 
   it('Credit first cannot be paid and takes a begging marker; Sculpture Course follows', () => {
     const session = creditAndSculpture(2, false)
-    // Without food the begging marker is Credit's only branch.
     let response = choose(session, session.performRoundEnd(), CREDIT)
     expect(response.state.players[0]!.resources.begging).toBe(1)
     expect(values(response)).toEqual([SCULPTURE, '__pass__'])
@@ -187,7 +181,6 @@ describe('the round-end window follows the seat setting', () => {
       let response = session.performRoundEnd()
       expect(values(response)).toEqual([CREDIT, CARROT_MUSEUM, '__pass__'])
       response = choose(session, response, CARROT_MUSEUM)
-      // Credit then runs alone: with no food it takes the begging marker.
       expect(response.state.round).toBe(9)
       expect(response.state.players[0]!.resources).toMatchObject({ stone: 1, wood: 2, begging: 1 })
     }
@@ -236,7 +229,6 @@ describe('cards moved into the round-end window', () => {
     let response = session.performRoundEnd()
     expect(windowOf(response)).toBe('__stage:onRoundEnd')
     expect(values(response)).toEqual([CARROT_MUSEUM, PIG_BREEDER, '__pass__'])
-    // Pig Breeder, then the sole mandatory source, breeds without asking.
     response = toNextRound(session, choose(session, response, CARROT_MUSEUM), 12)
     expect(response.state.players[0]!.resources).toMatchObject({ boar: 3, stone: 1 })
     expect(triggered(response, [PIG_BREEDER, CARROT_MUSEUM], 12)).toEqual([CARROT_MUSEUM, PIG_BREEDER])

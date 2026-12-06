@@ -23,7 +23,6 @@ const cardImpl = {
     const fields = getLogicalFields(player)
     if (fields.length < 2) return
 
-    // Check grain availability (reserve or field)
     const hasGrain = player.resources.grain >= 1 || fields.some(
       (field) => [...field.slots].reverse().find((slot) => slot.stack)?.stack?.kind === 'grain',
     )

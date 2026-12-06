@@ -41,7 +41,6 @@ describe('B058_CrackWeeder session', () => {
     player.minorPlayed.push(CARD_ID)
     player.resources.food = 5
 
-    // Simulate 2 vegetable fields harvested
     state.harvestReapSummary = {
       [player.id]: { resources: { vegetable: 2 }, grainFields: 0, vegetableFields: 2 },
     }
@@ -63,7 +62,6 @@ describe('B058_CrackWeeder session', () => {
     player.minorPlayed.push(CARD_ID)
     player.resources.food = 5
 
-    // Only grain fields harvested
     state.harvestReapSummary = {
       [player.id]: { resources: { grain: 3 }, grainFields: 3, vegetableFields: 0 },
     }
@@ -80,7 +78,7 @@ describe('B058_CrackWeeder session', () => {
     stabilizeRandomHands(session.state.players)
     const state = session.getState().state
     state.players = state.players.slice(0, 2)
-    state.round = 4 // harvest round
+    state.round = 4
 
     state.players.forEach((p) => {
       markAllWorkersUsed(state, p)
@@ -91,7 +89,6 @@ describe('B058_CrackWeeder session', () => {
     const player = state.players[0]!
     player.minorPlayed.push(CARD_ID)
     player.resources.food = 10
-    // Vegetable field with remaining=1 — will be harvested
     player.fields = [
       { row: 0, col: 0, stacks: [{ kind: 'vegetable', remaining: 1 }] },
     ]
@@ -100,7 +97,6 @@ describe('B058_CrackWeeder session', () => {
 
     let resp = session.performRoundEnd()
 
-    // Drive through all pending states
     let safety = 30
     while (safety-- > 0 && resp.interaction.stateId === 'wait') {
       if (resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'feed') {
@@ -119,8 +115,6 @@ describe('B058_CrackWeeder session', () => {
       }
     }
 
-    // After harvest, player should have gained 1 vegetable from reaping + 1 food from CrackWeeder
-    // Started with 10 food, gained 1 from card, paid 2 for feeding (1 family member)
     const p = resp.state.players[0]!
     expect(p.resources.food).toBe(10 + 1 - 2)
   })

@@ -147,7 +147,6 @@ describe('C093_InnerDistrictsDirector', () => {
       actionId: 'place-farmer', phase: 'after',
     } as unknown as CardListenerContext))
 
-    // Listener stays pure; the returned special-effect leaf performs the mutation.
     expect(clayPitSpace.resources.stone).toBe(0)
     expect(result).toBeDefined()
     expect(result!.flow!.type).toBe('seq')

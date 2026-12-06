@@ -7,17 +7,6 @@ import type { GameState, PlayerState } from '../../contract/types'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'E156_ClaypitOwner'
-/**
- * E156 Claypit Owner (Occupation, E, 156)
- * Each time another player plays an improvement with a printed clay cost,
- * card owner gets 1 food + 1 clay.
- *
- * Rule: onPlayerAfterBuildImprovement — checks if the built improvement
- * has clay in its printed cost.
- *
- * scope 'opponent' — fires when an opponent plays an improvement with clay cost.
- * Players 4+.
- */
 
 const hasPrintedClayCost = (state: GameState, player: PlayerState, cardId: string): boolean =>
   getPrintedImprovementCostCandidates(state, player, cardId).some((cost) => (cost.clay ?? 0) > 0)

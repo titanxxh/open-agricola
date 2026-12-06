@@ -16,7 +16,6 @@ const hasLegalTarget = (
   return hasLegalPlaceFarmerTargets(state, player, actionHooks, undefined, { workerSource })
 }
 
-/** Whether `player` can send this Guest to an action space right now. */
 export const canDispatchGuest = (
   state: GameState,
   player: PlayerState,
@@ -27,7 +26,6 @@ export const canDispatchGuest = (
   return guest !== undefined && hasLegalTarget(state, player, guest, actionHooks)
 }
 
-/** Whether a Guest `cardId` would hand `player` now, within `where`, would find a legal space. */
 const canPlaceNewGuest = (
   state: GameState,
   player: PlayerState,
@@ -35,18 +33,12 @@ const canPlaceNewGuest = (
   where: GuestPlacementScope | undefined,
   actionHooks: ActionHookRegistry | undefined,
 ): boolean => {
-  // `grantGuest` replaces the guest list, so shallow copies keep the real game untouched.
   const probe: PlayerState = { ...player }
   const probeState: GameState = { ...state, players: state.players.map(entry => entry.id === player.id ? probe : entry) }
   const guest = grantGuest(probe, { sourceCardId: cardId, round: state.round, ...(where ? { where } : {}) })
   return hasLegalTarget(probeState, probe, guest, actionHooks)
 }
 
-/**
- * How many Guests `player` still has to place this round that a legal space awaits:
- * granted Guests, and card extra turns that place one.
- */
-/** Whether `player` holds a Guest record or a card, played or retained, whose extra turn places one. */
 const mayHaveGuestTurn = (player: PlayerState): boolean => (player.guests?.length ?? 0) > 0
   || [...(player.improvements ?? []), ...(player.minorPlayed ?? []), ...(player.occupationPlayed ?? []), ...Object.keys(player.cardStates ?? {})]
     .some(cardId => getCardEffect(cardId)?.extraTurnGuest !== undefined)
@@ -60,29 +52,18 @@ const placeableGuestCount = (
     || canPlaceNewGuest(state, player, contribution.cardId, getCardEffect(contribution.cardId)?.extraTurnGuest?.where, actionHooks)))
   .reduce((sum, contribution) => sum + contribution.count, 0)
 
-/** Whether `player` still has a Guest to place this round that a legal space awaits. */
 export const hasPendingGuestPlacement = (
   state: GameState,
   player: PlayerState,
   actionHooks: ActionHookRegistry | undefined,
 ): boolean => placeableGuestCount(state, player, actionHooks) > 0
 
-/**
- * The people `player` still has to place this round: family members at home plus
- * Guests a legal space awaits. Card text that counts people left to place, the
- * last person or whether all people are placed reads this, never family members alone.
- */
 export const peopleLeftToPlace = (
   state: GameState,
   player: PlayerState,
   actionHooks: ActionHookRegistry | undefined,
 ): number => workersAvailable(state, player) + placeableGuestCount(state, player, actionHooks)
 
-/**
- * The Guests rotation offers `player` now: every Guest of this round that has a
- * legal space, on any of the owner's work turns. A card that needs another
- * moment places its Guest from its own hook instead of booking one here.
- */
 const guestTurns: ExtraTurnProvider = ({ state, player, actionHooks }) =>
   dispatchableGuests(state, player)
     .filter((guest) => spentExtraTurns(player, guest.id) === 0 && hasLegalTarget(state, player, guest, actionHooks))

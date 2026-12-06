@@ -1,9 +1,6 @@
 import { createHash } from 'node:crypto'
 import { fullSha, verificationConfiguration } from './verification-tasks.ts'
 
-// The prerelease evidence contract: the immutable candidate reference, the configuration pair hash and the manifest
-// binding a prerelease run names its candidate, producer and task selection with.
-
 export const prereleaseCandidateRef = (sha: string): string => `verification/prerelease/${fullSha(sha)}`
 
 export const prereleaseConfigurationPair = (candidate: string, producer: string): string => createHash('sha256').update('open-agricola-prerelease-verification-v1\0')

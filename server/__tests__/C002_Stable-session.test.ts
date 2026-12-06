@@ -23,7 +23,6 @@ describe('ae-negative-13-minor', () => {
   it('C002 N4 finite four stable supply cannot produce a fifth stable', () => {
     const session = setup(STABLE, 1, state => state.players[0]!.stableTiles = [1, 2, 3, 4].map(col => ({ row: 0, col })))
     const r = enterMinor(session); assert.ok(r.interaction.stateId === 'wait' && r.interaction.request.kind === 'choice')
-    // No printed stable-stock prerequisite: buying is permitted; finite stock must prevent a fifth.
     const bought = ok(session.resolveChoice(0, STABLE))
     if (bought.interaction.stateId === 'wait' && bought.interaction.request.kind === 'farm-select') assertRejectedUnchanged(session, () => session.commitSelectionChoice(0, { stables: [{ row: 2, col: 1 }] }))
     assert.equal(bought.state.players[0]!.stableTiles.length, 4); assert.equal(bought.state.players[0]!.resources.wood, 0); save('C002-N4', bought)

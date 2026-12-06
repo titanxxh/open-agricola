@@ -1,4 +1,3 @@
-// Helpers of ae-negative-02-reservations-session.test.ts from the negative audit snapshot fafd4f51b.
 import assert from 'node:assert/strict'
 import type { GameState } from '../../../../shared/contract/types'
 import type { GameSession, SessionResponse } from '../../../game/authoritative-session'
@@ -7,7 +6,6 @@ import { confirmNext } from '../negative-rule-audit'
 import { createPlayerActionSpaces } from '../../../../shared/cards/player-action-space'
 
 export const D = 'D051_Archway', E = 'E010_StrawHat', L = 'E148_Lazybones'
-// Design: native Sessions, literal rule outcomes, real turn rotation. See batch result JSON.
 export function setup(card: string, round = 3, configure: (state: GameState) => void = () => {}, played = true) {
   return createWorkSession({ seed: 8251, options: { playerCount: card === L ? 4 : 2 }, configure: state => {
     state.round = round

@@ -18,7 +18,6 @@ const schedule = (state: GameState, player: PlayerState) => ({
   }),
   sourceCard: CARD_ID,
 })
-/** A renovation since the player's latest own placement, i.e. earlier in the current Turn. */
 const renovatedThisTurn = (state: GameState, player: PlayerState) => {
   if (readTurnScopeToken(player) === undefined) return false
   const events = state.events

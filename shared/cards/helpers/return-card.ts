@@ -1,14 +1,3 @@
-/**
- * Card retire / return-to-board helper.
- *
- * Removes a card from a player's `improvements` (Major) or `minorPlayed`
- * (Minor) and optionally returns it to the global available-major pool.
- * Pure mutation; no payment / cost concept.
- *
- * Moved out of payment execution internals (S3 Task 8 A3 decision) because it
- * belongs to the cards / retire domain rather than the payment domain.
- */
-
 import type { GameState, PlayerState } from '../../contract/types'
 import { returnMajorImprovementToSupply } from '../major/supply'
 import { assertImprovementCanLeave } from '../../domain/pledged-improvement'

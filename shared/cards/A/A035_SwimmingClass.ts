@@ -13,7 +13,6 @@ const cardImpl = {
     if (!getReturningPersonPlacements(state).some((entry) => entry.spaceId === 'fishing' && entry.playerId === player.id)) return
     const newborns = newbornCount(player)
     if (newborns <= 0) return
-    // 2 bonus VP per newborn
     return bonusVpLeaf(CARD_ID, newborns * 2)
   },
 },

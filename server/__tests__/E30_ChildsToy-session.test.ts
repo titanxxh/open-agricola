@@ -17,7 +17,7 @@ describe('E030_ChildsToy session', () => {
     stabilizeRandomHands(session.state.players)
     const state = session.getState().state
     state.players = state.players.slice(0, 2)
-    state.round = 4 // harvest round
+    state.round = 4
 
     state.players.forEach((p) => {
       markAllWorkersUsed(state, p)
@@ -30,7 +30,6 @@ describe('E030_ChildsToy session', () => {
     player.resources.food = 4
     player.minorPlayed.push(CARD_ID)
 
-    // Player 2 has enough food - no complication
     const player2 = state.players[1]!
     setActiveWorkerCount(player2, 2)
     setNewbornCount(player2, 0)
@@ -40,7 +39,6 @@ describe('E030_ChildsToy session', () => {
 
     let resp = session.performRoundEnd()
 
-    // Drive through all pending states
     let safety = 30
     while (safety-- > 0 && resp.interaction.stateId === 'wait') {
       if (resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'feed') {
@@ -68,7 +66,7 @@ describe('E030_ChildsToy session', () => {
     stabilizeRandomHands(session.state.players)
     const state = session.getState().state
     state.players = state.players.slice(0, 2)
-    state.round = 4 // harvest round
+    state.round = 4
 
     state.players.forEach((p) => {
       markAllWorkersUsed(state, p)
@@ -79,7 +77,6 @@ describe('E030_ChildsToy session', () => {
     setActiveWorkerCount(player, 2)
     setNewbornCount(player, 1)
     player.resources.food = 3
-    // Card NOT played
 
     const player2 = state.players[1]!
     setActiveWorkerCount(player2, 2)
@@ -90,7 +87,6 @@ describe('E030_ChildsToy session', () => {
 
     let resp = session.performRoundEnd()
 
-    // Drive through all pending states
     let safety = 30
     while (safety-- > 0 && resp.interaction.stateId === 'wait') {
       if (resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'feed') {
@@ -109,9 +105,6 @@ describe('E030_ChildsToy session', () => {
       }
     }
 
-    // Without the card, newborn discount applies:
-    // required = max(0, 2 * 2 - 1) = 3
-    // Player had 3 food, so exactly enough — no begging
     expect(resp.state.players[0]!.resources.begging).toBe(0)
     expect(resp.state.players[0]!.resources.food).toBe(0)
   })
@@ -131,7 +124,7 @@ describe('E030_ChildsToy session', () => {
     const player = state.players[0]!
     setActiveWorkerCount(player, 2)
     setNewbornCount(player, 1)
-    player.resources.food = 3 // Need 4 with card, only have 3
+    player.resources.food = 3
     player.minorPlayed.push(CARD_ID)
 
     const player2 = state.players[1]!
@@ -161,7 +154,6 @@ describe('E030_ChildsToy session', () => {
       }
     }
 
-    // With card: required = 4, had 3, so 1 begging
     expect(resp.state.players[0]!.resources.begging).toBe(1)
     expect(resp.state.players[0]!.resources.food).toBe(0)
   })
@@ -209,7 +201,7 @@ describe('E030_ChildsToy session', () => {
 
     const p1 = resp.state.players[0]!
     expect(p1.workers.filter((w) => w.isActive).length).toBe(3)
-    expect(p1.resources.food).toBe(4) // 10 - 6
+    expect(p1.resources.food).toBe(4)
     expect(newbornCount(p1)).toBe(0)
   })
 

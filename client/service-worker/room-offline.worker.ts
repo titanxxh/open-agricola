@@ -75,7 +75,6 @@ export function installRoomOffline(scope: ServiceWorkerGlobalScope, messages: Ro
     const url = new URL(request.url)
     if (url.origin !== scope.location.origin || url.pathname !== '/' || !gameContextLinkFromQuery(url.search)) return
 
-    // Keep the browser's HTTP cache and the origin's HTTP statuses by forwarding the original navigation.
     event.respondWith(scope.fetch(request).catch(async (networkError: unknown) => {
       const page = await scope.caches.match(pageUrl, { cacheName: CACHE_NAME }).catch(() => undefined)
       if (page) return page

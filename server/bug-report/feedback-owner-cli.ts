@@ -15,7 +15,6 @@ async function input(): Promise<unknown> {
   return JSON.parse(Buffer.concat(chunks).toString('utf8'))
 }
 
-/** Internal owner SSH entry. No HTTP route accepts deployment evidence. */
 export async function feedbackOwnerCommand(args: string[]): Promise<unknown> {
   if ([process.env.CI, process.env.GITHUB_ACTIONS].some(value => value && value !== 'false')) throw new Error('Owner feedback operations cannot run in CI')
   if (args.length !== 1 || !['record', 'retry', 'status'].includes(args[0])) throw new Error('Usage: feedback-owner-cli.ts record|retry|status')

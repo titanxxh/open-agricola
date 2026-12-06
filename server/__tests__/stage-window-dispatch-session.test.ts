@@ -6,16 +6,12 @@ import { markAllWorkersUsed } from '../../shared/domain/player'
 import { createWorkSession } from './_helpers/session-fixtures'
 import { confirmNextPlayer, confirmPlayerSwitch } from './_helpers/pending-confirms'
 
-// #2039 gate: no stage hook resolves outside a window. Every stage hook is a preparation
-// hook, the Turn-end hook, or a reaction-window hook, and the last round's end opens each
-// reaction window through `StageDispatch.continueReactionWindow`.
 const sessions: GameSession[] = []
 afterEach(() => {
   sessions.splice(0).forEach(session => session.dispose())
   vi.restoreAllMocks()
 })
 
-/** Settles feeding, animals, confirmations and the post-reap anytime window until the game ends. */
 const finishGame = (session: GameSession, response: SessionResponse) => {
   for (let step = 0; step < 60 && !response.state.gameOver; step += 1) {
     expect(response.ok, response.error).toBe(true)

@@ -22,9 +22,7 @@ export type ConnectionDeps = {
   lobby: Lobby
   committer?: RoomCommitter
   gameContextStore?: GameContextStore
-  /** Account defaults copied into a game's seats when it starts (#2039). */
   gamePreferences?: GamePreferencesStore
-  /** Admits new classic games (ADR 0049); absent means the build's `CLASSIC_EDITION_ENABLED`. Tests inject it. */
   classicEditionEnabled?: boolean
 }
 

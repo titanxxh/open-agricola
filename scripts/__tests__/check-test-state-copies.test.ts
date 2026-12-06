@@ -25,7 +25,6 @@ const write = (root: string, file: string, content: string): void => {
   writeFileSync(path.join(root, file), content)
 }
 
-/** A repository where every exemption is still used, plus the given test files. */
 const repository = (files: Record<string, string>): string => {
   const root = mkdtempSync(path.join(tmpdir(), 'test-state-copies-'))
   roots.push(root)

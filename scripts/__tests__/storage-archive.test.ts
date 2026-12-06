@@ -4,8 +4,6 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { vi, afterEach, beforeEach, expect, it } from 'vitest'
 
-// Multiple native dump/restore containers also run on ARM hosts under full-suite load.
-// Keep all byte-integrity assertions; allow the complete restore sequence to finish.
 vi.setConfig({ testTimeout: 120000, hookTimeout: 180000 })
 import { storageFixture } from './_helpers/storage-fixture'
 import { directoryDumpDigest, exportStorageArchive } from '../storage-archive'
@@ -22,8 +20,6 @@ import { snapshotToRoom } from '../../server/game/room'
 import { RoomDirectory } from '../../server/game/room-directory'
 import { queueMissingReplayPackages } from '../../server/game/replay-package/job-store'
 import { assertStorageReady } from '../../server/db'
-// A timed-out test body keeps running and may register more cleanups during or
-// after teardown, so every cleanup is self-contained and runs even after a failure.
 let cleanups = releaseQueue()
 beforeEach(() => { cleanups = releaseQueue() })
 afterEach(async () => {
@@ -62,7 +58,6 @@ it('round-trips native PostgreSQL recovery bytes and private S3 objects, then ap
   const erased = await makeTarget()
   const newerLedger = [{ version: 1 as const, entries: [{ version: 1 as const, roomId: 'recorded', reason: 'legal' as const, removedAt: Date.now(), eraseResult: false, assetHashes: [] }], assetTakedowns: [] }]
   expect((await restoreStorageArchive(erased.url, erased.db, erased.objects, archive, newerLedger)).validation.roomCount).toBe(0)
-  // Production uses public, whose schema already exists in a newly created DB.
   await target.db.exec('CREATE SCHEMA extensions; ALTER EXTENSION citext SET SCHEMA extensions; DROP SCHEMA public')
   await target.db.exec(`ALTER SCHEMA "${manifest.schema}" RENAME TO public`)
   const publicDb = new PostgresDatabase({ connectionString: target.url })
@@ -72,11 +67,9 @@ it('round-trips native PostgreSQL recovery bytes and private S3 objects, then ap
   await exportStorageArchive({ connectionString: target.url, db: publicDb, objects: target.objects, root: publicArchive, sourceBuildId: 'test-public-build', mode: 'maintenance', signal: new AbortController().signal })
   const publicTarget = await makeTarget('public')
   expect((await restoreStorageArchive(publicTarget.url, publicTarget.db, publicTarget.objects, publicArchive, [])).validation.replayStepCount).toBe(4)
-  // Compose supplies an empty optional URL for self-hosted deployments.
   expect(await validateArchiveInIsolation(publicArchive, {
     ...testStorageEnvironment(), DATABASE_URL: target.url, VALIDATION_DATABASE_URL: '', GAME_BUILD_ID: 'blank-url-check',
   })).toMatchObject({ targetBuildId: 'blank-url-check', roomCount: 1, replayStepCount: 4 })
-  // A valid native dump with incomplete resources is refused by target-build validation.
   const incomplete = await makeTarget()
   const index = JSON.parse(await readFile(join(archive, 'archive.json'), 'utf8'))
   index.objects = index.objects.filter((item: { key: string }) => !item.key.endsWith('index.html'))
@@ -112,12 +105,10 @@ it('round-trips an uncompressed directory dump and refuses a changed or extra du
     .toMatchObject({ roomCount: 1, replayCount: 1, replayStepCount: 4, retainedObjectCount: 3 })
   const steps = 'SELECT payload_gzip, frame_hash FROM game_replay_steps ORDER BY step_no'
   expect(await target.db.prepare(steps).all()).toEqual(await fixture.db.prepare(steps).all())
-  // The counted live check reports exactly what full decoding reports, and still refuses a broken step chain.
   const resources = new ResourceStore(target.db, target.objects)
   expect(await validateStorage(target.db, resources, { replaySteps: 'count' })).toEqual(await validateStorage(target.db, resources))
   await target.db.exec('DELETE FROM game_replay_steps WHERE step_no = 2')
   await expect(validateStorage(target.db, resources, { replaySteps: 'count' })).rejects.toThrow('replay step gap')
-  // The data file of one table changes: its digest no longer matches the manifest.
   const data = files.find(name => name !== 'toc.dat')!
   const original = await readFile(join(archive, 'database', data))
   await writeFile(join(archive, 'database', data), Buffer.concat([original, Buffer.from('\n')]))
@@ -238,7 +229,6 @@ it.each(['custom', 'directory'] as const)('leaves Replay packages out of a %s du
     ready: { status: 'ready', context: 'available', endedAt: now - 6 * day },
     running: { status: 'running', context: 'available', endedAt: now },
     failed: { status: 'failed', context: 'available', endedAt: now },
-    // Past seven days, but the hourly sweep has not marked it yet.
     old: { status: 'ready', context: 'available', endedAt: now - 8 * day },
     oldQueued: { status: 'queued', context: 'available', endedAt: now - 8 * day },
     oldMissing: { status: null, context: 'available', endedAt: now - 8 * day },

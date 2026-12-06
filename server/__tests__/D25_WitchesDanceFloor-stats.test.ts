@@ -1,13 +1,5 @@
 import { withActiveRegistry } from '../../shared/cards/active-registry'
 import { createOfficialCardRegistry } from '../../shared/cards/__tests__/card-environment'
-/**
- * D025_WitchesDanceFloor — stats counting for multi-identity card.
- *
- * D25 is simultaneously a minor improvement, an occupation, and the Fireplace
- * major improvement. Existing helpers `countOccupations(player)` already include
- * D25 via `extraOccupationsFromCards`, so for stat consistency a single play
- * increments both `totalMinorBuilt` and `totalOccupationBuilt`.
- */
 
 import { describe, expect, it } from 'vitest'
 import type { GameState, PlayerState } from '../../shared/contract/types'
@@ -83,31 +75,24 @@ describe('D25 stats: multi-identity counting', () => {
 
     const result = withActiveRegistry(createOfficialCardRegistry(), () => playMinorImprovement(state, player, 'D025_WitchesDanceFloor', undefined, undefined, 'minorAction'))
 
-    // Skip if unrelated infra prevents the play (degenerate setup).
     if (result.type !== 'ok' && result.type !== 'flow') {
       throw new Error(
         `expected D25 play to succeed, got ${result.type}: ${JSON.stringify(result)}`,
       )
     }
 
-    // Played as minor → +1
     expect(player.minorPlayed).toContain('D025_WitchesDanceFloor')
     expect(player.stats.totalMinorBuilt).toBe(1)
-    // Multi-identity: also counted as occupation built → +1
     expect(player.extraOccupationsFromCards).toContain('D025_WitchesDanceFloor')
     expect(player.stats.totalOccupationBuilt).toBe(1)
   })
 
   it('idempotency guard: re-running the providesOccupation branch does not double-count', () => {
-    // Simulate the dedup path: extraOccupationsFromCards already contains D25.
     const player = createPlayer()
     player.minorPlayed.push('D025_WitchesDanceFloor')
     player.extraOccupationsFromCards.push('D025_WitchesDanceFloor')
     player.stats.totalMinorBuilt = 1
     player.stats.totalOccupationBuilt = 1
-    // The idempotency guard inside finalizeMinorImprovementPurchase only runs
-    // incOccupationBuilt when the card is newly inserted, so re-entering would
-    // be a no-op for stats. Verify the invariant holds.
     if (!player.extraOccupationsFromCards.includes('D025_WitchesDanceFloor')) {
       player.extraOccupationsFromCards.push('D025_WitchesDanceFloor')
       player.stats.totalOccupationBuilt += 1

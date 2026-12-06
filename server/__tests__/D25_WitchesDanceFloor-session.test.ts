@@ -1,22 +1,3 @@
-/**
- * D025_WitchesDanceFloor — comprehensive session-level integration tests.
- *
- * Covers:
- *  1. Card identity flags
- *  2. Field prerequisite counting (D25 as providesField)
- *  3. player.fields.length unchanged by D25
- *  4. Occupation prerequisite counting (D25 as providesOccupation)
- *  5. Anytime exchange entries (isCookery flag + exchange list)
- *  6. Bake-rate registry includes D25 at rate 2
- *  7. Virtual field sow — grain
- *  8. Virtual field harvest — grain
- *  9. Virtual field harvest — vegetable (2 rounds)
- * 10. CookingHearth accepts D25 as return-Fireplace
- * 11. mustBePlayedViaMinorAction guard (smoke)
- * 12. Scoring — field count uses player.fields.length (unchanged)
- * 13. Scoring — D25 VP contribution not double-counted
- */
-
 import { describe, expect, it } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
@@ -41,7 +22,6 @@ const setup = () => {
 }
 
 describe('D025_WitchesDanceFloor session', () => {
-  // ─── Test 1: Card identity flags ───────────────────────────────────────────
   describe('card identity flags', () => {
     it('all 6 identity flags are true on the card definition', () => {
       expect(D025_WitchesDanceFloor.providesField).toBe(true)
@@ -53,7 +33,6 @@ describe('D025_WitchesDanceFloor session', () => {
     })
   })
 
-  // ─── Test 2: Field prerequisite counting ───────────────────────────────────
   describe('field prerequisite counting', () => {
     it('1 real field + D25 in minorPlayed satisfies "2 Fields" prerequisite', () => {
       const session = setup()
@@ -80,7 +59,6 @@ describe('D025_WitchesDanceFloor session', () => {
     })
   })
 
-  // ─── Test 3: player.fields.length unchanged ─────────────────────────────────
   describe('player.fields.length unchanged by D25', () => {
     it('pushing D25 into minorPlayed does not change fields array length', () => {
       const session = setup()
@@ -93,7 +71,6 @@ describe('D025_WitchesDanceFloor session', () => {
     })
   })
 
-  // ─── Test 4: Occupation prerequisite counting ──────────────────────────────
   describe('occupation prerequisite counting', () => {
     it('2 occupations + D25 in extraOccupationsFromCards satisfies "3 Occupations"', () => {
       const session = setup()
@@ -120,7 +97,6 @@ describe('D025_WitchesDanceFloor session', () => {
     })
   })
 
-  // ─── Test 5: Anytime exchanges visible ─────────────────────────────────────
   describe('anytime exchanges (isCookery + exchange list)', () => {
     it('card definition has isCookery=true and at least one anytime exchange with food output', () => {
       expect(D025_WitchesDanceFloor.isCookery).toBe(true)
@@ -135,7 +111,6 @@ describe('D025_WitchesDanceFloor session', () => {
     })
   })
 
-  // ─── Test 6: Bake-rate registry includes D25 ──────────────────────────────
   describe('bake-rate registry', () => {
     it('getPlayerBakeRates includes D25 with rate 2 when D25 is in minorPlayed', () => {
       const session = setup()
@@ -160,13 +135,12 @@ describe('D025_WitchesDanceFloor session', () => {
     })
   })
 
-  // ─── Test 7: Virtual field sow — grain ─────────────────────────────────────
   describe('virtual field sow', () => {
     it('D25 virtual tile appears in computeExtraSowableFields when card is in minorPlayed', () => {
       const session = setup()
       const state = session.getState().state
       const player = state.players[0]!
-      player.fields = [] // no real fields
+      player.fields = []
       player.minorPlayed.push(CARD_ID)
 
       const extras = session.withCtx(() => computeExtraSowableFields(player))
@@ -192,7 +166,6 @@ describe('D025_WitchesDanceFloor session', () => {
       const state = session.getState().state
       const player = state.players[0]!
       player.minorPlayed.push(CARD_ID)
-      // Pre-seed a crop
       if (!player.cardStates) player.cardStates = {}
       if (!player.cardStates[CARD_ID]) player.cardStates[CARD_ID] = {}
       player.cardStates[CARD_ID].extraData = { cardFieldStacks: [{ crop: 'grain', remaining: 3 }] }
@@ -252,7 +225,6 @@ describe('D025_WitchesDanceFloor session', () => {
     })
   })
 
-  // ─── Test 8: Virtual field harvest — grain ─────────────────────────────────
   describe('virtual field harvest — grain', () => {
     it('onHarvestFieldPhase harvests 1 grain and decrements remaining', () => {
       const session = setup()
@@ -274,7 +246,6 @@ describe('D025_WitchesDanceFloor session', () => {
     })
   })
 
-  // ─── Test 9: Virtual field harvest — vegetable (2 rounds) ──────────────────
   describe('virtual field harvest — vegetable (2 rounds)', () => {
     it('harvests 1 vegetable each round and clears crop after second harvest', () => {
       const session = setup()
@@ -286,7 +257,6 @@ describe('D025_WitchesDanceFloor session', () => {
       if (!player.cardStates[CARD_ID]) player.cardStates[CARD_ID] = {}
       player.cardStates[CARD_ID].extraData = { cardFieldStacks: [{ crop: 'vegetable', remaining: 2 }] }
 
-      // First harvest
       session.withCtx(() => reap(state, player))
       expect(player.resources.vegetable).toBe(1)
       const afterFirst = player.cardStates[CARD_ID]?.extraData?.cardFieldStacks as
@@ -294,7 +264,6 @@ describe('D025_WitchesDanceFloor session', () => {
         | undefined
       expect(afterFirst).toEqual([{ crop: 'vegetable', remaining: 1 }])
 
-      // Second harvest
       session.withCtx(() => reap(state, player))
       expect(player.resources.vegetable).toBe(2)
       const afterSecond = player.cardStates[CARD_ID]?.extraData?.cardFieldStacks
@@ -302,7 +271,6 @@ describe('D025_WitchesDanceFloor session', () => {
     })
   })
 
-  // ─── Test 10: CookingHearth accepts D25 as return-Fireplace ────────────────
   describe('CookingHearth with D25 present — D25 returned on purchase', () => {
     it('D25 is removed from minorPlayed / extraOccupationsFromCards / cardStates when used to buy CookingHearth1', () => {
       const session = setup()
@@ -319,18 +287,15 @@ describe('D025_WitchesDanceFloor session', () => {
       if (!player.cardStates[CARD_ID]) player.cardStates[CARD_ID] = {}
       player.cardStates[CARD_ID].extraData = { cardFieldStacks: [{ crop: 'grain', remaining: 3 }] }
 
-      // Ensure CookingHearth1 is available
       if (!state.availableMajorImprovements.includes('Major_CookingHearth1')) {
         state.availableMajorImprovements.push('Major_CookingHearth1')
       }
       session.loadState(state)
 
-      // Step 1: take the major-improvement action
       let resp = session.takeAction(0, 'major-improvement')
       expect(resp.ok).toBe(true)
       expect(resp.interaction.stateId).toBe('wait')
 
-      // Step 2: choose Major_CookingHearth1
       const cookingHearthOption = resp.interaction.stateId === 'wait'
         ? resp.interaction.request.options?.find((o) => o.value === 'Major_CookingHearth1')
         : undefined
@@ -338,10 +303,8 @@ describe('D025_WitchesDanceFloor session', () => {
       resp = session.resolveChoice(0, cookingHearthOption!.value)
       expect(resp.ok).toBe(true)
 
-      // Resolve any remaining pending choices (e.g. payment selection, card-return selection)
       let maxSteps = 10
       while (resp.interaction.stateId === 'wait' && maxSteps-- > 0) {
-        // Prefer the D25 return option if present, otherwise pick the first option
         const d25Option = resp.interaction.request.options?.find((o) => o.value.includes(CARD_ID))
         const skipOption = resp.interaction.request.options?.find((o) => o.value === '__skip__')
         const choiceValue = d25Option?.value ?? skipOption?.value ?? resp.interaction.request.options?.[0]?.value
@@ -353,20 +316,16 @@ describe('D025_WitchesDanceFloor session', () => {
 
       const playerAfter = resp.state.players[0]!
 
-      // CookingHearth1 is bought
       expect(playerAfter.improvements).toContain('Major_CookingHearth1')
 
-      // D25 is fully removed from the player's state after being returned
       expect(playerAfter.minorPlayed).not.toContain(CARD_ID)
       expect(playerAfter.extraOccupationsFromCards ?? []).not.toContain(CARD_ID)
       expect(playerAfter.cardStates?.[CARD_ID]).toBeUndefined()
 
-      // D25 must NOT appear in availableMajorImprovements (it's a minor, not a major)
       expect(resp.state.availableMajorImprovements).not.toContain(CARD_ID)
     })
   })
 
-  // ─── Test 10b: isMajorImprovementPlayable with D25 but zero clay ───────────
   describe('CookingHearth affordance — D25 counts as Fireplace even with 0 clay', () => {
     it('isMajorImprovementPlayable(Major_CookingHearth1) is true when D25 is in play and fee resources are absent', async () => {
       const { isMajorImprovementPlayable } = await import(
@@ -387,14 +346,12 @@ describe('D025_WitchesDanceFloor session', () => {
     })
   })
 
-  // ─── Test 11: mustBePlayedViaMinorAction guard (smoke) ─────────────────────
   describe('mustBePlayedViaMinorAction guard (smoke)', () => {
     it('D25 has mustBePlayedViaMinorAction=true', () => {
       expect(D025_WitchesDanceFloor.mustBePlayedViaMinorAction).toBe(true)
     })
   })
 
-  // ─── Test 12: Scoring — field count unchanged by D25 ───────────────────────
   describe('scoring — field count unchanged by D25', () => {
     it('D25 does not inflate the "fields" score category beyond player.fields.length', () => {
       const session = setup()
@@ -413,12 +370,10 @@ describe('D025_WitchesDanceFloor session', () => {
       const p0Summary = summaries[0]!
       const fieldsCat = p0Summary.categories.find((c) => c.key === 'fields')
       expect(fieldsCat).toBeDefined()
-      // quantity should reflect only physical fields (2), not D25's virtual field
       expect(fieldsCat?.quantity).toBe(2)
     })
   })
 
-  // ─── Test 13: Scoring — no double-count of D25 VP ──────────────────────────
   describe('scoring — no double-count of D25 VP', () => {
     it('D25 appears at most once in the "cards" scoring entries', () => {
       const session = setup()
@@ -437,7 +392,6 @@ describe('D025_WitchesDanceFloor session', () => {
       const d25Entries = (cardsCat?.entries ?? []).filter(
         (e) => 'cardId' in e && e.cardId === CARD_ID,
       )
-      // D25 should appear exactly once, with score=0 (vp:0 minor)
       expect(d25Entries.length).toBe(1)
       expect(d25Entries[0]?.score).toBe(0)
     })

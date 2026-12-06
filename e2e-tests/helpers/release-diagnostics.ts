@@ -82,7 +82,6 @@ const failureCategory = (text: string): FailureCategory => {
   return 'other'
 }
 
-/** Records transport evidence without retaining credentials, payloads or game state. */
 export function observeReleasePage(page: Page, { capacity = 128 }: { capacity?: number } = {}): ReleasePageDiagnostics {
   if (!Number.isInteger(capacity) || capacity < 1 || capacity > 10_000) throw new Error('Diagnostic capacity must be an integer between 1 and 10000')
   const pageId = ++pageSequence, entries: ReleaseDiagnosticEntry[] = [], requests = new WeakMap<Request, number>()
@@ -100,7 +99,7 @@ export function observeReleasePage(page: Page, { capacity = 128 }: { capacity?: 
   }
   const onRequest = (request: Request) => {
     let navigation = false
-    try { navigation = request.isNavigationRequest() && request.frame() === page.mainFrame() } catch { /* A worker request has no associated frame. */ }
+    try { navigation = request.isNavigationRequest() && request.frame() === page.mainFrame() } catch {}
     if (navigation) pendingNavigation = { request, responseReceived: false }
     const location = locationOf(request.url())
     const browserResourceType = request.resourceType()

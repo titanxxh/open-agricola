@@ -39,8 +39,6 @@ it('seed budgets and crop whitelist reductions restrict Sow without relying on r
   expect(isUnconditionalSow({ allowedCrops: ['grain', 'vegetable'] }, owner)).toBe(true)
 })
 
-// #1160: action permissions exist before D017 can create a field. The public
-// predicate is checked directly; its paid continuation has a Session regression.
 it.each([
   { allowedCrops: ['grain'], expected: false },
   { allowedCrops: ['vegetable'], expected: false },

@@ -4,7 +4,6 @@ import { classicCardArtPath, officialCardArtPath } from '../playerCardArt'
 
 const requiredPublicAssets = new Set(requiredPublicAssetList.files)
 
-/** Card IDs of every classic card source, `shared/cards/classic/<deck>/<id>.ts`; modules are not loaded. */
 const classicCardIds = Object.keys(import.meta.glob('/shared/cards/classic/*/*.ts'))
   .map((path) => path.slice(path.lastIndexOf('/') + 1, -'.ts'.length))
 

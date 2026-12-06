@@ -154,8 +154,6 @@ describe('B168_PastureMaster session', () => {
     expect(result).toBeDefined()
     expect(result!.flow?.type).toBe('leaf')
     if (result!.flow?.type === 'leaf') {
-      // 2 food + 1 sheep (from p1 with stable) + 1 boar (from p2 with stable)
-      // p3 has no stable, so no bonus cattle
       expect(result!.flow.params).toEqual({ food: 2, sheep: 1, boar: 1 })
     }
   })
@@ -191,7 +189,6 @@ describe('B168_PastureMaster session', () => {
     expect(result).toBeDefined()
     expect(result!.flow?.type).toBe('leaf')
     if (result!.flow?.type === 'leaf') {
-      // Only 2 food, no animals since pasture is empty
       expect(result!.flow.params).toEqual({ food: 2 })
     }
   })

@@ -383,11 +383,6 @@ describe('serialization cursor round-trip', () => {
     expect(restored.getEngineStack().peekPendingEnvelope()?.request.kind).toBe('select-trigger')
   })
 
-  // ── reorganize sub-flow ────────────────────────────────────────────────
-  // Mirrors server/__tests__/reorganize-engine-session.test.ts setup so we
-  // drive the session into a real animal-reorg pending interaction, then
-  // serialize → rehydrate into a fresh session and verify the engineStack
-  // sub-flow is reconstructed.
   const setupReorgPending = () => {
     const session = new GameSession()
     stabilizeRandomHands(session.state.players)
@@ -425,30 +420,23 @@ describe('serialization cursor round-trip', () => {
   it('reorganize sub-flow survives serialize/rehydrate', () => {
     const session = setupReorgPending()
 
-    // Sanity: a real animal-reorg pending interaction is in-flight.
     const before = session.getState()
     expect(before.interaction.stateId).toBe('wait')
     if (before.interaction.stateId === 'wait') {
       expect(before.interaction.promptKey).toBe('ui.interactionAnimalReorg')
     }
-    // Stack depth is 2: the outer pig-market action frame + the pushed
-    // reorganize sub-flow frame on top.
     const initialDepth = session.getEngineStack().depth()
     expect(initialDepth).toBeGreaterThanOrEqual(1)
     expect(session.getEngineStack().current()?.reason).toBe('reorganize')
 
-    // Serialize with the cursor.
     const serialized = serializeSessionSnapshot(before.state, session)
     expect(serialized.sessionCursor.engineStackCursor.frames).toHaveLength(initialDepth)
     expect(serialized.sessionCursor.engineStackCursor.frames[initialDepth - 1]!.reason).toBe('reorganize')
 
-    // Round-trip via JSON to mirror the WS / SQLite persistence path.
     const wireSafe = JSON.parse(JSON.stringify(serialized))
     const rehydrated = rehydrateState(wireSafe)
     expect(rehydrated.sessionCursor?.engineStackCursor.frames).toHaveLength(initialDepth)
 
-    // Construct a fresh session from the cursor and verify it can resolve the
-    // pending interaction normally.
     const restored = new GameSession(rehydrated)
     expect(restored.getEngineStack().depth()).toBe(initialDepth)
     expect(restored.getEngineStack().current()?.reason).toBe('reorganize')
@@ -465,10 +453,6 @@ describe('serialization cursor round-trip', () => {
     expect(resp.state.players[0]!.pastures[0]!.animalCount).toBe(1)
   })
 
-  // ── plain choice sub-flow (plow) ───────────────────────────────────────
-  // Plow presents an InteractionRequest of kind 'choice' (farm-tile select).
-  // We drive the engine into that pending state, round-trip the cursor, and
-  // check the engineStack frame is reconstructed and resolvable.
   it('plain choice sub-flow (plow) survives serialize/rehydrate', () => {
     const session = new GameSession()
     stabilizeRandomHands(session.state.players)
@@ -490,7 +474,6 @@ describe('serialization cursor round-trip', () => {
     const serialized = serializeSessionSnapshot(session.getState().state, session)
     expect(serialized.sessionCursor.engineStackCursor.frames.length).toBeGreaterThanOrEqual(1)
 
-    // Round-trip via JSON.
     const wireSafe = JSON.parse(JSON.stringify(serialized))
     const rehydrated = rehydrateState(wireSafe)
     expect(rehydrated.sessionCursor?.engineStackCursor.frames.length).toBeGreaterThanOrEqual(1)
@@ -501,14 +484,10 @@ describe('serialization cursor round-trip', () => {
     expect(restoredEnvelope?.request.kind).toBe('farm-select')
     expect(restoredEnvelope?.hostNodeId).toBeTruthy()
 
-    // The pending interaction is preserved (plow surfaces a 'choice' /
-    // farm-position pick) and the engine state matches what the original
-    // session had pre-serialize.
     const restoredResp = restored.getState()
     const beforeResp = session.getState()
     expect(restoredResp.interaction.stateId).toBe(beforeResp.interaction.stateId)
     if (restoredResp.interaction.stateId === 'wait' && beforeResp.interaction.stateId === 'wait') {
-      // Same prompt + same set of choice values across the round-trip.
       expect(restoredResp.interaction.promptKey).toBe(beforeResp.interaction.promptKey)
       expect(restoredResp.interaction.request.options?.map((o) => o.value).sort()).toEqual(
         beforeResp.interaction.request.options?.map((o) => o.value).sort(),
@@ -534,11 +513,6 @@ describe('serialization cursor round-trip', () => {
     })
   })
 
-  // ── confirm-next-player sub-flow (Task 9) ─────────────────────────────
-  // Drive a normal worker-placement turn to completion: takeAction emits a
-  // synthetic '__interaction_only__' frame whose pending envelope carries
-  // request.kind === 'confirm-next-player'. Round-trip the cursor and verify
-  // the restored session can resolve the prompt to advance the turn.
   it('confirm-next-player sub-flow survives serialize/rehydrate', () => {
     const session = new GameSession()
     stabilizeRandomHands(session.state.players)
@@ -562,7 +536,6 @@ describe('serialization cursor round-trip', () => {
     expect(top.reason).toBe('confirm-next-player')
     expect(stack.peekPendingEnvelope()?.request.kind).toBe('confirm-next-player')
 
-    // Round-trip via JSON.
     const serialized = serializeSessionSnapshot(session.getState().state, session)
     expect(serialized.sessionCursor.engineStackCursor.frames).toHaveLength(1)
     expect(serialized.sessionCursor.engineStackCursor.frames[0]!.reason).toBe('confirm-next-player')
@@ -576,7 +549,6 @@ describe('serialization cursor round-trip', () => {
     expect(restoredEnvelope?.request.kind).toBe('confirm-next-player')
     expect(restoredEnvelope?.hostNodeId).toBeTruthy()
 
-    // Resolving the prompt advances to the next player and clears the stack.
     const after = restored.resolveChoice(0, 'confirm')
     expect(after.ok).toBe(true)
     expect(after.interaction.stateId).toBe('idle')
@@ -584,11 +556,6 @@ describe('serialization cursor round-trip', () => {
     expect(restored.getEngineStack().depth()).toBe(0)
   })
 
-  // ── confirm-player-switch sub-flow (Task 9) ───────────────────────────
-  // A128 RiparianBuilder hosts a deferred player-switch: when player 1 takes
-  // reed-bank, the owner (player 0) gets a transparent visit that defers the
-  // switch until a real choice surfaces. The deferral pushes a synthetic
-  // '__interaction_only__' frame on top of the parent action frame.
   it('confirm-player-switch sub-flow survives serialize/rehydrate', () => {
     const session = new GameSession()
     stabilizeRandomHands(session.state.players)
@@ -620,7 +587,6 @@ describe('serialization cursor round-trip', () => {
     expect(top.reason).toBe('confirm-player-switch')
     expect(stack.peekPendingEnvelope()?.request.kind).toBe('confirm-player-switch')
 
-    // Round-trip via JSON.
     const initialDepth = stack.depth()
     const serialized = serializeSessionSnapshot(session.getState().state, session)
     expect(serialized.sessionCursor.engineStackCursor.frames).toHaveLength(initialDepth)
@@ -640,20 +606,10 @@ describe('serialization cursor round-trip', () => {
       request: { kind: 'confirm-player-switch', fromPlayerIndex: 1, toPlayerIndex: 0 },
     })
 
-    // Resolving the synthetic frame pops it and resumes the parent action
-    // engine. The parent's exact follow-up (a 'choice' for reed-bank's OR
-    // arms, or a no-op 'none' once the pending host rehydrates as
-    // already-resolved) is not the contract we're asserting here — what we
-    // care about is that the round-trip preserved the synthetic frame and
-    // resolveChoice no longer reports an error.
     const after = restored.resolveChoice(1, 'confirm')
     expect(after.ok).toBe(true)
   })
 
-  // ── feed sub-flow (Task 9) ────────────────────────────────────────────
-  // Drive harvest with a player that owes food: the harvest queue pushes a
-  // synthetic '__interaction_only__' frame whose pending envelope carries
-  // request.kind === 'feed'. Round-trip and resolve.
   it('feed sub-flow survives serialize/rehydrate', () => {
     const session = new GameSession()
     stabilizeRandomHands(session.state.players)
@@ -663,10 +619,6 @@ describe('serialization cursor round-trip', () => {
     state.round = 4
     state.roundPhase = 'work'
 
-    // Both players have all workers placed so performRoundEnd can advance to
-    // the harvest phase. Player 0 has grain to convert, owes food.
-    // Order matters: setWorkersAtHome routes the workers into a synthetic
-    // test-sink space, so we must NOT clear actionSpaces.takenBy afterwards.
     state.players.forEach((p) => setWorkersAtHome(state, p, 0))
     const p0 = state.players[0]!
     p0.familyMembers = 2
@@ -686,7 +638,6 @@ describe('serialization cursor round-trip', () => {
     expect(top.reason).toBe('feed')
     expect(stack.peekPendingEnvelope()?.request.kind).toBe('feed')
 
-    // Round-trip via JSON.
     const initialDepth = stack.depth()
     const serialized = serializeSessionSnapshot(session.getState().state, session)
     expect(serialized.sessionCursor.engineStackCursor.frames).toHaveLength(initialDepth)
@@ -701,13 +652,8 @@ describe('serialization cursor round-trip', () => {
     expect(restoredEnvelope?.request.kind).toBe('feed')
     expect(restoredEnvelope?.hostNodeId).toBeTruthy()
 
-    // Resolve with empty selections (player just begs the deficit). The feed
-    // queue empties and the synthetic frame is popped.
     const after = restored.resolveChoice(0, 'confirm', { selections: [] })
     expect(after.ok).toBe(true)
-    // Either none (queue empty → breed phase) or another harvestFeed for p1
-    // is acceptable; what we care about is that the synthetic 'feed' frame
-    // doesn't accumulate.
     const remainingFeedFrames = restored.getEngineStack().depth() > 0
       && restored.getEngineStack().current()?.reason === 'feed'
     if (after.interaction.stateId === 'wait' && after.interaction.request.kind === 'feed') {

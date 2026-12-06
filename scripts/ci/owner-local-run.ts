@@ -1,9 +1,3 @@
-// Owner-local complete candidate verification (#1779, ADR 0046): runs the ten canonical tasks of one fixed candidate
-// on the owner machine, inside the same isolation model as GitHub (a disposable candidate UID with its own rootless
-// Docker, NoNewPrivileges units, no owner credentials, HOME, release state or rootful Docker socket), and records the
-// owner-local receipt that `pnpm release ... --local-verification` publishes.
-//   pnpm exec tsx scripts/ci/owner-local-run.ts --channel stable|prerelease --sha <candidate> --output <new private dir> [--jobs <n>] [--cpu-budget <cores>] [--browser-jobs <n>] [--lanes <1-8>] [--retries <0-3>] [--test-workers <n>] [--profile]
-// Run it from the trusted protected-main checkout; its HEAD is the producer. Candidate code never runs as the owner.
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { closeSync, constants, existsSync, mkdirSync, openSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync, writeSync } from 'node:fs'
@@ -29,9 +23,6 @@ export type PhaseRecord = { phase: string; exitCode: number; logSha256: string }
 const UID = 61000
 export const OWNER_LOCAL_NODE = '/opt/oa-owner-local/node/bin/node'
 const NODE = OWNER_LOCAL_NODE
-// Scheduling is a CPU budget, measured on a 20-core owner machine: with every task at once the run queue reached 3x the
-// cores and 5 s test timeouts failed. The Vitest suites use every core, so each runs alone; a browser lane averages
-// about two cores (58 CPU minutes over ~30 lane minutes); the remaining tasks fit beside the browser lanes.
 export const TASK_ORDER: FullTaskId[] = ['fast', 'slow', 'chromium-1', 'chromium-2', 'chromium-3', 'chromium-4', 'webkit', 'browser-sandbox', 'quality', 'build']
 export type TaskCost = number | 'exclusive'
 export function taskCost(task: FullTaskId, lanes: number): TaskCost {
@@ -39,36 +30,24 @@ export function taskCost(task: FullTaskId, lanes: number): TaskCost {
   if (task.startsWith('chromium-')) return 2 * lanes
   return task === 'build' ? 3 : 2
 }
-// A private /tmp hides the owner's own temporary files; TMPDIR keeps tmpdir() paths visible to the rootless daemon.
-// The owner's home is also hidden from candidate commands; `assertPrivateHome` covers the candidate's daemon too.
 export const candidateProperties = (ownerHome: string) => ['PrivateTmp=yes', `InaccessiblePaths=${ownerHome}`]
 export const CANDIDATE_TMPDIR = '/home/oa-candidate/tmp'
 const CANDIDATE_PUBLIC_ASSETS = '/home/oa-candidate/public-assets'
 const COMMAND_TIMEOUT_MS = 60 * 60_000
 export const NETWORK_ATTEMPTS = 3
-/** The isolation test's ACL fixture: `acl` installed once during preparation instead of by apt inside a timed task. */
 export const ACL_FIXTURE_IMAGE = 'oa-candidate-acl-fixture:ubuntu-26.04-065aa862'
 export function aclFixtureBuild(): string {
   const dockerfile = [`FROM ${TASK_FIXTURE_IMAGES[0].image}`,
     'RUN apt-get -o Acquire::Retries=3 update && DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=3 install -y --no-install-recommends acl && rm -rf /var/lib/apt/lists/*']
   return `printf '%s\\n' ${dockerfile.map(line => `'${line}'`).join(' ')} | docker build --quiet -t ${ACL_FIXTURE_IMAGE} -`
 }
-/**
- * The harness test cluster is disposable: without fsync, the immediate checkpoint that each CREATE/DROP DATABASE
- * waits for no longer stalls every database-level test for minutes under a CPU-bound run.
- */
 export const HARNESS_POSTGRES_ARGS = '-c fsync=off -c full_page_writes=off -c synchronous_commit=off'
 export const PREPARATION_RETRY_DELAY_MS = 5_000
-// Candidates migrate test schemas concurrently and serve E2E assets locally (#1779), so `fast` keeps Vitest's own
-// worker count and the CPU budget alone limits the browser tasks. For a candidate from before those changes use
-// `--browser-jobs 2 --test-workers 10`.
 export const DEFAULT_TEST_WORKERS = 0
 export const DEFAULT_BROWSER_JOBS = 6
-// Two lanes per chromium task let all four chromium tasks, webkit and the sandbox share a 20-core budget at once.
 export const DEFAULT_LANES = 2
 const policyRoot = resolve(import.meta.dirname, '../..')
 
-/** The digest-pinned image the trusted isolation smoke runs; the smoke is copied alone into /run and keeps its literal. */
 export function isolationSmokeImage(root = policyRoot): string {
   const match = /^const image = '([a-z0-9./-]+:[\w.-]+@sha256:[0-9a-f]{64})'$/m.exec(readFileSync(join(root, 'scripts/ci/candidate-isolation-smoke.ts'), 'utf8'))
   if (!match) throw new Error('The isolation smoke names no digest-pinned image')
@@ -79,25 +58,20 @@ const fileSha256 = (path: string) => sha256(readFileSync(path))
 const iso = (time: number) => new Date(time).toISOString()
 const readIfPresent = (path: string) => existsSync(path) ? readFileSync(path, 'utf8') : ''
 
-// Every browser task gets its own slice of the 20000–32767 test port range, so lanes of concurrent tasks never race
-// for the same port between allocation and bind.
 export const BROWSER_PORT_SLICES: Partial<Record<FullTaskId, string>> = Object.fromEntries(
   (['chromium-1', 'chromium-2', 'chromium-3', 'chromium-4', 'webkit', 'browser-sandbox'] as const).map((task, index) => [task, `${20000 + 2000 * index}-${21999 + 2000 * index}`]))
 
-/** Environment a browser task needs to share the machine with the other browser tasks of the same run. */
 export function browserEnvironment(task: FullTaskId, lanes: number): Record<string, string> {
   const range = BROWSER_PORT_SLICES[task]
   if (!range) return {}
   return { TEST_PORT_RANGE: range, ...(task.startsWith('chromium-') ? { VERIFY_PARALLEL_LANES: String(lanes) } : {}) }
 }
 
-/** The environment GitHub tasks receive besides the isolation defaults; only the pre production build is pre. */
 export function taskEnvironment(channel: LocalChannel, sha: string, task: FullTaskId, command: VerificationCommand): Record<string, string> {
   const hosted = channel === 'prerelease' && task === 'build' && command.command === 'pnpm' && command.args.join(' ') === 'run build:hosted-frontend'
   return { GAME_BUILD_ID: sha, VERIFICATION_CHANNEL: channel, RELEASE_CHANNEL: hosted ? 'prerelease' : 'stable' }
 }
 
-/** Runs `work` for every item with at most `jobs` at once, in the given order. */
 export async function pool<T, R>(items: readonly T[], jobs: number, work: (item: T) => Promise<R>): Promise<R[]> {
   if (!Number.isSafeInteger(jobs) || jobs < 1) throw new Error('jobs must be a positive integer')
   const results: R[] = new Array(items.length)
@@ -107,11 +81,6 @@ export async function pool<T, R>(items: readonly T[], jobs: number, work: (item:
   return results
 }
 
-/**
- * Runs `work` for every item in order within a CPU budget: an exclusive item waits until nothing runs and holds the
- * machine alone; others start as soon as their cost fits, smaller later items filling the remaining budget. An item
- * costlier than the whole budget still runs, alone.
- */
 export async function budgetPool<T>(items: readonly T[], budget: number, cost: (item: T) => TaskCost, work: (item: T) => Promise<void>, maxJobs = Infinity): Promise<void> {
   if (!Number.isSafeInteger(budget) || budget < 1) throw new Error('A CPU budget must be a positive integer')
   if (maxJobs !== Infinity && (!Number.isSafeInteger(maxJobs) || maxJobs < 1)) throw new Error('A job limit must be a positive integer')
@@ -137,7 +106,6 @@ export async function budgetPool<T>(items: readonly T[], budget: number, cost: (
   })
 }
 
-/** Limits how many of the wrapped calls run at once; waiting calls start in arrival order. */
 export function semaphore(limit: number): <R>(work: () => Promise<R>) => Promise<R> {
   if (!Number.isSafeInteger(limit) || limit < 1) throw new Error('A concurrency limit must be a positive integer')
   let active = 0
@@ -151,12 +119,7 @@ export function semaphore(limit: number): <R>(work: () => Promise<R>) => Promise
 
 export type CandidateIo = { stdin?: string; stdout?: string }
 export type Runner = {
-  /**
-   * Runs one command as the candidate in its task copy, logging to `<privateDirectory>/<phase>.log`. `io` streams
-   * standard input from, or standard output to, an owner file the candidate itself cannot open.
-   */
   candidate(execution: CandidateExecution, command: string, args: string[], phase: string, environment: Record<string, string>, properties: string[], timeline?: boolean, io?: CandidateIo): Promise<number>
-  /** Runs the root isolation script through sudo; output goes to `log`. */
   isolation(args: string[], log: string): void
   verifySources(source: string, work: string, sha: string): void
   collectDiagnostics(work: string, destination: string): void
@@ -170,11 +133,9 @@ export const nativeRunner: Runner = {
     const fd = exclusiveLog(join(execution.privateDirectory, `${phase}.log`))
     const input = io.stdin ? openSync(io.stdin, constants.O_RDONLY | constants.O_NOFOLLOW) : null
     const output = io.stdout ? exclusiveLog(io.stdout) : null
-    // Profiling keeps the arrival time of every output chunk: the dot reporter prints one character per finished test.
     const timelineFd = timeline ? exclusiveLog(join(execution.privateDirectory, `${phase}.timeline`)) : null
     return new Promise((done, reject) => {
       const child = spawn('/usr/bin/sudo', argv, { stdio: [input ?? 'ignore', output ?? 'pipe', 'pipe'] })
-      // Every log line starts with the seconds since the command began, so phases can be measured afterwards.
       const started = Date.now()
       let lineStart = true
       const record = (chunk: Buffer) => {
@@ -186,7 +147,6 @@ export const nativeRunner: Runner = {
         writeSync(fd, (lineStart ? text.slice(0, -1) : text).replaceAll('\n', `\n${stamp}`) + (lineStart ? '\n' : ''))
       }
       child.stdout?.on('data', record); child.stderr!.on('data', record)
-      // A unit outliving the GitHub job budget is stopped as a whole, like a cancelled runner.
       const timer = setTimeout(() => spawnSync('/usr/bin/sudo', ['-n', '/usr/bin/systemctl', 'stop', `oa-candidate-${phase}.service`]), COMMAND_TIMEOUT_MS)
       const finish = () => { clearTimeout(timer); for (const open of [fd, timelineFd, input, output]) if (open !== null) closeSync(open) }
       child.once('error', error => { finish(); reject(error) })
@@ -210,32 +170,18 @@ export type Inputs = {
   repository: string; repositoryId: number; tree: string; configuration: string; producerConfiguration: string
   commands: Record<FullTaskId, VerificationCommand[]>; ownerUid: number; node: { path: string; version: string; sha256: string }
   dockerVersion: string; policyFiles: Record<string, string>
-  /** Loopback ports for the shared test services; the owner's own local services may already hold the defaults. */
   servicePorts: { postgres: number; objects: number }
-  /** Extra attempts for a failed task, run alone after every wave, as GitHub reruns a failed task's job. */
   retries: number
-  /** Optional `VITEST_MAX_WORKERS`; unset keeps Vitest's one worker per CPU but one, which passes when `fast` runs alone. */
   testWorkers: number | null
-  /** Owner-private clean checkout of the public asset repository at the candidate's `public-assets.ref`. */
   publicAssets: string
-  /** Records per-chunk output timelines for timing analysis; a profiling run never writes a receipt. */
   profile: boolean
-  /** The owner's home directory, hidden from candidate commands. */
   ownerHome: string
-  /** `VERIFY_PARALLEL_LANES` for each chromium task: independent app instances and browsers inside one task. */
   lanes: number
-  /** Cores the scheduler may fill at once; see `taskCost`. */
   cpuBudget: number
-  /** Browser tasks running at once. */
   browserJobs: number
-  /** Owner-private image archives reused across runs; see `owner-local-image-cache.ts`. */
   imageCache: string
 }
 
-/**
- * The isolated run itself. Source copies are verified against the trusted checkout after every candidate process
- * is gone, and a receipt is written only when every canonical command succeeded and every copy is unchanged.
- */
 const pause = (ms: number) => new Promise<void>(done => setTimeout(done, ms))
 
 export async function runIsolated(inputs: Inputs, runner: Runner, now = Date.now, sleep = pause): Promise<{ receipt: string; evidence: string } | { failed: string[] }> {
@@ -247,14 +193,10 @@ export async function runIsolated(inputs: Inputs, runner: Runner, now = Date.now
     socket: `/run/user/${UID}/docker.sock`, node: inputs.node.path, privateDirectory: logs })
   const preparation: PhaseRecord[] = []
   const failed: string[] = []
-  // The pinned asset checkout validates build metadata offline and lets the E2E dev server serve card art locally,
-  // so concurrent browser tasks never hit the public asset host from one owner IP (it rate-limits with HTTP 429).
   const services = { LOCAL_POSTGRES_PORT: String(inputs.servicePorts.postgres), LOCAL_S3_PORT: String(inputs.servicePorts.objects), LOCAL_POSTGRES_ARGS: HARNESS_POSTGRES_ARGS, TMPDIR: CANDIDATE_TMPDIR,
     PUBLIC_ASSET_VALIDATION_DIR: CANDIDATE_PUBLIC_ASSETS, E2E_PUBLIC_ASSET_DIR: CANDIDATE_PUBLIC_ASSETS,
     ...(inputs.testWorkers ? { VITEST_MAX_WORKERS: String(inputs.testWorkers) } : {}) }
   const properties = candidateProperties(inputs.ownerHome)
-  // Preparation that downloads (packages, browsers, service images from Docker Hub) gets fresh attempts after a
-  // transient network failure; every attempt keeps its own log in the evidence.
   const prepare = async (task: string, command: string, args: string[], phase: string, attempts = 1) => {
     for (let attempt = 0; ; attempt++) {
       const name = attempt ? `${phase}-a${attempt}` : phase
@@ -281,22 +223,16 @@ export async function runIsolated(inputs: Inputs, runner: Runner, now = Date.now
     attempts.push({ ...record, attempt, passed: failure === null })
     return { record, failure }
   }
-  // An interrupted owner still tears the candidate down; a started identity is never left running.
   const interrupted = (signal: NodeJS.Signals) => {
     for (const step of [['stop', output, String(inputs.ownerUid), ...tasks], ['cleanup', output, String(inputs.ownerUid)]]) {
-      try { runner.isolation(step, join(output, `isolation-${step[0]}-${signal.toLowerCase()}.log`)) } catch { /* reported in its log */ }
+      try { runner.isolation(step, join(output, `isolation-${step[0]}-${signal.toLowerCase()}.log`)) } catch {}
     }
     process.exit(130)
   }
   process.once('SIGINT', interrupted); process.once('SIGTERM', interrupted)
   let teardown: { stop: string; cleanup: string } | undefined
   try {
-    // A partly failed start may already have created the identity, so teardown always follows it.
     runner.isolation(['start', policyRoot, output, String(inputs.ownerUid), inputs.publicAssets, ...tasks], join(output, 'isolation-start.log'))
-    // Every image the run starts comes first, from the owner's cache or the registry, through the trusted Docker CLI
-    // in the fresh daemon before any candidate code runs: the smoke's (it cannot rerun, since it leaves a named
-    // container for the teardown proof), the fixtures tasks start, and the pinned images the candidate's local
-    // services start. Registry pulls retry transient failures.
     const images = [...new Set([isolationSmokeImage(), ...TASK_FIXTURE_IMAGES.map(({ image }) => image), ...composeImages(readIfPresent(join(source, 'docker-compose.local.yml')))])]
     await prepareImages(images, { directory: inputs.imageCache, attempts: NETWORK_ATTEMPTS, retry: () => sleep(PREPARATION_RETRY_DELAY_MS),
       docker: async (phase, args, io) => {
@@ -307,11 +243,9 @@ export async function runIsolated(inputs: Inputs, runner: Runner, now = Date.now
       output: phase => readFileSync(join(logs, `${phase}.log`), 'utf8').replace(/^\[\+ *[\d.]+s\] /gm, '') })
     await prepare(tasks[0], inputs.node.path, ['/run/oa-ci-isolation/smoke.mts'], 'smoke')
     await prepare(tasks[0], pnpm, ['install', '--frozen-lockfile'], `install-${tasks[0]}`, NETWORK_ATTEMPTS)
-    // The first install fills the candidate's pnpm store; the other copies then link from it.
     await pool(tasks.slice(1), 3, task => prepare(task, pnpm, ['install', '--frozen-lockfile'], `install-${task}`, NETWORK_ATTEMPTS))
     await prepare(tasks[0], pnpm, ['exec', 'playwright', 'install', 'chromium', 'webkit', 'firefox'], 'browsers', NETWORK_ATTEMPTS)
     await prepare(tasks[0], '/bin/sh', ['-c', aclFixtureBuild()], 'acl-fixture-image', NETWORK_ATTEMPTS)
-    // One start of the shared test services before tasks run concurrently, so no two tasks race to create them.
     await prepare(tasks[0], inputs.node.path, ['scripts/local-services.mjs', '--test'], 'services', NETWORK_ATTEMPTS)
     const failures = new Map<FullTaskId, string>()
     const browsers = semaphore(inputs.browserJobs)
@@ -337,7 +271,7 @@ export async function runIsolated(inputs: Inputs, runner: Runner, now = Date.now
     try {
       for (const task of tasks) {
         try { runner.verifySources(source, execution(task).work, sha) } catch (error) { failed.push(`${task} source: ${error instanceof Error ? error.message : String(error)}`) }
-        try { mkdirSync(join(output, 'diagnostics', task), { recursive: true, mode: 0o700 }); runner.collectDiagnostics(execution(task).work, join(output, 'diagnostics', task)) } catch { /* diagnostics are best effort */ }
+        try { mkdirSync(join(output, 'diagnostics', task), { recursive: true, mode: 0o700 }); runner.collectDiagnostics(execution(task).work, join(output, 'diagnostics', task)) } catch {}
       }
     } finally {
       runner.isolation(['cleanup', output, String(inputs.ownerUid)], cleanup)
@@ -379,21 +313,15 @@ function option(args: string[], name: string, fallback?: string): string {
   if (value === undefined || value.startsWith('--')) throw new Error(`Missing ${name}`)
   return value
 }
-/**
- * The candidate UID and its rootless daemon run on the owner's machine; the owner's home must not be readable or
- * traversable by other users, as GitHub runner setup makes the runner home private.
- */
 export function assertPrivateHome(home: string, stat = statSync): void {
   const info = stat(home)
   if (!info.isDirectory() || (info.mode & 0o007) !== 0) throw new Error(`The owner home ${home} must not be accessible to other users; run chmod o-rwx ${home}`)
 }
 
-/** Paths a candidate tree must not contain: the recorder mounts shared test data there as root. */
 export function assertNoReservedCandidatePaths(entries: string): void {
   if (entries.trim()) throw new Error('The candidate tree contains data/, which the recorder reserves for shared test services')
 }
 
-/** A loopback port free right now; the kernel's ephemeral range stays clear of the 20000–32767 test ports. */
 function freePort(): Promise<number> {
   return new Promise((done, reject) => {
     const server = createServer()
@@ -401,10 +329,6 @@ function freePort(): Promise<number> {
     server.listen(0, '127.0.0.1', () => { const address = server.address(); server.close(() => typeof address === 'object' && address ? done(address.port) : reject(new Error('No free port'))) })
   })
 }
-/**
- * A clean public asset checkout at `version`, cached per SHA under the owner's state directory and fetched shallowly
- * from the public repository; the SHA alone identifies its content.
- */
 export function trustedPublicAssets(version: string): string {
   fullSha(version)
   const directory = join(process.env.HOME ?? '', '.local/state/open-agricola/owner-local-verification/public-assets', version)
@@ -421,19 +345,14 @@ export function trustedPublicAssets(version: string): string {
 const git = (args: string[], cwd = policyRoot) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
 
 export const OWNER_LOCAL_LOCK = '/tmp/oa-owner-local-verification.lock'
-/**
- * One candidate identity exists per machine, so owner-local runs (the recorder, the validator image build) never
- * overlap. Returns the release; the lock also goes when the process exits.
- */
 export function acquireOwnerLocalLock(lock = OWNER_LOCAL_LOCK): () => void {
   try { writeFileSync(lock, String(process.pid), { flag: 'wx', mode: 0o600 }) }
   catch { throw new Error(`Another owner-local verification holds ${lock}; remove it only after confirming no run is active`) }
-  const release = () => { try { if (readFileSync(lock, 'utf8') === String(process.pid)) rmSync(lock) } catch { /* already gone */ } }
+  const release = () => { try { if (readFileSync(lock, 'utf8') === String(process.pid)) rmSync(lock) } catch {} }
   process.once('exit', release)
   return release
 }
 
-/** The trusted shallow source checkout of `sha` under `output`, like the GitHub candidate checkout; copies come from it as root. */
 export function checkoutTrustedSource(output: string, sha: string): string {
   const source = join(output, 'source')
   git(['init', '--quiet', source], output)
@@ -484,7 +403,6 @@ export async function main(args: string[]): Promise<number> {
     ownerHome: homedir(), lanes, cpuBudget, imageCache: imageCacheDirectory() }
   const result = await runIsolated(inputs, nativeRunner)
   if ('failed' in result) { console.error(`Owner-local verification failed:\n- ${result.failed.join('\n- ')}\nLogs: ${join(output, 'logs')}`); return 1 }
-  // The publisher applies the same checks; failing here keeps an unusable receipt from being published.
   const selection = { repository: RELEASE_REPOSITORY, repositoryId: metadata.id, candidateSha: sha, producerSha }
   const written: unknown = JSON.parse(readFileSync(result.receipt, 'utf8'))
   if (channel === 'stable') rebindOwnerLocalReceipt(policyRoot, written, selection); else rebindPrereleaseOwnerLocalReceipt(policyRoot, written, selection)

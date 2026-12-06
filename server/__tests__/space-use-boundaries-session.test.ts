@@ -3,7 +3,6 @@ import { GameSession, type SessionResponse } from '../game/authoritative-session
 import { createWorkSession as createFixtureWorkSession } from './_helpers/session-fixtures'
 import { withManualReactionOrder } from './_helpers/trigger-select'
 
-// These scenarios choose every reaction order themselves (#2039: auto-resolve off).
 const createWorkSession = (options: Parameters<typeof createFixtureWorkSession>[0] = {}) =>
   createFixtureWorkSession(withManualReactionOrder(options))
 import { assertRejectedUnchanged, confirmNext, getChoiceOptions } from './_helpers/session-assertions'
@@ -341,7 +340,6 @@ describe('action-space use boundaries through GameSession', () => {
     expect(response.state.players[0]!.resources).toMatchObject({ wood: 1, clay: 1, stone: 1, food: 12 })
     expect(spaceProbeCounts(response)).toEqual([1, 1, 1])
     expect(response.state.players[0]!.cardStates?.[ruleCard]?.counters?.count).toBe(2)
-    // Trigger logs are coalesced per transaction; the two counter effects prove both executions.
     expect(triggerCount(response, ruleCard)).toBe(1)
     const internal = make()
     installSpaceProbes(internal, { selector: 'all' })
@@ -488,7 +486,6 @@ describe('action-space use boundaries through GameSession', () => {
     }))
     let response = session.takeAction(0, 'forest')
     expect(response.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'select-trigger' } })
-    // The other source is then the last mandatory one and runs without asking.
     response = choose(session, response, first)
     expect(triggerOrder(response, [SPACE_PROBES[2]!, second])).toEqual(first === second ? [second, SPACE_PROBES[2]] : [SPACE_PROBES[2], second])
     expect(spaceProbeCounts(response)).toEqual([1, 1, 1])

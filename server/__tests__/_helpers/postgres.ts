@@ -7,7 +7,6 @@ import { PostgresDatabase } from '../../database/postgres'
 import { migratePostgres } from '../../database/migrations'
 import { releaseAll } from './release-all'
 
-/** A private schema in an explicitly separate test database, never DATABASE_URL. */
 export function getTestDatabaseUrl(): string {
   const root = dirname(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' }).trim())
   const connectionString = process.env.TEST_DATABASE_URL
@@ -16,21 +15,10 @@ export function getTestDatabaseUrl(): string {
   return connectionString
 }
 
-/**
- * A maintenance connection for CREATE / DROP DATABASE. Both can wait for a cluster
- * checkpoint, and a cancelled DROP leaves an invalid database (cleared by
- * scripts/invalid-databases.mjs), so the connection disables statement timeouts,
- * including role and database defaults.
- */
 export function databaseMaintenance(connectionString = getTestDatabaseUrl()): PostgresDatabase {
   return new PostgresDatabase({ connectionString, max: 1, statement_timeout: 0 })
 }
 
-/**
- * Catalog state of one schema that a reset cannot restore: tables, columns, defaults, constraints, indexes,
- * triggers (including their enabled state), functions, types, views, policies and privileges. A test that changes
- * any of it leaves a schema that is dropped instead of reused.
- */
 const CATALOG_FINGERPRINT = `
   WITH ns AS (SELECT oid, nspacl FROM pg_namespace WHERE nspname = $1)
   SELECT md5(concat_ws('|',
@@ -66,14 +54,12 @@ const quoteIdent = (name: string) => `"${name.replaceAll('"', '""')}"`
 const tableHash = (schema: string, table: string) =>
   `SELECT md5(coalesce(string_agg(t::text, E'\\n' ORDER BY t::text), '')) AS hash FROM ${quoteIdent(schema)}.${quoteIdent(table)} t`
 
-/** The data of a freshly migrated schema that a reset restores; the same for every schema of one migration set. */
 type MigratedBaseline = {
   tables: string[]
   seeds: Array<{ table: string; hash: string; rows: string }>
   sequences: Array<{ name: string; start: string; last: string | null }>
 }
 
-/** Fingerprints contain object ids and schema-qualified names, so each schema is compared with its own. */
 const catalogFingerprint = async (admin: PostgresDatabase, schema: string) =>
   (await admin.query<{ fingerprint: string }>(CATALOG_FINGERPRINT, [schema])).rows[0].fingerprint
 
@@ -92,10 +78,6 @@ async function captureBaseline(admin: PostgresDatabase, schema: string): Promise
   return { tables, seeds, sequences }
 }
 
-/**
- * Returns a used schema to its freshly migrated state: truncates every table that gained rows, restores the rows
- * migrations seeded and every sequence position. Returns false when the catalog changed, so the schema is dropped.
- */
 async function resetToBaseline(
   admin: PostgresDatabase, schema: string, fingerprint: string, baseline: MigratedBaseline,
 ): Promise<boolean> {
@@ -116,7 +98,6 @@ async function resetToBaseline(
       .join(' UNION ALL '), plain)).rows.map(row => row.name)
     const dirty = [...filled, ...(await changedSeeds()).map(seed => seed.table)]
     if (dirty.length > 0) await admin.exec(`TRUNCATE ${dirty.map(q).join(', ')} CASCADE`)
-    // CASCADE may also have emptied a seeded table that references a truncated one.
     for (const seed of await changedSeeds()) {
       await admin.exec(`DELETE FROM ${q(seed.table)}`)
       await admin.query(`INSERT INTO ${q(seed.table)} OVERRIDING SYSTEM VALUE
@@ -132,18 +113,11 @@ async function resetToBaseline(
   })()
 }
 
-/**
- * Schema reuse for one test file. Creating and migrating a schema costs far more than resetting one, so a file that
- * enables reuse keeps its released schemas, resets them and hands them to the next test. Concurrent tests in a file
- * each get their own schema. Every schema is dropped when the file finishes.
- */
 type SchemaPool = { admin?: PostgresDatabase; idle: string[]; all: Set<string>; fingerprints: Map<string, string>; baseline?: MigratedBaseline }
 let schemaPool: SchemaPool | undefined
 
-/** Turns on schema reuse for the current test file; the returned function drops every schema the file created. */
 export function enableTestSchemaReuse(): () => Promise<void> {
   if (schemaPool) throw new Error('Test schema reuse is already enabled')
-  // Files that never open a database never connect.
   const pool: SchemaPool = { idle: [], all: new Set(), fingerprints: new Map() }
   schemaPool = pool
   return async () => {

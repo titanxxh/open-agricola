@@ -6,13 +6,11 @@ import { roomSeatOwners } from './room'
 
 type PreferenceRow = { userId: string; autoResolveIndependentReactions: boolean }
 
-/** Account defaults for seat settings (#2039); a game copies them into its seats when it starts. */
 export class GamePreferencesStore {
   private readonly db: Pick<PostgresDatabase, 'prepare'>
 
   constructor(db: Pick<PostgresDatabase, 'prepare'>) { this.db = db }
 
-  /** The account's stored defaults; none stored reads as the global defaults. */
   async read(userId: string): Promise<PlayerPreferences> {
     return (await this.readStored([userId])).get(userId) ?? { ...DEFAULT_PLAYER_PREFERENCES }
   }
@@ -26,7 +24,6 @@ export class GamePreferencesStore {
     return this.read(userId)
   }
 
-  /** Only accounts that stored a choice; the rest keep the global defaults. */
   async readStored(userIds: readonly string[]): Promise<Map<string, PlayerPreferences>> {
     if (userIds.length === 0) return new Map()
     const rows = await this.db.prepare(`SELECT user_id AS "userId",
@@ -36,11 +33,6 @@ export class GamePreferencesStore {
   }
 }
 
-/**
- * Copies each seat owner's stored defaults into the starting game, before its
- * first frame. A hotseat room plays every seat with its creator's defaults.
- * Seats without an account, or whose account stored nothing, keep the global defaults.
- */
 export const applySeatPreferenceDefaults = async (
   room: Pick<Room, 'session' | 'hotseat' | 'createdBy' | 'players' | 'seatOwners'>,
   store: GamePreferencesStore | undefined,

@@ -9,14 +9,12 @@ export const nonNegativeInteger = (value: unknown): number =>
     ? Math.max(0, Math.floor(value))
     : 0
 
-/** Query isolated inputs and detach results so neither caller can mutate authoritative storage. */
 export const collectCardRuleContributions = (player: PlayerState): CardRuleContributions[] => {
   const contributions: CardRuleContributions[] = []
   const sources = new Set([...(player.improvements ?? []), ...(player.minorPlayed ?? []), ...(player.occupationPlayed ?? [])])
   for (const cardId of sources) {
     const query = getCardEffect(cardId)?.getRuleContributions
     if (!query) continue
-    // JSON also accepts the read-only proxies used by listener purity guards.
     const contribution = query(JSON.parse(JSON.stringify(player)) as PlayerState)
     if (contribution) contributions.push(structuredClone(contribution))
   }
@@ -44,7 +42,6 @@ export const getCardScoringAnimalCount = (player: PlayerState, animal: AnimalKey
     (sum, contribution) => sum + nonNegativeInteger(contribution.scoringAnimals?.[animal]), 0,
   )
 
-/** Animals each played card holds for scoring only, keyed by the holding card. */
 export const getCardHeldAnimals = (player: PlayerState): { cardId: string; animals: Partial<Record<AnimalKey, number>> }[] => {
   const held: { cardId: string; animals: Partial<Record<AnimalKey, number>> }[] = []
   const sources = new Set([...(player.improvements ?? []), ...(player.minorPlayed ?? []), ...(player.occupationPlayed ?? [])])
@@ -61,7 +58,6 @@ export const getCardHeldAnimals = (player: PlayerState): { cardId: string; anima
   return held
 }
 
-/** Fences each played card holds as a free fallback for own fence builds, keyed by the holding card. */
 export const getCardFallbackFenceSupplies = (player: PlayerState): { cardId: string; counterKey: string; count: number }[] => {
   const supplies: { cardId: string; counterKey: string; count: number }[] = []
   const sources = new Set([...(player.improvements ?? []), ...(player.minorPlayed ?? []), ...(player.occupationPlayed ?? [])])
@@ -76,7 +72,6 @@ export const getCardFallbackFenceSupplies = (player: PlayerState): { cardId: str
   return supplies.sort((left, right) => left.cardId.localeCompare(right.cardId))
 }
 
-/** Ordinary farmyard fields take grain and vegetables, plus the goods a played card adds. */
 export const getOrdinaryFieldCrops = (player: PlayerState): FieldCrop[] => {
   const crops = new Set<FieldCrop>(['grain', 'vegetable'])
   for (const contribution of collectCardRuleContributions(player)) {

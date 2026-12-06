@@ -21,7 +21,6 @@ const cardImpl = {
           sumResourceMovedToPlayer(actionEvents ?? [], 'wood', player.id) < 1
         )
           return
-        // Setup creates every round space; only a revealed one is on the board.
         const targets = state.actionSpaces.filter(
           (s) =>
             s.id !== space.id &&

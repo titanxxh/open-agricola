@@ -23,23 +23,15 @@ const placeholderHands = (state: {
   }
 }
 
-/** Active interaction request kind, or undefined when not waiting. */
 const reqKind = (r: SessionResponse): string | undefined =>
   r.interaction.stateId === 'wait' ? r.interaction.request.kind : undefined
 
-/** Active interaction option values (choice prompts expose them as `options`). */
 const optValues = (r: SessionResponse): string[] =>
   r.interaction.stateId === 'wait' ? (r.interaction.request.options ?? []).map((o) => o.value) : []
 
 const optLabels = (r: SessionResponse): (string | undefined)[] =>
   r.interaction.stateId === 'wait' ? (r.interaction.request.options ?? []).map((o) => o.labelKey) : []
 
-/**
- * XOR branch value by position: branch 0 = use, branch 1 = forfeit. OA
- * addresses XOR branches by the underlying node id (e.g. 'seq-4'), not a stable
- * '0'/'1' index, and emits them in child (flow) order, so position is the stable
- * handle a test should use.
- */
 const branchValue = (r: SessionResponse, index: number): string => {
   const opts = r.interaction.stateId === 'wait' ? (r.interaction.request.options ?? []) : []
   const found = opts[index]
@@ -47,13 +39,6 @@ const branchValue = (r: SessionResponse, index: number): string => {
   return found.value
 }
 
-/**
- * Two-player rotation fixture. P0 holds A92 and is OUT of ordinary workers —
- * its only active worker is a parked Newborn occupying an action space (so
- * `workersAvailable === 0`). P1 is the current player with `p1Workers`
- * available. Drive: P1 places, confirm-next-player, the rotation lands on P0
- * who is owed an extra turn → the XOR is injected (rendered as a `choice`).
- */
 const setupRotation = (opts: {
   food?: number
   newborns?: number
@@ -142,7 +127,6 @@ const setupPlayedAfterGrowth = () => {
   return session
 }
 
-/** Real, placeable action spaces this round (excludes occupied + the test sink). */
 const placeableSpaces = (session: GameSession) =>
   session
     .getState()
@@ -154,7 +138,6 @@ const placeableSpaces = (session: GameSession) =>
     )
     .map((a) => a.id)
 
-/** Drive confirm-next-player prompts until the rotation stops on something else. */
 const drainConfirms = (session: GameSession, start: SessionResponse): SessionResponse => {
   let r = start
   let guard = 0
@@ -165,7 +148,6 @@ const drainConfirms = (session: GameSession, start: SessionResponse): SessionRes
   return r
 }
 
-/** P1 places its first worker, then confirm through the rotation to P0's offer. */
 const driveToP0ExtraTurn = (session: GameSession): SessionResponse => {
   const taken = session.takeAction(1, placeableSpaces(session)[0]!)
   expect(taken.ok).toBe(true)
@@ -205,10 +187,6 @@ describe('A92 AdoptiveParents — extra-turn (capability B)', () => {
     const r = driveToP0ExtraTurn(session)
     expect(session.getState().state.currentPlayerIndex).toBe(0)
     expect(reqKind(r)).toBe('choice')
-    // Two XOR branches in flow order: branch 0 = use (its first leaf is the food
-    // payment), branch 1 = forfeit (its leaf is the set-extra-data effect). OA
-    // labels a composite branch by its first leaf's action and addresses
-    // branches by node-id value, so tests select by position, not by '0'/'1'.
     expect(optValues(r)).toHaveLength(2)
     expect(optLabels(r)).toEqual(['actions.pay.name', 'actions.special-effect.name'])
   })
@@ -220,17 +198,13 @@ describe('A92 AdoptiveParents — extra-turn (capability B)', () => {
     const foodBefore = session.getState().state.players[0]!.resources.food
     expect(newbornCount(session.getState().state.players[0]!)).toBe(1)
 
-    // Choose "use": pay + promote → the promoted worker is offered a placement
-    // prompt (resolvable by space id; OA renders it as a 'choice' of spaces).
     const used = session.resolveChoice(0, branchValue(offer, 0))
     expect(used.ok).toBe(true)
     expect(['farm-select', 'choice']).toContain(reqKind(used))
     expect(used.state.players[0]!.resources.food).toBe(foodBefore - 1)
-    // Promoted: no longer a newborn, now an available worker awaiting placement.
     expect(newbornCount(used.state.players[0]!)).toBe(0)
     expect(workersAvailable(used.state, used.state.players[0]!)).toBe(1)
 
-    // Resolve the placement onto a real action space.
     const placed = session.resolveChoice(0, placeableSpaces(session)[0]!)
     expect(placed.ok).toBe(true)
     const after = session.getState()
@@ -271,14 +245,12 @@ describe('A92 AdoptiveParents — extra-turn (capability B)', () => {
     expect(reqKind(offer)).toBe('choice')
     const foodBefore = offer.state.players[0]!.resources.food
 
-    // Choose "forfeit" (branch 1).
     const forfeited = session.resolveChoice(0, branchValue(offer, 1))
     expect(forfeited.ok).toBe(true)
 
     const after = session.getState()
     expect(after.state.players[0]!.resources.food).toBe(foodBefore)
     expect(after.state.players[0]!.cardStates?.[A92]?.extraData?.forfeitedThisRound).toBe(true)
-    // Offspring still parked but no longer offered.
     expect(newbornCount(after.state.players[0]!)).toBe(1)
     expect(session.withCtx(() => hasPendingExtraTurn(after.state, after.state.players[0]!))).toBe(false)
   })
@@ -292,13 +264,11 @@ describe('A92 AdoptiveParents — extra-turn (capability B)', () => {
 
     const after = drainConfirms(session, forfeited)
     expect(session.withCtx(() => hasPendingExtraTurn(after.state, after.state.players[0]!))).toBe(false)
-    // No player owed a worker or extra turn → work phase completed, round advanced.
     expect(after.state.round).toBe(2)
   })
 
   it('A092 S4: no newborn or zero food exposes no usable Adoptive Parents branch', () => {
     const session = setupRotation({ newborns: 0, p1Workers: 1 })
-    // setupRotation forces ≥1 newborn; scrub P0 to a clean "no offspring" state.
     const st = session.getState().state
     const p0 = st.players[0]!
     for (const w of p0.workers) w.isNewborn = false
@@ -381,7 +351,6 @@ describe('A92 AdoptiveParents — extra-turn (capability B)', () => {
     expect(before.state.players[0]!.cardStates?.[A92]?.extraData?.forfeitedThisRound).toBe(true)
     expect(session.withCtx(() => hasPendingExtraTurn(before.state, before.state.players[0]!))).toBe(false)
 
-    // onRoundStart clears the flag; availability returns (offspring + food remain).
     const player = before.state.players[0]!
     player.cardStates![A92]!.extraData!.forfeitedThisRound = false
     expect(session.withCtx(() => hasPendingExtraTurn(before.state, player))).toBe(true)

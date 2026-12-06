@@ -82,7 +82,6 @@ for (const locale of ['en'] as const) {
     const { state } = await getJson(request, `${BACKEND_URL}/api/game/state`)
     state.phase = 'playing'
     state.currentPlayerIndex = 0
-    // House Redevelopment is revealed in rounds 5–7, so it is clickable by round 8.
     state.round = 8
     for (const player of state.players) {
       player.minorHand = ['__test_placeholder__']

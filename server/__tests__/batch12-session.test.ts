@@ -12,7 +12,6 @@ import type { ActionChoiceOption } from '../../shared/contract/types'
 import { confirmPlayerSwitch } from './_helpers/pending-confirms'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 
-// ===== A54 Credit session tests =====
 describe('A054_Credit session', () => {
   const setup = () => {
     const session = new GameSession(42)
@@ -23,7 +22,6 @@ describe('A054_Credit session', () => {
     state.round = 1
 
     const player = state.players[0]!
-    // Manually add card (devPlayCard fails for non-catalog cards)
     player.minorPlayed.push('A054_Credit')
     player.resources.food = 10
     session.loadState(state)
@@ -37,7 +35,6 @@ describe('A054_Credit session', () => {
   })
 })
 
-// ===== A96 Task Artisan session tests =====
 describe('A096_TaskArtisan session', () => {
   const setup = () => {
     const session = new GameSession(42)
@@ -46,7 +43,6 @@ describe('A096_TaskArtisan session', () => {
     state.players = state.players.slice(0, 2)
     state.currentPlayerIndex = 0
     state.round = 5
-    // Set round 5's action to western-quarry to test onRoundStart
     state.roundActionOrder[4] = 'western-quarry'
 
     const player = state.players[0]!
@@ -64,7 +60,6 @@ describe('A096_TaskArtisan session', () => {
   })
 })
 
-// ===== B16 Mining Hammer session tests =====
 describe('B016_MiningHammer session', () => {
   const setup = () => {
     const session = new GameSession(42)
@@ -194,7 +189,6 @@ describe('B016_MiningHammer session', () => {
   })
 })
 
-// ===== A129 Swagman session tests =====
 describe('A129_Swagman session', () => {
   const setup = () => {
     const session = new GameSession(42)
@@ -212,8 +206,6 @@ describe('A129_Swagman session', () => {
     return session
   }
 
-  // Walk through the pending choices, accepting (or skipping) the Swagman jump prompt
-  // as `accept` controls. Once past the swagman seq, skip any remaining optional choices.
   const driveSwagman = (
     session: ReturnType<typeof setup>,
     initialResp: ReturnType<ReturnType<typeof setup>['takeAction']>,
@@ -224,9 +216,6 @@ describe('A129_Swagman session', () => {
     let swagmanActivated = false
     while (resp.interaction.stateId === 'wait' && safety > 0) {
       const req = resp.interaction.request
-      // Handle select-trigger prompt (PARALLEL wrapper for card listeners).
-      // Default mandatory=true means PASS may not be offered; we always
-      // activate Swagman's flow and let its inner optional decide accept/skip.
       if (req.kind === 'select-trigger') {
         const swagmanOpt = req.options.find((o) => o.sourceCard === 'A129_Swagman')
         const passOpt = req.options.find((o) => o.value === '__pass__')
@@ -236,7 +225,6 @@ describe('A129_Swagman session', () => {
         } else if (passOpt) {
           resp = session.resolveChoice(0, '__pass__')
         } else {
-          // Pick first available (other mandatory trigger).
           resp = session.resolveChoice(0, req.options[0]!.value)
         }
         safety--
@@ -244,9 +232,6 @@ describe('A129_Swagman session', () => {
       }
       const opts = resp.interaction.request.options ?? []
       const skipOpt = opts.find((o: ActionChoiceOption) => o.value === '__skip__')
-      // Swagman's inner optional jump choice is recognised by sourceCard.
-      // The single-option mandatory select-trigger may have been auto-resolved
-      // by the session, so we may land here without seeing select-trigger.
       const swagmanJumpOpt = opts.find(
         (o: ActionChoiceOption) => o.sourceCard === 'A129_Swagman' && o.value !== '__skip__',
       )
@@ -296,7 +281,6 @@ describe('A129_Swagman session', () => {
       if (skipOpt) {
         resp = session.resolveChoice(0, '__skip__')
       } else if (opts.length > 0) {
-        // unrecognized mandatory choice (e.g. construct/stables OR) — pick first
         resp = session.resolveChoice(0, opts[0]!.value)
       } else {
         break
@@ -350,7 +334,6 @@ describe('A129_Swagman session', () => {
   })
 })
 
-// ===== A82 Work Certificate session tests =====
 describe('A082_WorkCertificate session', () => {
   const setup = () => {
     const session = new GameSession(42)
@@ -365,7 +348,6 @@ describe('A082_WorkCertificate session', () => {
     player.occupationPlayed = ['occ1', 'occ2', 'occ3']
     player.resources.food = 10
 
-    // Make sure some accumulation spaces have lots of resources
     for (const space of state.actionSpaces) {
       if (space.gainPerRound.wood && space.gainPerRound.wood > 0) {
         space.resources.wood = 5
@@ -381,16 +363,13 @@ describe('A082_WorkCertificate session', () => {
 
   it('accumulation spaces with 4+ building resources trigger choice', () => {
     const session = setup()
-    // Use day-laborer to trigger the after-place-farmer listener
     let resp = session.takeAction(0, 'day-laborer')
     expect(resp.ok).toBe(true)
-    // The Work Certificate listener should fire and offer xor choices
     let foundChoice = false
     let safety = 15
     while (resp.interaction.stateId === 'wait' && safety > 0) {
       const req = resp.interaction.request
       if (req.kind === 'select-trigger') {
-        // Activate A82 listener via select-trigger
         const a82Opt = req.options.find((o) => o.sourceCard === 'A082_WorkCertificate')
         resp = session.resolveChoice(0, a82Opt ? a82Opt.value : '__pass__')
         safety--
@@ -409,7 +388,6 @@ describe('A082_WorkCertificate session', () => {
       }
       break
     }
-    // With accumulation spaces at 5+ resources, should have triggered
     expect(foundChoice).toBe(true)
   })
 
@@ -419,7 +397,6 @@ describe('A082_WorkCertificate session', () => {
     const woodBefore = s.players[0]!.resources.wood
     let resp = session.takeAction(0, 'day-laborer')
     expect(resp.ok).toBe(true)
-    // Find and accept a wood option (drive through select-trigger first if needed)
     let safety = 15
     while (resp.interaction.stateId === 'wait' && safety > 0) {
       const req = resp.interaction.request
@@ -447,12 +424,10 @@ describe('A082_WorkCertificate session', () => {
       }
       break
     }
-    // Walk remaining
     while (resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'confirm-player-switch') {
       resp = confirmPlayerSwitch(session)
     }
     const after = session.getState().state
-    // Should have gained at least 1 building resource
     const totalGained = (after.players[0]!.resources.wood - woodBefore) +
                         (after.players[0]!.resources.clay - s.players[0]!.resources.clay) +
                         (after.players[0]!.resources.reed - s.players[0]!.resources.reed) +
@@ -464,7 +439,6 @@ describe('A082_WorkCertificate session', () => {
     const session = setup()
     const s = session.getState().state
 
-    // Pre-record total building resources across all 4+ accumulation spaces.
     const totalBuildingBefore = s.actionSpaces.reduce((sum, sp) => {
       return sum +
         (sp.resources.wood ?? 0) +
@@ -532,9 +506,6 @@ describe('A082_WorkCertificate session', () => {
 
     const playerGained = playerBuildingAfter - playerBuildingBefore
     expect(playerGained).toBeGreaterThanOrEqual(1)
-    // The reference parity: source space must be decremented by at least the amount the player gained
-    // from the A82 take. Day-laborer itself doesn't gain building resources, so the only
-    // way the action-space total can drop is via collect partial-take.
     expect(totalBuildingBefore - totalBuildingAfter).toBeGreaterThanOrEqual(playerGained)
   })
 })

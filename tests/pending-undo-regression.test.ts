@@ -316,7 +316,6 @@ describe('pending choice types + undo regression', () => {
       if (resp.interaction.stateId !== 'wait') return
 
       expect(resp.interaction.request.farm.farmType).toBe('plow')
-      // bake-bread is NOT an anytime action — only exchange-type actions are
       expect(resp.interaction.anytimeActions.some((action) => action.id === 'bake-bread')).toBe(false)
     })
 

@@ -19,7 +19,6 @@ interface Props {
   playerNames?: Readonly<Record<string, string>>
   players?: readonly Pick<PlayerState, 'id' | 'color'>[]
   currentRound: number
-  /** Cap entries (newest first) to keep the panel snappy. Default: 80. */
   limit?: number
   timelineBuckets?: ActionLogTimelineBucket[]
   hideReplayControls?: boolean
@@ -40,11 +39,6 @@ type RoundBucket = {
   entries: GameState['log']
 }
 
-/**
- * Game log is `unshift`-ed (newest first). We walk it in that order; entries
- * that appear before a `log.enterRound{round=N}` boundary belong to round N,
- * and we step the running round down past it.
- */
 const groupByRound = (log: GameState['log'], currentRound: number): RoundBucket[] => {
   const buckets: RoundBucket[] = []
   let bucket: GameState['log'] = []

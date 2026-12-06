@@ -243,7 +243,6 @@ describe('LocalGameTransport', () => {
       workerFactory: () => new FakeWorker(() => false, { loaded }),
     })
     const started = transport.start()
-    // The download outlasts the 20 ms startup deadline without failing start().
     await new Promise(resolve => setTimeout(resolve, 60))
     finishDownload()
     const initial = await started
@@ -270,14 +269,13 @@ describe('LocalGameTransport', () => {
     await transport.start()
 
     swallow = true
-    const first = transport.takeAction(0, 'meeting-place') // swallowed → stays in flight
+    const first = transport.takeAction(0, 'meeting-place')
     const firstSettled = first.catch(() => 'rejected')
     await expect(transport.takeAction(0, 'grove')).rejects.toMatchObject({ message: expect.stringMatching(/in flight/) })
 
-    // getState is a read and must not be blocked by the in-flight guard.
     await expect(transport.getState()).resolves.toBeTruthy()
 
-    transport.destroy() // rejects the still-pending first command
+    transport.destroy()
     await expect(firstSettled).resolves.toBe('rejected')
   })
 
@@ -287,14 +285,13 @@ describe('LocalGameTransport', () => {
       workerFactory: () => { const w = new FakeWorker(); workers.push(w); return w },
     })
 
-    // A schema mismatch makes restore reject after the worker was already spawned.
     await expect(transport.startFromPersisted({
       schemaVersion: 999,
       config: CONFIG,
       serializedState: {} as never,
     })).rejects.toMatchObject({ message: expect.stringMatching(/schema/) })
 
-    await transport.start() // fallback
+    await transport.start()
     expect(workers).toHaveLength(2)
     expect(workers[0]?.terminated, 'the failed-restore worker must be terminated').toBe(true)
     transport.destroy()

@@ -6,8 +6,6 @@ import { actionFrameRow, type ActionFrameBand } from './actionFrameRows'
 import { ScanText } from './ScanText'
 import { ScanCategory, ScanPortrait } from './ScanFrame'
 
-// The panel closes above the art: the title band gains the vine turns of Crop Circles, a little shorter, the
-// linen gains or loses rows between seams where the side posts repeat, and the bottom border and posts end there.
 const closedPanel = (top: number, knot: number, middle: readonly ActionFrameBand[], bottom: number): readonly ActionFrameBand[] => [
   [0, 122, top, top + 122],
   [86, 122, top + 122, top + 157],
@@ -18,13 +16,11 @@ const closedPanel = (top: number, knot: number, middle: readonly ActionFrameBand
 
 type Panel = { bands: readonly ActionFrameBand[]; artTop: number }
 
-/** Where the X prints close the panel, and the face row (css px) their art starts at. */
 const PANEL: Panel = {
   bands: closedPanel(0, 182.25, [[122, 311.25, 182.25, 371.5], [453, 740, 371.5, 658.5]], 658.5),
   artTop: 244,
 }
 
-/** The Forest prints close it at their own heights. */
 const PANELS: Record<string, Panel> = {
   FE17_LandOfMilkAndHoney: {
     bands: closedPanel(0, 182.25, [[122, 202, 182.25, 263.07], [347, 740, 263.07, 660.1]], 660.1),
@@ -42,8 +38,6 @@ const PANELS: Record<string, Panel> = {
   },
 }
 
-// The forest prints lay the forest parchment's lower plate, a little flatter, into the panel and print the
-// title band paler; each goes through its outline drawn on the official frame's own pixels.
 const FOREST_PANEL = { left: 28, right: 604, top: 140, bottom: 758, source: '10 206 215 158' }
 const FOREST_TONE = {
   paper: [[1, 0.0078], [0.7, 0.2898], [0.89, 0.0957]],

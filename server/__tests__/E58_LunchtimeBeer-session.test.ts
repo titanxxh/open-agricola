@@ -145,9 +145,7 @@ describe('E058_LunchtimeBeer harvest-phase skip integration', () => {
     const p2 = state.players[1]!
 
     p1.minorPlayed.push(CARD_ID)
-    // Player 1 has reapable grain on a field — only counted if reap fires.
     p1.fields = [{ row: 0, col: 0, stacks: [{ kind: 'grain', remaining: 2 }] }]
-    // Player 1 has 2 sheep in pasture so breeding would normally yield +1.
     p1.pastures = [
       {
         id: 'p1-pasture',
@@ -159,32 +157,23 @@ describe('E058_LunchtimeBeer harvest-phase skip integration', () => {
       },
     ]
     p1.resources.sheep = 2
-    p1.resources.food = 5 // enough to feed family without begging
-    // Player 2: no fields / no animals — irrelevant baseline.
+    p1.resources.food = 5
     p2.resources.food = 5
     session.loadState(state)
 
     let resp = session.performRoundEnd()
-    // First we should see an optional SEQ choice from E58 onStartHarvest.
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
-    // Accept (non-__skip__) — there should be exactly one accept option.
     const accept = resp.interaction.request.options!.find((o) => o.value !== '__skip__')!
     resp = session.resolveChoice(0, accept.value)
 
-    // Drain remaining feed/reorg prompts to finish the harvest cycle.
     resp = drainHarvest(session)
 
     const finalP1 = resp.state.players[0]!
     expect(finalP1.cardStates?.[CARD_ID]?.extraData?.passFieldAndBreedRound).toBe(4)
-    // +1 food from accept (food was 5, then -2 feed × 1 family = 3, +1 from E58 = 4).
-    // We assert the flag pathway (resource math depends on family-size internals).
     expect(finalP1.resources.food).toBeGreaterThanOrEqual(4)
-    // Field stack untouched (reap skipped).
     expect(finalP1.fields[0]!.stacks[0]!.remaining).toBe(2)
-    // Sheep count unchanged (breeding skipped).
     expect(finalP1.resources.sheep).toBe(2)
-    // pasture animalCount also unchanged.
     expect(finalP1.pastures[0]!.animalCount).toBe(2)
   })
 
@@ -207,7 +196,6 @@ describe('E058_LunchtimeBeer harvest-phase skip integration', () => {
 
     const finalP1 = resp.state.players[0]!
     expect(finalP1.cardStates?.[CARD_ID]?.extraData?.passFieldAndBreedRound).toBeUndefined()
-    // Reap fired — grain stack decremented.
     expect(finalP1.fields[0]!.stacks[0]!.remaining).toBe(1)
     expect(finalP1.resources.grain).toBeGreaterThanOrEqual(1)
   })
@@ -215,7 +203,6 @@ describe('E058_LunchtimeBeer harvest-phase skip integration', () => {
   it('player without E58: no SEQ prompt, harvest runs normally', () => {
     const { session, state } = setupHarvestRound(4)
     const p1 = state.players[0]!
-    // Do NOT push E58 into minorPlayed.
     p1.fields = [{ row: 0, col: 0, stacks: [{ kind: 'grain', remaining: 1 }] }]
     p1.resources.food = 5
     state.players[1]!.resources.food = 5
@@ -223,8 +210,6 @@ describe('E058_LunchtimeBeer harvest-phase skip integration', () => {
 
     const resp = drainHarvest(session)
     expect(resp.state.players[0]!.cardStates?.[CARD_ID]?.extraData?.passFieldAndBreedRound).toBeUndefined()
-    // Reap fired — grain went up by 1 (and stack of 1 was fully consumed, so
-    // the stack may be empty or removed by reap).
     expect(resp.state.players[0]!.resources.grain).toBeGreaterThanOrEqual(1)
   })
 
@@ -232,8 +217,6 @@ describe('E058_LunchtimeBeer harvest-phase skip integration', () => {
     const { session, state } = setupHarvestRound(7)
     const p1 = state.players[0]!
     p1.minorPlayed.push(CARD_ID)
-    // Pre-set a stale flag from round 4 — should NOT cause round-7 skip
-    // because hasPassFieldAndBreed compares against state.round.
     p1.cardStates = {
       [CARD_ID]: { extraData: { passFieldAndBreedRound: 4 } },
     }
@@ -245,7 +228,6 @@ describe('E058_LunchtimeBeer harvest-phase skip integration', () => {
     let resp = session.performRoundEnd()
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
-    // Decline — confirm reap still fires (no stale-flag skip).
     const skip = resp.interaction.request.options!.find((o) => o.value === '__skip__')!
     resp = session.resolveChoice(0, skip.value)
     resp = drainHarvest(session)
@@ -265,16 +247,13 @@ describe('E058_LunchtimeBeer harvest-phase skip integration', () => {
     session.loadState(state)
 
     let resp = session.performRoundEnd()
-    // E58 prompt for P1 first (start player).
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
     const accept = resp.interaction.request.options!.find((o) => o.value !== '__skip__')!
     resp = session.resolveChoice(0, accept.value)
     resp = drainHarvest(session)
 
-    // P1 reap skipped (grain stack still present at 1).
     expect(resp.state.players[0]!.fields[0]!.stacks[0]!.remaining).toBe(1)
-    // P2 reap fired — gained at least 1 grain.
     expect(resp.state.players[1]!.resources.grain).toBeGreaterThanOrEqual(1)
   })
 })

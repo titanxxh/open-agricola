@@ -57,7 +57,6 @@ const sourcePaths = [...contract.matchAll(/`((?:shared|scripts|server|client)\/[
 const headingSlugs = (path: string) => readFileSync(path, 'utf8').split('\n').filter(line => /^#{1,6} /.test(line))
   .map(line => line.replace(/^#+ /, '').toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, '').replace(/ /g, '-'))
 const knownCardIds = new Set([...cardIds, ...classicCardDefinitions.map(card => card.id)])
-// A card ID followed by `-` is a test file name such as `A42_ForestLakeHut-session.test.ts`.
 const namedCards = (text: string) => text.match(/\b(?:[A-Z]{1,4}\d{2,3}|CUSTOM)_[A-Z][A-Za-z]+\b(?!-)/g) ?? []
 const headings = (text: string) => text.split('\n').filter(line => /^#{2,6} /.test(line)).map(line => line.match(/^#+/)![0])
 
@@ -92,7 +91,6 @@ describe('Card contract', () => {
   })
 
   it('is what the card review rules point at, by rule names that exist', () => {
-    // Codex's GitHub review looks for this exact heading in AGENTS.md.
     const agents = readFileSync(REVIEW_RULES, 'utf8')
     const start = agents.indexOf('\n## Code Review Rules\n')
     expect(start).toBeGreaterThan(0)

@@ -144,7 +144,6 @@ const readBody = (req: IncomingMessage): Promise<string> =>
     req.on('end', () => resolve(data))
   })
 
-/** Parse JSON body, return null on failure. */
 const parseBody = async <T = Record<string, unknown>>(req: IncomingMessage): Promise<T | null> => {
   try {
     const raw = await readBody(req)
@@ -181,10 +180,7 @@ async function requireAdmin(req: IncomingMessage, res: ServerResponse): Promise<
   return user
 }
 
-// Initialize shared schema before accepting requests.
 await initializeDatabase()
-// Release-window takeover (#642): merged workshop cards now present in the
-// built-in registry switch to the built-in definition.
 {
   const graduated = (await reconcilePendingMerges(getDb()))
   if (graduated > 0) console.log(`[workshop] ${graduated} pending merge(s) graduated`)
@@ -196,7 +192,6 @@ if (process.env.NODE_ENV !== 'test') {
   await applyReplayRemovalLedger(getDb(), { resources: getResources() })
 }
 
-// Wire up room persistence adapter before creating the WS server
 const directory = new RoomDirectory(getDb())
 const invalidations = new InvalidationStore(getDb())
 const persistence = new PostgresRoomPersistence(getDb(), directory)
@@ -281,7 +276,6 @@ const createCompletedReplayFixture = async (defaultNames: boolean, replay: Repla
   const encoded = frames.map((frame, stepNo) => {
     const step = encodeReplayFrame({
       frame,
-      // A new checkpoint keeps step 2 intact when step 1 is damaged.
       previousFrame: replay === 'damaged' && stepNo === 2 ? null : frames[stepNo - 1] ?? null,
       stepNo,
       previousCheckpointStepNo: checkpointStepNo,
@@ -377,7 +371,6 @@ const createCompletedReplayFixture = async (defaultNames: boolean, replay: Repla
   }
 }
 
-/** Another caller may already be running this job, or another one. */
 const waitForReplayPackage = async (roomId: string): Promise<void> => {
   for (let attempt = 0; attempt < 600; attempt += 1) {
     await replayPackages.runDue()
@@ -433,7 +426,6 @@ const invalidationTimer = setInterval(() => {
   void tasks.run(processInvalidations).catch(error => console.error('[invalidation] cleanup pending', error))
 }, 1000)
 
-// Periodically clean expired sessions and replay evidence (every hour)
 const sessionCleanupTimer = setInterval(() => {
   void tasks.run(async () => {
     await cleanExpiredSessions()
@@ -508,7 +500,6 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     return
   }
 
-  // CORS preflight
   if (req.method === 'OPTIONS') {
     res.writeHead(204, serverCorsHeaders())
     res.end()
@@ -544,7 +535,6 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
   if (await handleGamePreferences(req, res)) return
   if (await handleOperations(req, res)) return
 
-  // ── Health ─────────────────────────────────────────────
   if (req.method === 'GET' && req.url === '/api/health') {
     if (bugReportsEnabled() && !isBugReportRuntimeReady(bugReportRuntime)) {
       sendJson(res, 503, { ok: false, error: 'bug report delivery is unavailable' })
@@ -593,7 +583,6 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     if ((await handleGameContextRoute(req, res, gameContextStore, requestUser))) return
   }
 
-  // ── Auth routes ────────────────────────────────────────
   if (req.url?.startsWith('/api/auth/oauth/')) {
     const url = new URL(req.url, `http://${req.headers.host ?? 'localhost'}`)
     if ((req.method === 'GET' || req.method === 'POST') && url.pathname.endsWith('/start')) {
@@ -921,9 +910,6 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     return
   }
 
-  // Admin kill switch (#641): force a card offline, void its approval and
-  // terminate every running game that embeds it. Games end without scores,
-  // game_results or a completed replay (their recording rows are removed).
   if (req.method === 'POST' && req.url?.startsWith('/api/admin/cards/') && req.url.endsWith('/takedown')) {
     const adminUser = (await requireAdmin(req, res))
     if (!adminUser) return
@@ -1044,7 +1030,6 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     }
   }
 
-  // ── Lobby routes ───────────────────────────────────────
   if (req.method === 'GET' && req.url?.split('?')[0] === '/api/lobby/players') {
     res.setHeader('Cache-Control', 'no-store')
     if (!requestUser) { sendJson(res, 401, { ok: false, code: 'login_required' }); return }
@@ -1073,7 +1058,6 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     return
   }
 
-  // Dissolve a room (HTTP, for lobby use)
   if (req.method === 'POST' && req.url?.startsWith('/api/rooms/') && req.url.endsWith('/dissolve')) {
     const token = (await getAuthToken(req))
     const user = (await validateSession(token))
@@ -1085,7 +1069,6 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     return
   }
 
-  // Rooms the current user has participated in (shared PostgreSQL)
   if (req.method === 'GET' && req.url === '/api/lobby/ended-games') {
     const user = await validateSession(await getAuthToken(req))
     if (!user) { sendJson(res, 401, { ok: false, error: 'Not authenticated' }); return }
@@ -1114,7 +1097,6 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     return
   }
 
-  // Private object storage remains behind product routes and shared barriers.
   if (req.method === 'GET' && req.url?.startsWith('/card-art/')) {
     const pathname = new URL(req.url, 'http://localhost').pathname
     if (!/^\/card-art\/[A-Za-z0-9._-]+$/.test(pathname)) { sendJson(res, 404, { error: 'Not found' }); return }
@@ -1140,7 +1122,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
       chunks.push(Buffer.from(chunk))
     }
     let dataUrl = ''
-    try { dataUrl = JSON.parse(Buffer.concat(chunks).toString('utf8')).dataUrl ?? '' } catch { /* invalid input */ }
+    try { dataUrl = JSON.parse(Buffer.concat(chunks).toString('utf8')).dataUrl ?? '' } catch {}
     const match = typeof dataUrl === 'string' && /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(dataUrl)
     if (!match) { sendJson(res, 400, { ok: false, error: 'Invalid data URL' }); return }
     const [, mime, b64] = match
@@ -1157,7 +1139,6 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     return
   }
 
-  // ── Workshop routes ────────────────────────────────────
   if (
     req.url === '/api/github/webhook'
     || req.url?.startsWith('/api/workshop/')
@@ -1167,7 +1148,6 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     if (handled) return
   }
 
-  // ── Game routes (existing) ─────────────────────────────
   if (req.url?.startsWith('/api/game/')) {
     const handled = await handleGameRoute(req, res)
     if (handled) return

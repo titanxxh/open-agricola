@@ -1,7 +1,6 @@
 import { decodeReplayFrame, type JsonValue } from '../server/game/replay-codec'
 export type ReplayHeaderRow = { room_id: string; lifecycle: string; replay_status: string | null; status: string; latest_step_no: number; schema_version: number; viewer_build_id: string; missing_prefix: number; custom_cards_json: string }
 export type ReplayStepRow = { room_id: string; step_no: number; checkpoint_step_no: number; payload_kind: 'checkpoint' | 'delta'; payload_gzip: Buffer; frame_hash: string; intent_json: string }
-/** Expired games and archives past retention (ADR 0053) keep only Bug Report evidence segments, which may have gaps. */
 export const isEvidenceFragment = (header: Pick<ReplayHeaderRow, 'lifecycle' | 'replay_status'>): boolean =>
   header.lifecycle === 'expired' || header.replay_status === 'expired'
 
@@ -36,8 +35,6 @@ export const validateReplay = (
       throw new Error(`replay step metadata invalid at ${header.room_id} step ${row.step_no}`)
     }
     try {
-      // Each frame is read once and replaced by its successor, so the delta may
-      // update it in place instead of cloning the whole frame for every step.
       previousFrame = decodeReplayFrame(previousFrame, {
         payloadKind: row.payload_kind,
         payloadGzip: row.payload_gzip,

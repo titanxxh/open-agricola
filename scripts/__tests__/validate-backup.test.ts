@@ -1,6 +1,5 @@
 import { vi, afterEach, expect, it } from 'vitest'
 
-// Native database/S3 and child-process operations also run under full-suite load.
 vi.setConfig({ testTimeout: 30000, hookTimeout: 30000 })
 import { storageFixture } from './_helpers/storage-fixture'
 import { backupMetadata, runBackupValidation, validateBackupDatabase } from '../validate-backup'

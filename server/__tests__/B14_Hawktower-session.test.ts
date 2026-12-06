@@ -13,7 +13,7 @@ import * as audit18Future from './_helpers/audit/ae-negative-18-future'
 const CARD_ID = 'B014_Hawktower'
 
 const setup = (houseType: 'wood' | 'clay' | 'stone') => {
-  const session = new GameSession(/* seed */ 1)
+  const session = new GameSession(1)
   const state = session.getState().state
   state.players = state.players.slice(0, 2)
   state.currentPlayerIndex = 0
@@ -92,10 +92,6 @@ describe('B14 Hawktower — session', () => {
   })
 
   it('round 12 round-start via real round-advance path: stone-room is built (no execute call)', () => {
-    // Real round-start consumption: applyFutureMeeples is called from
-    // shared/session/session-core.ts at every round transition. This test
-    // simulates that path directly (without invoking futureMeeplesAction.execute),
-    // proving the consumption is anchored on the correct entry point.
     const session = setup('stone')
     const state = session.getState().state
     const player = state.players[0]!
@@ -104,7 +100,6 @@ describe('B14 Hawktower — session', () => {
     session.withCtx(() => effect!.onBuy!(state, player))
     resolveFutureMeepleRequests(state)
 
-    // Pre-12 rounds: applyFutureMeeples must NOT consume the entry.
     const beforeRooms = player.rooms
     for (let r = 2; r <= 11; r += 1) {
       state.round = r
@@ -117,7 +112,6 @@ describe('B14 Hawktower — session', () => {
       ),
     ).toBe(true)
 
-    // Round 12 round-start: entry is consumed and room is placed.
     state.round = 12
     applyFutureMeeples(state)
 

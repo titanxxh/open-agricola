@@ -24,7 +24,6 @@ const listener: CardListenerRegistration = {
     const currentRound = context.state.round
     const triggerRevealRound = TRIGGER_ROUND_MAP[currentRound] ?? -1
     if (triggerRevealRound < 0) return
-    // Find the space that was revealed in the trigger round
     const triggerSpaceId = context.state.roundActionOrder[triggerRevealRound - 1]
     if (!triggerSpaceId) return
     if (context.space?.id !== triggerSpaceId) return

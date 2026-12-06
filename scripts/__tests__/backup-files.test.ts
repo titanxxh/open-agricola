@@ -50,7 +50,6 @@ it('expires restore bytes by the sealed capture clock while preserving fresh ret
     writeFileSync(`${path}.retention.json`, JSON.stringify({ formatVersion: 1, operationId: id,
       dataGeneration: 'bb4d6c82-676f-4dcc-a570-52377b3b32f5', targetFingerprint: owner,
       archiveSha256: 'b'.repeat(64), createdAt: capturedAt.toISOString() }))
-    // Native restore creates and deletes temporary files, refreshing directory mtime.
     writeFileSync(join(path, 'restore-temporary.list'), 'temporary')
     rmSync(join(path, 'restore-temporary.list'))
     return path

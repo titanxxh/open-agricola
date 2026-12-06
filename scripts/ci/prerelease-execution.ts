@@ -8,9 +8,6 @@ import { prereleaseCandidateRef } from './prerelease-format.ts'
 import { github } from './release-github.ts'
 import { chromiumLaneEnvironment, fastWorkerEnvironment, fullSha, selectedTasks } from './verification-tasks.ts'
 
-// Execution of a prerelease candidate: the dispatch of the trusted main workflow, the task runner with prerelease
-// build identity and no formal token, and the trusted producer check around it.
-
 const object = (value: unknown): Record<string, unknown> => {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new Error('Expected prerelease metadata object')
   return Object.fromEntries(Object.entries(value))

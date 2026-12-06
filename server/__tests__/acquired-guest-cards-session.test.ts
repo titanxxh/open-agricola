@@ -188,7 +188,6 @@ describe('Speculoos Bakery', () => {
       response = session.resolveChoice(0, option!.value)
       expect(response.ok, response.error).toBe(true)
     }
-    // The offer follows the Bake Bread action itself, before the space's remaining Plow option.
     const offer = guestPurchase(session, choose(session, response, `bulk:${FIREPLACE}=1`), BAKERY)
     const granted = resolveNonSkipChoice(session, offer)
     expect(granted.state.players[0]!.resources.grain).toBe(0)
@@ -218,7 +217,6 @@ describe('Speculoos Bakery', () => {
     expect(confirmNextPlayer(session).ok).toBe(true)
     expect(session.takeAction(1, 'clay-pit').ok).toBe(true)
     const window = confirmNextPlayer(session)
-    // The work-end window: A accepts Monastic Vows and places its Guest on Grain Utilization at once.
     const vows = getChoiceOptions(window).find(option => option.sourceCard === MONASTIC_VOWS)
     expect(vows, JSON.stringify(window.interaction)).toBeDefined()
     const targets = choose(session, window, vows!.value)

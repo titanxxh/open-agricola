@@ -13,16 +13,6 @@ import type { SyncPayloadMode } from '../../shared/session/sync-payload.ts'
 import { controlledSeatIndexes, visiblePlayerIdsForConnection } from '../game/room-viewer'
 import { parseClientCapabilities, type ClientCapability } from '../../shared/contract/client-capabilities'
 
-/**
- * A hotseat connection holds every seat, so per-seat redaction would hide the
- * very hands and prompts it has to play: masked cards, `private-prompt`
- * placeholders and a missing `cardAvailability` make seats other than the first
- * unplayable. Give it the unredacted projection instead — there is nobody on
- * the other end to hide anything from.
- *
- * A dev room keeps per-seat redaction but still shows the full round-card
- * order, which the `devMode` board preview relies on (ADR-0020).
- */
 const projectionModeFor = (room: Room): SyncPayloadMode | undefined => {
   if (room.hotseat === true) return 'debug'
   return isDevRoom(room.id) ? 'dev-viewer' : undefined

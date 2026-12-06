@@ -7,15 +7,6 @@ import type { CardImpl } from '../registry'
 import { PaymentSolver } from '../../actions/payment'
 
 const CARD_ID = 'D117_WoodExpert'
-/**
- * D117 Wood Expert — Occupation.
- * When you play this card, you immediately get 2 wood.
- * Each improvement costs you up to 2 wood less, if you pay 1 food instead.
- *
- * Rule: onBuy → gain 2 wood.
- * onPlayerComputeCardCosts → for each major/minor cost candidate containing wood,
- *   appends an alternative candidate: -2 wood (clamped to 0) +1 food.
- */
 
 const computeCostsListener: CardListenerRegistration = {
   id: 'D117-wood-expert-compute-costs-improvement',

@@ -90,7 +90,6 @@ const driveToCompletion = (
   acceptE53Trade: boolean,
 ) => {
   let resp = initialResp
-  // First, satisfy animalReorg by placing boar in house
   if (resp.interaction.stateId === 'wait' && resp.interaction.promptKey === 'ui.interactionAnimalReorg') {
     const p = resp.state.players[0]!
     const zones: AnimalZone[] = [
@@ -105,12 +104,10 @@ const driveToCompletion = (
     ]
     resp = session.resolveChoice(0, 'confirm', placeBoarInHouse(zones) as unknown as Record<string, unknown>)
   }
-  // Then resolve E53 prompt chain
   let safety = 30
   while (safety-- > 0 && resp.interaction.stateId === 'wait') {
     const opts = (resp.interaction.request.options ?? []) as { value: string; sourceCard?: string }[]
     if (acceptE53Trade) {
-      // Accept E53 optional and pick trade
       const e53Trade = opts.find((o) => o.value.startsWith('trade:'))
       if (e53Trade) {
         resp = session.resolveChoice(0, e53Trade.value)
@@ -122,14 +119,12 @@ const driveToCompletion = (
         continue
       }
     } else {
-      // Reject path: skip optional prompts only.
       const skip = opts.find((o) => o.value === '__skip__')
       if (skip) {
         resp = session.resolveChoice(0, skip.value)
         continue
       }
     }
-    // Otherwise advance any non-skip / non-cancel
     const nonSkip = opts.find((o) => o.value !== '__skip__' && o.value !== 'cancel')
     if (nonSkip) {
       resp = session.resolveChoice(0, nonSkip.value)
@@ -168,15 +163,12 @@ describe('E053_BoarSpear session - exchange-based PIG -> 4 FOOD', () => {
     expect(initial.ok).toBe(true)
     expect(initial.interaction.stateId).toBe('wait')
 
-    const resp = driveToCompletion(session, initial, /* acceptE53Trade */ true)
+    const resp = driveToCompletion(session, initial, true)
     expect(resp.state.players[0]!.resources.boar).toBe(0)
     expect(resp.state.players[0]!.resources.food).toBe(4)
   })
 
   it('with 2 boar collected, only those retained after reorg are exchangeable (+4 food per boar)', () => {
-    // The default player farm has only the starting house (1 boar capacity) and
-    // no extra pasture/stable; therefore only 1 of the 2 collected boar can
-    // remain after the animalReorg step. E53 then converts that 1 boar -> 4 food.
     const { session, state } = setup({ food: 0 })
     const pigMarket = state.actionSpaces.find((s) => s.id === 'pig-market')
     if (pigMarket) pigMarket.resources.boar = 2
@@ -185,7 +177,7 @@ describe('E053_BoarSpear session - exchange-based PIG -> 4 FOOD', () => {
     const initial = session.takeAction(0, 'pig-market')
     expect(initial.ok).toBe(true)
 
-    const resp = driveToCompletion(session, initial, /* acceptE53Trade */ true)
+    const resp = driveToCompletion(session, initial, true)
     expect(resp.state.players[0]!.resources.boar).toBe(0)
     expect(resp.state.players[0]!.resources.food).toBe(4)
   })
@@ -197,8 +189,7 @@ describe('E053_BoarSpear session - exchange-based PIG -> 4 FOOD', () => {
     session.loadState(state)
 
     const initial = session.takeAction(0, 'pig-market')
-    const resp = driveToCompletion(session, initial, /* acceptE53Trade */ false)
-    // boar stayed in house (1 placed) so player.resources.boar reflects boar-on-board after reorg
+    const resp = driveToCompletion(session, initial, false)
     expect(resp.state.players[0]!.resources.boar).toBe(1)
     expect(resp.state.players[0]!.resources.food).toBe(0)
   })
@@ -227,7 +218,7 @@ describe('E053_BoarSpear session - exchange-based PIG -> 4 FOOD', () => {
       { id: `card:${C148_ID}`, zoneType: 'card', animalType: 'boar', animalCount: 1 },
     ] as unknown as Record<string, unknown>)
 
-    resp = driveToCompletion(session, resp, /* acceptE53Trade */ true)
+    resp = driveToCompletion(session, resp, true)
     const after = resp.state.players[0]!
     expect(after.resources.food).toBe(4)
     expect(after.resources.boar).toBe(1)
@@ -258,7 +249,7 @@ describe('E053_BoarSpear session - exchange-based PIG -> 4 FOOD', () => {
       c148BoarZone(1),
     ] as unknown as Record<string, unknown>)
 
-    resp = driveToCompletion(session, resp, /* acceptE53Trade */ true)
+    resp = driveToCompletion(session, resp, true)
     const after = resp.state.players[0]!
     expect(after.resources.food).toBe(4)
     expect(after.resources.boar).toBe(0)
@@ -285,7 +276,7 @@ describe('E053_BoarSpear session - exchange-based PIG -> 4 FOOD', () => {
       c148BoarZone(1),
     ] as unknown as Record<string, unknown>)
 
-    resp = driveToCompletion(session, resp, /* acceptE53Trade */ false)
+    resp = driveToCompletion(session, resp, false)
     const after = resp.state.players[0]!
     expect(after.resources.food).toBe(0)
     expect(after.resources.boar).toBe(2)
@@ -333,10 +324,10 @@ describe('E053_BoarSpear session - exchange-based PIG -> 4 FOOD', () => {
       expect(resp.ok, resp.error).toBe(true)
     }
     placeUnheldBoar()
-    resp = driveToCompletion(session, resp, /* acceptE53Trade */ true)
+    resp = driveToCompletion(session, resp, true)
     expect(resp.state.players[0]!.resources.food).toBe(4)
     placeUnheldBoar()
-    resp = driveToCompletion(session, resp, /* acceptE53Trade */ true)
+    resp = driveToCompletion(session, resp, true)
     const after = resp.state.players[0]!
     expect(resp.ok, resp.error).toBe(true)
     expect(after.resources.food).toBe(8)
@@ -399,10 +390,8 @@ describe('E053_BoarSpear session - exchange-based PIG -> 4 FOOD', () => {
     session.loadState(state)
 
     const initial = session.takeAction(0, 'pig-market')
-    const resp = driveToCompletion(session, initial, /* acceptE53Trade */ true)
+    const resp = driveToCompletion(session, initial, true)
     expect(resp.state.players[0]!.resources.boar).toBe(0)
-    // Boar exchange yields 4 food. E85 listens to exchange action;
-    // its push-food behaviour requires the player to spend 1 food, leaving >=3.
     expect(resp.state.players[0]!.resources.food).toBeGreaterThanOrEqual(3)
   })
 })

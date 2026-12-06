@@ -13,7 +13,6 @@ const notPendingDeletion = 'NOT EXISTS (SELECT 1 FROM account_deletion_requests 
 const eligibleAccount = `${verifiedEmail}
   AND ${notPendingDeletion}`
 
-/** Beta Access search also finds email-unverified accounts; neither scope offers accounts pending deletion. */
 export async function searchPlayersByPrefix(db: AccessDatabase, prefix: string, currentUserId: string, scope: PlayerSearchScope = 'invitation'): Promise<InvitablePlayer[]> {
   return db.prepare(`SELECT id, username, display_name AS "displayName" FROM users
     WHERE (starts_with(lower(username), lower(?)) OR starts_with(lower(display_name), lower(?)))
@@ -59,7 +58,6 @@ export function canAccessRoom(room: AccessTarget, userId?: string): boolean {
     || !!userId && (room.createdBy === userId || room.access.invitedUserIds.includes(userId))
 }
 
-/** Non-NULL stored policy must never become public after a decode failure. */
 export function decodeRoomAccess(value: unknown): RoomAccess | undefined {
   if (value === null) return undefined
   if (!Array.isArray(value) || value.length === 0 || value.length > 5

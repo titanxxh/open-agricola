@@ -1,7 +1,3 @@
-/**
- * Synchronous rule environment selected temporarily by a Session or an explicit
- * rule caller. Sessions own their registries; no process default is published.
- */
 import { CardRegistry } from './registry'
 
 let active: CardRegistry | null = null
@@ -14,7 +10,6 @@ export function getActiveCardRegistry(): CardRegistry | null {
   return active
 }
 
-/** Return the active registry or throw with a helpful message. */
 export function requireActiveCardRegistry(context: string): CardRegistry {
   if (!active) {
     throw new Error(

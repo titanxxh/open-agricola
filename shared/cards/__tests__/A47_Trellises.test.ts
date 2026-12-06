@@ -46,7 +46,6 @@ describe('A047_Trellises', () => {
 
     const result = effect.onBuy!(createState(player), player)
 
-    // Returns a future-meeples flow when n > 0. Simply confirm it exists (count=2).
     expect(result).toBeDefined()
   })
 

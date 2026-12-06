@@ -43,7 +43,6 @@ test('dev lobby creates a hotseat room and preserves identity after reload', asy
   await page.getByRole('button', { name: 'Start Hotseat Game', exact: true }).click()
   const handoff = page.getByRole('dialog', { name: 'Hotseat handoff' })
   await expect(handoff).toBeVisible({ timeout: 15000 })
-  // Synthetic dev account labels keep generated-name provenance through hotseat and reload.
   await expect(handoff).toContainText(/Pass the device to Player [12]\./)
   await finishHotseatOpening(page)
   const url = new URL(page.url())
@@ -133,7 +132,6 @@ test('spring interaction and breeding log use English season/action names withou
   await expect(page.locator('.seasons-board__token')).toHaveText('Sp')
   await page.locator('.seasons-board__space-button[data-season="spring"]').click()
   await expect(page.locator('.interaction-bar')).toContainText('Triggered by Spring')
-  // The breed option previews its litter (#1810): two sheep produce one lamb.
   await page.getByRole('button', { name: '1 Sheep Breed', exact: true }).click()
   await expect(page.locator('.action-log')).toContainText('Spring triggered (Breed)')
   await expect(page.locator('.action-log')).not.toContainText(/through-the-seasons:|farm\.animalBred|actor=|seq=|\(breed\)/)
@@ -194,7 +192,6 @@ test('winter payments fly to supply with negative amounts and a localized source
   expect((await postJson(request, `${BACKEND_URL}/api/game/load`, { state })).ok).toBe(true)
   await page.goto(sandboxUrl)
   await expect(page.locator('.game-layout')).toBeVisible()
-  // Record transient animation text from the actual DOM before the chips expire.
   await page.evaluate(() => {
     const observer = new MutationObserver(() => {
       const counts = [...document.querySelectorAll('.public-event-resource-animation[data-to-kind="supply"] .resource-chip-count')]

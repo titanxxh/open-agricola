@@ -17,21 +17,16 @@ describe('PlayerStats conversion tracking', () => {
     const session = new GameSession(42)
     const state = session.getState().state
     const player = state.players[0]!
-    player.improvements = ['Major_Fireplace1'] // bake rate 1:2 (Fireplace bakes grain → 2 food)
+    player.improvements = ['Major_Fireplace1']
     player.resources = { ...player.resources, grain: 2 }
     session.loadState(state)
 
     session.withCtx(() => bakeBread(player, 'Major_Fireplace1', 2))
     expect(player.stats.resourcesConverted.grain).toBe(2)
-    // Fireplace1 bake rate is 2 → 2 grain → 4 food
     expect(player.stats.foodFromConversion.grain).toBe(4)
   })
 
   it('cookery applyTrade-driven flow records conversion via resolve path', () => {
-    // We bypass the choice flow and directly verify the helper-instrumented
-    // path: applyTrade itself does NOT record stats (that's done by the
-    // resolveExchangeChoice wrapper). Use the unit tests for helpers and assert
-    // here that stats helpers receive the right arguments via direct call.
     const player: PlayerState = {
       id: 'p',
       roomTiles: [{ row: 1, col: 0 }, { row: 2, col: 0 }],

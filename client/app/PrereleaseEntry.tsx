@@ -7,7 +7,6 @@ import './PrereleaseEntry.css'
 
 type EntryState = { kind: 'hidden' } | Entry
 
-/** Beta badge for the site icon row; pass it as a child of `SiteCommunityLinks`. */
 export function PrereleaseEntry() {
   const { user, apiFetch } = useAuth()
   const { t } = useLocale()
@@ -34,7 +33,6 @@ export function PrereleaseEntry() {
   }, [eligible, user?.id, apiFetch])
   if (!eligible || entry.kind === 'hidden') return null
   const badge = <span className="prerelease-entry__badge" aria-hidden="true">{t('beta.badge')}</span>
-  // The title doubles as the accessible description, so the hint stays available without taking header space.
   return entry.kind === 'available'
     ? <a className="github-repo-link prerelease-entry" href={entry.startUrl} target="_blank" rel="noopener noreferrer"
       aria-label={t('prerelease.entry')} title={t('prerelease.entryHint')}>{badge}</a>

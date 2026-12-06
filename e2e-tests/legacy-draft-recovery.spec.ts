@@ -54,7 +54,6 @@ for (const [name, fixture] of [['ordinary', standard], ['Moor', moor]] satisfies
       expect(errors).toEqual([])
     } finally {
       try {
-        // The shared dev Room must not leave an unfinished draft for later specs.
         if (joined) {
           const work = createWorkSession()
           try { await driver.command(0, { type: 'loadGame', state: work.withCtx(() => serializeState(work.state, {})) }) }

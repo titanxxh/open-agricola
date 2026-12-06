@@ -1,6 +1,5 @@
 import type { ClientCommand } from '../../shared/contract/protocol/ws'
 
-/** Tab-local requests survive reconnect/reload. They contain no authentication credentials. */
 export class RoomCommandJournal {
   readonly commands = new Map<string, ClientCommand>()
   private readonly key: string
@@ -20,12 +19,12 @@ export class RoomCommandJournal {
       for (const command of value.commands.slice(0, 32) as ClientCommand[]) {
         if (command.commandContext?.commandId && command.commandContext.scopeId) this.commands.set(command.commandContext.commandId, command)
       }
-    } catch { /* Storage may be disabled; live reconnect still retains the journal. */ }
+    } catch {}
   }
   save(): void {
     try {
       if (!this.commands.size) sessionStorage.removeItem(this.key)
       else sessionStorage.setItem(this.key, JSON.stringify({ roomId: this.roomId, playerIndex: this.playerIndex, commands: [...this.commands.values()] }))
-    } catch { /* In-memory recovery remains available. */ }
+    } catch {}
   }
 }

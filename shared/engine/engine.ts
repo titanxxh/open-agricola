@@ -82,7 +82,6 @@ type MutableNodeState = EngineNode & {
 }
 
 const cloneSnapshotValue = <T>(value: T): T => {
-  // Probes also clone runtime spaces: JSON intentionally drops their executable definitions.
   try {
     return JSON.parse(JSON.stringify(value)) as T
   } catch (cause) {
@@ -415,16 +414,6 @@ export class Engine {
     return Engine.fromRoot(root, deps)
   }
 
-  /**
-   * S4c PR5 — return a boxed snapshot of the engine's core mutable fields,
-   * for use by module-private functions in `engine-utils.ts` /
-   * `engine-proceed.ts` / `engine-resolve.ts` (extracted in subsequent
-   * sub-commits). Not part of the public API; listed in the surface guard's
-   * `PRIVATE_HELPERS`.
-   *
-   * @internal Package-internal coordination surface only. Do not call from
-   * outside shared/engine/.
-   */
   _internals(): EngineInternals {
     return {
       tree: this.tree,
@@ -438,19 +427,6 @@ export class Engine {
       pendingNodeIdRef: this._pendingNodeIdRef,
     }
   }
-  /**
-  /**
-   * S2 Task 8: returns the pending-choice metadata regardless of whether the
-   * pending node is a leaf or one of the composite nodes (`OrNode` /
-   * `XorNode`). Composite nodes carry their
-   * own `emittedChoices` / `emittedPromptKey` / `emittedPromptParams` /
-   * `emittedRequest` fields populated in {@link proceed}.
-   *
-   * @internal Package-internal coordination surface for EngineStack.
-   * Do not call from outside shared/engine/. Listed in
-   * `engine-public-surface.test.ts:PRIVATE_HELPERS` so the surface guard
-   * stays green.
-   */
   peekPendingChoiceFromComposite(): {
     nodeId: string
     promptKey?: PromptKey
@@ -485,13 +461,6 @@ export class Engine {
     return null
   }
 
-  /**
-   * PendingEnvelope compatibility API. New runtime nodes can host
-   * `node.pending` directly; while wrapper/composite nodes still exist,
-   * this adapts their existing emitted choice fields into the same shape.
-   *
-   * @internal Package-internal coordination surface for EngineStack.
-   */
   peekPendingEnvelope(): PendingEnvelope | null {
     const pendingNode = this._pendingNodeIdRef.value
       ? this.tree.findNodeById(this._pendingNodeIdRef.value)
@@ -511,9 +480,6 @@ export class Engine {
       ? [] : node.getPending()?.request.blockedAnytimeIds ?? [])
   }
 
-  /**
-   * @internal Package-internal coordination surface for EngineStack.
-   */
   peekPendingHost(): EngineNode | null {
     const pendingNode = this._pendingNodeIdRef.value
       ? this.tree.findNodeById(this._pendingNodeIdRef.value)
@@ -523,9 +489,6 @@ export class Engine {
     return this.tree.allNodes().find((node) => node.getPending() !== null) ?? null
   }
 
-  /**
-   * @internal Package-internal owner lookup for session execution contexts.
-   */
   peekNextUnresolvedNodeId(): string | null {
     return this.tree.nextUnresolved()?.id ?? null
   }
@@ -541,13 +504,6 @@ export class Engine {
     }
   }
 
-  /**
-   * Hands the pending action's request to a session subflow (animal
-   * reorganization). The host settles as `ok` and its completion reactions
-   * move to an internal deferred-host node, which runs once when this engine
-   * resumes after the subflow, with the host's context and the facts captured
-   * when it made the request. Returns the host's action id.
-   */
   deferPendingActionCompletion(): string | null {
     const pendingHost = this.peekPendingHost()
     if (!(pendingHost instanceof ActionNode)) return null
@@ -602,9 +558,6 @@ export class Engine {
     }
   }
 
-  /**
-   * @internal Package-internal owner lookup for session execution contexts.
-   */
   getEffectiveOwnerPlayerId(
     nodeId: string,
     frameOwnerPlayerId?: string,
@@ -687,19 +640,6 @@ export class Engine {
       })
   }
 
-  /**
-   * Build flow nodes from the given ActionFlow list, inject them before the
-   * next unresolved node (or prepend before root when nothing is pending), then
-   * — when ctx is supplied — drive proceed() until the injected nodes are no
-   * longer the next unresolved.
-   *
-   * Without ctx (`injectBeforeFlows([flow])`), only injection happens. This is
-   * the anytime-action plumbing path where the caller drives the engine
-   * separately afterwards.
-   *
-   * With ctx (`injectBeforeFlows(flows, ctx)`), this is the before-phase inject
-   * pattern: build → inject → proceed-loop.
-   */
   injectBeforeFlows(
     flows: ActionFlow[],
     ctx?: EngineContext,
@@ -738,8 +678,6 @@ export class Engine {
     if (nextUnresolved) {
       this.tree.insertBefore(nextUnresolved.id, flowNodes)
     } else {
-      // No pending unresolved node — wrap root in a SequenceNode so the
-      // injected flows execute first.
       this.tree.root = new SequenceNode(
         `prepend-root-${this._counterRef.value++}`,
         [...flowNodes, this.tree.root],
@@ -751,16 +689,12 @@ export class Engine {
     while (safety-- > 0) {
       const next = this.tree.nextUnresolved()
       if (!next || !injectedIds.has(next.id)) break
-      // Another player's work returns to the session driver, which runs it
-      // with that player's context and performs the visible handoff.
       if (next.ownerPlayerId && next.ownerPlayerId !== ctx.player.id) break
       const step = this.proceed(ctx)
       if (step.type !== 'ok') break
     }
   }
 
-
-  /** @internal The containing activation can belong to another responding player. */
   getActiveAnytimeActivation() {
     const node = this.tree.allNodes().filter((candidate): candidate is SequenceNode =>
       candidate instanceof SequenceNode && candidate.anytimeActionId !== undefined &&
@@ -795,10 +729,6 @@ export class Engine {
       treeCursor: nodes.map((node) => (node as EngineNode & { toCursor: () => NodeCursor }).toCursor()),
       nodeStates,
       pendingData,
-      // S2 Task 8: composite (Or/Xor) emit metadata is now stored
-      // on the node itself instead of an engine-level cache. We still need
-      // to persist it so cursor round-trip / undo restoreHistory can rebuild
-      // the pending-choice host on rehydrate.
       compositeEmit: snapshotCompositeEmit(this._internals()),
       internalChildResults: cloneInternalChildResults(this.internalChildResults),
       eventTransaction: this.events.snapshot(),
@@ -806,12 +736,6 @@ export class Engine {
     }
   }
 
-  /**
-   * @internal Package-internal coordination surface for EngineStack.
-   * Do not call from outside shared/engine/. Listed in
-   * `engine-public-surface.test.ts:PRIVATE_HELPERS` so the surface guard
-   * stays green.
-   */
   hasPendingChoiceCompositeAncestor() {
     if (!this._pendingNodeIdRef.value) return false
     let parent = this.tree.findParent(this._pendingNodeIdRef.value)
@@ -855,11 +779,6 @@ export class Engine {
       nodeId: string
       pending: PendingEnvelope
     }[]
-    /**
-     * S2 Task 8: composite (Or/Xor) emit metadata. On restore,
-     * apply to the named node's `emittedChoices` / `emittedPromptKey` /
-     * `emittedPromptParams` / `emittedRequest` fields.
-     */
     compositeEmit?: {
       nodeId: string
       promptKey?: PromptKey
@@ -906,8 +825,6 @@ export class Engine {
     this._pendingNodeIdRef.value =
       restoredPendingNodeId ?? snapshot.compositeEmit?.nodeId ?? null
 
-    // S2 Task 8 / Wave3: rebuild composite emit metadata onto Or/Xor
-    // and trigger-select Parallel nodes.
     const compositeEmit = snapshot.compositeEmit ?? null
     if (compositeEmit) {
       const node = nodeMap.get(compositeEmit.nodeId)
@@ -937,11 +854,6 @@ export class Engine {
     return engineProceed(this._internals(), { ...context, actionHooks: this.hooks.actionHooks })
   }
 
-  /**
-   * Resolve a pending choice. Threading the optional `payload` lets
-   * ActionDef.resolveChoice receive client-supplied submission data
-   * (e.g. fence edges, plow tile).
-   */
   resolveChoice(
     choice: string,
     context: EngineContext,
@@ -979,17 +891,6 @@ export class Engine {
       : result
   }
 
-  /**
-   * Insert an ActionFlow to run after the pending choice is resolved.
-   * Precondition: a pending choice is currently active
-   * (a pending node id is set). No-op otherwise. Mirrors the
-   * `{ type: 'flow' }` branch of resolveChoice.
-   *
-   * @internal Package-internal coordination surface for EngineStack.
-   * Do not call from outside shared/engine/. Listed in
-   * `engine-public-surface.test.ts:PRIVATE_HELPERS` so the surface guard
-   * stays green.
-   */
   insertFlowAfterPendingChoice(flow: ActionFlow, ownerPlayerId?: string): void {
     const envelope = this.peekPendingEnvelope()
     const pendingHost = this.peekPendingHost()

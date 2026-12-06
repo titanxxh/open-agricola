@@ -10,10 +10,8 @@ import {
 } from './helpers/encyclopedia'
 
 const BASEBOARDS = entryUrl('card:A004_Baseboards')
-/** The application entry loads this on every page so that a refresh clears the tab's search. */
 const EVERY_PAGE_RESET = '/client/app/encyclopedia/encyclopedia-session-reset.ts'
 
-/** Lobby entry, search, the filter panel, a detail and the way back, with screenshots of each stop. */
 async function walkRepresentativePath(page: Page, layout: Layout) {
   const shot = (name: string) => page.screenshot({ path: test.info().outputPath(`${name}.png`) })
   await page.goto(LOBBY)
@@ -66,7 +64,6 @@ async function walkRepresentativePath(page: Page, layout: Layout) {
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex')
 type LanguageRef = { id: string; core: { file: string; sha256: string }; cards: { file: string; sha256: string } }
 
-/** Serves Chinese data in which one card text is still the English original, the way the build marks a fallback. */
 async function serveEnglishFallback(page: Page, entryKey: string, messageKey: string) {
   const read = async (path: string) => {
     const response = await page.request.get(`${FRONTEND_URL}${path}`)
@@ -74,7 +71,6 @@ async function serveEnglishFallback(page: Page, entryKey: string, messageKey: st
     return response.json()
   }
   const languages: { languages: LanguageRef[] } = await read('/i18n/manifest.json')
-  // Card faces live in the Card Text Pack.
   const english = await read(`/i18n/${languages.languages.find(language => language.id === 'en')!.cards.file}`)
   const chineseRef = languages.languages.find(language => language.id === 'zh')!
   const chinese = await read(`/i18n/${chineseRef.cards.file}`)
@@ -267,7 +263,6 @@ for (const layout of LAYOUTS) {
     })
 
     test('E1 retries after the catalog fails to load', async () => {
-      // Startup prefetches the catalog and the page loads it again, so the outage lasts until the reader retries.
       let available = false
       await page.route('**/card-encyclopedia/manifest.json*', route => (available ? route.continue() : route.abort('failed')))
       await page.goto(CATALOG)

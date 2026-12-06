@@ -31,8 +31,6 @@ import {
   finalizeDirectImprovementPurchaseLifecycle,
 } from '../helpers/improvement-purchase-lifecycle'
 
-// Re-export Playable predicates so existing external callers (game-core.ts,
-// session tests) keep importing from `actions/effects/improvement`.
 export { isMajorImprovementPlayable, isMinorImprovementPlayable }
 
 export type ImprovementType = 'major' | 'minor'
@@ -253,8 +251,6 @@ export const playImprovement = (
   sourceCard?: string,
   actionHooks?: ActionHookRegistry,
 ): ActionExecutionResult => {
-  // Payment choice can arrive as either paymentChoice param (direct call)
-  // or as improvementId (via resolveChoice which passes choice as first arg)
   const payValue = paymentChoice?.startsWith('pay:') ? paymentChoice
     : improvementId.startsWith('pay:') ? improvementId
     : undefined
@@ -309,7 +305,6 @@ const purchaseActionCardId = (context: Pick<ActionExecutionContext, 'sourceCard'
     ? context.actionContext.purchaseActionCardId
     : context.sourceCard ?? context.space?.id ?? 'improvement'
 
-/** `params.allowedPurchases` limits every candidate source: majors, hand minors and injected options. */
 export const readAllowedPurchases = (params: unknown): string[] | undefined => {
   const allowed = (params as { allowedPurchases?: unknown } | undefined)?.allowedPurchases
   return Array.isArray(allowed) ? allowed.filter((id): id is string => typeof id === 'string') : undefined

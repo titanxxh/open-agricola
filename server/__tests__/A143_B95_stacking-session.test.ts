@@ -4,7 +4,6 @@ import { A143_Stonecutter } from '../../shared/cards/A/A143_Stonecutter'
 import { B095_MasterBricklayer } from '../../shared/cards/B/B095_MasterBricklayer'
 import { setWorkersAtHome } from '../../shared/domain/player'
 
-// Keep side-effect imports referenced.
 void A143_Stonecutter
 void B095_MasterBricklayer
 
@@ -31,9 +30,6 @@ describe('A143 + B95 stacking', () => {
     if (!state.availableMajorImprovements.includes('Major_Basket')) {
       state.availableMajorImprovements.push('Major_Basket')
     }
-    // Stabilize random hands so improvement-any options always = [Major_Basket]
-    // (single-option auto-resolves inside takeAction). Placeholder ids resolve
-    // to undefined in `getMinorImprovement` and get filtered out.
     player.minorHand = ['__test_placeholder__']
     player.occupationHand = ['__test_placeholder__']
     state.players[1]!.minorHand = ['__test_placeholder__']
@@ -43,8 +39,6 @@ describe('A143 + B95 stacking', () => {
   }
 
   it('combines Stonecutter (-1) and MasterBricklayer (-N rooms) on Major stone cost', () => {
-    // Player has 4 rooms -> B95 nbNewRooms = 2 -> stone -2. Plus A143 -1 -> total -3.
-    // Major_Basket base: 2 reed + 2 stone. After discounts: 2 reed + 0 stone (clamped).
     const session = setup(4)
     let resp = session.takeAction(0, 'major-improvement')
     expect(resp.ok).toBe(true)
@@ -63,12 +57,12 @@ describe('A143 + B95 stacking', () => {
 
     const after = resp.state.players[0]!
     expect(after.improvements).toContain('Major_Basket')
-    expect(after.resources.reed).toBe(0) // paid 2 reed
-    expect(after.resources.stone).toBe(5) // paid 0 stone, started with 5
+    expect(after.resources.reed).toBe(0)
+    expect(after.resources.stone).toBe(5)
   })
 
   it('only Stonecutter applies when rooms=2 (B95 gives 0 discount)', () => {
-    const session = setup(2) // no extra rooms, B95 no-op
+    const session = setup(2)
     let resp = session.takeAction(0, 'major-improvement')
     if (resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'choice') {
       const basket = resp.interaction.request.options?.find((o) => o.value === 'Major_Basket')
@@ -83,7 +77,6 @@ describe('A143 + B95 stacking', () => {
       resp = session.resolveChoice(0, next.value)
     }
     const after = resp.state.players[0]!
-    // A143 only: 2 reed + 1 stone paid
-    expect(after.resources.stone).toBe(4) // 5 - 1
+    expect(after.resources.stone).toBe(4)
   })
 })

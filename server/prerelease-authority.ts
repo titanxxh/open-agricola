@@ -22,7 +22,6 @@ const strictOrigin = (value: string | undefined): string | undefined => {
 
 export const configuredFormalAppOrigin = (): string | undefined => strictOrigin(process.env.PUBLIC_APP_ORIGIN)
 
-/** Partial or malformed configuration stays closed. Candidate code gets only the target key. */
 export function configuredPrereleaseTarget(): PrereleaseTarget | undefined {
   const sourceOrigin = configuredFormalAppOrigin()
   const targetOrigin = strictOrigin(process.env.PRERELEASE_APP_ORIGIN)
@@ -56,7 +55,6 @@ export class PrereleaseAuthority {
   private async source(token: string, now: number): Promise<SourceRow> {
     const owner = await getSessionByToken(token, { db: this.db, now })
     if (!owner) throw new PrereleaseAuthorityError('not_authenticated', 401)
-    // Password reset and account deletion lock the user before touching sessions.
     const account = await this.db.prepare(`SELECT id,username,display_name FROM users WHERE id=?
       AND NOT EXISTS(SELECT 1 FROM account_deletion_requests d WHERE d.user_id=users.id) FOR UPDATE`)
       .get<{ id: string; username: string; display_name: string }>(owner.user.id)

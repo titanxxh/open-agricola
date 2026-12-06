@@ -57,8 +57,6 @@ const createSpace = (id: string, overrides?: Partial<ActionSpace>): ActionSpace 
 const findListener = (id: string) =>
   getRegisteredCardListeners().find((l) => l.id === id)
 
-// ─── A110_Roughcaster ───────────────────────────────────────────────
-
 describe('A110_Roughcaster', () => {
   it('gains 3 food for a committed clay room', () => {
     const listener = findListener('A110-roughcaster-after-construct')
@@ -134,8 +132,6 @@ describe('A110_Roughcaster', () => {
   })
 
 })
-
-// ─── A126_MasterWorkman ─────────────────────────────────────────────
 
 describe('A126_MasterWorkman', () => {
   const createRoundState = (player: PlayerState, spaceId: string, roundIndex: number) => {
@@ -221,15 +217,13 @@ describe('A126_MasterWorkman', () => {
     const listener = findListener('A126-master-workman-before')!
     const player = createPlayer()
     player.occupationPlayed = ['A126_MasterWorkman']
-    const state = createState(player) // all null in roundActionOrder
+    const state = createState(player)
     const result = executeCardListener(listener, {
       state, player, space: createSpace('day-laborer'),
       actionId: 'day-laborer', phase: 'before',
     } as unknown as CardListenerContext)
     expect(result).toBeUndefined()
   })
-
-  // ─── isDoable before-reachability opt-in ───
 
   it('isDoable returns true for a round 1-4 action without previewing execution', () => {
     const listener = findListener('A126-master-workman-isdoable')!

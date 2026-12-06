@@ -5,8 +5,6 @@ import type { ActionFlow, ChoiceDescriptionPreview } from '../../shared/contract
 import { cloneState } from '../../shared/session/state-bootstrap'
 import { requireActiveCardRegistry } from '../../shared/cards/active-registry'
 
-// Approved Session seam: real card purchase followed by action use, cursor
-// restore and undo. A162's printed 4+ requirement uses a four-player game.
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 

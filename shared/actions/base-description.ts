@@ -4,7 +4,6 @@ import { getAllAdHocActions } from './helpers/ad-hoc-action-registry'
 import { createInternalActionDefinitions } from './internal-actions'
 import { getMoorWorkerPlacementPolicy } from '../moor/worker-placement'
 
-/** Base-board rules never acquire the viewed farm's discounts or admission state. */
 export const createBaseActionDescriber = (state: GameState): ((space: ActionSpace) => ChoiceDescriptionPreview | undefined) => {
   const original = state.players[0]
   if (!original) return () => undefined

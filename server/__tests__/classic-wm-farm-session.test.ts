@@ -15,8 +15,6 @@ import {
   wmSession
 } from './_helpers/classic-wm-session'
 
-// Four-player fixtures fix hands before loading. Exercise public commands,
-// verify resource and board deltas, persistent choices and negative triggers.
 describe('WM farm construction and collection reactions', () => {
   it('Fence Dealer pays two wood for four edges and undo restores the payment', () => {
     const session = wmSession([21], (state) => {

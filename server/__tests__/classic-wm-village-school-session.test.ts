@@ -55,7 +55,6 @@ describe('CWM112_VillageSchool session', () => {
       Object.assign(p0.resources, { stone: 1, reed: 1, clay: 1, wood: 1 })
     })
 
-    // Step 1: Play Village School for 1 stone + 1 reed on Meeting Place (Turn 1).
     const played = playMinor(session, SCHOOL)
     expect(played.ok, played.error).toBe(true)
     expect(played.state.players[0]!.minorPlayed).toContain(SCHOOL)
@@ -70,7 +69,6 @@ describe('CWM112_VillageSchool session', () => {
     expect(opp1.ok, opp1.error).toBe(true)
     confirmTurns(session, opp1)
 
-    // Step 2 (Turn 2): Only 1 clay (short 1 clay for Fireplace_1 / Fireplace_2) — buy Fireplace_1 via Village School.
     const promptDiscard = chooseMajorOrAutoResolved(session, FIREPLACE)
     assert(promptDiscard.interaction.stateId === 'wait')
     expect(promptDiscard.interaction).toMatchObject({
@@ -82,7 +80,6 @@ describe('CWM112_VillageSchool session', () => {
       expect.arrayContaining([`occ:${OCC_DISCARD}`, `min:${MINOR_DISCARD}`]),
     )
 
-    // Invalid discard submission leaves state unchanged.
     const invalid = session.resolveChoice(0, 'occ:__nonexistent__')
     expect(invalid.ok).toBe(false)
     expect(invalid.state.players[0]!.occupationHand).toEqual([OCC_DISCARD])
@@ -105,9 +102,6 @@ describe('CWM112_VillageSchool session', () => {
       p0.minorPlayed = [SCHOOL]
       p0.minorHand = [TARGET_MINOR, MINOR_DISCARD, extraMinor]
       p0.occupationHand = [OCC_DISCARD]
-      // Wood house costs 5 wood + 2 reed; stable costs 2 wood.
-      // Give 5 wood + 2 reed: using Village School on room (-1 wood -> pays 4 wood + 2 reed) leaves 1 wood,
-      // which would ONLY afford a 2-wood stable if Village School illegally fired a second time in the same turn!
       Object.assign(p0.resources, { wood: 5, reed: 2 })
       setWorkersAtHome(state, p0, 2)
     })
@@ -125,7 +119,6 @@ describe('CWM112_VillageSchool session', () => {
     const afterRoomGeom = session.commitSelectionChoice(0, { rooms: [targetRoomTile] })
     expect(afterRoomGeom.ok, afterRoomGeom.error).toBe(true)
 
-    // Player has 5 wood + 2 reed, so BOTH full price (5 wood, 2 reed) and discounted (4 wood, 2 reed) must be offered!
     const payChoices = sessionOptions(afterRoomGeom)
     const fullPriceChoice = payChoices.find(
       (o) =>
@@ -147,17 +140,14 @@ describe('CWM112_VillageSchool session', () => {
     const afterRoomDiscard = session.resolveChoice(0, `occ:${OCC_DISCARD}`)
     expect(afterRoomDiscard.ok, afterRoomDiscard.error).toBe(true)
     expect(afterRoomDiscard.state.players[0]!.resources.wood).toBe(1)
-    // Stables branch requires 2 wood, and Village School was already used this Turn -> Farm Expansion finishes without offering stables!
     expect(afterRoomDiscard.interaction.request.kind).toBe('confirm-next-player')
 
     confirmTurns(session, afterRoomDiscard)
     const opp = session.takeAction(1, 'day-laborer')
     confirmTurns(session, opp)
 
-    // Next Turn: player still has 1 wood + 3 minor cards -> can now use Village School again to buy Rotherham Plow (costs 2 wood)!
     const boughtNextTurn = playMinor(session, TARGET_MINOR)
     expect(boughtNextTurn.interaction).toMatchObject({ promptKey: 'ui.interactionDiscardFromHand' })
-    // TARGET_MINOR is the card being bought -> excluded from discard options, and rejected if submitted!
     expect(sessionOptions(boughtNextTurn).map((o) => o.value)).toEqual([
       `min:${MINOR_DISCARD}`,
       `min:${extraMinor}`,
@@ -172,12 +162,10 @@ describe('CWM112_VillageSchool session', () => {
   })
 
   it('excludes the card currently being played from paying for itself, respects Lantern House, ignores pure food costs, and supports undoAction', () => {
-    // 1. Sole card in hand cannot discard itself to discount its own cost:
-    // First play the lone occupation in hand on Lessons so occupationHand becomes genuinely empty, leaving only TARGET_MINOR in minorHand!
     const soleCardSession = setup((state) => {
       const p0 = state.players[0]!
       p0.minorPlayed = [SCHOOL]
-      p0.minorHand = [TARGET_MINOR] // costs 2 wood
+      p0.minorHand = [TARGET_MINOR]
       p0.occupationHand = [OCC_DISCARD]
       p0.resources.wood = 1
       p0.resources.food = 5
@@ -194,7 +182,6 @@ describe('CWM112_VillageSchool session', () => {
     const meetingSole = soleCardSession.takeAction(0, 'meeting-place')
     expect(meetingSole.interaction.request.kind).toBe('confirm-next-player')
 
-    // 2. Lantern House (preventsHandDiscard) blocks Village School discount.
     const lanternSession = setup((state) => {
       const p0 = state.players[0]!
       p0.minorPlayed = [SCHOOL, LANTERN_HOUSE]
@@ -204,7 +191,6 @@ describe('CWM112_VillageSchool session', () => {
     const lanternMajor = lanternSession.takeAction(0, 'major-improvement')
     expect(lanternMajor.ok).toBe(false)
 
-    // 3. Pure food cost (2nd occupation on Lessons costs 1 food) cannot be discounted by Village School.
     const foodOnlySession = setup((state) => {
       const p0 = state.players[0]!
       p0.minorPlayed = [SCHOOL]
@@ -214,7 +200,6 @@ describe('CWM112_VillageSchool session', () => {
     const lessonsAttempt = foodOnlySession.takeAction(0, 'lessons')
     expect(lessonsAttempt.ok).toBe(false)
 
-    // 4. Undo from the discard prompt restores resources, hand, and usedTurnToken.
     const undoSession = setup((state) => {
       const p0 = state.players[0]!
       p0.minorPlayed = [SCHOOL]

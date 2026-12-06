@@ -7,10 +7,6 @@ interface Props {
   locale: Locale
 }
 
-/**
- * Shows the cards the player has already kept across previous draft rounds.
- * Non-interactive — purely informational.
- */
 export function DraftHistoryPanel({ occIds, minorIds, locale }: Props) {
   return (
     <div className="draft-history">

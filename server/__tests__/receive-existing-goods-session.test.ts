@@ -7,7 +7,6 @@ import { getCardStack, readCardExtraData } from '../../shared/cards/helpers/card
 import { createWorkSession as createFixtureWorkSession } from './_helpers/session-fixtures'
 import { withManualReactionOrder } from './_helpers/trigger-select'
 
-// These scenarios choose every reaction order themselves (#2039: auto-resolve off).
 const createWorkSession = (options: Parameters<typeof createFixtureWorkSession>[0] = {}) =>
   createFixtureWorkSession(withManualReactionOrder(options))
 
@@ -19,9 +18,6 @@ import '../../shared/cards/B/B083_MuddyPuddles'
 import '../../shared/cards/D/D036_BreedRegistry'
 import '../../shared/cards/E/E118_KindlingGatherer'
 import '../../shared/cards/E/E033_BeaverColony'
-
-// Existing goods leaving a card reach the supply through `receive` (#1288): resource
-// listeners see each movement once, and Gain-only listeners never see it.
 
 const WOLF = 'E103_Wolf'
 const LABOURER = 'C120_AgriculturalLabourer'
@@ -93,8 +89,6 @@ const wolfAndLabourer = () => setup((owner) => {
   setStoredResource(owner, LABOURER, 'clay', 8)
 })
 
-// Grain from the action space makes Agricultural Labourer take 1 clay off its card; that clay matches Wolf's top.
-// Wolf waits for the clay, so Agricultural Labourer is the sole applicable mandatory source and runs without asking.
 const reachWolfTrigger = (session: GameSession) => {
   const response = session.takeAction(0, 'grain-seeds')
   expect(requestKind(response)).toBe('select-trigger')
@@ -143,13 +137,11 @@ describe('existing goods received from cards', () => {
     const player = response.state.players[0]!
     expect(player.resources).toMatchObject({ grain: 1, clay: 2, boar: 1 })
     expect(player.cardStates[WOLF]?.stack).toEqual([])
-    // The claimed clay is received before the boar is gained.
     expect(cardGoodsMoves(response, WOLF).map((event) => event.type === 'resource.moved' && event.resources))
       .toEqual([{ clay: 1 }, { boar: 1 }])
   })
 })
 
-// Open a Grocer purchase while the farmland selection waits, then settle any trigger selection for `cardId`.
 const buyFromGrocer = (session: GameSession) => {
   expect(requestKind(session.takeAction(0, 'farmland'))).toBe('farm-select')
   return session.takeAnytimeAction(0, GROCER_ANYTIME)

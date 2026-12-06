@@ -31,7 +31,6 @@ describe('A121_ClayPuncher session', () => {
       otherPlayer.workersAvailable = 2
     }
 
-    // Ensure clay-pit has accumulated resources
     const clayPit = state.actionSpaces.find((s) => s.id === 'clay-pit')
     if (clayPit) clayPit.resources.clay = 2
 
@@ -61,7 +60,6 @@ describe('A121_ClayPuncher session', () => {
     expect(resp.ok).toBe(true)
 
     const after = session.getState().state
-    // 2 accumulated clay + 1 bonus from ClayPuncher = 3
     expect(after.players[0]!.resources.clay).toBe(clayBefore + 2 + 1)
   })
 
@@ -69,7 +67,6 @@ describe('A121_ClayPuncher session', () => {
     const session = setup()
     const state = session.getState().state
     const player = state.players[0]!
-    // Need an occupation in hand for lessons to be usable (must be in catalog)
     player.occupationHand = ['A093_BedMaker', 'A110_Roughcaster']
     const clayBefore = player.resources.clay
     session.loadState(state)
@@ -77,7 +74,6 @@ describe('A121_ClayPuncher session', () => {
     let resp = session.takeAction(0, 'lessons')
     expect(resp.ok).toBe(true)
 
-    // lessons action prompts for occupation choice
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId === 'wait') {
       const option = resp.interaction.request.options?.find((o: ActionChoiceOption) => o.value === 'A093_BedMaker')
@@ -85,13 +81,11 @@ describe('A121_ClayPuncher session', () => {
       resp = session.resolveChoice(0, option!.value)
     }
 
-    // Walk through player switches
     while (resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'confirm-player-switch') {
       resp = confirmPlayerSwitch(session)
     }
 
     const after = session.getState().state
-    // Should have gained 1 clay from ClayPuncher trigger on lessons
     expect(after.players[0]!.resources.clay).toBe(clayBefore + 1)
   })
 

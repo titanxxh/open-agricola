@@ -11,7 +11,6 @@ export const getFatherRequirementText = (locale: Locale, card: FatherCardDefinit
 export const getFatherRewardText = (locale: Locale, card: FatherCardDefinition, reward: FatherReward): string =>
   t(locale, `parentFaces.${card.id}.rewards.${reward.tier}.reward`)
 
-/** Translate only the tier already offered by the server; this does not evaluate eligibility. */
 export const getParentFatherOptionText = (locale: Locale, option: ActionChoiceOption): string | undefined => {
   if (option.labelKey !== 'ui.cards.parentFatherComplete.tier') return undefined
   const card = getParentCardDefinition(option.sourceCard ?? '')

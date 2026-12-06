@@ -6,11 +6,6 @@ import type { CardImpl } from '../registry'
 import { isWoodAccumulationSpaceId } from '../helpers/action-space-categories'
 
 const CARD_ID = 'A116_WoodCutter'
-/**
- * A116 Wood Cutter — Each time you use a wood accumulation space
- * (forest, copse, grove), you get 1 additional wood.
- *
- */
 const listener: CardListenerRegistration = {
   id: 'A116-wood-cutter-before-wood',
   cardIds: [CARD_ID],

@@ -4,10 +4,6 @@ import type { ActionHookResult } from '../../actions/hooks'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'E095_Miller'
-/**
- * List of baking-related improvements that the Miller can purchase onBuy.
- * Matches the reference allowedPurchases.
- */
 const BAKING_IMPROVEMENT_IDS = [
   'Major_Fireplace1',
   'Major_Fireplace2',
@@ -23,9 +19,6 @@ const BAKING_IMPROVEMENT_IDS = [
   'E064_SimpleOven',
 ]
 
-/**
- * Part 2: opponent listener — bake bread when opponent uses grain-seeds.
- */
 const opponentGrainSeedsListener: CardListenerRegistration = {
   id: 'E95-miller-opponent-grain-seeds',
   cardIds: [CARD_ID],

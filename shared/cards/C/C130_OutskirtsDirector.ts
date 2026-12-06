@@ -10,7 +10,6 @@ const VARIANTS: Record<'grove' | 'hollow', string[]> = {
   grove: ['grove-56'],
   hollow: ['hollow-4', 'hollow-56'],
 }
-/** The base space and the larger-player-count variants present on this board. */
 const pairedSpaceIds = (state: GameState, baseId: 'grove' | 'hollow'): string[] =>
   [baseId, ...VARIANTS[baseId].filter((id) => state.actionSpaces.some((space) => space.id === id))]
 const addReedToSpaceFlow = (spaceId: string): ActionFlow => ({
@@ -46,7 +45,6 @@ const listener: CardListenerRegistration = {
       return
     }
 
-    // Find the first matching other space that exists
     const otherSpace = context.state.actionSpaces.find((s) =>
       otherSpaceIds.includes(s.id),
     )

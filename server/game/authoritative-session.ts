@@ -1,10 +1,3 @@
-/**
- * Server-side `GameSession` — thin wrapper around the shared `GameCore` with a
- * positional `(stateOrSeed?, customCards?, initialStateOptions?)` API used by
- * server entrypoints (HTTP / WS handlers) and session tests. The server never
- * executes Workshop code (ADR 0052): custom cards given here register their
- * definitions only. Pure shared-side code uses `GameCore` directly.
- */
 import type { GameState } from '../../shared/contract/types.ts'
 import type { GameSyncPayload } from '../../shared/contract/protocol/game.ts'
 import type { SerializedGameState } from '../../shared/session/serialization.ts'
@@ -46,7 +39,6 @@ export class GameSession extends GameCore {
   }
 }
 
-/** The sync payload for one response, as Rooms and the HTTP sandbox publish it. */
 export const buildSessionSyncPayload = (
   session: GameSession,
   response: CoreSessionResponse,

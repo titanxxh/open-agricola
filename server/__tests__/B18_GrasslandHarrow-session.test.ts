@@ -26,8 +26,6 @@ const setup = ({ round = 3, wood = 3, clay = 1, stone = 0, occupations = 2 } = {
 
 const buy = (session: GameSession) => playImprovement(session, CARD_ID, 'meeting-place')
 
-// Scheduling depends on the successfully paid and committed card, so these are
-// Session tests rather than direct calls to a payment listener.
 describe('B018 Grassland Harrow activation', () => {
   it.each([[3, 1, 0, 5], [4, 1, 1, 7]])('wood=%s clay=%s stone=%s schedules round %s after payment and commitment', (wood, clay, stone, target) => {
     const session = setup({ wood, clay, stone })

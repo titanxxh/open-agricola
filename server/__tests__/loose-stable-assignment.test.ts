@@ -10,8 +10,6 @@ import { getCardEffect } from '../../shared/cards/card-effects'
 import { getEmptyUnfencedStableCountForCards } from '../../shared/domain/stables'
 import { A038_WoolBlankets_impl } from '../../shared/cards/A/A038_WoolBlankets'
 
-// Count-bearing holder repair uses real two-player animal acquisition and
-// confirmation. Capacity-only assertions do not verify persistent assignment.
 const evidence = createScenarioEvidence(import.meta.url)
 function succeeded(response: SessionResponse) {
   expect(response.ok, response.error).toBe(true)
@@ -110,7 +108,6 @@ describe('Loose Stable Animal Holder assignments', () => {
 
   it('preserves two assigned plus one incoming sheep through private-cursor recovery and rejection', () => {
     const session = setup('C089_StableMaster', 1)
-    // Prepare an already settled holder before a separate real acquisition.
     const state = session.getState().state
     state.players[0]!.resources.sheep = 2
     state.players[0]!.stableAnimals = { '0-1': { animalType: 'sheep', animalCount: 2 } }
@@ -158,8 +155,6 @@ describe('Loose Stable Animal Holder assignments', () => {
     const pending = succeeded(session.takeAction(0, 'sheep-market'))
     const zones = assignment(pending, count).map(zone => zone.zoneType === 'house' ? { ...zone, animalType: null, animalCount: 0 } : zone)
     succeeded(session.resolveChoice(0, 'confirm', { zones }))
-    // This explicit mutating helper is an auxiliary rebalance/discard API,
-    // not the live Session's capacity-loss interaction path.
     session.withCtx(() => enforceAnimalCapacity(session.state.players[0]!, session.state))
     expect(session.state.players[0]!.resources.sheep).toBe(count)
     expect(session.state.players[0]!.stableAnimals['0-1']?.animalCount).toBe(count)
@@ -184,8 +179,6 @@ describe('Loose Stable Animal Holder assignments', () => {
 
   it.each([false, true])('capacity loss keeps displaced inventory pending until explicit placement or discard (discard: %s)', discard => {
     const session = setup('C089_StableMaster', 0)
-    // No card-removal action exists for C089: prepare the loss at the public
-    // load boundary, then drive the ordinary post-action capacity check.
     const state = session.getState().state
     state.players[0]!.occupationPlayed = []
     state.players[0]!.stableAnimals = { '0-1': { animalType: 'sheep', animalCount: 3 } }

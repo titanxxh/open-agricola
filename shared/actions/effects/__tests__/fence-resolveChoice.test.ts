@@ -711,8 +711,6 @@ describe('fenceAction.resolveChoice', () => {
   })
 
   it('first call with multi-combo payment returns choice + actionContextWrite', () => {
-    // 1 wood + clay/stone trade modifiers force the payment-combo prompt for
-    // a 4-fence enclosure that costs 4 wood total.
     const ctx = makeCtx({
       player: {
         resources: {
@@ -761,7 +759,6 @@ describe('fenceAction.resolveChoice', () => {
       | undefined
     expect(write?.farmPayload?.edges).toEqual(edgesForTile(0, 0))
     expect(write?.farmPayload?.palisadeEdges).toEqual([])
-    // wood not yet consumed — pending payment selection.
     expect(ctx.player.resources.wood).toBe(1)
     expect(ctx.player.fenceSegments).toHaveLength(0)
   })

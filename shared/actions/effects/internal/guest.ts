@@ -9,16 +9,6 @@ function voidGuestLeaf(guest: GuestRecord): ActionFlow {
   }
 }
 
-/**
- * Guest bookkeeping for native card flows and for rotation.
- *
- * - `grant` hands the acting player a Guest from the leaf's source card. Rotation
- *   offers it on any of the owner's work turns in its round. Once the work-end
- *   window has begun no work turn follows, so a Guest for the current round is
- *   placed at once instead, or void.
- * - `grant-immediate` hands over a Guest that is placed within this flow, or void.
- * - `void` drops a Guest the player declines to dispatch.
- */
 export const guestAction: ActionDefinition = {
   id: 'guest',
   nameKey: 'actions.special-effect.name',
@@ -54,7 +44,6 @@ export const guestAction: ActionDefinition = {
         choiceLabelKey: 'actions.activate-extra-turn.name',
         choiceLabelParams: { guestId: guest.id, guestCardId: guest.sourceCardId },
       }
-      // A grant during the work-end window is the Guest's last chance, so it may be declined.
       const optional = params.optional === true || params.operation === 'grant'
       return { type: 'flow', flow: optional ? { type: 'xor', children: [dispatch, forfeit] } : dispatch }
     }

@@ -6,12 +6,6 @@ import { snapshotToRoom, summarizeRoomsForLobby, toRoomMeta } from '../../game/r
 import { GameSession } from '../../game/authoritative-session.ts'
 import type { StateUpdateEnvelope } from '../../../shared/contract/protocol/game.ts'
 
-/**
- * A local hotseat game is an ordinary authoritative room whose seats all belong
- * to one device. These tests pin the four things that makes different from a
- * normal room: it starts immediately, one connection may act for every seat,
- * nobody else can join it, and it never shows up in the lobby list.
- */
 const fakeWs = () => ({ OPEN: 1, readyState: 1, send: vi.fn(), close: vi.fn() })
 
 const GameSessionPrototype = GameSession.prototype as unknown as { getState: () => unknown }
@@ -20,7 +14,6 @@ const GameSessionGetState = GameSessionPrototype.getState
 const { newDeps, dispatch } = recordedRouterFixture()
 
 beforeEach(() => {
-  // Seat-routing fixtures must not start on an unrelated random card choice.
   const resolveSeed = rng.resolveSeed
   vi.spyOn(rng, 'resolveSeed').mockImplementation((seed) => resolveSeed(seed ?? 42))
 })
@@ -66,7 +59,6 @@ describe('hotseat room creation', () => {
     const deps = newDeps()
     const ctx = newCtx(deps)
     ctx.currentUserId = 'owner'
-    // Stands in for an executable community card whose first getState times out.
     GameSessionPrototype.getState = () => ({ ok: false, error: 'worker timed out' }) as never
     try {
       await dispatch(ctx, { type: 'createRoom', maxPlayers: 2, name: 'Owner', hotseat: true })
@@ -74,8 +66,6 @@ describe('hotseat room creation', () => {
       GameSessionPrototype.getState = GameSessionGetState
     }
 
-    // The client stops listening for creation errors once roomCreated arrives,
-    // so a room that fails to initialize must never be confirmed.
     expect(sentMessagesOf(ctx).map((msg) => msg.type)).not.toContain('roomCreated')
     expect(errorsOf(ctx)).toContain('worker timed out')
     expect([...deps.registry.iter()]).toEqual([])
@@ -97,7 +87,6 @@ describe('hotseat seat ownership', () => {
   it('applies a seatless command to the seat the engine is waiting on', async () => {
     const ctx = newCtx()
     const room = await createHotseatRoom(ctx, 3)
-    // Force the game onto a seat other than the one this connection joined as.
     room.session.getState().state.currentPlayerIndex = 1
     const takeAction = vi.spyOn(room.session, 'takeAction')
 
@@ -188,8 +177,6 @@ describe('hotseat snapshot projection', () => {
     await createHotseatRoom(ctx, 3)
 
     const payload = stateUpdateOf(ctx).at(-1)!.payload
-    // Per-seat redaction masks other players' cards as '?', which would make
-    // every seat but the first unplayable for a hotseat client.
     for (const player of payload.state.players) {
       expect(player.occupationHand ?? []).not.toContain('?')
       expect(player.minorHand ?? []).not.toContain('?')
@@ -220,7 +207,6 @@ describe('hotseat replay attribution', () => {
     const room = await createHotseatRoom(ctx, 3)
     const commit = vi.spyOn(ctx.committer!, 'commit')
 
-    // Seat 1 acts while the connection is still seated at 0.
     room.session.getState().state.currentPlayerIndex = 1
     ctx.currentPlayerIndex = 0
     await dispatch(ctx, { type: 'action', spaceId: 'forest' })
@@ -255,8 +241,6 @@ describe('hotseat room access', () => {
   })
 
   it('leaves an ownerless hotseat game reachable', async () => {
-    // Anonymous deployments have no account to own the room; locking it to an
-    // owner that does not exist would make the game unreachable for everyone.
     const deps = newDeps()
     const anonymousOwner = newCtx(deps)
     await dispatch(anonymousOwner, { type: 'createRoom', maxPlayers: 2, name: 'Owner', hotseat: true })

@@ -27,7 +27,6 @@ export function roomFoodMarkers(cardId: string, paid: boolean, resource: 'food' 
     writeCardExtraData(player, cardId, resource + 'Rooms', [...marked(player), ...positions])
     if (paid && positions.length) return payLeaf({ cardId, cost: { [resource]: positions.length } })
   })
-  /** A returned room takes its goods with it; a room built later on that space starts empty. */
   const pruneReturnedRooms: CardListenerRegistration = {
     id: cardId + '-returned-rooms',
     cardIds: [cardId],

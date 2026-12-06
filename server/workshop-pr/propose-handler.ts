@@ -175,7 +175,7 @@ export async function handleSubmitReviewRequest(
     const status = error instanceof GitHubApiError ? error.status ?? 500 : 500
     if (!(error instanceof GitHubApiError) || error.diagnostic) {
       try { await recordSubmissionFailure(db,{cardId:cardDbId,authorId:user.id,phase:'preflight'},error) }
-      catch { /* Audit availability must not replace the original failure response. */ }
+      catch {}
     }
     sendJson(res,status,{ok:false,code:submissionFailureCode(error),...(error instanceof GitHubApiError && error.retryAfter ? {retryAfter:error.retryAfter} : {})})
   }
@@ -251,11 +251,6 @@ export async function handleRefreshPrStatus(
        SET github_pr_status = ?, github_pr_last_synced_at = ?
        WHERE id = ? AND github_pr_url = ? AND updated_at = ?`,
     ).run(status, now, cardDbId, wcard.github_pr_url, expectedBinding.updatedAt))
-    // A missed merge webhook is repaired here: once the PR reads as merged
-    // and the approval binding exists, the pending graduation completes —
-    // including the built-in takeover if the running release has the card.
-    // The graduation may have happened inside reconcileReviewSnapshot (both
-    // webhooks missed), so the takeover reconcile runs unconditionally.
     if (status === 'merged') {
       ;(await reconcilePendingMerges(db))
       ;(await markBuiltInMergedCards(db, Object.keys(ALL_CARD_IMPLS)))

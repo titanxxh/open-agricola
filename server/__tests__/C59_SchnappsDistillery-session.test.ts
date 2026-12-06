@@ -28,12 +28,10 @@ describe('C059_SchnappsDistillery harvest max enforcement (server-side)', () => 
     playerA.name = 'PlayerA'
     playerB.name = 'PlayerB'
 
-    // PlayerA needs 2 food (familySize=1 * 2), has C59 + 2 vegetables
     playerA.minorPlayed.push('C059_SchnappsDistillery')
     playerA.resources.vegetable = 2
 
-    // PlayerB: skip feeding complications
-    setActiveWorkerCount(playerB, 0) // avoid pending feed
+    setActiveWorkerCount(playerB, 0)
 
     session.loadState(state)
     return session

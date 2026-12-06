@@ -119,7 +119,6 @@ const SUNDAY_WORKER = 'CWM048_SundayWorker'
 
 const fishingSession = (amount: number, cards: string[], legacy = false) => createWorkSession({
   options: { playerCount: 4 },
-  // A retained use may have started before Angler had a before listener.
   cardImpls: legacy ? { [CARD_ID]: { listeners: [afterFishing] } } : undefined,
   configure(state) {
     orderReactionsManually(state)
@@ -229,11 +228,10 @@ describe('A095_Angler session', () => {
     result = session.resolveChoice(0, 'confirm', reorg.interaction.request.zones)
     expect(result.state.players[0]!.resources.food).toBe(2)
 
-    // Restock the two food that were collected and use Fishing before the first after reaction.
     result = resolveTriggerIfPresent(session, result, SUNDAY_WORKER)
     result = resolveNonSkipChoice(session, result)
     result = resolveTriggerIfPresent(session, result, CARD_ID)
-    result = resolveSkipChoice(session, result) // Pass on Roastmaster during the repeat.
+    result = resolveSkipChoice(session, result)
     expect(expectWait(result).interaction.sourceCard).toBe(CARD_ID)
     const end = expectWait(resolveSkipChoice(session, result))
     expect(end.interaction.request.kind).toBe('confirm-next-player')

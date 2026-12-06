@@ -96,25 +96,19 @@ describe('D012_MilkingPlace session', () => {
     const session = setup()
     const state = session.getState().state
 
-    // Set up for harvest round 4
     state.round = 4
     for (const p of state.players) {
       markAllWorkersUsed(state, p)
       setActiveWorkerCount(p, 1)
-      p.resources.food = 10 // enough food so no begging
+      p.resources.food = 10
     }
-    // Player 0 starts with exactly 1 food (needs 2 to feed family of 1)
-    // With the card granting 1 food, total becomes 2 — just enough, no begging
     state.players[0]!.resources.food = 1
     session.loadState(state)
 
     autoAdvanceRoundEnd(session)
 
-    // Player 0 had 1 food, got 1 from MilkingPlace card = 2 food total.
-    // Family of 1 requires 2 food. Should have 0 begging.
     const playerAfter = session.getState().state.players[0]!
     expect(playerAfter.resources.begging).toBe(0)
-    // Food should be fully consumed
     expect(playerAfter.resources.food).toBe(0)
   })
 
@@ -131,13 +125,11 @@ describe('D012_MilkingPlace session', () => {
       setActiveWorkerCount(p, 1)
       p.resources.food = 10
     }
-    // Player 0 has only 1 food, needs 2 for family of 1, no card
     state.players[0]!.resources.food = 1
     session.loadState(state)
 
     autoAdvanceRoundEnd(session)
 
-    // Without the card: 1 food, need 2, so 1 begging
     const playerAfter = session.getState().state.players[0]!
     expect(playerAfter.resources.begging).toBe(1)
   })

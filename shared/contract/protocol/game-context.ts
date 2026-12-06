@@ -2,7 +2,6 @@ import type { GameTermination } from './game-termination'
 
 export type GameContextLifecycle = 'active' | 'completed' | 'terminated' | 'expired' | 'removed'
 
-/** `expired`: the replay passed its seven-day retention (ADR 0053); the termination record stays. */
 export type TerminatedGameContextDescriptor = {
   ok: true
   roomId: string
@@ -28,7 +27,6 @@ export type CompletedGameContextDescriptor = {
   ok: true
   roomId: string
   lifecycle: 'completed'
-  /** `expired`: the replay passed its seven-day retention (ADR 0053); the result stays. */
   replayStatus: 'available' | 'legacy_no_replay' | 'expired'
   result: {
     startedAt: number
@@ -41,7 +39,6 @@ export type CompletedGameContextDescriptor = {
     enableFarmersOfTheMoor: boolean
     enableMoorBalanceRules?: boolean
     enableSnakeOpening: boolean
-    /** Present only for a classic game (ADR 0049); absent means revised. */
     cardEdition?: 'classic'
     classicDeckIds?: string[]
     players: Array<{
@@ -57,7 +54,6 @@ export type CompletedGameContextDescriptor = {
     missingPrefix: boolean
     schemaVersion: number
     viewerBuildId: string
-    /** Set when the game has a public Replay package; absent games use the v1 Replay. */
     packageVersion?: number
   }
 }
@@ -93,9 +89,7 @@ export type GameContextErrorCode =
   | 'context_removed'
   | 'rate_limited'
   | 'replay_segment_unavailable'
-  /** The public Replay package is not built yet. */
   | 'replay_preparing'
-  /** There is no public Replay package and none will be built. */
   | 'replay_unavailable'
   | 'viewer_unavailable'
 

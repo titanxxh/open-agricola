@@ -49,7 +49,6 @@ const fireplace = (sourceId: string) => searchable(
 const FIREPLACE_1 = fireplace('Major_Fireplace1')
 const FIREPLACE_2 = fireplace('Major_Fireplace2')
 
-/** Default catalog order. */
 const CATALOG = [BASEBOARDS, OVEN_SITE, VEGETABLE_SLICER, ORIENTAL_FIREPLACE, COOKING_HEARTH, FIREPLACE_1, FIREPLACE_2]
 
 const ids = (query: string, items: readonly EncyclopediaItem[] = CATALOG) =>

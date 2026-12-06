@@ -29,7 +29,6 @@ const positive = (value: unknown): value is number => typeof value === 'number' 
 const text = (value: unknown): value is string => typeof value === 'string' && !!value.trim()
 const digest = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)
 
-/** Authority was checked by the owner CLI's common candidate gate; retain its exact native references. */
 function parseOwnerLocalAuthorization(value: unknown, configuration: string, version: string): OwnerLocalAuthorization {
   const local = object(value)
   const url = `https://github.com/titanxxh/open-agricola/releases/download/${version}/owner-local-verification.json`
@@ -101,7 +100,6 @@ export function parseDeploymentProof(value: unknown): DeploymentProof {
 }
 
 export type VerifiedDeployment = { operationId: string; proof: DeploymentProof }
-/** Read-only planner shared by live reconciliation and owner previews. */
 export function planFixDeployment(pullRequests: VerifiedFixPullRequest[], deployments: VerifiedDeployment[]) {
   const requiredCommits = [...new Set(pullRequests.flatMap(pr => [...pr.requiredCommits, pr.mergeCommit]))].sort()
   const ordered = [...deployments].sort((a, b) => a.proof.observedAt - b.proof.observedAt || a.operationId.localeCompare(b.operationId))

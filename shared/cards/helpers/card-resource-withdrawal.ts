@@ -1,7 +1,6 @@
 import type { Resource } from '../../contract/types'
 import type { CardListenerRegistration } from '../card-listeners'
 
-/** A repeatable anytime withdrawal. Leaving stock on the card preserves its future effects. */
 export const cardResourceWithdrawal = (
   cardId: string,
   resource: keyof Resource,

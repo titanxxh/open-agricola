@@ -126,13 +126,6 @@ type WorkshopCard = {
   github_pr_last_synced_at?: number | null
 }
 
-/**
- * v7 schema: TS source + compiled JS live inside `card_json` under
- * the workshop-private fields `_code` / `_compiled` (same style as
- * `_draft`). The legacy top-level `effect_code` / `compiled_code` SQL
- * columns were dropped by migration v7 and are reconstructed from these
- * fields when serialising API responses.
- */
 const extractCodeFromCardJson = (cardJsonRaw: string): {
   parsed: Record<string, unknown>
   code: string | null
@@ -150,7 +143,6 @@ const stripCardJsonCode = (cardJson: Record<string, unknown>): Record<string, un
   return rest
 }
 
-/** Serialise a DB row for the API: parse card_json, surface effect_code / compiled_code. */
 const serialiseCardForApi = (
   row: WorkshopCard,
   extras: Record<string, unknown> = {},
@@ -364,7 +356,6 @@ const saveSandboxSettings = async (userId: string, settings: SandboxSettings): P
   return next
 }
 
-/** Route handler — returns true if handled. */
 export async function handleWorkshopRoute(
   req: IncomingMessage,
   res: ServerResponse,
@@ -425,15 +416,12 @@ export async function handleWorkshopRoute(
     return true
   }
 
-  // ── POST /api/workshop/cards/:id/refresh-pr-status ──────────────────────
-  // Queries the GitHub App to sync cached PR and review state.
   const refreshMatch = /^\/api\/workshop\/cards\/([^/]+)\/refresh-pr-status$/.exec(url)
   if (req.method === 'POST' && refreshMatch) {
     await handleRefreshPrStatus(req, res, refreshMatch[1]!, reviewRuntime?.provider)
     return true
   }
 
-  // ── GET /api/workshop/cards ─────────────────────────────────────────────
   if (req.method === 'GET' && routeUrl.pathname === '/api/workshop/cards') {
     const q = routeUrl.searchParams
     const sort = q.get('sort') === 'popular' ? 'popular' : 'recent'
@@ -443,7 +431,6 @@ export async function handleWorkshopRoute(
     const offset = (page - 1) * limit
     const statusFilter = q.get('status')
     const mineOnly = q.get('scope') === 'mine'
-    // Rooms load only merged cards (ADR 0052); there is no room-selectable listing.
     if (q.get('scope') === 'room') { sendJson(res, 400, { ok: false, error: WORKSHOP_CARDS_UNAVAILABLE }); return true }
     const featured = q.get('featured') === '1'
 
@@ -645,7 +632,6 @@ export async function handleWorkshopRoute(
         if (sendWorkshopDraftError(res, error)) return true
         throw error
       }
-      // A Card Source names its own card; a different identity is rejected when adopted.
       const prepared = await prepareWorkshopAbilityCode(raw.sourceCode, nativeCardId(raw.sourceCode) ?? currentCardDefinitionId)
       if (!prepared.ok) {
         sendJson(res, prepared.status, prepared)
@@ -884,7 +870,6 @@ export async function handleWorkshopRoute(
     return true
   }
 
-  // ── GET /api/workshop/cards/:id ─────────────────────────────────────────
   const cardDetailMatch = /^\/api\/workshop\/cards\/([^/]+)$/.exec(url)
   if (req.method === 'GET' && cardDetailMatch) {
     const cardDbId = cardDetailMatch[1]!
@@ -921,7 +906,6 @@ export async function handleWorkshopRoute(
     return true
   }
 
-  // ── POST /api/workshop/cards/validate-code ──────────────────────────────
   if (req.method === 'POST' && url === '/api/workshop/cards/validate-code') {
     if (!user) { sendJson(res, 401, { ok: false, error: 'Not authenticated' }); return true }
     const body = await parseBody<{ source?: string; card_id?: string; sandboxContractId?: string }>(req)
@@ -939,7 +923,6 @@ export async function handleWorkshopRoute(
     }
     const result = await prepareWorkshopAbilityCode(body.source, body.card_id)
     if (!result.ok) {
-      // The retired CARD_DEF / CARD_IMPL format is not a repairable validation failure.
       if (result.code === 'legacy_card_format') {
         sendJson(res, 400, { ...result, sandboxContractId, sourceFingerprint: fingerprint })
       } else if (result.status === 400) {
@@ -961,8 +944,6 @@ export async function handleWorkshopRoute(
     return true
   }
 
-  // ── POST /api/workshop/cards ─────────────────────────────────────────────
-  // Create a card (auth required)
   if (req.method === 'POST' && url === '/api/workshop/cards') {
     if (!user) { sendJson(res, 401, { ok: false, error: 'Not authenticated' }); return true }
     const body = await parseBody<{
@@ -996,9 +977,6 @@ export async function handleWorkshopRoute(
       return true
     }
 
-    // Validate + compile effect_code if provided. TS source + compiled JS are
-    // folded into card_json (`_code` / `_compiled`). Manifest stays in its own
-    // SQL column so room loaders can SELECT it without parsing card_json.
     let effectCode: string | null = null
     let compiledCode: string | null = null
     let codeManifest: string | null = null
@@ -1034,7 +1012,6 @@ export async function handleWorkshopRoute(
     return true
   }
 
-  // ── DELETE /api/workshop/cards/:id ──────────────────────────────────────
   const cardDeleteMatch = /^\/api\/workshop\/cards\/([^/]+)$/.exec(url)
   if (req.method === 'DELETE' && cardDeleteMatch) {
     if (!user) { sendJson(res, 401, { ok: false, error: 'Not authenticated' }); return true }
@@ -1061,7 +1038,6 @@ export async function handleWorkshopRoute(
     return true
   }
 
-  // ── POST /api/workshop/cards/:id/like ────────────────────────────────────
   const likeMatch = /^\/api\/workshop\/cards\/([^/]+)\/like$/.exec(url)
   if (req.method === 'POST' && likeMatch) {
     if (!user) { sendJson(res, 401, { ok: false, error: 'Not authenticated' }); return true }
@@ -1083,7 +1059,6 @@ export async function handleWorkshopRoute(
     return true
   }
 
-  // ── GET /api/workshop/cards/:id/comments ─────────────────────────────────
   const commentsGetMatch = /^\/api\/workshop\/cards\/([^/]+)\/comments$/.exec(url)
   if (req.method === 'GET' && commentsGetMatch) {
     const cardDbId = commentsGetMatch[1]!
@@ -1098,7 +1073,6 @@ export async function handleWorkshopRoute(
     return true
   }
 
-  // ── POST /api/workshop/cards/:id/comments ────────────────────────────────
   const commentsPostMatch = /^\/api\/workshop\/cards\/([^/]+)\/comments$/.exec(url)
   if (req.method === 'POST' && commentsPostMatch) {
     if (!user) { sendJson(res, 401, { ok: false, error: 'Not authenticated' }); return true }
@@ -1115,10 +1089,8 @@ export async function handleWorkshopRoute(
     return true
   }
 
-  // ── GET /api/workshop/sandbox ─────────────────────────────────────────────
   if (req.method === 'GET' && url === '/api/workshop/sandbox') {
     if (!user) { sendJson(res, 401, { ok: false, error: 'Not authenticated' }); return true }
-    // Unmerged Workshop code runs only in its author's browser (ADR 0052).
     const rows = (await db.prepare(`
       SELECT w.*, u.display_name AS author_name
       FROM sandbox_cards s
@@ -1132,7 +1104,6 @@ export async function handleWorkshopRoute(
     return true
   }
 
-  // ── POST /api/workshop/sandbox ────────────────────────────────────────────
   if (req.method === 'POST' && url === '/api/workshop/sandbox') {
     if (!user) { sendJson(res, 401, { ok: false, error: 'Not authenticated' }); return true }
     const body = await parseBody<{
@@ -1147,7 +1118,6 @@ export async function handleWorkshopRoute(
         sendJson(res, 400, { ok: false, error: 'The sandbox accepts only your own Workshop cards' })
         return true
       }
-      // Entries for other authors' cards from before ADR 0052 neither show nor count.
       await db.prepare(`DELETE FROM sandbox_cards WHERE user_id = ? AND workshop_card_id NOT IN
         (SELECT id FROM workshop_cards WHERE author_id = ?)`).run(user.id, user.id)
       const count = ((await db.prepare('SELECT COUNT(*) as c FROM sandbox_cards WHERE user_id = ?')
@@ -1217,7 +1187,6 @@ export async function handleWorkshopRoute(
     return true
   }
 
-  // ── DELETE /api/workshop/sandbox/:id ─────────────────────────────────────
   const sandboxDeleteMatch = /^\/api\/workshop\/sandbox\/([^/]+)$/.exec(url)
   if (req.method === 'DELETE' && sandboxDeleteMatch) {
     if (!user) { sendJson(res, 401, { ok: false, error: 'Not authenticated' }); return true }
@@ -1227,12 +1196,10 @@ export async function handleWorkshopRoute(
     return true
   }
 
-  // ── GET /api/workshop/cards/:id/versions ──────────────────────────────────
   const versionsGetMatch = /^\/api\/workshop\/cards\/([^/]+)\/versions$/.exec(url)
   if (req.method === 'GET' && versionsGetMatch) {
     if (!user) { sendJson(res, 401, { ok: false, error: 'Not authenticated' }); return true }
     const cardDbId = versionsGetMatch[1]!
-    // Only owner can see version history (drafts or published)
     const cardRow = (await db.prepare('SELECT author_id FROM workshop_cards WHERE id = ?').get(cardDbId)) as { author_id: string } | undefined
     if (!cardRow) { sendJson(res, 404, { ok: false, error: 'Card not found' }); return true }
     if (cardRow.author_id !== user.id && !isAdmin(user.username)) { sendJson(res, 403, { ok: false, error: 'Forbidden' }); return true }
@@ -1252,7 +1219,6 @@ export async function handleWorkshopRoute(
     return true
   }
 
-  // ── POST /api/workshop/cards/:id/feature ────────────────────────────────
   const featureMatch = /^\/api\/workshop\/cards\/([^/]+)\/feature$/.exec(url)
   if (req.method === 'POST' && featureMatch) {
     if (!user) { sendJson(res, 401, { ok: false, error: 'Not authenticated' }); return true }
@@ -1267,9 +1233,6 @@ export async function handleWorkshopRoute(
     return true
   }
 
-  // ═══════════ ADMIN API ═══════════════════════════════════════════════════
-
-  // ── GET /api/admin/cards — list all cards with full details ─────────────
   if (req.method === 'GET' && (url === '/api/admin/cards' || url.startsWith('/api/admin/cards?'))) {
     if (!user || !isAdmin(user.username)) { sendJson(res, 403, { ok: false, error: 'Admin only' }); return true }
     const q = new URL(url, 'http://localhost').searchParams
@@ -1305,7 +1268,6 @@ export async function handleWorkshopRoute(
     return true
   }
 
-  // ── GET /api/admin/cards/:id/export — export a single card as JSON ─────
   const adminExportMatch = /^\/api\/admin\/cards\/([^/]+)\/export$/.exec(url)
   if (req.method === 'GET' && adminExportMatch) {
     if (!user || !isAdmin(user.username)) { sendJson(res, 403, { ok: false, error: 'Admin only' }); return true }
@@ -1322,7 +1284,6 @@ export async function handleWorkshopRoute(
     return true
   }
 
-  // ── DELETE /api/admin/cards/:id — admin delete any card ────────────────
   const adminDeleteMatch = /^\/api\/admin\/cards\/([^/]+)$/.exec(url)
   if (req.method === 'DELETE' && adminDeleteMatch) {
     if (!user || !isAdmin(user.username)) { sendJson(res, 403, { ok: false, error: 'Admin only' }); return true }
@@ -1344,7 +1305,6 @@ export async function handleWorkshopRoute(
     return true
   }
 
-  // ── GET /api/admin/users — list all users ─────────────────────────────
   if (req.method === 'GET' && url.startsWith('/api/admin/users')) {
     if (!user || !isAdmin(user.username)) { sendJson(res, 403, { ok: false, error: 'Admin only' }); return true }
     const rows = (await db.prepare(`

@@ -5,7 +5,6 @@ import { createGamePreferencesHandler } from '../game-preferences-routes'
 import { GamePreferencesStore } from '../game/game-preferences-store'
 import { createTestDatabase } from './_helpers/postgres'
 
-// #2039: account defaults for seat settings, read and replaced by the signed-in user.
 const cleanups: Array<() => Promise<void>> = []
 afterEach(async () => { for (const cleanup of cleanups.splice(0).reverse()) await cleanup() })
 

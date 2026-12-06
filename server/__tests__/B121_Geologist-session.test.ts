@@ -35,7 +35,6 @@ describe('B121_Geologist session', () => {
     setWorkersAtHome(state, player, 2)
     state.players.forEach((p) => (p.workersAvailable = 2))
 
-    // Pre-seed accumulation on relevant spaces
     const forest = state.actionSpaces.find((s) => s.id === 'forest')
     if (forest) forest.resources.wood = 3
     const reed = state.actionSpaces.find((s) => s.id === 'reed-bank')
@@ -75,7 +74,6 @@ describe('B121_Geologist session', () => {
     const resp = session.takeAction(0, 'clay-pit')
     expect(resp.ok).toBe(true)
     const after = resp.state.players[0]!
-    // accumulates 2 clay but no geologist bonus at 2 players
     expect(after.resources.clay).toBe(before + 2)
   })
 
@@ -118,7 +116,6 @@ describe('B121 before timing (#1321)', () => {
   afterEach(() => sessions.splice(0).forEach(s => s.dispose()))
   const HUT = 'A042_ForestLakeHut'
   const options = (r: SessionResponse) => r.interaction.stateId === 'wait' ? r.interaction.request.options ?? [] : []
-  // Equipper is a 3+ player card; three players is the smallest game where the same Forest use has an immediate minor action.
   const equipperForest = (geologist: boolean) => {
     const session = createWorkSession({ seed: 1321, options: { playerCount: 3 }, configure: state => {
       for (const player of state.players) {
@@ -150,7 +147,6 @@ describe('B121 before timing (#1321)', () => {
     if (r.interaction.stateId === 'wait' && options(r).some(o => o.value === HUT)) r = session.resolveChoice(0, HUT)
     expect(r.ok, r.error).toBe(true)
     expect(r.state.players[0]!.minorPlayed).toEqual([HUT])
-    // Forest Lake Hut arrives after this Forest use's before window, so it adds no food now.
     expect(r.state.players[0]!.resources).toMatchObject({ wood: 3, clay: 0, food: 0 })
     expect(r.interaction.stateId === 'wait' && r.interaction.request.kind).toBe('confirm-next-player')
     const played = r.state.events.find(e => e.type === 'card.played' && e.cardId === HUT)

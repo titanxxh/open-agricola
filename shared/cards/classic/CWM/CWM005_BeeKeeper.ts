@@ -26,12 +26,9 @@ registerAdHocAction({
     return { type: 'ok' }
   },
 })
-/** The beehive stable while it stands; returning it (and any rebuild there) ends the marker. */
 const beehive = (state: GameState, player: PlayerState): string | undefined => {
   const key = readCardExtraData<string>(player, CARD_ID, 'beehive')
   if (!key || !player.stableTiles.some((tile) => positionKey(tile) === key)) return
-  // Events reach the log after the marking step, so the first build at this tile after
-  // the mark is the beehive itself; a second one means it was returned and rebuilt.
   const since = readCardExtraData<number>(player, CARD_ID, 'beehiveSeq') ?? 0
   const builds = state.events.filter((e) => e.type === 'farm.stableBuilt' && e.seq > since &&
     e.stables.some((s) => s.playerId === player.id && positionKey(s) === key)).length

@@ -58,36 +58,18 @@ type ClientCommandBody =
       sourceGameContextId?: string
       name?: string
       customCardIds?: string[]
-      /** When true, include community-deck cards in the deal pool. Default false. */
       enableCommunityDeck?: boolean
-      /** When true, start the Parent Cards expansion selection phase before play. Default false. */
       enableParentCards?: boolean
-      /** When false, deal one Parent Card pair directly instead of opening parent selection. Default true. */
       draftParents?: boolean
-      /** When true, enable the Through the Seasons game variant. Default false. */
       enableThroughTheSeasons?: boolean
-      /** When true, enable the Farmers of the Moor game variant. Default false. */
       enableFarmersOfTheMoor?: boolean
-      /** Optional BGA card balance rules; only effective with Farmers of the Moor. */
       enableMoorBalanceRules?: boolean
       allowIncompleteFarmersOfTheMoorMinorDeal?: boolean
-      /** When true, enable the Snake Opening game variant. Default false. */
       enableSnakeOpening?: boolean
-      /**
-       * Card Edition (ADR 0049). Absent or `'revised'` deals revised cards; `'classic'` is admitted only while the
-       * classic switch is on and deals only eligible cards of `classicDeckIds`.
-       */
       cardEdition?: CardEdition
-      /** Chosen Classic Decks (`CE`, `CI`, …); normalized, with the default decks when none is left. Classic only. */
       classicDeckIds?: string[]
-      /** Optional simultaneous card-draft. Absent / 'none' keeps classic hand-deal behaviour. */
       draftMode?: DraftMode
-      /** Pool size per card type (7..10). Only applied when draftMode === 'simultaneous'. */
       draftPoolSize?: number
-      /**
-       * Local hotseat: one person plays every seat from this connection. The
-       * room is hidden from the lobby list and only its creator can rejoin.
-       */
       hotseat?: boolean
     }
   | {
@@ -105,7 +87,6 @@ type ClientCommandBody =
   | { type: 'withdrawGameEnd'; proposalId: string }
   | { type: 'getGameEndProposal' }
   | { type: 'draftSubmit'; playerId: string; pick: DraftPickPayload }
-  /** Changes a controlled seat's settings (#2039); a recorded step, never undo history. */
   | { type: 'setPlayerPreferences'; playerIndex: number; preferences: PlayerPreferences }
 
 export type ClientCommand = ClientCommandBody & { requestId?: string; commandContext?: CommandIdentity & Partial<CommandInput> & { roomId?: string; allocationId?: string } }
@@ -151,7 +132,6 @@ export type ServerEvent =
       maxPlayers: number
       playerColors: PlayerState['color'][]
       colorConfirmationPlayerIndex?: number
-      /** One device plays every seat; the client may act for any of them. */
       hotseat?: boolean
     }
   | {
@@ -178,6 +158,5 @@ export type RoomSummary = {
   status?: 'waiting' | 'playing'
   canSpectate?: boolean
   access?: RoomAccess['kind']
-  /** Present only for a classic game (ADR 0049); absent means revised. */
   cardEdition?: 'classic'
 }

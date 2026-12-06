@@ -25,7 +25,6 @@ export type CardFieldReapContext = {
   player: PlayerState
   crop: Crop
   amount: number
-  /** 该卡上该 crop 经本次扣减后总 remaining === 0 */
   isLast: boolean
   cardId: string
   trigger: ReapTrigger
@@ -61,8 +60,6 @@ export const deriveVirtualTileCol = (cardId: string, slotIdx: number): number =>
   if (!Number.isSafeInteger(slotIdx) || slotIdx < 0 || slotIdx >= CLASSIC_SLOTS_PER_CARD) {
     throw new Error(`[card-field] invalid classic slot ${slotIdx} in ${cardId}`)
   }
-  // Base 27 has distinct digits 1–26 for every classic deck suffix. Each deck
-  // has 1,000 card numbers, and each card has a separate range for its slots.
   const deck = [...classic[1]!].reduce((n, letter) => n * 27 + letter.charCodeAt(0) - 64, 0)
   return (deck * 1000 + Number(classic[2])) * CLASSIC_SLOTS_PER_CARD + slotIdx
 }
@@ -168,11 +165,6 @@ const farmyardFieldId = (field: Pick<Field, 'row' | 'col'>) =>
 
 const freezeStack = (stack: Field['stacks'][number]) => Object.freeze({ ...stack })
 
-/**
- * Cards that declare a farmyard space a field while it holds their crops
- * (`B072_LoveforAgriculture`). The helper owns the storage: one planted entry
- * per space, removed as soon as its last crop leaves.
- */
 const cardFarmyardFieldCards = new Set<string>()
 const CARD_FARMYARD_FIELDS_KEY = 'farmyardFields'
 
@@ -193,13 +185,11 @@ const readCardFarmyardFieldState = (player: PlayerState, cardId: string): Field[
 const writeCardFarmyardFieldState = (player: PlayerState, cardId: string, fields: Field[]) =>
   writeCardExtraData(player, cardId, CARD_FARMYARD_FIELDS_KEY, fields.filter((field) => field.stacks.length > 0))
 
-/** The planted spaces a card holds as fields, in farmyard order. */
 export const readCardFarmyardFields = (player: PlayerState, cardId: string): readonly Readonly<Field>[] =>
   readCardFarmyardFieldState(player, cardId)
     .filter((field) => field.stacks.length > 0)
     .sort((a, b) => a.row - b.row || a.col - b.col)
 
-/** Registers a card whose planted farmyard spaces are fields. Call once at module load. */
 export const registerCardFarmyardFields = (cardId: string) => {
   cardFarmyardFieldCards.add(cardId)
 }
@@ -207,13 +197,11 @@ export const registerCardFarmyardFields = (cardId: string) => {
 const playedCardFarmyardFieldCards = (player: PlayerState) =>
   [...new Set(playedCardIds(player))].filter((cardId) => cardFarmyardFieldCards.has(cardId)).sort()
 
-/** A field tile or a card-held planted space at this position, as the live state object. */
 export const farmyardFieldAt = (player: PlayerState, tile: FarmTilePosition): Field | undefined =>
   player.fields.find((field) => field.row === tile.row && field.col === tile.col)
   ?? playedCardFarmyardFieldCards(player).flatMap((cardId) => readCardFarmyardFieldState(player, cardId))
     .find((field) => field.row === tile.row && field.col === tile.col)
 
-/** Plants a new card-held field on a farmyard space. The caller checks the space and pays the seed. */
 export const plantCardFarmyardField = (
   player: PlayerState,
   cardId: string,
@@ -229,7 +217,6 @@ export const plantCardFarmyardField = (
   return true
 }
 
-/** A card-held space reads exactly like a field tile; consumers address it by its coordinates. */
 const toFarmyardLogicalField = (field: Field): LogicalField => {
   const stacks = Object.freeze((field.stacks ?? []).map(freezeStack))
   return Object.freeze({
@@ -248,7 +235,6 @@ const toFarmyardLogicalField = (field: Field): LogicalField => {
   })
 }
 
-/** Field tiles only. Card-held planted spaces are fields but not field tiles. */
 export const getFarmyardFields = (player: PlayerState): readonly LogicalField[] =>
   Object.freeze(
     [...player.fields]
@@ -324,7 +310,6 @@ export const mutateLogicalFields = (
     player.fields.find((field) => farmyardFieldId(field) === target.fieldId)
     ?? playedCardFarmyardFieldCards(player).flatMap((cardId) => readCardFarmyardFieldState(player, cardId))
       .find((field) => farmyardFieldId(field) === target.fieldId)
-  /** A card-held space stops being a field once its last crop leaves. */
   const pruneCardFarmyardFields = () => {
     for (const cardId of playedCardFarmyardFieldCards(player)) {
       const fields = readCardFarmyardFieldState(player, cardId)

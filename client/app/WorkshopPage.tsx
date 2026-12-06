@@ -46,7 +46,6 @@ export type WorkshopCard = {
   featured?: number
   created_at: number
   updated_at: number
-  // Workshop → main-repo PR integration (nullable: filled after user clicks "Propose")
   github_pr_url?: string | null
   github_pr_status?: 'open' | 'merged' | 'closed' | null
   github_pr_last_synced_at?: number | null
@@ -160,11 +159,6 @@ type WorkshopPrActionInput = {
   githubPrUrl?: string | null
   githubPrStatus?: WorkshopCard['github_pr_status']
   handoffReady?: boolean
-  /**
-   * Workshop card has at least zh + en filled in. Review submission is blocked
-   * until both locales are present so the upstream code file is bilingual.
-   * Optional for back-compat; when omitted, treated as `true`.
-   */
   localesComplete?: boolean
 }
 
@@ -217,8 +211,6 @@ export function getWorkshopPrActionState(input: WorkshopPrActionInput, locale = 
   const prNum = extractPrNumber(input.githubPrUrl)
   if (input.reviewStatus === 'in_review' && input.githubPrUrl) {
     if (input.githubPrStatus === 'merged') {
-      // refresh-pr-status may learn about the merge before the review sync
-      // (#640/#642) moves review_status to merged — never offer re-submission.
       return {
         visible: true,
         disabled: true,
@@ -244,12 +236,6 @@ export function getWorkshopPrActionState(input: WorkshopPrActionInput, locale = 
   return { visible: true, disabled: false, buttonLabel: translateMessage(locale, "ui.copy.client_app_WorkshopPage_tsx.submit_for_review_open_pr_2ff051"), secondary: translateMessage(locale, "ui.copy.client_app_WorkshopPage_tsx.publishing_to_rooms_requires_review_approval_a8d994") }
 }
 
-/**
- * Returns true iff `card.card_json.locales.zh` carries a non-empty translation
- * (name + at least one desc line). Required gate for submitting to the main
- * repo: code-side fields are English by design, so a Chinese localisation is
- * the missing half.
- */
 export function hasZhLocale(cardJson: Record<string, unknown> | null | undefined): boolean {
   if (!cardJson || typeof cardJson !== 'object') return false
   const locales = (cardJson as { locales?: unknown }).locales
@@ -317,8 +303,6 @@ export async function readSandboxStartResponse(
   }
 }
 
-// ── Card Preview Tile ────────────────────────────────────────────────────────
-
 function CardTile({ card, onSelect, onLike, mine, t }: {
   card: WorkshopCard
   onSelect: (c: WorkshopCard) => void
@@ -375,8 +359,6 @@ function CardTile({ card, onSelect, onLike, mine, t }: {
   )
 }
 
-// ── Card Source Viewer (generated .ts code) ─────────────────────────────────
-
 function CardSourceViewer({ card, t }: { card: WorkshopCard; t: (key: string, params?: Record<string, string | number>) => string }) {
   const effectCode = card.effect_code
   if (!effectCode) return null
@@ -388,8 +370,6 @@ function CardSourceViewer({ card, t }: { card: WorkshopCard; t: (key: string, pa
     </div>
   )
 }
-
-// ── Card Detail PR Section (Propose to main repo) ───────────────────────────
 
 export function CardDetailPrSection({
   card,
@@ -615,8 +595,6 @@ export function CardDetailPrSection({
   )
 }
 
-// ── Card Detail Panel ────────────────────────────────────────────────────────
-
 function CardDetail({ card, isLoggedIn, apiFetch, onBack, onEdit, onAddSandbox, isOwner, isUserAdmin, onRefresh, currentUserId, t }: {
   card: WorkshopCard
   isLoggedIn: boolean
@@ -736,7 +714,6 @@ function CardDetail({ card, isLoggedIn, apiFetch, onBack, onEdit, onAddSandbox, 
               className={`ws-like-btn${liked ? ' liked' : ''}`}
               onClick={handleLike}
             >♥ {likeCount}</button>
-            {/* Unmerged code runs only in its author's browser (ADR 0052). */}
             {isOwner && (
               <button type="button" className="btn-secondary ws-btn-sm" onClick={() => onAddSandbox(card.id)}>
                 {t('platform.addToSandbox')}
@@ -829,8 +806,6 @@ function CardDetail({ card, isLoggedIn, apiFetch, onBack, onEdit, onAddSandbox, 
   )
 }
 
-// ── Card Editor ──────────────────────────────────────────────────────────────
-
 function CardEditor({ initial, initialCardId, apiFetch, onCancel, onAddToSandboxAndRestart, sandboxErrors, sandboxPlaytest, sandboxStatus, onCardLoaded }: {
   initial?: WorkshopCard
   initialCardId?: string
@@ -859,8 +834,6 @@ function CardEditor({ initial, initialCardId, apiFetch, onCancel, onAddToSandbox
     </div>
   )
 }
-
-// ── Workshop Dashboard ───────────────────────────────────────────────────────
 
 function WorkshopSection({
   title,
@@ -1258,8 +1231,6 @@ function SandboxResetModal({
   )
 }
 
-// ── Sandbox View ─────────────────────────────────────────────────────────────
-
 function SandboxView({
   cards,
   settings,
@@ -1343,13 +1314,10 @@ function SandboxView({
   )
 }
 
-// ── Main WorkshopPage ─────────────────────────────────────────────────────────
-
 export function WorkshopPage() {
   const { user, apiFetch } = useAuth()
   const { locale, t } = useLocale()
   const [view, setView] = useState<View>('home')
-  // Both views can launch a sandbox frame; warm the engine bundle's HTTP cache first.
   const sandboxCapableView = view === 'sandbox' || view === 'editor'
   useEffect(() => { if (sandboxCapableView) prefetchLocalSandboxEngine() }, [sandboxCapableView])
   const [browseCards, setBrowseCards] = useState<WorkshopCard[]>([])
@@ -1530,10 +1498,6 @@ export function WorkshopPage() {
     setSelectedCard(prev => prev && prev.id === cardId ? updater(prev) : prev)
   }, [])
 
-  // Community cards = cards whose PR has been merged. Currently filtered
-  // client-side from the loaded browse/featured/my lists — the backend
-  // doesn't yet support a direct "merged" filter. Users wanting the full
-  // list can paginate through the main browse grid.
   const communityCards: WorkshopCard[] = (() => {
     if (!communityDeckEnabled) return []
     const seen = new Set<string>()
@@ -1608,7 +1572,6 @@ export function WorkshopPage() {
       setPendingSandboxErrors([sandboxStartNotice])
       return false
     }
-    // Workshop code runs only in this browser, inside the opaque engine frame (ADR 0052).
     const cards = [
       ...sandboxCards.filter(card => card.id !== pinned?.cardDbId).map(toLocalCard),
       ...(pinned ? [pinned.card] : []),
@@ -1625,7 +1588,6 @@ export function WorkshopPage() {
     sandboxInstanceRef.current = instanceId
     setSandboxStatus(null)
     setSandboxPlaytest(pinned ? bindSandboxPlaytest({ instanceId, seed, cardCount: cards.length, source: pinned.source }) : null)
-    // A restart or a pinned playtest starts fresh; the first plain launch may resume the save.
     setSandboxLocalFresh(sandboxActive || pinned !== undefined)
     setSandboxActive(true)
     setSandboxKey(k => k + 1)
@@ -1691,9 +1653,6 @@ export function WorkshopPage() {
     const syncFromUrl = () => {
       const v = getWorkshopViewFromSearch(window.location.search)
       const cardDbId = getWorkshopCardIdFromSearch(window.location.search)
-      // view=editor takes precedence over a bare ?card= so the editor URL
-      // pattern (?view=editor&card=<id>) loads the card into the editor
-      // instead of bouncing into the detail view.
       if (v === 'editor') {
         setSelectedCard(null)
         if (cardDbId) {
@@ -1804,8 +1763,6 @@ export function WorkshopPage() {
           }}
           onCardLoaded={(cardDbId) => {
             setEditCardId(cardDbId)
-            // Reflect the active card in the URL so the user can copy/share
-            // the link or refresh without losing their selection.
             writeWorkshopUrl({ view: 'editor', card: cardDbId }, 'replace')
           }}
           onAddToSandboxAndRestart={async (cardDbId, card, source) => {

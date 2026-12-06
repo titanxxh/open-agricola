@@ -25,7 +25,6 @@ const cardImpl = {
     resolveChoice: (_state, player, choice) => {
       const chosen = player.pastures.find((p) => p.id === choice)
       if (!chosen?.tiles[0]) return
-      // Pasture IDs are renumbered when fences change; a fenced tile stays in one pasture.
       writeCardExtraData(player, CARD_ID, 'pastureTile', positionKey(chosen.tiles[0]))
       return { type: 'leaf', actionId: 'reorganize', sourceCard: CARD_ID }
     },

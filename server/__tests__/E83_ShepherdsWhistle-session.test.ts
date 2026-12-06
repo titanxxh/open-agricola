@@ -23,7 +23,6 @@ describe('E083_ShepherdsWhistle session — reorganize fallback', () => {
     const { session, state } = setupSession()
     const player = state.players[0]!
     player.minorPlayed.push(CARD_ID)
-    // One unfenced stable tile, no animal in it.
     player.stableTiles = [{ row: 0, col: 0 }]
     player.stableAnimals = {}
     session.loadState(state)
@@ -41,7 +40,6 @@ describe('E083_ShepherdsWhistle session — reorganize fallback', () => {
     const { session, state } = setupSession()
     const player = state.players[0]!
     player.minorPlayed.push(CARD_ID)
-    // Single unfenced stable, occupied by a sheep.
     player.stableTiles = [{ row: 0, col: 0 }]
     player.stableAnimals = { '0-0': { animalType: 'sheep', animalCount: 1 } }
     session.loadState(state)
@@ -76,7 +74,6 @@ describe('E083_ShepherdsWhistle session — reorganize fallback', () => {
     const { session, state } = setupSession()
     const player = state.players[0]!
     player.minorPlayed.push(CARD_ID)
-    // Two unfenced stables — one now empty after the simulated reorg.
     player.stableTiles = [
       { row: 0, col: 0 },
       { row: 0, col: 1 },

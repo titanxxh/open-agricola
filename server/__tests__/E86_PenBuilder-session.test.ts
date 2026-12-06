@@ -29,7 +29,6 @@ describe('E086_PenBuilder session', () => {
     return session
   }
 
-  /** Take farmland action to enter active interaction with a plow choice */
   const enterActiveInteraction = (session: GameSession) => {
     const resp = session.takeAction(0, 'farmland')
     expect(resp.ok).toBe(true)
@@ -76,7 +75,7 @@ describe('E086_PenBuilder session', () => {
     expect(resp.ok).toBe(true)
 
     const updatedPlayer = resp.state.players[0]!
-    expect(updatedPlayer.resources.wood).toBe(4) // 5 - 1
+    expect(updatedPlayer.resources.wood).toBe(4)
     expect(updatedPlayer.cardStates?.['E086_PenBuilder']?.counters?.discards).toBe(1)
   })
 
@@ -89,13 +88,11 @@ describe('E086_PenBuilder session', () => {
 
     enterActiveInteraction(session)
 
-    // First use
     const resp1 = session.takeAnytimeAction(0, 'E86-pen-builder-anytime')
     expect(resp1.ok).toBe(true)
     expect(resp1.state.players[0]!.resources.wood).toBe(4)
     expect(resp1.state.players[0]!.cardStates?.['E086_PenBuilder']?.counters?.discards).toBe(1)
 
-    // Second use - should still be available
     const anytimeIds = resp1.interaction.anytimeActions.map((a: AnytimeAction) => a.id)
     expect(anytimeIds).toContain('E86-pen-builder-anytime')
 
@@ -104,7 +101,6 @@ describe('E086_PenBuilder session', () => {
     expect(resp2.state.players[0]!.resources.wood).toBe(3)
     expect(resp2.state.players[0]!.cardStates?.['E086_PenBuilder']?.counters?.discards).toBe(2)
 
-    // Third use
     const resp3 = session.takeAnytimeAction(0, 'E86-pen-builder-anytime')
     expect(resp3.ok).toBe(true)
     expect(resp3.state.players[0]!.resources.wood).toBe(2)
@@ -118,12 +114,10 @@ describe('E086_PenBuilder session', () => {
     player.resources.wood = 3
     session.loadState(state)
 
-    // Before any discards - no card zone
     let zones = session.withCtx(() => computeAnimalZones(player))
     const cardZoneBefore = zones.find((z: InteractionAnimalReorgZone) => z.id === 'card:E086_PenBuilder')
     expect(cardZoneBefore).toBeUndefined()
 
-    // Enter interaction and discard wood twice
     enterActiveInteraction(session)
 
     session.takeAnytimeAction(0, 'E86-pen-builder-anytime')
@@ -135,7 +129,7 @@ describe('E086_PenBuilder session', () => {
     const cardZone = zones.find((z: AnimalZone) => z.id === 'card:E086_PenBuilder')
     expect(cardZone).toBeDefined()
     expect(cardZone!.zoneType).toBe('card')
-    expect(cardZone!.capacity).toBe(4) // 2 discards * 2 = 4
+    expect(cardZone!.capacity).toBe(4)
   })
 })
 

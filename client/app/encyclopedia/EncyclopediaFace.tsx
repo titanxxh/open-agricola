@@ -23,10 +23,8 @@ type FaceOf<K extends FaceKind> = Extract<EncyclopediaFaceRef, { kind: K }>
 type FaceProps<K extends FaceKind> = { face: FaceOf<K>; item: EncyclopediaItem; locale: Locale }
 
 type FaceView<K extends FaceKind> = {
-  /** Every image the face draws; when any fails to load, the entry shows its text face instead. */
   artUrls?: (face: FaceOf<K>) => readonly string[]
   render: (props: FaceProps<K>) => ReactNode
-  /** What the text face still shows of the card once its art is gone. */
   withoutArt?: (props: FaceProps<K>) => ReactNode
 }
 

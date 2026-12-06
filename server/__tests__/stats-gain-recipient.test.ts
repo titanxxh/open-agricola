@@ -61,8 +61,6 @@ describe('stats: gain with recipientPlayerId records resourcesFromCards on targe
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
 
-    // Under PARALLEL dispatch, the Publican listener is wrapped in a select-trigger prompt.
-    // Activate Publican via select-trigger first, then resolve its optional pay choice.
     if (resp.interaction.request.kind === 'select-trigger') {
       const publiOpt = resp.interaction.request.options.find((o) => o.sourceCard === 'A132_Publican')
       expect(publiOpt).toBeDefined()
@@ -90,9 +88,7 @@ describe('stats: gain with recipientPlayerId records resourcesFromCards on targe
     resp = advancePastPlayerSwitches(session, resp)
 
     const after = session.getState().state
-    // Opponent (recipientPlayerId target) should record 1 grain in resourcesFromCards.
     expect(after.players[1]!.stats.resourcesFromCards.grain).toBe(1)
-    // Owner did not gain via recipientPlayerId path → no resourcesFromCards bump for owner from this path.
     expect(after.players[0]!.stats.resourcesFromCards.grain ?? 0).toBe(0)
   })
 })

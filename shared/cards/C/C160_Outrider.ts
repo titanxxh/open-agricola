@@ -5,20 +5,6 @@ import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C160_Outrider'
-/**
- * C160 Outrider (Occupation, 4+ players)
- *
- * "Each time before you use the action space on the most recently revealed
- * action space card (after it has been placed on the round space), you get
- * 1 grain."
- *
- * Rule: isListeningTo uses Globals::getLastRevealed to filter to events
- * targeting the most recently revealed action card.
- *
- * In open-agricola the last revealed round action is at
- * state.roundActionOrder[state.round - 1]. We fire before place-farmer when
- * the space being used matches that id.
- */
 
 const listener: CardListenerRegistration = {
   id: 'C160-outrider-before-place-farmer',

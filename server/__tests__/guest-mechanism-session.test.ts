@@ -12,8 +12,6 @@ import { confirmNextPlayer } from './_helpers/pending-confirms'
 import { assertRejectedUnchanged, getChoiceOptions } from './_helpers/session-assertions'
 import { createWorkSession } from './_helpers/session-fixtures'
 
-// The Guest mechanism without any Guest card: the scenarios put records straight into the state.
-// Their source cards are not in play, because a granted Guest belongs to the player, not to its card.
 const SOURCE = 'CI073_Guest'
 const OTHER_SOURCE = 'CZ314_Keg'
 const GIVER = '__TEST_guest_giver__'
@@ -27,7 +25,6 @@ const give = (state: GameState, playerIndex: number, ...seeds: GuestSeed[]) => {
   state.players[playerIndex]!.guests = seeds.map(seed => ({ sourceCardId: SOURCE, round: state.round, ...seed }))
 }
 
-/** A new 2-player game in the work phase with A (seat 0) to move, then `inject` applied and the state loaded. */
 function setup(inject: (state: GameState) => void) {
   const session = createWorkSession({ seed: 62, configure(state) {
     for (const player of state.players) {
@@ -46,7 +43,6 @@ function setup(inject: (state: GameState) => void) {
   return session
 }
 
-/** Gives A a test card whose anytime action runs `flow`. */
 function withGiver(session: GameSession, flow: (context: CardListenerContext) => ActionFlow) {
   session.withCtx(() => requireActiveCardRegistry('guest mechanism test').registerListener({
     id: GIVER,
@@ -72,7 +68,6 @@ const space = (response: SessionResponse, spaceId: string) =>
 const facts = (response: SessionResponse, type: 'guest.granted' | 'guest.voided') =>
   response.state.events.filter(event => event.type === type)
 
-/** Picks `guestId` (ids are per player) in the pending choice; the next prompt is its choice of space. */
 function chooseGuest(session: GameSession, guestId: string) {
   const pending = session.getState()
   const option = getChoiceOptions(pending).find(candidate => candidate.labelParams?.guestId === guestId)
@@ -97,7 +92,6 @@ describe('Guest rounds', () => {
     let session = setup(state => give(state, 0, { id: 'guest:1', round: state.round + 1 }))
     const booked = { id: 'guest:1', sourceCardId: SOURCE, round: 2 }
 
-    // Round 1: nothing is offered, also after a save and restore, and return home leaves the booking alone.
     expect(session.getState().interaction.stateId).toBe('idle')
     expect(session.withCtx(() => hasPendingExtraTurn(session.state, session.state.players[0]!, session.actionHooks))).toBe(false)
     expect(session.takeAction(0, 'forest').ok).toBe(true)
@@ -114,7 +108,6 @@ describe('Guest rounds', () => {
     expect(arrived.state.players[0]!.guests).toEqual([booked])
     expect(facts(arrived, 'guest.voided')).toEqual([])
 
-    // Round 2: the Guest joins A's choice, also after the game is saved and restored.
     expect(arrived.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0 })
     expect(choiceLabels(arrived)).toEqual(['actions.place-farmer.name', 'actions.activate-extra-turn.name'])
     expect(offeredGuests(arrived)).toEqual(['guest:1'])
@@ -147,7 +140,6 @@ describe('Guest placement scope', () => {
     expect(confirmNextPlayer(session).state.currentPlayerIndex).toBe(1)
     expect(session.takeAction(1, 'day-laborer').ok).toBe(true)
 
-    // A's people are placed but Fishing is taken: there is no turn to offer, so the round ends.
     const next = confirmNextPlayer(session)
     expect(next.state.round).toBe(2)
     expect(next.state.players[0]!.guests).toEqual([])
@@ -201,7 +193,6 @@ describe('Guest grants from a card flow', () => {
     ])
     expect(facts(granted, 'guest.granted').map(event => event.type === 'guest.granted' && [event.guestId, event.targetRound]))
       .toEqual([['guest:1', 3], ['guest:2', 1]])
-    // Only this round's Guest joins A's choice, next to an ordinary placement.
     expect(granted.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0 })
     expect(offeredGuests(granted)).toEqual(['guest:2'])
   })
@@ -248,7 +239,6 @@ describe('Guest grants from a card flow', () => {
     expect(facts(placed, 'guest.granted')).toEqual([expect.objectContaining({ playerId: a, guestId: 'guest:1', cardId: GIVER, targetRound: 1 })])
     expect(placed.state.events.filter(event => event.type === 'worker.placed').at(-1)).toMatchObject({ workerId: 'guest:1', spaceId: 'fishing' })
 
-    // The card placed it outside A's turns: A still has both ordinary turns, and no Guest is offered.
     expect(placed.interaction.stateId).toBe('idle')
     expect(familySize(placed.state.players[0]!)).toBe(2)
     expect(session.takeAction(0, 'forest').ok).toBe(true)
@@ -326,7 +316,6 @@ describe('Guests among other extra turns and people', () => {
       { guestId: 'guest:2', guestCardId: OTHER_SOURCE },
     ])
 
-    // Picking one opens its own last chance: dispatch it or decline it.
     const second = getChoiceOptions(offered)[1]!
     const lastChance = session.resolveChoice(0, second.value)
     expect(lastChance.ok, lastChance.error).toBe(true)
@@ -356,7 +345,6 @@ describe('Guests among other extra turns and people', () => {
     ])
     dispatch(session, 'guest:1', 'forest')
 
-    // The Supply Person is still A's to use, and it comes from A's own five tokens while the Guest does not.
     const again = confirmNextPlayer(session)
     expect(getChoiceOptions(again).map(option => option.sourceCard ?? option.labelParams?.guestId ?? option.labelKey))
       .toEqual(['actions.place-farmer.name', GUEST_ROOM])

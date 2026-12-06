@@ -5,9 +5,6 @@ import ts from 'typescript'
 import { coverPrefixes, isVitestSource, prefixMatches, repositoryFiles } from './ci/test-covers'
 import { parseSource, sourceExtensions, walkSourceFiles } from './source-files'
 
-// A Vitest file or test helper that runs a repository script in a child process must declare `// @covers` for it.
-// The import graph cannot see those scripts, so the routine plan selects such a test only through the declaration.
-
 export type TestCoversViolation = { file: string; line: number; script: string; message: string }
 
 const CHILD_PROCESS = new Set(['node:child_process', 'child_process'])
@@ -38,7 +35,6 @@ function isImportMeta(expression: ts.Expression, member: string): boolean {
     && ts.isMetaProperty(expression.expression)
 }
 
-// Evaluates an expression to the strings it can hold. Unknown pieces become UNKNOWN; ANCHOR marks a repository-relative path.
 function evaluator(source: ts.SourceFile, file: string) {
   const declarations = new Map<string, ts.Expression[]>()
   const parameters = new Map<string, { callee: string; index: number }[]>()
@@ -63,7 +59,6 @@ function evaluator(source: ts.SourceFile, file: string) {
   }
   collect(source)
   const directory = path.posix.dirname(file)
-  // Every combination of the known alternatives, deduplicated; an expression with no known value is UNKNOWN.
   const combine = (lists: string[][]): string[][] => {
     let result: string[][] = [[]]
     for (const list of lists) {
@@ -94,7 +89,6 @@ function evaluator(source: ts.SourceFile, file: string) {
       if (seen.has(expression.text)) return []
       const next = new Set(seen).add(expression.text)
       const assigned = (declarations.get(expression.text) ?? []).flatMap(initializer => evaluate(initializer, next))
-      // A parameter takes the arguments its function receives at the call sites in this file.
       const passed = (parameters.get(expression.text) ?? []).flatMap(({ callee, index }) => (calls.get(callee) ?? [])
         .flatMap(call => call.arguments[index] && !ts.isSpreadElement(call.arguments[index]) ? evaluate(call.arguments[index], next) : []))
       return [...assigned, ...passed]
@@ -129,7 +123,6 @@ function evaluator(source: ts.SourceFile, file: string) {
     }
     return []
   }
-  // The call's working directory: the repository root without a cwd option, otherwise the anchored cwd when known.
   const workingDirectory = (call: ts.CallExpression): string | undefined => {
     const options = call.arguments.slice(1).map(unwrap).find(ts.isObjectLiteralExpression)
     if (!options) return call.arguments.slice(1).every(argument => ts.isArrayLiteralExpression(unwrap(argument))) ? ANCHOR : undefined
@@ -142,7 +135,6 @@ function evaluator(source: ts.SourceFile, file: string) {
   return { evaluate, workingDirectory }
 }
 
-// `cwd` is the anchored working directory of the call, or undefined when the test cannot know it statically.
 function scriptCandidates(value: string, cwd: string | undefined, files: ReadonlySet<string>, byName: ReadonlyMap<string, string[]>): string[] {
   const unknownPrefix = value.includes(UNKNOWN)
   const tail = value.slice(value.lastIndexOf(UNKNOWN) + 1)
@@ -159,8 +151,6 @@ function scriptCandidates(value: string, cwd: string | undefined, files: Readonl
     const suffix = path.posix.normalize(token).replace(/^(?:\.\.?\/|\/)+/, '')
     if (!suffix || suffix.startsWith('..')) return []
     const named = byName.get(path.posix.basename(suffix)) ?? []
-    // A copied tree such as <tmp>/policy/scripts/x.ts names the repository file by its longest matching suffix,
-    // but a nested path never shrinks to a bare file name.
     const segments = suffix.split('/')
     for (let start = 0; start === 0 || segments.length - start >= 2; start++) {
       const tail = segments.slice(start).join('/')
@@ -178,7 +168,6 @@ function packageScripts(root: string): Record<string, string> {
   return (JSON.parse(fs.readFileSync(manifest, 'utf8')) as { scripts?: Record<string, string> }).scripts ?? {}
 }
 
-// Returns the strings that name what the call executes, or nothing when the command is external (git, docker, …).
 function executed(head: string, args: string[], scripts: Record<string, string>): string[] {
   const program = head.split(/[\\/]/).pop() ?? ''
   if (SCRIPT.test(head)) return [head, ...args]
@@ -230,7 +219,6 @@ export function findTestCoversViolations(root: string): TestCoversViolation[] {
             && SPAWNERS.has(callee.name.text) ? callee.name.text : undefined
         const [first, second] = node.arguments
         if (spawner && first) {
-          // Each known command alternative is checked on its own; an unknown command has no alternatives.
           const runs: [string, string[]][] = SHELL_COMMAND.has(spawner)
             ? [...new Set(evaluate(first))].map(text => {
               const tokens = text.trim().split(/\s+/)

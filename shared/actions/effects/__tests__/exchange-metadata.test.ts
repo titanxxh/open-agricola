@@ -45,7 +45,6 @@ describe('cookery exchange metadata-driven helpers', () => {
   it('returns Major Fireplace1 anytime trades for player who played it', () => {
     const player = createMockPlayer({ improvements: ['Major_Fireplace1'] })
     const trades = getExchangesInWindow(player, 'anytime')
-    // 4 anytime trades (sheep/boar/cattle/vegetable); bake-bread excluded.
     expect(trades.length).toBe(4)
     expect(trades.every((t) => t.sourceId === 'Major_Fireplace1')).toBe(true)
   })
@@ -67,8 +66,6 @@ describe('cookery exchange metadata-driven helpers', () => {
 
   it('getExchangesByTradeIds force-includes by sourceId', () => {
     const player = createMockPlayer({ minorPlayed: ['E053_BoarSpear'] })
-    // E53 is currently surfaced via anytime window (Sprint 6a kept legacy
-    // behaviour). The tradeIds path also resolves the exchange.
     const byId = getExchangesByTradeIds(player, ['E053_BoarSpear'])
     expect(byId).toHaveLength(1)
     expect(byId[0]!.from.boar).toBe(1)
@@ -81,7 +78,6 @@ describe('cookery exchange metadata-driven helpers', () => {
     const trades = getExchangesInWindow(player, 'anytime')
     expect(trades.length).toBe(4)
     expect(trades.every((t) => t.sourceId === 'Major_CookingHearth2')).toBe(true)
-    // Cattle conversion at CookingHearth: 1 cattle -> 4 food (vs Fireplace 3)
     const cattle = trades.find((t) => t.from.cattle === 1)
     expect(cattle?.to.food).toBe(4)
   })

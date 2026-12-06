@@ -1,21 +1,4 @@
 import { defineOccupationCard } from '../card-source'
-/**
- * C156 Hoof Caregiver — Occupation (4+ players)
- *
- * The reference `C156_HoofCaregiver::onBuy`:
- *   1. If 'ActionCattleMarket' is revealed (i.e. the cattle-market round
- *      space exists), SPECIAL_EFFECT placeCattle adds 1 cattle to the space.
- *   2. gainNode([GRAIN => N, FOOD => N]) where N = cattle on the space
- *      AFTER the +1 (the reference computes N as `count + 1`).
- *
- * Our previous implementation truncated to a static gain {grain:1, food:1}
- * and skipped the space mutation entirely.
- *
- * We mutate `state.actionSpaces[cattle-market].resources.cattle += 1` in the
- * onBuy callback (mirrors how D74 / E125 mutate cardStates directly inside
- * onBuy without going through a SE leaf), then return a gainLeaf with the
- * dynamic N.
- */
 
 import { gainLeaf } from '../helpers/pay-gain-node'
 import type { ActionFlow } from '../../contract/types'

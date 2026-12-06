@@ -17,10 +17,6 @@ declare global {
   interface Window { __copiedLinks: string[] }
 }
 
-/**
- * A fresh context has no session cookie and its own session storage, so every visitor
- * starts signed out on the first page. Signed-in visitors get a stubbed account API.
- */
 export async function newVisitor(
   browser: Browser,
   layout: Layout,

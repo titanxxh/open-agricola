@@ -2,7 +2,6 @@ import type { PostgresDatabase } from '../database/postgres'
 export type ExecutionStamp = Array<{ kind: 'card' | 'user'; id: string; epoch: number }>
 export class ExecutionRevokedError extends Error { readonly code = 'execution_revoked' }
 
-/** Admission and publication compare the shared generation; epochs never enter undo. */
 export class ExecutionAccess {
   readonly db: PostgresDatabase
   constructor(db: PostgresDatabase) { this.db = db }
@@ -30,8 +29,6 @@ export class ExecutionAccess {
 
   async assert(stamp: ExecutionStamp): Promise<void> {
     this.db.assertInTransaction()
-    // The global transaction lock covers short admission/write/publication
-    // checks only. Rule execution and retry waiting never hold a DB transaction.
     await this.db.exec('SELECT pg_advisory_xact_lock_shared(975)')
     for (const subject of stamp) {
       const current = await this.db.prepare('SELECT epoch FROM execution_epochs WHERE kind=? AND subject_id=?').get<{ epoch: number }>(subject.kind, subject.id)

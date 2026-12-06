@@ -208,10 +208,6 @@ describe('harvest session flow', () => {
     expect(resp.state.events).toContainEqual(expect.objectContaining({ type: 'game.ended' }))
   })
 
-  // Helper for the new sourceId+exchangeIndex tests below: build a 2-player
-  // session at round 4 where playerA has familySize=1 (needs 2 food) and
-  // playerB has 0 active workers (no feed pending). Caller can set up
-  // playerA's resources / cards before performRoundEnd.
   const setupSinglePlayerHarvest = () => {
     const session = new GameSession(42)
     stabilizeRandomHands(session.state.players)
@@ -312,13 +308,11 @@ describe('harvest session flow', () => {
     resp = session.resolveChoice(0, 'confirm', { selections: [
       { sourceId: 'D060_LargePottery', exchangeIndex: 0, count: 1, sourceName: 'Large Pottery' },
     ] })
-    // The second clay was already offered, so the covering batch settles feeding at once.
     expect(resp.ok, resp.error).toBe(true)
     expect(resp.interaction.stateId).toBe('idle')
     expect(resp.state.round).toBe(5)
 
     const p = resp.state.players[0]!
-    // 1 clay -> 2 food; need 2 food, all consumed; no begging
     expect(p.resources.clay).toBe(1)
     expect(p.resources.food).toBe(0)
     expect(p.resources.begging).toBe(0)
@@ -330,11 +324,6 @@ describe('harvest session flow', () => {
 
   it('anytime non-cookery exchange (B104 SheepWalker sheep->stone) usable in feed', () => {
     const { session, state, playerA } = setupSinglePlayerHarvest()
-    // family of 1 -> needs 2 food. SheepWalker provides anytime
-    // sheep->{boar|vegetable|stone}; a non-food (stone) trade still must be
-    // selectable but produces no food, leaving full 2-food deficit -> begging.
-    // The single sheep must already be on a pasture so we don't divert into
-    // animalReorg before harvestFeed.
     playerA.occupationPlayed.push('B104_SheepWalker')
     playerA.resources.sheep = 1
     playerA.resources.stone = 0
@@ -353,8 +342,6 @@ describe('harvest session flow', () => {
     let resp = skipPostReapAnytime(session, session.performRoundEnd())
     if (!(resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'feed')) throw new Error('expected harvestFeed pending')
 
-    // SheepWalker exchanges: idx 0 sheep->boar, idx 1 sheep->vegetable, idx 2 sheep->stone
-    // Test sheep->stone: produces no food; full deficit goes to begging.
     resp = session.resolveChoice(0, 'confirm', { selections: [
       { sourceId: 'B104_SheepWalker', exchangeIndex: 2, count: 1, sourceName: 'Sheep Walker' },
     ] })
@@ -363,7 +350,6 @@ describe('harvest session flow', () => {
     expect(p.resources.sheep).toBe(0)
     expect(p.resources.stone).toBe(1)
     expect(p.pastures[0]).toMatchObject({ animalType: null, animalCount: 0 })
-    // No food produced -> full 2-food deficit goes to begging.
     expect(p.resources.begging).toBe(2)
   })
 

@@ -50,14 +50,12 @@ describe('computeHarvestFeedCounterMax', () => {
     const a = opt('A', { sheep: 1 })
     const b = opt('B', { sheep: 1 })
     const max = computeHarvestFeedCounterMax(a, [a, b], { A: 0, B: 1 }, playerResources)
-    // sheep total 2, B used 1 -> A can use up to 1
     expect(max).toBe(1)
   })
 
   it('handles multi-from keys: cap is min over all keys', () => {
     const target = opt('Z', { sheep: 1, grain: 2 })
     const max = computeHarvestFeedCounterMax(target, [target], { Z: 0 }, playerResources)
-    // sheep allows 2, grain allows floor(3/2)=1 -> min = 1
     expect(max).toBe(1)
   })
 
@@ -65,14 +63,12 @@ describe('computeHarvestFeedCounterMax', () => {
     const a = opt('A', { sheep: 1 })
     const b = opt('B', { sheep: 1 })
     const max = computeHarvestFeedCounterMax(a, [a, b], { A: 0, B: 2 }, playerResources)
-    // B already used 2 sheep; A has 0 left
     expect(max).toBe(0)
   })
 
   it('includes target current count in calculation (so + button decision is consistent)', () => {
     const a = opt('A', { sheep: 1 })
     const max = computeHarvestFeedCounterMax(a, [a], { A: 1 }, playerResources)
-    // sheep 2, target's own count is excluded from "usedByOthers"; remaining is 2
     expect(max).toBe(2)
   })
 

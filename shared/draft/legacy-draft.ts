@@ -24,7 +24,6 @@ const kind = (value: unknown): DraftStageKind => {
 const usesOcc = (stage: DraftStageKind) => stage === 'standard' || stage === 'occupation'
 const usesMinor = (stage: DraftStageKind) => stage !== 'occupation'
 
-/** Upgrade the pre-asynchronous format only; current drafts retain their identity. */
 export function migrateLegacyDraft(value: unknown): DraftState | undefined {
   if (!isRecord(value) || !('pendingPicks' in value)) return undefined
   if (Array.isArray(value.stages) && value.stages.length > 0
@@ -108,7 +107,6 @@ export function migrateLegacyDraft(value: unknown): DraftState | undefined {
   return { mode: 'simultaneous', seatOrder, stages, lastManualPickerId: null, legacyReplay: true }
 }
 
-/** Retained games keep their original Viewer, whose draft table reads these fields. */
 export function draftForLegacyReplay(draft: DraftState) {
   if (!draft.legacyReplay) return undefined
   const progress = draft.seatOrder.map(id => ({ id, value: draftSeatProgress(draft, id) }))

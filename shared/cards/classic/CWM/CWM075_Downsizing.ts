@@ -17,7 +17,6 @@ const RETURN_ROOM = 'card_' + CARD_ID + '_return-room'
 const FREE_FENCES = 7
 const TRADE_CHOICE = 1
 
-/** Once only, a Wooden room built this game can be traded for free fences. */
 const canTradeRoom = (player: Readonly<PlayerState>): boolean =>
   !isCardFlagged(player as PlayerState, CARD_ID)
   && player.houseType === 'wood'
@@ -80,7 +79,6 @@ const returnRoomFlow = (player: PlayerState): ActionFlow => {
 const cardImpl = {
   listeners: [
     {
-      // "Build at least 1 fence" pays as usual; up to 7 additional fences become free for the room.
       id: CARD_ID + '-free-fences',
       cardIds: [CARD_ID],
       actions: ['fence'],
@@ -92,7 +90,6 @@ const cardImpl = {
         const freeFences = Array.isArray(edges) ? Math.min(FREE_FENCES, edges.length - 1) : FREE_FENCES
         const woodPerFence = readFenceActionPolicy(actionContext).costPolicy?.fence?.wood ?? 1
         if (freeFences <= 0 || woodPerFence <= 0) return
-        // Keeping the room is an explicit choice: a plain optional bonus would be pruned as the dearer payment.
         return {
           bonuses: [{
             choices: [{ discount: {} }, { discount: { wood: freeFences * woodPerFence } }],

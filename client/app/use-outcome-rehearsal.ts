@@ -19,7 +19,6 @@ type PrivateUpdate = {
   logs?: CandidateLog[]
 }
 
-// The private reply has its own lifetime. Only a real snapshot may enter useGameSync.
 export const useOutcomeRehearsal = (transport: GameTransport, audienceIndex: number | null) => {
   const [current, setCurrent] = useState<PrivateUpdate | null>(null)
   const [pending, setPending] = useState(false)
@@ -58,7 +57,6 @@ export const useOutcomeRehearsal = (transport: GameTransport, audienceIndex: num
       const reply = branch && command
         ? await transport.applyOutcomeRehearsalCommand?.(visible.playerIndex, branch.id, command)
         : offerId && !command ? await transport.startOutcomeRehearsal?.(visible.playerIndex, offerId) : undefined
-      // A reconnect or a real update may already have invalidated the request.
       if (inFlight.current !== visible) return { ok: reply?.status === 'completed' }
       if (!reply || reply.status === 'rejected' || reply.status === 'completed') {
         replace(null)

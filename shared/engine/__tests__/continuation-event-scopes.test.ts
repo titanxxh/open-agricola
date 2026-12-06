@@ -188,8 +188,6 @@ describe('returned flow continuation prefixes', () => {
           if (step.type === 'choice') {
             const request = engine.peekPendingEnvelope()!.request
             if (request.kind !== 'choice') throw new Error('expected host choice')
-            // Pending re-emission commits too: exercise the path used when a
-            // Session cursor is restored, without an explicit flush call.
             engine.restore(JSON.parse(JSON.stringify(engine.snapshot())))
             engine.proceed(context)
             engine.resolveChoice(
@@ -208,7 +206,6 @@ describe('returned flow continuation prefixes', () => {
       for (const item of seen) {
         expect(item.transaction).toContainEqual(expect.objectContaining({ type: 'resource.moved', resources: { wood: 1 } }))
         expect(item.action).toContainEqual(expect.objectContaining({ type: 'resource.moved', resources: { wood: 1 } }))
-        // Composite selection commits the earlier transaction before this host starts.
         if (entry === 'direct') expect(item.transaction).toContainEqual(expect.objectContaining({ type: 'resource.moved', resources: { stone: 2 } }))
         else expect(item.transaction).not.toContainEqual(expect.objectContaining({ type: 'resource.moved', resources: { stone: 2 } }))
         expect(item.action).not.toContainEqual(expect.objectContaining({ type: 'resource.moved', resources: { stone: 2 } }))

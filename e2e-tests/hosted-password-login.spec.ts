@@ -32,7 +32,6 @@ type Engine = 'webkit' | 'chromium' | 'firefox'
 const PASSWORD = 'hosted-password-session-826'
 
 function frontendBuild(topology: Topology) {
-  // Same-site Pages shares the artifact other specs build for the same API origin (e2e-tests/helpers/pages-frontend.ts).
   if (topology === 'same-site-pages') return buildPagesFrontend(PAGES_API_ORIGIN)
   const directory = resolve('dist')
   const metadata: unknown = JSON.parse(readFileSync(join(directory, 'frontend-build.json'), 'utf8'))
@@ -208,7 +207,6 @@ async function fixture(playwright: PlaywrightWorkerArgs['playwright'], engine: E
         const contentTypes: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' }
         res.setHeader('Content-Type', contentTypes[extname(file)] ?? 'application/octet-stream')
         if (engine === 'webkit' && !gameChunkDelayed && basename(file).startsWith('GameContainerApi-')) {
-          // A lazy route can still be loading after the opening helper's control-poll deadline.
           gameChunkDelayed = true
           await new Promise(resolve => setTimeout(resolve, 6000))
         }
@@ -227,9 +225,6 @@ async function fixture(playwright: PlaywrightWorkerArgs['playwright'], engine: E
         return
       }
       if (await handleFrontend(req, res)) return
-      // The restarted backend owns password verification, status/body, opaque token,
-      // database session, API authorization and WS. This TLS adapter only maps the
-      // known fixture origin and serializes its real session cookie for production HTTPS.
       let cancelled = false
       const holdSandboxBody = topology === 'same-site-pages' && req.method === 'GET'
         && url.pathname === '/api/workshop/sandbox' && ++sandboxResponseCount === 2
@@ -335,7 +330,6 @@ async function fixture(playwright: PlaywrightWorkerArgs['playwright'], engine: E
   const owner = new PrereleaseIdentityLifecycle(getDb())
   const ownerBinding = { targetOrigin: preOrigin, generationId }
   const activatePrerelease = async () => {
-    // This stateless endpoint relays identity responses; it stores no pre principals.
     const retainedIdentityRefs: readonly never[] = []
     const proof = JSON.stringify({ fixture: 'stateless-tls-handoff', ...ownerBinding, retainedIdentityRefs })
     const audit = await owner.apply({
@@ -676,7 +670,6 @@ for (const engine of ['webkit', 'chromium'] satisfies Engine[]) {
       const scopes = environment.socketMessages.filter(type => type === 'commandScope').length
       if (environment.errors.length) console.error('[hosted-login-lifecycle]', JSON.stringify({ engine, topology: 'same-site-pages', events: environment.lifecycle }))
       expect(environment.errors).toEqual([])
-      // Closing the document can cancel sampled telemetry in WebKit.
       stopObservingPage()
       environment.note(page, 'intent-page-close')
       await page.close()
@@ -768,7 +761,6 @@ for (const engine of ['chromium', 'webkit', 'firefox'] satisfies Engine[]) {
         document.cookie = `${name}=injected-parent; Domain=agricola.test; Path=/; Secure; SameSite=Lax`
         document.cookie = `${name}=pre-only; Path=/; Secure; SameSite=Lax`
       }, { token: otherToken, name: SESSION_COOKIE })
-      // WebKit commits document.cookie writes to the network cookie store asynchronously; wait for the last write.
       await expect.poll(async () => (await environment.context.cookies(environment.preOrigin)).find(cookie => cookie.name === SESSION_COOKIE)?.value).toBe('pre-only')
       const formalCookies = await environment.context.cookies(environment.apiOrigin)
       expect(formalCookies.filter(cookie => cookie.name === SESSION_COOKIE).map(cookie => cookie.domain)).toEqual(['api.agricola.test'])

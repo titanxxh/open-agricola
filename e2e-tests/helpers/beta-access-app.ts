@@ -21,7 +21,6 @@ export type BetaAccessApp = HostedReleaseApp & {
   authenticate(context: BrowserContext, username: string, displayName: string): Promise<void>
 }
 
-/** Isolates account qualification and browser state from other specs. */
 export async function startHostedReleaseAppWithBetaAccess({ https = false } = {}): Promise<BetaAccessApp> {
   const root = await mkdtemp(join(tmpdir(), 'agricola-beta-'))
   const createEnvironment = { ...process.env }

@@ -11,8 +11,6 @@ const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 type Animal = 'sheep' | 'boar' | 'cattle'
 
-// #1158: actual four placements enter the ordinary harvest, with finite
-// workers unchanged and the two parents physically housed before breeding.
 function setup(animal: Animal = 'sheep', round = 4, onlyCooking = false, customCards: CustomCardData[] = [], outsideBreedCard?: 'C084_PerennialRye' | 'D167_PureBreeder', cardImpls?: Record<string, CardImpl>) {
   const session = createWorkSession({ seed: 115818, customCards, cardImpls, options: { playerCount: outsideBreedCard === 'D167_PureBreeder' ? 4 : 2 }, configure(state) {
     state.round = round
@@ -245,7 +243,6 @@ describe('ordinary harvest breeding forbids animal cooking', () => {
   })
 
   it.each(['C084_PerennialRye', 'D167_PureBreeder'] as const)('forbids cooking %s parents and newborns until they are housed', card => {
-    // These cards breed outside a breeding phase, but newborns still cannot be cooked.
     const session = setup('sheep', 5, false, [], card)
     const pending = card === 'C084_PerennialRye'
       ? ok(session.takeAnytimeAction(0, 'C84-perennial-rye-anytime'))

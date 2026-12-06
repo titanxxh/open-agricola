@@ -35,7 +35,6 @@ describe('C011_WildlifeReserve getInvalidAnimals', () => {
     const state = session.getState().state
     const player = state.players[0]!
     const zone = session.withCtx(() => computeAnimalZones(player)).find(z => z.id === `card:C011_WildlifeReserve`)!
-    // synthesize 1 sheep
     zone.animalType = 'sheep'
     zone.animalCount = 1
     const invalid = session.withCtx(() => computeInvalidAnimalsForZone(state, player, zone))
@@ -47,11 +46,9 @@ describe('C011_WildlifeReserve getInvalidAnimals', () => {
     const state = session.getState().state
     const player = state.players[0]!
     const zone = session.withCtx(() => computeAnimalZones(player)).find(z => z.id === `card:C011_WildlifeReserve`)!
-    // synthesize 3 sheep — over per-type cap
     zone.animalType = 'sheep'
     zone.animalCount = 3
     const invalid = session.withCtx(() => computeInvalidAnimalsForZone(state, player, zone))
-    // 2 are invalid (kept 1, rejected 2)
     expect(invalid.length).toBe(2)
     expect(invalid.every(m => m.type === 'sheep')).toBe(true)
   })

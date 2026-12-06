@@ -10,8 +10,6 @@ it('finishes a DROP DATABASE that was interrupted', async () => {
   await client.connect()
   try {
     await client.query(`CREATE DATABASE "${name}"`)
-    // PostgreSQL marks a database invalid when DROP DATABASE starts; a cancelled
-    // DROP leaves exactly this row behind.
     await client.query('UPDATE pg_database SET datconnlimit = -2 WHERE datname = $1', [name])
     const logged: string[] = []
 

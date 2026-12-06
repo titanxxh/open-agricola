@@ -219,7 +219,6 @@ it('preserves increasing epochs across graceful owner release and fences old wri
 it('will not renew an expired ownership epoch or accept a mixed deployment generation', async () => {
   const leaseUntil = await start('a', 9001)
   const owner = await directory.claim('logical-expiry', 'a')
-  // Logical guard test only, with no application process or fault injection.
   await directory.db.prepare("UPDATE room_ownership SET lease_until=0 WHERE room_id='logical-expiry'").run()
   expect((await directory.heartbeat('a', leaseUntil)).lostRooms).toEqual(['logical-expiry'])
   await expect(directory.publish('logical-expiry', owner.owner, () => undefined)).rejects.toThrow('ownership changed')
@@ -284,7 +283,6 @@ it('fences a late heartbeat with an older lease and adopts an unacknowledged ren
   const room = await directory.claim('room', 'a', true)
   const renewed = await directory.heartbeat('a', firstLease)
   expect(renewed.leaseUntil).toBeGreaterThan(firstLease)
-  // Allow enough database time to make a second write observable in both lease rows.
   await directory.db.exec('SELECT pg_sleep(0.01)')
   expect(await directory.heartbeat('a', firstLease)).toEqual(renewed)
   expect(await directory.db.prepare('SELECT lease_until FROM room_ownership WHERE room_id=?').get(room.roomId))

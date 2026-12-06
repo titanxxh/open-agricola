@@ -148,7 +148,6 @@ describe('E162 Entrepreneur parity', () => {
   it('restores a pending resource choice and undoes discarding stored food', () => {
     const session = setup({ food: 1, storedFood: 1, resources: { clay: 1, reed: 1 } })
     let offered = startNextRound(session)
-    // The round-start prompt previews the card's whole plan; choosing it opens the card's own choice.
     const source = optionsOf(offered).find(option => !option.disabled && option.sourceCard === CARD_ID)
     if (!source) throw new Error('Entrepreneur is not a round-start source')
     offered = session.resolveChoice(0, source.value)
@@ -205,8 +204,6 @@ describe('E162 Entrepreneur parity', () => {
   })
 
   it('does not acquire StartOfTurn eligibility after Scholar spends the last clay', () => {
-    // E162 requires four players. Real placements finish round five; Scholar
-    // consumes clay in the same window whose source eligibility is captured.
     const session = createWorkSession({
       seed: 7162,
       options: { playerCount: 4 },

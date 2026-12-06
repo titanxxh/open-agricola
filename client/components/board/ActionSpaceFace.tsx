@@ -6,7 +6,6 @@ import { publicAssetUrl } from '../../utils/public-asset-url'
 import { useState } from 'react'
 import './ActionSpaceFace.css'
 
-/** The same printed frame and rule-plan symbols used by the board's enlarged view. */
 export function ActionSpaceFace({ locale, nameKey, preview, fallback, gainPerRound, actionId }: {
   locale: Locale; nameKey: string; preview?: ChoiceDescriptionPreview; fallback?: string; gainPerRound?: Partial<Resource>; actionId?: string
 }) {

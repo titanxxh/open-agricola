@@ -1,26 +1,4 @@
 #!/usr/bin/env tsx
-/**
- * Card codemod: convert registration side-effects (registerCardListener /
- * registerCardEffect / registerCardModifier / registerBonusScoreHandler)
- * into a single `export const {CARD_ID}_impl = { ... }` block.
- *
- * Input:  `registerCardListener(listener)` or `registerCardListener({...})` at
- *         the top level of a card file.
- * Output: Those calls are removed (the identifier declarations they reference
- *         are left in place) and a `_impl` export is appended:
- *
- *   export const A107_Catcher_impl = {
- *     listeners: [listener],
- *     reaches: [] as readonly string[],
- *   }
- *
- * Idempotency: if the file already contains `export const <CARD_ID>_impl`, the
- * codemod is a no-op.
- *
- * Usage:
- *   pnpm exec tsx scripts/card-codemod.ts --dry-run     # report only
- *   pnpm exec tsx scripts/card-codemod.ts               # write in place
- */
 import ts from 'typescript'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -46,7 +24,6 @@ export type TransformResult = {
   collected: CollectedRegistrations
   cardId: string | null
   changed: boolean
-  /** Only set when `changed === false`. Describes why. */
   reason?: string
 }
 
@@ -72,7 +49,6 @@ function extractCardIdFromNewExpr(sf: ts.SourceFile): string | null {
               result = init.text
               return
             }
-            // Common case: `id: CARD_ID` — skip here, let CARD_ID const path handle it.
           }
         }
       }
@@ -113,9 +89,6 @@ export function transformCardFile(source: string, filePath: string): TransformRe
 
   const cardId = extractCardIdFromConst(sf) ?? extractCardIdFromNewExpr(sf)
 
-  // Find top-level register* expression-statements only. Nested calls (e.g. inside
-  // for-loops in D124_Emissary) are deliberately left alone — the codemod is only
-  // safe for the simple "declare listener + register it at top level" pattern.
   const statementsToRemove: Array<{ start: number; end: number }> = []
   for (const stmt of sf.statements) {
     if (ts.isExpressionStatement(stmt) && ts.isCallExpression(stmt.expression)) {
@@ -144,7 +117,6 @@ export function transformCardFile(source: string, filePath: string): TransformRe
     return { output: source, collected, cardId, changed: false, reason: 'no register* calls' }
   }
 
-  // Idempotency: if `export const {CARD_ID}_impl` already exists, leave file alone.
   if (cardId && new RegExp(`export\\s+const\\s+${cardId}_impl\\b`).test(source)) {
     return { output: source, collected, cardId, changed: false, reason: 'already has _impl' }
   }
@@ -155,25 +127,19 @@ export function transformCardFile(source: string, filePath: string): TransformRe
     )
   }
 
-  // Strip register* statements. Sort by descending start so slicing doesn't shift later offsets.
   statementsToRemove.sort((a, b) => b.start - a.start)
   let out = source
   for (const range of statementsToRemove) {
     out = out.slice(0, range.start) + out.slice(range.end)
   }
 
-  // Collapse excess blank lines left by stripped statements.
   out = out.replace(/\n{3,}/g, '\n\n')
 
-  // Build `_impl` export.
   const parts: string[] = []
   if (collected.listeners.length > 0) {
     parts.push(`  listeners: [${collected.listeners.join(', ')}]`)
   }
   if (collected.effects.length > 0) {
-    // `registerCardEffect` is typed to take a single effect; if a file has
-    // multiple we just keep the first and note the rest in collected (Task 9
-    // should investigate these manually). Current codebase has at most 1.
     parts.push(`  effect: ${collected.effects[0]}`)
   }
   if (collected.modifiers.length > 0) {
@@ -187,11 +153,6 @@ export function transformCardFile(source: string, filePath: string): TransformRe
   const implBlock = `\nexport const ${cardId}_impl = {\n${parts.join(',\n')},\n} satisfies CardImpl\n`
   out = out.trimEnd() + '\n' + implBlock
 
-  // Post-processing:
-  // 1. Strip the now-unused *value* imports of register* functions that we removed
-  //    calls of. The type import (`CardListenerRegistration`, etc.) must stay.
-  // 2. Ensure `import type { CardImpl } from '../registry'` is present so the
-  //    `satisfies CardImpl` expression typechecks.
   const strippedFns: string[] = []
   if (collected.listeners.length > 0) strippedFns.push('registerCardListener')
   if (collected.effects.length > 0) strippedFns.push('registerCardEffect')
@@ -200,28 +161,17 @@ export function transformCardFile(source: string, filePath: string): TransformRe
 
   for (const fn of strippedFns) {
     const esc = fn.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    // Case 1: sole value in a named-only import — delete the whole line.
-    //   import { fn } from '...'\n
     out = out.replace(
       new RegExp(`^[ \\t]*import\\s*\\{\\s*${esc}\\s*\\}\\s*from\\s*['\"][^'\"]+['\"];?[ \\t]*\\n`, 'gm'),
       '',
     )
-    // Case 2: first in a multi-name import — `{ fn, Other }` -> `{ Other }`
     out = out.replace(new RegExp(`\\{\\s*${esc}\\s*,\\s*`, 'g'), '{ ')
-    // Case 3: last in a multi-name import — `{ Other, fn }` -> `{ Other }`
     out = out.replace(new RegExp(`,\\s*${esc}\\s*\\}`, 'g'), ' }')
-    // Case 4: middle of a list — `{ A, fn, B }` -> `{ A, B }` (catches the general case)
     out = out.replace(new RegExp(`,\\s*${esc}\\s*,`, 'g'), ',')
   }
-  // Clean up any `import { } from '...'` lines left as residue.
   out = out.replace(/^[ \t]*import\s*\{\s*\}\s*from\s*['"][^'"]+['"];?[ \t]*\n/gm, '')
 
-  // Insert `import type { CardImpl } from '../registry'` once if missing. We
-  // locate the last import statement (handling multi-line forms via the parsed
-  // AST) and insert right after it so the new import doesn't split a
-  // multi-line import block.
   if (!/import\s+type\s*\{[^}]*\bCardImpl\b[^}]*\}\s*from\s*['"][^'"]*registry['"]/.test(out)) {
-    // Re-parse `out` to find import-statement boundaries accurately.
     const sfOut = ts.createSourceFile(filePath, out, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
     let lastImportEnd = -1
     for (const stmt of sfOut.statements) {
@@ -239,13 +189,11 @@ export function transformCardFile(source: string, filePath: string): TransformRe
     }
   }
 
-  // Collapse excess blank lines one more time after mutation.
   out = out.replace(/\n{3,}/g, '\n\n')
 
   return { output: out, collected, cardId, changed: true }
 }
 
-// ─── CLI ────────────────────────────────────────────────────────────────────
 const isMain = (() => {
   const arg1 = process.argv[1] ?? ''
   return arg1.endsWith('card-codemod.ts') || arg1.endsWith('card-codemod.js')

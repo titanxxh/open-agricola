@@ -234,8 +234,8 @@ describe('complete operation-group Room history pages', () => {
       const [left, right] = session.state.players
       const privateCursor = session.createSessionPrivateCursor()
       session.loadState({ ...session.state, log: [{ key: 'transfer', params: { fromPlayer: left!.name, toPlayer: right!.name } }, ...session.state.log] })
-      session.restoreSessionPrivateCursor(privateCursor) // Preserve the pending handover across fixture preparation.
-      serializeSessionSnapshot(session.state, session) // capture roles before names change
+      session.restoreSessionPrivateCursor(privateCursor)
+      serializeSessionSnapshot(session.state, session)
       session.updatePlayerName(0, 'Renamed left')
       session.updatePlayerName(1, 'Renamed right')
       const saved = serializeSessionSnapshot(session.state, session)

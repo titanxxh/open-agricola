@@ -89,7 +89,6 @@ for (const scenario of [{ locale: 'en', width: 1440 }, { locale: 'en', width: 39
       await page.goto('/?page=game&player=p1&embedded=1&devMode=1')
       const farm = page.locator('[data-farm-tile-player="p1"][data-farm-tile-key="0-2"]')
       await expect(farm).toHaveClass(/position-selectable/)
-      // The crop strip is a visible sibling of the card anchor, independent of hover.
       const cardSlots = page.locator('.played-card-slot').filter({ has: page.locator('[data-card-anchor="D025_WitchesDanceFloor"]') }).locator('.card-field-selection')
       const woodSlots = page.locator('.played-card-slot').filter({ has: page.locator('[data-card-anchor="D075_WoodField"]') }).locator('.card-field-selection')
       await expect(cardSlots).toHaveCount(1)
@@ -328,7 +327,6 @@ for (const first of ['C048_Farmstead', 'B027_Toolbox']) {
       const owner = state.players[0]!
       owner.minorPlayed = [farmstead, toolbox]
       owner.occupationPlayed = ['A116_WoodCutter']
-      // The owner orders the Turn-end sources (#2039: auto-resolve off).
       owner.preferences = { autoResolveIndependentReactions: false }
       Object.assign(owner.resources, { wood: 8, stone: 2, reed: 0, food: 2 })
     } })
@@ -374,8 +372,6 @@ for (const first of ['C048_Farmstead', 'B027_Toolbox']) {
     await expect(choice(toolbox)).toBeVisible()
     response = await chooseUi(first)
     if (first === toolbox) response = await chooseUi('__skip__')
-    // The other source is then the last mandatory one and starts without asking:
-    // the Farmstead reward pays out, the Toolbox offers its own optional build.
     await page.reload()
     await expect(choice(farmstead)).toHaveCount(0)
     await expect(choice(toolbox)).toHaveCount(0)

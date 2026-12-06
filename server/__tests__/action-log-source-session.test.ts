@@ -9,8 +9,6 @@ import { decodeReplayFrame, encodeReplayFrame, frameHash, type JsonValue } from 
 
 const CARD = 'B033_Mantlepiece'
 
-// Generic logging integration, not a change to Mantlepiece's rule implementation.
-// A fresh two-player work fixture plays a legal one-point improvement in round 13.
 const setup = () => createWorkSession({
   configure: state => {
     state.round = 13

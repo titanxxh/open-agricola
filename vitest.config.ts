@@ -20,17 +20,6 @@ import {
 
 await prepareLanguagePacks()
 
-// React component tests under client/ that touch the DOM (use @testing-library/react's
-// `render()`, expect `document`/`window`, etc.) MUST opt in to jsdom by adding this pragma
-// at the top of the .test.tsx file:
-//
-//   // @vitest-environment jsdom
-//
-// Symptom if missing: "ReferenceError: document is not defined" / "window is not defined".
-// (Vitest 4 removed `environmentMatchGlobs` — see https://vitest.dev/guide/migration .)
-// Static-render tests using `renderToStaticMarkup` from `react-dom/server` do NOT need
-// the pragma (e.g. client/components/common/__tests__/PlayerCard.test.tsx).
-
 export default mergeConfig(
   viteConfig,
   defineConfig({
@@ -44,7 +33,6 @@ export default mergeConfig(
             include: FAST_SHARED_INCLUDE,
             exclude: FAST_SHARED_EXCLUDE,
             setupFiles: ['./tests/setup-language-packs.ts', './shared/cards/__tests__/setup-listener-purity.ts'],
-            // Pure-domain files share no module state across files (#1939: no cross-file leaks over four paired GitHub runs).
             isolate: false,
           },
         },
@@ -58,7 +46,6 @@ export default mergeConfig(
               './shared/cards/__tests__/setup-register-all.ts',
               './shared/cards/__tests__/setup-listener-purity.ts',
             ],
-            // Pure-domain files share no module state across files (#1939: no cross-file leaks over four paired GitHub runs).
             isolate: false,
           },
         },
@@ -72,7 +59,6 @@ export default mergeConfig(
               './shared/cards/__tests__/setup-register-all.ts',
               './shared/cards/__tests__/setup-listener-purity.ts',
             ],
-            // Pure-domain files share no module state across files (#1939: no cross-file leaks over four paired GitHub runs).
             isolate: false,
           },
         },
@@ -107,8 +93,6 @@ export default mergeConfig(
             name: 'fast-scripts',
             include: FAST_SCRIPTS_INCLUDE,
             exclude: FAST_SCRIPTS_EXCLUDE,
-            // Tooling tests spawn real tsx, git and bash processes (each with its own 15-30 s process timeout); under a
-            // full fast run on all cores a spawn alone can exceed Vitest's 5 s default, so the project gets their budget.
             testTimeout: 30_000,
             setupFiles: ['./tests/setup-language-packs.ts', ],
           },
@@ -123,7 +107,6 @@ export default mergeConfig(
               './shared/cards/__tests__/setup-register-all.ts',
               './shared/cards/__tests__/setup-listener-purity.ts',
             ],
-            // Pure-domain files share no module state across files (#1939: no cross-file leaks over four paired GitHub runs).
             isolate: false,
           },
         },
@@ -143,7 +126,6 @@ export default mergeConfig(
         {
           extends: true,
           test: {
-            // PostgreSQL-heavy storage tests moved out of fast-scripts (see SLOW_SCRIPTS_INCLUDE); same budget and setup.
             name: 'slow-scripts',
             include: SLOW_SCRIPTS_INCLUDE,
             exclude: BASE_EXCLUDE,
@@ -154,8 +136,6 @@ export default mergeConfig(
         {
           extends: true,
           test: {
-            // Release, deployment, CI-planning and local-development tooling tests, outside release verification
-            // (see TOOLING_INCLUDE; run with `pnpm test:tooling`). Same budget and setup as fast-scripts.
             name: 'tooling',
             include: TOOLING_INCLUDE,
             exclude: BASE_EXCLUDE,

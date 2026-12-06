@@ -17,10 +17,6 @@ import {
 } from './_helpers/classic-wm-session'
 import { expectCardEffectBeforeHostCollect } from './_helpers/space-use-order'
 
-// Plan: new four-player work games with explicit hands and zero resources.
-// Each card relies only on card-level helpers: revised board adjacency, a farmyard
-// token, or markers on rooms. Drive public commands and assert resources, farm
-// state, markers, scores and the cases that must not trigger.
 function anytime(session: GameSession, n: number) {
   const action = session
     .getState()
@@ -48,7 +44,6 @@ const sheepPasture = (state: GameState, sheep: number) => {
     source: { kind: 'own', ownerPlayerId: p.id },
   }))
 }
-/** Reveal `spaceId` in `round`, keeping the reveal order a permutation. */
 const reveal = (state: GameState, round: number, spaceId: string) => {
   const order = state.roundActionOrder
   const from = order.indexOf(spaceId)

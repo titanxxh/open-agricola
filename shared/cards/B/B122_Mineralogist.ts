@@ -5,13 +5,6 @@ import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'B122_Mineralogist'
-/**
- * B122 Mineralogist — Each time you use a clay/stone accumulation space,
- * you also get 1 of the other good.
- *
- * Rule: isBeforeCollectEvent CLAY/STONE →
- * onPlayerPlaceFarmer returns gainNode of the opposite resource.
- */
 const listener: CardListenerRegistration = {
   id: 'B122-mineralogist-before-collect',
   cardIds: [CARD_ID],

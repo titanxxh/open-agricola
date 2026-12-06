@@ -49,8 +49,6 @@ describe('shared/session/serialization', () => {
       const serialized = withActiveRegistry(registry, () => serializeState(state, emptyCtx(undefined)))
       expect(serialized.round).toBe(state.round)
       expect(serialized.currentPlayerIndex).toBe(state.currentPlayerIndex)
-      // Serialized players match the domain players plus snapshot-only display
-      // projections.
       serialized.players.forEach((serializedPlayer, index) => {
         const {
           lockedFarmTileKeys, playerPanelSummary, harvestRequirements, moorSpecialActionAvailability,
@@ -108,7 +106,6 @@ describe('shared/session/serialization', () => {
 
     it('preserves resources and takenBy from serialized data', () => {
     const registry = createOfficialCardRegistry()
-      // Copy the spaces this test changes: the shared state's action spaces must stay untaken for the other tests.
       const modified = { ...state, actionSpaces: state.actionSpaces.map(space => ({ ...space, resources: { ...space.resources } })) }
       const space = modified.actionSpaces.find((s) => s.gainPerRound.wood)
       if (space) {

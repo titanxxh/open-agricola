@@ -59,7 +59,6 @@ for (const width of [1440, 390]) test(`a pledged improvement shows 0 points and 
       await expect(page.locator(`.played-cards [data-card-anchor="Major_Fireplace1"]`).first().getByTestId('card-pledge-badge')).toHaveCount(0)
       await card.screenshot({ path: testInfo.outputPath(`card-${index}.png`) })
 
-      // A played card opens its preview on hover, or on a long press with touch.
       if (mobile) {
         const box = (await card.boundingBox())!
         const point = { pointerType: 'touch', isPrimary: true, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 }

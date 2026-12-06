@@ -2,7 +2,6 @@ import type { ChoiceDescriptionPreview, Resource } from './types'
 
 export type ActionReference = { kind: 'space' | 'moor'; ids: readonly string[]; label: string }
 
-/** Inside an emphasis token: __space:fishing|Fishing__. */
 export const parseActionReference = (text: string): ActionReference | undefined => {
   const match = /^(space|moor):([a-z0-9-]+(?:,[a-z0-9-]+)*)\|(.+)$/.exec(text)
   if (!match || (match[1] !== 'space' && match[1] !== 'moor')) return undefined

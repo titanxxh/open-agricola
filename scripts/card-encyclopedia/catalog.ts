@@ -59,7 +59,6 @@ const asComplexCost = (cardId: string, cost: PaymentResourceMap | ComplexCost): 
   return complex
 }
 
-/** Printed candidates follow the payment semantics: `fees`, else `fee`, else the plain map; then `altCosts`. */
 export const projectPrintedCost = (card: Pick<CardDefinition, 'id' | 'cost' | 'altCosts' | 'returnCards'>): EncyclopediaCost => {
   const complex = card.cost ? asComplexCost(card.id, card.cost) : undefined
   const base: PaymentResourceMap[] = complex
@@ -191,7 +190,6 @@ const scanEntry = (card: ScanCard): EncyclopediaEntry => {
 const groupIndex = (group: EncyclopediaGroup) => ENCYCLOPEDIA_GROUPS.indexOf(group)
 const compareCodeUnits = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 
-/** Default catalog order: declared group order, then display number (numbered first), then stable source id. */
 export const compareEncyclopediaEntries = (a: EncyclopediaEntry, b: EncyclopediaEntry) =>
   groupIndex(a.group) - groupIndex(b.group)
   || (a.displayNumber === null ? 1 : 0) - (b.displayNumber === null ? 1 : 0)

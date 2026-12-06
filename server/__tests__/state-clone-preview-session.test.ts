@@ -86,9 +86,6 @@ describe('live state cloning with a spent Canal Boatman worker', () => {
     { workerCount: 3, expectedWood: 0, expectedFood: 15 },
   ])('previews and commits the before-harvest reward with $workerCount active workers', ({ workerCount, expectedWood, expectedFood }) => {
     const session = spendCanalWorker(workerCount)
-    // Explicit phase seam: ordinary performRoundEnd returns workers home before
-    // harvest. Entering this existing self-bound trampoline keeps the real D103
-    // state for StageDispatch/Engine preview, without claiming a normal UI exploit.
     let response = session.invokeHarvestFromBeforeHarvest()
     expect(response.ok, response.error).toBe(true)
     if (expectedWood === 1) {

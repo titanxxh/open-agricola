@@ -2,10 +2,6 @@ import type { ClassicCardDefinition } from '../../classic-catalog'
 
 type FixtureKind = 'occupation' | 'minor'
 
-/**
- * Test-only classic Card Definitions for a sized classic pool (only a few classic cards are ported). Numbers start at
- * 900 for occupations and 950 for minors, so IDs follow the `C<deck><NNN>_` shape without naming real classic cards.
- */
 export const classicFixtureCards = (
   deck: string,
   kind: FixtureKind,

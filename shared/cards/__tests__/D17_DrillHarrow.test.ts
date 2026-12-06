@@ -77,11 +77,9 @@ describe('D017_DrillHarrow', () => {
       expect(flow.type).toBe('seq')
       expect(flow.optional).toBe(true)
       expect(flow.children).toHaveLength(2)
-      // First child: pay 3 food
       expect(flow.children[0].actionId).toBe('pay')
       expect(flow.children[0].params).toEqual({ food: 3 })
       expect(flow.children[0].sourceCard).toBe(CARD_ID)
-      // Second child: plow
       expect(flow.children[1].actionId).toBe('plow')
       expect(flow.children[1].sourceCard).toBe(CARD_ID)
     })

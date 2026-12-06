@@ -67,7 +67,6 @@ describe('E143_Hewer', () => {
   it('gains stone + food when clay-pit is unoccupied and round >= 3', () => {
     const player = createPlayer()
     const state = createState([player], 3)
-    // clay-pit is unoccupied (takenBy: [])
     const flow = runCardEffectHook(state, player, CARD_ID, 'onAllWorkersPlaced')
     expect(flow).not.toBeNull()
     expect(flow!.type).toBe('leaf')

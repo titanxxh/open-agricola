@@ -8,7 +8,6 @@ import * as audit16Build from './_helpers/audit/ae-negative-16-build'
 
 const CARD_ID = 'A143_Stonecutter'
 
-// Touch the import so the listener side-effect remains referenced.
 void A143_Stonecutter
 
 describe('A143_Stonecutter session', () => {
@@ -33,11 +32,6 @@ describe('A143_Stonecutter session', () => {
     if (!state.availableMajorImprovements.includes('Major_Basket')) {
       state.availableMajorImprovements.push('Major_Basket')
     }
-    // Placeholder ids in BOTH players' hands: random minors dealt by
-    // `new GameSession()` are non-deterministic across runs, which makes
-    // `improvement-any` option counts flaky. Placeholder ids resolve to
-    // undefined in `getMinorImprovement` and get filtered out of buyable
-    // options, so only Major improvements remain as candidates.
     player.minorHand = ['__test_placeholder__']
     player.occupationHand = ['__test_placeholder__']
     state.players[1]!.minorHand = ['__test_placeholder__']
@@ -48,9 +42,6 @@ describe('A143_Stonecutter session', () => {
 
   it('reduces Major improvement stone cost by 1', () => {
     const session = setup()
-    // ADR 0004 amendment: the printed {reed:2, stone:2} row is strictly
-    // dominated by the A143-discounted {reed:2, stone:1} row and pruned;
-    // the purchase auto-resolves on the discounted payment.
     const resp = session.takeAction(0, 'major-improvement')
     expect(resp.ok).toBe(true)
 

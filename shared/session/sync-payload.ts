@@ -1,9 +1,4 @@
 import { applyHistoryWindow, describeHistory, projectHistoryStateNames } from './history-window'
-/**
- * Shared sync-payload assembly — builds the per-viewer `GameSyncPayload` from a
- * `GameCore` response. Used by the server `GameSession` and the browser-local
- * sandbox worker so both ends serialize snapshots identically.
- */
 import type { GameSyncPayload } from '../contract/protocol/game.ts'
 import {
   filterSerializedStateForPlayer,
@@ -17,13 +12,7 @@ import type { GameCore, SessionResponse } from './session-core.ts'
 import { playingActorIndex, waitingSeatIndexes } from './waiting-seats.ts'
 import { filterHiddenHandInteractionSource } from '../projections/serialized-state'
 
-/**
- * `viewer` redacts for a visible seat collection; an empty collection is a spectator.
- * `dev-viewer` keeps that redaction with the round-card order left visible.
- * `debug` is the full authoritative state.
- */
 export type SyncPayloadMode = 'viewer' | 'dev-viewer' | 'debug'
-/** Room envelopes apply their connection names after windowing; other callers use Session names. */
 export type HistoryNameProjection = 'session' | 'deferred'
 
 export function buildSyncPayload(

@@ -54,12 +54,10 @@ export type PushDelivery = {
 const preference = (device?: BoundDevice): WebPushPreferences =>
   device ? { turn: device.turn_enabled, draft: device.draft_enabled, 'bug-report-inbox': device.inbox_enabled } : emptyWebPushPreferences()
 
-/** Use the producer's database transaction to snapshot the opted-in bindings at event creation. */
 export async function enqueueWebPush(db: PostgresDatabase, event: WebPushEvent): Promise<void> {
   const room = event.kind === 'bug-report-inbox' ? undefined : event
   const inboxId = event.kind === 'bug-report-inbox' ? event.messageId : null
   const sourceKey = room ? `${room.roomId}:${room.seat}:${room.stepNo}` : String(inboxId)
-  // Account deletion locks the User before cascading through sessions and bindings.
   if (!await db.prepare('SELECT id FROM users WHERE id=? FOR KEY SHARE').get(event.userId)) return
   await db.prepare(`
     WITH eligible AS (
@@ -94,7 +92,6 @@ export class WebPushStore {
     this.history = new RoomHistoryStore(db)
   }
 
-  /** deviceId is a random browser-local unbind capability. Never return or log it. */
   async unbind(deviceId: string) {
     await this.db.transaction(async () => {
       await this.lockDevice(deviceId)
@@ -117,7 +114,6 @@ export class WebPushStore {
         AND (session_token<>? OR endpoint IS DISTINCT FROM ?)`).run(deviceId, sessionToken, endpoint)
       const binding = await this.binding(sessionToken, deviceId)
       if (canReserve && !await this.isRetired(deviceId)) {
-        // Reserve the capability under an authenticated login before opening the browser permission prompt.
         const reservation = await this.db.prepare(`
           INSERT INTO web_push_device_reservations(session_token,device_id)
           SELECT @sessionToken,@deviceId
@@ -149,8 +145,6 @@ export class WebPushStore {
       if (!current && endpoint && keys) {
         if (!await this.db.prepare('SELECT 1 FROM web_push_device_reservations WHERE session_token=? AND device_id=?')
           .get(sessionToken, options.deviceId)) return null
-        // A live endpoint may only belong to one browser device binding. An
-        // endpoint owned by a different device cannot be moved by a preference write.
         const inserted = await this.db.prepare(`
           INSERT INTO web_push_bindings(id,device_id,endpoint,p256dh,auth_secret,user_id,session_token,locale,turn_enabled,draft_enabled,inbox_enabled)
           VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(endpoint) DO NOTHING
@@ -308,7 +302,6 @@ export class WebPushStore {
         AND (c.expires_at IS NULL OR c.expires_at>?) AND p.user_id=? AND p.player_index=?
     `).get<{ state_json: string | null }>(event.kind, roomId, this.now(), userId, seat)
     if (!row) return false
-    // The Room Commit expires the turn event atomically when the responder changes.
     if (event.kind === 'turn') return true
     if (!row.state_json) return false
     const { state } = await this.history.restore(roomId, row.state_json)

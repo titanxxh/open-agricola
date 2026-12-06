@@ -20,7 +20,6 @@ export type MoorSpecialActionEffectPlan = {
   improvementTypes?: readonly ('major' | 'minor')[]
 }
 
-/** Reads only declared rules and current public card/resource facts. */
 export const getMoorSpecialActionEffectPlan = (
   state: GameState,
   player: PlayerState,

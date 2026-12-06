@@ -1,12 +1,3 @@
-/**
- * One-time conversion of Workshop drafts written in the retired
- * `CARD_DEF` / `CARD_IMPL` sandbox format (decision 7 of #1887).
- *
- * This is the normalization pull-request generation applied to those drafts
- * before ADR 0052: sync the card metadata, type the untyped sandbox code,
- * keep only the helpers `CARD_IMPL` reaches and import the injected helpers
- * it uses. Only the legacy-draft migration calls it.
- */
 import ts from 'typescript'
 
 const KNOWN_HELPERS = new Set([
@@ -19,11 +10,6 @@ const KNOWN_HELPERS = new Set([
   'readCardExtraData',
 ])
 
-/**
- * Walk the user-supplied effect_code AST and return the subset of injected
- * helpers that are actually referenced. Used to emit a minimal import list
- * in the generated card file.
- */
 function scanUsedHelpers(source: string): Set<string> {
   const used = new Set<string>()
   const sf = ts.createSourceFile(
@@ -60,17 +46,6 @@ const HELPER_IMPORTS: Record<string, string> = {
   readCardExtraData: `import { readCardExtraData } from '../helpers/card-state'`,
 }
 
-/**
- * Walk a function body and report whether any Identifier inside it spells
- * `name`. Used to decide whether a function parameter is actually consumed,
- * so we can rename unused params with a `_` prefix and avoid TS6133 errors
- * on the upstream build.
- *
- * Conservative: nested functions that re-declare the same name still count
- * as "used" (the body identifier matches by spelling), which keeps us from
- * accidentally renaming a param that is in fact referenced. False-positive
- * safe.
- */
 function isIdentifierReferencedInBody(body: ts.Node, name: string): boolean {
   let found = false
   function visit(node: ts.Node): void {
@@ -103,7 +78,6 @@ function getNumericObjectProperty(object: ts.ObjectLiteralExpression, key: strin
   return null
 }
 
-/** Synthesized nodes print from their values; nodes parsed from another file would print from the wrong text. */
 function jsonExpression(value: unknown): ts.Expression {
   const { factory } = ts
   if (value === null) return factory.createNull()
@@ -130,7 +104,6 @@ function normalizeWorkshopEffectCode(
   )
 
   const artUrlToInject = opts.artUrl ?? null
-  // The draft's saved translations replace any stale copy inside the source.
   const locales = opts.locales
   const localesToInject = locales && Object.keys(locales).length ? () => jsonExpression(locales) : null
 
@@ -308,11 +281,6 @@ function normalizeWorkshopEffectCode(
     return (node) => ts.visitNode(node, visit) as ts.SourceFile
   }
 
-  // Second pass: rename unused arrow/function-expression parameters with a
-  // `_` prefix so the upstream `tsc -b` build doesn't trip TS6133. Run as a
-  // separate transform because the first pass returns updated PropertyAssignment
-  // nodes (e.g. for `listeners:`) without recursing into their children — the
-  // arrow functions inside listener objects would otherwise never be visited.
   const unusedParamsTransformer: ts.TransformerFactory<ts.SourceFile> = (context) => {
     const { factory } = context
     const visit: ts.Visitor = (node) => {
@@ -376,12 +344,6 @@ function normalizeWorkshopEffectCode(
     return (node) => ts.visitNode(node, visit) as ts.SourceFile
   }
 
-  // Third pass: workshop code is untyped sandbox JS, checked at runtime rather
-  // than against the engine's types. Emit every untyped parameter as `any`
-  // (TS7006 under the upstream strict build, including callbacks on values
-  // the sandbox documents loosely such as `context.result?.resourcesGained`),
-  // and give top-level helpers an `any` return so a returned `{ type: 'seq' }`
-  // literal is not widened to `string` before it reaches a listener's `flow`.
   const helperTypingTransformer: ts.TransformerFactory<ts.SourceFile> = (context) => {
     const { factory } = context
     const anyType = () => factory.createKeywordTypeNode(ts.SyntaxKind.AnyKeyword)
@@ -470,9 +432,6 @@ function normalizeWorkshopEffectCode(
     const printed = ts.createPrinter({ newLine: ts.NewLineKind.LineFeed })
       .printFile(result.transformed[0]!)
       .trim()
-    // ts.createPrinter escapes every non-ASCII character to \uXXXX even though
-    // the project source files store CJK literals verbatim. Reverse that so the
-    // generated card file matches the rest of the codebase.
     return printed.replace(/\\u([0-9a-fA-F]{4})/g, (_, hex) =>
       String.fromCodePoint(parseInt(hex, 16)),
     )
@@ -481,9 +440,6 @@ function normalizeWorkshopEffectCode(
   }
 }
 
-/**
- * Extract a top-level const VariableStatement by name from sandbox source.
- */
 function findTopLevelConst(
   sf: ts.SourceFile,
   name: string,
@@ -497,15 +453,6 @@ function findTopLevelConst(
   return null
 }
 
-/**
- * Print top-level statements with two normalizations:
- * - Strip TS printer's trailing semicolons (line-end `;`) so the output style
- *   matches `normalizeWorkshopEffectCode`'s `printer.printFile()` path which
- *   omits them. Without this, hand-written fixtures and generator output drift.
- * - Reverse `\\uXXXX` escapes back to their UTF-8 codepoints (TS printer
- *   defaults to escaping every non-ASCII character) so generated files
- *   match repo convention of verbatim CJK literals.
- */
 function printStatements(sf: ts.SourceFile, stmts: ts.Statement[]): string {
   if (stmts.length === 0) return ''
   const printer = ts.createPrinter({ newLine: ts.NewLineKind.LineFeed })
@@ -534,11 +481,6 @@ function declaredNames(stmt: ts.Statement): string[] {
   return []
 }
 
-/**
- * Top-level constants, functions and types the workshop author defined next
- * to the CARD_ID / CARD_DEF / CARD_IMPL blocks. Top-level expression
- * statements are sandbox-only and never emitted.
- */
 function isWorkshopHelperStatement(stmt: ts.Statement): boolean {
   if (
     !ts.isFunctionDeclaration(stmt)
@@ -552,7 +494,6 @@ function isWorkshopHelperStatement(stmt: ts.Statement): boolean {
   return names.length > 0 && names.every((name) => !CARD_BLOCK_NAMES.has(name))
 }
 
-/** Identifiers a statement reads, excluding property names (`a.name`, `{ name: v }`). */
 function referencedNames(stmt: ts.Statement): Set<string> {
   const names = new Set<string>()
   const visit = (node: ts.Node): void => {
@@ -581,8 +522,6 @@ function extractCardImplSource(source: string): string {
   const cardImpl = findTopLevelConst(sf, 'CARD_IMPL')
   if (!cardImpl) return 'const CARD_IMPL = {}'
 
-  // Keep only helpers reachable from CARD_IMPL so the upstream build's
-  // noUnusedLocals check does not fail on sandbox leftovers.
   const helperByName = new Map<string, ts.Statement>()
   for (const stmt of sf.statements) {
     if (!isWorkshopHelperStatement(stmt)) continue
@@ -678,13 +617,7 @@ function cardSourceFactory(cardType: string): string {
   return cardType === 'occupation' ? 'defineOccupationCard' : 'defineMinorCard'
 }
 
-/**
- * Converts a draft in the retired sandbox format to the Card Source module a
- * Workshop draft now holds (ADR 0052). Callers check the result with
- * `admitNativeCardSource`; the conversion throws when CARD_DEF is missing.
- */
 export function convertLegacyCardSource(source: string, cardId: string, cardType: 'minor' | 'occupation', options: { locales?: Record<string, unknown> | null } = {}): string {
-  // The converted module is the draft's runtime source, so it carries the draft's translations in meta.
   const normalised = normalizeWorkshopEffectCode(source, cardId, { locales: options.locales })
   const cardMetaSource = extractCardMetaSource(normalised)
   const cardImplSource = extractCardImplSource(normalised)
@@ -703,8 +636,6 @@ export function convertLegacyCardSource(source: string, cardId: string, cardType
     : printStatements(implFile,withoutCardId)
   const factory = cardSourceFactory(cardType)
 
-  // Scan the emitted impl, not the raw sandbox source: helpers that were
-  // pruned as unreachable must not leave unused imports behind.
   const used = scanUsedHelpers(cardImplWithId)
   const helperImports = Array.from(used)
     .map((h) => HELPER_IMPORTS[h])

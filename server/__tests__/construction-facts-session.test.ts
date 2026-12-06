@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { createWorkSession as createFixtureWorkSession } from './_helpers/session-fixtures'
 import { withManualReactionOrder } from './_helpers/trigger-select'
 
-// These scenarios choose every reaction order themselves (#2039: auto-resolve off).
 const createWorkSession = (options: Parameters<typeof createFixtureWorkSession>[0] = {}) =>
   createFixtureWorkSession(withManualReactionOrder(options))
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
@@ -218,7 +217,6 @@ describe('host construction receipts, #1316', () => {
     })
     expansion(session, 'room')
     let r = build(session, anytime(session, 'E14-wood-saw-anytime'), 'room')
-    // Cross-player automatic reactions may ask the owner to acknowledge the switch.
     for (let n = 0; n < 5 && r.interaction.stateId === 'wait' && r.interaction.request.kind === 'confirm-player-switch'; n++) r = ok(session.resolveChoice(r.interaction.playerIndex, 'confirm'))
     const owner = r.state.players[1]!
     expect(card.startsWith('A178') ? owner.resources.wood : owner.resources.food).toBe(card.startsWith('A178') ? 1 : 31)
@@ -322,7 +320,6 @@ describe('same-Turn onBuy and listener share pure rewards, #1341', () => {
     assert.ok(r.interaction.stateId === 'wait' && r.interaction.request.kind === 'select-trigger', JSON.stringify(r.interaction))
     const option = r.interaction.request.options.find(o => o.sourceCard === first)
     assert.ok(option)
-    // The second reward is then the last mandatory source and runs without asking.
     r = choose(session, r, option.value)
     expect(r.state.events.filter(event => event.type === 'card.triggered' && [first, second].includes(event.sourceCardId ?? ''))
       .map(event => event.sourceCardId)).toEqual([first, second])

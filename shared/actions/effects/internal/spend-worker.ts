@@ -14,10 +14,8 @@ const ensureCardPseudoSpace = (state: GameState, cardId: string): ActionSpace =>
   return space
 }
 
-/** Marks a card's spend whose person has been chosen as a family member. */
 const FAMILY_PERSON_KEY = 'familyPerson'
 
-/** The Guests of this round a card may take instead of a family member. */
 const cardSpendGuests = (state: GameState, player: PlayerState, sourceCard: string | undefined, actionContext: Record<string, unknown> | undefined) =>
   sourceCard === undefined || actionContext?.guestId !== undefined || actionContext?.[FAMILY_PERSON_KEY] === true
     ? [] : dispatchableGuests(state, player)
@@ -35,7 +33,6 @@ export const spendWorkerAction: ActionDefinition = {
     ? findDispatchableGuest(state, player, context.actionContext.guestId) !== undefined
     : availableFamilyWorker(state, player) !== null || cardSpendGuests(state, player, context?.sourceCard, context?.actionContext).length > 0,
   execute: ({ state, player, sourceCard, actionContext, eventSink }) => {
-    // A card that takes another person may take a Guest of this round instead of a family member.
     const guests = cardSpendGuests(state, player, sourceCard, actionContext)
     if (guests.length > 0) {
       const choices: ActionFlow[] = [

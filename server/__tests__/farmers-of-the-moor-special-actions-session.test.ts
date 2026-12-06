@@ -24,8 +24,6 @@ const actionDetailFor = (session: GameSession, action: string) =>
   )
 
 describe('Farmers of the Moor special actions', () => {
-  // Shared base values also feed the localized card diagrams. Exercise actual
-  // payments and gains through GameSession, including the solo/3-player variants.
   it.each([
     [1, 1, 0], [2, 1, 1], [3, 2, 0], [4, 1, 0], [5, 1, 1], [6, 1, 1],
   ])('applies the printed base resources for %i players', (playerCount, hiringFood, horseCost) => {

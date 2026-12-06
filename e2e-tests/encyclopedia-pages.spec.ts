@@ -24,7 +24,6 @@ test.beforeAll(async () => {
   test.setTimeout(900_000)
   const { directory } = buildPagesFrontend()
   const assets = join(directory, 'assets')
-  // Shared bootstrap modules can name chunks; identify emitted UI and catalog code.
   encyclopediaChunks = readdirSync(assets).filter(file => file.endsWith('.js')
     && ENCYCLOPEDIA_RUNTIME_CONTENT.test(readFileSync(join(assets, file), 'utf8')))
   expect(encyclopediaChunks.length).toBeGreaterThan(0)
@@ -35,11 +34,6 @@ test.afterAll(async () => {
   await site?.close()
 })
 
-/**
- * A signed-out visitor's API origin answers only like a live server for a signed-out browser (healthy, no session) and
- * fails every other request; a reachable artifact with an unreachable API is a server outage (#1816), which shows the
- * maintenance page instead. A signed-in visitor gets a stubbed account and empty lobby.
- */
 async function visit(browser: Browser, layout: Layout, { signedIn = false } = {}) {
   const visitor = await newVisitor(browser, layout)
   await visitor.context.route(`${PAGES_API_ORIGIN}/**`, route => {
@@ -62,7 +56,6 @@ async function visit(browser: Browser, layout: Layout, { signedIn = false } = {}
 
 type Observed = { url: URL; status?: number; failure?: string }
 
-/** Every request the page makes, with its outcome once the browser has one. */
 function observe(page: Page) {
   const seen = new Map<string, Observed>()
   const entry = (url: string) => {
@@ -138,7 +131,6 @@ for (const layout of [DESKTOP, MOBILE]) {
       expect(catalogData.map(({ path }) => path.replace(/\.[a-f0-9]{16}\.json$/, '.json')).sort())
         .toEqual(expect.arrayContaining(['/card-encyclopedia/catalog.json', '/card-encyclopedia/manifest.json', '/card-encyclopedia/search.json']))
       const languages = from(({ path }) => path.startsWith('/i18n/'))
-      // The Pages build carries the language list, so only the pack itself is read.
       expect(languages.map(({ path }) => path)).toEqual(expect.arrayContaining([expect.stringMatching(/^\/i18n\/en\.[a-f0-9]{16}\.json$/)]))
       expect(languages.map(({ path }) => path)).not.toContain('/i18n/manifest.json')
       const art = from(({ origin }) => origin === ASSET_ORIGIN)
@@ -206,7 +198,6 @@ test.describe('encyclopedia pages artifact resources', () => {
     {
       const { context, page } = await visit(browser, DESKTOP)
       contexts.push(context)
-      // Startup prefetches the catalog and the page loads it again, so the outage lasts until the reader retries.
       let available = false
       await page.route('**/card-encyclopedia/manifest.json*', route => (available ? route.continue() : route.abort('failed')))
       await page.goto(catalogUrl())
@@ -357,7 +348,6 @@ test.describe('standalone encyclopedia recovery', () => {
   test('opens a card under the installed root service worker @webkit', async ({ browser }) => {
     const { context, page } = await newVisitor(browser, DESKTOP)
     try {
-      // Visit the old route once so the actual application registers the root worker.
       await page.goto(`${catalogUrl()}&bg=none`, { waitUntil: 'domcontentloaded' })
       await expect.poll(() => page.evaluate(async () =>
         (await navigator.serviceWorker.getRegistration())?.active?.state)).toBe('activated')

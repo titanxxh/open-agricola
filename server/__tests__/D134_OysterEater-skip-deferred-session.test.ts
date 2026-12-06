@@ -23,12 +23,6 @@ const drainPending = (session: GameSession, resp: SessionResponse) => {
   return resp
 }
 
-/**
- * D134 OysterEater skip-next-placement, wired via the new
- * `onBeforePlayerTurn` hook (Task 0.3 / Sprint 7a). Setup mirrors the
- * pattern in D134_OysterEater-session.test.ts but verifies that owner's
- * next labor turn is auto-skipped after the flag is set.
- */
 describe('D134_OysterEater skip-next-placement (onBeforePlayerTurn)', () => {
   it('owner skips their next labor turn when flag is set', () => {
     const session = createWorkSession({ seed: 134, options: { playerCount: 4 } })
@@ -49,16 +43,10 @@ describe('D134_OysterEater skip-next-placement (onBeforePlayerTurn)', () => {
 
     session.loadState(state)
 
-    // p1 (opponent) takes fishing → triggers the scope:any listener which
-    // writes skipNextPlacement = 1 onto owner (p0).
     let resp = session.takeAction(3, 'fishing')
     expect(resp.ok).toBe(true)
     resp = drainPending(session, resp)
 
-    // After advancing to p0, the new onBeforePlayerTurn hook should consume
-    // the flag and skip p0's labor turn. With p1 already used a worker and
-    // p0 skipped, currentPlayerIndex should bounce back to p1 (still has
-    // the second worker available).
     expect(resp.state.currentPlayerIndex).toBe(1)
     expect(resp.state.players[0]!.cardStates?.D134_OysterEater?.extraData?.skipNextPlacement).toBeUndefined()
     expect(resp.interaction.stateId).toBe('idle')
@@ -81,7 +69,6 @@ describe('D134_OysterEater skip-next-placement (onBeforePlayerTurn)', () => {
 
     const owner = state.players[0]!
     owner.occupationPlayed.push('D134_OysterEater')
-    // Pre-seed flag = 1 directly so we can verify decrement.
     owner.cardStates ??= {}
     owner.cardStates.D134_OysterEater = {
       counters: {},
@@ -90,8 +77,6 @@ describe('D134_OysterEater skip-next-placement (onBeforePlayerTurn)', () => {
 
     session.loadState(state)
 
-    // p1 day-laborer → confirmNextPlayer → onBeforePlayerTurn fires for p0,
-    // sees flag=1, decrements to 0, returns skipTurn → bounce back to p1.
     let resp = session.takeAction(3, 'day-laborer')
     expect(resp.ok).toBe(true)
     resp = drainPending(session, resp)
@@ -114,7 +99,6 @@ describe('D134_OysterEater skip-next-placement (onBeforePlayerTurn)', () => {
 
     const owner = state.players[0]!
     owner.occupationPlayed.push('D134_OysterEater')
-    // No flag preset.
 
     session.loadState(state)
 

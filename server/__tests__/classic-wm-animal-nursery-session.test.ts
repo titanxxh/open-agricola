@@ -22,7 +22,6 @@ type PastureSpec = { animal: AnimalKey; count: number }
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach((session) => session.dispose()))
 
-/** One two-space pasture (capacity 4), or two one-space pastures (capacity 2 each). */
 function setPastures(player: PlayerState, pastures: PastureSpec[]) {
   const own = { kind: 'own' as const, ownerPlayerId: player.id }
   if (pastures.length === 1) {
@@ -42,7 +41,6 @@ function setPastures(player: PlayerState, pastures: PastureSpec[]) {
     .map((edge) => ({ edge, type: 'fence' as const, source: own }))
 }
 
-/** Animals already on the card. */
 function placeOnNursery(player: PlayerState, animals: Counts) {
   player.cardStates[NURSERY] = { extraData: { nursery: { ...animals } } }
 }
@@ -54,7 +52,6 @@ function setup({ round, harvest, configure }: {
 }) {
   const session = createWorkSession({ seed: 5701, configure: (state) => {
     state.round = round
-    // Sheep Market is open with 1 sheep, so taking it starts an ordinary reorganization.
     state.roundActionOrder = ['sheep-market', ...state.roundActionOrder.filter((id) => id !== 'sheep-market')]
     state.actionSpaces.find((space) => space.id === 'sheep-market')!.resources.sheep = 1
     for (const player of state.players) {
@@ -71,7 +68,6 @@ function setup({ round, harvest, configure }: {
   return session
 }
 
-/** The farm is full: 4 sheep in the pasture and 1 sheep as the house pet. */
 const fullSheepFarm = (_state: GameState, player: PlayerState) => {
   setPastures(player, [{ animal: 'sheep', count: 4 }])
   player.houseAnimals = { '2-0': 'sheep' }
@@ -90,7 +86,6 @@ const isReorg = (response: SessionResponse, playerIndex = 0) =>
   response.interaction.stateId === 'wait' && response.interaction.request.kind === 'animal-reorg'
   && response.interaction.playerIndex === playerIndex
 
-/** Plays through unrelated harvest steps until `stop` holds or the game is back in a work phase. */
 function advance(session: GameSession, initial: SessionResponse, stop: (response: SessionResponse) => boolean) {
   let response = ok(initial)
   for (let step = 0; step < 40; step += 1) {
@@ -141,7 +136,6 @@ describe('CWM057_AnimalNursery', () => {
       player.minorPlayed.push(LOOM)
     } })
 
-    // Harvest breeding: the lamb exists before its placement, so the card offers to take it.
     const offer = advance(session, session.performRoundEnd(), isNurseryChoice)
     expect(offer.interaction.stateId === 'wait' && offer.interaction.playerIndex).toBe(0)
     expect(offer.state.players[0]!.resources.sheep).toBe(6)
@@ -152,7 +146,6 @@ describe('CWM057_AnimalNursery', () => {
       kind: 'resourceMovement', resources: { sheep: 1 }, from: { kind: 'player' }, to: { kind: 'card', cardId: NURSERY },
     })
 
-    // The lamb leaves the supply: the farm holds the other five and nothing runs away.
     const placed = ok(session.resolveChoice(0, placeOption(offer, { sheep: 1 })!.value))
     expect(placed.state.players[0]!.resources.sheep).toBe(5)
     expect(nursery(placed)).toEqual({ sheep: 1 })
@@ -167,10 +160,8 @@ describe('CWM057_AnimalNursery', () => {
       expect(session.buildSyncPayload(after, [viewer]).state.players[0]!.cardStatePresentation[NURSERY]?.animalMarkers)
         .toEqual([{ animal: 'sheep', count: 1 }])
     }
-    // Scoring counts the lamb, for the category and for Loom: 6 sheep, 6 / 3 = 2.
     expect(sheepScore(after)).toMatchObject({ quantity: 6 })
     expect(bonusFrom(after, LOOM)).toContainEqual(expect.objectContaining({ type: 'bonus', score: 2 }))
-    // Scoring only reads a view: nothing is written back.
     expect(after.state.players[0]!.cardStates[NURSERY]?.extraData).not.toHaveProperty('animalCounts')
     expect(after.state.players[0]!.resources.sheep).toBe(5)
   })
@@ -189,7 +180,6 @@ describe('CWM057_AnimalNursery', () => {
   })
 
   it('leaves the animals on the card out of counts during the game', () => {
-    // Loom: in the field phase, 1/4/7 sheep give 1/2/3 food.
     const session = setup({ round: 4, harvest: true, configure: (_state, player) => {
       player.minorPlayed.push(LOOM)
       setPastures(player, [{ animal: 'sheep', count: 3 }])
@@ -198,7 +188,6 @@ describe('CWM057_AnimalNursery', () => {
     } })
     const after = toWork(session, session.performRoundEnd())
     expect(loomFood(after)).toBe(1)
-    // At scoring the card's sheep counts again: 3 + 1 newborn + 1 on the card.
     expect(sheepScore(after)).toMatchObject({ quantity: 5 })
   })
 
@@ -227,7 +216,6 @@ describe('CWM057_AnimalNursery', () => {
     const idle = session.getState()
     expect(idle.interaction.anytimeActions.map((action) => action.id)).not.toContain(LIE_HORSE)
     assertRejectedUnchanged(session, () => session.takeAnytimeAction(0, LIE_HORSE))
-    // Only the house sheep can be cooked: the largest batch offered is one sheep.
     const menu = ok(session.takeAnytimeAction(0, 'exchange'))
     const animalTrades = sessionOptions(menu).flatMap((option) => option.effectPreview?.kind === 'resourceExchange'
       ? [option.effectPreview.resourcesPaid ?? {}] : [])
@@ -237,7 +225,6 @@ describe('CWM057_AnimalNursery', () => {
   })
 
   it('takes only the newborn, never a housed animal or its card marker', () => {
-    // Bog Pony: one of three horses lies down; the two standing ones breed.
     const session = createWorkSession({
       seed: 5701,
       options: { enableFarmersOfTheMoor: true, allowIncompleteFarmersOfTheMoorMinorDeal: true },
@@ -326,7 +313,6 @@ describe('CWM057_AnimalNursery', () => {
   })
 
   it('counts the animals on the card for scores shared between players', () => {
-    // Animal Reeve: 2 animals of each type are worth 1 bonus point; the card supplies the second cattle.
     const session = setup({ round: 5, harvest: false, configure: (_state, player) => {
       player.occupationPlayed = [REEVE]
       setPastures(player, [{ animal: 'sheep', count: 2 }, { animal: 'boar', count: 2 }])
@@ -351,7 +337,6 @@ describe('CWM057_AnimalNursery', () => {
     expect(after.state.players[1]!.resources.sheep).toBe(3)
     expect(nursery(after)).toBeUndefined()
 
-    // An ordinary reorganization without newborns asks nothing either.
     expect(after.state.currentPlayerIndex).toBe(0)
     const reorg = ok(session.takeAction(0, 'sheep-market'))
     expect(isNurseryChoice(reorg)).toBe(false)

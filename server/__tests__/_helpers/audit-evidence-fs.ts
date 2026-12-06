@@ -1,6 +1,5 @@
 import * as nodeFs from 'node:fs'
 
-/** Audit scenarios write their probe evidence only during an explicit diagnostic run. */
 const writesEnabled = () => process.env.AGRICOLA_TEST_DIAGNOSTIC === '1'
 
 export * from 'node:fs'

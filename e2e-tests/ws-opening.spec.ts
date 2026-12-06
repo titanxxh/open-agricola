@@ -62,7 +62,6 @@ test('an opening choice is submitted once while its committed snapshot is delaye
           releases.push(release)
           if (!heldSnapshot) {
             heldSnapshot = true
-            // The injected response latency exposes the old choice after click() returns.
             timer = setTimeout(() => { released = true; releases.splice(0).forEach(send => send()) }, 2000)
           }
         } else client.send(message)

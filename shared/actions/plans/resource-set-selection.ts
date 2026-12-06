@@ -19,7 +19,6 @@ export const canUseResourceSetSelection = (player: PlayerState, sourceCard: stri
   return Number.isInteger(index) && index >= 0 && index < plan.countsByUse.length
 }
 
-/** Choice count, rewards, request and resolution all read the same closed plan. */
 export const createResourceSetSelectionAction = (sourceCard: string, id: string, plan: ResourceSetSelectionPlan): ActionDefinition => {
   const currentCount = (player: PlayerState) => plan.countsByUse[readUseIndex(player, sourceCard, plan)] ?? plan.countsByUse[0]
   const request = (player: PlayerState): ActionExecutionResult => ({

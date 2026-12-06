@@ -8,8 +8,6 @@ import { createConnectionCtx } from '../connection-ctx'
 import { snapshotToRoom } from '../../game/room'
 import { buildGameResult } from '../../game/room-persistence-checkpoint'
 
-// ADR 0049: room creation admits the classic option only through the injectable switch, and rejects classic games
-// combined with Farmers of the Moor, the community deck, Parent Cards, Through the Seasons or solo.
 const { newDeps, dispatch } = recordedRouterFixture()
 
 const createActor = (classicEditionEnabled: boolean, userId = 'host', deps = newDeps()) => {
@@ -24,8 +22,6 @@ const messagesOf = ({ socket }: Actor): Array<Record<string, any>> =>
 const lastOutcome = (actor: Actor) =>
   messagesOf(actor).findLast(message => message.type === 'commandReceipt' && message.status === 'completed')?.receipt.outcome
 
-// Only two classic cards are ported; accepted classic rooms size their pool with test-only definitions. CE and CI hold
-// 18 occupations and 18 minors at two players, enough for two 7-card hands of each type; CZ is never chosen.
 const FIXTURES = [
   ...classicFixtureCards('CE', 'occupation', 10),
   ...classicFixtureCards('CE', 'minor', 10),
@@ -101,7 +97,6 @@ describe('classic room admission', () => {
   }))
 
   it('checks the eligible pool against the draft packets of every seat', () => withFixtures(async () => {
-    // 18 eligible cards per type fill two 7-card hands but not two 10-card draft packets.
     const actor = createActor(true)
     await dispatch(actor.ctx, classicRoom({ draftMode: 'simultaneous', draftPoolSize: 10 }))
     expect(actor.ctx.currentRoom).toBeNull()

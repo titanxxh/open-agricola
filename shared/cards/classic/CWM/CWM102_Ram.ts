@@ -11,7 +11,6 @@ import type { CardImpl } from '../../registry'
 const CARD_ID = 'CWM102_Ram'
 const EXTRA_BREED_ROUNDS = [6, 8, 10, 12]
 
-// A cooking-style exchange (e.g. Fireplace) the player can use now to raise food for the fee.
 const canCookForFood = (state: GameState, player: PlayerState, actionHooks?: ActionHookRegistry): boolean =>
   getExchangeCatalog({
     player,
@@ -20,8 +19,6 @@ const canCookForFood = (state: GameState, player: PlayerState, actionHooks?: Act
     actionHooks,
   }).some((entry) => (entry.to.food ?? 0) > 0 && canAffordTrade(player, entry.trade, 1, state))
 
-// The feeding-phase anytime menu only lists cooking, so the basic 1 crop -> 1 food conversion
-// runs here as a standard exchange before the fee is paid.
 const payWithCrop = (crop: 'grain' | 'vegetable'): ActionFlow => ({
   type: 'seq',
   children: [
@@ -37,7 +34,6 @@ const payWithCrop = (crop: 'grain' | 'vegetable'): ActionFlow => ({
   ],
 })
 
-// A pledged Ram cannot be discarded (ADR 0058): it must be fed, and only a fee it cannot pay becomes a begging card.
 const feedPledgedRam = (state: GameState, player: PlayerState, actionHooks?: ActionHookRegistry): ActionFlow => {
   const fee = payLeaf({ cardId: CARD_ID, cost: { food: 1 } })
   if (player.resources.food >= 1) return fee

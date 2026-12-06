@@ -5,7 +5,6 @@ import { C130_OutskirtsDirector_impl } from '../C/C130_OutskirtsDirector'
 
 const handler = C130_OutskirtsDirector_impl.listeners[0]!.handler!
 
-// The board's grove / hollow spaces, in board order; the placement lands on `placedOn`.
 const reedTarget = (spaceIds: string[], placedOn: string): string | undefined => {
   const player = { id: 'p1', workers: [] } as unknown as PlayerState
   const state = { players: [player], actionSpaces: spaceIds.map((id) => ({ id, takenBy: [] })) } as unknown as GameState

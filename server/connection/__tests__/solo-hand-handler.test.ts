@@ -12,8 +12,6 @@ it('records one seat-bound hand confirmation and replays its receipt after the w
   const ws = { OPEN: 1, readyState: 1, send, close: vi.fn() }
   const ctx = createConnectionCtx(ws as never, deps, true)
   ctx.currentUserId = 'solo-owner'
-  // Rooms creation is tested by its own feature. This fixture starts the WS
-  // command boundary with a recorded, one-seat Room and a real opening Session.
   await dispatch(ctx, { type: 'createRoom', maxPlayers: 2 })
   const room = ctx.currentRoom!
   room.session.dispose()

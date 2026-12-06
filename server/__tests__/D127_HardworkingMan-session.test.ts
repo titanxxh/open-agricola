@@ -10,11 +10,6 @@ import * as audit03MultiStep from './_helpers/audit/ae-negative-03-multi-step'
 const CARD_ID = 'D127_HardworkingMan'
 
 describe('D127_HardworkingMan session', () => {
-  /**
-   * Setup: 2-player game; owner = p0.
-   * onBuy registers the player action space. Owner has fewer rooms than the
-   * other player so canBeExecutedByPlayer returns true.
-   */
   const setup = () => {
     const session = new GameSession(42)
     stabilizeRandomHands(session.state.players)
@@ -27,12 +22,11 @@ describe('D127_HardworkingMan session', () => {
     const owner = state.players[0]!
     const opp = state.players[1]!
     owner.rooms = 2
-    opp.rooms = 3 // strictly greater so D127 condition satisfied
+    opp.rooms = 3
     owner.workersAvailable = 1
     opp.workersAvailable = 0
     owner.familySize = 1
     opp.familySize = 1
-    // Plenty of food to "buy" things later if needed; D127 itself has no cost.
     owner.resources = {
       ...owner.resources,
       food: 5,
@@ -74,7 +68,7 @@ describe('D127_HardworkingMan session', () => {
     const state = session.getState().state
     const owner = state.players[0]!
     const opp = state.players[1]!
-    opp.rooms = 2 // tie
+    opp.rooms = 2
     session.loadState(state)
     const refreshed = session.getState().state
     const space = refreshed.actionSpaces.find((s) => s.id === CARD_ID)!
@@ -104,7 +98,6 @@ describe('D127_HardworkingMan session', () => {
 
     let resp = session.takeAction(0, CARD_ID)
     expect(resp.ok).toBe(true)
-    // OR pending choice should be present
     expect(resp.interaction.stateId).toBe('wait')
 
     if (resp.interaction.stateId !== 'wait') throw new Error('expected OR choice')
@@ -114,7 +107,6 @@ describe('D127_HardworkingMan session', () => {
     resp = session.resolveChoice(0, dayLaborerOption!.value)
     expect(resp.ok).toBe(true)
 
-    // After day-laborer leaf executed, OR re-prompts (still has choice for next branch / __done__)
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
     expect(resp.interaction.request.options?.some((o) => o.value === '__done__')).toBe(true)

@@ -8,8 +8,6 @@ import {
 import { createInitialState } from '../../shared/session/state-bootstrap'
 import { createWorkSession } from './_helpers/session-fixtures'
 
-// ADR 0049: lookups by exact ID find classic Card Definitions, so a classic card in hand plays, pays and scores
-// like any other; the revised enumerations and the deal stay classic-free.
 const SLAUGHTERHOUSE = 'CI097_Slaughterhouse'
 const SHEPHERD = 'CE203_Shepherd'
 const PLACEHOLDER = '__test_placeholder__'
@@ -38,7 +36,6 @@ function setup(hand: { minor?: string[]; occupation?: string[] }, resources: Rec
 const optionValues = (response: SessionResponse) =>
   response.interaction.stateId === 'wait' ? (response.interaction.request.options ?? []).map(option => option.value) : []
 
-/** Meeting Place may first ask which of its parts to use; follow the improvement part to the minor prompt. */
 function openMinorPrompt(session: GameSession) {
   let response = session.takeAction(0, 'meeting-place')
   expect(response.ok, response.error).toBe(true)
@@ -52,7 +49,6 @@ describe('classic Card Definitions in lookups by ID', () => {
     const session = setup({ minor: [SLAUGHTERHOUSE, PLACEHOLDER] }, { stone: 2, clay: 2 })
 
     let response = openMinorPrompt(session)
-    // As the only playable minor it may be played directly; otherwise the prompt must offer it.
     if (response.state.players[0]!.minorHand.includes(SLAUGHTERHOUSE)) {
       expect(optionValues(response)).toContain(SLAUGHTERHOUSE)
       response = session.resolveChoice(0, SLAUGHTERHOUSE)
@@ -91,7 +87,6 @@ describe('classic Card Definitions in lookups by ID', () => {
     const owner = response.state.players[0]!
     expect(owner.occupationPlayed).toEqual([SHEPHERD])
     expect(owner.occupationHand).toEqual([PLACEHOLDER])
-    // The first occupation on Lessons is free under the revised rules.
     expect(owner.resources.food).toBe(2)
     expect(countOccupations(owner)).toBe(1)
   })

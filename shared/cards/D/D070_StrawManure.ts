@@ -32,7 +32,6 @@ const cardImpl = {
   id: CARD_ID,
   preHarvestGoodsWantedBeforeReap: ['grain'],
   onStartHarvestFieldPhase: (_state, player) => {
-    // Need grain to pay and at least one vegetable field with crops
     if ((player.resources.grain ?? 0) < 1) return
     const vegFields = getLogicalFields(player).flatMap((field) => {
       const slot = [...field.slots].reverse().find((candidate) => candidate.stack)

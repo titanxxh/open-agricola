@@ -34,20 +34,6 @@ const resolveInstalledNodeModules = (): string => {
   throw new Error('could not locate installed node_modules with tsc and tsx')
 }
 
-// Slow test: copies repo into tmpdir, writes generated files, runs tsc + generate.
-// Validates that the PR output from `generatePrFiles` is self-consistent for
-// three card shapes (effect, empty, companion helper). The three cards use
-// distinct IDs and are chained into one tree — each PR is generated against the
-// previous PR's register-all / catalog — so one `tsc` and one generate cover all:
-//   1. The generated tree compiles under `tsc --noEmit -p tsconfig.app.json`
-//   2. Re-running `scripts/generate-register-all.ts` on the generated tree
-//      produces byte-identical generated card files.
-// This catches drift between `patchRegisterAll` / `patchCatalogGenerated` and
-// the canonical scanner in `generate-register-all.ts`.
-//
-// Note: docs/community_cards.md is patched by patchCommunityCardsMarkdown but
-// has no scanner equivalent in generate-register-all.ts, so it's not asserted
-// or written here — diff would be vacuous.
 type SnapshotMode = 'effect' | 'empty' | 'companion helper'
 
 const SNAPSHOT_CARDS: Array<{ mode: SnapshotMode; cardId: string }> = [
@@ -94,7 +80,6 @@ describe('PR files self-consistency (S9-B2)', () => {
         'utf-8',
       )
 
-      // 1. Generate PR files, chaining each card onto the previous PR's output.
       const cardFiles: Array<{ path: string; content: string }> = []
       for (const [index, { mode, cardId }] of SNAPSHOT_CARDS.entries()) {
         const files = await generatePrFiles({
@@ -133,12 +118,8 @@ describe('PR files self-consistency (S9-B2)', () => {
         expect(catalog_generated).toContain(cardId)
       }
 
-      // 2. Mirror repo into tmpdir + apply files
       const tmp = mkdtempSync(join(tmpdir(), 's9-pr-snapshot-'))
       try {
-        // Copy minimum needed structure (avoid node_modules — too slow).
-        // Note: tsconfig.app.json copied here will be overwritten below to
-        // redirect tsBuildInfoFile away from the symlinked node_modules.
         const includeDirs = [
           'shared',
           'server',
@@ -154,13 +135,9 @@ describe('PR files self-consistency (S9-B2)', () => {
           if (!existsSync(src)) continue
           cpSync(src, join(tmp, entry), { recursive: true })
         }
-        // Symlink node_modules instead of copying (saves several minutes).
         const nm = resolveInstalledNodeModules()
         symlinkSync(nm, join(tmp, 'node_modules'), 'dir')
 
-        // Redirect tsBuildInfoFile so we don't write into the symlinked
-        // node_modules of the real repo. tsconfig is JSONC (has comments),
-        // so we patch the single line via regex instead of JSON.parse.
         const tscfgRaw = readFileSync(join(tmp, 'tsconfig.app.json'), 'utf-8')
         const tscfgPatched = tscfgRaw.replace(
           /"tsBuildInfoFile"\s*:\s*"[^"]*"/,
@@ -173,8 +150,6 @@ describe('PR files self-consistency (S9-B2)', () => {
         }
         writeFileSync(join(tmp, 'tsconfig.app.json'), tscfgPatched, 'utf-8')
 
-        // Apply generated files: the three card files plus the final chained
-        // register-all / catalog.
         const finalFiles = [
           ...cardFiles,
           { path: 'shared/cards/register-all.ts', content: register_all },
@@ -186,8 +161,6 @@ describe('PR files self-consistency (S9-B2)', () => {
           writeFileSync(dest, f.content, 'utf-8')
         }
 
-        // 3. Run tsc --noEmit on the app project once — exercises the full
-        // shared/ + cards + community graph including all three new cards.
         execFileSync('./node_modules/.bin/tsc', [
           '--noEmit',
           '-p',
@@ -197,8 +170,6 @@ describe('PR files self-consistency (S9-B2)', () => {
           stdio: 'inherit',
         })
 
-        // 4. Run generate-register-all once and compare against the chained
-        // generatePrFiles output.
         execFileSync('./node_modules/.bin/tsx', [
           'scripts/generate-register-all.ts',
         ], {

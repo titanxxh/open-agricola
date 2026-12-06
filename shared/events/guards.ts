@@ -915,7 +915,6 @@ export const assertEventSizeUnderLimit = (event: unknown, limit: number): void =
   }
 }
 
-/** Public persisted history accepts only bounded, known JSON event records. */
 export const isPersistedGameEvent = (event: unknown): event is GameEvent => {
   if (typeof event !== 'object' || event === null) return false
   try {

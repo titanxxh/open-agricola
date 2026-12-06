@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { createWorkSession as createFixtureWorkSession } from './_helpers/session-fixtures'
 import { withManualReactionOrder } from './_helpers/trigger-select'
 
-// These scenarios choose every reaction order themselves (#2039: auto-resolve off).
 const createWorkSession = (options: Parameters<typeof createFixtureWorkSession>[0] = {}) =>
   createFixtureWorkSession(withManualReactionOrder(options))
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
@@ -466,12 +465,10 @@ describe('FoM special action listener minors', () => {
     player.minorPlayed.push('M121_Loam', 'A001_Shelter')
     setWorkersAtHome(session.state, player, 1)
     player.guests = [{ id: 'guest:1', sourceCardId: 'CG062_AnimalFarm', round: session.state.round }]
-    // One family member and the Guest are still to place: not "all but one".
     let resp = takeSpecial(session, 'hiring-fair')
     expect(resp.ok, resp.error).toBe(true)
     expect(resp.state.players[0]!.resources.clay).toBe(0)
 
-    // A Guest with no legal space is not a person left to place.
     const stranded = setup()
     stranded.player.minorPlayed.push('M121_Loam', 'A001_Shelter')
     setWorkersAtHome(stranded.state, stranded.player, 1)

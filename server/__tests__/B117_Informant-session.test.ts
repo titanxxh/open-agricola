@@ -63,7 +63,7 @@ describe('B117_Informant session', () => {
     const player = state.players[0]!
     player.occupationPlayed.push(CARD_ID)
     player.resources.stone = 3
-    player.resources.clay = 3 // equal, not strictly greater
+    player.resources.clay = 3
     player.resources.wood = 0
 
     session.loadState(state)
@@ -94,9 +94,6 @@ describe('B117_Informant session', () => {
   })
 
   it('multi-player: only owner gains wood (not opponent)', () => {
-    // The reference L29-33 isListeningTo isPlayerEvent → handler scoped to card owner only.
-    // Our onBeforeReturnHome runs runCardEffectHook(state, player, ...) per
-    // owner of the played card, so opponent without the card is unaffected.
     const session = new GameSession(42)
     stabilizeRandomHands(session.state.players)
     const state = session.getState().state
@@ -117,12 +114,6 @@ describe('B117_Informant session', () => {
     const ownerFlow = session.withCtx(() => effect!.onBeforeReturnHome!(state, owner))
     expect(ownerFlow).toBeDefined()
     expect((ownerFlow as Extract<ActionFlow, { type: 'leaf' }>).params?.wood).toBe(1)
-    // The opponent does not own this card, so the reaction window's source
-    // collection would not invoke the hook for them. We don't assert
-    // here on the listener-bus level; the trigger code in game-core gates
-    // by getPlayerEffectCardIds(player) which excludes cards not in
-    // occupationPlayed/minorPlayed/improvements. Sanity-check that owner
-    // has it and opponent does not.
     expect(owner.occupationPlayed).toContain(CARD_ID)
     expect(opponent.occupationPlayed).not.toContain(CARD_ID)
   })
@@ -149,7 +140,6 @@ describe('B117_Informant session', () => {
 
     let resp = session.performRoundEnd()
 
-    // Drive through any pending choices
     let safety = 30
     while (safety-- > 0 && resp.interaction.stateId === 'wait') {
       if (resp.interaction.stateId === 'wait') {
@@ -164,7 +154,6 @@ describe('B117_Informant session', () => {
       }
     }
 
-    // After round end, Informant should have given 1 wood during return home phase
     expect(resp.state.players[0]!.resources.wood).toBe(3 + 1)
   })
 })

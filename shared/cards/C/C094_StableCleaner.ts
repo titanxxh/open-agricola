@@ -22,13 +22,6 @@ const canBuildCleanerStable = (context: CardListenerContext) => {
   ) ?? false
 }
 
-/**
- * C94 Stable Cleaner — At any time, you can take the __Build Stables__ action
- * without placing a person. If you do, each stable costs you 1 <WOOD> and 1 <FOOD>.
- *
- * Rule: anytime + flagCardNode + STABLES action with costs={WOOD=>1, FOOD=>1}.
- *
- */
 const anytimeListener: CardListenerRegistration = {
   id: 'C94-stable-cleaner-anytime',
   cardIds: [CARD_ID],

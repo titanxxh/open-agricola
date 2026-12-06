@@ -87,7 +87,6 @@ describe('computeScores', () => {
 
     expect(byKey.get('beggings')?.total).toBe(-6)
     expect(byKey.get('cards')?.entries).toHaveLength(2)
-    // 3x5 farm - 2 initial rooms
     expect(byKey.get('empty')?.quantity).toBe(13)
   })
 

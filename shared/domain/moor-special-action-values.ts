@@ -12,7 +12,6 @@ export const moorSpecialActionBorrowCost = (state: GameState, cardId?: string): 
   state.farmersOfTheMoor?.specialActionCards.find(card => card.id === cardId)?.location.kind === 'playerFaceUp'
     ? { food: MOOR_SPECIAL_ACTION_BORROW_FOOD } : {}
 
-/** Printed base resources for the current player count, before card bonuses or borrowing. */
 export const moorSpecialActionBaseResources = (
   actionId: MoorSpecialActionId,
   playerCount: number,

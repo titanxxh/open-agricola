@@ -103,8 +103,6 @@ test('a legal card disclosure refreshes old Room pages without losing the readin
       await pages[index]!.goto(`/?player=p${index + 1}&transport=ws&room=dev2&devMode=1`)
       await expect(pages[index]!.locator('.game-layout')).toBeVisible({ timeout: 30000 })
     }
-    // Fixture staging uses the dev Room's authoritative load command; all later
-    // actions, handoffs, animal choices and card purchases follow the real WS path.
     const fixture = createWorkSession({ seed: 10, configure: state => {
       state.players[1]!.minorHand = ['D036_BreedRegistry']
       state.players.forEach(player => { player.resources.food = 100 })

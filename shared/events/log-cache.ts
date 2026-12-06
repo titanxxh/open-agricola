@@ -7,10 +7,6 @@ export const prependDerivedLogEntries = (
   state.log = [...entries, ...state.log]
 }
 
-/**
- * Replaces, in place, the rows derived from one event occurrence with entries
- * freshly mapped from its rewritten fact. Rows of other events are untouched.
- */
 export const replaceDerivedLogEntries = (
   state: Pick<GameState, 'log'>,
   entries: readonly LogEntry[],

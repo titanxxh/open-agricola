@@ -4,54 +4,16 @@ import { recallWorkerById, recallWorkerFromSpace } from '../../../cards/helpers/
 import { setCardFlag } from '../../../cards/helpers/card-state'
 
 type RecallPlacedWorkerParams = {
-  /**
-   * Direct mode — recall this specific worker. Caller is responsible for
-   * computing the workerId (e.g. via `getRoundPlacementDetails(player)[0]`)
-   * since a single space may host more than one of the player's workers.
-   * Skips the choice prompt and the candidate-space scan entirely.
-   */
   workerId?: string
-  /**
-   * Direct-mode tolerance — if the named worker is no longer placed (already
-   * recalled by another effect, race etc.), return `ok` rather than `fail`.
-   * Decorations (flagSourceCard / logCardTrigger) still execute.
-   */
   noOpIfMissing?: boolean
 
-  /** Choice-mode filters (only used when `workerId` is omitted). */
   excludeSpaceId?: string
   excludeMeetingPlace?: boolean
 
-  /** Decorations applied after a successful recall (or after a no-op). */
   targetCardHold?: string
   flagSourceCard?: boolean
   logCardTrigger?: boolean
 }
-
-/**
- * Generic "recall a placed worker back home" helper.
- *
- * Two modes:
- *  - **Direct** — caller passes `workerId`; the action finds the space hosting
- *    that worker and recalls it. Card listeners typically compute the workerId
- *    via `getRoundPlacementDetails(player)` and pass it in. Pair with
- *    `noOpIfMissing: true` for "fire-and-forget" semantics where the recall
- *    becomes a no-op when the targeted worker is gone.
- *  - **Choice** — caller omits `workerId`; the action lists the player's
- *    occupied spaces (filtered by `excludeSpaceId` / `excludeMeetingPlace`)
- *    as a choice and recalls the chosen one.
- *
- * `workerId` is preferred over a space id because a single space can host
- * more than one of the player's workers; identifying by space alone is
- * ambiguous.
- *
- * Decoration params apply uniformly: `targetCardHold` parks the recalled
- * worker on a card instead of returning it home; `flagSourceCard` flips the
- * source card's flag to true; `logCardTrigger` emits a `log.cardEffectTrigger`
- * with the source card id.
- *
- * The helper does not pay any cost — wrap in a SEQ when a card needs payment.
- */
 
 const MEETING_PLACE_PREFIXES = ['meeting-place']
 
@@ -100,14 +62,12 @@ export const recallPlacedWorkerAction: ActionDefinition = {
     const p = recallParams(params)
     const options = { targetCardHold: p.targetCardHold, eventSink }
 
-    // ── Direct mode ────────────────────────────────────────────────
     if (p.workerId !== undefined) {
       const ok = recallWorkerById(state, player, p.workerId, options)
       if (!ok && !p.noOpIfMissing) return { type: 'fail', errorKey: 'log.actionFail' }
       return finishOk(player, sourceCard, p)
     }
 
-    // ── Choice mode ────────────────────────────────────────────────
     const candidates = recallCandidates(state, player, p)
 
     if (candidates.length === 0) return { type: 'fail', errorKey: 'log.actionFail' }

@@ -1,5 +1,4 @@
 /// <reference lib="webworker" />
-/** The embedding opaque iframe and CSP isolate test code from page credentials. */
 import { ensureRandomUUID } from './worker-crypto.ts'
 import { runBrowserCardTestScript, type BrowserCardTestRequest, type BrowserCardTestResult } from './card-test-runtime.ts'
 

@@ -6,23 +6,6 @@ import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'B161_Weakling'
-/**
- * B161 Weakling — Each time it is your turn in the work phase, if there are
- * one or more accumulation spaces with 5+ goods on them and you do not use
- * any of them, you get 1 VEGETABLE.
- *
- * Rule: isActionCardTurnEvent (any round/placement event) →
- * onPlayerPlaceFarmer scans ActionCards::getAccumulationSpaces() and:
- *   - returns nothing if the played space is one with 5+ goods,
- *   - returns gainNode([VEGETABLE => 1]) if any other accumulation space has 5+ goods.
- *
- * We approximate by scanning state.actionSpaces for spaces with non-empty
- * gainPerRound (i.e. accumulating spaces) and totalling their resources.
- *
- * The before reward is available to the space's own actions. Shared before
- * admission makes an otherwise unavailable space selectable when this
- * gain can start, without a card-specific doability override.
- */
 const isAccumulationSpace = (space: ActionSpace): boolean => {
   const gpr = space.gainPerRound ?? {}
   return Object.values(gpr).some((v) => (v ?? 0) > 0)
@@ -54,7 +37,6 @@ const listener: CardListenerRegistration = {
       if (totalResources(space.resources) >= 5) {
         hasFiveOrMore = true
         if (space.id === usedSpaceId) {
-          // Player used one of the 5+ spaces -> no bonus
           return
         }
       }

@@ -89,7 +89,6 @@ describe('C148 MudWallower — after-pay sync listener', () => {
     const listener = findListener(ruleRegistry, 'C148-mud-wallower-after-pay-sync')!
     const player = createPlayer()
     player.cardStates = { [CARD_ID]: { counters: { counter: 0, held: 2 } } }
-    // Player paid 1 boar (e.g. cooking): now has 1 boar, but cap is 2
     player.resources.boar = 1
     const state = createState(player)
     const payResult = { type: 'ok' as const }
@@ -234,7 +233,6 @@ describe('C148 MudWallower — after-pay sync listener', () => {
     const listener = findListener(ruleRegistry, 'C148-mud-wallower-after-pay-sync')!
     const player = createPlayer()
     player.cardStates = { [CARD_ID]: { counters: { counter: 0, held: 1 } } }
-    // boar pay happens but player still has 3 boar after — cap should NOT grow
     player.resources.boar = 3
     const state = createState(player)
     withActiveRegistry(ruleRegistry, () => executeCardListener(listener, {
@@ -262,7 +260,6 @@ describe('C148 MudWallower — after-pay sync listener', () => {
       sourceCard: undefined,
       result: { type: 'fail', errorKey: 'log.payFail' },
     } as unknown as CardListenerContext))
-    // listener should not even attempt a sync since the pay failed
     expect(player.cardStates![CARD_ID]!.counters!.held).toBe(2)
   })
 
@@ -270,12 +267,10 @@ describe('C148 MudWallower — after-pay sync listener', () => {
     const ruleRegistry = createOfficialCardRegistry()
     const listener = findListener(ruleRegistry, 'C148-mud-wallower-after-pay-sync')!
     const player = createPlayer()
-    // Strip C148 from occupationPlayed and cardStates
     player.occupationPlayed = []
     player.cardStates = {}
     player.resources.boar = 0
     const state = createState(player)
-    // This listener should still be a safe no-op (no counters to mutate)
     expect(() => {
       withActiveRegistry(ruleRegistry, () => executeCardListener(listener, {
         state, player,

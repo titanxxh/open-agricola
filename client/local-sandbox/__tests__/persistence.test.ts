@@ -81,9 +81,6 @@ describe('createDebouncedSaver', () => {
   })
 
   it('serializes overlapping saves so the latest snapshot commits last', async () => {
-    // save(playerCount=2) is slow (30ms), save(3) is fast (5ms). If writes ran
-    // concurrently the faster one would commit first and be overwritten; chained
-    // writes must commit in submission order → [2, 3].
     const committed: number[] = []
     const store: LocalGameStore = {
       save: async (p) => {
@@ -96,7 +93,7 @@ describe('createDebouncedSaver', () => {
     const saver = createDebouncedSaver(store, 5)
 
     saver.push(fakePersisted({ config: { cards: [], playerCount: 2, seed: 1 } }))
-    await sleep(10) // debounce fires; the slow save(2) is now in flight
+    await sleep(10)
     saver.push(fakePersisted({ config: { cards: [], playerCount: 3, seed: 1 } }))
     await saver.flush()
 

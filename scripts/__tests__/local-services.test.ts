@@ -23,7 +23,6 @@ const external = {
 }
 
 type OverrideFixture = 'private' | 'public' | 'symlink' | 'dangling'
-/** Runs local-services.mjs with only git, and optionally a recording docker, on PATH. */
 const runServices = (env: Record<string, string>, { docker, override, stopCompose = false }: {
   docker: boolean; override?: OverrideFixture; stopCompose?: boolean
 }) => {
@@ -35,7 +34,6 @@ const runServices = (env: Record<string, string>, { docker, override, stopCompos
   symlinkSync(git, join(bin, 'git'))
   const calls = join(root, 'docker-calls')
   if (docker) {
-    // Stop selected Compose calls after recording so no database/S3 connection follows.
     writeFileSync(join(bin, 'docker'), `#!/bin/sh\nprintf '%s\\n' "$*" >> "${calls}"\n[ "$1 $2" = "network inspect" ] && exit 1\n${stopCompose ? '[ "$1" = compose ] && exit 42\n' : ''}exit 0\n`)
     chmodSync(join(bin, 'docker'), 0o755)
   }
@@ -120,7 +118,6 @@ describe('local-services Docker use', () => {
   })
 
   it('still starts the local database with Compose when no external database is configured', async () => {
-    // Compose is recorded, not run, so the follow-up connection is refused.
     const unused = await allocateTestPort()
     const { DATABASE_URL: _database, ...objectsOnly } = external
     const result = runServices({ ...objectsOnly, LOCAL_POSTGRES_PORT: String(unused) }, { docker: true })

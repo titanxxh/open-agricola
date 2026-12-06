@@ -274,10 +274,6 @@ const actionDetailLog = (
   },
 })
 
-/**
- * A placement reads as the Action Space it lands on. A wrapper that placed the person, such as
- * `place-farmer` in a Guest turn, is no space; a placement off the board (`home`) keeps its source.
- */
 const placementActionId = (ctx: EventLogMapperContext, event: WorkerPlacedEvent): string | undefined =>
   ctx.actionNames?.[event.spaceId] ? event.spaceId : event.sourceActionId
 
@@ -704,8 +700,6 @@ const cardPaymentFor = (
       !!played.payment?.paymentId && event.paymentId === played.payment.paymentId &&
       event.actorPlayerId === played.actorPlayerId && purposes.has(event.paymentFor))
   }
-  // Historical/synthetic events without a receipt may only consume a payment
-  // after the previous card play, and never one explicitly sourced from another card.
   const previousPlay = events.reduce((seq, event) => event.type === 'card.played' &&
     event.actorPlayerId === played.actorPlayerId && event.seq < played.seq ? Math.max(seq, event.seq) : seq, 0)
   return [...events]
@@ -845,7 +839,6 @@ const mapActionDetailLogged = (
   ctx: EventLogMapperContext,
 ): LogEntry => {
   const move = event.trigger?.workerMoveToCard
-  // Frozen Replay Viewers match the stored row to this event by log key and occurrence.
   return actionDetailLog(ctx, event.playerId, event.actionId, event.detailParts, move && {
     fromSpace: actionName(ctx, move.fromSpaceId),
     cardId: move.cardId,
@@ -1199,7 +1192,6 @@ export const buildLogPresentationPlan = (
       if (event.type === 'farm.animalBred') {
         const resources = positiveResources(event.animals)
         const isHarvest = event.source === 'harvest'
-        // A birth records only housed newborns; none housed leaves no row.
         if (Object.keys(resources).length === 0) return []
         return presentationRows(event, [{
           key: isHarvest ? 'log.harvestBreedDetail'
@@ -1334,7 +1326,6 @@ export const eventsToLogEntries = (events: readonly GameEvent[], ctx: EventLogMa
   buildLogPresentationPlan(events, ctx).rows.map(row => {
     const event = events.find(event => event.id === row.sourceEventRef.id && event.seq === row.sourceEventRef.seq)
     if (event) {
-      // SAFETY: All GameEvent variants are validated JSON objects; optional role fields span the union.
       const source = event as unknown as Record<string, unknown>
       const location = (key: string): string | undefined => (source[key] as { playerId?: string } | undefined)?.playerId
       const ids = {

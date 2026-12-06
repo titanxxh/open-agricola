@@ -45,9 +45,9 @@ describe('CWM014_CropRotator & CWM077_EdibleRoots session', () => {
       p0.occupationHand = [ROTATOR]
       Object.assign(p0.resources, { grain: 0, vegetable: 1 })
       p0.fields = [
-        { row: 0, col: 2, stacks: [{ kind: 'grain', remaining: 1 }] }, // will become empty
-        { row: 0, col: 3, stacks: [{ kind: 'grain', remaining: 2 }] }, // 1 remaining -> NOT empty
-        { row: 0, col: 4, stacks: [] }, // already empty before reap -> NOT newly emptied
+        { row: 0, col: 2, stacks: [{ kind: 'grain', remaining: 1 }] },
+        { row: 0, col: 3, stacks: [{ kind: 'grain', remaining: 2 }] },
+        { row: 0, col: 4, stacks: [] },
       ]
     })
 
@@ -59,11 +59,9 @@ describe('CWM014_CropRotator & CWM077_EdibleRoots session', () => {
       lessons = session.resolveChoice(0, ROTATOR)
     }
     expect(lessons.ok, lessons.error).toBe(true)
-    // Immediate take-crops took 1 grain from (0, 2) and 1 grain from (0, 3) -> 2 grain in supply!
     expect(lessons.state.players[0]!.resources.grain).toBe(2)
     assert(lessons.interaction.stateId === 'wait' && lessons.interaction.request.kind === 'choice')
 
-    // Accepting the optional rotation prompt auto-resolves sowing vegetable onto the sole emptied field (0, 2) without a second farm-select prompt!
     const sown = resolveNonSkipChoice(session, lessons)
     expect(sown.ok, sown.error).toBe(true)
     expect(sown.interaction.request.kind).toBe('confirm-next-player')
@@ -75,7 +73,6 @@ describe('CWM014_CropRotator & CWM077_EdibleRoots session', () => {
     ])
     expect(sown.state.log.length).toBeGreaterThan(0)
 
-    // Playing Crop Rotator with 0 planted fields completes cleanly without blocking:
     const emptyPlay = setup(1, (state) => {
       state.players[0]!.occupationHand = [ROTATOR]
       state.players[0]!.fields = [{ row: 0, col: 2, stacks: [] }]
@@ -92,7 +89,6 @@ describe('CWM014_CropRotator & CWM077_EdibleRoots session', () => {
   })
 
   it('checks CWM077_EdibleRoots 3-field prerequisite including card fields, opens trigger-select with CWM014 on harvest, and skips single-crop Beanfield on CWM014', () => {
-    // Subcase A: 2 farmyard fields is insufficient; adding 1 card field (Beanfield) satisfies "3 fields"!
     const tooFewFields = setup(1, (state) => {
       const p0 = state.players[0]!
       p0.minorHand = [ROOTS]
@@ -118,8 +114,6 @@ describe('CWM014_CropRotator & CWM077_EdibleRoots session', () => {
     expect(playedRoots.ok, playedRoots.error).toBe(true)
     expect(playedRoots.state.players[0]!.minorPlayed).toContain(ROOTS)
 
-    // Subcase B: Sow Beanfield in Round 4 (2 veg), harvest in Round 4 (Beanfield 2->1 not empty; (0,2) 1->0 empty!),
-    // then harvest in Round 7 (Beanfield 1->0 empty -> +1 food from Edible Roots, skipped by Crop Rotator!).
     const harvestSession = setup(4, (state) => {
       const p0 = state.players[0]!
       p0.occupationPlayed = [ROTATOR, 'A088_HedgeKeeper']
@@ -131,7 +125,6 @@ describe('CWM014_CropRotator & CWM077_EdibleRoots session', () => {
       ]
     })
 
-    // Sow 1 vegetable onto Beanfield via Grain Utilization (now Beanfield has 2 vegetable):
     const gu = harvestSession.takeAction(0, 'grain-utilization')
     const beanSowPrompt =
       gu.interaction.stateId === 'wait' && gu.interaction.request.kind === 'choice'
@@ -158,13 +151,11 @@ describe('CWM014_CropRotator & CWM077_EdibleRoots session', () => {
     const r4Harvest = harvestSession.performRoundEnd()
     expect(r4Harvest.ok, r4Harvest.error).toBe(true)
 
-    // Both Crop Rotator (for emptied (0, 2)) and Edible Roots (1 emptied field) fire in trigger-select!
     const triggerOpts = sessionOptions(r4Harvest)
     expect(triggerOpts.map((o) => o.sourceCard)).toEqual(
       expect.arrayContaining([ROTATOR, ROOTS]),
     )
 
-    // Pick Edible Roots first (+1 food: 10 -> 11, Beanfield still has 1 vegetable so NOT counted!), then undoStep back to trigger-select!
     const rootsTrigger = triggerOpts.find((o) => o.sourceCard === ROOTS)!
     const afterRootsFirst = harvestSession.resolveChoice(0, rootsTrigger.value)
     expect(afterRootsFirst.state.players[0]!.resources.food).toBe(11)
@@ -175,7 +166,6 @@ describe('CWM014_CropRotator & CWM077_EdibleRoots session', () => {
       expect.arrayContaining([ROTATOR, ROOTS]),
     )
 
-    // Now pick Crop Rotator first -> auto-sows grain on (0, 2) upon accepting, then Edible Roots runs!
     const rotatorTrigger = sessionOptions(backToTriggerSelect).find((o) => o.sourceCard === ROTATOR)!
     let r4Next = harvestSession.resolveChoice(0, rotatorTrigger.value)
     if (
@@ -185,7 +175,6 @@ describe('CWM014_CropRotator & CWM077_EdibleRoots session', () => {
     ) {
       r4Next = resolveNonSkipChoice(harvestSession, r4Next)
     }
-    // Remaining trigger (Edible Roots) in manual mode -> +1 food (11) then Round 4 feeding (-4 food) = 7 food!
     const remainingRoots = sessionOptions(r4Next).find((o) => o.sourceCard === ROOTS)
     if (remainingRoots) {
       r4Next = harvestSession.resolveChoice(0, remainingRoots.value)
@@ -198,8 +187,6 @@ describe('CWM014_CropRotator & CWM077_EdibleRoots session', () => {
     ).toBe(true)
     expect(r4Next.state.players[0]!.fields[0]!.stacks).toEqual([{ kind: 'grain', remaining: 3 }])
 
-    // Round 7 Harvest: Beanfield now has 1 vegetable left (and (0,2)/(0,3) have >= 2 grain), player has 1 grain:
-    // Beanfield empties (1 -> 0) -> Edible Roots awards +1 food, while Crop Rotator skips Beanfield (cannot sow grain on Beanfield)!
     const r7Session = setup(7, (state) => {
       state.players[0]!.occupationPlayed = [ROTATOR, 'A088_HedgeKeeper']
       state.players[0]!.minorPlayed = [ROOTS, BEANFIELD]
@@ -212,13 +199,11 @@ describe('CWM014_CropRotator & CWM077_EdibleRoots session', () => {
     })
     for (const p of r7Session.state.players) markAllWorkersUsed(r7Session.state, p)
     let r7Harvest = r7Session.performRoundEnd()
-    // Crop Rotator must NOT offer sow on Beanfield; only Edible Roots (+1 food -> 11 before feeding, or feeding after)!
     expect(sessionOptions(r7Harvest).some((o) => o.sourceCard === ROTATOR)).toBe(false)
     const r7Roots = sessionOptions(r7Harvest).find((o) => o.sourceCard === ROOTS)
     if (r7Roots) {
       r7Harvest = r7Session.resolveChoice(0, r7Roots.value)
     }
-    // 10 initial + 1 Edible Roots - 4 feeding = 7 food (or 11 if paused before feeding)
     expect([7, 11]).toContain(r7Harvest.state.players[0]!.resources.food)
   })
 
@@ -236,7 +221,6 @@ describe('CWM014_CropRotator & CWM077_EdibleRoots session', () => {
     })
     for (const p of session.state.players) markAllWorkersUsed(session.state, p)
     const afterHarvest = session.performRoundEnd()
-    // 10 food - 4 feeding = 6 food (0 Edible Roots food), and no Crop Rotator prompt!
     expect(afterHarvest.state.players[0]!.resources.food).toBe(6)
     expect(
       afterHarvest.state.events.some(
@@ -246,7 +230,6 @@ describe('CWM014_CropRotator & CWM077_EdibleRoots session', () => {
   })
 
   it('triggers CWM014 on non-reap crop removal (A070_LiftingMachine), leaves stone fields untouched on play, and isolates CWM077 field deltas per player', () => {
-    // 1. Non-reap removal: A070_LiftingMachine removes the last vegetable at end of Round 1 -> CWM014 offers grain sow!
     const liftingSession = setup(1, (state) => {
       const p0 = state.players[0]!
       p0.occupationPlayed = [ROTATOR]
@@ -267,15 +250,12 @@ describe('CWM014_CropRotator & CWM077_EdibleRoots session', () => {
     expect(afterLift.ok, afterLift.error).toBe(true)
     expect(afterLift.state.players[0]!.resources.vegetable).toBe(1)
     assert(afterLift.interaction.stateId === 'wait' && afterLift.interaction.request.kind === 'choice')
-    // Accepting the optional Crop Rotator prompt sows grain on (0, 2) immediately without a second farm-select prompt!
     afterLift = resolveNonSkipChoice(liftingSession, afterLift)
     expect(afterLift.ok, afterLift.error).toBe(true)
     expect(afterLift.state.players[0]!.fields[0]!.stacks).toEqual([
       { kind: 'grain', remaining: 3 },
     ])
 
-    // 2. Playing CWM014 with a stone-bearing field (C006_StoneClearing) AND B021_HayloftBarn in play:
-    // takes ONLY grain/vegetable (leaving stone on field) via standard receive leaf so Hayloft Barn releases 1 food!
     const stoneFieldSession = setup(1, (state) => {
       const p0 = state.players[0]!
       p0.occupationHand = [ROTATOR]
@@ -310,7 +290,6 @@ describe('CWM014_CropRotator & CWM077_EdibleRoots session', () => {
       { row: 0, col: 3, stacks: [{ kind: 'stone', remaining: 1 }] },
     ])
 
-    // 3. Cross-player Round 4 harvest: Player 0 (Crop Rotator) sows (0, 2) before Player 1 (Edible Roots) resolves (0, 2)!
     const crossPlayer = setup(4, (state) => {
       const p0 = state.players[0]!
       const p1 = state.players[1]!
@@ -353,7 +332,6 @@ describe('CWM014_CropRotator & CWM077_EdibleRoots session', () => {
     if (p1Roots) {
       crossHarvest = crossPlayer.resolveChoice(1, p1Roots.value)
     }
-    // Player 1 had 10 food + 1 Edible Roots - 4 feeding = 7 food!
     expect(crossHarvest.state.players[1]!.resources.food).toBe(7)
   })
 })

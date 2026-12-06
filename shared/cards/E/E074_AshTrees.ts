@@ -67,7 +67,6 @@ const cardImpl = {
   id: CARD_ID,
   getRuleContributions: (player) => {
     const stored = player.cardStates?.[CARD_ID]?.counters?.fences ?? 0
-    // Fences not chosen in `before` are still taken, free, once the ordinary supply runs out.
     return { reservedSupply: { fence: stored }, fallbackFenceSupply: { counterKey: 'fences', count: stored } }
   },
   onBuy: (_state, player) => {

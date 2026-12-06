@@ -5,7 +5,6 @@ import type { GameState } from '../../shared/contract/types'
 import { createWorkSession as createFixtureWorkSession } from './_helpers/session-fixtures'
 import { withManualReactionOrder } from './_helpers/trigger-select'
 
-// These scenarios choose every reaction order themselves (#2039: auto-resolve off).
 const createWorkSession = (options: Parameters<typeof createFixtureWorkSession>[0] = {}) =>
   createFixtureWorkSession(withManualReactionOrder(options))
 import { rehydrateState, serializeSessionSnapshot } from '../../shared/session/serialization'
@@ -18,9 +17,6 @@ const outer = ['H-0-0', 'H-0-1', 'H-1-0', 'H-1-1', 'V-0-0', 'V-0-2']
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 
-// Five players satisfy C179's printed 5+ requirement. Fresh R4 work game,
-// fixed placeholder hands, home workers, no occupied action spaces or pastures.
-// The Session seam covers paid nested fencing, reaction order and animal housing.
 function setup(configure?: (state: GameState) => void) {
   const session = createWorkSession({ options: { playerCount: 5 }, configure: state => {
     state.round = 4
@@ -106,8 +102,6 @@ function startOuter(session: GameSession) {
   return response
 }
 
-// Stock Protector settles immediately after the Fencing use (#1889), alone and before
-// Bovine Pioneer's ordinary fence-after reward.
 function enterNested(session: GameSession, response: SessionResponse) {
   expect(options(response).some(option => option.value === CARD)).toBe(false)
   if (response.interaction.stateId === 'wait' && response.interaction.request.kind === 'select-trigger') {
@@ -140,7 +134,6 @@ describe('C179 committed enclosure facts', () => {
     let response = startNested(session)
     response = session.commitSelectionChoice(0, { edges: ['V-0-1'] })
     assert.equal(response.ok, true, response.error)
-    // The outer reward is the last mandatory source once the nested fence settles, so it runs without asking.
     response = finish(session, response)
     expect(response.state.players[0]!.resources.cattle).toBe(1)
     expect(response.state.players[0]!.pastures).toHaveLength(2)

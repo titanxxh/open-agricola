@@ -5,14 +5,6 @@ import { confirmPlayerSwitch } from './_helpers/pending-confirms'
 import { rehydrateState, serializeSessionSnapshot } from '../../shared/session/serialization'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 
-/**
- * Tests for ActionFlow targetPlayerId metadata with lazy confirmation.
- *
- * These tests directly set up a flow engine on the session to verify:
- * 1. Auto-gain after switch completes without confirmPlayerSwitch
- * 2. Choice after switch shows confirmPlayerSwitch first (lazy confirmation)
- * 3. Multiple ok steps then choice still shows confirmPlayerSwitch
- */
 describe('ActionFlow targetPlayerId', () => {
   const setupSession = () => {
     const session = new GameSession(42)
@@ -41,7 +33,6 @@ describe('ActionFlow targetPlayerId', () => {
       runEngineSteps: () => void
     }
     const state = session.getState().state
-    // Set up a stage-like action space so runEngineSteps can proceed
     const spaceId = '__stage:test'
     state.actionSpaces.push({
       id: spaceId,
@@ -172,9 +163,7 @@ describe('ActionFlow targetPlayerId', () => {
     startFlowEngine(session, flow, 0)
 
     const resp = session.getState()
-    // Should NOT be confirmPlayerSwitch — the gain was auto-applied
     expect(resp.interaction.stateId === 'wait' ? resp.interaction.request.kind : resp.interaction.stateId).not.toBe('confirm-player-switch')
-    // p2 should have gained 1 food
     expect(resp.state.players[1]!.resources.food).toBe(p2FoodBefore + 1)
   })
 
@@ -199,15 +188,12 @@ describe('ActionFlow targetPlayerId', () => {
 
     startFlowEngine(session, flow, 0)
 
-    // Should be confirmPlayerSwitch (deferred), not choice
     const resp1 = session.getState()
     expect(resp1.interaction.stateId === 'wait' ? resp1.interaction.request.kind : resp1.interaction.stateId).toBe('confirm-player-switch')
 
-    // Confirm the switch
     const resp2 = confirmPlayerSwitch(session)
     expect(resp2.ok).toBe(true)
 
-    // Now should be a choice (XOR)
     const resp3 = session.getState()
     expect(resp3.interaction.stateId).toBe('wait')
   })
@@ -278,15 +264,12 @@ describe('ActionFlow targetPlayerId', () => {
 
     startFlowEngine(session, flow, 0)
 
-    // Auto-gains should have happened
     const resp1 = session.getState()
     expect(resp1.state.players[1]!.resources.food).toBe(p2FoodBefore + 1)
     expect(resp1.state.players[1]!.resources.wood).toBe(p2WoodBefore + 1)
 
-    // But pending should be confirmPlayerSwitch (not choice)
     expect(resp1.interaction.stateId === 'wait' ? resp1.interaction.request.kind : resp1.interaction.stateId).toBe('confirm-player-switch')
 
-    // Confirm, then should see choice
     confirmPlayerSwitch(session)
     const resp2 = session.getState()
     expect(resp2.interaction.stateId).toBe('wait')

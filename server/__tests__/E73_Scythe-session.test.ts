@@ -295,7 +295,6 @@ describe('E073_Scythe session — token model + reap full stack', () => {
     expect(response.state.players[0]!.resources).toMatchObject({ grain: 3, vegetable: 1 })
     expect(response.state.players[0]!.fields[0]!.stacks).toEqual([])
     expect(response.state.players[0]!.cardStates.E112_GrainThief?.extraData?.selectedPositions).toBeUndefined()
-    // The choice stays on the card, tagged with its Harvest's round; a later Harvest ignores it.
     expect(response.state.players[0]!.cardStates[CARD_ID]?.extraData).toMatchObject({ fullReapPosition: '0-0', fullReapRound: 4 })
     expect(response.state.events.filter(event => event.type === 'resource.moved' && event.sourceCardId === 'E112_GrainThief' && (event.resources.grain ?? 0) > 0)).toHaveLength(0)
     expect(response.scores).toHaveLength(2)
@@ -347,7 +346,6 @@ describe('E073_Scythe session — token model + reap full stack', () => {
     expect(player.resources.grain).toBe(2)
     expect(player.fields[0]!.stacks).toEqual([])
 
-    // A later Harvest without a new choice reaps the same field normally.
     state.round = 7
     player.fields = [makeField(0, 0, [{ kind: 'grain', remaining: 2 }])]
     session.withCtx(() => reap(state, player))

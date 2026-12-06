@@ -4,14 +4,6 @@ import type { ActionHookResult } from '../../actions/hooks'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C151_SowingDirector'
-/**
- * C151 Sowing Director:
- * Each time another player uses the Grain Utilization action space,
- * the card owner gets a free sow action.
- *
- * Rule: isListeningTo → PlaceFarmer on GrainUtilization.
- *      onOpponentAfterPlaceFarmer → optional sow action.
- */
 const listener: CardListenerRegistration = {
   id: 'C151-sowing-director-opponent-grain-utilization',
   cardIds: [CARD_ID],

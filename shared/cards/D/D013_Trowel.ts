@@ -5,33 +5,6 @@ import type { CardImpl } from '../registry'
 import { sourcedMandatoryBonus } from '../helpers/renovation-cost'
 
 const CARD_ID = 'D013_Trowel'
-/**
- * D13 Trowel — MinorImprovement (cost: 1 wood).
- * At any time, you can renovate your house to stone in a single step:
- *  - From a wooden house: 1 stone + 1 reed + 1 food per room.
- *  - From a clay house:   1 stone per room (reed waived).
- *
- * Rule:
- *  - isListeningTo → anytime, onPlayerAtAnytime returns RENOVATION with
- *    `toStone: true` and `actionCardId: D013_Trowel`.
- *  - onPlayerComputeCostsRenovation injects the wood→stone trade pattern
- *    (stone:1/food:1 per room) and the reed fee (rooms reeds from wood,
- *    0 from clay).
- *
- * Local implementation strategy:
- *  - `anytime` listener returns a renovate-house leaf with
- *    `sourceCard: D013_Trowel` and `params.selectedOption: 'stone'` so the
- *    engine's renovation `planForContext` resolves directly to
- *    `buildRenovationPlan(player, 'stone')` (base cost {stone: rooms, reed: 1}).
- *  - `computeChoiceCandidates` listener (sourceCard scoped) injects the
- *    `stone` candidate when the owner is on a wooden house — base options
- *    for wood-house only include `clay`.
- *  - `computeCosts` listener (sourceCard scoped) adds the reference wood→stone
- *    food/reed delta on the stone path. The wood→clay sibling option still
- *    surfaces during the affordability probe; we publish a prohibitive
- *    cost on the `clay` probe so the engine filters it out and `stone`
- *    remains the sole affordable target (single-option auto-resolve).
- */
 
 const anytimeListener: CardListenerRegistration = {
   id: 'D13-trowel-anytime',
@@ -81,8 +54,6 @@ const computeCostsListener: CardListenerRegistration = {
     const houseType = context.player.houseType
     const rooms = context.player.rooms
     if (selected === 'clay') {
-      // Trowel never resolves via wood→clay; publish a prohibitive delta so
-      // the affordability probe drops this option and leaves `stone` alone.
       const costs = { clay: 999, reed: 999 }
       return {
         costs,
@@ -91,14 +62,12 @@ const computeCostsListener: CardListenerRegistration = {
       }
     }
     if (selected === 'stone' && houseType === 'wood') {
-      // base plan {stone: rooms, reed: 1} → target {stone: rooms, reed: rooms, food: rooms}
       return {
         bonuses: [sourcedMandatoryBonus(CARD_ID, { food: -rooms, reed: -(rooms - 1) })],
         sourceCard: CARD_ID,
       }
     }
     if (selected === 'stone' && houseType === 'clay') {
-      // base plan {stone: rooms, reed: 1} → target {stone: rooms} (waive reed)
       return {
         bonuses: [sourcedMandatoryBonus(CARD_ID, { reed: 1 })],
         sourceCard: CARD_ID,

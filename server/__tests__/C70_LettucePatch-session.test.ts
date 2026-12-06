@@ -30,7 +30,6 @@ const setup = (options?: {
   state.currentPlayerIndex = 0
   state.round = options?.round ?? 1
   state.roundPhase = 'work'
-  // Ensure grain-utilization is available
   state.roundActionOrder = state.roundActionOrder.map(() => null)
   state.roundActionOrder[0] = 'grain-utilization'
 
@@ -45,7 +44,6 @@ const setup = (options?: {
     player.minorPlayed.push(CARD_ID)
   }
 
-  // Set all players' workers to 0 for harvest/round-end tests
   if (options?.round && harvestRounds.includes(options.round)) {
     for (const p of state.players) {
       markAllWorkersUsed(state, p)
@@ -69,24 +67,20 @@ describe('C070_LettucePatch session', () => {
       expect(resp.interaction.stateId === 'wait' ? resp.interaction.promptKey : undefined).toBe('ui.interactionSowSelect')
       expect(resp.interaction.stateId).toBe('wait')
 
-      // The interaction should include the virtual tile as sowable
       if (resp.interaction.stateId === 'wait' && resp.interaction.request.farm.farmType === 'sow') {
         const cardField = resp.interaction.request.farm.selectableFields.find(
           (f) => f.tile.row === -1 && f.tile.col === 3070,
         )
         expect(cardField).toBeDefined()
         expect(cardField?.allowedCrops).toEqual(['vegetable'])
-        // Should NOT allow grain
         expect(cardField?.allowedCrops).not.toContain('grain')
       }
 
-      // Sow vegetable in the card's field
       resp = session.commitSelectionChoice(0, {
         crops: [{ row: -1, col: 3070, crop: 'vegetable' }],
       })
       expect(resp.ok).toBe(true)
 
-      // Vegetable should be deducted
       expect(resp.state.players[0]!.resources.vegetable).toBe(1)
     })
 
@@ -140,14 +134,11 @@ describe('C070_LettucePatch session', () => {
 
       const flow = session.withCtx(() => reap(state, player)).reactionFlow
 
-      // Should have harvested 1 vegetable
       expect(player.resources.vegetable).toBe(1)
 
-      // Remaining should be decremented
       const stacks = player.cardStates[CARD_ID]?.extraData?.cardFieldStacks as any[]
       expect(stacks[0].remaining).toBe(1)
 
-      // Flow should be optional conversion choice with pay+gain
       expect(flow).toBeDefined()
       expect(flow!.type).toBe('parallel')
       const conversion = (flow as Extract<ActionFlow, { type: 'parallel' }>).children[0] as Extract<ActionFlow, { type: 'xor' }>
@@ -156,11 +147,9 @@ describe('C070_LettucePatch session', () => {
       expect(conversion.children).toHaveLength(1)
       const children = (conversion.children[0] as Extract<ActionFlow, { type: 'seq' }>).children
       expect(children).toHaveLength(2)
-      // First child: pay 1 vegetable
       expect(children[0].type).toBe('leaf')
       expect(children[0].actionId).toBe('pay')
       expect(children[0].params).toEqual({ vegetable: 1 })
-      // Second child: gain 4 food
       expect(children[1].type).toBe('leaf')
       expect(children[1].actionId).toBe('gain')
       expect(children[1].params).toEqual({ food: 4 })
@@ -183,13 +172,7 @@ describe('C070_LettucePatch session', () => {
 
       const resp = session.performRoundEnd()
 
-      // After harvest, vegetable should have been reaped from card field
-      // The optional conversion may or may not have been taken (engine skips optional)
       const playerAfter = resp.state.players[0]!
-      // vegetable was harvested (1 added) and remaining decremented
-      // If optional was skipped, player has 1 veg
-      // If optional was taken, player has 0 veg + 4 extra food
-      // The engine auto-skips optional flows, so player should have 1 veg
       expect(playerAfter.resources.vegetable).toBe(1)
       const stacks = playerAfter.cardStates[CARD_ID]?.extraData?.cardFieldStacks as any[]
       expect(stacks[0].remaining).toBe(1)
@@ -200,7 +183,6 @@ describe('C070_LettucePatch session', () => {
     it('does not show card field as sowable when crop already exists', () => {
       const session = setup({ vegetable: 2 })
 
-      // Manually set crop data
       const state = session.getState().state
       const player = state.players[0]!
       player.cardStates[CARD_ID] = {
@@ -228,7 +210,7 @@ describe('C070_LettucePatch session', () => {
       player.resources.vegetable = 0
       player.cardStates[CARD_ID] = {
         extraData: {
-          cardFieldStacks: [{ crop: 'vegetable', remaining: 1 }], // Last remaining
+          cardFieldStacks: [{ crop: 'vegetable', remaining: 1 }],
         },
       }
 
@@ -236,10 +218,8 @@ describe('C070_LettucePatch session', () => {
 
       session.withCtx(() => reap(state, player))
 
-      // Vegetable should have been harvested
       expect(player.resources.vegetable).toBe(1)
 
-      // Stack should be cleared
       const stacks = player.cardStates[CARD_ID]?.extraData?.cardFieldStacks as any[]
       expect(stacks ?? []).toEqual([null])
     })
@@ -272,7 +252,7 @@ describe('C070_LettucePatch session', () => {
     it('makes sow doable when card field is empty and player has vegetable', () => {
       const session = setup({
         vegetable: 1,
-        fields: [], // no normal fields
+        fields: [],
       })
 
       const resp = session.takeAction(0, 'grain-utilization')
@@ -285,7 +265,7 @@ describe('C070_LettucePatch session', () => {
       const session = setup({
         withCard: false,
         vegetable: 1,
-        fields: [], // no normal fields
+        fields: [],
       })
 
       expect(session.getActionAvailability(0)['grain-utilization']).toBe(false)

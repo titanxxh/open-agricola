@@ -35,26 +35,17 @@ function evidenceFiles(directory: string): string[] {
     ? evidenceFiles(path.join(directory, entry.name)) : [path.join(directory, entry.name)])
 }
 
-/** One scenario: its inner test files, whether they pass, and what the outer test asserts about them. */
 type Scenario = { name: string; passes: boolean; sources: string[]; check: (view: ScenarioView) => void }
 type ScenarioView = {
   status: number | null
   stdout: string
   stderr: string
   output: string
-  /** Evidence files written for this scenario's own inner test files. */
   evidence: string[]
-  /** JSON reporter entries for this scenario's own inner test files. */
   results: string
-  /** Contents written by the scenario's onTestFailed callback, which runs after the evidence cleanup. */
   afterCleanup: () => unknown
 }
 
-/**
- * Runs every scenario that shares the same evidence environment in one nested Vitest process.
- * Each scenario keeps its own test files, so evidence directories, reporter entries and
- * after-cleanup records stay separate per scenario while the nested start-up is paid once.
- */
 function scenarioGroup(name: string, options: RunOptions, scenarios: Scenario[]) {
   describe(name, () => {
     let outcome: ReturnType<typeof run> & { reported: FileResult[] }

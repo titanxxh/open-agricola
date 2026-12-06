@@ -7,7 +7,6 @@ const CARD_ID = 'CWM084_FriendlyPastures'
 const cardImpl = {
   effect: {
     id: CARD_ID,
-    // Pasture species are read per species (ADR 0056); capacity stays the pasture's own.
     onComputeAnimalZones: (player, zones) => {
       for (const zone of zones) {
         if (zone.zoneType !== 'pasture' || zone.pastureIndex === undefined) continue

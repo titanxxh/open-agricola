@@ -4,8 +4,6 @@ import { Socket } from 'node:net'
 import { createTestDatabase } from './_helpers/postgres'
 import { nanoid } from 'nanoid'
 
-// Isolated PostgreSQL schema; GitHub is the external test seam.
-
 const db = await createTestDatabase()
 afterAll(async () => {
   await db.close()
@@ -13,13 +11,9 @@ afterAll(async () => {
 
 vi.mock('../db.ts', () => ({ getDb: () => db, cleanExpiredSessions: () => {} }))
 
-// ── After mocks are in place, import the modules under test ────────────────
-
 import { handleSubmitReviewRequest, handleRefreshPrStatus } from '../workshop-pr/propose-handler.ts'
 import { workshopPrConfig } from '../workshop-pr/config.ts'
 import { enterReview } from '../workshop-drafts.ts'
-
-// ── HTTP mock helpers ──────────────────────────────────────────────────────
 
 function fakeReq(opts: {
   method: string
@@ -188,8 +182,6 @@ describe('workshop PR propose — session', () => {
     vi.unstubAllGlobals()
     vi.unstubAllEnvs()
   })
-
-  // ── C-24: happy path ─────────────────────────────────────────────────────
 
   it('rejects before submission when the published version has no matching sandbox pass', async () => {
     ;(await db.prepare(`
@@ -421,9 +413,6 @@ describe('workshop PR propose — session', () => {
   })
 
   it('graduates a merged approved snapshot through the refresh endpoint', async () => {
-    // Both the approval and merge webhooks were missed: refresh sees an
-    // approved MERGED snapshot. The head is frozen after merge, so the #629
-    // SHA binding stays verifiable and the card graduates in one pass.
     const prUrl = 'https://github.com/titanxxh/open-agricola/pull/42'
     ;(await enterReview(db, {
       cardId: cardDbId,
@@ -497,8 +486,6 @@ describe('workshop PR propose — session', () => {
       }),
     })
 
-    // merged outside main is no graduation: the card demotes and the status
-    // reads 'closed' so no false pending-merge fact is persisted
     expect(JSON.parse(res.body)).toEqual({ ok: true, status: 'closed' })
     expect((await db.prepare(
       'SELECT review_status, github_pr_status FROM workshop_cards WHERE id = ?',
@@ -530,8 +517,6 @@ describe('workshop PR propose — session', () => {
       'SELECT review_status FROM workshop_cards WHERE id = ?',
     ).get(cardDbId))).toEqual({ review_status: 'stale' })
   })
-
-  // ── C-26: rate limit ─────────────────────────────────────────────────────
 
   it('refresh status responses use credentialed CORS headers', async () => {
     process.env.CORS_ORIGIN = 'https://frontend.example'

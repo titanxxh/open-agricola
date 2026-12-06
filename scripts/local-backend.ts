@@ -43,7 +43,6 @@ const shutdown = installShutdownHandlers({
 
 function spawnWorker(index: number, internalUrl: string): Worker {
   const child = spawn(process.execPath, [...typescriptLoaderArgs(), 'server/index.ts'], {
-    // Private children receive one normalized client IP from this ingress.
     env: { ...process.env, REPLAY_TRUST_PROXY: 'true', INSTANCE_SLOT: String(index), BACKEND_HOST: '127.0.0.1', BACKEND_PORT: String(privatePort + index), INSTANCE_INTERNAL_URL: internalUrl },
     stdio: ['inherit', 'inherit', 'inherit', 'ipc'],
   })
@@ -90,7 +89,7 @@ async function start(index: number): Promise<Worker> {
         console.log(`[local-backend] Instance ${index + 1} ready on private port ${childPort}`)
         return worker
       }
-    } catch { /* Startup has not bound its port yet. */ }
+    } catch {}
     if (!shutdown.started && children.has(worker)) await pause(500)
   }
   if (shutdown.started) return worker
@@ -105,8 +104,6 @@ async function supervise(index: number, worker: Worker): Promise<void> {
     await pause(1000, undefined, { ref: false })
     if (shutdown.started) return
     try {
-      // Wait for confirmed exit before reusing this port. A still-valid old lease
-      // can reject registration until its normal expiry.
       const replacement = await start(index)
       await replacement.exited
     } catch (error) { console.error('[local-backend] could not replace instance', error) }
@@ -114,8 +111,6 @@ async function supervise(index: number, worker: Worker): Promise<void> {
 }
 
 try {
-  // Start sequentially so a cold database's restored Rooms and fixed dev Rooms
-  // are claimed before the next instance accepts new allocations.
   for (let index = 0; index < count && !shutdown.started; index++) {
     const worker = await start(index)
     void supervise(index, worker)

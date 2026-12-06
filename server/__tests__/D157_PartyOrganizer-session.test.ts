@@ -21,8 +21,6 @@ import * as audit56Family from './_helpers/audit/ae-negative-56-family'
 const CARD_ID = 'D157_PartyOrganizer'
 
 const buildOpponentLikePlayer = (overrides: Partial<PlayerState>): PlayerState => {
-  // Lightweight player fixture for listener handler unit calls. Family size
-  // is read from the workers array, so we build workers minimally.
   const session = new GameSession(42)
   const state = session.getState().state
   const proto = state.players[1]!
@@ -161,7 +159,6 @@ describe('D157 Party Organizer — listener', () => {
   })
 })
 
-// Silence unused import warnings (kept for consistency / future tests)
 void buildOpponentLikePlayer
 void setWorkersAtHome
 

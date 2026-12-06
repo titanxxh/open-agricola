@@ -6,7 +6,6 @@ import { ResourceStore } from '../../storage/resource-store'
 import { ReplayResources } from '../../storage/replay-resources'
 import { testStorageEnvironment } from './objects'
 
-/** Small real immutable Viewer used by hosted Room lifecycle integration tests. */
 export async function recordingResources(db: PostgresDatabase, replayPackageVersion?: number) {
   const objects = S3ObjectStore.fromEnv(testStorageEnvironment(), `test/${randomUUID()}/`)
   const resources = new ResourceStore(db, objects)

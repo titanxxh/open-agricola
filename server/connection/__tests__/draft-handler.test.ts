@@ -45,7 +45,6 @@ describe('parseDraftOptions', () => {
         draftPoolSize: value,
       })
       if (value === null) {
-        // null means "not provided" and should fall back to default
         expect(result).toEqual({
           ok: true,
           value: { draftMode: 'simultaneous', draftPoolSize: 7 },
@@ -100,10 +99,6 @@ describe('GameSession — room-level draft wiring', () => {
   })
 
   it('round-trips the seeded draft state through serializeState / rehydrateState', () => {
-    // Mimics the "server restarted before the second player joined" case:
-    // we persist the initial state immediately on room creation (see
-    // `createRoom` handler in room-manager.ts), then rehydrate it into a
-    // brand-new GameSession. The phase + pool size must survive.
     const original = new GameSession(42, undefined, {
       playerCount: 3,
       draftMode: 'simultaneous',

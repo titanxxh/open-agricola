@@ -147,7 +147,6 @@ const emptyProjection: Record<string, never> = {}
 const emptyOccupationCards: readonly string[] = []
 const httpTransportSingleton = new HttpGameTransport()
 
-/** Update browser URL to include room= so the link can be shared; same room id = same game. */
 const setRoomInUrl = (roomId: string) => {
   if (typeof window === 'undefined') return
   const newUrl = `${window.location.pathname}${buildRoomSearch(roomId, window.location.search)}${window.location.hash || ''}`
@@ -173,7 +172,6 @@ const useTransportSetup = (
   ownerKey: string,
 ) => {
   const [wsStatus, setWsStatus] = useState<WsStatus>({ phase: 'idle' })
-  // The last room answer of a ready connection keeps every viewer guard in force while a lost connection shows its board.
   const [lastReadyStatus, setLastReadyStatus] = useState<Extract<WsStatus, { phase: 'ready' }> | null>(null)
   const [wsTransport, setWsTransport] = useState<WsGameTransport | null>(null)
   const [wsReady, setWsReady] = useState(false)
@@ -197,8 +195,6 @@ const useTransportSetup = (
     }
     const store = openLocalGameStore(ownerKey)
     const saver = createDebouncedSaver(store)
-    // The Workshop parent accepts statuses of its current launch and binds a pinned
-    // playtest to the game actually running, which a resumed save replaces.
     const sandboxStatus = createSandboxStatusReporter(config.instanceId ?? '', message => {
       if (window.parent !== window) window.parent.postMessage(message, window.location.origin)
     })
@@ -213,13 +209,11 @@ const useTransportSetup = (
     window.addEventListener('pagehide', () => { void saver.flush() })
     transport.onSnapshot(payload => sandboxStatus.snapshot(payload.cardWarnings))
 
-    // An explicit restart skips the resume prompt.
     const forceFresh = new URLSearchParams(window.location.search).get('freshSandbox') === '1'
 
     const init = async () => {
       try {
         if (forceFresh) {
-          // Consume the flag so a reload can resume the latest save.
           const params = new URLSearchParams(window.location.search)
           params.delete('freshSandbox')
           const q = params.toString()
@@ -237,7 +231,6 @@ const useTransportSetup = (
         } else {
           await transport.start()
         }
-        // A successful Worker response supplies the snapshot that replaces the save.
         await saver.flush()
         setLocalTransport(transport)
         setLocalReady(true)
@@ -406,17 +399,14 @@ const getIsMobileViewport = () =>
   typeof window.matchMedia === 'function' &&
   window.matchMedia('(max-width: 900px)').matches
 
-// Ends the transport reaches on purpose; any other uncoded error is a connection that could not be made.
 const FINAL_ROOM_MESSAGES = new Set(['gameTerminated', 'roomDissolved', 'roomTerminatedCardTakedown', 'spectatingEnded', 'Transport destroyed'])
 
 export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?: boolean }) => {
-  // Read URL params fresh on each render (navigated here from lobby — don't use module-level stale values)
   const currentUrlParams = new URLSearchParams(window.location.search)
   const roomId = roomIdFromQuery(window.location.search)
   const isLocalMode = currentUrlParams.get('localSandbox') === '1'
   const isWsMode = !isLocalMode && (roomId !== null || currentUrlParams.get('transport') === 'ws')
   const isEmbedded = currentUrlParams.get('embedded') === '1'
-  // Confirmation is scoped to this room and the seat holding the shared device.
   const [hotseatSeatConfirmed, setHotseatSeatConfirmed] = useState<string | null>(null)
   const [gameEndMenuAlert, setGameEndMenuAlert] = useState(false)
 
@@ -479,7 +469,6 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
   const [resetSeedInput, setResetSeedInput] = useState('')
   const headerRef = useRef<HTMLDivElement | null>(null)
   const [headerHeight, setHeaderHeight] = useState(0)
-  // The reconnect screen unmounts the panel; it comes back comparing against the window it was opened in.
   const [encyclopediaOpenedIn, setEncyclopediaOpenedIn] = useState<{ window: string | null } | null>(null)
   const encyclopediaOpen = encyclopediaOpenedIn !== null
   const encyclopediaEntryRef = useRef<HTMLButtonElement | null>(null)
@@ -514,15 +503,11 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     })
   }, [privateEvents, locale])
 
-  // A lost or failed connection asks whether the server itself is unavailable (#1816); meanwhile the last ready room
-  // answer keeps the viewer, hotseat and spectator guards exactly as they were, so a board shown under the maintenance
-  // overlay reveals nothing the ready view would not.
   const wsConnectionLost = isWs && (wsStatus.phase === 'reconnecting' || (wsStatus.phase === 'error'
     && (!wsStatus.code || isServerUnavailableCode(wsStatus.code)) && !FINAL_ROOM_MESSAGES.has(wsStatus.message)
     && !wsStatus.message.startsWith('No room in URL')))
   const viewerStatus = wsStatus.phase === 'ready' ? wsStatus : wsConnectionLost ? lastReadyStatus : null
   const wsAssignedPlayerId = isWs && viewerStatus ? playerIdFromWsStatus(viewerStatus) : null
-  // One connection holds every seat, as confirmed by the server's room answer.
   const isSpectator = viewerStatus?.viewer.kind === 'spectator'
   const spectatingEndReason = viewerStatus?.spectatingEndReason
   const isHotseat = viewerStatus?.hotseat === true
@@ -562,20 +547,16 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
   }, [])
   const respondingSeat = passedCandidate ? liveSeatIndex : interaction.stateId === 'wait' ? interaction.playerIndex : undefined
   const activePlayer = respondingSeat === undefined ? currentPlayer : state?.players[respondingSeat] ?? currentPlayer
-  // One-device HTTP play follows the Interaction Player, including reactions.
   const selfPlayer = isSpectator ? null : isWs && localPlayerId && !isHotseat && !privateView
     ? state?.players.find((p) => p.id === localPlayerId) ?? currentPlayer
     : activePlayer
   const viewedPlayer = state?.players.find((p) => p.id === viewPlayerId) ?? selfPlayer ?? currentPlayer
-  // Browsing a public farm never changes the interaction or confirmed seat.
-  // HTTP sandbox follows the responder rather than a browsing preference.
   const displayPlayer = isWs
     ? ((viewPlayerId ? viewedPlayer : selfPlayer ?? currentPlayer) ?? state?.players[0] ?? null)
     : (selfPlayer ?? currentPlayer ?? state?.players[0] ?? null)
   const isPublicFarmView = isHotseat && displayPlayer?.id !== activePlayer?.id
   const lastHotseatAudienceRef = useRef<string | null>(null)
   useLayoutEffect(() => {
-    // A short disconnect has no audience; it must not erase same-seat confirmation.
     if (!hotseatAudienceKey || lastHotseatAudienceRef.current === hotseatAudienceKey) return
     lastHotseatAudienceRef.current = hotseatAudienceKey
     setHotseatSeatConfirmed(null)
@@ -587,7 +568,6 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     setViewPlayerId(playerId)
   }
   const isMyTurn = !!(activePlayer && selfPlayer && activePlayer.id === selfPlayer.id)
-  // In HTTP (non-WS) mode, one human controls all players — always interactive
   const isInteractive = !passedCandidate && !rehearsal.pending && !isSpectator && (isHotseat
     ? !persistencePaused && !!activePlayer && hotseatSeatConfirmed === hotseatAudienceKey && !isPublicFarmView
     : isWs
@@ -595,17 +575,12 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
            activePlayer.id === selfPlayer.id && displayPlayer.id === selfPlayer.id)
       : !!(activePlayer && displayPlayer))
   const hasGameView = !!(state && currentPlayer && displayPlayer)
-  // While the server is unavailable the last board stays under an overlay as the transport keeps reconnecting; opening
-  // phases, an unconfirmed hotseat handoff and a game without a board say the same on the status card. A connection that
-  // failed before the room was found has stopped, so the page starts over when the server is back.
   const serverAvailability = useServerAvailability()
   useEffect(() => { if (wsConnectionLost) void checkServerAvailability() }, [wsConnectionLost])
   const connectionStopped = wsConnectionLost && wsStatus.phase === 'error'
   useEffect(() => connectionStopped ? onServerRecovered(() => window.location.reload()) : undefined, [connectionStopped])
   const serverMaintenance = wsConnectionLost && serverAvailability === 'unavailable'
-  // Opening phases return their own views before the board, so they keep the status card instead of the overlay.
   const openingView = state?.phase === 'solo-hand-selection' || state?.phase === 'draft' || state?.phase === 'parent-selection'
-  // An unconfirmed hotseat seat never shows its board: hotseat snapshots carry every hand.
   const hotseatHandoffPending = isHotseat && hotseatSeatConfirmed !== hotseatAudienceKey
   const maintenanceOverBoard = serverMaintenance && hasGameView && !openingView && !hotseatHandoffPending
   const canResetGame = !rehearsal.inProgress && !rehearsal.pending && !isSpectator && hasGameView && !persistencePaused && (!isWs || wsStatus.phase === 'ready') &&
@@ -695,7 +670,6 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
   const farmSelectionDraft = useFarmSelectionDraftPresentation({
     interactionPresentationPlan,
     locale,
-    // Budgets and geometry belong to the responder, even while inspecting another farm.
     displayPlayer: (isHotseat ? activePlayer : displayPlayer),
     players: state?.players,
   })
@@ -1589,8 +1563,6 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     const playerIndex = state.currentPlayerIndex
     const current = state.players[playerIndex]
     if (!current || current.id !== devPlayerId) return
-    // Load back the full state, not this seat's projection: the projection has
-    // masked hands and no Game Seed, and the server would fill both in afresh.
     const clone = JSON.parse(JSON.stringify(
       (await transport.getState({ unredacted: true })).state,
     )) as import('../../shared/contract/types').GameState
@@ -1867,13 +1839,11 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     </div>
   ) : null
 
-  // Mounting asks the room for its proposal, which a lost connection cannot send; it mounts again once reconnected.
   const gameEndControls = !isSpectator && wsTransport && !state.gameOver && !serverMaintenance ? (
     <GameEndControls transport={wsTransport} locale={locale} playerNames={state.players.map(player => player.name)} disabled={persistencePaused || wsStatus.phase !== 'ready'} onProposalChange={setGameEndMenuAlert}
       />
   ) : null
 
-  // A participant's seat setting (#2039): it takes effect from the next same-timing window.
   const preferenceSeatIndex = !isSpectator && selfPlayer && !state.gameOver && !serverMaintenance
     ? state.players.findIndex(player => player.id === selfPlayer.id) : -1
   const preferenceSeat = preferenceSeatIndex >= 0 ? state.players[preferenceSeatIndex] : undefined
@@ -1989,12 +1959,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     </div>)
   }
 
-  // Card-draft phase — render the draft overlay instead of the game board.
-  // The locked URL-pinned player wins in WS mode; otherwise fall back to the
-  // sandbox "self" (current player) so HTTP debugging still works.
   if (state.phase === 'draft' && state.draft) {
-    // Draft does not advance currentPlayerIndex, so hotseat walks the seats in
-    // order and covers the screen before handing over to the next one.
     const hotseatSeatId = isHotseat ? nextHotseatDraftSeatId(state.draft) : null
     const meId = (isWs && localPlayerId && !isHotseat)
       ? localPlayerId
@@ -2013,7 +1978,6 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
           onSubmit={async (pick) => {
             try {
               await transport.draftSubmit(meId, pick)
-              // State update arrives via onSnapshot subscription — no manual refresh.
             } catch (e) {
               console.error('draftSubmit error', e)
             }
@@ -2051,9 +2015,6 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     )
   }
 
-  // Ordinary turns hand the device over too: once the board would start showing
-  // a different seat's cards, cover it until that player says they are holding
-  // the device. Draft / parent selection are covered by their own branches above.
   if (isHotseat && activePlayer && hotseatSeatConfirmed !== hotseatAudienceKey) return hotseatHandoff(activePlayer.id)
 
   const farmBoardView = {
@@ -2241,7 +2202,6 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
       anytimeActions: pendingEngineBlocked ? [] : interaction.anytimeActions,
     },
   })
-  // Keep choice-local drafts mounted under the privacy cover, with controls disabled.
   if (passedCandidate) interactionBarModel.body = { kind: 'none' }
   if (isPublicFarmView && interactionBarPendingChoice) interactionBarModel.body = { kind: 'choice' }
   const interactionBarActions = buildInteractionBarActions({
@@ -2264,7 +2224,6 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
       players={state.players.map((p, i) => ({
         id: p.id,
         name: playerNames[p.id],
-        // PlayerState has no score field; use the live score projection.
         score: scores?.find((summary) => summary.playerId === p.id)?.total ?? 0,
         color: p.color,
         isYou: selfPlayer ? p.id === selfPlayer.id : false,
@@ -2537,7 +2496,6 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
 
       <SectionNav locale={locale} items={sectionItems} />
       {bugReportBar}
-      {/* Keep local panel drafts mounted, but neither visible nor actionable while browsing. */}
       <div hidden={isPublicFarmView} inert={isPublicFarmView}>
         <InteractionBar model={interactionBarModel} actions={interactionBarActions}
           fenceQuote={fenceQuote}

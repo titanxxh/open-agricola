@@ -297,11 +297,10 @@ export function executeRepositoryPlan(input: {
 export function scopedVerificationCli(cwd: string, args: string[]): number {
   const command = args[0]
   let output = resolve(cwd, command === 'plan' ? 'output/verification/scoped-plan.json' : 'output/verification/scoped-result.json')
-  // Resolve the failure artifact even when strict parsing rejects a different option.
   try {
     const preliminary = parseArgs({ args: args.slice(1), strict: false, allowPositionals: true, options: { output: { type: 'string' } } })
     if (typeof preliminary.values.output === 'string') output = resolve(cwd, preliminary.values.output)
-  } catch { /* Strict parsing below reports malformed output arguments. */ }
+  } catch {}
   let executionOwnsRecord = false
   try {
     if (command === 'plan' || command === 'run') write(output, { schemaVersion: 1, kind: command === 'run' ? 'routine' : 'plan', status: 'running' })

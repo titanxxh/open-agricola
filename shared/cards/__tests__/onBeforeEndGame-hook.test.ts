@@ -16,7 +16,6 @@ const villagePeasant = (improvements: string[], minorPlayed: string[], occupatio
   cardStates: {},
 }) as any
 
-// Direct behavior of B133_VillagePeasant's before-scoring hook (#2039, Card contract: Standard leaves).
 describe('B133_VillagePeasant onBeforeEndGame', () => {
   it('returns a gain of the smallest category count and leaves the supply to the leaf', () => {
     const player = villagePeasant(['Major_Joinery', 'Major_Pottery'], [CARD_ID, 'A002_PieceOfLand'], ['A001_Shelter', 'A010_WoodenShed', 'A011_MudPatch'])

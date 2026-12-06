@@ -1,15 +1,6 @@
 import type { PlayerState } from '../../contract/types'
 import { familySize } from '../../domain/player'
 
-/**
- * The reference's bonusStoneRoom exclusivity: when a player plays multiple cards that
- * grant bonus VP based on their stone house, only the card with the highest
- * score contributes. Each contributing card calls this helper to decide
- * whether it is the winner (and thus scores) or not (and scores 0).
- *
- * Currently only C030_HalfTimberedHouse and D034_LuxuriousHostel carry this flag.
- */
-
 type StoneHouseBonusEntry = {
   id: string
   score: number
@@ -39,7 +30,6 @@ export const getStoneHouseBonusScore = (
   if (entries.length === 0) return 0
   const maxScore = Math.max(...entries.map((e) => e.score))
   if (maxScore <= 0) return 0
-  // When tied, the first card declared in BONUS_CARDS wins (stable tie-break).
   const winner = entries.find((e) => e.score === maxScore)!
   return winner.id === cardId ? winner.score : 0
 }

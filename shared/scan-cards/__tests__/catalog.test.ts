@@ -35,7 +35,6 @@ describe('scan card display catalog', () => {
   })
 
   it('keeps resources the scans print as words in words', () => {
-    // Printed diagrams are art layers, so no scan text needs an inline icon token.
     const tokens = SCAN_CARDS.flatMap((card) =>
       strings(card).flatMap((text) => cardTextIconTokens(text).map((token) => `${card.id}: <${token}>`)))
     expect(tokens).toEqual([])

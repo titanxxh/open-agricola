@@ -213,8 +213,6 @@ const persistResponseReceipt = async (ctx: ConnectionCtx, room: Room, response: 
   await ctx.commands.db.transaction(async () => { await ctx.commands!.complete(ctx.activeCommand!.request, outcome) })()
 }
 
-// The real transition records the retried submission with its normal replay intent.
-// Only this connection may drive its private forks, even if another socket takes the seat.
 const rehearsalOwners = new WeakMap<Room['session'], {
   ws: ConnectionCtx['ws']
   seat: number
@@ -241,7 +239,6 @@ const publishCommandResponse = async (
   response: SessionResponse,
   command: ClientCommand,
   cause: StateUpdateCause,
-  /** The executing seat, which may differ from the connection's primary seat. */
   seat: number = ctx.currentPlayerIndex,
   onCommitted?: () => void | Promise<void>,
 ): Promise<Awaited<void | Promise<void>>> => {
@@ -314,7 +311,6 @@ const publishCommandResponse = async (
     return new Promise((resolve) => {
       const finish = (error?: string) => {
         finishObservation(error ? 'blocked' : response.ok ? 'committed' : 'rule_rejected')
-        // Private requests have no receipt to settle their promise when a retry fails permanently.
         if (error && !ctx.activeCommand) sendCommandError(ctx, error, command.requestId)
         resolve()
       }
@@ -387,7 +383,6 @@ const actingSeat = (ctx: ConnectionCtx, room: Room, requestId?: string): number 
   return assertOwnSeat(ctx, seat, requestId) ? seat : null
 }
 
-/** The Interaction Player while an interaction is pending, otherwise the current rotation player. */
 const waitingSeat = (room: Room): number => {
   const { players, currentPlayerIndex } = room.session.state
   const playerIds = players.map(player => player.id)
@@ -614,7 +609,6 @@ async function handleCreateRoom(ctx: ConnectionCtx, msg: Extract<ClientCommand, 
   }
   let creationCommitted = false
   const confirmCreated = async (): Promise<void> => {
-    // Both callers reach this callback only after their durable creation commit.
     creationCommitted = true
     const previous = ctx.currentRoom
     ctx.currentRoom = room
@@ -636,11 +630,6 @@ async function handleCreateRoom(ctx: ConnectionCtx, msg: Extract<ClientCommand, 
       ...(setup.hotseat ? { hotseat: true } : {}),
     })
   }
-  // A hotseat room has nobody left to wait for — its creator holds every seat,
-  // so it starts as soon as it exists instead of sitting in the waiting room.
-  // Its confirmation waits for that first deal: once the client sees
-  // `roomCreated` it stops listening for creation errors, so confirming a room
-  // that then fails to initialize would strand it in the waiting state.
   if (!startsImmediately) {
     await confirmCreated()
     return
@@ -651,9 +640,6 @@ async function handleCreateRoom(ctx: ConnectionCtx, msg: Extract<ClientCommand, 
   return (await useSessionResponse(
     executeRoomSession(room, () => room.session.getState()),
     async (resp) => {
-      // An executable community card can fail or time out on this first call;
-      // starting the game anyway would leave the client in a ready game backed
-      // by a failed session, with the error never shown.
       if (!resp.ok) {
             room.session.dispose()
         ctx.registry.delete(room.id)
@@ -736,9 +722,6 @@ async function handleJoinRoom(ctx: ConnectionCtx, msg: Extract<ClientCommand, { 
   if (msg.intent === 'join' && !ownsSeat && room.status === 'playing' && isPublicSpectatableRoom(room)) {
     await handleSpectateRoom(ctx, { type: 'spectateRoom', roomId, requestId: msg.requestId }); return
   }
-  // A hotseat game belongs to one device: nobody else may take a seat in it.
-  // An anonymous room has no owner to check against — it stays as open as any
-  // other anonymous room rather than becoming unreachable for everyone.
   if (room.hotseat && room.createdBy && ctx.currentUserId !== room.createdBy) {
     sendCommandError(
       ctx,
@@ -861,7 +844,7 @@ async function handleJoinRoom(ctx: ConnectionCtx, msg: Extract<ClientCommand, { 
         roomId,
         playerIndex: ctx.currentPlayerIndex,
       })
-      try { replacedPlayer.ws.close(4001, 'seat replaced') } catch { /* ignore */ }
+      try { replacedPlayer.ws.close(4001, 'seat replaced') } catch {}
     }
   }
   room.players = room.players.filter(
@@ -883,7 +866,6 @@ async function handleJoinRoom(ctx: ConnectionCtx, msg: Extract<ClientCommand, { 
   room.players.sort((a, b) => a.playerIndex - b.playerIndex)
   ctx.registry.touchActivity(room.id, Date.now())
   const playerCount = roomOccupiedSeatCount(room)
-  // The hotseat owner is the whole table, so rejoining is always a full room.
   const roomFull = room.hotseat === true || (room.awaitingRematchPlayers ? roomConnectedPlayerCount(room) : playerCount) >= room.maxPlayers
   const starting = !wasPlaying && roomFull && (room.hotseat === true || isDevRoom(room.id))
   if (!wasPlaying && !starting && roomFull
@@ -1159,7 +1141,6 @@ function validatedRehearsalCommand(msg: Extract<RehearsalRequest, { type: 'outco
 }
 
 async function handleOutcomeRehearsal(ctx: ConnectionCtx, msg: RehearsalRequest): Promise<void> {
-  // Confirming the final candidate publishes the real draw.
   const room = requireWritableRoom(ctx, msg.requestId)
   if (!room || !assertOwnSeat(ctx, msg.playerIndex, msg.requestId)) return
   const { playerIndex, requestId } = msg
@@ -1357,10 +1338,6 @@ function handleUndoAction(ctx: ConnectionCtx, msg: Extract<ClientCommand, { type
   )
 }
 
-/**
- * A rematch repeats the room's accepted choices, its Card Edition and Classic Decks included. It is a new creation, so
- * classic admission applies to it as to `createRoom`.
- */
 const rematchInitialStateOptions = (room: Room): InitialStateOptions => {
   const state = room.session.state
   const enableFarmersOfTheMoor = room.enableFarmersOfTheMoor ?? (state.enableFarmersOfTheMoor === true)
@@ -1406,8 +1383,6 @@ async function handleNewGame(ctx: ConnectionCtx, msg: Extract<ClientCommand, { t
   const previousRoomId = room.id
   const previousOwner = room.owner
   const previousVersion = room.version
-  // A rematch is a new game with only the deployed cards (ADR 0052); the
-  // finished game stays untouched.
   const soloConfiguration = room.creationConfiguration?.configuration
   const soloSources = soloConfiguration ? resolveSoloWorkshopSources(soloConfiguration) : undefined
   if (soloSources?.issues.length && soloConfiguration) {
@@ -1423,7 +1398,6 @@ async function handleNewGame(ctx: ConnectionCtx, msg: Extract<ClientCommand, { t
   let session: GameSession
   try {
     session = new GameSession(
-      // Only a dev room may pick its Explicit Seed (ADR-0020).
       typeof msg.seed === 'number' && isDevRoom(room.id) ? msg.seed : undefined,
       undefined,
       options,
@@ -1510,8 +1484,6 @@ async function handleNewGame(ctx: ConnectionCtx, msg: Extract<ClientCommand, { t
         ctx.registry.delete(previousRoomId)
         ctx.registry.clearActivity(previousRoomId)
         previousSession.dispose()
-        // Connections retain this Room object; change its identity only after
-        // the replacement and retirement have committed together.
         Object.assign(room, nextRoom)
         ctx.registry.set(room)
         ctx.registry.touchActivity(room.id, Date.now())
@@ -1547,7 +1519,6 @@ async function handleNewGame(ctx: ConnectionCtx, msg: Extract<ClientCommand, { t
 
 async function handleLoadGame(ctx: ConnectionCtx, msg: Extract<ClientCommand, { type: 'loadGame' }>): Promise<void> {
   const room = requireWritableRoom(ctx, msg.requestId); if (!room) return
-  // Replacing the authoritative state is a dev command like the others below.
   if (!assertDevCommandAllowed(ctx, room, msg.requestId)) return
   try { assertSupportedLoadedState(msg.state) }
   catch (error) { sendCommandError(ctx, error instanceof Error ? error.message : 'Unsupported game configuration', msg.requestId); return }
@@ -1701,7 +1672,6 @@ async function dispatchCommand(ctx: ConnectionCtx, msg: ClientCommand): Promise<
   }
   if (msg.type === 'joinRoom' && ctx.authority) {
     const db = ctx.authority.directory.db
-    // Only a signed-in non-participant can spectate; everyone else loads the Room to take a seat.
     const participant = !ctx.currentUserId || await db.prepare('SELECT 1 FROM room_players WHERE room_id=? AND user_id=?').get(msg.roomId, ctx.currentUserId)
     const playing = !participant && !isDevRoom(msg.roomId)
       && await db.prepare("SELECT 1 FROM rooms WHERE id=? AND status='playing'").get(msg.roomId)
@@ -1715,8 +1685,6 @@ async function dispatchCommand(ctx: ConnectionCtx, msg: ClientCommand): Promise<
   const acceptedSession = acceptedRoom?.session
   const acceptedPlayerIndex = ctx.currentPlayerIndex
   const room = msg.type === 'joinRoom' || msg.type === 'spectateRoom' ? ctx.registry.get(msg.roomId) : acceptedRoom
-  // A move touches both rooms. Reserve all affected queues together before
-  // awaiting any work, so two opposite moves cannot deadlock or pass a commit.
   const queuedRooms = [...new Set([acceptedRoom, room].filter((value): value is Room => !!value))]
   const run = async (): Promise<void> => {
     refreshConnectionSeat(ctx)
@@ -1761,8 +1729,6 @@ async function dispatchCommand(ctx: ConnectionCtx, msg: ClientCommand): Promise<
           assertCommandInput(msg.type, msg.commandContext, ctx.currentRoom.version, ctx.currentRoom.inputWindow)
         }
       }
-      // Creation authorizes its actor, allocation and source independently of
-      // whichever completed rules session this connection previously displayed.
       if (ctx.currentRoom && !['auth', 'getCommandScope', 'getCommandReceipt', 'createRoom', 'getGameEndProposal'].includes(msg.type)) await ctx.authority?.assert(ctx.currentRoom)
       if (msg.type === 'joinRoom' || msg.type === 'spectateRoom') { const joined = ctx.registry.get(msg.roomId); if (joined) await ctx.authority?.assert(joined) }
       if (
@@ -1813,7 +1779,6 @@ async function dispatchCommand(ctx: ConnectionCtx, msg: ClientCommand): Promise<
   return enqueueRoomCommand(msg.commandContext, [ctx, ...queuedRooms], run)
 }
 
-/** Disconnect is ordered after already accepted work on this connection. */
 export async function finishConnection(ctx: ConnectionCtx, work: () => void | Promise<void>): Promise<void> {
   const finish = async () => {
     await waitForConnection(ctx)

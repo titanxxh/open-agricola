@@ -1,4 +1,3 @@
-// Helpers of ae-negative-12-resource-source-session.test.ts from the negative audit snapshot fafd4f51b.
 import assert from 'node:assert/strict'
 import fs from '../audit-evidence-fs'
 import type { GameSession, SessionResponse } from '../../../game/authoritative-session'
@@ -6,8 +5,6 @@ import type { GameState } from '../../../../shared/contract/types'
 import { createWorkSession } from '../session-fixtures'
 import { confirmNext } from '../negative-rule-audit'
 
-// Design: fresh two-player sessions, real collect/plow/round completion. The
-// controlled starting round/pile values are not a natural opening-history claim.
 export const PORT = 'A103_Portmonger', WOOD = 'A104_WoodHarvester', BARROW = 'A105_BarrowPusher'
 export const sessions: GameSession[] = []
 export const output = process.env.AGRICOLA_NEGATIVE_ARTIFACT_DIR ?? 'output/ae-negative/12-resource-source-probes'

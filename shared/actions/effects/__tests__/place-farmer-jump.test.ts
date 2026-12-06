@@ -43,12 +43,6 @@ describe('place-farmer effect viaCardJump branch', () => {
     expect(targetSpace.takenBy).toEqual([{ playerId: player.id, workerId: '1' }])
     expect(player.stats!.placedFarmers).toBe(placedBefore + 1)
     expect(actionContext.jumpChain).toEqual(['B130_FullPeasant'])
-    // The jump effect returns a leaf that defers expansion to the engine: when
-    // the engine builds this leaf it will (via expandFlow) substitute in the
-    // target action's flow subtree, propagating sourceCard + actionContext to
-    // every inner leaf. The unit-level assertion here only checks the leaf
-    // shape; the engine-level expansion is exercised in the parity smoke test
-    // (server/__tests__/place-farmer-jump-recursion.test.ts).
     expect(result.type).toBe('flow')
     if (result.type === 'flow') {
       expect(result.flow.type).toBe('leaf')

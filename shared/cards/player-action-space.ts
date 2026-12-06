@@ -4,16 +4,9 @@ type SpaceDefinition = Omit<ActionDefinition, 'roundAvailable' | 'gainPerRound'>
 type HostedDefinition = SpaceDefinition & { hostCardId: string }
 
 export type PlayerActionSpaceConfig = {
-  /** The card ID */
   cardId: string
-  /** Who can use this action space: 'all' = any player, 'owner' = only the player who played it */
   access: 'all' | 'owner'
   gainPerRound?: Partial<Resource>
-  /**
-   * Optional gate. If provided, the space is only created when this returns
-   * true for the current game state. Use for cards whose action-space behavior
-   * is conditional on player count or other game state.
-   */
   shouldRegister?: (state: GameState) => boolean
 } & (
   | { createDefinition: (ownerId: string) => SpaceDefinition; createDefinitions?: never }
@@ -26,7 +19,6 @@ export const registerPlayerActionSpace = (config: PlayerActionSpaceConfig) => {
   registry.set(config.cardId, config)
 }
 
-/** Legacy spaces use their card ID. Hosted spaces use the registration card ID and host card ID. */
 export const getPlayerActionSpaceConfig = (spaceId: string) => {
   const separator = spaceId.indexOf(':')
   if (separator < 0) return registry.get(spaceId)
@@ -92,7 +84,6 @@ export const createPlayerActionSpaces = (state: GameState): ActionSpace[] => {
   return [...spaces.values()]
 }
 
-/** The same pure plan drives runtime effects and recursive descriptions. */
 export const definePlayerActionSpaceFlow = (definition: Omit<ActionDefinition, 'roundAvailable' | 'gainPerRound' | 'execute' | 'flowFactory'> & {
   flowFactory: (context: Parameters<NonNullable<ActionDefinition['flowFactory']>>[0]) => ActionFlow
 }): Omit<ActionDefinition, 'roundAvailable' | 'gainPerRound'> => {

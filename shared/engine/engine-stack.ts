@@ -9,16 +9,6 @@ export type EngineSource =
   | { kind: 'action'; actionId: string }
   | { kind: 'flow'; flow: ActionFlow }
 
-/**
- * Synthetic action id used for `__interaction_only__` engine frames pushed by
- * `GameCore.startConfirmNextPlayer` / `startConfirmPlayerSwitch` /
- * `startFeedSubFlow`. The engine treats this as a no-body action: the frame's
- * sole purpose is to host a pending envelope that surfaces a typed
- * `InteractionRequest` (confirm-next-player / confirm-player-switch / feed)
- * which is resolved by `resolveChoice`. The id never resolves through the
- * `ActionRegistry`; consumers (`Engine.restore`, `runEngineSteps`) recognise
- * the literal and skip registry lookup / auto-resolve paths.
- */
 export const INTERACTION_ONLY_ACTION_ID = '__interaction_only__'
 
 export type SubFlowReason =
@@ -38,11 +28,8 @@ export type StageResumeState = {
   extra?: Record<string, unknown>
 }
 
-/** What a feeding batch's owner could already choose when submitting it. */
 export type FeedOpportunityBaseline = {
-  /** Pausing anytime actions offered with the submitted feed request. */
   anytimeIds: string[]
-  /** Supply after the submitted recipes alone, before any reaction. */
   resources: Partial<Resource>
 }
 
@@ -52,7 +39,6 @@ export type HarvestSettlementResume = {
   foodUsed: number
   feedQueue: FeedQueueEntry[]
   resourcesConverted: Partial<Resource>
-  /** Absent in continuations saved before the baseline existed. */
   opportunityBaseline?: FeedOpportunityBaseline
 } | {
   kind: 'heating'
@@ -75,7 +61,6 @@ export type EngineFrame = {
     confirmed?: boolean
     returnPlayerStack?: number[]
   } | null
-  /** Handoff Source: latest player who personally responded in this Stage Dispatch. */
   handoffSourcePlayerIndex?: number | null
   undoBoundaryOnResolve?: boolean
   reason: SubFlowReason
@@ -97,7 +82,6 @@ export type EngineFrameCursor = {
     confirmed?: boolean
     returnPlayerStack?: number[]
   } | null
-  /** Handoff Source: latest player who personally responded in this Stage Dispatch. */
   handoffSourcePlayerIndex?: number | null
   undoBoundaryOnResolve?: boolean
   reason: SubFlowReason
@@ -109,13 +93,6 @@ export type EngineStackCursor = {
   frames: EngineFrameCursor[]
 }
 
-/**
- * Predicate for synthetic interaction-only frames (the `__interaction_only__`
- * leaf-flow frames pushed by start* triggers in `GameCore`). These frames
- * carry a pending envelope but have no real action body — `runEngineSteps`
- * / `Engine.restore` use this predicate to short-circuit auto-resolve and
- * registry lookup paths that would otherwise infinite-loop.
- */
 export function isSyntheticInteractionFrame(frame: EngineFrame): boolean {
   return (
     frame.source.kind === 'flow' &&
@@ -123,15 +100,6 @@ export function isSyntheticInteractionFrame(frame: EngineFrame): boolean {
   )
 }
 
-/**
- * EngineStack — delegates to a small set of `@internal`-marked methods on
- * Engine (peekPending*, peekPendingChoiceFromComposite,
- * hasPendingChoiceCompositeAncestor, insertFlowAfterPendingChoice). These
- * methods are implementation details of the shared/engine/ package; the
- * `engine-public-surface.test.ts` guard enumerates them in PRIVATE_HELPERS
- * to lock the surface, and external callers (session-core, round.ts) go
- * through this stack instead of touching them directly.
- */
 export class EngineStack {
   private frames: EngineFrame[] = []
   private nextFrameId = 1
@@ -186,7 +154,6 @@ export class EngineStack {
     return true
   }
 
-  /** Record a personal response as the Handoff Source on every frame that resumes stage dispatch. */
   recordHandoffSource(playerIndex: number): void {
     for (const frame of this.frames) {
       if (frame.stageResume) frame.handoffSourcePlayerIndex = playerIndex

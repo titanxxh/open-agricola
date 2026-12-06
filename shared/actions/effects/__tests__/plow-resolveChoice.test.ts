@@ -200,7 +200,6 @@ describe('plowAction.resolveChoice', () => {
     const ctx = makeCtx()
     const result = plowAction.resolveChoice!(ctx, 'confirm', { tile })
     expect(result.type).toBe('ok')
-    // tile becomes a new field on the player
     expect(ctx.player.fields.some((f) => f.row === 0 && f.col === 0)).toBe(true)
   })
 
@@ -270,8 +269,6 @@ describe('plowAction.resolveChoice', () => {
 
   it('first call with payload + multi-combo cost returns choice + actionContextWrite', () => {
     const tile: FarmTilePosition = { row: 0, col: 0 }
-    // No cost override -> finalize immediately (single zero-cost combo).
-    // Use an empty costs override to mirror the legacy zero-cost happy path.
     const ctx = makeCtx({ costs: {} })
     const result = plowAction.resolveChoice!(ctx, 'confirm', { tile })
     expect(['ok', 'choice']).toContain(result.type)

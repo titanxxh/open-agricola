@@ -7,14 +7,6 @@ import { isCardFlagged } from '../helpers/card-state'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'A120_ClayHutBuilder'
-/**
- * A120 Clay Hut Builder
- * Once you no longer live in a wooden house, place 2 clay on each of the
- * next 5 round spaces. At the start of these rounds, you get the clay.
- *
- * Rule: onBuy returns the same flow as the after-renovation listener. The
- * flow flags the card first, so the clay is scheduled only once.
- */
 
 const placeClay = (
   state: GameState,

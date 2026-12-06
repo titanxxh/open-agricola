@@ -21,11 +21,6 @@ const cardImpl = {
       allowedAnimalType: null,
     })
   },
-  /**
-   * The reference `Cards/C/the reference::getInvalidAnimals` returns []:
-   * capacity dynamically reflects grain count via onPlayerComputeDropZones.
-   * Mirror the reference exactly.
-   */
   getInvalidAnimals: () => [],
 },
   reaches: [] as readonly string[],

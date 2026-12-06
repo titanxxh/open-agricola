@@ -7,7 +7,6 @@ const actionPhases = ['before', 'immediatelyAfter', 'after', 'computeCosts', 'co
 export const actionSpaceListenerPhases = ['before', 'immediatelyAfter', 'after', 'computeReplace', 'isDoable'] as const
 export type ActionSpaceListenerPhase = typeof actionSpaceListenerPhases[number]
 
-/** Subscription permission is deliberate; registering an executable action does not grant it. */
 export const listenerActionContract = {
   collect: actionPhases,
   gain: actionPhases,

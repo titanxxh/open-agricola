@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { EngineTree } from '../tree'
 import { ActionNode, OrNode, XorNode } from '../nodes'
 
-// Confirmed tree seam: inserting continuation around the selected branch must
-// drain that branch, then return to OR choice or finish XOR without a sibling.
 describe('selected branch continuation insertion', () => {
   it.each(['or', 'xor'] as const)('runs an inserted before step inside the selected %s branch', (kind) => {
     const selected = new ActionNode('selected', 'gain')

@@ -48,7 +48,6 @@ const breedingAnimalCount = (
 
 type Litter = { type: BreedAnimalType; offspring: number; placementMinimum: number }
 
-/** The litters breeding would produce now, by type; reads state only. */
 const breedingLitters = (state: GameState, player: PlayerState, opts: BreedOptions): Litter[] => {
   const litters: Litter[] = []
   for (const type of opts.animalTypes ?? animalKeysForState(state)) {
@@ -67,28 +66,12 @@ const breedingLitters = (state: GameState, player: PlayerState, opts: BreedOptio
   return litters
 }
 
-/**
- * A season or card breeding is available only once the player's previous
- * litter is housed: each unsettled birth is settled by its own reorganization.
- */
 export const canBreedAnimals = (
   state: GameState,
   player: PlayerState,
   opts: BreedOptions,
 ): boolean => !hasUnsettledNonHarvestNewborns(state, player) && breedingLitters(state, player, opts).length > 0
 
-/**
- * Core breed helper:
- *   - Every eligible animal type produces its litter: the default one newborn,
- *     adjusted by played-card offspring queries after parent eligibility.
- *     Resources, placement minimums, summaries and events use that count.
- *   - Breeding never checks room. The following animal reorganization decides
- *     which newborns are housed; the player chooses which animals to keep and
- *     unhoused newborns are discarded.
- *
- * Consumed by both harvest path (sourceCard='harvest') and breed-shaped cards
- * such as A165 PigBreeder (sourceCard='A165_PigBreeder').
- */
 export const breed = (
   state: GameState,
   player: PlayerState,
@@ -126,7 +109,6 @@ export const breedAction: ActionDefinition = {
   roundAvailable: 1,
   gainPerRound: {},
   canBeExecutedByPlayer: () => true,
-  /** Shows the newborns each type would produce, so choices between types stay distinguishable. */
   previewEffect: ({ state, player, actionContext }) => {
     const ctx = (actionContext ?? {}) as BreedActionContext
     const litters = breedingLitters(state, player, {
@@ -155,7 +137,6 @@ export const breedAction: ActionDefinition = {
         state.harvestBreedPlacement[player.id] = { minimums: { ...placementMinimums }, animalCounts: animalCounts() }
       }
     } else if (breedSummary.animalCount > 0) {
-      // Settled by the following animal reorganization, which records only housed newborns.
       state.nonHarvestBreedPlacement ??= {}
       state.nonHarvestBreedPlacement[player.id] = {
         newborns: { ...breedSummary.resources },
@@ -168,17 +149,9 @@ export const breedAction: ActionDefinition = {
       request: buildAnimalReorgRequest(state, player),
       sourceCard,
     })
-    // Animals bred: return 'ok' so this action's immediatelyAfter/after
-    // reactions run on the post-breeding state. The session's
-    // `getAnimalCount > before` check then starts the reorganize sub-flow.
     if (breedSummary.animalCount > 0) {
       return { type: 'ok', ...(sourceCard === 'harvest' ? { extraData: { harvestBreedPlacementMinimums: placementMinimums } } : {}) }
     }
-    // Last harvest without newborns: a played card that declares
-    // `enforceReorganizeOnLastHarvest` still requires a final reorganization
-    // (no card in this repository declares it yet). The session hands the
-    // request to the reorganize sub-flow; this action's completion reactions
-    // run once, after the reorganization.
     if (
       sourceCard === 'harvest'
       && state?.round === 14

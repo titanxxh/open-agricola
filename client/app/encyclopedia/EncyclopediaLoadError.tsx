@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { t, type Locale } from '../../../shared/i18n'
 
-/** Browse state lives outside the loader, so a retry comes back to the same search and page. */
 export function EncyclopediaLoadError({ locale, onRetry, children }: { locale: Locale; onRetry: () => void; children?: ReactNode }) {
   return (
     <div className="encyclopedia-load-error" role="alert">

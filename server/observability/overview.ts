@@ -19,7 +19,6 @@ const queries = {
   commandP95: 'histogram_quantile(0.95,sum by(le)(rate(agricola_command_duration_seconds_bucket[5m]))) and (sum(increase(agricola_command_duration_seconds_count[5m]))>=20)',
   errorRate: 'sum(rate(agricola_commands_total{outcome="error"}[5m])) / sum(rate(agricola_commands_total[5m]))',
 }
-/** Missing or stale observations are unknown, never synthesized as healthy zeroes. */
 export async function overview() {
   const now = Date.now()
   const values: Record<string, number | null> = {}
@@ -40,7 +39,6 @@ export async function overview() {
       if (result.value.time !== null) lastSample = Math.min(lastSample ?? now, result.value.time)
     } else { failed = true; values[Object.keys(queries)[index]!] = null }
   }
-  // Instant query timestamps reflect evaluation time; source freshness is checked separately.
   let fresh = false
   if (url && !failed) {
     try {

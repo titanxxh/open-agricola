@@ -7,7 +7,6 @@ import { createPlayerActionSpaces, definePlayerActionSpaceFlow, registerPlayerAc
 
 const CARD_ID = 'CFL017_BobbinTable'
 
-// Skipping your own harvest does not change when a global harvest begins.
 const nextHarvestRound = ({ round, roundPhase }: GameState) => {
   const beforeHarvest = roundPhase === 'preparation' || roundPhase === 'work' || roundPhase === 'returning-home'
   return harvestRounds.find(harvest => beforeHarvest ? harvest >= round : harvest > round) ?? null

@@ -69,7 +69,7 @@ describe('D106_WhiskyDistiller session', () => {
       (e) => e.cardId === 'D106_WhiskyDistiller' && e.playerId === after.players[0]!.id,
     )
     expect(ours).toHaveLength(1)
-    expect(ours[0]!.round).toBe(7) // current 5 + 2
+    expect(ours[0]!.round).toBe(7)
     expect(ours[0]!.resources.food).toBe(4)
   })
 
@@ -78,7 +78,6 @@ describe('D106_WhiskyDistiller session', () => {
     session.takeAction(0, 'farmland')
     const resp = session.takeAnytimeAction(0, 'D106-whisky-distiller-anytime')
     expect(resp.ok).toBe(true)
-    // Food should not be granted yet — only at the start of round 7.
     expect(resp.state.players[0]!.resources.food).toBe(5)
   })
 })

@@ -6,7 +6,6 @@ import type { GamePreferencesStore } from './game/game-preferences-store'
 const PATH = '/api/account/game-preferences'
 const MAX_BODY_BYTES = 1024
 
-/** Account defaults for seat settings (#2039): read and replaced by the signed-in user only. */
 export function createGamePreferencesHandler({ store, authenticate }: {
   store: GamePreferencesStore
   authenticate: (req: IncomingMessage) => Promise<{ id: string } | null | undefined>

@@ -13,7 +13,6 @@ const me = (user?: { id: string; username: string; displayName: string }) =>
   new Response(JSON.stringify(user ? { ok: true, user } : { ok: false }), { status: user ? 200 : 401 })
 const alice = { id: 'u1', username: 'alice', displayName: 'Alice' }
 
-/** Renders the provider with a probe of its state; modules are fresh per test because availability is module state. */
 async function renderAuth() {
   const { AuthProvider, useAuth } = await import('../AuthContext')
   const { useServerAvailability } = await import('../../services/server-availability')

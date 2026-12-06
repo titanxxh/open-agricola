@@ -19,7 +19,6 @@ export type PassedOutcomeRehearsal = CandidateView & { status: 'passed' }
 
 export type OutcomeRehearsalOffer = { offerId: string; requiredActionNameKey?: string }
 
-/** Private to the submitting connection and its acting seat. */
 export type OutcomeRehearsalUpdate =
   | ({ status: 'offered' } & OutcomeRehearsalOffer)
   | ActiveOutcomeRehearsal

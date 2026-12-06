@@ -33,17 +33,11 @@ function options(input) {
     else if (argument === '--shard' || argument.startsWith('--shard=')) throw new Error('The runner owns --shard; use --shards=N')
     else if (argument !== '--') args.push(argument)
   }
-  // Without --shards the lane count comes from VERIFY_PARALLEL_LANES; one lane runs `pnpm verify` in place.
   const shards = laneCount(explicit)
   if (['focus', 'prepush', 'status'].includes(args[0])) throw new Error('verify:parallel only accepts browser verification arguments')
   return { shards, args, explicit: explicit !== undefined }
 }
 
-/**
- * One lane needs no worktree: the plain isolated `pnpm verify`, as candidate tasks ran before lanes existed. Its own
- * process group is registered like a lane's, so a cancelled runner stops it, waits for its cleanup and reports the
- * interruption instead of the child's status.
- */
 async function inPlace(args) {
   if (interrupted) throw new Error(`Interrupted by ${interrupted}`)
   console.log(`[parallel] one lane: pnpm verify ${args.join(' ')}`)
@@ -61,7 +55,6 @@ async function inPlace(args) {
 }
 
 async function waitForGroup(pid) {
-  // pnpm can exit before a signalled verify.sh finishes its EXIT cleanup.
   for (;;) {
     const processes = execFileSync('ps', ['-eo', 'pgid=,stat='], { encoding: 'utf8' })
     if (!processes.split('\n').some(line => {
@@ -191,18 +184,14 @@ async function main() {
     update()
     const preparation = await command(process.execPath, ['scripts/local-services.mjs', '--test'], root, env, join(output, 'dependencies.log'), 'dependencies')
     if (preparation.exitCode !== 0) throw new Error('Shared test dependency preparation failed; see dependencies.log')
-    // Exact spec files are packed into lanes by measured weight; other selections keep Playwright's --shard split.
     const selectedFiles = [...new Set([...expected.values()].map(identity => identity.file))].sort()
     const laneArgs = laneArguments(args, selectedFiles, shards, root)
     summary.laneArguments = laneArgs
-    // Build the hosted frontend once, or copy the caller's VERIFY_HOSTED_FRONTEND_SOURCE build when it matches exactly;
-    // each lane then copies the root's when its sources and build environment match.
     const built = await command('pnpm', hostedFrontendCommand(env), root, env, join(output, 'hosted-frontend.log'), 'build')
     if (built.exitCode !== 0) throw new Error('Hosted frontend build failed; see hosted-frontend.log')
     const marked = await command('pnpm', ['exec', 'tsx', 'scripts/verify-lanes.ts', 'write-marker'], root, env, join(output, 'hosted-frontend.log'), 'build')
     if (marked.exitCode !== 0) throw new Error('Hosted frontend build marker failed; see hosted-frontend.log')
     env[HOSTED_FRONTEND_SOURCE] = root
-    // The first lane that needs the Pages artifact builds it here under a lock and the others reuse it (#1955).
     env[PAGES_FRONTEND_CACHE] = pagesCache
     const taken = new Set()
     for (let index = 1; index <= laneArgs.length; index++) {

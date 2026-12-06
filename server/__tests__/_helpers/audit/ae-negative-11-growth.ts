@@ -1,4 +1,3 @@
-// Helpers of ae-negative-11-growth-session.test.ts from the negative audit snapshot fafd4f51b.
 import assert from 'node:assert/strict'
 import { mkdirSync } from '../audit-evidence-fs'
 import type { FenceSegment, GameState, Resource } from '../../../../shared/contract/types'

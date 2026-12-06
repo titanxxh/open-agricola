@@ -7,8 +7,6 @@ import { serializeSessionSnapshot } from '../../shared/session/serialization'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 
-// Query the real Session placement boundary. Cost preview already owns the
-// final base doability result; the discarded leaf predicate must not run.
 const setup = () => {
   const session = new GameSession(941, undefined, { playerCount: 2 })
   stabilizeRandomHands(session.state.players)

@@ -59,7 +59,6 @@ describe('E074_AshTrees infobox', () => {
   it('writes infobox "n / 5" reflecting remaining free fences after fence', () => {
     const listener = getRegisteredCardListeners().find((l) => l.id === 'E74-ash-trees-after-fence')!
     const player = createPlayer()
-    // Simulate having consumed 2 free fences -> counters shows 3 left
     player.cardStates!.E074_AshTrees!.counters!.fences = 3
 
     const state = createState(player)

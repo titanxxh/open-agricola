@@ -52,7 +52,6 @@ describe('dealHands — player-action card type', () => {
 describe('dealHands — player-count filter (built-in pool)', () => {
   for (const playerCount of playerCounts) {
     it(`every dealt card respects players field at ${playerCount}p`, () => {
-      // Sweep many seeds to hit cards with non-trivial players fields.
       for (let seed = 1; seed <= 50; seed += 1) {
         const state = createInitialState(seed, { playerCount })
         for (const player of state.players) {

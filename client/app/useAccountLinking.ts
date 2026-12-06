@@ -42,7 +42,6 @@ export function useAccountLinking(startUrl: (provider: Provider, intent: 'link')
     const fragment = new URLSearchParams(window.location.hash.slice(1))
     for (const key of HANDOFF_KEYS) fragment.delete(key)
     const hash = fragment.toString()
-    // Clear before any async work, including StrictMode's effect replay.
     window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${hash ? `#${hash}` : ''}`)
     if (handoff === 'invalid') return
     void postLink(`${API_BASE}/api/auth/oauth/${handoff.provider}/complete`, handoff.body)

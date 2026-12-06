@@ -10,7 +10,7 @@ import * as audit09Immediate from './_helpers/audit/ae-negative-09-immediate'
 const CARD_ID = 'A004_Baseboards'
 
 const setup = (opts?: { food?: number; grain?: number; rooms?: number }) => {
-  const session = new GameSession(/* seed */ 1)
+  const session = new GameSession(1)
   stabilizeRandomHands(session.state.players)
   const state = session.getState().state
   state.players = state.players.slice(0, 2)
@@ -21,9 +21,6 @@ const setup = (opts?: { food?: number; grain?: number; rooms?: number }) => {
   const player = state.players[0]!
   setWorkersAtHome(state, player, 2)
   player.rooms = opts?.rooms ?? 2
-  // Stock building resources so multiple majors are affordable, ensuring the
-  // major-improvement choice prompt is shown (game-core auto-resolves when
-  // options.length === 1 and fails when it is 0).
   player.resources = {
     ...player.resources,
     wood: 5,

@@ -350,9 +350,6 @@ describe('handleCreateRoom', () => {
   })
 
   it('reloads custom cards through the current gate when starting a new game', async () => {
-    // A rematch is a new game (#642): the embedded snapshot is NOT reused —
-    // cards deleted, taken down or graduated to built-in since the original
-    // game must not resurrect in the fresh room.
     const ctx = newCtx()
     ctx.currentUserId = 'u1'
     await dispatch(ctx, { type: 'createRoom', hotseat: true, maxPlayers: 2 })
@@ -1200,7 +1197,6 @@ describe('seat-binding guards', () => {
 
   it('rejects dev commands in non-dev rooms', async () => {
     const ctx = await setupTwoSeatRoom()
-    // currentRoom.id is a random non-dev id from generateRoomId()
     await dispatch(ctx, { type: 'devSetResources', playerIndex: 0, resources: { wood: 5 } })
     const errors = sentMessagesOf(ctx).filter((m) => m.type === 'error')
     expect(errors.some((e) => /dev commands disabled/.test(String(e.error)))).toBe(true)

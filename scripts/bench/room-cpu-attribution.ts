@@ -12,8 +12,6 @@ const cpuMs = { rules: 0, commit: 0, broadcast: 0 }
 const calls = { rules: 0, commit: 0, broadcast: 0 }
 let depth = 0
 
-// A separate diagnostic run: instrumentation never changes the frozen timing harness.
-// process.cpuUsage includes CPU used by all process threads during each awaited call.
 const measure = <This, Args extends unknown[], Result>(
   original: (this: This, ...args: Args) => Result, phase: Phase,
 ): (this: This, ...args: Args) => Result => function (this: This, ...args: Args): Result {

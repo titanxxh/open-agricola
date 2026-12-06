@@ -5,16 +5,6 @@ import { payLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C149_ResourceRecycler'
-/**
- * C149 Resource Recycler:
- * Each time another player renovates to stone, you can pay 2 food to
- * build 1 clay room for free. You must currently have a clay house.
- * Players 4+.
- *
- * The trigger fires after any opponent renovate-house. We check that the
- * opponent now has a stone house (meaning they just renovated to stone)
- * and that the card owner has a clay house.
- */
 const listener: CardListenerRegistration = {
   id: 'C149-resource-recycler-opponent-renovate-stone',
   cardIds: [CARD_ID],
@@ -22,10 +12,8 @@ const listener: CardListenerRegistration = {
   phases: ['after' as ActionHookPhase],
   scope: 'opponent',
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    // The trigger player just renovated — check they reached stone
     const triggerPlayer = context.triggerPlayer ?? context.player
     if (triggerPlayer.houseType !== 'stone') return
-    // The card owner must have a clay house
     const owner = context.ownerPlayer
     if (!owner || owner.houseType !== 'clay') return
     return {

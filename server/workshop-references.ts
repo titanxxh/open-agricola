@@ -61,7 +61,6 @@ async function boundedJson(response: Response, limit: number, signal: AbortSigna
   }
 }
 
-/** Only public metadata for this repository. No caller headers, URLs or model configuration. */
 export async function readWorkshopReference(db: PostgresDatabase, userId: string, target: string, callerSignal: AbortSignal): Promise<unknown> {
   const commit = target.startsWith('tree/') ? target.slice(5) : null
   if (target !== 'main' && (!commit || !commitPattern.test(commit))) throw new WorkshopReferenceError(400, 'Invalid reference target.')
@@ -77,7 +76,6 @@ export async function readWorkshopReference(db: PostgresDatabase, userId: string
   try {
     const cooldown = await db.prepare('SELECT blocked_until FROM workshop_reference_cooldowns WHERE repository = ?').get<{ blocked_until: number }>(repository)
     if (cooldown && cooldown.blocked_until > Date.now()) throw cooldownError(cooldown.blocked_until)
-    // Rejected user requests never spend the project's shared allowance.
     for (const [scope, subject, maximum, windowMs] of [
       ['user-minute', userId, 20, 60_000], ['user-hour', userId, 120, 3_600_000],
       ['global-minute', repository, 100, 60_000], ['global-hour', repository, 1000, 3_600_000],
@@ -133,7 +131,6 @@ export async function readWorkshopReference(db: PostgresDatabase, userId: string
       const delay = Number.isFinite(error.retryAfter) ? error.retryAfter! : 60
       throw await recordCooldown(db, Date.now() + Math.max(60, delay) * 1000)
     }
-    // Never expose upstream bodies, credential-bearing errors or request headers.
     throw new WorkshopReferenceError(503, 'GitHub reference metadata is unavailable.')
   } finally { inFlight -= 1 }
 }

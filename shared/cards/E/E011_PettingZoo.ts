@@ -26,11 +26,6 @@ const cardImpl = {
       allowedAnimalType: null,
     })
   },
-  /**
-   * The reference `Cards/E/the reference::getInvalidAnimals` returns []:
-   * adjacency is enforced by gating zone registration in
-   * onPlayerComputeDropZones. Mirror the reference exactly.
-   */
   getInvalidAnimals: () => [],
 },
   reaches: [] as readonly string[],

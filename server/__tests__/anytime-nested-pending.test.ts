@@ -46,7 +46,6 @@ describe('anytime nesting — sync card listener inside pending', () => {
 
     const done = session.resolveChoice(0, 'bulk:0=1')
     expect(done.ok).toBe(true)
-    // Net: grain 10 - 1 (D106) - 1 (exchange) = 8; food 0 + 3 = 3
     expect(done.state.players[0]!.resources.grain).toBe(8)
     expect(done.state.players[0]!.resources.food).toBe(3)
   })

@@ -13,7 +13,6 @@ let db: PostgresDatabase
 beforeEach(async () => { db = await createTestDatabase() })
 afterEach(async () => { await db.close() })
 
-/** One recorded game; a checkpoint starts each segment listed in `checkpoints`. */
 async function recordedGame(roomId: string, kind: 'completed' | 'terminated', endedAt: number, steps = 4, checkpoints = [0]) {
   await db.prepare(`INSERT INTO game_contexts (room_id, lifecycle, replay_status, created_at, updated_at)
     VALUES (?, ?, 'available', ?, ?)`).run(roomId, kind, endedAt - DAY, endedAt)

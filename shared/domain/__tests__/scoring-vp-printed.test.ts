@@ -8,13 +8,8 @@ import { computeScores } from '../scoring'
 import { Occupation } from '../../cards/registry-display'
 import { registerAdHocOccupation } from '../../cards/registry-runtime'
 
-// Self-register the minor we use as a fixture
 import '../../cards/B/B068_Beanfield'
 
-// In-test fixture occupation: tests register an ad-hoc occupation so
-// `getRegisteredOccupation('__TEST_OCC_VP__')` resolves. At time of writing no
-// Occupation in our codebase has `vp >= 1`, so we fabricate one to exercise
-// the printed-vp wiring on the occupation path.
 registerAdHocOccupation(
   new Occupation({
     id: '__TEST_OCC_VP__',

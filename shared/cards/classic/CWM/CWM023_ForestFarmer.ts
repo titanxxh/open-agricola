@@ -30,7 +30,6 @@ const cardImpl = {
         ignoreWorkerAvailability: true,
         actionSpaceUse: { newPlacement: false },
       }
-      // The destination must stay usable after paying this card's 1 wood.
       const targets = computeAllowedPlacementSpaces(state, player, check).filter((target) => {
         const space = state.actionSpaces.find((s) => s.id === target.spaceId)
         return !target.allowOccupied && !!space && canPlaceWorkerOnSpace(state, player, space, { ...check, reserve: { wood: 1 } })

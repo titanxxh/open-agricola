@@ -17,13 +17,11 @@ type Pasture = PlayerState['pastures'][number]
 const smallPastures = (player: PlayerState) =>
   player.pastures.filter((pasture) => getPastureSize(pasture) === 1 || getPastureSize(pasture) === 2)
 
-/** A sown pasture is a field until its last crop is harvested; the helper stores it at one of its spaces. */
 const isSown = (player: PlayerState, pasture: Pasture) => {
   const planted = new Set(readCardFarmyardFields(player, CARD_ID).map(positionKey))
   return (pasture.tiles ?? []).some((tile) => planted.has(positionKey(tile)))
 }
 
-/** The crops sit on the first space without a stable. */
 const anchorTile = (player: PlayerState, pasture: Pasture): FarmTilePosition | undefined => {
   const tiles = [...(pasture.tiles ?? [])].sort((a, b) => a.row - b.row || a.col - b.col)
   const stables = new Set(player.stableTiles.map(positionKey))
@@ -60,7 +58,6 @@ const cardImpl = {
         tile,
         allowedCrops: ['grain', 'vegetable'],
         sourceCard: CARD_ID,
-        // "these pastures are also considered fields"
         isField: true,
       })),
 

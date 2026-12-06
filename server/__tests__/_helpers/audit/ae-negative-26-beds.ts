@@ -1,4 +1,3 @@
-// Helpers of ae-negative-26-beds-session.test.ts from the negative audit snapshot fafd4f51b.
 import assert from 'node:assert/strict'
 import fs from '../audit-evidence-fs'
 import { setActiveWorkerCount } from '../../../../shared/domain/player'

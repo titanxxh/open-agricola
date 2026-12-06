@@ -1,4 +1,3 @@
-// client/services/llm/providers/gemini.ts
 import type { LlmConfig, ProviderDef, ReferenceImage } from '../types'
 
 async function geminiGenerateImage(

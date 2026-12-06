@@ -40,7 +40,6 @@ registerPlayerActionSpace({
       const current = here?.takenBy.find(ref => ref.playerId === ownerId && ref.workerId === placed && !ref.synthetic)
       const workerId = current?.workerId ?? selectWorkerForMoorAction(state, player, CARD_ID)?.id
       if (!workerId || !isThirdOrFourth(player, workerId) || readCardExtraData(player, CARD_ID, workedKey(workerId))) return false
-      // A recalled person may act again before the first space's after listeners have resolved.
       const placements = getRoundPersonPlacementDetails(player).filter(entry => entry.workerId === workerId)
       return placements.length === 0 || (!!current && placements.length === 1 && placements[0]!.spaceId === CARD_ID)
     },
@@ -86,7 +85,6 @@ export const CFL004_EducationalBuilding = definePlayerActionCard({
     effect: {
       id: CARD_ID,
       onBuy: (state, player) => {
-        // A card drawn mid-game missed placements while it was in the deck.
         for (const event of state.events) {
           if (event.actorPlayerId !== player.id) continue
           if (event.type === 'worker.placed' && event.sourceActionId === 'family-growth' && isThirdOrFourth(player, event.workerId)) {

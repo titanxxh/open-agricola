@@ -6,17 +6,6 @@ import type { CardImpl } from '../registry'
 
 const CARD_ID = 'D095_SiteManager'
 const BUILDING_RESOURCES = ['wood', 'clay', 'stone', 'reed'] as const
-/**
- * D95 Site Manager (Occupation, 1+ players).
- *
- * Rule: When you play this card, immediately build a
- * MAJOR improvement. When paying its cost, you can replace up to 1 building
- * resource of each type with 1 FOOD each.
- *
- * The card-purchase candidate listener appends one sourced replacement
- * candidate for every non-empty subset of building resources present in the
- * current candidate, preserving the original candidate.
- */
 
 const computeCostsListener: CardListenerRegistration = {
   id: 'D95-site-manager-compute-costs',

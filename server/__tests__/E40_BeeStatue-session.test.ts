@@ -48,11 +48,10 @@ describe('E040_BeeStatue session', () => {
     expect(resp.ok).toBe(true)
 
     const updatedPlayer = resp.state.players[0]!
-    // Day laborer gives 1 food, plus bee statue gives grain (top of stack)
     expect(updatedPlayer.resources.grain).toBe(1)
     const stack = getCardStack(updatedPlayer, 'E040_BeeStatue')
     expect(stack.length).toBe(4)
-    expect(stack[stack.length - 1]).toBe('stone') // new top
+    expect(stack[stack.length - 1]).toBe('stone')
   })
 
   it('no trigger when stack is empty', () => {
@@ -67,7 +66,6 @@ describe('E040_BeeStatue session', () => {
     expect(resp.ok).toBe(true)
 
     const updatedPlayer = resp.state.players[0]!
-    // Only day laborer food, no grain from bee statue
     expect(updatedPlayer.resources.grain).toBe(0)
   })
 
@@ -78,14 +76,13 @@ describe('E040_BeeStatue session', () => {
     player.resources.grain = 0
     session.loadState(state)
 
-    // Use farmland instead of day-laborer
     const resp = session.takeAction(0, 'farmland')
     expect(resp.ok).toBe(true)
 
     const updatedPlayer = resp.state.players[0]!
     expect(updatedPlayer.resources.grain).toBe(0)
     const stack = getCardStack(updatedPlayer, 'E040_BeeStatue')
-    expect(stack.length).toBe(5) // unchanged
+    expect(stack.length).toBe(5)
   })
 })
 

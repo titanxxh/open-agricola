@@ -9,7 +9,6 @@ import { readCardExtraData } from '../helpers/card-state'
 import { foodCraftBuildingResource, isFoodCraftBuilding, playerFoodCraftBuildingIds } from './moor-batch1-helpers'
 
 const CARD_ID = 'M091_RoutineWork'
-/** Craft buildings used in one harvest, keyed by its round so each harvest starts empty. */
 const usedCraftBuildingIdsKey = (round: number) => `usedCraftBuildingIds:${round}`
 
 type QueryableEvent = GameEvent | DraftGameEvent

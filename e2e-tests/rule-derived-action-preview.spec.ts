@@ -72,7 +72,6 @@ for (const scenario of [{ locale: 'en', width: 1440 }, { locale: 'en', width: 39
 test('dense schedules keep six player colors separated on a narrow board', async ({ page, request }) => {
   await page.setViewportSize({ width: 390, height: 900 })
   await page.addInitScript(() => localStorage.setItem('open-agricola-locale-v2', 'en'))
-  // Six players are intentional here: this verifies every supported player color.
   const fresh = await request.post(`${BACKEND_URL}/api/game/new-sandbox`, { headers: browserRequestHeaders(), data: { seed: 6117, playerCount: 6, customCardIds: [] } })
   expect(fresh.ok()).toBe(true)
   const { state } = await fresh.json() as { state: SerializedGameState }

@@ -54,10 +54,6 @@ export const reconcileReviewSnapshot = async (
       reviewId: approvedReview.id,
       expectedBinding,
     }))
-    // Both the approval and merge webhooks may have been missed: the snapshot
-    // already reads MERGED. Graduate right here — approveReviewedVersion just
-    // reset github_pr_status to 'open', so reconcilePendingMerges would never
-    // see this row as pending.
     if (approved > 0 && snapshot.state === 'MERGED') {
       ;(await markCardMerged(db, { prUrl }))
     }

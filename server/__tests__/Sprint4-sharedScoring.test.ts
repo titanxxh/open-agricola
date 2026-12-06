@@ -170,12 +170,9 @@ describe('C136_RanchProvost sharedScoring', () => {
   it('uses the highest-capacity pasture per player (stables boost capacity)', () => {
     const { session, state } = setupThreePlayers()
     state.players[0]!.occupationPlayed.push(C136)
-    // p0: size-1 pasture with 1 stable -> capacity 1 * 2 * 2 = 4
     state.players[0]!.pastures = [makePasture('p1', 1, 1, [{ row: 1, col: 1 }])]
     state.players[0]!.stableTiles = [{ row: 1, col: 1 }]
-    // p1: size-2 pasture, no stable -> capacity 2 * 2 = 4
     state.players[1]!.pastures = [makePasture('p1', 2, 0, [{ row: 1, col: 1 }, { row: 1, col: 2 }])]
-    // p2: size-1 plain -> capacity 2
     state.players[2]!.pastures = [makePasture('p1', 1, 0, [{ row: 1, col: 1 }])]
 
     const scores = session.withCtx(() => computeScores(state))

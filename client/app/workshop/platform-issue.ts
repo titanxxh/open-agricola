@@ -2,12 +2,10 @@ import type { GenerationFeasibility } from '../../../shared/contract/workshop-ge
 import type { WorkshopDraftContract } from '../../../shared/contract/workshop'
 
 const REPOSITORY = 'titanxxh/open-agricola'
-// GitHub rejects very long prefill URLs; the body keeps its head when trimmed.
 const MAX_BODY_LENGTH = 6000
 
 const list = (items: string[]) => items.length ? items.map(item => `- ${item}`).join('\n') : '- (none)'
 
-/** A needs-platform verdict becomes an issue the author files from their own account (ADR 0052). */
 export function platformIssueUrl(input: {
   draft: Pick<WorkshopDraftContract, 'cardId' | 'cardType' | 'name' | 'description'>
   request: string

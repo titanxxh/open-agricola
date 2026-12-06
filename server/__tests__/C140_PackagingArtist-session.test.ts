@@ -25,7 +25,6 @@ const setupMajorImprovementAffordable = () => {
   const p1 = state.players[0]!
   setWorkersAtHome(state, p1, 2)
   p1.occupationPlayed = [CARD_ID]
-  // Major_Basket cost: 2 reed + 2 stone (mirrors A143_Stonecutter-session.test.ts pattern).
   p1.resources = {
     ...p1.resources,
     grain: 0, food: 0, wood: 0, clay: 0, reed: 2, stone: 2,
@@ -79,9 +78,6 @@ describe('C140_PackagingArtist session', () => {
     expect((flow as Extract<ActionFlow, { type: 'leaf' }>).sourceCard).toBe(CARD_ID)
   })
 
-  // Rule: computeReplaceImprovement returns bakeBreadNode — minor-improvement
-  // action is REPLACED by bake-bread (not "alongside"). Implementation uses a
-  // computeReplace listener with `decline + alternativeFlow: bake-bread leaf`.
   it('computeReplace replaces minor-improvement with bake-bread (decline + alternativeFlow)', () => {
 
 
@@ -130,11 +126,6 @@ describe('C140_PackagingArtist session', () => {
     expect(result).toBeUndefined()
   })
 
-  // Rule: onPlayerIsDoable forces minor-improvement to be doable when player
-  // has any "real" minor action context (the card replaces it with bake-bread,
-  // which is always doable as long as the player can bake — the listener
-  // returns `doable: true` so the underlying minor-improvement action stays
-  // enabled even if the player has no minor cards in hand).
   it('isDoable: minor-improvement stays doable even with no minor cards', () => {
 
 
@@ -145,7 +136,7 @@ describe('C140_PackagingArtist session', () => {
     state.players = state.players.slice(0, 2)
     const player = state.players[0]!
     player.occupationPlayed.push(CARD_ID)
-    player.minorHand = [] // no minor cards
+    player.minorHand = []
     session.loadState(state)
 
     const result = session.withCtx(() => executeCardListener(listener!, {
@@ -201,14 +192,10 @@ describe('C140_PackagingArtist session', () => {
       phase: 'isDoable',
       doable: true,
     } as unknown as CardListenerContext))
-    // No-op when already doable (don't override true with anything)
     expect(result === undefined || result.doable === true).toBe(true)
   })
 
   it('computeReplace fires on improvement-any too (Major Improvement space)', () => {
-
-
-    // Registration shape: listener must be registered on unified 'improvement'.
 
 
     const session = new GameSession(42)
@@ -293,7 +280,6 @@ describe('C140_PackagingArtist session', () => {
     const bakeAlternative = options.find((o) => o.sourceCard === CARD_ID)
     expect(bakeAlternative).toBeDefined()
     expect(bakeAlternative!.labelKey).toBe('actions.bake-bread.name')
-    // The XOR should also still expose the original improvement-any branch (no C140 sourceCard).
     expect(options.some((o) => o.sourceCard !== CARD_ID)).toBe(true)
   })
 
@@ -310,13 +296,11 @@ describe('C140_PackagingArtist session', () => {
     expect(resp2.interaction.stateId).toBe('wait')
     if (resp2.interaction.stateId !== 'wait') return
 
-    // bake-bread pending exposes Fireplace1 rate option.
     const rateOpt = resp2.interaction.request.options?.find((o) => o.value === 'Major_Fireplace1')
     expect(rateOpt).toBeDefined()
     const resp3 = session.resolveChoice(0, rateOpt!.value)
     expect(resp3.ok).toBe(true)
 
-    // grain=1 → auto-resolves count=1; final state has grain 0 / food 2.
     const p1 = resp3.state.players[0]!
     expect(p1.resources.grain).toBe(0)
     expect(p1.resources.food).toBe(2)
@@ -352,18 +336,10 @@ describe('C140_PackagingArtist session', () => {
   })
 
   it('session: original major-improvement branch resolves without infinite C140 XOR re-entry', () => {
-    // When the player has no grain, C140's bake-bread alternative is structurally
-    // infeasible. The XOR auto-resolves to the original improvement-any branch.
-    // If the `checkedReplaceAction` guard were missing, the engine would re-fire
-    // C140's computeReplace on the original leaf (which is marked
-    // `checkedReplaceAction: true`) and infinitely insert XOR layers — the
-    // single `takeAction` call would never settle. With the guard, the action
-    // completes cleanly to `confirm-next-player`.
     const session = setupMajorImprovementAffordable()
     const resp = session.takeAction(0, 'major-improvement')
     expect(resp.ok).toBe(true)
 
-    // Action settled to the next-player confirmation, not stuck in a C140 loop.
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
     expect(resp.interaction.spaceId).toBe('__subflow:confirm-next-player')

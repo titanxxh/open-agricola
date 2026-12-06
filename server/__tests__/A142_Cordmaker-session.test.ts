@@ -95,7 +95,6 @@ describe('A142 Cordmaker parity', () => {
     const session = setup({ food: 2 })
     const response = chooseReward(session, session.takeAction(0, 'reed-bank'), 'vegetable')
 
-    // Characterize current OA behavior: the payment resolves, but the nested gain is skipped.
     expect(response.state.players[0]!.resources).toMatchObject({ food: 0, vegetable: 0, grain: 0 })
   })
 

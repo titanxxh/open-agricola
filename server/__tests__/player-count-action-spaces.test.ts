@@ -4,8 +4,6 @@ import { createInitialState, normalizeState } from '../../shared/session/state-b
 import { createActionSpaces } from '../../shared/actions'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 
-// ---- Helpers ----
-
 const commonActionIds = (spaces: { id: string; roundAvailable?: number }[]) =>
   spaces.filter((s) => !s.roundAvailable || s.roundAvailable === 1).map((s) => s.id)
 
@@ -37,8 +35,6 @@ const ONLY_6P = [
   'side-job-6',
   'improvement-6',
 ]
-
-// ---- Action space filtering ----
 
 describe('player-count action space filtering', () => {
   it('2P game has exactly 10 common action spaces', () => {
@@ -153,15 +149,12 @@ describe('player-count action space filtering', () => {
   })
 })
 
-// ---- 3P variant behavior ----
-
 describe('3P hollow accumulation', () => {
   it('accumulates 1 clay per round', () => {
     const session = new GameSession(42, undefined, { playerCount: 3 })
     const state = session.getState().state
     const hollowSpace = state.actionSpaces.find((s) => s.id === 'hollow')
     expect(hollowSpace).toBeDefined()
-    // After round 1 growth, hollow should have 1 clay
     expect(hollowSpace!.resources.clay).toBe(1)
   })
 })
@@ -194,7 +187,6 @@ describe('3P resource-market XOR choice', () => {
     const resp = session.takeAction(0, 'resource-market')
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
-    // First option is reed+food (action-gain-0)
     const resp2 = session.resolveChoice(0, resp.interaction.request.options[0]!.value)
     expect(resp2.ok).toBe(true)
     expect(resp2.state.players[0]!.resources.reed).toBe(reedBefore + 1)
@@ -214,7 +206,6 @@ describe('3P resource-market XOR choice', () => {
     const resp = session.takeAction(0, 'resource-market')
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
-    // Second option is stone+food (action-gain-1)
     const resp2 = session.resolveChoice(0, resp.interaction.request.options[1]!.value)
     expect(resp2.ok).toBe(true)
     expect(resp2.state.players[0]!.resources.stone).toBe(stoneBefore + 1)
@@ -238,13 +229,10 @@ describe('3P lessons-3 cost', () => {
       const occId = resp.interaction.request.options[0]!.value
       const resp2 = session.resolveChoice(0, occId)
       expect(resp2.ok).toBe(true)
-      // Should have paid 2 food (started with 5)
       expect(resp2.state.players[0]!.resources.food).toBe(3)
     }
   })
 })
-
-// ---- Serialization ----
 
 describe('normalizeState preserves player-count filtering', () => {
   it('3P state round-trips correctly', () => {

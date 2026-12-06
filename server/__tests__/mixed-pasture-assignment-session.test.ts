@@ -8,8 +8,6 @@ import { isFatherRequirementSatisfied } from '../../shared/parents/father-comple
 import type { CardImpl } from '../../shared/cards/registry'
 import type { GameState, InteractionAnimalReorgZone, PlayerState } from '../../shared/contract/types'
 
-// A test-only source: pastures with a stable may hold two species and keep
-// their capacity. It exercises the platform without any catalog card.
 const CARD = '__test_mixed_pastures__'
 const mixedPastures = {
   effect: {
@@ -39,7 +37,6 @@ type Setup = {
   wood?: number
 }
 
-/** Pasture A (0-4) has a stable and capacity 4; pasture B (2-4) has none and capacity 2. */
 function setup({ card = true, pastureA = { boar: 2 }, houseCattle = false, marketSheep = 0, wood = 0 }: Setup = {}) {
   return createWorkSession({
     seed: 4242,
@@ -83,7 +80,6 @@ function reorgZones(response: SessionResponse): InteractionAnimalReorgZone[] {
 }
 
 type Counts = Partial<Record<'sheep' | 'boar' | 'cattle', number>>
-/** Submit exactly these counts; every other zone is empty. */
 function assign(response: SessionResponse, byZone: Record<string, Counts>) {
   return reorgZones(response).map(({ animalCounts: _counts, ...zone }) => {
     const counts = byZone[zone.id] ?? {}
@@ -188,8 +184,6 @@ describe('Pastures that hold two species', () => {
   })
 
   it('houses every animal when a fence divides a pasture next to a retained one', () => {
-    // 7 sheep in a two-tile pasture with one stable (capacity 8), 1 sheep in an unchanged
-    // one-tile pasture (capacity 2). Dividing the first leaves capacities 4, 2 and 2.
     const session = createWorkSession({ seed: 4242, configure(state) {
       for (const player of state.players) Object.assign(player.resources, { food: 40, sheep: 0, boar: 0, cattle: 0 })
       const player = state.players[0]!
@@ -214,8 +208,6 @@ describe('Pastures that hold two species', () => {
   })
 
   it('keeps animals a smaller fence layout cannot hold and lets the player decide in a reorganization', () => {
-    // 8 sheep in a two-tile pasture with one stable (capacity 8). Dividing it leaves
-    // capacities 2 and 4, plus 1 in the house: one sheep has no room.
     const session = createWorkSession({ seed: 4242, configure(state) {
       for (const player of state.players) Object.assign(player.resources, { food: 40, sheep: 0, boar: 0, cattle: 0 })
       const player = state.players[0]!
@@ -235,7 +227,6 @@ describe('Pastures that hold two species', () => {
     const zones = reorgZones(fenced)
     const byTile = (col: number) => fenced.state.players[0]!.pastures.find(entry => entry.tiles.some(tile => tile.col === col))!.id
     const houseZone = zones.find(zone => zone.zoneType === 'house')!.id
-    // Discarding is the player's explicit choice in the reorganization.
     const accepted = succeeded(session.resolveChoice(0, 'confirm', { zones: assign(fenced, {
       [byTile(3)]: { sheep: 2 }, [byTile(4)]: { sheep: 4 }, [houseZone]: { sheep: 1 },
     }) }))
@@ -260,7 +251,6 @@ describe('Pastures that hold two species', () => {
     const session = setup({ pastureA: { boar: 2 }, marketSheep: 2 })
     succeeded(session.takeAction(0, 'sheep-market'))
     const saved = JSON.parse(JSON.stringify(session.withCtx(() => serializeSessionSnapshot(session.state, session))))
-    // A save written before per-species pasture counts has no `animalCounts` key.
     expect(Object.keys(saved.state.players[0].pastures[0]).sort()).toEqual(['animalCount', 'animalType', 'id', 'tiles'])
     const restored = loadTestCardImpls(new GameSession(rehydrateState(saved)), { [CARD]: mixedPastures })
     expect(restored.state.players[0]!.pastures[0]).toEqual({

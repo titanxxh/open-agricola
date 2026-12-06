@@ -7,12 +7,6 @@ import type { CardImpl } from '../registry'
 import { isUnconditionalSow } from '../../actions/effects/sow'
 
 const CARD_ID = 'B054_Tumbrel'
-/**
- * B54 Tumbrel (Minor Improvement):
- * When you play this card, you immediately get 2 Food.
- * Each time after you take an unconditional Sow action,
- * you get 1 Food for each stable you have.
- */
 
 const listener: CardListenerRegistration = {
   id: 'B54-tumbrel-after-sow',

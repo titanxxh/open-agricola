@@ -18,11 +18,9 @@ const session = createSession()
 session.devPlayCard(0, 'CUSTOM_RuntimeFailure')
 session.takeAction(0, 'forest')
 `
-  // Both case kinds are present, so only the card failure is reported.
   const tests = (scope === 'top-level' ? commands + "test('positive: callback completed',()=>{})"
     : `test('positive: callback completed',()=>{${commands}})`) + "\ntest('negative: nothing to check',()=>{})"
   const result = await runBrowserCardTestScript({ kind: 'run', id: 'runtime-failure', source, tests })
-  // A native card's exception reaches the test that ran the command, like a built-in card's.
   expect(result.outcome).toEqual(scope === 'top-level'
     ? { kind: 'error', message: expect.stringContaining('actual-card-runtime-probe') }
     : { kind: 'failed', failures: [

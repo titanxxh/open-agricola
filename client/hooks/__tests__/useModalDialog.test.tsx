@@ -70,7 +70,6 @@ describe('useModalDialog', () => {
       const view = render(<Page open={false} />)
       button(opener).focus()
       view.rerender(<Page open />)
-      // showModal() moves focus into the dialog.
       button('Close').focus()
       return view
     }

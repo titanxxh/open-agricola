@@ -50,7 +50,6 @@ describe('D141_SeedSeller session', () => {
     expect(resp.ok).toBe(true)
 
     const after = session.getState().state
-    // grain-seeds gives 1 grain base + 1 bonus from SeedSeller = 2
     expect(after.players[0]!.resources.grain).toBe(grainBefore + 1 + 1)
   })
 
@@ -77,7 +76,6 @@ describe('D141_SeedSeller session', () => {
     expect(resp.ok).toBe(true)
 
     const after = session.getState().state
-    // Keep the one grain already received when the card was played.
     expect(after.players[0]!.resources.grain).toBe(1)
   })
 })

@@ -1,12 +1,6 @@
 import type { ActionFlow } from '../contract/types'
 import type { ActionHookResult } from '../actions/hooks'
 
-/**
- * Independent reaction (reference: `ParallelNode::getChoices` with `isIndependent`):
- * a mandatory activation whose effect needs no decision and whose order against the
- * other same-timing reactions is irrelevant enough to resolve before the player
- * orders the rest.
- */
 const ANIMAL_KEYS = new Set(['sheep', 'boar', 'cattle', 'horse'])
 
 const BOOKKEEPING_SPECIAL_EFFECTS = new Set([
@@ -44,7 +38,6 @@ export const isIndependentReactionFlow = (flow: ActionFlow): boolean => {
   return flow.children.every(isIndependentReactionFlow)
 }
 
-/** A previewed activation result: a flow, or a stage effect that only mutates (`doable` without a flow). */
 export const isIndependentReactionResult = (result: ActionHookResult | undefined, stageEffect: boolean): boolean => {
   if (!result) return false
   if ((result.followUpActions?.length ?? 0) > 0) return false

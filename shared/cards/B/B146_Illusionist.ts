@@ -45,31 +45,6 @@ const discardFromHandAction: ActionDefinition = {
 
 registerAdHocAction(discardFromHandAction)
 
-/**
- * B146 Illusionist (Occupation, 3+):
- *
- * "Each time you use a building resource accumulation space, you can
- *  discard exactly 1 card from your hand to get 1 additional building
- *  resource of the accumulating type."
- *
- * Rule:
- *   - isListeningTo: isBeforeCollectEvent for WOOD / CLAY / REED / STONE.
- *   - onPlayerPlaceFarmer: if hand is empty or Lantern House is in play,
- *     skip. Otherwise return an optional SEQ [selectCard, gainNode(resource=1)].
- *   - actSelectCard: destroys the chosen card and moves it to the box.
- *
- * Implementation:
- *   - Listener on `collect` phase `before`. Fires for any space whose
- *     `space.resources` has >0 wood/clay/reed/stone (this naturally scopes
- *     to the building-resource accumulation spaces: forest, copse, grove,
- *     clay-pit, reed-bank, eastern-quarry, western-quarry, etc.).
- *   - If a played card prevents hand discard, skip.
- *   - If the union of occupationHand + minorHand is empty, skip.
- *   - Return optional seq: [ discard-from-hand, gain({ resource: 1 }) ]. The
- *     `discard-from-hand` action presents each hand card as a dynamic choice
- *     option. No new pending-action type needed.
- */
-
 const BUILDING_RESOURCES = ['wood', 'clay', 'reed', 'stone'] as const
 
 type BuildingResource = (typeof BUILDING_RESOURCES)[number]

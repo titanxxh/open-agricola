@@ -93,7 +93,6 @@ export const selectionAction: ActionDefinition = {
     }
 
     if (sourceCard) {
-      // Board coordinates are internal; occupation subsets belong to the selecting player.
       const stored = cards.length > 0 ? cards : positions
       if (kind === 'occupation-hand') writePrivateCardData(player, sourceCard, 'selectedPositions', stored)
       else writeCardExtraData(player, sourceCard, 'selectedPositions', stored)

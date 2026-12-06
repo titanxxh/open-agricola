@@ -21,9 +21,6 @@ describe('payment stats: bonus saved attribution (session)', () => {
     owner.occupationPlayed.push(CARD_ID)
     owner.houseType = 'wood'
     owner.rooms = 2
-    // wood→clay renovation base cost is rooms*1 clay + 1 reed = 2 clay + 1 reed.
-    // C122 Bricklayer's `renovation` BonusModifier is { discount: { clay: 1 } },
-    // so the only affordable solution should use the bonus to pay just 1 clay.
     owner.resources = {
       ...owner.resources,
       wood: 0,
@@ -70,29 +67,21 @@ describe('payment stats: bonus saved attribution (session)', () => {
     expect(resp.ok).toBe(true)
 
     const player = resp.state.players[0]!
-    // Renovation must have happened.
     expect(player.houseType).toBe('clay')
-    // The 1-clay discount means we paid only 1 clay (not 2) and 1 reed.
     expect(player.resources.clay).toBe(0)
     expect(player.resources.reed).toBe(0)
 
     const stats = readCardResourceStats(player, CARD_ID)
     expect(stats).toBeDefined()
-    // Without this fix the bonus reduction was never written to `saved`.
     expect(stats!.saved).toEqual({ clay: 1 })
   })
 
   it('does NOT credit a different cost-type modifier even when its cardId appears in activeModifiers', () => {
-    // C122_Bricklayer registers TWO BonusModifiers (construct -2 clay,
-    // renovation -1 clay). When the player renovates we must only credit the
-    // renovation one (-1 clay). Without filtering by appliesTo, the bug would
-    // double-count and report saved.clay = 3.
     const session = setup()
     const resp = walkRenovate(session)
     expect(resp.ok).toBe(true)
     const stats = readCardResourceStats(resp.state.players[0]!, CARD_ID)
     expect(stats!.saved).toEqual({ clay: 1 })
-    // Explicit guard against the regression: must NOT include construct's 2 clay.
     expect(stats!.saved.clay).not.toBe(3)
   })
 })

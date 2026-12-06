@@ -1,4 +1,3 @@
-/** Presentation identity is outside rule values and raw Replay Frames. */
 export type HistoryRecordIdentity = {
   recordId: string
   operationGroupId: string

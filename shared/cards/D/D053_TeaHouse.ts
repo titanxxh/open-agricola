@@ -16,10 +16,8 @@ const anytimeListener: CardListenerRegistration = {
   replacesTurn: true,
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (isCardFlagged(context.player, CARD_ID)) return
-    // Only available when player has placed exactly 1 farmer this round
     const roundPlacements = getRoundPersonPlacementOrder(context.player).length
     if (roundPlacements !== 1) return
-    // Must still have workers available to place later
     if (workersAvailable(context.state, context.player) <= 0) return
     return {
       flow: {

@@ -15,7 +15,6 @@ const listener: CardListenerRegistration = {
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const id = context.space?.id
     if (id !== 'farmland' && id !== 'cultivation') return
-    // Only triggers for the first farmer placed in the round
     const actionContext = context.actionContext ?? (context.actionSpaceUse?.newPlacement
       ? { placedWorkerId: readActionSnapshotExtraData<string>(context.player, 'placedWorkerId') }
       : undefined)

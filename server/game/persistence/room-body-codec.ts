@@ -2,7 +2,6 @@ import { gunzipSync, gzipSync } from 'node:zlib'
 
 const encoding = 'gzip-base64-v1'
 
-/** Encode an already serialized small Room body; histories remain separate records. */
 export const encodeRoomBody = (
   json: string,
   queryFields?: { state: object; sessionCursor: object },
@@ -12,7 +11,6 @@ export const encodeRoomBody = (
   return Buffer.byteLength(envelope) < Buffer.byteLength(json) ? envelope : json
 }
 
-/** Raw JSON bodies remain readable alongside the internal compression envelope. */
 export const parseRoomBody = (json: string): unknown => {
   const body = JSON.parse(json) as unknown
   if (!body || typeof body !== 'object' || !Object.hasOwn(body, 'roomBodyEncoding')) return body

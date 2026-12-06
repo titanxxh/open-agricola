@@ -46,7 +46,6 @@ const computeArgsListener: CardListenerRegistration = {
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const majorSpace = context.state.actionSpaces.find((s) => s.id === 'major-improvement')
     if (!majorSpace) return
-    // Only add if the space is occupied (if empty, it's already available normally)
     if (!isSpaceOccupied(majorSpace)) return
     if (!majorSpace.canBeExecutedByPlayer(context.state, context.player, { actionHooks: context.actionHooks })) return
     const extraOptions: ActionChoiceOption[] = [

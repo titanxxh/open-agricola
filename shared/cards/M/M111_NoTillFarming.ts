@@ -32,7 +32,6 @@ const discardableTiles = (player: PlayerState): FarmTilePosition[] =>
     return tile ? [tile] : []
   })
 
-/** Takes 1 crop from each planted space and returns the harvest as a `gain`, as fields yield in the field phase. */
 const reapCropSpaces = (player: PlayerState) => {
   const next = []
   const harvested: Partial<Record<FieldCrop, number>> = {}

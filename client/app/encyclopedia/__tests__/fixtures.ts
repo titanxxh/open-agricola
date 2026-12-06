@@ -3,7 +3,6 @@ import type { ParentCardId } from '../../../../shared/parents/types'
 import type { CardEncyclopedia } from '../../../services/card-encyclopedia'
 import type { EncyclopediaItem } from '../encyclopedia-item'
 
-/** Keys follow the catalog's `${sourceKind}:${sourceId}` identity. */
 const keyed = (entry: Omit<EncyclopediaEntry, 'key'>): EncyclopediaEntry => ({ key: `${entry.sourceKind}:${entry.sourceId}`, ...entry })
 
 export const cardEntry = (cardId: string, displayNumber: string, overrides: Partial<EncyclopediaEntry> = {}): EncyclopediaEntry => ({
@@ -111,7 +110,6 @@ export const encyclopediaOf = (items: readonly EncyclopediaItem[]): CardEncyclop
 
 type ImageOutcome = 'load' | 'error'
 
-/** jsdom never fetches images; this decides each probe's outcome by URL substring. */
 export const stubImages = (outcomeFor: (url: string) => ImageOutcome) => {
   class FakeImage {
     onload: (() => void) | null = null

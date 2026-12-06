@@ -1,10 +1,5 @@
 import { restoreSessionState } from './state-recovery'
 import { isMoorBalanceRulesEnabled } from '../contract/game-variants'
-// Catalog-dependent state helpers (server-facing).
-//
-// For the client-safe slice (pure data, no catalog), see `./state-constants`.
-// This module re-exports everything from `./state-constants` so existing
-// server/test consumers can keep importing from `shared/logic/state`.
 
 import {
   createDefaultRoomTiles,
@@ -137,10 +132,6 @@ const dealFarmersOfTheMoorMinorHands = (
   )
 }
 
-/**
- * The Classic Decks a game deals from, or `undefined` for a revised game. Creation, fallback decks and legacy rebuilds
- * all follow the game's own edition, never the revised A–E default (ADR 0049).
- */
 const resolveClassicDeckIds = (source: Pick<InitialStateOptions, 'cardEdition' | 'classicDeckIds'>): string[] | undefined =>
   source.cardEdition === 'classic' ? normalizeClassicDeckIds(source.classicDeckIds) : undefined
 
@@ -178,11 +169,6 @@ const revisedDealPool = (
   }
 }
 
-/**
- * Deals from the revised pool by `deckIds`, or, when `classicDeckIds` is given, only from the eligible cards of those
- * Classic Decks (ADR 0049): no revised or community card joins a classic deal. Workshop cards join either pool, but a
- * classic deal throws `ClassicPoolInsufficientError` unless the eligible cards alone fill every hand.
- */
 export const dealHands = (
   playerCount: number,
   seed: GameSeed,
@@ -335,7 +321,6 @@ export const normalizeState = (raw: GameState, getActionDefinition?: ActionDefin
       actionSpaces.push(seasonSpace)
     }
   }
-  // Append PlayerActionCard dynamic spaces
   const playerActionSpaces = createPlayerActionSpaces(raw)
   for (const pas of playerActionSpaces) {
     const stored = spaceMap.get(pas.id)
@@ -349,14 +334,11 @@ export const normalizeState = (raw: GameState, getActionDefinition?: ActionDefin
     actionSpaces.push(pas)
   }
   actionSpaces.push(...restoreCardWorkerSpaces(raw.actionSpaces ?? []))
-  // Preserve other caller-added runtime spaces, including the test worker sink.
   const allBaseActionIds = new Set(createActionSpaces().map((space) => space.id))
   const knownIds = new Set(actionSpaces.map((s) => s.id))
   for (const stored of raw.actionSpaces ?? []) {
     if (knownIds.has(stored.id)) continue
     if (allBaseActionIds.has(stored.id) || seasonActionIds.includes(stored.id)) continue
-    // Same-Core history can recover caller-added definitions from its existing
-    // ActionRegistry. A new Core cannot execute unknown serialized space data.
     const definition = typeof stored.canBeExecutedByPlayer === 'function' && typeof stored.execute === 'function'
       ? stored : getActionDefinition?.(stored.id)
     if (!definition) continue
@@ -630,21 +612,17 @@ export const normalizeState = (raw: GameState, getActionDefinition?: ActionDefin
   return normalizedState
 }
 
-/** Undo snapshots copy core fields and share immutable history versions. */
 export const cloneStateWithHistory = (state: GameState, getActionDefinition?: ActionDefinitionLookup): GameState =>
   restoreSessionState(state, getActionDefinition)
 
 export const cloneState = (state: GameState): GameState => {
   const cloned = restoreSessionState(state, id => state.actionSpaces.find(space => space.id === id))
-  // Preview copies permit callers to mutate their own history records;
-  // recovery snapshots keep the immutable history-stream representation.
   cloned.log = JSON.parse(JSON.stringify(state.log)) as GameState['log']
   cloned.events = JSON.parse(JSON.stringify(state.events)) as GameState['events']
   cloned.publicEventArchive = JSON.parse(JSON.stringify(state.publicEventArchive)) as GameState['publicEventArchive']
   return cloned
 }
 
-/** Snake Opening is a multiplayer variant; one player uses the standard solo rules. */
 const isSnakeOpeningActive = (options: InitialStateOptions): boolean =>
   options.enableSnakeOpening === true && Math.floor(options.playerCount ?? 2) > 1
 
@@ -1015,7 +993,6 @@ export const createInitialState = (
     applySeasonPreparationAdjustments(initialState)
   }
   if (soloHandSelection && initialState.enableParentCards) {
-    // Freeze the private parent deal now, but expose/settle it only after hands.
     initialState.parentSelection = createParentSelectionState(players.map(player => player.id), parentSelectionSeed)
     if (options.draftParents === false) {
       for (const candidates of Object.values(initialState.parentSelection.candidates)) {

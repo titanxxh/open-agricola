@@ -62,7 +62,6 @@ describe('getInvalidAnimals hook', () => {
           animalCount: 3,
         } as AnimalZone,
       ],
-      // The reference-shape per-card validation: keep at most 1 meeple regardless of cap.
       getInvalidAnimals: (_player, _zone, meeples, _state) =>
         meeples.slice(1),
     })
@@ -114,9 +113,6 @@ describe('getInvalidAnimals hook', () => {
   })
 
   it('enforceAnimalCapacity preserves resources when no card-zone hook is registered', () => {
-    // Sanity: verify the existing path still runs without throwing when card
-    // zones are present but no getInvalidAnimals hook is set. Concrete per-
-    // card consumption of the hook is exercised by F-zone card tests.
     const reg = getActiveCardRegistry()
     if (!reg) throw new Error('no active registry')
 
@@ -130,7 +126,6 @@ describe('getInvalidAnimals hook', () => {
           cardId: TEST_CARD,
         } as AnimalZone,
       ],
-      // No getInvalidAnimals — fallback path.
     })
 
     const player = makePlayer({

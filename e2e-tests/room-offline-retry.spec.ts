@@ -159,7 +159,6 @@ test('origin HTTP errors and an API outage keep their normal results @webkit', a
 })
 
 test('a fresh browser HTTP cache can still serve the original room document @webkit', async ({ playwright, browserName }) => {
-  // WebKit needs a normal browser profile to reuse the HTTP cache across tabs.
   const context = await playwright[browserName].launchPersistentContext('', ownLaunchOptions(browserName))
   try {
     const page = await context.newPage()

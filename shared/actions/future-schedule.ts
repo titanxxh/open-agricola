@@ -8,7 +8,6 @@ export type FutureScheduleEntry = {
   actionContext?: Record<string, unknown>
 }
 
-/** Exact targets and prefixes keep their declared identity; never clamp to round 14. */
 export const normalizeFutureSchedule = (currentRound: number, request: FutureMeepleRequest): FutureScheduleEntry[] => {
   const entries: { round: number; resources?: FutureMeepleResourceMap; roomType?: FutureMeepleRoomType; actionContext?: Record<string, unknown> }[] = []
   if ('entries' in request) {
@@ -29,7 +28,6 @@ export const normalizeFutureSchedule = (currentRound: number, request: FutureMee
 
 export type FutureSchedulePreviewEntry = Extract<ChoiceEffectPreview, { kind: 'futureSchedule' }>['entries'][number]
 
-/** Rendering compression preserves order, quantity, optional actions and conditions. */
 export const groupFutureSchedulePreview = (entries: FutureSchedulePreviewEntry[]): FutureSchedulePreviewEntry[] => {
   const grouped: FutureSchedulePreviewEntry[] = []
   for (const entry of entries) {
@@ -44,7 +42,6 @@ export const groupFutureSchedulePreview = (entries: FutureSchedulePreviewEntry[]
   return grouped
 }
 
-/** Query the executable request without an Engine or presentation data on cards. */
 export const describeFutureSchedule = (currentRound: number, request: FutureMeepleRequest): ChoiceEffectPreview => ({
   kind: 'futureSchedule',
   entries: groupFutureSchedulePreview(normalizeFutureSchedule(currentRound, request).map(({ round, resources, roomType, actionContext }) => {

@@ -10,19 +10,12 @@ import { isEvidenceFragment, type ReplayHeaderRow, type ReplayStepRow } from './
 import { validateReplays } from './replay-validation-pool'
 
 export type StorageValidationOptions = {
-  /** Worker threads decoding Replay Steps; 1 keeps validation on the calling thread. */
   concurrency?: number
-  /**
-   * `decode` hash-checks every frame. `count` checks each replay's step chain
-   * structure and counts it without decoding; it is only for live data whose
-   * identical bytes an Owner-local Validation already decoded.
-   */
   replaySteps?: 'decode' | 'count'
 }
 
 type ReplayShape = { steps: number; segments: number; first: number | null; last: number | null; first_kind: string | null }
 
-/** The structural checks of validateReplay, from SQL aggregates instead of decoded frames. */
 async function countReplays(db: PostgresDatabase, headers: readonly ReplayHeaderRow[]) {
   let stepCount = 0, segmentCount = 0
   for (const header of headers) {
@@ -39,7 +32,6 @@ async function countReplays(db: PostgresDatabase, headers: readonly ReplayHeader
   return { stepCount, segmentCount }
 }
 
-/** Read-only target-build verification. It never reconstructs active state from Replay. */
 export async function validateStorage(db: PostgresDatabase, resources: ResourceStore, { concurrency = 1, replaySteps = 'decode' }: StorageValidationOptions = {}) {
   const replayResources = new ReplayResources(resources)
   const persistence = new PostgresRoomPersistence(db)
@@ -76,11 +68,8 @@ export async function validateStorage(db: PostgresDatabase, resources: ResourceS
       if (!await db.prepare("SELECT 1 FROM object_references WHERE owner_kind = 'replay' AND owner_id = ? AND object_key = ?").get(header.room_id, card.artUrl.slice(1))) throw new Error(`Missing Replay resource reference: ${header.room_id}`)
     }
   }
-  // Step decoding dominates validation time; metadata checks above stay serial.
   const { stepCount: replayStepCount, segmentCount: replaySegmentCount } = replaySteps === 'count' ? await countReplays(db, headers) : await validateReplays(headers,
     header => db.prepare('SELECT * FROM game_replay_steps WHERE room_id = ? ORDER BY step_no').all<ReplayStepRow>(header.room_id), concurrency)
-  // Validate every retained private object, including Viewer files that are not
-  // the HTML entrypoint and Workshop generation candidates not yet adopted.
   const objects = await db.prepare("SELECT DISTINCT o.object_key FROM stored_objects o JOIN object_references r USING(object_key) WHERE NOT o.blocked").all<{ object_key: string }>()
   for (const { object_key: key } of objects) if (!await resources.read(key)) throw new Error(`retained resource unavailable: ${key}`)
   return { roomCount: rooms.length, replayCount: headers.length, replayHeadCount, replayStepCount, replaySegmentCount, retainedObjectCount: objects.length,

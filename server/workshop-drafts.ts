@@ -462,8 +462,6 @@ export async function checkpointDraft(
       Date.now(),
       input.cardId,
     ))
-    // Editing the content of an approved card voids the approval (#628):
-    // the pinned snapshot no longer matches what the author intends to ship.
     if (current.reviewStatus === 'approved' && !keepSandboxPass) {
       ;(await db.prepare(`
         UPDATE workshop_cards
@@ -777,12 +775,6 @@ export async function restoreVersion(
   })())
 }
 
-/**
- * Enter (or refresh) review (PRD #634, #637): record that the card's review
- * PR is open and move the review axis to 'in_review'. Called by the
- * submit-review handler after the PR is created or its branch updated.
- * Re-submitting while already in_review is the "update the PR" path.
- */
 export async function enterReview(
   db: Database,
   input: {
@@ -790,12 +782,6 @@ export async function enterReview(
     authorId: string
     prUrl: string
     commitSha?: string
-    /**
-     * Revision the quality gate was checked against. The PR content is
-     * generated from that revision, so a concurrent checkpoint (e.g. a save
-     * from another tab while the GitHub requests run) must fail the
-     * transition instead of marking never-submitted content in_review.
-     */
     expectedRevision: number
   },
 ): Promise<Awaited<WorkshopWorkspace>> {
@@ -923,11 +909,6 @@ export async function invalidateReviewedCard(
   },
 ): Promise<Awaited<number>> {
   const now = Date.now()
-  // 'stale' rows are included so a later PR-status change (e.g. the close of
-  // an already-demoted retargeted PR) is still recorded on the binding.
-  // Without an explicit prStatus the recorded status is preserved: callers
-  // that lack a snapshot (fail-closed, approve-validation failures) must not
-  // overwrite a persisted 'closed'/'merged' fact with a default.
   return (await db.prepare(`
     UPDATE workshop_cards
     SET review_status = 'stale',
@@ -1051,8 +1032,6 @@ export async function publish(
     expectedUpdatedAt?: number
   },
 ): Promise<Awaited<{ workspace: WorkshopWorkspace; versionId: string }>> {
-  // Hold the card row through validation and publication. Commit a stale
-  // downgrade before reporting its error to preserve the fail-closed state.
   const outcome = await db.transaction(async () => {
   const current = (await loadWorkspace(db, input.cardId, input.authorId))
   if (current.revision !== input.baseRevision) {
@@ -1083,15 +1062,9 @@ export async function publish(
       current,
     )
   }
-  // Atomic snapshot rule (#629, #638): at the moment the card goes live the
-  // approving review's commit, the PR head and the platform-pinned commit
-  // must agree. Direct aggregate callers use the provider seam;
-  // the production HTTP route performs the asynchronous GitHub check first.
   const provider = getReviewDecisionProvider()
   if (provider) {
     const snapshot = provider.getSnapshot({ cardDbId: current.id, prUrl: row.github_pr_url })
-    // A transient lookup failure (rate limit, outage) is not evidence of a
-    // mismatch: fail retryably without touching the approval.
     if (snapshot.decision === 'unknown' || snapshot.headCommitSha === null) {
       throw new WorkshopDraftError(
         'not_ready',
@@ -1148,13 +1121,6 @@ export async function publish(
   return outcome
 }
 
-/**
- * Pin the current draft as an immutable version without touching the review
- * axis (#638). This is the author-side version source for the sandbox
- * confirmation flow: the sandbox loads exactly this version and
- * markSandboxPass later verifies the same content hash. (The old self-publish
- * used to play this role before the PR review gate.)
- */
 export async function pinCurrentDraftVersion(
   db: Database,
   input: {
@@ -1183,12 +1149,6 @@ export async function pinCurrentDraftVersion(
   })())
 }
 
-/**
- * Take a live card offline (PRD #634, #638). Explicit author action that does
- * NOT void the approval: an unchanged card can be re-published without
- * another review round. Running games keep their embedded snapshot; only new
- * rooms stop offering the card.
- */
 export async function unpublish(
   db: Database,
   input: {
@@ -1218,11 +1178,6 @@ export async function unpublish(
   })())
 }
 
-/**
- * Graduation (#642, PRD #634): the review PR merged into the main repository.
- * The card enters the read-only 'merged' terminal state; a live card keeps
- * its live flag so the approved snapshot serves through the release window.
- */
 export async function markCardMerged(
   db: Database,
   input: { prUrl: string },
@@ -1240,11 +1195,6 @@ export async function markCardMerged(
   `).run(now, now, input.prUrl)).changes
 }
 
-/**
- * Complete graduations whose merge event arrived before the approval binding
- * (#642): the merge fact is persisted as github_pr_status='merged'; once the
- * approval lands, the next reconciliation point graduates the card.
- */
 export async function reconcilePendingMerges(db: Database): Promise<Awaited<number>> {
   const rows = (await db.prepare(`
     SELECT github_pr_url FROM workshop_cards
@@ -1260,11 +1210,6 @@ export async function reconcilePendingMerges(db: Database): Promise<Awaited<numb
   return graduated
 }
 
-/**
- * Release-window takeover (#642): at startup, flag merged cards whose card_id
- * is now present in the built-in registry. From then on rooms use the
- * built-in definition and the workshop snapshot retires (isLoadableLive).
- */
 export async function markBuiltInMergedCards(
   db: Database,
   builtInCardIds: readonly string[],
@@ -1278,9 +1223,6 @@ export async function markBuiltInMergedCards(
   const now = Date.now()
   for (const row of rows) {
     const inRegistry = builtInCardIds.includes(row.card_id)
-    // Reconcile in BOTH directions: a rollback deployment whose registry
-    // does not contain the card must fall back to the workshop snapshot,
-    // otherwise the card would vanish for the whole rollback window.
     const next = inRegistry ? 1 : 0
     if (row.built_in === next) continue
     ;(await db.prepare(`
@@ -1292,13 +1234,6 @@ export async function markBuiltInMergedCards(
   return { flagged, unflagged }
 }
 
-/**
- * Admin kill switch (#641, PRD #634): force a card offline and void its
- * approval regardless of author consent. Unlike the author's unpublish this
- * downgrades approved -> stale (re-publishing requires another review round).
- * Safe no-op for cards that are neither live nor approved; merged cards only
- * lose the live flag (their review axis belongs to the main repository).
- */
 export async function adminTakedownCard(
   db: Database,
   cardDbId: string,
@@ -1308,10 +1243,6 @@ export async function adminTakedownCard(
       'SELECT review_status FROM workshop_cards WHERE id = ? FOR UPDATE',
     ).get(cardDbId)) as { review_status: string } | undefined
     if (!row) throw new WorkshopDraftError('not_found', 'Card not found')
-    // Atomic with the card invalidation: delete every persisted room row
-    // that embeds the card (exact JSON element match — LIKE would treat _
-    // in nanoid ids as a wildcard). A crash can then never leave the card
-    // taken down but a restorable snapshot alive, or vice versa.
     const persistedRows = (await db.prepare(`
       SELECT id FROM rooms
       WHERE EXISTS (
@@ -1338,9 +1269,6 @@ export async function adminTakedownCard(
         WHERE id = ?
       `).run(Date.now(), cardDbId))
     } else {
-      // Also sever any surviving review binding: reconcileReviewSnapshot
-      // accepts stale rows, so a stale GitHub approval snapshot could
-      // otherwise re-approve the card without a fresh review round.
       ;(await db.prepare(`
         UPDATE workshop_cards
         SET live = 0,

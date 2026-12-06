@@ -8,7 +8,6 @@ import {
 
 const searchBox = (page: Page) => page.getByRole('searchbox', { name: 'Search cards' })
 
-/** Desktop edits the sidebar in place; phones edit in the filter panel and confirm with the result count. */
 async function filterBy(page: Page, layout: Layout, name: string) {
   if (!layout.phone) {
     await filterOption(filterSidebar(page), name).check()

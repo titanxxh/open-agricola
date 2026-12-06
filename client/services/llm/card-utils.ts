@@ -1,13 +1,7 @@
 import { t as translateMessage } from '../../../shared/i18n'
-// client/services/llm/card-utils.ts
-// Browser-owned card translation and art-prompt helpers.
 import type { ChatMessage, LlmConfig } from './types'
 import { streamChat } from './stream-chat'
 
-/**
- * Translate card content (name, desc, prerequisite) to a target language.
- * Uses the player's existing LLM config — calls the LLM directly from the browser.
- */
 export async function translateCardContent(
   content: { name: string; desc: string[]; prerequisite?: string },
   targetLang: string,
@@ -33,7 +27,6 @@ Important:
     full += chunk
   }
 
-  // Strip markdown code fences if present
   const cleaned = full.trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim()
   let parsed: { name: string; desc: string[]; prerequisite?: string }
   try {
@@ -48,12 +41,6 @@ Important:
   }
 }
 
-// ── Image generation ──────────────────────────────────────────────────────────
-
-/**
- * Build art generation prompt based on card type and locale.
- * The client applies the card-shaped crop and trim after generation.
- */
 export function buildCardArtPrompt(
   subject: string,
   cardType: 'minor' | 'occupation',
@@ -62,6 +49,5 @@ export function buildCardArtPrompt(
   if (cardType === 'occupation') {
     return translateMessage(locale, "ui.copy.services_llm_card_utils.a_2d_illustration_for_an_agricola_board_a882ee", { value0: subject })
   }
-  // Minor improvement
   return translateMessage(locale, "ui.copy.services_llm_card_utils.a_2d_illustration_for_an_agricola_board_65e0db", { value0: subject })
 }

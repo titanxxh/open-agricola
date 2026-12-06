@@ -104,7 +104,6 @@ test('OAuth login and registration navigate from an insecure HTTP LAN origin', a
   }
 })
 
-// Persistent WebKit contexts enforce ITP; a default temporary context permits the cookie that #1406 loses.
 for (const provider of ['github', 'google'] as const) {
   for (const mode of ['cross-site-itp', 'cross-site-allow', 'same-site-itp', 'cross-site-chromium'] as const) {
     test(`${provider} registration: ${mode}`, async ({ playwright }, testInfo) => {
@@ -131,7 +130,6 @@ for (const provider of ['github', 'google'] as const) {
       const serverErrors: string[] = []
       const browserErrors: string[] = []
 
-      // Only the external provider is substituted. Site UI, handlers, database and cookie policy are real.
       globalThis.fetch = async (input, init) => {
         const url = String(input)
         if (url === 'https://github.com/login/oauth/access_token' || url === 'https://oauth2.googleapis.com/token') {
@@ -209,7 +207,6 @@ for (const provider of ['github', 'google'] as const) {
               return
             }
             if (url.pathname === '/api/auth/registration-policy') {
-              // A slow response exposes navigation that cancels the previous page's policy fetch.
               await new Promise(resolve => setTimeout(resolve, 500))
               handleRegistrationPolicy(req, res)
               return
@@ -222,7 +219,6 @@ for (const provider of ['github', 'google'] as const) {
             }
             res.setHeader('Content-Type', 'application/json')
             if (mode === 'same-site-itp' && ['/api/rooms', '/api/lobby/my-rooms'].includes(url.pathname)) {
-              // Expose navigation that interrupts a lobby response after its headers arrive.
               res.setHeader('Cache-Control', 'no-store')
               res.write('{"ok":true,')
               await new Promise(resolve => setTimeout(resolve, 500))
@@ -358,7 +354,6 @@ for (const provider of ['github', 'google'] as const) {
         expect(identity).not.toBeNull()
         expect(await getOnboardingTicket(ticket)).toBeNull()
         if (!supportsSession) {
-          // WPE's libsoup port cannot exercise Safari's CHIPS session support. Registration remains a real ITP regression.
           expect(process.platform).toBe('linux')
           testInfo.annotations.push({ type: 'limitation', description: 'Linux WPE lacks CHIPS: account creation is verified; iPhone session acceptance remains a device check.' })
           await expect(page.getByRole('button', { name: 'Sign In', exact: true })).toBeVisible()

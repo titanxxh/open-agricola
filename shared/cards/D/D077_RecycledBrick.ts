@@ -6,17 +6,6 @@ import type { GameState, PlayerState } from '../../contract/types'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'D077_RecycledBrick'
-/**
- * D77 Recycled Brick (MinorImprovement, D, 77)
- * Each time any player renovates to stone, card owner gets 1 clay
- * per newly renovated room.
- *
- * Rule: onPlayerAfterRenovate — checks if the player renovated to stone,
- * then gives 1 clay per room to the card owner.
- *
- * scope 'any' — fires when any player renovates.
- * Cost: 1 food, prerequisite: 3 occupations.
- */
 
 const findOwner = (state: GameState): PlayerState | undefined =>
   state.players?.find((p) => p.minorPlayed.includes(CARD_ID))
@@ -31,11 +20,9 @@ const listener: CardListenerRegistration = {
     const owner = findOwner(context.state)
     if (!owner) return
 
-    // Check if the renovating player just renovated to stone
     const renovatingPlayer = context.triggerPlayer ?? context.player
     if (renovatingPlayer.houseType !== 'stone') return
 
-    // Give 1 clay per room to the card owner
     const rooms = renovatingPlayer.rooms
     if (rooms <= 0) return
 

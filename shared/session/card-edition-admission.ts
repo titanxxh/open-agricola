@@ -3,7 +3,6 @@ import { normalizeClassicDeckIds } from '../cards/classic-catalog'
 import { ClassicPoolInsufficientError, getClassicDealShortfall } from './classic-deal-pool'
 import type { InitialStateOptions } from './state-constants'
 
-/** The edition part of a creation request; revised leaves both fields out, as in game state. */
 export type CardEditionChoice =
   | { cardEdition?: never; classicDeckIds?: never }
   | { cardEdition: 'classic'; classicDeckIds: string[] }
@@ -22,11 +21,6 @@ export class ClassicAdmissionError extends Error {
   }
 }
 
-/**
- * Reads `cardEdition` and `classicDeckIds` from a raw creation payload. A missing edition or `'revised'` is revised;
- * a classic choice gets its Classic Decks normalized (trimmed, uppercased, filtered, default when none is left). Any
- * other edition value is an invalid request.
- */
 export const parseCardEditionChoice = (raw: Record<string, unknown>): CardEditionChoice => {
   if (raw.cardEdition === undefined || raw.cardEdition === null || raw.cardEdition === 'revised') return {}
   if (raw.cardEdition !== 'classic') throw new Error(`invalid cardEdition: ${String(raw.cardEdition)}`)
@@ -41,7 +35,6 @@ const EXCLUSIVE_OPTIONS: ReadonlyArray<readonly [(options: InitialStateOptions) 
   [options => Math.floor(options.playerCount ?? 2) <= 1, 'a solo game'],
 ]
 
-/** Checks the switch and incompatible options for new games and saved Workshop setups. */
 export const classicSetupRejection = (
   options: InitialStateOptions,
   classicEditionEnabled: boolean,
@@ -57,10 +50,6 @@ export const classicSetupRejection = (
   return null
 }
 
-/**
- * Creation checks the Classic Deck pool for all seats in addition to the setup.
- * Existing games load, resume and replay independently of this check.
- */
 export const classicAdmissionRejection = (
   options: InitialStateOptions,
   classicEditionEnabled: boolean = CLASSIC_EDITION_ENABLED,

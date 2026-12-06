@@ -5,13 +5,6 @@ import { payLeaf, gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C167_CattleBuyer'
-/**
- * C167 Cattle Buyer:
- * Each time another player uses the Fencing action space,
- * you can buy 1 sheep (1 food), 1 pig (2 food), or 1 cattle (2 food).
- * XOR optional choice.
- * Players 4+.
- */
 const listener: CardListenerRegistration = {
   id: 'C167-cattle-buyer-opponent-fencing',
   cardIds: [CARD_ID],

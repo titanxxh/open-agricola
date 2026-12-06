@@ -100,25 +100,15 @@ describe('C052_HuntsmansHat', () => {
   beforeEach(async () => {
     vi.resetModules()
     cardApi = await import('../card-listeners')
-    // After vi.resetModules(), the freshly-imported `card-listeners` reads
-    // from a freshly-imported `active-registry`. Publish + register via the
-    // same fresh instance so reads line up.
     const registryMod = await import('../registry')
     const activeMod = await import('../active-registry')
     activeMod.setActiveCardRegistry(new registryMod.CardRegistry())
-    // Post PR-2 _impl migration: card files no longer self-register at import
-    // time. Pull the `_impl` export and push its listeners into the active
-    // registry so `getRegisteredCardListeners()` returns them.
     const mod = await import('../C/C052_HuntsmansHat')
     const impl = mod.C052_HuntsmansHat_impl
     for (const listener of impl?.listeners ?? []) {
       activeMod.requireActiveCardRegistry('C052_HuntsmansHat').registerListener(listener)
     }
   })
-
-  // The reference C52 listens to **any** Gain event with `fromActionSpace`. We mirror
-  // that with a `phase: 'immediatelyAfter'` listener on { gain | collect | receive } and
-  // gate on action-space resource.moved boar events.
 
   it('adds food equal to boar gained from pig-market collect', () => {
     const listener = cardApi.getRegisteredCardListeners().find(

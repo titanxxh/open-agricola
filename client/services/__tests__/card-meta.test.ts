@@ -68,7 +68,6 @@ describe('card-meta service', () => {
     expect(map.Major_Fireplace1?.isCookery).toBe(true)
     expect(fetchSpy).toHaveBeenCalledTimes(1)
 
-    // second call reuses cache
     const map2 = await loadCardsManifest()
     expect(map2).toBe(map)
     expect(fetchSpy).toHaveBeenCalledTimes(1)

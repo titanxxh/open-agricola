@@ -21,8 +21,6 @@ const CARD_ID = 'E060_WorkingGloves'
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 
-// Public cost previews cover fees not offered by an ordinary Lessons action;
-// committed payment and action admission are covered by Session tests below.
 describe('E060 Working Gloves cost candidates', () => {
   const setup = (food = 4) => {
     const session = createWorkSession({ configure(state) {
@@ -71,7 +69,6 @@ describe('E060 Working Gloves cost candidates', () => {
     const owner = state.players[0]!
     owner.minorPlayed.push('A028_ForestSchool')
     Object.assign(owner.resources, { wood: 2, clay: 1 })
-    // Reload derives the other card's ordinary occupation payment modifier.
     session.loadState(state)
     const live = session.getState().state
     const resolved = session.withCtx(() => PaymentSolver.resolveCardPreviewCostDetailedByProvider(live, live.players[0]!, 'occupation', 'A116_WoodCutter', () => ({ food: 4 }), undefined, session.actionHooks))

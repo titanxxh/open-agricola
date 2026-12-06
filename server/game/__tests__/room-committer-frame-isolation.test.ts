@@ -109,7 +109,6 @@ describe('RoomCommitter Frame isolation', () => {
       expect((await committer.commit(room, response, actionIntent, 0)))
         .toEqual({ kind: 'blocked', error: 'disk unavailable' })
 
-      // The live state can change independently; captured histories are never mutated.
       room.session.updatePlayerName(0, 'After')
       room.session.state.players[0]!.resources.food = 9
       prependDerivedLogEntries(room.session.state, [{

@@ -6,9 +6,6 @@ type WriteTotals = Record<WriteKind, number> & { calls: number }
 const [input, output] = process.argv.slice(2)
 if (!input || !output) throw new Error('usage: room-write-trace.ts <strace.log> <report.json>')
 
-// Count completed bytes only within the frozen harness workload markers.
-// strace -f may split a syscall around another thread's output; retain its
-// original workload and file kind until that thread resumes the same syscall.
 const totals: Record<string, WriteTotals> = {}
 const pending = new Map<string, { workload: string; kind: WriteKind }>()
 const completed = new Set<string>()

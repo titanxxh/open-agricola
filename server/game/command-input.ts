@@ -15,7 +15,6 @@ export function nextInputWindow(previous: RoomInputWindow | null | undefined, st
   return { id: randomUUID(), kind, source }
 }
 
-/** Call only AFTER looking up a previously completed command receipt. */
 export function assertCommandInput(type: string, input: Partial<CommandInput>, version: number, window: RoomInputWindow | null | undefined): void {
   if (['proposeGameEnd', 'respondGameEnd', 'withdrawGameEnd'].includes(type)) return
   const simultaneous = type === 'draftSubmit' ? 'draft' : type === 'parentSubmit' ? 'parent' : type === 'soloHandSubmit' ? 'solo-hand' : null

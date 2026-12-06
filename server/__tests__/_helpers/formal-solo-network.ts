@@ -84,7 +84,6 @@ export class SoloNetworkPeer {
   }
 }
 
-/** Keep this owner alive across service rebuilds; close only after recovery assertions. */
 export async function createFormalSoloRecording(db: PostgresDatabase) {
   const storage = testStorageEnvironment()
   const prefix = `test/solo-matrix-${randomUUID()}/`
@@ -106,7 +105,6 @@ export async function createFormalSoloRecording(db: PostgresDatabase) {
   }
 }
 
-/** A real backend process with one private PG schema and one private S3 prefix. */
 export async function startFormalSoloBackend(db: PostgresDatabase) {
   const schema = await db.prepare('SELECT current_schema() AS name').get<{ name: string }>()
   if (!schema?.name.startsWith('test_')) throw new Error('Formal acceptance requires a private test schema')

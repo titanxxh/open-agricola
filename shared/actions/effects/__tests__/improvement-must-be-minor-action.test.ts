@@ -103,7 +103,6 @@ describe('playMinorImprovement — mustBePlayedViaMinorAction', () => {
     const state = createState()
     const player = createPlayer()
 
-    // Call with default context — guard should pass, may fail later for unrelated reasons
     const result = playMinorImprovement(
       state,
       player,
@@ -113,7 +112,6 @@ describe('playMinorImprovement — mustBePlayedViaMinorAction', () => {
       'minorAction',
     )
 
-    // The guard-specific rejection must NOT be returned
     const isGuardRejection =
       result.type === 'fail' &&
       result.errorKey === 'log.minorImprovementRequiresMinorAction'

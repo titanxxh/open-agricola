@@ -18,7 +18,6 @@ function pullRequest(value: unknown): boolean {
     && (value.merged === undefined || typeof value.merged === 'boolean')
 }
 
-/** Validate fields consumed by each operation before returning untrusted JSON to its caller. */
 export const githubResponseShapes = {
   installation_token: (value: unknown) => object(value) && text(value.token)
     && text(value.expires_at) && Number.isFinite(Date.parse(value.expires_at)),

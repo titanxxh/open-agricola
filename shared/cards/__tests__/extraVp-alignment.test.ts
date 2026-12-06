@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getMinorImprovementCard, getOccupationCard } from '../catalog'
 
-// Reference: the reference $this->extraVp = true
-// Locked in by 2026-05-12 auto-fix run.
 const cases: Array<{ id: string; kind: 'minor' | 'occupation' }> = [
   { id: 'B100_Clutterer', kind: 'occupation' },
   { id: 'B101_FurnitureCarpenter', kind: 'occupation' },

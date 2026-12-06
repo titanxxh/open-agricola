@@ -12,16 +12,6 @@ import { getRegisteredMinorImprovement } from '../registry-display'
 const CARD_ID = 'C053_GypsysCrock'
 const COUNTER_KEY = 'cookedCount'
 
-/**
- * The reference `checkPairIsCooked`: only `Exchange.isCookingSource($source)` exchanges
- * (Fireplace1/2, Cooking Hearth 1/2, Oriental Fireplace, Earth Oven) where
- * the `to` side includes FOOD count toward "cooked goods this batch". Pairs
- * (≥2) trigger `floor(count / 2)` bonus food.
- *
- * We listen on the `trade-applied` synthetic event instead of diffing
- * before/after exchange totals, so non-cooking exchanges (e.g. anytime stone
- * → veg sales, B27 Toolbox) no longer count.
- */
 const isCookingSource = (sourceId: string | null | undefined): boolean => {
   if (!sourceId) return false
   const major = getMajorCard(sourceId)
@@ -53,11 +43,6 @@ const tradeAppliedListener: CardListenerRegistration = {
   },
 }
 
-/**
- * After the exchange action finishes, flush the accumulated counter into
- * `floor(count / 2)` bonus food. Single batch = single exchange invocation,
- * so we drain at the after-exchange phase and reset.
- */
 const afterExchangeListener: CardListenerRegistration = {
   id: 'C53-gypsys-crock-after-exchange',
   cardIds: [CARD_ID],

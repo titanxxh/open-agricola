@@ -20,8 +20,6 @@ const pasture = (player: PlayerState, animal: 'sheep' | 'boar') => {
     .map(edge => ({ edge, type: 'fence', source: { kind: 'own', ownerPlayerId: player.id } }))
 }
 
-// Fresh two-player work games fix both hands before loading. No played cards,
-// cardStates or occupied spaces are needed for spring; A165 is already played.
 const setup = (source: 'spring' | 'card') => {
   const session = createWorkSession({ seed: 1379, options: { enableThroughTheSeasons: source === 'spring' }, configure: state => {
     state.players.forEach(player => {

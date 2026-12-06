@@ -6,7 +6,6 @@ export type { ActionFrameBand } from './actionFrameRows'
 const FRAME = { width: 628, height: 769 }
 const FACE_HEIGHT = (FRAME.width * 374) / 235
 
-/** An image cut like the official frame (the frame itself, or a mask drawn on its pixels) stacked in the bands. */
 export function ActionFrameBands({ href, bands }: { href: string; bands: readonly ActionFrameBand[] }) {
   return bands.map(([top, bottom, y, end], i) => {
     const overlap = i < bands.length - 1 ? 1 : 0
@@ -20,10 +19,6 @@ export function ActionFrameBands({ href, bands }: { href: string; bands: readonl
   })
 }
 
-/**
- * The official action frame re-stacked in horizontal bands on the face. Each band runs one pixel under the next
- * to keep the joins free of anti-aliasing gaps. Children draw over it in frame pixels.
- */
 export function ActionFrame({ src, bands, className, children }: {
   src: string
   bands: readonly ActionFrameBand[]

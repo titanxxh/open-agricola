@@ -53,7 +53,6 @@ const zoneAnimalCounts = (zone: InteractionAnimalReorgZone) => {
   return counts
 }
 
-/** The server marks a zone that may mix species with `allowedAnimalType: null`. */
 const zoneAllowsMixedAnimals = (zone: InteractionAnimalReorgZone) =>
   zone.allowedAnimalType === null
 
@@ -257,7 +256,6 @@ export const useAnimalReorgDraftPresentation = ({
         return { ...prev, zones, confirmDiscard: false }
       }
 
-      // A stored mix is removed per species even after the zone lost its permission to mix.
       const storedCounts = zoneAnimalCounts(current)
       if (zoneAllowsMixedAnimals(current) || occupiedSpeciesCount(storedCounts) > 1) {
         if (storedCounts[animalType] <= 0) return prev

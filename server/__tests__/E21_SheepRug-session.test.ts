@@ -26,8 +26,6 @@ const setup = (withSheepRug: boolean) => {
   setActiveWorkerCount(player, 2)
   player.rooms = 3
   player.roomTiles = [{ row: 1, col: 0 }, { row: 2, col: 0 }, { row: 1, col: 1 }]
-  // Fix irrelevant hands so Family Growth finishes its optional improvement
-  // without introducing a purchase choice from the random opening deal.
   player.minorHand = ['__test_placeholder__']
   player.occupationHand = ['__test_placeholder__']
   state.players[1]!.minorHand = ['__test_placeholder__']
@@ -72,9 +70,6 @@ describe('E021_SheepRug session', () => {
     expect(workersAvailable(resp.state, resp.state.players[0]!)).toBe(1)
     expect(resp.state.actionSpaces.find((space) => space.id === 'wish-children')?.takenBy.some((t) => t.playerId === resp.state.players[1]!.id)).toBe(true)
 
-    // With placeholder hands the optional minor-improvement node has no
-    // buyable target and resolves silently, so the engine lands directly
-    // on the confirm-next-player wait.
     if (resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'choice') {
       const skipOption = resp.interaction.request.options?.find((option) => option.value === '__skip__')
       expect(skipOption).toBeDefined()

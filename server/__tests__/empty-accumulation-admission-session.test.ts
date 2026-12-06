@@ -8,15 +8,6 @@ import type { GameState, Resource } from '../../shared/contract/types'
 import { markAllWorkersUsed } from '../../shared/domain/player'
 import { rehydrateState, serializeState } from '../../shared/session/serialization'
 
-/**
- * Issue 1201: new seed-42 work games use fixed hands, round 10, two workers at
- * home and zero goods except 20 food. Card cases own exactly the named card;
- * animal cases have one empty pasture. All spaces start unoccupied. Tests use
- * Session queries and commands to check atomic rejection, real collection,
- * bonus scheduling, replacement choices, and placement/movement validation.
- * D138/A137 use their printed three-player minimum; Riverbank Forest uses five.
- * The synthetic listener tests the shared replacement contract, not a card rule.
- */
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 

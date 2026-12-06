@@ -9,30 +9,6 @@ import { getCardListenerSource } from '../card-listener-source'
 import { setActionHookInvocationInterceptor, type ActionHookContext, type ActionHookResult } from '../../actions/hooks'
 import type { EventQuery } from '../../events/query'
 
-/**
- * Test-only listener purity guard.
- *
- * Installed through Vitest setup files, it wraps every card-listener
- * invocation that flows through `executeCardListener` /
- * `invokeCardCostCandidateTransform`, and `guardCardImplListeners` rewrites the
- * registered `handler` / `deriveCardCostCandidate` functions of every loaded
- * Card Impl in place so direct `registration.handler(ctx)` calls in focused
- * tests are guarded as well. The authoritative inputs listed in
- * `GUARDED_CONTEXT_KEYS` are handed to the listener as deep read-only proxies
- * (including values reached through property descriptors), and `eventQuery`
- * results are wrapped the same way: any write (assignment, delete,
- * defineProperty, array mutation, freeze) made directly, through an alias, or
- * inside a helper throws a `ListenerPurityViolationError` naming the card,
- * listener, phase and path.
- *
- * Boundaries: only executed listener branches are protected; the proxies exist
- * only for the duration of one invocation, so the flow a listener returns may
- * still mutate state later when its action leaves execute. Fresh local objects
- * created inside the listener are never wrapped and may be mutated freely.
- * Reference identity against objects captured outside the listener does not
- * hold for guarded inputs; use `resolveAuthoritative` in tests that need it.
- */
-
 export const GUARDED_CONTEXT_KEYS = [
   'state',
   'player',
@@ -116,7 +92,6 @@ const isObject = (value: unknown): value is object => typeof value === 'object' 
 
 export const isGuardedProxy = (value: unknown): boolean => isObject(value) && proxyTargets.has(value)
 
-/** Returns the authoritative object behind a guarded proxy, or the value itself. */
 export const resolveAuthoritative = <T>(value: T): T =>
   isObject(value) ? ((proxyTargets.get(value) as T | undefined) ?? value) : value
 
@@ -209,7 +184,6 @@ const assertNoAuthoritativeReferences = (
 
 type Wrapper = ReturnType<typeof createReadonlyWrapper>
 
-/** Returns an EventQuery whose results (and predicate arguments) are guarded proxies of the frame events. */
 const guardEventQuery = (query: EventQuery, wrap: Wrapper, path: string): EventQuery => {
   const guardPredicate = <E>(predicate: ((event: E) => boolean) | undefined, method: string) =>
     predicate ? (event: E) => predicate(wrap(event, `${path}.${method}()`)) : undefined
@@ -222,8 +196,6 @@ const guardEventQuery = (query: EventQuery, wrap: Wrapper, path: string): EventQ
 }
 
 export const listenerPurityInterceptor: CardListenerInvocationInterceptor = (invocation, invoke) => {
-  // Already guarded by an enclosing invocation (nested executeCardListener, or a
-  // handler rewritten in place and then dispatched through executeCardListener).
   if (isGuardedProxy(invocation.context.state)) return invoke(invocation.context)
   const identity = describeInvocation(invocation)
   const wrap = createReadonlyWrapper(identity)
@@ -244,7 +216,6 @@ export const listenerPurityInterceptor: CardListenerInvocationInterceptor = (inv
   return result
 }
 
-/** Installs the guard on every card-listener invocation; returns an uninstall function. */
 export const installListenerPurityGuard = (): (() => void) => {
   setCardListenerInvocationInterceptor(listenerPurityInterceptor)
   setActionHookInvocationInterceptor((registration, context, invoke) => {
@@ -261,11 +232,6 @@ export const installListenerPurityGuard = (): (() => void) => {
   }
 }
 
-/**
- * Invokes a listener handler directly under the purity guard, for focused
- * listener tests that build their own `CardListenerContext` instead of going
- * through `executeCardListener`.
- */
 export const invokeListenerHandlerUnderGuard = (
   registration: CardListenerRegistration,
   context: CardListenerContext,
@@ -275,7 +241,6 @@ export const invokeListenerHandlerUnderGuard = (
   return listenerPurityInterceptor({ kind: 'handler', registration, context }, (guardedContext) => handler(guardedContext))
 }
 
-/** Returns a view of `registration` whose `handler` always runs under the purity guard. */
 export const guardedListener = (registration: CardListenerRegistration): CardListenerRegistration =>
   registration.handler
     ? { ...registration, handler: (context) => invokeListenerHandlerUnderGuard(registration, context) }
@@ -286,11 +251,6 @@ const guardedInPlace = new WeakSet<CardListenerRegistration>()
 export const isListenerGuardedInPlace = (registration: CardListenerRegistration): boolean =>
   guardedInPlace.has(registration)
 
-/**
- * Rewrites `handler` and `deriveCardCostCandidate` on the registration itself so
- * that direct calls such as `impl.listeners[0].handler(ctx)` in focused tests run
- * under the guard without routing through `executeCardListener`.
- */
 export const guardListenerRegistrationInPlace = (registration: CardListenerRegistration): void => {
   if (guardedInPlace.has(registration)) return
   guardedInPlace.add(registration)
@@ -309,7 +269,6 @@ export const guardListenerRegistrationInPlace = (registration: CardListenerRegis
   }
 }
 
-/** Guards every listener of every loaded Card Impl in place (used by the register-all test setup). */
 export const guardCardImplListeners = (
   impls: Record<string, { listeners?: readonly CardListenerRegistration[] }>,
 ): number => {

@@ -36,7 +36,7 @@ describe('E005_NightLoot', () => {
     expect(flow).toBeDefined()
     expect(flow.type).toBe('xor')
     expect(flow.optional).toBeFalsy()
-    expect(flow.children.length).toBe(3) // C(3,2) = 3
+    expect(flow.children.length).toBe(3)
     for (const seq of flow.children) {
       expect(seq.type).toBe('seq')
       expect(seq.children.length).toBe(2)
@@ -101,7 +101,7 @@ describe('E005_NightLoot', () => {
     }
     const flow = E005_NightLoot_impl.effect.onBuy(state, { id: 'p1' } as any)
     expect(flow?.type).toBe('xor')
-    expect(flow!.children.length).toBe(2) // (forest,wood)×(reed-bank,reed) + (forest-extra,wood)×(reed-bank,reed)
+    expect(flow!.children.length).toBe(2)
     const spaceIds = flow!.children.flatMap((seq: any) => seq.children.map((l: any) => l.actionContext.spaceId))
     expect(spaceIds).toContain('forest')
     expect(spaceIds).toContain('forest-extra')

@@ -15,7 +15,6 @@ export type OrdinaryCardSource = CardDefinition & { kind: 'minor' | 'occupation'
 export type MajorCardSource = MajorCardDisplay & { kind: 'major' }
 export type MoorSpecialActionCardSource = (typeof moorSpecialActionCardDefinitions)[number]
 
-/** Production definitions only; nothing here runs a Card Impl. */
 export type EncyclopediaSources = {
   readonly ordinaryCards: readonly OrdinaryCardSource[]
   readonly classicCards: readonly OrdinaryCardSource[]

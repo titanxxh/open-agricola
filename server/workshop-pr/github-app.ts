@@ -11,14 +11,12 @@ export type WorkshopAppOptions = {
   now?: () => number
 }
 
-/** One installed Workshop identity; never share a write token with a read caller. */
 export class WorkshopGitHubApp {
   private readonly tokens = new Map<'read' | 'write', { token: string; expiresAt: number }>()
   readonly options: WorkshopAppOptions
   constructor(options: WorkshopAppOptions) { this.options = options }
 
   static fromEnv(fetchImpl: typeof fetch = fetch): WorkshopGitHubApp | null {
-    // Keep the installed Review App's credential names: the same App gains submission permissions.
     const options = {
       appId: process.env.WORKSHOP_REVIEW_GITHUB_APP_ID?.trim() ?? '',
       privateKey: process.env.WORKSHOP_REVIEW_GITHUB_PRIVATE_KEY?.replaceAll('\\n', '\n').trim() ?? '',

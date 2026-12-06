@@ -23,10 +23,6 @@ export const scoringOfferFlow = (cardId: string, offer: ScoringOffer): ActionFlo
     params: { kind: 'record-scoring-reserve-bonus', reserved: offer.resources, score: offer.score, cardType: offer.cardType } }
 }
 
-/**
- * An end-game scoring offer choice: the `emit-choice` prompt and the matching
- * `resolveChoice`, both built from the same `offersOf(player)`.
- */
 export const scoringOfferChoice = (cardId: string, offersOf: (player: PlayerState) => ScoringOffer[]) => {
   const offers = (player: PlayerState) => {
     const candidates = offersOf(player)

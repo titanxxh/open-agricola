@@ -59,7 +59,6 @@ afterEach(() => broken.clear())
 
 const settleImages = () => act(async () => { await Promise.resolve() })
 
-/** Image probes are cached for the page's lifetime; faces whose art every entry shares need a fresh page to fail. */
 const faceOnFreshPage = async () => {
   vi.resetModules()
   await import('../../../../tests/setup-language-packs')

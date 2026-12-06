@@ -7,8 +7,6 @@ import { withActiveRegistry } from '../../cards/active-registry'
 import { createInitialState } from '../../session/state-bootstrap'
 
 describe('replacement flow admission', () => {
-  // Confirmed public flow seam: a consumed replacement producer changes the
-  // admission opportunity; the same action and params do not imply a loop.
   it.each([true, false])('admits the same-action replacement only when its room check is bypassed: %s', (skipRoomCheck) => {
     const state = createInitialState(42, { playerCount: 2 })
     const player = state.players[0]!

@@ -2,8 +2,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { GameSession } from '../game/authoritative-session'
 import { createWorkSession } from './_helpers/session-fixtures'
 
-// Classic cards stay outside the deal catalog, so dev draw/play is the only way a game reaches them.
-// Their kind must come from the classic source, not from the revised A–E ID pattern.
 const SHEPHERD = 'CE203_Shepherd'
 const SLAUGHTERHOUSE = 'CI097_Slaughterhouse'
 const PLACEHOLDER = '__test_placeholder__'

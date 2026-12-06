@@ -5,9 +5,6 @@ import { CANDIDATE_WORKFLOW, stableConfiguration } from './candidate-format.ts'
 import { candidateExecution, executeCandidate } from './candidate-isolation.ts'
 import { chromiumLaneEnvironment, fastWorkerEnvironment, FULL_TASK_IDS, fullSha, selectedTasks, taskCommands, verificationConfiguration, verificationTask } from './verification-tasks.ts'
 
-// Execution of a stable candidate: the fixed checkout, its task commands, the trusted producer that runs them, and the
-// dispatch that asks the formal workflow for a run.
-
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 const object = (value: unknown): Record<string, unknown> => {
@@ -61,7 +58,6 @@ export function runCandidateTask(cwd: string, id: string, sha: string, run: Comm
   assertCandidateCheckout(cwd, sha, workflowSha)
 }
 
-/** Runs a rehearsal task: isolated on GitHub Actions, directly on a local checkout. */
 export function runRehearsalCandidateTask(cwd: string, id: string, sha: string): void {
   if (process.env.GITHUB_ACTIONS !== 'true') return runCandidateTask(cwd, id, sha)
   const execution = candidateExecution()
@@ -71,7 +67,6 @@ export function runRehearsalCandidateTask(cwd: string, id: string, sha: string):
     { GAME_BUILD_ID: sha, VERIFICATION_CHANNEL: 'stable', RELEASE_CHANNEL: 'stable' }))
 }
 
-/** Runs a formal stable task in candidate isolation under the trusted main producer. */
 export function runStableCandidateTask(candidate: string, id: string, sha: string, producer: string): void {
   const execution = candidateExecution(); let sequence = 0
   runCandidateTask(candidate, id, sha, (command, args) => executeCandidate(execution,

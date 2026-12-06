@@ -51,22 +51,18 @@ describe('C121_ClayKneader session', () => {
     let resp = session.takeAction(0, 'grain-seeds')
     expect(resp.ok).toBe(true)
 
-    // Walk through any pending player switches
     while (resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'confirm-player-switch') {
       resp = confirmPlayerSwitch(session)
     }
 
     const after = session.getState().state
-    // +1 clay from ClayKneader
     expect(after.players[0]!.resources.clay).toBe(clayBefore + 1)
-    // +1 grain from the action space
     expect(after.players[0]!.resources.grain).toBeGreaterThanOrEqual(1)
   })
 
   it('gains 1 clay when using vegetable-seeds', () => {
     const session = setup()
     const state = session.getState().state
-    // vegetable-seeds requires round 3+
     state.round = 3
     session.loadState(state)
 
@@ -95,7 +91,6 @@ describe('C121_ClayKneader session', () => {
     }
 
     const after = session.getState().state
-    // No clay gained from ClayKneader
     expect(after.players[0]!.resources.clay).toBe(clayBefore)
   })
 })

@@ -1,15 +1,3 @@
-/**
- * HTTP privacy & seat-binding tests.
- *
- * Policy (see `server/game-router.ts`):
- *   - HTTP is per-user sandbox — one caller plays every seat by default.
- *   - Callers opt into per-viewer filtering via the `X-Viewer-Player: <playerId>`
- *     header.
- *   - When set, the response state is filtered through `serializeStateForPlayer`
- *     and every endpoint that accepts `body.playerIndex` (or `body.playerId`
- *     for draft-submit) is seat-bound to that viewer (403 on mismatch).
- *   - When absent, HTTP behaves exactly as before (no filter, no guard).
- */
 import { describe, it, expect, beforeEach } from 'vitest'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { handleGameRoute, setSession } from '../game-router.ts'
@@ -103,7 +91,6 @@ const setupE78BatchPromptSession = () => {
 
 describe('HTTP privacy + seat binding', () => {
   beforeEach(() => {
-    // Fresh session per test — default map key is 'anonymous' (no auth header).
     setSession(new GameSession(12345))
   })
 
@@ -245,7 +232,6 @@ describe('HTTP privacy + seat binding', () => {
     })
 
     it('accepts any playerIndex without seat guard (multi-seat dev flow)', async () => {
-      // p1 takes the first free space
       const state0Res = mockRes()
       await handleGameRoute(mockReq('GET', '/api/game/state'), state0Res)
       const state0 = JSON.parse(state0Res.body)
@@ -260,7 +246,6 @@ describe('HTTP privacy + seat binding', () => {
       })
       const res = mockRes()
       await handleGameRoute(req, res)
-      // Should succeed (200) or fail with a rule error (400) — but NOT 403.
       expect(res.statusCode).not.toBe(403)
     })
 
@@ -293,10 +278,8 @@ describe('HTTP privacy + seat binding', () => {
       const [p1, p2] = data.state.players
       expect(p1.id).toBe('p1')
       expect(p2.id).toBe('p2')
-      // p1 sees own hand
       expect(p1.occupationHand.every((c: string) => c !== '?')).toBe(true)
       expect(p1.minorHand.every((c: string) => c !== '?')).toBe(true)
-      // p2 hand is masked
       expect(p2.occupationHand.length).toBeGreaterThan(0)
       expect(p2.occupationHand.every((c: string) => c === '?')).toBe(true)
       expect(p2.minorHand.every((c: string) => c === '?')).toBe(true)
@@ -309,9 +292,7 @@ describe('HTTP privacy + seat binding', () => {
       expect(res.statusCode).toBe(200)
       const data = JSON.parse(res.body)
       const [p1, p2] = data.state.players
-      // p2 sees own hand
       expect(p2.occupationHand.every((c: string) => c !== '?')).toBe(true)
-      // p1 hand is masked
       expect(p1.occupationHand.every((c: string) => c === '?')).toBe(true)
     })
 
@@ -439,7 +420,6 @@ describe('HTTP privacy + seat binding', () => {
     })
 
     it('returns 403 when playerIndex does not match viewer seat', async () => {
-      // viewer=p1 but acting as playerIndex=1 (p2) → must reject
       const state0Res = mockRes()
       await handleGameRoute(mockReq('GET', '/api/game/state'), state0Res)
       const state0 = JSON.parse(state0Res.body)

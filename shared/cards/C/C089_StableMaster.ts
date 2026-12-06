@@ -20,7 +20,7 @@ const cardImpl = {
     onComputeAnimalZones: (_player, zones, _state) => {
       const stableZone = zones.find(z => z.zoneType === 'stable')
       if (stableZone) {
-        stableZone.capacity += 2 // 1 → 3
+        stableZone.capacity += 2
       }
     },
   },

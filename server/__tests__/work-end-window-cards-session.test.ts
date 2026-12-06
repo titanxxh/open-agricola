@@ -7,8 +7,6 @@ import { createWorkSession } from './_helpers/session-fixtures'
 import { orderReactionsManually } from './_helpers/trigger-select'
 import { confirmNextPlayer, confirmPlayerSwitch } from './_helpers/pending-confirms'
 
-// #2039 PR4+5: cards printed "at the end of each work phase" resolve in the
-// work-end window (`onAllWorkersPlaced`), with `roundPhase = 'work'`.
 const IRON_HOE = 'E020_IronHoe'
 const APIARY = 'E023_Apiary'
 const STONE_CUSTODIAN = 'E158_StoneCustodian'
@@ -26,7 +24,6 @@ const STRAW_HAT = 'E010_StrawHat'
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 
-/** Places each listed seat's people on the given spaces, then parks the rest. */
 const workEnd = (round: number, configure: (state: GameState) => void, occupy: Record<number, string[]> = {}) => {
   const session = createWorkSession({ seed: 2039, configure: state => {
     state.round = round
@@ -71,7 +68,6 @@ const commit = (session: GameSession, response: SessionResponse, payload: Parame
   expect(next.ok, next.error).toBe(true)
   return next
 }
-/** Declines optional windows and confirms hand-offs until the next round's work phase. */
 const toNextRound = (session: GameSession, response: SessionResponse, round: number) => {
   for (let step = 0; step < 40 && !(response.state.round === round + 1 && response.interaction.stateId === 'idle'); step += 1) {
     const interaction = waiting(response)
@@ -150,7 +146,6 @@ describe('the work-end window orders cards printed "at the end of each work phas
 })
 
 describe('the work-end window follows the seat setting', () => {
-  // Round 6: no Harvest follows, so food changes only through these cards.
   const custodianAndPiggyBank = (manual: boolean) => workEnd(6, state => {
     const owner = state.players[0]!
     owner.occupationPlayed = [STONE_CUSTODIAN]
@@ -225,7 +220,6 @@ describe('moved cards that depend on the order inside the window', () => {
     expect(response.state.players[0]!.rooms).toBe(3)
     expect(values(response)).toEqual([LOVE_GARDEN, '__pass__'])
     response = choose(session, response, LOVE_GARDEN)
-    // The round then runs on through its Harvest, so the newborn is already grown up.
     expect(response.state.players[0]!.workers.filter(worker => worker.isActive)).toHaveLength(3)
     expect(triggered(response, [CARPENTER, LOVE_GARDEN], 7)).toEqual([CARPENTER, LOVE_GARDEN])
   })
@@ -238,7 +232,6 @@ describe('moved cards that depend on the order inside the window', () => {
       Object.assign(owner.resources, { wood: 5, reed: 2 })
     }, { 0: ['farm-expansion', 'meeting-place'], 1: ['wish-children', 'clay-pit'] })
     let response = session.performRoundEnd()
-    // Love Garden is the sole source but has no room: nothing to accept.
     response = toNextRound(session, response, 7)
     expect(response.state.players[0]!.rooms).toBe(2)
     expect(response.state.players[0]!.workers.filter(worker => worker.isActive)).toHaveLength(2)
@@ -256,7 +249,6 @@ describe('moved cards that depend on the order inside the window', () => {
     const response = session.performRoundEnd()
     expect(isSelector(response)).toBe(true)
     expect(values(response)).toEqual([SUNDIAL, RENOVATOR, '__pass__'])
-    // Round 8 offers neither.
     const later = workEnd(8, configure)
     const next = later.performRoundEnd()
     expect(next.interaction.stateId === 'wait' && values(next).includes(SUNDIAL)).toBe(false)
@@ -272,11 +264,9 @@ describe('moved cards that depend on the order inside the window', () => {
       owner.resources.grain = 1
     })
     let response = session.performRoundEnd()
-    // Farmyard Worker waits hidden: no good was placed on the farmyard this round yet.
     expect(values(response)).toEqual([APIARY, '__pass__'])
     response = choose(session, response, APIARY)
     response = commit(session, response, { crops: [{ row: 0, col: 1, crop: 'grain' }] })
-    // Rechecked after the sowing, Farmyard Worker is now a mandatory independent source.
     expect(response.state.players[0]!.resources.food).toBe(12)
     expect(triggered(response, [APIARY, FARMYARD_WORKER], 5)).toEqual([APIARY, FARMYARD_WORKER])
   })
@@ -311,7 +301,6 @@ describe('moved cards that depend on the order inside the window', () => {
     expect(response.state.players[0]!.rooms).toBe(3)
     expect(isCardFlagged(response.state.players[0]!, TOOLBOX)).toBe(false)
     response = toNextRound(session, response, 5)
-    // The owner's first Turn of round 6 builds nothing: no Toolbox purchase at its end.
     response = session.takeAction(response.state.currentPlayerIndex, 'day-laborer')
     expect(response.ok, response.error).toBe(true)
     expect(response.interaction.stateId === 'wait' ? response.interaction.promptKey : undefined)
@@ -326,7 +315,6 @@ describe('moved cards that depend on the order inside the window', () => {
       state.workPhaseObtainedResources[owner.id] = { wood: 6 }
     }, { 0: ['forest', 'reed-bank'] })
     const response = toNextRound(session, session.performRoundEnd(), 5)
-    // Hewer: 1 stone and 1 food; Claypipe: 7 building resources this work phase, 2 food.
     expect(response.state.players[0]!.resources).toMatchObject({ stone: 1, food: 13 })
     expect(triggered(response, [HEWER, CLAYPIPE], 5)).toEqual([HEWER, CLAYPIPE])
   })

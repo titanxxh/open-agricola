@@ -20,7 +20,6 @@ const listener: CardListenerRegistration = {
     if (isCardFlagged(context.player, CARD_ID)) return
     if (peopleLeftToPlace(context.state, context.player, context.actionHooks) <= 0) return
     const usedMarket = MARKET_SPACES.includes(context.space?.id ?? '')
-    // With no family member left the second person is a Guest, whose own targets the placement checks.
     const allowed = computeAllowedPlacementSpaces(context.state, context.player, {
       actionHooks: context.actionHooks, sourceCard: CARD_ID, ignoreWorkerAvailability: workersAvailable(context.state, context.player) === 0,
     })

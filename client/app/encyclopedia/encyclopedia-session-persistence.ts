@@ -5,7 +5,6 @@ import { ENCYCLOPEDIA_BROWSE_STORAGE_KEY, forgetEncyclopediaBrowseOnReload } fro
 type SessionStorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
 export type EncyclopediaSessionPersistenceOptions = {
-  /** Read on every access: browsers throw when storage is blocked. */
   storage?: () => SessionStorageLike | null | undefined
   isReload?: () => boolean
 }

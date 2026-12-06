@@ -6,7 +6,6 @@ export type CardEncyclopediaLoad =
   | { status: 'ready'; encyclopedia: CardEncyclopedia }
   | { status: 'error' }
 
-/** The only importer of the catalog loader, so the catalog stays out of every other chunk. */
 export function useCardEncyclopedia(): CardEncyclopediaLoad & { retry: () => void } {
   const [load, setLoad] = useState<CardEncyclopediaLoad>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)

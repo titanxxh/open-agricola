@@ -1,4 +1,3 @@
-// client/services/llm/providers/aihubmix.ts
 import type { LlmConfig, ProviderDef, ReferenceImage } from '../types'
 
 const AIHUBMIX_BASE_URL = 'https://aihubmix.com/v1'
@@ -40,7 +39,6 @@ async function aihubmixGenerateImage(
     choices?: Array<{
       message?: {
         multi_mod_content?: Array<{
-          // AiHubMix returns snake_case field names (verified via smoke test)
           inline_data?: { data?: string; mime_type?: string }
         }>
       }

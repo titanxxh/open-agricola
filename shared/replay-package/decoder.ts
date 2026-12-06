@@ -2,11 +2,6 @@ import type { ReplayGameState } from '../contract/protocol/replay.ts'
 import { REPLAY_PACKAGE_VERSION, type ReplayPackageSegmentContent } from './format.ts'
 import { applyJsonPatch, type JsonValue } from './json-patch.ts'
 
-/**
- * Decodes one segment. It keeps the first and the current Frame, which share
- * all unchanged parts, plus the patches. Returned Frames must not be modified
- * and still hold seat placeholders; see createReplayNameResolver.
- */
 export class ReplayPackageSegmentDecoder {
   readonly firstStepNo: number
   readonly lastStepNo: number

@@ -42,7 +42,6 @@ test('negative: the card in hand gives no food before it is bought', () => {
   session.loadState(state);
   expect(session.getState().state.players[0].resources.food).to.equal(0);
 });`
-/** A native Card Source (ADR 0052) whose onBuy returns the given flow. */
 const foodSource = (cardId: string, name: string, amount: number, flow: string) => `import { defineMinorCard } from '../card-source'
 import { gainLeaf } from '../helpers/pay-gain-node'
 
@@ -73,7 +72,6 @@ for (const { width, height } of [{ width: 1920, height: 1080 }, { width: 390, he
   const cardId = `CUSTOM_Editor_${width}_${Date.now()}`
   const name = 'Editor Tool Test'
   const id = await page.evaluate(async ({ cardId, name, modelKey }) => {
-    // A model outside the former exact-tuple admission list uses the same transport.
     localStorage.setItem('open-agricola-llm-config', JSON.stringify({ provider: 'deepseek', apiKey: modelKey, model: 'deepseek-v4-pro' }))
     const response = await fetch('/api/workshop/cards', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-oa-browser-protocol': '2' }, credentials: 'include', body: JSON.stringify({ card_id: cardId, card_type: 'minor', name, description: '', card_json: { id: cardId, card_type: 'minor', name, cost: { wood: 2 }, desc: [] }, status: 'draft' }) })
     const data = await response.json()

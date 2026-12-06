@@ -12,7 +12,6 @@ export type CapturedResource = {
   state: 'ready' | 'staging'
 }
 
-/** Call before resource row locks, in each of the collector's two transactions. */
 export async function tryResourceDeletion(db: PostgresDatabase): Promise<boolean> {
   db.assertInTransaction()
   return (await db.prepare(`SELECT pg_try_advisory_xact_lock_shared(${captureKey}) AS acquired`)

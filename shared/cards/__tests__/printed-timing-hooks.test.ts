@@ -3,8 +3,6 @@ import { ALL_CARD_IMPLS } from '../register-all'
 import { getCardDefinition } from '../catalog'
 import { flowCardEffectHooks } from '../../contract/card-effect-hooks'
 
-// #2039 gate (Card contract: Timing): a printed stage timing puts the card on its hook,
-// so cards with the same wording share one window (CARD_AUTHORING.md §4.3, ADR 0055).
 const FIELD_PHASE = ['onStartHarvestFieldPhase', 'onHarvestFieldPhase', 'onAfterReap', 'onEndHarvestFieldPhase']
 const PRINTED_TIMINGS: [RegExp, readonly string[]][] = [
   [/at the end of (each|the) work phase|at the end of the work phases of rounds/i, ['onAllWorkersPlaced']],
@@ -17,7 +15,6 @@ const PRINTED_TIMINGS: [RegExp, readonly string[]][] = [
   [/immediately before each harvest/i, ['onBeforeHarvest']],
   [/at the start of each harvest(?! field)/i, ['onStartHarvest']],
   [/at the start of each harvest field phase|at the start of the field phase/i, ['onStartHarvestFieldPhase']],
-  // Field-phase effects sit before or after the reap by what they read (ADR 0055).
   [/in the field phase of each harvest|during each harvest field phase/i, FIELD_PHASE],
   [/after each harvest field phase|at the end of the field phase|after the field phase/i, ['onEndHarvestFieldPhase']],
   [/at the start of (the|each) (harvest )?feeding phase/i, ['onStartHarvestFeedingPhase']],
@@ -29,7 +26,6 @@ const PRINTED_TIMINGS: [RegExp, readonly string[]][] = [
   [/at the start of each round/i, ['onRoundStart']],
   [/at the start of each work phase/i, ['onWorkStart']],
 ]
-/** Cards whose printed timing another mechanism serves; each names the mechanism. */
 const OTHER_MECHANISM: Record<string, string> = {
   D062_BeerTap: 'a feeding-phase exchange',
   E159_OldMiser: 'a feeding requirement modifier',
@@ -41,7 +37,6 @@ const OTHER_MECHANISM: Record<string, string> = {
 const printedStageTimings = () => Object.entries(ALL_CARD_IMPLS).flatMap(([cardId, impl]) => {
   const card = getCardDefinition(cardId)
   const description = (card?.desc ?? []).join(' ')
-  // The field-phase skip prohibition is enforced when a skip is offered, before the field phase.
   const text = card?.forbidsHarvestFieldPhaseSkip
     ? description.replace(/in the field phase of each harvest, you may not skip harvesting/i, '')
     : description

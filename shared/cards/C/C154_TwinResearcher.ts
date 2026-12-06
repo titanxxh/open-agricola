@@ -6,23 +6,6 @@ import { payGainNode } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C154_TwinResearcher'
-/**
- * C154 Twin Researcher (Occupation, 4+ players)
- *
- * "Each time you use one of the two accumulation spaces for the same type of
- * good containing exactly the same number of goods, you can also buy 1 bonus
- * score for 1 food."
- *
- * The reference pairs (by resource type):
- *   - wood: forest/grove/copse/copse-add (triggered on each, compared to the
- *     others)
- *   - clay: clay-pit vs hollow / hollow-4
- *   - food: fishing vs traveling-players
- *   - stone: eastern-quarry vs western-quarry
- *
- * Missing action spaces are ignored, so injected or higher-player-count spaces
- * can still participate when present.
- */
 
 type ResourceKey = 'wood' | 'clay' | 'food' | 'stone'
 
@@ -78,8 +61,6 @@ const listener: CardListenerRegistration = {
     if (!spaceId) return
     const pair = PAIRS[spaceId]
     if (!pair) return
-    // Compare resource count BEFORE the player collects (uses context.space
-    // which is the live state, checked before place-farmer resolves).
     const ownCount = getSpaceResourceCount(context.state, spaceId, pair.resource)
     if (ownCount === null) return
     if (!hasMatchingPartner(context.state, pair.resource, pair.partners, ownCount)) return

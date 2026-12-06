@@ -3,7 +3,6 @@
 // @covers client/app/application-bootstrap.ts
 import { expect, test, type Page } from '@playwright/test'
 
-// Workshop playtests run only in the browser sandbox (ADR 0052).
 const query = '?page=game&embedded=1&devMode=1&localSandbox=1'
 const entry = `/workshop-game.html${query}`
 const devEntry = '/workshop-game.html?page=game&player=p1&embedded=1&devMode=1&localSandbox=1'

@@ -31,11 +31,9 @@ describe('D122_ClayCarrier session', () => {
     return session
   }
 
-  /** Take farmland action to enter active interaction with a plow choice */
   const enterActiveInteraction = (session: GameSession) => {
     const resp = session.takeAction(0, 'farmland')
     expect(resp.ok).toBe(true)
-    // Should be in a choice state (plow select)
     expect(resp.interaction.stateId).toBe('wait')
     return resp
   }
@@ -75,7 +73,7 @@ describe('D122_ClayCarrier session', () => {
     const session = setup()
     const state = session.getState().state
     const player = state.players[0]!
-    player.resources.food = 1 // Not enough (need 2)
+    player.resources.food = 1
     session.loadState(state)
 
     const resp = enterActiveInteraction(session)
@@ -94,13 +92,12 @@ describe('D122_ClayCarrier session', () => {
 
     enterActiveInteraction(session)
 
-    // Execute anytime action
     const resp2 = session.takeAnytimeAction(0, 'D122-clay-carrier-anytime')
     expect(resp2.ok).toBe(true)
 
     const updatedPlayer = resp2.state.players[0]!
-    expect(updatedPlayer.resources.food).toBe(3) // 5 - 2
-    expect(updatedPlayer.resources.clay).toBe(2) // 0 + 2
+    expect(updatedPlayer.resources.food).toBe(3)
+    expect(updatedPlayer.resources.clay).toBe(2)
   })
 
   it('once per round: blocked after first use', () => {
@@ -113,16 +110,13 @@ describe('D122_ClayCarrier session', () => {
 
     enterActiveInteraction(session)
 
-    // Use anytime action first time
     const resp2 = session.takeAnytimeAction(0, 'D122-clay-carrier-anytime')
     expect(resp2.ok).toBe(true)
-    expect(resp2.state.players[0]!.resources.food).toBe(8) // 10 - 2
-    expect(resp2.state.players[0]!.resources.clay).toBe(2) // 0 + 2
+    expect(resp2.state.players[0]!.resources.food).toBe(8)
+    expect(resp2.state.players[0]!.resources.clay).toBe(2)
 
-    // Verify card is flagged
     expect(resp2.state.players[0]!.cardStates?.['D122_ClayCarrier']?.flagged).toBe(true)
 
-    // Verify anytime action is no longer available
     const anytimeIds = resp2.interaction.anytimeActions.map((a: AnytimeAction) => a.id)
     expect(anytimeIds).not.toContain('D122-clay-carrier-anytime')
   })
@@ -132,7 +126,6 @@ describe('D122_ClayCarrier session', () => {
     const state = session.getState().state
     const player = state.players[0]!
 
-    // Manually flag the card (simulating it was used this round)
     setCardFlag(player, 'D122_ClayCarrier', true)
     expect(isCardFlagged(player, 'D122_ClayCarrier')).toBe(true)
 

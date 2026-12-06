@@ -30,7 +30,6 @@ async function pruneRestore(root, name) {
     createdAt = Date.parse(value.createdAt)
   } catch (error) {
     if (error.code && error.code !== 'ENOENT') throw error
-    // Unproven partial caches are regenerable from a still-valid sealed pair.
   }
   if (createdAt !== null && Date.now() - createdAt <= maxAge) return
   await rm(join(root, name), { recursive: true, force: true })
@@ -73,7 +72,6 @@ async function main([command, root, first, second]) {
     return
   }
   if (command === 'owner-request') {
-    // Tells the owner machine what to pull and what its report must bind; published atomically.
     const capture = JSON.parse(await readFile(join(root, 'capture', 'archive.json'), 'utf8')), path = process.env.BACKUP_OWNER_REQUEST ?? ''
     if (capture.version !== 2 || capture.database?.format !== 'directory') throw new Error('Owner validation requires a directory-format capture')
     const request = { format: 1, nonce: process.env.BACKUP_OWNER_VALIDATION, capture: resolve(root, 'capture'), ledger: resolve(first ?? ''),
@@ -85,10 +83,6 @@ async function main([command, root, first, second]) {
     return
   }
   if (command === 'accept-owner-report') {
-    // An Owner-local Validation stands in for the host restore only when it is
-    // bound to this capture, this source and this exact candidate image. The
-    // aarch64 owner validates with a same-source arm64 build (ADR 0047), which the
-    // report names; sealing keeps it in the manifest beside the deployed image.
     const path = process.env.BACKUP_OWNER_REPORT ?? '', info = await lstat(path)
     if (!info.isFile() || info.uid !== process.getuid() || info.mode & 0o077 || info.size > 64 * 1024) throw new Error('Owner validation report must be an owner-private regular file')
     const report = JSON.parse(await readFile(path, 'utf8'))

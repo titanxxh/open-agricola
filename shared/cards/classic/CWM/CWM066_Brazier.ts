@@ -10,7 +10,6 @@ const RECIPES = [['vegetable', 3], ['sheep', 2], ['boar', 3], ['cattle', 4]] as 
 const cardImpl = {
   effect: {
     id: CARD_ID,
-    // Standard exchanges, so exchange reactions (e.g. CI097_Slaughterhouse) see the conversion.
     onHarvestFeedingPhase: (state, player) => {
       const children = RECIPES.flatMap(([good, food]) => {
         const leaf = createSingleHarvestExchange(CARD_ID, () => ({

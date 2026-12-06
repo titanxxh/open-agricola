@@ -13,12 +13,10 @@ import { takeNormalWorkerTurn } from './_helpers/supply-worker-turn'
 
 const GUEST = 'CI073_Guest'
 const PLACEHOLDER = '__test_placeholder__'
-/** What playing the card in round 3 leaves with A. */
 const BOOKED = { id: 'guest:1', sourceCardId: GUEST, round: 4 }
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 
-/** A work phase with A to move and two family members per player. */
 function setup(round = 3, configure?: (state: GameState) => void, playerCount: 1 | 2 = 2, seed = 73) {
   const session = createWorkSession({ seed, options: { playerCount }, configure(state) {
     state.round = round
@@ -59,10 +57,6 @@ const owesExtraTurn = (session: GameSession, playerIndex: number) =>
 const space = (response: SessionResponse, spaceId: string) =>
   response.state.actionSpaces.find(candidate => candidate.id === spaceId)!
 
-/**
- * Finishes `round` after any Meeting Place purchase. Every turn has to be an ordinary one:
- * no Guest is offered and none is owed. Returns the hand-off that ends the round's work phase.
- */
 function playRoundWithoutGuest(session: GameSession, round: number) {
   let handOff = session.getState()
   const turns = [[0, 'forest'], [1, 'day-laborer'], [0, 'clay-pit'], [1, 'reed-bank']] as const
@@ -91,7 +85,6 @@ function restore(session: GameSession) {
   return restored
 }
 
-/** Picks the Guest in A's pending placement choice and sends it to `spaceId`. */
 function dispatchGuest(session: GameSession, spaceId: string) {
   const option = guestOption(session.getState())
   expect(option, 'the Guest is offered').toBeDefined()
@@ -118,12 +111,10 @@ describe('CI073 Guest', () => {
     expect(facts(played, 'guest.granted')).toEqual([expect.objectContaining({
       actorPlayerId: a, playerId: a, guestId: 'guest:1', cardId: GUEST, targetRound: 4,
     })])
-    // A used its first family member to buy the card. No Guest is offered in the hand-off.
     expect(played.state.currentPlayerIndex).toBe(0)
     expect(played.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'confirm-next-player' } })
     expect(guestOption(played)).toBeUndefined()
 
-    // Round 3 goes on as if A had no Guest and ends with the last family member.
     playRoundWithoutGuest(session, 3)
     const arrived = session.getState()
     expect(arrived.state.round).toBe(4)
@@ -148,7 +139,6 @@ describe('CI073 Guest', () => {
       const offered = session.getState()
       expect(offered.state.round).toBe(4)
       expect(offered.state.currentPlayerIndex).toBe(0)
-      // The Guest is offered on every turn of A until it is dispatched; afterwards A's turns are ordinary.
       expect(choiceLabels(offered)).toEqual(turn > guestTurn ? []
         : turn < 2 ? ['actions.place-farmer.name', 'actions.activate-extra-turn.name']
           : ['actions.activate-extra-turn.name', 'ui.interactionDecline'])
@@ -169,7 +159,6 @@ describe('CI073 Guest', () => {
       handOff = confirmNextPlayer(session)
     }
 
-    // A placed one person more than the family has members; B placed its two.
     const owner = session.state.players[0]!
     expect(familySize(owner)).toBe(2)
     expect(owner.workers.map(worker => worker.id)).toEqual(['1', '2', '3', '4', '5'])
@@ -179,7 +168,6 @@ describe('CI073 Guest', () => {
       .toEqual(people.map((workerId, turn) => [a, workerId, aSpaces[turn]]))
     expect(placements.filter(([playerId]) => playerId !== a).map(([, , spaceId]) => spaceId)).toEqual(bSpaces)
 
-    // Return home: the Guest goes back to the general supply, not home with the family, and A has none left.
     const next = autoAdvanceRoundEnd(session, { initialResponse: handOff })
     expect(next.state.round).toBe(5)
     expect(next.state.roundPhase).toBe('work')
@@ -202,7 +190,6 @@ describe('CI073 Guest', () => {
     }
     expect(autoAdvanceRoundEnd(session, { initialResponse: handOff }).state.round).toBe(5)
 
-    // Round 5 is an ordinary round again: two placements each, then round 6.
     playRoundWithoutGuest(session, 5)
     const later = session.getState()
     expect(later.state.round).toBe(6)
@@ -216,7 +203,6 @@ describe('CI073 Guest', () => {
     playGuest(session)
     playRoundWithoutGuest(session, 3)
 
-    // A places a family member each time the Guest is offered next to one.
     expect(takeNormalWorkerTurn(session, 'forest').ok).toBe(true)
     expect(confirmNextPlayer(session).ok).toBe(true)
     expect(session.takeAction(1, 'day-laborer').ok).toBe(true)
@@ -225,7 +211,6 @@ describe('CI073 Guest', () => {
     expect(confirmNextPlayer(session).ok).toBe(true)
     expect(session.takeAction(1, 'reed-bank').ok).toBe(true)
 
-    // After the last family member the Guest is A's last possible placement of the round, and A passes on it.
     const lastChance = confirmNextPlayer(session)
     expect(lastChance.state.round).toBe(4)
     expect(lastChance.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0 })
@@ -241,7 +226,6 @@ describe('CI073 Guest', () => {
     })])
     expect(declined.state.actionSpaces.flatMap(candidate => candidate.takenBy).filter(ref => ref.guest)).toEqual([])
 
-    // The round then ends as usual. Nothing is voided twice, and round 5 has no Guest.
     const next = autoAdvanceRoundEnd(session, { initialResponse: confirmNextPlayer(session) })
     expect(next.state.round).toBe(5)
     expect(next.state.players[0]!.guests).toEqual([])
@@ -278,7 +262,6 @@ describe('CI073 Guest', () => {
     const placed = dispatchGuest(session, 'forest')
     expect(space(placed, 'forest').takenBy).toEqual([{ playerId: a, workerId: 'guest:1', guest: true }])
     expect(placed.state.players[0]!.resources.wood).toBe(before + wood)
-    // Holding the card gives B nothing: a Guest comes from playing it.
     expect(placed.state.players[1]!.guests ?? []).toEqual([])
     expect(confirmNextPlayer(session).interaction.stateId).toBe('idle')
   })
@@ -297,7 +280,6 @@ describe('CI073 Guest', () => {
     const handOff = confirmNextPlayer(session)
     expect(handOff.ok, handOff.error).toBe(true)
 
-    // The log is newest first; these are the rows of A's turn.
     const rows = handOff.state.log.slice(0, handOff.state.log.length - logged)
     expect(JSON.stringify(rows)).not.toContain('__subflow')
     expect(rows.filter(row => row.key === 'log.placeFarmer')).toEqual([
@@ -351,7 +333,6 @@ describe('CI073 Guest', () => {
   })
 
   it('keeps both public bookings and the later dispatch visible after Guest passes back into a private hand', () => {
-    // Seed 1 reveals Major Improvement in round 1, so both seats can buy the same card this round.
     const session = setup(1, undefined, 2, 1)
     const [a, b] = session.state.players.map(player => player.id)
     playGuest(session)
@@ -410,10 +391,8 @@ describe('CI073 Guest', () => {
   })
 
   it('gives no Guest when it is played in round 14, the last round, and leaves the final scoring alone', () => {
-    /** Round 14 to the end of the game; A plays Guest on the first turn or not at all. */
     const finish = (withGuest: boolean) => {
       const session = setup(14, (state) => {
-        // Enough food for the last harvest, so no begging card blurs the comparison.
         for (const player of state.players) player.resources.food = 10
       })
       if (withGuest) {
@@ -438,7 +417,6 @@ describe('CI073 Guest', () => {
     expect(facts(final, 'guest.granted')).toEqual([])
     expect(facts(final, 'guest.voided')).toEqual([])
     expect(final.scores).toEqual(control.scores)
-    // A bare farm: -1 in each of seven categories, -13 for unused spaces, +6 for two family members.
     expect(final.scores!.map(score => score.total)).toEqual([-14, -14])
     expect(final.scores![0]!.categories.find(category => category.key === 'farmers')).toMatchObject({ quantity: 2, total: 6 })
   })
@@ -446,13 +424,11 @@ describe('CI073 Guest', () => {
   it.each(['dispatches', 'declines'] as const)('counts the Guest in A\'s player panel from the start of round 4 until A %s it', (ending) => {
     const session = setup()
     playGuest(session)
-    // What each viewer's client receives for a player's panel.
     const panelGuests = (viewerIndex: number, playerIndex: number) => session
       .buildSyncPayload(session.getState(), [session.state.players[viewerIndex]!.id])
       .state.players[playerIndex]!.playerPanelSummary.guests
     const seenByBoth = (playerIndex: number) => [0, 1].map(viewerIndex => panelGuests(viewerIndex, playerIndex))
 
-    // Booked for the next round, the Guest is not yet one A can dispatch.
     expect(seenByBoth(0)).toEqual([undefined, undefined])
     playRoundWithoutGuest(session, 3)
     expect(seenByBoth(0)).toEqual([{ pending: 1 }, { pending: 1 }])
@@ -461,7 +437,6 @@ describe('CI073 Guest', () => {
     if (ending === 'dispatches') {
       dispatchGuest(session, 'forest')
     } else {
-      // Placing family members first keeps the Guest waiting.
       for (const [familySpace, reply] of [['forest', 'day-laborer'], ['clay-pit', 'reed-bank']] as const) {
         expect(takeNormalWorkerTurn(session, familySpace).ok).toBe(true)
         expect(confirmNextPlayer(session).ok).toBe(true)
@@ -490,7 +465,6 @@ describe('CI073 Guest', () => {
     expect(loaded.scores).toEqual(saved.scores)
     expect(loaded.state.players[0]!.guests).toEqual([BOOKED])
 
-    // The restored game goes on from the same point: nothing to dispatch in round 3, the Guest in round 4.
     if (moment === 'after the card is played') {
       expect(loaded.state.round).toBe(3)
       playRoundWithoutGuest(restored, 3)

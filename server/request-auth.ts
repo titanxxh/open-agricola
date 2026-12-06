@@ -112,7 +112,6 @@ export function httpAdmission(req: IncomingMessage): Admission {
   }
 }
 
-/** Resolve the original transport without rewriting Cookie into Authorization. */
 export function requestSessionToken(req: IncomingMessage, operations = false): string {
   const access = routeAccess(req)
   if (access === 'public' || access === 'navigation' || access === 'service' || access === 'oauth-form' || !httpAdmission(req).ok) return ''

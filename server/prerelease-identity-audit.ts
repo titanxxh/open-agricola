@@ -38,7 +38,6 @@ export async function projectionAssociations(db: PostgresDatabase, generationId:
   return output
 }
 
-/** Hash the exact canonical native-view rows expected after cleanup and remapping. */
 export async function projectionIdentityManifest(db: PostgresDatabase, generationId: string): Promise<{ identityCount: number; identityManifestSha256: string }> {
   const digest = createHash('sha256').update('[')
   let identityCount = 0

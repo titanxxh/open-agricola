@@ -9,7 +9,6 @@ const buildOutcome = (state: GameState, player: PlayerState, cardId: string, rul
   return futureMeeplesNode({ cardId, playerId: player.id, startRound: state.round + rule.offset, count: rule.count, resources: { ...rule.resources } })
 }
 
-/** One executable declaration is used by the purchase hook and the payment preview. */
 export const paymentPathOnBuy = (cardId: string, paymentPaths: readonly PurchaseOutcomeRule[]): NonNullable<CardEffect['onBuy']> =>
   Object.assign((state: GameState, player: PlayerState, payment?: Parameters<NonNullable<CardEffect['onBuy']>>[2]) => {
     const index = payment?.originalFeeIndex ?? payment?.feeIndex

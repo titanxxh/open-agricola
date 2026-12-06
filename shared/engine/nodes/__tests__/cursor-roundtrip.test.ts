@@ -5,21 +5,6 @@ import { ParallelNode } from '../parallel-node'
 import { SequenceNode } from '../sequence-node'
 import { XorNode } from '../xor-node'
 
-/**
- * S4b PR5 — cursor round-trip guards (one per runtime node type).
- *
- * Each test:
- *   1. constructs a fresh node with realistic field values + state
- *   2. captures `toCursor()` (snapshot 1)
- *   3. constructs an equivalent node from the cursor data and re-captures
- *      `toCursor()` (snapshot 2)
- *   4. asserts the two snapshots are deeply equal
- *
- * No `fromCursor()` exists today — restoration is wired through the engine
- * snapshot/restore pipeline. These tests validate the *cursor data shape* by
- * manually rebuilding a sibling node from the cursor's `data` payload, which
- * is what a future `fromCursor()` factory would do automatically.
- */
 describe('cursor round-trip', () => {
   it('BaseNode cursor data includes shared metadata and pending envelope', () => {
     const node = new ActionNode('a-pending', 'gain-wood')
@@ -85,8 +70,6 @@ describe('cursor round-trip', () => {
     const b = new ActionNode('seq-child-b', 'gain-clay')
     const original = new SequenceNode('seq-1', [a, b])
     const c1 = original.toCursor()
-    // Rebuild needs the same children references (identity by id is the
-    // round-trip contract; sequenceNode does not own its children's data).
     const rebuilt = new SequenceNode(c1.id, [a, b])
     rebuilt.setState(c1.state)
     expect(rebuilt.toCursor()).toEqual(c1)

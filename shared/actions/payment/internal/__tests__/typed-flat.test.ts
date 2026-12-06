@@ -64,7 +64,6 @@ describe('A088_HedgeKeeper fencing regression — scope:action default, max=3, n
     from: {},
     to: { wood: 1 },
     max: 3,
-    // scope omitted — defaults to 'action' per spec §3.2.
   }
 
   it('build 5 fences with 2 wood + A88 → 3 free swaps, pays only 2 wood', () => {
@@ -75,7 +74,6 @@ describe('A088_HedgeKeeper fencing regression — scope:action default, max=3, n
       'fencing',
     )
     expect(sols.length).toBeGreaterThan(0)
-    // Best solution: 3 free wood swaps → pays the remaining 2 wood.
     const cheapest = sols[0]!
     expect(cheapest.resourcesPaid.wood).toBe(2)
     const swap = cheapest.tradesUsed.find((t) => t.trade.sourceId === 'A088_HedgeKeeper')
@@ -90,13 +88,10 @@ describe('A088_HedgeKeeper fencing regression — scope:action default, max=3, n
       undefined,
       'fencing',
     )
-    // No affordable solution: 5 wood needed, A88 covers at most 3, no wood left for the rest.
     expect(sols.length).toBe(0)
   })
 
   it('action-scope fencing trade is bounded only by trade.max=3', () => {
-    // A88 is an action-scope trade on the total fencing cost, so the cap is
-    // trade.max rather than a per-unit cost-row rule.
     const sols = computeAllBuyableCombinations(
       mkPlayer({ wood: 5 }, [a88]),
       { fee: { wood: 5 } },

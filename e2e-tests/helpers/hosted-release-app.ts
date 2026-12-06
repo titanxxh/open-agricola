@@ -12,7 +12,6 @@ export type HostedReleaseApp = {
   close(): Promise<void>
 }
 
-/** A loopback HTTP adapter for the compiled frontend and the isolated backend. */
 export async function startHostedReleaseApp({ backendUrl, frontendOrigin, directory = 'dist' }: {
   backendUrl: string
   frontendOrigin: string
@@ -88,7 +87,6 @@ export async function startReleaseAppProxy({ backendUrl, frontendOrigin, serveFr
         const headers = result.headers
         const csp = headers['content-security-policy']
         if (path.startsWith('/replay-viewers/') && typeof csp === 'string') {
-          // The sandboxed Viewer fetches from the proxy origin in this fixture.
           headers['content-security-policy'] = csp.replace(
             `connect-src 'self' ${backend.origin};`, `connect-src 'self' ${appOrigin};`,
           )

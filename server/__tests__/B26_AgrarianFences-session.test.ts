@@ -65,7 +65,6 @@ describe('B026_AgrarianFences session', () => {
     const session = setup({ withCard: false })
     const resp = session.takeAction(0, 'grain-utilization')
     expect(resp.ok).toBe(true)
-    // Normal grain-utilization: or(sow, bake-bread) — presents sow and bake choices
     expect(resp.interaction.stateId).toBe('wait')
   })
 
@@ -73,10 +72,8 @@ describe('B026_AgrarianFences session', () => {
     const session = setup({ withCard: true })
     const resp = session.takeAction(0, 'grain-utilization')
     expect(resp.ok).toBe(true)
-    // Composite replacement keeps the fencing plans separate from the original flow.
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
-    // Should have more options than just normal sow/bake
     expect(choices(resp).length).toBeGreaterThanOrEqual(2)
   })
 
@@ -129,14 +126,12 @@ describe('B026_AgrarianFences session', () => {
   it('does not affect sow actions outside grain-utilization', () => {
     const session = setup({ withCard: true })
     const state = session.getState().state
-    // Advance to round 5 to unlock cultivation (which also has sow)
     state.round = 5
     session.loadState(state)
 
     const resp = session.takeAction(0, 'cultivation')
     expect(resp.ok).toBe(true)
     if (resp.interaction.stateId !== 'wait') return
-    // Cultivation should not have fence options — B26 only affects grain-utilization
     const optionValues = choices(resp).map((o) => o.value)
     const hasFenceOption = optionValues.some((v) => v.includes('fence'))
     expect(hasFenceOption).toBe(false)

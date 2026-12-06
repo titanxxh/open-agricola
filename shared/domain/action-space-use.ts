@@ -2,7 +2,6 @@ import type { ActionExecutionContext, ActionSpaceUseContext, GameState } from '.
 import type { ActionSpaceUseStartedEvent, DraftGameEvent, EventSink, GameEvent } from '../contract/events'
 import { appendImmediateEvents } from '../events/append'
 
-/** Called only after a real destination is accepted, before its before reactions. */
 export function recordActionSpaceUse(
   context: Pick<ActionExecutionContext, 'state' | 'player' | 'space' | 'sourceCard' | 'completedTransactionEvents'> & { eventSink?: EventSink },
   use: ActionSpaceUseContext,
@@ -28,7 +27,6 @@ export function recordActionSpaceUse(
   return { ...use, useId }
 }
 
-/** The entry identity freezes the prefix even when another before reaction starts a nested use. */
 export function getRoundActionSpaceUses(
   state: GameState, playerId: string, throughUseId: string | undefined,
   transactionEvents: readonly (GameEvent | DraftGameEvent)[] = [],

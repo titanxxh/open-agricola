@@ -99,7 +99,6 @@ export const futureMeeplesAction: ActionDefinition = {
     return request ? describeFutureSchedule(state.round, request) : undefined
   },
   execute: ({ state, params, eventSink }) => {
-    // If params contain an inline queue request (from anytime handlers), queue it first
     const inlineRequest = params?.__futureMeepleRequest as FutureMeepleRequest | undefined
     if (inlineRequest) {
       queueFutureMeeples(state, inlineRequest)

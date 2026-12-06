@@ -97,8 +97,6 @@ function threeWorkers(state: GameState) {
   setWorkersAtHome(state, player, 3)
 }
 
-// Approved seams: actual paid card play, authoritative farm mutations, committed
-// events, source-owned goods, persisted pending, undo, and public presentation.
 describe('A040 original clay positions', () => {
   it('does not replenish clay when Lumber Pile returns a stable and fencing reuses the same space', () => {
     const session = setup(state => {

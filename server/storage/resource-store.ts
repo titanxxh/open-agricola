@@ -10,7 +10,6 @@ type ObjectRow = { object_key: string; content_hash: string; state: string; bloc
 const UPLOAD_RETENTION_MS = 24 * 60 * 60 * 1000
 const GC_CLAIM_MS = 5 * 60 * 1000
 
-/** Durable upload, reference and cleanup coordination shared by every instance. */
 export class ResourceStore {
   readonly db: PostgresDatabase
   readonly objects: S3ObjectStore
@@ -26,8 +25,6 @@ export class ResourceStore {
     if (!/^(card-art|replay-assets|replay-viewers)\/[A-Za-z0-9._/-]+$/.test(key) || key.split('/').some(part => !part || part === '.' || part === '..')) throw new Error('Invalid resource key')
     const hash = objectHash(body)
     if (await this.ledger.isHashRemoved(hash)) throw new Error('Resource has been removed')
-    // Commit the staging record before creating any object. Failed uploads and
-    // abandoned preparations remain visible to another collector.
     await this.db.prepare(`INSERT INTO stored_objects(object_key, content_hash, content_type, size_bytes, state, retain_until, updated_at)
       VALUES (?, ?, ?, ?, 'staging', ?, ?) ON CONFLICT (object_key) DO NOTHING`).run(key, hash, contentType, body.length, this.now() + UPLOAD_RETENTION_MS, this.now())
     await this.db.transaction(async () => {
@@ -55,7 +52,6 @@ export class ResourceStore {
     const object = await this.objects.get(key)
     if (!object) return null
     if (objectHash(object.body) !== row.content_hash) throw new ResourceIntegrityError('Resource failed its integrity check')
-    // Recheck after the network read: a concurrent takedown wins over the data.
     const ready = await this.db.prepare("SELECT 1 FROM stored_objects WHERE object_key = ? AND state = 'ready' AND NOT blocked").get(key)
     return ready && !await this.ledger.isHashRemoved(row.content_hash) ? { ...object, contentType: row.content_type } : null
   }
@@ -73,7 +69,6 @@ export class ResourceStore {
     await this.db.prepare('DELETE FROM object_references WHERE owner_kind = ? AND owner_id = ?').run(kind, id)
   }
 
-  /** The caller persists its independent erasure ledger before establishing this barrier. */
   async blockHash(hash: string): Promise<void> {
     await this.db.prepare("UPDATE stored_objects SET state = 'removed', blocked = TRUE, claim_token = NULL, claim_until = NULL, updated_at = ? WHERE content_hash = ?").run(this.now(), hash)
   }

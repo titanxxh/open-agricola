@@ -69,8 +69,6 @@ const beforeFence = (session: GameSession) => {
 const beginOuter = (session: GameSession) => {
   beforeFence(session)
   const response = ok(session.commitSelectionChoice(0, { edges: OUTER }))
-  // Stock Protector settles immediately after the Fencing use (#1889), alone and before
-  // Agricultural Fertilizers' ordinary reaction.
   if (wait(response).request.kind === 'select-trigger') {
     expect(wait(response).request.options?.map(option => option.value)).toEqual([STOCK, '__pass__'])
   } else {

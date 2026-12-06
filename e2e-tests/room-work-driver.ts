@@ -7,7 +7,6 @@ type RoomWorkDriver = {
   command: (playerIndex: number, body: WorkCommand) => Promise<void>
 }
 
-/** Resolve setup/handoff prompts before the history scenario places a worker. */
 export async function resolveRoomWorkPrompts(driver: RoomWorkDriver): Promise<GameSyncPayload> {
   let current = await driver.snapshot(0)
   for (let step = 0; step < 16; step++) {
@@ -19,8 +18,6 @@ export async function resolveRoomWorkPrompts(driver: RoomWorkDriver): Promise<Ga
       if (current.interaction.stateId !== 'wait') throw new Error('Missing actor prompt')
     }
     const pending = current.interaction.request
-    // Normal Rooms have random hands. Decline optional round-one setup through
-    // its owning seat before driving the history scenario's worker placements.
     if (current.state.phase === 'playing' && current.state.round === 1 && current.state.roundPhase === 'preparation'
       && pending.kind === 'choice' && pending.options.some(option => option.value === '__skip__')) {
       await driver.command(current.interaction.playerIndex, { type: 'choice', value: '__skip__' })

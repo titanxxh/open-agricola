@@ -1,6 +1,5 @@
 import type { Resource, RuleAmount } from './types'
 
-/** Closed rules whose targets or amounts are chosen only when the scheduled action runs. */
 export type RuleFixedOperation =
   | { kind: 'breed-animals'; animals: readonly ('sheep' | 'boar' | 'cattle' | 'horse')[]; requireCapacity: true }
   | { kind: 'take-field-crop'; crop: 'grain' | 'vegetable'; amount: number }

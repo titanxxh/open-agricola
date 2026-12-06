@@ -32,7 +32,6 @@ export const ROOM_RECOVERY_SCHEMA = `CREATE TABLE room_recovery_nodes (
   checksum TEXT NOT NULL, PRIMARY KEY (room_id, node_id)
 );`
 
-/** Only successful outer Room transactions admit records into the write cache. */
 export class RoomHistoryStore {
   private readonly insert
   private readonly select
@@ -94,10 +93,7 @@ export class RoomHistoryStore {
     const { history = [], provisionalContinuationScopes, ...runtime } = snapshot.sessionCursor
     const state = packState(snapshot.state)
     const frame = packState(snapshot.frame)
-    // Both views retain their exact history references. Shared captured core values
-    // stop delta traversal at Object.is; only the Frame's differences are repeated.
     const frameDelta = createReplayDelta(state as JsonValue, frame as JsonValue)
-    // SAFETY: serialized Frames contain only JSON data, including captured immutable histories.
     const stored: StoredSnapshot = { roomHistoryVersion: 2, state, frameDelta, rawFrameHash: expectedFrameHash ?? frameHash(snapshot.frame as unknown as JsonValue), sessionCursor: {
       ...runtime,
       ...('history' in snapshot.sessionCursor ? { undoHistory: history.map(packUndo) } : {}),
@@ -105,8 +101,6 @@ export class RoomHistoryStore {
     } }
 
     const lastFrame = snapshot.sessionCursor.engineStackCursor?.frames.at(-1)
-    // The lobby reads only public configuration and turn fields with PostgreSQL JSON operators.
-    // Recovery always uses the complete encoded body, never this query projection.
     const queryFields = {
       state: {
         phase: snapshot.state.phase,
@@ -143,14 +137,12 @@ export class RoomHistoryStore {
   }
   forget(roomId: string): void { this.durable.delete(roomId) }
   async restore(roomId: string, json: string): Promise<PersistedSessionSnapshot> {
-    // Storage failures must reach the committer unchanged so it can retry.
     const [nodes, recovery] = await Promise.all([
       this.select.all<NodeRow>(roomId),
       this.selectRecovery.all<{ node_id: string; kind: string; body_json: string; checksum: string }>(roomId),
     ])
     return this.restoreRecords(roomId, json, new Map(nodes.map(row => [row.node_id, row])), new Map(recovery.map(row => [row.node_id, row])))
   }
-  /** Read all owned recovery records in two queries, without per-room round trips. */
   async restoreMany(roomIds: string[]): Promise<(roomId: string, json: string) => PersistedSessionSnapshot> {
     const nodes = new Map<string, Map<string, NodeRow>>()
     const recovery = new Map<string, Map<string, { node_id: string; kind: string; body_json: string; checksum: string }>>()
@@ -173,8 +165,6 @@ export class RoomHistoryStore {
     return (roomId, json) => this.restoreRecords(roomId, json, nodes.get(roomId) ?? new Map(), recovery.get(roomId) ?? new Map())
   }
   private restoreRecords(roomId: string, json: string, nodes: Map<string, NodeRow>, recovery: Map<string, { kind: string; body_json: string; checksum: string }>): PersistedSessionSnapshot {
-    // Only decoding and integrity validation indicate corrupt Room data. Both
-    // single-Room and batched reads use this boundary after queries succeed.
     try {
       return this.decodeRecords(roomId, json, nodes, recovery)
     } catch (error) {
@@ -189,7 +179,6 @@ export class RoomHistoryStore {
     const cache = new Map<string, HistoryNode>()
     const restoredRecovery: RecoveryNode[] = []
     const restoreState = (body: StoredState): PersistedSessionSnapshot['state'] => {
-      // SAFETY: packed state retains the game body; validated stream references are restored below.
       const state = { ...body } as unknown as GameState & { historyStreams?: Reference[] }
       if (!Array.isArray(body.historyStreams)) throw new RoomHistoryCorruptionError(`Missing Room history references for ${roomId}`)
       if (Array.isArray(body.players) && body.players.length > 0 && body.historyStreams.length !== 3) throw new RoomHistoryCorruptionError(`Incomplete Room history for ${roomId}`)
@@ -260,9 +249,7 @@ export class RoomHistoryStore {
     const frameBody = stored.roomHistoryVersion === 1
       ? stored.frameWithoutStreams
       : applyReplayDelta(stored.state as JsonValue, stored.frameDelta) as StoredState
-    // SAFETY: frameBody is the stored Frame body with its validated history streams rejoined.
     const frame = restoreState(frameBody) as unknown as PersistedSessionSnapshot['frame']
-    // SAFETY: the reconstructed Frame consists of decoded JSON and validated history records.
     if (frameHash(frame as unknown as JsonValue) !== stored.rawFrameHash) throw new RoomHistoryCorruptionError(`Room Frame hash mismatch for ${roomId}`)
     const snapshot = { state: restoreState(stored.state), frame, sessionCursor: {
       ...runtime,

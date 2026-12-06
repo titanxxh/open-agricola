@@ -19,9 +19,7 @@ describe('B019_MoldboardPlow session', () => {
     state.round = 1
 
     const player = state.players[0]!
-    // Card not in catalog — manually add it to minorPlayed.
     player.minorPlayed.push('B019_MoldboardPlow')
-    // Initialize stack as onBuy would
     if (!player.cardStates) player.cardStates = {}
     player.cardStates['B019_MoldboardPlow'] = { stack: ['field', 'field'] }
 
@@ -65,7 +63,6 @@ describe('B019_MoldboardPlow session', () => {
     resp = session.commitSelectionChoice(0, { tile })
     expect(resp.ok).toBe(true)
 
-    // Should not get optional choice — goes straight to confirmNextPlayer
     expect(resp.interaction.stateId === 'wait' ? resp.interaction.request.kind : resp.interaction.stateId).toBe('confirm-next-player')
   })
 

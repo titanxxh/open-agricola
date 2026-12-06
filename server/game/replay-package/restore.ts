@@ -1,11 +1,6 @@
 import type { PostgresDatabase } from '../../database/postgres.ts'
 import { WITHIN_REPLAY_RETENTION, replayRetentionCutoff } from '../replay-retention.ts'
 
-/**
- * Backups keep the jobs but not the packages, so a restored `ready` job has
- * nothing to serve and a `running` one has lost its process. Both start over.
- * Jobs whose Replay is no longer public are dropped instead.
- */
 export async function requeueReplayPackagesAfterRestore(db: PostgresDatabase, now = Date.now()): Promise<number> {
   return db.transaction(async () => {
     await db.prepare(`

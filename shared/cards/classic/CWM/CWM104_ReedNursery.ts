@@ -12,9 +12,7 @@ const fieldReed = (player: Parameters<typeof getFarmyardFields>[0]) =>
 const cardImpl = {
   effect: {
     id: CARD_ID,
-    // Only ordinary field tiles: cards that name Grain, Card Fields included, do not take Reed.
     getRuleContributions: () => ({ farmyardFieldCrops: ['reed'] }),
-    // Reed in fields counts first; only the shortfall is taken from the supply that other cards may also score.
     computeCostedBonus: (_state, player) => {
       const inFields = fieldReed(player)
       return [

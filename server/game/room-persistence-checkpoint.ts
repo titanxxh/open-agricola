@@ -37,8 +37,6 @@ export const buildGameResult = (room: Room, finishedAt: number): GameResult => {
   }
 }
 
-
-/** Waiting-room and seat metadata are acknowledged only after durable storage. */
 export class RoomPersistenceCheckpoint {
   private readonly persistence: RoomPersistence
   private readonly inactiveRoomIds = new Set<string>()

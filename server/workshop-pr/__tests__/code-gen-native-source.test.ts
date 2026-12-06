@@ -3,7 +3,6 @@ import ts from 'typescript'
 import { generateCardSourceFile, generatePrFiles } from '../code-gen'
 import { WOODPILE_SOURCE } from '../../../shared/custom-code/__tests__/native-card-fixture'
 
-// A native draft carries its own translations; pull requests ship them as a separate patch.
 const source = WOODPILE_SOURCE.replace("cost: { wood: 1 } }", "cost: { wood: 1 }, locales: { zh: { name: '柴堆钩', desc: ['使用捕鱼时额外获得 1 <WOOD>。'] } } }")
 const wcard = {
   id: 'wc-native', card_id: 'CUSTOM_WoodpileHook', card_type: 'minor',

@@ -1,14 +1,8 @@
-/**
- * Source audit for card listener results that change costs: each `costs`
- * result needs one matching `costAttribution` entry for its own card.
- * Used by the official card source audit.
- */
 import ts from 'typescript'
 import { REAL_RESOURCE_KEYS } from '../../contract/resource-keys'
 
 const RESOURCE_KEYS = new Set<string>(REAL_RESOURCE_KEYS)
 
-/** Parentheses and type-only wrappers do not change the value an expression holds. */
 function unwrapExpression(input: ts.Expression): ts.Expression {
   let expression = input
   while (

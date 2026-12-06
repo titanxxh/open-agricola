@@ -182,10 +182,8 @@ const withForestReserve = (player: PlayerState) => {
   player.farmTerrain = [{ row: 0, col: 1, kind: 'forest' }]
 }
 
-// The space east of the reserve: its west fence is the reserve's east fence.
 const pastureEastOfReserveEdges = ['H-0-2', 'H-1-2', 'V-0-3']
 
-// resetToPlayerTurn hands the turn back but leaves placed workers on their spaces.
 const returnWorkersHome = (session: GameSession) => {
   for (const space of session.state.actionSpaces) space.takenBy = []
 }

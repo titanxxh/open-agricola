@@ -1,22 +1,5 @@
 import { parseCommitSelectionPayload } from '../../shared/contract/protocol/commit-selection'
 import { parseFenceSelectionPayload } from '../../shared/contract/protocol/farm-selection'
-/**
- * Testable core of the local-sandbox engine worker: owns the `GameCore`
- * instance and maps transport method calls onto it. `worker.ts` is a thin
- * onmessage shell around this class so vitest can drive it in Node directly.
- *
- * The dispatch table mirrors `server/game-router.ts` endpoint → session
- * method mappings so browser-local games behave identically to server
- * sandbox games.
- *
- * SCOPE / server-authoritative boundary: this runs ONLY the single-player
- * workshop playtest (a dry-run of the author's own cards, in the author's own
- * browser). It is not a multiplayer game and never writes any shared/server
- * `GameState` — real multiplayer rooms stay fully server-authoritative through
- * `GameSession`. This is the accepted divergence recorded in wayfinder map #605
- * (real-match card execution stays server-side; only the workshop dry-run is
- * local). Do not route multiplayer rule decisions through this path.
- */
 import { CLASSIC_EDITION_ENABLED } from '../../shared/contract/card-edition'
 import { ClassicAdmissionError, classicAdmissionRejection, parseCardEditionChoice } from '../../shared/session/card-edition-admission'
 import { ClassicPoolInsufficientError } from '../../shared/session/classic-deal-pool'
@@ -52,7 +35,6 @@ export type { LocalSnapshot as LocalSandboxResult } from './protocol'
 const compileCards = (cards: LocalCardInput[]): CustomCardData[] =>
   cards.map((card) => {
     if (!card.source) {
-      // Data-only card: GameCore registers the cardJson, no code to run.
       return {
         cardType: card.cardType,
         cardJson: card.cardJson,
@@ -61,7 +43,6 @@ const compileCards = (cards: LocalCardInput[]): CustomCardData[] =>
       }
     }
     try {
-      // A native source supplies its own definition (ADR 0052).
       return prepareLocalCustomCard({ cardId: card.cardJson.id, source: card.source, artUrl: card.artUrl })
     } catch (error) {
       throw new Error(`Card ${card.cardJson.id} failed to compile: ${error instanceof Error ? error.message : String(error)}`, { cause: error })
@@ -132,9 +113,6 @@ export class LocalSandboxCore {
 
   call(method: string, args: unknown[], viewer: ViewerSpec): LocalSnapshot {
     const core = this.requireCore()
-    // Run inside the session card context (like the server router's
-    // session.withCtx) so custom-card effects/hooks resolve from
-    // SessionCardContext for every command, not just the ones that self-wrap.
     const response = core.withCtx(() => this.dispatch(core, method, args))
     const result = this.respond(response, viewer)
     if (response.error === 'protectedObservationRejected') {
@@ -254,11 +232,6 @@ export class LocalSandboxCore {
   }
 }
 
-/**
- * Maps one protocol request onto a `LocalSandboxCore`. Shared by the real
- * worker shell (`worker.ts`) and the in-process fake worker used in tests so
- * both paths run the exact same logic.
- */
 export const handleLocalSandboxRequest = (
   core: LocalSandboxCore,
   request: LocalSandboxRequest,

@@ -10,7 +10,6 @@ import { enqueueRoomTask } from './room-queue'
 
 const OFFLINE_CACHE_TTL_MS = 30 * 60 * 1000
 
-/** Loads only this process's assigned rooms. GameSession remains the state owner. */
 export class RoomAuthority {
   private readonly loading = new Map<string, Promise<Room | undefined>>()
   private readonly pins = new Map<string, number>()

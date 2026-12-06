@@ -70,7 +70,6 @@ export interface GameTransport {
     count: number;
     sourceName?: string;
     sourceId: string;
-    /** Entry-index pointer into card.exchanges[] (D3 unified path). */
     exchangeIndex: number;
   }[]): Promise<GameSyncPayload>
   confirmNextPlayer(): Promise<GameSyncPayload>
@@ -281,10 +280,7 @@ export class HttpGameTransport implements GameTransport {
   }
 }
 
-// randomUuid also works on the explicitly supported HTTP LAN launcher.
 const commandUuid = randomUuid
-
-// WS_BASE imported from config
 
 export type RoomConnectionStatus =
   | { phase: 'connecting' | 'connected' | 'reconnecting' | 'recovering' | 'ready' }
@@ -420,7 +416,7 @@ export class WsGameTransport implements GameTransport {
           clearTimeout(timer)
           authenticated = true
           this.commandScope = msg.scope
-          try { sessionStorage.setItem(this.scopeKey(), JSON.stringify(msg.scope)) } catch { /* storage disabled */ }
+          try { sessionStorage.setItem(this.scopeKey(), JSON.stringify(msg.scope)) } catch {}
           this.hasConnected = true
           this._connected = true
           resolve()
@@ -428,8 +424,6 @@ export class WsGameTransport implements GameTransport {
         }
         if (msg.type === 'authOk') return
         if (msg.type === 'error' && !authenticated) {
-          // A different login can replace an idle tab scope. Pending identities
-          // must still fail closed instead of becoming new operations.
           if (msg.code === 'command_scope_expired' && !this.journal.commands.size && !requestedFreshScope) {
             requestedFreshScope = true
             socket.send(JSON.stringify({ type: 'getCommandScope', clientCapabilities: GAME_CLIENT_CAPABILITIES }))
@@ -497,8 +491,6 @@ export class WsGameTransport implements GameTransport {
   private async restore(): Promise<void> {
     this.setStatus({ phase: 'recovering' })
     const originalRoom = this.roomId
-    // Resolve identities before checking the old Room: a completed newGame may
-    // already have retired it, and creation may not have returned a room id.
     for (const command of [...this.journal.commands.values()]) {
       const identity = command.commandContext!
       const requestId = commandUuid()
@@ -516,8 +508,6 @@ export class WsGameTransport implements GameTransport {
       if (url !== this.ws?.url) await this.openSocket()
     }
     if (this.roomId) {
-      // Register before join: roomJoined and the full snapshot can be delivered
-      // in the same event-loop turn. A playing Room never becomes ready on ack alone.
       const ready = this.waitEvent(event => event.type === 'stateUpdate' && event.roomId === this.roomId && event.sync === 'snapshot'
         || event.type === 'roomJoined' && event.roomId === this.roomId && event.status === 'waiting'
 )
@@ -660,8 +650,6 @@ export class WsGameTransport implements GameTransport {
           this.pendingResolvers.delete(msg.requestId)
         }
       }
-      // Only recovery's serial protocol uses these waiters; ordinary request
-      // errors never reject another command's independently correlated promise.
       if (msg.code !== 'client_refresh_required') this.eventWaiters.forEach(waiter => waiter.reject(error))
     }
     this.eventListeners.forEach(listener => listener(msg))
@@ -738,7 +726,7 @@ export class WsGameTransport implements GameTransport {
   private scopeKey(): string { return `agricola.command-scope:${this.wsUrl}` }
   private readScope(): CommandScope | undefined {
     const pending = [...this.journal.commands.values()][0]?.commandContext
-    if (pending) return { scopeId: pending.scopeId, expiresAt: 0 } // Expired identities must be rejected, never silently replaced.
+    if (pending) return { scopeId: pending.scopeId, expiresAt: 0 }
     try {
       const value = JSON.parse(sessionStorage.getItem(this.scopeKey()) ?? 'null') as CommandScope | null
       return value && typeof value.scopeId === 'string' && value.expiresAt > Date.now() ? value : undefined
@@ -842,7 +830,6 @@ export class WsGameTransport implements GameTransport {
     })
   }
 
-  /** Attach before connect so receipt recovery settles the original creation. */
   resumeRoomCreation(): Promise<void> | null {
     const command = [...this.journal.commands.values()].find(item => item.type === 'createRoom')
     const commandId = command?.commandContext?.commandId
@@ -896,8 +883,6 @@ export class WsGameTransport implements GameTransport {
   }
 
   async confirmFeed(_playerIndex: number, selections: Parameters<GameTransport['confirmFeed']>[1]): Promise<GameSyncPayload> {
-    // S2 Task 13.4: route through resolveChoice — engine.ts dispatches on
-    // InteractionRequest.kind === 'feed' and pulls payload.selections.
     return this.sendCommand({ type: 'choice', value: 'confirm', payload: { selections } })
   }
 

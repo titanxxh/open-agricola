@@ -49,7 +49,6 @@ function lobbyDetails(state: Record<string, unknown> | null, seats: number[], st
   }
 }
 
-/** Read committed room summaries without restoring sessions or exposing private state. */
 export async function listMyActiveRooms(db: PostgresDatabase, userId: string): Promise<MyActiveRoom[]> {
   const rows = await db.prepare(`
     WITH my_rooms AS (

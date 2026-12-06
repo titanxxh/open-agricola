@@ -171,7 +171,6 @@ describe('space and rule reaction timing', () => {
   const playedOnce = (response: SessionResponse, card: string) =>
     expect(response.state.events.filter(event => event.type === 'card.played' && event.cardId === card)).toHaveLength(1)
   it.each([
-    // A space before source: this use's before window has already passed when Equipper plays it.
     { card: 'A042_ForestLakeHut', wood: 0, clay: 2, finalWood: 3, finalFood: 0 },
     { card: 'A048_ShavingHorse', wood: 6, clay: 0, finalWood: 8, finalFood: 0 },
   ])('does not replay passed before windows or earlier rule reactions for a card played immediately after: $card', example => {

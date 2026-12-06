@@ -1,27 +1,4 @@
 #!/usr/bin/env tsx
-/**
- * CI guard: main bundle size budget.
- *
- * PR-1: print-only.
- * PR-4: strict by default — fails CI when the main chunk exceeds the budget.
- *
- * Budgets (latest measured baselines plus headroom):
- *
- *   - Main raw     ≤ 1024 KB (MAIN_RAW_LIMIT_KB)
- *   - Main gzip    ≤ 236 KB  (MAIN_GZIP_LIMIT_KB)
- *   - Workshop raw ≤ 400 KB  (WORKSHOP_RAW_LIMIT_KB)
- *
- * Vite 8 baseline (2026-08-07): main bundle measured at 842 KB raw / 205 KB
- * gzip. The gzip limit keeps ~15% headroom over that baseline; raw and
- * Workshop limits remain unchanged.
- *
- * Flags:
- *   --loose   disable strict mode (prints sizes, always exits 0)
- *   --strict  explicit strict mode (default behaviour)
- *
- * Environment overrides (KB):
- *   MAIN_RAW_LIMIT_KB, MAIN_GZIP_LIMIT_KB, WORKSHOP_RAW_LIMIT_KB
- */
 import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
@@ -51,7 +28,6 @@ export function findMainChunk(assetsDir: string): ChunkInfo | null {
     const c = measure(path.join(assetsDir, f), f)
     if (!main || c.size > main.size) main = c
   }
-  // Fallback: if no index- prefix, pick largest js chunk (legacy behaviour).
   if (!main) {
     const all = fs.readdirSync(assetsDir).filter((f) => f.endsWith('.js'))
     for (const f of all) {
@@ -68,7 +44,6 @@ export function findWorkshopChunk(assetsDir: string): ChunkInfo | null {
     .readdirSync(assetsDir)
     .filter((f) => f.endsWith('.js') && f.startsWith('WorkshopPage-'))
   if (jsFiles.length === 0) return null
-  // If multiple (unlikely), pick largest.
   let ws: ChunkInfo | null = null
   for (const f of jsFiles) {
     const c = measure(path.join(assetsDir, f), f)
@@ -97,7 +72,7 @@ if (process.argv[1] && process.argv[1].endsWith('check-bundle-size.ts')) {
   const repoRoot = path.resolve(__dirname, '..')
   const assetsDir = path.join(repoRoot, 'dist', 'assets')
   const loose = process.argv.includes('--loose')
-  const strict = !loose // strict by default; --loose disables enforcement
+  const strict = !loose
   if (!fs.existsSync(assetsDir)) {
     console.warn(`[check-bundle-size] no dist/assets/ — run "pnpm run build" first`)
     process.exit(1)

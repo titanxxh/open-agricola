@@ -6,7 +6,6 @@ import { cardIdsInDraft } from '../draft/draft-manager'
 import { createSeededRng, shuffleWithRng } from '../utils/rng'
 import type { InitialStateOptions } from './state-constants'
 
-/** Compares the cards each type needs with the eligible cards only; Workshop cards in the pool never count. */
 export const classicPoolShortfall = (
   classicDeckIds: readonly string[],
   playerCount: number,
@@ -19,11 +18,6 @@ export const classicPoolShortfall = (
   })
 }
 
-/**
- * The creation check for a classic game (ADR 0049): whether the eligible cards of its normalized Classic Decks fill
- * every hand, or every draft packet, for `playerCount` seats. Revised games always pass. Admission calls it with the
- * room's `maxPlayers`; creation asserts the same through `ClassicPoolInsufficientError`.
- */
 export const getClassicDealShortfall = (
   options: Pick<InitialStateOptions, 'cardEdition' | 'classicDeckIds' | 'playerCount' | 'draftMode' | 'draftPoolSize'>,
 ): ClassicPoolShortfall | null => {
@@ -34,7 +28,6 @@ export const getClassicDealShortfall = (
   }))
 }
 
-/** Rebuilds the missing classic draw pile in a legacy recovery snapshot. */
 export function rebuildLegacyClassicDecks(state: GameState): OrdinaryCardDecks {
   const seed = state.gameSeed
   const decks = state.classicDeckIds
@@ -81,7 +74,6 @@ export function rebuildLegacyClassicDecks(state: GameState): OrdinaryCardDecks {
   }
 }
 
-/** Thrown by a classic deal whose eligible pool cannot fill every hand; `code` and `shortfall` match the check. */
 export class ClassicPoolInsufficientError extends Error {
   readonly code = 'classic_pool_insufficient'
   readonly shortfall: ClassicPoolShortfall

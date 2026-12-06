@@ -9,7 +9,6 @@ export const scheduleOffersNode = (cardId: string, offers: readonly ScheduledOff
   type: 'leaf', actionId: 'schedule-offers', sourceCard: cardId, params: { offers },
 })
 
-/** Coalesce alternative executable plans, never repeated effects inside a plan. */
 export const chooseScheduledOfferPlans = (state: GameState, cardId: string, plans: readonly ScheduledOffer[][]): ActionFlow | undefined => {
   const identities = new Set<string>()
   const children: ActionFlow[] = []

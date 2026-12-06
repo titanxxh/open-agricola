@@ -77,28 +77,6 @@ const setup2P = (...occupations: string[]) => {
   return { session, state: session.getState().state }
 }
 
-// Scenario 1: A->B->A indirect cycle - jumpChain self-check terminates the
-// loop on the second hop.
-//
-// Stub card listens on `place-farmer` after-phase and, when the farmer
-// has just landed on grain-seeds, attempts to jump back to farm-expansion.
-// Both A129 (entry-path jumper) and the stub are played by the player.
-//
-//   1. Player takes farm-expansion (entry placement).
-//   2. game-core's runPlaceFarmerAfterHooks dispatches A129's listener;
-//      A129 jumps farmer to grain-seeds (jumpChain=['A129']).
-//   3. The place-farmer ActionNode dispatches its standard `after` listeners
-//      against the new space (grain-seeds).
-//      The stub's listener matches and emits a jumpLeaf back to
-//      farm-expansion after grain-seeds' own ActionNode expansion.
-//   4. The stub's jumpLeaf executes: farmer moves back to farm-expansion;
-//      jumpChain=['A129', STUB_ID].
-//   5. The nested place-farmer dispatches once more on farm-expansion. A129's
-//      listener self-check (chain.includes('A129')) returns true, so it
-//      skips. No further jumps; chain terminates.
-//
-// Observable: farmer ends on farm-expansion; grain-seeds is empty;
-// only one worker is placed total.
 describe('A->B->A indirect cycle - jumpChain self-check terminates on second hop', () => {
   const STUB_ID = '__test_jump_back_card__'
   const LISTENER_ID = 'stub-jump-back-listener'
@@ -138,22 +116,12 @@ describe('A->B->A indirect cycle - jumpChain self-check terminates on second hop
 
     const farm = resp.state.actionSpaces.find((s) => s.id === 'farm-expansion')!
     const grain = resp.state.actionSpaces.find((s) => s.id === 'grain-seeds')!
-    // Exactly one worker placed total (no duplication).
     expect(farm.takenBy.length + grain.takenBy.length).toBe(1)
-    // Final landing space is farm-expansion (stub bounced the farmer back).
     expect(farm.takenBy.length).toBe(1)
     expect(grain.takenBy).toEqual([])
   })
 })
 
-// Scenario 2: cascade dispatch - third-party listener visibility on the
-// jump destination (the "Y option" in mech-A spec §6.5).
-//
-// Stub observer listens to complete Grain Seeds use and gains food.
-//   (a) direct placement on grain-seeds: gains 1 food (sanity).
-//   (b) reach grain-seeds via A129 jump from farm-expansion: the standard
-//       ActionNode `after` dispatch is keyed on grain-seeds, so the observer
-//       matches and gains food.
 describe('cascade dispatch - third-party space-use after listener fires on jump destination', () => {
   const STUB_OBS_ID = '__test_grain_seeds_observer__'
   const LISTENER_ID = 'stub-grain-seeds-observer-listener'
@@ -202,22 +170,11 @@ describe('cascade dispatch - third-party space-use after listener fires on jump 
   })
 })
 
-// Scenario 3: ReplaceHook parity - jump second placement still runs the
-// full ActionNode dispatch path (computeReplace included).
-//
-// grain-seeds' definition expands to a single inner `gain` ActionNode
-// (createGainAction in shared/cards/action/common-grain-seeds.ts), so
-// computeReplace fires keyed on actionId='gain'. The handler matches
-// only when this gain dispatch is the grain-seeds branch, identified by
-// either ctx.space.id (direct entry) or actionContext.targetSpaceId
-// (jump-routed via place-farmer effect's expandFlow leaf).
 describe('ReplaceHook parity - computeReplace fires on jump second placement', () => {
   it('stub computeReplace on grain-seeds inner-gain fires for both direct and jump paths', () => {
     let firedDirect = false
     let firedJump = false
 
-    // setup2P() calls `new GameSession()` which clears all global action hooks
-    // (game-core.ts:284). Register stubs AFTER session construction.
     const { session: directSession } = setup2P('A129_Swagman')
     directSession.actionHooks.register({
       id: 'stub-replace-grain-seeds-direct',

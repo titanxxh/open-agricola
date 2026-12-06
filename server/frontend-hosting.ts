@@ -114,7 +114,6 @@ export function createFrontendHosting(env: NodeJS.ProcessEnv = process.env): (re
           if (['room', 'context', 'step', 'frame', 'perspective', 'page', 'bg', 'lang', 'transport', 'hotseat'].includes(key)) destination.searchParams.append(key, value)
         }
       }
-      // An explicit empty fragment prevents browsers from inheriting an old credential fragment.
       finish(req, res, 308, '', { Location: `${destination.href}#` })
       return true
     }

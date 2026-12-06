@@ -7,7 +7,6 @@ import { getRegisteredCardListeners } from '../card-listeners'
 import { getCardEffect } from '../card-effects'
 import type { GameState, PlayerState, ActionSpace } from '../../contract/types'
 
-// Import card to register its effects/listeners
 import '../C/C075_Firewood'
 import type { ActionFlow } from '../../contract/types'
 import type { CardListenerContext } from '../card-listeners'

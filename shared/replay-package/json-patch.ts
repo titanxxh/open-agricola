@@ -36,11 +36,6 @@ const setOwn = (target: Record<string, JsonValue>, key: string, value: JsonValue
   Object.defineProperty(target, key, { value, enumerable: true, configurable: true, writable: true })
 }
 
-/**
- * By default the input document is left unchanged and the result shares every
- * part the patch does not touch with it. With `inPlace` the caller hands over
- * the document and the operation values, which are mutated or adopted.
- */
 export const applyJsonPatch = (
   document: JsonValue,
   operations: readonly JsonPatchOperation[],

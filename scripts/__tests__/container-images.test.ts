@@ -140,7 +140,6 @@ it('obtains image authority from a successful main attempt and its digest-verifi
   const value = buildArtifactFixture()
   expect(value.verify()).toMatchObject(value.receipt)
 })
-/** Points protected main at a descendant whose package.json differs, which changes the verification configuration. */
 function advanceMainConfiguration(value: ReturnType<typeof buildArtifactFixture>) {
   const git = (args: string[], input?: string, env: NodeJS.ProcessEnv = process.env) => execFileSync('git', args, { cwd: value.cwd, input, encoding: 'utf8', env }).trim()
   const index = join(value.root, 'advance.index'), env = { ...process.env, GIT_INDEX_FILE: index }
@@ -158,7 +157,6 @@ it('keeps the owner policy trusted-policy image importable after main changes it
   advanceMainConfiguration(value)
   expect(value.verify).toThrow(/not compatible protected main/)
   expect(verifyContainerImageBuild({ cwd: value.cwd, runId: 42, runAttempt: 2, artifactId: 99, ownerPolicy: value.sha })).toMatchObject(value.receipt)
-  // Another policy commit does not lift the check.
   expect(() => verifyContainerImageBuild({ cwd: value.cwd, runId: 42, runAttempt: 2, artifactId: 99, ownerPolicy: 'f'.repeat(40) })).toThrow(/not compatible protected main/)
 })
 

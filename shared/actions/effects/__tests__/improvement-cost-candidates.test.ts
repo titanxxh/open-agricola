@@ -86,8 +86,6 @@ const registerCandidateListener = (discount: { clay: number }) => {
   })
 }
 
-// ADR 0004 amendment: the dominated printed cost is pruned, the sourced free
-// candidate is the single remaining option and the purchase auto-resolves.
 const expectAutoResolvedFreePayment = (
   result: ReturnType<typeof playImprovement>,
   player: PlayerState,

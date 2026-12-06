@@ -68,7 +68,6 @@ describe('releaseQueue', () => {
     queue.register(() => { released.push('fixture') })
     await queue.release()
 
-    // What a timed-out test body does once its next resource is ready.
     queue.register(() => { released.push('late target') })
     queue.register(async () => { throw lateFailure })
     await new Promise(resolve => setTimeout(resolve, 0))

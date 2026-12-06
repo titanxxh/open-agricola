@@ -7,7 +7,6 @@ import { createWorkSession } from './_helpers/session-fixtures'
 import { orderReactionsManually } from './_helpers/trigger-select'
 import { assertRejectedUnchanged } from './_helpers/session-assertions'
 
-// #2039 PR1: the start-of-Harvest window is a frozen-order reaction window.
 const TRAPPIST = 'CFL027_TrappistBeer'
 const CHICKEN = 'CFL061_BlacklegChicken'
 const RAISED_BED = 'E061_RaisedBed'
@@ -43,7 +42,6 @@ const choose = (session: GameSession, response: SessionResponse, value: string) 
   expect(next.ok, next.error).toBe(true)
   return next
 }
-/** Skips anytime windows and feeds without conversions until the next round starts. */
 const finishHarvest = (session: GameSession, response: SessionResponse) => {
   for (let step = 0; step < 12 && response.state.round === 4; step += 1) {
     const interaction = waiting(response)
@@ -69,7 +67,6 @@ const trappistAndChicken = (configure?: (state: GameState) => void) => harvest(s
   configure?.(state)
 })
 
-/** The owner skipped the whole Harvest; the other seat harvested and fed normally. */
 const expectOwnerSkippedHarvest = (response: SessionResponse) => {
   expect(response.state.round).toBe(5)
   expect(response.state.players[0]!.resources).toMatchObject({ food: 10, grain: 0, begging: 0 })
@@ -87,7 +84,6 @@ describe('#2033 Trappist Beer and Blackleg Chicken share the start-of-Harvest wi
     expect(waiting(response).playerIndex).toBe(0)
     expect(values(response)).toEqual([TRAPPIST, '__pass__'])
     expect(passDisabled(response)).toBe(false)
-    // Selecting the card uses it: it pays the grain and schedules the skip.
     response = choose(session, response, TRAPPIST)
     expectOwnerSkippedHarvest(response)
     expect(triggerOrder(response, [TRAPPIST, CHICKEN])).toEqual([CHICKEN, TRAPPIST])
@@ -106,12 +102,9 @@ describe('#2033 Trappist Beer and Blackleg Chicken share the start-of-Harvest wi
     response = choose(session, response, first)
     if (first === CHICKEN) {
       expect(chickenFood(response)).toBe(3)
-      // Trappist Beer, the remaining optional source, keeps its own [card, Pass] choice.
       expect(values(response)).toEqual([TRAPPIST, '__pass__'])
       response = choose(session, response, TRAPPIST)
     }
-    // After Trappist Beer the skip is only scheduled, so the Chicken, the last
-    // mandatory source, still adds its food before the skip takes effect.
     expectOwnerSkippedHarvest(response)
     expect(triggerOrder(response, [first, second])).toEqual([first, second])
   })
@@ -133,7 +126,6 @@ describe('#2033 Trappist Beer and Blackleg Chicken share the start-of-Harvest wi
     response = choose(session, response, '__pass__')
     expect(chickenFood(response)).toBe(3)
     expect(response.state.players[0]!.resources.grain).toBe(1)
-    // The owner takes part in the whole Harvest and feeds the family.
     response = finishHarvest(session, response)
     expect(response.state.players[0]!.resources).toMatchObject({ food: 10 - 4, grain: 1, begging: 0 })
   })
@@ -217,14 +209,12 @@ describe('start-of-Harvest window', () => {
     expect(response.state.events.some(event => event.type === 'card.triggered'
       && [dentist, virtuoso].includes(event.sourceCardId ?? ''))).toBe(false)
 
-    // The Dentist's wood leaves 4, so the Lumber Virtuoso no longer applies and the window ends.
     session = setup()
     response = choose(session, session.performRoundEnd(), dentist)
     expect(response.state.players[0]!.resources.wood).toBe(4)
     expect(response.state.players[0]!.cardStates[dentist]?.stack).toEqual(['wood'])
     expect(response.state.events.some(event => event.type === 'card.triggered' && event.sourceCardId === virtuoso)).toBe(false)
 
-    // Selecting the Virtuoso uses it: with no reed for wood rooms, it goes straight to building stables.
     session = setup()
     response = choose(session, session.performRoundEnd(), virtuoso)
     expect(waiting(response)).toMatchObject({ sourceCard: virtuoso, request: { kind: 'farm-select' } })
@@ -239,7 +229,6 @@ describe('start-of-Harvest window', () => {
     })
     let session = setup(false)
     let response = session.performRoundEnd()
-    // Raised Bed settles; the Reverend, now the last mandatory source, opens its own choice.
     expect(response.state.players[0]!.resources.food).toBe(14)
     expect(waiting(response)).toMatchObject({ sourceCard: reverend, request: { kind: 'choice' } })
 
@@ -252,7 +241,6 @@ describe('start-of-Harvest window', () => {
       if (first === reverend) response = choose(session, response, values(response).find(value => value !== '__skip__')!)
       else expect(waiting(response).sourceCard).toBe(reverend)
       if (first === RAISED_BED) response = choose(session, response, values(response).find(value => value !== '__skip__')!)
-      // Both settled; the Harvest then fed the family from the Raised Bed food.
       expect(response.state.round).toBe(5)
       expect(response.state.players[0]!.resources.food).toBe(10 + 4 - 4)
       expect(triggerOrder(response, [RAISED_BED, reverend])).toEqual(first === reverend ? [reverend, RAISED_BED] : [RAISED_BED, reverend])
@@ -267,12 +255,10 @@ describe('start-of-Harvest window', () => {
     }, { enableFarmersOfTheMoor: true, allowIncompleteFarmersOfTheMoorMinorDeal: true })
     let response = session.performRoundEnd()
     const tick = response.state.rngTick ?? 0
-    // Neither source is independent, so both wait for the owner's order; offering them drew nothing.
     expect(values(response)).toEqual([deposit, reverend, '__pass__'])
     expect(response.state.players[0]!.cardStates[deposit]?.extraData?.['harvest-4']).toBeUndefined()
     response = choose(session, response, reverend)
     response = choose(session, response, values(response).find(value => value !== '__skip__')!)
-    // The Savings Deposit, now the last mandatory source, draws, then passes itself left.
     expect(response.state.rngTick).toBe(tick + 1)
     expect(response.state.players[1]!.minorHand).toContain(deposit)
     expect(response.state.players[0]!.minorPlayed).not.toContain(deposit)
@@ -357,7 +343,6 @@ describe('seat auto-resolve setting', () => {
     expect(response.ok, response.error).toBe(true)
     expect(response.state.players[0]!.preferences).toEqual({ autoResolveIndependentReactions: true })
     expect(response.state.players[1]!.preferences).toEqual({ autoResolveIndependentReactions: false })
-    // The open selector froze "off" when it opened: two independent gains still wait.
     response = choose(session, response, RAISED_BED)
     expect(values(response)).toEqual([CHICKEN, 'E117_PipeSmoker', '__pass__'])
     const undone = session.undoStep()

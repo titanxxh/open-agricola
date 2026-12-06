@@ -26,7 +26,6 @@ describe('D166_StableMilker session', () => {
     setWorkersAtHome(state, player, 3)
     state.players[1]!.workersAvailable = 3
 
-    // Make farm-expansion available for stable building
     const farmExpansion = state.actionSpaces.find((s) => s.id === 'farm-expansion')
     if (farmExpansion) {
       farmExpansion.roundAvailable = 1
@@ -43,7 +42,6 @@ describe('D166_StableMilker session', () => {
     const state = session.getState().state
     const player = state.players[0]!
 
-    // Just played the card, no stables built yet
     expect(player.resources.cattle).toBe(0)
   })
 

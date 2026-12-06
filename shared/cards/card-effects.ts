@@ -16,22 +16,16 @@ import { positionKey } from '../domain/farm'
 import { getPlacementBlockedFarmyardSpaceKeys } from '../domain/farmyard-space-states'
 import { ALL_ANIMAL_KEYS, type AnimalKey } from '../contract/animals'
 
-/**
- * Extra sowable field contributed by a card (e.g. B72 allows sowing in pastures).
- * The card is responsible for handling the sow result via onSowExtraField.
- */
 export type ExtraSowableField = {
   tile: FarmTilePosition
   allowedCrops: FieldCrop[]
   sourceCard: string
   groupKey?: string
-  /** True when card text treats this space as a field (B072 pastures); false for non-field crop spaces. */
   isField?: boolean
 }
 
 export type ExtraSowableCrop = ExtraSowableField['allowedCrops'][number]
 
-/** One sown target: a farmyard field, a Card Field slot, or another card's extra crop space. */
 export type SowTarget =
   | { kind: 'farmyard'; row: number; col: number }
   | { kind: 'card-field'; row: number; col: number; cardId: string; slot: number }
@@ -42,22 +36,13 @@ export type SowAmountContext = {
   player: PlayerState
   crop: ExtraSowableCrop
   target: SowTarget
-  /** Every target of this Sow, e.g. for "exactly 1 field" conditions. */
   selections: readonly { row: number; col: number; crop: ExtraSowableCrop }[]
-  /** Card that granted this Sow, for modifiers limited to one granted Sow. */
   sourceCard?: string
   actionContext?: Record<string, unknown>
 }
 
-/** `optional` deltas are chosen by the player per target before placement; fixed deltas always apply. */
 export type SowAmountModifier = { delta: number; optional?: boolean }
 
-/**
- * Lightweight meeple shape consumed by `getInvalidAnimals`. Our model
- * aggregates animals as `(animalType, animalCount)` per zone; per-meeple
- * validation expands the aggregate into a list of these stubs so card
- * authors can mirror the reference's `foreach($zone['meeples'] as $meeple)` loop.
- */
 export type Meeple = {
   type: AnimalKey
 }
@@ -152,13 +137,6 @@ export const isHandCardEffectHook = (hook: string): hook is HandCardEffectHook =
   hook !== 'onBeforeEndGame' &&
   flowCardEffectHooks.includes(hook as FlowCardEffectHook)
 
-/**
- * Function-type fields on CardEffect addressable by name. `cardEffectHooks`
- * below lists the flow and query hooks; this wider union also retains fields
- * used only by shared invocation types.
- *
- * Meta-fields such as `handHooks` are data, not functions, and are excluded.
- */
 export type CardEffectField = CardEffectHook
   | 'resolveChoice'
   | 'contributeExtraTurn' | 'countExtraTurns'
@@ -189,7 +167,6 @@ type FlowEffectHandler = (
 export type FlowEffectContext = {
   actionHooks: ActionHookRegistry | undefined
   transactionEvents?: readonly import('../contract/events').GameEvent[]
-  /** The action space or card that supplied this particular purchase. */
   purchaseActionCardId?: string
   triggerActionId?: string
   roundPreparation?: RoundPreparationContext
@@ -220,21 +197,15 @@ export type ResolveChoiceHandler = (
   },
 ) => ActionFlow | void
 
-/** A discrete (cost, score) option offered by a costed bonus card.
- *  Solver picks at most one level per card; pays `cost`, awards `score` VP. */
 export type BonusScoreLevel = {
   cost: Partial<Resource>
   score: number
 }
 
-/** Read-only context passed to bonus-scoring handlers.
- *  Standard categories (fields/pastures/.../cards) are already computed. */
 export type BonusScoringContext = {
   categories: readonly ScoreCategoryResult[]
 }
 
-/** Returns the discrete tier menu this card offers, given current scoring categories.
- *  The solver finds the Pareto-optimal assignment across all costed-bonus cards. */
 export type CostedBonusHandler = (
   state: GameState,
   player: PlayerState,
@@ -252,33 +223,21 @@ export type ResourceCommitment = { playerId: string; resources: Partial<Resource
 
 export type CardEffect = {
   id: string
-  /** Native stage source qualification, captured before live payment preview. */
   stageEligibility?: Partial<Record<RoundPreparationHook, (
     state: GameState, player: PlayerState, ctx: FlowEffectContext,
   ) => boolean>>
   timedRules?: readonly TimedRule[]
   projectInteractionRequest?: (state: GameState, player: PlayerState, request: InteractionRequest, actionId: string | undefined) => InteractionRequest
   computeResourceCommitments?: (state: GameState, owner: PlayerState) => readonly ResourceCommitment[]
-  /** Supply goods this played card forbids the owner to return to the general supply. */
   blockedVoluntaryDiscardResources?: (state: GameState, player: PlayerState) => readonly (keyof Resource)[]
   preHarvestGoodsWanted?: ResourceKey[]
   preHarvestGoodsWantedBeforeReap?: ResourceKey[]
   maySkipHarvestFieldPhase?: boolean
   onBuy?: FlowEffectHandlerWithPayment
-  /** Fires when a pending `choice` whose sourceCard is this card is resolved.
-   *  If the handler returns an ActionFlow, it is inserted as the next engine node. */
   resolveChoice?: ResolveChoiceHandler
-  /**
-   * Turn-rotation extra-action provider. Returns an `ActionFlow` when this
-   * card can still grant `player` an extra placement this round, or `void`
-   * when it cannot. Round gating collects all providers; one provider is
-   * expanded directly, multiple providers are offered as one-shot
-   * trigger-select activations.
-   */
   contributeExtraTurn?: (state: GameState, player: PlayerState, ctx?: FlowEffectContext) => ActionFlow | void
   countExtraTurns?: (state: GameState, player: PlayerState, ctx?: FlowEffectContext) => number
   extraTurnBeforeWorkers?: boolean
-  /** This card's extra turn places a Guest within `where`; forced consumption leaves it to its owner. */
   extraTurnGuest?: { where?: GuestPlacementScope }
   onBeforeWork?: FlowEffectHandler
   onAfterRevealAction?: FlowEffectHandler
@@ -305,29 +264,16 @@ export type CardEffect = {
   onEndHarvestFeedingPhase?: FlowEffectHandler
   onEndHarvest?: FlowEffectHandler
   onAfterHarvest?: FlowEffectHandler
-  /** Runs once at the start of scoring, before any category computation.
-   *  Use to mutate state (e.g. give resources) so categories see them. */
   onBeforeEndGame?: FlowEffectHandler
   onBeforeStartOfTurn?: FlowEffectHandler
-  /**
-   * Fires immediately before control switches to a new active player at the
-   * start of their labor turn. If any handler returns `{ skipTurn: true }`,
-   * `GameCore` skips that player's turn and advances to the next eligible
-   * player. Mirrors the reference `Globals::setSkipNext` consumed in `stLabor`.
-   *
-   * Note: this is per-labor-turn (every `confirmNextPlayer`), distinct from
-   * `onBeforeStartOfTurn` which fires once per round at round start.
-   */
   onBeforePlayerTurn?: (state: GameState, player: PlayerState) => { skipTurn?: boolean } | void
   onAllWorkersPlaced?: FlowEffectHandler
   computeBonusScore?: BonusScoreHandler
   computeCostedBonus?: CostedBonusHandler
   computeSharedPostScore?: SharedPostScoreHandler
   computeExtraRoomCapacity?: (player: PlayerState) => number
-  /** Deterministic read-only facts, aggregated by generic rule queries. */
   getRuleContributions?: (player: Readonly<PlayerState>) => CardRuleContributions | void
   getStatePresentation?: (player: Readonly<PlayerState>) => CardStatePresentation | void
-  /** Higher values feed later; ties retain normal Harvest player order. */
   computeHarvestFeedingOrderPriority?: (state: GameState, player: PlayerState) => number | void
   computeHarvestBreedOrderPriority?: (state: GameState, player: PlayerState) => number | void
   computeHarvestHeatingRoomDiscount?: (state: GameState, player: PlayerState) => number
@@ -337,7 +283,6 @@ export type CardEffect = {
   ) => PastureCapacityModifier[]
   computeBreedThreshold?: BreedThresholdHandler
   computeBreedableAnimalCount?: BreedableAnimalCountHandler
-  /** Offspring after parent eligibility; receives the current count and effective parent count. */
   computeBreedOffspringCount?: BreedOffspringCountHandler
   computeAnimalScoreAdjustment?: AnimalScoreAdjustmentHandler
   consumeAnimalPayment?: AnimalPaymentHandler
@@ -348,75 +293,23 @@ export type CardEffect = {
     state: GameState,
   ) => void | AnimalZone[]
   onComputeSharedAnimalZones?: SharedAnimalZoneHandler
-  /**
-   * Per-card zone validation. Mirrors the reference `getInvalidAnimals($zone, $raise)`.
-   * Given the meeples currently in a card-owned zone, return the subset that
-   * violates this card's per-type / per-cap constraints. The reorg / capacity
-   * enforcement path consumes the result to evict invalid animals.
-   *
-   * Caller is `enforceAnimalCapacity` for any card-typed zone whose owner
-   * declares this hook. If unset, only the zone's static `capacity` field is
-   * applied (legacy behavior).
-   */
   getInvalidAnimals?: (
     player: PlayerState,
     zone: AnimalZone,
     meeples: Meeple[],
     state: GameState,
   ) => Meeple[]
-  /** Return extra sowable tiles (e.g. pasture tiles that can be sown). */
   onComputeSowableFields?: (player: PlayerState) => ExtraSowableField[]
-  /** Apply the final Sow amount to the prepared player. Sow commits the batch and emits its events. */
   onSowExtraField?: (
     player: PlayerState, tile: FarmTilePosition, crop: ExtraSowableCrop, amount?: number, state?: GameState,
   ) => boolean
-  /**
-   * Adjust how many goods this player's Sow places on one sown target.
-   * Called once per target before anything is placed; `optional` deltas are offered to the player.
-   * See `shared/actions/helpers/sow-amount.ts`.
-   */
   modifySowAmount?: (context: SowAmountContext) => SowAmountModifier | undefined
-  /** Return farmyard tiles currently locked by this card. Empty = no lock active. */
   computeLockedFarmTiles?: (player: PlayerState) => FarmTilePosition[]
-  /**
-   * Extra "special" stable tiles this card lets the player build during a
-   * Farm-Expansion Build Stables `farm-select` (e.g. B85 FarmHand's 2×2 field
-   * centre). These join the regular stable selection via the `farmHandPositions`
-   * protocol field but are settled by the owning card, not the ordinary
-   * `stableTiles` path. Only consulted at the farm-expansion stables entry.
-   */
   getSpecialStablePositions?: (state: GameState, player: PlayerState) => FarmTilePosition[]
-  /**
-   * Settle one special stable returned by `getSpecialStablePositions`. Mutates
-   * the player (flags / card state) and returns true on success, false when the
-   * position is not a legal candidate for this card.
-   */
   applySpecialStable?: (state: GameState, player: PlayerState, position: FarmTilePosition) => boolean
-  /**
-   * Currently-standing special stable tiles this card has built (e.g. B85
-   * FarmHand's 2×2 field centre). Empty until built, and empty again after the
-   * tile is returned (D102 / E76). Drives the generic snapshot `specialStables`
-   * display field so the client can render the built stable without reading any
-   * single card's `cardStates`.
-   */
   getBuiltSpecialStables?: (player: PlayerState) => FarmTilePosition[]
-  /** Return this source's standing tile, preserving any one-use marker. */
   returnSpecialStable?: (player: PlayerState, position: FarmTilePosition) => boolean
-  /**
-   * Requires a final animal reorganization on the round-14 harvest even when
-   * breeding produced no newborn. Returning true makes `breedAction` emit an
-   * `animal-reorg` request regardless of `animalCount`. Only consulted when
-   * `state.round === 14` and `sourceCard === 'harvest'`. Mirrors the
-   * reference implementation's `enforceReorganizeOnLastHarvest`; no card in
-   * this repository declares it yet.
-   */
   enforceReorganizeOnLastHarvest?: (state: GameState, player: PlayerState) => boolean
-  /**
-   * Declare which hooks should also fire when the card is still in the player's hand
-   * (not yet played). The framework iterates hand cards separately from played cards,
-   * so there is no overlap — once a card is played it moves out of the hand arrays
-   * and into the played arrays, and only the normal hook path applies.
-   */
   handHooks?: HandCardEffectHook[]
   beforeEndGameScope?: BeforeEndGameScope
   beforeEndGameMandatory?: boolean
@@ -487,12 +380,6 @@ export const runCardEffectHook = (
   }
 }
 
-/**
- * Returns true when any of the player's played cards declares
- * `enforceReorganizeOnLastHarvest` for the round-14 harvest without newborns.
- * Mirrors the reference implementation's aggregation in
- * `HarvestTrait::stHarvestBreed`.
- */
 export const shouldEnforceReorganizeOnLastHarvest = (
   state: GameState,
   player: PlayerState,
@@ -748,12 +635,6 @@ export const notifyAnimalsRemovedFromCardEffects = (
   }
 }
 
-/**
- * Run `onBeforePlayerTurn` listeners for every card the player owns and return
- * `true` if any handler asked to skip the turn. Hooks are not allowed to push
- * an ActionFlow here — only to signal skipTurn. Errors from custom cards are
- * swallowed (consistent with other hook helpers).
- */
 export const shouldSkipPlayerTurn = (state: GameState, player: PlayerState): boolean => {
   const allCards = [
     ...player.improvements,
@@ -780,26 +661,16 @@ export const shouldSkipPlayerTurn = (state: GameState, player: PlayerState): boo
 }
 
 export type ExtraTurnContribution = {
-  /** Counts this opportunity's skips and forced consumption; a card provider uses its card id. */
   key: string
-  /** The providing card, when a card provides the turn. */
   cardId?: string
   ownerPlayerId: string
   count: number
   flow: ActionFlow
-  /** May be taken while the owner still has ordinary people to place. */
   beforeWorkers: boolean
-  /** The leaf offered when this opportunity is one of several choices. */
   activation: ActionFlow
-  /** The opportunity places a Guest, which forced consumption leaves to its owner. */
   guest?: true
 }
 
-/**
- * A source of extra work turns other than a played card. Rotation's aggregate
- * sits below the placement rules such a source needs, so the source registers
- * itself here instead of being imported.
- */
 export type ExtraTurnProvider = (input: {
   state: GameState
   player: PlayerState
@@ -836,7 +707,6 @@ const extraTurnCounter = (
   key: string,
 ): number => Math.max(0, Math.floor(map?.[key] ?? 0))
 
-/** How many of `key`'s opportunities this round were skipped or consumed without being taken. */
 export const spentExtraTurns = (player: PlayerState, key: string): number =>
   extraTurnCounter(player._extraTurnSkipCountsByCard, key) +
   extraTurnCounter(player._extraTurnConsumedCountsByCard, key)
@@ -900,10 +770,6 @@ const collectCardExtraTurnContributions = (
   return contributions
 }
 
-/**
- * Only the opportunities that place a Guest. No other card's extra turn is evaluated,
- * so a card whose own extra turn asks whether people are left may read this.
- */
 export const collectGuestExtraTurnContributions = (
   state: GameState,
   player: PlayerState,
@@ -925,11 +791,6 @@ export const collectExtraTurnContributions = (
   return contributions
 }
 
-/**
- * Collect turn-rotation extra-action providers. A single provider is expanded
- * directly; multiple providers become a one-shot choice of which opportunity
- * to use now.
- */
 export const collectExtraTurnFlow = (
   state: GameState,
   player: PlayerState,
@@ -959,7 +820,6 @@ export const collectExtraTurnFlow = (
     return { flow: contribution.flow, cardId: contribution.cardId }
   }
   const activations = contributions.map((contribution) => contribution.activation)
-  // Trigger selection identifies its options by card; other providers share a plain choice.
   if (contributions.some((contribution) => contribution.cardId === undefined)) {
     return { flow: { type: 'xor', children: activations } }
   }
@@ -979,7 +839,6 @@ export const countPendingExtraTurns = (state: GameState, player: PlayerState, ac
 }
 
 export const consumePendingExtraTurns = (state: GameState, player: PlayerState, actionHooks?: ActionHookRegistry): number => {
-  // Only cards' ordinary extra turns are consumed; a Guest, granted or still to come from a card, stays its owner's.
   const contributions = collectCardExtraTurnContributions(state, player, actionHooks).filter(contribution => !contribution.guest)
   const consumed = contributions.reduce((sum, contribution) => sum + contribution.count, 0)
   if (consumed <= 0) return 0
@@ -1002,11 +861,6 @@ export const skipPendingExtraTurn = (state: GameState, player: PlayerState, acti
   return true
 }
 
-/**
- * Whether `player` is owed a turn-rotation extra action this turn. Used by
- * `round.ts` gating to let the rotation stop on an out-of-workers player (and
- * to avoid ending the round prematurely) when an extra turn is still pending.
- */
 export const hasPendingExtraTurn = (state: GameState, player: PlayerState, actionHooks?: ActionHookRegistry): boolean =>
   collectExtraTurnContributions(state, player, actionHooks).length > 0
 
@@ -1033,9 +887,6 @@ export const getExtraRoomCapacity = (player: PlayerState): number => {
   return extra
 }
 
-/**
- * Collect extra sowable fields from all card effects that have onComputeSowableFields.
- */
 export const computeExtraSowableFields = (player: PlayerState): ExtraSowableField[] => {
   const allCards = [
     ...player.improvements,
@@ -1059,9 +910,6 @@ export const computeExtraSowableFields = (player: PlayerState): ExtraSowableFiel
   return extras
 }
 
-/**
- * Handle sowing into an extra field. Returns true if a card handled the sow.
- */
 export const handleSowExtraField = (
   player: PlayerState,
   tile: FarmTilePosition,
@@ -1090,10 +938,6 @@ export const handleSowExtraField = (
   return false
 }
 
-/**
- * Collect all locked farmyard tile keys from cards that implement computeLockedFarmTiles.
- * Returns a Set of position keys ("row-col") that are currently locked.
- */
 export const collectLockedFarmTileKeys = (player: PlayerState): Set<string> => {
   const allCards = [
     ...player.improvements,
@@ -1128,13 +972,6 @@ export type BuiltSpecialStable = {
   sourceCardId: string
 }
 
-/**
- * Collect currently-standing special stables (e.g. B85 FarmHand's 2×2 field
- * centre) from every card the player owns that implements
- * `getBuiltSpecialStables`. Returns one entry per standing tile tagged with the
- * owning card id. Empty until built, and empty again after D102 / E76 returns
- * the tile — the core path carries no per-card knowledge.
- */
 export const collectBuiltSpecialStables = (
   player: PlayerState,
 ): BuiltSpecialStable[] => {
@@ -1167,12 +1004,6 @@ export const collectBuiltSpecialStables = (
   return built
 }
 
-/**
- * Collect special-stable candidates (e.g. B85 FarmHand's 2×2 field centre)
- * from every card the player owns that implements `getSpecialStablePositions`.
- * Each candidate carries the owning card id so the settlement path can tag the
- * resulting `farm.stableBuilt` item with `kind:'special'` + `sourceCardId`.
- */
 export const collectSpecialStablePositions = (
   state: GameState,
   player: PlayerState,
@@ -1201,11 +1032,6 @@ export const collectSpecialStablePositions = (
   return candidates
 }
 
-/**
- * Apply a special stable at `position` by delegating to whichever owned card
- * accepts it. Returns the owning card id on success, or null when no card
- * could settle the position.
- */
 export const applySpecialStableAt = (
   state: GameState,
   player: PlayerState,

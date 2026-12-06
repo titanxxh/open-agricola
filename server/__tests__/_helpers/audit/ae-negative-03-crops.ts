@@ -1,4 +1,3 @@
-// Helpers of ae-negative-03-crops-session.test.ts from the negative audit snapshot fafd4f51b.
 import assert from 'node:assert/strict'
 import type { GameState } from '../../../../shared/contract/types'
 import type { GameSession, SessionResponse } from '../../../game/authoritative-session'
@@ -7,7 +6,6 @@ import { confirmNext } from '../negative-rule-audit'
 import { createPlayerActionSpaces } from '../../../../shared/cards/player-action-space'
 
 export const B = 'B018_GrasslandHarrow', C = 'C104_Collector', S = 'C115_Sower';
-// Native test-only design, rule sources and gaps are recorded in 03-crops.json.
 export function setup(card: string, configure: (state: GameState) => void = () => { }, round = 3) {
     return createWorkSession({ seed: 8318, options: { playerCount: 2 }, configure: state => {
             state.round = round;

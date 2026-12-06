@@ -8,9 +8,6 @@ const CARD_ID = 'E082_Profiteering'
 
 const BUILDING_RESOURCES = ['wood', 'clay', 'reed', 'stone'] as const
 
-/**
- * Each time you use Day Laborer, exchange 1 building resource for another.
- */
 const listener: CardListenerRegistration = {
   id: 'E82-profiteering-day-laborer',
   cardIds: [CARD_ID],

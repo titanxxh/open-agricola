@@ -30,13 +30,10 @@ const makeState = (player: PlayerState): GameState =>
     round: 3, roundPhase: 'work', currentPlayerIndex: 0,
     players: [player],
     actionSpaces: [
-      // accumulation spaces (gainPerRound non-empty)
       { id: 'forest', gainPerRound: { wood: 3 }, resources: { wood: 9 }, takenBy: [{ playerId: 'p1', workerId: 'w1' }] },
       { id: 'clay-pit', gainPerRound: { clay: 1 }, resources: { clay: 3 }, takenBy: [{ playerId: 'p1', workerId: 'w2' }] },
       { id: 'reed-bank', gainPerRound: { reed: 1 }, resources: { reed: 3 }, takenBy: [] },
-      // non-accumulation (gainPerRound empty)
       { id: 'farmland', gainPerRound: {}, resources: {}, takenBy: [{ playerId: 'p1', workerId: 'w3' }] },
-      // accumulation occupied by a different player
       { id: 'fishing', gainPerRound: { food: 1 }, resources: {}, takenBy: [{ playerId: 'p2', workerId: 'wA' }] },
     ],
     log: [],
@@ -51,7 +48,6 @@ describe('B004_WoodPile onBuy', () => {
     const player = makePlayer('p1')
     const state = makeState(player)
     const flow = runCardEffectHook(state, player, CARD_ID, 'onBuy')
-    // forest + clay-pit are accumulation spaces with my farmer → wood: 2
     expect(flow).not.toBeNull()
     const leaf = flow as Extract<ActionFlow, { type: 'leaf' }>
     expect(leaf.actionId).toBe('gain')
@@ -61,7 +57,6 @@ describe('B004_WoodPile onBuy', () => {
   it('skips non-accumulation farmer placements (e.g. farmland)', () => {
     const player = makePlayer('p1')
     const state = makeState(player)
-    // remove my forest farmer; clay-pit only → wood: 1
     state.actionSpaces[0]!.takenBy = []
     const flow = runCardEffectHook(state, player, CARD_ID, 'onBuy')
     const leaf = flow as Extract<ActionFlow, { type: 'leaf' }>
@@ -82,7 +77,6 @@ describe('B004_WoodPile onBuy', () => {
     const state = makeState(player)
     state.actionSpaces[0]!.takenBy = []
     state.actionSpaces[1]!.takenBy = []
-    // only p2 has a farmer on fishing — count for p1 should be 0
     const flow = runCardEffectHook(state, player, CARD_ID, 'onBuy')
     expect(flow).toBeNull()
   })

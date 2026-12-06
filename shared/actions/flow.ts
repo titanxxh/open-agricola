@@ -153,8 +153,6 @@ const applyChildActionDoable = (
   return hooks.applyIsDoable(
     { ...context, actionId },
     action,
-    // A leaf's cost preview replaces its base result. Keep composite traversal
-    // eager so its child hooks and strict gates retain their existing order.
     action.flow ? initialDoable() : initialDoable,
     () => canStartAlternative() || (originalCondition && canStartBefore(actionId, context, resolveAction, nextSeenActionIds)),
     () => originalCondition || canStartOriginalFlow(),

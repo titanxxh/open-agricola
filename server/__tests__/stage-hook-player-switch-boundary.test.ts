@@ -8,16 +8,6 @@ import { emptyResources } from '../../shared/session/state-bootstrap'
 import { confirmPlayerSwitch } from './_helpers/pending-confirms'
 import { createWorkSession } from './_helpers/session-fixtures'
 
-// Each seat may hold one test-registered onBeforeReturnHome effect:
-// - gain: settles automatically (+1 clay), no input.
-// - choice: food-or-wood choice for its owner.
-// - twoChoices: two food-or-wood choices in a row for its owner.
-// - targetsNext: a food-or-wood choice that the next seat answers.
-// - discard: its owner commits a goods selection to discard.
-// - sheep: settles automatically (+3 sheep), more than an empty farm can house.
-// - foodOrSheep: its owner chooses 1 food or 3 sheep.
-// - targetsNextSheep: a food-or-3-sheep choice that the next seat answers.
-// - aroundNextSingle: owner choice, a single-option choice for the next seat, owner choice.
 type StageCard = 'gain' | 'choice' | 'twoChoices' | 'targetsNext' | 'discard' | 'sheep' | 'foodOrSheep'
   | 'targetsNextSheep' | 'aroundNextSingle' | null
 
@@ -105,7 +95,6 @@ const setupSession = (cards: StageCard[]) => {
   return session
 }
 
-/** Serialize at the current pause point and continue on a fresh session. */
 const roundTrip = (session: GameSession, cards: StageCard[]) => {
   const saved = JSON.parse(JSON.stringify(session.withCtx(() => serializeSessionSnapshot(session.state, session))))
   const restored = new GameSession(42, undefined, { playerCount: cards.length })
@@ -431,7 +420,6 @@ describe('stage dispatch handoff source', () => {
 
   describe('hand-back to ordinary flow', () => {
     const END_TURN = 'TEST_StageHandoff_endTurn'
-    // Seat 0 takes Day Laborer; its end-of-turn effect asks `chooser` for food or wood.
     const endTurnSession = (chooser: 'self' | 'next') => {
       const session = createWorkSession({ seed: 42, configure(state) {
         state.players.forEach((player) => {
@@ -447,7 +435,6 @@ describe('stage dispatch handoff source', () => {
       }))
       return session
     }
-    // Pass through any player-switch prompt so the assertions hold for every switch policy.
     const throughSwitches = (session: GameSession, resp: SessionResponse) => {
       let current = resp
       for (let guard = 0; guard < 4 && step(current).includes(':confirm->'); guard++) current = confirmPlayerSwitch(session)
@@ -511,7 +498,6 @@ describe('stage dispatch handoff source', () => {
         player.resources = { ...emptyResources, food: 5 }
       }
       session.state.players[1]!.occupationPlayed = [OPTIONAL]
-      // Seat 0 mother PR12 places 1 clay and seat 1 mother PR11 places 1 food on round 1.
       session.state.parentSelection!.candidates = {
         p1: { mother: ['PR12', 'PR01'], father: ['PS01', 'PS03'] },
         p2: { mother: ['PR11', 'PR02'], father: ['PS02', 'PS04'] },
@@ -588,7 +574,6 @@ describe('stage dispatch handoff source', () => {
       expect(resources(resp, 'clay')).toEqual([1, 0])
       expect(resources(resp, 'food')).toEqual([5, 6])
       expect(resources(resp, 'wood')).toEqual([0, 1])
-      // Work starts with seat 0, who cannot undo seat 1's round-start answers.
       expect(resp.state.currentPlayerIndex).toBe(0)
       if (resp.interaction.stateId !== 'idle') throw new Error('expected idle')
       expect(resp.interaction.allowedCommands).not.toContain('undoStep')

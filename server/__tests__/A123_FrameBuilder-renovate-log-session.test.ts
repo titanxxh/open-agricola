@@ -20,9 +20,6 @@ describe('A123_FrameBuilder renovation action log attribution', () => {
     owner.occupationPlayed.push(CARD_ID)
     owner.houseType = 'wood'
     owner.rooms = 2
-    // Base cost for wood→clay with 2 rooms is 2 clay + 1 reed. Give the player
-    // no clay, just enough wood + reed so the ONLY affordable solution goes
-    // through FrameBuilder's bonus (−2 clay / +1 wood).
     owner.resources = {
       ...owner.resources,
       wood: 1,
@@ -39,12 +36,9 @@ describe('A123_FrameBuilder renovation action log attribution', () => {
   it('attributes renovate-house log to FrameBuilder when its bonus path is taken', () => {
     const session = setup()
 
-    // Take house-redevelopment (wraps renovate-house + optional improvement).
     let resp = session.takeAction(0, 'house-redevelopment')
     expect(resp.ok).toBe(true)
 
-    // Walk through any choice prompts until the flow finishes or asks for the
-    // optional improvement step.
     let guard = 8
     while (guard-- > 0 && resp.interaction.stateId === 'wait') {
       const promptKey = resp.interaction.promptKey
@@ -52,7 +46,6 @@ describe('A123_FrameBuilder renovation action log attribution', () => {
         resp = session.resolveChoice(0, 'clay')
         continue
       }
-      // Skip the optional improvement-any leaf if we're prompted for it.
       const skip = resp.interaction.request.options?.find(
         (opt) => opt.value === '__skip__' || opt.value === 'skip',
       )
@@ -78,8 +71,6 @@ describe('A123_FrameBuilder renovation action log attribution', () => {
     expect(detailParts!.effects?.renovate).toEqual({ from: 'wood', to: 'clay' })
     expect(detailParts!.bonusSources).toEqual([CARD_ID])
 
-    // After the action finalizes, the scratchpad must be cleared so it
-    // doesn't leak into subsequent actions.
     expect(resp.state.players[0]!._activeActionBonusSources).toBeUndefined()
   })
 
@@ -95,7 +86,6 @@ describe('A123_FrameBuilder renovation action log attribution', () => {
     owner.occupationPlayed.push(CARD_ID)
     owner.houseType = 'wood'
     owner.rooms = 2
-    // Plenty of clay so direct payment is chosen over FrameBuilder's bonus.
     owner.resources = {
       ...owner.resources,
       wood: 0,

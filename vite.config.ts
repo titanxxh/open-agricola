@@ -47,7 +47,6 @@ const servePublicAssets = (assetRoot: string, missingIsNotFound: boolean) => {
             || !fs.existsSync(filePath)
             || !fs.statSync(filePath).isFile()
           ) {
-            // A pinned checkout is the whole asset site: answer like it does instead of the app's HTML fallback.
             if (missingIsNotFound) { res.statusCode = 404; res.end() } else next()
             return
           }
@@ -88,7 +87,6 @@ export default defineConfig({
   },
   server: {
     watch: {
-      // Scope the exclusion to this checkout so worktree development still watches its own source.
       ignored: [path.resolve(import.meta.dirname, '.worktree/**')],
     },
     fs: {

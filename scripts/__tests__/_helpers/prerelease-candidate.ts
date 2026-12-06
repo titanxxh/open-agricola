@@ -6,9 +6,6 @@ import { vi } from 'vitest'
 import { prereleaseConfiguration } from '../../ci/prerelease-format'
 import { FULL_TASK_IDS } from '../../ci/verification-tasks'
 
-// A fixed prerelease candidate over a copy of the policy scripts, with a recording `gh` that serves `api`. Tests call
-// `cleanupPrereleaseFixtures` after each case.
-
 const roots: string[] = []
 export function cleanupPrereleaseFixtures(): void { vi.unstubAllEnvs(); for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }) }
 
@@ -74,7 +71,6 @@ if (args.includes('--paginate')) value.forEach(x => console.log(JSON.stringify(x
   return { cwd, repository, sha, main, feature, manifest, fixedRef, api, save, git, calls, bin }
 }
 
-/** Adds one complete, successful native verification run of `value.sha` produced by `producer`. */
 export function passingRun(value: ReturnType<typeof prereleaseFixture>, producer: string, runId: number) {
   const repositoryId = 1164782262, configuration = prereleaseConfiguration(value.cwd, value.sha, producer)
   const step = (name: string) => ({ name, status: 'completed', conclusion: 'success' })
@@ -94,7 +90,6 @@ export function passingRun(value: ReturnType<typeof prereleaseFixture>, producer
   return { jobs, configuration }
 }
 
-/** Advances protected main by one commit; a verification configuration file change makes older producers incompatible. */
 export function advanceMain(value: ReturnType<typeof prereleaseFixture>, file: string) {
   value.git('checkout', '-q', 'main')
   writeFileSync(join(value.cwd, file), `{"changed":"${file}"}`)

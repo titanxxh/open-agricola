@@ -26,7 +26,6 @@ type ReplayLocation = {
   step: number | null
 }
 
-/** Games without a locked package version keep the v1 Replay. */
 type ShellManifest = ReplayManifest | ReplayPackageManifest
 type Problem = 'viewerUnavailable' | 'replayUnavailable' | 'replayLinkMismatch'
 
@@ -39,13 +38,11 @@ class ReplayProblem extends Error {
   }
 }
 
-/** The step to show for this target; a package skips what it cannot show. */
 const shownStep = (manifest: ShellManifest, stepNo: number): number | null =>
   manifest.kind === 'replayPackageManifest'
     ? nearestViewableStep(viewableReplaySteps(manifest), stepNo)
     : stepNo
 
-/** The link's position, or null when it names none. */
 const linkedAnchor = (): { stepNo: number; frameHash: string } | null => {
   const params = new URLSearchParams(window.location.search)
   const rawStep = params.get('step')
@@ -179,7 +176,6 @@ export function ReplayFrame({
       perspective: initialLocation.perspective,
       locale,
       api: API_BASE || window.location.origin,
-      // Bypass entry HTML cached with the old sandbox CSP.
       policy: '2',
     })
     if (initialLocation.layout) params.set('layout', initialLocation.layout)

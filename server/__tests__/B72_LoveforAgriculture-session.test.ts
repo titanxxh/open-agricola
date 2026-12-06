@@ -39,7 +39,6 @@ const setup = (options?: {
   state.currentPlayerIndex = 0
   state.round = options?.round ?? 1
   state.roundPhase = 'work'
-  // Ensure grain-utilization is available
   state.roundActionOrder = state.roundActionOrder.map(() => null)
   state.roundActionOrder[0] = 'grain-utilization'
 
@@ -55,7 +54,6 @@ const setup = (options?: {
     player.minorPlayed.push('B072_LoveforAgriculture')
   }
 
-  // Set all players' workers to 0 for harvest/round-end tests
   if (options?.round && harvestRounds.includes(options.round)) {
     for (const p of state.players) {
       markAllWorkersUsed(state, p)
@@ -85,13 +83,11 @@ describe('B072_LoveforAgriculture session', () => {
 
       let resp = session.takeAction(0, 'grain-utilization')
       expect(resp.ok).toBe(true)
-      // Choose sow
       expect(resp.ok).toBe(true)
       expect(resp.interaction.stateId).toBe('wait')
       expect(resp.interaction.stateId === 'wait' ? resp.interaction.promptKey : undefined).toBe('ui.interactionSowSelect')
       expect(resp.interaction.stateId).toBe('wait')
 
-      // The interaction should include the pasture tile as sowable
       if (resp.interaction.stateId === 'wait' && resp.interaction.request.farm.farmType === 'sow') {
         const pastureField = resp.interaction.request.farm.selectableFields.find(
           (f) => f.tile.row === 2 && f.tile.col === 2,
@@ -100,16 +96,13 @@ describe('B072_LoveforAgriculture session', () => {
         expect(pastureField?.allowedCrops).toContain('grain')
       }
 
-      // Sow grain in the pasture tile
       resp = session.commitSelectionChoice(0, {
         crops: [{ row: 2, col: 2, crop: 'grain' }],
       })
       expect(resp.ok).toBe(true)
 
-      // Grain should be deducted
       expect(resp.state.players[0]!.resources.grain).toBe(1)
 
-      // Pasture crops should be stored in cardStates
       expect(planted(resp.state.players[0]!)).toEqual([{ row: 2, col: 2, stacks: [{ kind: 'grain', remaining: 3 }] }])
     })
 
@@ -180,7 +173,6 @@ describe('B072_LoveforAgriculture session', () => {
       expect(resp.ok).toBe(true)
       expect(resp.ok).toBe(true)
 
-      // Sow in both field and pasture
       resp = session.commitSelectionChoice(0, {
         crops: [
           { row: 0, col: 0, crop: 'grain' },
@@ -190,19 +182,17 @@ describe('B072_LoveforAgriculture session', () => {
       expect(resp.ok).toBe(true)
       expect(resp.state.players[0]!.resources.grain).toBe(0)
 
-      // Field should have grain
       const field = resp.state.players[0]!.fields.find((f) => f.row === 0 && f.col === 0)
       expect(field?.stacks[0]?.kind).toBe('grain')
       expect(field?.stacks[0]?.remaining ?? 0).toBe(3)
 
-      // Pasture should have grain in cardStates
       expect(planted(resp.state.players[0]!)).toEqual([{ row: 2, col: 2, stacks: [{ kind: 'grain', remaining: 3 }] }])
     })
 
     it('makes sow doable when only pastures are available (no empty fields)', () => {
       const session = setup({
         grain: 1,
-        fields: [{ row: 0, col: 0, stacks: [{ kind: 'grain', remaining: 2 }] }], // no empty fields
+        fields: [{ row: 0, col: 0, stacks: [{ kind: 'grain', remaining: 2 }] }],
         pastures: [
           {
             id: 'p1',
@@ -215,14 +205,12 @@ describe('B072_LoveforAgriculture session', () => {
         ],
       })
 
-      // Sow should be doable via the isDoable listener
       const resp = session.takeAction(0, 'grain-utilization')
       expect(resp.ok).toBe(true)
       expect(resp.ok).toBe(true)
       expect(resp.interaction.stateId).toBe('wait')
       expect(resp.interaction.stateId === 'wait' ? resp.interaction.promptKey : undefined).toBe('ui.interactionSowSelect')
 
-      // Should only show the pasture tile as sowable
       if (resp.interaction.stateId === 'wait' && resp.interaction.request.farm.farmType === 'sow') {
         expect(resp.interaction.request.farm.selectableFields.length).toBe(1)
         expect(resp.interaction.request.farm.selectableFields[0].tile).toEqual({ row: 2, col: 2 })
@@ -244,15 +232,12 @@ describe('B072_LoveforAgriculture session', () => {
         ],
       })
 
-      // First sow
       let resp = session.takeAction(0, 'grain-utilization')
       resp = session.commitSelectionChoice(0, {
         crops: [{ row: 2, col: 2, crop: 'grain' }],
       })
       expect(resp.ok).toBe(true)
 
-      // Try to sow again in the same pasture (would need another sow opportunity)
-      // The pasture should no longer appear as sowable
       const state = session.getState().state
       const player = state.players[0]!
       expect(planted(player)).toHaveLength(1)
@@ -263,7 +248,7 @@ describe('B072_LoveforAgriculture session', () => {
   describe('harvest from sown pastures', () => {
     it('harvests 1 grain from sown pasture during field phase', () => {
       const session = setup({
-        round: 4, // harvest round
+        round: 4,
         grain: 0,
         pastures: [
           {
@@ -277,7 +262,6 @@ describe('B072_LoveforAgriculture session', () => {
         ],
       })
 
-      // Manually set sown pasture crops
       const state = session.getState().state
       const player = state.players[0]!
       player.cardStates['B072_LoveforAgriculture'] = {
@@ -285,7 +269,6 @@ describe('B072_LoveforAgriculture session', () => {
           farmyardFields: [{ row: 2, col: 2, stacks: [{ kind: 'grain', remaining: 3 }] }],
         },
       }
-      // Set enough food for all players
       for (const p of state.players) {
         p.resources.food = 10
       }
@@ -293,7 +276,6 @@ describe('B072_LoveforAgriculture session', () => {
 
       const resp = session.performRoundEnd()
 
-      // After harvest, grain should have been reaped from pasture
       const playerAfter = resp.state.players[0]!
       expect(playerAfter.resources.grain).toBe(1)
       expect(planted(playerAfter)).toEqual([{ row: 2, col: 2, stacks: [{ kind: 'grain', remaining: 2 }] }])
@@ -331,7 +313,7 @@ describe('B072_LoveforAgriculture session', () => {
 
       const playerAfter = resp.state.players[0]!
       expect(playerAfter.resources.grain).toBe(1)
-      expect(planted(playerAfter)).toEqual([]) // exhausted: the pasture is no longer a field
+      expect(planted(playerAfter)).toEqual([])
     })
   })
 
@@ -358,10 +340,8 @@ describe('B072_LoveforAgriculture session', () => {
         },
       }
 
-      // Check capacity via imported computeAnimalZones
       const zones = session.withCtx(() => computeAnimalZones(player))
       const pastureZone = zones.find((z: InteractionAnimalReorgZone) => z.id === 'p1')
-      // Size-1 pasture normally has capacity 2, should be reduced by 1 (pastureSize)
       expect(pastureZone?.capacity).toBe(1)
     })
 
@@ -387,10 +367,8 @@ describe('B072_LoveforAgriculture session', () => {
         },
       }
 
-      // Check capacity via imported computeAnimalZones
       const zones = session.withCtx(() => computeAnimalZones(player))
       const pastureZone = zones.find((z: AnimalZone) => z.id === 'p1')
-      // Size-2 pasture normally has capacity 4, reduced by 2
       expect(pastureZone?.capacity).toBe(2)
     })
 
@@ -411,10 +389,9 @@ describe('B072_LoveforAgriculture session', () => {
       const state = session.getState().state
       const player = state.players[0]!
 
-      // Check capacity via imported computeAnimalZones
       const zones = session.withCtx(() => computeAnimalZones(player))
       const pastureZone = zones.find((z: AnimalZone) => z.id === 'p1')
-      expect(pastureZone?.capacity).toBe(4) // unchanged
+      expect(pastureZone?.capacity).toBe(4)
     })
   })
 
@@ -441,7 +418,6 @@ describe('B072_LoveforAgriculture session', () => {
       expect(resp.ok).toBe(true)
 
       if (resp.interaction.stateId === 'wait' && resp.interaction.request.farm.farmType === 'sow') {
-        // Should only show the field, not the pasture
         expect(resp.interaction.request.farm.selectableFields.length).toBe(1)
         expect(resp.interaction.request.farm.selectableFields[0].tile).toEqual({ row: 0, col: 0 })
       }

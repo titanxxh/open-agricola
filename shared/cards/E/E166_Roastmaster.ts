@@ -22,7 +22,6 @@ const listener: CardListenerRegistration = {
         : undefined
     if (!otherSpaceId) return
     if (!context.state.actionSpaces.find((s) => s.id === otherSpaceId)) return
-    // Need at least 1 food on the placed space to move
     const currentFood = context.space?.resources?.food ?? 0
     if (currentFood <= 0) return
     return {

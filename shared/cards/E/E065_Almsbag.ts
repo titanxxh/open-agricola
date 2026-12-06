@@ -7,7 +7,6 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   onBuy: (state) => {
-    // 1 grain for every 2 completed rounds: floor((round - 1) / 2)
     const grainCount = Math.floor((state.round - 1) / 2)
     if (grainCount <= 0) return
     return {

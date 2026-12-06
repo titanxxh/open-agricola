@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { PostgresDatabase } from '../database/postgres'
 
-/** Caller holds the placement lock (973). Slots never recycle Game Context IDs. */
 export async function selectDevelopmentRoom(db: PostgresDatabase, rootId: string): Promise<string> {
   db.assertInTransaction()
   if (!/^dev[2-6]$/.test(rootId)) throw new Error('Invalid development room slot')
@@ -20,7 +19,6 @@ export async function selectDevelopmentRoom(db: PostgresDatabase, rootId: string
   return roomId
 }
 
-/** A rematch moves its slot in the same transaction as Room retirement. */
 export async function replaceDevelopmentRoom(db: PostgresDatabase, previousId: string, nextId: string): Promise<void> {
   db.assertInTransaction()
   await db.prepare('UPDATE development_room_slots SET room_id=? WHERE room_id=?').run(nextId, previousId)

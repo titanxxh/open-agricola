@@ -44,7 +44,6 @@ async function storeIfVerified(
     const digest = Array.from(hash, byte => byte.toString(16).padStart(2, '0')).join('')
     if (digest === asset.digest) await cache.put(asset.cacheKey, response)
   } catch {
-    // Storage, hashing or a failed read must not invalidate the network response.
     void response.body?.cancel().catch(() => undefined)
     return
   }
@@ -73,7 +72,6 @@ async function loadAsset(scope: ServiceWorkerGlobalScope, event: FetchEvent, ass
       redirect: 'error',
     })
   } catch {
-    // An image may still be usable with its original request if CORS is unavailable.
     return { response: await scope.fetch(request) }
   }
   if (response.status !== 200) return { response }

@@ -3,7 +3,6 @@ import { GameSession, type SessionResponse } from '../game/authoritative-session
 import { createWorkSession as createFixtureWorkSession } from './_helpers/session-fixtures'
 import { withManualReactionOrder } from './_helpers/trigger-select'
 
-// These scenarios choose every reaction order themselves (#2039: auto-resolve off).
 const createWorkSession = (options: Parameters<typeof createFixtureWorkSession>[0] = {}) =>
   createFixtureWorkSession(withManualReactionOrder(options))
 import { rehydrateState, serializeSessionSnapshot } from '../../shared/session/serialization'
@@ -107,8 +106,6 @@ function qualifiedEndWindow(session: GameSession) {
 const stableFacts = (value: unknown) => JSON.parse(JSON.stringify(value,
   (key, entry: unknown) => key === 'occurrenceId' || key === 'paymentId' ? undefined : entry))
 
-// Approved seams: real Session commands, resources, farm, interaction, event/log
-// and persisted cursor. Turn qualification needs shared end-turn dispatch.
 describe('C048 Farmstead at the true Turn end', () => {
   it.each([
     { mode: 'outer', first: false }, { mode: 'outer', first: true },
@@ -180,7 +177,6 @@ describe('C048 Farmstead at the true Turn end', () => {
     if (response.state.players[0]!.cardStates[CARD]?.extraData?.qualifiedTurnToken === undefined) {
       response = choose(session, response, CARD)
     }
-    // The Farmstead reward is the sole Turn-end source left, and it is mandatory: it runs without asking.
     expect(response.state.players[0]!.resources).toMatchObject({ wood: 3, food: 3 })
     if (restoreAt === 'reward') { session = restore(session); response = session.getState() }
     expect(response.state.events).toContainEqual(expect.objectContaining({ type: 'resource.paid', sourceCardId: 'C089_StableMaster', paymentFor: 'stables', resources: { wood: 1 } }))
@@ -259,8 +255,6 @@ describe('C048 Farmstead at the true Turn end', () => {
     let response = qualifiedEndWindow(session)
     response = choose(session, response, first)
     if (first === 'B027_Toolbox') response = choose(session, response, '__skip__')
-    // The other source is the last mandatory one and starts without asking:
-    // the Farmstead reward pays out, the Toolbox offers its own optional build.
     if (first === CARD) {
       expect(response.interaction.stateId === 'wait' && response.interaction.sourceCard).toBe('B027_Toolbox')
       response = choose(session, response, '__skip__')
@@ -297,7 +291,6 @@ describe('C048 Farmstead at the true Turn end', () => {
     expect(response.state.players[0]!.cardStates[CARD]?.extraData?.rewardedTurnToken).toBeUndefined()
     response = choose(session, response, CARD)
     expect(response.state.players[0]!.resources.food).toBe(2)
-    // The Toolbox, the last mandatory source, starts without asking and offers its optional build.
     response = choose(session, response, '__skip__')
     const completed = stableFacts({ events: response.state.events.filter(event => event.type !== 'anytime.completed'), log: response.state.log, stables: response.state.players[0]!.stableTiles })
     const completedActivations = response.state.events.filter(event => event.type === 'anytime.completed')
@@ -356,7 +349,6 @@ describe('C048 Farmstead at the true Turn end', () => {
     expect(response.ok, response.error).toBe(true)
     expect(response.state.players[0]!.cardStates[CARD]?.extraData?.qualifiedTurnToken).toBeDefined()
     expect(options(response).some(option => option.value === CARD)).toBe(false)
-    // E093_Motivator is the only Turn-end source, and mandatory: it runs without asking.
     expect(response.state.players[0]!.resources.food).toBe(1)
     expect(response.state.players[0]!.cardStates[CARD]?.extraData?.rewardedTurnToken).toBeUndefined()
     expect(response.state.players[0]!.cardStates.E093_Motivator?.flagged).toBe(true)
@@ -376,12 +368,10 @@ describe('C048 Farmstead at the true Turn end', () => {
     session.takeAction(0, 'farm-expansion')
     let response = session.commitSelectionChoice(0, { stables: [{ row: 0, col: 1 }] })
     response = choose(session, response, CARD)
-    // E093_Motivator is then the last mandatory source and runs without asking.
     expect(response.state.players[0]!.resources.food).toBe(3)
     const firstToken = response.state.players[0]!.cardStates[CARD]?.extraData?.rewardedTurnToken
     nextTurn(session)
     response = session.takeAction(0, 'D051_Archway')
-    // The unqualified Farmstead stays dormant in this anytime-window selector, so Motivator waits for the player.
     response = choose(session, response, 'E093_Motivator')
     expect(response.state.players[0]!.resources.food).toBe(4)
     response = session.resolveChoice(0, 'confirm')
@@ -398,11 +388,9 @@ describe('C048 Farmstead at the true Turn end', () => {
     expect(options(response).map(option => option.value)).toContain(CARD)
     expect(response.state.players[0]!.resources.food).toBe(4)
     expect(readTurnScopeToken(response.state.players[0]!)).not.toBe(firstToken)
-    // Farmland's sole after source (Farmstead's qualification) runs on its own; the moved Turn's end offers Farmstead and Motivator.
     expect(response.state.players[0]!.cardStates[CARD]?.extraData?.qualifiedTurnToken).toBe(readTurnScopeToken(response.state.players[0]!))
     expect(options(response).map(option => option.value)).toEqual(expect.arrayContaining([CARD, 'E093_Motivator']))
     response = choose(session, response, CARD)
-    // E093_Motivator is then the last mandatory source and runs without asking.
     expect(response.state.players[0]!.resources.food).toBe(5)
     expect(response.state.players[0]!.cardStates[CARD]?.extraData?.rewardedTurnToken).not.toBe(firstToken)
     expect(readTurnScopeToken(response.state.players[0]!)).toBeUndefined()
@@ -590,12 +578,10 @@ describe('C048 Farmstead at the true Turn end', () => {
 
   it('keeps the setting this selector froze when an anytime action wakes its dormant source', () => {
     const session = dormantMoorSource({ card: 'M062_HearthBrush', major: 'Major_Moor_TiledOven', resource: 'clay' })
-    // Auto-resolve is turned on while the selector, opened with it off, waits for the dormant Hearth Brush.
     let response = session.setPlayerPreferences(0, { autoResolveIndependentReactions: true })
     expect(response.ok, response.error).toBe(true)
     response = session.takeAnytimeAction(0, 'A102-grocer-anytime')
     expect(response.ok, response.error).toBe(true)
-    // The Grocer cost 1 food; the independent Farmstead reward still waits for the owner's order.
     expect(response.state.players[0]!.resources.food).toBe(1)
     expect(options(response).filter(option => !option.disabled).map(option => option.value))
       .toEqual(expect.arrayContaining([CARD, 'M062_HearthBrush']))
@@ -623,7 +609,6 @@ describe('C048 Farmstead at the true Turn end', () => {
     response = choose(session, response, 'D074_RoyalWood')
     expect(response.state.players[0]!.resources.wood).toBe(19)
     response = choose(session, response, CARD)
-    // The Toolbox is then the last mandatory source; it starts without asking and offers its optional build.
     response = choose(session, response, '__skip__')
     expect(response.state.players[0]!.resources.food).toBe(3)
     expect(response.state.players[0]!.cardStates.D074_RoyalWood?.extraData?.woodSpent).toBe(0)

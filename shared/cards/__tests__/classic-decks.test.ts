@@ -9,8 +9,6 @@ import {
 import { getOccupationCard } from '../catalog'
 import { classicFixtureCards } from './__fixtures__/classic-definitions'
 
-// ADR 0049 "Classic decks": selectable decks have a ported card, the default prefers CE/CI/CK, and only eligible cards
-// (chosen decks, player-count limits) are dealt and counted.
 const CE_CI_CZ = [
   ...classicFixtureCards('CE', 'occupation', 2),
   ...classicFixtureCards('CE', 'occupation', 1, { from: 920, players: '3+' }),

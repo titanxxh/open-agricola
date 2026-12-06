@@ -1,18 +1,6 @@
-/**
- * Review-decision provider seam (PRD #634 §7, #638).
- *
- * publish() re-verifies the atomic snapshot rule at the moment the card goes
- * live: the approving review's commit, the PR head and the platform-pinned
- * content must agree (#629). Direct aggregate callers can inject a synchronous
- * provider; the production HTTP route performs the asynchronous GitHub check
- * before calling publish().
- */
 export type ReviewSnapshot = {
-  /** GitHub-side aggregated decision for the card's review PR. */
   decision: 'approved' | 'changes_requested' | 'review_required' | 'unknown'
-  /** Commit oid the approving review is bound to (null when none). */
   approvedCommitSha: string | null
-  /** Current PR head oid (null when the PR cannot be read). */
   headCommitSha: string | null
 }
 

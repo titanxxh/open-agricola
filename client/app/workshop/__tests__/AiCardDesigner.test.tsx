@@ -855,19 +855,10 @@ describe('AiCardDesigner AI config header', () => {
   })
 
   it('shows a mismatch hint when the saved image-panel provider has no image-capable models', () => {
-    // DeepSeek is chat-only — picking it for the art panel should yield the hint.
-    // The ConfigBar starts collapsed when a config exists, so we don't render the
-    // dropdown directly. Instead, leave config null so the bar is expanded by
-    // default; but ConfigBar's initial provider defaults to 'openai'. To force
-    // DeepSeek selection on render, save a config first then test:
     localStorage.setItem(
       'open-agricola-llm-config-art',
       JSON.stringify({ provider: 'deepseek', apiKey: 'test', model: 'deepseek-flash' }),
     )
-    // The collapsed-bar test above already covers the summary rendering. Here we
-    // just confirm the registry-derived label is "DeepSeek" so the mismatch path
-    // is reachable when the user clicks "切换" — full interactive coverage lives
-    // in the unit test for listModelsFor (Task 2).
     const html = renderDesigner()
     expect(html).toContain('DeepSeek')
   })
@@ -881,25 +872,17 @@ describe('card art geometry', () => {
     expect(occupation).toEqual({ width: 512, height: 537 })
     expect(minor).toEqual({ width: 512, height: 534 })
 
-    // .card-icon boxes in client/styles/card-sprite.css — a square canvas
-    // (the old 512x512) forced the card face to crop or letterbox the art.
     expect(occupation.width / occupation.height).toBeCloseTo(180.95 / 189.645, 2)
     expect(minor.width / minor.height).toBeCloseTo(182.125 / 189.9975, 2)
   })
 
   it('sizes each badge shape like the official deck art it sits next to', () => {
-    // Measured off the alpha bounding box of the official art, which uses the
-    // same badge-with-transparent-corners layout:
-    //   deckE/E089.png (occupation circle)  383/512 = 0.748
-    //   deckE/E001.png (minor hexagon)      441/512 = 0.861
-    // A flat-top hexagon needs the extra width to reach the same visual height.
     expect(CARD_ART_BADGE_RATIO.occupation).toBeCloseTo(383 / 512, 2)
     expect(CARD_ART_BADGE_RATIO.minor).toBeCloseTo(441 / 512, 2)
     expect(CARD_ART_BADGE_RATIO.minor).toBeGreaterThan(CARD_ART_BADGE_RATIO.occupation)
   })
 
   it('gives the hexagon the same visual height as the official one', () => {
-    // Hexagon height is sqrt(3)/2 of its width; official is 384/512 = 0.75.
     const hexHeight = CARD_ART_BADGE_RATIO.minor * (Math.sqrt(3) / 2)
     expect(hexHeight).toBeCloseTo(384 / 512, 2)
   })

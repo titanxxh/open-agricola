@@ -151,7 +151,6 @@ export function WorkshopAbilityPanel({ state, config, apiFetch, dispatch, checkp
       runRef.current = run
       setActiveRequest(request)
       dispatch({ type: 'generationStarted', attemptId: request.attemptId })
-      // Keep the synchronous ownership check in step with the reducer dispatch.
       stateRef.current = { ...stateRef.current, session: { ...stateRef.current.session, activeAbilityAttemptId: request.attemptId } }
       dispatch({ type: 'sessionChanged', session: { abilityInput: '' } })
       commitMessages(() => [...history, { role: 'user', content: intent.message, attemptId: request.attemptId }, { role: 'assistant', content: '', streaming: true, attemptId: request.attemptId }])

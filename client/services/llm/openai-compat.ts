@@ -1,11 +1,5 @@
-// client/services/llm/openai-compat.ts
 import type { ChatMessage, LlmConfig, ReferenceImage } from './types'
 
-/**
- * OpenAI-compatible chat completion stream.
- * `baseUrl` MUST already include the version segment (e.g. `/v1` or
- * `/v1beta/openai`). The path `/chat/completions` is appended directly.
- */
 export async function* openaiCompatStreamChat(
   messages: ChatMessage[],
   systemPrompt: string,
@@ -60,17 +54,11 @@ export async function* openaiCompatStreamChat(
         const data = JSON.parse(trimmed.slice(6))
         const delta = data.choices?.[0]?.delta?.content
         if (delta) yield delta
-      } catch {
-        // ignore parse errors mid-stream
-      }
+      } catch {}
     }
   }
 }
 
-/**
- * DALL·E 3 image generation through OpenAI's /v1/images/generations.
- * Returns a `data:image/png;base64,...` URL, or null on parse failure.
- */
 export async function openaiCompatGenerateImage(
   prompt: string,
   config: LlmConfig,
@@ -78,8 +66,6 @@ export async function openaiCompatGenerateImage(
   _referenceImages?: ReferenceImage[],
 ): Promise<string | null> {
   const trimmed = baseUrl.replace(/\/$/, '')
-  // baseUrl ends in `/v1` for presets; strip the trailing /v1 if present so we
-  // can call /v1/images/generations consistently.
   const root = trimmed.replace(/\/v1$/, '')
   const url = `${root}/v1/images/generations`
 

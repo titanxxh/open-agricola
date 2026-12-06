@@ -1,7 +1,6 @@
 import { RoomDirectory } from './room-directory'
 import { ExecutionAccess, type ExecutionStamp } from './execution-access'
 
-/** Standalone HTTP sessions remain node-affine, with shared revocation guards. */
 export class SandboxAuthority {
   readonly access: ExecutionAccess
   readonly directory: RoomDirectory

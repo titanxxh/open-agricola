@@ -63,27 +63,19 @@ describe('B150_LargeScaleFarmer session', () => {
     let resp = session.takeAction(0, 'major-improvement')
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
-    // Pick Fireplace1 (costs 2 clay) — player has 10 clay
     const fireplace = resp.interaction.request.options?.find((o) => o.value === 'Major_Fireplace1')
     expect(fireplace).toBeDefined()
     resp = session.resolveChoice(0, fireplace!.value)
-    // Potentially there's a payment sub-choice; keep draining valid options
-    // until we reach the B150 optional chain.
     let safety = 10
     while (safety-- > 0 && resp.interaction.stateId === 'wait') {
       const hasSkip = resp.interaction.request.options?.some((o) => o.value === '__skip__')
       if (hasSkip) {
-        // This is likely the B150 optional; stop here.
         break
       }
-      // Pick the first non-skip option
       const first = resp.interaction.request.options[0]
       if (!first) break
       resp = session.resolveChoice(0, first.value)
     }
-    // Expect we landed on an optional choice (B150's optional seq) or engine completed
-    // The key assertion: player bought the major AND B150 chain at least was surfaced.
-    // Check the state: Fireplace1 should be in improvements.
     expect(resp.state.players[0]!.improvements).toContain('Major_Fireplace1')
   })
 
@@ -91,18 +83,14 @@ describe('B150_LargeScaleFarmer session', () => {
     const session = setup({ withCard: true, food: 3 })
     let resp = session.takeAction(0, 'farm-expansion')
     expect(resp.ok).toBe(true)
-    // First choice is OR(construct, stables) — required, not optional
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
-    // Pick stables (simpler — 1 wood per stable)
     const stables = resp.interaction.request.options?.find((o) => o.labelKey?.includes('stables') || o.value === 'stables')
     if (stables) {
       resp = session.resolveChoice(0, stables.value)
     } else {
-      // Alternative: just use the first available option
       resp = session.resolveChoice(0, resp.interaction.request.options[0]!.value)
     }
-    // Navigate through any sub-interactions until we hit the B150 optional (has __skip__).
     let safety = 15
     let foundOptional = false
     while (safety-- > 0) {
@@ -152,7 +140,6 @@ describe('B150_LargeScaleFarmer session', () => {
       const accept = resp.interaction.request.options?.find((o) => o.value !== '__skip__')
       if (accept) {
         resp = session.resolveChoice(0, accept.value)
-        // Food should be paid (3 -> 2)
         expect(resp.state.players[0]!.resources.food).toBeLessThan(3)
       }
     }
@@ -235,10 +222,8 @@ describe('B150_LargeScaleFarmer session', () => {
     const flow = result!.flow as Extract<ActionFlow, { type: 'seq' }>
     expect(flow.type).toBe('seq')
     expect(flow.optional).toBe(true)
-    // First child: pay 1 food
     expect(flow.children[0].actionId).toBe('pay')
     expect(flow.children[0].params).toEqual({ food: 1 })
-    // Second child: place-farmer leaf in jump mode targeting farm-expansion
     const jump = flow.children[1] as Extract<ActionFlow, { type: 'leaf' }>
     expect(jump.type).toBe('leaf')
     expect(jump.actionId).toBe('place-farmer')

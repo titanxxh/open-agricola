@@ -9,16 +9,6 @@ import { isSpaceOccupied } from '../../domain/space'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'A130_MummysBoy'
-/**
- * A130 Mummy's Boy:
- * Once per round, when placing a person after your first two, you can place it on the
- * action space with your 2nd person and use that space again (unless Meeting Place).
- *
- * Rule:
- * - StartOfTurn → unflag
- * - After place-farmer: if countPlacedFarmers >= 3 and farmer lands on 2nd farmer's space → flag
- * - computeArgs: if countPlacedFarmers >= 2 and not flagged, add 2nd farmer's space as option
- */
 
 const getSecondFarmerSpaceId = (context: CardListenerContext): string | null => {
   const placements = getRoundPersonPlacementOrder(context.player)
@@ -47,7 +37,6 @@ const computeArgsListener: CardListenerRegistration = {
     const secondSpaceId = getSecondFarmerSpaceId(context)
     if (!secondSpaceId) return
     if (MEETING_PLACE_IDS.has(secondSpaceId)) return
-    // Only add if the space is occupied (otherwise it's already available)
     const space = context.state.actionSpaces.find((s) => s.id === secondSpaceId)
     if (!space || !isSpaceOccupied(space)) return
     const extraOptions: ActionChoiceOption[] = [

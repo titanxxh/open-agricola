@@ -267,8 +267,6 @@ function readCoverIndex(root: string, specs: readonly string[], files: readonly 
   return { declarations, declared, warnings }
 }
 
-// A Vitest file or test helper whose declaration matches selects itself and the tests that import it. Selection uses
-// every declared prefix, so deleting or renaming a declared script still selects its tests while the prefix warns.
 function vitestCoverSelection(
   graph: ImportGraph,
   declarations: ReadonlyMap<string, string[]>,

@@ -7,16 +7,6 @@ import { countTriggerCardsAs } from '../helpers/trigger-snapshot'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'B049_Scales'
-/**
- * B49 Scales
- * Each time after you place an improvement or occupation in front of you,
- * if you then have the same number of improvements and occupations in play,
- * you get 2 food.
- *
- * Rule: countOccupations == countAllImprovements
- * Passing cards do not trigger this (they are never "in front of you").
- * We count occupationPlayed.length vs (minorPlayed.length + improvements.length).
- */
 
 const hasPlayedCardForAction = (
   context: CardListenerContext,

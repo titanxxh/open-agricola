@@ -9,7 +9,6 @@ type CaptureOpening = {
   committedAt: number
 }
 
-/** Permanent lifecycle milestones; the caller owns the fenced Room transaction. */
 export class OpeningFacts {
   private readonly insert
   private readonly insertAccount

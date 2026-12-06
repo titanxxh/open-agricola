@@ -1,4 +1,3 @@
-// Helpers of ae-negative-12-scoring-session.test.ts from the negative audit snapshot fafd4f51b.
 import assert from 'node:assert/strict'
 import fs from '../audit-evidence-fs'
 import type { GameSession, SessionResponse } from '../../../game/authoritative-session'
@@ -6,8 +5,6 @@ import type { GameState, FarmTilePosition } from '../../../../shared/contract/ty
 import { createWorkSession } from '../session-fixtures'
 import { takeMajorImprovementFromSupply } from '../../../../shared/cards/major/supply'
 
-// Design: fresh two-player native sessions; score thresholds use controlled legal
-// farms, while build and purchase cases drive actual commands. No rule code changes.
 export const ARCH = 'A098_StableArchitect', GRAZER = 'A099_FellowGrazer', COOK = 'A101_CookeryOutfitter'
 export const sessions: GameSession[] = []
 export const output = process.env.AGRICOLA_NEGATIVE_ARTIFACT_DIR ?? 'output/ae-negative/12-scoring-probes'

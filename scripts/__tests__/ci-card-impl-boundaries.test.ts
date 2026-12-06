@@ -173,8 +173,6 @@ describe('canonical architecture verification wiring', () => {
       expect(install, file).toMatch(/bash \S*scripts\/ci\/install-browser-system-packages\.sh"? "\$APT_ARCHIVES"/)
       expect(install, file).not.toContain('--with-deps')
     }
-    // The cache directory is configured before Playwright's apt commands and removed on every exit; the
-    // time-limited download-only pass precedes the real install.
     const script = fs.readFileSync(path.join(repoRoot, 'scripts/ci/install-browser-system-packages.sh'), 'utf8')
     const at = (text: string) => script.indexOf(text)
     expect(at('trap cleanup EXIT')).toBeGreaterThan(-1)

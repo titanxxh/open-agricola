@@ -180,9 +180,6 @@ async function buyA040(page: Page) {
   expect((await snapshot(page)).state.players[0]!.resources).toMatchObject({ wood: 19, reed: 9, clay: 0, food: 20 })
 }
 
-// A040 is bought through the UI, not injected as a played card. The browser
-// proves the existing generic card display and real WS choices; Session tests
-// carry the complete position-rule matrix because the board has no token renderer.
 test('A040 pays for its clay positions, exchanges one claim and synchronizes the remaining supply', async ({ page, browser, request }) => {
   const observer = await browser.newPage()
   try {

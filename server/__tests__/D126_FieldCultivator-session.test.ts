@@ -25,22 +25,20 @@ describe('D126_FieldCultivator session', () => {
     const state = session.getState().state
     state.players = state.players.slice(0, 2)
     state.currentPlayerIndex = 0
-    state.round = 4 // harvest round
+    state.round = 4
 
     const player = state.players[0]!
     player.occupationPlayed.push(CARD_ID)
-    // Simulate onBuy: push stack
     session.withCtx(() => runCardEffectHook(state, player, CARD_ID, 'onBuy'))
 
     if (options?.fields) {
       player.fields = options.fields
     }
 
-    // Set workers to 0 for round end
     state.players.forEach((p) => {
       markAllWorkersUsed(state, p)
       setActiveWorkerCount(p, 1)
-      p.resources.food = 10 // enough to feed
+      p.resources.food = 10
     })
 
     session.loadState(state)
@@ -72,10 +70,7 @@ describe('D126_FieldCultivator session', () => {
 
     const player = session.getState().state.players[0]!
     const stack = getCardStack(player, CARD_ID)
-    // 7 - 2 = 5 remaining
     expect(stack.length).toBe(5)
-    // Top 2 popped were 'wood' and 'clay' (popped from top)
-    // wood was on top, then clay
     expect(player.resources.wood).toBeGreaterThanOrEqual(woodBefore + 1)
     expect(player.resources.clay).toBeGreaterThanOrEqual(clayBefore + 1)
   })
@@ -89,7 +84,7 @@ describe('D126_FieldCultivator session', () => {
 
     const player = session.getState().state.players[0]!
     const stack = getCardStack(player, CARD_ID)
-    expect(stack.length).toBe(7) // unchanged
+    expect(stack.length).toBe(7)
   })
 
   it('does not pop a good when only a Card Field is harvested', () => {
@@ -115,7 +110,6 @@ describe('D126_FieldCultivator session', () => {
       ],
     })
 
-    // Empty the stack
     const state = session.getState().state
     state.players[0]!.cardStates![CARD_ID]!.stack = []
     session.loadState(state)
@@ -136,7 +130,6 @@ describe('D126_FieldCultivator session', () => {
       ],
     })
 
-    // Set stack to only 2 items
     const state = session.getState().state
     state.players[0]!.cardStates![CARD_ID]!.stack = ['stone', 'reed']
     session.loadState(state)
@@ -145,7 +138,6 @@ describe('D126_FieldCultivator session', () => {
 
     const player = session.getState().state.players[0]!
     const stack = getCardStack(player, CARD_ID)
-    // 3 fields harvested but only 2 items on stack, so both popped
     expect(stack.length).toBe(0)
   })
 })

@@ -305,11 +305,6 @@ const applyReorganizeMutate = (
   if (Object.keys(removed).length > 0) notifyAnimalsRemovedFromCardEffects(state, player, removed)
 }
 
-/**
- * A birth records only the newborns housed by the reorganization that settles
- * it. Rewrites the committed birth fact in place (keeping its history identity)
- * and regenerates the log rows it owns, so live logs, recovery and Replay agree.
- */
 const recordHousedNewborns = (
   state: GameState,
   birthEventId: string | undefined,
@@ -492,7 +487,6 @@ export const reorganizeAction: ActionDefinition = {
     }
     if (ctx.actionContext?.harvestBreedPlacementMinimums) delete ctx.state.harvestBreedPlacement?.[ctx.player.id]
     if (nonHarvestPlacement) {
-      // A season or card breeding records only the newborns this reorganization houses.
       const housed = settleHousedNewborns(nonHarvestPlacement, nonHarvestPlacement.newborns, after, animalKeysForState(ctx.state))
       const birthEventId = [...ctx.state.events].reverse().find(event => event.type === 'farm.animalBred'
         && event.source !== 'harvest' && (event.targetPlayerId ?? event.actorPlayerId) === ctx.player.id)?.id

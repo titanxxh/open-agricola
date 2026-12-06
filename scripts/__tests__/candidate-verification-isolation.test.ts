@@ -112,7 +112,6 @@ it('creates a private candidate home without inherited host ACLs and allocates s
   const before = setup.indexOf('# Candidate identity and automatic subordinate IDs.')
   const after = setup.indexOf('cp -a "$source_directory"', before)
   if (before < 0 || after < 0) throw new Error('Missing identity setup stage')
-  // Owner-local preparation builds this image with network retries; elsewhere the test installs acl itself.
   const prebuilt = spawnSync('docker', ['image', 'inspect', ACL_FIXTURE_IMAGE], { stdio: 'ignore' }).status === 0
   const result = spawnSync('docker', ['run', '--rm', '--network', 'bridge', '-i',
     prebuilt ? ACL_FIXTURE_IMAGE : 'ubuntu:26.04@sha256:065aa8626841f16057b78b027b464cd59c4fac36c204c72dcbf48d66f5fa8a96',
@@ -264,7 +263,6 @@ it('serves pinned public assets to browser tasks only when the trusted setup cop
     expect(env).not.toHaveProperty('E2E_PUBLIC_ASSET_DIR')
     expect(env).not.toHaveProperty('PUBLIC_ASSET_VALIDATION_DIR')
   }
-  // An explicit task environment still wins over the defaults.
   expect(candidateEnvironment({ ...base, publicAssets: '/home/oa-candidate/public-assets' }, { PUBLIC_ASSET_VALIDATION_DIR: '/elsewhere' }).PUBLIC_ASSET_VALIDATION_DIR).toBe('/elsewhere')
 })
 
@@ -274,7 +272,6 @@ it('checks out public assets only for a full pinned SHA read from the Git object
     const repository = join(root, 'repository'), git = (...args: string[]) => execFileSync('git', ['-C', repository, ...args], { stdio: 'ignore' })
     mkdirSync(repository); git('init', '-q'); writeFileSync(join(repository, 'public-assets.ref'), 'not-a-sha\n')
     git('add', 'public-assets.ref'); git('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-qm', 'pin')
-    // A modified working-tree file cannot change the pin that is read from HEAD.
     writeFileSync(join(repository, 'public-assets.ref'), `${'a'.repeat(40)}\n`)
     const invalid = spawnSync('bash', [script, repository, join(root, 'assets')], { encoding: 'utf8' })
     expect(invalid.status).toBe(1)

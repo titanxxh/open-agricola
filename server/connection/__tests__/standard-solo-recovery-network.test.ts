@@ -212,7 +212,6 @@ describe('formal solo recovery over real sockets and durable storage', () => {
     checkRebuild('preparation-after-hidden-reveal', revealed)
     ;({ peer, state } = revealed)
     const hidden = revealed.after!.serialized!.state.farmersOfTheMoor!.specialActionCards.filter(card => card.location.kind === 'solo-draw')
-    // Previously revealed faces may remain in the log; the live supply and availability hide pile membership.
     const liveProjection = JSON.stringify({ moor: publicSupply(state), availability: state.payload.actionAvailability })
     for (const card of hidden) expect(liveProjection).not.toContain(card.id)
     await reject(host, peer, state, { type: 'undoStep' })
@@ -255,7 +254,6 @@ describe('formal solo recovery over real sockets and durable storage', () => {
     const created = await host.create()
     const roomId = created.state.roomId
     await issue(created.peer, created.state, { type: 'soloHandSubmit', playerIndex: 0, selection: keep(created.state) })
-    // This is a declared low-probability starting checkpoint, not natural fourteen-round evidence.
     const fixture = createWorkSession({ seed: 24, options: { playerCount: 1, enableFarmersOfTheMoor: true }, configure: state => {
       state.round = 5
       let order = 0

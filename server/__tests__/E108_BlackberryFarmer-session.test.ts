@@ -33,7 +33,6 @@ describe('E108 Blackberry Farmer — session (palisades excluded)', () => {
     state.round = 5
 
     const player = state.players[0]!
-    // 2 fences × 1 wood + 2 palisades × 2 wood = 6
     player.resources.wood = 6
     player.occupationPlayed.push(CARD_ID)
     player.minorPlayed.push('B030_WoodPalisades')
@@ -43,15 +42,12 @@ describe('E108 Blackberry Farmer — session (palisades excluded)', () => {
     let resp = session.takeAction(0, 'fencing')
     expect(resp.ok).toBe(true)
 
-    // Tile (0,0) fenced with 2 fences + 2 palisades
-    // Palisades on border: H-0-0 (top), V-0-0 (left). Fences on internal: H-1-0, V-0-1.
     resp = session.commitSelectionChoice(0, {
       edges: ['H-1-0', 'V-0-1'],
       palisadeEdges: ['H-0-0', 'V-0-0'],
     })
     expect(resp.ok).toBe(true)
 
-    // Only 2 future meeples queued (one per real fence), not 4.
     const futureForCard = resp.state.futureMeeples.filter(
       (m: { cardId?: string }) => m.cardId === CARD_ID,
     )

@@ -19,7 +19,6 @@ const configureAndStartSandbox = async (
   const iframe = page.locator('iframe[title="Sandbox"]')
   await expect(iframe).toBeVisible({ timeout: 30_000 })
 
-  // Workshop playtests run only in the browser sandbox; fix its deal and variants.
   await relaunchBrowserSandbox(iframe, {
     seed: 4242,
     playerCount: variants.playerCount ?? 2,
@@ -70,7 +69,6 @@ test('workshop variants expose every action family as graphical boards', async (
   await expect(enabledSeason).toBeEnabled()
   await expect(seasonsSandbox.locator('[aria-label="Seasons Board"] [role="img"]')).toHaveCount(0)
   await enabledSeason.click()
-  // The season space now holds the player's person.
   await expect(seasonsSandbox.locator('[aria-label="Seasons Board"] [role="img"]')).toHaveCount(1)
 
   const moorSandbox = await configureAndStartSandbox(page, { seasons: false, moor: true })
@@ -88,7 +86,6 @@ test('workshop variants expose every action family as graphical boards', async (
   const hiringFair = specialActions.getByRole('button', { name: 'Hiring Fair' })
   await expect(hiringFair).toBeEnabled()
   await hiringFair.click()
-  // The special action ran in the browser sandbox and is used up for this round.
   await expect(hiringFair).toBeDisabled()
   await expect(moorSandbox.locator('.major-improvements')).toBeVisible()
 
@@ -133,6 +130,5 @@ test('narrow 6-player board keeps its overview and offers touch-size graphical c
   expect(precisionTarget?.width).toBeGreaterThanOrEqual(44)
   expect(precisionTarget?.height).toBeGreaterThanOrEqual(44)
   await copse.click()
-  // The space now holds the player's person.
   await expect(sandbox.locator('[data-action-id="copse-56"] .farmer-holder')).toHaveCount(1)
 })

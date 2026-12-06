@@ -8,15 +8,11 @@ import { wmAction, wmChoose, wmEndRound, wmId as id, wmOk, wmPayment, wmSession 
 import { returnStableAtTile } from '../../shared/cards/helpers/stable-removal'
 import { expectCardRecalls } from './_helpers/worker-recall'
 
-// Plan: new four-player work games with explicit hands and zero resources.
-// Each case pins a timing or identity rule: which receipt or Turn a card reads,
-// and which farm state it follows after the board changes.
 const p0 = (r: SessionResponse) => r.state.players[0]!
 const anytimeOf = (session: GameSession, n: number) =>
   session.getState().interaction.anytimeActions.find((a) => a.sourceCard === id(n))
 const almshouseDiscards = (r: SessionResponse) =>
   r.state.events.filter((e) => e.type === 'resource.paid' && e.sourceCardId === id(56)).length
-/** The owner's optional Almshouse prompt after feeding: one discard choice plus `__skip__`. */
 const almshouseDiscard = (r: SessionResponse) => {
   expect(r.interaction.stateId === 'wait' && r.interaction.sourceCard, JSON.stringify(r.interaction)).toBe(id(56))
   if (r.interaction.stateId === 'wait') expect(r.interaction.playerIndex).toBe(0)
@@ -26,7 +22,6 @@ const almshouseDiscard = (r: SessionResponse) => {
   expect(discard).toHaveLength(1)
   return discard[0]!.value
 }
-/** Harvest of round 4 with only `food` for the owner; everyone else is fed. Stops at any real choice. */
 const harvest = (session: GameSession, food: number) => {
   const state = session.state
   state.round = 4
@@ -36,7 +31,6 @@ const harvest = (session: GameSession, food: number) => {
   })
   session.loadState(state)
   let r = wmOk(session.performRoundEnd())
-  // Skip the post-reap window and confirm the owner's partial feeding; the shortfall becomes begging cards.
   for (let step = 0; step < 12 && r.interaction.stateId === 'wait'; step++) {
     const { playerIndex, request } = r.interaction
     if (request.kind === 'feed') r = wmOk(session.resolveChoice(playerIndex, 'confirm', { selections: [] }))
@@ -248,7 +242,6 @@ describe('WM timing, identity and limits in four-player sessions', () => {
     })
   }
   it('Forest Farmer offers only destinations still usable after paying its wood', () => {
-    // 2 wood and 2 stone afford Joinery only before Forest Farmer takes 1 wood.
     expect(forestTargets(2)).not.toContain('major-improvement')
     expect(forestTargets(3)).toContain('major-improvement')
   })

@@ -29,7 +29,6 @@ const setup = (options?: { foodCount?: number }) => {
   player.resources.wood = 10
   player.resources.grain = 0
 
-  // Manually add card
   player.minorPlayed.push(CARD_ID)
   if (!player.cardStates) player.cardStates = {}
   player.cardStates[CARD_ID] = {
@@ -59,21 +58,18 @@ describe('B021_HayloftBarn session', () => {
   it('obtaining grain releases 1 food from card', () => {
     const session = setup()
     const state = session.getState().state
-    // Put grain on the grain-seeds space
     const grainSeeds = state.actionSpaces.find((s) => s.id === 'grain-seeds')
     expect(grainSeeds).toBeDefined()
 
     const foodBefore = state.players[0]!.resources.food
     session.loadState(state)
 
-    // grain-seeds gives 1 grain
     let resp = session.takeAction(0, 'grain-seeds')
     resp = resolveTriggerIfPresent(session, resp, CARD_ID)
     expect(resp.ok).toBe(true)
 
     const player = resp.state.players[0]!
     expect(player.resources.grain).toBeGreaterThanOrEqual(1)
-    // Should have gotten 1 food from the card
     expect(readCardExtraData<number>(player, CARD_ID, 'foodCount')).toBe(3)
     expect(player.resources.food).toBe(foodBefore + 1)
     const grainIndex = resp.state.events.findIndex((event) =>
@@ -229,7 +225,6 @@ describe('B021_HayloftBarn session', () => {
 
     const player = resp.state.players[0]!
     expect(readCardExtraData<number>(player, CARD_ID, 'foodCount')).toBe(0)
-    // No extra food from card
     expect(player.resources.food).toBe(foodBefore)
   })
 
@@ -244,7 +239,6 @@ describe('B021_HayloftBarn session', () => {
     expect(resp.ok).toBe(true)
 
     const player = resp.state.players[0]!
-    // foodCount should remain 4 (no grain obtained)
     expect(readCardExtraData<number>(player, CARD_ID, 'foodCount')).toBe(4)
     expect(resp.state.events).not.toEqual(expect.arrayContaining([
       expect.objectContaining({
@@ -257,13 +251,11 @@ describe('B021_HayloftBarn session', () => {
   it('food releases one at a time (only 1 per grain-obtaining action)', () => {
     const session = setup({ foodCount: 4 })
 
-    // First grain action
     let resp = session.takeAction(0, 'grain-seeds')
     resp = resolveTriggerIfPresent(session, resp, CARD_ID)
     expect(resp.ok).toBe(true)
     expect(readCardExtraData<number>(resp.state.players[0]!, CARD_ID, 'foodCount')).toBe(3)
 
-    // Reset for second action
     const state = session.getState().state
     state.currentPlayerIndex = 0
     state.players[0]!.workersAvailable = 1
@@ -271,7 +263,6 @@ describe('B021_HayloftBarn session', () => {
     if (grainSeeds) grainSeeds.takenBy = []
     session.loadState(state)
 
-    // Second grain action
     resp = session.takeAction(0, 'grain-seeds')
     resp = resolveTriggerIfPresent(session, resp, CARD_ID)
     expect(resp.ok).toBe(true)
@@ -279,9 +270,6 @@ describe('B021_HayloftBarn session', () => {
   })
 
   it('when card empties via grain gain, triggers family growth without room', () => {
-    // Set up with foodCount=1 so the grain-seeds action drains it.
-    // Player has 2 active workers and 2 rooms, so a normal family growth
-    // would not be doable (no free room) — we expect skipRoomCheck to bypass.
     const session = setup({ foodCount: 1 })
     const state = session.getState().state
     const player = state.players[0]!
@@ -295,11 +283,8 @@ describe('B021_HayloftBarn session', () => {
     expect(resp.ok).toBe(true)
 
     const updated = resp.state.players[0]!
-    // Card empty
     expect(readCardExtraData<number>(updated, CARD_ID, 'foodCount')).toBe(0)
-    // Got the food (card released 1)
     expect(updated.resources.food).toBe(foodBefore + 1)
-    // Family grew without room (now 3 active workers despite 2 rooms)
     const familyAfter = updated.workers.filter((w) => w.isActive).length
     expect(familyAfter).toBe(familyBefore + 1)
   })
@@ -340,7 +325,6 @@ describe('B021_HayloftBarn session', () => {
 
     const updated = resp.state.players[0]!
     expect(readCardExtraData<number>(updated, CARD_ID, 'foodCount')).toBe(3)
-    // No new family member
     expect(updated.workers.filter((w) => w.isActive).length).toBe(familyBefore)
   })
 })

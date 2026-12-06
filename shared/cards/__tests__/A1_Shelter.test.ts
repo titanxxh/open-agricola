@@ -87,7 +87,6 @@ describe('buildStableFarmInteraction with zoneFilter=pasture-1 and max=1', () =>
   })
 
   it('caps maxSelections at 1 even when there are 2+ size-1 pastures', () => {
-    // Two distinct size-1 pasture cells (FARM_ROWS=3, FARM_COLS=5 — keep within bounds)
     const player = createPlayer({
       pastures: [
         makePasture(1, [{ row: 2, col: 0 }]),
@@ -106,7 +105,6 @@ describe('buildStableFarmInteraction with zoneFilter=pasture-1 and max=1', () =>
         grain: 0, vegetable: 0, sheep: 0, boar: 0, cattle: 0, begging: 0 },
     })
     const result = buildStableFarmInteraction(player)
-    // Way more than just the 1-cell pasture tile (3 rows × 5 cols = 15 tiles minus 2 rooms = 13)
     expect(result.selectableTiles.length).toBeGreaterThan(1)
   })
 })

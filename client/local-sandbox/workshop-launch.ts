@@ -1,9 +1,3 @@
-/**
- * Workshop-side glue for the browser-local sandbox, the only place Workshop
- * code runs (ADR 0052): assembles a `LocalGameConfig` from workshop state and
- * hands it to the embedded game iframe via sessionStorage (same-origin). The
- * game iframe reports its status back with `LOCAL_SANDBOX_STATUS`.
- */
 import type { LocalCardInput, LocalGameConfig } from './protocol.ts'
 
 const STASH_KEY = 'open-agricola-local-sandbox-config'
@@ -33,7 +27,6 @@ export const toLocalCard = (card: WorkshopSandboxCardLike): LocalCardInput => ({
   artUrl: card.art_url,
 })
 
-/** A pinned Draft Version snapshot (`pin-version` response) as a sandbox card. */
 export const pinnedVersionToLocalCard = (cardJson: Record<string, unknown>, artUrl: string | null): LocalCardInput => {
   const definition = { ...cardJson }
   const source = definition._code
@@ -68,9 +61,6 @@ export const stashLocalSandboxConfig = (config: LocalGameConfig, ownerKey: strin
   sessionStorage.setItem(STASH_KEY, JSON.stringify({ owner: ownerKey, config }))
 }
 
-// Reject a stash left by a different account on a shared browser (the config
-// carries unpublished effect_code source). Same-origin sessionStorage survives
-// logout within a tab, so ownership is verified on read rather than trusted.
 export const readLocalSandboxConfig = (ownerKey: string): LocalGameConfig | null => {
   try {
     const raw = sessionStorage.getItem(STASH_KEY)
@@ -86,13 +76,8 @@ export const readLocalSandboxConfig = (ownerKey: string): LocalGameConfig | null
   }
 }
 
-/** Message type the embedded game posts to its Workshop parent. */
 export const LOCAL_SANDBOX_STATUS = 'open-agricola:local-sandbox-status'
 
-/**
- * `launchId` names the Workshop launch that opened the frame; `instanceId`
- * names the game it runs, which differs after resuming a save.
- */
 export type LocalSandboxStatus =
   | { type: typeof LOCAL_SANDBOX_STATUS; kind: 'running'; launchId: string; instanceId: string; cardWarnings: string[] }
   | { type: typeof LOCAL_SANDBOX_STATUS; kind: 'failed'; launchId: string; instanceId: string; error: string }
@@ -112,11 +97,6 @@ export const parseLocalSandboxStatus = (value: unknown): LocalSandboxStatus | nu
   return null
 }
 
-/**
- * Reports one launch's status to the Workshop parent. A timeout recovery
- * rolls the game back to an error-free snapshot, so its failure stays attached
- * to every later status of this launch; only a fresh launch clears it.
- */
 export function createSandboxStatusReporter(launchId: string, post: (status: LocalSandboxStatus) => void) {
   let instanceId = launchId
   let snapshotWarnings: string[] = []

@@ -14,7 +14,6 @@ const provider = (suffix: string) => ({
   consume: { type: 'actionSpace' as const, spaceId: 'clay-pit', resource: 'clay' as const },
 })
 
-/** After Forest, the test card asks the player to pay `cost`. */
 const setup = (cost: ComplexCost, configure: (state: GameState) => void, optional = false) => {
   const session = createWorkSession({ configure: (state) => {
     state.players[0]!.minorPlayed = [CARD]
@@ -60,7 +59,6 @@ describe('payments follow live state at the Session boundary', () => {
     expect(logs(r, 'log.cardEffectPay')).toEqual([expect.objectContaining({ params: expect.objectContaining({ cost: { clay: 2 } }) })])
     expect(total(r)).toBe(clayBaseline)
 
-    // Same resources and cost in a new game, but a wood house: the bonus does not apply.
     const woodHouse = setup(cost, (state) => {
       state.players[0]!.houseType = 'wood'
       state.players[0]!.resources = { ...state.players[0]!.resources, clay: 2 }
@@ -68,7 +66,6 @@ describe('payments follow live state at the Session boundary', () => {
     const woodBaseline = total(woodHouse.getState())
     r = woodHouse.takeAction(0, 'forest')
     expect(r.ok, r.error).toBe(true)
-    // Not affordable without the bonus, so the optional payment is not offered.
     expect(waiting(r)).toEqual({ kind: 'confirm-next-player', playerIndex: 0 })
     expect(r.state.players[0]!.resources.clay).toBe(2)
     expect(logs(r, 'log.cardEffectPay')).toEqual([])
@@ -83,7 +80,6 @@ describe('payments follow live state at the Session boundary', () => {
     })
     const emptyBaseline = total(empty.getState())
     let r = empty.takeAction(0, 'forest')
-    // Only real food can pay, so it settles without a menu.
     expect(r.ok, r.error).toBe(true)
     expect(waiting(r)).toEqual({ kind: 'confirm-next-player', playerIndex: 0 })
     expect(r.state.players[0]!.resources.food).toBe(0)

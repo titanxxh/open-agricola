@@ -18,9 +18,6 @@ const choose = (session: GameSession, response: SessionResponse, value: string):
   return next
 }
 
-// A fresh two-player Moor work fixture has no empty farmyard spaces at the
-// start of round 12. Scholar buys Peat Cutting Expedition through real choices,
-// then the same preparation window must offer the scheduled Nursery forest.
 describe('scheduled terrain in the BGA StartOfTurn window', () => {
   it('retains an initially unavailable forest source until another reaction frees a tile', () => {
     const session = createWorkSession({

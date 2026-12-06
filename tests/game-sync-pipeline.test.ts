@@ -9,10 +9,6 @@ import { EngineStack } from '../shared/engine'
 
 const emptyCtx = () => ({ engineStack: new EngineStack() })
 
-/**
- * Tests the full data pipeline that useGameSync.applySnapshot relies on:
- *   SessionResponse -> serializeState -> GameSyncPayload -> rehydrateState -> GameState
- */
 describe('game sync pipeline (applySnapshot path)', () => {
   const rawState = createInitialState(42)
 

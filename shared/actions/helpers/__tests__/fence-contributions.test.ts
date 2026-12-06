@@ -13,7 +13,6 @@ const reserveOne = { fenceSupplyReservations: { [CARD]: { counterKey: 'fences', 
 
 describe('settleFenceContributions with a card-held fallback', () => {
   it('takes reserved fences first, then the ordinary supply, then the fallback for free', () => {
-    // Four new fences: one reserved, one from the ordinary supply, two from the rest of the card.
     expect(settleFenceContributions(ashTreesOwner(5), reserveOne, 4, 1, 1)).toEqual({
       supplyUsage: [
         { sourceCard: CARD, counterKey: 'fences', usedCount: 1 },

@@ -2,7 +2,6 @@ import { parseActionReference } from '../contract/action-reference'
 
 type IconName = { readonly nameKey: string }
 
-/** What each inline card-text icon means, as existing language-pack names; arrows are typography only. */
 const CARD_TEXT_ICON_NAMES = {
   WOOD: [{ nameKey: 'resources.wood' }],
   CLAY: [{ nameKey: 'resources.clay' }],
@@ -33,7 +32,6 @@ const CARD_TEXT_ICON_NAMES = {
 
 export type CardTextIconToken = keyof typeof CARD_TEXT_ICON_NAMES
 
-/** Extra search words for a canonical name (木头 finds 木材); never shown on a card. */
 export const CARD_TEXT_SEARCH_ALIASES = [
   { nameKey: 'resources.wood', aliases: [{ nameKey: 'ui.encyclopedia.searchAliases.wood' }] },
   { nameKey: 'resources.stable', aliases: [{ nameKey: 'ui.encyclopedia.searchAliases.stable' }] },
@@ -44,7 +42,6 @@ const ICON_TOKEN = /<([A-Z0-9_-]+)>/g
 export const isCardTextIconToken = (token: string): token is CardTextIconToken =>
   Object.hasOwn(CARD_TEXT_ICON_NAMES, token)
 
-/** Classic source and translated faces can use lowercase spellings of the established icons. */
 export const normalizeClassicCardTextIcons = (text: string): string =>
   text.replace(/<([a-z0-9_-]+)>/gi, (markup, token: string) => {
     const canonical = token.toUpperCase()
@@ -56,7 +53,6 @@ export const cardTextIconTokens = (text: string): string[] => [...text.matchAll(
 export const cardTextIconNameKeys = (token: string): readonly string[] | undefined =>
   isCardTextIconToken(token) ? CARD_TEXT_ICON_NAMES[token].map((name) => name.nameKey) : undefined
 
-/** Plain words for search: icons become names, `[label]` and `__emphasis__` keep only their text. */
 export const searchableCardText = (text: string, iconWords: (token: CardTextIconToken) => string): string =>
   text
     .replace(ICON_TOKEN, (_, token: string) => {

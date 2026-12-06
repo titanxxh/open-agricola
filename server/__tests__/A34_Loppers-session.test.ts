@@ -142,7 +142,7 @@ describe('A34 Loppers — supply fence payment', () => {
   it('declares a wood + fence payment even when player has many palisades', () => {
     const ruleRegistry = createOfficialCardRegistry()
     const player = createPlayer()
-    setPalisadesForTest(player, 15) // well above maxFences
+    setPalisadesForTest(player, 15)
     setFencesForTest(player, 0)
     const listener = findListener(ruleRegistry, 'A34-loppers-after-fencing')!
     const actionEvents = [fenceBuilt(['H-0-0'])]

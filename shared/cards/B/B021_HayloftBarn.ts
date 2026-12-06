@@ -35,8 +35,6 @@ const familyGrowthLeaf = (): ActionFlow => ({
 
 const buildFlow = (newCount: number, player: PlayerState): ActionFlow => {
   const food = gainLeaf(CARD_ID, { food: 1 })
-  // Rule: when card just emptied AND player has farmer in reserve and family <= 4,
-  // grant family-growth-without-room.
   if (newCount === 0 && hasInactiveWorkerInSupply(player) && familySize(player) <= 4) {
     return {
       type: 'seq',
@@ -46,7 +44,6 @@ const buildFlow = (newCount: number, player: PlayerState): ActionFlow => {
   return food
 }
 
-/** Releases 1 food from the card through returned leaves; an emptied card also grants the Family Growth. */
 const releaseFoodFlow = (player: PlayerState): ActionFlow | undefined => {
   const foodCount = readCardExtraData<number>(player, CARD_ID, 'foodCount') ?? 0
   if (foodCount <= 0) return
@@ -54,11 +51,6 @@ const releaseFoodFlow = (player: PlayerState): ActionFlow | undefined => {
   return { type: 'seq', children: [...setStoredFoodFlow(newCount), buildFlow(newCount, player)] }
 }
 
-/**
- * Detect grain gain from collect, gain, and receive actions.
- * When player obtains at least 1 grain, release 1 food from card.
- * When the card empties, also grant a Family Growth Even without Room action.
- */
 const grainGainListener: CardListenerRegistration = {
   id: 'B21-hayloft-barn-after-grain-gain',
   cardIds: [CARD_ID],
@@ -83,7 +75,6 @@ const cardImpl = {
     writeCardExtraData(player, CARD_ID, 'foodCount', 4)
     updateInfobox(player, 4)
   },
-  // Also detect grain from harvest (reap phase)
   onAfterReap: (state, player) => {
     const grainFields = state.harvestReapSummary?.[player.id]?.grainFields ?? 0
     if (grainFields <= 0) return

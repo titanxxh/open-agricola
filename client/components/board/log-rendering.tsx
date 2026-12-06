@@ -24,7 +24,6 @@ const resolveMaybeTranslationKey = (locale: Locale, value: string): string => {
   const actionKey = `actions.${value}.name`
   const actionName = t(locale, actionKey)
   if (actionName !== actionKey) return actionName
-  // An unnamed card action, including one already recorded in a retained log, reads as its card's effect.
   const cardId = cardActionSourceCardId(value)
   return cardId ? t(locale, 'log.cardEffectAction', { card: resolveCardDisplayName(locale, cardId) }) : value
 }
@@ -101,7 +100,6 @@ const renderRichTemplate = (
 ): ReactNode[] => {
   const keys = Object.keys(richParams)
   if (!keys.length) return [translateCardText(locale, key, textParams)]
-  // Split only the locale's rich placeholders, before any player-supplied text is inserted.
   const placeholders = new RegExp(`\\{(${keys.map(escapeRegExp).join('|')})\\}`, 'g')
   return translateCardText(locale, key).split(placeholders).map((part, index) =>
     index % 2 ? <Fragment key={index}>{richParams[part]}</Fragment> : formatMessage(undefined, part, textParams),
@@ -223,11 +221,6 @@ export const LogCardLink = ({
   )
 }
 
-/**
- * Renders pre-prepared log parts inline (no wrapping element). Plain-text
- * fragments embedded in `parts` are scanned for known card names and wrapped
- * in `<LogCardLink>` for hover preview.
- */
 export const LogParts = ({
   parts,
   cardRefs,
@@ -278,7 +271,6 @@ export const LogParts = ({
 export type PreparedLogEntry = {
   parts: ReactNode[]
   cardRefs: CardRef[]
-  /** Plain-text version (no rich substitutions) for icon classification etc. */
   plainText: string
 }
 
@@ -403,7 +395,6 @@ export const prepareLogEntry = (
   }
   if (params && entry.key === 'log.cardTriggered') {
     const details: string[] = []
-    // A card triggered by its own action already names that card.
     if (typeof params.triggerAction === 'string' && params.triggerAction
       && cardActionSourceCardId(params.triggerAction) !== params.cardId) {
       details.push(resolveMaybeTranslationKey(locale, params.triggerAction))

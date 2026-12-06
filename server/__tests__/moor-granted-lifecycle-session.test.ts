@@ -3,7 +3,6 @@ import { GameSession, type SessionResponse } from '../game/authoritative-session
 import { createWorkSession as createFixtureWorkSession } from './_helpers/session-fixtures'
 import { withManualReactionOrder } from './_helpers/trigger-select'
 
-// These scenarios choose every reaction order themselves (#2039: auto-resolve off).
 const createWorkSession = (options: Parameters<typeof createFixtureWorkSession>[0] = {}) =>
   createFixtureWorkSession(withManualReactionOrder(options))
 import { markAllWorkersUsed, setWorkersAtHome, workersAvailable } from '../../shared/domain/player'
@@ -154,8 +153,6 @@ describe('card-granted Moor special-action lifecycle', () => {
       })
     })
     install(session)
-    // The first source, the sole applicable one, wakes the dormant sibling, which as the
-    // last mandatory source also runs without asking: no selector opens at all.
     const response = session.takeSpecialAction(0, 'moor-special-1-2-market-work', 'hiring-fair')
     expect(response.ok, response.error).toBe(true)
     expect(response.state.players[0]!.resources).toMatchObject({ grain: 1, clay: 1, food: 1 })
@@ -205,7 +202,6 @@ describe('card-granted Moor special-action lifecycle', () => {
     assertRejected(session, () => session.resolveChoice(0, laterOption.value))
     response = session.resolveChoice(1, laterOption.value)
     expect(response.ok, response.error).toBe(true)
-    // The other source is then the owner's last mandatory source and runs without asking.
     expect(response.state.players[1]!.resources).toMatchObject({ reed: 1, food: 1 })
     expect(response.state.events.filter(event => event.type === 'resource.moved' && [first, always, later].includes(event.sourceCardId ?? '')).map(event => event.sourceCardId))
       .toEqual([first, later, always])
@@ -300,7 +296,6 @@ describe('card-granted Moor special-action lifecycle', () => {
     expect(response.state.players[0]!.farmTerrain).toContainEqual(FOREST)
     session = restore(session, install)
     response = selectTrigger(session, session.getState(), other)
-    // The probe is then the last mandatory source and runs without asking.
     expectGrowthBeforePeat(response)
     expectPeatProvenance(response, TOOL_SHED)
     expect(response.state.players[0]!.resources).toMatchObject({ clay: 1, fuel: 3, reed: 1, stone: 1 })
@@ -357,7 +352,6 @@ describe('card-granted Moor special-action lifecycle', () => {
       expect.objectContaining({ consumed: false }),
     ])
     session = restore(session, install)
-    // After the Fertilizer, the probe is the last mandatory source and runs without asking.
     response = choose(session, session.getState(), FERTILIZER)
     expectGrowthBeforePeat(response)
     expect(response.state.players[0]!.resources.stone).toBe(2)

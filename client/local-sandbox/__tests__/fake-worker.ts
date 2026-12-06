@@ -2,11 +2,6 @@ import { handleLocalSandboxRequest, LocalSandboxCore } from '../worker-core.ts'
 import type { LocalSandboxRequest, LocalSandboxResponse } from '../protocol.ts'
 import type { WorkerLike } from '../local-transport.ts'
 
-/**
- * In-process stand-in for the module worker: drives a real LocalSandboxCore
- * through the same handleLocalSandboxRequest used by worker.ts. `swallow`
- * simulates runaway card code — the request never gets an answer.
- */
 export class FakeWorker implements WorkerLike {
   onmessage: ((event: { data: LocalSandboxResponse }) => void) | null = null
   onerror: ((event: unknown) => void) | null = null
@@ -24,7 +19,6 @@ export class FakeWorker implements WorkerLike {
     if (opts.failOnStart) {
       queueMicrotask(() => this.onerror?.({ message: 'worker failed to load' }))
     } else {
-      // Like the opaque frame, the worker reports ready only after its code arrives.
       void (opts.loaded ?? Promise.resolve()).then(() => this.onmessage?.({ data: { kind: 'ready' } }))
     }
   }

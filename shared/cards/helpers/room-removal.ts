@@ -22,10 +22,6 @@ const isConnected = (tiles: readonly FarmTilePosition[]): boolean => {
   return seen.size === keys.size
 }
 
-/**
- * Rooms built during the game that can be returned: never a starting room, at least one room stays,
- * and the remaining home stays orthogonally connected.
- */
 export const listReturnableBuiltRoomTiles = (player: Readonly<PlayerState>): FarmTilePosition[] =>
   player.roomTiles
     .filter((tile) => !STARTING_ROOM_KEYS.has(positionKey(tile)))
@@ -33,7 +29,6 @@ export const listReturnableBuiltRoomTiles = (player: Readonly<PlayerState>): Far
     .map(({ row, col }) => ({ row, col }))
     .sort((a, b) => a.row - b.row || a.col - b.col)
 
-/** Return one listed room; an animal kept there moves into the rest of the home. */
 export const returnBuiltRoomTile = (
   state: GameState,
   player: PlayerState,

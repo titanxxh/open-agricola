@@ -106,7 +106,6 @@ describe('ResourceText', () => {
     const em = label!.querySelector('em.card-desc-em')
     expect(em).toBeTruthy()
     expect(em!.textContent).toBe('Bake Bread')
-    // The trailing " action:" stays inside the label as plain text.
     expect(label!.textContent).toBe('Bake Bread action:')
     expect(container.textContent).not.toContain('[')
     expect(container.textContent).not.toContain('__')

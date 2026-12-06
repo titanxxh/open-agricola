@@ -2,7 +2,6 @@ import { commitFarmOperation } from '../../shared/domain/farm-operations'
 import { createWorkSession as createFixtureWorkSession } from './_helpers/session-fixtures'
 import { withManualReactionOrder } from './_helpers/trigger-select'
 
-// These scenarios choose every reaction order themselves (#2039: auto-resolve off).
 const createWorkSession = (options: Parameters<typeof createFixtureWorkSession>[0] = {}) =>
   createFixtureWorkSession(withManualReactionOrder(options))
 import { type SessionResponse } from '../game/authoritative-session'
@@ -42,7 +41,6 @@ const setupPlayed = (food = 5) => {
   player.resources = { ...player.resources, food, wood: 20, clay: 20, reed: 20, stone: 20 }
   player.minorPlayed.push(CARD_ID)
 
-  // 确保 Joinery / Pottery / Basket 在 availableMajorImprovements
   for (const id of ['Major_Joinery', 'Major_Pottery', 'Major_Basket']) {
     if (!state.availableMajorImprovements.includes(id)) {
       state.availableMajorImprovements.push(id)
@@ -64,8 +62,6 @@ describe('B27 Toolbox session', () => {
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
 
-    // 推进到 ToolboxImprovement prompt：
-    // farm-expansion OR → 选 construct seq → room select confirm w/ rooms payload → OR done → ToolboxImprovement
     let safety = 30
     let reachedBuyMajor = false
     while (resp.interaction.stateId === 'wait' && safety-- > 0) {
@@ -73,24 +69,19 @@ describe('B27 Toolbox session', () => {
       const promptKey = (resp.interaction.stateId === 'wait' ? resp.interaction.promptKey : undefined)
       if (promptKey === 'ui.interactionToolboxImprovement') {
         reachedBuyMajor = true
-        // 外层 optional 的 sourceCard 应是 B27
         const triggerOpt = opts.find(o => o.sourceCard === CARD_ID)
         expect(triggerOpt).toBeDefined()
-        // flag 在 onEndTurn handler 内已清
         expect(isCardFlagged(resp.state.players[0]!, CARD_ID)).toBe(false)
         const skip = opts.find(o => o.value === '__skip__')
         expect(skip).toBeDefined()
         resp = session.resolveChoice(0, skip!.value)
         break
       }
-      // Engine farm prompt: confirm with the first selectable room tile so we
-      // actually build (B27 needs a real construct to trigger onEndTurn).
       if (promptKey === 'ui.interactionRoomSelect' && resp.interaction.stateId === 'wait' && resp.interaction.request.farm.farmType === 'room') {
         const tile = resp.interaction.request.farm.selectableTiles[0]!
         resp = session.commitSelectionChoice(0, { rooms: [tile] })
         continue
       }
-      // 若进入 farm-expansion OR 第二轮（含 __done__），选 done 结束
       const doneOpt = opts.find(o => o.value === '__done__')
       const constructOption = opts.find(o => /construct/i.test(o.value))
       const choice = constructOption ?? doneOpt ?? opts.find(o => o.value !== '__skip__') ?? opts[0]!
@@ -114,7 +105,6 @@ describe('B27 Toolbox session', () => {
     const session = setupPlayed()
     const resp = session.takeAction(0, 'grain-seeds')
     expect(resp.ok).toBe(true)
-    // grain-seeds 直接 gain 1 grain，不修房 / 围栏 / stable
     expect(resp.interaction.stateId === 'wait' ? resp.interaction.request.kind : resp.interaction.stateId).toBe('confirm-next-player')
     expect(isCardFlagged(resp.state.players[0]!, CARD_ID)).toBe(false)
   })
@@ -159,7 +149,6 @@ describe('B27 Toolbox session', () => {
     if (resp.interaction.stateId !== 'wait') return
     expect(resp.interaction.promptKey).not.toBe('ui.interactionToolboxImprovement')
 
-    // Potter's Yard is then the last mandatory source: it claims its clay and opens its own exchange without asking.
     expect(resp.interaction.sourceCard).toBe(POTTERS_YARD_ID)
     expect(resp.state.players[0]!.resources.clay).toBe(21)
     expect(resp.state.players[0]!.farmyardSpaceStates?.filter(token => token.sourceCardId === POTTERS_YARD_ID)).toEqual([])
@@ -167,7 +156,6 @@ describe('B27 Toolbox session', () => {
     if (resp.interaction.stateId !== 'wait') return
     expect(resp.interaction.promptKey).not.toBe('ui.interactionToolboxImprovement')
 
-    // Only Potters Yard reacts to its own receipt, so its optional exchange opens without a trigger selection.
     expect(resp.interaction.request.kind).toBe('choice')
     expect(resp.interaction.request.options?.filter(option => !option.value.startsWith('__'))
       .every(option => option.sourceCard === POTTERS_YARD_ID)).toBe(true)
@@ -177,7 +165,6 @@ describe('B27 Toolbox session', () => {
     resp = session.resolveChoice(0, skipPottersYard!.value)
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
-    // The explicit completion subscription is the only remaining reaction.
     expect(resp.interaction.request.kind).toBe('choice')
     expect(resp.interaction.promptKey, JSON.stringify(resp.interaction)).toBe('ui.interactionToolboxImprovement')
 
@@ -282,12 +269,10 @@ describe('B27 Toolbox session', () => {
     const player = state.players[0]!
     player.minorPlayed = player.minorPlayed.filter(id => id !== CARD_ID)
     player.minorHand.push(CARD_ID)
-    // Commit a room in an open Turn before exercising the public onBuy effect.
     session.withCtx(() => recordActionSnapshot(player, 1))
     commitFarmOperation(player, { kind: 'rooms', positions: [{ row: 0, col: 0 }] })
     session.loadState(state)
 
-    // 直接调用 effect.onBuy
     session.withCtx(() => B027_Toolbox_impl.effect!.onBuy!(state, player))
 
     expect(isCardFlagged(player, CARD_ID)).toBe(true)
@@ -315,7 +300,6 @@ describe('B27 Toolbox session', () => {
     player.minorPlayed = player.minorPlayed.filter(id => id !== CARD_ID)
     player.minorHand.push(CARD_ID)
     setCardFlag(player, CARD_ID, true)
-    // 本 action 快照：什么都没造
     session.withCtx(() => recordActionSnapshot(player, 99))
     session.loadState(state)
 
@@ -337,8 +321,6 @@ describe('B27 Toolbox session', () => {
     let safety = 50
     while (resp.interaction.stateId === 'wait' && safety-- > 0) {
       const promptKey = (resp.interaction.stateId === 'wait' ? resp.interaction.promptKey : undefined)
-      // Engine farm prompt: confirm with the first selectable room tile so we
-      // actually build (test asserts construct → setFlag flow).
       if (promptKey === 'ui.interactionRoomSelect' && resp.interaction.stateId === 'wait' && resp.interaction.request.farm.farmType === 'room') {
         const tile = resp.interaction.request.farm.selectableTiles[0]!
         resp = session.commitSelectionChoice(0, { rooms: [tile] })
@@ -346,8 +328,6 @@ describe('B27 Toolbox session', () => {
       }
       if (resp.interaction.request.kind !== 'choice') break
       const opts = resp.interaction.request.options ?? []
-      // 优先选 construct（如果有）以确保修房触发 setFlag；
-      // 修房完成后 OR 会有 __done__，优先选它结束 OR 进入 B150/B27 prompt。
       const constructOption = opts.find(o => o.value === 'construct' || /construct/i.test(o.value))
       const doneOpt = opts.find(o => o.value === '__done__')
       const choice = constructOption ?? doneOpt ?? opts.find(o => o.value !== '__skip__') ?? opts[0]

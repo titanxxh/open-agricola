@@ -49,7 +49,6 @@ const findListener = (id: string) =>
 describe('D165_PigStalker', () => {
   it('grants 1 boar when player occupies adjacent round space', () => {
     const player = createPlayer()
-    // Sheep-market at position 1, adjacent is position 2
     const roundActionOrder = [
       'sheep-market', 'grain-utilization', 'fencing', 'major-improvement',
       null, null, null, null, null, null, null, null, null, null,
@@ -59,7 +58,7 @@ describe('D165_PigStalker', () => {
       players: [player],
       actionSpaces: [
         createSpace('sheep-market', { takenBy: [{ playerId: 'p1', workerId: '1' }] }),
-        createSpace('grain-utilization', { takenBy: [{ playerId: 'p1', workerId: '1' }] }), // adjacent to sheep-market
+        createSpace('grain-utilization', { takenBy: [{ playerId: 'p1', workerId: '1' }] }),
         createSpace('fencing', { takenBy: [] }),
         createSpace('major-improvement', { takenBy: [] }),
       ],
@@ -96,7 +95,7 @@ describe('D165_PigStalker', () => {
       players: [player],
       actionSpaces: [
         createSpace('sheep-market', { takenBy: [{ playerId: 'p1', workerId: '1' }] }),
-        createSpace('grain-utilization', { takenBy: [] }), // adjacent but unoccupied
+        createSpace('grain-utilization', { takenBy: [] }),
         createSpace('fencing', { takenBy: [] }),
         createSpace('major-improvement', { takenBy: [] }),
       ],

@@ -30,7 +30,6 @@ export async function findPagesWorkerRegistration(capability: WorkerCapability |
   if (!registration || worker?.scriptURL !== expectedUrl) return null
   if (capability === 'retireSubscription') return registration
   if (worker.state !== 'activated' || typeof MessageChannel === 'undefined' || !await queryCapability(worker, capability)) return null
-  // A replacement can activate while the previous Worker is answering.
   const controller = serviceWorker.controller
   return registration.active === worker && (!controller || controller === worker) ? registration : null
 }

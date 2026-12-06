@@ -312,7 +312,6 @@ describe('FoM M027/M093/M102 cross-player markers and transfers', () => {
     session.loadState(state)
 
     let resp = session.performRoundEnd()
-    // Both draw a start card, so neither is independent: the owner orders them.
     expect(resp.interaction.stateId === 'wait' && resp.interaction.request.kind).toBe('select-trigger')
     expect(resp.interaction.stateId === 'wait' && resp.interaction.request.options?.map((option) => option.value))
       .toEqual([M102, M104, '__pass__'])

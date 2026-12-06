@@ -14,8 +14,6 @@ const REWARDS: RewardCard[] = [PELLETS, HOE, PUBLICAN]
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach((session) => session.dispose()))
 
-// Confirmed Session seam (#1134): a new work game uses Forest's before Sow,
-// rejects two Logical Fields atomically, then completes one field and collects.
 const setup = (reward: RewardCard = HOE, configure?: (state: GameState) => void) => {
   const session = createWorkSession({ options: { playerCount: reward === PUBLICAN ? 4 : 2 }, configure: (state) => {
     state.round = 5

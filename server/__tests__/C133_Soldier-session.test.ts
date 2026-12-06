@@ -202,7 +202,6 @@ describe('C133_Soldier before-end scoring choice', () => {
       cardType: 'occupation',
     })
 
-    // The Soldier is then the last mandatory source and starts its own choice without asking.
     expectSoldierChoice(resp, 0, [
       soldierChoice(0),
       soldierChoice(1),

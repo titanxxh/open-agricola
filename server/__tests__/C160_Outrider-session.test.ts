@@ -24,7 +24,6 @@ describe('C160_Outrider session', () => {
     const state = session.getState().state
     state.players = state.players.slice(0, 2)
     state.round = 5
-    // roundActionOrder[state.round - 1] is the last revealed action id
     state.roundActionOrder[4] = 'cultivation'
     const player = state.players[0]!
     player.occupationPlayed.push(CARD_ID)
@@ -77,7 +76,6 @@ describe('C160_Outrider session', () => {
     const state = session.getState().state
     state.players = state.players.slice(0, 2)
     state.round = 5
-    // leave roundActionOrder[4] as null (default)
     const player = state.players[0]!
     player.occupationPlayed.push(CARD_ID)
     session.loadState(state)

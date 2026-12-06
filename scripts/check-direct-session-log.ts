@@ -64,7 +64,6 @@ const logExemptions = [
   },
 ] as const
 
-/** Functions in `shared/events/log-cache.ts` that write derived entries into GameState.log. */
 const LOG_CACHE_WRITERS: ReadonlySet<string> = new Set(['prependDerivedLogEntries', 'replaceDerivedLogEntries'])
 
 type LogExemption = typeof logExemptions[number]
@@ -480,8 +479,6 @@ const isAllowedLogCacheWriterCall = (
 ): boolean => {
   const localCallIndex = call.expression.getStart(sourceFile) - block.start
   const logEntriesArg = call.arguments[1]?.getText(sourceFile).trim()
-  // Writers fed directly by the mapper: the entries argument must be the
-  // unmodified result of the block's eventsToLogEntries() assignment.
   if (rel === 'shared/events/append.ts' || rel === 'shared/actions/effects/reorganize.ts') {
     const mapperAssignment = mapperAssignmentRegex().exec(block.source)
     if (!mapperAssignment?.[1] || mapperAssignment.index >= localCallIndex) return false

@@ -41,7 +41,6 @@ test('multiplayer end proposal survives refresh, can be rejected, and ends only 
     expect(ended).toMatchObject({ ok: true, lifecycle: 'terminated', termination: { reason: 'agreement', players: expect.any(Array) } })
     expect(ended.termination.players).toHaveLength(2)
     expect(ended).not.toHaveProperty('result')
-    // The package is built after the game ends; the page waits for it and then offers the replay.
     const watch = host.getByRole('button', { name: 'Replay with open information', exact: true })
     await expect(watch).toBeVisible({ timeout: 40_000 })
     const manifest = await (await request.get(`${BACKEND_URL}/api/v1/replays/${roomId}/package/manifest`)).json()

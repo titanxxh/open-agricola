@@ -1,4 +1,3 @@
-// client/services/llm/providers/deepseek.ts
 import type { ProviderDef } from '../types'
 
 export const deepseekProvider: ProviderDef = {

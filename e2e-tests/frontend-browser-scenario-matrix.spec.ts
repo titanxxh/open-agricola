@@ -259,14 +259,12 @@ const openScoringBoard = async (page: Page, locale: LocaleScenario) => {
   return board
 }
 
-// One phone, the widest mobile layout (900px) and a desktop with the player overview (>= 1101px).
 const GAMEPLAY_VIEWPORTS = [
   { width: 390, height: 844, orientation: 'portrait' },
   { width: 900, height: 600, orientation: 'landscape' },
   { width: 1280, height: 800, orientation: 'landscape' },
 ] as const
 
-// Both expansions at once show both expansion boards; single-expansion settings reach the sandbox the same way.
 const WORKSHOP_VARIANTS = [
   { name: 'combined expansions', seasons: true, moor: true },
 ] as const
@@ -319,7 +317,6 @@ for (const variants of WORKSHOP_VARIANTS) {
     page,
     request,
   }) => {
-    // The browser sandbox runs the saved Workshop settings; its boards show the variants.
     const sandbox = await openWorkshopSandbox(page, request, variants)
     await expect(sandbox.locator('.action-board')).toBeVisible()
     await expect(sandbox.locator('[aria-label="Seasons Board"]')).toHaveCount(
@@ -428,8 +425,6 @@ test.describe('iOS Safari browser smoke @webkit @ios-safari', () => {
   })
 })
 
-// WebKit drops the focus a closing modal hands back while a stylesheet is loading (#2004, #2012). Every dialog opened
-// with showModal() must still return focus to its opener, whether Escape or one of its own buttons closes it.
 test.describe('modal dialogs hand focus back while a stylesheet loads @webkit', () => {
   const closeTwice = async (opener: Locator, dialog: Locator, closeButton: Locator, open = () => opener.click()) => {
     for (const close of [() => opener.page().keyboard.press('Escape'), () => closeButton.click()]) {
@@ -445,7 +440,6 @@ test.describe('modal dialogs hand focus back while a stylesheet loads @webkit', 
     await page.route('**/api/whats-new', route => route.fulfill({ json: { releases: [
       { version: 'v0.12.1', date: '2026-11-02', items: [{ zh: '修复', en: 'A fix' }] },
     ] } }))
-    // The donation widget's own third-party files can hold back the load event; the stylesheet below stands in for them.
     await page.route('https://storage.ko-fi.com/**', route => route.abort())
     await keepStylesheetLoading(page)
     await setLocale(page, ENGLISH.locale)
@@ -490,7 +484,6 @@ test.describe('modal dialogs hand focus back while a stylesheet loads @webkit', 
       const warning = pages[0].getByRole('alertdialog', { name: 'Resource shortage' })
       await closeTwice(confirm, warning, warning.getByRole('button', { name: 'Back to exchange', exact: true }))
     } finally {
-      // The fixed room outlives this test; later room tests expect it out of the harvest.
       try { if (joined) await driver.newGame() } finally { await Promise.allSettled(pages.map(page => page.close())) }
     }
   })

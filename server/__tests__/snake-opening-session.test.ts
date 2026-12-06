@@ -32,7 +32,6 @@ const skipOptionalChoices = (session: GameSession, response: SessionResponse): S
   return response
 }
 
-/** Place one person, assert the pending confirm, return who the server says is next. */
 const place = (session: GameSession, playerIndex: number, spaceId: string) => {
   let response = session.takeAction(playerIndex, spaceId)
   expect(response.ok, response.error).toBe(true)

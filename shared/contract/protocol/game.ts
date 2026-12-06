@@ -56,11 +56,6 @@ export type ActionDetailParts = {
   gains?: Partial<Resource>
   costs?: Partial<Resource>
   effects?: ActionDetailEffects
-  /**
-   * Card ids (e.g. `A123_FrameBuilder`) whose `BonusModifier.sources` fired
-   * during the action — rendered as a "via {card}" attribution in the log
-   * entry so the player can see which card caused a cost reduction.
-   */
   bonusSources?: string[]
   seasonalAdjustments?: SeasonalAdjustment[]
 }
@@ -103,7 +98,6 @@ export type GameSyncPayload = {
   cardAvailability?: Record<string, boolean>
   error?: string
   cardWarnings?: string[]
-  /** Custom card definitions for frontend registration — treated identically to built-in cards. */
   customCardDefs?: CustomCardDef[]
   waitingSeatIndexes?: number[]
 }

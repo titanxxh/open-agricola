@@ -1,4 +1,3 @@
-// Helpers of ae-negative-13-collect-session.test.ts from the negative audit snapshot fafd4f51b.
 import assert from 'node:assert/strict'
 import fs from '../audit-evidence-fs'
 import type { GameSession, SessionResponse } from '../../../game/authoritative-session'
@@ -6,8 +5,6 @@ import type { GameState } from '../../../../shared/contract/types'
 import { createWorkSession } from '../session-fixtures'
 import { confirmNext } from '../negative-rule-audit'
 
-// Design: fresh two-player sessions, real collect and turn transitions. No
-// placement history is injected. Controlled initial piles are not opening history.
 export const CATCH = 'A107_Catcher', MUSH = 'A108_MushroomCollector'
 export const sessions: GameSession[] = []
 export const output = process.env.AGRICOLA_NEGATIVE_ARTIFACT_DIR ?? 'output/ae-negative/13-collect-probes'

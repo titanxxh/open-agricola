@@ -4,13 +4,6 @@ import type { WorkshopSandboxContract } from '../shared/contract/workshop-genera
 
 let cached: WorkshopSandboxContract | undefined
 
-/** Hash deployed source, not GitHub main or an optional build environment label.
- * Production ships these source directories (Dockerfile). Workshop code runs
- * against the shared engine in the author's browser (ADR 0052), so the id
- * changes whenever that engine, this file or the resolved dependencies change.
- * A validation result is bound to the id it was issued under. No source corpus
- * is served.
- */
 function runtimeDigest(): string {
   const hash = createHash('sha256')
   const visit = (directory: URL, prefix: string) => {

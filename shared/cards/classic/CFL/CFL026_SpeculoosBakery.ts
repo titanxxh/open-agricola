@@ -11,7 +11,6 @@ const afterBaking: CardListenerRegistration = {
   actions: ['bake-bread'],
   phases: ['after'],
   handler: ({ actionContext, player }) => {
-    // An action space body stamps its origin; a card's reaction, onBuy or anytime Bake Bread carries none.
     const origin = actionContext?.sourceLocation as { kind?: unknown } | undefined
     if (origin?.kind !== 'actionSpace' || player.resources.grain < 1) return
     return payThenActionFlow({ cardId: CARD_ID, cost: { grain: 1 }, action: grantGuestLeaf(CARD_ID) })

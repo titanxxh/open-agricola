@@ -5,27 +5,6 @@ import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'B120_Sweep'
-/**
- * B120 Sweep — Each time before you use the action space above the most recent
- * round 1-14 action space, you get 2 CLAY.
- *
- * Rule: Listens to all action-card PlaceFarmer events, then
- * compares the played actionCardId to ActionCard::getAboveSpaceForRound($turn).
- * Triggers on the 'before' phase so the clay can make the space affordable.
- *
- * The reference mapping of round -> above-space:
- *   5 -> turn-2's round card
- *   6 -> turn-3
- *   7 -> turn-4
- *   8 -> turn-5
- *   9 -> turn-6
- *  10 -> turn-8
- *  11 -> turn-9
- *  12 -> 'day-laborer'
- *  13 -> 'fishing'
- *  14 -> turn-11
- * (rounds 1-4 return null.)
- */
 const ABOVE_TURN_BY_ROUND: Record<number, number> = {
   5: 2,
   6: 3,

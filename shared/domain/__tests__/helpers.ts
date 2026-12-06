@@ -13,7 +13,6 @@ export type BlankPlayerOverrides = {
   stableTiles?: PlayerFarmState['stableTiles']
   fenceSegments?: PlayerFarmState['fenceSegments']
   pastures?: PlayerFarmState['pastures']
-  // Extra fields tolerated for downstream PlayerState callers
   improvements?: string[]
   minorPlayed?: string[]
   occupationPlayed?: string[]
@@ -33,16 +32,6 @@ const DEFAULT_RESOURCES: PlayerFarmState['resources'] = {
   begging: 0,
 }
 
-/**
- * Minimal blank player factory for shared-layer tests. Provides a
- * `PlayerFarmState`-compatible shape with sensible empties and accepts
- * partial overrides for the few fields a test actually cares about.
- *
- * Cast as `unknown as PlayerState` at the call site if a test needs the
- * wider `PlayerState` shape (e.g. for `buildSowFarmInteraction`); the
- * helpers in this file deliberately stay in farm-only territory so they
- * compose with the validator-generic-over-`PlayerFarmState` pattern.
- */
 export const makeBlankPlayer = (overrides: BlankPlayerOverrides = {}) => {
   const base = {
     id: overrides.id ?? 'p1',
@@ -58,9 +47,6 @@ export const makeBlankPlayer = (overrides: BlankPlayerOverrides = {}) => {
     stableTiles: overrides.stableTiles ?? [],
     fenceSegments: overrides.fenceSegments ?? [],
     pastures: overrides.pastures ?? [],
-    // PlayerState extras kept blank but present so PlayerState consumers
-    // (e.g. buildSowFarmInteraction → computeExtraSowableFields) don't trip
-    // on missing card-state fields. Names match shared/contract/types.ts.
     improvements: overrides.improvements ?? [],
     minorPlayed: overrides.minorPlayed ?? [],
     occupationPlayed: overrides.occupationPlayed ?? [],

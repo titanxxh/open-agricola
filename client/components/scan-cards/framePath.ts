@@ -1,9 +1,7 @@
-/** A polygon corner in face pixels and the radius its corner is rounded by. */
 export type FrameCorner = readonly [x: number, y: number, radius: number]
 
 const fmt = (n: number) => String(Number(n.toFixed(2)))
 
-/** Closed SVG path through the corners, each one rounded by an arc tangent to both of its edges. */
 export function roundedPath(corners: readonly FrameCorner[]): string {
   const n = corners.length
   const parts: string[] = []

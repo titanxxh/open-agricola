@@ -11,7 +11,6 @@ import {
 } from '../preview-cost'
 import type { CardCostCandidateMetadata, ComplexCost as ComplexCostType, PaymentResourceMap } from '../../../../contract/types'
 
-// Closure output order is traversal-defined; assert fees+metadata as a set.
 const candidateRows = (
   cost: ComplexCostType,
   metadata: Record<number, CardCostCandidateMetadata> | undefined,
@@ -38,9 +37,6 @@ import type { GameState, PlayerState, ComplexCost } from '../../../../contract/t
 import { CardRegistry } from '../../../../cards/registry'
 import { setActiveCardRegistry, requireActiveCardRegistry } from '../../../../cards/active-registry'
 
-// Snapshot + restore approach: avoid blowing away module-level listeners
-// registered by other cards (e.g. D095_SiteManager) when this test file runs
-// in the same process as session tests that depend on them.
 let snapshot: CardListenerRegistration[] = []
 const snapshotListeners = () => {
   snapshot = getRegisteredCardListeners()
@@ -316,9 +312,6 @@ describe('resolveCardCostWithModifiers', () => {
       { wood: 1 },
     )
     const cost = result.cost as ComplexCost
-    // ADR 0004 amendment: equivalent rows (same resources + originalFeeIndex)
-    // collapse to one deterministic representative — the player never sees
-    // duplicate payment options that differ only by attribution.
     expectRowsEqual(candidateRows(cost, result.candidateMetadataByFeeIndex), [
       { resources: { wood: 1 }, meta: { originalFeeIndex: 0, sources: [] } },
       {

@@ -6,7 +6,6 @@ import { createWorkSession } from './session-fixtures'
 
 export const paperKnifeCandidates = ['D162_ClayFirer', 'D122_ClayCarrier', 'E105_Pioneer']
 
-/** Stop at the selection before A003_PaperKnife draws during a mandatory renovation. */
 export function createPaperKnifeSelection(seed = 4233, candidates = paperKnifeCandidates) {
   const session = createWorkSession({
     seed,

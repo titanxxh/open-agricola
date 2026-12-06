@@ -156,9 +156,6 @@ describe('validateFenceSelection — palisade support', () => {
   it('charges 2 wood per palisade segment', () => {
     const player = createPlayer()
     player.resources.wood = 10
-    // Border edges of tile (0,0): H-0-0 (top) and V-0-0 (left) are border.
-    // Internal edges H-1-0 and V-0-1 must be regular fences.
-    // Cost: 2 palisades * 2 + 2 fences * 1 = 6
     const palisadeEdges = ['H-0-0', 'V-0-0']
     const fenceEdges = ['H-1-0', 'V-0-1']
     const result = validateFenceSelection(player, fenceEdges, palisadeEdges, 0, 0, {
@@ -175,8 +172,6 @@ describe('validateFenceSelection — palisade support', () => {
   it('freeFences only discounts fence segments, not palisades', () => {
     const player = createPlayer()
     player.resources.wood = 10
-    // Palisades on border: H-0-0 (top), V-0-0 (left).
-    // Fences on internal: H-1-0, V-0-1.
     const result = validateFenceSelection(
       player,
       ['H-1-0', 'V-0-1'],
@@ -187,7 +182,6 @@ describe('validateFenceSelection — palisade support', () => {
     )
     expect(result.ok).toBe(true)
     if (result.ok) {
-      // 2 fences - 2 freeFences = 0 + 2 palisades * 2 = 4
       expect(result.payableWoodCost).toBe(4)
     }
   })
@@ -209,16 +203,8 @@ describe('validateFenceSelection — palisade support', () => {
   })
 
   it('palisade-only enclosure forms a pasture', () => {
-    // A fully-palisaded enclosure requires all 4 edges on the border.
-    // Use a 1x1 tile at (0,4): edges H-0-4 (top border), H-1-4 (internal),
-    // V-0-4 (internal), V-0-5 (right border) — still has 2 internal edges.
-    // No single interior tile can be fully palisaded. Use 2 palisades + 2 fences.
-    // Instead, verify that palisades-on-border + fences-internal forms a pasture
-    // and fenceCount=2, palisadeCount=2.
     const player = createPlayer()
     player.resources.wood = 10
-    // Palisades on border edges of tile (0,0): H-0-0, V-0-0
-    // Fences on internal edges of tile (0,0): H-1-0, V-0-1
     const result = validateFenceSelection(player, ['H-1-0', 'V-0-1'], ['H-0-0', 'V-0-0'], 0, 0, {
       allowPalisades: true,
     })
@@ -234,7 +220,6 @@ describe('validateFenceSelection — palisade support', () => {
   it('mixed fence + palisade segments enclose a pasture together', () => {
     const player = createPlayer()
     player.resources.wood = 10
-    // Palisades on border: H-0-0, V-0-0. Fences on internal: H-1-0, V-0-1.
     const result = validateFenceSelection(
       player,
       ['H-1-0', 'V-0-1'],
@@ -252,12 +237,6 @@ describe('validateFenceSelection — palisade support', () => {
   })
 
   it('palisade segments do not count toward MAX_FENCES limit', () => {
-    // Pre-load 13 fence segments. Choose edges that:
-    //  - do not conflict with the new edges around tile (0,0)
-    //  - do not, together with the new edges, enclose any room tile
-    //    (rooms are at (2,0) and (1,0); we leave V-2-0 off so tile (2,0)
-    //     leaks left and the non-(0,0) region stays unfenced)
-    //  - share at least one vertex with the new edges so connectivity passes
     const preloadedEdges = [
       'V-1-0',
       'H-0-1',
@@ -275,9 +254,6 @@ describe('validateFenceSelection — palisade support', () => {
     ]
     expect(preloadedEdges).toHaveLength(13)
 
-    // Scenario A: 2 new fences + 2 new palisades enclosing tile (0,0).
-    // Palisades on border: H-0-0, V-0-0. Fences on internal: H-1-0, V-0-1.
-    // Fence total after = 13 + 2 = 15 (exactly at cap). Expect ok.
     const playerA = createPlayer()
     playerA.resources.wood = 20
     playerA.fenceSegments = preloadedEdges.map((edge) => ({ edge, type: 'fence' }))
@@ -295,10 +271,6 @@ describe('validateFenceSelection — palisade support', () => {
       expect(getPalisadeCount(resultA.player)).toBe(2)
     }
 
-    // Scenario B: 3 new fences + 1 new palisade enclosing tile (0,0).
-    // Palisade on border: H-0-0. Fences on internal: H-1-0, V-0-1 + border V-0-0.
-    // Fence total after = 13 + 3 = 16 (over cap). Expect MAX_FENCES_EXCEEDED
-    // even though palisades are not counted toward the cap.
     const playerB = createPlayer()
     playerB.resources.wood = 20
     playerB.fenceSegments = preloadedEdges.map((edge) => ({ edge, type: 'fence' }))
@@ -319,7 +291,6 @@ describe('validateFenceSelection — palisade support', () => {
   it('writes fence segments with correct fence/palisade types', () => {
     const player = createPlayer()
     player.resources.wood = 10
-    // Palisades on border edges: H-0-0, V-0-0. Fences on internal: H-1-0, V-0-1.
     const result = validateFenceSelection(
       player,
       ['H-1-0', 'V-0-1'],
@@ -350,8 +321,8 @@ describe('palisade must be on border', () => {
     player.resources.wood = 10
     const result = validateFenceSelection(
       player,
-      ['H-0-0', 'V-0-0'], // legal fence
-      ['H-1-0'],          // palisade on internal edge — should reject
+      ['H-0-0', 'V-0-0'],
+      ['H-1-0'],
       0,
       0,
       { allowPalisades: true },
@@ -367,8 +338,8 @@ describe('palisade must be on border', () => {
     player.resources.wood = 10
     const result = validateFenceSelection(
       player,
-      ['H-1-0', 'V-0-1'],      // internal fences closing tile(0,0)
-      ['H-0-0', 'V-0-0'],      // border palisades
+      ['H-1-0', 'V-0-1'],
+      ['H-0-0', 'V-0-0'],
       0,
       0,
       { allowPalisades: true },
@@ -989,7 +960,6 @@ describe('validateFenceSelection — enclosures that existed before the selectio
   const pastureTiles = (pastures: PlayerFarmState['pastures']) =>
     pastures.map((pasture) => pasture.tiles.map((tile) => `${tile.row}-${tile.col}`).join('+')).sort()
 
-  // Pasture at (0,0); (0,1) is already fenced on all sides but is not a pasture.
   const playerWithEnclosure = (content: 'forest' | 'field'): PlayerFarmState => {
     const player = createPlayer()
     player.fenceSegments = [...edgesForTile(0, 0), 'H-0-1', 'H-1-1', 'V-0-2'].map((edge) => ({

@@ -6,7 +6,6 @@ type PartialTakeFromSpaceOptions = {
   spaceId: string
   spaceName?: string
   includeEffectPreview?: boolean
-  /** Runs the take as part of using this space, so collect listeners see it as `context.space`. */
   targetSpaceId?: string
 } & (
   | { resource: ResourceKey; amount?: number; resources?: never }
@@ -53,15 +52,10 @@ type CollectStepContext = {
   actionContext?: Record<string, unknown>
 }
 
-/** A card's take of some goods, not a whole-space collect. */
 export const isPartialTake = (actionContext: Record<string, unknown> | undefined): boolean =>
   actionContext?.resource !== undefined || actionContext?.amount !== undefined
   || actionContext?.resources !== undefined || actionContext?.resourceTypes !== undefined
 
-/**
- * How many goods of `resource` the current `collect` step takes, read before it runs:
- * a partial take's amount, the hinted space's goods for `resourceTypes`, otherwise all goods on the space.
- */
 export const collectTakeAmount = (context: CollectStepContext, resource: ResourceKey): number => {
   const hints = context.actionContext ?? {}
   const target = typeof hints.spaceId === 'string'

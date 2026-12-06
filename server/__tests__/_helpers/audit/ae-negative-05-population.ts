@@ -1,4 +1,3 @@
-// Helpers of ae-negative-05-population-session.test.ts from the negative audit snapshot fafd4f51b.
 import assert from 'node:assert/strict'
 import type { GameState, Resource } from '../../../../shared/contract/types'
 import type { GameSession, SessionResponse } from '../../../game/authoritative-session'

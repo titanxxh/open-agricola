@@ -1,14 +1,3 @@
-/**
- * LocalGameTransport — `GameTransport` implementation backed by the
- * local-sandbox engine worker. The whole game (engine + custom card code)
- * runs in the author's browser, inside an opaque-origin iframe; no server
- * round-trips.
- *
- * Timeout recovery: if the worker does not answer within `timeoutMs`
- * (runaway card code), it is terminated and rebuilt from the last good
- * `persist` snapshot — the game rolls back to the previous step instead of
- * freezing the tab or losing the session.
- */
 import { parseFenceSelectionQuote } from '../../shared/contract/protocol/farm-selection'
 import type { FenceSelectionPayload, FenceSelectionQuote, GameSyncPayload } from '../../shared/contract/protocol/game.ts'
 import type { OutcomeRehearsalCommand, OutcomeRehearsalUpdate } from '../../shared/contract/protocol/outcome-rehearsal'
@@ -33,23 +22,14 @@ export type WorkerLike = {
   terminate(): void
   onmessage: ((event: { data: LocalSandboxResponse }) => void) | null
   onerror?: ((event: unknown) => void) | null
-  /**
-   * Resolves once the worker's code is downloaded. The startup deadline starts
-   * then, so a slow download does not count against it; a failed download is
-   * reported through `onerror`.
-   */
   loaded?: Promise<void>
 }
 
 export type LocalTransportOptions = {
-  /** Injected in tests; defaults to the engine Worker inside an opaque iframe. */
   workerFactory?: () => WorkerLike
-  /** Per-request deadline before the worker is considered stuck. */
   timeoutMs?: number
   viewer?: ViewerSpec
-  /** Called with every fresh persist snapshot — IndexedDB hook (T4). */
   onPersist?: (persisted: PersistedLocalGame) => void
-  /** Called after a successful timeout recovery so the UI can explain the rollback. */
   onRecovered?: (info: { error: string }) => void
 }
 
@@ -86,14 +66,12 @@ export class LocalGameTransport implements GameTransport {
     this.viewer = opts.viewer ?? { visiblePlayerIds: [], mode: 'viewer' }
   }
 
-  /** Spawn the worker and start a fresh game. */
   async start(): Promise<GameSyncPayload> {
     await this.spawn()
     const response = await this.request({ kind: 'init', config: this.config, viewer: this.viewer })
     return this.accept(response)
   }
 
-  /** Spawn the worker and resume a persisted game (IndexedDB resume, T4). */
   async startFromPersisted(persisted: PersistedLocalGame): Promise<GameSyncPayload> {
     await this.spawn()
     const response = await this.request({ kind: 'restore', persisted, viewer: this.viewer })
@@ -167,7 +145,6 @@ export class LocalGameTransport implements GameTransport {
       const viewer = this.viewer
       const response = await this.request({ kind: 'rehearse', playerIndex, input, viewer })
       if ('update' in response) return viewer === this.viewer ? response.update : { status: 'rejected' }
-      // Only a completed real draw produces a new authoritative snapshot.
       this.accept(response)
       return { status: 'completed' }
     })
@@ -233,9 +210,6 @@ export class LocalGameTransport implements GameTransport {
   }
 
   private spawn(): Promise<void> {
-    // Terminate any previous worker first — e.g. a failed startFromPersisted()
-    // has already spawned one before rejecting, and the fallback start() must
-    // not leak it as an idle GameCore worker for the life of the page.
     this.worker?.terminate()
     const factory = this.opts.workerFactory ?? defaultWorkerFactory
     const worker = factory()
@@ -243,10 +217,6 @@ export class LocalGameTransport implements GameTransport {
     this.isReady = false
     worker.onmessage = (event) => this.handleMessage(event.data)
     return new Promise((resolve, reject) => {
-      // Reject on worker error or a startup deadline so a blocked worker
-      // surfaces instead of hanging on the loading screen forever — the
-      // request-level timeout only arms after start(). The deadline starts
-      // once the worker's code is downloaded; the download has its own limit.
       let timer: ReturnType<typeof setTimeout> | undefined
       let settled = false
       const armStartup = () => {
@@ -315,10 +285,6 @@ export class LocalGameTransport implements GameTransport {
     this.pending.clear()
   }
 
-  /**
-   * The worker missed a deadline (runaway card code): kill it, rebuild from
-   * the last good persist snapshot, and roll the UI back to that step.
-   */
   private async recoverFromTimeout(timedOutId: number): Promise<void> {
     if (this.destroyed || this.recovering) return
     this.recovering = true

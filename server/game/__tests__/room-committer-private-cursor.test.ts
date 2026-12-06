@@ -87,7 +87,6 @@ describe('RoomCommitter private cursor ownership', () => {
     const branch = session.startOutcomeRehearsal(0, offer!.id)
     expect(branch.status).toBe('active')
     if (branch.status !== 'active') throw new Error('expected first candidate')
-    // Pass an ok live response to exercise the Frame and private cursor comparison.
     const version = room.version
     expect(await committer.commit(room, session.getState(), selectionIntent, 0)).toEqual({ kind: 'unchanged' })
     const interaction = branch.response.interaction

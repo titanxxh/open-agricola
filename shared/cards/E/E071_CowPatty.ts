@@ -19,16 +19,6 @@ const countCattleOnBoard = (player: PlayerState): number => {
   return total
 }
 
-/**
- * E71 Cow Patty (Minor Improvement):
- * Each time you sow in a field that is orthogonally adjacent to a pasture,
- * you can place 1 additional good of the planted type in it.
- *
- * Prerequisite: 1 Cattle (checked at play time, not at trigger time).
- *
- * Implementation: optional Sow amount modifier, chosen inside the Sow before placement.
- */
-
 const isAdjacentToPasture = (player: PlayerState, row: number, col: number): boolean => {
   const pastureTileKeys = new Set(player.pastures.flatMap((pasture) => pasture.tiles.map(positionKey)))
   return [

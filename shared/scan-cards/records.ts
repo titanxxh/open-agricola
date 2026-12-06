@@ -1,4 +1,3 @@
-// Display records for scanned expansion faces. Illustrations are separate from frames.
 import type { ScanBack, ScanCard } from './types'
 
 export const SCAN_CARDS: readonly ScanCard[] = [

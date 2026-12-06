@@ -231,7 +231,6 @@ test.describe('Platform: auth', () => {
     await forgotForm.getByRole('button', { name: '发送重置链接' }).click()
     await expect(forgotForm.getByRole('status')).toContainText('重置链接已发出')
 
-    // A reset link can be opened while another account is signed in; recovery must not bounce to the lobby.
     const signedIn = await createUserViaOAuth(request, `reset_viewer_${RUN_ID}`)
     await page.context().addCookies(signedIn.cookies)
     await page.goto(`${FRONTEND_URL}/?page=reset-password#passwordResetToken=not-a-real-token`, { waitUntil: 'domcontentloaded' })

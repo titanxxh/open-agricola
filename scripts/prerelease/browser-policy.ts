@@ -33,7 +33,6 @@ function read(url: URL, maxBytes: number, options: FormalTlsOptions): Promise<Bu
   })
 }
 
-/** Public metadata only. No cookies, service keys, redirects or request-derived origins. */
 export async function readBrowserAuthPolicy(formal: FormalOrigins, options: FormalTlsOptions = {}): Promise<BrowserAuthPolicy> {
   exactHttpsOrigin(formal.appOrigin)
   const bytes = await read(new URL('/api/auth/browser-policy', exactHttpsOrigin(formal.apiOrigin)), 16 * 1024, options)
@@ -52,7 +51,6 @@ export async function readBrowserAuthPolicy(formal: FormalOrigins, options: Form
 
 const sha256 = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex')
 
-/** Bind the running API to the actual Pages marker, HTML and module entry bytes. */
 export async function readFormalBrowserDeployment(formal: FormalOrigins, options: FormalTlsOptions = {}) {
   const policy = await readBrowserAuthPolicy(formal, options)
   const [marker, html] = await Promise.all([

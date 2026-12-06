@@ -8,21 +8,6 @@ import assert from 'node:assert/strict'
 import { assertRuleOutcome } from './_helpers/negative-rule-audit'
 import * as audit25Crusader from './_helpers/audit/ae-negative-25-crusader'
 
-/**
- * B106 Moral Crusader (verify-only, Sprint 7a F6).
- *
- * The reference `Cards/B/the reference::onPlayerBeforeStartOfTurn`:
- *   foreach (range(getTurn(), 14) as $turn) {
- *     $meeples = Meeples::getResourcesOnCard('turn_' . $turn, $player->getId());
- *     foreach ($meeples as $m) if ($m['type'] in goods) { $futureGoods=true; break 2; }
- *   }
- *   if ($futureGoods) return $this->gainNode([FOOD => 1]);
- *
- * Our hook (`onBeforeStartOfTurn`) inspects `state.futureMeeples` for entries owned by
- * the player whose `round >= state.round + 1` and whose resources contain at least one
- * positive good. The `state.round` is incremented just before this hook fires (mirror of
- * The reference's pre-round event), so `round + 1` is the first "remaining round space".
- */
 describe('B106_MoralCrusader session (verify-only)', () => {
   const setup = () => {
     const session = new GameSession(42)
@@ -62,8 +47,6 @@ describe('B106_MoralCrusader session (verify-only)', () => {
     const session = setup()
     const state = session.getState().state
     const player = state.players[0]!
-    // Push entry for round 5 — equal to current round, so NOT in the
-    // "remaining" rounds that the reference scans.
     state.futureMeeples.push({
       id: 'fut-past',
       cardId: 'X',

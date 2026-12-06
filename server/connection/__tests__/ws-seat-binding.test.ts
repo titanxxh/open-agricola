@@ -4,22 +4,6 @@ import * as database from '../../db'
 import { sendCommand } from '../../__tests__/_helpers/command-socket'
 import { createTestDatabase } from '../../__tests__/_helpers/postgres'
 import { recordingResources } from '../../__tests__/_helpers/recording'
-/**
- * PR-6 Task 4 — WS seat binding tests.
- *
- * Verifies that WS commands carrying a client-supplied playerIndex or playerId
- * are cross-checked against the connection's own seat unless the command is an
- * explicitly global fixed-dev-room helper.
- *
- * Covers:
- *   • `commitSelection` — explicit playerIndex in payload
- *   • `devSetResources` / `devDrawCard` — seat-bound dev channel
- *   • `devPlayCard` — fixed-dev-room cross-seat exception
- *   • `draftSubmit` — playerId-based identity
- *   • Happy path: own-seat commands are accepted
- *
- * Patterned after room-manager-ws-sync.test.ts.
- */
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -177,7 +161,6 @@ describe('WS seat binding', () => {
   let recording: Awaited<ReturnType<typeof recordingResources>>
 
   beforeEach(async () => {
-    // Transport tests start in work; random hands can now offer Elder first.
     const resolveSeed = rng.resolveSeed
     vi.spyOn(rng, 'resolveSeed').mockImplementation((seed) => resolveSeed(seed ?? 42))
     db = await createTestDatabase()
@@ -304,7 +287,6 @@ describe('WS seat binding', () => {
     const { p1, initialP1 } = await setupTwoPlayerRoom(baseUrl, sockets)
     const initialWood = initialP1.payload.state.players[0]!.resources.wood
 
-    // p1 is seat 0, tries to mutate seat 1 — must be blocked.
     await sendCommand(p1, {
         type: 'devSetResources',
         playerIndex: 1,
@@ -318,7 +300,6 @@ describe('WS seat binding', () => {
     )
     expect(err.error).toMatch(/seat mismatch/i)
 
-    // Confirm state on seat 0 was not touched: getState round-trip.
     await sendCommand(p1, { type: 'getState', requestId: 'check-unchanged-1' })
     const check = await waitForEvent(
       p1,

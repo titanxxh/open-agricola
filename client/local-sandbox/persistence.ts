@@ -1,14 +1,3 @@
-/**
- * Single-slot persistence for browser-local sandbox games.
- *
- * The transport's `onPersist` hook feeds every good snapshot into a debounced
- * saver; on return to the workshop, `loadResumable` hands back the saved game
- * (or clears it when the schema no longer matches / the record is corrupt) so
- * the UI can offer "continue last game" via `startFromPersisted`.
- *
- * IndexedDB is used directly (no wrapper dependency); environments without it
- * (Node tests, exotic privacy modes) fall back to an in-memory store.
- */
 import { LOCAL_SANDBOX_SCHEMA_VERSION, type PersistedLocalGame } from './protocol.ts'
 
 const DB_NAME = 'open-agricola-local-sandbox'
@@ -71,8 +60,6 @@ export class IndexedDbGameStore implements LocalGameStore {
         let result: T
         request.onsuccess = () => { result = request.result }
         request.onerror = () => reject(request.error ?? new Error('indexedDB request failed'))
-        // Resolve on commit, not on request success — a write request can
-        // succeed before the transaction later aborts and loses the data.
         tx.oncomplete = () => resolve(result)
         tx.onabort = () => reject(tx.error ?? new Error('indexedDB transaction aborted'))
         tx.onerror = () => reject(tx.error ?? new Error('indexedDB transaction failed'))
@@ -96,22 +83,11 @@ export class IndexedDbGameStore implements LocalGameStore {
   }
 }
 
-/**
- * Open the per-owner store. The slot is namespaced by an immutable owner key
- * (the authenticated user id, or 'anon') so a later account on a shared browser
- * can't resume — and read the unpublished card source of — an earlier user's
- * playtest.
- */
 export const openLocalGameStore = (ownerKey = 'anon'): LocalGameStore => {
   const slotKey = `current:${ownerKey}`
   return typeof indexedDB === 'undefined' ? new MemoryGameStore() : new IndexedDbGameStore(slotKey)
 }
 
-/**
- * Load the saved game if it is safe to resume. A record from another schema
- * version or one that fails to read is dropped silently — the project keeps
- * no backward compatibility for old saves; the player just starts fresh.
- */
 export const loadResumable = async (store: LocalGameStore): Promise<PersistedLocalGame | null> => {
   try {
     const persisted = await store.load()
@@ -122,15 +98,13 @@ export const loadResumable = async (store: LocalGameStore): Promise<PersistedLoc
     }
     return persisted
   } catch {
-    try { await store.clear() } catch { /* already unusable */ }
+    try { await store.clear() } catch {}
     return null
   }
 }
 
 export type DebouncedSaver = {
-  /** Feed to `LocalTransportOptions.onPersist`. */
   push: (persisted: PersistedLocalGame) => void
-  /** Write the latest pending snapshot immediately (e.g. on pagehide). */
   flush: () => Promise<void>
   cancel: () => void
 }
@@ -138,9 +112,6 @@ export type DebouncedSaver = {
 export const createDebouncedSaver = (store: LocalGameStore, delayMs = 500): DebouncedSaver => {
   let timer: ReturnType<typeof setTimeout> | null = null
   let latest: PersistedLocalGame | null = null
-  // Chain writes so a slow older save (each opens its own IndexedDB
-  // connection) can't commit after a newer one and overwrite the slot —
-  // e.g. a pagehide flush racing an in-flight debounce write.
   let inflight: Promise<void> = Promise.resolve()
 
   const flushLatest = (): Promise<void> => {

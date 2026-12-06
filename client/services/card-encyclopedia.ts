@@ -10,7 +10,6 @@ import type {
 } from '../../shared/contract/card-encyclopedia'
 
 export type CardEncyclopedia = {
-  /** In default catalog order. */
   readonly byKey: ReadonlyMap<string, { readonly entry: EncyclopediaEntry; readonly document: EncyclopediaSearchDocument }>
 }
 
@@ -53,7 +52,6 @@ const load = async (): Promise<CardEncyclopedia> => {
   return { byKey }
 }
 
-/** Loads on first use only; a failed load is forgotten so the next call retries. */
 export function loadCardEncyclopedia(): Promise<CardEncyclopedia> {
   loading ??= load().catch((error: unknown) => {
     loading = undefined

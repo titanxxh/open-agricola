@@ -182,7 +182,6 @@ describe('harvest reaction flow', () => {
     player.pastures = [
       { id: 'sheep-pasture', size: 3, tiles: [], stables: 0, animalType: 'sheep', animalCount: 3 },
     ]
-    // With auto-resolve off, a deterministic gain waits for the player's order (#2039).
     orderReactionsManually(state)
 
     session.loadState(state)
@@ -216,8 +215,6 @@ describe('harvest reaction flow', () => {
 
     orderReactionsManually(state)
     session.loadState(state)
-    // Cube Cutter needs food, so Butter Churn is the sole applicable source and, being
-    // mandatory, runs without asking; its food then makes Cube Cutter applicable.
     let resp = session.performRoundEnd()
 
     expect(resp.state.players[0]!.resources.food).toBe(1)
@@ -225,7 +222,6 @@ describe('harvest reaction flow', () => {
     if (resp.interaction.stateId !== 'wait') throw new Error('expected second trigger-select')
     expect(resp.interaction.request.options?.some((option) => option.sourceCard === 'C098_CubeCutter')).toBe(true)
 
-    // Selecting the card in the window uses it, so its own optional step does not ask again (#2039).
     resp = resolveCardTrigger(session, resp, 'C098_CubeCutter')
 
     expect(resp.state.players[0]!.resources.food).toBe(0)

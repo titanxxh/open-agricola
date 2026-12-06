@@ -30,7 +30,6 @@ test.beforeAll(async () => {
   directory = mkdtempSync(join(tmpdir(), 'oa-app-shell-worker-'))
   siteDirectory = join(directory, 'pages')
   mkdirSync(siteDirectory)
-  // No HTTP caching, so every repeat load that skips the origin can only have come from the Worker.
   site = await servePagesFrontend(siteDirectory, undefined, (request, response) => {
     const path = new URL(request.url ?? '/', 'http://pages.invalid').pathname
     if (request.method === 'GET') requests.push(path)
@@ -51,7 +50,6 @@ test.beforeAll(async () => {
 })
 
 test.afterEach(async ({ context }) => {
-  // A Worker keeps warming in the background; close it and let its last requests land before the next test logs any.
   await context.close()
   for (let seen = -1, quiet = 0; quiet < 10 && seen !== Infinity;) {
     await new Promise(resolve => setTimeout(resolve, 100))
@@ -73,29 +71,24 @@ test.afterAll(async () => {
 
 const STARTUP_DATA = /^\/(i18n\/zh\.[a-f0-9]{16}\.json|cards-manifest\.[a-f0-9]{64}\.json|card-encyclopedia\/(catalog|search)\.[a-f0-9]{16}\.json)$/
 
-/** The Chinese language pack, the cards manifest and the encyclopedia data: the content-addressed files the encyclopedia loads. */
 function startupData(): string[] {
   const files = [...readdirSync(join(siteDirectory, 'i18n')).map(name => `/i18n/${name}`), ...readdirSync(siteDirectory).map(name => `/${name}`),
     ...readdirSync(join(siteDirectory, 'card-encyclopedia')).map(name => `/card-encyclopedia/${name}`)]
   return files.filter(path => STARTUP_DATA.test(path)).sort()
 }
 
-// The encyclopedia renders before any API check, so this static site exercises the full startup path there.
 async function controlledEncyclopedia(page: Page) {
   await page.addInitScript(() => { localStorage.setItem('open-agricola-locale-v2', 'zh') })
   await page.goto(`${site.origin}/?page=encyclopedia&bg=none`, documentLoad)
   await expect.poll(() => page.evaluate(async () =>
     (await navigator.serviceWorker.getRegistration())?.active?.state)).toBe('activated')
-  // Let the uncontrolled page finish, so none of its late requests count as the controlled load's.
   await encyclopediaReady(page)
-  // Only the controlled load matters: it is the one the Worker serves and caches.
   requests.length = 0
   await page.reload(documentLoad)
   await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toBe(`${site.origin}/sw.js`)
   await encyclopediaReady(page)
 }
 
-// The search box appears once the lazy encyclopedia chunks and its data have loaded.
 const encyclopediaReady = (page: Page) => expect(page.getByRole('searchbox')).toBeVisible()
 
 const loadedShell = (page: Page) => page.evaluate(() => [...new Set(performance.getEntriesByType('resource')
@@ -105,17 +98,12 @@ const loadedShell = (page: Page) => page.evaluate(() => [...new Set(performance.
 const cachedPaths = (page: Page) => page.evaluate(async name =>
   (await (await caches.open(name)).keys()).map(request => new URL(request.url).pathname).sort(), CACHE_NAME)
 
-/** Paths still missing from the Worker cache; storing runs after each response, so callers poll until it is empty. */
 const uncached = async (page: Page, paths: readonly string[]) => {
   const cached = new Set(await cachedPaths(page))
   return paths.filter(path => !cached.has(path))
 }
 const STORE_TIMEOUT = { timeout: 30_000 }
 
-/**
- * The game screen's files, which the Worker fetches in the background after each visit (`warm` in `sw.js`). They
- * come last in its queue, so a visit's own files can be stored while these are still on their way.
- */
 function warmFiles(): string[] {
   const list = readFileSync(join(siteDirectory, 'sw.js'), 'utf8').match(/warm:\[([^\]]*)\]/)?.[1] ?? ''
   const files = [...list.matchAll(/assets\/[\w.-]+\.(?:js|css)/g)].map(([path]) => `/${path}`)
@@ -137,19 +125,15 @@ test('the online encyclopedia works and the retired download and bookmark return
 
 test('a repeat visit loads the hashed app shell and startup data from the Worker @webkit', async ({ page }) => {
   await controlledEncyclopedia(page)
-  // The build carries the language list, so startup goes straight to the pack.
   expect(requests).not.toContain('/i18n/manifest.json')
-  // The Worker may already hold these from the first visit, so read what the page loaded from the page itself.
   const shell = await loadedShell(page)
   expect(shell.length).toBeGreaterThan(0)
   expect(startupData()).toHaveLength(4)
-  // The Worker also fetches the game screen in the background; the next visit starts once it has stored that too.
   await expect.poll(() => uncached(page, [...shell, ...startupData(), ...warmFiles()]), STORE_TIMEOUT).toEqual([])
 
   requests.length = 0
   await page.reload(documentLoad)
   await encyclopediaReady(page)
-  // The document still comes from the origin; hashed files and the language list do not.
   expect(requests).toContain('/')
   expect(requests).not.toContain('/i18n/manifest.json')
   expect(requests.filter(path => path.startsWith('/assets/') && /\.(js|css)$/.test(path))).toEqual([])
@@ -186,7 +170,6 @@ test('startup renders without card text, while the encyclopedia waits for it @we
 
   requests.length = 0
   await page.goto(`${site.origin}/?page=encyclopedia&bg=none`, documentLoad)
-  // Card metadata and the encyclopedia's own data download meanwhile, yet the page does not mount while card text is held.
   await expect.poll(() => page.evaluate(() =>
     performance.getEntriesByType('resource').some(entry => entry.name.includes('/cards-manifest.')))).toBe(true)
   await expect.poll(() => requests.some(path => /^\/card-encyclopedia\/search\.[a-f0-9]{16}\.json$/.test(path))).toBe(true)
@@ -213,7 +196,6 @@ test('a room link starts card data and the game screen at startup, beside the co
   coreHeld = new Promise(resolve => { releaseCore = resolve })
   await page.addInitScript(() => { localStorage.setItem('open-agricola-locale-v2', 'zh') })
   await page.goto(`${site.origin}/?context=00000000-0000-4000-8000-000000000000&bg=none`, documentLoad)
-  // The board needs all of these, so they download while the core pack is still on its way.
   await expect.poll(() => [requests.includes(packs.core), requests.includes(packs.cards), cardsManifest(requests), gameChunk(requests)])
     .toEqual([true, true, true, true])
   await expect(page.locator('#initial-load')).toHaveCount(1)
@@ -234,13 +216,11 @@ test('the lobby downloads card text only after its first screen is up @webkit', 
   releaseCore?.()
   await expect(page.locator('#initial-load')).toHaveCount(0)
   await expect.poll(() => requests).toContain(packs.cards)
-  // The Worker may fetch the game screen in the background; the lobby itself never loads it.
   expect(gameChunk(await page.evaluate(() => performance.getEntriesByType('resource').map(entry => new URL(entry.name).pathname)))).toBe(false)
 })
 
 test('the first visit leaves the next one served by the Worker, game screen included @webkit', async ({ page, context }) => {
   await page.addInitScript(() => { localStorage.setItem('open-agricola-locale-v2', 'zh') })
-  // This visit is not controlled: the Worker installs while it runs.
   await page.goto(`${site.origin}/?page=encyclopedia&bg=none`, documentLoad)
   await encyclopediaReady(page)
   expect(await page.evaluate(() => navigator.serviceWorker.controller)).toBeNull()

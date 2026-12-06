@@ -11,7 +11,6 @@ export function draftPushOpportunity(state: DraftProjectionState, seat: number):
   const draft = state.draft
   const player = state.players[seat]
   if (state.phase !== 'draft' || !draft || !player) return null
-  // Retained global-round drafts have no per-stage seat queues.
   if (!Array.isArray(draft.stages) || draft.stages.some(stage => !stage.seats)) return null
   const progress = draftSeatProgress(draft, player.id)
   return progress.kind === 'selecting' ? progress.opportunityKey : null

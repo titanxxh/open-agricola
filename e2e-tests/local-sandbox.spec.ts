@@ -5,19 +5,7 @@ import type { PersistedLocalGame } from '../client/local-sandbox/protocol'
 import { createPaperKnifeSelection, paperKnifeCandidates } from '../server/__tests__/_helpers/outcome-rehearsal-fixture'
 import { serializeSessionSnapshot } from '../shared/session/serialization'
 
-// Browser-local workshop sandbox, the only place Workshop code runs (ADR 0052).
-// The engine and custom card code run in a Worker inside an opaque-origin
-// iframe — no server round-trips.
-//
-// Runaway-card timeout recovery is pinned by
-// client/local-sandbox/__tests__/local-transport.test.ts.
-// This spec covers what only a real browser proves: local boot with zero server
-// calls inside the opaque engine frame, dev-panel dispatch through the worker,
-// and IndexedDB resume on reload.
-
 const CONFIG = {
-  // A native Card Source forces the worker to compile (typescript) and
-  // register it — a real-browser proof that new Function works.
   cards: [{
     cardType: 'minor',
     cardJson: { id: 'CUSTOM_E2ECard', name: 'E2E Card', deck: 'CUSTOM', number: 0, desc: ['E2E'] },
@@ -43,8 +31,6 @@ const seedAndOpen = async (page: Page): Promise<string[]> => {
   page.on('request', (req) => {
     if (req.url().includes('/api/game/')) gameApiCalls.push(req.url())
   })
-  // devMode + player=p1 → the dev auth shortcut sets user.id to 'p1', so the
-  // owner-scoped stash key must match (GameContainerApi uses user?.id ?? 'anon').
   await page.addInitScript((config) => {
     const key = 'open-agricola-local-sandbox-config'
     if (!sessionStorage.getItem(key)) {
@@ -85,11 +71,9 @@ const expectSavedWood = async (page: Page, amount: number) => {
 test.describe('browser-local sandbox', () => {
   test('boots locally with zero server calls and both seats visible', async ({ page }) => {
     const gameApiCalls = await seedAndOpen(page)
-    // Debug viewer renders every seat — a single player drives all of them.
     await expect(page.locator('.farm-header', { hasText: '玩家 1' }).first()).toBeVisible()
     await expect(page.locator('.farm-header', { hasText: '玩家 2' }).first()).toBeVisible()
     expect(gameApiCalls, `unexpected server calls: ${gameApiCalls.join(', ')}`).toEqual([])
-    // The engine Worker lives in one hidden opaque frame whose CSP blocks the network.
     const engineFrame = page.locator('iframe[sandbox="allow-scripts"]')
     await expect(engineFrame).toHaveCount(1)
     expect(await engineFrame.getAttribute('srcdoc')).toContain("connect-src 'none'")
@@ -99,15 +83,13 @@ test.describe('browser-local sandbox', () => {
     await seedAndOpen(page)
     const playerAHeader = page.locator('.farm-header', { hasText: '玩家 1' }).first()
 
-    // devSetResources through the local worker (adds to the first player's wood: 0 -> 88).
     await addWoodToPlayerA(page, 88)
     await expect(playerAHeader).toContainText('88')
 
     await expectSavedWood(page, 88)
-    page.once('dialog', (d) => { void d.accept() }) // "continue previous game?"
+    page.once('dialog', (d) => { void d.accept() })
     await page.reload()
 
-    // The board comes back from the persisted snapshot with the wood intact.
     await expect(page.locator('.action-board, [class*="ActionBoard"]').first())
       .toBeVisible({ timeout: 30_000 })
     await expect(page.locator('.farm-header', { hasText: '玩家 1' }).first()).toContainText('88')
@@ -128,7 +110,6 @@ test.describe('browser-local sandbox', () => {
     await expect(entry).toBeVisible()
     await expect(bar.getByTestId('occupation-hand-confirm')).toHaveCount(0)
     await expect(bar.getByRole('status')).toContainText('这次行动必须完成住宅翻修。')
-    // Wait for the real rejection to reach IndexedDB before inspecting the fork.
     await expect.poll(async () => (await readSave(page))?.serializedState.state.events.at(-1)?.type).toBe('continuation.restored')
     const before = (await readSave(page))!.serializedState.state
     await entry.click()

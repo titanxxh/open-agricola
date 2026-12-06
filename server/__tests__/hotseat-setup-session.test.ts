@@ -13,15 +13,6 @@ import {
 import { parseDraftOptions } from '../connection/room-router'
 import { nextHotseatDraftSeatId, nextHotseatParentSeatId } from '../../client/app/hotseat-seat'
 
-/**
- * The lobby's setup panel drives both room creation and the `/api/game/new`
- * debug endpoint through the same mapping helpers, so these tests pin that the
- * mapped options really reach the dealt game.
- *
- * They also cover the two setup phases that never advance `currentPlayerIndex`
- * — card draft and parent selection — which is why a hotseat client walks the
- * seats itself instead of following the current player.
- */
 const setupFromPayload = (payload: Record<string, unknown>) => {
   const draft = parseDraftOptions(payload)
   if (!draft.ok) throw new Error(draft.error)
@@ -105,8 +96,6 @@ describe('hotseat game setup', () => {
   })
 
   it('falls back to the default setup for a body that is not an object', () => {
-    // `JSON.parse('null')` and `JSON.parse('[]')` both succeed; neither carries
-    // setup fields, so the request must deal a default game rather than throw.
     for (const body of [null, [], 'nope', 7] as unknown[]) {
       expect(() => setupFromPayload(asSetupPayload(body))).not.toThrow()
       expect(setupFromPayload(asSetupPayload(body)).playerCount).toBe(2)
@@ -126,7 +115,6 @@ describe('hotseat draft phase', () => {
   })
 
   it('does not advance currentPlayerIndex, so the panel cannot follow the turn', () => {
-    // This is why hotseat walks the seats itself instead of reusing currentPlayer.
     const session = startDraftGame()
     const before = session.getState().state
     expect(before.phase).toBe('draft')

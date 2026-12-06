@@ -19,7 +19,6 @@ function setup(card: string, zone: 'played' | 'hand' | 'opponent') {
   } })
 }
 
-// The cleared-space source and owner are tested through real Moor commands.
 describe('farm goods marker ownership and committed clearing', () => {
   it.each(cards.flatMap(card => (['hand', 'opponent'] as const).map(zone => ({ card, zone }))))(
     '$card does not create a token from $zone', ({ card, zone }) => {

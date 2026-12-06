@@ -14,7 +14,7 @@ const anytimeListener: CardListenerRegistration = {
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if ((context.player.resources.clay ?? 0) < 3) return
     if ((context.player.resources.food ?? 0) < 2) return
-    if (context.state.round >= 14) return // no future rounds
+    if (context.state.round >= 14) return
     return {
       flow: {
         type: 'seq',

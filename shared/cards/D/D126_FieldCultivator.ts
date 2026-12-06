@@ -5,10 +5,6 @@ import type { CardImpl } from '../registry'
 import { getFarmyardFields } from '../helpers/card-field'
 
 const CARD_ID = 'D126_FieldCultivator'
-/**
- * Stack order (bottom to top): wood, clay, reed, stone, reed, clay, wood.
- * First popped will be 'wood' (top).
- */
 const STACK_ITEMS = ['wood', 'clay', 'reed', 'stone', 'reed', 'clay', 'wood']
 
 const updateInfobox = (player: PlayerState) => {
@@ -29,7 +25,6 @@ const cardImpl = {
     const stack = getCardStack(player, CARD_ID)
     if (stack.length === 0) return
 
-    // Count how many fields were harvested this reap
     const summary = state.harvestReapSummary?.[player.id]
     if (!summary) return
     const farmyardFields = new Set(getFarmyardFields(player).map((field) => `${field.row}-${field.col}`))
@@ -40,12 +35,10 @@ const cardImpl = {
     const popsNeeded = Math.min(fieldsHarvested, stack.length)
     if (popsNeeded <= 0) return
 
-    // Build a sequence of pop-card-stack nodes
     const children: ActionFlow[] = []
     for (let i = 0; i < popsNeeded; i++) {
       children.push({ type: 'leaf', actionId: 'pop-card-stack', sourceCard: CARD_ID })
     }
-    // Update infobox after pops
     children.push({
       type: 'leaf',
       actionId: 'special-effect',

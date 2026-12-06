@@ -1,9 +1,4 @@
 import { defineMinorCard } from '../card-source'
-/**
- * Rule: 3-grain trade gives +1 bonus VP, 5-grain trade gives +2 bonus VP,
- * through per-trade `sideEffect: { type: 'bonusVp', amount: N }` on the
- * card's `bonusVp` counter.
- */
 
 import type { CardImpl } from '../registry'
 

@@ -6,16 +6,6 @@ import { getActionRoomConstructions } from '../helpers/construction-events'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'E049_Twibil'
-/**
- * E49 Twibil (MinorImprovement, E, 49)
- * Each time any player builds at least 1 wood room,
- * card owner gets 1 food.
- *
- * Rule: onPlayerAfterBuildRoom — checks if at least 1 wood room was built.
- *
- * scope 'any' — fires when any player (including owner) builds wood rooms.
- * Cost: 1 stone.
- */
 
 const listener: CardListenerRegistration = {
   id: 'E49-twibil-any-construct-wood-room',

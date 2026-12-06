@@ -7,8 +7,6 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { verifyStorageArchive } from '../storage-archive'
 
-// The host side of the Owner-local Backup runs from the deployed checkout; the owner tools that pull, validate and
-// prune the copies are tested in the owner repository.
 const sourceBuild = 'a'.repeat(40), image = `sha256:${'b'.repeat(64)}`, container = 'c'.repeat(64)
 const roots: string[] = []
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }) })
@@ -39,7 +37,6 @@ describe('owner capture archive', () => {
   })
 })
 
-// Real shell, timeout and flock; Docker is a fixture that records calls and writes capture files.
 function host(args: string[], failure = '') {
   const root = temporary('oa-owner-capture-')
   for (const path of ['scripts', 'scripts/ci', 'bin', 'backups']) mkdirSync(join(root, path), { recursive: true })

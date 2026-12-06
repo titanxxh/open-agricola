@@ -28,7 +28,6 @@ describe('A042_ForestLakeHut session', () => {
     const owner = state.players[0]!
     owner.minorPlayed.push(CARD_ID)
 
-    // Stock the relevant spaces with some resources.
     const fishing = state.actionSpaces.find((s) => s.id === 'fishing')
     if (!fishing) throw new Error('fishing space missing')
     fishing.resources.food = 2
@@ -90,7 +89,6 @@ describe('A042_ForestLakeHut session', () => {
     expect(resp.ok).toBe(true)
 
     const p = resp.state.players[0]!
-    // Fishing normal gain is 2 food; card adds +1 wood.
     expect(p.resources.wood).toBe(woodBefore + 1)
     expect(p.resources.food).toBe(foodBefore + 2)
   })
@@ -105,7 +103,6 @@ describe('A042_ForestLakeHut session', () => {
     expect(resp.ok).toBe(true)
 
     const p = resp.state.players[0]!
-    // Forest normal gain is 3 wood; card adds +1 food.
     expect(p.resources.wood).toBe(woodBefore + 3)
     expect(p.resources.food).toBe(foodBefore + 1)
   })
@@ -119,7 +116,6 @@ describe('A042_ForestLakeHut session', () => {
     expect(resp.ok).toBe(true)
 
     const p = resp.state.players[0]!
-    // day-laborer gives food but the Forest Lake Hut must NOT add wood.
     expect(p.resources.wood).toBe(woodBefore)
   })
 
@@ -130,7 +126,6 @@ describe('A042_ForestLakeHut session', () => {
     state.players = state.players.slice(0, 2)
     state.currentPlayerIndex = 0
 
-    // Card NOT played.
     const fishing = state.actionSpaces.find((s) => s.id === 'fishing')
     if (!fishing) throw new Error('fishing space missing')
     fishing.resources.food = 2
@@ -184,7 +179,6 @@ describe('A042 before timing (#1321)', () => {
   afterEach(() => sessions.splice(0).forEach(s => s.dispose()))
   const PALISADES = 'B030_WoodPalisades'
   const options = (r: SessionResponse) => r.interaction.stateId === 'wait' ? r.interaction.request.options ?? [] : []
-  // Equipper is a 3+ player card; three players is the smallest game where the same Forest use has an immediate minor action.
   const equipperForest = (hut: boolean) => {
     const session = createWorkSession({ seed: 1321, options: { playerCount: 3 }, configure: state => {
       for (const player of state.players) {

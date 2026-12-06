@@ -10,10 +10,6 @@ import { buildReplayActionLogPresentation } from '../../app/replay-action-log-pr
 import { ActionLog } from '../../components/board/ActionLog'
 import { useRoomHistory } from '../useRoomHistory'
 
-// Generic viewer-projection/cache regression, not a card ability change. A real
-// two-player Session holds D036 in p2's hand; legal sheep/discard creates hidden
-// bookkeeping. After 28 collection actions p1 reads all pages, then p2 legally
-// plays it. Test the three streams and actual rendered history, not their shape.
 const setup = () => {
   const session = createWorkSession({ seed: 10, configure: state => {
     state.players[1]!.minorHand = ['D036_BreedRegistry']

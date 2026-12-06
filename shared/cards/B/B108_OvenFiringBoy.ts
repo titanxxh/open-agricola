@@ -5,15 +5,6 @@ import type { CardImpl } from '../registry'
 import { isWoodAccumulationSpaceId } from '../helpers/action-space-categories'
 
 const CARD_ID = 'B108_OvenFiringBoy'
-/**
- * B108 Oven Firing Boy
- * Each time you use a wood accumulation space, you get an additional
- * Bake Bread action.
- *
- * Rule: isBeforeCollectEvent for WOOD → bakeBreadNode
- * In open-agricola: listen for place-farmer on forest/copse/grove,
- * return optional bake-bread leaf.
- */
 const listener: CardListenerRegistration = {
   id: 'B108-oven-firing-boy-before-place-farmer',
   cardIds: [CARD_ID],

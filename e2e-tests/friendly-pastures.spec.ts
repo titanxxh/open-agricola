@@ -83,10 +83,6 @@ async function joinClients(clients: Page[], request: import('@playwright/test').
 
 const cellEdges = (row: number, col: number) => [`H-${row}-${col}`, `H-${row + 1}-${col}`, `V-${row}-${col}`, `V-${row}-${col + 1}`]
 
-/**
- * Pasture 0-4 has a stable (capacity 4) and holds 2 boar; pasture 2-4 has none (capacity 2).
- * Without the card, pasture 0-4 holds a stored mix of 2 sheep and 2 boar it may no longer keep.
- */
 function fixture(card = true) {
   return createWorkSession({ seed: 4242, configure(state) {
     state.round = 5
@@ -130,7 +126,6 @@ test('a pasture with a stable takes a second species in the reorganization panel
     const plain = page.locator('[data-farm-tile-key="2-4"][data-farm-tile-player="p1"]')
     const row = (tile: typeof stabled, name: RegExp) => tile.locator('.pasture-control-row').filter({ hasText: name })
 
-    // Start from a known draft: no sheep and no loose cattle in either pasture.
     for (const tile of [stabled, plain]) {
       for (const name of [/Sheep/i, /Cattle/i]) {
         const minus = row(tile, name).getByRole('button', { name: '-', exact: true })
@@ -141,7 +136,6 @@ test('a pasture with a stable takes a second species in the reorganization panel
     await expect(stabled.locator('div.pasture-count .res-icon-sheep')).toBeVisible()
     await expect(stabled.locator('div.pasture-count .res-icon-boar')).toBeVisible()
     await expect(stabled.locator('div.pasture-count')).toHaveText(/2\s*2\s*\/4/)
-    // A third species is refused in the stabled pasture but placed in the other one.
     await expect(row(stabled, /Cattle/i).getByRole('button', { name: '+', exact: true })).toBeDisabled()
     await row(plain, /Cattle/i).getByRole('button', { name: '+', exact: true }).click()
     await expect(plain.locator('div.pasture-count .res-icon-cattle')).toBeVisible()

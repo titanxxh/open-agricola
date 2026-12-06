@@ -1,13 +1,3 @@
-// Pure data constants and helpers safe for client import.
-//
-// This module is contract layer — type-only-ish: it holds zero-dep literals
-// (`emptyResources`, `resourceKeyList`, `harvestRounds`) and one pure helper
-// (`createRoundOpenById`) used by both client UI and the session runtime.
-//
-// Do NOT add any import beyond `./types` here. Anything needing
-// `shared/utils/*`, `shared/domain/*`, or session/runtime modules must live
-// in `shared/session/state-constants.ts` instead.
-
 import type { PlayerState, Resource } from './types'
 
 export const playerColorOptions: readonly PlayerState['color'][] = ['red', 'blue', 'black', 'yellow', 'green', 'purple']
@@ -66,7 +56,6 @@ export const roundStageActions: Record<number, string[]> = {
   6: ['farm-redevelopment'],
 }
 
-/** Every round card. The set and each card's stage are public; the order inside a stage is not. */
 export const roundCardActionIds: readonly string[] = Object.values(roundStageActions).flat()
 
 export const createRoundOpenById = (order: (string | null)[]) =>

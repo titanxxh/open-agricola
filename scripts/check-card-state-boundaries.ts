@@ -26,7 +26,6 @@ const unwrap = (value: ts.Expression): ts.Expression => {
 const member = (node: ts.Node): string | undefined => ts.isPropertyAccessExpression(node) ? node.name.text
   : ts.isElementAccessExpression(node) && node.argumentExpression && (ts.isStringLiteral(node.argumentExpression) || ts.isNoSubstitutionTemplateLiteral(node.argumentExpression)) ? node.argumentExpression.text : undefined
 
-/** Ordinary constant aliases and container aliases; intentionally not whole-program JS analysis. */
 export const scanCardStateSource = (source: ts.SourceFile, file: string, cardPromptKeys: readonly string[], cardNames: readonly string[] = []): CardStateBoundaryFinding[] => {
   const aliases = new Map<string, ts.Expression>()
   const importedHelpers = new Map<string, string>()

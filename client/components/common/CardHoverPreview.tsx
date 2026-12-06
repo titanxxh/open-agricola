@@ -81,9 +81,7 @@ export const CardHoverPreview = ({
       ta.select()
       try {
         document.execCommand('copy')
-      } catch {
-        /* ignore */
-      }
+      } catch {}
       document.body.removeChild(ta)
     }
     setCopied(true)

@@ -182,7 +182,6 @@ describe('BugReportStore', () => {
     await store.finishGrantRevocation(hash, claims.find(Boolean)!.claimToken)
     expect(await db.prepare('SELECT token_hash FROM github_grant_revocations WHERE token_hash = ?').get(hash)).toBeUndefined()
     const slots = await Promise.all(Array.from({ length: 24 }, (_, index) => (index % 2 ? store : other).canSendGithubRequest()))
-    // Delivery already reserved one request in this shared minute.
     expect(slots.filter(slot => slot.ok)).toHaveLength(19)
   })
 

@@ -102,7 +102,6 @@ test('narrow Chinese shortcuts fit one row beside the report trigger and the maj
   try {
     await authenticateSolo(context, request, `section_nav_${Date.now().toString(36)}`)
     await context.addInitScript(() => localStorage.setItem('open-agricola-locale-v2', 'zh'))
-    // Reports are disabled in the test environment; only the trigger's presence matters for this layout.
     await context.route('**/api/v1/issue-submission-connection**', route =>
       route.fulfill({ json: { ok: true, enabled: true, connected: false } }))
     const page = await context.newPage()

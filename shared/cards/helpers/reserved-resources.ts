@@ -29,7 +29,6 @@ export const evaluateWithReservedResources = (
   return evaluate(nextState, nextPlayer)
 }
 
-/** Evaluates as if `granted` had already arrived, for gains that precede the checked action. */
 export const evaluateWithGrantedResources = (
   state: GameState,
   player: PlayerState,

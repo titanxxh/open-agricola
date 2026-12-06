@@ -29,7 +29,6 @@ describe('D097_BeggingStudent session', () => {
 
     const effect = session.withCtx(() => getCardEffect(CARD_ID))
     expect(effect).toBeDefined()
-    // onBuy mutates player directly (returns void/undefined)
     session.withCtx(() => effect!.onBuy!(state, player))
     expect(player.resources.begging).toBe(beggingBefore + 1)
   })

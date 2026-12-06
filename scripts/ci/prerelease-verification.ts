@@ -9,9 +9,6 @@ import { requestPrereleaseVerification, runPrereleaseCandidateTask, trustedPrere
 import { prereleaseCandidateRef, prereleaseConfiguration, prereleaseManifestBinding } from './prerelease-format.ts'
 import { fullSha, selectedTasks } from './verification-tasks.ts'
 
-// The prerelease candidate verification CLI. The workflow and the release tools call its subcommands; execution,
-// admission, the evidence format and acceptance live in the `prerelease-*` modules beside it.
-
 export function prereleaseVerificationCli(cwd: string, input: string[]): number {
   const [mode, ...rest] = input
   const args = new Map<string, string>()

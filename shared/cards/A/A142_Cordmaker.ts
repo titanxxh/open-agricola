@@ -6,12 +6,6 @@ import { gainLeaf, payGainFlow } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'A142_Cordmaker'
-/**
- * A142 Cordmaker:
- * scope 'any' -- when any player collects 2+ reed from the Reed Bank:
- *   - If the collecting player is the card owner: gain grain OR vegetable (xor choice)
- *   - If the collecting player is an opponent: optional grain OR vegetable
- */
 const listener: CardListenerRegistration = {
   id: 'A142-cordmaker-any-collect-reed',
   cardIds: [CARD_ID],

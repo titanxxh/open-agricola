@@ -6,11 +6,6 @@ import { createWorkSession } from './_helpers/session-fixtures'
 import { confirmNext } from './_helpers/negative-rule-audit'
 import { expectCardEffectBeforeHostCollect } from './_helpers/space-use-order'
 
-/**
- * #1321: bonus goods for using an accumulation space are paid before the space's own collection
- * (reference `onPlayerPlaceFarmer`). Each case is a fresh game with the smallest legal player
- * count, all goods at zero, the card played by player 0 and only the listed spaces stocked.
- */
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 
@@ -108,7 +103,6 @@ describe('accumulation-space bonus goods before the host collection', () => {
     expect(response.state.players[0]!.resources).toMatchObject({ ...ZERO, ...example.total })
     expect(Object.values(response.state.actionSpaces.find(space => space.id === example.space)!.resources).every(n => n === 0)).toBe(true)
     expect(response.state.players[1]!.resources).toMatchObject(ZERO)
-    // Only the owner's grain score can move (Conjurer and Brewery Pond give grain).
     const withoutGrain = (scores: typeof baseline) => scores.map(player => player.categories.filter(category => category.key !== 'grains'))
     expect(withoutGrain(response.scores)).toEqual(withoutGrain(baseline))
     expect(response.scores[0]!.categories.find(category => category.key === 'grains')?.quantity).toBe(example.total.grain ?? 0)

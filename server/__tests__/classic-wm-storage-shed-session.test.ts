@@ -53,7 +53,6 @@ function chooseResource(session: GameSession, response: SessionResponse, resourc
   return ok(session.resolveChoice(0, option.value))
 }
 
-/** Accept the optional Minor Improvement of Meeting Place. */
 function enterMeetingPlace(session: GameSession) {
   const response = ok(session.takeAction(0, 'meeting-place'))
   const improvement = sessionOptions(response).find(option => option.value.startsWith('action-improvement-'))!
@@ -139,7 +138,6 @@ describe('classic Storage Shed: building resource before paying', () => {
   })
 
   it('positive: on a Major or Minor Improvement action the resource follows the chosen minor', () => {
-    // Two clay keep the Fireplace affordable, so the menu is a real choice.
     const session = setup(state => {
       state.players[0]!.minorHand = [WOOD_MINOR]
       Object.assign(state.players[0]!.resources, { wood: 1, clay: 2 })
@@ -176,7 +174,6 @@ describe('classic Storage Shed: building resource before paying', () => {
     const session = setup(state => {
       state.players[0]!.minorPlayed = [SHED, BLUEPRINT]
       state.players[0]!.minorHand = [WOOD_MINOR]
-      // 2 wood for the Joinery now, 1 wood for the minor on the next turn.
       state.players[0]!.resources.wood = 3
     })
     const prompt = enterMeetingPlace(session)
@@ -189,7 +186,6 @@ describe('classic Storage Shed: building resource before paying', () => {
     expect(player.cardStates[SHED]?.flagged ?? false).toBe(false)
     expect(sessionOptions(menu).map(option => option.value)).toContain(JOINERY)
 
-    // The next minor on a Major or Minor Improvement action still gets its resource.
     confirmTurn(session, bought)
     confirmTurn(session, ok(session.takeAction(1, 'day-laborer')))
     const minor = chooseIfOffered(session, ok(session.takeAction(0, 'major-improvement')), WOOD_MINOR)

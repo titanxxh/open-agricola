@@ -104,7 +104,7 @@ describe('D144_WaterWorker', () => {
     const listener = findListener('D144-water-worker-after-place-farmer')!
     const player = createPlayer()
     const state = createState(player)
-    state.roundActionOrder[3] = 'eastern-quarry' // round 4 = index 3
+    state.roundActionOrder[3] = 'eastern-quarry'
     const result = executeCardListener(listener, {
       state, player, space: createSpace('eastern-quarry'),
       actionId: 'place-farmer', phase: 'after',

@@ -34,14 +34,12 @@ describe('C089_StableMaster session', () => {
     const state = session.getState().state
     const player = state.players[0]!
 
-    // Add an unfenced stable
     player.stableTiles.push({ row: 0, col: 2 })
-    // No pastures covering this tile, so it's unfenced
 
     const zones = session.withCtx(() => computeAnimalZones(player))
     const stableZone = zones.find(z => z.zoneType === 'stable')
     expect(stableZone).toBeDefined()
-    expect(stableZone!.capacity).toBe(3) // 1 + 2
+    expect(stableZone!.capacity).toBe(3)
   })
 
   it('second unfenced stable still has capacity 1', () => {
@@ -49,7 +47,6 @@ describe('C089_StableMaster session', () => {
     const state = session.getState().state
     const player = state.players[0]!
 
-    // Add two unfenced stables
     player.stableTiles.push({ row: 0, col: 2 })
     player.stableTiles.push({ row: 0, col: 3 })
 
@@ -57,9 +54,7 @@ describe('C089_StableMaster session', () => {
     const stableZones = zones.filter(z => z.zoneType === 'stable')
     expect(stableZones.length).toBe(2)
 
-    // First stable gets the bonus
     expect(stableZones[0]!.capacity).toBe(3)
-    // Second stable remains at default
     expect(stableZones[1]!.capacity).toBe(1)
   })
 
@@ -68,7 +63,6 @@ describe('C089_StableMaster session', () => {
     const state = session.getState().state
     const player = state.players[0]!
 
-    // No stables at all
     const zones = session.withCtx(() => computeAnimalZones(player))
     const stableZones = zones.filter(z => z.zoneType === 'stable')
     expect(stableZones.length).toBe(0)
@@ -89,7 +83,7 @@ describe('C089_StableMaster session', () => {
     const zones = session.withCtx(() => computeAnimalZones(player))
     const stableZone = zones.find(z => z.zoneType === 'stable')
     expect(stableZone).toBeDefined()
-    expect(stableZone!.capacity).toBe(1) // default, no bonus
+    expect(stableZone!.capacity).toBe(1)
   })
 
   it('onBuy returns optional stables flow with exact 1 wood cost', () => {

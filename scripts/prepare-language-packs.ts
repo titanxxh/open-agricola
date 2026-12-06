@@ -60,7 +60,6 @@ export async function prepareLanguagePacks(root = resolve('.')) {
       if (parsed.locale !== language.id) throw new Error('Language identity mismatch')
       publishCache(resolve(output, file), pack)
     }
-    // Authoring data is an ignored build cache for translation checks, never imported by the app.
     const sourcePath = resolve(root, `output/i18n/locales/${language.id}.json`)
     mkdirSync(dirname(sourcePath), { recursive: true })
     const source = await read(`locales/${language.id}.json`, language.sourceSha256)

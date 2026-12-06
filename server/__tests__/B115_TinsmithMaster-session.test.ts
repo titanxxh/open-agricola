@@ -92,8 +92,6 @@ describe('B115_TinsmithMaster session', () => {
     expect(response.state.players[0]!.occupationPlayed).toContain(CARD_ID)
   })
 
-  // --- Animal capacity tests ---
-
   describe('pasture capacity', () => {
     it('B115 S2: a one-space pasture without a stable holds three sheep', () => {
       const session = setupForSow({
@@ -147,7 +145,6 @@ describe('B115_TinsmithMaster session', () => {
       const player = session.getState().state.players[0]!
       const zones = session.withCtx(() => computeAnimalZones(player))
       const pastureZone = zones.find((z) => z.id === 'p1')
-      // Size-1 pasture normally has capacity 2, should be 3 with card
       expect(pastureZone?.capacity).toBe(3)
     })
 
@@ -165,7 +162,6 @@ describe('B115_TinsmithMaster session', () => {
         ],
       })
 
-      // Set stableTiles to match the pasture's stable
       const state = session.getState().state
       state.players[0]!.stableTiles = [{ row: 2, col: 2 }]
       session.loadState(state)
@@ -173,7 +169,6 @@ describe('B115_TinsmithMaster session', () => {
       const player = session.getState().state.players[0]!
       const zones = session.withCtx(() => computeAnimalZones(player))
       const pastureZone = zones.find((z) => z.id === 'p1')
-      // Size-1 with 1 stable: 2 * 2^1 = 4, no bonus
       expect(pastureZone?.capacity).toBe(4)
     })
 
@@ -203,8 +198,8 @@ describe('B115_TinsmithMaster session', () => {
       const zones = session.withCtx(() => computeAnimalZones(player))
       const p1 = zones.find((z) => z.id === 'p1')
       const p2 = zones.find((z) => z.id === 'p2')
-      expect(p1?.capacity).toBe(3) // 2 + 1
-      expect(p2?.capacity).toBe(5) // 4 + 1
+      expect(p1?.capacity).toBe(3)
+      expect(p2?.capacity).toBe(5)
     })
 
     it('does NOT add capacity without the card', () => {
@@ -225,14 +220,11 @@ describe('B115_TinsmithMaster session', () => {
       const player = session.getState().state.players[0]!
       const zones = session.withCtx(() => computeAnimalZones(player))
       const pastureZone = zones.find((z) => z.id === 'p1')
-      expect(pastureZone?.capacity).toBe(2) // normal capacity
+      expect(pastureZone?.capacity).toBe(2)
     })
   })
 
-  // --- Sow bonus tests ---
-
   describe('sow bonus crop', () => {
-    // The bonus is asked inside the Sow, before any crop is placed.
     const acceptSelection = (session: GameSession, resp: ReturnType<GameSession['resolveChoice']>) => {
       expect(resp.interaction.stateId).toBe('wait')
       if (resp.interaction.stateId !== 'wait') throw new Error('expected bonus selection')
@@ -255,7 +247,6 @@ describe('B115_TinsmithMaster session', () => {
       expect(resp.ok).toBe(true)
       expect(resp.ok).toBe(true)
 
-      // Sow grain in the field
       resp = session.commitSelectionChoice(0, {
         crops: [{ row: 0, col: 0, crop: 'grain' }],
       })
@@ -314,7 +305,7 @@ describe('B115_TinsmithMaster session', () => {
 
       const field = resp.state.players[0]!.fields.find((f) => f.row === 0 && f.col === 0)
       expect(field?.stacks[0]?.kind).toBe('vegetable')
-      expect(field?.stacks[0]?.remaining ?? 0).toBe(3) // 2 normal + 1 bonus
+      expect(field?.stacks[0]?.remaining ?? 0).toBe(3)
     })
 
     it('does NOT add bonus crop without the card', () => {
@@ -339,7 +330,7 @@ describe('B115_TinsmithMaster session', () => {
       }
 
       const field = resp.state.players[0]!.fields.find((f) => f.row === 0 && f.col === 0)
-      expect(field?.stacks[0]?.remaining ?? 0).toBe(3) // normal grain sow, no bonus
+      expect(field?.stacks[0]?.remaining ?? 0).toBe(3)
     })
 
     it('B115 S7: after sowing two fields the bonus may be limited to one selected field', () => {
@@ -355,7 +346,6 @@ describe('B115_TinsmithMaster session', () => {
       expect(resp.ok).toBe(true)
       expect(resp.ok).toBe(true)
 
-      // Sow grain in both fields
       resp = session.commitSelectionChoice(0, {
         crops: [
           { row: 0, col: 0, crop: 'grain' },

@@ -14,13 +14,11 @@ const expectPublicCards = async (view: Page | FrameLocator) => {
   expect(await lying.locator('.res-icon-horse').evaluate(element => getComputedStyle(element).transform))
     .toBe('matrix(0, 1, -1, 0, 0, 0)')
   await expect(view.locator('.played-card-slot').filter({ has: view.locator('[data-card-anchor="D075_WoodField"]') }).locator('.field-crop-segment')).toHaveCount(2)
-  // Love for Agriculture: the crops sit on the pasture space, which stays a pasture, not a field tile.
   const sownPasture = view.locator('[data-farm-tile-player="p1"][data-farm-tile-key="2-2"]')
   await expect(sownPasture.locator('.field-crop-segment')).toHaveCount(2)
   await expect(sownPasture.locator('.field-crop .res-icon-grain')).toHaveCount(2)
   await expect(sownPasture.locator('.field-crop .res-icon-vegetable')).toHaveCount(1)
   await expect(sownPasture).not.toHaveClass(/(^|\s)field(\s|$)/)
-  // No-Till Farming: a planted space that is not a field shows its crop and stays unused ground.
   const noTillSpace = view.locator('[data-farm-tile-player="p1"][data-farm-tile-key="0-4"]')
   await expect(noTillSpace.locator('.field-crop .res-icon-vegetable')).toHaveCount(2)
   await expect(noTillSpace).not.toHaveClass(/(^|\s)field(\s|$)/)

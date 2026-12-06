@@ -134,8 +134,6 @@ it('restores one two-player recovery point while real game commands, uploads and
   expect(recoveredRoom.session.undoStep().ok).toBe(true)
   expect(recoveredRoom.session.state.players[0].resources.wood).toBe(0)
 
-  // The sealed pair of these actual PG/S3 bytes is what the owner tools restore from; restoring the selected point
-  // applies independently newer deletion facts. The owner tools test their own reading of the pair.
   const backups = join(root, 'open-agricola-prerelease-main/backups'), pending = join(backups, '.pending')
   await mkdir(pending, { recursive: true })
   execFileSync('tar', ['-czf', join(pending, 'archive.tgz'), '-C', archiveRoot, '.'])

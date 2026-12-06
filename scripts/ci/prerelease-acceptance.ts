@@ -8,9 +8,6 @@ import { prereleaseConfigurationPair as configurationPair } from './prerelease-f
 import { github } from './release-github.ts'
 import { fullSha, FULL_TASK_IDS, verificationConfiguration } from './verification-tasks.ts'
 
-// Acceptance of prerelease candidate evidence: the owner-local receipt, or native runs of the trusted main workflow
-// grouped by producer configuration, with installed-candidate continuity and the owner policy producer.
-
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 const object = (value: unknown): Record<string, unknown> => {
   if (!isObject(value)) throw new Error('Expected prerelease metadata object')
@@ -22,19 +19,8 @@ const text = (value: unknown): string => {
 }
 const ancestor = (cwd: string, before: string, after: string): boolean => spawnSync('git', ['merge-base', '--is-ancestor', before, after], { cwd, stdio: 'ignore' }).status === 0
 
-/**
- * `continuity` reopens an already installed candidate after main changed its verification configuration: complete
- * evidence from any producer reachable from protected main still counts, and the result names the current main
- * configuration it differs from. Only `open`/`verify-open` of the installed build request it; deploy, restore and
- * image production always require the current producer configuration.
- *
- * `producerSha` names the owner's trusted policy commit for a source update. Complete evidence produced under that
- * commit's verification configuration also qualifies, so a later main change to the configuration cannot void the
- * evidence the running policy accepts. The commit must be reachable from protected main.
- */
 export type PrereleaseVerificationOptions = { continuity?: boolean; producerSha?: string }
 
-/** The reason a task carries while its run is still executing; callers wait instead of requesting another run. */
 export const RUN_IN_PROGRESS = 'Candidate run has not completed'
 
 export function checkPrereleaseVerification(cwd: string, repository: string, sha: string, options: PrereleaseVerificationOptions = {}) {
@@ -62,7 +48,6 @@ export function checkPrereleaseVerification(cwd: string, repository: string, sha
   if (workflow.path !== PRERELEASE_CANDIDATE_WORKFLOW || typeof workflow.id !== 'number') throw new Error('Unexpected prerelease producer workflow')
   const workflowId = workflow.id
   const runs = list(repository, `actions/workflows/${workflowId}/runs?event=workflow_dispatch&per_page=100`, 'workflow_runs')
-  // Evidence is grouped by producer configuration; newest runs come first, so the newest compatible group wins.
   const groups = new Map<string, { producerShas: string[]; evidence: { run: unknown; jobs: unknown[] }[] }>([[policyConfiguration, { producerShas: [], evidence: [] }]])
   for (const value of runs) {
     const run = object(value)
@@ -90,9 +75,6 @@ export function checkPrereleaseVerification(cwd: string, repository: string, sha
   const current = evaluate(policyConfiguration)
   if (current.status === 'passed') return current
   if (ownerConfiguration !== policyConfiguration) {
-    // Owner-policy evidence is used only when it is complete, or when every unfinished task already has a run in
-    // progress, so a waiting caller does not request another. Partial owner evidence falls back to the current
-    // configuration, whose missing tasks a caller then requests in full against current main.
     const owner = evaluate(ownerConfiguration)
     if (owner.status === 'passed' || owner.tasks.every(task => task.status === 'passed' || task.reason === RUN_IN_PROGRESS)) return owner
   }

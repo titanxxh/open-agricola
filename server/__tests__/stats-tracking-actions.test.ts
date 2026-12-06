@@ -25,7 +25,6 @@ describe('PlayerStats action tracking', () => {
     expect(resp1.ok).toBe(true)
     expect(session.getState().state.players[0]!.stats.placedFarmers).toBe(1)
 
-    // place a second worker on a different action space; force the same player back
     const after1 = session.getState().state
     after1.currentPlayerIndex = 0
     session.loadState(after1)
@@ -45,8 +44,6 @@ describe('PlayerStats action tracking', () => {
   it('incFirstPlayer fires when first-player rotates each year', () => {
     const session = createWorkSession()
     const state = session.getState().state
-    // simulate p2 having taken the "set first player" effect during round 1.
-    // We move start-player marker over so when round 2 begins, p2 receives +1.
     setStartPlayer(state, state.players[1]!)
     state.players.forEach(player => setWorkersAtHome(state, player, 0))
     session.loadState(state)
@@ -56,7 +53,6 @@ describe('PlayerStats action tracking', () => {
     expect(after.round).toBe(2)
     expect(after.roundFirstPlayerId).toBe(after.players[1]!.id)
     expect(after.players[1]!.stats.firstPlayerCount).toBe(1)
-    // p1 should still hold its initial 1 from being starting first player
     expect(after.players[0]!.stats.firstPlayerCount).toBe(1)
   })
 
@@ -87,7 +83,6 @@ describe('PlayerStats action tracking', () => {
 
     let resp = session.takeAction(0, 'farm-expansion')
     expect(resp.ok).toBe(true)
-    // First a choice: construct (rooms) vs stables. Pick construct.
     if (resp.interaction.stateId !== 'wait') {
       throw new Error('expected initial farm-expansion choice')
     }
@@ -121,7 +116,6 @@ describe('PlayerStats action tracking', () => {
     setWorkersAtHome(state, state.players[1]!, 0)
     player.resources = { ...player.resources, food: 5 }
     player.occupationHand = ['A116_WoodCutter', 'A114_SeasonalWorker']
-    // pick first occupation in hand to play
     const occId = player.occupationHand[0]
     if (!occId) throw new Error('player needs at least one occupation in hand')
     session.loadState(state)
@@ -132,15 +126,12 @@ describe('PlayerStats action tracking', () => {
     if (resp.interaction.stateId !== 'wait') throw new Error('expected occupation choice')
     const opt = resp.interaction.request.options?.find((o) => o.value === occId)
     if (!opt) {
-      // fallback: pick first non-skip option
       const first = resp.interaction.request.options?.find((o) => o.value !== '__skip__')
       if (!first) throw new Error('no occupation option found')
       resp = session.resolveChoice(0, first.value)
     } else {
       resp = session.resolveChoice(0, opt.value)
     }
-    // Some occupation flows continue with sub-choices; finishing them all is
-    // out-of-scope. We assert the played list updated and stats fired.
     const after = session.getState().state.players[0]!
     expect(after.occupationPlayed.length).toBeGreaterThanOrEqual(1)
     expect(after.stats.totalOccupationBuilt).toBe(after.occupationPlayed.length)

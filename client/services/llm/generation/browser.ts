@@ -7,9 +7,6 @@ import { GenerationStopError, type AttemptPorts, type CodeValidation } from './a
 
 type ApiFetch = (path: string, init?: RequestInit) => Promise<Response>
 
-/** Backend requests contain only reference metadata, the sandbox contract or source validation.
- * The LLM config is captured solely by the provider transport closure.
- */
 export function createBrowserGenerationPorts(config: LlmConfig, apiFetch: ApiFetch): AttemptPorts {
   return {
     model: createToolTransport(config),

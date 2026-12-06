@@ -39,7 +39,6 @@ const options: ts.CompilerOptions = {
   resolveJsonModule: true,
 }
 
-/** Follows test-local modules only; production modules are recorded without inspecting their imports. */
 export function readTestConsumerIndex(cwd: string, inventory: TestInventory): TestConsumerIndex {
   const index: TestConsumerIndex = { inventoryKey: JSON.stringify(inventory), tests: [], expansionReasons: [] }
   const root = resolve(cwd)

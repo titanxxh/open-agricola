@@ -125,14 +125,12 @@ describe('C063_CraftBrewery session (verify-only)', () => {
       'onHarvestFeedingPhase',
     ))
     expect(flow).toBeNull()
-    // Field untouched.
     expect(player.fields[0]!.stacks[0]?.remaining).toBe(1)
   })
 
   it('returns null when no grain field exists', () => {
     const { session, state, player } = setup()
     player.resources.grain = 2
-    // Only a vegetable field — no grain anywhere.
     player.fields.push({
       stacks: [{ kind: 'vegetable', remaining: 2 }],
       row: 1,

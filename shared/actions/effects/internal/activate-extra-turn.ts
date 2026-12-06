@@ -3,7 +3,6 @@ import { getCardEffect } from '../../../cards/card-effects'
 import { guestTurnFlow } from '../../../cards/helpers/guest-flow'
 import { canDispatchGuest } from '../../guest-turns'
 
-/** Expands the chosen extra-turn opportunity: a card's `contributeExtraTurn`, or a Guest's turn. */
 export const activateExtraTurnAction: ActionDefinition = {
   id: 'activate-extra-turn',
   nameKey: 'actions.activate-extra-turn.name',

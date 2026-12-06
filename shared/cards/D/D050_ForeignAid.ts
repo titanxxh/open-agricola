@@ -5,21 +5,9 @@ import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'D050_ForeignAid'
-/**
- * D50 Foreign Aid (Minor Improvement):
- * Must be played by round 11.
- * On purchase: gain 6 food.
- * Drawback: The card owner cannot use action spaces that are revealed in
- * rounds 12, 13, or 14 (the last 3 round-action spaces).
- *
- * Implementation: isDoable listener vetoes blocked action spaces for the
- * card owner at every entry path.
- */
 
-/** Returns the set of action space IDs that are revealed in rounds 12-14 */
 export const getBlockedSpaceIds = (state: { roundActionOrder: (string | null)[] }): Set<string> => {
   const blocked = new Set<string>()
-  // roundActionOrder indices 11, 12, 13 correspond to rounds 12, 13, 14
   for (let i = 11; i <= 13; i++) {
     const spaceId = state.roundActionOrder[i]
     if (spaceId) blocked.add(spaceId)

@@ -62,15 +62,12 @@ describe('D072_StableManure session', () => {
     const player = state.players[0]!
     player.minorPlayed.push('D072_StableManure')
 
-    // Fields with crops
     player.fields = [
       { row: 0, col: 0, stacks: [{ kind: 'grain', remaining: 3 }] },
       { row: 0, col: 1, stacks: [{ kind: 'vegetable', remaining: 2 }] },
       { row: 0, col: 2, stacks: [{ kind: 'grain', remaining: 1 }] },
     ]
 
-    // One fenced pasture with a stable inside
-    // Default rooms are at (2,0) and (1,0) — avoid those for stables/pasture tiles
     player.pastures = [
       {
         id: 'p1',
@@ -82,10 +79,9 @@ describe('D072_StableManure session', () => {
       },
     ]
 
-    // Stables: one inside pasture (1,2), rest unfenced
-    const stableTiles = [{ row: 1, col: 2 }] // fenced stable (inside pasture)
+    const stableTiles = [{ row: 1, col: 2 }]
     for (let i = 0; i < unfencedStableCount; i++) {
-      stableTiles.push({ row: 2, col: 2 + i }) // unfenced stables
+      stableTiles.push({ row: 2, col: 2 + i })
     }
     player.stableTiles = stableTiles
 
@@ -98,17 +94,12 @@ describe('D072_StableManure session', () => {
 
     chooseStableManureSelection(session)
 
-    // Select grain at 0-0 and vegetable at 0-1
     const resp = session.commitSelectionChoice(0, { positions: [{ row: 0, col: 0 }, { row: 0, col: 1 }] })
     expect(resp.ok).toBe(true)
 
-    // Continue through harvest phases
     autoAdvanceRoundEnd(session, { initialResponse: resp })
 
     const p = session.getState().state.players[0]!
-    // harvest-extra: gain 1 grain + 1 vegetable from card effect
-    // plus normal harvest: 1 grain (0-0) + 1 veg (0-1) + 1 grain (0-2)
-    // Total: grain >= 3 (2 from harvest + 1 from card), vegetable >= 2 (1 from harvest + 1 from card)
     expect(p.resources.grain).toBeGreaterThanOrEqual(3)
     expect(p.resources.vegetable).toBeGreaterThanOrEqual(2)
   })
@@ -121,11 +112,9 @@ describe('D072_StableManure session', () => {
     const resp = session.commitSelectionChoice(0, { positions: [{ row: 0, col: 0 }] })
     expect(resp.ok).toBe(true)
 
-    // Continue through harvest
     autoAdvanceRoundEnd(session, { initialResponse: resp })
 
     const p = session.getState().state.players[0]!
-    // Extra: 1 grain from card + 2 grain from normal harvest (0-0 and 0-2)
     expect(p.resources.grain).toBeGreaterThanOrEqual(3)
   })
 
@@ -165,7 +154,6 @@ describe('D072_StableManure session', () => {
       null,
       { crop: 'wood', remaining: 1 },
     ])
-    // The selection stays tagged with its Harvest's round, so a later Harvest ignores it.
     expect(harvested.cardStates.D072_StableManure?.extraData).toMatchObject({ selectedPositions: ['-1-4076'], selectedRound: 4 })
   })
 
@@ -274,10 +262,7 @@ describe('D072_StableManure session', () => {
     const { session } = setupHarvest(0)
 
     const resp = session.performRoundEnd()
-    // Should not offer Stable Manure optional
     if (resp.interaction.stateId === 'wait') {
-      // If there's a choice, it shouldn't be the Stable Manure optional
-      // (it could be another card's choice)
       expect(resp.interaction.promptKey).not.toBe('ui.interactionOptionalAction')
     }
   })

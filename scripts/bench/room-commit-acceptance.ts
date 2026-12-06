@@ -44,7 +44,6 @@ const workload = (measurement: Measurement, players: number): WorkloadResult => 
   return matches[0]!
 }
 
-/** Evaluate fixed gates; timing collection and syscall tracing remain separate. */
 export const evaluateRoomCommit = (
   frozen: FrozenBaseline,
   pairs: MeasurementPair[],
@@ -88,8 +87,6 @@ export const evaluateRoomCommit = (
       const before = median(beforeValues)
       const after = median(afterValues)
       const reduction = 1 - after / before
-      // Compare the measurements directly so subtracting a rounded ratio does
-      // not reject an exact boundary such as 100 -> 101 at a 1% allowance.
       checks.push({ players, metric, before, after, reduction, requiredReduction, passed: after <= before * (1 - requiredReduction) })
     }
     for (const metric of improvementMetrics) {

@@ -145,7 +145,6 @@ describe('B146_Illusionist listener handler', () => {
     player.occupationPlayed.push(CARD_ID)
     player.occupationHand = ['A009_SheepFarmer']
     const fishing = createSpace('fishing', {})
-    // fishing accumulates food — no wood/clay/reed/stone.
     fishing.resources.food = 2
     fishing.takenBy = player.id
     const state = createState([player], [fishing])
@@ -305,7 +304,6 @@ describe('B146_Illusionist listener handler', () => {
   })
 })
 
-// Direct tests of the discard-from-hand action registration (leaf payload).
 describe('discard-from-hand action', () => {
   it('is registered via internalActionDefinitions and exposes choice', () => {
     const ruleRegistry = createOfficialCardRegistry()

@@ -30,9 +30,6 @@ const action = (
   ...(resolveChoice ? { resolveChoice } : {}),
 })
 
-// A structured request that the Session also keeps pending and resolves
-// through the engine. (An action's `animal-reorg` request is instead turned
-// into a reorganize subflow by the Session; see the Session test.)
 const quantityRequest = (): ActionExecutionResult => ({
   type: 'request',
   request: { kind: 'resource-quantity-select', cardId: CARD, availableByResource: { wood: 1 } },
@@ -185,7 +182,6 @@ describe('resolveChoice continuations keep native requests pending', () => {
     expect(engine.proceed(context).type).toBe('choice')
     engine.resolveChoice('trigger-node', context)
 
-    // The Session validates submissions with this same predicate.
     const envelope = engine.peekPendingEnvelope()!
     expect(envelope.request.kind).toBe('select-trigger')
     expect(isPendingChoiceValueAllowed(envelope, 'first')).toBe(true)

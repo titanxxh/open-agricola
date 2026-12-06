@@ -59,7 +59,6 @@ async function pendingSelection(allGiveClay = false) {
   }
   const send = async (cmd: ClientCommand) => {
     actor.messages.length = 0
-    // No commandContext: this private exchange must never allocate a receipt.
     await dispatch(actor.ctx, cmd)
     const message = actor.messages.at(-1)
     assert.ok(message?.type === 'outcomeRehearsalUpdate')

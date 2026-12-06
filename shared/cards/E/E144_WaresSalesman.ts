@@ -8,17 +8,6 @@ import { getCardDefinitionById } from '../helpers/card-type'
 
 const CARD_ID = 'E144_WaresSalesman'
 
-/**
- * E144 Wares Salesman:
- * Each time any player (including you) plays or builds a card that lets them
- * turn building resources into food, the card owner gets 1 of the corresponding
- * building resource and 1 reed (from the general supply).
- *
- * The reference uses a hardcoded grouping of cards to building resources (the card itself
- * does not always have that resource in its cost). Some cards belong to
- * multiple groups; in that case the owner chooses via xor.
- */
-
 type ResourceGain = Partial<Resource>
 
 const stripPrefix = (choice: string): string =>

@@ -1,4 +1,3 @@
-// Helpers of ae-negative-13-minor-session.test.ts from the negative audit snapshot fafd4f51b.
 import assert from 'node:assert/strict'
 import fs from '../audit-evidence-fs'
 import type { GameSession, SessionResponse } from '../../../game/authoritative-session'
@@ -37,8 +36,6 @@ export function optional(session: GameSession, r: SessionResponse, accept: boole
   const option = r.interaction.request.options.find(o => accept ? o.value !== '__skip__' : o.value === '__skip__'); assert.ok(option); return ok(session.resolveChoice(0, option.value))
 }
 export function zigzag(state: GameState) { state.players[0]!.fields = [{ row: 0, col: 2, stacks: [] }, { row: 0, col: 3, stacks: [] }, { row: 1, col: 3, stacks: [] }] }
-// Fifteen ordinary own fence segments: a complete outer rectangle partitioned
-// into four legal pastures; no virtual or extra components used.
 export const poleEdges = ['H-0-1','H-0-2','H-0-3','H-2-1','H-2-2','H-2-3','V-0-1','V-1-1','V-0-4','V-1-4','V-0-2','V-1-2','V-0-3','V-1-3','H-1-1']
 export function pole(state: GameState, count = 15, actor = 0) {
   const p = state.players[actor]!

@@ -15,8 +15,6 @@ import { createWorkSession } from './_helpers/session-fixtures'
 import { chooseSupplyWorkerTurn, takeNormalWorkerTurn } from './_helpers/supply-worker-turn'
 import { expectCardRecalls } from './_helpers/worker-recall'
 
-// ADR 0050 (#1864): the Guest mechanism in a game that holds cards of both editions. Animal Farm is
-// the classic card that grants the Guest; the other card of each scenario is a revised one.
 const ANIMAL_FARM = 'CG062_AnimalFarm'
 const MOTIVATOR = 'E093_Motivator'
 const TEA_TIME = 'E003_TeaTime'
@@ -25,7 +23,6 @@ const HARVEST_ROUND = 7
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 
-/** Two rooms, a two-space pasture holding one sheep and fields everywhere else: no unused farmyard space. */
 function fillFarm(owner: PlayerState) {
   const pasture = [{ row: 1, col: 1 }, { row: 1, col: 2 }]
   owner.resources.sheep = 1
@@ -38,10 +35,6 @@ function fillFarm(owner: PlayerState) {
     .filter(tile => !built.has(`${tile.row},${tile.col}`))
 }
 
-/**
- * A new 2-player game in the work phase of `round`. A (seat 0) is to move with that farm, its sheep,
- * and Animal Farm in play.
- */
 function setup(round: number, configure: (state: GameState) => void) {
   const session = createWorkSession({ seed: 62, configure(state) {
     state.round = round
@@ -64,16 +57,12 @@ function setup(round: number, configure: (state: GameState) => void) {
   return session
 }
 
-/** That game in a harvest round, with `family` family members for A and Motivator in play as well. */
 function setupWithMotivator(family: 4 | 5) {
   const session = setup(HARVEST_ROUND, (state) => {
-    // No food, and one grain to convert: every player settles the feeding by hand.
     for (const player of state.players) Object.assign(player.resources, { food: 0, grain: 1 })
     setActiveWorkerCount(state.players[0]!, family)
-    // Eight spaces that ask nothing further: A's six placements and B's two.
     state.actionSpaces.find(candidate => candidate.id === 'western-quarry')!.resources.stone = 1
   })
-  // Motivator is already in play. Loading opens A's turn the way rotation does.
   const state = captureStateWithHistory(session.getState().state)
   state.players[0]!.occupationPlayed = [MOTIVATOR]
   const loaded = session.loadState(state)
@@ -89,7 +78,6 @@ const exchangeEntry = (response: SessionResponse) =>
   response.interaction.stateId === 'gameover' ? undefined
     : response.interaction.anytimeActions.find(action => action.sourceCard === ANIMAL_FARM)
 
-/** A returns its sheep to the supply for a Guest of this round. */
 function exchange(session: GameSession) {
   const entry = exchangeEntry(session.getState())
   expect(entry, 'Animal Farm exchange is offered').toBeDefined()
@@ -99,7 +87,6 @@ function exchange(session: GameSession) {
   return response
 }
 
-/** What A may place this turn: each option's label, with the card or the Guest it stands for. */
 const placementOptions = (response: SessionResponse) =>
   getChoiceOptions(response).map(option => [option.labelKey, option.sourceCard ?? option.labelParams?.guestId])
 const ORDINARY = ['actions.place-farmer.name', undefined]
@@ -107,7 +94,6 @@ const SUPPLY_PERSON = ['actions.activate-extra-turn.name', MOTIVATOR]
 const GUEST = ['actions.activate-extra-turn.name', 'guest:1']
 const DECLINE = ['ui.interactionDecline', undefined]
 
-/** Picks the Guest in the pending placement choice and sends it to `spaceId`. */
 function dispatchGuest(session: GameSession, spaceId: string) {
   const option = getChoiceOptions(session.getState()).find(candidate => candidate.labelParams?.guestId === 'guest:1')
   expect(option, 'the Guest is offered').toBeDefined()
@@ -127,7 +113,6 @@ function act(session: GameSession, playerIndex: number, spaceId: string) {
 
 const space = (response: SessionResponse, spaceId: string) =>
   response.state.actionSpaces.find(candidate => candidate.id === spaceId)!
-/** The Person Placement Order as each use of an action space recorded it for `playerId`. */
 const personUses = (response: SessionResponse, playerId: string) => response.state.events.flatMap(event =>
   event.type === 'actionSpace.useStarted' && event.actorPlayerId === playerId ? [event.personUse] : [])
 const farmersScore = (response: SessionResponse) => response.scores![0]!.categories.find(category => category.key === 'farmers')
@@ -140,20 +125,17 @@ describe('Guest next to a revised Supply Person card', () => {
     const session = setupWithMotivator(5)
     const a = session.state.players[0]!.id
 
-    // Motivator places a family token from A's own supply, and none is left there.
     const first = session.getState()
     expect(getFamilyTokenLimit(first.state.players[0]!)).toBe(5)
     expect(inactiveWorkersInSupply(first.state.players[0]!)).toEqual([])
     expect(first.interaction.stateId).toBe('idle')
 
-    // The Guest comes from the general supply: the exchange and its turn are there all the same.
     const offered = exchange(session)
     expect(offered.state.players[0]!.guests).toEqual([
       { id: 'guest:1', sourceCardId: ANIMAL_FARM, round: HARVEST_ROUND },
     ])
     expect(placementOptions(offered)).toEqual([ORDINARY, GUEST])
 
-    // A places all five family members first; B rotates normally in between.
     expect(takeNormalWorkerTurn(session, 'forest').ok).toBe(true)
     expect(confirmNextPlayer(session).state.currentPlayerIndex).toBe(1)
     act(session, 1, 'day-laborer')
@@ -166,7 +148,6 @@ describe('Guest next to a revised Supply Person card', () => {
       expect(takeNormalWorkerTurn(session, spaceId).ok).toBe(true)
     }
 
-    // Every family token is on the board. The Guest is a sixth placement, which A may still decline.
     const lastChance = confirmNextPlayer(session)
     expect(lastChance.state.roundPhase).toBe('work')
     expect(workersAvailable(lastChance.state, lastChance.state.players[0]!)).toBe(0)
@@ -176,7 +157,6 @@ describe('Guest next to a revised Supply Person card', () => {
 
     const owner = placed.state.players[0]!
     expect(space(placed, 'meeting-place').takenBy).toEqual([{ playerId: a, workerId: 'guest:1', guest: true }])
-    // The Person Placement Order counts the Guest as the sixth person A placed.
     expect(getRoundPersonPlacementDetails(owner)).toEqual([
       { spaceId: 'forest', workerId: '1' },
       { spaceId: 'clay-pit', workerId: '2' },
@@ -194,14 +174,12 @@ describe('Guest next to a revised Supply Person card', () => {
       { workerId: 'guest:1', placementOrdinal: 6 },
     ])
     expect(getRoundPersonPlacementDetails(placed.state.players[1]!).map(entry => entry.spaceId)).toEqual(['day-laborer', 'fishing'])
-    // The family is still the five tokens: the Guest took none, and it neither eats nor scores.
     expect(familySize(owner)).toBe(5)
     expect(getFamilyTokenLimit(owner)).toBe(5)
     expect(owner.workers.map(worker => worker.id)).toEqual(['1', '2', '3', '4', '5'])
     expect(session.withCtx(() => getHarvestRequirements(placed.state, owner))).toMatchObject({ round: HARVEST_ROUND, food: 10 })
     expect(farmersScore(placed)).toMatchObject({ quantity: 5, total: 15 })
 
-    // The harvest asks A for five people's food.
     const feeding = confirmNextPlayer(session)
     expect(feeding.state.roundPhase).toBe('feeding')
     expect(feeding.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, request: { kind: 'feed', remaining: 10 } })
@@ -212,13 +190,11 @@ describe('Guest next to a revised Supply Person card', () => {
     const opening = setupWithMotivator(4)
     const [a, b] = opening.state.players.map(player => player.id)
 
-    // Motivator offers the fifth family token, still in A's supply, on A's first turn.
     const first = opening.getState()
     expect(inactiveWorkersInSupply(first.state.players[0]!).map(worker => worker.id)).toEqual(['5'])
     expect(first.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0 })
     expect(placementOptions(first)).toEqual([ORDINARY, SUPPLY_PERSON])
 
-    // The exchange is open on that turn too. Its Guest waits while A takes Motivator's turn.
     const granted = exchange(opening)
     expect(granted.state.players[0]!.guests).toEqual([
       { id: 'guest:1', sourceCardId: ANIMAL_FARM, round: HARVEST_ROUND },
@@ -234,13 +210,11 @@ describe('Guest next to a revised Supply Person card', () => {
     expect(confirmNextPlayer(opening).state.currentPlayerIndex).toBe(1)
     act(opening, 1, 'day-laborer')
 
-    // Back at A, the Supply Person is used and the Guest is still to dispatch.
     expect(placementOptions(confirmNextPlayer(opening))).toEqual([ORDINARY, GUEST])
     const dispatched = dispatchGuest(opening, 'clay-pit')
     expect(space(dispatched, 'clay-pit').takenBy).toEqual([{ playerId: a, workerId: 'guest:1', guest: true }])
     expect(workersAvailable(dispatched.state, dispatched.state.players[0]!)).toBe(4)
 
-    // Resume the round with both people on the board.
     const snapshot = serializeSessionSnapshot(opening.state, opening)
     const session = new GameSession(rehydrateState(JSON.parse(JSON.stringify(snapshot))))
     sessions.push(session)
@@ -251,7 +225,6 @@ describe('Guest next to a revised Supply Person card', () => {
     expect(confirmNextPlayer(session).state.currentPlayerIndex).toBe(1)
     act(session, 1, 'fishing')
 
-    // Both extra people are placed: A has ordinary turns left for its four family members.
     for (const spaceId of ['reed-bank', 'western-quarry', 'grain-seeds', 'meeting-place']) {
       const turn = confirmNextPlayer(session)
       expect(turn.state.currentPlayerIndex).toBe(0)
@@ -261,7 +234,6 @@ describe('Guest next to a revised Supply Person card', () => {
 
     const placed = session.getState()
     const owner = placed.state.players[0]!
-    // The Person Placement Order counts the Supply Person and the Guest like the family members.
     expect(getRoundPersonPlacementDetails(owner)).toEqual([
       { spaceId: 'forest', workerId: '5' },
       { spaceId: 'clay-pit', workerId: 'guest:1' },
@@ -278,14 +250,11 @@ describe('Guest next to a revised Supply Person card', () => {
       { workerId: '3', placementOrdinal: 5 },
       { workerId: '4', placementOrdinal: 6 },
     ])
-    // Neither of them is a family member: four people eat and score.
     expect(familySize(owner)).toBe(4)
     expect(getFamilyTokenLimit(owner)).toBe(5)
     expect(session.withCtx(() => getHarvestRequirements(placed.state, owner))).toMatchObject({ round: HARVEST_ROUND, food: 8 })
     expect(farmersScore(placed)).toMatchObject({ quantity: 4, total: 12 })
 
-    // Return home: the Supply Person goes back to A's own supply and the family members go home.
-    // The Guest leaves for the general supply, which no fact reports.
     const feeding = confirmNextPlayer(session)
     expect(feeding.state.actionSpaces.flatMap(candidate => candidate.takenBy)).toEqual([])
     expect(phaseReturns(feeding, 'supply')).toEqual([`${a}:5`])
@@ -297,11 +266,9 @@ describe('Guest next to a revised Supply Person card', () => {
     expect(home.guests).toEqual([])
     expect(familySize(home)).toBe(4)
 
-    // The harvest asks A for four people's food.
     expect(feeding.state.roundPhase).toBe('feeding')
     expect(feeding.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, request: { kind: 'feed', remaining: 8 } })
 
-    // Next round the token in A's supply is Motivator's to offer again, and A has no Guest.
     let next = feeding
     for (const playerIndex of [0, 1]) {
       expect(next.interaction).toMatchObject({ stateId: 'wait', playerIndex, request: { kind: 'feed' } })
@@ -317,17 +284,14 @@ describe('Guest next to a revised Supply Person card', () => {
 
 describe('Guest recalled by a revised card', () => {
   it('is returned home from Grain Utilization by Tea Time, is not offered again that round and leaves at return home', () => {
-    // A round without a harvest, in which Grain Utilization and the improvement space are long revealed.
     const round = 6
     const session = setup(round, (state) => {
       const owner = state.players[0]!
       owner.minorHand = [TEA_TIME]
-      // One grain for the Guest to sow, one food to pay for Tea Time.
       Object.assign(owner.resources, { food: 1, grain: 1 })
     })
     const [a, b] = session.state.players.map(player => player.id)
 
-    // The Guest uses Grain Utilization and sows A's grain.
     exchange(session)
     const sowing = dispatchGuest(session, 'grain-utilization')
     expect(sowing.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, request: { kind: 'farm-select' } })
@@ -337,7 +301,6 @@ describe('Guest recalled by a revised card', () => {
     expect(confirmNextPlayer(session).state.currentPlayerIndex).toBe(1)
     act(session, 1, 'forest')
 
-    // A plays Tea Time, its only improvement. The Guest is A's person on Grain Utilization, so it returns home.
     expect(confirmNextPlayer(session).interaction.stateId).toBe('idle')
     const recalled = act(session, 0, 'major-improvement')
     expect(recalled.state.players[0]!.resources.food).toBe(0)
@@ -349,7 +312,6 @@ describe('Guest recalled by a revised card', () => {
     expect(confirmNextPlayer(session).state.currentPlayerIndex).toBe(1)
     act(session, 1, 'clay-pit')
 
-    // A Guest is dispatched once: back at A there is only its last family member to place.
     const back = confirmNextPlayer(session)
     expect(back.state.currentPlayerIndex).toBe(0)
     expect(back.interaction.stateId).toBe('idle')
@@ -361,7 +323,6 @@ describe('Guest recalled by a revised card', () => {
       { spaceId: 'reed-bank', workerId: '2' },
     ])
 
-    // The recalled Guest does not keep the work phase open. It leaves at return home, used and not void.
     const next = confirmNextPlayer(session)
     expect(next.state.round).toBe(round + 1)
     expect(next.state.players[0]!.guests).toEqual([])
@@ -393,12 +354,10 @@ describe('Guest next to a revised card that ends the work phase on the last acti
     sessions.push(session)
     const a = session.state.players[0]!.id
 
-    // A takes a Guest, then places the last family member on an accumulation space first.
     exchange(session)
     const placed = takeNormalWorkerTurn(session, 'forest')
     expect(placed.ok, placed.error).toBe(true)
     expect(workersAvailable(placed.state, placed.state.players[0]!)).toBe(0)
-    // The Guest is still to come, so Forest is not A's last action space: no bake, nothing consumed.
     expect(placed.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, request: { kind: 'confirm-next-player' } })
     expect(placed.state.players[0]!.resources.grain).toBe(1)
     expect(placed.state.players[0]!.guests).toEqual([{ id: 'guest:1', sourceCardId: ANIMAL_FARM, round: 6 }])
@@ -409,7 +368,6 @@ describe('Guest next to a revised card that ends the work phase on the last acti
     const guestTurn = confirmNextPlayer(session)
     expect(guestTurn.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0 })
 
-    // The Guest's Reed Bank is A's last action space: Steam Machine offers its Bake Bread now.
     const last = dispatchGuest(session, 'reed-bank')
     expect(space(last, 'reed-bank').takenBy).toEqual([{ playerId: a, workerId: 'guest:1', guest: true }])
     expect(last.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, sourceCard: STEAM_MACHINE })
@@ -431,12 +389,10 @@ describe('Guest next to a revised card that ends the work phase on the last acti
       owner.resources.grain = 1
     } })
     sessions.push(session)
-    // A pending Guest whose only space is Forest; loading it offers A the Guest or a family member.
     const state = session.state
     state.players[0]!.guests = [{ id: 'guest:1', sourceCardId: ANIMAL_FARM, round: 6, where: { kind: 'spaces', spaceIds: ['forest'] } }]
     expect(session.loadState(state).ok).toBe(true)
 
-    // Forest was the Guest's only space, so the Guest cannot follow and Forest is A's last action space.
     const placed = takeNormalWorkerTurn(session, 'forest')
     expect(placed.ok, placed.error).toBe(true)
     expect(workersAvailable(placed.state, placed.state.players[0]!)).toBe(0)
@@ -447,7 +403,6 @@ describe('Guest next to a revised card that ends the work phase on the last acti
   })
 })
 
-// #1896: revised cards that count the people left to place count a pending Guest that a legal space awaits.
 describe('Guest counted among the people left to place by revised cards', () => {
   const MARKET_MASTER = 'E131_MarketMaster'
   const SOUR_DOUGH = 'E062_SourDough'
@@ -470,7 +425,6 @@ describe('Guest counted among the people left to place by revised cards', () => 
     return session
   }
 
-  /** Hands `playerIndex` a pending Guest of this round, then reloads so rotation sees it. */
   function withGuest(session: GameSession, playerIndex: number, where?: typeof NOWHERE) {
     const state = session.state
     state.players[playerIndex]!.guests = [{ id: 'guest:1', sourceCardId: ANIMAL_FARM, round: state.round, ...(where ? { where } : {}) }]
@@ -512,7 +466,6 @@ describe('Guest counted among the people left to place by revised cards', () => 
       const accept = getChoiceOptions(offered).find(candidate => candidate.value !== '__skip__')
       let played = session.resolveChoice(0, accept!.value)
       expect(played.ok, played.error).toBe(true)
-      // Curator is the only occupation in hand, so the choice may resolve without a prompt.
       const curator = getChoiceOptions(played).find(candidate => candidate.value === CURATOR || candidate.value.endsWith(CURATOR))
       if (curator) played = session.resolveChoice(0, curator.value)
       expect(played.ok, played.error).toBe(true)
@@ -564,7 +517,6 @@ describe('Guest counted among the people left to place by revised cards', () => 
   })
 })
 
-// #1896: a revised card's "place another person" may send a pending Guest instead of a family member.
 describe('Guest sent as a revised card\'s extra person', () => {
   const RAVENOUS_HUNGER = 'C042_RavenousHunger'
   const CANAL_BOATMAN = 'D103_CanalBoatman'
@@ -582,7 +534,6 @@ describe('Guest sent as a revised card\'s extra person', () => {
       }
       setActiveWorkerCount(state.players[0]!, family)
       state.players[0]!.minorPlayed = [cardId]
-      // Round 14 has every round card revealed, Vegetable Seeds included.
       state.round = round
       for (const candidate of state.actionSpaces) candidate.roundAvailable = Math.min(candidate.roundAvailable, round)
       configure?.(state)
@@ -611,7 +562,6 @@ describe('Guest sent as a revised card\'s extra person', () => {
     const a = session.state.players[0]!.id
     const used = takeNormalWorkerTurn(session, 'vegetable-seeds')
     expect(used.ok, used.error).toBe(true)
-    // No family member is left, so the card's extra person is the Guest: no person prompt.
     const targets = accept(session, used, RAVENOUS_HUNGER)
     expect(targets.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, promptKey: 'ui.interactionPlaceFarmerExtra' })
     const values = getChoiceOptions(targets).map(option => option.value)
@@ -632,7 +582,6 @@ describe('Guest sent as a revised card\'s extra person', () => {
     const a = session.state.players[0]!.id
     const used = takeNormalWorkerTurn(session, 'vegetable-seeds')
     const people = accept(session, used, RAVENOUS_HUNGER)
-    // The card's own person choice: a family member or the Guest.
     expect(getChoiceOptions(people).map(option => [option.labelKey, option.labelParams?.guestId]))
       .toEqual([['actions.place-farmer.name', undefined], ['actions.activate-extra-turn.name', 'guest:1']])
     const guest = getChoiceOptions(people).find(option => option.labelParams?.guestId === 'guest:1')!

@@ -56,8 +56,6 @@ describe('meetsCardPrerequisites inline routing', () => {
 
   it('inline check overrides built-in declarative parser', () => {
     const reg = getActiveCardRegistry()!
-    // 'No Occupations' is recognized by the declarative parser → would return true
-    // for empty occupationPlayed; inline check returns false → inline wins.
     reg.loadImpl('X1_Test', { prerequisiteCheck: () => false })
     const card = { id: 'X1_Test', prerequisite: 'No Occupations' }
     expect(meetsCardPrerequisites(buildPlayer(), card, 1, buildState(1))).toBe(false)
@@ -99,7 +97,6 @@ describe("prereq 'see below' coexistence", () => {
   })
 
   it('D25 (no inline check) falls back to declarative parser → fail-open', () => {
-    // 'see below' has no built-in regex match → returns true (fail-open).
     expect(meetsCardPrerequisites(buildPlayer(), D025_WitchesDanceFloor, 1, buildState(1))).toBe(true)
   })
 

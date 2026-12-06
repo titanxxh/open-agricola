@@ -12,7 +12,6 @@ const ORIENTAL = 'A060_OrientalFireplace'
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 
-// Approved seam: fresh two-player Session, real purchase/return/undo, then public scores.
 const setup = (configure: (state: GameState) => void = () => {}) => {
   const session = createWorkSession({ seed: 4242, configure(state) {
     state.round = 5

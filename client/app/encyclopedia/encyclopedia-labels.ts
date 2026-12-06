@@ -43,7 +43,6 @@ const GROUP_LABEL_KEYS: Readonly<Record<EncyclopediaGroup, string>> = {
   classic: 'ui.encyclopedia.groups.classic',
 }
 
-/** Expansion names as printed; they are not translated. */
 const SCAN_GROUP_NAMES: Partial<Record<EncyclopediaGroup, string>> = {
   L: 'L-Deck',
   X: 'X-Deck',
@@ -53,7 +52,6 @@ const SCAN_GROUP_NAMES: Partial<Record<EncyclopediaGroup, string>> = {
   newdale: 'newdale',
 }
 
-/** Material that is never bought or scored on its own. */
 const UNSCORED_TYPES: ReadonlySet<EncyclopediaPublicType> = new Set([
   'moorSpecialAction', 'moorStart', 'season',
   'illustratedAction', 'globalEvent', 'offspring', 'guest', 'expansionRules',

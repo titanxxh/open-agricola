@@ -71,7 +71,6 @@ for (const width of [320, 375, 390]) {
 
 test('button-styled links stay undecorated across interaction states', async ({ page }) => {
   await mockPlatformApis(page)
-  // Account binding now uses POST buttons; login OAuth still uses styled links.
   await page.route('**/api/auth/me', route => route.fulfill({ status: 401, json: { ok: false } }))
   await page.goto('/?page=login')
   const links = page.locator('a.oauth-provider-link')
@@ -123,7 +122,6 @@ test('a pinned asset checkout answers for the asset site without any request lea
   const present = await page.request.get(asset('website-bg/summer-1.webp'))
   expect(present.status()).toBe(200)
   expect(present.headers()['content-type']).toBe('image/webp')
-  // The asset site answers 404 for an unknown path; the checkout must not fall back to the application HTML.
   expect((await page.request.get(asset('website-bg/absent.webp'))).status()).toBe(404)
   expect(remote).toEqual([])
 })

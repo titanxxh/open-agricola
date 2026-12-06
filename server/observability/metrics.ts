@@ -14,9 +14,8 @@ export const roundTag = observationRound
 export type Operation = 'queue' | 'preflight' | 'rule' | 'commit' | 'snapshot' | 'encode' | 'persist' | 'publication' | 'projection' | 'send' | 'json' | 'db_query' | 'db_pool_wait' | 'db_transaction' | 's3_get' | 's3_put' | 's3_delete'
 type CommandObservation = { command: string; requestId?: string; socket: WebSocket; start: number; round: string; outcome: string; responded: boolean }
 const commands = new AsyncLocalStorage<CommandObservation>()
-export const safe = (observe: () => void): void => { try { observe() } catch { /* Observability cannot change a game outcome. */ } }
+export const safe = (observe: () => void): void => { try { observe() } catch {} }
 
-/** Numeric aggregates only; protected payloads and arbitrary identity labels never enter this registry. */
 export class OperationsMetrics {
   readonly registry = new Registry()
   private initialized = false
@@ -51,7 +50,6 @@ export class OperationsMetrics {
   readonly clientEvents = new Counter({ name: 'agricola_client_events_total', help: 'Sampled browser timeout, reconnect and connection events.', labelNames: ['kind'], registers: [this.registry] })
 
   constructor() {
-    // Establish a sampleable baseline so increase() can see the first failure.
     for (const reason of ['deadlock', 'timeout', 'connection_limit', 'unavailable', 'query']) this.dbErrors.inc({ reason }, 0)
     for (const outcome of ['retry', 'final']) this.replayPackageFailures.inc({ outcome }, 0)
   }
@@ -132,7 +130,6 @@ const messageTag = (event: ServerEvent): string => event.type === 'stateUpdate' 
   : event.type === 'commandReceipt' ? 'receipt' : event.type === 'historyPage' ? 'history'
   : event.type === 'error' ? 'error' : 'event'
 
-/** Called at the actual send boundary, once per encoded recipient message. */
 export function sendObserved(ws: WebSocket, event: ServerEvent, capturedRound = commands.getStore()?.round ?? 'none', encodedMessage?: string): number {
   if (ws.readyState !== ws.OPEN) return 0
   const round = event.type === 'stateUpdate' ? roundTag(event.payload.state) : capturedRound
@@ -182,7 +179,6 @@ export function rejectObservedCommand(outcome: 'rule_rejected' | 'stale' | 'canc
   if (observation && ['ok', 'committed', 'unchanged'].includes(observation.outcome)) observation.outcome = outcome
 }
 
-/** Deferred persistence callbacks can run in another command's async context. */
 export function captureCommandOutcome(): (outcome: Parameters<typeof commandOutcome>[0]) => void {
   const observation = commands.getStore()
   return outcome => { if (observation) observation.outcome = outcome }

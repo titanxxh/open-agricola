@@ -12,14 +12,11 @@ const afterRenovateListener: CardListenerRegistration = {
   phases: ['after' as ActionHookPhase],
   actions: ['renovate-house'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    // Only triggers when renovating to stone
     if (context.player.houseType !== 'stone') return
     const rooms = context.player.rooms
     if (rooms <= 0) return
     if (context.player.resources.wood < 1) return
 
-    // XOR: pay 1..N wood; each placed wood is worth 1 bonus VP via
-    // computeBonusScore reading cardStates.counters.woodPlaced.
     const maxWood = Math.min(rooms, context.player.resources.wood)
     const children: ActionFlow[] = []
     for (let i = 1; i <= maxWood; i++) {

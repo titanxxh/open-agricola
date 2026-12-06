@@ -18,7 +18,6 @@ const SELECT = CARD_ID + '-return-field'
 
 const ONE_SPACE_PASTURE_CONTEXT = { trueAction: false, fencePolicy: ONE_SPACE_FREE_FENCE_POLICY }
 
-/** Empty fields whose return still leaves a legal single-space pasture to fence. */
 const returnableFields = (state: GameState, player: PlayerState) =>
   listReturnableEmptyFieldTiles(player).filter((tile) => canFenceOneNewSpace(state, previewWithoutFieldTile(player, tile)))
 
@@ -36,7 +35,6 @@ registerSelectionEffect(SELECT, ({ player, positions, eventSink, recordFarmOpera
 })
 
 const cardImpl = {
-  // Printed "1 empty Field", which must also leave a space to fence once returned (Admission).
   prerequisiteCheck: (player, state) => state !== undefined && returnableFields(state, player).length > 0,
   effect: {
     id: CARD_ID,

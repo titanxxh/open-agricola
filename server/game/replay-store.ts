@@ -93,11 +93,9 @@ export const parseCustomCards = (raw: string): CustomCardDef[] => {
 
 type ReplayReadOptions = {
   signal?: AbortSignal
-  /** Refuses games with a public package: their requests must not decode the archive. */
   withoutPackage?: boolean
 }
 
-/** The requester went away; nothing should be sent and no further work done. */
 export class ReplayReadAbortedError extends Error {
   constructor() {
     super('Replay read aborted')
@@ -221,7 +219,6 @@ export const projectReplayParticipantNames = (
   }
 }
 
-/** Why a Context has no ended, public Replay; null when it has one. */
 export const replayAccessError = (
   row: Pick<ReplayHeaderRow, 'lifecycle' | 'replay_status' | 'status'> | undefined,
 ): ReplayUnavailableError | null => {
@@ -473,8 +470,6 @@ export class ReplayStore {
     const steps: ReplayFrameStep[] = []
     try {
       for (const row of rows) {
-        // Each Frame is decoded synchronously; yielding between Frames lets
-        // lease heartbeats and other requests run and delivers aborts.
         if (steps.length > 0) await nextTurn()
         continueRead(signal)
         if (

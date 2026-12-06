@@ -107,7 +107,6 @@ describe('action-space use identity and Turn admission regressions (#1353–#135
       owner.workers[2] = { id: '3', isActive: true, isNewborn: false }
       owner.rooms = 3
       owner.roomTiles.push({ row: 0, col: 0 })
-      // Leave an opponent's third person available so observation stays in this work phase.
       const opponent = state.players[1]!
       opponent.workers[2] = { id: '3', isActive: true, isNewborn: false }
       opponent.rooms = 3
@@ -152,7 +151,6 @@ describe('action-space use identity and Turn admission regressions (#1353–#135
       owner.minorPlayed = [BANK]
       owner.cardStates[BANK] = { counters: { food: 12 } }
     })
-    // Establish a real ended Turn and return to P0's next rotation opportunity.
     settle(session, ok(session.takeAction(0, 'grain-seeds')))
     settle(session, ok(session.takeAction(1, 'forest')))
     assert.equal(session.state.currentPlayerIndex, 0)

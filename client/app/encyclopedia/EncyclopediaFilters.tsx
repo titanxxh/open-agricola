@@ -18,7 +18,6 @@ import { useModalDialog } from '../../hooks/useModalDialog'
 export type EncyclopediaFiltersProps = {
   store: EncyclopediaBrowseStore
   locale: Locale
-  /** The whole catalog, for building filter options. */
   items: readonly EncyclopediaItem[]
   resultCount: number
 }
@@ -41,7 +40,6 @@ const COST_RESOURCE_LABEL_KEYS: Record<EncyclopediaCostResource, string> = {
   stable: 'resources.stable',
 }
 
-/** Keeps selections in option order so equal choices always make equal filters. */
 const toggled = <T,>(order: readonly T[], selected: readonly T[], option: T): T[] =>
   order.filter(candidate => (candidate === option) !== selected.includes(candidate))
 
@@ -175,10 +173,6 @@ function FilterFields({ filters, options, locale, onChange }: FieldsProps) {
   )
 }
 
-/**
- * Uncontrolled so the browser keeps partial input such as `-` or `-0.` while the user types;
- * the field is rewritten only when the bound changes from elsewhere, e.g. clearing.
- */
 function PointsBound({ value, label, placeholder, onChange }: {
   value: number | null
   label: string
@@ -298,7 +292,6 @@ export function EncyclopediaFilterPanel({ store, locale, items }: EncyclopediaFi
   )
 }
 
-/** Focus targets after the last chip goes away, whichever of them the layout shows. */
 const CHIP_FOCUS_FALLBACKS = ['.encyclopedia-filter-entry', '.encyclopedia-filters--sidebar input']
 
 export function EncyclopediaActiveFilters({ store, locale }: EncyclopediaFiltersProps) {

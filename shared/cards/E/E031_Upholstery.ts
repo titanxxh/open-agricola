@@ -14,7 +14,6 @@ const listener: CardListenerRegistration = {
     const choice = context.choice ?? ''
     const builtId = choice.replace(/^major:/, '').replace(/^minor:/, '')
     if (!builtId || builtId === CARD_ID) return
-    // Cap: number of rooms in house
     const roomCount = context.player.roomTiles.length
     const storedReed = getStoredResource(context.player, CARD_ID, 'reed')
     if (roomCount <= 0 || storedReed >= roomCount) return

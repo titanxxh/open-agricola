@@ -35,7 +35,6 @@ const isDoableListener: CardListenerRegistration = {
     if (context.doable) return
     if (context.actionContext?.skipBeforeTriggers === true) return
     if (selectedRenovationTarget(context) !== 'stone') return
-    // With 2 clay + 1 reed from this card, stone renovation becomes possible
     return { doable: true }
   },
 }

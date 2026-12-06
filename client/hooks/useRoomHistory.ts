@@ -10,7 +10,6 @@ const rewound = (previous: HistoryWindow | undefined, current: HistoryWindow | u
 const pageFromSnapshot = (state: ClientGameState | null, window: HistoryWindow | undefined): RoomHistoryPage | null =>
   state && window ? { log: state.log, events: state.events, publicEventArchive: state.publicEventArchive, window } : null
 
-/** Retain only complete groups that just left the live window, not overlapping snapshots. */
 const droppedPage = (previous: RoomHistoryPage | null, current: HistoryWindow | undefined): RoomHistoryPage | null => {
   if (!previous || !current) return null
   const visible = new Set(current.operationGroupIds)
@@ -52,7 +51,6 @@ const insertOlderPage = (pages: RoomHistoryPage[], page: RoomHistoryPage, before
   return [...pages.slice(0, after), page, ...pages.slice(after)]
 }
 
-/** Append-only paths retain loaded pages; a fork or viewer switch invalidates them immediately. */
 export const useRoomHistory = (transport: GameTransport, state: ClientGameState | null, window: HistoryWindow | undefined) => {
   const branch = window?.branchId ?? ''
   const live = pageFromSnapshot(state, window)
@@ -80,8 +78,6 @@ export const useRoomHistory = (transport: GameTransport, state: ClientGameState 
       setCache({ ...cache, live, refresh, refreshRequested: false, gap: null, pages: refresh ? pages : [] })
     } else {
       const dropped = cache.reading ? droppedPage(cache.live, window) : null
-      // Reconnect can skip more than one window. Retain the reading range but
-      // expose a gap cursor until paging reaches that original range again.
       const gap = cache.reading && cache.live && window?.nextCursor &&
         !cache.live.window.operationGroupIds.some(id => window.operationGroupIds.includes(id))
         ? { cursor: window.nextCursor, until: cache.gap?.until ?? new Set(cache.live.window.operationGroupIds) } : cache.gap
@@ -116,8 +112,6 @@ export const useRoomHistory = (transport: GameTransport, state: ClientGameState 
           return done ? { ...current, pages, refresh: null, gap: null, resetNotice: false }
             : { ...current, refresh: { ...current.refresh, pages, cursor: page.window.nextCursor! } }
         }
-        // A reconnect may have no overlapping live record to compare. The gap
-        // page provides the first common prefix anchor with the loaded range.
         if (current.pages.some(older => projectionChanged(older.window, page.window))) {
           return { ...current, refresh: refreshRange(current, current.live?.window), gap: null }
         }
@@ -149,7 +143,6 @@ export const useRoomHistory = (transport: GameTransport, state: ClientGameState 
   }, [branch, nextCursor, transport])
   useEffect(() => {
     if (!cache.refresh || loading || error) return
-    // Dispatch remote work after commit; a newer render can cancel it first.
     let canceled = false
     const scope = scopeRef.current
     queueMicrotask(() => { if (!canceled && scopeRef.current === scope) void loadOlder() })

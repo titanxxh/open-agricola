@@ -30,7 +30,6 @@ const cardImpl = {
       cardCostCandidateMandatory: true,
       deriveCardCostCandidate: ({ cardId }, candidate) => {
         const card = cardId && getCardDefinitionById(cardId)
-        // The printed rule defines an Oven by its baking symbol and printed name.
         if (!card || !card.isBaking || !card.name.includes('Oven')) return null
         return buildingResources.flatMap(resource => {
           if (!candidate.resources[resource]) return []

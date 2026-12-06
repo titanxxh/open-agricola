@@ -5,7 +5,6 @@ import type { CardImpl } from '../registry'
 const CARD_ID = 'B002_MiniPasture'
 
 const cardImpl = {
-  // The mandatory fence on play needs a space to fence, checked before the card is offered (Admission).
   prerequisiteCheck: (player, state) => state !== undefined && canFenceOneNewSpace(state, player),
   effect: {
     id: CARD_ID,

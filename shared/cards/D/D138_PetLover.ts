@@ -11,16 +11,6 @@ const ANIMAL_MARKET_SPACES: Record<string, 'sheep' | 'boar' | 'cattle'> = {
   'cattle-market': 'cattle',
 }
 
-/**
- * D138 Pet Lover — Each time you use an accumulation space providing exactly 1 animal,
- * you can leave it on the space and get one from the general supply instead,
- * as well as 3 <FOOD> and 1 <GRAIN>.
- *
- * Rule: onPlayerComputePlaceFarmerFlow wraps the entire collect flow in an XOR
- * (normal collect vs PetLover bonus). We achieve the same shape with a
- * computeReplace listener on the 'collect' action: returning `decline: true`
- * with an alternativeFlow makes the engine build XOR(alternative, original-with-sentinel).
- */
 const computeReplaceListener: CardListenerRegistration = {
   id: 'D138-pet-lover-replace-collect',
   cardIds: [CARD_ID],

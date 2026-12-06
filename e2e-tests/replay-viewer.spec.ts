@@ -170,7 +170,6 @@ test('a replay that is still prepared opens by itself @webkit', async ({ page, r
   const [preparing, ready] = [await createReplay(request, 'preparing'), await createReplay(request)]
   const manifestPath = (roomId: string) => `/api/v1/replays/${roomId}/package/manifest`
   let finished = false
-  // The server's real answers for an unfinished job, then for a finished one.
   await page.route(`**${manifestPath(ready.roomId)}`, async (route) => {
     if (finished) return route.fallback()
     const response = await route.fetch({ url: `${backend}${manifestPath(preparing.roomId)}` })
@@ -220,7 +219,6 @@ test('playback, the timeline and links skip a damaged step @webkit', async ({ pa
 })
 
 test('playback reads the next segment early and fast scrubbing stays quiet @webkit', async ({ page, request }) => {
-  // Its damaged step separates two segments.
   const { roomId } = await createReplay(request, 'damaged')
   const paths = replayRequests(page)
   const segments = () => paths.flatMap((path) => /^\/package\/segments\/(\d+)\//.exec(path)?.[1] ?? [])
@@ -230,7 +228,6 @@ test('playback reads the next segment early and fast scrubbing stays quiet @webk
   await expect(replay.locator('[data-hand-anchor="p1"]')).toBeVisible()
   expect(segments()).toEqual(['0'])
 
-  // The segment is asked for while the first step is still shown.
   const askedAtStep = page.waitForRequest((asked) => asked.url().includes('/package/segments/1/'))
     .then(() => new URL(page.url()).searchParams.get('step'))
   await replay.locator('.replay-play').click()
@@ -251,14 +248,11 @@ test('playback reads the next segment early and fast scrubbing stays quiet @webk
   })
   await expect(position).toHaveText('0 / 2')
   await expect(replay.locator('[data-hand-anchor="p1"]')).toBeVisible()
-  // At most one more request, for the step where the slider stopped.
   expect(segments().length).toBeLessThanOrEqual(3)
 })
 
 test('a game without a package keeps the v1 interface and its locked viewer @webkit', async ({ page, request }) => {
   const { roomId, firstStepHash } = await createReplay(request, 'v1')
-  // Stands in for a Viewer Build from before packages, which reads v1 manifests and segments.
-  // Only its script is replaced, so the browser still loads the page itself from the server.
   await page.route('**/replay-viewers/*/assets/*.js', (route) => route.fulfill({
     contentType: 'text/javascript',
     headers: { 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin' },
