@@ -139,15 +139,13 @@ describe('project metadata and anonymous pinned source reads', () => {
     expect(fetchReference).toHaveBeenCalledTimes(3)
   })
 
-  it('allows the architecture index, English module documents, the authoring guide and ADRs, not Chinese mirrors', () => {
-    expect(allowedReferencePath('docs/ARCHITECTURE.md')).toBe(true)
-    expect(allowedReferencePath('docs/CARD_AUTHORING.md')).toBe(true)
-    expect(allowedReferencePath('docs/architecture/hooks.md')).toBe(true)
-    expect(allowedReferencePath('docs/architecture/hooks_zh.md')).toBe(false)
-    expect(allowedReferencePath('docs/architecture/nested/hooks.md')).toBe(false)
-    expect(allowedReferencePath('docs/adr/0033-card-listener-timing-follows-project-semantics.md')).toBe(true)
-    expect(allowedReferencePath('docs/adr/README.md')).toBe(false)
-    expect(allowedReferencePath('docs/adr/0033-Card_Timing.md')).toBe(false)
+  it('allows only the English card docs, not architecture, ADR, status or Chinese files', () => {
+    for (const allowed of ['docs/CARD_AUTHORING.md', 'docs/CUSTOM_CARD_SANDBOX.md', 'docs/CARD_TEST_TEMPLATE.md']) {
+      expect(allowedReferencePath(allowed), allowed).toBe(true)
+    }
+    for (const denied of ['docs/CARD_AUTHORING_zh.md', 'docs/CUSTOM_CARD_SANDBOX_zh.md', 'docs/CARD_TEST_TEMPLATE_zh.md', 'docs/ARCHITECTURE.md', 'docs/architecture/hooks.md', 'docs/adr/0033-card-listener-timing-follows-project-semantics.md', 'docs/card_implementation_status.md']) {
+      expect(allowedReferencePath(denied), denied).toBe(false)
+    }
   })
 
   it('rejects traversal, arbitrary URLs and incomplete arguments without network requests', async () => {

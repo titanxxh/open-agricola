@@ -4,7 +4,7 @@
 
 > 本文件是中文翻译镜像；[CARD_AUTHORING.md](CARD_AUTHORING.md) 是唯一权威版本。
 
-用本指南实现一张卡：遵守 Card contract，把卡面文字对应到现有机制，照最接近的范例卡写，再照那张卡的 Session 测试写测试。仓库里的 agent 和工坊模型都读它。每一节都给出范例卡和测试；准确的字段名以它们为准。机制本身由[架构索引](ARCHITECTURE_zh.md)及其 module 文档解释，本指南只负责从卡面文字指向它们。
+用本指南实现一张卡：遵守 Card contract，把卡面文字对应到现有机制，照最接近的范例卡写，再照那张卡的 Session 测试写测试。每一节都给出范例卡和测试；准确的字段名以它们为准。机制本身由[架构索引](ARCHITECTURE_zh.md)及其 module 文档解释，本指南只负责从卡面文字指向它们。
 
 ## Card contract
 

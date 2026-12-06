@@ -77,7 +77,7 @@ Tests: `scripts/__tests__/routine-verification-plan.test.ts`, `scripts/__tests__
 | Scan completeness | direct session log, effect-file list, no-DSL, test-project coverage, Card Source and field-boundary checks | Missing or unparseable roots fail |
 | Trailing listener snapshots | `pnpm run check:card-impl-boundaries` | Direct `improvements` / `minorPlayed` / `occupationPlayed` length reads fail in `immediatelyAfter` and `after`; membership checks stay valid; resolved handler bodies only |
 | Listener state purity | Runtime guard in every listener-dispatching Vitest project, plus `check:card-impl-boundaries` | Proves executed branches only |
-| Documentation budgets | `scripts/__tests__/docs-budget.test.ts` | Every Workshop-readable doc under `REFERENCE_LIMITS.fileBytes`; architecture index ≤ 16 KiB, each module document ≤ 32 KiB, no card IDs |
+| Documentation budgets | `scripts/__tests__/docs-budget.test.ts` | The Workshop reads only the three English card docs (`CARD_AUTHORING`, `CUSTOM_CARD_SANDBOX`, `CARD_TEST_TEMPLATE`), each under `REFERENCE_LIMITS.fileBytes`; architecture index ≤ 16 KiB, each module document ≤ 32 KiB, no card IDs |
 | Generated catalog matches Card Sources | `pnpm run check:generated-cards-sync` | Structural equality |
 | `GameSession` owns the command seam | `CONTEXT.md`, ADR 0014, review and layering errors | Ownership, not a whole-program mutation proof |
 | Canonical architecture wiring | `pnpm run check:architecture`, `scripts/ci/verification-tasks.ts`, `scripts/__tests__/ci-card-impl-boundaries.test.ts` | Scoped CI selects canonical tasks and always evaluates `verify`; quality retains the production scanners; contract counterexamples belong to their Vitest groups; required checks follow `docs/operations/ci-checks.md` |
