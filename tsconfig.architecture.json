@@ -16,6 +16,7 @@
     "shared/cards/__tests__/card-source.test.ts",
     "shared/contract/__tests__/prompt-keys.test.ts",
     "scripts/__tests__/check-dependencies.test.ts",
+    "scripts/__tests__/delete-comments.test.ts",
     "scripts/__tests__/check-browser-boundaries.test.ts",
     "scripts/__tests__/check-card-impl-boundaries.test.ts",
     "scripts/__tests__/check-direct-session-log.test.ts",

@@ -98,6 +98,7 @@ export const TOOLING_INCLUDE = [
   'scripts/__tests__/verify-parallel.test.ts',
   'scripts/__tests__/vitest-results.test.ts',
   // Local development and test helpers.
+  'scripts/__tests__/delete-comments.test.ts',
   'scripts/__tests__/invalid-databases.test.ts',
   'scripts/__tests__/local-services.test.ts',
   'scripts/__tests__/restart-local-*.test.ts',
