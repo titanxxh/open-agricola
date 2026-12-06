@@ -62,7 +62,7 @@ Session fixtures distinguish real startup from prepared work scenarios; see [the
 - Backend `GameSession` in `server/game/authoritative-session.ts` is the sole writer of `GameState`.
 - Keep card behavior inside the card file whenever possible. Do not add per-card `if-else` branches to core files, create a centralized card-effect registry, or hard-code card rules in the frontend.
 
-See [AGENTS.md](AGENTS.md) for the complete card workflow, implementation rules, and documentation synchronization requirements. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for architecture details. Before changing a card, read [docs/CARD_TEST_TEMPLATE.md](docs/CARD_TEST_TEMPLATE.md) and provide the required test description.
+Card rules live in the Card contract at the top of [docs/CARD_AUTHORING.md](docs/CARD_AUTHORING.md), and `pnpm run check:architecture` enforces the mechanical ones. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for architecture details. Before changing a card, read [docs/CARD_TEST_TEMPLATE.md](docs/CARD_TEST_TEMPLATE.md) and provide the required test description.
 
 ## Commits and Pull Requests
 

@@ -122,7 +122,7 @@ The backend uses Node.js, WebSocket, PostgreSQL (`pg`), and private S3-compatibl
 
 ## Contributing
 
-PRs are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, testing, commit, and PR conventions. See [AGENTS.md](AGENTS.md) for AI collaboration constraints, including card implementation rules, documentation synchronization requirements, and testing boundaries. Report security vulnerabilities privately according to [SECURITY.md](SECURITY.md).
+PRs are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, testing, commit, and PR conventions. AI agents start from [AGENTS.md](AGENTS.md). Report security vulnerabilities privately according to [SECURITY.md](SECURITY.md).
 
 ## Support the Project
 

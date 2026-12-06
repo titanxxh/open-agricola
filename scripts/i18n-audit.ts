@@ -64,6 +64,12 @@ export function computeAuditResult(
   return { missing, dynamic: [] }
 }
 
+// Language text lives in its own repository; this repository only pins a built pack.
+export const I18N_SOURCE_HINT = [
+  '\nAdd the keys to locales/en.json and locales/zh.json in titanxxh/open-agricola-i18n (follow its README),',
+  'merge there first, then point i18n.ref at that commit and run `pnpm run build:i18n` here.',
+].join('\n')
+
 async function main() {
   await prepareLanguagePacks(REPO_ROOT)
   const args = process.argv.slice(2)
@@ -110,6 +116,7 @@ async function main() {
       console.log(`  ${m.key}  [${m.locales.join(', ')}]  (${m.referencedAt[0]})`)
     }
     if (result.missing.length > 50) console.log(`  ... and ${result.missing.length - 50} more`)
+    console.log(I18N_SOURCE_HINT)
   }
 
   if (result.missing.length > 0 && !noFail) process.exit(1)
