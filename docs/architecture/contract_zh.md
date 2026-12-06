@@ -55,9 +55,9 @@
 **事件与日志。**
 
 - `events` 是公开的结构化规则事件流。后端规则写 `GameEvent`；mapper 派生文本日志、通知、高亮、动画、审计与 Replay。`log` 是缓存，不是规则来源，只有具名缓存边界写入（`appendImmediateEvents()`、`GameCore.flushEngineLog()`），由 `pnpm run check:direct-session-log` 强制。
-- 每个公开 `GameEvent['type']` 都登记在 `shared/events/event-mapping-policy.ts`，按消费者标记为已映射、条件映射或刻意静默。新增事件类型时同时补 policy、mapper fixture 和文档。`eventsToLogEntries()` 不写通用兜底行。
+- `shared/events/event-mapping-policy.ts` 按消费方登记公开事件的映射、条件映射或静默策略。新增类型须补策略、映射夹具及文档。`eventsToLogEntries()` 只输出已映射的行。
 - 结算事件以类型明确的 `SeasonalAdjustment` 单独记录季节事实，不写卡牌统计。`action.accumulated.resources` 保留净增量；受影响的事件另保留 `normalResources` 与实际、有符号的季节差值，包括最终为零的结算。原事件只生成一条含说明的日志；notification 和资源动画仍只使用净资源。见 [ADR 0034](../adr/0034-seasonal-adjustments-belong-to-settlement-events.md)。
-- `buildLogPresentationPlan()` 是 Action Log 关系的唯一来源（`rows`、`consumedEvents`、`suppressedEvents`）；客户端不从名字、数量或卡牌 ID 推断关系。喂食转换行消费对应的兑换事实。围栏建造通过共用 `paymentId` 消费其实际付款，把建造数、付款及季节调整保留在同一行；不从相邻事实猜补缺失付款。
+- `buildLogPresentationPlan()` 生成 `rows`、`consumedEvents` 和 `suppressedEvents`，客户端直接读取这些关系。喂食行消费相应兑换事件。围栏行用 `paymentId` 关联实际支付，显示建造数量、支付和季节调整。
 - `EventStore` 为每个新事件分配不透明的 `occurrenceId`，在快照、rebase、取消和投影中保持不变。派生日志行携带 `LogEntry.sourceEvent = { occurrenceId, rowIndex }`；缓存匹配使用它加日志 key，没有这些字段的旧记录保留按参数计数匹配。
 - 购卡把 `PaymentInfo.publicPayment` 带入 `card.played.payment`，其 `paymentId` 与对应的 `resource.paid` 事件共享；免费打出携带显式空收据。
 - 季节赠送在原有 `resource.moved` 或 `farm.stableBuilt` 结果及派生的 `ActionDetailParts` 上携带 `seasonalGrant: { season }`。实际数量取自所属事实；展示不从当前季节反推来源，也不把季节当成卡牌。
@@ -72,7 +72,7 @@
 
 **持久化形状。** `SerializedGameState` 是公开的网络与 Replay 表示，其 `engineStack` 永远为空。`PersistedSessionSnapshot` 保存权威 `state`、公开 `frame` 和服务端私有的 `sessionCursor`（引擎恢复数据、历史、暂定续行 metadata），后者从不发给任何视角。同步版本和连接不属于 `GameState`。
 
-**Played Card Chronology。** 快照玩家通过 `playedCardChronology` 按展示顺序提供带类型的卡牌 key。序列化在应用 History Window 之前，从完整有效的 `card.played` 和 `card.swappedWithBoard` 历史提取当前在场牌最近一次入场。是否在场以当前已打出区为准；牌上状态变化与能力触发不改变顺序。实时各视角和 Replay Board 读取同一投影。权威 rehydration 移除该字段，撤销与恢复后从有效历史重新生成。开发或测试预置且没有入场事件的牌保留在未定时前缀中，该前缀不能证明时间顺序。父母卡保持独立区域。测试：`server/__tests__/played-card-chronology-session.test.ts`、`e2e-tests/played-card-chronology.spec.ts`。
+**已打出卡牌的顺序。** `playedCardChronology` 列出当前已打出卡牌的带类型前缀键。序列化先按每张卡最近一次有效的 `card.played` 或 `card.swappedWithBoard` 排序，再应用 History Window。其他效果保留顺序。实时界面和回放共用此投影，权威状态恢复时丢弃，撤回或恢复后按历史重算。无事件的准备卡排在最前，顺序不代表时间。父母卡单列。测试见 `played-card-chronology-session.test.ts` 和 `played-card-chronology.spec.ts`。
 
 测试：`shared/events/__tests__/{event-mapping-policy,log-mapper}.test.ts`、`shared/session/__tests__/{serialization-filter,serialization-visible-seats,serialization-archive-projection}.test.ts`。
 

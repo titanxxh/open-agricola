@@ -2,7 +2,7 @@
 
 [English](contract.md) | [中文](contract_zh.md)
 
-This module centralizes the shapes shared by the frontend, backend and sandbox, and contains no rule code. The main frontend bundle may read only `shared/contract/`, `shared/i18n/`, `shared/domain/` and the manifest-backed `client/services/card-meta`.
+The frontend, backend and sandbox share these rule-free types. The main frontend bundle may read `shared/{contract,i18n,domain}/` and manifest-backed `client/services/card-meta`.
 
 ## Key Files
 
@@ -53,9 +53,9 @@ Selected fields:
 **Events and logs.**
 
 - `events` is the public structured rule-event stream. Backend rules write `GameEvent`s; mappers derive the text log, notifications, highlights, animations, audit and Replay. `log` is a cache and never a rule source. Only named cache boundaries write it (`appendImmediateEvents()`, `GameCore.flushEngineLog()`); `pnpm run check:direct-session-log` enforces this.
-- Every public `GameEvent['type']` appears in `shared/events/event-mapping-policy.ts`, marked mapped, conditionally mapped or intentionally silent per consumer. Adding an event type adds its policy entry, mapper fixtures and documentation. `eventsToLogEntries()` writes no generic fallback rows.
+- `shared/events/event-mapping-policy.ts` classifies each public event per consumer as mapped, conditional or silent. New types require policy, mapper fixtures and docs. `eventsToLogEntries()` emits only mapped rows.
 - Settlement events carry typed `SeasonalAdjustment` facts separately from card statistics. `action.accumulated.resources` remains the net addition; affected events also retain `normalResources` and actual signed seasonal differences, including zero-result settlements. The original event derives one explained log; notifications and resource animations still use the net resources. See [ADR 0034](../adr/0034-seasonal-adjustments-belong-to-settlement-events.md).
-- `buildLogPresentationPlan()` is the single source of Action Log relationships (`rows`, `consumedEvents`, `suppressedEvents`); the client never infers relationships from names, counts or card IDs. Feeding conversion rows consume the corresponding exchange facts. A fence construction consumes its actual payment by the shared `paymentId`, retaining construction counts, payment and seasonal adjustment in one row. Missing payments are never inferred from adjacent facts.
+- `buildLogPresentationPlan()` owns `rows`, `consumedEvents` and `suppressedEvents`. Clients read these relationships directly. Feeding rows consume their exchanges. Fence rows join actual payment by `paymentId` and show construction counts, payment and seasonal adjustments.
 - `EventStore` gives each new event an opaque `occurrenceId`, kept through snapshots, rebasing, cancellation and projection. Derived log rows carry `LogEntry.sourceEvent = { occurrenceId, rowIndex }`; cache matching uses it plus the log key, and older records without these fields keep parameter-count matching.
 - Card purchases carry `PaymentInfo.publicPayment` into `card.played.payment` with a `paymentId` shared by the exact `resource.paid` event; a free play carries an explicit empty receipt.
 - Seasonal grants carry `seasonalGrant: { season }` on the existing `resource.moved` or `farm.stableBuilt` result and its derived `ActionDetailParts`. The owning fact supplies the actual quantity; presentation never infers the source from the current season or treats it as a card.
@@ -70,7 +70,7 @@ Selected fields:
 
 **Persistence shapes.** `SerializedGameState` is the public network and Replay representation; its `engineStack` is always empty. `PersistedSessionSnapshot` stores authoritative `state`, public `frame` and a server-private `sessionCursor` (engine restoration data, history, provisional continuation metadata) that never reaches a viewer. Synchronization versions and connections are not part of `GameState`.
 
-**Played Card Chronology.** Snapshot players expose `playedCardChronology` as type-prefixed card keys in display order. Serialization derives each currently played card's latest entry from complete effective `card.played` and `card.swappedWithBoard` history before applying the History Window. Current played zones determine presence; state changes and ability triggers retain position. Live viewers and the Replay Board use this same projection. It is stripped during authoritative rehydration, and undo/recovery derive it again from restored effective history. Dev/setup cards with no entry event remain visible as an undated prefix; that prefix supplies no temporal evidence. Parent Cards remain separate. Tests: `server/__tests__/played-card-chronology-session.test.ts`, `e2e-tests/played-card-chronology.spec.ts`.
+**Played Card Chronology.** `playedCardChronology` lists type-prefixed keys for currently played cards. Before applying the History Window, serialization orders them by their latest effective `card.played` or `card.swappedWithBoard` event. Other effects preserve order. Live and Replay use this projection. Rehydration drops it and undo/recovery recompute it. Setup cards without events form an undated prefix. Parent Cards stay separate. Tests: `played-card-chronology-session.test.ts`, `played-card-chronology.spec.ts`.
 
 Tests: `shared/events/__tests__/{event-mapping-policy,log-mapper}.test.ts`, `shared/session/__tests__/{serialization-filter,serialization-visible-seats,serialization-archive-projection}.test.ts`.
 
