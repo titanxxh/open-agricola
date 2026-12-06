@@ -23,7 +23,7 @@ export type CardImplBoundaryViolation = {
   line?: number
   cardId: string
   referencedCardId?: string
-  kind?: 'cross-card-reference' | 'trailing-live-played-count' | 'direct-field-storage' | 'manual-farmyard-usage' | 'listener-state-mutation' | 'farm-layout-write' | 'listener-subscription-contract'
+  kind?: 'cross-card-reference' | 'trailing-live-played-count' | 'direct-field-storage' | 'manual-farmyard-usage' | 'feeding-food-gate' | 'listener-state-mutation' | 'farm-layout-write' | 'listener-subscription-contract'
   message?: string
   listenerId?: string
   phases?: unknown
@@ -116,6 +116,81 @@ function manualFarmyardUsageFindings(source: ts.SourceFile, cardId: string): Car
       message: 'manual farmyard occupancy union bypasses terrain, blocked spaces and extensions; use getUsedFarmyardTileKeys / countUnusedFarmyardSpaces / hasNoUnusedFarmyardSpaces',
     })
   })
+  return findings
+}
+
+const COMPARISON_OPERATORS = new Set([
+  ts.SyntaxKind.LessThanToken, ts.SyntaxKind.LessThanEqualsToken,
+  ts.SyntaxKind.GreaterThanToken, ts.SyntaxKind.GreaterThanEqualsToken,
+  ts.SyntaxKind.EqualsEqualsToken, ts.SyntaxKind.EqualsEqualsEqualsToken,
+  ts.SyntaxKind.ExclamationEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken,
+])
+
+const isResourcesFood = (node: ts.Expression): boolean => {
+  let expression = unwrapExpression(node)
+  while (ts.isBinaryExpression(expression)
+    && [ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.BarBarToken].includes(expression.operatorToken.kind)) {
+    expression = unwrapExpression(expression.left)
+  }
+  const name = ts.isPropertyAccessExpression(expression) ? expression.name.text
+    : ts.isElementAccessExpression(expression) && ts.isStringLiteralLike(expression.argumentExpression) ? expression.argumentExpression.text
+      : null
+  if (name !== 'food') return false
+  const owner = unwrapExpression((expression as ts.PropertyAccessExpression | ts.ElementAccessExpression).expression)
+  return ts.isPropertyAccessExpression(owner) && owner.name.text === 'resources'
+}
+
+// A Feeding-phase fee can be funded by cooking or by converting crops, so the food on hand is not
+// whether the player can pay. feedingFeeFlow owns that decision.
+function feedingFoodGateFindings(source: ts.SourceFile, cardId: string): CardImplBoundaryViolation[] {
+  const findings: CardImplBoundaryViolation[] = []
+  const inspect = (node: ts.Node): void => {
+    if (ts.isBinaryExpression(node) && COMPARISON_OPERATORS.has(node.operatorToken.kind)
+      && (isResourcesFood(node.left) || isResourcesFood(node.right))) {
+      findings.push({
+        file: source.fileName,
+        line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1,
+        cardId,
+        kind: 'feeding-food-gate',
+        message: 'onHarvestFeedingPhase compares food on hand, which ignores cooking and crop conversion; build the fee with feedingFeeFlow from shared/cards/helpers/feeding-fee.ts',
+      })
+    }
+    ts.forEachChild(node, inspect)
+  }
+  // Module-level helpers the hook names are inspected too, one hop deep.
+  const moduleDeclarations = new Map<string, ts.Node>()
+  for (const statement of source.statements) {
+    if (ts.isFunctionDeclaration(statement) && statement.name) moduleDeclarations.set(statement.name.text, statement)
+    if (ts.isVariableStatement(statement)) {
+      for (const declaration of statement.declarationList.declarations) {
+        if (ts.isIdentifier(declaration.name)) moduleDeclarations.set(declaration.name.text, declaration)
+      }
+    }
+  }
+  const inspected = new Set<ts.Node>()
+  const inspectWithHelpers = (hook: ts.Node): void => {
+    const targets = [hook]
+    const collect = (node: ts.Node): void => {
+      const helper = ts.isIdentifier(node) ? moduleDeclarations.get(node.text) : undefined
+      if (helper && !(helper.pos <= hook.pos && hook.end <= helper.end)) targets.push(helper)
+      ts.forEachChild(node, collect)
+    }
+    collect(hook)
+    for (const target of targets) {
+      if (inspected.has(target)) continue
+      inspected.add(target)
+      inspect(target)
+    }
+  }
+  const visit = (node: ts.Node): void => {
+    if ((ts.isPropertyAssignment(node) || ts.isMethodDeclaration(node))
+      && propertyNameText(node.name) === 'onHarvestFeedingPhase') {
+      inspectWithHelpers(node)
+      return
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(source)
   return findings
 }
 
@@ -423,6 +498,7 @@ export function checkCardImplBoundaries(
     const sourceFile = parseSource(file)
     const cardId = cardIdFromFile(file)
     violations.push(...manualFarmyardUsageFindings(sourceFile, cardId))
+    violations.push(...feedingFoodGateFindings(sourceFile, cardId))
     const aliases = collectConstCardAliases(sourceFile, cardId)
     const reaches = collectReachCardIds(sourceFile, aliases)
 
