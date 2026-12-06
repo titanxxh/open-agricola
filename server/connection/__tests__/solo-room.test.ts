@@ -95,7 +95,6 @@ describe('formal solo creation', () => {
     const { ctx, deps } = createActor()
     await dispatch(ctx, { type: 'createRoom', maxPlayers: 1 })
     const room = ctx.currentRoom!
-    // A terminal authoritative fixture exercises archiving, not the fourteen-round rules acceptance.
     const final = room.session.loadState({ ...room.session.state, round: 14, gameOver: true })
     expect((await deps.committer.commit(room, final, { commandType: 'test-completion', intentJson: '{}' }, 0)).kind).toBe('committed')
     expect(await deps.persistence.load(room.id)).toBeNull()

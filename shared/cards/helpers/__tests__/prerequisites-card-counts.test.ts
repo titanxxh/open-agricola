@@ -135,7 +135,6 @@ describe('prerequisites: extraOccupationsFromCards counts toward occupations', (
 
 describe('C70 Lettuce Patch as providesField', () => {
   it('C70 counts as a field for "2 Fields" prerequisite', () => {
-    // Ensure card is registered
     expect(C070_LettucePatch.providesField).toBe(true)
 
     const player = makePlayer({

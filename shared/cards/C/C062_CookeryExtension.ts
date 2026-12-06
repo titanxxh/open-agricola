@@ -8,7 +8,6 @@ import { getPlayerCookeryCards } from '../helpers/cookery'
 const CARD_ID = 'C062_CookeryExtension'
 const VALID_FROM_RESOURCES: readonly string[] = ['vegetable', 'sheep', 'boar', 'cattle']
 
-/** Cookeries used in one harvest, keyed by its round so each harvest starts empty. */
 const usedCookeryKey = (round: number) => `usedCookeryIds:${round}`
 
 const computeExchangesListener: CardListenerRegistration = {

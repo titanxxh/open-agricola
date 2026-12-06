@@ -5,11 +5,6 @@ import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'A080_StoneTongs'
-/**
- * A80 Stone Tongs — Each time you use a stone accumulation space
- * (eastern-quarry or western-quarry), you get 1 additional stone.
- *
- */
 const STONE_SPACES = ['eastern-quarry', 'western-quarry']
 
 const listener: CardListenerRegistration = {

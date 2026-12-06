@@ -1,4 +1,3 @@
-// Helpers of ae-negative-04-animals-session.test.ts from the negative audit snapshot fafd4f51b.
 import assert from 'node:assert/strict'
 import type { GameState } from '../../../../shared/contract/types'
 import type { GameSession, SessionResponse } from '../../../game/authoritative-session'
@@ -7,7 +6,6 @@ import { createWorkSession } from '../session-fixtures'
 import { confirmNext } from '../negative-rule-audit'
 
 export const L = 'B024_Lasso', A = 'B084_AcornsBasket', D = 'C151_SowingDirector';
-// Rule-specific design and unresolved clauses are recorded in 04-animals.json.
 export function setup(card: string, configure: (s: GameState) => void = () => { }, played = true, round = card === L ? 14 : 1) {
     return createWorkSession({ seed: 8424, options: { playerCount: card === D ? 4 : 2 }, configure: state => {
             state.round = round;

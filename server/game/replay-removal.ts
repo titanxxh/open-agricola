@@ -121,8 +121,6 @@ const readLedger = async (resources: ResourceStore): Promise<ReplayRemovalLedger
 
 const appendLedger = async (resources: ResourceStore, batch: ReplayRemovalLedgerBatch): Promise<void> => {
   await resources.ledger.append(validateBatch(batch))
-  // Public resource reads already consult the independent ledger. Persist the
-  // catalog barrier before cleanup so no DB reference can publish the content.
   for (const rule of batch.assetTakedowns) await resources.blockHash(rule.hash)
 }
 
@@ -142,7 +140,6 @@ const applyEntriesTransaction = async (
     if (!lifecycle) continue
     if (lifecycle !== 'removed') {
       ;(await db.prepare('DELETE FROM rooms WHERE id = ?').run(entry.roomId))
-      // Package generation locks the context before its job, so the context comes first here too.
       ;(await db.prepare(`
         UPDATE game_contexts
         SET lifecycle = 'removed',
@@ -154,7 +151,6 @@ const applyEntriesTransaction = async (
         WHERE room_id = ?
       `).run(entry.reason, entry.removedAt, entry.roomId))
       ;(await db.prepare('DELETE FROM game_replay_steps WHERE room_id = ?').run(entry.roomId))
-      // Cascades to the Replay package and its job.
       ;(await db.prepare('DELETE FROM game_replays WHERE room_id = ?').run(entry.roomId))
       lifecycles.set(entry.roomId, 'removed')
       removedRoomIds.push(entry.roomId)
@@ -189,7 +185,6 @@ const applyEntriesTransaction = async (
   return removedRoomIds
 })())
 
-/** Retry only the rolled-back SQL work, using the entries already persisted in the ledger. */
 async function applyEntries(db: Database, entries: ReplayRemovalLedgerEntry[]): Promise<string[]> {
   if (!entries.length) return []
   for (let attempt = 1; ; attempt++) {
@@ -225,8 +220,6 @@ const planRows = async (
   assetHash?: string,
 ): Promise<Awaited<ReplayRow[]>> => {
   if (!assetHash) {
-    // An archive past retention (ADR 0053) may have no header left, but its
-    // result record and any evidence segment still accept whole-record removal.
     const expired = target.replay_status === 'expired'
     if (
       !['completed', 'terminated'].includes(target.lifecycle)

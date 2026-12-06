@@ -275,7 +275,6 @@ export class GitHubClient {
     return ((await upstreamRef.json()) as { object: { sha: string } }).object.sha
   }
 
-  /** Compare-and-swap, including non-fast-forward rebases. Never refresh the expected head on conflict. */
   async publishBranch(input: { branchName: string; expectedHead: string | null; commitSha: string }): Promise<void> {
     if (!/^workshop\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+$/.test(input.branchName)) {
       throw new GitHubApiError('invalid submission branch', 'invalid_branch', 400)
@@ -337,7 +336,6 @@ export class GitHubClient {
     return this.parsePr(await response.json())
   }
 
-  /** Include closed and merged proposals: a lost response is not permission to create a replacement. */
   async findPullRequests(branch: string): Promise<SubmissionPr[]> {
     const result: SubmissionPr[] = []
     for (let page = 1; ; page++) {

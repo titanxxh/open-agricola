@@ -25,9 +25,6 @@ const updateInfobox = (reedCount: number): ActionFlow => {
   }
 }
 
-/**
- * Listener 1: After playing a major improvement, place 1 reed on this card.
- */
 const afterImprovementListener: CardListenerRegistration = {
   id: 'C115-sower-after-improvement',
   cardIds: [CARD_ID],
@@ -51,10 +48,6 @@ const afterImprovementListener: CardListenerRegistration = {
   },
 }
 
-/**
- * Listener 2: Anytime — take reed OR exchange for sow action.
- * Guard: card stack has at least 1 reed.
- */
 const anytimeListener: CardListenerRegistration = {
   id: 'C115-sower-anytime',
   cardIds: [CARD_ID],
@@ -71,7 +64,6 @@ const anytimeListener: CardListenerRegistration = {
       flow: {
         type: 'xor',
         children: [
-          // Option A: Take the reed (pop gives it as a resource)
           {
             type: 'seq',
             children: [
@@ -79,8 +71,6 @@ const anytimeListener: CardListenerRegistration = {
               updateInfobox(remainingAfterPop),
             ],
           } as ActionFlow,
-          // Option B: Exchange reed for a Sow action
-          // pop-card-stack gives reed, then pay-resources takes it back, then sow
           {
             type: 'seq',
             children: [

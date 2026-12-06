@@ -82,8 +82,6 @@ const pendingFromPayload = (p: ObsPayload): Pending | null => {
   }
 }
 
-// ── Args ─────────────────────────────────────────────────────────────────────
-
 export type Args = {
   players: number
   room: string
@@ -139,8 +137,6 @@ export const buildPlayerUrl = (args: Args, playerNumber: number): string => {
   }
   return url.toString()
 }
-
-// ── State view (from observer payload) ───────────────────────────────────────
 
 type Pending = { type: string; playerIndex?: number; [k: string]: unknown }
 
@@ -210,8 +206,6 @@ const brief = (v: StateView) => ({
 const sigOf = (v: StateView): string =>
   `${v.round}|${v.currentPlayerIndex}|${v.logLen}|${v.pending?.type ?? ''}|${Object.keys(v.occ).length}`
 
-// WS broadcasts can arrive out of order (reset/join floods); wait until the
-// observer's view stops changing before trusting it for a decision.
 const waitStable = async (
   obs: PageObserver,
   stableMs = 700,
@@ -236,9 +230,6 @@ const waitStable = async (
   return viewFromPayload(obs.latest())
 }
 
-// A page's DOM lags the authoritative state until its WS broadcast lands. Wait
-// until this page reflects at least `expectedTaken` occupied spaces so we don't
-// click a stale-enabled action.
 const syncPage = async (page: Page, expectedTaken: number, timeoutMs = 4000): Promise<void> => {
   let waited = 0
   while (waited < timeoutMs) {
@@ -248,7 +239,6 @@ const syncPage = async (page: Page, expectedTaken: number, timeoutMs = 4000): Pr
   }
 }
 
-// Authoritative attribution: which space did playerId newly occupy?
 export const findNewAction = (before: StateView, after: StateView, playerId: string): string | null => {
   for (const [id, takenBy] of Object.entries(after.occ)) {
     const had = before.occ[id]?.includes(playerId) ?? false
@@ -256,8 +246,6 @@ export const findNewAction = (before: StateView, after: StateView, playerId: str
   }
   return null
 }
-
-// ── Page helpers ─────────────────────────────────────────────────────────────
 
 const openPages = async (browser: Browser, args: Args, obs: PageObserver): Promise<Page[]> => {
   const pages: Page[] = []
@@ -355,7 +343,6 @@ const clickMoorSpecialAction = async (page: Page): Promise<string | null> => {
   return label ? `moor:${label}` : 'moor:terrain'
 }
 
-// Click the primary enabled button inside the interaction bar (confirm / first option).
 const clickInteractionPrimary = async (page: Page): Promise<boolean> => {
   const confirm = page.locator('.interaction-actions button:not([disabled])', { hasText: /confirm/i }).first()
   const btn = (await confirm.count()) > 0
@@ -374,8 +361,6 @@ const clickInteractionPrimary = async (page: Page): Promise<boolean> => {
   return true
 }
 
-// ── Play mode ────────────────────────────────────────────────────────────────
-
 const runPlay = async (browser: Browser, args: Args, outDir: string): Promise<void> => {
   const snapDir = join(outDir, 'snapshots')
   mkdirSync(snapDir, { recursive: true })
@@ -384,7 +369,6 @@ const runPlay = async (browser: Browser, args: Args, outDir: string): Promise<vo
   const pages = await openPages(browser, args, obs)
   await obs.waitForInitial()
 
-  // Reset to a fresh game from the current active player's page.
   const start = viewFromPayload(obs.latest())
   if (!start) throw new Error('observer produced no state')
   await obs.waitForNextUpdateAfter(async () => {
@@ -493,8 +477,6 @@ const runPlay = async (browser: Browser, args: Args, outDir: string): Promise<vo
   console.log(`[play] steps=${step} stopReason=${stopReason} finalRound=${final?.round}`)
 }
 
-// ── Observe mode (verify WS observer) ────────────────────────────────────────
-
 const runObserve = async (args: Args, outDir: string): Promise<void> => {
   const browser = await chromium.launch()
   const obs = new PageObserver()
@@ -508,8 +490,6 @@ const runObserve = async (args: Args, outDir: string): Promise<void> => {
   for (const page of pages) await page.context().close()
   await browser.close()
 }
-
-// ── Entry ────────────────────────────────────────────────────────────────────
 
 const main = async (): Promise<void> => {
   const args = parseArgs(process.argv.slice(2))

@@ -169,7 +169,6 @@ describe('RoomCommitter', () => {
         enableFarmersOfTheMoor: fixture.options.enableFarmersOfTheMoor },
       expected: { phase: 'draft', roundPhase: 'work', interaction: { stateId: 'idle' } },
     })
-    // The fixture is the previous writer's output, before any current reader sees it.
     Object.assign(room.session.state, { draft: fixture.draft })
     const initial = createCommitter()
     expect(await initial.prepareRoom(room, { missingPrefix: false })).toMatchObject({ kind: 'committed', stepNo: 0 })
@@ -249,7 +248,6 @@ describe('RoomCommitter', () => {
     await createCommitter({ viewerPackageVersion: 1 }).lockNewRoom(withPackage)
     expect(withPackage).toMatchObject({ replayViewerBuildId: 'viewer-1', replayPackageVersion: 1 })
 
-    // A Viewer Build from before packages reads the v1 Replay.
     const olderViewer = makeRoom('older-viewer')
     await createCommitter().lockNewRoom(olderViewer)
     expect(olderViewer).toMatchObject({ replayRecording: true, replayViewerBuildId: 'viewer-1' })

@@ -163,7 +163,6 @@ describe('C146 — multi-select pairs (onBuy)', () => {
   it('n=6 (>=6 improvements): auto-stores all 6 pairs without emitting choice', () => {
     const ruleRegistry = createOfficialCardRegistry()
     const player = createPlayer()
-    // 8 improvements clamps to 6
     player.minorPlayed = Array.from({ length: 8 }, (_, i) => `FAKE_MINOR_${i}`)
     const state = createState([player])
 
@@ -252,7 +251,6 @@ describe('C146 — multi-select pairs (onBuy)', () => {
     expect(reEmit.promptKey).toBe('ui.interactionWorkshopAssistantSelect')
     expect(reEmit.promptParams).toEqual({ needed: 3 })
     expect(reEmit.request.options).toHaveLength(6)
-    // Player resources untouched
     expect(player.resources.wood).toBe(0)
     expect(player.resources.clay).toBe(0)
   })

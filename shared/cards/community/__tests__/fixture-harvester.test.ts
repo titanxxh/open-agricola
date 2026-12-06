@@ -17,7 +17,6 @@ describe('CUSTOM_FixtureHarvester — community deck fixture', () => {
 
   it('onHarvest returns a gain-food leaf', () => {
     const handler = CUSTOM_FixtureHarvester_impl.effect!.onHarvest!
-    // Minimal fake state/player; the hook body doesn't deeply inspect them
     const result = handler({} as never, {} as never)
     expect(result).toMatchObject({
       type: 'leaf',

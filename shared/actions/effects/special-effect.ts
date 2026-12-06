@@ -172,15 +172,6 @@ const emitCardStateChanged = (
   })
 }
 
-/**
- * Sprint 6a: `special-effect` is the canonical engine-mediated mutation
- * dispatcher. Cards that need to mutate `cardStates` from inside an action
- * flow should emit a SEQ child with `actionId: 'special-effect'` and the
- * appropriate params. Routing through this leaf — rather than direct
- * `writeCardExtraData(...)` inside listener handlers / execute callbacks —
- * keeps the engine in control of replay, snapshotting, and SEQ-optional
- * accept/decline semantics.
- */
 export const specialEffectAction: ActionDefinition = {
   id: 'special-effect',
   nameKey: 'actions.special-effect.name',
@@ -407,11 +398,6 @@ export const specialEffectAction: ActionDefinition = {
         return { type: 'ok' }
       }
       case 'remove-field-crop': {
-        // Used by C57 Crudite-style "discard 1 crop on top of another" effects.
-        // Picks the FIRST player field that has the crop with at least
-        // `minRemaining` left (default 2 — the reference "stacked on another"
-        // semantics) and decrements its top stack by 1. No-op if no field
-        // qualifies.
         const minRem = p.minRemaining ?? 2
         const field = target.fields.find(
           (f) =>

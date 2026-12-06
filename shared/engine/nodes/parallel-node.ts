@@ -19,7 +19,6 @@ export class ParallelNode extends BaseNode {
   public selectedChildId: string | null = null
   public resolveAfterSelection = false
   public autoSelectSoleInitialTrigger = false
-  /** The chooser's auto-resolve setting, frozen when this selector is first evaluated. */
   public autoResolveIndependent?: boolean
   public triggerOwnerPlayerId?: string
   public triggerChildren: ParallelTriggerChild[] = []

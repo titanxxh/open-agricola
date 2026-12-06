@@ -256,7 +256,6 @@ const sourceOrdinaryCapacity = (
   return Math.min(remainingBuildCapacity, availableOrdinaryFenceTokens)
 }
 
-/** The own ordinary supply before a build, which card-held fallbacks follow; none for borrowed builds. */
 const fallbackOrdinaryReserve = (player: PlayerState, policy: FenceActionPolicy): number | undefined =>
   isBorrowedFenceSourcePolicy(policy.sourcePolicy) ? undefined : getOwnOrdinaryFenceReserveCount(player)
 
@@ -338,8 +337,6 @@ const connectedTileSets = (
   const results: Array<Array<{ row: number; col: number }>> = []
   const choose = (start: number, picked: Array<{ row: number; col: number }>, first: number) => {
     if (picked.length === size) {
-      // Reuse the traversal buffers for nontrivial candidates; no board-size
-      // bitmask or per-candidate Set, coordinate strings or neighbor objects.
       if (picked.length <= 1 ? connected(picked) : selectedConnected(first)) results.push([...picked])
       return
     }
@@ -993,7 +990,6 @@ export const fenceAction: ActionDefinition = {
       }
     }
 
-    // Second call: payment combo selected after multi-combo prompt.
     if (choice.startsWith('pay:fence:')) {
       const farmPayload = ctx.actionContext?.farmPayload as
         | {
@@ -1017,7 +1013,6 @@ export const fenceAction: ActionDefinition = {
       )
     }
 
-    // First call: client submitted fence geometry alongside `confirm`.
     if (payload && choice === 'confirm') {
       const fp = payload as FencePayload
       const edges = Array.isArray(fp.edges) ? fp.edges : []

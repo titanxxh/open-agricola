@@ -4,14 +4,6 @@ import { GameSession } from '../game/authoritative-session'
 import '../../shared/cards/A/A055_JunkRoom'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 
-/**
- * Regression: when a SEQ wraps multiple leaves (renovate-house + optional
- * improvement-any), the renovation `log.actionDetail` must be emitted as soon
- * as renovate-house finishes — i.e. visible in the log BEFORE the player is
- * prompted to skip/play an improvement. This was previously deferred until
- * the entire SEQ completed (or silently dropped due to a snapshot-clearing
- * timing bug).
- */
 describe('house-redevelopment leaf-flush logging', () => {
   it('continues into optional improvement choice after auto-resolved renovation', () => {
     const session = new GameSession(42)

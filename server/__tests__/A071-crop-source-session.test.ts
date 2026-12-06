@@ -18,8 +18,6 @@ const stoneTile = { row: -1, col: 5080 }
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 
-// A071 declares its source goods; the shared move continuation retains that
-// constraint. The confirmed Session seam covers both selections and undo.
 const setup = (configure?: (state: GameState) => void) => {
   const session = createWorkSession({ seed: 42, configure: state => {
     state.round = 5
@@ -141,7 +139,6 @@ describe('A071 only moves grain and vegetable sources through Session', () => {
     const session = setup(state => { state.players[0]!.fields.unshift(planted('grain')) })
     start(session)
     expect(select(session, source).ok).toBe(true)
-    // Simulate the authoritative field changing while the nested choice is open.
     session.state.players[0]!.fields[0]!.stacks = [{ kind: crop, remaining: 2 }]
     assertRejected(session, () => select(session, target))
   })

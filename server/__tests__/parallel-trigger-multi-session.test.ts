@@ -55,8 +55,6 @@ describe('PARALLEL trigger — multi-listener select-trigger loop', () => {
     const values = resp.interaction.request.options.map((o) => o.value).sort()
     expect(values).toContain('C082_HardwareStore')
     expect(values).toContain('C126_Excavator')
-    // C126 is mandatory (Rule: wood+clay must fire) → PASS remains visible but
-    // disabled so the player can see why the trigger cannot be skipped.
     expect(values).toContain('__pass__')
     expect(resp.interaction.request.options.find((option) => option.value === '__pass__')?.disabled).toBe(true)
   })
@@ -73,9 +71,6 @@ describe('PARALLEL trigger — multi-listener select-trigger loop', () => {
     resp = session.resolveChoice(0, '__skip__')
     expect(resp.ok).toBe(true)
 
-    // C126 is mandatory + single-remaining → engine auto-advances directly
-    // into its inner optional pay choice (no select-trigger UI for 1 forced
-    // option, no PASS available).
     if (resp.interaction.stateId !== 'wait') {
       throw new Error(`expected wait, got ${resp.interaction.stateId}`)
     }
@@ -86,7 +81,6 @@ describe('PARALLEL trigger — multi-listener select-trigger loop', () => {
       expect(remaining).toContain('__pass__')
       expect(resp.interaction.request.options.find((option) => option.value === '__pass__')?.disabled).toBe(true)
     } else {
-      // Auto-advanced into C126's inner optional pay-for-stone choice.
       expect(resp.interaction.request.kind).toBe('choice')
     }
   })
@@ -97,8 +91,6 @@ describe('PARALLEL trigger — multi-listener select-trigger loop', () => {
     expect(resp.ok).toBe(true)
     expect(resp.interaction.request.kind).toBe('select-trigger')
 
-    // PASS is offered disabled (C126 mandatory) — resolving it must fail at
-    // the session layer.
     const r2 = session.resolveChoice(0, '__pass__')
     expect(r2.ok).toBe(false)
   })

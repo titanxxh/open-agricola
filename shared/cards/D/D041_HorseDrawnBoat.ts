@@ -8,9 +8,6 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   onBuy: (state, player) => {
-    // Alternate placing 1 food and 1 sheep on remaining round spaces starting with food
-    // food on rounds +1, +3, +5, +7, +9, +11, +13 (relative offsets)
-    // sheep on rounds +2, +4, +6, +8, +10, +12
     const foodOffsets = [1, 3, 5, 7, 9, 11, 13]
     const sheepOffsets = [2, 4, 6, 8, 10, 12]
 

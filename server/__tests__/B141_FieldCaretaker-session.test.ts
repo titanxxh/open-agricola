@@ -112,11 +112,8 @@ describe('B141 FieldCaretaker — cardField bug fix (4 crops)', () => {
     expect(flow).toMatchObject({ type: 'xor', optional: true })
     const xor = flow as Extract<typeof flow, { type: 'xor' }>
     expect(xor.children).toHaveLength(3)
-    // first child: gain leaf (1 grain only)
     expect(xor.children[0]).toMatchObject({ type: 'leaf', actionId: 'gain', params: { grain: 1 } })
-    // second child: pay 1 clay + gain 2 grain
     expect(xor.children[1]).toMatchObject({ type: 'seq' })
-    // third child: pay 3 clay + gain 3 grain
     expect(xor.children[2]).toMatchObject({ type: 'seq' })
   })
 })

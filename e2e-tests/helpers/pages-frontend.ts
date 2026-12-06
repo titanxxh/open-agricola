@@ -8,7 +8,6 @@ import { dirname, extname, join, resolve, sep } from 'node:path'
 import { hostedFrontendEnvironment, PAGES_FRONTEND_CACHE, viteDotenv } from '../../scripts/verify-lanes'
 import { startReleaseAppProxy } from './hosted-release-app'
 
-/** The API origin baked into the artifact; nothing answers there unless a test routes it. */
 export const PAGES_API_ORIGIN = 'https://api.agricola.test'
 
 type PagesBuild = { directory: string; gameBuildId: string; apiOrigin: string }
@@ -33,13 +32,6 @@ const socketOrigin = (origin: string) => {
   return url.origin.replace(/^https?:/, url.protocol)
 }
 
-/**
- * The GitHub Pages artifact for an API origin. It runs `build:pages-frontend`, the script the deploy workflow runs, at
- * most once per process, or once per Chromium task when `verify:parallel` names a shared cache in
- * VERIFY_PAGES_FRONTEND_CACHE (the first lane builds under a lock, the others reuse it). The build bakes in
- * PAGES_API_ORIGIN; another origin gets a copy whose API and WebSocket origin literals are replaced, the only bytes
- * `VITE_API_BASE` / `VITE_WS_BASE` change (#1955).
- */
 export function buildPagesFrontend(apiOrigin = PAGES_API_ORIGIN): PagesBuild {
   const origin = new URL(apiOrigin).origin
   const cached = builds.get(origin)
@@ -50,7 +42,6 @@ export function buildPagesFrontend(apiOrigin = PAGES_API_ORIGIN): PagesBuild {
   cpSync(base.directory, directory, { recursive: true })
   const replacements: [string, string][] = [[base.apiOrigin, origin], [socketOrigin(base.apiOrigin), socketOrigin(origin)]]
   let replaced = 0
-  // The Pages Worker embeds each hashed file's SHA-256, so rewritten files keep matching digests in `sw.js`.
   const digests: [string, string][] = []
   const sha256 = (text: string) => createHash('sha256').update(text).digest('hex')
   const rewrite = (folder: string) => {
@@ -92,7 +83,6 @@ function pagesBuild(): PagesBuild {
   const cache = process.env[PAGES_FRONTEND_CACHE]
   const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim()
   let directory: string
-  // A lane is a clean worktree of the task's commit; anything else builds for itself.
   if (cache && !git('status', '--porcelain', '--untracked-files=all')) {
     const key = createHash('sha256').update(JSON.stringify({
       head: git('rev-parse', 'HEAD'), environment: hostedFrontendEnvironment(env), dotenv: viteDotenv(process.cwd()),
@@ -113,14 +103,13 @@ function pagesBuild(): PagesBuild {
   return { directory, gameBuildId: metadata.gameBuildId, apiOrigin: PAGES_API_ORIGIN }
 }
 
-/** Runs `critical` while holding a directory lock shared by the lanes' worker processes; a dead holder's lock is taken over. */
 function withLock(lock: string, critical: () => void) {
   mkdirSync(dirname(lock), { recursive: true })
   const deadline = Date.now() + 15 * 60_000
   for (;;) {
     try { mkdirSync(lock); break } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error }
     let holder = NaN
-    try { holder = Number(readFileSync(join(lock, 'pid'), 'utf8')) } catch { /* the holder is still writing its pid */ }
+    try { holder = Number(readFileSync(join(lock, 'pid'), 'utf8')) } catch {}
     if (Number.isInteger(holder) && !alive(holder)) { rmSync(lock, { recursive: true, force: true }); continue }
     if (Date.now() > deadline) throw new Error(`Timed out waiting for the Pages build lock ${lock}`)
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500)
@@ -140,7 +129,6 @@ const CONTENT_TYPES: Readonly<Record<string, string>> = {
   '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2',
 }
 
-/** Serves the artifact from the site root like a static host: files as built, 404 for everything else. */
 export async function servePagesFrontend(
   directory: string,
   backend?: { backendUrl: string; frontendOrigin: string },

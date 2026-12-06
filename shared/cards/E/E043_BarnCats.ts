@@ -13,7 +13,6 @@ const cardImpl = {
     const stables = getStableCountForCards(player)
     if (stables === 0) return
 
-    // 1 stable → 2 rounds, 2 → 3, 3 → 4, 4 → 5
     const count = Math.min(stables + 1, 5)
 
     queueFutureMeeples(state, {

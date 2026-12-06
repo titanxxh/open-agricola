@@ -1,23 +1,9 @@
-/**
- * Runtime registry for dynamically loaded custom (workshop) cards.
- *
- * Official cards are discovered via static imports in catalog.ts.
- * Custom cards are registered into a per-session SessionCardContext.
- *
- * The lookup functions here check the current session context first
- * (via getCurrentSessionContext), then fall back to the explicit global maps
- * for tests and frontend paths that don't use session contexts.
- *
- * catalog.ts lookup functions fall back to this registry when
- * the id starts with "CUSTOM_".
- */
 import { getActiveCardRegistry, requireActiveCardRegistry } from './active-registry.ts'
 import type { CardRegistry } from './registry.ts'
 import { getCurrentSessionContext, type CustomCardData } from './session-card-context.ts'
 import type { CardDefinition } from '../contract/cards'
 import type { CostModifier } from '../contract/types'
 
-// Re-export for backward compatibility
 export type { CustomCardData } from './session-card-context.ts'
 
 type RegisterCustomCardOptions = {
@@ -48,19 +34,10 @@ export function clearCustomCardRuntimeFromRegistry(registry: CardRegistry): void
   )
 }
 
-/**
- * Register a custom card into the runtime registry.
- * If a SessionCardContext is active, registers there. Otherwise falls back to global maps.
- */
 export function registerCustomCard(
   data: CustomCardData,
   options: RegisterCustomCardOptions = {},
 ): void {
-  // Inject modifier / modifiers into the active per-session CardRegistry so
-  // getCardModifiers (which reads only from the active registry post-D1)
-  // resolves the same data as built-in occupation/minor cards. Custom cards
-  // are not part of the catalog arrays passed to syncModifiersFromCatalog,
-  // so this runtime injection is the dedicated path for them.
   const { id, modifier, modifiers } = data.cardJson
   const allMods = [...(modifiers ?? []), ...(modifier ? [modifier] : [])]
   if (allMods.length > 0) {
@@ -80,7 +57,6 @@ export function registerCustomCard(
     )
   }
 
-  // Explicit global path for tests without session context.
   const { cardType, cardJson } = data
   const card = displayOnlyCardJson(cardJson as LegacyCardJson)
 
@@ -109,7 +85,6 @@ export function getCustomOccupation(id: string): CardDefinition | null {
   return customOccupations.get(id) ?? null
 }
 
-/** Clear all custom cards — called when creating a fresh game session without workshop cards. */
 export function clearCustomCards(): void {
   customMinorImprovements.clear()
   customOccupations.clear()

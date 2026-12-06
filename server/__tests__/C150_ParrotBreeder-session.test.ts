@@ -16,8 +16,6 @@ const ANYTIME_ID = 'C150-parrot-breeder-anytime'
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach((session) => session.dispose()))
 
-// Payment, cross-player tracking, pending, and rotation require Session tests.
-// Four players exercise this 4+ card and the seat-3 -> seat-0 neighbour wrap.
 const setup = (configure?: (state: GameState) => void, options: { enableFarmersOfTheMoor?: boolean } = {}) => {
   const session = createWorkSession({
     options: { playerCount: 4, ...options },
@@ -226,7 +224,7 @@ describe('C150 Parrot Breeder authoritative copy', () => {
     expect(right(moved)).toBe('traveling-players')
     expect(findActionSpaceById(moved.state, 'day-laborer')!.takenBy).toEqual([])
     const ownerTurn = confirmNext(session, moved, 0)
-    expect(offered(ownerTurn)).toBe(false) // The last accumulation space is empty.
+    expect(offered(ownerTurn)).toBe(false)
     assertRejectedWithoutChanges(session)
   })
 

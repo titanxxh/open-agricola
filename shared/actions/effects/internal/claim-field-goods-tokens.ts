@@ -2,7 +2,6 @@ import type { ActionDefinition } from '../../../contract/types'
 import { claimFieldGoodsTokens } from '../../../domain/farmyard-space-token-claims'
 import { receiveFromCardLeaf } from '../receive'
 
-/** Removes the source card's claimable field goods tokens and credits their goods through `receive`. */
 export const claimFieldGoodsTokensAction: ActionDefinition = {
   id: 'claim-field-goods-tokens',
   nameKey: 'actions.claim-field-goods-tokens.name',

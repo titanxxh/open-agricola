@@ -27,10 +27,6 @@ export async function assertStorageReady(db: PostgresDatabase): Promise<void> {
   }
 }
 
-/**
- * Clean up expired sessions and replay evidence periodically. Expired games and
- * replay archives past retention (ADR 0053) keep only Bug Report evidence segments.
- */
 export async function cleanExpiredSessions(db = getDb()): Promise<void> {
   const now = Date.now()
   ;(await db.transaction(async () => {
@@ -40,7 +36,6 @@ export async function cleanExpiredSessions(db = getDb()): Promise<void> {
     ;(await db.prepare('DELETE FROM bug_report_attempts WHERE expires_at < ?').run(now))
     const roomIds = await expireReplayArchives(db, now)
     if (roomIds.length === 0) return
-    // Bug evidence can keep the header, so the package does not always go with it.
     await db.prepare('DELETE FROM replay_package_jobs WHERE room_id = ANY(?::text[])').run(roomIds)
     ;(await db.prepare(`
       DELETE FROM game_replay_steps

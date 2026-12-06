@@ -12,18 +12,6 @@ const MINOR_IMPROVEMENT_SPACES = new Set([
   'urgent-wish-children',
 ])
 
-/**
- * E24 Ambition — Each time you get a __Minor Improvement__ action on an action
- * space, you can build a major improvement instead of playing a minor one.
- *
- * Rule: onPlayerComputePlaceFarmerFlow — modifies the flow on MeetingPlace and
- * WishChildren action spaces to allow MAJOR in addition to MINOR improvements.
- *
- * Implementation: inject available major improvements into literal Minor
- * Improvement actions through computeChoiceCandidates.
- *
- * Prerequisite: 2 Occupations.
- */
 const choiceCandidateListener: CardListenerRegistration = {
   id: 'E24-ambition-compute-choice-candidates',
   cardIds: [CARD_ID],

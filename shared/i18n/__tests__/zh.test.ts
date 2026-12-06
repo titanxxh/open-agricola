@@ -15,7 +15,6 @@ const cardNameCollisions = (english: Map<string, string>, sections: Array<Record
       if (!face.name) continue
       const classic = /^C[A-Z]+\d{3}_/.test(id)
       const englishName = english.get(id)
-      // Deferred classic imports have no verified English face to compare yet.
       if (classic && !englishName) continue
       const key = `${classic ? 'classic' : 'revised'}:${face.name}`
       const names = owners.get(key) ?? new Set<string>()

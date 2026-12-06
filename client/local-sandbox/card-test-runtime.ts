@@ -1,4 +1,3 @@
-/** Ordinary TypeScript tests against the real engine inside an isolated browser Worker. */
 import type { WorkshopBrowserTestOutcome } from '../../shared/contract/workshop.ts'
 import { expect } from 'chai'
 import ts from 'typescript'
@@ -58,7 +57,6 @@ function scopedSession(core: GameCore, onFailure: (method: string, error: string
   })
 }
 
-/** ADR 0052: a card's tests show where its effect fires and where it must not. */
 export const TEST_CASE_KINDS = ['positive', 'negative'] as const
 
 function missingCaseKinds(tests: Array<{ name: string; ok: boolean }>): Array<{ name: string; error: string }> {
@@ -79,7 +77,6 @@ export async function runBrowserCardTestScript(request: BrowserCardTestRequest, 
     }
   }
   try {
-    // A native Card Source names its card by its single export (ADR 0052).
     if (!isNativeCardSource(request.source)) throw new Error(LEGACY_CARD_SOURCE_MESSAGE)
     const cardId = nativeCardId(request.source)!
     const card = prepareLocalCustomCard({ cardId, source: request.source })

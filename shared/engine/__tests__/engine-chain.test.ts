@@ -115,8 +115,6 @@ describe('engine follow-up actions', () => {
     const state = createState(space, player)
 
     const context = { state, player, space, actionHooks }
-    // The named action delegates to a standard gain; assert settlement order,
-    // not the number of private wrapper steps.
     for (let step = 0; step < 8 && player.resources.food === 0; step++) {
       expect(engine.proceed(context).type).toBe('ok')
     }

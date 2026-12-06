@@ -17,7 +17,6 @@ export const hasOrdinaryFenceBuiltEvent = (context: CardListenerContext): boolea
     return Array.isArray(edges) && edges.length > 0
   })
 
-/** Ordinary fence segments the context player built in the current action. */
 export const countNewFenceEdges = (context: CardListenerContext): number => {
   const operations = getActionFarmOperations(context)
   if (operations !== undefined) return operations.reduce((total, operation) => {
@@ -33,7 +32,6 @@ export const countNewFenceEdges = (context: CardListenerContext): number => {
   }, 0)
 }
 
-/** New pasture area committed by this host, independent of the farm owner. */
 export const getActionNewlyEnclosedPastureTiles = (context: CardListenerContext): FarmyardTileUsage[] => {
   const operations = getActionFarmOperations(context)
   if (operations !== undefined) return operations.flatMap(operation => {

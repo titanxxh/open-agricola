@@ -5,29 +5,6 @@ import { buildRenovationPlan, canRenovate } from '../../actions/effects/renovati
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'A087_Conservator'
-/**
- * A87 Conservator — Occupation.
- *
- * Effect: when you take a Renovation action, you may renovate your wooden
- * house directly into a stone house, paying the stone-tier cost (1 stone + 1
- * reed per room) and skipping the clay tier entirely. Otherwise the action
- * resolves as a normal renovation.
- *
- * Implementation strategy (engine "computeChoiceCandidates" opt-in flow):
- *
- *  - The renovate-house action declares `getBaseChoiceOptions` so the engine
- *    enumerates renovation targets ({wood→clay} or {clay→stone} by default).
- *  - This card registers a `computeChoiceCandidates` listener that injects an
- *    extra "stone" target when the owner is on a wooden house. The engine
- *    merges base + extra options, filters by per-option affordability, and:
- *      · 1 affordable → auto-resolves silently (no choice presented).
- *      · ≥2 affordable → presents the choice with the wood→stone option
- *        labelled as "Renovate directly to stone (Conservator)".
- *  - The `isDoable` listener rescues entry visibility for the case where a
- *    wood-house owner cannot afford the standard clay tier but CAN afford
- *    the wood→stone direct path; without it the action would be greyed out
- *    by the default cost preview affordability check.
- */
 
 const choiceCandidateListener: CardListenerRegistration = {
   id: 'A87-conservator-add-stone-renovation-target',

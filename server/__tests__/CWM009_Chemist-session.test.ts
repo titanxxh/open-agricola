@@ -11,10 +11,6 @@ const SKIP = '__skip__'
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach((session) => session.dispose()))
 
-/**
- * A new two-player game. P1 has played Chemist and holds 1 clay and no food; Forest holds 3 wood.
- * The Western Quarry is the round-5 card and the Eastern Quarry a round-10 card.
- */
 function setup(round: number, configure?: (state: GameState) => void) {
   const session = createWorkSession({
     seed: 9,

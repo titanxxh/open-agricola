@@ -4,7 +4,6 @@ import { GitHubApiError, GitHubClient } from './github-client'
 import type { SubmissionPayload } from './submission-store'
 import { generatedBlobSha, readSubmissionArtwork } from './generated-files'
 
-/** Reconstruct only a verifiable legacy baseline; never write to or alter the old fork. */
 export async function verifyLegacySubmission(db: PostgresDatabase, client: GitHubClient, data: SubmissionPayload, url: string) {
   const match = new RegExp(`^https://github\\.com/${data.owner}/${data.repository}/pull/(\\d+)$`).exec(url)
   if (!match) throw new GitHubApiError('legacy PR target differs','legacy_review_required',409)
@@ -26,7 +25,6 @@ export async function verifyLegacySubmission(db: PostgresDatabase, client: GitHu
     upstream_register_all:register!,upstream_catalog_generated:catalog!,upstream_community_md:index!})
   const source = files.find(file => file.path === `shared/cards/community/${cardId}.ts`)!
   const actual = await client.getUpstreamFile(source.path,pr.headSha)
-  // Only provenance header lines differed between the OAuth and App generators.
   const stripHeader = (text:string) => text.replace(/^\/\/ Generated from Open Agricola workshop[^\n]*\n\/\/ Workshop card:[^\n]*\n\/\/ (?:Author|Designer):[^\n]*\n\/\/ Submitted:[^\n]*\n(?:\/\/ Description:[^\n]*\n)?/,'')
   if (stripHeader(source.content) !== stripHeader(actual)) throw new GitHubApiError('legacy source changed','generated_file_changed',409)
   for (const path of ['shared/cards/register-all.ts','shared/cards/catalog.generated.ts','docs/community_cards.md']) {

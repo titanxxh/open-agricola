@@ -16,7 +16,6 @@ const listener: CardListenerRegistration = {
   phases: ['after'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (!context.space || !TRIGGER_SPACE_IDS.has(context.space.id)) return
-    // Same people `spend-worker` may take for a card: a healthy family member or a Guest.
     if (selectWorkerForMoorAction(context.state, context.player, '') === null &&
       dispatchableGuests(context.state, context.player).length === 0) return
     if (context.player.resources.food < 1) return

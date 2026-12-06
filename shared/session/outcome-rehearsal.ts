@@ -42,8 +42,6 @@ const isUndo = (command: InteractionCommand) => command === 'undoStep' || comman
 const isActorInteraction = (interaction: ClientInteractionState): interaction is InteractionState =>
   interaction.stateId !== 'wait' || interaction.request.kind !== 'private-prompt'
 
-// Rule state and the decision offered must agree. The real draw advances its RNG
-// and has already published the rejection. Each run also owns its undo history.
 export function rehearsalBoundaryKey({ status, response: { state, interaction } }: RehearsalBoundary): string {
   const { log: _log, events: _events, nextEventSeq: _eventSeq, publicEventArchive: _archive,
     nextPublicEventArchivePacketSeq: _packetSeq, pendingUndoBoundary: _undo, rngTick: _rng, ...rules } = state
@@ -75,7 +73,6 @@ type Run = {
   attempt?: Attempt
 }
 
-/** Owned by one GameCore, outside its private cursor and public snapshots. */
 export class OutcomeRehearsal {
   private offered?: RehearsalOffer & { id: string }
   private run?: Run
@@ -227,8 +224,6 @@ export class OutcomeRehearsal {
 
   private undo(run: Run, attempt: Attempt, type: 'undoStep' | 'undoAction'): OutcomeRehearsalResult {
     if (attempt.path.steps.length === 0) return { status: 'rejected' }
-    // Rebuild the retained prefix from the forced outcome. Native undo may cross
-    // the draw or a pre-existing scope, and undone commands must never run live.
     const retained = type === 'undoAction' ? [] : attempt.path.steps.slice(0, -1)
     const fresh = run.offer.start(attempt.candidate)
     attempt.branch.dispose()

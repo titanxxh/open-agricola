@@ -28,8 +28,8 @@ describe('D063_Lynchet session', () => {
         grainFields: 1,
         vegetableFields: 1,
         harvestedPositions: [
-          { row: 1, col: 0 }, // adjacent to (0,0)
-          { row: 1, col: 1 }, // adjacent to (0,1)
+          { row: 1, col: 0 },
+          { row: 1, col: 1 },
         ],
       },
     }
@@ -54,8 +54,8 @@ describe('D063_Lynchet session', () => {
         grainFields: 2,
         vegetableFields: 0,
         harvestedPositions: [
-          { row: 1, col: 0 }, // adjacent
-          { row: 2, col: 2 }, // not adjacent
+          { row: 1, col: 0 },
+          { row: 2, col: 2 },
         ],
       },
     }
@@ -67,10 +67,6 @@ describe('D063_Lynchet session', () => {
   })
 
   it('end-to-end: reap with mixed fields populates harvestedPositions and listener counts adjacents', () => {
-    // The reference fix scenario: 3 grain fields, only 2 of them adjacent to rooms.
-    // Old summary-only counting could not distinguish which fields were
-    // harvested when there are multiple grain fields with different
-    // adjacencies. The new harvestedPositions field makes it precise.
     const session = new GameSession(42)
     const state = session.getState().state
     state.players = state.players.slice(0, 2)
@@ -79,11 +75,8 @@ describe('D063_Lynchet session', () => {
     player.roomTiles = [{ row: 0, col: 0 }]
 
     player.fields = [
-      // adjacent (1,0); will produce 1 grain
       { row: 1, col: 0, stacks: [{ kind: 'grain', remaining: 1 }] },
-      // not adjacent (2,2); will produce 1 grain
       { row: 2, col: 2, stacks: [{ kind: 'grain', remaining: 1 }] },
-      // empty field; not harvested
       { row: 3, col: 0, stacks: [] },
     ]
 

@@ -6,22 +6,15 @@ import { initialEncyclopediaAttention, nextEncyclopediaAttention } from './encyc
 import { useModalDialog } from '../../hooks/useModalDialog'
 
 const loadContent = () => import('./InGameEncyclopediaContent').then(m => ({ default: m.InGameEncyclopediaContent }))
-// A rejected lazy component stays rejected, so a retry needs a fresh one.
 let ContentLazy = lazy(loadContent)
 
 type InGameEncyclopediaProps = {
   locale: Locale
-  /** The window when the player opened the panel, so a remount does not swallow a newer one. */
   openedWindow: string | null
-  /** From `encyclopediaAttentionWindow`; the panel only compares successive values. */
   attentionWindow: string | null
   onClose: () => void
 }
 
-/**
- * Rendered beside the game tree rather than inside it. It gets no transport and
- * never reads or writes the URL, so opening it cannot remount the game or send a command.
- */
 export function InGameEncyclopedia({ locale, openedWindow, attentionWindow, onClose }: InGameEncyclopediaProps) {
   const dialogRef = useModalDialog()
   const titleId = useId()
@@ -30,7 +23,6 @@ export function InGameEncyclopedia({ locale, openedWindow, attentionWindow, onCl
   const nextAttention = nextEncyclopediaAttention(attention, attentionWindow)
   if (nextAttention !== attention) setAttention(nextAttention)
 
-  // The entry outside stays inert until the modal is closed.
   const close = () => {
     dialogRef.current?.close()
     onClose()

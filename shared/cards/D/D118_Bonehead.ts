@@ -10,9 +10,6 @@ const takeWoodFlow = (player: PlayerState): ActionFlow | undefined => {
   if (getCardStack(player, CARD_ID).length === 0) return
   return { type: 'leaf', actionId: 'pop-card-stack', sourceCard: CARD_ID }
 }
-/**
- * After playing an occupation (occupation action), give 1 wood from stack.
- */
 const afterOccupationListener: CardListenerRegistration = {
   id: 'D118-bonehead-after-occupation',
   cardIds: [CARD_ID],
@@ -28,9 +25,6 @@ const afterOccupationListener: CardListenerRegistration = {
   },
 }
 
-/**
- * After playing an improvement (improvement-any or minor-improvement), give 1 wood.
- */
 const afterImprovementListener: CardListenerRegistration = {
   id: 'D118-bonehead-after-improvement',
   cardIds: [CARD_ID],

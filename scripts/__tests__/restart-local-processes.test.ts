@@ -16,7 +16,6 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { vi, afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 
-// Native database/S3 and child-process operations also run under full-suite load.
 vi.setConfig({ testTimeout: 30000, hookTimeout: 30000 })
 import { parseEnv } from 'node:util'
 import { createTestDatabase, getTestDatabaseUrl } from '../../server/__tests__/_helpers/postgres'
@@ -70,7 +69,6 @@ const writeExecutable = (path: string, contents: string): void => {
   chmodSync(path, 0o755)
 }
 
-// Launcher process tests replace the external dependency boundary alongside pnpm.
 const writeServicesStub = (root: string): void => {
   mkdirSync(join(root, 'scripts'), { recursive: true })
   writeFileSync(join(root, 'scripts/local-services.mjs'), `
@@ -112,7 +110,6 @@ afterEach(async () => {
   tempDirs.length = 0
 })
 
-// All eight preflight cases share one migrated schema; each case replaces the fixed dev rooms before its single preflight run.
 describe('restart-local saved variant preflight', () => {
   let db: Awaited<ReturnType<typeof createTestDatabase>>
   let schema = ''
@@ -370,7 +367,6 @@ esac
 })
 
 describe.skipIf(process.platform !== 'linux')('restart-local owned processes', () => {
-  // A stub checkout whose backend and frontend are plain loopback listeners.
   const launcher = async () => {
     const root = mkdtempSync(join(tmpdir(), 'oa-restart-owned-'))
     tempDirs.push(root)
@@ -391,10 +387,6 @@ listener.listen(Number(port), '127.0.0.1', () => {
   if (readyFile) require('node:fs').writeFileSync(readyFile, String(process.pid))
 })
 `)
-    // TEST_FOREIGN_FRONTEND makes an unrelated session take the frontend port
-    // after the backend is up, before the frontend can bind it.
-    // TEST_BACKEND_CHILD keeps the listener as a child of the group leader, and
-    // TEST_KILL_BACKEND_LEADER makes that leader exit while the frontend starts.
     writeExecutable(join(nodeBin, 'tsx'), `#!/bin/bash
 case "$*" in *local-rooms.ts*) exit 0 ;; esac
 echo "$$" > "$TEST_BACKEND_PID_FILE"

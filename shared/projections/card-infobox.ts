@@ -1,7 +1,6 @@
 import type { CardInfoboxPart, CardStatePresentation } from '../contract/card-state'
 import type { GameEvent } from '../contract/events'
 
-/** Player id to the name shown to this viewer. */
 export type PlayerNames = Readonly<Record<string, string>>
 
 export const readCardInfoboxParts = (value: unknown): CardInfoboxPart[] | undefined => {
@@ -16,11 +15,9 @@ export const readCardInfoboxParts = (value: unknown): CardInfoboxPart[] | undefi
   return parts
 }
 
-/** Names are filled in once and never read again, so a name cannot be mistaken for a part. */
 export const renderCardInfoboxParts = (parts: readonly CardInfoboxPart[], names: PlayerNames): string =>
   parts.map((part) => 'text' in part ? part.text : names[part.playerId] ?? '?').join('')
 
-/** Plain text wins: a release without parts writes only `infobox` and leaves older parts behind. */
 export const cardInfoboxText = (
   facts: { infobox?: string; infoboxParts?: readonly CardInfoboxPart[] } | undefined,
   names: PlayerNames,
@@ -35,7 +32,6 @@ export const eventInfoboxText = (event: Extract<GameEvent, { type: 'card.infobox
   return parts ? renderCardInfoboxParts(parts, names) : event.text
 }
 
-/** Replaces a log entry's parts with the text they show. */
 export const fillLogInfoboxText = (params: Record<string, unknown>, names: PlayerNames): Record<string, unknown> => {
   const parts = readCardInfoboxParts(params.textParts)
   if (!parts) return params
@@ -43,7 +39,6 @@ export const fillLogInfoboxText = (params: Record<string, unknown>, names: Playe
   return { ...rest, text: renderCardInfoboxParts(parts, names) }
 }
 
-/** Viewer Builds of v1 Replays read only plain text, so v1 responses carry the filled text instead of parts. */
 export const fillEventInfoboxText = (event: GameEvent, names: PlayerNames): GameEvent => {
   if (event.type !== 'card.infoboxChanged' || !eventInfoboxParts(event)) return event
   const { trigger: { infoboxParts: _parts, ...trigger } = {}, ...rest } = event

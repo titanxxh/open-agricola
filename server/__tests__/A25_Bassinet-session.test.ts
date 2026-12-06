@@ -23,19 +23,11 @@ import * as audit06Actions from './_helpers/audit/ae-negative-06-actions'
 
 const CARD_ID = 'A025_Bassinet'
 
-/**
- * Give P2 (index 1) the Bassinet minor improvement.
- */
 const giveP2Bassinet = (state: GameState) => {
   const p2 = state.players[1]!
   if (!p2.minorPlayed.includes(CARD_ID)) p2.minorPlayed.push(CARD_ID)
 }
 
-/**
- * Simulate player `p` placing worker `workerId` on space `spaceId` by directly
- * mutating state: add WorkerRef, emit the placement event, and record the round placement.
- * Does NOT execute the action flow — only the bookkeeping that A25's logic reads.
- */
 const simulatePlacement = (
   state: GameState,
   p: PlayerState,
@@ -52,10 +44,6 @@ const simulatePlacement = (
   recordRoundPlacement(p, spaceId, workerId)
 }
 
-/**
- * Base 2P setup: round 2, P1 is start player, P2 has A25.
- * Each player has 2 active workers all at home.
- */
 const baseSetup = () => {
   const session = new GameSession(42, undefined, { playerCount: 2 })
   stabilizeRandomHands(session.state.players)
@@ -101,14 +89,11 @@ describe('A025_Bassinet session', () => {
   it('case 1: happy path — P2 follows P1 into first non-accum space', () => {
     const session = baseSetup()
     const state = session.getState().state
-    // P1 manually places on farmland (simulate without running full action flow)
     const p1 = state.players[0]!
     simulatePlacement(state, p1, 'farmland', '1')
-    // Consume one of P1's workers so P2's turn is next
     state.currentPlayerIndex = 1
     session.loadState(state)
 
-    // P2 takes farmland — should succeed via A25's canUseOccupied
     const resp = session.takeAction(1, 'farmland')
     expect(resp.ok).toBe(true)
 
@@ -121,7 +106,7 @@ describe('A025_Bassinet session', () => {
   it('case 2: Bassinet owner placing on empty space succeeds via normal path', () => {
     const session = baseSetup()
     const state = session.getState().state
-    state.currentPlayerIndex = 1 // P2's turn; farmland is empty
+    state.currentPlayerIndex = 1
     session.loadState(state)
 
     const resp = session.takeAction(1, 'farmland')
@@ -178,32 +163,26 @@ describe('A025_Bassinet session', () => {
     const session = baseSetup()
     const state = session.getState().state
     const p1 = state.players[0]!
-    // Ensure P1 has room to grow (rooms > familySize)
     p1.rooms = 3
     p1.roomTiles = [{ row: 1, col: 0 }, { row: 2, col: 0 }, { row: 1, col: 1 }]
     setActiveWorkerCount(p1, 2)
     setWorkersAtHome(state, p1, 2)
     session.loadState(state)
 
-    // P1 runs the real Family Growth action
     const fgResp = session.takeAction(0, 'wish-children')
     expect(fgResp.ok).toBe(true)
-    // FG space should have 2 refs (parent + newborn)
     const fgSpace = fgResp.state.actionSpaces.find((s) => s.id === 'wish-children')!
     expect(fgSpace.takenBy).toHaveLength(2)
     expect(newbornCount(fgResp.state.players[0]!)).toBe(1)
 
-    // Resolve the optional minor-improvement choice that FG offers (skip)
     if (fgResp.interaction.stateId === 'wait') {
       session.resolveChoice(0, '__skip__')
     }
 
-    // Switch to P2
     const finalState = session.getState().state
     finalState.currentPlayerIndex = 1
     session.loadState(finalState)
 
-    // P2 (A25) tries FG space — count is 2, so A25 does NOT help
     const resp = session.takeAction(1, 'wish-children')
     expect(resp.ok).toBe(false)
   })
@@ -220,30 +199,20 @@ describe('A025_Bassinet session', () => {
     p1.occupationPlayed.push('A092_AdoptiveParents')
     session.loadState(state)
 
-    // P1 does FG → parent + newborn on wish-children. The action engine stays
-    // alive at FG's optional minor-improvement choice (interactive window keyed
-    // to the wish-children space), which is where A92's anytime grow-only entry
-    // is exposed.
     const fgResp = session.takeAction(0, 'wish-children')
     expect(fgResp.ok).toBe(true)
     expect(fgResp.interaction.stateId).toBe('wait')
 
-    // Capability A: anytime grow-only promotes the newborn off the FG space
-    // (pay 1 food, child→adult, no immediate place-farmer). This is what frees
-    // the FG space to a single person so A25 can follow P2 into it.
     const grown = session.takeAnytimeAction(0, 'A92-adoptive-parents-anytime-grow')
     expect(grown.ok).toBe(true)
 
-    // FG space now has only 1 ref (the parent).
     const fgSpaceMid = session.getState().state.actionSpaces.find((s) => s.id === 'wish-children')!
     expect(fgSpaceMid.takenBy.filter((t) => t.playerId === p1.id)).toHaveLength(1)
 
-    // Switch to P2.
     const finalState = session.getState().state
     finalState.currentPlayerIndex = 1
     session.loadState(finalState)
 
-    // P2 (A25) tries FG space — should succeed (1 person there).
     const resp = session.takeAction(1, 'wish-children')
     expect(resp.ok).toBe(true)
     const fgSpaceAfter = resp.state.actionSpaces.find((s) => s.id === 'wish-children')!
@@ -254,14 +223,10 @@ describe('A025_Bassinet session', () => {
     const session = baseSetup()
     const state = session.getState().state
     const p1 = state.players[0]!
-    // P1 places on farmland (first non-accum)
     simulatePlacement(state, p1, 'farmland', '1')
     state.currentPlayerIndex = 1
 
-    // Only now, give P2 the Bassinet (previously setup already gave it; revoke first for realism)
     const p2 = state.players[1]!
-    // already has it from baseSetup — this case is effectively checking that
-    // the lookup doesn't depend on Bassinet existing at placement time.
     expect(p2.minorPlayed).toContain(CARD_ID)
     session.loadState(state)
 
@@ -274,37 +239,29 @@ describe('A025_Bassinet session', () => {
   it('case 8: owner (start player) can re-enter their own first-used non-accum', () => {
     const session = baseSetup()
     const state = session.getState().state
-    // Give A25 to P1 (the start player) instead
     const p1 = state.players[0]!
     if (!p1.minorPlayed.includes(CARD_ID)) p1.minorPlayed.push(CARD_ID)
-    // Also remove A25 from P2 to isolate
     const p2 = state.players[1]!
     p2.minorPlayed = p2.minorPlayed.filter((id) => id !== CARD_ID)
 
-    // P1 places on farmland (first non-accum, own)
     simulatePlacement(state, p1, 'farmland', '1')
-    // Still P1's turn for the second placement attempt (simulate coming back around)
     state.currentPlayerIndex = 0
     session.loadState(state)
 
-    // P1 tries farmland again — 1 person (self) on first non-accum → allowed
     const resp = session.takeAction(0, 'farmland')
     expect(resp.ok).toBe(true)
     const farmland = resp.state.actionSpaces.find((s) => s.id === 'farmland')!
     expect(farmland.takenBy).toHaveLength(2)
     expect(farmland.takenBy.every((t) => t.playerId === 'p1')).toBe(true)
     const workerIds = farmland.takenBy.map((t) => t.workerId).sort()
-    expect(new Set(workerIds).size).toBe(2) // two distinct worker ids
+    expect(new Set(workerIds).size).toBe(2)
   })
 
   it('case 10: 2 occupants on first non-accum — rejected', () => {
     const session = baseSetup()
     const state = session.getState().state
     const p1 = state.players[0]!
-    // Simulate 2 of P1's own workers on farmland
     simulatePlacement(state, p1, 'farmland', '1')
-    // Second ref doesn't need a matching recordRoundPlacement (A25 only checks count),
-    // but to be realistic we record it too.
     simulatePlacement(state, p1, 'farmland', '2')
     state.currentPlayerIndex = 1
     session.loadState(state)
@@ -324,7 +281,6 @@ describe('A025_Bassinet session', () => {
     let farmland = resp.state.actionSpaces.find((s) => s.id === 'farmland')!
     expect(farmland.takenBy).toHaveLength(2)
 
-    // Undo P2's action
     const undoResp = session.undoAction()
     expect(undoResp.ok).toBe(true)
 

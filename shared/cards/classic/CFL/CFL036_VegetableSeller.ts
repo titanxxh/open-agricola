@@ -39,14 +39,12 @@ const cardImpl = {
     actions: ['anytime'],
     phases: ['anytime'],
     handler: ({ state }) => {
-      // Animal placement can open a new anytime window even after final settlement.
       if (state.round === 14 && state.roundPhase === 'preparation'
         && state.events.some(event => event.type === 'harvest.started' && event.round === state.round)) return
       return {
         labelKey: 'cards.CFL036_VegetableSeller.borrow',
         flow: { type: 'seq', children: [
           { type: 'leaf', actionId: 'special-effect', sourceCard: CARD_ID, params: { kind: 'increment-counter', key: DEBT, amount: 1 } },
-          // The borrowed vegetable is converted directly from the general supply.
           { type: 'leaf', actionId: 'exchange', sourceCard: CARD_ID, actionContext: { directTrade: { ...conversion, from: {} } } },
         ] },
       }

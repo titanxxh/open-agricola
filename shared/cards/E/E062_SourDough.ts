@@ -14,7 +14,6 @@ const anytimeListener: CardListenerRegistration = {
   replacesTurn: true,
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (isCardFlagged(context.player, CARD_ID)) return
-    // Every player must still have a person to place, a Guest included
     const allPlayersHaveWorkers = context.state.players.every(
       (p) => peopleLeftToPlace(context.state, p, context.actionHooks) > 0,
     )

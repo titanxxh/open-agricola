@@ -18,7 +18,6 @@ registerAdHocAction({
   canBeExecutedByPlayer: () => true,
   execute: ({ state, player, actionHooks }) => {
     const actionContext = { trueAction: false }
-    // A previous placement can use the last space a remaining person could enter.
     const hasTarget = hasLegalPlaceFarmerTargets(state, player, actionHooks, CARD_ID, actionContext)
       || dispatchableGuests(state, player).some((guest) =>
         hasLegalPlaceFarmerTargets(state, player, actionHooks, CARD_ID, {

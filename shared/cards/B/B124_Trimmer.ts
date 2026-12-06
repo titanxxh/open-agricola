@@ -9,13 +9,10 @@ import type { CardImpl } from '../registry'
 const CARD_ID = 'B124_Trimmer'
 const REWARD_ROUND_KEY = 'rewardRound'
 
-/** The work phase lasts until `work.ended`, as for Action Space use (`action-space-use.ts`). */
 const isWorkPhaseOpen = (state: CardListenerContext['state']): boolean =>
   state.roundPhase === 'work' || (state.roundPhase === 'returning-home'
     && !state.events.some((event) => event.round === state.round && event.type === 'work.ended'))
 
-/** Newly enclosed area belongs to the completed host; the once-per-work-phase
- * limit is the owner's reward round. */
 const afterFencingListener: CardListenerRegistration = {
   id: 'B124-trimmer-after-fencing',
   cardIds: [CARD_ID],

@@ -1,9 +1,3 @@
-/**
- * Session-level gating tests for the community deck flag.
- *
- * Verifies that `enableCommunityDeck` correctly gates whether community cards
- * (here: CUSTOM_FixtureHarvester) appear in player hands after initial deal.
- */
 import { describe, it, expect } from 'vitest'
 import { dealHands } from '../../shared/session/state-bootstrap'
 import {
@@ -11,7 +5,6 @@ import {
   implementedCommunityOccupations,
 } from '../../shared/cards/catalog'
 
-// Ensure the community fixture card is registered before any state is created.
 import '../../shared/cards/community/CUSTOM_FixtureHarvester'
 
 const FIXTURE_CARD = 'CUSTOM_FixtureHarvester'

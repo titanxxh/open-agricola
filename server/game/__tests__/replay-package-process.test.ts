@@ -9,7 +9,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const url = (path: string) => pathToFileURL(join(import.meta.dirname, '../../..', path)).href
 const SECRET = 'postgresql://user:secret@127.0.0.1/none'
 
-/** Stands in for the app: it listens on a port and starts a generation whose archive read never answers. */
 const APP = `
   import { createServer } from 'node:http'
   import { generateReplayPackage } from '${url('server/game/replay-package/package-generator.ts')}'
@@ -18,7 +17,6 @@ const APP = `
   void generateReplayPackage(db, { roomId: 'game', packageVersion: 1, claimId: 'c', waitedMs: 0 }, new AbortController().signal)
 `
 const proc = (pid: number, file: string) => readFileSync(`/proc/${pid}/${file}`, 'utf8')
-/** A dead process nobody has collected yet is gone too. */
 const gone = (pid: number) => {
   try { return /\) Z /.test(proc(pid, 'stat')) } catch { return true }
 }
@@ -36,7 +34,6 @@ describe.skipIf(process.platform !== 'linux')('generation process', () => {
     pid = await vi.waitFor(() => {
       const child = Number(proc(app.pid!, `task/${app.pid}/children`).trim())
       expect(child).toBeGreaterThan(0)
-      // Written last during its start.
       expect(proc(child, 'oom_score_adj').trim()).toBe('1000')
       return child
     }, 20_000)

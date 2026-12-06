@@ -4,7 +4,6 @@ import { authCookieNames } from '../server/auth-cookies'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { test, expect } from '@playwright/test'
 
-// Opt-in only: creates a real bot PR. Run with an isolated database and the Workshop App.
 test.skip(process.env.WORKSHOP_LIVE_ACCEPTANCE !== '1', 'requires explicit live GitHub acceptance environment')
 test('real bot submission survives a lost browser response', async ({page,request}) => {
   test.setTimeout(240_000)
@@ -36,7 +35,6 @@ test('real bot submission survives a lost browser response', async ({page,reques
   const {versionId} = await pinned.json()
   const pass = await request.post(`${backend}/api/workshop/cards/${id}/sandbox-pass`,{headers,data:{versionId,authorConfirmed:true,runtimeErrors:[]}})
   expect(pass.ok(),await pass.text()).toBe(true)
-  // No GitHub identity or token is attached to this ordinary site's author session.
   await page.goto(`${frontend}/?page=workshop&card=${id}`)
   await page.getByRole('button',{name:'投稿记录与恢复'}).click()
   let lost = false

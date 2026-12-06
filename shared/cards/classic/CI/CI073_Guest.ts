@@ -8,7 +8,6 @@ const cardImpl = {
   effect: {
     id: CARD_ID,
     onBuy: (state) => {
-      // The Guest is for the next round, so the last round has none to give.
       if (state.round >= 14) return
       return grantGuestLeaf(CARD_ID, { round: state.round + 1 })
     },

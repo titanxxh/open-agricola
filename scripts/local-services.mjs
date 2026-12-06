@@ -7,8 +7,6 @@ import { Pool } from 'pg'
 import { S3Client, HeadBucketCommand, CreateBucketCommand } from '@aws-sdk/client-s3'
 import { dropInvalidDatabases } from './invalid-databases.mjs'
 
-// Worktrees share dependencies and data with their main checkout. Tests get a
-// separate database; never derive a test connection from an external app URL.
 const commonDir = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' }).trim()
 const dataDir = process.env.SHARED_DATA_DIR ?? join(dirname(commonDir), 'data')
 const servicesDir = process.env.LOCAL_SERVICES_DIR ?? join(dirname(commonDir), 'data')
@@ -52,8 +50,6 @@ if (!process.env.DATABASE_URL || testOnly) {
     const client = await pool.connect()
     try {
       await client.query('SELECT pg_advisory_lock(962)')
-      // Runs once before each verification and CI test run, never concurrently.
-      // It goes first: an invalid agricola_test still exists until it is dropped.
       await dropInvalidDatabases(client)
       const result = await client.query("SELECT 1 FROM pg_database WHERE datname = 'agricola_test'")
       if (!result.rowCount) await client.query('CREATE DATABASE agricola_test')
@@ -70,7 +66,7 @@ if (!process.env.S3_ENDPOINT || testOnly) {
   execFileSync('docker', ['compose', '--env-file', credentialsFile, ...composeFiles, 'up', '-d', 'objects'], { stdio: 'inherit' })
   let ready = false
   for (let attempt = 0; attempt < 60; attempt++) {
-    try { if ((await fetch(`${localS3Endpoint}/health`, { signal: AbortSignal.timeout(1000) })).ok) { ready = true; break } } catch { /* booting */ }
+    try { if ((await fetch(`${localS3Endpoint}/health`, { signal: AbortSignal.timeout(1000) })).ok) { ready = true; break } } catch {}
     await new Promise(resolve => setTimeout(resolve, 500))
   }
   if (!ready) throw new Error('Local S3 service did not become ready')
@@ -106,11 +102,8 @@ const values = {
   DATABASE_URL: process.env.DATABASE_URL || localUrl,
   TEST_DATABASE_URL: localUrl.replace(/\/agricola$/, '/agricola_test'),
 }
-// Quoted shell values also parse with Node's parseEnv. Credentials stay untracked.
 const text = Object.entries(values).map(([key, value]) => `${key}='${value.replaceAll("'", "'\\''")}'`).join('\n') + '\n'
 writeFileSync(join(dataDir, 'dependencies.local'), text, { mode: 0o600 })
-// Explicit external endpoints pass through unchanged. Host loopback endpoints
-// become dependency-network addresses when used by application containers.
 const containerValues = { ...values, PROMETHEUS_URL: 'http://prometheus:9090', GRAFANA_URL: 'http://grafana:3000' }
 if (!process.env.DATABASE_URL) {
   const url = new URL(localUrl); url.hostname = 'postgres'; url.port = '5432'
@@ -122,8 +115,6 @@ const containerText = Object.entries(containerValues).filter(([key]) => !key.sta
 writeFileSync(join(dataDir, 'dependencies.compose.env'), containerText, { mode: 0o600 })
 console.log('[services] PostgreSQL and S3 configuration ready; application and test data persist separately.')
 
-// Monitoring and application containers join this network. A host without
-// Docker runs neither, so external dependencies then need no Docker at all.
 const dedicatedProject = process.env.COMPOSE_PROJECT_NAME && process.env.COMPOSE_PROJECT_NAME !== 'open-agricola-local'
 if (dedicatedProject) {
   console.log('[services] Dedicated Compose project; leaving the shared container network unchanged.')

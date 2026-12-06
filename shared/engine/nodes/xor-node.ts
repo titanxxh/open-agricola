@@ -13,7 +13,6 @@ export class XorNode extends BaseNode {
   public emittedPromptKey?: PromptKey
   public emittedPromptParams?: Record<string, unknown>
   public emittedRequest?: InteractionRequest
-  /** S4b PR5 — see {@link OrNode.pendingContextSnapshot}. */
   public pendingActionId?: string | null
   public pendingContextSnapshot?: InteractionContextSnapshot
 

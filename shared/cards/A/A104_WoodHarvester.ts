@@ -7,8 +7,6 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   onHarvestFieldPhase: (state, _player) => {
-
-    // Count wood on each accumulation space
     let wood2Count = 0
     let wood3plusCount = 0
 

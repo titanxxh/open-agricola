@@ -11,7 +11,6 @@ const CARD_ID = 'M104_WildHarvest'
 const startCardNumber = (id: string) =>
   Number(id.replace('moor-start-', ''))
 
-// The draw happens when this leaf executes, so a preview of the stage source never rolls.
 const DRAW_ACTION = 'card_M104_WildHarvest_draw'
 registerAdHocAction({
   id: DRAW_ACTION,

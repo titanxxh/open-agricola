@@ -70,7 +70,6 @@ let sequence = 0
 const unique = (prefix: string) =>
   `${prefix}_${Date.now().toString(36)}_${(sequence++).toString(36)}`
 
-// A native Card Source (ADR 0052); the invalid one imports outside shared/, which admission rejects.
 const sourceFor = (cardId: string, name: string, invalid = false) => `
 import { defineMinorCard } from '${invalid ? '../../../server/auth' : '../card-source'}'
 
@@ -334,7 +333,6 @@ const expectAccessibleWorkspace = async (page: Page) => {
   await expect(activeStage).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(activeStage).toHaveAttribute('aria-current', 'step')
-  // Scan the settled stage, rather than an intermediate frame of its fade-in.
   await expect(page.locator('.aicw-stage-content')).toHaveCSS('opacity', '1')
   const overflow = await page.evaluate(() => ({
     document: document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -1138,8 +1136,6 @@ const scenarioHandoff = async ({
 
   await openEditor(page, workspace.id)
   await stage(page, variant.locale, '验证与交付', 'Validate & hand off')
-  // The pinned version runs only in the browser sandbox (ADR 0052); its game
-  // frame reports launch status to the Workshop, which the test drives directly.
   const launch = page.getByRole('button', {
     name: text(
       variant.locale,
@@ -1180,12 +1176,9 @@ const scenarioHandoff = async ({
   await expect(page.getByRole('button', { name: text(variant.locale, 'AI 修复', 'AI repair'), exact: true })).toHaveCount(1)
   await stage(page, variant.locale, '验证与交付', 'Validate & hand off')
 
-  // A status from another launch never clears this playtest's errors.
   await postSandboxStatus({ kind: 'running', launchId: 'another-launch', cardWarnings: [] })
   await expect(sandboxConfirmation).toBeDisabled()
 
-  // A resumed save runs another game under this launch: its warnings still
-  // show, but it cannot confirm the pinned version.
   await postSandboxStatus({ kind: 'running', instanceId: 'resumed-game', cardWarnings: ['resumed game warning'] })
   await expect(sandboxConfirmation).toBeDisabled()
   await stage(page, variant.locale, '卡牌能力', 'Card ability')

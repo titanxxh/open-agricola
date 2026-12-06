@@ -25,7 +25,6 @@ const FARM_HAND = cardEntry('B085_FarmHand', 'B085', {
 })
 const PR01 = parentEntry('PR01', 'mother', -0.75)
 
-/** 29 entries: two pages of 24. */
 const ENCYCLOPEDIA = encyclopediaOf([...fillers, BASEBOARDS, FARM_HAND, COOKING_HEARTH, PR01, WINTER].map(entry => itemFor(entry)))
 
 const navigation: EncyclopediaNavigation = { selectedKey: null, openEntry: () => {}, closeEntry: () => {} }

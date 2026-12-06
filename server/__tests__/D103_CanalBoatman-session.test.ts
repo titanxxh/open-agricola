@@ -235,10 +235,6 @@ describe('D103_CanalBoatman session', () => {
     player.rooms = 4
     player.resources.food = 1
 
-    // Placeholder hands: avoid `new GameSession()` random deal seeping into
-    // optional minor/occupation flows during fishing → wish-children. Random
-    // cards can flip option counts (single auto-resolve vs choice) and break
-    // the test's wait/resolveChoice expectations.
     for (const p of state.players) {
       p.minorHand = ['__test_placeholder__']
       p.occupationHand = ['__test_placeholder__']
@@ -271,10 +267,6 @@ describe('D103_CanalBoatman session', () => {
     expect(getRoundPlacementOrder(resp.state.players[0]!)).toHaveLength(3)
     if (resp.interaction.stateId === 'wait') {
       expect(resp.interaction.promptKey).not.toBe('ui.interactionGodlySpouse')
-      // `options` may be undefined when the wait carries a non-choice
-      // request (e.g. confirm-next-player after the optional flow auto-skipped).
-      // Treat that case as "no GodlySpouse option" — exactly what the test
-      // wants to prove.
       const hasGodlySpouseOption = (resp.interaction.request.options ?? []).some(
         (option) => option.labelKey === 'ui.interactionGodlySpouseUse',
       )
@@ -318,7 +310,6 @@ describe('D103_CanalBoatman in Farmers of the Moor', () => {
     const placed = session.takeAction(0, 'fishing')
     expect(placed.ok, placed.error).toBe(true)
     const p0 = placed.state.players[0]!
-    // Healthy worker 2 takes Fishing; sick worker 1 cannot go onto the card.
     expect(placed.state.actionSpaces.find((space) => space.id === 'fishing')!.takenBy)
       .toEqual([{ playerId: p0.id, workerId: '2' }])
     const offered = placed.interaction.stateId === 'wait'

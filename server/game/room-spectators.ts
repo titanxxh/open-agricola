@@ -18,7 +18,6 @@ export function addRoomSpectator(room: Room, ws: WebSocket): void {
 }
 export const removeRoomSpectator = (room: Room, ws: WebSocket): boolean => subscriptions.get(room)?.delete(ws) === true
 
-/** Read the current route without acquiring ownership or an admission reservation. */
 export async function spectatorRoute(db: Pick<PostgresDatabase, 'prepare'>, roomId: string): Promise<{ wsPath: string } | undefined> {
   const row = await db.prepare(`SELECT o.instance_id FROM rooms r
     JOIN game_contexts c ON c.room_id=r.id AND c.lifecycle='active'

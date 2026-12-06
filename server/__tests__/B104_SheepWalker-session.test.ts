@@ -135,7 +135,6 @@ describe('B104 Sheep Walker parity', () => {
     expect(cooked.ok, cooked.error).toBe(true)
     expect(cooked.state.players[0]!.resources).toMatchObject({ sheep: 1, boar: 0, food: 2 })
     if (cooked.interaction.stateId !== 'wait' || cooked.interaction.request.kind !== 'animal-reorg') throw new Error('expected reorganization')
-    // The same pending host refreshes its draft and drops the depleted reserve offer.
     expect(cooked.interaction.request).toEqual({
       ...reorgRequest,
       zones: reorgRequest.zones.map((zone) => zone.zoneType === 'house'

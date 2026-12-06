@@ -5,14 +5,6 @@ import { getRoomsBuiltThisAction } from '../helpers/construction-events'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'D128_BuildingTycoon'
-/**
- * D128 Building Tycoon:
- * Each time another player builds 1+ rooms, you can pay them 1 food
- * to then build 1 room at full building cost.
- * Players 4+.
- *
- * Trigger: opponent's construct action completes (after phase).
- */
 const listener: CardListenerRegistration = {
   id: 'D128-building-tycoon-opponent-construct',
   cardIds: [CARD_ID],

@@ -5,7 +5,6 @@ export const sessionOptions = (response: SessionResponse) => {
   return i.stateId === 'wait' && 'options' in i.request ? i.request.options ?? [] : []
 }
 
-/** Resolve the real card/branch request; unrelated interactions remain visible to the test. */
 export const playMinor = (session: GameSession, cardId: string) => {
   let r = session.takeAction(0, 'meeting-place')
   for (let n = 0; n < 8 && r.ok && r.state.players[0]!.minorHand.includes(cardId); n++) {

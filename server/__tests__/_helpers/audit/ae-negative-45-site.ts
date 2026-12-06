@@ -1,4 +1,3 @@
-// Helpers of ae-negative-45-site-session.test.ts from the negative audit snapshot fafd4f51b.
 import fs from '../audit-evidence-fs'
 import { expect, it as nativeIt } from 'vitest'
 import type { ActionChoiceOption } from '../../../../shared/contract/types'

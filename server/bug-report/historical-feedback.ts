@@ -180,7 +180,6 @@ export class HistoricalFeedback {
     for (const row of preview.rows) {
       if (row.skipReason || row.fix?.status === 'conflict') continue
       try {
-        // Historical source intents are durable but cannot send until the final audited fix is fenced.
         const context = await this.prepareSubject(actorId, row, input, [])
         contexts.set(row.issueNumber, context)
         if (row.triage === 'send') {

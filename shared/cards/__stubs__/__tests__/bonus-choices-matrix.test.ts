@@ -20,9 +20,6 @@ import type { GameState, PlayerState, ComplexCost } from '../../../contract/type
 import { CardRegistry } from '../../registry'
 import { setActiveCardRegistry, requireActiveCardRegistry } from '../../active-registry'
 
-// Snapshot + restore approach: avoid blowing away module-level listeners
-// registered by other cards (e.g. D095_SiteManager) when this test file runs
-// in the same process as session tests that depend on them.
 let snapshot: CardListenerRegistration[] = []
 const snapshotListeners = () => {
   snapshot = getRegisteredCardListeners()
@@ -89,9 +86,6 @@ describe('bonus.choices multi-path matrix', () => {
       state, player, 'improvement', 'Major_TestChoices', { clay: 2, stone: 2 },
     ) as ComplexCost
     const solutions = computePaymentOptionsForTest(player, cost)
-    // optional: true. Paths: skip {clay:2, stone:2}, ChA {clay:0, stone:2, wood:1},
-    // ChB {clay:2, stone:0, wood:1}. All 3 are Pareto-incomparable (skip uses 0 wood
-    // vs 1 for choices; choices save 2 resources but spend 1 wood).
     expect(solutions.length).toBe(3)
   })
 
@@ -101,10 +95,6 @@ describe('bonus.choices multi-path matrix', () => {
 
     const cost: ComplexCost = { fee: { clay: 2, stone: 2 } }
     const solutions = computePaymentOptionsForTest(player, cost, 'construct')
-    // optional: true. Paths: skip {clay:2, stone:2, wood:0},
-    // ChA {clay:0, stone:2, wood:1}, ChB {clay:2, stone:0, wood:1}.
-    // All 3 are Pareto-incomparable (skip spends 0 wood; choices save 2 of
-    // clay/stone but spend 1 wood).
     expect(solutions.length).toBe(3)
     const paidSets = solutions.map((s) => ({
       clay: s.resourcesPaid.clay ?? 0,
@@ -116,8 +106,6 @@ describe('bonus.choices multi-path matrix', () => {
   })
 
   it('Path-B trade modifier stays inactive when resolver invoked without costType', () => {
-    // A Path-B trade modifier keyed on costType='construct' must not leak into
-    // a Path-A resolver call that omits costType.
     const player = createPlayer()
     player.occupationPlayed = [STUB_BONUS_CHOICES_CARD]
     player.activeModifiers = [{
@@ -134,14 +122,9 @@ describe('bonus.choices multi-path matrix', () => {
     const cost = resolveCardCostForTest(
       state, player, 'improvement', 'Major_TestChoices', { clay: 2, stone: 2 },
     ) as ComplexCost
-    // resolveCardCostWithModifiers never reads costType, so Path-B modifiers
-    // should not appear in the resolved cost.
     expect(cost.trades).toBeUndefined()
-    // And computeAllBuyableCombinations called WITHOUT costType must not pull
-    // in Path-B modifiers either. Only the Path-A bonus.choices expansion applies.
     const solutions = computePaymentOptionsForTest(player, cost)
     expect(solutions.length).toBe(3)
-    // No solution should have used the Path-B food->reed trade.
     const anyUsedFoodReedTrade = solutions.some((s) =>
       s.tradesUsed?.some((t) => t.trade.from?.food !== undefined && t.trade.to?.reed !== undefined),
     )
@@ -149,8 +132,6 @@ describe('bonus.choices multi-path matrix', () => {
   })
 
   it('Path-B trade modifier activates when computeAllBuyableCombinations receives costType', () => {
-    // Same modifier + player state, but now invoke computeAllBuyableCombinations
-    // with costType='construct'. The trade should be included in payment space.
     const player = createPlayer()
     player.activeModifiers = [{
       type: 'trade',
@@ -160,7 +141,6 @@ describe('bonus.choices multi-path matrix', () => {
       to: { reed: 1 },
       max: 1,
     }]
-    // Cost requires 1 reed, player has 0 reed but 1 food: only the trade path works.
     player.resources.reed = 0
     player.resources.food = 1
     const cost: ComplexCost = { fee: { reed: 1 } }

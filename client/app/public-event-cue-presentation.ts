@@ -182,7 +182,6 @@ export const usePublicEventCuePresentation = ({
   const publicEventCardPassAnimationTimersRef = useRef<number[]>([])
   const occurrenceCursorRef = useRef<PublicEventOccurrenceCursor | null>(null)
   const scopeRef = useRef(scopeKey)
-  // A rename alone is not a new event, so it must not rerun the effect below.
   const playerNamesRef = useRef(playerNames)
   playerNamesRef.current = playerNames
   const [publicEventNotifications, setPublicEventNotifications] = useState<PublicEventNotification[]>([])

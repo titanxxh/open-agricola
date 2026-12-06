@@ -11,10 +11,6 @@ import { assertRuleOutcome } from './_helpers/negative-rule-audit'
 import * as audit49Cards from './_helpers/audit/ae-negative-49-cards'
 
 describe('D118_Bonehead session', () => {
-  /**
-   * Setup with D118_Bonehead already played.
-   * After onBuy: 6 wood placed, 1 popped immediately → 5 left on stack.
-   */
   const setup = () => {
     const session = new GameSession(42)
     stabilizeRandomHands(session.state.players)
@@ -24,15 +20,12 @@ describe('D118_Bonehead session', () => {
     state.round = 1
 
     const player = state.players[0]!
-    // Manually add occupation as played (not in catalog)
     player.occupationPlayed.push('D118_Bonehead')
     if (!player.cardStates) player.cardStates = {}
-    // 5 wood remaining (1 already taken via onBuy flow)
     player.cardStates['D118_Bonehead'] = {
       stack: ['wood', 'wood', 'wood', 'wood', 'wood'],
     }
 
-    // Give another occupation in hand so we can test playing it
     player.occupationHand = ['A102_Grocer', 'A085_Homekeeper']
     player.resources.food = 5
 
@@ -54,26 +47,21 @@ describe('D118_Bonehead session', () => {
     const initialWood = state.players[0]!.resources.wood
     session.loadState(state)
 
-    // Use lessons to play an occupation (A102_Grocer)
     let resp = session.takeAction(0, 'lessons')
     expect(resp.ok).toBe(true)
 
-    // Should be in choice to select which occupation to play
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') throw new Error('expected occupation choice')
 
-    // Select A102_Grocer
     const grocerOption = resp.interaction.request.options?.find((o: ActionChoiceOption) => o.value === 'A102_Grocer')
     expect(grocerOption).toBeDefined()
     resp = session.resolveChoice(0, 'A102_Grocer')
     expect(resp.ok).toBe(true)
     resp = resolveTriggerIfPresent(session, resp, 'D118_Bonehead')
 
-    // After playing occupation, D118 should have given 1 wood
     const p = resp.state.players[0]!
     const stack = getCardStack(p, 'D118_Bonehead')
     expect(stack.length).toBe(4)
-    // Wood gained: initialWood + 1 (from bonehead pop)
     expect(p.resources.wood).toBe(initialWood + 1)
   })
 
@@ -93,7 +81,6 @@ describe('D118_Bonehead session', () => {
     expect(resp.ok).toBe(true)
 
     const p = resp.state.players[0]!
-    // No wood gain (stack was empty)
     expect(p.resources.wood).toBe(initialWood)
   })
 })

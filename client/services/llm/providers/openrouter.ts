@@ -1,4 +1,3 @@
-// client/services/llm/providers/openrouter.ts
 import type { LlmConfig, ProviderDef, ReferenceImage } from '../types'
 
 function extractOpenRouterImageUrl(data: unknown): string | null {

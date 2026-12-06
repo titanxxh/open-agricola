@@ -18,7 +18,6 @@ describe('solo feeding with Seasons and Farmers of the Moor', () => {
     { playerCount: 2, summer: false, toy: true, paid: 6, food: 14 },
     { playerCount: 2, summer: true, toy: true, paid: 6, food: 14 },
   ])('feeds $paid food at $playerCount players with summer=$summer and Toy=$toy', ({ playerCount, summer, toy, paid, food }) => {
-    // Round four is summer when starting in autumn, or spring when starting in summer.
     const seed = summer ? 3 : 1
     const options = { playerCount, enableThroughTheSeasons: true, enableFarmersOfTheMoor: true, deckIds: ['A'] }
     const opening = createOpeningSession({ seed, options,

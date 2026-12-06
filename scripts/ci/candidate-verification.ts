@@ -11,9 +11,6 @@ import { stableConfiguration, stableManifestBinding } from './candidate-format.t
 import { candidateExecution, printVerificationOutput } from './candidate-isolation.ts'
 import { fullSha, selectedTasks, taskFixtureImages } from './verification-tasks.ts'
 
-// The stable candidate verification CLI. The workflows and the release tools call its subcommands; execution,
-// admission, the evidence format and acceptance live in the `candidate-*` modules beside it.
-
 function options(input: string[]) {
   const result = new Map<string, string>()
   for (let index = 0; index < input.length; index++) {
@@ -36,8 +33,6 @@ export function candidateVerificationCli(cwd: string, input: string[]): number {
   const id = mode === 'run-task' || mode === 'formal-run-task' || mode === 'pull-fixture-images' ? remaining.shift() : null
   const option = options(remaining)
   if (mode === 'pull-fixture-images') {
-    // The candidate's rootless Docker daemon pulls the public images the task's planned files start, with the trusted
-    // Docker CLI and download retries, so a registry stall cannot fail or slow the timed task.
     if (!id) throw new Error('Missing task')
     const candidate = resolve(cwd, option('--candidate-directory'))
     assertCandidateCheckout(candidate, fullSha(option('--sha')), fullSha(option('--producer')))

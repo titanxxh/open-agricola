@@ -25,8 +25,7 @@ describe('B039_Loom — onHarvestFieldPhase uses on-board sheep (not reserve)', 
     const session = setup()
     const state = session.getState().state
     const player = state.players[0]!
-    player.resources.sheep = 5 // all in reserve
-    // pastures / house / stable empty
+    player.resources.sheep = 5
     const flow = session.withCtx(() => runCardEffectHook(state, player, 'B039_Loom', 'onHarvestFieldPhase'))
     expect(flow).toBeNull()
   })

@@ -8,7 +8,6 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   onBuy: (state, player) => {
-    // Place 1 reed on rounds at offsets +5, +7, +9, +11, +13 from current round
     const offsets = [5, 7, 9, 11, 13]
     const entries = offsets
       .map((offset) => ({ round: state.round + offset, resources: { reed: 1 } }))

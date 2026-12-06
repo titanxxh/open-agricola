@@ -59,8 +59,6 @@ export function PlayerFarmPanel({
         improvementSupply={improvementSupply}
         showHand={showHand}
       />
-      {/* occupations CardCarousel — added in Task 6 */}
-      {/* minor improvements CardCarousel — added in Task 6 */}
     </div>
   )
 }

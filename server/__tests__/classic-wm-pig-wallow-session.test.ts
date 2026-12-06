@@ -48,7 +48,6 @@ function fence(session: GameSession, edges: readonly string[]): SessionResponse 
   return response
 }
 
-/** Whether the minor-improvement menu offers Pig Wallow; a sole offer is taken at once. */
 function offersPigWallow(session: GameSession): boolean {
   const played = playMinor(session, PIG_WALLOW)
   expect(played.ok, played.error).toBe(true)

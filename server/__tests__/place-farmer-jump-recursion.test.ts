@@ -112,8 +112,6 @@ describe('A→A self-jump recursion guard', () => {
     let safety = 30
     while (safety-- > 0 && resp.interaction.stateId === 'wait') {
       const opts = resp.interaction.request.options ?? []
-      // accept any non-skip option (drives Swagman accept on first prompt; afterwards
-      // skips remaining optional follow-ups; mandatory choices fall through to first opt)
       const skip = opts.find(o => o.value === '__skip__')
       const swagmanOpt = opts.find(o => o.sourceCard === 'A129_Swagman')
       const farmResp = commitFirstFarmSelect(session, resp)
@@ -135,21 +133,15 @@ describe('A→A self-jump recursion guard', () => {
     const farmExpansion = resp.state.actionSpaces.find(s => s.id === 'farm-expansion')!
     const grainSeeds = resp.state.actionSpaces.find(s => s.id === 'grain-seeds')!
 
-    // Self-jump guard: chain terminates with the farmer on grain-seeds (jump target);
-    // it is NOT bounced back to farm-expansion.
     expect(farmExpansion.takenBy).toEqual([])
     expect(grainSeeds.takenBy.length).toBe(1)
 
     expect(readTurnScopeToken(resp.state.players[0]!)).toBeUndefined()
 
-    // placedFarmers +2: one for the entry placement, one for the jump.
     expect(resp.state.players[0]!.stats!.placedFarmers).toBe(placedBefore + 2)
   })
 
   it('A129 jumpChain blocks self-trigger on the second-place dispatch (grain-seeds → farm-expansion)', () => {
-    // Grain-seeds is the other half of the trigger pair. After the jump to farm-expansion,
-    // the place-farmer 'after' phase fires again with jumpChain=['A129_Swagman']; the listener
-    // self-check (isJumpChainContains) skips the second trigger.
     const { session } = setup2P('A129_Swagman')
     let resp = session.takeAction(0, 'grain-seeds')
     let safety = 30
@@ -290,10 +282,6 @@ describe('distinct workers in round placement history', () => {
 
 describe('place-farmer jump runs full ActionNode path (parity smoke)', () => {
   it('B150 jump to major-improvement enters the buy-major flow', () => {
-    // Validates the second placement runs through the engine's standard ActionNode path:
-    // major-improvement's own buyability check + computeReplace / computeCosts / before-listener
-    // dispatch surface a buy-major prompt. None of that would happen if the jump skipped the
-    // ActionNode path.
     const { session } = setup2P('B150_LargeScaleFarmer')
 
     let resp = session.takeAction(0, 'farm-expansion')
@@ -303,7 +291,6 @@ describe('place-farmer jump runs full ActionNode path (parity smoke)', () => {
       const opts = resp.interaction.request.options ?? []
       if (opts.some(o => /^Major_/.test(o.value))) {
         majorPromptSeen = true
-        // skip without buying (the parity assertion is just that the prompt surfaced)
         const skip = opts.find(o => o.value === '__skip__')
         if (skip) {
           resp = session.resolveChoice(0, skip.value)
@@ -336,7 +323,3 @@ describe('place-farmer jump runs full ActionNode path (parity smoke)', () => {
     expect(majorSpace.takenBy.length).toBe(1)
   })
 })
-
-// NOTE: stub-based scenarios (A→B→A indirect cycle, cascade dispatch on a third-party
-// listener, direct stub on computeReplace) are deferred — they need codebase-level
-// support for runtime listener (un)registration. Spec §8.2 records the follow-up.

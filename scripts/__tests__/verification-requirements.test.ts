@@ -55,7 +55,6 @@ export default class SelectionOnlyReporter extends Reporter { onEnd() {} }
   const run = (grep: string, env: NodeJS.ProcessEnv = {}, extra: string[] = [], requirements: string | null = requirementsPath) => {
     const plan: Parameters<typeof runVerification>[1] = {
       mode: 'e2e', requirementsPath: requirements,
-      // Exercise the real Playwright/reporter child without starting an application.
       steps: [{ name: 'browser-tests', command: process.execPath, args: [cli, 'test', '--config', join(cwd, 'playwright.config.ts'), '--browser=chromium', '--grep', grep, ...extra] }],
     }
     return runVerification(cwd, plan, (command, args, directory, environment) => {

@@ -134,7 +134,6 @@ describe('compressed Room recovery bodies', () => {
       .run(raw.body_json, checksum, 'r', row.node_id))
     expect((await persistence.load('r'))!.serialized).toEqual(JSON.parse(JSON.stringify(snapshot)))
 
-    // Whitespace leaves decoded values intact, but the stored text checksum must fail.
     ;(await db.prepare('UPDATE room_recovery_nodes SET body_json = ? WHERE room_id = ? AND node_id = ?')
       .run(`${raw.body_json} `, 'r', row.node_id))
     ;(await expect(persistence.load('r')).rejects.toThrow(RoomHistoryCorruptionError))

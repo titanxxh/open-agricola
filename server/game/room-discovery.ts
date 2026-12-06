@@ -6,7 +6,6 @@ import { RoomDirectory, RoomOwnershipError } from './room-directory'
 import { GameContextStore } from './game-context-store'
 import { persistedRoomAccessError } from './room-access'
 
-/** Discovery supplies a route, never seat permission or a gameplay write. */
 export async function discoverRoom(directory: RoomDirectory, actorId: string, request: RoomDiscoveryRequest, userId?: string): Promise<RoomDiscoveryResponse> {
   let roomId = request.roomId
   if (request.pendingIdentity) {
@@ -38,8 +37,6 @@ export async function discoverRoom(directory: RoomDirectory, actorId: string, re
     const lifecycle = await new GameContextStore(directory.db).lifecycle(roomId)
     if (!lifecycle) throw Object.assign(new Error('Game context was not found'), { code: 'unknown_context' })
     if (lifecycle !== 'active') {
-      // A pending command must still be able to read its completed receipt even
-      // after the final game transition retired the active context.
       if (request.pendingIdentity) {
         const instance = (await directory.instances())[0]
         if (instance) return { roomId, wsPath: `/nodes/${instance.instance_id}/ws` }
@@ -48,8 +45,6 @@ export async function discoverRoom(directory: RoomDirectory, actorId: string, re
     }
     const accessError = await persistedRoomAccessError(directory.db, roomId, userId)
     if (accessError) throw Object.assign(new Error(accessError.message), { code: accessError.code })
-    // Spectating needs a signed-in viewer. Anonymous development actors keep rejoining
-    // their seats through a claimed route, as they did before spectating existed.
     const participant = !userId || await directory.db.prepare('SELECT 1 FROM room_players WHERE room_id=? AND user_id=?').get(roomId, userId)
     const playing = await directory.db.prepare("SELECT 1 FROM rooms WHERE id=? AND status='playing'").get(roomId)
     if (!participant && playing && !isDevRoom(roomId)) {

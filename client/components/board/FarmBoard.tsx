@@ -156,8 +156,6 @@ const FieldCropStack = ({
   const tooltip = stacks
     .map((s) => `${t(locale, `resources.${s.kind}`)} ${s.remaining}`)
     .join(' · ')
-  // Dominant kind = top stack (used for backward-compat class on the outer span
-  // so legacy single-stack visuals stay identical).
   const topKind = stacks[stacks.length - 1].kind
   return (
     <div
@@ -253,7 +251,6 @@ const SowChoiceButtons = ({
   tileKey: string
   currentValue: PendingSowCrop | ''
   allowedCrops: PendingSowCrop[]
-  /** Seeds left after the other pending selections; this tile's own choice is added back. */
   sowRemaining: Record<PendingSowCrop, number>
   isInteractive: boolean
   updateSowSelection: (tile: FarmTilePosition, value: string) => void
@@ -916,7 +913,6 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
   const canInteractHand = displayPlayer.id === activeFarmPlayerId && isInteractive
   const playCardChoice = actions.playCardChoice ?? resolveChoice
   const summary = playerPanelSummary
-  // Frames saved before Guests existed, and players without one, carry no Guest entry.
   const pendingGuests = summary.guests?.pending ?? 0
   const farmContainerRef = useRef<HTMLDivElement>(null)
   const measuredFarmWidth = useElementWidth(farmContainerRef,

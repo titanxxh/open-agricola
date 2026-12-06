@@ -19,27 +19,18 @@ import { addSyntheticLinkedOccupancyRef, addWorkerRef, isSyntheticLinkedOccupanc
 
 import '../../shared/cards/C/C022_BasketChair'
 import '../../shared/cards/C/C023_JobContract'
-// Import a second, cheap minor so the minor-selection choice never has exactly
-// one option (which would otherwise auto-resolve past the choice state the
-// tests need to observe).
 import '../../shared/cards/C/C057_Crudite'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit32Placement from './_helpers/audit/ae-negative-32-placement'
 
 const CARD_ID = 'C022_BasketChair'
-const FILLER_MINOR = 'C057_Crudite' // free-cost, no prerequisites
+const FILLER_MINOR = 'C057_Crudite'
 
 const movementLogs = (response: SessionResponse) => response.state.log.filter(
   entry => entry.key === 'log.actionDetail' && entry.params?.cardId === CARD_ID,
 )
 
-/**
- * Simulate that `workerId` of player `p` has already been placed on
- * `spaceId` earlier in the work phase: add the worker ref to the space and
- * record a matching round-placement entry. Does NOT run the space's action
- * flow — mirrors A025_Bassinet-session.test.ts / D024_BrotherlyLove-session.test.ts.
- */
 const simulatePlacement = (
   session: GameSession,
   playerIndex: number,
@@ -55,13 +46,6 @@ const simulatePlacement = (
   session.loadState(state)
 }
 
-/**
- * Base 2-player setup at round 3 (non-harvest). P1 has C22 + a filler minor
- * in hand and 1 reed (exact C22 buy cost). `activeWorkers` controls P1's
- * active worker count (default 3 — enough for a prefab placement on forest +
- * a placement on meeting-place + one at-home worker for the onBuy-triggered
- * place-farmer step).
- */
 const setup = (options?: { activeWorkers?: number; reed?: number }) => {
   const session = new GameSession(42)
   stabilizeRandomHands(session.state.players)
@@ -81,10 +65,6 @@ const setup = (options?: { activeWorkers?: number; reed?: number }) => {
   return session
 }
 
-/**
- * Drive meeting-place → accept optional minor-improvement → pick C22. Returns
- * the response after C22 is paid for (i.e. right after onBuy has fired).
- */
 const buyC22ViaMeetingPlace = (session: GameSession) => {
   let resp = session.takeAction(0, 'meeting-place')
   if (resp.interaction.stateId !== 'wait') {
@@ -118,18 +98,15 @@ describe('C022_BasketChair session', () => {
     expect(resp.state.players[0]!.minorPlayed).toContain(CARD_ID)
     expect(resp.state.players[0]!.resources.reed).toBe(0)
 
-    // onBuy should present an optional accept/skip for the recall+place seq.
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
     const acceptOption = resp.interaction.request.options?.find((o) => o.value !== '__skip__')
     expect(acceptOption).toBeDefined()
     expect(resp.interaction.request.options?.some((o) => o.value === '__skip__')).toBe(true)
 
-    // Accept → recall worker 1 onto C22 and open place-farmer choice.
     resp = session.resolveChoice(0, acceptOption!.value)
     expect(resp.ok).toBe(true)
 
-    // Forest is freed of P1; worker 1 is held on C22; one at-home worker (3) left.
     const forestAfterRecall = resp.state.actionSpaces.find((s) => s.id === 'forest')!
     expect(forestAfterRecall.takenBy.some((t) => t.playerId === 'p1')).toBe(false)
     expect(getWorkerHeldOnCard(resp.state.players[0]!, CARD_ID)).toBe('1')
@@ -140,17 +117,14 @@ describe('C022_BasketChair session', () => {
     if (resp.interaction.stateId !== 'wait') return
     const clayPitOption = resp.interaction.request.options?.find((o) => o.value === 'clay-pit')
     expect(clayPitOption).toBeDefined()
-    // The freed Forest must also be available as a placement option.
     expect(resp.interaction.request.options?.some((o) => o.value === 'forest')).toBe(true)
 
     resp = session.resolveChoice(0, clayPitOption!.value)
     expect(resp.ok).toBe(true)
 
     const clayPit = resp.state.actionSpaces.find((s) => s.id === 'clay-pit')!
-    // Smallest at-home worker (id '3') takes clay-pit.
     expect(clayPit.takenBy.some((t) => t.playerId === 'p1' && t.workerId === '3')).toBe(true)
     expect(workersAvailable(resp.state, resp.state.players[0]!)).toBe(0)
-    // heldWorkerId persists until return-home.
     expect(getWorkerHeldOnCard(resp.state.players[0]!, CARD_ID)).toBe('1')
   })
 
@@ -188,20 +162,14 @@ describe('C022_BasketChair session', () => {
     resp = session.resolveChoice(0, '__skip__')
     expect(resp.ok).toBe(true)
 
-    // Forest still holds worker 1; no heldWorkerId; worker 3 still at home.
     const forest = resp.state.actionSpaces.find((s) => s.id === 'forest')!
     expect(forest.takenBy.some((t) => t.playerId === 'p1' && t.workerId === '1')).toBe(true)
     expect(getWorkerHeldOnCard(resp.state.players[0]!, CARD_ID)).toBeUndefined()
     expect(movementLogs(resp)).toEqual([])
-    // Two workers placed (forest prefab + meeting-place), one at home.
     expect(workersAvailable(resp.state, resp.state.players[0]!)).toBe(1)
   })
 
   it('case 3 — no prior placement: onBuy emits no flow (direct effect check)', () => {
-    // Case 3 is expressed at the effect level: with an empty placement history
-    // onBuy must return undefined. Through takeAction → meeting-place the
-    // meeting-place placement itself becomes the first recorded placement, so
-    // this invariant is only cleanly observable on the effect itself.
     const session = setup({ activeWorkers: 2 })
     const state = session.getState().state
     const player = state.players[0]!
@@ -317,7 +285,6 @@ describe('C022_BasketChair session', () => {
 
   it('case 6 — re-placing on freed origin: Forest can be reused by the extra place-farmer', () => {
     const session = setup({ activeWorkers: 3 })
-    // Seed forest wood so re-occupying it collects a positive gain.
     const state0 = session.getState().state
     state0.actionSpaces.find((s) => s.id === 'forest')!.resources.wood = 3
     session.loadState(state0)
@@ -340,8 +307,6 @@ describe('C022_BasketChair session', () => {
     expect(resp.ok).toBe(true)
 
     const forest = resp.state.actionSpaces.find((s) => s.id === 'forest')!
-    // Smallest at-home worker (id '3' — worker 1 is held, worker 2 is on
-    // meeting-place) takes the re-opened forest space.
     expect(forest.takenBy.some((t) => t.playerId === 'p1' && t.workerId === '3')).toBe(true)
     expect(forest.takenBy.some((t) => t.workerId === '1')).toBe(false)
     expect(resp.state.players[0]!.resources.wood).toBeGreaterThan(woodBefore)
@@ -352,7 +317,6 @@ describe('C022_BasketChair session', () => {
     const session = setup({ activeWorkers: 3 })
     simulatePlacement(session, 0, 'forest', '1')
 
-    // Golden-path buy + accept + place on clay-pit, matching case 1.
     let resp = buyC22ViaMeetingPlace(session)
     if (resp.interaction.stateId !== 'wait') throw new Error('expected accept/skip choice')
     const acceptOption = (resp.interaction.request.options ?? []).find((o) => o.value !== '__skip__')!
@@ -362,14 +326,10 @@ describe('C022_BasketChair session', () => {
     resp = session.resolveChoice(0, 'clay-pit')
     expect(getWorkerHeldOnCard(resp.state.players[0]!, CARD_ID)).toBe('1')
 
-    // Drive the central return-home path directly (same pattern as
-    // card-held-return-home.test.ts). This clears every held worker.
     session.withCtx(() => (session as unknown as { continueReturnHomeHooks: () => void }).continueReturnHomeHooks())
 
     const afterState = session.getState().state
     expect(getWorkerHeldOnCard(afterState.players[0]!, CARD_ID)).toBeUndefined()
-    // All 3 active workers are home again (the 3 action-space takenBy lists
-    // are cleared as part of the same hook).
     expect(workersAvailable(afterState, afterState.players[0]!)).toBe(3)
   })
 

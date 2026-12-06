@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import { t, type Locale } from '../../../shared/i18n'
 import type { EncyclopediaFieldText } from './encyclopedia-text'
 
-/** The mark leads the text because faces clip long text at the end. */
 export function EncyclopediaFieldValue({ text, locale, markId, children }: {
   text: EncyclopediaFieldText
   locale: Locale

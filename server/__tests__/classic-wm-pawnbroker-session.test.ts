@@ -162,7 +162,6 @@ describe('CWM039_Pawnbroker', () => {
       if (pledged) pledge(p0, FIREPLACE)
     })
 
-    /** Choose a Cooking Hearth from the menu; its preview shows the payment the Session settles. */
     const buyHearth = (session: GameSession) => {
       const menu = session.takeAction(0, 'major-improvement')
       expect(menu.ok, menu.error).toBe(true)

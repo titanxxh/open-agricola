@@ -274,16 +274,11 @@ describe('computeAllBuyableCombinations — nb + unitFee scaling', () => {
     })
     const sols1 = computeAllBuyableCombinations(player, cost(1))
     const sols2 = computeAllBuyableCombinations(player, cost(2))
-    // nb=1: no discount, fee = 2 reed + 5 wood; player has 4 reed + 10 wood → pays 2 reed + 5 wood
     expect(sols1[0]?.resourcesPaid.reed).toBe(2)
-    // nb=2: with discount, fee = (4-2) reed + 10 wood = 2 reed + 10 wood
     expect(sols2[0]?.resourcesPaid.reed).toBe(2)
     expect(sols2[0]?.resourcesPaid.wood).toBe(10)
   })
 
-  // ADR 0004 amendment: the undiscounted branch is strictly dominated by the
-  // discounted one and is pruned — matching the reference, where keepOnlyOptimals hides
-  // it and the player only ever sees the discounted payment.
   it('optional bonus surfaces only the discounted path when it dominates', () => {
     const player = baseTestPlayer({ wood: 2, stone: 2 })
     const cost: ComplexCost = {
@@ -308,8 +303,6 @@ describe('computeAllBuyableCombinations — nb + unitFee scaling', () => {
   })
 
   it('optional bonus keeps the original path when the discount is unaffordable elsewhere', () => {
-    // Discounted branch needs reed the player lacks — the original branch
-    // must survive pruning because dominance only compares affordable rows.
     const player = baseTestPlayer({ wood: 2, stone: 2 })
     const cost: ComplexCost = {
       fees: [{ wood: 2, stone: 2 }, { wood: 2, stone: 1, reed: 1 }],
@@ -416,7 +409,6 @@ describe('computeAllBuyableCombinations — nb + unitFee scaling', () => {
     const sols = computeAllBuyableCombinations(player, cost)
     const payments = sols.map(nonZeroPaid)
 
-    // Dominance pruning hides the undiscounted {wood:5, reed:2} branch.
     expect(payments).toContainEqual({ wood: 5 })
     expect(payments).not.toContainEqual({ wood: 5, reed: 2 })
   })

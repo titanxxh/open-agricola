@@ -11,9 +11,7 @@ registerPlayerActionSpace({
     nameKey: 'cards.E081_AlchemistsLab.name',
     descriptionKey: 'cards.E081_AlchemistsLab.desc',
     canBeExecutedByPlayer: (_state, player) => {
-      // Non-owner must have at least 1 food to pay
       if (player.id !== ownerId && player.resources.food < 1) return false
-      // Must have at least one building resource to gain anything
       const hasBuilding = (['wood', 'clay', 'reed', 'stone'] as const).some(
         (res) => player.resources[res] > 0,
       )

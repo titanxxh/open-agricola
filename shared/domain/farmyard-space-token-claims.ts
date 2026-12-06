@@ -16,7 +16,6 @@ const addResources = (
   }
 }
 
-/** Removes the claimable tokens and returns their goods; the caller credits them through `receive`. */
 export const claimFarmyardGoodsTokens = (
   player: PlayerState,
   sourceCardId: string,
@@ -53,7 +52,6 @@ export const hasClaimableFarmyardGoodsTokens = (
 const positionSet = (positions?: Array<{ row: number; col: number }>) =>
   positions ? new Set(positions.map(positionKey)) : null
 
-/** Removes the claimable tokens and returns their goods; the caller credits them through `receive`. */
 export const claimFieldGoodsTokens = (
   player: PlayerState,
   sourceCardId?: string,

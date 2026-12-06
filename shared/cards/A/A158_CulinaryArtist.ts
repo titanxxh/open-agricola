@@ -5,13 +5,6 @@ import type { CardImpl } from '../registry'
 import { isTravelingPlayersSpaceId } from '../helpers/action-space-categories'
 
 const CARD_ID = 'A158_CulinaryArtist'
-/**
- * A158 Culinary Artist:
- * Each time another player uses the Traveling Players accumulation space,
- * you can optionally exchange 1 grain -> 4 food, 1 sheep -> 5 food,
- * or 1 vegetable -> 7 food. XOR choice.
- * Players 3+.
- */
 const listener: CardListenerRegistration = {
   id: 'A158-culinary-artist-opponent-traveling-players',
   cardIds: [CARD_ID],

@@ -23,8 +23,6 @@ describe('lazy listener dispatch context', () => {
     })
     owner.minorPlayed.push(CARD_ID)
 
-    // Listeners are state-pure, so the dispatch context is observed through a
-    // closure and the owner-targeted effect is a returned special-effect leaf.
     const observed: Array<{ triggerPlayerId?: string; ownerPlayerId?: string; playerId: string }> = []
     const listener: CardListenerRegistration = {
       id: 'test-context-owner-after-forest',

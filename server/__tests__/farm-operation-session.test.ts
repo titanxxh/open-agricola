@@ -3,7 +3,6 @@ import { GameSession, type SessionResponse } from '../game/authoritative-session
 import { createWorkSession as createFixtureWorkSession } from './_helpers/session-fixtures'
 import { withManualReactionOrder } from './_helpers/trigger-select'
 
-// These scenarios choose every reaction order themselves (#2039: auto-resolve off).
 const createWorkSession = (options: Parameters<typeof createFixtureWorkSession>[0] = {}) =>
   createFixtureWorkSession(withManualReactionOrder(options))
 import { requireActiveCardRegistry } from '../../shared/cards/active-registry'
@@ -59,8 +58,6 @@ function registerReceipt(session: GameSession) {
   }))
 }
 
-// Agreed seams: two-player GameSession commands, host listener results,
-// authoritative layout/payment, selectable sources and persisted pending.
 describe('farm operations at their original host completion', () => {
   it.each([false, true])('commits two stables once before either reaction; receiptFirst=%s', receiptFirst => {
     let session = setup()
@@ -124,7 +121,6 @@ describe('farm operations at their original host completion', () => {
     expect(response.ok, response.error).toBe(true)
     expect(response.state.players[0]!.resources).toMatchObject({ wood: 2, reed: 0, clay: 0 })
     expect(options(response).map(option => option.value)).toEqual(expect.arrayContaining([POTTER, RECEIPT]))
-    // After the receipt, Potter's Yard is the last mandatory source; it starts without asking and offers its own choice.
     response = choose(session, response, RECEIPT)
     response = choose(session, response, '__skip__')
     const player = response.state.players[0]!

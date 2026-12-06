@@ -8,19 +8,6 @@ import { createPartialTakeFromSpaceLeaf } from '../helpers/partial-take'
 const CARD_ID = 'A082_WorkCertificate'
 const BUILDING_RESOURCES: (keyof Resource)[] = ['wood', 'clay', 'reed', 'stone']
 
-/**
- * A82 Work Certificate:
- * Each time after you use an action space, you can take 1 building resource from
- * a building resource accumulation space with at least 4 building resources on it.
- *
- * The reference `A082_WorkCertificate::onPlayerAfterPlaceFarmer` collects all building
- * resource accumulation spaces with >= 4 resources and presents an XOR. The
- * The reference pulls one off the chosen space (decrementing the space's
- * resource count) and gives it to the player. We use `collect` with
- * `actionContext: { spaceId, resource, amount: 1 }` (partial-take mode) so the
- * source space is properly decremented instead of just gaining a
- * resource from the supply.
- */
 const findChoices = (context: CardListenerContext): ActionFlow[] => {
   const choices: ActionFlow[] = []
   for (const space of context.state.actionSpaces) {

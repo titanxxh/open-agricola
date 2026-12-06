@@ -2,7 +2,6 @@ import type { WorkshopSandboxContract } from '../../../../shared/contract/worksh
 
 export const GENERATION_PROMPT_VERSION = 'workshop-browser-tools-v21'
 
-/** The contract identifies the deployed runtime; capabilities come from the code itself (ADR 0052). */
 export function generationSystemPrompt(_contract: WorkshopSandboxContract, commit: string): string {
   return `Implement the requested Open Agricola Workshop card and its browser behavior tests. Research the code, record a feasibility verdict, then write complete source and tests, run them, and fix failures.
 

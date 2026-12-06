@@ -131,8 +131,6 @@ export const E053_BoarSpear = defineMinorCard({
     vp: 1,
     cost: { wood: 1, stone: 1 },
     exchanges: [
-        // Only the acquisition listener can open this trade; it is unavailable
-        // in the ordinary anytime cookery window.
         { from: { boar: 1 }, to: { food: 4 }, sourceId: CARD_ID, triggers: [] },
       ],
   },

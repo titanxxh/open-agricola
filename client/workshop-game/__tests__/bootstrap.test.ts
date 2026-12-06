@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { startWorkshopGame, workshopGameUrl } from '../bootstrap'
 
 const query = '?page=game&player=p1&embedded=1&devMode=1'
-// The server sandbox mode is retired (ADR 0052); only the browser mode starts.
 const localQuery = '?page=game&embedded=1&devMode=1&localSandbox=1'
 const origin = 'https://formal.titanxxh.com'
 const devParent = `${origin}/?page=workshop&player=p1&devMode=1`

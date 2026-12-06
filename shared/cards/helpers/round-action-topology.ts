@@ -23,7 +23,6 @@ type BoardLayoutState = BoardColumnState & Pick<GameState, 'players'>
 
 type Board = 'main' | 'extension'
 
-// Columns run left to right on the revised board, with slots ordered top to bottom. Numbers identify round slots.
 const BOARD_COLUMNS: { board: Board; slots: (string | number)[] }[] = [
   { board: 'extension', slots: ['farm-supplies-6', 'resource-trade-6', 'corral-6', 'side-job-6', 'improvement-6'] },
   { board: 'extension', slots: ['lessons-56-2f', 'riverbank-forest-56', 'lessons-56-variable', 'animal-market-56', 'house-building-56'] },

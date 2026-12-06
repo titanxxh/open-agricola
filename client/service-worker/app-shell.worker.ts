@@ -2,16 +2,13 @@
 
 const CACHE_NAME = 'open-agricola-app-shell-v1'
 
-/** Site-relative paths of this build's content-addressed files, each with the SHA-256 of its bytes. */
 export type AppShellDigests = Readonly<Record<string, string>>
 
 export type AppShellConfig = Readonly<{
   digests: AppShellDigests
-  /** Files of screens a visitor usually opens next (the game screen), cached in the background after a visit. */
   warm: readonly string[]
 }>
 
-/** Sent by a page after its first screen: the same-origin files it already downloaded. */
 export const APP_SHELL_WARM_MESSAGE = 'open-agricola:app-shell-warm-v1'
 const WARM_CONCURRENCY = 3
 
@@ -25,19 +22,13 @@ async function storeIfVerified(scope: ServiceWorkerGlobalScope, key: string, dig
     if (hex(await scope.crypto.subtle.digest('SHA-256', bytes)) !== digest) return
     const cache = await scope.caches.open(CACHE_NAME)
     await cache.put(key, response)
-  } catch {
-    // Storage or hashing failures leave the network response untouched.
-  }
+  } catch {}
 }
 
 async function cached(scope: ServiceWorkerGlobalScope, key: string): Promise<boolean> {
   try { return (await scope.caches.match(key, { cacheName: CACHE_NAME })) !== undefined } catch { return true }
 }
 
-/**
- * Stores listed files the cache still lacks. `force-cache` lets the files the page just downloaded come from the
- * browser's HTTP cache instead of the network; only verified bytes are kept, exactly as for a page request.
- */
 async function warm(scope: ServiceWorkerGlobalScope, files: ReadonlyMap<string, string>, urls: readonly string[]) {
   const queue = [...new Set(urls)].filter(url => files.has(url))
   const next = async (): Promise<void> => {
@@ -48,7 +39,7 @@ async function warm(scope: ServiceWorkerGlobalScope, files: ReadonlyMap<string, 
         const response = await scope.fetch(url, { cache: 'force-cache', credentials: 'same-origin' })
         if (response.status === 200 && response.type === 'basic') await storeIfVerified(scope, url, files.get(url)!, response)
         else void response.body?.cancel().catch(() => undefined)
-      } catch { /* The next visit stores it when the page asks for it. */ }
+      } catch {}
     }
     return next()
   }
@@ -59,25 +50,17 @@ async function load(scope: ServiceWorkerGlobalScope, request: Request, key: stri
   try {
     const cached = await scope.caches.match(key, { cacheName: CACHE_NAME })
     if (cached) return { response: cached }
-  } catch {
-    // An unavailable cache falls through to the network.
-  }
+  } catch {}
   const response = await scope.fetch(request)
   if (response.status !== 200 || response.type !== 'basic') return { response }
   return { response, stored: storeIfVerified(scope, key, digest, response.clone()) }
 }
 
-/**
- * Serves this build's hashed scripts, styles and data files cache-first. Their names change with their bytes,
- * so a verified copy never needs revalidation; documents, `/sw.js` and the API always use the network.
- */
 export function installAppShellCache(scope: ServiceWorkerGlobalScope, { digests, warm: warmPaths }: AppShellConfig): void {
   const files = new Map<string, string>()
   for (const [path, digest] of Object.entries(digests)) files.set(new URL(path, scope.location.origin).href, digest)
   const warmUrls = warmPaths.map(path => new URL(path, scope.location.origin).href)
 
-  // A page this Worker does not control yet (the first visit, or the visit that installs a new build) reports what it
-  // downloaded, so the next visit is served from the cache instead of populating it.
   scope.addEventListener('message', event => {
     const data: unknown = event.data
     const source = event.source
@@ -91,7 +74,6 @@ export function installAppShellCache(scope: ServiceWorkerGlobalScope, { digests,
   scope.addEventListener('fetch', event => {
     const { request } = event
     if (request.method !== 'GET' || request.headers.has('range')) return
-    // A caller that asks to bypass caches (e.g. a checksum retry) gets the network.
     if (request.cache === 'reload' || request.cache === 'no-store') return
     const url = new URL(request.url)
     if (url.search) return

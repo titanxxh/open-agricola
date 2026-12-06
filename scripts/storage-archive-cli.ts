@@ -8,14 +8,10 @@ import { storageValidationConcurrency } from './storage-validation-concurrency'
 import { assertEmptyStorage, decodeLedger, exportStorageArchive, mergeLedger } from './storage-archive'
 import { cleanupBackupScratch } from './backup-scratch'
 
-// `validate`, `restore` and `check-live` decode replays with the rule engine.
-// Loading it only for them keeps the export, ledger and scratch commands'
-// static import closure free of game code; a guard test pins that (#2024).
 const engineCommands = () => import('./storage-restore')
 
 export async function archiveCommand(args: string[], env: NodeJS.ProcessEnv = process.env): Promise<void> {
   const [command, path, flag] = args
-  // An uncompressed directory dump keeps per-table files byte-stable for rsync copies.
   const databaseFormat = args.includes('--directory-database') ? 'directory' as const : 'custom' as const
   if (!path || !['export-online', 'export', 'validate', 'restore', 'check-empty', 'check-live', 'ledger-export', 'ledger-merge', 'cleanup-scratch'].includes(command)) {
     throw new Error('Usage: storage-archive-cli.ts export-online|validate <directory> [--directory-database] | cleanup-scratch <record-directory> | export|restore <directory> --applications-stopped [--directory-database] | check-empty|check-live <build-id> --applications-stopped | ledger-export|ledger-merge <ledger.json>')
@@ -42,8 +38,6 @@ export async function archiveCommand(args: string[], env: NodeJS.ProcessEnv = pr
     objects = S3ObjectStore.fromEnv(env, env.S3_PREFIX ?? '', controller.signal)
     if (command === 'ledger-merge') { await mergeLedger(objects, decodeLedger(await readFile(path, 'utf8'))); return }
     if (command === 'ledger-export') {
-      // Union the existing independent copy before refreshing it. A restored
-      // or stale source can never replace newer deletion facts on disk.
       try { await mergeLedger(objects, decodeLedger(await readFile(path, 'utf8'))) }
       catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error }
       const batches = await new ErasureLedger(objects).read()
@@ -65,7 +59,6 @@ export async function archiveCommand(args: string[], env: NodeJS.ProcessEnv = pr
     }
     if (command === 'check-live') {
       const { validateLiveStorage } = await engineCommands()
-      // --counted: an Owner-local Validation already decoded these exact bytes with this target image.
       const validation = await validateLiveStorage(db, objects, path, { concurrency: validationConcurrency, replaySteps: args.includes('--counted') ? 'count' : 'decode' })
       console.log(JSON.stringify(validation, null, 2)); return
     }
@@ -74,8 +67,6 @@ export async function archiveCommand(args: string[], env: NodeJS.ProcessEnv = pr
         sourceBuildId: env.SOURCE_BUILD_ID || env.GAME_BUILD_ID || '', mode: 'maintenance',
         signal: controller.signal, ...(deadline === undefined ? {} : { deadlineEpochMs: deadline }) })
     } else {
-      // An authoritative, separately retained ledger is mandatory even when it
-      // is empty. Ordinary archives intentionally cannot supply this input.
       if (!env.CURRENT_ERASURE_LEDGER) throw new Error('CURRENT_ERASURE_LEDGER must point to the latest independent ledger copy')
       const ledger = decodeLedger(await readFile(env.CURRENT_ERASURE_LEDGER, 'utf8'))
       const { restoreStorageArchive } = await engineCommands()

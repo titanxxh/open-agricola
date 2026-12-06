@@ -7,9 +7,6 @@ import { readCardResourceStats } from '../../shared/cards/helpers/card-state'
 import { createWorkSession } from './_helpers/session-fixtures'
 import { orderReactionsManually } from './_helpers/trigger-select'
 
-// #2039: same-timing action reactions follow the chooser's auto-resolve setting.
-// L5 (an independent `before` reaction usable by its host) is E51_WhaleOil-session S2b;
-// L8 (extra-turn providers stay manual) is M033_M057_moor-final-minors-session.
 const GAIN = 'TEST_AfterGain'
 const OPTIONAL = 'TEST_AfterOptional'
 const PAY = 'TEST_AfterPay'
@@ -30,7 +27,6 @@ const work = (configure: (state: GameState) => void) => {
 const forestAfter = (id: string, flow: NonNullable<ReturnType<CardListenerRegistration['handler']>>['flow']): CardListenerRegistration => ({
   id, cardIds: [id], actionSpaces: ['forest'], phases: ['after'], handler: () => ({ sourceCard: id, flow }),
 })
-/** Registers test listeners; same-player ones are played by seat 0 so they react to its actions. */
 const register = (session: GameSession, registrations: CardListenerRegistration[], owner = 0) => {
   const player = session.state.players[owner]!
   for (const registration of registrations) {
@@ -87,10 +83,8 @@ describe('L1–L2: one owner’s after reactions', () => {
       expect(values(response)).toEqual([OPTIONAL, '__pass__'])
       response = choose(session, response, OPTIONAL)
     }
-    // The optional listener's own flow still asks before it gains.
     expect(waiting(response).sourceCard).toBe(OPTIONAL)
     response = choose(session, response, values(response).find(value => value !== '__skip__')!)
-    // After the optional reaction, the gain is the last mandatory source and runs without asking.
     expect(response.state.players[0]!.resources).toMatchObject({ food: 6, clay: 1 })
     expect(triggered(response, [GAIN, OPTIONAL])).toEqual(first === GAIN ? [GAIN, OPTIONAL] : [OPTIONAL, GAIN])
     const undone = session.undoAction()
@@ -114,7 +108,6 @@ describe('L3–L4: reactions owned by another player', () => {
     expect(response.state.players[0]!.resources.stone).toBe(4)
     expect(response.state.players[1]!.resources.stone).toBe(1)
     expect(waiting(response)).toMatchObject({ playerIndex: 0, request: { kind: 'confirm-next-player' } })
-    // The owner made no decision, so the actor's undo takes the reaction back with the action.
     const undone = session.undoAction()
     expect(undone.ok, undone.error).toBe(true)
     expect(undone.state.players[1]!.resources.stone).toBe(0)
@@ -154,7 +147,6 @@ describe('L6–L7: freezing and non-independent reactions', () => {
     expect(values(response)).toEqual([GAIN, OPTIONAL, third, '__pass__'])
     response = session.setPlayerPreferences(0, { autoResolveIndependentReactions: true })
     expect(response.ok, response.error).toBe(true)
-    // This selector froze "off" when it opened, so the two remaining independent gains still wait.
     response = choose(session, response, GAIN)
     expect(values(response)).toEqual([OPTIONAL, third, '__pass__'])
     response = choose(session, response, OPTIONAL)
@@ -165,7 +157,6 @@ describe('L6–L7: freezing and non-independent reactions', () => {
     expect(response.ok, response.error).toBe(true)
     response = session.resolveChoice(1, 'confirm')
     expect(response.ok, response.error).toBe(true)
-    // The next group reads the new setting: all three gains settle without a selector.
     response = session.takeAction(0, 'clay-pit')
     expect(response.ok, response.error).toBe(true)
     expect(response.state.players[0]!.resources).toMatchObject({ food: 7, clay: 4, reed: 2 })

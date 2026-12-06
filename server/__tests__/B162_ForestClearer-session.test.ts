@@ -39,7 +39,6 @@ describe('B162_ForestClearer session', () => {
     player.resources.wood = 0
     player.resources.food = 0
 
-    // Set up forest with specific wood amount
     const forest = state.actionSpaces.find((s) => s.id === 'forest')
     if (forest) forest.resources.wood = woodOnForest
 
@@ -79,9 +78,7 @@ describe('B162_ForestClearer session', () => {
     expect(resp.ok).toBe(true)
 
     const player = resp.state.players[0]!
-    // 2 wood from space + 1 bonus wood = 3
     expect(player.resources.wood).toBe(2 + 1)
-    // 1 bonus food
     expect(player.resources.food).toBe(1)
   })
 
@@ -93,9 +90,7 @@ describe('B162_ForestClearer session', () => {
     expect(resp.ok).toBe(true)
 
     const player = resp.state.players[0]!
-    // 3 wood from space + 1 bonus wood = 4
     expect(player.resources.wood).toBe(3 + 1)
-    // No bonus food for 3 wood
     expect(player.resources.food).toBe(0)
   })
 
@@ -107,9 +102,7 @@ describe('B162_ForestClearer session', () => {
     expect(resp.ok).toBe(true)
 
     const player = resp.state.players[0]!
-    // 4 wood from space + 1 bonus wood = 5
     expect(player.resources.wood).toBe(4 + 1)
-    // 1 bonus food for 4 wood
     expect(player.resources.food).toBe(1)
   })
 

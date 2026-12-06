@@ -15,7 +15,6 @@ import { registerSelectionEffect } from '../../actions/helpers/selection-effect-
 const CARD_ID = 'A112_ScytheWorker'
 const SELECTED_ROUND_EFFECT = 'a112-scythe-worker-selected-round'
 
-// The selection marks its Harvest by round, so a later Harvest never reuses it.
 registerSelectionEffect(SELECTED_ROUND_EFFECT, ({ state }) => ({
   type: 'leaf',
   actionId: 'special-effect',

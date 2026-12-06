@@ -55,7 +55,6 @@ describe('createSeededRng with a wide seed', () => {
   const seed = '00112233445566778899aabbccddeeff'
 
   it('matches HMAC-SHA256 in counter mode over the label', () => {
-    // Reference: block i = HMAC(seed, label || 0x00 || uint32be(i)); each draw is 8 bytes.
     const block = (counter: number): Buffer => {
       const index = Buffer.alloc(4)
       index.writeUInt32BE(counter)
@@ -70,7 +69,6 @@ describe('createSeededRng with a wide seed', () => {
       return (high * 67108864 + low) / 9007199254740992
     })
 
-    // Four draws per 32-byte block, so eight draws cross into the second block.
     expect(draws(createSeededRng(seed, 'deal-hands'), 8)).toEqual(expected)
   })
 

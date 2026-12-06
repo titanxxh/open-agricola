@@ -70,7 +70,6 @@ describe('B035_HookKnife session', () => {
     expect(resp2.ok).toBe(true)
     expect(isCardFlagged(resp2.state.players[0]!, CARD_ID)).toBe(true)
 
-    // Should no longer appear in anytime actions
     const anytimeIds = resp2.interaction.anytimeActions.map((a: AnytimeAction) => a.id)
     expect(anytimeIds).not.toContain('B35-hook-knife-anytime')
   })

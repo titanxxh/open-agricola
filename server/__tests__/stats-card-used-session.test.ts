@@ -12,11 +12,6 @@ import { getChoiceOptions } from './_helpers/session-assertions'
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 
-// B144_Collier has a simple space-use `after` listener that fires once per
-// Clay Pit visit. We use it as a representative card to assert that
-// Internal listener activation increments cardStates[id].extraData.resourceStats.used
-// every time a listener fires (the engine-level cross-cutting concern).
-
 describe('per-card used stat', () => {
   const setup = () => {
     const session = new GameSession(undefined, undefined, { playerCount: 4 })
@@ -49,7 +44,7 @@ describe('per-card used stat', () => {
     expect(resp.ok).toBe(true)
 
     const after = session.getState().state
-    expect(after.players[0]!.resources).toMatchObject({ clay: 2, wood: 1, reed: 1 }) // listener actually fired
+    expect(after.players[0]!.resources).toMatchObject({ clay: 2, wood: 1, reed: 1 })
     const stats = readCardResourceStats(after.players[0]!, 'B144_Collier')
     expect(stats?.used).toBe(1)
   })

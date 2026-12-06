@@ -55,7 +55,7 @@ function reviewReasons(listener: RuntimeListener, boardIds: ReadonlySet<string>,
   for (const handler of [listener.handler, listener.deriveCardCostCandidate]) {
     if (typeof handler !== 'function') continue
     const parsed = parseListenerFunction(handler, file)
-    if (!parsed) continue // The existing mutation scan reports unparseable handlers as scope errors.
+    if (!parsed) continue
     const visit = (node: ts.Node): void => {
       if (ts.isPropertyAccessExpression(node)) inspectKey(node.name.text)
       if (ts.isElementAccessExpression(node) && node.argumentExpression && ts.isStringLiteralLike(node.argumentExpression)) {

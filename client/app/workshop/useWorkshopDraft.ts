@@ -505,10 +505,6 @@ export const useWorkshopDraft = ({
         return null
       }
       if (!response.ok || !payload.workspace || !payload.versionId) {
-        // A rejected publish may have downgraded the card (e.g. stale after a
-        // failed snapshot re-check) — hydrate the server state so the UI
-        // reflects the new review status, but keep any edits typed while the
-        // request was in flight (same merge as the success path).
         if (payload.current) {
           const latest = stateRef.current
           const applied = workshopDraftReducer(latest ?? current, {
@@ -597,9 +593,6 @@ export const useWorkshopDraft = ({
         })
         return null
       }
-      // Edits typed while the pin request was in flight mean the returned
-      // version no longer matches what the author sees — make them pin again
-      // instead of sandbox-testing obsolete content.
       const latest = stateRef.current
       if (latest && latest.draft !== current.draft) {
         dispatch({
@@ -623,11 +616,6 @@ export const useWorkshopDraft = ({
   const unpublishDraft = useCallback(async (): Promise<boolean> => {
     const current = stateRef.current
     if (!current) return false
-    // Unpublish is the escape hatch from the live edit block, and the author
-    // may arrive here from a live-save conflict. Only bypass the conflict
-    // when it is the live-guard 409 (server revision has NOT advanced) — a
-    // genuine concurrent checkpoint must go through normal resolution or the
-    // stale local draft would silently overwrite the other tab's work.
     if (current.save.status === 'conflict'
       && current.conflict
       && current.conflict.server.revision !== current.baseRevision) {
@@ -662,17 +650,11 @@ export const useWorkshopDraft = ({
         })
         return false
       }
-      // Unpublishing is the escape hatch from the live edit block, so the
-      // author may have unsaved edits right now — apply the new live state
-      // without discarding the dirty local draft.
       const latest = stateRef.current
       const applied = workshopDraftReducer(latest ?? current, {
         type: 'checkpointSaved',
         workspace: payload.workspace,
       })
-      // Keep the local draft when the author had unsaved edits BEFORE the
-      // request (including a rejected save that motivated unpublishing)
-      // or typed while it was in flight.
       const hadLocalEdits = current.save.status !== 'saved'
         || (latest !== null && latest.draft !== current.draft)
       const next = latest && hadLocalEdits

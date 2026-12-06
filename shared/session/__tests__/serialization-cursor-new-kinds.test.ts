@@ -5,27 +5,12 @@ import { rehydrateState, serializeSessionSnapshot } from '../serialization'
 import { INTERACTION_ONLY_ACTION_ID } from '../../engine'
 import type { InteractionRequest } from '../../contract/types'
 
-/**
- * S2 Task 13 step 10 — verify the three S2-new InteractionRequest kinds
- * (farm-select / selection / card-draft) survive cursor round-trip via
- * `serializeState` → `rehydrateState`.
- *
- * Existing cursor tests in `serialization-cursor.test.ts` cover choice /
- * animal-reorg / feed / confirm-next-player / confirm-player-switch through
- * full GameSession flows. The three kinds added in S2 Task 2 don't yet have
- * effect-side emitters wired up (deferred per `docs/sprint-S2-progress.md`
- * §3), so we exercise them here by constructing a minimal session that
- * pushes a synthetic pending frame onto its engineStack.
- */
-
 const pushSyntheticInteraction = (
   session: GameSession,
   request: InteractionRequest,
   promptKey: string,
   choices = [{ value: 'confirm', labelKey: 'ui.cursorTestConfirm' }],
 ): void => {
-  // Drive the public synthetic-frame path, then repurpose the envelope for
-  // the specific request kind under test.
   const engineStack = session.getEngineStack()
   session.startDevFenceSelect(0)
   const frame = engineStack.current()

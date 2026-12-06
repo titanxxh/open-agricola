@@ -38,7 +38,6 @@ export const validateSoloHandSelection = (
       seen.add(id)
       cardIds.push(id)
     }
-    // Client click order has no rule meaning. Keep the original candidate order.
     groups.push({ kind: expected.kind, cardIds: expected.cardIds.filter(id => cardIds.includes(id)) })
   }
   return { groups }

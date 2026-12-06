@@ -11,10 +11,6 @@ const PLACEHOLDER = '__test_placeholder__'
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 
-/**
- * Round 4 is worked out. A's Diamond Mine has 1 stone waiting on round 5, and A's Family Planner has a
- * round-start hook with nothing due, which is what made the round start offer an extra exchange.
- */
 function setup(stoneDue = true) {
   const session = createWorkSession({ seed: 7319, options: { playerCount: 2 }, configure(state: GameState) {
     state.round = 4

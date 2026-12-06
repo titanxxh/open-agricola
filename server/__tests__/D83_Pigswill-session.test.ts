@@ -9,7 +9,7 @@ import * as audit43Renovation from './_helpers/audit/ae-negative-43-renovation'
 const CARD_ID = 'D083_Pigswill'
 
 const setup = (opts?: { food?: number; grain?: number }) => {
-  const session = new GameSession(/* seed */ 1)
+  const session = new GameSession(1)
   const state = session.getState().state
   state.players = state.players.slice(0, 2)
   state.currentPlayerIndex = 0

@@ -7,7 +7,6 @@ import type { GameState, PlayerState, Resource } from '../../contract/types'
 import { computeScores } from '../scoring'
 import { getCardEffect } from '../../cards/card-effects'
 
-// Register card effects for scoring
 import '../../cards/C/C133_Soldier'
 import '../../cards/A/A136_DrudgeryReeve'
 import '../../cards/E/E132_VeggieLover'
@@ -162,8 +161,6 @@ describe('selected Scoring Reserve bonus scoring', () => {
   })
 })
 
-// ─── C133_Soldier standalone ────────────────────────────────────────
-
 describe('C133_Soldier scoring', () => {
   it('scores selected Soldier Scoring Reserve bonus VP', () => {
     const player = createPlayer()
@@ -236,8 +233,6 @@ describe('C133_Soldier scoring', () => {
   })
 })
 
-// ─── A136_DrudgeryReeve standalone ──────────────────────────────────
-
 describe('A136_DrudgeryReeve scoring', () => {
   it('does not score automatically from resources before a player chooses sets', () => {
     const player = createPlayer()
@@ -305,14 +300,10 @@ describe('A136_DrudgeryReeve scoring', () => {
     player.resources.reed = 3
 
     const [result] = computeScores(createState(player))
-    // DrudgeryReeve: 3 sets → 5 VP, reserves 3 of each
     expect(getCategory(result, 'cardBonusVp')?.total).toBe(5)
-    // All Majors: 0 remaining resources → 0 bonus
     expect(getCategory(result, 'cardsBonus')).toBeUndefined()
   })
 })
-
-// ─── DrudgeryReeve + Soldier combined ───────────────────────────────
 
 describe('DrudgeryReeve + Soldier resource conflict', () => {
   it('DrudgeryReeve scores first, Soldier gets remaining wood+stone', () => {
@@ -326,7 +317,7 @@ describe('DrudgeryReeve + Soldier resource conflict', () => {
     player.resources.reed = 2
 
     const [result] = computeScores(createState(player))
-    expect(getCategory(result, 'cardBonusVp')?.total).toBe(5) // 3 + 2
+    expect(getCategory(result, 'cardBonusVp')?.total).toBe(5)
   })
 
   it('DrudgeryReeve + Soldier + Joinery: all compete for wood', () => {
@@ -383,9 +374,7 @@ describe('DrudgeryReeve + Soldier resource conflict', () => {
     player.resources.reed = 5
 
     const [result] = computeScores(createState(player))
-    // DrudgeryReeve: min(2,2,2,5,3) = 2 sets → 3 VP
     expect(getCategory(result, 'cardBonusVp')?.total).toBe(4)
-    // Basketmaker: 5 reed - 2 reserved = 3 → 1 score (2-3 range)
     expect(getCategory(result, 'cardBonusVp')?.entries).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ cardId: 'A136_DrudgeryReeve', score: 3 }),
@@ -395,15 +384,11 @@ describe('DrudgeryReeve + Soldier resource conflict', () => {
   })
 })
 
-// ─── A136_DrudgeryReeve onBuy ───────────────────────────────────────
-
 describe('A136_DrudgeryReeve onBuy', () => {
   it('gives wood based on remaining rounds', () => {
-    // Import to get the card effect
     const effect = getCardEffect('A136_DrudgeryReeve')
     expect(effect?.onBuy).toBeDefined()
 
-    // Round 5 → 14-5=9 remaining → 4 wood
     const player = createPlayer()
     player.occupationPlayed = ['A136_DrudgeryReeve']
     const state = createState(player)
@@ -420,7 +405,7 @@ describe('A136_DrudgeryReeve onBuy', () => {
 
     const player = createPlayer()
     const state = createState(player)
-    state.round = 13 // 14-13=1 remaining → 1 wood
+    state.round = 13
     const flow = effect!.onBuy!(state, player)
     expect(flow?.type).toBe('leaf')
     if (flow?.type === 'leaf') {
@@ -433,7 +418,7 @@ describe('A136_DrudgeryReeve onBuy', () => {
 
     const player = createPlayer()
     const state = createState(player)
-    state.round = 14 // 14-14=0 remaining → 0 wood
+    state.round = 14
     const flow = effect!.onBuy!(state, player)
     expect(flow).toBeUndefined()
   })

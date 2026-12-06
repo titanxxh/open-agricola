@@ -9,10 +9,6 @@ import { orderReactionsManually } from './_helpers/trigger-select'
 import { testCardImpl } from './_helpers/test-card-impl'
 import { confirmNextPlayer, confirmPlayerSwitch } from './_helpers/pending-confirms'
 
-// #2039 PR3: the after-reap, Harvest-exchange, feeding, end-of-Harvest and
-// after-Harvest windows use the frozen-order reaction window. Each window has
-// a pair of same-timing cards ordered both ways, with the auto-resolve setting
-// off (manual) and on (the default).
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 
@@ -21,7 +17,6 @@ const testCards: Record<string, CardImpl> = {
   [AFTER_REAP_FOOD]: testCardImpl(AFTER_REAP_FOOD, '{ effect: { id: CARD_ID, onAfterReap: () => gainLeaf(CARD_ID, { food: 1 }) } }'),
 }
 
-/** A fresh 2-player game at the end of round 4's work phase: everyone placed, 10 food, nothing else. */
 const harvest = (configure: (state: GameState) => void, options: Parameters<typeof createWorkSession>[0] = {}) => {
   const session = createWorkSession({ seed: 2039, ...options, configure: state => {
     state.round = 4
@@ -54,7 +49,6 @@ const choose = (session: GameSession, response: SessionResponse, value: string) 
   expect(next.ok, next.error).toBe(true)
   return next
 }
-/** Accepts a card's own prompt: its first enabled option that is not a skip. */
 const accept = (session: GameSession, response: SessionResponse, card: string) => {
   expect(waiting(response), JSON.stringify(response.interaction)).toMatchObject({ sourceCard: card })
   const option = waiting(response).request.options?.find(entry => !entry.disabled && entry.value !== '__skip__')
@@ -66,7 +60,6 @@ const inWindow = (hook: string) => (response: SessionResponse) =>
 const atSelector = (hook: string) => (response: SessionResponse) =>
   inWindow(hook)(response) && waiting(response).request.kind === 'select-trigger'
 
-/** Settles feeding, animals, confirmations and the post-reap anytime window until `stop` holds. */
 const advanceUntil = (session: GameSession, response: SessionResponse, stop: (response: SessionResponse) => boolean) => {
   for (let step = 0; step < 40; step += 1) {
     if (stop(response)) return response
@@ -81,10 +74,6 @@ const advanceUntil = (session: GameSession, response: SessionResponse, stop: (re
   }
   throw new Error('did not reach the expected step')
 }
-/**
- * Declines every remaining offer and finishes the Harvest of `round`; records each stage window
- * prompt as `hook:seat`. A Harvest whose sources all resolve without asking has already finished.
- */
 const finishHarvest = (session: GameSession, response: SessionResponse, prompts: string[] = [], round = 4) => {
   for (let step = 0; step < 60 && response.state.round === round; step += 1) {
     const interaction = waiting(response)
@@ -103,7 +92,6 @@ const finishHarvest = (session: GameSession, response: SessionResponse, prompts:
   return response
 }
 
-// Events are committed when a command ends; while a window still waits, tests read resources instead.
 const triggered = (response: SessionResponse, cards: string[], round = 4) => response.state.events
   .filter(event => event.type === 'card.triggered' && cards.includes(event.sourceCardId ?? '') && event.round === round)
   .map(event => event.sourceCardId)
@@ -120,7 +108,6 @@ describe('after reap: Potato Ridger and Food Merchant share the after-reap windo
   const RIDGER = 'A059_PotatoRidger'
   const MERCHANT = 'D113_FoodMerchant'
   const BARLEY_MILL = 'A064_BarleyMill'
-  // After the reap: 3 vegetables (so Potato Ridger is optional), 1 grain from a field that keeps 2 (it costs 3 food).
   const fields = (configure?: (state: GameState) => void) => harvest(state => {
     const owner = state.players[0]!
     owner.minorPlayed = [RIDGER]
@@ -136,7 +123,6 @@ describe('after reap: Potato Ridger and Food Merchant share the after-reap windo
   it.each([false, true])('Potato Ridger first: Food Merchant stays optional (manual=%s)', manualOrder => {
     const session = fields(state => { if (manualOrder) manual(state) })
     let response = advanceUntil(session, session.performRoundEnd(), atSelector('onAfterReap'))
-    // Neither card is independent (both pay), so the setting changes nothing.
     expect(waiting(response).playerIndex).toBe(0)
     expect(values(response)).toEqual([RIDGER, MERCHANT, '__pass__'])
     expect(passDisabled(response)).toBe(false)
@@ -148,7 +134,6 @@ describe('after reap: Potato Ridger and Food Merchant share the after-reap windo
     expect(triggered(response, [RIDGER, MERCHANT])).toEqual([RIDGER, MERCHANT])
     expect(paid(response, MERCHANT)).toEqual([{ food: 3 }])
     response = finishHarvest(session, response)
-    // 9 - 3 food, then 4 eaten.
     expect(response.state.players[0]!.resources).toMatchObject({ vegetable: 3, food: 2, begging: 0 })
   })
 
@@ -156,7 +141,6 @@ describe('after reap: Potato Ridger and Food Merchant share the after-reap windo
     const session = fields(manual)
     let response = advanceUntil(session, session.performRoundEnd(), atSelector('onAfterReap'))
     response = choose(session, response, MERCHANT)
-    // 4 vegetables: Potato Ridger is now the sole mandatory source and resolves at once.
     expect(inWindow('onAfterReap')(response)).toBe(false)
     expect(triggered(response, [RIDGER, MERCHANT])).toEqual([MERCHANT, RIDGER])
     expect(paid(response, RIDGER)).toEqual([{ vegetable: 1 }])
@@ -168,7 +152,6 @@ describe('after reap: Potato Ridger and Food Merchant share the after-reap windo
     const add = (state: GameState) => { state.players[0]!.minorPlayed.push(BARLEY_MILL) }
     const on = fields(add)
     let response = advanceUntil(on, on.performRoundEnd(), atSelector('onAfterReap'))
-    // One harvested grain field: 1 food, already added while the selector waits.
     expect(response.state.players[0]!.resources.food).toBe(4)
     expect(values(response)).toEqual([RIDGER, MERCHANT, '__pass__'])
 
@@ -212,7 +195,6 @@ describe('Harvest exchanges: Joinery and Pottery share one window', () => {
     response = choose(session, response, second)
     expect(exchanged(response)).toEqual([first, second])
     response = finishHarvest(session, response)
-    // 2 + 2 food from the conversions, then 4 eaten.
     expect(response.state.players[0]!.resources).toMatchObject({ wood: 0, clay: 0, food: 10 })
   })
 
@@ -264,7 +246,6 @@ describe('start of feeding: Open Gate and Cubbyhole share one window', () => {
     expect(values(response)).toEqual([OPEN_GATE, CUBBYHOLE, '__pass__'])
     expect(passDisabled(response)).toBe(true)
     response = choose(session, response, first)
-    // Cubbyhole is the last mandatory source and runs without asking; Open Gate keeps its choice.
     if (first === CUBBYHOLE) response = choose(session, response, OPEN_GATE)
     expect(inWindow('onStartHarvestFeedingPhase')(response)).toBe(false)
     expect(triggered(response, [first, second])).toEqual([first, second])
@@ -338,7 +319,6 @@ describe('feeding: Studio and Beer Tent Operator compete for the only wood', () 
       owner.houseAnimals = { '1-0': 'sheep' }
     })
     let response = advanceUntil(session, session.performRoundEnd(), inWindow('onStartHarvestFeedingPhase'))
-    // Open Gate is the start-of-feeding window's only source: its own prompt, and no food from Bee Keeper yet.
     expect(waiting(response)).toMatchObject({ sourceCard: OPEN_GATE, request: { kind: 'choice' } })
     expect(response.state.players[0]!.resources.food).toBe(10)
     response = choose(session, response, '__skip__')
@@ -358,7 +338,6 @@ describe('feeding: Studio and Beer Tent Operator compete for the only wood', () 
     expect(values(response)).toEqual([BRAZIER, STUDIO, '__pass__'])
     response = choose(session, response, BRAZIER)
     if (waiting(response).sourceCard === BRAZIER) response = accept(session, response, BRAZIER)
-    // 1 vegetable for 3 food; Studio keeps its own [card, Pass].
     expect(response.state.players[0]!.resources).toMatchObject({ vegetable: 0, food: 13 })
     expect(values(response)).toEqual([STUDIO, '__pass__'])
   })
@@ -368,7 +347,6 @@ describe('end of feeding: Social Benefits and Almshouse share one window', () =>
   const SOCIAL = 'D076_SocialBenefits'
   const ALMSHOUSE = 'CWM056_Almshouse'
   const FARM_STORE = 'C041_FarmStore'
-  // 2 food against a need of 4: the owner ends feeding with 0 food and 2 begging cards.
   const short = (configure?: (state: GameState) => void) => harvest(state => {
     const owner = state.players[0]!
     owner.minorPlayed = [ALMSHOUSE, SOCIAL]
@@ -402,7 +380,6 @@ describe('end of feeding: Social Benefits and Almshouse share one window', () =>
   })
 
   it('a source applicable only after a sibling: spending the last food on Farm Store brings in Social Benefits', () => {
-    // 5 food against 4: one food is left, so Social Benefits does not apply on entry.
     const store = (manualOrder: boolean) => harvest(state => {
       const owner = state.players[0]!
       if (manualOrder) manual(state)
@@ -431,7 +408,6 @@ describe('end of the Harvest: Winter Caretaker and Birdcage compete for the food
   const CARETAKER = 'C113_WinterCaretaker'
   const BIRDCAGE = 'CWM063_Birdcage'
   const ROPEMAKER = 'A145_Ropemaker'
-  // 6 food, 4 eaten: 2 food left at the end of the Harvest.
   const cage = (configure?: (state: GameState) => void) => harvest(state => {
     const owner = state.players[0]!
     owner.minorPlayed = [BIRDCAGE]
@@ -479,7 +455,6 @@ describe('end of the Harvest: Winter Caretaker and Birdcage compete for the food
 describe('after the Harvest: storing grain on Omnifarmer changes Eternal Rye Cultivation', () => {
   const RYE = 'C066_EternalRyeCultivation'
   const OMNIFARMER = 'E134_Omnifarmer'
-  // 2 grain plus 1 reaped from a 3-grain field: 3 grain after the Harvest.
   const rye = (configure?: (state: GameState) => void) => harvest(state => {
     const owner = state.players[0]!
     owner.minorPlayed = [RYE]
@@ -520,7 +495,6 @@ describe('after the Harvest: storing grain on Omnifarmer changes Eternal Rye Cul
       expect(values(response)).toEqual([OMNIFARMER, '__pass__'])
       response = deposit(session, choose(session, response, OMNIFARMER))
     }
-    // Omnifarmer first leaves 2 grain, so Eternal Rye Cultivation, the last mandatory source, gives food instead.
     expect(response.state.round).toBe(5)
     expect(response.state.players[0]!.resources).toMatchObject(resources)
     expect(triggered(response, [RYE, OMNIFARMER])).toEqual(first === RYE ? [RYE, OMNIFARMER] : [OMNIFARMER, RYE])
@@ -539,7 +513,6 @@ describe('after the Harvest: storing grain on Omnifarmer changes Eternal Rye Cul
 })
 
 describe('player order and excluded players', () => {
-  // One optional source per window for both seats; every window must ask the Start Player first.
   const allWindows = (state: GameState) => {
     for (const player of state.players) {
       player.improvements = ['Major_Joinery']
@@ -582,7 +555,6 @@ describe('player order and excluded players', () => {
       state.players[1]!.minorPlayed = [AFTER_REAP_FOOD]
     }, { cardImpls: testCards })
     let response = session.performRoundEnd()
-    // Lunchtime Beer is the owner's only start-of-Harvest source: its own optional plan is the prompt.
     response = accept(session, response, 'E058_LunchtimeBeer')
     response = finishHarvest(session, response)
     expect(gained(response, AFTER_REAP_FOOD)).toEqual([{ player: 'p2', resources: { food: 1 } }])
@@ -591,7 +563,6 @@ describe('player order and excluded players', () => {
 })
 
 describe('per-Harvest bookkeeping lives in round-keyed card state', () => {
-  /** Moves the finished game to the end of round 7's work phase, the next Harvest. */
   const toRoundSeven = (session: GameSession, configure: (state: GameState) => void) => {
     const state = session.state
     state.round = 7
@@ -621,7 +592,6 @@ describe('per-Harvest bookkeeping lives in round-keyed card state', () => {
     response = finishHarvest(session, response)
     expect(response.state.players[0]!.fields).toHaveLength(1)
 
-    // The next Harvest starts unarmed until the Joinery is used again.
     response = advanceUntil(session, toRoundSeven(session, state => { state.players[0]!.resources.wood = 1 }), inWindow('onHarvest'))
     expect(response.interaction.anytimeActions.map(action => action.id)).not.toContain(PLOW)
     response = accept(session, response, 'Major_Joinery')
@@ -640,7 +610,6 @@ describe('per-Harvest bookkeeping lives in round-keyed card state', () => {
     expect(response.ok, response.error).toBe(true)
     response = advanceUntil(session, response, inWindow('onEndHarvest'))
     expect(response.state.players[0]!.resources.grain).toBe(2)
-    // Winter Caretaker is the window's only source: its own prompt, with no bookkeeping beside it.
     expect(waiting(response)).toMatchObject({ sourceCard: 'C113_WinterCaretaker', request: { kind: 'choice' } })
     finishHarvest(session, response)
 

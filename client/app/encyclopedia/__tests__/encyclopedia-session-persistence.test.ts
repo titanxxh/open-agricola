@@ -16,7 +16,6 @@ const memoryStorage = () => {
 
 type Storage = ReturnType<typeof memoryStorage>
 
-/** Each call stands for the store a new document in the same tab creates. */
 const storeInTab = (storage: Storage, { reload = false } = {}) => createEncyclopediaBrowseStore({
   persistence: createEncyclopediaSessionPersistence({ storage: () => storage, isReload: () => reload }),
 })

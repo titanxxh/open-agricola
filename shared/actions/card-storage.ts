@@ -21,7 +21,6 @@ export const readCardStorageOperation = (params?: Record<string, unknown>): Card
   return undefined
 }
 
-/** The same deterministic write is used by execution and detached projection. */
 export const applyCardStorageOperation = (player: PlayerState, sourceCard: string, operation: CardStorageOperation): void => {
   switch (operation.kind) {
     case 'pop-card-stack': popFromCardStack(player, sourceCard); break

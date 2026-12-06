@@ -24,14 +24,6 @@ const placeholderHands = (state: {
   }
 }
 
-/**
- * Isolation test for the generic extra-turn extension point
- * (`hasPendingExtraTurn` / `collectExtraTurnFlow`) using A92 as the consumer.
- * Built through a real GameSession so the full card registry is active (matches
- * production module-init order), but it exercises only the aggregate hooks —
- * not the rotation path. The rotation/turn behaviour is covered by the session
- * test (server/__tests__/A92-extra-turn-session.test.ts).
- */
 const setupA92Player = (over: {
   played?: boolean
   newborns?: number

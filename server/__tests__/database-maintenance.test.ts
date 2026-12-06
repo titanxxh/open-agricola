@@ -6,8 +6,6 @@ import { databaseMaintenance, getTestDatabaseUrl } from './_helpers/postgres'
 const name = `timeout_${randomUUID().replaceAll('-', '')}`
 const admin = databaseMaintenance()
 
-// Database creation and removal wait for cluster checkpoints independently of
-// the connection setting being tested. Keep that I/O outside the assertion budget.
 beforeAll(async () => {
   await admin.exec(`CREATE DATABASE "${name}"`)
   await admin.exec(`ALTER DATABASE "${name}" SET statement_timeout = '5s'`)

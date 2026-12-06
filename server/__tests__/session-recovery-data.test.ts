@@ -6,8 +6,6 @@ import { captureStateWithHistory } from '../../shared/session/history-streams'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { rehydrateState, serializeSessionSnapshot } from '../../shared/session/serialization'
 
-// Shared recovery defect: real purchases must be followed by exact public undo,
-// including naturally empty hands. These scenarios use fresh games with one or two actual players.
 const evidence = createScenarioEvidence(import.meta.url)
 
 function succeeded(response: SessionResponse): SessionResponse {

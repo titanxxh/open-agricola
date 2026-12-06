@@ -16,7 +16,6 @@ export type CommandReceiptWrite = { request: CommandRequest; outcome: CommandOut
 export type CommandLookup = { kind: 'unknown' } | { kind: 'pending'; request: CommandRequest } | { kind: 'completed'; receipt: CommandReceipt }
 type RequestRow = { fingerprint: string; target_room_id: string | null; result_room_id: string | null; outcome_json: string | null }
 
-/** Private operational records. No raw command payload or player Frame is archived here. */
 export class CommandStore {
   readonly db: PostgresDatabase
   private readonly testClock?: () => number
@@ -85,7 +84,6 @@ export class CommandStore {
     })()
   }
 
-  /** Call inside the SAME transaction that writes Room/Replay or lifecycle metadata. */
   async complete(request: CommandRequest, outcome: CommandOutcome): Promise<CommandReceipt> {
     this.db.assertInTransaction()
     await this.checkScope(request.actorId, request, true)

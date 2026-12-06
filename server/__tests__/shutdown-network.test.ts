@@ -150,7 +150,6 @@ async function fixture(databaseUrl = getTestDatabaseUrl(), timeoutMs = 4_000) {
       parent.kill('SIGINT')
       const result = await Promise.race([exit.promise, sleep(timeoutMs + 2_000, null, { ref: false })])
       if (!result) throw new Error(`Supervisor did not exit\n${output}`)
-      // The child's exit event can precede the final lines arriving on the pipe.
       await expect.poll(() => records.some(record => record.role === 'supervisor' && record.phase === 'shutdown'
         && ['end', 'timeout'].includes(String(record.status)))).toBe(true)
       return result
@@ -182,7 +181,6 @@ it('drains an accepted room write, closes both workers, and reloads the same rec
   const run = await app.start()
   const first = await app.connectRoom('dev2', 0)
   const second = await app.connectRoom('dev2', 1)
-  // A random opening hand can trigger an occupation offer before the first action.
   const { state: seeded } = await first.peer.mutate({ type: 'newGame', seed: 428029 }, first.state)
   expect(seeded.payload.state.roundPhase).toBe('work')
   const health = await app.workers()
@@ -307,7 +305,6 @@ it('terminates an unresponsive WebSocket at the drain deadline', async () => {
   const run = await app.start()
   const [worker] = await app.workers()
   if (!worker) throw new Error('Missing private application listener')
-  // At the same deadline, ingress destroys its own sockets and could close a proxied connection first.
   const peer = await SoloNetworkPeer.connect(worker.url.replace('http:', 'ws:') + '/ws', '')
   cleanups.push(() => peer.socket.terminate())
   peer.socket.pause()

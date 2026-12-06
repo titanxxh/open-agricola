@@ -75,7 +75,6 @@ test('D159 public multi-player sale supports cooking and a chosen buyer', async 
     await captureState(page)
     return page
   }))
-  // `loadGame` is a dev command, so the scenarios are staged in the four-player dev room.
   for (const index of [0, 1, 2, 3]) {
     await pages[index]!.goto(`/?player=p${index + 1}&transport=ws&room=dev4&devMode=1`)
   }

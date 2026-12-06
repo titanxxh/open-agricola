@@ -6,16 +6,6 @@ import type { RoundPreparationContext } from '../../contract/card-effect-hooks'
 const CARD_ID = 'A096_TaskArtisan'
 const isStoneQuarryReveal = (context?: RoundPreparationContext): boolean => context?.kind === 'after-reveal'
   && (context.revealedAction?.actionId === 'western-quarry' || context.revealedAction?.actionId === 'eastern-quarry')
-/**
- * A96 Task Artisan:
- * - onBuy: gain 1 wood + optional minor improvement action.
- * - onAfterRevealAction: when a stone quarry is revealed, gain 1 wood + optional minor improvement action.
- *
- * Rule: onBuy → parallel(gain 1 wood, optional improvement(minor)).
- *       isListeningTo → AfterRevealAction on western/eastern quarry.
- *       onPlayerAfterRevealAction → parallel(gain 1 wood, optional improvement(minor)).
- *
- */
 
 const buildTaskArtisanFlow = () => ({
   type: 'parallel' as const,

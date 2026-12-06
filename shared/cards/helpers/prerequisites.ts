@@ -214,7 +214,6 @@ export const meetsCardPrerequisites = (
   if (!meetsNumericPrerequisite(countAllImprovements(player), card.improvementPrerequisites)) {
     return false
   }
-  // Inline prerequisite check (registered on CardImpl) wins over declarative parser.
   const inline = registry.getPrerequisiteCheck(card.id)
   if (inline) return inline(player, state)
   return meetsTextPrerequisite(player, card.prerequisite)

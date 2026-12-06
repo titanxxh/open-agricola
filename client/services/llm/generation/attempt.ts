@@ -40,7 +40,6 @@ export type RequestAccounting = {
 
 export class GenerationStopError extends Error {}
 
-/** Protocol messages and resumable tool progress exist only in page memory. */
 export class GenerationAttempt {
   readonly request: GenerationRequest
   private readonly ports: AttemptPorts
@@ -279,7 +278,6 @@ export class GenerationAttempt {
         this.messages.push(turn.message)
         if (turn.calls.length) this.pendingCalls = { calls: turn.calls, next: 0 }
         else {
-          // The latest verdict wins: a revised needs-* verdict outranks artifacts written before it.
           const verdict = this.feasibility?.verdict
           this.finish(verdict === 'needs-info' || verdict === 'needs-platform' ? verdict
             : this.lastCandidate ? isAbilityCandidateReady(this.lastCandidate) ? 'candidate' : 'failed-source' : 'answer', turn.text)

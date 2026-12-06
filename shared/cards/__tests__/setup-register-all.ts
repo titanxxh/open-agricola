@@ -7,10 +7,6 @@ ensureCatalogLookupsInstalled()
 
 const { ALL_CARD_IMPLS } = await import('../register-all')
 
-// Direct `impl.listeners[i].handler(ctx)` calls in focused tests bypass
-// executeCardListener, so guard the registered functions themselves.
 guardCardImplListeners(ALL_CARD_IMPLS)
 
-
-// Explicit test environments must not leak into the next test.
 afterEach(() => setActiveCardRegistry(null))

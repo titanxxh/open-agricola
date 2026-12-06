@@ -10,7 +10,6 @@ async function readAccountQualification(userId: string, db: PostgresDatabase): P
   return account ? { isAdmin: isAdmin(account.username), betaAccess: account.beta_access } : null
 }
 
-/** Fresh account qualification remains independent of any gameplay registry. */
 export async function betaAccountState(userId: string, db?: PostgresDatabase): Promise<{ betaAccess: boolean }> {
   const account = await readAccountQualification(userId, db ?? getDb())
   return { betaAccess: !!account && (account.isAdmin || account.betaAccess) }

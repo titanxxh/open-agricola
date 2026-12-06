@@ -6,11 +6,6 @@ const SKIP_NEXT_HARVEST_KEY = 'skipNextHarvest'
 const SKIP_ACTIVATION_KEY = 'skipNextHarvestActivation'
 const SKIP_HARVEST_ROUND_KEY = 'skipHarvestRound'
 
-/**
- * When a scheduled whole-Harvest skip takes effect: before the start-of-Harvest
- * window (decided earlier, e.g. on play), or after it (decided in that window,
- * whose same-timing effects still fire).
- */
 export type HarvestSkipActivation = 'before-start-of-harvest' | 'after-start-of-harvest'
 const HARVEST_PHASES = new Set<GameState['roundPhase']>([
   'harvest',

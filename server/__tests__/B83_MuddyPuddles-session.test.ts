@@ -55,11 +55,11 @@ describe('B083_MuddyPuddles session', () => {
     expect(resp.ok).toBe(true)
 
     const updatedPlayer = resp.state.players[0]!
-    expect(updatedPlayer.resources.clay).toBe(2) // 3 - 1
-    expect(updatedPlayer.resources.sheep).toBe(1) // top was sheep
+    expect(updatedPlayer.resources.clay).toBe(2)
+    expect(updatedPlayer.resources.sheep).toBe(1)
     const stack = getCardStack(updatedPlayer, 'B083_MuddyPuddles')
     expect(stack.length).toBe(4)
-    expect(stack[stack.length - 1]).toBe('food') // new top
+    expect(stack[stack.length - 1]).toBe('food')
   })
 
   it('not available without clay', () => {

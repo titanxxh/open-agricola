@@ -28,7 +28,6 @@ const setup = (options?: { foodCount?: number }) => {
   player.resources.food = 10
   player.resources.wood = 10
 
-  // Add card to played list
   player.minorPlayed.push(CARD_ID)
   if (!player.cardStates) player.cardStates = {}
   player.cardStates[CARD_ID] = {
@@ -36,7 +35,6 @@ const setup = (options?: { foodCount?: number }) => {
     infobox: `${options?.foodCount ?? 0} Food`,
   }
 
-  // Put food on fishing space
   const fishing = state.actionSpaces.find((s) => s.id === 'fishing')
   if (fishing) fishing.resources.food = 3
 
@@ -73,7 +71,6 @@ describe('E051_WhaleOil session', () => {
   it('non-fishing action does not add food to card', () => {
     const session = setup()
 
-    // Use forest (wood accumulation) instead of fishing
     const forest = session.getState().state.actionSpaces.find((s) => s.id === 'forest')
     if (forest) forest.resources.wood = 6
     session.loadState(session.getState().state)
@@ -90,30 +87,23 @@ describe('E051_WhaleOil session', () => {
     const state = session.getState().state
     const player = state.players[0]!
     player.resources.food = 5
-    // Add an occupation to hand so we can play it
     player.occupationHand.push('A116_WoodCutter')
     session.loadState(state)
 
-    // Take lessons action to play an occupation
     const resp = session.takeAction(0, 'lessons')
     expect(resp.ok).toBe(true)
 
-    // Should prompt to choose which occupation to play
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
 
-    // Choose the occupation
     const occupationOption = resp.interaction.request.options?.find((o) => o.value === 'A116_WoodCutter')
     if (!occupationOption) {
-      // The occupation may have already been auto-selected or the choice format differs
       return
     }
     const resp2 = session.resolveChoice(0, occupationOption.value)
 
     const updated = resp2.state.players[0]!
     expect(readCardExtraData<number>(updated, CARD_ID, 'foodCount')).toBe(3)
-    // Player should have gained 3 food from card (5 + 3 = 8, minus occupation cost)
-    // Occupation cost is 0 for first occupation, so food should be >= 8
     expect(updated.resources.food).toBeGreaterThanOrEqual(8)
   })
 
@@ -135,7 +125,6 @@ describe('E051_WhaleOil session', () => {
 
     const updated = resp2.state.players[0]!
     expect(readCardExtraData<number>(updated, CARD_ID, 'foodCount')).toBe(0)
-    // No extra food from card
     expect(updated.resources.food).toBe(5)
   })
 })
@@ -253,8 +242,6 @@ describe('E051 Whale Oil parity', () => {
     const fishingFood = (response: SessionResponse) =>
       response.state.actionSpaces.find((space) => space.id === 'fishing')!.resources.food
 
-    // Whale Oil's mandatory card-storage reaction needs no decision, so it settles
-    // at once (#2039 auto-resolve, the default); Harpooner's optional reaction keeps the before window open.
     let response = session.takeAction(0, 'fishing')
     expect(response.ok, response.error).toBe(true)
     expect(response.interaction.stateId === 'wait' ? response.interaction.request.kind : undefined)

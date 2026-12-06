@@ -22,12 +22,10 @@ const listener: CardListenerRegistration = {
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (!context.space) return
     const currentTypes = getAccumulatedTypes(context.space)
-    if (currentTypes.length === 0) return // Not an accumulation space
-    // Get previously used spaces this round (exclude the current one)
+    if (currentTypes.length === 0) return
     const placementHistory = getRoundPlacementOrder(context.player)
-    const previousSpaceIds = placementHistory.slice(0, -1) // all but the last (current)
+    const previousSpaceIds = placementHistory.slice(0, -1)
     if (previousSpaceIds.length === 0) return
-    // Find any previous space that accumulates the same type
     for (const prevSpaceId of previousSpaceIds) {
       const prevSpace = context.state.actionSpaces.find((s) => s.id === prevSpaceId)
       if (!prevSpace) continue

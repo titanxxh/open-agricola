@@ -24,11 +24,9 @@ describe('B119 Lumberjack — session regression (palisades excluded)', () => {
     const effect = session.withCtx(() => getCardEffect('B119_Lumberjack'))!
     session.withCtx(() => effect.onBuy!(workingState, workingPlayer))
 
-    // onBuy calls queueFutureMeeplesFlow → pushes request into pendingFutureMeeples.
     const pendingForCard = workingState.pendingFutureMeeples.filter(
       (m: { cardId?: string }) => m.cardId === 'B119_Lumberjack',
     )
-    // 3 fence segments → count 3; 2 palisades ignored.
     expect(pendingForCard).toHaveLength(1)
     expect(pendingForCard[0]!.count).toBe(3)
   })

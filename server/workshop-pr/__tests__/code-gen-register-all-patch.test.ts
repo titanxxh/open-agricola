@@ -19,15 +19,12 @@ export type AllCardImpls = typeof ALL_CARD_IMPLS
 `
 
   it('inserts new import and entry in alphabetical order within community section', () => {
-    // Use CUSTOM_ExistingM so it sorts between CUSTOM_ExistingA and CUSTOM_ExistingZ.
     const patched = patchRegisterAll(baseExisting, {
       card_id: 'CUSTOM_ExistingM',
     })
-    // import order: ExistingA < ExistingM < ExistingZ
     expect(patched).toMatch(
       /CUSTOM_ExistingA.*\n.*CUSTOM_ExistingM.*\n.*CUSTOM_ExistingZ/s,
     )
-    // entry order: same
     expect(patched).toMatch(
       /'CUSTOM_ExistingA'.*\n.*'CUSTOM_ExistingM': CUSTOM_ExistingM\.impl,\n.*'CUSTOM_ExistingZ'/s,
     )

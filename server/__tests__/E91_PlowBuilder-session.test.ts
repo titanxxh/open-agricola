@@ -38,7 +38,6 @@ describe('E091_PlowBuilder session', () => {
     session.loadState(state)
     session.devPlayCard(0, CARD_ID)
 
-    // Give the player Major_Joinery and food
     const st2 = session.getState().state
     const p = st2.players[0]!
     p.improvements.push('Major_Joinery')
@@ -51,7 +50,6 @@ describe('E091_PlowBuilder session', () => {
     return session
   }
 
-  /** Take farmland action to enter active interaction */
   const enterActiveInteraction = (session: GameSession) => {
     const resp = session.takeAction(0, 'farmland')
     expect(resp.ok).toBe(true)

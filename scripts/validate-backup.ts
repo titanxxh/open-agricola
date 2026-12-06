@@ -12,7 +12,6 @@ export type BackupMetadata = {
   backupStem: string; createdAt: string; sourceBuildId: string; targetBuildId: string
   targetRef: string; archiveSha256: string; archiveSizeBytes: number
 }
-/** Run against a stopped, isolated PostgreSQL restore and its configured S3 namespace. */
 export async function validateBackupDatabase(db: PostgresDatabase, metadata: BackupMetadata, resources: ResourceStore) {
   await migratePostgres(db)
   const removal = await applyReplayRemovalLedger(db, { resources })

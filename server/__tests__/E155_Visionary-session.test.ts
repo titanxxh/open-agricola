@@ -34,7 +34,7 @@ const findIsDoableListener = () =>
 describe('E155 Visionary — isDoable listener', () => {
   it('blocks family-growth in round 5 when opponent has not grown (familySize === 2)', () => {
     const { state, owner, opponent } = setup(5)
-    expect(familySize(opponent)).toBe(2) // initial / not grown
+    expect(familySize(opponent)).toBe(2)
 
     const listener = findIsDoableListener()
     expect(listener).toBeDefined()

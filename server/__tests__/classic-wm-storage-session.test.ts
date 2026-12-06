@@ -82,7 +82,6 @@ describe('WM stored goods and per-round counters in four-player games', () => {
     let response = wmPayment(session, playMinor(session, id(96)))
     expect(response.state.players[0]!.cardStates[id(96)]!.counters!.food).toBe(1)
     response = wmConfirmations(session, wmEndRound(session, 4))
-    // The post-reap anytime window exposes the stored food; move to the next work round without taking it.
     expect(response.state.players[0]!.cardStates[id(96)]!.counters!.food).toBe(2)
     response = anytime(session, 96)
     const one = sessionOptions(response).find(

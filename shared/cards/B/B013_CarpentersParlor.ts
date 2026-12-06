@@ -5,13 +5,6 @@ import type { CardImpl } from '../registry'
 import { constructUnitPriceTrade, constructedRoomMaterial } from '../helpers/construct-cost'
 
 const CARD_ID = 'B013_CarpentersParlor'
-/**
- * B13 Carpenter's Parlor — Wooden rooms only cost you 2 wood and 2 reed each
- * (instead of the standard 5 wood + 2 reed).
- *
- * Reference: onPlayerComputeCostsConstruct sets cost to [WOOD => 2, REED => 2]
- * for roomWood type.
- */
 
 const constructCostListener: CardListenerRegistration = {
   id: 'B13-carpenters-parlor-costs-construct',

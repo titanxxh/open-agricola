@@ -32,7 +32,6 @@ export type SubmissionRow = {
   error_code: string | null; retry_at: number; attempts: number; created_at: number; updated_at: number
 }
 
-/** Durable delivery state; leases fence local writes, and GitHub refs use their own expected-head condition. */
 export class SubmissionStore {
   readonly db: PostgresDatabase
   constructor(db: PostgresDatabase) { this.db = db }
@@ -41,7 +40,6 @@ export class SubmissionStore {
     return this.db.prepare('SELECT * FROM workshop_submissions WHERE card_id = ? ORDER BY created_at DESC, id DESC LIMIT 1').get<SubmissionRow>(cardId)
   }
 
-  /** Separate from new-operation quota: failed preflight/manual recovery still consume this budget. */
   async admitRemoteAttempt(authorId: string): Promise<void> {
     const now = Date.now()
     const user = await consumeRateLimit(this.db,'workshop-remote-attempt',authorId,5,60_000,now)
@@ -61,8 +59,6 @@ export class SubmissionStore {
       if (card.revision !== input.revision) throw new GitHubApiError('draft changed during preflight','draft_changed_before_submit',409)
       const latest = await this.latest(input.cardId)
       if (latest?.state === 'pending' || (!input.restart && latest?.state === 'complete' && latest.version_id === input.versionId && latest.revision === input.revision)) return latest
-      // Remote preflight observed a particular operation. Recovery may have
-      // changed that same row without editing the draft; return its authority.
       if (latest?.id !== input.previous?.id || latest?.state !== input.previous?.state
         || latest?.updated_at !== input.previous?.updated_at || latest?.payload !== input.previous?.payload
         || latest?.lease_owner !== input.previous?.lease_owner) {

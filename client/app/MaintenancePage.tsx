@@ -5,10 +5,6 @@ import { SiteCommunityLinks } from '../components/common/SiteCommunityLinks'
 import { BrandMark } from '../components/common/BrandMark'
 import { retryServerNow } from '../services/server-availability'
 
-/**
- * Shown instead of the lobby and login while the game server is unavailable (#1816). The availability store retries
- * every 15 s; when the server answers again the session is refreshed and the router returns to the requested page.
- */
 export function MaintenancePage() {
   const { t } = useLocale()
   const [checking, setChecking] = useState(false)

@@ -94,7 +94,6 @@ describe('Outcome Rehearsal', () => {
     assert.ok(result.status === 'completed')
     const { state, interaction, scores } = result.response
     expect(state.rngTick).toBe(tick + 1)
-    // Seed 4233 picks D162_ClayFirer on the first real roll.
     expect(state.players[0]).toMatchObject({
       houseType: 'clay', resources: { wood: 0, clay: 0, reed: 0 },
       cardStates: { A003_PaperKnife: { privateData: { pick: 'D162_ClayFirer' } } },
@@ -247,7 +246,6 @@ describe('Outcome Rehearsal', () => {
   it('records an anytime purchase and automatically uses it when that candidate is drawn', () => {
     const session = createPaperKnifeSelection()
     onTestFinished(() => session.dispose())
-    // Keep D122_ClayCarrier's once-per-round anytime trade. It must pay for its clay here.
     loadTestCardImpls(session, { D122_ClayCarrier: { effect: { id: 'D122_ClayCarrier', onBuy: () => undefined } } })
     allCandidatesGiveClay(session)
     const cardIds = ['D122_ClayCarrier', 'D162_ClayFirer', 'E105_Pioneer']
@@ -275,7 +273,6 @@ describe('Outcome Rehearsal', () => {
     expect(state.players[0]!.occupationPlayed).toContain('D122_ClayCarrier')
     expect(state.players[0]!.resources.food).toBe(1)
     if (state.players[0]!.houseType === 'wood') {
-      // The trade guarantees the host. Its remaining Continue choice belongs to the player.
       expect(session.resolveChoice(0, 'continue').state.players[0]!.houseType).toBe('clay')
     }
     expect(session.cardWarnings).toEqual([])
@@ -330,7 +327,6 @@ describe('Outcome Rehearsal', () => {
       onTestFinished(() => session.dispose())
       const payment = replaceBeforePayment(session)
       const candidates = ['D162_ClayFirer', 'D122_ClayCarrier']
-      // Record the rejected execution's observed path without consulting its restored GameState.
       const actual: string[] = []
       loadTestCardImpls(session, { A003_PaperKnife: { effect: {
         id: 'A003_PaperKnife',
@@ -435,7 +431,6 @@ describe('Outcome Rehearsal', () => {
     const first = active(session.startOutcomeRehearsal(0, offer.id), 1)
     const second = active(confirmPassed(session, playOccupation(session, first)), 2)
     const third = active(confirmPassed(session, playOccupation(session, second)), 3)
-    // Change the winning rule after it has passed so its previously witnessed choice now diverges.
     loadTestCardImpls(session, { D162_ClayFirer: { effect: { id: 'D162_ClayFirer', onBuy: () => undefined } } })
     const result = confirmPassed(session, playOccupation(session, third))
     assert.ok(result.status === 'completed')

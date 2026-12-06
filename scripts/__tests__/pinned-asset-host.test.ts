@@ -38,7 +38,6 @@ function fetchPinned(port: number, path: string, method = 'GET'): Promise<Answer
   })
 }
 
-/** Each browser a spec launches itself, with the text of its options argument. */
 function ownLaunches(): { site: string; options: string }[] {
   const root = join(import.meta.dirname, '../../e2e-tests'), sites: { site: string; options: string }[] = []
   const files = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter(file => file.endsWith('.ts'))
@@ -61,7 +60,6 @@ describe('pinned asset host', () => {
     expect(font).toMatchObject({ status: 200, body: 'font bytes', pin: host.spki })
     expect(font.headers).toMatchObject({ 'content-type': 'font/woff2', 'content-length': '10', 'access-control-allow-origin': '*', [PINNED_ASSET_HEADER]: version })
     expect(await fetchPinned(host.port, '/open-agricola-assets/assets/revised/fonts/Dominican.woff2', 'HEAD')).toMatchObject({ status: 200, body: '' })
-    // Nothing outside the checkout or the asset site's path, and only reads.
     for (const path of ['/open-agricola-assets/..%2Foutside.txt', '/open-agricola-assets/%2e%2e/outside.txt', '/outside.txt',
       '/open-agricola/index.html', '/open-agricola-assets/assets/missing.png', '/open-agricola-assets/assets']) {
       expect([path, (await fetchPinned(host.port, path)).status]).toEqual([path, 404])
@@ -91,8 +89,6 @@ describe('pinned asset host', () => {
       expect(await globalSetup(config(undefined))).toBeUndefined()
       expect(process.env[PINNED_ASSET_HOST_DECLINED]).toBeUndefined()
       process.env.E2E_PUBLIC_ASSET_DIR = repository
-      // Launch arguments are shared and WebKit refuses host mapping: WebKit-only and mixed runs keep the asset site,
-      // and say why so the guard spec skips.
       for (const browsers of [['webkit'], ['chromium', 'firefox', 'webkit']]) {
         delete process.env[PINNED_ASSET_HOST_DECLINED]
         expect(await globalSetup(config(...browsers))).toBeUndefined()

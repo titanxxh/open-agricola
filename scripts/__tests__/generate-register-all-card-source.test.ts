@@ -18,7 +18,6 @@ describe('generate-register-all Card Source', () => {
             meta: { id: '${id}', name: 'Source', deck: '${deck}', number: 1, desc: [], cost: {} },
             impl: { effect: { id: '${id}' } },
           })\n`)
-        // Test files and non-directories must not become runtime card sources.
         fs.writeFileSync(path.join(dir, `${deck}.test.ts`),
           `export const IgnoredTest = defineMinorCard({ impl: {} })`)
       }

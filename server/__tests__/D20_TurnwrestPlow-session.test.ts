@@ -43,35 +43,27 @@ describe('D020_TurnwrestPlow session', () => {
   })
 
   it('triggers on cultivation action space', () => {
-    // Cultivation appears in round 5
     const session = setup(5)
 
     let resp = session.takeAction(0, 'cultivation')
     expect(resp.ok).toBe(true)
 
-    // S2 Task 5/8 (post-farm-select kind): D20's `after place-farmer` hook
-    // prepends its optional metadata host before cultivation's main OrNode,
-    // so the first surfaced choice is the D20 'do/skip' prompt — accept it.
     if (resp.interaction.stateId === 'wait' && resp.interaction.promptKey === 'ui.interactionOptionalAction') {
       const acceptStack = resp.interaction.request.options?.find((o: ActionChoiceOption) => o.value !== '__skip__')
       expect(acceptStack).toBeDefined()
       resp = session.resolveChoice(0, acceptStack!.value)
     }
 
-    // Now drive the D20-stack plow leaf → farm-select.
     expect(resp.interaction.stateId).toBe('wait')
     const tile1 = resp.interaction.request.farm?.selectableTiles[0]
     expect(tile1).toBeDefined()
     resp = session.commitSelectionChoice(0, { tile: tile1 })
     expect(resp.ok).toBe(true)
 
-    // After D20 plow, the cultivation OrNode 'plow vs sow' choice surfaces.
-    // Walk through sow if offered (decline it).
     if (resp.interaction.stateId === 'wait' && resp.interaction.request.options?.some((o: ActionChoiceOption) => o.labelKey?.includes('sow') || o.labelKey?.includes('Sow'))) {
       resp = session.resolveChoice(0, '__skip__')
     }
 
-    // Cultivation's main plow choice (or another D20 optional plow) surfaces next.
     expect(resp.interaction.stateId).toBe('wait')
     const accept1 = resp.interaction.request.options?.find((o: ActionChoiceOption) => o.value !== '__skip__')
     if (accept1) {
@@ -84,7 +76,6 @@ describe('D020_TurnwrestPlow session', () => {
       }
     }
 
-    // Stack should have ≤ 1 field left (depending on whether we used 1 or 2 plows).
     const stack = getCardStack(resp.state.players[0]!, 'D020_TurnwrestPlow')
     expect(stack.length).toBeLessThanOrEqual(1)
   })
@@ -99,12 +90,9 @@ describe('D020_TurnwrestPlow session', () => {
   it('does not trigger on other action spaces', () => {
     const session = setup()
 
-    // Use grain-seeds instead
     const resp = session.takeAction(0, 'grain-seeds')
     expect(resp.ok).toBe(true)
 
-    // No choice offered from card (grain-seeds may have its own choices though)
-    // Stack should be unchanged
     const stack = getCardStack(resp.state.players[0]!, 'D020_TurnwrestPlow')
     expect(stack.length).toBe(2)
   })

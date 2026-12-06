@@ -173,7 +173,6 @@ const splitReplayIndependentStateLogRows = (
 
   stateLog.forEach((entry) => {
     if (entry.key !== 'log.enterRound') {
-      // Legacy rows compare localized parameters. Keep the original name tokens for rendering.
       const comparable = entry.sourceEvent ? entry : resolveLogPlayerNames(entry, playerNames)
       const key = logPresentationRowIdentityKey(logPresentationRowIdentity(comparable))
       const remaining = counts.get(key) ?? 0
@@ -201,8 +200,6 @@ const eventLabel = (
   const [notification] = collectPublicEventFeedback([entry.event], locale).notifications
   if (notification) return { logEntry: null, label: notification.message }
 
-  // Replayability does not imply a player-facing log row. Silent events remain
-  // available to the replay controller without exposing internal event data.
   return { logEntry: null, label: '' }
 }
 

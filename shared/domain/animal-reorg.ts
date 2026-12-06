@@ -1,7 +1,6 @@
 import type { GameState, InteractionRequest, PlayerState } from '../contract/types'
 import { computeAnimalZones, getAllowedAnimalTypesForZone, prefillAnimalZones } from './animal-zones'
 
-/** The same server-derived draft is used by actions and refreshed interactions. */
 export const buildAnimalReorgRequest = (
   state: GameState,
   player: PlayerState,

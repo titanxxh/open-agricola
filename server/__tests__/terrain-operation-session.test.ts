@@ -79,8 +79,6 @@ function terrainCaseSession(test: typeof terrainCases[number]) {
   return session
 }
 
-// Approved seams: actual two-player Moor Session, selection submission,
-// authoritative state/log/scores and persisted pending; no mocked executor.
 describe('atomic terrain operations', () => {
   it('counts a later independent stable on a cleared tile as newly used', () => {
     const session = createWorkSession({ options: { enableFarmersOfTheMoor: true }, configure: state => {

@@ -20,7 +20,6 @@ describe('D046_PelletPress session', () => {
     player.resources.clay = 2
     player.resources.reed = 3
     player.resources.food = 0
-    // Directly place card
     player.minorPlayed.push('D046_PelletPress')
     session.loadState(state)
     return session

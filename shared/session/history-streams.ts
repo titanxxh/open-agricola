@@ -12,7 +12,6 @@ export type HistoryNode = {
   value: object
   identity: HistoryRecordIdentity
   length: number
-  /** Stable along an append-only path; a divergent child starts a new path. */
   continuationId?: string
 }
 export type HistoryBranch = { kind: HistoryStreamKind; head: HistoryNode | null; length: number }
@@ -27,11 +26,9 @@ const extensions = new WeakMap<HistoryNode, HistoryNode>()
 const identifier = (): string => crypto.randomUUID()
 const copyJson = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 
-/** Captured streams contain deeply frozen JSON records and cannot change in place. */
 export const isCapturedHistoryStream = (value: object): boolean =>
   capturedStreams.has(value)
 
-/** Only detached, deeply immutable JSON records may retain derived encodings. */
 export const isCapturedHistoryRecord = (value: object): boolean => capturedRecords.has(value)
 
 const isDeeplyFrozenJsonData = (value: unknown, ancestors = new Set<object>()): boolean => {
@@ -63,7 +60,6 @@ const freeze = (value: unknown): void => {
   Object.freeze(value)
 }
 
-/** Identities live outside rule/Replay values. A continuation belongs to its complete action. */
 export const beginHistoryOperation = (state: GameState, startsAction: boolean): void => {
   if (startsAction || !groups.has(state)) {
     const last = state.events.at(-1)
@@ -95,7 +91,6 @@ const roles = (value: object, state: Pick<GameState, 'players'>): Record<string,
   }
   visit(value, '')
   Object.assign(result, getHistoryParticipantRoles(value))
-  // Semantic references on the raw log take precedence over inferred event/name hints.
   const log = value as { playerId?: string; playerRefs?: Record<string, string> }
   if (log.playerId) {
     result['params.player'] = log.playerId
@@ -165,8 +160,6 @@ export const registerRestoredHistoryNode = (node: HistoryNode): void => {
   node.continuationId ??= node.previous?.continuationId ?? node.id
   if (node.previous && !extensions.has(node.previous)) extensions.set(node.previous, node)
   freeze(node.value)
-  // Restoration normally supplies JSON-parsed data. Keep externally supplied
-  // shallow-frozen objects and accessors outside the immutable-record boundary.
   if (isDeeplyFrozenJsonData(node.value)) capturedRecords.add(node.value)
   const record = records.get(node.value) ?? { value: node.value, identity: node.identity, links: new Map<string, HistoryNode>() }
   record.links.set(`${node.kind}:${node.previous?.id ?? ''}`, node)
@@ -174,11 +167,9 @@ export const registerRestoredHistoryNode = (node: HistoryNode): void => {
   registerHistoryRecordIdentity(node.value, node.identity)
 }
 
-/** Copy the small body; captured histories remain immutable, exact logical arrays. */
 export const captureStateWithHistory = <T extends Pick<GameState, 'log' | 'events' | 'publicEventArchive' | 'players'>>(state: T, cloneBody: <V>(value: V) => V = copyJson): T => {
   const { log: _log, events: _events, publicEventArchive: _archive, ...body } = state
   const copied = cloneBody(body) as Record<string, unknown>
-  // Preserve state key order too: failed-command snapshots are compared as JSON.
   return Object.fromEntries(Object.keys(state).flatMap(key => {
     if (historyStreamKeys.includes(key as HistoryStreamKind)) {
       const kind = key as HistoryStreamKind
@@ -197,7 +188,6 @@ export const recoveryRecordId = (value: object): string => {
 export const registerRecoveryRecordId = (value: object, id: string): void => { recoveryIdentities.set(value, id) }
 export const registerHistoryBranch = (values: readonly object[], branch: HistoryBranch): void => { branches.set(values, branch) }
 
-/** A renamed raw parameter version retains the record's original operation and roles. */
 export const copyHistoryRecordIdentity = <T extends object>(source: T, target: T): T => {
   const record = records.get(source)
   if (record) {

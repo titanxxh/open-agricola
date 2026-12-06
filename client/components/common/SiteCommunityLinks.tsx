@@ -51,7 +51,6 @@ function CommunityGroupDialog({ platform, onClose }: { platform: CommunityPlatfo
   )
 }
 
-/** `children` are page-specific icons appended to the shared row. */
 export function SiteCommunityLinks({ children }: { children?: ReactNode }) {
   const { t } = useLocale()
   const [open, setOpen] = useState<CommunityPlatform | null>(null)

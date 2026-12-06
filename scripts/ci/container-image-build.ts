@@ -13,10 +13,6 @@ import { nativeContainerImageId, validateContainerImageArchive } from './contain
 const repository = 'titanxxh/open-agricola'
 const workflow = CONTAINER_IMAGE_WORKFLOW
 export type ContainerImagePlatform = 'linux/amd64' | 'linux/arm64'
-/**
- * The pinned BuildKit builder per platform. Both are the per-platform manifests of one `moby/buildkit:buildx-stable-1`
- * index (configs created 2026-11-03 12:45:21Z and 12:45:15Z); a builder only runs on its own architecture.
- */
 export const CONTAINER_IMAGE_BUILDERS: Record<ContainerImagePlatform, string> = {
   'linux/amd64': 'moby/buildkit@sha256:97719ccb2ac86fb44fd36f330a6d302f63dddd5326f3ada24f9c05ccac0d9098',
   'linux/arm64': 'moby/buildkit@sha256:92f93f25966c544549b88144406ce8cd9dcdf5df128250711031a4acd9149a8e',
@@ -24,11 +20,6 @@ export const CONTAINER_IMAGE_BUILDERS: Record<ContainerImagePlatform, string> = 
 export const MAX_CONTAINER_IMAGE_BYTES = 4 * 1024 * 1024 * 1024
 const maxImageBytes = MAX_CONTAINER_IMAGE_BYTES
 
-/**
- * The candidate-side BuildKit script of the isolated producer: a bounded docker-container builder with the pinned
- * image, one platform, and an uncompressed Docker archive of the tracked `context.tar`. GitHub builds the deployed
- * linux/amd64 image; the owner machine builds a same-source linux/arm64 validator image (#1817).
- */
 export function isolatedImageBuildScript(sourceSha: string, channel: string, platform: ContainerImagePlatform = 'linux/amd64', formalBoundary?: string): string {
   if (formalBoundary !== undefined && !/^[a-f0-9]{64}$/.test(formalBoundary)) throw new Error('Invalid formal identity boundary')
   const boundaryArg = formalBoundary ? ` --build-arg FORMAL_IDENTITY_BOUNDARY=${formalBoundary}` : ''
@@ -125,7 +116,6 @@ export function verifyBuiltImage(): string {
   const metadata = imageObject(JSON.parse(readFileSync(join(root, 'image-metadata.json'), 'utf8')))
   const imageId = metadata['containerimage.config.digest']
   if (typeof imageId !== 'string' || !/^sha256:[a-f0-9]{64}$/.test(imageId)) throw new Error('BuildKit did not identify the image config digest')
-  // Archive structure is checked before native Docker accepts any candidate-selected tags.
   const archive = validateContainerImageArchive({ archivePath: join(root, 'image.tar'), imageId, sourceSha: request.sourceSha, channel: request.channel,
     maxBytes: maxImageBytes, allowProducerTag: true })
   const nativeImageId = nativeContainerImageId({ configDigest: imageId, manifestDigest: archive.archiveManifestDigest }, args => command('docker', args, { env }))

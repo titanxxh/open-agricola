@@ -1,14 +1,7 @@
-/**
- * What's New: player-facing release notes maintained as host data, not source.
- * The owner publishes `whats-new.json` through `deploy-operations.sh --whats-new`;
- * the server rereads it per request and the header dialog shows the newest entries.
- */
 export const WHATS_NEW_FILENAME = 'whats-new.json'
 export const WHATS_NEW_MAX_BYTES = 256 * 1024
-/** Releases served to the client; the file may keep a longer history. */
 export const WHATS_NEW_RELEASE_LIMIT = 5
 
-/** One note in every language the owner wrote, keyed by language id (`zh`, `en`, …). */
 export type WhatsNewText = Readonly<Record<string, string>>
 export type WhatsNewRelease = Readonly<{ version: string; date: string; items: readonly WhatsNewText[] }>
 export type WhatsNew = Readonly<{ releases: readonly WhatsNewRelease[] }>
@@ -28,10 +21,6 @@ function isCalendarDate(text: string) {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === text
 }
 
-/**
- * Validates the host file or the HTTP response. Releases are listed newest first,
- * so dates may not increase down the list. Errors name the offending path.
- */
 export function parseWhatsNew(value: unknown): WhatsNew {
   if (!isRecord(value) || Object.keys(value).some(key => key !== 'releases') || !Array.isArray(value.releases)) {
     throw new Error('Expected { "releases": [...] }')
@@ -76,7 +65,6 @@ export function parseWhatsNew(value: unknown): WhatsNew {
   return { releases }
 }
 
-/** The note in the viewer's language, else English, else the first language written. */
 export function whatsNewText(text: WhatsNewText, locale: string): string {
   const written = (language: string) => Object.hasOwn(text, language) ? text[language] : undefined
   return written(locale) ?? written('en') ?? Object.values(text)[0]

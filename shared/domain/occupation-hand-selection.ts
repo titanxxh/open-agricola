@@ -1,4 +1,3 @@
-/** A hand selection is a subset: one card cannot occupy multiple selected slots. */
 export const validateOccupationHandSelection = (input: {
   cards: readonly string[]
   hand: readonly string[]

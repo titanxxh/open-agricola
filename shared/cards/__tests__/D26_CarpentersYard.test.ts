@@ -118,7 +118,7 @@ describe('D026_CarpentersYard', () => {
     const listener = findListener('D26-carpenters-yard-immediately-after-improvement')
     const player = createPlayer()
     const state = createState(player)
-    state.availableMajorImprovements = ['Major_Well'] // Joinery not available
+    state.availableMajorImprovements = ['Major_Well']
     const result = executeCardListener(listener!, {
       state,
       player,

@@ -21,7 +21,7 @@ const setup = (options?: {
   const state = session.getState().state
   state.players = state.players.slice(0, 2)
   state.currentPlayerIndex = 0
-  state.round = 5 // Grain Utilization (stage 1) and Fencing (stage 1) are both available
+  state.round = 5
 
   const player = state.players[0]!
   setWorkersAtHome(state, player, 2)
@@ -73,7 +73,6 @@ describe('B130_FullPeasant session', () => {
     if (resp.interaction.stateId !== 'wait') return
     const hasSkip = resp.interaction.request.options?.some((o) => o.value === '__skip__')
     expect(hasSkip).toBe(true)
-    // The non-skip option is the pay-resources leaf for the optional seq
     const payOption = resp.interaction.request.options?.find((o) => o.value !== '__skip__')
     expect(payOption).toBeDefined()
   })
@@ -85,19 +84,15 @@ describe('B130_FullPeasant session', () => {
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
 
-    // Accept the B130 chain (non-skip option activates the optional seq)
     const accept = resp.interaction.request.options?.find((o) => o.value !== '__skip__')
     expect(accept).toBeDefined()
     resp = session.resolveChoice(0, accept!.value)
-    // Food should be -1 after pay (from 3 to 2)
     expect(resp.state.players[0]!.resources.food).toBe(2)
-    // Mech-A: farmer physically jumped from grain-utilization to fencing.
     const grainSpace = resp.state.actionSpaces.find((s) => s.id === 'grain-utilization')!
     const fencingSpace = resp.state.actionSpaces.find((s) => s.id === 'fencing')!
     expect(grainSpace.takenBy).toEqual([])
     expect(fencingSpace.takenBy.length).toBe(1)
     expect(fencingSpace.takenBy[0]!.playerId).toBe(resp.state.players[0]!.id)
-    // Both placements counted (entry +1, jump +1).
     expect(resp.state.players[0]!.stats!.placedFarmers).toBe(placedBefore + 2)
   })
 
@@ -147,24 +142,17 @@ describe('B130_FullPeasant session', () => {
     const session = setup({ withCard: true, food: 3 })
     const resp = session.takeAction(0, 'day-laborer')
     expect(resp.ok).toBe(true)
-    // day-laborer is a simple gain action; no B130 trigger
     expect(resp.interaction.stateId === 'wait' ? resp.interaction.request.kind : resp.interaction.stateId).toBe('confirm-next-player')
   })
 
   it('triggers symmetrically on fencing → grain-utilization direction', () => {
     const session = setup({ withCard: true, food: 3, fencingOccupied: false, grainOccupied: false })
-    // Make sure round allows fencing and grain-utilization
     const state = session.getState().state
     state.players[0]!.resources.wood = 10
     session.loadState(state)
 
     const resp = session.takeAction(0, 'fencing')
     expect(resp.ok).toBe(true)
-    // fencing immediately goes into fence-selection UI (not a pre-placement choice).
-    // We can't easily complete fence-selection here; just verify takeAction succeeded.
-    // The B130 after-hook will fire when fence completes. We verify by confirming
-    // that the listener is wired up correctly via its synchronous path — skipped,
-    // we rely on flow-level tests for this branch.
     expect(resp.ok).toBe(true)
   })
 })

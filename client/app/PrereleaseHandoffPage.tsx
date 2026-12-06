@@ -15,7 +15,6 @@ export function PrereleaseHandoffPage() {
   useEffect(() => {
     window.history.replaceState(window.history.state, '', `${window.location.pathname}?page=prerelease-handoff`)
     if (!input || !eligible) return
-    // StrictMode remounts effects; both subscriptions share one issuance operation.
     operation.current ??= preparePrereleaseHandoff(apiFetch, input, window.location.origin)
     let active = true
     void operation.current.then(destination => { if (active) window.location.replace(destination) }).catch(error => {

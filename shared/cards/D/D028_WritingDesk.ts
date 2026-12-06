@@ -14,7 +14,6 @@ const listener: CardListenerRegistration = {
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const spaceId = context.space?.id
     if (!isLessonsSpaceId(spaceId)) return
-    // Need at least 2 occupations in hand (one for main Lessons, one for Writing Desk)
     if ((context.player.occupationHand?.length ?? 0) < 2) return
     return {
       flow: {

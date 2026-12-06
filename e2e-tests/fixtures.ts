@@ -3,8 +3,6 @@ import { mkdirSync, writeFileSync } from 'fs'
 import path from 'path'
 import { BROWSER_AUTH_HEADER, BROWSER_AUTH_VERSION } from '../shared/contract/browser-auth'
 
-// ── URL constants ────────────────────────────────────────────────────────────
-
 export const BACKEND_URL = process.env.BACKEND_URL ?? 'http://localhost:5175'
 export const FRONTEND_URL = process.env.FRONTEND_URL ?? 'http://localhost:5173'
 export const browserRequestHeaders = (origin = FRONTEND_URL) => ({
@@ -12,15 +10,11 @@ export const browserRequestHeaders = (origin = FRONTEND_URL) => ({
   [BROWSER_AUTH_HEADER]: String(BROWSER_AUTH_VERSION),
 })
 
-// ── Output directory ─────────────────────────────────────────────────────────
-
 const OUTPUT_DIR = path.resolve(process.cwd(), 'output/playwright')
 
 function ensureOutputDir(dir = OUTPUT_DIR) {
   mkdirSync(dir, { recursive: true })
 }
-
-// ── API helpers ──────────────────────────────────────────────────────────────
 
 export async function postJson(
   request: APIRequestContext,
@@ -38,8 +32,6 @@ export async function getJson(request: APIRequestContext, url: string) {
   const resp = await request.get(url, { headers: browserRequestHeaders() })
   return resp.json()
 }
-
-// ── Dev panel helpers ────────────────────────────────────────────────────────
 
 export async function giveResource(page: Page, resource: string, amount: number) {
   const devSection = page.locator('.dev-panel .dev-section')
@@ -63,7 +55,6 @@ export async function advanceRound(page: Page, targetRound: number) {
   await page.waitForTimeout(500)
 }
 
-// Hotseat can visit another seat for an opening hand hook before normal work.
 export async function finishHotseatOpening(page: Page) {
   const handoff = page.getByRole('dialog', { name: 'Hotseat handoff' })
   const skip = page.locator('.interaction-bar').getByRole('button', { name: /^(Skip|跳过|Do not use Elder|不使用长者)$/ })
@@ -106,8 +97,6 @@ export async function openGameEndControls(page: Page) {
   return controls
 }
 
-// ── Output helpers ───────────────────────────────────────────────────────────
-
 export async function saveScreenshot(page: Page, name: string, dir = OUTPUT_DIR) {
   ensureOutputDir(dir)
   const filePath = path.join(dir, `${name}.png`)
@@ -122,12 +111,6 @@ export function saveState(name: string, data: unknown, dir = OUTPUT_DIR) {
   return filePath
 }
 
-/**
- * Restarts the Workshop's embedded browser sandbox with a fixed setup. The
- * Workshop picks a random seed per launch; tests that need a known deal
- * rewrite the stashed launch config (keeping its launch identity) and reload
- * the game frame, which then starts fresh from that config.
- */
 export async function relaunchBrowserSandbox(iframe: Locator, overrides: Record<string, unknown>): Promise<void> {
   await iframe.evaluate(async (element: HTMLIFrameElement, values) => {
     const frame = element.contentWindow

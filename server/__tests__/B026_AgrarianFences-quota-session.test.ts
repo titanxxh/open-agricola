@@ -10,8 +10,6 @@ const FENCE_EDGES = ['H-2-4', 'H-3-4', 'V-2-4', 'V-2-5']
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach((session) => session.dispose()))
 
-// Confirmed Session seam: replacement chooses a whole two-action plan before
-// any subaction. The plan itself owns the one-fence/two-action limits (#1124).
 const waiting = (response: SessionResponse) => {
   expect(response.interaction.stateId).toBe('wait')
   if (response.interaction.stateId !== 'wait') throw new Error('Expected pending interaction')

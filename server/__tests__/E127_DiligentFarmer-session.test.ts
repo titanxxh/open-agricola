@@ -25,7 +25,6 @@ describe('E127_DiligentFarmer session', () => {
     const player = state.players[0]!
     player.occupationPlayed.push(CARD_ID)
 
-    // Set up to score 4 in fields (5+ fields), pastures (4+ pastures), grains (8+ grain)
     player.fields = [
       { row: 1, col: 0, stacks: [{ kind: 'grain', remaining: 1 }] },
       { row: 1, col: 1, stacks: [{ kind: 'grain', remaining: 1 }] },
@@ -33,10 +32,8 @@ describe('E127_DiligentFarmer session', () => {
       { row: 1, col: 3, stacks: [] },
       { row: 1, col: 4, stacks: [] },
     ]
-    // 5 fields = 4 points
 
     player.resources.grain = 6
-    // 6 grain + 2 on fields = 8 grain = 4 points
 
     player.pastures = [
       { id: 'p1', size: 1, tiles: [{ row: 2, col: 0 }], stables: 0, animalType: null, animalCount: 0 },
@@ -44,7 +41,6 @@ describe('E127_DiligentFarmer session', () => {
       { id: 'p3', size: 1, tiles: [{ row: 2, col: 2 }], stables: 0, animalType: null, animalCount: 0 },
       { id: 'p4', size: 1, tiles: [{ row: 2, col: 3 }], stables: 0, animalType: null, animalCount: 0 },
     ]
-    // 4 pastures = 4 points
 
     session.loadState(state)
 
@@ -72,7 +68,6 @@ describe('E127_DiligentFarmer session', () => {
     const player = state.players[0]!
     player.occupationPlayed.push(CARD_ID)
 
-    // Only 1 category at max: fields = 5 → 4 points
     player.fields = [
       { row: 1, col: 0, stacks: [] },
       { row: 1, col: 1, stacks: [] },
@@ -80,7 +75,6 @@ describe('E127_DiligentFarmer session', () => {
       { row: 1, col: 3, stacks: [] },
       { row: 1, col: 4, stacks: [] },
     ]
-    // 5 fields = 4 points, but only 1 category
 
     session.loadState(state)
 

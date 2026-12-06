@@ -51,7 +51,6 @@ export type StageResumeState = {
     originPlayerIndex?: number | null
     triggerActionId?: string | null
     anytimeActionTaken?: boolean
-    /** The frozen player order of a reaction window (#2039). */
     playerOrder?: number[]
     roundPreparationPlayerOrder?: number[]
     roundPreparation?: RoundPreparationContext
@@ -70,7 +69,6 @@ export type StageDispatchHost = {
   popEngineFrame(): EngineFrame | undefined
   driveEngineSteps(): void
   withDeferredPrivateEventDrain(fn: () => void): void
-  /** The dispatch ended without another stage frame; seal the Handoff Source's responses. */
   handBackFromStageDispatch(handoffSourcePlayerIndex: number): void
   reportProtectedObservation(observation: ProtectedObservation): void
   getRoundStartScheduleFlows?(playerIndex: number): ActionFlow[]
@@ -86,10 +84,6 @@ const containsOptionalFlow = (flow: ActionFlow): boolean => flow.optional === tr
 export class StageDispatch {
   private readonly host: StageDispatchHost
   private readonly continuations: StageContinuationTable
-  /**
-   * Handoff Source carried from a completed frame into the next frame of the
-   * same dispatch. `passedOn` turns true once a later stage frame took it over.
-   */
   private pendingHandoff: { playerIndex: number | null; passedOn: boolean } | null = null
 
   constructor(host: StageDispatchHost, continuations: StageContinuationTable) {
@@ -126,9 +120,7 @@ export class StageDispatch {
       this.pendingHandoff = outerHandoff
     }
     if (frame.reason !== 'stage-hook') return true
-    // This later stage frame now owns any hand-back of an outer one.
     if (outerHandoff) outerHandoff.passedOn = true
-    // No later stage frame took the Handoff Source: control returns to ordinary flow.
     if (!handoff.passedOn && handoff.playerIndex !== null) {
       this.host.handBackFromStageDispatch(handoff.playerIndex)
     }
@@ -163,7 +155,6 @@ export class StageDispatch {
     this.host.driveEngineSteps()
   }
 
-  /** A preparation window; every other stage hook runs in `continueReactionWindow`. */
   continuePreparationWindow(
     hook: RoundPreparationHook,
     offset = 0,
@@ -217,11 +208,6 @@ export class StageDispatch {
     }
   }
 
-  /**
-   * The sources a player resolves in a stage window: their own played, timed and
-   * hand cards, and before the end of the game also other players' cards whose
-   * `beforeEndGameScope` is `allPlayers`. The player is the target the effect runs for.
-   */
   private stageReactionSources(hook: StageCardEffectHook, player: PlayerState): { cardId: string; owner: PlayerState }[] {
     const own = [...this.getPlayerEffectCardIds(player), ...this.getPlayerHandEffectCardIds(player, hook)]
       .map(cardId => ({ cardId, owner: player }))
@@ -343,12 +329,6 @@ export class StageDispatch {
     }
   }
 
-  /**
-   * Frozen-order reaction window (#2039): players in `playerOrder`, frozen at
-   * window entry; each player's sources are captured on entry and previewed on
-   * clones. Optional sources can be passed together; same-timing sources enter
-   * one trigger-select whose auto-resolution follows the player's setting.
-   */
   continueReactionWindow(
     hook: ReactionWindowHook,
     playerOrder: readonly number[],
@@ -363,7 +343,6 @@ export class StageDispatch {
       const extra = { playerOrder: [...playerOrder] }
       const sole = children.length === 1 ? children[0] : undefined
       if (sole?.type === 'leaf' && typeof sole.params?.cardId === 'string') {
-        // A sole source orders nothing: its own flow runs, keeping the card's own choices and skip.
         const flow = runCardEffectHook(this.state, player, sole.params.cardId, hook, undefined, {
           actionHooks: this.host.actionHooks,
           reportProtectedObservation: (observation) => this.host.reportProtectedObservation(observation),

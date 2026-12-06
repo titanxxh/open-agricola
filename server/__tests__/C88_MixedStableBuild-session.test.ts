@@ -12,7 +12,6 @@ const PLACEHOLDER = ['__test_placeholder__']
 const FARM_HAND_TILE: FarmTilePosition = { row: 0, col: 2 }
 const NORMAL_STABLE_TILE: FarmTilePosition = { row: 2, col: 4 }
 
-// 2x2 field block centred on FARM_HAND_TILE (cols 2-3, rows 0-1).
 const make2x2Fields = (): FarmTilePosition[] => [
   { row: 0, col: 2 },
   { row: 0, col: 3 },
@@ -79,16 +78,13 @@ describe('C88 + B85 — mixed ordinary + FarmHand stable build', () => {
     expect(commit.ok).toBe(true)
 
     const after = commit.state.players[0]!
-    // base 2 units * 2 wood = 4; C88 discount -2 (3rd + 4th) → pay 2.
     expect(after.resources.wood).toBe(woodBefore - 2)
-    // ordinary stable placed; B85 stable NOT in stableTiles.
     expect(after.stableTiles).toEqual([
       { row: 0, col: 4 },
       { row: 1, col: 4 },
       NORMAL_STABLE_TILE,
     ])
     expect(after.cardStates?.B085_FarmHand?.extraData?.position).toEqual(FARM_HAND_TILE)
-    // supply: 1 normal + 1 farmhand → -2.
     expect(session.withCtx(() => getAvailableStableSupplyCount(commit.state, after))).toBe(supplyBefore - 2)
     expect(readCardResourceStats(after, 'C088_CarpentersApprentice')?.saved).toEqual({ wood: 2 })
 
@@ -112,8 +108,6 @@ describe('C88 + B85 — mixed ordinary + FarmHand stable build', () => {
 
   it('总 supply 校验跨普通 + B85: 只剩 1 个 stable token 时拒绝 1 普通 + B85 (需 2)', () => {
     const session = setup({
-      // 2 ordinary already built + 1 consumed token → only 1 token left,
-      // but a mixed build of (1 ordinary + 1 FarmHand) needs 2.
       stableTiles: [
         { row: 0, col: 4 },
         { row: 1, col: 4 },

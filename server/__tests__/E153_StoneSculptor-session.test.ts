@@ -116,7 +116,7 @@ describe('E153_StoneSculptor harvest integration', () => {
     const p1 = state.players[0]!
     p1.occupationPlayed.push(CARD_ID)
     p1.resources.stone = 1
-    p1.resources.food = 0 // family of 1 needs 2 food → trigger harvestFeed prompt
+    p1.resources.food = 0
     p1.familySize = 1
     state.players[1]!.resources.food = 5
     session.loadState(state)
@@ -180,7 +180,6 @@ describe('E153_StoneSculptor harvest integration', () => {
   })
 
   it('two harvests accumulate bonusVp', () => {
-    // First harvest at round 4
     const { session, state } = setupHarvestRound(4)
     const p1 = state.players[0]!
     p1.occupationPlayed.push(CARD_ID)
@@ -195,7 +194,6 @@ describe('E153_StoneSculptor harvest integration', () => {
     })
     expect(resp.state.players[0]!.cardStates?.[CARD_ID]?.counters?.bonusVp).toBe(1)
 
-    // Now jump to round 7 (next harvest) by manipulating state and re-driving.
     const s2 = resp.state
     s2.round = 7
     s2.roundPhase = 'work'
@@ -219,7 +217,6 @@ describe('E153_StoneSculptor harvest integration', () => {
     stabilizeRandomHands(session.state.players)
     const state = session.getState().state
     const player = state.players[0]!
-    // Do NOT push E153 into occupationPlayed.
     session.loadState(state)
     const trades = session.withCtx(() => getExchangesInWindow(player, 'harvest'))
     expect(trades.find((t) => t.sourceId === CARD_ID)).toBeUndefined()
@@ -230,7 +227,7 @@ describe('E153_StoneSculptor harvest integration', () => {
     const p1 = state.players[0]!
     p1.occupationPlayed.push(CARD_ID)
     p1.resources.stone = 0
-    p1.resources.food = 4 // enough for family of 1 (2 food required)
+    p1.resources.food = 4
     p1.familySize = 1
     state.players[1]!.resources.food = 5
     session.loadState(state)

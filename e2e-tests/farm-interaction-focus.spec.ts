@@ -140,7 +140,6 @@ test.describe('mobile fence confirmation', () => {
         }
         await beginFence()
         const confirm = fenceConfirm(page)
-        // All clicks run in the same browser task before waiting for a render.
         await confirm.evaluate(button => {
           if (!(button instanceof HTMLButtonElement)) throw new Error('Missing fence confirm button')
           button.click()

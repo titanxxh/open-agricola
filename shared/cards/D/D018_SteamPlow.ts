@@ -11,7 +11,6 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   onAfterReturnHome: (state, player, context) => {
-    // Check player can afford the cost
     if ((player.resources.wood ?? 0) < 2 || (player.resources.food ?? 0) < 1) return
     const targetSpaceId = 'farmland'
     const targetSpace = state.actionSpaces.find(space => space.id === targetSpaceId)

@@ -195,7 +195,6 @@ describe('Workshop ability request entry points', () => {
     const signal = complete.mock.calls[0][2]
     rerender(<Harness modelConfig={modelConfig} />)
     expect(signal.aborted).toBe(true)
-    // Even a transport that ignores abort must not start validation or repair.
     await act(async () => { resolve({ ...clarification, text: '```ts\nexport const CUSTOM_Test = defineMinorCard({ meta, impl: {} });\n```' }) })
     expect(screen.getByLabelText('能力候选源码')).toHaveValue('selected C')
     expect(seams.create.mock.results[0].value.validate).not.toHaveBeenCalled()

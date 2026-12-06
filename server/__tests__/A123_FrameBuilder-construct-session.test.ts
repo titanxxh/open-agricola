@@ -5,21 +5,9 @@ import { PaymentSolver } from '../../shared/actions/payment'
 import { computePaymentOptionsForTest } from '../../shared/actions/payment/__tests__/test-helpers'
 import type { PlayerState } from '../../shared/contract/types'
 
-// Keep side-effect import referenced so registration runs.
 void A123_FrameBuilder
 
 const CARD_ID = 'A123_FrameBuilder'
-
-/**
- * T5.3 — the reference equivalence trace for A123 construct (spec §7.1.1):
- *   3 rooms, clay house. Baseline {reed:6, clay:15}. A123 unit trade
- *   wood→clay max=3 produces k∈{0..3} swaps:
- *     k=0: {reed:6, clay:15, wood:0}
- *     k=1: {reed:6, clay:13, wood:1}
- *     k=2: {reed:6, clay:11, wood:2}
- *     k=3: {reed:6, clay:9,  wood:3}
- *   The Σ-times ≤ nb constraint (scope:'unit' budget) bounds k to ≤ nb=3.
- */
 
 const setup3RoomsClayHouse = (resources: Record<string, number>) => {
   const session = new GameSession(42)
@@ -81,7 +69,6 @@ describe('A123_FrameBuilder construct — per-room wood-for-clay swap (spec §7.
       { unitFee: { clay: 5, reed: 2 }, nb: 3 },
       'construct',
     )
-    // Both k=0 and k=1 enumerated, but only k=1 fits resources (clay only 13).
     const affordable = sols.find((s) => (s.resourcesPaid.wood ?? 0) === 1)
     expect(affordable).toBeDefined()
     expect(affordable!.resourcesPaid.clay).toBe(13)
@@ -106,8 +93,6 @@ describe('A123_FrameBuilder construct — per-room wood-for-clay swap (spec §7.
     expect(k3!.resourcesPaid.clay).toBe(9)
     expect(k3!.resourcesPaid.reed).toBe(6)
     expect(k3!.resourcesPaid.wood).toBe(3)
-    // Attribution: tradesUsed entry carries the A123 cardId via trade.sourceId
-    // (set by applyCostModifiers in T2 spec).
     const a123Trade = k3!.tradesUsed.find((t) => t.times === 3)
     expect(a123Trade).toBeDefined()
     expect(a123Trade!.trade.sourceId).toBe(CARD_ID)
@@ -115,8 +100,6 @@ describe('A123_FrameBuilder construct — per-room wood-for-clay swap (spec §7.
 
   it('counter-example: {reed:6, clay:7, wood:4} cannot build 3 rooms (max=3 swap, but k=4 would be needed)', () => {
     const { session, player } = setup3RoomsClayHouse({ clay: 7, reed: 6, wood: 4 })
-    // 3-room cost requires clay ≥ 9 even after maximum 3 swaps; clay=7 falls
-    // short, so the max buildable rooms is < 3.
     expect(PaymentSolver.getMaxBuildableRooms({ state: session.state, player: player })).toBeLessThan(3)
     const sols = computePaymentOptionsForTest(
       player,
@@ -124,9 +107,6 @@ describe('A123_FrameBuilder construct — per-room wood-for-clay swap (spec §7.
       'construct',
     )
     expect(sols.length).toBe(0)
-    // Σ-times ≤ nb constraint: even though the player has 4 wood, the
-    // enumerator never returns a k=4 solution because the unit-scope budget
-    // caps at nb=3.
   })
 
   it('wood house: A123 modifier filtered out — pure {wood:5, reed:2} per room', () => {

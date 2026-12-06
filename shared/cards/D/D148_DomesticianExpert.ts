@@ -7,7 +7,6 @@ const countAdjacentRoomPairs = (roomTiles: Array<{row: number, col: number}>): n
   let pairs = 0
   const tileSet = new Set(roomTiles.map(t => `${t.row}-${t.col}`))
   for (const tile of roomTiles) {
-    // Check right and down neighbors only to avoid double-counting
     if (tileSet.has(`${tile.row}-${tile.col + 1}`)) pairs++
     if (tileSet.has(`${tile.row + 1}-${tile.col}`)) pairs++
   }

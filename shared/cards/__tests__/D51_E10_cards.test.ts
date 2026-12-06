@@ -16,7 +16,6 @@ import {
   createPlayerActionSpaces,
 } from '../player-action-space'
 
-// Import cards to register effects
 import '../A/A028_ForestSchool'
 import '../D/D051_Archway'
 import type { ActionExecutionContext } from '../../contract/types'

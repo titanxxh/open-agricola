@@ -26,7 +26,6 @@ describe('Workshop browser sandbox launch', () => {
   })
 
   it('accepts only well-formed status messages', () => {
-    // A resumed save keeps its own game identity under the current launch.
     expect(parseLocalSandboxStatus({ type: LOCAL_SANDBOX_STATUS, kind: 'running', launchId: 'l', instanceId: 'a', cardWarnings: ['w'] }))
       .toEqual({ type: LOCAL_SANDBOX_STATUS, kind: 'running', launchId: 'l', instanceId: 'a', cardWarnings: ['w'] })
     expect(parseLocalSandboxStatus({ type: LOCAL_SANDBOX_STATUS, kind: 'failed', launchId: 'l', instanceId: '', error: 'boom' }))
@@ -45,7 +44,6 @@ describe('Workshop browser sandbox launch', () => {
     const status = createSandboxStatusReporter('launch-1', message => posted.push(message))
     status.snapshot([])
     status.snapshot(['hook warning'])
-    // Recovery restores an earlier, error-free snapshot before reporting the timeout.
     status.snapshot([])
     status.recovered('local sandbox timed out')
     status.snapshot([])

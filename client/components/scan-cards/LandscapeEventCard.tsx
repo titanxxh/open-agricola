@@ -7,9 +7,6 @@ import { roundedPath } from './framePath'
 import { ScanText } from './ScanText'
 import { ScanCategory } from './ScanFrame'
 
-// Under the art the face is one gold plate on white stock: the title band, whose rim runs down both
-// sides and along the foot around a sunken linen panel. Edges are in face pixels on a 420 x 262.5
-// face; strokes sit on the printed lines.
 const OUTER = { left: 1.6, right: 418.35, top: 73.25, bottom: 259.85, radius: 16 }
 const PANEL = { left: 7, right: 413.2, top: 112.8, bottom: 254.5 }
 const PATHS = {
@@ -27,19 +24,12 @@ const PATHS = {
   ]),
 }
 
-// The plate is brightest under the title and darkens to bronze in the lower corners.
 const GOLD = { side: 'rgb(198 176 94)', centre: 'rgb(240 228 121)', bronze: 'rgb(120 98 63)' }
-// The occupation slice of card_frames.jpg, cropped to its mottled body and spread over the plate.
 const MOTTLE = { x: 1285, y: 545, width: 590, height: 440, scale: 0.72 }
-// The official parchment tile at the scale of the printed linen.
 const LINEN = { width: 243.1, height: 114.76 }
-// The offspring sprig in both lower corners of the linen, mirrored on the right; the weave is left out
-// in a thin ring around it.
 const SPRIG = { width: 34.29, height: 45.9, left: 10.5, leftTop: 205.9, right: 409.89, rightTop: 204.8 }
 const SPRIG_TONE = 'rgb(230 234 223)'
 const SPRIG_HALO = { colour: 'rgb(232 228 160)', opacity: 0.3, grow: 0.8, soften: 0.4 }
-// Light from the upper right: how far a slope facing away darkens each channel, and how far one facing
-// it is screened towards white. The shine is raised to a power so only the steepest lit slopes catch it.
 const SHADE = [0.62, 0.59, 0.4] as const
 const SHINE = { amount: 0.6, power: 4 }
 const shine = {
@@ -84,7 +74,6 @@ function LandscapeEventFrame({ id, paper }: { id: string; paper: string }) {
           <feColorMatrix type="matrix" values="0.105 0.205 0.04 0 0.283 0.105 0.205 0.04 0 0.283 0.105 0.205 0.04 0 0.283 0 0 0 1 0" />
         </filter>
         <filter id={`${id}-bevel`} x="0" y="0" width="420" height="262.5" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
-          {/* A sharp edge for the strong shading next to the lines, a wider one for its tail. */}
           <feGaussianBlur in="SourceAlpha" stdDeviation="0.5" result="edge" />
           <feGaussianBlur in="SourceAlpha" stdDeviation="1.2" result="tail" />
           <feComposite in="edge" in2="tail" operator="arithmetic" k2="0.7" k3="0.3" result="height" />

@@ -49,7 +49,6 @@ describe('C012_CattleFarm getInvalidAnimals', () => {
     const state = session.getState().state
     const player = state.players[0]!
     const zone = session.withCtx(() => computeAnimalZones(player)).find(z => z.id === `card:C012_CattleFarm`)!
-    // synthesize override: zone capacity bumped to allow > pasture count for test
     zone.capacity = 3
     zone.animalType = 'cattle'
     zone.animalCount = 3

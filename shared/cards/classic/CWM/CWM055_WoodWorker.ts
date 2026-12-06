@@ -30,7 +30,6 @@ const cardImpl = {
               sourceCard: CARD_ID,
               flow: {
                 type: 'leaf',
-                // A standard collect, so acquisition reactions see food taken from this space.
                 actionId: 'collect',
                 sourceCard: CARD_ID,
                 targetPlayerId: player.id,

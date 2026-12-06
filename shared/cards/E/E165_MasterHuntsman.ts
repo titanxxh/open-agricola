@@ -6,15 +6,6 @@ import type { CardImpl } from '../registry'
 import { isMajorCardId } from '../helpers/card-type'
 
 const CARD_ID = 'E165_MasterHuntsman'
-/**
- * E165 Master Huntsman:
- * When you play this card and each time you build a major improvement, you get 1 pig.
- *
- * Rule: onBuy → gain 1 pig.
- *      isListeningTo → isActionEvent(Improvement) && cardId has type MAJOR.
- *      onPlayerAfterImprovement → gain 1 pig.
- *
- */
 
 const majorImprovementListener: CardListenerRegistration = {
   id: 'E165-master-huntsman-after-major',

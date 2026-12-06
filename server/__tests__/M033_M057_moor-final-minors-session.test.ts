@@ -226,7 +226,6 @@ describe('M057 Taps', () => {
     const session = setupM057Rotation([M057], [], state => {
       state.players[0]!.guests = [{ id: 'guest:1', sourceCardId: 'CG062_AnimalFarm', round: state.round }]
     })
-    // A has placed both family members, but the Guest is still a person to place.
     const guestTurn = driveToM057Offer(session)
     expect(guestTurn.state.currentPlayerIndex).toBe(0)
     const options = guestTurn.interaction.stateId === 'wait' ? guestTurn.interaction.request.options ?? [] : []
@@ -238,7 +237,6 @@ describe('M057 Taps', () => {
     const placed = session.resolveChoice(0, placeableSpaces(session)[0]!)
     expect(placed.ok, placed.error).toBe(true)
 
-    // With every person placed, A's next turn is the Taps turn.
     const tapsTurn = confirmNextPlayer(session)
     expect(tapsTurn.state.currentPlayerIndex).toBe(0)
     expect(optionFor(tapsTurn, 'hiring-fair')).toBeDefined()

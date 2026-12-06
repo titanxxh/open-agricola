@@ -11,13 +11,6 @@ const POST_REORG_CHECK_ACTION_ID = 'card_C067_MineralFeeder_checkAndGain'
 
 const harvestRounds = [4, 7, 9, 11, 13, 14]
 
-/**
- * C67 Mineral Feeder — At the start of each round that does not end with a harvest,
- * if you have at least 1 sheep in a pasture, you get 1 grain.
- *
- * Reference: onPlayerStartOfTurn — checks pastures for sheep.
- */
-
 const hasSheepInPasture = (player: PlayerState): boolean =>
   player.pastures.some(
     (pasture) => getPastureAnimalCounts(pasture).sheep > 0,

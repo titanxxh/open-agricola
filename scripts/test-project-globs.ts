@@ -55,21 +55,12 @@ export const FAST_SERVER_INCLUDE = [
 ]
 
 export const FAST_SCRIPTS_INCLUDE = ['scripts/**/__tests__/*.test.ts']
-// Two PostgreSQL-heavy storage tests run in the slow task beside the card Session tests, so the fast task stays short
-// (#1929). Both stay in release verification because the candidate's own code runs them in production: the
-// candidate image runs `storage-archive-cli`, and backups run from the checkout switched to the candidate (#1950).
 export const SLOW_SCRIPTS_INCLUDE = [
   'scripts/__tests__/backup-storage.test.ts',
   'scripts/__tests__/storage-archive.test.ts',
 ]
 
-// Release, deployment, CI-planning and local-development tooling tests (#1950, #1952). Release verification
-// (`test:fast`, `test:slow`) does not run them: at release time the trusted producer on main runs this tooling, not
-// the candidate, and the candidate's copy only runs once it has become the producer after its own PR Routine. Routine
-// runs the files that its dependencies or `@covers` select, and the whole project whenever it falls back to the
-// complete catalog. Tests whose code the candidate itself runs in production stay in fast-scripts or slow-scripts.
 export const TOOLING_INCLUDE = [
-  // Release, deployment and backup.
   'scripts/__tests__/backup-files.test.ts',
   'scripts/__tests__/container-images-archive.test.ts',
   'scripts/__tests__/container-images.test.ts',
@@ -79,7 +70,6 @@ export const TOOLING_INCLUDE = [
   'scripts/__tests__/prerelease-browser-policy.test.ts',
   'scripts/__tests__/release-session-cleanup.test.ts',
   'scripts/__tests__/release-smoke.test.ts',
-  // Candidate verification and CI planning.
   'scripts/__tests__/browser-extended-matrix.test.ts',
   'scripts/__tests__/candidate-verification-*.test.ts',
   'scripts/__tests__/catalog-chromium-balance.test.ts',
@@ -97,7 +87,6 @@ export const TOOLING_INCLUDE = [
   'scripts/__tests__/verify-lanes.test.ts',
   'scripts/__tests__/verify-parallel.test.ts',
   'scripts/__tests__/vitest-results.test.ts',
-  // Local development and test helpers.
   'scripts/__tests__/delete-comments.test.ts',
   'scripts/__tests__/invalid-databases.test.ts',
   'scripts/__tests__/local-services.test.ts',
@@ -144,7 +133,6 @@ export const SLOW_PROJECT_GLOBS: TestProjectGlob[] = [
   { name: 'slow-scripts', include: SLOW_SCRIPTS_INCLUDE, exclude: BASE_EXCLUDE },
 ]
 
-/** Run by `pnpm test:tooling` and by Routine only; neither `test:fast` nor `test:slow` includes it. */
 export const TOOLING_PROJECT_GLOBS: TestProjectGlob[] = [
   { name: 'tooling', include: TOOLING_INCLUDE, exclude: BASE_EXCLUDE },
 ]

@@ -166,7 +166,6 @@ describe('D093_SheepInspector listener', () => {
       phase: 'after',
     } as unknown as CardListenerContext))
 
-    // Only Meeting Place is a candidate — which is excluded — so no flow.
     expect(result).toBeUndefined()
   })
 
@@ -237,7 +236,6 @@ describe('D093_SheepInspector end-to-end via GameSession', () => {
 
     const player = state.players[0]!
     player.occupationPlayed.push(CARD_ID)
-    // Give the player enough resources: 1 sheep + 2 food (plus 1 worker to place).
     player.resources.sheep = 1
     player.resources.food = 2
     setActiveWorkerCount(player, 3)
@@ -269,12 +267,10 @@ describe('D093_SheepInspector end-to-end via GameSession', () => {
     const sheepBefore = before.resources.sheep
     const foodBefore = before.resources.food
 
-    // Place on day-laborer: grants +2 food from the space itself.
     let resp = session.takeAction(0, 'day-laborer')
     expect(resp.ok).toBe(true)
     resp = walkToChoice(session, resp)
 
-    // Should now be at the optional-seq prompt (choice with skip / accept).
     expect(resp.interaction.stateId).toBe('wait')
     const options = resp.interaction.request.options ?? []
     const acceptOption = options.find((o: ActionChoiceOption) => o.value !== '__skip__')
@@ -289,14 +285,12 @@ describe('D093_SheepInspector end-to-end via GameSession', () => {
 
     const after = resp.state.players[0]!
     expect(after.resources.sheep).toBe(sheepBefore - 1)
-    // day-laborer +2 food, paid -2 food → net 0.
     expect(after.resources.food).toBe(foodBefore + 2 - 2)
 
     expect(resp.state.actionSpaces.find(space => space.id === 'forest')!.takenBy).toEqual([{ playerId: after.id, workerId: '1' }])
     expect(resp.state.actionSpaces.find(space => space.id === 'reed-bank')!.takenBy).toEqual([])
     expectCardRecalls(resp, [{ cardId: CARD_ID, playerId: after.id, workerId: '2', fromSpaceId: 'reed-bank' }])
 
-    // Card flagged (used this work phase).
     expect(isCardFlagged(after, CARD_ID)).toBe(true)
   })
 
@@ -310,14 +304,12 @@ describe('D093_SheepInspector end-to-end via GameSession', () => {
     expect(resp.ok).toBe(true)
     resp = walkToChoice(session, resp)
 
-    // Decline the optional seq.
     expect(resp.interaction.stateId).toBe('wait')
     resp = session.resolveChoice(0, '__skip__')
     resp = walkToChoice(session, resp)
 
     const after = resp.state.players[0]!
     expect(after.resources.sheep).toBe(sheepBefore)
-    // day-laborer granted +2 food.
     expect(after.resources.food).toBe(foodBefore + 2)
     const forestAfter = resp.state.actionSpaces.find((s) => s.id === 'forest')
     expect(forestAfter?.takenBy.some((t) => t.playerId === after.id)).toBe(true)

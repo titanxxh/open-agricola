@@ -12,10 +12,6 @@ const PLACE = `card_${CARD_ID}_place`
 
 type AnimalCounts = Partial<Record<AnimalKey, number>>
 
-/**
- * Newborns on the card by species. They leave the supply and the farm, so no rule
- * counts or uses them during the game; scoring adds them back (`heldAnimals`).
- */
 const nurseryAnimals = (player: PlayerState): AnimalCounts =>
   readCardExtraData<AnimalCounts>(player, CARD_ID, 'nursery') ?? {}
 
@@ -41,8 +37,6 @@ registerAdHocAction({
     from: { kind: 'player' },
     to: { kind: 'card', cardId: CARD_ID },
   }),
-  // Only unplaced newborns move: a payment would take housed animals and card markers first,
-  // and would count as paying.
   execute: ({ state, player, params, eventSink }) => {
     const animals = placedAnimals(params)
     if (total(animals) <= 0) return { type: 'fail', errorKey: 'log.action' }
@@ -67,7 +61,6 @@ registerAdHocAction({
   },
 })
 
-/** The owner's latest birth while its newborns still wait for their placement. */
 const unsettledBirth = (state: GameState, player: PlayerState) => {
   if (!state.harvestBreedPlacement?.[player.id] && !state.nonHarvestBreedPlacement?.[player.id]) return
   for (let index = state.events.length - 1; index >= 0; index -= 1) {
@@ -76,7 +69,6 @@ const unsettledBirth = (state: GameState, player: PlayerState) => {
   }
 }
 
-/** Every non-empty choice of newborns, by species. */
 const newbornChoices = (state: GameState, player: PlayerState, animals: AnimalCounts): AnimalCounts[] => {
   let choices: AnimalCounts[] = [{}]
   for (const animal of animalKeysForState(state)) {
@@ -97,7 +89,6 @@ const placeLeaf = (animals: AnimalCounts): ActionFlow => ({
 const cardImpl = {
   effect: {
     id: CARD_ID,
-    // "They cannot be used for any purpose … but are counted at the end of the game."
     getRuleContributions: (player) => ({ heldAnimals: nurseryAnimals(player) }),
     getStatePresentation: (player) => ({
       animalMarkers: Object.entries(nurseryAnimals(player)).flatMap(([animal, count]) =>
@@ -106,9 +97,6 @@ const cardImpl = {
   },
   listeners: [
     {
-      // "Immediately after their birth": newborns that find no room run away in the reorganization
-      // that settles the birth, and `breed` completion reactions run only after it, so the card
-      // takes them at that reorganization's start.
       id: `${CARD_ID}-newborns`,
       cardIds: [CARD_ID],
       actions: ['reorganize'],

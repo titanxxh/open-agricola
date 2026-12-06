@@ -152,7 +152,6 @@ describe('solveBonusScoring', () => {
         },
       ],
     })
-    // A136=3 sets cost 3W3C3S3R (clay=4-3=1) → +5 VP, D60 sees clay=1 → 0; total 5
     expect(result.totalScore).toBe(5)
   })
 

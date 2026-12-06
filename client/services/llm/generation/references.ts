@@ -37,7 +37,6 @@ export function allowedReferencePath(path: string): boolean {
   if (!/^[\w./-]+$/.test(path) || path.split('/').some(part => !part || part === '..' || part === '.')) return false
   return /^(docs\/(CARD_AUTHORING|CUSTOM_CARD_SANDBOX|CARD_TEST_TEMPLATE|ARCHITECTURE|card_implementation_status)\.md)$/.test(path)
     || /^docs\/architecture\/[a-z-]+\.md$/.test(path)
-    // Architecture documents link ADRs for the decisions behind their rules.
     || /^docs\/adr\/\d{4}-[a-z0-9-]+\.md$/.test(path)
     || /^shared\/(cards|custom-code|actions|contract|domain|projections|session|engine)\/.+\.ts$/.test(path)
     || /^client\/local-sandbox\/(?:card-test-runtime|card-tests|card-tests\.worker)\.ts$/.test(path)
@@ -83,9 +82,6 @@ const pause = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, r
   signal.addEventListener('abort', abort, { once: true })
 })
 
-/** Project-authenticated metadata comes from the Workshop API; pinned source
- * bodies are anonymous. Neither port accepts LlmConfig or a GitHub credential.
- */
 export class ReferenceSession {
   readonly commit: string
   readonly reads: GenerationReference[] = []
@@ -98,12 +94,10 @@ export class ReferenceSession {
     this.fetchReference = fetchReference
   }
 
-  /** Create once per attempt: a failed tree read must retain its confirmed main SHA. */
   static createOpener(fetchReference: typeof fetch = fetch, fetchMetadata: ReferenceFetch = fetchReference): (signal: AbortSignal) => Promise<ReferenceSession> {
     let commit: string | undefined
     return async signal => {
       if (!commit) {
-        // Never cache branch resolution or silently substitute an older commit.
         const main = JSON.parse(new TextDecoder().decode(await this.get(fetchMetadata, '/api/workshop/references/main', 128 * 1024, signal, 'include'))) as { object?: { sha?: string } }
         const confirmed = main.object?.sha
         if (!confirmed || !/^[a-f0-9]{40}$/.test(confirmed)) throw new ReferenceError('Cannot confirm the latest GitHub main commit.', true)

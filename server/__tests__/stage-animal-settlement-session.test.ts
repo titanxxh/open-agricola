@@ -12,8 +12,6 @@ afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 const BREEDER = 'D167_PureBreeder'
 const PROVIDER = 'B165_GameProvider'
 
-// #1158: stage continuations, animal housing and cooking are tested through
-// public Session choices. Both printed occupations require four players.
 function setup(card: string, round: number, configure: (state: GameState) => void) {
   const session = createWorkSession({ seed: 4258, options: { playerCount: 4 }, configure(state) {
     state.round = round

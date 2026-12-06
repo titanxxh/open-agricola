@@ -1,17 +1,4 @@
 import type { ActionHookRegistry } from '../../hooks'
-/**
- * Preview-cost family: resolveCardCostWithModifiers,
- * canAffordCardPreviewCostByProvider, payCardPreviewCostByProvider,
- * resolveCardPreviewCostByProvider, canAffordActionPreviewCost,
- * resolveActionPreviewCost.
- *
- * "Preview" semantics — used to display projected cost in UI affordability
- * checks before the player commits. May migrate to cards/UI domain in S4.
- *
- * Internal to shared/actions/payment/. Not exported from the package
- * barrel (shared/actions/payment/index.ts). Use PaymentSolver from
- * the public API instead.
- */
 
 import type {
   ActionAvailabilityContext,
@@ -93,8 +80,6 @@ export const resolveCardCostWithModifiersDetailed = (
     }
     const result = executeCardListener(entry.registration, listenerContext, listenerOwnerOptions(entry))
     if (result?.costs && !isComplexCost(baseCost)) {
-      // Flat base-cost deltas are additive (commutative); they adjust the
-      // base candidates before the closure derives from them.
       cost = applyCostOverride(cost, result.costs)
       candidates = dedupeCardCostCandidates(
         candidates.map((candidate) => ({
@@ -115,8 +100,6 @@ export const resolveCardCostWithModifiersDetailed = (
   }
 
   if (transforms.length > 0) {
-    // Candidate Closure (ADR 0004): order-agnostic fixpoint over the card
-    // cost transforms — replaces the previous order-desc-then-id fold.
     const closed = dedupeEquivalentRowCandidates(dedupeCardCostCandidates(
       closeCandidates(candidates, transforms, { key: cardCostCandidateClosureKey }),
     ))

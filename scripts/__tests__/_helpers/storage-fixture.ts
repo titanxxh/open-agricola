@@ -13,15 +13,8 @@ import { RoomCommitter, replayIntentFromCommand } from '../../../server/game/roo
 import { GameSession } from '../../../server/game/authoritative-session'
 import type { Room } from '../../../server/game/room'
 
-/**
- * A populated PostgreSQL + S3 store for backup and archive tests: one recorded
- * two-player Room with its Replay and Viewer, an account with a session and seat,
- * and a Workshop draft whose card art is a retained object.
- */
 export async function storageFixture() {
   const root = await mkdtemp(join(tmpdir(), 'agricola-storage-test-'))
-  // Each resource registers its release as soon as it exists. close() runs them in
-  // reverse order, and a failed setup releases whatever it had already acquired.
   const releases: Array<() => unknown> = [() => rm(root, { recursive: true, force: true })]
   const close = () => releaseAll(releases.reverse())
   try {

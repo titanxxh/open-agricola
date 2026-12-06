@@ -7,7 +7,6 @@ import { familySize } from '../../shared/domain/player'
 
 const CARD = 'C127_Lover'
 
-// A real three-player Session covers mandatory payment, pending, growth and undo.
 const setup = ({ round = 10, food = 4, full = false, second = false, fireplace = false, gloves = false } = {}) =>
   createWorkSession({
     seed: 1170,

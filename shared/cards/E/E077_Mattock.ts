@@ -13,7 +13,6 @@ const listener: CardListenerRegistration = {
   phases: ['after'],
   actions: ['collect', 'gain'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    // Old cursors also captured a dormant placement reaction on non-market spaces.
     if (context.actionId === 'place-farmer' && context.space.id !== 'resource-market-4') return
     if (!hasActionSpaceAcquisition(context, ['reed', 'stone'])) return
     return { flow: gainLeaf(CARD_ID, { clay: 1 }), sourceCard: CARD_ID }

@@ -10,10 +10,6 @@ import type { ActionFlow } from '../../shared/contract/types'
 import assert from 'node:assert/strict'
 import * as audit52Competition from './_helpers/audit/ae-negative-52-competition'
 
-// The reference map (key = 14 - turn = remaining complete rounds left after this one):
-//   0→0, 1→1, 2→1, 3→2, 4→2, 5→2, 6→3, 7→3, 8→3,
-//   9→4, 10→4, 11→4, 12→4, 13→4, 14→4
-// onBuy fires when turn (= state.round) < 14.
 const expectedWoodForRound = (round: number): number => {
   if (round >= 14) return 0
   const remaining = 14 - round

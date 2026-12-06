@@ -53,8 +53,6 @@ describe('getMissingLanguages', () => {
   })
 
   it('skips currentLang even if it is missing/incomplete', () => {
-    // The current language's content comes from the editor (currentContent),
-    // not from `locales`, so we never schedule a translation back to it.
     expect(
       getMissingLanguages('zh', {
         en: { name: 'foo', desc: ['bar'] },
@@ -63,8 +61,6 @@ describe('getMissingLanguages', () => {
   })
 
   it('does not include unsupported languages', () => {
-    // Only zh + en are wired in the UI today; getMissingLanguages should
-    // not invent jobs for languages outside that set.
     const missing = getMissingLanguages('zh', {})
     expect(missing).toEqual(['en'])
   })

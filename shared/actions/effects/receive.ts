@@ -52,11 +52,6 @@ const emitReceivedResources = (
   })
 }
 
-/**
- * Credits goods that a source action already removed from the leaf's source card
- * (counters, stack items or farm goods tokens), so every arrival of existing goods
- * reaches Receive listeners through this one leaf.
- */
 const receiveCardGoods = (
   state: GameState,
   player: PlayerState,

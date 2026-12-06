@@ -41,11 +41,6 @@ const setup = (options: SetupOptions = {}) => {
   const p2 = state.players[1]!
   p2.houseType = options.p2HouseType ?? 'wood'
 
-  // Placeholder hands: random minors dealt by `new GameSession()` are
-  // non-deterministic. Some random cards can hook into renovation flow
-  // (compute-cost / compute-choice-candidates) and shift the choice/auto
-  // path between runs. Placeholder ids resolve to undefined in card
-  // lookups and never participate.
   for (const p of state.players) {
     p.minorHand = ['__test_placeholder__']
     p.occupationHand = ['__test_placeholder__']
@@ -80,7 +75,6 @@ describe('D154_ChimneySweep renovation cost hook', () => {
 
     const p1 = resp.state.players[0]!
     expect(p1.houseType).toBe('stone')
-    // rooms=2, base cost 2 stone, D154 -2 → 0 stone charged
     expect(p1.resources.stone).toBe(3)
     expect(p1.resources.reed).toBe(0)
   })
@@ -98,7 +92,6 @@ describe('D154_ChimneySweep renovation cost hook', () => {
 
     const p1 = resp.state.players[0]!
     expect(p1.houseType).toBe('stone')
-    // rooms=2, base cost 2 stone, no discount
     expect(p1.resources.stone).toBe(1)
   })
 
@@ -110,11 +103,6 @@ describe('D154_ChimneySweep renovation cost hook', () => {
       occupationsP1: [CARD_ID, 'A087_Conservator'],
     })
 
-    // With placeholder hands the renovation path has a single affordable
-    // candidate (clay tier is not affordable — clay=0; stone tier IS
-    // affordable: D154 gives -2 stone, A87 enables wood→stone direct).
-    // The engine auto-resolves the single option, so takeAction completes
-    // without surfacing a choice.
     let resp = session.takeAction(0, 'house-redevelopment')
     if (resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'choice') {
       resp = session.resolveChoice(0, 'stone')
@@ -123,7 +111,6 @@ describe('D154_ChimneySweep renovation cost hook', () => {
     expect(resp.ok).toBe(true)
     const p1 = resp.state.players[0]!
     expect(p1.houseType).toBe('stone')
-    // rooms=2, base cost 2 stone, D154 -2 → 0 stone charged
     expect(p1.resources.stone).toBe(2)
     expect(p1.resources.reed).toBe(0)
   })

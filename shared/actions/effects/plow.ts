@@ -281,7 +281,6 @@ export const plowAction: ActionDefinition = {
 
     const lockedKeys = collectLockedFarmTileKeys(ctx.player)
 
-    // Second call: payment combo selected after multi-combo prompt.
     const idx = ctx.state.players.indexOf(ctx.player)
     if (choice.startsWith('pay:plow:')) {
       const farmPayload = ctx.actionContext?.farmPayload as
@@ -300,7 +299,6 @@ export const plowAction: ActionDefinition = {
       return finalizePlow(ctx, tile, choice)
     }
 
-    // First call: client submitted tile geometry alongside `confirm`.
     if (payload && choice === 'confirm') {
       const tile = (payload as { tile?: unknown }).tile
       if (!isPlowTileAllowed(tile, ctx.actionContext)) return { type: 'fail', errorKey: 'log.action', recoverable: true }

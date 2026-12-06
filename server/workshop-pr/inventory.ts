@@ -2,7 +2,6 @@ import type { PostgresDatabase } from '../database/postgres'
 import { GitHubApiError, GitHubClient } from './github-client'
 import { WorkshopGitHubApp } from './github-app'
 
-/** Read-only cutover report. Deliberately excludes draft content, credentials and raw API responses. */
 export async function workshopSubmissionInventory(db: PostgresDatabase, app: WorkshopGitHubApp | null) {
   const cards = await db.prepare(`SELECT id,card_id,github_pr_url,github_pr_status,review_version_id,
     review_commit_sha,approved_version_id,approved_commit_sha,approved_review_id,review_status,live

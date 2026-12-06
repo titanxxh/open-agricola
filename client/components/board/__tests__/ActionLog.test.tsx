@@ -316,7 +316,6 @@ describe('ActionLog', () => {
         ]}
       />,
     )
-    // Icon classifier still picks something per entry
     expect(screen.getAllByRole('listitem').length).toBeGreaterThan(0)
   })
 
@@ -379,8 +378,6 @@ describe('ActionLog', () => {
         ]}
       />,
     )
-    // Three buckets: round 2, round 1, and a "round 0" pre-game bucket
-    // containing log.startGame (entries before the first enterRound marker).
     expect(container.querySelectorAll('.action-log__round-header')).toHaveLength(3)
   })
 
@@ -608,7 +605,6 @@ describe('ActionLog', () => {
     const cosmographer = locale === 'zh' ? '宇宙学家' : 'Cosmographer'
     const trappist = locale === 'zh' ? '修道院啤酒' : 'Trappist Beer'
     const { container } = render(<ActionLog locale={locale} currentRound={4} log={[
-      // Rows as retained classic games already recorded them, with the raw ad-hoc action id.
       { key: 'log.cardTriggered', params: { cardId: 'CFL039_Cosmographer', triggerAction: 'card_CFL039_Cosmographer_place' } },
       { key: 'log.cardTriggered', params: { cardId: 'CFL061_BlacklegChicken', triggerAction: 'card_CFL027_TrappistBeer_skip' } },
       { key: 'log.actionDetail', params: { player: 'Alice', action: 'card_CFL027_TrappistBeer_skip', detailParts: { costs: { grain: 1 } } } },

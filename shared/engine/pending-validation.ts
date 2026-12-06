@@ -1,19 +1,12 @@
 import type { ActionChoiceOption, InteractionRequest } from '../contract/types'
 import type { PendingEnvelope } from './types'
 
-/**
- * Option surface stored with a pending request. Every engine path that opens
- * a pending interaction uses it, so no request kind completes before the
- * player submits it.
- */
 export const interactionRequestChoices = (request: InteractionRequest): ActionChoiceOption[] => {
   switch (request.kind) {
     case 'choice':
     case 'select-trigger':
-      // Only the offered values may be submitted.
       return request.options
     case 'animal-reorg':
-      // Reorganization submits `confirm`; cancel stays unavailable.
       return [{ value: 'confirm', labelKey: 'ui.interactionAnimalReorgConfirm' }]
     case 'farm-select':
       return request.options ?? [
@@ -30,7 +23,6 @@ export const interactionRequestChoices = (request: InteractionRequest): ActionCh
     case 'engine-blocked':
     case 'resource-quantity-select':
     case 'resource-batch-exchange-select':
-      // Structured submissions carry their own payload validation.
       return []
     default: {
       const exhaustive: never = request

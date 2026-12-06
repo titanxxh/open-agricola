@@ -46,7 +46,6 @@ beforeAll(async () => {
   await new Promise<void>(done => grafana.listen(0, '127.0.0.1', done))
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 })
-// Tests change these variables; every test starts from the same environment whatever ran before it.
 beforeEach(() => {
   vi.stubEnv('ADMIN_USERS', 'ops-admin')
   vi.stubEnv('OBSERVABILITY_METRICS_TOKEN', 'scrape-test-token')
@@ -83,13 +82,11 @@ it('uses a one-time handoff, strips site credentials and checks current privileg
 
 it('keeps the app origin as Referer through the handoff redirect so an in-app launch reaches the dashboard', async () => {
   const bootstrap = await fetch(base + '/api/admin/observability/session', { method: 'POST', headers: { Authorization: 'Bearer ops-admin-token' } })
-  // The site's operations page opens the handoff in a new tab: a same-site navigation whose Referer is the app page.
   const start = await navigate(base + (await bootstrap.json()).path, { 'Sec-Fetch-Site': 'same-site', Referer: `${base}/?page=operations` })
   expect(start.status).toBe(303)
   expect(start.headers.get('referrer-policy')).toBe('strict-origin')
   const cookie = start.headers.get('set-cookie')!.split(';')[0]!
   const followed = { 'Sec-Fetch-Site': 'same-site', Cookie: cookie }
-  // strict-origin keeps the app origin on the redirected navigation; no-referrer dropped it and the gateway refused it.
   expect((await navigate(base + start.headers.get('location')!, { ...followed, Referer: `${base}/` })).status).toBe(200)
   expect((await navigate(base + start.headers.get('location')!, followed)).status).toBe(403)
 })
@@ -115,7 +112,6 @@ it('returns a browser without a current operations session to the site operation
     const hosted = await navigate(base + '/ops/d/open-agricola/operations', opened)
     expect(hosted.headers.get('location')).toBe(`${base}/open-agricola/?page=operations`)
   } finally { vi.stubEnv('PUBLIC_APP_ORIGIN', base) }
-  // Dashboard data requests keep the machine-readable rejection.
   const data = await fetch(base + '/ops/api/search', { headers: { Cookie: cookie, 'Sec-Fetch-Site': 'same-origin', 'Sec-Fetch-Mode': 'cors', 'Sec-Fetch-Dest': 'empty' } })
   expect(data.status).toBe(401)
   expect(await data.json()).toEqual({ ok: false, code: 'login_required' })

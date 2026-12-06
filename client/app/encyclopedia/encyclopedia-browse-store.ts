@@ -5,7 +5,6 @@ import { createEncyclopediaSessionPersistence } from './encyclopedia-session-per
 export type EncyclopediaBrowseState = Readonly<{
   query: string
   filters: EncyclopediaFilters
-  /** 1-based; the result view clamps it to the current page count. */
   page: number
 }>
 
@@ -23,7 +22,6 @@ export type EncyclopediaBrowseStore = {
   setFilters(filters: EncyclopediaFilters): void
   setPage(page: number): void
   reset(): void
-  /** Not part of the subscribed state: hosts read it when they mount and write it when they leave. */
   getScrollTop(): number
   setScrollTop(scrollTop: number): void
 }
@@ -73,7 +71,6 @@ export function createEncyclopediaBrowseStore(
   }
 }
 
-/** Shared by the standalone page and the in-game panel so both see the same search within a tab. */
 export const encyclopediaBrowseStore = createEncyclopediaBrowseStore({ persistence: createEncyclopediaSessionPersistence() })
 
 export const useEncyclopediaBrowseState = (store: EncyclopediaBrowseStore = encyclopediaBrowseStore): EncyclopediaBrowseState =>

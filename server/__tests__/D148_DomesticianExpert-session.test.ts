@@ -35,7 +35,6 @@ describe('D148_DomesticianExpert session', () => {
   }
 
   it('1 adjacent pair gives capacity 2', () => {
-    // Two vertically adjacent rooms
     const session = setup([{ row: 0, col: 0 }, { row: 1, col: 0 }])
     const state = session.getState().state
     const player = state.players[0]!
@@ -49,7 +48,6 @@ describe('D148_DomesticianExpert session', () => {
   })
 
   it('2 adjacent pairs gives capacity 4', () => {
-    // L-shape: (0,0)-(0,1) and (0,0)-(1,0) = 2 pairs
     const session = setup([{ row: 0, col: 0 }, { row: 0, col: 1 }, { row: 1, col: 0 }])
     const state = session.getState().state
     const player = state.players[0]!
@@ -113,12 +111,10 @@ describe('D148_DomesticianExpert session', () => {
   })
 
   it('default 2 rooms are adjacent — zone exists', () => {
-    // Use default room tiles (no override)
     const session = setup()
     const state = session.getState().state
     const player = state.players[0]!
 
-    // Default rooms: (2,0) and (1,0) — vertically adjacent
     expect(player.roomTiles.length).toBe(2)
 
     const zones = session.withCtx(() => computeAnimalZones(player))
@@ -138,17 +134,14 @@ describe('D148_DomesticianExpert session', () => {
   })
 
   it('negated by D12 MilkingPlace — adds no zone when D12 is also played', () => {
-    // 2 adjacent rooms — D148 alone would add capacity 2
     const session = setup([{ row: 0, col: 0 }, { row: 1, col: 0 }])
     const state = session.getState().state
     const player = state.players[0]!
-    // Mark D12 as played (no need to run buy flow — zone hooks read minorPlayed)
     player.minorPlayed.push('D012_MilkingPlace')
     session.loadState(state)
 
     const zones = session.withCtx(() => computeAnimalZones(state.players[0]!))
     expect(zones.find(z => z.id === 'card:D148_DomesticianExpert')).toBeUndefined()
-    // D12 also strips the house zone
     expect(zones.find(z => z.zoneType === 'house')).toBeUndefined()
   })
 })

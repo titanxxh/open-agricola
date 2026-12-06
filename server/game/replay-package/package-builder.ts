@@ -24,7 +24,6 @@ export type ArchivedReplayStep = {
   payload_gzip: Buffer
 }
 
-/** A segment before compression. */
 export type BuiltSegment = { segmentNo: number; json: Uint8Array }
 export type BuiltIndex = Omit<ReplayPackageIndex, 'segments'> & {
   segments: Omit<ReplayPackageSegmentDescriptor, 'contentHash' | 'gzipBytes'>[]
@@ -32,7 +31,6 @@ export type BuiltIndex = Omit<ReplayPackageIndex, 'segments'> & {
 
 type OpenSegment = {
   firstStepNo: number
-  /** The frame, then each patch, as JSON text. */
   parts: string[]
   bytes: number
   lastFrame: JsonValue
@@ -43,16 +41,11 @@ const segmentHead = (firstStepNo: number): string =>
 const PATCHES = ',"patches":['
 const TAIL = ']}'
 
-/**
- * Turns archive rows, fed in step order, into segments. It holds one Frame and
- * one open segment at a time, whatever the length of the game.
- */
 export class ReplayPackageBuilder {
   private readonly index: BuiltIndex
   private readonly limits: ReplayPackageLimits
   private readonly removeNames = createReplayNameRemover()
   private nextStepNo = 0
-  /** The verified original Frame of the previous step; null when the chain is broken. */
   private chain: { frame: JsonValue; checkpointStepNo: number } | null = null
   private open: OpenSegment | null = null
   private finished: BuiltSegment[] = []
@@ -69,7 +62,6 @@ export class ReplayPackageBuilder {
     }
   }
 
-  /** Returns the segments this row completed. */
   add(row: ArchivedReplayStep): BuiltSegment[] {
     if (row.step_no < this.nextStepNo) throw new Error('Replay steps must be in order')
     if (row.step_no > this.index.lastStepNo) throw new Error('Replay step is after the last step')

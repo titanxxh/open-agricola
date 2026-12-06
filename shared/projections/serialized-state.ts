@@ -66,7 +66,6 @@ const hasHiddenHandCardId = (
   return false
 }
 
-/** Redacted prompts must not identify a source that is still in a hidden hand. */
 export const filterHiddenHandInteractionSource = (
   interaction: ClientInteractionState,
   players: readonly PlayerState[],
@@ -112,7 +111,6 @@ const isHiddenHandCardEvent = (
   event: GameEvent,
   hiddenCardIds: ReadonlyMap<string, ReadonlySet<string>>,
 ): boolean => {
-  // An acknowledged Guest grant stays public after its source card is passed into a hand.
   if (event.type === 'guest.granted' || event.type === 'guest.voided'
     || (event.type === 'worker.placed' && isGuestWorkerId(event.workerId))
     || (event.type === 'actionSpace.useStarted' && event.newPlacement && isGuestWorkerId(event.personUse?.workerId))) return false
@@ -371,9 +369,6 @@ const filterHiddenHandArchive = (
   const filtered: PublicEventArchivePacket[] = []
   let packetSeq = 1
   for (const packet of archive) {
-    // A null seq view means no current or canceled event is hidden. Reuse only
-    // packets whose derived fields already match; malformed/empty packets still
-    // follow the original normalization path. The output array stays independent.
     if (!seqView && hasUnchangedArchiveFields(packet)) {
       filtered.push(packet)
       packetSeq += 1
@@ -508,33 +503,7 @@ const maskDraftPoolForViewer = (
       minor: Array(pool.minor.length).fill('?'),
     }
 
-/**
- * Per-viewer snapshot. Identical to `serializeState` except that secret
- * information belonging to players outside the visible seat set is replaced
- * with same-length arrays of '?' placeholders so the shape stays stable.
- *
- * Currently filters:
- *   - `players[i].occupationHand` and `players[i].minorHand` for every
- *     player outside the visible seat set.
- *   - `players[i].cardStates[cardId]` and card-state events for cards that
- *     are still hidden in another player's hand.
- *   - draft-history card ids that are still hidden in another player's hand
- *     or private draft data.
- *   - Draft inboxes except each visible seat's current packet, and kept cards for
- *     every hidden seat.
- *   - unresolved `parentSelection.candidates[pid]` and submitted
- *     parent choices for every hidden seat.
- *   - `gameSeed`, for every viewer: hands, draft pools and the round-card
- *     order all follow from it (ADR-0020).
- *   - Unrevealed Round Cards: their `roundActionOrder` entries and the
- *     `actionId` of goods scheduled on them become `null`. A card is revealed
- *     once its round starts or a card effect reveals it.
- *
- * Pass an empty `visiblePlayerIds` array (or only unknown ids) for a spectator
- * view where every player's hand and pool is masked.
- */
 export type ViewerProjectionOptions = {
-  /** Dev-room live sync only: keep the full round-card order. The seed stays withheld. */
   revealRoundCards?: boolean
 }
 
@@ -641,9 +610,6 @@ export const filterSerializedStateForPlayer = (
   )
   const filteredEvents = filterHiddenHandEvents(base.events, hiddenRefs, seqView)
   const filteredPublicEventArchive = filterHiddenHandArchive(base.publicEventArchive, hiddenRefs, seqView)
-  // A round card is revealed when its round starts, or when a card effect
-  // reveals it and says so with a public `action.revealed` event. `round` is
-  // already 1 during the draft and Parent Selection, before round 1 has begun.
   const revealedByEffect = new Set(base.events.flatMap((event) =>
     event.type === 'action.revealed' && base.roundActionOrder[event.roundSlot - 1] === event.actionId
       ? [event.roundSlot]

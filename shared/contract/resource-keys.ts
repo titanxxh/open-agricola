@@ -5,8 +5,6 @@ export const COLLECTABLE_RESOURCE_KEYS = [
 ] as const satisfies readonly (keyof Resource)[]
 export type CollectableResource = (typeof COLLECTABLE_RESOURCE_KEYS)[number]
 
-// Real resources actually held in player.resources / space.resources.
-// `begging` is included as a real key because it tracks begging-card count.
 export const REAL_RESOURCE_KEYS = [
   ...COLLECTABLE_RESOURCE_KEYS, 'horse', 'fuel', 'begging',
 ] as const satisfies ReadonlyArray<keyof Resource>
@@ -29,9 +27,6 @@ export const isCardProvidedPaymentResourceKey = (
 export const isPaymentResourceKey = (key: string): key is PaymentResourceKey =>
   PAYMENT_RESOURCE_KEY_SET.has(key) || isCardProvidedPaymentResourceKey(key)
 
-// Pseudo keys are NEVER stored in player.resources. They live exclusively in
-// CardResourceStats.gained to record "Plows: N / Built: N rooms"
-// progress lines via the same Partial<Resource> storage slot.
 export const PSEUDO_RESOURCE_KEYS = [
   'occupation', 'field',
   'roomWood', 'roomClay', 'roomStone',

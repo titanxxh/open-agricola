@@ -7,7 +7,6 @@ import type {
 } from '../contract/types'
 import type { PromptKey } from '../contract/prompt-keys'
 
-/** Choice failure phase is known by the engine, independently of retryability. */
 export type EngineChoiceResult = ActionExecutionResult & {
   disposition?: 'rejected-input' | 'accepted-blocked' | 'execution-failed'
 }
@@ -45,11 +44,6 @@ export type EngineNode = {
   setPending(envelope: PendingEnvelope): void
   clearPending(): void
   getPending(): PendingEnvelope | null
-  /**
-   * S4b PR5 sub-commit 4 — every node exposes a step() that returns a
-   * NodeStepResult discriminator the engine main loop dispatches on.
-   * Default (BaseNode) returns `{ kind: 'done' }`; rich nodes override.
-   */
   step(ctx: EngineContext): NodeStepResult
 }
 
@@ -131,12 +125,6 @@ export type NodeStepResult =
   | { kind: 'blocked'; reason?: string }
   | { kind: 'choice'; nodeId: string }
   | { kind: 'request'; request: InteractionRequest }
-  /**
-   * S4b PR5 sub-commit 4 — leaf node signals it is ready for the
-   * engine to invoke the action executor (cost / replace / before-phase
-   * / hook / dispatcher) on the node's `actionId`. Returned by
-   * `ActionNode.step()`.
-   */
   | { kind: 'execute'; nodeId: string; actionId: string }
 
 export type NodeCursor = {

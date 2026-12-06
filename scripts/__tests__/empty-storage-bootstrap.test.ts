@@ -10,11 +10,6 @@ import { archiveCommand } from '../storage-archive-cli'
 
 const cleanups: (() => unknown)[] = []
 afterEach(async () => { await releaseAll(cleanups.splice(0)); vi.restoreAllMocks() })
-// Every test still gets a brand-new database, but they are dropped together once the file ends. DROP DATABASE waits
-// for an immediate checkpoint (wait event IPC:CheckpointDone) that syncs every relation file the rest of the fast suite
-// has dirtied: up to 45 s in a local 20-worker run, longer behind a WAL-triggered checkpoint, so one wait per test
-// overran the 10 s afterEach budget. Concurrent drops on separate connections share the same one or two checkpoints,
-// so the file waits once, under a budget sized for that measured worst case.
 const databases: string[] = []
 const admin = databaseMaintenance()
 afterAll(async () => {

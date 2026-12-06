@@ -25,7 +25,6 @@ const takeBuildingResource = (): ActionFlow => ({
   children: BUILDING_RESOURCES.map(resource => gainLeaf(CARD_ID, { [resource]: 1 })),
 })
 
-// The printed trigger is the Minor Improvement action, so a major played on it (WM ruling) still counts.
 const isMinorOnlyAction = (context: CardListenerContext): boolean => {
   const types = readImprovementTypes(context)
   return types.length === 1 && types[0] === 'minor'
@@ -60,14 +59,12 @@ const cardImpl = {
         selectableTiles: listReturnableStableTiles(player),
       },
     }),
-    // The stable on this card is neither built nor in the supply.
     getRuleContributions: player => ({
       reservedSupply: { stable: player.cardStates[CARD_ID]?.counters?.stable ?? 0 },
     }),
   },
   listeners: [
     {
-      // A minor-only action: the resource arrives before the menu, so it can pay for the purchase.
       id: CARD_ID + '-before-minor-action',
       cardIds: [CARD_ID],
       actions: ['improvement'],
@@ -90,8 +87,6 @@ const cardImpl = {
       },
     },
     {
-      // A major-or-minor action: the resource waits until a minor is chosen. A purchase that
-      // already got it before the menu only clears the marker, whichever kind was bought.
       id: CARD_ID + '-before-minor-payment',
       cardIds: [CARD_ID],
       actions: ['pay'],

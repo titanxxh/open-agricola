@@ -7,9 +7,6 @@ import {
 import { checkOwnerLocalVerification } from './owner-local-acceptance.ts'
 import { FULL_TASK_IDS, fullSha, selectedTasks, verificationConfiguration, type FullTaskId } from './verification-tasks.ts'
 
-// Acceptance of stable candidate evidence: the owner-local receipt, or the native runs and jobs of the formal workflow,
-// evaluated task by task against the admitted candidate and its producer configuration.
-
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 const object = (value: unknown): Record<string, unknown> => {
@@ -202,7 +199,6 @@ export function checkCandidateVerification(cwd: string, repository: string, sha:
     if (current) modern.push({ run: value, jobs })
     else legacy.push({ run: value, jobs })
   }
-  // A requested modern run cannot be hidden by an older historical success.
   if (!modernAttempt && historical) return evaluateCandidateVerification({ repository, repositoryId, sha,
     configuration: verificationConfiguration(cwd, sha), workflowId: integer(workflow.id), execution: 'legacy-stable' }, legacy)
   return evaluateCandidateVerification({ repository, repositoryId, sha, configuration: stableConfiguration(cwd, sha, main),

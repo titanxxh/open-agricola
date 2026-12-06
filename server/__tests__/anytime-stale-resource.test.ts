@@ -36,9 +36,7 @@ describe('anytime — stale resource after nested', () => {
     expect(nested.ok).toBe(true)
     expect(nested.state.players[0]!.resources.grain).toBe(0)
 
-    // Attempt original 1-grain → 3-food trade. Engine must not allow negative grain.
     const finalize = session.resolveChoice(0, 'bulk:0=1')
-    // Acceptable outcomes: degraded to 0 trades + ok=true, OR ok=false rejection.
     if (finalize.ok) {
       expect(finalize.state.players[0]!.resources.grain).toBe(0)
       expect(finalize.state.players[0]!.resources.food).toBe(0)

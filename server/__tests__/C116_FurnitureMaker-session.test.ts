@@ -32,8 +32,6 @@ const playLessons = (
 ) => {
   let resp = session.takeAction(0, spaceId)
   expect(resp.ok).toBe(true)
-  // Lessons emits an occupation choice (auto-resolves when a single option),
-  // and may follow up with a payment-choice prompt. Walk both.
   let guard = 6
   while (guard-- > 0 && resp.interaction.stateId === 'wait') {
     if (resp.interaction.request.kind === 'select-trigger') {
@@ -135,8 +133,6 @@ describe('C116 Furniture Maker after occupation commitment', () => {
 
     const resp = playLessons(session, 'lessons', CARD_ID)
     expect(resp.state.players[0]!.occupationPlayed).toContain(CARD_ID)
-    // Lessons cost 0 food (first occupation), C116 itself onBuy gives 1 wood
-    // (defined on the card). Its after listener excludes its own play.
     expect(resp.state.players[0]!.resources.wood).toBe(1)
   })
 

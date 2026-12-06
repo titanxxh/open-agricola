@@ -172,8 +172,6 @@ describe('D102_SampleStableMaker card effect', () => {
       positions: ['2-1'],
       sourceCard: CARD_ID,
     }))
-    // FarmHand tile cleared from cardStates, but `flagged` stays true so
-    // the player cannot rebuild it.
     expect(player.cardStates!.B085_FarmHand!.extraData?.position).toBeUndefined()
     expect(player.cardStates!.B085_FarmHand!.flagged).toBe(true)
     expect(player.stableTiles).toEqual([])

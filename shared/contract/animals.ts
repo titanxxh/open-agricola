@@ -1,4 +1,3 @@
-// Pure animal types. Sourced from S6a split of shared/domain/animals.ts.
 export type BaseAnimalKey = 'sheep' | 'boar' | 'cattle'
 export type AnimalKey = BaseAnimalKey | 'horse'
 

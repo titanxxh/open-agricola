@@ -18,8 +18,6 @@ const makeDef = (id: string): ActionDefinition => ({
 })
 
 describe('ad-hoc action registry', () => {
-  // The registry is module state shared by every test file in this worker; cards register their actions on import.
-  // Put the real registrations back so later files (e.g. card-action-id.test.ts) still see them.
   let registered: ActionDefinition[] = []
   beforeAll(() => { registered = getAllAdHocActions() })
   afterAll(() => {

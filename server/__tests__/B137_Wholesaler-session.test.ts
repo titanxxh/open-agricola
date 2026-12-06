@@ -19,11 +19,6 @@ const finishAnimals = (session: GameSession, response: SessionResponse, animal: 
 }
 
 describe('B137_Wholesaler session', () => {
-  /**
-   * Setup with B137_Wholesaler already played.
-   * Uses 2-player game (action spaces exist regardless of player count).
-   * Player 0 gets a large pasture so animal-giving actions work.
-   */
   const setup = (round = 1) => {
     const session = new GameSession(42)
     stabilizeRandomHands(session.state.players)
@@ -46,7 +41,6 @@ describe('B137_Wholesaler session', () => {
       },
     }
 
-    // Give player 0 two large pastures so animals can be placed
     player.pastures = [
       {
         id: 'p1',
@@ -66,12 +60,10 @@ describe('B137_Wholesaler session', () => {
       },
     ]
 
-    // Ensure pig-market and cattle-market have accumulated resources
     const pigMarket = state.actionSpaces.find(s => s.id === 'pig-market')
     if (pigMarket) pigMarket.resources.boar = 2
     const cattleMarket = state.actionSpaces.find(s => s.id === 'cattle-market')
     if (cattleMarket) cattleMarket.resources.cattle = 2
-    // eastern-quarry accumulates stone
     const easternQuarry = state.actionSpaces.find(s => s.id === 'eastern-quarry')
     if (easternQuarry) easternQuarry.resources.stone = 2
 
@@ -107,7 +99,6 @@ describe('B137_Wholesaler session', () => {
     resp = resolveTriggerIfPresent(session, resp, 'B137_Wholesaler')
 
     const p = resp.state.players[0]!
-    // vegetable-seeds gives 1 vegetable, card gives 1 more
     expect(p.resources.vegetable).toBe(initialVeg + 2)
 
     const data = readCardExtraData<{ vegetableTaken: boolean }>(
@@ -119,7 +110,6 @@ describe('B137_Wholesaler session', () => {
   it('using vegetable-seeds second time does NOT give extra vegetable', () => {
     const session = setup()
     const state = session.getState().state
-    // Mark vegetable as already taken
     state.players[0]!.cardStates!['B137_Wholesaler']!.extraData!.wholesaler = {
       vegetableTaken: true,
       boarTaken: false,
@@ -132,7 +122,6 @@ describe('B137_Wholesaler session', () => {
     const resp = session.takeAction(0, 'vegetable-seeds')
     expect(resp.ok).toBe(true)
 
-    // Only the base gain of 1 vegetable
     expect(resp.state.players[0]!.resources.vegetable).toBe(vegBefore + 1)
   })
 
@@ -148,7 +137,6 @@ describe('B137_Wholesaler session', () => {
     resp = finishAnimals(session, resp, 'boar')
 
     const p = resp.state.players[0]!
-    // pig-market accumulated 2 boar + 1 extra from card = 3
     expect(p.resources.boar).toBe(initialBoar + 2 + 1)
 
     const data = readCardExtraData<{ boarTaken: boolean }>(
@@ -168,7 +156,6 @@ describe('B137_Wholesaler session', () => {
     resp = resolveTriggerIfPresent(session, resp, 'B137_Wholesaler')
 
     const p = resp.state.players[0]!
-    // eastern-quarry accumulated 2 stone + 1 from card
     expect(p.resources.stone).toBe(initialStone + 2 + 1)
 
     const data = readCardExtraData<{ stoneTaken: boolean }>(
@@ -189,7 +176,6 @@ describe('B137_Wholesaler session', () => {
     resp = finishAnimals(session, resp, 'cattle')
 
     const p = resp.state.players[0]!
-    // cattle-market accumulated 2 cattle + 1 from card = 3
     expect(p.resources.cattle).toBe(initialCattle + 2 + 1)
 
     const data = readCardExtraData<{ cattleTaken: boolean }>(
@@ -206,7 +192,6 @@ describe('B137_Wholesaler session', () => {
     const resp = session.takeAction(0, 'farmland')
     expect(resp.ok).toBe(true)
 
-    // Wholesaler data unchanged
     const data = readCardExtraData<{
       vegetableTaken: boolean
       boarTaken: boolean

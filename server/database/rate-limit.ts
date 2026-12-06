@@ -1,6 +1,5 @@
 import type { PostgresDatabase } from './postgres'
 
-/** One atomic shared fixed-window counter; rejected requests do not extend the window. */
 export async function consumeRateLimit(
   db: Pick<PostgresDatabase, 'prepare'>,
   scope: string,

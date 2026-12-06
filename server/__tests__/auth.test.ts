@@ -28,7 +28,6 @@ import { checkRateLimit, resetRateLimitsForTests } from '../rate-limit.ts'
 import { getDb } from '../db.ts'
 import { createInvite } from '../invites.ts'
 
-// Exercise the native schema and transaction boundaries on PostgreSQL.
 vi.mock('../db.ts', async () => {
   const { createTestDatabase } = await import('./_helpers/postgres')
   const db = await createTestDatabase()

@@ -69,7 +69,6 @@ describe('pasture animal counts', () => {
   })
 
   it('accommodates two species in one zone but never a third', () => {
-    // Two tiles with one stable hold 8; the house pet holds 1 of any species.
     const { state, player, run, without } = setup([pasture({ tiles: [{ row: 0, col: 3 }, { row: 0, col: 4 }] })])
     expect(run(() => canAccommodateAnimalTotals(state, player, { sheep: 4, boar: 4 }))).toBe(true)
     expect(run(() => canAccommodateAnimalTotals(state, player, { sheep: 3, boar: 3, cattle: 1 }))).toBe(true)

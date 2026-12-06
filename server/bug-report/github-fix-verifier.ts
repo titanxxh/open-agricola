@@ -16,7 +16,6 @@ function mergedPull(value: unknown, number: number): string {
   return value.merge_commit_sha
 }
 
-/** Public repository reads never use the Issue Submission App or owner CLI. */
 export class GitHubFixVerifier {
   private readonly fetchImpl: typeof fetch
   constructor(fetchImpl: typeof fetch = fetch) { this.fetchImpl = fetchImpl }

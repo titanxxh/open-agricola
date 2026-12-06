@@ -17,7 +17,6 @@ export class ActionRegistry {
     return action
   }
 
-  /** Iterate over all registered actions. */
   values() {
     return this.actions.values()
   }

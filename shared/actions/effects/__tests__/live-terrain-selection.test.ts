@@ -5,8 +5,6 @@ import { getFarmyardTilePositions, positionKey } from '../../../domain/farm'
 import { getUsedFarmyardTileKeys } from '../../../domain/farmyard-usage'
 import { buildLivePlaceTerrainFlow, buildPlaceTerrainFlow } from '../../../moor/terrain-flow'
 
-// The public selection effect is the mechanical seam: initially unavailable
-// terrain placements become legal when another reaction frees a farmyard tile.
 const setup = () => {
   const state = createInitialState(4242, { playerCount: 2, enableFarmersOfTheMoor: true, allowIncompleteMoorMinorPool: true })
   const player = state.players[0]!

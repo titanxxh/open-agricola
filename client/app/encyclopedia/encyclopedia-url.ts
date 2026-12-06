@@ -13,7 +13,6 @@ export const encyclopediaEntryHref = (location: PageLocation, key: string | null
   return `${location.pathname}${search ? `?${search}` : ''}${location.hash}`
 }
 
-/** Built from scratch so a shared link never carries the sharer's room, seat or other page state. */
 export const encyclopediaShareUrl = (
   key: string,
   origin: string = window.location.origin,

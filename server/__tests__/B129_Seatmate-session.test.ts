@@ -16,8 +16,6 @@ const FIXED_HANDS = [
 
 type RoleAtR13 = 'owner' | 'left' | 'right' | 'opposite'
 
-// CLAUDE.md "Common Pitfalls": 空 hand 会触发 normalizeState 第 161 行 re-deal 随机化，
-// 用占位 id 让 placement-buyable 判定走 getMinorImprovement undefined 路径，避免随机性。
 const PLACEHOLDER_HAND = ['__test_placeholder__']
 
 const setup = (opts: { playerCount: 2 | 3 | 4; round?: number; takenByR13?: RoleAtR13[] }) => {
@@ -34,7 +32,6 @@ const setup = (opts: { playerCount: 2 | 3 | 4; round?: number; takenByR13?: Role
   const r13Id = state.roundActionOrder[12]!
   const r13Setup = state.actionSpaces.find((s) => s.id === r13Id)!
   const n = state.players.length
-  // Direction follows C150_ParrotBreeder convention: right neighbour = (idx - 1 + n) % n.
   const idxMap: Record<RoleAtR13, number> = {
     owner: ownerIdx,
     right: (ownerIdx - 1 + n) % n,
@@ -49,8 +46,6 @@ const setup = (opts: { playerCount: 2 | 3 | 4; round?: number; takenByR13?: Role
     }
   })
   session.loadState(state)
-  // 注意：loadState 会经 normalizeState 重新构造 players / actionSpaces；只 return
-  // 稳定 id（string）与下标映射，不要 return pre-loadState 的 player / space 引用。
   return {
     session,
     ownerId,
@@ -207,7 +202,6 @@ describe('B129_Seatmate session', () => {
     })
     const leftId = playerIds[idxMap.left]!
 
-    // 在 Test 2 正向 setup 之上叠加 forest 被 left 占
     const state = session.getState().state
     const forest = state.actionSpaces.find((s) => s.id === 'forest')!
     forest.takenBy = [{ playerId: leftId, workerId: 'seed-forest' }]
@@ -216,7 +210,6 @@ describe('B129_Seatmate session', () => {
     const resp = session.takeAction(0, 'forest')
     expect(resp.ok).toBe(false)
     expect(session.getActionAvailability(0)['forest']).toBe(false)
-    // r13 不应被 forest 改动污染
     expect(session.getActionAvailability(0)[r13Id]).toBe(true)
   })
 })

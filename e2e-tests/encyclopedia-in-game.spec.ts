@@ -40,7 +40,6 @@ const setupState = (phase: 'draft' | 'parent-selection') => {
   finally { session.dispose() }
 }
 
-// Registered before the room fixture so its WebSocket subclass inherits the recording send.
 const observeClient = (page: Page) => page.addInitScript(() => {
   window.encyclopediaSent = []
   window.encyclopediaCopied = []
@@ -91,7 +90,6 @@ async function expectEntryUnobscured(page: Page) {
   })).toBe(true)
 }
 
-/** The work-phase header scrolls with the page, so the player brings the entry into view first. */
 async function openEncyclopedia(page: Page) {
   await entry(page).scrollIntoViewIfNeeded()
   const offset = await scrollOffset(page)
@@ -115,7 +113,6 @@ async function expectPanelLayout(page: Page, layout: Layout) {
   }
 }
 
-/** The browse state outlives the panel, so the page to expect depends on earlier visits. */
 async function turnPage(page: Page) {
   const status = panel(page).locator('.encyclopedia-pagination__status')
   const current = Number(/^Page (\d+) of/.exec((await status.textContent()) ?? '')?.[1])
@@ -129,7 +126,6 @@ async function closeEncyclopedia(page: Page) {
   await expect(entry(page)).toBeFocused()
 }
 
-/** Starts a room build for the first player and selects two farm spaces without confirming them. */
 async function enterRoomSelection(page: Page, driver: ReturnType<typeof roomDriver>) {
   await driver.command(0, { type: 'loadGame', state: workState(state => {
     state.currentPlayerIndex = 0
@@ -149,7 +145,6 @@ async function enterRoomSelection(page: Page, driver: ReturnType<typeof roomDriv
   return { farm, tiles }
 }
 
-/** Drops the socket and holds the room lookup that starts the reconnect until the test releases it. */
 async function dropConnection(page: Page) {
   let release!: () => void
   const released = new Promise<void>(resolve => { release = resolve })

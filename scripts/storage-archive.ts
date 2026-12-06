@@ -14,21 +14,14 @@ import { withResourceCapture, type CapturedResource } from '../server/storage/ba
 export const POSTGRES_IMAGE = 'postgres:18-bookworm@sha256:3725f4e2499eef5134592b3b4ab79a543ed7f8e533b05b5b637af926630f6650'
 type ArchivedObject = { key: string; sha256: string; size: number; contentType: string }
 type DumpFile = { name: string; sha256: string; size: number }
-/**
- * Version 1 holds one compressed custom-format dump. Version 2 holds an
- * uncompressed directory-format dump whose per-table files stay byte-stable
- * between captures, so an rsync copy transfers only what changed.
- */
 export type StorageArchive = {
   version: 1 | 2; sourceBuildId: string; createdAt: string; schema: string
   database: { sha256: string; size: number; format?: 'directory'; files?: DumpFile[] }; objects: ArchivedObject[]
 }
 export type DatabaseDumpFormat = 'custom' | 'directory'
-/** Derived data: a restore queues Replay packages again from the archived steps (ADR 0060). */
 const EXCLUDED_TABLE_DATA = ['replay_packages', 'replay_package_segments']
 const DUMP_FILE = /^(?:toc\.dat|[0-9]+\.dat)$/
 
-/** One digest over the sorted file list binds a directory dump as a whole. */
 export function directoryDumpDigest(files: readonly DumpFile[]): { sha256: string; size: number } {
   const sorted = [...files].sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)
   const hash = createHash('sha256')
@@ -36,7 +29,6 @@ export function directoryDumpDigest(files: readonly DumpFile[]): { sha256: strin
   return { sha256: hash.digest('hex'), size: sorted.reduce((total, file) => total + file.size, 0) }
 }
 
-/** Lists a directory dump as regular files only; anything else is refused. */
 async function directoryDumpFiles(path: string): Promise<DumpFile[]> {
   const files: DumpFile[] = []
   for (const name of (await readdir(path)).sort()) {
@@ -47,7 +39,6 @@ async function directoryDumpFiles(path: string): Promise<DumpFile[]> {
   return files
 }
 
-/** Checks the dump named by the manifest and returns the path pg_restore reads inside /archive. */
 export async function verifiedDump(root: string, manifest: StorageArchive): Promise<string> {
   if (manifest.version === 1) {
     const actual = await digest(join(root, 'database.dump'))
@@ -80,8 +71,6 @@ export async function pgTool(tool: 'pg_dump' | 'pg_restore', connectionString: s
     ['user', decodeURIComponent(url.username)], ['password', decodeURIComponent(url.password)],
     ...url.searchParams,
   ])
-  // A private libpq service file preserves URL options without credentials in
-  // argv, docker inspect, or the archive. Newlines cannot be represented here.
   for (const [key, value] of parameters) {
     if (!/^[a-z_]+$/.test(key) || /[\r\n]/.test(value)) throw new Error('Unsupported PostgreSQL service parameter')
   }
@@ -139,7 +128,6 @@ type ArchiveExport = {
   databaseFormat?: DatabaseDumpFormat
 } & ({ mode: 'maintenance'; deadlineEpochMs?: number } | { mode: 'online'; deadlineEpochMs: number })
 
-/** A fixed recovery point includes native database bytes and immutable private resources. */
 export async function exportStorageArchive(request: ArchiveExport): Promise<StorageArchive> {
   const { connectionString, db, objects, root, sourceBuildId } = request
   if (!sourceBuildId) throw new Error('Source build identity is required')
@@ -190,17 +178,12 @@ export async function exportStorageArchive(request: ArchiveExport): Promise<Stor
   return capture({ kind: 'maintenance' })
 }
 
-/**
- * Read-only integrity check of a copied archive directory: the manifest's dump
- * and every listed object must be present with their recorded digests.
- */
 export async function verifyStorageArchive(root: string): Promise<StorageArchive> {
   const manifest = JSON.parse(await readFile(join(root, 'archive.json'), 'utf8')) as StorageArchive
   if (![1, 2].includes(manifest.version) || !Array.isArray(manifest.objects)) throw new Error('Invalid storage archive manifest')
   await verifiedDump(root, manifest)
   const seen = new Set<string>()
   for (const item of manifest.objects) {
-    // The same identity rules as restore: a malformed entry rejects the copy instead of being skipped.
     if (!/^[a-f0-9]{64}$/.test(item.sha256) || !Number.isSafeInteger(item.size) || item.size < 0
       || typeof item.key !== 'string' || !/^(card-art|replay-assets|replay-viewers)\//.test(item.key)) throw new Error('Invalid object archive identity')
     if (seen.has(item.sha256)) continue
@@ -217,7 +200,6 @@ export function decodeLedger(raw: string): ErasureBatch[] {
   return value.batches.map(validateBatch)
 }
 
-/** Union deletion facts. Neither restores nor offsite sync may replace a newer ledger. */
 export async function mergeLedger(objects: S3ObjectStore, batches: ErasureBatch[]): Promise<void> {
   const ledger = new ErasureLedger(objects)
   const known = new Set((await ledger.read()).map(batch => JSON.stringify(validateBatch(batch))))
@@ -228,7 +210,6 @@ export async function mergeLedger(objects: S3ObjectStore, batches: ErasureBatch[
   }
 }
 
-/** Read-only new-install admission, before any application migration or ledger write. */
 export async function assertEmptyStorage(db: PostgresDatabase, objects: S3ObjectStore): Promise<void> {
   if (await db.prepare(`SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
     WHERE n.nspname NOT IN ('pg_catalog','information_schema') AND n.nspname NOT LIKE 'pg_toast%'

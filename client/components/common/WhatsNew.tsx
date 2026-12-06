@@ -45,7 +45,6 @@ function WhatsNewDialog({ releases, fresh, onClose }: {
   )
 }
 
-/** Header entry for host-maintained release notes; hidden until the notes load. */
 export function WhatsNewButton() {
   const { t } = useLocale()
   const { releases, seenVersion } = useWhatsNew()

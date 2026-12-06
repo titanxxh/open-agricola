@@ -14,7 +14,6 @@ const cardImpl = {
 
     const options: ActionFlow[] = []
 
-    // Option 1: Build stables (always available)
     const stablesFlow: ActionFlow = excessWood > 0
       ? {
           type: 'seq',
@@ -26,7 +25,6 @@ const cardImpl = {
       : { type: 'leaf', actionId: 'stables', sourceCard: CARD_ID }
     options.push(stablesFlow)
 
-    // Option 2: Build wooden rooms on the selected farm.
     {
       const roomFlow: ActionFlow = excessWood > 0
         ? {

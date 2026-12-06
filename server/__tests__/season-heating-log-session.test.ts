@@ -135,7 +135,6 @@ describe('summer heating settlement logs', () => {
     })
     expect(session.performRoundEnd().ok).toBe(true)
     const pending = settle(session, true)
-    // The covering grain batch opens nothing new, so it completes that player's feeding.
     const convertGrain = (playerIndex: number) => {
       const response = session.getState()
       if (response.interaction.stateId !== 'wait' || response.interaction.request.kind !== 'feed') throw new Error(JSON.stringify(response.interaction))

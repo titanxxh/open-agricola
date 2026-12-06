@@ -14,7 +14,6 @@ const listener: CardListenerRegistration = {
   requiresNewPlacement: true,
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (!isTravelingPlayersSpaceId(context.space?.id)) return
-    // Only the last person of the round, a Guest still to place included
     if (peopleLeftToPlace(context.state, context.player, context.actionHooks) > 0) return
     return {
       flow: {

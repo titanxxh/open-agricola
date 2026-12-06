@@ -60,7 +60,6 @@ describe('tryAddRoomTile', () => {
     expect(ok).toBe(true)
     expect(player.rooms).toBe(before + 1)
     expect(player.roomTiles.length).toBe(beforeTiles + 1)
-    // newly added tile must not collide with existing roomTiles
     const keys = new Set(player.roomTiles.map(positionKey))
     expect(keys.size).toBe(player.roomTiles.length)
   })
@@ -72,7 +71,6 @@ describe('tryAddRoomTile', () => {
   })
 
   it('returns false when farmyard has no free tile', () => {
-    // Fill every tile: 2 rooms + 13 fields = 15 tiles
     const allTiles = getAllTilePositions()
     const roomTiles: FarmTilePosition[] = [allTiles[0]!, allTiles[1]!]
     const fields = allTiles.slice(2).map((t) => ({

@@ -10,8 +10,6 @@ const syncBreedPlacement = (placement: BreedPlacement, player: PlayerState, newb
     const count = player.resources[animal] ?? 0
     if (count === 0) delete placement.minimums[animal]
     else {
-      // Payments can exhaust parents, but later gains must remain separate from
-      // the entire unsettled litter, not just one newborn.
       placement.minimums[animal] = Math.max(newborns?.[animal] ?? 1, minimum + count - (placement.animalCounts[animal] ?? 0))
     }
     placement.animalCounts[animal] = count
@@ -33,21 +31,14 @@ export const syncNonHarvestBreedPlacement = (
   return placement
 }
 
-/** Keeps every unsettled breed placement in step with the player's animal counts. */
 export const syncBreedPlacements = (state: GameState | undefined, player: PlayerState) => {
   syncHarvestBreedPlacement(state, player)
   syncNonHarvestBreedPlacement(state, player)
 }
 
-/** Newborns still unsettled after any breeding; while present, animals cannot be turned into food. */
 export const hasUnsettledNonHarvestNewborns = (state: GameState | undefined, player: PlayerState | undefined) =>
   !!player && !!state?.nonHarvestBreedPlacement?.[player.id]
 
-/**
- * Counts the newborns housed after a reorganization. The placement minimum
- * includes every unsettled newborn: keep the required non-newborn animals,
- * then count offspring individually, lowering the minimum with them.
- */
 export const settleHousedNewborns = (
   placement: BreedPlacement,
   newborns: AnimalCounts,

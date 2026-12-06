@@ -16,8 +16,6 @@ const sessions: GameSession[] = []
 
 afterEach(() => sessions.splice(0).forEach((session) => session.dispose()))
 
-// Confirmed #1127/#1129 seam: real two-player Session farm choices and payment.
-// The shared geometry validator owns rejection; card costs and flags stay local.
 const setup = (card?: typeof CLEANER | typeof HAMMER) => {
   const session = createWorkSession({
     seed: 42,

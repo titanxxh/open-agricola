@@ -178,14 +178,12 @@ describe('A113 Heresy Teacher session', () => {
     p1.resources.grain = 0
     p1.resources.vegetable = 0
 
-    // Three reaps drain the grain stack.
     session.withCtx(() => reap(state, p1))
     session.withCtx(() => reap(state, p1))
     session.withCtx(() => reap(state, p1))
     expect(p1.resources.grain).toBe(3)
     expect(p1.fields[0]!.stacks).toEqual([{ kind: 'vegetable', remaining: 1 }])
 
-    // Fourth reap harvests the exposed vegetable.
     session.withCtx(() => reap(state, p1))
     expect(p1.resources.vegetable).toBe(1)
     expect(p1.fields[0]!.stacks).toEqual([])

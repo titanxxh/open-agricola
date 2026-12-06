@@ -1,16 +1,12 @@
 import type { PostgresDatabase } from '../database/postgres'
 
-/** ADR 0053: a Game Replay Archive stays public for seven days after its game ends. */
 export const REPLAY_RETENTION_MS = 7 * 24 * 60 * 60 * 1000
-/** Contexts marked per sweep; a backlog drains over successive hourly sweeps. */
 export const REPLAY_RETENTION_BATCH = 100
 
-/** All multi-room Replay writers acquire these locks before writing any room's children. */
 export const LOCK_REPLAY_CONTEXTS_IN_ORDER = 'ORDER BY context.room_id FOR NO KEY UPDATE OF context'
 
 export const replayRetentionCutoff = (now: number): number => now - REPLAY_RETENTION_MS
 
-/** Rooms whose Replay is public and ended at or after @cutoff, even before the next sweep marks older ones. */
 export const WITHIN_REPLAY_RETENTION = `
   SELECT context.room_id
   FROM game_contexts AS context
@@ -28,7 +24,6 @@ const PAST_REPLAY_RETENTION = `
   WHERE context.replay_status = 'available' AND context.lifecycle IN ('completed', 'terminated')
     AND COALESCE(result.finished_at, ending.ended_at, replay.completed_at) < @cutoff`
 
-/** Returns the locked, retired rooms whose payload the caller may clean in this transaction. */
 export async function expireReplayArchives(db: PostgresDatabase, now: number): Promise<string[]> {
   db.assertInTransaction()
   const cutoff = replayRetentionCutoff(now)
@@ -49,7 +44,6 @@ export async function expireReplayArchives(db: PostgresDatabase, now: number): P
   const retired = locked.filter(row => row.lifecycle === 'expired' || row.replay_status === 'expired').map(row => row.room_id)
   const candidates = locked.filter(row => row.replay_status === 'available').map(row => row.room_id)
   if (candidates.length === 0) return retired
-  // Recheck the end time on a fresh snapshot after waiting for a concurrent writer.
   const marked = await db.prepare(`
     UPDATE game_contexts SET replay_status = 'expired', updated_at = @now
     WHERE room_id IN (${PAST_REPLAY_RETENTION} AND context.room_id = ANY(@candidates::text[])

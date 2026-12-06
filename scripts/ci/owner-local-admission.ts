@@ -7,10 +7,6 @@ import {
 } from './owner-local-format.ts'
 import { fullSha, verificationConfiguration } from './verification-tasks.ts'
 
-// Admission of an owner-local receipt to a selected candidate: the native repository owner, the raw source trees,
-// the verification configurations and the complete command plan the receipt must match.
-
-/** `continuity` (prerelease only) accepts a receipt whose ancestor producer configuration differs from the selected producer. */
 export type OwnerLocalSelection = { repository: string; repositoryId: number; candidateSha: string; producerSha: string; continuity?: boolean }
 
 const object = (value: unknown): Record<string, unknown> => {
@@ -37,7 +33,6 @@ function rawTree(cwd: string, sha: string, repository: string): string {
   return tree
 }
 
-/** Parses `value` and rebinds it to `selected.candidateSha` when its tree, configurations and plan all match. */
 export function rebindLocalReceipt(cwd: string, value: unknown, selected: OwnerLocalSelection, channel: 'stable' | 'prerelease'): LocalReceipt {
   const receipt = parseOwnerLocalReceipt(value)
   if ((receipt.kind === PRERELEASE_OWNER_LOCAL_CONTEXT) !== (channel === 'prerelease')) throw new Error('Owner-local receipt channel differs')

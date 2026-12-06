@@ -36,7 +36,6 @@ describe('payment enumeration follows live player state', () => {
   beforeEach(() => PaymentSolver.clearCache())
 
   it('does not reuse solutions between players with different room counts', () => {
-    // Shape of C013-style renovation bonuses: no `nb`, so the player's rooms decide.
     const cost: ComplexCost = { fee: { stone: 4 }, bonuses: [{ discount: { stone: 2 }, conditions: { minNumRooms: 5 } }] }
     const fiveRooms = freshState()
     Object.assign(fiveRooms.players[0]!, { rooms: 5 })
@@ -115,7 +114,6 @@ describe('payment enumeration follows live provider backing', () => {
     expect(getStoredResource(owner, stockCard, 'food')).toBe(1)
     expect(getStoredResource(other, stockCard, 'food')).toBe(1)
 
-    // A second copy of the same card in another player's farm has separate stock.
     cost.paymentResourceProviders = [fromCard('a', owner), fromCard('b', other)]
     expect(PaymentSolver.resolvePayment(state, 0, cost, ctx)).toMatchObject({ type: 'paid' })
     expect(getStoredResource(owner, stockCard, 'food')).toBe(0)

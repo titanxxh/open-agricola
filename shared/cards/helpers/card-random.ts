@@ -13,7 +13,6 @@ type RehearsedCardPick = {
 
 const rehearsedCardPicks = new WeakMap<GameState, RehearsedCardPick>()
 
-/** Prime the next matching draw; rules preceding the draw still see the original cache. */
 export function withRehearsedCardPick<T>(
   state: GameState,
   playerId: string,
@@ -60,16 +59,6 @@ export function drawCardPick<T>(state: Pick<GameState, 'gameSeed' | 'rngTick'>, 
   return { pick: candidates[Math.floor(rng() * candidates.length)]!, rngTick }
 }
 
-/**
- * Roll from candidates already known to the player. String candidate IDs can
- * be rehearsed. Hidden-zone draws use their own observation primitive.
- * The caller sets `state.pendingUndoBoundary` when the player sees the pick.
- *
- * Seed derivation: one stream per roll, with rngTick incremented on each new roll. An
- * Explicit Seed keeps `gameSeed ^ rngTick`; a wide seed uses the tick as the stream label.
- * Cached results are keyed by `(cardId, key)` — replay reads the cache without advancing
- * rngTick, so history re-runs produce identical outcomes.
- */
 export const rollAndCacheCardPick = <T>(
   state: GameState,
   player: PlayerState,

@@ -1,17 +1,5 @@
 import type { AnytimeTurnAffiliation } from '../../contract/anytime-activation'
 import type { ActionHookRegistry } from '../../actions/hooks'
-/**
- * Round-phase mixin extracted from GameCore (S2 Task 10).
- *
- * Hosts the side-effect-heavy paths (`takeAction`, confirm-* triggers,
- * round transitions, returningHome / roundEnd continuations) plus the
- * pure seat-walk helpers (`nextSeatedPlayerIdx`, `computeStartPlayerIdx`).
- *
- * Cross-module GameCore state access goes through the `@internal`
- * accessor methods on GameCore (e.g. `pushEngineFrame`, `setTurnOwner`,
- * `appendHistory`); see the accessor block in `session-core.ts` for the
- * full inventory.
- */
 
 import type { ActionFlow, ExchangeBatchEntry, GameState, InteractionRequest, PlayerState } from '../../contract/types.ts'
 import { activeWorkSnakeOpening, roundWorkOrderStartIdx, workersAvailable, workersAtHome } from '../../domain/player.ts'
@@ -38,11 +26,6 @@ import type { PendingEnvelope } from '../../engine/types.ts'
 import { getExchangeCatalog } from '../../actions/effects/exchange'
 import { readTurnScopeToken } from '../../cards/helpers/turn-token.ts'
 
-/**
- * Find the next seated player (in turn order) who still has at least one
- * worker available. Returns the current index if no other player has a
- * free worker (caller treats this as "stay on the same seat").
- */
 export const nextSeatedPlayerIdx = (
   state: GameState,
   players: PlayerState[],
@@ -70,13 +53,6 @@ const walkSeats = (
   return current
 }
 
-/**
- * Work-phase rotation step. Identical to `nextSeatedPlayerIdx` unless Snake
- * Opening is active in round 1: the first time the forward walk from `current`
- * would wrap past the Round Work Order start, the order flips for the rest of
- * the work phase and the walk restarts backwards from `current` itself, so the
- * last seat of the forward pass places again immediately (reference behaviour).
- */
 export const nextWorkRotationIdx = (state: GameState, current: number, actionHooks?: ActionHookRegistry): number => {
   const snake = activeWorkSnakeOpening(state)
   if (!snake) return nextSeatedPlayerIdx(state, state.players, current, undefined, actionHooks)
@@ -91,14 +67,6 @@ export const nextWorkRotationIdx = (state: GameState, current: number, actionHoo
   return walkSeats(state, state.players, current, -1, 0, actionHooks)
 }
 
-/**
- * Round-work completion predicate. The round's work phase is done only when
- * every player has spent all ordinary workers AND has no pending extra turn
- * (e.g. A92 AdoptiveParents' offspring activation). Replaces the bare
- * `every(p => workersAvailable<=0)` round-end checks so a player owed an extra
- * turn keeps the round open instead of ending it prematurely. Mirrors the
- * extra-turn gating applied to `nextSeatedPlayerIdx` and the rotation skip loop.
- */
 export const roundWorkComplete = (state: GameState, actionHooks?: ActionHookRegistry): boolean =>
   state.players.every((p) => workersAvailable(state, p) <= 0 && !hasPendingExtraTurn(state, p, actionHooks))
 
@@ -137,28 +105,16 @@ export const startPendingExtraTurnIfAny = (core: GameCore): boolean => {
   return true
 }
 
-/**
- * Resolve the starting-player seat index. Returns 0 when no player owns
- * the start-player marker (matches the legacy GameCore.getStartPlayerIdx
- * fallback).
- */
 export const computeStartPlayerIdx = (state: GameState): number => {
   const startIdx = state.players.findIndex((player) => player.startPlayer)
   return startIdx === -1 ? 0 : startIdx
 }
 
-/** Every seat clockwise from the Start Player: the frozen order of a reaction window (#2039). */
 export const startPlayerOrder = (state: GameState): number[] => {
   const startIdx = computeStartPlayerIdx(state)
   return state.players.map((_, offset) => (startIdx + offset) % state.players.length)
 }
 
-/**
- * Top-level player action entry. Migrated from `GameCore.takeAction`
- * (S2 Task 10): the per-method body lives here, while GameCore retains
- * a thin delegator. Cross-module GameCore state mutations go through
- * the named accessors on `core.*`.
- */
 export const takeAction = (
   core: GameCore,
   playerIndex: number,
@@ -205,8 +161,6 @@ export const takeAction = (
     ownerPlayerIndex: playerIndex,
     stageResume: null,
     deferredPlayerSwitch: null,
-    // Top-level player action engine (frame is the player's current action
-    // space, not a sub-flow detour).
     reason: 'top-level',
   })
 
@@ -272,19 +226,11 @@ export const takeSpecialAction = (
   return core.emitResponse()
 }
 
-/**
- * Promote `confirmNextPlayer` to a synthetic pending frame.
- * The accompanying `handleConfirmNextPlayerResolved` (still on GameCore for
- * now) resolves it via `resolveChoice`.
- */
 export const startConfirmNextPlayer = (
   core: GameCore,
   ownerPlayerIndex: number,
   nextPlayerIndex: number,
 ): void => {
-  // confirmNextPlayer is only emitted after `engineStack.clear()` in
-  // finishCompletedActionTurn / continueAfterReorganize_roundEnd, so we
-  // always push a fresh synthetic frame.
   const options = [{ value: 'confirm', labelKey: 'ui.interactionConfirm' }]
   core.pushSyntheticPendingFrame({
     hostNodeId: core.mintSyntheticNodeId('interaction:confirm-next-player'),
@@ -296,12 +242,6 @@ export const startConfirmNextPlayer = (
   } satisfies PendingEnvelope, ownerPlayerIndex, 'confirm-next-player')
 }
 
-/**
- * Mirror of `startConfirmNextPlayer` for deferred owner-metadata transitions.
- * The owner switch itself is represented on runtime nodes; this synthetic
- * pending frame only asks the outgoing player to confirm before the parent
- * action frame resumes.
- */
 export const startConfirmPlayerSwitch = (
   core: GameCore,
   fromPlayerIndex: number,
@@ -318,11 +258,6 @@ export const startConfirmPlayerSwitch = (
   } satisfies PendingEnvelope, fromPlayerIndex, 'confirm-player-switch')
 }
 
-/**
- * Promote `harvestFeed` to a pending sub-flow. Each player
- * in the feed queue gets a fresh synthetic frame (recursively pushed by
- * `handleFeedResolved` once the previous player's selections apply).
- */
 export const startFeedSubFlow = (
   core: GameCore,
   playerIndex: number,
@@ -375,13 +310,6 @@ export const startHeatingSubFlow = (
   } satisfies PendingEnvelope, playerIndex, 'heating')
 }
 
-/**
- * Continuation after the player finishes their reorganize sub-flow during
- * the returning-home phase. Walk to the next pending-animal player; if
- * none, either start the harvest phase (when the round is a harvest round)
- * or finalize the round directly. Migrated from
- * GameCore.continueAfterReorganize_returningHome (S2 Task 10 part 5).
- */
 export const continueAfterReorganizeReturningHome = (core: GameCore): void => {
   const nextPending = core.state.players.findIndex((p) => core.hasPendingAnimalsCheck(p))
   if (nextPending !== -1) {
@@ -389,23 +317,12 @@ export const continueAfterReorganizeReturningHome = (core: GameCore): void => {
     return
   }
   if (core.isHarvestRound(core.state.round)) {
-    // Harvest phase entry — call through GameCore so internal accessors
-    // still apply (the trampoline wraps continueHarvestFromBeforeHarvest).
     core.invokeHarvestFromBeforeHarvest()
     return
   }
   core.invokeFinalizeRound()
 }
 
-/**
- * Continuation after a player's reorganize sub-flow during round-end. If
- * the reorganize was triggered mid-action (originPlayerIndex set), defer
- * to the originating player's onEndTurn hook chain; otherwise finalize
- * the action log and either advance to the next seated player via
- * confirm-next-player or fall through (all-workers-used path is handled
- * by the caller). Migrated from GameCore.continueAfterReorganize_roundEnd
- * (S2 Task 10 part 5).
- */
 export const continueAfterReorganizeRoundEnd = (
   core: GameCore,
   playerIndex: number,
@@ -424,11 +341,6 @@ export const continueAfterReorganizeRoundEnd = (
   }
 }
 
-/**
- * Wrap up a single action's per-leaf log: emit the action detail, then clear
- * the snapshot + the player's _activeActionBonusSources field. Migrated from
- * GameCore.finalizeActionLog (S2 Task 10 part 6).
- */
 export const finalizeActionLog = (core: GameCore, player: PlayerState): void => {
   const before = core.getActionStartPlayerSnapshot()
   if (before) {
@@ -438,13 +350,6 @@ export const finalizeActionLog = (core: GameCore, player: PlayerState): void => 
   delete player._activeActionBonusSources
 }
 
-/**
- * Round-end entry: validate all-workers-spent + no pending interaction,
- * pivot into a reorganize sub-flow if any player still owes pending
- * animal placement, otherwise mark roundPhase='returning-home' and
- * trampoline into onBeforeReturnHome stage-hook chain. Migrated from
- * GameCore.performRoundEnd (S2 Task 10 part 7).
- */
 export const performRoundEnd = (core: GameCore): SessionResponse => {
   const state = core.state
   if (!roundWorkComplete(state, core.actionHooks)) return core.emitResponse(false, 'not all workers used')
@@ -463,26 +368,11 @@ export const performRoundEnd = (core: GameCore): SessionResponse => {
   return core.invokeBeforeReturnHomeHooks()
 }
 
-/**
- * Round finalization (after returning-home + post-harvest stage hooks
- * conclude): mark roundPhase='preparation', dispatch the per-player
- * onRoundEnd card hooks, then trampoline into onAfterRoundEnd which
- * eventually advances state.round + flips gameOver at round 15.
- * Migrated from GameCore.finalizeRound (S2 Task 10 part 7).
- */
 export const finalizeRound = (core: GameCore): SessionResponse => {
   core.state.roundPhase = 'preparation'
   return core.invokeRoundEndHooks()
 }
 
-/**
- * Wrap up a player's turn after their action and any onEndTurn stage
- * hook chain finishes: clear engine + turn owner, then enqueue the
- * confirm-next-player prompt for the next eligible player (or fall
- * through to the start-player when all workers are spent so the round
- * advances). Migrated from GameCore.finishCompletedActionTurn
- * (S2 Task 10 part 6).
- */
 export const finishCompletedActionTurn = (
   core: GameCore,
   playerIndex: number,
@@ -518,11 +408,6 @@ const captureAnytimeTurn = (core: GameCore, player: PlayerState): AnytimeTurnAff
     ? { kind: 'before-turn' } : { kind: 'outside-turn' }
 }
 
-/**
- * Anytime-action entry: prepend the chosen anytime entry's flow onto the
- * currently active engine and drive engine steps. Migrated from
- * GameCore.takeAnytimeAction (S2 Task 10 part 4).
- */
 export const takeAnytimeAction = (
   core: GameCore,
   playerIndex: number,
@@ -569,8 +454,6 @@ export const takeAnytimeAction = (
     recordActionSnapshot(owner, core.allocActionToken())
   }
   const owner = core.state.players[playerIndex]!
-  // The accepted action makes its player the Handoff Source before its flow
-  // can hand any prompt to another player.
   core.getEngineStack().recordHandoffSource(playerIndex)
   const anytimeTurn = captureAnytimeTurn(core, owner)
   const parent = core.getEngineStack().getActiveAnytimeActivation()
@@ -603,20 +486,12 @@ export const takeAnytimeAction = (
   return core.emitResponse()
 }
 
-/**
- * Resolve the synthetic `confirm-player-switch` pending frame:
- * pop the prompt frame, mark the pending owner transition as confirmed on
- * the parent frame underneath, and resume engine stepping. Migrated from
- * GameCore.handleConfirmPlayerSwitchResolved (S2 Task 10 part 3).
- */
 export const handleConfirmPlayerSwitchResolved = (
   core: GameCore,
   fromPlayerIndex: number,
   toPlayerIndex: number,
 ): SessionResponse => {
   core.appendHistoryWithUndoBoundary()
-  // Pop the synthetic confirm-player-switch frame; the parent action frame
-  // beneath it must remain so the deferred sub-flow can resume.
   const top = core.peekEngineFrame()
   if (top?.reason === 'confirm-player-switch') core.popEngineFrame()
   const parent = core.peekEngineFrame()
@@ -627,49 +502,28 @@ export const handleConfirmPlayerSwitchResolved = (
   return core.emitResponse()
 }
 
-/**
- * Resolve the synthetic `confirm-next-player` pending frame:
- * advance state.currentPlayerIndex, clear engine stack + history, then
- * run the reference `stLabor` skip-next loop. If every player's workers are
- * spent, trampoline into `onAllWorkersPlaced` -> performRoundEnd.
- * Migrated from GameCore.handleConfirmNextPlayerResolved (S2 Task 10 part 3).
- */
 export const handleConfirmNextPlayerResolved = (
   core: GameCore,
   nextPlayerIndex: number,
 ): SessionResponse => {
   core.appendHistory()
   core.setCurrentPlayerIndex(nextPlayerIndex)
-  // Clear engine state — the synthetic confirm-next-player frame is the only
-  // frame on the stack at this point (parent was already cleared by the
-  // caller before `startConfirmNextPlayer` pushed us).
   core.clearEngineStack()
   core.setActionStartIndex(null)
-  core.clearHistory() // Clear undo history when switching players
+  core.clearHistory()
   core.setTurnOwner(null)
   const state = core.state
-  // Mirrors the reference `stLabor` SkipNext consumption: dispatch
-  // `onBeforePlayerTurn` for the freshly-active player; if any card asks to
-  // skip, advance to the next eligible player. Cap at `players.length` to
-  // guarantee termination if every player is asked to skip.
   let safety = state.players.length
   while (safety-- > 0) {
     if (roundWorkComplete(state, core.actionHooks)) break
     const current = state.players[state.currentPlayerIndex]
     if (!current) break
-    // A 0-worker player is normally skipped — unless a card owes them an extra
-    // turn (e.g. A92 AdoptiveParents), in which case the rotation stops on them
-    // so the contributed flow can be offered below.
     if (workersAvailable(state, current) <= 0 && !hasPendingExtraTurn(state, current, core.actionHooks)) {
       const next = nextWorkRotationIdx(state, state.currentPlayerIndex, core.actionHooks)
       if (next === state.currentPlayerIndex) break
       state.currentPlayerIndex = next
       continue
     }
-    // Skip-turn effects take priority over an extra turn: consume the skip
-    // (single call, so D134-style decrements happen exactly once) and advance.
-    // When the skipped player is out of ordinary workers but owed extra turns,
-    // consume exactly one extra-turn opportunity.
     const skippedExtraTurn =
       workersAvailable(state, current) <= 0 &&
       collectExtraTurnFlow(state, current, undefined, core.actionHooks) !== null
@@ -693,17 +547,8 @@ export const handleConfirmNextPlayerResolved = (
     state.currentPlayerIndex = next
   }
 
-  // Extra-turn injection: the rotation stopped on a player who has no ordinary
-  // workers left but is owed a turn-rotation extra action from a card hook.
-  // Push the contributed flow as a top-level frame for that player and drive it.
-  // place-farmer inside the flow runs in the player's own turn, so alternation
-  // is preserved. Ordered before the round-end check so the round stays open.
   if (startPendingExtraTurnIfAny(core)) return core.emitResponse()
 
-  // Check if the round's work phase is done (round end condition). A player
-  // whose extra turn was consumed by a mandatory skip above no longer reports
-  // that consumed opportunity as pending, so `roundWorkComplete` (here and the
-  // re-check in performRoundEnd) can complete the round.
   if (roundWorkComplete(state, core.actionHooks)) {
     return core.invokeAllWorkersPlacedHooks()
   }

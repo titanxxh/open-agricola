@@ -7,15 +7,6 @@ import { isSpaceOccupied } from '../../domain/space'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'A026_SleepingCorner'
-/**
- * A26 Sleeping Corner — You can use any __Wish for Children__ action space
- * even if it is occupied by one other player's person.
- *
- * Rule: onPlayerComputeArgsPlaceFarmer adds WishChildren spaces that have
- * exactly 1 farmer on them (not a child).
- *
- * Prerequisite: 2 Grain Fields.
- */
 const computeArgsListener: CardListenerRegistration = {
   id: 'A26-sleeping-corner-compute-args',
   cardIds: [CARD_ID],
@@ -32,7 +23,6 @@ const computeArgsListener: CardListenerRegistration = {
         if (space.takenBy.some((ref) => ref.playerId === context.player.id)) return false
         const otherAdultWorkers = space.takenBy.filter((ref) => {
           if (ref.synthetic) return false
-          // A Guest is a placed person too, though it is none of its owner's family tokens.
           if (ref.guest) return true
           const owner = context.state.players.find((candidate) => candidate.id === ref.playerId)
           const worker = owner?.workers.find((candidate) => candidate.id === ref.workerId)

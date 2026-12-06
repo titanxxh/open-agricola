@@ -19,10 +19,6 @@ const cardImpl = {
         allowedAnimalType: 'cattle',
       })
     },
-    /**
-     * The reference `Cards/C/the reference::getInvalidAnimals`:
-     * dynamic cap = pasture count; meeples beyond cap are invalid.
-     */
     getInvalidAnimals: (player, _zone, meeples) => {
       const cap = player.pastures.length
       const invalid: typeof meeples = []

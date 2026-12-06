@@ -213,7 +213,6 @@ const toSnapshot = (
   row: RoomRow,
   players: RoomMeta['players'],
 ): RoomSnapshot => {
-  // Restored rooms keep their accepted creation choices for rematches and source checks.
   const creationConfiguration = row.creation_configuration_json ? parseGameCreationRecord(row.creation_configuration_json) : null
   return {
   ...(creationConfiguration ? { creationConfiguration } : {}),
@@ -630,8 +629,6 @@ export class PostgresRoomPersistence implements RoomPersistence {
       }
 
       if (directory) {
-        // A first Step may follow durable waiting metadata or create a rematch
-        // directly. Both are version zero; later Steps require the exact head.
         await directory.assertOwner(commit.roomId, commit.meta.owner!, commit.header ? undefined : commit.step.roomVersion - 1)
         if (commit.header) {
           const row = await db.prepare('SELECT version FROM rooms WHERE id=? FOR UPDATE').get<{ version: number }>(commit.roomId)
@@ -898,7 +895,6 @@ export class PostgresRoomPersistence implements RoomPersistence {
     this.history.forget(id)
   }
 
-  /** Keep waiting rooms and any evidence of recording; only discard proven unrecorded active games. */
   async discardUnrecordedActiveRooms(): Promise<string[]> {
     const rows = await this.dbForCleanup.prepare(`
       DELETE FROM rooms WHERE status = 'playing'
@@ -945,7 +941,6 @@ export class PostgresRoomPersistence implements RoomPersistence {
           snapshot.serialized = serialized
           snapshots.push(snapshot)
         } catch (err) {
-          // Keep the corrupt Room in storage for diagnosis; only this Room is unavailable.
           console.warn(`[postgres-adapter] failed to restore room ${row.id}:`, err)
         }
       }

@@ -21,7 +21,6 @@ export function SoloSetupDialog({ locale, initialConfiguration, issues = [], cre
   onSubmit: (configuration: SoloCreationConfiguration) => void
 }) {
   const showCommunity = import.meta.env.VITE_ENABLE_COMMUNITY_DECK === 'true' || initialConfiguration?.enableCommunityDeck === true
-  // Games load only merged cards (ADR 0052): a retained Workshop selection is dropped.
   const [configuration, setConfiguration] = useState(() => initialConfiguration
     ? { ...initialConfiguration, customCardIds: [], enableMoorBalanceRules: isMoorBalanceRulesEnabled(initialConfiguration) }
     : defaultSoloConfiguration)

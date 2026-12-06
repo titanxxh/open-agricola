@@ -346,8 +346,6 @@ describe('constructAction.resolveChoice', () => {
 
     const result = constructAction.resolveChoice!(ctx, 'confirm', { rooms: [room] })
 
-    // ADR 0004 amendment: the dominated printed row is pruned; the sourced
-    // alternative is the single remaining payment and auto-resolves.
     if (result.type === 'request' && result.request.kind === 'choice') {
       const options = result.request.options.map(optionShape)
       expect(options).not.toContainEqual({ resources: { wood: 5, reed: 2 }, sources: [] })
@@ -356,8 +354,6 @@ describe('constructAction.resolveChoice', () => {
         sources: ['B126_Carpenter'],
       })
     } else {
-      // Single remaining payment auto-resolves; the actual deduction runs in
-      // the downstream pay leaf (covered by the attribution test below).
       expect(['ok', 'flow']).toContain(result.type)
     }
   })

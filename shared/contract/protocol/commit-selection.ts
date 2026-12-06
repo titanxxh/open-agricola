@@ -43,7 +43,6 @@ const fieldValidators: Record<keyof CommitSelectionPayload, (value: unknown) => 
   crops: value => Array.isArray(value) && value.every(isCrop),
 }
 
-/** Every transport parses commitSelection here, so unknown or malformed fields fail the same way. */
 export const parseCommitSelectionPayload = (value: unknown): CommitSelectionPayload => {
   if (!isRecord(value)) throw new Error('invalid payload')
   const entries = Object.entries(value).filter(([, field]) => field !== undefined)

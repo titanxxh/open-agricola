@@ -3,7 +3,6 @@ import type { EventSink } from '../../contract/events'
 import type { PlayerState } from '../../contract/types'
 import { writeCardInfobox } from './card-state'
 
-/** Shows plain text, or parts that name players by id, on a card and tells everyone about it. */
 export const publishCardInfobox = (
   eventSink: EventSink | undefined,
   target: PlayerState,

@@ -97,7 +97,6 @@ describe('owner policy producer for source updates', () => {
     advanceMain(value, 'tsconfig.storage-tools.json')
     const result = checkPrereleaseVerification(value.cwd, value.repository, value.sha, { producerSha: value.main })
     expect(result.status).toBe('blocked')
-    // Every task is missing under the current configuration, so a waiting update requests a complete current run.
     expect(result.tasks.every(task => task.runId === null)).toBe(true)
   })
 

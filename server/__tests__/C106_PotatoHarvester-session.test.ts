@@ -22,7 +22,7 @@ describe('C106_PotatoHarvester session', () => {
     const state = session.getState().state
     state.players = state.players.slice(0, 2)
     state.currentPlayerIndex = 0
-    state.round = 4 // harvest round
+    state.round = 4
 
     const player = state.players[0]!
     player.occupationPlayed.push(CARD_ID)
@@ -32,11 +32,10 @@ describe('C106_PotatoHarvester session', () => {
       ...(options.grainFields ?? []),
     ]
 
-    // Set workers to 0 for round end
     state.players.forEach((p) => {
       markAllWorkersUsed(state, p)
       setActiveWorkerCount(p, 1)
-      p.resources.food = 10 // enough to feed
+      p.resources.food = 10
     })
 
     session.loadState(state)
@@ -112,7 +111,6 @@ describe('C106_PotatoHarvester session', () => {
     })
 
     const player = session.getState().state.players[0]!
-    // 2 veg harvested => +2 food from card, -2 food for feeding 1 family
     expect(player.resources.food).toBe(foodBefore + 2 - 2)
   })
 
@@ -129,7 +127,6 @@ describe('C106_PotatoHarvester session', () => {
     autoAdvanceRoundEnd(session)
 
     const player = session.getState().state.players[0]!
-    // Only grain harvested, no bonus food from card. -2 for feeding.
     expect(player.resources.food).toBe(foodBefore - 2)
   })
 })

@@ -26,7 +26,6 @@ let recording: Awaited<ReturnType<typeof recordingResources>>
 let base: string
 let peer: WebSocket | undefined
 const scrapeMetrics = async () => (await fetch(base + '/internal/metrics', { headers: { Authorization: 'Bearer ws-scrape-token' } })).text()
-/** What the shared viewer's join returned; every other test reuses that joined viewer, whatever order they run in. */
 const joined = { before: '', after: '', sizes: [] as number[], texts: [] as string[], rounds: [] as number[] }
 beforeAll(async () => {
   vi.stubEnv('ALLOW_ANONYMOUS_WS', 'true')

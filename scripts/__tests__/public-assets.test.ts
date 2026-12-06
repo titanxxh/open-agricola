@@ -373,7 +373,6 @@ describe('public asset contract', () => {
     [['node', '/repo/node_modules/vite/bin/vite.js', 'build', '--config', 'replay-viewer/vite.config.ts'], {}, false],
     [['node', '/repo/node_modules/vitest/vitest.mjs', 'run'], { VITEST: 'true' }, false],
     [['node', '/repo/node_modules/vite/bin/vite.js'], { VITEST: 'true' }, false],
-    // A script calling Vite's JavaScript API builds without `build` in argv.
     [['node', '/repo/scripts/check-browser-boundaries.ts'], {}, false],
     [['node'], {}, false],
   ] as const)('recognises only the Vite CLI development server: %j %j', (argv, env, expected) => {

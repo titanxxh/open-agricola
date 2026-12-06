@@ -1,13 +1,4 @@
 #!/usr/bin/env tsx
-/**
- * CI guard: ensure DSL path is completely removed.
- *
- * PR-1: warn-only (DSL still present, don't fail the build).
- * PR-2: flipped to strict — any DSL keyword fails CI.
- *
- * Usage:
- *   pnpm run check:no-dsl [--strict]
- */
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'

@@ -7,7 +7,6 @@ export const submissionUpstream = {
   'docs/community_cards.md': '# Community cards\n\n<!-- community-card-entries:begin -->\n| ID | Name | Type | Author | PR |\n<!-- community-card-entries:end -->\n',
 }
 
-/** Stateful fake of the external GitHub protocol. Application and database remain real. */
 export class SubmissionGitHub {
   readonly refs = new Map([['main', 'a'.repeat(40)]])
   readonly blobs = new Map<string, string>()

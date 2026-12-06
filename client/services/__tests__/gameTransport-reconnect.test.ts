@@ -511,7 +511,6 @@ describe('Room reconnect and durable commands', () => {
     await first.connect(); first.sendRoomCommand('createRoom', { maxPlayers: 2 })
     const command = Socket.all[0]!.sent.at(-1)!
     first.destroy()
-    // This connection's server refuses the old scope rather than issuing another.
     const send = vi.spyOn(Socket.prototype, 'send').mockImplementation(function (this: Socket, raw: string) {
       const message = JSON.parse(raw); this.sent.push(message)
       if (message.type === 'getCommandScope') queueMicrotask(() => this.emit({ type: 'error', code: 'command_scope_expired', error: 'Command scope expired' }))

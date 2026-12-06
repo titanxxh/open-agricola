@@ -1,14 +1,3 @@
-/**
- * Cost-modifier engine: applyCostModifiers, evaluateConditions,
- * getModifiersForCostType, validateBonus. Throws on invariant violations
- * (Bonus configuration errors) — these are programmer errors and surface
- * via Error rather than a Result-style return value.
- *
- * Internal to shared/actions/payment/. Not exported from the package
- * barrel (shared/actions/payment/index.ts). Use PaymentSolver from
- * the public API instead.
- */
-
 import type {
   Bonus,
   BonusModifier,
@@ -57,8 +46,6 @@ export const getModifiersForCostType = (
   roomMaterial?: PlayerState['houseType'],
 ): CostModifier[] => {
   const all = player.activeModifiers?.filter((m) => m.appliesTo.includes(costType)) ?? []
-  // Layer 1 only: static residence and room-material checks. minNumRooms is
-  // deferred to evaluateConditions(_, _, nb) inside enumerate.
   return all.filter((m) =>
     m.type === 'remove-resource' || evaluateStaticConditions(player, m.conditions, roomMaterial),
   )
@@ -116,8 +103,6 @@ export const applyCostModifiers = (
       const tradeMod = mod as TradeModifier
       validateTradeModifier(tradeMod)
       const scope = tradeMod.scope ?? 'action'
-      // scope:'action' + undefined max → keep `?? 1` fallback (current behaviour)
-      // scope:'unit' + undefined max → defer to enumerate (which defaults to nb)
       const synthMax = tradeMod.max ?? (scope === 'unit' ? undefined : 1)
       effectiveTrades.push({
         from: tradeMod.from,
@@ -147,10 +132,6 @@ export const applyCostModifiers = (
         sources: [bonusMod.cardId],
         ...(bonusMod.minCost ? { minCost: bonusMod.minCost } : {}),
         ...(bonusMod.maxCost ? { maxCost: bonusMod.maxCost } : {}),
-        // Propagate nb-aware conditions (e.g. minNumRooms) so enumerate can
-        // re-evaluate them against the actual nb via evaluateConditions().
-        // Static conditions (houseType* and roomMaterial*) are already filtered by
-        // getModifiersForCostType; preserving them is a no-op here.
         ...(bonusMod.conditions ? { conditions: bonusMod.conditions } : {}),
       })
     }
@@ -190,8 +171,6 @@ export const validateComplexCost = (cost: ComplexCost): void => {
   if (isDev) {
     throw new Error(`Invalid ComplexCost: ${violations.join('; ')}`)
   }
-  // Production: log + best-effort — caller treats unconvertible cost as
-  // canPayCost === false (no affordable solutions).
   console.error('[ComplexCost validation]', violations, 'cost:', cost)
 }
 

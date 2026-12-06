@@ -8,17 +8,6 @@ import { isMajorCardId } from '../helpers/card-type'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C137_CharcoalBurner'
-/**
- * C137 Charcoal Burner (Occupation, C, 137)
- * Each time any player plays/builds an improvement that has bake capability,
- * card owner gets 1 wood + 1 food.
- *
- * Rule: onPlayerAfterBuildImprovement — checks if the built improvement
- * has baking exchanges (isBaking flag).
- *
- * scope 'any' — fires when any player (including owner) builds a baking improvement.
- * Players 3+.
- */
 
 const hasBakeCapability = (cardId: string): boolean => {
   if (isMajorCardId(cardId)) return getMajorCard(cardId)?.isBaking ?? false

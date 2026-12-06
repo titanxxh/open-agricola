@@ -6,7 +6,6 @@ import { GameSession, type SessionResponse } from '../game/authoritative-session
 import { createWorkSession as createFixtureWorkSession } from './_helpers/session-fixtures'
 import { withManualReactionOrder } from './_helpers/trigger-select'
 
-// These scenarios choose every reaction order themselves (#2039: auto-resolve off).
 const createWorkSession = (options: Parameters<typeof createFixtureWorkSession>[0] = {}) =>
   createFixtureWorkSession(withManualReactionOrder(options))
 import { assertRejectedUnchanged, confirmNext, getChoiceOptions, passPreparationExchanges } from './_helpers/session-assertions'
@@ -310,7 +309,6 @@ describe('animal species and ownership scoring', () => {
       && option.effectPreview.resourcesPaid?.horse === 1)
     expect(horse?.effectPreview).toMatchObject({ resourcesPaid: { horse: 1, grain: 1, vegetable: 1 },
       resourcesGained: { food: 5 } })
-    // The visible sequence includes the complete exchange and the following bonus.
     expect(horse?.descriptionPreview).toMatchObject({ kind: 'group', operator: 'sequence', parts: [
       { kind: 'action', effectPreview: { kind: 'resourceExchange',
         resourcesPaid: { horse: 1, grain: 1, vegetable: 1 }, resourcesGained: { food: 5 } } },

@@ -220,11 +220,6 @@ const setupSession = (overrides: {
   return session
 }
 
-/**
- * Enter an active interaction so `listAnytimeEntries` returns non-empty.
- * Uses farmland → plow → farm-select wait. Requires the player to have at
- * least one worker (the test setup keeps two active workers by default).
- */
 const enterActiveInteraction = (session: GameSession) => {
   const resp = session.takeAction(0, 'farmland')
   expect(resp.ok).toBe(true)

@@ -12,7 +12,6 @@ import { createWorkSession } from './_helpers/session-fixtures'
 const DOWNSIZING = CWM075_Downsizing.meta.id
 const ATTIC = CWM060_Attic.meta.id
 const SPACE_0_3 = ['H-0-3', 'H-1-3', 'V-0-3', 'V-0-4']
-// An L of (0,3), (0,4) and (1,3), split into two pastures by H-1-3: 9 fences.
 const NINE_FENCES = ['H-0-3', 'H-0-4', 'V-0-5', 'H-1-4', 'V-1-4', 'H-2-3', 'V-1-3', 'V-0-3', 'H-1-3']
 
 const sessions: GameSession[] = []

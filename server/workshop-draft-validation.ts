@@ -17,7 +17,6 @@ export type WorkshopDraftRequest = {
 type ValidationFailure = {
   ok: false
   status: number
-  /** `legacy_card_format`: the source uses the retired CARD_DEF / CARD_IMPL format. */
   code?: 'legacy_card_format'
   error: string
   errors?: string[]
@@ -30,11 +29,6 @@ export type PreparedAbilityCode = {
   cardDefinition: Record<string, unknown> | null
 }
 
-/**
- * Checks a native Card Source module's structure without executing it; only
- * the author's opaque browser Worker runs Workshop code (ADR 0052). A source in
- * the retired sandbox format is rejected and must be regenerated.
- */
 export const prepareNativeAbilityCode = (sourceCode: string, cardId: string): PreparedAbilityCode | ValidationFailure => {
   if (!isNativeCardSource(sourceCode)) {
     return { ok: false, status: 400, code: 'legacy_card_format', error: LEGACY_CARD_SOURCE_MESSAGE, errors: [LEGACY_CARD_SOURCE_MESSAGE] }

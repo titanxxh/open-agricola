@@ -202,26 +202,11 @@ const resolveBatchExchange = (
   return { type: 'ok', resourcesPaid: paid, resourcesGained: gained }
 }
 
-// ============================================
-// Trade System (the reference-aligned)
-// ============================================
-
-/**
- * Animals cannot be turned into food during a harvest breeding phase, nor while
- * the player's newborns from any other breeding still await housing.
- */
 const isTradeAllowedDuringPhase = (trade: Trade, state?: GameState, player?: PlayerState): boolean =>
   (state?.roundPhase !== 'breeding' && !hasUnsettledNonHarvestNewborns(state, player))
   || (trade.to.food ?? 0) <= 0
   || !animalKeysForState(state).some(animal => (trade.from[animal] ?? 0) > 0)
 
-/**
- * Check if a player can afford a single trade
- * @param player - Player state
- * @param trade - Trade definition
- * @param times - Number of times to apply the trade (default 1)
- * @returns true if player has enough resources to perform the trade
- */
 export const canAffordTrade = (
   player: PlayerState,
   trade: Trade,
@@ -240,18 +225,11 @@ export const canAffordTrade = (
   })
 }
 
-/**
- * Get the maximum number of times a trade can be applied
- * @param player - Player state
- * @param trade - Trade definition with optional max limit
- * @returns Maximum times the trade can be applied
- */
 export const getMaxTradeTimes = (player: PlayerState, trade: Trade, state?: GameState): number => {
   if (!isTradeAllowedDuringPhase(trade, state, player)) return 0
   const fromResources = trade.from
   const resourceKeys = Object.keys(fromResources) as ResourceKey[]
 
-  // Calculate max times based on player resources
   let maxFromResources = Infinity
   const placed = trade.fromFarmyard && state ? getPlacedAnimalsByType(player, state) : undefined
   for (const key of resourceKeys) {
@@ -264,17 +242,10 @@ export const getMaxTradeTimes = (player: PlayerState, trade: Trade, state?: Game
     }
   }
 
-  // Apply trade's max limit if specified
   const tradeMax = trade.max ?? Infinity
   return Math.min(maxFromResources, tradeMax)
 }
 
-/**
- * Apply a trade to player resources (mutates player state)
- * @param player - Player state to mutate
- * @param trade - Trade definition
- * @param times - Number of times to apply the trade (default 1)
- */
 export const applyTrade = (
   player: PlayerState,
   trade: Trade,
@@ -283,7 +254,6 @@ export const applyTrade = (
   state?: GameState,
   reserveAnimalPayment = false,
 ): void => {
-  // Deduct 'from' resources
   const fromKeys = Object.keys(trade.from) as ResourceKey[]
   for (const key of fromKeys) {
     const amount = (trade.from[key] ?? 0) * times
@@ -300,7 +270,6 @@ export const applyTrade = (
     }
   }
 
-  // Add 'to' resources
   const toKeys = Object.keys(trade.to) as ResourceKey[]
   for (const key of toKeys) {
     const amount = (trade.to[key] ?? 0) * times
@@ -308,12 +277,6 @@ export const applyTrade = (
   }
 }
 
-/**
- * Get all possible trade application counts (0 to max times)
- * @param player - Player state
- * @param trade - Trade definition
- * @returns Array of possible application counts
- */
 export const getPossibleTradeTimes = (
   player: PlayerState,
   trade: Trade,
@@ -326,11 +289,6 @@ export const getPossibleTradeTimes = (
   return result
 }
 
-/**
- * Reverse a trade (swap from and to)
- * @param trade - Trade to reverse
- * @returns Reversed trade
- */
 export const reverseTrade = (trade: Trade): Trade => ({
   from: trade.to,
   to: trade.from,
@@ -338,10 +296,6 @@ export const reverseTrade = (trade: Trade): Trade => ({
   source: trade.source,
   sourceId: trade.sourceId,
 })
-
-// ============================================
-// Anytime Cookery Trades (metadata-driven)
-// ============================================
 
 const playedCardIds = (player: PlayerState): readonly string[] => [
   ...player.improvements,
@@ -454,11 +408,6 @@ export const getExchangesInWindow = (
   actionHooks?: ActionHookRegistry,
 ): Trade[] => getExchangeCatalog({ player, windows: [window], state, actionHooks }).map((entry) => entry.trade)
 
-/**
- * Listener-driven exchange lookup: force-include exchanges whose `sourceId`
- * matches the supplied tradeIds, regardless of `triggers` (so triggers:[]
- * entries like E53 BoarSpear are still reachable via this path).
- */
 export const getExchangesByTradeIds = (
   player: PlayerState,
   tradeIds: string[],
@@ -544,7 +493,6 @@ type ExchangeBatchInput = {
   reserveAnimalPayment?: true
 }
 
-/** Plans use only direct recipe credits, before listeners can award goods. */
 export const validateExchangeBatch = ({
   state, player, entries, maxTradeTimesBySourceId, reserveAnimalPayment,
 }: ExchangeBatchInput): boolean => {
@@ -659,8 +607,6 @@ const buildExchangeOptions = (
   actionContext?: Record<string, unknown>,
   actionHooks?: ActionHookRegistry,
 ): { options: ActionChoiceOption[]; trades: Trade[]; harvestRounds: Map<number, number> } => {
-  // Anytime cookery first; if tradeIds provided, merge listener-driven trades
-  // (these may have empty triggers, e.g. E53 BoarSpear).
   const harvestAllowed = state?.roundPhase === 'feeding' ||
     typeof actionContext?.harvestExchangeRound === 'number'
   const catalog = getExchangeCatalog({ player, windows: harvestAllowed ? ['anytime', 'harvest'] : ['anytime'], state, actionHooks })

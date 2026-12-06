@@ -1,35 +1,5 @@
 import { withActiveRegistry } from '../../shared/cards/active-registry'
 import { createOfficialCardRegistry } from '../../shared/cards/__tests__/card-environment'
-/**
- * A3 PaperKnife session tests — the reference alignment (Task 4.1).
- *
- * This file contains two sets of tests:
- *
- * 1. Unit-level prerequisite + onBuy tests (legacy, against the simplified impl —
- *    some will be updated / removed once Task 4.2 rewrites A3).
- *
- * 2. Session-level behavioral tests (new, TDD — FAILING against the current simplified
- *    impl, intended to pass after Task 4.2 rewrites A3).
- *
- * Target behavior per spec §2.1:
- *   onBuy → emit a pending 'selection' (interaction.stateId='selection') with:
- *     { kind: 'occupation-hand', selectableCards: player.occupationHand, min=3, max=3,
- *       selectionEffect: 'paper-knife-random-play' }
- *   commitSelectionChoice({ cardIds }) → selection effect fires:
- *     • rollAndCacheCardPick → caches pick in cardStates[CARD_ID].privateData.pick
- *     • state.pendingUndoBoundary = true
- *     • returns occupation leaf { exactCost: {}, allowedCards: [pick] }
- *   occupation prompt offers the revealed card or decline
- *
- * Current (simplified) impl: directly mutates occupationHand → occupationPlayed in onBuy,
- * never emits a selection pending, and skips the played occupation's onBuy.
- * Most session-tier tests below FAIL against the current impl.
- *
- * OCC_A = 'A116_WoodCutter'   — cost: {}, no onBuy side-effect (clean leaf)
- * OCC_B = 'A117_WoodCarrier'  — cost: {}, onBuy grants 1 wood per improvement (observable)
- * OCC_C = 'A118_Treegardener' — cost: {}, no onBuy side-effect (clean leaf)
- * OCC_D = 'A119_FirewoodCollector' — cost: {}, no onBuy side-effect (clean leaf)
- */
 
 import { describe, expect, it } from 'vitest'
 import { getCardEffect } from '../../shared/cards/card-effects'
@@ -126,7 +96,6 @@ describe('A003_PaperKnife onBuy', () => {
     expect(effect).toBeDefined()
     const flow = withActiveRegistry(ruleRegistry, () => effect!.onBuy!(state, player))
     expect(flow).toBeUndefined()
-    // Hand unchanged.
     expect(player.occupationHand).toEqual(['A009_SheepFarmer', 'A124_Knapper'])
     expect(player.occupationPlayed).toEqual([])
   })
@@ -142,11 +111,9 @@ describe('A003_PaperKnife onBuy', () => {
     expect((flow as Extract<ActionFlow, { type: 'leaf' }>).type).toBe('leaf')
     expect((flow as Extract<ActionFlow, { type: 'leaf' }>).actionId).toBe('selection')
 
-    // Hand must NOT be mutated by onBuy — mutation happens downstream via occupation
     expect(player.occupationPlayed).toHaveLength(0)
     expect(player.occupationHand).toHaveLength(3)
 
-    // actionContext must carry occupation-hand selection params
     const ctx = (flow as Extract<ActionFlow, { type: 'leaf' }>).actionContext
     expect(ctx.selectionKind).toBe('occupation-hand')
     expect(ctx.minSelections).toBe(3)
@@ -162,7 +129,6 @@ describe('A003_PaperKnife onBuy', () => {
     const state = createState([player])
     const effect = withActiveRegistry(ruleRegistry, () => getCardEffect(CARD_ID))
     withActiveRegistry(ruleRegistry, () => effect!.onBuy!(state, player))
-    // Food untouched and hand unchanged — only a selection leaf was returned.
     expect(player.resources.food).toBe(5)
     expect(player.occupationHand).toHaveLength(3)
     expect(player.occupationPlayed).toHaveLength(0)
@@ -179,16 +145,11 @@ describe('A003_PaperKnife onBuy', () => {
     const effect = withActiveRegistry(ruleRegistry, () => getCardEffect(CARD_ID))!
     const flowA = withActiveRegistry(ruleRegistry, () => effect.onBuy!(stateA, a))
     const flowB = withActiveRegistry(ruleRegistry, () => effect.onBuy!(stateB, b))
-    // Both should produce identical selectableCards (same hand)
     expect((flowA as Extract<ActionFlow, { type: 'leaf' }>).actionContext.selectableCards).toEqual(
       (flowB as Extract<ActionFlow, { type: 'leaf' }>).actionContext.selectableCards,
     )
   })
 })
-
-// ===========================================================================
-// Session-tier behavioral tests (TDD — FAILING against current simplified impl)
-// ===========================================================================
 
 const SESSION_CARD_ID = 'A003_PaperKnife'
 const OCC_A = 'A116_WoodCutter'
@@ -196,10 +157,6 @@ const OCC_B = 'A117_WoodCarrier'
 const OCC_C = 'A118_Treegardener'
 const OCC_D = 'A119_FirewoodCollector'
 
-/**
- * Build a standard 2-player session in round 1, p0 current player.
- * p0 has A003_PaperKnife in minorHand, occupations in occupationHand, and 1 wood (A3's cost).
- */
 const makeSession = (opts: { wood?: number; gameSeed?: number; occHand?: string[] } = {}) => {
   const { wood = 1, gameSeed = 42, occHand = [OCC_A, OCC_B, OCC_C, OCC_D] } = opts
   const session = new GameSession(gameSeed, undefined, { playerCount: 2 })
@@ -227,12 +184,6 @@ const makeSession = (opts: { wood?: number; gameSeed?: number; occHand?: string[
   return session
 }
 
-/**
- * Drive the meeting-place -> A3 onBuy path.
- * Returns the resp AFTER resolving 'minor:A003_PaperKnife'.
- * In the target impl this should leave interaction.stateId === 'wait'
- * with kind 'occupation-hand'.
- */
 const playA3 = (session: GameSession) => {
   const mpResp = session.takeAction(0, 'meeting-place')
   expect(mpResp.ok).toBe(true)
@@ -258,9 +209,6 @@ const playA3 = (session: GameSession) => {
   return session.resolveChoice(0, cardOption!.value)
 }
 
-// ---------------------------------------------------------------------------
-// Case 1: onBuy emits a selection pending with kind='occupation-hand', min=max=3
-// ---------------------------------------------------------------------------
 describe('A003_PaperKnife session-tier: flow', () => {
   it('rejects the random pick before the mandatory renovation can be guaranteed', ({ onTestFinished }) => {
     const cardIds = [...paperKnifeCandidates]
@@ -293,19 +241,14 @@ describe('A003_PaperKnife session-tier: flow', () => {
     const resp = playA3(session)
 
     expect(resp.ok).toBe(true)
-    // TARGET: interaction.stateId must be 'selection', not 'choice' or 'idle'
     expect(resp.interaction.stateId).toBe('wait')
 
     const interaction = resp.interaction as Extract<InteractionState, { stateId: 'wait' }>
-    // kind must be occupation-hand
     expect(interaction.request.selection?.kind).toBe('occupation-hand')
-    // selectableCards must be the player's full occupation hand in order
     expect(interaction.request.selection?.selectableCards).toEqual([OCC_A, OCC_B, OCC_C, OCC_D])
-    // min and max must both be 3
     expect(interaction.request.selection?.minSelections).toBe(3)
     expect(interaction.request.selection?.maxSelections).toBe(3)
 
-    // pending.sourceCard must be A3
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
     expect(resp.interaction.sourceCard).toBe(SESSION_CARD_ID)
@@ -315,22 +258,16 @@ describe('A003_PaperKnife session-tier: flow', () => {
     expect(p0.minorPlayed).not.toContain(SESSION_CARD_ID)
     expect(resp.state.players[1]!.minorHand).toContain(SESSION_CARD_ID)
 
-    // Wood cost paid (1 wood → 0)
     expect(p0.resources.wood).toBe(0)
   })
 
-  // ---------------------------------------------------------------------------
-  // Case 2: commitSelection plays one of the chosen 3 for free
-  // ---------------------------------------------------------------------------
   it('A003 S3: accepting the revealed occupation plays exactly one selected card for free', () => {
     const session = makeSession({ wood: 1, gameSeed: 42 })
 
     const a3Resp = playA3(session)
-    // TARGET: selection pending
     expect(a3Resp.interaction.stateId).toBe('wait')
     if (a3Resp.interaction.stateId !== 'wait') return
 
-    // Commit OCC_A, OCC_B, OCC_C; OCC_D is excluded
     const cardIds = [OCC_A, OCC_B, OCC_C]
     const commitResp = session.commitSelectionChoice(0, { cardIds })
 
@@ -351,24 +288,20 @@ describe('A003_PaperKnife session-tier: flow', () => {
     expect(acceptResp.ok).toBe(true)
     const acceptedPlayer = acceptResp.state.players[0]!
 
-    // Exactly one of [OCC_A, OCC_B, OCC_C] must be in occupationPlayed
     const playedFromSelection = [OCC_A, OCC_B, OCC_C].filter(id =>
       acceptedPlayer.occupationPlayed.includes(id)
     )
     expect(playedFromSelection).toHaveLength(1)
 
-    // The other two of the committed 3 must remain in occupationHand
     const remaining = [OCC_A, OCC_B, OCC_C].filter(id => !acceptedPlayer.occupationPlayed.includes(id))
     expect(remaining).toHaveLength(2)
     for (const id of remaining) {
       expect(acceptedPlayer.occupationHand).toContain(id)
     }
 
-    // OCC_D (not committed) must be untouched in hand
     expect(acceptedPlayer.occupationHand).toContain(OCC_D)
     expect(acceptedPlayer.occupationPlayed).not.toContain(OCC_D)
 
-    // No food paid (exactCost: {} = free play)
     expect(acceptedPlayer.resources.food).toBe(3)
     expect(playedFromSelection).toContain(pick)
   })
@@ -440,9 +373,6 @@ describe('A003_PaperKnife session-tier: flow', () => {
     }
   })
 
-  // ---------------------------------------------------------------------------
-  // Case 3: Deterministic — same seed + same 3 committed → same pick
-  // ---------------------------------------------------------------------------
   it('case 3: same gameSeed and same 3 committed always produce the same pick', () => {
     const session1 = makeSession({ gameSeed: 42 })
     const session2 = makeSession({ gameSeed: 42 })
@@ -462,13 +392,9 @@ describe('A003_PaperKnife session-tier: flow', () => {
 
     expect(pick1).toBeDefined()
     expect(pick2).toBeDefined()
-    // Determinism: identical seeds + identical committed set → identical picks
     expect(pick1).toBe(pick2)
   })
 
-  // ---------------------------------------------------------------------------
-  // Case 4: Undo cannot cross the random-pick boundary
-  // ---------------------------------------------------------------------------
   it('A003 S5: undo is rejected after the random occupation has been revealed', () => {
     const session = makeSession({ wood: 1 })
 
@@ -476,20 +402,16 @@ describe('A003_PaperKnife session-tier: flow', () => {
     expect(a3Resp.interaction.stateId).toBe('wait')
     if (a3Resp.interaction.stateId !== 'wait') return
 
-    // Commit — triggers the roll and sets pendingUndoBoundary
     const commitResp = session.commitSelectionChoice(0, { cardIds: [OCC_A, OCC_B, OCC_C] })
     expect(commitResp.ok).toBe(true)
 
-    // The pick must be cached after commit
     const pick = commitResp.state.players[0]!.cardStates?.[SESSION_CARD_ID]?.privateData?.pick
     expect(pick).toBeDefined()
 
-    // undoStep must be blocked — the boundary was set during the roll
     const undoResp = session.undoStep()
     expect(undoResp.ok).toBe(false)
     expect(undoResp.error).toBe('cannot undo past boundary')
 
-    // The revealed prompt and player state must survive the failed undo
     const afterUndo = session.getState()
     const stateAfterUndo = afterUndo.state
     const pickAfter = stateAfterUndo.players[0]?.cardStates?.[SESSION_CARD_ID]?.privateData?.pick
@@ -499,9 +421,6 @@ describe('A003_PaperKnife session-tier: flow', () => {
     expect(afterUndo.interaction).toEqual(commitResp.interaction)
   })
 
-  // ---------------------------------------------------------------------------
-  // Case 5: Prerequisite — fewer than 3 occupations rejects play
-  // ---------------------------------------------------------------------------
   it('A003 S1: fewer than three occupations rejects Paper Knife without polluting retry state', () => {
     const session = makeSession({ wood: 1, occHand: [OCC_A, OCC_B] })
 
@@ -528,13 +447,7 @@ describe('A003_PaperKnife session-tier: flow', () => {
     expect(retry.interaction.request.selection?.kind).toBe('occupation-hand')
   })
 
-  // ---------------------------------------------------------------------------
-  // Case 6: Picked occupation's onBuy fires (A117_WoodCarrier grants wood)
-  // ---------------------------------------------------------------------------
   it('case 6: the randomly picked occupation onBuy fires — A117 grants wood per improvement', () => {
-    // A117_WoodCarrier onBuy: grants 1 wood per improvement (major + minor) already in play.
-    // We pre-load a minor improvement so A117 grants >= 1 wood when played.
-    // This asserts that the full occupation path runs (fixing the pre-rewrite bypass).
     const session = makeSession({ wood: 1, gameSeed: 42 })
     const state = session.getState().state
 
@@ -542,20 +455,16 @@ describe('A003_PaperKnife session-tier: flow', () => {
     p0.occupationHand = [OCC_A, OCC_B, OCC_C, OCC_D]
     p0.minorHand = [SESSION_CARD_ID]
     p0.resources.wood = 1
-    // Pre-load one minor improvement so A117 onBuy has an improvement to count.
     p0.minorPlayed = ['A010_WoodenShed']
 
     session.loadState(state)
 
     const a3Resp = playA3(session)
-    // TARGET: selection pending emitted
     expect(a3Resp.interaction.stateId).toBe('wait')
     if (a3Resp.interaction.stateId !== 'wait') return
 
-    // Record wood after A3's wood cost was paid
     const woodAfterA3Pay = a3Resp.state.players[0]!.resources.wood
 
-    // Commit OCC_A, OCC_B, OCC_C — may include OCC_B (A117) as one of the 3
     const commitResp = session.commitSelectionChoice(0, { cardIds: [OCC_A, OCC_B, OCC_C] })
     expect(commitResp.ok).toBe(true)
 
@@ -568,38 +477,14 @@ describe('A003_PaperKnife session-tier: flow', () => {
     const acceptResp = session.resolveChoice(0, acceptOption!.value)
     expect(acceptResp.ok).toBe(true)
     const p0After = acceptResp.state.players[0]!
-    // The pick must be in occupationPlayed
     expect(p0After.occupationPlayed).toContain(pick)
 
     if (pick === OCC_B) {
-      // A117 onBuy fired → grants wood per improvement.
-      // p0 has A010_WoodenShed in minorPlayed (pre-loaded) + A3 was just added to minorPlayed
-      // = at least 2 minor improvements, so wood should increase by >= 2.
-      // Use >= woodAfterA3Pay + 1 as a conservative lower bound to accommodate timing variance.
-      // This assertion would FAIL on the pre-rewrite impl (which bypasses onBuy entirely).
       expect(p0After.resources.wood).toBeGreaterThanOrEqual(woodAfterA3Pay + 1)
     }
   })
 
-  // ---------------------------------------------------------------------------
-  // Case 7: Occupation with unpayable additional cost (skipped — not applicable)
-  // ---------------------------------------------------------------------------
-  it.skip('case 7: occupation with unpayable additionalCost (not applicable with exactCost: {})', () => {
-    // TODO (to revisit in Task 4.2 if needed):
-    //
-    // A3's selectionEffect inserts a occupation leaf with exactCost: {}.
-    // In the current occupation action, exactCost completely replaces the
-    // occupation's cost — there is no "additionalCost" field that survives the override.
-    // Therefore, every A3-played occupation is free, regardless of its base cost.
-    //
-    // The reference spec §6 item 3: "the reference likely fails the play silently, leaving the occupation in
-    // hand, when the occupation cost is unpayable." With exactCost: {} this
-    // scenario cannot arise in our engine — the occupation is always affordable.
-    //
-    // If a future "additionalCost" concept is added to occupations (independent of
-    // exactCost), this test should be re-enabled and a suitable occupation used.
-    // Until then, the scenario is untestable without modifying the type system.
-  })
+  it.skip('case 7: occupation with unpayable additionalCost (not applicable with exactCost: {})', () => {})
 })
 
 describe('ae-negative-02-immediate', () => {

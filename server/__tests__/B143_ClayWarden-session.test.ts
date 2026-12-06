@@ -26,8 +26,7 @@ describe('B143_ClayWarden session', () => {
     owner.resources.clay = 0
 
     const opponent = state.players[1]!
-    setWorkersAtHome(state, opponent, 2) // Ensure hollow-4 exists and has accumulated resources
-    // hollow-4 is a 4-player space, but let's add it manually for testing
+    setWorkersAtHome(state, opponent, 2)
     const hollow4 = state.actionSpaces.find((s) => s.id === 'hollow-4')
     if (hollow4) {
       hollow4.resources.clay = 4
@@ -40,10 +39,8 @@ describe('B143_ClayWarden session', () => {
   it('owner gains 1 clay when opponent uses hollow-4', () => {
     const session = setup(1)
     const s = session.getState().state
-    // Check if hollow-4 exists in the game
     const hollow4 = s.actionSpaces.find((sp) => sp.id === 'hollow-4')
     if (!hollow4) {
-      // hollow-4 only exists in 4-player games; skip test
       return
     }
 
@@ -52,7 +49,6 @@ describe('B143_ClayWarden session', () => {
     let resp = session.takeAction(1, 'hollow-4')
     expect(resp.ok).toBe(true)
 
-    // Walk through player switches for card effect
     while (resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'confirm-player-switch') {
       resp = confirmPlayerSwitch(session)
     }
@@ -74,8 +70,6 @@ describe('B143_ClayWarden session', () => {
     expect(resp.ok).toBe(true)
 
     const after = session.getState().state
-    // Owner collects the accumulated clay but should NOT get extra +1 from listener
-    // (opponent-scope means owner's own usage doesn't trigger)
     expect(after.players[0]!.resources.clay).toBe(clayBefore + accumulatedClay)
   })
 
@@ -119,7 +113,6 @@ describe('B143_ClayWarden session', () => {
     }
 
     const after = session.getState().state
-    // 3P gain: 1 base + 1 extra = 2 clay
     expect(after.players[0]!.resources.clay).toBe(2)
   })
 })

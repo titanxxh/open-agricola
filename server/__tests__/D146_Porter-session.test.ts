@@ -84,7 +84,6 @@ describe('D146_Porter session', () => {
     resp = resolveTriggerIfPresent(session, resp, CARD_ID)
 
     const after = session.getState().state
-    // +4 clay from space, +1 clay + 1 food from Porter
     expect(after.players[0]!.resources.clay).toBe(clayBefore + 4 + 1)
     expect(after.players[0]!.resources.food).toBe(foodBefore + 1)
   })
@@ -109,7 +108,6 @@ describe('D146_Porter session', () => {
     resp = resolveTriggerIfPresent(session, resp, CARD_ID)
 
     const after = session.getState().state
-    // +4 wood from space, +1 wood + 1 food from Porter
     expect(after.players[0]!.resources.wood).toBe(woodBefore + 4 + 1)
     expect(after.players[0]!.resources.food).toBe(foodBefore + 1)
   })
@@ -133,7 +131,6 @@ describe('D146_Porter session', () => {
     }
 
     const after = session.getState().state
-    // +3 clay from space, no porter bonus
     expect(after.players[0]!.resources.clay).toBe(clayBefore + 3)
     expect(after.players[0]!.resources.food).toBe(foodBefore)
   })
@@ -151,7 +148,6 @@ describe('D146_Porter session', () => {
     let resp = session.takeAction(0, 'sheep-market')
     expect(resp.ok).toBe(true)
 
-    // Handle animalReorg for sheep
     if (resp.interaction.stateId === 'wait' && resp.interaction.stateId === 'wait' ? resp.interaction.promptKey : undefined === 'ui.interactionAnimalReorg') {
       resp = session.resolveChoice(0, 'confirm', [
         { id: 'house:1-0', zoneType: 'house', animalType: 'sheep', animalCount: 4 },
@@ -163,7 +159,6 @@ describe('D146_Porter session', () => {
     }
 
     const after = session.getState().state
-    // No porter bonus — sheep is not a building resource
     expect(after.players[0]!.resources.food).toBe(foodBefore)
   })
 

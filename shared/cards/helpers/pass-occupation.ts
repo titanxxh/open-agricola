@@ -4,10 +4,6 @@ export type PassResult =
   | { target: 'next'; cardId: string; fromPlayerId: string; targetPlayerId: string }
   | { target: 'discard'; cardId?: string; fromPlayerId: string }
 
-/**
- * Remove `cardId` from `player.occupationHand` and hand it to the next seat.
- * Solo (1 player) or when the card isn't in hand: discard (no target).
- */
 export const passOccupationToNextPlayer = (
   state: GameState,
   player: PlayerState,

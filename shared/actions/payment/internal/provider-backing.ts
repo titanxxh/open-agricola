@@ -15,8 +15,6 @@ const backingStock = (state: GameState, source: CardProvidedPaymentResourceConsu
   return findPlayerById(state, source.playerId)?.cardStates?.[source.cardId]?.counters
 }
 
-// Two provider keys can spend the same resource pool. Group by the actual stock
-// in this state so that enumeration and settlement check their combined demand.
 const providerDebits = (
   state: GameState | undefined,
   solution: PaymentSolution,

@@ -13,13 +13,6 @@ import {
 import { resetComputeReplaceGuards } from '../../../engine/replace-guard'
 import { computeAllowedPlacementSpaces, type AllowedPlacement } from '../../helpers/placement-availability'
 
-/**
- * Move a farmer from a source action space to another selectable action space and execute it.
- * Used by D051_Archway (move from Archway) and E010_StrawHat (move from Farmland).
- *
- * - execute(): lists selectable spaces (excluding params.excludeSpaceId) → returns choice
- * - resolveChoice(): marks target space as takenBy, executes the space's action
- */
 const isSelectableSpace = (
   space: ActionSpace,
   excludeId: string | undefined,

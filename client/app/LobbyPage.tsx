@@ -66,7 +66,7 @@ export function LobbyPage({ classicEditionEnabled = CLASSIC_EDITION_ENABLED }: {
       const resp = await apiFetch('/api/rooms')
       const data = await resp.json()
       if (data.ok) setRooms(data.rooms)
-    } catch { /* silently fail */ }
+    } catch {}
   }, [apiFetch])
 
   const fetchMyRooms = useCallback(async () => {
@@ -77,7 +77,7 @@ export function LobbyPage({ classicEditionEnabled = CLASSIC_EDITION_ENABLED }: {
       if (data.ok) setMyRooms(data.rooms)
       const ended = await (await apiFetch('/api/lobby/ended-games')).json()
       if (ended.ok) setEndedGames(ended.games)
-    } catch { /* silently fail */ }
+    } catch {}
   }, [apiFetch, user])
 
   useEffect(() => {
@@ -89,8 +89,6 @@ export function LobbyPage({ classicEditionEnabled = CLASSIC_EDITION_ENABLED }: {
 
   const handleCreateGame = () => {
     if (classicBlocked) return
-    // Hotseat is an ordinary authoritative room — it just belongs to one device,
-    // so it takes the same transport and only adds the hotseat flag.
     const params: Record<string, string> = {
       transport: 'ws',
       maxPlayers: String(selectedMaxPlayers),
@@ -160,7 +158,7 @@ export function LobbyPage({ classicEditionEnabled = CLASSIC_EDITION_ENABLED }: {
       })
       fetchRooms()
       fetchMyRooms()
-    } catch { /* ignore */ }
+    } catch {}
   }
 
   const openEncyclopedia = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -172,7 +170,7 @@ export function LobbyPage({ classicEditionEnabled = CLASSIC_EDITION_ENABLED }: {
   const handleCopyInviteLink = () => {
     try {
       navigator.clipboard?.writeText(window.location.href)
-    } catch { /* ignore */ }
+    } catch {}
   }
 
   return (

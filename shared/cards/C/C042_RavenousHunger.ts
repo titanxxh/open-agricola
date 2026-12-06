@@ -10,7 +10,6 @@ import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C042_RavenousHunger'
 const accumulationSpaceIds = (context: CardListenerContext) =>
-  // With no family member left the extra person is a Guest, whose own targets the placement checks.
   computeAllowedPlacementSpaces(context.state, context.player, {
     actionHooks: context.actionHooks, sourceCard: CARD_ID, ignoreWorkerAvailability: workersAvailable(context.state, context.player) === 0,
   })

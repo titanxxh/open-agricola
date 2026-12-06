@@ -6,23 +6,7 @@ import { writeCardInfobox } from '../helpers/card-state'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'E123_ResourceHoarder'
-/**
- * E123 Resource Hoarder (Occupation, E, 123)
- * On purchase: pile resources on card from bottom to top:
- * stone, clay, stone, reed, wood, clay.
- *
- * Player can use the top item(s) when building a room, playing/building
- * an improvement, or renovating. Using top items reduces the cost.
- *
- * Rule: onBuy places the stack, then computeCosts listeners offer "use top k"
- * as bonus choices, and afterPay removes the used items.
- *
- * Simplified: on buy, store the stack in card state. Provide a computeCosts
- * listener that offers a discount equal to the top N resources from the stack.
- * After paying, remove the used resources from the stack.
- */
 
-// Stack from bottom to top: stone, clay, stone, reed, wood, clay
 const INITIAL_STACK = ['stone', 'clay', 'stone', 'reed', 'wood', 'clay'] as const
 
 const getStack = (player: { cardStates?: Record<string, { stack?: string[] }> }): string[] =>
@@ -34,14 +18,6 @@ const updateInfobox = (player: Parameters<typeof writeCardInfobox>[0]) => {
   writeCardInfobox(player, CARD_ID, `Stack: ${stack.join(', ')} (top→)`)
 }
 
-/**
- * computeCosts listener: for construct, improvement-any, minor-improvement, and renovate,
- * offer use-top-k discounts (k=0..N) as a single Bonus with N+1 BonusChoice entries.
- *
- * The reference full alignment (Sprint 7b1 Task 2.9): k=0 means "skip" (zero discount),
- * k=N means "use the entire stack". The afterPay listener pops the chosen
- * count from the top of the stack via `bonusChoiceIndex[CARD_ID]`.
- */
 const computeCostsListener: CardListenerRegistration = {
   id: 'E123-resource-hoarder-compute-costs',
   cardIds: [CARD_ID],
@@ -55,7 +31,6 @@ const computeCostsListener: CardListenerRegistration = {
     const choices = []
     for (let k = 0; k <= N; k++) {
       const discount: Partial<Record<string, number>> = {}
-      // top k items: indices stack.length-1 .. stack.length-k
       for (let i = 0; i < k; i++) {
         const res = stack[stack.length - 1 - i]!
         discount[res] = (discount[res] ?? 0) + 1
@@ -72,11 +47,6 @@ const computeCostsListener: CardListenerRegistration = {
   },
 }
 
-/**
- * After paying for construct/improvement/renovate: remove top resources only
- * from the canonical pay leaf event. The selected `bonusChoiceIndex` is the
- * number of top items the player chose to use.
- */
 const afterPayListener: CardListenerRegistration = {
   id: 'E123-resource-hoarder-after-pay',
   cardIds: [CARD_ID],
@@ -126,7 +96,6 @@ const cardImpl = {
   onBuy: (_state, player) => {
     if (!player.cardStates) player.cardStates = {}
     if (!player.cardStates[CARD_ID]) player.cardStates[CARD_ID] = {}
-    // Store stack bottom-to-top
     player.cardStates[CARD_ID]!.stack = [...INITIAL_STACK]
     updateInfobox(player)
   },

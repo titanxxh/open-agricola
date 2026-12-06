@@ -8,7 +8,6 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   onAfterReap: (_state, player) => {
-    // Only trigger if at least 1 vegetable was harvested
     const vegHarvested = _state.harvestReapSummary?.[player.id]?.vegetableFields ?? 0
     if (vegHarvested <= 0) return
     if (player.resources.vegetable < 3) return

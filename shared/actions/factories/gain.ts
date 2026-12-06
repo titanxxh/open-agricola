@@ -26,9 +26,7 @@ export const createGainAction = (config: GainActionConfig): ActionDefinition => 
     gainPerRound: {},
     players: config.players,
     canBeExecutedByPlayer: deriveCanBeExecutedByFlow(),
-    // A granted named action may run inside a different space; do not infer its gain from that space.
     execute: ({ sourceCard }) => ({ type: 'flow', flow: gainFlow(sourceCard) }),
-    // Full-space expansion keeps the configured-base shape used by replacement listeners.
     flow: { type: 'seq', children: [{ type: 'leaf', actionId: 'gain' }] },
   }
 }

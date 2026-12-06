@@ -72,7 +72,6 @@ function setup(configure?: (state: GameState) => void) {
     player.resources.food = 20
     player.resources.clay = 0
     player.fields = [0, 1, 2].flatMap(row => [3, 4].map(col => ({ row, col, stacks: [] })))
-    // A040 was legally played before these actions; each listed space still owns its clay.
     player.farmyardSpaceStates = clayTokens(originalClayKeys)
     state.actionSpaces.find(space => space.id === 'forest')!.resources.wood = 3
     configure?.(state)
@@ -113,8 +112,6 @@ const stableFacts = (input: unknown) => JSON.parse(JSON.stringify(input,
   (key, value: unknown) => key === 'occurrenceId' || key === 'paymentId' ? undefined : value))
 const eventFacts = (state: GameState) => stableFacts(state.events)
 
-// Generic commit-time geometry, with A040 as the first consumer. These real
-// two-player sessions cover payments, nested actions, persisted waits and undo.
 describe('A040 host action geometry', () => {
   it.each([
     { outer: 2, cardFirst: false, restoreAt: 'outer' },

@@ -10,13 +10,6 @@ const RESOURCE_MARKET_SPACES = new Set([
   'resource-market-4',
 ])
 
-/**
- * B156 Storehouse Keeper — Each time you use the Resource Market action space,
- * you also get your choice of 1 CLAY or 1 GRAIN.
- *
- * Rule: isActionCardEvent('ResourceMarket') →
- * returns a NODE_XOR of gainNode([CLAY => 1]) / gainNode([GRAIN => 1]).
- */
 const listener: CardListenerRegistration = {
   id: 'B156-storehouse-keeper-before-place-farmer',
   cardIds: [CARD_ID],

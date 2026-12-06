@@ -73,7 +73,6 @@ export function currentAbilityTesting(draft: WorkshopDraftContract): WorkshopAbi
   return projectAbilityTesting(record(ability.adopted).testing, draft.effectCode ?? '')
 }
 
-/** Preserve authored rules that the metadata editor's numeric cost parser cannot express. */
 export function projectAbilityRequirements(cardJson: Record<string, unknown>): { cost?: string; prerequisite?: string } {
   const draft = record(cardJson._draft)
   return {
@@ -82,7 +81,6 @@ export function projectAbilityRequirements(cardJson: Record<string, unknown>): {
   }
 }
 
-/** Art and generation bookkeeping do not change the ability input. */
 export function abilityDraftFingerprint(draft: WorkshopDraftContract): string {
   const cardJson = { ...draft.cardJson }
   delete cardJson._draft
@@ -101,7 +99,7 @@ export function projectGenerationProvenance(value: unknown): GenerationProvenanc
   try {
     const url = new URL(text(raw.endpoint))
     if (url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash) endpoint = url.href
-  } catch { /* Incomplete legacy provenance has no endpoint. */ }
+  } catch {}
   const usage = record(raw.usage)
   const referenceCommit = /^[a-f0-9]{40}$/.test(text(raw.referenceCommit)) ? text(raw.referenceCommit) : undefined
   return {
@@ -175,7 +173,6 @@ export function projectGenerationResult(value: unknown): GenerationResult | unde
   const kind = kinds.find(kind => kind === raw.kind)
   if (!kind || !text(raw.attemptId)) return undefined
   const provenance = projectGenerationProvenance(raw.provenance)
-  // A revised needs-* verdict keeps the artifacts written before it.
   const failedCandidate = kind === 'failed-source' || kind === 'needs-info' || kind === 'needs-platform' ? projectAbilityCandidate(raw.failedCandidate) : undefined
   const feasibility = projectGenerationFeasibility(raw.feasibility)
   return {
@@ -205,7 +202,6 @@ function projectAdoptedAbility(value: unknown): Record<string, unknown> | undefi
   }
 }
 
-/** An explicit projection, never a spread of provider or session objects. */
 export function projectWorkshopGeneration(value: unknown): Record<string, unknown> {
   const raw = record(value)
   const result: Record<string, unknown> = {}

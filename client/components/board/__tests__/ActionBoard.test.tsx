@@ -658,17 +658,14 @@ describe('ActionBoard', () => {
   })
 
   it('does not render C022_BasketChair as an action-board space even when it is in minorPlayed', () => {
-    // C22 is a MinorImprovement, NOT a PlayerActionCard (no registerPlayerActionSpace).
-    // It must never appear in baseActions / ActionBoard tiles.
     const playerA = createPlayer('p1', 'PlayerA', 'red')
     const playerB = createPlayer('p2', 'PlayerB', 'blue')
-    // Simulate C22 already played — it should be in minorPlayed but NOT in actionSpaces.
     playerA.minorPlayed = ['C022_BasketChair']
 
     const html = renderToStaticMarkup(
       <ActionBoard
         locale="en"
-        baseActions={[]}   // actionSpaces does NOT contain C022_BasketChair
+        baseActions={[]}
         roundSlots={[]}
         currentPlayer={playerA}
         players={[playerA, playerB]}
@@ -680,7 +677,6 @@ describe('ActionBoard', () => {
       />,
     )
 
-    // The PlayerCard inner div carries data-id={cardId}; absence confirms C22 is not rendered.
     expect(html).not.toContain('data-id="C022_BasketChair"')
   })
 
@@ -1404,7 +1400,6 @@ describe('ActionBoard', () => {
     const holder = (actionId: string) =>
       container.querySelector(`[data-action-id="${actionId}"]`)!.closest('.action-card-holder')!.querySelector('.farmer-holder')!
 
-    // The Guest is the portrait token in Anna's blue; it is not drawn as a meeple.
     const guest = holder('forest').querySelector('.action-guest')
     expect(guest).toHaveClass('action-farmer-blue')
     expect(guest).not.toHaveClass('action-farmer')
@@ -1412,7 +1407,6 @@ describe('ActionBoard', () => {
     expect(holder('forest').querySelector('.action-farmer')).toBeNull()
     expect(guest?.closest('.action-farmer-stack')).toHaveAttribute('title', "Anna's Guest (Guest)")
 
-    // Next to a family member each keeps its own shape and its own owner's colour.
     const tokens = [...holder('clay-pit').querySelectorAll('.action-farmer-stack > *')]
     expect(tokens.map(token => token.className)).toEqual(['action-farmer action-farmer-blue', 'action-guest action-farmer-red'])
     expect(tokens[1]?.closest('.action-farmer-stack')).toHaveAttribute('title', "Ben's Guest (Animal Farm)")

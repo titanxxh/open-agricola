@@ -9,8 +9,6 @@ import { orderReactionsManually } from './_helpers/trigger-select'
 import { testCardImpl } from './_helpers/test-card-impl'
 import { confirmNextPlayer, confirmPlayerSwitch } from './_helpers/pending-confirms'
 
-// #2039 PR2: the work-end, field-phase, before-Harvest and before-end-game windows
-// use the frozen-order reaction window of the start of the Harvest.
 const APPLE_TREE = 'CWM058_AppleTree'
 const WOOD_HARVESTER = 'A104_WoodHarvester'
 const BEER_TABLE = 'C029_BeerTable'
@@ -19,7 +17,6 @@ const LUNCHTIME_BEER = 'E058_LunchtimeBeer'
 const DRUDGERY_REEVE = 'A136_DrudgeryReeve'
 const PERMACULTURIST = 'CWM040_Permaculturist'
 const NO_TILL_FARMING = 'M111_NoTillFarming'
-// End-of-work sources whose conditions always hold; the printed ones need a Family Growth or two seed spaces.
 const WORK_END_FOOD = 'TEST_WorkEndFood'
 const WORK_END_CLAY = 'TEST_WorkEndClay'
 const WORK_END_REED = 'TEST_WorkEndReed'
@@ -65,7 +62,6 @@ const choose = (session: GameSession, response: SessionResponse, value: string) 
   expect(next.ok, next.error).toBe(true)
   return next
 }
-/** Settles feeding, animals, confirmations and the post-reap anytime window until `stop` holds. */
 const advanceUntil = (session: GameSession, response: SessionResponse, stop: (response: SessionResponse) => boolean) => {
   for (let step = 0; step < 40; step += 1) {
     if (stop(response)) return response
@@ -102,7 +98,6 @@ describe('end of the work phase', () => {
     expect(waiting(response)).toMatchObject({ playerIndex: first, spaceId: '__stage:onAllWorkersPlaced', request: { kind: 'select-trigger' } })
     expect(values(response)).toEqual([WORK_END_FOOD, WORK_END_CLAY, '__pass__'])
     response = choose(session, response, WORK_END_CLAY)
-    // The food source is the last mandatory one and runs without asking; then the window hands over.
     expect(response.state.players[first]!.resources).toMatchObject({ food: 11, clay: 1 })
     expect(waiting(response).request).toEqual({ kind: 'confirm-player-switch', fromPlayerIndex: first, toPlayerIndex: 1 - first })
     response = confirmPlayerSwitch(session)
@@ -213,7 +208,6 @@ describe('field phase', () => {
       state.actionSpaces.find(space => space.id === 'forest')!.resources.wood = 3
     })
     let response = session.performRoundEnd()
-    // Lunchtime Beer is the owner's only start-of-Harvest source: its own optional plan is the prompt.
     expect(waiting(response)).toMatchObject({ playerIndex: 0, sourceCard: LUNCHTIME_BEER })
     const accept = waiting(response).request.options!.find(option => option.value !== '__skip__')!
     response = choose(session, response, accept.value)
@@ -234,7 +228,6 @@ describe('field phase', () => {
   })
 
   it('does not offer a source whose condition fails', () => {
-    // With 1 wood in the forest, Wood Harvester has nothing to give; Apple Tree alone runs.
     const session = orchard(state => {
       orderReactionsManually(state)
       state.actionSpaces.find(space => space.id === 'forest')!.resources.wood = 1
@@ -259,7 +252,6 @@ describe('field phase', () => {
       expect(values(response)).toEqual([BEER_TABLE, HOME_BREWER, '__pass__'])
       expect(passDisabled(response)).toBe(false)
       response = choose(session, response, BEER_TABLE)
-      // The grain is gone, so Home Brewer is no longer offered and the window ends.
       expect(inWindow('onEndHarvestFieldPhase')(response)).toBe(false)
       expect(paid(response, BEER_TABLE)).toEqual([{ grain: 1 }])
       expect(gained(response, BEER_TABLE, 4)).toEqual([{ player: 'p1', resources: { food: 1 } }])
@@ -344,7 +336,6 @@ describe('before the end of the game', () => {
   it.each([0, 1])('offers an all-players card to every seat, start player first (start player = P%i)', first => {
     const session = endGame(first)
     let response = advanceUntil(session, session.performRoundEnd(), inWindow('onBeforeEndGame'))
-    // The owner's card is the sole source of each seat, so its own scoring choice opens.
     expect(waiting(response)).toMatchObject({ playerIndex: first, sourceCard: DRUDGERY_REEVE })
     expect(isSelector(response)).toBe(false)
     const keep = (current: SessionResponse) => waiting(current).request.options!.find(option => option.value.endsWith(':sets:1'))!

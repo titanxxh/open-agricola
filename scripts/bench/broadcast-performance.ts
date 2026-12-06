@@ -65,8 +65,6 @@ if (attributed) {
 
 let iteration = -1
 if (tracePath) {
-  // Only correctness runs replace nondeterministic transport/identity values.
-  // Retain every identifier and reference; do not delete pagination identity.
   Date.now = () => 1_800_000_000_000
   let uuid = 0
   Object.defineProperty(globalThis.crypto, 'randomUUID', { configurable: true, value: () =>

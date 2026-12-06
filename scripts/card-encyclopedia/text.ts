@@ -19,7 +19,6 @@ const joinWith = (parts: readonly EncyclopediaText[], separator: EncyclopediaTex
 
 const joinLines = (lines: readonly EncyclopediaText[]): EncyclopediaText => joinWith(lines, NEWLINE)
 
-/** Same language-pack face fields the card face renders through `cardText`. */
 export const cardTexts = (
   card: Pick<CardDefinition, 'id' | 'name' | 'desc' | 'rules' | 'prerequisite'>,
   sourceFallback = false,

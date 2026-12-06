@@ -1,8 +1,3 @@
-/**
- * Replay Removal ledger records and their validation. Pure data only: backup
- * export and ledger commands read these without loading the game server
- * (#2024).
- */
 export type ReplayRemovalReason = 'removed' | 'moderation' | 'legal'
 
 export type ReplayRemovalLedgerEntry = {

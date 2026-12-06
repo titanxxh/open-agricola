@@ -4,7 +4,6 @@ import { findActionSpaceByWorker, removeWorkerRef } from '../../domain/space'
 import { holdWorkerOnCard } from './card-held-workers'
 
 type RecallOptions = {
-  /** Park the recalled worker on this card instead of returning it home. */
   targetCardHold?: string
   eventSink?: EventSink
 }
@@ -34,16 +33,6 @@ export const recallWorkerFromSpace = (
   return true
 }
 
-/**
- * Recall a specific worker (identified by workerId) back home — or onto a
- * holding card if `options.targetCardHold` is set. Returns `true` when the
- * worker was found and recalled, `false` otherwise.
- *
- * Card listeners typically resolve the workerId via
- * `getRoundPlacementDetails(player)` or by inspecting `space.takenBy`, then
- * pass it here. Because a single space may host more than one of the player's
- * workers, identifying by workerId is unambiguous.
- */
 export const recallWorkerById = (
   state: GameState,
   player: PlayerState,

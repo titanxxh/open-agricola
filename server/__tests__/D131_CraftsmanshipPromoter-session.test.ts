@@ -47,7 +47,6 @@ const setup = (
     owner.occupationPlayed.push(CARD_ID)
   }
   if (overrides.minorHand !== undefined) owner.minorHand = overrides.minorHand
-  // Default plenty of resources to make every bottom-row major affordable
   owner.resources = {
     ...owner.resources,
     food: 10,
@@ -72,11 +71,6 @@ const setup = (
 }
 
 const enterMinorChoice = (session: GameSession) => {
-  // meeting-place is a deterministic 2-step entry: set-first-player
-  // resolves silently, then wrapOptional offers
-  // ['action-improvement-1', '__skip__']. We always pick the
-  // action-improvement-1 entry to get into the minor-improvement
-  // choice list.
   let resp = session.takeAction(0, 'meeting-place')
   expect(resp.ok).toBe(true)
   expect(resp.interaction.stateId).toBe('wait')
@@ -215,13 +209,10 @@ describe('D131_CraftsmanshipPromoter session integration', () => {
     expect(potteryOption).toBeDefined()
     resp = session.resolveChoice(0, potteryOption!.value)
 
-    // Drill through any payment / sub-choices until Pottery moves into
-    // player.improvements (or we fall off a guard).
     let steps = 0
     while (resp.interaction.stateId === 'wait' && steps < 20) {
       steps++
       const opts = resp.interaction.request.options ?? []
-      // Pick the first non-skip / non-cancel option to keep advancing.
       const next =
         opts.find((o) => o.value !== '__skip__' && o.value !== 'cancel') ?? opts[0]
       if (!next) break
@@ -284,8 +275,6 @@ describe('D131_CraftsmanshipPromoter session integration', () => {
     const resp = enterMinorChoice(session)
     if (!resp.ok || resp.interaction.stateId !== 'wait') return
     const values = (resp.interaction.request.options ?? []).map((o) => o.value)
-    // All bottom-row majors require either clay or stone — none should
-    // remain when the player has zero of either resource.
     for (const v of values) {
       expect(v).not.toBe('Major_Pottery')
       expect(v).not.toBe('Major_Joinery')

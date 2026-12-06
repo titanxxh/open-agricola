@@ -24,7 +24,6 @@ describe('A077_Hod session', () => {
     owner.minorHand.push('A077_Hod')
     setWorkersAtHome(state, owner, 2)
     owner.resources.clay = 0
-    // Give pasture for boar placement
     owner.pastures = [{
       id: 'p1', size: 4,
       tiles: [{ row: 0, col: 0 }, { row: 0, col: 1 }, { row: 1, col: 0 }, { row: 1, col: 1 }],
@@ -39,7 +38,6 @@ describe('A077_Hod session', () => {
       stables: 1, animalType: null, animalCount: 0,
     }]
 
-    // Ensure pig-market has accumulated resources
     const pigMarket = state.actionSpaces.find((s) => s.id === 'pig-market')
     if (pigMarket) pigMarket.resources.boar = 1
 
@@ -68,14 +66,12 @@ describe('A077_Hod session', () => {
     let resp = session.takeAction(0, 'pig-market')
     expect(resp.ok).toBe(true)
 
-    // pig-market gives boar -> animalReorg
     if (resp.interaction.stateId === 'wait' && resp.interaction.stateId === 'wait' ? resp.interaction.promptKey : undefined === 'ui.interactionAnimalReorg') {
       resp = session.resolveChoice(0, 'confirm', [
         { id: 'p1', zoneType: 'pasture', animalType: 'boar', animalCount: 1 },
       ])
     }
 
-    // Walk through player switches
     while (resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'confirm-player-switch') {
       resp = confirmPlayerSwitch(session)
     }
@@ -93,14 +89,12 @@ describe('A077_Hod session', () => {
     let resp = session.takeAction(1, 'pig-market')
     expect(resp.ok).toBe(true)
 
-    // pig-market gives boar -> animalReorg for opponent
     if (resp.interaction.stateId === 'wait' && resp.interaction.stateId === 'wait' ? resp.interaction.promptKey : undefined === 'ui.interactionAnimalReorg') {
       resp = session.resolveChoice(1, 'confirm', [
         { id: 'p2', zoneType: 'pasture', animalType: 'boar', animalCount: 1 },
       ])
     }
 
-    // Walk through player switches for card effect
     while (resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'confirm-player-switch') {
       resp = confirmPlayerSwitch(session)
     }

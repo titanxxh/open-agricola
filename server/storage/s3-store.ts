@@ -10,7 +10,6 @@ export type StoredObject = { body: Buffer; contentType: string; etag: string }
 const status = (error: unknown): number | undefined =>
   (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode
 
-/** The same private-bucket protocol is used on a local host and managed S3. */
 export class S3ObjectStore {
   private readonly client: S3Client
   private readonly bucket: string
@@ -34,7 +33,6 @@ export class S3ObjectStore {
       endpoint: required('S3_ENDPOINT'), region: required('S3_REGION'),
       forcePathStyle: env.S3_FORCE_PATH_STYLE === 'true',
       credentials: { accessKeyId: required('S3_ACCESS_KEY_ID'), secretAccessKey: required('S3_SECRET_ACCESS_KEY') },
-      // Bound service calls so a dead endpoint cannot occupy a DB claim indefinitely.
       requestHandler: { requestTimeout: 30_000, connectionTimeout: 5_000 }, maxAttempts: 3,
     }), required('S3_BUCKET'), prefix, signal)
   }
@@ -76,7 +74,6 @@ export class S3ObjectStore {
     }
   }
 
-  /** CAS for the independent erasure ledger. null means create only. */
   async replace(key: string, body: Buffer, previousEtag: string | null): Promise<string> {
     return measure('s3_put', async () => {
       const result = await this.replaceBody(key, body, previousEtag)
@@ -110,13 +107,11 @@ export class S3ObjectStore {
     await this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: this.prefix + key }), { abortSignal: this.signal })
   }
 
-  /** Read-only first-install proof; an existing ledger is retained data too. */
   async assertEmpty(): Promise<void> {
     const page = await this.client.send(new ListObjectsV2Command({ Bucket: this.bucket, Prefix: this.prefix, MaxKeys: 1 }), { abortSignal: this.signal })
     if (page.KeyCount !== 0 || page.IsTruncated !== false || page.Contents?.length || page.NextContinuationToken) throw new Error('Bootstrap requires an empty object namespace')
   }
 
-  /** Intended for test teardown and explicit namespace migration tooling only. */
   async clearPrefix(): Promise<void> {
     if (!this.prefix.startsWith('test/') || this.prefix.length < 10) throw new Error('Only isolated test prefixes may be cleared')
     let continuationToken: string | undefined

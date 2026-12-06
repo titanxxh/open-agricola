@@ -2,9 +2,6 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { fullSha } from './verification-tasks.ts'
 
-// Admission of a stable candidate: the repository, protected main and the raw Git objects a candidate must be
-// reachable through before any evidence about it counts.
-
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 const object = (value: unknown): Record<string, unknown> => {
@@ -33,7 +30,6 @@ export function parseGitHubJsonLines(output: string): unknown[] {
   return output.split('\n').filter(line => line.trim()).map((line): unknown => JSON.parse(line))
 }
 
-/** Reads one GitHub API endpoint, or every page of `collection` (`[]` for a top-level array) as one list. */
 export function readGitHub(endpoint: string, collection?: string): unknown {
   const args = ['api', endpoint, '-H', 'Accept: application/vnd.github+json']
   if (collection) args.push('--paginate', '--jq', collection === '[]' ? '.[] | @json' : `.${collection}[] | @json`)

@@ -23,7 +23,6 @@ import type { SeasonId } from '../seasons/types'
 export type GameEventBase<T extends string> = {
   schemaVersion: 1
   id: string
-  /** Stable occurrence identity; unlike id/seq it is not reused after undo. */
   occurrenceId?: string
   seq: number
   round: number
@@ -38,7 +37,6 @@ export type GameEventBase<T extends string> = {
     phase?: string
     actionId?: string
     cardId?: string
-    /** Only on `card.infoboxChanged`. v0.13 event guards reject new top-level fields, so it stays here. */
     infoboxParts?: CardInfoboxPart[]
   }
 }
@@ -137,12 +135,10 @@ export type FarmCropRemovedEvent = GameEventBase<'farm.cropRemoved'> & {
 
 export type FarmyardTileUsage = { playerId: string; row: number; col: number }
 
-/** Existing farmyard spaces made used by a committed farm operation. */
 export type FarmSpacesUsedEvent = GameEventBase<'farm.spacesUsed'> & {
   newlyUsedTiles: FarmyardTileUsage[]
 }
 
-/** Existing farmyard tiles whose room or field a committed farm operation returned to the supply. */
 export type FarmTilesRemovedEvent = GameEventBase<'farm.tilesRemoved'> & {
   removedTiles: Array<FarmyardTileUsage & { kind: 'room' | 'field' }>
 }
@@ -155,14 +151,12 @@ export type FarmTerrainChangedEvent = GameEventBase<'farm.terrainChanged'> & {
 }
 
 export type FarmFieldPlowedEvent = GameEventBase<'farm.fieldPlowed'> & {
-  /** Tiles made used by this mutation, captured before its trailing reactions. */
   newlyUsedTiles: FarmyardTileUsage[]
   fields: Array<{ playerId: string; row: number; col: number }>
   payment?: Pick<CardPayment, 'resources' | 'seasonalAdjustments'>
 }
 
 export type FarmRoomBuiltEvent = GameEventBase<'farm.roomBuilt'> & {
-  /** Tiles made used by this mutation, captured before its trailing reactions. */
   newlyUsedTiles: FarmyardTileUsage[]
   rooms: Array<{ playerId: string; row: number; col: number; type: PlayerState['houseType'] }>
 }
@@ -176,7 +170,6 @@ export type FarmRenovatedEvent = GameEventBase<'farm.renovated'> & {
 
 export type FarmStableBuiltEvent = GameEventBase<'farm.stableBuilt'> & {
   seasonalGrant?: SeasonalGrant
-  /** Tiles made used by this mutation, captured before its trailing reactions. */
   newlyUsedTiles: FarmyardTileUsage[]
   stables: Array<{
     playerId: string
@@ -188,11 +181,8 @@ export type FarmStableBuiltEvent = GameEventBase<'farm.stableBuilt'> & {
 }
 
 export type FarmFenceBuiltEvent = GameEventBase<'farm.fenceBuilt'> & {
-  /** Reserved identity of this operation's trailing pay child, if it emits a payment fact. */
   paymentId?: string
-  /** Tiles made used by this mutation, captured before its trailing reactions. */
   newlyUsedTiles: FarmyardTileUsage[]
-  /** Tiles changed from unenclosed to pasture by this mutation. */
   newlyEnclosedPastureTiles: FarmyardTileUsage[]
   fences: unknown[]
   newFenceEdges?: string[]
@@ -249,12 +239,10 @@ export type WorkerReturnedEvent = GameEventBase<'worker.returned'> & {
   workers: Array<{ playerId: string; workerId: string }>
   to: 'home' | 'reserve' | 'supply' | 'removed'
   trigger?: GameEventBase<'worker.returned'>['trigger'] & {
-    /** A single person recalled from an action space, before the ordinary return home. */
     recallFromSpaceId?: string
   }
 }
 
-/** A card handed `playerId` a Guest to dispatch in `targetRound`. */
 export type GuestGrantedEvent = GameEventBase<'guest.granted'> & {
   playerId: string
   guestId: string
@@ -262,7 +250,6 @@ export type GuestGrantedEvent = GameEventBase<'guest.granted'> & {
   targetRound: number
 }
 
-/** A Guest left without being dispatched: its owner declined it, or its round ended first. */
 export type GuestVoidedEvent = GameEventBase<'guest.voided'> & {
   playerId: string
   guestId: string
@@ -305,7 +292,6 @@ export type ActionDetailLoggedEvent = GameEventBase<'action.detailLogged'> & {
   playerId: string
   actionId: string
   detailParts: ActionDetailParts
-  /** Older event guards accept trigger extensions, but reject additional detailParts fields. */
   trigger?: GameEventBase<'action.detailLogged'>['trigger'] & {
     workerMoveToCard?: { workerId: string; fromSpaceId: string; cardId: string }
   }
@@ -329,7 +315,6 @@ export type StartPlayerChangedEvent = GameEventBase<'startPlayer.changed'> & {
 export type CardPlayedEvent = GameEventBase<'card.played'> & {
   cardId: string
   cardType: 'minor' | 'major' | 'occupation'
-  /** Exact host payment, including free plays; reference is independent of display seq. */
   payment?: CardPayment
 }
 
@@ -344,7 +329,6 @@ export type CardTriggeredEvent = GameEventBase<'card.triggered'> & {
 export type CardStateChangedEvent = GameEventBase<'card.stateChanged'> & {
   cardId: string
   key: string
-  /** Retained only when reading historical full Frames. New audit events carry metadata. */
   value?: unknown
   targetPlayerId: string
 }
@@ -431,7 +415,6 @@ export type RoundStartedEvent = GameEventBase<'round.started'> & {
 
 export type WorkStartedEvent = GameEventBase<'work.started'>
 
-/** Snake Opening: the round-1 Round Work Order has flipped for the rest of the work phase. */
 export type SnakeOpeningReversedEvent = GameEventBase<'snakeOpening.reversed'>
 
 export type ReturnHomeStartedEvent = GameEventBase<'returnHome.started'>

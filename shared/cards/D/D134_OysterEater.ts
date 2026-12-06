@@ -9,25 +9,6 @@ import type { CardEffect } from '../card-effects'
 
 const CARD_ID = 'D134_OysterEater'
 const skipOperation = { kind: 'skip-next-turns', countFact: 'skipNextPlacement' } satisfies RuleActivatedOperation
-/**
- * D134 Oyster Eater (Occupation, D, 134)
- * Each time the Fishing accumulation space is used (by any player), the card owner
- * gets 1 bonus SCORE and must skip placing their next person that round.
- *
- * Rule: onPlayerAfterPlaceFarmer / onOpponentAfterPlaceFarmer on actionCardType Fishing.
- *  - gainNode(SCORE => 1) to owner
- *  - SPECIAL_EFFECT skipNextPlacement (Globals::setSkipNext)
- *
- * Implementation notes:
- * - The bonus VP is credited via the `bonus-vp` leaf flow (accumulates in
- *   player.cardStates[CARD_ID].counters.bonusVp and is picked up at scoring).
- * - The "must skip next placement" side effect is stored in
- *   `cardStates.D134.extraData.skipNextPlacement` (count remaining). The
- *   `onBeforePlayerTurn` hook reads this flag at the start of each labor
- *   turn for the owner, decrements it by 1, and returns `{ skipTurn: true }`
- *   so the engine advances to the next eligible player. Mirrors the reference
- *   `Globals::setSkipNext` consumed in `stLabor()`.
- */
 const listener: CardListenerRegistration = {
   id: 'D134-oyster-eater-after-fishing',
   cardIds: [CARD_ID],

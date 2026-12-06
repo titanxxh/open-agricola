@@ -19,7 +19,7 @@ const setup = (options?: {
   const state = session.getState().state
   state.players = state.players.slice(0, 2)
   state.currentPlayerIndex = 0
-  state.round = 5 // Ensure cultivation is available
+  state.round = 5
 
   const player = state.players[0]!
   setWorkersAtHome(state, player, 2)
@@ -29,7 +29,6 @@ const setup = (options?: {
     vegetable: 2,
     food: 1,
   }
-  // Give fields so actions are doable
   player.fields = [
     { row: 0, col: 2, stacks: [] },
   ]
@@ -47,16 +46,13 @@ describe('C112_Thresher session', () => {
     const session = setup({ withCard: true, grain: 3 })
     const resp = session.takeAction(0, 'grain-utilization')
     expect(resp.ok).toBe(true)
-    // The before-hook should offer a pay-gain choice (optional)
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
-    // Should have skip option and exchange option
     const hasSkip = resp.interaction.request.options?.some((o) => o.value === '__skip__')
     expect(hasSkip).toBe(true)
   })
 
   it('exchange works: pay 1 food, gain 1 grain', () => {
-    // Rule: `buy 1 grain for 1 food` — pay food, gain grain.
     const session = setup({ withCard: true, grain: 3 })
     const initialState = session.getState().state
     const initialGrain = initialState.players[0]!.resources.grain
@@ -67,12 +63,10 @@ describe('C112_Thresher session', () => {
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
 
-    // Accept the exchange (not skip)
     const exchangeOption = resp.interaction.request.options?.find((o) => o.value !== '__skip__')
     if (!exchangeOption) return
     resp = session.resolveChoice(0, exchangeOption.value)
     expect(resp.ok).toBe(true)
-    // After exchange: -1 food, +1 grain
     expect(resp.state.players[0]!.resources.food).toBe(initialFood - 1)
     expect(resp.state.players[0]!.resources.grain).toBe(initialGrain + 1)
   })
@@ -84,15 +78,8 @@ describe('C112_Thresher session', () => {
     session.loadState(state)
     const resp = session.takeAction(0, 'grain-utilization')
     expect(resp.ok).toBe(true)
-    // Without food, the before-hook should not trigger; falls through to
-    // the standard grain-utilization OR(sow, bake-bread) flow, which itself
-    // becomes a choice (or confirmNextPlayer if both inner actions are
-    // undoable). We assert the before-hook's skip option isn't present.
     if (resp.interaction.stateId === 'wait') {
       const hasSkip = resp.interaction.request.options?.some((o) => o.value === '__skip__')
-      // No before-hook skip token specifically — but any skip would be a
-      // false positive only if it carried Thresher labelling. We tolerate
-      // any non-Thresher choice here.
       expect(hasSkip || resp.interaction.request.options?.length > 0).toBe(true)
     }
   })
@@ -101,7 +88,6 @@ describe('C112_Thresher session', () => {
     const session = setup({ withCard: false, grain: 3 })
     const resp = session.takeAction(0, 'grain-utilization')
     expect(resp.ok).toBe(true)
-    // Without the card, no exchange offered before normal flow
     expect(resp.interaction.stateId).toBe('wait')
   })
 
@@ -109,7 +95,6 @@ describe('C112_Thresher session', () => {
     const session = setup({ withCard: true, grain: 2 })
     const resp = session.takeAction(0, 'farmland')
     expect(resp.ok).toBe(true)
-    // The before-hook should fire for farmland too
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
     const hasSkip = resp.interaction.request.options?.some((o) => o.value === '__skip__')
@@ -120,30 +105,17 @@ describe('C112_Thresher session', () => {
     const session = setup({ withCard: true, grain: 2 })
     const resp = session.takeAction(0, 'cultivation')
     expect(resp.ok).toBe(true)
-    // The before-hook should fire for cultivation too
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
     const hasSkip = resp.interaction.request.options?.some((o) => o.value === '__skip__')
     expect(hasSkip).toBe(true)
   })
 
-  // The reference C112_Thresher::onPlayerIsDoable mirrors: when sow/exchange would
-  // normally be undoable but the player has 1+ food (so they could buy 1
-  // grain via the before-hook), flip doable=true. Before this fix, a player
-  // sitting on grain-utilization with 0 grain + N food + an empty field
-  // could not start the action at all because canSow returned false.
-  // The reference C112_Thresher::onPlayerIsDoable raises sow / exchange doability when
-  // the player has 1 food (so they could buy 1 grain via the before-hook,
-  // then sow it). Without this listener, sow is undoable when the player has
-  // no grain and no veg, even though Thresher would let them buy grain first.
-  // Test: grain==0, vegetable==0, food==2, empty field — sow should be
-  // reachable (choice pending) because Thresher's isDoable hook flips it.
   it('grain-utilization is doable with 0 grain + 0 veg + 1+ food + empty field', () => {
     const session = setup({ withCard: true, grain: 0 })
     const state = session.getState().state
     state.players[0]!.resources.food = 2
     state.players[0]!.resources.vegetable = 0
-    // Make sure there is at least one empty field for sow target
     state.players[0]!.fields = [
       { row: 0, col: 2, stacks: [] } as never,
     ]
@@ -151,12 +123,8 @@ describe('C112_Thresher session', () => {
 
     const resp = session.takeAction(0, 'grain-utilization')
     expect(resp.ok).toBe(true)
-    // Must reach the before-hook (so player can buy grain), not skip past
-    // it because every inner action was "undoable".
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
-    // The first prompt should be Thresher's pay-1-food → 1-grain offer
-    // (its before-hook + an optional skip).
     const hasSkip = resp.interaction.request.options?.some((o) => o.value === '__skip__')
     expect(hasSkip).toBe(true)
   })

@@ -26,12 +26,10 @@ const logPlayerId = (
 }
 
 type NameFields = {
-  /** Replaces one name; `playerId` is its identity when the Frame records one. */
   name: (name: string | undefined, playerId: string | undefined) => string | undefined
   logEntry: (entry: LogEntry, project: () => LogEntry) => LogEntry
 }
 
-/** Projects each entry once; `entries` holds what is already done. */
 const remember = (entries: WeakMap<LogEntry, LogEntry>): NameFields['logEntry'] => (entry, project) => {
   let projected = entries.get(entry)
   if (!projected) {
@@ -41,7 +39,6 @@ const remember = (entries: WeakMap<LogEntry, LogEntry>): NameFields['logEntry'] 
   return projected
 }
 
-/** Visits every place where a Frame holds a player name. Unchanged parts are shared with the input. */
 const projectNames = (frame: ReplayGameState, fields: NameFields): ReplayGameState => {
   const zones = (values: ReplayGameState['players'][number]['playedCardAnimalZones']) =>
     values.map((zone) => {
@@ -83,11 +80,6 @@ const projectNames = (frame: ReplayGameState, fields: NameFields): ReplayGameSta
   }
 }
 
-/**
- * Replaces names with seat placeholders. A name without an identity becomes the
- * group of all seats that use it. Projected log entries are remembered, so
- * consecutive Frames keep sharing them.
- */
 export const createReplayNameRemover = (): ((frame: ReplayGameState) => ReplayGameState) => {
   let identity = ''
   let entries = new WeakMap<LogEntry, LogEntry>()
@@ -116,10 +108,6 @@ export const createReplayNameRemover = (): ((frame: ReplayGameState) => ReplayGa
   }
 }
 
-/**
- * Puts the manifest's names back. Seats sharing one name at recording time
- * resolve like the v1 Replay: their common current name, otherwise a neutral one.
- */
 export const createReplayNameResolver = (
   participants: readonly ReplayParticipant[],
 ): ((frame: ReplayGameState) => ReplayGameState) => {

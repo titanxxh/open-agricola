@@ -112,7 +112,6 @@ describe('C143_StoneBuyer session', () => {
     const session = setup()
     const state = session.getState().state
     const player = state.players[0]!
-    // Simulate onBuy having executed (which flags the card)
     setCardFlag(player, 'C143_StoneBuyer', true)
     session.loadState(state)
 
@@ -125,7 +124,6 @@ describe('C143_StoneBuyer session', () => {
     const session = setup()
     const state = session.getState().state
     const player = state.players[0]!
-    // Ensure card is not flagged (simulating flag was reset at start of turn)
     setCardFlag(player, 'C143_StoneBuyer', false)
     player.resources.food = 5
     player.resources.stone = 0
@@ -137,8 +135,8 @@ describe('C143_StoneBuyer session', () => {
     expect(resp2.ok).toBe(true)
 
     const updatedPlayer = resp2.state.players[0]!
-    expect(updatedPlayer.resources.food).toBe(3) // 5 - 2
-    expect(updatedPlayer.resources.stone).toBe(1) // 0 + 1
+    expect(updatedPlayer.resources.food).toBe(3)
+    expect(updatedPlayer.resources.stone).toBe(1)
     expect(isCardFlagged(updatedPlayer, 'C143_StoneBuyer')).toBe(true)
   })
 
@@ -147,7 +145,7 @@ describe('C143_StoneBuyer session', () => {
     const state = session.getState().state
     const player = state.players[0]!
     setCardFlag(player, 'C143_StoneBuyer', false)
-    player.resources.food = 1 // Not enough (need 2)
+    player.resources.food = 1
     session.loadState(state)
 
     const resp = enterActiveInteraction(session)

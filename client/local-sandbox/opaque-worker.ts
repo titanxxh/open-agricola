@@ -1,24 +1,12 @@
-/**
- * Runs the local-sandbox engine Worker inside an opaque-origin sandboxed
- * iframe. The frame's CSP blocks network access, and the Worker cannot reach
- * the page's cookies, storage or DOM. This is the security boundary for
- * Workshop code (ADR 0052). Persistence stays on the page side, which
- * receives snapshots through `LocalGameTransport`.
- */
 import type { LocalSandboxRequest, LocalSandboxResponse } from './protocol.ts'
 import type { WorkerLike } from './local-transport.ts'
 import { randomUuid } from '../utils/uuid.ts'
 
-// The Vite plugin emits a self-contained classic Worker, including in dev.
 const workerUrl = new URL('./worker.ts', import.meta.url).href
-// The engine bundle is several MB, so its download gets its own deadline; the
-// transport's startup deadline only starts once the bundle is in hand.
 const FETCH_TIMEOUT_MS = 120_000
 let bundle: Promise<string> | undefined
 import.meta.hot?.on('local-sandbox-engine:invalidate', () => { bundle = undefined })
 
-// Built bundles carry a content hash, so normal HTTP caching is safe; the dev
-// route answers with `Cache-Control: no-store` itself.
 function loadBundle(): Promise<string> {
   bundle ??= fetch(workerUrl, { credentials: 'omit', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })
     .then(async response => {
@@ -33,7 +21,6 @@ function loadBundle(): Promise<string> {
   return bundle
 }
 
-/** Warms the HTTP cache with the engine bundle before a sandbox page needs it. */
 let prefetched = false
 export function prefetchLocalSandboxEngine(): void {
   if (import.meta.env.DEV || prefetched) return
@@ -75,7 +62,6 @@ const frameDocument = (channel: string, nonce: string) => `<!doctype html><html>
   send({ kind: 'frame-ready' });
 </script></body></html>`
 
-/** A `WorkerLike` whose Worker lives in a fresh opaque iframe. */
 export function createOpaqueEngineWorker(): WorkerLike {
   const channel = randomUuid()
   const nonce = randomUuid().replaceAll('-', '')
@@ -93,8 +79,6 @@ export function createOpaqueEngineWorker(): WorkerLike {
       frame.contentWindow?.postMessage({ channel, kind: 'start', workerSource }, '*')
     }
   }
-  // Download the bundle alongside the frame load; download failures reach the
-  // transport through onerror.
   const source = loadBundle()
   const loaded = source.then(() => undefined)
   loaded.catch(() => undefined)

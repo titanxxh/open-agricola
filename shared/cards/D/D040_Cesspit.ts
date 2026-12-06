@@ -8,9 +8,6 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   onBuy: (state, player) => {
-    // Alternate placing 1 clay and 1 boar on remaining round spaces starting with clay
-    // clay on rounds +1, +3, +5, +7, +9, +11, +13 (relative offsets from current round)
-    // boar on rounds +2, +4, +6, +8, +10, +12
     const clayOffsets = [1, 3, 5, 7, 9, 11, 13]
     const boarOffsets = [2, 4, 6, 8, 10, 12]
 

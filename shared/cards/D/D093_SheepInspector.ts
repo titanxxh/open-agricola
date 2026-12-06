@@ -9,35 +9,6 @@ import type { CardImpl } from '../registry'
 const CARD_ID = 'D093_SheepInspector'
 const MEETING_PLACE_PREFIX = 'meeting-place'
 
-/**
- * D93 Sheep Inspector (Occupation, D, 93):
- * - Once per work phase, after you place a person, you may pay 1 sheep + 2 food
- *   to return one of your OTHER placed persons home. The person on the space
- *   you just placed cannot be recalled, and persons on Meeting Place action
- *   spaces cannot be recalled either.
- *
- * Rule:
- * - isListeningTo: (PlaceFarmer + unflagged) OR (player startOfWork)
- * - onPlayerStartOfWork: unflag
- * - onPlayerAfterPlaceFarmer: build optional SEQ [flagCard, pay(1 sheep+2 food),
- *   actReturnFarmer(excludedFarmer = just-placed-farmer-id)]. The `returnFarmer`
- *   args enumerate the player's currently occupied action spaces, excluding
- *   Meeting Place and the excluded farmer's space.
- *
- * Implementation:
- * - registerCardListener on `place-farmer` phase `after` scope `player`.
- * - If already flagged, skip.
- * - If no candidate space remains (none placed except the current one, or only
- *   Meeting Place), skip.
- * - Return an optional SEQ containing:
- *     flag-card           ← set "used this work phase" flag (inside seq so
- *                           declining the optional branch leaves it unflagged)
- *     pay-resources       ← 1 sheep + 2 food
- *     recall-placed-worker ← dynamic choice over owner's placed spaces
- *                            (excludes just-placed + Meeting Place)
- * - Unflag via onWorkStart, after the before-work placements finish.
- */
-
 const isMeetingPlace = (spaceId: string) => spaceId.startsWith(MEETING_PLACE_PREFIX)
 
 const countCandidateSpaces = (

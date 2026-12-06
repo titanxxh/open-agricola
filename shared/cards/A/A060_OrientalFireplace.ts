@@ -2,14 +2,6 @@ import { defineMinorCard } from '../card-source'
 
 const CARD_ID = 'A060_OrientalFireplace'
 
-/**
- * A60 Oriental Fireplace — Anytime exchanges: VEGETABLE→4 FOOD, SHEEP→3 FOOD, CATTLE→5 FOOD.
- * Bake Bread action: GRAIN→2 FOOD.
- * Cookery + Baking improvement. Replaces Fireplace or Cooking Hearth.
- *
- * Rule: isCookery=true, isBakingImprovement=true, returnCards = Fireplace/CookingHearth variants.
- */
-
 export const A060_OrientalFireplace = defineMinorCard({
   meta: {
     id: CARD_ID,

@@ -6,10 +6,6 @@ import { loadCardTextPack } from '../services/language-pack'
 import { AppLoadFailure } from './AppLoadFailure'
 import { getGameLoadProgress } from './game-load-progress'
 
-/**
- * Screens that show cards render only once the Card Text Pack of the current locale is registered, so their
- * synchronous translations never fall back to card ids or English. Startup has already begun the download.
- */
 export function CardTextBoundary({ children }: { children: ReactNode }) {
   const { locale, t } = useLocale()
   const [failure, setFailure] = useState<string | null>(null)

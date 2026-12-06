@@ -25,7 +25,6 @@ const cardImpl = {
     computeBreedableAnimalCount: (_state, player, species, count) =>
       species === 'sheep' ? Math.max(0, count - giftSheep(player)) : undefined,
     consumeAnimalPayment: (state, player, species, amount) => {
-      // An ordinary payment uses other sheep first. Paying the last sheep ends the gift.
       if (species !== 'sheep' || !giftSheep(player) || amount < player.resources.sheep) return 0
       const supplied = sheepInSupply(player, state)
       incCounter(player, CARD_ID, 'held', -1)

@@ -213,7 +213,6 @@ const resolvePayment = (
     return { type: 'request', request: selection }
   }
   if (selection.type !== 'selected') {
-    // A submitted choice that matches no current payment keeps its menu.
     return { type: 'failed', reason: ctx.paymentChoice !== undefined || options.length > 0 ? 'invalid-choice' : 'cannot-afford' }
   }
   if (isComplexCost(effectiveCost)) {

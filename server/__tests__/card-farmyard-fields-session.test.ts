@@ -8,8 +8,6 @@ import type { GameSession, SessionResponse } from '../game/authoritative-session
 import { createWorkSession } from './_helpers/session-fixtures'
 import { autoAdvanceRoundEnd } from './_helpers/round-end'
 
-// B072 sown pastures are fields: cards that read fields see them, and their crops score.
-// M111 planted spaces are not fields (2018 text: "not considered fields but still unused").
 const LOVE = 'B072_LoveforAgriculture'
 const CART = 'CFL001_FarmCart'
 const TINSMITH = 'B115_TinsmithMaster'
@@ -47,7 +45,6 @@ const plant = (player: PlayerState, stacks: Stack[]) => {
 }
 const planted = (response: SessionResponse) =>
   response.state.players[0]!.cardStates[LOVE]?.extraData?.farmyardFields
-/** What the opponent's client receives to draw the pasture crops. */
 const publicCrops = (session: GameSession, response: SessionResponse) =>
   session.buildSyncPayload(response, ['p2']).state.players[0]!.cardStatePresentation[LOVE]?.farmyardCrops
 const noTillSpace = (row: number, col: number, kind: Stack['kind']) => ({
@@ -100,7 +97,6 @@ describe('B072 sown pastures as logical fields', () => {
       Object.assign(player.resources, { grain: 1, vegetable: 1 })
     })
     const options = sowOptions(session.takeAction(0, 'grain-utilization'))
-    // The unsown pasture is offered only as a Love for Agriculture sowing target for either crop.
     expect(options.find(option => option.tile.row === PASTURE.row && option.tile.col === PASTURE.col)?.allowedCrops)
       .toEqual(['grain', 'vegetable'])
     expect(options.some(option => option.tile.row === 1)).toBe(false)

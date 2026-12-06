@@ -20,8 +20,6 @@ const setup = (cardId: string, paid = false, configure?: NonNullable<Parameters<
   return session
 }
 
-// The bug is in payment/commit/activation ordering, so even resource-only cards
-// use the public Session path. Default fixtures are fresh two-player work games.
 describe('card activation through onBuy', () => {
   const immediate: Array<[string, Partial<Resource>]> = [
     ['B103_FieldMerchant', { wood: 1, reed: 1 }],

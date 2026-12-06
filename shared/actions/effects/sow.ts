@@ -23,26 +23,21 @@ import {
   planSowAmounts,
 } from '../helpers/sow-amount'
 
-/** Sow selections and optional bonus choices carried between the Sow prompts. */
 const SOW_PAYLOAD_KEY = 'sowPayload'
 type SowPayload = {
   crops: SowSelection[]
   chosen: Record<string, string[]>
-  /** Optional bonus source the current prompt asks about, with its targets. */
   pendingSource?: string
   selectableTiles?: FarmPositionSelectionTarget[]
-  /** The Sow's own values of the keys the bonus prompt borrows. */
   originalContext?: Record<string, unknown>
 }
 
-/** Session selection commits read these keys from the pending actionContext. */
 const BONUS_PROMPT_KEYS = ['selectionKind', 'selectableTiles', 'minSelections', 'maxSelections'] as const
 
 const pickBonusPromptKeys = (actionContext?: Record<string, unknown>) =>
   Object.fromEntries(BONUS_PROMPT_KEYS.flatMap((key) =>
     actionContext && Object.hasOwn(actionContext, key) ? [[key, actionContext[key]]] : []))
 
-/** The Sow's own actionContext, without what its bonus prompts wrote. */
 const sowActionContext = (actionContext: Record<string, unknown> | undefined, payload: SowPayload | undefined) => {
   if (!payload) return actionContext
   const own = { ...(actionContext ?? {}) }
@@ -50,7 +45,6 @@ const sowActionContext = (actionContext: Record<string, unknown> | undefined, pa
   return { ...own, ...(payload.originalContext ?? {}) }
 }
 
-/** Patch that removes the bonus prompt keys again once the Sow is placed. */
 const restoreSowActionContext = (payload: SowPayload | undefined) => payload
   ? {
       [SOW_PAYLOAD_KEY]: undefined,
@@ -65,8 +59,6 @@ export const canSow = (player: PlayerState) =>
   getEmptyFields(player).length > 0 &&
   getOrdinaryFieldCrops(player).some((crop) => player.resources[crop] > 0)
 
-/** An unconditional Sow keeps the usual field, crop and stack permissions.
- * Seed availability does not change whether the action itself is restricted. */
 export const isUnconditionalSow = (
   actionContext?: Record<string, unknown>,
   player?: PlayerState,
@@ -187,7 +179,6 @@ const sowTargets = (
       : extraCard && !farmyardKeys.has(key)
         ? { kind: 'extra', row: sel.row, col: sel.col, cardId: extraCard.cardId, isField: extraCard.isField }
         : { kind: 'farmyard', row: sel.row, col: sel.col }
-    // Card Field targets keep their card metadata so the board can render them as selectable.
     const selectionTile = cardSlot
       ? { row: sel.row, col: sel.col, sourceCard: cardSlot.cardId, groupKey: cardSlot.groupKey, cardFieldSlot: cardSlot.slot }
       : { row: sel.row, col: sel.col }
@@ -201,11 +192,6 @@ const readSowPayload = (actionContext?: Record<string, unknown>): SowPayload | u
   return payload as SowPayload
 }
 
-/**
- * One entry per target. An identical repeat on a farmyard field collapses, as
- * `validateSowSelection` always did. Resolve slot conflicts before
- * asking for bonuses, while the player can still change their crop selection.
- */
 const canonicalSowSelections = (
   crops: readonly SowSelection[],
   extraFields: ReadonlySet<string>,
@@ -223,7 +209,6 @@ const canonicalSowSelections = (
   return [...byKey.values()]
 }
 
-/** Ask for the next optional bonus or place the planned amounts. */
 const continueSow = (
   outerCtx: ActionMutationContext,
   submittedCrops: SowSelection[],
@@ -247,8 +232,6 @@ const continueSow = (
     actionContext: ctx.actionContext,
   })
   const next = optionalSowAmountSources(plans).find(({ cardId }) => !Object.hasOwn(chosen, cardId))
-  // Extra-space owners can share a finite supply. Check the complete batch
-  // before locking the seed selection to ask about optional yields.
   if (!next || (!previous && targets.some(target => extraSourceCards.has(target.key)))) {
     const amounts = new Map(plans.map(plan => [plan.key, finalSowAmount(plan, chosen)]))
     const prepared = prepareSow(ctx, crops, amounts)
@@ -266,11 +249,9 @@ const continueSow = (
       kind: 'selection',
       selection: buildFarmPositionSelectionInteraction(ctx.player, selectionContext),
       options: [{ value: 'confirm', labelKey: 'ui.interactionSelectionConfirm' }],
-      // The chosen seeds are committed but not yet paid; no anytime action may spend them.
       anytimeWindow: { allowed: false },
     },
     promptKey: 'ui.interactionSelection',
-    // The Sow keeps its own source card; the prompt only names the bonus card.
     promptParams: { minSelections: 0, maxSelections: next.keys.length, triggerCardId: next.cardId },
     extraData: {
       actionContextWrite: {
@@ -416,7 +397,6 @@ export const sowAction: ActionDefinition = {
       return { type: 'fail', errorKey: 'log.action', recoverable: true }
     }
     if (choice === 'confirm' && payload) {
-      // While a bonus prompt is open, only its positions are accepted.
       const pending = readSowPayload(ctx.actionContext)
       if (pending) return resolveSowBonus(ctx, pending, (payload as { positions?: unknown }).positions)
       const crops = (payload as { crops?: SowSelection[] }).crops

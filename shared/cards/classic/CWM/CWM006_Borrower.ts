@@ -13,7 +13,6 @@ const cardImpl = {
       actions: ['anytime'],
       phases: ['anytime'],
       handler: ({ state, player }) => {
-        // Returns consume feeding markers first, then markers issued by this card.
         const issued = state.events
           .filter(
             (e) =>

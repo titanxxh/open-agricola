@@ -62,7 +62,6 @@ it('upgrades legacy logins once while preserving the account, retained room and 
   await db.prepare('INSERT INTO prerelease_identity_grants(id,user_id,source_token,target_origin,created_at,expires_at,generation_id) VALUES(?,?,?,?,?,?,?)')
     .run('upgrade-grant', user.id, oldToken, target.targetOrigin, now, now + 60_000, generationId)
 
-  // Reconstruct the previous schema before running the public upgrade boundary.
   await db.exec('ALTER TABLE sessions DROP COLUMN auth_policy_version')
   await db.prepare('DELETE FROM postgres_schema_migrations WHERE version=?').run(46)
   await migratePostgres(db)

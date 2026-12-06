@@ -1,7 +1,5 @@
 import { globSync } from 'glob'
 
-// Leading `// @covers <prefix> ...` declarations shared by the routine planner and the test covers gate.
-
 export function coverPrefixes(text: string): string[] {
   const prefixes: string[] = []
   let inBlock = false
@@ -33,7 +31,6 @@ export function isBrowserSpec(file: string): boolean {
   return /^e2e-tests\/.+\.spec\.[cm]?[jt]sx?$/.test(file)
 }
 
-// Vitest files and the test helpers beside them. A declaration on a helper reaches the tests that import it.
 export function isVitestSource(file: string): boolean {
   if (file.startsWith('e2e-tests/') || file.includes('/node_modules/')) return false
   return file.includes('/__tests__/') || file.startsWith('tests/') || /\.test\.[cm]?[jt]sx?$/.test(file)

@@ -53,8 +53,6 @@ describe('isHotseatSetupQuery', () => {
   })
 
   it('does not treat a joined room link as a new hotseat request', () => {
-    // Reloading a running hotseat game joins room=... instead of creating one;
-    // whether it is hotseat then comes from the server's roomJoined answer.
     expect(isHotseatSetupQuery('?transport=ws&room=abc123')).toBe(false)
   })
 })

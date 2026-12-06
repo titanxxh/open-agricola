@@ -25,7 +25,6 @@ export function confirmNext(session: GameSession, response: SessionResponse): Se
   return result
 }
 
-/** Pass system exchanges while leaving card decisions to their scenario. */
 export function passPreparationExchanges(session: GameSession, initial: SessionResponse): SessionResponse {
   let response = initial
   for (let step = 0; step < 8 && response.interaction.stateId === 'wait'

@@ -504,9 +504,6 @@ describe('AnimalZones', () => {
     const session = new GameSession()
     const state = session.getState().state
     const player = state.players[0]
-    // Inject a single-tile pasture (capacity = size * 2 * 2^stables = 2)
-    // and 5 sheep. enforceCapacity must clamp the sheep total to what
-    // fits across all zones (pasture=2 + house=1 = 3).
     player.pastures = [
       {
         id: 'p1',
@@ -524,7 +521,6 @@ describe('AnimalZones', () => {
     const board = playerBoard(state, 0)
     session.withCtx(() => board.animals.enforceCapacity())
 
-    // Pasture (cap 2) + house (cap 1) = 3 sheep retained.
     expect(player.resources.sheep).toBe(3)
     const pasture = player.pastures[0]
     expect(pasture.animalType).toBe('sheep')

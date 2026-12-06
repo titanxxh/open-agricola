@@ -44,7 +44,6 @@ describe('DesktopPlayerOverview current turn', () => {
     expect(guests('red')?.querySelector('img')).toHaveAttribute('src', guestIcon)
     expect(guests('red')?.previousElementSibling).toHaveAttribute('title', t('en', 'ui.family'))
     expect(guests('red')?.previousElementSibling).toHaveTextContent('2/5')
-    // Bea has no Guest to dispatch, so her overview shows no Guest count at all.
     expect(guests('blue')).toBeNull()
   })
 

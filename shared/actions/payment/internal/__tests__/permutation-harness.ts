@@ -1,12 +1,3 @@
-/**
- * Permutation-invariance probe harness for cost modifier ordering (#288).
- *
- * Target semantics (ADR 0004 Candidate Closure): the set of payment
- * candidates must not depend on the order in which cost modifiers are
- * registered or applied. This harness enumerates permutations of a modifier
- * collection and compares the normalized candidate sets produced by each
- * permutation through the production entry points.
- */
 import type {
   CardCostCandidate,
   ComplexCost,
@@ -35,11 +26,9 @@ const resourceKey = (resources: PaymentResourceMap): string =>
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
   )
 
-/** Normalized, order-insensitive view of what the player would pay. */
 export const solutionPaidSet = (solutions: readonly PaymentSolution[]): string[] =>
   [...new Set(solutions.map((solution) => resourceKey(solution.resourcesPaid)))].sort()
 
-/** Normalized, order-insensitive view of a card-cost candidate list. */
 export const candidateResourceSet = (
   candidates: readonly { resources: PaymentResourceMap }[],
 ): string[] =>
@@ -53,11 +42,6 @@ export type PermutationRun<T, R> = {
   result: R
 }
 
-/**
- * Runs `compute` once per permutation of `modifiers` and returns each
- * permutation paired with its normalized result. Callers assert that every
- * normalized result is identical.
- */
 export const runPermutations = <T, R>(
   modifiers: readonly T[],
   compute: (ordered: T[]) => R,

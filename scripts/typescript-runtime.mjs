@@ -1,5 +1,3 @@
-// Production entry preload: Node strips TypeScript natively; this hook only
-// resolves the repository's extensionless relative imports to `.ts` files.
 import { registerHooks } from 'node:module'
 import { statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'

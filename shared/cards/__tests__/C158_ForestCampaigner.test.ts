@@ -76,7 +76,7 @@ describe('C158_ForestCampaigner', () => {
           createAccumulationSpace('forest', 6, { wood: 3 }),
           createAccumulationSpace('grove', 2, { wood: 2 }),
           createAccumulationSpace('copse', 1, { wood: 1 }),
-          createSpace('farmland'), // non-accumulation space
+          createSpace('farmland'),
         ],
       )
       expect(countWoodOnAccumulationSpaces(state)).toBe(9)
@@ -95,7 +95,6 @@ describe('C158_ForestCampaigner', () => {
     })
 
     it('counts wood on accumulation spaces that gain non-wood resources', () => {
-      // E.g., traveling-players accumulates food, but might have wood on it
       const state = createState(
         [createPlayer()],
         [
@@ -126,7 +125,6 @@ describe('C158_ForestCampaigner', () => {
           createAccumulationSpace('grove', 2, { wood: 2 }),
         ],
       )
-      // Total = 8
       const result = executeCardListener(listener, {
         state, player, space: createSpace('forest'),
         actionId: 'place-farmer', phase: 'before',
@@ -147,7 +145,6 @@ describe('C158_ForestCampaigner', () => {
           createAccumulationSpace('grove', 4, { wood: 2 }),
         ],
       )
-      // Total = 7
       const result = executeCardListener(listener, {
         state, player, space: createSpace('forest'),
         actionId: 'place-farmer', phase: 'before',
@@ -178,7 +175,6 @@ describe('C158_ForestCampaigner', () => {
         [player],
         [createAccumulationSpace('forest', 10, { wood: 3 })],
       )
-      // Placing on farmland (non-accumulation) should still trigger
       const result = executeCardListener(listener, {
         state, player, space: createSpace('farmland'),
         actionId: 'place-farmer', phase: 'before',

@@ -14,7 +14,6 @@ export type SeasonBoardAdjustment = {
   readonly id: string
   readonly season: SeasonId
   readonly labelKey?: string
-  /** Full sentence for the same change, used where the board icons cannot be shown. */
   readonly descriptionKey?: string
   readonly accumulation?: boolean
   readonly items: readonly SeasonBoardIcon[]
@@ -189,7 +188,6 @@ const adjustmentText = (adjustment: SeasonBoardAdjustment): EncyclopediaText => 
   ? [{ key: adjustment.descriptionKey }]
   : [literal(adjustment.items.map((item) => `${item.text ? `${item.text} ` : ''}<${item.token}>`).join(' '))]
 
-/** Plain-text reading of the season's action card and board changes, with icon tokens kept for display and search. */
 export const seasonRuleText = (season: SeasonId): EncyclopediaText => {
   const lines: EncyclopediaText[] = [
     [{ key: seasonDisplay[season].action.nameKey }, literal(' · '), { key: seasonDisplay[season].action.descriptionKey }],

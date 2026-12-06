@@ -21,7 +21,6 @@ const strings = (value: unknown): value is string[] => Array.isArray(value) && v
 const hash = (value: unknown): string => createHash('sha256').update(JSON.stringify(value)).digest('hex')
 const sameHand = (actual: readonly string[], expected: readonly string[]): boolean => actual.length === expected.length && actual.every((id, index) => id === expected[index])
 
-/** Verifies the two official release-smoke configurations without exposing private hands or supply order. */
 export async function readSoloDurability({ db, roomId, ownerId, mode, expected }: {
   db: PostgresDatabase
   roomId: string

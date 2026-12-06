@@ -13,7 +13,6 @@ type PackageRow = {
   status: 'recording' | 'completed' | null
   locked_version: number | null
   job_status: 'queued' | 'running' | 'ready' | 'failed' | null
-  /** Set once the package is complete. */
   published_at: number | null
 }
 
@@ -53,7 +52,6 @@ const packageAccessError = (row: PackageRow | undefined): ReplayUnavailableError
   return null
 }
 
-/** Reads published packages. Access and content come from one statement, and the archive is never read. */
 export class ReplayPackageStore {
   private readonly db: Pick<PostgresDatabase, 'prepare'>
 
@@ -84,7 +82,6 @@ export class ReplayPackageStore {
     }
   }
 
-  /** The stored gzip bytes. */
   async segment(
     roomId: string,
     segmentNo: number,

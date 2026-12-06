@@ -1,17 +1,3 @@
-// Session-only slice of state-constants. Pure literal/zero-dep helpers
-// (`emptyResources`, `resourceKeyList`, `harvestRounds`, `createRoundOpenById`)
-// have been hoisted to `shared/contract/state-constants.ts` so the main
-// client (which is barred from importing `shared/session/**` per S6c Rule 7)
-// can keep using them without crossing the layer.
-//
-// What remains here is server/session-side logic that legitimately reaches
-// into `shared/utils/rng` and `shared/domain/farmyard`. Server code, tests,
-// and `shared/session/state-bootstrap.ts` continue to import from this file.
-//
-// Keep this file free of imports from `../cards/catalog`, `../cards/major`,
-// `../cards/register-all`, `../actions/index`, or anything that transitively
-// reaches card implementations. Type-only imports from pure modules are fine.
-
 import type { FenceSegment, FenceSegmentSource, GameState, PlayerState, Resource } from '../contract/types'
 import type { DraftMode } from '../draft/types'
 import type { SoloHandMode } from '../contract/game-creation'
@@ -85,30 +71,18 @@ export type InitialStateOptions = {
   soloHandMode?: SoloHandMode
   extraMinorIds?: string[]
   extraOccupationIds?: string[]
-  /** Revised decks (A–E); ignored by a classic game. */
   deckIds?: string[]
-  /** `'classic'` deals only eligible cards of `classicDeckIds` (ADR 0049). Absent or `'revised'` deals revised cards. */
   cardEdition?: CardEdition
-  /** Chosen Classic Decks; normalized by `normalizeClassicDeckIds`, so missing or unknown decks fall back to the default. */
   classicDeckIds?: string[]
   playerNames?: string[]
-  /**
-   * Optional simultaneous-draft configuration. When `draftMode='simultaneous'`,
-   * `createInitialState` seeds `state.draft` with per-player card pools instead
-   * of dealing cards directly into `player.occupationHand` / `player.minorHand`,
-   * and sets `state.phase='draft'`. See `shared/draft/`.
-   */
   draftMode?: DraftMode
-  /** Draft pool size per card type (7..10). Required when `draftMode='simultaneous'`. */
   draftPoolSize?: number
-  /** When true, include community-deck cards in the deal pool. Default false. */
   enableCommunityDeck?: boolean
   enableParentCards?: boolean
   enableThroughTheSeasons?: boolean
   enableFarmersOfTheMoor?: boolean
   enableMoorBalanceRules?: boolean
   allowIncompleteFarmersOfTheMoorMinorDeal?: boolean
-  /** Snake Opening variant; ignored for single-player games. Default false. */
   enableSnakeOpening?: boolean
   draftParents?: boolean
   parentSelectionSeed?: number

@@ -12,13 +12,8 @@ const json = (res: ServerResponse, status: number, body: unknown) => {
   res.writeHead(status, { ...corsHeaders(), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
   res.end(JSON.stringify(body))
 }
-/**
- * A browser opening a dashboard bookmark or a used handoff without a current operations session goes back to the site's
- * operations page, which starts a fresh handoff. Dashboard data requests keep their machine-readable rejection.
- */
 function reenterOperations(req: IncomingMessage, res: ServerResponse): boolean {
   if (!['GET', 'HEAD'].includes(req.method ?? '') || req.headers['sec-fetch-dest'] !== 'document' || req.headers['sec-fetch-mode'] !== 'navigate') return false
-  // Keep the configured frontend path: hosted and self-hosted frontends can live below the origin root.
   const page = publicAppBase()
   page.searchParams.set('page', 'operations')
   res.writeHead(303, { Location: page.href, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' })
@@ -31,7 +26,6 @@ export function metricsAuthorized(req: IncomingMessage): boolean {
   return !!expected && Buffer.byteLength(actual) === Buffer.byteLength(expected) && timingSafeEqual(Buffer.from(actual), Buffer.from(expected))
 }
 
-/** Every resource and datasource request is authenticated against the current site session. */
 export function createOperationsHandler({ db, collect }: { db: PostgresDatabase; collect?: () => Promise<void> }) {
   const uploads = new Map<string, { since: number; count: number }>()
   const userFor = async (token: string) => (await getSessionByToken(token, { db }))?.user
@@ -61,8 +55,6 @@ export function createOperationsHandler({ db, collect }: { db: PostgresDatabase;
         .get<{ session_token: string }>(digest(ticket), Date.now())
       const user = row && await userFor(row.session_token)
       if (!user || !isAdmin(user.username)) { if (!reenterOperations(req, res)) json(res, 401, { ok: false, code: 'invalid_handoff' }); return true }
-      // The ticket lives only in this request URL, never in a Referer. strict-origin keeps the opener's origin on the
-      // redirected navigation, which is how the gateway admits a launch from the site's operations page.
       res.writeHead(303, { Location: `${prefix}/ops/d/open-agricola/operations`, 'Cache-Control': 'no-store', 'Referrer-Policy': 'strict-origin',
         'Set-Cookie': serializeOperationsCookie(row!.session_token) })
       res.end(); return true
@@ -77,7 +69,6 @@ export function createOperationsHandler({ db, collect }: { db: PostgresDatabase;
       const usage = uploads.get(user.username) ?? { since: now, count: 0 }
       if (uploads.size >= 2000 || ++usage.count > 60) { req.resume(); json(res, 429, { ok: false }); return true }
       uploads.set(user.username, usage)
-      // A finite batch and finite values bound the cost of untrusted observations.
       let bytes = 0
       const chunks: Buffer[] = []
       for await (const chunk of req) {
@@ -117,7 +108,6 @@ export function createOperationsHandler({ db, collect }: { db: PostgresDatabase;
       }
       const target = process.env.GRAFANA_URL
       if (!target) { json(res, 503, { ok: false, code: 'observability_unavailable' }); return true }
-      // Build an allowlist; neither credentials nor client-supplied auth/proxy headers reach Grafana.
       const headers = { 'x-webauth-user': encodeURIComponent(user.username), 'x-webauth-role': 'Viewer', 'content-type': req.headers['content-type'] ?? 'application/json', accept: req.headers.accept ?? '*/*' }
       const upstream = httpRequest(new URL(prefix + path + url.search, target), { method: req.method, headers, timeout: 10_000 }, response => {
         const responseHeaders = { ...response.headers, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'content-security-policy': "frame-ancestors 'none'", 'x-frame-options': 'DENY' }

@@ -91,9 +91,9 @@ describe('D050_ForeignAid', () => {
       const state = createState(createPlayer())
       const blocked = getBlockedSpaceIds(state)
       expect(blocked.size).toBe(3)
-      expect(blocked.has('cultivation')).toBe(true)       // round 12
-      expect(blocked.has('urgent-wish-children')).toBe(true) // round 13
-      expect(blocked.has('farm-redevelopment')).toBe(true) // round 14
+      expect(blocked.has('cultivation')).toBe(true)
+      expect(blocked.has('urgent-wish-children')).toBe(true)
+      expect(blocked.has('farm-redevelopment')).toBe(true)
     })
 
     it('returns empty set when roundActionOrder has nulls for rounds 12-14', () => {

@@ -28,7 +28,6 @@ const cardImpl = {
   onBuy: (state, player, _paymentInfo, ctx) => {
     if (player.occupationHand.length === 0) return
 
-    // The revealed occupation belongs to this player's private state.
     const pick = rollAndCacheCardPick(
       state,
       player,

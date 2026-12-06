@@ -44,8 +44,6 @@ describe('onBeforePlayerTurn hook (game-core skip-turn dispatch)', () => {
 
     resp = confirmNextPlayer(session)
     expect(resp.ok).toBe(true)
-    // p1 was skipped, so currentPlayerIndex should be back to p0 (the only
-    // other player with an available worker).
     expect(resp.state.currentPlayerIndex).toBe(0)
     expect(calls).toBe(1)
   })
@@ -127,10 +125,6 @@ describe('onBeforePlayerTurn hook (game-core skip-turn dispatch)', () => {
     expect(resp.ok).toBe(true)
     resp = confirmNextPlayer(session)
     expect(resp.ok).toBe(true)
-    // After at most players.length skip checks, the loop must terminate.
-    // The exact landing player is implementation-defined; the key invariant
-    // is that we did not infinite-loop. Bound calls by 2 * players.length to
-    // give room for the cap implementation, then assert finite.
     expect(calls).toBeLessThanOrEqual(state.players.length)
   })
 })

@@ -6,14 +6,6 @@ import type { CardImpl } from '../registry'
 import { PaymentSolver } from '../../actions/payment'
 
 const CARD_ID = 'C122_Bricklayer'
-/**
- * C122 Bricklayer — Each improvement and each renovation cost you 1 clay less.
- * Each room costs you 2 clay less.
- *
- * Reference: onPlayerComputeCardCosts (improvements -1 clay),
- * onPlayerComputeCostsConstruct (rooms -2 clay),
- * onPlayerComputeCostsRenovation (-1 clay).
- */
 
 const improvementCostListener: CardListenerRegistration = {
   id: 'C122-bricklayer-costs-improvement',

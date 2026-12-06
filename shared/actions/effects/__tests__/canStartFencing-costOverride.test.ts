@@ -52,8 +52,6 @@ const createOrdinaryFenceSegments = (
     source,
   }))
 
-// Independent bitmask oracle: group connected subsets by size, then by tile
-// index, matching the observable order of the cost queries for each candidate.
 const expectedFenceCandidates = (tiles: FarmTilePosition[]): string[][] => {
   const subsets: number[][] = []
   for (let mask = 1; mask < 2 ** tiles.length; mask += 1) {

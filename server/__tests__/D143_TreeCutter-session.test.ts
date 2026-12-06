@@ -7,7 +7,6 @@ import { D143_TreeCutter_impl } from '../../shared/cards/D/D143_TreeCutter'
 import { createWorkSession as createFixtureWorkSession } from './_helpers/session-fixtures'
 import { withManualReactionOrder } from './_helpers/trigger-select'
 
-// These scenarios choose every reaction order themselves (#2039: auto-resolve off).
 const createWorkSession = (options: Parameters<typeof createFixtureWorkSession>[0] = {}) =>
   createFixtureWorkSession(withManualReactionOrder(options))
 import { setWorkersAtHome } from '../../shared/domain/player'
@@ -62,7 +61,6 @@ describe('D143_TreeCutter session', () => {
   it('gains 1 wood when collecting 3+ clay from clay-pit', () => {
     const session = setup()
     const state = session.getState().state
-    // Stack up clay-pit to have 3+ clay
     const clayPit = state.actionSpaces.find((s) => s.id === 'clay-pit')
     if (!clayPit) throw new Error('clay-pit space missing')
     clayPit.resources.clay = 3
@@ -78,7 +76,6 @@ describe('D143_TreeCutter session', () => {
     }
 
     const after = session.getState().state
-    // +3 clay from clay-pit, +1 wood from TreeCutter
     expect(after.players[0]!.resources.clay).toBeGreaterThanOrEqual(3)
     expect(after.players[0]!.resources.wood).toBe(woodBefore + 1)
   })
@@ -86,7 +83,6 @@ describe('D143_TreeCutter session', () => {
   it('does not trigger when collecting wood (excluded resource)', () => {
     const session = setup()
     const state = session.getState().state
-    // Forest accumulates wood — excluded by TreeCutter
     const forest = state.actionSpaces.find((s) => s.id === 'forest')
     if (!forest) throw new Error('forest space missing')
     forest.resources.wood = 3
@@ -102,14 +98,12 @@ describe('D143_TreeCutter session', () => {
     }
 
     const after = session.getState().state
-    // Gained 3 wood from forest but NO extra 1 wood from TreeCutter (wood is excluded)
     expect(after.players[0]!.resources.wood).toBe(woodBefore + 3)
   })
 
   it('does not trigger when collecting less than 3 of any non-wood resource', () => {
     const session = setup()
     const state = session.getState().state
-    // clay-pit with only 2 clay
     const clayPit = state.actionSpaces.find((s) => s.id === 'clay-pit')
     if (!clayPit) throw new Error('clay-pit space missing')
     clayPit.resources.clay = 2
@@ -125,7 +119,6 @@ describe('D143_TreeCutter session', () => {
     }
 
     const after = session.getState().state
-    // No bonus wood — only 2 clay collected
     expect(after.players[0]!.resources.wood).toBe(woodBefore)
   })
 
@@ -219,7 +212,6 @@ describe('D143 before timing (#1889)', () => {
     expect(response.ok, response.error).toBe(true)
     expect(response.interaction.stateId === 'wait' ? response.interaction.request.kind : undefined)
       .toBe('select-trigger')
-    // Without wood Harpooner cannot be paid yet, and the mandatory Tree Cutter blocks Pass.
     expect(options(response).find((option) => option.value === CARD_ID)?.disabled).toBeFalsy()
     expect(options(response).find((option) => option.value === HARPOONER)?.disabled).toBe(true)
     expect(options(response).find((option) => option.value === '__pass__')?.disabled).toBe(true)
@@ -240,7 +232,6 @@ describe('D143 before timing (#1889)', () => {
       expect(response.ok, response.error).toBe(true)
     }
 
-    // Harpooner: 1 wood for 1 food per person (2) and 1 reed; then Fishing pays its 3 food.
     expect(response.state.players[0]!.resources).toMatchObject({ wood: 0, reed: 1, food: 25 })
     expect(fishingFood(response)).toBe(0)
     expect(response.state.log.filter((entry) => entry.params?.cardId === CARD_ID).map((entry) => entry.key))

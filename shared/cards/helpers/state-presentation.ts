@@ -9,7 +9,6 @@ const cropStack = (kind: unknown, remaining: unknown): CropStack | null =>
     && typeof remaining === 'number' && Number.isFinite(remaining) && remaining > 0
     ? { kind, remaining } : null
 
-/** Common public text/statistics plus explicitly declared channels owned by this source. */
 export const projectDeclaredCardState = (
   player: Readonly<PlayerState>,
   cardId: string,

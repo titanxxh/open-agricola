@@ -48,7 +48,6 @@ describe('A073_AgriculturalFertilizers session', () => {
     player.resources.wood = 20
     player.resources.grain = 3
     player.resources.vegetable = 1
-    // Add empty fields for sow
     player.fields = [
       { row: 0, col: 3, stacks: [] },
       { row: 0, col: 4, stacks: [] },
@@ -68,7 +67,6 @@ describe('A073_AgriculturalFertilizers session', () => {
       edges: edgesForTwoTiles,
     })
     expect(resp.ok).toBe(true)
-    // After fencing 2 tiles, optional sow should be offered
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
     expect(resp.interaction.promptKey).toBe('ui.interactionOptionalAction')
@@ -86,7 +84,6 @@ describe('A073_AgriculturalFertilizers session', () => {
       edges: edgesForOneTile,
     })
     expect(resp.ok).toBe(true)
-    // Only 1 tile fenced, no sow offered
     expect(resp.interaction.stateId === 'wait' ? resp.interaction.request.kind : resp.interaction.stateId).toBe('confirm-next-player')
   })
 
@@ -129,7 +126,6 @@ describe('A073_AgriculturalFertilizers session', () => {
 
     resp = session.commitSelectionChoice(0, { stables: [s1!, s2!] })
     expect(resp.ok).toBe(true)
-    // 2 stables built => 2 new used spaces => optional sow offered
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
     expect(resp.interaction.promptKey).toBe('ui.interactionOptionalAction')
@@ -145,14 +141,7 @@ describe('A073_AgriculturalFertilizers session', () => {
     state.round = 1
 
     const player = state.players[0]!
-    // No pastures
     player.pastures = []
-    // Deterministic hand: A25 (free, no prerequisite) + A73 (needs pasture).
-    // `new GameSession()` deals a random hand from RNG (Math.random seed),
-    // so the default hand occasionally contained 7 cards where none were
-    // playable — skipping the choice prompt and making this test flaky.
-    // Pinning the hand to a known-playable card plus A73 removes the RNG
-    // dependency.
     player.minorHand = ['A025_Bassinet', CARD_ID]
 
     session.loadState(state)
@@ -162,7 +151,6 @@ describe('A073_AgriculturalFertilizers session', () => {
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
 
-    // A73 should not be in the playable options (no pasture)
     const a73Option = resp.interaction.request.options?.find(
       (option) => option.value === CARD_ID,
     )

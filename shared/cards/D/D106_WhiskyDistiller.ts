@@ -6,17 +6,6 @@ import { futureMeeplesNode } from '../../actions/effects/internal/future-meeples
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'D106_WhiskyDistiller'
-/**
- * D106 Whisky Distiller (Sprint 7a F5+F6).
- *
- * The reference `Cards/D/the reference`:
- *   isListeningTo: isAnytime && Globals::getTurn() <= 12
- *   onPlayerAtAnytime: SEQ(payNode([GRAIN=>1]), futureMeeplesNode([FOOD=>4], ['+2']))
- *
- * Pay 1 grain, push 4 food onto round (current+2). At the start of that round, the
- * food is granted via the global future-meeples release path. We mirror this exactly
- * via `futureMeeplesNode` with an inline single-entry request.
- */
 const anytimeListener: CardListenerRegistration = {
   id: 'D106-whisky-distiller-anytime',
   cardIds: [CARD_ID],

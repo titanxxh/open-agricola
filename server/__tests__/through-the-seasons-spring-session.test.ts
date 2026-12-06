@@ -178,7 +178,6 @@ describe('Seasons batch 3 spring audit', () => {
     expect(session.takeAction(0, springActionId).ok).toBe(true)
     session = auditRestore(session)
     if (mode === 'cook') {
-      // Spring breeding is a breeding phase: parents and newborns stay uncooked until housed.
       const pending = auditClone(session.getState())
       expect(pending.interaction.anytimeActions.some((action) => action.id === 'exchange')).toBe(false)
       const rejected = session.takeAnytimeAction(0, 'exchange')

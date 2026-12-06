@@ -20,7 +20,6 @@ const canonical = (value: unknown): unknown => {
   return value
 }
 
-/** Group presentation only; each authoritative entry still executes independently. */
 export const collectScheduledEffectPreviews = (state: GameState, player: PlayerState, actionHooks: ActionHookRegistry | undefined): ScheduledEffectPreview[] => {
   const groups = new Map<string, ScheduledEffectPreview>()
   const add = (round: number, sourceCard: string, description: ChoiceDescriptionPreview, timing?: ScheduledEffectPreview['timing']) => {

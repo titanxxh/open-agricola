@@ -3,8 +3,6 @@ import { specialEffectAction } from '../special-effect'
 import { readCardExtraData } from '../../../cards/helpers/card-state'
 import type { GameState, PlayerState, ActionSpace } from '../../../contract/types'
 
-// C8 onBuy / special-effect only reads {fields, minorPlayed, cardStates};
-// remaining PlayerState fields are cast away intentionally.
 const makePlayer = (overrides: Partial<PlayerState> = {}): PlayerState => ({
   id: 'p1',
   resources: {
@@ -26,7 +24,6 @@ const exec = (player: PlayerState, params: unknown) =>
     player,
     sourceCard: 'C008_PlantFertilizer',
     params: params as Record<string, unknown>,
-    // `space` is unused inside specialEffectAction.execute; cast is intentional.
     space: undefined as unknown as ActionSpace,
   })
 

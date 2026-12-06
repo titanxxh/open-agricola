@@ -1,9 +1,3 @@
-/**
- * Formal-side files that define the identity boundary pre relies on: handoff issue/exchange, sessions and logout,
- * Beta eligibility, account deletion, the browser policy and the gateway's copy of it. Broad routers (server/index.ts,
- * ws-server, PageRouter) are left out on purpose: the fast path still runs handoff and boundary on every engine
- * against the live formal build, which exercises those routes. Git pathspecs, relative to the repository root.
- */
 export const IDENTITY_BOUNDARY_PATHS = [
   'client/app/PrereleaseHandoffPage.tsx',
   'client/services/prerelease.ts',

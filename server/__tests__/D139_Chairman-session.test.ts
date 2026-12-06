@@ -30,12 +30,9 @@ describe('D139_Chairman session', () => {
     const ownerFoodBefore = s.players[0]!.resources.food
     const opponentFoodBefore = s.players[1]!.resources.food
 
-    // Opponent (p1) uses meeting-place
     let resp = session.takeAction(1, 'meeting-place')
     expect(resp.ok).toBe(true)
 
-    // Before-hooks with opponent scope create a PlayerSwitch to owner context
-    // Walk through any pending player switches
     while (resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'confirm-player-switch') {
       resp = confirmPlayerSwitch(session)
     }
@@ -49,11 +46,9 @@ describe('D139_Chairman session', () => {
     const session = setup(0)
     const foodBefore = session.getState().state.players[0]!.resources.food
 
-    // Owner (p0) uses meeting-place
     let resp = session.takeAction(0, 'meeting-place')
     expect(resp.ok).toBe(true)
 
-    // Walk through any pending player switches
     while (resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'confirm-player-switch') {
       resp = confirmPlayerSwitch(session)
     }

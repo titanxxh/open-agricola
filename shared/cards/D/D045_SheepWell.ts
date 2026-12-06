@@ -8,7 +8,6 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   onBuy: (state, player) => {
-    // Place 1 food on each of the next round spaces, up to the number of sheep you have
     const n = player.resources.sheep ?? 0
     if (n === 0) return
     const entries = Array.from({ length: n }, (_, i) => ({

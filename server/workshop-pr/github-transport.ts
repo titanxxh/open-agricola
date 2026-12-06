@@ -1,7 +1,6 @@
 import { githubResponseShapes, type GitHubOperation } from './github-response-shapes'
 export type { GitHubOperation } from './github-response-shapes'
 
-/** Only allowlisted metadata may leave the transport; never response bodies or credentials. */
 export type GitHubDiagnostic = {
   kind: 'http' | 'api' | 'invalid_response' | 'network' | 'timeout'
   operation: GitHubOperation
@@ -43,7 +42,6 @@ function transportError(error: unknown, diagnostic: GitHubDiagnostic): GitHubApi
   })
 }
 
-/** HTTP failures are inspected before JSON; successful malformed responses remain retryable. */
 export class GitHubResponse {
   readonly diagnostic: GitHubDiagnostic
   private readonly response: Response
@@ -80,7 +78,6 @@ export class GitHubResponse {
   }
 }
 
-/** One remote request only: the durable submission state machine owns all write retries. */
 export async function requestGitHub(
   operation: GitHubOperation, url: string, init: RequestInit,
   fetchImpl: typeof fetch = fetch, now = Date.now(),

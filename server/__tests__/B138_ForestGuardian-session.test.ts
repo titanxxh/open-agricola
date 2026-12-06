@@ -139,7 +139,6 @@ describe('B138_ForestGuardian session — opponent pays food on 5+ wood collect'
     const ownerFoodBefore = owner.resources.food
     const opponentFoodBefore = opponent.resources.food
 
-    // Simulate the leaf executing under owner context (PlayerSwitch upstream).
     const result = ruleSession.withCtx(() => gainAction.execute({
       state,
       player: owner,

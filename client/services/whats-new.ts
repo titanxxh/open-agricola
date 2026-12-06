@@ -19,10 +19,6 @@ function publish(next: WhatsNewSnapshot) {
   listeners.forEach(listener => listener())
 }
 
-/**
- * One request per page load. No notes file (404) keeps the button hidden for the page;
- * other failures also hide it but let a later mount retry.
- */
 function load() {
   request ??= fetch(`${API_BASE}/api/whats-new`)
     .then(async response => {
@@ -43,18 +39,13 @@ export function useWhatsNew() {
   return useSyncExternalStore(subscribe, () => snapshot, () => snapshot)
 }
 
-/** Records the newest release as read so the unread dot clears in every header on the page. */
 export function markWhatsNewSeen() {
   const latest = snapshot.releases[0]?.version
   if (!latest || latest === snapshot.seenVersion) return
-  try { window.localStorage.setItem(SEEN_STORAGE_KEY, latest) } catch { /* the dot returns next visit */ }
+  try { window.localStorage.setItem(SEEN_STORAGE_KEY, latest) } catch {}
   publish({ ...snapshot, seenVersion: latest })
 }
 
-/**
- * Releases listed above the last one read. A first visit marks only the newest release;
- * a read version that has aged out of the list marks every listed release.
- */
 export function unseenWhatsNewVersions(releases: readonly WhatsNewRelease[], seenVersion: string | null): ReadonlySet<string> {
   if (releases.length === 0) return new Set()
   if (seenVersion === null) return new Set([releases[0].version])

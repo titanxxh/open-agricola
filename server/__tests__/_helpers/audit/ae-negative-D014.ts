@@ -1,4 +1,3 @@
-// Helpers of ae-negative-D014-session.test.ts from the negative audit snapshot fafd4f51b.
 import assert from 'node:assert/strict'
 import type { GameSession, SessionResponse } from '../../../game/authoritative-session'
 import { createWorkSession } from '../session-fixtures'

@@ -133,7 +133,6 @@ test('a feeding exchange that covers the shortfall settles with one confirmation
     }) })
     await startHarvest(pages, driver, 'feed')
     await expect(exchange).toContainText('3/4 · Begging 1')
-    // Cooking the house sheep stays on offer after the exchange; that alone no longer reopens feeding.
     await expect(exchange.getByTestId(/^harvest-feed-option-Major_Fireplace1-/).first()).toBeVisible()
     await page.getByTestId('harvest-feed-option-__basic__-ex0').getByRole('button', { name: '+', exact: true }).click()
     await expect(exchange).toContainText('4/4 · Begging 0')

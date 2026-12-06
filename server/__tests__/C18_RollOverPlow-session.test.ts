@@ -26,7 +26,6 @@ describe('C018_RollOverPlow session', () => {
     const player = state.players[0]!
     player.minorPlayed.push(CARD_ID)
 
-    // 3 planted fields
     player.fields = [
       { row: 0, col: 2, stacks: [{ kind: 'grain', remaining: 3 }] },
       { row: 0, col: 3, stacks: [{ kind: 'vegetable', remaining: 2 }] },
@@ -46,7 +45,6 @@ describe('C018_RollOverPlow session', () => {
     return session
   }
 
-  /** Take farmland action to enter active interaction */
   const enterActiveInteraction = (session: GameSession) => {
     const resp = session.takeAction(0, 'farmland')
     expect(resp.ok).toBe(true)
@@ -65,23 +63,18 @@ describe('C018_RollOverPlow session', () => {
     const session = setup()
     enterActiveInteraction(session)
 
-    // Take the anytime action
     let resp = session.takeAnytimeAction(0, 'C18-roll-over-plow-anytime')
     expect(resp.ok).toBe(true)
 
-    // Should be in selection choice
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') throw new Error('expected selection choice')
     expect(resp.interaction.sourceCard).toBe(CARD_ID)
     expect(resp.interaction.stateId).toBe('wait')
     expect((resp.interaction as { sourceCard?: string }).sourceCard).toBe(CARD_ID)
 
-    // Select field 0-2 (grain with remaining 3)
     resp = session.commitSelectionChoice(0, { positions: [{ row: 0, col: 2 }] })
     expect(resp.ok).toBe(true)
 
-    // After selection resolves, plow action should start
-    // Plow shows a farm interaction for tile selection
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') throw new Error('expected plow choice')
     expect(resp.interaction.promptKey).toBe('ui.interactionPlowSelect')
@@ -89,19 +82,16 @@ describe('C018_RollOverPlow session', () => {
     expect(resp.interaction.stateId).toBe('wait')
     expect((resp.interaction as { sourceCard?: string }).sourceCard).toBe(CARD_ID)
 
-    // Verify the field was discarded
     const p = resp.state.players[0]!
     const f = p.fields.find(f => f.row === 0 && f.col === 2)!
     expect(f.stacks[0]?.kind ?? null).toBeNull()
     expect(f.stacks[0]?.remaining ?? 0).toBe(0)
 
-    // Commit the plow choice
     const tile = resp.interaction.request.farm.selectableTiles[0]
     expect(tile).toBeDefined()
     resp = session.commitSelectionChoice(0, { tile })
     expect(resp.ok).toBe(true)
 
-    // Should have gained a new field from plowing
     expect(resp.state.players[0]!.fields.length).toBe(4)
   })
 
@@ -195,7 +185,6 @@ describe('C018_RollOverPlow session', () => {
     const player = state.players[0]!
     player.minorPlayed.push(CARD_ID)
 
-    // Only 2 planted fields
     player.fields = [
       { row: 0, col: 2, stacks: [{ kind: 'grain', remaining: 3 }] },
       { row: 0, col: 3, stacks: [{ kind: 'vegetable', remaining: 2 }] },

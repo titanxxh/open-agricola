@@ -8,9 +8,6 @@ import { browserRequestHeaders, BACKEND_URL } from './fixtures'
 const ARTISAN = 'A096_TaskArtisan'
 const COB = 'A076_Cob'
 
-// Stage only a fresh two-player round-six work game. All placements, harvest
-// confirmations, reveal reactions and WorkStart purchases follow browser controls.
-// The existing HTTP sandbox intentionally lets one human control both seats.
 const openScenario = async (page: Page, request: APIRequestContext) => {
   const fresh = await request.post(`${BACKEND_URL}/api/game/new-sandbox`, { headers: browserRequestHeaders(),
     data: { seed: 4242, playerCount: 2, customCardIds: [] },
@@ -145,7 +142,6 @@ for (const accept of [false, true]) {
     expect(revealed.interaction.request.options?.find(option => option.value === '__pass__')?.disabled).toBe(true)
     await expect(page.locator('.interaction-bar [data-choice-value="__pass__"]')).toBeDisabled()
     await expectVisibleResources(page, revealed)
-    // Refresh the real pending window; no state or cursor is replaced here.
     await page.reload()
     await expect(page.locator('.header-phase-pill.active')).toHaveText('Preparation')
     await expect(page.locator('.interaction-bar')).toContainText('Task Artisan')
@@ -159,7 +155,6 @@ for (const accept of [false, true]) {
     expect((await snapshot(request)).state.players[0]!.resources.wood).toBe(1)
     const purchased = await reachArtisanImprovement(page, request, accept)
     expect(purchased.state.players[0]!.resources.wood).toBe(1)
-    // The enclosing reveal window commits its gain when the remaining exchange is passed.
     expect(artisanGains(purchased)).toHaveLength(0)
     expect(purchased.state.roundPhase).toBe('preparation')
     expect(purchased.state.actionSpaces.find(space => space.id === 'western-quarry')!.resources.stone).toBe(0)

@@ -8,7 +8,6 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   onBuy: (state, player) => {
-    // Place 1 food on each remaining round space, up to the amount of wood in supply
     const n = player.resources.wood ?? 0
     if (n === 0) return
     const entries = Array.from({ length: n }, (_, i) => ({

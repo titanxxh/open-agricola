@@ -14,7 +14,6 @@ import { useModalDialog } from '../../hooks/useModalDialog'
 
 type DetailProps = {
   entryKey: string
-  /** Undefined when the key is not in the catalog; the detail then reports it as unlisted. */
   item: EncyclopediaItem | undefined
   locale: Locale
   onClose: () => void

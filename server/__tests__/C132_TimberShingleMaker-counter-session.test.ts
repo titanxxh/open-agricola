@@ -74,7 +74,6 @@ describe('C132_TimberShingleMaker — XOR child writes woodPlaced counter', () =
     expect(xor.type).toBe('xor')
     expect(xor.children).toHaveLength(3)
 
-    // Each branch must contain a special-effect leaf with kind='increment-counter' targeting woodPlaced
     for (let i = 0; i < xor.children.length; i++) {
       const branch = xor.children[i] as Extract<ActionFlow, { type: 'seq' }>
       expect(branch.type).toBe('seq')

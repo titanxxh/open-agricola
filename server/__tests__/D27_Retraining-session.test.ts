@@ -218,7 +218,7 @@ describe('D027_Retraining listeners', () => {
     const player = createPlayer('p1')
     player.minorPlayed.push(CARD_ID)
     setCardFlag(player, CARD_ID, true)
-    const state = createState([player], []) // no majors available
+    const state = createState([player], [])
 
     const result = withActiveRegistry(ruleRegistry, () => executeCardListener(listener, {
       state, player, space: createSpace('place-farmer'),

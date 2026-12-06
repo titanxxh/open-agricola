@@ -18,16 +18,13 @@ describe('D25 — CookingHearth accepts fireplaceIdentity minor as return-cost',
 
   it('candidate resolver: D25 counts as a valid return-Fireplace', async () => {
     const { player } = setup()
-    // Assert the state shape was set up correctly:
     expect(player.minorPlayed).toContain('D025_WitchesDanceFloor')
     expect(player.extraOccupationsFromCards).toContain('D025_WitchesDanceFloor')
   })
 
   it('return-handler removes D25 from all three places', () => {
     const { player } = setup()
-    // Simulate the return-handler directly on a fresh player:
     const returnedId = 'D025_WitchesDanceFloor'
-    // Minimal handler inline that mirrors the production logic we added:
     if (player.minorPlayed.includes(returnedId)) {
       player.minorPlayed = player.minorPlayed.filter((id) => id !== returnedId)
       player.extraOccupationsFromCards = (player.extraOccupationsFromCards ?? []).filter(

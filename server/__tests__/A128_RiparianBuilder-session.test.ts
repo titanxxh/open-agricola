@@ -30,9 +30,6 @@ const chooseA128RoomPayment = (
   resp: ReturnType<GameSession['commitSelectionChoice']>,
 ) => {
   expect(resp.ok).toBe(true)
-  // ADR 0004 amendment: the dominated undiscounted room payment is pruned;
-  // the sourced discount is the single option and the payment auto-resolves
-  // straight into the next wait state.
   if (resp.interaction.stateId === 'wait' && resp.interaction.promptKey === 'prompt.selectPayment') {
     const paymentOption = resp.interaction.request.options?.find((option: ActionChoiceOption) =>
       optionSourceCards(option).includes(CARD_ID),
@@ -75,9 +72,6 @@ describe('A128_RiparianBuilder session', () => {
     if (!(resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'confirm-player-switch')) return
     expect(resp.interaction.request.fromPlayerIndex).toBe(1)
     expect(resp.interaction.request.toPlayerIndex).toBe(0)
-    // The listener fires on `after place-farmer` for the opponent's owner —
-    // the owner's per-card stats now record `used` immediately. The acting
-    // player (players[1]) is not the listener owner, so their copy stays empty.
     expect(resp.state.players[0]!.cardStates?.A128_RiparianBuilder?.extraData)
       .toMatchObject({ resourceStats: { used: 1 } })
     expect(resp.state.players[1]!.cardStates?.A128_RiparianBuilder).toBeUndefined()
@@ -126,7 +120,6 @@ describe('A128_RiparianBuilder session', () => {
     resp = confirmPlayerSwitch(session)
     expect(resp.interaction.stateId).toBe('wait')
 
-    // Choose to construct
     const constructOption = resp.interaction.stateId === 'wait'
       ? resp.interaction.request.options?.find((o: ActionChoiceOption) => o.value !== '__skip__')
       : undefined
@@ -136,12 +129,8 @@ describe('A128_RiparianBuilder session', () => {
     if (resp.interaction.stateId !== 'wait') return
     expect(resp.interaction.request.farm.farmType).toBe('room')
     if (resp.interaction.request.farm.farmType !== 'room') return
-    // maxSelections=1 enforces the room cap on the engine path; an oversized
-    // attempt fails (engine clears pending), so we directly build a single
-    // room — the structural cap is already asserted via maxSelections above.
     expect(resp.interaction.request.farm.maxSelections).toBe(1)
 
-    // Build a room
     resp = chooseA128RoomPayment(
       session,
       0,

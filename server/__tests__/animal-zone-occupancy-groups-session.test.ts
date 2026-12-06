@@ -4,11 +4,6 @@ import type { GameSession } from '../game/authoritative-session'
 import { requireActiveCardRegistry } from '../../shared/cards/active-registry'
 import { getAssignedAnimalsByType } from '../../shared/domain/animals'
 
-// Approved generic Session seam: a real 2-player work game collects a boar and
-// submits three card holder candidates. Two groups each allow one occupied zone.
-// Verify confirm persistence/events, atomic same-group rejection, and retry.
-// The sole mutator caller validates all groups first; persistence must not prune
-// accepted assignments with another per-card limit.
 const CARD = 'X_OccupancyGroups'
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))

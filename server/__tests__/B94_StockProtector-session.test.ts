@@ -204,7 +204,6 @@ describe('B094 immediately after that Fencing action (#1889)', () => {
     response = session.commitSelectionChoice(0, { edges: edgesForTile(1, 1) })
     expect(response.ok, response.error).toBe(true)
 
-    // The immediate window holds only Stock Protector; the companion waits for the after window.
     expect(isStockPrompt(response), JSON.stringify(response.interaction)).toBe(true)
     expect(options(response).some((option) => option.sourceCard === COMPANION)).toBe(false)
     expect(response.state.players[0]!.resources.food).toBe(20)

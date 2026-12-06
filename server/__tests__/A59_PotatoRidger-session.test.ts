@@ -23,24 +23,21 @@ describe('A059_PotatoRidger session', () => {
     const state = session.getState().state
     state.players = state.players.slice(0, 2)
     state.currentPlayerIndex = 0
-    state.round = 4 // harvest round
+    state.round = 4
 
     const player = state.players[0]!
     player.minorPlayed.push(CARD_ID)
 
-    // Set up vegetable fields
     if (options.vegetableFields) {
       player.fields = options.vegetableFields
     }
 
-    // Set extra vegetable in supply (on top of what will be harvested)
     player.resources.vegetable = options.extraVegetable ?? 0
 
-    // Set workers to 0 for round end
     state.players.forEach((p) => {
       markAllWorkersUsed(state, p)
       setActiveWorkerCount(p, 1)
-      p.resources.food = 10 // enough to feed
+      p.resources.food = 10
     })
 
     session.loadState(state)
@@ -56,7 +53,6 @@ describe('A059_PotatoRidger session', () => {
     player.minorPlayed.push(CARD_ID)
     player.resources.vegetable = 3
 
-    // Simulate harvestReapSummary showing 1 vegetable field was harvested
     state.harvestReapSummary = {
       [player.id]: { resources: { vegetable: 1 }, grainFields: 0, vegetableFields: 1 },
     }
@@ -64,7 +60,7 @@ describe('A059_PotatoRidger session', () => {
     const flow = session.withCtx(() => runCardEffectHook(state, player, CARD_ID, 'onAfterReap'))
     expect(flow).toBeDefined()
     expect(flow!.type).toBe('seq')
-    expect((flow as Extract<ActionFlow, { type: 'leaf' }>).optional).toBe(true) // 3 veg = optional
+    expect((flow as Extract<ActionFlow, { type: 'leaf' }>).optional).toBe(true)
   })
 
   it('with 4 veg after harvest → mandatory exchange', () => {
@@ -83,7 +79,7 @@ describe('A059_PotatoRidger session', () => {
     const flow = session.withCtx(() => runCardEffectHook(state, player, CARD_ID, 'onAfterReap'))
     expect(flow).toBeDefined()
     expect(flow!.type).toBe('seq')
-    expect((flow as Extract<ActionFlow, { type: 'leaf' }>).optional).toBe(false) // 4 veg = mandatory
+    expect((flow as Extract<ActionFlow, { type: 'leaf' }>).optional).toBe(false)
   })
 
   it('with 2 veg after harvest → no trigger', () => {
@@ -122,15 +118,13 @@ describe('A059_PotatoRidger session', () => {
 
 
   it('integration: mandatory exchange triggers during harvest with 4+ veg', () => {
-    // 3 veg fields with remaining=1 each → after harvest: 3 veg harvested
-    // Plus 1 extra in supply → total 4 veg after harvest → mandatory
     const session = setup({
       vegetableFields: [
         { row: 0, col: 0, stacks: [{ kind: 'vegetable', remaining: 1 }] },
         { row: 0, col: 1, stacks: [{ kind: 'vegetable', remaining: 1 }] },
         { row: 0, col: 2, stacks: [{ kind: 'vegetable', remaining: 1 }] },
       ],
-      extraVegetable: 1, // 1 already in supply + 3 harvested = 4 total
+      extraVegetable: 1,
     })
 
     const vegBefore = session.getState().state.players[0]!.resources.vegetable
@@ -142,10 +136,8 @@ describe('A059_PotatoRidger session', () => {
     })
 
     const player = session.getState().state.players[0]!
-    // Started with 1 veg + harvested 3 = 4 veg, then -1 from exchange = 3 veg
-    // But food cost was paid: -2 for feeding 1 family, +6 from exchange
-    expect(player.resources.vegetable).toBe(3) // 4 - 1 = 3
-    expect(player.resources.food).toBe(foodBefore + 6 - 2) // +6 from exchange, -2 for feeding
+    expect(player.resources.vegetable).toBe(3)
+    expect(player.resources.food).toBe(foodBefore + 6 - 2)
   })
 
   it('integration: no trigger with 2 veg after harvest', () => {
@@ -153,13 +145,13 @@ describe('A059_PotatoRidger session', () => {
       vegetableFields: [
         { row: 0, col: 0, stacks: [{ kind: 'vegetable', remaining: 1 }] },
       ],
-      extraVegetable: 1, // 1 already + 1 harvested = 2 total → no trigger
+      extraVegetable: 1,
     })
 
     autoAdvanceRoundEnd(session)
 
     const player = session.getState().state.players[0]!
-    expect(player.resources.vegetable).toBe(2) // 1 + 1 harvested, no exchange
+    expect(player.resources.vegetable).toBe(2)
   })
 })
 

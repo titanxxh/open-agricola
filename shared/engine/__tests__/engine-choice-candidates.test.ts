@@ -248,7 +248,6 @@ describe('Engine — getBaseChoiceOptions opt-in flow', () => {
       ...buildOptInAction([{ value: 'unaffordable', labelKey: 'l' }], resolveCalls),
       costPreview: {
         isStructurallyPossible: () => true,
-        // Top-level (no selectedOption) doable check passes; per-option check rejects all candidates.
         canExecute: (ctx) => ctx.params?.selectedOption == null,
         getBaseCost: () => ({}),
       },

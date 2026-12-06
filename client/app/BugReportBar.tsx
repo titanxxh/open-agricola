@@ -32,10 +32,6 @@ type BugReport = {
   lastErrorCode: string | null
 }
 
-/**
- * Publishes how far the trigger reaches in from the right edge so the section shortcuts can stop short of it.
- * Its size changes with the label; its right offset changes with the viewport breakpoints.
- */
 const publishTriggerExtent = (trigger: HTMLElement | null) => {
   const app = trigger?.closest<HTMLElement>('.app')
   if (!trigger || !app) return

@@ -58,8 +58,8 @@ describe('C085_DenBuilder session', () => {
     expect(resp.ok).toBe(true)
 
     const updatedPlayer = resp.state.players[0]!
-    expect(updatedPlayer.resources.grain).toBe(1) // 2 - 1
-    expect(updatedPlayer.resources.food).toBe(3)  // 5 - 2
+    expect(updatedPlayer.resources.grain).toBe(1)
+    expect(updatedPlayer.resources.food).toBe(3)
     expect(updatedPlayer.rooms).toBe(initialRooms)
     expect(updatedPlayer.roomTiles).toHaveLength(2)
     expect(isCardFlagged(updatedPlayer, 'C085_DenBuilder')).toBe(true)
@@ -103,7 +103,6 @@ describe('C085_DenBuilder session', () => {
     const resp1 = session.takeAnytimeAction(0, 'C85-den-builder-anytime')
     expect(resp1.ok).toBe(true)
 
-    // Should no longer be available
     const anytimeIds = resp1.interaction.anytimeActions.map((a) => a.id)
     expect(anytimeIds).not.toContain('C85-den-builder-anytime')
     rejectAnytime(session)

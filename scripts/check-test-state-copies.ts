@@ -12,14 +12,10 @@ export type TestStateCopyViolation = {
 }
 
 const scanRoots = ['shared', 'server', 'client', 'scripts', 'tests', 'e2e-tests']
-// These helpers end in normalizeState, which can fill in fields the tested
-// response never contained. Observed values are copied with
-// captureStateWithHistory instead.
 const normalizingHelpers = new Set(['cloneState', 'cloneStateWithHistory', 'normalizeState'])
 const isStateBootstrap = (specifier: string): boolean => /(^|\/)state-bootstrap(\.[cm]?[jt]s)?$/.test(specifier)
 const isTest = (file: string): boolean => file.includes('/__tests__/') || /\.(test|spec)\.[cm]?[jt]sx?$/.test(file)
 
-/** Tests whose subject is normalization or normalized restoration itself. */
 const exemptions = [
   { file: 'shared/session/__tests__/state-clone.test.ts', reason: 'Tests cloneState itself.' },
   { file: 'shared/session/__tests__/state-normalize-stats.test.ts', reason: 'Tests normalizeState itself.' },
@@ -38,7 +34,6 @@ const unwrapParent = (node: ts.Node): ts.Node => {
   return current
 }
 
-/** `new GameSession({ state: cloneState(previous) })` restores, rather than observes, a state. */
 const isRestoreInput = (reference: ts.Expression): boolean => {
   const call = reference.parent
   if (!ts.isCallExpression(call) || call.expression !== reference) return false
@@ -77,7 +72,6 @@ export function findTestStateCopyViolations(root: string): TestStateCopyViolatio
         }
       }
       if (!names.size && !namespaces.size) continue
-      // `const { cloneState: copy } = bootstrap` binds a helper from a namespace import.
       const collectDestructured = (node: ts.Node): void => {
         if (ts.isVariableDeclaration(node) && ts.isObjectBindingPattern(node.name) && node.initializer) {
           let initializer: ts.Expression = node.initializer

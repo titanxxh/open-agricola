@@ -9,15 +9,6 @@ import {
 } from '../helpers/renovation-cost'
 
 const CARD_ID = 'D121_ClayPlasterer'
-/**
- * D121 Clay Plasterer — Renovating to clay only costs you exactly 1 <CLAY> and 1 <REED>.
- * Each clay room only costs you 3 <CLAY> and 2 <REED> to build.
- *
- * - onPlayerComputeCostsConstruct: for roomClay type, calls Utils::addCost with
- *   [CLAY => 3, REED => 2] as a complete alternative unit price.
- * - onPlayerComputeCostsRenovation: for newRoomType=roomClay, removes clay from all trade
- *   cost entries and sets fee clay to 1 (flat 1 clay fee regardless of room count).
- */
 
 const constructCostListener: CardListenerRegistration = {
   id: 'D121-clay-plasterer-compute-costs-construct',

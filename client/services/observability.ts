@@ -9,7 +9,6 @@ const requests = new Map<string, number>()
 type BrowserObservation = { kind: string; seconds: number; round: string; outcome: string }
 const pending: BrowserObservation[] = []
 let flushTimer: ReturnType<typeof setTimeout> | undefined
-/** One browser clock, 10% of sessions and at most one upload per second. Never sends game data. */
 export function observeBrowser(kind: 'command_rtt' | 'snapshot_commit' | 'connect_ready', start: number, state?: State, outcome = 'ok') {
   if (!sampled || pending.length >= 10) return
   pending.push({ kind, seconds: (performance.now() - start) / 1000, round: observationRound(state), outcome })

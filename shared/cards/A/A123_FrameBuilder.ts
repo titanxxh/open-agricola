@@ -4,23 +4,6 @@ import type { CardImpl } from '../registry'
 
 const CARD_ID = 'A123_FrameBuilder'
 
-/**
- * A123 Frame Builder — Each time you build a room/renovate, but only once per
- * room/action, you can replace exactly 2 CLAY or 2 STONE with 1 WOOD.
- *
- * Reference: onPlayerComputeCostsConstruct / Renovation use
- *   addBonusChoices([[wood:+1, clay:-2], [wood:+1, stone:-2]], source, optional:true)
- * which expresses "pick at most one of these exchanges per action".
- *
- * Construct: split into two `scope:'unit'` TradeModifiers (one per
- * house type). The enumerator applies them to each room cost row, so each
- * room can use the matching replacement at most once by default.
- *
- * Renovation: stays a BonusModifier (renovation is single-action, choices
- * are inherently mutually-exclusive per action; the prior shape already
- * matched reference semantics).
- */
-
 export const A123_FrameBuilder = defineOccupationCard({
   meta: {
     id: CARD_ID,

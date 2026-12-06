@@ -14,9 +14,6 @@ const sessions: ReturnType<typeof createWorkSession>[] = []
 
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 
-// Fresh two-player work game, R14, both workers home, fixed placeholder hands,
-// no occupied spaces, two planted fields and otherwise the starting farm.
-// Session commands cover the before choice, farm selection and committed bill.
 function setup(configure?: (state: GameState) => void) {
   const session = createWorkSession({ configure: state => {
     state.round = 14
@@ -131,7 +128,6 @@ describe('B015 / E074 fence contributions', () => {
   })
 
   it('does not turn the Bench discount into an extra physical fence', () => {
-    // Five fences consumed for good leave ten: four built, five on Ash Trees and one ordinary fence in supply.
     const session = setup(state => {
       const player = state.players[0]!
       player.fenceSegments = square.map(edge => ({ edge, type: 'fence' }))
@@ -147,7 +143,6 @@ describe('B015 / E074 fence contributions', () => {
     })
     expect(response).toMatchObject({ ok: false, error: 'MAX_FENCES_EXCEEDED' })
     expect(response.state.players[0]).toEqual(before)
-    // One ordinary fence, made free by the Bench, and two fences taken from Ash Trees after the skip.
     response = session.commitSelectionChoice(0, { edges: ['H-0-1', 'H-1-1', 'V-0-2'] })
     expect(response.ok).toBe(true)
     expect(response.state.players[0]!.fenceSegments).toHaveLength(7)
@@ -321,8 +316,6 @@ describe('B015 / E074 fence contributions', () => {
       return
     }
     if (mode === 'ash-only') {
-      // Forest alone does not grant fencing without Bench. Use the ordinary
-      // action on player 0's next turn with its own wood and supply plan.
       expect(response.state.players[0]!.fenceSegments).toHaveLength(0)
       expect(finish(session, response).ok).toBe(true)
       response = session.takeAction(1, 'day-laborer')
@@ -351,8 +344,6 @@ describe('B015 / E074 fence contributions', () => {
     expect(response.state.players[0]!.cardStates[ASH]?.counters?.fences).toBe(3)
     session = restore(session)
     response = session.getState()
-    // Stock Protector settles immediately after the Fencing use (#1889), so Ash Trees'
-    // ordinary after reaction waits; stockFirst still orders the before window.
     expect(response.interaction.stateId === 'wait'
       && response.interaction.request.options?.some(option => option.value === ASH)).toBe(false)
     response = choose(session, response, STOCK)

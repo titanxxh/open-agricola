@@ -7,7 +7,6 @@ import type { CardImpl } from '../registry'
 const CARD_ID = 'C003_CarriageTrip'
 
 const cardImpl = {
-  // A person left to place, a Guest of this round included.
   prerequisiteCheck: (player, state) => !!state && (workersAvailable(state, player) > 0 || dispatchableGuests(state, player).length > 0),
   effect: {
   id: CARD_ID,

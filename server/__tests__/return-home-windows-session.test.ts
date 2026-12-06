@@ -9,9 +9,6 @@ import { orderReactionsManually } from './_helpers/trigger-select'
 import { testCardImpl } from './_helpers/test-card-impl'
 import { confirmNextPlayer, confirmPlayerSwitch } from './_helpers/pending-confirms'
 
-// #2039 PR4+5: the return-home windows are frozen-order reaction windows.
-// "At the start of the returning home phase" → onStartReturnHome; "in the
-// returning home phase" → onReturnHome; "immediately after" → onAfterReturnHome.
 const BELLFOUNDER = 'D107_Bellfounder'
 const ROLLING_PIN = 'D052_RollingPin'
 const ALE_BENCHES = 'A029_AleBenches'
@@ -78,7 +75,6 @@ const choose = (session: GameSession, response: SessionResponse, value: string) 
   expect(next.ok, next.error).toBe(true)
   return next
 }
-/** Declines optional windows and confirms hand-offs until the next round's work phase. */
 const toNextRound = (session: GameSession, response: SessionResponse, round: number) => {
   for (let step = 0; step < 40 && !(response.state.round === round + 1 && response.interaction.stateId === 'idle'); step += 1) {
     const interaction = waiting(response)
@@ -99,7 +95,6 @@ const triggered = (response: SessionResponse, cards: string[], round: number) =>
   .filter((cardId, index, list) => list.indexOf(cardId) === index)
 
 describe('the returning home window merges cards printed "in the returning home phase"', () => {
-  // Bellfounder sat in onStartReturnHome and Rolling Pin in onReturnHome: the order was fixed.
   const bellAndPin = (manual: boolean) => returnHome(2, state => {
     const owner = state.players[0]!
     owner.minorPlayed = [ROLLING_PIN]
@@ -198,7 +193,6 @@ describe('the returning home window lets optional sources compete for one grain'
     const session = benchesAndSilage(2)
     const declined = toNextRound(session, choose(session, session.performRoundEnd(), '__pass__'), 2)
     expect(declined.state.players[0]!.resources).toMatchObject({ grain: 1, sheep: 2 })
-    // Silage stays a hidden, inapplicable source after which a Harvest follows.
     const harvest = benchesAndSilage(4).performRoundEnd()
     expect(values(harvest)).toEqual([ALE_BENCHES, '__pass__'])
   })

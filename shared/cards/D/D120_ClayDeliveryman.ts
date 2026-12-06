@@ -8,7 +8,6 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   onBuy: (state, player) => {
-    // Place 1 clay on each remaining space for rounds 6 to 14
     const absoluteRounds = [6, 7, 8, 9, 10, 11, 12, 13, 14]
     const entries = absoluteRounds
       .filter((r) => r > state.round)

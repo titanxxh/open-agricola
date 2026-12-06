@@ -12,7 +12,6 @@ import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import { createWorkSession as createFixtureWorkSession } from './_helpers/session-fixtures'
 import { withManualReactionOrder } from './_helpers/trigger-select'
 
-// These scenarios choose every reaction order themselves (#2039: auto-resolve off).
 const createWorkSession = (options: Parameters<typeof createFixtureWorkSession>[0] = {}) =>
   createFixtureWorkSession(withManualReactionOrder(options))
 import { createScenarioEvidence } from './_helpers/scenario-evidence'
@@ -341,7 +340,6 @@ describe('work qualification through the work-end and return-home windows', () =
     let response = session.getState()
     for (let step = 0; step < 15; step++) {
       response = handoffs(session, response)
-      // Straw Hat resolves in the work-end window (#2039), Archway just before returning home.
       if (response.state.roundPhase !== 'work' || response.interaction.stateId === 'wait' && response.interaction.sourceCard === card) break
       const actor = response.state.currentPlayerIndex
       const placed = getRoundPersonPlacementOrder(response.state.players[0]!).length

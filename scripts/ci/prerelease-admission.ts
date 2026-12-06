@@ -4,10 +4,6 @@ import { prereleaseCandidateRef } from './prerelease-format.ts'
 import { commitRef, ensureCommitRef, github, ownerMachine } from './release-github.ts'
 import { fullSha } from './verification-tasks.ts'
 
-// Admission of a prerelease candidate: the protected main and prerelease rules, the immutable candidate reference,
-// and the integration manifest that ties the candidate to its main baseline. Fixing a candidate reference and the
-// owner's controlled main synchronization admit through the same checks.
-
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 const object = (value: unknown): Record<string, unknown> => {
   if (!isObject(value)) throw new Error('Expected prerelease metadata object')
@@ -20,7 +16,6 @@ const text = (value: unknown): string => {
 const git = (cwd: string, args: string[]): string => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
 const ancestor = (cwd: string, before: string, after: string): boolean => spawnSync('git', ['merge-base', '--is-ancestor', before, after], { cwd, stdio: 'ignore' }).status === 0
 
-/** Reads every page of a repository endpoint's `collection` (`[]` for a top-level array). */
 export const listRepository = (repository: string, endpoint: string, collection = '[]'): unknown[] => parseGitHubJsonLines(execFileSync('gh', [
   'api', `repos/${repository}/${endpoint}`, '-H', 'Accept: application/vnd.github+json', '--paginate', '--jq',
   collection === '[]' ? '.[] | @json' : `.${collection}[] | @json`,

@@ -5,7 +5,6 @@ import { projectHistoryLogNames } from '../../shared/projections/history-names'
 
 type RoomParticipantNames = { players?: ReadonlyArray<Pick<Room['players'][number], 'playerIndex' | 'name'>> }
 
-/** Connection names are presentation data; reconnect must not rewrite a saved Frame. */
 export const withRoomParticipantNames = (room: RoomParticipantNames, state: SerializedGameState): SerializedGameState => ({
   ...state,
   players: state.players.map((player, index) => {

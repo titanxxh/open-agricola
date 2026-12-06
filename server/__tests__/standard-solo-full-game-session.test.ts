@@ -170,10 +170,8 @@ describe('standard solo complete games from setup', () => {
     expect(response.state.gameOver).toBe(true)
     expect(response.interaction.stateId).toBe('gameover')
     expect(response.state.round).toBe(14)
-    // Fourteen rounds gain 2+1 food; six harvests feed two adults for 6 each.
     expect(response.state.players[0]!.resources).toEqual(baseResources)
     expect(response.state.events.filter(event => event.type === 'harvest.started').map(event => event.round)).toEqual(harvests)
-    // Seven missing farming categories -7, thirteen unused spaces -13, two people +6.
     expect(Object.fromEntries(response.scores![0]!.categories.map(category => [category.key, category.total === 0 ? 0 : category.total]))).toEqual(baseCategories)
     expect(response.scores![0]!.total).toBe(-14)
   })
@@ -188,7 +186,6 @@ describe('standard solo complete games from setup', () => {
     expect(response.state.players[0]!.farmTerrain).toEqual([
       { row: 1, col: 1, kind: 'forest' }, { row: 2, col: 1, kind: 'forest' }, { row: 2, col: 2, kind: 'forest' },
     ])
-    // Five cleared terrain spaces leave three forests and two rooms: ten unused spaces.
     expect(Object.fromEntries(response.scores![0]!.categories.map(category => [category.key, category.total === 0 ? 0 : category.total])))
       .toEqual({ ...baseCategories, empty: -10, horses: -1 })
     expect(response.scores![0]!.total).toBe(-12)
@@ -201,8 +198,6 @@ describe('standard solo complete games from setup', () => {
     const response = playGame(false, 'random')
     expect(response.state.gameOver).toBe(true)
     expect(response.state.players[0]!.parentCards).toEqual({ mother: 'PR08', father: 'PS11' })
-    // Three summer Day Laborers and three early-winter Grain Seeds give six grain.
-    // Fishing eventually collects 17; Day Laborer gains 28; six harvests cost 36.
     expect(response.state.players[0]!.resources).toEqual({ ...baseResources, food: 9, grain: 6, vegetable: 1, stone: 1 })
     expect(Object.fromEntries(response.scores![0]!.categories.map(category => [category.key, category.total === 0 ? 0 : category.total])))
       .toEqual({ ...baseCategories, grains: 3, vegetables: 1, parentCards: 0.5 })
@@ -217,8 +212,6 @@ describe('standard solo complete games from setup', () => {
     const response = playGame(true, 'draft')
     expect(response.state.gameOver).toBe(true)
     expect(response.state.players[0]!.parentCards).toEqual({ mother: 'PR08', father: 'PS11' })
-    // The seasonal ledger gains 45 food and spends 36 feeding plus 2 retention.
-    // Nine peat fuel covers nine of ten heat; one of four felled wood becomes fuel.
     expect(response.state.players[0]!.resources).toEqual({ ...baseResources, food: 7, grain: 6, vegetable: 1, stone: 1, wood: 3, fuel: 0, horse: 0 })
     expect(Object.fromEntries(response.scores![0]!.categories.map(category => [category.key, category.total === 0 ? 0 : category.total])))
       .toEqual({ ...baseCategories, empty: -10, horses: -1, grains: 3, vegetables: 1, parentCards: 0.5 })

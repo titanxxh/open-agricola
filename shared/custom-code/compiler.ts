@@ -1,7 +1,3 @@
-/**
- * Transpile a Workshop Card Source module to JavaScript. The server stores the
- * output as validation evidence and never runs it (ADR 0052).
- */
 import ts from 'typescript'
 
 export function compileCardCode(source: string): string {

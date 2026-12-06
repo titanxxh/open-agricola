@@ -4,7 +4,6 @@ import type { CropStack } from '../contract/types'
 type CropType = CropStack['kind']
 
 export type PromptKey =
-  // Core interaction prompts
   | 'ui.interactionAnimalReorg'
   | 'ui.confirmNextPlayer'
   | 'ui.confirmPlayerSwitch'
@@ -18,13 +17,11 @@ export type PromptKey =
   | 'ui.interactionEngineBlocked'
   | 'ui.interactionBeforeAnytime'
   | 'ui.interactionIndividualFoodCost'
-  // Farm action prompts (with both bare and -Select suffix variants)
   | 'ui.interactionPlow' | 'ui.interactionPlowSelect'
   | 'ui.interactionSow' | 'ui.interactionSowSelect'
   | 'ui.interactionFence' | 'ui.interactionFenceSelect'
   | 'ui.interactionRoom' | 'ui.interactionRoomSelect'
   | 'ui.interactionStable' | 'ui.interactionStableSelect'
-  // Selection / draft / common multi-step
   | 'ui.interactionSelection'
   | 'ui.interactionOccupationHand'
   | 'ui.interactionCardDraft'
@@ -32,7 +29,6 @@ export type PromptKey =
   | 'ui.interactionExchange' | 'ui.interactionExchangeChoice'
   | 'ui.interactionDiscardGoods'
   | 'ui.interactionBakeBread' | 'ui.interactionBakeBreadCount' | 'ui.interactionBakeBreadChoice'
-  // Other ad-hoc engine / improvement / occupation prompts
   | 'ui.interactionChooseImprovement'
   | 'ui.interactionChooseMinorImprovement'
   | 'ui.interactionChooseOccupation'
@@ -46,7 +42,6 @@ export type PromptKey =
   | 'ui.optionalBuildRoom'
   | 'ui.selectImprovement'
   | 'ui.stubPayGainVpPrompt'
-  // Card-specific ad-hoc prompts (Group C — kept enumerated for typecheck strictness)
   | 'ui.interactionAleBenches'
   | 'ui.interactionAshTrees'
   | 'ui.interactionBellfounder'
@@ -82,12 +77,9 @@ export type PromptKey =
   | 'ui.interactionToolboxImprovement'
   | 'ui.interactionWoodBartererPrompt'
   | 'ui.interactionWorkshopAssistantSelect'
-  // Card-specific not yet caught above
   | 'ui.interactionChooseRenovationTarget'
-  // Action / payment infrastructure prompt keys (non `ui.*` namespace)
   | 'actions.resource-market.description'
   | 'prompt.selectPayment'
-  // Forward-compat template literal escape hatch for new card hooks
   | `ui.cards.${string}`
 
 export type PromptParams<K extends PromptKey> =

@@ -11,7 +11,6 @@ const targetRounds = (state: GameState) =>
   OFFSETS.map((offset) => state.round + offset).filter((round) => round <= 14)
 const scheduledRounds = (state: GameState, player: PlayerState) =>
   state.futureMeeples.filter((m) => m.cardId === CARD_ID && m.playerId === player.id).map((m) => m.round)
-/** One optional pick per step: place a stable on any open target round, or stop. */
 const nextPick = (state: GameState, exclude: readonly number[], supply: number): ActionFlow | undefined => {
   const open = targetRounds(state).filter((round) => !exclude.includes(round))
   if (!open.length || supply <= 0) return

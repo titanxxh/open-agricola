@@ -8,7 +8,6 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   onBuy: (state, player) => {
-    // Place 1 grain on each of the next 3 of rounds 4, 7, 9, 11, 13, 14
     const harvestRounds = [4, 7, 9, 11, 13, 14]
     const futureRounds = harvestRounds.filter((r) => r > state.round).slice(0, 3)
     if (futureRounds.length === 0) return

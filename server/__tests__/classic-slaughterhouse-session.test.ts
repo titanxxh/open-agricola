@@ -44,7 +44,6 @@ function harvestSession(configure?: (state: GameState) => void, playerCount = 4)
   return session
 }
 
-/** Only dismiss transition confirmations and the optional post-reap window. */
 function nextFeeding(session: GameSession, initial: SessionResponse): SessionResponse {
   let response = initial
   for (let step = 0; step < 30; step++) {
@@ -234,7 +233,6 @@ describe('classic I97 Slaughterhouse', () => {
     { played: false, expected: [2, 3, 0, 1] },
     { played: true, expected: [2, 3, 1, 0] },
   ])('feeds in start-player order with owner last only when played: $played', ({ played, expected }) => {
-    // Four seats distinguish rotation from simply reversing the two-player order.
     const session = harvestSession((state) => {
       state.players.forEach((player, index) => {
         player.startPlayer = index === 2
@@ -310,7 +308,6 @@ describe('classic I97 Slaughterhouse', () => {
         count: 2,
       }],
     }))
-    // The owner can spend the newly awarded food in this same harvest.
     const finished = finishFeeding(session, cooked).response
     expect(
       finished.scores?.[0]?.categories.find((category) => category.key === 'cards')?.entries,
@@ -343,7 +340,6 @@ describe('classic I97 Slaughterhouse', () => {
     const cooked = cookHorse(session, first, 1)
     expect(cooked.ok, cooked.error).toBe(true)
     expect(cooked.state.players[1]!.resources).toMatchObject({ horse: 0, food: 0, begging: 0 })
-    // The reaction settles before the opponent heats and the owner pays for feeding.
     expect(cooked.state.players[0]!.resources).toMatchObject({ food: 4, begging: 0 })
     expect(cooked.state.events).toContainEqual(expect.objectContaining({
       type: 'harvest.feedConverted', playerId: session.state.players[1]!.id,

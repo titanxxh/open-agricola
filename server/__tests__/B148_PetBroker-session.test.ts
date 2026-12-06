@@ -42,7 +42,6 @@ describe('B148_PetBroker session', () => {
     const state = session.getState().state
     const player = state.players[0]!
 
-    // Add another occupation
     player.occupationPlayed.push('SomeOtherOccupation')
     session.loadState(state)
 

@@ -3,7 +3,6 @@ import { GameSession, type SessionResponse } from '../game/authoritative-session
 import { createWorkSession as createFixtureWorkSession } from './_helpers/session-fixtures'
 import { withManualReactionOrder } from './_helpers/trigger-select'
 
-// These scenarios choose every reaction order themselves (#2039: auto-resolve off).
 const createWorkSession = (options: Parameters<typeof createFixtureWorkSession>[0] = {}) =>
   createFixtureWorkSession(withManualReactionOrder(options))
 import { createScenarioEvidence } from './_helpers/scenario-evidence'
@@ -109,7 +108,6 @@ const startAfterTurn = (session: GameSession) => {
   return commitStable(session, ok(session.takeAnytimeAction(0, CLEANER_ACTION)))
 }
 const pottersExchange = (session: GameSession, response: SessionResponse) => {
-  // As the last mandatory source, Potter's Yard has already started its own exchange without asking.
   const trigger = getChoiceOptions(response).find(option => option.value === POTTERS)
   const result = trigger ? choose(session, response, trigger.value) : response
   expect(result.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, sourceCard: POTTERS })

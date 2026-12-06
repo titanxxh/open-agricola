@@ -124,7 +124,6 @@ describe('card flow regressions', () => {
     if (!forest || !wishChildren) {
       throw new Error('required action spaces missing')
     }
-    // Place worker '1' on forest; remaining active worker is at home.
     forest.takenBy = [{ playerId: player.id, workerId: '1' }]
     recordRoundPlacement(player, 'forest', '1')
 

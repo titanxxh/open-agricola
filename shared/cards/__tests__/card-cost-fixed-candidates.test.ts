@@ -310,16 +310,8 @@ describe('fixed card-purchase cost candidates', () => {
       'C095_BasketWeaver',
     )
 
-    // Candidate Closure (ADR 0004): fixed-price rows report their own card
-    // as the sole source instead of merging sources from whichever row they
-    // were derived from, so the multi-source attribution combos of the old
-    // ordered fold ({C95+E109} rows) no longer appear. The player-visible
-    // resource set is unchanged.
     const sortSources = (rows: ReturnType<typeof candidateOptions>) =>
       rows.map((row) => ({ ...row, sources: [...row.sources].sort() }))
-    // ADR 0004 amendment: rows equivalent up to sources keep one
-    // deterministic representative (fewest sources, then key order), so the
-    // C95/E109 fixed-price twins and their discounted twins collapse.
     expect(sortedJson(sortSources(candidateOptions(result)))).toEqual(sortedJson(sortSources([
       { resources: { reed: 1, stone: 1 }, sources: ['C095_BasketWeaver'] },
       { resources: { reed: 1 }, sources: ['A143_Stonecutter', 'C095_BasketWeaver'] },
@@ -420,10 +412,6 @@ describe('fixed card-purchase cost candidates', () => {
     expect(state.pendingFutureMeeples).toEqual([])
   })
 
-  // ADR 0004 closure property on production impls: A27 (mandatory fixed
-  // price) + A143 (optional stone discount). Mandatory Saturation hides the
-  // printed oven row; only the fixed row and its discounted derivation
-  // surface, independent of which zone arrays the cards sit in.
   it('A27+A143 surfaces only the saturated fixed-price rows', () => {
     const state = createState()
     const player = createPlayer()

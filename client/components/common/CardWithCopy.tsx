@@ -30,7 +30,7 @@ type Props = {
 const SHOW_DELAY_MS = 250
 const HIDE_DELAY_MS = 120
 const LONG_PRESS_MS = 400
-const LONG_PRESS_MOVE_THRESHOLD_SQ = 100 // (10px)^2
+const LONG_PRESS_MOVE_THRESHOLD_SQ = 100
 
 export const CardWithCopy = ({
   locale,
@@ -103,9 +103,6 @@ export const CardWithCopy = ({
     [],
   )
 
-  // While the preview is touch-pinned, dismiss it on a tap that lands outside
-  // both the card and the preview. Mouse hover has its own pointerleave
-  // dismissal, so this listener only matters for the touch path.
   useEffect(() => {
     if (!touchPinned) return
     const handler = (e: PointerEvent) => {

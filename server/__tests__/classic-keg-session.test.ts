@@ -15,7 +15,6 @@ const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 
 function setup(configure?: (state: GameState) => void, options: { playerCount?: 1 | 2; enableSnakeOpening?: boolean } = {}) {
-  // Seed 1 opens Major Improvement in round 1.
   const session = createWorkSession({ seed: 1, options, configure(state) {
     for (const player of state.players) {
       player.minorHand = [PLACEHOLDER]
@@ -42,7 +41,6 @@ function playKeg(session: GameSession, playerIndex: number, spaceId = 'meeting-p
   expect(played.state.events).toContainEqual(expect.objectContaining({
     type: 'resource.paid', sourceCardId: KEG, resources: { wood: 1 }, actorPlayerId: player.id,
   }))
-  // The Guest comes in the work-end window; until then only the round is noted on the buyer's card state.
   expect(player.guests ?? []).toEqual([])
   expect(player.cardStates[KEG]?.extraData).toMatchObject({ playedRound: played.state.round })
   expect(played.state.events.some(event => event.type === 'guest.granted')).toBe(false)
@@ -66,7 +64,6 @@ function takeTurn(session: GameSession, playerIndex: number, spaceId: string) {
   return nextTurn(session)
 }
 
-/** The Guest's placement in `round`, read from the events: a work-end Guest acts and the round then ends at once. */
 const guestPlacement = (response: SessionResponse, playerId: string, guestId: string, round = 1) =>
   response.state.events.find(event => event.type === 'worker.placed' && event.round === round
     && event.actorPlayerId === playerId && event.workerId === guestId)
@@ -96,7 +93,6 @@ describe('CZ314 Keg', () => {
     expect(passed.interaction.stateId).toBe('idle')
     expect(guestSources(passed)).toEqual([])
 
-    // B placed the last family member: the work-end window offers A the Keg Guest, though B holds the card.
     const offered = takeTurn(session, 1, 'grain-seeds')
     expect(offered.state.roundPhase).toBe('work')
     expect(offered.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, sourceCard: KEG })
@@ -118,7 +114,6 @@ describe('CZ314 Keg', () => {
     expect(placed.scores?.[0]?.categories.find(category => category.key === 'farmers'))
       .toMatchObject({ quantity: 2, total: 6 })
 
-    // Nothing follows the work-end window: the round ends with the Guest's action.
     const next = placed
     expect(next.state.round).toBe(2)
     expect(next.state.players[1]!.minorHand).toContain(KEG)
@@ -186,13 +181,11 @@ describe('CZ314 Keg', () => {
     expect(guestSources(takeTurn(session, 0, 'clay-pit'))).toEqual([])
 
     expect(guestSources(takeTurn(session, 1, 'reed-bank'))).toEqual([])
-    // A places the last family member; the work-end window starts with the start player, B (#2039).
     const offeredB = takeTurn(session, 0, 'forest')
     expect(offeredB.interaction).toMatchObject({ stateId: 'wait', playerIndex: 1 })
     expect(guestSources(offeredB)).toEqual([KEG])
     const placed = dispatch(session, 1, KEG, 'fishing')
     expect(guestPlacement(placed, b, 'guest:1')).toMatchObject({ spaceId: 'fishing' })
-    // The window hands over to A.
     expect(placed.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'confirm-player-switch', fromPlayerIndex: 1, toPlayerIndex: 0 } })
     const offeredA = confirmPlayerSwitch(session)
     expect(offeredA.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0 })
@@ -220,7 +213,6 @@ describe('CZ314 Keg', () => {
     const [a, b] = session.state.players.map(player => player.id)
     buyMinor(session, KEG, 0, 'meeting-place')
     nextTurn(session)
-    // B buys the passed Keg and passes it back to A.
     const back = buyMinor(session, KEG, 1, 'major-improvement')
     expect(back.state.players[0]!.minorHand).toContain(KEG)
     nextTurn(session)
@@ -229,10 +221,8 @@ describe('CZ314 Keg', () => {
     if (response.interaction.stateId === 'wait' && response.interaction.promptKey === 'ui.interactionChooseRenovationTarget') {
       response = session.resolveChoice(0, 'clay')
     }
-    // After renovating, House Redevelopment offers its optional improvement.
     const improvement = getChoiceOptions(response).find(option => option.value.startsWith('action-improvement-'))
     if (improvement) response = session.resolveChoice(0, improvement.value)
-    // Keg is the only affordable minor, so the purchase may need no further choice.
     const minor = getChoiceOptions(response).find(option => option.value === KEG || option.value === `minor:${KEG}`)
     const rebought = minor ? session.resolveChoice(0, minor.value) : response
     expect(rebought.ok, rebought.error).toBe(true)
@@ -241,7 +231,6 @@ describe('CZ314 Keg', () => {
     expect(rebought.state.players[0]!.cardStates[KEG]?.extraData).toMatchObject({ playedRound: 1, guests: 2 })
 
     nextTurn(session)
-    // B places the last family member: the window places both of A's Keg Guests, then B's.
     const window = takeTurn(session, 1, 'day-laborer')
     expect(window.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0 })
     expect(guestSources(window)).toEqual([KEG])
@@ -268,7 +257,6 @@ describe('CZ314 Keg', () => {
     expect(window.state.currentPlayerIndex).toBe(1)
     const ended = takeTurn(session, 1, 'clay-pit')
 
-    // The work-end window: A accepts Monastic Vows and must place its Guest at once.
     expect(ended.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0 })
     const vows = getChoiceOptions(ended).find(option => option.sourceCard === MONASTIC_VOWS)
     expect(vows, JSON.stringify(ended.interaction)).toBeDefined()
@@ -277,18 +265,15 @@ describe('CZ314 Keg', () => {
     expect(targets.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, promptKey: 'ui.interactionPlaceFarmerExtra' })
     let response = session.resolveChoice(0, 'meeting-place')
     expect(response.ok, response.error).toBe(true)
-    // Meeting Place offers its minor improvement as the Guest's optional action.
     const branch = getChoiceOptions(response).find(option => option.value.startsWith('action-improvement-')
       || option.labelKey === 'actions.improvement.name')
     if (branch) response = session.resolveChoice(0, branch.value)
     expect(response.ok, response.error).toBe(true)
-    // Keg is the only affordable minor, so the purchase may need no further choice.
     const minor = getChoiceOptions(response).find(option => option.value === KEG || option.value === `minor:${KEG}`)
     const bought = minor ? session.resolveChoice(0, minor.value) : response
     expect(bought.ok, bought.error).toBe(true)
     expect(bought.state.players[0]!.minorHand).not.toContain(KEG)
 
-    // Everyone has already placed, so Keg's Guest is offered now rather than waiting for a turn that never comes.
     expect(bought.state.round).toBe(1)
     expect(bought.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0 })
     expect(guestSources(bought)).toEqual([KEG])

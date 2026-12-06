@@ -6,9 +6,6 @@ const CARD_ID = 'C086_LivestockFeeder'
 const sessions: ReturnType<typeof createWorkSession>[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 
-// Card-local metadata fix. Session tests cover real occupation choices and payment.
-// New two-player work game, fixed hands, empty farm, no prior card state or occupied spaces.
-// Printed card: https://www.lookout-spiele.de/upload/en_agricolare_consuldirigens.html_GalleryImage_3.jpg
 const setup = ({ priorOccupations, food }: { priorOccupations: number; food: number }) => {
   const session = createWorkSession({
     seed: 5086,

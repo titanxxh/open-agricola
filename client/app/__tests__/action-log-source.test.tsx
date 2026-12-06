@@ -11,7 +11,6 @@ import { eventsToLogEntries } from '../../../shared/events/log-mapper'
 import { buildReplayActionLogPresentation } from '../replay-action-log-presentation'
 import { ActionLog } from '../../components/board/ActionLog'
 
-// Presentation regression only: this fixture does not execute B100's card rules.
 const triggeredHistory = (actionId = 'bonus-vp', nameKey = 'actions.bonus-vp.name', count = 1) => {
   const state = createInitialState(42, {
     playerCount: 2, ordinaryCardDeckSeed: 42, parentSelectionSeed: 42,
@@ -40,7 +39,6 @@ describe('Action Log source association', () => {
   it.each([
     ['en', 'Gain Bonus VP'], ['zh', '获得加分'],
   ] as const)('renders one new bonus-vp occurrence once in %s with board-only client names', (locale, actionName) => {
-    // JSON is the actual transport/archive boundary, not an in-memory association.
     const state = JSON.parse(JSON.stringify(triggeredHistory())) as ReturnType<typeof triggeredHistory>
     const presentation = presentationFor(state, locale)
     const { container } = render(<ActionLog locale={locale} log={state.log}
@@ -50,8 +48,6 @@ describe('Action Log source association', () => {
     expect(presentation.replaySummary).toMatchObject({ activeEvents: 1, canceledEvents: 0 })
   })
 
-  // Audit real registered names, including aliases and generated bonus leaves.
-  // This tests projection, not whether every internal leaf automatically emits a trigger.
   it.each(internalActionDefinitions.map(({ id, nameKey }) => [id, nameKey]))(
     'pairs the registered %s name with a board-only event projection', (actionId, nameKey) => {
       const state = triggeredHistory(actionId, nameKey)

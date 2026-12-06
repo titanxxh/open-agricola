@@ -24,7 +24,6 @@ import { flattenDictionary } from '../i18n/flatten-dictionary'
 export type EncyclopediaLanguage = {
   readonly id: string
   readonly messages: Readonly<Record<string, string>>
-  /** Keys the language translates itself; everything else in its pack is the English fallback. */
   readonly ownKeys: ReadonlySet<string>
 }
 
@@ -32,7 +31,6 @@ const BASE_LANGUAGE = 'en'
 const TEXT_FIELDS: readonly EncyclopediaTextField[] = ['name', 'body', 'rules', 'prerequisite']
 const CARD_FACE_KEY = /^cardFaces\.([^.]+)\.(name|description|rules|prerequisite)$/
 
-/** Pinned packs plus their source dictionaries, as prepared by `prepare-language-packs`. */
 export const loadEncyclopediaLanguages = (root = resolve('.')): EncyclopediaLanguage[] => {
   const manifest = parseLanguageManifest(JSON.parse(readFileSync(resolve(root, 'public/i18n/manifest.json'), 'utf8')))
   return manifest.languages.map((language) => {
@@ -46,7 +44,6 @@ export const loadEncyclopediaLanguages = (root = resolve('.')): EncyclopediaLang
 const translate = (language: EncyclopediaLanguage, key: string, params?: Readonly<Record<string, string | number>>) =>
   Object.hasOwn(language.messages, key) ? formatMessage(language.messages, key, params) : ''
 
-/** Card faces compile from `<section>.<id>.<field>` (or `cards.<id>.name`) in the language's own source. */
 const sourceKeys = (entry: EncyclopediaEntry, key: string): string[] => {
   const match = CARD_FACE_KEY.exec(key)
   if (!match) return [key]

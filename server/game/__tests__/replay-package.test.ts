@@ -31,7 +31,6 @@ let db: PostgresDatabase
 beforeEach(async () => { db = await createTestDatabase() })
 afterEach(async () => { await db.close() })
 
-/** Records a whole two-player game, undo included, through the real committer. */
 async function recordGame(roomId: string, names: string[], packageVersion: number | undefined, commandLimit = Infinity) {
   const workload = JSON.parse(readFileSync(join(import.meta.dirname, '../../../scripts/bench/fixtures/room-performance/2p.json'), 'utf8')) as {
     initial: PersistedSessionSnapshot; commands: Command[]
@@ -59,7 +58,6 @@ async function recordGame(roomId: string, names: string[], packageVersion: numbe
   return room
 }
 
-/** Stores hand-written frames as one ended game. */
 async function archive(roomId: string, frames: JsonValue[], names: string[], packageVersion: number | null = 1) {
   await db.prepare("INSERT INTO game_contexts (room_id, lifecycle, replay_status, created_at, updated_at) VALUES (?, 'completed', 'available', 1, 1)").run(roomId)
   await db.prepare(`INSERT INTO game_results (room_id, started_at, finished_at, rounds_played, player_count, enable_community_deck,
@@ -111,7 +109,6 @@ async function readPackage(roomId: string) {
   return { index, decoders }
 }
 
-/** Compares every step of every archive segment v1 can read; returns how many. */
 async function expectSameAsV1(roomId: string) {
   const store = new ReplayStore(db)
   const manifest = await store.manifest(roomId)
@@ -134,7 +131,6 @@ async function expectSameAsV1(roomId: string) {
   return compared
 }
 
-/** Every position an archived game has is either playable or listed as unavailable, exactly once. */
 function expectCompleteCover(index: BuiltIndex) {
   const covered = [...index.segments, ...index.unavailable]
     .flatMap(({ firstStepNo, lastStepNo }) => Array.from({ length: lastStepNo - firstStepNo + 1 }, (_, n) => firstStepNo + n))
@@ -158,11 +154,9 @@ it('publishes a completed game that decodes to the same steps as the v1 Replay',
   expect(index.steps.some(({ commandType }) => commandType === 'undoStep')).toBe(true)
   expect(await expectSameAsV1('game')).toBe(index.lastStepNo + 1)
 
-  // A renamed or deleted account changes only the manifest names.
   await db.prepare("UPDATE game_result_players SET display_name = 'Deleted player (seat 1)' WHERE player_index = 0").run()
   await expectSameAsV1('game')
 
-  // Any jump order inside a segment gives the same Frame.
   const decoder = decoders[0]!.decoder
   const late = JSON.stringify(decoder.frameAt(60))
   decoder.frameAt(3)
@@ -368,7 +362,6 @@ it('queues a game whose room locked a version when the previous release wrote it
     createdBy: null, maxPlayers: 2, customCardDbIds: [], status: 'waiting', players: [], replayPackageVersion: 1,
   })
   expect((await new PostgresRoomPersistence(db).load('game'))?.meta.replayPackageVersion).toBe(1)
-  // The statements of the previous release name none of the new columns.
   await db.exec(`INSERT INTO game_replays (room_id, schema_version, viewer_build_id, game_build_id, status, latest_step_no, custom_cards_json, created_at)
     VALUES ('game', 1, 'viewer', 'game', 'recording', 0, '[]', 1);
     UPDATE game_replays SET status = 'completed', completed_at = 2;
@@ -388,7 +381,6 @@ it('writes the same bytes again for the same archive', () => {
   expect(serialize()).toEqual(serialize())
 })
 
-/** Plays one Reed Seller sale in which every other player answers, through the real committer. */
 async function recordReedSale(roomId: string, names: string[], packageVersion: number | undefined, answers: string[]) {
   const CARD = 'D159_ReedSeller'
   const session = createWorkSession({
@@ -432,7 +424,6 @@ async function recordReedSale(roomId: string, names: string[], packageVersion: n
   return live
 }
 
-/** What a viewer sees of the sale: the text on the card and the logged texts. */
 const shown = (frame: ReplayGameState) => {
   const names = Object.fromEntries(frame.players.map((player) => [player.id, player.name]))
   return {
@@ -461,7 +452,6 @@ async function shownByV1(roomId: string) {
     frames.push(...segment.steps.map(({ frame }) => frame))
   }
   return frames.slice(1).map((frame) => ({
-    // Old Viewer Builds know only plain text.
     infobox: frame.players[0]!.cardStatePresentation?.D159_ReedSeller?.infobox,
     log: frame.log.filter((entry) => entry.key === 'log.cardInfoboxChanged').map((entry) => String(entry.params?.text)),
     events: frame.events.flatMap((event) => event.type === 'card.infoboxChanged' ? [event.text] : []),
@@ -480,7 +470,6 @@ it('keeps the names of a Reed Seller sale out of the package and shows them like
   expect(v1.map(({ infobox, log }) => ({ infobox, log }))).toEqual(live)
   expect(v1.at(-1)!.events).toEqual(['小红: 2 <FOOD>', '小红: 2 <FOOD>; 小刚: —', '小红: 2 <FOOD>; 小刚: —; 小丽: 2 <FOOD>'])
 
-  // Deleting an account changes the stored participant name and nothing else.
   await db.prepare("UPDATE game_termination_players SET display_name = '已删除玩家（座位 2）' WHERE player_index = 1").run()
   const deleted = live.map(({ infobox, log }) => ({
     infobox: infobox?.replace('小红', '已删除玩家（座位 2）'), log: log.map((text) => text.replace('小红', '已删除玩家（座位 2）')),

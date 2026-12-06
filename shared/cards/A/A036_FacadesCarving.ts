@@ -18,7 +18,6 @@ const cardImpl = {
   onBuy: (state) => {
     const n = HARVEST_MAP[state.round] ?? 0
     if (n <= 0) return
-    // XOR: pay i food → i bonus VP (i from 1 to n)
     const children = Array.from({ length: n }, (_, idx) => {
       const i = idx + 1
       return {

@@ -7,8 +7,6 @@ import { serializeSessionSnapshot } from '../../shared/session/serialization'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 
-// Session coverage: query the real placement boundary in a fresh two-player game,
-// then verify admission still honors strict gates and the full hook/flow result.
 const setup = (kind: 'derived' | 'composite' | 'leaf', available = true) => {
   const session = new GameSession(941, undefined, { playerCount: 2 })
   stabilizeRandomHands(session.state.players)

@@ -185,7 +185,6 @@ describe('B029_CookeryLesson — per-Turn token tracking, not per-round', () => 
     expect(placeListener).toBeDefined()
     setTurnToken(ruleSession, player, 100)
 
-    // 1) Place farmer on lessons → no VP yet (no cook stamp)
     let result = invokeListener(ruleSession, placeListener!, {
       state,
       player,
@@ -197,7 +196,6 @@ describe('B029_CookeryLesson — per-Turn token tracking, not per-round', () => 
     expect(hasAction(result?.flow, 'bonus-vp')).toBe(false)
     expect(readCardExtraData<number>(player, CARD_ID, 'lessonsTurnToken')).toBe(100)
 
-    // 2) anytime-exchange (cook) in the same Turn → VP
     result = invokeListener(ruleSession, exchangeListener!, {
       state,
       player,
@@ -289,7 +287,6 @@ describe('B029_CookeryLesson — per-Turn token tracking, not per-round', () => 
       actionEvents: [exchangedForFood(player)],
     } as CardListenerContext)
 
-    // Action token advances → next farmer placement
     setTurnToken(ruleSession, player, 101)
     const result = invokeListener(ruleSession, placeListener!, {
       state,
@@ -299,7 +296,6 @@ describe('B029_CookeryLesson — per-Turn token tracking, not per-round', () => 
       phase: 'after',
       result: { type: 'ok' },
     } as CardListenerContext)
-    // lessons stamp is now 101, cooked stamp is 100 — no match
     expect(hasAction(result?.flow, 'bonus-vp')).toBe(false)
   })
 
@@ -346,7 +342,6 @@ describe('B029_CookeryLesson — per-Turn token tracking, not per-round', () => 
     const placeListener = findListener(ruleSession, 'B29-cookery-lesson-after-place-farmer')
     setTurnToken(ruleSession, player, 500)
 
-    // First lessons placement (no VP yet)
     invokeListener(ruleSession, placeListener!, {
       state,
       player,
@@ -356,7 +351,6 @@ describe('B029_CookeryLesson — per-Turn token tracking, not per-round', () => 
       result: { type: 'ok' },
     } as CardListenerContext)
 
-    // First cook → VP awarded, usedTurnToken = 500
     let result = invokeListener(ruleSession, exchangeListener!, {
       state,
       player,
@@ -368,7 +362,6 @@ describe('B029_CookeryLesson — per-Turn token tracking, not per-round', () => 
     } as CardListenerContext)
     expect(hasAction(result?.flow, 'bonus-vp')).toBe(true)
 
-    // Second cook in the same Turn → no VP (already used this Turn)
     result = invokeListener(ruleSession, exchangeListener!, {
       state,
       player,

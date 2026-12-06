@@ -403,7 +403,6 @@ function isAllowedNamedPrintedTargetReference(
 ): boolean {
   if (!reaches.has(referencedCardId)) return false
   if (isInsidePublicPlayedMembershipCheck(node)) return true
-  // #1997 gives this well a distinct reactivation rule. Only comparing its ID is allowed.
   return cardId === 'CFL016_JannekenPis' && referencedCardId === 'CWM062_BackyardWell'
     && ts.isBinaryExpression(node.parent) && node.parent.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken
 }
@@ -684,12 +683,10 @@ function writeAuditReport(directory: string, report: object, markdown: string): 
   }
 }
 
-/** Report invalidation covers traversal, parsing, runtime and metadata loading failures. */
 export async function runCardImplBoundaryCheck(repoRoot: string, options: { report?: string; warnOnly?: boolean } = {}): Promise<void> {
   const directory = options.report === undefined ? undefined : path.resolve(repoRoot, options.report)
   let source: { head?: string; fingerprint?: string; excludedFiles?: string[] } | undefined
   if (directory) {
-    // Invalidate success before any operation that can fail, including fingerprinting.
     writeAuditReport(directory, { status: 'running' }, 'Card listener audit is running.\n')
   }
   try {

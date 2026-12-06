@@ -11,8 +11,6 @@ import {
   type JsonValue,
 } from '../replay-codec.ts'
 
-// The pre-#941 encoder is the byte oracle for persisted Frame hashes. Keep this
-// independent of the optimized encoder, including its non-JSON input behavior.
 const previousCanonical = (value: unknown, inArray: boolean): string | undefined => {
   if (value === null) return 'null'
   if (typeof value === 'string' || typeof value === 'boolean') return JSON.stringify(value)

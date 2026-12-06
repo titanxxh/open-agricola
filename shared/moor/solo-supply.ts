@@ -16,7 +16,6 @@ export const discardSoloMoorCurrent = (state: GameState, cardId: string): boolea
   return true
 }
 
-/** Returns whether a previously hidden face was disclosed. */
 export const revealSoloMoorCurrent = (state: GameState): boolean => {
   if (soloMoorCurrent(state)) return false
   const next = soloMoorDraw(state)[0]

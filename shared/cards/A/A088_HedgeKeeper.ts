@@ -2,8 +2,6 @@ import { defineOccupationCard } from '../card-source'
 import type { TradeModifier } from '../../contract/types'
 import type { CardImpl } from '../registry'
 
-/** Up to 3× "pay 0 to cover 1 wood" fence units. */
-
 export const A088_HedgeKeeper = defineOccupationCard({
   meta: {
     id: "A088_HedgeKeeper",

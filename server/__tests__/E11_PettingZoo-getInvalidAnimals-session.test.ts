@@ -15,7 +15,6 @@ describe('E011_PettingZoo getInvalidAnimals', () => {
     state.currentPlayerIndex = 0
     const player = state.players[0]!
     player.minorPlayed.push('E011_PettingZoo')
-    // Place a pasture adjacent to a room (room at (1,0), pasture at (1,1))
     player.roomTiles = [
       { row: 1, col: 0 },
     ]

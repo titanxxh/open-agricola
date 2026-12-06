@@ -68,9 +68,6 @@ describe('B155 ArtTeacher onBuy listener', () => {
 })
 
 describe('B155 ArtTeacher computeCosts (TP food payment resource)', () => {
-  // Scenario template: player has B155 already played + 1 dummy occupation
-  // played → next occupation costs 1 food via lessons. Hand contains another
-  // playable occupation. Player food + TP food are configured per case.
   const setupSubsequent = (tpFood: number, playerFood = 0) => {
     const { session, state } = setupBase()
     const player = state.players[0]!
@@ -84,11 +81,6 @@ describe('B155 ArtTeacher computeCosts (TP food payment resource)', () => {
   }
 
   it('case 2: TP food=3, player food=0 → TP payment auto-resolves, TP -1, occupation played', () => {
-    // computeCosts injects a Traveling Players-backed payment resource.
-    // computeAllBuyableCombinations enumerates provider usage; only the
-    // 1-TP-food solution covers the food:1 fee with player food=0.
-    // The lessons + occupation chain completes without any prompt — the
-    // single optimal solution is auto-applied by the engine.
     const { session } = setupSubsequent(3, 0)
     const resp = session.takeAction(0, 'lessons')
     expect(resp.ok).toBe(true)
@@ -98,8 +90,6 @@ describe('B155 ArtTeacher computeCosts (TP food payment resource)', () => {
   })
 
   it('case 3: TP food=2, player food=0 → TP payment drains exactly 1 TP food', () => {
-    // Cost=1 food, player has 0 food, TP=2. Only using 1 TP food is buyable
-    // (using 2 overpays). The provider consume path drains exactly 1 TP food.
     const { session } = setupSubsequent(2, 0)
     const resp = session.takeAction(0, 'lessons')
     expect(resp.ok).toBe(true)
@@ -197,12 +187,10 @@ describe('B155 ArtTeacher computeCosts (TP food payment resource)', () => {
   })
 
   it('case 7: B155 not played yet → no computeCosts hook; pure-food cost path', () => {
-    // With B155 only in hand (not played), B155 listener should not match.
-    // Player must pay food directly. TP food unchanged regardless.
     const { session, state } = setupBase()
     const player = state.players[0]!
     setWorkersAtHome(state, player, 2)
-    player.occupationPlayed = ['A123_FrameBuilder'] // 1 dummy → cost food:1
+    player.occupationPlayed = ['A123_FrameBuilder']
     player.occupationHand = ['A153_PigOwner']
     player.resources = { ...player.resources, food: 1 }
     setTpFood(state, 3)

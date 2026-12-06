@@ -1,4 +1,3 @@
-// client/services/llm/__tests__/registry.test.ts
 import { describe, expect, it } from 'vitest'
 import { PROVIDERS, listProviders, listModelsFor, defaultModelFor } from '../registry'
 import type { ProviderDef, ProviderId } from '../types'
@@ -135,7 +134,6 @@ describe('PROVIDERS registry', () => {
 
   describe('defaultModelFor', () => {
     it('returns provider.defaultModel when it supports the requested capability', () => {
-      // openrouter.defaultModel = 'qwen/qwen3.6-plus:free' (chat-capable)
       expect(defaultModelFor(PROVIDERS.openrouter!, 'chat')).toBe('qwen/qwen3.6-plus:free')
     })
 

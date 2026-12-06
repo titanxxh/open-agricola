@@ -1,7 +1,6 @@
 import type { Resource } from './types'
 import type { RuleFixedOperation } from './rule-fixed-operations'
 
-/** Closed public consequences; source state keys and harvest tags stay on the server. */
 export type RuleActivatedOperationPreview =
   | { kind: 'put-on-action-space'; spaceId: string; spaceNameKey: string; resources: Partial<Resource> }
   | { kind: 'supply-worker-placement' }

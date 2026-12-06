@@ -19,7 +19,6 @@ const displayRecords = new WeakMap<object, StaticDisplayRecord>()
 const logDisplayRecords = new WeakMap<object, StaticDisplayRecord>()
 const descriptions = new WeakMap<object, { events: object; archive: object; value: HistoryDescription }>()
 
-/** Normalize identity-based log names during encoding, without a second display projection/copy. */
 const projectionJson = (entry: HistoryValue, roles?: Record<string, string>): string => {
   if (!roles) return JSON.stringify(entry)
   const paths = new WeakMap<object, string>()
@@ -37,7 +36,6 @@ export const describeHistory = (state: HistorySource): HistoryDescription => {
   const cached = descriptions.get(log!)
   if (cached?.events === events && cached.archive === archive) return cached.value
   const paths = branches.map(branch => branch.head?.continuationId ?? branch.head?.id ?? 'empty')
-  // Cancellation is a presentation rebranch even though the archive itself appends.
   const canceled = [...state.publicEventArchive].reverse().find(packet => packet.type === 'publicEvents.canceled')
   const cancellationId = canceled ? getHistoryRecordIdentity(canceled)?.recordId ?? canceled.id : 'none'
   const groups = new Set<string>()
@@ -88,9 +86,6 @@ export const historyPageFromFilteredState = (canonical: HistorySource, filtered:
   const selected = ordered.slice(start, end)
   const selectedSet = new Set(selected)
   if (cursor && (!Array.isArray(parsed.projectionHeads) || parsed.projectionHeads.length !== historyStreamKeys.length)) throw new Error('Invalid history projection anchors')
-  // Hash ONLY the already-filtered public projection, never hidden hands/counts
-  // or raw event values. Ordinary appends preserve earlier prefix hashes. Names
-  // are normalized because their client projection already updates cached logs.
   const hashes = historyStreamKeys.map((kind, streamIndex) => {
     const entries = kind === 'log' ? [...filtered.log].reverse() : filtered[kind]
     const hash = sha256.create()

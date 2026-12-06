@@ -8,16 +8,6 @@ import type { CardImpl } from '../registry'
 const CARD_ID = 'E083_ShepherdsWhistle'
 const POST_REORG_CHECK_ACTION_ID = 'card_E083_ShepherdsWhistle_post-reorg-check'
 
-/**
- * E83 Shepherd's Whistle — At the start of the breeding phase of each harvest,
- * if you have at least 1 unfenced stable without an animal, you get 1 sheep.
- *
- * Reference: onPlayerEndHarvestFeedingPhase
- *   - If an empty unfenced stable already exists → gain 1 sheep.
- *   - Else if at least 1 (occupied) unfenced stable exists → optional
- *     reorganize, then re-check; if a stable became empty, gain 1 sheep.
- */
-
 const hasEmptyUnfencedStable = (state: GameState, player: PlayerState): boolean => {
   const idx = state.players.indexOf(player)
   const looseStableKeys = playerBoard(state, idx).animals.looseStableKeys()
@@ -29,11 +19,6 @@ const hasAnyUnfencedStable = (state: GameState, player: PlayerState): boolean =>
   return playerBoard(state, idx).animals.looseStableKeys().length > 0
 }
 
-/**
- * Post-reorganize check leaf: after the optional reorganize, if a
- * previously-occupied unfenced stable was vacated, the owner gains 1 sheep.
- * Mirrors the reference `checkGainSheep` (Engine::insertAsChild a gainNode).
- */
 const postReorgCheckAction: ActionDefinition = {
   id: POST_REORG_CHECK_ACTION_ID,
   nameKey: 'actions.special-effect.name',

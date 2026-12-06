@@ -22,7 +22,6 @@ describe('C049_BeerStall session', () => {
     const player = state.players[0]!
     player.minorPlayed.push(CARD_ID)
     player.resources.grain = 3
-    // Add an unfenced stable (not inside any pasture)
     player.stableTiles = [{ row: 2, col: 2 }]
     player.pastures = []
     player.stableAnimals = {}
@@ -33,7 +32,6 @@ describe('C049_BeerStall session', () => {
     expect(effect).toBeDefined()
     const flow = session.withCtx(() => effect!.onHarvestFeedingPhase!(state, player))
     expect(flow).toBeDefined()
-    // With 1 empty stable, should be a single seq
     expect(flow!.type).toBe('seq')
     expect((flow as Extract<ActionFlow, { type: 'leaf' }>).optional).toBe(true)
   })
@@ -65,7 +63,6 @@ describe('C049_BeerStall session', () => {
     const player = state.players[0]!
     player.minorPlayed.push(CARD_ID)
     player.resources.grain = 3
-    // All stables are inside pastures
     player.stableTiles = [{ row: 2, col: 2 }]
     player.pastures = [{
       id: 'p0',
@@ -146,7 +143,6 @@ describe('C049_BeerStall session', () => {
     expect(flow).toBeDefined()
     expect(flow!.type).toBe('xor')
     expect((flow as Extract<ActionFlow, { type: 'leaf' }>).optional).toBe(true)
-    // 3 empty stables, 5 grain → min(3,5) = 3 options
     expect((flow as Extract<ActionFlow, { type: 'seq' }>).children.length).toBe(3)
   })
 
@@ -168,7 +164,6 @@ describe('C049_BeerStall session', () => {
     const flow = session.withCtx(() => effect!.onHarvestFeedingPhase!(state, player))
     expect(flow).toBeDefined()
     expect(flow!.type).toBe('xor')
-    // min(3 stables, 2 grain) = 2 options
     expect((flow as Extract<ActionFlow, { type: 'seq' }>).children.length).toBe(2)
   })
 })

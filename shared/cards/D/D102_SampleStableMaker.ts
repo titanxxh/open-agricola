@@ -12,21 +12,6 @@ import type { CardImpl } from '../registry'
 const CARD_ID = 'D102_SampleStableMaker'
 const FIELD_EFFECT = 'sample-stable-maker-return'
 
-/**
- * D102 Sample Stable Maker (Occupation, D, 102):
- * - onStartReturnHome: if the player has at least one built stable (normal
- *   or the B85 FarmHand stable), they may return 1 stable to supply. In
- *   exchange: gain 1 WOOD + 1 GRAIN + 1 FOOD and then optionally play a
- *   minor improvement.
- *
- * Rule: player can always choose
- * whether to use the effect (NODE_SEQ optional). A single-stable shortcut
- * skips the selection step.
- *
- * Candidate listing + removal dispatch go through
- * `shared/cards/helpers/stable-removal.ts` so this card stays agnostic
- * of the FarmHand storage layout (see spec §3.5.1).
- */
 registerSelectionEffect(FIELD_EFFECT, ({ player, positions, sourceCard }) => {
   if (positions.length === 0) return
   const [rowStr, colStr] = positions[0]!.split('-')

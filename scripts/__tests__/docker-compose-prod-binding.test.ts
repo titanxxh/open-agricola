@@ -6,9 +6,6 @@ import { join, resolve } from 'node:path'
 import { afterEach, expect, it } from 'vitest'
 import { dockerFixtureEnvironment } from './_helpers/docker-fixture-environment'
 
-// The candidate's own docker-compose.prod.yml is what ordinary Compose maintenance reads in production, so these
-// checks stay in release verification; the maintenance flow that writes the binding is covered in the tooling project
-// (backend-image-maintenance-compose-binding.test.ts).
 const repository = resolve(import.meta.dirname, '../..'), roots: string[] = []
 const image = `sha256:${'8'.repeat(64)}`
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }) })

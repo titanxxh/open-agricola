@@ -99,8 +99,6 @@ describe('after-stables built count — B85 counts as a built stable (#185)', ()
   })
 
   it('D168 counts the B85 stable in the "which stable" index (mixed build)', () => {
-    // 1 ordinary stable already → card-facing count 1. Same action builds
-    // 1 ordinary (2nd stable → cattle) + B85 (3rd stable → boar).
     const session = setup({
       occupationPlayed: ['B085_FarmHand', 'D168_Stockman'],
       stableTiles: [{ row: 0, col: 4 }],
@@ -131,7 +129,6 @@ describe('after-stables built count — B85 counts as a built stable (#185)', ()
     expect(commit.ok).toBe(true)
 
     const after = commit.state.players[0]!
-    // B85 solo build adds no animal capacity (still the same as before).
     expect(session.withCtx(() => getTotalAnimalCapacity(after, commit.state))).toBe(capacityBefore)
   })
 })

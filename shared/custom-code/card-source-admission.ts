@@ -1,13 +1,3 @@
-/**
- * Structural admission of a Workshop card written as a native Card Source
- * module (ADR 0052). Nothing here executes the source: the server validates
- * and stores it, and only the opaque browser Worker runs it.
- *
- * Checks: one exported `define{Minor,Occupation}Card({ meta, impl })` named
- * after the card ID; relative imports that stay inside non-test `shared/`
- * modules; and a statically readable `meta` whose `id` is that card ID and
- * whose deck is `community`. Behavior is the job of the card's tests.
- */
 import ts from 'typescript'
 
 export const CARD_SOURCE_DIRECTORY = 'shared/cards/community'
@@ -30,20 +20,16 @@ const exportedCards = (file: ts.SourceFile) => file.statements.flatMap(statement
         ? [{ name: declaration.name.text, call: declaration.initializer as ts.CallExpression }] : [])
     : [])
 
-/** The exported card's name when the source is a native Card Source module, else undefined. */
 export function nativeCardId(source: string): string | undefined {
   return exportedCards(ts.createSourceFile('card.ts', source, ts.ScriptTarget.ES2022, true, ts.ScriptKind.TS))[0]?.name
 }
 
-/** Shown for a source in the retired CARD_DEF / CARD_IMPL sandbox format, which nothing runs any more. */
 export const LEGACY_CARD_SOURCE_MESSAGE = 'This ability uses the retired CARD_DEF / CARD_IMPL sandbox format. Regenerate it as a Card Source module: export const <CARD_ID> = defineMinorCard({ meta, impl }) or defineOccupationCard({ meta, impl }).'
 
-/** True when the source declares an exported native card rather than the retired sandbox format. */
 export function isNativeCardSource(source: string): boolean {
   return nativeCardId(source) !== undefined
 }
 
-/** Resolves a relative import written from `shared/cards/community/` to a repository path. */
 export function resolveCardImportPath(specifier: string): string | null {
   if (!specifier.startsWith('.')) return null
   const parts: string[] = []
@@ -53,7 +39,6 @@ export function resolveCardImportPath(specifier: string): string | null {
   }
   const path = parts.join('/')
   if (/(?:^|\/)(?:__tests__|__stubs__|__fixtures__|fixtures)(?:\/|$)/.test(path)) return null
-  // Mirrors the browser Worker's module map: engine modules and card helpers, not other cards.
   const [, top, ...rest] = path.split('/')
   if (path.split('/')[0] !== 'shared' || !top) return null
   if (top === 'cards') return rest.length === 1 || ['helpers', 'action'].includes(rest[0]!) ? path : null
@@ -133,7 +118,6 @@ export function admitNativeCardSource(source: string, cardId: string): NativeCar
     errors.push(`${cardId} must be defined with an object literal { meta, impl }`)
     return { valid: false, errors }
   }
-  // Pull-request generation rewrites meta in place, so it is written inline like every built-in card.
   if (!ts.isObjectLiteralExpression(metaProperty.initializer)) {
     errors.push('meta must be written inline as an object literal')
     return { valid: false, errors }

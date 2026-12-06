@@ -18,8 +18,6 @@ const CARD_ID = 'E148_Lazybones'
 const TRIGGER_SPACES = ['grain-seeds', 'farmland', 'day-laborer', 'farm-expansion']
 const CHOICE_PREFIX = 'lazybones:'
 
-// Design: reuse a generic bounded choice multi-select; reservation stays card-local.
-// Session coverage is required for pending refresh, supply reservation, and rejection.
 const playLazybones = (remaining = 4) => {
   const session = new GameSession(8148, undefined, { playerCount: 2 })
   stabilizeRandomHands(session.state.players)

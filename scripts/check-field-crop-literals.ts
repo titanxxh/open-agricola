@@ -6,12 +6,6 @@ import { FIELD_CROPS } from '../shared/contract/field-crops'
 import { isSourceFile, isTestFile } from './architecture-policy.mjs'
 import { parseSource, walkSourceFiles } from './source-files'
 
-/**
- * A hand-written list of field crops goes stale when FIELD_CROPS grows (#2059: reed was
- * rejected by the client sow draft and by farm-choice prevalidation). Production code
- * reads FIELD_CROPS / isFieldCrop instead. Grain-and-vegetable sets are the crop concept
- * and stay allowed; Card Sources keep their printed crop data.
- */
 export const FIELD_CROP_SCAN_ROOTS = ['shared', 'server', 'client', 'replay-viewer/src'] as const
 const SOURCE_OF_TRUTH = 'shared/contract/field-crops.ts'
 const fieldCrops: ReadonlySet<string> = new Set(FIELD_CROPS)
@@ -20,7 +14,6 @@ const nonCropGoods = new Set(FIELD_CROPS.filter((crop) => crop !== 'grain' && cr
 export type FieldCropLiteralFinding = { file: string; line: number; literals: string[] }
 export type FieldCropLiteralResult = { findings: FieldCropLiteralFinding[]; scopeErrors: string[]; filesChecked: number }
 
-/** Card Sources and the catalogs generated from them carry printed crop data. */
 const isCardData = (file: string) =>
   (/^shared\/cards\/(?!helpers\/)[^/]+\//.test(file) && !/^shared\/cards\/(?:major|action)\//.test(file))
   || /^shared\/cards\/[^/]+\.generated\.ts$/.test(file)
@@ -33,7 +26,6 @@ const unwrap = (node: ts.Expression): ts.Expression => {
   return node
 }
 
-/** The string literals compared in an `a === 'x' || a === 'y'` / `a !== 'x' && …` chain, if it is one. */
 const comparisonChain = (node: ts.Expression, operator: ts.SyntaxKind): string[] | undefined => {
   node = unwrap(node)
   if (!ts.isBinaryExpression(node)) return

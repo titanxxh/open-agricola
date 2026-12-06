@@ -675,7 +675,6 @@ describe('Cross expansions batch 4 Seasons and Moor harvest audit', () => {
     expect(session.takeAction(0, 'season-spring-animal-and-fruit').ok).toBe(true)
     session = auditRestore(session)
     if (mode === 'cook') {
-      // Spring breeding is a breeding phase: the newborn horse cannot be cooked before housing.
       const pending = auditClone(session.state)
       const opened = session.takeAnytimeAction(0, 'exchange')
       if (opened.ok) {

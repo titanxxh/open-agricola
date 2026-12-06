@@ -11,7 +11,6 @@ export type PrivateCursorComparison =
 const omitted = (value: unknown): boolean =>
   value === undefined || typeof value === 'function' || typeof value === 'symbol'
 
-/** Own mutable cursor values; only registered, immutable history streams stay shared. */
 export const capturePrivateCursor = (cursor: unknown): PrivateCursorComparison => {
   const copied = new WeakMap<object, PrivateCursorComparison>()
   const capture = (value: unknown, inArray: boolean): PrivateCursorComparison | undefined => {
@@ -26,7 +25,6 @@ export const capturePrivateCursor = (cursor: unknown): PrivateCursorComparison =
     if (Array.isArray(value)) {
       const result: PrivateCursorComparison[] = new Array(value.length)
       copied.set(value, result)
-      // Preserve holes: the existing canonical encoder distinguishes them from null.
       for (let index = 0; index < value.length; index += 1) {
         if (index in value) result[index] = capture(value[index], true) ?? null
       }
@@ -50,7 +48,6 @@ export const capturePrivateCursor = (cursor: unknown): PrivateCursorComparison =
   return result
 }
 
-/** Compare the same values as canonical JSON, without sorting keys or encoding strings. */
 export const privateCursorEquals = (before: PrivateCursorComparison, current: unknown): boolean => {
   const equal = (left: PrivateCursorComparison, right: unknown, inArray: boolean): boolean => {
     if (typeof right === 'bigint') throw new TypeError('BigInt is not JSON serializable')
@@ -61,7 +58,6 @@ export const privateCursorEquals = (before: PrivateCursorComparison, current: un
     if (!left || !right || typeof left !== 'object' || typeof right !== 'object') return false
     if (Array.isArray(left) || Array.isArray(right)) {
       if (!Array.isArray(left) || !Array.isArray(right)) return false
-      // A single hole encodes as [] in the existing canonical implementation.
       const leftLength = left.length === 1 && !(0 in left) ? 0 : left.length
       const rightLength = right.length === 1 && !(0 in right) ? 0 : right.length
       if (leftLength !== rightLength) return false

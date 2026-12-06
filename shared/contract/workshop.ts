@@ -65,7 +65,6 @@ export type WorkshopBrowserTestOutcome =
   | { kind: 'failed'; failures: { name: string; error: string }[] }
   | { kind: 'error'; message: string }
 
-/** Author-private browser results describe a client run, not server execution. */
 export type WorkshopAbilityTestingContract = {
   code: string
   lastRun?: {

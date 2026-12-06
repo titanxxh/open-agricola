@@ -6,11 +6,6 @@ import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'B079_Corf'
-/**
- * B79 Corf (Minor Improvement):
- * Each time any player (including you) takes at least 3 Stone from an
- * accumulation space, you get 1 Stone from the general supply.
- */
 
 const listener: CardListenerRegistration = {
   id: 'B79-corf-after-collect',

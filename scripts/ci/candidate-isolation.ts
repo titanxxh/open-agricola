@@ -7,7 +7,6 @@ import { fullSha } from './verification-tasks.ts'
 
 export type CandidateExecution = {
   uid: number; gid: number; work: string; home: string; socket: string; node: string; privateDirectory: string
-  /** Candidate-owned checkout of the pinned public assets, present for browser tasks. */
   publicAssets?: string | null
 }
 export const ISOLATION_CONTEXT = '/run/oa-ci-isolation/context.json'
@@ -120,13 +119,11 @@ export function candidateEnvironment(execution: CandidateExecution, environment:
     XDG_RUNTIME_DIR: '/run/user/61000', DOCKER_HOST: `unix://${execution.socket}`,
     CI: 'true', GITHUB_ACTIONS: 'true', TERM: 'dumb', COREPACK_ENABLE_DOWNLOAD_PROMPT: '0',
     REPLAY_VIEWER_ROOT: join(execution.home, 'replay-viewers'),
-    // Browser tasks serve the pinned assets from the dev server and validate build metadata offline (no Pages).
     ...execution.publicAssets ? { E2E_PUBLIC_ASSET_DIR: execution.publicAssets, PUBLIC_ASSET_VALIDATION_DIR: execution.publicAssets } : {},
     ...environment,
   }
 }
 
-/** `sudo` arguments that run one candidate command as its own transient unit inside the candidate slice. */
 export function candidateCommand(execution: CandidateExecution, command: string, args: string[], phase: string, environment: Record<string, string> = {}, properties: string[] = []): string[] {
   if (!/^[a-z0-9-]+$/.test(phase) || properties.some(property => !/^[A-Za-z]+=[A-Za-z0-9/._-]*$/.test(property))) throw new Error('Invalid candidate execution phase')
   const env = candidateEnvironment(execution, environment)

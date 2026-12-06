@@ -108,10 +108,6 @@ function routineChecks(routine: RoutineVerificationPlan, inventory: TestInventor
   ]
 }
 
-/**
- * The complete catalog (`FULL_TASK_IDS`) is release verification, which leaves out the tooling projects (#1952). A full
- * Routine, whether triggered or a planner fallback, runs every file of those projects as well, beside the catalog.
- */
 function toolingChecks(inventory: TestInventory): PlannedCheck[] {
   return TOOLING_PROJECT_GLOBS.flatMap(({ name }) => {
     const files = inventory.vitest.filter(test => test.project === name).map(test => test.file).sort()

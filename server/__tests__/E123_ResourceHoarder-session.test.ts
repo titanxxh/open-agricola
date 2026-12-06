@@ -129,9 +129,6 @@ describe('E123_ResourceHoarder session', () => {
     expect(result).toBeDefined()
     expect(result!.bonuses).toBeDefined()
     expect(result!.bonuses).toHaveLength(1)
-    // 7b1 use-top-k upgrade: bonuses[0] now carries N+1 BonusChoice entries.
-    // For stack [stone, clay, stone, reed, wood, clay] (N=6), choices[1]
-    // (k=1, top-1) is still the legacy "clay 1" discount.
     expect(result!.bonuses![0]!.choices).toBeDefined()
     expect(result!.bonuses![0]!.choices!).toHaveLength(7)
     expect(result!.bonuses![0]!.choices![1]!.discount).toEqual({ clay: 1 })
@@ -235,8 +232,6 @@ describe('E123_ResourceHoarder session', () => {
 
   it('after-pay listener does NOT pop when E123 was not used in payment', () => {
     const ruleRegistry = createOfficialCardRegistry()
-    // Bug fix: previously the after-pay listener popped unconditionally.
-    // It must only pop when _activeActionBonusSources includes E123.
     const listeners = withActiveRegistry(ruleRegistry, () => getRegisteredCardListeners())
     const afterPayListener = listeners.find((l) => l.id === 'E123-resource-hoarder-after-pay')
     expect(afterPayListener).toBeDefined()
@@ -246,8 +241,7 @@ describe('E123_ResourceHoarder session', () => {
       cardStates: {
         [CARD_ID]: { stack: ['stone', 'clay', 'stone', 'reed', 'wood', 'clay'] },
       },
-      // _activeActionBonusSources is the canonical "this card's bonus actually fired" signal.
-      _activeActionBonusSources: [], // E123 NOT in the list
+      _activeActionBonusSources: [],
     })
     const state: GameState = {
       round: 5, currentPlayerIndex: 0, players: [player],
@@ -264,7 +258,6 @@ describe('E123_ResourceHoarder session', () => {
     } as CardListenerContext
 
     withActiveRegistry(ruleRegistry, () => executeCardListener(afterPayListener!, context))
-    // Stack remains intact (no pop because E123 wasn't used)
     expect(player.cardStates[CARD_ID]!.stack).toEqual(
       ['stone', 'clay', 'stone', 'reed', 'wood', 'clay'],
     )
@@ -335,11 +328,9 @@ describe('E123_ResourceHoarder session', () => {
       }],
     } as CardListenerContext)
 
-    // Top is clay (k=1 entry of N+1 choices)
     let result = withActiveRegistry(ruleRegistry, () => executeCardListener(costListener, mkContext('construct', 'computeCosts')))
     expect(result!.bonuses![0]!.choices![1]!.discount).toEqual({ clay: 1 })
 
-    // Pop clay
     executeSpecialEffectLeaves(
       ruleRegistry,
       withActiveRegistry(ruleRegistry, () => executeCardListener(afterPayListener, mkContext('pay', 'after', 1)))?.flow,
@@ -347,11 +338,9 @@ describe('E123_ResourceHoarder session', () => {
       player,
     )
 
-    // Now top is wood
     result = withActiveRegistry(ruleRegistry, () => executeCardListener(costListener, mkContext('construct', 'computeCosts')))
     expect(result!.bonuses![0]!.choices![1]!.discount).toEqual({ wood: 1 })
 
-    // Pop wood
     executeSpecialEffectLeaves(
       ruleRegistry,
       withActiveRegistry(ruleRegistry, () => executeCardListener(afterPayListener, mkContext('pay', 'after', 1)))?.flow,
@@ -359,7 +348,6 @@ describe('E123_ResourceHoarder session', () => {
       player,
     )
 
-    // Now top is reed
     result = withActiveRegistry(ruleRegistry, () => executeCardListener(costListener, mkContext('improvement', 'computeCosts')))
     expect(result!.bonuses![0]!.choices![1]!.discount).toEqual({ reed: 1 })
   })

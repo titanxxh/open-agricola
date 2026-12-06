@@ -36,7 +36,6 @@ const setup = (options?: {
   state.currentPlayerIndex = 0
   state.round = options?.round ?? 1
   state.roundPhase = 'work'
-  // Ensure grain-utilization is available
   state.roundActionOrder = state.roundActionOrder.map(() => null)
   state.roundActionOrder[0] = 'grain-utilization'
 
@@ -59,13 +58,11 @@ const setup = (options?: {
     }
   }
 
-  // Set enough food for all players in harvest rounds
   if (options?.round && harvestRounds.includes(options.round)) {
     for (const p of state.players) {
       markAllWorkersUsed(state, p)
       p.resources.food = 10
     }
-    // Re-apply player 0 resources after the loop
     state.players[0]!.resources.grain = options?.grain ?? 0
     state.players[0]!.resources.vegetable = options?.vegetable ?? 0
   }
@@ -182,7 +179,6 @@ describe('E070_CropRotationField session', () => {
       expect(resp.interaction.stateId).toBe('wait')
       expect(resp.interaction.stateId === 'wait' ? resp.interaction.promptKey : undefined).toBe('ui.interactionSowSelect')
 
-      // Sow grain on the virtual tile
       resp = session.commitSelectionChoice(0, {
         crops: [{ row: -1, col: 5070, crop: 'grain' }],
       })
@@ -322,7 +318,7 @@ describe('E070_CropRotationField session', () => {
       const resp = session.performRoundEnd()
 
       const playerAfter = resp.state.players[0]!
-      expect(playerAfter.resources.grain).toBe(1) // harvested 1 grain
+      expect(playerAfter.resources.grain).toBe(1)
       const stacks = readCardExtraData<{ crop: string; remaining: number }[]>(
         playerAfter,
         CARD_ID,
@@ -344,7 +340,7 @@ describe('E070_CropRotationField session', () => {
       const resp = session.performRoundEnd()
 
       const playerAfter = resp.state.players[0]!
-      expect(playerAfter.resources.grain).toBe(1) // harvested last grain
+      expect(playerAfter.resources.grain).toBe(1)
       const stacks = readCardExtraData<{ crop: string; remaining: number }[]>(
         playerAfter,
         CARD_ID,
@@ -394,10 +390,8 @@ describe('E070_CropRotationField session', () => {
     it('sow is doable when card field is empty and player has seeds (no regular fields)', () => {
       const session = setup({ grain: 1 })
 
-      // Take grain-utilization action, which offers sow
       const resp = session.takeAction(0, 'grain-utilization')
       expect(resp.ok).toBe(true)
-      // If sow is available, resolving 'sow' should succeed
       expect(resp.ok).toBe(true)
       expect(resp.interaction.stateId).toBe('wait')
       expect(resp.interaction.stateId === 'wait' ? resp.interaction.promptKey : undefined).toBe('ui.interactionSowSelect')

@@ -124,7 +124,6 @@ const runUntilDone = (
   return step
 }
 
-/** The issued payment option at `base` (`<prefix>:<index>`), including its identity suffix. */
 const issuedPaymentValue = (engine: { peekPendingEnvelope: () => { request: { kind: string; options?: Array<{ value: string }> } } | null }, base: string) => {
   const request = engine.peekPendingEnvelope()?.request
   const option = request?.kind === 'choice' ? request.options?.find((entry) => entry.value.startsWith(`${base}~`)) : undefined

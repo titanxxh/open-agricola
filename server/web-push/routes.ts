@@ -18,7 +18,7 @@ async function readBody(req: IncomingMessage): Promise<Record<string, unknown> |
   try {
     const value: unknown = JSON.parse(Buffer.concat(chunks).toString('utf8'))
     if (value && typeof value === 'object' && !Array.isArray(value)) return Object.fromEntries(Object.entries(value))
-  } catch { /* Return one generic invalid request result. */ }
+  } catch {}
   return null
 }
 

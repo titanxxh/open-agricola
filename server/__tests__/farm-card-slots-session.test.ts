@@ -10,9 +10,6 @@ const ANIMAL_CARD = 'C011_WildlifeReserve'
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 
-// #1372 uses existing rules. Seeded two-player work fixtures fix placeholder
-// hands before load. Public commands prove mixed farm/card targets, confirmation,
-// events, scores and undo; projections consume the resulting owner snapshot.
 const sowSession = () => {
   const session = createWorkSession({ seed: 1372, configure: state => {
     state.round = 5
@@ -91,7 +88,6 @@ describe('Farm-side Card Field and animal-slot interactions', () => {
       { row: 0, col: 2, crop: 'grain' },
       { row: -1, col: 2113, crop: 'grain' },
     ] })
-    // The Sow asks for the bonus before it places or pays anything.
     expect(response.ok, response.error).toBe(true)
     expect(response.state.players[0]!.resources.grain).toBe(2)
     expect(response.state.players[0]!.fields[0]!.stacks).toEqual([])

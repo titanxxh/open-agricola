@@ -252,7 +252,6 @@ export const constructAction: ActionDefinition = {
       }
     }
 
-    // Second call: payment combo selected after multi-combo prompt.
     if (choice.startsWith('pay:room:')) {
       const farmPayload = ctx.actionContext?.farmPayload as
         | { rooms?: FarmTilePosition[] }
@@ -264,7 +263,6 @@ export const constructAction: ActionDefinition = {
       return finalizeRoom(ctx, rooms, choice)
     }
 
-    // First call: client submitted room geometry alongside `confirm`.
     if (payload && choice === 'confirm') {
       const rooms = (payload as { rooms?: FarmTilePosition[] }).rooms
       if (!Array.isArray(rooms) || rooms.length === 0) {

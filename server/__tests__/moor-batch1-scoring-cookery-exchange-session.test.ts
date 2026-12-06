@@ -365,7 +365,6 @@ describe('Moor Batch 1 scoring, cookery, and exchange minors', () => {
     const resp = playMinor(session, 'M104_WildHarvest')
     expect(resp.state.players[0]!.resources.food).toBe(1)
 
-    // The source draws only when its leaf runs, so offering it never rolls.
     const offered = setup()
     offered.state.players[0]!.minorPlayed = ['M104_WildHarvest']
     const flow = offered.withCtx(() => effect('M104_WildHarvest').onStartHarvest!(offered.state, offered.state.players[0]!))

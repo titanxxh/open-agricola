@@ -1,4 +1,3 @@
-/** Workshop playtests run only in the browser sandbox (ADR 0052). */
 function sandboxQuery(fresh: boolean, parentSearch: string): string {
   const parent = new URLSearchParams(parentSearch)
   const developmentPlayer = (import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEV_AUTH_SHORTCUTS === '1')

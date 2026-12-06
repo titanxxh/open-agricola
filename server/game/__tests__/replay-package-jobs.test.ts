@@ -46,7 +46,6 @@ const metric = async (name: string, labels: object = {}) => (await operationsMet
 const failures = async (outcome: string) => (await operationsMetrics.replayPackageFailures.get()).values
   .find(({ labels }) => labels.outcome === outcome)?.value ?? 0
 
-/** Blocks archive reads, so an attempt stays in progress, until the returned function is called. */
 async function blockArchive() {
   let unblock!: () => void
   const released = new Promise<void>((resolve) => { unblock = resolve })
@@ -61,7 +60,6 @@ async function blockArchive() {
   return async () => { unblock(); await held }
 }
 
-/** The generation process this test file started. */
 const generationProcess = () => vi.waitFor(() => {
   const pids = execFileSync('pgrep', ['-P', String(process.pid), '-f', 'package-process'], { encoding: 'utf8' }).trim().split('\n')
   expect(pids).toHaveLength(1)
@@ -70,7 +68,6 @@ const generationProcess = () => vi.waitFor(() => {
 const alive = (pid: number): boolean => {
   try { return process.kill(pid, 0) } catch { return false }
 }
-/** Its start writes this after installing its signal handlers. */
 const started = (pid: number) => vi.waitFor(() => {
   expect(readFileSync(`/proc/${pid}/oom_score_adj`, 'utf8').trim()).toBe('1000')
 }, 10_000)
@@ -86,7 +83,6 @@ it('retries after 1, 5 and 15 minutes, then makes the Replay unavailable', async
     expect(job).toMatchObject({ status: 'queued', attempts: index + 1, claim_id: null, last_error: expect.stringContaining('99') })
     expect(job.available_at - before).toBeGreaterThanOrEqual(minutes * MINUTE)
     expect(job.available_at - Date.now()).toBeLessThanOrEqual(minutes * MINUTE)
-    // Not due yet, also for a restarted instance.
     await scheduler().runDue()
     expect((await jobOf('game'))!.attempts).toBe(index + 1)
     await makeDue()
@@ -96,7 +92,6 @@ it('retries after 1, 5 and 15 minutes, then makes the Replay unavailable', async
   await makeDue()
   await scheduler().runDue()
   expect(await jobOf('game')).toMatchObject({ status: 'failed', attempts: 4 })
-  // A failing game does not hold back the others.
   expect(await jobOf('other')).toMatchObject({ status: 'ready', attempts: 1 })
   expect(await failures('retry')).toBe(3)
   expect(await failures('final')).toBe(1)
@@ -122,7 +117,6 @@ it('gives two instances one running job in total', async () => {
   await db.exec("UPDATE replay_package_jobs SET status = 'queued', claim_id = NULL, attempts = 0")
   const [a, b] = [scheduler(), scheduler()]
   await Promise.all([a.runDue(), b.runDue()])
-  // An instance that found the other one busy continues on its next tick.
   await a.runDue()
   expect(await jobOf('one')).toMatchObject({ status: 'ready', attempts: 1 })
   expect(await jobOf('two')).toMatchObject({ status: 'ready', attempts: 1 })
@@ -133,7 +127,6 @@ it('takes over a job whose owner crashed, and counts that attempt', async () => 
   await archive('other')
   await claimReplayPackageJob(db, 'crashed')
   const crashed = (await jobOf('game'))!.status === 'running' ? 'game' : 'other'
-  // While the owner may still be alive, nothing else starts.
   await scheduler().runDue()
   expect((await db.prepare("SELECT room_id FROM replay_package_jobs WHERE status = 'running'").all()))
     .toEqual([{ room_id: crashed }])
@@ -224,7 +217,6 @@ describe('a generation process that hangs', () => {
   })
   it('is killed when the Replay is removed', async () => {
     const { run, pid } = await hang({ heartbeatMs: 20 })
-    // Expiry deletes the job row.
     await db.exec("UPDATE game_contexts SET replay_status = 'expired'; DELETE FROM replay_package_jobs; DELETE FROM game_replay_steps; DELETE FROM game_replays")
     await run
     expect(alive(pid)).toBe(false)
@@ -258,7 +250,6 @@ it('stops at once on shutdown, uses no attempt, and the next instance continues'
   const run = stopped.runDue()
   await vi.waitFor(async () => { expect((await jobOf('game'))!.status).toBe('running') })
   stopped.stop()
-  // The archive read is still blocked here.
   await run
   expect(await jobOf('game')).toMatchObject({ status: 'queued', attempts: 0, claim_id: null })
   await unblock()
@@ -273,7 +264,6 @@ it('stops an attempt that takes too long, counts it as a failure, and stores not
     const unblock = await blockArchive()
     const run = scheduler({ attemptTimeoutMs: 50 }).runDue()
     try {
-      // The archive read is still blocked here.
       await vi.waitFor(async () => {
         expect(await jobOf('game')).toMatchObject({ status, attempts: index + 1, last_error: expect.stringContaining('too long') })
       }, 10_000)

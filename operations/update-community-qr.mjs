@@ -39,7 +39,6 @@ if (destination === '--local') {
   if (host.startsWith('-')) throw new Error('Invalid SSH host')
   const quote = value => `'${value.replaceAll("'", "'\\''")}'`
   const root = `${directory ?? '/home/ubuntu/open-agricola'}/data/community`
-  // The image travels over stdin. Only a verified complete temporary file replaces the live file.
   execFileSync('ssh', [host, `bash -c ${quote(`set -euo pipefail
 umask 022
 directory=${quote(root)}

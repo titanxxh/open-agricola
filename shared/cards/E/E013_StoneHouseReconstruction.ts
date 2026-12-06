@@ -7,16 +7,6 @@ import { isCardFlagged } from '../helpers/card-state'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'E013_StoneHouseReconstruction'
-/**
- * E13 Stone House Reconstruction — At any time, you can renovate your clay house
- * to a stone house without placing a person. (You must pay the normal renovation cost.)
- *
- * Rule: isListeningTo → player has clay house and card not flagged.
- * Once flagged (used), stays flagged (once per game implicitly via room type).
- *
- * Implementation: anytime listener checks for clay house type, not flagged.
- * Triggers renovation action (which handles the cost and house type change).
- */
 const anytimeListener: CardListenerRegistration = {
   id: 'E13-stone-house-reconstruction-anytime',
   cardIds: [CARD_ID],

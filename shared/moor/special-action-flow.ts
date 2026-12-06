@@ -95,8 +95,6 @@ const describeMoorSpecialActionEffect = (
   } })
   else if (Object.values(plan.gain).some(amount => (amount ?? 0) > 0)) parts.push({ kind: 'action', showLabel: false, labelKey: 'actions.gain.name', effectPreview: { kind: 'resourceExchange', resourcesGained: plan.gain } })
   if (plan.improvementTypes) {
-    // This declared plan spends its fee before the improvement choice. Project
-    // only that known resource payment; do not execute actions or timing hooks.
     const nextPlayer = { ...player, resources: { ...player.resources } }
     for (const [raw, amount] of Object.entries(cost)) if (amount && amount > 0) {
       const resource = raw as keyof Resource
@@ -376,7 +374,6 @@ const takeSpecialActionCard = (
   return { type: 'ok' as const }
 }
 
-/** Called only after selecting and validating the concrete action and target. */
 export const buildMoorSpecialActionFlow = (entry: {
   state: GameState
   player: PlayerState

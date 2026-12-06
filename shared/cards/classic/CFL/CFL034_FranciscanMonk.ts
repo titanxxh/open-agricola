@@ -73,7 +73,6 @@ export const CFL034_FranciscanMonk = defineOccupationCard({
           labelKey: 'cards.CFL034_FranciscanMonk.exchange',
           flow: { type: 'seq', children: [
             { type: 'leaf', actionId: DISCARD, sourceCard: CARD_ID },
-            // A mandatory leaf after the disclosure would close the pre-scoring window.
             { type: 'leaf', actionId: PROTECT_DRAW, sourceCard: CARD_ID },
             { type: 'leaf', actionId: 'draw-ordinary-cards', actionContext: draw, sourceCard: CARD_ID },
           ] },

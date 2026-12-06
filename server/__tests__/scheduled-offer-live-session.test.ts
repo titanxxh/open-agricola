@@ -10,8 +10,6 @@ const OFFER_ID = 'greenhouse-round-7'
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 
-// A due purchase is a fixed StartOfTurn source. Its food cost is checked from
-// live resources; opening the choice or rejecting a command cannot consume it.
 const prepare = (food: number, grain: number, { cardId = GREENHOUSE, offers, moor = false }: {
   cardId?: string; offers?: ScheduledOffer[]; moor?: boolean
 } = {}) => {

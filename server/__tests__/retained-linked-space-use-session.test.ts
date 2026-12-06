@@ -7,7 +7,6 @@ import { GameSession } from '../game/authoritative-session'
 import { getChoiceOptions } from './_helpers/session-assertions'
 
 it('continues a pre-upgrade Job Contract offer through its original occupation and occupancy leaves', () => {
-  // The predecessor offered Lessons even with Farm School Graduate in play.
   const file = readFileSync(new URL('./fixtures/legacy-job-contract.json.gz', import.meta.url))
   const { producer, pending }: { producer: string, pending: PersistedSessionSnapshot } = JSON.parse(gunzipSync(file).toString())
   expect(producer).toBe('b704017dc7f7d5e91a277fb72b485a231eeb913f')

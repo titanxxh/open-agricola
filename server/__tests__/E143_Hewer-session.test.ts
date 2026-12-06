@@ -29,7 +29,6 @@ describe('E143_Hewer session', () => {
     const updatedState = session.getState().state
     const updatedPlayer = updatedState.players[0]!
 
-    // Ensure clay-pit is unoccupied
     const clayPit = updatedState.actionSpaces.find(s => s.id === 'clay-pit')
     if (clayPit) clayPit.takenBy = []
 

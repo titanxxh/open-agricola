@@ -3,13 +3,6 @@ import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C014_StrawThatchedRoof'
 
-/**
- * C14 Straw-Thatched Roof — You no longer need reed to renovate or build a room.
- *
- * Reference: removes reed from construct and renovation costs.
- * Prerequisite: 3 Grain Fields.
- */
-
 export const C014_StrawThatchedRoof = defineMinorCard({
   meta: {
     id: CARD_ID,

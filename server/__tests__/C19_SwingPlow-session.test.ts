@@ -65,13 +65,12 @@ describe('C019_SwingPlow session', () => {
   })
 
   it('no extra plow offered when stack is empty', () => {
-    const session = setup(0) // empty stack
+    const session = setup(0)
 
     let resp = session.takeAction(0, 'farmland')
     const tile1 = resp.interaction.request.farm.selectableTiles[0]
     resp = session.commitSelectionChoice(0, { tile: tile1 })
 
-    // No optional choice
     expect(resp.interaction.stateId === 'wait' ? resp.interaction.request.kind : resp.interaction.stateId).toBe('confirm-next-player')
     expect(resp.state.players[0]!.fields.length).toBe(1)
   })

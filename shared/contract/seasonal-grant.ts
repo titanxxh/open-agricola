@@ -1,6 +1,5 @@
 import type { SeasonId } from '../seasons/types'
 
-/** The owning resource or construction fact carries the actual grant quantity. */
 export type SeasonalGrant = { season: SeasonId }
 
 export const readSeasonalGrant = (value: unknown): SeasonalGrant | undefined => {

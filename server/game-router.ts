@@ -29,12 +29,6 @@ import {
   resolveCustomCardDbIds,
 } from './game/game-setup-options.ts'
 
-
-/**
- * Per-user HTTP game sessions, keyed by user ID.
- * 'anonymous' is the default for unauthenticated requests (dev mode).
- * This prevents multiple logged-in users from sharing a single game state.
- */
 let authority: SandboxAuthority | undefined
 export const configureSandboxAuthority = (value: SandboxAuthority): void => { authority = value }
 const sessionStamps = new Map<string, ExecutionStamp>()
@@ -49,7 +43,6 @@ export const shutdownSandboxSessions = (): void => {
   for (const key of [...userSessions.keys()]) disposeSandboxSessionsForUser(key)
 }
 
-// A seed may be reused; HTTP playtest identity follows the actual session.
 const gameInstanceIds = new WeakMap<GameSession, string>()
 
 type SandboxSetup = {
@@ -60,9 +53,8 @@ const sandboxSetups = new WeakMap<GameSession, SandboxSetup>()
 const userSessions = new Map<string, GameSession>()
 const sessionLastAccess = new Map<string, number>()
 const sessionReplacementGenerations = new Map<string, symbol>()
-const SESSION_TTL_MS = 30 * 60 * 1000 // 30 minutes
+const SESSION_TTL_MS = 30 * 60 * 1000
 
-// Periodically clean up idle sessions
 setInterval(() => {
   const now = Date.now()
   for (const [key, lastAccess] of sessionLastAccess) {
@@ -153,24 +145,6 @@ const setSessionForRequest = async (
   sessionLastAccess.set(key, Date.now())
 }
 
-/**
- * Resolve the caller's chosen viewer (seat) for privacy filtering + seat binding.
- *
- * HTTP is per-user sandbox by design (one authenticated user gets a private
- * `GameSession` and plays every seat). There is no persistent userId → seat
- * mapping, so we can't default to a viewer. Instead callers **opt in** via the
- * `X-Viewer-Player: <playerId>` header.
- *
- * When set and it matches a live `state.players[*].id`, responses are filtered
- * with {@link serializeStateForPlayer} (opponent hands masked to '?') and
- * every endpoint that accepts `body.playerIndex` (or `body.playerId`) is
- * seat-bound to that viewer.
- *
- * When absent (the default), HTTP behaves exactly as before — no filtering
- * and no seat guard — preserving the multi-seat sandbox / dev flow where one
- * caller legitimately plays every seat. Production multi-player traffic is
- * WS-only; WS enforces seat binding independently (see Task 4).
- */
 const resolveViewerPlayerId = (req: IncomingMessage, session: GameSession): string | null => {
   const headerVal = req.headers['x-viewer-player']
   const fromHeader = Array.isArray(headerVal) ? headerVal[0] : headerVal
@@ -180,7 +154,6 @@ const resolveViewerPlayerId = (req: IncomingMessage, session: GameSession): stri
   return state.players.some((p) => p.id === candidate) ? candidate : null
 }
 
-/** Call a session method and build the respondWith payload. */
 const callAndRespond = async (
   req: IncomingMessage,
   fn: (session: GameSession) => import('./game/authoritative-session.ts').SessionResponse,
@@ -193,14 +166,6 @@ const callAndRespond = async (
   return { resp, result: respondWith(resp, session, viewerId), viewerId }
 }
 
-/**
- * Seat-binding guard for endpoints that accept `body.playerIndex`.
- * If the caller opted into a viewer (via header/query) and that viewer doesn't
- * match the seat at `playerIndex`, return a 403. Anonymous / unclaimed callers
- * skip the guard so sandbox / dev flows keep working.
- * Returns `true` when the caller is allowed to proceed, `false` when a 403 has
- * already been sent.
- */
 const enforceSeatBinding = async (
   req: IncomingMessage,
   res: ServerResponse,
@@ -218,12 +183,6 @@ const enforceSeatBinding = async (
   return true
 }
 
-/**
- * Test-only: inject a pre-built (typically seeded) session into the
- * 'anonymous' slot so subsequent requests route to it. HTTP routes auto-create
- * sessions when missing, so this is the only way to seed for deterministic
- * tests. Production code paths use `getSessionForRequest` directly.
- */
 export const setSession = (s: GameSession) => {
   userSessions.set('anonymous', s)
 }
@@ -412,7 +371,6 @@ const handleAuthorizedGameRoute = async (
       return true
     }
     if (!(await enforceSeatBinding(req, res, body.playerIndex))) return true
-    // Task 9: forwarded through the unified resolveChoice dispatcher.
     const { resp, result } = await callAndRespond(
       req,
       s => s.resolveChoice(body.playerIndex!, 'confirm', { selections: body.selections }),
@@ -478,8 +436,6 @@ const handleAuthorizedGameRoute = async (
   }
 
   if (req.method === 'POST' && req.url === '/api/game/next-player') {
-    // Task 9: forwarded through resolveChoice; the synthetic
-    // confirm-next-player pending envelope supplies `nextPlayerIndex`.
     const { resp, result } = await callAndRespond(req, (s) => {
       const idx = s.getState().state.currentPlayerIndex
       return s.resolveChoice(idx, 'confirm')
@@ -489,7 +445,6 @@ const handleAuthorizedGameRoute = async (
   }
 
   if (req.method === 'POST' && req.url === '/api/game/confirm-player-switch') {
-    // Task 9: forwarded through resolveChoice.
     const { resp, result } = await callAndRespond(req, (s) => {
       const snapshot = s.getState()
       const idx = snapshot.interaction.stateId === 'wait' &&
@@ -605,8 +560,6 @@ const handleAuthorizedGameRoute = async (
         body.payload,
       )
       const { requestError, ...result } = validation
-      // Preserve the pre-extraction contract: malformed requests (missing player /
-      // unknown type) are 400; ordinary invalid placements are 200 valid:false.
       await sendJson(res, requestError ? 400 : 200, result)
     } catch (error) {
       await sendJson(res, 400, { ok: false, error: error instanceof Error ? error.message : String(error) })
@@ -621,9 +574,7 @@ const handleAuthorizedGameRoute = async (
     try {
       raw = asSetupPayload(JSON.parse(await readBody(req)))
       if (typeof raw.seed === 'number') seed = raw.seed
-    } catch { /* no body or invalid JSON — use random seed and default setup */ }
-    // Hotseat games are set up from the same lobby panel as multiplayer rooms,
-    // so they go through the same option mapping (`game-setup-options.ts`).
+    } catch {}
     const draftOptions = parseDraftOptions(raw)
     if (!draftOptions.ok) {
       await sendJson(res, 400, { ok: false, error: draftOptions.error })
@@ -639,7 +590,6 @@ const handleAuthorizedGameRoute = async (
       return true
     }
     const generation = beginReplacement(sessionKey)
-    // Games use only deployed cards; Workshop cards play in the browser sandbox (ADR 0052).
     try { resolveCustomCardDbIds(raw) }
     catch (error) { await sendJson(res, 400, { ok: false, error: error instanceof Error ? error.message : 'Invalid game configuration' }); return true }
     const session = new GameSession(seed, undefined, options)
@@ -659,7 +609,7 @@ const handleAuthorizedGameRoute = async (
     let body: Record<string, unknown> = {}
     try {
       body = asSetupPayload(JSON.parse(await readBody(req)))
-    } catch { /* malformed or missing JSON uses the default sandbox setup */ }
+    } catch {}
 
     let cardEdition: CardEditionChoice
     try {
@@ -692,7 +642,6 @@ const handleAuthorizedGameRoute = async (
     }
 
     const seed = typeof body.seed === 'number' ? body.seed : undefined
-    // Workshop cards play only in the browser sandbox (ADR 0052).
     if ((Array.isArray(body.customCardIds) && body.customCardIds.length > 0)
       || (Array.isArray(body.customCardVersions) && body.customCardVersions.length > 0)) {
       await sendJson(res, 400, { ok: false, error: 'Workshop cards are playtested only in the browser sandbox' })
@@ -715,7 +664,7 @@ const handleAuthorizedGameRoute = async (
 
   if (req.method === 'POST' && req.url === '/api/game/reset-sandbox') {
     let body: Record<string, unknown> = {}
-    try { body = asSetupPayload(JSON.parse(await readBody(req))) } catch { /* reported below as invalid payload */ }
+    try { body = asSetupPayload(JSON.parse(await readBody(req))) } catch {}
     if (typeof body.gameInstanceId !== 'string' ||
         (body.seed !== undefined && (typeof body.seed !== 'number' || !Number.isFinite(body.seed)))) {
       await sendJson(res, 400, { ok: false, error: 'Invalid sandbox reset request' })
@@ -881,9 +830,6 @@ export const handleGameRoute = async (
 ): Promise<boolean> => {
   if (!req.url?.startsWith('/api/game/')) return false
   if (req.method === 'OPTIONS') { rawJson(res, 204, null); return true }
-  // The debug sandbox is a development surface (#993): without anonymous
-  // access every call needs a session, so unauthenticated callers cannot
-  // drive server-side GameSessions.
   if (!allowAnonymousAccess() && !(await validateSession(requestSessionToken(req)))) {
     rawJson(res, 401, { ok: false, code: 'login_required', error: 'Login required' })
     return true

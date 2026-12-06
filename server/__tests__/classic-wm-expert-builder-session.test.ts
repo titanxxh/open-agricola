@@ -42,7 +42,6 @@ describe('CWM018_ExpertBuilder session', () => {
       Object.assign(p1.resources, { wood: 5, reed: 2 })
     })
 
-    // Opponent (player 1) builds a wood room at (0, 0) paying 5 wood + 2 reed:
     const resp = session.takeAction(1, 'farm-expansion')
     const constructBranch = sessionOptions(resp).find((o) => o.value.includes('construct'))
     if (constructBranch) {
@@ -51,7 +50,6 @@ describe('CWM018_ExpertBuilder session', () => {
     const afterRoom = session.commitSelectionChoice(1, { rooms: [{ row: 0, col: 0 }] })
     expect(afterRoom.ok, afterRoom.error).toBe(true)
     assert(afterRoom.interaction.stateId === 'wait')
-    // Opponent (seat 1) must choose between wood and reed (clay/stone were NOT paid):
     expect(afterRoom.interaction.playerIndex).toBe(1)
     expect(afterRoom.interaction.sourceCard).toBe(EXPERT)
     const paidOptions = sessionOptions(afterRoom)
@@ -74,7 +72,6 @@ describe('CWM018_ExpertBuilder session', () => {
       ),
     ).toBe(true)
 
-    // Free farm-expansion for the next turn so player 0 (with 5 wood + 1 reed, short 1 reed) can build using Expert Builder's reed:
     stored.state.actionSpaces.find((s) => s.id === 'farm-expansion')!.takenBy = []
     confirmTurns(session, stored)
 
@@ -86,21 +83,18 @@ describe('CWM018_ExpertBuilder session', () => {
     const afterOwnerRoom = session.commitSelectionChoice(0, { rooms: [{ row: 0, col: 0 }] })
     expect(afterOwnerRoom.ok, afterOwnerRoom.error).toBe(true)
 
-    // Undo before completing restores the stored reed on Expert Builder and player 0's resources/rooms:
     const undone = session.undoAction(0)
     expect(undone.ok, undone.error).toBe(true)
     expect(undone.state.players[0]!.rooms).toBe(2)
     expect(undone.state.players[0]!.resources).toMatchObject({ wood: 5, reed: 1 })
     expect(undone.state.players[0]!.cardStates[EXPERT]?.counters?.reed).toBe(1)
 
-    // Re-execute owner room extension and also satisfy Expert Builder's own room-built trigger:
     const redo = session.takeAction(0, 'farm-expansion')
     const redoConstruct = sessionOptions(redo).find((o) => o.value.includes('construct'))
     if (redoConstruct) {
       session.resolveChoice(0, redoConstruct.value)
     }
     let built = session.commitSelectionChoice(0, { rooms: [{ row: 0, col: 0 }] })
-    // If a payment choice appears, choose the option using Expert Builder's reed (paying 5 wood + 1 reed from supply):
     const discountOpt = sessionOptions(built).find(
       (o) =>
         o.effectPreview?.kind === 'payment'
@@ -110,7 +104,6 @@ describe('CWM018_ExpertBuilder session', () => {
     if (discountOpt) {
       built = session.resolveChoice(0, discountOpt.value)
     }
-    // Owner actually paid 5 wood + 1 reed from supply -> owner places 1 paid resource (wood) back onto Expert Builder!
     const woodOpt = sessionOptions(built).find((o) => o.labelKey === 'resources.wood')!
     expect(woodOpt).toBeDefined()
     const finalResp = session.resolveChoice(0, woodOpt.value)
@@ -124,7 +117,6 @@ describe('CWM018_ExpertBuilder session', () => {
   })
 
   it('offers full-price alongside stored-resource discounts on renovation, and stays silent on stables-only or non-extension/renovation costs', () => {
-    // Subcase A: Renovation with both stored clay & reed on Expert Builder + enough personal clay & reed
     const session = setup(6, (state) => {
       const redevIdx = state.roundActionOrder.indexOf('house-redevelopment')
       assert(redevIdx >= 0)
@@ -142,7 +134,6 @@ describe('CWM018_ExpertBuilder session', () => {
       reno = session.resolveChoice(0, renoBranch.value)
     }
     const paymentChoices = sessionOptions(reno).filter((o) => o.effectPreview?.kind === 'payment')
-    // Must include both full-price (2 clay + 1 reed) and spending both stored clay + reed (1 clay + 0 reed):
     const fullPrice = paymentChoices.find(
       (o) =>
         o.effectPreview?.kind === 'payment'
@@ -167,8 +158,6 @@ describe('CWM018_ExpertBuilder session', () => {
       reed: 0,
     })
 
-    // Subcase B: Building only a stable on Farm Expansion does NOT trigger Expert Builder store,
-    // and stored wood on Expert Builder cannot pay for fencing or stables!
     const negSession = setup(2, (state) => {
       const fenceIdx = state.roundActionOrder.indexOf('fencing')
       assert(fenceIdx >= 0)
@@ -180,7 +169,6 @@ describe('CWM018_ExpertBuilder session', () => {
       p0.resources.wood = 2
     })
 
-    // 4 fence edges require 4 wood -> player only has 2 personal wood, and Expert Builder's 2 wood cannot pay for fences!
     negSession.takeAction(0, 'fencing')
     const fenceFail = negSession.commitSelectionChoice(0, {
       edges: ['H-0-2', 'H-1-2', 'V-0-2', 'V-0-3'],
@@ -188,7 +176,6 @@ describe('CWM018_ExpertBuilder session', () => {
     expect(fenceFail.ok).toBe(false)
     negSession.undoAction(0)
 
-    // Building a single stable on Farm Expansion (costs 2 personal wood, 0 rooms built) does NOT add wood to Expert Builder:
     const expand = negSession.takeAction(0, 'farm-expansion')
     if (expand.interaction.stateId === 'wait' && expand.interaction.request.kind === 'choice') {
       const stableBranch = sessionOptions(expand).find((o) => o.value.includes('stables'))!

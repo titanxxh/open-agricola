@@ -64,15 +64,8 @@ export type Room = {
   enableMoorBalanceRules?: boolean
   allowIncompleteFarmersOfTheMoorMinorDeal?: boolean
   enableSnakeOpening?: boolean
-  /** A classic game and its normalized Classic Decks (ADR 0049); absent means revised. */
   cardEdition?: 'classic'
   classicDeckIds?: string[]
-  /**
-   * Local hotseat: one person plays every seat from a single connection.
-   * Such a room is hidden from the lobby list and only its creator can rejoin,
-   * but it is otherwise an ordinary authoritative room — it persists, restores,
-   * and records replays like any other.
-   */
   hotseat?: boolean
   snapshotRehydrationFailed?: boolean
 }
@@ -213,7 +206,6 @@ export const roomConnections = (room: Pick<Room, 'players'>): WebSocket[] =>
 export const roomConnectedPlayerCount = (room: Pick<Room, 'players'>): number =>
   roomConnections(room).filter(ws => ws.readyState === ws.OPEN).length
 
-/** The room's classic edition and decks, falling back to its game state; empty for a revised room. */
 const roomCardEdition = (room: Pick<Room, 'cardEdition' | 'classicDeckIds' | 'session'>): Pick<RoomMeta, 'cardEdition' | 'classicDeckIds'> => {
   const state = room.session.state
   return (room.cardEdition ?? state.cardEdition) === 'classic'
@@ -348,7 +340,6 @@ export function summarizeRoomsForLobby(
 ): RoomSummary[] {
   const list: RoomSummary[] = []
   for (const r of source) {
-    // Nobody else can take a seat in a hotseat game, so it never shows up here.
     if (r.hotseat || r.maxPlayers === 1) continue
     if (!canAccessRoom(r, userId)) continue
     if (roomConnections(r).length === 0 && !isFixedDev(r.id)) continue
@@ -368,7 +359,6 @@ export function summarizeRoomsForLobby(
   return list
 }
 
-/** A classic room's edition and decks from its metadata, or from its saved game state for a row written before them. */
 const snapshotCardEdition = (snapshot: RoomSnapshot): Pick<RoomMeta, 'cardEdition' | 'classicDeckIds'> => {
   const state = snapshot.serialized?.state
   return (snapshot.meta.cardEdition ?? state?.cardEdition) === 'classic'

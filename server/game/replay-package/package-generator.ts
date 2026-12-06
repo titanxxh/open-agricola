@@ -11,18 +11,15 @@ const PROCESS_ENTRY = join(import.meta.dirname, 'package-process.ts')
 const TYPESCRIPT_RUNTIME = pathToFileURL(join(import.meta.dirname, '../../../scripts/typescript-runtime.mjs')).href
 const ROWS_PER_BATCH = 16
 
-/** Reaching a limit fails the attempt; the app process is not affected. */
 export type ReplayPackageMemoryLimits = { heapMb: number; rssMb: number }
 const MEMORY_LIMITS: ReplayPackageMemoryLimits = { heapMb: 256, rssMb: 512 }
 
-/** One request at a time: the next row is sent only after the process finished this one. */
 const startPackageProcess = (lastStepNo: number, { heapMb, rssMb }: ReplayPackageMemoryLimits) => {
   const child = spawn(process.execPath, [
     `--max-old-space-size=${heapMb}`, '--max-semi-space-size=4',
     '--import', TYPESCRIPT_RUNTIME,
     PROCESS_ENTRY, String(lastStepNo), String(rssMb * 1024 * 1024),
   ], {
-    // It needs no settings, so it gets no credentials.
     env: {},
     stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
     serialization: 'advanced',
@@ -44,7 +41,6 @@ const startPackageProcess = (lastStepNo: number, { heapMb, rssMb }: ReplayPackag
   const exited = new Promise<void>((resolve) => {
     if (child.pid === undefined) resolve()
     child.once('exit', (code, signal) => {
-      // V8 aborts when its heap is full.
       const cause = signal === 'SIGABRT' ? 'SIGABRT, probably out of memory' : signal ?? code
       fail(new Error(`Replay package process ended: ${cause}`))
       resolve()
@@ -54,7 +50,6 @@ const startPackageProcess = (lastStepNo: number, { heapMb, rssMb }: ReplayPackag
     send: (input: ReplayPackageInput) => new Promise<Answer>((resolve, reject) => {
       if (failure) { reject(failure); return }
       waiting = { resolve, reject }
-      // A send error means the process is gone; its exit tells why.
       child.send(input, () => {})
     }),
     end: async () => {
@@ -64,13 +59,6 @@ const startPackageProcess = (lastStepNo: number, { heapMb, rssMb }: ReplayPackag
   }
 }
 
-/**
- * Builds and publishes one package. A child process that lives for this job
- * only decompresses, decodes, compares and compresses. This process moves
- * compressed bytes between it and the database, one row at a time. Aborting
- * `signal` kills the child and rejects with its reason, also while the database
- * is waiting; a write that still finishes checks its claim.
- */
 export async function generateReplayPackage(
   db: PostgresDatabase,
   job: ReplayPackageJob,
@@ -80,7 +68,6 @@ export async function generateReplayPackage(
   if (job.packageVersion !== REPLAY_PACKAGE_VERSION) {
     throw new Error(`Unsupported Replay package version: ${job.packageVersion}`)
   }
-  // Not Promise.race: one long-lived promise would keep every row of the job in memory.
   const orStopped = <T>(work: Promise<T>): Promise<T> => new Promise((resolve, reject) => {
     const abort = (): void => reject(signal.reason)
     if (signal.aborted) abort()

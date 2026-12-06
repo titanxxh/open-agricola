@@ -8,7 +8,7 @@ import { consumeInviteCode, getRegistrationPolicy, hashInviteCode, isInviteCodeA
 import { sendEmail } from './email.ts'
 
 const SCRYPT_KEYLEN = 64
-const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000 // 7 days
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000
 const EMAIL_VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000
 const EMAIL_VERIFICATION_RESEND_COOLDOWN_MS = 5 * 60 * 1000
 const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000
@@ -365,10 +365,6 @@ export async function resendVerificationEmail(
 
 export type PasswordResetRequestResult = { ok: true } | { ok: false; code: AuthErrorCode; error: string }
 
-/**
- * Sends a reset link when the identifier names a live account with an email address.
- * Unknown, OAuth-only and cooling-down accounts get the same `{ ok: true }`.
- */
 export async function requestPasswordReset(identifier: string): Promise<PasswordResetRequestResult> {
   const value = identifier.trim()
   if (!value || value.length > 254) return { ok: true }
@@ -418,10 +414,6 @@ export async function requestPasswordReset(identifier: string): Promise<Password
 
 class PasswordResetRefused extends Error {}
 
-/**
- * Consumes a reset token, replaces the password, marks the email verified,
- * revokes every existing session and returns a fresh one.
- */
 export async function resetPasswordWithToken(
   rawToken: string,
   password: string,
@@ -442,7 +434,6 @@ export async function resetPasswordWithToken(
   const now = Date.now()
   const tokenHash = hashToken(token)
   const result = (await db.transaction(async () => {
-    // Lock the user before the token, the order every other reset and deletion path uses.
     const owner = (await db.prepare('SELECT user_id FROM password_reset_tokens WHERE token_hash = ?').get(tokenHash)) as
       | { user_id: string }
       | undefined
@@ -466,7 +457,6 @@ export async function resetPasswordWithToken(
     ;(await db.prepare('UPDATE email_verification_tokens SET used_at = ? WHERE user_id = ? AND used_at IS NULL').run(now, row.user_id))
     ;(await db.prepare('DELETE FROM sessions WHERE user_id = ?').run(row.user_id))
     const session = (await createSession(row.user_id))
-    // A pending account deletion refuses new sessions; roll the reset back with it.
     if (!session) throw new PasswordResetRefused()
     return { row, session }
   })().catch((err: unknown) => {
@@ -528,10 +518,6 @@ export async function createLocalUserForTests(
   return { id, username, displayName: name }
 }
 
-/**
- * `verifiedPasswordHash` is the hash a password login checked; it is rechecked under the user lock so a
- * login that verified the old password cannot outlive a concurrent password reset's session revocation.
- */
 export async function createSession(userId: string, verifiedPasswordHash?: string): Promise<Awaited<string | null>> {
   const now = Date.now()
   const token = randomUUID()
@@ -814,14 +800,12 @@ export async function validateSession(token: string): Promise<AuthUser | null> {
   return (await getSessionByToken(token))?.user ?? null
 }
 
-/** Extract bearer token from Authorization header. */
 export function extractToken(authHeader: string | undefined): string {
   if (!authHeader) return ''
   const match = /^Bearer\s+(.+)$/i.exec(authHeader)
   return match ? match[1] : ''
 }
 
-/** Update a user's display name. Returns error string or null on success. */
 export async function updateDisplayName(userId: string, displayName: string): Promise<Awaited<string | null>> {
   const name = displayName.trim()
   if (!name || name.length > 60) return 'Display name must be 1-60 characters'
@@ -845,7 +829,6 @@ export async function isUsernameReserved(username: string): Promise<Awaited<bool
   return Boolean(row)
 }
 
-/** Change password. Returns error string or null on success. */
 export async function changePassword(
   userId: string,
   oldPassword: string,
@@ -859,7 +842,6 @@ export async function changePassword(
   const valid = await verifyPassword(oldPassword, row.password_hash)
   if (!valid) return 'Current password is incorrect'
   const newHash = await hashPassword(newPassword)
-  // Compare-and-set on the verified hash: a password reset that committed meanwhile wins.
   const updated = (await db.prepare('UPDATE users SET password_hash = ?, password_updated_at = ? WHERE id = ? AND password_hash = ?')
     .run(newHash, Date.now(), userId, row.password_hash))
   if (updated.changes !== 1) return 'Current password is incorrect'

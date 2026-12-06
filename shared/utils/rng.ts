@@ -8,18 +8,15 @@ export type { GameSeed }
 
 const WIDE_SEED_BYTES = 16
 
-/** A fresh wide seed. Used whenever no Explicit Seed is given. */
 export const createSeed = (): string =>
   bytesToHex(globalThis.crypto.getRandomValues(new Uint8Array(WIDE_SEED_BYTES)))
 
-/** Keeps a finite Explicit Seed or a non-empty wide seed; otherwise draws a wide seed. */
 export const resolveSeed = (seed: GameSeed | null | undefined): GameSeed => {
   if (typeof seed === 'number' && Number.isFinite(seed)) return Math.floor(seed)
   if (typeof seed === 'string' && seed.length > 0) return seed
   return createSeed()
 }
 
-/** The Explicit Seed generator. Its output for a given number must never change. */
 export const createRng = (seed: number) => {
   let value = seed
   return () => {
@@ -32,10 +29,6 @@ export const createRng = (seed: number) => {
 
 const BYTES_PER_DRAW = 8
 
-/**
- * HMAC-SHA256 in counter mode, keyed by the wide seed. Each label is an
- * independent stream, and every draw is a 53-bit fraction in [0, 1).
- */
 const createWideRng = (seed: string, label: string) => {
   const key = utf8ToBytes(seed)
   const prefix = utf8ToBytes(`${label}\u0000`)
@@ -60,11 +53,6 @@ const createWideRng = (seed: string, label: string) => {
   }
 }
 
-/**
- * The random stream for one use of a seed. A wide seed is separated by `label`.
- * An Explicit Seed ignores the label and goes through `explicitSeed`, which
- * reproduces the arithmetic each call site used before wide seeds existed.
- */
 export const createSeededRng = (
   seed: GameSeed,
   label: string,

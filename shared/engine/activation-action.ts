@@ -23,7 +23,6 @@ export type ActivateCardActionParams = {
   transactionEvents?: GameEvent[]
   actionEvents?: GameEvent[]
   actionEventStartIndex?: number
-  /** Facts committed before a returned-flow reaction runs. */
   preservedTransactionEvents?: GameEvent[]
   preservedActionEvents?: GameEvent[]
   moorAction?: MoorActionContext

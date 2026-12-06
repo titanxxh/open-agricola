@@ -11,7 +11,6 @@ const cardImpl = {
   onBuy: (state, _player) => {
     const children: ActionFlow[] = []
 
-    // Each player chooses 2 sheep or 2 food
     for (const p of state.players) {
       children.push({
         type: 'xor',

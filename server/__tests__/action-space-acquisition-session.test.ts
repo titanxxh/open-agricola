@@ -51,7 +51,7 @@ const finishAcquisitionReactions = (session: GameSession, response: SessionRespo
     if (response.interaction.stateId !== 'wait' || response.interaction.request.kind !== 'select-trigger') return response
     const option = response.interaction.request.options.find(entry =>
       !entry.disabled && [BEAVER, MATTOCK, KINDLING].includes(entry.sourceCard ?? ''))
-    if (!option) return response // Leave other cards' explicit decisions to their scenario.
+    if (!option) return response
     response = session.resolveChoice(response.interaction.playerIndex, option.value)
   }
   throw new Error('Acquisition reactions did not finish')

@@ -9,8 +9,6 @@ import { createInitialState } from '../state-bootstrap'
 import { filterSerializedStateForPlayer, serializeState } from '../serialization'
 import { appendImmediateEvents } from '../../events/append'
 
-// Public projection seam: no rule/card mocks. Explicit hands keep every viewer
-// deterministic; existing serialization-filter tests cover undo id/seq reuse.
 const setup = () => {
   const state = createInitialState(42, { playerCount: 2 })
   for (const player of state.players) {
@@ -80,7 +78,6 @@ describe('viewer archive projection', () => {
     expect(projected.nextEventSeq).toBe(7)
     expect(projected.nextPublicEventArchivePacketSeq).toBe(14)
 
-    // Both sides own their array containers, even when the source is mutable.
     projected.publicEventArchive.pop()
     projected.events.push(canceled.canceledEvents[0]!)
     expect(JSON.stringify(base)).toBe(before)

@@ -153,10 +153,6 @@ export class EngineTree {
         if (node.selectedChildId) {
           const idx = node.children.findIndex((c) => c.id === node.selectedChildId)
           if (idx >= 0) {
-            // Visit the selected card AND any follow-up flow nodes inserted
-            // after it, until the next activation leaf (next card option) or
-            // end of children. This makes the selected trigger's flow finish
-            // BEFORE the engine returns to PARALLEL to prompt the next card.
             for (let i = idx; i < node.children.length; i += 1) {
               const child = node.children[i]
               if (i > idx && isTriggerSelectableChild(node, child)) break
@@ -168,7 +164,6 @@ export class EngineTree {
           }
         }
         if (hasUnresolvedTriggerChild(node)) return node
-        // All cards picked; drain any trailing follow-up nodes.
         for (const child of node.children) {
           if (child.getState() !== 'resolved') {
             const next = visit(child)

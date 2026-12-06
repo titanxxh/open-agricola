@@ -18,7 +18,6 @@ const listener: CardListenerRegistration = {
     if (!construction) return
     const oldRoomCount = construction.playerId === context.player.id ? construction.before.roomTiles.length : context.player.rooms
     const familySize = getFamilySize(context.player)
-    // Only trigger if there were more rooms than people BEFORE building
     if (oldRoomCount <= familySize) return
     if (familySize >= 5) return
     return {

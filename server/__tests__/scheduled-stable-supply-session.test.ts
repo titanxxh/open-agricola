@@ -10,9 +10,6 @@ const DUE = 'scheduled-stables-2'
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 
-// The generic StartOfTurn scheduler keeps reserved pieces until completion.
-// Two-player Session tests exercise scarce supply, partial construction, live
-// payment and paused cursor restoration through public selection commands.
 const prepare = (configure: (state: GameState) => void): GameSession => {
   const session = createWorkSession({
     seed: 56134,

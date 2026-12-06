@@ -29,7 +29,7 @@ function outsideCheckout(directory: string): string {
   try {
     const common = execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: checkout, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
     roots.push(path.dirname(path.resolve(checkout, common)))
-  } catch { /* A sealed migration candidate has no .git directory. */ }
+  } catch {}
   let ancestor = path.resolve(directory)
   const suffix: string[] = []
   while (!fs.existsSync(ancestor)) {
@@ -46,7 +46,6 @@ function outsideCheckout(directory: string): string {
   return resolved
 }
 
-/** Owns tracked sessions; freeze evidence before dispose changes their rules. */
 export function createScenarioEvidence(file: string) {
   const output = outsideCheckout(process.env.AGRICOLA_TEST_EVIDENCE_DIR ?? path.join(os.tmpdir(), 'open-agricola-test-evidence'))
   const fileDirectory = path.join(output, runId, `${path.basename(fileURLToPath(file))}-${digest(file)}`)
@@ -66,7 +65,6 @@ export function createScenarioEvidence(file: string) {
     if (task.concurrent) throw new Error('Scenario evidence supports parallel files, not concurrent tests in one suite')
     const scenario: Scenario = { name: task.name, taskId: task.id, id: `${task.id}-${randomUUID()}`, sessions: new Set(), records: [], recordBytes: 0, omittedRecords: 0, written: false }
     current = scenario
-    // Later teardown hooks can fail after our own cleanup has finished.
     onTestFailed(() => persist(scenario))
   })
   afterEach(({ task }) => {

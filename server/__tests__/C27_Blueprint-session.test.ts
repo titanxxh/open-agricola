@@ -26,13 +26,6 @@ const ROUTING_LISTENER_ID = 'C27-blueprint-compute-choice-candidates'
 const findListener = (ruleOwner: SessionRuleOwner, id: string) =>
   ruleOwner.withCtx(() => getRegisteredCardListeners()).find((l) => l.id === id)
 
-/**
- * C27 Blueprint — verify-only.
- *
- * The reference `Cards/C/the reference::onPlayerComputeCardCosts` clones every
- * matching stone cost trade for `Major_Joinery`, `Major_Pottery`,
- * `Major_Basket` only. OA mirrors that with card-purchase cost candidates.
- */
 describe('C027_Blueprint session — verify chooseOne aligned to the reference majors', () => {
   const setup = () => {
     const session = new GameSession(42)
@@ -86,8 +79,6 @@ describe('C027_Blueprint session — verify chooseOne aligned to the reference m
     if (!PaymentSolver.isComplexCost(resolved.cost)) return
 
     const options = computePaymentOptionsForTest(player, resolved.cost)
-    // ADR 0004 amendment: the printed {wood:2, stone:2} row is strictly
-    // dominated by the discounted row and pruned from the payment options.
     expect(options.some((option) =>
       option.resourcesPaid.wood === 2 &&
       option.resourcesPaid.stone === 2,
@@ -132,14 +123,6 @@ describe('C027_Blueprint session — verify chooseOne aligned to the reference m
   })
 })
 
-/**
- * The reference `C027_Blueprint`'s second behavior — "you can build the major
- * improvements ... even when taking a Minor Improvement action" — is
- * implemented via a `computeChoiceCandidates` listener that injects the 3
- * allowed majors into the minor-improvement choice list (mirrors D131
- * CraftsmanshipPromoter pattern). The cost discount is handled by the
- * card-purchase candidate pipeline above.
- */
 describe('C027_Blueprint session — minor-improvement routing for 3 majors', () => {
   const ALLOWED_MAJORS = ['Major_Joinery', 'Major_Pottery', 'Major_Basket'] as const
 
@@ -153,7 +136,6 @@ describe('C027_Blueprint session — minor-improvement routing for 3 majors', ()
     if (overrides?.playC27 !== false) {
       player.minorPlayed.push(CARD_ID)
     }
-    // Plenty of resources so each allowed major is affordable
     player.resources = {
       ...player.resources,
       food: 10,

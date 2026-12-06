@@ -31,7 +31,6 @@ export function PlayerTabs({ locale, players, active, onChange }: Props) {
       mq.addEventListener('change', handler)
       return () => mq.removeEventListener('change', handler)
     }
-    // Older browsers / jsdom fallback
     mq.addListener(handler)
     return () => mq.removeListener(handler)
   }, [])

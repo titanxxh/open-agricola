@@ -15,13 +15,6 @@ const CARD_ID = 'B029_CookeryLesson'
 const COOKED_TURN_KEY = 'cookedTurnToken'
 const LESSONS_TURN_KEY = 'lessonsTurnToken'
 
-/**
- * B29 Cookery Lesson: using a Lessons action space and a cooking improvement
- * in the same Turn awards 1 bonus VP. Each listener records its half of the
- * pair for the current Turn Scope; whichever half completes the pair awards
- * the point, and the card's own once-per-Turn record keeps it to one point.
- */
-
 const awardBonusVp = (player: PlayerState): ActionFlow | undefined => {
   if (isUsedThisTurn(player, CARD_ID)) return
   const mark = markUsedThisTurnLeaf(player, CARD_ID)
@@ -80,7 +73,6 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   onBuy: (_state, player) => {
-    // Bought in the same Turn after both halves were recorded.
     const token = readTurnScopeToken(player)
     if (token === undefined || isUsedThisTurn(player, CARD_ID)) return
     if (!isUsedThisTurn(player, CARD_ID, COOKED_TURN_KEY) || !isUsedThisTurn(player, CARD_ID, LESSONS_TURN_KEY)) return

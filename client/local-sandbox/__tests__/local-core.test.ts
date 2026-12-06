@@ -158,9 +158,6 @@ describe('LocalSandboxCore', () => {
   })
 
   it('dispatches commands inside the session card context', () => {
-    // Custom-card effects/hooks resolve from SessionCardContext only while a
-    // withCtx scope is active; every dispatch must run inside one (like the
-    // server router's session.withCtx), not just methods that self-wrap.
     const core = new LocalSandboxCore()
     core.init({ cards: [localCard], playerCount: 2, seed: 42 }, DEBUG_VIEWER)
     const internalCore = (core as unknown as { core: { withCtx: (fn: () => unknown) => unknown } }).core

@@ -8,7 +8,6 @@ const CARD_ID = 'B133_VillagePeasant'
 const cardImpl = {
   effect: {
   id: CARD_ID,
-  // The vegetables move through a returned `gain` leaf (Card contract: Standard leaves).
   onBeforeEndGame: (_state, player) => {
     const majors = collectCardsAs(player, 'major')
     const minors = collectCardsAs(player, 'minor')

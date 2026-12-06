@@ -11,7 +11,6 @@ const cardImpl = {
     id: CARD_ID,
     onReturnHome: (state, player) => {
       if ((player.resources.wood ?? 0) < 1) return
-      // Temporary people left before this window; this round's recorded placements still count them.
       const occupiedWoodSpaces = new Set(getReturnHomePlacements(state)
         .filter((entry) => isWoodAccumulationSpaceId(entry.spaceId))
         .map((entry) => entry.spaceId)).size

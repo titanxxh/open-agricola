@@ -1,8 +1,5 @@
 import { FULL_TASK_IDS, fullSha, type FullTaskId, type VerificationCommand } from './verification-tasks.ts'
 
-// The owner-local receipt and authorization formats: the stable format 1 and prerelease format 2 receipts the owner
-// uploads, the status context and asset names that publish them, and the proof a passed check returns.
-
 export const OWNER_LOCAL_CONTEXT = 'owner-local-verification'
 export const PRERELEASE_OWNER_LOCAL_CONTEXT = 'owner-local-prerelease-verification'
 export const OWNER_LOCAL_ASSET = 'owner-local-verification.json'
@@ -45,7 +42,6 @@ const time = (value: unknown): number => {
   return result
 }
 
-/** Parses an uploaded receipt of either format; it says nothing yet about the candidate it names. */
 export function parseOwnerLocalReceipt(value: unknown): LocalReceipt {
   const input = object(value)
   const prerelease = input.kind === PRERELEASE_OWNER_LOCAL_CONTEXT

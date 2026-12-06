@@ -1,7 +1,6 @@
 import { allMinorImprovementCards, allOccupationCards, getCardDefinition } from './catalog'
 import { getClassicCardsByDeckNumber } from './classic-catalog'
 
-/** A revised deck letter (`E203`) or a classic `C`-prefixed deck code (`CE203`), then the printed number. */
 const deckNumberInputRe = /^([A-E]|C[A-Z]+)(\d+)$/i
 
 export const resolveDevCardIdInput = (input: string): string => {

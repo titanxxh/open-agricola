@@ -1,7 +1,3 @@
-/**
- * CI check: enforce that catalog arrays contain the expected card kinds.
- */
-// Force module load order so catalog's TDZ resolves.
 import '../server/game/authoritative-session'
 import '../shared/cards/register-all'
 import { minorImprovementCards, occupationCards } from '../shared/cards/catalog'

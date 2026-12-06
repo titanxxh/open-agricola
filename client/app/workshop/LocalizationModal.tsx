@@ -23,11 +23,6 @@ export function isLocaleEntryComplete(entry: CardLocaleContent | undefined): boo
   return entry.desc.some((line) => typeof line === 'string' && line.trim().length > 0)
 }
 
-/**
- * Languages that need a translation when the modal opens. Returns every
- * SUPPORTED_LANGS entry that isn't `currentLang` and isn't already complete in
- * `locales`. Caller skips auto-translation when this is empty.
- */
 export function getMissingLanguages(
   currentLang: string,
   locales: CardLocales,
@@ -54,7 +49,6 @@ export function LocalizationModal({
   const availableLangs = supportedLanguages().filter(l => l !== currentLang)
   const [targetLang, setTargetLang] = useState(availableLangs[0] ?? 'en')
 
-  // Initialize target fields from existing locales or empty
   const existing = locales[targetLang]
   const [targetName, setTargetName] = useState(existing?.name ?? '')
   const [targetDesc, setTargetDesc] = useState(existing?.desc?.join('\n') ?? '')
@@ -75,10 +69,6 @@ export function LocalizationModal({
 
   const langLabel = (lang: string) => getLanguageManifest()?.languages.find(language => language.id === lang)?.name ?? new Intl.DisplayNames([lang], { type: 'language' }).of(lang) ?? lang
 
-  // On mount: if any supported language is missing a translation, fire one
-  // request per missing language, merge results into `locales`, and persist
-  // via `onSave` (which also closes the modal). On error or missing config,
-  // leave the modal open so the user can correct it manually.
   useEffect(() => {
     if (!isLocaleEntryComplete(currentContent)) return
     const missing = getMissingLanguages(currentLang, locales)
@@ -135,8 +125,6 @@ export function LocalizationModal({
     return () => {
       cancelled = true
     }
-    // run once on mount; the modal is re-mounted each time it opens, so we
-    // intentionally don't list deps that would re-trigger translations.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -190,7 +178,6 @@ export function LocalizationModal({
     } else {
       delete updated[targetLang]
     }
-    // Also store the current language content
     updated[currentLang] = {
       ...locales[currentLang],
       name: currentContent.name,
@@ -245,7 +232,6 @@ export function LocalizationModal({
           </div>
         )}
         <div className="localization-modal-body">
-          {/* Top: current language content (read-only) */}
           <div className="localization-section">
             <div className="localization-section-label">
               {translateMessage(locale, "ui.copy.app_workshop_LocalizationModal.current_language_19a67a")}: {langLabel(currentLang)}
@@ -266,7 +252,6 @@ export function LocalizationModal({
             )}
           </div>
 
-          {/* Middle: language switcher + translate button */}
           <div className="localization-divider">
             <select
               className="localization-lang-select"
@@ -292,7 +277,6 @@ export function LocalizationModal({
             </button>
           </div>
 
-          {/* Bottom: target language content (editable) */}
           <div className="localization-section">
             <div className="localization-section-label">
               {langLabel(targetLang)}

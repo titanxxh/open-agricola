@@ -54,10 +54,6 @@ export const flowCardEffectHooks: FlowCardEffectHook[] = [
   'onAllWorkersPlaced',
 ]
 
-/**
- * Stage hooks that run in a frozen-order reaction window (#2039). The preparation
- * hooks have their own window, `onEndTurn` the Turn-end window, and `onBuy` runs on play.
- */
 export const reactionWindowHooks = [
   'onAllWorkersPlaced',
   'onBeforeReturnHome', 'onStartReturnHome', 'onReturnHome', 'onAfterReturnHome',

@@ -42,7 +42,6 @@ describe('Guest records', () => {
     holdWorkerOnCard(player, 'C022_BasketChair', 'guest:2')
 
     expect(dispatchableGuests(state, player).map(entry => entry.id)).toEqual(['guest:3'])
-    // Another player's person with the same id does not stand in for this player's Guest.
     removeWorkerRef(state, forest, 'p1', 'guest:1')
     addWorkerRef(forest, 'p2', 'guest:1')
     expect(dispatchableGuests(state, player).map(entry => entry.id)).toEqual(['guest:1', 'guest:3'])
@@ -60,7 +59,6 @@ describe('Guest records', () => {
     expect(recallWorkerById(state, player, 'guest:1')).toBe(true)
 
     expect(grain.takenBy).toEqual([])
-    // A Guest is dispatched once: recalled, it waits out the round and leaves at return home.
     expect(dispatchableGuests(state, player)).toEqual([])
   })
 

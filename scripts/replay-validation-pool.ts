@@ -10,11 +10,6 @@ export type ReplayValidationResult = { ok: true; counts: ReplayValidationCounts 
 
 type ValidationLane = { validate: (header: ReplayHeaderRow, rows: ReplayStepRow[]) => Promise<ReplayValidationCounts> }
 
-/**
- * Listens for the worker's whole life: a crash or failed bootstrap while the
- * caller is still loading steps must reject the lane, not reach Node as an
- * unhandled 'error' event that ends the process.
- */
 const workerLane = (worker: Worker): ValidationLane => {
   let failure: Error | null = null
   let job: { resolve: (counts: ReplayValidationCounts) => void; reject: (error: Error) => void } | null = null
@@ -34,16 +29,10 @@ const workerLane = (worker: Worker): ValidationLane => {
   }) }
 }
 
-/**
- * Decodes and hash-checks every Replay Step. Replays are independent, so with
- * concurrency above one each worker thread takes the next replay, longest
- * first, while the caller's database loads stay on this thread.
- */
 export async function validateReplays(
   headers: readonly ReplayHeaderRow[],
   loadSteps: (header: ReplayHeaderRow) => Promise<ReplayStepRow[]>,
   concurrency = 1,
-  /** Replaceable only so tests can start a failing worker. */
   workerEntry = WORKER_ENTRY,
 ): Promise<ReplayValidationCounts> {
   if (!Number.isSafeInteger(concurrency) || concurrency < 1 || concurrency > MAX_STORAGE_VALIDATION_CONCURRENCY) {
@@ -62,7 +51,7 @@ export async function validateReplays(
       try {
         for (let header = queue.shift(); header; header = queue.shift()) add(await lane.validate(header, await loadSteps(header)))
       } catch (error) {
-        queue.length = 0 // Stop the other lanes after their current replay.
+        queue.length = 0
         throw error
       }
     }))

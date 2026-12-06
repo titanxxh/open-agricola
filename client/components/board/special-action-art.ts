@@ -14,7 +14,6 @@ const actionArtwork: Record<MoorSpecialActionId, { image: string; top: number }>
   'illicit-work': { image: 'moor-special-1-2-market-work', top: 372 },
 }
 
-/** Card art the action's icon is cut from. */
 export const specialActionIconArtUrl = (actionId: MoorSpecialActionId): string =>
   publicAssetUrl(`/assets/moor/special-action-card/${actionArtwork[actionId].image}.webp`)
 

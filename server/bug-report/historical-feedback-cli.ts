@@ -18,7 +18,6 @@ async function readInput(): Promise<unknown> {
   return text ? JSON.parse(text) : {}
 }
 
-/** Owner-controlled database command; default preview neither migrates nor records proof. */
 export async function historicalFeedbackCommand(args: string[]): Promise<unknown> {
   if ([process.env.CI, process.env.GITHUB_ACTIONS].some(value => value && value !== 'false')) throw new Error('Historical feedback operations cannot run in CI')
   const { values } = parseArgs({ args, options: { execute: { type: 'boolean' }, actor: { type: 'string' } }, allowPositionals: false })

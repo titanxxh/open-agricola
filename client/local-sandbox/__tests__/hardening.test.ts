@@ -6,8 +6,6 @@ import type { LocalGameConfig } from '../protocol.ts'
 
 describe('stripWorkerCapabilities', () => {
   it('removes plain and read-only inherited globals, reporting none left', () => {
-    // Simulate WorkerGlobalScope: indexedDB/caches/navigator are read-only
-    // getters inherited from the prototype (assignment throws).
     const proto: Record<string, unknown> = {}
     for (const key of ['indexedDB', 'caches', 'navigator']) {
       Object.defineProperty(proto, key, { get: () => ({ open() {} }), configurable: false })
@@ -15,7 +13,6 @@ describe('stripWorkerCapabilities', () => {
     const scope: Record<string, unknown> = Object.create(proto)
     scope.fetch = () => {}
     scope.XMLHttpRequest = function () {}
-    // Nested-worker construction primitives must go too.
     scope.Worker = function () {}
     scope.Blob = function () {}
     scope.URL = function () {}
@@ -27,8 +24,6 @@ describe('stripWorkerCapabilities', () => {
       expect(scope[key], `${key} should be gone`).toBeUndefined()
     }
 
-    // The shadow must be non-configurable so card code can't `delete` it to
-    // re-expose the inherited getter.
     expect(Object.getOwnPropertyDescriptor(scope, 'indexedDB')?.configurable).toBe(false)
     const deleted = Reflect.deleteProperty(scope, 'indexedDB')
     expect(deleted).toBe(false)
@@ -48,7 +43,6 @@ describe('readLocalSandboxConfig owner scoping', () => {
   it('rejects and clears a stash left by a different owner', () => {
     stashLocalSandboxConfig(config, 'userA')
     expect(readLocalSandboxConfig('userB')).toBeNull()
-    // The mismatched stash is dropped so it can't be read again.
     expect(readLocalSandboxConfig('userA')).toBeNull()
   })
 })

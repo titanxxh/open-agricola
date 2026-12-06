@@ -43,7 +43,6 @@ test('online card reaction returns after the whole action once and ignores later
       request: { kind: 'confirm-player-switch' } })
     await expect(actions(responder)).not.toHaveAttribute('data-interaction-focused')
 
-    // Completing the nested plow still waits for the parent player's whole action.
     await driver.ui(1, () => switchPlayer(responder).click())
     expect((await roomSnapshot(initiator)).interaction).toMatchObject({ stateId: 'wait', playerIndex: 0,
       request: { kind: 'confirm-next-player' } })
@@ -52,11 +51,9 @@ test('online card reaction returns after the whole action once and ignores later
     await expect(actions(responder)).toHaveAttribute('data-interaction-focused', 'true', { timeout: 3000 })
     await expect.poll(() => actions(responder).evaluate(node => node.getBoundingClientRect().top)).toBeGreaterThanOrEqual(0)
 
-    // Public browsing must stay still across a seat advance and unrelated later actions.
     await responder.evaluate(() => scrollTo({ top: 1000, behavior: 'instant' }))
     const browseOffset = await responder.evaluate(() => scrollY)
     expect(browseOffset).toBeGreaterThan(200)
-    // The turn badge can resize the header; keep the same board position visible.
     const browsePosition = () => actions(responder).evaluate(node => node.getBoundingClientRect().top)
     const browseAnchorTop = await browsePosition()
     await driver.ui(0, () => switchPlayer(initiator).click())

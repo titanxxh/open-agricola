@@ -16,14 +16,6 @@ const setFlagLeaf = (ownerPlayerId?: string): ActionFlow => ({
   ...(ownerPlayerId ? { actionContext: { targetPlayerId: ownerPlayerId } } : {}),
 })
 
-/**
- * D157 Party Organizer — When an opponent reaches their 5th family member
- * (i.e. grows family from 4 → 5), the owner of this card immediately gains
- * 8 food. Triggers exactly once per game.
- *
- * Scoring bonus: at game end, if the owner has 5 family members and no
- * other player does, +3 VP.
- */
 const opponentGrowsToFiveListener: CardListenerRegistration = {
   id: 'D157-after-opponent-family-growth',
   cardIds: [CARD_ID],
@@ -35,7 +27,6 @@ const opponentGrowsToFiveListener: CardListenerRegistration = {
     if (isCardFlagged(owner, CARD_ID)) return
     const opponent = context.triggerPlayer ?? context.player
     if (!opponent) return
-    // Rule: trigger only at the moment the opponent reaches family of 5.
     if (familySize(opponent) !== 5) return
 
     return {

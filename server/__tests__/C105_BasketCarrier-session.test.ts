@@ -224,8 +224,6 @@ describe('C105_BasketCarrier — reverse trade metadata', () => {
     const player = state.players[0]!
     setActiveWorkerCount(player, 2)
     setNewbornCount(player, 0)
-    // family=2 → required = 4 food. Give the player 6 food so they can spend
-    // 2 extra on the C105 reverse trade after the regular feeding.
     player.resources.food = 6
     player.occupationPlayed.push(CARD_ID)
 
@@ -239,9 +237,6 @@ describe('C105_BasketCarrier — reverse trade metadata', () => {
     let resp = session.performRoundEnd()
     expect(resp.ok).toBe(true)
 
-    // Player 1 starts harvest with food=6, required=4 → useFood=4, remaining=0,
-    // but feed-queue entry condition includes hasAnyHarvestExchange so we still
-    // get a harvestFeed prompt. Player can spend 2 more food on reverse trade.
     let safety = 30
     let confirmedReverse = false
     while (safety-- > 0 && resp.interaction.stateId === 'wait') {
@@ -278,7 +273,6 @@ describe('C105_BasketCarrier — reverse trade metadata', () => {
     }
 
     const p1 = resp.state.players[0]!
-    // Started 6 food → required 4 → 2 left → spent 2 on reverse trade → 0
     expect(p1.resources.food).toBe(0)
     expect(p1.resources.wood).toBe(1)
     expect(p1.resources.reed).toBe(1)
@@ -326,7 +320,7 @@ describe('C105_BasketCarrier — reverse trade metadata', () => {
       }
     }
     const p1 = resp.state.players[0]!
-    expect(p1.resources.food).toBe(2) // 6 - 4 required
+    expect(p1.resources.food).toBe(2)
     expect(p1.resources.wood).toBe(0)
     expect(p1.resources.reed).toBe(0)
     expect(p1.resources.grain).toBe(0)

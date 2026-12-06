@@ -58,7 +58,6 @@ const createState = (...players: PlayerState[]): GameState =>
       createSpace('major-improvement', { takenBy: [] }),
     ],
     log: [],
-    // Stage 1 actions in positions 1-4
     roundActionOrder: [
       'sheep-market', 'grain-utilization', 'fencing', 'major-improvement',
       null, null, null, null, null, null, null, null, null, null,
@@ -90,7 +89,6 @@ describe('A151_Minstrel', () => {
   it('returns nothing when more than 1 stage-1 space is unoccupied', () => {
     const player = createPlayer()
     const state = createState(player)
-    // Make fencing also unoccupied
     const fencingSpace = state.actionSpaces.find((s) => s.id === 'fencing')!
     fencingSpace.takenBy = []
 
@@ -101,7 +99,6 @@ describe('A151_Minstrel', () => {
   it('returns nothing when all stage-1 spaces are occupied', () => {
     const player = createPlayer()
     const state = createState(player)
-    // Occupy major-improvement too
     const majorSpace = state.actionSpaces.find((s) => s.id === 'major-improvement')!
     majorSpace.takenBy = [{ playerId: 'p2', workerId: '1' }]
 
@@ -112,7 +109,6 @@ describe('A151_Minstrel', () => {
   it('returns jumpLeaf for sheep-market when it is the only unoccupied space', () => {
     const player = createPlayer()
     const state = createState(player)
-    // Make sheep-market unoccupied and major-improvement occupied
     const sheepSpace = state.actionSpaces.find((s) => s.id === 'sheep-market')!
     sheepSpace.takenBy = []
     const majorSpace = state.actionSpaces.find((s) => s.id === 'major-improvement')!

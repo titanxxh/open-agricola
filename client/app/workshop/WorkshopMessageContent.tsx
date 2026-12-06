@@ -27,10 +27,8 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
 }
 
 export function MessageContent({ text }: { text: string }) {
-  // Split on complete code blocks first
   const parts = text.split(/(```[\s\S]*?```)/g)
 
-  // Check if there's an unclosed code block at the end (during streaming)
   const lastPart = parts[parts.length - 1] ?? ''
   const openMatch = lastPart.match(/^([\s\S]*?)(```(\w*)\n[\s\S]*)$/)
 
@@ -47,9 +45,7 @@ export function MessageContent({ text }: { text: string }) {
   }
 
   if (openMatch) {
-    // Text before the unclosed block
     if (openMatch[1]) renderedParts.push({ type: 'text', content: openMatch[1] })
-    // Unclosed code block — render as code anyway
     const openLang = openMatch[3] ?? ''
     const openCode = (openMatch[2] ?? '').replace(/^```\w*\n?/, '')
     renderedParts.push({ type: 'code', lang: openLang, content: openCode })

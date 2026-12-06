@@ -10,8 +10,6 @@ import '../../shared/cards/C/C158_ForestCampaigner'
 const CARD_ID = 'A129_Swagman'
 type Direction = 'farm-expansion' | 'grain-seeds'
 
-// Approved Session seam: fresh two-player work fixtures, real stable payment,
-// optional same-person jump, cursor restore, undo, and authoritative board state.
 const setup = ({ source = 'farm-expansion', occupied = true, lastPerson = true,
   played = true, wood = 2 }: { source?: Direction; occupied?: boolean; lastPerson?: boolean; played?: boolean; wood?: number } = {}) => createWorkSession({
   seed: 129,
@@ -150,7 +148,6 @@ describe('A129 same-person jump admission', () => {
       }
     } })
     let response = session.takeAction(0, 'grain-seeds')
-    // Two after reactions may require choosing Swagman before its optional flow.
     response = acceptJump(session, response)
     response = buildStable(session, response)
     expect(response.ok, response.error).toBe(true)

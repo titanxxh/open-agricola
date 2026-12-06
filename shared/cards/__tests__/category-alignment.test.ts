@@ -181,7 +181,6 @@ const expectedCategories: Record<string, string> = {
   'E098_Prodigy': 'BONUS_POINTS_-_GET',
   'E099_UncaringParents': 'BONUS_POINTS_-_GET',
   'E009_BarteringHut': 'PASSING_-_ANIMAL',
-  // Auto-fix 2026-05-12: 33 cards with missing category
   'B148_PetBroker': 'FARM_PLANNER',
   'D148_DomesticianExpert': 'FARM_PLANNER',
   'E103_Wolf': 'GOODS_-_GET',
@@ -219,9 +218,6 @@ const expectedCategories: Record<string, string> = {
 }
 
 describe('Sprint 4 PR-4B — category reference alignment', () => {
-  // C039_StudioBoat is a PlayerActionCard registered via side-effect import in
-  // catalog.ts; it does not appear in the minor/occupation arrays, so include
-  // it explicitly to keep this test's coverage exhaustive.
   const allCards = [...allMinorImprovementCards, ...allOccupationCards, C039_StudioBoat]
   const cardsById = new Map(allCards.map((c) => [c.id, c]))
 

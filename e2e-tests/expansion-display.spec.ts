@@ -71,7 +71,6 @@ test.describe('Expansion display', () => {
       }
       const first = state.players[0]
       first.parentCards = { mother: 'PR04', father: 'PS08' }
-      // A prepared score combines a printed parent fraction and an earned bonus.
       first.workers[1].isActive = false
       first.cardStates.__test_bonus__ = { counters: { bonusVp: 1 } }
       state.players[1].parentCards = { mother: 'PR01', father: 'PS01' }

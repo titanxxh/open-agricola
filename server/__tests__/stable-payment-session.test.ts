@@ -140,8 +140,6 @@ describe('stable payment session', () => {
     if (resp.interaction.stateId !== 'wait') return
     expect(resp.interaction.request.farm.farmType).toBe('stable')
 
-    // Engine path: empty stables triggers stablesAction.resolveChoice fail.
-    // Surfaces as ok=false; pending is cleared and no stable is placed.
     const stablesBefore = resp.state.players[0]!.stableTiles.length
     const commitResp = session.commitSelectionChoice(0, { stables: [] })
     expect(commitResp.ok).toBe(false)

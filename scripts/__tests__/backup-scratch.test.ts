@@ -106,7 +106,7 @@ it('reclaims a SIGKILLed real validation database and S3 namespace from its dura
     expect(await readdir(root)).not.toContain('.backup-scratch-runs-killed-validation')
   } finally {
     await kill(worker)
-    if (restorePid) { try { process.kill(restorePid, 'SIGKILL') } catch { /* The worker may already have exited. */ } }
+    if (restorePid) { try { process.kill(restorePid, 'SIGKILL') } catch {} }
     if (record) await cleanupBackupScratch(directory, env, deadline + 1)
   }
 })

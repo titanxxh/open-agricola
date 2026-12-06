@@ -41,7 +41,7 @@ export function BugReportFeedbackSettings() {
     reportSummary: summary.trim(), explanation: explanation.trim(),
     ...(kind === 'needs_info' ? { missingItems: missingItems.split('\n').map(item => item.trim()).filter(Boolean) } : {}) } : null
   let valid = false
-  try { parseRecordFeedback({ ...draft, requestId: 'form-validation' }); valid = true } catch { /* Incomplete form. */ }
+  try { parseRecordFeedback({ ...draft, requestId: 'form-validation' }); valid = true } catch {}
   const confirm = async (event: FormEvent) => {
     event.preventDefault()
     if (!draft || busy || !valid) return

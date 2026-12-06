@@ -34,7 +34,6 @@ const engineerFood = (response: ReturnType<GameSession['takeAction']>) =>
     .filter(event => event.type === 'resource.moved' && event.sourceCardId === ENGINEER)
     .map(event => event.type === 'resource.moved' ? event.resources.food ?? 0 : 0)
 
-/** Enter the space and pick the improvement; a sole affordable purchase resolves without a menu. */
 function chooseImprovement(session: GameSession, id: string) {
   let response = session.takeAction(0, 'major-improvement')
   expect(response.ok, response.error).toBe(true)
@@ -111,7 +110,6 @@ describe('classic Engineer', () => {
     expect(bought.state.players[1]!.resources.food).toBe(opponent.getState().state.players[1]!.resources.food)
     expect(engineerFood(bought)).toEqual([])
 
-    // The second occupation on Lessons costs 1 food; Engineer must not fund it.
     const lessons = setup(state => {
       state.players[0]!.occupationHand = [OCCUPATION]
       state.players[0]!.resources.food = 1

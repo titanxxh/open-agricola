@@ -4,18 +4,6 @@ import { GameSession } from '../game/authoritative-session'
 import { markAllWorkersUsed, setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 
-/**
- * Approved prototype contract: this is a reusable animal mechanism, not a card
- * implementation. Session coverage is required because gain, pending, confirm,
- * storage, events and discard settlement cross the authoritative boundary.
- *
- * Each case starts a seeded new two-player work-phase game, fixes both hands,
- * gives both players 20 food, leaves action spaces unoccupied, and explicitly
- * prepares farm/card storage. Drive takeAction/devSetResources -> inspect draft
- * without placement mutation -> resolveChoice(confirm, draft) -> assert board,
- * inventory, events/log, scores and continuation. Card limits use existing
- * effects; no new card-specific branches. No old animals may move on prefill.
- */
 const setup = () => {
   const session = new GameSession(960, undefined, { playerCount: 2 })
   stabilizeRandomHands(session.state.players)
@@ -175,7 +163,6 @@ describe('Animal Reorg Prefill', () => {
     expect(draft.find((z) => z.id === 'p')).toMatchObject({ animalType: 'sheep', animalCount: 1 })
     expect(draft.find((z) => z.zoneType === 'house')).toMatchObject({ animalType: 'boar', animalCount: 1 })
     expect(pending.state.players[0]!.resources.boar).toBe(2)
-    // The player can still explicitly replace the proposed layout.
     const confirmed = session.resolveChoice(0, 'confirm', [
       { id: 'p', zoneType: 'pasture', animalType: 'boar', animalCount: 2 },
       { id: 'house:2-0', zoneType: 'house', animalType: 'sheep', animalCount: 1 },

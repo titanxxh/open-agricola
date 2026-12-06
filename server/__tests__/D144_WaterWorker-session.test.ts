@@ -50,14 +50,12 @@ describe('D144_WaterWorker session', () => {
     expect(resp.ok).toBe(true)
 
     const updated = resp.state.players[0]!
-    // Day laborer gives food + WaterWorker gives 1 reed
     expect(updated.resources.reed).toBe(initialReed + 1)
   })
 
   it('gains 1 reed after using reed-bank', () => {
     const session = setup()
     const state = session.getState().state
-    // Make sure reed-bank has some resources accumulated
     const reedBankSpace = state.actionSpaces.find(s => s.id === 'reed-bank')
     if (reedBankSpace) {
       reedBankSpace.resources.reed = 3
@@ -70,7 +68,6 @@ describe('D144_WaterWorker session', () => {
     expect(resp.ok).toBe(true)
 
     const updated = resp.state.players[0]!
-    // Reed bank gives accumulated reed + WaterWorker gives 1 reed
     expect(updated.resources.reed).toBeGreaterThan(initialReed + 1)
   })
 })

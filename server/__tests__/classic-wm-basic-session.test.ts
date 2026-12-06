@@ -14,9 +14,6 @@ import {
   wmSession,
 } from './_helpers/classic-wm-session'
 
-// Plan: new four-player work games with explicit hands and zero resources.
-// Drive public placement, choice, harvest and undo commands; inspect resources,
-// schedules, farm selections, card events, all four scores and negative triggers.
 describe('WM resources, choices and passing cards in four-player sessions', () => {
   it.each(['grain-seeds', 'vegetable-seeds'])(
     'Apple Picker adds wood and food on %s, and undo restores them',

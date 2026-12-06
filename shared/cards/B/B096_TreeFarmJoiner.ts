@@ -30,7 +30,6 @@ const cardImpl = {
   timedRules,
   onBuy: (state, player) => {
     const cur = state.round
-    // Find next 2 odd round numbers > current
     const oddRounds: number[] = []
     for (let r = cur + 1; r <= 14 && oddRounds.length < 2; r++) {
       if (r % 2 !== 0) oddRounds.push(r)

@@ -1,10 +1,3 @@
-/**
- * Candidate closure core (#289, ADR 0004).
- *
- * Pure fixpoint enumeration with mandatory saturation. Tests assert the
- * external contract only: which candidate sets come out for which transform
- * collections — never traversal order or internal node bookkeeping.
- */
 import { describe, expect, it } from 'vitest'
 import { closeCandidates, type CandidateTransform } from '../candidate-closure'
 
@@ -30,7 +23,6 @@ const resourceSet = (candidates: readonly Probe[]): string[] =>
 const probe = (resources: Record<string, number>, sources: string[] = []): Probe =>
   ({ resources, sources })
 
-/** Mandatory-style discount: clamps at 0, returns null when nothing saved. */
 const discount = (
   source: string,
   resource: string,
@@ -88,9 +80,6 @@ describe('closeCandidates', () => {
     expect(resourceSet(result)).toEqual(resourceSet([probe({ clay: 2 })]))
   })
 
-  // A143 Stonecutter (-1 stone) + C122 Bricklayer-shaped (-2 stone), both
-  // mandatory, against a 2-stone cost. Every application order clamps to the
-  // same terminal {stone:0}; the {stone:1} intermediate must never leak.
   it('converges mandatory discount chains across clamping to a single terminal set', () => {
     const result = closeCandidates(
       [probe({ stone: 2 })],
@@ -103,10 +92,6 @@ describe('closeCandidates', () => {
     expect(resourceSet(result)).toEqual(resourceSet([probe({ stone: 0 })]))
   })
 
-  // Grill-clarified scenario: optional "pay 1 wood instead of 2 clay" plus a
-  // mandatory "-1 wood". The replacement branch must receive the mandatory
-  // discount ({wood:1} → {}), and the undiscounted {wood:1} intermediate is
-  // filtered out; the untouched base {clay:2} stays (no wood to discount).
   it('applies mandatory discounts to optional replacement branches and hides the raw branch', () => {
     const replaceClayWithWood: CandidateTransform<Probe> = {
       source: 'Replacer',
@@ -143,9 +128,6 @@ describe('closeCandidates', () => {
     ]))
   })
 
-  // Fixed-price cards (A27/E27/C95/E109 shape): input-independent optional
-  // transforms. Every candidate derives the same fixed row; dedupe keeps one
-  // and the closure terminates without any special "base candidate" kind.
   it('emits an input-independent fixed-price row exactly once', () => {
     const fixedPrice: CandidateTransform<Probe> = {
       source: 'Fixed',
@@ -195,8 +177,6 @@ describe('closeCandidates', () => {
     expect(new Set(results).size).toBe(1)
   })
 
-  // D95 SiteManager shape: one candidate fans out into several derived rows
-  // (one per resource subset). A transform may return an array.
   it('supports one-to-many transforms', () => {
     const fanOut: CandidateTransform<Probe> = {
       source: 'FanOut',

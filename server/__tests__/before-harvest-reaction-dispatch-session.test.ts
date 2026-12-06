@@ -32,7 +32,6 @@ const setupRoundFour = (playerCount = 3) => {
   session.state.round = 4
   session.state.roundPhase = 'work'
   setPlaceholderHands(session)
-  // These scenarios choose every reaction order themselves (#2039: auto-resolve off).
   orderReactionsManually(session.state)
   session.loadState(session.state)
   return session
@@ -190,8 +189,7 @@ describe('Before-Harvest reaction dispatch', () => {
 
     const afterOptional = session.resolveChoice(0, OPTIONAL)
     expect(afterOptional.state.players[0]!.resources.wood).toBe(1)
-    // The mandatory effect is then the last source and runs without asking; it cannot be passed.
-    expect(afterOptional.state.players[0]!.resources.food).toBe(17) // 20 + 1 from the card - 4 for feeding
+    expect(afterOptional.state.players[0]!.resources.food).toBe(17)
     expect(afterOptional.state.events.filter((event) => event.type === 'resource.moved'
       && event.sourceCardId === MANDATORY)).toHaveLength(1)
   })
@@ -217,8 +215,6 @@ describe('Before-Harvest reaction dispatch', () => {
     }))
     session.loadState(session.state)
 
-    // The dynamic card is dormant without food, so the mandatory effect, the sole applicable
-    // source, runs without asking; its food then makes the optional card applicable.
     const response = session.performRoundEnd()
     expect(response.state.players[0]!.resources.food).toBe(1)
 

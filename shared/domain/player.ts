@@ -4,7 +4,6 @@ import { findActionSpaceById, findActionSpaceByWorker } from './space'
 
 export type PlayerQueryState = Pick<GameState, 'players'>
 
-/** The seat that opened this round, even if the start-player marker has moved. */
 export const roundWorkOrderStartIdx = (state: Pick<GameState, 'players' | 'roundFirstPlayerId'>): number => {
   const frozen = state.players.findIndex(player => player.id === state.roundFirstPlayerId)
   return frozen < 0 ? Math.max(0, state.players.findIndex(player => player.startPlayer)) : frozen
@@ -131,13 +130,6 @@ const ensureTestSink = (state: GameState): import('../contract/types').ActionSpa
   return sink
 }
 
-/**
- * Test helper: mark all active workers as "used" by placing WorkerRefs onto
- * a dedicated test-sink action space. This makes
- * `workersAvailable(state, p) === 0` for fixture setups that previously wrote
- * `p.workersAvailable = 0`. Uses a synthetic sink space so tests that manually
- * write to real action spaces (e.g. `forest.takenBy = 'p1'`) don't clobber it.
- */
 export const markAllWorkersUsed = (state: GameState, p: PlayerState): void => {
   const sink = ensureTestSink(state)
   for (const w of p.workers ?? []) {
@@ -149,10 +141,6 @@ export const markAllWorkersUsed = (state: GameState, p: PlayerState): void => {
   }
 }
 
-/**
- * Test helper: set exactly N active workers on player `p`.
- * Activates the first N workers (by id) and deactivates the rest.
- */
 export const setActiveWorkerCount = (p: PlayerState, n: number): void => {
   const ws = (p.workers ?? []).slice().sort((a, b) => Number(a.id) - Number(b.id))
   for (let i = 0; i < ws.length; i += 1) {
@@ -162,11 +150,6 @@ export const setActiveWorkerCount = (p: PlayerState, n: number): void => {
   }
 }
 
-/**
- * Test helper: configure player `p` so `workersAvailable(state, p) === n`.
- * If the player has more active workers than `n`, places the excess onto the
- * first action space. If fewer, does nothing (would need activation).
- */
 export const setWorkersAtHome = (
   state: GameState,
   p: PlayerState,
@@ -186,10 +169,6 @@ export const setWorkersAtHome = (
   }
 }
 
-/**
- * Test helper: set exactly N newborn workers among the player's active workers.
- * Marks the first N active workers (by id) as newborn, the rest as adult.
- */
 export const setNewbornCount = (p: PlayerState, n: number): void => {
   const active = (p.workers ?? [])
     .filter(w => w.isActive)

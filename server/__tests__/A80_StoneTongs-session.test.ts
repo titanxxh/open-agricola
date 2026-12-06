@@ -25,7 +25,6 @@ describe('A080_StoneTongs session', () => {
 
     state.players[1]!.workersAvailable = 2
 
-    // Ensure stone spaces have accumulated resources
     const easternQuarry = state.actionSpaces.find((s) => s.id === 'eastern-quarry')
     if (easternQuarry) easternQuarry.resources.stone = 2
     const westernQuarry = state.actionSpaces.find((s) => s.id === 'western-quarry')
@@ -43,7 +42,6 @@ describe('A080_StoneTongs session', () => {
     expect(resp.ok).toBe(true)
 
     const after = session.getState().state
-    // 2 accumulated stone + 1 bonus from StoneTongs = 3
     expect(after.players[0]!.resources.stone).toBe(2 + 1)
   })
 
@@ -54,7 +52,6 @@ describe('A080_StoneTongs session', () => {
     expect(resp.ok).toBe(true)
 
     const after = session.getState().state
-    // 3 accumulated stone + 1 bonus from StoneTongs = 4
     expect(after.players[0]!.resources.stone).toBe(3 + 1)
   })
 
@@ -65,7 +62,6 @@ describe('A080_StoneTongs session', () => {
     expect(resp.ok).toBe(true)
 
     const after = session.getState().state
-    // No bonus stone
     expect(after.players[0]!.resources.stone).toBe(0)
   })
 
@@ -79,9 +75,7 @@ describe('A080_StoneTongs session', () => {
     expect(resp.ok).toBe(true)
 
     const after = session.getState().state
-    // Owner (player 0) should not gain any stone — scope is 'player' only
     expect(after.players[0]!.resources.stone).toBe(0)
-    // Opponent gains the 2 accumulated stone but no bonus
     expect(after.players[1]!.resources.stone).toBe(2)
   })
 })

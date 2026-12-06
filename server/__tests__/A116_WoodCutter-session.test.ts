@@ -28,7 +28,6 @@ describe('A116_WoodCutter session', () => {
     state.players[1]!.workersAvailable = 2
     state.players.slice(2).forEach((extraPlayer) => setWorkersAtHome(state, extraPlayer, 0))
 
-    // Ensure wood spaces have accumulated resources
     const forest = state.actionSpaces.find((s) => s.id === 'forest')
     if (forest) forest.resources.wood = 3
     const copse = state.actionSpaces.find((s) => s.id === 'copse')
@@ -46,7 +45,6 @@ describe('A116_WoodCutter session', () => {
     expect(resp.ok).toBe(true)
 
     const after = session.getState().state
-    // 3 accumulated wood + 1 bonus from WoodCutter = 4
     expect(after.players[0]!.resources.wood).toBe(3 + 1)
     const actionDetail = after.log.find((entry) => entry.key === 'log.actionDetail')!
     const detailParts = actionDetail.params?.detailParts as ActionDetailParts | undefined
@@ -60,7 +58,6 @@ describe('A116_WoodCutter session', () => {
     expect(resp.ok).toBe(true)
 
     const after = session.getState().state
-    // 2 accumulated wood + 1 bonus from WoodCutter = 3
     expect(after.players[0]!.resources.wood).toBe(2 + 1)
   })
 
@@ -108,9 +105,7 @@ describe('A116_WoodCutter session', () => {
     expect(resp.ok).toBe(true)
 
     const after = session.getState().state
-    // Owner should not get bonus wood — scope is 'player' only
     expect(after.players[0]!.resources.wood).toBe(0)
-    // Opponent gets 3 accumulated wood but no bonus
     expect(after.players[1]!.resources.wood).toBe(3)
   })
 })

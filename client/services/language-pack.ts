@@ -42,10 +42,8 @@ async function loadPart(locale: Locale, part: LanguagePart): Promise<void> {
   try { await request } finally { pending.delete(key) }
 }
 
-/** The Core Language Pack: everything startup and card-free screens translate. */
 export const loadLanguagePack = (locale: Locale): Promise<void> => loadPart(locale, 'core')
 
-/** The Card Text Pack: card faces and names, awaited only by screens that show cards. */
 export const loadCardTextPack = (locale: Locale): Promise<void> => loadPart(locale, 'cards')
 
 export const hasFullLanguage = (locale: Locale): boolean => hasLanguagePack(locale) && hasCardTextPack(locale)

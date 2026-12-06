@@ -27,7 +27,6 @@ const OCCUPATIONS = [
   'D116_TreeInspector',
 ]
 
-// Touch the import so the listener side-effect remains referenced.
 void A075_LumberMill
 
 describe('A075_LumberMill session', () => {
@@ -52,8 +51,6 @@ describe('A075_LumberMill session', () => {
       ...resources,
     }
     state.availableMajorImprovements = ['Major_Joinery']
-    // Placeholder hands keep improvement option counts deterministic
-    // (see CLAUDE.md Common Pitfalls).
     player.minorHand = ['__test_placeholder__']
     player.occupationHand = ['__test_placeholder__']
     state.players[1]!.minorHand = ['__test_placeholder__']
@@ -117,9 +114,6 @@ describe('A075_LumberMill session', () => {
     expect(response.state.players[0]!.resources.stone).toBe(2)
   })
 
-  // Mandatory closure transform (ADR 0004): the printed {wood:2, stone:2}
-  // row is never offered — Mandatory Saturation hides it, the player can
-  // only pay the discounted {wood:1, stone:2}.
   it('A075 S3: discounts a major improvement by one wood and never offers the printed cost', () => {
     const session = setup({ wood: 2, stone: 2 })
     let resp = session.takeAction(0, 'major-improvement')
@@ -144,8 +138,6 @@ describe('A075_LumberMill session', () => {
     expect(after.resources.stone).toBe(0)
   })
 
-  // With exactly the discounted cost on hand the purchase resolves without
-  // a payment wait: the closure leaves a single affordable candidate.
   it('auto-resolves payment when only the discounted candidate is affordable', () => {
     const session = setup({ wood: 1, stone: 2 })
     const resp = session.takeAction(0, 'major-improvement')

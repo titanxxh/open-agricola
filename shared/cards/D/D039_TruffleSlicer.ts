@@ -6,11 +6,6 @@ import type { CardImpl } from '../registry'
 import { isWoodAccumulationSpaceId } from '../helpers/action-space-categories'
 
 const CARD_ID = 'D039_TruffleSlicer'
-/**
- * D39 Truffle Slicer (Minor Improvement):
- * When player uses a wood accumulation space (forest, copse, grove),
- * if player has pigs (boar > 0), can pay 1 food for 1 bonus score.
- */
 const listener: CardListenerRegistration = {
   id: 'D39-truffle-slicer-before-place-farmer',
   cardIds: [CARD_ID],

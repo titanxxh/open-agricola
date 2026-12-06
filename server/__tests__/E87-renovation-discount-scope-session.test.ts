@@ -315,7 +315,6 @@ describe('E087 renovation discount ownership', () => {
   })
 
   it('can undo a skipped timed renovation while a second same-player work-end offer remains', () => {
-    // Both are work-end sources (#2039): the renovation and Piggy Bank share one selector.
     const session = setup({ minors: ['E027_PiggyBank'] })
     let response = ok(session.performRoundEnd())
     expect(wait(response).request.options?.map(option => option.value)).toEqual(['E027_PiggyBank', MASTER, '__pass__'])

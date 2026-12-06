@@ -29,7 +29,6 @@ describe('anytime — non-current-player owner', () => {
     expect((snap.interaction as { promptKey?: string }).promptKey)
       .toBe('ui.interactionAnimalReorg')
 
-    // currentPlayerIndex is still 0; the active frame owner is 1
     const wrongPlayer = session.takeAnytimeAction(0, WHISKY_ANYTIME_ID)
     expect(wrongPlayer.ok).toBe(false)
     expect(wrongPlayer.error).toContain('not your turn')

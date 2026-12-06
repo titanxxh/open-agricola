@@ -129,7 +129,6 @@ describe('CWM104_ReedNursery session', () => {
       owner.resources.reed = 5
     })
     const scored = session.getState()
-    // The field reed reaches Nursery level 1 for free; all 5 supply reed go to the Workshop.
     expect(nurseryScore(scored)).toBe(1)
     expect(nurseryScore(scored, BASKET)).toBe(3)
   })

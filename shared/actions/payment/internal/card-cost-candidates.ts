@@ -52,13 +52,10 @@ const candidateKey = (candidate: CardCostCandidate) =>
       .filter((key) => candidate.resources[key] !== undefined)
       .map((key) => [key, candidate.resources[key] ?? 0]),
     originalFeeIndex: candidate.originalFeeIndex,
-    // Sources are an unordered contribution set: closure derivation chains
-    // may append the same cards in different orders.
     sources: [...candidate.sources].sort(),
     ...(candidate.seasonalAdjustments?.length ? { seasonalAdjustments: candidate.seasonalAdjustments } : {}),
   })
 
-/** Dedupe key used by the candidate closure over card cost candidates. */
 export const cardCostCandidateClosureKey = candidateKey
 
 export const cardCostCandidatesEqual = (
@@ -146,10 +143,6 @@ export const addCardCostCandidateAttribution = (
   }
 }
 
-/**
- * Single-candidate discount derivation (Candidate Closure transform body).
- * Clamps at 0; returns null when nothing is actually saved.
- */
 export const discountCardCostCandidate = (
   candidate: CardCostCandidate,
   source: string,
@@ -189,18 +182,6 @@ const resourcesAndFeeKey = (candidate: CardCostCandidate) =>
     originalFeeIndex: candidate.originalFeeIndex,
   })
 
-/**
- * Keeps exactly one representative per equivalent row (ADR 0004 amendment).
- *
- * The closure can reach the same resources + fee identity through several
- * derivation chains that differ only by contributing sources (fixed-price
- * twins like C95/E109, or "bypass" chains where an optional transform
- * consumed a mandatory transform's resource first). Those rows are identical
- * payment choices for the player; surfacing them all is presentation noise
- * with multiplied attribution. Pick a deterministic representative: fewest
- * sources first (closest to the reference's reference attribution), then normalized
- * candidate key order.
- */
 export const dedupeEquivalentRowCandidates = (
   candidates: readonly CardCostCandidate[],
 ): CardCostCandidate[] => {

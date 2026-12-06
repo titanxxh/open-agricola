@@ -3,13 +3,6 @@ import { familySize } from '../../domain/player'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'B036_Bottles'
-/**
- * B36 Bottles (Minor Improvement):
- * Worth 4 VP. Dynamic cost: for each person you have, pay 1 clay + 1 food.
- *
- * - getBaseCosts: clay = farmers, food = farmers
- * - vp: 4
- */
 
 const cardImpl = {
   getBaseCosts: ({ player }) => {

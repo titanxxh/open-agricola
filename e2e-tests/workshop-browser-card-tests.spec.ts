@@ -5,7 +5,6 @@ import { test, expect, chromium, webkit, type Page } from '@playwright/test'
 import { ownLaunchOptions } from './helpers/pinned-asset-host'
 import { source, passingTests, choiceSource, choiceTests, handshakeTests, infiniteTests, isolationTests } from './fixtures/browser-card-tests.ts'
 
-// The runaway case shortens the 20 s product timeout; it still has to start the Worker and its test first.
 const RUNAWAY_TIMEOUT_MS = 5_000
 
 async function run(page: Page, source: string, tests: string, timeoutMs?: number) {

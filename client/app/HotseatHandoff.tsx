@@ -6,10 +6,6 @@ interface Props {
   onConfirm: () => void
 }
 
-/**
- * Screen cover shown between two seats in a local hotseat game, so the next
- * player does not walk in on the previous player's cards.
- */
 export function HotseatHandoff({ playerName, locale, onConfirm }: Props) {
   return (
     <div className="hotseat-handoff" role="dialog" aria-label="Hotseat handoff">

@@ -145,7 +145,6 @@ const currentEventReadContext = (
   preservedTransactionEvents?: readonly GameEvent[],
   preservedActionEvents?: readonly GameEvent[],
 ) => {
-  // Preserved facts may also still be live; join them by event identity.
   const transactionEvents = mergeContinuationEvents(preservedTransactionEvents ?? [], int.events.currentTransactionEvents())
   return {
     transactionEvents,
@@ -378,12 +377,6 @@ const buildDeferredHostNode = (
   return node
 }
 
-/**
- * S4c PR5 — extracted from `Engine.resolveChoice`. Resolve a pending choice
- * against the engine tree. Threading the optional `payload` lets
- * `ActionDef.resolveChoice` receive client-supplied submission data
- * (e.g. fence edges, plow tile).
- */
 export function engineResolveChoice(
   int: EngineInternals,
   choice: string,
@@ -529,8 +522,6 @@ export function engineResolveChoice(
         const children = 'children' in target ? target.children as EngineNode[] : []
         return !!children[0] && beginsWithChoice(children[0])
       }
-      // The selected leaf may run later, after before reactions or an owner
-      // handoff; its completion reactions still see the branch choice.
       if (targetNode && !beginsWithChoice(targetNode)) child.selectedBranchChoice = choice
       if (targetNode && (
         beginsWithChoice(targetNode) ||
@@ -697,18 +688,11 @@ export function engineResolveChoice(
         return { type: 'ok' }
       }
       if (result.type === 'request') {
-        // Keep the selected child and its facts pending until the player submits the request.
         child.deferredHostTransactionEvents = [...currentEventReadContext(int).transactionEvents]
         child.deferredHostActionEvents = [...completedEvents]
         const updatedRequest = appendComputeArgsOptions(action, result.request, () =>
           int.hooks.computeArgs({ ...executionContext, ...currentEventReadContext(int), actionId }, result),
         )
-        // Carry-over (Task 7 reviewer S1): the XorNode follow-up branch
-        // previously skipped the actionContextWrite shallow-merge that the
-        // L1410 (main 'request') and L1899 (resolveChoice second-pass)
-        // branches already perform. Pass the patch via the
-        // applyInteractionRequest helper so all three sites share one
-        // implementation.
         const contextWritePatch =
           result.extraData && typeof result.extraData === 'object'
             ? (result.extraData.actionContextWrite as Record<string, unknown> | undefined)
@@ -815,10 +799,6 @@ export function engineResolveChoice(
             executionContext.player.id,
           )
         : []
-      // 7b1: insert flow body BEFORE trailing hook nodes so wrapper-style
-      // actions (renovate-house, occupation, improvement-any) emit their
-      // `after` listeners on the post-mutate state. See top-level path
-      // (resolveActionStep) for the same ordering rationale.
       const insertAnchor = node instanceof XorNode ? node.id : child.id
       const trailingHookNodes = [
         ...buildFollowUpNodes(int, followUps, child.id, context.player, context.state, executionContext.actionContext),
@@ -842,8 +822,6 @@ export function engineResolveChoice(
         if (trailingHookNodes.length > 0) {
           int.tree.insertAfter(insertAnchor, trailingHookNodes)
         }
-        // A leaf nested in the selected branch keeps its flow body next to itself,
-        // so the branch's later siblings run after it.
         int.tree.insertAfter(child === targetNode ? insertAnchor : child.id, [flowNode])
         if (hookFlows.length > 0) {
           int.tree.insertAfter(insertAnchor, hookFlows)
@@ -959,9 +937,6 @@ export function engineResolveChoice(
       resolveAction: actionId => int.registry.get(actionId),
     })
     if (!doable) {
-      // An issued choice menu stays open: an anytime action may make one of
-      // its options payable again, or the player may undo. Other request
-      // kinds keep blocking a mandatory host.
       const keepIssuedMenu = pendingEnvelope?.request.kind === 'choice'
       return rollbackAndReturn(int, { type: 'fail', errorKey: 'log.buildRoomFail', ...(keepIssuedMenu ? { recoverable: true } : {}) }, keepIssuedMenu ? 'rejected-input' : 'accepted-blocked')
     }
@@ -1095,14 +1070,10 @@ export function engineResolveChoice(
   }
   if (result.type === 'request') {
     if (pendingActionNode) {
-      // Keep this action's facts for the next wait as well.
       const events = pendingEventReadContext(completedEvents)
       pendingActionNode.deferredHostTransactionEvents = [...events.transactionEvents]
       pendingActionNode.deferredHostActionEvents = [...(events.actionEvents ?? [])]
     }
-    // Merge ActionDef-declared actionContext patches into the pending context.
-    // Used by farm ActionDefs to persist payload (e.g. fence geometry) across
-    // payment-combo second prompts.
     const contextWritePatch =
       result.extraData && typeof result.extraData === 'object'
         ? (result.extraData.actionContextWrite as Record<string, unknown> | undefined)
@@ -1213,12 +1184,6 @@ export function engineResolveChoice(
           executionContext.player.id,
         )
       : []
-  // 7b1: insert flow body BEFORE the trailing hook nodes (followUps,
-  // immediatelyAfter / after activate) so wrapper actions returning a
-  // flow emit their `after` listener events on the post-flow state.
-  // Insertion order via insertAfter prepends each batch to
-  // insertionTargetId+1, so the resulting layout is:
-  //   [..., insertionTarget, hookFlows..., flowNode, trailingHooks..., ...]
   if (insertionTargetId) {
     const trailingHookNodes = [
       ...buildFollowUpNodes(int, followUps, insertionTargetId, context.player, context.state, executionContext.actionContext),

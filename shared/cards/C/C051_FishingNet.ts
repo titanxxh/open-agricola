@@ -4,11 +4,6 @@ import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C051_FishingNet'
-/**
- * Part 1: When an opponent uses the Fishing accumulation space,
- * the card owner gains 1 food (simplified from "opponent pays 1 food")
- * and each use schedules its delayed return-home deposit.
- */
 const listener: CardListenerRegistration = {
   id: 'C51-fishing-net-opponent-fishing',
   cardIds: [CARD_ID],
@@ -44,19 +39,6 @@ const listener: CardListenerRegistration = {
   },
 }
 
-/**
- * Part 2: the reference's Fishing Net uses `PAY` (must succeed) — when an opponent
- * tries to use Fishing without food, the entire Fishing action fails.
- * Mirror this by gating the inner `collect` action of the Fishing space via
- * an `isDoable` listener: the engine's `ActionNode` for `collect` runs the
- * isDoable hook before executing, and a `doable: false` result blocks the
- * SEQ — leaving the worker un-placed and the space resources untouched.
- *
- * `getAvailableActions` (UI affordance) and the engine ActionNode dispatch
- * (rule enforcement) both flow through `applyIsDoable`, so this single
- * listener covers both UI greying and `takeAction` rejection without
- * touching the main path.
- */
 const isDoableListener: CardListenerRegistration = {
   id: 'C51-fishing-net-isDoable',
   cardIds: [CARD_ID],

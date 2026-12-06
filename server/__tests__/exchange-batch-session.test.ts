@@ -7,8 +7,6 @@ import { captureStateWithHistory } from '../../shared/session/history-streams'
 import { bonusScore, playImprovement, restoreSession } from './_helpers/card-play-lifecycle'
 import { markAllWorkersUsed } from '../../shared/domain/player'
 
-// Shared Exchange mechanism: ordered payments and retryable input cross the
-// authoritative Session boundary, rather than calling individual listeners.
 const createSession = (configure?: (state: GameState) => void, moor = false) =>
   createWorkSession({
     seed: 42,
@@ -68,7 +66,6 @@ const enterFeeding = (session: GameSession): SessionResponse => {
   for (let guard = 0; guard < 16 && response.interaction.stateId === 'wait' &&
     response.interaction.request.kind !== 'feed'; guard++) {
     const request = response.interaction.request
-    // Decline every pre-feeding offer: a card's own choice skips, a same-timing selector passes.
     const decline = request.kind === 'select-trigger' ? '__pass__' : '__skip__'
     if ((request.kind !== 'choice' && request.kind !== 'select-trigger') || !request.options.some((entry) => entry.value === decline)) {
       throw new Error(`Unexpected harvest preparation ${JSON.stringify(response.interaction)}`)
@@ -90,7 +87,6 @@ const feedSelection = (response: SessionResponse, sourceId: string, resource: Re
   return { sourceId: recipe.sourceId, exchangeIndex: recipe.exchangeIndex, count }
 }
 
-// A feeding batch paused in its Exchange flow; `keepBaseline: false` reproduces a pre-baseline save.
 const restoreFeedingContinuation = (session: GameSession, keepBaseline: boolean) => {
   const snapshot = JSON.parse(JSON.stringify(serializeSessionSnapshot(session.state, session))) as
     ReturnType<typeof serializeSessionSnapshot>
@@ -142,7 +138,6 @@ describe('authoritative Exchange Batch', () => {
     expect(feeding.ok, feeding.error).toBe(true)
     expect(feeding.state.roundPhase).toBe('feeding')
     expect(feeding.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, request: { kind: 'feed' } })
-    // Piggy Bank and the second vegetable were already offered, so this batch settles feeding at once.
     const settled = session.resolveChoice(0, 'confirm', {
       selections: [feedSelection(feeding, 'C109_SchnappsDistiller', 'vegetable')],
     })
@@ -227,7 +222,6 @@ describe('authoritative Exchange Batch', () => {
     assertRejectedUnchanged(session, 'confirm', 0, { selections: [cooking, furniture] })
     const opportunity = session.resolveChoice(0, 'confirm', { selections: [cooking] })
     expect(opportunity.ok, opportunity.error).toBe(true)
-    // The covered shortfall still reopens: the reaction wood exceeds what the cooking recipe left.
     expect(opportunity.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, request: { kind: 'feed', foodUsed: 2, remaining: 2 } })
     expect(opportunity.state.players[0]!.resources).toMatchObject({ food: 2, wood: 1, clay: 0 })
     const settled = finishFeeding(session, session.resolveChoice(0, 'confirm', { selections: [furniture] }))
@@ -251,7 +245,6 @@ describe('authoritative Exchange Batch', () => {
     })
     const pending = enterFeeding(session)
     expect(pending.interaction).toMatchObject({ request: { kind: 'feed', foodUsed: food, remaining: 4 - food } })
-    // Cooking the house sheep stays possible, so the Exchange Center remains a pausing anytime action.
     expect(pending.interaction.anytimeActions.map((action) => action.id)).toContain('exchange')
     const settled = session.resolveChoice(0, 'confirm', { selections: [feedSelection(pending, '__basic__', 'grain')] })
     expect(settled.ok, settled.error).toBe(true)
@@ -287,7 +280,6 @@ describe('authoritative Exchange Batch', () => {
     expect(reacting.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, sourceCard: 'E053_BoarSpear' })
     const restored = restoreFeedingContinuation(session, keepBaseline)
     expect(restored.getState().interaction).toEqual(reacting.interaction)
-    // Declining the reaction leaves only the boar the recipe produced and the Fireplace cooking offer.
     const placing = restored.resolveChoice(0, '__skip__')
     expect(placing.ok, placing.error).toBe(true)
     if (placing.interaction.stateId !== 'wait' || placing.interaction.request.kind !== 'animal-reorg') {
@@ -332,7 +324,6 @@ describe('authoritative Exchange Batch', () => {
     const pending = enterFeeding(session)
     expect(pending.interaction.anytimeActions.map((action) => action.id)).not.toContain('E91-plow-builder-anytime')
     const exchanged = session.resolveChoice(0, 'confirm', { selections: [feedSelection(pending, 'Major_Joinery', 'wood')] })
-    // Joinery covers the shortfall; only the newly offered Plow Builder action reopens feeding.
     expect(exchanged.interaction.stateId === 'wait' && exchanged.interaction.request.kind === 'feed').toBe(played)
     expect(exchanged.interaction.anytimeActions.map((action) => action.id).includes('E91-plow-builder-anytime')).toBe(played)
     const settled = finishFeeding(session, exchanged)
@@ -507,7 +498,6 @@ describe('authoritative Exchange Batch', () => {
     const pending = enterFeeding(session)
     const exchanged = session.resolveChoice(0, 'confirm', { selections: [feedSelection(pending, 'Major_Joinery', 'wood')] })
     expect(exchanged.ok, exchanged.error).toBe(true)
-    // The shortfall is covered, but Plow Builder's action is new, so feeding reopens before payment.
     expect(exchanged.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, request: { kind: 'feed', foodUsed: 3, remaining: 1 } })
     expect(exchanged.interaction.anytimeActions.map((action) => action.id)).toContain('E91-plow-builder-anytime')
     expect(exchanged.state.players[0]!.resources).toMatchObject({ food: 2, wood: 0, begging: 0 })
@@ -882,7 +872,7 @@ describe('authoritative Exchange Batch', () => {
     if (!useSpear) throw new Error('Expected Boar Spear to offer its exchange')
     const spearPending = session.resolveChoice(0, useSpear.value)
     const spear = exchangeIndex(spearPending, 'E053_BoarSpear', 'boar')
-    assertRejectedUnchanged(session, 'bulk:1=1') // Fireplace is not this reaction's source.
+    assertRejectedUnchanged(session, 'bulk:1=1')
     assertRejectedUnchanged(session, `bulk:${spear}=1,${spear}=1`)
     let settled = session.resolveChoice(0, `bulk:${spear}=1`)
     expect(settled.ok, settled.error).toBe(true)
@@ -916,7 +906,6 @@ describe('authoritative Exchange Batch', () => {
     )
     if (!peat) throw new Error('Expected the fuel-to-sheep recipe')
     const peatIndex = Number(peat.value.split(':')[1])
-    // Fireplace is the first owned source; its sheep recipe precedes Peat Boat.
     const sheepRecipeIndex = 0
     assertRejectedUnchanged(session, `bulk:${sheepRecipeIndex}=1,${peatIndex}=1`)
     assertRejectedUnchanged(session, `bulk:${peatIndex}=1,${sheepRecipeIndex}=2`)
@@ -976,7 +965,6 @@ describe('authoritative Exchange Batch', () => {
     }, true)
     const pending = session.takeAnytimeAction(0, 'exchange')
     const boar = exchangeIndex(pending, 'Major_Fireplace1', 'boar')
-    // The owned Furniture Stall follows Fireplace's four anytime recipes.
     const furniture = 4
     assertRejectedUnchanged(session, `bulk:${boar}=1,${furniture}=1`)
     const cooked = session.resolveChoice(0, `bulk:${boar}=1`)

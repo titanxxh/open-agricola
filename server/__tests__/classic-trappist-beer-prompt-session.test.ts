@@ -18,7 +18,6 @@ function sheepPasture(player: PlayerState, sheep: number) {
   }))
 }
 
-/** Round 4 has just been worked out; A owns Trappist Beer, a grain field, two sheep and no food. */
 function setup(grain: number) {
   const session = createWorkSession({ seed: 2027, options: { playerCount: 2 }, configure(state: GameState) {
     state.round = 4
@@ -70,8 +69,6 @@ describe('CFL027 Trappist Beer prompt', () => {
     expect(prompts).toHaveLength(1)
     const options = prompts[0]!.request.kind === 'choice' ? prompts[0]!.request.options : []
     const accept = options.find(option => option.value !== '__skip__')!
-    // The prompt names the card and spells out its plan: pay 1 grain, then skip this harvest.
-    // As the only start-of-Harvest source, the card's own optional plan is the prompt (#2039).
     expect(prompts[0]).toMatchObject({ promptKey: 'ui.interactionOptionalAction', sourceCard: TRAPPIST_BEER })
     expect(accept.descriptionPreview).toMatchObject({
       kind: 'group', optional: true, operator: 'sequence', parts: [

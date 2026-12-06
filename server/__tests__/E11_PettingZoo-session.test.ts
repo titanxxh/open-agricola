@@ -42,8 +42,6 @@ describe('E011_PettingZoo session', () => {
   }
 
   it('zone exists when pasture is adjacent to house, capacity = rooms', () => {
-    // Default GameSession has rooms at (0,0) and (1,0)
-    // Pasture tile at (0,1) is adjacent to room at (0,0)
     const session = setup({
       roomTiles: [{ row: 0, col: 0 }, { row: 1, col: 0 }],
       rooms: 2,
@@ -131,7 +129,6 @@ describe('E011_PettingZoo session', () => {
   })
 
   it('adjacent check works for pasture tile adjacent to second room', () => {
-    // Room at (1,0), pasture tile at (1,1) — adjacent
     const session = setup({
       roomTiles: [{ row: 0, col: 0 }, { row: 1, col: 0 }],
       rooms: 2,

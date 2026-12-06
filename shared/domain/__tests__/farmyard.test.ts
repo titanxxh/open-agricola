@@ -35,8 +35,6 @@ describe('Farmyard', () => {
     const session = new GameSession()
     const state = session.getState().state
     const board = playerBoard(state, 0)
-    // 2-player initial farm: rooms occupy (2,0) and (1,0); (0,0) is free
-    // and there are no existing fields, so the adjacency rule does not apply.
     const result = board.farmyard.canPlow({ row: 0, col: 0 })
     expect(result.ok).toBe(true)
   })

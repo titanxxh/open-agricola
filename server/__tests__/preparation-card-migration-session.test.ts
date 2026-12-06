@@ -4,8 +4,6 @@ import { createWorkSession } from './_helpers/session-fixtures'
 import type { GameState } from '../../shared/contract/types'
 import { createPlayerActionSpaces } from '../../shared/cards/player-action-space'
 
-// #1145 approved Session seam: real two-player placements finish round 6,
-// then observe the next round's reveal, preparation, start and work windows.
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 

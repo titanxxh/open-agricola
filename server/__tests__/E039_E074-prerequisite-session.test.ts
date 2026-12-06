@@ -3,7 +3,6 @@ import type { GameState } from '../../shared/contract/types'
 import { createWorkSession } from './_helpers/session-fixtures'
 import { playMinor, sessionOptions } from './_helpers/card-regression-session'
 
-// GameSession is the agreed seam: real purchases, rejected requests, then a legal choice.
 const setup = (card: string, configure: (state: GameState) => void) => createWorkSession({
   seed: 1159,
   configure: state => {

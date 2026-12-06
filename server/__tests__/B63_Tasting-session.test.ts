@@ -54,14 +54,10 @@ describe('B063_Tasting session', () => {
     const session = setup(1)
     let resp = session.takeAction(0, 'lessons')
     expect(resp.ok).toBe(true)
-    // The before-listener XOR is optional; walk through pending choices.
-    // The first pending choice should be the Tasting exchange (pay grain vs skip).
     let safety = 30
-    // Accept Tasting exchange if presented
     while (safety-- > 0 && resp.interaction.stateId === 'wait') {
       if (resp.interaction.request.kind !== 'choice') break
       const options = resp.interaction.request.options ?? []
-      // Look for the grain-pay option
       const payOpt = options.find((o: ActionChoiceOption) =>
         o.value?.startsWith?.('pay') ||
         o.value?.startsWith?.('exchange') ||
@@ -80,10 +76,6 @@ describe('B063_Tasting session', () => {
     }
     resp = drainSwitches(session, resp)
     const after = resp.state.players[0]!
-    // If exchange happened: grain 1 -> 0 and food +4
-    // We assert at least that grain decreased and food increased
-    // (we rely on Tasting triggering on lessons space).
-    // Use a lenient assertion: either exchanged or skipped.
     const exchanged = after.resources.grain === 0 && after.resources.food >= 4
     const skipped = after.resources.grain === 1
     expect(exchanged || skipped).toBe(true)
@@ -140,9 +132,6 @@ describe('B063_Tasting session', () => {
     }
     resp = drainSwitches(session, resp)
     const after = resp.state.players[0]!
-    // When player skipped the exchange grain should be unchanged
-    // (might be 1 less if they ended up paying lessons cost, but lessons is free
-    // for the first occupation played; player has no prior occupation)
     expect(after.resources.grain).toBe(grainBefore)
   })
 
@@ -152,7 +141,6 @@ describe('B063_Tasting session', () => {
     const resp = session.takeAction(0, 'day-laborer')
     expect(resp.ok).toBe(true)
     const after = resp.state.players[0]!
-    // day-laborer never offers Tasting, grain unchanged
     expect(after.resources.grain).toBe(grainBefore)
   })
 })

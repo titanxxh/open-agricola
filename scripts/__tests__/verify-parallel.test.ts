@@ -9,7 +9,6 @@ const roots: string[] = []
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }) })
 const runner = resolve(import.meta.dirname, '../verify-parallel.mjs')
 
-/** A fake pnpm that records its pid and how it ended; it ignores nothing and exits on SIGTERM after cleanup. */
 function fakePnpm(exitCode = 0) {
   const root = mkdtempSync(join(tmpdir(), 'oa-verify-parallel-')); roots.push(root)
   const script = join(root, 'pnpm')

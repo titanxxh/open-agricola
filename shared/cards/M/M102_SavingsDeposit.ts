@@ -18,7 +18,6 @@ const passLeftLeaf = (): ActionFlow => ({
   params: { cardId: CARD_ID },
 })
 
-// The draw happens when this leaf executes, so a preview of the stage source never rolls.
 const DRAW_ACTION = 'card_M102_SavingsDeposit_draw'
 registerAdHocAction({
   id: DRAW_ACTION,

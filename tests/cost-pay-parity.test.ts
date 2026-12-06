@@ -35,7 +35,6 @@ type ReferenceCost = {
 type PaymentOption = {
   resources: Record<string, number>
   sources: string[]
-  /** Expanded from a multi-choice bonus — exempt from dominance pruning. */
   fromChoices?: boolean
 }
 
@@ -435,11 +434,6 @@ const referenceOptions = (cost: ReferenceCost, scenario: Scenario): PaymentOptio
   return pruneDominatedOptions(uniqueSortedOptions(options))
 }
 
-// Mirror of the production keepOnlyOptimals (ADR 0004 amendment): the reference Pay
-// layer prunes strictly dominated combinations before showing them, so the
-// structurally-expanded fixture options must be pruned the same way to stay
-// on the same comparison plane as OA's solver output. Choice expansions are
-// exempt, mirroring OA's bonusChoiceIndex exemption.
 const optionDominates = (a: PaymentOption, b: PaymentOption): boolean => {
   if (a.fromChoices || b.fromChoices) return false
   const keys = new Set([...Object.keys(a.resources), ...Object.keys(b.resources)])

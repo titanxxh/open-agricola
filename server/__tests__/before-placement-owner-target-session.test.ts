@@ -28,7 +28,6 @@ const setup = (flow: (ownerId: string) => ActionFlow) => {
   return session
 }
 
-/** Confirms player switches and picks the first offered option, recording who was asked. */
 const settle = (session: ReturnType<typeof setup>, response: SessionResponse) => {
   const asked: string[] = []
   let current = response
@@ -55,7 +54,6 @@ describe('before-placement flows targeted to the card owner', () => {
       type: 'resource.moved', sourceCardId: CARD, resources: { food: 1 },
       to: expect.objectContaining({ playerId: response.state.players[0]!.id }),
     }))
-    // No owner decision is needed, so the placing player's turn ends normally.
     expect(asked).toEqual(['confirm-next-player@1'])
   })
 

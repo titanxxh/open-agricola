@@ -210,13 +210,11 @@ describe('workshop draft aggregate', () => {
     const created = (await createCard(db, { authorId: 'author', draft: baseDraft() }))
     ;(await approveCurrentDraft(db, { cardId: created.id, authorId: 'author' }))
 
-    // while approved, the runtime card id is reserved for everyone else
     ;(await expect(createCard(db, {
       authorId: 'other',
       draft: baseDraft(),
     })).rejects.toThrowError(expect.objectContaining<Partial<WorkshopDraftError>>({ code: 'conflict' })))
 
-    // renaming the draft voids the approval (stale) and releases the old id
     ;(await checkpointDraft(db, {
       cardId: created.id,
       authorId: 'author',
@@ -230,8 +228,6 @@ describe('workshop draft aggregate', () => {
       }),
     }))
     expect((await loadWorkspace(db, created.id, 'author')).reviewStatus).toBe('stale')
-    // mutable rows still reserve their card_id against other mutable rows,
-    // so the old id stays blocked only via the renamed row disappearing
     const other = (await createCard(db, {
       authorId: 'other',
       draft: baseDraft(),
@@ -263,7 +259,6 @@ describe('workshop draft aggregate', () => {
 
     expect(saved.revision).toBe(2)
     expect(saved.draft.name).toBe('Field Keeper II')
-    // A bare request is local editing state, not a durable Generation Result.
     expect(saved.draft.generation).toEqual({})
     expect(saved.sandboxPassVersionId).toBeNull()
     expect((await db.prepare('SELECT COUNT(*) AS count FROM workshop_card_versions').get())).toEqual({ count: 0 })
@@ -802,7 +797,6 @@ describe('workshop draft aggregate', () => {
     expect(inReview.reviewStatus).toBe('in_review')
     expect(inReview.live).toBe(false)
 
-    // re-submission while in_review is the update-PR path
     expect((await enterReview(db, {
       cardId: created.id,
       authorId: 'author',
@@ -810,7 +804,6 @@ describe('workshop draft aggregate', () => {
       expectedRevision: 1,
     })).reviewStatus).toBe('in_review')
 
-    // a checkpoint racing the GitHub round-trip invalidates the transition
     ;(await expect(enterReview(db, {
       cardId: created.id,
       authorId: 'author',
@@ -932,7 +925,6 @@ describe('workshop draft aggregate', () => {
     ;(await approveCurrentDraft(db, { cardId: created.id, authorId: 'author' }))
     ;(await publish(db, { cardId: created.id, authorId: 'author', baseRevision: 1 }))
 
-    // live card edits are blocked until an explicit unpublish
     ;(await expect(checkpointDraft(db, {
       cardId: created.id,
       authorId: 'author',
@@ -945,7 +937,6 @@ describe('workshop draft aggregate', () => {
       message: expect.stringContaining('unpublish'),
     })))
 
-    // unpublish keeps the approval — an unchanged card re-publishes freely
     const offline = (await unpublish(db, { cardId: created.id, authorId: 'author', baseRevision: 1 }))
     expect(offline.live).toBe(false)
     expect(offline.reviewStatus).toBe('approved')
@@ -955,7 +946,6 @@ describe('workshop draft aggregate', () => {
       baseRevision: 1,
     })).workspace.live).toBe(true)
 
-    // editing content after unpublish voids the approval
     ;(await unpublish(db, { cardId: created.id, authorId: 'author', baseRevision: 1 }))
     const edited = (await checkpointDraft(db, {
       cardId: created.id,
@@ -995,7 +985,6 @@ describe('workshop draft aggregate', () => {
       baseRevision: 1,
     })).workspace.live).toBe(true)
 
-    // author pushed a new commit after approval: head diverges -> reject + stale
     ;(await unpublish(db, { cardId: created.id, authorId: 'author', baseRevision: 1 }))
     setReviewDecisionProvider({
       getSnapshot: () => ({
@@ -1050,7 +1039,6 @@ describe('workshop draft aggregate', () => {
     expect((await adminTakedownCard(db, created.id))).toEqual({ reviewStatus: 'stale', live: false, removedRoomIds: [] })
     const after = (await loadWorkspace(db, created.id, 'author'))
     expect(after.approvedVersionId).toBeNull()
-    // republishing requires another review round
     ;(await expect(publish(db, {
       cardId: created.id,
       authorId: 'author',
@@ -1093,15 +1081,11 @@ describe('workshop draft aggregate', () => {
     const merged = (await loadWorkspace(db, created.id, 'author'))
     expect(merged.reviewStatus).toBe('merged')
     expect(merged.live).toBe(true)
-    // merged cards cannot be unpublished or edited in the workshop
     ;(await expect(unpublish(db, { cardId: created.id, authorId: 'author', baseRevision: 1 })).rejects
       .toThrowError(expect.objectContaining<Partial<WorkshopDraftError>>({ code: 'conflict' })))
 
-    // a release containing the card ships: built-in registry takes over
     expect((await markBuiltInMergedCards(db, ['CUSTOM_FieldKeeper']))).toEqual({ flagged: 1, unflagged: 0 })
-    // idempotent: second startup flags nothing new
     expect((await markBuiltInMergedCards(db, ['CUSTOM_FieldKeeper']))).toEqual({ flagged: 0, unflagged: 0 })
-    // rollback deployment without the card unflags it
     expect((await markBuiltInMergedCards(db, []))).toEqual({ flagged: 0, unflagged: 1 })
   })
 

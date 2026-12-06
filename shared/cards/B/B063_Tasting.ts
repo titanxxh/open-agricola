@@ -6,18 +6,6 @@ import { LESSONS_SPACE_IDS, isLessonsSpaceId } from '../helpers/lessons-spaces'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'B063_Tasting'
-/**
- * B63 Tasting — Each time you use a Lessons action space, before paying the
- * occupation cost, you can exchange 1 GRAIN for 4 FOOD.
- *
- * Rule: isActionCardEvent($event, 'Lessons') → onPlayerPlaceFarmer
- * returns payGainNode([GRAIN => 1], [FOOD => 4]).
- *
- * We trigger on the 'before' phase of place-farmer on a Lessons space so the
- * exchange resolves before the occupation cost is paid.
- */
-// The "before" phase dispatches with actionId = <spaceId>, so we match by
-// space ids directly.
 const listener: CardListenerRegistration = {
   id: 'B63-tasting-before-lessons',
   cardIds: [CARD_ID],

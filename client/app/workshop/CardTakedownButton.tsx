@@ -6,7 +6,6 @@ type Props = {
   onComplete?: () => void
 }
 
-/** A shared barrier is immediate; completion waits for the affected instances. */
 export function CardTakedownButton({ cardId, apiFetch, t, onComplete }: Props) {
   const key = `agricola.card-takedown:${cardId}`
   const [operationId, setOperationId] = useState(() => { try { return sessionStorage.getItem(key) } catch { return null } })
@@ -25,7 +24,7 @@ export function CardTakedownButton({ cardId, apiFetch, t, onComplete }: Props) {
         if (stopped) return
         setError('')
         if (!result.pending) {
-          try { sessionStorage.removeItem(key) } catch { /* Storage unavailable. */ }
+          try { sessionStorage.removeItem(key) } catch {}
           setOperationId(null); setComplete(true); onComplete?.()
           return
         }
@@ -44,7 +43,7 @@ export function CardTakedownButton({ cardId, apiFetch, t, onComplete }: Props) {
       const result = await response.json() as { ok?: boolean; pending?: boolean; operationId?: string; error?: string }
       if (!response.ok || !result.ok || typeof result.pending !== 'boolean' || !result.operationId) throw new Error(result.error ?? t('platform.networkError'))
       if (result.pending) {
-        try { sessionStorage.setItem(key, result.operationId) } catch { /* Polling still works in this page. */ }
+        try { sessionStorage.setItem(key, result.operationId) } catch {}
         setOperationId(result.operationId)
       } else { setComplete(true); onComplete?.() }
     } catch (reason) { setError(reason instanceof Error ? reason.message : t('platform.networkError')) }

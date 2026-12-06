@@ -21,19 +21,10 @@ const cardImpl = {
         allowedAnimalType: null,
       })
     },
-    /**
-     * The reference `Cards/B/the reference::getInvalidAnimals`:
-     * dynamic cap = pasture count; extras invalid.
-     */
     getInvalidAnimals: (player, _zone, meeples) => {
       const cap = player.pastures.length
       return meeples.filter((_m, idx) => idx >= cap)
     },
-    /**
-     * The reference `onPlayerEndHarvest`: 1 food per unused spot on the card zone
-     * (capacity - animalCount). Single-card hook — runs after the breed
-     * phase via the existing onEndHarvest dispatch.
-     */
     onEndHarvest: (state, player) => {
       const idx = state.players.indexOf(player)
       const zone = playerBoard(state, idx).animals.zones().find((z) => z.id === `card:${CARD_ID}`)

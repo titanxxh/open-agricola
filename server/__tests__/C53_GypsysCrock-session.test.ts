@@ -46,14 +46,11 @@ describe('C053_GypsysCrock session', () => {
     state.round = 1
 
     const player = state.players[0]!
-    // Place card directly
     player.minorPlayed.push('C053_GypsysCrock')
-    // Give player a Fireplace for cooking
     player.improvements.push('Major_Fireplace1')
     state.availableMajorImprovements = state.availableMajorImprovements.filter(
       (id) => id !== 'Major_Fireplace1',
     )
-    // Give resources for cooking
     player.resources.sheep = 5
     player.resources.boar = 3
     player.resources.cattle = 2
@@ -74,22 +71,15 @@ describe('C053_GypsysCrock session', () => {
     const session = setup()
     enterActiveInteraction(session)
 
-    // Take exchange action
     let resp = session.takeAnytimeAction(0, 'exchange')
     expect(resp.ok).toBe(true)
     expect(resp.interaction.stateId).toBe('wait')
 
-    // Cook 2 sheep at once using bulk format
-    // Fireplace trade index 0 = sheep->2food
     resp = session.resolveChoice(0, 'bulk:0=2')
     expect(resp.ok).toBe(true)
 
     const player = resp.state.players[0]!
-    // Started with 5 sheep, cooked 2 → 3 remaining
     expect(player.resources.sheep).toBe(3)
-    // 2 sheep × 2 food each = 4 food from cooking
-    // 2 goods lost → floor(2/2) = 1 bonus food
-    // Total = 4 + 1 = 5
     expect(player.resources.food).toBe(5)
   })
 
@@ -136,15 +126,11 @@ describe('C053_GypsysCrock session', () => {
     let resp = session.takeAnytimeAction(0, 'exchange')
     expect(resp.ok).toBe(true)
 
-    // Cook 4 sheep at once
     resp = session.resolveChoice(0, 'bulk:0=4')
     expect(resp.ok).toBe(true)
 
     const player = resp.state.players[0]!
     expect(player.resources.sheep).toBe(1)
-    // 4 sheep × 2 food = 8 food from cooking
-    // 4 goods lost → floor(4/2) = 2 bonus food
-    // Total = 8 + 2 = 10
     expect(player.resources.food).toBe(10)
   })
 
@@ -155,8 +141,6 @@ describe('C053_GypsysCrock session', () => {
     let resp = session.takeAnytimeAction(0, 'exchange')
     expect(resp.ok).toBe(true)
 
-    // Cook 1 sheep (index 0) + 1 boar (index 1) + 1 vegetable (index 3)
-    // = 3 goods lost → floor(3/2) = 1 bonus food
     resp = session.resolveChoice(0, 'bulk:0=1,1=1,3=1')
     expect(resp.ok).toBe(true)
 
@@ -164,9 +148,6 @@ describe('C053_GypsysCrock session', () => {
     expect(player.resources.sheep).toBe(4)
     expect(player.resources.boar).toBe(2)
     expect(player.resources.vegetable).toBe(1)
-    // 1 sheep × 2f + 1 boar × 2f + 1 veg × 2f = 6 food from cooking
-    // 3 goods lost → floor(3/2) = 1 bonus food
-    // Total = 6 + 1 = 7
     expect(player.resources.food).toBe(7)
   })
 
@@ -177,15 +158,11 @@ describe('C053_GypsysCrock session', () => {
     let resp = session.takeAnytimeAction(0, 'exchange')
     expect(resp.ok).toBe(true)
 
-    // Cook only 1 sheep
     resp = session.resolveChoice(0, 'bulk:0=1')
     expect(resp.ok).toBe(true)
 
     const player = resp.state.players[0]!
     expect(player.resources.sheep).toBe(4)
-    // 1 sheep × 2 food = 2 food from cooking
-    // 1 good lost → floor(1/2) = 0 bonus
-    // Total = 2
     expect(player.resources.food).toBe(2)
   })
 
@@ -204,10 +181,6 @@ describe('C053_GypsysCrock session', () => {
   })
 
   it('non-cooking source (E64 SimpleOven bake-bread) does NOT count toward C53 bonus', () => {
-    // SimpleOven exchanges 1 grain → 3 food via bake-bread (isBaking=true,
-    // isCookery is NOT set). The trade-applied event fires with sourceId
-    // 'E064_SimpleOven' which is not a cooking source — C53 must skip it.
-    // Use direct listener-fire path to keep the assertion focused.
     const session = new GameSession(42)
     stabilizeRandomHands(session.state.players)
     const state = session.getState().state
@@ -216,8 +189,6 @@ describe('C053_GypsysCrock session', () => {
     player.minorPlayed.push('C053_GypsysCrock')
     session.loadState(state)
 
-    // Synthesize the trade-applied event for a non-cooking source twice (so
-    // we'd cross the pair threshold if the filter were broken).
     const fire = (sourceId: string, times: number) => {
       const results = session.withCtx(() => runCardListeners({
         state,
@@ -230,10 +201,8 @@ describe('C053_GypsysCrock session', () => {
       results.forEach((result) => executeSpecialEffectLeaves(session, result.flow, state, player))
     }
     fire('E064_SimpleOven', 2)
-    // C53 counter must remain 0 (non-cooking source filtered out).
     const cooked = player.cardStates?.['C053_GypsysCrock']?.extraData?.cookedCount
     expect(cooked ?? 0).toBe(0)
-    // And cooking source increments correctly.
     fire('Major_Fireplace1', 2)
     const cookedAfter = player.cardStates?.['C053_GypsysCrock']?.extraData?.cookedCount
     expect(cookedAfter).toBe(2)

@@ -23,7 +23,6 @@ const galleryNames = () => within(screen.getByRole('list'))
 
 const renderPage = () => render(<LocaleProvider><EncyclopediaPage /></LocaleProvider>)
 
-/** Fresh modules stand for the next document of the tab: same history and session storage, new page script. */
 const pageOfNextDocument = async () => {
   vi.resetModules()
   await import('../../../../tests/setup-language-packs')

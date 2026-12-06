@@ -11,8 +11,6 @@ const sessions: GameSession[] = []
 
 afterEach(() => sessions.splice(0).forEach((session) => session.dispose()))
 
-// Confirmed #1125 seam: real Session before rewards, replacement, payment and
-// animal housing. Four players follow Animal Catcher's printed 4+ requirement.
 const setup = ({ sheep = 3, food = 8, catcher = true, comb = true, moor = false, archway = false, actor = 0 } = {}) => {
   const session = createWorkSession({
     seed: 42,

@@ -199,10 +199,8 @@ describe('C006_StoneClearing session (reference-aligned)', () => {
     const beforeStone = player.resources.stone ?? 0
 
     const flow = session.withCtx(() => runCardEffectHook(state, player, 'C006_StoneClearing', 'onBuy'))
-    // `runCardEffectHook` coerces `undefined` return to `null` (card-effects.ts:253).
     expect(flow).toBeNull()
 
-    // Stone NOT granted immediately — it lands at next reap.
     expect(player.resources.stone ?? 0).toBe(beforeStone)
   })
 
@@ -416,8 +414,8 @@ describe('C006_StoneClearing cross-card integration', () => {
 
     player.roomTiles = [{ row: 0, col: 0 }, { row: 0, col: 1 }]
     player.fields = [
-      { row: 1, col: 0, stacks: [] }, // orthogonally adjacent to (0,0)
-      { row: 3, col: 3, stacks: [] }, // not adjacent to any room tile
+      { row: 1, col: 0, stacks: [] },
+      { row: 3, col: 3, stacks: [] },
     ]
     session.loadState(state)
 
@@ -436,7 +434,7 @@ describe('C006_StoneClearing cross-card integration', () => {
     expect(flow).not.toBeNull()
     const leaf = flow as Extract<ActionFlow, { type: 'leaf' }>
     expect(leaf.type).toBe('leaf')
-    expect(leaf.params?.food).toBe(1) // only (1,0) is adjacent
+    expect(leaf.params?.food).toBe(1)
   })
 
   it('A11-style empty-field counters: stone-clearing fields are NOT empty', () => {

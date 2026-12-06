@@ -3,18 +3,14 @@ import type { ReplayPackageSegmentDescriptor } from '../../shared/replay-package
 type Prefetched = {
   segmentNo: number
   controller: AbortController
-  /** Null when the request failed. */
   result: Promise<string | null>
   done: boolean
-  /** The text once it has arrived. */
   json: string | null
 }
 
-/** Holds at most one segment that playback will need next, as undecoded text. */
 export class SegmentPrefetch {
   private current: Prefetched | null = null
 
-  /** Does nothing for the segment it already holds, also when reading it failed. */
   start(
     segment: ReplayPackageSegmentDescriptor,
     read: (signal: AbortSignal) => Promise<string | null>,
@@ -36,14 +32,12 @@ export class SegmentPrefetch {
     this.current = entry
   }
 
-  /** Stops a running request. Text that has already arrived is kept. */
   cancel(): void {
     if (this.current?.done) return
     this.current?.controller.abort()
     this.current = null
   }
 
-  /** The text of this segment if it has arrived. */
   takeReady(segment: ReplayPackageSegmentDescriptor): string | null {
     if (this.current?.segmentNo !== segment.segmentNo || this.current.json === null) return null
     const { json } = this.current
@@ -51,7 +45,6 @@ export class SegmentPrefetch {
     return json
   }
 
-  /** The text of this segment, also from a running request. Anything else held is dropped. */
   async take(segment: ReplayPackageSegmentDescriptor, signal: AbortSignal): Promise<string | null> {
     const entry = this.current
     this.current = null

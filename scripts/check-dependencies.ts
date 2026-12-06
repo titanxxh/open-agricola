@@ -13,13 +13,6 @@ export const runtimeRoots = ['shared', 'server', 'client', 'replay-viewer/src', 
 const knownRoots = new Set(['shared', 'server', 'client', 'replay-viewer', 'scripts', 'tests', 'e2e-tests', 'operations'])
 const artifacts = new Set(['node_modules', '.git', '.worktree', 'dist', 'data', 'output', 'public', 'docs', 'coverage', 'playwright-report', 'test-results', '.codex', '.agents'])
 
-/**
- * Top-level entries that git ignores (`.gitignore`, `.git/info/exclude`, global
- * excludes). `git check-ignore` exits 1 when nothing matches and 128 outside a
- * checkout; both fall back to "nothing ignored" so the plain scan still applies.
- * Tracked paths are never reported as ignored, so a committed directory keeps
- * failing the classification even if a later ignore rule matches it.
- */
 const gitIgnoredEntries = (root: string, names: readonly string[]): Set<string> => {
   if (names.length === 0) return new Set()
   const output = ((): string => {
@@ -38,7 +31,6 @@ const gitIgnoredEntries = (root: string, names: readonly string[]): Set<string> 
   return new Set(output.split('\0').filter(Boolean))
 }
 
-/** Top-level directories holding sources that belong to no known root and are not git-ignored. */
 export function unclassifiedSourceRoots(root: string): string[] {
   const candidates = fs.readdirSync(root, { withFileTypes: true })
     .filter(entry => entry.isDirectory() && !knownRoots.has(entry.name) && !artifacts.has(entry.name))

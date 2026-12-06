@@ -6,18 +6,6 @@ import { rehydrateState, serializeSessionSnapshot } from '../../shared/session/s
 import type { GameSyncPayload } from '../../shared/contract/protocol/game.ts'
 import type { SyncPayloadMode } from '../../shared/session/sync-payload.ts'
 
-/**
- * Issue #946 / ADR-0020 — Session test, because what a seat may see depends on
- * the round the authoritative session has reached.
- *
- * Setup: a fresh 2-player game on Explicit Seed 946 with placeholder hands, so
- * no improvement or occupation prompt can open while the rounds are played.
- * Steps: read each viewer's sync payload at round 1, play to rounds 2 and 3
- * through `takeAction` / `resolveChoice`, and read the payloads again.
- * Asserted on `state`: `gameSeed`, `roundActionOrder`, `futureMeeples`.
- * Must not change: the full-state (`debug`) payload and the viewer's own hand.
- */
-
 const WIDE_SEED = /^[0-9a-f]{32}$/
 const SAFE_ACTIONS = ['forest', 'clay-pit', 'reed-bank', 'fishing', 'day-laborer', 'grain-seeds']
 
@@ -74,7 +62,6 @@ describe('game seed and round cards in sync payloads', () => {
     }
     expect(stateFor(session, p1!.id, 'dev-viewer')).not.toHaveProperty('gameSeed')
 
-    // A wide seed is distinctive enough to search the whole payload for.
     const wide = newSession()
     const wideSeed = wide.state.gameSeed as string
     for (const viewer of [wide.state.players[0]!.id, null]) {
@@ -104,13 +91,11 @@ describe('game seed and round cards in sync payloads', () => {
     expect(revealedRounds(stateFor(session, p1!.id).roundActionOrder)).toEqual([1, 2])
     expect(stateFor(session, p2!.id).roundActionOrder[1]).toBe(order[1])
 
-    // Round 4 stays face down even though it is the last stage-1 card left.
     playToRound(session, 3)
     const atRoundThree = stateFor(session, p2!.id).roundActionOrder
     expect(revealedRounds(atRoundThree)).toEqual([1, 2, 3])
     expect(atRoundThree.slice(0, 3)).toEqual(order.slice(0, 3))
 
-    // The authoritative order itself is untouched.
     expect(session.state.roundActionOrder).toEqual(order)
   })
 
@@ -131,8 +116,6 @@ describe('game seed and round cards in sync payloads', () => {
   })
 
   it('shows a round card that a card effect reveals early', () => {
-    // B023 Final Scenario: "Reveal the action space card for round 14. Only you
-    // can use it until round 14 starts." Bought in round 5 through the session.
     const setup = (withCard: boolean): GameSession => {
       const session = newSession(946)
       const state = session.getState().state
@@ -157,12 +140,10 @@ describe('game seed and round cards in sync payloads', () => {
       expect.objectContaining({ type: 'action.revealed', actionId: round14, roundSlot: 14 }),
     )
 
-    // Without the card nothing beyond the current round is shown.
     const untouched = setup(false)
     expect(revealedRounds(stateFor(untouched, untouched.state.players[1]!.id).roundActionOrder))
       .toEqual([1, 2, 3, 4, 5])
 
-    // The reveal follows the public event: once it is gone, so is the card.
     bought.state.events = bought.state.events.filter((event) => event.type !== 'action.revealed')
     expect(revealedRounds(stateFor(bought, bought.state.players[1]!.id).roundActionOrder))
       .toEqual([1, 2, 3, 4, 5])

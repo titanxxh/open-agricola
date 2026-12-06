@@ -22,7 +22,7 @@ describe('B051_DiggingSpade session', () => {
 
     const player = state.players[0]!
     player.minorPlayed.push(CARD_ID)
-    setWorkersAtHome(state, player, 2) // Add a pasture with `pigsInPasture` boar
+    setWorkersAtHome(state, player, 2)
     if (pigsInPasture > 0) {
       player.pastures = [
         {
@@ -36,7 +36,6 @@ describe('B051_DiggingSpade session', () => {
       ]
     }
 
-    // Accumulate clay on clay-pit
     const clayPit = state.actionSpaces.find((s) => s.id === 'clay-pit')
     if (clayPit) clayPit.resources.clay = 2
 
@@ -52,7 +51,6 @@ describe('B051_DiggingSpade session', () => {
     const resp = session.takeAction(0, 'clay-pit')
     expect(resp.ok).toBe(true)
     const after = resp.state.players[0]!
-    // Expect 2 clay from accumulation, +3 food from Digging Spade
     expect(after.resources.clay).toBe(2)
     expect(after.resources.food).toBe(before + 3)
   })

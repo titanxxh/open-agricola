@@ -72,7 +72,6 @@ const getReturnCardPool = (
   const listed = new Set(list)
   const hasFireplaceSlot = list.some(isFireplaceIdentityCard)
   const hasCookingHearthSlot = list.some(isCookingHearthIdentityCard)
-  // A Pledged Improvement cannot leave play, so it never pays a return cost (ADR 0058).
   return [...player.improvements, ...player.minorPlayed].filter((id) =>
     !isImprovementPledged(player, id) && (
       listed.has(id) ||
@@ -185,7 +184,6 @@ const resolvePayment = (
   )
   if (resolved.type === 'request') return resolved.request
   if (resolved.type === 'failed') {
-    // A choice that matches no current payment keeps the menu for another choice.
     return resolved.reason === 'invalid-choice' && args.failure.type === 'fail'
       ? { ...args.failure, recoverable: true }
       : args.failure

@@ -9,14 +9,11 @@ declare global {
   interface Window { hotseatProbe: HotseatProbe }
 }
 
-// Observe real WS traffic; do not replace snapshots or loosen formal-room dev permissions.
 const captureRoom = async (page: Page) => {
   await page.addInitScript(() => {
     localStorage.setItem('open-agricola-locale-v2', 'en')
     const NativeWebSocket = window.WebSocket
     window.WebSocket = class extends NativeWebSocket {
-      // Vite's own HMR socket ("vite-hmr", "vite-ping") sends a {type:"ping"} heartbeat every 30 s; only the game
-      // socket is observed, so the heartbeat cannot land in a read-only window.
       probed = false
       constructor(url: string | URL, protocols?: string | string[]) {
         super(url, protocols)
@@ -74,7 +71,6 @@ const inspectPublicScoring = async (page: Page, names: string[]) => {
   await expect(board).toHaveCount(0)
 }
 
-// Reach harvesting by legal public resource actions, avoiding random hand effects.
 const reachCrossPlayerFeed = async (page: Page, names: string[]) => {
   let confirmedPlayerIndex = 0
   for (let step = 0; step < 65; step++) {
@@ -83,7 +79,7 @@ const reachCrossPlayerFeed = async (page: Page, names: string[]) => {
     if (actor !== confirmedPlayerIndex) {
       await confirmHandoff(page, names[actor]!)
       confirmedPlayerIndex = actor
-      continue // Handoff confirmation is local only, not a rule command.
+      continue
     }
     if (payload.interaction.stateId === 'wait' && payload.interaction.request.kind === 'feed'
       && actor !== payload.state.currentPlayerIndex) return payload
@@ -100,7 +96,6 @@ const reachCrossPlayerFeed = async (page: Page, names: string[]) => {
       await expect(action, `Expected a public resource action at step ${step}`).toBeVisible()
       await action.click()
     }
-    // Every operation must yield a new authoritative snapshot before choosing the next input.
     await expect.poll(async () => JSON.stringify(await snapshot(page))).not.toBe(JSON.stringify(payload))
   }
   throw new Error('Cross-player feeding interaction was not reached')
@@ -170,7 +165,6 @@ test('real hotseat public farms stay read-only on desktop/mobile, across reconne
   const pageErrors: string[] = []
   page.on('pageerror', error => pageErrors.push(error.message))
   await captureRoom(page)
-  // Use a real cookie-backed owner so reconnect/reload exercise normal authentication.
   const username = `hotseat_1098_${Date.now().toString(36)}`
   const oauth = await page.request.post(`${BACKEND_URL}/api/test/oauth/github/callback`, { headers: browserRequestHeaders(), data: {
     providerUserId: username, providerLogin: username, email: `${username}@example.com`, displayName: 'Alice',

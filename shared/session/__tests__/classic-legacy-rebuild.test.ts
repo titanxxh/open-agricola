@@ -4,7 +4,6 @@ import { createInitialState, normalizeState } from '../state-bootstrap'
 import { withClassicCardDefinitions } from '../../cards/classic-catalog'
 import { classicFixtureCards } from '../../cards/__tests__/__fixtures__/classic-definitions'
 
-// ADR 0049: a classic game rebuilds legacy hands and decks from its own classic decks, never from revised A–E.
 const FIXTURES = [
   ...classicFixtureCards('CE', 'occupation', 8),
   ...classicFixtureCards('CE', 'minor', 10),
@@ -33,7 +32,6 @@ describe('normalizeState for a legacy classic game', () => {
 
       expect(rebuilt.cardEdition).toBe('classic')
       expect(hands(rebuilt)).toEqual(hands(created))
-      // 16 occupations and 18 minors are eligible: 14 of each in hands, the rest rebuilt into the deck.
       expect(rebuilt.ordinaryCardDecks.occupation).toHaveLength(2)
       expect(rebuilt.ordinaryCardDecks.minor).toHaveLength(4)
       for (const kind of ['occupation', 'minor'] as const) expect(new Set(cardsOf(rebuilt, kind))).toEqual(chosen(kind))

@@ -24,7 +24,6 @@ type ScanBase = {
   readonly name: string
   readonly art: string
   readonly frame: string
-  /** Art the original prints past its window: a transparent layer the size of the whole face, above the frame. */
   readonly overlay?: string
   readonly category?: ScanCategory
   readonly text: string
@@ -47,9 +46,7 @@ export type ScanAlienArtifactCard = ScanBase & {
   readonly deck: 'X'
   readonly number: string
   readonly vp?: number
-  /** Side ornaments are arrows rather than sprigs, as on Replicator. */
   readonly passing?: boolean
-  /** The bonus-points coin beside the window, as on Ley Lines. */
   readonly bonusPoints?: true
 }
 
@@ -74,7 +71,6 @@ export type ScanSpaceMerchantCard = ScanBase & ScanBandFields & {
 
 export type ScanAlienEventCard = ScanBase & ScanBandFields & {
   readonly layout: 'alien-event'
-  /** The bonus-points coin under the number, as on Candy Trail. */
   readonly bonusPoints?: true
 }
 
@@ -85,7 +81,6 @@ export type ScanForestEventCard = ScanBase & {
   readonly timing: 'on-draw' | 'reshuffle'
   readonly alert?: boolean
   readonly scoringByPlayers?: readonly ScanScoreBand[]
-  /** Hex between brown bands, as on the unicorn stories. The pointed story window stays the default. */
   readonly window?: 'hex'
   readonly mark?: number
 }

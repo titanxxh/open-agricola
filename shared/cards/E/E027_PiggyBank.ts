@@ -11,10 +11,6 @@ const FOOD_KEY = 'food'
 
 const FOOD_THRESHOLD = 6
 
-/**
- * Anytime listener: when 6+ food on card, offer to discard 6 and build a free major.
- * Uses flag to communicate with computeCosts listener.
- */
 const anytimeListener: CardListenerRegistration = {
   id: 'E27-piggy-bank-anytime',
   cardIds: [CARD_ID],
@@ -30,9 +26,7 @@ const anytimeListener: CardListenerRegistration = {
       flow: {
         type: 'seq',
         children: [
-          // Flag card so computeCosts zeroes out major costs
           { type: 'leaf', actionId: 'special-effect', sourceCard: CARD_ID, params: { kind: 'set-flag', flag: true } },
-          // Move 6 food from card counter to player supply, then discard
           {
             type: 'leaf',
             actionId: 'take-from-card',
@@ -45,14 +39,12 @@ const anytimeListener: CardListenerRegistration = {
             params: { food: FOOD_THRESHOLD },
             sourceCard: CARD_ID,
           },
-          // Build a free major improvement
           {
             type: 'leaf',
             actionId: 'improvement',
             sourceCard: CARD_ID,
             actionContext: { types: ['major'], trueAction: false, exactCost: {} },
           },
-          // Unflag card
           { type: 'leaf', actionId: 'special-effect', sourceCard: CARD_ID, params: { kind: 'set-flag', flag: false } },
         ],
       },
@@ -61,9 +53,6 @@ const anytimeListener: CardListenerRegistration = {
   },
 }
 
-/**
- * computeCosts listener: when card is flagged, zero out costs for major improvements.
- */
 const computeCostsListener: CardListenerRegistration = {
   id: 'E27-piggy-bank-compute-costs',
   cardIds: [CARD_ID],
@@ -91,7 +80,6 @@ const cardImpl = {
   onAllWorkersPlaced: (_state, player) => {
     if ((player.resources.food ?? 0) < 1) return
 
-    // Offer to place 1 food on card (pay 1 food from supply, store on card counter)
     return {
       type: 'seq',
       optional: true,
