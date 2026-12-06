@@ -80,7 +80,7 @@ GitHub Actions 是集成与发布的正式证据。本机定向检查提供开�
 | 扫描完整性 | 直接写会话日志、effect 文件清单、no-DSL、测试 project 覆盖、Card Source 与田地 seam 检查 | 缺失或无法解析的根失败 |
 | 尾随 listener 快照 | `pnpm run check:card-impl-boundaries` | 在 `immediatelyAfter` 与 `after` 中直接读取 `improvements` / `minorPlayed` / `occupationPlayed` 的长度会失败；成员检查仍然有效；只检查已解析的 handler 本体 |
 | Listener 状态纯度 | 每个分发 listener 的 Vitest project 中的运行时守卫，加 `check:card-impl-boundaries` | 只证明执行到的分支 |
-| 文档预算 | `scripts/__tests__/docs-budget.test.ts` | Workshop 可读的每份文档都不超过 `REFERENCE_LIMITS.fileBytes`；架构索引 ≤ 16 KiB，每份 module 文档 ≤ 32 KiB，不出现卡牌 ID |
+| 文档预算 | `scripts/__tests__/docs-budget.test.ts` | Workshop 只读三份英文卡牌文档（`CARD_AUTHORING`、`CUSTOM_CARD_SANDBOX`、`CARD_TEST_TEMPLATE`），每份不超过 `REFERENCE_LIMITS.fileBytes`；架构索引 ≤ 16 KiB，每份 module 文档 ≤ 32 KiB，不出现卡牌 ID |
 | 生成目录与 Card Source 一致 | `pnpm run check:generated-cards-sync` | 结构相等 |
 | `GameSession` 持有命令 seam | `CONTEXT.md`、ADR 0014、review 与分层错误 | 是归属关系，不是全程序修改证明 |
 | 架构门禁接线 | `pnpm run check:architecture`、`scripts/ci/verification-tasks.ts`、`scripts/__tests__/ci-card-impl-boundaries.test.ts` | 范围 CI 选择 canonical task 并始终评估 `verify`；quality 保留生产扫描器；契约反例属于各 Vitest 组；必需检查遵循 `docs/operations/ci-checks.md` |

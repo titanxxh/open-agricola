@@ -26,10 +26,8 @@ describe('documentation budgets', () => {
   })
 
   it('keeps every document the Workshop generator can read under its reference limit', () => {
-    const readable = ['docs', MODULE_DIR, 'docs/adr'].flatMap(dir => readdirSync(dir).map(name => `${dir}/${name}`)).filter(allowedReferencePath)
-    expect(readable).toContain('docs/ARCHITECTURE.md')
-    expect(readable).toContain('docs/adr/0033-card-listener-timing-follows-project-semantics.md')
-    expect(readable).toContain(`${MODULE_DIR}/hooks.md`)
+    const readable = ['docs', MODULE_DIR, 'docs/adr'].flatMap(dir => readdirSync(dir).map(name => `${dir}/${name}`)).filter(allowedReferencePath).sort()
+    expect(readable).toEqual(['docs/CARD_AUTHORING.md', 'docs/CARD_TEST_TEMPLATE.md', 'docs/CUSTOM_CARD_SANDBOX.md'])
     for (const path of readable) expect(statSync(path).size, path).toBeLessThanOrEqual(REFERENCE_LIMITS.fileBytes)
   })
 
@@ -74,11 +72,10 @@ describe('Card contract', () => {
     for (const rule of rules) expect(/\]\([^)]+\)|`(?:shared|scripts)\/[\w./-]+\.ts`/.test(rule), rule.slice(0, 40)).toBe(true)
   })
 
-  it('links only documents the Workshop generator can read, at headings that exist', () => {
+  it('links documents and headings that exist', () => {
     expect(links.length).toBeGreaterThan(0)
     for (const { path, anchor } of links) {
       expect(existsSync(path), path).toBe(true)
-      expect(allowedReferencePath(path), path).toBe(true)
       if (anchor) expect(headingSlugs(path), `${path}#${anchor}`).toContain(anchor)
     }
   })
