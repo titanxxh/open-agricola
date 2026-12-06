@@ -232,7 +232,7 @@ async function fixture(playwright: PlaywrightWorkerArgs['playwright'],
       NODE_EXTRA_CA_CERTS: join(directory, 'cert.pem'), SHARED_DATA_DIR: join(directory, 'data'), REPLAY_VIEWER_ROOT: join(directory, 'data/replay-viewers'),
       BACKEND_LOG: join(directory, 'backend.log'), FRONTEND_LOG: join(directory, 'frontend.log'), OWNED_PROCESSES_FILE: owned, BACKEND_PORT: String(backendPort),
       FRONTEND_PORT: String(frontendPort), APP_BASE_PORT: String(appPort), OBSERVABILITY_ENABLED: 'false' }), { mode: 0o600 })
-    const launchEnv: NodeJS.ProcessEnv = { ...process.env, LOCAL_ENV_FILE: envFile }
+    const launchEnv: NodeJS.ProcessEnv = { ...process.env, LOCAL_ENV_FILE: envFile, OA_VITE_CACHE_DIR: join(directory, 'vite-cache') }
     delete launchEnv.REPLAY_VIEWER_BUILD_ID
     // Created after setup succeeds; the post-setup close path (not `acquired`) must stop it.
     const close = () => releaseAll([
