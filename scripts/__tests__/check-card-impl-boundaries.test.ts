@@ -69,6 +69,42 @@ describe('check-card-impl-boundaries', () => {
     }
   })
 
+  it('rejects a Feeding-phase fee gated on food on hand and accepts feedingFeeFlow', () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'feeding-food-gate-'))
+    const cardId = 'CWM055_WoodWorker'
+    try {
+      const file = writeFixture(root, `shared/cards/classic/CWM/${cardId}.ts`, `
+        export const ${cardId} = defineMinorCard({ meta: { id: '${cardId}' }, impl: { effect: {
+          onHarvestFeedingPhase: (_state, player) => player.resources['food'] >= 1 ? payLeaf({ cardId: '${cardId}', cost: { food: 1 } }) : undefined,
+          onEndHarvestFeedingPhase: (_state, player) => player.resources.food === 0 ? gainLeaf('${cardId}', { food: 1 }) : undefined,
+        } } })
+      `)
+      const result = checkCardImplBoundaries([file])
+      expect(result.violations).toEqual([expect.objectContaining({
+        cardId, kind: 'feeding-food-gate', line: 3,
+        message: expect.stringContaining('shared/cards/helpers/feeding-fee.ts'),
+      })])
+      expect(cardImplBoundaryExitCode(result)).toBe(1)
+
+      writeFileSync(file, `
+        const canFeed = (player) => (player.resources.food ?? 0) >= 1
+        export const ${cardId} = defineMinorCard({ meta: { id: '${cardId}' }, impl: { effect: {
+          onHarvestFeedingPhase: (_state, player) => canFeed(player) ? payLeaf({ cardId: '${cardId}', cost: { food: 1 } }) : discard,
+        } } })
+      `)
+      expect(checkCardImplBoundaries([file]).violations).toEqual([expect.objectContaining({ kind: 'feeding-food-gate', line: 2 })])
+
+      writeFileSync(file, `
+        export const ${cardId} = defineMinorCard({ meta: { id: '${cardId}' }, impl: { effect: {
+          onHarvestFeedingPhase: (state, player, ctx) => feedingFeeFlow(state, player, { cardId: '${cardId}', food: 1, actionHooks: ctx?.actionHooks, decline: discard }),
+        } } })
+      `)
+      expect(checkCardImplBoundaries([file]).violations).toEqual([])
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
   it.each(['loadImpl', 'addListener', 'registerListener', 'session'] as const)('%s rejects every authoritative board ID in actions', entry => {
     const ids = collectBoardActionSpaceIds()
     expect(ids).toEqual(expect.arrayContaining(['fishing', 'lessons-56-variable', 'moor-infirmary', 'season-spring-animal-and-fruit']))
