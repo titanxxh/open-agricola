@@ -23,6 +23,7 @@
     "replay:remove": "tsx scripts/replay-removal.ts remove",
     "replay:apply-removals": "tsx scripts/replay-removal.ts apply-ledger",
     "lint": "eslint .",
+    "comments": "tsx scripts/delete-comments.ts",
     "lint:i18n": "tsx scripts/i18n-audit.ts",
     "test": "vitest run --exclude e2e-tests --exclude scripts/test-actions.spec.ts",
     "test:fast": "pnpm run check:test-project-coverage && vitest run --project fast-shared --project fast-cards --project fast-card-runtime --project fast-client --project fast-server --project fast-scripts --project fast-tests --exclude e2e-tests --exclude scripts/test-actions.spec.ts",
