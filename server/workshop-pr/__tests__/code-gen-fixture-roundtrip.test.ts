@@ -33,4 +33,10 @@ describe('CUSTOM_FixtureHarvester roundtrip — generator output ↔ on-disk fix
     )
     expect(stripSubmittedLine(generated)).toBe(stripSubmittedLine(onDisk))
   })
+
+  it('drops comments from the submitted source, which lint bans in the repository', () => {
+    const commented = { ...FIXTURE_WCARD, effect_code: `// A note.\n${FIXTURE_WCARD.effect_code.replace('vp: 0 },', 'vp: 0 /* points */ },')}` }
+    const ctx = { githubLogin: 'fixture', iso: '__SUBMITTED__' }
+    expect(generateCardSourceFile(commented, ctx)).toBe(generateCardSourceFile(FIXTURE_WCARD, ctx))
+  })
 })

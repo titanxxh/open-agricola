@@ -90,7 +90,7 @@ function generateNativeCardSourceFile(
   const result = ts.transform(sf, [transformer])
   let body: string
   try {
-    body = ts.createPrinter({ newLine: ts.NewLineKind.LineFeed }).printFile(result.transformed[0]!).trim()
+    body = ts.createPrinter({ newLine: ts.NewLineKind.LineFeed, removeComments: true }).printFile(result.transformed[0]!).trim()
       .replace(/\\u([0-9a-fA-F]{4})/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
   } finally {
     result.dispose()

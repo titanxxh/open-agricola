@@ -27,6 +27,7 @@
 - **Supply limits（供应上限）。** 围栏和马厩的上限来自 supply token helper 和支付管线，例如 `getAvailableStableSupplyCount()`。见 [payment](architecture/payment_zh.md) 的 supply token 段。
 - **Pledged improvements（典当改良）。** 归还、交换或移除改良的来源，在提供选项前用 `isImprovementPledged()` 排除典当改良，包括它自己这张卡（`C060_SmallPottersOven`、`CWM102_Ram`、`M032_PeatHut`）。牌面规定无论如何都会自行离场的卡声明 `passesOnFromPlay`，不能被典当（`M102_SavingsDeposit`）。`returnCardToBoard`、`swap-improvement-with-board`、`pass-minor-card-to-left` 和直接移除都会断言这一点（[ADR 0058](adr/0058-a-pledge-belongs-to-the-pledged-improvement.md)）。门禁：`shared/actions/effects/__tests__/pledge-improvement.test.ts`。
 - **Card text（卡面文字）。** `meta.cost`、`vp`、`prerequisite` 和 `passing` 以 `artUrl` 的牌图为准，不取自参考实现或备份分支。`meta.desc` 把资源、动物、地形和分数写成图标 token（`<FOOD>`、`bonus <SCORE>`），把确切的行动、行动格和卡牌名称写成 `__Name__`。见 [cards：Card Source](architecture/cards_zh.md#card-source-与投影)。门禁：`scripts/__tests__/card-description-icons.test.ts` 和 `card-description-double-underscore.test.ts`。
+- **No comments（无注释）。** 卡文件不写注释：裁定或理由写进 ADR，权宜实现开 issue（[ADR 0061](adr/0061-source-code-carries-no-comments.md)）。门禁：`pnpm run lint`（`comments/no-comments`）。
 - **Evidence（证据）。** 卡有一个正例测试（效果触发）和一个反例测试（效果不得触发）（§5、[CARD_TEST_TEMPLATE](CARD_TEST_TEMPLATE_zh.md)）。
 
 ## 1. 先判断可行性

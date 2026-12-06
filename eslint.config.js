@@ -6,6 +6,7 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 import { architectureImportRule } from './scripts/architecture-policy.mjs'
+import { noCommentsRule } from './scripts/comment-policy.mjs'
 
 export default defineConfig([
   globalIgnores(['dist', 'output/**', '**/.build/**', '.worktree/**', '.scratch/**', '.gitnexus/**', 'scripts/__tests__/fixtures/**', 'public/**']),
@@ -39,13 +40,16 @@ export default defineConfig([
       'no-constant-binary-expression': 'warn',
       'no-useless-catch': 'warn',
       'no-useless-assignment': 'warn',
-      'no-empty': 'warn',
+      'no-empty': ['warn', { allowEmptyCatch: true }],
     },
   },
   {
     files: ['**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}'],
-    plugins: { architecture: { rules: { imports: architectureImportRule } } },
-    rules: { 'architecture/imports': 'error' },
+    plugins: {
+      architecture: { rules: { imports: architectureImportRule } },
+      comments: { rules: { 'no-comments': noCommentsRule } },
+    },
+    rules: { 'architecture/imports': 'error', 'comments/no-comments': 'error' },
   },
   {
     files: ['client/**/*.{ts,tsx}'],
