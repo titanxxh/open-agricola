@@ -23,7 +23,6 @@ const cardImpl = {
     computeBreedableAnimalCount: (_state, _player, animalType, count) =>
       animalType === 'sheep' ? count + 1 : undefined,
     getRuleContributions: () => ({ scoringAnimals: { sheep: 1 } }),
-    // A pledged Ram cannot be discarded (ADR 0058): it must be fed, and only a fee it cannot pay becomes a begging card.
     onHarvestFeedingPhase: (state, player, ctx) => feedingFeeFlow(state, player, {
       cardId: CARD_ID,
       food: 1,

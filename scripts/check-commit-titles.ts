@@ -3,7 +3,6 @@ import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-/** `feat:` / `fix:` / `refactor:` / `docs:` for people and agents; `build(deps…):` for Dependabot. */
 export const COMMIT_TITLE = /^(?:(?:feat|fix|refactor|docs)(?:\([\w./-]+\))?!?|build\(deps(?:-dev)?\)): \S/
 const CJK = /[\u3000-\u303f\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]/
 

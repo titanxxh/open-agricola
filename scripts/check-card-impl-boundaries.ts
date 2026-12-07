@@ -141,8 +141,6 @@ const isResourcesFood = (node: ts.Expression): boolean => {
   return ts.isPropertyAccessExpression(owner) && owner.name.text === 'resources'
 }
 
-// A Feeding-phase fee can be funded by cooking or by converting crops, so the food on hand is not
-// whether the player can pay. feedingFeeFlow owns that decision.
 function feedingFoodGateFindings(source: ts.SourceFile, cardId: string): CardImplBoundaryViolation[] {
   const findings: CardImplBoundaryViolation[] = []
   const inspect = (node: ts.Node): void => {
@@ -158,7 +156,6 @@ function feedingFoodGateFindings(source: ts.SourceFile, cardId: string): CardImp
     }
     ts.forEachChild(node, inspect)
   }
-  // Module-level helpers the hook names are inspected too, one hop deep.
   const moduleDeclarations = new Map<string, ts.Node>()
   for (const statement of source.statements) {
     if (ts.isFunctionDeclaration(statement) && statement.name) moduleDeclarations.set(statement.name.text, statement)

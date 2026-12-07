@@ -6,17 +6,15 @@ import { payLeaf } from './pay-gain-node'
 
 const CROPS = ['grain', 'vegetable'] as const
 
-/** A food fee charged in the Feeding phase. Say what declining does, or what a fee nobody can pay becomes. */
 export type FeedingFee = {
   cardId: string
   food: number
   actionHooks?: ActionHookRegistry
 } & (
-  | { /** The player may refuse, e.g. by discarding the card. */ decline: ActionFlow; unpaid?: never }
-  | { /** The fee is mandatory; this replaces it when no food can be raised, e.g. a begging card. */ unpaid: ActionFlow; decline?: never }
+  | { decline: ActionFlow; unpaid?: never }
+  | { unpaid: ActionFlow; decline?: never }
 )
 
-/** True when an exchange the player can use now, such as cooking on a Fireplace, yields food. */
 export const canCookForFood = (state: GameState, player: PlayerState, actionHooks?: ActionHookRegistry): boolean =>
   getExchangeCatalog({
     player,
@@ -25,8 +23,6 @@ export const canCookForFood = (state: GameState, player: PlayerState, actionHook
     actionHooks,
   }).some((entry) => (entry.to.food ?? 0) > 0 && canAffordTrade(player, entry.trade, 1, state))
 
-// The Feeding-phase anytime menu lists only cooking, so the basic crop -> food conversion runs here
-// as a standard exchange before the fee is paid.
 const payWithCrop = (fee: FeedingFee, crop: (typeof CROPS)[number], shortfall: number): ActionFlow => ({
   type: 'seq',
   children: [
@@ -40,11 +36,6 @@ const payWithCrop = (fee: FeedingFee, crop: (typeof CROPS)[number], shortfall: n
   ],
 })
 
-/**
- * The flow for a Feeding-phase food fee. Food the player can still raise counts: the anytime window stays
- * open for cooking, the choice waits for the player while cooking could fund the fee, and 1 grain or
- * 1 vegetable per missing food converts through the basic conversion.
- */
 export function feedingFeeFlow(state: GameState, player: PlayerState, fee: FeedingFee): ActionFlow {
   const pay = payLeaf({ cardId: fee.cardId, cost: { food: fee.food } })
   const shortfall = Math.max(0, fee.food - player.resources.food)
