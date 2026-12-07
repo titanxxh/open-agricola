@@ -1,5 +1,6 @@
 import type { ActionSpace, BlockedActionSpaceRef, GameState, WorkerRef } from '../contract/types'
 import { isGuestWorkerId } from './guest-id'
+import { emptyResources } from '../contract/state-constants'
 
 export type ActionSpaceQueryState = Pick<GameState, 'actionSpaces'>
 
@@ -37,14 +38,20 @@ export const findActionSpaceByWorker = (
     ),
   )
 
-export const normalizeTakenBy = (value: unknown): WorkerRef[] => {
-  if (!value) return []
-  if (Array.isArray(value)) return value as WorkerRef[]
-  if (typeof value === 'string') {
-    return [{ playerId: value, workerId: '1' }]
-  }
-  return []
-}
+export const normalizeTakenBy = (value: unknown): WorkerRef[] =>
+  Array.isArray(value) ? value as WorkerRef[] : []
+
+export const createSyntheticActionSpace = (id: string): ActionSpace => ({
+  id,
+  nameKey: 'ui.interactionOptionalAction',
+  descriptionKey: 'ui.interactionOptionalAction',
+  roundAvailable: 1,
+  gainPerRound: {},
+  canBeExecutedByPlayer: () => true,
+  execute: () => ({ type: 'ok' }),
+  resources: { ...emptyResources },
+  takenBy: [],
+})
 
 export const isSpaceOccupied = (s: ActionSpace): boolean =>
   s.takenBy.length > 0

@@ -1,8 +1,56 @@
 import { describe, expect, it } from 'vitest'
 import { createOpeningSession, createWorkSession } from './_helpers/session-fixtures'
 import { firstDraftPick } from '../../shared/draft/__tests__/draft-fixtures'
+import { draftSeatProgress } from '../../shared/projections/draft-progress'
+import type { GameSession } from '../game/authoritative-session'
+
+const draftToEnd = (session: GameSession) => {
+  const leftovers: Record<string, string[]> = {}
+  for (let step = 0; step < 40 && session.getState().state.phase === 'draft'; step++) {
+    const draft = session.getState().state.draft!
+    for (const playerId of draft.seatOrder) {
+      const progress = draftSeatProgress(draft, playerId)
+      if (progress.kind !== 'selecting') continue
+      const pick = firstDraftPick(draft, playerId)
+      if (progress.round === progress.totalRounds) {
+        leftovers[playerId] = [
+          ...progress.pool.occ.filter(id => id !== pick.occCardId),
+          ...progress.pool.minor.filter(id => id !== pick.minorCardId),
+        ]
+      }
+      expect(session.submitDraftPick(playerId, pick).ok).toBe(true)
+      break
+    }
+  }
+  expect(session.getState().state.phase).not.toBe('draft')
+  return leftovers
+}
 
 describe('PlayerStats draft tracking', () => {
+  it('records the cards left in each final packet as that player\'s draft discards', () => {
+    const session = createOpeningSession({ seed: 123456,
+      options: { playerCount: 2, draftMode: 'simultaneous', draftPoolSize: 8 },
+      expected: { phase: 'draft', roundPhase: 'work', interaction: { stateId: 'idle' } },
+    })
+    const leftovers = draftToEnd(session)
+    for (const player of session.getState().state.players) {
+      expect(leftovers[player.id]).toHaveLength(2)
+      expect([...player.stats.draftDiscarded].sort()).toEqual([...leftovers[player.id]!].sort())
+      expect(player.stats.draftDiscarded.some(id => player.occupationHand.includes(id) || player.minorHand.includes(id))).toBe(false)
+      expect(player.occupationHand).toHaveLength(7)
+      expect(player.minorHand).toHaveLength(7)
+    }
+  })
+
+  it('discards nothing when the pool size equals the number of draft rounds', () => {
+    const session = createOpeningSession({ seed: 123456,
+      options: { playerCount: 2, draftMode: 'simultaneous', draftPoolSize: 7 },
+      expected: { phase: 'draft', roundPhase: 'work', interaction: { stateId: 'idle' } },
+    })
+    draftToEnd(session)
+    for (const player of session.getState().state.players) expect(player.stats.draftDiscarded).toEqual([])
+  })
+
   it('records each pick with draftTurn for occ + minor', () => {
     const session = createOpeningSession({ seed: 123456,
       options: { playerCount: 2, draftMode: 'simultaneous', draftPoolSize: 7 },

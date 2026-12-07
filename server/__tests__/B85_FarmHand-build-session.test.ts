@@ -89,7 +89,7 @@ describe('B85 FarmHand — build through Build Stables farm-select', () => {
     setWorkersAtHome(state, state.players[1]!, 0)
     session.loadState(state)
     enterStableSelect(session)
-    let response = session.commitSelectionChoice(0, { farmHand: FARM_HAND_TILE })
+    let response = session.commitSelectionChoice(0, { specialStable: FARM_HAND_TILE })
     expect(response.ok).toBe(true)
     expect(session.withCtx(() => getExtraRoomCapacity(response.state.players[0]!))).toBe(1)
     expect(response.state.players[0]!.stableTiles).toEqual([])
@@ -133,13 +133,13 @@ describe('B85 FarmHand — build through Build Stables farm-select', () => {
     expect(farm?.farmType).toBe('stable')
     if (farm?.farmType !== 'stable') return
 
-    const candidates = farm.farmHandPositions
+    const candidates = farm.specialStablePositions
     expect(candidates).toEqual([FARM_HAND_TILE])
 
     const before = session.withCtx(() => getAvailableStableSupplyCount(resp.state, resp.state.players[0]!))
     const woodBefore = resp.state.players[0]!.resources.wood
 
-    const commit = session.commitSelectionChoice(0, { farmHand: FARM_HAND_TILE })
+    const commit = session.commitSelectionChoice(0, { specialStable: FARM_HAND_TILE })
     expect(commit.ok).toBe(true)
 
     const after = commit.state.players[0]!
@@ -153,7 +153,7 @@ describe('B85 FarmHand — build through Build Stables farm-select', () => {
   it('emits a special farm.stableBuilt item tagged with the source card', () => {
     const session = setupBuildStables()
     enterStableSelect(session)
-    const commit = session.commitSelectionChoice(0, { farmHand: FARM_HAND_TILE })
+    const commit = session.commitSelectionChoice(0, { specialStable: FARM_HAND_TILE })
     expect(commit.ok).toBe(true)
 
     const stables = findStableBuiltStables(commit.state.events)
@@ -179,7 +179,7 @@ describe('B85 FarmHand — build through Build Stables farm-select', () => {
     const farm = resp.interaction.request.farm
     expect(farm?.farmType).toBe('stable')
     if (farm?.farmType !== 'stable') return
-    expect(farm.farmHandPositions).toBeUndefined()
+    expect(farm.specialStablePositions).toBeUndefined()
 
     const target = farm.selectableTiles?.[0]
     expect(target).toBeDefined()
@@ -200,15 +200,15 @@ describe('B85 FarmHand — build through Build Stables farm-select', () => {
   it('B085 S5-S6: the special stable provides one room and no animal capacity', () => {
     const session = setupBuildStables()
     enterStableSelect(session)
-    const commit = session.commitSelectionChoice(0, { farmHand: FARM_HAND_TILE })
+    const commit = session.commitSelectionChoice(0, { specialStable: FARM_HAND_TILE })
     expect(commit.ok).toBe(true)
 
     const after = commit.state.players[0]!
-    const farmHandKey = positionKey(FARM_HAND_TILE)
+    const specialStableKey = positionKey(FARM_HAND_TILE)
     expect(after.stableTiles.length).toBe(0)
-    expect(getLooseStableKeys(after)).not.toContain(farmHandKey)
+    expect(getLooseStableKeys(after)).not.toContain(specialStableKey)
     const zones = session.withCtx(() => computeAnimalZones(after, commit.state))
-    expect(zones.map((zone) => zone.id)).not.toContain(`stable:${farmHandKey}`)
+    expect(zones.map((zone) => zone.id)).not.toContain(`stable:${specialStableKey}`)
     expect(session.withCtx(() => getTotalAnimalCapacity(after, commit.state))).toBe(1)
     expect(session.withCtx(() => getExtraRoomCapacity(after))).toBe(1)
   })
@@ -218,7 +218,7 @@ describe('B85 FarmHand — build through Build Stables farm-select', () => {
     enterStableSelect(session)
     const commit = session.commitSelectionChoice(0, {
       stables: [FARM_HAND_TILE],
-      farmHand: FARM_HAND_TILE,
+      specialStable: FARM_HAND_TILE,
     })
     expect(commit.ok).toBe(false)
     expect(commit.state.players[0]!.cardStates?.[CARD_ID]?.flagged).toBeFalsy()
@@ -228,7 +228,7 @@ describe('B85 FarmHand — build through Build Stables farm-select', () => {
   it('rejects a FarmHand position that is not the centre of a 2×2 field block', () => {
     const session = setupBuildStables()
     enterStableSelect(session)
-    const commit = session.commitSelectionChoice(0, { farmHand: { row: 2, col: 0 } })
+    const commit = session.commitSelectionChoice(0, { specialStable: { row: 2, col: 0 } })
     expect(commit.ok).toBe(false)
     expect(commit.state.players[0]!.cardStates?.[CARD_ID]?.flagged).toBeFalsy()
     expect(readFarmHandPosition(commit.state.players[0]!)).toBeUndefined()
@@ -237,7 +237,7 @@ describe('B85 FarmHand — build through Build Stables farm-select', () => {
   it('B085 S4: the special stable cannot be built a second time', () => {
     const session = setupBuildStables()
     enterStableSelect(session)
-    const first = session.commitSelectionChoice(0, { farmHand: FARM_HAND_TILE })
+    const first = session.commitSelectionChoice(0, { specialStable: FARM_HAND_TILE })
     expect(first.ok).toBe(true)
 
     const after = first.state.players[0]!
@@ -245,7 +245,7 @@ describe('B85 FarmHand — build through Build Stables farm-select', () => {
     expect(getFarmHandStablePositions(first.state, after)).toEqual([])
   })
 
-  it('exposes farmHandPositions only through the farm-expansion entry, not the base stable selection', () => {
+  it('exposes specialStablePositions only through the farm-expansion entry, not the base stable selection', () => {
     const session = setupBuildStables()
     const resp = enterStableSelect(session)
     expect(resp.interaction.stateId).toBe('wait')
@@ -253,11 +253,11 @@ describe('B85 FarmHand — build through Build Stables farm-select', () => {
     const farm = resp.interaction.request.farm
     expect(farm?.farmType).toBe('stable')
     if (farm?.farmType !== 'stable') return
-    expect(farm.farmHandPositions).toEqual([FARM_HAND_TILE])
+    expect(farm.specialStablePositions).toEqual([FARM_HAND_TILE])
 
     const baseSelection = session.withCtx(() => playerBoard(resp.state, 0).farmInteraction.selectableTiles('stable', {}))
     expect(
-      (baseSelection as { farmHandPositions?: unknown }).farmHandPositions,
+      (baseSelection as { specialStablePositions?: unknown }).specialStablePositions,
     ).toBeUndefined()
   })
 })
@@ -283,10 +283,10 @@ describe('B85 FarmHand — candidate detection', () => {
 })
 
 describe('B85 FarmHand — return-stable lifecycle (#187)', () => {
-  const buildFarmHand = () => {
+  const buildSpecialStable = () => {
     const session = setupBuildStables()
     enterStableSelect(session)
-    const commit = session.commitSelectionChoice(0, { farmHand: FARM_HAND_TILE })
+    const commit = session.commitSelectionChoice(0, { specialStable: FARM_HAND_TILE })
     expect(commit.ok).toBe(true)
     const player = commit.state.players[0]!
     expect(readFarmHandPosition(player)).toEqual(FARM_HAND_TILE)
@@ -297,7 +297,7 @@ describe('B85 FarmHand — return-stable lifecycle (#187)', () => {
   const positionStr = positionKey(FARM_HAND_TILE)
 
   it('E76 return clears the FarmHand stable and reverses its lifecycle', () => {
-    const { session: ruleSession, state, player } = buildFarmHand()
+    const { session: ruleSession, state, player } = buildSpecialStable()
     const supplyBefore = ruleSession.withCtx(() => getAvailableStableSupplyCount(state, player))
 
     const flow = ruleSession.withCtx(() => runSelectionEffect('lumber-pile-return-stables', {
@@ -317,7 +317,7 @@ describe('B85 FarmHand — return-stable lifecycle (#187)', () => {
   })
 
   it('D102 return clears the FarmHand stable and reverses its lifecycle', () => {
-    const { session: ruleSession, state, player } = buildFarmHand()
+    const { session: ruleSession, state, player } = buildSpecialStable()
     const supplyBefore = ruleSession.withCtx(() => getAvailableStableSupplyCount(state, player))
 
     const flow = ruleSession.withCtx(() => runSelectionEffect('sample-stable-maker-return', {
@@ -336,7 +336,7 @@ describe('B85 FarmHand — return-stable lifecycle (#187)', () => {
   })
 
   it('does not create an animal-reorganization flow when returning the FarmHand stable', () => {
-    const { session: ruleSession, state, player } = buildFarmHand()
+    const { session: ruleSession, state, player } = buildSpecialStable()
     const capacityBefore = ruleSession.withCtx(() => getTotalAnimalCapacity(player, state))
 
     const flow = ruleSession.withCtx(() => runSelectionEffect('lumber-pile-return-stables', {
@@ -369,7 +369,7 @@ describe('B85 FarmHand — return-stable lifecycle (#187)', () => {
     const farm = resp.interaction.request.farm
     expect(farm?.farmType).toBe('stable')
     if (farm?.farmType !== 'stable') return
-    expect(farm.farmHandPositions).toBeUndefined()
+    expect(farm.specialStablePositions).toBeUndefined()
   })
 })
 
@@ -387,7 +387,7 @@ describe('B85 FarmHand — snapshot specialStables display field', () => {
   it('derives a built specialStable entry for the owner after building', () => {
     const session = setupBuildStables()
     enterStableSelect(session)
-    const commit = session.commitSelectionChoice(0, { farmHand: FARM_HAND_TILE })
+    const commit = session.commitSelectionChoice(0, { specialStable: FARM_HAND_TILE })
     expect(commit.ok).toBe(true)
 
     const ownerId = commit.state.players[0]!.id
@@ -400,7 +400,7 @@ describe('B85 FarmHand — snapshot specialStables display field', () => {
   it('exposes the built specialStable to opponents too (board is public)', () => {
     const session = setupBuildStables()
     enterStableSelect(session)
-    const commit = session.commitSelectionChoice(0, { farmHand: FARM_HAND_TILE })
+    const commit = session.commitSelectionChoice(0, { specialStable: FARM_HAND_TILE })
     expect(commit.ok).toBe(true)
 
     const opponentView = serializeFor(session, commit.state, commit.state.players[1]!.id)
@@ -412,7 +412,7 @@ describe('B85 FarmHand — snapshot specialStables display field', () => {
   it('clears specialStables after the FarmHand stable is returned', () => {
     const session = setupBuildStables()
     enterStableSelect(session)
-    const commit = session.commitSelectionChoice(0, { farmHand: FARM_HAND_TILE })
+    const commit = session.commitSelectionChoice(0, { specialStable: FARM_HAND_TILE })
     expect(commit.ok).toBe(true)
 
     const player = commit.state.players[0]!

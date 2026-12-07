@@ -1310,17 +1310,29 @@ export const buildLogPresentationPlan = (
   return { rows, consumedEvents, suppressedEvents }
 }
 
+const readOwnField = (value: object, key: string): unknown =>
+  Object.entries(value).find(([name]) => name === key)?.[1]
+
+const readStringField = (value: object, key: string): string | undefined => {
+  const field = readOwnField(value, key)
+  return typeof field === 'string' ? field : undefined
+}
+
+const readLocationPlayerId = (event: GameEvent, key: 'from' | 'to'): string | undefined => {
+  const location = readOwnField(event, key)
+  return typeof location === 'object' && location !== null ? readStringField(location, 'playerId') : undefined
+}
+
 export const eventsToLogEntries = (events: readonly GameEvent[], ctx: EventLogMapperContext): LogEntry[] =>
   buildLogPresentationPlan(events, ctx).rows.map(row => {
     const event = events.find(event => event.id === row.sourceEventRef.id && event.seq === row.sourceEventRef.seq)
     if (event) {
-      const source = event as unknown as Record<string, unknown>
-      const location = (key: string): string | undefined => (source[key] as { playerId?: string } | undefined)?.playerId
+      const playerId = readStringField(event, 'playerId')
       const ids = {
-        player: (source.playerId as string | undefined) ?? ((event.type === 'resource.moved' || event.type === 'resource.accumulated') ? location('to') : event.type === 'card.resourcePairsStored' ? event.targetPlayerId : event.actorPlayerId ?? event.targetPlayerId),
-        playerName: (source.playerId as string | undefined) ?? event.actorPlayerId ?? event.targetPlayerId,
-        fromPlayer: (source.fromPlayerId as string | undefined) ?? location('from') ?? event.actorPlayerId,
-        toPlayer: (source.toPlayerId as string | undefined) ?? location('to') ?? event.targetPlayerId,
+        player: playerId ?? ((event.type === 'resource.moved' || event.type === 'resource.accumulated') ? readLocationPlayerId(event, 'to') : event.type === 'card.resourcePairsStored' ? event.targetPlayerId : event.actorPlayerId ?? event.targetPlayerId),
+        playerName: playerId ?? event.actorPlayerId ?? event.targetPlayerId,
+        fromPlayer: readStringField(event, 'fromPlayerId') ?? readLocationPlayerId(event, 'from') ?? event.actorPlayerId,
+        toPlayer: readStringField(event, 'toPlayerId') ?? readLocationPlayerId(event, 'to') ?? event.targetPlayerId,
       }
       const roles: Record<string, string> = {}
       for (const [key, playerId] of Object.entries(ids)) {

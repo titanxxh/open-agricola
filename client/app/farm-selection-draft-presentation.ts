@@ -111,7 +111,7 @@ export const useFarmSelectionDraftPresentation = ({
     fencePlacementMode,
     setFencePlacementMode,
     setFenceError,
-    setPendingFarmHand,
+    setPendingSpecialStable,
     setPendingFenceEdges,
     setPendingFenceSources,
     setPendingPalisadeEdges,
@@ -138,8 +138,8 @@ export const useFarmSelectionDraftPresentation = ({
       setPendingRoomTiles(selected => retainTiles(selected, farmInteraction.selectableTiles, farmInteraction.maxSelections))
     } else if (farmInteraction?.farmType === 'stable') {
       setPendingStableTiles(selected => retainTiles(selected, farmInteraction.selectableTiles, farmInteraction.maxSelections))
-      const keys = new Set(farmInteraction.farmHandPositions?.map(positionKey))
-      setPendingFarmHand(selected => selected && keys.has(positionKey(selected)) ? selected : null)
+      const keys = new Set(farmInteraction.specialStablePositions?.map(positionKey))
+      setPendingSpecialStable(selected => selected && keys.has(positionKey(selected)) ? selected : null)
     } else if (farmInteraction?.farmType === 'plow') {
       const keys = new Set(farmInteraction.selectableTiles.map(positionKey))
       setPendingPlowTile(selected => selected && keys.has(positionKey(selected)) ? selected : null)
@@ -165,7 +165,7 @@ export const useFarmSelectionDraftPresentation = ({
         return next.length === selected.size ? selected : new Set(next)
       })
     }
-  }, [farmInteraction, selectionInteraction, setPendingRoomTiles, setPendingStableTiles, setPendingFarmHand,
+  }, [farmInteraction, selectionInteraction, setPendingRoomTiles, setPendingStableTiles, setPendingSpecialStable,
     setPendingPlowTile, setPendingFenceEdges, setPendingPalisadeEdges, setPendingSowSelections, setPendingPositionSelections])
   const borrowedFenceSource =
     farmInteraction?.farmType === 'fence' ? farmInteraction.fenceSource : undefined
@@ -226,13 +226,13 @@ export const useFarmSelectionDraftPresentation = ({
     fenceSources: farmDraft.pendingFenceSources,
     roomTiles: farmDraft.pendingRoomTiles,
     stableTiles: farmDraft.pendingStableTiles,
-    farmHand: farmDraft.pendingFarmHand,
+    specialStable: farmDraft.pendingSpecialStable,
     plowTile: farmDraft.pendingPlowTile,
     sowSelections: farmDraft.pendingSowSelections,
   }), [
     farmDraft.pendingFenceEdges,
     farmDraft.pendingFenceSources,
-    farmDraft.pendingFarmHand,
+    farmDraft.pendingSpecialStable,
     farmDraft.pendingPalisadeEdges,
     farmDraft.pendingPlowTile,
     farmDraft.pendingPositionSelections,
@@ -244,8 +244,8 @@ export const useFarmSelectionDraftPresentation = ({
   const projectionDraft = useMemo(() => ({
     pendingRoomTiles: farmDraft.pendingRoomTiles,
     pendingStableTiles: farmDraft.pendingStableTiles,
-    pendingFarmHand: farmDraft.pendingFarmHand,
-  }), [farmDraft.pendingFarmHand, farmDraft.pendingRoomTiles, farmDraft.pendingStableTiles])
+    pendingSpecialStable: farmDraft.pendingSpecialStable,
+  }), [farmDraft.pendingSpecialStable, farmDraft.pendingRoomTiles, farmDraft.pendingStableTiles])
 
   const farmBoardDraft = useMemo(() => ({
     maxStableSelections,
@@ -295,7 +295,7 @@ export const useFarmSelectionDraftPresentation = ({
     pendingFenceEdgesLength,
     pendingStableTilesLength: farmDraft.pendingStableTiles.length,
     maxStableSelections,
-    pendingFarmHandSelected: farmDraft.pendingFarmHand !== null,
+    pendingSpecialStableSelected: farmDraft.pendingSpecialStable !== null,
     pendingSowSelectionsLength: Object.keys(farmDraft.pendingSowSelections).length,
     hasPendingPlowSelection: farmDraft.pendingPlowTile !== null,
     pendingPositionSelectionsLength: farmDraft.pendingPositionSelections.size,
@@ -308,7 +308,7 @@ export const useFarmSelectionDraftPresentation = ({
     fencePlacementMode: farmDraft.fencePlacementMode,
   }), [
     farmDraft.fencePlacementMode,
-    farmDraft.pendingFarmHand,
+    farmDraft.pendingSpecialStable,
     farmDraft.pendingPlowTile,
     farmDraft.pendingPositionSelections,
     farmDraft.pendingRoomTiles,
@@ -393,7 +393,7 @@ export const useFarmSelectionDraftPresentation = ({
     setPendingRoomTiles([])
     setRoomError(null)
     setPendingStableTiles([])
-    setPendingFarmHand(null)
+    setPendingSpecialStable(null)
     setStableError(null)
     setPendingPlowTile(null)
     setPlowError(null)
@@ -402,7 +402,7 @@ export const useFarmSelectionDraftPresentation = ({
     setPendingPositionSelections(new Set())
   }, [
     setFenceError,
-    setPendingFarmHand,
+    setPendingSpecialStable,
     setPendingFenceEdges,
     setPendingFenceSources,
     setPendingPalisadeEdges,
@@ -435,8 +435,8 @@ export const useFarmSelectionDraftPresentation = ({
       farmDraft.toggleRoomTile(tile, maxRoomSelections, positionKey),
     toggleStableTile: (tile: FarmTilePosition) =>
       farmDraft.toggleStableTile(tile, maxStableSelections, positionKey),
-    toggleFarmHand: (tile: FarmTilePosition) =>
-      farmDraft.toggleFarmHand(tile, positionKey),
+    toggleSpecialStable: (tile: FarmTilePosition) =>
+      farmDraft.toggleSpecialStable(tile, positionKey),
     togglePlowTile: (tile: FarmTilePosition) =>
       farmDraft.togglePlowTile(tile, positionKey),
     updateSowSelection: (tile: FarmTilePosition, value: string) =>

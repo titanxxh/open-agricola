@@ -2297,6 +2297,7 @@ describe('Engine flow nodes', () => {
     })
     const state = createState()
     const player = createPlayer()
+    state.players.push(player)
     player.resources.wood = 2
     player.resources.clay = 2
     const space = createSpace(payAction)
@@ -2332,6 +2333,7 @@ describe('Engine flow nodes', () => {
     })
     const state = createState()
     const player = createPlayer()
+    state.players.push(player)
     player.resources.clay = 2
     const space = createSpace(payAction)
     const first = engine.proceed({ state, player, space })
@@ -2426,6 +2428,7 @@ describe('Engine flow nodes', () => {
     })
     const state = createState()
     const player = createPlayer()
+    state.players.push(player)
     player.resources.food = 1
     const first = engine.proceed({ state, player, space: createSpace(payAction) })
     expect(first.type).toBe('choice')

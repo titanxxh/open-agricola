@@ -5,7 +5,6 @@ import type {
   CardProvidedPaymentResourceProvider,
   ComplexCost,
   CostModifierType,
-  GameState,
   PaymentResourceKey,
   PaymentResourceMap,
   PlayerState,
@@ -18,9 +17,6 @@ import type { PaymentCtx, PaymentExecuteError, PaymentReceipt } from '../payment
 import { returnCardToBoard } from '../../cards/helpers/return-card'
 import { isPaymentResourceKey } from '../../contract/resource-keys'
 import type { SeasonalAdjustment } from '../../contract/seasonal-adjustments'
-
-const buildSingletonState = (player: PlayerState): GameState =>
-  ({ ...({} as GameState), players: [player] })
 
 export type PayParams = {
   cost: PaymentResourceMap | ComplexCost
@@ -62,15 +58,56 @@ const looksLikeFlatResource = (
   return keys.every((k) => isPaymentResourceKey(k))
 }
 
+const COST_MODIFIER_TYPES: readonly CostModifierType[] = ['construct', 'renovation', 'occupation', 'fencing', 'stables', 'plow', 'major-improvement', 'minor-improvement']
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const isFlatResourceMap = (value: Record<string, unknown>): value is PaymentResourceMap =>
+  Object.entries(value).every(([key, amount]) => isPaymentResourceKey(key) && typeof amount === 'number')
+
+const parsePayCost = (value: unknown): PaymentResourceMap | ComplexCost | undefined => {
+  if (!isRecord(value)) return undefined
+  if (PaymentSolver.isComplexCost(value)) return value
+  return isFlatResourceMap(value) ? value : undefined
+}
+
+const optionalString = (value: unknown): string | undefined => typeof value === 'string' ? value : undefined
+const optionalBoolean = (value: unknown): boolean | undefined => typeof value === 'boolean' ? value : undefined
+
+const parsePayParams = (raw: Record<string, unknown>): PayParams | undefined => {
+  const cost = parsePayCost(raw.cost)
+  if (!cost) return undefined
+  const costType = COST_MODIFIER_TYPES.find((type) => type === raw.costType)
+  const playedCards = Array.isArray(raw.playedCards) && raw.playedCards.every((id) => typeof id === 'string') ? raw.playedCards : undefined
+  const reserveResources = isRecord(raw.reserveResources) && isFlatResourceMap(raw.reserveResources) ? raw.reserveResources : undefined
+  const candidateMetadataByFeeIndex = isRecord(raw.candidateMetadataByFeeIndex)
+    ? raw.candidateMetadataByFeeIndex as Record<number, CardCostCandidateMetadata>
+    : undefined
+  const seasonalAdjustments = Array.isArray(raw.seasonalAdjustments) ? raw.seasonalAdjustments as SeasonalAdjustment[] : undefined
+  return {
+    cost,
+    costType,
+    optionPrefix: optionalString(raw.optionPrefix),
+    paymentChoice: optionalString(raw.paymentChoice),
+    paymentId: optionalString(raw.paymentId),
+    sourceActionId: optionalString(raw.sourceActionId),
+    includeReturnedCard: optionalBoolean(raw.includeReturnedCard),
+    playedCards,
+    reserveResources,
+    candidateMetadataByFeeIndex,
+    seasonalAdjustments,
+    trackSourceCardPaymentStats: optionalBoolean(raw.trackSourceCardPaymentStats),
+  }
+}
+
 const normalizePayParams = (
   raw: Record<string, unknown> | undefined,
 ): PayParams | undefined => {
   if (!raw) return undefined
-  if ('cost' in raw) return raw as unknown as PayParams
-  if (looksLikeFlatResource(raw)) {
-    return { cost: raw as PaymentResourceMap }
-  }
-  return undefined
+  if ('cost' in raw) return parsePayParams(raw)
+  const cost = looksLikeFlatResource(raw) ? parsePayCost(raw) : undefined
+  return cost ? { cost } : undefined
 }
 
 const positiveResources = (resources: PaymentResourceMap): PaymentResourceMap => {
@@ -280,11 +317,10 @@ export const payAction: ActionDefinition = {
       const p = normalizePayParams(params)
       if (!p?.cost) return false
       const playerIndex = state.players.indexOf(player)
-      const effectiveState = playerIndex >= 0 ? state : buildSingletonState(player)
-      const effectiveIndex = playerIndex >= 0 ? playerIndex : 0
+      if (playerIndex < 0) return false
       return PaymentSolver.hasPaymentOption(
-        effectiveState,
-        effectiveIndex,
+        state,
+        playerIndex,
         p.cost,
         buildPaymentCtx(p),
       )
@@ -294,11 +330,10 @@ export const payAction: ActionDefinition = {
     const p = normalizePayParams(params)
     if (!p?.cost) return { type: 'fail', errorKey: 'log.payFail' }
     const playerIndex = state.players.indexOf(player)
-    const effectiveState = playerIndex >= 0 ? state : buildSingletonState(player)
-    const effectiveIndex = playerIndex >= 0 ? playerIndex : 0
+    if (playerIndex < 0) return { type: 'fail', errorKey: 'log.payFail' }
     const resolved = PaymentSolver.resolvePayment(
-      effectiveState,
-      effectiveIndex,
+      state,
+      playerIndex,
       p.cost,
       buildPaymentCtx(p, undefined, sourceCard),
     )
@@ -330,11 +365,10 @@ export const payAction: ActionDefinition = {
         return { type: 'fail', errorKey: 'log.payFail' }
       }
       const playerIndex = state.players.indexOf(player)
-      const effectiveState = playerIndex >= 0 ? state : buildSingletonState(player)
-      const effectiveIndex = playerIndex >= 0 ? playerIndex : 0
+      if (playerIndex < 0) return { type: 'fail', errorKey: 'log.payFail' }
       const resolved = PaymentSolver.resolvePayment(
-        effectiveState,
-        effectiveIndex,
+        state,
+        playerIndex,
         p.cost,
         buildPaymentCtx(p, choice, sourceCard),
       )
@@ -359,11 +393,10 @@ export const payAction: ActionDefinition = {
       return { type: 'fail', errorKey: 'log.payFail' }
     }
     const playerIndex = state.players.indexOf(player)
-    const effectiveState = playerIndex >= 0 ? state : buildSingletonState(player)
-    const effectiveIndex = playerIndex >= 0 ? playerIndex : 0
+    if (playerIndex < 0) return { type: 'fail', errorKey: 'log.payFail' }
     const resolved = PaymentSolver.resolvePayment(
-      effectiveState,
-      effectiveIndex,
+      state,
+      playerIndex,
       p.cost,
       buildPaymentCtx(p, choice, sourceCard),
     )

@@ -133,8 +133,8 @@ export type FarmBoardProjection = {
   pendingStableSet: Set<string>
   roomSelectableSet: Set<string>
   stableSelectableSet: Set<string>
-  farmHandSelectableSet: Set<string>
-  pendingFarmHandKey: string | null
+  specialStableSelectableSet: Set<string>
+  pendingSpecialStableKey: string | null
   builtSpecialStableKeys: Set<string>
   positionSelectableSet: Set<string>
   sowSelectableMap: Map<string, PendingSowCrop[]>
@@ -170,7 +170,7 @@ export type FarmBoardProjectionInput = {
   pendingAnimalReorg?: PendingAnimalReorg | null
   pendingRoomTiles?: readonly FarmTilePosition[]
   pendingStableTiles?: readonly FarmTilePosition[]
-  pendingFarmHand?: FarmTilePosition | null
+  pendingSpecialStable?: FarmTilePosition | null
   extraPositionSelectableSet?: ReadonlySet<string>
   farmChoiceTargets?: readonly ChoiceFarmTarget[]
 }
@@ -638,7 +638,7 @@ export const buildFarmBoardProjection = ({
   pendingAnimalReorg,
   pendingRoomTiles = [],
   pendingStableTiles = [],
-  pendingFarmHand = null,
+  pendingSpecialStable = null,
   extraPositionSelectableSet,
   farmChoiceTargets = [],
 }: FarmBoardProjectionInput): FarmBoardProjection => {
@@ -675,12 +675,12 @@ export const buildFarmBoardProjection = ({
       ? farmInteraction.selectableTiles.map((tile) => positionKey(tile))
       : [],
   )
-  const farmHandSelectableSet = new Set(
+  const specialStableSelectableSet = new Set(
     farmInteraction?.farmType === 'stable'
-      ? (farmInteraction.farmHandPositions ?? []).map((tile) => positionKey(tile))
+      ? (farmInteraction.specialStablePositions ?? []).map((tile) => positionKey(tile))
       : [],
   )
-  const pendingFarmHandKey = pendingFarmHand ? positionKey(pendingFarmHand) : null
+  const pendingSpecialStableKey = pendingSpecialStable ? positionKey(pendingSpecialStable) : null
   const builtSpecialStableKeys = new Set(
     ((displayPlayer as DisplayPlayerWithSpecialStables | null | undefined)?.specialStables ?? [])
       .map((entry) => positionKey(entry.position)),
@@ -733,8 +733,8 @@ export const buildFarmBoardProjection = ({
       pendingStableSet,
       roomSelectableSet,
       stableSelectableSet,
-      farmHandSelectableSet,
-      pendingFarmHandKey,
+      specialStableSelectableSet,
+      pendingSpecialStableKey,
       builtSpecialStableKeys,
       positionSelectableSet,
       sowSelectableMap,
@@ -785,8 +785,8 @@ export const buildFarmBoardProjection = ({
     pendingStableSet,
     roomSelectableSet,
     stableSelectableSet,
-    farmHandSelectableSet,
-    pendingFarmHandKey,
+    specialStableSelectableSet,
+    pendingSpecialStableKey,
     builtSpecialStableKeys,
     positionSelectableSet,
     sowSelectableMap,

@@ -13,7 +13,7 @@ describe('payAction.resolveChoice', () => {
     player.resources.wood = 3
     const result = payAction.resolveChoice!({
       actionHooks: new ActionHookRegistry(), player, state, sourceCard: undefined, eventSink: undefined,
-      params: { cost, costType: 'card-effect' },
+      params: { cost, costType: 'occupation' },
     } as never, 'stale-option')
     expect(result).toEqual({ type: 'fail', errorKey: 'log.payFail' })
     expect(player.resources.wood).toBe(3)

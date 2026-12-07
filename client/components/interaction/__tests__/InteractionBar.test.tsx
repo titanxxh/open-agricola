@@ -133,7 +133,7 @@ const baseInput = (): InteractionBarPresentationInput => ({
     pendingFenceEdgesLength: 0,
     pendingStableTilesLength: 0,
     maxStableSelections: 0,
-    pendingFarmHandSelected: false,
+    pendingSpecialStableSelected: false,
     pendingSowSelectionsLength: 0,
     pendingPositionSelectionsLength: 0,
     maxPositionSelections: 0,

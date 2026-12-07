@@ -273,7 +273,7 @@ describe('A040 host action geometry', () => {
     const remaining = remainingClayKeys(session.state.players[0]!)
     let response = session.takeAction(0, mode === 'pasture-division' ? 'fencing' : 'farm-expansion')
     response = session.commitSelectionChoice(0, mode === 'pasture-division' ? { edges: ['V-0-1'] }
-      : mode === 'special-stable' ? { farmHand: { row: 0, col: 2 } } : { stables: [{ row: 0, col: 0 }] })
+      : mode === 'special-stable' ? { specialStable: { row: 0, col: 2 } } : { stables: [{ row: 0, col: 0 }] })
     expect(response.ok, response.error).toBe(true)
     expect(response.state.players[0]!.resources).toMatchObject({ clay: 0, food: 20 })
     expect(remainingClayKeys(response.state.players[0]!)).toEqual(remaining)

@@ -45,7 +45,7 @@ describe('B085 Farm Hand rejected selections', () => {
     let session = setup()
     const pending = enterStableSelection(session)
     const before = ruleSnapshot(pending)
-    const rejected = session.commitSelectionChoice(0, { farmHand: { row: 2, col: 4 } })
+    const rejected = session.commitSelectionChoice(0, { specialStable: { row: 2, col: 4 } })
 
     expect(rejected.ok).toBe(false)
     expect(rejected.error).toBe('log.buildStableFail')
@@ -55,7 +55,7 @@ describe('B085 Farm Hand rejected selections', () => {
       session = new GameSession(rehydrateState(JSON.parse(JSON.stringify(serializeSessionSnapshot(session.state, session)))))
       sessions.push(session)
     }
-    const built = session.commitSelectionChoice(0, { farmHand: CENTER })
+    const built = session.commitSelectionChoice(0, { specialStable: CENTER })
     expect(built.ok, built.error).toBe(true)
     const player = built.state.players[0]!
     expect(player.resources.wood).toBe(0)
@@ -80,15 +80,15 @@ describe('B085 Farm Hand rejected selections', () => {
     const pending = enterStableSelection(session)
     assert.ok(pending.interaction.stateId === 'wait' && pending.interaction.request.kind === 'farm-select')
     assert.equal(pending.interaction.request.farm.farmType, 'stable')
-    expect(pending.interaction.request.farm.farmHandPositions).toEqual([CENTER])
+    expect(pending.interaction.request.farm.specialStablePositions).toEqual([CENTER])
     const ordinary = pending.interaction.request.farm.selectableTiles[0]
     assert.ok(ordinary)
     const before = ruleSnapshot(pending)
-    const wrongActor = session.commitSelectionChoice(1, { farmHand: CENTER })
+    const wrongActor = session.commitSelectionChoice(1, { specialStable: CENTER })
     expect(wrongActor.ok).toBe(false)
     expect(ruleSnapshot(wrongActor)).toBe(before)
 
-    const rejected = session.commitSelectionChoice(0, { stables: [ordinary], farmHand: { row: 2, col: 4 } })
+    const rejected = session.commitSelectionChoice(0, { stables: [ordinary], specialStable: { row: 2, col: 4 } })
     expect(rejected.ok).toBe(false)
     expect(ruleSnapshot(rejected)).toBe(before)
 
@@ -110,11 +110,11 @@ describe('B085 Farm Hand rejected selections', () => {
     const pending = enterStableSelection(session)
     assert.ok(pending.interaction.stateId === 'wait' && pending.interaction.request.kind === 'farm-select')
     assert.equal(pending.interaction.request.farm.farmType, 'stable')
-    expect(pending.interaction.request.farm.farmHandPositions).toBeUndefined()
+    expect(pending.interaction.request.farm.specialStablePositions).toBeUndefined()
     const ordinary = pending.interaction.request.farm.selectableTiles[0]
     assert.ok(ordinary)
     const before = ruleSnapshot(pending)
-    const rejected = session.commitSelectionChoice(0, { farmHand: CENTER })
+    const rejected = session.commitSelectionChoice(0, { specialStable: CENTER })
     expect(rejected.ok).toBe(false)
     expect(ruleSnapshot(rejected)).toBe(before)
     const built = session.commitSelectionChoice(0, { stables: [ordinary] })
@@ -139,12 +139,12 @@ describe('B085 Farm Hand rejected selections', () => {
     assert.ok(ordinary)
     const stables = mixed ? [ordinary] : []
     const farmBefore = ruleSnapshot(pending)
-    const rejected = session.commitSelectionChoice(0, { stables, farmHand: { row: 2, col: 4 } })
+    const rejected = session.commitSelectionChoice(0, { stables, specialStable: { row: 2, col: 4 } })
     expect(rejected.ok).toBe(false)
     expect(rejected.error).toBe('log.buildStableFail')
     expect(ruleSnapshot(rejected)).toBe(farmBefore)
 
-    const payment = session.commitSelectionChoice(0, { stables, farmHand: CENTER })
+    const payment = session.commitSelectionChoice(0, { stables, specialStable: CENTER })
     expect(payment.ok, payment.error).toBe(true)
     assert.ok(payment.interaction.stateId === 'wait' && payment.interaction.request.kind === 'choice')
     expect(payment.interaction.promptKey).toBe('prompt.selectPayment')

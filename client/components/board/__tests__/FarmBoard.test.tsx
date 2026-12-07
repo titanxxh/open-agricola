@@ -207,8 +207,8 @@ const createFarmBoardProps = (
     pendingStableSet: new Set(),
     roomSelectableSet: new Set(),
     stableSelectableSet: new Set(),
-    farmHandSelectableSet: new Set(),
-    pendingFarmHandKey: null,
+    specialStableSelectableSet: new Set(),
+    pendingSpecialStableKey: null,
     builtSpecialStableKeys: new Set(),
     maxStableSelections: 0,
     plowSelectableSet: new Set(),
@@ -250,7 +250,7 @@ const createFarmBoardProps = (
     togglePositionSelection: () => {},
     toggleRoomTile: () => {},
     toggleStableTile: () => {},
-    toggleFarmHand: () => {},
+    toggleSpecialStable: () => {},
     togglePlowTile: () => {},
     updateSowSelection: () => {},
     toggleFenceEdge: () => {},
@@ -1277,7 +1277,7 @@ describe('FarmBoard', () => {
     expect(html).not.toContain('farm-tile-text">Empty')
   })
 
-  it('renders a B85 farmHand candidate as a clickable frame at the 2x2 center post', () => {
+  it('renders a B85 specialStable candidate as a clickable frame at the 2x2 center post', () => {
     const player = createPlayer('p1', 'Player A', 'red')
 
     const html = renderToStaticMarkup(
@@ -1287,17 +1287,17 @@ describe('FarmBoard', () => {
             { key: 'tile-1-1', type: 'tile', tileRow: 1, tileCol: 1 },
             { key: '4-4', type: 'post' },
           ],
-          farmHandSelectableSet: new Set(['1-1']),
+          specialStableSelectableSet: new Set(['1-1']),
         })}
       />,
     )
 
-    expect(html).toMatch(/farmhand-center-overlay[^"]*\bfarmhand-center-candidate\b/)
-    expect(html).toContain('data-farmhand-center-key="1-1"')
+    expect(html).toMatch(/special-stable-center-overlay[^"]*\bspecial-stable-center-candidate\b/)
+    expect(html).toContain('data-special-stable-center-key="1-1"')
     expect(html).not.toMatch(/farm-tile[^"]*\bfarmhand-selectable\b/)
   })
 
-  it('marks the selected B85 farmHand candidate overlay as selected', () => {
+  it('marks the selected B85 specialStable candidate overlay as selected', () => {
     const player = createPlayer('p1', 'Player A', 'red')
 
     const html = renderToStaticMarkup(
@@ -1307,13 +1307,13 @@ describe('FarmBoard', () => {
             { key: 'tile-1-1', type: 'tile', tileRow: 1, tileCol: 1 },
             { key: '4-4', type: 'post' },
           ],
-          farmHandSelectableSet: new Set(['1-1']),
-          pendingFarmHandKey: '1-1',
+          specialStableSelectableSet: new Set(['1-1']),
+          pendingSpecialStableKey: '1-1',
         })}
       />,
     )
 
-    expect(html).toMatch(/farmhand-center-overlay[^"]*\bfarmhand-center-selected\b/)
+    expect(html).toMatch(/special-stable-center-overlay[^"]*\bspecial-stable-center-selected\b/)
     expect(html).not.toMatch(/farm-tile[^"]*\bfarmhand-selected\b/)
   })
 

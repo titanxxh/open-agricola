@@ -285,7 +285,7 @@ function ReplayBoardContent({
     togglePositionSelection: noOp,
     toggleRoomTile: noOp,
     toggleStableTile: noOp,
-    toggleFarmHand: noOp,
+    toggleSpecialStable: noOp,
     togglePlowTile: noOp,
     updateSowSelection: noOp,
     toggleFenceEdge: noOp,

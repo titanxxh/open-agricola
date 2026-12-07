@@ -5,7 +5,7 @@ import { collectAccumulatedResources, hasCollectableResources } from '../../acti
 import { gainResources } from '../../actions/effects/gain'
 import type { ActionDefinition } from '../../contract/types'
 import { hasPlayableOccupationChoice } from '../../actions/effects/occupation'
-import { isMajorImprovementPlayable, isMinorImprovementPlayable } from '../../actions/effects/improvement'
+import { isMajorImprovementPlayable, isMinorImprovementPlayable } from '../../actions/helpers/improvement-helpers'
 import { getAvailableMajorImprovementIds } from '../major/supply'
 import { createRoundImprovementFlow, describeRoundImprovementPlan, improvementTypesForRound, type RoundImprovementPlan } from '../../actions/plans/round-improvement'
 import { createFirstMissingResourceFlow, describeFirstMissingResourcePlan, firstMissingResource, type FirstMissingResourcePlan } from '../../actions/plans/first-missing-resource'

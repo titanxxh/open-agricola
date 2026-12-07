@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { GameState, PlayerState } from '../../../contract/types'
 import { clearCustomCards, registerCustomCard } from '../../../cards/custom-registry'
 import { createInitialPlayerStats } from '../../../session/stats'
-import { isMinorImprovementPlayable, playMinorImprovement } from '../improvement'
+import { playMinorImprovement } from '../improvement'
+import { isMinorImprovementPlayable } from '../../helpers/improvement-helpers'
 
 const CARD_ID = 'CUSTOM_StableTokenCost'
 

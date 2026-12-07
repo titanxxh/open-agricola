@@ -73,7 +73,7 @@ describe('C88 + B85 — mixed ordinary + FarmHand stable build', () => {
 
     const commit = session.commitSelectionChoice(0, {
       stables: [NORMAL_STABLE_TILE],
-      farmHand: FARM_HAND_TILE,
+      specialStable: FARM_HAND_TILE,
     })
     expect(commit.ok).toBe(true)
 
@@ -122,7 +122,7 @@ describe('C88 + B85 — mixed ordinary + FarmHand stable build', () => {
 
     const commit = session.commitSelectionChoice(0, {
       stables: [NORMAL_STABLE_TILE],
-      farmHand: FARM_HAND_TILE,
+      specialStable: FARM_HAND_TILE,
     })
     expect(commit.ok).toBe(false)
     const after = commit.state.players[0]!

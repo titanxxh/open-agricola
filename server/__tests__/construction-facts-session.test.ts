@@ -303,7 +303,7 @@ describe('same-Turn onBuy and listener share pure rewards, #1341', () => {
       p.stableTiles = [{ row: 0, col: 4 }, { row: 1, col: 4 }]
     })
     expansion(session, 'stable')
-    const r = settleAnimals(session, ok(session.commitSelectionChoice(0, { stables: [{ row: 2, col: 4 }], farmHand: { row: 0, col: 2 } })))
+    const r = settleAnimals(session, ok(session.commitSelectionChoice(0, { stables: [{ row: 2, col: 4 }], specialStable: { row: 0, col: 2 } })))
     expect(r.state.players[0]!.resources.wood).toBe(26)
     expect(r.state.players[0]!.stableTiles).toHaveLength(3)
     expect(r.state.players[0]!.cardStates.B085_FarmHand?.extraData?.position).toEqual({ row: 0, col: 2 })

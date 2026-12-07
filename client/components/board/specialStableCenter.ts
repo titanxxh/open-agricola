@@ -1,9 +1,9 @@
 import type { FarmTilePosition } from '../../../shared/contract/types'
 
-export const farmHandCenterPostKey = (topLeft: FarmTilePosition): string =>
+export const specialStableCenterPostKey = (topLeft: FarmTilePosition): string =>
   `${topLeft.row * 2 + 2}-${topLeft.col * 2 + 2}`
 
-export const farmHandTopLeftFromCenterKey = (
+export const specialStableTopLeftFromCenterKey = (
   postKey: string,
 ): FarmTilePosition | null => {
   const [postRow, postCol] = postKey.split('-').map(Number)

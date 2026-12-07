@@ -197,4 +197,3 @@ export function getReplaceAwareChoiceLabel(
   }
 }
 
-export type { ActionChoiceOption }

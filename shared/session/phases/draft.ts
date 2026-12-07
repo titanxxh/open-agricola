@@ -1,7 +1,7 @@
 import type { DraftPickPayload } from '../../draft/types'
 import { processSubmit } from '../../draft/draft-manager'
 import { draftSeatProgress } from '../../projections/draft-progress'
-import { recordDraftPick } from '../stats'
+import { recordDraftDiscarded, recordDraftPick } from '../stats'
 import type { GameCore, SessionResponse } from '../session-core'
 import type { PrivateGameEvent } from '../../contract/protocol/game'
 import { findPlayerById } from '../../domain/player'
@@ -23,6 +23,7 @@ export const submitDraftPick = (core: GameCore, playerId: string, pick: DraftPic
     if (pickedPlayer) {
       if (actual.pick.occCardId) recordDraftPick(pickedPlayer, actual.pick.occCardId, actual.round)
       if (actual.pick.minorCardId) recordDraftPick(pickedPlayer, actual.pick.minorCardId, actual.round)
+      for (const cardId of [...actual.discarded.occ, ...actual.discarded.minor]) recordDraftDiscarded(pickedPlayer, cardId)
     }
     const progress = draftSeatProgress(result.draft, actual.playerId)
     privateEvents.push({

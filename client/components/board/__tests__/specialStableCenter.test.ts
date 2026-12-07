@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  farmHandCenterPostKey,
-  farmHandTopLeftFromCenterKey,
-} from '../farmHandCenter'
+  specialStableCenterPostKey,
+  specialStableTopLeftFromCenterKey,
+} from '../specialStableCenter'
 
-describe('farmHandCenterPostKey', () => {
+describe('specialStableCenterPostKey', () => {
   it.each([
     [{ row: 0, col: 0 }, '2-2'],
     [{ row: 0, col: 1 }, '2-4'],
@@ -13,11 +13,11 @@ describe('farmHandCenterPostKey', () => {
     [{ row: 1, col: 2 }, '4-6'],
     [{ row: 2, col: 4 }, '6-10'],
   ] as const)('maps 2x2 top-left %j to center post %s', (topLeft, expected) => {
-    expect(farmHandCenterPostKey(topLeft)).toBe(expected)
+    expect(specialStableCenterPostKey(topLeft)).toBe(expected)
   })
 })
 
-describe('farmHandTopLeftFromCenterKey', () => {
+describe('specialStableTopLeftFromCenterKey', () => {
   it.each([
     ['2-2', { row: 0, col: 0 }],
     ['2-4', { row: 0, col: 1 }],
@@ -25,7 +25,7 @@ describe('farmHandTopLeftFromCenterKey', () => {
     ['4-6', { row: 1, col: 2 }],
     ['6-10', { row: 2, col: 4 }],
   ] as const)('maps center post %s back to top-left %j', (postKey, expected) => {
-    expect(farmHandTopLeftFromCenterKey(postKey)).toEqual(expected)
+    expect(specialStableTopLeftFromCenterKey(postKey)).toEqual(expected)
   })
 
   it('round-trips every top-left through its center post', () => {
@@ -33,16 +33,16 @@ describe('farmHandTopLeftFromCenterKey', () => {
       for (let col = 0; col < 5; col++) {
         const topLeft = { row, col }
         expect(
-          farmHandTopLeftFromCenterKey(farmHandCenterPostKey(topLeft)),
+          specialStableTopLeftFromCenterKey(specialStableCenterPostKey(topLeft)),
         ).toEqual(topLeft)
       }
     }
   })
 
   it('returns null for non-post (tile/fence) grid keys', () => {
-    expect(farmHandTopLeftFromCenterKey('1-1')).toBeNull()
-    expect(farmHandTopLeftFromCenterKey('2-3')).toBeNull()
-    expect(farmHandTopLeftFromCenterKey('0-0')).toBeNull()
-    expect(farmHandTopLeftFromCenterKey('not-a-key')).toBeNull()
+    expect(specialStableTopLeftFromCenterKey('1-1')).toBeNull()
+    expect(specialStableTopLeftFromCenterKey('2-3')).toBeNull()
+    expect(specialStableTopLeftFromCenterKey('0-0')).toBeNull()
+    expect(specialStableTopLeftFromCenterKey('not-a-key')).toBeNull()
   })
 })

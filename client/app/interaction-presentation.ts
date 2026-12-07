@@ -149,7 +149,7 @@ export type InteractionSubmitDraft = {
   fenceSources?: Record<string, string>
   roomTiles?: readonly FarmTilePosition[]
   stableTiles?: readonly FarmTilePosition[]
-  farmHand?: FarmTilePosition | null
+  specialStable?: FarmTilePosition | null
   plowTile?: FarmTilePosition | null
   sowSelections?: Record<string, FieldCrop>
 }
@@ -563,7 +563,7 @@ const buildInteractionSubmitCommandUnchecked = (
       }
     }
     if (farm.farmType === 'stable') {
-      const payload = buildStableCommitPayload([...(draft.stableTiles ?? [])], draft.farmHand ?? null)
+      const payload = buildStableCommitPayload([...(draft.stableTiles ?? [])], draft.specialStable ?? null)
       if (!payload) return { kind: 'localFarmError', farmType: 'stable', error: 'NO_SELECTION' }
       return {
         kind: 'commitSelection',

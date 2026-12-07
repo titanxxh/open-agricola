@@ -4,7 +4,6 @@ import { getCurrentSessionContext, type CustomCardData } from './session-card-co
 import type { CardDefinition } from '../contract/cards'
 import type { CostModifier } from '../contract/types'
 
-export type { CustomCardData } from './session-card-context.ts'
 
 type RegisterCustomCardOptions = {
   allowGlobal?: boolean

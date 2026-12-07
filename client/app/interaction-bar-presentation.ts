@@ -87,7 +87,7 @@ export type InteractionBarPresentationInput = {
     pendingFenceEdgesLength: number
     pendingStableTilesLength: number
     maxStableSelections: number
-    pendingFarmHandSelected: boolean
+    pendingSpecialStableSelected: boolean
     pendingSowSelectionsLength: number
     pendingPositionSelectionsLength: number
     maxPositionSelections: number
@@ -335,13 +335,13 @@ const buildChoiceSubtitles = (
     }))
   }
   if (choice.promptKey === 'ui.interactionStableSelect') {
-    const selected = farm.pendingStableTilesLength + (farm.pendingFarmHandSelected ? 1 : 0)
+    const selected = farm.pendingStableTilesLength + (farm.pendingSpecialStableSelected ? 1 : 0)
     out.push(textKey('ui.interactionStableSelectSubtitle', {
       selected,
-      max: farm.pendingFarmHandSelected ? `${farm.maxStableSelections}+` : farm.maxStableSelections,
+      max: farm.pendingSpecialStableSelected ? `${farm.maxStableSelections}+` : farm.maxStableSelections,
     }))
-    if (farm.pendingFarmHandSelected) {
-      out.push(textKey('ui.interactionFarmHandHint', undefined, 'interaction-farmhand-hint'))
+    if (farm.pendingSpecialStableSelected) {
+      out.push(textKey('ui.interactionSpecialStableHint', undefined, 'interaction-farmhand-hint'))
     }
   }
   if (choice.promptKey === 'ui.interactionSowSelect') {
@@ -392,7 +392,7 @@ const buildChoiceModel = (
   const isStableConfirmDisabled =
     choice.promptKey === 'ui.interactionStableSelect' &&
     farm.pendingStableTilesLength === 0 &&
-    !farm.pendingFarmHandSelected
+    !farm.pendingSpecialStableSelected
   const isFenceConfirmDisabled =
     choice.promptKey === 'ui.interactionFenceSelect' &&
     farm.pendingFenceEdgesLength === 0

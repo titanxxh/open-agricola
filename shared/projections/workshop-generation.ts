@@ -92,14 +92,24 @@ export function abilityDraftFingerprint(draft: WorkshopDraftContract): string {
   }))
 }
 
+const parseHttpsUrl = (value: string): URL | null => {
+  if (!value.startsWith('https://')) return null
+  try {
+    return new URL(value)
+  } catch {
+    return null
+  }
+}
+
+const publicHttpsEndpoint = (value: string): string => {
+  const url = parseHttpsUrl(value)
+  return url && !url.username && !url.password && !url.search && !url.hash ? url.href : ''
+}
+
 export function projectGenerationProvenance(value: unknown): GenerationProvenance | undefined {
   const raw = record(value)
   if (!text(raw.attemptId)) return undefined
-  let endpoint = ''
-  try {
-    const url = new URL(text(raw.endpoint))
-    if (url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash) endpoint = url.href
-  } catch {}
+  const endpoint = publicHttpsEndpoint(text(raw.endpoint))
   const usage = record(raw.usage)
   const referenceCommit = /^[a-f0-9]{40}$/.test(text(raw.referenceCommit)) ? text(raw.referenceCommit) : undefined
   return {
