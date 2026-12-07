@@ -549,7 +549,7 @@ describe('FL: individual card triggers and exclusions', () => {
     )
     let response = session.takeAction(0, 'traveling-players')
     response = chooseBranch(session, response, 3)
-    response = accept(session, response)
+    expect(response.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'confirm-next-player' } })
     expect(response.state.players[0]!.resources).toMatchObject({
       food: 0,
       wood: 1,

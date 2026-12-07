@@ -95,7 +95,8 @@ describe('A142 Cordmaker parity', () => {
     const session = setup({ food: 2 })
     const response = chooseReward(session, session.takeAction(0, 'reed-bank'), 'vegetable')
 
-    expect(response.state.players[0]!.resources).toMatchObject({ food: 0, vegetable: 0, grain: 0 })
+    expect(response.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'confirm-next-player' } })
+    expect(response.state.players[0]!.resources).toMatchObject({ food: 0, vegetable: 1, grain: 0 })
   })
 
   it('A142 S4: without two food the owner can only choose grain', () => {

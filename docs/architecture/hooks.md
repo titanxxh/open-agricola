@@ -80,7 +80,7 @@ Availability and authoritative entry share `GameCore.applyIsDoableCheck()` and t
 - `originalActionCondition` is a structural condition of the original branch: an empty accumulation space cannot be reopened by fixed or bonus gains, while explicit replacements stay eligible.
 - Card-created Action Spaces use Strict Action Entry by default; standard composite spaces opt in ([ADR 0018](../adr/0018-future-schedule-and-authoritative-action-entry.md)).
 - The recursion key includes consumed replacement producer IDs, so a same-named alternative may progress while loops without progress stop.
-- Accepted roots and mandatory continuations keep their obligation through composite descendants; explicit optional nodes stay skippable before acceptance. An unavailable mandatory node exposes `engine-blocked` and keeps earlier effects until `undoStep` / `undoAction`. Invalid input restores the command checkpoint and keeps the interaction; a stale option of an issued menu is rejected recoverably.
+- Accepted roots and mandatory continuations keep their obligation through composite descendants; explicit optional nodes stay skippable before acceptance. An XOR choice accepts its optional child, which does not ask again. An unavailable mandatory node exposes `engine-blocked` and keeps earlier effects until `undoStep` / `undoAction`. Invalid input restores the command checkpoint and keeps the interaction; a stale option of an issued menu is rejected recoverably.
 - Before its body, an unavailable mandatory host offers a Continue window only when the legal anytime list is non-empty; Continue rechecks strictly without replaying `before`.
 
 Tests: `server/__tests__/{anytime-admission-session,empty-accumulation-admission-session,moor-admission-deep-session}.test.ts`.

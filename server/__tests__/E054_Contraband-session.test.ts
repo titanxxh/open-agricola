@@ -24,6 +24,14 @@ describe('ae-negative-38-resources', () => {
       }
       save('E054-N2', rows);
   });
+  it('E054 N5 choosing the extra wood pays it and gives three food without a second prompt', () => {
+    const s = contraband(), p = finish(s, buy(s, 'C056_FeedFence'), 'E054_Contraband')
+    assert.ok(pendingCard(p, 'E054_Contraband'))
+    assert.deepEqual([p.state.players[0]!.resources.wood, p.state.players[0]!.resources.food], [1, 100])
+    const r = choose(s, p, o => !!o.effectPreview && 'resourcesPaid' in o.effectPreview && (o.effectPreview.resourcesPaid?.wood ?? 0) > 0)
+    assert.equal(pendingCard(r, 'E054_Contraband'), false)
+    assert.deepEqual([r.state.players[0]!.resources.wood, r.state.players[0]!.resources.food], [0, 103])
+  })
   it('E054 N3 optional decline missing extra resource and a held card cannot give the three food reward', () => { const s = contraband(), p = finish(s, buy(s, 'C056_FeedFence'), 'E054_Contraband'), decline = finish(s, p); assert.deepEqual([decline.state.players[0]!.resources.wood, decline.state.players[0]!.resources.food], [1, 100]); const t = contraband(true, 'C056_FeedFence', false), empty = finish(t, buy(t, 'C056_FeedFence')); assert.deepEqual([empty.state.players[0]!.resources.wood, empty.state.players[0]!.resources.food], [0, 100]); const q = make('E054_Contraband', false, s => { s.players[0]!.minorHand = ['E054_Contraband', 'C056_FeedFence']; s.players[0]!.resources.wood = 2; }), hand = finish(q, buy(q, 'C056_FeedFence'), 'E054_Contraband'); assert.equal(pendingCard(hand, 'E054_Contraband'), false); assert.equal(hand.state.players[0]!.resources.food, 100); save('E054-N3', { p, decline, empty, hand }); });
   it('E054 N4 missing purchase food cannot buy and an actual opponent improvement cannot offer or reward the owner Contraband', () => { const s = make('E054_Contraband', false, state => { state.players[0]!.resources.food = 0; }), p = buy(s, 'E054_Contraband'), bad = assertRejectedUnchanged(s, () => s.resolveChoice(0, 'E054_Contraband')); const t = make('E054_Contraband', true, state => { state.players[1]!.minorHand = ['C056_FeedFence']; state.players[1]!.resources.wood = 2; }), first = action(t, 0, 'reed-bank'); ready(t); let q = ok(t.takeAction(1, 'meeting-place')); if (q.interaction.stateId === 'wait' && q.interaction.request.kind === 'choice' && q.interaction.request.options.some(o => o.value.startsWith('action-improvement-')))
       q = choose(t, q, o => o.value.startsWith('action-improvement-')); if (!q.state.players[1]!.minorPlayed.includes('C056_FeedFence'))
