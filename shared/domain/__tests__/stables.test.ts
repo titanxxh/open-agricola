@@ -43,17 +43,17 @@ const player = (overrides: {
   stableTiles?: FarmTilePosition[]
   pastures?: PlayerState['pastures']
   stableAnimals?: PlayerState['stableAnimals']
-  farmHandPosition?: FarmTilePosition
+  specialStablePosition?: FarmTilePosition
 }): PlayerState => {
   const base = makeBlankPlayer({
     stableTiles: overrides.stableTiles ?? [],
     pastures: overrides.pastures ?? [],
   }) as unknown as PlayerState
   base.stableAnimals = overrides.stableAnimals ?? {}
-  if (overrides.farmHandPosition) {
+  if (overrides.specialStablePosition) {
     base.occupationPlayed = [B085_FarmHand.id]
     base.cardStates = {
-      B085_FarmHand: { extraData: { position: overrides.farmHandPosition } },
+      B085_FarmHand: { extraData: { position: overrides.specialStablePosition } },
     }
   }
   return base
@@ -73,7 +73,7 @@ describe('getOrdinaryStableCount', () => {
   it('ignores the B85 FarmHand position', () => {
     const p = player({
       stableTiles: [{ row: 0, col: 0 }],
-      farmHandPosition: { row: 2, col: 2 },
+      specialStablePosition: { row: 2, col: 2 },
     })
     expect(getOrdinaryStableCount(p)).toBe(1)
   })
@@ -83,7 +83,7 @@ describe('getStableCountForCards', () => {
   it('adds the B85 FarmHand position to the ordinary count', () => {
     const p = player({
       stableTiles: [{ row: 0, col: 0 }],
-      farmHandPosition: { row: 2, col: 2 },
+      specialStablePosition: { row: 2, col: 2 },
     })
     expect(getStableCountForCards(p)).toBe(2)
   })
@@ -128,7 +128,7 @@ describe('getUnfencedStableCountForCards', () => {
           animalCount: 0,
         },
       ],
-      farmHandPosition: { row: 2, col: 2 },
+      specialStablePosition: { row: 2, col: 2 },
     })
     expect(getUnfencedStableCountForCards(p)).toBe(1)
   })
@@ -171,7 +171,7 @@ describe('getEmptyUnfencedStableCountForCards', () => {
     const p = player({
       stableTiles: [{ row: 0, col: 0 }],
       stableAnimals: { '0-0': { animalType: 'cattle', animalCount: 1 } },
-      farmHandPosition: { row: 2, col: 2 },
+      specialStablePosition: { row: 2, col: 2 },
     })
     expect(getEmptyUnfencedStableCountForCards(p)).toBe(1)
   })

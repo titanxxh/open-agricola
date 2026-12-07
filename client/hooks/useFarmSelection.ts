@@ -33,7 +33,7 @@ export const useFarmSelection = () => {
   const [pendingStableTiles, setPendingStableTiles] = useState<FarmTilePosition[]>(
     [],
   )
-  const [pendingFarmHand, setPendingFarmHand] =
+  const [pendingSpecialStable, setPendingSpecialStable] =
     useState<FarmTilePosition | null>(null)
   const [stableError, setStableError] = useState<string | null>(null)
   const [pendingPlowTile, setPendingPlowTile] =
@@ -150,11 +150,11 @@ export const useFarmSelection = () => {
     setStableError(null)
   }
 
-  const toggleFarmHand = (
+  const toggleSpecialStable = (
     tile: FarmTilePosition,
     positionKey: (tile: FarmTilePosition) => string,
   ) => {
-    setPendingFarmHand((prev) => {
+    setPendingSpecialStable((prev) => {
       if (prev && positionKey(prev) === positionKey(tile)) {
         return null
       }
@@ -256,8 +256,8 @@ export const useFarmSelection = () => {
     setRoomError,
     pendingStableTiles,
     setPendingStableTiles,
-    pendingFarmHand,
-    setPendingFarmHand,
+    pendingSpecialStable,
+    setPendingSpecialStable,
     stableError,
     setStableError,
     pendingPlowTile,
@@ -271,7 +271,7 @@ export const useFarmSelection = () => {
     toggleFenceEdge,
     toggleRoomTile,
     toggleStableTile,
-    toggleFarmHand,
+    toggleSpecialStable,
     togglePlowTile,
     updateSowSelection,
     pendingPositionSelections,

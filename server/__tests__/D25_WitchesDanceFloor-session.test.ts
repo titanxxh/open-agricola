@@ -329,7 +329,7 @@ describe('D025_WitchesDanceFloor session', () => {
   describe('CookingHearth affordance — D25 counts as Fireplace even with 0 clay', () => {
     it('isMajorImprovementPlayable(Major_CookingHearth1) is true when D25 is in play and fee resources are absent', async () => {
       const { isMajorImprovementPlayable } = await import(
-        '../../shared/actions/effects/improvement'
+        '../../shared/actions/helpers/improvement-helpers'
       )
       const session = setup()
       const state = session.getState().state

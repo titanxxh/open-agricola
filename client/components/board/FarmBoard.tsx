@@ -33,7 +33,7 @@ import { ParentCardFace } from '../common/ParentCardFace'
 import { PlayerCard, type CardType } from '../common/PlayerCard'
 import { getCardDisplayName } from '../common/cardText'
 import type { FarmBoardProjectionCardFieldTarget } from '../../app/farm-board-projection'
-import { farmHandTopLeftFromCenterKey } from './farmHandCenter'
+import { specialStableTopLeftFromCenterKey } from './specialStableCenter'
 import { tileVariant } from './farm-tile-variants'
 import { FarmGroundSprite } from './FarmGroundSprite'
 import { HarvestRequirements } from './HarvestRequirements'
@@ -405,8 +405,8 @@ export type FarmBoardView = {
   pendingStableSet: Set<string>
   roomSelectableSet: Set<string>
   stableSelectableSet: Set<string>
-  farmHandSelectableSet: Set<string>
-  pendingFarmHandKey: string | null
+  specialStableSelectableSet: Set<string>
+  pendingSpecialStableKey: string | null
   builtSpecialStableKeys: Set<string>
   maxStableSelections: number
   plowSelectableSet: Set<string>
@@ -485,7 +485,7 @@ export type FarmBoardActions = {
   togglePositionSelection: (tile: FarmTilePosition) => void
   toggleRoomTile: (tile: FarmTilePosition) => void
   toggleStableTile: (tile: FarmTilePosition) => void
-  toggleFarmHand: (tile: FarmTilePosition) => void
+  toggleSpecialStable: (tile: FarmTilePosition) => void
   togglePlowTile: (tile: FarmTilePosition) => void
   updateSowSelection: (tile: FarmTilePosition, value: string) => void
   toggleFenceEdge: (edgeId: string) => void
@@ -849,8 +849,8 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
     nextStartPlayerId,
     farmCells,
     farmGridColumns = 11,
-    farmHandSelectableSet,
-    pendingFarmHandKey,
+    specialStableSelectableSet,
+    pendingSpecialStableKey,
     builtSpecialStableKeys,
     plowSelectableSet,
     pendingPlowTile,
@@ -899,7 +899,7 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
     togglePositionSelection,
     toggleRoomTile,
     toggleStableTile,
-    toggleFarmHand,
+    toggleSpecialStable,
     togglePlowTile,
     updateSowSelection,
     toggleFenceEdge,
@@ -1710,7 +1710,7 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
           )
         }
         if (cell.type === 'post') {
-          const centerTopLeft = farmHandTopLeftFromCenterKey(cell.key)
+          const centerTopLeft = specialStableTopLeftFromCenterKey(cell.key)
           const centerKey = centerTopLeft
             ? `${centerTopLeft.row}-${centerTopLeft.col}`
             : null
@@ -1718,33 +1718,33 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
             return (
               <div key={cell.key} className="farm-cell farm-post">
                 <div
-                  className="farmhand-center-overlay farmhand-center-built"
-                  data-farmhand-center-key={centerKey}
+                  className="special-stable-center-overlay special-stable-center-built"
+                  data-special-stable-center-key={centerKey}
                   data-player-color={displayPlayer.color}
                   title={t(locale, 'ui.tileStable')}
                 >
-                  <span className="res-icon res-icon-barn farmhand-center-icon" aria-hidden="true" />
+                  <span className="res-icon res-icon-barn special-stable-center-icon" aria-hidden="true" />
                 </div>
               </div>
             )
           }
-          const isFarmHandCenter =
-            isInteractive && !!centerKey && farmHandSelectableSet.has(centerKey)
-          if (isFarmHandCenter && centerTopLeft && centerKey) {
-            const isCenterSelected = pendingFarmHandKey === centerKey
+          const isSpecialStableCenter =
+            isInteractive && !!centerKey && specialStableSelectableSet.has(centerKey)
+          if (isSpecialStableCenter && centerTopLeft && centerKey) {
+            const isCenterSelected = pendingSpecialStableKey === centerKey
             return (
               <div key={cell.key} className="farm-cell farm-post">
                 <button
                   type="button"
-                  className={`farmhand-center-overlay${
+                  className={`special-stable-center-overlay${
                     isCenterSelected
-                      ? ' farmhand-center-selected'
-                      : ' farmhand-center-candidate'
+                      ? ' special-stable-center-selected'
+                      : ' special-stable-center-candidate'
                   }`}
-                  data-farmhand-center-key={centerKey}
+                  data-special-stable-center-key={centerKey}
                   aria-pressed={isCenterSelected}
                   title={t(locale, 'ui.tileStable')}
-                  onClick={() => toggleFarmHand(centerTopLeft)}
+                  onClick={() => toggleSpecialStable(centerTopLeft)}
                 />
               </div>
             )

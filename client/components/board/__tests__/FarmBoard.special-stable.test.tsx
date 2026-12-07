@@ -81,8 +81,8 @@ const createProps = (
     pendingStableSet: new Set(),
     roomSelectableSet: new Set(),
     stableSelectableSet: new Set(),
-    farmHandSelectableSet: new Set(),
-    pendingFarmHandKey: null,
+    specialStableSelectableSet: new Set(),
+    pendingSpecialStableKey: null,
     builtSpecialStableKeys: new Set(),
     maxStableSelections: 0,
     plowSelectableSet: new Set(),
@@ -119,7 +119,7 @@ const createProps = (
     togglePositionSelection: () => {},
     toggleRoomTile: () => {},
     toggleStableTile: () => {},
-    toggleFarmHand: () => {},
+    toggleSpecialStable: () => {},
     togglePlowTile: () => {},
     updateSowSelection: () => {},
     toggleFenceEdge: () => {},
@@ -132,10 +132,10 @@ const createProps = (
   },
 })
 
-describe('FarmBoard farmHand center overlay interaction', () => {
-  it('toggles farmHand with the 2x2 top-left when the center overlay is clicked', () => {
+describe('FarmBoard specialStable center overlay interaction', () => {
+  it('toggles specialStable with the 2x2 top-left when the center overlay is clicked', () => {
     const player = createPlayer()
-    const toggleFarmHand = vi.fn()
+    const toggleSpecialStable = vi.fn()
     const { container } = render(
       <FarmBoard
         {...createProps(player, {
@@ -143,24 +143,24 @@ describe('FarmBoard farmHand center overlay interaction', () => {
             { key: 'tile-1-1', type: 'tile', tileRow: 1, tileCol: 1 },
             { key: '4-6', type: 'post' },
           ],
-          farmHandSelectableSet: new Set(['1-2']),
+          specialStableSelectableSet: new Set(['1-2']),
         }, {
-          toggleFarmHand,
+          toggleSpecialStable,
         })}
       />,
     )
 
-    const overlay = container.querySelector('[data-farmhand-center-key="1-2"]')
+    const overlay = container.querySelector('[data-special-stable-center-key="1-2"]')
     expect(overlay).not.toBeNull()
     expect(overlay?.querySelector('.res-icon-barn')).toBeNull()
     fireEvent.click(overlay!)
-    expect(toggleFarmHand).toHaveBeenCalledTimes(1)
-    expect(toggleFarmHand).toHaveBeenCalledWith({ row: 1, col: 2 })
+    expect(toggleSpecialStable).toHaveBeenCalledTimes(1)
+    expect(toggleSpecialStable).toHaveBeenCalledWith({ row: 1, col: 2 })
   })
 
-  it('does not toggle farmHand when the 2x2 top-left tile is clicked', () => {
+  it('does not toggle specialStable when the 2x2 top-left tile is clicked', () => {
     const player = createPlayer()
-    const toggleFarmHand = vi.fn()
+    const toggleSpecialStable = vi.fn()
     const { container } = render(
       <FarmBoard
         {...createProps(player, {
@@ -168,9 +168,9 @@ describe('FarmBoard farmHand center overlay interaction', () => {
             { key: 'tile-1-1', type: 'tile', tileRow: 1, tileCol: 1 },
             { key: '4-4', type: 'post' },
           ],
-          farmHandSelectableSet: new Set(['1-1']),
+          specialStableSelectableSet: new Set(['1-1']),
         }, {
-          toggleFarmHand,
+          toggleSpecialStable,
         })}
       />,
     )
@@ -178,7 +178,7 @@ describe('FarmBoard farmHand center overlay interaction', () => {
     const tile = container.querySelector('[data-farm-tile-key="1-1"]')
     expect(tile).not.toBeNull()
     fireEvent.click(tile!)
-    expect(toggleFarmHand).not.toHaveBeenCalled()
+    expect(toggleSpecialStable).not.toHaveBeenCalled()
   })
 
   it('renders one independent center overlay per candidate', () => {
@@ -190,19 +190,19 @@ describe('FarmBoard farmHand center overlay interaction', () => {
             { key: '2-2', type: 'post' },
             { key: '4-6', type: 'post' },
           ],
-          farmHandSelectableSet: new Set(['0-0', '1-2']),
+          specialStableSelectableSet: new Set(['0-0', '1-2']),
         })}
       />,
     )
 
     expect(
-      container.querySelectorAll('.farmhand-center-overlay').length,
+      container.querySelectorAll('.special-stable-center-overlay').length,
     ).toBe(2)
     expect(
-      container.querySelector('[data-farmhand-center-key="0-0"]'),
+      container.querySelector('[data-special-stable-center-key="0-0"]'),
     ).not.toBeNull()
     expect(
-      container.querySelector('[data-farmhand-center-key="1-2"]'),
+      container.querySelector('[data-special-stable-center-key="1-2"]'),
     ).not.toBeNull()
   })
 
@@ -223,34 +223,34 @@ describe('FarmBoard built special-stable center overlay', () => {
       />,
     )
 
-    const overlay = container.querySelector('[data-farmhand-center-key="0-0"]')
+    const overlay = container.querySelector('[data-special-stable-center-key="0-0"]')
     expect(overlay).not.toBeNull()
-    expect(overlay?.classList.contains('farmhand-center-built')).toBe(true)
+    expect(overlay?.classList.contains('special-stable-center-built')).toBe(true)
     expect(overlay?.querySelector('.res-icon-barn')).not.toBeNull()
-    expect(overlay?.classList.contains('farmhand-center-candidate')).toBe(false)
-    expect(overlay?.classList.contains('farmhand-center-selected')).toBe(false)
+    expect(overlay?.classList.contains('special-stable-center-candidate')).toBe(false)
+    expect(overlay?.classList.contains('special-stable-center-selected')).toBe(false)
     expect(overlay?.getAttribute('data-player-color')).toBe('green')
   })
 
-  it('does not toggle farmHand when a built overlay is clicked (not selectable)', () => {
+  it('does not toggle specialStable when a built overlay is clicked (not selectable)', () => {
     const player = createPlayer()
-    const toggleFarmHand = vi.fn()
+    const toggleSpecialStable = vi.fn()
     const { container } = render(
       <FarmBoard
         {...createProps(player, {
           farmCells: [{ key: '2-2', type: 'post' }],
           builtSpecialStableKeys: new Set(['0-0']),
         }, {
-          toggleFarmHand,
+          toggleSpecialStable,
         })}
       />,
     )
 
-    const overlay = container.querySelector('[data-farmhand-center-key="0-0"]')
+    const overlay = container.querySelector('[data-special-stable-center-key="0-0"]')
     expect(overlay).not.toBeNull()
     fireEvent.click(overlay!)
-    expect(toggleFarmHand).not.toHaveBeenCalled()
-    expect(overlay?.classList.contains('farmhand-center-candidate')).toBe(false)
+    expect(toggleSpecialStable).not.toHaveBeenCalled()
+    expect(overlay?.classList.contains('special-stable-center-candidate')).toBe(false)
   })
 
   it('renders the built overlay even when the board is not interactive', () => {
@@ -265,7 +265,7 @@ describe('FarmBoard built special-stable center overlay', () => {
       />,
     )
 
-    const overlay = container.querySelector('[data-farmhand-center-key="0-0"]')
-    expect(overlay?.classList.contains('farmhand-center-built')).toBe(true)
+    const overlay = container.querySelector('[data-special-stable-center-key="0-0"]')
+    expect(overlay?.classList.contains('special-stable-center-built')).toBe(true)
   })
 })

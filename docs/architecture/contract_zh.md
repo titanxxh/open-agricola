@@ -113,7 +113,7 @@ type ClientCommand = (
   | { type: 'anytime'; actionId }
   | { type: 'commitSelection'; playerIndex; payload: {
       cancel?, positions?, cardIds?, resourceCounts?, resourceBatchExchange?,
-      edges?, palisadeEdges?, fenceSources?, rooms?, stables?, farmHand?, tile?, crops?
+      edges?, palisadeEdges?, fenceSources?, rooms?, stables?, specialStable?, tile?, crops?
     } }
   | { type: 'roundEnd' }
   | { type: 'undoStep' } | { type: 'undoAction' }

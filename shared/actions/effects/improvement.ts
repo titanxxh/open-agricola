@@ -21,8 +21,6 @@ import {
   canPlayMinor,
   getMajorImprovementPreviewCostDetailed,
   getMinorImprovementPreviewCostDetailed,
-  isMajorImprovementPlayable,
-  isMinorImprovementPlayable,
   isMinorImprovementEligibleForAction,
   parseImprovementChoice,
 } from '../helpers/improvement-helpers'
@@ -31,7 +29,6 @@ import {
   finalizeDirectImprovementPurchaseLifecycle,
 } from '../helpers/improvement-purchase-lifecycle'
 
-export { isMajorImprovementPlayable, isMinorImprovementPlayable }
 
 export type ImprovementType = 'major' | 'minor'
 const KNOWN_IMPROVEMENT_TYPES: readonly ImprovementType[] = ['major', 'minor']

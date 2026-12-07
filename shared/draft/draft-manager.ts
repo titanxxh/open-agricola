@@ -41,7 +41,7 @@ export function initStagedDraftState(seatOrder: string[], stages: DraftStageSpec
   }
 }
 
-export type ActualDraftPick = { playerId: string; stageIndex: number; round: number; totalRounds: number; pick: DraftPickPayload }
+export type ActualDraftPick = { playerId: string; stageIndex: number; round: number; totalRounds: number; pick: DraftPickPayload; discarded: DraftPool }
 export type DraftTransition =
   | { kind: 'rejected'; error: string }
   | { kind: 'accepted'; draft: DraftState; picks: ActualDraftPick[]; finished: boolean }
@@ -55,16 +55,21 @@ function keepAndPass(draft: DraftState, playerId: string, pick: DraftPickPayload
   if (pick.occCardId) seat.kept.occ.push(pick.occCardId)
   if (pick.minorCardId) seat.kept.minor.push(pick.minorCardId)
   delete seat.inbox[progress.round]
-  if (progress.round < stage.totalRounds) {
+  const rest = {
+    occ: pool.occ.filter(id => id !== pick.occCardId),
+    minor: pool.minor.filter(id => id !== pick.minorCardId),
+  }
+  const lastRound = progress.round >= stage.totalRounds
+  if (!lastRound) {
     const nextId = draft.seatOrder[(draft.seatOrder.indexOf(playerId) + 1) % draft.seatOrder.length]
     const inbox = stage.seats[nextId].inbox
     if (inbox[progress.round + 1]) throw new Error('draft packet already delivered')
-    inbox[progress.round + 1] = {
-      occ: pool.occ.filter(id => id !== pick.occCardId),
-      minor: pool.minor.filter(id => id !== pick.minorCardId),
-    }
+    inbox[progress.round + 1] = rest
   }
-  return { playerId, stageIndex: progress.stageIndex, round: progress.round, totalRounds: stage.totalRounds, pick }
+  return {
+    playerId, stageIndex: progress.stageIndex, round: progress.round, totalRounds: stage.totalRounds, pick,
+    discarded: lastRound ? rest : { occ: [], minor: [] },
+  }
 }
 
 export function processSubmit(draft: DraftState, playerId: string, pick: DraftPickPayload): DraftTransition {

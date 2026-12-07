@@ -2061,7 +2061,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
   const farmBoardActions = {
     toggleRoomTile: farmSelectionDraft.controls.toggleRoomTile,
     toggleStableTile: farmSelectionDraft.controls.toggleStableTile,
-    toggleFarmHand: farmSelectionDraft.controls.toggleFarmHand,
+    toggleSpecialStable: farmSelectionDraft.controls.toggleSpecialStable,
     togglePlowTile: farmSelectionDraft.controls.togglePlowTile,
     updateSowSelection: farmSelectionDraft.controls.updateSowSelection,
     togglePositionSelection: wrappedTogglePositionSelection,
@@ -2161,7 +2161,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
       pendingFenceEdgesLength: farmSelectionDraft.interactionBarDraft.pendingFenceEdgesLength,
       pendingStableTilesLength: farmSelectionDraft.interactionBarDraft.pendingStableTilesLength,
       maxStableSelections: farmSelectionDraft.interactionBarDraft.maxStableSelections,
-      pendingFarmHandSelected: farmSelectionDraft.interactionBarDraft.pendingFarmHandSelected,
+      pendingSpecialStableSelected: farmSelectionDraft.interactionBarDraft.pendingSpecialStableSelected,
       pendingSowSelectionsLength: farmSelectionDraft.interactionBarDraft.pendingSowSelectionsLength,
       pendingPositionSelectionsLength: farmSelectionDraft.interactionBarDraft.pendingPositionSelectionsLength,
       maxPositionSelections: farmSelectionDraft.interactionBarDraft.maxPositionSelections,

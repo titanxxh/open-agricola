@@ -68,7 +68,7 @@ const expectPureScore = (session: GameSession, cardId: string, expected: number,
   expect(JSON.stringify(restored.state)).toBe(restoredBefore)
 }
 
-const farmHand = (player: PlayerState) => {
+const specialStable = (player: PlayerState) => {
   player.occupationPlayed.push('B085_FarmHand')
   player.fields = [{ row: 0, col: 1 }, { row: 0, col: 2 }, { row: 1, col: 1 }, { row: 1, col: 2 }]
     .map(tile => ({ ...tile, stacks: [] }))
@@ -87,7 +87,7 @@ const homeWood = (player: PlayerState, count = 1) => {
 
 describe('farmyard animal scoring facts', () => {
   it('Stable Architect counts a standing Farm Hand stable without an ordinary stable tile', () => {
-    const session = setup('A098_StableArchitect', 429005, state => farmHand(state.players[0]!))
+    const session = setup('A098_StableArchitect', 429005, state => specialStable(state.players[0]!))
     expect(session.state.players[0]!.stableTiles).toEqual([])
     expectPureScore(session, 'A098_StableArchitect', 1)
   })
@@ -99,7 +99,7 @@ describe('farmyard animal scoring facts', () => {
   ])('Stable Architect uses own standing unfenced stables: $mode', ({ mode, expected }) => {
     const session = setup('A098_StableArchitect', 429005, state => {
       const player = state.players[0]!
-      farmHand(mode === 'opponent' ? state.players[1]! : player)
+      specialStable(mode === 'opponent' ? state.players[1]! : player)
       if (mode === 'mixed') player.stableTiles = [{ row: 2, col: 4 }]
       if (mode === 'returned' || mode === 'fenced') player.cardStates.B085_FarmHand = { flagged: true }
       if (mode === 'fenced') {

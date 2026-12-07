@@ -17,10 +17,10 @@ const FILLER = '__test_placeholder__'
 type Position = { row: number; col: number }
 
 const setup = ({
-  normalStables = [], farmHand = false, wood = 0,
+  normalStables = [], specialStable = false, wood = 0,
 }: {
   normalStables?: Position[]
-  farmHand?: boolean
+  specialStable?: boolean
   wood?: number
 } = {}) => {
   const session = new GameSession(7076, undefined, { playerCount: 2 })
@@ -46,7 +46,7 @@ const setup = ({
   const owner = state.players[0]!
   owner.minorHand = [CARD_ID]
   owner.stableTiles = normalStables
-  if (farmHand) {
+  if (specialStable) {
     owner.occupationPlayed = [FARM_HAND]
     owner.cardStates[FARM_HAND] = {
       flagged: true,
@@ -97,7 +97,7 @@ const stablePositions = (response: SessionResponse) => response.state.players[0]
   .map(({ row, col }) => ({ row, col }))
   .sort((left, right) => left.row - right.row || left.col - right.col)
 
-const hasFarmHand = (response: SessionResponse) =>
+const hasSpecialStable = (response: SessionResponse) =>
   response.state.players[0]!.cardStates[FARM_HAND]?.extraData?.position !== undefined
 
 const expectSelection = (response: SessionResponse, maxSelections: number) => {
@@ -203,7 +203,7 @@ describe('E076 Lumber Pile parity', () => {
 
   it('E076 S8: returning Farm Hand and two normal stables gains nine wood', () => {
     const session = setup({
-      normalStables: [{ row: 0, col: 1 }, { row: 0, col: 2 }], farmHand: true,
+      normalStables: [{ row: 0, col: 1 }, { row: 0, col: 2 }], specialStable: true,
     })
     const selection = playToSelection(session)
     expectSelection(selection, 3)
@@ -213,7 +213,7 @@ describe('E076 Lumber Pile parity', () => {
     ])
 
     expect(response.ok, response.error).toBe(true)
-    expect(hasFarmHand(response)).toBe(false)
+    expect(hasSpecialStable(response)).toBe(false)
     expect(stablePositions(response)).toEqual([])
     expect(response.state.players[0]!.resources.wood).toBe(9)
   })
@@ -221,7 +221,7 @@ describe('E076 Lumber Pile parity', () => {
   it('E076 S9: selecting three normal stables keeps Farm Hand and gains nine wood', () => {
     const session = setup({
       normalStables: [{ row: 0, col: 1 }, { row: 0, col: 2 }, { row: 0, col: 3 }],
-      farmHand: true,
+      specialStable: true,
     })
     const selection = playToSelection(session)
     expectSelection(selection, 3)
@@ -231,13 +231,13 @@ describe('E076 Lumber Pile parity', () => {
     ])
 
     expect(response.ok, response.error).toBe(true)
-    expect(hasFarmHand(response)).toBe(true)
+    expect(hasSpecialStable(response)).toBe(true)
     expect(stablePositions(response)).toEqual([])
     expect(response.state.players[0]!.resources.wood).toBe(9)
   })
 
   it('E076 S10: returning Farm Hand alone gains three wood and removes its room capacity', () => {
-    const session = setup({ farmHand: true })
+    const session = setup({ specialStable: true })
     expect(session.withCtx(() => getExtraRoomCapacity(session.state.players[0]!))).toBe(1)
     const selection = playToSelection(session)
     expectSelection(selection, 1)
@@ -245,7 +245,7 @@ describe('E076 Lumber Pile parity', () => {
     const response = commitPositions(session, [{ row: 2, col: 4 }])
 
     expect(response.ok, response.error).toBe(true)
-    expect(hasFarmHand(response)).toBe(false)
+    expect(hasSpecialStable(response)).toBe(false)
     expect(response.state.players[0]!.resources.wood).toBe(3)
     expect(session.withCtx(() => getExtraRoomCapacity(response.state.players[0]!))).toBe(0)
   })

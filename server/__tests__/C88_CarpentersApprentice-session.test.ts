@@ -225,14 +225,14 @@ describe('C88 Carpenter\'s Apprentice — session w/ palisades', () => {
   })
 
   describe('stables-cost listener cap (3rd & 4th stables only)', () => {
-    const makePlayer = (stables: number, farmHand = false): OwnedPlayer => {
+    const makePlayer = (stables: number, specialStable = false): OwnedPlayer => {
       const session = new GameSession(42)
       stabilizeRandomHands(session.state.players)
       const state = session.getState().state
       const p = state.players[0]!
       p.occupationPlayed.push('C088_CarpentersApprentice')
       p.stableTiles = Array.from({ length: stables }, (_, i) => ({ row: 0, col: i }))
-      if (farmHand) {
+      if (specialStable) {
         p.occupationPlayed.push('B085_FarmHand')
         p.cardStates = {
           ...p.cardStates,

@@ -6,6 +6,7 @@ import { requireActionHookRegistry, type ActionHookRegistry, type ActionHookCont
 import { getCurrentSessionContext } from './session-card-context'
 import { requireActiveCardRegistry } from './active-registry'
 import { exchangeToTrade } from '../actions/helpers/trades'
+import { createSyntheticActionSpace } from '../domain/space'
 import type { DraftGameEvent, GameEvent } from '../contract/events'
 import { createEventQuery, type EventQuery } from '../events/query'
 import type { TriggerSnapshot } from './helpers/trigger-snapshot'
@@ -558,12 +559,7 @@ export const collectComputeExchanges = (
   return out
 }
 
-const makeDummySpace = (actionId: string): ActionSpace => ({
-  id: `${actionId}-cost-preview`,
-  position: 0,
-  players: [],
-  available: true,
-} as unknown as ActionSpace)
+const makeDummySpace = (actionId: string): ActionSpace => createSyntheticActionSpace(`${actionId}-cost-preview`)
 
 type CardChoicePolicyContext = Pick<CardListenerDispatchInput, 'state' | 'player' | 'actionHooks' | 'params' | 'actionContext' | 'sourceCard' | 'actionCardId' | 'extraData'> & {
   actionId: 'improvement' | 'occupation'

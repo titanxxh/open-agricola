@@ -10,17 +10,15 @@ import type {
   ActionExecutionResult,
   ComplexCost,
   FarmTilePosition,
-  GameState,
   PlayerState,
   Resource,
 } from '../../contract/types'
 import type { FarmStableBuiltEvent } from '../../contract/events'
 import { readSeasonalGrant } from '../../contract/seasonal-grant'
-import { getNextEmptyTileForPlayer, positionKey } from '../../domain/farm'
+import { positionKey } from '../../domain/farm'
 import { stableWoodCost } from './fencing'
 import { canExecuteWithCostPreview } from '../helpers/cost-preview'
 import { PaymentSolver, describePaymentEffectPreview } from '../payment'
-import type { PaymentCtx } from '../payment'
 import { buildInternalPayChild } from '../helpers/pay-child'
 import { playerBoard } from '../../domain'
 import {
@@ -34,34 +32,17 @@ import { findMatureFutureStableEntry, getAvailableStableSupplyCount } from '../.
 import { getPastureSize } from '../../domain/pasture'
 
 const isSpecialStableEntry = (actionContext?: Record<string, unknown>): boolean =>
-  actionContext?.farmHand === true
+  actionContext?.specialStable === true
 
 const readSpecialStablePayload = (
   actionContext: Record<string, unknown> | undefined,
-  source: { farmHand?: FarmTilePosition } | undefined,
+  source: { specialStable?: FarmTilePosition } | undefined,
 ): FarmTilePosition | undefined => {
   if (!isSpecialStableEntry(actionContext)) return undefined
-  const farmHand = source?.farmHand
-  if (!farmHand) return undefined
-  if (typeof farmHand.row !== 'number' || typeof farmHand.col !== 'number') return undefined
-  return { row: farmHand.row, col: farmHand.col }
-}
-
-const buildSingletonState = (player: PlayerState): GameState =>
-  ({ ...({} as GameState), players: [player] })
-
-export const buildStable = (player: PlayerState): ActionExecutionResult => {
-  const next = getNextEmptyTileForPlayer(player)
-  if (!next) {
-    return { type: 'fail', errorKey: 'log.buildStableFail' }
-  }
-  const stableCtx: PaymentCtx = { actionId: 'stables', costType: 'none' }
-  if (!PaymentSolver.canAfford(buildSingletonState(player), 0, { wood: stableWoodCost }, stableCtx)) {
-    return { type: 'fail', errorKey: 'log.buildStableFail' }
-  }
-  PaymentSolver.payResources(player, { wood: stableWoodCost })
-  const farmOperation = commitFarmOperation(player, { kind: 'stables', positions: [next], standingSpecialStableCount: getStandingSpecialStableCount(player) })
-  return { type: 'ok', farmOperations: [farmOperation] }
+  const specialStable = source?.specialStable
+  if (!specialStable) return undefined
+  if (typeof specialStable.row !== 'number' || typeof specialStable.col !== 'number') return undefined
+  return { row: specialStable.row, col: specialStable.col }
 }
 
 const readCostOverride = (
@@ -218,10 +199,10 @@ const buildStableFarmSelection = (
   })
   if (farm.farmType !== 'stable') return farm
   farm.maxSelections = Math.min(farm.selectableTiles.length, affordableMax)
-  const farmHandPositions = isSpecialStableEntry(actionContext)
+  const specialStablePositions = isSpecialStableEntry(actionContext)
     ? collectSpecialStablePositions(state, player).map((c) => c.position)
     : []
-  return farmHandPositions.length > 0 ? { ...farm, farmHandPositions } : farm
+  return specialStablePositions.length > 0 ? { ...farm, specialStablePositions } : farm
 }
 
 const isStableStructurallyPossible = (context: ActionAvailabilityContext): boolean => {
@@ -236,7 +217,7 @@ const canExecuteStableCostPreview = (
   const farm = buildStableFarmSelection(context)
   if (!farm || farm.farmType !== 'stable') return false
   if (farm.maxSelections > 0) return true
-  return (farm.farmHandPositions?.length ?? 0) > 0
+  return (farm.specialStablePositions?.length ?? 0) > 0
 }
 
 const stablesCostPreview: ActionCostPreview = {
@@ -265,10 +246,10 @@ const finalizeStables = (
   ctx: ActionMutationContext,
   stables: FarmTilePosition[],
   paymentChoice: string | undefined,
-  farmHand: FarmTilePosition | undefined,
+  specialStable: FarmTilePosition | undefined,
 ): ActionExecutionResult => {
   const { player } = ctx
-  const totalUnits = stables.length + (farmHand ? 1 : 0)
+  const totalUnits = stables.length + (specialStable ? 1 : 0)
   if (totalUnits > getAvailableStableSupplyCount(ctx.state, player, readFutureStableId(ctx.actionContext))) {
     return { type: 'fail', errorKey: 'log.buildStableFail' }
   }
@@ -293,12 +274,12 @@ const finalizeStables = (
   }
   const nextPlayer = JSON.parse(JSON.stringify(player)) as PlayerState
   let specialSourceCardId: string | undefined
-  if (farmHand) {
-    const applied = applySpecialStableAt(ctx.state, nextPlayer, farmHand)
+  if (specialStable) {
+    const applied = applySpecialStableAt(ctx.state, nextPlayer, specialStable)
     if (!applied) return { type: 'fail', errorKey: 'log.buildStableFail', recoverable: true }
     specialSourceCardId = applied.sourceCardId
   }
-  const farmOperation = commitFarmOperation(player, { kind: 'stables', positions: stables, standingSpecialStableCount: getStandingSpecialStableCount(player), specialStables: farmHand && specialSourceCardId ? [{ ...farmHand, sourceCardId: specialSourceCardId }] : [], preparedPlayer: nextPlayer, sourceCardId: ctx.sourceCard }, ctx.eventSink)
+  const farmOperation = commitFarmOperation(player, { kind: 'stables', positions: stables, standingSpecialStableCount: getStandingSpecialStableCount(player), specialStables: specialStable && specialSourceCardId ? [{ ...specialStable, sourceCardId: specialSourceCardId }] : [], preparedPlayer: nextPlayer, sourceCardId: ctx.sourceCard }, ctx.eventSink)
   const futureStable = findMatureFutureStableEntry(ctx.state, player, readFutureStableId(ctx.actionContext))
   if (futureStable) futureStable.resources.stable = Math.max(0, (futureStable.resources.stable ?? 0) - totalUnits)
   recordActionCostAttribution(
@@ -317,11 +298,11 @@ const finalizeStables = (
     col: stable.col,
     kind: 'normal',
   }))
-  if (farmHand && specialSourceCardId) {
+  if (specialStable && specialSourceCardId) {
     stableItems.push({
       playerId: player.id,
-      row: farmHand.row,
-      col: farmHand.col,
+      row: specialStable.row,
+      col: specialStable.col,
       kind: 'special',
       sourceCardId: specialSourceCardId,
     })
@@ -408,23 +389,23 @@ export const stablesAction: ActionDefinition = {
 
     if (choice.startsWith('pay:stable:')) {
       const farmPayload = ctx.actionContext?.farmPayload as
-        | { stables?: FarmTilePosition[]; farmHand?: FarmTilePosition }
+        | { stables?: FarmTilePosition[]; specialStable?: FarmTilePosition }
         | undefined
       const stables = farmPayload?.stables
-      const farmHand = readSpecialStablePayload(ctx.actionContext, farmPayload)
-      if (!Array.isArray(stables) || (stables.length === 0 && !farmHand)) {
+      const specialStable = readSpecialStablePayload(ctx.actionContext, farmPayload)
+      if (!Array.isArray(stables) || (stables.length === 0 && !specialStable)) {
         return { type: 'fail', errorKey: 'log.buildStableFail' }
       }
-      return finalizeStables(ctx, stables, choice, farmHand)
+      return finalizeStables(ctx, stables, choice, specialStable)
     }
 
     if (payload && choice === 'confirm') {
       const stables = (payload as { stables?: FarmTilePosition[] }).stables ?? []
-      const farmHand = readSpecialStablePayload(
+      const specialStable = readSpecialStablePayload(
         ctx.actionContext,
-        payload as { farmHand?: FarmTilePosition },
+        payload as { specialStable?: FarmTilePosition },
       )
-      const totalUnits = stables.length + (farmHand ? 1 : 0)
+      const totalUnits = stables.length + (specialStable ? 1 : 0)
       if (totalUnits === 0) {
         return { type: 'fail', errorKey: 'NO_SELECTION', recoverable: true }
       }
@@ -433,8 +414,8 @@ export const stablesAction: ActionDefinition = {
       }
       const placementError = stables.length > 0 ? validateStablePlacement(ctx, stables) : undefined
       if (placementError?.type === 'fail') return { ...placementError, recoverable: true }
-      if (farmHand && !collectSpecialStablePositions(ctx.state, ctx.player).some(({ position }) =>
-        position.row === farmHand.row && position.col === farmHand.col,
+      if (specialStable && !collectSpecialStablePositions(ctx.state, ctx.player).some(({ position }) =>
+        position.row === specialStable.row && position.col === specialStable.col,
       )) {
         return { type: 'fail', errorKey: 'log.buildStableFail', recoverable: true }
       }
@@ -458,14 +439,14 @@ export const stablesAction: ActionDefinition = {
           request: payment.request,
           promptKey: payment.promptKey,
           extraData: {
-            actionContextWrite: { farmPayload: { stables, farmHand } },
+            actionContextWrite: { farmPayload: { stables, specialStable } },
           },
         }
       }
       if (payment.type === 'fail') {
         return { type: 'fail', errorKey: 'log.buildStableFail', recoverable: true }
       }
-      return finalizeStables(ctx, stables, undefined, farmHand)
+      return finalizeStables(ctx, stables, undefined, specialStable)
     }
 
     return { type: 'fail', errorKey: 'log.buildStableFail', recoverable: true }

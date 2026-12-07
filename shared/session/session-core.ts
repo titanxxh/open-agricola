@@ -10,6 +10,7 @@ import { voluntaryDiscardAvailability } from '../actions/effects/discard-goods'
 import { hasLegalPlaceFarmerTargets } from '../actions/effects/place-farmer'
 import { reconcileOrdinaryHousePet } from '../domain/animal-zones'
 import { parsePlayerPreferences } from '../domain/player-preferences'
+import { createSyntheticActionSpace } from '../domain/space'
 import { createMoorSpecialActionSpace } from '../moor/special-action-space'
 import type { AnytimeActivationFlow } from '../contract/anytime-activation'
 import { commitRoomConstruction } from '../domain/room-construction'
@@ -2092,17 +2093,7 @@ export class GameCore {
   }
 
   private createSyntheticSpace(id: string): ActionSpace {
-    return {
-      id,
-      nameKey: 'ui.interactionOptionalAction',
-      descriptionKey: 'ui.interactionOptionalAction',
-      roundAvailable: 1,
-      gainPerRound: {},
-      canBeExecutedByPlayer: () => true,
-      execute: () => ({ type: 'ok' }),
-      resources: { ...emptyResources },
-      takenBy: [],
-    }
+    return createSyntheticActionSpace(id)
   }
 
   private getSpaceById(spaceId: string | null): ActionSpace | null {
@@ -5138,7 +5129,7 @@ export class GameCore {
         farmPayload = { rooms: payload.rooms ?? [] }
         break
       case 'stable':
-        farmPayload = { stables: payload.stables ?? [], farmHand: payload.farmHand }
+        farmPayload = { stables: payload.stables ?? [], specialStable: payload.specialStable }
         break
       case 'plow':
         farmPayload = { tile: payload.tile }

@@ -609,7 +609,7 @@ describe('Through the Seasons Summer rules', () => {
     if (resp.interaction.stateId !== 'wait') throw new Error('expected stable prompt')
     expect(resp.interaction.request.farm.farmType).toBe('stable')
     expect(resp.interaction.request.farm.maxSelections).toBe(2)
-    expect('farmHandPositions' in resp.interaction.request.farm).toBe(false)
+    expect('specialStablePositions' in resp.interaction.request.farm).toBe(false)
     const stables = resp.interaction.request.farm.selectableTiles.slice(0, 2)
     expect(stables).toHaveLength(2)
     resp = session.commitSelectionChoice(0, { stables })

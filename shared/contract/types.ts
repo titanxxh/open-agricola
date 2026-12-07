@@ -1172,7 +1172,7 @@ export type InteractionRequest = (
             farmType: 'stable'
             selectableTiles: FarmTilePosition[]
             maxSelections: number
-            farmHandPositions?: FarmTilePosition[]
+            specialStablePositions?: FarmTilePosition[]
           }
       options?: ActionChoiceOption[]
     }
@@ -1268,7 +1268,7 @@ export type InteractionFarmSelection =
       farmType: 'stable'
       selectableTiles: FarmTilePosition[]
       maxSelections: number
-      farmHandPositions?: FarmTilePosition[]
+      specialStablePositions?: FarmTilePosition[]
     }
   | {
       farmType: 'plow'

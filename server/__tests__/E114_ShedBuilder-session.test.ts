@@ -25,12 +25,12 @@ const optionsOf = (response: SessionResponse) => response.interaction.stateId ==
   : []
 
 const setup = ({
-  played = true, priorStables = 0, actor = 0, farmHand = false,
+  played = true, priorStables = 0, actor = 0, specialStable = false,
 }: {
   played?: boolean
   priorStables?: number
   actor?: number
-  farmHand?: boolean
+  specialStable?: boolean
 } = {}) => {
   const session = new GameSession(7114, undefined, { playerCount: 2 })
   stabilizeRandomHands(session.state.players)
@@ -58,7 +58,7 @@ const setup = ({
   owner.occupationPlayed = played ? [CARD_ID] : []
   const builder = state.players[actor]!
   builder.stableTiles = PRIOR_STABLES.slice(0, priorStables)
-  if (farmHand) {
+  if (specialStable) {
     builder.occupationPlayed.push(FARM_HAND_ID)
     builder.cardStates[FARM_HAND_ID] = {
       flagged: true,
@@ -149,7 +149,7 @@ describe('E114 Shed Builder parity', () => {
   })
 
   it('E114 S7: a built Farm Hand stable counts when locating the next stable ordinal', () => {
-    const session = setup({ priorStables: 1, farmHand: true })
+    const session = setup({ priorStables: 1, specialStable: true })
     const response = buildStables(session, 0, 1)
 
     expect(response.ok, response.error).toBe(true)

@@ -51,7 +51,7 @@ shared/domain/
 - Animal Reorg Prefill (`prefillAnimalZones()`) fixes valid existing occupancy and adds as many reserve animals as fit, without writing placement until confirmation; `actionContext.prefill=false` opts out.
 - Farmyard-only exchanges (`CardExchange.fromFarmyard` / `Trade.fromFarmyard`) pay only with currently placed animals in both the exchange and the ordered feeding path; the feed request publishes the placed balance, and animals gained in the same feeding batch are still unplaced.
 - `animalKeysForState()` adds horses only with Farmers of the Moor. Breeding and score adjustments use `computeBreedableAnimalCount()` and `computeAnimalScoreAdjustment()`.
-- Special stables use the card-effect trio `getSpecialStablePositions`, `applySpecialStable` and `getBuiltSpecialStables`, and core stables code imports no card. They are offered only when `actionContext.farmHand === true` (the Farm Expansion stables leaf), through protocol field `farmHandPositions`. Built ones project to `SerializedPlayerState.specialStables` (stripped on rehydration); an unaccepted position rejects the whole batch recoverably.
+- Special stables use the card-effect trio `getSpecialStablePositions`, `applySpecialStable` and `getBuiltSpecialStables`, and core stables code imports no card. They are offered only when `actionContext.specialStable === true` (the Farm Expansion stables leaf), through protocol field `specialStablePositions`. Built ones project to `SerializedPlayerState.specialStables` (stripped on rehydration); an unaccepted position rejects the whole batch recoverably.
 
 **Scoring.**
 

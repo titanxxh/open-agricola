@@ -68,7 +68,7 @@ const baseInput = (): InteractionBarPresentationInput => ({
     pendingFenceEdgesLength: 0,
     pendingStableTilesLength: 0,
     maxStableSelections: 0,
-    pendingFarmHandSelected: false,
+    pendingSpecialStableSelected: false,
     pendingSowSelectionsLength: 0,
     pendingPositionSelectionsLength: 0,
     maxPositionSelections: 0,
@@ -262,16 +262,16 @@ describe('Interaction Bar Presentation', () => {
     input.pending.choice.promptKey = 'ui.interactionStableSelect'
     input.farm.pendingRoomTilesLength = 0
     input.farm.pendingStableTilesLength = 0
-    input.farm.pendingFarmHandSelected = false
+    input.farm.pendingSpecialStableSelected = false
     model = buildInteractionBarModel(input)
     expect(model.choice?.visibleOptions[0]?.disabled).toBe(true)
 
-    input.farm.pendingFarmHandSelected = true
+    input.farm.pendingSpecialStableSelected = true
     model = buildInteractionBarModel(input)
     expect(model.choice?.visibleOptions[0]?.disabled).toBe(false)
 
     input.pending.choice.promptKey = 'ui.interactionSowSelect'
-    input.farm.pendingFarmHandSelected = false
+    input.farm.pendingSpecialStableSelected = false
     input.farm.pendingSowSelectionsLength = 0
     model = buildInteractionBarModel(input)
     expect(model.choice?.visibleOptions[0]?.disabled).toBe(true)
@@ -291,12 +291,12 @@ describe('Interaction Bar Presentation', () => {
     const input = baseInput()
     input.pending.choice = {
       promptKey: 'ui.interactionStableSelect',
-      promptParams: { hintKey: 'ui.interactionFarmHandHint' },
+      promptParams: { hintKey: 'ui.interactionSpecialStableHint' },
       options: [{ value: 'confirm', labelKey: 'ui.interactionConfirmButton' }],
       playerIndex: 0,
       spaceId: 'space',
     }
-    input.farm.pendingFarmHandSelected = true
+    input.farm.pendingSpecialStableSelected = true
     input.farm.pendingStableTilesLength = 0
     input.farm.maxStableSelections = 2
     input.farm.selecting.stables = true
@@ -304,10 +304,10 @@ describe('Interaction Bar Presentation', () => {
 
     let model = buildInteractionBarModel(input)
     expect(model.choice?.title.key).toBe('ui.interactionStableSelect')
-    expect(model.choice?.hint?.key).toBe('ui.interactionFarmHandHint')
+    expect(model.choice?.hint?.key).toBe('ui.interactionSpecialStableHint')
     expect(model.choice?.subtitles).toEqual([
       { key: 'ui.interactionStableSelectSubtitle', params: { selected: 1, max: '2+' } },
-      { key: 'ui.interactionFarmHandHint', className: 'interaction-farmhand-hint' },
+      { key: 'ui.interactionSpecialStableHint', className: 'interaction-farmhand-hint' },
     ])
     expect(model.choice?.errors).toEqual([{ text: 'bad stable' }])
     expect(model.choice?.showOptions).toBe(true)

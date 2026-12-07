@@ -59,7 +59,7 @@ describe('after-stables built count — B85 counts as a built stable (#185)', ()
       houseAnimals: { '1-0': 'sheep' },
     } as Partial<PlayerState>)
     enterStableSelect(session)
-    const commit = session.commitSelectionChoice(0, { farmHand: FARM_HAND_TILE })
+    const commit = session.commitSelectionChoice(0, { specialStable: FARM_HAND_TILE })
     expect(commit.ok).toBe(true)
 
     const playerId = commit.state.players[0]!.id
@@ -77,7 +77,7 @@ describe('after-stables built count — B85 counts as a built stable (#185)', ()
     const cattleBefore = session.getState().state.players[0]!.resources.cattle ?? 0
     const commit = session.commitSelectionChoice(0, {
       stables: [NORMAL_STABLE_TILE],
-      farmHand: FARM_HAND_TILE,
+      specialStable: FARM_HAND_TILE,
     })
     expect(commit.ok).toBe(true)
 
@@ -91,7 +91,7 @@ describe('after-stables built count — B85 counts as a built stable (#185)', ()
     } as Partial<PlayerState>)
     enterStableSelect(session)
     const cattleBefore = session.getState().state.players[0]!.resources.cattle ?? 0
-    const commit = session.commitSelectionChoice(0, { farmHand: FARM_HAND_TILE })
+    const commit = session.commitSelectionChoice(0, { specialStable: FARM_HAND_TILE })
     expect(commit.ok).toBe(true)
 
     const after = commit.state.players[0]!
@@ -110,7 +110,7 @@ describe('after-stables built count — B85 counts as a built stable (#185)', ()
 
     const commit = session.commitSelectionChoice(0, {
       stables: [NORMAL_STABLE_TILE],
-      farmHand: FARM_HAND_TILE,
+      specialStable: FARM_HAND_TILE,
     })
     expect(commit.ok).toBe(true)
 
@@ -125,7 +125,7 @@ describe('after-stables built count — B85 counts as a built stable (#185)', ()
     } as Partial<PlayerState>)
     enterStableSelect(session)
     const capacityBefore = session.withCtx(() => getTotalAnimalCapacity(session.getState().state.players[0]!, session.getState().state))
-    const commit = session.commitSelectionChoice(0, { farmHand: FARM_HAND_TILE })
+    const commit = session.commitSelectionChoice(0, { specialStable: FARM_HAND_TILE })
     expect(commit.ok).toBe(true)
 
     const after = commit.state.players[0]!

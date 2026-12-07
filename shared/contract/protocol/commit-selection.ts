@@ -14,7 +14,7 @@ export type CommitSelectionPayload = {
   fenceSources?: Record<string, string>
   rooms?: FarmTilePosition[]
   stables?: FarmTilePosition[]
-  farmHand?: FarmTilePosition
+  specialStable?: FarmTilePosition
   tile?: FarmTilePosition
   crops?: (FarmTilePosition & { crop: FieldCrop })[]
 }
@@ -38,7 +38,7 @@ const fieldValidators: Record<keyof CommitSelectionPayload, (value: unknown) => 
   fenceSources: isFenceSources,
   rooms: isPositions,
   stables: isPositions,
-  farmHand: isPosition,
+  specialStable: isPosition,
   tile: isPosition,
   crops: value => Array.isArray(value) && value.every(isCrop),
 }

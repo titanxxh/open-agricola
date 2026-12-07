@@ -212,7 +212,7 @@ describe('useFarmSelectionDraftPresentation', () => {
       fenceSources: {},
       roomTiles: [],
       stableTiles: [],
-      farmHand: null,
+      specialStable: null,
       plowTile: null,
       sowSelections: {},
     })
