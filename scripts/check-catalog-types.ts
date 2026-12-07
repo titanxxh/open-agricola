@@ -1,5 +1,3 @@
-import '../server/game/authoritative-session'
-import '../shared/cards/register-all'
 import { minorImprovementCards, occupationCards } from '../shared/cards/catalog'
 
 const cardType = (c: { kind: string; playerActionCardType?: string }) =>

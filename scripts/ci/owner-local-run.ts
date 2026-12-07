@@ -231,6 +231,7 @@ export async function runIsolated(inputs: Inputs, runner: Runner, now = Date.now
   }
   process.once('SIGINT', interrupted); process.once('SIGTERM', interrupted)
   let teardown: { stop: string; cleanup: string } | undefined
+  const diagnosticFailures: Array<{ task: FullTaskId; message: string }> = []
   try {
     runner.isolation(['start', policyRoot, output, String(inputs.ownerUid), inputs.publicAssets, ...tasks], join(output, 'isolation-start.log'))
     const images = [...new Set([isolationSmokeImage(), ...TASK_FIXTURE_IMAGES.map(({ image }) => image), ...composeImages(readIfPresent(join(source, 'docker-compose.local.yml')))])]
@@ -271,7 +272,9 @@ export async function runIsolated(inputs: Inputs, runner: Runner, now = Date.now
     try {
       for (const task of tasks) {
         try { runner.verifySources(source, execution(task).work, sha) } catch (error) { failed.push(`${task} source: ${error instanceof Error ? error.message : String(error)}`) }
-        try { mkdirSync(join(output, 'diagnostics', task), { recursive: true, mode: 0o700 }); runner.collectDiagnostics(execution(task).work, join(output, 'diagnostics', task)) } catch {}
+        try { mkdirSync(join(output, 'diagnostics', task), { recursive: true, mode: 0o700 }); runner.collectDiagnostics(execution(task).work, join(output, 'diagnostics', task)) } catch (error) {
+          diagnosticFailures.push({ task, message: error instanceof Error ? error.message : String(error) })
+        }
       }
     } finally {
       runner.isolation(['cleanup', output, String(inputs.ownerUid)], cleanup)
@@ -290,7 +293,7 @@ export async function runIsolated(inputs: Inputs, runner: Runner, now = Date.now
       publicAssets: { version: git(['rev-parse', 'HEAD'], inputs.publicAssets), validationDirectory: CANDIDATE_PUBLIC_ASSETS },
       servicePorts: inputs.servicePorts, isolationStartSha256: fileSha256(join(output, 'isolation-start.log')) },
     prerequisites: { node: inputs.node, packageManager: 'corepack', preparation },
-    tasks: ordered, attempts, sourceIntegrity: { verifiedAfterTeardown: [...FULL_TASK_IDS] },
+    tasks: ordered, attempts, diagnostics: { failures: diagnosticFailures }, sourceIntegrity: { verifiedAfterTeardown: [...FULL_TASK_IDS] },
     teardown: { stopSha256: teardown!.stop, cleanupSha256: teardown!.cleanup },
     startedAt: iso(startedAt), completedAt: iso(completedAt) }
   const evidenceText = JSON.stringify(evidence, null, 1) + '\n'

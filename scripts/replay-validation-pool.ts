@@ -33,7 +33,6 @@ export async function validateReplays(
   headers: readonly ReplayHeaderRow[],
   loadSteps: (header: ReplayHeaderRow) => Promise<ReplayStepRow[]>,
   concurrency = 1,
-  workerEntry = WORKER_ENTRY,
 ): Promise<ReplayValidationCounts> {
   if (!Number.isSafeInteger(concurrency) || concurrency < 1 || concurrency > MAX_STORAGE_VALIDATION_CONCURRENCY) {
     throw new Error('Invalid storage validation concurrency')
@@ -45,7 +44,7 @@ export async function validateReplays(
     return total
   }
   const queue = [...headers].sort((a, b) => b.latest_step_no - a.latest_step_no || a.room_id.localeCompare(b.room_id))
-  const workers = Array.from({ length: Math.min(concurrency, queue.length) }, () => new Worker(workerEntry))
+  const workers = Array.from({ length: Math.min(concurrency, queue.length) }, () => new Worker(WORKER_ENTRY))
   try {
     const lanes = await Promise.allSettled(workers.map(workerLane).map(async lane => {
       try {

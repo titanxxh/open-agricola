@@ -19,6 +19,17 @@ describe('check-bundle-size', () => {
     fs.rmSync(tmp, { recursive: true, force: true })
   })
 
+  it('reports no main chunk when the build has no index- entry chunk', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bundle-test-'))
+    const assetsDir = path.join(tmp, 'assets')
+    fs.mkdirSync(assetsDir)
+    fs.writeFileSync(path.join(assetsDir, 'chunk-xyz.js'), 'b'.repeat(500))
+
+    expect(findMainChunk(assetsDir)).toBeNull()
+
+    fs.rmSync(tmp, { recursive: true, force: true })
+  })
+
   it('formats bytes to human-readable', () => {
     expect(formatBytes(500)).toBe('500 B')
     expect(formatBytes(1500)).toBe('1.5 KB')

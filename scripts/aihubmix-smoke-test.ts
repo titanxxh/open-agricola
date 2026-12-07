@@ -117,24 +117,30 @@ async function smokeChat(model: string): Promise<void> {
   const decoder = new TextDecoder()
   let buffer = ''
   let collected = ''
+  const consume = (line: string) => {
+    const t = line.trim()
+    if (!t.startsWith('data: ')) return
+    const payload = t.slice(6)
+    if (payload === '[DONE]') return
+    let data: { choices?: Array<{ delta?: { content?: string } }> }
+    try {
+      data = JSON.parse(payload) as typeof data
+    } catch (error) {
+      throw new Error(`Chat ${model} sent a malformed stream chunk: ${payload.slice(0, 200)}`, { cause: error })
+    }
+    const c = data.choices?.[0]?.delta?.content
+    if (c) collected += c
+  }
   while (true) {
     const { done, value } = await reader.read()
     if (done) break
     buffer += decoder.decode(value, { stream: true })
     const lines = buffer.split('\n')
     buffer = lines.pop() ?? ''
-    for (const line of lines) {
-      const t = line.trim()
-      if (!t.startsWith('data: ')) continue
-      const payload = t.slice(6)
-      if (payload === '[DONE]') continue
-      try {
-        const data = JSON.parse(payload) as { choices?: Array<{ delta?: { content?: string } }> }
-        const c = data.choices?.[0]?.delta?.content
-        if (c) collected += c
-      } catch {}
-    }
+    lines.forEach(consume)
   }
+  buffer += decoder.decode()
+  consume(buffer)
   if (!collected.trim()) {
     throw new Error(`Chat ${model} returned empty response`)
   }
