@@ -105,6 +105,42 @@ describe('check-card-impl-boundaries', () => {
     }
   })
 
+  it('rejects readTurnScopeToken and isUsedThisTurn inside anytime listeners, including through helpers', () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'anytime-turn-token-'))
+    const cardId = 'CWM055_WoodWorker'
+    try {
+      const file = writeFixture(root, `shared/cards/classic/CWM/${cardId}.ts`, `
+        export const ${cardId} = defineMinorCard({ meta: { id: '${cardId}' }, impl: { listeners: [
+          { id: 'bad', cardIds: ['${cardId}'], actions: ['anytime'], phases: ['anytime'], handler: ({ player }) => { if (readTurnScopeToken(player) === undefined) return } },
+          { id: 'ok-after', cardIds: ['${cardId}'], actions: ['collect'], phases: ['after'], handler: ({ player }) => { if (readTurnScopeToken(player) === undefined) return } },
+        ] } })
+      `)
+      const result = checkCardImplBoundaries([file])
+      expect(result.violations).toEqual([expect.objectContaining({
+        cardId, kind: 'anytime-turn-token', line: 3,
+        message: expect.stringContaining('readTurnScopeToken'),
+      })])
+      expect(cardImplBoundaryExitCode(result)).toBe(1)
+
+      writeFileSync(file, `
+        const inTurn = (player) => isUsedThisTurn(player, '${cardId}')
+        export const ${cardId} = defineMinorCard({ meta: { id: '${cardId}' }, impl: { listeners: [
+          { id: 'bad-helper', cardIds: ['${cardId}'], actions: ['anytime'], phases: ['anytime' as ActionHookPhase], handler: ({ player }) => { if (inTurn(player)) return } },
+        ] } })
+      `)
+      expect(checkCardImplBoundaries([file]).violations).toEqual([expect.objectContaining({ kind: 'anytime-turn-token', line: 2 })])
+
+      writeFileSync(file, `
+        export const ${cardId} = defineMinorCard({ meta: { id: '${cardId}' }, impl: { listeners: [
+          { id: 'ok-gap', cardIds: ['${cardId}'], actions: ['anytime'], phases: ['anytime'], handler: ({ player }) => { if (isUsedThisTurnOrGap(player, '${cardId}')) return } },
+        ] } })
+      `)
+      expect(checkCardImplBoundaries([file]).violations).toEqual([])
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
   it.each(['loadImpl', 'addListener', 'registerListener', 'session'] as const)('%s rejects every authoritative board ID in actions', entry => {
     const ids = collectBoardActionSpaceIds()
     expect(ids).toEqual(expect.arrayContaining(['fishing', 'lessons-56-variable', 'moor-infirmary', 'season-spring-animal-and-fruit']))

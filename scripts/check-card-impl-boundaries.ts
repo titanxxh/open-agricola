@@ -12,6 +12,7 @@ import { collectListenerMutationFindings, parseListenerFunction } from './listen
 import { isCardListenerAction } from '../shared/cards/listener-contract'
 import { getRegisteredPlayerActionSpaceIds } from '../shared/cards/player-action-space'
 import { auditCardListeners, auditListenerContractError, collectBoardActionSpaceIds, renderCardListenerAudit } from './card-listener-audit'
+import { anytimeTurnTokenMessage, findAnytimeTurnTokenCalls } from '../shared/custom-code/card-source-admission'
 import { sourceFingerprint } from './verify'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -23,7 +24,7 @@ export type CardImplBoundaryViolation = {
   line?: number
   cardId: string
   referencedCardId?: string
-  kind?: 'cross-card-reference' | 'trailing-live-played-count' | 'direct-field-storage' | 'manual-farmyard-usage' | 'feeding-food-gate' | 'listener-state-mutation' | 'farm-layout-write' | 'listener-subscription-contract'
+  kind?: 'cross-card-reference' | 'trailing-live-played-count' | 'direct-field-storage' | 'manual-farmyard-usage' | 'feeding-food-gate' | 'anytime-turn-token' | 'listener-state-mutation' | 'farm-layout-write' | 'listener-subscription-contract'
   message?: string
   listenerId?: string
   phases?: unknown
@@ -499,6 +500,15 @@ export function checkCardImplBoundaries(
     const cardId = cardIdFromFile(file)
     violations.push(...manualFarmyardUsageFindings(sourceFile, cardId))
     violations.push(...feedingFoodGateFindings(sourceFile, cardId))
+    for (const finding of findAnytimeTurnTokenCalls(sourceFile)) {
+      violations.push({
+        file: sourceFile.fileName,
+        line: finding.line,
+        cardId,
+        kind: 'anytime-turn-token',
+        message: anytimeTurnTokenMessage(finding.callee),
+      })
+    }
     const aliases = collectConstCardAliases(sourceFile, cardId)
     const reaches = collectReachCardIds(sourceFile, aliases)
 
