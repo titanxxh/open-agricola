@@ -4,17 +4,17 @@ import { installOfficialCardRegistry } from '../../../../shared/cards/__tests__/
 installOfficialCardRegistry()
 
 
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import type { GameState, InteractionAnimalReorgZone, PlayerState, Resource } from '../../../../shared/contract/types'
 import { FarmBoard, type FarmBoardProps } from '../FarmBoard'
 import {
-  __resetCardsManifestCache,
   loadCardsManifest,
   type CardsManifestPayload,
 } from '../../../services/card-meta'
+import { cardsManifestFixture } from '../../../__tests__/cards-manifest-fixture'
 import { CardRegistry } from '../../../../shared/cards/registry'
 import { ALL_CARD_IMPLS } from '../../../../shared/cards/register-all'
 import { withActiveRegistry } from '../../../../shared/cards/active-registry'
@@ -53,17 +53,7 @@ beforeAll(async () => {
     M084_BogPony: manifestEntry('M084_BogPony', 'Bog Pony', 'minor'),
     D159_ReedSeller: manifestEntry('D159_ReedSeller', 'Reed Seller', 'occupation'),
   }
-  __resetCardsManifestCache()
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-    ok: true,
-    json: async () => manifest,
-  }))
-  await loadCardsManifest()
-})
-
-afterAll(() => {
-  __resetCardsManifestCache()
-  vi.unstubAllGlobals()
+  await loadCardsManifest(cardsManifestFixture(manifest))
 })
 
 afterEach(() => cleanup())

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   createDebouncedSaver,
   loadResumable,
@@ -42,6 +42,19 @@ describe('MemoryGameStore & loadResumable', () => {
     }
     expect(await loadResumable(broken)).toBeNull()
     expect(cleared).toBe(true)
+  })
+
+  it('reports a saved game it cannot discard and starts fresh', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const failure = new Error('storage unavailable')
+    const broken: LocalGameStore = {
+      save: () => Promise.resolve(),
+      load: () => Promise.reject(new Error('corrupt')),
+      clear: () => Promise.reject(failure),
+    }
+    expect(await loadResumable(broken)).toBeNull()
+    expect(warn).toHaveBeenCalledWith('[local-sandbox] could not discard an unusable saved game', failure)
+    warn.mockRestore()
   })
 })
 

@@ -1,15 +1,13 @@
-import { afterEach, expect, it, vi } from 'vitest'
-import { __resetCardsManifestCache, loadCardsManifest } from '../../services/card-meta'
+import { expect, it } from 'vitest'
+import { loadCardsManifest } from '../../services/card-meta'
+import { cardsManifestFixture } from '../../__tests__/cards-manifest-fixture'
 import { playerCanBuildPalisades } from '../player-palisades'
 
-afterEach(() => { __resetCardsManifestCache(); vi.unstubAllGlobals() })
-
 it('uses the player card capability from the public manifest', async () => {
-  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
+  await loadCardsManifest(cardsManifestFixture({
     B030_WoodPalisades: { meta: { id: 'B030_WoodPalisades', name: 'Wood Palisades', deck: 'B', number: 30,
       desc: [], cost: {}, enablesPalisades: true }, module: 'shared/cards/B/B030_WoodPalisades', reaches: [] },
-  }))))
-  await loadCardsManifest()
+  }))
   const builder = { id: 'p1', minorPlayed: ['B030_WoodPalisades'], occupationPlayed: [], improvements: [] }
   const otherPlayer = { id: 'p2', minorPlayed: [], occupationPlayed: [], improvements: [] }
   expect(playerCanBuildPalisades(builder)).toBe(true)

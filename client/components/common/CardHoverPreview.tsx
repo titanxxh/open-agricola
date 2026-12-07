@@ -37,6 +37,22 @@ const computePos = (anchor: DOMRect, devMode: boolean, width: number, height: nu
   return { left, top }
 }
 
+const copyBySelection = (text: string): boolean => {
+  const area = document.createElement('textarea')
+  area.value = text
+  area.style.position = 'fixed'
+  area.style.left = '-9999px'
+  document.body.appendChild(area)
+  area.select()
+  try {
+    return document.execCommand('copy')
+  } catch {
+    return false
+  } finally {
+    document.body.removeChild(area)
+  }
+}
+
 type Props = {
   locale: Locale
   cardId: string
@@ -66,26 +82,13 @@ export const CardHoverPreview = ({
     () => computePos(anchor, devMode, width, height),
     [anchor, devMode, width, height],
   )
-  const [copied, setCopied] = useState(false)
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
 
   const handleCopy = useCallback(async (e: React.MouseEvent) => {
     e.stopPropagation()
-    try {
-      await navigator.clipboard.writeText(cardId)
-    } catch {
-      const ta = document.createElement('textarea')
-      ta.value = cardId
-      ta.style.position = 'fixed'
-      ta.style.left = '-9999px'
-      document.body.appendChild(ta)
-      ta.select()
-      try {
-        document.execCommand('copy')
-      } catch {}
-      document.body.removeChild(ta)
-    }
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1500)
+    const copied = await navigator.clipboard.writeText(cardId).then(() => true, () => copyBySelection(cardId))
+    setCopyState(copied ? 'copied' : 'failed')
+    if (copied) setTimeout(() => setCopyState('idle'), 1500)
   }, [cardId])
 
   if (typeof document === 'undefined') return null
@@ -111,8 +114,11 @@ export const CardHoverPreview = ({
             className="card-hover-preview-copy"
             onClick={handleCopy}
           >
-            {copied ? t(locale, 'ui.cardCopied') : t(locale, 'ui.cardCopy')}
+            {copyState === 'copied' ? t(locale, 'ui.cardCopied') : t(locale, 'ui.cardCopy')}
           </button>
+          {copyState === 'failed' && (
+            <span className="card-hover-preview-copy-error" role="alert">{t(locale, 'ui.cardCopyFailed')}</span>
+          )}
         </div>
       )}
     </div>,

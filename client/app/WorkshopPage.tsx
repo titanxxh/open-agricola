@@ -159,7 +159,7 @@ type WorkshopPrActionInput = {
   githubPrUrl?: string | null
   githubPrStatus?: WorkshopCard['github_pr_status']
   handoffReady?: boolean
-  localesComplete?: boolean
+  localesComplete: boolean
 }
 
 export function getWorkshopPrActionState(input: WorkshopPrActionInput, locale = 'zh'): {
@@ -199,7 +199,7 @@ export function getWorkshopPrActionState(input: WorkshopPrActionInput, locale = 
       secondary: translateMessage(locale, "ui.copy.client_app_WorkshopPage_tsx.validation_sandbox_approval_and_the_current_draft_d47d3c"),
     }
   }
-  if (input.localesComplete === false) {
+  if (!input.localesComplete) {
     return {
       visible: true,
       disabled: true,
@@ -1321,6 +1321,7 @@ export function WorkshopPage() {
   const sandboxCapableView = view === 'sandbox' || view === 'editor'
   useEffect(() => { if (sandboxCapableView) prefetchLocalSandboxEngine() }, [sandboxCapableView])
   const [browseCards, setBrowseCards] = useState<WorkshopCard[]>([])
+  const [communityCards, setCommunityCards] = useState<WorkshopCard[]>([])
   const [featuredCards, setFeaturedCards] = useState<WorkshopCard[]>([])
   const [myCards, setMyCards] = useState<WorkshopCard[]>([])
   const [sandboxCards, setSandboxCards] = useState<WorkshopCard[]>([])
@@ -1389,6 +1390,22 @@ export function WorkshopPage() {
       setBrowseLoading(false)
     }
   }, [fetchCardList])
+
+  const loadCommunityCards = useCallback(async () => {
+    if (!communityDeckEnabled) return
+    const cards: WorkshopCard[] = []
+    try {
+      for (let page = 1; ; page++) {
+        const data = await fetchCardList(new URLSearchParams({ status: 'merged', sort: 'recent', page: String(page) }))
+        if (!data.ok) throw new Error('Community cards unavailable')
+        cards.push(...data.cards)
+        if (!data.hasMore) break
+      }
+      setCommunityCards(cards)
+    } catch {
+      setLoadFailed(true)
+    }
+  }, [communityDeckEnabled, fetchCardList])
 
   const loadFeaturedCards = useCallback(async () => {
     setFeaturedLoading(true)
@@ -1469,6 +1486,10 @@ export function WorkshopPage() {
   }, [loadFeaturedCards])
 
   useEffect(() => {
+    void loadCommunityCards()
+  }, [loadCommunityCards])
+
+  useEffect(() => {
     void loadMyCards()
   }, [loadMyCards])
 
@@ -1484,34 +1505,22 @@ export function WorkshopPage() {
       setBrowsePage(1)
     }
     void loadFeaturedCards()
+    void loadCommunityCards()
     void loadMyCards()
     void loadSandboxData()
-  }, [browsePage, loadBrowseCards, loadFeaturedCards, loadMyCards, loadSandboxData, search, sort])
+  }, [browsePage, loadBrowseCards, loadCommunityCards, loadFeaturedCards, loadMyCards, loadSandboxData, search, sort])
 
   const updateCardCollections = useCallback((cardId: string, updater: (card: WorkshopCard) => WorkshopCard) => {
     const patchList = (cards: WorkshopCard[]) =>
       cards.map(card => card.id === cardId ? updater(card) : card)
     setBrowseCards(prev => patchList(prev))
+    setCommunityCards(prev => patchList(prev))
     setFeaturedCards(prev => patchList(prev))
     setMyCards(prev => patchList(prev))
     setSandboxCards(prev => patchList(prev))
     setSelectedCard(prev => prev && prev.id === cardId ? updater(prev) : prev)
   }, [])
 
-  const communityCards: WorkshopCard[] = (() => {
-    if (!communityDeckEnabled) return []
-    const seen = new Set<string>()
-    const out: WorkshopCard[] = []
-    for (const list of [browseCards, featuredCards, myCards]) {
-      for (const c of list) {
-        if (c.github_pr_status === 'merged' && !seen.has(c.id)) {
-          seen.add(c.id)
-          out.push(c)
-        }
-      }
-    }
-    return out
-  })()
 
   const handleAddSandbox = async (cardDbId: string) => {
     if (!user) return

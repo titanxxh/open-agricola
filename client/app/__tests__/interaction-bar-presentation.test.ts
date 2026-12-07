@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import {
   buildInteractionBarModel,
@@ -6,7 +6,8 @@ import {
   type InteractionBarPresentationInput,
 } from '../interaction-bar-presentation'
 import type { ActionChoiceOption } from '../../../shared/contract/types'
-import { __resetCardsManifestCache, loadCardsManifest } from '../../services/card-meta'
+import { loadCardsManifest } from '../../services/card-meta'
+import { cardsManifestFixture } from '../../__tests__/cards-manifest-fixture'
 
 const noop = () => {}
 
@@ -27,23 +28,13 @@ it('localizes unnamed and default-named players in switch prompts', () => {
 })
 
 beforeAll(async () => {
-  __resetCardsManifestCache()
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-    ok: true,
-    json: async () => ({
-      B126_Carpenter: {
-        meta: { id: 'B126_Carpenter', name: 'Carpenter', deck: 'B', number: 126, type: 'occupation' },
-        module: '',
-        reaches: [],
-      },
-    }),
+  await loadCardsManifest(cardsManifestFixture({
+    B126_Carpenter: {
+      meta: { id: 'B126_Carpenter', name: 'Carpenter', deck: 'B', number: 126, type: 'occupation' },
+      module: '',
+      reaches: [],
+    },
   }))
-  await loadCardsManifest()
-})
-
-afterAll(() => {
-  __resetCardsManifestCache()
-  vi.unstubAllGlobals()
 })
 
 const baseInput = (): InteractionBarPresentationInput => ({

@@ -89,18 +89,13 @@ export const openLocalGameStore = (ownerKey = 'anon'): LocalGameStore => {
 }
 
 export const loadResumable = async (store: LocalGameStore): Promise<PersistedLocalGame | null> => {
-  try {
-    const persisted = await store.load()
-    if (!persisted) return null
-    if (persisted.schemaVersion !== LOCAL_SANDBOX_SCHEMA_VERSION) {
-      await store.clear()
-      return null
-    }
-    return persisted
-  } catch {
-    try { await store.clear() } catch {}
-    return null
-  }
+  const persisted = await store.load().catch(() => undefined)
+  if (persisted === null) return null
+  if (persisted?.schemaVersion === LOCAL_SANDBOX_SCHEMA_VERSION) return persisted
+  await store.clear().catch((error: unknown) => {
+    console.warn('[local-sandbox] could not discard an unusable saved game', error)
+  })
+  return null
 }
 
 export type DebouncedSaver = {

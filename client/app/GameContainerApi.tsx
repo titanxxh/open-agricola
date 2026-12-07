@@ -458,12 +458,8 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
     const mq = window.matchMedia('(max-width: 900px)')
     const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches)
-    if (typeof mq.addEventListener === 'function') {
-      mq.addEventListener('change', handler)
-      return () => mq.removeEventListener('change', handler)
-    }
-    mq.addListener(handler)
-    return () => mq.removeListener(handler)
+    mq.addEventListener('change', handler)
+    return () => mq.removeEventListener('change', handler)
   }, [])
   const [devCardId, setDevCardId] = useState('')
   const [resetSeedInput, setResetSeedInput] = useState('')

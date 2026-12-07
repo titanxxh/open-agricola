@@ -1,4 +1,5 @@
 /// <reference lib="webworker" />
+import { APP_SHELL_WARM_MESSAGE } from './app-shell-protocol'
 
 const CACHE_NAME = 'open-agricola-app-shell-v1'
 
@@ -9,7 +10,6 @@ export type AppShellConfig = Readonly<{
   warm: readonly string[]
 }>
 
-export const APP_SHELL_WARM_MESSAGE = 'open-agricola:app-shell-warm-v1'
 const WARM_CONCURRENCY = 3
 
 function hex(bytes: ArrayBuffer): string {

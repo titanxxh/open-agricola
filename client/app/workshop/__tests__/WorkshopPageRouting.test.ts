@@ -84,6 +84,7 @@ describe('WorkshopPage PR action state', () => {
       reviewStatus: 'unsubmitted',
       githubPrUrl: null,
       githubPrStatus: null,
+      localesComplete: true,
     })
 
     expect(state.visible).toBe(true)
@@ -165,18 +166,6 @@ describe('WorkshopPage PR action state', () => {
     expect(state.disabled).toBe(false)
     expect(state.buttonLabel).toBe('重新提交审核')
     expect(state.secondary).toBe('上次 PR #7 已关闭 · 将创建新的审核 PR')
-  })
-
-  it('treats omitted localesComplete as legacy (allowed) for back-compat', () => {
-    const state = getWorkshopPrActionState({
-      enabled: true,
-      isAuthor: true,
-      reviewStatus: 'unsubmitted',
-      githubPrUrl: null,
-      githubPrStatus: null,
-    })
-
-    expect(state.disabled).toBe(false)
   })
 })
 

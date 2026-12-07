@@ -8,14 +8,14 @@ import { loadCardTextPack, loadLanguageManifest, loadLanguagePack } from './serv
 import { startApplication } from './app/application-bootstrap'
 import { platformPageFromSearch } from './app/platform-page'
 import { afterFirstRender, prefetchCardScreen, showsCards } from './app/startup-prefetch'
+import { readStoredLocale } from './utils/locale-storage'
 
 const container = document.getElementById('root')
 if (!container) throw new Error('Application root is missing')
 
 async function initialLocale() {
   const manifest = await loadLanguageManifest()
-  let saved: string | null = null
-  try { saved = localStorage.getItem('open-agricola-locale-v2') } catch {}
+  const saved = readStoredLocale()
   return manifest.languages.find(language => language.id === saved)?.id ?? manifest.defaultLocale
 }
 

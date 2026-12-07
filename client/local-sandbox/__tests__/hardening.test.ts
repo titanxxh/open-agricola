@@ -5,6 +5,15 @@ import { readLocalSandboxConfig, stashLocalSandboxConfig } from '../workshop-lau
 import type { LocalGameConfig } from '../protocol.ts'
 
 describe('stripWorkerCapabilities', () => {
+  it('reports a global it cannot redefine instead of leaving it silently', () => {
+    const scope: Record<string, unknown> = {}
+    Object.defineProperty(scope, 'fetch', { value: () => {}, writable: true, configurable: false, enumerable: true })
+    Object.defineProperty(scope, 'WebSocket', { get: () => function () {}, set: () => {}, configurable: false })
+
+    expect(stripWorkerCapabilities(scope)).toEqual(['WebSocket'])
+    expect(scope.fetch).toBeUndefined()
+  })
+
   it('removes plain and read-only inherited globals, reporting none left', () => {
     const proto: Record<string, unknown> = {}
     for (const key of ['indexedDB', 'caches', 'navigator']) {

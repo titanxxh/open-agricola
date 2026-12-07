@@ -8,11 +8,11 @@ import { loadFullLanguage, loadLanguageManifest } from '../services/language-pac
 import { StaticEncyclopedia } from './StaticEncyclopedia'
 import '../index.css'
 import '../App.css'
+import { readStoredLocale } from '../utils/locale-storage'
 
 async function loadInitialLanguage() {
   const manifest = await loadLanguageManifest()
-  let saved: string | null = null
-  try { saved = localStorage.getItem('open-agricola-locale-v2') } catch {}
+  const saved = readStoredLocale()
   const locale = manifest.languages.find(language => language.id === saved)?.id ?? manifest.defaultLocale
   await loadFullLanguage(locale)
 }

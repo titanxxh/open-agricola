@@ -4204,6 +4204,7 @@
 }
 .card-hover-preview-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
@@ -4236,6 +4237,11 @@
 }
 .card-hover-preview-copy:hover {
   background: #3a6830;
+}
+.card-hover-preview-copy-error {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: #ffb4a8;
 }
 /* Hand row — wrap strictly after 7 cards. Items keep their 1/7 basis with
  * no flex-grow, so a lone 8th card on the next row stays the same width as

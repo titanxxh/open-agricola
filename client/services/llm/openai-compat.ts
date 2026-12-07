@@ -50,11 +50,14 @@ export async function* openaiCompatStreamChat(
       const trimmed = line.trim()
       if (!trimmed || trimmed === 'data: [DONE]') continue
       if (!trimmed.startsWith('data: ')) continue
+      let data
       try {
-        const data = JSON.parse(trimmed.slice(6))
-        const delta = data.choices?.[0]?.delta?.content
-        if (delta) yield delta
-      } catch {}
+        data = JSON.parse(trimmed.slice(6))
+      } catch (error) {
+        throw new Error(`Malformed stream chunk: ${trimmed.slice(6, 120)}`, { cause: error })
+      }
+      const delta = data.choices?.[0]?.delta?.content
+      if (delta) yield delta
     }
   }
 }
