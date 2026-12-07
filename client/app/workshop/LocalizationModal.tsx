@@ -98,7 +98,7 @@ export function LocalizationModal({
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [autoPlan])
 
   const handleLangChange = (lang: string) => {
     setTargetLang(lang)

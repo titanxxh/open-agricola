@@ -1,5 +1,5 @@
 import { t as translateMessage } from '../../shared/i18n'
-import { useCallback, useEffect, useId, useState, type MouseEvent } from 'react'
+import { useEffect, useId, useState, type MouseEvent } from 'react'
 import { lobbyNeedsTurnTab, useTurnTabTitle } from './use-turn-tab-title'
 import { useAuth } from '../contexts/AuthContext'
 import { useLocale } from '../contexts/LocaleContext'
@@ -26,13 +26,29 @@ import { CardEditionSetup } from './CardEditionSetup'
 import { classicDeckPoolNotice, toggleClassicDeck, useClassicDeckPool } from './classic-card-setup'
 
 
+type ApiFetch = (path: string, init?: RequestInit) => Promise<Response>
+type EndedGame = { id: string; outcome: 'completed' | 'terminated'; ended_at: number }
+
+async function requestLobbyList<T>(apiFetch: ApiFetch, path: string, field: 'rooms' | 'games'): Promise<T | null> {
+  try {
+    const data = await (await apiFetch(path)).json()
+    return data.ok ? data[field] as T : null
+  } catch {
+    return null
+  }
+}
+
+const requestRooms = (apiFetch: ApiFetch) => requestLobbyList<RoomSummary[]>(apiFetch, '/api/rooms', 'rooms')
+const requestMyRooms = (apiFetch: ApiFetch) => requestLobbyList<MyActiveRoom[]>(apiFetch, '/api/lobby/my-rooms', 'rooms')
+const requestEndedGames = (apiFetch: ApiFetch) => requestLobbyList<EndedGame[]>(apiFetch, '/api/lobby/ended-games', 'games')
+
 export function LobbyPage({ classicEditionEnabled = CLASSIC_EDITION_ENABLED }: { classicEditionEnabled?: boolean } = {}) {
   const { user, logout, apiFetch } = useAuth()
   const { locale, t } = useLocale()
   const [rooms, setRooms] = useState<RoomSummary[]>([])
   const [myRooms, setMyRooms] = useState<MyActiveRoom[]>([])
   useTurnTabTitle(lobbyNeedsTurnTab(myRooms))
-  const [endedGames, setEndedGames] = useState<Array<{ id: string; outcome: 'completed' | 'terminated'; ended_at: number }>>([])
+  const [endedGames, setEndedGames] = useState<EndedGame[]>([])
   const [joinRoomId, setJoinRoomId] = useState('')
   const [error, setError] = useState('')
   const [roomsLoadFailed, setRoomsLoadFailed] = useState(false)
@@ -64,38 +80,42 @@ export function LobbyPage({ classicEditionEnabled = CLASSIC_EDITION_ENABLED }: {
   }, classicDeckIds)
   const classicBlocked = isClassic && classicDeckPoolNotice(t, classicPool) !== null
 
-  const fetchRooms = useCallback(async () => {
-    try {
-      const data = await (await apiFetch('/api/rooms')).json()
-      if (!data.ok) throw new Error('Room list unavailable')
-      setRooms(data.rooms)
-      setRoomsLoadFailed(false)
-    } catch {
-      setRoomsLoadFailed(true)
-    }
-  }, [apiFetch])
-
-  const fetchMyRooms = useCallback(async () => {
-    if (!user) return
-    try {
-      const data = await (await apiFetch('/api/lobby/my-rooms')).json()
-      if (!data.ok) throw new Error('My rooms unavailable')
-      setMyRooms(data.rooms)
-      const ended = await (await apiFetch('/api/lobby/ended-games')).json()
-      if (!ended.ok) throw new Error('Ended games unavailable')
-      setEndedGames(ended.games)
-      setMyRoomsLoadFailed(false)
-    } catch {
-      setMyRoomsLoadFailed(true)
-    }
-  }, [apiFetch, user])
+  const [lobbyReload, setLobbyReload] = useState(0)
+  const reloadLobby = () => setLobbyReload(value => value + 1)
 
   useEffect(() => {
-    fetchRooms()
-    fetchMyRooms()
-    const interval = setInterval(() => { fetchRooms(); fetchMyRooms() }, 5000)
-    return () => clearInterval(interval)
-  }, [fetchRooms, fetchMyRooms])
+    let cancelled = false
+    const pollRooms = async () => {
+      const rooms = await requestRooms(apiFetch)
+      if (cancelled) return
+      if (rooms) setRooms(rooms)
+      setRoomsLoadFailed(rooms === null)
+    }
+    const pollMyRooms = async () => {
+      if (!user) return
+      const mine = await requestMyRooms(apiFetch)
+      if (cancelled) return
+      if (!mine) {
+        setMyRoomsLoadFailed(true)
+        return
+      }
+      setMyRooms(mine)
+      const ended = await requestEndedGames(apiFetch)
+      if (cancelled) return
+      if (ended) setEndedGames(ended)
+      setMyRoomsLoadFailed(ended === null)
+    }
+    const poll = () => {
+      void pollRooms()
+      void pollMyRooms()
+    }
+    poll()
+    const interval = setInterval(poll, 5000)
+    return () => {
+      cancelled = true
+      clearInterval(interval)
+    }
+  }, [apiFetch, lobbyReload, user])
 
   const handleCreateGame = () => {
     if (classicBlocked) return
@@ -173,8 +193,7 @@ export function LobbyPage({ classicEditionEnabled = CLASSIC_EDITION_ENABLED }: {
       setRoomsNotice(t('platform.networkError'))
       return
     }
-    void fetchRooms()
-    void fetchMyRooms()
+    reloadLobby()
   }
 
   const openEncyclopedia = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -191,10 +210,7 @@ export function LobbyPage({ classicEditionEnabled = CLASSIC_EDITION_ENABLED }: {
       setRoomsNotice(t('platform.inviteCopyFailure'))
     }
   }
-  const retryLobbyLoad = () => {
-    void fetchRooms()
-    void fetchMyRooms()
-  }
+  const retryLobbyLoad = reloadLobby
 
   return (
     <div className="lobby-page">

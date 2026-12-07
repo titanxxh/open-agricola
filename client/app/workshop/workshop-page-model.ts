@@ -234,3 +234,47 @@ export async function readSandboxStartResponse(
     error: fallbackError,
   }
 }
+
+export type WorkshopApiFetch = (path: string, init?: RequestInit) => Promise<Response>
+
+export type CardListResult =
+  | { status: 'loaded'; cards: WorkshopCard[]; hasMore: boolean }
+  | { status: 'rejected' }
+  | { status: 'failed' }
+
+export async function requestCardList(apiFetch: WorkshopApiFetch, params: Record<string, string>): Promise<CardListResult> {
+  try {
+    const response = await apiFetch(`/api/workshop/cards?${new URLSearchParams(params)}`)
+    const data = await response.json()
+    return data.ok ? { status: 'loaded', cards: data.cards, hasMore: data.hasMore } : { status: 'rejected' }
+  } catch {
+    return { status: 'failed' }
+  }
+}
+
+export async function requestCommunityCards(apiFetch: WorkshopApiFetch): Promise<WorkshopCard[] | null> {
+  const cards: WorkshopCard[] = []
+  for (let page = 1; ; page++) {
+    const result = await requestCardList(apiFetch, { status: 'merged', sort: 'recent', page: String(page) })
+    if (result.status !== 'loaded') return null
+    cards.push(...result.cards)
+    if (!result.hasMore) return cards
+  }
+}
+
+export type SandboxDataResult =
+  | { status: 'loaded'; cards: WorkshopCard[]; settings: SandboxSettings }
+  | { status: 'rejected' }
+  | { status: 'failed' }
+
+export async function requestSandboxData(apiFetch: WorkshopApiFetch): Promise<SandboxDataResult> {
+  try {
+    const response = await apiFetch('/api/workshop/sandbox')
+    const data = await response.json()
+    return data.ok
+      ? { status: 'loaded', cards: data.cards, settings: normalizeSandboxSettings(data.settings) }
+      : { status: 'rejected' }
+  } catch {
+    return { status: 'failed' }
+  }
+}

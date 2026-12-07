@@ -33,9 +33,13 @@ import {
   getWorkshopPrActionState,
   getWorkshopViewFromSearch,
   hasZhLocale,
-  normalizeSandboxSettings,
   readSandboxStartResponse,
+  requestCardList,
+  requestCommunityCards,
+  requestSandboxData,
+  type SandboxDataResult,
   type SandboxSettings,
+  type WorkshopApiFetch,
   type WorkshopCard,
 } from './workshop/workshop-page-model'
 
@@ -71,6 +75,11 @@ type Comment = {
 }
 
 type View = 'home' | 'sandbox' | 'editor' | 'detail'
+
+type SectionRequest = { apiFetch: WorkshopApiFetch; owner: unknown; key: string }
+
+const isSettled = (settled: SectionRequest | null, request: SectionRequest) =>
+  settled !== null && settled.apiFetch === request.apiFetch && settled.owner === request.owner && settled.key === request.key
 
 function sandboxVariantLabels(
   settings: SandboxSettings,
@@ -711,8 +720,10 @@ function SandboxResetModal({
   const [enableSnakeOpening, setEnableSnakeOpening] = useState(currentSettings.enable_snake_opening)
   const [publishedSearchInput, setPublishedSearchInput] = useState('')
   const [publishedSearch, setPublishedSearch] = useState('')
-  const [loadingMine, setLoadingMine] = useState(false)
-  const [loadingPublished, setLoadingPublished] = useState(false)
+  const [mineSettled, setMineSettled] = useState<SectionRequest | null>(null)
+  const [publishedSettled, setPublishedSettled] = useState<SectionRequest | null>(null)
+  const loadingMine = isLoggedIn && !isSettled(mineSettled, { apiFetch, owner: isLoggedIn, key: 'mine' })
+  const loadingPublished = !isSettled(publishedSettled, { apiFetch, owner: null, key: publishedSearch })
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
 
@@ -735,46 +746,30 @@ function SandboxResetModal({
     setEnableSnakeOpening(currentSettings.enable_snake_opening)
   }
 
-  const loadMyCards = useCallback(async () => {
+  useEffect(() => {
     if (!isLoggedIn) return
-    setLoadingMine(true)
-    try {
-      const params = new URLSearchParams({
-        scope: 'mine',
-        sort: 'recent',
-        page: '1',
-      })
-      const response = await apiFetch(`/api/workshop/cards?${params}`)
-      const data = await response.json()
-      if (data.ok) setMyCards(data.cards)
-    } finally {
-      setLoadingMine(false)
-    }
+    let cancelled = false
+    const request = { apiFetch, owner: isLoggedIn, key: 'mine' }
+    void (async () => {
+      const result = await requestCardList(apiFetch, { scope: 'mine', sort: 'recent', page: '1' })
+      if (cancelled) return
+      if (result.status === 'loaded') setMyCards(result.cards)
+      setMineSettled(request)
+    })()
+    return () => { cancelled = true }
   }, [apiFetch, isLoggedIn])
 
-  const loadPublishedCards = useCallback(async () => {
-    setLoadingPublished(true)
-    try {
-      const params = new URLSearchParams({
-        sort: 'popular',
-        page: '1',
-        search: publishedSearch,
-      })
-      const response = await apiFetch(`/api/workshop/cards?${params}`)
-      const data = await response.json()
-      if (data.ok) setPublishedCards(data.cards)
-    } finally {
-      setLoadingPublished(false)
-    }
+  useEffect(() => {
+    let cancelled = false
+    const request = { apiFetch, owner: null, key: publishedSearch }
+    void (async () => {
+      const result = await requestCardList(apiFetch, { sort: 'popular', page: '1', search: publishedSearch })
+      if (cancelled) return
+      if (result.status === 'loaded') setPublishedCards(result.cards)
+      setPublishedSettled(request)
+    })()
+    return () => { cancelled = true }
   }, [apiFetch, publishedSearch])
-
-  useEffect(() => {
-    void Promise.resolve().then(loadMyCards)
-  }, [loadMyCards])
-
-  useEffect(() => {
-    void Promise.resolve().then(loadPublishedCards)
-  }, [loadPublishedCards])
 
   const toggleSelected = (cardId: string) => {
     setSelectedIds(prev =>
@@ -1126,9 +1121,10 @@ export function WorkshopPage() {
   const [searchInput, setSearchInput] = useState('')
   const [browsePage, setBrowsePage] = useState(1)
   const [browseHasMore, setBrowseHasMore] = useState(false)
-  const [browseLoading, setBrowseLoading] = useState(false)
-  const [featuredLoading, setFeaturedLoading] = useState(false)
-  const [myLoading, setMyLoading] = useState(false)
+  const [sectionsReload, setSectionsReload] = useState(0)
+  const [browseSettled, setBrowseSettled] = useState<SectionRequest | null>(null)
+  const [featuredSettled, setFeaturedSettled] = useState<SectionRequest | null>(null)
+  const [mySettled, setMySettled] = useState<SectionRequest | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [resetSandboxOpen, setResetSandboxOpen] = useState(false)
   const [pendingSandboxErrors, setPendingSandboxErrors] = useState<string[] | null>(null)
@@ -1156,106 +1152,34 @@ export function WorkshopPage() {
 
   const communityDeckEnabled = import.meta.env.VITE_ENABLE_COMMUNITY_DECK === 'true'
 
-  const fetchCardList = useCallback(async (params: URLSearchParams) => {
-    const response = await apiFetch(`/api/workshop/cards?${params}`)
-    return response.json()
-  }, [apiFetch])
+  const browseRequestKey = `${browsePage}|${sort}|${search}|${sectionsReload}`
+  const browseLoading = !isSettled(browseSettled, { apiFetch, owner: null, key: browseRequestKey })
+  const featuredLoading = !isSettled(featuredSettled, { apiFetch, owner: null, key: String(sectionsReload) })
+  const myLoading = !!user && !isSettled(mySettled, { apiFetch, owner: user, key: String(sectionsReload) })
 
-  const loadBrowseCards = useCallback(async (
-    pageToLoad: number,
-    searchValue: string,
-    sortValue: 'recent' | 'popular',
-  ) => {
-    setBrowseLoading(true)
-    try {
-      const params = new URLSearchParams({
-        sort: sortValue,
-        search: searchValue,
-        page: String(pageToLoad),
-      })
-      const data = await fetchCardList(params)
-      if (data.ok) {
-        setBrowseCards(prev => pageToLoad === 1 ? data.cards : [...prev, ...data.cards])
-        setBrowseHasMore(data.hasMore)
-      }
-    } catch {
-      setLoadFailed(true)
-    } finally {
-      setBrowseLoading(false)
-    }
-  }, [fetchCardList])
-
-  const loadCommunityCards = useCallback(async () => {
-    if (!communityDeckEnabled) return
-    const cards: WorkshopCard[] = []
-    try {
-      for (let page = 1; ; page++) {
-        const data = await fetchCardList(new URLSearchParams({ status: 'merged', sort: 'recent', page: String(page) }))
-        if (!data.ok) throw new Error('Community cards unavailable')
-        cards.push(...data.cards)
-        if (!data.hasMore) break
-      }
-      setCommunityCards(cards)
-    } catch {
-      setLoadFailed(true)
-    }
-  }, [communityDeckEnabled, fetchCardList])
-
-  const loadFeaturedCards = useCallback(async () => {
-    setFeaturedLoading(true)
-    try {
-      const params = new URLSearchParams({
-        featured: '1',
-        sort: 'popular',
-        page: '1',
-      })
-      const data = await fetchCardList(params)
-      if (data.ok) setFeaturedCards(data.cards)
-    } catch {
-      setLoadFailed(true)
-    } finally {
-      setFeaturedLoading(false)
-    }
-  }, [fetchCardList])
-
-  const loadMyCards = useCallback(async () => {
+  const [sectionsUser, setSectionsUser] = useState(user)
+  if (sectionsUser !== user) {
+    setSectionsUser(user)
     if (!user) {
       setMyCards([])
-      return
-    }
-    setMyLoading(true)
-    try {
-      const params = new URLSearchParams({
-        scope: 'mine',
-        sort: 'recent',
-        page: '1',
-      })
-      const data = await fetchCardList(params)
-      if (data.ok) setMyCards(data.cards)
-    } catch {
-      setLoadFailed(true)
-    } finally {
-      setMyLoading(false)
-    }
-  }, [fetchCardList, user])
-
-  const loadSandboxData = useCallback(async () => {
-    if (!user) {
       setSandboxCards([])
       setSandboxSettings(DEFAULT_SANDBOX_SETTINGS)
-      return
     }
-    try {
-      const response = await apiFetch('/api/workshop/sandbox')
-      const data = await response.json()
-      if (data.ok) {
-        setSandboxCards(data.cards)
-        setSandboxSettings(normalizeSandboxSettings(data.settings))
-      }
-    } catch {
+  }
+
+  const applySandboxData = useCallback((result: SandboxDataResult) => {
+    if (result.status === 'loaded') {
+      setSandboxCards(result.cards)
+      setSandboxSettings(result.settings)
+    } else if (result.status === 'failed') {
       setLoadFailed(true)
     }
-  }, [apiFetch, user])
+  }, [])
+
+  const reloadSandboxData = async () => {
+    if (!user) return
+    applySandboxData(await requestSandboxData(apiFetch))
+  }
 
   if (browseQuery.search !== search || browseQuery.sort !== sort) {
     setBrowseQuery({ search, sort })
@@ -1265,37 +1189,76 @@ export function WorkshopPage() {
   }
 
   useEffect(() => {
-    void Promise.resolve().then(() => loadBrowseCards(browsePage, search, sort))
-  }, [browsePage, search, sort, loadBrowseCards])
+    let cancelled = false
+    const request = { apiFetch, owner: null, key: browseRequestKey }
+    void (async () => {
+      const result = await requestCardList(apiFetch, { sort, search, page: String(browsePage) })
+      if (cancelled) return
+      if (result.status === 'loaded') {
+        setBrowseCards(prev => browsePage === 1 ? result.cards : [...prev, ...result.cards])
+        setBrowseHasMore(result.hasMore)
+      } else if (result.status === 'failed') {
+        setLoadFailed(true)
+      }
+      setBrowseSettled(request)
+    })()
+    return () => { cancelled = true }
+  }, [apiFetch, browsePage, browseRequestKey, search, sort])
 
   useEffect(() => {
-    void Promise.resolve().then(loadFeaturedCards)
-  }, [loadFeaturedCards])
+    let cancelled = false
+    const request = { apiFetch, owner: null, key: String(sectionsReload) }
+    void (async () => {
+      const result = await requestCardList(apiFetch, { featured: '1', sort: 'popular', page: '1' })
+      if (cancelled) return
+      if (result.status === 'loaded') setFeaturedCards(result.cards)
+      else if (result.status === 'failed') setLoadFailed(true)
+      setFeaturedSettled(request)
+    })()
+    return () => { cancelled = true }
+  }, [apiFetch, sectionsReload])
 
   useEffect(() => {
-    void loadCommunityCards()
-  }, [loadCommunityCards])
+    if (!communityDeckEnabled) return
+    let cancelled = false
+    void (async () => {
+      const cards = await requestCommunityCards(apiFetch)
+      if (cancelled) return
+      if (cards) setCommunityCards(cards)
+      else setLoadFailed(true)
+    })()
+    return () => { cancelled = true }
+  }, [apiFetch, communityDeckEnabled, sectionsReload])
 
   useEffect(() => {
-    void Promise.resolve().then(loadMyCards)
-  }, [loadMyCards])
+    if (!user) return
+    let cancelled = false
+    const request = { apiFetch, owner: user, key: String(sectionsReload) }
+    void (async () => {
+      const result = await requestCardList(apiFetch, { scope: 'mine', sort: 'recent', page: '1' })
+      if (cancelled) return
+      if (result.status === 'loaded') setMyCards(result.cards)
+      else if (result.status === 'failed') setLoadFailed(true)
+      setMySettled(request)
+    })()
+    return () => { cancelled = true }
+  }, [apiFetch, sectionsReload, user])
 
   useEffect(() => {
-    void Promise.resolve().then(loadSandboxData)
-  }, [loadSandboxData])
+    if (!user) return
+    let cancelled = false
+    void (async () => {
+      const result = await requestSandboxData(apiFetch)
+      if (!cancelled) applySandboxData(result)
+    })()
+    return () => { cancelled = true }
+  }, [apiFetch, applySandboxData, sectionsReload, user])
 
   const refreshAllSections = useCallback(() => {
     setLoadFailed(false)
-    if (browsePage === 1) {
-      void loadBrowseCards(1, search, sort)
-    } else {
-      setBrowsePage(1)
-    }
-    void loadFeaturedCards()
-    void loadCommunityCards()
-    void loadMyCards()
-    void loadSandboxData()
-  }, [browsePage, loadBrowseCards, loadCommunityCards, loadFeaturedCards, loadMyCards, loadSandboxData, search, sort])
+    setBrowsePage(1)
+    setSectionsReload(value => value + 1)
+  }, [])
 
   const updateCardCollections = useCallback((cardId: string, updater: (card: WorkshopCard) => WorkshopCard) => {
     const patchList = (cards: WorkshopCard[]) =>
@@ -1316,7 +1279,7 @@ export function WorkshopPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ workshop_card_id: cardDbId }),
     })
-    await loadSandboxData()
+    await reloadSandboxData()
   }
 
   const handleRemoveSandboxCard = async (cardDbId: string) => {
@@ -1324,7 +1287,7 @@ export function WorkshopPage() {
     await apiFetch(`/api/workshop/sandbox/${cardDbId}`, {
       method: 'DELETE',
     })
-    await loadSandboxData()
+    await reloadSandboxData()
   }
 
   const handleResetSandbox = async (nextCardIds: string[], nextSettings: SandboxSettings) => {
@@ -1341,7 +1304,7 @@ export function WorkshopPage() {
       const result = await readSandboxStartResponse(response, t('platform.sandboxUnknownError'))
       throw new Error(result.shortfall ? classicPoolMessage(t, result.shortfall) : result.error ?? t('platform.sandboxUnknownError'))
     }
-    await loadSandboxData()
+    await reloadSandboxData()
   }
 
   const handleLike = async (cardDbId: string) => {
