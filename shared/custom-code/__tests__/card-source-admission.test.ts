@@ -45,4 +45,27 @@ describe('native Card Source admission (ADR 0052)', () => {
     expect(result.valid).toBe(false)
     expect(result.errors.join('\n')).toContain(error)
   })
+
+  it('rejects Turn-Scope-only helpers inside anytime listeners, including through helpers, and allows after listeners or gap helpers', () => {
+    const withListener = (body: string, phase = 'anytime', helper = '') => `
+      import { defineMinorCard } from '../card-source'
+      import { readTurnScopeToken, isUsedThisTurn, isUsedThisTurnOrGap } from '../helpers/turn-token'
+      ${helper}
+      export const CUSTOM_AnytimeCheck = defineMinorCard({
+        meta: { id: 'CUSTOM_AnytimeCheck', name: 'Anytime Check', deck: 'community', number: 0, desc: ['Test.'], cost: {} },
+        impl: { listeners: [{ id: 'CUSTOM_AnytimeCheck-l', cardIds: ['CUSTOM_AnytimeCheck'], actions: ['${phase === 'anytime' ? 'anytime' : 'collect'}'], phases: ['${phase}'], handler: ({ player }) => { ${body} } }] },
+      })
+    `
+    for (const bad of [
+      withListener('if (readTurnScopeToken(player) === undefined) return'),
+      withListener('if (isUsedThisTurn(player, "CUSTOM_AnytimeCheck")) return'),
+      withListener('if (!inTurn(player)) return', 'anytime', 'const inTurn = (p: any) => readTurnScopeToken(p) !== undefined'),
+    ]) {
+      const result = admitNativeCardSource(bad, 'CUSTOM_AnytimeCheck')
+      expect(result.valid).toBe(false)
+      expect(result.errors.join('\n')).toContain('anytime listener must not call')
+    }
+    expect(admitNativeCardSource(withListener('if (isUsedThisTurnOrGap(player, "CUSTOM_AnytimeCheck")) return'), 'CUSTOM_AnytimeCheck').valid).toBe(true)
+    expect(admitNativeCardSource(withListener('if (readTurnScopeToken(player) === undefined) return', 'after'), 'CUSTOM_AnytimeCheck').valid).toBe(true)
+  })
 })
