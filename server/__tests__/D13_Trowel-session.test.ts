@@ -101,6 +101,20 @@ describe('D013 Trowel parity', () => {
     })
   })
 
+  it('D013 S7: plenty of clay still renovates a wood house straight to stone without a target choice', () => {
+    const session = setup({ resources: { clay: 10, reed: 10, stone: 2, food: 2 } })
+    enterActiveInteraction(session)
+
+    const response = session.takeAnytimeAction(0, 'D13-trowel-anytime')
+
+    expect(response.ok, response.error).toBe(true)
+    expect(options(response).map((option) => option.value)).not.toContain('clay')
+    expect(options(response).map((option) => option.value)).not.toContain('stone')
+    expect(response.state.players[0]).toMatchObject({
+      houseType: 'stone', resources: { clay: 10, reed: 8, stone: 0, food: 0 },
+    })
+  })
+
   it('D013 S3: a two-room clay house renovates to stone for two stone without reed or food', () => {
     const session = setup({
       houseType: 'clay', resources: { stone: 2, reed: 3, food: 3 },

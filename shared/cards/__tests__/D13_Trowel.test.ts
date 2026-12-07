@@ -85,39 +85,6 @@ describe('D013_Trowel listener wiring', () => {
     expect(result).toBeUndefined()
   })
 
-  it('computeChoiceCandidates injects stone target on a wood house when sourceCard matches', () => {
-    const registry = createOfficialCardRegistry()
-    const listener = findListener(registry, 'D13-trowel-add-stone-renovation-target')
-    expect(listener).toBeDefined()
-    const player = createPlayer({ houseType: 'wood' })
-    const state = createState(player)
-    const result = withActiveRegistry(registry, () => executeCardListener(listener!, {
-      actionHooks: undefined,
-      state,
-      player,
-      actionId: 'renovate-house',
-      phase: 'computeChoiceCandidates',
-      sourceCard: CARD_ID,
-    } as unknown as CardListenerContext))
-    expect(result?.extraOptions?.[0]?.value).toBe('stone')
-    expect(result?.extraOptions?.[0]?.sourceCard).toBe(CARD_ID)
-  })
-
-  it('computeChoiceCandidates is silent without D13 sourceCard', () => {
-    const registry = createOfficialCardRegistry()
-    const listener = findListener(registry, 'D13-trowel-add-stone-renovation-target')!
-    const player = createPlayer({ houseType: 'wood' })
-    const state = createState(player)
-    const result = withActiveRegistry(registry, () => executeCardListener(listener, {
-      actionHooks: undefined,
-      state,
-      player,
-      actionId: 'renovate-house',
-      phase: 'computeChoiceCandidates',
-    } as unknown as CardListenerContext))
-    expect(result).toBeUndefined()
-  })
-
   it('computeCosts on wood + selectedOption=stone returns the food/reed delta', () => {
     const registry = createOfficialCardRegistry()
     const listener = findListener(registry, 'D13-trowel-compute-costs-renovation')
@@ -157,7 +124,7 @@ describe('D013_Trowel listener wiring', () => {
     ])
   })
 
-  it('computeCosts on selectedOption=clay returns a prohibitive cost (filters the clay option out)', () => {
+  it('computeCosts adds nothing for a clay target', () => {
     const registry = createOfficialCardRegistry()
     const listener = findListener(registry, 'D13-trowel-compute-costs-renovation')!
     const player = createPlayer({ houseType: 'wood', rooms: 2 })
@@ -171,11 +138,7 @@ describe('D013_Trowel listener wiring', () => {
       sourceCard: CARD_ID,
       params: { selectedOption: 'clay' },
     } as unknown as CardListenerContext))
-    expect(result?.costs).toBeDefined()
-    const clayCost = (result!.costs!.clay ?? 0)
-    const reedCost = (result!.costs!.reed ?? 0)
-    expect(clayCost).toBeGreaterThan(100)
-    expect(reedCost).toBeGreaterThan(100)
+    expect(result).toBeUndefined()
   })
 
   it('computeCosts is silent without D13 sourceCard', () => {

@@ -1,6 +1,6 @@
 import { defineOccupationCard } from '../card-source'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
-import { getAssignedAnimalsByType } from '../../domain/animals'
+import { getPlacedAnimalsByType } from '../../domain/animal-zones'
 import { createAnimalScheduleSelectionAction, type QuantitySchedule } from '../../actions/plans/quantity-schedule'
 import { registerAdHocAction } from '../../actions/helpers/ad-hoc-action-registry'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
@@ -26,7 +26,7 @@ const anytimeListener: CardListenerRegistration = {
   phases: ['anytime' as ActionHookPhase],
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const { state, player } = context
-    const onBoard = getAssignedAnimalsByType(player, state)
+    const onBoard = getPlacedAnimalsByType(player, state)
     const totalOnBoard = onBoard.sheep + onBoard.boar + onBoard.cattle
     if (totalOnBoard < 1) return
     const reserveSum =
@@ -65,7 +65,7 @@ const cardImpl = {
     id: CARD_ID,
     projectInteractionRequest: (state, player, request, actionId) => {
       if (actionId !== PICK_ACTION_ID || request.kind !== 'resource-quantity-select') return request
-      const { sheep, boar, cattle } = getAssignedAnimalsByType(player, state)
+      const { sheep, boar, cattle } = getPlacedAnimalsByType(player, state)
       return { ...request, availableByResource: { sheep, boar, cattle } }
     },
   },

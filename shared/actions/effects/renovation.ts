@@ -222,19 +222,17 @@ const renovateHouseCostPreview: ActionCostPreview = {
   },
 }
 
-const baseRenovationOptions = (player: PlayerState): ActionChoiceOption[] => {
-  if (playerHasCardCapability(player, 'blocksRenovation')) return []
-  if (player.houseType === 'wood') {
-    return [
-      { value: 'clay', labelKey: 'ui.interactionRenovateToClay' },
-    ]
-  }
-  if (player.houseType === 'clay') {
-    return [
-      { value: 'stone', labelKey: 'ui.interactionRenovateToStone' },
-    ]
-  }
-  return []
+const RENOVATION_TARGET_LABELS: Record<RenovationTarget, string> = {
+  clay: 'ui.interactionRenovateToClay',
+  stone: 'ui.interactionRenovateToStone',
+}
+
+const baseRenovationOptions = (
+  player: PlayerState,
+  params?: Record<string, unknown>,
+): ActionChoiceOption[] => {
+  const plan = planForContext(player, params)
+  return plan ? [{ value: plan.nextType, labelKey: RENOVATION_TARGET_LABELS[plan.nextType] }] : []
 }
 
 const buildRenovationPayChild = (cost: ComplexCost): InternalActionChild => {
@@ -257,7 +255,7 @@ export const renovateHouseAction: ActionDefinition = {
     const cost = resolveRenovationActionCost(plan.cost, actionContext, costs, readRenovationCostAdjustments(context))
     if (!cost) return undefined
     const solutions = PaymentSolver.computeOptions(state, state.players.indexOf(player), cost, { actionId: 'renovate-house', costType: 'renovation' })
-    return { kind: 'rule', description: { kind: 'group', operator: 'xor', separator: ' / ', parts: solutions.map(solution => ({ kind: 'action', labelKey: plan.nextType === 'clay' ? 'ui.interactionRenovateToClay' : 'ui.interactionRenovateToStone', effectPreview: describePaymentEffectPreview(solution, false, { paymentResourceProviders: cost.paymentResourceProviders }) })) } }
+    return { kind: 'rule', description: { kind: 'group', operator: 'xor', separator: ' / ', parts: solutions.map(solution => ({ kind: 'action', labelKey: RENOVATION_TARGET_LABELS[plan.nextType], effectPreview: describePaymentEffectPreview(solution, false, { paymentResourceProviders: cost.paymentResourceProviders }) })) } }
   },
   roundAvailable: 1,
   gainPerRound: {},
@@ -267,7 +265,7 @@ export const renovateHouseAction: ActionDefinition = {
       { actionHooks: opts?.actionHooks, state, player, actionContext: opts?.actionContext },
     ),
   costPreview: renovateHouseCostPreview,
-  getBaseChoiceOptions: ({ player }) => baseRenovationOptions(player),
+  getBaseChoiceOptions: ({ player, params }) => baseRenovationOptions(player, params),
   choicePromptKey: 'ui.interactionChooseRenovationTarget',
   noChoiceLogKey: 'log.renovationFail',
   emitLeafActionDetail: true,
