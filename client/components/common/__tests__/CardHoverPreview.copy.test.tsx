@@ -26,6 +26,17 @@ describe('CardHoverPreview copy', () => {
     expect(screen.getByRole('button')).toHaveTextContent(t('en', 'ui.cardCopy'))
   })
 
+  it('falls back to a selection copy when the Clipboard API is absent', async () => {
+    vi.stubGlobal('navigator', { ...navigator, clipboard: undefined })
+    const execCommand = vi.fn(() => true)
+    document.execCommand = execCommand
+    renderPreview()
+    fireEvent.click(screen.getByRole('button', { name: t('en', 'ui.cardCopy') }))
+    expect(await screen.findByRole('button', { name: t('en', 'ui.cardCopied') })).toBeTruthy()
+    expect(execCommand).toHaveBeenCalledWith('copy')
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
   it('confirms a copy that reached the clipboard', async () => {
     const writeText = vi.fn(() => Promise.resolve())
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
