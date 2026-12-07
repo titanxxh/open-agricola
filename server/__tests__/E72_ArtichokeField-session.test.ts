@@ -1,3 +1,4 @@
+import type { CardFieldSlot } from '../../shared/cards/helpers/card-field'
 import { type SessionResponse } from '../game/authoritative-session'
 import { setWorkersAtHome } from '../../shared/domain/player'
 
@@ -98,10 +99,10 @@ describe('E072_ArtichokeField session', () => {
       expect(resp.state.players[0]!.resources.grain).toBe(1)
 
       const cardState = resp.state.players[0]!.cardStates[CARD_ID]
-      const stacks = cardState?.extraData?.cardFieldStacks as any[]
+      const stacks = cardState?.extraData?.cardFieldStacks as CardFieldSlot[] | undefined
       expect(stacks).toBeDefined()
-      expect(stacks[0].crop).toBe('grain')
-      expect(stacks[0].remaining).toBe(3)
+      expect(stacks?.[0]?.crop).toBe('grain')
+      expect(stacks?.[0]?.remaining).toBe(3)
     })
 
     it('sowing vegetable stores crop data (remaining=2)', () => {
@@ -117,9 +118,9 @@ describe('E072_ArtichokeField session', () => {
       expect(resp.ok).toBe(true)
       expect(resp.state.players[0]!.resources.vegetable).toBe(1)
 
-      const stacks = resp.state.players[0]!.cardStates[CARD_ID]?.extraData?.cardFieldStacks as any[]
-      expect(stacks[0].crop).toBe('vegetable')
-      expect(stacks[0].remaining).toBe(2)
+      const stacks = resp.state.players[0]!.cardStates[CARD_ID]?.extraData?.cardFieldStacks as CardFieldSlot[] | undefined
+      expect(stacks?.[0]?.crop).toBe('vegetable')
+      expect(stacks?.[0]?.remaining).toBe(2)
     })
 
     it('makes sow doable when only card field exists (no empty regular fields)', () => {
@@ -156,9 +157,9 @@ describe('E072_ArtichokeField session', () => {
       const playerAfter = resp.state.players[0]!
 
       expect(playerAfter.resources.grain).toBe(1)
-      const stacks = playerAfter.cardStates[CARD_ID]?.extraData?.cardFieldStacks as any[]
+      const stacks = playerAfter.cardStates[CARD_ID]?.extraData?.cardFieldStacks as CardFieldSlot[] | undefined
       expect(stacks).toBeDefined()
-      expect(stacks[0].remaining).toBe(2)
+      expect(stacks?.[0]?.remaining).toBe(2)
     })
 
     it('crop cleared when remaining reaches 0', () => {
@@ -181,7 +182,7 @@ describe('E072_ArtichokeField session', () => {
       const playerAfter = resp.state.players[0]!
 
       expect(playerAfter.resources.grain).toBe(1)
-      const stacks = playerAfter.cardStates[CARD_ID]?.extraData?.cardFieldStacks as any[]
+      const stacks = playerAfter.cardStates[CARD_ID]?.extraData?.cardFieldStacks as CardFieldSlot[] | undefined
       expect(stacks ?? []).toEqual([null])
     })
 

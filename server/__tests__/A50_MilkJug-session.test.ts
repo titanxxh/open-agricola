@@ -47,7 +47,7 @@ describe('A050_MilkJug session', () => {
     let resp = session.takeAction(0, 'cattle-market')
     expect(resp.ok).toBe(true)
 
-    if (resp.interaction.stateId === 'wait' && resp.interaction.stateId === 'wait' ? resp.interaction.promptKey : undefined === 'ui.interactionAnimalReorg') {
+    if (resp.interaction.stateId === 'wait' && resp.interaction.promptKey === 'ui.interactionAnimalReorg') {
       resp = session.resolveChoice(0, 'confirm', [
         { id: 'p1', zoneType: 'pasture', animalType: 'cattle', animalCount: 1 },
       ])
@@ -68,7 +68,7 @@ describe('A050_MilkJug session', () => {
     let resp = session.takeAction(1, 'cattle-market')
     expect(resp.ok).toBe(true)
 
-    if (resp.interaction.stateId === 'wait' && resp.interaction.stateId === 'wait' ? resp.interaction.promptKey : undefined === 'ui.interactionAnimalReorg') {
+    if (resp.interaction.stateId === 'wait' && resp.interaction.promptKey === 'ui.interactionAnimalReorg') {
       resp = session.resolveChoice(1, 'confirm', [
         { id: 'p2', zoneType: 'pasture', animalType: 'cattle', animalCount: 1 },
       ])

@@ -147,11 +147,11 @@ describe('atomic terrain operations', () => {
       response = choose(session, response, purchase!.value)
     }
     expect(response.interaction.sourceCard).toBe('M015_PeatBurnOff')
-    response = choose(session, response, options(response).find(option => option.value !== '__skip__')!.value)
+    choose(session, response, options(response).find(option => option.value !== '__skip__')!.value)
     response = session.commitSelectionChoice(0, { positions: [{ row: 0, col: 2 }] })
     expect(response.ok, response.error).toBe(true)
     expect(response.interaction.sourceCard).toBe('M059_NaturesFertilizer')
-    response = choose(session, response, options(response).find(option => option.value !== '__skip__')!.value)
+    choose(session, response, options(response).find(option => option.value !== '__skip__')!.value)
     response = session.commitSelectionChoice(0, { crops: [{ row: 0, col: 2, crop: 'grain' }] })
     expect(response.ok, response.error).toBe(true)
     expect(response.state.players[0]!.resources).toMatchObject({ grain: 0, fuel: 1 })

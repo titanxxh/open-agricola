@@ -400,7 +400,7 @@ describe('computeAllBuyableCombinations', () => {
     const player = createMockPlayer({ wood: 5 })
     const cost: ComplexCost = {
       fee: { wood: 1 },
-      bonuses: [{} as any],
+      bonuses: [{}],
     }
     expect(() => computeAllBuyableCombinations(player, cost)).toThrow(
       /Bonus must have exactly one of discount or choices/,
@@ -601,7 +601,7 @@ describe('payment choice ordering', () => {
       resourcesPaid: { stone: 1, wood: 2, reed: 1 },
       cardUsed: undefined,
     })
-    expect((result.request.options[0] as any)?.effectPreview).toEqual({
+    expect(result.request.options[0]?.effectPreview).toEqual({
       kind: 'payment',
       resourcesPaid: { stone: 1, wood: 2, reed: 1 },
       cardUsed: undefined,
@@ -622,7 +622,7 @@ describe('payment choice ordering', () => {
       { resourcesPaid: { clay: 2 }, cardUsed: 'Major_ClayOven' },
       { resourcesPaid: { clay: 2 }, cardUsed: 'Major_StoneOven' },
     ])
-    expect(result.request.options.map((option) => (option as any).effectPreview)).toEqual([
+    expect(result.request.options.map((option) => option.effectPreview)).toEqual([
       {
         kind: 'payment',
         resourcesPaid: { clay: 2 },

@@ -108,8 +108,8 @@ describe('A150 Stagehand parity', () => {
 
   it('A150 S2: after an opponent uses Traveling Players the owner may build a room at normal cost', () => {
     const session = setup('A150_Stagehand', 1)
-    let response = session.takeAction(1, 'traveling-players')
-    response = confirmPlayerSwitch(session)
+    session.takeAction(1, 'traveling-players')
+    let response = confirmPlayerSwitch(session)
     response = chooseNonSkip(session, response, 'construct')
     response = buildFirstRoom(session, response)
     expect(response.state.players[0]!.rooms).toBe(3)
@@ -118,9 +118,9 @@ describe('A150 Stagehand parity', () => {
 
   it('A150 S3: the Stagehand bonus action may be declined', () => {
     const session = setup('A150_Stagehand', 1)
-    let response = session.takeAction(1, 'traveling-players')
-    response = confirmPlayerSwitch(session)
-    response = session.resolveChoice(0, '__skip__')
+    session.takeAction(1, 'traveling-players')
+    confirmPlayerSwitch(session)
+    const response = session.resolveChoice(0, '__skip__')
     expect(response.state.players[0]!.rooms).toBe(2)
     expect(response.state.players[0]!.resources).toMatchObject({ wood: 5, reed: 2 })
   })

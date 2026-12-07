@@ -256,7 +256,7 @@ describe('E005 Night Loot parity', () => {
       const description = JSON.stringify(option.descriptionPreview ?? option)
       return Object.entries(gains).every(([resource, amount]) =>
         option.effectPreview?.resourcesGained?.[resource as keyof Resource] === amount
-        || (amount === 1 && description.includes(`\"resource\":\"${resource}\"`)))
+        || (amount === 1 && description.includes(`"resource":"${resource}"`)))
     })
     expect(choice, JSON.stringify(response.interaction)).toBeDefined()
     return session.resolveChoice(response.interaction.playerIndex, choice!.value)

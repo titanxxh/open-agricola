@@ -66,7 +66,7 @@ describe('A077_Hod session', () => {
     let resp = session.takeAction(0, 'pig-market')
     expect(resp.ok).toBe(true)
 
-    if (resp.interaction.stateId === 'wait' && resp.interaction.stateId === 'wait' ? resp.interaction.promptKey : undefined === 'ui.interactionAnimalReorg') {
+    if (resp.interaction.stateId === 'wait' && resp.interaction.promptKey === 'ui.interactionAnimalReorg') {
       resp = session.resolveChoice(0, 'confirm', [
         { id: 'p1', zoneType: 'pasture', animalType: 'boar', animalCount: 1 },
       ])
@@ -89,7 +89,7 @@ describe('A077_Hod session', () => {
     let resp = session.takeAction(1, 'pig-market')
     expect(resp.ok).toBe(true)
 
-    if (resp.interaction.stateId === 'wait' && resp.interaction.stateId === 'wait' ? resp.interaction.promptKey : undefined === 'ui.interactionAnimalReorg') {
+    if (resp.interaction.stateId === 'wait' && resp.interaction.promptKey === 'ui.interactionAnimalReorg') {
       resp = session.resolveChoice(1, 'confirm', [
         { id: 'p2', zoneType: 'pasture', animalType: 'boar', animalCount: 1 },
       ])

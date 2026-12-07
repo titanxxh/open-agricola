@@ -164,6 +164,7 @@ export const useWorkshopDraft = ({
   }, [storageKey])
 
   useEffect(() => {
+    const workspaceOwner = workspaceOwnerRef.current
     let cancelled = false
     if (!cardId) {
       stateRef.current = null
@@ -198,7 +199,7 @@ export const useWorkshopDraft = ({
       })
     return () => {
       cancelled = true
-      workspaceOwnerRef.current.lifetime += 1
+      workspaceOwner.lifetime += 1
     }
   }, [apiFetch, cardId, dispatch, storageKey])
 
@@ -677,7 +678,7 @@ export const useWorkshopDraft = ({
       })
       return false
     }
-  }, [apiFetch, cardId, dispatch])
+  }, [apiFetch, cardId, dispatch, persist])
 
   const confirmSandboxPass = useCallback(async (
     versionId: string,

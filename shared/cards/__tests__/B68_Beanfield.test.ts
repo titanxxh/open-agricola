@@ -79,7 +79,7 @@ describe('B068_Beanfield', () => {
     it('returns empty when card already has a crop', () => {
       const effect = getCardEffect(CARD_ID)!
       const player = createPlayer()
-      player.cardStates = { [CARD_ID]: { extraData: { cardFieldStacks: [{ crop: 'vegetable', remaining: 2 }] } } } as any
+      player.cardStates = { [CARD_ID]: { extraData: { cardFieldStacks: [{ crop: 'vegetable', remaining: 2 }] } } }
       const fields = effect.onComputeSowableFields!(player)
       expect(fields).toHaveLength(0)
     })
@@ -117,7 +117,7 @@ describe('B068_Beanfield', () => {
       const effect = getCardEffect(CARD_ID)!
       const player = createPlayer()
       player.resources.vegetable = 3
-      player.cardStates = { [CARD_ID]: { extraData: { cardFieldStacks: [{ crop: 'vegetable', remaining: 1 }] } } } as any
+      player.cardStates = { [CARD_ID]: { extraData: { cardFieldStacks: [{ crop: 'vegetable', remaining: 1 }] } } }
       const result = effect.onSowExtraField!(player, { row: -1, col: 2068 }, 'vegetable')
       expect(result).toBe(false)
     })
@@ -134,7 +134,7 @@ describe('B068_Beanfield', () => {
   describe('shared reap', () => {
     it('harvests 1 vegetable and decrements remaining', () => {
       const player = createPlayer()
-      player.cardStates = { [CARD_ID]: { extraData: { cardFieldStacks: [{ crop: 'vegetable', remaining: 2 }] } } } as any
+      player.cardStates = { [CARD_ID]: { extraData: { cardFieldStacks: [{ crop: 'vegetable', remaining: 2 }] } } }
       const state = createState(player)
       reap(state, player)
       expect(player.resources.vegetable).toBe(1)
@@ -143,7 +143,7 @@ describe('B068_Beanfield', () => {
 
     it('clears card crop when last vegetable is harvested', () => {
       const player = createPlayer()
-      player.cardStates = { [CARD_ID]: { extraData: { cardFieldStacks: [{ crop: 'vegetable', remaining: 1 }] } } } as any
+      player.cardStates = { [CARD_ID]: { extraData: { cardFieldStacks: [{ crop: 'vegetable', remaining: 1 }] } } }
       const state = createState(player)
       reap(state, player)
       expect(player.resources.vegetable).toBe(1)
@@ -189,7 +189,7 @@ describe('B068_Beanfield', () => {
       const listener = findListener(LISTENER_ID)!
       const player = createPlayer()
       player.resources.vegetable = 1
-      player.fields = [{ row: 0, col: 0, stacks: [] }] as any
+      player.fields = [{ row: 0, col: 0, stacks: [] }]
       const result = executeCardListener(listener, {
         state: createState(player), player, space: createSpace('sow'),
         actionId: 'sow', phase: 'isDoable',

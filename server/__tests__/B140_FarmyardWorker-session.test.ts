@@ -180,7 +180,7 @@ describe('B140 Farmyard Worker parity', () => {
       const sow = options(response).find((option) =>
         option.value === 'sow' || option.labelKey === 'actions.sow.name')
       expect(sow).toBeDefined()
-      response = session.resolveChoice(response.interaction.playerIndex, sow!.value)
+      session.resolveChoice(response.interaction.playerIndex, sow!.value)
     }
     response = session.commitSelectionChoice(0, {
       crops: [{ row: 0, col: 1, crop: 'grain' }],
@@ -299,7 +299,7 @@ describe('B140 Farmyard Worker parity', () => {
     session.loadState(state)
     let response = session.takeAction(0, 'grain-utilization')
     const sow = options(response).find((option) => option.value === 'sow')
-    if (sow) response = session.resolveChoice(0, sow.value)
+    if (sow) session.resolveChoice(0, sow.value)
     response = session.commitSelectionChoice(0, { crops: [{ row: -1, col: 2113, crop: 'grain' }] })
     expect(response.ok, response.error).toBe(true)
     settleFarmyardWorker(session, response)
@@ -310,7 +310,7 @@ describe('B140 Farmyard Worker parity', () => {
     const session = setup({ field: true, resources: { grain: 1 } })
     let response = session.takeAction(0, 'grain-utilization')
     const sow = options(response).find((option) => option.value === 'sow')
-    if (sow) response = session.resolveChoice(0, sow.value)
+    if (sow) session.resolveChoice(0, sow.value)
     response = session.commitSelectionChoice(0, { crops: [{ row: 0, col: 1, crop: 'grain' }] })
     response = settleFarmyardWorker(session, response)
     expect(response.state.players[0]!.resources.food).toBe(0)

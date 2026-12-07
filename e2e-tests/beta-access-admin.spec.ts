@@ -5,7 +5,7 @@
 // @covers client/app/SettingsPage.tsx
 // @covers client/app/LobbyPage.tsx
 // @covers client/app/PrereleaseEntry.tsx
-// @covers client/contexts/AuthContext.tsx
+// @covers client/contexts/AuthProvider.tsx
 import { browserRequestHeaders } from './fixtures'
 import { expect, test, type Page } from '@playwright/test'
 import { startHostedReleaseAppWithBetaAccess } from './helpers/beta-access-app'

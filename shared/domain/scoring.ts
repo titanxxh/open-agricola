@@ -258,7 +258,7 @@ export function solveBonusScoring(input: SolverInput): SolverResult {
 
   const freeEntries: SolverEntry[] = []
   for (const { cardId, handler } of freeHandlers) {
-    let score = 0
+    let score: number
     try {
       score = handler(state, player, ctx)
     } catch (err) {

@@ -240,7 +240,7 @@ describe('WM farm construction and collection reactions', () => {
       false,
     )
     let response = wmPayment(session, playMinor(session, id(103)))
-    response = wmAction(session, response, 'actions.selection.name')
+    wmAction(session, response, 'actions.selection.name')
     response = wmOk(session.commitSelectionChoice(0, { positions: ['0-1', '0-2'] }))
     expect(response.state.players[0]!.resources.food).toBe(0)
     expect(response.state.players[0]!.farmyardSpaceStates).toHaveLength(2)

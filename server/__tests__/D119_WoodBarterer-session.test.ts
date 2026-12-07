@@ -258,7 +258,7 @@ describe('D119 Wood Barterer session', () => {
     initial.players[0]!.occupationPlayed.push('A102_Grocer')
     initial.players[0]!.cardStates.A102_Grocer = { stack: ['reed', 'wood'] }
     session.loadState(initial)
-    let response = applyWoodBarterer(session, session.takeAction(0, 'farm-redevelopment'), {}, { wood: 2 })
+    applyWoodBarterer(session, session.takeAction(0, 'farm-redevelopment'), {}, { wood: 2 })
     const beforeQuery = JSON.stringify({ state: session.state, cursor: session.createSessionPrivateCursor() })
     session.getActionAvailability(0)
     expect(JSON.stringify({ state: session.state, cursor: session.createSessionPrivateCursor() })).toBe(beforeQuery)
@@ -271,7 +271,7 @@ describe('D119 Wood Barterer session', () => {
       session.loadState(state)
       session.restoreSessionPrivateCursor(cursor)
     }
-    response = session.takeAnytimeAction(0, 'A102-grocer-anytime')
+    let response = session.takeAnytimeAction(0, 'A102-grocer-anytime')
     expect(response.state.players[0]!.resources).toMatchObject({ food: 1, wood: 3, reed: 0 })
     expect(response.interaction.promptKey).toBe('ui.interactionBeforeAnytime')
     response = session.undoStep(0)

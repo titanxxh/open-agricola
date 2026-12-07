@@ -151,8 +151,8 @@ describe('A017_ReclamationPlow session', () => {
     state.actionSpaces.find((space) => space.id === 'sheep-market')!.resources.sheep = 1
     session.loadState(state)
 
-    let resp = session.takeAction(0, 'sheep-market')
-    resp = session.resolveChoice(0, 'confirm', [
+    session.takeAction(0, 'sheep-market')
+    let resp = session.resolveChoice(0, 'confirm', [
       { id: 'house:2-0', zoneType: 'house', animalType: 'sheep', animalCount: 1 },
     ])
     resp = resolveTriggerIfPresent(session, resp, CARD_ID)

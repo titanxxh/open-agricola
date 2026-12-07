@@ -1,5 +1,5 @@
 // @covers client/components/interaction/
-import { expect, test, type FrameLocator, type Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { FRONTEND_URL, relaunchBrowserSandbox } from './fixtures'
 
 const setEnglish = async (page: Page): Promise<void> => {

@@ -6,7 +6,7 @@ import '../../shared/cards/A/A114_SeasonalWorker'
 
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
-import { getCardEffect, runCardEffectHook } from '../../shared/cards/card-effects'
+import { getCardEffect } from '../../shared/cards/card-effects'
 
 import '../../shared/cards/D/D097_BeggingStudent'
 import type { ActionFlow } from '../../shared/contract/types'

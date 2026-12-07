@@ -209,9 +209,9 @@ describe('C025_SteamMachine session', () => {
   it('prevents the later extra-turn prompt after the opponent finishes', () => {
     const session = setup({ extraTurnNewborns: 1, food: 1 })
 
-    let resp = takeForest(session)
-    resp = session.resolveChoice(0, '__skip__')
-    resp = drainConfirms(session, resp)
+    takeForest(session)
+    let resp = session.resolveChoice(0, '__skip__')
+    drainConfirms(session, resp)
     expect(session.getState().state.currentPlayerIndex).toBe(1)
 
     resp = session.takeAction(1, placeableSpaces(session)[0]!)

@@ -211,7 +211,7 @@ describe('ae-negative-12-replacement', () => {
   it('A094 N2 normal Sow consumes grain and leaves extra worker at home', () => {
     const session = setup(LAZY, state => { state.players[0]!.resources.grain = 1; state.players[0]!.fields = [{ row: 0, col: 1, stacks: [] }] })
     let response = turn(session, 0, 'grain-utilization'); const sow = options(response).find(o => o.labelKey === 'ui.interactionDoNotReplace'); assert.ok(sow)
-    response = ok(session.resolveChoice(0, sow.value)); response = ok(session.commitSelectionChoice(0, { crops: [{ row: 0, col: 1, crop: 'grain' }] }))
+    ok(session.resolveChoice(0, sow.value)); response = ok(session.commitSelectionChoice(0, { crops: [{ row: 0, col: 1, crop: 'grain' }] }))
     assert.equal(response.state.players[0]!.resources.grain, 0); assert.equal(workersAvailable(response.state, response.state.players[0]!), 1); save('A094-N2', response)
   })
   it('A094 N3 no remaining worker cannot materialize another person', () => {

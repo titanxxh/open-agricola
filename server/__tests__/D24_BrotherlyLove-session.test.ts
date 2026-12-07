@@ -139,8 +139,8 @@ describe('D024 Brotherly Love session', () => {
   it('D024 S3: the optional immediate fourth placement can be declined', () => {
     const session = setup()
 
-    let response = session.takeAction(0, 'day-laborer')
-    response = session.resolveChoice(0, '__skip__')
+    session.takeAction(0, 'day-laborer')
+    let response = session.resolveChoice(0, '__skip__')
 
     expect(response.ok, response.error).toBe(true)
     expect(response.interaction.stateId).toBe('wait')
@@ -186,9 +186,9 @@ describe('D024 Brotherly Love session', () => {
   it('does not leak occupied choices or retrigger on an ordinary later placement', () => {
     const session = setup()
 
-    let response = session.takeAction(0, 'day-laborer')
-    response = session.resolveChoice(0, '__skip__')
-    response = session.resolveChoice(1, 'confirm')
+    session.takeAction(0, 'day-laborer')
+    session.resolveChoice(0, '__skip__')
+    let response = session.resolveChoice(1, 'confirm')
     const state = response.state
     state.currentPlayerIndex = 0
     session.loadState(state)

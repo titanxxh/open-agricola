@@ -88,7 +88,7 @@ describe('C059_SchnappsDistillery harvest max enforcement (server-side)', () => 
     expect(playerA.resources.begging).toBe(0)
     const convertLog = resp.state.log.find((e) => e.key === 'log.harvestFeedConvert')
     expect(convertLog).toBeDefined()
-    expect((convertLog as any).params.cost).toEqual({ vegetable: 1 })
+    expect(convertLog?.params?.cost).toEqual({ vegetable: 1 })
   })
 
   it('rejects an unknown source without mutating the feeding draft', () => {

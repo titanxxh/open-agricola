@@ -15,7 +15,7 @@ import type { SoloHandGroupKind, SoloHandSelectionState } from '../../../shared/
 import { getCardDisplayName } from '../common/cardText'
 import { ResourceLine } from '../common/ResourceLine'
 import { resolveCardRef } from './card-reference'
-import { LogCardLink } from './log-rendering'
+import { LogCardLink } from './LogParts'
 import { formatScore as formatScoreValue } from '../../utils/format-score'
 import { getPlayerDisplayName } from '../../utils/player-name'
 

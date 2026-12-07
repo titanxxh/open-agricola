@@ -50,7 +50,7 @@ function dynamicProgrammingWithTrace(player: MockPlayer, costs: CostSpec, target
     
     const newDp = new Map<string, DPState>()
     
-    for (const [key, state] of dp) {
+    for (const state of dp.values()) {
       for (let t = 0; t <= max; t++) {
         const newResources: Record<string, number> = { ...state.resources }
         

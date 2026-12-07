@@ -16,7 +16,7 @@ These Workshop decisions lived in code comments until ADR 0061 banned comments. 
 - **`markReviewStale` also updates `stale` rows, and without an explicit `prStatus` it keeps the stored `github_pr_status`.** A later close of an already demoted retargeted PR must still be recorded, and callers without a snapshot (fail-closed paths, approve-validation failures) must not overwrite a persisted `closed` or `merged` fact with a default. `server/workshop-drafts.ts::markReviewStale`.
 - **`goLive` holds the card row through validation and publication, and commits a stale downgrade before it reports its error.** The error is thrown after the transaction so the fail-closed state is never rolled back with it. `server/workshop-drafts.ts::publish`.
 - **A review lookup that returns `unknown` or no head commit fails retryably and leaves the approval alone.** A rate limit or outage is not evidence of a mismatch. Only a decision that disagrees with the bound commits downgrades the card. `server/workshop-drafts.ts::publish`.
-- **The client treats `githubPrStatus === 'merged'` on an `in_review` card as merged and never offers re-submission.** `refresh-pr-status` can learn of the merge before the review sync moves `review_status` to `merged` (#640, #642). `client/app/WorkshopPage.tsx::getWorkshopPrActionState`.
+- **The client treats `githubPrStatus === 'merged'` on an `in_review` card as merged and never offers re-submission.** `refresh-pr-status` can learn of the merge before the review sync moves `review_status` to `merged` (#640, #642). `client/app/workshop/workshop-page-model.ts::getWorkshopPrActionState`.
 
 ### Graduation and built-in takeover (#642)
 

@@ -6,12 +6,12 @@ import { createElement } from 'react'
 
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, test } from 'vitest'
+import { ParentSelectionOverlay } from '../ParentSelectionOverlay'
 import {
   canSubmitParentSelection,
   computeParentSelectionViewModel,
-  ParentSelectionOverlay,
   type ParentSelectionViewModel,
-} from '../ParentSelectionOverlay'
+} from '../parent-selection-view-model'
 import type { GameState, ParentSelectionState } from '../../../../shared/contract/types'
 import { publicAssetUrl } from '../../../utils/public-asset-url'
 

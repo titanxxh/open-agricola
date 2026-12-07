@@ -49,7 +49,7 @@ describe('ActionFlow targetPlayerId', () => {
       },
       canBeExecutedByPlayer: () => true,
       execute: () => ({ type: 'ok' }),
-    } as any)
+    })
     session.loadState(state)
     s.engineStack.push({
       engine: s.createFlowEngine(flow),

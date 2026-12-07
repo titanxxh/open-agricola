@@ -9,8 +9,6 @@ import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit30Native from './_helpers/audit/ae-negative-30-native'
 
-const playedKey = (cardId: string, type: 'minor' | 'occupation') => `${type}:${cardId}`
-
 const setupOccupiedSpaceSession = (options?: {
   withCard?: boolean
   houseType?: 'wood' | 'clay' | 'stone'

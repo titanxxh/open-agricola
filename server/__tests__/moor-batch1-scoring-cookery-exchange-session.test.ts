@@ -10,8 +10,7 @@ import { Scoring } from '../../shared/domain'
 import type { ActionFlow, ActionMutationContext, ActionSpace, GameState, PlayerState, Resource } from '../../shared/contract/types'
 import type { DraftGameEvent } from '../../shared/contract/events'
 import type { FarmTerrainTile } from '../../shared/moor/types'
-import { markAllWorkersUsed, setActiveWorkerCount } from '../../shared/domain/player'
-import { M030_FarmAnimalMarket } from '../../shared/cards/M/M030_FarmAnimalMarket'
+import { markAllWorkersUsed } from '../../shared/domain/player'
 import { M074_Administration } from '../../shared/cards/M/M074_Administration'
 import { M107_PotRoastRecipe } from '../../shared/cards/M/M107_PotRoastRecipe'
 
@@ -59,7 +58,7 @@ const setup = (playerCount = 2) => {
   return session
 }
 
-const playMinor = (session: GameSession, cardId: string) => {
+const playMinor = (session: GameSession, _cardId: string) => {
   let resp = session.takeAction(0, 'meeting-place')
   expect(resp.ok).toBe(true)
   expect(resp.interaction.stateId).toBe('wait')

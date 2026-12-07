@@ -259,7 +259,7 @@ describe('major improvement supply stacks', () => {
     state.players[0]!.resources.clay = 0
     session.loadState(state)
     resetMajorActionForPlayer0(session)
-    state = buildMajor(session, 'Major_Moor_Cookhouse1')
+    buildMajor(session, 'Major_Moor_Cookhouse1')
     state = choosePaymentReturningCard(session, 'Major_CookingHearth1')
 
     const player = state.players[0]!

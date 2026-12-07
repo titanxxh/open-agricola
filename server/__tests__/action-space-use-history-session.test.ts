@@ -262,10 +262,10 @@ describe('before reactions retain the triggering use identity', () => {
       state.actionSpaces.find(space => space.id === 'copse-56')!.resources.wood = 2
     })
     installNested(session, 'forest', 'copse-56')
-    let response = ok(session.takeAction(0, 'forest'))
+    ok(session.takeAction(0, 'forest'))
     session = restore(session)
     installNested(session, 'forest', 'copse-56')
-    response = session.getState()
+    let response = session.getState()
     response = choose(session, response, option => option.sourceCard === PROBE)
     if (options(response).some(option => option.sourceCard === WOOD)) response = choose(session, response, option => option.sourceCard === WOOD)
     assert.equal(response.state.players[0]!.resources.clay, 3)

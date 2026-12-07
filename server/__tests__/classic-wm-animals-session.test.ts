@@ -46,7 +46,7 @@ describe('WM animal ownership and crop markers in four-player sessions', () => {
     )
     let r = wmPayment(session, playMinor(session, id(58)))
     if (!r.state.players[0]!.fields[0]!.stacks.length)
-      r = wmOk(session.commitSelectionChoice(0, { positions: ['0-1'] }))
+      wmOk(session.commitSelectionChoice(0, { positions: ['0-1'] }))
     r = wmConfirmations(session, wmEndRound(session, 4))
     expect(r.state.players[0]!.fields[0]!.stacks).toEqual([{ kind: 'wood', remaining: 1 }])
     expect(r.state.players[0]!.resources).toMatchObject({ wood: 0, food: 37 })

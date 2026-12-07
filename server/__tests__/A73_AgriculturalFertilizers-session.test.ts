@@ -161,28 +161,6 @@ describe('A073_AgriculturalFertilizers session', () => {
 describe('A073_AgriculturalFertilizers session', () => {
   const CARD_ID = 'A073_AgriculturalFertilizers'
 
-  const setupFencing = () => {
-    const session = new GameSession(42)
-    stabilizeRandomHands(session.state.players)
-    const state = session.getState().state
-    state.players = state.players.slice(0, 2)
-    state.currentPlayerIndex = 0
-
-    const player = state.players[0]!
-    player.minorPlayed.push(CARD_ID)
-    player.resources.wood = 20
-    player.resources.grain = 3
-    player.resources.vegetable = 1
-
-    player.fields = [
-      { row: 0, col: 3, stacks: [] },
-      { row: 0, col: 4, stacks: [] },
-    ]
-
-    session.loadState(state)
-    return session
-  }
-
   it('A073 S1: a pasture allows playing Agricultural Fertilizers for free', () => {
     const session = new GameSession(6073, undefined, { playerCount: 2 })
     stabilizeRandomHands(session.state.players)

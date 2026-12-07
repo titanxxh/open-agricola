@@ -6,8 +6,8 @@ import { EngineStack } from '../../../shared/engine'
 import type { GameSyncPayload } from '../../../shared/contract/protocol/game'
 import { createInitialState } from '../../../shared/session/state-bootstrap'
 import { serializeState } from '../../../shared/session/serialization'
-import { AuthProvider } from '../../contexts/AuthContext'
-import { LocaleProvider } from '../../contexts/LocaleContext'
+import { AuthProvider } from '../../contexts/AuthProvider'
+import { LocaleProvider } from '../../contexts/LocaleProvider'
 import { GameContainerApi } from '../GameContainerApi'
 
 const payloadFor = (

@@ -69,12 +69,12 @@ describe('D156_RetailDealer session', () => {
     )
     expect(remaining).toBe(2)
 
-    resp = confirmNextPlayer(session)
+    confirmNextPlayer(session)
     resp = session.takeAction(1, 'grain-seeds')
     if (resp.interaction.stateId === 'wait') {
-      resp = session.resolveChoice(1, '__skip__')
+      session.resolveChoice(1, '__skip__')
     }
-    resp = confirmNextPlayer(session)
+    confirmNextPlayer(session)
 
     const state2 = session.getState().state
     const rm = state2.actionSpaces.find(s => s.id === 'resource-market-4')
@@ -88,15 +88,15 @@ describe('D156_RetailDealer session', () => {
     )
     expect(remaining).toBe(1)
 
-    resp = confirmNextPlayer(session)
+    confirmNextPlayer(session)
     resp = session.takeAction(1, 'farmland')
     const tile = resp.interaction.stateId === 'wait'
       && resp.interaction.request.kind === 'farm-select'
       && resp.interaction.request.farm.farmType === 'plow'
       ? resp.interaction.request.farm.selectableTiles[0]
       : undefined
-    if (tile) resp = session.commitSelectionChoice(1, { tile })
-    resp = confirmNextPlayer(session)
+    if (tile) session.commitSelectionChoice(1, { tile })
+    confirmNextPlayer(session)
 
     const state3 = session.getState().state
     const rm3 = state3.actionSpaces.find(s => s.id === 'resource-market-4')

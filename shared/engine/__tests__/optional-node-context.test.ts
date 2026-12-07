@@ -9,6 +9,7 @@ import { LogStore } from '../log-store'
 import { ActionNode } from '../nodes'
 import { ActionHookRegistry } from '../../actions/hooks'
 import { mkActionSpace } from '../../cards/__tests__/fixtures'
+import type { GameState, PlayerState } from '../../contract/types'
 
 const actionHooks = new ActionHookRegistry()
 
@@ -30,7 +31,7 @@ describe('optional metadata passes actionContext to isDoable', () => {
       minorPlayed: ['TestCard'],
       occupationPlayed: [],
       cardStates: {},
-    }) as any
+    }) as unknown as PlayerState
 
   const makeState = () =>
     ({
@@ -45,7 +46,7 @@ describe('optional metadata passes actionContext to isDoable', () => {
       futureMeeples: [],
       pendingFutureMeeples: [],
       gameOver: false,
-    }) as any
+    }) as unknown as GameState
 
   it('isDoable listener receives actionContext from optional metadata host', () => {
     const actionNode = new ActionNode(

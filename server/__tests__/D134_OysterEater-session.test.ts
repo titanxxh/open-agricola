@@ -49,9 +49,9 @@ describe('D134_OysterEater session', () => {
   it('D134 S1 grants one bonus VP to the owner when an opponent fishes', () => {
     const session = setup(1)
 
-    let resp = session.takeAction(1, 'fishing')
+    const resp = session.takeAction(1, 'fishing')
     expect(resp.ok).toBe(true)
-    resp = drainPending(session, resp)
+    drainPending(session, resp)
 
     const after = session.getState().state
     expect(after.players[0]!.cardStates?.D134_OysterEater?.counters?.bonusVp).toBe(1)
@@ -60,9 +60,9 @@ describe('D134_OysterEater session', () => {
   it('D134 S2 grants one bonus VP to the owner when the owner fishes', () => {
     const session = setup(0)
 
-    let resp = session.takeAction(0, 'fishing')
+    const resp = session.takeAction(0, 'fishing')
     expect(resp.ok).toBe(true)
-    resp = drainPending(session, resp)
+    drainPending(session, resp)
 
     const after = session.getState().state
     expect(after.players[0]!.cardStates?.D134_OysterEater?.counters?.bonusVp).toBe(1)
@@ -81,9 +81,9 @@ describe('D134_OysterEater session', () => {
   it('D134 S3 does not trigger on non-Fishing actions', () => {
     const session = setup(1)
 
-    let resp = session.takeAction(1, 'day-laborer')
+    const resp = session.takeAction(1, 'day-laborer')
     expect(resp.ok).toBe(true)
-    resp = drainPending(session, resp)
+    drainPending(session, resp)
 
     const after = session.getState().state
     const counter = after.players[0]!.cardStates?.D134_OysterEater?.counters?.bonusVp

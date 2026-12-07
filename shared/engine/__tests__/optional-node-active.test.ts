@@ -9,6 +9,7 @@ import { LogStore } from '../log-store'
 import { ActionNode } from '../nodes'
 import { ActionHookRegistry } from '../../actions/hooks'
 import { mkActionSpace } from '../../cards/__tests__/fixtures'
+import type { GameState, PlayerState } from '../../contract/types'
 
 const actionHooks = new ActionHookRegistry()
 
@@ -52,7 +53,7 @@ describe('optional node active', () => {
         futureMeeples: [],
         pendingFutureMeeples: [],
         gameOver: false,
-      } as any,
+      } as unknown as GameState,
       player: {
         id: 'p1',
         name: 'P1',
@@ -79,7 +80,7 @@ describe('optional node active', () => {
         startPlayer: false,
         activeModifiers: [],
         cardStates: {},
-      } as any,
+      } as unknown as PlayerState,
       space: mkActionSpace({ id: 'noop' }),
     })
     expect(step.type).not.toBe('blocked')

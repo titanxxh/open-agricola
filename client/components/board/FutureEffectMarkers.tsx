@@ -59,6 +59,7 @@ export function FutureEffectMarkers({ locale, effects, players }: Props) {
   const close = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (!open) return
+    const toggleButton = toggle.current
     close.current?.focus()
     const handleKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false)
@@ -70,7 +71,7 @@ export function FutureEffectMarkers({ locale, effects, players }: Props) {
     document.addEventListener('keydown', handleKey)
     return () => {
       document.removeEventListener('keydown', handleKey)
-      toggle.current?.focus()
+      toggleButton?.focus()
     }
   }, [open])
   if (!effects.length) return null

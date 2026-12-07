@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import { LocaleProvider, useLocale } from '../LocaleContext'
+import { LocaleProvider } from '../LocaleProvider'
+import { useLocale } from '../LocaleContext'
 
 function LocaleProbe() {
   const { locale, setLocale } = useLocale()

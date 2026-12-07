@@ -142,7 +142,9 @@ function ArchiveReplayViewer({ locale }: { locale: Locale }) {
   const text = labels(locale)
   const [manifest, setManifest] = useState<ReplayPackageManifest | null>(null)
   const [preparing, setPreparing] = useState(false)
-  const [error, setError] = useState<ReplayUnavailableError | null>(null)
+  const [error, setError] = useState<ReplayUnavailableError | null>(() => roomId
+    ? null
+    : { ok: false, code: 'invalid_context_link', message: 'Missing room id' })
   const [decoder, setDecoder] = useState<ReplayPackageSegmentDecoder | null>(null)
   const [unreadable, setUnreadable] = useState<ReplayPackageUnavailableRange[]>([])
   const [perspective, setPerspective] = useState<ReplayPerspective | null>(null)
@@ -158,10 +160,8 @@ function ArchiveReplayViewer({ locale }: { locale: Locale }) {
   const [prefetch] = useState(() => new SegmentPrefetch())
 
   useEffect(() => {
-    if (!roomId) {
-      setError({ ok: false, code: 'invalid_context_link', message: 'Missing room id' })
-      return
-    }
+    if (!roomId) return
+    const requestedPerspective = new URLSearchParams(window.location.search).get('perspective')
     const controller = new AbortController()
     fetchReplayPackageManifest(apiBase, roomId, controller.signal, () => setPreparing(true))
       .then((response) => {
@@ -175,7 +175,7 @@ function ArchiveReplayViewer({ locale }: { locale: Locale }) {
           artUrl: replayAssetUrl(card.artUrl, apiBase),
         }))
         setManifest(response)
-        setPerspective(validPerspective(params.get('perspective'), response))
+        setPerspective(validPerspective(requestedPerspective, response))
         setSelection({ stepNo: readInitialStep(response), origin: 'jump', jumps: 0 })
       })
       .catch(() => {
@@ -274,10 +274,10 @@ function ArchiveReplayViewer({ locale }: { locale: Locale }) {
       return null
     }
   }, [decoder, loaded, resolveNames, stepNo])
-  useEffect(() => {
-    if (!loaded || frame || !decoder) return
-    setUnreadable((current) => [...current, { firstStepNo: stepNo, lastStepNo: decoder.lastStepNo, reason: 'damaged' }])
-  }, [decoder, frame, loaded, stepNo])
+  if (loaded && !frame && decoder && !unreadable.some((range) =>
+    range.firstStepNo === stepNo && range.lastStepNo === decoder.lastStepNo)) {
+    setUnreadable([...unreadable, { firstStepNo: stepNo, lastStepNo: decoder.lastStepNo, reason: 'damaged' }])
+  }
   const current = frame ? manifest?.steps.find((step) => step.stepNo === stepNo) : undefined
 
   const selectStep = useCallback((target: number, origin: StepOrigin = 'jump') => {
@@ -299,12 +299,11 @@ function ArchiveReplayViewer({ locale }: { locale: Locale }) {
     if (target !== undefined) selectStep(target, delta < 0 ? 'jump' : 'forward')
   }, [nextStepNo, previousStepNo, selectStep])
 
+  if (playing && manifest && current && nextStepNo === undefined) {
+    setPlaying(false)
+  }
   useEffect(() => {
-    if (!playing || !manifest || !current) return
-    if (nextStepNo === undefined) {
-      setPlaying(false)
-      return
-    }
+    if (!playing || !manifest || !current || nextStepNo === undefined) return
     const timer = window.setTimeout(() => selectStep(nextStepNo, 'forward'), 1200)
     return () => window.clearTimeout(timer)
   }, [current, manifest, nextStepNo, playing, selectStep])

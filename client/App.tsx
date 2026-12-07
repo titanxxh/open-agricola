@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
-import { AuthProvider } from './contexts/AuthContext'
-import { LocaleProvider } from './contexts/LocaleContext'
+import { AuthProvider } from './contexts/AuthProvider'
+import { LocaleProvider } from './contexts/LocaleProvider'
 import { AppErrorBoundary } from './app/AppErrorBoundary'
 import { AppLoadFailure } from './app/AppLoadFailure'
 import { GameContextRouter } from './app/GameContextRouter'

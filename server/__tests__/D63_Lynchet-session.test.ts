@@ -264,8 +264,6 @@ describe('ae-negative-39-native', () => {
       'grain' | 'vegetable',
       number
   ][]) { p.fields = specs.map(([row, col, kind, remaining]) => ({ row, col, stacks: remaining ? [{ kind, remaining }] : [] })); }
-  function catalog(r: SessionResponse) { assert.ok(r.interaction.stateId === 'wait' && r.interaction.request.kind === 'feed'); return r.interaction.request.exchangeCatalog ?? []; }
-  function row(e: ReturnType<typeof catalog>[number], count = 1) { return { sourceId: e.sourceId, exchangeIndex: e.exchangeIndex, count }; }
   afterEach(() => { sessions.splice(0).forEach(s => s.dispose()); traces.splice(0); pause = undefined; });
   it("D063 N1 real purchase and actual reap count only orthogonally adjacent harvested tiles", () => { const s = make('D063_Lynchet', st => fields(st.players[0]!, [[0, 0, 'grain', 3], [0, 1, 'vegetable', 2], [1, 1, 'grain', 1]]), false, 7), b = purchase(s, 'D063_Lynchet'), r = end(s); resource(r, { food: 98, grain: 2, vegetable: 1 }); save('D063-N1', { b, r }); });
   it("D063 N2 empty adjacent field diagonal harvested field held card and nonharvest exclude Lynchet food", () => { for (const mode of ['diagonal', 'hand', 'nonharvest']) {

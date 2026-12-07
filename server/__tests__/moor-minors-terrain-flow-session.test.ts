@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { GameSession } from '../game/authoritative-session'
 import { Scoring } from '../../shared/domain'
-import { getAllTilePositions, positionKey } from '../../shared/domain/farm'
+import { getAllTilePositions } from '../../shared/domain/farm'
 import { setActiveWorkerCount, setWorkersAtHome } from '../../shared/domain/player'
 import type { FarmTilePosition, GameState, PlayerState, ActionChoiceOption } from '../../shared/contract/types'
 
@@ -25,8 +25,6 @@ const terrain = {
   moorA: { row: 0, col: 3, kind: 'moor' as const },
   moorB: { row: 2, col: 4, kind: 'moor' as const },
 }
-
-const tileKey = (tile: FarmTilePosition) => positionKey(tile)
 
 const prepareHands = (state: GameState) => {
   for (const player of state.players) {

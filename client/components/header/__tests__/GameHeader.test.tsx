@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 import type { GameState, PlayerState } from '../../../../shared/contract/types'
 import type { Locale } from '../../../../shared/i18n'
-import { LocaleProvider } from '../../../contexts/LocaleContext'
+import { LocaleProvider } from '../../../contexts/LocaleProvider'
 import { GameHeader } from '../GameHeader'
 import { snakeOpeningPlacementOrders } from '../snake-opening-orders'
 

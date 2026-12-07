@@ -18,8 +18,6 @@ import { stabilizeRandomHands } from '../../../../server/__tests__/_helpers/stab
 const actionHooks = new ActionHookRegistry()
 
 
-const harvestRounds = [4, 7, 9, 11, 13, 14]
-
 function makeSession(round: number, stubCardIds: string[]) {
   const session = new GameSession()
   stabilizeRandomHands(session.state.players)

@@ -195,7 +195,7 @@ describe('A151 Minstrel authoritative return-home flow', () => {
     if (response.interaction.stateId === 'wait' && response.interaction.request.kind === 'choice') {
       const sow = response.interaction.request.options?.find((option) => option.labelKey === 'actions.sow.name')
       expect(sow, JSON.stringify(response.interaction)).toBeDefined()
-      response = session.resolveChoice(0, sow!.value)
+      session.resolveChoice(0, sow!.value)
     }
     response = session.commitSelectionChoice(0, { crops: [{ row: 0, col: 0, crop: 'grain' }] })
 

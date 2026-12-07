@@ -127,7 +127,6 @@ describe('A059_PotatoRidger session', () => {
       extraVegetable: 1,
     })
 
-    const vegBefore = session.getState().state.players[0]!.resources.vegetable
     const foodBefore = session.getState().state.players[0]!.resources.food
 
     autoAdvanceRoundEnd(session, {

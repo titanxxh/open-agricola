@@ -1202,7 +1202,7 @@ describe('Farmers of the Moor compatibility regressions', () => {
     const reserve = resp.interaction.request.options.find(option => descriptionEffects(option.descriptionPreview)
       .some(effect => effect.kind === 'fenceReserve' && effect.amount === 3))
     if (!reserve) throw new Error('missing Ash choice')
-    resp = session.resolveChoice(0, reserve.value)
+    session.resolveChoice(0, reserve.value)
     const tile = firstEmptyFarmyardTile(player)
     resp = session.commitSelectionChoice(0, {
       edges: oneCellFences(tile.row, tile.col),

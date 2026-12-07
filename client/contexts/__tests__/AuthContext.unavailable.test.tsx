@@ -14,7 +14,8 @@ const me = (user?: { id: string; username: string; displayName: string }) =>
 const alice = { id: 'u1', username: 'alice', displayName: 'Alice' }
 
 async function renderAuth() {
-  const { AuthProvider, useAuth } = await import('../AuthContext')
+  const { AuthProvider } = await import('../AuthProvider')
+  const { useAuth } = await import('../AuthContext')
   const { useServerAvailability } = await import('../../services/server-availability')
   let refresh: () => Promise<void> = async () => {}
   function Probe() {

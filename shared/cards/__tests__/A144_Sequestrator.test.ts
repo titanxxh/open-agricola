@@ -73,7 +73,7 @@ describe('A144_Sequestrator', () => {
     owner.occupationPlayed = ['A144_Sequestrator']
     owner.cardStates = { A144_Sequestrator: { counters: { reed: 3, clay: 4 } } }
     const triggerPlayer = createPlayer('p2', 'Trigger')
-    triggerPlayer.pastures = [{ id: 'a' }, { id: 'b' }, { id: 'c' }] as any
+    triggerPlayer.pastures = ['a', 'b', 'c'].map((id) => ({ id, tiles: [], animalType: null, animalCount: 0 }))
     const listener = findListener('A144-sequestrator-after-fencing')
 
     const result = executeCardListener(listener!, {
@@ -111,12 +111,11 @@ describe('A144_Sequestrator', () => {
     owner.occupationPlayed = ['A144_Sequestrator']
     owner.cardStates = { A144_Sequestrator: { counters: { reed: 3, clay: 4 } } }
     const triggerPlayer = createPlayer('p2', 'Trigger')
-    triggerPlayer.fields = new Array(5).fill(null).map((_, index) => ({
+    triggerPlayer.fields = Array.from({ length: 5 }, (_, index) => ({
       row: 0,
       col: index,
-      crop: null,
-      remaining: 0,
-    })) as any
+      stacks: [],
+    }))
     const listener = findListener('A144-sequestrator-after-plow')
 
     const result = executeCardListener(listener!, {
@@ -154,7 +153,7 @@ describe('A144_Sequestrator', () => {
     owner.occupationPlayed = ['A144_Sequestrator']
     owner.cardStates = { A144_Sequestrator: { counters: { reed: 0, clay: 4 } } }
     const triggerPlayer = createPlayer('p2', 'Trigger')
-    triggerPlayer.pastures = [{ id: 'a' }, { id: 'b' }, { id: 'c' }] as any
+    triggerPlayer.pastures = ['a', 'b', 'c'].map((id) => ({ id, tiles: [], animalType: null, animalCount: 0 }))
     const listener = findListener('A144-sequestrator-after-fencing')
 
     const result = executeCardListener(listener!, {

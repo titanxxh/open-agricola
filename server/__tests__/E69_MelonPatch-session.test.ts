@@ -1,3 +1,4 @@
+import type { CardFieldSlot } from '../../shared/cards/helpers/card-field'
 import { type SessionResponse } from '../game/authoritative-session'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { autoAdvanceRoundEnd } from './_helpers/round-end'
@@ -106,9 +107,9 @@ describe('E069_MelonPatch session', () => {
       expect(resp.ok).toBe(true)
       expect(resp.state.players[0]!.resources.vegetable).toBe(1)
 
-      const stacks = resp.state.players[0]!.cardStates[CARD_ID]?.extraData?.cardFieldStacks as any[]
-      expect(stacks[0].crop).toBe('vegetable')
-      expect(stacks[0].remaining).toBe(2)
+      const stacks = resp.state.players[0]!.cardStates[CARD_ID]?.extraData?.cardFieldStacks as CardFieldSlot[] | undefined
+      expect(stacks?.[0]?.crop).toBe('vegetable')
+      expect(stacks?.[0]?.remaining).toBe(2)
     })
   })
 
@@ -126,8 +127,8 @@ describe('E069_MelonPatch session', () => {
       const flow = session.withCtx(() => reap(state, player)).reactionFlow
       expect(player.resources.vegetable).toBe(vegBefore + 1)
       expect(flow).toBeUndefined()
-      const stacks = player.cardStates[CARD_ID]?.extraData?.cardFieldStacks as any[]
-      expect(stacks[0].remaining).toBe(1)
+      const stacks = player.cardStates[CARD_ID]?.extraData?.cardFieldStacks as CardFieldSlot[] | undefined
+      expect(stacks?.[0]?.remaining).toBe(1)
     })
 
     it('non-last veg harvest returns no plow', () => {
@@ -155,7 +156,7 @@ describe('E069_MelonPatch session', () => {
       const vegBefore = player.resources.vegetable
       const flow = session.withCtx(() => reap(state, player)).reactionFlow
       expect(player.resources.vegetable).toBe(vegBefore + 1)
-      const stacks = player.cardStates[CARD_ID]?.extraData?.cardFieldStacks as any[]
+      const stacks = player.cardStates[CARD_ID]?.extraData?.cardFieldStacks as CardFieldSlot[] | undefined
       expect(stacks ?? []).toEqual([null])
       expect(flow).toBeDefined()
       expect(flow!.type).toBe('parallel')

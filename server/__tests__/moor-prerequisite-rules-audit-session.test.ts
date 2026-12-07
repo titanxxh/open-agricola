@@ -177,7 +177,7 @@ describe('Moor prerequisite printed-rule audit', () => {
     expect(response.ok, response.error).toBe(true)
     expect(response.state.players[0]!.resources.fuel).toBe(23)
     expect(response.interaction.sourceCard).toBe('M058_PeatFertilizer')
-    response = acceptMoorAuditChoice(session, response)
+    acceptMoorAuditChoice(session, response)
     response = session.commitSelectionChoice(0, { crops: [{ row: 0, col: 0, crop: 'grain' }] })
     expect(response.ok, response.error).toBe(true)
     expect(response.state.players[0]!.resources.grain).toBe(0)

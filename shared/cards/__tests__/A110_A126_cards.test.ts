@@ -136,7 +136,7 @@ describe('A110_Roughcaster', () => {
 describe('A126_MasterWorkman', () => {
   const createRoundState = (player: PlayerState, spaceId: string, roundIndex: number) => {
     const state = createState(player)
-    state.roundActionOrder[roundIndex] = spaceId as any
+    state.roundActionOrder[roundIndex] = spaceId
     return state
   }
 
@@ -235,7 +235,7 @@ describe('A126_MasterWorkman', () => {
       canBeExecutedByPlayer: () => {
         throw new Error('preview should not run')
       },
-    } as any)
+    })
     const result = executeCardListener(listener, {
       state, player, space,
       actionId: 'construct', phase: 'isDoable', doable: false,
@@ -264,7 +264,7 @@ describe('A126_MasterWorkman', () => {
       canBeExecutedByPlayer: () => {
         throw new Error('preview should not run')
       },
-    } as any)
+    })
     const result = executeCardListener(listener, {
       state, player, space,
       actionId: 'construct', phase: 'isDoable', doable: false,
@@ -280,7 +280,7 @@ describe('A126_MasterWorkman', () => {
     const state = createRoundState(player, 'wish-children', 4)
     const space = createSpace('wish-children', {
       canBeExecutedByPlayer: () => false,
-    } as any)
+    })
     const result = executeCardListener(listener, {
       state, player, space,
       actionId: 'wish-children', phase: 'isDoable', doable: false,

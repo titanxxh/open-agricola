@@ -242,7 +242,7 @@ const useTransportSetup = (
       }
     }
     void init()
-  }, [isLocalMode, locale])
+  }, [isLocalMode, locale, ownerKey])
 
   useEffect(() => {
     if (isLocalMode || !isWsMode || initRef.current) return

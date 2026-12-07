@@ -2,10 +2,6 @@ import { randomUUID } from 'node:crypto'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createTestDatabase } from './_helpers/postgres'
 import { INSTANCE_LEASE_MS, RoomDirectory, RoomOwnershipError, type OwnerToken } from '../game/room-directory'
-import { EXPERIMENTAL_FEATURES } from '../../shared/contract/experimental-features'
-import { serializeSessionSnapshot } from '../../shared/session/serialization'
-import { PostgresRoomPersistence } from '../game/persistence/postgres-adapter'
-import { createWorkSession } from './_helpers/session-fixtures'
 let directory: RoomDirectory
 beforeEach(async () => { directory = new RoomDirectory(await createTestDatabase()) })
 afterEach(async () => { await directory.db.close() })

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { WebSocket } from 'ws'
-import type { ClientCommand } from '../../../shared/contract/protocol/ws'
+import type { ClientCommand, ServerEvent } from '../../../shared/contract/protocol/ws'
 import { withClassicCardDefinitions } from '../../../shared/cards/classic-catalog'
 import { classicFixtureCards } from '../../../shared/cards/__tests__/__fixtures__/classic-definitions'
 import { recordedRouterFixture } from '../../__tests__/_helpers/room-router'
@@ -17,10 +17,11 @@ const createActor = (classicEditionEnabled: boolean, userId = 'host', deps = new
 }
 
 type Actor = ReturnType<typeof createActor>
-const messagesOf = ({ socket }: Actor): Array<Record<string, any>> =>
+type CompletedReceipt = Extract<ServerEvent, { type: 'commandReceipt'; status: 'completed' }>
+const messagesOf = ({ socket }: Actor): ServerEvent[] =>
   socket.send.mock.calls.map(([raw]: [string]) => JSON.parse(raw))
 const lastOutcome = (actor: Actor) =>
-  messagesOf(actor).findLast(message => message.type === 'commandReceipt' && message.status === 'completed')?.receipt.outcome
+  messagesOf(actor).findLast((message): message is CompletedReceipt => message.type === 'commandReceipt' && message.status === 'completed')?.receipt.outcome
 
 const FIXTURES = [
   ...classicFixtureCards('CE', 'occupation', 10),

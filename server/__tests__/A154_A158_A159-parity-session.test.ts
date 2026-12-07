@@ -150,8 +150,8 @@ describe('A158 Culinary Artist parity', () => {
   it('A158 S5: the Culinary Artist exchange may be declined', () => {
     const session = setup('A158_CulinaryArtist', { grain: 1 })
     setAccumulation(session, 'traveling-players')
-    let response = switchToOwner(session, session.takeAction(1, 'traveling-players'))
-    response = session.resolveChoice(0, '__skip__')
+    switchToOwner(session, session.takeAction(1, 'traveling-players'))
+    const response = session.resolveChoice(0, '__skip__')
     expect(response.state.players[0]!.resources.grain).toBe(1)
     expect(response.state.players[0]!.resources.food).toBe(0)
   })
@@ -180,8 +180,8 @@ describe('A159 Joiner of the Sea parity', () => {
   it('A159 S4: the Joiner of the Sea exchange may be declined', () => {
     const session = setup('A159_JoineroftheSea', { wood: 1 })
     setAccumulation(session, 'fishing')
-    let response = switchToOwner(session, session.takeAction(1, 'fishing'))
-    response = session.resolveChoice(0, '__skip__')
+    switchToOwner(session, session.takeAction(1, 'fishing'))
+    const response = session.resolveChoice(0, '__skip__')
     expect(response.state.players[0]!.resources).toMatchObject({ wood: 1, food: 0 })
     expect(response.state.players[1]!.resources.wood).toBe(0)
   })

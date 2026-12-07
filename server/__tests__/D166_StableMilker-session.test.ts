@@ -170,15 +170,15 @@ describe('ae-negative-57-livestock', () => {
   it('D166 N2 earlier stables and card in hand do not reward a single new stable while whole batch undo removes cattle', () => {
     for (const played of [true, false]) {
       const session = make('D166_StableMilker', state => { state.players[0]!.stableTiles = [{ row: 0, col: 1 }, { row: 0, col: 2 }]; state.players[0]!.resources.wood = 2 }, played, 14)
-      let pending = ok(session.takeAction(0, 'farm-expansion'))
-      if (pending.interaction.stateId === 'wait' && pending.interaction.request.kind === 'choice') pending = choose(session, pending, option => option.labelKey === 'actions.stables.name')
+      const pending = ok(session.takeAction(0, 'farm-expansion'))
+      if (pending.interaction.stateId === 'wait' && pending.interaction.request.kind === 'choice') choose(session, pending, option => option.labelKey === 'actions.stables.name')
       const response = finish(session, ok(session.commitSelectionChoice(0, { stables: [{ row: 0, col: 3 }] })))
       assert.deepEqual(count(response), [0, 0, 0]); assert.equal(response.state.players[0]!.stableTiles.length, 3)
       save(`D166-N2-${played}`, response)
     }
     const session = make('D166_StableMilker', state => { state.players[0]!.resources.wood = 4 }, true, 14)
-    let pending = ok(session.takeAction(0, 'farm-expansion'))
-    if (pending.interaction.stateId === 'wait' && pending.interaction.request.kind === 'choice') pending = choose(session, pending, option => option.labelKey === 'actions.stables.name')
+    const pending = ok(session.takeAction(0, 'farm-expansion'))
+    if (pending.interaction.stateId === 'wait' && pending.interaction.request.kind === 'choice') choose(session, pending, option => option.labelKey === 'actions.stables.name')
     const response = finish(session, ok(session.commitSelectionChoice(0, { stables: [{ row: 0, col: 1 }, { row: 0, col: 2 }] }))), undone = ok(session.undoAction())
     assert.deepEqual(count(response), [0, 0, 1]); assert.deepEqual(count(undone), [0, 0, 0]); assert.equal(undone.state.players[0]!.resources.wood, 4); assert.equal(undone.state.players[0]!.stableTiles.length, 0)
     save('D166-N2-undo', { response, undone })

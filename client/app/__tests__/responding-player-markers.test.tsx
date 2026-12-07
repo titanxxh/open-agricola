@@ -7,8 +7,8 @@ import type { GameSyncPayload } from '../../../shared/contract/protocol/game'
 import { markAllWorkersUsed } from '../../../shared/domain/player'
 import { t } from '../../../shared/i18n'
 import { createWorkSession } from '../../../server/__tests__/_helpers/session-fixtures'
-import { AuthProvider } from '../../contexts/AuthContext'
-import { LocaleProvider } from '../../contexts/LocaleContext'
+import { AuthProvider } from '../../contexts/AuthProvider'
+import { LocaleProvider } from '../../contexts/LocaleProvider'
 import { GameContainerApi } from '../GameContainerApi'
 
 const namePlayers = (state: { players: Array<{ name: string; nameIsDefault?: boolean }> }) => {

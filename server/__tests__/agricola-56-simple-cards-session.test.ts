@@ -749,7 +749,7 @@ describe('Agricola 5-6 simple occupation cards', () => {
       let resp = session.takeAction(0, spaceId)
       expect(resp.ok).toBe(true)
       if (spaceId === 'cultivation') {
-        resp = chooseFirstNonSkipOption(session, 0)
+        chooseFirstNonSkipOption(session, 0)
       }
       resp = completeFirstPlowSelection(session)
 
@@ -766,7 +766,7 @@ describe('Agricola 5-6 simple occupation cards', () => {
       JSON.stringify(option.descriptionPreview).includes('actions.plow.name'),
     )
     expect(plowOption).toBeTruthy()
-    resp = session.resolveChoice(0, plowOption!.value)
+    session.resolveChoice(0, plowOption!.value)
     resp = completeFirstPlowSelection(session)
     const grainOption = resp.interaction.request.options?.find((option) =>
       JSON.stringify(option.effectPreview).includes('"grain":1'),

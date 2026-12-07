@@ -69,7 +69,7 @@ export async function runBrowserCardTestScript(request: BrowserCardTestRequest, 
   let outcome: WorkshopBrowserTestOutcome
   const warnings: string[] = []
   const sessions: GameCore[] = []
-  let lastFailure = ''
+  let lastFailure: string
   const dispose = (from: number) => {
     for (const session of sessions.splice(from)) {
       warnings.push(...session.cardWarnings)

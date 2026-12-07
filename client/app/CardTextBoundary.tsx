@@ -11,11 +11,16 @@ export function CardTextBoundary({ children }: { children: ReactNode }) {
   const [failure, setFailure] = useState<string | null>(null)
   const [, setRegistered] = useState(0)
   const ready = hasCardTextPack(locale)
+  const loadKey = ready ? null : locale
+  const [failureLoadKey, setFailureLoadKey] = useState(loadKey)
+  if (failureLoadKey !== loadKey) {
+    setFailureLoadKey(loadKey)
+    setFailure(null)
+  }
 
   useEffect(() => {
     if (ready) return
     let cancelled = false
-    setFailure(null)
     void loadCardTextPack(locale).then(() => {
       if (!cancelled) setRegistered(count => count + 1)
     }).catch((error: unknown) => {

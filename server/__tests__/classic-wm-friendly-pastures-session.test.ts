@@ -145,8 +145,8 @@ describe('CWM084_FriendlyPastures session', () => {
     let response = succeeded(session.takeAction(0, 'house-redevelopment'))
     const select = sessionOptions(response).find(option => option.labelKey === 'actions.selection.name')
     expect(select, JSON.stringify(response.interaction)).toBeDefined()
-    response = succeeded(session.resolveChoice(0, select!.value))
-    response = succeeded(session.commitSelectionChoice(0, { positions: ['0-4'] }))
+    succeeded(session.resolveChoice(0, select!.value))
+    succeeded(session.commitSelectionChoice(0, { positions: ['0-4'] }))
     response = succeeded(session.commitSelectionChoice(0, { rooms: [{ row: 0, col: 0 }] }))
     for (let step = 0; step < 6; step++) {
       const options = sessionOptions(response).filter(option => !option.disabled)

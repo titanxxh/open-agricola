@@ -4,14 +4,11 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { LocaleProvider, useLocale } from '../../../contexts/LocaleContext'
+import { LocaleProvider } from '../../../contexts/LocaleProvider'
+import { useLocale } from '../../../contexts/LocaleContext'
 import { LOCAL_SANDBOX_STATUS } from '../../../local-sandbox/workshop-launch'
-import {
-  AiCardDesigner,
-  CARD_ART_BADGE_RATIO,
-  cardArtCanvasSize,
-  type ApiCard,
-} from '../AiCardDesigner'
+import { AiCardDesigner, type ApiCard } from '../AiCardDesigner'
+import { CARD_ART_BADGE_RATIO, cardArtCanvasSize } from '../ai-card-designer-model'
 
 const existingCard: ApiCard = {
   id: 'db-card-1',

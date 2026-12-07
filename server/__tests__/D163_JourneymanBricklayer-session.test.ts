@@ -28,7 +28,7 @@ describe('ae-negative-57-phase', () => {
     for (const mode of ['renovate', 'rooms']) {
       const session = make('D163_JourneymanBricklayer', state => { state.currentPlayerIndex = 1; state.players[1]!.houseType = mode === 'renovate' ? 'clay' : 'stone'; Object.assign(state.players[1]!.resources, { stone: mode === 'rooms' ? 10 : 2, reed: mode === 'rooms' ? 4 : 1 }) }, true, 14)
       let pending = ok(session.takeAction(1, mode === 'renovate' ? 'house-redevelopment' : 'farm-expansion'))
-      if (mode === 'rooms') { if (pending.interaction.stateId === 'wait' && pending.interaction.request.kind === 'choice') pending = choose(session, pending, option => option.labelKey === 'actions.construct.name'); pending = ok(session.commitSelectionChoice(1, { rooms: [{ row: 1, col: 1 }, { row: 2, col: 1 }] })) }
+      if (mode === 'rooms') { if (pending.interaction.stateId === 'wait' && pending.interaction.request.kind === 'choice') choose(session, pending, option => option.labelKey === 'actions.construct.name'); pending = ok(session.commitSelectionChoice(1, { rooms: [{ row: 1, col: 1 }, { row: 2, col: 1 }] })) }
       const response = finish(session, pending)
       assert.equal(response.state.players[0]!.resources.stone, 1); assert.equal(response.state.players[1]!.houseType, 'stone'); assert.equal(response.state.players[1]!.rooms, mode === 'rooms' ? 4 : 2)
       save(`D163-N2-${mode}`, { pending, response })

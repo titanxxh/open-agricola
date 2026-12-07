@@ -6,7 +6,6 @@ import '../../shared/cards/E/E017_SkimmerPlow'
 import '../../shared/cards/D/D075_WoodField'
 import '../../shared/cards/E/E080_RockGarden'
 import assert from 'node:assert/strict'
-import fs from './_helpers/audit-evidence-fs'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit31Plows from './_helpers/audit/ae-negative-31-plows'
 

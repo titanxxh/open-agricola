@@ -75,15 +75,6 @@ const endRound = (session: GameSession) => {
   return session.performRoundEnd()
 }
 
-const setSpace = (session: GameSession, spaceId: string, resources: Partial<Record<ResourceName, number>> = {}) => {
-  const state = session.getState().state
-  const space = state.actionSpaces.find((candidate) => candidate.id === spaceId)
-  if (!space) throw new Error(spaceId + ' missing')
-  space.takenBy = []
-  Object.assign(space.resources, resources)
-  session.loadState(state)
-}
-
 describe('B055 Maintenance Premium parity', () => {
   it('B055 S1: two occupations play Maintenance Premium and place three food on it', () => {
     const response = playMinor(setup({ cardId: 'B055_MaintenancePremium', played: false, occupations: 2 }), 'B055_MaintenancePremium')

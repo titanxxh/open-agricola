@@ -8,7 +8,7 @@ import {
   getWorkshopPrActionState,
   getWorkshopViewFromSearch,
   hasZhLocale,
-} from '../../WorkshopPage'
+} from '../workshop-page-model'
 
 describe('WorkshopPage card detail routing', () => {
   it('adds the selected workshop card id to the page URL', () => {

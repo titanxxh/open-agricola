@@ -170,14 +170,14 @@ describe('D161_CabbageBuyer session', () => {
 
     const acceptOpt = resp.interaction.request.options?.find((o) => o.value !== '__skip__')
     expect(acceptOpt).toBeDefined()
-    expect((acceptOpt as any)?.effectPreview).toEqual({
+    expect(acceptOpt?.effectPreview).toEqual({
       kind: 'resourceExchange',
       resourcesPaid: { food: 3 },
       resourcesGained: { vegetable: 1 },
     })
     resp = session.resolveChoice(0, acceptOpt!.value)
 
-    resp = walkPlayerSwitch(session, resp)
+    walkPlayerSwitch(session, resp)
 
     const after = session.getState().state
     expect(after.players[0]!.resources.food).toBe(ownerFoodBefore - 3)
@@ -201,7 +201,7 @@ describe('D161_CabbageBuyer session', () => {
     expect(acceptOpt).toBeDefined()
     resp = session.resolveChoice(0, acceptOpt!.value)
 
-    resp = walkPlayerSwitch(session, resp)
+    walkPlayerSwitch(session, resp)
 
     const after = session.getState().state
     expect(after.players[0]!.resources.food).toBe(ownerFoodBefore - 1)
@@ -228,7 +228,7 @@ describe('D161_CabbageBuyer session', () => {
     expect(acceptOpt).toBeDefined()
     resp = session.resolveChoice(0, acceptOpt!.value)
 
-    resp = walkPlayerSwitch(session, resp)
+    walkPlayerSwitch(session, resp)
 
     const after = session.getState().state
     expect(after.players[0]!.resources.food).toBe(ownerFoodBefore - 2)
@@ -253,7 +253,7 @@ describe('D161_CabbageBuyer session', () => {
     expect(acceptOpt).toBeDefined()
     resp = session.resolveChoice(0, acceptOpt!.value)
 
-    resp = walkPlayerSwitch(session, resp)
+    walkPlayerSwitch(session, resp)
 
     const after = session.getState().state
     expect(after.players[0]!.resources.food).toBe(ownerFoodBefore - 3)
@@ -337,7 +337,7 @@ describe('D161_CabbageBuyer session', () => {
     expect(resp.interaction.playerIndex).toBe(0)
 
     resp = session.resolveChoice(0, '__skip__')
-    resp = walkPlayerSwitch(session, resp)
+    walkPlayerSwitch(session, resp)
 
     const after = session.getState().state
     expect(after.players[0]!.resources.food).toBe(ownerFoodBefore)

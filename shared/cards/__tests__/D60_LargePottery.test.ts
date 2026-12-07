@@ -165,8 +165,9 @@ describe('D060_LargePottery', () => {
       const player = createPlayer()
       player.minorPlayed = [CARD_ID]
       const result = meetsCardPrerequisites(player, {
+        id: 'TEST_PrerequisiteProbe',
         prerequisite: '1 Major Improvement',
-      } as any)
+      })
       expect(result).toBe(true)
     })
 
@@ -175,8 +176,9 @@ describe('D060_LargePottery', () => {
       player.minorPlayed = [CARD_ID]
       player.improvements = ['Major_Fireplace1']
       const result = meetsCardPrerequisites(player, {
+        id: 'TEST_PrerequisiteProbe',
         prerequisite: '2 Major Improvements',
-      } as any)
+      })
       expect(result).toBe(true)
     })
 
@@ -184,8 +186,9 @@ describe('D060_LargePottery', () => {
       const player = createPlayer()
       player.improvements = ['Major_Fireplace1']
       const result = meetsCardPrerequisites(player, {
+        id: 'TEST_PrerequisiteProbe',
         prerequisite: '2 Major Improvements',
-      } as any)
+      })
       expect(result).toBe(false)
     })
   })

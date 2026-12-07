@@ -139,11 +139,6 @@ export function getNodeChildren(node: EngineNode): EngineNode[] {
   return []
 }
 
-const collectActionNodes = (node: EngineNode): ActionNode[] => {
-  if (node instanceof ActionNode) return [node]
-  return getNodeChildren(node).flatMap((child) => collectActionNodes(child))
-}
-
 export function enforceSelectedTargetMandatory(node: EngineNode): void {
   enforceCompositeContinuationMandatory(node)
 }

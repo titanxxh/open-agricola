@@ -508,7 +508,7 @@ describe('Through the Seasons Spring rules', () => {
     const reserve = resp.interaction.request.options.find(option => descriptionEffects(option.descriptionPreview)
       .some(effect => effect.kind === 'fenceReserve' && effect.amount === 3))
     if (!reserve) throw new Error('missing Ash choice')
-    resp = session.resolveChoice(0, reserve.value)
+    session.resolveChoice(0, reserve.value)
     resp = session.commitSelectionChoice(0, {
       edges: oneCellFences(0, 0),
     })

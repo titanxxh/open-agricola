@@ -135,7 +135,7 @@ describe('C103 Green Grocer parity', () => {
       expect(response.ok, response.error).toBe(true)
       expect(response.state.round).toBe(2)
       const owner = response.state.players[0]!
-      for (const [resource, count] of Object.entries(paid)) {
+      for (const resource of Object.keys(paid)) {
         expect(owner.resources[resource as keyof Resource]).toBe(0)
       }
       for (const [resource, count] of Object.entries(gained)) {

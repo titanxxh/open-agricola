@@ -192,7 +192,7 @@ describe('E074 Ash Trees parity', () => {
       ? response.interaction.request.options?.find((option) => descriptionEffects(option.descriptionPreview).some(effect => effect.kind === 'fenceReserve' && effect.amount === 4))
       : undefined
     expect(useFour).toBeDefined()
-    response = session.resolveChoice(0, useFour!.value)
+    session.resolveChoice(0, useFour!.value)
     response = session.commitSelectionChoice(0, { edges: edgesForTile(1, 2) })
 
     expect(response.ok, response.error).toBe(true)
@@ -203,9 +203,9 @@ describe('E074 Ash Trees parity', () => {
 
   it('E074 S4: declining Ash Trees spends four wood and preserves all stored fences', () => {
     const session = ashTreesSession(4)
-    let response = session.takeAction(0, 'fencing')
-    response = session.resolveChoice(0, '__skip__')
-    response = session.commitSelectionChoice(0, { edges: edgesForTile(1, 2) })
+    session.takeAction(0, 'fencing')
+    session.resolveChoice(0, '__skip__')
+    const response = session.commitSelectionChoice(0, { edges: edgesForTile(1, 2) })
 
     expect(response.ok, response.error).toBe(true)
     expect(response.state.players[0]!.resources.wood).toBe(0)

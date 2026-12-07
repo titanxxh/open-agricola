@@ -456,7 +456,7 @@ describe('M057 Taps', () => {
     let resp = session.resolveChoice(0, optionFor(offer, 'black-market').value)
 
     expect(resp.interaction.stateId === 'wait' ? resp.interaction.sourceCard : undefined).toBe(M015)
-    resp = acceptOptional(session, resp)
+    acceptOptional(session, resp)
     resp = session.commitSelectionChoice(0, { positions: [{ row: MOOR_A.row, col: MOOR_A.col }] })
     expect(resp.interaction.stateId === 'wait' ? resp.interaction.sourceCard : undefined).toBe(M060)
     resp = acceptOptional(session, resp)

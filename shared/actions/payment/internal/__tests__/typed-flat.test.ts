@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { createInitialPlayerStats } from '../../../../session/stats'
 import { computeAllBuyableCombinations } from '../enumerate'
 import {
   executeResolvedTypedFlatPayment,
@@ -49,7 +50,7 @@ const mkPlayer = (
   activeModifiers: modifiers,
   cardStates: {},
   supplyTokensConsumed: {},
-  stats: {} as any,
+  stats: createInitialPlayerStats({ isFirstPlayer: false }),
 })
 
 const mkState = (player: PlayerState): GameState => ({

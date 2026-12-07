@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { GameEvent } from '../../shared/contract/events'
 import type { GameSyncPayload } from '../../shared/contract/protocol/game'
 import type { Resource } from '../../shared/contract/types'
@@ -182,8 +182,12 @@ export const usePublicEventCuePresentation = ({
   const publicEventCardPassAnimationTimersRef = useRef<number[]>([])
   const occurrenceCursorRef = useRef<PublicEventOccurrenceCursor | null>(null)
   const scopeRef = useRef(scopeKey)
+  const hasState = state != null
+  const stateEvents = state?.events
   const playerNamesRef = useRef(playerNames)
-  playerNamesRef.current = playerNames
+  useLayoutEffect(() => {
+    playerNamesRef.current = playerNames
+  }, [playerNames])
   const [publicEventNotifications, setPublicEventNotifications] = useState<PublicEventNotification[]>([])
   const [publicEventHighlights, setPublicEventHighlights] = useState<PublicEventHighlightTargets>(() => emptyPublicEventHighlightTargets())
   const [publicEventResourceAnimations, setPublicEventResourceAnimations] = useState<PublicEventResourceAnimation[]>([])
@@ -218,8 +222,8 @@ export const usePublicEventCuePresentation = ({
       occurrenceCursorRef.current = null
       clearPublicEventFeedback()
     }
-    if (!state) return
-    const events = state.events ?? []
+    if (!hasState) return
+    const events = stateEvents ?? []
     publicEventNotificationBatchSeqRef.current += 1
     const batch = collectUnseenPublicEventFeedback(
       events,
@@ -275,7 +279,7 @@ export const usePublicEventCuePresentation = ({
         publicEventNotificationTimersRef.current.push(timer)
       })
     }
-  }, [state?.events, locale, scopeKey, clearPublicEventFeedback])
+  }, [hasState, stateEvents, locale, scopeKey, clearPublicEventFeedback])
 
   const applySnapshotPublicEventCancellations = useCallback((payload: PublicEventCancellationSnapshotPayload & { state: { events?: readonly GameEvent[] } }): boolean =>
     applyPublicEventCancellationSnapshot(payload, {

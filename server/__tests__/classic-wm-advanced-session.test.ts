@@ -55,7 +55,7 @@ describe('WM advanced rules through four-player public commands', () => {
     })
     let r = wmOk(session.takeAction(0, 'grain-utilization'))
     const sow = sessionOptions(r).find((o) => o.labelKey === 'actions.sow.name')
-    if (sow) r = wmChoose(session, r, sow.value)
+    if (sow) wmChoose(session, r, sow.value)
     r = wmOk(session.commitSelectionChoice(0, { crops: [{ row: 0, col: 4, crop: 'grain' }] }))
     expect(getLogicalFields(r.state.players[0]!)).toHaveLength(0)
     expect(getUsedFarmyardTileKeys(r.state.players[0]!)).toContain('0-4')
@@ -63,7 +63,7 @@ describe('WM advanced rules through four-player public commands', () => {
     const action = restored
       .getState()
       .interaction.anytimeActions.find((a) => a.sourceCard === id(40))!
-    r = wmOk(restored.takeAnytimeAction(0, action.id))
+    wmOk(restored.takeAnytimeAction(0, action.id))
     r = wmOk(restored.commitSelectionChoice(0, { positions: ['0-4'] }))
     expect(getUsedFarmyardTileKeys(r.state.players[0]!)).not.toContain('0-4')
     expect(r.state.players[0]!.resources.grain).toBe(0)

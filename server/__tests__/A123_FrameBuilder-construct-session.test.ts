@@ -14,8 +14,8 @@ const setup3RoomsClayHouse = (resources: Record<string, number>) => {
   const state = session.getState().state
   state.players = state.players.slice(0, 2)
   state.players.forEach((p) => {
-    ;(p as any).minorHand = ['__test_placeholder__']
-    ;(p as any).occupationHand = ['__test_placeholder__']
+    p.minorHand = ['__test_placeholder__']
+    p.occupationHand = ['__test_placeholder__']
   })
   const player = state.players[0]!
   player.occupationPlayed = [CARD_ID]

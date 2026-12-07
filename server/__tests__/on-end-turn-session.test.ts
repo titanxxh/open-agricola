@@ -17,7 +17,7 @@ const registerCounterEffect = (session: GameSession) => {
       if (!player.minorPlayed.includes(TEST_END_TURN_CARD)) return
       incCounter(player, TEST_END_TURN_CARD, 'observedCount')
     },
-  } as any))
+  }))
 }
 
 describe('onEndTurn session', () => {

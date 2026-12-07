@@ -97,7 +97,7 @@ describe('D070_StrawManure session', () => {
 
     let resp = session.performRoundEnd()
     resp = resolveTriggerIfPresent(session, resp, CARD_ID)
-    resp = resolveNonSkipChoice(session, resp)
+    resolveNonSkipChoice(session, resp)
     resp = session.commitSelectionChoice(0, { positions: [{ row: -1, col: 2068 }] })
     expect(resp.ok).toBe(true)
 
@@ -269,8 +269,8 @@ describe('D070 Straw Manure parity', () => {
 
   it('D070 S4: paying one grain adds one vegetable to each of two selected fields', () => {
     const session = setup()
-    let response = acceptHarvestEffect(session)
-    response = session.commitSelectionChoice(0, {
+    acceptHarvestEffect(session)
+    let response = session.commitSelectionChoice(0, {
       positions: [{ row: 0, col: 2 }, { row: 0, col: 3 }],
     })
     response = autoAdvanceRoundEnd(session, { initialResponse: response })
@@ -282,8 +282,8 @@ describe('D070 Straw Manure parity', () => {
 
   it('D070 S7: a planted Card Field is selectable together with an ordinary field', () => {
     const session = setup({ ordinaryFields: [1], cardField: 2 })
-    let response = acceptHarvestEffect(session)
-    response = session.commitSelectionChoice(0, {
+    acceptHarvestEffect(session)
+    let response = session.commitSelectionChoice(0, {
       positions: [{ row: 0, col: 2 }, { row: -1, col: 2068 }],
     })
     response = autoAdvanceRoundEnd(session, { initialResponse: response })

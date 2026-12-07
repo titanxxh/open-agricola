@@ -8,8 +8,6 @@ import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit32Family from './_helpers/audit/ae-negative-32-family'
 
-const playedKey = (cardId: string, type: 'minor' | 'occupation') => `${type}:${cardId}`
-
 const setup = (withSheepRug: boolean) => {
   const session = new GameSession(42)
   const state = session.getState().state

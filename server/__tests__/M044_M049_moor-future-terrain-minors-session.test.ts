@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { meetsCardPrerequisites } from '../../shared/cards/helpers/prerequisites'
 import { markAllWorkersUsed, setActiveWorkerCount, setWorkersAtHome } from '../../shared/domain/player'
-import type { FarmTilePosition, GameState, PlayerState, Resource } from '../../shared/contract/types'
+import type { FarmTilePosition, GameState, Resource } from '../../shared/contract/types'
 import { M045_TreeNursery } from '../../shared/cards/M/M045_TreeNursery'
 
 const FILLER = '__test_placeholder__'
