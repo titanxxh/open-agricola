@@ -468,16 +468,20 @@ function isInsidePublicPlayedMembershipCheck(node: ts.Node): boolean {
   return false
 }
 
+const IDENTITY_OPERATORS = new Set([ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken])
+
+function isIdentityComparisonOperand(node: ts.Node): boolean {
+  const parent = node.parent
+  return ts.isBinaryExpression(parent) && IDENTITY_OPERATORS.has(parent.operatorToken.kind)
+}
+
 function isAllowedNamedPrintedTargetReference(
   node: ts.Node,
-  cardId: string,
   referencedCardId: string,
   reaches: Set<string>,
 ): boolean {
   if (!reaches.has(referencedCardId)) return false
-  if (isInsidePublicPlayedMembershipCheck(node)) return true
-  return cardId === 'CFL016_JannekenPis' && referencedCardId === 'CWM062_BackyardWell'
-    && ts.isBinaryExpression(node.parent) && node.parent.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken
+  return isInsidePublicPlayedMembershipCheck(node) || isIdentityComparisonOperand(node)
 }
 
 export function checkCardImplBoundaries(
@@ -533,7 +537,7 @@ export function checkCardImplBoundaries(
         isForbiddenReference(cardId, node.text) &&
         !isInsideAllowedProperty(node) &&
         !isInsideConstAliasDeclaration(node, aliases) &&
-        !isAllowedNamedPrintedTargetReference(node, cardId, node.text, reaches)
+        !isAllowedNamedPrintedTargetReference(node, node.text, reaches)
       ) {
         const { line } = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile))
         violations.push({
@@ -553,7 +557,7 @@ export function checkCardImplBoundaries(
       ) {
         const { line } = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile))
         for (const referencedCardId of aliases.get(node.text)!) {
-          if (isAllowedNamedPrintedTargetReference(node, cardId, referencedCardId, reaches)) continue
+          if (isAllowedNamedPrintedTargetReference(node, referencedCardId, reaches)) continue
           violations.push({
             file,
             line: line + 1,

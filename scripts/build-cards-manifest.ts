@@ -271,7 +271,7 @@ function parseMajorCardDataVars(
       if (!ts.isIdentifier(decl.name)) continue
       if (!decl.type) continue
       const typeText = decl.type.getText()
-      if (typeText !== 'MajorCardData' && typeText !== 'MajorCardDisplay') continue
+      if (typeText !== 'MajorCardData') continue
       if (!decl.initializer || !ts.isObjectLiteralExpression(decl.initializer)) continue
 
       const obj: Record<string, unknown> = {}

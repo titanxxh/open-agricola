@@ -254,8 +254,6 @@ const publishCommandResponse = async (
     ? response
     : { ...responseWithoutError, ok: true }
   const requesterResponse = { ws: ctx.ws, response }
-  if (response.state.gameOver && room.players.length === 0) {
-  }
   const replayIntent = replayIntentFromCommand(command)
   if (!ctx.committer || !ctx.committer.isRecording(room.id) || !replayIntent) {
     throw new Error('Room recording is required before publishing a transition')

@@ -655,7 +655,7 @@ describe('check-card-impl-boundaries', () => {
     expect(checkCardImplBoundaries([file]).violations).toEqual([])
   })
 
-  it('limits the Backyard Well ruling to its declared card pair and an ID comparison', () => {
+  it('allows a declared named printed target only in public checks or identity comparisons', () => {
     const root = mkdtempSync(path.join(tmpdir(), 'card-impl-boundaries-'))
     const scan = (sourceId: string, declaresTarget: boolean, expression: string) => {
       const file = writeFixture(root, `shared/cards/classic/CFL/${sourceId}.ts`, [
@@ -667,12 +667,11 @@ describe('check-card-impl-boundaries', () => {
       ].join('\n'))
       return checkCardImplBoundaries([file]).violations
     }
-    const card = 'CFL016_JannekenPis'
-    const comparison = 'hostCardId === BACKYARD'
-    expect(scan(card, true, comparison)).toEqual([])
-    expect(scan(card, false, comparison)).toHaveLength(1)
-    expect(scan('CFL999_Other', true, comparison)).toHaveLength(1)
-    expect(scan(card, true, 'player.cardStates[BACKYARD].flagged')).toHaveLength(1)
+    expect(scan('CFL016_JannekenPis', true, 'hostCardId === BACKYARD')).toEqual([])
+    expect(scan('CFL999_Other', true, 'hostCardId !== BACKYARD')).toEqual([])
+    expect(scan('CFL999_Other', false, 'hostCardId === BACKYARD')).toHaveLength(1)
+    expect(scan('CFL999_Other', true, 'hostCardId == BACKYARD')).toHaveLength(1)
+    expect(scan('CFL999_Other', true, 'player.cardStates[BACKYARD].flagged')).toHaveLength(1)
   })
 
   it('reports private state reads even when the target is declared in reaches', () => {

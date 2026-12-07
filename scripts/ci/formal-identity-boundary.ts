@@ -10,7 +10,7 @@ const wiring = [
   'pnpm-lock.yaml', '.npmrc', 'vite.config.ts', 'tsconfig.app.json', 'tsconfig.server.json',
 ]
 const modules = [...IDENTITY_BOUNDARY_PATHS, 'server/formal-identity-boundary.ts', 'client/app/PrereleaseEntry.tsx',
-  'client/app/BetaAccessSettings.tsx', 'client/contexts/AuthContext.tsx', 'server/storage/erasure-ledger.ts',
+  'client/app/BetaAccessSettings.tsx', 'client/contexts/AuthContext.ts', 'client/contexts/AuthProvider.tsx', 'server/storage/erasure-ledger.ts',
   ':(glob)server/oauth/*.ts', ':(glob)server/database/*.sql']
 const extensions = ['', '.ts', '.tsx', '.js', '.mjs', '.json', '/index.ts', '/index.tsx', '/index.js']
 

@@ -38,7 +38,7 @@ function fakeDockerOutput(command: string, args: string[], phase: string, io?: {
   return `log ${phase}\n`
 }
 
-function fakeRunner(value: Inputs, { exit = {} as Record<string, number>, changed = [] as string[], startFails = false } = {}) {
+function fakeRunner(value: Inputs, { exit = {} as Record<string, number>, changed = [] as string[], startFails = false, diagnosticsFail = [] as string[] } = {}) {
   const calls: string[] = [], running = { now: 0, max: 0 }
   const runner: Runner = {
     async candidate(execution, command, args, phase, environment, properties, _timeline, io) {
@@ -55,7 +55,10 @@ function fakeRunner(value: Inputs, { exit = {} as Record<string, number>, change
       if (startFails && args[0] === 'start') throw new Error('Owner-local isolation start failed')
     },
     verifySources(_, work) { calls.push(`verify ${work}`); if (changed.some(task => work.endsWith(`/${task}`))) throw new Error('Changed candidate source: x') },
-    collectDiagnostics(work) { calls.push(`diagnostics ${work}`) },
+    collectDiagnostics(work) {
+      calls.push(`diagnostics ${work}`)
+      if (diagnosticsFail.some(task => work.endsWith(`/${task}`))) throw new Error(`docker logs unavailable for ${work}`)
+    },
   }
   return { runner, calls, running, value }
 }
@@ -200,8 +203,17 @@ describe('isolated owner-local run', () => {
     else expect(receipt).toMatchObject({ format: 2, kind: 'owner-local-prerelease-verification', channel: 'prerelease', producerSha: producer,
       execution: { kind: 'docker-isolated', evidenceSha256: sha256(evidence) } })
     expect(JSON.parse(evidence)).toMatchObject({ candidate: { sha }, producer: { sha: producer }, sandbox: { uid: 61000, rootlessDocker: '29.6.2', noNewPrivileges: true },
-      sourceIntegrity: { verifiedAfterTeardown: [...FULL_TASK_IDS] } })
+      diagnostics: { failures: [] }, sourceIntegrity: { verifiedAfterTeardown: [...FULL_TASK_IDS] } })
     expect(fake.running.max).toBeGreaterThan(1)
+  })
+
+  it('records a failed diagnostics collection in the evidence without failing the run', async () => {
+    const value = inputs('stable'), fake = fakeRunner(value, { diagnosticsFail: ['webkit'] })
+    const result = await runIsolated(value, fake.runner)
+    if ('failed' in result) throw new Error(result.failed.join('; '))
+    expect(JSON.parse(readFileSync(result.evidence, 'utf8')).diagnostics).toEqual({
+      failures: [{ task: 'webkit', message: 'docker logs unavailable for /home/oa-candidate/work/webkit' }],
+    })
   })
 
   it('retries a failed task alone after every wave and records the successful attempt with every attempt in the evidence', async () => {

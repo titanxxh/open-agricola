@@ -28,13 +28,6 @@ export function findMainChunk(assetsDir: string): ChunkInfo | null {
     const c = measure(path.join(assetsDir, f), f)
     if (!main || c.size > main.size) main = c
   }
-  if (!main) {
-    const all = fs.readdirSync(assetsDir).filter((f) => f.endsWith('.js'))
-    for (const f of all) {
-      const c = measure(path.join(assetsDir, f), f)
-      if (!main || c.size > main.size) main = c
-    }
-  }
   return main
 }
 
@@ -87,7 +80,7 @@ if (process.argv[1] && process.argv[1].endsWith('check-bundle-size.ts')) {
   const main = findMainChunk(assetsDir)
   const workshop = findWorkshopChunk(assetsDir)
   if (!main) {
-    console.warn('[check-bundle-size] no JS chunks found')
+    console.error(`[check-bundle-size] no index- entry chunk in ${assetsDir}`)
     process.exit(1)
   }
 
