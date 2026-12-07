@@ -28,6 +28,8 @@ const KEY_PROP_NAMES = new Set([
   'i18nKey',
 ])
 
+const CARD_OWNED_KEY = /^ui\.cards\.[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$/
+
 export function extractReferencesFromSource(file: string, source: string): ExtractResult {
   const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true)
   const out: ExtractResult = { static: [], dynamic: [] }
@@ -54,6 +56,9 @@ export function extractReferencesFromSource(file: string, source: string): Extra
   }
 
   const visit = (node: ts.Node): void => {
+    if ((ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) && CARD_OWNED_KEY.test(node.text)) {
+      out.static.push({ key: node.text, file, line: lineOf(node) })
+    }
     if (
       ts.isCallExpression(node) &&
       ts.isIdentifier(node.expression) &&
@@ -88,6 +93,13 @@ export function extractReferencesFromSource(file: string, source: string): Extra
   }
 
   visit(sf)
+  const seen = new Set<string>()
+  out.static = out.static.filter(ref => {
+    const id = `${ref.key}@${ref.line}`
+    if (seen.has(id)) return false
+    seen.add(id)
+    return true
+  })
   return out
 }
 
