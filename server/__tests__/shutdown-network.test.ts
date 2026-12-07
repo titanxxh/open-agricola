@@ -108,7 +108,7 @@ async function fixture(databaseUrl = getTestDatabaseUrl(), timeoutMs = 4_000) {
       detached: true,
       stdio: ['ignore', 'pipe', 'pipe'],
       env: {
-        PATH: process.env.PATH, NODE_ENV: 'test', TEST_SHUTDOWN_TIMEOUT_MS: String(timeoutMs),
+        PATH: process.env.PATH, NODE_ENV: 'test', SHUTDOWN_TIMEOUT_MS: String(timeoutMs),
         DATABASE_URL: databaseUrl, DATABASE_SCHEMA: schema?.name,
         ...recording.environment, S3_PREFIX: recording.prefix,
         REPLAY_VIEWER_BUILD_ID: recording.buildId, GAME_BUILD_ID: 'shutdown-network-test',

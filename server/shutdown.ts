@@ -44,10 +44,9 @@ const runtime: ShutdownRuntime = {
 }
 
 export function shutdownTimeoutMs(): number {
-  if (process.env.NODE_ENV !== 'test') return SHUTDOWN_TIMEOUT_MS
-  const duration = Number(process.env.TEST_SHUTDOWN_TIMEOUT_MS ?? SHUTDOWN_TIMEOUT_MS)
+  const duration = Number(process.env.SHUTDOWN_TIMEOUT_MS ?? SHUTDOWN_TIMEOUT_MS)
   if (!Number.isInteger(duration) || duration < 100 || duration > SHUTDOWN_TIMEOUT_MS) {
-    throw new Error('Invalid TEST_SHUTDOWN_TIMEOUT_MS')
+    throw new Error('Invalid SHUTDOWN_TIMEOUT_MS')
   }
   return duration
 }

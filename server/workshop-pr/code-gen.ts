@@ -19,18 +19,27 @@ export type CardLocaleEntry = {
 
 export type CardLocales = Record<string, CardLocaleEntry>
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function readCardJson(cardJson: string | undefined): Record<string, unknown> {
+  if (!cardJson) return {}
+  const parsed: unknown = JSON.parse(cardJson)
+  if (!isRecord(parsed)) throw new Error('Workshop card_json must be a JSON object')
+  return parsed
+}
+
+export function readWorkshopCardName(wcard: { card_id: string; card_json?: string | null }): string {
+  const name = readCardJson(wcard.card_json ?? undefined).name
+  return typeof name === 'string' && name.length > 0 ? name : wcard.card_id
+}
+
 function readLocalesFromCardJson(cardJson: string | undefined): CardLocales | null {
-  if (!cardJson) return null
-  let parsed: { locales?: unknown } = {}
-  try {
-    parsed = JSON.parse(cardJson) as { locales?: unknown }
-  } catch {
-    return null
-  }
-  const raw = parsed.locales
-  if (!raw || typeof raw !== 'object') return null
+  const raw = readCardJson(cardJson).locales
+  if (!isRecord(raw)) return null
   const result: CardLocales = {}
-  for (const [lang, entryRaw] of Object.entries(raw as Record<string, unknown>)) {
+  for (const [lang, entryRaw] of Object.entries(raw)) {
     if (!entryRaw || typeof entryRaw !== 'object') continue
     const entry = entryRaw as Partial<CardLocaleEntry>
     if (typeof entry.name !== 'string' || !Array.isArray(entry.desc)) continue
@@ -469,17 +478,9 @@ export async function generatePrFiles(args: GenArgs): Promise<PrFile[]> {
     card_content: cardContent,
   })
 
-  let cardName = wcard.card_id
-  try {
-    if (wcard.card_json) {
-      const parsed = JSON.parse(wcard.card_json) as { name?: string }
-      if (parsed.name) cardName = parsed.name
-    }
-  } catch {}
-
   const newCommunityMd = patchCommunityCardsMarkdown(upstream_community_md, {
     card_id: wcard.card_id,
-    card_name: cardName,
+    card_name: readWorkshopCardName(wcard),
     card_type: wcard.card_type,
     github_login,
     pr_number,

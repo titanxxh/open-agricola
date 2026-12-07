@@ -18,6 +18,22 @@ type NodeRow = { node_id: string; kind: HistoryStreamKind; previous_id: string |
 export type RecoveryNode = { id: string; kind: 'undo' | 'checkpoint'; json: string }
 export type PackedRoomSnapshot = { writtenBytes?: { history_nodes: number; recovery_nodes: number }; json: string; nodes: HistoryNode[]; recoveryNodes: RecoveryNode[] }
 export class RoomHistoryCorruptionError extends Error {}
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+const isStringArray = (value: unknown): value is string[] => Array.isArray(value) && value.every(item => typeof item === 'string')
+const isReference = (value: unknown): value is Reference => isRecord(value) && typeof value.kind === 'string' && typeof value.branch === 'string'
+  && typeof value.length === 'number' && (value.head === null || typeof value.head === 'string')
+const isStoredState = (value: unknown): value is StoredState => isRecord(value) && Array.isArray(value.historyStreams) && value.historyStreams.every(isReference)
+const isStoredCursor = (value: unknown): value is StoredCursor => isRecord(value)
+  && (value.undoHistory === undefined || isStringArray(value.undoHistory))
+  && (value.provisionalContinuationScopes === undefined || (Array.isArray(value.provisionalContinuationScopes)
+    && value.provisionalContinuationScopes.every(scope => isRecord(scope) && typeof scope.checkpointRef === 'string')))
+const isDeltaOperation = (value: unknown): value is ReplayDeltaOperation => isRecord(value) && typeof value.path === 'string'
+  && (value.op === 'remove' || ((value.op === 'add' || value.op === 'replace') && Object.hasOwn(value, 'value')))
+const isStoredSnapshot = (value: Record<string, unknown>): value is StoredSnapshot => isStoredState(value.state)
+  && typeof value.rawFrameHash === 'string' && isStoredCursor(value.sessionCursor)
+  && (value.roomHistoryVersion === 1
+    ? isStoredState(value.frameWithoutStreams)
+    : Array.isArray(value.frameDelta) && value.frameDelta.every(isDeltaOperation))
 const checksum = (row: Omit<NodeRow, 'checksum'> | { node_id: string; kind: string; body_json: string }): string => createHash('sha256').update(JSON.stringify(row)).digest('hex')
 
 export const ROOM_HISTORY_SCHEMA = `CREATE TABLE room_history_nodes (
@@ -94,7 +110,7 @@ export class RoomHistoryStore {
     const state = packState(snapshot.state)
     const frame = packState(snapshot.frame)
     const frameDelta = createReplayDelta(state as JsonValue, frame as JsonValue)
-    const stored: StoredSnapshot = { roomHistoryVersion: 2, state, frameDelta, rawFrameHash: expectedFrameHash ?? frameHash(snapshot.frame as unknown as JsonValue), sessionCursor: {
+    const stored: StoredSnapshot = { roomHistoryVersion: 2, state, frameDelta, rawFrameHash: expectedFrameHash ?? frameHash(snapshot.frame), sessionCursor: {
       ...runtime,
       ...('history' in snapshot.sessionCursor ? { undoHistory: history.map(packUndo) } : {}),
       ...(provisionalContinuationScopes ? { provisionalContinuationScopes: provisionalContinuationScopes.map(({ checkpoint, ...scope }) => ({ ...scope, checkpointRef: packCheckpoint(checkpoint) })) } : {}),
@@ -173,9 +189,11 @@ export class RoomHistoryStore {
     }
   }
   private decodeRecords(roomId: string, json: string, nodes: Map<string, NodeRow>, recovery: Map<string, { kind: string; body_json: string; checksum: string }>): PersistedSessionSnapshot {
-    const stored = parseRoomBody(json) as StoredSnapshot | PersistedSessionSnapshot
-    if (!('roomHistoryVersion' in stored)) return stored
+    const stored = parseRoomBody(json)
+    if (!isRecord(stored)) throw new RoomHistoryCorruptionError(`Invalid Room body for ${roomId}`)
+    if (!('roomHistoryVersion' in stored)) return stored as PersistedSessionSnapshot
     if (stored.roomHistoryVersion !== 1 && stored.roomHistoryVersion !== 2) throw new RoomHistoryCorruptionError(`Unsupported Room history for ${roomId}`)
+    if (!isStoredSnapshot(stored)) throw new RoomHistoryCorruptionError(`Invalid Room history envelope for ${roomId}`)
     const cache = new Map<string, HistoryNode>()
     const restoredRecovery: RecoveryNode[] = []
     const restoreState = (body: StoredState): PersistedSessionSnapshot['state'] => {
@@ -225,7 +243,8 @@ export class RoomHistoryStore {
       if (cached) return cached
       const row = recovery.get(id)
       if (!row || row.kind !== 'undo' || row.checksum !== checksum({ node_id: id, kind: row.kind, body_json: row.body_json })) throw new RoomHistoryCorruptionError(`Missing or corrupt Room undo ${roomId}/${id}`)
-      const body = parseRoomBody(row.body_json) as Omit<HistoryEntry, 'state'> & { state: StoredState }
+      const body = parseRoomBody(row.body_json)
+      if (!isRecord(body) || !isStoredState(body.state)) throw new RoomHistoryCorruptionError(`Invalid Room undo ${roomId}/${id}`)
       const entry = { ...body, state: restoreState(body.state) } as HistoryEntry
       registerRecoveryRecordId(entry, id)
       undoCache.set(id, entry)
@@ -238,7 +257,9 @@ export class RoomHistoryStore {
       if (cached) return cached
       const row = recovery.get(id)
       if (!row || row.kind !== 'checkpoint' || row.checksum !== checksum({ node_id: id, kind: row.kind, body_json: row.body_json })) throw new RoomHistoryCorruptionError(`Missing or corrupt Room checkpoint ${roomId}/${id}`)
-      const { state, undoHistory, ...body } = parseRoomBody(row.body_json) as Omit<SessionCommandCheckpoint, 'state' | 'history'> & { state: StoredState; undoHistory: string[] }
+      const parsed = parseRoomBody(row.body_json)
+      if (!isRecord(parsed) || !isStoredState(parsed.state) || !isStringArray(parsed.undoHistory)) throw new RoomHistoryCorruptionError(`Invalid Room checkpoint ${roomId}/${id}`)
+      const { state, undoHistory, ...body } = parsed
       const checkpoint = { ...body, state: restoreState(state), history: undoHistory.map(restoreUndo) } as SessionCommandCheckpoint
       registerRecoveryRecordId(checkpoint, id)
       checkpointCache.set(id, checkpoint)
@@ -248,9 +269,10 @@ export class RoomHistoryStore {
     const { undoHistory, provisionalContinuationScopes, ...runtime } = stored.sessionCursor
     const frameBody = stored.roomHistoryVersion === 1
       ? stored.frameWithoutStreams
-      : applyReplayDelta(stored.state as JsonValue, stored.frameDelta) as StoredState
+      : applyReplayDelta(stored.state as JsonValue, stored.frameDelta)
+    if (!isStoredState(frameBody)) throw new RoomHistoryCorruptionError(`Invalid Room Frame for ${roomId}`)
     const frame = restoreState(frameBody) as unknown as PersistedSessionSnapshot['frame']
-    if (frameHash(frame as unknown as JsonValue) !== stored.rawFrameHash) throw new RoomHistoryCorruptionError(`Room Frame hash mismatch for ${roomId}`)
+    if (frameHash(frame) !== stored.rawFrameHash) throw new RoomHistoryCorruptionError(`Room Frame hash mismatch for ${roomId}`)
     const snapshot = { state: restoreState(stored.state), frame, sessionCursor: {
       ...runtime,
       ...(undoHistory ? { history: undoHistory.map(restoreUndo) } : {}),

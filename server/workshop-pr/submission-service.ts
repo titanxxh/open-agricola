@@ -3,7 +3,7 @@ import { loadReviewBinding, reconcileReviewSnapshot, type ReviewProvider } from 
 import { generatedBlobSha, readSubmissionArtwork } from './generated-files'
 import { enterReview, loadWorkspace } from '../workshop-drafts'
 import { GitHubApiError, GitHubClient } from './github-client'
-import { generateLanguagePatch, generatePrFiles, patchCommunityCardsMarkdown, type PrFile } from './code-gen'
+import { generateLanguagePatch, generatePrFiles, patchCommunityCardsMarkdown, readWorkshopCardName, type PrFile } from './code-gen'
 import { WorkshopGitHubApp } from './github-app'
 import { SubmissionStore, type SubmissionPayload, type SubmissionRow } from './submission-store'
 import { recordSubmissionFailure, submissionFailureCode } from './submission-failure'
@@ -169,7 +169,7 @@ export async function deliverSubmission(store: SubmissionStore, source: Submissi
       if (!data.finalCommitSha) {
         const original = await client.getUpstreamFile('docs/community_cards.md',data.mainSha)
         const index: PrFile = { path: 'docs/community_cards.md', encoding:'utf-8', content:patchCommunityCardsMarkdown(original,{
-          card_id:data.wcard.card_id, card_name:JSON.parse(data.wcard.card_json ?? '{}').name ?? data.wcard.card_id,
+          card_id:data.wcard.card_id, card_name:readWorkshopCardName(data.wcard),
           card_type:data.wcard.card_type, github_login:'', designer_name:data.wcard.author_name ?? 'Workshop author', pr_number:data.pr!.number,
         }) }
         data.files = data.files!.map(file => file.path === index.path ? index : file)

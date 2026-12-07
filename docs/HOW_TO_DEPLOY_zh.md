@@ -685,7 +685,7 @@ docker pull --platform linux/amd64 caddy@sha256:<approved-manifest-sha256>
 
 #### 应用关停
 
-`scripts/local-backend.ts` 先关闭 ingress 准入，再向实例发送信号。实例停止接收新的 HTTP 和 WebSocket 工作，排空已接受的写入和断连工作后释放租约。第 45 秒，`server/shutdown.ts` 取消在途 I/O 并关闭剩余连接，第 60 秒强制结束进程，早于 Docker 的 90 秒宽限期。强制关停和子进程异常退出都会使父进程返回非零。失租后开始自关停的实例通过 IPC 通知父进程。Ingress 仍在服务时，父进程监督该实例的截止时间，并在确认实例退出后补位。应用池和观测池的客户端读取截止时间分别为 35 秒和 3 秒，高于各自的服务端语句截止时间。测试见 `server/__tests__/shutdown-network.test.ts`。
+`scripts/local-backend.ts` 先关闭 ingress 准入，再向实例发送信号。实例停止接收新的 HTTP 和 WebSocket 工作，排空已接受的写入和断连工作后释放租约。第 45 秒，`server/shutdown.ts` 取消在途 I/O 并关闭剩余连接，第 60 秒强制结束进程，早于 Docker 的 90 秒宽限期；`SHUTDOWN_TIMEOUT_MS` 只能缩短这个上限（100 毫秒到 60 秒），不能延长。强制关停和子进程异常退出都会使父进程返回非零。失租后开始自关停的实例通过 IPC 通知父进程。Ingress 仍在服务时，父进程监督该实例的截止时间，并在确认实例退出后补位。应用池和观测池的客户端读取截止时间分别为 35 秒和 3 秒，高于各自的服务端语句截止时间。测试见 `server/__tests__/shutdown-network.test.ts`。
 
 ### 清理正式应用旧镜像
 

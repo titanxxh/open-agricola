@@ -115,7 +115,7 @@ Tests: `server/game/__tests__/{room-committer,room-committer-private-cursor,repl
 
 The server never executes Workshop code ([ADR 0052](../adr/0052-workshop-code-runs-only-in-the-browser.md)). Rooms and the HTTP sandbox always run an in-process `GameSession` with the deployed cards; custom cards given to a server Session register their definitions only. `workshop-draft-validation.ts` checks a Card Source module's structure without running it, and `workshop-sandbox-contract.ts` identifies the deployed source that a validation belongs to. [`docs/CUSTOM_CARD_SANDBOX.md`](../CUSTOM_CARD_SANDBOX.md) describes the browser runtime.
 
-Tests: `server/__tests__/{workshop-native-source,workshop-legacy-draft-migration}.test.ts`.
+Test: `server/__tests__/workshop-native-source.test.ts`.
 
 ## HTTP endpoints
 

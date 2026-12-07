@@ -335,7 +335,7 @@ WorkshopPage
 生成器不创建定义/导出形状 smoke test。简单即时资源效果使用直接行为测试；支付、选择 / pending、延迟、跨玩家和多步 flow 必须由作者、reviewer 或 LLM 编写专属 `GameSession` 场景。
 
 
-Card Source 草稿本身就是 PR 新增的模块，生成时只去掉 `locales`、写入已采用美术并添加 `_impl` 导出。退役沙盒格式的源码会被拒绝；曾把这类草稿转成模块的规范化逻辑现在只存在于一次性草稿迁移中（`server/workshop-pr/legacy-card-source.ts`）。
+Card Source 草稿本身就是 PR 新增的模块，生成时只去掉 `locales`、写入已采用美术并添加 `_impl` 导出。退役沙盒格式的源码会被拒绝。
 
 - 同步更新 `register-all.ts`；基础牌、major、community metadata 由 `pnpm run generate:register-all` 生成到 `catalog.generated.ts` / `major/generated.ts`。
 
