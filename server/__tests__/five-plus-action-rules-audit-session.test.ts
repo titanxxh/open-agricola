@@ -1,3 +1,4 @@
+import '../../shared/cards/A/A087_Conservator'
 import { describe, expect, it } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { familySize, setWorkersAtHome } from '../../shared/domain/player'
@@ -161,6 +162,19 @@ describe('Five-plus action printed-rule audit', () => {
     expect(response.state.players[0]!.houseType).toBe(eligible ? material : house)
     expect(response.state.players[0]!.resources[material]).toBe(eligible ? amount - 2 : amount)
     expect(response.state.players[0]!.resources.reed).toBe(0)
+  })
+
+  it('C169 Fast Mason keeps its clay target when Conservator offers direct stone', () => {
+    const session = setup('C169_FastMason')
+    const owner = session.state.players[0]!
+    owner.occupationPlayed.push('A087_Conservator')
+    owner.houseType = 'wood'
+    owner.resources.stone = 5
+    session.state.actionSpaces.find((space) => space.id === 'clay-pit')!.resources.clay = 3
+    session.loadState(session.state)
+    const response = accept(session, session.takeAction(0, 'clay-pit'))
+    expect(response.state.players[0]!.houseType).toBe('clay')
+    expect(response.state.players[0]!.resources).toMatchObject({ clay: 1, stone: 5, reed: 0 })
   })
 
   it.each([8, 9])('A169 Off-Siter grants room capacity at printed total %i', (total) => {

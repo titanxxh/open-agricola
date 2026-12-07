@@ -53,7 +53,7 @@ type ActionDefinition = {
 
 - `descriptionKey` 是印刷行动文字；`rulesKey` 是独立的本地化补充裁定，不影响合法性与执行。
 - Hook 不属于 `ActionDefinition`。通用变体规则注册到当前 Core 的 `ActionHookRegistry`；卡牌反应用 Card Listener。
-- `getBaseChoiceOptions` 是 opt-in 的选择管线：基础选项、注入 `computeChoiceCandidates`、按 `value` 去重、按 `costPreview.canExecute` 过滤。零候选失败，一个直接结算，两个及以上弹选择。它与 `execute() → choice → computeArgs.extraOptions` 路径互斥。
+- `getBaseChoiceOptions` 是 opt-in 的选择管线：基础选项、注入 `computeChoiceCandidates`、按 `value` 去重、收窄到预设的 `params.selectedOption`、按 `costPreview.canExecute` 过滤。零候选失败，一个直接结算，两个及以上弹选择。它与 `execute() → choice → computeArgs.extraOptions` 路径互斥。
 - `flowFactory` 是纯数据计划，执行与描述共用。
 - `canBeOfferedByPlayer` 在显式可选 offer 中区分非支付资格与支付能力：有资格但付不起时选项仍可见、Accept 禁用；资格本身不授权执行。
 - `originalActionCondition` 与 `isAlreadySatisfied` 见 [公开 ActionNode 执行顺序](hooks_zh.md#公开-actionnode-执行顺序)与[当前步骤准入与 blocked 恢复](hooks_zh.md#当前步骤准入与-blocked-恢复)。

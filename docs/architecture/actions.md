@@ -51,7 +51,7 @@ type ActionDefinition = {
 
 - `descriptionKey` is the printed action text; `rulesKey` is a separate localized supplemental ruling with no effect on legality or execution.
 - Hooks are not part of `ActionDefinition`. Generic variant rules register with the current Core's `ActionHookRegistry`; card reactions use Card Listeners.
-- `getBaseChoiceOptions` is an opt-in choice pipeline: base options, injected `computeChoiceCandidates`, de-duplication by `value`, `costPreview.canExecute` filtering. Zero candidates fail, one resolves directly, two or more prompt. It is mutually exclusive with the `execute() → choice → computeArgs.extraOptions` path.
+- `getBaseChoiceOptions` is an opt-in choice pipeline: base options, injected `computeChoiceCandidates`, de-duplication by `value`, narrowing to a preset `params.selectedOption`, `costPreview.canExecute` filtering. Zero candidates fail, one resolves directly, two or more prompt. It is mutually exclusive with the `execute() → choice → computeArgs.extraOptions` path.
 - `flowFactory` is a pure, data-only plan used by both execution and descriptions.
 - `canBeOfferedByPlayer` separates non-payment eligibility from affordability for explicit optional offers: an eligible but unaffordable offer stays visible with Accept disabled, and eligibility never authorizes execution.
 - `originalActionCondition` and `isAlreadySatisfied` are described in [Public ActionNode execution order](hooks.md#public-actionnode-execution-order) and [Current-step admission and blocked recovery](hooks.md#current-step-admission-and-blocked-recovery).
