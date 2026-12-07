@@ -31,7 +31,6 @@ describe('shared snapshot core capture', () => {
       const snapshot = serializeSessionSnapshot(session.state, session)
 
       expect(JSON.stringify(snapshot)).toBe(JSON.stringify(expected))
-      expect(snapshot.frame.roundStartSnapshot).toBeNull()
       expect(snapshot.frame.engineStack).toEqual({ frames: [] })
       expect(snapshot.state.actionSpaces.some(space => Object.hasOwn(space, 'flow'))).toBe(true)
       expect(snapshot.frame.actionSpaces.every(space => !Object.hasOwn(space, 'flow'))).toBe(true)

@@ -316,7 +316,7 @@ export const payAction: ActionDefinition = {
       p.paymentId,
     )
   },
-  resolveChoice: ({ actionHooks, player, params, sourceCard, state, eventSink }, choice) => {
+  resolveChoice: ({ player, params, sourceCard, state, eventSink }, choice) => {
     const p = normalizePayParams(params)
     if (!p?.cost) return { type: 'fail', errorKey: 'log.payFail' }
     const optionPrefix = p.optionPrefix ?? 'pay:generic'
@@ -327,15 +327,7 @@ export const payAction: ActionDefinition = {
     }
     if (!PaymentSolver.isComplexCost(p.cost) && p.costType) {
       if (!choiceLooksLikePayment) {
-        return payAction.execute({
-          actionHooks,
-          player,
-          params,
-          sourceCard,
-          state,
-          space: undefined as never,
-          eventSink,
-        })
+        return { type: 'fail', errorKey: 'log.payFail' }
       }
       const playerIndex = state.players.indexOf(player)
       const effectiveState = playerIndex >= 0 ? state : buildSingletonState(player)
@@ -364,15 +356,7 @@ export const payAction: ActionDefinition = {
       return { type: 'fail', errorKey: 'log.payFail' }
     }
     if (!choiceLooksLikePayment) {
-      return payAction.execute({
-        actionHooks,
-        player,
-        params,
-        sourceCard,
-        state,
-        space: undefined as never,
-        eventSink,
-      })
+      return { type: 'fail', errorKey: 'log.payFail' }
     }
     const playerIndex = state.players.indexOf(player)
     const effectiveState = playerIndex >= 0 ? state : buildSingletonState(player)

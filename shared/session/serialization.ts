@@ -80,7 +80,6 @@ export type SerializedGameState = Omit<
   farmersOfTheMoor?: (FarmersOfTheMoorState & { soloSupply?: MoorSoloSupplyView }) | null
   gameSeed?: GameSeed
   actionSpaces: SerializedActionSpace[]
-  roundStartSnapshot: null
   engineStack: EngineStackCursor
   players: SerializedPlayerState[]
   parentSelection: SerializedParentSelectionState | null
@@ -221,7 +220,6 @@ export const serializeState = (
   const describeBaseAction = createBaseActionDescriber(state)
   return {
     ...rest,
-    roundStartSnapshot: null,
     players: players.map((player) => ({
       ...player,
       ...serializePlayerDisplayFields(state, player, ctx.actionHooks),
@@ -257,7 +255,6 @@ export const serializeSessionSnapshot = (
   const frame: SerializedGameState = {
       ...rest,
       draft: rest.draft ? draftForLegacyReplay(rest.draft) ?? rest.draft : rest.draft,
-      roundStartSnapshot: null,
       players: players.map((player, index) => ({ ...player, ...displays[index]! })),
       actionSpaces: actionSpaces.map(
         // eslint-disable-next-line @typescript-eslint/no-unused-vars

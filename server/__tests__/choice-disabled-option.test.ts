@@ -68,8 +68,8 @@ describe('disabled option in pending choice', () => {
     const firstOption = resp.interaction.request.options[0]!
     expect(firstOption).toBeDefined()
 
-    const composite = session.getEngineStack().peekPendingChoiceFromComposite()!
-    composite.options[0]!.disabled = true
+    const pending = session.getEngineStack().peekPendingEnvelope()!
+    pending.choices![0]!.disabled = true
 
     resp = session.resolveChoice(0, firstOption.value)
     expect(resp.ok).toBe(false)
@@ -89,8 +89,8 @@ describe('disabled option in pending choice', () => {
     expect(firstOption).toBeDefined()
     expect(secondOption).toBeDefined()
 
-    const composite = session.getEngineStack().peekPendingChoiceFromComposite()!
-    composite.options[0]!.disabled = true
+    const pending = session.getEngineStack().peekPendingEnvelope()!
+    pending.choices![0]!.disabled = true
 
     resp = session.resolveChoice(0, secondOption.value)
     expect(resp.ok).toBe(true)
