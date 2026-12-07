@@ -74,7 +74,7 @@ const sha256 = (bytes: string | Uint8Array) => createHash('sha256').update(bytes
 export function screenFiles(bundle: Rolldown.OutputBundle, entry: string): string[] {
   const chunks = new Map<string, Rolldown.OutputChunk>()
   for (const output of Object.values(bundle)) if (output.type === 'chunk') chunks.set(output.fileName, output)
-  const start = [...chunks.values()].find(chunk => chunk.facadeModuleId?.split(path.sep).join('/').endsWith(entry))
+  const start = [...chunks.values()].find(chunk => Object.keys(chunk.modules).some(id => id.split(path.sep).join('/').endsWith(entry)))
   if (!start) throw new Error(`The Pages Worker cannot find the ${entry} chunk to warm`)
   const files = new Set<string>()
   const visit = (chunk: Rolldown.OutputChunk) => {
