@@ -1142,10 +1142,12 @@ export function maybeBuildChoiceCandidates(
   const extraOpts = candidateResults
     .flatMap((entry) => entry.extraOptions ?? [])
     .filter((opt): opt is ActionChoiceOption => Boolean(opt))
+  const preset = executionContext.params?.selectedOption
   const seen = new Set<string>()
   const merged: ActionChoiceOption[] = []
   for (const opt of [...baseOpts, ...extraOpts]) {
     if (seen.has(opt.value)) continue
+    if (typeof preset === 'string' && opt.value !== preset) continue
     seen.add(opt.value)
     merged.push(opt)
   }

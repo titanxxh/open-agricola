@@ -3,6 +3,7 @@ import { GameSession, type SessionResponse } from '../game/authoritative-session
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 
 import '../../shared/cards/E/E002_RenovationMaterials'
+import '../../shared/cards/A/A087_Conservator'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit23Renovation from './_helpers/audit/ae-negative-23-renovation'
@@ -19,6 +20,8 @@ const setup = (options: {
   clay: number
   reed: number
   houseType?: 'wood' | 'clay' | 'stone'
+  stone?: number
+  occupationPlayed?: string[]
 }) => {
   const session = new GameSession(2, undefined, { playerCount: 4 })
   stabilizeRandomHands(session.state.players)
@@ -34,6 +37,8 @@ const setup = (options: {
   player.houseType = options.houseType ?? 'wood'
   player.resources.clay = options.clay
   player.resources.reed = options.reed
+  player.resources.stone = options.stone ?? 0
+  player.occupationPlayed = options.occupationPlayed ?? []
   session.loadState(state)
   return session
 }
@@ -75,6 +80,21 @@ describe('E002 Renovation Materials session', () => {
     })
     expect(response.state.players[0]!.minorPlayed).not.toContain(CARD_ID)
     expect(response.state.players[1]!.minorHand).toContain(CARD_ID)
+  })
+
+  it('renovates only to clay when Conservator offers a direct stone target', () => {
+    const session = setup({ clay: 3, reed: 1, stone: 2, occupationPlayed: ['A087_Conservator'] })
+    const response = playMinor(session)
+
+    expect(response.ok, response.error).toBe(true)
+    expect(cardOption(response)).toBeUndefined()
+    expect(response.interaction.stateId === 'wait'
+      ? response.interaction.request.options?.map((option) => option.value) ?? []
+      : []).not.toContain('stone')
+    expect(response.state.players[0]).toMatchObject({
+      houseType: 'clay',
+      resources: { clay: 0, reed: 0, stone: 2 },
+    })
   })
 
   it('is unavailable without its printed card cost and preserves card state', () => {
