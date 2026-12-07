@@ -64,7 +64,6 @@ export function computeAuditResult(
   return { missing, dynamic: [] }
 }
 
-// Language text lives in its own repository; this repository only pins a built pack.
 export const I18N_SOURCE_HINT = [
   '\nAdd the keys to locales/en.json and locales/zh.json in titanxxh/open-agricola-i18n (follow its README),',
   'merge there first, then point i18n.ref at that commit and run `pnpm run build:i18n` here.',
