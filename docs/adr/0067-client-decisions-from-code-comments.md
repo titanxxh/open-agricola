@@ -25,6 +25,7 @@ These decisions about the React client, the browser transport and the local Work
 - **Browser telemetry uses one browser clock, samples 10% of sessions, uploads at most once per second and never sends game data.** `client/services/observability.ts::observeBrowser`.
 - **The Web Push subscription is created before any other await.** The browser accepts `pushManager.subscribe` only while the click's user activation is alive. `client/services/web-push.ts::subscribe`.
 - **The client is a pure display layer and its rehydrator imports only types.** Action callbacks are stripped by `serializeState()` on the server and are not re-attached; the server state is already normalized, so the payload holds every field the UI reads, and the module must not pull in the card catalog. `client/services/rehydrate.ts::rehydrateStateForClient`.
+- **`ClientGameState` keeps `GameState`'s `ActionSpace` type, and the rehydrator casts the serialized state to it.** The callbacks are absent at runtime and the client never invokes them. Typing the state as `SerializedGameState` instead would widen every shared helper and component that accepts `GameState` (board action splitting, Moor special actions, hotseat seats, the encyclopedia window, the Replay board), so that change is deferred (#2166). `client/services/rehydrate.ts::rehydrateStateForClient`.
 
 ### Encyclopedia, dialogs, log and card art
 

@@ -69,7 +69,9 @@ export function LocalizationModal({
 
   const langLabel = (lang: string) => getLanguageManifest()?.languages.find(language => language.id === lang)?.name ?? new Intl.DisplayNames([lang], { type: 'language' }).of(lang) ?? lang
 
+  const openingInput = useRef({ currentContent, currentLang, locales, locale, onSave })
   useEffect(() => {
+    const { currentContent, currentLang, locales, locale, onSave } = openingInput.current
     if (!isLocaleEntryComplete(currentContent)) return
     const missing = getMissingLanguages(currentLang, locales)
     if (missing.length === 0) return
@@ -125,7 +127,6 @@ export function LocalizationModal({
     return () => {
       cancelled = true
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const handleLangChange = (lang: string) => {

@@ -1,4 +1,4 @@
-const APP_SHELL_WARM_MESSAGE = 'open-agricola:app-shell-warm-v1'
+import { APP_SHELL_WARM_MESSAGE } from '../service-worker/app-shell-protocol'
 
 type WorkerLike = Pick<ServiceWorker, 'state' | 'postMessage' | 'addEventListener' | 'removeEventListener'>
 

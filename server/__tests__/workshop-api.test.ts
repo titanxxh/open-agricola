@@ -1417,6 +1417,28 @@ export const CUSTOM_PinnedPublic = defineMinorCard({
     })
   })
 
+  describe('community card listing', () => {
+    it('lists only public cards whose pull request merged when asked for merged cards', async () => {
+      const mergedId = await createPublishedCard({
+        card_id: 'CUSTOM_MergedListing', card_type: 'minor', name: 'Merged Listing',
+        card_json: { id: 'CUSTOM_MergedListing', name: 'Merged Listing', deck: 'CUSTOM', number: 0, desc: [] },
+      }, 'tok-alice')
+      const openId = await createPublishedCard({
+        card_id: 'CUSTOM_OpenListing', card_type: 'minor', name: 'Open Listing',
+        card_json: { id: 'CUSTOM_OpenListing', name: 'Open Listing', deck: 'CUSTOM', number: 0, desc: [] },
+      }, 'tok-alice')
+      await db.prepare("UPDATE workshop_cards SET github_pr_status = 'merged', review_status = 'merged' WHERE id = ?").run(mergedId)
+      await db.prepare("UPDATE workshop_cards SET github_pr_status = 'open' WHERE id = ?").run(openId)
+      const list = async (query: string) => {
+        const res = mockRes()
+        await handleWorkshopRoute(mockReq('GET', `/api/workshop/cards?${query}`), res)
+        return (JSON.parse(res.body).cards as { id: string }[]).map(card => card.id)
+      }
+      expect(await list('status=merged&page=1')).toEqual([mergedId])
+      expect(await list('page=1')).toEqual(expect.arrayContaining([mergedId, openId]))
+    })
+  })
+
   describe('POST /api/workshop/cards/:id/like', () => {
     let cardDbId = ''
 

@@ -13,6 +13,7 @@ import { loadFullLanguage, loadLanguageManifest } from '../services/language-pac
 import '../index.css'
 import '../App.css'
 import '../styles/card-sprite.css'
+import { readStoredLocale } from '../utils/locale-storage'
 
 function StandaloneLink() {
   return <a href={import.meta.env.BASE_URL} target="_blank" rel="noopener noreferrer">Open Agricola</a>
@@ -33,8 +34,7 @@ function WorkshopGame() {
 export async function initializeWorkshopGame(root: HTMLElement): Promise<void> {
   installStaleChunkRecovery()
   const manifest = await loadLanguageManifest()
-  let saved: string | null = null
-  try { saved = localStorage.getItem('open-agricola-locale-v2') } catch {}
+  const saved = readStoredLocale()
   const locale = manifest.languages.find(language => language.id === saved)?.id ?? manifest.defaultLocale
   await Promise.all([loadFullLanguage(locale), loadCardsManifest()])
   createRoot(root).render(

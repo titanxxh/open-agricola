@@ -35,6 +35,9 @@ export function LobbyPage({ classicEditionEnabled = CLASSIC_EDITION_ENABLED }: {
   const [endedGames, setEndedGames] = useState<Array<{ id: string; outcome: 'completed' | 'terminated'; ended_at: number }>>([])
   const [joinRoomId, setJoinRoomId] = useState('')
   const [error, setError] = useState('')
+  const [roomsLoadFailed, setRoomsLoadFailed] = useState(false)
+  const [myRoomsLoadFailed, setMyRoomsLoadFailed] = useState(false)
+  const [roomsNotice, setRoomsNotice] = useState('')
   const [selectMode, setSelectMode] = useState<'multiplayer' | 'hotseat' | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [soloSetup, setSoloSetup] = useState(false)
@@ -63,21 +66,28 @@ export function LobbyPage({ classicEditionEnabled = CLASSIC_EDITION_ENABLED }: {
 
   const fetchRooms = useCallback(async () => {
     try {
-      const resp = await apiFetch('/api/rooms')
-      const data = await resp.json()
-      if (data.ok) setRooms(data.rooms)
-    } catch {}
+      const data = await (await apiFetch('/api/rooms')).json()
+      if (!data.ok) throw new Error('Room list unavailable')
+      setRooms(data.rooms)
+      setRoomsLoadFailed(false)
+    } catch {
+      setRoomsLoadFailed(true)
+    }
   }, [apiFetch])
 
   const fetchMyRooms = useCallback(async () => {
     if (!user) return
     try {
-      const resp = await apiFetch('/api/lobby/my-rooms')
-      const data = await resp.json()
-      if (data.ok) setMyRooms(data.rooms)
+      const data = await (await apiFetch('/api/lobby/my-rooms')).json()
+      if (!data.ok) throw new Error('My rooms unavailable')
+      setMyRooms(data.rooms)
       const ended = await (await apiFetch('/api/lobby/ended-games')).json()
-      if (ended.ok) setEndedGames(ended.games)
-    } catch {}
+      if (!ended.ok) throw new Error('Ended games unavailable')
+      setEndedGames(ended.games)
+      setMyRoomsLoadFailed(false)
+    } catch {
+      setMyRoomsLoadFailed(true)
+    }
   }, [apiFetch, user])
 
   useEffect(() => {
@@ -152,13 +162,19 @@ export function LobbyPage({ classicEditionEnabled = CLASSIC_EDITION_ENABLED }: {
   const handleDissolveRoom = async (roomId: string) => {
     if (!user) return
     if (!window.confirm(t('platform.dissolveConfirm'))) return
+    setRoomsNotice('')
     try {
-      await apiFetch(`/api/rooms/${roomId}/dissolve`, {
-        method: 'POST',
-      })
-      fetchRooms()
-      fetchMyRooms()
-    } catch {}
+      const data = await (await apiFetch(`/api/rooms/${roomId}/dissolve`, { method: 'POST' })).json()
+      if (!data.ok) {
+        setRoomsNotice(typeof data.error === 'string' ? data.error : t('platform.networkError'))
+        return
+      }
+    } catch {
+      setRoomsNotice(t('platform.networkError'))
+      return
+    }
+    void fetchRooms()
+    void fetchMyRooms()
   }
 
   const openEncyclopedia = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -167,10 +183,17 @@ export function LobbyPage({ classicEditionEnabled = CLASSIC_EDITION_ENABLED }: {
     setPage('encyclopedia')
   }
 
-  const handleCopyInviteLink = () => {
+  const handleCopyInviteLink = async () => {
+    setRoomsNotice('')
     try {
-      navigator.clipboard?.writeText(window.location.href)
-    } catch {}
+      await navigator.clipboard.writeText(window.location.href)
+    } catch {
+      setRoomsNotice(t('platform.inviteCopyFailure'))
+    }
+  }
+  const retryLobbyLoad = () => {
+    void fetchRooms()
+    void fetchMyRooms()
   }
 
   return (
@@ -499,13 +522,21 @@ export function LobbyPage({ classicEditionEnabled = CLASSIC_EDITION_ENABLED }: {
       )}
 
       <Section icon="🏠" title={t('platform.activeRooms')} variant="default" className="lobby-rooms">
+        {(roomsLoadFailed || (user && myRoomsLoadFailed)) && (
+          <div className="form-error" role="alert">
+            {t('platform.networkError')}
+            {' '}
+            <button type="button" className="btn-link" onClick={retryLobbyLoad}>{t('platform.retry')}</button>
+          </div>
+        )}
+        {roomsNotice && <div className="form-error" role="alert">{roomsNotice}</div>}
         {rooms.length === 0 ? (
           <EmptyState
             art="tractor"
             title={t('platform.noActiveRoomsTitle')}
             description={t('platform.noActiveRoomsDesc')}
             action={
-              <button type="button" className="btn-secondary" onClick={handleCopyInviteLink}>
+              <button type="button" className="btn-secondary" onClick={() => { void handleCopyInviteLink() }}>
                 {t('platform.copyInviteLink')}
               </button>
             }

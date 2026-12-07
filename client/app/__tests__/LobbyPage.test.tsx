@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LobbyPage } from '../LobbyPage'
 import { setPage } from '../../utils/platform-page-url'
-import { __resetCardsManifestCache } from '../../services/card-meta'
+import { loadCardsManifest } from '../../services/card-meta'
+import { cardsManifestFixture } from '../../__tests__/cards-manifest-fixture'
 import { startRoomCreation } from '../../services/room-creation'
 
 vi.mock('../../services/room-creation', async importOriginal => ({
@@ -105,6 +106,11 @@ vi.mock('../../contexts/LocaleContext', async () => {
     'platform.invitedPlayerCountError': 'Select {count} other players',
     'platform.mainNavigation': 'Main navigation',
     'ui.encyclopedia.title': 'Card Encyclopedia',
+    'platform.networkError': 'Network error',
+    'platform.retry': 'Retry',
+    'platform.inviteCopyFailure': 'Could not copy the invite link',
+    'platform.copyInviteLink': 'Copy invite link',
+    'platform.dissolveRoom': 'Dissolve room',
   }
   return {
     useCurrentLocale: () => 'en',
@@ -312,14 +318,13 @@ describe('LobbyPage Card Edition', () => {
         const id = `${deck}${String(index + (type === 'occupation' ? 1 : 101)).padStart(3, '0')}_Fixture`
         return [id, { meta: { id, deck, type, players } }]
       })
-    __resetCardsManifestCache()
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(Object.fromEntries([
+    await loadCardsManifest(cardsManifestFixture(Object.fromEntries([
       ...typedCards('CE', 'occupation', 14),
       ...typedCards('CE', 'minor', 14),
       ...typedCards('CI', 'occupation', 1, '4+'),
       ...typedCards('CI', 'minor', 1, '4+'),
       ...typedCards('A', 'minor', 28),
-    ])))))
+    ])))
     render(<LobbyPage classicEditionEnabled />)
     fireEvent.click(screen.getByRole('button', { name: 'Local Hotseat' }))
     const moor = screen.getByRole('checkbox', { name: 'Enable Farmers of the Moor expansion' })
@@ -354,7 +359,6 @@ describe('LobbyPage Card Edition', () => {
     expect(setPage).toHaveBeenCalledExactlyOnceWith('game', {
       transport: 'ws', maxPlayers: '2', hotseat: '1', cardEdition: 'classic', classicDeckIds: 'CE', enableSnakeOpening: 'true',
     })
-    __resetCardsManifestCache()
   })
 })
 
@@ -557,5 +561,45 @@ describe('LobbyPage player count selection', () => {
       enableCommunityDeck: 'true',
       enableSnakeOpening: 'true',
     })
+  })
+})
+
+describe('LobbyPage failure reporting', () => {
+  const json = (body: unknown) => new Response(JSON.stringify(body))
+  const defaultFetch = apiFetch.getMockImplementation()!
+
+  it('reports a failed room list and clears the alert after a successful retry', async () => {
+    let failing = true
+    apiFetch.mockImplementation(async (path: string) => path === '/api/rooms' && failing
+      ? Promise.reject(new TypeError('Failed to fetch'))
+      : defaultFetch(path))
+    try {
+      render(<LobbyPage />)
+      const alert = await screen.findByRole('alert')
+      expect(alert).toHaveTextContent('Network error')
+      failing = false
+      fireEvent.click(within(alert).getByRole('button', { name: 'Retry' }))
+      await waitFor(() => expect(screen.queryByText('Network error')).toBeNull())
+    } finally { apiFetch.mockImplementation(defaultFetch) }
+  })
+
+  it('reports a rejected dissolve instead of refreshing silently', async () => {
+    vi.stubGlobal('confirm', () => true)
+    apiFetch.mockImplementation(async (path: string) => path === '/api/rooms'
+      ? json({ ok: true, rooms: [{ id: 'room-1', playerCount: 1, maxPlayers: 2, createdBy: 'u1', status: 'waiting' }] })
+      : path.endsWith('/dissolve') ? json({ ok: false, error: 'Room already started' }) : defaultFetch(path))
+    try {
+      render(<LobbyPage />)
+      fireEvent.click(await screen.findByRole('button', { name: 'Dissolve room' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('Room already started')
+      expect(apiFetch).toHaveBeenCalledWith('/api/rooms/room-1/dissolve', { method: 'POST' })
+    } finally { apiFetch.mockImplementation(defaultFetch) }
+  })
+
+  it('reports a clipboard failure for the invite link', async () => {
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: () => Promise.reject(new Error('denied')) } })
+    render(<LobbyPage />)
+    fireEvent.click(screen.getByRole('button', { name: 'Copy invite link' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not copy the invite link')
   })
 })

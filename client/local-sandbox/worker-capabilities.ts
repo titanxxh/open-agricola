@@ -10,7 +10,8 @@ export function stripWorkerCapabilities(scope: Record<string, unknown>): string[
     try {
       Object.defineProperty(scope, key, { value: undefined, writable: false, configurable: false })
     } catch {
-      try { scope[key] = undefined } catch {}
+      failures.push(key)
+      continue
     }
     if (scope[key] !== undefined) failures.push(key)
   }

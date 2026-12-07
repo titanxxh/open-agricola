@@ -5,7 +5,7 @@ import { installOfficialCardRegistry } from '../../../../shared/cards/__tests__/
 installOfficialCardRegistry()
 
 
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
@@ -22,10 +22,10 @@ import { createActionSpaces } from '../../../../shared/actions'
 import { createMoorActionSpaces } from '../../../../shared/moor/action-spaces'
 import { createBaseActionDescriber } from '../../../../shared/actions/base-description'
 import {
-  __resetCardsManifestCache,
   loadCardsManifest,
   type CardsManifestPayload,
 } from '../../../services/card-meta'
+import { cardsManifestFixture } from '../../../__tests__/cards-manifest-fixture'
 
 beforeAll(async () => {
   const manifest: CardsManifestPayload = {
@@ -40,21 +40,13 @@ beforeAll(async () => {
       reaches: [],
     },
   }
-  __resetCardsManifestCache()
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-    ok: true,
-    json: async () => manifest,
-  }))
-  await loadCardsManifest()
+  await loadCardsManifest(cardsManifestFixture(manifest))
 })
 
 afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-afterAll(() => {
-  __resetCardsManifestCache()
-})
 
 const resources = (): Resource => ({
   wood: 0,

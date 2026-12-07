@@ -486,6 +486,7 @@ export async function handleWorkshopRoute(
     let where = "((w.review_status = 'approved' AND w.live = 1) OR w.review_status = 'merged') AND w.approved_version_id IS NOT NULL"
     const params: unknown[] = []
     if (featured) where += ' AND w.featured = 1'
+    if (statusFilter === 'merged') where += " AND w.github_pr_status = 'merged'"
     if (search) {
       where += ' AND version.card_json LIKE ?'
       params.push(`%${search}%`)

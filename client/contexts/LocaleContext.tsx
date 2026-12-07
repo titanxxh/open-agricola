@@ -2,16 +2,13 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import type { Locale } from '../../shared/i18n'
 import { hasLanguagePack, t as translate } from '../../shared/i18n'
 import { getLanguageManifest, hasFullLanguage, loadFullLanguage } from '../services/language-pack'
+import { readStoredLocale, storeLocale } from '../utils/locale-storage'
 import { applyWebsiteBackground, millisecondsUntilNextUtc8Midnight } from '../utils/seasonalBackground'
-
-const LOCALE_STORAGE_KEY = 'open-agricola-locale-v2'
 
 function detectInitialLocale(): Locale {
   if (typeof window === 'undefined') return 'zh'
-  try {
-    const saved = window.localStorage.getItem(LOCALE_STORAGE_KEY)
-    if (saved && hasLanguagePack(saved)) return saved
-  } catch {}
+  const saved = readStoredLocale()
+  if (saved && hasLanguagePack(saved)) return saved
   return getLanguageManifest()?.defaultLocale ?? 'zh'
 }
 
@@ -34,7 +31,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     const commit = () => {
       if (switchVersion.current !== version) return
       setLocaleState(l)
-      try { window.localStorage.setItem(LOCALE_STORAGE_KEY, l) } catch {}
+      storeLocale(l)
     }
     if (hasFullLanguage(l)) commit()
     else void loadFullLanguage(l).then(commit).catch(() => {
@@ -44,7 +41,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = locale
-    try { window.localStorage.setItem(LOCALE_STORAGE_KEY, locale) } catch {}
+    storeLocale(locale)
 
     let timeout: number | undefined
     const refreshBackground = () => {

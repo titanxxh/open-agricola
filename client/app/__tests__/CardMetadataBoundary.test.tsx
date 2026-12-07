@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { __resetCardsManifestCache, loadCardsManifest } from '../../services/card-meta'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { loadCardsManifest } from '../../services/card-meta'
+import { cardsManifestFixture } from '../../__tests__/cards-manifest-fixture'
 import { CardMetadataBoundary } from '../CardMetadataBoundary'
 
 vi.mock('../../contexts/LocaleContext', () => ({
@@ -9,16 +10,11 @@ vi.mock('../../contexts/LocaleContext', () => ({
   useLocale: () => ({ t: (key: string) => key }),
 }))
 
-beforeEach(() => { __resetCardsManifestCache() })
-afterEach(() => {
-  cleanup()
-  vi.unstubAllGlobals()
-})
+afterEach(() => { cleanup() })
 
 describe('CardMetadataBoundary', () => {
   it('renders cached metadata consumers immediately on each mount', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}')))
-    await loadCardsManifest()
+    await loadCardsManifest(cardsManifestFixture({}))
 
     const first = render(<CardMetadataBoundary><main>Cards ready</main></CardMetadataBoundary>)
     expect(screen.getByText('Cards ready')).toBeVisible()
@@ -32,7 +28,7 @@ describe('CardMetadataBoundary', () => {
 
   it('keeps consumers gated until the initial metadata request completes', async () => {
     let release = (_response: Response) => {}
-    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(resolve => { release = resolve })))
+    void loadCardsManifest(() => new Promise<Response>(resolve => { release = resolve }))
     render(<CardMetadataBoundary><main>Cards ready</main></CardMetadataBoundary>)
     expect(screen.queryByText('Cards ready')).not.toBeInTheDocument()
     expect(screen.getByRole('progressbar')).toBeVisible()

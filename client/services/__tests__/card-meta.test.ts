@@ -1,17 +1,13 @@
 import { createHash } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import {
-  __resetCardsManifestCache,
-  getCardMeta,
-  loadCardsManifest,
-  type CardMeta,
-  type CardsManifestPayload,
-} from '../card-meta'
-import {
-  clearCustomCardMetadata,
-  registerCustomCardMetadata,
-} from '../../../shared/cards/custom-card-metadata'
+import type { CardMeta, CardsManifestPayload } from '../card-meta'
+
+let cardMeta: typeof import('../card-meta')
+let customMetadata: typeof import('../../../shared/cards/custom-card-metadata')
+const getCardMeta = (id: string) => cardMeta.getCardMeta(id)
+const loadCardsManifest = () => cardMeta.loadCardsManifest()
+const registerCustomCardMetadata: typeof customMetadata.registerCustomCardMetadata = (...args) => customMetadata.registerCustomCardMetadata(...args)
 
 const samplePayload: CardsManifestPayload = {
   A123_FrameBuilder: {
@@ -49,9 +45,10 @@ const manifestHash = createHash('sha256').update(JSON.stringify(samplePayload)).
 describe('card-meta service', () => {
   const fetchSpy = vi.fn<typeof fetch>()
 
-  beforeEach(() => {
-    __resetCardsManifestCache()
-    clearCustomCardMetadata()
+  beforeEach(async () => {
+    vi.resetModules()
+    cardMeta = await import('../card-meta')
+    customMetadata = await import('../../../shared/cards/custom-card-metadata')
     fetchSpy.mockReset()
     fetchSpy.mockResolvedValue(makeFetchResponse(samplePayload))
     vi.stubGlobal('fetch', fetchSpy)
@@ -60,6 +57,18 @@ describe('card-meta service', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.unstubAllEnvs()
+  })
+
+  it('keeps an injected manifest source for later default loads and replaces it only with another source', async () => {
+    const injected = () => Promise.resolve(makeFetchResponse({ B126_Carpenter: { meta: { id: 'B126_Carpenter', name: 'Carpenter', deck: 'B', number: 126 } } }))
+    await cardMeta.loadCardsManifest(injected)
+    await cardMeta.loadCardsManifest()
+    expect(fetchSpy).not.toHaveBeenCalled()
+    expect(getCardMeta('B126_Carpenter')?.name).toBe('Carpenter')
+
+    await cardMeta.loadCardsManifest(() => Promise.resolve(makeFetchResponse(samplePayload)))
+    expect(getCardMeta('B126_Carpenter')).toBeUndefined()
+    expect(getCardMeta('A123_FrameBuilder')?.name).toBe('Frame Builder')
   })
 
   it('loads manifest once and flattens payload to id → meta', async () => {

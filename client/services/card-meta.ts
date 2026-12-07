@@ -49,7 +49,9 @@ export type CardManifestEntry = {
 
 export type CardsManifestPayload = Record<string, CardManifestEntry>
 
-const fetchManifest = (): Promise<Response> => {
+export type CardsManifestSource = () => Promise<Response>
+
+const fetchCardsManifest: CardsManifestSource = () => {
   const base =
     (typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL) || '/'
   const normalised = base.endsWith('/') ? base : `${base}/`
@@ -59,37 +61,44 @@ const fetchManifest = (): Promise<Response> => {
   return fetchVerifiedResource(`${normalised}cards-manifest.${sha256}.json`, sha256)
 }
 
-let manifestPromise: Promise<Record<string, CardMeta>> | null = null
-let manifestCache: Record<string, CardMeta> | null = null
+type ManifestLoad = {
+  source: CardsManifestSource
+  promise: Promise<Record<string, CardMeta>>
+  value: Record<string, CardMeta> | null
+}
 
-export const hasCardsManifest = (): boolean => manifestCache !== null
+let current: ManifestLoad | null = null
 
-export const loadCardsManifest = (): Promise<Record<string, CardMeta>> => {
-  if (manifestCache) return Promise.resolve(manifestCache)
-  if (!manifestPromise) {
-    manifestPromise = fetchManifest()
-      .then((res) => {
-        if (!res.ok) {
-          throw new Error(
-            `[card-meta] manifest fetch failed ${res.status} ${res.statusText}`,
-          )
-        }
-        return res.json() as Promise<CardsManifestPayload>
-      })
-      .then((payload) => {
-        const flat: Record<string, CardMeta> = {}
-        for (const [id, entry] of Object.entries(payload)) {
-          if (entry?.meta) flat[id] = entry.meta
-        }
-        manifestCache = flat
-        return flat
-      })
-      .catch((err) => {
-        manifestPromise = null
-        throw err
-      })
+export const hasCardsManifest = (): boolean => current?.value != null
+
+export const loadCardsManifest = (source?: CardsManifestSource): Promise<Record<string, CardMeta>> => {
+  if (current && (source === undefined || current.source === source)) {
+    return current.value ? Promise.resolve(current.value) : current.promise
   }
-  return manifestPromise
+  const load: ManifestLoad = { source: source ?? fetchCardsManifest, value: null, promise: Promise.resolve({}) }
+  current = load
+  load.promise = load.source()
+    .then((res) => {
+      if (!res.ok) {
+        throw new Error(
+          `[card-meta] manifest fetch failed ${res.status} ${res.statusText}`,
+        )
+      }
+      return res.json() as Promise<CardsManifestPayload>
+    })
+    .then((payload) => {
+      const flat: Record<string, CardMeta> = {}
+      for (const [id, entry] of Object.entries(payload)) {
+        if (entry?.meta) flat[id] = entry.meta
+      }
+      load.value = flat
+      return flat
+    })
+    .catch((err) => {
+      if (current === load) current = null
+      throw err
+    })
+  return load.promise
 }
 
 const customCardToMeta = ({ cardJson: card, cardType }: CustomCardMetadata): CardMeta => ({
@@ -123,9 +132,4 @@ const getCustomCardMeta = (id: string): CardMeta | undefined => {
 }
 
 export const getCardMeta = (id: string): CardMeta | undefined =>
-  manifestCache?.[id] ?? getCustomCardMeta(id)
-
-export const __resetCardsManifestCache = (): void => {
-  manifestCache = null
-  manifestPromise = null
-}
+  current?.value?.[id] ?? getCustomCardMeta(id)

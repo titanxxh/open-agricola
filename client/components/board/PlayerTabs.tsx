@@ -27,12 +27,8 @@ export function PlayerTabs({ locale, players, active, onChange }: Props) {
     const mq = window.matchMedia('(max-width: 900px)')
     setIsMobile(mq.matches)
     const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches)
-    if (typeof mq.addEventListener === 'function') {
-      mq.addEventListener('change', handler)
-      return () => mq.removeEventListener('change', handler)
-    }
-    mq.addListener(handler)
-    return () => mq.removeListener(handler)
+    mq.addEventListener('change', handler)
+    return () => mq.removeEventListener('change', handler)
   }, [])
 
   if (isMobile) {

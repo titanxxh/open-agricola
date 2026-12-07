@@ -156,10 +156,9 @@ const FieldCropStack = ({
   const tooltip = stacks
     .map((s) => `${t(locale, `resources.${s.kind}`)} ${s.remaining}`)
     .join(' · ')
-  const topKind = stacks[stacks.length - 1].kind
   return (
     <div
-      className={`field-crop field-crop-${topKind}${selectionTiles.some(Boolean) ? ' field-crop-selectable' : ''}`}
+      className={`field-crop${selectionTiles.some(Boolean) ? ' field-crop-selectable' : ''}`}
       title={tooltip}
       aria-label={tooltip}
     >
