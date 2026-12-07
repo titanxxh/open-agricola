@@ -171,6 +171,25 @@ type WorkshopDraftVersion = {
   created_at: number
 }
 
+type VersionHistory = { versions: WorkshopDraftVersion[]; error: string }
+
+async function requestVersionHistory(apiFetch: ApiFetch, cardId: string, fallbackError: string): Promise<VersionHistory> {
+  try {
+    const response = await apiFetch(`/api/workshop/cards/${encodeURIComponent(cardId)}/versions`)
+    const payload = await response.json() as {
+      ok?: boolean
+      versions?: WorkshopDraftVersion[]
+      error?: string
+    }
+    if (!response.ok || !payload.ok || !Array.isArray(payload.versions)) {
+      return { versions: [], error: payload.error ?? fallbackError }
+    }
+    return { versions: payload.versions, error: '' }
+  } catch (reason) {
+    return { versions: [], error: reason instanceof Error ? reason.message : String(reason) }
+  }
+}
+
 function ConfigBar({ config, onConfigured, onClear, storageKey, capability }: {
   config: LlmConfig | null
   onConfigured: () => void
@@ -874,7 +893,8 @@ export function AiCardDesigner({
     ? null : sandboxFailureFor(sandboxPlaytest, sandboxErrors ?? [])
   const sandboxGateErrors = sandboxErrors?.length ? sandboxErrors : runtimeSandboxErrors
   const [versions, setVersions] = useState<WorkshopDraftVersion[]>([])
-  const [versionsLoading, setVersionsLoading] = useState(false)
+  const [versionsReload, setVersionsReload] = useState(0)
+  const [versionsSettled, setVersionsSettled] = useState<{ apiFetch: ApiFetch; key: string } | null>(null)
   const [versionsError, setVersionsError] = useState('')
   const [metadataValidationAttempted, setMetadataValidationAttempted] = useState(false)
   const hydratedWorkspaceRef = useRef('')
@@ -1402,39 +1422,12 @@ export function AiCardDesigner({
     }
   }
 
-  const loadVersionHistory = useCallback(async () => {
-    if (!currentCardDbId) return
-    setVersionsLoading(true)
-    setVersionsError('')
-    try {
-      const response = await workshopApiFetch(
-        `/api/workshop/cards/${encodeURIComponent(currentCardDbId)}/versions`,
-      )
-      const payload = await response.json() as {
-        ok?: boolean
-        versions?: WorkshopDraftVersion[]
-        error?: string
-      }
-      if (!response.ok || !payload.ok || !Array.isArray(payload.versions)) {
-        setVersions([])
-        setVersionsError(payload.error ?? (translateMessage(locale, "ui.copy.app_workshop_AiCardDesigner.could_not_load_version_history_231f16")))
-        return
-      }
-      setVersions(payload.versions)
-    } catch (reason) {
-      setVersions([])
-      setVersionsError(reason instanceof Error ? reason.message : String(reason))
-    } finally {
-      setVersionsLoading(false)
-    }
-  }, [currentCardDbId, locale, workshopApiFetch])
-
   const handleRestoreVersion = async (versionId: string) => {
     setSaving(true)
     setError('')
     const restored = await restoreVersion(versionId)
     setSaving(false)
-    if (restored) await loadVersionHistory()
+    if (restored) setVersionsReload(value => value + 1)
   }
 
   const handleUndoRestore = async () => {
@@ -1466,17 +1459,28 @@ export function AiCardDesigner({
   const activeStage = workspaceState?.stage ?? 'metadata'
   const activeStageIndex = WORKSHOP_STAGES.indexOf(activeStage)
 
+  const versionsActive = activeStage === 'validation' && !!currentCardDbId && !controllerLoading
+  const versionsRequestKey = `${currentCardDbId}|${workspaceState?.baseRevision}|${locale}|${versionsReload}`
+  const versionsLoading = versionsActive
+    && (versionsSettled?.apiFetch !== workshopApiFetch || versionsSettled.key !== versionsRequestKey)
+
   useEffect(() => {
-    if (activeStage === 'validation' && currentCardDbId && !controllerLoading) {
-      void Promise.resolve().then(loadVersionHistory)
-    }
-  }, [
-    activeStage,
-    controllerLoading,
-    currentCardDbId,
-    loadVersionHistory,
-    workspaceState?.baseRevision,
-  ])
+    if (!versionsActive || !currentCardDbId) return
+    let cancelled = false
+    const settled = { apiFetch: workshopApiFetch, key: versionsRequestKey }
+    void (async () => {
+      const history = await requestVersionHistory(
+        workshopApiFetch,
+        currentCardDbId,
+        translateMessage(locale, "ui.copy.app_workshop_AiCardDesigner.could_not_load_version_history_231f16"),
+      )
+      if (cancelled) return
+      setVersions(history.versions)
+      setVersionsError(history.error)
+      setVersionsSettled(settled)
+    })()
+    return () => { cancelled = true }
+  }, [currentCardDbId, locale, versionsActive, versionsRequestKey, workshopApiFetch])
 
   const stageCopy: Record<WorkshopStage, { label: string; helper: string }> = { "metadata": { "label": translateMessage(locale, "ui.copy.app_workshop_AiCardDesigner.card_details_66714e"), "helper": translateMessage(locale, "ui.copy.app_workshop_AiCardDesigner.name_type_and_card_id_b4963d") }, "art": { "label": translateMessage(locale, "ui.copy.app_workshop_AiCardDesigner.card_art_ab8d78"), "helper": translateMessage(locale, "ui.copy.app_workshop_AiCardDesigner.subject_references_and_candidates_13459a") }, "ability": { "label": translateMessage(locale, "ui.copy.app_workshop_AiCardDesigner.card_ability_e73e6d"), "helper": translateMessage(locale, "ui.copy.app_workshop_AiCardDesigner.conversation_source_and_validation_0cee4c") }, "localization": { "label": translateMessage(locale, "ui.copy.app_workshop_AiCardDesigner.localization_6ab594"), "helper": translateMessage(locale, "ui.copy.app_workshop_AiCardDesigner.complete_chinese_and_english_copy_39d7dd") }, "validation": { "label": translateMessage(locale, "ui.copy.app_workshop_AiCardDesigner.validate_hand_off_64b87f"), "helper": translateMessage(locale, "ui.copy.app_workshop_AiCardDesigner.sandbox_test_and_publish_checks_27e8de") } }
   const syncedTime = controllerState?.save.savedAt
@@ -2011,7 +2015,7 @@ export function AiCardDesigner({
                   ) : versionsError ? (
                     <div className="aicw-version-message is-error" role="alert">
                       <span>{versionsError}</span>
-                      <button type="button" className="aicw-button" onClick={() => { void loadVersionHistory() }}>
+                      <button type="button" className="aicw-button" onClick={() => setVersionsReload(value => value + 1)}>
                         {translateMessage(locale, "ui.copy.app_workshop_AiCardDesigner.retry_563171")}
                       </button>
                     </div>
