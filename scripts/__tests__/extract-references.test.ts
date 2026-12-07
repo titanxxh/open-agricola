@@ -19,6 +19,21 @@ describe('extractReferencesFromSource', () => {
     expect(r.static.map((s) => s.key)).toEqual(['actions.bake.name'])
   })
 
+  it('extracts card-owned keys passed as arguments or under other property names', () => {
+    const src = `
+      scoringChoice.promptLeaf(player, 'ui.cards.C133_Soldier.prompt')
+      const rule = { offerPrompt: 'ui.cards.D159_ReedSeller.offer', promptKey: 'ui.cards.D098_Transactor.prompt' }
+      const prefix = 'ui.cards.'
+      const partial = 'ui.cards.C133_Soldier'
+    `
+    const r = extractReferencesFromSource('foo.ts', src)
+    expect(r.static.map((s) => s.key)).toEqual([
+      'ui.cards.C133_Soldier.prompt',
+      'ui.cards.D159_ReedSeller.offer',
+      'ui.cards.D098_Transactor.prompt',
+    ])
+  })
+
   it('extracts *Key: literal property assignments', () => {
     const src = `
       const a = { nameKey: 'actions.foo.name' }
