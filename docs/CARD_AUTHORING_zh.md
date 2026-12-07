@@ -285,7 +285,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 卡通过返回某个规则行动的 leaf 来授予它：`plow`、`sow`、`construct`、`stables`、`fence`、`renovate-house`、`family-growth`、`bake-bread`、`improvement` 或 `occupation`。这个 leaf 只执行该行动，不会使用平时提供它的行动格（[actions：effect 与内部行动](architecture/actions_zh.md#effect-与内部行动)）。
 
 - **价格：** `exactCost: {}` 表示免费，`exactCost: { food: 1 }` 固定价格。农场类行动从 `actionContext` 读取（`C149_ResourceRecycler`、`A001_Shelter`）；`occupation` 从 `params` 读取（`C028_TeachersDesk`）。
-- **限制：** `construct` 用 `maxRooms`，`stables` 用 `max`，`improvement` 用 `types` 和 `params.allowedPurchases`（`A027_OvenSite`），`fence` 用 `fencePolicy`（`B002_MiniPasture`；[actions：围栏策略](architecture/actions_zh.md#围栏段与-policy)），不需要房间的 `family-growth` 用 `skipRoomCheck`（`B127_Seducer`）。
+- **限制：** `construct` 用 `maxRooms`，`stables` 用 `max`，`improvement` 用 `types` 和 `params.allowedPurchases`（`A027_OvenSite`），`fence` 用 `fencePolicy`（`B002_MiniPasture`；[actions：围栏策略](architecture/actions_zh.md#围栏段与-policy)），不需要房间的 `family-growth` 用 `skipRoomCheck`（`B127_Seducer`），`renovate-house` 用 `params.selectedOption`（`clay` 或 `stone`）指定目标，此时不再让玩家选择目标（`D013_Trowel`）。
 - **是否算作该行动：** `actionContext.trueAction: false` 表示这个效果不算作执行了该具名行动，所以 "each time you take the X action" 的反应不会触发。卡面授予的就是具名行动本身时不要设置它（[session：Turn Scope](architecture/session_zh.md#turn-scope-与行动执行作用域)）。
 - **同一个人使用两个格：** 提供第二格之前，用 `canUseLinkedSpace(context, use)` 检查准入。用同一份 `sourceCard`、`targetSpaceId` 和首格的 `personUse` 回执返回 `createLinkedSpaceUseLeaf(use)`。第二格执行自己的行动、费用和用格反应。人离开时释放两格。见 `helpers/linked-space-use.ts` 与 `C023_JobContract`。
 - **把人放到行动格上：** `place-farmer-on-space` 把另一个人放到固定的行动格（`CWM061_BackDoor`）；`helpers/jump-leaf.ts` 里的 `jumpLeaf` 移动一个已放置的人（`A129_Swagman`）；`recall-placed-worker` 把一个人收回（`D094_HenpeckedHusband`）。

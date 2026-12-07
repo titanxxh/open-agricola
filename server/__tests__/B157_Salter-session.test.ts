@@ -16,6 +16,8 @@ import '../../shared/cards/C/C054_MarketBooth'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit02Payments from './_helpers/audit/ae-negative-02-payments'
+import { createWorkSession } from './_helpers/session-fixtures'
+import '../../shared/cards/C/C148_MudWallower'
 
 const CARD_ID = 'B157_Salter'
 const placeholder = ['__test_placeholder__']
@@ -40,6 +42,10 @@ const setup = (options?: {
   player.resources.cattle = options?.resources?.cattle ?? 0
   player.pastures = options?.pastures ?? []
   player.stableAnimals = options?.stableAnimals ?? {}
+  player.stableTiles = Object.keys(player.stableAnimals).map((key) => {
+    const [row, col] = key.split('-').map(Number)
+    return { row: row!, col: col! }
+  })
   player.occupationPlayed.push(CARD_ID)
 
   for (const p of state.players) {
@@ -506,5 +512,77 @@ describe('ae-negative-02-payments', () => {
           assert.deepEqual(future(r), [7, 7, 8, 8])
         } finally { s.dispose() }
       })
+  })
+})
+
+describe('B157 Salter with animals held on a card', () => {
+  const WALLOWER = 'C148_MudWallower'
+  const ANYTIME = 'B157-salter-anytime'
+  const heldSession = ({ boar, held, boarInRoom = false }: { boar: number; held: number; boarInRoom?: boolean }) => createWorkSession({
+    seed: 8158,
+    configure: (state) => {
+      state.round = 5
+      const owner = state.players[0]!
+      for (const player of state.players) {
+        player.minorHand = [...placeholder]
+        player.occupationHand = [...placeholder]
+      }
+      owner.occupationPlayed.push(CARD_ID, WALLOWER)
+      owner.cardStates[WALLOWER] = { counters: { counter: 0, held } }
+      owner.resources.sheep = 0
+      owner.resources.cattle = 0
+      owner.resources.boar = boar
+      owner.pastures = []
+      owner.stableAnimals = {}
+      const room = owner.roomTiles[0]!
+      owner.houseAnimals = boarInRoom ? { [`${room.row}-${room.col}`]: 'boar' } : {}
+    },
+  })
+  const anytimeIds = (response: SessionResponse) => response.interaction.anytimeActions?.map((action) => action.id) ?? []
+
+  it('S1 salts the only pig, which sits on Mud Wallower, and lowers its held capacity', () => {
+    const session = heldSession({ boar: 1, held: 1 })
+    expect(anytimeIds(session.getState())).toContain(ANYTIME)
+
+    const response = session.takeAnytimeAction(0, ANYTIME)
+    expect(response.ok, response.error).toBe(true)
+    expect(response.interaction.stateId).toBe('idle')
+    const owner = response.state.players[0]!
+    expect(owner.resources.boar).toBe(0)
+    expect(owner.cardStates[WALLOWER]?.counters?.held).toBe(0)
+    expect(response.state.futureMeeples
+      .filter((entry) => entry.cardId === CARD_ID && entry.playerId === owner.id)
+      .map((entry) => [entry.round, entry.resources])).toEqual([6, 7, 8, 9, 10].map((round) => [round, { food: 1 }]))
+    expect(response.state.log.find((entry) => entry.key === 'log.salterFutureFood')?.params)
+      .toMatchObject({ cardId: CARD_ID, animals: '1 boar', boar: 1, futureFood: 5 })
+  })
+
+  it('S2 counts a held pig and a house pig and salts both', () => {
+    const session = heldSession({ boar: 2, held: 1, boarInRoom: true })
+    let response = session.takeAnytimeAction(0, ANYTIME)
+    expect(response.ok, response.error).toBe(true)
+    if (response.interaction.stateId !== 'wait' || response.interaction.request.kind !== 'resource-quantity-select') {
+      throw new Error('expected the salting selection')
+    }
+    expect(response.interaction.request.availableByResource).toEqual({ sheep: 0, boar: 2, cattle: 0 })
+
+    response = session.commitSelectionChoice(0, { resourceCounts: { sheep: 0, boar: 2, cattle: 0 } })
+    expect(response.ok, response.error).toBe(true)
+    const owner = response.state.players[0]!
+    expect(owner.resources.boar).toBe(0)
+    expect(owner.houseAnimals).toEqual({})
+    expect(owner.cardStates[WALLOWER]?.counters?.held).toBe(0)
+    expect(response.state.log.find((entry) => entry.key === 'log.salterFutureFood')?.params)
+      .toMatchObject({ animals: '2 boar', boar: 2, futureFood: 10 })
+  })
+
+  it('is unavailable when Mud Wallower keeps capacity but holds no pig', () => {
+    const session = heldSession({ boar: 0, held: 1 })
+    expect(anytimeIds(session.getState())).not.toContain(ANYTIME)
+    const before = session.getState().state.players[0]!
+    const rejected = session.takeAnytimeAction(0, ANYTIME)
+    expect(rejected.ok).toBe(false)
+    expect(rejected.state.players[0]!.cardStates[WALLOWER]?.counters?.held).toBe(1)
+    expect(rejected.state.players[0]!.resources.food).toBe(before.resources.food)
   })
 })

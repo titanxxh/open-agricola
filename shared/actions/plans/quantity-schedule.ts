@@ -1,18 +1,22 @@
 import type { ActionDefinition, ActionExecutionResult, ActionFlow, ChoiceEffectPreview, GameState, PlayerState, Resource, FutureMeepleRequest, InteractionRequest } from '../../contract/types'
 import { REAL_RESOURCE_KEYS } from '../../contract/resource-keys'
-import { getAssignedAnimalsByType, subtractAnimalsFromBoard } from '../../domain/animals'
+import { getPlacedAnimalsByType } from '../../domain/animal-zones'
+import { applyAnimalPayment } from '../../domain/animal-payment'
 import { futureMeeplesNode } from '../effects/internal/future-meeples'
 
 export type QuantitySchedule = readonly { resource: 'sheep' | 'boar' | 'cattle'; rounds: number; resourcesPerUnit: Partial<Resource> }[]
 export const describeQuantitySchedule = (state: GameState, player: PlayerState, plan: QuantitySchedule, preset?: Partial<Resource>): ChoiceEffectPreview => {
-  const assigned = getAssignedAnimalsByType(player, state)
+  const assigned = getPlacedAnimalsByType(player, state)
   return { kind: 'resourceQuantitySchedule', ...(preset ? { preset } : {}), choices: plan.map(choice => ({ resource: choice.resource,
     available: assigned[choice.resource], resourcesPerUnit: choice.resourcesPerUnit,
     rounds: Array.from({ length: choice.rounds }, (_, index) => state.round + index + 1).filter(round => round <= 14),
   })) }
 }
 export const executeQuantitySchedule = (state: GameState, player: PlayerState, sourceCard: string, plan: QuantitySchedule, counts: Partial<Resource>, sourceSummary?: NonNullable<FutureMeepleRequest['sourceSummary']>): ActionFlow => {
-  subtractAnimalsFromBoard(player, counts, state)
+  for (const animal of ['sheep', 'boar', 'cattle'] as const) {
+    const count = counts[animal] ?? 0
+    if (count > 0) applyAnimalPayment(player, state, animal, count)
+  }
   let summaryAttached = false
   const children: ActionFlow[] = plan.flatMap((choice) => {
     const count = counts[choice.resource] ?? 0
@@ -45,7 +49,7 @@ export const createAnimalScheduleSelectionAction = (id: string, sourceCard: stri
   const resolve = (state: GameState, player: PlayerState, raw: unknown): ActionExecutionResult => {
     const counts = readCounts(raw)
     if (!counts || animals.reduce((sum, animal) => sum + (counts[animal] ?? 0), 0) < 1) return { type: 'fail', errorKey: 'salter-pick.error.must-pick-at-least-one' }
-    const assigned = getAssignedAnimalsByType(player, state)
+    const assigned = getPlacedAnimalsByType(player, state)
     for (const animal of animals) if ((counts[animal] ?? 0) > assigned[animal]) return { type: 'fail', errorKey: `salter-pick.error.invalid-count-${animal}` }
     const schedules = plan.flatMap(choice => {
       const count = counts[choice.resource] ?? 0
@@ -65,7 +69,7 @@ export const createAnimalScheduleSelectionAction = (id: string, sourceCard: stri
     previewEffect: ({ state, player, params }) => describeQuantitySchedule(state, player, plan, params?.presetCounts ? readCounts(params.presetCounts) : undefined),
     execute: ({ state, player, params }) => {
       if (params?.presetCounts) return resolve(state, player, params.presetCounts)
-      const assigned = getAssignedAnimalsByType(player, state)
+      const assigned = getPlacedAnimalsByType(player, state)
       if (animals.reduce((sum, animal) => sum + assigned[animal], 0) <= 0) return { type: 'fail', errorKey: 'salter-pick.error.no-animals-on-board' }
       return { type: 'request', request: { kind: 'resource-quantity-select', cardId: sourceCard,
         availableByResource: { sheep: assigned.sheep, boar: assigned.boar, cattle: assigned.cattle }, promptKey, requireAtLeastOne: true } }

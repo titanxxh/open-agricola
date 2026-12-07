@@ -26,23 +26,6 @@ const anytimeListener: CardListenerRegistration = {
   },
 }
 
-const choiceCandidateListener: CardListenerRegistration = {
-  id: 'D13-trowel-add-stone-renovation-target',
-  cardIds: [CARD_ID],
-  phases: ['computeChoiceCandidates' as ActionHookPhase],
-  actions: ['renovate-house'],
-  handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (context.sourceCard !== CARD_ID) return
-    if (context.player.houseType !== 'wood') return
-    return {
-      extraOptions: [
-        { value: 'stone', labelKey: 'cards.D013_Trowel.optionStone', sourceCard: CARD_ID },
-      ],
-      sourceCard: CARD_ID,
-    }
-  },
-}
-
 const computeCostsListener: CardListenerRegistration = {
   id: 'D13-trowel-compute-costs-renovation',
   cardIds: [CARD_ID],
@@ -53,14 +36,6 @@ const computeCostsListener: CardListenerRegistration = {
     const selected = (context.params as { selectedOption?: unknown } | undefined)?.selectedOption
     const houseType = context.player.houseType
     const rooms = context.player.rooms
-    if (selected === 'clay') {
-      const costs = { clay: 999, reed: 999 }
-      return {
-        costs,
-        costAttribution: [{ sourceCard: CARD_ID, costs }],
-        sourceCard: CARD_ID,
-      }
-    }
     if (selected === 'stone' && houseType === 'wood') {
       return {
         bonuses: [sourcedMandatoryBonus(CARD_ID, { food: -rooms, reed: -(rooms - 1) })],
@@ -77,7 +52,7 @@ const computeCostsListener: CardListenerRegistration = {
 }
 
 const cardImpl = {
-  listeners: [anytimeListener, choiceCandidateListener, computeCostsListener],
+  listeners: [anytimeListener, computeCostsListener],
   reaches: [] as readonly string[],
 } satisfies CardImpl
 
