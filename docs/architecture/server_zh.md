@@ -117,7 +117,7 @@ ClientCommand
 
 服务端从不执行工坊代码（[ADR 0052](../adr/0052-workshop-code-runs-only-in-the-browser.md)）。Room 与 HTTP 沙盒始终在进程内运行使用部署卡牌的 `GameSession`；交给服务端 Session 的自定义卡只注册定义。`workshop-draft-validation.ts` 只检查 Card Source 模块的结构而不运行它，`workshop-sandbox-contract.ts` 标识校验所对应的部署源码。浏览器运行时见 [`docs/CUSTOM_CARD_SANDBOX_zh.md`](../CUSTOM_CARD_SANDBOX_zh.md)。
 
-测试：`server/__tests__/{workshop-native-source,workshop-legacy-draft-migration}.test.ts`。
+测试：`server/__tests__/workshop-native-source.test.ts`。
 
 ## HTTP 端点
 

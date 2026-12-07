@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { PostgresDatabase } from './postgres'
-import { convertLegacyWorkshopDrafts } from './050-native-workshop-drafts.ts'
 
 export const DATABASE_EXTENSIONS = ['citext']
 export const CONCURRENT_MIGRATION_LOCKS = 1024
@@ -26,13 +25,11 @@ async function lockMigration(db: PostgresDatabase): Promise<void> {
   await db.prepare('SELECT pg_advisory_xact_lock(962, hashtext(?))').get(row.schema)
 }
 
-type CodeMigration = { name: string; run: (db: PostgresDatabase) => Promise<unknown> }
-
 export async function migratePostgres(db: PostgresDatabase): Promise<void> {
   await db.transaction(async () => {
     await lockMigration(db)
     await db.exec('CREATE TABLE IF NOT EXISTS postgres_schema_migrations (version integer PRIMARY KEY)')
-    const migrations: Array<string | CodeMigration> = ['schema.sql', '002-platform-concurrency.sql', '003-report-claims.sql', '004-shared-objects.sql', '005-resource-reference-validation.sql', '006-command-receipts.sql', '007-command-input-windows.sql', '008-data-imports.sql', '009-room-ownership.sql', '010-room-presence.sql', '011-shared-invalidation.sql', '012-development-room-slots.sql', '013-observability.sql', '014-room-seat-owners.sql', '015-workshop-submissions.sql', '016-retire-workshop-oauth.sql', '017-retire-workshop-owner-approval.sql', '018-workshop-submission-deletion.sql', '019-workshop-art-urls.sql', '020-workshop-references.sql', '021-account-link-pkce.sql', '022-fractional-result-scores.sql', '023-online-room-admission.sql', '024-onboarding-browser-binding.sql', '025-room-invitations.sql', '026-room-color-confirmation.sql']
+    const migrations: string[] = ['schema.sql', '002-platform-concurrency.sql', '003-report-claims.sql', '004-shared-objects.sql', '005-resource-reference-validation.sql', '006-command-receipts.sql', '007-command-input-windows.sql', '008-data-imports.sql', '009-room-ownership.sql', '010-room-presence.sql', '011-shared-invalidation.sql', '012-development-room-slots.sql', '013-observability.sql', '014-room-seat-owners.sql', '015-workshop-submissions.sql', '016-retire-workshop-oauth.sql', '017-retire-workshop-owner-approval.sql', '018-workshop-submission-deletion.sql', '019-workshop-art-urls.sql', '020-workshop-references.sql', '021-account-link-pkce.sql', '022-fractional-result-scores.sql', '023-online-room-admission.sql', '024-onboarding-browser-binding.sql', '025-room-invitations.sql', '026-room-color-confirmation.sql']
     migrations.push('027-game-creation-configuration.sql')
     migrations.push('028-moor-balance-rules.sql')
     migrations.push('029-game-termination.sql')
@@ -56,7 +53,7 @@ export async function migratePostgres(db: PostgresDatabase): Promise<void> {
     migrations.push('047-web-push.sql')
     migrations.push('048-classic-card-edition.sql')
     migrations.push('049-retire-workshop-public-cards.sql')
-    migrations.push({ name: '050-native-workshop-drafts', run: convertLegacyWorkshopDrafts })
+    migrations.push('050-native-workshop-drafts.sql')
     migrations.push('051-replay-retention.sql')
     migrations.push('052-user-game-preferences.sql')
     migrations.push('053-turn-reminders.sql')
@@ -64,8 +61,7 @@ export async function migratePostgres(db: PostgresDatabase): Promise<void> {
     for (const [index, filename] of migrations.entries()) {
       const version = index + 1
       if (await db.prepare('SELECT version FROM postgres_schema_migrations WHERE version = ?').get(version)) continue
-      if (typeof filename === 'string') await db.exec(readFileSync(join(import.meta.dirname, filename), 'utf8'))
-      else await filename.run(db)
+      await db.exec(readFileSync(join(import.meta.dirname, filename), 'utf8'))
       await db.prepare('INSERT INTO postgres_schema_migrations (version) VALUES (?)').run(version)
     }
   })()

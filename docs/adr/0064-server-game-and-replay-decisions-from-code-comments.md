@@ -46,6 +46,7 @@ These decisions lived in code comments in `server/`, `shared/` and `scripts/` un
 - **A corrupt Room stays in storage for diagnosis, and only that Room becomes unavailable on restore.** `server/game/persistence/postgres-adapter.ts::listRestorable`.
 - **Storage failures reach the committer unchanged so it can retry; only decoding and integrity validation signal corrupt Room data.** Single and batched reads share that boundary after their queries succeed. `server/game/persistence/room-history-store.ts::restore`, `::restoreRecords`.
 - **Raw JSON Room bodies stay readable beside the compression envelope**, so rooms stored before compression keep loading. `server/game/persistence/room-body-codec.ts::parseRoomBody`.
+- **Restore checks the Room history envelope and leaves the game body to the Session.** Before any history is read it verifies the version, the history references, the Frame delta, the Frame hash, the undo and checkpoint references and the recovery bodies' states. The `GameState`, cursor and recovery fields inside are then rebuilt by Session rehydration and normalization, which already own that schema and its upgrades; duplicating it here would add a second validator that must change with every state field (#2165). `server/game/persistence/room-history-store.ts::decodeRecords`.
 - **Only successful outer Room transactions admit records into the write cache**, so a rolled-back transaction never leaves a record that was not stored. `server/game/persistence/room-history-store.ts::RoomHistoryStore`.
 
 ### Canonical encoding and history capture
@@ -83,6 +84,10 @@ These decisions lived in code comments in `server/`, `shared/` and `scripts/` un
 - **`legacyReplay` drafts are projected back to the legacy progress fields.** Retained games keep their original Viewer, whose draft table reads those fields. `shared/draft/legacy-draft.ts::draftForLegacyReplay`.
 - **The player summary's Guests entry is optional and defaults to zero pending.** Frames saved before Guests existed, and players without one, carry no entry. `client/components/board/FarmBoard.tsx::FarmBoard`.
 - **`languageList` is embedded only for the main site.** Its build fixes the pinned list, while a Replay Viewer package reads the list published inside its own package at runtime and never carries one. `scripts/browser-data.ts::loadBrowserDataDefines`.
+
+### HTTP sandbox
+
+- **`setSession` installs a prepared `GameSession` as the anonymous HTTP session.** Only tests call it, to inject sessions that `/api/game/load` cannot express, such as a stubbed `getState`. It writes no rule; play still goes through the routes. `server/game-router.ts::setSession`.
 
 ### Rules events
 

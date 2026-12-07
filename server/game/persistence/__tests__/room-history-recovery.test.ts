@@ -46,6 +46,27 @@ describe('Room-owned history recovery', () => {
     } finally { game.dispose(); await db.close() }
   })
 
+  it('rejects a malformed Room history envelope before restoring any history', async () => {
+    const db = await database()
+    const game = session()
+    try {
+      await new PostgresRoomPersistence(db).save('r', serializeSessionSnapshot(game.state, game), meta)
+      const row = await db.prepare('SELECT state_json FROM rooms WHERE id = ?').get<{ state_json: string }>('r')
+      const body = parseRoomBody(row!.state_json) as Record<string, unknown>
+      const store = new RoomHistoryStore(db)
+      const restore = (value: unknown) => store.restore('r', JSON.stringify(value))
+      await expect(restore([])).rejects.toThrow('Invalid Room body for r')
+      for (const broken of [
+        { ...body, rawFrameHash: 7 },
+        { ...body, state: { ...(body.state as object), historyStreams: 'log' } },
+        { ...body, sessionCursor: { ...(body.sessionCursor as object), undoHistory: [1] } },
+        { ...body, frameDelta: [{ op: 'move', path: '/phase' }] },
+        { ...body, roomHistoryVersion: 1 },
+      ]) await expect(restore(broken)).rejects.toThrow('Invalid Room history envelope for r')
+      await expect(restore({ ...body, frameDelta: [{ op: 'replace', path: '/historyStreams', value: null }] })).rejects.toThrow('Invalid Room Frame for r')
+    } finally { game.dispose(); await db.close() }
+  })
+
   it.each(['room_history_nodes', 'room_recovery_nodes'])('preserves %s query errors during single and batch reads', async (table) => {
     const db = await database()
     const transient = Object.assign(new Error('temporary database connection reset'), { code: 'ECONNRESET' })

@@ -1118,10 +1118,9 @@ export async function handleWorkshopRoute(
         sendJson(res, 400, { ok: false, error: 'The sandbox accepts only your own Workshop cards' })
         return true
       }
-      await db.prepare(`DELETE FROM sandbox_cards WHERE user_id = ? AND workshop_card_id NOT IN
-        (SELECT id FROM workshop_cards WHERE author_id = ?)`).run(user.id, user.id)
-      const count = ((await db.prepare('SELECT COUNT(*) as c FROM sandbox_cards WHERE user_id = ?')
-        .get(user.id)) as { c: number }).c
+      const count = ((await db.prepare(`SELECT COUNT(*) as c FROM sandbox_cards s
+        JOIN workshop_cards w ON s.workshop_card_id = w.id
+        WHERE s.user_id = ? AND w.author_id = ?`).get(user.id, user.id)) as { c: number }).c
       if (count >= MAX_SANDBOX_CARDS) {
         sendJson(res, 400, { ok: false, error: `Maximum ${MAX_SANDBOX_CARDS} sandbox cards allowed` })
         return true

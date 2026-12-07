@@ -844,7 +844,7 @@ async function handleJoinRoom(ctx: ConnectionCtx, msg: Extract<ClientCommand, { 
         roomId,
         playerIndex: ctx.currentPlayerIndex,
       })
-      try { replacedPlayer.ws.close(4001, 'seat replaced') } catch {}
+      replacedPlayer.ws.close(4001, 'seat replaced')
     }
   }
   room.players = room.players.filter(

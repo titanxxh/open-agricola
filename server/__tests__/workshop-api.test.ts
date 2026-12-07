@@ -1606,7 +1606,7 @@ export const CUSTOM_PinnedPublic = defineMinorCard({
       expect(JSON.parse(getRes.body).cards.map((card: { id: string }) => card.id).sort()).toEqual(before.map(row => row.id).sort())
     })
 
-    it('drops entries for other authors\' cards from the quota when adding one card', async () => {
+    it('leaves entries for other authors\' cards out of the quota and the sandbox list', async () => {
       const own = mockRes()
       await handleWorkshopRoute(mockReq('POST', '/api/workshop/cards', {
         card_id: 'CUSTOM_BobSandboxCard', card_type: 'minor', name: 'Bob Sandbox Card',
@@ -1617,7 +1617,9 @@ export const CUSTOM_PinnedPublic = defineMinorCard({
       const added = mockRes()
       await handleWorkshopRoute(mockReq('POST', '/api/workshop/sandbox', { workshop_card_id: ownId }, 'tok-bob'), added)
       expect(added.statusCode).toBe(200)
-      expect(await db.prepare("SELECT workshop_card_id AS id FROM sandbox_cards WHERE user_id = 'u2'").all()).toEqual([{ id: ownId }])
+      const list = mockRes()
+      await handleWorkshopRoute(mockReq('GET', '/api/workshop/sandbox', null, 'tok-bob'), list)
+      expect(JSON.parse(list.body).cards.map((card: { id: string }) => card.id)).toEqual([ownId])
     })
   })
 })

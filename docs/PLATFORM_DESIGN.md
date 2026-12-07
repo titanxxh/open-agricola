@@ -320,7 +320,7 @@ Every generated pull request contains:
 
 The generator creates no definition or export-shape smoke test. A simple immediate-resource effect uses a direct behavior test. Payment, choice or pending, delayed, cross-player, and multistep flows require a dedicated `GameSession` scenario written by the author, reviewer, or LLM.
 
-A Card Source draft is already the module its PR adds; generation only drops `locales`, sets adopted artwork and adds the `_impl` export. A source in the retired sandbox format is rejected. The normalization that once turned such drafts into modules now lives only in the one-time draft migration (`server/workshop-pr/legacy-card-source.ts`).
+A Card Source draft is already the module its PR adds; generation only drops `locales`, sets adopted artwork and adds the `_impl` export. A source in the retired sandbox format is rejected.
 
 - Update `register-all.ts`; `pnpm run generate:register-all` generates base, major, and community metadata into `catalog.generated.ts` and `major/generated.ts`.
 
