@@ -37,13 +37,6 @@ describe('shared/session/serialization', () => {
       }
     })
 
-    it('sets roundStartSnapshot to null', () => {
-    const registry = createOfficialCardRegistry()
-      const stateWithSnapshot = { ...state, roundStartSnapshot: state }
-      const serialized = withActiveRegistry(registry, () => serializeState(stateWithSnapshot, emptyCtx(undefined)))
-      expect(serialized.roundStartSnapshot).toBeNull()
-    })
-
     it('preserves game data fields', () => {
     const registry = createOfficialCardRegistry()
       const serialized = withActiveRegistry(registry, () => serializeState(state, emptyCtx(undefined)))

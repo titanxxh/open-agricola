@@ -1,7 +1,6 @@
 import type { PersonUseReceipt } from '../contract/person-use'
 import type { Engine } from './engine'
-import type { ActionChoiceOption, ActionFlow, FeedQueueEntry, InteractionRequest, Resource } from '../contract/types'
-import type { PromptKey } from '../contract/prompt-keys'
+import type { ActionFlow, FeedQueueEntry, Resource } from '../contract/types'
 import type { EngineNode, PendingCursor, PendingEnvelope, PendingView } from './types'
 import { pendingCursorFromEnvelope, pendingViewFromEnvelope } from './engine-utils'
 
@@ -208,16 +207,6 @@ export class EngineStack {
     frameOwnerPlayerId?: string,
   ): string | undefined {
     return this.current()?.engine.getEffectiveOwnerPlayerId(nodeId, frameOwnerPlayerId)
-  }
-
-  peekPendingChoiceFromComposite(): {
-    nodeId: string
-    promptKey?: PromptKey
-    promptParams?: Record<string, unknown>
-    options: ActionChoiceOption[]
-    request?: InteractionRequest
-  } | null {
-    return this.current()?.engine.peekPendingChoiceFromComposite() ?? null
   }
 
   hasPendingChoiceCompositeAncestor(): boolean {

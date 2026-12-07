@@ -24,7 +24,6 @@ describe('Engine surface guard', () => {
     'peekNextUnresolvedNodeId',
     'peekNextDriverStep',
     'peekPendingEnvelope',
-    'peekPendingChoiceFromComposite',
     'peekPendingHost',
     'probeMandatoryContinuations',
     'setEngineBlockedPending',

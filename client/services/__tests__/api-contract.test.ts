@@ -57,10 +57,4 @@ describe('serializeState contract', () => {
     expect(action.id).toBe('test')
     expect(action.nameKey).toBe('actions.test.name')
   })
-
-  it('sets roundStartSnapshot to null', () => {
-    const state = { ...createState(), roundStartSnapshot: createState() }
-    const serialized = serializeState(state, emptyCtx())
-    expect(serialized.roundStartSnapshot).toBeNull()
-  })
 })

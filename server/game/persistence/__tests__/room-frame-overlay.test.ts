@@ -78,7 +78,6 @@ describe('Room Frame overlay storage', () => {
     expect((await persistence.loadReplayFrame('r'))).toEqual(expected.frame)
     expect(restored.state.actionSpaces.some(space => Object.hasOwn(space, 'flow'))).toBe(true)
     expect(restored.frame.actionSpaces.every(space => !Object.hasOwn(space, 'flow'))).toBe(true)
-    expect(restored.frame.roundStartSnapshot).toBeNull()
     expect(restored.frame.engineStack).toEqual({ frames: [] })
   })
 

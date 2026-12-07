@@ -427,40 +427,6 @@ export class Engine {
       pendingNodeIdRef: this._pendingNodeIdRef,
     }
   }
-  peekPendingChoiceFromComposite(): {
-    nodeId: string
-    promptKey?: PromptKey
-    promptParams?: Record<string, unknown>
-    options: ActionChoiceOption[]
-    request?: InteractionRequest
-  } | null {
-    if (this._pendingNodeIdRef.value === null) return null
-    const node = this.tree.findNodeById(this._pendingNodeIdRef.value)
-    if (!node) return null
-    if (node instanceof OrNode || node instanceof XorNode) {
-      if (node.emittedChoices.length === 0 && node.emittedRequest === undefined) return null
-      return {
-        nodeId: node.id,
-        promptKey: node.emittedPromptKey,
-        promptParams: node.emittedPromptParams,
-        options: node.emittedChoices,
-        request: node.emittedRequest,
-      }
-    }
-    if (node instanceof ParallelNode && node.mode === 'trigger-select') {
-      if (node.getState() === 'resolved') return null
-      if (node.emittedChoices.length === 0 && node.emittedRequest === undefined) return null
-      return {
-        nodeId: node.id,
-        promptKey: node.emittedPromptKey,
-        promptParams: node.emittedPromptParams,
-        options: node.emittedChoices,
-        request: node.emittedRequest,
-      }
-    }
-    return null
-  }
-
   peekPendingEnvelope(): PendingEnvelope | null {
     const pendingNode = this._pendingNodeIdRef.value
       ? this.tree.findNodeById(this._pendingNodeIdRef.value)
