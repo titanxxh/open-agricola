@@ -239,9 +239,7 @@ describe('D125 Forest Trader parity', () => {
       response = choose(session, response, (option) =>
         option.effectPreview?.kind === 'resourceExchange'
           && option.effectPreview.resourcesGained?.[resource] === 1)
-      if (response.interaction.stateId === 'wait') {
-        response = choose(session, response, (option) => option.value !== '__skip__')
-      }
+      expect(response.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'confirm-next-player' } })
       expect(response.state.players[0]!.resources)
         .toMatchObject({ food: 0, wood: 2, [resource]: 1 })
     },

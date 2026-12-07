@@ -445,9 +445,7 @@ describe('D073 Supply Boat parity', () => {
       response = choose(session, response, (option) =>
         option.effectPreview?.kind === 'resourceExchange'
           && option.effectPreview.resourcesGained?.[crop] === 1)
-      if (response.interaction.stateId === 'wait') {
-        response = choose(session, response, (option) => option.value !== '__skip__')
-      }
+      expect(response.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'confirm-next-player' } })
       expect(response.state.players[0]!.resources.food).toBe(0)
       expect(response.state.players[0]!.resources[crop]).toBe(1)
     },

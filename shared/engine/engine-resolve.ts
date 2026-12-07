@@ -570,6 +570,7 @@ export function engineResolveChoice(
         return { type: 'ok' }
       }
       child.resolvedReplacement = { actionId, sourceCard: executionContext.sourceCard }
+      if (targetNode!.optional === true) targetNode!.optionalActive = true
       enforceSelectedTargetMandatory(targetNode!)
       const action = int.registry.get(actionId)
       if (!action) {
