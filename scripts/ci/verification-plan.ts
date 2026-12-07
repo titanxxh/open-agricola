@@ -150,7 +150,7 @@ export function readTestInventory(cwd: string): TestInventory {
   const inventory: TestInventory = { vitest: [], browser: [] }
   for (const file of gitFiles(cwd)) {
     if (!/\.(?:test|spec)\.[cm]?[jt]sx?$/.test(file)
-      || file.startsWith('scripts/__tests__/fixtures/') || file === 'scripts/test-actions.spec.ts') continue
+      || file.startsWith('scripts/__tests__/fixtures/')) continue
     const stat = lstatSync(join(cwd, file), { throwIfNoEntry: false })
     if (!stat) continue
     if (!stat.isFile()) throw new Error(`Test sources must be regular files: ${file}`)

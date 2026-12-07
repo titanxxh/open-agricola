@@ -64,18 +64,6 @@ const createPlayer = (): PlayerState => ({
 })
 
 describe('D25 play side-effects', () => {
-  it('successful play pushes to extraOccupationsFromCards', () => {
-    const player = createPlayer()
-
-    player.minorPlayed.push('D025_WitchesDanceFloor')
-    if (!player.extraOccupationsFromCards.includes('D025_WitchesDanceFloor')) {
-      player.extraOccupationsFromCards.push('D025_WitchesDanceFloor')
-    }
-
-    expect(player.extraOccupationsFromCards).toContain('D025_WitchesDanceFloor')
-    expect(player.minorPlayed).toContain('D025_WitchesDanceFloor')
-  })
-
   it('playMinorImprovement branch: providesOccupation flag pushes to extraOccupationsFromCards', () => {
     const state = createState()
     const player = createPlayer()
@@ -90,24 +78,57 @@ describe('D25 play side-effects', () => {
       'minorAction',
     )
 
-    if (result.type === 'ok' || result.type === 'flow') {
-      expect(player.extraOccupationsFromCards).toContain('D025_WitchesDanceFloor')
-      expect(player.minorPlayed).toContain('D025_WitchesDanceFloor')
-    } else {
-      expect(['fail', 'choice']).toContain(result.type)
-    }
+    expect(result).toEqual({
+      type: 'ok',
+      extraData: {
+        playedFromHand: true,
+        improvementPayment: { improvementId: 'D025_WitchesDanceFloor', resourcesPaid: {} },
+      },
+    })
+    expect(player.minorHand).toEqual([])
+    expect(player.minorPlayed).toEqual(['D025_WitchesDanceFloor'])
+    expect(player.extraOccupationsFromCards).toEqual(['D025_WitchesDanceFloor'])
+    expect(player.stats).toMatchObject({ totalMinorBuilt: 1, totalOccupationBuilt: 1 })
   })
 
-  it('idempotent: pushing same card twice does not duplicate', () => {
+  it('playMinorImprovement outside a Minor Improvement action fails and leaves the card in hand', () => {
+    const state = createState()
     const player = createPlayer()
+    state.players = [player]
 
-    if (!player.extraOccupationsFromCards.includes('D025_WitchesDanceFloor')) {
-      player.extraOccupationsFromCards.push('D025_WitchesDanceFloor')
-    }
-    if (!player.extraOccupationsFromCards.includes('D025_WitchesDanceFloor')) {
-      player.extraOccupationsFromCards.push('D025_WitchesDanceFloor')
-    }
+    const result = playMinorImprovement(
+      state,
+      player,
+      'D025_WitchesDanceFloor',
+      undefined,
+      undefined,
+      'cardEffect',
+    )
 
-    expect(player.extraOccupationsFromCards.filter((id) => id === 'D025_WitchesDanceFloor')).toHaveLength(1)
+    expect(result).toEqual({ type: 'fail', errorKey: 'log.minorImprovementRequiresMinorAction' })
+    expect(player.minorHand).toEqual(['D025_WitchesDanceFloor'])
+    expect(player.minorPlayed).toEqual([])
+    expect(player.extraOccupationsFromCards).toEqual([])
+  })
+
+  it('playMinorImprovement does not duplicate an existing occupation identity entry', () => {
+    const state = createState()
+    const player = createPlayer()
+    player.extraOccupationsFromCards = ['D025_WitchesDanceFloor']
+    state.players = [player]
+
+    const result = playMinorImprovement(
+      state,
+      player,
+      'D025_WitchesDanceFloor',
+      undefined,
+      undefined,
+      'minorAction',
+    )
+
+    expect(result.type).toBe('ok')
+    expect(player.minorPlayed).toEqual(['D025_WitchesDanceFloor'])
+    expect(player.extraOccupationsFromCards).toEqual(['D025_WitchesDanceFloor'])
+    expect(player.stats).toMatchObject({ totalMinorBuilt: 1, totalOccupationBuilt: 0 })
   })
 })

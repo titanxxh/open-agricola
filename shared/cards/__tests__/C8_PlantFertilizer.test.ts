@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { C008_PlantFertilizer_impl } from '../C/C008_PlantFertilizer'
 import type { PlayerState, ActionFlow } from '../../contract/types'
+import { makeEventTestPlayer, makeEventTestState } from '../../engine/__tests__/event-test-helpers'
 import '../B/B068_Beanfield'
 import '../B/B113_PatchCaregiver'
 import '../B/B141_FieldCaretaker'
@@ -9,24 +10,14 @@ import '../D/D075_WoodField'
 const CARD_ID = 'C008_PlantFertilizer'
 
 const blankPlayer = (overrides: Partial<PlayerState> = {}): PlayerState => ({
-  id: 'p1',
-  resources: {
-    wood: 0, clay: 0, reed: 0, stone: 0, food: 0,
-    grain: 0, vegetable: 0, sheep: 0, boar: 0, cattle: 0, begging: 0,
-  },
-  fields: [],
-  minorPlayed: [],
-  occupationPlayed: [],
-  improvements: [],
-  pastures: [],
-  cardStates: {},
+  ...makeEventTestPlayer(),
   ...overrides,
-} as unknown as PlayerState)
+})
 
 const runOnBuy = (player: PlayerState): ActionFlow | undefined => {
   const fn = C008_PlantFertilizer_impl.effect?.onBuy
   if (!fn) throw new Error('C8 onBuy not defined')
-  return fn({} as never, player, undefined) ?? undefined
+  return fn({ ...makeEventTestState(), players: [player] }, player, undefined) ?? undefined
 }
 
 describe('C8 PlantFertilizer onBuy — eligibility & shape', () => {

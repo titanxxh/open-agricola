@@ -1,7 +1,6 @@
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { runCardEffectHook } from '../../shared/cards/card-effects'
-import { specialEffectAction } from '../../shared/actions/effects/special-effect'
 import type { ActionFlow } from '../../shared/contract/types'
 
 import '../../shared/cards/C/C008_PlantFertilizer'
@@ -184,25 +183,30 @@ describe('C8 PlantFertilizer session', () => {
     expect((flow as Extract<ActionFlow, { type: 'seq' }>).optional).toBe(true)
   })
 
-  it('accept path: 1-grain field grows to 2 after SEQ executes', () => {
-    const { session, state, player } = setupSession()
-    player.fields = [{ row: 0, col: 1, stacks: [{ kind: 'grain', remaining: 1 }] }]
+  it('accept path: 1-grain field grows to 2 through the public choice', () => {
+    const session = setupPublicSession()
+    const state = session.getState().state
+    state.players[0]!.fields = [{ row: 0, col: 1, stacks: [{ kind: 'grain', remaining: 1 }] }]
+    state.players[0]!.resources.grain = 0
     session.loadState(state)
 
-    const flow = session.withCtx(() => runCardEffectHook(state, player, CARD_ID, 'onBuy'))!
-    const seq = flow as Extract<ActionFlow, { type: 'seq' }>
-    const leaf = seq.children[0]! as Extract<ActionFlow, { type: 'leaf' }>
+    let response = buyMinor(session, session.takeAction(0, 'meeting-place'))
+    expect(response.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'choice' } })
+    if (response.interaction.stateId !== 'wait' || response.interaction.request.kind !== 'choice') {
+      throw new Error('expected optional fertilizer choice')
+    }
+    const accept = response.interaction.request.options.find((option) => option.value !== '__skip__')
+    expect(accept).toBeDefined()
 
-    const result = session.withCtx(() => specialEffectAction.execute!({
-      state,
-      player,
-      sourceCard: leaf.sourceCard,
-      params: leaf.params as Record<string, unknown>,
-      space: undefined as never,
+    response = session.resolveChoice(0, accept!.value)
+
+    expect(response.ok, response.error).toBe(true)
+    expect(response.state.players[0]!.fields[0]!.stacks[0]).toMatchObject({ kind: 'grain', remaining: 2 })
+    expect(response.state.players[0]!.resources.grain ?? 0).toBe(0)
+    expect(response.state.log).toContainEqual(expect.objectContaining({
+      key: 'log.farmCropAdded',
+      params: expect.objectContaining({ crops: { grain: 1 } }),
     }))
-    expect(result.type).toBe('ok')
-    expect(player.fields[0]!.stacks[0]!.remaining).toBe(2)
-    expect(player.resources.grain ?? 0).toBe(0)
   })
 
   it('decline path: rejecting the SEQ leaves state unchanged', () => {
@@ -215,34 +219,6 @@ describe('C8 PlantFertilizer session', () => {
     expect(player.resources.grain ?? 0).toBe(0)
     expect(player.minorPlayed.includes(CARD_ID)).toBe(true)
     expect((flow as Extract<ActionFlow, { type: 'seq' }>).optional).toBe(true)
-  })
-
-  it('accept path multi-location: normal field + D75 both grow to 2', () => {
-    const { session, state, player } = setupSession()
-    player.fields = [{ row: 0, col: 1, stacks: [{ kind: 'grain', remaining: 1 }] }]
-    player.minorPlayed.push('D075_WoodField')
-    player.cardStates['D075_WoodField'] = {
-      extraData: { cardFieldStacks: [{ crop: 'wood', remaining: 1 }] },
-    }
-    session.loadState(state)
-
-    const flow = session.withCtx(() => runCardEffectHook(state, player, CARD_ID, 'onBuy'))!
-    const seq = flow as Extract<ActionFlow, { type: 'seq' }>
-    const leaf = seq.children[0]! as Extract<ActionFlow, { type: 'leaf' }>
-
-    session.withCtx(() => specialEffectAction.execute!({
-      state,
-      player,
-      sourceCard: leaf.sourceCard,
-      params: leaf.params as Record<string, unknown>,
-      space: undefined as never,
-    }))
-
-    expect(player.fields[0]!.stacks[0]!.remaining).toBe(2)
-    const woodStacks = player.cardStates['D075_WoodField']!.extraData!['cardFieldStacks'] as Array<{ crop: string; remaining: number }>
-    expect(woodStacks[0]!.remaining).toBe(2)
-    expect(player.resources.grain ?? 0).toBe(0)
-    expect(player.resources.wood ?? 0).toBe(0)
   })
 
   it('decline path multi-location: nothing changes', () => {

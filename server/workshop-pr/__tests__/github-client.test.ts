@@ -774,14 +774,10 @@ describe('GitHubClient', () => {
         upstreamOwner: 'titanxxh',
         upstreamRepo: 'open-agricola',
       })
-      await expect(c.getUpstreamFile('x')).rejects.toMatchObject({ code: 'contents_failed' })
+      const error = await c.getUpstreamFile('x').catch((caught: unknown) => caught)
+      expect(error).toBeInstanceOf(GitHubApiError)
+      expect(error).toMatchObject({ code: 'contents_failed', status: 404 })
     })
-  })
-
-  it('GitHubApiError is exported with code and status fields', () => {
-    const err = new GitHubApiError('msg', 'code_x', 500)
-    expect(err.code).toBe('code_x')
-    expect(err.status).toBe(500)
   })
 
   it('authorization header is sent on requests', async () => {

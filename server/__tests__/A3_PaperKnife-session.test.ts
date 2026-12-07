@@ -484,7 +484,6 @@ describe('A003_PaperKnife session-tier: flow', () => {
     }
   })
 
-  it.skip('case 7: occupation with unpayable additionalCost (not applicable with exactCost: {})', () => {})
 })
 
 describe('ae-negative-02-immediate', () => {

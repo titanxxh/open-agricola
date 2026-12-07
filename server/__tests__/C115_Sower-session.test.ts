@@ -134,12 +134,24 @@ describe('C115_Sower session', () => {
   it('playing a minor improvement does not add reed to card', () => {
     const session = setup()
     const state = session.getState().state
-    const player = state.players[0]!
+    state.players[0]!.minorHand = ['A030_BakingSheet']
     session.loadState(state)
 
-    const updatedPlayer = session.getState().state.players[0]!
-    const stack = getCardStack(updatedPlayer, 'C115_Sower')
-    expect(stack.length).toBe(0)
+    let resp = session.takeAction(0, 'meeting-place')
+    expect(resp.ok, resp.error).toBe(true)
+    if (resp.interaction.stateId !== 'wait' || resp.interaction.request.kind !== 'choice') {
+      throw new Error(`expected Meeting Place choice, got ${JSON.stringify(resp.interaction)}`)
+    }
+    expect(resp.interaction.request.options.map((option) => option.value)).toEqual(['action-improvement-1', '__skip__'])
+    resp = session.resolveChoice(0, 'action-improvement-1')
+    expect(resp.ok, resp.error).toBe(true)
+
+    const player = resp.state.players[0]!
+    expect(player.minorPlayed).toContain('A030_BakingSheet')
+    expect(player.minorHand).not.toContain('A030_BakingSheet')
+    expect(getCardStack(player, 'C115_Sower')).toEqual([])
+    expect(player.cardStates?.C115_Sower?.infobox).toBeFalsy()
+    expect(resp.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'confirm-next-player' } })
   })
 
   it('anytime action available when reed is on card', () => {

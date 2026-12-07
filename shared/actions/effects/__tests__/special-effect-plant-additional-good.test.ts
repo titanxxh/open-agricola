@@ -1,30 +1,22 @@
 import { describe, it, expect } from 'vitest'
 import { specialEffectAction } from '../special-effect'
 import { readCardExtraData } from '../../../cards/helpers/card-state'
-import type { GameState, PlayerState, ActionSpace } from '../../../contract/types'
+import type { PlayerState } from '../../../contract/types'
+import { makeEventTestPlayer, makeEventTestState } from '../../../engine/__tests__/event-test-helpers'
+import { mkActionSpace } from '../../../cards/__tests__/fixtures'
 
 const makePlayer = (overrides: Partial<PlayerState> = {}): PlayerState => ({
-  id: 'p1',
-  resources: {
-    wood: 0, clay: 0, reed: 0, stone: 0, food: 0,
-    grain: 0, vegetable: 0, sheep: 0, boar: 0, cattle: 0, begging: 0,
-  },
-  fields: [],
-  minorPlayed: [],
-  occupationPlayed: [],
-  improvements: [],
-  pastures: [],
-  cardStates: {},
+  ...makeEventTestPlayer(),
   ...overrides,
-} as unknown as PlayerState)
+})
 
-const exec = (player: PlayerState, params: unknown) =>
+const exec = (player: PlayerState, params: Record<string, unknown>) =>
   specialEffectAction.execute!({
-    state: undefined as unknown as GameState,
+    state: { ...makeEventTestState(), players: [player] },
     player,
     sourceCard: 'C008_PlantFertilizer',
-    params: params as Record<string, unknown>,
-    space: undefined as unknown as ActionSpace,
+    params,
+    space: mkActionSpace({ id: 'special-effect' }),
   })
 
 describe('special-effect: plant-additional-good — field location', () => {

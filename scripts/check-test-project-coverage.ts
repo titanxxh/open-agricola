@@ -27,7 +27,7 @@ const expand = (include: string[], exclude: string[]): string[] => {
   return [...files].sort()
 }
 
-const discovered = new Set(expand(['**/*.{test,spec}.{ts,tsx,js,jsx,mts,mjs,cts,cjs}'], [...BASE_EXCLUDE, 'e2e-tests/**', 'scripts/test-actions.spec.ts', 'scripts/__tests__/fixtures/**']))
+const discovered = new Set(expand(['**/*.{test,spec}.{ts,tsx,js,jsx,mts,mjs,cts,cjs}'], [...BASE_EXCLUDE, 'e2e-tests/**', 'scripts/__tests__/fixtures/**']))
 const byProject = new Map<string, string[]>()
 const union = new Set<string>()
 

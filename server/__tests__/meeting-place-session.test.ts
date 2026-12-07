@@ -1,24 +1,22 @@
-import { describe, expect, it } from 'vitest'
-import { GameSession } from '../game/authoritative-session'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { markAllWorkersUsed, setWorkersAtHome } from '../../shared/domain/player'
 import { confirmNextPlayer } from './_helpers/pending-confirms'
+import { createWorkSession } from './_helpers/session-fixtures'
 
 describe('meeting-place session', () => {
   it('grants start player immediately and starts the next round with that player', () => {
-    const session = new GameSession(1)
-    const state = session.getState().state
-
-    state.players = state.players.slice(0, 2)
-    state.round = 13
-    state.currentPlayerIndex = 1
-    markAllWorkersUsed(state, state.players[0]!)
-    setWorkersAtHome(state, state.players[1]!, 1)
-    state.players[0]!.startPlayer = true
-    state.players[1]!.startPlayer = false
-    state.players[1]!.minorHand = []
-
-    session.loadState(state)
-    session.getState().state.players[1]!.minorHand = []
+    const session = createWorkSession({
+      seed: 1,
+      configure: state => {
+        state.round = 13
+        state.currentPlayerIndex = 1
+        markAllWorkersUsed(state, state.players[0]!)
+        setWorkersAtHome(state, state.players[1]!, 1)
+        state.players[0]!.startPlayer = true
+        state.players[1]!.startPlayer = false
+      },
+    })
+    onTestFinished(() => session.dispose())
 
     let resp = session.takeAction(1, 'meeting-place')
     expect(resp.ok).toBe(true)

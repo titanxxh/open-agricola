@@ -1,5 +1,5 @@
 import { describe, expect, it, afterEach } from 'vitest'
-import { GameSession } from '../game/authoritative-session'
+import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 
 import { setWorkersAtHome } from '../../shared/domain/player'
@@ -48,45 +48,55 @@ const setup = (options?: {
 }
 
 const completeGrainUtilization = (session: GameSession) => {
-  let response = session.takeAction(0, 'grain-utilization')
-  expect(response.ok, response.error).toBe(true)
-  expect(response.interaction.stateId).toBe('wait')
-  if (response.interaction.stateId !== 'wait') return response
-  expect(response.interaction.request.kind).toBe('farm-select')
-  if (response.interaction.request.kind !== 'farm-select') return response
+  const placed = session.takeAction(0, 'grain-utilization')
+  expect(placed.ok, placed.error).toBe(true)
+  if (placed.interaction.stateId !== 'wait' || placed.interaction.request.kind !== 'farm-select'
+    || placed.interaction.request.farm.farmType !== 'sow') {
+    throw new Error(`expected sow selection, got ${JSON.stringify(placed.interaction)}`)
+  }
+  const fields = placed.interaction.request.farm.selectableFields
+  expect(fields.map((field) => field.tile)).toEqual([{ row: 0, col: 2 }])
 
-  const field = response.interaction.request.farm.selectableFields[0]
-  expect(field).toBeDefined()
-  if (!field) return response
-  response = session.commitSelectionChoice(0, {
-    crops: [{ ...field.tile, crop: 'grain' }],
+  const response = session.commitSelectionChoice(0, {
+    crops: [{ ...fields[0]!.tile, crop: 'grain' }],
   })
   expect(response.ok, response.error).toBe(true)
   return response
+}
+
+const chainOptionValues = (resp: SessionResponse) => {
+  if (resp.interaction.stateId !== 'wait' || resp.interaction.request.kind !== 'choice') {
+    throw new Error(`expected B130 chain choice, got ${JSON.stringify(resp.interaction)}`)
+  }
+  expect(resp.interaction.sourceCard).toBe(CARD_ID)
+  return resp.interaction.request.options.map((option) => option.value)
+}
+
+const acceptChainValue = (resp: SessionResponse) => {
+  const values = chainOptionValues(resp)
+  const accept = values.filter((value) => value !== '__skip__')
+  expect(accept).toHaveLength(1)
+  return accept[0]!
 }
 
 describe('B130_FullPeasant session', () => {
   it('offers optional chain after placing on grain-utilization when fencing is unoccupied', () => {
     const session = setup({ withCard: true, food: 3 })
     const resp = completeGrainUtilization(session)
-    expect(resp.interaction.stateId).toBe('wait')
-    if (resp.interaction.stateId !== 'wait') return
-    const hasSkip = resp.interaction.request.options?.some((o) => o.value === '__skip__')
-    expect(hasSkip).toBe(true)
-    const payOption = resp.interaction.request.options?.find((o) => o.value !== '__skip__')
-    expect(payOption).toBeDefined()
+    expect(resp.state.players[0]!.resources).toMatchObject({ food: 3, grain: 1 })
+    expect(resp.state.players[0]!.fields[0]!.stacks).toEqual([{ kind: 'grain', remaining: 3 }])
+    const values = chainOptionValues(resp)
+    expect(values).toContain('__skip__')
+    expect(values.filter((value) => value !== '__skip__')).toHaveLength(1)
   })
 
   it('pays 1 food and chains to fence when accepting from grain-utilization', () => {
     const session = setup({ withCard: true, food: 3 })
     const placedBefore = session.getState().state.players[0]!.stats?.placedFarmers ?? 0
     let resp = completeGrainUtilization(session)
-    expect(resp.interaction.stateId).toBe('wait')
-    if (resp.interaction.stateId !== 'wait') return
 
-    const accept = resp.interaction.request.options?.find((o) => o.value !== '__skip__')
-    expect(accept).toBeDefined()
-    resp = session.resolveChoice(0, accept!.value)
+    resp = session.resolveChoice(0, acceptChainValue(resp))
+    expect(resp.ok, resp.error).toBe(true)
     expect(resp.state.players[0]!.resources.food).toBe(2)
     const grainSpace = resp.state.actionSpaces.find((s) => s.id === 'grain-utilization')!
     const fencingSpace = resp.state.actionSpaces.find((s) => s.id === 'fencing')!
@@ -100,8 +110,10 @@ describe('B130_FullPeasant session', () => {
     const session = setup({ withCard: true, food: 3 })
     const placedBefore = session.getState().state.players[0]!.stats?.placedFarmers ?? 0
     let resp = completeGrainUtilization(session)
-    if (resp.interaction.stateId !== 'wait') return
+    expect(chainOptionValues(resp)).toContain('__skip__')
     resp = session.resolveChoice(0, '__skip__')
+    expect(resp.ok, resp.error).toBe(true)
+    expect(resp.state.players[0]!.resources.food).toBe(3)
     const grainSpace = resp.state.actionSpaces.find((s) => s.id === 'grain-utilization')!
     const fencingSpace = resp.state.actionSpaces.find((s) => s.id === 'fencing')!
     expect(grainSpace.takenBy.length).toBe(1)
@@ -114,9 +126,8 @@ describe('B130_FullPeasant session', () => {
     const stateBefore = session.getState().state
     const activeBefore = stateBefore.players[0]!.workers.filter((w) => w.isActive).length
     let resp = completeGrainUtilization(session)
-    if (resp.interaction.stateId !== 'wait') return
-    const accept = (resp.interaction.request.options ?? []).find((o) => o.value !== '__skip__')!
-    resp = session.resolveChoice(0, accept.value)
+    resp = session.resolveChoice(0, acceptChainValue(resp))
+    expect(resp.ok, resp.error).toBe(true)
     expect(resp.state.players[0]!.workers.filter((w) => w.isActive).length).toBe(activeBefore)
   })
 
@@ -151,9 +162,30 @@ describe('B130_FullPeasant session', () => {
     state.players[0]!.resources.wood = 10
     session.loadState(state)
 
-    const resp = session.takeAction(0, 'fencing')
-    expect(resp.ok).toBe(true)
-    expect(resp.ok).toBe(true)
+    let resp = session.takeAction(0, 'fencing')
+    expect(resp.ok, resp.error).toBe(true)
+    expect(resp.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'farm-select' } })
+
+    resp = session.commitSelectionChoice(0, { edges: ['H-0-1', 'H-1-1', 'V-0-1', 'V-0-2'], palisadeEdges: [] })
+    expect(resp.ok, resp.error).toBe(true)
+    expect(resp.state.players[0]!.fenceSegments).toHaveLength(4)
+    expect(resp.state.players[0]!.resources).toMatchObject({ wood: 6, food: 3 })
+    expect(resp.interaction).toMatchObject({ stateId: 'wait', sourceCard: CARD_ID, request: { kind: 'choice' } })
+    if (resp.interaction.stateId !== 'wait' || resp.interaction.request.kind !== 'choice') throw new Error('expected B130 choice')
+    const values = resp.interaction.request.options.map((option) => option.value)
+    expect(values).toContain('__skip__')
+    const accept = values.find((value) => value !== '__skip__')
+    expect(accept).toBeDefined()
+
+    resp = session.resolveChoice(0, accept!)
+    expect(resp.ok, resp.error).toBe(true)
+    expect(resp.state.players[0]!.resources.food).toBe(2)
+    const fencingSpace = resp.state.actionSpaces.find((s) => s.id === 'fencing')!
+    const grainSpace = resp.state.actionSpaces.find((s) => s.id === 'grain-utilization')!
+    expect(fencingSpace.takenBy).toEqual([])
+    expect(grainSpace.takenBy).toHaveLength(1)
+    expect(grainSpace.takenBy[0]!.playerId).toBe(resp.state.players[0]!.id)
+    expect(resp.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'farm-select', farm: { farmType: 'sow' } } })
   })
 })
 
@@ -162,7 +194,7 @@ describe('ae-negative-28-jump', () => {
   afterEach(()=>sessions.splice(0).forEach(s=>s.dispose()))
   it('B130 N1 real Grain Utilization and Fencing in either order pay one food and use the same original person exactly once',()=>{for(const from of['grain-utilization','fencing']){const s=make(),before=ok(s.getState()),pending=ok(s.takeAction(0,from)),worker=refs(pending,from)[0],r=drive(s,pending),target=from==='fencing'?'grain-utilization':'fencing';assert.ok(worker);assert.deepEqual(refs(r,from),[]);assert.deepEqual(refs(r,target),[worker]);assert.equal(r.state.players[0]!.resources.food,0);assert.equal(r.state.players[0]!.resources.wood,0);assert.equal(r.state.players[0]!.resources.grain,0);assert.equal(r.state.players[0]!.fenceSegments.length,4);assert.deepEqual(r.state.players[0]!.fields[0]!.stacks,[{kind:'grain',remaining:3}]);assert.deepEqual(r.state.players[0]!.workers.map(w=>w.id),before.state.players[0]!.workers.map(w=>w.id));save(`B130-N1-${from}`,{before,pending,r})}})
   it('B130 N2 optional decline zero food and card in hand do not move the person or charge the second action',()=>{for(const mode of['decline','food','hand']){const s=make(mode!=='hand',mode==='food'?0:1),pending=ok(s.takeAction(0,'grain-utilization')),r=drive(s,pending,false);assert.equal(refs(r,'grain-utilization').length,1);assert.deepEqual(refs(r,'fencing'),[]);assert.equal(r.state.players[0]!.resources.food,mode==='food'?0:1);assert.equal(r.state.players[0]!.resources.wood,4);save(`B130-N2-${mode}`,{pending,r})}})
-  it('B130 N3 an actual opponent Fencing placement makes the destination occupied and prevents a jump',()=>{const s=make(true,0);let r=ok(s.takeAction(0,'day-laborer'));ready(s);r=ok(s.takeAction(1,'fencing'));assert.ok(r.interaction.stateId==='wait'&&r.interaction.request.kind==='farm-select');r=ok(s.commitSelectionChoice(1,{edges:['H-0-1','H-1-1','V-0-1','V-0-2'],palisadeEdges:[]}));ready(s);finish(s,ok(s.takeAction(2,'reed-bank')),false);ready(s);const pending=ok(s.takeAction(0,'grain-utilization'));r=drive(s,pending);assert.equal(refs(r,'grain-utilization').length,1);assert.deepEqual(refs(r,'fencing'),[]);assert.equal(r.state.players[0]!.resources.food,2);save('B130-N3',{pending,r})})
+  it('B130 N3 an actual opponent Fencing placement makes the destination occupied and prevents a jump',()=>{const s=make(true,0);ok(s.takeAction(0,'day-laborer'));ready(s);let r=ok(s.takeAction(1,'fencing'));assert.ok(r.interaction.stateId==='wait'&&r.interaction.request.kind==='farm-select');ok(s.commitSelectionChoice(1,{edges:['H-0-1','H-1-1','V-0-1','V-0-2'],palisadeEdges:[]}));ready(s);finish(s,ok(s.takeAction(2,'reed-bank')),false);ready(s);const pending=ok(s.takeAction(0,'grain-utilization'));r=drive(s,pending);assert.equal(refs(r,'grain-utilization').length,1);assert.deepEqual(refs(r,'fencing'),[]);assert.equal(r.state.players[0]!.resources.food,2);save('B130-N3',{pending,r})})
   it('B130 N4 wrong actor and illegal first sow selection reject before one legal paid jump',()=>{const s=make();let pending=ok(s.takeAction(0,'grain-utilization'));for(let n=0;n<8&&!(pending.interaction.stateId==='wait'&&pending.interaction.request.kind==='farm-select');n++){assert.ok(pending.interaction.stateId==='wait'&&pending.interaction.request.kind==='choice');const o=pending.interaction.request.options.find(o=>!o.disabled&&!['__skip__','__done__'].includes(o.value));assert.ok(o);pending=ok(s.resolveChoice(0,o.value))}assert.ok(pending.interaction.stateId==='wait'&&pending.interaction.request.kind==='farm-select');const bad=assertRejectedUnchanged(s,()=>s.commitSelectionChoice(0,{crops:[{row:99,col:99,crop:'grain'}]})),wrong=assertRejectedUnchanged(s,()=>s.commitSelectionChoice(1,{crops:[{row:0,col:1,crop:'grain'}]})),r=drive(s,pending);assert.equal(r.state.players[0]!.resources.food,0);assert.equal(r.state.players[0]!.fenceSegments.length,4);save('B130-N4',{pending,bad,wrong,r})})
   it('B130 N5 whole two action jump undo restores both spaces original worker crops fences and paid resources before one replay',()=>{const s=make(),before=ok(s.getState()),r=drive(s,ok(s.takeAction(0,'grain-utilization'))),undone=ok(s.undoAction());assert.deepEqual(undone.state.actionSpaces,before.state.actionSpaces);assert.deepEqual(undone.state.players[0]!.workers,before.state.players[0]!.workers);assert.deepEqual(undone.state.players[0]!.resources,before.state.players[0]!.resources);assert.equal(undone.state.players[0]!.fenceSegments.length,0);assert.deepEqual(undone.state.players[0]!.fields[0]!.stacks,[]);const retry=drive(s,ok(s.takeAction(0,'grain-utilization')));assert.equal(retry.state.players[0]!.resources.food,0);save('B130-N5',{before,r,undone,retry})})
 })

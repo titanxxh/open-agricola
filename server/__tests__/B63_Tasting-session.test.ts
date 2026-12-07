@@ -51,34 +51,27 @@ describe('B063_Tasting session', () => {
   }
 
   it('offers optional grain-for-food exchange before paying lessons', () => {
-    const session = setup(1)
+    const session = setup(1, { food: 0 })
+    expect(session.state.players[0]!.occupationPlayed).toEqual([])
     let resp = session.takeAction(0, 'lessons')
-    expect(resp.ok).toBe(true)
-    let safety = 30
-    while (safety-- > 0 && resp.interaction.stateId === 'wait') {
-      if (resp.interaction.request.kind !== 'choice') break
-      const options = resp.interaction.request.options ?? []
-      const payOpt = options.find((o: ActionChoiceOption) =>
-        o.value?.startsWith?.('pay') ||
-        o.value?.startsWith?.('exchange') ||
-        o.value === '__accept__',
-      )
-      const occOpt = options.find((o: ActionChoiceOption) => o.value === 'A093_BedMaker')
-      if (payOpt) {
-        resp = session.resolveChoice(0, payOpt.value)
-      } else if (occOpt) {
-        resp = session.resolveChoice(0, occOpt.value)
-      } else {
-        const first = options[0]
-        if (!first) break
-        resp = session.resolveChoice(0, first.value)
-      }
-    }
+    expect(resp.ok, resp.error).toBe(true)
+    expect(resp.interaction).toMatchObject({ stateId: 'wait', sourceCard: CARD_ID, request: { kind: 'choice' } })
+    if (resp.interaction.stateId !== 'wait' || resp.interaction.request.kind !== 'choice') throw new Error('expected Tasting choice')
+    const values = resp.interaction.request.options.map((option: ActionChoiceOption) => option.value)
+    expect(values).toContain('__skip__')
+    const exchangeOption = values.find((value: string) => value !== '__skip__')
+    expect(exchangeOption).toBeDefined()
+
+    resp = session.resolveChoice(0, exchangeOption!)
+    expect(resp.ok, resp.error).toBe(true)
+    expect(resp.state.players[0]!.resources).toMatchObject({ grain: 0, food: 4 })
+    expect(resp.interaction).toMatchObject({ stateId: 'wait', promptKey: 'ui.interactionChooseOccupation' })
+
+    resp = session.resolveChoice(0, 'A093_BedMaker')
+    expect(resp.ok, resp.error).toBe(true)
     resp = drainSwitches(session, resp)
-    const after = resp.state.players[0]!
-    const exchanged = after.resources.grain === 0 && after.resources.food >= 4
-    const skipped = after.resources.grain === 1
-    expect(exchanged || skipped).toBe(true)
+    expect(resp.state.players[0]!.occupationPlayed).toEqual(['A093_BedMaker'])
+    expect(resp.state.players[0]!.resources).toMatchObject({ grain: 0, food: 4 })
   })
 
   it('offers lessons-3 exchange before occupation cost in a 3-player game', () => {

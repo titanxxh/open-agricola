@@ -4,7 +4,6 @@ import { D157_PartyOrganizer_impl } from '../../shared/cards/D/D157_PartyOrganiz
 import {
   setActiveWorkerCount,
   setNewbornCount,
-  setWorkersAtHome,
   familySize,
 } from '../../shared/domain/player'
 import { isCardFlagged } from '../../shared/cards/helpers/card-state'
@@ -14,18 +13,11 @@ import type {
   ActionHookResult,
 } from '../../shared/actions/hooks'
 import type { CardListenerContext } from '../../shared/cards/card-listeners'
-import type { ActionSpace, GameState, PlayerState } from '../../shared/contract/types'
+import type { ActionSpace, GameState } from '../../shared/contract/types'
 import assert from 'node:assert/strict'
 import * as audit56Family from './_helpers/audit/ae-negative-56-family'
 
 const CARD_ID = 'D157_PartyOrganizer'
-
-const buildOpponentLikePlayer = (overrides: Partial<PlayerState>): PlayerState => {
-  const session = new GameSession(42)
-  const state = session.getState().state
-  const proto = state.players[1]!
-  return { ...proto, ...overrides } as PlayerState
-}
 
 describe('D157 Party Organizer — listener', () => {
   it('listener handler triggers when opponent reaches family of exactly 5', () => {
@@ -158,9 +150,6 @@ describe('D157 Party Organizer — listener', () => {
     expect(compute(state, owner)).toBe(0)
   })
 })
-
-void buildOpponentLikePlayer
-void setWorkersAtHome
 
 describe('ae-negative-56-family', () => {
   const { sessions, ok, save, make, finish, play, end, ready, people, bonus } = audit56Family

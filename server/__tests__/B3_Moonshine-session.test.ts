@@ -415,20 +415,19 @@ describe('B003_Moonshine session', () => {
     session.loadState(state)
 
     const b3Resp = playB3(session)
-    expect(b3Resp.interaction.stateId).toBe('wait')
-    if (b3Resp.interaction.stateId !== 'wait') return
-
-    const pickedOcc = b3Resp.state.players[0]!.cardStates?.[CARD_ID]?.privateData?.occ
-    expect(pickedOcc).toBe(OCC_B)
-
-    const woodBefore = b3Resp.state.players[0]!.resources.wood
+    expect(b3Resp.interaction).toMatchObject({ stateId: 'wait', sourceCard: CARD_ID })
+    expect(b3Resp.state.players[0]!.cardStates?.[CARD_ID]?.privateData?.occ).toBe(OCC_B)
+    expect(b3Resp.state.players[0]!.minorPlayed).toEqual(['A010_WoodenShed'])
+    expect(b3Resp.state.players[1]!.minorHand).toContain(CARD_ID)
+    expect(b3Resp.state.players[0]!.resources.wood).toBe(0)
 
     const playResp = session.resolveChoice(0, 'play')
-    expect(playResp.ok).toBe(true)
+    expect(playResp.ok, playResp.error).toBe(true)
 
     const p0After = playResp.state.players[0]!
-    expect(p0After.resources.wood).toBeGreaterThanOrEqual(woodBefore + 1)
-    expect(p0After.occupationPlayed).toContain(OCC_B)
+    expect(p0After.resources).toMatchObject({ wood: 1, food: 1 })
+    expect(p0After.occupationPlayed).toEqual([OCC_B])
+    expect(p0After.minorPlayed).toEqual(['A010_WoodenShed'])
   })
 })
 

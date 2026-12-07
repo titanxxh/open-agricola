@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { setWorkersAtHome } from '../../shared/domain/player'
 
-import '../../shared/cards/A/A054_Credit'
 import '../../shared/cards/A/A096_TaskArtisan'
 import '../../shared/cards/A/A129_Swagman'
 import '../../shared/cards/B/B016_MiningHammer'
@@ -11,27 +10,26 @@ import '../../shared/cards/A/A082_WorkCertificate'
 import type { ActionChoiceOption } from '../../shared/contract/types'
 import { confirmPlayerSwitch } from './_helpers/pending-confirms'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { createWorkSession } from './_helpers/session-fixtures'
 
 describe('A054_Credit session', () => {
-  const setup = () => {
-    const session = new GameSession(42)
-    stabilizeRandomHands(session.state.players)
-    const state = session.getState().state
-    state.players = state.players.slice(0, 2)
-    state.currentPlayerIndex = 0
-    state.round = 1
-
-    const player = state.players[0]!
-    player.minorPlayed.push('A054_Credit')
-    player.resources.food = 10
-    session.loadState(state)
-    return session
-  }
-
-  it('credit card effect: player has card after setup', () => {
-    const session = setup()
-    const after = session.getState().state
-    expect(after.players[0]!.minorPlayed).toContain('A054_Credit')
+  it('devPlayCard plays the catalog card and runs its onBuy', () => {
+    const session = createWorkSession({
+      configure: state => {
+        state.currentPlayerIndex = 0
+        state.players[0]!.resources.food = 10
+      },
+    })
+    try {
+      const resp = session.devPlayCard(0, 'A054_Credit')
+      expect(resp.ok, resp.error).toBe(true)
+      expect(resp.interaction.stateId).toBe('idle')
+      expect(resp.state.players[0]!.minorPlayed).toContain('A054_Credit')
+      expect(resp.state.players[0]!.resources.food).toBe(15)
+      expect(resp.state.players[1]!.minorPlayed).not.toContain('A054_Credit')
+    } finally {
+      session.dispose()
+    }
   })
 })
 
@@ -383,7 +381,7 @@ describe('A082_WorkCertificate session', () => {
       const skipOpt = resp.interaction.request.options?.find((o: ActionChoiceOption) => o.value === '__skip__')
       if (skipOpt) {
         foundChoice = true
-        resp = session.resolveChoice(0, '__skip__')
+        session.resolveChoice(0, '__skip__')
         break
       }
       break

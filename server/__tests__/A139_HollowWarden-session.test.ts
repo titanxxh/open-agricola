@@ -4,6 +4,7 @@ import { resolveTriggerIfPresent } from './_helpers/trigger-select'
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { createWorkSession } from './_helpers/session-fixtures'
 
 import { setWorkersAtHome } from '../../shared/domain/player'
 import '../../shared/cards/A/A139_HollowWarden'
@@ -48,7 +49,6 @@ describe('A139_HollowWarden session', () => {
 
   it('does not trigger on non-hollow spaces', () => {
     const session = setup()
-    const woodBefore = session.getState().state.players[0]!.resources.wood
     const foodBefore = session.getState().state.players[0]!.resources.food
 
     const resp = session.takeAction(0, 'farmland')
@@ -59,33 +59,21 @@ describe('A139_HollowWarden session', () => {
   })
 
   it('gains 1 food when using 3p hollow space', () => {
-    const session = new GameSession(undefined, undefined, { playerCount: 3 })
-    stabilizeRandomHands(session.state.players)
-    const state = session.getState().state
-    state.players = state.players.slice(0, 3)
-    state.currentPlayerIndex = 0
-    state.round = 1
+    const session = createWorkSession({
+      options: { playerCount: 3 },
+      configure: (state) => {
+        const player = state.players[0]!
+        player.occupationPlayed.push(CARD_ID)
+        Object.assign(player.resources, { food: 5, clay: 0 })
+        state.actionSpaces.find((s) => s.id === 'hollow')!.resources.clay = 2
+      },
+    })
+    expect(session.state.actionSpaces.find((s) => s.id === 'hollow-4')).toBeUndefined()
 
-    const player = state.players[0]!
-    player.occupationHand.push(CARD_ID)
-    setWorkersAtHome(state, player, 2)
-    player.resources.food = 5
-
-    const hollow = state.actionSpaces.find((s) => s.id === 'hollow')
-    if (!hollow) {
-      return
-    }
-    hollow.resources.clay = 2
-
-    session.loadState(state)
-    session.devPlayCard(0, CARD_ID)
-
-    const foodBefore = session.getState().state.players[0]!.resources.food
     const resp = session.takeAction(0, 'hollow')
-    expect(resp.ok).toBe(true)
-
-    const after = resp.state.players[0]!
-    expect(after.resources.food).toBe(foodBefore + 1)
+    expect(resp.ok, resp.error).toBe(true)
+    expect(resp.state.players[0]!.resources).toMatchObject({ food: 6, clay: 2 })
+    session.dispose()
   })
 
   it('gains 1 food when using 5/6 hollow space', () => {

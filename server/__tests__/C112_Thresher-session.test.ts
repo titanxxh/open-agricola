@@ -1,13 +1,11 @@
 import { describe, expect, it, afterEach } from 'vitest'
-import { GameSession } from '../game/authoritative-session'
+import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 
 import { setWorkersAtHome } from '../../shared/domain/player'
 import '../../shared/cards/C/C112_Thresher'
 import assert from 'node:assert/strict'
 import * as audit48Crops from './_helpers/audit/ae-negative-48-crops'
-
-const playedKey = (cardId: string, type: 'minor' | 'occupation') => `${type}:${cardId}`
 
 const setup = (options?: {
   withCard?: boolean
@@ -41,74 +39,89 @@ const setup = (options?: {
   return session
 }
 
+const thresherOptionValues = (resp: SessionResponse) => {
+  expect(resp.ok, resp.error).toBe(true)
+  if (resp.interaction.stateId !== 'wait' || resp.interaction.request.kind !== 'choice') {
+    throw new Error(`expected Thresher choice, got ${JSON.stringify(resp.interaction)}`)
+  }
+  expect(resp.interaction.sourceCard).toBe('C112_Thresher')
+  const values = resp.interaction.request.options.map((option) => option.value)
+  expect(values).toContain('__skip__')
+  expect(values.filter((value) => value !== '__skip__')).toHaveLength(1)
+  return values
+}
+
 describe('C112_Thresher session', () => {
   it('offers optional grain-to-food exchange before using grain-utilization', () => {
     const session = setup({ withCard: true, grain: 3 })
     const resp = session.takeAction(0, 'grain-utilization')
-    expect(resp.ok).toBe(true)
-    expect(resp.interaction.stateId).toBe('wait')
-    if (resp.interaction.stateId !== 'wait') return
-    const hasSkip = resp.interaction.request.options?.some((o) => o.value === '__skip__')
-    expect(hasSkip).toBe(true)
+    thresherOptionValues(resp)
+    expect(resp.state.players[0]!.resources).toMatchObject({ food: 1, grain: 3 })
   })
 
   it('exchange works: pay 1 food, gain 1 grain', () => {
     const session = setup({ withCard: true, grain: 3 })
-    const initialState = session.getState().state
-    const initialGrain = initialState.players[0]!.resources.grain
-    const initialFood = initialState.players[0]!.resources.food
 
     let resp = session.takeAction(0, 'grain-utilization')
-    expect(resp.ok).toBe(true)
-    expect(resp.interaction.stateId).toBe('wait')
-    if (resp.interaction.stateId !== 'wait') return
+    const exchange = thresherOptionValues(resp).find((value) => value !== '__skip__')!
+    resp = session.resolveChoice(0, exchange)
+    expect(resp.ok, resp.error).toBe(true)
+    expect(resp.state.players[0]!.resources).toMatchObject({ food: 0, grain: 4 })
+  })
 
-    const exchangeOption = resp.interaction.request.options?.find((o) => o.value !== '__skip__')
-    if (!exchangeOption) return
-    resp = session.resolveChoice(0, exchangeOption.value)
-    expect(resp.ok).toBe(true)
-    expect(resp.state.players[0]!.resources.food).toBe(initialFood - 1)
-    expect(resp.state.players[0]!.resources.grain).toBe(initialGrain + 1)
+  const takeGrainUtilizationWithFood = (food: number) => {
+    const session = setup({ withCard: true, grain: 0 })
+    const state = session.getState().state
+    state.players[0]!.resources.food = food
+    session.loadState(state)
+    const resp = session.takeAction(0, 'grain-utilization')
+    expect(resp.ok, resp.error).toBe(true)
+    return resp
+  }
+
+  it('offers the exchange first on grain-utilization with 1 food, no grain and an empty field', () => {
+    const resp = takeGrainUtilizationWithFood(1)
+    expect(resp.interaction).toMatchObject({ stateId: 'wait', sourceCard: 'C112_Thresher', request: { kind: 'choice' } })
+    expect(resp.state.players[0]!.resources).toMatchObject({ food: 1, grain: 0, vegetable: 2 })
   })
 
   it('does not offer exchange when player has no food', () => {
-    const session = setup({ withCard: true, grain: 0 })
-    const state = session.getState().state
-    state.players[0]!.resources.food = 0
-    session.loadState(state)
-    const resp = session.takeAction(0, 'grain-utilization')
-    expect(resp.ok).toBe(true)
-    if (resp.interaction.stateId === 'wait') {
-      const hasSkip = resp.interaction.request.options?.some((o) => o.value === '__skip__')
-      expect(hasSkip || resp.interaction.request.options?.length > 0).toBe(true)
-    }
+    const resp = takeGrainUtilizationWithFood(0)
+    expect(resp.interaction.stateId).toBe('wait')
+    if (resp.interaction.stateId !== 'wait') throw new Error('expected grain-utilization to wait')
+    expect(resp.interaction.sourceCard).not.toBe('C112_Thresher')
+    expect(resp.interaction.request).toMatchObject({
+      kind: 'farm-select',
+      farm: { farmType: 'sow', selectableFields: [{ tile: { row: 0, col: 2 }, allowedCrops: ['vegetable'] }] },
+    })
+    expect(JSON.stringify(resp.interaction)).not.toContain('C112_Thresher')
+    expect(resp.state.players[0]!.resources).toMatchObject({ food: 0, grain: 0, vegetable: 2 })
   })
 
   it('does not offer exchange without the card', () => {
     const session = setup({ withCard: false, grain: 3 })
     const resp = session.takeAction(0, 'grain-utilization')
-    expect(resp.ok).toBe(true)
-    expect(resp.interaction.stateId).toBe('wait')
+    expect(resp.ok, resp.error).toBe(true)
+    expect(resp.interaction).toMatchObject({
+      stateId: 'wait',
+      request: { kind: 'farm-select', farm: { farmType: 'sow', selectableFields: [{ tile: { row: 0, col: 2 }, allowedCrops: ['grain', 'vegetable'] }] } },
+    })
+    expect(JSON.stringify(resp.interaction)).not.toContain('C112_Thresher')
+    expect(resp.state.players[0]!.resources).toMatchObject({ food: 1, grain: 3 })
   })
 
   it('also triggers for farmland space', () => {
     const session = setup({ withCard: true, grain: 2 })
     const resp = session.takeAction(0, 'farmland')
-    expect(resp.ok).toBe(true)
-    expect(resp.interaction.stateId).toBe('wait')
-    if (resp.interaction.stateId !== 'wait') return
-    const hasSkip = resp.interaction.request.options?.some((o) => o.value === '__skip__')
-    expect(hasSkip).toBe(true)
+    thresherOptionValues(resp)
+    expect(resp.state.players[0]!.resources).toMatchObject({ food: 1, grain: 2 })
   })
 
   it('also triggers for cultivation space', () => {
     const session = setup({ withCard: true, grain: 2 })
     const resp = session.takeAction(0, 'cultivation')
-    expect(resp.ok).toBe(true)
-    expect(resp.interaction.stateId).toBe('wait')
-    if (resp.interaction.stateId !== 'wait') return
-    const hasSkip = resp.interaction.request.options?.some((o) => o.value === '__skip__')
-    expect(hasSkip).toBe(true)
+    thresherOptionValues(resp)
+    expect(resp.state.players[0]!.resources).toMatchObject({ food: 1, grain: 2 })
   })
 
   it('grain-utilization is doable with 0 grain + 0 veg + 1+ food + empty field', () => {
@@ -121,12 +134,15 @@ describe('C112_Thresher session', () => {
     ]
     session.loadState(state)
 
-    const resp = session.takeAction(0, 'grain-utilization')
-    expect(resp.ok).toBe(true)
-    expect(resp.interaction.stateId).toBe('wait')
-    if (resp.interaction.stateId !== 'wait') return
-    const hasSkip = resp.interaction.request.options?.some((o) => o.value === '__skip__')
-    expect(hasSkip).toBe(true)
+    let resp = session.takeAction(0, 'grain-utilization')
+    const exchange = thresherOptionValues(resp).find((value) => value !== '__skip__')!
+    resp = session.resolveChoice(0, exchange)
+    expect(resp.ok, resp.error).toBe(true)
+    expect(resp.state.players[0]!.resources).toMatchObject({ food: 1, grain: 1, vegetable: 0 })
+    expect(resp.interaction).toMatchObject({
+      stateId: 'wait',
+      request: { kind: 'farm-select', farm: { farmType: 'sow', selectableFields: [{ tile: { row: 0, col: 2 }, allowedCrops: ['grain'] }] } },
+    })
   })
 
   it('keeps grain-utilization unavailable without the card or a completable child', () => {
