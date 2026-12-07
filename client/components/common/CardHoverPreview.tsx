@@ -86,7 +86,10 @@ export const CardHoverPreview = ({
 
   const handleCopy = useCallback(async (e: React.MouseEvent) => {
     e.stopPropagation()
-    const copied = await navigator.clipboard.writeText(cardId).then(() => true, () => copyBySelection(cardId))
+    const clipboard: Clipboard | undefined = navigator.clipboard
+    const copied = clipboard
+      ? await clipboard.writeText(cardId).then(() => true, () => copyBySelection(cardId))
+      : copyBySelection(cardId)
     setCopyState(copied ? 'copied' : 'failed')
     if (copied) setTimeout(() => setCopyState('idle'), 1500)
   }, [cardId])
