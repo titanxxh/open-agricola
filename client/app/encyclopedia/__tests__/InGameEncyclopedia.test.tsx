@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LocaleProvider } from '../../../contexts/LocaleProvider'
 import { loadCardEncyclopedia } from '../../../services/card-encyclopedia'
@@ -15,7 +15,8 @@ const numbered = (count: number) => encyclopediaOf(Array.from({ length: count },
   return itemFor(cardEntry(`T${number}_Entry`, `T${number}`, { group: 'A', text: { name: [{ literal: `Entry ${number}` }] } }))
 }))
 
-const renderPanel = (attentionWindow: string | null = null) => {
+const contentLoaded = () => act(async () => { await import('../InGameEncyclopediaContent') })
+const renderPanel = async (attentionWindow: string | null = null) => {
   const onClose = vi.fn()
   const panel = (window: string | null) => (
     <LocaleProvider>
@@ -23,16 +24,16 @@ const renderPanel = (attentionWindow: string | null = null) => {
     </LocaleProvider>
   )
   const view = render(panel(attentionWindow))
+  await contentLoaded()
   return { ...view, onClose, update: (window: string | null) => view.rerender(panel(window)) }
 }
 const panelDialog = () => screen.getByRole('dialog', { name: 'Card Encyclopedia' })
 const cancel = (dialog: HTMLElement) => fireEvent(dialog, new Event('cancel', { cancelable: true }))
 
-beforeAll(async () => {
+beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
   HTMLDialogElement.prototype.close = function () { this.removeAttribute('open') }
   Element.prototype.scrollIntoView = vi.fn()
-  await import('../InGameEncyclopediaContent')
 })
 
 beforeEach(() => {
@@ -52,7 +53,7 @@ describe('in-game encyclopedia panel', () => {
     const push = vi.spyOn(window.history, 'pushState')
     const replace = vi.spyOn(window.history, 'replaceState')
     expect(load).not.toHaveBeenCalled()
-    renderPanel()
+    await renderPanel()
 
     expect(panelDialog()).toHaveAttribute('open')
     expect(await screen.findByRole('heading', { name: 'Results: 30' })).toBeInTheDocument()
@@ -69,7 +70,7 @@ describe('in-game encyclopedia panel', () => {
   })
 
   it('stays open when a nested detail is dismissed or its content is clicked', async () => {
-    const { onClose } = renderPanel()
+    const { onClose } = await renderPanel()
     fireEvent.click(await screen.findByRole('button', { name: 'View Entry 05' }))
     cancel(screen.getByRole('dialog', { name: 'Entry 05' }))
     expect(screen.queryByRole('dialog', { name: 'Entry 05' })).toBeNull()
@@ -87,7 +88,7 @@ describe('in-game encyclopedia panel', () => {
     ['Escape', () => cancel(panelDialog())],
     ['the backdrop', () => fireEvent.click(panelDialog())],
   ])('closes from %s', async (_, dismiss) => {
-    const { onClose } = renderPanel()
+    const { onClose } = await renderPanel()
     await screen.findByRole('heading', { name: 'Results: 30' })
     const dialog = panelDialog()
 
@@ -98,19 +99,19 @@ describe('in-game encyclopedia panel', () => {
   })
 
   it('reopens on the same search and page', async () => {
-    const first = renderPanel()
+    const first = await renderPanel()
     fireEvent.change(await screen.findByRole('searchbox', { name: 'Search cards' }), { target: { value: 'Entry' } })
     fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
     first.unmount()
 
-    renderPanel()
+    await renderPanel()
 
     expect(await screen.findByText('Page 2 of 2')).toBeInTheDocument()
     expect(screen.getByRole('searchbox', { name: 'Search cards' })).toHaveValue('Entry')
   })
 
   it('asks for attention politely when a new local window opens, without closing or moving focus', async () => {
-    const { onClose, update } = renderPanel(null)
+    const { onClose, update } = await renderPanel(null)
     const search = await screen.findByRole('searchbox', { name: 'Search cards' })
     search.focus()
     const status = within(panelDialog()).getByRole('status')
@@ -135,7 +136,7 @@ describe('in-game encyclopedia panel', () => {
   })
 
   it('does not ask for attention for the window that was already open', async () => {
-    renderPanel('p1:idle')
+    await renderPanel('p1:idle')
     await screen.findByRole('heading', { name: 'Results: 30' })
     expect(within(panelDialog()).getByRole('status')).toBeEmptyDOMElement()
     expect(screen.queryByRole('button', { name: 'Back to game' })).toBeNull()
@@ -144,7 +145,7 @@ describe('in-game encyclopedia panel', () => {
   it('offers a retry and a way back to the game when the catalog fails to load', async () => {
     load.mockReset()
     load.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(numbered(30))
-    const { onClose } = renderPanel()
+    const { onClose } = await renderPanel()
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent("Couldn't load the encyclopedia")
@@ -156,7 +157,7 @@ describe('in-game encyclopedia panel', () => {
   it('returns to the game from a catalog load failure', async () => {
     load.mockReset()
     load.mockRejectedValue(new Error('offline'))
-    const { onClose } = renderPanel()
+    const { onClose } = await renderPanel()
 
     fireEvent.click(within(await screen.findByRole('alert')).getByRole('button', { name: 'Back to game' }))
 

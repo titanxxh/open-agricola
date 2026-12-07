@@ -18,6 +18,6 @@ test('workshop opens with lazy-loaded sandbox bundle', async ({ page }) => {
   await expect(page.getByRole('link', { name: '返回大厅' })).toBeVisible()
   await expect(page.getByTestId('workshop-root')).toBeVisible({ timeout: 30_000 })
 
-  await page.waitForTimeout(500)
+  await expect(page.getByTestId('workshop-root').locator('.ws-loading')).toHaveCount(0)
   expect(errors).toEqual([])
 })

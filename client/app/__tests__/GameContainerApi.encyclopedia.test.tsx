@@ -124,6 +124,10 @@ const renderGame = () => render(
   <LocaleProvider><AuthProvider><GameContainerApi /></AuthProvider></LocaleProvider>,
 )
 const entry = () => screen.getByRole('button', { name: 'Look up cards' })
+const openEncyclopedia = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(entry())
+  await act(async () => { await import('../encyclopedia/InGameEncyclopediaContent') })
+}
 const panel = () => screen.queryByRole('dialog', { name: 'Card Encyclopedia' })
 const tile = (container: HTMLElement, key: string) =>
   container.querySelector(`[data-farm-tile-player="p1"][data-farm-tile-key="${key}"]`)!
@@ -131,11 +135,10 @@ const nextFrames = () => act(async () => {
   for (let frame = 0; frame < 3; frame += 1) await new Promise(resolve => window.requestAnimationFrame(resolve))
 })
 
-beforeAll(async () => {
+beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
   HTMLDialogElement.prototype.close = function () { this.removeAttribute('open') }
   Element.prototype.scrollIntoView = vi.fn()
-  await import('../encyclopedia/InGameEncyclopediaContent')
 })
 
 beforeEach(() => {
@@ -182,7 +185,7 @@ describe('in-game encyclopedia host', () => {
     await user.click(tile(container, '0-1'))
     expect(container.querySelectorAll('[data-farm-tile-player="p1"].selected')).toHaveLength(2)
 
-    await user.click(entry())
+    await openEncyclopedia(user)
     expect(panel()).toHaveAttribute('open')
     await screen.findByRole('heading', { name: 'Results: 30' })
     act(() => GameSocket.snapshot(workPayload(farmSelect('rooms', roomTiles([[0, 1], [0, 2]])))))
@@ -203,7 +206,7 @@ describe('in-game encyclopedia host', () => {
     GameSocket.payload = workPayload({ stateId: 'idle', allowedCommands: [], anytimeActions: [] }, 1)
     const { container } = renderGame()
     await screen.findByRole('region', { name: 'Action Spaces' })
-    await user.click(entry())
+    await openEncyclopedia(user)
     await screen.findByRole('heading', { name: 'Results: 30' })
 
     act(() => GameSocket.snapshot(workPayload(farmSelect('plow', { farmType: 'plow', selectableTiles: [{ row: 0, col: 2 }] }))))
@@ -236,7 +239,7 @@ describe('in-game encyclopedia host', () => {
     await user.click(container.querySelector<HTMLElement>('.draft-pool-row-minor .draft-card')!)
     expect(container.querySelectorAll('.draft-card.selected')).toHaveLength(2)
 
-    await user.click(entry())
+    await openEncyclopedia(user)
     const submitted = structuredClone(GameSocket.payload)
     const draft = submitted.state.draft!
     const peer = processSubmit(draft, 'p2', firstDraftPick(draft, 'p2'))
@@ -256,7 +259,7 @@ describe('in-game encyclopedia host', () => {
     const { container } = renderGame()
     await screen.findByRole('region', { name: 'Action Spaces' })
     await user.click(tile(container, '0-0'))
-    await user.click(entry())
+    await openEncyclopedia(user)
     await screen.findByRole('heading', { name: 'Results: 30' })
     await user.click(screen.getByRole('button', { name: 'Next page' }))
     const dropped = GameSocket.latest
@@ -280,7 +283,7 @@ describe('in-game encyclopedia host', () => {
     const { container } = renderGame()
     await screen.findByRole('region', { name: 'Action Spaces' })
     await user.click(tile(container, '0-0'))
-    await user.click(entry())
+    await openEncyclopedia(user)
     await screen.findByRole('heading', { name: 'Results: 30' })
 
     GameSocket.payload = workPayload()
@@ -303,7 +306,7 @@ describe('in-game encyclopedia host', () => {
     await screen.findByRole('dialog', { name: 'Hotseat handoff' })
     expect(screen.queryByRole('button', { name: 'Look up cards' })).toBeNull()
     await user.click(screen.getByRole('button', { name: "I'm Alice — continue" }))
-    await user.click(entry())
+    await openEncyclopedia(user)
     expect(panel()).toHaveAttribute('open')
 
     act(() => GameSocket.snapshot(workPayload({ stateId: 'idle', allowedCommands: ['takeAction'], anytimeActions: [] }, 1)))

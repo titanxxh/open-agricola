@@ -279,10 +279,16 @@ it('fences a late heartbeat with an older lease and adopts an unacknowledged ren
   const room = await directory.claim('room', 'a', true)
   const renewed = await directory.heartbeat('a', firstLease)
   expect(renewed.leaseUntil).toBeGreaterThan(firstLease)
-  await directory.db.exec('SELECT pg_sleep(0.01)')
+  const rowVersions = () => directory.db.prepare(`SELECT
+    (SELECT xmin::text FROM app_instances WHERE instance_id='a') AS instance,
+    (SELECT xmin::text FROM room_ownership WHERE room_id=?) AS room`).get(room.roomId)
+  const versionsAfterRenewal = await rowVersions()
   expect(await directory.heartbeat('a', firstLease)).toEqual(renewed)
+  expect(await rowVersions()).toEqual(versionsAfterRenewal)
   expect(await directory.db.prepare('SELECT lease_until FROM room_ownership WHERE room_id=?').get(room.roomId))
     .toEqual({ lease_until: renewed.leaseUntil })
+  const databaseNow = async () => Number((await directory.db.prepare('SELECT (extract(epoch FROM clock_timestamp())*1000)::bigint AS now').get<{ now: number }>())!.now)
+  while (await databaseNow() <= renewed.leaseUntil - INSTANCE_LEASE_MS) continue
   const next = await directory.heartbeat('a', renewed.leaseUntil)
   expect(next.leaseUntil).toBeGreaterThan(renewed.leaseUntil)
 })

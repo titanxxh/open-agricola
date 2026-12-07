@@ -437,7 +437,7 @@ describe('auth routes', () => {
       release.resolve()
       await drained.promise
       expect(await new InvalidationStore(getDb()).latest('user', user.id)).toMatchObject({ pending: false })
-      await new Promise(done => setTimeout(done, Math.max(0, deferred.next_attempt_at - Date.now() + 10)))
+      await getDb().prepare('UPDATE account_deletion_requests SET next_attempt_at=0 WHERE user_id=?').run(user.id)
       const deleted = Promise.withResolvers<boolean>()
       vi.spyOn(auth, 'finishAccountDeletion').mockImplementationOnce(async claim => {
         const result = await finishAccountDeletion(claim)

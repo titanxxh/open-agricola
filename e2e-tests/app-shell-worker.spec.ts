@@ -3,6 +3,7 @@
 // @covers scripts/browser-data.ts client/services/language-pack.ts client/app/CardTextBoundary.tsx
 // @covers client/main.tsx client/app/startup-prefetch.ts client/app/platform-page.ts client/services/app-shell-warm.ts
 import { expect, test, type Page } from '@playwright/test'
+import { randomUUID } from 'node:crypto'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { extname, join } from 'node:path'
@@ -12,11 +13,15 @@ import { buildPagesFrontend, servePagesFrontend } from './helpers/pages-frontend
 const CACHE_NAME = 'open-agricola-app-shell-v1'
 const documentLoad = { waitUntil: 'domcontentloaded' } as const
 const CONTENT_TYPES: Readonly<Record<string, string>> = { '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' }
+const TEST_COOKIE = 'oa-app-shell-test'
+const TEST_TAG = /(?:^|;\s*)oa-app-shell-test=([^;]+)/
 
 let directory: string
 let siteDirectory: string
 let site: Awaited<ReturnType<typeof servePagesFrontend>>
 const requests: string[] = []
+const untagged: string[] = []
+let testTag = ''
 const tampered = new Set<string>()
 let releaseCardText: (() => void) | undefined
 let cardTextHeld: Promise<void> | undefined
@@ -32,7 +37,11 @@ test.beforeAll(async () => {
   mkdirSync(siteDirectory)
   site = await servePagesFrontend(siteDirectory, undefined, (request, response) => {
     const path = new URL(request.url ?? '/', 'http://pages.invalid').pathname
-    if (request.method === 'GET') requests.push(path)
+    if (request.method === 'GET') {
+      const tag = TEST_TAG.exec(request.headers.cookie ?? '')?.[1]
+      if (tag === undefined) { if (/^\/($|assets\/|i18n\/|cards-manifest\.|card-encyclopedia\/)/.test(path)) untagged.push(path) }
+      else if (tag === testTag) requests.push(path)
+    }
     if (!/^\/(assets\/|i18n\/|cards-manifest\.|card-encyclopedia\/)/.test(path)) return false
     let bytes: Buffer
     try { bytes = readFileSync(join(siteDirectory, path)) } catch { return false }
@@ -49,14 +58,14 @@ test.beforeAll(async () => {
   cpSync(buildPagesFrontend(site.origin).directory, siteDirectory, { recursive: true })
 })
 
-test.afterEach(async ({ context }) => {
-  await context.close()
-  for (let seen = -1, quiet = 0; quiet < 10 && seen !== Infinity;) {
-    await new Promise(resolve => setTimeout(resolve, 100))
-    quiet = requests.length === seen ? quiet + 1 : 0
-    seen = requests.length
-  }
+test.beforeEach(async ({ context }) => {
+  testTag = randomUUID()
   requests.length = 0
+  await context.addCookies([{ name: TEST_COOKIE, value: testTag, url: site.origin }])
+})
+
+test.afterEach(() => {
+  expect(untagged.splice(0)).toEqual([])
   tampered.clear()
   releaseCardText?.()
   cardTextHeld = undefined

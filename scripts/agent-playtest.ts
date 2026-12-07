@@ -1,73 +1,120 @@
-import { chromium, type Browser, type Page } from '@playwright/test'
+import { chromium, type Browser, type Page, type WebSocket } from '@playwright/test'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 type ObsPayload = Record<string, unknown>
 
+type Frame = { roomId: string; version: number; payload: ObsPayload }
+
+type Channel = { frame: Frame | null; commands: number; open: Map<string, WebSocket> }
+
+const parseMessage = (payload: string | Buffer): Record<string, unknown> | null => {
+  if (typeof payload !== 'string') return null
+  try {
+    const msg: unknown = JSON.parse(payload)
+    return msg && typeof msg === 'object' ? (msg as Record<string, unknown>) : null
+  } catch {
+    return null
+  }
+}
+
 class PageObserver {
-  private _latest: ObsPayload | null = null
-  private _updates = 0
+  private readonly channels = new Map<Page, Channel>()
+  private readonly retiredRooms = new Set<string>()
+  private readonly checks = new Set<() => void>()
+  private latestFrame: Frame | null = null
 
   attach(page: Page): void {
+    const channel: Channel = { frame: null, commands: 0, open: new Map() }
+    this.channels.set(page, channel)
     page.on('websocket', (ws) => {
+      ws.on('framesent', ({ payload }) => {
+        const msg = parseMessage(payload)
+        if (!msg || typeof msg.requestId !== 'string' || !msg.commandContext) return
+        channel.commands++
+        channel.open.set(msg.requestId, ws)
+        this.notify()
+      })
       ws.on('framereceived', ({ payload }) => {
-        if (typeof payload !== 'string') return
-        let msg: Record<string, unknown>
-        try {
-          msg = JSON.parse(payload) as Record<string, unknown>
-        } catch {
-          return
+        const msg = parseMessage(payload)
+        if (!msg) return
+        if (typeof msg.requestId === 'string') channel.open.delete(msg.requestId)
+        if (msg.type === 'stateUpdate' && typeof msg.roomId === 'string' && typeof msg.version === 'number') {
+          const frame = { roomId: msg.roomId, version: msg.version, payload: msg.payload as ObsPayload }
+          channel.frame = frame
+          this.accept(frame)
         }
-        if (msg.type === 'stateUpdate') {
-          this._latest = msg.payload as ObsPayload
-          this._updates++
-        }
+        this.notify()
+      })
+      ws.on('close', () => {
+        for (const [requestId, socket] of channel.open) if (socket === ws) channel.open.delete(requestId)
+        this.notify()
       })
     })
   }
 
-  async waitForInitial(timeoutMs = 15000): Promise<void> {
-    let waited = 0
-    while (waited < timeoutMs) {
-      if (this._latest) return
-      await new Promise((r) => setTimeout(r, 200))
-      waited += 200
-    }
-    throw new Error('observer connect timeout')
-  }
-
-  async waitForNextUpdateAfter(action: () => Promise<void>, timeoutMs = 15000): Promise<void> {
-    const prev = this._updates
-    await action()
-    let waited = 0
-    while (waited < timeoutMs) {
-      if (this._updates > prev) return
-      await new Promise((r) => setTimeout(r, 200))
-      waited += 200
-    }
-    throw new Error('observer update timeout')
-  }
-
   latest(): ObsPayload | null {
-    return this._latest
+    return this.latestFrame?.payload ?? null
   }
 
-  updates(): number {
-    return this._updates
+  commandCount(page: Page): number {
+    return this.channel(page).commands
   }
 
-  async waitForUpdate(prev: number, timeoutMs = 8000): Promise<boolean> {
-    let waited = 0
-    while (waited < timeoutMs) {
-      if (this._updates > prev) return true
-      await new Promise((r) => setTimeout(r, 200))
-      waited += 200
-    }
-    return false
+  synced(timeoutMs = 15000): Promise<StateView> {
+    return this.until('observer sync', timeoutMs, () => {
+      const latest = this.latestFrame
+      if (!latest) return undefined
+      for (const { frame, open } of this.channels.values()) {
+        if (open.size > 0 || frame?.roomId !== latest.roomId || frame.version !== latest.version) return undefined
+      }
+      return viewFromPayload(latest.payload) ?? undefined
+    })
   }
 
-  close(): void {}
+  answered(page: Page, mark: number, timeoutMs = 8000): Promise<boolean> {
+    const channel = this.channel(page)
+    return this.until('command response', timeoutMs, () =>
+      channel.commands > mark && channel.open.size === 0 ? true : undefined,
+    ).catch(() => false)
+  }
+
+  private channel(page: Page): Channel {
+    const channel = this.channels.get(page)
+    if (!channel) throw new Error('page is not observed')
+    return channel
+  }
+
+  private accept(frame: Frame): void {
+    if (this.retiredRooms.has(frame.roomId)) return
+    const current = this.latestFrame
+    if (current?.roomId === frame.roomId && frame.version <= current.version) return
+    if (current && current.roomId !== frame.roomId) this.retiredRooms.add(current.roomId)
+    this.latestFrame = frame
+  }
+
+  private notify(): void {
+    for (const check of [...this.checks]) check()
+  }
+
+  private until<T>(label: string, timeoutMs: number, probe: () => T | undefined): Promise<T> {
+    return new Promise((resolve, reject) => {
+      const check = (): void => {
+        const value = probe()
+        if (value === undefined) return
+        clearTimeout(timer)
+        this.checks.delete(check)
+        resolve(value)
+      }
+      const timer = setTimeout(() => {
+        this.checks.delete(check)
+        reject(new Error(`${label} timed out after ${timeoutMs} ms`))
+      }, timeoutMs)
+      this.checks.add(check)
+      check()
+    })
+  }
 }
 
 const pendingFromPayload = (p: ObsPayload): Pending | null => {
@@ -203,41 +250,27 @@ const brief = (v: StateView) => ({
   occCount: Object.keys(v.occ).length,
 })
 
-const sigOf = (v: StateView): string =>
-  `${v.round}|${v.currentPlayerIndex}|${v.logLen}|${v.pending?.type ?? ''}|${Object.keys(v.occ).length}`
+const syncPage = (page: Page, view: StateView, timeoutMs = 15000): Promise<boolean> =>
+  page
+    .waitForFunction(
+      (occupied) => {
+        const expected = new Set(occupied)
+        const holders = [...document.querySelectorAll<HTMLElement>('.action-card-holder[data-action-id]')]
+        return holders.length > 0 && holders.every((holder) =>
+          (holder.classList.contains('taken') || holder.classList.contains('occupied-available'))
+            === expected.has(holder.dataset.actionId ?? ''))
+      },
+      Object.keys(view.occ),
+      { timeout: timeoutMs },
+    )
+    .then(() => true, () => false)
 
-const waitStable = async (
-  obs: PageObserver,
-  stableMs = 700,
-  timeoutMs = 8000,
-): Promise<StateView | null> => {
-  let last = ''
-  let stableFor = 0
-  let waited = 0
-  while (waited < timeoutMs) {
-    const v = viewFromPayload(obs.latest())
-    const s = v ? sigOf(v) : ''
-    if (s !== '' && s === last) {
-      stableFor += 200
-      if (stableFor >= stableMs) return v
-    } else {
-      last = s
-      stableFor = 0
-    }
-    await new Promise((r) => setTimeout(r, 200))
-    waited += 200
-  }
-  return viewFromPayload(obs.latest())
-}
-
-const syncPage = async (page: Page, expectedTaken: number, timeoutMs = 4000): Promise<void> => {
-  let waited = 0
-  while (waited < timeoutMs) {
-    if ((await page.locator('.action-card-holder.taken').count()) >= expectedTaken) return
-    await new Promise((r) => setTimeout(r, 200))
-    waited += 200
-  }
-}
+const offersAction = (page: Page, selector: string, timeoutMs = 5000): Promise<boolean> =>
+  page
+    .locator(selector)
+    .first()
+    .waitFor({ state: 'attached', timeout: timeoutMs })
+    .then(() => true, () => false)
 
 export const findNewAction = (before: StateView, after: StateView, playerId: string): string | null => {
   for (const [id, takenBy] of Object.entries(after.occ)) {
@@ -304,32 +337,20 @@ const prepareFarmSelection = async (page: Page): Promise<void> => {
   if ((await target.count()) > 0) await target.click()
 }
 
+const moorSpecialActions = (labels: readonly string[]): string =>
+  labels.map((label) => `.special-action-card__image-action[aria-label="${label}"]:not([disabled])`).join(', ')
+const MOOR_IMMEDIATE_SELECTOR = moorSpecialActions(['Hiring Fair', 'Horse Market', 'Black Market', 'Illicit Work'])
+const MOOR_TERRAIN_SELECTOR = moorSpecialActions(['Cut Peat', 'Fell Trees', 'Slash and Burn'])
+
 const clickMoorSpecialAction = async (page: Page): Promise<string | null> => {
-  const immediate = page
-    .locator(
-      [
-        '.special-action-card__image-action[aria-label="Hiring Fair"]:not([disabled])',
-        '.special-action-card__image-action[aria-label="Horse Market"]:not([disabled])',
-        '.special-action-card__image-action[aria-label="Black Market"]:not([disabled])',
-        '.special-action-card__image-action[aria-label="Illicit Work"]:not([disabled])',
-      ].join(', '),
-    )
-    .first()
+  const immediate = page.locator(MOOR_IMMEDIATE_SELECTOR).first()
   if ((await immediate.count()) > 0) {
     const label = await immediate.getAttribute('aria-label')
     await immediate.click()
     return label ? `moor:${label}` : 'moor:special-action'
   }
 
-  const terrain = page
-    .locator(
-      [
-        '.special-action-card__image-action[aria-label="Cut Peat"]:not([disabled])',
-        '.special-action-card__image-action[aria-label="Fell Trees"]:not([disabled])',
-        '.special-action-card__image-action[aria-label="Slash and Burn"]:not([disabled])',
-      ].join(', '),
-    )
-    .first()
+  const terrain = page.locator(MOOR_TERRAIN_SELECTOR).first()
   if ((await terrain.count()) === 0) return null
   const label = await terrain.getAttribute('aria-label')
   await terrain.click()
@@ -367,14 +388,11 @@ const runPlay = async (browser: Browser, args: Args, outDir: string): Promise<vo
 
   const obs = new PageObserver()
   const pages = await openPages(browser, args, obs)
-  await obs.waitForInitial()
-
-  const start = viewFromPayload(obs.latest())
-  if (!start) throw new Error('observer produced no state')
-  await obs.waitForNextUpdateAfter(async () => {
-    await resetNewGame(pages[actingPlayerIndex(start)] ?? pages[0], args.seed)
-  })
-  await waitStable(obs)
+  const start = await obs.synced()
+  const resetPage = pages[actingPlayerIndex(start)] ?? pages[0]
+  const resetMark = obs.commandCount(resetPage)
+  await resetNewGame(resetPage, args.seed)
+  if (!(await obs.answered(resetPage, resetMark))) throw new Error('reset command got no response')
 
   const trace: unknown[] = []
   let step = 0
@@ -382,9 +400,9 @@ const runPlay = async (browser: Browser, args: Args, outDir: string): Promise<vo
   let stopReason = 'maxSteps'
 
   while (step < args.maxSteps) {
-    const before = await waitStable(obs)
+    const before = await obs.synced().catch(() => null)
     if (!before) {
-      stopReason = 'state-missing'
+      stopReason = 'sync-timeout'
       break
     }
     if (before.gameOver) {
@@ -398,7 +416,7 @@ const runPlay = async (browser: Browser, args: Args, outDir: string): Promise<vo
       break
     }
     const playerId = before.playerIds[activeIdx] ?? `p${activeIdx + 1}`
-    const prevUpdates = obs.updates()
+    const mark = obs.commandCount(page)
 
     let intentKind: string
     let domHint: string | null = null
@@ -421,23 +439,26 @@ const runPlay = async (browser: Browser, args: Args, outDir: string): Promise<vo
       }
     } else {
       intentKind = 'take-action'
-      await syncPage(page, Object.keys(before.occ).length)
-      domHint = args.moor
-        ? (await clickMoorSpecialAction(page)) ?? await clickFirstAvailableAction(page)
-        : await clickFirstAvailableAction(page)
+      if (!(await syncPage(page, before))) {
+        stopReason = `page-out-of-sync@p${activeIdx + 1}`
+        break
+      }
+      const offered = args.moor
+        ? [AVAILABLE_ACTION_SELECTOR, MOOR_IMMEDIATE_SELECTOR, MOOR_TERRAIN_SELECTOR].join(', ')
+        : AVAILABLE_ACTION_SELECTOR
+      if (await offersAction(page, offered)) {
+        domHint = args.moor
+          ? (await clickMoorSpecialAction(page)) ?? await clickFirstAvailableAction(page)
+          : await clickFirstAvailableAction(page)
+      }
       if (!domHint) {
-        noProgress++
-        if (noProgress >= 3) {
-          stopReason = `no-available-action@p${activeIdx + 1}`
-          break
-        }
-        await new Promise((r) => setTimeout(r, 500))
-        continue
+        stopReason = `no-available-action@p${activeIdx + 1}`
+        break
       }
     }
 
-    const progressed = await obs.waitForUpdate(prevUpdates)
-    const after = await waitStable(obs)
+    const progressed = await obs.answered(page, mark)
+    const after = await obs.synced().catch(() => null)
     step++
     const actionId =
       intentKind === 'take-action' && after ? findNewAction(before, after, playerId) ?? domHint : domHint
@@ -464,7 +485,6 @@ const runPlay = async (browser: Browser, args: Args, outDir: string): Promise<vo
   }
 
   const final = viewFromPayload(obs.latest())
-  obs.close()
   writeFileSync(join(outDir, 'trace.json'), JSON.stringify(trace, null, 2))
   writeFileSync(
     join(outDir, 'summary.json'),
@@ -481,12 +501,9 @@ const runObserve = async (args: Args, outDir: string): Promise<void> => {
   const browser = await chromium.launch()
   const obs = new PageObserver()
   const pages = await openPages(browser, args, obs)
-  await obs.waitForInitial()
-  await new Promise((r) => setTimeout(r, 1000))
-  const v = viewFromPayload(obs.latest())
-  console.log('[observe]', v ? JSON.stringify(brief(v)) : 'no payload')
-  if (v) writeFileSync(join(outDir, 'observe.json'), JSON.stringify(obs.latest(), null, 2))
-  obs.close()
+  const v = await obs.synced()
+  console.log('[observe]', JSON.stringify(brief(v)))
+  writeFileSync(join(outDir, 'observe.json'), JSON.stringify(obs.latest(), null, 2))
   for (const page of pages) await page.context().close()
   await browser.close()
 }
