@@ -26,10 +26,11 @@ type Scenario = {
 function outsideCheckout(directory: string): string {
   const checkout = fileURLToPath(new URL('../../../', import.meta.url))
   const roots = [checkout]
-  try {
-    const common = execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: checkout, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+  const sealedCandidate = !fs.existsSync(path.join(checkout, '.git'))
+  if (!sealedCandidate) {
+    const common = execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: checkout, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
     roots.push(path.dirname(path.resolve(checkout, common)))
-  } catch {}
+  }
   let ancestor = path.resolve(directory)
   const suffix: string[] = []
   while (!fs.existsSync(ancestor)) {

@@ -7,7 +7,6 @@ import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 
 import { A027_OvenSite } from '../../shared/cards/A/A027_OvenSite'
-import { minorImprovements } from '../../shared/cards/_lookup'
 import { meetsCardPrerequisites } from '../../shared/cards/helpers/prerequisites'
 import '../../shared/cards/A/A028_ForestSchool'
 import '../../shared/cards/A/A029_AleBenches'
@@ -17,10 +16,6 @@ import { assertRejectedUnchanged, assertUndoRestored, undoRuleSnapshot } from '.
 import * as audit06Improvements from './_helpers/audit/ae-negative-06-improvements'
 
 const CARD_ID = 'A027_OvenSite'
-
-if (!minorImprovements.some((c) => c.id === CARD_ID)) {
-  minorImprovements.push(A027_OvenSite)
-}
 
 describe('A027_OvenSite session', () => {
   const playA27 = (session: GameSession) => {

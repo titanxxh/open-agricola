@@ -198,13 +198,21 @@ describe('CWM014_CropRotator & CWM077_EdibleRoots session', () => {
       ]
     })
     for (const p of r7Session.state.players) markAllWorkersUsed(r7Session.state, p)
-    let r7Harvest = r7Session.performRoundEnd()
-    expect(sessionOptions(r7Harvest).some((o) => o.sourceCard === ROTATOR)).toBe(false)
-    const r7Roots = sessionOptions(r7Harvest).find((o) => o.sourceCard === ROOTS)
-    if (r7Roots) {
-      r7Harvest = r7Session.resolveChoice(0, r7Roots.value)
-    }
-    expect([7, 11]).toContain(r7Harvest.state.players[0]!.resources.food)
+    const r7Harvest = r7Session.performRoundEnd()
+    expect(r7Harvest.ok, r7Harvest.error).toBe(true)
+    expect(sessionOptions(r7Harvest)).toEqual([])
+    expect(r7Harvest.interaction.stateId).toBe('idle')
+    expect(r7Harvest.state).toMatchObject({ round: 8, roundPhase: 'work', completedFeedingPhases: 1 })
+    expect(r7Harvest.state.players[0]!.resources).toMatchObject({ food: 7, grain: 3, vegetable: 1 })
+    expect(r7Harvest.state.players[0]!.fields.map((field) => field.stacks)).toEqual([
+      [{ kind: 'grain', remaining: 2 }],
+      [{ kind: 'grain', remaining: 1 }],
+    ])
+    expect(
+      r7Harvest.state.events.filter(
+        (e) => e.type === 'resource.moved' && e.sourceCardId === ROOTS,
+      ).map((e) => e.type === 'resource.moved' ? e.resources : null),
+    ).toEqual([{ food: 1 }])
   })
 
   it('stays silent when no field is emptied or when the opposite seed is unavailable', () => {

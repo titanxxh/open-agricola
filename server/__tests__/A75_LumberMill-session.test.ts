@@ -1,6 +1,5 @@
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
-import { A075_LumberMill } from '../../shared/cards/A/A075_LumberMill'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { readCardResourceStats } from '../../shared/cards/helpers/card-state'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
@@ -26,8 +25,6 @@ const OCCUPATIONS = [
   'C109_SchnappsDistiller',
   'D116_TreeInspector',
 ]
-
-void A075_LumberMill
 
 describe('A075_LumberMill session', () => {
   const setup = (resources: Partial<Record<string, number>>) => {

@@ -3,6 +3,7 @@ import { type SessionResponse } from '../game/authoritative-session'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import { resolveTriggerIfPresent } from './_helpers/trigger-select'
+import { createWorkSession } from './_helpers/session-fixtures'
 
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
@@ -65,17 +66,20 @@ describe('C026_Flail session', () => {
 
   it('before-place-farmer on cultivation offers optional bake-bread', () => {
 
-    const session = new GameSession(42)
+    const session = createWorkSession({
+      configure: (state) => {
+        state.round = 14
+        state.players[0]!.minorPlayed.push(CARD_ID)
+      },
+    })
     const listener = findListener(session, 'C26-flail-before-place-farmer')!
+    expect(listener).toBeDefined()
     const state = session.getState().state
-    state.players = state.players.slice(0, 2)
-    state.round = 5
     const player = state.players[0]!
-    player.minorPlayed.push(CARD_ID)
-    session.loadState(state)
+    expect(session.getActionAvailability(0).cultivation).toBe(true)
 
     const space = state.actionSpaces.find((s) => s.id === 'cultivation')
-    if (!space) return
+    expect(space).toBeDefined()
     const result = session.withCtx(() => executeCardListener(listener, {
       state,
       player,
@@ -84,7 +88,9 @@ describe('C026_Flail session', () => {
       phase: 'before',
     } as unknown as CardListenerContext))
     expect(result).toBeDefined()
-    expect((result!.flow as Extract<ActionFlow, { type: 'leaf' }>).actionId).toBe('bake-bread')
+    const leaf = result!.flow as Extract<ActionFlow, { type: 'leaf' }>
+    expect(leaf).toMatchObject({ type: 'leaf', actionId: 'bake-bread', optional: true, sourceCard: CARD_ID })
+    session.dispose()
   })
 
   it('does not trigger on non-trigger spaces', () => {

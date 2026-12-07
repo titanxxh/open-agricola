@@ -4,6 +4,7 @@ import { resolveTriggerIfPresent } from './_helpers/trigger-select'
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { createWorkSession } from './_helpers/session-fixtures'
 
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { confirmPlayerSwitch } from './_helpers/pending-confirms'
@@ -12,76 +13,49 @@ import assert from 'node:assert/strict'
 import * as audit29Resources from './_helpers/audit/ae-negative-29-resources'
 
 describe('B143_ClayWarden session', () => {
-  const setup = (currentPlayerIndex = 0) => {
-    const session = new GameSession(42)
-    stabilizeRandomHands(session.state.players)
-    const state = session.getState().state
-    state.players = state.players.slice(0, 2)
-    state.currentPlayerIndex = currentPlayerIndex
-    state.round = 1
+  const setup = (currentPlayerIndex = 0) => createWorkSession({
+    options: { playerCount: 4 },
+    configure: (state) => {
+      state.currentPlayerIndex = currentPlayerIndex
+      state.players.forEach((player) => Object.assign(player.resources, { clay: 0, food: 2 }))
+      state.players[0]!.occupationPlayed.push('B143_ClayWarden')
+      state.actionSpaces.find((s) => s.id === 'hollow-4')!.resources.clay = 4
+    },
+  })
 
-    const owner = state.players[0]!
-    owner.occupationPlayed.push('B143_ClayWarden')
-    setWorkersAtHome(state, owner, 2)
-    owner.resources.clay = 0
-
-    const opponent = state.players[1]!
-    setWorkersAtHome(state, opponent, 2)
-    const hollow4 = state.actionSpaces.find((s) => s.id === 'hollow-4')
-    if (hollow4) {
-      hollow4.resources.clay = 4
-    }
-
-    session.loadState(state)
-    return session
-  }
-
-  it('owner gains 1 clay when opponent uses hollow-4', () => {
+  it('owner gains 1 clay and 1 food when an opponent uses hollow-4 in a 4-player game', () => {
     const session = setup(1)
-    const s = session.getState().state
-    const hollow4 = s.actionSpaces.find((sp) => sp.id === 'hollow-4')
-    if (!hollow4) {
-      return
-    }
-
-    const clayBefore = s.players[0]!.resources.clay
+    expect(session.state.actionSpaces.some((space) => space.id === 'hollow')).toBe(false)
 
     let resp = session.takeAction(1, 'hollow-4')
-    expect(resp.ok).toBe(true)
-
+    expect(resp.ok, resp.error).toBe(true)
     while (resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'confirm-player-switch') {
       resp = confirmPlayerSwitch(session)
     }
 
-    const after = session.getState().state
-    expect(after.players[0]!.resources.clay).toBe(clayBefore + 1)
+    expect(resp.state.players[0]!.resources).toMatchObject({ clay: 1, food: 3 })
+    expect(resp.state.players[1]!.resources).toMatchObject({ clay: 4, food: 2 })
+    session.dispose()
   })
 
   it('does not trigger when owner uses hollow-4', () => {
     const session = setup(0)
-    const s = session.getState().state
-    const hollow4 = s.actionSpaces.find((sp) => sp.id === 'hollow-4')
-    if (!hollow4) return
-
-    const clayBefore = s.players[0]!.resources.clay
-    const accumulatedClay = hollow4.resources.clay
 
     const resp = session.takeAction(0, 'hollow-4')
-    expect(resp.ok).toBe(true)
+    expect(resp.ok, resp.error).toBe(true)
 
-    const after = session.getState().state
-    expect(after.players[0]!.resources.clay).toBe(clayBefore + accumulatedClay)
+    expect(resp.state.players[0]!.resources).toMatchObject({ clay: 4, food: 2 })
+    session.dispose()
   })
 
   it('does not trigger on non-hollow spaces', () => {
     const session = setup(1)
-    const clayBefore = session.getState().state.players[0]!.resources.clay
 
     const resp = session.takeAction(1, 'day-laborer')
-    expect(resp.ok).toBe(true)
+    expect(resp.ok, resp.error).toBe(true)
 
-    const after = session.getState().state
-    expect(after.players[0]!.resources.clay).toBe(clayBefore)
+    expect(resp.state.players[0]!.resources).toMatchObject({ clay: 0, food: 2 })
+    session.dispose()
   })
 
   it('owner gains 2 clay when opponent uses 3P hollow space', () => {
