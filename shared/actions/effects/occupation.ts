@@ -152,12 +152,12 @@ const commitOccupationPlay = (
   state: GameState,
   player: PlayerState,
   occupationId: string,
-  sourceCard?: string,
-  actionContext?: Record<string, unknown>,
-  emitPrivateEvent?: (event: ReturnType<typeof cardEffectHandChangedEvent>) => void,
-  eventSink?: EventSink,
-  reportProtectedObservation?: (observation: ProtectedObservation) => void,
-  payment?: CardPayment,
+  sourceCard: string | undefined,
+  actionContext: Record<string, unknown> | undefined,
+  emitPrivateEvent: ((event: ReturnType<typeof cardEffectHandChangedEvent>) => void) | undefined,
+  eventSink: EventSink | undefined,
+  reportProtectedObservation: ((observation: ProtectedObservation) => void) | undefined,
+  payment: CardPayment,
 ): Extract<ActionExecutionResult, { type: 'ok' }> => {
   const wasInHand = player.occupationHand.includes(occupationId)
   if (wasInHand) {

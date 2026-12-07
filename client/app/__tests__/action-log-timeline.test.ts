@@ -33,6 +33,7 @@ const paidEvent = (id: string, seq: number): GameEvent => ({
   type: 'resource.paid',
   resources: { wood: 1 },
   paymentFor: 'minor-improvement',
+  paymentId: 'pay-1',
 })
 
 const playedEvent = (id: string, seq: number): GameEvent => ({
@@ -46,6 +47,7 @@ const playedEvent = (id: string, seq: number): GameEvent => ({
   type: 'card.played',
   cardId: 'A001_TestMinor',
   cardType: 'minor',
+  payment: { resources: { wood: 1 }, paymentId: 'pay-1' },
 })
 
 const cardStateChangedEvent = (id: string, seq: number): GameEvent => ({
@@ -718,8 +720,7 @@ describe('buildActionLogTimelineRows', () => {
         },
       },
     })
-    if (!playedRow || playedRow.kind !== 'event') throw new Error('missing replay row')
-    expect(playedRow.logEntry?.params?.costResources).toEqual({})
+    expect(rows.find((row) => row.key === 'event:1:0:evt-pay:1')?.logEntry?.key).toBe('log.actionDetail')
   })
 
   it('marks canceled event rows as replayable strikethrough rows', () => {

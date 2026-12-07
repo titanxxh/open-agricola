@@ -394,7 +394,7 @@ describe('event mapping policy', () => {
 
   it('keeps replay helper aligned with metadata-only policy entries', () => {
     const replayable = { ...base, type: 'resource.moved', resources: { wood: 1 }, from: { kind: 'supply' }, to: { kind: 'player', playerId: 'p1' }, reason: 'gain' } satisfies GameEvent
-    const metadataOnly = { ...base, type: 'card.stateChanged', cardId: 'B021_HayloftBarn', key: 'food', value: 3, targetPlayerId: 'p1' } satisfies GameEvent
+    const metadataOnly = { ...base, type: 'card.stateChanged', cardId: 'B021_HayloftBarn', key: 'food', targetPlayerId: 'p1' } satisfies GameEvent
 
     expect(publicEventMappingPolicy[replayable.type].replay).toBe('replayable')
     expect(isPublicEventReplayable(replayable)).toBe(true)

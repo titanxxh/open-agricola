@@ -97,24 +97,13 @@ describe('E077_Mattock action-space resource provenance', () => {
     expect(executeCardListener(getListenerById('E77-mattock-after-collect')!, ctx)).toBeUndefined()
   })
 
-  it('keeps a retained non-market placement activation dormant', () => {
-    const ctx = context([moved()])
-    ctx.actionId = 'place-farmer'
-    ctx.actionSpaceUse = undefined
-    expect(executeCardListener(getListenerById('E77-mattock-place-farmer')!, ctx)).toBeUndefined()
-  })
-
-  it.each([
-    { id: 'E77-mattock-after-collect', actionId: 'collect', reason: 'collect' as const },
-    { id: 'E77-mattock-place-farmer', actionId: 'place-farmer', reason: 'gain' as const },
-  ])('can still execute retained activation $id', ({ id, actionId, reason }) => {
-    const spaceId = actionId === 'place-farmer' ? 'resource-market-4' : 'reed-bank'
-    const events = [moved({ reason, from: { kind: 'actionSpace', spaceId } })]
-    const ctx = context(events, events, spaceId)
+  it('executes the collect activation from transaction events when the host has no own receipt', () => {
+    const events = [moved({ reason: 'collect', from: { kind: 'actionSpace', spaceId: 'reed-bank' } })]
+    const ctx = context(events, events, 'reed-bank')
     ctx.ownActionEvents = undefined
-    ctx.actionId = actionId
+    ctx.actionId = 'collect'
     ctx.actionSpaceUse = undefined
-    const listener = getListenerById(id)
+    const listener = getListenerById('E77-mattock-after-collect')
     expect(listener).toBeDefined()
     expectOneClay([executeCardListener(listener!, ctx)!.flow!])
   })

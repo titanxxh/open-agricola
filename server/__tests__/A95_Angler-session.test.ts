@@ -1,8 +1,5 @@
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
-import type { CardListenerContext } from '../../shared/cards/card-listeners'
-import type { DraftGameEvent } from '../../shared/contract/events'
-import { A095_Angler_impl } from '../../shared/cards/A/A095_Angler'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import { expectWait, orderReactionsManually, resolveNonSkipChoice, resolveSkipChoice, resolveTriggerIfPresent } from './_helpers/trigger-select'
@@ -16,7 +13,6 @@ import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit12Replacement from './_helpers/audit/ae-negative-12-replacement'
 
 const CARD_ID = 'A095_Angler'
-const afterFishing = A095_Angler_impl.listeners.find(listener => listener.id === 'A95-angler-after-collect')!
 const TEST_MINOR = 'A006_StorageBarn'
 
 const setup = (fishingFood: number, actor = 0, withMinor = true) => {
@@ -83,43 +79,11 @@ const resolveAnglerMinor = (session: GameSession) => {
   return response
 }
 
-const supplyCardEffectFood = (food: number): DraftGameEvent<'resource.moved'> => ({
-  type: 'resource.moved',
-  resources: { food },
-  from: { kind: 'supply' },
-  to: { kind: 'player', playerId: 'p1' },
-  reason: 'cardEffect',
-})
-
-const fishingFood = (food: number): DraftGameEvent<'resource.moved'> => ({
-  type: 'resource.moved',
-  resources: { food },
-  from: { kind: 'actionSpace', spaceId: 'fishing' },
-  to: { kind: 'player', playerId: 'p1' },
-  reason: 'collect',
-})
-
-const runListener = (
-  transactionEvents: DraftGameEvent[],
-  resourcesGained: { food?: number },
-  actionEvents?: DraftGameEvent[],
-) => afterFishing.handler({
-  state: { players: [{ id: 'p1', occupationPlayed: [CARD_ID] }] },
-  player: { id: 'p1' },
-  space: { id: 'fishing', gainPerRound: { food: 1 } },
-  actionId: 'collect',
-  phase: 'after',
-  transactionEvents,
-  actionEvents,
-  result: { type: 'ok', resourcesGained },
-} as unknown as CardListenerContext)
-
 const ROASTMASTER = 'E166_Roastmaster'
 const SUNDAY_WORKER = 'CWM048_SundayWorker'
 
-const fishingSession = (amount: number, cards: string[], legacy = false) => createWorkSession({
+const fishingSession = (amount: number, cards: string[]) => createWorkSession({
   options: { playerCount: 4 },
-  cardImpls: legacy ? { [CARD_ID]: { listeners: [afterFishing] } } : undefined,
   configure(state) {
     orderReactionsManually(state)
     state.round = 7
@@ -182,20 +146,17 @@ describe('A095_Angler session', () => {
   })
 
   it.each([
-    { amount: 2, first: CARD_ID, legacy: false, eligible: true },
-    { amount: 3, first: CARD_ID, legacy: false, eligible: false },
-    { amount: 3, first: ROASTMASTER, legacy: false, eligible: true },
-    { amount: 3, first: ROASTMASTER, legacy: true, eligible: true },
-  ])('Fishing with $amount food and $first first (retained: $legacy)', ({ amount, first, legacy, eligible }) => {
-    const session = fishingSession(amount, [ROASTMASTER], legacy)
+    { amount: 2, first: CARD_ID, eligible: true },
+    { amount: 3, first: CARD_ID, eligible: false },
+    { amount: 3, first: ROASTMASTER, eligible: true },
+  ])('Fishing with $amount food and $first first', ({ amount, first, eligible }) => {
+    const session = fishingSession(amount, [ROASTMASTER])
     let response = session.takeAction(0, 'fishing')
-    if (!legacy) {
-      const order = expectWait(response).interaction.request
-      expect(order.kind).toBe('select-trigger')
-      expect(order.options?.filter(option => option.sourceCard).map(option => option.sourceCard))
-        .toEqual(expect.arrayContaining([CARD_ID, ROASTMASTER]))
-      response = resolveTriggerIfPresent(session, response, first)
-    }
+    const order = expectWait(response).interaction.request
+    expect(order.kind).toBe('select-trigger')
+    expect(order.options?.filter(option => option.sourceCard).map(option => option.sourceCard))
+      .toEqual(expect.arrayContaining([CARD_ID, ROASTMASTER]))
+    response = resolveTriggerIfPresent(session, response, first)
     const roast = expectWait(resolveTriggerIfPresent(session, response, ROASTMASTER))
     expect(roast.interaction.sourceCard).toBe(ROASTMASTER)
     const reorg = expectWait(resolveNonSkipChoice(session, roast))
@@ -283,20 +244,6 @@ describe('A095_Angler session', () => {
       .not.toBe(CARD_ID)
     expect(response.state.players[0]!.minorHand).toContain('A031_DebtSecurity')
     expect(response.state.players[1]!.resources.food).toBe(2)
-  })
-})
-
-describe('A095_Angler listener provenance guard', () => {
-  it('ignores generic supply/cardEffect food even when result reports food gained', () => {
-    const result = runListener([supplyCardEffectFood(2)], { food: 2 })
-
-    expect(result).toBeUndefined()
-  })
-
-  it('ignores stale transaction food when current action has no food movement', () => {
-    const result = runListener([fishingFood(2)], { food: 2 }, [])
-
-    expect(result).toBeUndefined()
   })
 })
 

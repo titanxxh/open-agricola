@@ -66,7 +66,7 @@ const eventKeysByType: Record<string, readonly string[]> = {
   'startPlayer.changed': ['playerId'],
   'card.played': ['cardId', 'cardType', 'payment'],
   'card.triggered': ['cardId', 'triggerActionId', 'optional', 'accepted', 'replacement'],
-  'card.stateChanged': ['cardId', 'key', 'value', 'targetPlayerId'],
+  'card.stateChanged': ['cardId', 'key', 'targetPlayerId'],
   'card.infoboxChanged': ['cardId', 'text', 'targetPlayerId'],
   'card.stackChanged': ['cardId', 'targetPlayerId', 'resources', 'delta', 'reason'],
   'card.resourcePairsStored': ['cardId', 'targetPlayerId', 'pairs'],
@@ -323,22 +323,6 @@ const assertPaymentSources = (value: unknown): void => {
     assertResourceLocation(record.from, `paymentSources[${index}].from`)
     assertPaymentResourceMap(record.resources, `paymentSources[${index}].resources`)
   })
-}
-
-const assertPublicCardStateValue = (value: unknown, path: string): void => {
-  if (value === null) return
-  if (typeof value === 'string' || typeof value === 'boolean') return
-  if (typeof value === 'number') {
-    if (!Number.isFinite(value)) {
-      throw new Error(`GameEvent ${path} must be a public scalar or array`)
-    }
-    return
-  }
-  if (Array.isArray(value)) {
-    value.forEach((entry, index) => assertPublicCardStateValue(entry, `${path}[${index}]`))
-    return
-  }
-  throw new Error(`GameEvent ${path} must be a public scalar or array`)
 }
 
 const assertFutureMeepleSourceSummary = (value: unknown): void => {
@@ -677,7 +661,7 @@ const assertKnownEventDetails = (type: string, event: Record<string, unknown>): 
     case 'card.played':
       assertStringField(event.cardId, 'cardId')
       assertStringField(event.cardType, 'cardType')
-      if (event.payment !== undefined) {
+      {
         const payment = assertRecord(event.payment, 'payment')
         assertOnlyKeys(payment, ['resources', 'paymentId', 'bonusSources', 'returnedCardId', 'seasonalAdjustments'], 'payment')
         assertPaymentResourceMap(payment.resources, 'payment.resources')
@@ -695,7 +679,6 @@ const assertKnownEventDetails = (type: string, event: Record<string, unknown>): 
       assertStringField(event.cardId, 'cardId')
       assertStringField(event.key, 'key')
       assertStringField(event.targetPlayerId, 'targetPlayerId')
-      if (event.value !== undefined) assertPublicCardStateValue(event.value, 'card.stateChanged.value')
       return
     case 'card.infoboxChanged':
       assertStringField(event.cardId, 'cardId')

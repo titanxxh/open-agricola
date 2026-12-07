@@ -150,7 +150,7 @@ describe('viewer archive projection', () => {
     const hidden: GameEvent = {
       schemaVersion: 1, id: 'hidden-card', seq: 10, round: base.round, phase: base.roundPhase,
       type: 'card.stateChanged', visibility: 'public', targetPlayerId: owner.id,
-      cardId: 'D036_BreedRegistry', key: 'stored', value: 1,
+      cardId: 'D036_BreedRegistry', key: 'stored',
     }
     const visible: GameEvent = { ...event, seq: 11 }
     const packet: PublicEventArchiveCommittedPacket = {
@@ -175,10 +175,7 @@ describe('viewer archive projection', () => {
     owner.minorHand = ['__test_placeholder__']
     owner.minorPlayed = ['D036_BreedRegistry']
     const publicView = filterSerializedStateForPlayer(base, ['p1'])
-    const metadata = { ...hidden }
-    delete metadata.value
-    expect(publicView.events).toEqual([metadata, visible])
-    expect(publicView.events[0]).not.toHaveProperty('value')
+    expect(publicView.events).toEqual([hidden, visible])
     expect(publicView.publicEventArchive).toEqual([packet])
     expect(publicView.nextEventSeq).toBe(12)
     expect(publicView.nextPublicEventArchivePacketSeq).toBe(28)

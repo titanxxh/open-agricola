@@ -9,7 +9,6 @@ import {
   hasActionSpace,
   isSpaceOccupied,
   isSyntheticLinkedOccupancy,
-  removeSyntheticLinkedOccupancyRefs,
   removeWorkerRef,
   spaceHasPlayer,
   spaceOccupantCount,
@@ -166,36 +165,5 @@ describe('space helpers', () => {
       sourceCard: 'C023_JobContract',
       linkedWorkerId: '1',
     })).toBe(true)
-  })
-
-  it('removes only matching synthetic linked occupancy refs', () => {
-    const s = mkSpace([{ playerId: 'p1', workerId: '4' }])
-    addSyntheticLinkedOccupancyRef(s, 'p1', '1', 'C023_JobContract')
-    addSyntheticLinkedOccupancyRef(s, 'p1', '2', 'C023_JobContract')
-    addSyntheticLinkedOccupancyRef(s, 'p2', '1', 'C023_JobContract')
-
-    removeSyntheticLinkedOccupancyRefs(s, 'p1', '1')
-
-    expect(s.takenBy).toEqual([
-      { playerId: 'p1', workerId: '4' },
-      {
-        playerId: 'p1',
-        workerId: '2',
-        synthetic: {
-          kind: 'linked-occupancy',
-          sourceCard: 'C023_JobContract',
-          linkedWorkerId: '2',
-        },
-      },
-      {
-        playerId: 'p2',
-        workerId: '1',
-        synthetic: {
-          kind: 'linked-occupancy',
-          sourceCard: 'C023_JobContract',
-          linkedWorkerId: '1',
-        },
-      },
-    ])
   })
 })

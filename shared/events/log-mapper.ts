@@ -695,22 +695,10 @@ const cardPaymentFor = (
   const purposes = played.cardType === 'occupation'
     ? new Set(['occupation'])
     : new Set(['major-improvement', 'minor-improvement'])
-  if (played.payment) {
-    return events.find((event): event is ResourcePaidEvent => event.type === 'resource.paid' &&
-      !!played.payment?.paymentId && event.paymentId === played.payment.paymentId &&
-      event.actorPlayerId === played.actorPlayerId && purposes.has(event.paymentFor))
-  }
-  const previousPlay = events.reduce((seq, event) => event.type === 'card.played' &&
-    event.actorPlayerId === played.actorPlayerId && event.seq < played.seq ? Math.max(seq, event.seq) : seq, 0)
-  return [...events]
-    .filter((event): event is ResourcePaidEvent =>
-      event.type === 'resource.paid' &&
-      event.seq > previousPlay && event.seq < played.seq &&
-      (!event.sourceCardId || event.sourceCardId === played.cardId) &&
-      event.actorPlayerId === played.actorPlayerId &&
-      purposes.has(event.paymentFor),
-    )
-    .sort((left, right) => right.seq - left.seq)[0]
+  const paymentId = played.payment.paymentId
+  if (!paymentId) return undefined
+  return events.find((event): event is ResourcePaidEvent => event.type === 'resource.paid' &&
+    event.paymentId === paymentId && event.actorPlayerId === played.actorPlayerId && purposes.has(event.paymentFor))
 }
 
 const paymentForEvent = (
@@ -777,9 +765,9 @@ const isOwnedFencePayment = (events: readonly GameEvent[], payment: ResourcePaid
 
 const mapCardPlayed = (
   event: CardPlayedEvent,
-  payment: CardPlayedEvent['payment'],
   ctx: EventLogMapperContext,
 ): LogEntry => {
+  const { payment } = event
   if (event.cardType === 'occupation') {
     return {
       key: 'log.playOccupation',
@@ -787,8 +775,8 @@ const mapCardPlayed = (
       params: {
         player: playerName(ctx, event.actorPlayerId),
         occupations: event.cardId,
-        costResources: positiveResources(payment?.resources ?? {}),
-        ...(payment?.bonusSources?.length ? { bonusSources: payment.bonusSources } : {}),
+        costResources: positiveResources(payment.resources ?? {}),
+        ...(payment.bonusSources?.length ? { bonusSources: payment.bonusSources } : {}),
       },
     }
   }
@@ -798,10 +786,10 @@ const mapCardPlayed = (
     params: {
       player: playerName(ctx, event.actorPlayerId),
       improvements: event.cardId,
-      costResources: positiveResources(payment?.resources ?? {}),
-      ...(payment?.returnedCardId ? { returnedCards: [payment.returnedCardId] } : {}),
-      ...(payment?.bonusSources?.length ? { bonusSources: payment.bonusSources } : {}),
-      ...(payment?.seasonalAdjustments?.length ? { seasonalAdjustments: payment.seasonalAdjustments } : {}),
+      costResources: positiveResources(payment.resources ?? {}),
+      ...(payment.returnedCardId ? { returnedCards: [payment.returnedCardId] } : {}),
+      ...(payment.bonusSources?.length ? { bonusSources: payment.bonusSources } : {}),
+      ...(payment.seasonalAdjustments?.length ? { seasonalAdjustments: payment.seasonalAdjustments } : {}),
     },
   }
 }
@@ -906,7 +894,7 @@ export const buildLogPresentationPlan = (
         const payment = cardPaymentFor(events, event)
         return presentationRows(
           event,
-          [mapCardPlayed(event, event.payment ?? payment, ctx)],
+          [mapCardPlayed(event, ctx)],
           payment ? consumeEvent(event, payment, 'cardPayment') : [],
         )
       }

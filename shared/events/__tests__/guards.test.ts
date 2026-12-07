@@ -81,7 +81,6 @@ describe('event guards', () => {
       cardId: 'B021_HayloftBarn',
       key: 'foodCount',
       type: 'card.stateChanged',
-      value: 3,
       targetPlayerId: 'p1',
     }
     expect(() => assertGameEventEnvelope(event)).not.toThrow()
@@ -579,7 +578,7 @@ describe('event guards', () => {
     })).toThrow(/private payload/)
   })
 
-  it('only allows public scalar and array card state values', () => {
+  it('rejects a value on card state change events', () => {
     const base = {
       schemaVersion: 1,
       id: '1',
@@ -593,9 +592,8 @@ describe('event guards', () => {
       targetPlayerId: 'p1',
     }
 
-    expect(() => assertKnownGameEventShape({ ...base, value: [null, 'x', 1, true, [2]] })).not.toThrow()
-    expect(() => assertKnownGameEventShape({ ...base, value: { public: true } })).toThrow(/value/)
-    expect(() => assertKnownGameEventShape({ ...base, value: [{ minorHand: ['E001_PrivateCard'] }] })).toThrow(/value/)
+    expect(() => assertKnownGameEventShape(base)).not.toThrow()
+    expect(() => assertKnownGameEventShape({ ...base, value: 3 })).toThrow(/value/)
   })
 
   it('rejects events over the size limit', () => {

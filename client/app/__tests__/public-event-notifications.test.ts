@@ -239,7 +239,7 @@ describe('public event notifications', () => {
 
   it('keeps noisy lifecycle and low-level card state events notification-silent', () => {
     const events: GameEvent[] = [
-      { ...base, type: 'card.stateChanged', cardId: 'A001_Test', key: 'used', value: true, targetPlayerId: 'p1' },
+      { ...base, type: 'card.stateChanged', cardId: 'A001_Test', key: 'used', targetPlayerId: 'p1' },
       { ...base, id: 'evt-2', seq: 2, type: 'work.started' },
       { ...base, id: 'evt-3', seq: 3, type: 'returnHome.started' },
       { ...base, id: 'evt-4', seq: 4, type: 'worker.returned', workers: [{ playerId: 'p1', workerId: 'w1' }], to: 'home' },

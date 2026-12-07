@@ -136,22 +136,6 @@ export const isSyntheticLinkedOccupancy = (
   return true
 }
 
-export const removeSyntheticLinkedOccupancyRefs = (
-  s: ActionSpace,
-  playerId: string,
-  linkedWorkerId: string,
-): WorkerRef[] => {
-  const removed: WorkerRef[] = []
-  s.takenBy = s.takenBy.filter((ref) => {
-    const match =
-      ref.playerId === playerId &&
-      isSyntheticLinkedOccupancy(ref, { linkedWorkerId })
-    if (match) removed.push(ref)
-    return !match
-  })
-  return removed
-}
-
 export const releaseWorkerFromBoard = (state: ActionSpaceQueryState, playerId: string, workerId: string): void => {
   for (const space of state.actionSpaces) {
     space.takenBy = space.takenBy.filter(ref => ref.playerId !== playerId || (

@@ -4,8 +4,6 @@ import { getActiveCardRegistry } from '../../shared/cards/active-registry'
 import { rehydrateState, serializeSessionSnapshot, serializeState } from '../../shared/session/serialization'
 import { frameForPerspective } from '../../replay-viewer/src/model'
 import { buildRoomHistoryPage } from '../../shared/session/history-window'
-import { filterSerializedStateForPlayer } from '../../shared/projections/serialized-state'
-import type { GameEvent } from '../../shared/contract/events'
 
 import { CARD_ID, visibilitySource, createVisibilitySession } from './_helpers/card-visibility'
 const INTERNAL = 'INTERNAL_CARD_SENTINEL'
@@ -47,26 +45,6 @@ describe('explicit Card State visibility', () => {
       checkVisible(session.buildSyncPayload(undone, viewer === null ? [] : [viewer]), viewer === 'p1')
       expect(JSON.stringify(buildRoomHistoryPage(session.withCtx(() => serializeState(undone.state, {})), viewer === null ? [] : [viewer])).includes(INTERNAL)).toBe(false)
     }
-  })
-  it('redacts internal values in recorded events, cancellation archives and history pages without changing the full Frame', () => {
-    const session = createVisibilitySession()
-    const frame = session.withCtx(() => serializeState(session.state, {}))
-    const event: GameEvent = { schemaVersion: 1, id: 'internal-write', seq: 2, round: 1, phase: 'work',
-      type: 'card.stateChanged', visibility: 'public', cardId: CARD_ID, targetPlayerId: 'p1', key: 'internal', value: INTERNAL }
-    frame.events.push(event)
-    frame.nextEventSeq = 3
-    frame.publicEventArchive.push({ schemaVersion: 1, id: '2', packetSeq: 2, type: 'publicEvents.canceled',
-      reason: 'undoAction', previousMaxSeq: 2, nextMaxSeq: 1, canceledEvents: [event], canceledEventIds: [event.id], canceledSeqs: [event.seq] })
-    frame.nextPublicEventArchivePacketSeq = 3
-    const before = JSON.stringify(frame)
-    for (const viewer of ['p1', 'p2', null]) {
-      checkVisible(filterSerializedStateForPlayer(frame, viewer === null ? [] : [viewer]), viewer === 'p1')
-      expect(JSON.stringify(buildRoomHistoryPage(frame, viewer === null ? [] : [viewer])).includes(INTERNAL)).toBe(false)
-    }
-    const projected = filterSerializedStateForPlayer(frame, ['p1'])
-    expect(projected.events.find((item) => item.id === event.id)).toMatchObject({ type: 'card.stateChanged', key: 'internal' })
-    expect(projected.events.find((item) => item.id === event.id)).not.toHaveProperty('value')
-    expect(JSON.stringify(frame)).toBe(before)
   })
   it('sends only declared public facts and owner-private values in normal, dev and Replay seat views', () => {
     const session = createVisibilitySession()
