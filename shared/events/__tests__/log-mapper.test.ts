@@ -194,6 +194,7 @@ describe('eventsToLogEntries', () => {
         sourceActionId: 'improvement',
         resources: { food: 1 },
         paymentFor: 'minor-improvement',
+        paymentId: 'pay-1',
       },
       {
         schemaVersion: 1,
@@ -208,6 +209,7 @@ describe('eventsToLogEntries', () => {
         sourceCardId: 'D020_TurnwrestPlow',
         cardId: 'D020_TurnwrestPlow',
         cardType: 'minor',
+        payment: { resources: { food: 1 }, paymentId: 'pay-1' },
       },
     ] satisfies GameEvent[]
 
@@ -377,6 +379,7 @@ describe('eventsToLogEntries', () => {
         sourceCardId: 'A001_TestMinor',
         cardId: 'A001_TestMinor',
         cardType: 'minor',
+        payment: { resources: {} },
       },
     ] satisfies GameEvent[]
 
@@ -390,82 +393,6 @@ describe('eventsToLogEntries', () => {
       },
     })
     expect(row?.logEntry.params?.player).toBe('Alice')
-  })
-
-  it('does not reuse a paid card payment for a subsequent free card', () => {
-    const events = [
-      {
-        schemaVersion: 1,
-        id: 'pay',
-        seq: 1,
-        round: 1,
-        phase: 'work',
-        type: 'resource.paid',
-        visibility: 'public',
-        actorPlayerId: 'p1',
-        sourceActionId: 'improvement',
-        resources: { food: 1 },
-        paymentFor: 'minor-improvement',
-      },
-      {
-        schemaVersion: 1,
-        id: 'play-a',
-        seq: 2,
-        round: 1,
-        phase: 'work',
-        type: 'card.played',
-        visibility: 'public',
-        actorPlayerId: 'p1',
-        sourceActionId: 'improvement',
-        sourceCardId: 'A001_First',
-        cardId: 'A001_First',
-        cardType: 'minor',
-      },
-      {
-        schemaVersion: 1,
-        id: 'play-b',
-        seq: 3,
-        round: 1,
-        phase: 'work',
-        type: 'card.played',
-        visibility: 'public',
-        actorPlayerId: 'p1',
-        sourceActionId: 'improvement',
-        sourceCardId: 'A002_Second',
-        cardId: 'A002_Second',
-        cardType: 'minor',
-      },
-    ] satisfies GameEvent[]
-
-    const plan = buildLogPresentationPlan(events, { playerNames: { p1: 'Alice' } })
-
-    expect(plan.rows.flatMap((row) => row.consumedEventRefs)).toEqual([
-      { id: 'pay', seq: 1, type: 'resource.paid' },
-    ])
-    expect(plan.consumedEvents).toHaveLength(1)
-    expect(plan.consumedEvents[0]).toEqual({
-      consumedEventRef: { id: 'pay', seq: 1, type: 'resource.paid' },
-      consumerEventRef: { id: 'play-a', seq: 2, type: 'card.played' },
-      reason: 'cardPayment',
-    })
-    expect(eventsToLogEntries(events, { playerNames: { p1: 'Alice' } })).toEqual([
-      {
-        key: 'log.playMinorImprovement', playerId: 'p1',
-        params: {
-          player: 'Alice',
-          improvements: 'A002_Second',
-          costResources: {},
-        },
-      },
-      {
-        key: 'log.playMinorImprovement', playerId: 'p1',
-        params: {
-          player: 'Alice',
-          improvements: 'A001_First',
-          costResources: { food: 1 },
-        },
-      },
-    ])
   })
 
   it('records renovation payment metadata on the renovation row', () => {
@@ -727,6 +654,7 @@ describe('eventsToLogEntries', () => {
         sourceActionId: 'improvement',
         resources: { food: 1 },
         paymentFor: 'minor-improvement',
+        paymentId: 'pay-1',
       },
       {
         schemaVersion: 1,
@@ -741,6 +669,7 @@ describe('eventsToLogEntries', () => {
         sourceCardId: 'D020_TurnwrestPlow',
         cardId: 'D020_TurnwrestPlow',
         cardType: 'minor',
+        payment: { resources: { food: 1 }, paymentId: 'pay-1' },
       },
     ] satisfies GameEvent[]
 

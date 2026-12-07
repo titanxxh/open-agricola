@@ -325,10 +325,6 @@ const filterParentSelectionForPlayer = (
 
 const remapEventSeq = (event: GameEvent, seqView: VisibleEventSeqView | null): GameEvent => {
   const seq = seqView?.eventSeqByKey.get(gameEventRefKey(event)) ?? event.seq
-  if (event.type === 'card.stateChanged' && Object.hasOwn(event, 'value')) {
-    const { value: _internalValue, ...metadata } = event
-    return inheritHistoryRecordIdentity(event, { ...metadata, seq }) as GameEvent
-  }
   return seq === event.seq ? event : inheritHistoryRecordIdentity(event, { ...event, seq }) as GameEvent
 }
 
@@ -351,7 +347,6 @@ const hasUnchangedArchiveFields = (packet: PublicEventArchivePacket): boolean =>
     }
     return true
   }
-  if (packet.canceledEvents.some((event) => event.type === 'card.stateChanged' && Object.hasOwn(event, 'value'))) return false
   const length = packet.canceledEvents.length
   if (length === 0 || packet.canceledEventIds.length !== length || packet.canceledSeqs.length !== length) return false
   for (let index = 0; index < length; index += 1) {

@@ -1,32 +1,8 @@
 import { defineMinorCard } from '../card-source'
 import { getRoundPlacementDetails } from '../helpers/round-placement'
-import { removeSyntheticLinkedOccupancyRefs } from '../../domain/space'
-import { registerAdHocAction } from '../../actions/helpers/ad-hoc-action-registry'
-import type { ActionDefinition } from '../../contract/types'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C022_BasketChair'
-const CLEANUP_JOB_CONTRACT_FAKE_ACTION_ID = 'card_C022_BasketChair_cleanupJobContractFake'
-
-const cleanupJobContractFakeAction: ActionDefinition = {
-  id: CLEANUP_JOB_CONTRACT_FAKE_ACTION_ID,
-  nameKey: 'actions.special-effect.name',
-  descriptionKey: 'actions.special-effect.description',
-  roundAvailable: 1,
-  gainPerRound: {},
-  canBeExecutedByPlayer: () => true,
-  execute: ({ state, player, params }) => {
-    const linkedWorkerId = (params as { linkedWorkerId?: string } | undefined)?.linkedWorkerId
-    if (!linkedWorkerId) return { type: 'ok' }
-    for (const space of state.actionSpaces) {
-      removeSyntheticLinkedOccupancyRefs(space, player.id, linkedWorkerId)
-    }
-    return { type: 'ok' }
-  },
-}
-
-registerAdHocAction(cleanupJobContractFakeAction)
-
 const cardImpl = {
   effect: {
   id: CARD_ID,

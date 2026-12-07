@@ -8,12 +8,10 @@ import type { CardImpl } from '../registry'
 const CARD_ID = 'E077_Mattock'
 const listener: CardListenerRegistration = {
   id: 'E77-mattock-after-collect',
-  previousIds: ['E77-mattock-place-farmer'],
   cardIds: [CARD_ID],
   phases: ['after'],
   actions: ['collect', 'gain'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (context.actionId === 'place-farmer' && context.space.id !== 'resource-market-4') return
     if (!hasActionSpaceAcquisition(context, ['reed', 'stone'])) return
     return { flow: gainLeaf(CARD_ID, { clay: 1 }), sourceCard: CARD_ID }
   },

@@ -17,12 +17,6 @@ import {
 } from '../serialization'
 import { EngineStack } from '../../engine'
 
-const withoutInternalValue = (event: GameEvent): GameEvent => {
-  const copy = { ...event }
-  if (copy.type === 'card.stateChanged') delete copy.value
-  return copy
-}
-
 const emptyCtx = () => ({ engineStack: new EngineStack() })
 
 function makePlayingState(): GameState {
@@ -354,7 +348,6 @@ describe('serializeStateForPlayer', () => {
       cardId: 'D036_BreedRegistry',
       targetPlayerId: p2.id,
       key: 'boardSheep',
-      value: 1,
     }
     const visibleEvent: GameEvent = {
       schemaVersion: 1,
@@ -367,7 +360,6 @@ describe('serializeStateForPlayer', () => {
       cardId: 'B021_HayloftBarn',
       targetPlayerId: p2.id,
       key: 'foodCount',
-      value: 2,
     }
     state.events = [hiddenTriggerEvent, visibleEvent]
     state.nextEventSeq = 103
@@ -445,7 +437,7 @@ describe('serializeStateForPlayer', () => {
         nextMaxSeq: 0,
         canceledEventIds: ['102'],
         canceledSeqs: [1],
-        canceledEvents: [{ ...withoutInternalValue(visibleEvent), seq: 1 }],
+        canceledEvents: [{ ...visibleEvent, seq: 1 }],
       },
     ])
     expect(ownerP2.cardStates.D036_BreedRegistry).toBeUndefined()
@@ -478,7 +470,6 @@ describe('serializeStateForPlayer', () => {
       cardId: 'D036_BreedRegistry',
       targetPlayerId: p2.id,
       key: 'boardSheep',
-      value: 1,
     }
     const visibleEvent: GameEvent = {
       schemaVersion: 1,
@@ -491,7 +482,6 @@ describe('serializeStateForPlayer', () => {
       cardId: 'B021_HayloftBarn',
       targetPlayerId: p2.id,
       key: 'foodCount',
-      value: 2,
     }
     state.events = [visibleEvent]
     state.nextEventSeq = 2
@@ -533,8 +523,7 @@ describe('serializeStateForPlayer', () => {
 
     const opponentView = serializeStateForPlayer(state, ['p1'], emptyCtx())
 
-    expect(opponentView.events).toEqual([withoutInternalValue(visibleEvent)])
-    expect(opponentView.events[0]).not.toHaveProperty('value')
+    expect(opponentView.events).toEqual([visibleEvent])
     expect(opponentView.nextEventSeq).toBe(2)
     expect(opponentView.publicEventArchive).toEqual([
       {
@@ -571,7 +560,6 @@ describe('serializeStateForPlayer', () => {
       cardId: 'B021_HayloftBarn',
       targetPlayerId: p2.id,
       key: 'foodCount',
-      value: 1,
     }
     const hiddenEvent: GameEvent = {
       schemaVersion: 1,
@@ -584,7 +572,6 @@ describe('serializeStateForPlayer', () => {
       cardId: 'D036_BreedRegistry',
       targetPlayerId: p2.id,
       key: 'boardSheep',
-      value: 1,
     }
     const newVisibleEvent: GameEvent = {
       schemaVersion: 1,
@@ -597,7 +584,6 @@ describe('serializeStateForPlayer', () => {
       cardId: 'B021_HayloftBarn',
       targetPlayerId: p2.id,
       key: 'foodCount',
-      value: 2,
     }
     state.events = [newVisibleEvent]
     state.nextEventSeq = 2
@@ -660,7 +646,7 @@ describe('serializeStateForPlayer', () => {
         nextMaxSeq: 0,
         canceledEventIds: ['old-visible'],
         canceledSeqs: [2],
-        canceledEvents: [{ ...withoutInternalValue(oldVisibleEvent), seq: 2 }],
+        canceledEvents: [{ ...oldVisibleEvent, seq: 2 }],
       },
       {
         schemaVersion: 1,

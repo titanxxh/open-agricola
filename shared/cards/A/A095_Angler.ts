@@ -1,7 +1,6 @@
 import { defineOccupationCard } from '../card-source'
 import type { ActionFlow } from '../../contract/types'
 import { readCardExtraData } from '../helpers/card-state'
-import { sumResourceMovedFromActionSpace } from '../helpers/event-provenance'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'A095_Angler'
@@ -28,19 +27,13 @@ const cardImpl = {
     cardIds: [CARD_ID],
     actionSpaces: ['fishing'],
     phases: ['after'],
-    handler: ({ player, space, actionSpaceUse, actionEvents, transactionEvents }) => {
-      if (space.id !== 'fishing') return
+    handler: ({ player, actionSpaceUse }) => {
       const useId = actionSpaceUse?.useId
       const food = useId ? readCardExtraData<number>(player, CARD_ID, fishingFoodKey(useId)) : undefined
-      if (useId && food !== undefined) {
-        const clear = setFishingFood(useId, undefined)
-        if (food > 2) return { flow: clear, countCardUse: false }
-        return { flow: { type: 'seq', children: [clear, improvement] } }
-      }
-      const collected = sumResourceMovedFromActionSpace(actionEvents ?? transactionEvents, 'food',
-        event => event.from.kind === 'actionSpace' && event.from.spaceId === 'fishing'
-          && event.to.kind === 'player' && event.to.playerId === player.id)
-      if (collected > 0 && collected <= 2) return { flow: improvement }
+      if (!useId || food === undefined) return
+      const clear = setFishingFood(useId, undefined)
+      if (food > 2) return { flow: clear, countCardUse: false }
+      return { flow: { type: 'seq', children: [clear, improvement] } }
     },
   }],
   reaches: [] as readonly string[],

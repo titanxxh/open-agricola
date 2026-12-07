@@ -315,7 +315,7 @@ export type StartPlayerChangedEvent = GameEventBase<'startPlayer.changed'> & {
 export type CardPlayedEvent = GameEventBase<'card.played'> & {
   cardId: string
   cardType: 'minor' | 'major' | 'occupation'
-  payment?: CardPayment
+  payment: CardPayment
 }
 
 export type CardTriggeredEvent = GameEventBase<'card.triggered'> & {
@@ -329,7 +329,6 @@ export type CardTriggeredEvent = GameEventBase<'card.triggered'> & {
 export type CardStateChangedEvent = GameEventBase<'card.stateChanged'> & {
   cardId: string
   key: string
-  value?: unknown
   targetPlayerId: string
 }
 

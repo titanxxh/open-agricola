@@ -1,41 +1,10 @@
 import { defineMinorCard } from '../card-source'
-import type { ActionDefinition } from '../../contract/types'
-import { addSyntheticLinkedOccupancyRef, isSpaceOccupied } from '../../domain/space'
 import { getSpaceUsePersonPlacementOrdinal } from '../helpers/round-placement'
 import { canUseLinkedSpace, createLinkedSpaceUseLeaf } from '../helpers/linked-space-use'
-import { registerAdHocAction } from '../../actions/helpers/ad-hoc-action-registry'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C023_JobContract'
 const LESSONS_SPACE_IDS = ['lessons', 'lessons-4'] as const
-const OCCUPY_ACTION_ID = 'card_C023_JobContract_occupyLessons'
-
-const occupyLessonsAction: ActionDefinition = {
-  id: OCCUPY_ACTION_ID,
-  nameKey: 'actions.special-effect.name',
-  descriptionKey: 'actions.special-effect.description',
-  roundAvailable: 1,
-  gainPerRound: {},
-  canBeExecutedByPlayer: () => true,
-  execute: ({ state, player, params }) => {
-    const spaceId = (params as { spaceId?: unknown } | undefined)?.spaceId
-    const linkedWorkerId = (params as { linkedWorkerId?: unknown } | undefined)?.linkedWorkerId
-    if (
-      typeof spaceId !== 'string'
-      || !LESSONS_SPACE_IDS.includes(spaceId as typeof LESSONS_SPACE_IDS[number])
-      || typeof linkedWorkerId !== 'string'
-    ) return { type: 'fail', errorKey: 'log.placeFarmerFail' }
-    const lessonsSpace = state.actionSpaces.find((space) => space.id === spaceId)
-    if (!lessonsSpace || isSpaceOccupied(lessonsSpace)) {
-      return { type: 'fail', errorKey: 'log.placeFarmerFail' }
-    }
-    addSyntheticLinkedOccupancyRef(lessonsSpace, player.id, linkedWorkerId, CARD_ID)
-    return { type: 'ok' }
-  },
-}
-
-registerAdHocAction(occupyLessonsAction)
-
 const cardImpl = {
   listeners: [{
     id: 'C23-job-contract-after-day-laborer',
