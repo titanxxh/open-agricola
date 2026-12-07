@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { initDraftState, initStagedDraftState, processSubmit } from '../../../../shared/draft/draft-manager'
 import { firstDraftPick } from '../../../../shared/draft/__tests__/draft-fixtures'
-import { canSubmitPick, computeDraftViewModel } from '../DraftOverlay'
+import { canSubmitPick, computeDraftViewModel } from '../draft-view-model'
 
 const initial = () => initDraftState(['p1', 'p2'], {
   p1: { occ: ['o1', 'o2', 'o3'], minor: ['m1', 'm2', 'm3'] },

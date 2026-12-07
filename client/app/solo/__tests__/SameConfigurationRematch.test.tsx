@@ -5,7 +5,6 @@ import { SameConfigurationRematch } from '../SameConfigurationRematch'
 import { startRoomCreation } from '../../../services/room-creation'
 import { setPage } from '../../../utils/platform-page-url'
 import type { SoloCreationConfiguration } from '../../../../shared/contract/game-creation'
-import { CommandRejectedError } from '../../../services/gameTransport'
 
 vi.mock('../../../services/room-creation', async importOriginal => ({
   ...await importOriginal<typeof import('../../../services/room-creation')>(),

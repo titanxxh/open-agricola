@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { LocaleProvider } from '../../../contexts/LocaleContext'
+import { LocaleProvider } from '../../../contexts/LocaleProvider'
 import { LocalizationModal } from '../LocalizationModal'
 import { getLlmConfig, translateCardContent } from '../../../services/llm'
 

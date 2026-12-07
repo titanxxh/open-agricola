@@ -257,7 +257,7 @@ describe('A073 committed host usage events', () => {
     const session = setup()
     beginStable(session, beginOuter(session))
     let response = ok(session.commitSelectionChoice(0, { stables: [{ row: 2, col: 3 }] }))
-    if (point === 'sow') response = sow(session, finishExpansion(session, response))
+    if (point === 'sow') sow(session, finishExpansion(session, response))
     const undone = ok(session.undoStep())
     const pending = wait(undone)
     assert.equal(pending.request.kind, 'farm-select')

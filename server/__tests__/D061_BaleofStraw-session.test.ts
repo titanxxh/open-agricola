@@ -139,8 +139,6 @@ describe('ae-negative-39-native', () => {
       'grain' | 'vegetable',
       number
   ][]) { p.fields = specs.map(([row, col, kind, remaining]) => ({ row, col, stacks: remaining ? [{ kind, remaining }] : [] })); }
-  function catalog(r: SessionResponse) { assert.ok(r.interaction.stateId === 'wait' && r.interaction.request.kind === 'feed'); return r.interaction.request.exchangeCatalog ?? []; }
-  function row(e: ReturnType<typeof catalog>[number], count = 1) { return { sourceId: e.sourceId, exchangeIndex: e.exchangeIndex, count }; }
   afterEach(() => { sessions.splice(0).forEach(s => s.dispose()); traces.splice(0); pause = undefined; });
   it("D061 N1 real purchase counts three planted fields at harvest start before they empty", () => { const s = make('D061_BaleofStraw', st => fields(st.players[0]!, [[0, 0, 'grain', 1], [0, 1, 'grain', 1], [0, 2, 'grain', 1]]), false, 7), b = purchase(s, 'D061_BaleofStraw'), r = end(s); resource(r, { food: 98, grain: 3 }); assert.ok(r.state.players[0]!.fields.every(f => !f.stacks.length)); save('D061-N1', { b, r }); });
   it("D061 N2 two grain fields many grain tokens vegetable fields held card and nonharvest do not pay", () => { for (const mode of ['tokens', 'vegetable', 'hand', 'nonharvest']) {

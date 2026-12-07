@@ -13,6 +13,9 @@ import {
   mutateLogicalFields,
 } from '../card-field'
 import { reap } from '../../../actions/effects/reap'
+import type { CardListenerContext } from '../../card-listeners'
+import { createSyntheticActionSpace } from '../../../domain/space'
+import { createEventQuery } from '../../../events/query'
 
 const emptyResources = () => ({
   wood: 0, clay: 0, reed: 0, stone: 0, food: 0,
@@ -456,27 +459,37 @@ describe('makeCardFieldImpl', () => {
         cardStates: { E070_CropRotationField: { extraData: { cardFieldStacks: [{ crop: 'grain', remaining: 1 }, { crop: 'vegetable', remaining: 1 }] } } },
       })
       const state = createState(player)
-      const flow = reap(state, player).reactionFlow as { type: 'parallel'; children: any[] }
+      const flow = reap(state, player).reactionFlow as { type: 'parallel'; children: unknown[] }
       expect(flow.type).toBe('parallel')
       expect(flow.children).toHaveLength(2)
     })
   })
 
   describe('sow-isDoable listener', () => {
+    const sowIsDoableContext = (player: PlayerState): CardListenerContext => ({
+      actionHooks: undefined,
+      state: createState(player),
+      player,
+      space: createSyntheticActionSpace('sow'),
+      actionId: 'sow',
+      phase: 'isDoable',
+      transactionEvents: [],
+      eventQuery: createEventQuery([]),
+    })
     it('returns doable when main fields full + cardField empty + crop in hand', () => {
       const impl = makeCardFieldImpl('B068_Beanfield', { allowedCrops: ['vegetable'], capacity: 1 })
       const listener = impl.listeners[0]
       expect(listener.actions).toContain('sow')
       const player = createPlayer()
       player.resources.vegetable = 1
-      const result = listener.handler({ state: createState(player), player, space: {} as any, actionId: 'sow', phase: 'isDoable' } as any)
+      const result = listener.handler(sowIsDoableContext(player))
       expect(result).toEqual({ doable: true })
     })
     it('returns undefined when no allowed crop in hand', () => {
       const impl = makeCardFieldImpl('B068_Beanfield', { allowedCrops: ['vegetable'], capacity: 1 })
       const listener = impl.listeners[0]
       const player = createPlayer()
-      const result = listener.handler({ state: createState(player), player, space: {} as any, actionId: 'sow', phase: 'isDoable' } as any)
+      const result = listener.handler(sowIsDoableContext(player))
       expect(result).toBeUndefined()
     })
   })

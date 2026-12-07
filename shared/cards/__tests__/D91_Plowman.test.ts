@@ -52,18 +52,19 @@ describe('D091_Plowman', () => {
     const flow = effect!.onBuy!(state, player)
     expect(flow).toBeDefined()
     expect(state.pendingFutureMeeples).toHaveLength(1)
-    const request = state.pendingFutureMeeples[0] as any
+    const request = state.pendingFutureMeeples[0]
+    if (!request || !('entries' in request)) throw new Error('expected a scheduled future-meeple request')
     expect(request.cardId).toBe(CARD_ID)
     expect(request.entries).toHaveLength(3)
-    expect(request.entries[0].round).toBe(6)
-    expect(request.entries[1].round).toBe(9)
-    expect(request.entries[2].round).toBe(12)
-    expect(request.entries.map((entry: { resources: unknown }) => entry.resources)).toEqual([
+    expect(request.entries[0]?.round).toBe(6)
+    expect(request.entries[1]?.round).toBe(9)
+    expect(request.entries[2]?.round).toBe(12)
+    expect(request.entries.map((entry) => entry.resources)).toEqual([
       { field: 1 },
       { field: 1 },
       { field: 1 },
     ])
-    expect(request.entries.map((entry: { actionContext: unknown }) => entry.actionContext)).toEqual([
+    expect(request.entries.map((entry) => entry.actionContext)).toEqual([
       { exactCost: { food: 1 } },
       { exactCost: { food: 1 } },
       { exactCost: { food: 1 } },

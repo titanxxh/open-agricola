@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { LocaleProvider } from '../../../contexts/LocaleContext'
+import { LocaleProvider } from '../../../contexts/LocaleProvider'
 import { loadCardEncyclopedia } from '../../../services/card-encyclopedia'
 import { EncyclopediaPage } from '../EncyclopediaPage'
 import { createEncyclopediaBrowseStore, encyclopediaBrowseStore } from '../encyclopedia-browse-store'
@@ -29,7 +29,7 @@ const pageOfNextDocument = async () => {
   const services = await import('../../../services/card-encyclopedia')
   vi.mocked(services.loadCardEncyclopedia).mockResolvedValue(numbered(30))
   const { EncyclopediaPage: NextPage } = await import('../EncyclopediaPage')
-  const { LocaleProvider: NextLocaleProvider } = await import('../../../contexts/LocaleContext')
+  const { LocaleProvider: NextLocaleProvider } = await import('../../../contexts/LocaleProvider')
   return () => render(<NextLocaleProvider><NextPage /></NextLocaleProvider>)
 }
 

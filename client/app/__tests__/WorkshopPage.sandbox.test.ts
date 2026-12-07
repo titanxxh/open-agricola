@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 
-import { SANDBOX_PLAYER_COUNTS, normalizeSandboxSettings, readSandboxStartResponse } from '../WorkshopPage'
+import { SANDBOX_PLAYER_COUNTS, normalizeSandboxSettings, readSandboxStartResponse } from '../workshop/workshop-page-model'
 
 describe('WorkshopPage sandbox launch helpers', () => {
   it('offers sandbox player counts from 2 to 6', () => {

@@ -13,7 +13,9 @@ import type { PlaytestFailure, PlaytestSource } from '../../services/llm/generat
 import { sandboxFailureFor, type SandboxPlaytest } from './sandbox-playtest'
 import { pinnedVersionToLocalCard, type LocalSandboxStatus } from '../../local-sandbox/workshop-launch'
 import type { LocalCardInput } from '../../local-sandbox/protocol'
-import { LocalizationModal, isLocaleEntryComplete } from './LocalizationModal'
+import { LocalizationModal } from './LocalizationModal'
+import { isLocaleEntryComplete } from './localization-model'
+import { CARD_ART_BADGE_RATIO, cardArtCanvasSize, pickLocalizationCurrentContent } from './ai-card-designer-model'
 import { useLocale } from '../../contexts/LocaleContext'
 import { PlayerCard } from '../../components/common/PlayerCard'
 import { Section } from '../../components/common/Section'
@@ -127,24 +129,6 @@ async function uploadArt(
     return null
   } catch {
     return null
-  }
-}
-
-export function pickLocalizationCurrentContent(args: {
-  cardLocales: Record<string, { name: string; desc: string[]; prerequisite?: string }>
-  cardName: string
-  prerequisite: string
-  extractedName: string | undefined
-  extractedDesc: string[] | undefined
-  extractedPrerequisite: string | undefined
-}): { name: string; desc: string[]; prerequisite?: string } {
-  const localeEntry = args.cardLocales.en
-  return {
-    name: args.cardName || args.extractedName || localeEntry?.name || '',
-    desc: args.extractedDesc ?? localeEntry?.desc ?? [],
-    prerequisite: args.prerequisite
-      || args.extractedPrerequisite
-      || localeEntry?.prerequisite,
   }
 }
 
@@ -424,25 +408,6 @@ function RefImagePicker({ cardType, selected, onToggle }: {
       </div>
     </div>
   )
-}
-
-const CARD_ART_ICON_BOX = {
-  occupation: { width: 180.95, height: 189.645 },
-  minor: { width: 182.125, height: 189.9975 },
-} as const
-
-export const CARD_ART_BADGE_RATIO = {
-  occupation: 383 / 512,
-  minor: 441 / 512,
-} as const
-
-export function cardArtCanvasSize(cardType: 'minor' | 'occupation'): {
-  width: number
-  height: number
-} {
-  const width = 512
-  const box = CARD_ART_ICON_BOX[cardType]
-  return { width, height: Math.round((width * box.height) / box.width) }
 }
 
 async function processCardArt(dataUrl: string, cardType: 'minor' | 'occupation'): Promise<string> {
@@ -946,20 +911,25 @@ export function AiCardDesigner({
     ? controllerState
     : null
 
-  const sandboxOwner = { workspaceId: currentCardDbId, playtest: sandboxPlaytest, versionId: workspaceState?.session.sandboxTestVersionId }
-  const sandboxOwnerRef = useRef(sandboxOwner)
-  sandboxOwnerRef.current = sandboxOwner
-  const confirmingPlaytestRef = useRef(false)
+  const sandboxTestVersionId = workspaceState?.session.sandboxTestVersionId
+  const sandboxOwnerRef = useRef({ workspaceId: currentCardDbId, playtest: sandboxPlaytest, versionId: sandboxTestVersionId })
+  const [confirmingPlaytest, setConfirmingPlaytest] = useState(false)
   const sandboxLifetimeRef = useRef(0)
+
+  useEffect(() => {
+    sandboxOwnerRef.current = { workspaceId: currentCardDbId, playtest: sandboxPlaytest, versionId: sandboxTestVersionId }
+  }, [currentCardDbId, sandboxPlaytest, sandboxTestVersionId])
 
   useEffect(() => () => { sandboxLifetimeRef.current += 1 }, [])
 
-  useEffect(() => {
+  const [sandboxResetOwner, setSandboxResetOwner] = useState({ workspaceId: currentCardDbId, playtest: sandboxPlaytest })
+  if (sandboxResetOwner.workspaceId !== currentCardDbId || sandboxResetOwner.playtest !== sandboxPlaytest) {
+    setSandboxResetOwner({ workspaceId: currentCardDbId, playtest: sandboxPlaytest })
     setRuntimeSandboxErrors(null)
     setRuntimeSandboxFailure(null)
-    if (confirmingPlaytestRef.current) setSaving(false)
-    confirmingPlaytestRef.current = false
-  }, [sandboxPlaytest, currentCardDbId])
+    if (confirmingPlaytest) setSaving(false)
+    setConfirmingPlaytest(false)
+  }
 
   useEffect(() => {
     if (error) errorRef.current?.focus()
@@ -1050,7 +1020,7 @@ export function AiCardDesigner({
     if (workspaceState) updateDraft(apply(workspaceState.draft))
   }, [updateDraft, workspaceState])
 
-  const handleLoadCard = useCallback((apiCard: ApiCard) => {
+  const applyLoadedCard = (apiCard: ApiCard) => {
     const cardJson = apiCard.card_json
     const nextType = cardJson.card_type === 'occupation' || apiCard.card_type === 'occupation'
       ? 'occupation'
@@ -1092,16 +1062,25 @@ export function AiCardDesigner({
     setArtUrl(apiCard.art_url)
     setCardLocales(nextExtracted.card.locales ?? {})
     setCurrentCardDbId(apiCard.id)
-    onCardLoaded?.(apiCard.id)
-  }, [onCardLoaded])
+  }
+
+  const [initialCardLoad, setInitialCardLoad] = useState<{ card?: ApiCard; onLoaded?: typeof onCardLoaded }>({})
+  if (initialCard
+    ? initialCardLoad.card !== initialCard || initialCardLoad.onLoaded !== onCardLoaded
+    : initialCardLoad.card !== undefined) {
+    setInitialCardLoad({ card: initialCard, onLoaded: onCardLoaded })
+    if (initialCard) applyLoadedCard(initialCard)
+  }
 
   useEffect(() => {
-    if (initialCard) handleLoadCard(initialCard)
-  }, [handleLoadCard, initialCard])
+    if (initialCard) onCardLoaded?.(initialCard.id)
+  }, [initialCard, onCardLoaded])
 
-  useEffect(() => {
+  const [initialCardSource, setInitialCardSource] = useState({ card: initialCard, cardId: initialCardId })
+  if (initialCardSource.card !== initialCard || initialCardSource.cardId !== initialCardId) {
+    setInitialCardSource({ card: initialCard, cardId: initialCardId })
     if (!initialCard && initialCardId) setCurrentCardDbId(initialCardId)
-  }, [initialCard, initialCardId])
+  }
 
   useEffect(() => {
     if (!pendingStage || !workspaceState) return
@@ -1345,7 +1324,8 @@ export function AiCardDesigner({
 
   const handleSwitchDraft = async (card: ApiCard) => {
     if (workspaceState) await checkpoint()
-    handleLoadCard(card)
+    applyLoadedCard(card)
+    onCardLoaded?.(card.id)
   }
 
   const handleResolveConflict = async (choice: 'server' | 'local') => {
@@ -1396,7 +1376,7 @@ export function AiCardDesigner({
       && sandboxOwnerRef.current.workspaceId === owner.workspaceId
       && sandboxOwnerRef.current.playtest === owner.playtest
       && sandboxOwnerRef.current.versionId === owner.versionId
-    confirmingPlaytestRef.current = true
+    setConfirmingPlaytest(true)
     setSaving(true)
     setError('')
     try {
@@ -1415,7 +1395,7 @@ export function AiCardDesigner({
       if (stillCurrent()) setError(reason instanceof Error ? reason.message : String(reason))
     } finally {
       if (stillCurrent()) {
-        confirmingPlaytestRef.current = false
+        setConfirmingPlaytest(false)
         setSaving(false)
         setSandboxConfirmation(false)
       }
@@ -1488,7 +1468,7 @@ export function AiCardDesigner({
 
   useEffect(() => {
     if (activeStage === 'validation' && currentCardDbId && !controllerLoading) {
-      void loadVersionHistory()
+      void Promise.resolve().then(loadVersionHistory)
     }
   }, [
     activeStage,
@@ -1526,7 +1506,7 @@ export function AiCardDesigner({
   const descriptionLines = extracted?.card.desc ?? []
   const liveCardId = cardIdInput || 'CUSTOM_'
   const handleCopyLiveCardId = async () => {
-    let copied = false
+    let copied: boolean
     try {
       if (!navigator.clipboard) throw new Error('clipboard unavailable')
       await navigator.clipboard.writeText(liveCardId)

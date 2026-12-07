@@ -2,7 +2,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { CardDetailPrSection, type WorkshopCard } from '../../WorkshopPage'
+import { CardDetailPrSection } from '../../WorkshopPage'
+import type { WorkshopCard } from '../workshop-page-model'
 
 const approvedCard: WorkshopCard = {
   id: 'card-db-1',

@@ -3,7 +3,6 @@ import { GameSession } from '../game/authoritative-session'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { readCardResourceStats } from '../../shared/cards/helpers/card-state'
 import { C122_Bricklayer } from '../../shared/cards/C/C122_Bricklayer'
-import type { PlayerState } from '../../shared/contract/types'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 
 const CARD_ID = 'C122_Bricklayer'

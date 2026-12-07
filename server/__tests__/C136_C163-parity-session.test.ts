@@ -117,7 +117,7 @@ describe('C144 Reed Roof Renovator parity', () => {
 
 describe('C145 Forest Reviewer parity', () => {
   it('C145 S1: Forest Reviewer is played as the first occupation', () => expect(playOccupation(setup({ cardId: 'C145_ForestReviewer', played: false, playerCount: 3 }), 'C145_ForestReviewer').state.players[0]!.occupationPlayed).toContain('C145_ForestReviewer'))
-  const grove = (forestOccupied: boolean) => { const s = setup({ cardId: 'C145_ForestReviewer', playerCount: 3 }); const actor = s.state.players[2]!; activateActor(s, 2); if (forestOccupied) s.state.actionSpaces.find((space) => space.id === 'forest')!.takenBy = [{ playerId: s.state.players[1]!.id, workerId: '1' }]; s.loadState(s.state); return switchToOwner(s, s.takeAction(2, 'grove')) }
+  const grove = (forestOccupied: boolean) => { const s = setup({ cardId: 'C145_ForestReviewer', playerCount: 3 }); activateActor(s, 2); if (forestOccupied) s.state.actionSpaces.find((space) => space.id === 'forest')!.takenBy = [{ playerId: s.state.players[1]!.id, workerId: '1' }]; s.loadState(s.state); return switchToOwner(s, s.takeAction(2, 'grove')) }
   it('C145 S2: using Grove while Forest is occupied gives owner one reed', () => expect(grove(true).state.players[0]!.resources.reed).toBe(1))
   it('C145 S3: using Grove while Forest is vacant gives no reed', () => expect(grove(false).state.players[0]!.resources.reed).toBe(0))
   it('C145 S4: using Forest while Grove is occupied gives owner one reed', () => {

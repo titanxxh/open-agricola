@@ -95,8 +95,8 @@ function houseCattle(session: GameSession, response: SessionResponse) {
 }
 
 function startOuter(session: GameSession) {
-  let response = before(session, session.takeAction(0, 'fencing'))
-  response = session.commitSelectionChoice(0, { edges: outer })
+  before(session, session.takeAction(0, 'fencing'))
+  const response = session.commitSelectionChoice(0, { edges: outer })
   assert.equal(response.ok, true, response.error)
   expect(response.state.players[0]!.resources.cattle).toBe(0)
   return response
@@ -169,11 +169,11 @@ describe('C179 committed enclosure facts', () => {
         player.pastures = [{ id: 'existing', tiles: [{ row: 0, col: 0 }, { row: 0, col: 1 }], animalType: null, animalCount: 0 }]
       } else if (mode === 'unfenced-stable') player.stableTiles = [{ row: 0, col: 0 }]
     })
-    let response = before(session, session.takeAction(0, 'fencing'))
+    before(session, session.takeAction(0, 'fencing'))
     const edges = mode === 'partition' ? ['V-0-1'] : mode === 'unfenced-stable'
       ? ['H-0-0', 'H-1-0', 'V-0-0', 'V-0-1']
       : [...outer, 'V-0-1']
-    response = session.commitSelectionChoice(0, { edges })
+    let response = session.commitSelectionChoice(0, { edges })
     assert.equal(response.ok, true, response.error)
     response = finish(session, response)
     const event = response.state.events.find(event => event.type === 'farm.fenceBuilt')
@@ -188,11 +188,11 @@ describe('C179 committed enclosure facts', () => {
   it.each(['outer-response', 'inner-selection', 'inner-response'])('restores %s and undoes the inner fence and whole Turn', stop => {
     let session = setup()
     const initial = structuredClone(session.state.players[0])
-    let response = startOuter(session)
+    startOuter(session)
     if (stop === 'outer-response') session = restore(session)
-    response = enterNested(session, session.getState())
+    enterNested(session, session.getState())
     if (stop === 'inner-selection') session = restore(session)
-    response = session.commitSelectionChoice(0, { edges: ['V-0-1'] })
+    let response = session.commitSelectionChoice(0, { edges: ['V-0-1'] })
     assert.equal(response.ok, true, response.error)
     if (stop === 'inner-response') session = restore(session)
     response = session.undoStep()
@@ -211,7 +211,7 @@ describe('C179 committed enclosure facts', () => {
     assert.equal(response.ok, true, response.error)
     expect(response.state.players[0]).toEqual(initial)
     expect(response.state.events.filter(event => event.type === 'farm.fenceBuilt')).toEqual([])
-    response = startNested(session)
+    startNested(session)
     response = session.commitSelectionChoice(0, { edges: ['V-0-1'] })
     response = finish(session, response)
     expect(response.state.players[0]!.resources).toMatchObject({ wood: 18, stone: 0, cattle: 1 })
@@ -221,13 +221,13 @@ describe('C179 committed enclosure facts', () => {
 
   it('restores animal housing and redoes it without repeating the reward', () => {
     let session = setup()
-    let response = startNested(session)
-    response = session.commitSelectionChoice(0, { edges: ['V-0-1'] })
+    startNested(session)
+    let response = session.commitSelectionChoice(0, { edges: ['V-0-1'] })
     if (response.interaction.stateId === 'wait' && response.interaction.request.kind === 'select-trigger') {
-      response = choose(session, response, CARD)
+      choose(session, response, CARD)
     }
     session = restore(session)
-    response = houseCattle(session, session.getState())
+    houseCattle(session, session.getState())
     response = session.undoStep()
     expect(response).toMatchObject({ ok: true, interaction: { stateId: 'wait', request: { kind: 'animal-reorg' } } })
     response = houseCattle(session, response)

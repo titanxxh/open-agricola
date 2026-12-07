@@ -94,7 +94,7 @@ describe('E074_AshTrees session flow', () => {
       (o) => descriptionEffects(o.descriptionPreview).some(effect => effect.kind === 'fenceReserve' && effect.amount === 3),
     )
     expect(useThree).toBeDefined()
-    resp = session.resolveChoice(0, useThree!.value)
+    session.resolveChoice(0, useThree!.value)
 
     resp = session.commitSelectionChoice(0, {
       edges: ['H-1-0', 'V-0-1'],

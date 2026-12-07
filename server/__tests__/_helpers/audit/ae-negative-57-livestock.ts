@@ -130,7 +130,7 @@ export function collect(session: GameSession, actor: number, space: string, hous
 }
 export function priorThenPig(session: GameSession, actor: 0 | 1, first: string) {
   let response = ok(session.takeAction(actor, first))
-  response = finish(session, response)
+  finish(session, response)
   for (let step = 0; step < 4; step++) {
     response = ready(session)
     const next = response.state.currentPlayerIndex

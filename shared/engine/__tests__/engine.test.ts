@@ -7,7 +7,7 @@ import type {
 } from '../../contract/types'
 import { ActionRegistry } from '../registry'
 import { CardRegistry } from '../../cards/registry'
-import { setActiveCardRegistry, requireActiveCardRegistry } from '../../cards/active-registry'
+import { setActiveCardRegistry } from '../../cards/active-registry'
 import { Engine } from '../engine'
 import { EngineTree } from '../tree'
 import { HookDispatcher } from '../dispatcher'

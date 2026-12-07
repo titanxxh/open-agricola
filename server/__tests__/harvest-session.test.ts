@@ -78,7 +78,7 @@ describe('harvest session flow', () => {
     }
     expect(resp.interaction.playerIndex).toBe(0)
 
-    resp = session.resolveChoice(0, 'confirm', { selections: [] })
+    session.resolveChoice(0, 'confirm', { selections: [] })
 
     resp = autoAdvanceRoundEnd(session)
 
@@ -261,8 +261,8 @@ describe('harvest session flow', () => {
     expect(p.resources.begging).toBe(0)
     const convertLog = resp.state.log.find((e) => e.key === 'log.harvestFeedConvert')
     expect(convertLog).toBeDefined()
-    expect((convertLog as any).params.cost).toEqual({ grain: 2 })
-    expect((convertLog as any).params.food).toEqual({ food: 2 })
+    expect(convertLog?.params?.cost).toEqual({ grain: 2 })
+    expect(convertLog?.params?.food).toEqual({ food: 2 })
   })
 
   it('calculates automatic feeding from resources changed in the post-reap anytime window', () => {
@@ -318,8 +318,8 @@ describe('harvest session flow', () => {
     expect(p.resources.begging).toBe(0)
     const convertLog = resp.state.log.find((e) => e.key === 'log.harvestFeedConvert')
     expect(convertLog).toBeDefined()
-    expect((convertLog as any).params.cost).toEqual({ clay: 1 })
-    expect((convertLog as any).params.food).toEqual({ food: 2 })
+    expect(convertLog?.params?.cost).toEqual({ clay: 1 })
+    expect(convertLog?.params?.food).toEqual({ food: 2 })
   })
 
   it('anytime non-cookery exchange (B104 SheepWalker sheep->stone) usable in feed', () => {

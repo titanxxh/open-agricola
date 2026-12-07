@@ -41,7 +41,7 @@ const chooseGain = (session: GameSession, response: SessionResponse, resource: '
   expect(response.interaction.stateId).toBe('wait')
   if (response.interaction.stateId !== 'wait') return response
   const option = response.interaction.request.options?.find((candidate) =>
-    JSON.stringify(candidate.effectPreview).includes(`\"${resource}\":1`)
+    JSON.stringify(candidate.effectPreview).includes(`"${resource}":1`)
   )
   expect(option).toBeDefined()
   return session.resolveChoice(0, option!.value)
@@ -99,7 +99,7 @@ describe('A086 Animal Tamer parity', () => {
     session.state.players[0]!.occupationHand = ['__test_placeholder__']
     session.state.actionSpaces.find((space) => space.id === 'sheep-market')!.resources.sheep = 2
     session.loadState(session.state)
-    const pending = animalReorg(session.takeAction(0, 'sheep-market'))
+    animalReorg(session.takeAction(0, 'sheep-market'))
 
     const response = session.resolveChoice(0, 'confirm', [
       { id: 'house:2-0', zoneType: 'house', animalType: 'sheep', animalCount: 1 },
@@ -144,7 +144,7 @@ describe('A086 Animal Tamer parity', () => {
     session.state.players[0]!.occupationPlayed.push(COW_PRINCE_ID)
     session.state.actionSpaces.find((space) => space.id === 'cattle-market')!.resources.cattle = 2
     session.loadState(session.state)
-    const pending = animalReorg(session.takeAction(0, 'cattle-market'))
+    animalReorg(session.takeAction(0, 'cattle-market'))
 
     const response = session.resolveChoice(0, 'confirm', [
       { id: 'house:1-0', zoneType: 'house', animalType: 'cattle', animalCount: 1 },

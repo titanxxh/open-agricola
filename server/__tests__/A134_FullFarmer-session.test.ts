@@ -3,7 +3,7 @@ import { afterEach, it, describe } from 'vitest'
 import * as audit15Scoring from './_helpers/audit/ae-negative-15-scoring'
 
 describe('ae-negative-15-scoring', () => {
-  const { FULL, sessions, save, ok, setup, read, play, pasture, animals } = audit15Scoring
+  const { FULL, sessions, save, ok, setup, read, play, pasture } = audit15Scoring
   afterEach(()=>sessions.splice(0).forEach(s=>s.dispose()))
   it('A134 N1 real Lessons purchase grants exactly one wood one clay and undo restores both',()=>{const s=setup(FULL,undefined,false);const first=play(s,FULL);assert.equal(first.state.players[0]!.resources.wood,1);assert.equal(first.state.players[0]!.resources.clay,1);const undone=ok(s.undoAction());assert.equal(undone.state.players[0]!.resources.wood,0);assert.equal(undone.state.players[0]!.resources.clay,0);const retry=play(s,FULL);assert.equal(retry.state.players[0]!.resources.wood,1);assert.equal(retry.state.players[0]!.resources.clay,1);save('A134-N1',{first,undone,retry})})
   it('A134 N2 empty underfull and exactly full ordinary pasture score zero zero one',()=>{for(const [animals,expected] of [[0,0],[1,0],[2,1]]){const s=setup(FULL,state=>pasture(state,[{row:0,col:1}],'sheep',animals!));save(`A134-N2-${animals}`,read(s,FULL,expected!))}})

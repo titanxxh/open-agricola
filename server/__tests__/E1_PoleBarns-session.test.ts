@@ -207,8 +207,8 @@ describe('ae-negative-13-minor', () => {
     }
   })
   it('E001 N3 illegal four targets bad tiles and stock overflow reject before remaining legal stable', () => {
-    const session = setup(POLE, 2, state => { pole(state); state.players[0]!.stableTiles = [{ row: 2, col: 1 }, { row: 2, col: 2 }, { row: 2, col: 3 }] }); let pending = buy(session, POLE)
-    if (pending.interaction.stateId === 'wait' && pending.interaction.request.kind === 'choice') pending = optional(session, pending, true)
+    const session = setup(POLE, 2, state => { pole(state); state.players[0]!.stableTiles = [{ row: 2, col: 1 }, { row: 2, col: 2 }, { row: 2, col: 3 }] }); const pending = buy(session, POLE)
+    if (pending.interaction.stateId === 'wait' && pending.interaction.request.kind === 'choice') optional(session, pending, true)
     for (const stables of [[{ row: 0, col: 1 }, { row: 0, col: 2 }], [{ row: 1, col: 0 }], [{ row: 99, col: 99 }], [{ row: 2, col: 1 }]]) assertRejectedUnchanged(session, () => session.commitSelectionChoice(0, { stables }))
     const r = ok(session.commitSelectionChoice(0, { stables: [{ row: 0, col: 1 }] })); assert.equal(r.state.players[0]!.stableTiles.length, 4); assert.equal(r.state.players[0]!.resources.wood, 0); save('E001-N3', r)
   })

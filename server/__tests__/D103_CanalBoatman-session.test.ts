@@ -257,7 +257,7 @@ describe('D103_CanalBoatman session', () => {
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
 
-    resp = session.resolveChoice(0, resp.interaction.request.options[0]!.value)
+    session.resolveChoice(0, resp.interaction.request.options[0]!.value)
 
     const nextState = session.getState().state
     nextState.currentPlayerIndex = 0

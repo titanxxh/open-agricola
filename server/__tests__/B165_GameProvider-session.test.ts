@@ -141,9 +141,9 @@ describe('B165_GameProvider session', () => {
 
   it('B165 S5: rejects exactly 2 selected grain fields without mutating grain or boar', () => {
     const session = setupHarvest()
-    let resp = acceptB165(session)
+    acceptB165(session)
 
-    resp = selectPositions(session, [{ row: 0, col: 0 }, { row: 0, col: 1 }])
+    const resp = selectPositions(session, [{ row: 0, col: 0 }, { row: 0, col: 1 }])
     expect(resp.ok).toBe(false)
     expect(resp.error).toBe('invalid selection count')
     expect(resp.interaction.stateId).toBe('wait')
@@ -160,9 +160,9 @@ describe('B165_GameProvider session', () => {
       { row: 0, col: 1, stacks: [{ kind: 'grain', remaining: 2 }] },
       { row: 0, col: 2, stacks: [{ kind: 'grain', remaining: 2 }] },
     ])
-    let resp = acceptB165(session)
+    acceptB165(session)
 
-    resp = selectPositions(session, [
+    const resp = selectPositions(session, [
       { row: 0, col: 0 },
       { row: 0, col: 1 },
       { row: 0, col: 2 },
@@ -182,9 +182,9 @@ describe('B165_GameProvider session', () => {
       { row: 0, col: 2, stacks: [{ kind: 'grain', remaining: 2 }] },
       { row: 0, col: 3, stacks: [{ kind: 'grain', remaining: 2 }] },
     ])
-    let resp = acceptB165(session)
+    acceptB165(session)
 
-    resp = selectPositions(session, [
+    const resp = selectPositions(session, [
       { row: 0, col: 0 },
       { row: 0, col: 1 },
       { row: 0, col: 2 },

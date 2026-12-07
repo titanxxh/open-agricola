@@ -1,5 +1,5 @@
 import { t as translateMessage, type Locale } from '../../../shared/i18n'
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useSyncExternalStore, type CSSProperties } from 'react'
 import { SelectButton } from '../common/SelectButton'
 import { formatScore } from '../../utils/format-score'
 
@@ -20,16 +20,23 @@ interface Props {
   onChange: (id: string) => void
 }
 
+const MOBILE_QUERY = '(max-width: 900px)'
+
+const canMatchMedia = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+
+const subscribeMobile = (onChange: () => void) => {
+  if (!canMatchMedia()) return () => {}
+  const mq = window.matchMedia(MOBILE_QUERY)
+  mq.addEventListener('change', onChange)
+  return () => mq.removeEventListener('change', onChange)
+}
+
+const readMobile = () => canMatchMedia() && window.matchMedia(MOBILE_QUERY).matches
+
+const readServerMobile = () => false
+
 export function PlayerTabs({ locale, players, active, onChange }: Props) {
-  const [isMobile, setIsMobile] = useState(false)
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
-    const mq = window.matchMedia('(max-width: 900px)')
-    setIsMobile(mq.matches)
-    const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches)
-    mq.addEventListener('change', handler)
-    return () => mq.removeEventListener('change', handler)
-  }, [])
+  const isMobile = useSyncExternalStore(subscribeMobile, readMobile, readServerMobile)
 
   if (isMobile) {
     return (

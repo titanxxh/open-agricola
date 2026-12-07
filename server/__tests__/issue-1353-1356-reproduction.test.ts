@@ -164,7 +164,7 @@ describe('action-space use identity and Turn admission regressions (#1353–#135
       }
       assert.deepEqual(captureStateWithHistory(session.state), beforeQueries, 'Queries must not consume Freshman or mutate rule state')
       let response = ok(session.takeAnytimeAction(0, 'E27-piggy-bank-anytime'))
-      response = choose(session, response, option => option.value === oven)
+      choose(session, response, option => option.value === oven)
       session = evidence.track(new GameSession(rehydrateState(JSON.parse(JSON.stringify(serializeSessionSnapshot(session.state, session))))))
       response = session.getState()
       snapshot(session, `oven-${index + 1}-bake-offer`, response)

@@ -166,7 +166,7 @@ describe('pending choice types + undo regression', () => {
         row: 0,
         col: 0,
         stacks: [],
-      } as any)
+      })
       state.players[0]!.resources.grain = 0
       state.players[0]!.resources.vegetable = 0
       const session = new GameSession(state)

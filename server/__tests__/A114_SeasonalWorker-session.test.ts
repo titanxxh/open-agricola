@@ -39,7 +39,7 @@ const chooseCrop = (session: GameSession, response: SessionResponse, crop: 'grai
   expect(response.interaction.stateId).toBe('wait')
   if (response.interaction.stateId !== 'wait') return response
   const option = response.interaction.request.options?.find((candidate) =>
-    JSON.stringify(candidate.effectPreview).includes(`\"${crop}\":1`)
+    JSON.stringify(candidate.effectPreview).includes(`"${crop}":1`)
   )
   expect(option).toBeDefined()
   return session.resolveChoice(0, option!.value)

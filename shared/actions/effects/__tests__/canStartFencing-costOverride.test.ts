@@ -18,7 +18,6 @@ import type {
   FarmTilePosition,
   FenceSegment,
   GameState,
-  InteractionRequest,
   PlayerState,
 } from '../../../contract/types'
 

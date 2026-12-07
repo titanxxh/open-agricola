@@ -2,7 +2,7 @@ import { draftSeatProgress } from '../../shared/projections/draft-progress'
 import { ActionReferencePlayerCount } from '../../client/contexts/ActionReferenceContext'
 import { t as translateMessage } from '../../shared/i18n'
 import { getPlayerDisplayName } from '../../client/utils/player-name'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { ClientInteractionState } from '../../shared/contract/protocol/game'
 import type { GameState } from '../../shared/contract/types'
 import type { SerializedGameState } from '../../shared/session/serialization'
@@ -180,13 +180,10 @@ function ReplayBoardContent({
   )
   const [majorSupplyExpansion, setMajorSupplyExpansion] = useState<MajorSupplyExpansion>(null)
 
-  useEffect(() => {
-    setViewedPlayerId((current) =>
-      state.players.some((player) => player.id === current)
-        ? current
-        : perspectivePlayerId ?? state.players[0]?.id ?? '',
-    )
-  }, [perspectivePlayerId, state.players])
+  const fallbackViewedPlayerId = perspectivePlayerId ?? state.players[0]?.id ?? ''
+  if (viewedPlayerId !== fallbackViewedPlayerId && !state.players.some((player) => player.id === viewedPlayerId)) {
+    setViewedPlayerId(fallbackViewedPlayerId)
+  }
 
   const displayPlayer = state.players.find((player) => player.id === viewedPlayerId)
     ?? state.players[0]

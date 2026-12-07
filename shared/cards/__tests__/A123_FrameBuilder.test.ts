@@ -1,4 +1,5 @@
 import { describe, expect, it, beforeEach } from 'vitest'
+import { createInitialPlayerStats } from '../../session/stats'
 import { A123_FrameBuilder } from '../../cards/A/A123_FrameBuilder'
 import { PaymentSolver } from '../../actions/payment'
 import { computePaymentOptionsForTest } from '../../actions/payment/__tests__/test-helpers'
@@ -56,7 +57,7 @@ const createMockPlayer = (
     ...(A123_FrameBuilder.impl.modifiers ?? []),
   ],
   cardStates: {},
-  stats: {} as any,
+  stats: createInitialPlayerStats({ isFirstPlayer: false }),
 })
 
 beforeEach(() => {

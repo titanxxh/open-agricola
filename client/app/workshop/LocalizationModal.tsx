@@ -1,36 +1,14 @@
 import { getLanguageManifest } from '../../services/language-pack'
-import { getLoadedLocales } from '../../../shared/i18n'
 import { t as translateMessage } from '../../../shared/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { getLlmConfig, translateCardContent, type LlmConfig } from '../../services/llm'
 import { useLocale } from '../../contexts/LocaleContext'
-
-type CardLocaleContent = {
-  name: string
-  desc: string[]
-  rules?: string[]
-  prerequisite?: string
-}
-
-type CardLocales = Record<string, CardLocaleContent>
-
-const supportedLanguages = () => getLanguageManifest()?.languages.map(language => language.id) ?? getLoadedLocales()
-
-export function isLocaleEntryComplete(entry: CardLocaleContent | undefined): boolean {
-  if (!entry) return false
-  if (typeof entry.name !== 'string' || entry.name.trim().length === 0) return false
-  if (!Array.isArray(entry.desc)) return false
-  return entry.desc.some((line) => typeof line === 'string' && line.trim().length > 0)
-}
-
-export function getMissingLanguages(
-  currentLang: string,
-  locales: CardLocales,
-): string[] {
-  return supportedLanguages().filter(
-    (lang) => lang !== currentLang && !isLocaleEntryComplete(locales[lang]),
-  )
-}
+import {
+  planAutoTranslation,
+  supportedLanguages,
+  type CardLocaleContent,
+  type CardLocales,
+} from './localization-model'
 
 export function LocalizationModal({
   currentContent,
@@ -55,8 +33,11 @@ export function LocalizationModal({
   const [targetPrerequisite, setTargetPrerequisite] = useState(existing?.prerequisite ?? '')
 
   const [translating, setTranslating] = useState(false)
-  const [autoTranslating, setAutoTranslating] = useState(false)
-  const [error, setError] = useState('')
+  const [autoPlan] = useState(() => planAutoTranslation(currentContent, currentLang, locales, getLlmConfig()))
+  const [autoTranslating, setAutoTranslating] = useState(autoPlan.kind === 'translate')
+  const [error, setError] = useState(() => autoPlan.kind === 'missingConfig'
+    ? translateMessage(locale, "ui.copy.app_workshop_LocalizationModal.please_configure_llm_api_key_first_82666c")
+    : '')
   const dialogRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -72,19 +53,9 @@ export function LocalizationModal({
   const openingInput = useRef({ currentContent, currentLang, locales, locale, onSave })
   useEffect(() => {
     const { currentContent, currentLang, locales, locale, onSave } = openingInput.current
-    if (!isLocaleEntryComplete(currentContent)) return
-    const missing = getMissingLanguages(currentLang, locales)
-    if (missing.length === 0) return
-
-    const config = getLlmConfig()
-    if (!config) {
-      setError(translateMessage(locale, "ui.copy.app_workshop_LocalizationModal.please_configure_llm_api_key_first_82666c"))
-      return
-    }
-
+    if (autoPlan.kind !== 'translate') return
+    const { missing, config } = autoPlan
     let cancelled = false
-    setAutoTranslating(true)
-    setError('')
     ;(async () => {
       try {
         const updated: CardLocales = {

@@ -215,7 +215,7 @@ describe('E149 Midnight Fencer', () => {
   it('enforces donor caps and forbids B30 palisades in the borrowed fence action', () => {
     const session = setupHarvest({ withB30: true, donorConsumed: [0, 0, 13, 15] })
     let resp = session.performRoundEnd()
-    resp = acceptOptional(session, resp)
+    acceptOptional(session, resp)
 
     const overCap = buildTile00(session, {
       'H-0-0': 'p2',
@@ -254,7 +254,7 @@ describe('E149 Midnight Fencer', () => {
     })
 
     let resp = session.performRoundEnd()
-    resp = acceptOptional(session, resp)
+    acceptOptional(session, resp)
     resp = session.commitSelectionChoice(0, {
       edges: TILE_00,
       palisadeEdges: [],

@@ -121,16 +121,16 @@ describe('PlayerStats action tracking', () => {
     session.loadState(state)
     expect(session.getState().state.players[0]!.stats.totalOccupationBuilt).toBe(0)
 
-    let resp = session.takeAction(0, 'lessons')
+    const resp = session.takeAction(0, 'lessons')
     expect(resp.ok).toBe(true)
     if (resp.interaction.stateId !== 'wait') throw new Error('expected occupation choice')
     const opt = resp.interaction.request.options?.find((o) => o.value === occId)
     if (!opt) {
       const first = resp.interaction.request.options?.find((o) => o.value !== '__skip__')
       if (!first) throw new Error('no occupation option found')
-      resp = session.resolveChoice(0, first.value)
+      session.resolveChoice(0, first.value)
     } else {
-      resp = session.resolveChoice(0, opt.value)
+      session.resolveChoice(0, opt.value)
     }
     const after = session.getState().state.players[0]!
     expect(after.occupationPlayed.length).toBeGreaterThanOrEqual(1)

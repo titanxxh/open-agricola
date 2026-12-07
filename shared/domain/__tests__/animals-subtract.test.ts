@@ -20,6 +20,10 @@ const createPlayer = (overrides: Partial<PlayerState> = {}): PlayerState => ({
   ...overrides,
 } as PlayerState)
 
+type ZoneStorage = Record<string, { animalCounts?: Partial<Record<string, number>>; held?: number }>
+const zoneStorageOf = (player: PlayerState, cardId: string) =>
+  (player.cardStates[cardId]?.extraData?.animalCountsByZone ?? {}) as ZoneStorage
+
 describe('subtractAnimalsFromBoard', () => {
   it('扣完单 pasture', () => {
     const p = createPlayer({
@@ -77,11 +81,11 @@ describe('subtractAnimalsFromBoard', () => {
   it('animal-holder 卡 extraData.held', () => {
     const p = createPlayer({
       resources: { ...emptyResources(), boar: 2 },
-      cardStates: { C148_MudWallower: { extraData: { held: 2, animalType: 'boar' } } as any },
+      cardStates: { C148_MudWallower: { extraData: { held: 2, animalType: 'boar' } } },
     })
     subtractAnimalsFromBoard(p, { boar: 1 })
     expect(p.resources.boar).toBe(1)
-    expect((p.cardStates!.C148_MudWallower.extraData as any).held).toBe(1)
+    expect(p.cardStates.C148_MudWallower?.extraData?.held).toBe(1)
   })
 
   it('animal-holder 卡 animalCountsByZone', () => {
@@ -94,13 +98,13 @@ describe('subtractAnimalsFromBoard', () => {
               'card:M034_HomeWood@0,0': { animalCounts: { sheep: 2 } },
             },
           },
-        } as any,
+        },
       },
     })
     subtractAnimalsFromBoard(p, { sheep: 1 })
     expect(p.resources.sheep).toBe(1)
-    const zone = ((p.cardStates!.M034_HomeWood.extraData as any).animalCountsByZone as any)['card:M034_HomeWood@0,0']
-    expect(zone.animalCounts.sheep).toBe(1)
+    const zone = zoneStorageOf(p, 'M034_HomeWood')['card:M034_HomeWood@0,0']
+    expect(zone.animalCounts?.sheep).toBe(1)
     expect(zone.held).toBe(1)
   })
 
@@ -127,14 +131,14 @@ describe('subtractAnimalsFromBoard', () => {
             },
           },
         },
-      } as any,
+      },
     }
     const state = { players: [owner, guest], enableFarmersOfTheMoor: true } as GameState
 
     subtractAnimalsFromBoard(guest, { sheep: 1 }, state)
 
     expect(guest.resources.sheep).toBe(0)
-    const zone = ((owner.cardStates!.M033_NightPasture.extraData as any).animalCountsByZone as any)[guestZoneId]
+    const zone = zoneStorageOf(owner, 'M033_NightPasture')[guestZoneId]
     expect(zone.animalCounts?.sheep ?? 0).toBe(0)
   })
 
@@ -155,7 +159,7 @@ describe('subtractAnimalsFromBoard', () => {
             [unrelatedZoneId]: { animalCounts: { sheep: 1 } },
           },
         },
-      } as any,
+      },
     }
     owner.minorPlayed = [NIGHT_PASTURE]
     owner.cardStates = {
@@ -172,14 +176,14 @@ describe('subtractAnimalsFromBoard', () => {
             },
           },
         },
-      } as any,
+      },
     }
     const state = { players: [unrelated, owner, guest], enableFarmersOfTheMoor: true } as GameState
 
     subtractAnimalsFromBoard(guest, { sheep: 1 }, state)
 
-    const unrelatedZone = ((unrelated.cardStates!.M034_HomeWood.extraData as any).animalCountsByZone as any)[unrelatedZoneId]
-    const hostedZone = ((owner.cardStates!.M033_NightPasture.extraData as any).animalCountsByZone as any)[guestZoneId]
+    const unrelatedZone = zoneStorageOf(unrelated, 'M034_HomeWood')[unrelatedZoneId]
+    const hostedZone = zoneStorageOf(owner, 'M033_NightPasture')[guestZoneId]
     expect(unrelatedZone.animalCounts?.sheep ?? 0).toBe(1)
     expect(hostedZone.animalCounts?.sheep ?? 0).toBe(0)
     expect(guest.resources.sheep).toBe(0)
@@ -221,12 +225,12 @@ describe('subtractAnimalsFromBoard', () => {
             },
           },
         },
-      } as any,
+      },
     }
 
     subtractAnimalsFromBoard(owner, { sheep: 1 })
 
-    const zoneStorage = (owner.cardStates!.M033_NightPasture.extraData as any).animalCountsByZone as any
+    const zoneStorage = zoneStorageOf(owner, 'M033_NightPasture')
     expect(owner.resources.sheep).toBe(0)
     expect(zoneStorage[ownerZoneId].animalCounts?.sheep ?? 0).toBe(0)
     expect(zoneStorage[guestZoneId].animalCounts?.sheep ?? 0).toBe(1)

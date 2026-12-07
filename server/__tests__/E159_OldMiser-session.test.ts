@@ -81,7 +81,7 @@ describe('E159_OldMiser session', () => {
       while (safety-- > 0 && resp.interaction.stateId === 'wait') {
         if (resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'feed') {
           resp = session.resolveChoice(resp.interaction.playerIndex, 'confirm', { selections: [] })
-        } else if (resp.interaction.stateId === 'wait' && resp.interaction.stateId === 'wait' ? resp.interaction.promptKey : undefined === 'ui.interactionAnimalReorg') {
+        } else if (resp.interaction.stateId === 'wait' && resp.interaction.promptKey === 'ui.interactionAnimalReorg') {
           resp = session.resolveChoice(resp.interaction.playerIndex, 'confirm', resp.interaction.request.zones)
         } else if (resp.interaction.stateId === 'wait') {
           const skipOpt = resp.interaction.request.options?.find((o: ActionChoiceOption) => o.value === '__skip__')
@@ -129,7 +129,7 @@ describe('E159_OldMiser session', () => {
       while (safety-- > 0 && resp.interaction.stateId === 'wait') {
         if (resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'feed') {
           resp = session.resolveChoice(resp.interaction.playerIndex, 'confirm', { selections: [] })
-        } else if (resp.interaction.stateId === 'wait' && resp.interaction.stateId === 'wait' ? resp.interaction.promptKey : undefined === 'ui.interactionAnimalReorg') {
+        } else if (resp.interaction.stateId === 'wait' && resp.interaction.promptKey === 'ui.interactionAnimalReorg') {
           resp = session.resolveChoice(resp.interaction.playerIndex, 'confirm', resp.interaction.request.zones)
         } else if (resp.interaction.stateId === 'wait') {
           const skipOpt = resp.interaction.request.options?.find((o: ActionChoiceOption) => o.value === '__skip__')
@@ -175,7 +175,7 @@ describe('E159_OldMiser session', () => {
       while (safety-- > 0 && resp.interaction.stateId === 'wait') {
         if (resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'feed') {
           resp = session.resolveChoice(resp.interaction.playerIndex, 'confirm', { selections: [] })
-        } else if (resp.interaction.stateId === 'wait' && resp.interaction.stateId === 'wait' ? resp.interaction.promptKey : undefined === 'ui.interactionAnimalReorg') {
+        } else if (resp.interaction.stateId === 'wait' && resp.interaction.promptKey === 'ui.interactionAnimalReorg') {
           resp = session.resolveChoice(resp.interaction.playerIndex, 'confirm', resp.interaction.request.zones)
         } else if (resp.interaction.stateId === 'wait') {
           const skipOpt = resp.interaction.request.options?.find((o: ActionChoiceOption) => o.value === '__skip__')

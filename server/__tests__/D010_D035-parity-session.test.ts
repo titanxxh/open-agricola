@@ -5,7 +5,6 @@ import { familySize, markAllWorkersUsed, setWorkersAtHome } from '../../shared/d
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import { resolveTriggerIfPresent } from './_helpers/trigger-select'
 import { getCardStack } from '../../shared/cards/helpers/card-state'
-import { getFenceCount } from '../../shared/actions/effects/fencing'
 
 import '../../shared/cards/D/D010_StorksNest'
 import '../../shared/cards/D/D016_WoodenWheyBucket'

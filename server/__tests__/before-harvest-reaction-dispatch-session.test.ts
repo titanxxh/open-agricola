@@ -132,7 +132,7 @@ describe('Before-Harvest reaction dispatch', () => {
 
     session.state.players[1]!.startPlayer = false
     session.state.players[0]!.startPlayer = true
-    response = session.resolveChoice(1, '__skip__')
+    session.resolveChoice(1, '__skip__')
     response = confirmPlayerSwitch(session)
 
     const interaction = expectWait(response, 2)
@@ -162,8 +162,8 @@ describe('Before-Harvest reaction dispatch', () => {
         .setEffect(optionalEffect(`${OPTIONAL}-${suffix}`)))
     }
 
-    let response = restored.resolveChoice(1, '__skip__')
-    response = confirmPlayerSwitch(restored)
+    restored.resolveChoice(1, '__skip__')
+    const response = confirmPlayerSwitch(restored)
 
     const interaction = expectWait(response, 2)
     expect(interaction.sourceCard).toBe(`${OPTIONAL}-p2`)

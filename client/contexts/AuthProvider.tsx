@@ -1,61 +1,17 @@
 import { browserApiFetch } from '../services/browser-api'
 import { captureWebPushAccountReconciliation, reconcileWebPushDevice } from '../services/web-push'
 import { checkServerAvailability, isServerUnavailableStatus, onServerRecovered } from '../services/server-availability'
-import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react'
+import { useEffect, useState, useCallback, type ReactNode } from 'react'
 import { API_BASE } from '../config'
 import { isDevModeAllowedFromQuery } from '../utils/game-room-url'
-
-export type AuthUser = {
-  id: string
-  username: string
-  displayName: string
-  displayNameIsDefault?: boolean
-  isAdmin?: boolean
-  betaAccess?: boolean
-}
-
-type RegisterPasswordInput = {
-  username: string
-  email: string
-  password: string
-  confirmPassword: string
-  displayName?: string
-  inviteCode?: string
-}
-
-type AuthResultMessage = { ok: boolean; code?: string; error?: string }
-
-type ResetPasswordInput = {
-  token: string
-  password: string
-  confirmPassword: string
-}
-
-type AuthState = {
-  user: AuthUser | null
-  loading: boolean
-}
-
-type AuthContextValue = AuthState & {
-  login: (username: string, password: string) => Promise<{ ok: boolean; code?: string; error?: string }>
-  registerWithPassword: (input: RegisterPasswordInput) => Promise<
-    { ok: true; status: 'verification_required' } | { ok: false; code?: string; error?: string }
-  >
-  resendVerification: (email: string) => Promise<AuthResultMessage>
-  requestPasswordReset: (identifier: string) => Promise<AuthResultMessage>
-  resetPassword: (input: ResetPasswordInput) => Promise<AuthResultMessage>
-  logout: () => Promise<void>
-  logoutAll: () => Promise<void>
-  refreshSession: () => Promise<void>
-  apiFetch: (path: string, init?: RequestInit) => Promise<Response>
-  oauthStartUrl: (
-    provider: 'github' | 'google',
-    intent: 'login' | 'register' | 'link',
-    opts?: { inviteCode?: string },
-  ) => string
-}
-
-const AuthContext = createContext<AuthContextValue | null>(null)
+import {
+  AuthContext,
+  type AuthResultMessage,
+  type AuthState,
+  type AuthUser,
+  type RegisterPasswordInput,
+  type ResetPasswordInput,
+} from './AuthContext'
 
 const devAuthShortcutsEnabled = (): boolean =>
   import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEV_AUTH_SHORTCUTS === '1'
@@ -108,39 +64,40 @@ function currentReturnTo(): string | undefined {
   return current.startsWith('/') ? current : undefined
 }
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AuthState>({ user: null, loading: true })
-
-  const refreshSessionFn = useCallback(async () => {
-    const reconcile = captureWebPushAccountReconciliation()
-    try {
-      const resp = await browserApiFetch(`${API_BASE}/api/auth/me`, {
-        credentials: 'include',
-      })
-      if (resp.status >= 500) throw new Error(`Session check failed (${resp.status})`)
-      const data = await resp.json()
-      if (data.ok && data.user) {
-        reconcile(data.user.id)
-        setState({ user: data.user, loading: false })
-      } else {
-        reconcile(null)
-        setState({ user: null, loading: false })
-      }
-    } catch {
-      const availability = await checkServerAvailability()
-      setState(previous => ({ user: availability === 'unavailable' ? previous.user : null, loading: false }))
+async function readSession(): Promise<(previous: AuthState) => AuthState> {
+  const reconcile = captureWebPushAccountReconciliation()
+  try {
+    const resp = await browserApiFetch(`${API_BASE}/api/auth/me`, {
+      credentials: 'include',
+    })
+    if (resp.status >= 500) throw new Error(`Session check failed (${resp.status})`)
+    const data = await resp.json()
+    if (data.ok && data.user) {
+      reconcile(data.user.id)
+      return () => ({ user: data.user, loading: false })
     }
-  }, [])
+    reconcile(null)
+    return () => ({ user: null, loading: false })
+  } catch {
+    const availability = await checkServerAvailability()
+    return previous => ({ user: availability === 'unavailable' ? previous.user : null, loading: false })
+  }
+}
+
+function initialAuthState(): AuthState {
+  const devUser = devShortcutUserFromLocation()
+  return devUser ? { user: devUser, loading: false } : { user: null, loading: true }
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<AuthState>(initialAuthState)
+
+  const refreshSessionFn = useCallback(() => readSession().then(next => { setState(next) }), [])
 
   useEffect(() => onServerRecovered(() => { void refreshSessionFn() }), [refreshSessionFn])
 
   useEffect(() => {
-    const devUser = devShortcutUserFromLocation()
-    if (devUser) {
-      setState({ user: devUser, loading: false })
-      return
-    }
-
+    if (devShortcutUserFromLocation()) return
     void refreshSessionFn()
   }, [refreshSessionFn])
 
@@ -258,10 +215,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {children}
     </AuthContext.Provider>
   )
-}
-
-export function useAuth(): AuthContextValue {
-  const ctx = useContext(AuthContext)
-  if (!ctx) throw new Error('useAuth must be used within AuthProvider')
-  return ctx
 }

@@ -165,7 +165,7 @@ describe('ae-negative-13-build', () => {
   })
   it('A110 N3 invalid rooms wrong actor and unaffordable two rooms reject before legal one room', () => {
     const session = setup(ROUGH, state => { state.players[0]!.houseType = 'clay'; state.players[0]!.resources.clay = 5; state.players[0]!.resources.reed = 2 })
-    let r = turn(session, 0, 'farm-expansion'); if (r.interaction.stateId === 'wait' && r.interaction.request.kind === 'choice') { const option = r.interaction.request.options.find(o => o.labelKey === 'actions.construct.name'); assert.ok(option); r = ok(session.resolveChoice(0, option.value)) }
+    const r = turn(session, 0, 'farm-expansion'); if (r.interaction.stateId === 'wait' && r.interaction.request.kind === 'choice') { const option = r.interaction.request.options.find(o => o.labelKey === 'actions.construct.name'); assert.ok(option); ok(session.resolveChoice(0, option.value)) }
     for (const rooms of [[{ row:0,col:1 },{ row:1,col:1 }],[{row:99,col:99}],[{row:1,col:0}]]) assertRejectedUnchanged(session, () => session.commitSelectionChoice(0,{rooms}))
     assertRejectedUnchanged(session, () => session.commitSelectionChoice(1,{rooms:[{row:1,col:1}]})); const legal=ok(session.commitSelectionChoice(0,{rooms:[{row:1,col:1}]}));assert.equal(legal.state.players[0]!.resources.food,43);assert.equal(legal.state.players[0]!.resources.clay,0);save('A110-N3',legal)
   })

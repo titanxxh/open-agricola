@@ -96,7 +96,7 @@ describe('5/6 expansion action spaces', () => {
 
     let resp = session.takeAction(0, 'resource-trade-6')
     expect(resp.ok).toBe(true)
-    resp = chooseFirst(session)
+    chooseFirst(session)
     resp = chooseFirst(session)
 
     expect(resp.state.players[0]!.resources.food).toBe(6)
@@ -270,7 +270,7 @@ describe('5/6 expansion action spaces', () => {
       (option) => option.labelKey === 'actions.side-job-6.option-bake',
     )
     expect(bakeOption).toBeTruthy()
-    resp = session.resolveChoice(0, bakeOption!.value)
+    session.resolveChoice(0, bakeOption!.value)
     resp = chooseFirst(session)
 
     expect(resp.state.players[0]!.stableTiles).toHaveLength(1)

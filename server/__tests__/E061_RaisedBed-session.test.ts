@@ -149,8 +149,6 @@ describe('ae-negative-39-native', () => {
       'grain' | 'vegetable',
       number
   ][]) { p.fields = specs.map(([row, col, kind, remaining]) => ({ row, col, stacks: remaining ? [{ kind, remaining }] : [] })); }
-  function catalog(r: SessionResponse) { assert.ok(r.interaction.stateId === 'wait' && r.interaction.request.kind === 'feed'); return r.interaction.request.exchangeCatalog ?? []; }
-  function row(e: ReturnType<typeof catalog>[number], count = 1) { return { sourceId: e.sourceId, exchangeIndex: e.exchangeIndex, count }; }
   afterEach(() => { sessions.splice(0).forEach(s => s.dispose()); traces.splice(0); pause = undefined; });
   it("E061 N1 real two-grain-field purchase and actual harvest grant four food before fields empty", () => { const s = make('E061_RaisedBed', st => { Object.assign(st.players[0]!.resources, { clay: 2, stone: 2 }); fields(st.players[0]!, [[0, 0, 'grain', 1], [0, 1, 'grain', 1]]); }, false, 7), b = purchase(s, 'E061_RaisedBed'), r = end(s); resource(r, { clay: 0, stone: 0, food: 100, grain: 2 }); assert.ok(r.state.players[0]!.fields.every(f => !f.stacks.length)); save('E061-N1', { b, r }); });
   it("E061 N2 one grain field many tokens vegetable field missing costs and held card exclude purchase or food", () => { for (const mode of ['tokens', 'vegetable', 'empty', 'clay', 'stone']) {

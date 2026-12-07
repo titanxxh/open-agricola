@@ -435,7 +435,7 @@ A Draft Version serializes only final card content and provenance for adopted ca
 - Rooms and persistence: `server/game/{room,room-registry,room-committer,room-persistence-checkpoint}.ts` and `server/game/persistence/`.
 - Protocol: `shared/contract/protocol/ws.ts`.
 - Workshop and sandbox: `server/workshop.ts`, `server/workshop-draft-validation.ts`, `server/game-router.ts`, `shared/cards/{custom-registry,catalog}.ts`, `shared/custom-code/`, and `client/local-sandbox/`.
-- Frontend platform: `client/app/{LoginPage,LobbyPage,WorkshopPage,PageRouter}.tsx` and `client/contexts/AuthContext.tsx`.
+- Frontend platform: `client/app/{LoginPage,LobbyPage,WorkshopPage,PageRouter}.tsx` and `client/contexts/AuthProvider.tsx`.
 - Browser LLM: `client/services/llm/`.
 
 ---
@@ -460,7 +460,7 @@ Last updated 2026-10-06.
 
 | Feature | Files |
 |---|---|
-| Registration, login, logout, session validation, email verification, and OAuth | `server/auth.ts`, `server/auth-cookies.ts`, `server/oauth/`, `client/app/LoginPage.tsx`, `client/contexts/AuthContext.tsx` |
+| Registration, login, logout, session validation, email verification, and OAuth | `server/auth.ts`, `server/auth-cookies.ts`, `server/oauth/`, `client/app/LoginPage.tsx`, `client/contexts/AuthProvider.tsx` |
 | PostgreSQL and migrations | `server/db.ts` |
 | WebSocket authentication | `server/connection/ws-server.ts`, `server/connection/room-router.ts`, `shared/contract/protocol/ws.ts` |
 | Durable recorded Room commits to PostgreSQL | `server/game/room-persistence-checkpoint.ts`, `server/game/room-committer.ts`, `server/game/persistence/postgres-adapter.ts` |
@@ -473,7 +473,7 @@ Last updated 2026-10-06.
 | Live URL-parameter reads | `client/app/GameContainerApi.tsx`, moved out of module scope |
 | Return-to-lobby button | `client/components/header/GameHeader.tsx` |
 | Development mode off by default | `client/app/GameContainerApi.tsx`, enabled with `?devMode=1` |
-| Automatic logout on authentication 401 | `client/contexts/AuthContext.tsx`, `apiFetch` |
+| Automatic logout on authentication 401 | `client/contexts/AuthProvider.tsx`, `apiFetch` |
 | In-game name synchronization with the authenticated user | `shared/session/session-core.ts`, `server/connection/room-router.ts`, `server/game-router.ts` |
 | Workshop card CRUD | `server/workshop.ts`, `client/app/WorkshopPage.tsx` |
 | Workshop likes and comments | `server/workshop.ts` |

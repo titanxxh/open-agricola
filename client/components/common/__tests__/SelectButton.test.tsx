@@ -11,7 +11,7 @@ const OPTIONS = [
 
 describe('SelectButton', () => {
   it('renders the current value in the trigger', () => {
-    render(<SelectButton value="zh" options={OPTIONS as any} onChange={() => {}} />)
+    render(<SelectButton value="zh" options={[...OPTIONS]} onChange={() => {}} />)
     expect(screen.getByRole('button')).toHaveTextContent('中文')
     expect(screen.getByRole('button')).toHaveAccessibleName('中文')
   })
@@ -30,7 +30,7 @@ describe('SelectButton', () => {
 
   it('opens the popover on click', async () => {
     const user = userEvent.setup()
-    render(<SelectButton value="zh" options={OPTIONS as any} onChange={() => {}} />)
+    render(<SelectButton value="zh" options={[...OPTIONS]} onChange={() => {}} />)
     await user.click(screen.getByRole('button'))
     expect(screen.getByRole('listbox')).toBeInTheDocument()
     expect(screen.getAllByRole('option')).toHaveLength(2)
@@ -39,7 +39,7 @@ describe('SelectButton', () => {
   it('calls onChange and closes when an option is selected', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()
-    render(<SelectButton value="zh" options={OPTIONS as any} onChange={onChange} />)
+    render(<SelectButton value="zh" options={[...OPTIONS]} onChange={onChange} />)
     await user.click(screen.getByRole('button'))
     await user.click(screen.getByRole('option', { name: 'English' }))
     expect(onChange).toHaveBeenCalledWith('en')
@@ -48,7 +48,7 @@ describe('SelectButton', () => {
 
   it('closes on Escape key', async () => {
     const user = userEvent.setup()
-    render(<SelectButton value="zh" options={OPTIONS as any} onChange={() => {}} />)
+    render(<SelectButton value="zh" options={[...OPTIONS]} onChange={() => {}} />)
     await user.click(screen.getByRole('button'))
     expect(screen.getByRole('listbox')).toBeInTheDocument()
     await user.keyboard('{Escape}')
@@ -58,14 +58,14 @@ describe('SelectButton', () => {
   it('navigates with arrow keys and selects with Enter', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()
-    render(<SelectButton value="zh" options={OPTIONS as any} onChange={onChange} />)
+    render(<SelectButton value="zh" options={[...OPTIONS]} onChange={onChange} />)
     await user.click(screen.getByRole('button'))
     await user.keyboard('{ArrowDown}{Enter}')
     expect(onChange).toHaveBeenCalledWith('en')
   })
 
   it('respects disabled prop', () => {
-    render(<SelectButton value="zh" options={OPTIONS as any} onChange={() => {}} disabled />)
+    render(<SelectButton value="zh" options={[...OPTIONS]} onChange={() => {}} disabled />)
     expect(screen.getByRole('button')).toBeDisabled()
   })
 })

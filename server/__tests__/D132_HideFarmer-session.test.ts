@@ -240,7 +240,7 @@ describe('D132_HideFarmer session', () => {
 
     const zeroSession = setupEndGameSession({ p0Food: 2, p0Empty: 2 })
     resp = startBeforeEndGame(zeroSession)
-    resp = acceptD132(zeroSession, resp, 0)
+    acceptD132(zeroSession, resp, 0)
     resp = commitHiddenFood(zeroSession, 0, 0)
     expect(resp.ok).toBe(true)
     expect(resp.state.gameOver).toBe(true)
@@ -369,7 +369,7 @@ describe('D132_HideFarmer session', () => {
       p1FireplaceSheep: 1,
     })
     let resp = startBeforeEndGame(session)
-    resp = acceptD132(session, resp, 0)
+    acceptD132(session, resp, 0)
     resp = commitHiddenFood(session, 0, 1)
     expect(resp.ok).toBe(true)
     expect(resp.state.players[0]!.cardStates[CARD_ID]?.extraData?.hiddenSpaces).toBe(1)
@@ -412,7 +412,7 @@ describe('D132_HideFarmer session', () => {
     makeC135D132Fixture(state.players[0]!)
     session.loadState(state)
     let resp = startBeforeEndGame(session)
-    resp = acceptD132(session, resp, 0)
+    acceptD132(session, resp, 0)
     resp = commitHiddenFood(session, 0, 2)
     expect(resp.ok).toBe(true)
     expect(getCategory(session, resp, 0, 'empty')?.total).toBe(0)

@@ -26,7 +26,6 @@ import { OCCUPIED_SPACE_CHOICE_PREFIX } from '../../../actions/helpers/placement
 import { dayLaborer } from '../../action/common-day-laborer'
 import { grainSeeds } from '../../action/common-grain-seeds'
 import { getFenceCount } from '../../../actions/effects/fencing'
-import { requireActiveCardRegistry } from '../../active-registry'
 
 const actionHooks = new ActionHookRegistry()
 
@@ -388,7 +387,7 @@ describe('Stub card: Stub_Scope_Opponent', () => {
     p1.minorPlayed = [SCOPE_OPPONENT_ID]
     const p2 = createPlayer('p2', 'P2')
     const action = makeCollectAction()
-    const { engine, log, space } = buildEngine(action)('common-forest')
+    const { engine, space } = buildEngine(action)('common-forest')
     space.resources.wood = 1
     const state = createState(p1, p2)
 

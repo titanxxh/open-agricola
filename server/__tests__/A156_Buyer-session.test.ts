@@ -108,7 +108,7 @@ describe('A156_Buyer session', () => {
     let resp = session.takeAction(1, 'sheep-market')
     expect(resp.ok).toBe(true)
 
-    if (resp.interaction.stateId === 'wait' && resp.interaction.stateId === 'wait' ? resp.interaction.promptKey : undefined === 'ui.interactionAnimalReorg') {
+    if (resp.interaction.stateId === 'wait' && resp.interaction.promptKey === 'ui.interactionAnimalReorg') {
       resp = session.resolveChoice(1, 'confirm', [])
     }
 
@@ -123,7 +123,7 @@ describe('A156_Buyer session', () => {
       resp = session.resolveChoice(0, acceptOption!.value)
     }
 
-    if (resp.interaction.stateId === 'wait' && resp.interaction.stateId === 'wait' ? resp.interaction.promptKey : undefined === 'ui.interactionAnimalReorg') {
+    if (resp.interaction.stateId === 'wait' && resp.interaction.promptKey === 'ui.interactionAnimalReorg') {
       expect(resp.interaction.playerIndex).toBe(0)
       resp = session.resolveChoice(0, 'confirm', [
         { id: 'house:1-0', zoneType: 'house', animalType: 'sheep', animalCount: 1 },

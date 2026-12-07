@@ -19,5 +19,5 @@ export function reach(s:GameSession,target:number,accept=true){let r=s.getState(
 export const OCC='A110_Roughcaster',OTHER='B078_ReedBelt'
 export function make(round=5,clay=3,occupation=true){return setup(CARD,round,state=>{const p=state.players[0]!;Object.assign(p.resources,{clay,reed:1});p.occupationPlayed=occupation?[OCC]:[];p.minorHand.push(OTHER);Object.assign(state.players[1]!.resources,{clay:2,reed:1})})}
 export function schedule(r:SessionResponse,card=CARD){return r.state.futureMeeples.filter(e=>e.cardId===card&&e.playerId===r.state.players[0]!.id).map(e=>({round:e.round,resources:e.resources})).sort((a,b)=>a.round-b.round)}
-export function owner(s:GameSession){let r=ready(s);if(r.state.currentPlayerIndex!==0)r=finish(s,ok(s.takeAction(r.state.currentPlayerIndex,'grain-seeds')));r=ready(s);assert.equal(r.state.currentPlayerIndex,0);return r}
+export function owner(s:GameSession){let r=ready(s);if(r.state.currentPlayerIndex!==0)finish(s,ok(s.takeAction(r.state.currentPlayerIndex,'grain-seeds')));r=ready(s);assert.equal(r.state.currentPlayerIndex,0);return r}
 export function renovation(s:GameSession){owner(s);return finish(s,ok(s.takeAction(0,'house-redevelopment')))}

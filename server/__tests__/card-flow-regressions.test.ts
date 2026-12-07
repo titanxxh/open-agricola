@@ -3,11 +3,10 @@ import { GameSession } from '../game/authoritative-session'
 import { resolveTriggerIfPresent } from './_helpers/trigger-select'
 import { recordRoundPlacement } from '../../shared/cards/helpers/round-placement'
 
-import { setWorkersAtHome, workersAvailable, familySize } from '../../shared/domain/player'
+import { workersAvailable, familySize } from '../../shared/domain/player'
 import '../../shared/cards/A/A017_ReclamationPlow'
 import '../../shared/cards/D/D150_GodlySpouse'
 
-const playedKey = (cardId: string, type: 'minor' | 'occupation') => `${type}:${cardId}`
 const stabilizeRandomHands = (players: { minorHand: string[]; occupationHand: string[] }[]) => {
   for (const player of players) {
     player.minorHand = ['__test_placeholder__']

@@ -7,7 +7,6 @@ import type {
 } from '../../../../contract/types'
 import {
   applyCostModifiers,
-  getModifiersForCostType,
 } from '../cost-modifiers'
 import { computeAllBuyableCombinations } from '../enumerate'
 import { clearPaymentCache } from '../cache'

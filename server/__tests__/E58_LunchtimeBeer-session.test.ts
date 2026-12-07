@@ -35,7 +35,7 @@ const drainHarvest = (session: GameSession) => {
   while (resp.interaction.stateId === 'wait') {
     if (resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'feed') {
       resp = session.resolveChoice(resp.interaction.playerIndex, 'confirm', { selections: [] })
-    } else if (resp.interaction.stateId === 'wait' && resp.interaction.stateId === 'wait' ? resp.interaction.promptKey : undefined === 'ui.interactionAnimalReorg') {
+    } else if (resp.interaction.stateId === 'wait' && resp.interaction.promptKey === 'ui.interactionAnimalReorg') {
       const interaction = resp.interaction.stateId === 'wait' ? resp.interaction : null
       resp = session.resolveChoice(resp.interaction.playerIndex, 'confirm', interaction?.zones ?? [])
     } else if (resp.interaction.stateId === 'wait') {
@@ -165,7 +165,7 @@ describe('E058_LunchtimeBeer harvest-phase skip integration', () => {
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
     const accept = resp.interaction.request.options!.find((o) => o.value !== '__skip__')!
-    resp = session.resolveChoice(0, accept.value)
+    session.resolveChoice(0, accept.value)
 
     resp = drainHarvest(session)
 
@@ -190,7 +190,7 @@ describe('E058_LunchtimeBeer harvest-phase skip integration', () => {
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
     const skip = resp.interaction.request.options!.find((o) => o.value === '__skip__')!
-    resp = session.resolveChoice(0, skip.value)
+    session.resolveChoice(0, skip.value)
 
     resp = drainHarvest(session)
 
@@ -229,7 +229,7 @@ describe('E058_LunchtimeBeer harvest-phase skip integration', () => {
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
     const skip = resp.interaction.request.options!.find((o) => o.value === '__skip__')!
-    resp = session.resolveChoice(0, skip.value)
+    session.resolveChoice(0, skip.value)
     resp = drainHarvest(session)
 
     expect(resp.state.players[0]!.resources.grain).toBeGreaterThanOrEqual(1)
@@ -250,7 +250,7 @@ describe('E058_LunchtimeBeer harvest-phase skip integration', () => {
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
     const accept = resp.interaction.request.options!.find((o) => o.value !== '__skip__')!
-    resp = session.resolveChoice(0, accept.value)
+    session.resolveChoice(0, accept.value)
     resp = drainHarvest(session)
 
     expect(resp.state.players[0]!.fields[0]!.stacks[0]!.remaining).toBe(1)

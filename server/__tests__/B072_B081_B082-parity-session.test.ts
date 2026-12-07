@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { markAllWorkersUsed, setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
-import { readCardExtraData } from '../../shared/cards/helpers/card-state'
 
 import '../../shared/cards/B/B072_LoveforAgriculture'
 import '../../shared/cards/B/B081_Handcart'

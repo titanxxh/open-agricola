@@ -6,8 +6,9 @@ import type { GameSyncPayload } from '../../../shared/contract/protocol/game'
 import { EngineStack } from '../../../shared/engine'
 import { createInitialState } from '../../../shared/session/state-bootstrap'
 import { serializeState } from '../../../shared/session/serialization'
-import { AuthProvider, useAuth } from '../../contexts/AuthContext'
-import { LocaleProvider } from '../../contexts/LocaleContext'
+import { AuthProvider } from '../../contexts/AuthProvider'
+import { useAuth } from '../../contexts/AuthContext'
+import { LocaleProvider } from '../../contexts/LocaleProvider'
 import { GameContainerApi } from '../GameContainerApi'
 
 const playingPayload = (round: number): GameSyncPayload => {

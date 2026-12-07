@@ -5,7 +5,7 @@ import { Scoring } from '../../shared/domain'
 import { computeHeatingRequirement } from '../../shared/moor/heating'
 import { getExtraRoomCapacity, runCardEffectHook } from '../../shared/cards/card-effects'
 import { moveMajorImprovementToSupplyTop } from '../../shared/cards/major/supply'
-import type { ActionChoiceOption } from '../../shared/contract/types'
+import type { ActionChoiceOption, Resource } from '../../shared/contract/types'
 
 const prepareHands = (session: GameSession) => {
   for (const player of session.state.players) {
@@ -159,7 +159,7 @@ const chooseFirstPayment = (session: GameSession, resp: ReturnType<GameSession['
 
 const prepareAnytimeExchangeSession = (
   cardId: string,
-  resources: Partial<typeof sessionResourceShape>,
+  resources: Partial<Resource>,
   enableFarmersOfTheMoor = true,
 ) => {
   const session = new GameSession(59, undefined, {
@@ -177,26 +177,10 @@ const prepareAnytimeExchangeSession = (
   return session
 }
 
-const sessionResourceShape = {
-  wood: 0,
-  clay: 0,
-  reed: 0,
-  stone: 0,
-  food: 0,
-  grain: 0,
-  vegetable: 0,
-  sheep: 0,
-  boar: 0,
-  cattle: 0,
-  begging: 0,
-  fuel: 0,
-  horse: 0,
-}
-
 const exchangeOnce = (
   session: GameSession,
-  paid: Partial<typeof sessionResourceShape>,
-  gained: Partial<typeof sessionResourceShape>,
+  paid: Partial<Resource>,
+  gained: Partial<Resource>,
 ) => {
   expect(session.takeAction(0, 'farmland').ok).toBe(true)
   let resp = session.takeAnytimeAction(0, 'exchange')
@@ -204,8 +188,8 @@ const exchangeOnce = (
   const option = resp.interaction.request.options?.find((candidate: ActionChoiceOption) => {
     const preview = candidate.effectPreview
     if (preview?.kind !== 'resourceExchange') return false
-    return Object.entries(paid).every(([key, value]) => preview.resourcesPaid?.[key as keyof typeof sessionResourceShape] === value) &&
-      Object.entries(gained).every(([key, value]) => preview.resourcesGained?.[key as keyof typeof sessionResourceShape] === value)
+    return Object.entries(paid).every(([key, value]) => preview.resourcesPaid?.[key as keyof Resource] === value) &&
+      Object.entries(gained).every(([key, value]) => preview.resourcesGained?.[key as keyof Resource] === value)
   })
   expect(option).toBeDefined()
   resp = session.resolveChoice(0, option!.value)

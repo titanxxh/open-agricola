@@ -1,9 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Locale } from '../../shared/i18n'
 import { hasLanguagePack, t as translate } from '../../shared/i18n'
 import { getLanguageManifest, hasFullLanguage, loadFullLanguage } from '../services/language-pack'
 import { readStoredLocale, storeLocale } from '../utils/locale-storage'
 import { applyWebsiteBackground, millisecondsUntilNextUtc8Midnight } from '../utils/seasonalBackground'
+import { LocaleContext } from './LocaleContext'
 
 function detectInitialLocale(): Locale {
   if (typeof window === 'undefined') return 'zh'
@@ -11,14 +12,6 @@ function detectInitialLocale(): Locale {
   if (saved && hasLanguagePack(saved)) return saved
   return getLanguageManifest()?.defaultLocale ?? 'zh'
 }
-
-type LocaleContextValue = {
-  locale: Locale
-  setLocale: (l: Locale) => void
-  t: (key: string, params?: Record<string, string | number>) => string
-}
-
-export const LocaleContext = createContext<LocaleContextValue | null>(null)
 
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(detectInitialLocale)
@@ -69,14 +62,4 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
       {children}
     </LocaleContext.Provider>
   )
-}
-
-export function useLocale(): LocaleContextValue {
-  const ctx = useContext(LocaleContext)
-  if (!ctx) throw new Error('useLocale must be used within LocaleProvider')
-  return ctx
-}
-
-export function useCurrentLocale(): Locale {
-  return useContext(LocaleContext)?.locale ?? 'zh'
 }

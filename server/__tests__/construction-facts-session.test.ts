@@ -274,7 +274,7 @@ describe('same-Turn onBuy and listener share pure rewards, #1341', () => {
     const first = r.state.players[0]!.stableTiles.find(t => t.row !== oldTile.row || t.col !== oldTile.col)!
     r = choose(session, r, 'E076_LumberPile')
     for (let n = 0; n < 10 && !(r.interaction.stateId === 'wait' && r.interaction.request.kind === 'selection'); n++) r = choose(session, r)
-    r = ok(session.commitSelectionChoice(0, { positions: [returnOld ? oldTile : first] }))
+    ok(session.commitSelectionChoice(0, { positions: [returnOld ? oldTile : first] }))
     r = settleAnimals(session, build(session, anytime(session), 'stable'))
     expect(countDistinctStablesBuiltThisTurn(r.state.players[0]!)).toBe(returnOld ? 2 : 1)
     expect(r.state.players[0]!.resources.cattle).toBe(returnOld ? 1 : 0)

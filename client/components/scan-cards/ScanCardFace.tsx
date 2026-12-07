@@ -17,7 +17,7 @@ import { IllustratedActionCard } from './IllustratedActionCard'
 import { LandscapeEventCard } from './LandscapeEventCard'
 import { OffspringCard } from './OffspringCard'
 
-export const scanSkinMeta = (card: ScanSkinCard): CardMeta => ({
+const scanSkinMeta = (card: ScanSkinCard): CardMeta => ({
   authored: true,
   id: card.id,
   name: card.name,

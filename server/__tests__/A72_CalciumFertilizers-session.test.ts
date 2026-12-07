@@ -352,33 +352,6 @@ describe('A072_CalciumFertilizers session', () => {
 describe('A072_CalciumFertilizers session', () => {
   const CARD_ID = 'A072_CalciumFertilizers'
 
-  const setup = (round = 4) => {
-    const session = new GameSession(6072, undefined, { playerCount: 2 })
-    stabilizeRandomHands(session.state.players)
-    const state = session.getState().state
-    state.players = state.players.slice(0, 2)
-    state.currentPlayerIndex = 0
-    state.round = round
-    state.roundPhase = 'work'
-
-    const player = state.players[0]!
-    setWorkersAtHome(state, player, 2)
-    player.minorHand = ['__test_placeholder__']
-    player.occupationHand = ['__test_placeholder__']
-    player.minorPlayed.push(CARD_ID)
-    state.players[1]!.minorHand = ['__test_placeholder__']
-    state.players[1]!.occupationHand = ['__test_placeholder__']
-
-    const easternQuarry = state.actionSpaces.find((s) => s.id === 'eastern-quarry')
-    if (easternQuarry) easternQuarry.resources.stone = 2
-
-    const westernQuarry = state.actionSpaces.find((s) => s.id === 'western-quarry')
-    if (westernQuarry) westernQuarry.resources.stone = 2
-
-    session.loadState(state)
-    return session
-  }
-
   it('A072 S2: having a field tile keeps Calcium Fertilizers unavailable', () => {
     const session = new GameSession(6172, undefined, { playerCount: 2 })
     stabilizeRandomHands(session.state.players)

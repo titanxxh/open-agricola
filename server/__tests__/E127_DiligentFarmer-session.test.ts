@@ -1,7 +1,6 @@
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { getCardEffect } from '../../shared/cards/card-effects'
-import type { GameState, PlayerState, Resource } from '../../shared/contract/types'
 
 import '../../shared/cards/E/E127_DiligentFarmer'
 import type { ActionFlow } from '../../shared/contract/types'
@@ -10,11 +9,6 @@ import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit51Family from './_helpers/audit/ae-negative-51-family'
 
 const CARD_ID = 'E127_DiligentFarmer'
-
-const emptyResources = (): Resource => ({
-  wood: 0, clay: 0, reed: 0, stone: 0, food: 0,
-  grain: 0, vegetable: 0, sheep: 0, boar: 0, cattle: 0, begging: 0,
-})
 
 describe('E127_DiligentFarmer session', () => {
   it('onBuy offers free room when player has 3+ scoring categories at 4 points', () => {

@@ -80,7 +80,7 @@ describe('C120_AgriculturalLabourer session', () => {
   it('takes clay from the card for grain gained through exchange events', () => {
     const { context: ctx } = directContext([])
     const player = ctx.player
-    const event = {
+    const event: DraftGameEvent<'resource.exchanged'> = {
       type: 'resource.exchanged',
       paid: { food: 1 },
       gained: { grain: 2 },
@@ -90,7 +90,7 @@ describe('C120_AgriculturalLabourer session', () => {
       gainedTo: { kind: 'player', playerId: player.id },
       exchangeSource: 'TestExchange',
       times: 1,
-    } as any
+    }
 
     const { session: exchangeSession, context: exchangeContext } = directContext([event])
     const result = exchangeSession.withCtx(() => GAIN_LISTENER.handler(exchangeContext))

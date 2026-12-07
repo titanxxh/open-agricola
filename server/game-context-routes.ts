@@ -89,7 +89,7 @@ export async function handleGameContextRoute(
   const creation = CREATION_ROUTE.exec(url.pathname)
   const match = creation ?? CONTEXT_ROUTE.exec(url.pathname)
   if (!match) return false
-  let roomId = ''
+  let roomId: string
   try {
     roomId = decodeURIComponent(match[1]!)
   } catch {

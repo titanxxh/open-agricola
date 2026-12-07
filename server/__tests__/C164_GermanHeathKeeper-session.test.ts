@@ -34,7 +34,7 @@ describe('C164_GermanHeathKeeper session', () => {
     let resp = session.takeAction(0, 'pig-market')
     expect(resp.ok).toBe(true)
 
-    if (resp.interaction.stateId === 'wait' && resp.interaction.stateId === 'wait' ? resp.interaction.promptKey : undefined === 'ui.interactionAnimalReorg') {
+    if (resp.interaction.stateId === 'wait' && resp.interaction.promptKey === 'ui.interactionAnimalReorg') {
       resp = session.resolveChoice(0, 'confirm', [
         { id: 'house:1-0', zoneType: 'house', animalType: 'boar', animalCount: 1 },
       ])
@@ -44,8 +44,8 @@ describe('C164_GermanHeathKeeper session', () => {
       resp = confirmPlayerSwitch(session)
     }
 
-    if (resp.interaction.stateId === 'wait' && resp.interaction.stateId === 'wait' ? resp.interaction.promptKey : undefined === 'ui.interactionAnimalReorg') {
-      resp = session.resolveChoice(0, 'confirm', [
+    if (resp.interaction.stateId === 'wait' && resp.interaction.promptKey === 'ui.interactionAnimalReorg') {
+      session.resolveChoice(0, 'confirm', [
         { id: 'house:1-0', zoneType: 'house', animalType: 'boar', animalCount: 1 },
         { id: 'house:1-0', zoneType: 'house', animalType: 'sheep', animalCount: 1 },
       ])
@@ -62,7 +62,7 @@ describe('C164_GermanHeathKeeper session', () => {
     let resp = session.takeAction(1, 'pig-market')
     expect(resp.ok).toBe(true)
 
-    if (resp.interaction.stateId === 'wait' && resp.interaction.stateId === 'wait' ? resp.interaction.promptKey : undefined === 'ui.interactionAnimalReorg') {
+    if (resp.interaction.stateId === 'wait' && resp.interaction.promptKey === 'ui.interactionAnimalReorg') {
       resp = session.resolveChoice(1, 'confirm', [
         { id: 'house:1-0', zoneType: 'house', animalType: 'boar', animalCount: 1 },
       ])
@@ -72,7 +72,7 @@ describe('C164_GermanHeathKeeper session', () => {
       resp = confirmPlayerSwitch(session)
     }
 
-    if (resp.interaction.stateId === 'wait' && resp.interaction.stateId === 'wait' ? resp.interaction.promptKey : undefined === 'ui.interactionAnimalReorg') {
+    if (resp.interaction.stateId === 'wait' && resp.interaction.promptKey === 'ui.interactionAnimalReorg') {
       resp = session.resolveChoice(0, 'confirm', [
         { id: 'house:1-0', zoneType: 'house', animalType: 'sheep', animalCount: 1 },
       ])

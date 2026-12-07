@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PageRouter } from '../PageRouter'
-import { AuthProvider } from '../../contexts/AuthContext'
+import { AuthProvider } from '../../contexts/AuthProvider'
 
 vi.mock('../../contexts/LocaleContext', () => ({
   useCurrentLocale: () => 'zh',

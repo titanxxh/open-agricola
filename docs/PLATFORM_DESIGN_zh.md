@@ -452,7 +452,7 @@ Draft Version 只序列化最终卡牌内容和各分区已采用候选的 prove
 - 房间 / 持久化：`server/game/{room,room-registry,room-committer,room-persistence-checkpoint}.ts`、`server/game/persistence/`
 - 协议：`shared/contract/protocol/ws.ts`
 - 工坊 / 沙盒：`server/workshop.ts`、`server/workshop-draft-validation.ts`、`server/game-router.ts`、`shared/cards/{custom-registry,catalog}.ts`、`shared/custom-code/`、`client/local-sandbox/`
-- 前端平台：`client/app/{LoginPage,LobbyPage,WorkshopPage,PageRouter}.tsx`、`client/contexts/AuthContext.tsx`
+- 前端平台：`client/app/{LoginPage,LobbyPage,WorkshopPage,PageRouter}.tsx`、`client/contexts/AuthProvider.tsx`
 - 浏览器 LLM：`client/services/llm/`
 
 ---
@@ -478,7 +478,7 @@ Draft Version 只序列化最终卡牌内容和各分区已采用候选的 prove
 
 | 功能                             | 文件                                                                                                                           |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| 注册/登录/登出/会话验证、邮箱验证与 OAuth       | `server/auth.ts`, `server/auth-cookies.ts`, `server/oauth/`, `client/app/LoginPage.tsx`, `client/contexts/AuthContext.tsx`            |
+| 注册/登录/登出/会话验证、邮箱验证与 OAuth       | `server/auth.ts`, `server/auth-cookies.ts`, `server/oauth/`, `client/app/LoginPage.tsx`, `client/contexts/AuthProvider.tsx`            |
 | SQLite 数据库 + migration          | `server/db.ts`                                                                                                               |
 | WebSocket 认证握手                 | `server/connection/ws-server.ts`, `server/connection/room-router.ts`, `shared/contract/protocol/ws.ts`                         |
 | WS 房间 → SQLite 写入              | `server/game/room-persistence-checkpoint.ts`, `server/game/room-committer.ts`, `server/game/persistence/postgres-adapter.ts`      |
@@ -491,7 +491,7 @@ Draft Version 只序列化最终卡牌内容和各分区已采用候选的 prove
 | URL params 实时读取                | `client/app/GameContainerApi.tsx` (移出模块级)                                                                                       |
 | 返回大厅按钮                         | `client/components/header/GameHeader.tsx`                                                                                       |
 | Dev 模式默认关闭                     | `client/app/GameContainerApi.tsx` (?devMode=1)                                                                                  |
-| Auth 401 自动登出                  | `client/contexts/AuthContext.tsx` (apiFetch)                                                                                    |
+| Auth 401 自动登出                  | `client/contexts/AuthProvider.tsx` (apiFetch)                                                                                    |
 | 游戏中玩家名与登录用户同步                  | `shared/session/session-core.ts` (`updatePlayerName`), `server/connection/room-router.ts`, `server/game-router.ts`             |
 | 工坊卡牌 CRUD                      | `server/workshop.ts`, `client/app/WorkshopPage.tsx`                                                                             |
 | 工坊社交（点赞/评论）                    | `server/workshop.ts`                                                                                                         |

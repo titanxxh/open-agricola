@@ -1,3 +1,4 @@
+import type { CardFieldSlot } from '../../shared/cards/helpers/card-field'
 import { type SessionResponse } from '../game/authoritative-session'
 import { setActiveWorkerCount, setWorkersAtHome } from '../../shared/domain/player'
 
@@ -106,10 +107,10 @@ describe('C070_LettucePatch session', () => {
       expect(resp.ok).toBe(true)
 
       const cardState = resp.state.players[0]!.cardStates[CARD_ID]
-      const stacks = cardState?.extraData?.cardFieldStacks as any[]
+      const stacks = cardState?.extraData?.cardFieldStacks as CardFieldSlot[] | undefined
       expect(stacks).toBeDefined()
-      expect(stacks[0].crop).toBe('vegetable')
-      expect(stacks[0].remaining).toBe(2)
+      expect(stacks?.[0]?.crop).toBe('vegetable')
+      expect(stacks?.[0]?.remaining).toBe(2)
     })
   })
 
@@ -136,8 +137,8 @@ describe('C070_LettucePatch session', () => {
 
       expect(player.resources.vegetable).toBe(1)
 
-      const stacks = player.cardStates[CARD_ID]?.extraData?.cardFieldStacks as any[]
-      expect(stacks[0].remaining).toBe(1)
+      const stacks = player.cardStates[CARD_ID]?.extraData?.cardFieldStacks as CardFieldSlot[] | undefined
+      expect(stacks?.[0]?.remaining).toBe(1)
 
       expect(flow).toBeDefined()
       expect(flow!.type).toBe('parallel')
@@ -174,8 +175,8 @@ describe('C070_LettucePatch session', () => {
 
       const playerAfter = resp.state.players[0]!
       expect(playerAfter.resources.vegetable).toBe(1)
-      const stacks = playerAfter.cardStates[CARD_ID]?.extraData?.cardFieldStacks as any[]
-      expect(stacks[0].remaining).toBe(1)
+      const stacks = playerAfter.cardStates[CARD_ID]?.extraData?.cardFieldStacks as CardFieldSlot[] | undefined
+      expect(stacks?.[0]?.remaining).toBe(1)
     })
   })
 
@@ -220,7 +221,7 @@ describe('C070_LettucePatch session', () => {
 
       expect(player.resources.vegetable).toBe(1)
 
-      const stacks = player.cardStates[CARD_ID]?.extraData?.cardFieldStacks as any[]
+      const stacks = player.cardStates[CARD_ID]?.extraData?.cardFieldStacks as CardFieldSlot[] | undefined
       expect(stacks ?? []).toEqual([null])
     })
 
@@ -243,7 +244,7 @@ describe('C070_LettucePatch session', () => {
 
       const playerAfter = resp.state.players[0]!
       expect(playerAfter.resources.vegetable).toBe(1)
-      const stacks = playerAfter.cardStates[CARD_ID]?.extraData?.cardFieldStacks as any[]
+      const stacks = playerAfter.cardStates[CARD_ID]?.extraData?.cardFieldStacks as CardFieldSlot[] | undefined
       expect(stacks ?? []).toEqual([null])
     })
   })

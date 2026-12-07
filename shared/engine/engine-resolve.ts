@@ -630,7 +630,6 @@ export function engineResolveChoice(
         sourceCardId: executionContext.sourceCard,
       })
       const eventBuffer = createBufferedEventSink()
-      let completedEvents: GameEvent[] = []
       child.bodyStarted = true
       child.beforeAnytimeAvailable = false
       const result = applyBeforeHostContributions(int, child, maybeBuildChoiceCandidates(
@@ -656,7 +655,7 @@ export function engineResolveChoice(
       }
       eventBuffer.flushTo(eventFrame.sink)
       ensureEventState(context.state)
-      completedEvents = eventFrame.complete(context.state)
+      const completedEvents = eventFrame.complete(context.state)
       recordOwnActionEvents(child, completedEvents)
       recordEventLogDerivation(int, completedEvents, result)
       if (result.type === 'ok' && (
@@ -950,7 +949,7 @@ export function engineResolveChoice(
   }
   pendingHost?.clearPending()
   let result: ActionExecutionResult
-  let eventFrame: ReturnType<EngineInternals['events']['beginFrame']> | null = null
+  let eventFrame: ReturnType<EngineInternals['events']['beginFrame']>
   let completedEvents: GameEvent[] = []
   if (committedAction.resolveChoice) {
     eventFrame = int.events.beginFrame({

@@ -1,7 +1,6 @@
 import type { Locale } from '../../../shared/i18n'
 import { t } from '../../../shared/i18n'
-
-export const STAGE_BREAKPOINTS = [4, 7, 9, 11, 13, 14] as const
+import { STAGE_BREAKPOINTS } from './stage-breakpoints'
 
 interface Props {
   currentRound: number

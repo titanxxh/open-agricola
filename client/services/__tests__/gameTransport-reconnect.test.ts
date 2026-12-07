@@ -4,9 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { serializeState } from '../../../shared/session/serialization'
 import { createInitialState } from '../../../shared/session/state-bootstrap'
 import { EngineStack } from '../../../shared/engine'
-import type { ServerEvent } from '../../../shared/contract/protocol/ws'
+import type { ClientCommand, ServerEvent } from '../../../shared/contract/protocol/ws'
 import type { SoloCreationConfiguration, SoloCreationIssue } from '../../../shared/contract/game-creation'
 
+type SentCommand = Record<string, unknown> & { type: string; requestId: string; commandContext: NonNullable<ClientCommand['commandContext']> }
 const scope = { scopeId: '01800000-0000-4000-8000-000000000001', expiresAt: Date.now() + 86400000 }
 class Socket {
   static OPEN = 1
@@ -16,7 +17,7 @@ class Socket {
   onmessage: ((event: { data: string }) => void) | null = null
   onclose: ((event: { code: number; reason: string }) => void) | null = null
   onerror: (() => void) | null = null
-  sent: Array<Record<string, any>> = []
+  sent: SentCommand[] = []
   constructor(readonly url: string) { Socket.all.push(this); queueMicrotask(() => this.onopen?.()) }
   send(raw: string) {
     const msg = JSON.parse(raw)

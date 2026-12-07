@@ -2,7 +2,7 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { LocaleProvider } from '../../contexts/LocaleContext'
+import { LocaleProvider } from '../../contexts/LocaleProvider'
 import { BugReportBar } from '../BugReportBar'
 import { collectBugReportDiagnostics } from '../../services/bug-report-diagnostics'
 

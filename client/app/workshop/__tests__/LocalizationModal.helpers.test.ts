@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
-import { isLocaleEntryComplete, getMissingLanguages } from '../LocalizationModal'
+import { isLocaleEntryComplete, getMissingLanguages } from '../localization-model'
 
 describe('isLocaleEntryComplete', () => {
   it('accepts an entry with name + at least one non-empty desc line', () => {

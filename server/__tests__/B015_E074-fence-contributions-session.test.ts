@@ -135,8 +135,8 @@ describe('B015 / E074 fence contributions', () => {
       player.supplyTokensConsumed = { fence: 5 }
       state.actionSpaces.find(space => space.id === 'forest')!.resources.wood = 6
     })
-    let response = acceptBench(session, session.takeAction(0, 'forest'))
-    response = session.resolveChoice(0, '__skip__')
+    acceptBench(session, session.takeAction(0, 'forest'))
+    let response = session.resolveChoice(0, '__skip__')
     const before = structuredClone(response.state.players[0])
     response = session.commitSelectionChoice(0, {
       edges: ['H-0-1', 'H-0-2', 'H-0-3', 'H-1-1', 'H-1-2', 'H-1-3', 'V-0-4'],
@@ -156,7 +156,7 @@ describe('B015 / E074 fence contributions', () => {
       state.actionSpaces.find(space => space.id === 'forest')!.resources.wood = 1
     })
     let response = acceptBench(session, session.takeAction(0, 'forest'))
-    response = selectAsh(session, response, 2)
+    selectAsh(session, response, 2)
     response = session.commitSelectionChoice(0, { edges: square })
     expect(response.ok).toBe(true)
     expect(response.state.players[0]!.resources.wood).toBe(0)
@@ -172,7 +172,7 @@ describe('B015 / E074 fence contributions', () => {
       state.actionSpaces.find(space => space.id === 'forest')!.resources.wood = 6
     })
     let response = acceptBench(session, session.takeAction(0, 'forest'))
-    response = selectAsh(session, response, 1)
+    selectAsh(session, response, 1)
     response = session.commitSelectionChoice(0, {
       edges: ['H-0-1', 'H-0-2', 'H-0-3', 'H-1-1', 'H-1-2', 'H-1-3', 'V-0-4'],
     })
@@ -185,7 +185,7 @@ describe('B015 / E074 fence contributions', () => {
   it.each([3, 4, 5])('consumes actual Ash entities when selecting %i for four new fences', count => {
     const session = setup()
     let response = acceptBench(session, session.takeAction(0, 'forest'))
-    response = selectAsh(session, response, count)
+    selectAsh(session, response, count)
     response = session.commitSelectionChoice(0, { edges: square })
     expect(response.ok).toBe(true)
     expect(response.state.players[0]!.resources.wood).toBe(3)
@@ -202,8 +202,8 @@ describe('B015 / E074 fence contributions', () => {
       state.players[0]!.minorPlayed = [ASH, 'B030_WoodPalisades']
       state.players[0]!.resources.wood = 4
     })
-    let response = selectAsh(session, session.takeAction(0, 'fencing'), 3)
-    response = session.commitSelectionChoice(0, {
+    selectAsh(session, session.takeAction(0, 'fencing'), 3)
+    const response = session.commitSelectionChoice(0, {
       edges: ['H-1-0', 'V-0-1'], palisadeEdges: ['H-0-0', 'V-0-0'],
     })
     expect(response.ok).toBe(true)
@@ -233,11 +233,11 @@ describe('B015 / E074 fence contributions', () => {
 
   it.each(['ash-choice', 'farm-choice'])('restores %s and preserves undo and whole-action undo', stop => {
     let session = setup()
-    let response = acceptBench(session, session.takeAction(0, 'forest'))
+    acceptBench(session, session.takeAction(0, 'forest'))
     if (stop === 'ash-choice') session = restore(session)
-    response = selectAsh(session, session.getState(), 1)
+    selectAsh(session, session.getState(), 1)
     if (stop === 'farm-choice') session = restore(session)
-    response = session.commitSelectionChoice(0, { edges: square })
+    let response = session.commitSelectionChoice(0, { edges: square })
     expect(response.ok).toBe(true)
     expect(response.state.players[0]!.resources.wood).toBe(1)
     response = session.undoStep()
@@ -256,7 +256,7 @@ describe('B015 / E074 fence contributions', () => {
     expect(response.state.players[0]!.fenceSegments).toHaveLength(0)
     expect(response.state.actionSpaces.find(space => space.id === 'forest')?.resources.wood).toBe(3)
     response = acceptBench(session, session.takeAction(0, 'forest'))
-    response = selectAsh(session, response, 1)
+    selectAsh(session, response, 1)
     response = session.commitSelectionChoice(0, { edges: square })
     expect(response.ok).toBe(true)
     expect(response.state.players[0]!.resources.wood).toBe(1)
@@ -273,8 +273,8 @@ describe('B015 / E074 fence contributions', () => {
         { type: 'trade', cardId: 'Test_Fence_Stone', appliesTo: ['fencing'], from: { stone: 2 }, to: { wood: 2 }, max: 1 },
       ]
     })
-    let response = selectAsh(session, session.takeAction(0, 'fencing'), 2)
-    response = session.commitSelectionChoice(0, { edges: square })
+    selectAsh(session, session.takeAction(0, 'fencing'), 2)
+    let response = session.commitSelectionChoice(0, { edges: square })
     expect(response.interaction).toMatchObject({ stateId: 'wait', promptKey: 'prompt.selectPayment' })
     expect(response.state.players[0]!.cardStates[ASH]?.counters?.fences).toBe(5)
     expect(response.state.players[0]!.fenceSegments).toHaveLength(0)
@@ -319,11 +319,11 @@ describe('B015 / E074 fence contributions', () => {
       expect(response.state.players[0]!.fenceSegments).toHaveLength(0)
       expect(finish(session, response).ok).toBe(true)
       response = session.takeAction(1, 'day-laborer')
-      response = finish(session, response)
-      response = selectAsh(session, session.takeAction(0, 'fencing'), 1)
+      finish(session, response)
+      selectAsh(session, session.takeAction(0, 'fencing'), 1)
     } else {
       response = acceptBench(session, response)
-      if (mode === 'skip-ash') response = choose(session, response, '__skip__')
+      if (mode === 'skip-ash') choose(session, response, '__skip__')
     }
     response = session.commitSelectionChoice(0, { edges: square })
     expect(response.ok).toBe(true)
@@ -337,8 +337,8 @@ describe('B015 / E074 fence contributions', () => {
       state.players[0]!.occupationPlayed = [STOCK]
       state.players[0]!.resources.wood = 4
     })
-    let response = beforeFencing(session, session.takeAction(0, 'fencing'), 2, stockFirst)
-    response = session.commitSelectionChoice(0, { edges: square })
+    beforeFencing(session, session.takeAction(0, 'fencing'), 2, stockFirst)
+    let response = session.commitSelectionChoice(0, { edges: square })
     expect(response.ok).toBe(true)
     expect(response.state.players[0]!.resources.wood).toBe(4)
     expect(response.state.players[0]!.cardStates[ASH]?.counters?.fences).toBe(3)
@@ -350,7 +350,7 @@ describe('B015 / E074 fence contributions', () => {
     response = acceptBench(session, response)
     response = choose(session, response, 'forest')
     response = acceptBench(session, response)
-    response = beforeFencing(session, response, 1, stockFirst)
+    beforeFencing(session, response, 1, stockFirst)
     response = session.commitSelectionChoice(0, { edges: ['H-0-1', 'H-1-1', 'V-0-2'] })
     expect(response.ok).toBe(true)
     for (let step = 0; step < 6 && response.interaction.stateId === 'wait'
@@ -387,9 +387,9 @@ describe('B015 / E074 fence contributions', () => {
 
   it('does not lend player 0 contributions to player 1', () => {
     const session = setup(state => { state.players[1]!.resources.wood = 4 })
-    let response = selectAsh(session, acceptBench(session, session.takeAction(0, 'forest')), 1)
-    response = session.commitSelectionChoice(0, { edges: square })
-    response = finish(session, response)
+    selectAsh(session, acceptBench(session, session.takeAction(0, 'forest')), 1)
+    let response = session.commitSelectionChoice(0, { edges: square })
+    finish(session, response)
     response = session.takeAction(1, 'fencing')
     expect(response.interaction).toMatchObject({ stateId: 'wait', playerIndex: 1, request: { kind: 'farm-select' } })
     response = session.commitSelectionChoice(1, { edges: square })

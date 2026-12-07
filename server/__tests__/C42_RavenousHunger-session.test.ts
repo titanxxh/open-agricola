@@ -398,7 +398,7 @@ describe('C042_RavenousHunger', () => {
 
     let resp = session.takeAction(0, 'vegetable-seeds')
     expect(resp.ok).toBe(true)
-    resp = acceptOptional(session, resp)
+    acceptOptional(session, resp)
     resp = session.resolveChoice(0, 'forest')
 
     expect(resp.ok).toBe(true)
@@ -476,7 +476,7 @@ describe('C042_RavenousHunger', () => {
 
     let resp = session.takeAction(0, 'vegetable-seeds')
     expect(resp.ok).toBe(true)
-    resp = acceptOptional(session, resp)
+    acceptOptional(session, resp)
     resp = session.resolveChoice(0, 'sheep-market')
     const petLoverOption = waitOptions(resp).find((option) => option.sourceCard === PET_LOVER_ID)
     expect(petLoverOption).toBeDefined()

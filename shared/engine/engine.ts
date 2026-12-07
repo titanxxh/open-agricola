@@ -199,7 +199,7 @@ const restoreTreeFromCursor = (cursors: NodeCursor[]): EngineNode | null => {
         .filter((child): child is EngineNode => child !== null)
     }
 
-    let node: EngineNode | null = null
+    let node: EngineNode
     switch (cursor.type as string) {
       case 'action': {
         const action = new ActionNode(

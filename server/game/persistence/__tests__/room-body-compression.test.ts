@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto'
 import { createTestDatabase } from '../../../__tests__/_helpers/postgres'
-import type { PostgresDatabase } from '../../../database/postgres'
 import { afterEach, describe, expect, it } from 'vitest'
 import { GameSession } from '../../authoritative-session'
 import { frameHash } from '../../replay-codec'

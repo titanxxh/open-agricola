@@ -218,7 +218,7 @@ describe('D151 Spin Doctor native session', () => {
   })
 
   it('selects Spin Doctor alongside Brotherly Love and rederives both triggers after undo', () => {
-    const { session, meetingWorkerId, forestWorkerId } = setupWithBrotherlyLove()
+    const { session, meetingWorkerId } = setupWithBrotherlyLove()
     const before = snapshot(session.getState())
     let response = session.takeAction(0, 'traveling-players')
     expect(triggerOptionFor(response, CARD_ID)).toBeDefined()

@@ -143,7 +143,7 @@ describe('sourceCard card production contract', () => {
   it('E73 Scythe includes sourceCard on every harvest choice', () => {
     const player = createPlayer()
     player.minorPlayed = ['E073_Scythe']
-    player.fields = [{ row: 0, col: 0, stacks: [{ kind: 'grain', remaining: 2 }] }] as any
+    player.fields = [{ row: 0, col: 0, stacks: [{ kind: 'grain', remaining: 2 }] }]
     const flow = runCardEffectHook(createState([player]), player, 'E073_Scythe', 'onStartHarvestFieldPhase')
 
     expect(flow?.type).toBe('xor')
@@ -163,7 +163,7 @@ describe('sourceCard card production contract', () => {
     player.fields = [
       { row: 0, col: 0, stacks: [{ kind: 'grain', remaining: 1 }] },
       { row: 0, col: 1, stacks: [{ kind: 'grain', remaining: 1 }] },
-    ] as any
+    ]
     player.cardStates = { E074_AshTrees: { counters: { fences: 2 } } }
 
     const result = executeCardListener(listener!, {

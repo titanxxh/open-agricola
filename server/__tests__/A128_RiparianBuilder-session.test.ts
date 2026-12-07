@@ -5,7 +5,7 @@ import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import { A123_FrameBuilder } from '../../shared/cards/A/A123_FrameBuilder'
-import type { ActionChoiceOption, PlayerState } from '../../shared/contract/types.ts'
+import type { ActionChoiceOption } from '../../shared/contract/types.ts'
 
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { readCardResourceStats } from '../../shared/cards/helpers/card-state'

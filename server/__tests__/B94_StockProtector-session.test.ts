@@ -123,8 +123,8 @@ describe('B094_StockProtector session', () => {
     player.resources.wood = 6
     session.loadState(state)
 
-    let response = session.takeAction(0, 'fencing')
-    response = session.commitSelectionChoice(0, { edges: edgesForTile(1, 1) })
+    session.takeAction(0, 'fencing')
+    let response = session.commitSelectionChoice(0, { edges: edgesForTile(1, 1) })
     response = resolveTriggerIfPresent(session, response, CARD_ID)
     expect(response.interaction.stateId).toBe('wait')
 

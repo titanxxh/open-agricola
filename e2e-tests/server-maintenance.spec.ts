@@ -1,4 +1,4 @@
-// @covers client/services/server-availability.ts client/app/MaintenancePage.tsx client/app/PageRouter.tsx client/contexts/AuthContext.tsx client/app/LoginPage.tsx client/app/GameContainerApi.tsx
+// @covers client/services/server-availability.ts client/app/MaintenancePage.tsx client/app/PageRouter.tsx client/contexts/AuthProvider.tsx client/app/LoginPage.tsx client/app/GameContainerApi.tsx
 import { expect, test, type Page, type WebSocketRoute } from '@playwright/test'
 
 const UNAVAILABLE = { status: 503, contentType: 'application/json', body: JSON.stringify({ ok: false, code: 'server_unavailable' }) }

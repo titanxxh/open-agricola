@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
-import { pickLocalizationCurrentContent } from '../AiCardDesigner'
+import { pickLocalizationCurrentContent } from '../ai-card-designer-model'
 
 describe('pickLocalizationCurrentContent', () => {
   it('uses the current English draft instead of a stale saved locale entry', () => {

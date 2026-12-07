@@ -81,7 +81,7 @@ describe('D146_Porter session', () => {
     while (resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'confirm-player-switch') {
       resp = confirmPlayerSwitch(session)
     }
-    resp = resolveTriggerIfPresent(session, resp, CARD_ID)
+    resolveTriggerIfPresent(session, resp, CARD_ID)
 
     const after = session.getState().state
     expect(after.players[0]!.resources.clay).toBe(clayBefore + 4 + 1)
@@ -105,7 +105,7 @@ describe('D146_Porter session', () => {
     while (resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'confirm-player-switch') {
       resp = confirmPlayerSwitch(session)
     }
-    resp = resolveTriggerIfPresent(session, resp, CARD_ID)
+    resolveTriggerIfPresent(session, resp, CARD_ID)
 
     const after = session.getState().state
     expect(after.players[0]!.resources.wood).toBe(woodBefore + 4 + 1)
@@ -148,7 +148,7 @@ describe('D146_Porter session', () => {
     let resp = session.takeAction(0, 'sheep-market')
     expect(resp.ok).toBe(true)
 
-    if (resp.interaction.stateId === 'wait' && resp.interaction.stateId === 'wait' ? resp.interaction.promptKey : undefined === 'ui.interactionAnimalReorg') {
+    if (resp.interaction.stateId === 'wait' && resp.interaction.promptKey === 'ui.interactionAnimalReorg') {
       resp = session.resolveChoice(0, 'confirm', [
         { id: 'house:1-0', zoneType: 'house', animalType: 'sheep', animalCount: 4 },
       ])

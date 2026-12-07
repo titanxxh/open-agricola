@@ -1,35 +1,16 @@
-import { StrictMode, useSyncExternalStore } from 'react'
+import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { AppErrorBoundary } from '../app/AppErrorBoundary'
-import { GameContainerApi } from '../app/GameContainerApi'
-import { getGameLoadProgress } from '../app/game-load-progress'
+import { StandaloneLink, WorkshopGame } from './WorkshopGame'
 import { installStaleChunkRecovery } from '../app/stale-chunk-recovery'
-import { GameLoadScreen } from '../components/common/GameLoadScreen'
-import { AuthProvider, useAuth } from '../contexts/AuthContext'
-import { LocaleProvider, useLocale } from '../contexts/LocaleContext'
-import { getBrowserReloadRequired, subscribeBrowserReload } from '../services/browser-api'
+import { AuthProvider } from '../contexts/AuthProvider'
+import { LocaleProvider } from '../contexts/LocaleProvider'
 import { loadCardsManifest } from '../services/card-meta'
 import { loadFullLanguage, loadLanguageManifest } from '../services/language-pack'
 import '../index.css'
 import '../App.css'
 import '../styles/card-sprite.css'
 import { readStoredLocale } from '../utils/locale-storage'
-
-function StandaloneLink() {
-  return <a href={import.meta.env.BASE_URL} target="_blank" rel="noopener noreferrer">Open Agricola</a>
-}
-
-function WorkshopGame() {
-  const { loading, user } = useAuth()
-  const { t } = useLocale()
-  const reloadRequired = useSyncExternalStore(subscribeBrowserReload, getBrowserReloadRequired)
-  if (reloadRequired) return <StandaloneLink />
-  if (loading) {
-    const { percent, labelKey } = getGameLoadProgress('auth')
-    return <GameLoadScreen percent={percent} label={t(labelKey)} />
-  }
-  return user ? <GameContainerApi workshopSandbox /> : <StandaloneLink />
-}
 
 export async function initializeWorkshopGame(root: HTMLElement): Promise<void> {
   installStaleChunkRecovery()

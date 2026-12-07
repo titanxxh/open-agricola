@@ -41,7 +41,7 @@ describe('ae-negative-11-growth', () => {
     assert.equal(familySize(s.state.players[0]!), 4); assert.equal(newbornCount(s.state.players[0]!), 2)
     let r = record('two-child-offer', confirmNext(s, turn(s, 1, 'clay-pit')))
     for (const space of ['grain-seeds', 'day-laborer']) {
-      const use = options(r)[0]; assert(use); r = record('two-child-use', ok(s.resolveChoice(0, use.value)))
+      const use = options(r)[0]; assert(use); record('two-child-use', ok(s.resolveChoice(0, use.value)))
       r = record(`two-child-place:${space}`, ok(s.resolveChoice(0, space)))
       if (space === 'grain-seeds') r = record('second-child-offer', confirmNext(s, r))
     }

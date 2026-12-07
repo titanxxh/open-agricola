@@ -25,9 +25,6 @@ const fullResources = (overrides: Partial<Resource> = {}): Resource => ({
   ...overrides,
 })
 
-const anytimeIds = (session: GameSession): string[] =>
-  session.getState().interaction.anytimeActions.map((action: AnytimeAction) => action.id)
-
 const enterActiveInteraction = (session: GameSession) => {
   const resp = session.takeAction(0, 'farmland')
   expect(resp.ok).toBe(true)

@@ -2,7 +2,6 @@ import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { markAllWorkersUsed, setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
-import type { Resource } from '../../shared/contract/types'
 
 import '../../shared/cards/B/B113_PatchCaregiver'
 import assert from 'node:assert/strict'

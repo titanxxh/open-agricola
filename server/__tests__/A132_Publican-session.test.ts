@@ -160,7 +160,7 @@ describe('A132_Publican session', () => {
     })
     expect(resp.ok).toBe(true)
 
-    resp = advancePastPlayerSwitches(session, resp)
+    advancePastPlayerSwitches(session, resp)
 
     const after = session.getState().state
     expect(after.players[0]!.resources.grain).toBe(ownerGrainBefore - 1)
@@ -315,8 +315,8 @@ describe('A132_Publican session', () => {
     session.loadState(state)
     registerRandomAnytime(session, 'card___TEST_random_success', true)
 
-    let resp = advancePastPlayerSwitches(session, session.takeAction(1, 'grain-utilization'))
-    resp = session.takeAnytimeAction(1, 'card___TEST_random_success')
+    advancePastPlayerSwitches(session, session.takeAction(1, 'grain-utilization'))
+    let resp = session.takeAnytimeAction(1, 'card___TEST_random_success')
 
     expect([resp.ok, resp.error]).toEqual([true, undefined])
     expect(resp.state.players[1]!.resources.grain).toBe(1)
@@ -385,9 +385,9 @@ describe('A132_Publican session', () => {
 
   it('aborts a shared Publican scope once after every helper declines', () => {
     const session = setupMultipleHelpers()
-    let resp = advancePastPlayerSwitches(session, session.takeAction(2, 'grain-utilization'))
-    resp = advancePastPlayerSwitches(session, session.resolveChoice(0, '__skip__'))
-    resp = advancePastPlayerSwitches(session, session.resolveChoice(1, '__skip__'))
+    advancePastPlayerSwitches(session, session.takeAction(2, 'grain-utilization'))
+    advancePastPlayerSwitches(session, session.resolveChoice(0, '__skip__'))
+    const resp = advancePastPlayerSwitches(session, session.resolveChoice(1, '__skip__'))
 
     expect(resp.interaction.stateId).toBe('idle')
     expect(resp.state.players.map((player) => player.resources.grain)).toEqual([1, 1, 0])
@@ -642,7 +642,7 @@ describe('A132_Publican session', () => {
     })
     expect(resp.ok).toBe(true)
 
-    resp = advancePastPlayerSwitches(session, resp)
+    advancePastPlayerSwitches(session, resp)
 
     const after = session.getState().state
     expect(after.players[0]!.resources.grain).toBe(ownerGrainBefore)
@@ -725,7 +725,7 @@ describe('A132_Publican session', () => {
     })
     expect(resp.ok).toBe(true)
 
-    resp = advancePastPlayerSwitches(session, resp)
+    advancePastPlayerSwitches(session, resp)
 
     const after = session.getState().state
     expect(after.players[0]!.cardStates?.A132_Publican?.counters?.bonusVp).toBeUndefined()

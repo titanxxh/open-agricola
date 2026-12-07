@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { StageBar, STAGE_BREAKPOINTS } from '../StageBar'
+import { StageBar } from '../StageBar'
+import { STAGE_BREAKPOINTS } from '../stage-breakpoints'
 
 describe('StageBar', () => {
   it('renders 14 round cells', () => {

@@ -2,7 +2,7 @@ import type { ClientInteractionState } from '../../../shared/contract/protocol/g
 import type { GameState } from '../../../shared/contract/types'
 import { draftSeatProgress } from '../../../shared/projections/draft-progress'
 import { interactionFocusRequestKey } from '../interaction-focus'
-import { computeParentSelectionViewModel } from '../parents/ParentSelectionOverlay'
+import { computeParentSelectionViewModel } from '../parents/parent-selection-view-model'
 
 export function encyclopediaAttentionWindow({ state, interaction, playerId }: {
   state: GameState

@@ -31,7 +31,7 @@ describe('WM compound effects through four-player sessions', () => {
       }
     }
     expect(getActionSpaceAttachments(r.state.players[0]!, id(35))).toHaveLength(4)
-    r = wmConfirmations(session, r)
+    wmConfirmations(session, r)
     r = wmOk(session.takeAction(1, 'day-laborer'))
     r = wmAction(session, r, 'actions.pay.name')
     expect(r.state.players[1]!.resources).toMatchObject({ wood: 2, food: 2 })
@@ -46,7 +46,7 @@ describe('WM compound effects through four-player sessions', () => {
     let session = wmSession([43])
     let r = wmOk(session.takeAction(0, 'forest'))
     r = wmAction(session, r, 'resources.wood')
-    r = wmChoose(session, r, 'wood')
+    wmChoose(session, r, 'wood')
     session = wmRestore(session)
     r = wmOk(session.getState())
     for (let n = 0; n < 3; n++) r = wmChoose(session, r, 'wood')
@@ -65,8 +65,8 @@ describe('WM compound effects through four-player sessions', () => {
       Object.assign(state.players[0]!.resources, { clay: 3, reed: 1 })
     })
     let r = wmOk(session.takeAction(0, 'house-redevelopment'))
-    r = wmAction(session, r, 'actions.selection.name')
-    r = wmOk(session.commitSelectionChoice(0, { positions: ['0-1'] }))
+    wmAction(session, r, 'actions.selection.name')
+    wmOk(session.commitSelectionChoice(0, { positions: ['0-1'] }))
     r = wmPayment(session, wmOk(session.commitSelectionChoice(0, { rooms: [{ row: 0, col: 0 }] })))
     expect(r.state.players[0]!.rooms, JSON.stringify(r.interaction)).toBe(3)
     expect(r.state.players[0]!.houseType).toBe('clay')

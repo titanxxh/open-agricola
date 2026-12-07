@@ -2,8 +2,8 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { LocaleProvider } from '../../contexts/LocaleContext'
-import { AuthProvider } from '../../contexts/AuthContext'
+import { LocaleProvider } from '../../contexts/LocaleProvider'
+import { AuthProvider } from '../../contexts/AuthProvider'
 import { LoginPage } from '../LoginPage'
 import { PageRouter } from '../PageRouter'
 

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { LocaleProvider } from '../../../contexts/LocaleContext'
+import { LocaleProvider } from '../../../contexts/LocaleProvider'
 import { loadCardEncyclopedia } from '../../../services/card-encyclopedia'
 import { InGameEncyclopedia } from '../InGameEncyclopedia'
 import { encyclopediaBrowseStore } from '../encyclopedia-browse-store'

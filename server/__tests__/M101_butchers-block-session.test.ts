@@ -248,7 +248,7 @@ describe('M101 Butcher\'s Block', () => {
 
     resp = session.resolveChoice(1, horseOption!.value)
     expect(resp.ok).toBe(true)
-    resp = confirmAnimalReorgIfNeeded(session, resp, 1, 'boar')
+    confirmAnimalReorgIfNeeded(session, resp, 1, 'boar')
     resp = confirmPlayerSwitch(session)
     expect(resp.ok).toBe(true)
     resp = confirmAnimalReorgIfNeeded(session, resp, 0, 'sheep')

@@ -232,8 +232,8 @@ describe('B072_LoveforAgriculture session', () => {
         ],
       })
 
-      let resp = session.takeAction(0, 'grain-utilization')
-      resp = session.commitSelectionChoice(0, {
+      session.takeAction(0, 'grain-utilization')
+      const resp = session.commitSelectionChoice(0, {
         crops: [{ row: 2, col: 2, crop: 'grain' }],
       })
       expect(resp.ok).toBe(true)

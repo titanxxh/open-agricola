@@ -85,7 +85,7 @@ describe('stats: gain with recipientPlayerId records resourcesFromCards on targe
     })
     expect(resp.ok).toBe(true)
 
-    resp = advancePastPlayerSwitches(session, resp)
+    advancePastPlayerSwitches(session, resp)
 
     const after = session.getState().state
     expect(after.players[1]!.stats.resourcesFromCards.grain).toBe(1)

@@ -3,8 +3,6 @@ import { describe, expect, it } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { meetsCardPrerequisites } from '../../shared/cards/helpers/prerequisites'
 import { M041_CattleCollar } from '../../shared/cards/M/M041_CattleCollar'
-import { M054_AgriculturalImplement } from '../../shared/cards/M/M054_AgriculturalImplement'
-import { M055_ToolShed } from '../../shared/cards/M/M055_ToolShed'
 import { M058_PeatFertilizer } from '../../shared/cards/M/M058_PeatFertilizer'
 import { M060_SowingMachine } from '../../shared/cards/M/M060_SowingMachine'
 import { setActiveWorkerCount, setWorkersAtHome } from '../../shared/domain/player'
@@ -366,7 +364,7 @@ describe('Moor complex special-action minors', () => {
 
     let resp = takeSpecial(session, 'black-market')
     expect(resp.interaction.stateId === 'wait' ? resp.interaction.sourceCard : undefined).toBe('M015_PeatBurnOff')
-    resp = acceptOptional(session, resp)
+    acceptOptional(session, resp)
     resp = session.commitSelectionChoice(0, { positions: [{ row: MOOR_A.row, col: MOOR_A.col }] })
     expect(resp.interaction.stateId === 'wait' ? resp.interaction.sourceCard : undefined).toBe('M060_SowingMachine')
     resp = acceptOptional(session, resp)

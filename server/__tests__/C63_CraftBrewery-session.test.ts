@@ -329,8 +329,6 @@ describe('ae-negative-39-native', () => {
       'grain' | 'vegetable',
       number
   ][]) { p.fields = specs.map(([row, col, kind, remaining]) => ({ row, col, stacks: remaining ? [{ kind, remaining }] : [] })); }
-  function catalog(r: SessionResponse) { assert.ok(r.interaction.stateId === 'wait' && r.interaction.request.kind === 'feed'); return r.interaction.request.exchangeCatalog ?? []; }
-  function row(e: ReturnType<typeof catalog>[number], count = 1) { return { sourceId: e.sourceId, exchangeIndex: e.exchangeIndex, count }; }
   function currentBonus(r: SessionResponse, id: string) { return r.state.players[0]!.cardStates[id]?.counters?.bonusVp ?? 0; }
   afterEach(() => { sessions.splice(0).forEach(s => s.dispose()); traces.splice(0); pause = undefined; });
   it("C063 N1 real purchase and natural harvest consume reserve and field grain for four food and two points", () => { const s = make('C063_CraftBrewery', st => { Object.assign(st.players[0]!.resources, { wood: 2, clay: 1 }); fields(st.players[0]!, [[0, 1, 'grain', 3]]); }, false, 7), b = purchase(s, 'C063_CraftBrewery'), r = end(s); resource(r, { food: 100, grain: 0 }); assert.equal(currentBonus(r, 'C063_CraftBrewery'), 2); assert.equal(r.state.players[0]!.fields[0]!.stacks[0]!.remaining, 1); save('C063-N1', { b, r }); });
