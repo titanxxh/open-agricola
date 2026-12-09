@@ -42,6 +42,49 @@ describe('PlayerStats draft tracking', () => {
     }
   })
 
+  it('shows draft discards only to their owner until game over', () => {
+    const session = createOpeningSession({ seed: 123456,
+      options: { playerCount: 2, draftMode: 'simultaneous', draftPoolSize: 8 },
+      expected: { phase: 'draft', roundPhase: 'work', interaction: { stateId: 'idle' } },
+    })
+    const leftovers = draftToEnd(session)
+    const response = session.getState()
+    expect(response.state.phase).toBe('playing')
+    const viewers = [[], ...response.state.players.map(player => [player.id])]
+
+    for (const viewer of viewers) {
+      const payload = session.buildSyncPayload(response, viewer)
+      const wire = JSON.stringify(payload)
+      expect(payload.scores).toEqual(response.scores)
+      for (const player of payload.state.players) {
+        const discarded = leftovers[player.id]!
+        expect(discarded).toHaveLength(2)
+        if (viewer.includes(player.id)) {
+          expect(player.stats.draftDiscarded).toEqual(discarded)
+        } else {
+          for (const id of discarded) {
+            const visible = wire.includes(JSON.stringify(id))
+            expect(visible, `${viewer[0] ?? 'spectator'} can see ${player.id}'s discard ${id}`).toBe(false)
+          }
+        }
+      }
+    }
+
+    for (const player of session.state.players) {
+      expect(player.stats.draftDiscarded).toEqual(leftovers[player.id])
+    }
+    session.state.gameOver = true
+    const finished = session.getState()
+    for (const viewer of viewers) {
+      const payload = session.buildSyncPayload(finished, viewer)
+      expect(payload.scores).toEqual(finished.scores)
+      for (const player of payload.state.players) {
+        expect(player.stats.draftDiscarded).toEqual(leftovers[player.id])
+      }
+    }
+    session.dispose()
+  })
+
   it('discards nothing when the pool size equals the number of draft rounds', () => {
     const session = createOpeningSession({ seed: 123456,
       options: { playerCount: 2, draftMode: 'simultaneous', draftPoolSize: 7 },
