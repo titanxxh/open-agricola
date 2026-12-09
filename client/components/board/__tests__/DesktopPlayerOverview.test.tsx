@@ -20,12 +20,16 @@ const playerNames = { p1: 'Ada', p2: 'Bea' }
 const scores = [{ playerId: 'p1', total: 4 }, { playerId: 'p2', total: 7 }]
 
 describe('DesktopPlayerOverview current turn', () => {
-  it('shows the next harvest food and heating requirements for each player', () => {
+  it.each([
+    { currentRound: 2, title: 'Harvest in 2 rounds' },
+    { currentRound: 3, title: 'Harvest in 1 round' },
+    { currentRound: 4, title: 'Harvest this round' },
+  ])('shows $title with food and heating requirements for each player', ({ currentRound, title }) => {
     render(<DesktopPlayerOverview
-      locale="en" players={players} playerNames={playerNames} scores={scores}
+      locale="en" currentRound={currentRound} players={players} playerNames={playerNames} scores={scores}
       viewedPlayerId="p1" currentPlayerId="p2" onViewPlayer={() => {}}
     />)
-    expect(screen.getAllByText('Next harvest · Round 4')).toHaveLength(2)
+    expect(screen.getAllByText(title)).toHaveLength(2)
     expect(screen.getAllByLabelText('Feeding requires 4 food')).toHaveLength(2)
     expect(screen.getAllByLabelText('Heating requires 2 fuel')).toHaveLength(2)
   })
@@ -34,7 +38,7 @@ describe('DesktopPlayerOverview current turn', () => {
     const first = players[0]!
     const ada = { ...first, playerPanelSummary: { ...first.playerPanelSummary, guests: { pending: 1 } } }
     const { container } = render(<DesktopPlayerOverview
-      locale="en" players={[ada, players[1]!]} playerNames={playerNames} scores={scores}
+      locale="en" currentRound={2} players={[ada, players[1]!]} playerNames={playerNames} scores={scores}
       viewedPlayerId="p1" currentPlayerId="p2" onViewPlayer={() => {}}
     />)
     const guests = (color: string) => container.querySelector(`[data-player-color="${color}"] [data-testid="player-pending-guests"]`)
@@ -49,7 +53,7 @@ describe('DesktopPlayerOverview current turn', () => {
 
   it('marks the turn player separately from the farm being viewed', () => {
     const { container } = render(<DesktopPlayerOverview
-      locale="en" players={players} playerNames={playerNames} scores={scores}
+      locale="en" currentRound={2} players={players} playerNames={playerNames} scores={scores}
       viewedPlayerId="p1" currentPlayerId="p2" onViewPlayer={() => {}}
     />)
     const ada = screen.getByRole('button', { name: /Ada/ })
@@ -67,7 +71,7 @@ describe('DesktopPlayerOverview current turn', () => {
 
   it('keeps both cues when the viewed farm belongs to the current player', () => {
     render(<DesktopPlayerOverview
-      locale="en" players={players} playerNames={playerNames} scores={scores}
+      locale="en" currentRound={2} players={players} playerNames={playerNames} scores={scores}
       viewedPlayerId="p1" currentPlayerId="p1" onViewPlayer={() => {}}
     />)
     const ada = screen.getByRole('button', { name: /Ada/ })
@@ -80,7 +84,7 @@ describe('DesktopPlayerOverview current turn', () => {
     const user = userEvent.setup()
     const onViewPlayer = vi.fn()
     render(<DesktopPlayerOverview
-      locale="en" players={players} playerNames={playerNames} scores={scores}
+      locale="en" currentRound={2} players={players} playerNames={playerNames} scores={scores}
       viewedPlayerId="p1" currentPlayerId="p2" onViewPlayer={onViewPlayer}
     />)
     const bea = screen.getByRole('button', { name: /Bea/ })

@@ -11,7 +11,7 @@ export interface PlayerFarmPanelProps {
   viewedPlayerId: string
   view: Omit<
     FarmBoardView,
-    'players' | 'currentPlayer' | 'displayPlayer' | 'infirmaryWorkerCount' | 'playerPanelSummary' | 'harvestRequirements'
+    'players' | 'currentPlayer' | 'displayPlayer' | 'infirmaryWorkerCount' | 'playerPanelSummary' | 'harvest'
   >
   actions: FarmBoardActions
   inlineCardStats?: boolean
@@ -51,7 +51,7 @@ export function PlayerFarmPanel({
           displayPlayer,
           infirmaryWorkerCount,
           playerPanelSummary: displayPlayer.playerPanelSummary,
-          harvestRequirements: displayPlayer.harvestRequirements,
+          harvest: { currentRound: state.round, requirements: displayPlayer.harvestRequirements },
         }}
         actions={actions}
         inlineCardStats={inlineCardStats}

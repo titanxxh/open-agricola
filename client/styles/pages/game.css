@@ -1047,7 +1047,19 @@
   color: #4f371b;
   font-size: 12px;
 }
-.harvest-requirements__title { font-weight: 600; }
+.harvest-requirements__title {
+  font-size: 13px;
+  font-weight: 700;
+}
+.harvest-requirements--current {
+  border-color: #a76d19;
+  background: #ffde88;
+  box-shadow: inset 3px 0 #a76d19;
+}
+.harvest-requirements--current .harvest-requirements__title {
+  font-size: 14px;
+  font-weight: 800;
+}
 .harvest-requirements__amount {
   display: inline-flex;
   align-items: center;

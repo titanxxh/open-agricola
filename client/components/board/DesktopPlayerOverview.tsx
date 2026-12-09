@@ -9,6 +9,7 @@ const resources = ['wood', 'clay', 'reed', 'stone', 'grain', 'vegetable', 'food'
 
 type Props = {
   locale: Locale
+  currentRound: number
   players: ClientGameState['players']
   playerNames: Record<string, string>
   scores: readonly Pick<PlayerScoreSummary, 'playerId' | 'total'>[]
@@ -17,7 +18,7 @@ type Props = {
   onViewPlayer: (playerId: string) => void
 }
 
-export function DesktopPlayerOverview({ locale, players, playerNames, scores, viewedPlayerId, currentPlayerId, onViewPlayer }: Props) {
+export function DesktopPlayerOverview({ locale, currentRound, players, playerNames, scores, viewedPlayerId, currentPlayerId, onViewPlayer }: Props) {
   return (
     <div className="desktop-player-overview">
       {players.map(player => (
@@ -45,7 +46,7 @@ export function DesktopPlayerOverview({ locale, players, playerNames, scores, vi
               </span>
             ) : null}
           </div>
-          <HarvestRequirements locale={locale} requirements={player.harvestRequirements} />
+          <HarvestRequirements locale={locale} currentRound={currentRound} requirements={player.harvestRequirements} />
         </section>
       ))}
     </div>

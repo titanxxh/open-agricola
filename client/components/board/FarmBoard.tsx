@@ -1,7 +1,7 @@
 import { t as translateMessage } from '../../../shared/i18n'
 import type { CardStatePresentation } from '../../../shared/contract/card-state'
 import { FIELD_CROPS } from '../../../shared/contract/field-crops'
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { CardPlayOutcome } from '../../hooks/useCardPlayChoice'
 import { useElementWidth } from '../../hooks/useElementWidth'
@@ -37,7 +37,6 @@ import { specialStableTopLeftFromCenterKey } from './specialStableCenter'
 import { tileVariant } from './farm-tile-variants'
 import { FarmGroundSprite } from './FarmGroundSprite'
 import { HarvestRequirements } from './HarvestRequirements'
-import type { ClientGameState } from '../../services/rehydrate'
 import { ALL_ANIMAL_KEYS, type AnimalKey } from '../../../shared/contract/animals'
 import { sumAnimalCounts } from '../../../shared/domain/animal-holder-state'
 import { wouldExceedZoneOccupancyLimit } from '../../app/hooks/use-animal-reorg-flow'
@@ -389,7 +388,7 @@ export type FarmBoardView = {
   activePlayerId?: string
   turnPlayerId?: string
   playerPanelSummary: PlayerPanelSupplySummary
-  harvestRequirements?: ClientGameState['players'][number]['harvestRequirements']
+  harvest?: Pick<ComponentProps<typeof HarvestRequirements>, 'currentRound' | 'requirements'>
   devMode: boolean
   currentStartPlayerId: string
   nextStartPlayerId: string
@@ -843,7 +842,7 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
     activePlayerId,
     turnPlayerId: respondingPlayerId,
     playerPanelSummary,
-    harvestRequirements,
+    harvest,
     currentStartPlayerId,
     nextStartPlayerId,
     farmCells,
@@ -1200,7 +1199,7 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
             </span>
           </>) : null}
         </div>
-        <HarvestRequirements locale={locale} requirements={harvestRequirements} />
+        {harvest && <HarvestRequirements locale={locale} {...harvest} />}
       </div>
       <div className="player-tabs-container">
         <div className="player-tabs">
