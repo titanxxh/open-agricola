@@ -3,16 +3,24 @@ import type { ClientGameState } from '../../services/rehydrate'
 
 type Props = {
   locale: Locale
-  requirements: ClientGameState['players'][number]['harvestRequirements'] | undefined
+  currentRound: number
+  requirements: ClientGameState['players'][number]['harvestRequirements']
 }
 
-export function HarvestRequirements({ locale, requirements }: Props) {
+export function HarvestRequirements({ locale, currentRound, requirements }: Props) {
   if (!requirements) return null
+  const remaining = requirements.round - currentRound
+  const isHarvestRound = remaining === 0
+  const title = isHarvestRound
+    ? t(locale, 'ui.harvestThisRound')
+    : remaining === 1
+      ? t(locale, 'ui.harvestInOneRound')
+      : t(locale, 'ui.harvestInRounds', { remaining })
   const foodLabel = t(locale, 'ui.harvestRequirementsFood', { count: requirements.food })
   const fuelLabel = t(locale, 'ui.harvestRequirementsFuel', { count: requirements.fuel ?? 0 })
   return (
-    <div className="harvest-requirements" data-testid="harvest-requirements" title={t(locale, 'ui.harvestRequirementsHint')}>
-      <span className="harvest-requirements__title">{t(locale, 'ui.harvestRequirementsTitle', { round: requirements.round })}</span>
+    <div className={`harvest-requirements${isHarvestRound ? ' harvest-requirements--current' : ''}`} data-testid="harvest-requirements" title={t(locale, 'ui.harvestRequirementsHint')}>
+      <span className="harvest-requirements__title">{title}</span>
       <span className="harvest-requirements__amount" aria-label={foodLabel} title={foodLabel}>
         <span className="res-icon res-icon-food" aria-hidden="true" />
         <span>{requirements.food}</span>

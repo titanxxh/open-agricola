@@ -2255,6 +2255,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
   const playerOverviewPresentation = (
     <DesktopPlayerOverview
       locale={locale}
+      currentRound={state.round}
       players={state.players}
       playerNames={playerNames}
       scores={scores ?? []}

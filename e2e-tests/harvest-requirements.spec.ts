@@ -31,11 +31,11 @@ for (const locale of ['en', 'zh'] as const) {
       await driver.command(0, { type: 'loadGame', state: initial })
       const food = (count: number) => locale === 'en' ? `Feeding requires ${count} food` : `喂养需要${count}食物`
       const fuel = (count: number) => locale === 'en' ? `Heating requires ${count} fuel` : `供暖需要${count}燃料`
-      const heading = locale === 'en' ? 'Next harvest · Round 4' : '下次收获 · 第4回合'
+      const countdown = locale === 'en' ? 'Harvest in 1 round' : '还有 1 回合收获'
       for (const page of pages) {
         await page.setViewportSize({ width: 1920, height: 1080 })
         const overview = page.locator('.desktop-player-overview__player')
-        await expect(overview.nth(0).getByTestId('harvest-requirements')).toContainText(heading)
+        await expect(overview.nth(0).getByText(countdown, { exact: true })).toBeVisible()
         await expect(overview.nth(0).getByLabel(food(6))).toBeVisible()
         await expect(overview.nth(0).getByLabel(fuel(2))).toBeVisible()
         await expect(overview.nth(1).getByLabel(food(4))).toBeVisible()
@@ -43,6 +43,7 @@ for (const locale of ['en', 'zh'] as const) {
       }
       const page = pages[0]!
       const farm = page.locator('.game-layout__center .farm-header').getByTestId('harvest-requirements')
+      await expect(farm.getByText(countdown, { exact: true })).toBeVisible()
       await expect(farm.getByLabel(food(6))).toBeVisible()
       await page.screenshot({ path: testInfo.outputPath('harvest-needs-desktop.png') })
       await page.locator('.desktop-player-overview__name').nth(1).click()
@@ -60,12 +61,18 @@ for (const locale of ['en', 'zh'] as const) {
       await driver.reload()
       await expect(farm.getByLabel(food(6))).toBeVisible()
 
-      const base = createWorkSession({ seed: 5422 })
+      const base = createWorkSession({ seed: 5422, configure(state) { state.round = 4 } })
       const baseState = base.withCtx(() => serializeState(base.state, {}))
       base.dispose()
       await driver.command(0, { type: 'loadGame', state: baseState })
+      const harvest = locale === 'en' ? 'Harvest this round' : '本回合收获'
+      await expect(farm.getByText(harvest, { exact: true })).toHaveCSS('font-weight', '800')
+      const desktopHarvest = pages[1]!.locator('.desktop-player-overview__player').first().getByText(harvest, { exact: true })
+      await expect(desktopHarvest).toHaveCSS('font-weight', '800')
       await expect(farm.getByLabel(food(4))).toBeVisible()
       await expect(farm.locator('.res-icon-fuel')).toHaveCount(0)
+      await farm.scrollIntoViewIfNeeded()
+      await page.screenshot({ path: testInfo.outputPath('harvest-this-round-mobile.png') })
     } finally {
       await Promise.all(pages.map(page => page.close()))
     }
