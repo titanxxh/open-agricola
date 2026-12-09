@@ -1,19 +1,65 @@
-import { chromium, type Browser, type Page, type WebSocket } from '@playwright/test'
+import { chromium, type Browser, type Locator, type Page, type WebSocket } from '@playwright/test'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import type { CommandOutcome } from '../shared/contract/protocol/commands'
 
 type ObsPayload = Record<string, unknown>
 
 type Frame = { roomId: string; version: number; payload: ObsPayload }
 
-type Channel = { frame: Frame | null; commands: number; open: Map<string, WebSocket> }
+type CommandReply = Pick<CommandOutcome, 'ok' | 'error' | 'code'>
+type CommandClick = { target: Locator; domHint?: string }
+type Channel = { frame: Frame | null; open: Map<string, WebSocket>; replies?: Map<string, CommandReply | null> }
+type PlaytestWindow = Window & { __oaPlaytestRequestId?: string }
+
+const observeClickedRequest = () => {
+  const observed: PlaytestWindow = window
+  let click: Event | undefined
+  window.addEventListener('click', event => {
+    if (!event.isTrusted) return
+    click = event
+    delete observed.__oaPlaytestRequestId
+  }, true)
+  const send = window.WebSocket.prototype.send
+  window.WebSocket.prototype.send = function (data) {
+    send.call(this, data)
+    if (!click || click.eventPhase === Event.NONE || observed.__oaPlaytestRequestId || typeof data !== 'string') return
+    try {
+      const message: unknown = JSON.parse(data)
+      if (message && typeof message === 'object' && 'commandContext' in message && message.commandContext
+        && 'requestId' in message && typeof message.requestId === 'string') {
+        observed.__oaPlaytestRequestId = message.requestId
+      }
+    } catch { return }
+  }
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const commandReply = (msg: Record<string, unknown>): CommandReply | undefined => {
+  let outcome: unknown
+  if (msg.type === 'stateUpdate' && typeof msg.roomId === 'string' && typeof msg.version === 'number') {
+    outcome = msg.payload
+  } else if (msg.type === 'error' && typeof msg.error === 'string') {
+    outcome = { ok: false, error: msg.error, code: msg.code }
+  } else if (msg.type === 'commandReceipt' && msg.status === 'completed' && isRecord(msg.receipt)) {
+    outcome = msg.receipt.outcome
+  }
+  if (!isRecord(outcome) || typeof outcome.ok !== 'boolean') return
+  return {
+    ok: outcome.ok,
+    error: typeof outcome.error === 'string' ? outcome.error : undefined,
+    code: typeof outcome.code === 'string' ? outcome.code : undefined,
+  }
+}
 
 const parseMessage = (payload: string | Buffer): Record<string, unknown> | null => {
   if (typeof payload !== 'string') return null
   try {
     const msg: unknown = JSON.parse(payload)
-    return msg && typeof msg === 'object' ? (msg as Record<string, unknown>) : null
+    return isRecord(msg) ? msg : null
   } catch {
     return null
   }
@@ -26,29 +72,35 @@ class PageObserver {
   private latestFrame: Frame | null = null
 
   attach(page: Page): void {
-    const channel: Channel = { frame: null, commands: 0, open: new Map() }
+    const channel: Channel = { frame: null, open: new Map() }
     this.channels.set(page, channel)
+    const settle = (requestId: string, reply: CommandReply | null) => {
+      channel.open.delete(requestId)
+      if (channel.replies && !channel.replies.has(requestId)) channel.replies.set(requestId, reply)
+    }
     page.on('websocket', (ws) => {
       ws.on('framesent', ({ payload }) => {
         const msg = parseMessage(payload)
         if (!msg || typeof msg.requestId !== 'string' || !msg.commandContext) return
-        channel.commands++
         channel.open.set(msg.requestId, ws)
         this.notify()
       })
       ws.on('framereceived', ({ payload }) => {
         const msg = parseMessage(payload)
         if (!msg) return
-        if (typeof msg.requestId === 'string') channel.open.delete(msg.requestId)
-        if (msg.type === 'stateUpdate' && typeof msg.roomId === 'string' && typeof msg.version === 'number') {
-          const frame = { roomId: msg.roomId, version: msg.version, payload: msg.payload as ObsPayload }
+        if (typeof msg.requestId === 'string' && channel.open.get(msg.requestId) === ws) {
+          const reply = commandReply(msg)
+          if (reply) settle(msg.requestId, reply)
+        }
+        if (msg.type === 'stateUpdate' && typeof msg.roomId === 'string' && typeof msg.version === 'number' && isRecord(msg.payload)) {
+          const frame = { roomId: msg.roomId, version: msg.version, payload: msg.payload }
           channel.frame = frame
           this.accept(frame)
         }
         this.notify()
       })
       ws.on('close', () => {
-        for (const [requestId, socket] of channel.open) if (socket === ws) channel.open.delete(requestId)
+        for (const [requestId, socket] of channel.open) if (socket === ws) settle(requestId, null)
         this.notify()
       })
     })
@@ -56,10 +108,6 @@ class PageObserver {
 
   latest(): ObsPayload | null {
     return this.latestFrame?.payload ?? null
-  }
-
-  commandCount(page: Page): number {
-    return this.channel(page).commands
   }
 
   synced(timeoutMs = 15000): Promise<StateView> {
@@ -73,11 +121,19 @@ class PageObserver {
     })
   }
 
-  answered(page: Page, mark: number, timeoutMs = 8000): Promise<boolean> {
+  async clickCommand(page: Page, { target }: CommandClick) {
     const channel = this.channel(page)
-    return this.until('command response', timeoutMs, () =>
-      channel.commands > mark && channel.open.size === 0 ? true : undefined,
-    ).catch(() => false)
+    const replies = new Map<string, CommandReply | null>()
+    channel.replies = replies
+    try {
+      await target.click()
+      const requestId = await page.evaluate(() => (window as PlaytestWindow).__oaPlaytestRequestId ?? null)
+      if (!requestId) return { requestId, response: null }
+      const response = await this.until('command response', 8000, () => replies.get(requestId)).catch(() => null)
+      return { requestId, response }
+    } finally {
+      delete channel.replies
+    }
   }
 
   private channel(page: Page): Channel {
@@ -286,6 +342,7 @@ const openPages = async (browser: Browser, args: Args, obs: PageObserver): Promi
     const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 } })
     const page = await ctx.newPage()
     obs.attach(page)
+    if (!args.observe) await page.addInitScript(observeClickedRequest)
     await page.addInitScript(() => {
       window.localStorage.setItem('open-agricola-locale-v2', 'en')
     })
@@ -300,14 +357,16 @@ const openPages = async (browser: Browser, args: Args, obs: PageObserver): Promi
 
 const actionCard = (page: Page, name: string) => page.locator('.action-card', { hasText: name })
 
-const resetNewGame = async (page: Page, seed?: number): Promise<void> => {
+const resetNewGame = async (obs: PageObserver, page: Page, seed?: number) => {
   const scoringClose = page.locator('.scoring-overlay button', { hasText: 'Close' }).first()
   if ((await scoringClose.count()) > 0) await scoringClose.click()
   if (seed !== undefined) {
     await page.locator('.dev-panel .seed-input input').fill(String(seed))
   }
-  await page.getByRole('button', { name: 'Reset' }).click()
-  await actionCard(page, 'Farmland').first().waitFor({ state: 'visible', timeout: 15000 })
+  const reset = await obs.clickCommand(page, { target: page.getByRole('button', { name: 'Reset' }) })
+  if (!reset.response) throw new Error('reset command got no response')
+  if (reset.response.ok) await actionCard(page, 'Farmland').first().waitFor({ state: 'visible', timeout: 15000 })
+  return reset
 }
 
 export const AVAILABLE_ACTION_SELECTOR = [
@@ -321,15 +380,14 @@ export const FARM_SELECT_PREPARE_SELECTORS = [
   '.farm-fence-v.selectable:not(.selected)',
 ].join(', ')
 
-const clickFirstAvailableAction = async (page: Page): Promise<string | null> => {
+const firstAvailableAction = async (page: Page): Promise<CommandClick | null> => {
   const buttons = page.locator(AVAILABLE_ACTION_SELECTOR)
   if ((await buttons.count()) === 0) return null
   const btn = buttons.first()
   const actionId = await btn.evaluate(
     (el) => el.closest('[data-action-id]')?.getAttribute('data-action-id') ?? null,
   )
-  await btn.click()
-  return actionId ?? 'unknown'
+  return { target: btn, domHint: actionId ?? 'unknown' }
 }
 
 const prepareFarmSelection = async (page: Page): Promise<void> => {
@@ -342,12 +400,11 @@ const moorSpecialActions = (labels: readonly string[]): string =>
 const MOOR_IMMEDIATE_SELECTOR = moorSpecialActions(['Hiring Fair', 'Horse Market', 'Black Market', 'Illicit Work'])
 const MOOR_TERRAIN_SELECTOR = moorSpecialActions(['Cut Peat', 'Fell Trees', 'Slash and Burn'])
 
-const clickMoorSpecialAction = async (page: Page): Promise<string | null> => {
+const moorSpecialAction = async (page: Page): Promise<CommandClick | null> => {
   const immediate = page.locator(MOOR_IMMEDIATE_SELECTOR).first()
   if ((await immediate.count()) > 0) {
     const label = await immediate.getAttribute('aria-label')
-    await immediate.click()
-    return label ? `moor:${label}` : 'moor:special-action'
+    return { target: immediate, domHint: label ? `moor:${label}` : 'moor:special-action' }
   }
 
   const terrain = page.locator(MOOR_TERRAIN_SELECTOR).first()
@@ -360,11 +417,10 @@ const clickMoorSpecialAction = async (page: Page): Promise<string | null> => {
   } catch {
     return null
   }
-  await tile.click()
-  return label ? `moor:${label}` : 'moor:terrain'
+  return { target: tile, domHint: label ? `moor:${label}` : 'moor:terrain' }
 }
 
-const clickInteractionPrimary = async (page: Page): Promise<boolean> => {
+const interactionPrimary = async (page: Page): Promise<CommandClick | null> => {
   const confirm = page.locator('.interaction-actions button:not([disabled])', { hasText: /confirm/i }).first()
   const btn = (await confirm.count()) > 0
     ? confirm
@@ -376,10 +432,9 @@ const clickInteractionPrimary = async (page: Page): Promise<boolean> => {
   try {
     await btn.waitFor({ state: 'visible', timeout: 5000 })
   } catch {
-    return false
+    return null
   }
-  await btn.click()
-  return true
+  return { target: btn }
 }
 
 const runPlay = async (browser: Browser, args: Args, outDir: string): Promise<void> => {
@@ -390,9 +445,7 @@ const runPlay = async (browser: Browser, args: Args, outDir: string): Promise<vo
   const pages = await openPages(browser, args, obs)
   const start = await obs.synced()
   const resetPage = pages[actingPlayerIndex(start)] ?? pages[0]
-  const resetMark = obs.commandCount(resetPage)
-  await resetNewGame(resetPage, args.seed)
-  if (!(await obs.answered(resetPage, resetMark))) throw new Error('reset command got no response')
+  const reset = await resetNewGame(obs, resetPage, args.seed)
 
   const trace: unknown[] = []
   let step = 0
@@ -416,14 +469,12 @@ const runPlay = async (browser: Browser, args: Args, outDir: string): Promise<vo
       break
     }
     const playerId = before.playerIds[activeIdx] ?? `p${activeIdx + 1}`
-    const mark = obs.commandCount(page)
-
     let intentKind: string
-    let domHint: string | null = null
+    let click: CommandClick | null = null
     if (before.pending?.type === 'confirm-next-player') {
       intentKind = 'confirm-next-player'
-      const ok = await clickInteractionPrimary(page)
-      if (!ok) {
+      click = await interactionPrimary(page)
+      if (!click) {
         stopReason = `confirm-button-missing@p${activeIdx + 1}`
         writeFileSync(join(snapDir, `step-${step}-stuck.json`), JSON.stringify(before.state))
         break
@@ -431,8 +482,8 @@ const runPlay = async (browser: Browser, args: Args, outDir: string): Promise<vo
     } else if (before.pending) {
       intentKind = `pending:${before.pending.type}`
       if (before.pending.type === 'farm-select') await prepareFarmSelection(page)
-      const ok = await clickInteractionPrimary(page)
-      if (!ok) {
+      click = await interactionPrimary(page)
+      if (!click) {
         stopReason = `pending:${before.pending.type}@p${activeIdx + 1}`
         writeFileSync(join(snapDir, `step-${step}-pending.json`), JSON.stringify(before, null, 2))
         break
@@ -447,18 +498,19 @@ const runPlay = async (browser: Browser, args: Args, outDir: string): Promise<vo
         ? [AVAILABLE_ACTION_SELECTOR, MOOR_IMMEDIATE_SELECTOR, MOOR_TERRAIN_SELECTOR].join(', ')
         : AVAILABLE_ACTION_SELECTOR
       if (await offersAction(page, offered)) {
-        domHint = args.moor
-          ? (await clickMoorSpecialAction(page)) ?? await clickFirstAvailableAction(page)
-          : await clickFirstAvailableAction(page)
+        click = (args.moor ? await moorSpecialAction(page) : null) ?? await firstAvailableAction(page)
       }
-      if (!domHint) {
+      if (!click) {
         stopReason = `no-available-action@p${activeIdx + 1}`
         break
       }
     }
 
-    const progressed = await obs.answered(page, mark)
-    const after = await obs.synced().catch(() => null)
+    const domHint = click.domHint ?? null
+    const { requestId, response } = await obs.clickCommand(page, click)
+    const progressed = response !== null
+    const unanswered = requestId !== null && !progressed
+    const after = unanswered ? null : await obs.synced().catch(() => null)
     step++
     const actionId =
       intentKind === 'take-action' && after ? findNewAction(before, after, playerId) ?? domHint : domHint
@@ -468,11 +520,17 @@ const runPlay = async (browser: Browser, args: Args, outDir: string): Promise<vo
       activePlayer: playerId,
       before: brief(before),
       intent: { kind: intentKind, actionId, domHint },
+      requestId,
+      response,
       progressed,
       after: after ? brief(after) : null,
     })
     if (after) writeFileSync(join(snapDir, `step-${step}.json`), JSON.stringify(after.state))
 
+    if (unanswered) {
+      stopReason = 'command-unanswered'
+      break
+    }
     if (!progressed) {
       noProgress++
       if (noProgress >= 3) {
@@ -489,7 +547,7 @@ const runPlay = async (browser: Browser, args: Args, outDir: string): Promise<vo
   writeFileSync(
     join(outDir, 'summary.json'),
     JSON.stringify(
-      { args, steps: step, stopReason, finalRound: final?.round, gameOver: final?.gameOver },
+      { args, reset, steps: step, stopReason, finalRound: final?.round, gameOver: final?.gameOver },
       null,
       2,
     ),
