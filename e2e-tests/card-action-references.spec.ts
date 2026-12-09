@@ -1,4 +1,4 @@
-// @covers client/app/encyclopedia/
+// @covers client/app/encyclopedia/ client/styles/card-sprite.css
 import { expect, test, type Page } from '@playwright/test'
 import { BACKEND_URL, FRONTEND_URL, getJson, postJson } from './fixtures'
 import { matrixVariant } from './helpers/extended'
@@ -140,7 +140,7 @@ test('in-game references use the current player count without playing the contai
   expect(current.players[0].occupationPlayed).toEqual(state.players[0].occupationPlayed)
 })
 
-test('touch card details allow reference inspection without selecting or playing the card', async ({ browser, request }) => {
+test('touch card details allow reference inspection without selecting or playing the card', async ({ browser, browserName, request }, testInfo) => {
   await postJson(request, `${BACKEND_URL}/api/game/new`, { seed: 7, maxPlayers: 2 })
   const { state } = await getJson(request, `${BACKEND_URL}/api/game/state`)
   state.phase = 'playing'; state.roundPhase = 'work'; state.currentPlayerIndex = 0
@@ -166,5 +166,20 @@ test('touch card details allow reference inspection without selecting or playing
     expect(current.players[0].occupationHand).toEqual(['D112_YoungFarmer'])
     expect(current.players[0].occupationPlayed).toEqual(state.players[0].occupationPlayed)
     await page.screenshot({ path: 'output/action-reference-touch-details.png' })
+
+    if (browserName === 'chromium') {
+      await test.step('Chrome auto dark mode preserves the painted card description', async () => {
+        await page.emulateMedia({ colorScheme: 'dark' })
+        await page.evaluate(() => document.fonts.ready)
+        const description = details.locator('.card-desc')
+        const systemDark = await description.screenshot({ animations: 'disabled' })
+        const cdp = await context.newCDPSession(page)
+        await cdp.send('Emulation.setAutoDarkModeOverride', { enabled: true })
+        const autoDark = await description.screenshot({ animations: 'disabled' })
+        await testInfo.attach('system-dark-description', { body: systemDark, contentType: 'image/png' })
+        await testInfo.attach('auto-dark-description', { body: autoDark, contentType: 'image/png' })
+        expect(autoDark.equals(systemDark), 'The card description keeps its ink and paper colors').toBe(true)
+      })
+    }
   } finally { await context.close() }
 })

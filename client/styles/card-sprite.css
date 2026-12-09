@@ -78,6 +78,7 @@
 
 /* Card inner container */
 .player-card-inner {
+  color-scheme: only light;
   width: 235px;
   height: 374px;
   background-size: 100%;
