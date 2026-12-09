@@ -4,7 +4,7 @@ import { markAllWorkersUsed } from '../../shared/domain/player'
 import type { GameSession } from '../game/authoritative-session'
 import { createWorkSession } from './_helpers/session-fixtures'
 import { choose, playImprovement, playOccupation, restoreSession } from './_helpers/card-play-lifecycle'
-import { confirmTurns } from './_helpers/classic-fl'
+import { confirmTurns, takeFlAnytime } from './_helpers/classic-fl'
 import { autoAdvanceRoundEnd } from './_helpers/round-end'
 import { orderReactionsManually } from './_helpers/trigger-select'
 
@@ -76,6 +76,46 @@ describe('CFL013 Gift Table', () => {
       paid: { sheep: 1 }, gained: { food: 2 }, exchangeSource: GIFT,
     })
     expect(session.takeAnytimeAction(0, GIFT + '-exchange').ok).toBe(false)
+  })
+
+  it('lets Salter take the sole sheep only after purchase and grants one food in each of the next three rounds', () => {
+    const salt = 'B157-salter-anytime'
+    const session = fresh(state => {
+      const owner = state.players[0]!
+      owner.occupationPlayed = ['B157_Salter']
+      owner.minorHand = [GIFT]
+      Object.assign(owner.resources, { wood: 1, food: 3 })
+      for (const other of state.players.slice(1)) markAllWorkersUsed(state, other)
+    }, 4)
+    confirmTurns(session, playImprovement(session, GIFT, 'meeting-place'))
+    takeFlAnytime(session, 13, 'buy')
+    const stock = takeFlAnytime(session, 13, 'buy')
+    expect(stock.state.players[0]!.cardStates[GIFT]?.stack?.at(-1)).toBe('sheep')
+    expect(stock.state.players[0]!.resources).toMatchObject({ grain: 1, wood: 1, sheep: 0, food: 1 })
+    expect(stock.interaction.anytimeActions.map(action => action.id)).not.toContain(salt)
+    expect(session.takeAnytimeAction(0, salt).ok).toBe(false)
+
+    let purchase = takeFlAnytime(session, 13, 'buy')
+    if (purchase.interaction.stateId === 'wait' && purchase.interaction.request.kind === 'animal-reorg') {
+      purchase = session.resolveChoice(0, 'confirm', { zones: purchase.interaction.request.zones })
+      expect(purchase.ok, purchase.error).toBe(true)
+    }
+    expect(purchase.state.players[0]!.resources).toMatchObject({ sheep: 1, food: 0 })
+    expect(purchase.state.players[0]!.cardStates[GIFT]?.counters?.held).toBe(1)
+    expect(Object.values(purchase.state.players[0]!.houseAnimals)).not.toContain('sheep')
+    expect(purchase.interaction.anytimeActions.map(action => action.id)).toContain(salt)
+
+    const salted = session.takeAnytimeAction(0, salt)
+    expect(salted.ok, salted.error).toBe(true)
+    expect(salted.state.players[0]!.resources).toMatchObject({ sheep: 0, food: 0 })
+    expect(salted.state.players[0]!.cardStates[GIFT]?.counters?.held).toBe(0)
+    for (const round of [2, 3, 4]) {
+      for (const player of session.state.players) markAllWorkersUsed(session.state, player)
+      const next = endRound(session)
+      expect(next.state.round).toBe(round)
+      expect(next.state.players[0]!.resources.food).toBe(round - 1)
+    }
+    expect(session.state.futureMeeples).toEqual([])
   })
 
   it('cooks the housed sheep first in a Fireplace, and clears the gift when the last sheep is cooked', () => {
