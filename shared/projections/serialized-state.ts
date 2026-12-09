@@ -559,6 +559,7 @@ export const filterSerializedStateForPlayer = (
           cardStatePresentation,
           stats: {
             ...p.stats,
+            draftDiscarded: base.gameOver ? p.stats.draftDiscarded : [],
             draftHistory: p.stats.draftHistory.map((entry) =>
               hiddenDraftHistoryCardIds.get(p.id)?.has(entry.cardId)
                 ? { ...entry, cardId: '?' }
