@@ -1,10 +1,9 @@
 // @covers client/components/board/
 // @covers replay-viewer/src/
 import { expect, test, type FrameLocator, type Page } from '@playwright/test'
-import { createWorkSession } from '../server/__tests__/_helpers/session-fixtures'
-import { serializeState } from '../shared/session/serialization'
-import { BACKEND_URL, browserRequestHeaders } from './fixtures'
-import { joinRoomClients, roomDriver, roomSnapshot } from './room-command-driver'
+import { BACKEND_URL, FRONTEND_URL, browserRequestHeaders } from './fixtures'
+import { authenticateRoomClient } from './room-command-driver'
+import { finishWsOpening, observeWsOpening } from './helpers/ws-opening'
 
 const seats = [
   { name: 'Willow', color: 'yellow', action: 'Forest' },
@@ -30,27 +29,40 @@ async function expectPlacements(view: Page | FrameLocator) {
 test('two seats keep their colors in live action logs and the completed Replay', async ({ browser, page, request }, testInfo) => {
   const other = await browser.newPage({ viewport: { width: 390, height: 844 } })
   try {
-    await joinRoomClients([page, other], request)
-    const driver = roomDriver([page, other])
-    const fixture = createWorkSession({ seed: 2138, configure(state) {
-      state.players.forEach((player, index) => {
-        player.name = seats[index]!.name
-        player.nameIsDefault = false
-        player.color = seats[index]!.color
-      })
-    } })
-    try {
-      await driver.command(0, { type: 'loadGame', state: fixture.withCtx(() => serializeState(fixture.state, {})) })
-    } finally { fixture.dispose() }
-    await driver.ui(0, () => page.locator('[data-action-id="forest"] button').first().click())
-    await driver.ui(0, () => page.getByRole('button', { name: 'Confirm switch', exact: true }).click())
-    await driver.ui(1, () => other.locator('[data-action-id="fishing"] button').first().click())
+    const host = observeWsOpening(page)
+    const guest = observeWsOpening(other)
+    const suffix = crypto.randomUUID().slice(0, 8)
+    for (const [index, client] of [page, other].entries()) {
+      await authenticateRoomClient(client, request, `log_${suffix}_${index}`, seats[index]!.name)
+      await client.addInitScript(() => localStorage.setItem('open-agricola-locale-v2', 'en'))
+    }
+    await page.goto(`${FRONTEND_URL}/?player=p1&transport=ws&maxPlayers=2`)
+    const inviteId = await page.locator('.ws-invite-roomid strong').innerText()
+    const hostColor = page.locator('.ws-color-option[data-player-color=yellow]')
+    await hostColor.click()
+    await expect(hostColor).toHaveAttribute('aria-pressed', 'true')
+    await other.goto(`${FRONTEND_URL}/?player=p2&transport=ws&room=${inviteId}`)
+    const guestColor = other.locator('.ws-color-option[data-player-color=blue]')
+    await guestColor.click()
+    await expect(guestColor).toHaveAttribute('aria-pressed', 'true')
+    await other.getByRole('button', { name: 'Confirm color and start', exact: true }).click()
+    await finishWsOpening([host, guest])
+
+    const turns = [
+      { seat: host, action: 'forest' },
+      { seat: guest, action: 'fishing' },
+    ]
+    if (host.index !== host.latest!.payload.state.currentPlayerIndex) turns.reverse()
+    const [first, second] = turns
+    await first.seat.page.locator(`[data-action-id="${first.action}"] button`).first().click()
+    await first.seat.page.getByRole('button', { name: 'Confirm switch', exact: true }).click()
+    await second.seat.page.locator(`[data-action-id="${second.action}"] button`).first().click()
     for (const [label, view] of [['desktop', page], ['mobile', other]] as const) {
       await expectPlacements(view)
       await testInfo.attach(label, { body: await view.locator('.action-log').screenshot(), contentType: 'image/png' })
     }
 
-    const { state } = await roomSnapshot(page)
+    const { state } = host.latest!.payload
     const completed = await request.post(`${BACKEND_URL}/api/test/replays/completed`, { headers: browserRequestHeaders(), data: { state } })
     expect(completed.status(), await completed.text()).toBe(201)
     const { roomId } = await completed.json()

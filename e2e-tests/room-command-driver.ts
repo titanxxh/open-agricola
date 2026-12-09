@@ -20,20 +20,24 @@ const cookie = (response: APIResponse, name: string) => {
   return header.value.split(';')[0]!.slice(name.length + 1)
 }
 
+export async function authenticateRoomClient(page: Page, request: APIRequestContext, username: string, displayName = username) {
+  const oauth = await request.post(`${BACKEND_URL}/api/test/oauth/github/callback`, { headers: browserRequestHeaders(), data: {
+    providerUserId: username, providerLogin: username, email: `${username}@example.com`, displayName,
+  } })
+  expect(oauth.ok()).toBe(true)
+  const account = await request.post(`${BACKEND_URL}/api/auth/onboarding/complete`, {
+    headers: { ...browserRequestHeaders(), Cookie: `${authCookieNames().onboarding}=${cookie(oauth, authCookieNames().onboarding)}` },
+    data: { username, displayName, password: 'lifecycle-room-pass', confirmPassword: 'lifecycle-room-pass' },
+  })
+  expect(account.ok()).toBe(true)
+  await page.context().addCookies([{ name: authCookieNames().session, value: cookie(account, authCookieNames().session), url: FRONTEND_URL }])
+}
+
 export async function joinRoomClients(pages: readonly Page[], request: APIRequestContext, locale: 'en' | 'zh' = 'en', roomId: 'dev2' | 'dev4' = 'dev2') {
   const suffix = crypto.randomUUID().slice(0, 8)
   for (const [index, page] of pages.entries()) {
     const username = `lifecycle_${suffix}_${index}`
-    const oauth = await request.post(`${BACKEND_URL}/api/test/oauth/github/callback`, { headers: browserRequestHeaders(), data: {
-      providerUserId: username, providerLogin: username, email: `${username}@example.com`, displayName: username,
-    } })
-    expect(oauth.ok()).toBe(true)
-    const account = await request.post(`${BACKEND_URL}/api/auth/onboarding/complete`, {
-      headers: { ...browserRequestHeaders(), Cookie: `${authCookieNames().onboarding}=${cookie(oauth, authCookieNames().onboarding)}` },
-      data: { username, displayName: username, password: 'lifecycle-room-pass', confirmPassword: 'lifecycle-room-pass' },
-    })
-    expect(account.ok()).toBe(true)
-    await page.context().addCookies([{ name: authCookieNames().session, value: cookie(account, authCookieNames().session), url: FRONTEND_URL }])
+    await authenticateRoomClient(page, request, username)
     await page.addInitScript(locale => {
       localStorage.setItem('open-agricola-locale-v2', locale)
       window.lifecycleMessages = []
