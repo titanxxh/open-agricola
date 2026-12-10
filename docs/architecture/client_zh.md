@@ -7,7 +7,7 @@
 客户端渲染权威快照、收集输入并管理本地 UI 临时态。它从不裁定规则。
 
 
-`SiteCommunityLinks` 在各页面顶部统一展示 GitHub 链接、微信入口和飞书入口。弹窗每次打开重新加载运行时图片；嵌入对局不展示站点入口。“更新内容”入口在 `/api/whats-new` 返回说明后出现，比本浏览器上次打开的版本更新时显示未读红点。测试见 `wechat-community.spec.ts` 和 `whats-new.spec.ts`。
+`SiteCommunityLinks` 在各页面顶部统一展示 GitHub 链接、微信入口、飞书入口和 QQ 入口。弹窗每次打开重新加载微信/飞书的运行时图片，QQ 群则展示内嵌二维码；嵌入对局不展示站点入口。“更新内容”入口在 `/api/whats-new` 返回说明后出现，比本浏览器上次打开的版本更新时显示未读红点。测试见 `wechat-community.spec.ts` 和 `whats-new.spec.ts`。
 
 `client/hooks/useModalDialog.ts` 在模态弹窗关闭后把焦点还给打开它的元素，WebKit 在样式表加载中时也一样（#2012）。
 

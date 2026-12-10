@@ -283,7 +283,14 @@
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
+    padding: 14px 14px;
+  }
+  .lobby-header > .site-community-links {
+    gap: 2px;
+  }
+  .lobby-header .github-repo-link {
+    width: 32px;
   }
   .lobby-header__right {
     display: none;

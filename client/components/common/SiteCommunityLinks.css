@@ -12,11 +12,6 @@
   cursor: pointer;
 }
 
-.community-group-button img {
-  width: 20px;
-  height: 20px;
-}
-
 .community-group-dialog {
   box-sizing: border-box;
   width: min(440px, calc(100vw - 24px));
