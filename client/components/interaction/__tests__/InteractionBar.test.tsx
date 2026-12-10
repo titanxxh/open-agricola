@@ -188,6 +188,7 @@ const baseActions = (): InteractionBarActions => buildInteractionBarActions({
 const buildBar = (
   configure?: (input: InteractionBarPresentationInput) => void,
   actionOverrides: Partial<InteractionBarActions> = {},
+  options: { compactMobile?: boolean } = {},
 ) => {
   const input = baseInput()
   configure?.(input)
@@ -195,6 +196,7 @@ const buildBar = (
     <InteractionBar
       model={buildInteractionBarModel(input)}
       actions={{ ...baseActions(), ...actionOverrides }}
+      compactMobile={options.compactMobile}
     />
   )
 }
@@ -202,7 +204,8 @@ const buildBar = (
 const renderBar = (
   configure?: (input: InteractionBarPresentationInput) => void,
   actionOverrides: Partial<InteractionBarActions> = {},
-) => render(buildBar(configure, actionOverrides))
+  options: { compactMobile?: boolean } = {},
+) => render(buildBar(configure, actionOverrides, options))
 
 const renderBarHtml = (
   configure?: (input: InteractionBarPresentationInput) => void,
@@ -691,5 +694,73 @@ describe('InteractionBar', () => {
     expect(screen.getByText('Waiting')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Scoring Pad' }))
     expect(showScoring).toHaveBeenCalledTimes(1)
+  })
+
+  it('compacts mobile top controls by hiding disabled undo and scoring pad and placing waiting status inline', () => {
+    const view = renderBar((input) => {
+      input.isInteractive = false
+    }, {}, { compactMobile: true })
+
+    expect(screen.queryByRole('button', { name: 'Undo Step' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Undo Action' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Scoring Pad' })).not.toBeInTheDocument()
+    expect(document.querySelector('.interaction-bar__body')).not.toBeInTheDocument()
+    expect(document.querySelector('.interaction-bar__compact-status')).toHaveTextContent('Waiting')
+
+    view.rerender(buildBar((input) => {
+      input.pending.nextPlayerIndex = 1
+      input.controls.historyLength = 1
+      input.controls.canUndoStep = true
+      input.controls.hasActionStartSnapshot = true
+      input.controls.canUndoAction = false
+    }, {}, { compactMobile: true }))
+
+    expect(screen.getByRole('button', { name: 'Undo Step' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: 'Undo Action' })).not.toBeInTheDocument()
+    expect(document.querySelector('.interaction-confirm-inline')).toBeInTheDocument()
+    view.unmount()
+  })
+
+  it('keeps exchange and a single other anytime action inline while collapsing additional actions into a popover', () => {
+    const takeAnytimeAction = vi.fn()
+    const view = renderBar((input) => {
+      input.controls.anytimeActions = [{ id: 'exchange', labelKey: 'ui.exchangeCenterTitle' }]
+    }, { takeAnytimeAction }, { compactMobile: true })
+
+    expect(document.querySelector('.anytime-title')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Anytime Actions/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Exchange Center' }))
+    expect(takeAnytimeAction).toHaveBeenCalledWith('exchange')
+
+    view.rerender(buildBar((input) => {
+      input.controls.anytimeActions = [
+        { id: 'exchange', labelKey: 'ui.exchangeCenterTitle' },
+        { id: 'discard-goods', labelKey: 'ui.anytimeActions' },
+      ]
+    }, { takeAnytimeAction }, { compactMobile: true }))
+
+    expect(screen.queryByRole('button', { name: /Anytime Actions \(\d+\)/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Exchange Center' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Anytime Actions' })).toBeInTheDocument()
+
+    view.rerender(buildBar((input) => {
+      input.controls.anytimeActions = [
+        { id: 'exchange', labelKey: 'ui.exchangeCenterTitle' },
+        { id: 'discard-goods', labelKey: 'ui.anytimeActions' },
+        { id: 'extra-card-action', labelKey: 'actions.playCard.name' },
+      ]
+    }, { takeAnytimeAction }, { compactMobile: true }))
+
+    expect(screen.getByRole('button', { name: 'Exchange Center' })).toBeInTheDocument()
+    const trigger = screen.getByRole('button', { name: 'Anytime Actions (2)' })
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(trigger)
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    const menu = screen.getByRole('menu', { name: 'Anytime Actions' })
+    expect(menu.parentElement).toBe(document.body)
+    fireEvent.click(screen.getByRole('button', { name: 'Anytime Actions' }))
+    expect(takeAnytimeAction).toHaveBeenLastCalledWith('discard-goods')
+    expect(screen.queryByRole('menu', { name: 'Anytime Actions' })).not.toBeInTheDocument()
+    view.unmount()
   })
 })

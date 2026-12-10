@@ -403,7 +403,7 @@ test.describe('iOS Safari browser smoke @webkit @ios-safari', () => {
     await expect(page.locator('.interaction-bar__body')).toContainText(ENGLISH.plowPrompt)
     expect(await page.locator('.interaction-bar').evaluate(element =>
       Number.parseFloat(getComputedStyle(element).paddingBottom),
-    )).toBeGreaterThanOrEqual(46)
+    )).toBeGreaterThanOrEqual(40)
     await page.locator('.farm-tile.selectable').first().click()
     await page.getByRole('button', { name: ENGLISH.plowConfirm, exact: true }).last().click()
     await expect(page.locator('.farm-tile.field')).toHaveCount(1)

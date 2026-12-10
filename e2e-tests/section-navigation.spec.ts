@@ -96,7 +96,7 @@ test('solo shortcuts omit public farms and disabled expansion boards', async ({ 
   await expect(page.locator('[data-section-target="seasons"], [data-section-target="moor"]')).toHaveCount(0)
 })
 
-test('narrow Chinese shortcuts fit one row beside the report trigger and the major supply shares the hand columns', async ({ browser, request }, testInfo) => {
+test('narrow Chinese shortcuts fit one row with compact controls and the major supply shares the hand columns', async ({ browser, request }, testInfo) => {
   test.setTimeout(90_000)
   const context = await browser.newContext({ viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true })
   try {
@@ -110,21 +110,29 @@ test('narrow Chinese shortcuts fit one row beside the report trigger and the maj
     await finishHotseatOpening(page)
     const nav = page.locator('.section-nav')
     await expect(nav.getByRole('button')).toHaveText(['手牌', '农场', '他人', '四季', '特殊', '改良'])
-    await expect(page.getByRole('button', { name: '报告问题', exact: true })).toBeVisible()
+    await expect(page.locator('.bug-report-trigger')).toHaveCount(0)
     const dock = await nav.evaluate(node => {
       const bounds = node.getBoundingClientRect()
-      const trigger = document.querySelector('.bug-report-trigger')!.getBoundingClientRect()
+      const bar = document.querySelector('.interaction-bar')!.getBoundingClientRect()
       const buttons = Array.from(node.querySelectorAll('button'), button => button.getBoundingClientRect())
       return {
-        gap: trigger.left - bounds.right,
+        gapToBar: bar.top - bounds.bottom,
+        bottomTotal: window.innerHeight - bounds.top,
         rows: new Set(buttons.map(button => Math.round(button.top))).size,
         contained: node.scrollWidth <= node.clientWidth
           && buttons.every(button => button.left >= bounds.left && button.right <= bounds.right),
       }
     })
-    expect(dock.gap).toBeGreaterThanOrEqual(8)
+    expect(dock.gapToBar).toBeGreaterThanOrEqual(4)
+    expect(dock.bottomTotal).toBeLessThanOrEqual(100)
     expect(dock).toMatchObject({ rows: 1, contained: true })
     await page.screenshot({ path: testInfo.outputPath('section-shortcuts-360-zh.png') })
+
+    const menuButton = page.locator('.header-compact').getByRole('button', { name: '菜单', exact: true })
+    await menuButton.click()
+    await expect(page.locator('.header-menu').getByRole('button', { name: '报告问题', exact: true })).toBeVisible()
+    await expect(page.locator('.header-menu').getByRole('button', { name: '计分板', exact: true })).toBeVisible()
+    await page.keyboard.press('Escape')
 
     await nav.getByRole('button', { name: '改良', exact: true }).click()
     const toggle = page.locator('.major-supply-toggle')

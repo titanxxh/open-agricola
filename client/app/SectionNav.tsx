@@ -40,14 +40,23 @@ export function SectionNav({ locale, items }: Props) {
     if (!nav || !app) return
     const publish = () => {
       const height = nav.getBoundingClientRect().height
-      app.style.setProperty('--section-nav-height', `${height > 0 ? height + 8 : 0}px`)
+      const rawGap = Number.parseFloat(window.getComputedStyle(nav).getPropertyValue('--section-nav-gap'))
+      const gap = Number.isFinite(rawGap) ? rawGap : 8
+      app.style.setProperty('--section-nav-height', `${height > 0 ? height + gap : 0}px`)
     }
     publish()
-    if (typeof ResizeObserver === 'undefined') return () => app.style.removeProperty('--section-nav-height')
+    window.addEventListener('resize', publish)
+    if (typeof ResizeObserver === 'undefined') {
+      return () => {
+        window.removeEventListener('resize', publish)
+        app.style.removeProperty('--section-nav-height')
+      }
+    }
     const observer = new ResizeObserver(publish)
     observer.observe(nav)
     return () => {
       observer.disconnect()
+      window.removeEventListener('resize', publish)
       app.style.removeProperty('--section-nav-height')
     }
   }, [itemKey])

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest'
-import { createRef } from 'react'
+import { createRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
@@ -353,5 +354,46 @@ describe('GameHeader', () => {
   it('leaves the encyclopedia entry out when the game does not host the panel', () => {
     renderHeader(state)
     expect(screen.queryByRole('button', { name: 'Look up cards' })).toBeNull()
+  })
+
+  it('closes the header menu when clicking a portaled item with data-close-header-menu', () => {
+    const onAction = vi.fn()
+    function PortalHarness() {
+      const [slot, setSlot] = useState<HTMLSpanElement | null>(null)
+      return (
+        <LocaleProvider>
+          <GameHeader
+            locale="en"
+            state={state}
+            currentPlayer={currentPlayer}
+            devMode={false}
+            setDevMode={() => {}}
+            myPlayerName="Player A"
+            isMyTurn={true}
+            menuExtra={<span ref={setSlot} style={{ display: 'contents' }} />}
+          />
+          {slot
+            ? createPortal(
+              <button type="button" data-close-header-menu onClick={onAction}>
+                Portaled item
+              </button>,
+              slot,
+            )
+            : null}
+        </LocaleProvider>
+      )
+    }
+
+    const { container } = render(<PortalHarness />)
+    const menuButton = screen.getByRole('button', { name: 'Menu', exact: true })
+    const menu = container.querySelector('.header-menu')!
+    expect(menu).toHaveAttribute('hidden')
+
+    fireEvent.click(menuButton)
+    expect(menu).not.toHaveAttribute('hidden')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Portaled item' }))
+    expect(onAction).toHaveBeenCalledOnce()
+    expect(menu).toHaveAttribute('hidden')
   })
 })

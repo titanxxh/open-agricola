@@ -377,6 +377,7 @@ type Props = {
     disabled: boolean
     onClick: () => void
   }
+  compactMobile?: boolean
 }
 
 export const InteractionBar = ({
@@ -387,6 +388,7 @@ export const InteractionBar = ({
   fenceQuote,
   rehearsalNotice,
   occupationHandAction,
+  compactMobile = false,
 }: Props) => {
   const barRef = useRef<HTMLDivElement>(null)
   const { locale, isInteractive } = model
@@ -447,22 +449,38 @@ export const InteractionBar = ({
     }
   }, [])
 
+  const canTriggerUndoStep = isInteractive && historyLength > 0 && canUndoStep
+  const canTriggerUndoAction = isInteractive && hasActionStartSnapshot && canUndoAction
+  const suppressWaitingBody = compactMobile && body.kind === 'waiting'
+  const hasVisibleBody = (body.kind !== 'none' && !suppressWaitingBody) || Boolean(rehearsalNotice) || Boolean(occupationHandAction)
+  const hasCompactTopContent = !compactMobile || Boolean(onReturnToTarget) || canTriggerUndoStep || canTriggerUndoAction || anytimeActions.length > 0 || suppressWaitingBody
+  const hideEmptyCompactTop = compactMobile && hasVisibleBody && !hasCompactTopContent
+
   return (
-    <div ref={barRef} className={`interaction-bar${prioritizeTask ? ' interaction-bar--farm' : ''}${model.moorSolo ? ' interaction-bar--moor-solo' : ''}`} data-interaction-focus="controls">
-      <div className="interaction-bar__top">
+    <div ref={barRef} className={`interaction-bar${prioritizeTask ? ' interaction-bar--farm' : ''}${model.moorSolo ? ' interaction-bar--moor-solo' : ''}${compactMobile ? ' interaction-bar--compact' : ''}`} data-interaction-focus="controls">
+      <div className={`interaction-bar__top${hideEmptyCompactTop ? ' interaction-bar__top--empty' : ''}`}>
         <div className="interaction-bar__controls">
           {onReturnToTarget ? <button type="button" onClick={onReturnToTarget}>
             {t(locale, 'ui.interactionReturnToTarget')}
           </button> : null}
-          <button onClick={onUndo} disabled={!isInteractive || historyLength === 0 || !canUndoStep}>
-            {t(locale, 'ui.undoStep')}
-          </button>
-          <button onClick={onUndoAction} disabled={!isInteractive || !hasActionStartSnapshot || !canUndoAction}>
-            {t(locale, 'ui.undoAction')}
-          </button>
-          <button onClick={onShowScoring}>
-            {t(locale, 'ui.scoringPadButton')}
-          </button>
+          {!compactMobile || canTriggerUndoStep ? (
+            <button onClick={onUndo} disabled={!canTriggerUndoStep}>
+              {t(locale, 'ui.undoStep')}
+            </button>
+          ) : null}
+          {!compactMobile || canTriggerUndoAction ? (
+            <button onClick={onUndoAction} disabled={!canTriggerUndoAction}>
+              {t(locale, 'ui.undoAction')}
+            </button>
+          ) : null}
+          {!compactMobile ? (
+            <button onClick={onShowScoring}>
+              {t(locale, 'ui.scoringPadButton')}
+            </button>
+          ) : null}
+          {suppressWaitingBody && !onReturnToTarget && !canTriggerUndoStep && !canTriggerUndoAction && body.title ? (
+            <span className="interaction-bar__compact-status">{renderInteractionText(locale, body.title)}</span>
+          ) : null}
         </div>
         <AnytimeBar
           anytimeActions={anytimeActions}
@@ -470,9 +488,10 @@ export const InteractionBar = ({
           isInteractive={isInteractive}
           takeAnytimeAction={takeAnytimeAction}
           variant="inline"
+          compactMobile={compactMobile}
         />
       </div>
-      {body.kind !== 'none' || rehearsalNotice || occupationHandAction ? (
+      {hasVisibleBody ? (
         <div className="interaction-bar__body">
           {rehearsalNotice}
           {body.kind === 'animalReorg' ? (
@@ -548,19 +567,21 @@ export const InteractionBar = ({
               onCancel={resourceQuantitySelect.onCancel}
             />
           ) : body.kind === 'harvestFeed' || body.kind === 'heating' ? (
-            <>
-              <div className="interaction-title">
-                {body.title ? renderInteractionText(locale, body.title) : null}
-              </div>
-              <div className="interaction-subtitle">
-                {body.subtitle ? renderInteractionText(locale, body.subtitle) : null}
+            <div className="interaction-confirm-inline">
+              <div className="interaction-confirm-inline__text">
+                <div className="interaction-title">
+                  {body.title ? renderInteractionText(locale, body.title) : null}
+                </div>
+                <div className="interaction-subtitle">
+                  {body.subtitle ? renderInteractionText(locale, body.subtitle) : null}
+                </div>
               </div>
               <div className="interaction-actions">
-                <button onClick={() => body.kind === 'heating' ? confirmHeating() : confirmHarvestFeed()} disabled={!isInteractive || (body.kind === 'harvestFeed' && model.pending.harvestFeedConfirmDisabled)}>
+                <button className="is-primary" onClick={() => body.kind === 'heating' ? confirmHeating() : confirmHarvestFeed()} disabled={!isInteractive || (body.kind === 'harvestFeed' && model.pending.harvestFeedConfirmDisabled)}>
                   {t(locale, 'ui.interactionConfirmButton')}
                 </button>
               </div>
-            </>
+            </div>
           ) : body.kind === 'engineBlocked' ? (
             <div className="interaction-title">
               {body.title ? renderInteractionText(locale, body.title) : null}
@@ -723,27 +744,31 @@ export const InteractionBar = ({
               )}
             </>
           ) : body.kind === 'playerSwitch' ? (
-            <>
-              <div className="interaction-title">
-                {body.title ? renderInteractionText(locale, body.title) : null}
+            <div className="interaction-confirm-inline">
+              <div className="interaction-confirm-inline__text">
+                <div className="interaction-title">
+                  {body.title ? renderInteractionText(locale, body.title) : null}
+                </div>
               </div>
               <div className="interaction-actions">
-                <button onClick={confirmPlayerSwitch} disabled={!isInteractive || model.pending.playerSwitchConfirmDisabled}>
+                <button className="is-primary" onClick={confirmPlayerSwitch} disabled={!isInteractive || model.pending.playerSwitchConfirmDisabled}>
                   {t(locale, 'ui.interactionPlayerSwitchConfirm')}
                 </button>
               </div>
-            </>
+            </div>
           ) : body.kind === 'nextPlayer' ? (
-            <>
-              <div className="interaction-title">
-                {body.title ? renderInteractionText(locale, body.title) : null}
+            <div className="interaction-confirm-inline">
+              <div className="interaction-confirm-inline__text">
+                <div className="interaction-title">
+                  {body.title ? renderInteractionText(locale, body.title) : null}
+                </div>
               </div>
               <div className="interaction-actions">
-                <button onClick={confirmNextPlayer} disabled={!isInteractive || model.pending.nextPlayerConfirmDisabled}>
+                <button className="is-primary" onClick={confirmNextPlayer} disabled={!isInteractive || model.pending.nextPlayerConfirmDisabled}>
                   {t(locale, model.playerNames.length === 1 ? 'solo.continue' : 'ui.interactionConfirmSwitch')}
                 </button>
               </div>
-            </>
+            </div>
           ) : (
             <div className="interaction-title">
               {body.title ? renderInteractionText(locale, body.title) : null}
