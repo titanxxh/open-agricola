@@ -48,6 +48,7 @@ export const GameHeader = ({
 }: Props) => {
   const [menuOpen, setMenuOpen] = useState(false)
   const menuContainerRef = useRef<HTMLDivElement | null>(null)
+  const menuListRef = useRef<HTMLDivElement | null>(null)
   const menuAlertSeen = useRef(false)
   const snakePopoverId = useId()
   const isSetup = state.phase === 'draft' || state.phase === 'parent-selection'
@@ -69,13 +70,21 @@ export const GameHeader = ({
       if (document.querySelector('dialog[open]')) return
       if (event.key === 'Escape') setMenuOpen(false)
     }
+    const menuList = menuListRef.current
+    const handleMenuClick = (event: MouseEvent) => {
+      if (event.target instanceof Element && event.target.closest('[data-close-header-menu]')) {
+        setMenuOpen(false)
+      }
+    }
     document.addEventListener('mousedown', handlePointerDown)
     document.addEventListener('touchstart', handlePointerDown)
     document.addEventListener('keydown', handleKey)
+    menuList?.addEventListener('click', handleMenuClick)
     return () => {
       document.removeEventListener('mousedown', handlePointerDown)
       document.removeEventListener('touchstart', handlePointerDown)
       document.removeEventListener('keydown', handleKey)
+      menuList?.removeEventListener('click', handleMenuClick)
     }
   }, [menuOpen])
 
@@ -177,7 +186,11 @@ export const GameHeader = ({
             </span>
             <span className="header-action-btn__label">{t(locale, 'ui.headerMenu')}</span>
           </button>
-          <div className="header-menu" hidden={!menuOpen}>
+          <div
+            ref={menuListRef}
+            className="header-menu"
+            hidden={!menuOpen}
+          >
             {devMode ? (
               <label className="header-menu-item">
                 <input type="checkbox" checked={devMode} onChange={(e) => setDevMode(e.target.checked)} />

@@ -394,10 +394,17 @@ const useTransportSetup = (
   } }
 }
 
+const COMPACT_INTERACTION_MEDIA = '(max-width: 900px), (max-height: 500px)'
+
 const getIsMobileViewport = () =>
   typeof window !== 'undefined' &&
   typeof window.matchMedia === 'function' &&
   window.matchMedia('(max-width: 900px)').matches
+
+const getIsCompactInteractionViewport = () =>
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia(COMPACT_INTERACTION_MEDIA).matches
 
 const FINAL_ROOM_MESSAGES = new Set(['gameTerminated', 'roomDissolved', 'roomTerminatedCardTakedown', 'spectatingEnded', 'Transport destroyed'])
 
@@ -458,6 +465,15 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
     const mq = window.matchMedia('(max-width: 900px)')
     const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches)
+    mq.addEventListener('change', handler)
+    return () => mq.removeEventListener('change', handler)
+  }, [])
+  const [compactInteraction, setCompactInteraction] = useState(getIsCompactInteractionViewport)
+  const [bugReportMenuSlot, setBugReportMenuSlot] = useState<HTMLSpanElement | null>(null)
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+    const mq = window.matchMedia(COMPACT_INTERACTION_MEDIA)
+    const handler = (e: MediaQueryListEvent) => setCompactInteraction(e.matches)
     mq.addEventListener('change', handler)
     return () => mq.removeEventListener('change', handler)
   }, [])
@@ -586,7 +602,13 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     ? wsStatus.roomId
     : null
   const bugReportBar = bugReportRoomId
-    ? <BugReportBar roomId={bugReportRoomId} />
+    ? (
+      <BugReportBar
+        roomId={bugReportRoomId}
+        variant={compactInteraction ? 'menu-item' : 'floating'}
+        menuContainer={compactInteraction ? bugReportMenuSlot : undefined}
+      />
+    )
     : null
   const ordinaryPlay = !!state && state.phase === 'playing' && !state.gameOver
   const respondingSeatIndex = state && activePlayer ? state.players.findIndex(player => player.id === activePlayer.id) : -1
@@ -1889,7 +1911,18 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
         : selfPlayer ? playerNames[selfPlayer.id] : null}
       isMyTurn={isMyTurn}
       embedded={isEmbedded}
-      menuExtra={<>{seatPreferenceToggle}{!isEmbedded && user ? <InboxButton className="header-menu-item" /> : null}{gameEndControls}</>}
+      menuExtra={<>{compactInteraction && !openingView ? (
+        <button
+          type="button"
+          className="header-menu-item header-menu-action"
+          data-close-header-menu
+          onClick={showScoring}
+        >
+          {t(locale, 'ui.scoringPadButton')}
+        </button>
+      ) : null}{bugReportRoomId ? (
+        <span ref={setBugReportMenuSlot} style={{ display: 'contents' }} />
+      ) : null}{seatPreferenceToggle}{!isEmbedded && user ? <InboxButton className="header-menu-item" /> : null}{gameEndControls}</>}
       menuAlert={gameEndMenuAlert}
       onOpenEncyclopedia={encyclopediaEntry ? () => setEncyclopediaOpenedIn({ window: encyclopediaWindow }) : undefined}
       encyclopediaEntryRef={encyclopediaEntry ? encyclopediaEntryRef : undefined}
@@ -2505,6 +2538,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
             disabled: offerRehearsal ? startRehearsalDisabled : occupationConfirmDisabled,
             onClick: offerRehearsal ? startRehearsal : confirmOccupationHand,
           } : undefined}
+          compactMobile={compactInteraction}
           prioritizeTask={!!farmInteraction || selectionInteraction?.kind === 'farm-position' || isReorgActive ||
             !!(selectedSpecialAction && isMoorTerrainAction(selectedSpecialAction.actionId)) || farmChoiceOptions.some(option => !!option.target)}
           onReturnToTarget={interactionFocus.hasTarget ? interactionFocus.returnToTarget : undefined} />

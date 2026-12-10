@@ -247,4 +247,28 @@ describe('SectionNav', () => {
     const view = renderNav(itemsFor())
     expect(view.container.querySelector('.app')).toHaveStyle({ '--section-nav-height': '52px' })
   })
+
+  it('uses the CSS --section-nav-gap token when reserving dock space', () => {
+    const realGetComputedStyle = window.getComputedStyle.bind(window)
+    const styleSpy = vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => {
+      const resolved = realGetComputedStyle(element, pseudo)
+      if (element instanceof HTMLElement && element.classList.contains('section-nav')) {
+        return {
+          ...resolved,
+          getPropertyValue: (name: string) => (name === '--section-nav-gap' ? '4px' : resolved.getPropertyValue(name)),
+        } as CSSStyleDeclaration
+      }
+      return resolved
+    })
+    vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains('section-nav')) return box(640, 34)
+      return box(0, 0)
+    })
+    try {
+      const view = renderNav(itemsFor())
+      expect(view.container.querySelector('.app')).toHaveStyle({ '--section-nav-height': '38px' })
+    } finally {
+      styleSpy.mockRestore()
+    }
+  })
 })

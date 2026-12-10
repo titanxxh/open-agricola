@@ -36,7 +36,7 @@ const report = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 })
 
-const renderBar = (props: { roomId: string; stepNo?: number; frameHash?: string }) => {
+const renderBar = (props: { roomId: string; stepNo?: number; frameHash?: string; variant?: 'floating' | 'menu-item' }) => {
   window.localStorage.setItem('open-agricola-locale-v2', 'en')
   return render(
     <LocaleProvider>
@@ -642,5 +642,81 @@ describe('BugReportBar', () => {
     await waitFor(() => expect(reportReads).toBe(2))
     expect(screen.getByText('Submitting…')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('renders a menu item that portals the dialog outside a hidden menu without publishing floating extent', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal('fetch', vi.fn(async (input: string | URL | Request) =>
+      isConnectionStatusRequest(String(input))
+        ? response({ ok: true, enabled: true, connected: false })
+        : response({ ok: true, report: null })))
+    window.localStorage.setItem('open-agricola-locale-v2', 'en')
+    const { container } = render(
+      <LocaleProvider>
+        <div className="app">
+          <div className="header-menu">
+            <BugReportBar roomId="room-1" variant="menu-item" />
+          </div>
+        </div>
+      </LocaleProvider>,
+    )
+    const app = container.querySelector<HTMLElement>('.app')!
+    const trigger = await screen.findByRole('button', { name: 'Report a bug' })
+    expect(trigger).toHaveAttribute('data-close-header-menu')
+    expect(trigger).toHaveClass('header-menu-item', 'header-menu-action')
+    expect(app.style.getPropertyValue('--bug-report-trigger-extent')).toBe('')
+
+    await user.click(trigger)
+    const dialog = screen.getByRole('dialog', { name: 'Report a game bug' })
+    expect(dialog.closest('.bug-report-overlay')?.parentElement).toBe(document.body)
+  })
+
+  it('preserves open dialog state and draft text across compact layout transitions', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal('fetch', vi.fn(async (input: string | URL | Request) =>
+      isConnectionStatusRequest(String(input))
+        ? response({ ok: true, enabled: true, connected: false })
+        : response({ ok: true, report: null })))
+    window.localStorage.setItem('open-agricola-locale-v2', 'en')
+    const slot = document.createElement('div')
+    slot.className = 'header-menu'
+    document.body.appendChild(slot)
+    try {
+      const renderLayout = (compact: boolean) => (
+        <LocaleProvider>
+          <div className="app">
+            <BugReportBar
+              roomId="room-1"
+              variant={compact ? 'menu-item' : 'floating'}
+              menuContainer={compact ? slot : undefined}
+            />
+          </div>
+        </LocaleProvider>
+      )
+      const view = render(renderLayout(false))
+
+      const floatingTrigger = await screen.findByRole('button', { name: 'Report a bug' })
+      expect(floatingTrigger).toHaveClass('bug-report-trigger')
+      await user.click(floatingTrigger)
+      const textarea = screen.getByLabelText('Describe what happened in one sentence')
+      await user.type(textarea, 'Tablet rotation draft')
+
+      view.rerender(renderLayout(true))
+      expect(screen.getByRole('dialog', { name: 'Report a game bug' })).toBeInTheDocument()
+      expect(screen.getByLabelText('Describe what happened in one sentence')).toHaveValue('Tablet rotation draft')
+
+      await user.click(screen.getByRole('button', { name: 'Close' }))
+      const menuTrigger = await screen.findByRole('button', { name: 'Report a bug' })
+      expect(slot).toContainElement(menuTrigger)
+      expect(menuTrigger).toHaveAttribute('data-close-header-menu')
+      expect(view.container.querySelector<HTMLElement>('.app')!.style.getPropertyValue('--bug-report-trigger-extent')).toBe('')
+
+      view.rerender(renderLayout(false))
+      const restoredFloating = await screen.findByRole('button', { name: 'Report a bug' })
+      expect(restoredFloating).toHaveClass('bug-report-trigger')
+      expect(slot.querySelector('button')).toBeNull()
+    } finally {
+      slot.remove()
+    }
   })
 })

@@ -31,7 +31,7 @@
   --color-error-bg: #fde8e8;
   --color-danger: #d74a3a;
   --color-danger-border: #f5c6cb;
-  --interaction-bar-max-height: 40vh;
+  --interaction-bar-max-height: 40dvh;
 
   /* ─── new: tableau atmosphere ─── */
   --bg-wood-dark:

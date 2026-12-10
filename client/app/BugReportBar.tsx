@@ -1,5 +1,6 @@
 import { browserApiFetch } from '../services/browser-api'
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { API_BASE } from '../config'
 import { collectBugReportDiagnostics } from '../services/bug-report-diagnostics'
 import { useLocale } from '../contexts/LocaleContext'
@@ -135,10 +136,14 @@ export function BugReportBar({
   roomId,
   stepNo,
   frameHash,
+  variant = 'floating',
+  menuContainer,
 }: {
   roomId: string
   stepNo?: number
   frameHash?: string
+  variant?: 'floating' | 'menu-item'
+  menuContainer?: Element | null
 }) {
   const { t } = useLocale()
   const [connection, setConnection] = useState<Connection | null>(null)
@@ -253,7 +258,11 @@ export function BugReportBar({
 
   if (!roomId) return null
   if (authenticationRequired) {
-    return (
+    return variant === 'menu-item' ? (
+      <a className="header-menu-item header-menu-action" data-close-header-menu href={loginHref()}>
+        {t('platform.loginBtn')}
+      </a>
+    ) : (
       <a ref={publishTriggerExtent} className="bug-report-trigger" href={loginHref()}>
         {t('platform.loginBtn')}
       </a>
@@ -480,313 +489,340 @@ export function BugReportBar({
     }
   }
 
-  return (
-    <>
-      {!open ? (
+  const overlay = open ? (
+    <div
+      className="bug-report-overlay"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) close()
+      }}
+    >
+      <section
+        className="bug-report-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="bug-report-title"
+      >
+        <header className="bug-report-header">
+          <div>
+            <p>{report?.status === 'submitted' ? '' : `${stage} / 3`}</p>
+            <h2 id="bug-report-title">{t('platform.bugReport.title')}</h2>
+          </div>
+          <button
+            type="button"
+            className="bug-report-close"
+            aria-label={t('platform.bugReport.close')}
+            onClick={close}
+          >
+            ×
+          </button>
+        </header>
+
+        {connectionResult === 'cancelled' ? (
+          <p className="bug-report-notice" role="status">
+            {t('platform.bugReport.connectionCancelled')}
+          </p>
+        ) : null}
+        {connectionResult === 'error' ? (
+          <p className="bug-report-error" role="alert">
+            {t('platform.bugReport.connectionError')}
+          </p>
+        ) : null}
+        {error ? <p className="bug-report-error" role="alert">{error}</p> : null}
+
+        {report?.status === 'submitted' ? (
+          <div className="bug-report-success">
+            <h3>{t('platform.bugReport.submittedTitle')}</h3>
+            <p>{t('platform.bugReport.submittedBody')}</p>
+            {report.issueUrl ? (
+              <a href={report.issueUrl} target="_blank" rel="noreferrer">
+                {t('platform.bugReport.openIssue', {
+                  number: report.issueNumber ?? '',
+                })}
+              </a>
+            ) : null}
+            <button type="button" className="btn-primary" onClick={close}>
+              {t('platform.bugReport.close')}
+            </button>
+          </div>
+        ) : stage === 1 ? (
+          <div className="bug-report-step">
+            <label htmlFor="bug-report-phenomenon">
+              {t('platform.bugReport.phenomenonLabel')}
+            </label>
+            <textarea
+              id="bug-report-phenomenon"
+              rows={5}
+              value={phenomenon}
+              disabled={!editable || busy}
+              autoFocus
+              required
+              onChange={(event) => setPhenomenon(event.target.value)}
+              placeholder={t('platform.bugReport.phenomenonPlaceholder')}
+            />
+            <div className="bug-report-counter">
+              <span>{t('platform.bugReport.phenomenonHint')}</span>
+              <output className={phenomenonLength > 2000 ? 'is-error' : ''}>
+                {phenomenonLength} / 2000
+              </output>
+            </div>
+            <div className="bug-report-actions">
+              {report && editable ? (
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  disabled={busy}
+                  onClick={() => { void discard() }}
+                >
+                  {t('platform.bugReport.discard')}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={!editable || busy || phenomenonLength === 0 || phenomenonLength > 2000}
+                onClick={() => { void savePhenomenon() }}
+              >
+                {t('platform.bugReport.continue')}
+              </button>
+            </div>
+          </div>
+        ) : stage === 2 && report ? (
+          <div className="bug-report-step">
+            <h3>{t('platform.bugReport.contextTitle')}</h3>
+            <p>{t('platform.bugReport.contextPrivacy')}</p>
+            <dl className="bug-report-context">
+              <div><dt>Room ID</dt><dd><code>{report.roomId}</code></dd></div>
+              <div>
+                <dt>{t('platform.bugReport.lifecycle')}</dt>
+                <dd>{t(`platform.bugReport.lifecycle_${report.lifecycle}`)}</dd>
+              </div>
+              <div>
+                <dt>{t('platform.bugReport.playerId')}</dt>
+                <dd><code>{report.reporterUserId ?? '—'}</code></dd>
+              </div>
+              <div><dt>{t('platform.bugReport.seat')}</dt><dd>p{report.playerIndex + 1}</dd></div>
+              <div><dt>{t('platform.bugReport.roomVersion')}</dt><dd>{report.roomVersion}</dd></div>
+              <div><dt>{t('platform.bugReport.step')}</dt><dd>{report.stepNo}</dd></div>
+              <div><dt>{t('platform.bugReport.frameHash')}</dt><dd><code>{report.frameHash}</code></dd></div>
+            </dl>
+            {existingIssues.length > 0 ? (
+              <div className="bug-report-notice" role="status">
+                <strong>{t('platform.bugReport.existingIssuesTitle')}</strong>
+                <p>{t('platform.bugReport.existingIssuesBody')}</p>
+                <ul>
+                  {existingIssues.map((issue) => (
+                    <li key={issue.number}>
+                      <a
+                        href={issue.url}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {t('platform.bugReport.openIssue', {
+                          number: issue.number,
+                        })}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            <div className="bug-report-actions">
+              {editable ? (
+                <button type="button" className="btn-secondary" onClick={() => setStage(1)}>
+                  {t('platform.back')}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={busy}
+                onClick={() => { void continueFromContext() }}
+              >
+                {t(existingIssues.length > 0
+                  ? 'platform.bugReport.continueNewIssue'
+                  : 'platform.bugReport.continue')}
+              </button>
+            </div>
+          </div>
+        ) : report ? (
+          <div className="bug-report-step">
+            <h3>{t('platform.bugReport.identityTitle')}</h3>
+            <p>{t('platform.bugReport.identityIntro')}</p>
+            <label className={`bug-report-identity${identity === 'github_user' ? ' is-selected' : ''}`}>
+              <input
+                type="radio"
+                name={`bug-report-identity-${report.submissionId}`}
+                checked={identity === 'github_user'}
+                disabled={!identityEditable || !connection?.connected || busy}
+                onChange={() => {
+                  setIdentity('github_user')
+                  setConfirmHosted(false)
+                }}
+              />
+              <span>
+                <strong>{t('platform.bugReport.githubUser')}</strong>
+                <small>
+                  {connection?.connected
+                    ? t('platform.bugReport.connectedAs', {
+                        id: connection.githubUserId ?? '',
+                      })
+                    : t('platform.bugReport.githubUserBody')}
+                </small>
+              </span>
+            </label>
+            {!connection?.connected ? (
+              <button
+                type="button"
+                className="btn-primary bug-report-connect"
+                disabled={busy}
+                onClick={() => { void startGitHubConnection() }}
+              >
+                {t('platform.bugReport.connectGithub')}
+              </button>
+            ) : null}
+            {identity === 'github_user' ? (
+              <label className="bug-report-confirm">
+                <input
+                  type="checkbox"
+                  checked={confirmGitHub}
+                  disabled={
+                    busy
+                    || !identityEditable
+                  }
+                  onChange={(event) => setConfirmGitHub(event.target.checked)}
+                />
+                <span>{t('platform.bugReport.githubUserConfirm')}</span>
+              </label>
+            ) : null}
+            <label className={`bug-report-identity${identity === 'hosted' ? ' is-selected' : ''}`}>
+              <input
+                type="radio"
+                name={`bug-report-identity-${report.submissionId}`}
+                checked={identity === 'hosted'}
+                disabled={!identityEditable || busy}
+                onChange={() => {
+                  setIdentity('hosted')
+                  setConfirmGitHub(false)
+                }}
+              />
+              <span>
+                <strong>{t('platform.bugReport.hosted')}</strong>
+                <small>{t('platform.bugReport.hostedBody')}</small>
+              </span>
+            </label>
+            {identity === 'hosted' ? (
+              <label className="bug-report-confirm">
+                <input
+                  type="checkbox"
+                  checked={confirmHosted}
+                  disabled={!identityEditable || busy}
+                  onChange={(event) => setConfirmHosted(event.target.checked)}
+                />
+                <span>{t('platform.bugReport.hostedConfirm')}</span>
+              </label>
+            ) : null}
+            {inFlightStatuses.has(report.status) ? (
+              <p className="bug-report-notice" role="status">
+                {t('platform.bugReport.submitting')}
+              </p>
+            ) : report.status === 'needs_reconnect' ? (
+              <p className="bug-report-error" role="alert">
+                {t(
+                  report.lastErrorCode === 'github_identity_confirmation_required'
+                    ? 'platform.bugReport.errors.github_identity_confirmation_required'
+                    : 'platform.bugReport.errors.github_connection_required',
+                )}
+              </p>
+            ) : report.status === 'failed' ? (
+              <p className="bug-report-error" role="alert">
+                {t('platform.bugReport.deliveryFailed', {
+                  code: report.lastErrorCode ?? 'unknown',
+                })}
+              </p>
+            ) : null}
+            <div className="bug-report-actions">
+              {['needs_reconnect', 'failed'].includes(report.status) ? (
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  disabled={busy}
+                  onClick={() => { void discard() }}
+                >
+                  {t('platform.bugReport.discard')}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className="btn-secondary"
+                disabled={busy || inFlightStatuses.has(report.status)}
+                onClick={() => setStage(2)}
+              >
+                {t('platform.back')}
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={
+                  busy
+                  || inFlightStatuses.has(report.status)
+                  || !identity
+                  || (identity === 'github_user' && !connection?.connected)
+                  || (identity === 'github_user' && !confirmGitHub)
+                  || (identity === 'hosted' && !confirmHosted)
+                }
+                onClick={() => { void submit() }}
+              >
+                {busy
+                  ? t('platform.bugReport.submitting')
+                  : t('platform.bugReport.submit')}
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </section>
+    </div>
+  ) : null
+
+  const triggerLabel = report
+    ? t('platform.bugReport.continueReport')
+    : t('platform.bugReport.trigger')
+
+  const menuTrigger = (
+    <button
+      type="button"
+      className="header-menu-item header-menu-action"
+      data-close-header-menu
+      onClick={() => setOpen(true)}
+    >
+      {triggerLabel}
+    </button>
+  )
+
+  const trigger = open
+    ? null
+    : variant === 'menu-item'
+      ? menuContainer === undefined
+        ? menuTrigger
+        : menuContainer
+          ? createPortal(menuTrigger, menuContainer)
+          : null
+      : (
         <button
           ref={publishTriggerExtent}
           type="button"
           className="bug-report-trigger"
           onClick={() => setOpen(true)}
         >
-          {report
-            ? t('platform.bugReport.continueReport')
-            : t('platform.bugReport.trigger')}
+          {triggerLabel}
         </button>
-      ) : null}
-      {open ? (
-        <div
-          className="bug-report-overlay"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) close()
-          }}
-        >
-          <section
-            className="bug-report-sheet"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="bug-report-title"
-          >
-            <header className="bug-report-header">
-              <div>
-                <p>{report?.status === 'submitted' ? '' : `${stage} / 3`}</p>
-                <h2 id="bug-report-title">{t('platform.bugReport.title')}</h2>
-              </div>
-              <button
-                type="button"
-                className="bug-report-close"
-                aria-label={t('platform.bugReport.close')}
-                onClick={close}
-              >
-                ×
-              </button>
-            </header>
+      )
 
-            {connectionResult === 'cancelled' ? (
-              <p className="bug-report-notice" role="status">
-                {t('platform.bugReport.connectionCancelled')}
-              </p>
-            ) : null}
-            {connectionResult === 'error' ? (
-              <p className="bug-report-error" role="alert">
-                {t('platform.bugReport.connectionError')}
-              </p>
-            ) : null}
-            {error ? <p className="bug-report-error" role="alert">{error}</p> : null}
-
-            {report?.status === 'submitted' ? (
-              <div className="bug-report-success">
-                <h3>{t('platform.bugReport.submittedTitle')}</h3>
-                <p>{t('platform.bugReport.submittedBody')}</p>
-                {report.issueUrl ? (
-                  <a href={report.issueUrl} target="_blank" rel="noreferrer">
-                    {t('platform.bugReport.openIssue', {
-                      number: report.issueNumber ?? '',
-                    })}
-                  </a>
-                ) : null}
-                <button type="button" className="btn-primary" onClick={close}>
-                  {t('platform.bugReport.close')}
-                </button>
-              </div>
-            ) : stage === 1 ? (
-              <div className="bug-report-step">
-                <label htmlFor="bug-report-phenomenon">
-                  {t('platform.bugReport.phenomenonLabel')}
-                </label>
-                <textarea
-                  id="bug-report-phenomenon"
-                  rows={5}
-                  value={phenomenon}
-                  disabled={!editable || busy}
-                  autoFocus
-                  required
-                  onChange={(event) => setPhenomenon(event.target.value)}
-                  placeholder={t('platform.bugReport.phenomenonPlaceholder')}
-                />
-                <div className="bug-report-counter">
-                  <span>{t('platform.bugReport.phenomenonHint')}</span>
-                  <output className={phenomenonLength > 2000 ? 'is-error' : ''}>
-                    {phenomenonLength} / 2000
-                  </output>
-                </div>
-                <div className="bug-report-actions">
-                  {report && editable ? (
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      disabled={busy}
-                      onClick={() => { void discard() }}
-                    >
-                      {t('platform.bugReport.discard')}
-                    </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    className="btn-primary"
-                    disabled={!editable || busy || phenomenonLength === 0 || phenomenonLength > 2000}
-                    onClick={() => { void savePhenomenon() }}
-                  >
-                    {t('platform.bugReport.continue')}
-                  </button>
-                </div>
-              </div>
-            ) : stage === 2 && report ? (
-              <div className="bug-report-step">
-                <h3>{t('platform.bugReport.contextTitle')}</h3>
-                <p>{t('platform.bugReport.contextPrivacy')}</p>
-                <dl className="bug-report-context">
-                  <div><dt>Room ID</dt><dd><code>{report.roomId}</code></dd></div>
-                  <div>
-                    <dt>{t('platform.bugReport.lifecycle')}</dt>
-                    <dd>{t(`platform.bugReport.lifecycle_${report.lifecycle}`)}</dd>
-                  </div>
-                  <div>
-                    <dt>{t('platform.bugReport.playerId')}</dt>
-                    <dd><code>{report.reporterUserId ?? '—'}</code></dd>
-                  </div>
-                  <div><dt>{t('platform.bugReport.seat')}</dt><dd>p{report.playerIndex + 1}</dd></div>
-                  <div><dt>{t('platform.bugReport.roomVersion')}</dt><dd>{report.roomVersion}</dd></div>
-                  <div><dt>{t('platform.bugReport.step')}</dt><dd>{report.stepNo}</dd></div>
-                  <div><dt>{t('platform.bugReport.frameHash')}</dt><dd><code>{report.frameHash}</code></dd></div>
-                </dl>
-                {existingIssues.length > 0 ? (
-                  <div className="bug-report-notice" role="status">
-                    <strong>{t('platform.bugReport.existingIssuesTitle')}</strong>
-                    <p>{t('platform.bugReport.existingIssuesBody')}</p>
-                    <ul>
-                      {existingIssues.map((issue) => (
-                        <li key={issue.number}>
-                          <a
-                            href={issue.url}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            {t('platform.bugReport.openIssue', {
-                              number: issue.number,
-                            })}
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null}
-                <div className="bug-report-actions">
-                  {editable ? (
-                    <button type="button" className="btn-secondary" onClick={() => setStage(1)}>
-                      {t('platform.back')}
-                    </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    className="btn-primary"
-                    disabled={busy}
-                    onClick={() => { void continueFromContext() }}
-                  >
-                    {t(existingIssues.length > 0
-                      ? 'platform.bugReport.continueNewIssue'
-                      : 'platform.bugReport.continue')}
-                  </button>
-                </div>
-              </div>
-            ) : report ? (
-              <div className="bug-report-step">
-                <h3>{t('platform.bugReport.identityTitle')}</h3>
-                <p>{t('platform.bugReport.identityIntro')}</p>
-                <label className={`bug-report-identity${identity === 'github_user' ? ' is-selected' : ''}`}>
-                  <input
-                    type="radio"
-                    name={`bug-report-identity-${report.submissionId}`}
-                    checked={identity === 'github_user'}
-                    disabled={!identityEditable || !connection?.connected || busy}
-                    onChange={() => {
-                      setIdentity('github_user')
-                      setConfirmHosted(false)
-                    }}
-                  />
-                  <span>
-                    <strong>{t('platform.bugReport.githubUser')}</strong>
-                    <small>
-                      {connection?.connected
-                        ? t('platform.bugReport.connectedAs', {
-                            id: connection.githubUserId ?? '',
-                          })
-                        : t('platform.bugReport.githubUserBody')}
-                    </small>
-                  </span>
-                </label>
-                {!connection?.connected ? (
-                  <button
-                    type="button"
-                    className="btn-primary bug-report-connect"
-                    disabled={busy}
-                    onClick={() => { void startGitHubConnection() }}
-                  >
-                    {t('platform.bugReport.connectGithub')}
-                  </button>
-                ) : null}
-                {identity === 'github_user' ? (
-                  <label className="bug-report-confirm">
-                    <input
-                      type="checkbox"
-                      checked={confirmGitHub}
-                      disabled={
-                        busy
-                        || !identityEditable
-                      }
-                      onChange={(event) => setConfirmGitHub(event.target.checked)}
-                    />
-                    <span>{t('platform.bugReport.githubUserConfirm')}</span>
-                  </label>
-                ) : null}
-                <label className={`bug-report-identity${identity === 'hosted' ? ' is-selected' : ''}`}>
-                  <input
-                    type="radio"
-                    name={`bug-report-identity-${report.submissionId}`}
-                    checked={identity === 'hosted'}
-                    disabled={!identityEditable || busy}
-                    onChange={() => {
-                      setIdentity('hosted')
-                      setConfirmGitHub(false)
-                    }}
-                  />
-                  <span>
-                    <strong>{t('platform.bugReport.hosted')}</strong>
-                    <small>{t('platform.bugReport.hostedBody')}</small>
-                  </span>
-                </label>
-                {identity === 'hosted' ? (
-                  <label className="bug-report-confirm">
-                    <input
-                      type="checkbox"
-                      checked={confirmHosted}
-                      disabled={!identityEditable || busy}
-                      onChange={(event) => setConfirmHosted(event.target.checked)}
-                    />
-                    <span>{t('platform.bugReport.hostedConfirm')}</span>
-                  </label>
-                ) : null}
-                {inFlightStatuses.has(report.status) ? (
-                  <p className="bug-report-notice" role="status">
-                    {t('platform.bugReport.submitting')}
-                  </p>
-                ) : report.status === 'needs_reconnect' ? (
-                  <p className="bug-report-error" role="alert">
-                    {t(
-                      report.lastErrorCode === 'github_identity_confirmation_required'
-                        ? 'platform.bugReport.errors.github_identity_confirmation_required'
-                        : 'platform.bugReport.errors.github_connection_required',
-                    )}
-                  </p>
-                ) : report.status === 'failed' ? (
-                  <p className="bug-report-error" role="alert">
-                    {t('platform.bugReport.deliveryFailed', {
-                      code: report.lastErrorCode ?? 'unknown',
-                    })}
-                  </p>
-                ) : null}
-                <div className="bug-report-actions">
-                  {['needs_reconnect', 'failed'].includes(report.status) ? (
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      disabled={busy}
-                      onClick={() => { void discard() }}
-                    >
-                      {t('platform.bugReport.discard')}
-                    </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    disabled={busy || inFlightStatuses.has(report.status)}
-                    onClick={() => setStage(2)}
-                  >
-                    {t('platform.back')}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-primary"
-                    disabled={
-                      busy
-                      || inFlightStatuses.has(report.status)
-                      || !identity
-                      || (identity === 'github_user' && !connection?.connected)
-                      || (identity === 'github_user' && !confirmGitHub)
-                      || (identity === 'hosted' && !confirmHosted)
-                    }
-                    onClick={() => { void submit() }}
-                  >
-                    {busy
-                      ? t('platform.bugReport.submitting')
-                      : t('platform.bugReport.submit')}
-                  </button>
-                </div>
-              </div>
-            ) : null}
-          </section>
-        </div>
-      ) : null}
+  return (
+    <>
+      {trigger}
+      {overlay && (typeof document !== 'undefined'
+        ? createPortal(overlay, document.body)
+        : overlay)}
     </>
   )
 }
