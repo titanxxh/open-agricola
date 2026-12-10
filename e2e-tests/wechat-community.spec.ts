@@ -17,6 +17,14 @@ const communities = [
   { platform: 'feishu', label: 'Feishu player group', title: 'Join the Feishu player group', image: 'Feishu player group QR code', flag: '--feishu-qr', filename: 'feishu-qr', endpoint: '/api/community/feishu-qr' },
 ]
 
+const qqCommunity = {
+  label: 'QQ player group',
+  title: 'Join the QQ player group',
+  image: 'QQ player group QR code',
+}
+
+const allCommunityButtons = [...communities, qqCommunity]
+
 function communityDirectory() {
   if (!process.env.SHARED_DATA_DIR || !process.env.DATABASE_SCHEMA?.startsWith('test_')) {
     throw new Error('Run through pnpm verify to use an isolated community directory')
@@ -114,7 +122,7 @@ test.describe('shared headers on touch devices', () => {
     for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
       await page.setViewportSize(viewport)
       await expect(page.locator('.header-compact .waiting-turn')).toContainText('Player 2')
-      for (const community of communities) {
+      for (const community of allCommunityButtons) {
         const trigger = page.getByRole('button', { name: community.label, exact: true })
         await expect(trigger).toBeVisible()
         const bounds = await trigger.boundingBox()
@@ -135,7 +143,7 @@ test.describe('shared headers on touch devices', () => {
         await page.setViewportSize(viewport)
         await page.goto(url)
         await expect(page.locator(url.includes('page=game') ? '.header-compact' : '.lobby-header')).toBeVisible()
-        for (const community of communities) {
+        for (const community of allCommunityButtons) {
           const trigger = page.getByRole('button', { name: community.label, exact: true })
           await expect(trigger).toBeVisible()
           const buttonBounds = await trigger.boundingBox()
@@ -156,11 +164,28 @@ test.describe('shared headers on touch devices', () => {
   })
 })
 
+test('QQ player group opens beside GitHub with its bundled QR code', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('open-agricola-locale-v2', 'en'))
+  await page.goto('/?page=login&bg=none')
+  await expect(page.locator('.login-page')).toBeVisible()
+  const trigger = page.getByRole('button', { name: qqCommunity.label, exact: true })
+  await expect(trigger).toBeVisible()
+  await trigger.click()
+  const dialog = page.getByRole('dialog', { name: qqCommunity.title })
+  await expect(dialog).toBeVisible()
+  const img = dialog.getByRole('img', { name: qqCommunity.image })
+  await expect(img).toBeVisible()
+  expect(await img.evaluate(element => element instanceof HTMLImageElement && element.naturalWidth >= 200)).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(dialog).not.toBeVisible()
+  await expect(trigger).toBeFocused()
+})
+
 test('Chinese labels remain correct when quickly switching groups', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('open-agricola-locale-v2', 'zh'))
   await page.goto('/?page=login&bg=none')
   await expect(page.locator('.login-page')).toBeVisible()
-  for (const name of ['微信', '飞书', '微信', '飞书']) {
+  for (const name of ['微信', '飞书', 'QQ', '微信', '飞书', 'QQ']) {
     await page.getByRole('button', { name: `${name}玩家群`, exact: true }).click()
     const dialog = page.getByRole('dialog', { name: `加入${name}玩家群` })
     await expect(dialog).toBeVisible()

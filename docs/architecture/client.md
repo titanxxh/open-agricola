@@ -5,7 +5,7 @@
 The client renders authoritative snapshots, collects input and keeps temporary local UI state. It never adjudicates rules.
 
 
-`SiteCommunityLinks` pairs the GitHub link with separate WeChat and Feishu entries across site headers. Its dialog reloads the runtime image on every opening; embedded game views omit the site links. Its What's New entry appears once `/api/whats-new` returns notes and shows an unread dot for releases newer than the one last opened in this browser. Coverage: `wechat-community.spec.ts` and `whats-new.spec.ts`.
+`SiteCommunityLinks` pairs the GitHub link with separate WeChat, Feishu, and QQ entries across site headers. Its dialog reloads the runtime WeChat/Feishu image on every opening and displays the bundled QQ group QR code; embedded game views omit the site links. Its What's New entry appears once `/api/whats-new` returns notes and shows an unread dot for releases newer than the one last opened in this browser. Coverage: `wechat-community.spec.ts` and `whats-new.spec.ts`.
 
 `client/hooks/useModalDialog.ts` refocuses a modal's opener on close, even in WebKit with a stylesheet loading (#2012).
 
