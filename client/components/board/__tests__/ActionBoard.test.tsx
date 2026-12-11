@@ -204,7 +204,7 @@ describe('ActionBoard', () => {
     const { container } = render(
       <ActionBoard
         locale="en"
-        baseActions={[createAction('moor-infirmary', 'actions.moor-infirmary.name')]}
+        baseActions={[createAction('custom-dynamic-space', 'actions.moor-infirmary.name')]}
         roundSlots={[]}
         currentPlayer={playerA}
         players={[playerA]}
@@ -216,13 +216,41 @@ describe('ActionBoard', () => {
       />,
     )
 
-    const holder = container.querySelector('[data-action-id="moor-infirmary"]')
+    const holder = container.querySelector('[data-action-id="custom-dynamic-space"]')
     expect(holder).not.toBeNull()
     expect(holder?.className).not.toContain('action-card-holder')
     expect(holder?.querySelector('.player-action-space-card')).not.toBeNull()
-    expect(holder?.querySelector('.res-icon-food')).not.toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /Infirmary/ }))
-    expect(takeAction).toHaveBeenCalledWith(expect.objectContaining({ id: 'moor-infirmary' }))
+    expect(takeAction).toHaveBeenCalledWith(expect.objectContaining({ id: 'custom-dynamic-space' }))
+  })
+
+  it('places Farmers of the Moor action spaces on a rail at the left edge of the board', () => {
+    vi.stubGlobal('ResizeObserver', class {
+      observe() {}
+      disconnect() {}
+    })
+    const playerA = createPlayer('p1', 'PlayerA', 'red')
+    const takeAction = vi.fn()
+    const renderBoard = (baseActions: ActionSpace[]) => renderToStaticMarkup(<ActionBoard locale="en"
+      baseActions={baseActions} roundSlots={[]} currentPlayer={playerA} players={[playerA]} futureMeeples={[]}
+      canTakeAction={() => true} takeAction={takeAction} currentRound={1} devMode={false} />)
+
+    const withMoor = renderBoard([
+      createAction('farm-expansion', 'actions.farm-expansion.name'),
+      createAction('moor-infirmary', 'actions.moor-infirmary.name'),
+      createAction('moor-resource-market-12', 'actions.moor-resource-market-12.name'),
+    ])
+    expect(withMoor).toContain('class="action-board-rail"')
+    expect(withMoor).toContain('width:966px')
+    expect(withMoor).not.toContain('player-action-cards-row')
+    expectActionStyle(withMoor, 'moor-infirmary', ['top:18px', 'left:11px'])
+    expectActionStyle(withMoor, 'moor-resource-market-12', ['top:196px', 'left:11px'])
+    expectActionStyle(withMoor, 'farm-expansion', ['left:166px'])
+
+    const withoutMoor = renderBoard([createAction('farm-expansion', 'actions.farm-expansion.name')])
+    expect(withoutMoor).not.toContain('class="action-board-rail"')
+    expect(withoutMoor).toContain('width:830px')
+    expectActionStyle(withoutMoor, 'farm-expansion', ['left:30px'])
   })
 
   it('renders non-card dynamic resource market with resource icons', () => {

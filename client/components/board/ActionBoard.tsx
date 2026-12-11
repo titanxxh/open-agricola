@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FocusEvent, type MouseEvent } from 'react'
-import { createPortal } from 'react-dom'
 import type { Locale } from '../../../shared/i18n'
 import { t } from '../../../shared/i18n'
 import type { ActionSpace, FutureMeeple, FutureMeepleResourceMap, PlayerState } from '../../../shared/contract/types'
@@ -38,6 +37,12 @@ type LinkedActionConnector = {
 }
 
 const SIDE_PANEL_OFFSET = 170
+const MOOR_RAIL_WIDTH = 136
+
+const MOOR_RAIL_ACTIONS: Record<string, Pos> = {
+  'moor-infirmary':          { top: 18,  left: 11, width: 115, height: 160, size: 'std' },
+  'moor-resource-market-12': { top: 196, left: 11, width: 115, height: 94,  size: 'std' },
+}
 const SHARED_EXTENSION_OFFSET = 360
 const SIX_PLAYER_RAIL_OFFSET = 180
 
@@ -246,7 +251,6 @@ type Props = {
   actionSpaceAttachments?: ReadonlyMap<string, ActionSpaceAttachmentDisplay[]>
   leftActionNames?: ReadonlyMap<string, string>
   enablePrecisionMode?: boolean
-  actionSpaceOutlets?: ReadonlyMap<string, HTMLElement>
 }
 
 type TooltipInfo = ({
@@ -396,7 +400,12 @@ const getLinkedActionConnectors = (
   })
 }
 
-const getBasePositions = (playerCount: 2 | 3 | 4 | 5 | 6): Record<string, Pos> => {
+const getBasePositions = (playerCount: 2 | 3 | 4 | 5 | 6, railWidth: number): Record<string, Pos> => ({
+  ...(railWidth > 0 ? MOOR_RAIL_ACTIONS : {}),
+  ...shiftPositions(getBoardPositions(playerCount), railWidth),
+})
+
+const getBoardPositions = (playerCount: 2 | 3 | 4 | 5 | 6): Record<string, Pos> => {
   const leftOffset = getBoardOffset(playerCount)
   const shiftedCentral = shiftPositions(CENTRAL_ACTIONS, leftOffset)
   if (playerCount === 5) {
@@ -432,8 +441,8 @@ const getResourceOffsets = (playerCount: 2 | 3 | 4 | 5 | 6): Partial<Record<stri
   }
 }
 
-const getRoundPositions = (playerCount: 2 | 3 | 4 | 5 | 6): Record<number, SlotPos> => {
-  const leftOffset = getBoardOffset(playerCount)
+const getRoundPositions = (playerCount: 2 | 3 | 4 | 5 | 6, railWidth: number): Record<number, SlotPos> => {
+  const leftOffset = getBoardOffset(playerCount) + railWidth
   return Object.fromEntries(
     Object.entries(ROUND_POS).map(([round, pos]) => [
       Number(round),
@@ -442,8 +451,8 @@ const getRoundPositions = (playerCount: 2 | 3 | 4 | 5 | 6): Record<number, SlotP
   ) as Record<number, SlotPos>
 }
 
-const getHarvestPositions = (playerCount: 2 | 3 | 4 | 5 | 6): Record<number, SlotPos> => {
-  const leftOffset = getBoardOffset(playerCount)
+const getHarvestPositions = (playerCount: 2 | 3 | 4 | 5 | 6, railWidth: number): Record<number, SlotPos> => {
+  const leftOffset = getBoardOffset(playerCount) + railWidth
   return Object.fromEntries(
     Object.entries(HARVEST_POS).map(([round, pos]) => [
       Number(round),
@@ -461,7 +470,6 @@ export const ActionBoard = ({
   actionSpaceAttachments = new Map<string, ActionSpaceAttachmentDisplay[]>(),
   leftActionNames = new Map<string, string>(),
   enablePrecisionMode = false,
-  actionSpaceOutlets = new Map<string, HTMLElement>(),
 }: Props) => {
   const wrapperRef = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(1)
@@ -473,19 +481,20 @@ export const ActionBoard = ({
   }
   const playerCount = getBoardPlayerCount(players)
   const boardClassName = `action-board action-board--${playerCount}p`
-  const boardWidth = playerCount === 2
+  const railWidth = baseActions.some(space => MOOR_RAIL_ACTIONS[space.id]) ? MOOR_RAIL_WIDTH : 0
+  const boardWidth = railWidth + (playerCount === 2
     ? BOARD_W_2P
     : playerCount === 5
       ? BOARD_W_5P
       : playerCount === 6
         ? BOARD_W_6P
-        : BOARD_W_WITH_SIDE
+        : BOARD_W_WITH_SIDE)
   const canUsePrecisionMode = enablePrecisionMode && scale < PRECISION_SCALE
   const renderedScale = canUsePrecisionMode && precisionMode ? PRECISION_SCALE : scale
-  const basePositions = useMemo(() => getBasePositions(playerCount), [playerCount])
+  const basePositions = useMemo(() => getBasePositions(playerCount, railWidth), [playerCount, railWidth])
   const resourceOffsets = useMemo(() => getResourceOffsets(playerCount), [playerCount])
-  const roundPositions = useMemo(() => getRoundPositions(playerCount), [playerCount])
-  const harvestPositions = useMemo(() => getHarvestPositions(playerCount), [playerCount])
+  const roundPositions = useMemo(() => getRoundPositions(playerCount, railWidth), [playerCount, railWidth])
+  const harvestPositions = useMemo(() => getHarvestPositions(playerCount, railWidth), [playerCount, railWidth])
   const linkedActionConnectors = useMemo(
     () => getLinkedActionConnectors(baseActions, basePositions),
     [baseActions, basePositions],
@@ -800,7 +809,6 @@ export const ActionBoard = ({
   ) : null
 
   const additionalActions = baseActions.filter(space => !basePositions[space.id])
-  const localAdditionalActions = additionalActions.filter(space => !actionSpaceOutlets.has(space.id))
   const renderAdditionalAction = (space: ActionSpace) => {
     const canTake = canTakeAction(space, currentPlayer)
     const cardId = space.hostCardId ?? space.id
@@ -893,7 +901,11 @@ export const ActionBoard = ({
         ref={wrapperRef}
         style={{ height: BOARD_H * renderedScale }}
       >
-        <div className={boardClassName} style={{ transform: `scale(${renderedScale})`, width: boardWidth, height: BOARD_H }}>
+        <div
+          className={boardClassName}
+          style={{ transform: `scale(${renderedScale})`, width: boardWidth, height: BOARD_H, '--action-board-rail': `${railWidth}px` } as React.CSSProperties}
+        >
+          {railWidth > 0 ? <div className="action-board-rail" style={{ width: railWidth }} aria-hidden="true" /> : null}
           {renderExtensionScenery()}
           {renderLinkedActionMarkers()}
 
@@ -1037,16 +1049,12 @@ export const ActionBoard = ({
         </div>
       </div>
 
-      {localAdditionalActions.length > 0 ? (
+      {additionalActions.length > 0 ? (
         <div className="player-action-cards-row">
           <h3>{t(locale, 'ui.playerActionCards')}</h3>
-          <div className="hand-row">{localAdditionalActions.map(renderAdditionalAction)}</div>
+          <div className="hand-row">{additionalActions.map(renderAdditionalAction)}</div>
         </div>
       ) : null}
-      {additionalActions.map(space => {
-        const outlet = actionSpaceOutlets.get(space.id)
-        return outlet ? createPortal(renderAdditionalAction(space), outlet, space.id) : null
-      })}
 
       {tooltip && (
         <div

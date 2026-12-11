@@ -35,7 +35,7 @@ export function DesktopPlayerOverview({ locale, currentRound, players, playerNam
                 <span>{player.resources[resource]}</span>
               </span>
             ))}
-            <span title={t(locale, 'ui.family')}><span className="res-icon res-icon-child" aria-hidden="true" /><span>{player.playerPanelSummary.family.used}/{player.playerPanelSummary.family.limit}</span></span>
+            <span className="desktop-player-overview__family" title={t(locale, 'ui.family')}><span className="res-icon res-icon-child" aria-hidden="true" /><span>{player.playerPanelSummary.family.used}/{player.playerPanelSummary.family.limit}</span></span>
             {player.playerPanelSummary.guests?.pending ? (
               <span
                 role="img"

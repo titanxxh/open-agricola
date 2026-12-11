@@ -459,7 +459,6 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     query.addEventListener('change', update)
     return () => query.removeEventListener('change', update)
   }, [])
-  const [moorActionOutlet, setMoorActionOutlet] = useState<HTMLDivElement | null>(null)
   const [isMobile, setIsMobile] = useState(getIsMobileViewport)
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
@@ -2297,48 +2296,46 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
       onViewPlayer={setViewPlayerIdSafe}
     />
   )
-  const actionSpaceOutlets = new Map<string, HTMLElement>(
-    moorActionOutlet
-      ? baseActions.filter(space => space.id.startsWith('moor-')).map(space => [space.id, moorActionOutlet])
-      : [],
-  )
   const actionBoardOverview = (
     <section className="board-panel board-action" data-interaction-focus="actions">
-      <ActionBoard locale={locale} baseActions={baseActions} roundSlots={roundSlots} currentPlayer={currentPlayer} players={state.players} futureMeeples={state.futureMeeples} scheduledEffects={state.players.flatMap(player => (player.scheduledEffects ?? []).map(effect => ({ ...effect, playerId: player.id })))} canTakeAction={canTakeActionForBoard} takeAction={takeAction} currentRound={state.round} devMode={devMode} highlightedActionIds={highlightedActionIds} actionSpaceSelectionActive={!isPublicFarmView && placeFarmerChoiceBySpaceId.size > 0} actionSpaceReservations={actionBoardProjection.actionSpaceReservations} actionSpaceAttachments={actionBoardProjection.actionSpaceAttachments} leftActionNames={actionBoardProjection.leftActionNames} enablePrecisionMode={isMobile} actionSpaceOutlets={actionSpaceOutlets} />
+      <ActionBoard locale={locale} baseActions={baseActions} roundSlots={roundSlots} currentPlayer={currentPlayer} players={state.players} futureMeeples={state.futureMeeples} scheduledEffects={state.players.flatMap(player => (player.scheduledEffects ?? []).map(effect => ({ ...effect, playerId: player.id })))} canTakeAction={canTakeActionForBoard} takeAction={takeAction} currentRound={state.round} devMode={devMode} highlightedActionIds={highlightedActionIds} actionSpaceSelectionActive={!isPublicFarmView && placeFarmerChoiceBySpaceId.size > 0} actionSpaceReservations={actionBoardProjection.actionSpaceReservations} actionSpaceAttachments={actionBoardProjection.actionSpaceAttachments} leftActionNames={actionBoardProjection.leftActionNames} enablePrecisionMode={isMobile} />
     </section>
   )
-  const expansionActionBoards = (
-    <>
-      {state.enableFarmersOfTheMoor && state.farmersOfTheMoor ? (
-        <section className="board-panel board-special-actions" data-section-target="moor">
-          <div className="moor-action-spaces" ref={setMoorActionOutlet} />
-          <SpecialActionsPanel
-            locale={locale}
-            playerCount={state.players.length}
-            cards={state.farmersOfTheMoor.specialActionCards}
-            soloSupply={state.farmersOfTheMoor.soloSupply}
-            currentPlayerId={currentPlayer.id}
-            availability={currentPlayer.moorSpecialActionAvailability}
-            canTakeSpecialAction={canTakeSpecialAction}
-            selected={isPublicFarmView ? null : selectedSpecialAction}
-            onTakeAction={takeSpecialAction}
-          />
-        </section>
-      ) : null}
-      {state.enableThroughTheSeasons && state.throughTheSeasons ? (
-        <section className="board-panel board-seasons" data-section-target="seasons">
-          <SeasonsBoard
-            locale={locale}
-            throughTheSeasons={state.throughTheSeasons}
-            seasonActions={seasonActions}
-            players={state.players}
-            canTakeAction={(space) => canTakeActionForBoard(space, currentPlayer)}
-            takeAction={takeSeasonAction}
-          />
-        </section>
-      ) : null}
-    </>
-  )
+  const showMoorBoard = !!(state.enableFarmersOfTheMoor && state.farmersOfTheMoor)
+  const showSeasonsBoard = !!(state.enableThroughTheSeasons && state.throughTheSeasons)
+  const expansionActionBoards = showMoorBoard || showSeasonsBoard ? (
+    <div className="expansion-action-boards">
+      <div className="expansion-action-boards__grid" data-board-count={showMoorBoard && showSeasonsBoard ? 2 : 1}>
+        {showMoorBoard && state.farmersOfTheMoor ? (
+          <section className="board-panel board-special-actions" data-section-target="moor">
+            <SpecialActionsPanel
+              locale={locale}
+              playerCount={state.players.length}
+              cards={state.farmersOfTheMoor.specialActionCards}
+              soloSupply={state.farmersOfTheMoor.soloSupply}
+              currentPlayerId={currentPlayer.id}
+              availability={currentPlayer.moorSpecialActionAvailability}
+              canTakeSpecialAction={canTakeSpecialAction}
+              selected={isPublicFarmView ? null : selectedSpecialAction}
+              onTakeAction={takeSpecialAction}
+            />
+          </section>
+        ) : null}
+        {showSeasonsBoard && state.throughTheSeasons ? (
+          <section className="board-panel board-seasons" data-section-target="seasons">
+            <SeasonsBoard
+              locale={locale}
+              throughTheSeasons={state.throughTheSeasons}
+              seasonActions={seasonActions}
+              players={state.players}
+              canTakeAction={(space) => canTakeActionForBoard(space, currentPlayer)}
+              takeAction={takeSeasonAction}
+            />
+          </section>
+        ) : null}
+      </div>
+    </div>
+  ) : null
   const sectionItems = sectionNavItems({
     handPlayerId: ownHandSectionAvailable({
       selfPlayerId: selfPlayer?.id ?? null,
