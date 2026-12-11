@@ -212,3 +212,27 @@ it('reports both inspection and exact container cleanup failures while removing 
   if (!copied) throw new Error('Inspection metadata copy was not observed')
   expect(existsSync(dirname(copied))).toBe(false)
 })
+
+function relayer(value: ReturnType<typeof fixture>, layers: string[], diffs: string[]) {
+  const config = JSON.parse(value.config);config.rootfs.diff_ids = diffs
+  const body = JSON.stringify(config);writeFileSync(join(value.payload, 'config.json'), body)
+  writeFileSync(join(value.payload, 'manifest.json'), JSON.stringify([{ Config: 'config.json', RepoTags: [], Layers: layers }]))
+  value.receipt.imageId = `sha256:${sha256(body)}`;value.pack()
+}
+
+it('accepts an image whose identical empty layer appears twice under one content-addressed path', () => {
+  const value = fixture(), empty = `sha256:${sha256(Buffer.alloc(1024))}`
+  relayer(value, ['layer.tar', 'layer.tar'], [empty, empty])
+  expect(validateContainerImageArchive({ archivePath: value.archivePath, imageId: value.receipt.imageId, sourceSha: value.receipt.sourceSha,
+    channel: 'prerelease', maxBytes: 1024 * 1024 })).toMatchObject({ ...value.transfer().archive, archiveManifestDigest: null })
+})
+
+it.each([
+  ['a repeated path mapped to two different diff IDs', 2, /differs from its uncompressed config digest/],
+  ['more layers than a Docker storage driver stacks', 129, /Invalid archive layer set/],
+])('rejects %s without loading any image', (_, count, error) => {
+  const value = fixture(), empty = `sha256:${sha256(Buffer.alloc(1024))}`
+  relayer(value, Array(count).fill('layer.tar'), [...Array(count - 1).fill(empty), count === 2 ? `sha256:${sha256(Buffer.alloc(1536))}` : empty])
+  expect(value.load).toThrow(error)
+  expect(existsSync(value.callFile)).toBe(false)
+})

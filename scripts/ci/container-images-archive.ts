@@ -136,6 +136,8 @@ function archiveContents(fd: number, bytes: number) {
   return { entries, sha256: hash.digest('hex') }
 }
 
+const MAX_IMAGE_LAYERS = 128
+
 function validateArchive(fd: number, bytes: number, receipt: { imageId: string; sourceSha: string; purpose: 'candidate' | 'trusted-policy' }, allowProducerTag: boolean, architecture: ImageArchitecture) {
   const { entries, sha256 } = archiveContents(fd, bytes)
   const entry = (name: string): Entry => { const result = entries.get(name); if (!result) throw new Error('Missing image archive member'); return result }
@@ -164,7 +166,7 @@ function validateArchive(fd: number, bytes: number, receipt: { imageId: string; 
   if (`sha256:${configEntry.sha256}` !== receipt.imageId || config.os !== 'linux' || config.architecture !== architecture) throw new Error('Archive config ID or platform differs from receipt')
   identity(object(config.config), receipt)
   const layers = strings(image.Layers), rootfs = object(config.rootfs), diffs = strings(rootfs.diff_ids)
-  if (rootfs.type !== 'layers' || layers.length !== diffs.length || new Set(layers).size !== layers.length) throw new Error('Invalid archive layer set')
+  if (rootfs.type !== 'layers' || layers.length !== diffs.length || layers.length > MAX_IMAGE_LAYERS) throw new Error('Invalid archive layer set')
   for (const [index, path] of layers.entries()) {
     const layer = entry(path), header = Buffer.alloc(512)
     if (layer.size < 1024 || layer.size % 512 || readSync(fd, header, 0, 512, layer.offset) !== 512) throw new Error('Expected a complete uncompressed image layer')
