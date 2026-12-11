@@ -17,7 +17,6 @@ describe('Engine surface guard', () => {
     'getActiveAnytimeActivation',
     'getPendingBlockedAnytimeIds',
     'offerBeforeAnytimeWindow',
-    'hasPendingChoiceCompositeAncestor',
     'insertFlowAfterPendingChoice',
     'getEffectiveOwnerPlayerId',
     'flushEventTransaction',

@@ -54,7 +54,6 @@ shared/engine/
 - `peekPendingHost()`：承载该 envelope 的节点，用于查找 `sourceCard`、`actionContext` 与 owner。
 - `injectBeforeFlows(flows, ctx?)`：插入 hook flow。
 - `snapshot()` / `restore(snapshot)`：序列化与重建节点树，包括节点状态、pending envelope、owner、可选与触发 metadata。
-- `hasPendingChoiceCompositeAncestor()`：供 anytime 处理判断是否处于分支祖先中。
 - `describe()` / `describeFlow()`：纯描述（[ActionChoiceOption 与预览](contract_zh.md#actionchoiceoption-与预览)）。
 
 `GameCore.engineDeps()` 与每次引擎 `proceed` 共用 `syncDynamicActionSpaces()`，为执行目录中缺少定义的棋盘格补注册；卡牌只通过公开机制创建格子，从不触碰 Session 注册表。缺少定义是内部不变量错误，会回滚权威命令。

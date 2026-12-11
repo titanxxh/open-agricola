@@ -207,10 +207,6 @@ export class EngineStack {
     return this.current()?.engine.getEffectiveOwnerPlayerId(nodeId, frameOwnerPlayerId)
   }
 
-  hasPendingChoiceCompositeAncestor(): boolean {
-    return this.current()?.engine.hasPendingChoiceCompositeAncestor() ?? false
-  }
-
   insertFlowAfterPendingChoice(flow: ActionFlow, ownerPlayerId?: string): void {
     this.current()?.engine.insertFlowAfterPendingChoice(flow, ownerPlayerId)
   }

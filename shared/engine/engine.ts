@@ -702,18 +702,6 @@ export class Engine {
     }
   }
 
-  hasPendingChoiceCompositeAncestor() {
-    if (!this._pendingNodeIdRef.value) return false
-    let parent = this.tree.findParent(this._pendingNodeIdRef.value)
-    while (parent) {
-      if (parent instanceof OrNode || parent instanceof XorNode) {
-        return true
-      }
-      parent = this.tree.findParent(parent.id)
-    }
-    return false
-  }
-
   offerBeforeAnytimeWindow(nodeId: string): boolean {
     const node = this.tree.findNodeById(nodeId)
     if (!node || node.beforeAnytimeAvailable === false || (node instanceof ActionNode && node.bodyStarted)) return false

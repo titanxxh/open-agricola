@@ -198,16 +198,6 @@ describe('EngineStack query/write delegation', () => {
     expect(spy).toHaveBeenCalledWith('n1', 'p1')
   })
 
-  it('hasPendingChoiceCompositeAncestor delegates to top frame engine', () => {
-    const stack = new EngineStack()
-    expect(stack.hasPendingChoiceCompositeAncestor()).toBe(false)
-    const engine = makeEngine()
-    const spy = vi.spyOn(engine, 'hasPendingChoiceCompositeAncestor').mockReturnValue(true)
-    pushStubFrame(stack, engine)
-    expect(stack.hasPendingChoiceCompositeAncestor()).toBe(true)
-    expect(spy).toHaveBeenCalledTimes(1)
-  })
-
   it('insertFlowAfterPendingChoice delegates to top frame engine', () => {
     const stack = new EngineStack()
     const engine = makeEngine()

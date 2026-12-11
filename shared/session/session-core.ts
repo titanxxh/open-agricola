@@ -321,7 +321,6 @@ const futureMeepleActionCount = (
 
 export type HistoryEntry = {
   state: GameState
-  hadChoicePending: boolean
   engineStackCursor: EngineStackCursor
   turnOwnerPlayerIndex: number | null
   actionStart: boolean
@@ -332,6 +331,13 @@ export type HistoryEntry = {
 
 const isRestorableUndoBoundary = (entry: HistoryEntry): boolean =>
   entry.undoBoundary === true && (entry.actionStart || entry.postObservation === true)
+
+type UndoCommand = 'undoStep' | 'undoAction'
+type UndoRefusal = { kind: 'none'; error: string }
+type UndoEntryTarget = { kind: 'entry'; index: number }
+type UndoScopeTarget = { kind: 'scope'; scope: ProvisionalContinuationScope }
+
+const COMMAND_IN_FAILED_MEMORY = 'command unavailable until game state changes'
 
 export type SessionCommandCheckpoint = {
   state: GameState
@@ -1101,7 +1107,7 @@ export class GameCore {
         return this.respond(false, 'anytime action unavailable during mandatory continuation')
       }
       if (this.isFailedAuthoritativeCommand(command)) {
-        return this.respond(false, 'command unavailable until game state changes')
+        return this.respond(false, COMMAND_IN_FAILED_MEMORY)
       }
       beginHistoryOperation(this.state, (type === 'action' || type === 'anytime' || type === 'specialAction') && this.engineStack.depth() === 0)
       if (type === 'undoStep' || type === 'undoAction') assertPublicEventArchiveCanAppend(this.state)
@@ -2553,8 +2559,8 @@ export class GameCore {
       ok,
       state: this.state,
       interaction,
-      historyLength: this.canUndoStepNow() ? this.history.length : 0,
-      hasActionStartSnapshot: this.canUndoActionNow(),
+      historyLength: this.undoTarget('undoStep').kind === 'none' ? 0 : this.history.length,
+      hasActionStartSnapshot: this.undoTarget('undoAction').kind !== 'none',
       scores: Scoring.computeAll(this.state),
       pastureCapacities: this.getPastureCapacities(),
     }
@@ -2681,16 +2687,6 @@ export class GameCore {
     }
   }
 
-  private currentIsChoicePending(): boolean {
-    const frame = this.engineStack.current()
-    if (!frame) return false
-    const kind = this.engineStack.peekPendingView()?.request.kind
-    return kind === 'choice'
-      || kind === 'animal-reorg'
-      || kind === 'farm-select'
-      || kind === 'selection'
-  }
-
   private pushHistory(actionStart = false, undoBoundary = false, postObservation = false) {
     const effectiveBoundary = undoBoundary || this.state.pendingUndoBoundary === true
     if (this.state.pendingUndoBoundary) {
@@ -2698,7 +2694,6 @@ export class GameCore {
     }
     const entry: HistoryEntry = {
       state: captureStateWithHistory(this.state),
-      hadChoicePending: this.currentIsChoicePending(),
       engineStackCursor: structuredClone(this.engineStack.toCursor()),
       turnOwnerPlayerIndex: this.turnOwnerPlayerIndex,
       actionStart,
@@ -2755,28 +2750,34 @@ export class GameCore {
     return offer?.turnOffer && offer.undoBoundary !== true && top > 0 ? top - 1 : top
   }
 
-  private canUndoStepNow(): boolean {
-    if (this.state.pendingUndoBoundary === true) return false
-    if (this.isFailedAuthoritativeCommand(normalizedCommand('undoStep', null, {}))) return false
-    const entry = this.history[this.undoStepIndex()]
-    return !!entry && (entry.undoBoundary !== true || isRestorableUndoBoundary(entry))
-  }
-
-  private canUndoActionNow(): boolean {
-    if (this.activeUndoActionFallbackScope()) return true
-    if (this.state.pendingUndoBoundary === true) return false
-    if (this.isFailedAuthoritativeCommand(normalizedCommand('undoAction', null, {}))) return false
-    if (this.actionStartIndex === null) return false
-    return this.actionStartIndex >= this.latestUndoBoundaryIndex()
+  private undoTarget(command: 'undoStep'): UndoEntryTarget | UndoRefusal
+  private undoTarget(command: UndoCommand): UndoEntryTarget | UndoScopeTarget | UndoRefusal
+  private undoTarget(command: UndoCommand): UndoEntryTarget | UndoScopeTarget | UndoRefusal {
+    if (this.state.gameOver) return { kind: 'none', error: 'game is over' }
+    if (this.isFailedAuthoritativeCommand(normalizedCommand(command, null, {}))) {
+      return { kind: 'none', error: COMMAND_IN_FAILED_MEMORY }
+    }
+    const scope = command === 'undoAction' ? this.activeUndoActionFallbackScope() : undefined
+    if (scope) return { kind: 'scope', scope }
+    if (this.state.pendingUndoBoundary === true) return { kind: 'none', error: 'cannot undo past boundary' }
+    if (command === 'undoStep') {
+      const index = this.undoStepIndex()
+      const entry = this.history[index]
+      if (!entry) return { kind: 'none', error: 'no history to undo' }
+      if (entry.undoBoundary && !isRestorableUndoBoundary(entry)) {
+        return { kind: 'none', error: 'cannot undo past boundary' }
+      }
+      return { kind: 'entry', index }
+    }
+    const index = this.actionStartIndex
+    if (index === null || !this.history[index]) return { kind: 'none', error: 'no action snapshot' }
+    if (this.latestUndoBoundaryIndex() > index) return { kind: 'none', error: 'cannot undo past boundary' }
+    return { kind: 'entry', index }
   }
 
   private filterUndoCommands(base: ReadonlyArray<InteractionCommand>): InteractionCommand[] {
-    const canUndoStep = this.canUndoStepNow()
-    const canUndoAction = this.canUndoActionNow()
     return base.filter((command) =>
-      (command !== 'undoStep' || canUndoStep) &&
-      (command !== 'undoAction' || canUndoAction),
-    )
+      (command !== 'undoStep' && command !== 'undoAction') || this.undoTarget(command).kind !== 'none')
   }
 
   private buildActionDetailParts(before: PlayerState, player: PlayerState) {
@@ -5558,63 +5559,10 @@ export class GameCore {
   }
 
   private undoStepInContext(): SessionResponse {
-    if (this.state.gameOver) return this.respond(false, 'game is over')
-    const view = this.engineStack.peekPendingView()
-    const interactionFrame = this.engineStack.current()
-    const isPlainChoiceOrFarmSelect =
-      view &&
-      (view.request.kind === 'choice' ||
-        view.request.kind === 'farm-select')
-    const farmPrompt = isPlainChoiceOrFarmSelect ? this.isFarmPromptKey(view.promptKey) : null
-    if (isPlainChoiceOrFarmSelect && farmPrompt && interactionFrame) {
-      const entry = this.history[this.history.length - 1]
-      const priorFrame = entry?.engineStackCursor.frames.at(-1)
-      const canRestorePriorChoice =
-        !!entry &&
-        entry.undoBoundary !== true &&
-        priorFrame?.spaceId === this.activeSpaceId &&
-        priorFrame.ownerPlayerIndex === this.activePlayerIndex &&
-        entry.hadChoicePending
-      if (canRestorePriorChoice) {
-        const beforeEvents = [...this.state.events]
-        const beforeArchive = this.capturePublicEventArchive()
-        const cancellationPlan = this.preparePublicEventCancellation(
-          'undoStep',
-          beforeEvents,
-          entry.state.events,
-          beforeArchive,
-        )
-        this.history.pop()
-        this.restoreHistory(entry)
-        this.recomputeActionStartIndex()
-        this.restorePendingExtraTurnAfterUndo()
-        return this.applyPreparedPublicEventCancellation(beforeArchive, cancellationPlan)
-      }
-      if (entry && entry.undoBoundary !== true && this.engineStack.hasPendingChoiceCompositeAncestor()) {
-        const beforeEvents = [...this.state.events]
-        const beforeArchive = this.capturePublicEventArchive()
-        const cancellationPlan = this.preparePublicEventCancellation(
-          'undoStep',
-          beforeEvents,
-          entry.state.events,
-          beforeArchive,
-        )
-        this.history.pop()
-        this.restoreHistory(entry)
-        this.recomputeActionStartIndex()
-        this.restorePendingExtraTurnAfterUndo()
-        return this.applyPreparedPublicEventCancellation(beforeArchive, cancellationPlan)
-      }
-    }
-    if (this.state.pendingUndoBoundary === true) {
-      return this.respond(false, 'cannot undo past boundary')
-    }
-    const index = this.undoStepIndex()
-    const entry = this.history[index]
-    if (entry?.undoBoundary && !isRestorableUndoBoundary(entry)) {
-      return this.respond(false, 'cannot undo past boundary')
-    }
-    if (!entry) return this.respond(false, 'no history to undo')
+    const target = this.undoTarget('undoStep')
+    if (target.kind === 'none') return this.respond(false, target.error)
+    const index = target.index
+    const entry = this.history[index]!
     const beforeEvents = [...this.state.events]
     const beforeArchive = this.capturePublicEventArchive()
     const cancellationPlan = this.preparePublicEventCancellation(
@@ -5635,22 +5583,11 @@ export class GameCore {
   }
 
   private undoActionInContext(): SessionResponse {
-    if (this.state.gameOver) return this.respond(false, 'game is over')
-    const fallbackScope = this.activeUndoActionFallbackScope()
-    if (fallbackScope) return this.abortProvisionalScope(fallbackScope)
-    if (!this.canUndoActionNow()) {
-      if (
-        this.state.pendingUndoBoundary === true ||
-        (this.actionStartIndex !== null && this.latestUndoBoundaryIndex() > this.actionStartIndex)
-      ) {
-        return this.respond(false, 'cannot undo past boundary')
-      }
-      return this.respond(false, 'no action snapshot')
-    }
-    const targetIndex = this.actionStartIndex
-    if (targetIndex === null) return this.respond(false, 'no action snapshot')
-    const entry = this.history[targetIndex]
-    if (!entry) return this.respond(false, 'no action snapshot')
+    const target = this.undoTarget('undoAction')
+    if (target.kind === 'none') return this.respond(false, target.error)
+    if (target.kind === 'scope') return this.abortProvisionalScope(target.scope)
+    const targetIndex = target.index
+    const entry = this.history[targetIndex]!
     const beforeEvents = [...this.state.events]
     const beforeArchive = this.capturePublicEventArchive()
     const cancellationPlan = this.preparePublicEventCancellation(
