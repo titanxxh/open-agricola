@@ -98,6 +98,24 @@ describe('A132_Publican session', () => {
       .registry.register(action)
   }
 
+  const registerGrainGiftAnytime = (session: GameSession, id: string) => {
+    const action: ActionDefinition = {
+      id,
+      nameKey: 'actions.test.name',
+      descriptionKey: 'actions.test.description',
+      roundAvailable: 1,
+      gainPerRound: {},
+      anytime: true,
+      canBeExecutedByPlayer: () => true,
+      execute: ({ state }) => {
+        state.players[1]!.resources.grain += 1
+        return { type: 'ok' }
+      },
+    }
+    ;(session as unknown as { registry: { register: (definition: ActionDefinition) => void } })
+      .registry.register(action)
+  }
+
   const registerNoopAnytime = (session: GameSession, id: string) => {
     const action: ActionDefinition = {
       id,
@@ -263,16 +281,18 @@ describe('A132_Publican session', () => {
     expect(resp.interaction.stateId === 'wait' ? resp.interaction.sourceCard : undefined)
       .toBe('A132_Publican')
     const rngTick = resp.state.rngTick
+    expect(resp.interaction.anytimeActions.map((action) => action.id)).toContain('card___TEST_random_failure')
 
-    resp = session.takeAnytimeAction(1, 'card___TEST_random_failure')
+    resp = session.takeAnytimeAction(0, 'card___TEST_random_failure')
     expect(resp.ok).toBe(false)
     expect(resp.state.rngTick).toBe(rngTick)
-    expect(resp.state.players[1]!.cardStates.__TEST_protected_observation__).toBeUndefined()
+    expect(resp.state.players[0]!.cardStates.__TEST_protected_observation__).toBeUndefined()
     expect(resp.privateEvents).toBeUndefined()
     expect(resp.state.log.filter(
       (entry) => entry.key === 'log.provisionalProtectedObservationRejected',
     )).toHaveLength(1)
-    expect(session.takeAnytimeAction(1, 'card___TEST_random_failure').ok).toBe(false)
+    expect(session.takeAnytimeAction(0, 'card___TEST_random_failure').ok).toBe(false)
+    expect(session.takeAnytimeAction(1, 'card___TEST_random_failure').error).toBe('not your turn')
 
     resp = session.devDrawCard(1, 'A001_Shelter')
     expect(resp.ok).toBe(false)
@@ -316,17 +336,17 @@ describe('A132_Publican session', () => {
     registerRandomAnytime(session, 'card___TEST_random_success', true)
 
     advancePastPlayerSwitches(session, session.takeAction(1, 'grain-utilization'))
-    let resp = session.takeAnytimeAction(1, 'card___TEST_random_success')
+    let resp = session.takeAnytimeAction(0, 'card___TEST_random_success')
 
     expect([resp.ok, resp.error]).toEqual([true, undefined])
     expect(resp.state.players[1]!.resources.grain).toBe(1)
-    expect(resp.state.players[1]!.cardStates.__TEST_protected_observation__?.extraData)
+    expect(resp.state.players[0]!.cardStates.__TEST_protected_observation__?.extraData)
       .toHaveProperty('card___TEST_random_success')
     expect(session.createSessionPrivateCursor().provisionalContinuationScopes)
       .toEqual([expect.objectContaining({ guarded: true })])
     expect(resp.interaction.anytimeActions.map((action) => action.id))
       .not.toContain('card___TEST_random_success')
-    expect(session.takeAnytimeAction(1, 'card___TEST_random_success').ok).toBe(false)
+    expect(session.takeAnytimeAction(0, 'card___TEST_random_success').ok).toBe(false)
 
     const rejected = session.devSetResources(1, { grain: 0 })
     expect(rejected.ok).toBe(false)
@@ -431,15 +451,9 @@ describe('A132_Publican session', () => {
   it('preserves the Publican guard when undo would make Sow unreachable again', () => {
     const session = setup(1)
     const state = session.getState().state
-    const opponent = state.players[1]!
-    opponent.resources.grain = 0
-    opponent.resources.food = 2
-    opponent.occupationPlayed.push('D114_SeedTrader')
-    opponent.cardStates.D114_SeedTrader = {
-      counters: { grain: 1, vegetable: 0 },
-      extraData: {},
-    }
+    state.players[1]!.resources.grain = 0
     session.loadState(state)
+    registerGrainGiftAnytime(session, 'card___TEST_grain_gift')
 
     let resp = advancePastPlayerSwitches(session, session.takeAction(1, 'grain-utilization'))
     expect(resp.interaction.stateId === 'wait' ? resp.interaction.sourceCard : undefined)
@@ -447,9 +461,9 @@ describe('A132_Publican session', () => {
     expect(session.createSessionPrivateCursor().provisionalContinuationScopes)
       .toMatchObject([{ guarded: false }])
 
-    resp = session.takeAnytimeAction(1, 'D114-seed-trader-anytime')
+    resp = session.takeAnytimeAction(0, 'card___TEST_grain_gift')
     expect(resp.ok).toBe(true)
-    expect(resp.state.players[1]!.resources).toMatchObject({ food: 0, grain: 1 })
+    expect(resp.state.players[1]!.resources.grain).toBe(1)
     expect(session.createSessionPrivateCursor().provisionalContinuationScopes)
       .toMatchObject([{ guarded: true }])
 
@@ -457,7 +471,7 @@ describe('A132_Publican session', () => {
     expect(resp.ok).toBe(false)
     expect(resp.error).toBe('commandRejected')
     expect(resp.interaction.allowedCommands).not.toContain('undoStep')
-    expect(resp.state.players[1]!.resources).toMatchObject({ food: 0, grain: 1 })
+    expect(resp.state.players[1]!.resources.grain).toBe(1)
     expect(session.createSessionPrivateCursor().provisionalContinuationScopes)
       .toMatchObject([{ guarded: true }])
 

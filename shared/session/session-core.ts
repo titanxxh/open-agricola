@@ -663,7 +663,6 @@ export class GameCore {
   readAnytimePlayerIndex(): number | null {
     const frame = this.engineStack.current()
     if (!frame) return this.state.currentPlayerIndex
-    if (this.provisionalContinuationScopes.some((scope) => scope.frameId === frame.frameId)) return frame.ownerPlayerIndex
     return this.effectiveOwnerIndexForFrame(frame, this.engineStack.peekPendingCursor()?.hostNodeId, this.engineStack.peekPendingView())
   }
   recordAnytimeVisiblePlayer(playerIndex: number): void {
