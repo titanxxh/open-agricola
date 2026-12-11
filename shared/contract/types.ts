@@ -608,6 +608,7 @@ export type BreedPlacement = {
 
 export type NonHarvestBreedPlacement = BreedPlacement & {
   newborns: Partial<Record<AnimalKey, number>>
+  parentAnimals?: Partial<Record<AnimalKey, number>>
 }
 
 export type RoundPhase = 'preparation' | 'work' | 'returning-home' | 'harvest' | 'field' | 'feeding' | 'breeding'
@@ -671,6 +672,7 @@ export type GameState = {
   workPhaseObtainedResources: Record<string, Partial<Resource>>
   harvestReapSummary?: Record<string, HarvestReapSummary>
   harvestBreedSummary?: Record<string, HarvestBreedSummary>
+  harvestBreedParents?: Record<string, Partial<Record<AnimalKey, number>>>
   harvestBreedPlacement?: Record<string, BreedPlacement>
   nonHarvestBreedPlacement?: Record<string, NonHarvestBreedPlacement>
   completedFeedingPhases: number
@@ -696,7 +698,6 @@ export type ActionContext = Record<string, unknown> & {
   costBonuses?: Bonus[]
   submittedExchangeBatch?: ExchangeBatchEntry[]
   reserveAnimalPayment?: true
-  animalAcquisition?: true
   harvestFeed?: true
 }
 

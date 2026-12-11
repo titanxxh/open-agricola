@@ -6,12 +6,13 @@ import { captureStateWithHistory } from '../../shared/session/history-streams'
 import type { CardImpl } from '../../shared/cards/registry'
 import type { CustomCardData } from '../../shared/cards/session-card-context'
 import { BASE_ANIMAL_KEYS } from '../../shared/contract/animals'
+import type { GameState } from '../../shared/contract/types'
 
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 type Animal = 'sheep' | 'boar' | 'cattle'
 
-function setup(animal: Animal = 'sheep', round = 4, onlyCooking = false, customCards: CustomCardData[] = [], outsideBreedCard?: 'C084_PerennialRye' | 'D167_PureBreeder', cardImpls?: Record<string, CardImpl>) {
+function setup(animal: Animal = 'sheep', round = 4, onlyCooking = false, customCards: CustomCardData[] = [], outsideBreedCard?: 'C084_PerennialRye' | 'D167_PureBreeder', cardImpls?: Record<string, CardImpl>, configure?: (state: GameState) => void) {
   const session = createWorkSession({ seed: 115818, customCards, cardImpls, options: { playerCount: outsideBreedCard === 'D167_PureBreeder' ? 4 : 2 }, configure(state) {
     state.round = round
     for (const player of state.players) {
@@ -37,6 +38,7 @@ function setup(animal: Animal = 'sheep', round = 4, onlyCooking = false, customC
     }))
     state.availableMajorImprovements = state.availableMajorImprovements.filter(id => id !== 'Major_Fireplace1')
     state.actionSpaces.find(space => space.id === 'sheep-market')!.resources.sheep = 1
+    configure?.(state)
   } })
   sessions.push(session)
   return session
@@ -270,5 +272,89 @@ describe('ordinary harvest breeding forbids animal cooking', () => {
     expect(recipe).toBeDefined()
     const cooked = ok(session.resolveChoice(0, `bulk:${recipe.value.split(':')[1]}=3`))
     expect(cooked.state.players[0]!.resources).toMatchObject({ sheep: 0, food: food + 6 })
+  })
+})
+
+describe('harvest breeding protects only the parents and the newborn from cooking', () => {
+  const breedingReorganization = (response: SessionResponse) => {
+    if (response.interaction.stateId !== 'wait' || response.interaction.request.kind !== 'animal-reorg') throw new Error('Expected breeding placement')
+    expect(response.state.roundPhase).toBe('breeding')
+    return { request: response.interaction.request, requestKey: response.interaction.requestKey }
+  }
+  const sheepRecipe = (request: ReturnType<typeof breedingReorganization>['request'], count: number) => {
+    const recipe = request.reserveCooking?.catalog.find(entry => entry.sourceId === 'Major_Fireplace1' && entry.from.sheep === 1)
+    if (!recipe) throw new Error('missing Fireplace sheep recipe')
+    return [{ sourceId: recipe.sourceId, exchangeIndex: recipe.exchangeIndex, count }]
+  }
+
+  it('cooks sheep beyond the two parents and the newborn, but never below them', () => {
+    const session = setup('sheep', 4, false, [], undefined, undefined, state => {
+      state.players[0]!.resources.sheep = 4
+      state.players[0]!.pastures[0]!.animalCount = 4
+    })
+    const { request, requestKey } = breedingReorganization(advance(session))
+    expect(session.getState().state.players[0]!.resources.sheep).toBe(5)
+    expect(request.reserveCooking?.available).toEqual({ sheep: 2 })
+    const keepThree = [{ id: 'parents', zoneType: 'pasture', animalType: 'sheep', animalCount: 3 }]
+    const tooMany = session.resolveChoice(0, 'cook-reserve', { requestKey, zones: [{ ...keepThree[0]!, animalCount: 2 }], exchanges: sheepRecipe(request, 3) })
+    expect(tooMany.ok).toBe(false)
+    expect(tooMany.state.players[0]!.resources.sheep).toBe(5)
+    const food = tooMany.state.players[0]!.resources.food
+    const cooked = ok(session.resolveChoice(0, 'cook-reserve', { requestKey, zones: keepThree, exchanges: sheepRecipe(request, 2) }))
+    expect(cooked.state.players[0]!.resources).toMatchObject({ sheep: 3, food: food + 4 })
+    expect(breedingReorganization(cooked).request.reserveCooking).toBeUndefined()
+    const menu = ok(session.takeAnytimeAction(0, 'exchange'))
+    expect(cookingOptions(menu)).toEqual([])
+    ok(session.resolveChoice(0, 'cancel'))
+    const placed = ok(session.resolveChoice(0, 'confirm', { zones: keepThree }))
+    expect(placed.state.events).toContainEqual(expect.objectContaining({ type: 'farm.animalBred', animals: { sheep: 1 } }))
+    expect(advance(session, 'finished').state.players[0]!.resources.sheep).toBe(3)
+  })
+
+  it('lets an animal type that did not breed be cooked during breeding', () => {
+    const session = setup('sheep', 4, false, [], undefined, undefined, state => {
+      const player = state.players[0]!
+      player.resources.cattle = 1
+      player.houseAnimals = { [`${player.roomTiles[0]!.row}-${player.roomTiles[0]!.col}`]: 'cattle' }
+    })
+    const { request, requestKey } = breedingReorganization(advance(session))
+    expect(request.reserveCooking?.available).toEqual({ cattle: 1 })
+    const recipe = request.reserveCooking!.catalog.find(entry => entry.from.cattle === 1)!
+    const zones = request.zones.map(zone => zone.zoneType === 'house' ? { ...zone, animalType: null, animalCount: 0 } : zone)
+    const food = session.getState().state.players[0]!.resources.food
+    const cooked = ok(session.resolveChoice(0, 'cook-reserve', {
+      requestKey, zones, exchanges: [{ sourceId: recipe.sourceId, exchangeIndex: recipe.exchangeIndex, count: 1 }],
+    }))
+    expect(cooked.state.players[0]!.resources).toMatchObject({ sheep: 3, cattle: 0, food: food + 3 })
+  })
+
+  it("protects the single parent that Dolly's Mother lets breed", () => {
+    const session = setup('sheep', 4, false, [], undefined, undefined, state => {
+      state.players[0]!.minorPlayed.push('E084_DollysMother')
+      state.players[0]!.resources.sheep = 2
+    })
+    const { request } = breedingReorganization(advance(session))
+    expect(session.getState().state.players[0]!.resources.sheep).toBe(3)
+    expect(session.getState().state.harvestBreedParents?.[session.getState().state.players[0]!.id]).toEqual({ sheep: 1 })
+    expect(request.reserveCooking?.available).toEqual({ sheep: 1 })
+  })
+
+  it('keeps the old prohibition for a retained game paused before parents were recorded', () => {
+    const session = setup('sheep', 4, false, [], undefined, undefined, state => {
+      state.players[0]!.resources.sheep = 4
+      state.players[0]!.pastures[0]!.animalCount = 4
+    })
+    advance(session)
+    const saved = JSON.parse(JSON.stringify({ state: session.getState().state, sessionCursor: session.createSessionPrivateCursor() }))
+    delete saved.state.harvestBreedParents
+    const retained = new GameSession(saved)
+    sessions.push(retained)
+    const pending = breedingReorganization(retained.getState())
+    expect(pending.request.reserveCooking).toBeUndefined()
+    const menu = ok(retained.takeAnytimeAction(0, 'exchange'))
+    expect(cookingOptions(menu)).toEqual([])
+    ok(retained.resolveChoice(0, 'cancel'))
+    ok(retained.resolveChoice(0, 'confirm', { zones: [{ id: 'parents', zoneType: 'pasture', animalType: 'sheep', animalCount: 4 }] }))
+    expect(advance(retained, 'finished').state.round).toBe(5)
   })
 })

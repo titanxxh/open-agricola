@@ -178,11 +178,21 @@ describe('Seasons batch 3 spring audit', () => {
     expect(session.takeAction(0, springActionId).ok).toBe(true)
     session = auditRestore(session)
     if (mode === 'cook') {
-      const pending = auditClone(session.getState())
-      expect(pending.interaction.anytimeActions.some((action) => action.id === 'exchange')).toBe(false)
-      const rejected = session.takeAnytimeAction(0, 'exchange')
-      expect(rejected.ok).toBe(false)
-      expect(auditClone(rejected.state)).toEqual(pending.state)
+      const pending = session.getState()
+      if (pending.interaction.stateId !== 'wait' || pending.interaction.request.kind !== 'animal-reorg') throw new Error('expected newborn placement')
+      expect(pending.interaction.request.reserveCooking?.available).toEqual({ sheep: 2, cattle: 1 })
+      const opened = session.takeAnytimeAction(0, 'exchange')
+      expect(opened.ok, opened.error).toBe(true)
+      if (opened.interaction.stateId !== 'wait' || opened.interaction.request.kind !== 'choice') throw new Error('expected exchange menu')
+      const sheep = opened.interaction.request.options.find((option) => option.effectPreview?.kind === 'resourceExchange'
+        && (option.effectPreview.resourcesPaid.sheep ?? 0) > 0 && (option.effectPreview.resourcesGained.food ?? 0) > 0)
+      if (!sheep) throw new Error('expected sheep cooking beyond the parents and newborn')
+      expect(sheep.effectPreview).toMatchObject({ resourcesPaid: { sheep: 2 }, resourcesGained: { food: 4 } })
+      const index = sheep.value.split(':')[1]
+      const opened2 = auditClone(session.getState())
+      expect(session.resolveChoice(0, `bulk:${index}=3`).ok).toBe(false)
+      expect(auditClone(session.getState().state)).toEqual(opened2.state)
+      expect(session.resolveChoice(0, 'cancel').ok).toBe(true)
     }
     const response = session.getState()
     if (response.interaction.stateId === 'wait' && response.interaction.request.kind === 'animal-reorg') {

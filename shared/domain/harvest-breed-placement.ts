@@ -39,6 +39,34 @@ export const syncBreedPlacements = (state: GameState | undefined, player: Player
 export const hasUnsettledNonHarvestNewborns = (state: GameState | undefined, player: PlayerState | undefined) =>
   !!player && !!state?.nonHarvestBreedPlacement?.[player.id]
 
+export type BreedingCookingFloor = AnimalCounts | 'all'
+
+export const breedingCookingFloor = (
+  state: GameState | undefined,
+  player: PlayerState | undefined,
+): BreedingCookingFloor | undefined => {
+  if (!state || !player) return undefined
+  const floor: AnimalCounts = {}
+  const protect = (parents: AnimalCounts, newborns: Partial<Record<string, number>>) => {
+    for (const animal of ALL_ANIMAL_KEYS) {
+      const born = newborns[animal] ?? 0
+      if (born > 0) floor[animal] = Math.max(floor[animal] ?? 0, (parents[animal] ?? 0) + born)
+    }
+  }
+  const nonHarvest = state.nonHarvestBreedPlacement?.[player.id]
+  if (nonHarvest) {
+    if (!nonHarvest.parentAnimals) return 'all'
+    protect(nonHarvest.parentAnimals, nonHarvest.newborns)
+  }
+  const harvest = state.roundPhase === 'breeding' ? state.harvestBreedSummary?.[player.id] : undefined
+  if (harvest && harvest.animalCount > 0) {
+    const parents = state.harvestBreedParents?.[player.id]
+    if (!parents) return 'all'
+    protect(parents, harvest.resources)
+  }
+  return Object.keys(floor).length > 0 ? floor : undefined
+}
+
 export const settleHousedNewborns = (
   placement: BreedPlacement,
   newborns: AnimalCounts,

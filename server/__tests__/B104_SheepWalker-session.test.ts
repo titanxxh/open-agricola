@@ -109,8 +109,10 @@ describe('B104 Sheep Walker parity', () => {
     expect(reorg.interaction.anytimeActions.map((action) => action.id)).toContain('exchange')
     const { reserveCooking, ...reorgRequest } = reorg.interaction.request
     expect(reserveCooking).toMatchObject({
-      available: { boar: 1 },
-      catalog: [expect.objectContaining({ sourceId: 'Major_Fireplace1', from: { boar: 1 }, to: { food: 2 } })],
+      available: { sheep: 1, boar: 1 },
+      catalog: expect.arrayContaining([
+        expect.objectContaining({ sourceId: 'Major_Fireplace1', from: { boar: 1 }, to: { food: 2 } }),
+      ]),
     })
 
     let nested = session.takeAnytimeAction(0, 'exchange')
@@ -140,6 +142,7 @@ describe('B104 Sheep Walker parity', () => {
       zones: reorgRequest.zones.map((zone) => zone.zoneType === 'house'
         ? { ...zone, animalType: null, animalCount: 0 }
         : zone),
+      reserveCooking: expect.objectContaining({ available: { sheep: 1 } }),
     })
     expect(cooked.state.players[0]!).toMatchObject({ houseAnimals: {}, })
     expect(cooked.interaction.playerIndex).toBe(0)
