@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs'
+import { gunzipSync } from 'node:zlib'
 import { describe, expect, it, vi } from 'vitest'
 import { handleLocalSandboxRequest, LocalSandboxCore } from '../worker-core.ts'
-import { LOCAL_SANDBOX_SCHEMA_VERSION, type LocalCardInput, type LocalGameConfig, type ViewerSpec } from '../protocol.ts'
+import { LOCAL_SANDBOX_SCHEMA_VERSION, type LocalCardInput, type LocalGameConfig, type PersistedLocalGame, type ViewerSpec } from '../protocol.ts'
 import '../../../shared/cards/B/B178_TagAlong'
 import { withClassicCardDefinitions } from '../../../shared/cards/classic-catalog'
 import { classicFixtureCards } from '../../../shared/cards/__tests__/__fixtures__/classic-definitions'
@@ -195,6 +197,32 @@ describe('LocalSandboxCore', () => {
 
     const restored = new LocalSandboxCore().restore(action.persist, DEBUG_VIEWER)
     expect(restored.payload.interaction).toEqual(action.payload.interaction)
+  })
+
+  it('refuses undo history saved before seats and seals it at the next command', () => {
+    const fixture = JSON.parse(gunzipSync(readFileSync(new URL('../../../server/__tests__/fixtures/legacy-undo-history.json.gz', import.meta.url))).toString())
+    const legacy: { persisted: PersistedLocalGame; interaction: { playerIndex: number; options: string[] }; allowedCommands: string[] } = fixture.sandbox
+    const { playerIndex, options } = legacy.interaction
+    expect(legacy.allowedCommands).toEqual(expect.arrayContaining(['undoStep', 'undoAction']))
+    expect(legacy.persisted.serializedState.sessionCursor.history.length).toBeGreaterThan(0)
+    const probe = new LocalSandboxCore()
+    const restored = probe.restore(legacy.persisted, DEBUG_VIEWER)
+    expect(restored.payload.interaction).toMatchObject({ stateId: 'wait', playerIndex, request: { kind: 'choice' } })
+    expect(restored.payload.interaction.allowedCommands.filter(command => command.startsWith('undo'))).toEqual([])
+    expect(restored.payload.historyLength).toBe(0)
+    expect(probe.call('undoStep', [], DEBUG_VIEWER).payload).toMatchObject({ ok: false, error: 'no history to undo' })
+    expect(probe.call('undoAction', [], DEBUG_VIEWER).payload).toMatchObject({ ok: false, error: 'no action snapshot' })
+
+    const core = new LocalSandboxCore()
+    core.restore(legacy.persisted, DEBUG_VIEWER)
+    const played = core.call('resolveChoice', [playerIndex, options[0]], DEBUG_VIEWER)
+    expect(played.payload.ok, played.payload.error).toBe(true)
+    expect(played.persist.serializedState.sessionCursor.history.map(entry => entry.seat)).toEqual([playerIndex])
+    expect(played.payload.interaction.allowedCommands.filter(command => command.startsWith('undo'))).toEqual(['undoStep'])
+    const back = new LocalSandboxCore()
+    back.restore(played.persist, DEBUG_VIEWER)
+    expect(back.call('undoStep', [], DEBUG_VIEWER).payload.interaction).toEqual(restored.payload.interaction)
+    expect(back.call('undoAction', [], DEBUG_VIEWER).payload).toMatchObject({ ok: false, error: 'no action snapshot' })
   })
 
   it('rejects persisted games from another schema version', () => {

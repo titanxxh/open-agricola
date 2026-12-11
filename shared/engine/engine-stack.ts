@@ -61,7 +61,6 @@ export type EngineFrame = {
     returnPlayerStack?: number[]
   } | null
   handoffSourcePlayerIndex?: number | null
-  undoBoundaryOnResolve?: boolean
   reason: SubFlowReason
   harvestSettlementResume?: HarvestSettlementResume
 }
@@ -81,7 +80,6 @@ export type EngineFrameCursor = {
     returnPlayerStack?: number[]
   } | null
   handoffSourcePlayerIndex?: number | null
-  undoBoundaryOnResolve?: boolean
   reason: SubFlowReason
   harvestSettlementResume?: HarvestSettlementResume
 }
@@ -236,7 +234,6 @@ export class EngineStack {
         stageResume: f.stageResume,
         deferredPlayerSwitch: f.deferredPlayerSwitch,
         ...(f.handoffSourcePlayerIndex != null ? { handoffSourcePlayerIndex: f.handoffSourcePlayerIndex } : {}),
-        undoBoundaryOnResolve: f.undoBoundaryOnResolve,
         reason: f.reason,
         ...(f.harvestSettlementResume ? { harvestSettlementResume: f.harvestSettlementResume } : {}),
       })),
@@ -264,7 +261,6 @@ export class EngineStack {
         stageResume: fc.stageResume,
         deferredPlayerSwitch: fc.deferredPlayerSwitch,
         ...(fc.handoffSourcePlayerIndex != null ? { handoffSourcePlayerIndex: fc.handoffSourcePlayerIndex } : {}),
-        undoBoundaryOnResolve: fc.undoBoundaryOnResolve,
         reason: fc.reason,
         ...(fc.harvestSettlementResume ? { harvestSettlementResume: fc.harvestSettlementResume } : {}),
       })

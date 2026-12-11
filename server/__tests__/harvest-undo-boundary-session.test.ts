@@ -101,7 +101,7 @@ const expectUndoSealed = (session: GameSession, response: SessionResponse) => {
   expect(response.historyLength).toBe(0)
   const undo = session.undoStep()
   expect(undo.ok).toBe(false)
-  expect(undo.error).toBe('cannot undo past boundary')
+  expect(undo.error).toBe('no history to undo')
 }
 
 const expectOwnUndo = (response: SessionResponse) => {

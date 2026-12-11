@@ -379,7 +379,7 @@ describe('undo judgment', () => {
       const blocked = session.resolveChoice(0, 'play')
       expect(blocked.ok, blocked.error).toBe(true)
       expect(waitOf(blocked).request.kind).toBe('engine-blocked')
-      expect(blocked.interaction.allowedCommands).toEqual(['undoAction'])
+      expect(blocked.interaction.allowedCommands).toEqual(['undoStep', 'undoAction'])
       expect(blocked.hasActionStartSnapshot).toBe(true)
 
       const memory = session as unknown as {
@@ -392,7 +392,7 @@ describe('undo judgment', () => {
 
       const remembered = session.getState()
       expect(waitOf(remembered).request.kind).toBe('engine-blocked')
-      expect(remembered.interaction.allowedCommands).toEqual([])
+      expect(remembered.interaction.allowedCommands).toEqual(['undoStep'])
       expect(remembered.hasActionStartSnapshot).toBe(false)
       const snapshot = snapshotOf(session)
       const refused = session.undoAction()
@@ -486,7 +486,7 @@ describe('undo judgment', () => {
     }
   })
 
-  it('refuses undoStep from an untouched extra-turn offer when the step before it sealed a draw', () => {
+  it('steps back from an untouched extra-turn offer to the first prompt after a draw and keeps the draw', () => {
     const session = offerPlowTurnAtFood(createSession(plowTurnAfterDraw))
     try {
       const exchange = session.takeAnytimeAction(0, 'exchange')
@@ -501,10 +501,9 @@ describe('undo judgment', () => {
         sourceCard: PLOW_TURN,
         request: { kind: 'farm-select' },
       })
-      expect(offered.interaction.allowedCommands).not.toContain('undoStep')
-      expect(offered.interaction.allowedCommands).toContain('undoAction')
+      expect(offered.interaction.allowedCommands).toEqual(expect.arrayContaining([...UNDO_COMMANDS]))
       expect({ historyLength: offered.historyLength, hasActionStartSnapshot: offered.hasActionStartSnapshot })
-        .toEqual({ historyLength: 0, hasActionStartSnapshot: true })
+        .toEqual({ historyLength: 2, hasActionStartSnapshot: true })
 
       const facts = () => ({
         minorHand: [...session.state.players[0]!.minorHand],
@@ -519,20 +518,29 @@ describe('undo judgment', () => {
         deck: ['A131_CraftTeacher'],
         resources: { food: 7, vegetable: 2 },
       })
-      const snapshot = snapshotOf(session)
-
-      const refused = session.undoStep()
-      expect({ ok: refused.ok, error: refused.error }).toEqual({ ok: false, error: 'cannot undo past boundary' })
-      expect(waitOf(refused).promptKey).toBe('ui.interactionPlowSelect')
-      expect(snapshotOf(session) === snapshot, 'the refused undoStep changed the session').toBe(true)
 
       const offeredAgain = session.undoAction()
       expect(offeredAgain.ok, offeredAgain.error).toBe(true)
       expect(waitOf(offeredAgain)).toMatchObject({ promptKey: 'ui.interactionPlowSelect', sourceCard: PLOW_TURN })
-      expect(offeredAgain.interaction.allowedCommands).not.toContain('undoStep')
       expect(facts()).toEqual(before)
 
-      const plowed = session.commitSelectionChoice(0, { tile: firstTile(offeredAgain) })
+      const backAtExchange = session.undoStep()
+      expect(backAtExchange.ok, backAtExchange.error).toBe(true)
+      expect(waitOf(backAtExchange)).toMatchObject({ promptKey: 'ui.interactionExchangeChoice', request: { kind: 'choice' } })
+      expect(backAtExchange.state.pendingUndoBoundary).toBe(true)
+      expect(facts()).toEqual({ ...before, resources: { ...before.resources, food: 5, vegetable: 3 } })
+      const snapshot = snapshotOf(session)
+      for (const command of UNDO_COMMANDS) {
+        const refused = session[command]()
+        expect({ command, ok: refused.ok, error: refused.error })
+          .toEqual({ command, ok: false, error: 'cannot undo past boundary' })
+        expect(snapshotOf(session) === snapshot, `${command} changed the session`).toBe(true)
+      }
+
+      const offeredAfterUndo = cookOne(session, backAtExchange)
+      expect(waitOf(offeredAfterUndo)).toMatchObject({ promptKey: 'ui.interactionPlowSelect', sourceCard: PLOW_TURN })
+      expect(facts()).toEqual(before)
+      const plowed = session.commitSelectionChoice(0, { tile: firstTile(offeredAfterUndo) })
       expect(plowed.ok, plowed.error).toBe(true)
       expect(plowed.state.players[0]!.fields).toHaveLength(1)
     } finally {

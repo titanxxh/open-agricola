@@ -408,11 +408,11 @@ describe('C146 — multi-select pairs (onBuy)', () => {
 
     const undoStep = session.undoStep()
     expect(undoStep.ok).toBe(false)
-    expect(undoStep.ok ? '' : undoStep.error).toBe('cannot undo past boundary')
+    expect(undoStep.ok ? '' : undoStep.error).toBe('no history to undo')
 
     const undoAction = session.undoAction()
     expect(undoAction.ok).toBe(false)
-    expect(undoAction.ok ? '' : undoAction.error).toBe('cannot undo past boundary')
+    expect(undoAction.ok ? '' : undoAction.error).toBe('no action snapshot')
   })
 
   it('opponent renovation confirms before returning from owner choice to acting player choice', () => {

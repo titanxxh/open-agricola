@@ -61,9 +61,11 @@ describe.each([false, true])('predecessor room cursors, repeated recovery %s', r
     const built = pay(session, { clay: 2, wood: 1, reed: 1 })
     expect(built.ok, built.error).toBe(true)
     expect(built.state.players[0]!).toMatchObject({ rooms: 3, resources: { wood: 0, clay: 3, reed: 1 } })
-    const undo = session.undoAction(0)
+    expect(session.undoAction(0)).toMatchObject({ ok: false, error: 'no action snapshot' })
+    const undo = session.undoStep(0)
     expect(undo.ok, undo.error).toBe(true)
     expect(undo.state.players[0]!).toMatchObject({ rooms: 2, resources: { wood: 1, clay: 5, reed: 2 } })
+    expect(undo.interaction).toEqual(rejected.interaction)
   })
 
   it('keeps a source-granted room free despite a played fixed-price card', () => {

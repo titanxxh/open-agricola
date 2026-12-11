@@ -96,16 +96,23 @@ describe('pending observation undo boundaries', () => {
     assertRejectedUnchanged(session, () => session.undoAction())
   })
 
-  it('keeps a new disclosure inside an anytime action irreversible', () => {
+  it('steps back to the first prompt after a disclosure inside an anytime action, never across it', () => {
     let session = work()
     session.state.players[0]!.resources.wood = 2
     expect(session.takeAnytimeAction(0, 'discard-goods').ok).toBe(true)
     session.state.pendingUndoBoundary = true
     session = restore(session)
+    const disclosed = undoRuleSnapshot(session.getState())
     assertRejectedUnchanged(session, () => session.undoStep())
     const discarded = session.commitSelectionChoice(0, { resourceCounts: { wood: 1 } })
     expect(discarded.ok, discarded.error).toBe(true)
     expect(discarded.state.players[0]!.resources.wood).toBe(1)
+    session = restore(session)
+    assertRejectedUnchanged(session, () => session.undoAction())
+    const undone = session.undoStep()
+    expect(undone.ok, undone.error).toBe(true)
+    expect(undoRuleSnapshot(undone)).toBe(disclosed)
+    expect(undone.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'resource-quantity-select' } })
     session = restore(session)
     assertRejectedUnchanged(session, () => session.undoStep())
     assertRejectedUnchanged(session, () => session.undoAction())
@@ -131,13 +138,14 @@ describe('pending observation undo boundaries', () => {
     assertRejectedUnchanged(session, () => session.undoStep())
   })
 
-  it('continues a retained anytime selection whose old history lacks an observation marker', () => {
+  it('continues a retained anytime selection whose old history has no seat', () => {
     const original = work()
     original.state.players[0]!.resources.wood = 2
     original.state.pendingUndoBoundary = true
     expect(original.takeAnytimeAction(0, 'discard-goods').ok).toBe(true)
+    expect(original.getState().interaction.allowedCommands).toContain('undoStep')
     const snapshot = serializeSessionSnapshot(original.state, original)
-    for (const entry of snapshot.sessionCursor.history) delete entry.postObservation
+    for (const entry of snapshot.sessionCursor.history) Reflect.deleteProperty(entry, 'seat')
     const session = new GameSession(rehydrateState(JSON.parse(JSON.stringify(snapshot))))
     sessions.push(session)
     assertRejectedUnchanged(session, () => session.undoStep())
@@ -147,7 +155,7 @@ describe('pending observation undo boundaries', () => {
     expect(completed.interaction.stateId).toBe('idle')
   })
 
-  it('keeps disclosure during an action irreversible before and after the next choice', () => {
+  it('steps back to the prompt the disclosure left during an action, never across it', () => {
     let session = work()
     const lesson = session.takeAction(0, 'lessons')
     expect(lesson.ok, lesson.error).toBe(true)
@@ -157,13 +165,19 @@ describe('pending observation undo boundaries', () => {
     assertRejectedUnchanged(session, () => session.undoStep())
     assertRejectedUnchanged(session, () => session.undoAction())
 
+    const disclosed = undoRuleSnapshot(session.getState())
     const choice = session.resolveChoice(0, 'A095_Angler')
     expect(choice.ok, choice.error).toBe(true)
     expect(choice.state.pendingUndoBoundary).toBe(false)
     expect(choice.state.players[0]!.occupationPlayed).toContain('A095_Angler')
     session = restore(session)
-    expect(session.getState().interaction.allowedCommands).not.toContain('undoStep')
+    expect(session.getState().interaction.allowedCommands).toContain('undoStep')
     expect(session.getState().interaction.allowedCommands).not.toContain('undoAction')
+    assertRejectedUnchanged(session, () => session.undoAction())
+    const undone = session.undoStep()
+    expect(undone.ok, undone.error).toBe(true)
+    expect(undoRuleSnapshot(undone)).toBe(disclosed)
+    session = restore(session)
     assertRejectedUnchanged(session, () => session.undoStep())
     assertRejectedUnchanged(session, () => session.undoAction())
   })

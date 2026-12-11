@@ -284,7 +284,7 @@ describe('B003_Moonshine session', () => {
     expect(session.createSessionPrivateCursor().provisionalContinuationScopes).toEqual(
       expect.arrayContaining([expect.objectContaining({ fallbackCommand: 'undoAction' })]),
     )
-    expect(playResp.interaction.allowedCommands).toEqual(['undoAction'])
+    expect(playResp.interaction.allowedCommands).toEqual(['undoStep', 'undoAction'])
     expect(playResp.state.players[0]!.occupationPlayed).toContain(OCC_EXTRA_COST)
     expect(playResp.state.players[0]!.resources.food).toBe(0)
     expect(playResp.state.players[0]!.supplyTokensConsumed?.stable).toBe(3)

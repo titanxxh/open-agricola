@@ -80,6 +80,7 @@ import {
 import { HOST_OWNED_LISTENER_PHASES_KEY, isInjectedAnytimeResult, tagInjectedAnytimeFlow } from '../engine/action-context-flags.ts'
 import type { EngineFrame, EngineSource, EngineStackCursor, FeedOpportunityBaseline, SubFlowReason } from '../engine/index.ts'
 import { isProtectedActionCancel } from '../engine/protected-action-cancel.ts'
+import { isBlockedHostPending } from '../engine/pending-validation.ts'
 import type { PendingCursor, PendingEnvelope } from '../engine/types.ts'
 import type { ReorganizeTrigger } from '../actions/effects/reorganize.ts'
 import {
@@ -324,13 +325,9 @@ export type HistoryEntry = {
   engineStackCursor: EngineStackCursor
   turnOwnerPlayerIndex: number | null
   actionStart: boolean
-  undoBoundary?: boolean
-  postObservation?: true
+  seat: number
   turnOffer?: true
 }
-
-const isRestorableUndoBoundary = (entry: HistoryEntry): boolean =>
-  entry.undoBoundary === true && (entry.actionStart || entry.postObservation === true)
 
 const isObservationNewTo = (observation: ProtectedObservation, playerId: string | undefined): boolean =>
   observation.kind === 'random' || playerId === undefined || !observation.knownToPlayerIds?.includes(playerId)
@@ -604,21 +601,19 @@ export class GameCore {
   engineStackDepth(): number { return this.engineStack.depth() }
   clearEngineStack(): void { this.engineStack.clear() }
 
-  appendHistory(actionStart = false, undoBoundary = false): void { this.pushHistory(actionStart, undoBoundary) }
+  appendHistory(actionStart = false): void { this.pushHistory(actionStart) }
   appendTurnOfferHistory(): void {
     this.pushHistory(true)
     this.history[this.history.length - 1]!.turnOffer = true
   }
-  appendAnytimeHistory(replacesTurn: boolean): void {
-    this.pushHistory(replacesTurn, false, this.state.pendingUndoBoundary === true)
+  sealHistory(consumeDisclosure = false): void {
+    this.history = []
+    this.actionStartIndex = null
+    if (consumeDisclosure && this.state.pendingUndoBoundary) this.state.pendingUndoBoundary = false
   }
-  clearHistory(): void { this.history = [] }
 
   setTurnOwner(idx: number | null): void { this.turnOwnerPlayerIndex = idx }
   getTurnOwner(): number | null { return this.turnOwnerPlayerIndex }
-
-  setActionStartIndex(idx: number | null): void { this.actionStartIndex = idx }
-  getActionStartIndex(): number | null { return this.actionStartIndex }
 
   setActionStartPlayerSnapshot(snapshot: PlayerState | null): void { this.actionStartPlayerSnapshot = snapshot }
 
@@ -677,7 +672,6 @@ export class GameCore {
     if (promptPlayerIndex === playerIndex) this.engineStack.recordVisiblePlayer(playerIndex)
   }
   readActiveSpaceId(): string | null { return this.activeSpaceId }
-  appendHistoryWithUndoBoundary(): void { this.pushHistory(false, true) }
   peekEngine(): import('../engine').Engine | null { return this.engine }
   peekEngineSource(): EngineSource | null { return this.engineSource }
   buildAdhocEngineFrame(actionId: string, sourceCard: string | undefined, flowOverride?: ActionFlow, requireRootCompletion = false): {
@@ -785,7 +779,6 @@ export class GameCore {
           this.deferPrivateEventDrainDepth -= 1
         }
       },
-      handBackFromStageDispatch: (handoffSourcePlayerIndex) => { this.sealHandOff(handoffSourcePlayerIndex) },
       reportProtectedObservation: (observation) => this.reportProtectedObservation(observation),
       getRoundStartScheduleFlows: (playerIndex) => this.buildRoundStartScheduleFlows(playerIndex),
       getPreparationCompletionFlow: (hook, playerIndex, sourceCardIds) => this.buildPreparationCompletionFlow(hook, playerIndex, sourceCardIds),
@@ -1146,6 +1139,7 @@ export class GameCore {
           return this.respond(false, warnings.join('; '))
         }
         const settled = this.settleAuthoritativeCommand(response, settlement)
+        this.sealHistoryOnSeatChange()
         if (settled.ok && !this.rehearsalTrace) this.outcomeRehearsal.invalidateIfChanged()
         return settled
       } catch (error) {
@@ -1581,8 +1575,7 @@ export class GameCore {
   }
 
   private sealRehearsedDraw(): void {
-    this.history = []
-    this.actionStartIndex = null
+    this.sealHistory()
     this.state.pendingUndoBoundary = true
     const checkpoint = this.createCommandCheckpoint()
     this.provisionalContinuationScopes = this.provisionalContinuationScopes.map(scope => ({
@@ -1810,10 +1803,7 @@ export class GameCore {
     const foreignResponse = visibleFrame?.reason === 'stage-hook'
       ? this.stageHandoff(visibleFrame, playerIndex) !== null
       : visiblePlayerIndex !== playerIndex
-    if (foreignResponse) {
-      this.openProvisionalScopesForRisk()
-      this.appendHistoryWithUndoBoundary()
-    }
+    if (foreignResponse) this.openProvisionalScopesForRisk()
     const player = this.state.players[playerIndex]
     if (!player) return
     const flow: ActionFlow = {
@@ -1840,7 +1830,6 @@ export class GameCore {
         },
       },
       deferredPlayerSwitch: null,
-      undoBoundaryOnResolve: foreignResponse,
       reason: 'reorganize',
     })
     this.runEngineSteps()
@@ -2707,23 +2696,45 @@ export class GameCore {
     }
   }
 
-  private pushHistory(actionStart = false, undoBoundary = false, postObservation = false) {
-    const effectiveBoundary = undoBoundary || this.state.pendingUndoBoundary === true
-    if (this.state.pendingUndoBoundary) {
-      this.state.pendingUndoBoundary = false
-    }
-    const entry: HistoryEntry = {
+  private pushHistory(actionStart = false) {
+    const seat = this.undoSeat()
+    const disclosed = this.state.pendingUndoBoundary === true
+    if (disclosed || (this.history.length > 0 && this.history.at(-1)!.seat !== seat)) this.sealHistory()
+    this.history.push({
       state: captureStateWithHistory(this.state),
       engineStackCursor: structuredClone(this.engineStack.toCursor()),
       turnOwnerPlayerIndex: this.turnOwnerPlayerIndex,
       actionStart,
-      undoBoundary: effectiveBoundary,
-      ...(postObservation ? { postObservation: true as const } : {}),
+      seat,
+    })
+    if (actionStart) this.actionStartIndex = this.history.length - 1
+    if (disclosed) this.state.pendingUndoBoundary = false
+  }
+
+  private waitingSeat(): number {
+    const { state } = this
+    if (state.phase === 'solo-hand-selection' && state.soloHandSelection) return 0
+    if (state.gameOver) return state.currentPlayerIndex
+    if ((state.phase === 'draft' && state.draft != null) || (state.phase === 'parent-selection' && state.parentSelection != null)) {
+      return state.currentPlayerIndex
     }
-    this.history.push(entry)
-    if (actionStart) {
-      this.actionStartIndex = this.history.length - 1
-    }
+    const frame = this.engineStack.current()
+    const view = this.engineStack.peekPendingView()
+    const cursor = this.engineStack.peekPendingCursor()
+    if (!frame || !view || !cursor) return state.currentPlayerIndex
+    return view.request.kind === 'confirm-player-switch'
+      ? view.request.fromPlayerIndex
+      : this.effectiveOwnerIndexForFrame(frame, cursor.hostNodeId, view)
+  }
+
+  private undoSeat(): number {
+    const top = this.history.at(-1)
+    return top && isBlockedHostPending(this.engineStack.peekPendingView()) ? top.seat : this.waitingSeat()
+  }
+
+  private sealHistoryOnSeatChange(): void {
+    const top = this.history.at(-1)
+    if (top && top.seat !== this.undoSeat()) this.sealHistory()
   }
 
   private reconcileRoomAnimals(): void {
@@ -2732,7 +2743,6 @@ export class GameCore {
 
   private restoreHistory(entry: HistoryEntry) {
     this.state = preserveSeatAttributes(this.state, restoreSessionState(entry.state, id => this.registry.get(id)))
-    if (isRestorableUndoBoundary(entry)) this.state.pendingUndoBoundary = true
     this.reconcileRoomAnimals()
     this.turnOwnerPlayerIndex = entry.turnOwnerPlayerIndex
     this.engineStack = EngineStack.fromCursor(structuredClone(entry.engineStackCursor), (source, snapshot, frame) => {
@@ -2757,17 +2767,9 @@ export class GameCore {
     this.actionStartIndex = null
   }
 
-  private latestUndoBoundaryIndex(): number {
-    for (let i = this.history.length - 1; i >= 0; i -= 1) {
-      if (this.history[i]?.undoBoundary) return i
-    }
-    return -1
-  }
-
   private undoStepIndex(): number {
     const top = this.history.length - 1
-    const offer = this.history[top]
-    return offer?.turnOffer && offer.undoBoundary !== true && top > 0 ? top - 1 : top
+    return this.history[top]?.turnOffer && top > 0 ? top - 1 : top
   }
 
   private undoTarget(command: 'undoStep'): UndoEntryTarget | UndoRefusal
@@ -2780,19 +2782,15 @@ export class GameCore {
     const scope = command === 'undoAction' ? this.activeUndoActionFallbackScope() : undefined
     if (scope) return { kind: 'scope', scope }
     if (this.state.pendingUndoBoundary === true) return { kind: 'none', error: 'cannot undo past boundary' }
+    const ownHistory = this.history.at(-1)?.seat === this.undoSeat()
     if (command === 'undoStep') {
       const index = this.undoStepIndex()
-      const entry = this.history[index]
-      if (!entry) return { kind: 'none', error: 'no history to undo' }
-      if (entry.undoBoundary && !isRestorableUndoBoundary(entry)) {
-        return { kind: 'none', error: 'cannot undo past boundary' }
-      }
-      return { kind: 'entry', index }
+      return ownHistory && this.history[index] ? { kind: 'entry', index } : { kind: 'none', error: 'no history to undo' }
     }
     const index = this.actionStartIndex
-    if (index === null || !this.history[index]) return { kind: 'none', error: 'no action snapshot' }
-    if (this.latestUndoBoundaryIndex() > index) return { kind: 'none', error: 'cannot undo past boundary' }
-    return { kind: 'entry', index }
+    return ownHistory && index !== null && this.history[index]
+      ? { kind: 'entry', index }
+      : { kind: 'none', error: 'no action snapshot' }
   }
 
   private filterUndoCommands(base: ReadonlyArray<InteractionCommand>): InteractionCommand[] {
@@ -3469,7 +3467,7 @@ export class GameCore {
     })
     const committed = appendImmediateEvents(this.state, [{ type: 'round.started' }, ...actionEvents])
     const revealed = committed.find(event => event.type === 'action.revealed')
-    if (revealed) this.appendHistoryWithUndoBoundary()
+    if (revealed) this.sealHistory(true)
     return this.continueAfterRevealAction(0, {
       roundPreparation: { kind: 'after-reveal', revealedAction: revealed?.type === 'action.revealed'
         ? { actionId: revealed.actionId, roundSlot: revealed.roundSlot } : null },
@@ -3645,8 +3643,7 @@ export class GameCore {
       )
     }
     this.engineStack.clear()
-    this.history = []
-    this.actionStartIndex = null
+    this.sealHistory()
     if (workComplete) return this.continueAllWorkersPlacedHooks()
     roundPhase.startPendingExtraTurnIfAny(this)
     return this.respond()
@@ -3750,28 +3747,12 @@ export class GameCore {
       return true
     }
     this.openProvisionalScopesForRisk()
-    this.appendHistoryWithUndoBoundary()
     this.engineStack.confirmDeferredPlayerSwitch(handoff.fromPlayerIndex, toPlayerIndex)
     return false
   }
 
   private recordAcceptedResponse(playerIndex: number, result: { type: string } | undefined): void {
     if (result?.type !== 'fail') this.engineStack.recordHandoffSource(playerIndex)
-  }
-
-  private sealHandOff(respondingPlayerIndex: number): boolean {
-    if (this.state.gameOver) return false
-    const frame = this.engineStack.current()
-    const view = this.engineStack.peekPendingView()
-    const cursor = this.engineStack.peekPendingCursor()
-    const waitingPlayerIndex = !frame || !view || !cursor
-      ? this.state.currentPlayerIndex
-      : view.request.kind === 'confirm-player-switch'
-        ? view.request.fromPlayerIndex
-        : this.effectiveOwnerIndexForFrame(frame, cursor.hostNodeId, view)
-    if (waitingPlayerIndex === respondingPlayerIndex) return false
-    this.appendHistoryWithUndoBoundary()
-    return true
   }
 
   private returnTargetIndexForFrame(frame: EngineFrame): {
@@ -3955,7 +3936,6 @@ export class GameCore {
               const ownerPlayerIndex = frame.ownerPlayerIndex
               this.engineStack.pop()
               this.continuePostReapAnytimeWindow(ownerPlayerIndex)
-              this.sealHandOff(ownerPlayerIndex)
             }
           }
           return
@@ -4341,7 +4321,7 @@ export class GameCore {
     const protectedDirectCancel = isProtectedActionCancel(resolvedActionId, value)
 
     if (playerResponse && !protectedDirectCancel) {
-      this.pushHistory(false, frame?.undoBoundaryOnResolve === true)
+      this.pushHistory()
     }
     const engine = this.engine
     const result = engine.resolveChoice(
@@ -4598,7 +4578,6 @@ export class GameCore {
     }
     this.logHarvestResourceEntry('log.harvestFeedDetail', player, usedResources)
     this.startHeatingOrContinue(playerIndex, resume.feedQueue)
-    this.sealHandOff(playerIndex)
   }
 
   private handleHeatingResolved(
@@ -4652,7 +4631,6 @@ export class GameCore {
     }])
 
     this.continueHarvestFeedingQueue(resume.feedQueue)
-    this.sealHandOff(playerIndex)
   }
 
   private handlePostReapAnytimeResolved(playerIndex: number): SessionResponse {
@@ -4665,10 +4643,7 @@ export class GameCore {
     }
     this.pushHistory()
     this.engineStack.pop()
-    const response = this.continuePostReapAnytimeWindow(playerIndex)
-    return this.sealHandOff(playerIndex)
-      ? this.respond(response.ok, response.error, response.privateEvents)
-      : response
+    return this.continuePostReapAnytimeWindow(playerIndex)
   }
 
   private handleConfirmPlayerSwitchResolved(

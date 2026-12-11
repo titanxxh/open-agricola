@@ -69,7 +69,6 @@ export type StageDispatchHost = {
   popEngineFrame(): EngineFrame | undefined
   driveEngineSteps(): void
   withDeferredPrivateEventDrain(fn: () => void): void
-  handBackFromStageDispatch(handoffSourcePlayerIndex: number): void
   reportProtectedObservation(observation: ProtectedObservation): void
   getRoundStartScheduleFlows?(playerIndex: number): ActionFlow[]
   getPreparationCompletionFlow?(hook: RoundPreparationHook, playerIndex: number, sourceCardIds: string[]): ActionFlow | null
@@ -84,7 +83,7 @@ const containsOptionalFlow = (flow: ActionFlow): boolean => flow.optional === tr
 export class StageDispatch {
   private readonly host: StageDispatchHost
   private readonly continuations: StageContinuationTable
-  private pendingHandoff: { playerIndex: number | null; passedOn: boolean } | null = null
+  private pendingHandoffSource: number | null = null
 
   constructor(host: StageDispatchHost, continuations: StageContinuationTable) {
     this.host = host
@@ -111,18 +110,12 @@ export class StageDispatch {
         }
       : stageResume
     this.host.popEngineFrame()
-    const outerHandoff = this.pendingHandoff
-    const handoff = { playerIndex: frame.handoffSourcePlayerIndex ?? null, passedOn: false }
-    this.pendingHandoff = handoff
+    const outerHandoffSource = this.pendingHandoffSource
+    this.pendingHandoffSource = frame.handoffSourcePlayerIndex ?? null
     try {
       this.host.withDeferredPrivateEventDrain(() => this.resume(completedStageResume))
     } finally {
-      this.pendingHandoff = outerHandoff
-    }
-    if (frame.reason !== 'stage-hook') return true
-    if (outerHandoff) outerHandoff.passedOn = true
-    if (!handoff.passedOn && handoff.playerIndex !== null) {
-      this.host.handBackFromStageDispatch(handoff.playerIndex)
+      this.pendingHandoffSource = outerHandoffSource
     }
     return true
   }
@@ -138,10 +131,8 @@ export class StageDispatch {
     resumePlayerIndex = playerIndex,
     extra?: StageResumeState['extra'],
   ): void {
-    const handoff = this.pendingHandoff
-    this.pendingHandoff = null
-    if (handoff) handoff.passedOn = true
-    const handoffSourcePlayerIndex = handoff?.playerIndex ?? null
+    const handoffSourcePlayerIndex = this.pendingHandoffSource
+    this.pendingHandoffSource = null
     this.host.pushEngineFrame({
       engine: this.host.createFlowEngine(flow, playerIndex),
       source: { kind: 'flow', flow },

@@ -153,7 +153,7 @@ describe('summer heating settlement logs', () => {
     expect(fed.state.events.filter(event => event.type === 'harvest.heated')).toEqual([
       expect.objectContaining({ playerId: 'p1', seasonalWaiver: { season: 'summer', normalRequired: 2, waived: 2 } }),
     ])
-    expect(session.undoStep()).toMatchObject({ ok: false, error: 'cannot undo past boundary' })
+    expect(session.undoStep()).toMatchObject({ ok: false, error: 'no history to undo' })
     session.actionHooks.register({
       id: 'TEST_live-heating-card-state', actions: ['exchange'], phases: ['after'],
       handler: ({ state }) => {

@@ -225,7 +225,7 @@ describe('ae-negative-58-livestock', () => {
     const response = finish(session, choose(session, pending, option => gainOf(option)?.sheep === 1))
     const undoRejected = assertRejectedUnchanged(session, () => session.undoAction())
     assert.deepEqual(count(response), [1, 0, 0])
-    assert.match(undoRejected.error ?? '', /cannot undo past boundary/)
+    assert.match(undoRejected.error ?? '', /no action snapshot/)
     assert.equal(undoRejected.state.players[0]!.resources.food, 1)
     assert.equal(undoRejected.state.players[1]!.resources.wood, 0)
     assert.equal(undoRejected.state.players[1]!.fenceSegments.length, 4)

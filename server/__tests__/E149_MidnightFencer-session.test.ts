@@ -179,7 +179,7 @@ describe('E149 Midnight Fencer', () => {
 
     const blocked = session.undoStep()
     expect(blocked.ok).toBe(false)
-    expect(blocked.error).toBe('cannot undo past boundary')
+    expect(blocked.error).toBe('no history to undo')
     expect(blocked.state.roundPhase).toBe('harvest')
     const stillOfferPrompt = expectWait(blocked)
     expect(stillOfferPrompt.sourceCard).toBe(CARD_ID)

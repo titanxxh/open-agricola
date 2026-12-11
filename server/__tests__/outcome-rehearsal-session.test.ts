@@ -124,6 +124,11 @@ describe('Outcome Rehearsal', () => {
       result = confirmPassed(session, playOccupation(session, branch))
     }
     assert.ok(result.status === 'completed')
+    const back = session.undoStep()
+    expect(back.ok, back.error).toBe(true)
+    expect(back.interaction).toMatchObject({ stateId: 'wait', sourceCard: 'A003_PaperKnife' })
+    expect(back.state.pendingUndoBoundary).toBe(true)
+    expect(back.state.players[0]!.cardStates.A003_PaperKnife?.privateData?.pick).toBe('D162_ClayFirer')
     expect(session.undoStep()).toMatchObject({ ok: false, error: 'cannot undo past boundary' })
   })
 
