@@ -8,6 +8,12 @@ import '../../shared/cards/B/B003_Moonshine'
 import '../../shared/cards/A/A116_WoodCutter'
 import '../../shared/cards/A/A117_WoodCarrier'
 import '../../shared/cards/B/B149_OpenAirFarmer'
+import '../../shared/cards/B/B154_SheepKeeper'
+import '../../shared/cards/D/D014_HammerCrusher'
+import type { CustomCardData } from '../../shared/cards/session-card-context'
+import type { CardImpl } from '../../shared/cards/registry'
+import { createWorkSession, loadTestCardImpls } from './_helpers/session-fixtures'
+import type { GameState, PlayerState } from '../../shared/contract/types'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit18Random from './_helpers/audit/ae-negative-18-random'
@@ -16,6 +22,54 @@ const CARD_ID = 'B003_Moonshine'
 const OCC_A = 'A116_WoodCutter'
 const OCC_B = 'A117_WoodCarrier'
 const OCC_EXTRA_COST = 'B149_OpenAirFarmer'
+const OCC_SHEEP_KEEPER = 'B154_SheepKeeper'
+const UNPLAYABLE_REASON = `cards.${CARD_ID}.choicePlayUnplayable`
+const HELPER_OCCUPATION = 'TEST_OptionalRenovator'
+const HELPER_CARDS: CustomCardData[] = [{
+  cardType: 'occupation',
+  cardJson: { id: HELPER_OCCUPATION, name: 'Optional renovator', deck: 'CUSTOM', number: 0, desc: [] },
+}]
+const HELPER_IMPLS: Record<string, CardImpl> = {
+  [HELPER_OCCUPATION]: {
+    effect: {
+      id: HELPER_OCCUPATION,
+      onBuy: () => ({ type: 'leaf', actionId: 'renovate-house', optional: true, sourceCard: HELPER_OCCUPATION }),
+    },
+  },
+}
+
+const restoreWithHelper = (session: GameSession) => loadTestCardImpls(new GameSession(
+  rehydrateState(JSON.parse(JSON.stringify(session.withCtx(() => serializeSessionSnapshot(session.state, session))))),
+  HELPER_CARDS,
+), HELPER_IMPLS)
+
+const acceptOption = (response: SessionResponse) => {
+  const option = response.interaction.stateId === 'wait'
+    ? response.interaction.request.options?.find((entry) => entry.value !== '__skip__')
+    : undefined
+  expect(option).toBeDefined()
+  return option!.value
+}
+
+const playOption = (response: SessionResponse) =>
+  response.interaction.stateId === 'wait'
+    ? response.interaction.request.options?.find((option) => option.value === 'play')
+    : undefined
+
+const fenceSheepPasture = (player: PlayerState, sheep: number) => {
+  player.fenceSegments = ['H-0-1', 'H-0-2', 'H-1-1', 'H-1-2', 'V-0-1', 'V-0-3']
+    .map((edge) => ({ edge, type: 'fence' as const, source: { kind: 'own' as const, ownerPlayerId: player.id } }))
+  player.stableTiles = [{ row: 0, col: 1 }]
+  player.pastures = [{
+    id: 'sheep-pasture',
+    size: 2,
+    tiles: [{ row: 0, col: 1 }, { row: 0, col: 2 }],
+    stables: 1,
+    animalType: sheep > 0 ? 'sheep' : null,
+    animalCount: sheep,
+  }]
+  player.resources.sheep = sheep
+}
 
 const makeSession = (opts: {
   food?: number
@@ -23,6 +77,7 @@ const makeSession = (opts: {
   occupationHand?: string[]
   playerCount?: number
   consumedStables?: number
+  configure?: (state: GameState) => void
 } = {}) => {
   const {
     food = 3,
@@ -30,6 +85,7 @@ const makeSession = (opts: {
     occupationHand = [OCC_A, OCC_B],
     playerCount = 2,
     consumedStables = 0,
+    configure,
   } = opts
   const session = new GameSession(gameSeed, undefined, { playerCount })
   stabilizeRandomHands(session.state.players)
@@ -52,6 +108,7 @@ const makeSession = (opts: {
     player.resources.food = 5
   })
 
+  configure?.(state)
   session.loadState(state)
   return session
 }
@@ -218,6 +275,104 @@ describe('B003_Moonshine session', () => {
     expect(p1After.occupationHand.length).toBeGreaterThan(0)
   })
 
+  it('disables play when the revealed B149 cannot remove three stables, while pass still works', () => {
+    const session = makeSession({ food: 2, occupationHand: [OCC_EXTRA_COST], playerCount: 4, consumedStables: 3 })
+    const offered = playB3(session)
+    expect(offered.state.players[0]!.cardStates?.[CARD_ID]?.privateData?.occ).toBe(OCC_EXTRA_COST)
+    expect(playOption(offered)).toMatchObject({ disabled: true, disabledReasonKey: UNPLAYABLE_REASON })
+
+    expect(assertRejectedUnchanged(session, () => session.resolveChoice(0, 'play')).error ?? '').toMatch(/disabled/)
+    const passed = session.resolveChoice(0, 'pass')
+    expect(passed.ok, passed.error).toBe(true)
+    expect(passed.state.players[0]!.resources.food).toBe(2)
+    expect(passed.state.players[0]!.occupationPlayed).not.toContain(OCC_EXTRA_COST)
+    expect(passed.state.players[1]!.occupationHand).toContain(OCC_EXTRA_COST)
+  })
+
+  it('disables play when the revealed B149 has no wood for its fences, and keeps it after a restore', () => {
+    let session = makeSession({
+      food: 2,
+      occupationHand: [OCC_EXTRA_COST],
+      playerCount: 4,
+      configure: (state) => { state.players[0]!.resources.wood = 1 },
+    })
+    expect(playOption(playB3(session))).toMatchObject({ disabled: true, disabledReasonKey: UNPLAYABLE_REASON })
+    session = new GameSession(rehydrateState(JSON.parse(JSON.stringify(serializeSessionSnapshot(session.state, session)))))
+    expect(playOption(session.getState())).toMatchObject({ disabled: true, disabledReasonKey: UNPLAYABLE_REASON })
+    assertRejectedUnchanged(session, () => session.resolveChoice(0, 'play'))
+    session.dispose()
+  })
+
+  it('plays a revealed B149 whose stables and fence wood are available', () => {
+    const session = makeSession({
+      food: 2,
+      occupationHand: [OCC_EXTRA_COST],
+      playerCount: 4,
+      configure: (state) => { state.players[0]!.resources.wood = 2 },
+    })
+    const offered = playB3(session)
+    expect(playOption(offered)?.disabled).not.toBe(true)
+    const played = session.resolveChoice(0, 'play')
+    expect(played.ok, played.error).toBe(true)
+    expect(played.state.players[0]!.occupationPlayed).toContain(OCC_EXTRA_COST)
+    expect(played.state.players[0]!.supplyTokensConsumed?.stable).toBe(3)
+    expect(played.interaction.stateId === 'wait' && played.interaction.request.kind).toBe('farm-select')
+  })
+
+  it('disables play for a revealed B154 while 7 sheep break its prerequisite', () => {
+    const session = makeSession({
+      food: 2,
+      occupationHand: [OCC_SHEEP_KEEPER],
+      playerCount: 4,
+      configure: (state) => fenceSheepPasture(state.players[0]!, 7),
+    })
+    const offered = playB3(session)
+    expect(playOption(offered)).toMatchObject({ disabled: true, disabledReasonKey: UNPLAYABLE_REASON })
+    assertRejectedUnchanged(session, () => session.resolveChoice(0, 'play'))
+    const passed = session.resolveChoice(0, 'pass')
+    expect(passed.ok, passed.error).toBe(true)
+    expect(passed.state.players[1]!.occupationHand).toContain(OCC_SHEEP_KEEPER)
+  })
+
+  it('plays a revealed B154 with 6 sheep', () => {
+    const session = makeSession({
+      food: 2,
+      occupationHand: [OCC_SHEEP_KEEPER],
+      playerCount: 4,
+      configure: (state) => fenceSheepPasture(state.players[0]!, 6),
+    })
+    expect(playOption(playB3(session))?.disabled).not.toBe(true)
+    const played = session.resolveChoice(0, 'play')
+    expect(played.ok, played.error).toBe(true)
+    expect(played.state.players[0]!.occupationPlayed).toContain(OCC_SHEEP_KEEPER)
+    expect(played.state.players[0]!.resources.food).toBe(0)
+  })
+
+  it('re-projects play when cooking a sheep makes the revealed B154 playable again', () => {
+    const session = makeSession({
+      food: 2,
+      occupationHand: [OCC_SHEEP_KEEPER],
+      playerCount: 4,
+      configure: (state) => {
+        state.players[0]!.improvements = ['Major_Fireplace1']
+        fenceSheepPasture(state.players[0]!, 7)
+      },
+    })
+    expect(playOption(playB3(session))).toMatchObject({ disabled: true, disabledReasonKey: UNPLAYABLE_REASON })
+    let response = session.takeAnytimeAction(0, 'exchange')
+    expect(response.ok, response.error).toBe(true)
+    const cooking = response.interaction.request.options.find((option) =>
+      option.effectPreview?.kind === 'resourceExchange' && option.effectPreview.resourcesPaid?.sheep !== undefined)!
+    response = session.resolveChoice(0, `bulk:${cooking.value.split(':')[1]}=1`)
+    expect(response.ok, response.error).toBe(true)
+    expect(response.state.players[0]!.resources.sheep).toBe(6)
+    expect(playOption(response)?.disabled).not.toBe(true)
+    expect(playOption(response)?.disabledReasonKey).toBeUndefined()
+    response = session.resolveChoice(0, 'play')
+    expect(response.ok, response.error).toBe(true)
+    expect(response.state.players[0]!.occupationPlayed).toContain(OCC_SHEEP_KEEPER)
+  })
+
   it('enables the same revealed occupation after cooking in a restored purchase window', () => {
     let session = makeSession({ food: 1, occupationHand: [OCC_A] })
     const player = session.state.players[0]!
@@ -258,20 +413,33 @@ describe('B003_Moonshine session', () => {
     expect(response.state.players[0]!.occupationPlayed.filter((id) => id === OCC_A)).toHaveLength(1)
   })
 
-  it('leaves a blocked B149 play only through undoStep, back to the same revealed B3 choice', () => {
-    const live = makeSession({
-      food: 2,
-      occupationHand: [OCC_EXTRA_COST],
-      playerCount: 4,
-      consumedStables: 3,
+  it('leaves a designed block after the revealed occupation only through undoStep, back to the same B3 choice', () => {
+    const live = createWorkSession({
+      seed: 42,
+      customCards: HELPER_CARDS,
+      cardImpls: HELPER_IMPLS,
+      configure: (state) => {
+        state.round = 1
+        state.currentPlayerIndex = 0
+        const player = state.players[0]!
+        setActiveWorkerCount(player, 2)
+        setWorkersAtHome(state, player, 2)
+        player.minorHand = [CARD_ID]
+        player.occupationHand = [HELPER_OCCUPATION]
+        player.minorPlayed = ['D014_HammerCrusher']
+        player.houseType = 'clay'
+        player.rooms = 2
+        player.roomTiles = [{ row: 1, col: 0 }, { row: 2, col: 0 }]
+        Object.assign(player.resources, { food: 2, clay: 3, reed: 1, stone: 3 })
+      },
     })
     const b3Resp = playB3(live)
     expect(b3Resp.interaction.stateId).toBe('wait')
     if (b3Resp.interaction.stateId !== 'wait') return
-    expect(b3Resp.interaction.request.options?.find((option) => option.value === 'play')?.disabled).not.toBe(true)
+    expect(playOption(b3Resp)?.disabled).not.toBe(true)
     expect(b3Resp.state.pendingUndoBoundary).toBe(true)
     const revealed = b3Resp.state.players[0]!.cardStates?.[CARD_ID]?.privateData?.occ
-    expect(revealed).toBe(OCC_EXTRA_COST)
+    expect(revealed).toBe(HELPER_OCCUPATION)
     const cardsAt = (response: SessionResponse) => ({
       hands: response.state.players.map(({ minorHand, occupationHand }) => ({ minorHand, occupationHand })),
       decks: response.state.ordinaryCardDecks,
@@ -281,51 +449,77 @@ describe('B003_Moonshine session', () => {
     const beforeEvents = structuredClone(b3Resp.state.events)
     const beforeScores = structuredClone(b3Resp.scores)
 
+    const blockAfterPlay = (session: GameSession) => {
+      const played = session.resolveChoice(0, 'play')
+      expect(played.ok, played.error).toBe(true)
+      expect(played.interaction).toMatchObject({ stateId: 'wait', sourceCard: HELPER_OCCUPATION, request: { kind: 'choice' } })
+      const renovating = session.resolveChoice(0, acceptOption(played))
+      expect(renovating.ok, renovating.error).toBe(true)
+      expect(renovating.state.players[0]!.resources).toMatchObject({ clay: 5, reed: 2, stone: 3 })
+      const building = session.resolveChoice(0, acceptOption(renovating))
+      expect(building.ok, building.error).toBe(true)
+      if (building.interaction.stateId !== 'wait' || building.interaction.request.kind !== 'farm-select') {
+        throw new Error('expected room selection')
+      }
+      return session.commitSelectionChoice(0, { rooms: [building.interaction.request.farm.selectableTiles[0]!] })
+    }
+
     const expectBlocked = (session: GameSession, blocked: SessionResponse) => {
       expect(blocked.ok, blocked.error).toBe(true)
       expect(blocked.interaction.stateId === 'wait' && blocked.interaction.request.kind).toBe('engine-blocked')
       expect(blocked.interaction.allowedCommands).toEqual(['undoStep'])
       expect(blocked.interaction.rejectedCommandKeys).toBeUndefined()
-      expect(blocked.state.players[0]!.occupationPlayed).toContain(OCC_EXTRA_COST)
-      expect(blocked.state.players[0]!.resources.food).toBe(0)
+      expect(blocked.state.players[0]!.occupationPlayed).toContain(HELPER_OCCUPATION)
+      expect(blocked.state.players[0]).toMatchObject({
+        houseType: 'clay',
+        rooms: 3,
+        resources: { food: 0, clay: 0, reed: 0, stone: 3 },
+      })
       expect(session.createSessionPrivateCursor().provisionalContinuationScopes).toEqual([])
       expect(assertRejectedUnchanged(session, () => session.undoAction()).error).toBe('no action snapshot')
     }
 
-    expectBlocked(live, live.resolveChoice(0, 'play'))
-    const session = new GameSession(rehydrateState(JSON.parse(JSON.stringify(serializeSessionSnapshot(live.state, live)))))
+    const undoToChoice = (session: GameSession) => {
+      let response = session.getState()
+      for (let step = 0; step < 4 && response.interaction.sourceCard !== CARD_ID; step += 1) {
+        response = session.undoStep()
+        expect(response.ok, response.error).toBe(true)
+      }
+      return response
+    }
+
+    expectBlocked(live, blockAfterPlay(live))
+    const session = restoreWithHelper(live)
     live.dispose()
     expectBlocked(session, session.getState())
 
-    const back = session.undoStep()
-    expect(back.ok, back.error).toBe(true)
+    const back = undoToChoice(session)
     expect(back.interaction.stateId).toBe('wait')
     if (back.interaction.stateId !== 'wait') return
     expect(back.interaction.sourceCard).toBe(CARD_ID)
     expect(back.interaction.promptKey).toBe('cards.B003_Moonshine.choice')
     expect(back.interaction.promptParams).toEqual({ cardId: revealed })
     expect(back.interaction.request.options?.map((option) => option.value).sort()).toEqual(['pass', 'play'])
+    expect(playOption(back)?.disabled).not.toBe(true)
     expect(back.interaction.rejectedCommandKeys).toBeUndefined()
     expect(back.state.pendingUndoBoundary).toBe(true)
     expect(cardsAt(back)).toEqual(atChoice)
     const restored = back.state.players[0]!
-    expect(restored.resources.food).toBe(2)
-    expect(restored.supplyTokensConsumed?.stable).toBe(3)
-    expect(restored.fenceSegments).toHaveLength(0)
+    expect(restored).toMatchObject({ houseType: 'clay', rooms: 2, resources: { food: 2, clay: 3, reed: 1, stone: 3 } })
     expect(workersAvailable(back.state, restored)).toBe(1)
     expect(back.state.events).toEqual(beforeEvents)
     expect(back.scores).toEqual(beforeScores)
     expect(assertRejectedUnchanged(session, () => session.undoStep()).error).toBe('cannot undo past boundary')
     expect(assertRejectedUnchanged(session, () => session.undoAction()).error).toBe('cannot undo past boundary')
 
-    expectBlocked(session, session.resolveChoice(0, 'play'))
-    expect(session.undoStep().ok).toBe(true)
+    expectBlocked(session, blockAfterPlay(session))
+    expect(undoToChoice(session).state.pendingUndoBoundary).toBe(true)
     expect(cardsAt(session.getState())).toEqual(atChoice)
 
     const passResp = session.resolveChoice(0, 'pass')
     expect(passResp.ok, passResp.error).toBe(true)
-    expect(passResp.state.players[0]!.occupationHand).not.toContain(OCC_EXTRA_COST)
-    expect(passResp.state.players[1]!.occupationHand).toContain(OCC_EXTRA_COST)
+    expect(passResp.state.players[0]!.occupationHand).not.toContain(HELPER_OCCUPATION)
+    expect(passResp.state.players[1]!.occupationHand).toContain(HELPER_OCCUPATION)
     session.dispose()
   })
 

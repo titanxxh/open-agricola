@@ -14,6 +14,8 @@ import type {
 
 import '../../shared/cards/B/B149_OpenAirFarmer'
 import '../../shared/cards/B/B030_WoodPalisades'
+import '../../shared/cards/A/A116_WoodCutter'
+import '../../shared/cards/A/A117_WoodCarrier'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit30Native from './_helpers/audit/ae-negative-30-native'
@@ -256,15 +258,31 @@ const expectRuleActionSnapshot = (
   expect(response.scores).toEqual(before.scores)
 }
 
-const expectB149BlockedAndUndo = (session: GameSession) => {
-  const before = snapshotRuleAction(session)
-  let response = session.takeAction(0, 'lessons')
-  expect(response.ok).toBe(true)
-  expect(response.interaction.request.kind).toBe('engine-blocked')
-  response = session.undoAction(0)
-  expect(response.ok).toBe(true)
-  expectRuleActionSnapshot(response, before)
-  return response
+const OTHER_OCCUPATIONS = ['A116_WoodCutter', 'A117_WoodCarrier']
+
+const occupationOptions = (response: SessionResponse) =>
+  response.interaction.stateId === 'wait'
+    ? (response.interaction.request.options ?? []).map((option) => option.value)
+    : []
+
+const expectB149Refused = (session: GameSession) => {
+  assertRejectedUnchanged(session, () => session.takeAction(0, 'lessons'))
+
+  const state = session.getState().state
+  state.players[0]!.occupationHand = [CARD_ID, ...OTHER_OCCUPATIONS]
+  state.players[0]!.resources.food = 2
+  session.loadState(state)
+  const offered = session.takeAction(0, 'lessons')
+  expect(offered.ok, offered.error).toBe(true)
+  expect(occupationOptions(offered)).toEqual(expect.arrayContaining(OTHER_OCCUPATIONS))
+  expect(occupationOptions(offered)).not.toContain(CARD_ID)
+  assertRejectedUnchanged(session, () => session.resolveChoice(0, CARD_ID))
+  const player = session.getState().state.players[0]!
+  expect(player.occupationHand).toContain(CARD_ID)
+  expect(player.occupationPlayed).not.toContain(CARD_ID)
+  expect(player.supplyTokensConsumed?.stable ?? 0).toBe(0)
+  expect(player.fenceSegments).toHaveLength(0)
+  return player
 }
 
 describe('B149 Open Air Farmer session', () => {
@@ -394,16 +412,34 @@ describe('B149 Open Air Farmer session', () => {
     expect(updated.fenceSegments.filter((segment) => segment.type === 'palisade')).toHaveLength(3)
   })
 
-  it('blocks and undoes B149 when only two ordinary fence tokens remain', () => {
+  it('refuses B149 when only two ordinary fence tokens remain, even with B30 palisades', () => {
     const session = setup({ wood: 20, woodPalisades: true })
     const state = session.getState().state
     const player = state.players[0]!
     player.supplyTokensConsumed = { fence: 13 }
     session.loadState(state)
 
-    const resp = expectB149BlockedAndUndo(session)
-    expect(resp.state.players[0]!.supplyTokensConsumed?.fence).toBe(13)
-    expect(resp.state.players[0]!.occupationPlayed).not.toContain(CARD_ID)
+    expect(expectB149Refused(session).supplyTokensConsumed?.fence).toBe(13)
+  })
+
+  it('offers B149 when B30 palisades make up for the missing ordinary fences', () => {
+    const session = setup({ wood: 8, woodPalisades: true })
+    const state = session.getState().state
+    state.players[0]!.supplyTokensConsumed = { fence: 12 }
+    session.loadState(state)
+
+    const resp = playB149ToFencing(session)
+    expect(resp.state.players[0]!.occupationPlayed).toContain(CARD_ID)
+    expect(resp.state.players[0]!.supplyTokensConsumed?.stable).toBe(3)
+  })
+
+  it('refuses B149 when three ordinary fence tokens remain without B30 palisades', () => {
+    const session = setup({ wood: 8 })
+    const state = session.getState().state
+    state.players[0]!.supplyTokensConsumed = { fence: 12 }
+    session.loadState(state)
+
+    expectB149Refused(session)
   })
 
   it('cancel does not consume fixed wood or complete the onBuy fencing sequence', () => {
@@ -483,7 +519,7 @@ describe('B149 Open Air Farmer session', () => {
     expect(stableResult.request.farm.maxSelections).toBe(1)
   })
 
-  it('blocks and undoes B149 when fewer than three stable supply tokens remain', () => {
+  it('refuses B149 when fewer than three stable supply tokens remain', () => {
     const session = setup({ wood: 2 })
     const state = session.getState().state
     const player = state.players[0]!
@@ -494,31 +530,21 @@ describe('B149 Open Air Farmer session', () => {
     ]
     session.loadState(state)
 
-    const resp = expectB149BlockedAndUndo(session)
-    const updated = resp.state.players[0]!
-
-    expect(updated.occupationPlayed).not.toContain(CARD_ID)
-    expect(session.withCtx(() => getAvailableStableSupplyCount(resp.state, updated))).toBe(1)
-    expect(updated.supplyTokensConsumed?.stable).toBeUndefined()
+    const updated = expectB149Refused(session)
+    expect(session.withCtx(() => getAvailableStableSupplyCount(session.getState().state, updated))).toBe(1)
     expect(updated.resources.wood).toBe(2)
-    expect(updated.fenceSegments).toHaveLength(0)
   })
 
-  it('blocks and undoes B149 when its fixed wood cannot be paid', () => {
+  it('refuses B149 when its fixed wood cannot be paid', () => {
     const session = setup({ wood: 1 })
 
-    const resp = expectB149BlockedAndUndo(session)
-    const player = resp.state.players[0]!
-
-    expect(player.occupationPlayed).not.toContain(CARD_ID)
-    expect(player.supplyTokensConsumed?.stable).toBeUndefined()
+    const player = expectB149Refused(session)
     expect(player.resources.wood).toBe(1)
-    expect(player.fenceSegments).toHaveLength(0)
     expect(player.pastures).toHaveLength(0)
-    expect(fencingPayments(resp.state)).toHaveLength(0)
+    expect(fencingPayments(session.getState().state)).toHaveLength(0)
   })
 
-  it('blocks and undoes B149 when no size-two pasture can be built', () => {
+  it('refuses B149 when no size-two pasture can be built', () => {
     const session = setup({ wood: 2 })
     const state = session.getState().state
     const player = state.players[0]!
@@ -527,33 +553,26 @@ describe('B149 Open Air Farmer session', () => {
     ).flat().filter(({ row, col }) => row !== 2 || col > 1)
     session.loadState(state)
 
-    const resp = expectB149BlockedAndUndo(session)
-    const updated = resp.state.players[0]!
-
-    expect(updated.occupationPlayed).not.toContain(CARD_ID)
-    expect(updated.supplyTokensConsumed?.stable).toBeUndefined()
+    const updated = expectB149Refused(session)
     expect(updated.fields).toHaveLength(13)
-    expect(updated.fenceSegments).toHaveLength(0)
     expect(updated.pastures).toHaveLength(0)
   })
 })
 
 describe('ae-negative-30-native', () => {
-  const { sessions, twoCell, commands, ok, save, make, select, play, undo, at, res } = audit30Native
+  const { sessions, twoCell, commands, ok, save, make, select, play, take, opts, res } = audit30Native
   afterEach(() => { sessions.splice(0).forEach(s => s.dispose()); commands.splice(0); });
   it('B149 N1 real purchase removes three finite stables and fences exactly two cells for two wood', () => { const s = make('B149_OpenAirFarmer', st => { st.players[0]!.resources.wood = 2; }, false), p = play(s, 'B149_OpenAirFarmer'); assert.equal(s.withCtx(() => getAvailableStableSupplyCount(p.state, p.state.players[0]!)), 1); res(p, { wood: 2 }); const r = select(s, 0, { edges: twoCell, palisadeEdges: [] }); res(r, { wood: 0 }); assert.equal(r.state.players[0]!.pastures.length, 1); assert.equal(r.state.players[0]!.pastures[0]!.tiles.length, 2); assert.equal(r.state.players[0]!.fenceSegments.length, 6); save('B149-N1', { p, r }); });
   it('B149 N2 wrong pasture size and cancellation reject before the legal fence plan', () => { const s = make('B149_OpenAirFarmer', st => { st.players[0]!.resources.wood = 2; }, false), p = play(s, 'B149_OpenAirFarmer'); const bad = assertRejectedUnchanged(s, () => s.commitSelectionChoice(0, { edges: ['H-0-1', 'H-1-1', 'V-0-1', 'V-0-2'], palisadeEdges: [] })), large = assertRejectedUnchanged(s, () => s.commitSelectionChoice(0, { edges: ['H-0-1', 'H-0-2', 'H-0-3', 'H-1-1', 'H-1-2', 'H-1-3', 'V-0-1', 'V-0-4'], palisadeEdges: [] })), cancel = assertRejectedUnchanged(s, () => s.commitSelectionChoice(0, { cancel: true })), r = select(s, 0, { edges: twoCell, palisadeEdges: [] }); res(r, { wood: 0 }); save('B149-N2', { p, bad, large, cancel, r }); });
-  it('B149 N3 stable or wood shortage blocks the mandatory continuation and public undo restores the action', () => { for (const mode of ['stable', 'wood']) {
+  it('B149 N3 stable or wood shortage keeps B149 out of Lessons and refuses a direct play', () => { for (const mode of ['stable', 'wood']) {
       const s = make('B149_OpenAirFarmer', st => { st.players[0]!.resources.wood = mode === 'wood' ? 1 : 2; if (mode === 'stable')
-          st.players[0]!.stableTiles = [{ row: 0, col: 3 }, { row: 0, col: 4 }]; }, false), before = ok(s.getState()), p = play(s, 'B149_OpenAirFarmer');
-      assert.ok(p.interaction.stateId === 'wait' && p.interaction.request.kind === 'engine-blocked');
-      const u = undo(s);
-      assert.deepEqual(u.state.players[0]!.resources, before.state.players[0]!.resources);
-      assert.deepEqual(u.state.players[0]!.stableTiles, before.state.players[0]!.stableTiles);
-      assert.ok(u.state.players[0]!.occupationHand.includes('B149_OpenAirFarmer'));
-      assert.equal(workersAvailable(u.state, u.state.players[0]!), 2);
-      assert.equal(at(u, 'lessons').length, 0);
-      assert.equal(u.state.players[0]!.supplyTokensConsumed?.stable ?? 0, 0);
-      save(`B149-N3-${mode}`, { before, p, u });
+          st.players[0]!.stableTiles = [{ row: 0, col: 3 }, { row: 0, col: 4 }]; }, false), before = ok(s.getState()), p = take(s, 0, 'lessons');
+      assert.ok(!opts(p).some(o => o.value === 'B149_OpenAirFarmer'));
+      const refused = assertRejectedUnchanged(s, () => s.resolveChoice(0, 'B149_OpenAirFarmer'));
+      assert.deepEqual(refused.state.players[0]!.resources, p.state.players[0]!.resources);
+      assert.deepEqual(refused.state.players[0]!.stableTiles, before.state.players[0]!.stableTiles);
+      assert.ok(refused.state.players[0]!.occupationHand.includes('B149_OpenAirFarmer'));
+      assert.equal(refused.state.players[0]!.supplyTokensConsumed?.stable ?? 0, 0);
+      save(`B149-N3-${mode}`, { before, p, refused });
   } });
 })

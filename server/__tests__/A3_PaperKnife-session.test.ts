@@ -21,7 +21,11 @@ import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit02Immediate from './_helpers/audit/ae-negative-02-immediate'
 import { createPaperKnifeSelection, paperKnifeCandidates } from './_helpers/outcome-rehearsal-fixture'
-import { createWorkSession, forkSession } from './_helpers/session-fixtures'
+import { createWorkSession, loadTestCardImpls } from './_helpers/session-fixtures'
+import '../../shared/cards/D/D014_HammerCrusher'
+import type { CustomCardData } from '../../shared/cards/session-card-context'
+import type { CardImpl } from '../../shared/cards/registry'
+import { rehydrateState, serializeSessionSnapshot } from '../../shared/session/serialization'
 
 const CARD_ID = 'A003_PaperKnife'
 
@@ -159,6 +163,19 @@ const OCC_B = 'A117_WoodCarrier'
 const OCC_C = 'A118_Treegardener'
 const OCC_D = 'A119_FirewoodCollector'
 const OCC_BLOCKED = 'B149_OpenAirFarmer'
+const HELPER_OCCUPATION = 'TEST_OptionalRenovator'
+const HELPER_CARDS: CustomCardData[] = [{
+  cardType: 'occupation',
+  cardJson: { id: HELPER_OCCUPATION, name: 'Optional renovator', deck: 'CUSTOM', number: 0, desc: [] },
+}]
+const HELPER_IMPLS: Record<string, CardImpl> = {
+  [HELPER_OCCUPATION]: {
+    effect: {
+      id: HELPER_OCCUPATION,
+      onBuy: () => ({ type: 'leaf', actionId: 'renovate-house', optional: true, sourceCard: HELPER_OCCUPATION }),
+    },
+  },
+}
 
 const makeSession = (opts: { wood?: number; gameSeed?: number; occHand?: string[] } = {}) => {
   const { wood = 1, gameSeed = 42, occHand = [OCC_A, OCC_B, OCC_C, OCC_D] } = opts
@@ -424,7 +441,7 @@ describe('A003_PaperKnife session-tier: flow', () => {
     expect(afterUndo.interaction).toEqual(commitResp.interaction)
   })
 
-  it('leaves a blocked B149 play of the revealed occupation only through undoStep, back to the same choice', ({ onTestFinished }) => {
+  it('skips the free play when the revealed B149 cannot remove three stables', ({ onTestFinished }) => {
     const selected = [OCC_BLOCKED, OCC_A, OCC_B]
     const live = createWorkSession({
       seed: 1,
@@ -447,48 +464,117 @@ describe('A003_PaperKnife session-tier: flow', () => {
     })
     onTestFinished(() => live.dispose())
     expect(playA3(live).interaction).toMatchObject({ stateId: 'wait', sourceCard: SESSION_CARD_ID })
+    const revealed = live.commitSelectionChoice(0, { cardIds: selected })
+    expect(revealed.ok, revealed.error).toBe(true)
+    expect(revealed.state.players[0]!.cardStates[SESSION_CARD_ID]?.privateData?.pick).toBe(OCC_BLOCKED)
+    expect(revealed.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'confirm-next-player' } })
+    expect(revealed.state.players[0]!.occupationHand).toEqual(selected)
+    expect(revealed.state.players[0]!.occupationPlayed).toEqual([])
+    expect(revealed.state.players[0]!.supplyTokensConsumed?.stable).toBe(3)
+  })
+
+  it('leaves a designed block after the revealed occupation only through undoStep, back to the same choice', ({ onTestFinished }) => {
+    const selected = [HELPER_OCCUPATION, OCC_A, OCC_B]
+    const live = createWorkSession({
+      seed: 1,
+      options: { playerCount: 4 },
+      customCards: HELPER_CARDS,
+      cardImpls: HELPER_IMPLS,
+      configure: (state) => {
+        state.round = 1
+        state.currentPlayerIndex = 0
+        for (const space of state.actionSpaces) space.takenBy = []
+        const player = state.players[0]!
+        setActiveWorkerCount(player, 2)
+        setWorkersAtHome(state, player, 2)
+        player.minorHand = [SESSION_CARD_ID]
+        player.occupationHand = [...selected]
+        player.occupationPlayed = []
+        player.minorPlayed = ['D014_HammerCrusher']
+        player.improvements = []
+        player.houseType = 'clay'
+        player.rooms = 2
+        player.roomTiles = [{ row: 1, col: 0 }, { row: 2, col: 0 }]
+        Object.assign(player.resources, { wood: 1, food: 5, clay: 3, reed: 1, stone: 3 })
+      },
+    })
+    onTestFinished(() => live.dispose())
+    expect(playA3(live).interaction).toMatchObject({ stateId: 'wait', sourceCard: SESSION_CARD_ID })
     const offered = live.commitSelectionChoice(0, { cardIds: selected })
     expect(offered.ok, offered.error).toBe(true)
     expect(offered.state.pendingUndoBoundary).toBe(true)
     const optionsOf = (response: SessionResponse) => response.interaction.stateId === 'wait' && response.interaction.request.kind === 'choice'
       ? response.interaction.request.options.map((option) => option.value)
       : []
-    const play = optionsOf(offered).find((value) => value !== '__skip__')!
+    const accept = (response: SessionResponse) => {
+      const value = optionsOf(response).find((entry) => entry !== '__skip__')
+      expect(value).toBeDefined()
+      return value!
+    }
+    const play = accept(offered)
     const cardsAt = (response: SessionResponse) => ({
       hands: response.state.players.map(({ minorHand, occupationHand }) => ({ minorHand, occupationHand })),
       decks: response.state.ordinaryCardDecks,
       pick: response.state.players[0]!.cardStates[SESSION_CARD_ID]?.privateData?.pick,
     })
     const atChoice = structuredClone(cardsAt(offered))
-    expect(atChoice.pick).toBe(OCC_BLOCKED)
+    expect(atChoice.pick).toBe(HELPER_OCCUPATION)
+
+    const blockAfterPlay = (session: GameSession) => {
+      const played = session.resolveChoice(0, play)
+      expect(played.ok, played.error).toBe(true)
+      expect(played.interaction).toMatchObject({ stateId: 'wait', sourceCard: HELPER_OCCUPATION, request: { kind: 'choice' } })
+      const renovating = session.resolveChoice(0, accept(played))
+      expect(renovating.ok, renovating.error).toBe(true)
+      const building = session.resolveChoice(0, accept(renovating))
+      expect(building.ok, building.error).toBe(true)
+      if (building.interaction.stateId !== 'wait' || building.interaction.request.kind !== 'farm-select') {
+        throw new Error('expected room selection')
+      }
+      return session.commitSelectionChoice(0, { rooms: [building.interaction.request.farm.selectableTiles[0]!] })
+    }
 
     const expectBlocked = (session: GameSession, blocked: SessionResponse) => {
       expect(blocked.ok, blocked.error).toBe(true)
       expect(blocked.interaction.stateId === 'wait' && blocked.interaction.request.kind).toBe('engine-blocked')
       expect(blocked.interaction.allowedCommands).toEqual(['undoStep'])
       expect(blocked.interaction.rejectedCommandKeys).toBeUndefined()
-      expect(blocked.state.players[0]!.occupationPlayed).toEqual([OCC_BLOCKED])
+      expect(blocked.state.players[0]!.occupationPlayed).toEqual([HELPER_OCCUPATION])
+      expect(blocked.state.players[0]).toMatchObject({ houseType: 'clay', rooms: 3, resources: { clay: 0, reed: 0, stone: 3 } })
       expect(session.createSessionPrivateCursor().provisionalContinuationScopes).toEqual([])
       expect(assertRejectedUnchanged(session, () => session.undoAction()).error).toBe('no action snapshot')
     }
 
-    expectBlocked(live, live.resolveChoice(0, play))
-    const session = forkSession(live)
+    const undoToChoice = (session: GameSession) => {
+      let response = session.getState()
+      for (let step = 0; step < 4 && response.interaction.sourceCard !== SESSION_CARD_ID; step += 1) {
+        response = session.undoStep()
+        expect(response.ok, response.error).toBe(true)
+      }
+      return response
+    }
+
+    expectBlocked(live, blockAfterPlay(live))
+    const session = loadTestCardImpls(new GameSession(
+      rehydrateState(JSON.parse(JSON.stringify(live.withCtx(() => serializeSessionSnapshot(live.state, live))))),
+      HELPER_CARDS,
+    ), HELPER_IMPLS)
     onTestFinished(() => session.dispose())
     expectBlocked(session, session.getState())
 
-    const back = session.undoStep()
-    expect(back.ok, back.error).toBe(true)
+    const back = undoToChoice(session)
     expect(back.interaction).toMatchObject({ stateId: 'wait', sourceCard: SESSION_CARD_ID, request: { kind: 'choice' } })
     expect(optionsOf(back)).toEqual(optionsOf(offered))
     expect(back.interaction.rejectedCommandKeys).toBeUndefined()
     expect(back.state.pendingUndoBoundary).toBe(true)
     expect(cardsAt(back)).toEqual(atChoice)
     expect(back.state.players[0]!.occupationPlayed).toEqual([])
+    expect(back.state.players[0]).toMatchObject({ houseType: 'clay', rooms: 2, resources: { clay: 3, reed: 1, stone: 3 } })
     expect(assertRejectedUnchanged(session, () => session.undoStep()).error).toBe('cannot undo past boundary')
+    expect(assertRejectedUnchanged(session, () => session.undoAction()).error).toBe('cannot undo past boundary')
 
-    expectBlocked(session, session.resolveChoice(0, play))
-    expect(session.undoStep().ok).toBe(true)
+    expectBlocked(session, blockAfterPlay(session))
+    expect(undoToChoice(session).state.pendingUndoBoundary).toBe(true)
     expect(cardsAt(session.getState())).toEqual(atChoice)
 
     const skipped = session.resolveChoice(0, '__skip__')
