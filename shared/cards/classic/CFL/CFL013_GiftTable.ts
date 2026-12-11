@@ -14,7 +14,7 @@ const sheepInSupply = (player: PlayerState, state?: GameState) =>
 const spendsGiftSheep = (state: GameState | undefined, player: PlayerState, left: number) => {
   const floor = state && breedingCookingFloor(state, player)
   const kept = typeof floor === 'object' ? floor.sheep ?? 0 : 0
-  return left >= kept && left - giftSheep(player) < kept
+  return left < giftSheep(player) || (left >= kept && left - giftSheep(player) < kept)
 }
 
 const cardImpl = {

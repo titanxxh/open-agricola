@@ -11,6 +11,8 @@ const GIFT_TABLE = 'CFL013_GiftTable'
 const FODDER_PLANTER = 'D115_FodderPlanter'
 const BOG_PONY = 'M084_BogPony'
 const HORSE_BUTCHERY = 'M106_HorseButchery'
+const PEAT_BOAT = 'M081_PeatBoat'
+const NURSERY = 'CWM057_AnimalNursery'
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 
@@ -37,7 +39,7 @@ function setup(sheep: number, configure?: (state: GameState) => void, moor = fal
   return session
 }
 
-function breedingReorganization(session: GameSession) {
+function breedingReorganization(session: GameSession, card = RAM) {
   let response = session.performRoundEnd()
   for (let step = 0; step < 24; step++) {
     expect(response.ok, response.error).toBe(true)
@@ -51,8 +53,8 @@ function breedingReorganization(session: GameSession) {
     else if (request.kind === 'heating') response = session.resolveChoice(playerIndex, 'confirm', { fuelUsed: request.required, selections: [] })
     else if (request.kind === 'confirm-next-player' || request.kind === 'confirm-player-switch') response = session.resolveChoice(playerIndex, 'confirm')
     else if (request.kind === 'choice') {
-      const ramFee = request.options.find(option => option.sourceCard === RAM)
-      response = session.resolveChoice(playerIndex, ramFee?.value ?? '__skip__')
+      const offer = request.options.find(option => option.sourceCard === card && option.value !== '__skip__')
+      response = session.resolveChoice(playerIndex, offer?.value ?? '__skip__')
     } else throw new Error(`Unexpected pre-breeding interaction: ${request.kind}`)
   }
   throw new Error('Breeding placement was not reached')
@@ -77,6 +79,17 @@ const withGiftTable = (state: GameState) => {
   const owner = state.players[0]!
   owner.minorPlayed = [GIFT_TABLE]
   owner.cardStates[GIFT_TABLE] = { counters: { held: 1 } }
+}
+
+function exchangeCenter(session: GameSession, paid: 'sheep' | 'fuel', gained: 'sheep' | 'food'): SessionResponse {
+  const menu = session.takeAnytimeAction(0, 'exchange')
+  expect(menu.ok, menu.error).toBe(true)
+  if (menu.interaction.stateId !== 'wait' || menu.interaction.request.kind !== 'choice') throw new Error('expected the exchange menu')
+  const recipe = menu.interaction.request.options.find(option =>
+    option.effectPreview?.kind === 'resourceExchange' && option.sourceCard !== GIFT_TABLE
+    && (option.effectPreview.resourcesPaid?.[paid] ?? 0) > 0 && option.effectPreview.resourcesGained?.[gained] !== undefined)
+  if (!recipe) throw new Error(`missing ${paid} to ${gained} recipe`)
+  return session.resolveChoice(0, `bulk:${recipe.value.split(':')[1]}=1`)
 }
 
 const housedNewborns = (response: SessionResponse) => {
@@ -194,6 +207,51 @@ describe('breeding protects the recorded parents and every newborn from cooking'
   })
 })
 
+describe('animals that arrive or leave after the birth', () => {
+  it('clears the Gift Table marker when every sheep is released', () => {
+    const session = setup(3, withGiftTable)
+    breedingReorganization(session)
+    const placed = session.resolveChoice(0, 'confirm', { zones: [{ id: 'sheep', zoneType: 'pasture', animalType: null, animalCount: 0 }] })
+    expect(placed.ok, placed.error).toBe(true)
+    expect(placed.state.players[0]!.resources.sheep).toBe(0)
+    expect(giftSheep(placed)).toBe(0)
+  })
+
+  it('houses the newborn after a sheep bought during the placement is cooked', () => {
+    const session = setup(2, state => { state.players[0]!.minorPlayed = [PEAT_BOAT] }, true)
+    const pending = breedingReorganization(session)
+    expect(pending.request.reserveCooking).toBeUndefined()
+    const bought = exchangeCenter(session, 'fuel', 'sheep')
+    expect(bought.ok, bought.error).toBe(true)
+    expect(bought.state.players[0]!.resources.sheep).toBe(4)
+    if (bought.interaction.stateId !== 'wait' || bought.interaction.request.kind !== 'animal-reorg') throw new Error('expected placement')
+    expect(bought.interaction.request.reserveCooking?.available).toEqual({ sheep: 1 })
+    const offer = { ...pending, request: bought.interaction.request }
+    expect(cookSheep(session, offer, 2, 2).ok).toBe(false)
+    const cooked = cookSheep(session, offer, 3, 1)
+    expect(cooked.ok, cooked.error).toBe(true)
+    const placed = session.resolveChoice(0, 'confirm', { zones: keep(3) })
+    expect(placed.ok, placed.error).toBe(true)
+    expect(housedNewborns(placed)).toEqual({ sheep: 1 })
+  })
+
+  it('stops protecting a newborn that moved to the Animal Nursery', () => {
+    const session = setup(4, state => { state.players[0]!.minorPlayed = [NURSERY] })
+    const pending = breedingReorganization(session, NURSERY)
+    const owner = pending.state.players[0]!
+    expect(owner.cardStates[NURSERY]?.extraData?.nursery).toEqual({ sheep: 1 })
+    expect(owner.resources.sheep).toBe(4)
+    expect(pending.request.reserveCooking?.available).toEqual({ sheep: 2 })
+    expect(cookSheep(session, pending, 1, 3).ok).toBe(false)
+    const cooked = cookSheep(session, pending, 2, 2)
+    expect(cooked.ok, cooked.error).toBe(true)
+    const placed = session.resolveChoice(0, 'confirm', { zones: keep(2) })
+    expect(placed.ok, placed.error).toBe(true)
+    expect(placed.state.players[0]!.resources.sheep).toBe(2)
+    expect(housedNewborns(placed)).toEqual({ sheep: 1 })
+  })
+})
+
 describe('cooking during breeding spends the animal that did not breed', () => {
   it('spends the Gift Table sheep instead of the newborn in the reorganization panel', () => {
     const session = setup(3, withGiftTable)
@@ -210,14 +268,7 @@ describe('cooking during breeding spends the animal that did not breed', () => {
   it('spends the Gift Table sheep instead of a parent in the Exchange Center', () => {
     const session = setup(3, withGiftTable)
     breedingReorganization(session)
-    const menu = session.takeAnytimeAction(0, 'exchange')
-    expect(menu.ok, menu.error).toBe(true)
-    if (menu.interaction.stateId !== 'wait' || menu.interaction.request.kind !== 'choice') throw new Error('expected the exchange menu')
-    const sheep = menu.interaction.request.options.find(option =>
-      option.effectPreview?.kind === 'resourceExchange' && option.effectPreview.resourcesPaid?.sheep === 1
-      && option.sourceCard !== GIFT_TABLE)
-    if (!sheep) throw new Error('missing sheep cooking recipe')
-    const cooked = session.resolveChoice(0, `bulk:${sheep.value.split(':')[1]}=1`)
+    const cooked = exchangeCenter(session, 'sheep', 'food')
     expect(cooked.ok, cooked.error).toBe(true)
     expect(cooked.state.players[0]!.resources.sheep).toBe(3)
     expect(giftSheep(cooked)).toBe(0)

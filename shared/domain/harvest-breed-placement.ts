@@ -36,21 +36,6 @@ export const syncBreedPlacements = (state: GameState | undefined, player: Player
   syncNonHarvestBreedPlacement(state, player)
 }
 
-export const keepBreedMinimums = (state: GameState | undefined, player: PlayerState, pay: () => void): void => {
-  syncBreedPlacements(state, player)
-  const placements = [state?.harvestBreedPlacement?.[player.id], state?.nonHarvestBreedPlacement?.[player.id]]
-  const kept = placements.map(placement => placement && { ...placement.minimums })
-  pay()
-  placements.forEach((placement, index) => {
-    const minimums = kept[index]
-    if (!placement || !minimums) return
-    placement.minimums = minimums
-    for (const animal of ALL_ANIMAL_KEYS) {
-      if (minimums[animal] !== undefined) placement.animalCounts[animal] = player.resources[animal] ?? 0
-    }
-  })
-}
-
 export const hasUnsettledNonHarvestNewborns = (state: GameState | undefined, player: PlayerState | undefined) =>
   !!player && !!state?.nonHarvestBreedPlacement?.[player.id]
 
@@ -62,24 +47,43 @@ export const breedingCookingFloor = (
 ): BreedingCookingFloor | undefined => {
   if (!state || !player) return undefined
   const floor: AnimalCounts = {}
-  const protect = (parents: AnimalCounts, newborns: Partial<Record<string, number>>) => {
+  const protect = (parents: AnimalCounts, newborns: Partial<Record<string, number>>, placement?: BreedPlacement) => {
     for (const animal of ALL_ANIMAL_KEYS) {
       const born = newborns[animal] ?? 0
-      if (born > 0) floor[animal] = Math.max(floor[animal] ?? 0, (parents[animal] ?? 0) + born)
+      const unsettled = placement ? placement.minimums[animal] ?? 0 : Infinity
+      const kept = Math.min((parents[animal] ?? 0) + born, unsettled)
+      if (born > 0 && kept > 0) floor[animal] = Math.max(floor[animal] ?? 0, kept)
     }
   }
   const nonHarvest = state.nonHarvestBreedPlacement?.[player.id]
   if (nonHarvest) {
     if (!nonHarvest.parentAnimals) return 'all'
-    protect(nonHarvest.parentAnimals, nonHarvest.newborns)
+    protect(nonHarvest.parentAnimals, nonHarvest.newborns, nonHarvest)
   }
   const harvest = state.roundPhase === 'breeding' ? state.harvestBreedSummary?.[player.id] : undefined
   if (harvest && harvest.animalCount > 0) {
     const parents = state.harvestBreedParents?.[player.id]
     if (!parents) return 'all'
-    protect(parents, harvest.resources)
+    protect(parents, harvest.resources, state.harvestBreedPlacement?.[player.id])
   }
   return Object.keys(floor).length > 0 ? floor : undefined
+}
+
+export const keepBreedMinimums = (state: GameState | undefined, player: PlayerState, pay: () => void): void => {
+  syncBreedPlacements(state, player)
+  const floor = breedingCookingFloor(state, player)
+  const placements = [state?.harvestBreedPlacement?.[player.id], state?.nonHarvestBreedPlacement?.[player.id]]
+  const before = placements.map(placement => placement && { ...placement.minimums })
+  pay()
+  syncBreedPlacements(state, player)
+  if (typeof floor !== 'object') return
+  placements.forEach((placement, index) => {
+    for (const animal of ALL_ANIMAL_KEYS) {
+      const minimum = placement?.minimums[animal]
+      const kept = Math.min(floor[animal] ?? 0, before[index]?.[animal] ?? 0)
+      if (placement && minimum !== undefined && kept > minimum) placement.minimums[animal] = kept
+    }
+  })
 }
 
 export const settleHousedNewborns = (
