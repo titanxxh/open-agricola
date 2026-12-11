@@ -1,7 +1,10 @@
 .site-community-links {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  flex: 0 0 auto;
+  justify-content: flex-end;
+  flex: 0 1 auto;
+  min-width: 0;
   gap: 4px;
 }
 
