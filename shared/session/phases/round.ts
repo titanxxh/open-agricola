@@ -408,6 +408,8 @@ const captureAnytimeTurn = (core: GameCore, player: PlayerState): AnytimeTurnAff
     ? { kind: 'before-turn' } : { kind: 'outside-turn' }
 }
 
+export const ANYTIME_OBSERVATION_UNDER_UNFINISHED_STEP = 'anytime action unavailable while a required step is unfinished'
+
 export const takeAnytimeAction = (
   core: GameCore,
   playerIndex: number,
@@ -433,7 +435,11 @@ export const takeAnytimeAction = (
   }
 
   const entry = core.listAnytimeEntries().find((c) => c.descriptor.id === actionId)
-  if (!entry) return core.emitResponse(false, 'anytime action unavailable')
+  if (!entry) {
+    return core.emitResponse(false, core.listAnytimeEntries({ ignoreUnfinishedStepGate: true }).some((c) => c.descriptor.id === actionId)
+      ? ANYTIME_OBSERVATION_UNDER_UNFINISHED_STEP
+      : 'anytime action unavailable')
+  }
   if (entry.replacesTurn && engine) {
     return core.emitResponse(false, 'turn replacement unavailable during an active action')
   }

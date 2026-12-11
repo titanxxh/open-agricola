@@ -390,6 +390,7 @@ type ActiveCommandSettlement = {
   provisional: boolean
   abortScopeId?: string
   rejectedInput?: string
+  forbidsProtectedObservation?: true
 }
 
 type RejectedCardPick = {
@@ -682,8 +683,8 @@ export class GameCore {
       source: { kind: 'flow', flow },
     }
   }
-  listAnytimeEntries(): { descriptor: AnytimeAction; flow: AnytimeActivationFlow; replacesTurn?: boolean }[] {
-    return this.buildAnytimeEntries()
+  listAnytimeEntries(options: { ignoreUnfinishedStepGate?: boolean } = {}): { descriptor: AnytimeAction; flow: AnytimeActivationFlow; replacesTurn?: boolean }[] {
+    return this.buildAnytimeEntries(options)
   }
 
   private getAnytimePolicyInput(): AnytimePolicyInput {
@@ -1115,6 +1116,9 @@ export class GameCore {
       beginHistoryOperation(this.state, (type === 'action' || type === 'anytime' || type === 'specialAction') && this.engineStack.depth() === 0)
       if (type === 'undoStep' || type === 'undoAction') assertPublicEventArchiveCanAppend(this.state)
       const settlement = this.createActiveCommandSettlement(command, playerIndex)
+      if (playerIndex !== null && this.commandForbidsProtectedObservation(type, playerIndex)) {
+        settlement.forbidsProtectedObservation = true
+      }
       if (playerIndex !== null) {
         settlement.rehearsalSource = {
           playerIndex,
@@ -1130,9 +1134,7 @@ export class GameCore {
         const response = run(this, payload)
         const warnings = this.cardWarnings.slice(settlement.checkpoint.cardWarningCount)
         if (warnings.length > 0) {
-          this.restoreCommandCheckpoint(settlement.checkpoint)
-          this.provisionalContinuationScopes = settlement.scopeSnapshot
-          this.failedAuthoritativeCommands = settlement.failedCommandSnapshot
+          this.restoreSettlementEntry(settlement)
           this.cardWarnings.push(...warnings)
           return this.respond(false, warnings.join('; '))
         }
@@ -1142,9 +1144,7 @@ export class GameCore {
         return settled
       } catch (error) {
         const warnings = this.cardWarnings.slice(settlement.checkpoint.cardWarningCount)
-        this.restoreCommandCheckpoint(settlement.checkpoint)
-        this.provisionalContinuationScopes = settlement.scopeSnapshot
-        this.failedAuthoritativeCommands = settlement.failedCommandSnapshot
+        this.restoreSettlementEntry(settlement)
         this.cardWarnings.push(...warnings)
         throw error
       } finally {
@@ -1152,6 +1152,33 @@ export class GameCore {
         this.commandSettlementDepth = 0
       }
     })
+  }
+
+  private hasUnfinishedMandatoryStep(playerIndex: number, outsideAnytimeActivationId?: string): boolean {
+    const playerId = this.state.players[playerIndex]?.id
+    if (!playerId) return false
+    return this.engineStack.allFrames().some((frame) => {
+      const ownerPlayerId = this.state.players[frame.ownerPlayerIndex]?.id
+      return !!ownerPlayerId && frame.engine.hasUnstartedMandatoryStep(ownerPlayerId, playerId, outsideAnytimeActivationId)
+    })
+  }
+
+  private commandForbidsProtectedObservation(type: string, playerIndex: number): boolean {
+    if (type === 'anytime') return this.hasUnfinishedMandatoryStep(playerIndex)
+    const activation = this.engineStack.getActiveAnytimeActivation()
+    return !!activation && activation.ownerPlayerId === this.state.players[playerIndex]?.id &&
+      this.hasUnfinishedMandatoryStep(playerIndex, activation.id)
+  }
+
+  private flowProducesProtectedObservation(flow: ActionFlow): boolean {
+    if (flow.type === 'leaf') return this.registry.get(flow.actionId)?.producesProtectedObservation === true
+    return flow.children.some((child) => this.flowProducesProtectedObservation(child))
+  }
+
+  private restoreSettlementEntry(settlement: ActiveCommandSettlement): void {
+    this.restoreCommandCheckpoint(settlement.checkpoint)
+    this.provisionalContinuationScopes = settlement.scopeSnapshot
+    this.failedAuthoritativeCommands = [...settlement.failedCommandSnapshot]
   }
 
   private mandatoryContinuationProbes(
@@ -1346,9 +1373,7 @@ export class GameCore {
     settlement: ActiveCommandSettlement,
     failedScope?: ProvisionalContinuationScope,
   ): SessionResponse {
-    this.restoreCommandCheckpoint(settlement.checkpoint)
-    this.provisionalContinuationScopes = settlement.scopeSnapshot
-    this.failedAuthoritativeCommands = [...settlement.failedCommandSnapshot]
+    this.restoreSettlementEntry(settlement)
     if (failedScope) {
       this.rememberFailedAuthoritativeCommand(settlement.command, settlement.interactionKey)
       const declined = this.declineExhaustedOptionalFlow(failedScope)
@@ -1630,16 +1655,16 @@ export class GameCore {
     settlement: ActiveCommandSettlement,
   ): SessionResponse {
     if (settlement.rejectedInput !== undefined) {
-      this.restoreCommandCheckpoint(settlement.checkpoint)
-      this.provisionalContinuationScopes = settlement.scopeSnapshot
-      this.failedAuthoritativeCommands = settlement.failedCommandSnapshot
+      this.restoreSettlementEntry(settlement)
       return this.respond(false, settlement.rejectedInput)
     }
     if (!resourceCommitmentsSatisfied(this.state)) {
-      this.restoreCommandCheckpoint(settlement.checkpoint)
-      this.provisionalContinuationScopes = settlement.scopeSnapshot
-      this.failedAuthoritativeCommands = settlement.failedCommandSnapshot
+      this.restoreSettlementEntry(settlement)
       return this.respond(false, 'command would break a resource commitment')
+    }
+    if (settlement.forbidsProtectedObservation && settlement.protectedObservations.length > 0) {
+      this.restoreSettlementEntry(settlement)
+      return this.respond(false, roundPhase.ANYTIME_OBSERVATION_UNDER_UNFINISHED_STEP)
     }
     if (settlement.protectedObservations.length > 0 || this.rehearsalTrace) this.openProvisionalScopesForRisk()
     if (settlement.abortScopeId) {
@@ -2243,7 +2268,7 @@ export class GameCore {
     return view?.sourceCard ?? choicesSourceCard(view?.choices ?? [])
   }
 
-  private buildAnytimeEntries(options: { preScoringOnly?: boolean; nestedWindow?: boolean } = {}): { descriptor: AnytimeAction; flow: AnytimeActivationFlow; replacesTurn?: boolean }[] {
+  private buildAnytimeEntries(options: { preScoringOnly?: boolean; nestedWindow?: boolean; ignoreUnfinishedStepGate?: boolean } = {}): { descriptor: AnytimeAction; flow: AnytimeActivationFlow; replacesTurn?: boolean }[] {
     if (!this.canInterleaveAnytimeAction()) return []
     if (hasPendingOrdinaryCardDrawChoice(this.state)) return []
     const policy = this.computeAnytimePolicySnapshot()
@@ -2251,6 +2276,10 @@ export class GameCore {
     const context = this.getActiveInteractionContext()
     if (!context) return []
     const { player, space } = context
+    let unfinishedStep: boolean | undefined
+    const observationGated = (flow: ActionFlow): boolean => options.ignoreUnfinishedStepGate !== true &&
+      this.flowProducesProtectedObservation(flow) &&
+      (unfinishedStep ??= this.hasUnfinishedMandatoryStep(this.state.players.indexOf(player)))
     const preScoringWindow = options.preScoringOnly === true || this.stageResume?.hook === 'preScoringWindow'
     const blockedIds = new Set(policy.blockedIds)
     const activeIds = new Set(this.engineStack.getActiveAnytimeActionIds(player.id))
@@ -2269,6 +2298,7 @@ export class GameCore {
       if (blockedIds.has(action.id)) continue
       if (activeIds.has(action.id) && action.allowAnytimeReentry !== true) continue
       if (action.idleOnly && (this.engineStack.depth() > 0 || options.nestedWindow)) continue
+      if (observationGated({ type: 'leaf', actionId: action.id })) continue
       const doable = this.hookDispatcher.applyIsDoable(
         { actionHooks: this.actionHooks, state: this.state, player, space, actionId: action.id, actionContext },
         action,
@@ -2304,6 +2334,7 @@ export class GameCore {
       if (interactionKind && entry.registration.blockedAnytimeInteractionKinds?.includes(interactionKind)) continue
       const result = executeCardListener(entry.registration, anytimeContext, listenerOwnerOptions(entry))
       if (!result?.flow) continue
+      if (observationGated(result.flow)) continue
       if (!evaluateFlowDoable(
         { ...result.flow, optional: false },
         { actionHooks: this.actionHooks, state: this.state, player, space },

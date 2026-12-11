@@ -334,6 +334,28 @@ const restoreTreeFromCursor = (cursors: NodeCursor[]): EngineNode | null => {
   return build(rootCursor.id)
 }
 
+const unstartedMandatoryNodes = (
+  tree: EngineTree,
+  admits: (node: ActionNode | OrNode | XorNode) => boolean,
+): Array<ActionNode | OrNode | XorNode> =>
+  tree.allNodes()
+    .filter((node): node is ActionNode | OrNode | XorNode =>
+      (node instanceof ActionNode ? !node.bodyStarted : node instanceof OrNode || node instanceof XorNode) &&
+      node.mandatory === true &&
+      node.getState() === 'ready',
+    )
+    .filter(admits)
+    .filter((node) => {
+      let current: EngineNode | null = node
+      while (current) {
+        if (current.optional === true && current.optionalActive === false) return false
+        const parent = tree.findParent(current.id)
+        if ((parent instanceof OrNode || parent instanceof XorNode) && parent.selectedChildId !== current.id) return false
+        current = parent
+      }
+      return true
+    })
+
 export class Engine {
   private tree: EngineTree
   private registry: ActionRegistry
@@ -550,27 +572,12 @@ export class Engine {
       activeHostNodeIds?: ReadonlySet<string>
     } = {},
   ): MandatoryContinuationProbe[] {
-    return this.tree.allNodes()
-      .filter((node): node is ActionNode | OrNode | XorNode =>
-        (node instanceof ActionNode ? !node.bodyStarted : node instanceof OrNode || node instanceof XorNode) &&
-        node.mandatory === true &&
-        node.getState() === 'ready',
-      )
-      .filter((node) => {
-        if (!(node instanceof ActionNode && node.beforePhaseResolved) && !options.activeHostNodeIds?.has(node.id)) {
-          if ((node instanceof OrNode || node instanceof XorNode) && node.selectedChildId) return false
-          const ownerPlayerId = effectiveOwnerPlayerId(this._internals(), node.id, frameOwnerPlayerId) ?? frameOwnerPlayerId
-          if (!options.protectedObservations?.some((observation) => !observation.knownToPlayerIds?.includes(ownerPlayerId))) return false
-        }
-        let current: EngineNode | null = node
-        while (current) {
-          if (current.optional === true && current.optionalActive === false) return false
-          const parent = this.tree.findParent(current.id)
-          if ((parent instanceof OrNode || parent instanceof XorNode) && parent.selectedChildId !== current.id) return false
-          current = parent
-        }
-        return true
-      })
+    return unstartedMandatoryNodes(this.tree, (node) => {
+      if ((node instanceof ActionNode && node.beforePhaseResolved) || options.activeHostNodeIds?.has(node.id)) return true
+      if ((node instanceof OrNode || node instanceof XorNode) && node.selectedChildId) return false
+      const ownerPlayerId = effectiveOwnerPlayerId(this._internals(), node.id, frameOwnerPlayerId) ?? frameOwnerPlayerId
+      return options.protectedObservations?.some((observation) => !observation.knownToPlayerIds?.includes(ownerPlayerId)) === true
+    })
       .map((node) => {
         const actionNode = node instanceof ActionNode ? node : undefined
         const ownerPlayerId = effectiveOwnerPlayerId(
@@ -614,6 +621,22 @@ export class Engine {
           strictDoable,
         }
       })
+  }
+
+  hasUnstartedMandatoryStep(
+    frameOwnerPlayerId: string,
+    playerId: string,
+    outsideAnytimeActivationId?: string,
+  ): boolean {
+    return unstartedMandatoryNodes(this.tree, (node) => {
+      if ((node instanceof OrNode || node instanceof XorNode) && node.selectedChildId) return false
+      if ((effectiveOwnerPlayerId(this._internals(), node.id, frameOwnerPlayerId) ?? frameOwnerPlayerId) !== playerId) return false
+      if (outsideAnytimeActivationId === undefined) return true
+      for (let current: EngineNode | null = node; current; current = this.tree.findParent(current.id)) {
+        if (current instanceof SequenceNode && current.anytimeActivation?.id === outsideAnytimeActivationId) return false
+      }
+      return true
+    }).length > 0
   }
 
   injectBeforeFlows(

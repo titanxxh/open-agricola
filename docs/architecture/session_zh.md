@@ -39,6 +39,8 @@ undoStep() / undoAction()
 
 随时行动属于当前提示等待回应的座位（路由的 `waitingSeat`），即使 Provisional Continuation Scope 未关闭，也不归另一座位提示背后的帧所有者（#2207）。
 
+该座位还有未开始的必做步骤时，随时行动列表不提供含有声明 `producesProtectedObservation` 的行动的流程（目前只有 `draw-ordinary-cards`），`takeAnytimeAction` 也拒绝它们。结算对 `anytime` 命令和该座位在这次激活内的后续命令再做同一检查（只算激活之外的步骤）：产生受保护观察时恢复命令检查点并返回同样的拒绝，不记失败记忆、不追加 `continuation.restored`，也不提供结果演练（#2200）。测试：`anytime-observation-gate-session.test.ts`。
+
 ## 结果演练
 
 命令返回 `protectedObservationRejected` 且首个受保护观察是已知候选随机时，`GameCore.getOutcomeRehearsalOffer` 向提交者提供从原待处理交互开始的私有分支。入口、候选顺序和可明确识别的强制续行名称只取决于首个抽签之前的信息。`startOutcomeRehearsal` 从命令前的检查点复制会话，把当前候选写入抽取缓存。`applyOutcomeRehearsalCommand` 将选择、anytime 行动或撤销绑定到行动者和当前结果演练 ID。过期或其他玩家的 ID 无法执行游戏命令。

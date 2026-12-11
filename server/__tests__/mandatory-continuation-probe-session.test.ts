@@ -6,7 +6,7 @@ import type { ActionFlow, GameState } from '../../shared/contract/types'
 import { markAllWorkersUsed } from '../../shared/domain/player'
 import { findActionSpaceById } from '../../shared/domain/space'
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
-import { getChoiceOptions } from './_helpers/session-assertions'
+import { assertRejectedUnchanged, getChoiceOptions } from './_helpers/session-assertions'
 import { createWorkSession } from './_helpers/session-fixtures'
 
 const CARD = '__TEST_draw_then_continue__'
@@ -104,7 +104,7 @@ describe('mandatory continuation probe after a draw', () => {
     }])
   })
 
-  it('finishes a CFL034 exchange taken at the Guest dispatch prompt', () => {
+  it('hides and refuses a CFL034 exchange at the Guest dispatch prompt', () => {
     const session = game(state => {
       const owner = state.players[0]!
       owner.occupationPlayed = [MONK]
@@ -118,14 +118,14 @@ describe('mandatory continuation probe after a draw', () => {
     for (const player of state.players) markAllWorkersUsed(state, player)
     expect(session.loadState(state).ok).toBe(true)
     const second = getChoiceOptions(session.getState())[1]!
-    expect(session.resolveChoice(0, second.value).ok).toBe(true)
-    expect(session.takeAnytimeAction(0, `${MONK}-exchange`).ok).toBe(true)
+    const dispatch = session.resolveChoice(0, second.value)
+    expect(dispatch.ok, dispatch.error).toBe(true)
+    expect(dispatch.interaction.stateId).toBe('wait')
+    expect(dispatch.interaction.stateId === 'wait' && dispatch.interaction.anytimeActions.map(action => action.id))
+      .not.toContain(`${MONK}-exchange`)
 
-    const drawn = session.resolveChoice(0, 'C004_WritingBoards')
-    expectDrawn(drawn)
-    expect(drawn.state.players[0]!.minorHand).toEqual(['A016_RammedClay'])
-    expect(getChoiceOptions(drawn).map(option => option.labelParams?.guestId ?? option.labelKey))
-      .toEqual(['guest:2', 'ui.interactionDecline'])
+    const refused = assertRejectedUnchanged(session, () => session.takeAnytimeAction(0, `${MONK}-exchange`))
+    expect(refused.error).toBe('anytime action unavailable while a required step is unfinished')
   })
 
   it('leaves a draw with no placement after it unchanged', () => {

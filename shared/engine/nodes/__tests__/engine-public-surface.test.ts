@@ -25,6 +25,7 @@ describe('Engine surface guard', () => {
     'peekPendingEnvelope',
     'peekPendingHost',
     'probeMandatoryContinuations',
+    'hasUnstartedMandatoryStep',
     'setEngineBlockedPending',
     'deferPendingActionCompletion',
     'hasPendingHostRequiringExternalResolution',
