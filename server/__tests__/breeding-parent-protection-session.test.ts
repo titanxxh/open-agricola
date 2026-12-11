@@ -316,15 +316,27 @@ describe('animals that arrive or leave after the birth', () => {
     expect(housedNewborns(placed)).toEqual({ sheep: 1 })
   })
 
-  it('keeps a newborn on the Animal Nursery housed when a parent is released', () => {
-    const session = setup(4, state => { state.players[0]!.minorPlayed = [NURSERY] })
+  it('keeps a newborn on the Animal Nursery housed and stops protecting the parent that was released', () => {
+    const session = setup(4, state => {
+      const [owner, other] = state.players
+      owner!.minorPlayed = [NURSERY]
+      other!.resources.boar = 2
+      other!.pastures = [{ id: 'boar', animalType: 'boar', animalCount: 2, tiles: [{ row: 1, col: 1 }, { row: 1, col: 2 }] }]
+      other!.stableTiles = [{ row: 1, col: 1 }]
+      other!.fenceSegments = owner!.fenceSegments.map(segment => ({ ...segment, source: { kind: 'own', ownerPlayerId: other!.id } }))
+    })
     breedingReorganization(session, NURSERY)
     const placed = session.resolveChoice(0, 'confirm', { zones: keep(1) })
     expect(placed.ok, placed.error).toBe(true)
     const owner = placed.state.players[0]!
     expect(owner.resources.sheep).toBe(1)
     expect(owner.cardStates[NURSERY]?.extraData?.nursery).toEqual({ sheep: 1 })
-    expect(housedNewborns(placed)).toEqual({ sheep: 1 })
+    expect(placed.state.events.filter(event => event.type === 'farm.animalBred').map(event => event.animals))
+      .toEqual([{ sheep: 1 }, { boar: 1 }])
+    expect(placed.state.roundPhase).toBe('breeding')
+    expect(placed.state.harvestBirths?.[owner.id]).toEqual({
+      parents: { sheep: 1 }, newborns: { sheep: 1 }, offFarm: { sheep: 1 }, settled: true,
+    })
   })
 })
 

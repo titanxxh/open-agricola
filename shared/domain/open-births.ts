@@ -99,8 +99,10 @@ export const settleHousedNewborns = (
     const litter = birth.newborns[animal] ?? 0
     const offFarm = Math.min(litter, birth.offFarm?.[animal] ?? 0)
     const retained = offFarm + Math.min(litter - offFarm, Math.max(0, (after[animal] ?? 0) - (birth.parents[animal] ?? 0)))
-    if (retained > 0) housed[animal] = retained
-    else delete birth.parents[animal]
+    if (retained > 0) {
+      housed[animal] = retained
+      birth.parents[animal] = Math.min(birth.parents[animal] ?? 0, after[animal] ?? 0)
+    } else delete birth.parents[animal]
   }
   birth.newborns = { ...housed }
   if (birth.offFarm) {
