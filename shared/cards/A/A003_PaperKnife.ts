@@ -1,6 +1,7 @@
 import { defineMinorCard } from '../card-source'
 import { registerSelectionEffect } from '../../actions/helpers/selection-effect-registry'
 import { rollAndCacheCardPick } from '../helpers/card-random'
+import { writePrivateCardData } from '../helpers/card-state'
 import type { ActionFlow, PlayerState } from '../../contract/types'
 import type { CardImpl } from '../registry'
 
@@ -20,6 +21,7 @@ registerSelectionEffect(EFFECT_ID, ({
   if (!sourceCard || sourceCard !== CARD_ID) return
   const selected = cards.length > 0 ? cards : positions
   if (selected.length !== 3) return
+  writePrivateCardData(player, CARD_ID, KEY_PICK, undefined)
   const pick = rollAndCacheCardPick(
     state,
     player,

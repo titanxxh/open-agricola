@@ -107,6 +107,25 @@ describe('Outcome Rehearsal', () => {
     expect(session.cardWarnings).toEqual([])
   })
 
+  it('preloads the rehearsed A003_PaperKnife pick over a pick left by an earlier play', () => {
+    const session = createPaperKnifeSelection()
+    onTestFinished(() => session.dispose())
+    allCandidatesGiveClay(session)
+    session.state.players[0]!.cardStates.A003_PaperKnife = { privateData: { pick: 'A096_TaskArtisan' } }
+    const tick = session.state.rngTick ?? 0
+    let result: Result = session.startOutcomeRehearsal(0, rejectSelection(session).id)
+    for (const index of paperKnifeCandidates.keys()) {
+      const branch = active(result, index + 1)
+      expect(branch.response.state.players[0]!.cardStates.A003_PaperKnife?.privateData?.pick).toBe(branch.candidate)
+      result = confirmPassed(session, playOccupation(session, branch))
+    }
+    assert.ok(result.status === 'completed')
+    expect(result.response.state.rngTick).toBe(tick + 1)
+    expect(result.response.state.players[0]!.occupationPlayed).toContain('D162_ClayFirer')
+    expect(result.response.state.players[0]!.cardStates.A003_PaperKnife?.privateData?.pick).toBe('D162_ClayFirer')
+    expect(session.cardWarnings).toEqual([])
+  })
+
   it('opens each candidate sealed by its preloaded pick, as the real draw seals the live session', () => {
     const session = createPaperKnifeSelection()
     onTestFinished(() => session.dispose())
