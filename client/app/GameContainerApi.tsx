@@ -40,6 +40,7 @@ import { isMoorTerrainAction } from '../../shared/projections/moor-special-actio
 import { playerCanBuildPalisades } from '../utils/player-palisades'
 import { DevPanel } from '../components/dev/DevPanel'
 import { ActionBoard } from '../components/board/ActionBoard'
+import { actionBoardRailWidth } from '../components/board/action-board-rail'
 import { SeasonsBoard } from '../components/board/SeasonsBoard'
 import { PlayerFarmPanel } from '../components/board/PlayerFarmPanel'
 import { DesktopPlayerOverview } from '../components/board/DesktopPlayerOverview'
@@ -2451,7 +2452,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
       <div
         className="game-layout"
         data-player-count={state.players.length}
-        style={{ '--game-header-height': `${headerHeight}px` } as CSSProperties}
+        style={{ '--game-header-height': `${headerHeight}px`, '--desktop-action-rail': `${actionBoardRailWidth(baseActions)}px` } as CSSProperties}
       >
         {!isDesktopTable ? <div className="game-layout__players">{playerOverviewPresentation}</div> : null}
         <div className="game-layout__stage"><StageBar currentRound={state.round ?? 1} locale={locale} /></div>
