@@ -455,6 +455,7 @@ export const takeAnytimeAction = (
   }
   const owner = core.state.players[playerIndex]!
   core.getEngineStack().recordHandoffSource(playerIndex)
+  core.recordAnytimeVisiblePlayer(playerIndex)
   const anytimeTurn = captureAnytimeTurn(core, owner)
   const parent = core.getEngineStack().getActiveAnytimeActivation()
   const anytimeActivation = { id: `anytime-${core.allocActionToken()}`, turn: anytimeTurn,

@@ -666,6 +666,13 @@ export class GameCore {
     if (this.provisionalContinuationScopes.some((scope) => scope.frameId === frame.frameId)) return frame.ownerPlayerIndex
     return this.effectiveOwnerIndexForFrame(frame, this.engineStack.peekPendingCursor()?.hostNodeId, this.engineStack.peekPendingView())
   }
+  recordAnytimeVisiblePlayer(playerIndex: number): void {
+    const frame = this.engineStack.current()
+    if (!frame) return
+    const promptPlayerIndex = this.effectiveOwnerIndexForFrame(
+      frame, this.engineStack.peekPendingCursor()?.hostNodeId, this.engineStack.peekPendingView())
+    if (promptPlayerIndex === playerIndex) this.engineStack.recordVisiblePlayer(playerIndex)
+  }
   readActiveSpaceId(): string | null { return this.activeSpaceId }
   appendHistoryWithUndoBoundary(): void { this.pushHistory(false, true) }
   peekEngine(): import('../engine').Engine | null { return this.engine }

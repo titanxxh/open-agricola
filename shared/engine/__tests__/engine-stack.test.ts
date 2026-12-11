@@ -126,6 +126,31 @@ describe('EngineStack', () => {
     expect(stack.clearDeferredPlayerSwitch()).toBe(true)
     expect(stack.current()!.deferredPlayerSwitch).toBeNull()
   })
+
+  it('records the anytime player as the visible player of an ordinary top frame', () => {
+    const stale = { fromPlayerIndex: 2, toPlayerIndex: 3, confirmed: true, returnPlayerStack: [1, 2, 3] }
+    const stack = new EngineStack()
+    stack.push(makeFrame({ deferredPlayerSwitch: { ...stale } }))
+    stack.recordVisiblePlayer(0)
+    expect(stack.current()!.deferredPlayerSwitch).toBeNull()
+
+    stack.push(makeFrame({ deferredPlayerSwitch: { ...stale } }))
+    stack.recordVisiblePlayer(1)
+    expect(stack.current()!.deferredPlayerSwitch).toEqual({ fromPlayerIndex: 3, toPlayerIndex: 1, confirmed: true })
+
+    stack.push(makeFrame({ deferredPlayerSwitch: { ...stale } }))
+    stack.recordVisiblePlayer(3)
+    expect(stack.current()!.deferredPlayerSwitch).toEqual(stale)
+
+    const stageFrame = makeFrame({
+      reason: 'stage-hook',
+      stageResume: { hook: 'onBreedPhase' } as EngineFrame['stageResume'],
+      deferredPlayerSwitch: { ...stale },
+    })
+    stack.push(stageFrame)
+    stack.recordVisiblePlayer(0)
+    expect(stageFrame.deferredPlayerSwitch).toEqual(stale)
+  })
 })
 
 describe('EngineStack query/write delegation', () => {
