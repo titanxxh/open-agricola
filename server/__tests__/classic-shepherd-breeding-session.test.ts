@@ -158,27 +158,22 @@ describe('classic Shepherd breeding at the authoritative boundary', () => {
     expect(response.state.events).toContainEqual(expect.objectContaining({
       type: 'resource.exchanged', exchangeSource: 'M081_PeatBoat', paid: { fuel: 2 }, gained: { sheep: 1 },
     }))
-    response = houseSheep(session, 2)
+    response = houseSheep(session, 3)
     const owner = response.state.players[0]!
-    expect(response.state.harvestBreedSummary?.[owner.id]).toEqual({ resources: { sheep: 1 }, animalTypes: 1, animalCount: 1 })
+    expect(response.state.harvestBreedSummary?.[owner.id]).toEqual({ resources: { sheep: 2 }, animalTypes: 1, animalCount: 2 })
     expect(response.state.events.filter(event => event.type === 'farm.animalBred'))
-      .toEqual([{ ...birth, animals: { sheep: 1 } }])
+      .toEqual([{ ...birth, animals: { sheep: 2 } }])
     expect(response.interaction).toMatchObject({ stateId: 'wait', promptKey: 'ui.interactionFodderPlanterSow' })
     if (response.interaction.stateId !== 'wait' || response.interaction.request.kind !== 'choice') throw new Error('Expected Fodder Planter choice')
     const sow = response.interaction.request.options.find(option => option.value !== '__skip__')!
     response = session.resolveChoice(0, sow.value)
-    expect(response.interaction).toMatchObject({ stateId: 'wait', request: { farm: { farmType: 'sow', maxSelections: 1 } } })
-    response = session.commitSelectionChoice(0, { crops: [
-      { row: 0, col: 1, crop: 'grain' }, { row: 0, col: 2, crop: 'grain' },
-    ] })
-    expect(response.ok).toBe(false)
-    expect(response.state.players[0]!.resources.grain).toBe(2)
+    expect(response.interaction).toMatchObject({ stateId: 'wait', request: { farm: { farmType: 'sow', maxSelections: 2 } } })
     response = session.commitSelectionChoice(0, { crops: [{ row: 0, col: 1, crop: 'grain' }] })
     expect(response.ok, response.error).toBe(true)
-    expect(response.state.players[0]!.resources).toMatchObject({ sheep: 2, grain: 1 })
+    expect(response.state.players[0]!.resources).toMatchObject({ sheep: 3, grain: 1 })
     expect(response.state.players[0]!.fields.map(field => field.stacks)).toEqual([[{ kind: 'grain', remaining: 3 }], []])
     expect(response.state.log).toContainEqual(expect.objectContaining({ key: 'log.sow', playerId: owner.id }))
-    expect(response.scores![0]!.categories.find(category => category.key === 'sheeps')).toMatchObject({ quantity: 2 })
+    expect(response.scores![0]!.categories.find(category => category.key === 'sheeps')).toMatchObject({ quantity: 3 })
   })
 
   it.each([{ kept: 2, newborns: 0 }, { kept: 4, newborns: 2 }])('retains $newborns newborns when $kept sheep are housed', ({ kept, newborns }) => {
@@ -196,7 +191,7 @@ describe('classic Shepherd breeding at the authoritative boundary', () => {
   it.each(['before-confirm', 'after-undo'] as const)('recovers partial offspring settlement and retries after undo: %s', recoverAt => {
     let session = setup()
     const pending = advanceToHousing(session)
-    const placements = structuredClone(pending.state.harvestBreedPlacement)
+    const births = structuredClone(pending.state.harvestBirths)
     const summary = structuredClone(pending.state.harvestBreedSummary)
     const birth = structuredClone(pending.state.events.find(event => event.type === 'farm.animalBred')!)
     if (recoverAt === 'before-confirm') session = restore(session)
@@ -204,7 +199,7 @@ describe('classic Shepherd breeding at the authoritative boundary', () => {
     expect(response.state.harvestBreedSummary?.[response.state.players[0]!.id].resources).toEqual({ sheep: 1 })
     response = session.undoStep()
     expect(response.ok, response.error).toBe(true)
-    expect(response.state.harvestBreedPlacement).toEqual(placements)
+    expect(response.state.harvestBirths).toEqual(births)
     expect(response.state.harvestBreedSummary).toEqual(summary)
     expect(response.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'animal-reorg' } })
     if (recoverAt === 'after-undo') session = restore(session)

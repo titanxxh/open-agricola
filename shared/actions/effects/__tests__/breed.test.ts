@@ -174,9 +174,9 @@ describe('breed core helper', () => {
     } as Partial<PlayerState>)
     const state = makeState(player)
     expect(canBreedAnimals(state, player, { sourceCard: 'harvest' })).toBe(true)
-    const { breedSummary, placementMinimums } = breed(state, player, { sourceCard: 'harvest' })
+    const { breedSummary, birth } = breed(state, player, { sourceCard: 'harvest' })
     expect(breedSummary).toEqual({ resources: { sheep: 1, boar: 1, cattle: 1 }, animalTypes: 3, animalCount: 3 })
-    expect(placementMinimums).toEqual({ sheep: 3, boar: 3, cattle: 3 })
+    expect(birth).toEqual({ parents: { sheep: 2, boar: 2, cattle: 2 }, newborns: { sheep: 1, boar: 1, cattle: 1 } })
     expect(player.resources).toMatchObject({ sheep: 5, boar: 5, cattle: 5 })
   })
 
@@ -454,7 +454,7 @@ describe('classic E203 Shepherd through the public breeding boundary', () => {
           animalCount: expected,
           animalTypes: expected ? 1 : 0,
         })
-        expect(result.placementMinimums).toEqual(expected ? { sheep: 2 + expected } : {})
+        expect(result.birth).toEqual(expected ? { parents: { sheep: 2 }, newborns: { sheep: expected } } : { parents: {}, newborns: {} })
         expect(events).toEqual(expected ? [{
           type: 'farm.animalBred', animals: { sheep: expected }, source: 'harvest',
         }] : [])

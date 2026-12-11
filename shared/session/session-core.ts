@@ -1774,7 +1774,6 @@ export class GameCore {
       originPlayerIndex?: number | null
       triggerActionId?: string | null
       harvestBreedPlacementMinimums?: unknown
-      animalAcquisition?: boolean
       hostOwnedListenerPhases?: boolean
     } = {},
   ): void {
@@ -1791,14 +1790,12 @@ export class GameCore {
     }
     const player = this.state.players[playerIndex]
     if (!player) return
-    const trackedAcquisition = visibleFrame && this.takeAnimalAcquisition(visibleFrame, player.id)
     const flow: ActionFlow = {
       type: 'leaf',
       actionId: 'reorganize',
       actionContext: {
         trigger,
         harvestBreedPlacementMinimums: resumeExtra.harvestBreedPlacementMinimums,
-        ...(resumeExtra.animalAcquisition || trackedAcquisition ? { animalAcquisition: true } : {}),
         ...(resumeExtra.hostOwnedListenerPhases ? { [HOST_OWNED_LISTENER_PHASES_KEY]: true } : {}),
       },
     }
@@ -1931,32 +1928,6 @@ export class GameCore {
 
   private hasPendingAnimals(p: PlayerState) {
     return this.getAnimalCount(p) > this.getAssignedAnimalCountForPending(p)
-  }
-
-  private trackAnimalAcquisitions<T>(frame: EngineFrame | undefined, run: () => T) {
-    const animals = animalKeysForState(this.state)
-    const before = this.state.players.map(player => animals.map(animal => player.resources[animal] ?? 0))
-    const result = run()
-    if (frame) {
-      const pending = new Set(frame.animalAcquisitions)
-      for (const [index, player] of this.state.players.entries()) {
-        const previous = before[index]
-        if (!previous) continue
-        const acquired = animals.some((animal, offset) => (player.resources[animal] ?? 0) > (previous[offset] ?? 0))
-        if (acquired || pending.has(player.id)) {
-          if (this.hasPendingAnimals(player)) pending.add(player.id)
-          else pending.delete(player.id)
-        }
-      }
-      frame.animalAcquisitions = pending.size > 0 ? [...pending] : undefined
-    }
-    return result
-  }
-
-  private takeAnimalAcquisition(frame: EngineFrame, playerId: string): boolean {
-    if (!frame.animalAcquisitions?.includes(playerId)) return false
-    frame.animalAcquisitions = frame.animalAcquisitions.filter(id => id !== playerId)
-    return true
   }
 
   private getHarvestPlayerIndices() {
@@ -2537,9 +2508,7 @@ export class GameCore {
     }
     if (interaction.request.kind === 'animal-reorg' && interaction.anytimeActions.some(action => action.id === 'exchange')) {
       const player = this.state.players[interaction.playerIndex]
-      const acquired = player && (this.peekHostContextSnapshot()?.actionContext?.animalAcquisition === true
-        || this.engineStack.current()?.animalAcquisitions?.includes(player.id))
-      const offer = player && acquired && buildReserveCookingOffer(this.state, player, this.actionHooks)
+      const offer = player && buildReserveCookingOffer(this.state, player, this.actionHooks)
       if (offer) interaction.request = { ...interaction.request, reserveCooking: offer }
     }
     const rejectedCommandKeys = this.currentFailedAuthoritativeCommandKeys()
@@ -3419,7 +3388,7 @@ export class GameCore {
     }
     delete this.state.harvestReapSummary
     delete this.state.harvestBreedSummary
-    delete this.state.harvestBreedPlacement
+    delete this.state.harvestBirths
     return this.finalizeRound()
   }
 
@@ -3443,7 +3412,7 @@ export class GameCore {
     const advanced = context.nextRound > this.state.round
     this.state.round = context.nextRound
     if (advanced) advanceThroughTheSeasons(this.state)
-    if (advanced) delete this.state.nonHarvestBreedPlacement
+    if (advanced) delete this.state.nonHarvestBirths
     this.state.players.forEach((player) => {
       resetRoundPlacements(player)
       delete player._extraTurnSkipCountsByCard
@@ -3840,8 +3809,7 @@ export class GameCore {
       if (!frameOwnerPlayer || !player) return
       const animalCountBefore = this.getAnimalCount(player)
       this.syncDynamicActionSpaces()
-      const step = this.trackAnimalAcquisitions(frame,
-        () => frame.engine.proceed(this.buildEngineExecutionContext(player, space)))
+      const step = frame.engine.proceed(this.buildEngineExecutionContext(player, space))
       this.flushEngineLog()
 
       if (step.type === 'blocked' && step.mandatory === true) {
@@ -3913,7 +3881,6 @@ export class GameCore {
           this.startReorganizeSubFlow(ownerIdx, 'anytime', {
             originPlayerIndex: originIdx,
             triggerActionId: this.endTurnTriggerActionId(frame),
-            animalAcquisition: this.takeAnimalAcquisition(frame, frameOwnerPlayer.id),
           })
           return
         }
@@ -3953,7 +3920,6 @@ export class GameCore {
             : 'anytime'
           this.startReorganizeSubFlow(pIdx, trigger, {
             hostOwnedListenerPhases: hostActionId === 'reorganize',
-            animalAcquisition: pendingContextSnapshot(pendingCursor)?.actionContext?.animalAcquisition === true,
           })
           return
         }
@@ -4027,10 +3993,10 @@ export class GameCore {
             if (auto?.disabled === true) return
             const resolvedActionId = this.peekHostPendingActionId()
             const resolvedSourceCard = this.peekPendingSourceCard()
-            const result = this.trackAnimalAcquisitions(frame, () => frame.engine.resolveChoice(
+            const result = frame.engine.resolveChoice(
               auto.value,
               this.buildEngineExecutionContext(player, space),
-            ))
+            )
             this.flushEngineLog()
             if (result.type === 'flow') {
               this.pushNestedReturnPointForFrame(frame, effectivePlayerIndex)
@@ -4357,11 +4323,11 @@ export class GameCore {
       this.pushHistory(false, frame?.undoBoundaryOnResolve === true)
     }
     const engine = this.engine
-    const result = this.trackAnimalAcquisitions(frame, () => engine.resolveChoice(
+    const result = engine.resolveChoice(
       value,
       this.buildEngineExecutionContext(player, space),
       payload,
-    ))
+    )
     if (playerResponse) this.recordAcceptedResponse(pendingPlayerIndex, result)
     this.flushEngineLog()
     if (frame && (result.type === 'flow' || (result.type === 'ok' && result.extraData?.cardChoiceFollowUp === true))) {
@@ -4808,7 +4774,7 @@ export class GameCore {
     }])
     const harvestOrder = this.getHarvestPlayerIndices()
     this.state.harvestBreedSummary = {}
-    this.state.harvestBreedPlacement = {}
+    this.state.harvestBirths = {}
 
     const breedOrder = harvestOrder.filter((index) => {
       const p = this.state.players[index]

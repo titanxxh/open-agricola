@@ -1,6 +1,6 @@
 # 48. Cook reserve animals during acquisition reorganization
 
-- Status: Accepted
+- Status: Superseded by [ADR 0069](0069-cook-surplus-animals-in-any-reorganization.md)
 - Date: 2026-11-19
 
 A player took two sheep and wanted to house one and cook the other. The Exchange Center exposed the recipe, and the animal reorganization panel offered placement and discard. Ordinary animal payment can also consume housed animals before using the reserve. The reorganization panel needs a way to cook the surplus that the player sees in the draft. [Issue #1842](https://github.com/titanxxh/open-agricola/issues/1842)

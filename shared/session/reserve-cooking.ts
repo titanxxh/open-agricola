@@ -1,7 +1,7 @@
 import type { ActionHookRegistry } from '../actions/hooks'
 import type { ExchangeBatchEntry, GameState, PlayerState, ReserveCookingOffer } from '../contract/types'
 import { animalKeysForState } from '../contract/animals'
-import { getReserveCookingCatalog, reserveAnimalCounts, validateExchangeBatch } from '../actions/effects/exchange'
+import { cookableAnimalCounts, getReserveCookingCatalog, validateExchangeBatch } from '../actions/effects/exchange'
 import { validateAnimalAssignments } from '../actions/effects/reorganize'
 import { computeAnimalZones, readAnimalCountsForZoneAssignment } from '../domain/animal-zones'
 
@@ -10,7 +10,7 @@ export const buildReserveCookingOffer = (
   player: PlayerState,
   actionHooks: ActionHookRegistry,
 ): ReserveCookingOffer | undefined => {
-  const available = reserveAnimalCounts(state, player)
+  const available = cookableAnimalCounts(state, player)
   const catalog = getReserveCookingCatalog(state, player, available, actionHooks)
     .map(({ trade: _trade, window: _window, ...recipe }) => recipe)
   return catalog.length > 0 ? { available, catalog } : undefined
@@ -31,14 +31,14 @@ export const resolveReserveCookingBatch = ({
   if (!draft) return
 
   const animals = animalKeysForState(state)
-  const reserve = reserveAnimalCounts(state, player)
+  const cookable = cookableAnimalCounts(state, player)
   const available = { ...player.resources }
   for (const zone of draft) {
     const assigned = readAnimalCountsForZoneAssignment(zone)
     for (const animal of animals) available[animal] = (available[animal] ?? 0) - (assigned[animal] ?? 0)
   }
   for (const animal of animals) {
-    available[animal] = Math.min(available[animal] ?? 0, reserve[animal] ?? 0)
+    available[animal] = Math.min(available[animal] ?? 0, cookable[animal] ?? 0)
   }
 
   const live = getReserveCookingCatalog(state, player, available, actionHooks)

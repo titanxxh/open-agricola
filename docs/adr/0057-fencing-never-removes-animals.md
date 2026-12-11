@@ -10,7 +10,7 @@ Fence validation rebuilds the pasture assignment after every fence change. Until
 ## Decision
 
 - Fence validation assigns pasture animals and never changes animal totals. Animals it cannot place stay in the player's inventory.
-- The Session's pending-animal check then asks the player to reorganize. The player places, cooks ([ADR 0048](0048-cook-reserve-animals-during-reorganization.md)) or explicitly discards them; a discard is recorded as `farm.animalDiscarded` with reason `noRoom`.
+- The Session's pending-animal check then asks the player to reorganize. The player places, cooks ([ADR 0069](0069-cook-surplus-animals-in-any-reorganization.md)) or explicitly discards them; a discard is recorded as `farm.animalDiscarded` with reason `noRoom`.
 - `fencePolicy.preserveAnimalTotals` (`C001_Overhaul`) keeps its meaning: the new layout must house every animal the pastures held, otherwise the fence is rejected with `ANIMAL_CAPACITY_INSUFFICIENT`.
 
 ## Consequences

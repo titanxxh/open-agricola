@@ -6,11 +6,7 @@ import { copyHistoryRecordIdentity } from '../../session/history-streams'
 import { eventsToLogEntries } from '../../events/log-mapper'
 import { replaceDerivedLogEntries } from '../../events/log-cache'
 import type { GameEvent } from '../../contract/events'
-import {
-  settleHousedNewborns,
-  syncHarvestBreedPlacement,
-  syncNonHarvestBreedPlacement,
-} from '../../domain/harvest-breed-placement'
+import { settleHousedNewborns } from '../../domain/open-births'
 import type {
   ActionDefinition,
   ActionExecutionResult,
@@ -468,13 +464,13 @@ export const reorganizeAction: ActionDefinition = {
       if (added > 0) newlyPlacedOnFarmyard[animal] = added
     }
     const before = animalTotals(ctx.state, ctx.player)
-    const placement = syncHarvestBreedPlacement(ctx.state, ctx.player)
-    const nonHarvestPlacement = syncNonHarvestBreedPlacement(ctx.state, ctx.player)
+    const harvestBirth = ctx.state.harvestBirths?.[ctx.player.id]
+    const otherBirth = ctx.state.nonHarvestBirths?.[ctx.player.id]
     applyReorganizeMutate(ctx.state, ctx.player, zones)
     const after = animalTotals(ctx.state, ctx.player)
     const summary = ctx.state.harvestBreedSummary?.[ctx.player.id]
-    if (placement && summary) {
-      summary.resources = settleHousedNewborns(placement, summary.resources, after, animalKeysForState(ctx.state))
+    if (harvestBirth && !harvestBirth.settled && summary) {
+      summary.resources = settleHousedNewborns(harvestBirth, after, animalKeysForState(ctx.state))
       const recentEvents = [...ctx.state.events].reverse()
       const breedingPhase = recentEvents.find(event => event.type === 'harvest.phaseStarted'
         && event.harvestPhase === 'breeding' && event.round === ctx.state.round)
@@ -485,13 +481,13 @@ export const reorganizeAction: ActionDefinition = {
       summary.animalTypes = Object.keys(summary.resources).length
       summary.animalCount = sumAnimalCounts(summary.resources)
     }
-    if (ctx.actionContext?.harvestBreedPlacementMinimums) delete ctx.state.harvestBreedPlacement?.[ctx.player.id]
-    if (nonHarvestPlacement) {
-      const housed = settleHousedNewborns(nonHarvestPlacement, nonHarvestPlacement.newborns, after, animalKeysForState(ctx.state))
+    if (harvestBirth && ctx.actionContext?.harvestBreedPlacementMinimums) harvestBirth.settled = true
+    if (otherBirth) {
+      const housed = settleHousedNewborns(otherBirth, after, animalKeysForState(ctx.state))
       const birthEventId = [...ctx.state.events].reverse().find(event => event.type === 'farm.animalBred'
         && event.source !== 'harvest' && (event.targetPlayerId ?? event.actorPlayerId) === ctx.player.id)?.id
       recordHousedNewborns(ctx.state, birthEventId, housed)
-      delete ctx.state.nonHarvestBreedPlacement?.[ctx.player.id]
+      delete ctx.state.nonHarvestBirths?.[ctx.player.id]
     }
     const assigned = positiveAnimals(ctx.state, after)
     if (Object.keys(assigned).length > 0) {

@@ -6,6 +6,7 @@ import { createSeasonActionSpaces } from '../seasons/action-spaces'
 import type { ActionDefinition, ActionSpace, GameState } from '../contract/types'
 import { captureStateWithHistory } from './history-streams'
 import { migrateLegacyDraft } from '../draft/legacy-draft'
+import { migrateLegacyBirths } from './legacy-births'
 import { rebuildLegacyClassicDecks } from './classic-deal-pool'
 
 type ActionDefinitionLookup = (id: string) => ActionDefinition | undefined
@@ -17,7 +18,7 @@ export function restoreSessionState(raw: GameState, lookup?: ActionDefinitionLoo
       throw new Error('Session recovery requires explicit card hands')
     }
   }
-  const captured = captureStateWithHistory(raw)
+  const captured = migrateLegacyBirths(captureStateWithHistory(raw))
   const state: GameState = { ...captured,
     draft: migrateLegacyDraft(captured.draft) ?? captured.draft,
     log: captured.log.slice(),

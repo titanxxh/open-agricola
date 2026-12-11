@@ -1,5 +1,6 @@
 import type { GameState, PlayerState } from '../../../contract/types'
 import { getAssignedAnimalsByType } from '../../../domain/animals'
+import { protectedAnimalCount } from '../../../domain/open-births'
 import { defineMinorCard } from '../../card-source'
 import { getCardStack, incCounter, pushToCardStack } from '../../helpers/card-state'
 import { payLeaf } from '../../helpers/pay-gain-node'
@@ -9,6 +10,11 @@ const CARD_ID = 'CFL013_GiftTable'
 const giftSheep = (player: PlayerState) => player.cardStates[CARD_ID]?.counters?.held ?? 0
 const sheepInSupply = (player: PlayerState, state?: GameState) =>
   Math.min(giftSheep(player), Math.max(0, player.resources.sheep - getAssignedAnimalsByType(player, state).sheep))
+
+const spendsGiftSheep = (state: GameState | undefined, player: PlayerState, left: number) => {
+  const kept = protectedAnimalCount(state, player, 'sheep')
+  return left < giftSheep(player) || (left >= kept && left - giftSheep(player) < kept)
+}
 
 const cardImpl = {
   effect: {
@@ -25,13 +31,15 @@ const cardImpl = {
     computeBreedableAnimalCount: (_state, player, species, count) =>
       species === 'sheep' ? Math.max(0, count - giftSheep(player)) : undefined,
     consumeAnimalPayment: (state, player, species, amount) => {
-      if (species !== 'sheep' || !giftSheep(player) || amount < player.resources.sheep) return 0
+      if (species !== 'sheep' || !giftSheep(player)) return 0
+      if (!spendsGiftSheep(state, player, player.resources.sheep - amount)) return 0
       const supplied = sheepInSupply(player, state)
       incCounter(player, CARD_ID, 'held', -1)
       return supplied
     },
-    onAnimalRemoved: (_state, player, species) => {
-      if (species === 'sheep' && player.resources.sheep === 0 && giftSheep(player)) incCounter(player, CARD_ID, 'held', -1)
+    onAnimalRemoved: (state, player, species) => {
+      if (species !== 'sheep' || !giftSheep(player)) return
+      if (spendsGiftSheep(state, player, player.resources.sheep)) incCounter(player, CARD_ID, 'held', -1)
     },
   },
   listeners: [

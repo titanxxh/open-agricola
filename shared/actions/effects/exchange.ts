@@ -27,10 +27,11 @@ import { BASIC_CONVERSION_SOURCE_ID, getBasicConversionExchanges, WOOD_TO_FUEL_E
 import { dispatchTradeAppliedListener } from '../helpers/trade-applied-listener'
 import { exchangeToTrade } from '../helpers/trades'
 import { getPlacedAnimalsByType } from '../../domain/animal-zones'
-import { hasUnsettledNonHarvestNewborns } from '../../domain/harvest-breed-placement'
+import { breedingCookingFloor, cookingFloorAfterPayment } from '../../domain/open-births'
 import { getCardExchanges, getRemainingHarvestExchangeUses, recordHarvestExchangeUses } from '../helpers/exchange-recipes'
 import {
   applyAnimalPayment,
+  cookAnimals,
   isAnimalResourceKey,
   readAnimalPaymentPreference,
   type AnimalPaymentPreference,
@@ -202,10 +203,27 @@ const resolveBatchExchange = (
   return { type: 'ok', resourcesPaid: paid, resourcesGained: gained }
 }
 
+const isAnimalFoodTrade = (trade: Trade, state?: GameState): boolean =>
+  (trade.to.food ?? 0) > 0 && animalKeysForState(state).some(animal => (trade.from[animal] ?? 0) > 0)
+
+const breedingCookingTimes = (trade: Trade, state?: GameState, player?: PlayerState): number => {
+  if (!isAnimalFoodTrade(trade, state)) return Infinity
+  const floor = breedingCookingFloor(state, player)
+  if (!floor || !player) return Infinity
+  if (floor === 'all') return 0
+  let times = Infinity
+  for (const animal of animalKeysForState(state)) {
+    const cost = trade.from[animal] ?? 0
+    const kept = floor[animal]
+    if (cost > 0 && kept !== undefined) {
+      times = Math.min(times, Math.floor(Math.max(0, (player.resources[animal] ?? 0) - kept) / cost))
+    }
+  }
+  return times
+}
+
 const isTradeAllowedDuringPhase = (trade: Trade, state?: GameState, player?: PlayerState): boolean =>
-  (state?.roundPhase !== 'breeding' && !hasUnsettledNonHarvestNewborns(state, player))
-  || (trade.to.food ?? 0) <= 0
-  || !animalKeysForState(state).some(animal => (trade.from[animal] ?? 0) > 0)
+  breedingCookingTimes(trade, state, player) > 0
 
 export const canAffordTrade = (
   player: PlayerState,
@@ -213,7 +231,7 @@ export const canAffordTrade = (
   times: number = 1,
   state?: GameState,
 ): boolean => {
-  if (!isTradeAllowedDuringPhase(trade, state, player)) return false
+  if (breedingCookingTimes(trade, state, player) < Math.max(1, times)) return false
   const fromResources = trade.from
   const resourceKeys = Object.keys(fromResources) as ResourceKey[]
 
@@ -243,7 +261,7 @@ export const getMaxTradeTimes = (player: PlayerState, trade: Trade, state?: Game
   }
 
   const tradeMax = trade.max ?? Infinity
-  return Math.min(maxFromResources, tradeMax)
+  return Math.min(maxFromResources, tradeMax, breedingCookingTimes(trade, state, player))
 }
 
 export const applyTrade = (
@@ -255,19 +273,14 @@ export const applyTrade = (
   reserveAnimalPayment = false,
 ): void => {
   const fromKeys = Object.keys(trade.from) as ResourceKey[]
+  const cooking = isAnimalFoodTrade(trade, state)
   for (const key of fromKeys) {
     const amount = (trade.from[key] ?? 0) * times
-    if (amount > 0 && isAnimalResourceKey(key) && !reserveAnimalPayment) {
-      applyAnimalPayment(
-        player,
-        state,
-        key,
-        amount,
-        animalPaymentPreference?.animal === key ? animalPaymentPreference : undefined,
-      )
-    } else {
-      player.resources[key] -= amount
-    }
+    if (amount <= 0) continue
+    const preference = animalPaymentPreference?.animal === key ? animalPaymentPreference : undefined
+    if (!isAnimalResourceKey(key)) player.resources[key] -= amount
+    else if (cooking) cookAnimals(player, state, key, amount, { preference, reserveFirst: reserveAnimalPayment })
+    else applyAnimalPayment(player, state, key, amount, preference)
   }
 
   const toKeys = Object.keys(trade.to) as ResourceKey[]
@@ -372,12 +385,13 @@ const isReserveFoodTrade = (state: GameState, trade: Trade): boolean => {
     )
 }
 
-export const reserveAnimalCounts = (state: GameState, player: PlayerState): Partial<Record<AnimalKey, number>> => {
-  const placed = getPlacedAnimalsByType(player, state)
+export const cookableAnimalCounts = (state: GameState, player: PlayerState): Partial<Record<AnimalKey, number>> => {
+  const floor = breedingCookingFloor(state, player)
   const available: Partial<Record<AnimalKey, number>> = {}
+  if (floor === 'all') return available
   for (const animal of animalKeysForState(state)) {
-    const reserve = (player.resources[animal] ?? 0) - (placed[animal] ?? 0)
-    if (reserve > 0) available[animal] = reserve
+    const cookable = (player.resources[animal] ?? 0) - (floor?.[animal] ?? 0)
+    if (cookable > 0) available[animal] = cookable
   }
   return available
 }
@@ -498,12 +512,15 @@ export const validateExchangeBatch = ({
 }: ExchangeBatchInput): boolean => {
   const resources = { ...player.resources }
   const placedAnimals = getPlacedAnimalsByType(player, state)
+  const floor = breedingCookingFloor(state, player)
+  const floors = typeof floor === 'object' ? { ...floor } : undefined
   const recipeUses = new Map<string, number>()
   const sourceUses = new Map<string, number>()
   const harvestUses = new Map<string, number>()
   for (const { trade, count, harvestRound } of entries) {
     if (!Number.isSafeInteger(count) || count <= 0 || !isTradeAllowedDuringPhase(trade, state, player)) return false
     if (reserveAnimalPayment && (!isReserveFoodTrade(state, trade) || harvestRound !== undefined)) return false
+    const cooking = isAnimalFoodTrade(trade, state)
     const recipeKey = JSON.stringify(trade)
     const used = (recipeUses.get(recipeKey) ?? 0) + count
     if (used > (trade.max ?? Infinity)) return false
@@ -524,10 +541,14 @@ export const validateExchangeBatch = ({
       if (amount > (resources[resource] ?? 0)) return false
       if (isAnimalResourceKey(resource)) {
         if (trade.fromFarmyard && amount > (placedAnimals[resource] ?? 0)) return false
-        if (reserveAnimalPayment) {
-          if (amount > 0 && amount > (resources[resource] ?? 0) - (placedAnimals[resource] ?? 0)) return false
-        } else {
-          placedAnimals[resource] = Math.max(0, (placedAnimals[resource] ?? 0) - amount)
+        const reserve = Math.max(0, (resources[resource] ?? 0) - (placedAnimals[resource] ?? 0))
+        const fromBoard = reserveAnimalPayment ? Math.max(0, amount - reserve) : amount
+        placedAnimals[resource] = Math.max(0, (placedAnimals[resource] ?? 0) - fromBoard)
+        const kept = floors?.[resource]
+        const left = (resources[resource] ?? 0) - amount
+        if (amount > 0 && kept !== undefined && cooking && left < kept) return false
+        if (amount > 0 && kept !== undefined && !cooking) {
+          floors![resource] = cookingFloorAfterPayment(state, player, resource, kept, left)
         }
       }
       resources[resource] = (resources[resource] ?? 0) - amount
@@ -593,7 +614,7 @@ export const executeExchangeBatch = ({
     type: 'ok', resourcesPaid: paid, resourcesGained: gained, extraData: { exchangeBatch: receipts },
     ...(needsReorganization ? {
       internalChildren: {
-        afterHostListeners: [{ actionId: 'reorganize', actionContext: { onlyIfUnplaced: true, animalAcquisition: true } }],
+        afterHostListeners: [{ actionId: 'reorganize', actionContext: { onlyIfUnplaced: true } }],
       },
     } : {}),
   }
