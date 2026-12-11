@@ -1,6 +1,6 @@
 import type { GameState, PlayerState } from '../../../contract/types'
 import { getAssignedAnimalsByType } from '../../../domain/animals'
-import { breedingCookingFloor } from '../../../domain/harvest-breed-placement'
+import { protectedAnimalCount } from '../../../domain/open-births'
 import { defineMinorCard } from '../../card-source'
 import { getCardStack, incCounter, pushToCardStack } from '../../helpers/card-state'
 import { payLeaf } from '../../helpers/pay-gain-node'
@@ -12,8 +12,7 @@ const sheepInSupply = (player: PlayerState, state?: GameState) =>
   Math.min(giftSheep(player), Math.max(0, player.resources.sheep - getAssignedAnimalsByType(player, state).sheep))
 
 const spendsGiftSheep = (state: GameState | undefined, player: PlayerState, left: number) => {
-  const floor = state && breedingCookingFloor(state, player)
-  const kept = typeof floor === 'object' ? floor.sheep ?? 0 : 0
+  const kept = protectedAnimalCount(state, player, 'sheep')
   return left < giftSheep(player) || (left >= kept && left - giftSheep(player) < kept)
 }
 

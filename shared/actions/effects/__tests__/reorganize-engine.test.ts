@@ -201,14 +201,14 @@ describe('breedAction.execute', () => {
 
 describe('reorganizeAction.resolveChoice', () => {
   it.each([
-    { before: 6, minimum: 4, kept: 3 },
-    { before: 2, minimum: 1, kept: 1 },
-  ])('keeps partial newborn settlement idempotent across repeated reorganization and later gains (minimum $minimum)', ({ before, minimum, kept }) => {
+    { before: 6, parents: 2, kept: 3 },
+    { before: 2, parents: 0, kept: 1 },
+  ])('keeps partial newborn settlement idempotent across repeated reorganization and later gains ($parents parents)', ({ before, parents, kept }) => {
     const ctx = makeCtx({
       state: {
         events: [],
         harvestBreedSummary: { p1: { resources: { sheep: 2 }, animalTypes: 1, animalCount: 2 } },
-        harvestBreedPlacement: { p1: { minimums: { sheep: minimum }, animalCounts: { sheep: before } } },
+        harvestBirths: { p1: { parents: { sheep: parents }, newborns: { sheep: 2 } } },
       },
       player: {
         pastures: [{ id: 'sheep', tiles: [{ row: 0, col: 0 }, { row: 0, col: 1 }], animalType: 'sheep', animalCount: before - 2 }],
@@ -222,28 +222,29 @@ describe('reorganizeAction.resolveChoice', () => {
     }
     const arrange = (count: number) => {
       const result = reorganizeAction.resolveChoice!({ ...ctx, eventSink }, 'confirm', { zones: [{
-        id: 'sheep', zoneType: 'pasture', animalType: 'sheep', animalCount: count,
+        id: 'sheep', zoneType: 'pasture', animalType: count > 0 ? 'sheep' : null, animalCount: count,
       }] })
       expect(result.type).toBe('ok')
     }
     arrange(kept)
     arrange(kept)
     expect(ctx.state.harvestBreedSummary?.p1).toEqual({ resources: { sheep: 1 }, animalTypes: 1, animalCount: 1 })
-    expect(ctx.state.harvestBreedPlacement?.p1.minimums).toEqual({ sheep: kept })
+    expect(ctx.state.harvestBirths?.p1).toEqual({ parents: { sheep: parents }, newborns: { sheep: 1 } })
 
     ctx.player.resources.sheep += 1
     arrange(kept + 1)
-    expect(ctx.state.harvestBreedSummary?.p1.animalCount).toBe(1)
-    expect(ctx.state.harvestBreedPlacement?.p1.minimums).toEqual({ sheep: kept + 1 })
     arrange(kept)
+    expect(ctx.state.harvestBreedSummary?.p1.animalCount).toBe(1)
+    expect(ctx.state.harvestBirths?.p1).toEqual({ parents: { sheep: parents }, newborns: { sheep: 1 } })
+    arrange(kept - 1)
     expect(ctx.state.harvestBreedSummary?.p1).toEqual({ resources: {}, animalTypes: 0, animalCount: 0 })
-    expect(ctx.state.harvestBreedPlacement?.p1.minimums).toEqual({})
+    expect(ctx.state.harvestBirths?.p1).toEqual({ parents: {}, newborns: {} })
 
     ctx.player.resources.sheep += 1
-    arrange(kept + 1)
+    arrange(kept)
     expect(ctx.state.harvestBreedSummary?.p1.animalCount).toBe(0)
     expect(events.filter(event => event.type === 'farm.animalDiscarded').map(event => event.animals))
-      .toEqual([{ sheep: before - kept }, { sheep: 1 }])
+      .toEqual([{ sheep: before - kept }, { sheep: 1 }, { sheep: 1 }])
   })
 
   it('confirm without payload returns fail with errorKey', () => {

@@ -601,14 +601,12 @@ export type HarvestBreedSummary = {
   animalCount: number
 }
 
-export type BreedPlacement = {
-  minimums: Partial<Record<AnimalKey, number>>
-  animalCounts: Partial<Record<AnimalKey, number>>
-}
-
-export type NonHarvestBreedPlacement = BreedPlacement & {
+export type OpenBirth = {
+  parents: Partial<Record<AnimalKey, number>>
   newborns: Partial<Record<AnimalKey, number>>
-  parentAnimals?: Partial<Record<AnimalKey, number>>
+  offFarm?: Partial<Record<AnimalKey, number>>
+  settled?: true
+  cookingClosed?: true
 }
 
 export type RoundPhase = 'preparation' | 'work' | 'returning-home' | 'harvest' | 'field' | 'feeding' | 'breeding'
@@ -672,9 +670,8 @@ export type GameState = {
   workPhaseObtainedResources: Record<string, Partial<Resource>>
   harvestReapSummary?: Record<string, HarvestReapSummary>
   harvestBreedSummary?: Record<string, HarvestBreedSummary>
-  harvestBreedParents?: Record<string, Partial<Record<AnimalKey, number>>>
-  harvestBreedPlacement?: Record<string, BreedPlacement>
-  nonHarvestBreedPlacement?: Record<string, NonHarvestBreedPlacement>
+  harvestBirths?: Record<string, OpenBirth>
+  nonHarvestBirths?: Record<string, OpenBirth>
   completedFeedingPhases: number
 }
 

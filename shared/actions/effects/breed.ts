@@ -5,10 +5,11 @@ import type {
   ActionFlow,
   GameState,
   HarvestBreedSummary,
+  OpenBirth,
   PlayerState,
 } from '../../contract/types'
 import type { EventSink } from '../../contract/events'
-import { animalKeysForState, type AnimalKey } from '../../contract/animals'
+import { animalKeysForState } from '../../contract/animals'
 import {
   computeAnimalZones,
   readAnimalCountsForZoneAssignment,
@@ -20,7 +21,7 @@ import {
   shouldEnforceReorganizeOnLastHarvest,
 } from '../../cards/card-effects'
 import type { BreedAnimalType } from '../../cards/card-effects'
-import { hasUnsettledNonHarvestNewborns } from '../../domain/harvest-breed-placement'
+import { hasUnsettledNonHarvestNewborns } from '../../domain/open-births'
 
 export type BreedOptions = {
   animalTypes?: ReadonlyArray<BreedAnimalType>
@@ -83,17 +84,12 @@ export const breed = (
   player: PlayerState,
   opts: BreedOptions,
   eventSink?: EventSink,
-): {
-  breedSummary: HarvestBreedSummary
-  placementMinimums: Partial<Record<AnimalKey, number>>
-  parentAnimals: Partial<Record<AnimalKey, number>>
-} => {
-  const parentAnimals: Partial<Record<AnimalKey, number>> = {}
+): { breedSummary: HarvestBreedSummary; birth: OpenBirth } => {
+  const birth: OpenBirth = { parents: {}, newborns: {} }
   const summary: HarvestBreedSummary = { resources: {}, animalTypes: 0, animalCount: 0 }
-  const placementMinimums: Partial<Record<AnimalKey, number>> = {}
   for (const { type, offspring, parents } of breedingLitters(state, player, opts)) {
-    placementMinimums[type] = parents + offspring
-    parentAnimals[type] = parents
+    birth.parents[type] = parents
+    birth.newborns[type] = offspring
     player.resources[type] += offspring
     summary.resources[type] = offspring
     summary.animalTypes += 1
@@ -106,7 +102,7 @@ export const breed = (
       source: opts.sourceCard === 'harvest' ? 'harvest' : 'cardEffect',
     })
   }
-  return { breedSummary: summary, placementMinimums, parentAnimals }
+  return { breedSummary: summary, birth }
 }
 
 type BreedActionContext = {
@@ -135,29 +131,17 @@ export const breedAction: ActionDefinition = {
   execute: ({ state, player, actionContext, eventSink }): ActionExecutionResult => {
     const ctx = (actionContext ?? {}) as BreedActionContext
     const sourceCard = ctx.sourceCard ?? 'unknown'
-    const { breedSummary, placementMinimums, parentAnimals } = breed(state, player, {
+    const { breedSummary, birth } = breed(state, player, {
       animalTypes: ctx.animalTypes ?? undefined,
       sourceCard,
     }, eventSink)
-    const animalCounts = () =>
-      Object.fromEntries(animalKeysForState(state).map((animal) => [animal, player.resources[animal] ?? 0]))
     if (sourceCard === 'harvest') {
       state.harvestBreedSummary ??= {}
       state.harvestBreedSummary[player.id] = breedSummary
-      state.harvestBreedParents ??= {}
-      state.harvestBreedParents[player.id] = parentAnimals
-      if (breedSummary.animalCount > 0) {
-        state.harvestBreedPlacement ??= {}
-        state.harvestBreedPlacement[player.id] = { minimums: { ...placementMinimums }, animalCounts: animalCounts() }
-      }
-    } else if (breedSummary.animalCount > 0) {
-      state.nonHarvestBreedPlacement ??= {}
-      state.nonHarvestBreedPlacement[player.id] = {
-        newborns: { ...breedSummary.resources },
-        parentAnimals,
-        minimums: { ...placementMinimums },
-        animalCounts: animalCounts(),
-      }
+    }
+    if (breedSummary.animalCount > 0) {
+      const births = sourceCard === 'harvest' ? (state.harvestBirths ??= {}) : (state.nonHarvestBirths ??= {})
+      births[player.id] = birth
     }
     const buildReorgRequest = (): ActionExecutionResult => ({
       type: 'request',
@@ -165,7 +149,7 @@ export const breedAction: ActionDefinition = {
       sourceCard,
     })
     if (breedSummary.animalCount > 0) {
-      return { type: 'ok', ...(sourceCard === 'harvest' ? { extraData: { harvestBreedPlacementMinimums: placementMinimums } } : {}) }
+      return { type: 'ok', ...(sourceCard === 'harvest' ? { extraData: { harvestBreedPlacementMinimums: true } } : {}) }
     }
     if (
       sourceCard === 'harvest'

@@ -202,7 +202,7 @@ describe('Seasons batch 3 spring audit', () => {
       ] }).ok).toBe(true)
     }
     expect(session.state.players[0]!.resources).toEqual(before.players[0]!.resources)
-    expect(session.state.nonHarvestBreedPlacement?.[session.state.players[0]!.id]).toBeUndefined()
+    expect(session.state.nonHarvestBirths?.[session.state.players[0]!.id]).toBeUndefined()
     expect(session.state.players[1]).toEqual(before.players[1])
     expect(session.state.events.filter((event) => event.type === 'farm.animalBred')).toHaveLength(1)
     expect(auditBirthResources(session)).toEqual([{ sheep: 1 }])
@@ -602,7 +602,7 @@ describe('spring breeding records only housed newborns (#1804)', () => {
     expect(session.takeAction(0, springActionId).ok).toBe(true)
     session = auditRestore(session)
     expect(session.getState().interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, request: { kind: 'animal-reorg' } })
-    expect(session.state.nonHarvestBreedPlacement?.[session.state.players[0]!.id]).toBeDefined()
+    expect(session.state.nonHarvestBirths?.[session.state.players[0]!.id]).toBeDefined()
     return session
   }
 
@@ -613,7 +613,7 @@ describe('spring breeding records only housed newborns (#1804)', () => {
     expect(births(session)).toEqual([{ sheep: 1 }])
     expect(auditBirthResources(session)).toEqual([{ sheep: 1 }])
     expect(logRows(session, 'log.reorganizeDiscard')).toEqual([])
-    expect(session.state.nonHarvestBreedPlacement?.[session.state.players[0]!.id]).toBeUndefined()
+    expect(session.state.nonHarvestBirths?.[session.state.players[0]!.id]).toBeUndefined()
   })
 
   it('records no birth when the lamb is released', () => {
@@ -659,7 +659,7 @@ describe('spring breeding records only housed newborns (#1804)', () => {
     const undone = session.undoStep(0)
     expect(undone.ok, undone.error).toBe(true)
     expect(undone.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, request: { kind: 'animal-reorg' } })
-    expect(session.state.nonHarvestBreedPlacement?.[session.state.players[0]!.id]).toBeDefined()
+    expect(session.state.nonHarvestBirths?.[session.state.players[0]!.id]).toBeDefined()
     expect(births(session)).toEqual([{ sheep: 1 }])
     house(session, 3)
     expect(births(session)).toEqual([{ sheep: 1 }])

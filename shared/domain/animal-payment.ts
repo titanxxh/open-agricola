@@ -3,7 +3,7 @@ import { ALL_ANIMAL_KEYS, type AnimalKey } from '../contract/animals'
 import { computeAnimalZones, getPlacedAnimalsByType, type AnimalZone } from './animal-zones'
 import { getAssignedAnimalsByType, subtractAnimalsFromBoard } from './animals'
 import { consumeAnimalPaymentFromCardEffects, notifyAnimalsRemovedFromCardEffects } from '../cards/card-effects'
-import { syncBreedPlacements } from './harvest-breed-placement'
+import { animalsPaidFromFarm } from './open-births'
 
 export type AnimalPaymentCounterSource = {
   kind: 'cardCounter'
@@ -95,7 +95,7 @@ const takeFromCounterBackedAnimalZones = (
   return amount - remaining
 }
 
-export const applyAnimalPayment = (
+const removeAnimals = (
   player: PlayerState,
   state: GameState | undefined,
   animal: AnimalKey,
@@ -104,7 +104,6 @@ export const applyAnimalPayment = (
 ): void => {
   const total = Math.max(0, Math.floor(amount))
   const originalResource = player.resources[animal] ?? 0
-  syncBreedPlacements(state, player)
   let remaining = total
   for (const source of preference?.prefer ?? []) {
     if (remaining <= 0) break
@@ -123,20 +122,32 @@ export const applyAnimalPayment = (
     remaining -= takeFromCardCounter(player, source, remaining)
   }
   player.resources[animal] = Math.max(0, originalResource - total)
-  syncBreedPlacements(state, player)
 }
 
-export const applyReserveAnimalPayment = (
+export const applyAnimalPayment = (
   player: PlayerState,
-  state: GameState,
+  state: GameState | undefined,
   animal: AnimalKey,
   amount: number,
+  preference?: AnimalPaymentPreference,
 ): void => {
-  const reserve = Math.max(0, (player.resources[animal] ?? 0) - (getPlacedAnimalsByType(player, state)[animal] ?? 0))
+  removeAnimals(player, state, animal, amount, preference)
+  animalsPaidFromFarm(state, player, animal, player.resources[animal] ?? 0)
+}
+
+export const cookAnimals = (
+  player: PlayerState,
+  state: GameState | undefined,
+  animal: AnimalKey,
+  amount: number,
+  { preference, reserveFirst }: { preference?: AnimalPaymentPreference; reserveFirst?: boolean },
+): void => {
+  const reserve = reserveFirst && state
+    ? Math.max(0, (player.resources[animal] ?? 0) - (getPlacedAnimalsByType(player, state)[animal] ?? 0)) : 0
   const fromReserve = Math.min(amount, reserve)
   if (fromReserve > 0) {
     player.resources[animal] -= fromReserve
     notifyAnimalsRemovedFromCardEffects(state, player, { [animal]: fromReserve })
   }
-  if (amount > fromReserve) applyAnimalPayment(player, state, animal, amount - fromReserve)
+  if (amount > fromReserve) removeAnimals(player, state, animal, amount - fromReserve, preference)
 }

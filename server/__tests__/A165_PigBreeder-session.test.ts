@@ -56,7 +56,7 @@ describe('Pig Breeder due breeding', () => {
     const session = setup(12, 2)
     const pending = session.performRoundEnd()
     expect(pending.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, request: { kind: 'animal-reorg' } })
-    expect(pending.state.nonHarvestBreedPlacement?.[pending.state.players[0]!.id]).toBeDefined()
+    expect(pending.state.nonHarvestBirths?.[pending.state.players[0]!.id]).toBeDefined()
     const done = session.resolveChoice(0, 'confirm', { zones: [
       { id: 'boar-pasture', zoneType: 'pasture', animalType: 'boar', animalCount: housed },
     ] })
@@ -66,7 +66,7 @@ describe('Pig Breeder due breeding', () => {
       .map(event => event.animals)).toEqual([births[0] ?? {}])
     expect(done.state.log.filter(entry => entry.key === 'log.animalBredFromSource').map(entry => entry.params?.resources))
       .toEqual(births)
-    expect(done.state.nonHarvestBreedPlacement?.[done.state.players[0]!.id]).toBeUndefined()
+    expect(done.state.nonHarvestBirths?.[done.state.players[0]!.id]).toBeUndefined()
     expect(done.state.round).toBe(13)
   })
   it('round ten has no extra breeding', () => {

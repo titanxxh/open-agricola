@@ -4,7 +4,7 @@ import type { ActionFlow, GameState, PlayerState } from '../../../contract/types
 import { defineMinorCard } from '../../card-source'
 import { readCardExtraData, writeCardExtraData } from '../../helpers/card-state'
 import { getAssignedAnimalsByType } from '../../../domain/animals'
-import { syncBreedPlacements } from '../../../domain/harvest-breed-placement'
+import { hasUnsettledNewborns, newbornsMovedOffFarm } from '../../../domain/open-births'
 import type { CardImpl } from '../../registry'
 
 const CARD_ID = 'CWM057_AnimalNursery'
@@ -48,7 +48,7 @@ registerAdHocAction({
     }
     for (const [animal, count] of Object.entries(animals) as [AnimalKey, number][]) player.resources[animal] -= count
     writeCardExtraData(player, CARD_ID, 'nursery', next)
-    syncBreedPlacements(state, player)
+    newbornsMovedOffFarm(state, player, animals)
     eventSink?.emit<'resource.moved'>({
       type: 'resource.moved',
       resources: animals,
@@ -62,7 +62,7 @@ registerAdHocAction({
 })
 
 const unsettledBirth = (state: GameState, player: PlayerState) => {
-  if (!state.harvestBreedPlacement?.[player.id] && !state.nonHarvestBreedPlacement?.[player.id]) return
+  if (!hasUnsettledNewborns(state, player)) return
   for (let index = state.events.length - 1; index >= 0; index -= 1) {
     const event = state.events[index]!
     if (event.type === 'farm.animalBred' && (event.targetPlayerId ?? event.actorPlayerId) === player.id) return event

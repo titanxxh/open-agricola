@@ -114,10 +114,11 @@ describe('harvest rewards count placed newborn animals', () => {
   })
 
   it.each([
-    { kept: 3, eligible: false },
     { kept: 4, eligible: true },
+    { kept: 3, eligible: true },
+    { kept: 2, eligible: false },
     { kept: 1, eligible: false },
-  ])('keeps gained sheep separate from newborns: $kept kept', ({ kept, eligible }) => {
+  ])('counts a sheep bought during the placement as neither parent nor newborn: $kept kept', ({ kept, eligible }) => {
     const session = startBreedingWithExchanges(true)
     let response = session.takeAnytimeAction(0, 'exchange')
     expect(response.ok, response.error).toBe(true)

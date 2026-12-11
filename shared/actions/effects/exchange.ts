@@ -27,11 +27,11 @@ import { BASIC_CONVERSION_SOURCE_ID, getBasicConversionExchanges, WOOD_TO_FUEL_E
 import { dispatchTradeAppliedListener } from '../helpers/trade-applied-listener'
 import { exchangeToTrade } from '../helpers/trades'
 import { getPlacedAnimalsByType } from '../../domain/animal-zones'
-import { breedingCookingFloor, keepBreedMinimums } from '../../domain/harvest-breed-placement'
+import { breedingCookingFloor } from '../../domain/open-births'
 import { getCardExchanges, getRemainingHarvestExchangeUses, recordHarvestExchangeUses } from '../helpers/exchange-recipes'
 import {
   applyAnimalPayment,
-  applyReserveAnimalPayment,
+  cookAnimals,
   isAnimalResourceKey,
   readAnimalPaymentPreference,
   type AnimalPaymentPreference,
@@ -273,26 +273,15 @@ export const applyTrade = (
   reserveAnimalPayment = false,
 ): void => {
   const fromKeys = Object.keys(trade.from) as ResourceKey[]
-  const pay = () => {
-    for (const key of fromKeys) {
-      const amount = (trade.from[key] ?? 0) * times
-      if (amount > 0 && isAnimalResourceKey(key) && reserveAnimalPayment && state) {
-        applyReserveAnimalPayment(player, state, key, amount)
-      } else if (amount > 0 && isAnimalResourceKey(key) && !reserveAnimalPayment) {
-        applyAnimalPayment(
-          player,
-          state,
-          key,
-          amount,
-          animalPaymentPreference?.animal === key ? animalPaymentPreference : undefined,
-        )
-      } else {
-        player.resources[key] -= amount
-      }
-    }
+  const cooking = isAnimalFoodTrade(trade, state)
+  for (const key of fromKeys) {
+    const amount = (trade.from[key] ?? 0) * times
+    if (amount <= 0) continue
+    const preference = animalPaymentPreference?.animal === key ? animalPaymentPreference : undefined
+    if (!isAnimalResourceKey(key)) player.resources[key] -= amount
+    else if (cooking) cookAnimals(player, state, key, amount, { preference, reserveFirst: reserveAnimalPayment })
+    else applyAnimalPayment(player, state, key, amount, preference)
   }
-  if (isAnimalFoodTrade(trade, state)) keepBreedMinimums(state, player, pay)
-  else pay()
 
   const toKeys = Object.keys(trade.to) as ResourceKey[]
   for (const key of toKeys) {

@@ -13,7 +13,7 @@ import type { DraftGameEvent } from '../../../contract/events'
 const bredOne = (state: GameState, player: PlayerState, animal: AnimalKey) => {
   state.roundPhase = 'breeding'
   state.harvestBreedSummary = { [player.id]: { resources: { [animal]: 1 }, animalTypes: 1, animalCount: 1 } }
-  state.harvestBreedParents = { [player.id]: { [animal]: 2 } }
+  state.harvestBirths = { [player.id]: { parents: { [animal]: 2 }, newborns: { [animal]: 1 } } }
 }
 
 describe('breeding exchange rule applies to direct and query paths', () => {
@@ -74,7 +74,7 @@ describe('breeding exchange rule applies to direct and query paths', () => {
     const state = createInitialState(1158, { playerCount: 2 })
     const player = state.players[0]!
     bredOne(state, player, 'sheep')
-    delete state.harvestBreedParents
+    state.harvestBirths![player.id]!.cookingClosed = true
     Object.assign(player.resources, { sheep: 5, cattle: 1 })
     expect(canAffordTrade(player, { from: { sheep: 1 }, to: { food: 2 } }, 1, state)).toBe(false)
     expect(canAffordTrade(player, { from: { cattle: 1 }, to: { food: 3 } }, 1, state)).toBe(false)

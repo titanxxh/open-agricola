@@ -3388,8 +3388,7 @@ export class GameCore {
     }
     delete this.state.harvestReapSummary
     delete this.state.harvestBreedSummary
-    delete this.state.harvestBreedParents
-    delete this.state.harvestBreedPlacement
+    delete this.state.harvestBirths
     return this.finalizeRound()
   }
 
@@ -3413,7 +3412,7 @@ export class GameCore {
     const advanced = context.nextRound > this.state.round
     this.state.round = context.nextRound
     if (advanced) advanceThroughTheSeasons(this.state)
-    if (advanced) delete this.state.nonHarvestBreedPlacement
+    if (advanced) delete this.state.nonHarvestBirths
     this.state.players.forEach((player) => {
       resetRoundPlacements(player)
       delete player._extraTurnSkipCountsByCard
@@ -4775,7 +4774,7 @@ export class GameCore {
     }])
     const harvestOrder = this.getHarvestPlayerIndices()
     this.state.harvestBreedSummary = {}
-    this.state.harvestBreedPlacement = {}
+    this.state.harvestBirths = {}
 
     const breedOrder = harvestOrder.filter((index) => {
       const p = this.state.players[index]

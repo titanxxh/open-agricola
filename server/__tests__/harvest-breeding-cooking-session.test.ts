@@ -335,26 +335,33 @@ describe('harvest breeding protects only the parents and the newborn from cookin
     })
     const { request } = breedingReorganization(advance(session))
     expect(session.getState().state.players[0]!.resources.sheep).toBe(3)
-    expect(session.getState().state.harvestBreedParents?.[session.getState().state.players[0]!.id]).toEqual({ sheep: 1 })
+    expect(session.getState().state.harvestBirths?.[session.getState().state.players[0]!.id]?.parents).toEqual({ sheep: 1 })
     expect(request.reserveCooking?.available).toEqual({ sheep: 1 })
   })
 
-  it('keeps the old prohibition for a retained game paused before parents were recorded', () => {
+  it.each([{ kept: 2, housed: {} }, { kept: 3, housed: { sheep: 1 } }])('keeps the old prohibition and settles a retained game saved in the previous format: $kept kept', ({ kept, housed }) => {
     const session = setup('sheep', 4, false, [], undefined, undefined, state => {
       state.players[0]!.resources.sheep = 4
       state.players[0]!.pastures[0]!.animalCount = 4
     })
     advance(session)
     const saved = JSON.parse(JSON.stringify({ state: session.getState().state, sessionCursor: session.createSessionPrivateCursor() }))
-    delete saved.state.harvestBreedParents
+    const owner = saved.state.players[0].id
+    delete saved.state.harvestBirths
+    saved.state.harvestBreedPlacement = { [owner]: { minimums: { sheep: 3 }, animalCounts: { sheep: 5, boar: 0, cattle: 0 } } }
     const retained = new GameSession(saved)
     sessions.push(retained)
     const pending = breedingReorganization(retained.getState())
+    expect(retained.getState().state).not.toHaveProperty('harvestBreedPlacement')
+    expect(retained.getState().state.harvestBirths).toEqual({
+      [owner]: { parents: { sheep: 2 }, newborns: { sheep: 1 }, cookingClosed: true },
+    })
     expect(pending.request.reserveCooking).toBeUndefined()
     const menu = ok(retained.takeAnytimeAction(0, 'exchange'))
     expect(cookingOptions(menu)).toEqual([])
     ok(retained.resolveChoice(0, 'cancel'))
-    ok(retained.resolveChoice(0, 'confirm', { zones: [{ id: 'parents', zoneType: 'pasture', animalType: 'sheep', animalCount: 4 }] }))
+    const placed = ok(retained.resolveChoice(0, 'confirm', { zones: [{ id: 'parents', zoneType: 'pasture', animalType: 'sheep', animalCount: kept }] }))
+    expect(placed.state.events.filter(event => event.type === 'farm.animalBred').at(-1)).toMatchObject({ animals: housed })
     expect(advance(retained, 'finished').state.round).toBe(5)
   })
 })
