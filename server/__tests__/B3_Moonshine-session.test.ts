@@ -9,6 +9,7 @@ import '../../shared/cards/A/A116_WoodCutter'
 import '../../shared/cards/A/A117_WoodCarrier'
 import '../../shared/cards/B/B149_OpenAirFarmer'
 import '../../shared/cards/B/B154_SheepKeeper'
+import '../../shared/cards/C/C165_GameCatcher'
 import '../../shared/cards/D/D014_HammerCrusher'
 import type { CustomCardData } from '../../shared/cards/session-card-context'
 import type { CardImpl } from '../../shared/cards/registry'
@@ -23,6 +24,7 @@ const OCC_A = 'A116_WoodCutter'
 const OCC_B = 'A117_WoodCarrier'
 const OCC_EXTRA_COST = 'B149_OpenAirFarmer'
 const OCC_SHEEP_KEEPER = 'B154_SheepKeeper'
+const OCC_GAME_CATCHER = 'C165_GameCatcher'
 const UNPLAYABLE_REASON = `cards.${CARD_ID}.choicePlayUnplayable`
 const HELPER_OCCUPATION = 'TEST_OptionalRenovator'
 const HELPER_CARDS: CustomCardData[] = [{
@@ -317,6 +319,22 @@ describe('B003_Moonshine session', () => {
     expect(played.state.players[0]!.occupationPlayed).toContain(OCC_EXTRA_COST)
     expect(played.state.players[0]!.supplyTokensConsumed?.stable).toBe(3)
     expect(played.interaction.stateId === 'wait' && played.interaction.request.kind).toBe('farm-select')
+  })
+
+  it('disables play for a revealed C165 whose choice policy cannot reserve its harvest food', () => {
+    const session = makeSession({ food: 2, occupationHand: [OCC_GAME_CATCHER] })
+    const offered = playB3(session)
+    expect(playOption(offered)).toMatchObject({ disabled: true, disabledReasonKey: UNPLAYABLE_REASON })
+    assertRejectedUnchanged(session, () => session.resolveChoice(0, 'play'))
+    expect(session.resolveChoice(0, 'pass').ok).toBe(true)
+  })
+
+  it('plays a revealed C165 when its harvest food stays reserved after the 2-food cost', () => {
+    const session = makeSession({ food: 8, occupationHand: [OCC_GAME_CATCHER] })
+    expect(playOption(playB3(session))?.disabled).not.toBe(true)
+    const played = session.resolveChoice(0, 'play')
+    expect(played.ok, played.error).toBe(true)
+    expect(played.state.players[0]!.occupationPlayed).toContain(OCC_GAME_CATCHER)
   })
 
   it('disables play for a revealed B154 while 7 sheep break its prerequisite', () => {
