@@ -440,7 +440,7 @@ _Avoid_: 共享临时槽位、前端偷补流程
 _Avoid_: optional flow、Mandatory Saturation、Continuation Guard
 
 **Provisional Continuation Scope（暂定 continuation 作用域）**:
-Action Execution Scope 内，围绕尚未完成的 Mandatory Continuation 建立的暂定结果边界。它可以在 mandatory host 的前置链首次切换玩家或产生受保护观察时开启，也可以覆盖受保护观察已经发布后、由同一选择提交 host 但其 mandatory `afterHostCommit` 续行尚未完成的结算；后者只能回到观察之后的同一选择，不能重掷或假装忘记结果。真正嵌套的 mandatory host 形成子作用域；未受保证的作用域可以整体撤销，受保证后则约束后续结算不得再次破坏 host continuation。
+Action Execution Scope 内，围绕尚未完成的 Mandatory Continuation 建立的暂定结果边界。它在 mandatory host 的前置链首次切换玩家或产生受保护观察时开启。真正嵌套的 mandatory host 形成子作用域；未受保证的作用域可以整体撤销，受保证后则约束后续结算不得再次破坏 host continuation。
 _Avoid_: 数据库 Transaction、普通 Undo Scope、普通 optional after response、Interaction Presentation Draft
 
 **Continuation Guard（continuation 保证）**:
@@ -529,7 +529,7 @@ _Avoid_: 把所有失败响应等同于回滚、已接受续行的阻塞、玩�
 _Avoid_: 跳过未完成义务、仅返还资源、撤销其他玩家已确认的回应
 
 **Undo Action（撤销行动）**:
-恢复当前 Rule Action 的起点；若 Protected Observation 之后的强制续行只能使用安全恢复点，则回到保留原观察结果的选择。
+恢复当前 Rule Action 的起点；Protected Observation 会封存起点，此后 Undo Step 最多回到观察后的第一个提示，观察结果保持不变。
 _Avoid_: 撤销整个 Turn、重掷或重新抽取、无条件越过撤销边界
 
 **Undo History（撤销历史）**:

@@ -9,17 +9,26 @@ import { parseRoomBody } from '../game/persistence/room-body-codec'
 import { snapshotToRoom } from '../game/room'
 import { serializeSessionSnapshot } from '../../shared/session/serialization'
 import { createTestDatabase } from './_helpers/postgres'
-import { undoAvailability, undoHistorySeats } from './_helpers/session-assertions'
+import { assertRejectedUnchanged, undoAvailability, undoHistorySeats } from './_helpers/session-assertions'
+import { forkSession } from './_helpers/session-fixtures'
 
 type CaseName = 'mid-action' | 'feeding-queue' | 'post-disclosure' | 'engine-blocked' | 'before-action-window' | 'turn-offer' | 'provisional-scope' | 'reorganize'
+type FallbackCaseName = 'moonshine' | 'paper-knife'
 type StoredRow = Record<string, string | number | null>
-type LegacyRoom = {
+type StoredRoom = {
   playerCount: number
   stateJson: string
   historyNodes: StoredRow[]
   recoveryNodes: StoredRow[]
+}
+type LegacyRoom = StoredRoom & {
   interaction: { playerIndex: number; kind: string; sourceCard: string | null; options: string[] }
   allowedCommands: string[]
+}
+type Admission = { allowedCommands: string[]; anytimeActions: string[] }
+type FallbackRoom = StoredRoom & {
+  choice: Admission & { sourceCard: string; options: string[] }
+  blocked: Admission
 }
 type StoredBody = {
   state: unknown
@@ -38,6 +47,10 @@ const fixture: { producer: string; rooms: Record<CaseName, LegacyRoom> } = JSON.
   gunzipSync(readFileSync(new URL('./fixtures/legacy-undo-history.json.gz', import.meta.url))).toString(),
 )
 const CASES = Object.keys(fixture.rooms) as CaseName[]
+const fallbackFixture: { producer: string; rooms: Record<FallbackCaseName, FallbackRoom> } = JSON.parse(
+  gunzipSync(readFileSync(new URL('./fixtures/fallback-scope-room.json.gz', import.meta.url))).toString(),
+)
+const ROOMS: Record<CaseName | FallbackCaseName, StoredRoom> = { ...fixture.rooms, ...fallbackFixture.rooms }
 const UPDATED_AT = 1_765_400_000_000
 const NONE = { undoCommands: [], historyLength: 0, hasActionStartSnapshot: false }
 const KEPT: ReadonlySet<CaseName> = new Set(['engine-blocked', 'before-action-window'])
@@ -50,8 +63,8 @@ afterEach(async () => {
   await db.close()
 })
 
-const insertRoom = async (name: CaseName) => {
-  const room = fixture.rooms[name]
+const insertRoom = async (name: CaseName | FallbackCaseName) => {
+  const room = ROOMS[name]
   await db.prepare(`INSERT INTO rooms (id, state_json, max_players, status, version, created_at, updated_at, started_at)
     VALUES (?, ?, ?, 'playing', 7, ?, ?, ?)`).run(name, room.stateJson, room.playerCount, UPDATED_AT - 60_000, UPDATED_AT, UPDATED_AT - 60_000)
   for (const row of room.historyNodes) {
@@ -75,7 +88,7 @@ const storedRooms = async () => db.prepare('SELECT id, state_json, version, upda
   .all<{ id: string; state_json: string; version: number; updated_at: number }>()
 const storedRecovery = async () => db.prepare('SELECT room_id, node_id, kind, body_json, checksum FROM room_recovery_nodes ORDER BY room_id, node_id')
   .all<{ room_id: string; node_id: string; kind: string; body_json: string; checksum: string }>()
-const storedBody = async (name: CaseName) => {
+const storedBody = async (name: CaseName | FallbackCaseName) => {
   const row = await db.prepare('SELECT state_json FROM rooms WHERE id = ?').get<{ state_json: string }>(name)
   return parseRoomBody(row!.state_json) as StoredBody
 }
@@ -90,12 +103,12 @@ const migrateRoom = async (name: CaseName) => {
   expect(after.engineStackCursor.frames.filter(frame => 'undoBoundaryOnResolve' in frame), name).toEqual([])
 }
 
-const storedCheckpoint = async (name: CaseName, ref: string) => {
+const storedCheckpoint = async (name: CaseName | FallbackCaseName, ref: string) => {
   const row = await db.prepare('SELECT body_json FROM room_recovery_nodes WHERE room_id = ? AND node_id = ?').get<{ body_json: string }>(name, ref)
   return parseRoomBody(row!.body_json) as { undoHistory: string[]; actionStartIndex: number | null }
 }
 
-const load = async (name: CaseName): Promise<GameSession> => {
+const load = async (name: CaseName | FallbackCaseName): Promise<GameSession> => {
   const snapshot = await new PostgresRoomPersistence(db).load(name)
   const room = snapshotToRoom(snapshot!)
   expect(room.snapshotRehydrationFailed ?? false).toBe(false)
@@ -103,9 +116,9 @@ const load = async (name: CaseName): Promise<GameSession> => {
   return room.session
 }
 
-const saveAndLoad = async (name: CaseName, session: GameSession): Promise<GameSession> => {
+const saveAndLoad = async (name: CaseName | FallbackCaseName, session: GameSession): Promise<GameSession> => {
   await new PostgresRoomPersistence(db).save(name, session.withCtx(() => serializeSessionSnapshot(session.state, session)), {
-    createdBy: null, maxPlayers: fixture.rooms[name].playerCount, customCardDbIds: [], status: 'playing', players: [],
+    createdBy: null, maxPlayers: ROOMS[name].playerCount, customCardDbIds: [], status: 'playing', players: [],
   })
   return load(name)
 }
@@ -371,5 +384,63 @@ describe('migration 55 clears retained undo history', () => {
     const back = session.undoStep()
     expect(options(waitOf(back, 0, 'choice'))).toEqual(['trade:3:2', 'cancel'])
     expectRefused(session, 'undoStep', 'no history to undo')
+  })
+})
+
+describe('a room stored at an engine-blocked prompt with the retired undoAction fallback scope', () => {
+  const FALLBACK_CASES = (Object.keys(fallbackFixture.rooms) as FallbackCaseName[])
+    .flatMap(name => [[name, 'without migration 55'], [name, 'after migration 55']] as const)
+  const admission = (interaction: Wait): Admission => ({
+    allowedCommands: interaction.allowedCommands,
+    anytimeActions: interaction.anytimeActions.map(action => action.id),
+  })
+
+  it.each(FALLBACK_CASES)('leaves the %s block through undoStep %s and continues', async (name, migration) => {
+    const stored = fallbackFixture.rooms[name]
+    await insertRoom(name)
+    const before = (await storedBody(name)).sessionCursor
+    expect(before.provisionalContinuationScopes).toEqual([expect.objectContaining({ fallbackCommand: 'undoAction', guarded: false })])
+    if (migration === 'after migration 55') {
+      await runMigration55()
+      const after = (await storedBody(name)).sessionCursor
+      expect(after.undoHistory).toEqual(before.undoHistory)
+      expect(after.actionStartIndex).toBeNull()
+      expect(await storedCheckpoint(name, after.provisionalContinuationScopes[0]!.checkpointRef))
+        .toMatchObject({ undoHistory: [], actionStartIndex: null })
+    }
+
+    const session = await load(name)
+    expect(session.createSessionPrivateCursor().provisionalContinuationScopes).toEqual([expect.objectContaining({ guarded: false })])
+    const blocked = session.getState()
+    expect(admission(waitOf(blocked, 0, 'engine-blocked'))).toEqual({ ...stored.blocked, allowedCommands: ['undoStep'] })
+    expect(assertRejectedUnchanged(session, () => session.undoAction()).error).toBe('no action snapshot')
+
+    const back = session.undoStep()
+    const choice = waitOf(back, 0, 'choice')
+    expect(choice.sourceCard).toBe(stored.choice.sourceCard)
+    expect(options(choice)).toEqual(stored.choice.options)
+    expect(admission(choice)).toEqual({ allowedCommands: stored.choice.allowedCommands, anytimeActions: stored.choice.anytimeActions })
+    expect(choice.rejectedCommandKeys).toBeUndefined()
+    expect(back.state.pendingUndoBoundary).toBe(true)
+    expect(session.createSessionPrivateCursor().provisionalContinuationScopes).toEqual([])
+    const fork = forkSession(session)
+    sessions.push(fork)
+    expect(fork.takeAnytimeAction(0, 'discard-goods').ok).toBe(true)
+
+    const [play, decline] = stored.choice.options
+    const again = session.resolveChoice(0, play!)
+    expect(undoAvailability(again).undoCommands).toEqual(['undoStep'])
+    waitOf(again, 0, 'engine-blocked')
+    expect(session.createSessionPrivateCursor().provisionalContinuationScopes).toEqual([])
+    waitOf(session.undoStep(), 0, 'choice')
+
+    const declined = session.resolveChoice(0, decline!)
+    const confirm = waitOf(declined, 0, 'confirm-next-player')
+    const reloaded = await saveAndLoad(name, session)
+    expect(undoAvailability(reloaded.getState())).toEqual(undoAvailability(declined))
+    if (confirm.request.kind !== 'confirm-next-player') throw new Error('expected the next-player confirmation')
+    const next = reloaded.resolveChoice(confirm.request.nextPlayerIndex, 'confirm')
+    expect(next.ok, next.error).toBe(true)
+    expect(next.state.currentPlayerIndex).toBe(1)
   })
 })

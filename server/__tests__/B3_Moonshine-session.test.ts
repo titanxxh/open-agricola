@@ -1,6 +1,5 @@
 import { describe, expect, it, afterEach } from 'vitest'
-import { GameSession } from '../game/authoritative-session'
-import { authoritativeCommandKey } from '../../shared/contract/authoritative-command'
+import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { setWorkersAtHome, setActiveWorkerCount, workersAvailable } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import { rehydrateState, serializeSessionSnapshot } from '../../shared/session/serialization'
@@ -259,78 +258,75 @@ describe('B003_Moonshine session', () => {
     expect(response.state.players[0]!.occupationPlayed.filter((id) => id === OCC_A)).toHaveLength(1)
   })
 
-  it('returns a blocked B149 play to the same revealed B3 choice', () => {
-    const session = makeSession({
+  it('leaves a blocked B149 play only through undoStep, back to the same revealed B3 choice', () => {
+    const live = makeSession({
       food: 2,
       occupationHand: [OCC_EXTRA_COST],
       playerCount: 4,
       consumedStables: 3,
     })
-    const b3Resp = playB3(session)
+    const b3Resp = playB3(live)
     expect(b3Resp.interaction.stateId).toBe('wait')
     if (b3Resp.interaction.stateId !== 'wait') return
     expect(b3Resp.interaction.request.options?.find((option) => option.value === 'play')?.disabled).not.toBe(true)
+    expect(b3Resp.state.pendingUndoBoundary).toBe(true)
     const revealed = b3Resp.state.players[0]!.cardStates?.[CARD_ID]?.privateData?.occ
     expect(revealed).toBe(OCC_EXTRA_COST)
+    const cardsAt = (response: SessionResponse) => ({
+      hands: response.state.players.map(({ minorHand, occupationHand }) => ({ minorHand, occupationHand })),
+      decks: response.state.ordinaryCardDecks,
+      revealed: response.state.players[0]!.cardStates?.[CARD_ID]?.privateData?.occ,
+    })
+    const atChoice = structuredClone(cardsAt(b3Resp))
     const beforeEvents = structuredClone(b3Resp.state.events)
-    const beforeLog = structuredClone(b3Resp.state.log)
     const beforeScores = structuredClone(b3Resp.scores)
 
-    const playResp = session.resolveChoice(0, 'play')
-    expect(playResp.ok).toBe(true)
-    expect(playResp.interaction.stateId).toBe('wait')
-    if (playResp.interaction.stateId !== 'wait') return
-    expect(playResp.interaction.request.kind).toBe('engine-blocked')
-    expect(session.createSessionPrivateCursor().provisionalContinuationScopes).toEqual(
-      expect.arrayContaining([expect.objectContaining({ fallbackCommand: 'undoAction' })]),
-    )
-    expect(playResp.interaction.allowedCommands).toEqual(['undoStep', 'undoAction'])
-    expect(playResp.state.players[0]!.occupationPlayed).toContain(OCC_EXTRA_COST)
-    expect(playResp.state.players[0]!.resources.food).toBe(0)
-    expect(playResp.state.players[0]!.supplyTokensConsumed?.stable).toBe(3)
-    expect(playResp.state.players[0]!.fenceSegments).toHaveLength(0)
+    const expectBlocked = (session: GameSession, blocked: SessionResponse) => {
+      expect(blocked.ok, blocked.error).toBe(true)
+      expect(blocked.interaction.stateId === 'wait' && blocked.interaction.request.kind).toBe('engine-blocked')
+      expect(blocked.interaction.allowedCommands).toEqual(['undoStep'])
+      expect(blocked.interaction.rejectedCommandKeys).toBeUndefined()
+      expect(blocked.state.players[0]!.occupationPlayed).toContain(OCC_EXTRA_COST)
+      expect(blocked.state.players[0]!.resources.food).toBe(0)
+      expect(session.createSessionPrivateCursor().provisionalContinuationScopes).toEqual([])
+      expect(assertRejectedUnchanged(session, () => session.undoAction()).error).toBe('no action snapshot')
+    }
 
-    const fallback = session.undoAction()
-    expect(fallback.ok).toBe(true)
-    expect(fallback.interaction.stateId).toBe('wait')
-    if (fallback.interaction.stateId !== 'wait') return
-    expect(fallback.interaction.sourceCard).toBe(CARD_ID)
-    expect(fallback.interaction.promptKey).toBe('cards.B003_Moonshine.choice')
-    expect(fallback.interaction.promptParams).toEqual({ cardId: revealed })
-    expect(fallback.interaction.request.options?.map((option) => option.value).sort()).toEqual(['pass', 'play'])
+    expectBlocked(live, live.resolveChoice(0, 'play'))
+    const session = new GameSession(rehydrateState(JSON.parse(JSON.stringify(serializeSessionSnapshot(live.state, live)))))
+    live.dispose()
+    expectBlocked(session, session.getState())
 
-    const restored = fallback.state.players[0]!
-    expect(restored.cardStates?.[CARD_ID]?.privateData?.occ).toBe(revealed)
-    expect(restored.occupationHand).toContain(OCC_EXTRA_COST)
-    expect(restored.occupationPlayed).not.toContain(OCC_EXTRA_COST)
+    const back = session.undoStep()
+    expect(back.ok, back.error).toBe(true)
+    expect(back.interaction.stateId).toBe('wait')
+    if (back.interaction.stateId !== 'wait') return
+    expect(back.interaction.sourceCard).toBe(CARD_ID)
+    expect(back.interaction.promptKey).toBe('cards.B003_Moonshine.choice')
+    expect(back.interaction.promptParams).toEqual({ cardId: revealed })
+    expect(back.interaction.request.options?.map((option) => option.value).sort()).toEqual(['pass', 'play'])
+    expect(back.interaction.rejectedCommandKeys).toBeUndefined()
+    expect(back.state.pendingUndoBoundary).toBe(true)
+    expect(cardsAt(back)).toEqual(atChoice)
+    const restored = back.state.players[0]!
     expect(restored.resources.food).toBe(2)
     expect(restored.supplyTokensConsumed?.stable).toBe(3)
     expect(restored.fenceSegments).toHaveLength(0)
-    expect(restored.pastures).toHaveLength(0)
-    expect(restored.minorHand).not.toContain(CARD_ID)
-    expect(fallback.state.players[1]!.minorHand).toContain(CARD_ID)
-    expect(workersAvailable(fallback.state, restored)).toBe(1)
-    expect(fallback.state.actionSpaces.find((space) => space.id === 'meeting-place')?.takenBy)
-      .toEqual([expect.objectContaining({ playerId: restored.id })])
-    expect(fallback.state.events.filter((event) => event.type !== 'continuation.restored')).toEqual(beforeEvents)
-    expect(fallback.state.log.filter((entry) => entry.key !== 'log.provisionalContinuationRollback')).toEqual(beforeLog)
-    expect(fallback.scores).toEqual(beforeScores)
-    expect(fallback.interaction.rejectedCommandKeys).toContain(authoritativeCommandKey(
-      'choice',
-      0,
-      { value: 'play', payload: undefined },
-    ))
+    expect(workersAvailable(back.state, restored)).toBe(1)
+    expect(back.state.events).toEqual(beforeEvents)
+    expect(back.scores).toEqual(beforeScores)
+    expect(assertRejectedUnchanged(session, () => session.undoStep()).error).toBe('cannot undo past boundary')
+    expect(assertRejectedUnchanged(session, () => session.undoAction()).error).toBe('cannot undo past boundary')
 
-    expect(session.undoStep()).toMatchObject({ ok: false, error: 'cannot undo past boundary' })
-    expect(session.resolveChoice(0, 'play')).toMatchObject({
-      ok: false,
-      error: 'command unavailable until game state changes',
-    })
+    expectBlocked(session, session.resolveChoice(0, 'play'))
+    expect(session.undoStep().ok).toBe(true)
+    expect(cardsAt(session.getState())).toEqual(atChoice)
 
     const passResp = session.resolveChoice(0, 'pass')
-    expect(passResp.ok).toBe(true)
+    expect(passResp.ok, passResp.error).toBe(true)
     expect(passResp.state.players[0]!.occupationHand).not.toContain(OCC_EXTRA_COST)
     expect(passResp.state.players[1]!.occupationHand).toContain(OCC_EXTRA_COST)
+    session.dispose()
   })
 
   it('case 5: solo game — pass discards the picked occupation', () => {

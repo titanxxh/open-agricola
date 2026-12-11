@@ -335,7 +335,6 @@ const isObservationNewTo = (observation: ProtectedObservation, playerId: string 
 type UndoCommand = 'undoStep' | 'undoAction'
 type UndoRefusal = { kind: 'none'; error: string }
 type UndoEntryTarget = { kind: 'entry'; index: number }
-type UndoScopeTarget = { kind: 'scope'; scope: ProvisionalContinuationScope }
 
 const COMMAND_IN_FAILED_MEMORY = 'command unavailable until game state changes'
 
@@ -376,7 +375,6 @@ export type ProvisionalContinuationScope = {
   rollbackInteractionKey: string
   failedCommandsAtCheckpoint: FailedAuthoritativeCommand[]
   guarded: boolean
-  fallbackCommand?: 'undoAction'
 }
 
 type ActiveCommandSettlement = {
@@ -1072,7 +1070,7 @@ export class GameCore {
 
   private hasUnguardedContinuation(playerIndex: number): boolean {
     return this.provisionalContinuationScopes.some((scope) => {
-      if (scope.guarded || scope.fallbackCommand) return false
+      if (scope.guarded) return false
       const frame = this.engineStack.allFrames().find((entry) => entry.frameId === scope.frameId)
       return frame !== undefined && this.effectiveOwnerIndexForFrame(frame, scope.hostNodeId) === playerIndex
     })
@@ -1252,22 +1250,6 @@ export class GameCore {
     this.openProvisionalScopesForRisk()
   }
 
-  private checkpointRestoresProtectedChoice(
-    settlement: ActiveCommandSettlement,
-    frameId: string,
-  ): boolean {
-    if (
-      settlement.command.type !== 'choice' ||
-      settlement.checkpoint.state.pendingUndoBoundary !== true
-    ) return false
-    const frame = settlement.checkpoint.engineStackCursor.frames.find(
-      (candidate) => candidate.frameId === frameId,
-    )
-    return frame?.engineSnapshot.pendingData.some(
-      ({ pending }) => pending.request.kind === 'choice',
-    ) === true
-  }
-
   private markProvisionalHostBlocked(frame: EngineFrame, nodeId: string): boolean {
     const scope = this.provisionalContinuationScopes.find((entry) =>
       entry.frameId === frame.frameId && entry.hostNodeId === nodeId,
@@ -1289,44 +1271,6 @@ export class GameCore {
     frame.engine.flushEventTransaction({ actionHooks: this.actionHooks, state: this.state, player, space })
     this.flushEngineLog()
     return true
-  }
-
-  private openPostHostFallbackScope(settlement: ActiveCommandSettlement): void {
-    const frame = this.engineStack.current()
-    const cursor = this.engineStack.peekPendingCursor()
-    const view = this.engineStack.peekPendingView()
-    if (
-      !frame?.frameId ||
-      !cursor ||
-      view?.request.kind !== 'engine-blocked' ||
-      !this.checkpointRestoresProtectedChoice(settlement, frame.frameId) ||
-      this.provisionalContinuationScopes.some((scope) =>
-        scope.frameId === frame.frameId && scope.hostNodeId === cursor.hostNodeId)
-    ) return
-    this.provisionalContinuationScopes.push({
-      id: `provisional-scope-${this.nextProvisionalScopeId++}`,
-      frameId: frame.frameId,
-      hostNodeId: cursor.hostNodeId,
-      checkpoint: settlement.checkpoint,
-      rollbackCommand: settlement.command,
-      rollbackInteractionKey: settlement.interactionKey,
-      failedCommandsAtCheckpoint: settlement.failedCommandSnapshot.map((entry) => ({ ...entry })),
-      guarded: false,
-      fallbackCommand: 'undoAction',
-    })
-    settlement.provisional = true
-  }
-
-  private activeUndoActionFallbackScope(): ProvisionalContinuationScope | undefined {
-    const frame = this.engineStack.current()
-    const cursor = this.engineStack.peekPendingCursor()
-    const view = this.engineStack.peekPendingView()
-    if (!frame?.frameId || !cursor || view?.request.kind !== 'engine-blocked') return undefined
-    return this.provisionalContinuationScopes.find((scope) =>
-      scope.frameId === frame.frameId &&
-      scope.hostNodeId === cursor.hostNodeId &&
-      scope.fallbackCommand === 'undoAction',
-    )
   }
 
   private checkpointRestoresOptionalChoice(scope: ProvisionalContinuationScope): boolean {
@@ -1738,7 +1682,6 @@ export class GameCore {
           ? { ...scope, parentScopeId: undefined }
           : scope)
     }
-    this.openPostHostFallbackScope(settlement)
     this.refreshFailedAuthoritativeCommands()
     if (!settlement.provisional) return response
     return {
@@ -2772,15 +2715,11 @@ export class GameCore {
     return this.history[top]?.turnOffer && top > 0 ? top - 1 : top
   }
 
-  private undoTarget(command: 'undoStep'): UndoEntryTarget | UndoRefusal
-  private undoTarget(command: UndoCommand): UndoEntryTarget | UndoScopeTarget | UndoRefusal
-  private undoTarget(command: UndoCommand): UndoEntryTarget | UndoScopeTarget | UndoRefusal {
+  private undoTarget(command: UndoCommand): UndoEntryTarget | UndoRefusal {
     if (this.state.gameOver) return { kind: 'none', error: 'game is over' }
     if (this.isFailedAuthoritativeCommand(normalizedCommand(command, null, {}))) {
       return { kind: 'none', error: COMMAND_IN_FAILED_MEMORY }
     }
-    const scope = command === 'undoAction' ? this.activeUndoActionFallbackScope() : undefined
-    if (scope) return { kind: 'scope', scope }
     if (this.state.pendingUndoBoundary === true) return { kind: 'none', error: 'cannot undo past boundary' }
     const ownHistory = this.history.at(-1)?.seat === this.undoSeat()
     if (command === 'undoStep') {
@@ -5580,7 +5519,6 @@ export class GameCore {
   private undoActionInContext(): SessionResponse {
     const target = this.undoTarget('undoAction')
     if (target.kind === 'none') return this.respond(false, target.error)
-    if (target.kind === 'scope') return this.abortProvisionalScope(target.scope)
     const targetIndex = target.index
     const entry = this.history[targetIndex]!
     const beforeEvents = [...this.state.events]

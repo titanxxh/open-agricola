@@ -6,7 +6,7 @@ import { getCardEffect } from '../../shared/cards/card-effects'
 import { A003_PaperKnife_impl } from '../../shared/cards/A/A003_PaperKnife'
 import { meetsCardPrerequisites } from '../../shared/cards/helpers/prerequisites'
 import type { GameState, PlayerState } from '../../shared/contract/types'
-import { GameSession } from '../game/authoritative-session'
+import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { setWorkersAtHome, setActiveWorkerCount } from '../../shared/domain/player'
 
 import '../../shared/cards/A/A003_PaperKnife'
@@ -15,11 +15,13 @@ import '../../shared/cards/A/A116_WoodCutter'
 import '../../shared/cards/A/A117_WoodCarrier'
 import '../../shared/cards/A/A118_Treegardener'
 import '../../shared/cards/A/A119_FirewoodCollector'
+import '../../shared/cards/B/B149_OpenAirFarmer'
 import type { ActionFlow } from '../../shared/contract/types'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit02Immediate from './_helpers/audit/ae-negative-02-immediate'
 import { createPaperKnifeSelection, paperKnifeCandidates } from './_helpers/outcome-rehearsal-fixture'
+import { createWorkSession, forkSession } from './_helpers/session-fixtures'
 
 const CARD_ID = 'A003_PaperKnife'
 
@@ -156,6 +158,7 @@ const OCC_A = 'A116_WoodCutter'
 const OCC_B = 'A117_WoodCarrier'
 const OCC_C = 'A118_Treegardener'
 const OCC_D = 'A119_FirewoodCollector'
+const OCC_BLOCKED = 'B149_OpenAirFarmer'
 
 const makeSession = (opts: { wood?: number; gameSeed?: number; occHand?: string[] } = {}) => {
   const { wood = 1, gameSeed = 42, occHand = [OCC_A, OCC_B, OCC_C, OCC_D] } = opts
@@ -419,6 +422,79 @@ describe('A003_PaperKnife session-tier: flow', () => {
     expect(stateAfterUndo.players[0]!.occupationHand).toEqual([OCC_A, OCC_B, OCC_C, OCC_D])
     expect(stateAfterUndo.players[0]!.occupationPlayed).toEqual([])
     expect(afterUndo.interaction).toEqual(commitResp.interaction)
+  })
+
+  it('leaves a blocked B149 play of the revealed occupation only through undoStep, back to the same choice', ({ onTestFinished }) => {
+    const selected = [OCC_BLOCKED, OCC_A, OCC_B]
+    const live = createWorkSession({
+      seed: 1,
+      options: { playerCount: 4 },
+      configure: (state) => {
+        state.round = 1
+        state.currentPlayerIndex = 0
+        for (const space of state.actionSpaces) space.takenBy = []
+        const player = state.players[0]!
+        setActiveWorkerCount(player, 2)
+        setWorkersAtHome(state, player, 2)
+        player.minorHand = [SESSION_CARD_ID]
+        player.occupationHand = [...selected]
+        player.occupationPlayed = []
+        player.minorPlayed = []
+        player.improvements = []
+        Object.assign(player.resources, { wood: 1, food: 5 })
+        player.supplyTokensConsumed = { stable: 3 }
+      },
+    })
+    onTestFinished(() => live.dispose())
+    expect(playA3(live).interaction).toMatchObject({ stateId: 'wait', sourceCard: SESSION_CARD_ID })
+    const offered = live.commitSelectionChoice(0, { cardIds: selected })
+    expect(offered.ok, offered.error).toBe(true)
+    expect(offered.state.pendingUndoBoundary).toBe(true)
+    const optionsOf = (response: SessionResponse) => response.interaction.stateId === 'wait' && response.interaction.request.kind === 'choice'
+      ? response.interaction.request.options.map((option) => option.value)
+      : []
+    const play = optionsOf(offered).find((value) => value !== '__skip__')!
+    const cardsAt = (response: SessionResponse) => ({
+      hands: response.state.players.map(({ minorHand, occupationHand }) => ({ minorHand, occupationHand })),
+      decks: response.state.ordinaryCardDecks,
+      pick: response.state.players[0]!.cardStates[SESSION_CARD_ID]?.privateData?.pick,
+    })
+    const atChoice = structuredClone(cardsAt(offered))
+    expect(atChoice.pick).toBe(OCC_BLOCKED)
+
+    const expectBlocked = (session: GameSession, blocked: SessionResponse) => {
+      expect(blocked.ok, blocked.error).toBe(true)
+      expect(blocked.interaction.stateId === 'wait' && blocked.interaction.request.kind).toBe('engine-blocked')
+      expect(blocked.interaction.allowedCommands).toEqual(['undoStep'])
+      expect(blocked.interaction.rejectedCommandKeys).toBeUndefined()
+      expect(blocked.state.players[0]!.occupationPlayed).toEqual([OCC_BLOCKED])
+      expect(session.createSessionPrivateCursor().provisionalContinuationScopes).toEqual([])
+      expect(assertRejectedUnchanged(session, () => session.undoAction()).error).toBe('no action snapshot')
+    }
+
+    expectBlocked(live, live.resolveChoice(0, play))
+    const session = forkSession(live)
+    onTestFinished(() => session.dispose())
+    expectBlocked(session, session.getState())
+
+    const back = session.undoStep()
+    expect(back.ok, back.error).toBe(true)
+    expect(back.interaction).toMatchObject({ stateId: 'wait', sourceCard: SESSION_CARD_ID, request: { kind: 'choice' } })
+    expect(optionsOf(back)).toEqual(optionsOf(offered))
+    expect(back.interaction.rejectedCommandKeys).toBeUndefined()
+    expect(back.state.pendingUndoBoundary).toBe(true)
+    expect(cardsAt(back)).toEqual(atChoice)
+    expect(back.state.players[0]!.occupationPlayed).toEqual([])
+    expect(assertRejectedUnchanged(session, () => session.undoStep()).error).toBe('cannot undo past boundary')
+
+    expectBlocked(session, session.resolveChoice(0, play))
+    expect(session.undoStep().ok).toBe(true)
+    expect(cardsAt(session.getState())).toEqual(atChoice)
+
+    const skipped = session.resolveChoice(0, '__skip__')
+    expect(skipped.ok, skipped.error).toBe(true)
+    expect(skipped.state.players[0]!.occupationHand).toEqual(selected)
+    expect(skipped.state.players[0]!.occupationPlayed).toEqual([])
   })
 
   it('A003 S1: fewer than three occupations rejects Paper Knife without polluting retry state', () => {

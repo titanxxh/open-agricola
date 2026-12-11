@@ -22,7 +22,7 @@ PR 1 of #2198 made `GameCore.undoTarget` the only undo judgment; PR 2 made the S
 - **R4 Blocked prompts.** While the pending interaction is `engine-blocked` or the before-action anytime window (`isBlockedHostPending`), the undo seat is the top entry's seat, new entries take that seat (R1) and the post-command seal does not apply. The player whose action blocked can step back although the prompt is addressed to another seat; the router still admits the command from the waiting seat. A command that both sets the flag and ends blocked still strands, because the flag is checked first.
 - **R5 One judgment.** Game over refuses. The text `cannot undo past boundary` appears only while the flag is set; every other refusal is `no history to undo` or `no action snapshot`.
 - **Deleted:** `appendHistoryWithUndoBoundary`, `appendAnytimeHistory`, `clearHistory`, `setActionStartIndex`, `sealHandOff`, `handBackFromStageDispatch`, `isRestorableUndoBoundary`, `latestUndoBoundaryIndex`, the `undoBoundary` and `postObservation` entry fields, the `pushHistory` boundary parameters, the reorganization frame field `undoBoundaryOnResolve` and the stage dispatch `passedOn` record. `confirm-player-switch` now pushes a plain entry.
-- **Unchanged:** provisional scopes and every `openProvisionalScopesForRisk` call, Outcome Rehearsal, and the [ADR 0015](0015-provisional-cross-player-continuation-resolution.md) fallback scope. The flag stays on state until the next push, so a choice that blocks right after a disclosure still opens the fallback scope.
+- **Unchanged:** provisional scopes and every `openProvisionalScopesForRisk` call, and Outcome Rehearsal.
 
 ## Consequences
 
@@ -32,11 +32,17 @@ PR 1 of #2198 made `GameCore.undoTarget` the only undo judgment; PR 2 made the S
 - An extra-turn offer issued inside another seat's harvest hand-off can be undone back to the offer by the offered seat.
 - When automatic resolution hands control straight back to the last responder, that responder can undo its own answer.
 - Refusals at hand-offs and seat changes now read `no history to undo` or `no action snapshot`; only disclosures keep `cannot undo past boundary`.
-- `B003_Moonshine` with a blocked `B149_OpenAirFarmer` play now offers `undoStep` beside the fallback `undoAction`. `undoStep` returns to the revealed choice without failure memory, so `play` can block again; `undoAction` keeps the failure memory. `pass` reports a new observation to the next seat and stays sealed.
+- `B003_Moonshine` with a blocked `B149_OpenAirFarmer` play offers only `undoStep`. It returns to the revealed choice with the flag re-armed and without failure memory, so `play` is not greyed out and can block again. `pass` reports a new observation to the next seat and stays sealed.
 - A stored reorganization frame carrying `undoBoundaryOnResolve` rebuilds without it. Retained undo history has no `seat`, and no legacy code reads it. Migration 55 clears it once, except in a room waiting on `engine-blocked` or the before-action anytime window, judged by the same `isBlockedHostPending` as R4: there undo can be the only way out, and R4 keeps the kept entries reachable. Elsewhere the migration is storage hygiene: the Session already refuses entries without `seat`, and the first command after a restore seals them, through the `pushHistory` guard when that command pushes an entry and through the post-command seal otherwise. Browser sandbox saves are not migrated and follow the same rule ([Compatibility of retained games](../HOW_TO_DEPLOY.md#compatibility-of-retained-games)).
 
 ## Alternatives considered
 
 - **Keep boundary entries and add the missing sites.** Every future hand-off would need its own boundary, which is how the leaks in #2198 arose.
-- **Seal at the end of every disclosing command.** It would close undo to the first prompt after a disclosure, but it would also remove the fallback scope's trigger for a choice that blocks right after a disclosure.
+- **Seal at the end of every disclosing command.** It would close undo to the first prompt after a disclosure as R3 does, through a second seal site. When this was decided it would also have removed the trigger of the ADR 0015 fallback scope, deleted since.
 - **Take the seat from the command issuer.** The issuer of a confirmation or an anytime action is not always the seat the history serves; the router's waiting seat is.
+
+## Fallback scope deleted (2026-12-11)
+
+PR 4 of #2198 deleted the [ADR 0015](0015-provisional-cross-player-continuation-resolution.md) fallback scope: `openPostHostFallbackScope`, the scope field `fallbackCommand` and the scope branch of `undoTarget`. Under R3 and R4 it was a second path to the exit `undoStep` already reaches, so a choice that blocks right after a disclosure now offers only `undoStep`, and the blocked option is not remembered as failed. A stored scope that still carries `fallbackCommand` restores as an ordinary unguarded scope; its prompt allows only `undoStep`, which drops it, so migration 55 leaves it alone.
+
+A save migration 55 never reaches keeps its seatless history and its `actionStartIndex`: a browser sandbox save, or a room the previous release writes after a rollback. At such a save's blocked prompt R4 takes the seatless top entry as the undo seat's own, so `undoAction` returns to the stored action start, before the disclosure. This is accepted under the one-time migration rule; no runtime branch reads the old format.

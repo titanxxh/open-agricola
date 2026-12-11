@@ -14,8 +14,6 @@ const MONK = 'CFL034_FranciscanMonk'
 const MONK_EXCHANGE = `${MONK}-exchange`
 const MONK_DISCARD = 'C004_WritingBoards'
 const MONK_DRAW = 'A119_FirewoodCollector'
-const MOONSHINE = 'B003_Moonshine'
-const OPEN_AIR_FARMER = 'B149_OpenAirFarmer'
 const PUBLICAN = 'A132_Publican'
 const FIREPLACE = 'Major_Fireplace1'
 const PLOW_TURN = '__undo_extra_turn_plow__'
@@ -28,9 +26,8 @@ type Wait = Extract<SessionResponse['interaction'], { stateId: 'wait' }>
 type Configure = (state: GameState) => void
 type Step = [label: string, run: (session: GameSession, previous: SessionResponse) => SessionResponse]
 
-const createSession = (configure: Configure, playerCount = 2): GameSession => createWorkSession({
+const createSession = (configure: Configure): GameSession => createWorkSession({
   seed: 2198,
-  options: { playerCount },
   configure: (state) => {
     state.round = 4
     state.currentPlayerIndex = 0
@@ -362,25 +359,17 @@ describe('undo judgment', () => {
     }
   })
 
-  it('hides an undoAction held in failed-command memory while a fallback scope is active', () => {
-    const session = createSession((state) => {
-      state.round = 1
-      state.players[0]!.minorHand = [MOONSHINE]
-      state.players[0]!.occupationHand = [OPEN_AIR_FARMER]
-      state.players[0]!.resources.food = 2
-      state.players[0]!.supplyTokensConsumed = { stable: 3 }
-    }, 4)
+  it('hides an undoAction held in failed-command memory', () => {
+    const session = createSession(farmExpansion)
     try {
-      let response = session.takeAction(0, 'meeting-place')
-      const improvement = optionsOf(response).find(option => option.value.startsWith('action-improvement-'))
-      if (improvement) response = session.resolveChoice(0, improvement.value)
-      if (waitOf(response).sourceCard !== MOONSHINE) response = session.resolveChoice(0, MOONSHINE)
-      expect(waitOf(response).sourceCard).toBe(MOONSHINE)
-      const blocked = session.resolveChoice(0, 'play')
-      expect(blocked.ok, blocked.error).toBe(true)
-      expect(waitOf(blocked).request.kind).toBe('engine-blocked')
-      expect(blocked.interaction.allowedCommands).toEqual(['undoStep', 'undoAction'])
-      expect(blocked.hasActionStartSnapshot).toBe(true)
+      let response = session.getState()
+      for (const [label, run] of stepsToRoomPrompt) {
+        response = run(session, response)
+        expect(response.ok, `${label}: ${response.error}`).toBe(true)
+      }
+      expect(waitOf(response).request.kind).toBe('farm-select')
+      expect(response.interaction.allowedCommands).toEqual(expect.arrayContaining([...UNDO_COMMANDS]))
+      expect(response.hasActionStartSnapshot).toBe(true)
 
       const memory = session as unknown as {
         rememberFailedAuthoritativeCommand(command: { type: string; key: string }): void
@@ -391,8 +380,9 @@ describe('undo judgment', () => {
       }))
 
       const remembered = session.getState()
-      expect(waitOf(remembered).request.kind).toBe('engine-blocked')
-      expect(remembered.interaction.allowedCommands).toEqual(['undoStep'])
+      expect(waitOf(remembered).request.kind).toBe('farm-select')
+      expect(remembered.interaction.allowedCommands).toContain('undoStep')
+      expect(remembered.interaction.allowedCommands).not.toContain('undoAction')
       expect(remembered.hasActionStartSnapshot).toBe(false)
       const snapshot = snapshotOf(session)
       const refused = session.undoAction()
