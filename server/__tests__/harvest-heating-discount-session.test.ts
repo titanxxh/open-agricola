@@ -11,7 +11,7 @@ const CARD_ID = 'M086_SpinningMill'
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 
-const prepare = ({ sheep, cached }: { sheep: number; cached?: number }) => {
+const prepare = ({ sheep, cached, rooms = 2 }: { sheep: number; cached?: number; rooms?: number }) => {
   const session = createWorkSession({ seed: 5416, options: {
     enableFarmersOfTheMoor: true, allowIncompleteFarmersOfTheMoorMinorDeal: true,
   }, configure(state) {
@@ -31,6 +31,8 @@ const prepare = ({ sheep, cached }: { sheep: number; cached?: number }) => {
     const player = state.players[0]!
     player.minorPlayed = [CARD_ID]
     player.improvements = ['Major_Fireplace1']
+    player.rooms = rooms
+    player.roomTiles = Array.from({ length: rooms }, (_, row) => ({ row, col: 0 }))
     player.resources.sheep = sheep
     if (sheep > 0) player.pastures = [{
       id: 'sheep', tiles: [{ row: 0, col: 1 }, { row: 0, col: 2 }], animalType: 'sheep', animalCount: sheep,
@@ -72,13 +74,13 @@ describe('Spinning Mill harvest demand', () => {
   })
 
   it('preserves the field-phase discount after cooking sheep, through recovery and undo', () => {
-    let session = prepare({ sheep: 4 })
+    let session = prepare({ sheep: 4, rooms: 3 })
     expect(session.performRoundEnd().ok).toBe(true)
     const feed = reachFeed(session)
     expect(session.state.roundPhase).toBe('feeding')
     expect(session.state.players[0]!.cardStates[CARD_ID]?.extraData?.heatingRoomDiscount).toBe(2)
     expect(session.state.players[0]!.cardStates[CARD_ID]?.extraData?.heatingRoomDiscountRound).toBe(4)
-    expect(requirements(session)).toEqual({ round: 4, food: 4, fuel: 0 })
+    expect(requirements(session)).toEqual({ round: 4, food: 4, fuel: 1 })
     const recipe = feed.exchangeCatalog?.find(entry => entry.from.sheep === 1 && entry.sourceId === 'Major_Fireplace1')
     if (!recipe) throw new Error('Expected the Fireplace sheep recipe')
     const cooked = session.resolveChoice(0, 'confirm', { selections: [{
@@ -86,21 +88,21 @@ describe('Spinning Mill harvest demand', () => {
     }] })
     expect(cooked.ok, cooked.error).toBe(true)
     expect(cooked.state.players[0]!.resources).toMatchObject({ sheep: 0, food: 8, fuel: 2 })
-    expect(cooked.interaction).toMatchObject({ stateId: 'wait', playerIndex: 1, request: { kind: 'heating', required: 2 } })
-    expect(requirements(session)).toEqual({ round: 4, food: 4, fuel: 0 })
+    expect(cooked.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, request: { kind: 'heating', required: 1 } })
+    expect(requirements(session)).toEqual({ round: 4, food: 4, fuel: 1 })
     const saved = serializeSessionSnapshot(session.state, session)
     const restored = new GameSession(rehydrateState(saved))
     sessions.push(restored)
     expect(restored.getState().interaction).toEqual(cooked.interaction)
     expect(restored.state.log).toEqual(cooked.state.log)
     expect(restored.getState().scores).toEqual(cooked.scores)
-    expect(requirements(restored)).toEqual({ round: 4, food: 4, fuel: 0 })
+    expect(requirements(restored)).toEqual({ round: 4, food: 4, fuel: 1 })
     session = restored
     const undone = session.undoStep()
     expect(undone.ok, undone.error).toBe(true)
     expect(undone.state.players[0]!.resources).toMatchObject({ sheep: 4, food: 0, fuel: 2 })
-    expect(undone.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'feed' } })
-    expect(requirements(session)).toEqual({ round: 4, food: 4, fuel: 0 })
+    expect(undone.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, request: { kind: 'feed' } })
+    expect(requirements(session)).toEqual({ round: 4, food: 4, fuel: 1 })
   })
 
   it('preserves legacy feeding snapshots without a capture-round marker', () => {

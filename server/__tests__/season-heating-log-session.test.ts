@@ -123,7 +123,7 @@ describe('summer heating settlement logs', () => {
     expect(response.scores).toHaveLength(2)
   })
 
-  it('freezes each player at feeding completion and preserves earlier waivers through undo and recovery', () => {
+  it('freezes each player at feeding completion, seals it from the next seat and preserves earlier waivers through recovery', () => {
     let session = summerHarvest(state => {
       for (const player of state.players) {
         player.resources.wood = 1
@@ -134,7 +134,7 @@ describe('summer heating settlement logs', () => {
       }
     })
     expect(session.performRoundEnd().ok).toBe(true)
-    const pending = settle(session, true)
+    settle(session, true)
     const convertGrain = (playerIndex: number) => {
       const response = session.getState()
       if (response.interaction.stateId !== 'wait' || response.interaction.request.kind !== 'feed') throw new Error(JSON.stringify(response.interaction))
@@ -146,22 +146,14 @@ describe('summer heating settlement logs', () => {
       return fed
     }
     session = restore(session)
-    for (let attempt = 0; attempt < 2; attempt++) {
-      convertGrain(0)
-      const fed = settle(session, true)
-      expect(fed.interaction).toMatchObject({ stateId: 'wait', playerIndex: 1, request: { kind: 'feed' } })
-      expect(fed.state.events.filter(event => event.type === 'harvest.heated')).toEqual([
-        expect.objectContaining({ playerId: 'p1', seasonalWaiver: { season: 'summer', normalRequired: 2, waived: 2 } }),
-      ])
-      if (attempt === 0) {
-        const undone = session.undoStep()
-        expect(undone.ok, undone.error).toBe(true)
-        expect(undone.interaction).toEqual(pending.interaction)
-        expect(undone.state.events.filter(event => event.type === 'harvest.heated')).toEqual([])
-        expect(undone.state.log.filter(entry => entry.key === 'log.harvestHeatingWaived')).toEqual([])
-        expect(undone.state.players[0]!.resources).toMatchObject({ food: 0, grain: 2, fuel: 3 })
-      }
-    }
+    convertGrain(0)
+    const fed = settle(session, true)
+    expect(fed.interaction).toMatchObject({ stateId: 'wait', playerIndex: 1, request: { kind: 'feed' } })
+    expect(fed.interaction.allowedCommands).not.toContain('undoStep')
+    expect(fed.state.events.filter(event => event.type === 'harvest.heated')).toEqual([
+      expect.objectContaining({ playerId: 'p1', seasonalWaiver: { season: 'summer', normalRequired: 2, waived: 2 } }),
+    ])
+    expect(session.undoStep()).toMatchObject({ ok: false, error: 'cannot undo past boundary' })
     session.actionHooks.register({
       id: 'TEST_live-heating-card-state', actions: ['exchange'], phases: ['after'],
       handler: ({ state }) => {
