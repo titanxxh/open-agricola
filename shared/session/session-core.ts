@@ -769,7 +769,7 @@ export class GameCore {
           this.deferPrivateEventDrainDepth -= 1
         }
       },
-      handBackFromStageDispatch: (handoffSourcePlayerIndex) => this.sealStageHandBack(handoffSourcePlayerIndex),
+      handBackFromStageDispatch: (handoffSourcePlayerIndex) => { this.sealHandOff(handoffSourcePlayerIndex) },
       reportProtectedObservation: (observation) => this.reportProtectedObservation(observation),
       getRoundStartScheduleFlows: (playerIndex) => this.buildRoundStartScheduleFlows(playerIndex),
       getPreparationCompletionFlow: (hook, playerIndex, sourceCardIds) => this.buildPreparationCompletionFlow(hook, playerIndex, sourceCardIds),
@@ -3479,6 +3479,7 @@ export class GameCore {
     })
     const committed = appendImmediateEvents(this.state, [{ type: 'round.started' }, ...actionEvents])
     const revealed = committed.find(event => event.type === 'action.revealed')
+    if (revealed) this.appendHistoryWithUndoBoundary()
     return this.continueAfterRevealAction(0, {
       roundPreparation: { kind: 'after-reveal', revealedAction: revealed?.type === 'action.revealed'
         ? { actionId: revealed.actionId, roundSlot: revealed.roundSlot } : null },
@@ -3768,8 +3769,8 @@ export class GameCore {
     if (result?.type !== 'fail') this.engineStack.recordHandoffSource(playerIndex)
   }
 
-  private sealStageHandBack(handoffSourcePlayerIndex: number): void {
-    if (this.state.gameOver) return
+  private sealHandOff(respondingPlayerIndex: number): boolean {
+    if (this.state.gameOver) return false
     const frame = this.engineStack.current()
     const view = this.engineStack.peekPendingView()
     const cursor = this.engineStack.peekPendingCursor()
@@ -3778,7 +3779,9 @@ export class GameCore {
       : view.request.kind === 'confirm-player-switch'
         ? view.request.fromPlayerIndex
         : this.effectiveOwnerIndexForFrame(frame, cursor.hostNodeId, view)
-    if (waitingPlayerIndex !== handoffSourcePlayerIndex) this.appendHistoryWithUndoBoundary()
+    if (waitingPlayerIndex === respondingPlayerIndex) return false
+    this.appendHistoryWithUndoBoundary()
+    return true
   }
 
   private returnTargetIndexForFrame(frame: EngineFrame): {
@@ -3965,6 +3968,7 @@ export class GameCore {
               const ownerPlayerIndex = frame.ownerPlayerIndex
               this.engineStack.pop()
               this.continuePostReapAnytimeWindow(ownerPlayerIndex)
+              this.sealHandOff(ownerPlayerIndex)
             }
           }
           return
@@ -4607,6 +4611,7 @@ export class GameCore {
     }
     this.logHarvestResourceEntry('log.harvestFeedDetail', player, usedResources)
     this.startHeatingOrContinue(playerIndex, resume.feedQueue)
+    this.sealHandOff(playerIndex)
   }
 
   private handleHeatingResolved(
@@ -4660,6 +4665,7 @@ export class GameCore {
     }])
 
     this.continueHarvestFeedingQueue(resume.feedQueue)
+    this.sealHandOff(playerIndex)
   }
 
   private handlePostReapAnytimeResolved(playerIndex: number): SessionResponse {
@@ -4672,7 +4678,10 @@ export class GameCore {
     }
     this.pushHistory()
     this.engineStack.pop()
-    return this.continuePostReapAnytimeWindow(playerIndex)
+    const response = this.continuePostReapAnytimeWindow(playerIndex)
+    return this.sealHandOff(playerIndex)
+      ? this.respond(response.ok, response.error, response.privateEvents)
+      : response
   }
 
   private handleConfirmPlayerSwitchResolved(
@@ -5615,7 +5624,7 @@ export class GameCore {
         this.restorePendingExtraTurnAfterUndo()
         return this.applyPreparedPublicEventCancellation(beforeArchive, cancellationPlan)
       }
-      if (entry && this.engineStack.hasPendingChoiceCompositeAncestor()) {
+      if (entry && entry.undoBoundary !== true && this.engineStack.hasPendingChoiceCompositeAncestor()) {
         const beforeEvents = [...this.state.events]
         const beforeArchive = this.capturePublicEventArchive()
         const cancellationPlan = this.preparePublicEventCancellation(

@@ -7,7 +7,7 @@ import { captureStateWithHistory } from '../../shared/session/history-streams'
 import type { GameSession } from '../game/authoritative-session'
 
 const wood = { sourceId: '__basic__', exchangeIndex: 2, count: 1 }
-const createSession = (moor = true, firewood = false, rooms = 2) => createWorkSession({
+const createSession = (moor = true, firewood = false, rooms = 2, breeding = false) => createWorkSession({
   seed: 5401,
   options: { enableFarmersOfTheMoor: moor, allowIncompleteFarmersOfTheMoorMinorDeal: true },
   configure: state => {
@@ -29,6 +29,10 @@ const createSession = (moor = true, firewood = false, rooms = 2) => createWorkSe
     player.rooms = rooms
     player.roomTiles = Array.from({ length: rooms }, (_, col) => ({ row: 2, col }))
     if (firewood) player.minorPlayed = ['M082_Firewood']
+    if (!breeding) return
+    player.resources.sheep = 2
+    player.pastures = [{ id: 'sheep', tiles: [{ row: 0, col: 1 }], animalType: 'sheep', animalCount: 2 }]
+    state.players[1]!.houseType = 'stone'
   },
 })
 
@@ -70,7 +74,7 @@ describe('heating through the shared Exchange mechanism', () => {
   })
 
   it('executes a heating exchange once, pays fuel, and restores the same operation after undo', () => {
-    const session = createSession()
+    const session = createSession(true, false, 2, true)
     let restored: GameSession | undefined
     try {
       const pending = enterHeating(session)
@@ -79,15 +83,16 @@ describe('heating through the shared Exchange mechanism', () => {
       expect(settled.ok, settled.error).toBe(true)
       expect(settled.state.players[0]!.resources).toMatchObject({ food: 0, wood: 0, fuel: 0, begging: 0 })
       expect(settled.state.players[0]!.sickWorkerIds).toEqual([])
-      expect(settled.interaction).toMatchObject({ stateId: 'wait', playerIndex: 1, request: { kind: 'heating' } })
+      expect(settled.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, request: { kind: 'animal-reorg' } })
       expect(settled.state.events.filter(event => event.type === 'harvest.heated')).toEqual([
         expect.objectContaining({ required: 2, fuelUsed: 2, woodToFuel: 1, sickWorkerIds: [] }),
       ])
       expect(settled.state.log).toContainEqual(expect.objectContaining({ key: 'log.harvestHeatingDetail', params: expect.objectContaining({ fuelUsed: 2 }) }))
       const undone = session.undoStep()
-      expect(undone.ok).toBe(true)
+      expect(undone.ok, undone.error).toBe(true)
       expect(undone.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, request: { kind: 'heating' } })
       expect(undone.state.players[0]!.resources).toMatchObject({ wood: 1, fuel: 1, food: 0 })
+      expect(undone.state.events.filter(event => event.type === 'harvest.heated')).toEqual([])
       restored = restoreSession(session)
       const retried = restored.resolveChoice(0, 'confirm', { fuelUsed: 2, selections: [wood] })
       expect(retried.ok, retried.error).toBe(true)
