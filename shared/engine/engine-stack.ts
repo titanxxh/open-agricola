@@ -157,6 +157,19 @@ export class EngineStack {
     }
   }
 
+  recordVisiblePlayer(playerIndex: number): void {
+    const frame = this.current()
+    if (!frame || frame.stageResume) return
+    const deferred = frame.deferredPlayerSwitch
+    const visiblePlayerIndex = deferred?.confirmed
+      ? deferred.toPlayerIndex
+      : deferred?.fromPlayerIndex ?? frame.ownerPlayerIndex
+    if (visiblePlayerIndex === playerIndex) return
+    frame.deferredPlayerSwitch = playerIndex === frame.ownerPlayerIndex
+      ? null
+      : { fromPlayerIndex: visiblePlayerIndex, toPlayerIndex: playerIndex, confirmed: true }
+  }
+
   depth(): number {
     return this.frames.length
   }

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { markAllWorkersUsed } from '../../shared/domain/player'
 import { rehydrateState, serializeSessionSnapshot } from '../../shared/session/serialization'
@@ -6,6 +6,7 @@ import { cardInfoboxText, eventInfoboxText } from '../../shared/projections/card
 import { resolveLogPlayerNames } from '../../shared/events/log-player-names'
 import { createWorkSession } from './_helpers/session-fixtures'
 import { requireActiveCardRegistry } from '../../shared/cards/active-registry'
+import { EngineStack } from '../../shared/engine/engine-stack'
 
 const CARD_ID = 'D159_ReedSeller'
 const SALE = 'D159-reed-seller-anytime'
@@ -452,5 +453,148 @@ describe('D159 Reed Seller structured hint', () => {
     expect(hayloft()).toEqual(before)
     expect(presentation(session).B021_HayloftBarn).toMatchObject({ infobox: '4 Food' })
     expect(presentation(session).B021_HayloftBarn).not.toHaveProperty('infoboxParts')
+  })
+})
+
+describe('D159 Reed Seller handoff source across sales (#2202)', () => {
+  const declineAll = (session: GameSession, initial: SessionResponse) => {
+    let response = answer(session, initial, 1, 'decline')
+    response = answer(session, response, 2, 'decline')
+    response = answer(session, response, 3, 'decline')
+    return confirmSwitches(session, response)
+  }
+
+  const expectSwitchFromSeller = (response: SessionResponse) => {
+    expect(response.ok, response.error).toBe(true)
+    expect(response.interaction.request).toMatchObject({ kind: 'confirm-player-switch', fromPlayerIndex: 0, toPlayerIndex: 1 })
+    expect(response.interaction.playerIndex).toBe(0)
+    return response
+  }
+
+  const twoSaleSetup = () => {
+    const session = setup()
+    session.state.players[0]!.resources.reed = 3
+    return session
+  }
+
+  it('asks the seller to hand over again when the seller starts a second sale', () => {
+    const session = twoSaleSetup()
+    let response = declineAll(session, expectSwitchFromSeller(session.takeAnytimeAction(0, SALE)))
+    expect(response.interaction.request.kind).toBe('confirm-next-player')
+    expect(response.interaction.playerIndex).toBe(0)
+    expect(response.state.players[0]!.resources).toMatchObject({ reed: 2, food: 6 })
+    response = session.takeAnytimeAction(0, SALE)
+    expectSwitchFromSeller(response)
+    expect(session.resolveChoice(3, 'confirm').ok).toBe(false)
+    expect(response.interaction.allowedCommands).toContain('undoStep')
+    response = session.undoStep()
+    expect(response.ok, response.error).toBe(true)
+    expect(response.interaction.request.kind).toBe('confirm-next-player')
+    expect(response.interaction.playerIndex).toBe(0)
+    expect(response.state.players[0]!.resources).toMatchObject({ reed: 2, food: 6 })
+  })
+
+  it('settles a purchase in the second sale as before', () => {
+    const session = twoSaleSetup()
+    declineAll(session, session.takeAnytimeAction(0, SALE))
+    let response = session.takeAnytimeAction(0, SALE)
+    expectSwitchFromSeller(response)
+    response = answer(session, response, 1, 'decline')
+    response = answer(session, response, 2, 'buy')
+    response = answer(session, response, 3, 'decline')
+    response = confirmSwitches(session, response)
+    expect(response.interaction.request.kind).toBe('confirm-next-player')
+    expect(response.state.players[0]!.resources).toMatchObject({ reed: 1, food: 8 })
+    expect(response.state.players[2]!.resources).toMatchObject({ reed: 1, food: 1 })
+  })
+
+  it('keeps a later own anytime prompt with the seller after a sale', () => {
+    const session = twoSaleSetup()
+    const cardId = '__test_own_anytime_prompt__'
+    const seller = session.state.players[0]!
+    seller.minorPlayed = [cardId]
+    seller.resources.clay = 3
+    session.withCtx(() => requireActiveCardRegistry('own anytime prompt').registerListener({
+      id: cardId, cardIds: [cardId], actions: ['anytime'], phases: ['anytime'],
+      handler: () => ({
+        flow: { type: 'leaf', actionId: 'improvement', sourceCard: cardId, params: { types: ['major'], allowedPurchases: ['Major_Fireplace1', 'Major_Fireplace2'] } },
+      }),
+    }))
+    declineAll(session, session.takeAnytimeAction(0, SALE))
+    const response = session.takeAnytimeAction(0, cardId)
+    expect(response.ok, response.error).toBe(true)
+    expect(response.interaction.request.kind).not.toBe('confirm-player-switch')
+    expect(response.interaction.playerIndex).toBe(0)
+  })
+
+  it('asks the seller to hand over when the second sale interrupts its own action', () => {
+    const session = new GameSession(893159, undefined, { playerCount: 4 })
+    for (const player of session.state.players) {
+      player.minorHand = ['__test_placeholder__']
+      player.occupationHand = ['__test_placeholder__']
+      player.resources.food = 3
+    }
+    session.state.players[0]!.occupationPlayed = [CARD_ID]
+    session.state.players[0]!.occupationHand = ['C087_Mason', 'C088_CarpentersApprentice']
+    session.state.players[0]!.resources.reed = 3
+    session.state.roundPhase = 'work'
+    session.loadState(session.state)
+    let response = session.takeAction(0, 'lessons')
+    expect(response.interaction.playerIndex).toBe(0)
+    expect(response.interaction.request.kind).toBe('choice')
+    response = declineAll(session, expectSwitchFromSeller(session.takeAnytimeAction(0, SALE)))
+    expect(response.interaction.request.kind).toBe('choice')
+    expect(response.interaction.playerIndex).toBe(0)
+    expectSwitchFromSeller(session.takeAnytimeAction(0, SALE))
+  })
+
+  it('asks the seller to hand over when the second sale interrupts feeding', () => {
+    const session = twoSaleSetup()
+    session.state.round = 4
+    for (const player of session.state.players) markAllWorkersUsed(session.state, player)
+    session.loadState(session.state)
+    let response = session.performRoundEnd()
+    for (let step = 0; step < 12 && response.interaction.request.kind !== 'feed'; step++) {
+      response = confirmSwitches(session, response)
+      if (response.interaction.request.kind === 'feed') break
+      response = session.resolveChoice(response.interaction.playerIndex, '__skip__')
+    }
+    expect(response.interaction.request.kind).toBe('feed')
+    expect(response.interaction.playerIndex).toBe(0)
+    response = declineAll(session, expectSwitchFromSeller(session.takeAnytimeAction(0, SALE)))
+    expect(response.interaction.request.kind).toBe('feed')
+    expect(response.interaction.playerIndex).toBe(0)
+    expectSwitchFromSeller(session.takeAnytimeAction(0, SALE))
+  })
+
+  it('asks the seller to hand over for a second sale after restoring between sales', () => {
+    const session = twoSaleSetup()
+    declineAll(session, session.takeAnytimeAction(0, SALE))
+    const restored = new GameSession(rehydrateState(JSON.parse(JSON.stringify(serializeSessionSnapshot(session.state, session)))))
+    expect(restored.getState().interaction.request.kind).toBe('confirm-next-player')
+    expectSwitchFromSeller(restored.takeAnytimeAction(0, SALE))
+  })
+
+  it('continues a retained second sale paused at the confirmation from the last responder', () => {
+    const session = twoSaleSetup()
+    declineAll(session, session.takeAnytimeAction(0, SALE))
+    const legacy = vi.spyOn(EngineStack.prototype, 'recordVisiblePlayer').mockImplementation(() => {})
+    const paused = session.takeAnytimeAction(0, SALE)
+    legacy.mockRestore()
+    expect(paused.interaction.request).toMatchObject({ kind: 'confirm-player-switch', fromPlayerIndex: 3, toPlayerIndex: 1 })
+    const restored = new GameSession(rehydrateState(JSON.parse(JSON.stringify(serializeSessionSnapshot(session.state, session)))))
+    let response = restored.getState()
+    expect(response.interaction.playerIndex).toBe(3)
+    response = restored.resolveChoice(3, 'confirm')
+    expect(response.ok, response.error).toBe(true)
+    response = answer(restored, response, 1, 'buy')
+    response = answer(restored, response, 2, 'decline')
+    response = answer(restored, response, 3, 'decline')
+    response = confirmSwitches(restored, response)
+    expect(response.interaction.request.kind).toBe('confirm-next-player')
+    expect(response.interaction.playerIndex).toBe(0)
+    expect(response.state.players[0]!.resources).toMatchObject({ reed: 1, food: 8 })
+    expect(response.state.players[1]!.resources).toMatchObject({ reed: 1, food: 1 })
+    expectSwitchFromSeller(restored.takeAnytimeAction(0, SALE))
   })
 })
