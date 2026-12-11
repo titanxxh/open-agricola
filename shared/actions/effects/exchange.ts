@@ -27,7 +27,7 @@ import { BASIC_CONVERSION_SOURCE_ID, getBasicConversionExchanges, WOOD_TO_FUEL_E
 import { dispatchTradeAppliedListener } from '../helpers/trade-applied-listener'
 import { exchangeToTrade } from '../helpers/trades'
 import { getPlacedAnimalsByType } from '../../domain/animal-zones'
-import { breedingCookingFloor } from '../../domain/open-births'
+import { breedingCookingFloor, cookingFloorAfterPayment } from '../../domain/open-births'
 import { getCardExchanges, getRemainingHarvestExchangeUses, recordHarvestExchangeUses } from '../helpers/exchange-recipes'
 import {
   applyAnimalPayment,
@@ -513,6 +513,7 @@ export const validateExchangeBatch = ({
   const resources = { ...player.resources }
   const placedAnimals = getPlacedAnimalsByType(player, state)
   const floor = breedingCookingFloor(state, player)
+  const floors = typeof floor === 'object' ? { ...floor } : undefined
   const recipeUses = new Map<string, number>()
   const sourceUses = new Map<string, number>()
   const harvestUses = new Map<string, number>()
@@ -543,8 +544,12 @@ export const validateExchangeBatch = ({
         const reserve = Math.max(0, (resources[resource] ?? 0) - (placedAnimals[resource] ?? 0))
         const fromBoard = reserveAnimalPayment ? Math.max(0, amount - reserve) : amount
         placedAnimals[resource] = Math.max(0, (placedAnimals[resource] ?? 0) - fromBoard)
-        const kept = typeof floor === 'object' ? floor[resource] : undefined
-        if (amount > 0 && kept !== undefined && cooking && (resources[resource] ?? 0) - amount < kept) return false
+        const kept = floors?.[resource]
+        const left = (resources[resource] ?? 0) - amount
+        if (amount > 0 && kept !== undefined && cooking && left < kept) return false
+        if (amount > 0 && kept !== undefined && !cooking) {
+          floors![resource] = cookingFloorAfterPayment(state, player, resource, kept, left)
+        }
       }
       resources[resource] = (resources[resource] ?? 0) - amount
     }

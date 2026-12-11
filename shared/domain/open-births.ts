@@ -65,6 +65,18 @@ export const animalsPaidFromFarm = (
   }
 }
 
+export const cookingFloorAfterPayment = (
+  state: GameState | undefined,
+  player: PlayerState,
+  animal: AnimalKey,
+  floor: number,
+  left: number,
+): number => {
+  const unpayable = protectingBirths(state, player).map(birth =>
+    birth.settled ? protectedOnFarm(birth, animal) : newbornsOnFarm(birth, animal))
+  return Math.max(0, ...unpayable, Math.min(floor, left))
+}
+
 export const newbornsMovedOffFarm = (state: GameState | undefined, player: PlayerState, animals: AnimalCounts): void => {
   for (const animal of ALL_ANIMAL_KEYS) {
     let remaining = animals[animal] ?? 0
@@ -86,7 +98,7 @@ export const settleHousedNewborns = (
   for (const animal of animals) {
     const litter = birth.newborns[animal] ?? 0
     const offFarm = Math.min(litter, birth.offFarm?.[animal] ?? 0)
-    const retained = Math.min(litter, Math.max(0, (after[animal] ?? 0) + offFarm - (birth.parents[animal] ?? 0)))
+    const retained = offFarm + Math.min(litter - offFarm, Math.max(0, (after[animal] ?? 0) - (birth.parents[animal] ?? 0)))
     if (retained > 0) housed[animal] = retained
     else delete birth.parents[animal]
   }
