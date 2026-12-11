@@ -567,6 +567,29 @@ describe('D159 Reed Seller handoff source across sales (#2202)', () => {
     expectSwitchFromSeller(session.takeAnytimeAction(0, SALE))
   })
 
+  it('asks the seller to hand over when the second sale interrupts animal placement', () => {
+    const session = new GameSession(893159, undefined, { playerCount: 4 })
+    for (const player of session.state.players) {
+      player.minorHand = ['__test_placeholder__']
+      player.occupationHand = ['__test_placeholder__']
+      player.resources.food = 3
+    }
+    session.state.players[0]!.occupationPlayed = [CARD_ID]
+    session.state.players[0]!.resources.reed = 3
+    session.state.roundPhase = 'work'
+    session.state.round = 1
+    session.state.roundActionOrder = session.state.roundActionOrder.map(() => null)
+    session.state.roundActionOrder[0] = 'sheep-market'
+    session.loadState(session.state)
+    let response = session.takeAction(0, 'sheep-market')
+    expect(response.interaction.request.kind).toBe('animal-reorg')
+    expect(response.interaction.playerIndex).toBe(0)
+    response = declineAll(session, expectSwitchFromSeller(session.takeAnytimeAction(0, SALE)))
+    expect(response.interaction.request.kind).toBe('animal-reorg')
+    expect(response.interaction.playerIndex).toBe(0)
+    expectSwitchFromSeller(session.takeAnytimeAction(0, SALE))
+  })
+
   it('asks the seller to hand over for a second sale after restoring between sales', () => {
     const session = twoSaleSetup()
     declineAll(session, session.takeAnytimeAction(0, SALE))

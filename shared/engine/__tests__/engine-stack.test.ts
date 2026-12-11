@@ -150,6 +150,14 @@ describe('EngineStack', () => {
     stack.push(stageFrame)
     stack.recordVisiblePlayer(0)
     expect(stageFrame.deferredPlayerSwitch).toEqual(stale)
+
+    stack.push(makeFrame({
+      reason: 'reorganize',
+      stageResume: { hook: 'onReorganizeComplete', playerIndex: 0 } as EngineFrame['stageResume'],
+      deferredPlayerSwitch: { ...stale },
+    }))
+    stack.recordVisiblePlayer(0)
+    expect(stack.current()!.deferredPlayerSwitch).toBeNull()
   })
 })
 

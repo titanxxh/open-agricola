@@ -159,7 +159,7 @@ export class EngineStack {
 
   recordVisiblePlayer(playerIndex: number): void {
     const frame = this.current()
-    if (!frame || frame.stageResume) return
+    if (!frame || frame.reason === 'stage-hook') return
     const deferred = frame.deferredPlayerSwitch
     const visiblePlayerIndex = deferred?.confirmed
       ? deferred.toPlayerIndex
