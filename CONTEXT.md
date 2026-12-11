@@ -356,7 +356,7 @@ _Avoid_: 农场观察玩家、登录用户、待行动座位、把当前工作�
 _Avoid_: Interaction Player、Handoff Source、Farm View Player、Turn、my_turn、当前工作轮转玩家
 
 **Handoff Source（交接来源玩家）**:
-同一段阶段效果派发中，最近一位亲手回应过交互的玩家：作出选择（含跳过）、提交选择类交互、整理动物或在窗口内执行 anytime 行动。派发开始时为空；自动结算的效果、只有一个选项而被自动解决的选择以及交出确认本身都不改变它。交互要转给另一名玩家时由交接来源玩家确认交出，整理动物的交接只写撤销边界，不需确认；交接来源为空或正是下一位交互玩家时直接交接，下一位不能撤销此前其他玩家的回应。
+同一段阶段效果派发中，最近一位亲手回应过交互的玩家：作出选择（含跳过）、提交选择类交互、整理动物或在窗口内执行 anytime 行动。派发开始时为空；自动结算的效果、只有一个选项而被自动解决的选择以及交出确认本身都不改变它。交互要转给另一名玩家时由交接来源玩家确认交出，整理动物的交接不需确认；交接来源为空或正是下一位交互玩家时直接交接。交互玩家一变，撤销历史即被封存，下一位不能撤销此前其他玩家的回应。
 _Avoid_: 阶段效果的所有者、上一个结算效果的玩家、当前工作轮转玩家、已确认接机玩家、待行动座位
 
 **Confirmed Hotseat Player（已确认接机玩家）**:
@@ -525,7 +525,7 @@ _Avoid_: 用 Turn Scope 代替、为单独的资源增减 / 支付 / 选择新�
 _Avoid_: 把所有失败响应等同于回滚、已接受续行的阻塞、玩家主动撤销
 
 **Undo Step（撤销一步）**:
-在允许的撤销边界内恢复到上一玩家操作之前；可连续撤销，但一步不等于整个可选效果或 Rule Action。
+恢复到同一玩家上一次操作之前；可连续撤销到撤销历史被封存处为止，但一步不等于整个可选效果或 Rule Action。
 _Avoid_: 跳过未完成义务、仅返还资源、撤销其他玩家已确认的回应
 
 **Undo Action（撤销行动）**:
@@ -533,7 +533,7 @@ _Avoid_: 跳过未完成义务、仅返还资源、撤销其他玩家已确认�
 _Avoid_: 撤销整个 Turn、重掷或重新抽取、无条件越过撤销边界
 
 **Undo History（撤销历史）**:
-当前会话中供普通 Undo Step 和 Undo Action 恢复允许的先前状态的记录，受玩家确认与 Protected Observation 等撤销边界约束；Active Game Recovery 保留原有撤销范围。它不等同于永久 Game Replay Archive，也不代表 Provisional Continuation Scope 的系统回退权限。
+当前会话中供普通 Undo Step 和 Undo Action 恢复允许的先前状态的记录，只属于一个座位：交互玩家改变、时间边界（工作开始、确认下一玩家、回合结束、翻开行动牌）与 Protected Observation 都会封存它；停在 engine-blocked 或行动前 anytime 窗口时，它仍属于顶部条目的座位；Active Game Recovery 保留原有撤销范围。它不等同于永久 Game Replay Archive，也不代表 Provisional Continuation Scope 的系统回退权限。
 _Avoid_: Replay Step、Public Event Archive、把普通撤销与暂定作用域回退混为一谈
 
 **History Branch（历史分支）**:

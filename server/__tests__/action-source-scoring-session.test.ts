@@ -330,7 +330,7 @@ describe('Paymaster semantic food accumulation', () => {
     expect(bonus(response, PAYMASTER)).toBe(1)
     expect(response.state.events.filter(event => event.type === 'resource.paid' && event.sourceCardId === PAYMASTER)).toHaveLength(1)
     expect(offered.state.players[1]!.resources.food).toBe(22)
-    expect(reject(session, () => session.undoAction()).error).toBe('cannot undo past boundary')
+    expect(reject(session, () => session.undoAction()).error).toBe('no action snapshot')
   })
 
   it.each([

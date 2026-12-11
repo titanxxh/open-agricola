@@ -572,7 +572,7 @@ describe('ActionFlow targetPlayerId', () => {
 
     const undoResp = session.undoStep()
     expect(undoResp.ok).toBe(false)
-    expect(undoResp.ok ? '' : undoResp.error).toBe('cannot undo past boundary')
+    expect(undoResp.ok ? '' : undoResp.error).toBe('no history to undo')
     expect(undoResp.interaction.stateId).toBe('wait')
     if (undoResp.interaction.stateId !== 'wait') throw new Error('expected targeted farm prompt')
     expect(undoResp.interaction.request.kind).toBe('farm-select')

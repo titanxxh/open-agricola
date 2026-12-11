@@ -362,7 +362,7 @@ export const performRoundEnd = (core: GameCore): SessionResponse => {
     return core.emitResponse()
   }
 
-  core.appendHistory(false, true)
+  core.sealHistory(true)
   state.roundPhase = 'returning-home'
   appendImmediateEvents(state, [{ type: 'returnHome.started' }])
   return core.invokeBeforeReturnHomeHooks()
@@ -443,7 +443,7 @@ export const takeAnytimeAction = (
     return core.emitResponse(false, 'no active engine')
   }
 
-  core.appendAnytimeHistory(entry.replacesTurn === true)
+  core.appendHistory(entry.replacesTurn === true)
   if (entry.replacesTurn) {
     const owner = core.state.players[playerIndex]
     if (!owner) return core.emitResponse(false, 'invalid player')
@@ -492,7 +492,7 @@ export const handleConfirmPlayerSwitchResolved = (
   fromPlayerIndex: number,
   toPlayerIndex: number,
 ): SessionResponse => {
-  core.appendHistoryWithUndoBoundary()
+  core.appendHistory()
   const top = core.peekEngineFrame()
   if (top?.reason === 'confirm-player-switch') core.popEngineFrame()
   const parent = core.peekEngineFrame()
@@ -507,11 +507,9 @@ export const handleConfirmNextPlayerResolved = (
   core: GameCore,
   nextPlayerIndex: number,
 ): SessionResponse => {
-  core.appendHistory()
+  core.sealHistory(true)
   core.setCurrentPlayerIndex(nextPlayerIndex)
   core.clearEngineStack()
-  core.setActionStartIndex(null)
-  core.clearHistory()
   core.setTurnOwner(null)
   const state = core.state
   let safety = state.players.length

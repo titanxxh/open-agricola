@@ -35,6 +35,7 @@ const isStoredSnapshot = (value: Record<string, unknown>): value is StoredSnapsh
     ? isStoredState(value.frameWithoutStreams)
     : Array.isArray(value.frameDelta) && value.frameDelta.every(isDeltaOperation))
 const checksum = (row: Omit<NodeRow, 'checksum'> | { node_id: string; kind: string; body_json: string }): string => createHash('sha256').update(JSON.stringify(row)).digest('hex')
+export const recoveryNodeChecksum = (nodeId: string, kind: string, bodyJson: string): string => checksum({ node_id: nodeId, kind, body_json: bodyJson })
 
 export const ROOM_HISTORY_SCHEMA = `CREATE TABLE room_history_nodes (
   room_id TEXT NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,

@@ -63,7 +63,6 @@ describe('EngineStack', () => {
       ownerPlayerIndex: 1,
       spaceId: '__subflow:reorganize',
       reason: 'reorganize',
-      undoBoundaryOnResolve: true,
       stageResume: { hook: 'onReorganizeComplete', playerIndex: 1, extra: { trigger: 'anytime' } },
     })
     stack.push(frame)
@@ -73,7 +72,6 @@ describe('EngineStack', () => {
     expect(cursor.frames[0]!.ownerPlayerIndex).toBe(1)
     expect(cursor.frames[0]!.spaceId).toBe('__subflow:reorganize')
     expect(cursor.frames[0]!.reason).toBe('reorganize')
-    expect(cursor.frames[0]!.undoBoundaryOnResolve).toBe(true)
     expect(cursor.frames[0]!.stageResume).toEqual({
       hook: 'onReorganizeComplete', playerIndex: 1, extra: { trigger: 'anytime' },
     })
@@ -85,7 +83,20 @@ describe('EngineStack', () => {
     expect(rebuilt.depth()).toBe(1)
     expect(rebuilt.current()!.ownerPlayerIndex).toBe(1)
     expect(rebuilt.current()!.reason).toBe('reorganize')
-    expect(rebuilt.current()!.undoBoundaryOnResolve).toBe(true)
+  })
+
+  it('drops the retired reorganize undo marker from a stored frame', () => {
+    const stack = new EngineStack()
+    const frame = makeFrame({ reason: 'reorganize', spaceId: '__subflow:reorganize' })
+    stack.push(frame)
+    const stored = JSON.parse(JSON.stringify(stack.toCursor()))
+    stored.frames[0].undoBoundaryOnResolve = true
+
+    const rebuilt = EngineStack.fromCursor(stored, () => frame.engine)
+
+    expect(rebuilt.current()).not.toHaveProperty('undoBoundaryOnResolve')
+    expect(rebuilt.toCursor().frames[0]).not.toHaveProperty('undoBoundaryOnResolve')
+    expect(rebuilt.current()!.reason).toBe('reorganize')
   })
 
   it('replaces the current frame engine and source together', () => {

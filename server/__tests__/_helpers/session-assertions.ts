@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import type { GameSession, SessionResponse } from '../../game/authoritative-session'
 import type { ActionChoiceOption } from '../../../shared/contract/types'
+import { interactionRecipientPlayerId } from '../../../shared/session/interaction-state-adapter'
+import { forkSession } from './session-fixtures'
 
 export function getChoiceOptions(response: Pick<SessionResponse, 'interaction'>): ActionChoiceOption[] {
   const interaction = response.interaction
@@ -91,4 +93,65 @@ export function expectTileFarmSelection(response: SessionResponse, kind: 'plow' 
   assert.ok(farm.farmType === 'plow' || farm.farmType === 'room' || farm.farmType === 'stable')
   assert.equal(farm.farmType, kind)
   return farm
+}
+
+export function waitingSeatOf(session: GameSession): number {
+  const playerIds = session.state.players.map(player => player.id)
+  const recipient = interactionRecipientPlayerId(session.getInteraction(), playerIds)
+  return recipient === null ? session.state.currentPlayerIndex : playerIds.indexOf(recipient)
+}
+
+export function undoHistorySeats(session: GameSession): Array<number | undefined> {
+  return session.createSessionPrivateCursor().history.map(entry => entry.seat)
+}
+
+export function undoAvailability(response: SessionResponse) {
+  return {
+    undoCommands: response.interaction.allowedCommands.filter(command => command === 'undoStep' || command === 'undoAction'),
+    historyLength: response.historyLength,
+    hasActionStartSnapshot: response.hasActionStartSnapshot,
+  }
+}
+
+const answersForBlockedHost = (response: SessionResponse): boolean => response.interaction.stateId === 'wait' &&
+  (response.interaction.request.kind === 'engine-blocked' || response.interaction.promptKey === 'ui.interactionBeforeAnytime')
+
+export function assertUndoInvariants(
+  session: GameSession,
+  response: SessionResponse,
+  prepareFork?: (fork: GameSession) => void,
+): void {
+  const fresh = session.getState()
+  assert.deepEqual(undoAvailability(response), undoAvailability(fresh), 'the command response disagrees with a fresh state read')
+  const seats = new Set(undoHistorySeats(session))
+  assert.ok(seats.size <= 1, 'the undo history mixes seats')
+  if (seats.size === 1 && !answersForBlockedHost(fresh)) {
+    assert.deepEqual([...seats], [waitingSeatOf(session)], 'the undo history belongs to a seat the Session does not wait on')
+  }
+  for (const command of ['undoStep', 'undoAction'] as const) {
+    if (!fresh.interaction.allowedCommands.includes(command)) {
+      const rejected = assertRejectedUnchanged(session, () => session[command]())
+      assert.deepEqual(undoAvailability(rejected), undoAvailability(fresh), `a rejected ${command} changed undo availability`)
+      continue
+    }
+    const fork = forkSession(session, prepareFork)
+    try {
+      assert.deepEqual(undoAvailability(fork.getState()), undoAvailability(fresh), 'a restored session lost its undo history')
+      const seat = waitingSeatOf(fork)
+      assert.equal(seat, waitingSeatOf(session), 'a restored session moved the waiting seat')
+      const undone = fork[command]()
+      assert.equal(undone.ok, true, `${command}: ${undone.error}`)
+      if (!answersForBlockedHost(fresh)) assert.equal(waitingSeatOf(fork), seat, `${command} moved the waiting seat`)
+    } finally {
+      fork.dispose()
+    }
+  }
+}
+
+export function observeUndo(session: GameSession, prepareFork?: (fork: GameSession) => void) {
+  return (command: () => SessionResponse): SessionResponse => {
+    const response = command()
+    assertUndoInvariants(session, response, prepareFork)
+    return response
+  }
 }

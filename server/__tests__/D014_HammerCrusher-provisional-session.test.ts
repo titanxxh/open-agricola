@@ -346,7 +346,7 @@ describe('D014 Hammer Crusher provisional continuation', () => {
       .toBeGreaterThan(0)
     expect(session.undoStep()).toMatchObject({
       ok: false,
-      error: 'cannot undo past boundary',
+      error: 'no history to undo',
     })
     if (response.interaction.stateId !== 'wait' || response.interaction.request.kind !== 'animal-reorg') {
       throw new Error('expected helper animal reorganization')
@@ -397,7 +397,7 @@ describe('D014 Hammer Crusher provisional continuation', () => {
       .toBe('farm-select')
     expect(session.undoStep()).toMatchObject({
       ok: false,
-      error: 'cannot undo past boundary',
+      error: 'no history to undo',
     })
   })
 

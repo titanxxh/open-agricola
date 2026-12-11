@@ -88,7 +88,7 @@ type SessionResponse = {
 
 ## 轮转、额外回合与供应人物
 
-受保护观察的上报在对发出命令的玩家是新信息时设置 `pendingUndoBoundary`：随机结果一律算，隐藏信息在 `knownToPlayerIds` 不含该玩家时算；命令没有玩家时每次上报都算。这条规则只在 `GameCore.reportProtectedObservation`；lint 拒绝 `shared/session/` 之外对该 flag 的写入。撤回历史区分揭示信息之后捕获的快照与行动中途或玩家交接时的边界。带有 `undoBoundary` 且标记 `actionStart` 或 `postObservation` 的条目已包含揭示的信息，允许逐步撤回到该条目，并重新设置 `pendingUndoBoundary` 以保护更早的历史。随时操作在消费待处理的揭示边界时记录 `postObservation`，不新开 Turn，也不改变整次行动的起点快照。后续边界仍阻止撤回更早的整次行动。可选标记随私有游标保存恢复；缺少标记的保留条目沿用原有的保守边界行为。收获队列（收割后窗口、喂食、取暖）在回应被接受后，若下一个等待的座位是其他玩家，就写入撤销边界，玩家只能逐步撤回自己的回应；回合开始翻出行动牌时一律写入撤销边界。测试：`server/__tests__/{pending-undo-boundary,disclosure-undo-session,standard-solo-moor-session,harvest-undo-boundary-session,undo-judgment-session}.test.ts`。
+撤销历史只属于一个座位（[ADR 0070](../adr/0070-undo-history-belongs-to-one-seat.md)）。`pushHistory` 为每个条目记录 `seat`：交互玩家，没有待处理交互时为当前玩家，即房间路由接受命令的座位。`undoTarget` 是唯一的撤销判定：游戏结束后拒绝；`pendingUndoBoundary` 已设置时以 `cannot undo past boundary` 拒绝；顶部条目属于其他座位时以 `no history to undo` 或 `no action snapshot` 拒绝。只有 Session 封存历史：工作阶段开始、确认下一玩家、回合结束、翻开回合行动牌和已演练的抽取时封存；命令结束后交互玩家变了也封存；`pushHistory` 在压入其他座位的条目前也先封存。待处理交互为 `engine-blocked` 或行动前的随时操作窗口时，撤销座位和新条目的座位都取顶部条目的座位。受保护观察的上报在对发出命令的玩家是新信息时设置 `pendingUndoBoundary`：随机结果一律算，隐藏信息在 `knownToPlayerIds` 不含该玩家时算；命令没有玩家时每次上报都算。这条规则只在 `GameCore.reportProtectedObservation`；lint 拒绝 `shared/session/` 之外对该 flag 的写入。下一次 `pushHistory` 先封存更早的历史，再捕获仍带该 flag 的快照，然后清除 flag；因此逐步撤回最多回到揭示后的第一个提示，并在那里重新设置 flag。测试：`server/__tests__/{undo-seat-model-session,disclosure-undo-session,harvest-undo-boundary-session,undo-judgment-session}.test.ts`。
 
 标准单人对局只有一名实际参与者。新局资源初始化给该玩家零食物；共同基础行动定义接纳一人并沿用两人基础行动盘，Forest 每轮补充两木。发牌、规则查询和结算仍读取真实人数一。普通行动沿用现有确认与撤销边界，最后一次放人也在确认后才进入回家或收获。测试：`server/__tests__/standard-solo-core-session.test.ts`。
 

@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict'
 import { GameSession, type SessionResponse } from '../../game/authoritative-session'
-import type { GameState, InteractionRequest } from '../../../shared/contract/types'
+import type { ActionFlow, GameState, InteractionRequest } from '../../../shared/contract/types'
 import type { CustomCardData } from '../../../shared/cards/session-card-context'
 import { requireActiveCardRegistry } from '../../../shared/cards/active-registry'
 import type { CardImpl } from '../../../shared/cards/registry'
+import { emptyResources } from '../../../shared/contract/state-constants'
+import { markAllWorkersUsed } from '../../../shared/domain/player'
+import { rehydrateState, serializeSessionSnapshot } from '../../../shared/session/serialization'
 import { createInitialState, type InitialStateOptions } from '../../../shared/session/state-bootstrap'
 import { stabilizeRandomHands } from './stabilize-random-hands'
 
@@ -108,4 +111,74 @@ export function createWorkSession({
     session.dispose()
     throw error
   }
+}
+
+export function forkSession(session: GameSession, prepare?: (fork: GameSession) => void): GameSession {
+  const saved = JSON.parse(JSON.stringify(session.withCtx(() => serializeSessionSnapshot(session.state, session))))
+  const fork = new GameSession(rehydrateState(saved))
+  prepare?.(fork)
+  return fork
+}
+
+export type StageFlow = (cardId: string, playerIds: string[]) => ActionFlow
+
+export const returnHomeStageCardId = (seat: number) => `TEST_ReturnHomeStage_${seat}`
+
+export function registerReturnHomeStageCards(session: GameSession, flows: ReadonlyArray<StageFlow | null>): GameSession {
+  const playerIds = session.state.players.map(player => player.id)
+  session.withCtx(() => {
+    const registry = requireActiveCardRegistry('return-home stage fixture')
+    flows.forEach((flow, seat) => {
+      if (flow) registry.setEffect({ id: returnHomeStageCardId(seat), onBeforeReturnHome: () => flow(returnHomeStageCardId(seat), playerIds) })
+    })
+  })
+  return session
+}
+
+export function createReturnHomeStageSession(flows: ReadonlyArray<StageFlow | null>): GameSession {
+  const session = createWorkSession({ seed: 42, options: { playerCount: flows.length }, configure: state => {
+    state.players.forEach((player, seat) => {
+      player.minorHand = ['__test_placeholder__']
+      player.occupationHand = ['__test_placeholder__']
+      player.occupationPlayed = flows[seat] ? [returnHomeStageCardId(seat)] : []
+      player.minorPlayed = []
+      player.improvements = []
+      player.cardStates = {}
+      markAllWorkersUsed(state, player)
+    })
+  } })
+  return registerReturnHomeStageCards(session, flows)
+}
+
+export function createMoorHarvestSession({ startPlayer = 0, grain = [0, 0], wood = [0, 0] }: {
+  startPlayer?: number
+  grain?: number[]
+  wood?: number[]
+} = {}): GameSession {
+  return createWorkSession({
+    seed: 5401,
+    options: { enableFarmersOfTheMoor: true, allowIncompleteFarmersOfTheMoorMinorDeal: true },
+    configure: state => {
+      state.round = 4
+      for (const space of state.actionSpaces) space.takenBy = []
+      state.players.forEach((player, seat) => {
+        player.resources = { ...emptyResources, food: grain[seat] ? 3 : 4, fuel: 2, grain: grain[seat] ?? 0, wood: wood[seat] ?? 0 }
+        player.improvements = []
+        player.minorPlayed = []
+        player.occupationPlayed = []
+        player.cardStates = {}
+        player.fields = []
+        player.pastures = []
+        player.farmTerrain = []
+        player.sickWorkerIds = []
+        player.startPlayer = seat === startPlayer
+      })
+    },
+  })
+}
+
+export function startHarvestRoundEnd(session: GameSession): SessionResponse {
+  for (const player of session.state.players) markAllWorkersUsed(session.state, player)
+  session.loadState(session.state)
+  return session.performRoundEnd()
 }

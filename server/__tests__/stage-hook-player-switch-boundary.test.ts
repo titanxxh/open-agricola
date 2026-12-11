@@ -203,7 +203,7 @@ describe('stage dispatch handoff source', () => {
     expect(wait.allowedCommands).toContain('resolveChoice')
     const undo = session.undoStep()
     expect(undo.ok).toBe(false)
-    expect(undo.ok ? '' : undo.error).toBe('cannot undo past boundary')
+    expect(undo.ok ? '' : undo.error).toBe('no history to undo')
   })
 
   it('[gain, gain] settles without any interaction', () => {
@@ -364,7 +364,7 @@ describe('stage dispatch handoff source', () => {
       expectNoUndo(resp)
       const undo = session.undoStep()
       expect(undo.ok).toBe(false)
-      expect(undo.ok ? '' : undo.error).toBe('cannot undo past boundary')
+      expect(undo.ok ? '' : undo.error).toBe('no history to undo')
       expect(resources(session.getState(), 'wood')).toEqual([1, 0])
 
       resp = commitReorg(session, resp)
@@ -456,7 +456,7 @@ describe('stage dispatch handoff source', () => {
       expect(resources(resp, 'wood')).toEqual([0, 1])
       const undoStep = session.undoStep()
       expect(undoStep.ok).toBe(false)
-      expect(undoStep.ok ? '' : undoStep.error).toBe('cannot undo past boundary')
+      expect(undoStep.ok ? '' : undoStep.error).toBe('no history to undo')
       const undoAction = session.undoAction()
       expect(undoAction.ok).toBe(false)
       expect(resources(session.getState(), 'wood')).toEqual([0, 1])

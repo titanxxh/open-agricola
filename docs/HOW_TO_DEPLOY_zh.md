@@ -564,6 +564,8 @@ Open Agricola 已上线。升级必须保留所有尚在保留期内的 Room，�
 
 [#1661](https://github.com/titanxxh/open-agricola/issues/1661) 的 Beta 业务直接迁出将旧 Team、Multihand 与协作存档排除在此次切换之外。main 移除这些业务路径，不新增旧 Beta 排空、库存门禁、迁移或参与者补偿。此例外不减弱普通保留局恢复要求，也不授权修改生产数据。已执行迁移 034/035 和不可变历史 Replay、Viewer 产物继续作为历史记录保留。pre 以干净 main 为基线正向重建业务；整体反转清理会覆盖正式身份、入口和运维基础设施。
 
+Owner 于 2026-12-11 为 [#2198](https://github.com/titanxxh/open-agricola/issues/2198) 放弃撤销历史的兼容性（[ADR 0070](adr/0070-undo-history-belongs-to-one-seat.md)）。迁移 55 只运行一次：清空每个 Room 及其临时作用域 checkpoint 行中保留的撤销历史和行动起点，并删除已退役的帧字段 `undoBoundaryOnResolve`。停在 `engine-blocked` 提示或行动前 anytime 窗口的 Room 保留历史，只清除行动起点，因为撤销可能是它唯一的出路。其他列、状态字段和帧哈希都不变；不再被引用的撤销行保留到 Room 删除。玩家可以继续游戏，从下一次回答起恢复撤销，保留历史的 Room 立即可以撤销。在保留历史的 Room 之外，这次迁移只是存储整理，不改变行为：新 Session 本来就拒绝没有 `seat` 的条目，并在下一条命令时封存。浏览器沙盒存档不迁移。退回上一版本（撰写时为 v0.13.9）无需反向迁移：它看到空历史，或新版本写入的、带 `seat` 而没有 `undoBoundary`、`postObservation` 和 `hadChoicePending` 的条目。旧 Session 忽略 `seat`，把这些条目当作普通步骤恢复；披露后紧接着压入的条目恢复时仍会重新设置标志。再次升级时迁移 55 不会重跑，新版本拒绝旧版本写入的条目，并在下一条命令时封存；`engine-blocked` 提示和行动前 anytime 窗口除外。
+
 ### 带公开回放包的版本：退版与停止
 
 迁移 054 只新增列、表和一个触发器（[ADR 0060](adr/0060-ended-games-get-one-static-public-replay-package.md)），所以上一个版本（`9d2356647`）可以在迁移后的数据库上运行。不要撤销这个迁移。#2136 用真实 PostgreSQL 和两个应用进程测过整个来回，包括正常停止和生成途中强制杀掉两种情况。
