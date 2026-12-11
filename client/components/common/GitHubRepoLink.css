@@ -27,10 +27,11 @@
 
 .site-header-links {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  flex-shrink: 0;
+  min-width: 0;
   margin-left: auto;
 }
 
