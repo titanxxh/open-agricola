@@ -246,6 +246,7 @@ describe('D014 Hammer Crusher provisional continuation', () => {
 
     const retry = session.commitSelectionChoice(0, { rooms: [room] })
     expect(retry.ok).toBe(false)
+    expect(retry.error).toBe('command unavailable until game state changes')
     expect(retry.interaction.stateId).toBe('wait')
   })
 
