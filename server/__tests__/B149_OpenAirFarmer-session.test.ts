@@ -433,6 +433,24 @@ describe('B149 Open Air Farmer session', () => {
     expect(resp.state.players[0]!.supplyTokensConsumed?.stable).toBe(3)
   })
 
+  it('lets B149 through when only the B30 palisade wood is short, and the fence step blocks until undo', () => {
+    const session = setup({ wood: 2, woodPalisades: true })
+    const state = session.getState().state
+    state.players[0]!.supplyTokensConsumed = { fence: 12 }
+    session.loadState(state)
+    const before = snapshotRuleAction(session)
+
+    const blocked = session.takeAction(0, 'lessons')
+    expect(blocked.ok, blocked.error).toBe(true)
+    expect(blocked.interaction.stateId === 'wait' && blocked.interaction.request).toEqual({ kind: 'engine-blocked', actionId: 'fence' })
+    expect(blocked.state.players[0]!.occupationPlayed).toContain(CARD_ID)
+    expect(blocked.state.players[0]!.resources.wood).toBe(2)
+
+    const undone = session.undoAction(0)
+    expect(undone.ok, undone.error).toBe(true)
+    expectRuleActionSnapshot(undone, before)
+  })
+
   it('refuses B149 when three ordinary fence tokens remain without B30 palisades', () => {
     const session = setup({ wood: 8 })
     const state = session.getState().state

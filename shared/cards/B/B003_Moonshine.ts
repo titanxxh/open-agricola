@@ -3,7 +3,7 @@ import { defineMinorCard } from '../card-source'
 import { readPrivateCardData, writePrivateCardData } from '../helpers/card-state'
 import { rollAndCacheCardPick } from '../helpers/card-random'
 import { passOccupationToNextPlayer } from '../helpers/pass-occupation'
-import { isOccupationPlayable } from '../../actions/effects/occupation'
+import { hasPlayableOccupationChoice } from '../../actions/effects/occupation'
 import type { ActionHookRegistry } from '../../actions/hooks'
 import type { ActionFlow, GameState, PlayerState } from '../../contract/types'
 import type { CardImpl } from '../registry'
@@ -21,7 +21,7 @@ const playDisabledReasonKey = (
   actionHooks?: ActionHookRegistry,
 ): string | undefined => {
   if ((player.resources.food ?? 0) < PLAY_COST.food) return `cards.${CARD_ID}.choicePlayDisabled`
-  if (pick !== undefined && !isOccupationPlayable(state, player, pick, PLAY_COST, undefined, actionHooks)) {
+  if (pick !== undefined && !hasPlayableOccupationChoice(state, player, CARD_ID, { exactCost: PLAY_COST, allowedCards: [pick] }, actionHooks)) {
     return `cards.${CARD_ID}.choicePlayUnplayable`
   }
   return undefined
