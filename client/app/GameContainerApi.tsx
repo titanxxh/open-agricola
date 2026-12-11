@@ -2452,6 +2452,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
       <div
         className="game-layout"
         data-player-count={state.players.length}
+        data-action-rail={actionBoardRailWidth(baseActions) > 0 ? 'moor' : undefined}
         style={{ '--game-header-height': `${headerHeight}px`, '--desktop-action-rail': `${actionBoardRailWidth(baseActions)}px` } as CSSProperties}
       >
         {!isDesktopTable ? <div className="game-layout__players">{playerOverviewPresentation}</div> : null}
