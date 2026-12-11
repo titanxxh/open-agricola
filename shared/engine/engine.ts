@@ -89,6 +89,16 @@ const cloneSnapshotValue = <T>(value: T): T => {
   }
 }
 
+const withLiveDefinition = (clone: ActionSpace, live: ActionSpace | undefined): ActionSpace =>
+  live ? { ...live, ...clone } : clone
+
+const cloneProbeState = (state: GameState): GameState => {
+  const clone = cloneSnapshotValue(state)
+  const live = new Map(state.actionSpaces.map((space) => [space.id, space]))
+  clone.actionSpaces = clone.actionSpaces.map((space) => withLiveDefinition(space, live.get(space.id)))
+  return clone
+}
+
 const cloneEventLogDerivations = (
   derivations: EngineInternals['eventLogDerivations'],
 ): EngineInternals['eventLogDerivations'] =>
@@ -568,13 +578,13 @@ export class Engine {
           node.id,
           frameOwnerPlayerId,
         ) ?? frameOwnerPlayerId
-        const clonedState = cloneSnapshotValue(state)
+        const clonedState = cloneProbeState(state)
         const player = clonedState.players.find((entry) => entry.id === ownerPlayerId)
         const targetSpaceId = typeof actionNode?.actionContext?.targetSpaceId === 'string'
           ? actionNode.actionContext.targetSpaceId
           : space.id
         const clonedSpace = clonedState.actionSpaces.find((entry) => entry.id === targetSpaceId)
-          ?? cloneSnapshotValue(space)
+          ?? withLiveDefinition(cloneSnapshotValue(space), space)
         const transactionEvents = cloneSnapshotValue(this.events.currentTransactionEvents())
         const context = player ? {
           actionHooks: this.hooks.actionHooks,
