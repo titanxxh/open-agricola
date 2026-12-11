@@ -29,6 +29,7 @@ const collectListener: CardListenerRegistration = {
     return {
       flow: {
         type: 'seq',
+        targetPlayerId: triggerPlayerId,
         children: [
           {
             type: 'leaf',
