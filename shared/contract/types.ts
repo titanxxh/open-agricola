@@ -1024,6 +1024,7 @@ export type ActionDefinition = {
   anytime?: boolean
   allowAnytimeReentry?: boolean
   idleOnly?: boolean
+  producesProtectedObservation?: true
   canBeExecutedByPlayer: CanBeExecutedByPlayer
   originalActionCondition?: (context: ActionExecutionContext) => boolean
   canBeOfferedByPlayer?: CanBeExecutedByPlayer

@@ -20,6 +20,7 @@ export const drawOrdinaryCardsAction: ActionDefinition = {
   descriptionKey: 'actions.draw-ordinary-cards.description',
   roundAvailable: 1,
   gainPerRound: {},
+  producesProtectedObservation: true,
   canBeExecutedByPlayer: (state, _player, context) => {
     const cardType = readCardType(context?.actionContext)
     const count = readCount(context?.actionContext)
