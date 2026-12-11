@@ -52,7 +52,6 @@ shared/engine/
 - `peekPendingHost()`: the node hosting that envelope, for `sourceCard`, `actionContext` and owner lookup.
 - `injectBeforeFlows(flows, ctx?)`: insert hook flows.
 - `snapshot()` / `restore(snapshot)`: serialize and rebuild the tree, including node states, pending envelope, owner, optional and trigger metadata.
-- `hasPendingChoiceCompositeAncestor()`: whether execution is inside a branch ancestor, for anytime handling.
 - `describe()` / `describeFlow()`: pure descriptions ([ActionChoiceOption and Previews](contract.md#actionchoiceoption-and-previews)).
 
 `GameCore.engineDeps()` and every engine `proceed` share `syncDynamicActionSpaces()`, which registers board spaces whose definitions are missing from the execution directory; cards create spaces through public mechanisms and never touch the Session registry. A missing definition is an internal invariant error that rolls back the authoritative command.
