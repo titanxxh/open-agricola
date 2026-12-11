@@ -35,7 +35,6 @@ registerAdHocAction({
       moorStartCardIds,
       reportProtectedObservation,
     )
-    state.pendingUndoBoundary = true
     return startCardNumber(pick) <= (player.resources.clay ?? 0)
       ? { type: 'flow', flow: gainLeaf(CARD_ID, { food: 6 }) }
       : { type: 'ok' }

@@ -9,7 +9,6 @@ export const moorSoloPreparationAction: ActionDefinition = {
     const current = soloMoorCurrent(state)
     if (!current) {
       if (revealSoloMoorCurrent(state)) {
-        state.pendingUndoBoundary = true
         reportProtectedObservation?.({ kind: 'hidden-information', recipientPlayerIds: [player.id] })
       }
       return { type: 'ok' }
@@ -28,7 +27,6 @@ export const moorSoloPreparationAction: ActionDefinition = {
     if (value === 'replace') {
       current.location = { kind: 'solo-draw', order: Math.max(...draw.map(card => card.location.kind === 'solo-draw' ? card.location.order : 0)) + 1 }
       revealSoloMoorCurrent(state)
-      state.pendingUndoBoundary = true
       reportProtectedObservation?.({ kind: 'hidden-information', recipientPlayerIds: [player.id] })
     }
     return { type: 'ok' }

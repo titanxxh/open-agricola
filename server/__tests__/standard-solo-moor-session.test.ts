@@ -53,23 +53,63 @@ describe('standard solo Moor supply', () => {
     const session = work()
     const observations: ProtectedObservation[] = []
     const state = session.state
-    state.pendingUndoBoundary = false
     const context = { state, player: state.players[0]!, space: state.actionSpaces[0]!, actionHooks: undefined,
       reportProtectedObservation: (observation: ProtectedObservation) => observations.push(observation) }
     expect(moorSoloPreparationAction.resolveChoice!(context, 'keep')).toEqual({ type: 'ok' })
     expect(observations).toEqual([])
-    expect(state.pendingUndoBoundary).toBe(false)
     expect(moorSoloPreparationAction.resolveChoice!(context, 'replace')).toEqual({ type: 'ok' })
     expect(observations).toEqual([{ kind: 'hidden-information', recipientPlayerIds: ['p1'] }])
-    expect(state.pendingUndoBoundary).toBe(true)
     expect(state.farmersOfTheMoor!.specialActionCards.find(card => card.location.kind === 'solo-current')!.id).toBe(H)
     state.farmersOfTheMoor!.specialActionCards.forEach((card, order) => { card.location = { kind: 'solo-discard', order } })
-    state.pendingUndoBoundary = false
     observations.length = 0
     expect(moorSoloPreparationAction.execute!(context)).toEqual({ type: 'ok' })
     expect(observations).toEqual([])
-    expect(state.pendingUndoBoundary).toBe(false)
     expect(state.farmersOfTheMoor!.specialActionCards.find(card => card.location.kind === 'solo-current')!.id).toBe('moor-special-1-4-wood-horse')
+  })
+
+  const BOUNDARY = 'cannot undo past boundary'
+  const currentCard = (session: GameSession) =>
+    session.state.farmersOfTheMoor!.specialActionCards.find(card => card.location.kind === 'solo-current')!.id
+  const undoRefusals = (session: GameSession) => [
+    assertRejectedUnchanged(session, () => session.undoStep()).error,
+    assertRejectedUnchanged(session, () => session.undoAction()).error,
+  ]
+  const endRound = (session: GameSession) => {
+    confirmNext(session, session.takeAction(0, 'grain-seeds'))
+    return confirmNext(session, session.takeAction(0, 'day-laborer'))
+  }
+
+  it('seals undo after the opening reveal, before any command has run', () => {
+    const session = createOpeningSession({ seed: 7, options: { playerCount: 1, enableFarmersOfTheMoor: true, deckIds: ['A'] },
+      expected: { phase: 'playing', roundPhase: 'work', interaction: { stateId: 'idle' } } })
+    evidence.track(session)
+    expect(session.state.pendingUndoBoundary).toBe(true)
+    expect(undoRefusals(session)).toEqual([BOUNDARY, BOUNDARY])
+  })
+
+  it('seals undo after a replacement and after an automatic reveal, and not after keeping the known card', () => {
+    const replaced = work()
+    expect(endRound(replaced).interaction).toMatchObject({ request: { moorSolo: { window: 'preparation', currentCardId: T } } })
+    expect(replaced.state.pendingUndoBoundary).not.toBe(true)
+    expect(replaced.resolveChoice(0, 'replace').ok).toBe(true)
+    expect(currentCard(replaced)).toBe(H)
+    expect(replaced.state.pendingUndoBoundary).toBe(true)
+    expect(undoRefusals(replaced)).toEqual([BOUNDARY, BOUNDARY])
+
+    const revealed = work()
+    expect(revealed.takeSpecialAction(0, T, 'cut-peat', { tile: { row: 2, col: 0 } }).ok).toBe(true)
+    confirmNext(revealed, revealed.resolveChoice(0, 'discard'))
+    expect(endRound(revealed).interaction.stateId).toBe('idle')
+    expect(currentCard(revealed)).toBe(H)
+    expect(revealed.state.pendingUndoBoundary).toBe(true)
+    expect(undoRefusals(revealed)).toEqual([BOUNDARY, BOUNDARY])
+
+    const kept = work()
+    endRound(kept)
+    expect(kept.resolveChoice(0, 'keep').ok).toBe(true)
+    expect(currentCard(kept)).toBe(T)
+    expect(kept.state.pendingUndoBoundary).not.toBe(true)
+    expect(undoRefusals(kept)).not.toContain(BOUNDARY)
   })
 
   it.each([1, 2])('sets the first Moor round and side board for %i participants', playerCount => {

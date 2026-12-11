@@ -29,7 +29,6 @@ registerSelectionEffect(EFFECT_ID, ({
     reportProtectedObservation,
     'player-private',
   )
-  state.pendingUndoBoundary = true
   return {
     type: 'leaf',
     actionId: 'occupation',

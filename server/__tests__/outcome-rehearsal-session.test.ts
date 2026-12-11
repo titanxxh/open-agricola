@@ -107,6 +107,26 @@ describe('Outcome Rehearsal', () => {
     expect(session.cardWarnings).toEqual([])
   })
 
+  it('opens each candidate sealed by its preloaded pick, as the real draw seals the live session', () => {
+    const session = createPaperKnifeSelection()
+    onTestFinished(() => session.dispose())
+    allCandidatesGiveClay(session)
+    const offer = rejectSelection(session)
+    expect(session.state.pendingUndoBoundary).not.toBe(true)
+    let result: Result = session.startOutcomeRehearsal(0, offer.id)
+    for (const index of paperKnifeCandidates.keys()) {
+      const branch = active(result, index + 1)
+      expect(branch.response.state.pendingUndoBoundary).toBe(true)
+      expect(branch.response.interaction.allowedCommands).toEqual(['resolveChoice', 'takeAnytimeAction'])
+      expect(branch.response).toMatchObject({ historyLength: 0, hasActionStartSnapshot: false })
+      expect(command(session, branch.id, { type: 'undoStep' }).status).toBe('rejected')
+      expect(session.state.pendingUndoBoundary).not.toBe(true)
+      result = confirmPassed(session, playOccupation(session, branch))
+    }
+    assert.ok(result.status === 'completed')
+    expect(session.undoStep()).toMatchObject({ ok: false, error: 'cannot undo past boundary' })
+  })
+
   it('finishes the winning path when the opponent renames themselves between candidates', () => {
     const session = createPaperKnifeSelection()
     onTestFinished(() => session.dispose())
