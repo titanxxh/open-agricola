@@ -35,6 +35,8 @@ loadState(raw)
 undoStep() / undoAction()
 ```
 
+Anytime actions belong to the seat the current prompt waits for (the router's `waitingSeat`), never to the owner of the frame behind another seat's prompt, even while a Provisional Continuation Scope is open (#2207).
+
 ## Outcome Rehearsal
 
 `GameCore.getOutcomeRehearsalOffer` offers the submitter a private branch at the restored pending interaction if the first Protected Observation in a `protectedObservationRejected` command was Known-Candidate Random. The offer, candidate order, and optional name of an unambiguous Mandatory Continuation depend only on information available before that draw. `startOutcomeRehearsal` forks the command-entry checkpoint and primes the pick cache at the matching draw site. `applyOutcomeRehearsalCommand` binds each choice, anytime action or undo to the actor and current Outcome Rehearsal ID. Stale and foreign IDs cannot execute game commands.

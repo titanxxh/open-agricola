@@ -37,6 +37,8 @@ loadState(raw)
 undoStep() / undoAction()
 ```
 
+随时行动属于当前提示等待回应的座位（路由的 `waitingSeat`），即使 Provisional Continuation Scope 未关闭，也不归另一座位提示背后的帧所有者（#2207）。
+
 ## 结果演练
 
 命令返回 `protectedObservationRejected` 且首个受保护观察是已知候选随机时，`GameCore.getOutcomeRehearsalOffer` 向提交者提供从原待处理交互开始的私有分支。入口、候选顺序和可明确识别的强制续行名称只取决于首个抽签之前的信息。`startOutcomeRehearsal` 从命令前的检查点复制会话，把当前候选写入抽取缓存。`applyOutcomeRehearsalCommand` 将选择、anytime 行动或撤销绑定到行动者和当前结果演练 ID。过期或其他玩家的 ID 无法执行游戏命令。
