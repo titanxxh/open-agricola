@@ -150,7 +150,9 @@ export const gainAction: ActionDefinition = {
       }
     }
 
-    if (sourceCard && !fromBoard && recipients.length > 0) {
+    if (sourceCard && payer) {
+      for (const recipient of recipients) addCardResourceGained(recipient, sourceCard, gained)
+    } else if (sourceCard && !fromBoard && recipients.length > 0) {
       const totalGain = Object.fromEntries(
         Object.entries(gained).map(([k, v]) => [k, v * recipients.length]),
       ) as Partial<Resource>
