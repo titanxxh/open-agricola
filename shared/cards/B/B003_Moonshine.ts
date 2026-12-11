@@ -3,7 +3,9 @@ import { defineMinorCard } from '../card-source'
 import { readPrivateCardData, writePrivateCardData } from '../helpers/card-state'
 import { rollAndCacheCardPick } from '../helpers/card-random'
 import { passOccupationToNextPlayer } from '../helpers/pass-occupation'
-import type { ActionFlow } from '../../contract/types'
+import { isOccupationPlayable } from '../../actions/effects/occupation'
+import type { ActionHookRegistry } from '../../actions/hooks'
+import type { ActionFlow, GameState, PlayerState } from '../../contract/types'
 import type { CardImpl } from '../registry'
 import { cardEffectHandChangedEvent } from '../../session/private-hand-events'
 
@@ -12,18 +14,34 @@ const CARD_ID = 'B003_Moonshine'
 const KEY_OCC = 'occ'
 const PLAY_COST = { food: 2 }
 
+const playDisabledReasonKey = (
+  state: GameState,
+  player: PlayerState,
+  pick: string | undefined,
+  actionHooks?: ActionHookRegistry,
+): string | undefined => {
+  if ((player.resources.food ?? 0) < PLAY_COST.food) return `cards.${CARD_ID}.choicePlayDisabled`
+  if (pick !== undefined && !isOccupationPlayable(state, player, pick, PLAY_COST, undefined, actionHooks)) {
+    return `cards.${CARD_ID}.choicePlayUnplayable`
+  }
+  return undefined
+}
+
 const cardImpl = {
   effect: {
   id: CARD_ID,
-  projectInteractionRequest: (_state, player, request, actionId) =>
-    actionId === 'emit-choice' && request.kind === 'choice' ? {
+  projectInteractionRequest: (state, player, request, actionId) => {
+    if (actionId !== 'emit-choice' || request.kind !== 'choice') return request
+    const reasonKey = playDisabledReasonKey(state, player, readPrivateCardData<string>(player, CARD_ID, KEY_OCC))
+    return {
       ...request,
       options: request.options.map((option) => option.value === 'play' ? {
         ...option,
-        disabled: player.resources.food < PLAY_COST.food,
-        disabledReasonKey: player.resources.food < PLAY_COST.food ? `cards.${CARD_ID}.choicePlayDisabled` : undefined,
+        disabled: reasonKey !== undefined,
+        disabledReasonKey: reasonKey,
       } : option),
-    } : request,
+    }
+  },
 
   onBuy: (state, player, _paymentInfo, ctx) => {
     if (player.occupationHand.length === 0) return
@@ -38,7 +56,7 @@ const cardImpl = {
       'player-private',
     )
 
-    const canPlay = (player.resources.food ?? 0) >= PLAY_COST.food
+    const disabledReasonKey = playDisabledReasonKey(state, player, pick, ctx?.actionHooks)
 
     const flow: ActionFlow = {
       type: 'leaf',
@@ -52,8 +70,8 @@ const cardImpl = {
             value: 'play',
             labelKey: 'cards.B003_Moonshine.choicePlay',
             sourceCard: CARD_ID,
-            disabled: !canPlay,
-            ...(canPlay ? {} : { disabledReasonKey: 'cards.B003_Moonshine.choicePlayDisabled' }),
+            disabled: disabledReasonKey !== undefined,
+            ...(disabledReasonKey ? { disabledReasonKey } : {}),
           }, PLAY_COST),
           {
             value: 'pass',

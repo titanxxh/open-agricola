@@ -428,11 +428,20 @@ describe('a room stored at an engine-blocked prompt with the retired undoAction 
     expect(fork.takeAnytimeAction(0, 'discard-goods').ok).toBe(true)
 
     const [play, decline] = stored.choice.options
-    const again = session.resolveChoice(0, play!)
-    expect(undoAvailability(again).undoCommands).toEqual(['undoStep'])
-    waitOf(again, 0, 'engine-blocked')
-    expect(session.createSessionPrivateCursor().provisionalContinuationScopes).toEqual([])
-    waitOf(session.undoStep(), 0, 'choice')
+    if (name === 'moonshine') {
+      expect(choice.request.kind === 'choice' && choice.request.options.find((option) => option.value === play)).toMatchObject({
+        disabled: true,
+        disabledReasonKey: 'cards.B003_Moonshine.choicePlayUnplayable',
+      })
+      assertRejectedUnchanged(session, () => session.resolveChoice(0, play!))
+    } else {
+      const again = session.resolveChoice(0, play!)
+      expect(undoAvailability(again).undoCommands).toEqual(['undoStep'])
+      waitOf(again, 0, 'engine-blocked')
+      expect(again.state.players[0]!.occupationPlayed).not.toContain('B149_OpenAirFarmer')
+      expect(session.createSessionPrivateCursor().provisionalContinuationScopes).toEqual([])
+      waitOf(session.undoStep(), 0, 'choice')
+    }
 
     const declined = session.resolveChoice(0, decline!)
     const confirm = waitOf(declined, 0, 'confirm-next-player')
