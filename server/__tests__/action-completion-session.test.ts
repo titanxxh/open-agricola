@@ -7,6 +7,7 @@ import { setWorkersAtHome } from '../../shared/domain/player'
 import { payAction } from '../../shared/actions/effects/pay'
 import type { ActionRegistry } from '../../shared/engine/registry'
 import { deriveCanBeExecutedByFlow, initializeFlowDerivedCanBeExecutedByPlayer } from '../../shared/actions/flow'
+import { assertRejectedUnchanged } from './_helpers/session-assertions'
 
 
 const setup = (flow: ActionFlow, food = 0) => {
@@ -56,7 +57,7 @@ const pay = (food: number): ActionFlow => ({ type: 'leaf', actionId: 'construct'
 
 describe('action admission and blocked recovery through public Session commands', () => {
 
-  it.each(['or', 'xor'] as const)('retains an accepted %s branch when execution fails recoverably', type => {
+  it.each(['or', 'xor'] as const)('restores the %s branch choice when the chosen branch fails in the answering command', type => {
     const { session, registry } = setup({ type, children: [
       { type: 'leaf', actionId: '__recoverably_failed_branch__' },
       { type: 'leaf', actionId: 'gain', params: { wood: 1 } },
@@ -68,11 +69,13 @@ describe('action admission and blocked recovery through public Session commands'
     const offered = session.takeAction(0, 'forest')
     expect(offered.interaction.stateId).toBe('wait')
     if (offered.interaction.stateId !== 'wait' || offered.interaction.request.kind !== 'choice') throw new Error('Expected branch choice')
-    const option = offered.interaction.request.options[0]!
-    const blocked = session.resolveChoice(0, option.value)
-    expect(blocked.ok).toBe(false)
-    expect(blocked.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'engine-blocked' } })
-    expect(blocked.state.actionSpaces.find(space => space.id === 'forest')!.takenBy).toHaveLength(1)
+    const [failing, gain] = offered.interaction.request.options
+    const rejected = assertRejectedUnchanged(session, () => session.resolveChoice(0, failing!.value))
+    expect(rejected.error).toBe('log.action')
+    expect(rejected.historyLength).toBe(offered.historyLength)
+    const gained = session.resolveChoice(0, gain!.value)
+    expect(gained.ok, gained.error).toBe(true)
+    expect(gained.state.players[0]!.resources.wood).toBe(1)
     const undone = session.undoAction()
     expect(undone.ok, undone.error).toBe(true)
     expect(undone.state.actionSpaces.find(space => space.id === 'forest')!.takenBy).toEqual([])
@@ -134,6 +137,64 @@ describe('action admission and blocked recovery through public Session commands'
     expect(response.state.players[0]!.occupationHand).toContain('A116_WoodCutter')
     expect(response.state.ordinaryCardDecks.occupation).toEqual([])
     expect(finishChoices(session, response).interaction.request?.kind).not.toBe('engine-blocked')
+  })
+
+  it('rejects a branch that fails after its hidden draw durably, without leaking the card or drawing again', () => {
+    const { session, registry } = setup({ type: 'or', children: [
+      { type: 'leaf', actionId: '__draw_then_fail__', sourceCard: '__protected_draw__', actionContext: { cardType: 'occupation', count: 1 } },
+      { type: 'leaf', actionId: 'gain', params: { wood: 1 } },
+    ] })
+    const draw = registry.get('draw-ordinary-cards')!
+    registry.register({
+      ...draw, id: '__draw_then_fail__', canBeExecutedByPlayer: () => true, execute: (context) => {
+        draw.execute(context)
+        return { type: 'fail', errorKey: 'log.action', recoverable: true }
+      },
+    })
+    session.state.ordinaryCardDecks.occupation = ['A116_WoodCutter', 'A095_Angler']
+    const offered = session.takeAction(0, 'forest')
+    if (offered.interaction.stateId !== 'wait' || offered.interaction.request.kind !== 'choice') throw new Error('Expected branch choice')
+    const [drawing, gain] = offered.interaction.request.options
+    const rejected = session.resolveChoice(0, drawing!.value)
+    expect(rejected).toMatchObject({ ok: false, error: 'protectedObservationRejected', durableTransition: true })
+    expect(rejected.privateEvents).toBeUndefined()
+    expect(rejected.historyLength).toBe(offered.historyLength)
+    expect(rejected.state.players[0]!.occupationHand).toEqual(['__test_placeholder__'])
+    expect(rejected.state.ordinaryCardDecks.occupation).toEqual(['A116_WoodCutter', 'A095_Angler'])
+    expect(rejected.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'choice' } })
+    const retried = session.resolveChoice(0, drawing!.value)
+    expect(retried.ok).toBe(false)
+    expect(retried.state.ordinaryCardDecks.occupation).toEqual(['A116_WoodCutter', 'A095_Angler'])
+    const gained = session.resolveChoice(0, gain!.value)
+    expect(gained.ok, gained.error).toBe(true)
+    expect(gained.state.players[0]!.resources.wood).toBe(1)
+  })
+
+  it('rejects a retryable answer durably after its hidden draw, without leaking the card or drawing again', () => {
+    const { session, registry } = setup({ type: 'leaf', actionId: '__draw_on_answer__', sourceCard: '__protected_draw__', actionContext: { cardType: 'occupation', count: 1 } })
+    const draw = registry.get('draw-ordinary-cards')!
+    registry.register({
+      ...draw, id: '__draw_on_answer__', canBeExecutedByPlayer: () => true,
+      execute: () => ({ type: 'request', promptKey: 'log.action', request: { kind: 'choice', options: [{ value: 'draw', label: 'Draw' }, { value: 'pass', label: 'Pass' }] } }),
+      resolveChoice: (context, value) => {
+        if (value === 'pass') return { type: 'ok' }
+        draw.execute(context)
+        return { type: 'fail', errorKey: 'log.action', recoverable: true }
+      },
+    })
+    session.state.ordinaryCardDecks.occupation = ['A116_WoodCutter', 'A095_Angler']
+    const offered = session.takeAction(0, 'forest')
+    expect(offered.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'choice' } })
+    const rejected = session.resolveChoice(0, 'draw')
+    expect(rejected).toMatchObject({ ok: false, error: 'protectedObservationRejected', durableTransition: true })
+    expect(rejected.privateEvents).toBeUndefined()
+    expect(rejected.historyLength).toBe(offered.historyLength)
+    expect(rejected.state.players[0]!.occupationHand).toEqual(['__test_placeholder__'])
+    expect(rejected.state.ordinaryCardDecks.occupation).toEqual(['A116_WoodCutter', 'A095_Angler'])
+    const retried = session.resolveChoice(0, 'draw')
+    expect(retried.ok).toBe(false)
+    expect(retried.state.ordinaryCardDecks.occupation).toEqual(['A116_WoodCutter', 'A095_Angler'])
+    expect(session.resolveChoice(0, 'pass').ok).toBe(true)
   })
 
   it('keeps a hidden draw unpublished when its mandatory continuation is returned after the observation', () => {
@@ -417,7 +478,7 @@ describe('action admission and blocked recovery through public Session commands'
     }
   })
 
-  it.each([false, true])('restores placement and its before benefit only on explicit undo after commit failure, reconnect=%s', (reconnect) => {
+  it.each([false, true])('keeps the selection pending after a commit failure and restores placement and its before benefit on undo, reconnect=%s', (reconnect) => {
     let { session, registry } = setup({ type: 'seq', children: [pay(1), { type: 'leaf', actionId: 'plow' }] })
     before(session, '__completion_placement__', 'construct', { type: 'leaf', actionId: 'gain', params: { food: 1 } })
     const workers = JSON.parse(JSON.stringify(session.state.players[0]!.workers))
@@ -437,10 +498,10 @@ describe('action admission and blocked recovery through public Session commands'
     const plow = registry.get('plow')!
     registry.register({ ...plow, resolveChoice: (context, value, payload) => context.state === session.state
       ? { type: 'fail', errorKey: 'log.action' } : plow.resolveChoice!(context, value, payload) })
-    const blocked = session.commitSelectionChoice(0, { tile })
-    expect(blocked.ok).toBe(false)
-    expect(blocked.interaction.request.kind).toBe('engine-blocked')
-    expect(blocked.state.actionSpaces.find((space) => space.id === 'forest')!.takenBy).toHaveLength(1)
+    const rejected = assertRejectedUnchanged(session, () => session.commitSelectionChoice(0, { tile }))
+    expect(rejected.error).toBe('log.action')
+    expect(rejected.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'farm-select' } })
+    expect(rejected.state.actionSpaces.find((space) => space.id === 'forest')!.takenBy).toHaveLength(1)
     const response = session.undoAction(0)
     expect(response.ok, response.error).toBe(true)
     expect(response.state.players[0]!.resources.food).toBe(0)

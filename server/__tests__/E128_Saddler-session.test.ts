@@ -82,7 +82,7 @@ describe('E128 Saddler session', () => {
     expect(response.state.players[0]!.fields).toHaveLength(0)
   })
 
-  it.each([false, true])('keeps a failed paid follow-up blocked until explicit undo, reconnect=%s', (reconnect) => {
+  it.each([false, true])('restores a failed paid follow-up so the plow can be retried, reconnect=%s', (reconnect) => {
     let session = setup(false)
     const pending = acceptSaddler(session)
     expect(pending.state.players[0]!.improvements).toContain(MAJOR_ID)
@@ -104,13 +104,15 @@ describe('E128 Saddler session', () => {
         return plow.resolveChoice!(context, value, payload)
       },
     })
-    const response = session.commitSelectionChoice(0, { tile })
+    const rejected = assertRejectedUnchanged(session, () => session.commitSelectionChoice(0, { tile }))
     expect(failed).toBe(true)
-    expect(response.ok).toBe(false)
-    expect(response.interaction.request.kind).toBe('engine-blocked')
-    expect(response.state.players[0]!.improvements).toContain(MAJOR_ID)
-    expect(response.state.players[0]!.resources).toMatchObject({ food: 0 })
-    expect(response.state.players[0]!.fields).toHaveLength(0)
+    expect(rejected.interaction.request.kind).toBe('farm-select')
+    expect(rejected.state.players[0]!.improvements).toContain(MAJOR_ID)
+    expect(rejected.state.players[0]!.fields).toHaveLength(0)
+    const plowed = session.commitSelectionChoice(0, { tile })
+    expect(plowed.ok, plowed.error).toBe(true)
+    expect(plowed.state.players[0]!.resources).toMatchObject({ food: 0 })
+    expect(plowed.state.players[0]!.fields).toHaveLength(1)
     const undone = session.undoAction(0)
     expect(undone.ok, undone.error).toBe(true)
     expect(undone.state.players[0]!.improvements).not.toContain(MAJOR_ID)
