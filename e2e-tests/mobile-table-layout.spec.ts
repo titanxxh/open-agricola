@@ -40,6 +40,7 @@ for (const width of [320, 390, 768, 1920]) {
     const infirmaryBox = await infirmary.boundingBox()
     const farmExpansionBox = await board.locator('[data-action-id="farm-expansion"]').boundingBox()
     expect(infirmaryBox!.x + infirmaryBox!.width).toBeLessThan(farmExpansionBox!.x)
+    if (width > 1100) expect((await page.locator('.action-board-wrapper').boundingBox())!.width).toBeGreaterThan(830)
     await expect(moor.locator('.special-action-card')).toHaveCount(2)
     const icons = moor.locator('.special-action-card__action-icon')
     await expect(icons).toHaveCount(7)

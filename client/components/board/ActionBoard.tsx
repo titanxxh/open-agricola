@@ -12,6 +12,7 @@ import { getPlayerDisplayName } from '../../utils/player-name'
 import { renderDescriptionPreview } from '../interaction/ActionDescription'
 import { ActionSpaceDescription } from './ActionSpaceDescription'
 import { ActionSpaceFace } from './ActionSpaceFace'
+import { MOOR_RAIL_ACTIONS, actionBoardRailWidth } from './action-board-rail'
 
 const BOARD_W_2P = 830
 const BOARD_W_WITH_SIDE = 1000
@@ -37,12 +38,6 @@ type LinkedActionConnector = {
 }
 
 const SIDE_PANEL_OFFSET = 170
-const MOOR_RAIL_WIDTH = 136
-
-const MOOR_RAIL_ACTIONS: Record<string, Pos> = {
-  'moor-infirmary':          { top: 18,  left: 11, width: 115, height: 160, size: 'std' },
-  'moor-resource-market-12': { top: 196, left: 11, width: 115, height: 94,  size: 'std' },
-}
 const SHARED_EXTENSION_OFFSET = 360
 const SIX_PLAYER_RAIL_OFFSET = 180
 
@@ -481,7 +476,7 @@ export const ActionBoard = ({
   }
   const playerCount = getBoardPlayerCount(players)
   const boardClassName = `action-board action-board--${playerCount}p`
-  const railWidth = baseActions.some(space => MOOR_RAIL_ACTIONS[space.id]) ? MOOR_RAIL_WIDTH : 0
+  const railWidth = actionBoardRailWidth(baseActions)
   const boardWidth = railWidth + (playerCount === 2
     ? BOARD_W_2P
     : playerCount === 5

@@ -7,7 +7,7 @@
 
   .app--desktop-table .game-layout {
     --desktop-action-width: 830px;
-    grid-template-columns: minmax(720px, var(--desktop-action-width)) minmax(580px, 1fr) 250px;
+    grid-template-columns: minmax(720px, calc(var(--desktop-action-width) + var(--desktop-action-rail, 0px))) minmax(580px, 1fr) 250px;
     grid-template-areas:
       "stage stage sidebar"
       "actions personal sidebar"
@@ -45,7 +45,7 @@
     border-radius: 0;
   }
   .app--desktop-table .actions > h2 { display: none; }
-  .app--desktop-table .action-board-wrapper { max-width: var(--desktop-action-width); }
+  .app--desktop-table .action-board-wrapper { max-width: calc(var(--desktop-action-width) + var(--desktop-action-rail, 0px)); }
   .app--desktop-table .center { padding: 12px; }
   .app--desktop-table .game-layout__center .farm-grid { max-width: 680px; }
   .app--desktop-table .played-cards,
@@ -120,7 +120,7 @@
         "hand sidebar"
         "farms sidebar";
     }
-    .app--desktop-table .game-layout__left { max-width: var(--desktop-action-width); }
+    .app--desktop-table .game-layout__left { max-width: calc(var(--desktop-action-width) + var(--desktop-action-rail, 0px)); }
   }
 
   @media (max-width: 1910px) {
@@ -130,14 +130,14 @@
       grid-template-areas: "stage sidebar" "actions sidebar" "personal sidebar" "hand sidebar" "farms sidebar";
     }
     .app--desktop-table .game-layout[data-player-count="3"] .game-layout__left,
-    .app--desktop-table .game-layout[data-player-count="4"] .game-layout__left { max-width: var(--desktop-action-width); }
+    .app--desktop-table .game-layout[data-player-count="4"] .game-layout__left { max-width: calc(var(--desktop-action-width) + var(--desktop-action-rail, 0px)); }
   }
   @media (max-width: 2100px) {
     .app--desktop-table .game-layout[data-player-count="5"] {
       grid-template-columns: minmax(0, 1fr) 250px;
       grid-template-areas: "stage sidebar" "actions sidebar" "personal sidebar" "hand sidebar" "farms sidebar";
     }
-    .app--desktop-table .game-layout[data-player-count="5"] .game-layout__left { max-width: var(--desktop-action-width); }
+    .app--desktop-table .game-layout[data-player-count="5"] .game-layout__left { max-width: calc(var(--desktop-action-width) + var(--desktop-action-rail, 0px)); }
   }
   @media (max-width: 2290px) {
     .app--desktop-table .game-layout[data-player-count="6"] {
@@ -149,6 +149,6 @@
         "hand sidebar"
         "farms sidebar";
     }
-    .app--desktop-table .game-layout[data-player-count="6"] .game-layout__left { max-width: var(--desktop-action-width); }
+    .app--desktop-table .game-layout[data-player-count="6"] .game-layout__left { max-width: calc(var(--desktop-action-width) + var(--desktop-action-rail, 0px)); }
   }
 }
