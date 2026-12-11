@@ -332,6 +332,9 @@ export type HistoryEntry = {
 const isRestorableUndoBoundary = (entry: HistoryEntry): boolean =>
   entry.undoBoundary === true && (entry.actionStart || entry.postObservation === true)
 
+const isObservationNewTo = (observation: ProtectedObservation, playerId: string | undefined): boolean =>
+  observation.kind === 'random' || playerId === undefined || !observation.knownToPlayerIds?.includes(playerId)
+
 type UndoCommand = 'undoStep' | 'undoAction'
 type UndoRefusal = { kind: 'none'; error: string }
 type UndoEntryTarget = { kind: 'entry'; index: number }
@@ -381,6 +384,7 @@ export type ProvisionalContinuationScope = {
 
 type ActiveCommandSettlement = {
   command: NormalizedAuthoritativeCommand
+  playerIndex: number | null
   checkpoint: SessionCommandCheckpoint
   interactionKey: string
   scopeSnapshot: ProvisionalContinuationScope[]
@@ -1083,9 +1087,11 @@ export class GameCore {
 
   private createActiveCommandSettlement(
     command: NormalizedAuthoritativeCommand,
+    playerIndex: number | null,
   ): ActiveCommandSettlement {
     return {
       command,
+      playerIndex,
       checkpoint: this.createCommandCheckpoint(),
       interactionKey: this.currentInteractionKey(),
       scopeSnapshot: this.provisionalContinuationScopes.map((scope) => ({
@@ -1117,7 +1123,7 @@ export class GameCore {
       }
       beginHistoryOperation(this.state, (type === 'action' || type === 'anytime' || type === 'specialAction') && this.engineStack.depth() === 0)
       if (type === 'undoStep' || type === 'undoAction') assertPublicEventArchiveCanAppend(this.state)
-      const settlement = this.createActiveCommandSettlement(command)
+      const settlement = this.createActiveCommandSettlement(command, playerIndex)
       if (playerIndex !== null) {
         settlement.rehearsalSource = {
           playerIndex,
@@ -1227,13 +1233,20 @@ export class GameCore {
     }
   }
 
+  private sealUndoAfter(observation: ProtectedObservation): void {
+    const playerIndex = this.activeCommandSettlement?.playerIndex ?? null
+    const commandingPlayerId = playerIndex === null ? undefined : this.state.players[playerIndex]?.id
+    if (isObservationNewTo(observation, commandingPlayerId)) this.state.pendingUndoBoundary = true
+  }
+
   private reportProtectedObservation(observation: ProtectedObservation): void {
+    this.sealUndoAfter(observation)
     if (!this.activeCommandSettlement) return
     const trace = this.rehearsalTrace
     if (trace?.acceptDraw) {
       if (!trace.acceptDraw(observation)) trace.failed = true
       trace.acceptDraw = undefined
-    } else if (trace && (observation.kind === 'random' || !observation.knownToPlayerIds?.includes(trace.actorId))) {
+    } else if (trace && isObservationNewTo(observation, trace.actorId)) {
       trace.failed = true
     }
     this.bufferProtectedObservation(observation)
@@ -1358,7 +1371,7 @@ export class GameCore {
       'choice',
       rollback.interaction.playerIndex,
       { value: '__skip__', payload: undefined },
-    ))
+    ), rollback.interaction.playerIndex)
     const activeSettlement = this.activeCommandSettlement
     this.activeCommandSettlement = settlement
     try {
@@ -1561,6 +1574,7 @@ export class GameCore {
       withRehearsedCardPick(this.state, this.state.players[rejected.playerIndex]!.id, rejected.pick, candidate, () => {
         consumed = true
         this.state.rngTick = (this.state.rngTick ?? 0) + 1
+        this.sealUndoAfter(rejected.observation)
         this.bufferProtectedObservation(rejected.observation)
       }, () => rejected.replay(this)))
     return consumed && boundary.response.ok ? boundary : { status: 'failed', response: boundary.response }
@@ -1590,7 +1604,7 @@ export class GameCore {
     const cancellations: PublicEventCancellation[] = []
     const warn = () => this.cardWarnings.push(`Outcome Rehearsal path diverged for ${pick.cardId} (${actual})`)
     const checked = (run: () => RehearsalBoundary, expected: () => string | undefined): boolean => {
-      const point = this.createActiveCommandSettlement(normalizedCommand('outcomeRehearsal', playerIndex, {}))
+      const point = this.createActiveCommandSettlement(normalizedCommand('outcomeRehearsal', playerIndex, {}), playerIndex)
       try {
         const boundary = run()
         if (boundary.response.ok && boundary.status !== 'failed' && rehearsalBoundaryKey(boundary) === expected()) {

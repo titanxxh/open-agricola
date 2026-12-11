@@ -62,7 +62,7 @@ These decisions lived in comments in card files, card helpers and card tests unt
 
 ### Shared card helpers and contracts
 
-- **Card random rolls use one seed stream per roll, with `rngTick` incremented on each new roll.** Results are cached by `(cardId, key)`, so replay reads the cache without advancing `rngTick` and reproduces identical outcomes. The caller sets `state.pendingUndoBoundary` when the player sees the pick. `shared/cards/helpers/card-random.ts::rollCardRandom`.
+- **Card random rolls use one seed stream per roll, with `rngTick` incremented on each new roll.** Results are cached by `(cardId, key)`, so replay reads the cache without advancing `rngTick` and reproduces identical outcomes. The roll reports a Protected Observation, and the Session sets `state.pendingUndoBoundary` from that report; the caller never writes it. `shared/cards/helpers/card-random.ts::rollCardRandom`.
 - **Acquisitions count at the emitting host, not again in a parent's aggregate receipt.** Older retained activations carry only the original action/transaction receipt, so the lookup falls back to it. `shared/cards/helpers/event-provenance.ts::hasActionSpaceAcquisition`.
 - **Major cards may not register `onBeforePlayerTurn`.** It returns `{ skipTurn?: boolean } | void`, while `applyMajorEffectForImprovement` assumes every hook returns an `ActionFlow`. `shared/cards/major/types.ts::MajorEffectHook`.
 - **Unknown `players` formats fail open (eligible).** A malformed value must never silently remove a card from the pool. `shared/cards/player-count-filter.ts::cardAllowedForPlayerCount`.

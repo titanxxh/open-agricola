@@ -8,7 +8,6 @@ import { gainLeaf, payGainFlow } from '../../helpers/pay-gain-node'
 
 const CARD_ID = 'CFL034_FranciscanMonk'
 const DISCARD = 'card_CFL034_FranciscanMonk_discard-minor'
-const PROTECT_DRAW = 'card_CFL034_FranciscanMonk_protect-draw'
 const draw = { cardType: 'occupation', count: 1 }
 
 const canExchange = (state: GameState, player: PlayerState) =>
@@ -32,19 +31,6 @@ registerAdHocAction({
     }
     player.minorHand.splice(index, 1)
     emitPrivateEvent?.(cardEffectHandChangedEvent(player.id, [choice], 'minor', CARD_ID, DISCARD))
-    return { type: 'ok' }
-  },
-})
-
-registerAdHocAction({
-  id: PROTECT_DRAW,
-  nameKey: 'actions.draw-ordinary-cards.name',
-  descriptionKey: 'actions.draw-ordinary-cards.description',
-  roundAvailable: 1,
-  gainPerRound: {},
-  canBeExecutedByPlayer: () => true,
-  execute: ({ state }) => {
-    state.pendingUndoBoundary = true
     return { type: 'ok' }
   },
 })
@@ -73,7 +59,6 @@ export const CFL034_FranciscanMonk = defineOccupationCard({
           labelKey: 'cards.CFL034_FranciscanMonk.exchange',
           flow: { type: 'seq', children: [
             { type: 'leaf', actionId: DISCARD, sourceCard: CARD_ID },
-            { type: 'leaf', actionId: PROTECT_DRAW, sourceCard: CARD_ID },
             { type: 'leaf', actionId: 'draw-ordinary-cards', actionContext: draw, sourceCard: CARD_ID },
           ] },
         }

@@ -38,8 +38,6 @@ const cardImpl = {
       'player-private',
     )
 
-    state.pendingUndoBoundary = true
-
     const canPlay = (player.resources.food ?? 0) >= PLAY_COST.food
 
     const flow: ActionFlow = {

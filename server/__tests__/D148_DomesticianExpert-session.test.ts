@@ -86,7 +86,7 @@ describe('D148_DomesticianExpert session', () => {
     if (resp.interaction.stateId !== 'wait') return
     expect(resp.interaction.request.kind).toBe('animal-reorg')
     const beforeInteraction = resp.interaction
-    const before = session.getState()
+    const before = JSON.stringify(session.getState().state)
 
     resp = session.resolveChoice(0, 'confirm', {
       zones: [
@@ -102,7 +102,7 @@ describe('D148_DomesticianExpert session', () => {
     })
 
     expect(resp.ok).toBe(false)
-    expect(resp.state).toEqual(before.state)
+    expect(JSON.stringify(resp.state)).toBe(before)
     expect(resp.interaction).toMatchObject({
       stateId: 'wait',
       playerIndex: beforeInteraction.playerIndex,

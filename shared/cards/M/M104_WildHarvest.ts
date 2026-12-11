@@ -28,7 +28,6 @@ registerAdHocAction({
       moorStartCardIds,
       reportProtectedObservation,
     )
-    state.pendingUndoBoundary = true
     return countTerrain(player, 'forest') >= startCardNumber(pick)
       ? { type: 'flow', flow: gainLeaf(CARD_ID, { food: 1 }) }
       : { type: 'ok' }

@@ -8,6 +8,11 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 import { architectureImportRule } from './scripts/architecture-policy.mjs'
 import { noCommentsRule } from './scripts/comment-policy.mjs'
 
+const sessionOwnsUndoBoundary = {
+  selector: ":matches(AssignmentExpression > MemberExpression.left[property.name='pendingUndoBoundary'], AssignmentExpression > MemberExpression.left[property.value='pendingUndoBoundary'], ObjectExpression > Property[key.name='pendingUndoBoundary'], ObjectExpression > Property[key.value='pendingUndoBoundary'])",
+  message: 'Only shared/session writes pendingUndoBoundary. Report the random or hidden information through reportProtectedObservation.',
+}
+
 export default defineConfig([
   globalIgnores(['dist', 'output/**', '**/.build/**', '.worktree/**', '.scratch/**', '.gitnexus/**', 'scripts/__tests__/fixtures/**', 'public/**']),
   {
@@ -41,10 +46,15 @@ export default defineConfig([
     rules: { 'architecture/imports': 'error', 'comments/no-comments': 'error' },
   },
   {
+    files: ['**/*.{ts,tsx}'],
+    ignores: ['shared/session/**', '**/__tests__/**', '**/fixtures/**', '**/*.{test,spec}.{ts,tsx}'],
+    rules: { 'no-restricted-syntax': ['error', sessionOwnsUndoBoundary] },
+  },
+  {
     files: ['client/**/*.{ts,tsx}'],
     ignores: ['client/**/__tests__/**'],
     rules: {
-      'no-restricted-syntax': ['error', {
+      'no-restricted-syntax': ['error', sessionOwnsUndoBoundary, {
         selector: "Literal[value='minor-improvement']",
         message: "Use 'improvement' action id with params.types instead.",
       }, {
