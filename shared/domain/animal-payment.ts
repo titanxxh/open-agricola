@@ -1,8 +1,8 @@
 import type { GameState, PlayerState } from '../contract/types'
 import { ALL_ANIMAL_KEYS, type AnimalKey } from '../contract/animals'
-import { computeAnimalZones, type AnimalZone } from './animal-zones'
+import { computeAnimalZones, getPlacedAnimalsByType, type AnimalZone } from './animal-zones'
 import { getAssignedAnimalsByType, subtractAnimalsFromBoard } from './animals'
-import { consumeAnimalPaymentFromCardEffects } from '../cards/card-effects'
+import { consumeAnimalPaymentFromCardEffects, notifyAnimalsRemovedFromCardEffects } from '../cards/card-effects'
 import { syncBreedPlacements } from './harvest-breed-placement'
 
 export type AnimalPaymentCounterSource = {
@@ -124,4 +124,19 @@ export const applyAnimalPayment = (
   }
   player.resources[animal] = Math.max(0, originalResource - total)
   syncBreedPlacements(state, player)
+}
+
+export const applyReserveAnimalPayment = (
+  player: PlayerState,
+  state: GameState,
+  animal: AnimalKey,
+  amount: number,
+): void => {
+  const reserve = Math.max(0, (player.resources[animal] ?? 0) - (getPlacedAnimalsByType(player, state)[animal] ?? 0))
+  const fromReserve = Math.min(amount, reserve)
+  if (fromReserve > 0) {
+    player.resources[animal] -= fromReserve
+    notifyAnimalsRemovedFromCardEffects(state, player, { [animal]: fromReserve })
+  }
+  if (amount > fromReserve) applyAnimalPayment(player, state, animal, amount - fromReserve)
 }

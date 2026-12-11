@@ -14,7 +14,7 @@ import {
   readAnimalCountsForZoneAssignment,
 } from '../../domain/animal-zones'
 import {
-  getBreedableAnimalCount,
+  getBreedableAnimals,
   getBreedOffspringCount,
   getBreedThreshold,
   shouldEnforceReorganizeOnLastHarvest,
@@ -50,14 +50,15 @@ const breedingAnimalCount = (
   return { count: Math.max(0, count), borrowed }
 }
 
-type Litter = { type: BreedAnimalType; offspring: number; placementMinimum: number; parents: number }
+type Litter = { type: BreedAnimalType; offspring: number; parents: number }
 
 const breedingLitters = (state: GameState, player: PlayerState, opts: BreedOptions): Litter[] => {
   const litters: Litter[] = []
   for (const type of opts.animalTypes ?? animalKeysForState(state)) {
     const ctx = { sourceCard: opts.sourceCard }
     const breeding = breedingAnimalCount(state, player, type)
-    const breedableCount = getBreedableAnimalCount(state, player, type, breeding.count, ctx)
+    const breedable = getBreedableAnimals(state, player, type, breeding.count, ctx)
+    const breedableCount = breedable.count
     const threshold = getBreedThreshold(state, player, type, ctx)
     if (breedableCount < threshold) continue
     const offspring = getBreedOffspringCount(state, player, type, { ...ctx, breedableCount })
@@ -65,8 +66,7 @@ const breedingLitters = (state: GameState, player: PlayerState, opts: BreedOptio
     litters.push({
       type,
       offspring,
-      placementMinimum: Math.max(0, threshold - (breedableCount - (player.resources[type] ?? 0))) + offspring,
-      parents: Math.max(0, threshold - Math.max(0, breedableCount - breeding.count) - breeding.borrowed),
+      parents: Math.max(0, threshold - breedable.virtual - breeding.borrowed),
     })
   }
   return litters
@@ -91,8 +91,8 @@ export const breed = (
   const parentAnimals: Partial<Record<AnimalKey, number>> = {}
   const summary: HarvestBreedSummary = { resources: {}, animalTypes: 0, animalCount: 0 }
   const placementMinimums: Partial<Record<AnimalKey, number>> = {}
-  for (const { type, offspring, placementMinimum, parents } of breedingLitters(state, player, opts)) {
-    placementMinimums[type] = placementMinimum
+  for (const { type, offspring, parents } of breedingLitters(state, player, opts)) {
+    placementMinimums[type] = parents + offspring
     parentAnimals[type] = parents
     player.resources[type] += offspring
     summary.resources[type] = offspring

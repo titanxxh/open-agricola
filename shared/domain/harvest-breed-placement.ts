@@ -36,6 +36,21 @@ export const syncBreedPlacements = (state: GameState | undefined, player: Player
   syncNonHarvestBreedPlacement(state, player)
 }
 
+export const keepBreedMinimums = (state: GameState | undefined, player: PlayerState, pay: () => void): void => {
+  syncBreedPlacements(state, player)
+  const placements = [state?.harvestBreedPlacement?.[player.id], state?.nonHarvestBreedPlacement?.[player.id]]
+  const kept = placements.map(placement => placement && { ...placement.minimums })
+  pay()
+  placements.forEach((placement, index) => {
+    const minimums = kept[index]
+    if (!placement || !minimums) return
+    placement.minimums = minimums
+    for (const animal of ALL_ANIMAL_KEYS) {
+      if (minimums[animal] !== undefined) placement.animalCounts[animal] = player.resources[animal] ?? 0
+    }
+  })
+}
+
 export const hasUnsettledNonHarvestNewborns = (state: GameState | undefined, player: PlayerState | undefined) =>
   !!player && !!state?.nonHarvestBreedPlacement?.[player.id]
 

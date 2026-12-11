@@ -440,19 +440,20 @@ export const getBreedThreshold = (
   return threshold
 }
 
-export const getBreedableAnimalCount = (
+export const getBreedableAnimals = (
   state: GameState,
   player: PlayerState,
   animalType: BreedAnimalType,
   currentCount: number,
   ctx: BreedThresholdContext,
-): number => {
+): { count: number; virtual: number } => {
   const allCards = [
     ...(player.improvements ?? []),
     ...(player.minorPlayed ?? []),
     ...(player.occupationPlayed ?? []),
   ]
   let count = Math.max(0, Math.floor(currentCount))
+  let virtual = 0
   for (const cardId of allCards) {
     const effect = getCardEffect(cardId)
     const handler = effect?.computeBreedableAnimalCount
@@ -460,7 +461,9 @@ export const getBreedableAnimalCount = (
     try {
       const next = handler(state, player, animalType, count, ctx)
       if (typeof next !== 'number' || Number.isNaN(next)) continue
-      count = Math.max(0, Math.floor(next))
+      const adjusted = Math.max(0, Math.floor(next))
+      virtual += Math.max(0, adjusted - count)
+      count = adjusted
     } catch (err) {
       if (isCustomCard(cardId)) {
         console.warn(`[card-effects] custom card ${cardId} computeBreedableAnimalCount threw, skipping:`, err)
@@ -469,7 +472,7 @@ export const getBreedableAnimalCount = (
       throw err
     }
   }
-  return count
+  return { count, virtual }
 }
 
 export const getBreedOffspringCount = (
