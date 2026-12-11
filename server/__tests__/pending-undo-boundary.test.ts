@@ -148,7 +148,11 @@ describe('pending observation undo boundaries', () => {
     for (const entry of snapshot.sessionCursor.history) Reflect.deleteProperty(entry, 'seat')
     const session = new GameSession(rehydrateState(JSON.parse(JSON.stringify(snapshot))))
     sessions.push(session)
+    const history = () => (session as unknown as { history: unknown[] }).history.length
+    const retained = history()
+    expect(retained).toBeGreaterThan(0)
     assertRejectedUnchanged(session, () => session.undoStep())
+    expect(history()).toBe(retained)
     const completed = session.commitSelectionChoice(0, { resourceCounts: { wood: 1 } })
     expect(completed.ok, completed.error).toBe(true)
     expect(completed.state.players[0]!.resources.wood).toBe(1)

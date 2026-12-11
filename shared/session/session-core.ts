@@ -1139,7 +1139,7 @@ export class GameCore {
           return this.respond(false, warnings.join('; '))
         }
         const settled = this.settleAuthoritativeCommand(response, settlement)
-        this.sealHistoryOnSeatChange()
+        if (settled.ok || settled.durableTransition === true) this.sealHistoryOnSeatChange()
         if (settled.ok && !this.rehearsalTrace) this.outcomeRehearsal.invalidateIfChanged()
         return settled
       } catch (error) {
@@ -1655,6 +1655,9 @@ export class GameCore {
     settlement: ActiveCommandSettlement,
   ): SessionResponse {
     if (settlement.rejectedInput !== undefined) {
+      if (settlement.protectedObservations.length > 0 && !settlement.forbidsProtectedObservation) {
+        return this.rejectCurrentCommand(settlement)
+      }
       this.restoreSettlementEntry(settlement)
       return this.respond(false, settlement.rejectedInput)
     }
@@ -1674,6 +1677,12 @@ export class GameCore {
           ? this.rejectCurrentCommand(settlement, scope)
           : this.abortProvisionalScope(scope)
       }
+    }
+    if (!response.ok && response.durableTransition !== true) {
+      if (settlement.protectedObservations.length > 0) return this.rejectCurrentCommand(settlement)
+      this.restoreSettlementEntry(settlement)
+      this.nextProvisionalScopeId = settlement.nextScopeIdAtEntry
+      return this.respond(false, response.error)
     }
     const probes = new Map((this.provisionalContinuationScopes.length > 0 ? this.mandatoryContinuationProbes() : []).map((probe) => [
       `${probe.frameId}:${probe.nodeId}`,
@@ -4320,13 +4329,6 @@ export class GameCore {
       if (result.disposition === 'rejected-input') {
         return this.rejectInput(result.errorKey ?? 'action failed')
       }
-      if (this.blockFailedMandatoryAction()) return this.respond(false, result.errorKey ?? 'action failed')
-      endTurnScope(this.state.players[frame?.ownerPlayerIndex ?? playerIndex] ?? player)
-      this.engineStack.pop()
-      this.actionStartIndex = null
-      this.actionStartPlayerSnapshot = null
-      delete player._activeActionBonusSources
-      this.turnOwnerPlayerIndex = null
       return this.respond(false, result.errorKey ?? 'action failed')
     }
     this.deferPrivateEventDrainDepth += 1
@@ -5022,7 +5024,7 @@ export class GameCore {
       return this.respond()
     }
     if (result.type === 'fail') {
-      if (this.blockFailedMandatoryAction()) return this.respond(false, result.errorKey ?? 'action failed')
+      if (this.engine.peekPendingHost()?.mandatory) return this.respond(false, result.errorKey ?? 'action failed')
       endTurnScope(updatedPlayer)
       this.engineStack.pop()
       this.actionStartIndex = null
@@ -5098,13 +5100,6 @@ export class GameCore {
       if (result.disposition === 'rejected-input') {
         return this.rejectInput(result.errorKey ?? 'action failed')
       }
-      if (this.blockFailedMandatoryAction()) return this.respond(false, result.errorKey ?? 'action failed')
-      endTurnScope(this.state.players[frame?.ownerPlayerIndex ?? playerIndex] ?? player)
-      this.engineStack.pop()
-      this.actionStartIndex = null
-      this.actionStartPlayerSnapshot = null
-      delete player._activeActionBonusSources
-      this.turnOwnerPlayerIndex = null
       return this.respond(false, result.errorKey ?? 'action failed')
     }
     if (result.type === 'ok') {
@@ -5181,7 +5176,6 @@ export class GameCore {
       this.recordAcceptedResponse(playerIndex, result)
       if (result?.type === 'fail') {
         if (result.disposition === 'rejected-input') return this.rejectInput(result.errorKey)
-        if (!result.recoverable) this.blockFailedMandatoryAction()
         this.flushEngineLog()
         return this.respond(false, result.errorKey ?? 'invalid resource-quantity selection')
       }
@@ -5214,7 +5208,6 @@ export class GameCore {
       this.recordAcceptedResponse(playerIndex, result)
       if (result?.type === 'fail') {
         if (result.disposition === 'rejected-input') return this.rejectInput(result.errorKey)
-        if (!result.recoverable) this.blockFailedMandatoryAction()
         this.flushEngineLog()
         return this.respond(false, result.errorKey ?? 'invalid resource batch exchange')
       }
@@ -5254,7 +5247,6 @@ export class GameCore {
       this.recordAcceptedResponse(playerIndex, result)
       if (result?.type === 'fail') {
         if (result.disposition === 'rejected-input') return this.rejectInput(result.errorKey)
-        if (!result.recoverable) this.blockFailedMandatoryAction()
         return this.respond(false, result.errorKey ?? 'invalid selection')
       }
       if (result?.type === 'ok') {
@@ -5290,7 +5282,6 @@ export class GameCore {
     this.recordAcceptedResponse(playerIndex, result)
     if (result?.type === 'fail') {
       if (result.disposition === 'rejected-input') return this.rejectInput(result.errorKey)
-      if (!result.recoverable) this.blockFailedMandatoryAction()
       return this.respond(false, result.errorKey ?? 'invalid selection')
     }
     if (result?.type === 'ok') {
