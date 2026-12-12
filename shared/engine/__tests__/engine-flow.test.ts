@@ -405,8 +405,10 @@ describe('Engine flow nodes', () => {
     })
     engine.injectBeforeFlows([{ type: 'parallel', mode: 'trigger-select', children }], { actionHooks, state, player, space })
     expect(engine.peekPendingHost()?.getPending()?.request.kind).toBe('select-trigger')
-    expect(engine.probeMandatoryContinuations(state, space, player.id, { handoff: true }))
-      .toEqual([expect.objectContaining({ actionId: space.id })])
+    const atHandoff = engine.probeMandatoryContinuations(state, space, player.id, { handoff: true })
+    expect(atHandoff).toEqual([expect.objectContaining({ actionId: space.id })])
+    const activeHostNodeIds = new Set(atHandoff.map(host => host.nodeId))
+    expect(engine.probeMandatoryContinuations(state, space, player.id, { activeHostNodeIds })).toEqual(atHandoff)
   })
 
   it.each(['parallel', 'optional-prefix'] as const)('finds one required entry through %s groups', kind => {

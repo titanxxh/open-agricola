@@ -139,13 +139,17 @@ describe('mandatory space after a before-space occupation (#2227)', () => {
     expect(session.createSessionPrivateCursor().provisionalContinuationScopes).toEqual([])
   })
 
-  it('lets the actor withdraw a payable handoff before any other answer', () => {
+  it('lets the actor withdraw a payable handoff after a seat preference changes', () => {
     const session = setup(writing)
     const played = playCrier(session, 'lessons-4')
     const handoff = session.resolveChoice(0, rewardValue(played, 'food'))
     expect(handoff.interaction).toMatchObject({ promptKey: 'ui.confirmPlayerSwitch' })
     expect(session.createSessionPrivateCursor().provisionalContinuationScopes).toMatchObject([{ guarded: true }])
+    const preferences = { autoResolveIndependentReactions: false }
+    expect(session.setPlayerPreferences(1, preferences).ok).toBe(true)
     const undo = session.undoStep()
+    expect(undo.ok, undo.error).toBe(true)
+    expect(undo.state.players[1]!.preferences).toEqual(preferences)
     expect(undo.interaction).toMatchObject({ promptKey: rewardPrompt })
     expect(undo.state.players[0]!.resources.food).toBe(0)
     expect(session.createSessionPrivateCursor().provisionalContinuationScopes).toEqual([])
