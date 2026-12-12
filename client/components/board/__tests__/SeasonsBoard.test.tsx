@@ -151,6 +151,25 @@ describe('SeasonsBoard', () => {
     expect(takeAction).toHaveBeenCalledWith('season-spring-animal-and-fruit')
   })
 
+  it('keeps the current season marked but disabled and locked when its action cannot be taken', () => {
+    const action = createAction('season-spring-animal-and-fruit', 'actions.season-spring-animal-and-fruit.name')
+    render(
+      <SeasonsBoard
+        locale="en"
+        throughTheSeasons={{ startSeason: 'winter', currentSeason: 'spring' }}
+        seasonActions={[action]}
+        players={[createPlayer('p1', 'Red player', 'red')]}
+        canTakeAction={() => false}
+        takeAction={vi.fn()}
+      />,
+    )
+
+    const spring = screen.getByRole('button', { name: /Spring.*Animal and Fruit/i })
+    expect(spring).toBeDisabled()
+    expect(spring).toHaveClass('is-current')
+    expect(spring).toHaveAttribute('data-season-status', 'locked')
+  })
+
   it('renders a clean-background seasons board without extra summary panels', () => {
     const actions = [
       createAction('season-winter-romantic-evening', 'actions.season-winter-romantic-evening.name'),
