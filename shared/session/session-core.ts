@@ -2601,10 +2601,15 @@ export class GameCore {
         this.effectiveOwnerIndexForFrame(frame, nodeId, pending),
       projectPendingRequest: (input) => projectUnrejectedTiles(
         this.projectPendingInteractionRequest(input), input.playerIndex, rejectedCommandKeys,
-        max => canAffordMultipleRooms({
-          ...this.peekHostContextSnapshot(), state: this.state, player: this.state.players[input.playerIndex]!,
-          actionHooks: this.actionHooks, sourceCard: this.peekPendingSourceCard(),
-        }, max),
+        max => {
+          const frame = this.engineStack.current()
+          if (!input.player || !frame) return true
+          return canAffordMultipleRooms({
+            ...this.peekHostContextSnapshot(), state: this.state, player: input.player,
+            actionHooks: this.actionHooks, sourceCard: input.sourceCard,
+            space: this.getSpaceById(frame.spaceId) ?? this.createSyntheticSpace(frame.spaceId),
+          }, max)
+        },
       ),
     })
     if (interaction.stateId !== 'wait') return interaction

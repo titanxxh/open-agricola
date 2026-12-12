@@ -323,12 +323,14 @@ describe('space continuations across other card effects', () => {
     expect(restored.createSessionPrivateCursor().provisionalContinuationScopes).toEqual([])
   })
 
-  it.each([2, 3])('checks Hammer Crusher against the same renovation before Building Tycoon with %i stone', stone => {
+  it.each([
+    { stone: 2, batch: false }, { stone: 2, batch: true }, { stone: 3, batch: false },
+  ])('guards renovation before Building Tycoon with $stone stone and batch affordability $batch', ({ stone, batch }) => {
     const session = setup(teachers)
     const player = session.state.players[0]!
     player.minorPlayed.push('D014_HammerCrusher')
     player.houseType = 'clay'
-    Object.assign(player.resources, { clay: 3, reed: 2, stone })
+    Object.assign(player.resources, { clay: batch ? 8 : 3, reed: batch ? 4 : 2, stone })
     session.state.players[1]!.occupationPlayed = ['D128_BuildingTycoon']
     session.loadState(session.state)
     const housing = finishRewards(session, playCrier(session, 'house-redevelopment'))
@@ -338,13 +340,25 @@ describe('space continuations across other card effects', () => {
     expect(build.interaction).toMatchObject({ promptKey: 'ui.interactionHammerCrusherBuild' })
     const plan = accept(session, build).interaction
     assert.ok(plan.stateId === 'wait' && plan.request.kind === 'farm-select' && plan.request.farm.farmType === 'room')
-    const result = session.commitSelectionChoice(0, { rooms: [plan.request.farm.selectableTiles[0]!] })
+    const adjacent = [{ row: 0, col: 0 }, { row: 1, col: 1 }, { row: 2, col: 1 }]
+    expect(plan.request.farm.selectableTiles).toEqual(expect.arrayContaining(adjacent))
+    const result = session.commitSelectionChoice(0, { rooms: [adjacent[0]!] })
     expect(session.createSessionPrivateCursor().provisionalContinuationScopes)
       .toMatchObject([{ id: original!.id, guarded: true }])
     if (stone === 2) {
       expect(result).toMatchObject({ ok: false, error: 'commandRejected' })
       expect(result.state.players[0]!.rooms).toBe(2)
-      for (const room of plan.request.farm.selectableTiles.slice(1)) {
+      const disconnected = { row: 0, col: 1 }
+      expect(plan.request.farm.selectableTiles).toContainEqual(disconnected)
+      assertRejectedUnchanged(session, () => session.commitSelectionChoice(0, { rooms: [disconnected] }))
+      if (batch) {
+        expect(result.interaction).toMatchObject({
+          request: { farm: { selectableTiles: expect.arrayContaining([adjacent[0], disconnected]) } },
+        })
+        const two = session.commitSelectionChoice(0, { rooms: [adjacent[0]!, disconnected] })
+        expect(two).toMatchObject({ ok: false, error: 'commandRejected' })
+      }
+      for (const room of adjacent.slice(1)) {
         const rejected = session.commitSelectionChoice(0, { rooms: [room] })
         expect(rejected.error).toBe('commandRejected')
       }
