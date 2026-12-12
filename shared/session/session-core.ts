@@ -4998,7 +4998,20 @@ export class GameCore {
     playerId: string,
     payload: Record<string, unknown>,
   ): FarmChoiceValidation {
-    return this.withCtx(() => validateFarmChoice(this.state, type, playerId, payload))
+    return this.withCtx(() => {
+      const geometry = validateFarmChoice(this.state, type, playerId, payload)
+      if (!geometry.valid || type !== 'room' || !Array.isArray(payload.rooms)) return geometry
+      const frame = this.engineStack.current()
+      const pending = this.engineStack.peekPendingEnvelope()
+      if (!frame || pending?.request.kind !== 'farm-select' || pending.request.farm.farmType !== 'room') return geometry
+      const owner = this.effectiveOwnerIndexForFrame(frame, pending.hostNodeId, pending)
+      if (this.state.players[owner]?.id !== playerId) return geometry
+      const { maxSelections, allowedCounts } = pending.request.farm
+      const count = payload.rooms.length
+      return count > maxSelections || (allowedCounts && !allowedCounts.includes(count))
+        ? { valid: false, error: 'log.buildRoomFail' }
+        : geometry
+    })
   }
 
   private continueAfterResolvedFarmChoice(playerIndex: number): SessionResponse {

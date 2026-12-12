@@ -2,6 +2,7 @@ import { withActiveRegistry } from '../../shared/cards/active-registry'
 import { createOfficialCardRegistry } from '../../shared/cards/__tests__/card-environment'
 import { describe, expect, it } from 'vitest'
 import { constructAction, constructFarmSelection } from '../../shared/actions/effects/construct.ts'
+import { PaymentSolver } from '../../shared/actions/payment'
 import type { ActionExecutionContext, ActionSpace, GameState, PlayerState } from '../../shared/contract/types.ts'
 import { A014_CarpentersHammer } from '../../shared/cards/A/A014_CarpentersHammer'
 import { A123_FrameBuilder } from '../../shared/cards/A/A123_FrameBuilder'
@@ -60,6 +61,58 @@ const createPlayer = (): PlayerState => ({
 })
 
 describe('farm choice', () => {
+  it('quotes one and three rooms when a quantity discount leaves two unaffordable', () => {
+    const player = createPlayer()
+    Object.assign(player.resources, { wood: 5, reed: 6 })
+    player.activeModifiers = [{
+      type: 'bonus', cardId: 'quantity-discount', appliesTo: ['construct'],
+      conditions: { minNumRooms: 3 }, discount: { wood: 10 }, optional: false,
+    }]
+    const context = buildRoomCtx(player)
+    expect(PaymentSolver.getMaxBuildableRooms(context)).toBe(3)
+    expect(constructFarmSelection(context)).toMatchObject({ maxSelections: 3, allowedCounts: [1, 3] })
+    expect(constructAction.previewEffect!(context)).toMatchObject({
+      kind: 'actionCosts', options: [{ amount: 1 }, { amount: 3 }],
+    })
+    expect(constructAction.resolveChoice!(context, 'confirm', {
+      rooms: [{ row: 1, col: 1 }, { row: 2, col: 1 }],
+    })).toMatchObject({ type: 'fail', recoverable: true })
+    expect(constructFarmSelection(buildRoomCtx(player, { maxRooms: 2 }))?.maxSelections).toBe(1)
+    expect(constructFarmSelection(buildRoomCtx(player, { exactCost: { wood: 5, reed: 2, max: 2 } }))?.maxSelections).toBe(1)
+    expect(constructFarmSelection(buildRoomCtx(player, { allowedRoomTypes: ['clay'] }))?.maxSelections).toBe(0)
+  })
+
+  it('requires enough reachable tiles for the cheapest affordable batch', () => {
+    const player = createPlayer()
+    player.resources.reed = 4
+    player.activeModifiers = [{
+      type: 'bonus', cardId: 'quantity-discount', appliesTo: ['construct'],
+      conditions: { minNumRooms: 2 }, discount: { wood: 10 }, optional: false,
+    }]
+    player.stableTiles = [{ row: 0, col: 1 }, { row: 1, col: 1 }, { row: 2, col: 1 }]
+    expect(constructFarmSelection(buildRoomCtx(player))).toMatchObject({ maxSelections: 0, selectableTiles: [] })
+  })
+
+  it('finds a full replacement that only applies to the combined room cost', () => {
+    const player = createPlayer()
+    Object.assign(player.resources, { wood: 2, reed: 4, food: 1 })
+    const context = buildRoomCtx(player)
+    context.costBonuses = [{ choices: [{ discount: { wood: 8, food: -1 } }], optional: true }]
+    expect(constructFarmSelection(context)).toMatchObject({ maxSelections: 2, allowedCounts: [2] })
+    player.resources.food = 0
+    expect(constructFarmSelection(context)?.maxSelections).toBe(0)
+  })
+
+  it('keeps searching when a trade group requires at least two units', () => {
+    const player = createPlayer()
+    player.resources.reed = 4
+    const context = buildRoomCtx(player)
+    context.costTrades = [{
+      scope: 'unit', from: {}, to: { wood: 5 }, groupId: 'pair', groupMin: 2, groupMax: 2,
+    }]
+    expect(constructFarmSelection(context)).toMatchObject({ maxSelections: 2, allowedCounts: [2] })
+  })
+
   it('pays frame builder room costs using alternate clay payment', () => {
     const ruleRegistry = createOfficialCardRegistry()
     const player = createPlayer()

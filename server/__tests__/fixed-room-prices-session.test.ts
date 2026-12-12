@@ -1,15 +1,18 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { emptyResources } from '../../shared/contract/state-constants'
 import type { Resource } from '../../shared/contract/types'
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
 import { createWorkSession } from './_helpers/session-fixtures'
 import { assertRejectedUnchanged, confirmNext } from './_helpers/session-assertions'
 
 type Price = Partial<Resource>
-type Scenario = {
+type RoomSetup = {
   minor?: string[]
   occupations?: string[]
   material?: 'wood' | 'clay' | 'stone'
   round?: number
+}
+type Scenario = RoomSetup & {
   count?: number
   prices: Price[]
 }
@@ -20,7 +23,7 @@ const options = (response: SessionResponse) => response.interaction.stateId === 
 const normalized = (price: Price) => Object.fromEntries(Object.entries(price).filter(([, amount]) => amount !== 0).sort(([left], [right]) => left.localeCompare(right)))
 const priceKeys = (prices: Price[]) => prices.map(price => JSON.stringify(normalized(price))).sort()
 
-function prepare(scenario: Scenario, resources: Price = { wood: 99, clay: 99, stone: 99, reed: 99, food: 99 }) {
+function prepare(scenario: RoomSetup, resources: Price = { wood: 99, clay: 99, stone: 99, reed: 99, food: 99 }) {
   const material = scenario.material ?? 'wood'
   const session = createWorkSession({
     seed: 1636,
@@ -37,7 +40,7 @@ function prepare(scenario: Scenario, resources: Price = { wood: 99, clay: 99, st
         player.farmTerrain = []
       }
       const payer = state.players[0]!
-      Object.assign(payer.resources, { wood: 0, clay: 0, stone: 0, reed: 0, food: 0, ...resources })
+      payer.resources = { ...emptyResources, ...resources }
       payer.minorPlayed = scenario.minor ?? []
       payer.occupationPlayed = scenario.occupations ?? []
       payer.houseType = material
@@ -64,6 +67,63 @@ function finish(session: GameSession, response: SessionResponse) {
 }
 
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
+
+describe("Carpenter's Hammer with Carpenter and Bricklayer", () => {
+  const hammer = 'A014_CarpentersHammer'
+  const setup = (clay: number, reed = 4) => prepare({
+    round: 7, material: 'clay', minor: [hammer], occupations: ['B126_Carpenter', 'C122_Bricklayer'],
+  }, { clay, reed })
+  const tiles = [...positions, { row: 0, col: 0 }]
+
+  it.each([
+    { clay: 1, count: 1, paid: { clay: 1, reed: 2 }, left: { clay: 0, reed: 2 } },
+    { clay: 1, count: 2, paid: { reed: 2 }, left: { clay: 1, reed: 2 } },
+    { clay: 1, count: 3, paid: { reed: 4 }, left: { clay: 1, reed: 0 } },
+    { clay: 0, count: 2, paid: { reed: 2 }, left: { clay: 0, reed: 2 } },
+    { clay: 0, count: 3, paid: { reed: 4 }, left: { clay: 0, reed: 0 } },
+  ])('builds $count rooms from $clay clay and 4 reed without a payment prompt', ({ clay, count, paid, left }) => {
+    const session = setup(clay)
+    expect(session.getActionAvailability(0)['farm-expansion']).toBe(true)
+    const selection = open(session)
+    expect(selection.interaction).toMatchObject({ request: { farm: { maxSelections: 3, selectableTiles: expect.arrayContaining(tiles) } } })
+    if (clay === 0) {
+      expect(selection.interaction).toMatchObject({ request: { farm: { allowedCounts: [2, 3] } } })
+      const single = { rooms: tiles.slice(0, 1) }
+      expect(session.validateFarmChoice('room', 'p1', single).valid).toBe(false)
+      assertRejectedUnchanged(session, () => session.commitSelectionChoice(0, single))
+    }
+    const rooms = tiles.slice(0, count)
+    expect(session.validateFarmChoice('room', 'p1', { rooms }).valid).toBe(true)
+    const result = session.commitSelectionChoice(0, { rooms })
+    expect(result.ok, result.error).toBe(true)
+    expect(result.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'confirm-next-player' } })
+    expect(result.state.players[0]).toMatchObject({ rooms: 2 + count, roomTiles: expect.arrayContaining(rooms), resources: { ...emptyResources, ...left } })
+    expect(result.state.events.filter(event => event.type === 'resource.paid' && event.paymentFor === 'construct'))
+      .toMatchObject([{ actorPlayerId: 'p1', resources: paid }])
+    if (count === 2) {
+      expect(result.state.players[0]!.cardStates).toMatchObject({
+        B126_Carpenter: { extraData: { resourceStats: { saved: { clay: 4 } } } },
+        C122_Bricklayer: { extraData: { resourceStats: { saved: { clay: 4 } } } },
+        [hammer]: { extraData: { resourceStats: { saved: { clay: 2, reed: 2 } } } },
+      })
+    }
+  })
+
+  it('allows only two rooms with exactly two reed and no clay', () => {
+    const session = setup(0, 2)
+    expect(open(session).interaction).toMatchObject({ request: { farm: { maxSelections: 2, allowedCounts: [2] } } })
+    assertRejectedUnchanged(session, () => session.commitSelectionChoice(0, { rooms: tiles }))
+    const result = session.commitSelectionChoice(0, { rooms: positions })
+    expect(result.ok, result.error).toBe(true)
+    expect(result.state.players[0]).toMatchObject({ rooms: 4, resources: emptyResources })
+  })
+
+  it('keeps Farm Expansion unavailable when even two rooms are short one reed', () => {
+    const session = setup(0, 1)
+    expect(session.getActionAvailability(0)['farm-expansion']).toBe(false)
+    assertRejectedUnchanged(session, () => session.takeAction(0, 'farm-expansion'))
+  })
+})
 
 describe('complete room prices', () => {
   const cases: Array<Scenario & { name: string }> = [

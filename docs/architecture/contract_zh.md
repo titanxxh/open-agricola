@@ -207,7 +207,7 @@ type InteractionState =
 | kind | Payload 形状 |
 |---|---|
 | `choice` | `{ options: ActionChoiceOption[], multiSelect?: { valuePrefix, minSelections, maxSelections } }` |
-| `farm-select` | `{ farm: { farmType: 'plow'\|'sow'\|'fence'\|'room'\|'stable', selectable*..., maxSelections? }, options? }` |
+| `farm-select` | `{ farm: InteractionFarmSelection, options? }` 建房时，`maxSelections` 限制选格上限。可选字段 `allowedCounts` 限制可确认的数量。 |
 | `selection` | `{ selection: { selectionType: 'farm-position'\|'occupation-hand', ... } }` |
 | `animal-reorg` | `{ zones: InteractionAnimalReorgZone[] }` |
 | `feed` | `{ remaining; foodUsed; feedQueue? }` |

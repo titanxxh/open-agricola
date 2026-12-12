@@ -1142,32 +1142,7 @@ export type InteractionRequest = (
     }
   | {
       kind: 'farm-select'
-      farm:
-        | { farmType: 'plow'; selectableTiles: FarmTilePosition[] }
-        | {
-            farmType: 'sow'
-            selectableFields: {
-              tile: FarmTilePosition
-              allowedCrops: FieldCrop[]
-              sourceCard?: string
-              groupKey?: string
-            }[]
-            minSelections?: number
-            maxSelections?: number
-            maxSeedSelections?: number
-          }
-        | {
-            farmType: 'fence'
-            selectableEdges: string[]
-            fenceSource?: { kind: 'borrowed'; donorCaps: Record<string, number> }
-          }
-        | { farmType: 'room'; selectableTiles: FarmTilePosition[]; maxSelections: number }
-        | {
-            farmType: 'stable'
-            selectableTiles: FarmTilePosition[]
-            maxSelections: number
-            specialStablePositions?: FarmTilePosition[]
-          }
+      farm: InteractionFarmSelection
       options?: ActionChoiceOption[]
     }
   | {
@@ -1257,6 +1232,7 @@ export type InteractionFarmSelection =
       farmType: 'room'
       selectableTiles: FarmTilePosition[]
       maxSelections: number
+      allowedCounts?: number[]
     }
   | {
       farmType: 'stable'
