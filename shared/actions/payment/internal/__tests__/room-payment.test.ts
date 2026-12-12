@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { computeAllBuyableCombinations } from '../enumerate'
+import { affordableRoomPayments } from '../room-payment'
 import { createInitialState } from '../../../../session/state-bootstrap'
 import { installOfficialCardRegistry } from '../../../../cards/__tests__/card-environment'
 import type { ComplexCost, CostModifier, PaymentSolution, PlayerState, Resource, Trade } from '../../../../contract/types'
@@ -26,6 +27,25 @@ const makePlayer = (modifiers: CostModifier[], houseType: 'wood' | 'clay' | 'sto
 })
 
 describe('construct cost via unified enumerate', () => {
+  it.each([{ clay: 0, reed: 4 }, { clay: 6, reed: 0 }])(
+    'keeps both alternatives reachable when a separate discount stacks with one of them ($clay clay, $reed reed)',
+    ({ clay, reed }) => {
+      const state = createInitialState(2238, { playerCount: 2 })
+      const player = state.players[0]!
+      player.houseType = 'clay'
+      Object.assign(player.resources, { clay, reed })
+      const conditions = { minNumRooms: 2 }
+      const quotes = affordableRoomPayments({
+        state, player,
+        adjustments: { bonuses: [
+          { conditions, choices: [{ discount: { clay: 6 } }, { discount: { reed: 4 } }] },
+          { conditions, discount: { clay: 4 } },
+        ] },
+      }, 3)
+      expect(Array.from(quotes, quote => quote.amount)).toEqual([2])
+    },
+  )
+
   it('Clay Supports provides an independent complete room price', () => {
     const player = makePlayer([{
       type: 'trade', cardId: 'D015_ClaySupports', appliesTo: ['construct'],

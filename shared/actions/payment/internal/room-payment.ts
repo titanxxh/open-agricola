@@ -123,11 +123,16 @@ const couldAffordMoreRooms = ({ player, state }: ConstructPaymentInput, cost: Co
   if (!bonuses.length) return false
   const resources = { ...player.resources }
   for (const bonus of bonuses) {
+    const maxDiscountByResource: Partial<Resource> = {}
     for (const { discount } of bonus.choices ?? [bonus]) {
       for (const [key, amount] of Object.entries(discount ?? {})) {
         const resource = key as keyof Resource
-        if (amount > 0) resources[resource] = (resources[resource] ?? 0) + amount
+        if (amount > (maxDiscountByResource[resource] ?? 0)) maxDiscountByResource[resource] = amount
       }
+    }
+    for (const [key, amount] of Object.entries(maxDiscountByResource)) {
+      const resource = key as keyof Resource
+      resources[resource] = (resources[resource] ?? 0) + amount
     }
   }
   const optimistic = { ...player, resources, activeModifiers: modifiers.filter(mod => mod.type !== 'bonus') }
