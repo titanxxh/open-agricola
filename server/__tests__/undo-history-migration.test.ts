@@ -351,7 +351,14 @@ describe('migration 55 clears retained undo history', () => {
     const reloaded = await saveAndLoad('provisional-scope', session)
     const farm = waitOf(reloaded.getState(), 0, 'farm-select')
     if (farm.request.kind !== 'farm-select') throw new Error('expected room selection')
-    expect(reloaded.commitSelectionChoice(0, { rooms: [farm.request.farm.selectableTiles[0]!] }).ok).toBe(true)
+    const adjacent = { row: 1, col: 1 }
+    const beyond = { row: 0, col: 1 }
+    expect(farm.request.farm.selectableTiles).toEqual(expect.arrayContaining([adjacent, beyond]))
+    const rejected = assertRejectedUnchanged(reloaded, () => reloaded.commitSelectionChoice(0, { rooms: [beyond] }))
+    expect(rejected.error).toBe('NOT_CONNECTED')
+    const built = reloaded.commitSelectionChoice(0, { rooms: [adjacent] })
+    expect(built.ok, built.error).toBe(true)
+    expect(built.state.players[0]!.roomTiles).toContainEqual(adjacent)
   })
 
   it('strips the retired reorganization marker and continues the reorganization', async () => {
