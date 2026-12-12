@@ -2,6 +2,7 @@
 import { act, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { EncyclopediaEntry } from '../../../../shared/contract/card-encyclopedia'
+import { seasonRuleText } from '../../../../shared/projections/season-display'
 import { EncyclopediaFace } from '../EncyclopediaFace'
 import { cardEntry, COOKING_HEARTH, itemFor, parentEntry, stubImages, WINTER } from './fixtures'
 
@@ -183,7 +184,7 @@ describe('encyclopedia card faces', () => {
     expect(actionCard?.querySelector('.seasons-board__action-header')?.textContent).toBe('Romantic Evening')
     expect(actionCard?.textContent).toContain('even without room')
     expect(within(season).getByText('plowing a field:')).toBeInTheDocument()
-    expect(within(season).getByText('Fishing: not until Round 11')).toBeInTheDocument()
+    expect(within(season).getByText('Fishing Round 1–11 disabled')).toBeInTheDocument()
     expect(container.querySelectorAll('.seasons-board__resource-adjustment')).toHaveLength(2)
     expect(container.querySelector('.seasons-board__accumulation-arrow')).not.toBeNull()
     expect(screen.queryByText('Houses need no heating')).toBeNull()
@@ -194,11 +195,13 @@ describe('encyclopedia card faces', () => {
   it('reads the season rules from the text face when the board art fails', async () => {
     broken.add('through-the-seasons-clean-background.jpg')
     const FreshFace = await faceOnFreshPage()
-    const { container } = render(<FreshFace item={itemFor(WINTER)} locale="en" />)
+    const winter = { ...WINTER, text: { ...WINTER.text, body: seasonRuleText('winter') } }
+    const { container } = render(<FreshFace item={itemFor(winter)} locale="en" />)
 
     expect(await screen.findByText('Image unavailable')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Winter' })).toBeInTheDocument()
     expect(container.textContent).toContain('Romantic Evening · ')
+    expect(container.textContent).toContain('Fishing Round 1–11 disabled')
     expect(container.querySelector('.seasons-board__season-action-card')).toBeNull()
   })
 })

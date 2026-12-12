@@ -1,3 +1,4 @@
+import { BoardAppearance } from '../components/board/landscape/BoardAppearance'
 import { PublicOpeningProgress } from './PublicOpeningProgress'
 import { GameEndControls } from './GameEndControls'
 import type { RoomColorErrorCode } from '../../shared/contract/protocol/ws'
@@ -46,11 +47,12 @@ import { PlayerFarmPanel } from '../components/board/PlayerFarmPanel'
 import { DesktopPlayerOverview } from '../components/board/DesktopPlayerOverview'
 import { DesktopPublicFarms } from './DesktopPublicFarms'
 import { SectionNav } from './SectionNav'
-import { ownHandSectionAvailable, sectionNavItems } from './section-nav'
+import { findSectionTarget, ownHandSectionAvailable, scrollSectionIntoView, sectionNavItems } from './section-nav'
 import { SpecialActionsPanel } from '../components/board/SpecialActionsPanel'
 import { MajorImprovements, type MajorSupplyExpansion } from '../components/board/MajorImprovements'
 import { ScoringPad } from '../components/board/ScoringPad'
 import { StageBar } from '../components/board/StageBar'
+import { CurrentSeason } from '../components/board/SeasonOverview'
 import { PlayerTabs } from '../components/board/PlayerTabs'
 import { ActionLog } from '../components/board/ActionLog'
 import { GameHeader } from '../components/header/GameHeader'
@@ -1924,7 +1926,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
         </button>
       ) : null}{bugReportRoomId ? (
         <span ref={setBugReportMenuSlot} style={{ display: 'contents' }} />
-      ) : null}{seatPreferenceToggle}{!isEmbedded && user ? <InboxButton className="header-menu-item" /> : null}{gameEndControls}</>}
+      ) : null}<BoardAppearance locale={locale} />{seatPreferenceToggle}{!isEmbedded && user ? <InboxButton className="header-menu-item" /> : null}{gameEndControls}</>}
       menuAlert={gameEndMenuAlert}
       onOpenEncyclopedia={encyclopediaEntry ? () => setEncyclopediaOpenedIn({ window: encyclopediaWindow }) : undefined}
       encyclopediaEntryRef={encyclopediaEntry ? encyclopediaEntryRef : undefined}
@@ -2301,7 +2303,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
   )
   const actionBoardOverview = (
     <section className="board-panel board-action" data-interaction-focus="actions">
-      <ActionBoard locale={locale} baseActions={baseActions} roundSlots={roundSlots} currentPlayer={currentPlayer} players={state.players} futureMeeples={state.futureMeeples} scheduledEffects={state.players.flatMap(player => (player.scheduledEffects ?? []).map(effect => ({ ...effect, playerId: player.id })))} canTakeAction={canTakeActionForBoard} takeAction={takeAction} currentRound={state.round} devMode={devMode} highlightedActionIds={highlightedActionIds} actionSpaceSelectionActive={!isPublicFarmView && placeFarmerChoiceBySpaceId.size > 0} actionSpaceReservations={actionBoardProjection.actionSpaceReservations} actionSpaceAttachments={actionBoardProjection.actionSpaceAttachments} leftActionNames={actionBoardProjection.leftActionNames} enablePrecisionMode={isMobile} />
+      <ActionBoard locale={locale} season={state.enableThroughTheSeasons ? state.throughTheSeasons?.currentSeason : undefined} baseActions={baseActions} roundSlots={roundSlots} currentPlayer={currentPlayer} players={state.players} futureMeeples={state.futureMeeples} scheduledEffects={state.players.flatMap(player => (player.scheduledEffects ?? []).map(effect => ({ ...effect, playerId: player.id })))} canTakeAction={canTakeActionForBoard} takeAction={takeAction} currentRound={state.round} devMode={devMode} highlightedActionIds={highlightedActionIds} actionSpaceSelectionActive={!isPublicFarmView && placeFarmerChoiceBySpaceId.size > 0} actionSpaceReservations={actionBoardProjection.actionSpaceReservations} actionSpaceAttachments={actionBoardProjection.actionSpaceAttachments} leftActionNames={actionBoardProjection.leftActionNames} enablePrecisionMode={isMobile} />
     </section>
   )
   const showMoorBoard = !!(state.enableFarmersOfTheMoor && state.farmersOfTheMoor)
@@ -2327,10 +2329,11 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
           </section>
         ) : null}
         {showSeasonsBoard && state.throughTheSeasons ? (
-          <section className="board-panel board-seasons" data-section-target="seasons">
+          <section className="board-panel board-seasons" data-section-target="seasons" tabIndex={-1}>
             <SeasonsBoard
               locale={locale}
               throughTheSeasons={state.throughTheSeasons}
+              currentRound={state.round}
               seasonActions={seasonActions}
               players={state.players}
               canTakeAction={(space) => canTakeActionForBoard(space, currentPlayer)}
@@ -2460,7 +2463,19 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
         style={{ '--game-header-height': `${headerHeight}px`, '--desktop-action-rail': `${actionBoardRailWidth(baseActions)}px` } as CSSProperties}
       >
         {!isDesktopTable ? <div className="game-layout__players">{playerOverviewPresentation}</div> : null}
-        <div className="game-layout__stage"><StageBar currentRound={state.round ?? 1} locale={locale} /></div>
+        <div className="game-layout__stage">
+          <StageBar currentRound={state.round ?? 1} locale={locale} />
+          {showSeasonsBoard && state.throughTheSeasons && (
+            <CurrentSeason locale={locale} season={state.throughTheSeasons.currentSeason} currentRound={state.round}
+              onJump={() => {
+                const board = findSectionTarget('[data-section-target="seasons"]')
+                if (board) {
+                  board.focus({ preventScroll: true })
+                  scrollSectionIntoView(board)
+                }
+              }} />
+          )}
+        </div>
         <div className="game-layout__left">
           {actionBoardOverview}
           {expansionActionBoards}

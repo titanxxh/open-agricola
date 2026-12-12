@@ -44,6 +44,14 @@ for (const scenario of [
       for (const icon of icons) await expect(description.locator(`.res-icon-${icon}`)).toHaveCount(1)
       expect(await description.evaluate(element => element.scrollWidth <= element.clientWidth + 1 && element.scrollHeight <= element.clientHeight + 1), id).toBe(true)
     }
+    const lessons = board.locator('[data-action-id^="lessons"] .action-desc')
+    await expect(lessons).toHaveCount(scenario.playerCount >= 5 ? 3 : scenario.playerCount >= 3 ? 2 : 1)
+    for (const lesson of await lessons.all()) {
+      const portrait = lesson.locator('.res-icon-occupation')
+      await expect(portrait.locator('svg')).toBeVisible()
+      await expect(lesson.locator('.res-icon-minor')).toHaveCount(0)
+      expect(await portrait.evaluate(el => el.clientHeight > el.clientWidth)).toBe(true)
+    }
     const construction = board.locator('[data-action-id="farm-expansion"] .action-desc')
     await expect(construction.locator('[data-resource="wood"][data-amount="5"]')).toHaveCount(1)
     await expect(construction.locator('[data-resource="reed"][data-amount="2"]')).toHaveCount(3)

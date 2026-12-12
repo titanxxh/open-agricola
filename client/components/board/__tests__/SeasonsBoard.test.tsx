@@ -197,6 +197,13 @@ describe('SeasonsBoard', () => {
     expect(container.querySelector('.seasons-board__art')).toBeNull()
     expect(container.querySelectorAll('.seasons-board__cutout-image')).toHaveLength(0)
     expect(container.querySelectorAll('.seasons-board__season-action-card')).toHaveLength(4)
+    for (const season of ['winter', 'spring', 'summer', 'autumn']) {
+      const button = container.querySelector('.seasons-board__space-button--' + season)!
+      const picture = button.querySelector('.seasons-board__illustration')!
+      expect(picture).toHaveAttribute('data-scene', season)
+      expect(picture).toHaveAttribute('aria-hidden', 'true')
+      expect(picture.querySelectorAll('canvas')).toHaveLength(2)
+    }
     expect(container.querySelectorAll('.seasons-board__resource-adjustment')).toHaveLength(10)
     expect(container.querySelector('.seasons-board__space-button--winter .res-icon-child-free')).toBeTruthy()
     expect(container.querySelector('.seasons-board__space-button--spring .res-icon-sow')).toBeTruthy()
@@ -211,6 +218,7 @@ describe('SeasonsBoard', () => {
     expect(container.querySelector('.seasons-board__space-button--summer .seasons-board__action-header')).toHaveTextContent("Farmer's Market")
     expect(container.querySelector('.seasons-board__space-button--autumn .seasons-board__action-header')).toHaveTextContent('Thanksgiving')
     expect(container.querySelectorAll('.seasons-board__action-footer')).toHaveLength(4)
+    expect(container.querySelector('.seasons-board__board-copy--winter-fishing')).toHaveTextContent('Fishing Round 1–11 disabled')
     expect(container.querySelector('.seasons-board__resource-adjustment--winter-basic .res-icon-clay')).toBeTruthy()
     expect(container.querySelector('.seasons-board__resource-adjustment--winter-basic .res-icon-wood')).toBeNull()
     expect(container.querySelector('.seasons-board__resource-adjustment--winter-plow')).toHaveTextContent('plowing a field:')
@@ -261,6 +269,7 @@ describe('SeasonsBoard', () => {
     expect(container.querySelector('.seasons-board__art')).toBeNull()
     expect(container.querySelectorAll('.seasons-board__cutout-image')).toHaveLength(0)
     expect(container.querySelector('.seasons-board__space-button--winter .seasons-board__action-header')).toHaveTextContent('浪漫夜晚')
+    expect(container.querySelector('.seasons-board__board-copy--winter-fishing')).toHaveTextContent('捕鱼 第 1–11 回合 不可用')
     expect(screen.getByText('家中无空房也可')).toBeInTheDocument()
     expect(screen.getByText('犁一块田：')).toBeInTheDocument()
     expect(screen.queryByText('季节流程')).not.toBeInTheDocument()

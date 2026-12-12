@@ -1,7 +1,7 @@
 import { t, type Locale } from '../../../shared/i18n'
-import { seasonBoardAdjustments, seasonBoardNotes, seasonDisplay } from '../../../shared/projections/season-display'
+import { seasonBoardAdjustments, seasonDisplay } from '../../../shared/projections/season-display'
 import type { SeasonId } from '../../../shared/seasons/types'
-import { SeasonActionCard, SeasonAdjustment, SeasonBoardCopy } from '../../components/board/SeasonBoardPieces'
+import { SeasonActionCard, SeasonAdjustment, SeasonBoardCopy, SeasonNotes } from '../../components/board/SeasonBoardPieces'
 
 export function SeasonFace({ locale, season }: { locale: Locale; season: SeasonId }) {
   const display = seasonDisplay[season]
@@ -18,9 +18,7 @@ export function SeasonFace({ locale, season }: { locale: Locale; season: SeasonI
         {seasonBoardAdjustments.filter((adjustment) => adjustment.season === season).map((adjustment) => (
           <SeasonAdjustment key={adjustment.id} locale={locale} adjustment={adjustment} />
         ))}
-        {seasonBoardNotes.filter((note) => note.season === season).map((note) => (
-          <SeasonBoardCopy key={note.id} id={note.id}>{t(locale, note.labelKey)}</SeasonBoardCopy>
-        ))}
+        <SeasonNotes locale={locale} season={season} />
       </span>
     </div>
   )

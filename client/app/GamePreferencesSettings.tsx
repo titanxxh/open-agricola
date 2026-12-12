@@ -1,3 +1,4 @@
+import { BoardAppearance } from '../components/board/landscape/BoardAppearance'
 import { useEffect, useState } from 'react'
 import type { PlayerPreferences } from '../../shared/contract/types'
 import { parsePlayerPreferences } from '../../shared/domain/player-preferences'
@@ -17,7 +18,7 @@ const readPreferences = async (response: Response): Promise<PlayerPreferences> =
 
 export function GamePreferencesSettings() {
   const { user, apiFetch } = useAuth()
-  const { t } = useLocale()
+  const { t, locale } = useLocale()
   const [preferences, setPreferences] = useState<PlayerPreferences | null>(null)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -47,6 +48,7 @@ export function GamePreferencesSettings() {
     finally { setBusy(false) }
   }
   return <Section title={t('platform.gamePreferences.title')} variant="parchment">
+    <BoardAppearance locale={locale} />
     <p><label>
       <input type="checkbox" data-testid="account-auto-resolve-reactions"
         checked={preferences?.autoResolveIndependentReactions ?? true}

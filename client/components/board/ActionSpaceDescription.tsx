@@ -14,10 +14,24 @@ const ACTION_SYMBOLS: Readonly<Partial<Record<string, string>>> = {
   'actions.fencing.name': 'fence-icon',
 }
 
+const occupationPortrait = (
+  <svg aria-hidden="true" focusable="false" viewBox="0 0 16 20" width="100%" height="100%">
+    <rect x=".7" y=".7" width="14.6" height="18.6" rx="2.2" fill="#ffcf21" stroke="#56320e" strokeWidth="1.4" />
+    <rect x="2" y="2" width="12" height="16" rx="1" fill="#ffe55a" stroke="#fff5b1" />
+    <path fill="#502711" d="M3 16.5v-1.3c0-1.6 1.8-2.6 3.8-3.1a3.2 3.2 0 0 1-2-3.2V8h6.4v.9a3.2 3.2 0 0 1-2 3.2c2 .5 3.8 1.5 3.8 3.1v1.3Z" />
+    <path fill="#502711" d="M2.5 6.7 5 6l.6-2.7h4.8L11 6l2.5.7v1H2.5Z" />
+    <path fill="#ffd646" d="m6.3 12.1 1.7.6 1.7-.6-1.7 3Z" />
+  </svg>
+)
+
 type HouseType = Extract<RuleCondition, { kind: 'house-type' }>['houseType']
 
 export const ActionSpaceDescription = ({ locale, preview }: { locale: Locale; preview: ChoiceDescriptionPreview }) => {
-  const symbol = (icon: string, label: string) => <span className={`res-icon res-icon-${icon}`} role="img" aria-label={label} title={label} />
+  const symbol = (icon: string, label: string) => (
+    <span className={`res-icon res-icon-${icon}`} role="img" aria-label={label} title={label}>
+      {icon === 'occupation' && occupationPortrait}
+    </span>
+  )
   const arrow = <span className="res-icon res-icon-arrow" aria-hidden="true" />
   const cardTypes = (types: Readonly<Extract<ChoiceEffectPreview, { kind: 'cardSelection' }>['types']>) => types.map((type, index) => <Fragment key={type}>
     {index > 0 ? ' / ' : null}{symbol(type, t(locale, type === 'occupation' ? 'actions.occupation.name' : `ui.improvementKinds.${type}`))}
@@ -40,7 +54,7 @@ export const ActionSpaceDescription = ({ locale, preview }: { locale: Locale; pr
         </span>
       }
       case 'occupationFees':
-        return <span className="action-icon-stack">
+        return <span className="action-icon-group">
           <span className="icon-line action-icon-fees">{effect.food.map((food, index) => <Fragment key={index}>
             {index > 0 ? ' / ' : null}{food > 0 ? <ResourceLine locale={locale} resources={{ food }} mode="payment" /> : '0'}
           </Fragment>)}</span>

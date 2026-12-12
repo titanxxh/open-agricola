@@ -68,8 +68,9 @@ describe('card encyclopedia text references', () => {
       'for 1 <FOOD> per remaining harvest, plus 2 <WOOD>',
       '-1 <CLAY> -1 <REED>',
       'Pay 1 food per plowed field',
-      'Fishing: not until Round 11',
+      'Fishing Round 1–11 disabled',
     ].join('\n'))
+    expect(render('zh', entry('season:winter').text.body)).toContain('捕鱼 第 1–11 回合 不可用')
     expect(render('zh', entry('season:summer').text.body)).toBe([
       '农夫市场 · 犁田和/或烤面包或卖谷物',
       '犁 1 块田 和/或 烤面包 或 卖谷物 -1x <GRAIN> <ARROW> 4 <FOOD>',
