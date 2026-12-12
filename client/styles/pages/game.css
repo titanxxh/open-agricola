@@ -2312,6 +2312,83 @@
   display: none;
 }
 
+@container (max-width: 480px) {
+  .seasons-board__action-header {
+    height: auto;
+    min-height: 13px;
+    padding: 1px 4% 1px;
+  }
+
+  .seasons-board__action-copy--winter,
+  .seasons-board__action-copy--spring,
+  .seasons-board__action-copy--autumn {
+    padding: 2% 5% 3%;
+  }
+
+  .seasons-board__winter-family .res-icon-child-free {
+    font-size: 1.8em;
+  }
+
+  .seasons-board__inline-icons .res-icon,
+  .seasons-board__autumn-vegetable .res-icon-vegetable {
+    font-size: 1.15em;
+  }
+
+  .seasons-board__action-copy--spring .res-icon-sow {
+    font-size: 1.7em;
+  }
+
+  .seasons-board__action-copy--summer {
+    justify-content: space-evenly;
+  }
+
+  .seasons-board__summer-plow {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0 0.25em;
+    padding: 0.1em 4% 0.15em;
+    box-sizing: border-box;
+  }
+
+  .seasons-board__summer-plow .res-icon-field {
+    font-size: 1.25em;
+  }
+
+  .seasons-board__action-and-or {
+    flex: 0 0 auto;
+  }
+
+  .seasons-board__summer-market {
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0 0.2em;
+    margin: 0 4% 3%;
+    padding: 1px 2%;
+    border-width: 1px;
+    box-sizing: border-box;
+    width: 92%;
+  }
+
+  .seasons-board__summer-market .res-icon-bake {
+    font-size: 1.1em;
+  }
+
+  .seasons-board__trade-line {
+    flex-basis: 100%;
+    margin-top: 0;
+  }
+
+  .seasons-board__trade-line .res-icon {
+    font-size: 1em;
+  }
+}
+
 @container (max-width: 590px) {
   .seasons-board__board-copy--season-autumn {
     left: 31%;
