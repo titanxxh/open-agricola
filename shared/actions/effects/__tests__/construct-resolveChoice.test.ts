@@ -304,39 +304,20 @@ describe('constructAction.resolveChoice', () => {
     expect(result.resourcesPaid).toEqual({ wood: 3, reed: 2 })
   })
 
-  it('execute uses computeCosts unit trades for farm maxSelections', () => {
-    const ctx = makeCtx({
-      player: {
-        resources: { wood: 3, clay: 0, stone: 0, reed: 2, grain: 0, vegetable: 0, food: 0, sheep: 0, boar: 0, cattle: 0 } as Resource,
-      },
-    }) as TestCostTradeContext
+  it('uses unit trades for admission and previews while allowing drafts beyond the budget', () => {
+    const ctx = makeCtx() as TestCostTradeContext
+    Object.assign(ctx.player.resources, { wood: 3, reed: 2 })
+    expect(constructAction.costPreview!.canExecute!(ctx)).toBe(false)
     ctx.costTrades = [carpenterTrade]
-
+    expect(constructAction.costPreview!.canExecute!(ctx)).toBe(true)
+    expect(constructAction.previewEffect!(ctx)).toMatchObject({ kind: 'actionCosts', options: [{ amount: 1 }] })
     const result = constructAction.execute(ctx)
-
-    expect(result.type).toBe('request')
-    if (result.type !== 'request' || result.request.kind !== 'farm-select') return
-    expect(result.request.farm.farmType).toBe('room')
-    if (result.request.farm.farmType !== 'room') return
-    expect(result.request.farm.maxSelections).toBe(1)
-  })
-
-  it('execute recomputes room reachability when costTrades raise farm maxSelections', () => {
-    const ctx = makeCtx({
-      player: {
-        resources: { wood: 6, clay: 0, stone: 0, reed: 4, grain: 0, vegetable: 0, food: 0, sheep: 0, boar: 0, cattle: 0 } as Resource,
-      },
-    }) as TestCostTradeContext
-    ctx.costTrades = [carpenterTrade]
-
-    const result = constructAction.execute(ctx)
-
-    expect(result.type).toBe('request')
-    if (result.type !== 'request' || result.request.kind !== 'farm-select') return
-    expect(result.request.farm.farmType).toBe('room')
-    if (result.request.farm.farmType !== 'room') return
-    expect(result.request.farm.maxSelections).toBe(2)
-    expect(result.request.farm.selectableTiles).toContainEqual({ row: 1, col: 3 })
+    expect(result).toMatchObject({
+      type: 'request',
+      request: { kind: 'farm-select', farm: {
+        farmType: 'room', maxSelections: 13, selectableTiles: expect.arrayContaining([{ row: 1, col: 3 }]),
+      } },
+    })
   })
 
   it('resolves the room payment through the sourced unit trade alternative', () => {

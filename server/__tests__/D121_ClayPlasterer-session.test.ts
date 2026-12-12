@@ -133,7 +133,7 @@ describe('D121 Clay Plasterer session', () => {
     const selection = openRoomSelection(session)
     if (selection.interaction.stateId !== 'wait'
       || selection.interaction.request.kind !== 'farm-select') return
-    expect(selection.interaction.request.farm.maxSelections).toBe(2)
+    expect(selection.interaction.request.farm.maxSelections).toBe(selection.interaction.request.farm.selectableTiles.length)
     const [roomA, roomB] = selection.interaction.request.farm.selectableTiles
 
     const response = session.commitSelectionChoice(0, { rooms: [roomA!, roomB!] })

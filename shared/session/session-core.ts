@@ -1322,9 +1322,10 @@ export class GameCore {
       interaction.stateId !== 'wait' ||
       interaction.request.kind !== 'farm-select' ||
       interaction.request.farm.farmType !== 'room' ||
-      interaction.request.farm.selectableTiles.length > 0 ||
       !this.checkpointRestoresOptionalChoice(scope)
     ) return null
+    const { farmyard } = playerBoard(this.state, interaction.playerIndex)
+    if (interaction.request.farm.selectableTiles.some(tile => farmyard.canBuildRoom(tile).ok)) return null
 
     const rollback = this.abortProvisionalScope(scope)
     if (
@@ -2107,17 +2108,6 @@ export class GameCore {
     }
   }
 
-  private buildRoomInteraction(
-    player: PlayerState,
-    costOverride?: Partial<Resource>,
-    actionContext?: Record<string, unknown>,
-  ): InteractionFarmSelection {
-    return constructFarmSelection({
-      ...this.peekHostContextSnapshot(), state: this.state, player,
-      actionHooks: this.actionHooks, costs: costOverride, actionContext,
-    }) ?? { farmType: 'room', selectableTiles: [], maxSelections: 0 }
-  }
-
   private readExactCost(actionContext?: Record<string, unknown>): ExactCost | undefined {
     const exactCost = actionContext?.exactCost
     return exactCost && typeof exactCost === 'object' ? exactCost as ExactCost : undefined
@@ -2228,7 +2218,7 @@ export class GameCore {
       case 'fence':
         return this.buildFenceInteractionFromNode(player, ctx)
       case 'room':
-        return this.buildRoomInteraction(player, costOverride, ctx)
+        return constructFarmSelection({ state: this.state, player, actionHooks: this.actionHooks, actionContext: ctx })
       case 'stable':
         return this.buildStableInteraction(player, costOverride, ctx)
       case 'plow':
@@ -4998,20 +4988,7 @@ export class GameCore {
     playerId: string,
     payload: Record<string, unknown>,
   ): FarmChoiceValidation {
-    return this.withCtx(() => {
-      const geometry = validateFarmChoice(this.state, type, playerId, payload)
-      if (!geometry.valid || type !== 'room' || !Array.isArray(payload.rooms)) return geometry
-      const frame = this.engineStack.current()
-      const pending = this.engineStack.peekPendingEnvelope()
-      if (!frame || pending?.request.kind !== 'farm-select' || pending.request.farm.farmType !== 'room') return geometry
-      const owner = this.effectiveOwnerIndexForFrame(frame, pending.hostNodeId, pending)
-      if (this.state.players[owner]?.id !== playerId) return geometry
-      const { maxSelections, allowedCounts } = pending.request.farm
-      const count = payload.rooms.length
-      return count > maxSelections || (allowedCounts && !allowedCounts.includes(count))
-        ? { valid: false, error: 'log.buildRoomFail' }
-        : geometry
-    })
+    return this.withCtx(() => validateFarmChoice(this.state, type, playerId, payload))
   }
 
   private continueAfterResolvedFarmChoice(playerIndex: number): SessionResponse {

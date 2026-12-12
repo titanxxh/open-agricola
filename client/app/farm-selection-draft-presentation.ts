@@ -179,6 +179,8 @@ export const useFarmSelectionDraftPresentation = ({
 
   const maxRoomSelections =
     farmInteraction?.farmType === 'room' ? farmInteraction.maxSelections : 0
+  const roomLimitToDisplay = farmInteraction?.farmType === 'room' && maxRoomSelections < farmInteraction.selectableTiles.length
+    ? maxRoomSelections : undefined
   const maxStableSelections =
     farmInteraction?.farmType === 'stable' ? farmInteraction.maxSelections : 0
   const maxSowSelections =
@@ -291,7 +293,7 @@ export const useFarmSelectionDraftPresentation = ({
 
   const interactionBarDraft = useMemo(() => ({
     pendingRoomTilesLength: farmDraft.pendingRoomTiles.length,
-    maxRoomSelections,
+    maxRoomSelections: roomLimitToDisplay,
     pendingFenceEdgesLength,
     pendingStableTilesLength: farmDraft.pendingStableTiles.length,
     maxStableSelections,
@@ -316,7 +318,7 @@ export const useFarmSelectionDraftPresentation = ({
     farmDraft.pendingStableTiles,
     fenceErrorText,
     maxPositionSelections,
-    maxRoomSelections,
+    roomLimitToDisplay,
     maxStableSelections,
     pendingFenceEdgesLength,
     plowErrorText,

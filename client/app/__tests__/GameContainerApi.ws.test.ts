@@ -225,6 +225,7 @@ describe('GameContainerApi WS player identity', () => {
   it('maps failed farm commits to local interaction error messages', () => {
     expect(farmCommitErrorMessageKey('room', 'NOT_CONNECTED')).toBe('ui.roomErrorNotConnected')
     expect(farmCommitErrorMessageKey('room', 'OCCUPIED')).toBe('ui.roomErrorOccupied')
+    expect(farmCommitErrorMessageKey('room', 'log.buildRoomFail')).toBe('ui.roomErrorNoResources')
     expect(farmCommitErrorMessageKey('stable', 'LIMIT_REACHED')).toBe('ui.stableErrorLimit')
     expect(farmCommitErrorMessageKey('plow', 'FENCED')).toBe('ui.plowErrorFenced')
     expect(farmCommitErrorMessageKey('sow', 'NO_SELECTION')).toBe('ui.sowErrorNoSelection')

@@ -562,18 +562,13 @@ describe('D014 Hammer Crusher provisional continuation', () => {
     )
     response = advanceSwitches(session, session.resolveChoice(helperPlayerIndex, accept!.value))
 
-    const rejectedRooms = []
-    while (
-      response.interaction.stateId === 'wait' &&
-      response.interaction.request.kind === 'farm-select'
-    ) {
-      const room = response.interaction.request.farm.selectableTiles[0]
-      if (!room) break
-      rejectedRooms.push(room)
+    for (const room of [{ row: 0, col: 0 }, { row: 1, col: 1 }, { row: 2, col: 1 }]) {
+      expect(response.interaction).toMatchObject({
+        request: { kind: 'farm-select', farm: { selectableTiles: expect.arrayContaining([room]) } },
+      })
       response = session.commitSelectionChoice(0, { rooms: [room] })
     }
 
-    expect(rejectedRooms).toHaveLength(3)
     expect(response.ok).toBe(true)
     expect(response.state.players[0]).toMatchObject({
       houseType: 'stone',
@@ -618,12 +613,10 @@ describe('D014 Hammer Crusher provisional continuation', () => {
     )
     response = advanceSwitches(session, session.resolveChoice(helperPlayerIndex, accept!.value))
 
-    while (
-      response.interaction.stateId === 'wait' &&
-      response.interaction.request.kind === 'farm-select'
-    ) {
-      const room = response.interaction.request.farm.selectableTiles[0]
-      if (!room) break
+    for (const room of [{ row: 0, col: 0 }, { row: 1, col: 1 }, { row: 2, col: 1 }]) {
+      expect(response.interaction).toMatchObject({
+        request: { kind: 'farm-select', farm: { selectableTiles: expect.arrayContaining([room]) } },
+      })
       response = session.commitSelectionChoice(0, { rooms: [room] })
     }
 

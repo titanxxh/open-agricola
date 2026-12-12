@@ -10,10 +10,9 @@ import type {
   Resource,
   Trade,
 } from '../../../contract/types'
-import { getFarmyardTilePositions, positionKey } from '../../../domain/farm'
 import { resolveCostPaymentSelection } from './payment-choice-result'
 import { executeResolvedTypedFlatPayment } from './typed-flat'
-import { canPayCost } from './enumerate'
+import { canPayCost, computeAllBuyableCombinations } from './enumerate'
 import { getModifiersForCostType } from './cost-modifiers'
 import { readExactCost, resolveUnitCostWithDelta } from './exact-cost'
 
@@ -99,25 +98,15 @@ export const buildConstructCost = ({
   }, adjustments)
 }
 
-const countAvailableRoomTiles = (player: PlayerState) => {
-  const occupied = new Set(player.roomTiles.map(positionKey))
-  player.fields.forEach((field) =>
-    occupied.add(positionKey({ row: field.row, col: field.col })),
-  )
-  player.farmTerrain?.forEach((tile) => occupied.add(positionKey(tile)))
-  player.stableTiles.forEach((tile) => occupied.add(positionKey(tile)))
-  player.pastures
-    .flatMap((pasture) => pasture.tiles)
-    .forEach((tile) => occupied.add(positionKey(tile)))
-  return getFarmyardTilePositions(player).filter((tile) => !occupied.has(positionKey(tile))).length
-}
-
-const roomLimit = ({ player, actionContext }: ConstructPaymentInput): number => {
+export const getRoomSelectionLimit = ({ player, actionContext }: Pick<ConstructPaymentInput, 'player' | 'actionContext'>): number => {
   const allowed = actionContext?.allowedRoomTypes
   if (Array.isArray(allowed) && !allowed.includes(player.houseType)) return 0
-  return typeof actionContext?.maxRooms === 'number'
-    ? Math.max(0, Math.floor(actionContext.maxRooms))
-    : Infinity
+  const maxRooms = actionContext?.maxRooms
+  const exactMax = readExactCost(actionContext)?.max
+  return Math.max(0, Math.floor(Math.min(
+    typeof maxRooms === 'number' ? maxRooms : Infinity,
+    typeof exactMax === 'number' ? exactMax : Infinity,
+  )))
 }
 
 const couldAffordMoreRooms = ({ player, state }: ConstructPaymentInput, cost: ComplexCost): boolean => {
@@ -145,23 +134,16 @@ const couldAffordMoreRooms = ({ player, state }: ConstructPaymentInput, cost: Co
   return canPayCost(optimistic, { ...cost, bonuses: undefined }, 'construct', state)
 }
 
-export const getBuildableRoomCounts = (
-  input: ConstructPaymentInput,
-  availableTiles = countAvailableRoomTiles(input.player),
-): number[] => {
-  const limit = Math.min(availableTiles, roomLimit(input))
-  const counts: number[] = []
-  for (let roomCount = 1; roomCount <= limit; roomCount += 1) {
-    const cost = buildConstructCost({ ...input, roomCount })
-    if (!cost) break
-    if (canPayCost(input.player, cost, 'construct', input.state)) counts.push(roomCount)
-    else if (roomCount < limit && !couldAffordMoreRooms(input, cost)) break
+export function* affordableRoomPayments(input: ConstructPaymentInput, availableTiles: number) {
+  const limit = Math.min(availableTiles, getRoomSelectionLimit(input))
+  for (let amount = 1; amount <= limit; amount += 1) {
+    const cost = buildConstructCost({ ...input, roomCount: amount })
+    if (!cost) return
+    const solutions = computeAllBuyableCombinations(input.player, cost, undefined, 'construct', input.state)
+    if (solutions.length) yield { amount, cost, solutions }
+    else if (amount < limit && !couldAffordMoreRooms(input, cost)) return
   }
-  return counts
 }
-
-export const getMaxBuildableRooms = (input: ConstructPaymentInput): number =>
-  getBuildableRoomCounts(input).at(-1) ?? 0
 
 const ROOM_PAYMENT_OPTION_PREFIX = 'pay:room'
 
@@ -182,7 +164,7 @@ export const resolveRoomPaymentSelection = (input: ConstructPaymentInput & {
   paymentChoice?: string
 }): RoomPaymentSelectionResult => {
   const { player, paymentChoice, state } = input
-  if (input.roomCount < 1 || input.roomCount > roomLimit(input)) return ROOM_PAYMENT_FAILURE
+  if (input.roomCount < 1 || input.roomCount > getRoomSelectionLimit(input)) return ROOM_PAYMENT_FAILURE
   const cost = buildConstructCost(input)
   if (!cost) return ROOM_PAYMENT_FAILURE
   const resolved = resolveCostPaymentSelection(

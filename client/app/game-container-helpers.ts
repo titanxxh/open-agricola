@@ -45,6 +45,7 @@ const farmErrorKeys = {
     OCCUPIED: 'ui.roomErrorOccupied',
     NOT_CONNECTED: 'ui.roomErrorNotConnected',
     LOCKED: 'ui.roomErrorInvalid',
+    'log.buildRoomFail': 'ui.roomErrorNoResources',
     'unable to pay room cost': 'ui.roomErrorNoResources',
     'too many rooms selected': 'ui.roomErrorInvalid',
   },
