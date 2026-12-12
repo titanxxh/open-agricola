@@ -110,6 +110,50 @@ describe('useExchangeDraftPresentation', () => {
     expect(result.current.harvest.selections).toEqual([])
   })
 
+  const renderAnytime = (player: PlayerState, options: ActionChoiceOption[]) => {
+    const pendingChoice = { promptKey: 'ui.interactionExchangeChoice', options, playerIndex: 0, spaceId: 'test' }
+    return renderHook(() => useExchangeDraftPresentation({
+      state: { players: [player] }, pendingChoice,
+      interactionPresentationPlan: { kind: 'exchange-center', pendingChoice },
+      locale: 'en', cardLabel: id => id, getCardMeta: () => undefined,
+    }))
+  }
+
+  it('shows the resources left after the selected anytime exchanges', () => {
+    const player = mkPlayer({ resources: { ...emptyResources, food: 1, grain: 4, sheep: 1 } })
+    const { result } = renderAnytime(player, [
+      tradeOption('trade:0:4', '__basic__', { grain: 4 }, { food: 4 }),
+      tradeOption('trade:1:1', 'Major_Fireplace1', { sheep: 1 }, { food: 2 }),
+    ])
+    expect(result.current.anytime.summary).toMatchObject({ food: 1, grain: 4, sheep: 1 })
+    expect(result.current.anytime.hasSummary).toBe(true)
+    expect(result.current.anytime.hasSelection).toBe(false)
+    act(() => result.current.anytime.updateCount('__basic__-trade0', 1))
+    expect(result.current.anytime.summary).toMatchObject({ food: 2, grain: 3, sheep: 1 })
+    act(() => result.current.anytime.updateCount('__basic__-trade0', 1))
+    act(() => result.current.anytime.updateCount('Major_Fireplace1-trade1', 1))
+    expect(result.current.anytime.summary).toMatchObject({ food: 5, grain: 2, sheep: 0 })
+    act(() => result.current.anytime.updateCount('__basic__-trade0', -2))
+    expect(result.current.anytime.summary).toMatchObject({ food: 3, grain: 4, sheep: 0 })
+  })
+
+  it('shows the fuel available for heating after wood conversion without counting it twice', () => {
+    const player = mkPlayer({ resources: { ...emptyResources, wood: 2, fuel: 1, food: 3 } })
+    const { result } = renderHook(() => useExchangeDraftPresentation({
+      state: { players: [player] }, pendingChoice: null,
+      interactionPresentationPlan: {
+        kind: 'heating', playerIndex: 0, playerId: 'p1', required: 2, requiredWithWoodConversion: 2,
+        maxNewSickWorkers: 2, placedAnimals: {}, exchangeCatalog: [
+          { sourceId: '__basic__', exchangeIndex: 2, from: { wood: 1 }, to: { fuel: 1 } },
+        ],
+      }, locale: 'en', cardLabel: id => id, getCardMeta: () => undefined,
+    }))
+    expect(result.current.harvest.summary).toMatchObject({ wood: 2, fuel: 1, food: 3 })
+    act(() => result.current.harvest.updateCount('__basic__-ex2', 1))
+    expect(result.current.harvest.summary).toMatchObject({ wood: 1, fuel: 2, food: 3 })
+    expect(result.current.harvest.heating).toMatchObject({ fuelUsed: 2, maximum: 2 })
+  })
+
   it('includes food received during a nested trade when returning to feeding', () => {
     const player = mkPlayer({ resources: { ...emptyResources, food: 2 } })
     const { result } = renderHook(() => useExchangeDraftPresentation({
@@ -231,8 +275,7 @@ describe('useExchangeDraftPresentation', () => {
     act(() => result.current.anytime.updateCount('Major_CookingHearth1-ex0', 3))
     expect(result.current.anytime.counts['Major_CookingHearth1-ex0']).toBe(2)
     expect(result.current.anytime.choice).toBe('bulk:1=2')
-    expect(result.current.anytime.summary.food).toBe(6)
-    expect(result.current.anytime.summary.boar).toBe(2)
+    expect(result.current.anytime.summary).toMatchObject({ food: 6, boar: 0, grain: 3, vegetable: 1 })
 
     player.resources.food = 2
     act(() => {

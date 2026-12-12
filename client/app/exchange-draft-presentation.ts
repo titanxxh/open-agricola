@@ -54,13 +54,14 @@ const hasAnyResource = (resources: Resource): boolean =>
   Object.values(resources).some((value) => value > 0)
 
 const buildAnytimeExchangeSummary = (
+  current: Partial<Resource> | undefined,
   selections: readonly { count: number; from: Partial<Resource>; to: Partial<Resource> }[],
 ): Resource => {
-  const resources = { ...emptyResources }
+  const resources: Resource = { ...emptyResources, ...current }
   selections.forEach((entry) => {
     Object.entries(entry.from ?? {}).forEach(([k, v]) => {
       const key = k as keyof Resource
-      resources[key] = (resources[key] ?? 0) + entry.count * ((v as number) ?? 0)
+      resources[key] = (resources[key] ?? 0) - entry.count * ((v as number) ?? 0)
     })
     Object.entries(entry.to ?? {}).forEach(([k, v]) => {
       const key = k as keyof Resource
@@ -261,8 +262,8 @@ export const useExchangeDraftPresentation = ({
     [activeAnytimeExchangeCounts, anytimeExchangeOptions],
   )
   const anytimeExchangeSummary = useMemo(
-    () => buildAnytimeExchangeSummary(anytimeExchangeSelections),
-    [anytimeExchangeSelections],
+    () => buildAnytimeExchangeSummary(anytimeExchangePlayer?.resources, anytimeExchangeSelections),
+    [anytimeExchangePlayer?.resources, anytimeExchangeSelections],
   )
 
   const isHarvestSettlement = interactionPresentationPlan.kind === 'harvest-feed' || interactionPresentationPlan.kind === 'heating'
@@ -412,7 +413,7 @@ export const useExchangeDraftPresentation = ({
       return Math.max(current.minimum, Math.min(current.maximum, current.fuelUsed + delta))
     }),
   } : null
-  const settlementSummary = heating ? buildAnytimeExchangeSummary(harvestFeedSelections) : harvestFeedSummary
+  const settlementSummary = heating ? buildAnytimeExchangeSummary(harvestFeedPlayer?.resources, harvestFeedSelections) : harvestFeedSummary
 
   const reset = useCallback(() => {
     setBakeExchangeCounts({})
