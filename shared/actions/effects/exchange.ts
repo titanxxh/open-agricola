@@ -618,6 +618,9 @@ export const executeExchangeBatch = ({
   }
 }
 
+const isBasicFoodConversion = (trade: Trade): boolean =>
+  (trade.sourceId ?? trade.source) === BASIC_CONVERSION_SOURCE_ID && (trade.to.food ?? 0) > 0
+
 const buildExchangeOptions = (
   player: PlayerState,
   tradeIds?: string[],
@@ -628,7 +631,8 @@ const buildExchangeOptions = (
 ): { options: ActionChoiceOption[]; trades: Trade[]; harvestRounds: Map<number, number> } => {
   const harvestAllowed = state?.roundPhase === 'feeding' ||
     typeof actionContext?.harvestExchangeRound === 'number'
-  const catalog = getExchangeCatalog({ player, windows: harvestAllowed ? ['anytime', 'harvest'] : ['anytime'], state, actionHooks })
+  const fullCatalog = getExchangeCatalog({ player, windows: harvestAllowed ? ['anytime', 'harvest'] : ['anytime'], state, actionHooks })
+  const catalog = fullCatalog.filter((entry) => !isBasicFoodConversion(entry.trade))
   const trades: Trade[] = catalog.map((entry) => entry.trade)
   const harvestRounds = new Map<number, number>()
   if (state) catalog.forEach((entry, index) => {
@@ -648,6 +652,7 @@ const buildExchangeOptions = (
       }
     }
   }
+  trades.push(...fullCatalog.filter((entry) => isBasicFoodConversion(entry.trade)).map((entry) => entry.trade))
   const options: ActionChoiceOption[] = []
   for (let i = 0; i < trades.length; i++) {
     const trade = trades[i]
@@ -669,9 +674,6 @@ const buildExchangeOptions = (
   options.push({ value: 'cancel', labelKey: 'ui.interactionCancel' })
   return { options, trades, harvestRounds }
 }
-
-const isBasicFoodConversion = (trade: Trade): boolean =>
-  (trade.sourceId ?? trade.source) === BASIC_CONVERSION_SOURCE_ID && (trade.to.food ?? 0) > 0
 
 export const offersWindowOpeningExchange = (
   state: GameState,
