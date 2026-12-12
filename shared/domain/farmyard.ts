@@ -12,7 +12,6 @@ import type {
 import {
   createDefaultRoomTiles,
   getFarmyardEdgeIds,
-  getFarmyardTileKeySet,
   getFarmyardTilePositions,
   isFarmyardBorderEdge,
   isFarmyardEdge,
@@ -277,10 +276,11 @@ export function normalizePlayerFarm<T extends PlayerFarmState>(player: T): T {
       ? [...player.roomTiles]
       : createDefaultRoomTiles(desiredRooms)
   const farmyardExtensions = player.farmyardExtensions ?? []
-  const farmyardTileKeys = getFarmyardTileKeySet({ farmyardExtensions })
+  const allPositions = getFarmyardTilePositions({ farmyardExtensions })
+  const farmyardTileKeys = new Set(allPositions.map(localPositionKey))
   if (roomTiles.length < desiredRooms) {
     const used = new Set(roomTiles.map(localPositionKey))
-    getFarmyardTilePositions({ farmyardExtensions }).forEach((pos) => {
+    allPositions.forEach((pos) => {
       if (roomTiles.length >= desiredRooms) return
       const key = localPositionKey(pos)
       if (used.has(key)) return
@@ -294,7 +294,6 @@ export function normalizePlayerFarm<T extends PlayerFarmState>(player: T): T {
   const used = new Set(roomTiles.map(localPositionKey))
   const farmTerrain = (player.farmTerrain ?? []).map((tile) => ({ ...tile }))
   farmTerrain.forEach((tile) => used.add(localPositionKey(tile)))
-  const allPositions = getFarmyardTilePositions({ farmyardExtensions })
   const nextEmpty = () =>
     allPositions.find((pos) => !used.has(localPositionKey(pos)))
   const normalizedFields = (player.fields ?? []).flatMap((field) => {

@@ -56,18 +56,14 @@ export const constructFarmSelection = (context: ActionAvailabilityContext) => {
   return playerBoard(state, state.players.indexOf(player)).farmInteraction.selectableTiles('room', { max })
 }
 
-export const canAffordMultipleRooms = (context: ActionAvailabilityContext, maxSelections: number): boolean => {
-  for (const { amount } of PaymentSolver.affordableRoomPayments(constructPaymentInput(context), maxSelections)) {
-    if (amount > 1) return true
-  }
-  return false
-}
+export const canAffordMultipleRooms = (context: ActionAvailabilityContext, maxSelections: number): boolean =>
+  maxSelections >= 2 && PaymentSolver.canAffordRooms(constructPaymentInput(context), maxSelections, 2)
 
 const canStartConstruct = (context: ActionAvailabilityContext, costs?: Partial<Resource>) => {
   const { maxSelections } = constructFarmSelection(context)
   if (!maxSelections) return false
   const input = constructPaymentInput({ ...context, costs })
-  return !PaymentSolver.affordableRoomPayments(input, maxSelections).next().done
+  return PaymentSolver.canAffordRooms(input, maxSelections, 1)
 }
 
 const constructCostPreview: ActionCostPreview = {
@@ -150,9 +146,9 @@ const resolveRoomSelection = (
   if (payment.type !== 'selected') {
     return { type: 'fail', errorKey: 'log.buildRoomFail', recoverable: true }
   }
-  const payCost = PaymentSolver.buildConstructCost({ ...input, roomCount: rooms.length })
+  const payCost = payment.cost
   const baseCost = PaymentSolver.buildConstructCost({ ...input, roomCount: rooms.length, costs: undefined, adjustments: undefined })
-  if (!payCost || !baseCost) return { type: 'fail', errorKey: 'log.buildRoomFail' }
+  if (!baseCost) return { type: 'fail', errorKey: 'log.buildRoomFail' }
 
   const farmOperation = commitRoomConstruction(ctx.state, player, rooms, ctx.sourceCard, ctx.eventSink)
 

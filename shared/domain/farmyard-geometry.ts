@@ -74,8 +74,9 @@ export const getFarmyardTilePositions = (
   player?: FarmyardGeometrySource,
 ): FarmTilePosition[] => {
   const positions = getAllTilePositions()
+  if (!player?.farmyardExtensions?.length) return positions
   const seen = new Set(positions.map(positionKey))
-  for (const extension of player?.farmyardExtensions ?? []) {
+  for (const extension of player.farmyardExtensions) {
     for (const tile of extension.tiles ?? []) {
       const key = positionKey(tile)
       if (seen.has(key)) continue

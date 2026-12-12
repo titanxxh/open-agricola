@@ -689,18 +689,6 @@ const applyUnitTradeToCost = (
   }
 }
 
-const dedupeUnitCostOptions = (options: UnitCostOption[]) => {
-  const seen = new Set<string>()
-  const deduped: UnitCostOption[] = []
-  for (const option of options) {
-    const key = unitCostOptionSignature(option)
-    if (seen.has(key)) continue
-    seen.add(key)
-    deduped.push(option)
-  }
-  return deduped
-}
-
 const buildUnitCostOptions = (
   unitFee: PaymentResourceMap,
   unitTrades: Trade[],
@@ -763,12 +751,31 @@ const buildUnitCostOptions = (
   return closeCandidates(bases, transforms, { key: unitCostOptionSignature })
 }
 
+function* addUnitToTotals(totals: UnitCostOption[], unitOptions: UnitCostOption[]): Generator<UnitCostOption> {
+  const seen = new Set<string>()
+  for (const total of totals) {
+    for (const unitOption of unitOptions) {
+      const tradesUsed = mergeTradeUsage(total.tradesUsed, unitOption.tradesUsed)
+      if (!isWithinTradeGroupLimits(tradesUsed)) continue
+      const next = {
+        cost: normalizePositiveResources(mergePaymentResources(total.cost, unitOption.cost)),
+        tradesUsed,
+        resourceRemovalReductions: mergeBonusReductionsBySource(total.resourceRemovalReductions ?? {}, unitOption.resourceRemovalReductions ?? {}),
+      }
+      const key = unitCostOptionSignature(next)
+      if (seen.has(key)) continue
+      seen.add(key)
+      yield next
+    }
+  }
+}
+
 const buildUnitTotalOptions = (
   unitFee: PaymentResourceMap,
   unitTrades: Trade[],
   nb?: number,
   cost: ComplexCost = {},
-): UnitCostOption[] => {
+): Iterable<UnitCostOption> => {
   if (nb === undefined || nb <= 0) {
     return [{ cost: {}, tradesUsed: [] }]
   }
@@ -777,24 +784,13 @@ const buildUnitTotalOptions = (
   }
 
   const unitOptions = buildUnitCostOptions(unitFee, unitTrades, cost)
-  let totals: UnitCostOption[] = [{ cost: {}, tradesUsed: [] }]
+  let totals = unitOptions.filter(option => isWithinTradeGroupLimits(option.tradesUsed))
 
-  for (let i = 0; i < nb; i += 1) {
-    const nextTotals: UnitCostOption[] = []
-    for (const total of totals) {
-      for (const unitOption of unitOptions) {
-        const tradesUsed = mergeTradeUsage(total.tradesUsed, unitOption.tradesUsed)
-        if (!isWithinTradeGroupLimits(tradesUsed)) continue
-        nextTotals.push({
-          cost: normalizePositiveResources(mergePaymentResources(total.cost, unitOption.cost)),
-          tradesUsed,
-          resourceRemovalReductions: mergeBonusReductionsBySource(total.resourceRemovalReductions ?? {}, unitOption.resourceRemovalReductions ?? {}),
-        })
-      }
-    }
-    totals = dedupeUnitCostOptions(nextTotals)
+  for (let i = 1; i < nb; i += 1) {
+    const next = addUnitToTotals(totals, unitOptions)
+    if (i + 1 === nb && (cost.fees?.length ?? 0) <= 1) return next
+    totals = Array.from(next)
   }
-
   return totals
 }
 
@@ -907,35 +903,13 @@ const normalizeTypedFlatUnitCost = (
   }
 }
 
-export const computeAllBuyableCombinations = (
+function* enumerateResourcePayments(
   player: PlayerState,
-  cost: ComplexCost,
-  playedCards?: string[],
-  costType?: CostModifierType,
+  playerResources: PaymentResourceMap,
+  effectiveCost: ComplexCost,
   state?: GameState,
-): PaymentSolution[] => {
-  const normalizedCost = normalizeTypedFlatUnitCost(cost, costType)
-  validateComplexCost(normalizedCost)
-  const effectiveCost = costType
-    ? applyCostModifiers(normalizedCost, getModifiersForCostType(player, costType, normalizedCost.roomMaterial))
-    : normalizedCost
-  validateComplexCost(effectiveCost)
-
-  const canUseCache = !hasSupplyTokenCost(effectiveCost) && !effectiveCost.paymentResourceProviders?.length
-  const cacheKey = canUseCache ? makeCacheKey(player, effectiveCost, costType, playedCards) : ''
-  const cached = canUseCache ? solutionCache.get(cacheKey) : undefined
-  if (cached) return cached
-
+): Generator<InternalSolution> {
   const paymentResourceProviders = effectiveCost.paymentResourceProviders ?? []
-  const providerResources: PaymentResourceMap = {}
-  for (const provider of paymentResourceProviders) {
-    const available = Math.max(0, Math.floor(provider.available))
-    if (available > 0) {
-      providerResources[provider.key] = (providerResources[provider.key] ?? 0) + available
-    }
-  }
-  const playerResources: PaymentResourceMap = { ...player.resources, ...providerResources }
-  const rawSolutions: InternalSolution[] = []
   const nb = effectiveCost.nb
 
   const baseFeesRaw: PaymentResourceMap[] = effectiveCost.fees && effectiveCost.fees.length > 0
@@ -988,15 +962,13 @@ export const computeAllBuyableCombinations = (
     validateBonus(bonus)
   }
 
+  const tradeCombos = enumerateActionTradeCombos(actionTrades, playerResources)
   for (let feeIdx = 0; feeIdx < baseFeesRaw.length; feeIdx++) {
     const baseFeeRaw = baseFeesRaw[feeIdx]
     for (const unitTotal of unitTotals) {
       const mergedBaseFee = clampNonNegative(mergePaymentResources(baseFeeRaw, unitTotal.cost))
       const removedBaseFee = removeCostResources(mergedBaseFee)
       const baseFee = removedBaseFee.cost
-      const tradeCombos = actionTrades.length > 0
-        ? generateTradeCombinations(actionTrades, playerResources)
-        : [{ tradesUsed: [], result: { ...playerResources } }]
 
       for (const tradeCombo of tradeCombos) {
         const tradesUsed = mergeTradeUsage(unitTotal.tradesUsed, tradeCombo.tradesUsed)
@@ -1132,11 +1104,12 @@ export const computeAllBuyableCombinations = (
         }
 
         for (const { cost: effectiveCostFee, sources, choiceIndices, choiceAffectsState, bonusReductions } of bonusPaths) {
-          const { resources: realCost, supplyTokens } = splitSupplyTokenCost(mergePaymentResources(effectiveCostFee, effectiveCost.protectedFee ?? {}))
+          const totalFee = effectiveCost.protectedFee ? mergePaymentResources(effectiveCostFee, effectiveCost.protectedFee) : effectiveCostFee
+          const { resources: realCost, supplyTokens } = splitSupplyTokenCost(totalFee)
           const providerCoverOptions = buildProviderCoverOptions(realCost, paymentResourceProviders)
           for (const providerCover of providerCoverOptions) {
             if (!canCoverCost(tradeCombo.result, providerCover.remainingCost)
-              || !canPaySupplyTokens(state, player, mergePaymentResources(effectiveCostFee, effectiveCost.protectedFee ?? {}))) {
+              || !canPaySupplyTokens(state, player, supplyTokens)) {
               continue
             }
             const paidCost = mergePaymentResources(
@@ -1150,7 +1123,7 @@ export const computeAllBuyableCombinations = (
                 Object.entries(supplyTokens).map(([key, value]) => [key, -(value ?? 0)]),
               ),
             } as PaymentResourceMap
-            rawSolutions.push({
+            yield {
               resourcesRemaining: remainingWithSupplyTokens,
               tradesUsed,
               bonusUsed: sources.length > 0 ? sources.join(',') : undefined,
@@ -1165,17 +1138,53 @@ export const computeAllBuyableCombinations = (
               paymentResourceCovers: providerCover.covers.length > 0
                 ? providerCover.covers
                 : undefined,
-            })
+            }
           }
         }
       }
     }
   }
+}
+
+const solvePayments = (
+  mode: 'first' | 'all',
+  player: PlayerState,
+  cost: ComplexCost,
+  playedCards?: string[],
+  costType?: CostModifierType,
+  state?: GameState,
+): PaymentSolution[] => {
+  const normalizedCost = normalizeTypedFlatUnitCost(cost, costType)
+  validateComplexCost(normalizedCost)
+  const effectiveCost = costType
+    ? applyCostModifiers(normalizedCost, getModifiersForCostType(player, costType, normalizedCost.roomMaterial))
+    : normalizedCost
+  validateComplexCost(effectiveCost)
+
+  const canUseCache = !hasSupplyTokenCost(effectiveCost) && !effectiveCost.paymentResourceProviders?.length
+  const cacheKey = canUseCache ? makeCacheKey(player, effectiveCost, costType, playedCards) : ''
+  const cached = canUseCache ? solutionCache.get(cacheKey) : undefined
+  if (cached && (cached.complete || mode === 'first')) return cached.solutions
+
+  const paymentResourceProviders = effectiveCost.paymentResourceProviders ?? []
+  const providerResources: PaymentResourceMap = {}
+  for (const provider of paymentResourceProviders) {
+    const available = Math.max(0, Math.floor(provider.available))
+    if (available > 0) {
+      providerResources[provider.key] = (providerResources[provider.key] ?? 0) + available
+    }
+  }
+  const playerResources: PaymentResourceMap = { ...player.resources, ...providerResources }
+  const allowed = (solution: PaymentSolution) =>
+    withinPaymentBudget(solution, effectiveCost.paymentBudget)
+      && Object.entries(effectiveCost.minimumResourcesPaid ?? {}).every(([resource, amount]) =>
+        (solution.resourcesPaid[resource as PaymentResourceKey] ?? 0) >= (amount ?? 0))
+      && (!state || canConsumePaymentResourceProviders(state, solution, paymentResourceProviders))
 
   const paymentSolutions: PaymentSolution[] = []
   const seenHashes = new Set<number>()
 
-  for (const sol of rawSolutions) {
+  for (const sol of enumerateResourcePayments(player, playerResources, effectiveCost, state)) {
     const resourcesPaid = subtractResources(playerResources, sol.resourcesRemaining)
     if (effectiveCost.protectedFee) {
       for (const resource of REAL_RESOURCE_KEYS) {
@@ -1202,6 +1211,13 @@ export const computeAllBuyableCombinations = (
       feeIndex: sol.feeIndex,
       feeIdentity: sol.feeIdentity,
       paymentResourceCovers: sol.paymentResourceCovers,
+    }
+
+    if (mode === 'first' && !cost.cards) {
+      if (!allowed(solution)) continue
+      const solutions = [solution]
+      if (canUseCache) solutionCache.set(cacheKey, { complete: false, solutions })
+      return solutions
     }
 
     const hash = hashSolution(solution)
@@ -1251,16 +1267,18 @@ export const computeAllBuyableCombinations = (
     }
   }
 
-  const budgetedSolutions = paymentSolutions.filter((solution) =>
-    withinPaymentBudget(solution, effectiveCost.paymentBudget)
-      && Object.entries(effectiveCost.minimumResourcesPaid ?? {}).every(([resource, amount]) =>
-        (solution.resourcesPaid[resource as PaymentResourceKey] ?? 0) >= (amount ?? 0))
-      && (!state || canConsumePaymentResourceProviders(state, solution, paymentResourceProviders)),
-  )
-  const result = sortPaymentSolutions(keepOnlyOptimals(budgetedSolutions))
-  if (canUseCache) solutionCache.set(cacheKey, result)
+  const result = sortPaymentSolutions(keepOnlyOptimals(paymentSolutions.filter(allowed)))
+  if (canUseCache) solutionCache.set(cacheKey, { complete: true, solutions: result })
   return result
 }
+
+export const computeAllBuyableCombinations = (
+  player: PlayerState,
+  cost: ComplexCost,
+  playedCards?: string[],
+  costType?: CostModifierType,
+  state?: GameState,
+): PaymentSolution[] => solvePayments('all', player, cost, playedCards, costType, state)
 
 export const canPayCost = (
   player: PlayerState,
@@ -1272,5 +1290,5 @@ export const canPayCost = (
     return canPayResources(player, cost) && canPaySupplyTokens(state, player, cost)
   }
   const complex: ComplexCost = isComplexCost(cost) ? cost : { fee: cost }
-  return computeAllBuyableCombinations(player, complex, undefined, costType, state).length > 0
+  return solvePayments(costType === 'construct' ? 'first' : 'all', player, complex, undefined, costType, state).length > 0
 }
