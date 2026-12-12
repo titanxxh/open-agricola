@@ -287,6 +287,40 @@ describe('D014 Hammer Crusher provisional continuation', () => {
     expect(backToAction.state.actionSpaces.find(space => space.id === 'house-redevelopment')?.takenBy).toEqual([])
   })
 
+  it('continues a retained pre-alias renovation cursor through a response, save and reconnect', () => {
+    const original = setup()
+    const start = original.takeAction(0, 'house-redevelopment')
+    expect(start.interaction).toMatchObject({ promptKey: 'ui.interactionHammerCrusherBuild' })
+    const snapshot = serializeSessionSnapshot(original.state, original)
+    const legacy = JSON.stringify(snapshot, (key, value) => key === 'continuationHostId' ? undefined : value)
+    const session = new GameSession(rehydrateState(JSON.parse(legacy)))
+    let reconnected: GameSession | undefined
+    try {
+      const prompt = session.getState().interaction
+      if (prompt.stateId !== 'wait' || prompt.request.kind !== 'choice') throw new Error('expected Construct choice')
+      const build = prompt.request.options.find(option => option.value !== '__skip__')!
+      const selection = session.resolveChoice(0, build.value).interaction
+      if (selection.stateId !== 'wait' || selection.request.kind !== 'farm-select' ||
+        selection.request.farm.farmType !== 'room') throw new Error('expected room selection')
+      const room = selection.request.farm.selectableTiles[0]!
+      const handoff = session.commitSelectionChoice(0, { rooms: [room] })
+      const actor = session.state.players[0]!.id
+      expect(session.buildSyncPayload(handoff, [actor]).interaction).toMatchObject({
+        promptKey: 'ui.confirmPlayerSwitchUnpayable',
+      })
+      const saved = serializeSessionSnapshot(session.state, session)
+      reconnected = new GameSession(rehydrateState(JSON.parse(JSON.stringify(saved))))
+      expect(confirmPlayerSwitch(reconnected).interaction).toMatchObject({ sourceCard: 'D128_BuildingTycoon' })
+      const retry = advanceSwitches(reconnected, reconnected.resolveChoice(1, '__skip__'))
+      expect(retry.interaction).toMatchObject({ playerIndex: 0, request: { kind: 'farm-select' } })
+      expect(retry.state.players[0]!.rooms).toBe(2)
+    } finally {
+      reconnected?.dispose()
+      session.dispose()
+      original.dispose()
+    }
+  })
+
   it('keeps a recovered ordinary pet in its legal room after a provisional continuation rolls back', () => {
     const original = setup()
     original.state.players[0]!.resources.sheep = 1
@@ -371,6 +405,42 @@ describe('D014 Hammer Crusher provisional continuation', () => {
       (entry) => entry.key === 'log.provisionalContinuationRollback',
     )).toHaveLength(1)
     expect(session.resolveChoice(0, construct!.value).ok).toBe(false)
+  })
+
+  it('only lets the seat reorganizing sheep cook its reserve under the renovation guard', () => {
+    const session = setup({ buildingTycoon: false, stone: 3, reed: 2 })
+    try {
+      session.state.players[1]!.improvements = ['Major_Fireplace1']
+      session.state.availableMajorImprovements = session.state.availableMajorImprovements.filter(id => id !== 'Major_Fireplace1')
+      const helper = registerDirectReorgHelper(session, false)
+      const start = session.takeAction(0, 'house-redevelopment').interaction
+      if (start.stateId !== 'wait' || start.request.kind !== 'choice') throw new Error('expected Construct choice')
+      const construct = start.request.options.find(option => option.value !== '__skip__')!
+      const reorg = session.resolveChoice(0, construct.value).interaction
+      if (reorg.stateId !== 'wait' || reorg.request.kind !== 'animal-reorg') throw new Error('expected reorganization')
+      expect(reorg.playerIndex).toBe(helper)
+      expect(reorg.anytimeActions).toEqual([])
+      expect(session.takeAnytimeAction(helper, 'exchange').ok).toBe(false)
+
+      const recipe = reorg.request.reserveCooking?.catalog.find(entry => entry.from.sheep === 1)
+      if (!recipe) throw new Error('expected sheep recipe')
+      const zones = reorg.request.zones.map(zone => ({ ...zone, animalType: null, animalCount: 0 }))
+      const batch = {
+        requestKey: reorg.requestKey, zones,
+        exchanges: [{ sourceId: recipe.sourceId, exchangeIndex: recipe.exchangeIndex, count: 1 }],
+      }
+      assertRejectedUnchanged(session, () => session.resolveChoice(0, 'cook-reserve', batch))
+      const food = session.state.players[helper]!.resources.food
+      const cooked = session.resolveChoice(helper, 'cook-reserve', batch)
+      expect(cooked.ok, cooked.error).toBe(true)
+      expect(cooked.state.players[helper]!.resources).toMatchObject({ sheep: 0, food: food + 2 })
+      expect(cooked.state.players[0]!.resources).toMatchObject({ reed: 3, stone: 3 })
+      const next = session.resolveChoice(helper, 'confirm', { zones })
+      expect(next.interaction).toMatchObject({ request: { kind: 'farm-select' } })
+      expect(session.undoStep().ok).toBe(false)
+    } finally {
+      session.dispose()
+    }
   })
 
   it('keeps a successful direct cross-player reorganization behind the undo boundary', () => {

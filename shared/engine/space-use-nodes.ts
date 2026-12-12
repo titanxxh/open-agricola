@@ -21,6 +21,16 @@ export function wrapSpaceUse(
   return scope
 }
 
+export function inheritSpaceContinuation(host: EngineNode, body: EngineNode): void {
+  const id = host.continuationHostId ?? (host instanceof ActionNode && host.actionSpaceUse ? host.id : undefined)
+  if (!id) return
+  let entry: EngineNode | undefined = body
+  while (entry instanceof SequenceNode) {
+    entry = entry.children.find(child => !child.optional || child.optionalActive)
+  }
+  if (entry) entry.continuationHostId = id
+}
+
 export function actionSpaceQueryContext(node: EngineNode, actionId?: string): Pick<ActionExecutionContext, 'actionSpaceUse'> {
   const effectiveId = actionId ?? (node instanceof ActionNode ? node.resolvedReplacement?.actionId ?? node.actionId : undefined)
   return { actionSpaceUse: node instanceof ActionNode && effectiveId === node.actionId ? node.actionSpaceUse : undefined }

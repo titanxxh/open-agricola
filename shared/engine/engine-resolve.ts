@@ -1,4 +1,4 @@
-import { actionSpaceQueryContext } from './space-use-nodes'
+import { actionSpaceQueryContext, inheritSpaceContinuation } from './space-use-nodes'
 import { inheritPrimaryBody } from './primary-body-nodes'
 import { inheritSpaceEffectSource } from './effect-source'
 import { captureSpaceUseEvents } from './space-use-runtime'
@@ -179,7 +179,10 @@ const rollbackAndReturn = (
 }
 
 const rememberBranchSelection = (node: OrNode | XorNode, targetNode: EngineNode | undefined): void => {
-  if (targetNode) node.selectedChildId = targetNode.id
+  if (!targetNode) return
+  node.selectedChildId = targetNode.id
+  inheritSpaceContinuation(node, targetNode)
+  node.continuationHostId = undefined
 }
 
 const resolveXorIfSelectedBranchComplete = (node: XorNode): void => {
