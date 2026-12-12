@@ -1232,7 +1232,6 @@ export type InteractionFarmSelection =
       farmType: 'room'
       selectableTiles: FarmTilePosition[]
       maxSelections: number
-      allowedCounts?: number[]
     }
   | {
       farmType: 'stable'

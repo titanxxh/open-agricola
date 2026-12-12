@@ -38,7 +38,7 @@ const readConstructActionContext = (
 
 const constructPaymentInput = (
   context: ActionAvailabilityContext & Partial<ActionExecutionContext>,
-): ConstructPaymentInput | undefined => {
+): ConstructPaymentInput => {
   const actionContext = readConstructActionContext(context)
   const adjustments = context.actionHooks ? collectFarmChoiceCostAdjustments(
     requireActionHookRegistry(context.actionHooks), context.state, context.player, 'construct',
@@ -50,30 +50,25 @@ const constructPaymentInput = (
   }
 }
 
-export const constructFarmSelection = (context: ActionAvailabilityContext & Partial<ActionExecutionContext>) => {
-  const input = constructPaymentInput(context)
-  if (!input) return undefined
-  const { farmInteraction } = playerBoard(context.state, context.state.players.indexOf(input.player))
-  const reachable = farmInteraction.selectableTiles('room', { max: Infinity })
-  const counts = PaymentSolver.getBuildableRoomCounts(input, reachable.maxSelections)
-  const max = counts.at(-1) ?? 0
-  const farm = max === reachable.maxSelections ? reachable : farmInteraction.selectableTiles('room', { max })
-  if (counts.length !== max) farm.allowedCounts = counts
-  return farm
+export const constructFarmSelection = (context: ActionAvailabilityContext) => {
+  const { state, player } = context
+  const max = PaymentSolver.getRoomSelectionLimit({ player, actionContext: readConstructActionContext(context) })
+  return playerBoard(state, state.players.indexOf(player)).farmInteraction.selectableTiles('room', { max })
 }
 
 const canStartConstruct = (context: ActionAvailabilityContext, costs?: Partial<Resource>) => {
-  const farm = constructFarmSelection({ ...context, costs })
-  return !!farm?.selectableTiles.length && (farm.maxSelections ?? 0) > 0
+  const { maxSelections } = constructFarmSelection(context)
+  if (!maxSelections) return false
+  const input = constructPaymentInput({ ...context, costs })
+  return !PaymentSolver.affordableRoomPayments(input, maxSelections).next().done
 }
 
 const constructCostPreview: ActionCostPreview = {
   dependsOnHouseType: true,
   unitCost: 'room',
-  getBaseCost: context => {
-    const input = constructPaymentInput(context)
-    return input ? PaymentSolver.buildConstructCost({ ...input, costs: undefined, adjustments: undefined, roomCount: 1 })?.unitFee ?? {} : {}
-  },
+  getBaseCost: context => PaymentSolver.buildConstructCost({
+    state: context.state, player: context.player, actionContext: readConstructActionContext(context), roomCount: 1,
+  })?.unitFee ?? {},
   canExecute: canStartConstruct,
 }
 
@@ -124,7 +119,7 @@ const recordConstructCostAttribution = (
     rooms,
   )
 
-const finalizeRoom = (
+const resolveRoomSelection = (
   ctx: ActionMutationContext,
   rooms: FarmTilePosition[],
   paymentChoice: string | undefined,
@@ -133,13 +128,20 @@ const finalizeRoom = (
   const lockedKeys = collectLockedFarmTileKeys(player)
   const idx = ctx.state.players.indexOf(player)
   const selection = playerBoard(ctx.state, idx).farmyard.canBuildRoom(rooms, lockedKeys)
-  if (!selection.ok) return { type: 'fail', errorKey: selection.code ?? 'log.action' }
+  if (!selection.ok) return { type: 'fail', errorKey: selection.code ?? 'log.action', recoverable: true }
 
   const input = constructPaymentInput(ctx)
-  if (!input) return { type: 'fail', errorKey: 'log.buildRoomFail' }
   const payment = PaymentSolver.resolveRoomPaymentSelection({ ...input, roomCount: rooms.length, paymentChoice })
+  if (payment.type === 'request' && paymentChoice === undefined) {
+    return {
+      type: 'request',
+      request: payment.request,
+      promptKey: payment.promptKey,
+      extraData: { actionContextWrite: { farmPayload: { rooms } } },
+    }
+  }
   if (payment.type !== 'selected') {
-    return { type: 'fail', errorKey: 'log.buildRoomFail', recoverable: payment.type === 'fail' && payment.recoverable === true }
+    return { type: 'fail', errorKey: 'log.buildRoomFail', recoverable: true }
   }
   const payCost = PaymentSolver.buildConstructCost({ ...input, roomCount: rooms.length })
   const baseCost = PaymentSolver.buildConstructCost({ ...input, roomCount: rooms.length, costs: undefined, adjustments: undefined })
@@ -206,7 +208,6 @@ export const constructAction: ActionDefinition = {
   projectInteractionRequest: (context, request) => {
     const { state, player, actionContext } = context
     const farm = constructFarmSelection(context)
-    if (!farm) return { request }
     if (request.kind === 'farm-select') return { request: { ...request, farm } }
     const payload = actionContext?.farmPayload
     if (request.kind !== 'choice' || !payload || typeof payload !== 'object' || !('rooms' in payload) || !Array.isArray(payload.rooms)) return { request }
@@ -214,7 +215,7 @@ export const constructAction: ActionDefinition = {
       tile !== null && typeof tile === 'object' && typeof tile.row === 'number' && typeof tile.col === 'number')
     if (rooms.length !== payload.rooms.length) return { request }
     const input = constructPaymentInput(context)
-    const cost = input && rooms.length > 0 && rooms.length <= (farm.maxSelections ?? 0)
+    const cost = rooms.length > 0 && rooms.length <= farm.maxSelections
       ? PaymentSolver.buildConstructCost({ ...input, roomCount: rooms.length }) : undefined
     const solutions = cost ? PaymentSolver.computeOptions(state, state.players.indexOf(player), cost, { actionId: 'construct', costType: 'construct' }) : []
     if (solutions.length > 0) {
@@ -227,21 +228,21 @@ export const constructAction: ActionDefinition = {
     }
   },
   previewEffect: context => {
-    const input = constructPaymentInput(context)
-    if (!input) return undefined
     if (context.previewMode === 'base') return { kind: 'unitCost', unit: 'room', resourcesPaid: constructCostPreview.getBaseCost(context), actionNameKey: 'actions.construct.name' }
-    const selection = constructFarmSelection(context)
-    if (!selection) return undefined
-    const counts = selection.allowedCounts ?? Array.from({ length: selection.maxSelections }, (_, i) => i + 1)
-    return { kind: 'actionCosts', actionNameKey: 'actions.construct.name', options: counts.map(amount => {
-      const cost = PaymentSolver.buildConstructCost({ ...input, roomCount: amount })
-      const solutions = cost ? PaymentSolver.computeOptions(context.state, context.state.players.indexOf(input.player), cost, { actionId: 'construct', costType: 'construct' }) : []
-      return { amount, paymentOptions: solutions.map(solution => describePaymentEffectPreview(solution, false, { paymentResourceProviders: cost?.paymentResourceProviders })) }
-    }) }
+    const { maxSelections } = constructFarmSelection(context)
+    const quotes = PaymentSolver.affordableRoomPayments(constructPaymentInput(context), maxSelections)
+    return {
+      kind: 'actionCosts',
+      actionNameKey: 'actions.construct.name',
+      options: Array.from(quotes, ({ amount, cost, solutions }) => ({
+        amount,
+        paymentOptions: solutions.map(solution => describePaymentEffectPreview(solution, false, { paymentResourceProviders: cost.paymentResourceProviders })),
+      })),
+    }
   },
   execute: (context): ActionExecutionResult => {
     const farm = constructFarmSelection(context)
-    if (!farm || !farm.selectableTiles.length || !farm.maxSelections) return { type: 'fail', errorKey: 'log.buildRoomFail', recoverable: true }
+    if (!farm.maxSelections) return { type: 'fail', errorKey: 'log.buildRoomFail', recoverable: true }
     return {
       type: 'request',
       request: { kind: 'farm-select', farm, options: [{ value: 'confirm', labelKey: 'ui.interactionRoomConfirm' }] },
@@ -265,7 +266,7 @@ export const constructAction: ActionDefinition = {
       if (!Array.isArray(rooms) || rooms.length === 0) {
         return { type: 'fail', errorKey: 'log.buildRoomFail' }
       }
-      return finalizeRoom(ctx, rooms, choice)
+      return resolveRoomSelection(ctx, rooms, choice)
     }
 
     if (payload && choice === 'confirm') {
@@ -273,30 +274,7 @@ export const constructAction: ActionDefinition = {
       if (!Array.isArray(rooms) || rooms.length === 0) {
         return { type: 'fail', errorKey: 'NO_SELECTION', recoverable: true }
       }
-      const lockedKeys = collectLockedFarmTileKeys(ctx.player)
-      const idx = ctx.state.players.indexOf(ctx.player)
-      const selection = playerBoard(ctx.state, idx).farmyard.canBuildRoom(rooms, lockedKeys)
-      if (!selection.ok) {
-        return { type: 'fail', errorKey: selection.code ?? 'log.buildRoomFail', recoverable: true }
-      }
-
-      const input = constructPaymentInput(ctx)
-      if (!input) return { type: 'fail', errorKey: 'log.buildRoomFail', recoverable: true }
-      const payment = PaymentSolver.resolveRoomPaymentSelection({ ...input, roomCount: rooms.length })
-      if (payment.type === 'request') {
-        return {
-          type: 'request',
-          request: payment.request,
-          promptKey: payment.promptKey,
-          extraData: {
-            actionContextWrite: { farmPayload: { rooms } },
-          },
-        }
-      }
-      if (payment.type === 'fail') {
-        return { type: 'fail', errorKey: 'log.buildRoomFail', recoverable: true }
-      }
-      return finalizeRoom(ctx, rooms, undefined)
+      return resolveRoomSelection(ctx, rooms, undefined)
     }
 
     return { type: 'fail', errorKey: 'log.buildRoomFail', recoverable: true }

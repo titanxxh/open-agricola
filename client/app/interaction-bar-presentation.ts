@@ -83,7 +83,7 @@ export type InteractionBarPresentationInput = {
   }
   farm: {
     pendingRoomTilesLength: number
-    maxRoomSelections: number
+    maxRoomSelections?: number
     pendingFenceEdgesLength: number
     pendingStableTilesLength: number
     maxStableSelections: number
@@ -329,10 +329,10 @@ const buildChoiceSubtitles = (
     out.push(textKey('ui.interactionFenceSelectSubtitle', { selected: farm.pendingFenceEdgesLength }))
   }
   if (choice.promptKey === 'ui.interactionRoomSelect') {
-    out.push(textKey('ui.interactionRoomSelectSubtitle', {
-      selected: farm.pendingRoomTilesLength,
-      max: farm.maxRoomSelections,
-    }))
+    const selected = farm.pendingRoomTilesLength
+    out.push(farm.maxRoomSelections === undefined
+      ? textValue(`${t(input.locale, 'ui.ruleSelectedQuantity')} ${selected}`)
+      : textKey('ui.interactionRoomSelectSubtitle', { selected, max: farm.maxRoomSelections }))
   }
   if (choice.promptKey === 'ui.interactionStableSelect') {
     const selected = farm.pendingStableTilesLength + (farm.pendingSpecialStableSelected ? 1 : 0)

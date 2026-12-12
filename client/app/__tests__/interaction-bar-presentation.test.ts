@@ -247,8 +247,14 @@ describe('Interaction Bar Presentation', () => {
     expect(model.choice?.visibleOptions[0]?.disabled).toBe(true)
 
     input.farm.pendingRoomTilesLength = 1
+    input.farm.maxRoomSelections = undefined
     model = buildInteractionBarModel(input)
     expect(model.choice?.visibleOptions[0]?.disabled).toBe(false)
+    expect(model.choice?.subtitles).toEqual([{ text: 'Selected quantity 1' }])
+    input.farm.maxRoomSelections = 1
+    expect(buildInteractionBarModel(input).choice?.subtitles).toEqual([
+      { key: 'ui.interactionRoomSelectSubtitle', params: { selected: 1, max: 1 } },
+    ])
 
     input.pending.choice.promptKey = 'ui.interactionStableSelect'
     input.farm.pendingRoomTilesLength = 0

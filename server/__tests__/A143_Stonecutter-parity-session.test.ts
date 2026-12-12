@@ -105,7 +105,7 @@ describe('A143 Stonecutter parity', () => {
     const session = setup({ houseType: 'stone', resources: { stone: 8, reed: 4 } })
     const selection = openRoomSelection(session)
     if (selection.interaction.stateId !== 'wait' || selection.interaction.request.farm.farmType !== 'room') return
-    expect(selection.interaction.request.farm.maxSelections).toBe(2)
+    expect(selection.interaction.request.farm.maxSelections).toBe(selection.interaction.request.farm.selectableTiles.length)
     const [roomA, roomB] = selection.interaction.request.farm.selectableTiles
 
     const response = session.commitSelectionChoice(0, { rooms: [roomA!, roomB!] })

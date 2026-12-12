@@ -113,7 +113,7 @@ describe('B087 Cottager parity', () => {
     const pending = chooseBranch(session, session.takeAction(0, 'farm-expansion'), 'actions.construct.name')
     assert.ok(pending.interaction.stateId === 'wait' && pending.interaction.request.kind === 'farm-select')
     assert.equal(pending.interaction.request.farm.farmType, 'room')
-    expect(pending.interaction.request.farm.maxSelections).toBe(2)
+    expect(pending.interaction.request.farm.maxSelections).toBe(pending.interaction.request.farm.selectableTiles.length)
 
     const built = session.commitSelectionChoice(0, { rooms: [{ row: 1, col: 1 }, { row: 2, col: 1 }] })
     expect(built.ok, built.error).toBe(true)

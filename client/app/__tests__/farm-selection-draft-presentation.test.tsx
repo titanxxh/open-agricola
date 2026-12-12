@@ -29,6 +29,7 @@ describe('useFarmSelectionDraftPresentation', () => {
     act(() => result.current.controls.toggleRoomTile({ row: 0, col: 1 }))
     act(() => result.current.controls.toggleRoomTile({ row: 0, col: 2 }))
     rerender({ plan: structuredClone(initial) })
+    expect(result.current.interactionBarDraft.maxRoomSelections).toBeUndefined()
     expect(result.current.submitDraft.roomTiles).toEqual([{ row: 0, col: 1 }, { row: 0, col: 2 }])
     rerender({ plan: { ...initial, farm: { farmType: 'room', selectableTiles: [{ row: 0, col: 2 }], maxSelections: 1 } } })
     expect(result.current.submitDraft.roomTiles).toEqual([{ row: 0, col: 2 }])
@@ -102,7 +103,15 @@ describe('useFarmSelectionDraftPresentation', () => {
       { row: 0, col: 1 },
     ])
     expect(result.current.interactionBarDraft.pendingRoomTilesLength).toBe(2)
+    expect(result.current.interactionBarDraft.maxRoomSelections).toBe(2)
     expect(result.current.projectionDraft.pendingRoomTiles).toEqual(result.current.submitDraft.roomTiles)
+
+    act(() => result.current.setSubmitError('room', 'log.buildRoomFail'))
+    expect(result.current.interactionBarDraft.roomErrorText).toBe('Not enough resources to expand')
+    expect(result.current.submitDraft.roomTiles).toHaveLength(2)
+    act(() => result.current.controls.toggleRoomTile({ row: 0, col: 1 }))
+    expect(result.current.submitDraft.roomTiles).toEqual([{ row: 0, col: 0 }])
+    expect(result.current.interactionBarDraft.roomErrorText).toBeNull()
 
     act(() => result.current.setSubmitError('room', 'NO_SELECTION'))
     expect(result.current.interactionBarDraft.roomErrorText).toBe('Select at least one empty tile')

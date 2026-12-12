@@ -68,6 +68,53 @@ function finish(session: GameSession, response: SessionResponse) {
 
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 
+it('keeps the room draft open after an unaffordable submission and accepts a smaller build', () => {
+  const session = prepare({}, { wood: 5, reed: 2 })
+  const selection = open(session)
+  const rooms = [{ row: 1, col: 1 }, { row: 1, col: 2 }, { row: 1, col: 3 }]
+  expect(selection.interaction).toMatchObject({
+    request: { farm: { maxSelections: 13, selectableTiles: expect.arrayContaining(rooms) } },
+  })
+  expect(session.validateFarmChoice('room', 'p1', { rooms }).valid).toBe(true)
+  const rejected = assertRejectedUnchanged(session, () => session.commitSelectionChoice(0, { rooms }))
+  expect(rejected.error).toBe('log.buildRoomFail')
+  const result = session.commitSelectionChoice(0, { rooms: rooms.slice(0, 1) })
+  expect(result.ok, result.error).toBe(true)
+  expect(result.state.players[0]).toMatchObject({ rooms: 3, resources: emptyResources })
+})
+
+it('admits House Artist when only two different room prices together can use the Resource Hoarder stack', () => {
+  const hoarder = 'E123_ResourceHoarder'
+  const session = createWorkSession({
+    seed: 4242,
+    options: { playerCount: 4 },
+    configure(state) {
+      state.round = 12
+      const player = state.players[0]!
+      player.houseType = 'clay'
+      player.resources = { ...emptyResources }
+      player.minorPlayed = ['D015_ClaySupports']
+      player.occupationPlayed = ['A149_HouseArtist', 'B126_Carpenter', 'C122_Bricklayer', hoarder]
+      player.cardStates[hoarder] = { stack: ['stone', 'clay', 'stone', 'reed', 'wood', 'clay'] }
+      state.actionSpaces.find(space => space.id === 'traveling-players')!.resources.food = 2
+    },
+  })
+  sessions.push(session)
+  const trigger = session.takeAction(0, 'traveling-players')
+  const build = options(trigger).find(option => !option.disabled && option.value !== '__skip__')
+  expect(build).toBeDefined()
+  const selection = session.resolveChoice(0, build!.value)
+  expect(selection.interaction).toMatchObject({ request: { kind: 'farm-select', farm: { farmType: 'room', maxSelections: 13 } } })
+  assertRejectedUnchanged(session, () => session.commitSelectionChoice(0, { rooms: positions.slice(0, 1) }))
+  const result = session.commitSelectionChoice(0, { rooms: positions })
+  expect(result.ok, result.error).toBe(true)
+  expect(result.state.players[0]).toMatchObject({
+    rooms: 4, resources: { ...emptyResources, food: 2 }, cardStates: { [hoarder]: { stack: ['stone', 'clay', 'stone'] } },
+  })
+  expect(result.state.events.filter(event => event.type === 'resource.paid' && event.paymentFor === 'construct'))
+    .toMatchObject([{ resources: {}, bonusChoiceIndex: { [hoarder]: 3 } }])
+})
+
 describe("Carpenter's Hammer with Carpenter and Bricklayer", () => {
   const hammer = 'A014_CarpentersHammer'
   const setup = (clay: number, reed = 4) => prepare({
@@ -85,11 +132,10 @@ describe("Carpenter's Hammer with Carpenter and Bricklayer", () => {
     const session = setup(clay)
     expect(session.getActionAvailability(0)['farm-expansion']).toBe(true)
     const selection = open(session)
-    expect(selection.interaction).toMatchObject({ request: { farm: { maxSelections: 3, selectableTiles: expect.arrayContaining(tiles) } } })
+    expect(selection.interaction).toMatchObject({ request: { farm: { maxSelections: 13, selectableTiles: expect.arrayContaining(tiles) } } })
     if (clay === 0) {
-      expect(selection.interaction).toMatchObject({ request: { farm: { allowedCounts: [2, 3] } } })
       const single = { rooms: tiles.slice(0, 1) }
-      expect(session.validateFarmChoice('room', 'p1', single).valid).toBe(false)
+      expect(session.validateFarmChoice('room', 'p1', single).valid).toBe(true)
       assertRejectedUnchanged(session, () => session.commitSelectionChoice(0, single))
     }
     const rooms = tiles.slice(0, count)
@@ -111,7 +157,7 @@ describe("Carpenter's Hammer with Carpenter and Bricklayer", () => {
 
   it('allows only two rooms with exactly two reed and no clay', () => {
     const session = setup(0, 2)
-    expect(open(session).interaction).toMatchObject({ request: { farm: { maxSelections: 2, allowedCounts: [2] } } })
+    expect(open(session).interaction).toMatchObject({ request: { farm: { maxSelections: 13 } } })
     assertRejectedUnchanged(session, () => session.commitSelectionChoice(0, { rooms: tiles }))
     const result = session.commitSelectionChoice(0, { rooms: positions })
     expect(result.ok, result.error).toBe(true)

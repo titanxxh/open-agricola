@@ -6,7 +6,6 @@ import { GameSession, type SessionResponse } from '../game/authoritative-session
 import { C014_StrawThatchedRoof } from '../../shared/cards/C/C014_StrawThatchedRoof'
 import { D015_ClaySupports } from '../../shared/cards/D/D015_ClaySupports'
 import { canRenovate } from '../../shared/actions/effects/renovation'
-import { PaymentSolver } from '../../shared/actions/payment'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import assert from 'node:assert/strict'
@@ -164,7 +163,7 @@ describe('C014 Straw-Thatched Roof session', () => {
     constructSession.loadState(constructSession.state)
     const constructBefore = constructSession.getState()
 
-    expect(PaymentSolver.getMaxBuildableRooms({ state: constructSession.state, player: constructSession.state.players[0]! })).toBe(0)
+    expect(constructSession.getActionAvailability(0)['farm-expansion']).toBe(false)
     const constructAfter = constructSession.getState()
     expect(constructAfter.interaction).toEqual(constructBefore.interaction)
     expect(constructAfter.state.log).toEqual(constructBefore.state.log)

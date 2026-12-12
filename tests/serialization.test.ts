@@ -154,7 +154,7 @@ describe('shared/session/serialization', () => {
       session.dispose()
     })
 
-    it('loadState also rebuilds missing activeModifiers for room expansion limits', () => {
+    it('loadState rebuilds missing activeModifiers for the two-room discount', () => {
     const registry = createOfficialCardRegistry()
       const modified = createInitialState(42)
       const player = modified.players[0]!
@@ -191,7 +191,10 @@ describe('shared/session/serialization', () => {
       if (!farm) return
       expect(farm.farmType).toBe('room')
       if (farm.farmType !== 'room') return
-      expect(farm.maxSelections).toBe(2)
+      const built = session.commitSelectionChoice(0, { rooms: [{ row: 1, col: 1 }, { row: 2, col: 1 }] })
+      expect(built.ok, built.error).toBe(true)
+      expect(built.state.players[0]).toMatchObject({ rooms: 4, resources: { wood: 0, reed: 0 } })
+      session.dispose()
     })
   })
 })

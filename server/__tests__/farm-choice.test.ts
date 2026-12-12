@@ -2,7 +2,6 @@ import { withActiveRegistry } from '../../shared/cards/active-registry'
 import { createOfficialCardRegistry } from '../../shared/cards/__tests__/card-environment'
 import { describe, expect, it } from 'vitest'
 import { constructAction, constructFarmSelection } from '../../shared/actions/effects/construct.ts'
-import { PaymentSolver } from '../../shared/actions/payment'
 import type { ActionExecutionContext, ActionSpace, GameState, PlayerState } from '../../shared/contract/types.ts'
 import { A014_CarpentersHammer } from '../../shared/cards/A/A014_CarpentersHammer'
 import { A123_FrameBuilder } from '../../shared/cards/A/A123_FrameBuilder'
@@ -69,17 +68,16 @@ describe('farm choice', () => {
       conditions: { minNumRooms: 3 }, discount: { wood: 10 }, optional: false,
     }]
     const context = buildRoomCtx(player)
-    expect(PaymentSolver.getMaxBuildableRooms(context)).toBe(3)
-    expect(constructFarmSelection(context)).toMatchObject({ maxSelections: 3, allowedCounts: [1, 3] })
+    expect(constructFarmSelection(context).maxSelections).toBe(13)
     expect(constructAction.previewEffect!(context)).toMatchObject({
       kind: 'actionCosts', options: [{ amount: 1 }, { amount: 3 }],
     })
     expect(constructAction.resolveChoice!(context, 'confirm', {
       rooms: [{ row: 1, col: 1 }, { row: 2, col: 1 }],
     })).toMatchObject({ type: 'fail', recoverable: true })
-    expect(constructFarmSelection(buildRoomCtx(player, { maxRooms: 2 }))?.maxSelections).toBe(1)
-    expect(constructFarmSelection(buildRoomCtx(player, { exactCost: { wood: 5, reed: 2, max: 2 } }))?.maxSelections).toBe(1)
-    expect(constructFarmSelection(buildRoomCtx(player, { allowedRoomTypes: ['clay'] }))?.maxSelections).toBe(0)
+    expect(constructFarmSelection(buildRoomCtx(player, { maxRooms: 2 })).maxSelections).toBe(2)
+    expect(constructFarmSelection(buildRoomCtx(player, { exactCost: { wood: 5, reed: 2, max: 2 } })).maxSelections).toBe(2)
+    expect(constructFarmSelection(buildRoomCtx(player, { allowedRoomTypes: ['clay'] })).maxSelections).toBe(0)
   })
 
   it('requires enough reachable tiles for the cheapest affordable batch', () => {
@@ -90,7 +88,9 @@ describe('farm choice', () => {
       conditions: { minNumRooms: 2 }, discount: { wood: 10 }, optional: false,
     }]
     player.stableTiles = [{ row: 0, col: 1 }, { row: 1, col: 1 }, { row: 2, col: 1 }]
-    expect(constructFarmSelection(buildRoomCtx(player))).toMatchObject({ maxSelections: 0, selectableTiles: [] })
+    const context = buildRoomCtx(player)
+    expect(constructFarmSelection(context).maxSelections).toBe(1)
+    expect(constructAction.costPreview!.canExecute!(context)).toBe(false)
   })
 
   it('finds a full replacement that only applies to the combined room cost', () => {
@@ -98,9 +98,10 @@ describe('farm choice', () => {
     Object.assign(player.resources, { wood: 2, reed: 4, food: 1 })
     const context = buildRoomCtx(player)
     context.costBonuses = [{ choices: [{ discount: { wood: 8, food: -1 } }], optional: true }]
-    expect(constructFarmSelection(context)).toMatchObject({ maxSelections: 2, allowedCounts: [2] })
+    expect(constructAction.costPreview!.canExecute!(context)).toBe(true)
+    expect(constructAction.previewEffect!(context)).toMatchObject({ kind: 'actionCosts', options: [{ amount: 2 }] })
     player.resources.food = 0
-    expect(constructFarmSelection(context)?.maxSelections).toBe(0)
+    expect(constructAction.costPreview!.canExecute!(context)).toBe(false)
   })
 
   it('can combine a two-room discount with single-resource action trades', () => {
@@ -109,9 +110,10 @@ describe('farm choice', () => {
     const context = buildRoomCtx(player)
     context.costTrades = [{ scope: 'action', from: { food: 1 }, to: { wood: 1 }, max: 2 }]
     context.costBonuses = [{ conditions: { minNumRooms: 2 }, discount: { wood: 8 } }]
-    expect(constructFarmSelection(context)).toMatchObject({ maxSelections: 2, allowedCounts: [2] })
+    expect(constructAction.costPreview!.canExecute!(context)).toBe(true)
+    expect(constructAction.previewEffect!(context)).toMatchObject({ kind: 'actionCosts', options: [{ amount: 2 }] })
     player.resources.food = 1
-    expect(constructFarmSelection(context)?.maxSelections).toBe(0)
+    expect(constructAction.costPreview!.canExecute!(context)).toBe(false)
   })
 
   it('keeps searching when a bundled action trade would overpay for one room', () => {
@@ -119,7 +121,8 @@ describe('farm choice', () => {
     Object.assign(player.resources, { reed: 4, food: 1 })
     const context = buildRoomCtx(player)
     context.costTrades = [{ scope: 'action', from: { food: 1 }, to: { wood: 10 }, max: 1 }]
-    expect(constructFarmSelection(context)).toMatchObject({ maxSelections: 2, allowedCounts: [2] })
+    expect(constructAction.costPreview!.canExecute!(context)).toBe(true)
+    expect(constructAction.previewEffect!(context)).toMatchObject({ kind: 'actionCosts', options: [{ amount: 2 }] })
   })
 
   it('keeps searching when a trade group requires at least two units', () => {
@@ -129,7 +132,8 @@ describe('farm choice', () => {
     context.costTrades = [{
       scope: 'unit', from: {}, to: { wood: 5 }, groupId: 'pair', groupMin: 2, groupMax: 2,
     }]
-    expect(constructFarmSelection(context)).toMatchObject({ maxSelections: 2, allowedCounts: [2] })
+    expect(constructAction.costPreview!.canExecute!(context)).toBe(true)
+    expect(constructAction.previewEffect!(context)).toMatchObject({ kind: 'actionCosts', options: [{ amount: 2 }] })
   })
 
   it('pays frame builder room costs using alternate clay payment', () => {
@@ -188,7 +192,7 @@ describe('farm choice', () => {
     expect(result.request.kind).toBe('choice')
   })
 
-  it('rejects room selections above the true max buildable room count', () => {
+  it('rejects an unaffordable draft at submission', () => {
     const ruleRegistry = createOfficialCardRegistry()
     const player = createPlayer()
     player.resources.wood = 8
@@ -200,7 +204,7 @@ describe('farm choice', () => {
     const interaction = constructFarmSelection(buildRoomCtx(player))!
     expect(interaction.farmType).toBe('room')
     if (interaction.farmType !== 'room') return
-    expect(interaction.maxSelections).toBe(2)
+    expect(interaction.maxSelections).toBe(13)
 
     const result = withActiveRegistry(ruleRegistry, () => constructAction.resolveChoice!(buildRoomCtx(player), 'confirm', {
       rooms: interaction.selectableTiles.slice(0, 3),

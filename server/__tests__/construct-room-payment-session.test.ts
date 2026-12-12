@@ -195,7 +195,7 @@ describe('construct room payment session', () => {
     if (resp.interaction.stateId !== 'wait') return
     expect(resp.interaction.request.farm.farmType).toBe('room')
     if (resp.interaction.request.farm.farmType !== 'room') return
-    expect(resp.interaction.request.farm.maxSelections).toBe(2)
+    expect(resp.interaction.request.farm.maxSelections).toBe(resp.interaction.request.farm.selectableTiles.length)
 
     const [roomA, roomB] = resp.interaction.request.farm.selectableTiles
     expect(roomA).toBeDefined()
