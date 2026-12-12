@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { ALL_ANIMAL_KEYS } from '../../shared/contract/animals'
 import type { ClientInteractionState } from '../../shared/contract/protocol/game'
-import type { InteractionAnimalReorgZone } from '../../shared/contract/types'
+import type { InteractionAnimalReorgZone, Resource } from '../../shared/contract/types'
 import type { Locale } from '../../shared/i18n'
 import { buildExchangeCatalogOptions, type HarvestFeedOption } from './hooks/use-harvest-flow'
 import type { AnimalTotals } from './hooks/use-animal-reorg-flow'
 import { areRequiredEmptyAnimalZoneGroupsSatisfied, isDomainWaitInteraction } from './interaction-presentation'
+import { hasAnyResource, projectResourcesAfterExchanges } from './exchange-draft-presentation'
 
 const noAnimals: AnimalTotals = { sheep: 0, boar: 0, cattle: 0, horse: 0 }
 
@@ -27,6 +28,7 @@ export const useReserveCookingDraftPresentation = ({
   interaction,
   zones,
   remaining,
+  resources,
   isInteractive,
   locale,
   cardLabel,
@@ -34,6 +36,7 @@ export const useReserveCookingDraftPresentation = ({
   interaction: ClientInteractionState
   zones: readonly InteractionAnimalReorgZone[] | undefined
   remaining: AnimalTotals | null
+  resources: Resource | undefined
   isInteractive: boolean
   locale: Locale
   cardLabel: (id: string) => string
@@ -71,6 +74,10 @@ export const useReserveCookingDraftPresentation = ({
     const count = Math.max(0, Math.min((counts[id] ?? 0) + delta, limitById[id] ?? 0))
     setDraft({ key, counts: { ...counts, [id]: count } })
   }
+  const summary = projectResourcesAfterExchanges(resources, counts ? options.flatMap(({ id, from, to }) => {
+    const count = counts[id] ?? 0
+    return count > 0 ? [{ count, from, to }] : []
+  }) : [])
   return {
     open,
     close,
@@ -79,7 +86,8 @@ export const useReserveCookingDraftPresentation = ({
       counts,
       limitById,
       canConfirm: validDraft && selections.length > 0,
-      food: options.reduce((sum, option) => sum + (counts[option.id] ?? 0) * (option.to.food ?? 0), 0),
+      summary,
+      hasSummary: hasAnyResource(summary),
       updateCount,
     },
     selections,

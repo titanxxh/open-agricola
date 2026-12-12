@@ -321,8 +321,7 @@ export const ExchangeOverlayPresentation = ({
 
   const recipeDraft = reserveCooking?.draft ?? draft.anytime
   if ((reserveCooking || (draft.anytime.isActive && pendingChoice)) && isInteractive) {
-    const summary = reserveCooking ? { food: reserveCooking.draft.food } : draft.anytime.summary
-    const hasSummary = reserveCooking ? reserveCooking.draft.food > 0 : draft.anytime.hasSummary
+    const { summary, hasSummary } = reserveCooking?.draft ?? draft.anytime
     return (
       <ExchangeModal
         title={t(locale, 'ui.exchangeCenterTitle')}
