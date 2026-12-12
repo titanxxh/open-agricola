@@ -1,9 +1,21 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardImpl } from '../registry'
+import type { PlayerState } from '../../contract/types'
+import { canRenovate } from '../../actions/effects/renovation'
 
 const CARD_ID = 'E094_Prophet'
 
+const hasOtherCardInPlay = (player: PlayerState): boolean =>
+  [...player.occupationPlayed, ...player.minorPlayed].some((cardId) => cardId !== CARD_ID)
+
+const mayRenovateAfterPlay = (player: PlayerState): boolean => {
+  if (player.houseType === 'stone') return false
+  if (hasOtherCardInPlay(player)) return true
+  return canRenovate(player)
+}
+
 const cardImpl = {
+  prerequisiteCheck: mayRenovateAfterPlay,
   effect: {
     id: CARD_ID,
     onBuy: () => ({
