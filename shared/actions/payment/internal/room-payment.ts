@@ -14,6 +14,7 @@ import { getFarmyardTilePositions, positionKey } from '../../../domain/farm'
 import { resolveCostPaymentSelection } from './payment-choice-result'
 import { executeResolvedTypedFlatPayment } from './typed-flat'
 import { canPayCost } from './enumerate'
+import { getModifiersForCostType } from './cost-modifiers'
 import { readExactCost, resolveUnitCostWithDelta } from './exact-cost'
 
 export const getBuildRoomCost = (houseType: PlayerState['houseType']): Partial<Resource> => ({ [houseType]: 5, reed: 2 })
@@ -111,21 +112,56 @@ const countAvailableRoomTiles = (player: PlayerState) => {
   return getFarmyardTilePositions(player).filter((tile) => !occupied.has(positionKey(tile))).length
 }
 
-export const getMaxBuildableRooms = (input: ConstructPaymentInput): number => {
-  const { player, actionContext, state } = input
+const roomLimit = ({ player, actionContext }: ConstructPaymentInput): number => {
   const allowed = actionContext?.allowedRoomTypes
   if (Array.isArray(allowed) && !allowed.includes(player.houseType)) return 0
-  const argMax = typeof actionContext?.maxRooms === 'number'
+  return typeof actionContext?.maxRooms === 'number'
     ? Math.max(0, Math.floor(actionContext.maxRooms))
-    : 99
-  const structuralMax = Math.min(countAvailableRoomTiles(player), argMax)
-  for (let nb = 1; nb <= structuralMax; nb += 1) {
-    const cost = buildConstructCost({ ...input, roomCount: nb })
-    if (!cost) return nb - 1
-    if (!canPayCost(player, cost, 'construct', state)) return nb - 1
-  }
-  return structuralMax
+    : Infinity
 }
+
+const couldAffordMoreRooms = ({ player, state }: ConstructPaymentInput, cost: ComplexCost): boolean => {
+  const modifiers = getModifiersForCostType(player, 'construct')
+  const trades = [...(cost.trades ?? []), ...modifiers.filter(mod => mod.type === 'trade')]
+  if (cost.paymentResourceProviders?.length || trades.some(trade => {
+    if (trade.groupMin) return true
+    if (trade.scope === 'unit') return false
+    const outputs = Object.values(trade.to).filter(amount => amount > 0)
+    return outputs.length !== 1 || outputs[0] !== 1
+  })) return true
+
+  const bonuses = [...(cost.bonuses ?? []), ...modifiers.filter(mod => mod.type === 'bonus')]
+  if (!bonuses.length) return false
+  const resources = { ...player.resources }
+  for (const bonus of bonuses) {
+    for (const { discount } of bonus.choices ?? [bonus]) {
+      for (const [key, amount] of Object.entries(discount ?? {})) {
+        const resource = key as keyof Resource
+        if (amount > 0) resources[resource] = (resources[resource] ?? 0) + amount
+      }
+    }
+  }
+  const optimistic = { ...player, resources, activeModifiers: modifiers.filter(mod => mod.type !== 'bonus') }
+  return canPayCost(optimistic, { ...cost, bonuses: undefined }, 'construct', state)
+}
+
+export const getBuildableRoomCounts = (
+  input: ConstructPaymentInput,
+  availableTiles = countAvailableRoomTiles(input.player),
+): number[] => {
+  const limit = Math.min(availableTiles, roomLimit(input))
+  const counts: number[] = []
+  for (let roomCount = 1; roomCount <= limit; roomCount += 1) {
+    const cost = buildConstructCost({ ...input, roomCount })
+    if (!cost) break
+    if (canPayCost(input.player, cost, 'construct', input.state)) counts.push(roomCount)
+    else if (roomCount < limit && !couldAffordMoreRooms(input, cost)) break
+  }
+  return counts
+}
+
+export const getMaxBuildableRooms = (input: ConstructPaymentInput): number =>
+  getBuildableRoomCounts(input).at(-1) ?? 0
 
 const ROOM_PAYMENT_OPTION_PREFIX = 'pay:room'
 
@@ -146,6 +182,7 @@ export const resolveRoomPaymentSelection = (input: ConstructPaymentInput & {
   paymentChoice?: string
 }): RoomPaymentSelectionResult => {
   const { player, paymentChoice, state } = input
+  if (input.roomCount < 1 || input.roomCount > roomLimit(input)) return ROOM_PAYMENT_FAILURE
   const cost = buildConstructCost(input)
   if (!cost) return ROOM_PAYMENT_FAILURE
   const resolved = resolveCostPaymentSelection(

@@ -205,7 +205,7 @@ type InteractionState =
 | kind | Payload shape |
 |---|---|
 | `choice` | `{ options: ActionChoiceOption[], multiSelect?: { valuePrefix, minSelections, maxSelections } }` |
-| `farm-select` | `{ farm: { farmType: 'plow'\|'sow'\|'fence'\|'room'\|'stable', selectable*..., maxSelections? }, options? }` |
+| `farm-select` | `{ farm: InteractionFarmSelection, options? }` For rooms, `maxSelections` caps the draft. Optional `allowedCounts` limits confirmation. |
 | `selection` | `{ selection: { selectionType: 'farm-position'\|'occupation-hand', ... } }` |
 | `animal-reorg` | `{ zones: InteractionAnimalReorgZone[] }` |
 | `feed` | `{ remaining; foodUsed; feedQueue? }` |

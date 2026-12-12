@@ -37,6 +37,7 @@ export const A014_CarpentersHammer = defineMinorCard({
           cardId: CARD_ID,
           appliesTo: ['construct'],
           discount: { clay: 3 },
+          capDiscountAtCost: true,
           optional: false,
           conditions: { minNumRooms: 2, roomMaterialClay: 1 },
         },
