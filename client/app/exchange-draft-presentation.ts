@@ -50,10 +50,10 @@ const activeCountsFor = (
   return active
 }
 
-const hasAnyResource = (resources: Resource): boolean =>
+export const hasAnyResource = (resources: Resource): boolean =>
   Object.values(resources).some((value) => value > 0)
 
-const buildAnytimeExchangeSummary = (
+export const projectResourcesAfterExchanges = (
   current: Partial<Resource> | undefined,
   selections: readonly { count: number; from: Partial<Resource>; to: Partial<Resource> }[],
 ): Resource => {
@@ -262,7 +262,7 @@ export const useExchangeDraftPresentation = ({
     [activeAnytimeExchangeCounts, anytimeExchangeOptions],
   )
   const anytimeExchangeSummary = useMemo(
-    () => buildAnytimeExchangeSummary(anytimeExchangePlayer?.resources, anytimeExchangeSelections),
+    () => projectResourcesAfterExchanges(anytimeExchangePlayer?.resources, anytimeExchangeSelections),
     [anytimeExchangePlayer?.resources, anytimeExchangeSelections],
   )
 
@@ -413,7 +413,7 @@ export const useExchangeDraftPresentation = ({
       return Math.max(current.minimum, Math.min(current.maximum, current.fuelUsed + delta))
     }),
   } : null
-  const settlementSummary = heating ? buildAnytimeExchangeSummary(harvestFeedPlayer?.resources, harvestFeedSelections) : harvestFeedSummary
+  const settlementSummary = heating ? projectResourcesAfterExchanges(harvestFeedPlayer?.resources, harvestFeedSelections) : harvestFeedSummary
 
   const reset = useCallback(() => {
     setBakeExchangeCounts({})

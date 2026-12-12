@@ -2,6 +2,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import type { ClientInteractionState } from '../../../shared/contract/protocol/game'
+import { emptyResources } from '../../../shared/contract/state-constants'
 import type { InteractionAnimalReorgZone } from '../../../shared/contract/types'
 import { useReserveCookingDraftPresentation } from '../reserve-cooking-draft-presentation'
 
@@ -29,14 +30,21 @@ it('lets recipes from the same source share the available and unassigned animal 
     interaction,
     zones: [],
     remaining: { sheep: 0, boar: 0, cattle: 0, horse: 3 },
+    resources: { ...emptyResources, food: 1, sheep: 2, horse: 4 },
     isInteractive: true,
     locale: 'en',
     cardLabel: id => id,
   }))
   act(() => result.current.open?.())
+  expect(result.current.overlay).toMatchObject({
+    summary: { food: 1, sheep: 2, horse: 4 },
+    hasSummary: true,
+    canConfirm: false,
+  })
   const oneHorse = 'M106_HorseButchery-ex3'
   const twoHorses = 'M106_HorseButchery-ex4'
   act(() => result.current.overlay?.updateCount(oneHorse, 1))
+  expect(result.current.overlay?.summary).toMatchObject({ food: 3, sheep: 2, horse: 3 })
   act(() => result.current.overlay?.updateCount(twoHorses, 1))
   expect(result.current.selections).toEqual([
     { sourceId: 'M106_HorseButchery', exchangeIndex: 3, count: 1 },
@@ -44,7 +52,7 @@ it('lets recipes from the same source share the available and unassigned animal 
   ])
   expect(result.current.overlay).toMatchObject({
     canConfirm: true,
-    food: 7,
+    summary: { food: 8, sheep: 2, horse: 1 },
     limitById: { [oneHorse]: 1, [twoHorses]: 1 },
   })
 })
@@ -75,6 +83,7 @@ it('withholds the cooking entry and confirmation when the draft occupies every z
     interaction,
     zones,
     remaining: { sheep: 1, boar: 0, cattle: 0, horse: 0 },
+    resources: { ...emptyResources, sheep: 2 },
     isInteractive: true,
     locale: 'en',
     cardLabel: id => id,

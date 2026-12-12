@@ -177,6 +177,30 @@ describe('ExchangeOverlayPresentation', () => {
     expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled()
   })
 
+  it('shows the resources after reserve cooking in the footer', () => {
+    const catalog = [{ sourceId: 'Major_Fireplace1', exchangeIndex: 0, from: { sheep: 1 }, to: { food: 2 }, max: 2 }]
+    const { container } = renderOverlay(baseDraft(), {}, {
+      pendingChoice: null,
+      reserveCooking: {
+        draft: {
+          options: buildExchangeCatalogOptions(catalog, 'en', id => id),
+          counts: { 'Major_Fireplace1-ex0': 1 },
+          limitById: { 'Major_Fireplace1-ex0': 2 },
+          canConfirm: true,
+          summary: { ...emptyResources, food: 3, sheep: 1 },
+          hasSummary: true,
+          updateCount: vi.fn(),
+        },
+        confirm: vi.fn(),
+        cancel: vi.fn(),
+      },
+    })
+    const summary = container.querySelector('.exchange-summary')
+    expect(summary?.querySelector('[data-resource="food"]')?.getAttribute('data-amount')).toBe('3')
+    expect(summary?.querySelector('[data-resource="sheep"]')?.getAttribute('data-amount')).toBe('1')
+    expect(summary?.textContent).not.toContain('No resources')
+  })
+
   it('names classic exchange cards in the viewer language', () => {
     const catalog = [{ sourceId: 'CWM095_MountainCave', exchangeIndex: 0, from: { wood: 1 }, to: { stone: 1 }, max: 1 }]
     for (const [locale, name, other] of [['zh', '山洞', 'Mountain Cave'], ['en', 'Mountain Cave', '山洞']] as const) {

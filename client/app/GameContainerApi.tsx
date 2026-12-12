@@ -1439,6 +1439,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     interaction,
     zones: animalReorgSubmitDraft.animalReorgZones,
     remaining: reorgRemaining,
+    resources: interaction.stateId === 'wait' ? state?.players[interaction.playerIndex]?.resources : undefined,
     isInteractive: isInteractive && !isPublicFarmView && isReorgActive && !hasReorgOverflow,
     locale,
     cardLabel,
