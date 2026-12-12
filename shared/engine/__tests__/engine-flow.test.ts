@@ -353,7 +353,7 @@ describe('Engine flow nodes', () => {
       .toEqual([expect.objectContaining({ strictDoable: false })])
   })
 
-  it('admits only the started before chain when a flow uses the same space twice', () => {
+  it.each(['space', 'placement'])('admits only the started %s chain when a flow uses the same space twice', kind => {
     const player = createPlayer()
     const state = createState()
     state.players = [player]
@@ -361,10 +361,15 @@ describe('Engine flow nodes', () => {
     const registry = new ActionRegistry()
     registry.register(space)
     const deps = { registry, hooks: new HookDispatcher(actionHooks), log: new LogStore(), requireRootCompletion: true }
-    const uses = ['first', 'later'].flatMap(useId => [
-      beforeSpace(space.id, useId),
-      { type: 'leaf' as const, actionId: space.id, spaceUse: { newPlacement: true, useId } },
-    ])
+    const uses = ['first', 'later'].flatMap(useId => {
+      const before = beforeSpace(space.id, useId)
+      const params = kind === 'space' ? before.params
+        : { ...before.params, actionId: 'place-farmer', actionSpaceUse: undefined, triggerPlayerId: player.id }
+      return [
+        { ...before, params },
+        { type: 'leaf' as const, actionId: space.id, spaceUse: { newPlacement: true, useId } },
+      ]
+    })
     const engine = Engine.fromFlow({ type: 'seq', children: uses }, deps, player.id)
     const probe = (target: Engine) => target.probeMandatoryContinuations(state, space, player.id, { handoff: true })
     expect(probe(engine)).toEqual([])
