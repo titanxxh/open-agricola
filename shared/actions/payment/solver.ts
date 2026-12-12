@@ -53,6 +53,7 @@ import {
 import {
   affordableRoomPayments,
   buildConstructCost,
+  canAffordRooms,
   getBuildRoomCost,
   getRoomSelectionLimit,
   readConstructCostDelta,
@@ -274,6 +275,7 @@ export const PaymentSolver = {
   resolveUnitCostWithDelta,
   affordableRoomPayments,
   buildConstructCost,
+  canAffordRooms,
   getBuildRoomCost,
   getRoomSelectionLimit,
   readConstructCostDelta,

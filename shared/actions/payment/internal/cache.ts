@@ -25,7 +25,8 @@ class LRUCache<K, V> {
   }
 }
 
-export const solutionCache = new LRUCache<string, PaymentSolution[]>(100)
+type CachedPayments = { complete: boolean; solutions: PaymentSolution[] }
+export const solutionCache = new LRUCache<string, CachedPayments>(100)
 
 export const makeCacheKey = (
   player: PlayerState,
@@ -33,10 +34,7 @@ export const makeCacheKey = (
   costType?: CostModifierType,
   playedCards?: string[],
 ): string => {
-  const reserveKey = Object.entries(player.resources)
-    .sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([k, v]) => `${k}:${v}`)
-    .join(',')
+  const reserveKey = JSON.stringify(player.resources)
   const costKey = JSON.stringify(cost)
   const typeKey = costType ?? 'none'
   const playedCardsKey = [...(playedCards ?? [])].sort().join(',')

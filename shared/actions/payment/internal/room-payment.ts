@@ -3,7 +3,6 @@ import type {
   Bonus,
   CardProvidedPaymentResourceProvider,
   ComplexCost,
-  ExactCost,
   GameState,
   PaymentSolution,
   PlayerState,
@@ -32,19 +31,6 @@ export const readConstructCostDelta = (
 ): Partial<Resource> | undefined => {
   if (costs && Object.keys(costs).length > 0) return costs
   return readExactCost(actionContext) ? undefined : readCostOverride(actionContext)
-}
-
-const resolveConstructUnitFee = (
-  player: PlayerState,
-  costDelta: Partial<Resource> | undefined,
-  exactCost: ExactCost | undefined,
-  nb: number,
-): Partial<Resource> | null => {
-  const defaultCost = getBuildRoomCost(player.houseType)
-  if (resolveUnitCostWithDelta(defaultCost, exactCost, costDelta, nb) === null) {
-    return null
-  }
-  return resolveUnitCostWithDelta(defaultCost, exactCost, costDelta, 1)
 }
 
 export type ConstructCostAdjustments = {
@@ -81,16 +67,19 @@ export type ConstructPaymentInput = {
   adjustments?: ConstructCostAdjustments
 }
 
-export const buildConstructCost = ({
-  player, costs, roomCount: nb, actionContext, adjustments,
-}: ConstructPaymentInput & { roomCount: number }): ComplexCost | null => {
-  const costDelta = readConstructCostDelta(actionContext, costs)
-  const unitFee = resolveConstructUnitFee(
-    player,
-    costDelta,
+const roomPrice = ({ player, costs, actionContext }: ConstructPaymentInput, count: number) =>
+  resolveUnitCostWithDelta(
+    getBuildRoomCost(player.houseType),
     readExactCost(actionContext),
-    nb,
+    readConstructCostDelta(actionContext, costs),
+    count,
   )
+
+export const buildConstructCost = (input: ConstructPaymentInput & { roomCount: number }): ComplexCost | null => {
+  const { player, roomCount: nb, actionContext, adjustments } = input
+  const total = roomPrice(input, nb)
+  if (total === null) return null
+  const unitFee = nb === 1 ? total : roomPrice(input, 1)
   if (unitFee === null) return null
   return appendConstructCostAdjustments({
     unitFee, nb, roomMaterial: player.houseType,
@@ -139,21 +128,47 @@ const couldAffordMoreRooms = ({ player, state }: ConstructPaymentInput, cost: Co
   return canPayCost(optimistic, { ...cost, bonuses: undefined }, 'construct', state)
 }
 
-export function* affordableRoomPayments(input: ConstructPaymentInput, availableTiles: number) {
-  const limit = Math.min(availableTiles, getRoomSelectionLimit(input))
-  for (let amount = 1; amount <= limit; amount += 1) {
-    const cost = buildConstructCost({ ...input, roomCount: amount })
-    if (!cost) return
-    const solutions = computeAllBuyableCombinations(input.player, cost, undefined, 'construct', input.state)
-    if (solutions.length) yield { amount, cost, solutions }
+function* searchRoomPayments<T>(
+  input: ConstructPaymentInput,
+  limit: number,
+  minimum: 1 | 2,
+  query: (cost: ComplexCost, amount: number) => T | false,
+) {
+  if (minimum > limit) return
+  const base = buildConstructCost({ ...input, roomCount: minimum })
+  if (!base) return
+  for (let amount = minimum; amount <= limit; amount += 1) {
+    const cost = amount === minimum ? base : { ...base, nb: amount }
+    const result = query(cost, amount)
+    if (result !== false) yield result
     else if (amount < limit && !couldAffordMoreRooms(input, cost)) return
   }
 }
+
+export const canAffordRooms = (input: ConstructPaymentInput, availableTiles: number, minimum: 1 | 2): boolean => {
+  const { player, state, adjustments } = input
+  const limit = Math.min(availableTiles, getRoomSelectionLimit(input))
+  if (minimum > limit) return false
+  if (!adjustments?.trades?.length && !adjustments?.bonuses?.length && !adjustments?.paymentResourceProviders?.length
+    && !player.activeModifiers?.some(mod => mod.appliesTo.includes('construct'))) {
+    const total = roomPrice(input, minimum)
+    return total !== null && canPayCost(player, total, undefined, state)
+  }
+  const payments = searchRoomPayments(input, limit, minimum, cost => canPayCost(player, cost, 'construct', state))
+  return !payments.next().done
+}
+
+export const affordableRoomPayments = (input: ConstructPaymentInput, availableTiles: number) =>
+  searchRoomPayments(input, Math.min(availableTiles, getRoomSelectionLimit(input)), 1, (cost, amount) => {
+    const solutions = computeAllBuyableCombinations(input.player, cost, undefined, 'construct', input.state)
+    return solutions.length ? { amount, cost, solutions } : false
+  })
 
 const ROOM_PAYMENT_OPTION_PREFIX = 'pay:room'
 
 type SelectedRoomPayment = {
   type: 'selected'
+  cost: ComplexCost
   solution: PaymentSolution
 }
 
@@ -181,7 +196,7 @@ export const resolveRoomPaymentSelection = (input: ConstructPaymentInput & {
     { costType: 'construct', state },
   )
   if (resolved.type !== 'selected') return resolved
-  return { type: 'selected', solution: resolved.solution }
+  return { type: 'selected', cost, solution: resolved.solution }
 }
 
 export const executeResolvedRoomPayment = (

@@ -42,8 +42,6 @@ const getReachableRoomTiles = (
   const candidateByKey = new Map(
     candidateTiles.map((tile) => [positionKey(tile), tile] as const),
   )
-  const visited = new Set(player.roomTiles.map(positionKey))
-  const reachable = new Set<string>()
   let frontier = [...player.roomTiles]
 
   for (let depth = 0; depth < maxSelections; depth += 1) {
@@ -51,17 +49,18 @@ const getReachableRoomTiles = (
     frontier.forEach((tile) => {
       roomNeighbors(tile).forEach((neighbor) => {
         const key = positionKey(neighbor)
-        if (visited.has(key) || !candidateByKey.has(key)) return
-        visited.add(key)
-        reachable.add(key)
-        nextFrontier.push(candidateByKey.get(key)!)
+        const candidate = candidateByKey.get(key)
+        if (!candidate) return
+        candidateByKey.delete(key)
+        nextFrontier.push(candidate)
       })
     })
+    if (candidateByKey.size === 0) return candidateTiles
     frontier = nextFrontier
     if (frontier.length === 0) break
   }
 
-  return candidateTiles.filter((tile) => reachable.has(positionKey(tile)))
+  return candidateTiles.filter((tile) => !candidateByKey.has(positionKey(tile)))
 }
 
 export const buildRoomFarmInteraction = (
