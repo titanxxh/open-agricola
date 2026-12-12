@@ -124,6 +124,36 @@ describe('ae-negative-03-multi-step', () => {
   const { sessions, HARDWORKER, ok, wait, options, branch, hardworking } = audit03MultiStep
   afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
   describe('Hardworking Man private multi-action space', () => {
+    it.each([
+      { alternative: 'baking', clay: 0, grain: 1 },
+      { alternative: 'baking', clay: 2, grain: 1 },
+      { alternative: 'Freshman', clay: 0, grain: 0 },
+    ])('C140 cannot replace a major-only action via $alternative at $clay clay', ({ alternative, clay, grain }) => {
+      const s = hardworking(state => {
+        const owner = state.players[0]!
+        owner.occupationPlayed.push('C140_PackagingArtist')
+        if (alternative === 'Freshman') {
+          owner.occupationPlayed.push('A097_Freshman')
+          owner.occupationHand = ['A158_CulinaryArtist']
+        } else {
+          owner.improvements = ['Major_ClayOven']
+          state.availableMajorImprovements = state.availableMajorImprovements.filter(id => id !== 'Major_ClayOven')
+        }
+        Object.assign(owner.resources, { grain, clay })
+      })
+      const entered = ok(s.takeAction(0, HARDWORKER))
+      assert(!options(entered).some(o => o.sourceCard === 'C140_PackagingArtist'))
+      let r = branch(s, entered, 'day-laborer')
+      if (clay === 2) {
+        const menu = branch(s, r, 'improvement')
+        assert(options(menu).some(o => o.value === 'Major_Fireplace1'))
+        r = ok(s.resolveChoice(0, 'Major_Fireplace1'))
+        assert(r.state.players[0]!.improvements.includes('Major_Fireplace1'))
+      }
+      const done = ok(s.resolveChoice(0, '__done__'))
+      expect(done.state.players[0]!.resources).toMatchObject({ food: 4, grain, clay: 0 })
+      expect(done.state.players[0]!.occupationPlayed).not.toContain('A158_CulinaryArtist')
+    })
     it('D127 N1 Major Improvement must not offer or allow a minor improvement', () => {
       const s = hardworking()
       const r = branch(s, ok(s.takeAction(0, HARDWORKER)), 'improvement')

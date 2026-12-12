@@ -1,6 +1,7 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
+import { readImprovementTypes } from '../../actions/effects/improvement'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
@@ -12,6 +13,7 @@ const computeReplaceListener: CardListenerRegistration = {
   actions: ['improvement'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (context.trueAction === false) return
+    if (!readImprovementTypes(context).includes('minor')) return
     if (context.actionContext?.checkedReplaceAction) return
     return {
       decline: true,
@@ -25,21 +27,8 @@ const computeReplaceListener: CardListenerRegistration = {
   },
 }
 
-const isDoableListener: CardListenerRegistration = {
-  id: 'C140-packaging-artist-isdoable-minor-improvement',
-  cardIds: [CARD_ID],
-  phases: ['isDoable' as ActionHookPhase],
-  actions: ['improvement'],
-  handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (context.trueAction === false) return
-    if (context.actionContext?.checkedReplaceAction) return
-    if (context.doable) return
-    return { doable: true }
-  },
-}
-
 const cardImpl = {
-  listeners: [computeReplaceListener, isDoableListener],
+  listeners: [computeReplaceListener],
   effect: {
     id: CARD_ID,
     onBuy: () => gainLeaf(CARD_ID, { grain: 1 }),

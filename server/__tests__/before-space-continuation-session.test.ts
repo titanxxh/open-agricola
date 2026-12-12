@@ -16,6 +16,8 @@ const teachers = 'C028_TeachersDesk'
 const writing = 'D028_WritingDesk'
 const crier = 'E167_DairyCrier'
 const artist = 'A158_CulinaryArtist'
+const packaging = 'C140_PackagingArtist'
+const freshman = 'A097_Freshman'
 const rewardPrompt = 'ui.interactionDairyCrierChoice'
 const sessions: GameSession[] = []
 afterEach(() => {
@@ -378,15 +380,51 @@ describe('space continuations across other card effects', () => {
     }
   })
 
-  it('restores the reward when the same desk precedes an unaffordable improvement', () => {
+  it.each([
+    { minor: 'A003_PaperKnife', extra: [], hand: [crier, artist], grain: 0 },
+    { minor: 'A014_CarpentersHammer', extra: [packaging], hand: [crier, artist], grain: 0 },
+    { minor: 'A014_CarpentersHammer', extra: [packaging], hand: [crier, artist], grain: 1 },
+    { minor: 'A014_CarpentersHammer', extra: [packaging, freshman], hand: [crier], grain: 0 },
+  ])('restores the reward when no improvement or replacement is legal ($extra, $grain grain)', ({ minor, extra, hand, grain }) => {
     const session = setup(teachers)
-    session.state.players[0]!.minorHand = ['A003_PaperKnife']
+    const player = session.state.players[0]!
+    player.minorHand = [minor]
+    player.occupationPlayed.push(...extra)
+    player.occupationHand = hand
+    player.resources.grain = grain
     session.loadState(session.state)
-    const housing = finishRewards(session, playCrier(session, 'major-improvement'))
-    const retry = houseAnimals(session, housing)
+    const played = hand.length === 1
+      ? accept(session, session.takeAction(0, 'major-improvement'))
+      : playCrier(session, 'major-improvement')
+    const retry = houseAnimals(session, finishRewards(session, played))
     expect(retry.interaction).toMatchObject({ playerIndex: 0, promptKey: rewardPrompt })
     expect(retry.state.players.map(player => player.resources.food)).toEqual([0, 0, 0, 0])
-    expect(session.undoAction().ok).toBe(true)
+    expect(retry.state.players[0]!.resources.cattle).toBe(0)
+    const undo = session.undoAction()
+    expect(undo.ok, undo.error).toBe(true)
+    expect(undo.state.actionSpaces.find(space => space.id === 'major-improvement')!.takenBy).toEqual([])
+    expect(undo.state.players[0]!.occupationHand).toContain(crier)
+    expect(session.takeAction(0, 'forest').ok).toBe(true)
+  })
+
+  it('keeps Packaging Artist into Freshman playable after the handoff without grain or an oven', () => {
+    const session = setup(teachers)
+    const player = session.state.players[0]!
+    player.minorHand = ['A014_CarpentersHammer']
+    player.occupationPlayed.push(packaging, freshman)
+    session.loadState(session.state)
+    const housing = finishRewards(session, playCrier(session, 'major-improvement'))
+    const housed = houseAnimals(session, housing)
+    expect(housed.interaction).toMatchObject({ request: { kind: 'confirm-player-switch' } })
+    let response = confirmPlayerSwitch(session)
+    for (const sourceCard of [packaging, freshman]) {
+      expect(getChoiceOptions(response)).toMatchObject([{ sourceCard }])
+      response = accept(session, response)
+    }
+    expect(response.interaction).toMatchObject({ request: { kind: 'confirm-next-player' } })
+    expect(response.state.players[0]!.occupationPlayed.slice(-2)).toEqual([crier, artist])
+    expect(response.state.players.map(p => p.resources.food)).toEqual([0, 2, 2, 2])
+    expect(response.state.players[0]!.resources.cattle).toBe(1)
   })
 
   it('also protects Lessons used by an extra placement from Walking Boots', () => {

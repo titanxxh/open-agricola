@@ -1,8 +1,11 @@
 import type { GameSession as SessionRuleOwner } from '../game/authoritative-session'
-import { describe, expect, it, afterEach } from 'vitest'
+import { describe, expect, it, afterEach, onTestFinished } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { getCardEffect } from '../../shared/cards/card-effects'
 import { executeCardListener, getRegisteredCardListeners, type CardListenerContext } from '../../shared/cards/card-listeners'
+import { emptyResources } from '../../shared/contract/state-constants'
+import { createWorkSession } from './_helpers/session-fixtures'
+import { assertRejectedUnchanged, getChoiceOptions } from './_helpers/session-assertions'
 import { setWorkersAtHome } from '../../shared/domain/player'
 
 import '../../shared/cards/C/C140_PackagingArtist'
@@ -78,9 +81,10 @@ describe('C140_PackagingArtist session', () => {
     expect((flow as Extract<ActionFlow, { type: 'leaf' }>).sourceCard).toBe(CARD_ID)
   })
 
-  it('computeReplace replaces minor-improvement with bake-bread (decline + alternativeFlow)', () => {
-
-
+  it.each([
+    { types: ['minor'] },
+    { types: ['major', 'minor'] },
+  ])('offers baking for improvement types $types', ({ types }) => {
     const session = new GameSession(42)
     const listener = findListener(session, 'C140-packaging-artist-replace-minor-improvement')
     expect(listener).toBeDefined()
@@ -95,6 +99,7 @@ describe('C140_PackagingArtist session', () => {
       player,
       actionId: 'improvement',
       phase: 'computeReplace',
+      params: { types },
     } as unknown as CardListenerContext))
     expect(result).toBeDefined()
     expect(result!.decline).toBe(true)
@@ -105,8 +110,6 @@ describe('C140_PackagingArtist session', () => {
   })
 
   it('computeReplace is silent when trueAction=false', () => {
-
-
     const session = new GameSession(42)
     const listener = findListener(session, 'C140-packaging-artist-replace-minor-improvement')
     expect(listener).toBeDefined()
@@ -126,82 +129,10 @@ describe('C140_PackagingArtist session', () => {
     expect(result).toBeUndefined()
   })
 
-  it('isDoable: minor-improvement stays doable even with no minor cards', () => {
-
-
-    const session = new GameSession(42)
-    const listener = findListener(session, 'C140-packaging-artist-isdoable-minor-improvement')
-    expect(listener).toBeDefined()
-    const state = session.getState().state
-    state.players = state.players.slice(0, 2)
-    const player = state.players[0]!
-    player.occupationPlayed.push(CARD_ID)
-    player.minorHand = []
-    session.loadState(state)
-
-    const result = session.withCtx(() => executeCardListener(listener!, {
-      state,
-      player,
-      actionId: 'improvement',
-      phase: 'isDoable',
-      doable: false,
-    } as unknown as CardListenerContext))
-    expect(result?.doable).toBe(true)
-  })
-
-  it('isDoable is silent when trueAction=false', () => {
-
-
-    const session = new GameSession(42)
-    const listener = findListener(session, 'C140-packaging-artist-isdoable-minor-improvement')
-    expect(listener).toBeDefined()
-    const state = session.getState().state
-    state.players = state.players.slice(0, 2)
-    const player = state.players[0]!
-    player.occupationPlayed.push(CARD_ID)
-    player.minorHand = []
-    session.loadState(state)
-
-    const result = session.withCtx(() => executeCardListener(listener!, {
-      state,
-      player,
-      actionId: 'improvement',
-      phase: 'isDoable',
-      doable: false,
-      trueAction: false,
-    } as unknown as CardListenerContext))
-    expect(result).toBeUndefined()
-  })
-
-  it('isDoable: keeps doable=true unchanged when already doable', () => {
-
-
-    const session = new GameSession(42)
-    const listener = findListener(session, 'C140-packaging-artist-isdoable-minor-improvement')
-    expect(listener).toBeDefined()
-    const state = session.getState().state
-    state.players = state.players.slice(0, 2)
-    const player = state.players[0]!
-    player.occupationPlayed.push(CARD_ID)
-    session.loadState(state)
-
-    const result = session.withCtx(() => executeCardListener(listener!, {
-      state,
-      player,
-      actionId: 'improvement',
-      phase: 'isDoable',
-      doable: true,
-    } as unknown as CardListenerContext))
-    expect(result === undefined || result.doable === true).toBe(true)
-  })
-
-  it('computeReplace fires on improvement-any too (Major Improvement space)', () => {
-
-
+  it('does not offer baking again after choosing the original improvement', () => {
     const session = new GameSession(42)
     const listener = findListener(session, 'C140-packaging-artist-replace-minor-improvement')
     expect(listener).toBeDefined()
-    expect(listener!.actions).toContain('improvement')
     const state = session.getState().state
     state.players = state.players.slice(0, 2)
     const player = state.players[0]!
@@ -213,60 +144,9 @@ describe('C140_PackagingArtist session', () => {
       player,
       actionId: 'improvement',
       phase: 'computeReplace',
+      actionContext: { checkedReplaceAction: true },
     } as unknown as CardListenerContext))
-    expect(result).toBeDefined()
-    expect(result!.decline).toBe(true)
-    const leaf = result!.alternativeFlow as Extract<ActionFlow, { type: 'leaf' }>
-    expect(leaf.type).toBe('leaf')
-    expect(leaf.actionId).toBe('bake-bread')
-    expect(leaf.sourceCard).toBe(CARD_ID)
-  })
-
-  it('isDoable forces doable=true on improvement-any when not doable', () => {
-
-
-    const session = new GameSession(42)
-    const listener = findListener(session, 'C140-packaging-artist-isdoable-minor-improvement')
-    expect(listener).toBeDefined()
-    expect(listener!.actions).toContain('improvement')
-    const state = session.getState().state
-    state.players = state.players.slice(0, 2)
-    const player = state.players[0]!
-    player.occupationPlayed.push(CARD_ID)
-    session.loadState(state)
-
-    const result = session.withCtx(() => executeCardListener(listener!, {
-      state,
-      player,
-      actionId: 'improvement',
-      phase: 'isDoable',
-      doable: false,
-    } as unknown as CardListenerContext))
-    expect(result?.doable).toBe(true)
-  })
-
-  it('computeReplace bails out on re-entry (checkedReplaceAction guard, both action IDs)', () => {
-
-
-    const session = new GameSession(42)
-    const listener = findListener(session, 'C140-packaging-artist-replace-minor-improvement')
-    expect(listener).toBeDefined()
-    const state = session.getState().state
-    state.players = state.players.slice(0, 2)
-    const player = state.players[0]!
-    player.occupationPlayed.push(CARD_ID)
-    session.loadState(state)
-
-    for (const actionId of ['improvement']) {
-      const result = session.withCtx(() => executeCardListener(listener!, {
-        state,
-        player,
-        actionId,
-        phase: 'computeReplace',
-        actionContext: { checkedReplaceAction: true },
-      } as unknown as CardListenerContext))
-      expect(result).toBeUndefined()
-    }
+    expect(result).toBeUndefined()
   })
 
   it('session: Major Improvement space inserts a C140 bake-bread XOR alternative', () => {
@@ -306,35 +186,6 @@ describe('C140_PackagingArtist session', () => {
     expect(p1.resources.food).toBe(2)
   })
 
-  it('isDoable bails out on re-entry (checkedReplaceAction guard, both action IDs)', () => {
-
-
-    const session = new GameSession(42)
-    const listener = findListener(session, 'C140-packaging-artist-isdoable-minor-improvement')
-    expect(listener).toBeDefined()
-    const state = session.getState().state
-    state.players = state.players.slice(0, 2)
-    const player = state.players[0]!
-    player.occupationPlayed.push(CARD_ID)
-    player.minorHand = ['__test_placeholder__']
-    player.occupationHand = ['__test_placeholder__']
-    state.players[1]!.minorHand = ['__test_placeholder__']
-    state.players[1]!.occupationHand = ['__test_placeholder__']
-    session.loadState(state)
-
-    for (const actionId of ['improvement']) {
-      const result = session.withCtx(() => executeCardListener(listener!, {
-        state,
-        player,
-        actionId,
-        phase: 'isDoable',
-        doable: false,
-        actionContext: { checkedReplaceAction: true },
-      } as unknown as CardListenerContext))
-      expect(result).toBeUndefined()
-    }
-  })
-
   it('session: original major-improvement branch resolves without infinite C140 XOR re-entry', () => {
     const session = setupMajorImprovementAffordable()
     const resp = session.takeAction(0, 'major-improvement')
@@ -348,6 +199,60 @@ describe('C140_PackagingArtist session', () => {
     expect(p1.improvements).toContain('Major_Basket')
     expect(p1.resources.reed).toBe(0)
     expect(p1.resources.stone).toBe(0)
+  })
+})
+
+describe('Packaging Artist when no improvement is affordable', () => {
+  function setup({ grain = 0, oven = false, pottery = false, veto = false } = {}) {
+    const session = createWorkSession({
+      seed: 4233,
+      options: { playerCount: 2 },
+      configure(state) {
+        state.round = 8
+        const player = state.players[0]!
+        player.occupationPlayed = [CARD_ID]
+        player.minorHand = ['A014_CarpentersHammer']
+        player.resources = { ...emptyResources, grain }
+        if (oven) {
+          player.improvements = ['Major_ClayOven']
+          state.availableMajorImprovements = state.availableMajorImprovements.filter(id => id !== 'Major_ClayOven')
+        }
+        if (pottery) {
+          player.minorPlayed = ['D066_PotterCeramics']
+          player.resources.clay = 1
+        }
+        if (veto) {
+          player.occupationPlayed.push('A097_Freshman', 'E101_Blighter')
+          player.occupationHand = ['A158_CulinaryArtist']
+        }
+      },
+    })
+    onTestFinished(() => session.dispose())
+    return session
+  }
+
+  it.each([
+    { reason: 'no oven', grain: 1 },
+    { reason: 'no grain', oven: true },
+    { reason: 'an occupation blocked by Blighter', veto: true },
+  ])('does not open Major Improvement with $reason', scenario => {
+    const session = setup(scenario)
+    expect(session.getActionAvailability(0)['major-improvement']).toBe(false)
+    assertRejectedUnchanged(session, () => session.takeAction(0, 'major-improvement'))
+  })
+
+  it('lets Potter Ceramics supply the missing grain before baking', () => {
+    const session = setup({ oven: true, pottery: true })
+    const entered = session.takeAction(0, 'major-improvement')
+    const bake = getChoiceOptions(entered).find(o => o.sourceCard === CARD_ID && !o.disabled)
+    assert.ok(bake)
+    const offered = session.resolveChoice(0, bake.value)
+    const trade = getChoiceOptions(offered).find(o => o.sourceCard === 'D066_PotterCeramics' && !o.disabled)
+    assert.ok(trade)
+    const paid = session.resolveChoice(0, trade.value)
+    expect(paid.ok, paid.error).toBe(true)
+    expect(paid.interaction).toMatchObject({ request: { kind: 'confirm-next-player' } })
+    expect(paid.state.players[0]!.resources).toMatchObject({ clay: 0, grain: 0, food: 5 })
   })
 })
 
