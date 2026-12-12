@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ActionFlow } from '../../shared/contract/types'
-import type { SessionResponse } from '../game/authoritative-session'
+import { GameSession, type SessionResponse } from '../game/authoritative-session'
+import { rehydrateState, serializeSessionSnapshot } from '../../shared/session/serialization'
 import { requireActiveCardRegistry } from '../../shared/cards/active-registry'
 import { createWorkSession } from './_helpers/session-fixtures'
 
@@ -60,12 +61,44 @@ describe('before-placement flows targeted to the card owner', () => {
   it('asks the owner for an owner-targeted choice and returns to the placing player', () => {
     const session = setup(() => ({ type: 'xor', children: [gain({ food: 1 }), gain({ clay: 1 })] }))
 
-    const { response, asked } = settle(session, session.takeAction(1, 'forest'))
+    const handoff = session.takeAction(1, 'forest')
+    expect(handoff.interaction).toMatchObject({ playerIndex: 1, request: { kind: 'confirm-player-switch' } })
+    expect(session.createSessionPrivateCursor().provisionalContinuationScopes).toMatchObject([{ guarded: true }])
+    const { response, asked } = settle(session, handoff)
 
     expect(response.ok, response.error).toBe(true)
+    expect(session.createSessionPrivateCursor().provisionalContinuationScopes).toEqual([])
     expect(asked).toEqual(expect.arrayContaining(['choice@0']))
     expect(response.state.players.map((player) => player.resources.food)).toEqual([3, 2])
     expect(response.state.players.map((player) => player.resources.wood)).toEqual([0, 3])
+  })
+
+  it('finds the waiting space in an old placement cursor before the first handoff', () => {
+    const original = setup(() => ({
+      type: 'seq', children: [
+        { ...gain({ food: 1 }), optional: true, targetPlayerId: 'p2' },
+        { type: 'xor', children: [gain({ food: 1 }), gain({ clay: 1 })] },
+      ],
+    }))
+    let restored: GameSession | undefined
+    try {
+      const own = original.takeAction(1, 'forest')
+      expect(own.interaction).toMatchObject({ playerIndex: 1, request: { kind: 'choice' } })
+      const saved = serializeSessionSnapshot(original.state, original)
+      const old = JSON.stringify(saved, (key, value) =>
+        key === 'beforeHostNodeId' || key === 'continuationParentHostNodeId' ? undefined : value)
+      restored = new GameSession(rehydrateState(JSON.parse(old)))
+      const handoff = restored.resolveChoice(1, '__skip__')
+      expect(handoff.interaction).toMatchObject({ playerIndex: 1, request: { kind: 'confirm-player-switch' } })
+      expect(restored.createSessionPrivateCursor().provisionalContinuationScopes).toMatchObject([{ guarded: true }])
+      const { response, asked } = settle(restored, handoff)
+      expect(asked).toContain('choice@0')
+      expect(response.state.players[1]!.resources.wood).toBe(3)
+      expect(restored.createSessionPrivateCursor().provisionalContinuationScopes).toEqual([])
+    } finally {
+      original.dispose()
+      restored?.dispose()
+    }
   })
 
   it('keeps an untargeted before-placement reward with the placing player', () => {

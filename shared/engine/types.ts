@@ -27,6 +27,7 @@ export type EngineNode = {
   type: EngineNodeType
   ownerPlayerId?: string
   primaryBodyId?: string
+  continuationHostId?: string
   reactionPhase?: 'immediatelyAfter' | 'after'
   completionBarrier?: boolean
   optional?: boolean
@@ -116,7 +117,7 @@ export type InteractionContextSnapshot = Pick<
 
 export type EngineStepResult =
   | { type: 'done' }
-  | { type: 'blocked'; nodeId: string; actionId?: string; mandatory?: boolean }
+  | { type: 'blocked'; nodeId: string; continuationHostId?: string; actionId?: string; mandatory?: boolean }
   | { type: 'choice'; nodeId: string; choice: EngineChoice }
   | { type: 'ok'; nodeId: string; actionId?: string; sourceCard?: string; result: ActionExecutionResult }
 

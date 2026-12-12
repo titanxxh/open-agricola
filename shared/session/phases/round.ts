@@ -434,7 +434,8 @@ export const takeAnytimeAction = (
     return core.emitResponse(false, `anytime blocked: ${policy.reason}`)
   }
 
-  const entry = core.listAnytimeEntries().find((c) => c.descriptor.id === actionId)
+  const entry = core.listAnytimeEntries({ reserveCooking: !!reserveCookingBatch })
+    .find((c) => c.descriptor.id === actionId)
   if (!entry) {
     return core.emitResponse(false, core.listAnytimeEntries({ ignoreUnfinishedStepGate: true }).some((c) => c.descriptor.id === actionId)
       ? ANYTIME_OBSERVATION_UNDER_UNFINISHED_STEP

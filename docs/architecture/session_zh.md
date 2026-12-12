@@ -37,7 +37,7 @@ loadState(raw)
 undoStep() / undoAction()
 ```
 
-随时行动属于当前提示等待回应的座位（路由的 `waitingSeat`），即使 Provisional Continuation Scope 未关闭，也不归另一座位提示背后的帧所有者（#2207）。
+随时行动属于当前等待回应的座位（路由的 `waitingSeat`），即使暂定作用域未关闭也一样（#2207）。守卫生效期间，安置动物的座位仍可按当前提供的配方提交 `cook-reserve`，普通随时行动保持关闭。
 
 该座位还有未开始的必做步骤时，随时行动列表不提供含有声明 `producesProtectedObservation` 的行动的流程（目前只有 `draw-ordinary-cards`），`takeAnytimeAction` 也拒绝它们。结算对 `anytime` 命令和该座位在这次激活内的后续命令再做同一检查（只算激活之外的步骤）：产生受保护观察时恢复命令检查点并返回同样的拒绝，不记失败记忆、不追加 `continuation.restored`，也不提供结果演练（#2200）。测试：`anytime-observation-gate-session.test.ts`。
 
@@ -79,7 +79,8 @@ type SessionResponse = {
 
 - Session 测试直接断言这一结构；WebSocket 路径通过 `GameSession.buildSyncPayload()` 序列化并按视角过滤。
 - `waiting-seats.ts` 为实时 `sync-payload.ts` 和已提交的大厅摘要派生 Waiting Seat。轮抽只包含当前有牌包需要选择的已占座位，父母选择包含尚未提交的座位；普通进行局取引擎栈顶帧所有者，包括交接确认帧，无帧时回退到工作轮转玩家。该投影独立于 Interaction Player。等待房间、单人开局选牌与结束局没有待行动座位。测试：`shared/session/__tests__/waiting-seats.test.ts`、`server/__tests__/lobby-my-rooms.test.ts`、`server/game/__tests__/authoritative-session-sync-payload.test.ts`。
-- 每个修改命令都经过一个结算边界（[ADR 0015](../adr/0015-provisional-cross-player-continuation-resolution.md)）。失败的命令不改变任何东西：每个不带 `durableTransition` 的 `ok:false`（包括输入拒绝）都恢复完整的命令检查点，包括历史与行动起点 metadata，因此既不落库也不广播；已产生受保护观察的失败命令按持久拒绝处理并记住失败，不泄露观察也不能重抽。已接受的回答让之后的必选步骤付不起时返回 `ok:true` 与 `engine-blocked`。规则上合法但破坏守卫的命令保留其持久的暂定恢复与失败记忆；在受守卫范围内提交的非法输入两者都不获得。
+- 每个修改命令结算一次（[ADR 0015](../adr/0015-provisional-cross-player-continuation-resolution.md)）。不带 `durableTransition` 的 `ok:false` 恢复完整的命令检查点，包括历史与行动起点信息，不落库也不广播。非法输入不记失败。违反守卫或受保护观察规则时，系统持久化恢复结果并记住失败命令，防止泄露或重抽。
+- 已承诺的行动格在前置效果中换手时，以本次命令执行前的状态开启暂定作用域。Session 在展开前后检查同一个宿主。撤销记录引用活动作用域的标识，私有游标保留仍能通过撤销回到的已完成作用域，撤销时恢复相应守卫。未受保证的宿主受阻时，系统恢复检查点并记住失败命令。作用域外已接受的操作导致后续阻塞时返回 `ok:true` 与 `engine-blocked`，由玩家显式撤销。
 - 命令因强制续行守卫或受保护观察被拒时，`SessionResponse.error` 返回 `continuation.restored` 事件的原因。提交者的提示和公共日志用同一个语言键翻译该原因。
 - 每次出现 `confirm-player-switch` 时，若交出方自己的必选后续仍未受保证，交出方会看到警告。Session 根据当前暂定范围生成提示，恢复存档中的切换确认帧时也如此。其他视角仍显示普通交接。
 - 失败记忆比较规则状态时排除恢复与完成的记账事件（`continuation.restored`、`anytime.completed`）。完成反应产生的状态变化和领域事实仍能重新开放失败命令；仅完成无效果的 anytime flow 不会。

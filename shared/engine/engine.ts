@@ -31,6 +31,7 @@ import { createEventQuery } from '../events/query'
 import { eventsToLogEntries } from '../events/log-mapper'
 import type { EngineInternals } from './engine-internals'
 import {
+  bindSpaceBeforeGroups,
   buildOwnedFlowNode,
   buildFlowNode,
   canStartNode,
@@ -50,7 +51,7 @@ import { isPendingChoiceValueAllowed, pendingEnvelopeChoices } from './pending-v
 import { isProtectedActionCancel } from './protected-action-cancel'
 import { isInjectedAnytimeActionContext, tagInjectedAnytimeFlow } from './action-context-flags'
 import { preserveContinuationEventScopes } from './continuation-events'
-import { wrapSpaceUse } from './space-use-nodes'
+import { actionSpaceQueryContext, startedSpaceBeforeHosts, wrapSpaceUse } from './space-use-nodes'
 
 type EngineDeps = {
   registry: ActionRegistry
@@ -173,6 +174,7 @@ const restoreSharedCursorData = (node: EngineNode, data: Record<string, unknown>
     node.anytimeWindow = data.anytimeWindow as EngineNode['anytimeWindow']
   }
   if (typeof data.beforeAnytimeAvailable === 'boolean') node.beforeAnytimeAvailable = data.beforeAnytimeAvailable
+  if (typeof data.continuationHostId === 'string') node.continuationHostId = data.continuationHostId
   if (typeof data.mandatory === 'boolean') node.mandatory = data.mandatory
   if (data.pending && typeof data.pending === 'object') {
     node.setPending(data.pending as PendingEnvelope)
@@ -568,13 +570,16 @@ export class Engine {
     space: ActionSpace,
     frameOwnerPlayerId: string,
     options: {
+      handoff?: boolean
       protectedObservations?: readonly ProtectedObservation[]
       activeHostNodeIds?: ReadonlySet<string>
     } = {},
   ): MandatoryContinuationProbe[] {
+    const startedHosts = options.handoff ? startedSpaceBeforeHosts(this.tree) : undefined
     return unstartedMandatoryNodes(this.tree, (node) => {
-      if ((node instanceof ActionNode && node.beforePhaseResolved) || options.activeHostNodeIds?.has(node.id)) return true
       if ((node instanceof OrNode || node instanceof XorNode) && node.selectedChildId) return false
+      if (options.activeHostNodeIds?.has(node.continuationHostId ?? node.id)) return true
+      if (node instanceof ActionNode && (node.beforePhaseResolved || (node.actionSpaceUse && startedHosts?.has(node.id)))) return true
       const ownerPlayerId = effectiveOwnerPlayerId(this._internals(), node.id, frameOwnerPlayerId) ?? frameOwnerPlayerId
       return options.protectedObservations?.some((observation) => !observation.knownToPlayerIds?.includes(ownerPlayerId)) === true
     })
@@ -594,6 +599,7 @@ export class Engine {
           ?? withLiveDefinition(cloneSnapshotValue(space), space)
         const transactionEvents = cloneSnapshotValue(this.events.currentTransactionEvents())
         const context = player ? {
+          ...cloneSnapshotValue(actionSpaceQueryContext(node)),
           actionHooks: this.hooks.actionHooks,
           state: clonedState,
           player,
@@ -611,13 +617,14 @@ export class Engine {
         const strictDoable = !!context && (actionNode
           ? isActionStrictlyDoableWithoutBeforeTriggers(this._internals(), context, actionNode.resolvedReplacement?.actionId ?? actionNode.actionId)
           : canStartNode(this._internals(), context, node))
+        const host = node.continuationHostId ? this.tree.findNodeById(node.continuationHostId) : node
+        const parentId = host instanceof ActionNode ? host.continuationParentHostNodeId : undefined
+        const parent = parentId ? this.tree.findNodeById(parentId) : undefined
         return {
-          nodeId: node.id,
+          nodeId: node.continuationHostId ?? node.id,
           actionId: actionNode?.actionId ?? space.id,
           ownerPlayerId,
-          ...(actionNode?.continuationParentHostNodeId
-            ? { parentHostNodeId: actionNode.continuationParentHostNodeId }
-            : {}),
+          ...(parentId ? { parentHostNodeId: parent?.continuationHostId ?? parentId } : {}),
           strictDoable,
         }
       })
@@ -673,6 +680,9 @@ export class Engine {
     if (ctx && nextUnresolved) {
       enforceCompositeContinuationMandatory(nextUnresolved)
       nextUnresolved.beforeAnytimeAvailable = true
+      if (nextUnresolved instanceof ActionNode && nextUnresolved.actionSpaceUse) {
+        bindSpaceBeforeGroups(flowNodes, nextUnresolved)
+      }
     }
     if (nextUnresolved) {
       this.tree.insertBefore(nextUnresolved.id, flowNodes)
@@ -838,7 +848,10 @@ export class Engine {
   }
 
   proceed(context: EngineContext): EngineStepResult {
-    return engineProceed(this._internals(), { ...context, actionHooks: this.hooks.actionHooks })
+    const step = engineProceed(this._internals(), { ...context, actionHooks: this.hooks.actionHooks })
+    if (step.type !== 'blocked') return step
+    const hostId = this.tree.findNodeById(step.nodeId)?.continuationHostId
+    return hostId ? { ...step, continuationHostId: hostId } : step
   }
 
   resolveChoice(

@@ -109,8 +109,11 @@ describe('winter plow payment explanation', () => {
     expect(done.scores).toHaveLength(2)
   })
 
-  it('does not satisfy a newly unaffordable host with another player\'s plowed field', () => {
-    const session = winterSession(state => { state.players[1]!.resources.food = 1 })
+  it.each([1, 2])("does not satisfy the host with another player's plowed field when starting with %i food", food => {
+    const session = winterSession(state => {
+      state.players[0]!.resources.food = food
+      state.players[1]!.resources.food = 1
+    })
     session.withCtx(() => requireActiveCardRegistry('plow owner regression').registerListener({
       id: 'test:another-player-field-before-host', actionSpaces: ['farmland'], phases: ['before'], mandatory: true,
       handler: ({ player }) => player.id !== 'p1' ? undefined : {
@@ -123,16 +126,36 @@ describe('winter plow payment explanation', () => {
     session.takeAction(0, 'farmland')
     const offered = confirmPlayerSwitch(session)
     expect(offered.interaction).toMatchObject({ stateId: 'wait', playerIndex: 1, request: { kind: 'farm-select' } })
-    let blocked = session.commitSelectionChoice(1, { tile: { row: 0, col: 0 } })
-    if (blocked.interaction.stateId === 'wait' && blocked.interaction.request.kind === 'confirm-player-switch') {
-      blocked = confirmPlayerSwitch(session)
+    if (food === 1) {
+      const { interaction } = offered
+      if (interaction.stateId !== 'wait' || interaction.request.kind !== 'farm-select' ||
+        interaction.request.farm.farmType !== 'plow') throw new Error('expected a plow selection')
+      const tiles = interaction.request.farm.selectableTiles
+      expect(tiles.length).toBeGreaterThan(1)
+      for (const tile of tiles.slice(0, -1)) {
+        const rejected = session.commitSelectionChoice(1, { tile })
+        expect(rejected).toMatchObject({ ok: false, error: 'commandRejected' })
+        expect(rejected.state.players.map(player => player.resources.food)).toEqual([1, 1])
+        expect(rejected.state.players[1]!.fields).toHaveLength(0)
+      }
+      const restored = session.commitSelectionChoice(1, { tile: tiles.at(-1)! })
+      expect(restored).toMatchObject({ ok: true, interaction: { stateId: 'idle' } })
+      expect(restored.state.players.map(player => player.resources.food)).toEqual([1, 1])
+      expect(restored.state.events.some(event => event.type === 'farm.fieldPlowed')).toBe(false)
+      expect(session.getActionAvailability(0).farmland).toBe(false)
+      expect(session.takeAction(0, 'forest').ok).toBe(true)
+      return
     }
-    expect(blocked.ok, blocked.error).toBe(true)
-    expect(blocked.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'engine-blocked', actionId: 'plow' } })
-    expect(blocked.state.players[0]!.fields).toHaveLength(0)
-    expect(blocked.state.players[0]!.resources.food).toBe(0)
-    expect(blocked.state.players[1]!.fields).toHaveLength(1)
-    expect(blocked.state.events.filter(event => event.type === 'farm.fieldPlowed')).toEqual([
+    let own = session.commitSelectionChoice(1, { tile: { row: 0, col: 0 } })
+    if (own.interaction.stateId === 'wait' && own.interaction.request.kind === 'confirm-player-switch') {
+      own = confirmPlayerSwitch(session)
+    }
+    expect(own.ok, own.error).toBe(true)
+    expect(own.interaction).toMatchObject({ playerIndex: 0, request: { kind: 'farm-select', farm: { farmType: 'plow' } } })
+    expect(own.state.players[0]!.fields).toHaveLength(0)
+    expect(own.state.players[0]!.resources.food).toBe(1)
+    expect(own.state.players[1]!.fields).toHaveLength(1)
+    expect(own.state.events.filter(event => event.type === 'farm.fieldPlowed')).toEqual([
       expect.objectContaining({ fields: [{ playerId: 'p2', row: 0, col: 0 }] }),
     ])
   })
