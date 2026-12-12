@@ -3,8 +3,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
 import type { GameState } from '../../shared/contract/types'
 import { setWorkersAtHome } from '../../shared/domain/player'
-import { pushToCardStack } from '../../shared/cards/helpers/card-state'
-import { createWorkSession } from './_helpers/session-fixtures'
+import { getCardStack, pushToCardStack } from '../../shared/cards/helpers/card-state'
+import { createWorkSession, forkSession } from './_helpers/session-fixtures'
+import { acceptCard, work } from './_helpers/standard-solo-cards'
 import { assertRejectedUnchanged, getChoiceOptions } from './_helpers/session-assertions'
 
 const sessions: GameSession[] = []
@@ -47,6 +48,12 @@ const track = (session: GameSession) => {
   return session
 }
 
+const expectUnavailable = (response: SessionResponse, value: string) => {
+  expect(getChoiceOptions(response).find(option => option.value === value)).toMatchObject({
+    disabled: true, disabledReasonKey: 'ui.interactionTriggerUnavailable',
+  })
+}
+
 const failsUnchanged = (session: GameSession, command: () => SessionResponse, error: string): SessionResponse => {
   const before = session.getState()
   const response = assertRejectedUnchanged(session, command)
@@ -83,7 +90,7 @@ const moorFencing = () => {
   return session
 }
 
-const guestRoom = () => {
+const guestRoom = (withGrocer: boolean) => {
   const session = track(createWorkSession({ seed: 2203, configure: state => {
     clearPlayers(state)
     state.currentPlayerIndex = 1
@@ -94,6 +101,10 @@ const guestRoom = () => {
     p0.fields = [{ row: 0, col: 0, stacks: [] }] as never
     p0.minorPlayed = ['E022_GuestRoom']
     pushToCardStack(p0, 'E022_GuestRoom', ['food'])
+    if (withGrocer) {
+      p0.occupationPlayed = ['A102_Grocer']
+      pushToCardStack(p0, 'A102_Grocer', GROCER_GOODS.slice(0, -1))
+    }
   } }))
   ok(session.takeAction(1, 'forest'))
   const interaction = session.getState().interaction
@@ -101,15 +112,16 @@ const guestRoom = () => {
   return { session, offer: ok(session.resolveChoice(interaction.playerIndex, 'confirm')) }
 }
 
-const openGuestRoomMenu = (branch: 'guest-room' | 'ordinary') => {
-  const { session, offer } = guestRoom()
+const openGuestRoomMenu = (branch: 'guest-room' | 'ordinary', withGrocer = false) => {
+  const { session, offer } = guestRoom(withGrocer)
   const option = getChoiceOptions(offer).find(candidate => branch === 'guest-room'
     ? candidate.sourceCard === 'E022_GuestRoom'
     : candidate.labelKey === 'actions.place-farmer.name')
   assert.ok(option, JSON.stringify(getChoiceOptions(offer)))
   const menu = ok(session.resolveChoice(0, option.value))
   expect(promptKeyOf(menu)).toBe('ui.interactionPlaceFarmerExtra')
-  expect(getChoiceOptions(menu).map(candidate => candidate.value)).toContain('grain-utilization')
+  const sow = getChoiceOptions(menu).find(candidate => candidate.value === 'grain-utilization')
+  assert.ok(sow && !sow.disabled)
   return session
 }
 
@@ -140,17 +152,23 @@ const tapsMenu = () => {
   expect(menu.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0 })
   const borrow = getChoiceOptions(menu).find(option => option.labelKey === 'moor.specialActions.hiring-fair')
   assert.ok(borrow, JSON.stringify(getChoiceOptions(menu)))
+  expect(borrow.disabled).toBeFalsy()
   return { session, borrow: borrow.value }
 }
 
-const sleightBatch = () => {
-  const session = track(createWorkSession({ seed: 7078, options: MOOR, configure: state => {
+const sleightBatch = (grocerTop?: 'wood' | 'grain') => {
+  const session = track(createWorkSession({ seed: 7078, options: grocerTop ? {} : MOOR, configure: state => {
     clearPlayers(state)
     for (const player of state.players) player.farmTerrain = []
     const p0 = state.players[0]!
     p0.minorHand = ['E078_SleightofHand']
     p0.occupationPlayed = ['A098_StableArchitect', 'A133_Braggart', 'B098_OrganicFarmer']
     Object.assign(p0.resources, { wood: 2, clay: 1 })
+    if (grocerTop) {
+      p0.occupationPlayed[0] = 'A102_Grocer'
+      pushToCardStack(p0, 'A102_Grocer', grocerTop === 'wood' ? GROCER_GOODS : GROCER_GOODS.slice(0, -1))
+      Object.assign(p0.resources, { wood: 1, food: 1 })
+    }
   } }))
   let response = ok(session.takeAction(0, 'meeting-place'))
   for (let step = 0; step < 5 && kindOf(response) !== 'resource-batch-exchange-select'; step += 1) {
@@ -166,29 +184,43 @@ const sleightBatch = () => {
 
 const SLEIGHT_BATCH = { resourceBatchExchange: { discard: { wood: 2 }, receive: { stone: 2 } } }
 
-const landConsolidation = () => {
-  const session = track(createWorkSession({ seed: 2203, configure: state => {
-    clearPlayers(state)
-    const p0 = state.players[0]!
-    p0.minorPlayed = ['C069_LandConsolidation', 'A071_ClearingSpade']
-    p0.fields = [
-      { row: 0, col: 0, stacks: [{ kind: 'grain', remaining: 3 }] },
-      { row: 0, col: 1, stacks: [] },
-    ] as never
-  } }))
-  expect(kindOf(ok(session.takeAnytimeAction(0, 'C69-land-consolidation-anytime')))).toBe('selection')
+const grainField = (col: number) => ({ row: 0, col, stacks: [{ kind: 'grain' as const, remaining: 3 }] })
+const origin = { row: 0, col: 0 }
+const destination = { row: 0, col: 1 }
+const otherField = { row: 0, col: 2 }
+
+const expectTiles = (response: SessionResponse, positions: typeof origin[]) => {
+  assert.ok(response.interaction.stateId === 'wait' && response.interaction.request.kind === 'selection')
+  expect(response.interaction.request.selection).toMatchObject({ kind: 'farm-position', selectablePositions: positions })
+}
+
+const fieldSession = (secondSource: boolean) => track(createWorkSession({ seed: 2203, configure: state => {
+  clearPlayers(state)
+  const p0 = state.players[0]!
+  p0.minorPlayed = ['C069_LandConsolidation', 'A071_ClearingSpade']
+  p0.fields = [
+    grainField(0),
+    { ...destination, stacks: [] },
+    ...(secondSource ? [grainField(2)] : []),
+  ]
+} }))
+
+const landConsolidation = (secondSource = false) => {
+  const session = fieldSession(secondSource)
+  const request = ok(session.takeAnytimeAction(0, 'C69-land-consolidation-anytime'))
+  expectTiles(request, secondSource ? [origin, otherField] : [origin])
   return session
 }
 
-const moveOneGrainWithClearingSpade = (session: GameSession) => {
+const chooseSpadeSource = (session: GameSession) => {
   ok(session.takeAnytimeAction(0, 'A71-clearing-spade-anytime'))
-  let response = ok(session.commitSelectionChoice(0, { positions: [{ row: 0, col: 0 }] }))
-  if (promptKeyOf(response) === 'ui.interactionSelection' && JSON.stringify(response.interaction).includes('"col":1') &&
-    !JSON.stringify(response.interaction).includes('"col":0')) {
-    response = ok(session.commitSelectionChoice(0, { positions: [{ row: 0, col: 1 }] }))
-  }
-  expect(JSON.stringify(response.state.players[0]!.fields)).toContain('"remaining":2')
-  expect(kindOf(response)).toBe('selection')
+  const target = ok(session.commitSelectionChoice(0, { positions: [origin] }))
+  expectTiles(target, [destination])
+}
+
+const moveToDestination = (session: GameSession) => {
+  const response = ok(session.commitSelectionChoice(0, { positions: [destination] }))
+  expect(response.state.players[0]!.fields[0]!.stacks[0]?.remaining).toBe(2)
   return response
 }
 
@@ -198,6 +230,96 @@ const undoStepRestores = (session: GameSession, steps = 1) => {
   expect(undone.interaction.stateId).toBe('wait')
   return undone
 }
+
+describe('#2218 returning to a pending prompt after an anytime action', () => {
+  it('re-enables sowing after buying grain without spending the E022 payment again', () => {
+    const session = openGuestRoomMenu('guest-room', true)
+    const cooked = cookOnlyVegetable(session)
+    expectUnavailable(cooked, 'grain-utilization')
+    const bought = ok(session.takeAnytimeAction(0, 'A102-grocer-anytime'))
+    const sow = getChoiceOptions(bought).filter(option => option.value === 'grain-utilization')
+    expect(sow).toHaveLength(1)
+    expect(sow[0]!.disabled).toBeFalsy()
+    expect(sow[0]!.disabledReasonKey).toBeUndefined()
+    expect(getCardStack(bought.state.players[0]!, 'E022_GuestRoom')).toEqual([])
+    expect(bought.state.players[0]!.resources).toMatchObject({ food: 1, grain: 1 })
+    ok(session.resolveChoice(0, 'grain-utilization'))
+  })
+
+  it('reads and restores an issued E078 request without recalculating it outside an anytime return', () => {
+    const session = sleightBatch('wood')
+    const before = session.getState().interaction
+    assert.ok(before.stateId === 'wait')
+    const edited = ok(session.devSetResources(0, { wood: 3 }))
+    expect(edited.state.players[0]!.resources.wood).toBe(3)
+    const restored = track(forkSession(session))
+    expect(restored.getState().interaction).toMatchObject({ requestKey: before.requestKey, request: before.request })
+    const bought = ok(restored.takeAnytimeAction(0, 'A102-grocer-anytime'))
+    expect(bought.interaction).toMatchObject({ request: { discardAvailableByResource: { wood: 4 } } })
+  })
+
+  it('M054 disables borrowing if A102 spends the required food after plowing', () => {
+    const session = track(work({ seed: 1293, round: 7, playerCount: 2, configure: state => {
+      const p0 = state.players[0]!
+      p0.minorPlayed = ['M054_AgriculturalImplement']
+      p0.occupationPlayed = ['A102_Grocer']
+      pushToCardStack(p0, 'A102_Grocer', GROCER_GOODS)
+      p0.resources.food = 2
+      const card = state.farmersOfTheMoor!.specialActionCards.find(entry => entry.actions.includes('hiring-fair'))!
+      card.location = { kind: 'playerFaceUp', playerId: state.players[1]!.id }
+    } }))
+    ok(session.takeAction(0, 'farmland'))
+    const plowed = ok(session.commitSelectionChoice(0, { tile: { row: 0, col: 2 } }))
+    const menu = ok(acceptCard(session, plowed, 'M054_AgriculturalImplement'))
+    const borrow = getChoiceOptions(menu).find(option => option.labelKey === 'moor.specialActions.hiring-fair')
+    assert.ok(borrow && !borrow.disabled)
+    const bought = ok(session.takeAnytimeAction(0, 'A102-grocer-anytime'))
+    expect(bought.state.players[0]!.resources.food).toBe(1)
+    expectUnavailable(bought, borrow.value)
+  })
+
+  it('resumes the chosen A071 source after restore and keeps only the other qualifying C069 field', () => {
+    const session = landConsolidation(true)
+    chooseSpadeSource(session)
+    const restored = track(forkSession(session))
+    expectTiles(restored.getState(), [destination])
+    expectTiles(moveToDestination(restored), [otherField])
+    const swapped = ok(restored.commitSelectionChoice(0, { positions: [otherField] }))
+    expect(swapped.state.players[0]!.fields.map(field => field.stacks)).toEqual([
+      [{ kind: 'grain', remaining: 2 }], [{ kind: 'grain', remaining: 1 }], [{ kind: 'vegetable', remaining: 1 }],
+    ])
+  })
+
+  it('does not redirect an A071 move to another field when C069 changes its chosen source', () => {
+    const session = fieldSession(true)
+    chooseSpadeSource(session)
+    ok(session.takeAnytimeAction(0, 'C69-land-consolidation-anytime'))
+    const swapped = ok(session.commitSelectionChoice(0, { positions: [origin] }))
+    expectTiles(swapped, [])
+    failsUnchanged(session, () => session.commitSelectionChoice(0, { positions: [destination] }), 'invalid selection position')
+    expectTiles(undoStepRestores(session), [origin, otherField])
+  })
+
+  it('E078 keeps the same request when A102 supplies grain', () => {
+    const session = sleightBatch('grain')
+    const before = session.getState().interaction
+    assert.ok(before.stateId === 'wait')
+    const bought = ok(session.takeAnytimeAction(0, 'A102-grocer-anytime'))
+    expect(bought.state.players[0]!.resources.grain).toBe(1)
+    assert.ok(bought.interaction.stateId === 'wait')
+    expect(bought.interaction.requestKey).toBe(before.requestKey)
+    expect(bought.interaction.request).toEqual(before.request)
+  })
+
+  it('E078 accepts both wood after buying the second one with A102', () => {
+    const session = sleightBatch('wood')
+    expect(session.getState().interaction).toMatchObject({ request: { discardAvailableByResource: { wood: 1 } } })
+    const bought = ok(session.takeAnytimeAction(0, 'A102-grocer-anytime'))
+    expect(bought.state.players[0]!.resources.wood).toBe(2)
+    expect(bought.interaction).toMatchObject({ request: { discardAvailableByResource: { wood: 2 } } })
+    expect(ok(session.commitSelectionChoice(0, SLEIGHT_BATCH)).state.players[0]!.resources).toMatchObject({ wood: 0, stone: 2 })
+  })
+})
 
 describe('#2203 a failed answer leaves the game unchanged', () => {
   it('Moor fencing after converting wood to fuel', () => {
@@ -211,24 +333,26 @@ describe('#2203 a failed answer leaves the game unchanged', () => {
 
   it('E022_GuestRoom extra-turn placement after cooking blocks nothing', () => {
     const session = openGuestRoomMenu('guest-room')
-    cookOnlyVegetable(session)
-    failsUnchanged(session, () => session.resolveChoice(0, 'grain-utilization'), 'log.placeFarmerFail')
+    expectUnavailable(cookOnlyVegetable(session), 'grain-utilization')
+    failsUnchanged(session, () => session.resolveChoice(0, 'grain-utilization'), 'choice disabled')
     const placed = ok(session.resolveChoice(0, 'day-laborer'))
     expect(placed.state.actionSpaces.find(space => space.id === 'day-laborer')?.takenBy).toEqual([expect.objectContaining({ playerId: placed.state.players[0]!.id })])
   })
 
   it('ordinary placement beside E022_GuestRoom after cooking pops no frame', () => {
     const session = openGuestRoomMenu('ordinary')
-    cookOnlyVegetable(session)
-    failsUnchanged(session, () => session.resolveChoice(0, 'grain-utilization'), 'log.placeFarmerFail')
+    expectUnavailable(cookOnlyVegetable(session), 'grain-utilization')
+    failsUnchanged(session, () => session.resolveChoice(0, 'grain-utilization'), 'choice disabled')
     const placed = ok(session.resolveChoice(0, 'day-laborer'))
     expect(placed.state.actionSpaces.find(space => space.id === 'day-laborer')?.takenBy).toEqual([expect.objectContaining({ playerId: placed.state.players[0]!.id })])
   })
 
   it('M057_Taps borrow after an A102_Grocer purchase no longer soft-locks the round', () => {
     const { session, borrow } = tapsMenu()
-    expect(ok(session.takeAnytimeAction(0, 'A102-grocer-anytime')).state.players[0]!.resources.food).toBe(1)
-    failsUnchanged(session, () => session.resolveChoice(0, borrow), 'not enough food')
+    const bought = ok(session.takeAnytimeAction(0, 'A102-grocer-anytime'))
+    expect(bought.state.players[0]!.resources.food).toBe(1)
+    expectUnavailable(bought, borrow)
+    failsUnchanged(session, () => session.resolveChoice(0, borrow), 'choice disabled')
     expect(undoStepRestores(session).state.players[0]!.resources.food).toBe(2)
     const borrowed = ok(session.resolveChoice(0, borrow))
     expect(borrowed.state.players[0]!.resources.food).toBe(1)
@@ -236,18 +360,21 @@ describe('#2203 a failed answer leaves the game unchanged', () => {
 
   it('E078_SleightofHand batch after converting wood to fuel', () => {
     const session = sleightBatch()
-    convertOneWoodToFuel(session)
-    failsUnchanged(session, () => session.commitSelectionChoice(0, SLEIGHT_BATCH), 'exchange.batch.not-enough')
+    const converted = convertOneWoodToFuel(session)
+    expect(converted.interaction).toMatchObject({ request: { discardAvailableByResource: { wood: 1, clay: 1 } } })
+    failsUnchanged(session, () => session.commitSelectionChoice(0, SLEIGHT_BATCH), 'resource-batch.error.invalid-discard-wood')
     expect(undoStepRestores(session, 2).state.players[0]!.resources).toMatchObject({ wood: 2, fuel: 0 })
     expect(ok(session.commitSelectionChoice(0, SLEIGHT_BATCH)).state.players[0]!.resources).toMatchObject({ wood: 0, stone: 2 })
   })
 
   it('C069_LandConsolidation field after A071_ClearingSpade moved grain away', () => {
     const session = landConsolidation()
-    moveOneGrainWithClearingSpade(session)
-    failsUnchanged(session, () => session.commitSelectionChoice(0, { positions: [{ row: 0, col: 0 }] }), 'log.actionFail')
+    chooseSpadeSource(session)
+    expectTiles(moveToDestination(session), [])
+    failsUnchanged(session, () => session.commitSelectionChoice(0, { positions: [origin] }), 'invalid selection position')
     const undone = undoStepRestores(session)
-    expect(JSON.stringify(undone.state.players[0]!.fields)).not.toContain('"remaining":2')
+    expect(undone.state.players[0]!.fields[0]!.stacks[0]?.remaining).toBe(3)
+    expectTiles(undone, [destination])
   })
 })
 

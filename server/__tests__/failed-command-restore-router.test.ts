@@ -74,7 +74,9 @@ describe('#2203 a failed answer at the router', () => {
     const recipe = choiceOptions(room).find(option => option.sourceCard === 'Major_Fireplace1' && option.value.startsWith('trade:'))!
     await send(0, { type: 'choice', value: recipe.value } as ClientCommand)
     expect(room.session.state.players[0]!.resources.vegetable).toBe(0)
-    expect(choiceOptions(room).map(option => option.value)).toContain('grain-utilization')
+    expect(choiceOptions(room).find(option => option.value === 'grain-utilization')).toMatchObject({
+      disabled: true, disabledReasonKey: 'ui.interactionTriggerUnavailable',
+    })
 
     const version = room.version
     const stored = (await deps.persistence.load(room.id))!
@@ -83,13 +85,14 @@ describe('#2203 a failed answer at the router', () => {
     await send(0, { type: 'choice', value: 'grain-utilization' } as ClientCommand)
 
     expect(sent(seat(1))).toEqual([])
-    expect(sent(seat(0)).some(message => message.payload?.ok === false && message.payload?.error === 'log.placeFarmerFail')).toBe(true)
+    expect(sent(seat(0)).some(message => message.payload?.ok === false && message.payload?.error === 'choice disabled')).toBe(true)
     expect(room.version).toBe(version)
     expect(JSON.stringify(room.session.getState().state)).toBe(memory)
     const after = (await deps.persistence.load(room.id))!
     expect(after.version).toBe(stored.version)
     const restored = snapshotToRoom(after)
     try {
+      expect(choiceOptions(restored).find(option => option.value === 'grain-utilization')?.disabled).toBe(true)
       expect(JSON.parse(JSON.stringify(restored.session.getState().state))).toEqual(JSON.parse(memory))
     } finally {
       restored.session.dispose()

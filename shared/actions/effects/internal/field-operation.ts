@@ -6,7 +6,7 @@ import { selectionAction } from './selection'
 import { getLogicalFields, mutateLogicalFields } from '../../../cards/helpers/card-field'
 import { parsePositionKey, positionKey } from '../../../domain/farm'
 import { gainLeaf } from '../../../cards/helpers/pay-gain-node'
-import { fieldOperationFlow, type FieldOperation } from '../../plans/field-operation'
+import { fieldOperationFlow, fieldOperationTargets, type FieldOperation } from '../../plans/field-operation'
 import { getFarmyardSpaceStates } from '../../../domain/farmyard-space-states'
 
 const positiveInteger = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value > 0
@@ -64,6 +64,16 @@ const sequence = (children: ActionFlow[]): ActionFlow | undefined => children.le
 export const fieldOperationAction: ActionDefinition = {
   id: 'field-operation', nameKey: 'actions.selection.name', descriptionKey: 'actions.selection.description',
   roundAvailable: 1, gainPerRound: {}, canBeExecutedByPlayer: () => true,
+  projectInteractionRequest: ({ player, params, afterAnytime }, request) => {
+    if (!afterAnytime || request.kind !== 'selection' || request.selection?.kind !== 'farm-position') return { request }
+    const operation = readOperation(params?.operation)
+    if (!operation || (operation.kind !== 'move' && operation.kind !== 'move-destination' && operation.kind !== 'replace')) return { request }
+    const selectableTiles = fieldOperationTargets(player, operation)
+    return {
+      request: { ...request, selection: { ...request.selection, selectablePositions: selectableTiles } },
+      actionContextWrite: { selectableTiles },
+    }
+  },
   previewEffect: ({ params, actionContext }) => {
     const operation = readOperation(params?.operation)
     if (!operation) return
@@ -81,20 +91,9 @@ export const fieldOperationAction: ActionDefinition = {
     if (operation.kind === 'move' || operation.kind === 'move-destination') {
       const position = payload && typeof payload === 'object' && 'positions' in payload && Array.isArray(payload.positions)
         ? payload.positions[0] : undefined
-      const source = typeof position === 'string' && findField(context.player, operation.kind === 'move' ? position : operation.sourcePosition)
-      const stack = source && top(source)?.stack
-      if (!stack || stack.remaining <= operation.amount || (operation.sourceCrops && !operation.sourceCrops.includes(stack.kind))) {
+      if ((operation.kind === 'move' && !context.sourceCard) || typeof position !== 'string' ||
+          !fieldOperationTargets(context.player, operation).some(tile => positionKey(tile) === position)) {
         return { type: 'fail', errorKey: 'log.actionFail', recoverable: true }
-      }
-      if (operation.kind === 'move' && (!context.sourceCard || !getLogicalFields(context.player).some(target =>
-        !target.stacks.length && (!target.allowedCrops || target.allowedCrops.includes(stack.kind))))) {
-        return { type: 'fail', errorKey: 'log.actionFail', recoverable: true }
-      }
-      if (operation.kind === 'move-destination') {
-        const target = typeof position === 'string' && findField(context.player, position)
-        if (!target || target.stacks.length || (target.allowedCrops && !target.allowedCrops.includes(stack.kind))) {
-          return { type: 'fail', errorKey: 'log.actionFail', recoverable: true }
-        }
       }
     }
     const validation = selectionAction.resolveChoice?.(context, choice, payload)
@@ -115,14 +114,10 @@ export const fieldOperationAction: ActionDefinition = {
       const slot = top(field)
       if (operation.kind === 'move') {
         if (!slot?.stack || slot.stack.remaining <= operation.amount || !context.sourceCard) return { type: 'fail', errorKey: 'log.actionFail' }
-        const targets = getLogicalFields(context.player).flatMap(target => {
-          if (target.stacks.length || (target.allowedCrops && !target.allowedCrops.includes(slot.stack!.kind))) return []
-          if (target.kind === 'farmyard') return [{ row: target.row, col: target.col }]
-          const targetSlot = target.slots[0]
-          return targetSlot ? [{ ...targetSlot.tile, ...(target.sourceCard ? { sourceCard: target.sourceCard, groupKey: target.groupKey, cardFieldSlot: targetSlot.index } : {}) }] : []
-        })
+        const destination = { ...operation, kind: 'move-destination' as const, sourcePosition: positionKey(slot.tile) }
+        const targets = fieldOperationTargets(context.player, destination)
         if (!targets.length) return { type: 'fail', errorKey: 'log.actionFail' }
-        return { type: 'flow', flow: fieldOperationFlow(context.sourceCard, { kind: 'move-destination', amount: operation.amount, sourcePosition: positionKey(slot.tile), ...(operation.sourceCrops ? { sourceCrops: operation.sourceCrops } : {}) }, targets), extraData: validation.extraData }
+        return { type: 'flow', flow: fieldOperationFlow(context.sourceCard, destination, targets), extraData: validation.extraData }
       }
       if (operation.kind === 'move-destination') {
         const source = findField(context.player, operation.sourcePosition)

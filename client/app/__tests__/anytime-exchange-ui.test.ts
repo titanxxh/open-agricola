@@ -52,6 +52,15 @@ const serverOption = (
 })
 
 describe('anytime exchange UI helpers', () => {
+  it('shows the disabled reason without submitting a stale trade index', () => {
+    const options = buildAnytimeExchangeOptions(mkPlayer(), [
+      { ...serverOption('trade:0:1', '__basic__', { grain: 1 }, { food: 1 }),
+        disabled: true, disabledReasonKey: 'ui.interactionTriggerUnavailable' },
+    ], id => id, () => undefined)
+    expect(options[0]).toMatchObject({ maxTimes: 0, disabledReasonKey: 'ui.interactionTriggerUnavailable' })
+    expect(buildAnytimeExchangeBulkChoice({ [options[0]!.id]: 1 }, options)).toBeNull()
+  })
+
   it('keeps all metadata-backed anytime rows while wiring affordable rows to server trade indexes', () => {
     const player = mkPlayer({
       resources: { ...emptyResources, boar: 2, cattle: 1 },

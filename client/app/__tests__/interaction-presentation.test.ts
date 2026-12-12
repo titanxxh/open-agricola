@@ -269,6 +269,16 @@ describe('Interaction Presentation', () => {
     expect(plan.suppressChoiceOptions).toBe(true)
   })
 
+  it('keeps the Moor card surface and reason when the last borrowing choice becomes disabled', () => {
+    const plan = buildInteractionPresentationPlan(waitChoice([
+      { ...option('card-action:market:action:hiring-fair'), disabled: true, disabledReasonKey: 'ui.interactionTriggerUnavailable' },
+    ]))
+    expect(plan.kind).toBe('moor-special-action')
+    if (plan.kind !== 'moor-special-action') return
+    expect(plan.choices.byCardAction.size).toBe(0)
+    expect(plan.choices.disabledReasons.get('market:hiring-fair')).toBe('ui.interactionTriggerUnavailable')
+  })
+
   it('prefers authoritative spatial targets over native Moor choice routing', () => {
     const options: ActionChoiceOption[] = [
       { ...option('card-action:moor-special-1-3-work-market:action:fell-trees:2:1'),

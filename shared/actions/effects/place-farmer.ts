@@ -24,6 +24,7 @@ import { selectWorkerForMoorAction } from '../../moor/heating'
 import { incPlacedFarmers } from '../../session/stats'
 import type { ActionHookRegistry } from '../hooks'
 import { computeAllowedPlacementSpaces } from '../helpers/placement-availability'
+import { refreshChoiceOptions } from '../helpers/refresh-choice-options'
 import { missingBuildingResourceSpaceIds } from '../helpers/missing-building-resource-spaces'
 import { OCCUPIED_SPACE_CHOICE_PREFIX } from '../helpers/placement-constants'
 import { declaresPlacementPerson, resolvePlacementPerson, type PlacementPerson } from '../helpers/placement-person'
@@ -188,9 +189,11 @@ export const placeFarmerAction: ActionDefinition = {
   descriptionKey: 'actions.place-farmer.description',
   roundAvailable: 1,
   gainPerRound: {},
-  projectInteractionRequest: (state, player, request, actionContext, actionHooks, sourceCard) => {
-    if (!usesLiveBuildingResourceConstraints(actionContext) || request.kind !== 'choice' || !actionHooks) return { request }
+  projectInteractionRequest: ({ state, player, actionContext, actionHooks, sourceCard, afterAnytime }, request) => {
+    const live = usesLiveBuildingResourceConstraints(actionContext)
+    if ((!live && !afterAnytime) || request.kind !== 'choice' || !actionHooks) return { request }
     const options = placementOptions(state, legalPlacements(state, player, actionHooks, sourceCard, actionContext))
+    if (!live) return { request: { ...request, options: refreshChoiceOptions(request.options, options) } }
     const unchanged = options.length === request.options.length && options.every((option, index) => {
       const current = request.options[index]
       return option.value === current?.value

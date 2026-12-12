@@ -34,6 +34,16 @@ const cards: MoorSpecialActionCardState[] = [
 ]
 
 describe('SpecialActionsPanel', () => {
+  it('shows the reason for a disabled borrowing choice on the card', () => {
+    render(<SpecialActionsPanel locale="zh" playerCount={2} cards={cards}
+      currentPlayerId="p1" availability={{}} canTakeSpecialAction={() => false}
+      disabledReasonKeyFor={(_cardId, actionId) => actionId === 'hiring-fair' ? 'ui.interactionTriggerUnavailable' : undefined}
+      selected={null} onTakeAction={() => {}} />)
+    const borrow = screen.getByRole('button', { name: '雇工集市' })
+    expect(borrow).toBeDisabled()
+    expect(borrow).toHaveAttribute('title', '当前条件不足')
+  })
+
   it('shows the solo current card, public discard and only next-card icons beside the draw count', () => {
     const current: MoorSpecialActionCardState = { ...cards[0]!, location: { kind: 'solo-current' } }
     const discarded: MoorSpecialActionCardState = { ...cards[1]!, location: { kind: 'solo-discard', order: 0 } }

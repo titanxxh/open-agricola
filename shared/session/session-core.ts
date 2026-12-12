@@ -2453,7 +2453,7 @@ export class GameCore {
     }
   }
 
-  private refreshPendingInteractionRequest(): void {
+  private refreshPendingInteractionRequest(resumedNodeId?: string): void {
     const frame = this.engineStack.current()
     const envelope = this.engineStack.peekPendingEnvelope()
     const view = this.engineStack.peekPendingView()
@@ -2463,23 +2463,22 @@ export class GameCore {
     if (!nativeProject && !project) return
     const player = this.state.players[this.effectiveOwnerIndexForFrame(frame, envelope.hostNodeId, view)]
     if (!player) return
-    const snapshot = envelope.contextSnapshot
-    const actionContext = snapshot && typeof snapshot === 'object' && 'actionContext' in snapshot
-      && snapshot.actionContext && typeof snapshot.actionContext === 'object'
-      ? snapshot.actionContext as Record<string, unknown>
-      : undefined
-    const params = snapshot && typeof snapshot === 'object' && 'params' in snapshot
-      && snapshot.params && typeof snapshot.params === 'object'
-      ? snapshot.params as Record<string, unknown> : undefined
-    const projection = nativeProject?.(
-      this.state, player, envelope.request, actionContext, this.actionHooks, view.sourceCard,
-      { params, space: this.getSpaceById(frame.spaceId) ?? this.createSyntheticSpace(frame.spaceId) },
-    )
+    const afterAnytime = envelope.refreshAfterAnytime === true && resumedNodeId === envelope.hostNodeId
+    const snapshot = pendingContextSnapshot(envelope)
+    const projection = nativeProject?.({
+      state: this.state, player, actionHooks: this.actionHooks, sourceCard: view.sourceCard,
+      space: this.getSpaceById(frame.spaceId) ?? this.createSyntheticSpace(frame.spaceId),
+      params: snapshot?.params, actionContext: snapshot?.actionContext, afterAnytime,
+    }, envelope.request)
     let request = projection?.request ?? envelope.request
     if (project) request = project(this.state, player, request, envelope.pendingActionId)
-    if (request === envelope.request && !projection?.promptKey) return
+    if (!afterAnytime && request === envelope.request && !projection?.promptKey && !projection?.actionContextWrite) return
     frame.engine.peekPendingHost()?.setPending({
       ...envelope,
+      ...(afterAnytime ? { refreshAfterAnytime: undefined } : {}),
+      ...(projection?.actionContextWrite
+        ? { contextSnapshot: { ...snapshot, actionContext: { ...snapshot?.actionContext, ...projection.actionContextWrite } } }
+        : {}),
       request,
       ...(projection?.promptKey ? { promptKey: projection.promptKey } : {}),
       choices: request.kind === 'choice' ? request.options : envelope.choices,
@@ -3886,7 +3885,7 @@ export class GameCore {
       }
 
       if (step.type === 'choice') {
-        this.refreshPendingInteractionRequest()
+        this.refreshPendingInteractionRequest(step.nodeId)
         step.choice.options = this.engineStack.peekPendingView()?.choices ?? step.choice.options
         const pendingView = this.engineStack.peekPendingView()
         const pendingCursor = this.engineStack.peekPendingCursor()

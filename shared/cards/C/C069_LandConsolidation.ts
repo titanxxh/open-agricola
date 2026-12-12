@@ -1,11 +1,11 @@
 import { defineMinorCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
-import { fieldOperationFlow } from '../../actions/plans/field-operation'
+import { fieldOperationFlow, fieldOperationTargets } from '../../actions/plans/field-operation'
 import type { CardImpl } from '../registry'
-import { getLogicalFields } from '../helpers/card-field'
 
 const CARD_ID = 'C069_LandConsolidation'
+const operation = { kind: 'replace', from: 'grain', fromAmount: 3, to: 'vegetable', toAmount: 1 } as const
 
 const anytimeListener: CardListenerRegistration = {
   id: 'C69-land-consolidation-anytime',
@@ -14,21 +14,10 @@ const anytimeListener: CardListenerRegistration = {
   phases: ['anytime' as ActionHookPhase],
   preScoring: true,
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    const qualifying = getLogicalFields(context.player).flatMap((field) => {
-      const slot = [...field.slots].reverse().find((candidate) => candidate.stack)
-      const total = field.stacks.reduce((sum, stack) => sum + stack.remaining, 0)
-      if (
-        slot?.stack?.kind !== 'grain' || slot.stack.remaining !== 3 || total !== 3 ||
-        (field.allowedCrops && !field.allowedCrops.includes('vegetable'))
-      ) return []
-      return [{
-        ...slot.tile,
-        ...(field.sourceCard ? { sourceCard: field.sourceCard, groupKey: field.groupKey, cardFieldSlot: slot.index } : {}),
-      }]
-    })
-    if (qualifying.length === 0) return
+    const targets = fieldOperationTargets(context.player, operation)
+    if (targets.length === 0) return
     return {
-      flow: fieldOperationFlow(CARD_ID, { kind: 'replace', from: 'grain', fromAmount: 3, to: 'vegetable', toAmount: 1 }, qualifying),
+      flow: fieldOperationFlow(CARD_ID, operation, targets),
       sourceCard: CARD_ID,
     }
   },

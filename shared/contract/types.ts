@@ -1034,14 +1034,9 @@ export type ActionDefinition = {
   costPreview?: ActionCostPreview
   previewEffect?: (context: ActionExecutionContext) => ChoiceEffectPreview | undefined
   projectInteractionRequest?: (
-    state: GameState,
-    player: PlayerState,
+    context: ActionFlowPlanningContext & { afterAnytime: boolean },
     request: InteractionRequest,
-    actionContext?: Record<string, unknown>,
-    actionHooks?: ActionHookRegistry,
-    sourceCard?: string,
-    context?: Pick<ActionExecutionContext, 'params' | 'space'>,
-  ) => { request: InteractionRequest; promptKey?: PromptKey }
+  ) => { request: InteractionRequest; promptKey?: PromptKey; actionContextWrite?: ActionContext }
   flowFactory?: (context: ActionFlowPlanningContext) => ActionFlow | undefined
   execute: (context: ActionMutationContext) => ActionExecutionResult
   resolveChoice?: (

@@ -191,7 +191,7 @@ const ResourceExchangeRow = ({
   onChange,
 }: {
   locale: Locale
-  option: Pick<HarvestFeedOption, 'id' | 'sourceId' | 'exchangeIndex' | 'sourceName' | 'from' | 'to'>
+  option: Pick<AnytimeExchangeOption, 'id' | 'sourceId' | 'exchangeIndex' | 'sourceName' | 'from' | 'to' | 'disabledReasonKey'>
   current: number
   limit: number
   mode?: 'payment'
@@ -201,6 +201,7 @@ const ResourceExchangeRow = ({
   <div
     className="exchange-row"
     data-testid={testId}
+    title={option.disabledReasonKey ? t(locale, option.disabledReasonKey) : undefined}
   >
     <div className="exchange-name">{option.sourceName}</div>
     <div className="exchange-rate">

@@ -199,8 +199,8 @@ export const constructAction: ActionDefinition = {
   canBeExecutedByPlayer: (state, player, context) =>
     canStartConstruct({ ...context, state, player, actionHooks: context?.actionHooks }),
   costPreview: constructCostPreview,
-  projectInteractionRequest: (state, player, request, actionContext, actionHooks, sourceCard, saved) => {
-    const context = { state, player, actionContext, actionHooks, sourceCard, ...saved }
+  projectInteractionRequest: (context, request) => {
+    const { state, player, actionContext } = context
     const farm = constructFarmSelection(context)
     if (!farm) return { request }
     if (request.kind === 'farm-select') return { request: { ...request, farm } }

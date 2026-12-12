@@ -20,6 +20,7 @@ type SpecialActionsPanelProps = {
   currentPlayerId: string
   availability: SerializedPlayerState['moorSpecialActionAvailability']
   canTakeSpecialAction: (card: MoorSpecialActionCardState, actionId: MoorSpecialActionId) => boolean
+  disabledReasonKeyFor?: (cardId: string, actionId: MoorSpecialActionId) => string | undefined
   selected: SelectedSpecialAction
   onTakeAction: (cardId: string, actionId: MoorSpecialActionId) => void
 }
@@ -52,6 +53,7 @@ export function SpecialActionsPanel({
   currentPlayerId,
   availability,
   canTakeSpecialAction,
+  disabledReasonKeyFor,
   selected,
   onTakeAction,
 }: SpecialActionsPanelProps) {
@@ -83,6 +85,7 @@ export function SpecialActionsPanel({
         <div className="special-action-card__actions">
           {actionStates.map(({ actionId, available }) => {
             const label = specialActionLabel(locale, actionId)
+            const reason = !available && disabledReasonKeyFor?.(card.id, actionId)
             const isSelected = selected?.cardId === card.id && selected.actionId === actionId
             const effectId = `${card.id}-${actionId}-effect`
             return (
@@ -94,7 +97,7 @@ export function SpecialActionsPanel({
                 aria-label={label}
                 aria-pressed={isSelected}
                 aria-describedby={borrowFood > 0 ? `${effectId} ${statusId}` : effectId}
-                title={label}
+                title={reason ? t(locale, reason) : label}
                 onClick={() => onTakeAction(card.id, actionId)}
               >
                 <SpecialActionHeading locale={locale} actionId={actionId} />

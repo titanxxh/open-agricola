@@ -177,6 +177,7 @@ export type PendingMoorSpecialActionChoice = {
 export type PendingMoorSpecialActionChoiceMaps = {
   isActive: boolean
   byCardAction: Map<string, PendingMoorSpecialActionChoice>
+  disabledReasons: Map<string, string>
   byCardActionTile: Map<string, PendingMoorSpecialActionChoice>
   selectableTileKeysByCardAction: Map<string, Set<string>>
 }
@@ -230,17 +231,21 @@ export const buildPendingMoorSpecialActionChoiceMaps = (
   options?: readonly ActionChoiceOption[],
 ): PendingMoorSpecialActionChoiceMaps => {
   const byCardAction = new Map<string, PendingMoorSpecialActionChoice>()
+  const disabledReasons = new Map<string, string>()
   const byCardActionTile = new Map<string, PendingMoorSpecialActionChoice>()
   const selectableTileKeysByCardAction = new Map<string, Set<string>>()
   for (const option of options ?? []) {
     const parsed = parsePendingMoorSpecialActionChoice(option)
     if (!parsed) continue
     const actionKey = pendingMoorSpecialActionKey(parsed.cardId, parsed.actionId)
-    if (!parsed.tileKey) {
-      if (!parsed.disabled) byCardAction.set(actionKey, parsed)
+    if (parsed.disabled) {
+      if (option.disabledReasonKey) disabledReasons.set(actionKey, option.disabledReasonKey)
       continue
     }
-    if (parsed.disabled) continue
+    if (!parsed.tileKey) {
+      byCardAction.set(actionKey, parsed)
+      continue
+    }
     byCardActionTile.set(
       pendingMoorSpecialActionTileKey(parsed.cardId, parsed.actionId, parsed.tileKey),
       parsed,
@@ -250,7 +255,8 @@ export const buildPendingMoorSpecialActionChoiceMaps = (
     selectableTileKeysByCardAction.set(actionKey, tileKeys)
   }
   return {
-    isActive: byCardAction.size > 0 || byCardActionTile.size > 0,
+    isActive: byCardAction.size > 0 || byCardActionTile.size > 0 || disabledReasons.size > 0,
+    disabledReasons,
     byCardAction,
     byCardActionTile,
     selectableTileKeysByCardAction,
