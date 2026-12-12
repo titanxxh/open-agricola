@@ -1,16 +1,24 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardImpl } from '../registry'
-import type { PlayerState } from '../../contract/types'
-import { canRenovate } from '../../actions/effects/renovation'
+import type { GameState, PlayerState } from '../../contract/types'
+import { canRenovate, getRenovation } from '../../actions/effects/renovation'
+import { getCardExchanges } from '../../actions/helpers/exchange-recipes'
 
 const CARD_ID = 'E094_Prophet'
+
+const RENOVATION_RESOURCES = ['clay', 'reed', 'stone'] as const
 
 const hasOtherCardInPlay = (player: PlayerState): boolean =>
   [...player.occupationPlayed, ...player.minorPlayed].some((cardId) => cardId !== CARD_ID)
 
-const mayRenovateAfterPlay = (player: PlayerState): boolean => {
-  if (player.houseType === 'stone') return false
-  if (hasOtherCardInPlay(player)) return true
+const hasAnytimeRenovationResourceExchange = (player: PlayerState, state: GameState | undefined): boolean =>
+  player.improvements.some((cardId) => getCardExchanges(cardId, state).some((exchange) =>
+    (exchange.triggers ?? []).includes('anytime')
+    && RENOVATION_RESOURCES.some((resource) => (exchange.to[resource] ?? 0) > 0)))
+
+const mayRenovateAfterPlay = (player: PlayerState, state?: GameState): boolean => {
+  if (!getRenovation(player)) return false
+  if (hasOtherCardInPlay(player) || hasAnytimeRenovationResourceExchange(player, state)) return true
   return canRenovate(player)
 }
 

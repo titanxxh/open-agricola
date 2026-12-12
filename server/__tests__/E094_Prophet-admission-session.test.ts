@@ -1,3 +1,4 @@
+import '../../shared/cards/A/A010_WoodenShed'
 import '../../shared/cards/A/A116_WoodCutter'
 import '../../shared/cards/D/D014_HammerCrusher'
 import '../../shared/cards/D/D162_ClayFirer'
@@ -14,14 +15,16 @@ const OTHER_OCCUPATION = 'A116_WoodCutter'
 const FILLER = '__test_placeholder__'
 const sessions: GameSession[] = []
 
-const setup = ({ house, resources = {}, occupations = [], minors = [], hand = [CARD_ID, OTHER_OCCUPATION] }: {
+const setup = ({ house, resources = {}, occupations = [], minors = [], improvements = [], moor = false, hand = [CARD_ID, OTHER_OCCUPATION] }: {
   house: PlayerState['houseType']
+  improvements?: string[]
+  moor?: boolean
   hand?: string[]
   resources?: Partial<Resource>
   occupations?: string[]
   minors?: string[]
 }) => {
-  const session = createWorkSession({ seed: 2224, options: { playerCount: 2 }, configure(state) {
+  const session = createWorkSession({ seed: 2224, options: { playerCount: 2, ...(moor ? { enableFarmersOfTheMoor: true, allowIncompleteFarmersOfTheMoorMinorDeal: true } : {}) }, configure(state) {
     state.currentPlayerIndex = 0
     state.round = 8
     state.roundPhase = 'work'
@@ -35,6 +38,7 @@ const setup = ({ house, resources = {}, occupations = [], minors = [], hand = [C
     player.occupationHand = [...hand]
     player.occupationPlayed = [...occupations]
     player.minorPlayed = [...minors]
+    player.improvements = [...improvements]
     player.resources = {
       ...player.resources, wood: 0, clay: 0, reed: 0, stone: 0, food: 5, grain: 0,
       vegetable: 0, sheep: 0, boar: 0, cattle: 0, ...resources,
@@ -107,6 +111,16 @@ describe('E094_Prophet admission', () => {
   it('cannot be played when the renovation cost is unaffordable and no other card is in play', () => {
     expectProphetRefused({ house: 'wood', resources: { clay: 1, reed: 1 } })
     expectProphetRefused({ house: 'clay', resources: { stone: 1, reed: 1 } })
+  })
+
+  it('cannot be played when a card blocks renovation, even with other cards in play', () => {
+    expectProphetRefused({ house: 'wood', minors: ['A010_WoodenShed'], resources: { clay: 5, reed: 5, wood: 4 } })
+  })
+
+  it('is offered when a major improvement exchanges into renovation resources at any time', () => {
+    const session = setup({ house: 'clay', moor: true, improvements: ['Major_Moor_BasketStall'], resources: { reed: 3 } })
+    const { values } = lessonsOptions(session)
+    expect(values).toContain(CARD_ID)
   })
 
   it('renovates a clay house to stone and then offers the optional fence build', () => {
