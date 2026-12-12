@@ -49,24 +49,6 @@ export function startedSpaceBeforeHosts(tree: EngineTree): Set<string> {
   return hosts
 }
 
-function firstRequiredEntry(node: EngineNode): EngineNode | undefined {
-  if (!(node instanceof SequenceNode || node instanceof ParallelNode)) return node
-  for (const child of node.children) {
-    if (child.optional && !child.optionalActive) continue
-    if (node instanceof ParallelNode && node.mode === 'trigger-select' &&
-      !node.triggerChildren.some(trigger => trigger.nodeId === child.id && trigger.mandatory)) continue
-    const entry = firstRequiredEntry(child)
-    if (entry) return entry
-  }
-}
-
-export function inheritSpaceContinuation(host: EngineNode, body: EngineNode): void {
-  const id = host.continuationHostId ?? (host instanceof ActionNode && host.actionSpaceUse ? host.id : undefined)
-  if (!id) return
-  const entry = firstRequiredEntry(body)
-  if (entry) entry.continuationHostId = id
-}
-
 export function actionSpaceQueryContext(node: EngineNode, actionId?: string): Pick<ActionExecutionContext, 'actionSpaceUse'> {
   const effectiveId = actionId ?? (node instanceof ActionNode ? node.resolvedReplacement?.actionId ?? node.actionId : undefined)
   return { actionSpaceUse: node instanceof ActionNode && effectiveId === node.actionId ? node.actionSpaceUse : undefined }

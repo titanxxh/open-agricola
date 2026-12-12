@@ -18,6 +18,7 @@ export abstract class BaseNode implements EngineNode {
   public ownerPlayerId?: string
   public primaryBodyId?: string
   public continuationHostId?: string
+  public continuationParentHostNodeId?: string
   public reactionPhase?: 'immediatelyAfter' | 'after'
   public completionBarrier?: boolean
   public optional?: boolean
@@ -96,6 +97,7 @@ export abstract class BaseNode implements EngineNode {
     const data: Record<string, unknown> = {}
     if (this.ownerPlayerId !== undefined) data.ownerPlayerId = this.ownerPlayerId
     if (this.primaryBodyId !== undefined) data.primaryBodyId = this.primaryBodyId
+    if (this.continuationParentHostNodeId !== undefined) data.continuationParentHostNodeId = this.continuationParentHostNodeId
     if (this.continuationHostId !== undefined) data.continuationHostId = this.continuationHostId
     if (this.reactionPhase !== undefined) data.reactionPhase = this.reactionPhase
     if (this.completionBarrier !== undefined) data.completionBarrier = this.completionBarrier

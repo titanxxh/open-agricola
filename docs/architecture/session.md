@@ -35,7 +35,7 @@ loadState(raw)
 undoStep() / undoAction()
 ```
 
-The router's `waitingSeat` owns anytime actions across scopes (#2207). Guards close the menu but allow that seat's live `cook-reserve` offer during animal reorganization.
+Guards close the anytime menu (#2207). Only the seat placing its animals can use its live `cook-reserve` offer, subject to the same observation check.
 
 An unstarted mandatory step hides and blocks anytime flows declaring `producesProtectedObservation` (currently `draw-ordinary-cards`). Settlement checks `anytime` and the seat's subsequent activation commands against pending steps outside that activation. A Protected Observation restores the checkpoint with the same refusal and no failure memory, `continuation.restored` or Outcome Rehearsal (#2200). See `anytime-observation-gate-session.test.ts`.
 
@@ -77,11 +77,11 @@ type SessionResponse = {
 
 - Session tests assert it directly; WebSocket paths serialize it via `GameSession.buildSyncPayload()`, filtered per viewer.
 - `waiting-seats.ts` derives Waiting Seats for live `sync-payload.ts` and committed lobby summaries. Draft includes occupied seats with a current packet requiring a choice; parent selection includes unsubmitted seats; ordinary play uses the top engine-frame owner, including confirmation frames, falling back to the rotation player, independent of the Interaction Player. Waiting rooms, solo hand selection and completed games have none. Tests: `shared/session/__tests__/waiting-seats.test.ts`, `server/__tests__/lobby-my-rooms.test.ts`, `server/game/__tests__/authoritative-session-sync-payload.test.ts`.
-- Each mutation settles once ([ADR 0015](../adr/0015-provisional-cross-player-continuation-resolution.md)). Without `durableTransition`, `ok:false` restores the checkpoint including history, with no persistence or broadcast. Invalid input creates no failure memory. Protected Observation and guard violations trigger durable restoration and failure memory.
-- A handoff before a committed space runs opens a scope at command entry. It tracks the host across expansion. Undo entries reference the active scope IDs. The private cursor retains completed scopes reachable by undo and restores their guards on return. An unguarded block restores that checkpoint and records the failed command. Outside a scope an accepted block returns `ok:true` and `engine-blocked` for explicit undo.
+- [ADR 0015](../adr/0015-provisional-cross-player-continuation-resolution.md) governs settlement. An ordinary `ok:false` restores the checkpoint without persistence, broadcast or failure memory. Guard and observation rejections persist with `durableTransition`.
+- The private cursor keeps the owner's first handoff checkpoint, even when a required step starts during a foreign response. Guard checks, warnings and Outcome Rehearsal use the same host probes. Undo restores the referenced scopes. An unguarded block discards unpublished draws and restores the owner's choice. Exhausted answers allow recovery only without undo or intervening disclosure. Outside a scope, accepted blocks need explicit undo (`ok:true`, `engine-blocked`).
 - Guard and observation rejections use the `continuation.restored` reason in `SessionResponse.error` and one message key for the alert and public log.
 - At `confirm-player-switch` only the outgoing owner of an unguarded Mandatory Continuation sees the warning derived from live scopes, including after restore.
-- Failure memory compares rule state without restoration/completion bookkeeping (`continuation.restored`, `anytime.completed`). Completion reactions keep their state changes and domain facts, which can reopen a failed command; a no-op anytime flow completing cannot.
+- Failure memory ignores `continuation.restored` and `anytime.completed`. Rule changes or new domain facts can reopen a failed command. Completing a no-op anytime action cannot.
 
 Tests: `server/__tests__/{authoritative-command-settlement,rejected-pending-input,failed-command-restore-session}.test.ts`.
 

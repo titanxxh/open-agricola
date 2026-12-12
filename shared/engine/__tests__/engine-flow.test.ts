@@ -292,6 +292,7 @@ describe('Engine flow nodes', () => {
     })
 
     expect(engine.probeMandatoryContinuations(state, space, player.id)).toEqual([{
+      hostId: node.id,
       nodeId: node.id,
       actionId: action.id,
       ownerPlayerId: player.id,
@@ -407,8 +408,75 @@ describe('Engine flow nodes', () => {
     expect(engine.peekPendingHost()?.getPending()?.request.kind).toBe('select-trigger')
     const atHandoff = engine.probeMandatoryContinuations(state, space, player.id, { handoff: true })
     expect(atHandoff).toEqual([expect.objectContaining({ actionId: space.id })])
-    const activeHostNodeIds = new Set(atHandoff.map(host => host.nodeId))
-    expect(engine.probeMandatoryContinuations(state, space, player.id, { activeHostNodeIds })).toEqual(atHandoff)
+    const activeHostIds = new Set(atHandoff.map(host => host.hostId))
+    expect(engine.probeMandatoryContinuations(state, space, player.id, { activeHostIds })).toEqual(atHandoff)
+  })
+
+  it.each(['or', 'xor'] as const)('retains a standalone %s host when the chosen action is deferred', type => {
+    const player = createPlayer()
+    const state = createState()
+    state.players = [player]
+    const space = createSpace({ ...gainAction, id: 'forest' })
+    state.actionSpaces = [space]
+    const registry = new ActionRegistry()
+    registry.register(space)
+    for (const id of ['construct', 'plow', 'gain']) registry.register({ ...gainAction, id, canBeExecutedByPlayer: () => true })
+    const deps = { registry, hooks: new HookDispatcher(actionHooks), log: new LogStore(), requireRootCompletion: true }
+    requireActiveCardRegistry('branch before').registerListener({
+      id: 'before-construct', actions: ['construct'], phases: ['before'],
+      handler: () => ({ flow: { type: 'leaf', actionId: 'gain', params: { wood: 1 } } }),
+    })
+    const engine = Engine.fromFlow({
+      type, children: [{ type: 'leaf', actionId: 'construct' }, { type: 'leaf', actionId: 'plow' }],
+    }, deps, player.id)
+    const context = { state, player, space, actionHooks }
+    const prompt = engine.proceed(context)
+    if (prompt.type !== 'choice') throw new Error('expected branch choice')
+    const [before] = engine.probeMandatoryContinuations(state, space, player.id, {
+      protectedObservations: [{ kind: 'random', recipientPlayerIds: [player.id] }],
+    })
+    expect(before!.hostId).toBe(before!.nodeId)
+    const branch = prompt.choice.options.find(option => option.value.includes('construct'))!
+    expect(engine.resolveChoice(branch.value, context).type).toBe('ok')
+    const restored = Engine.fromActionSpace(space.id, deps, player.id)
+    restored.restore(engine.snapshot())
+    const active = { activeHostIds: new Set([before!.hostId]) }
+    const probes = restored.probeMandatoryContinuations(state, space, player.id, active)
+    expect(probes).toEqual([expect.objectContaining({ hostId: before!.hostId, actionId: 'construct' })])
+    expect(probes[0]!.nodeId).not.toBe(before!.nodeId)
+  })
+
+  it.each(['expansion', 'replacement'] as const)('retains a standalone host through %s and recovery', kind => {
+    const player = createPlayer()
+    const state = createState()
+    state.players = [player]
+    const space = createSpace({ ...gainAction, id: 'forest' })
+    state.actionSpaces = [space]
+    const registry = new ActionRegistry()
+    const alternative = { type: 'leaf' as const, actionId: 'plow' }
+    registry.register(space)
+    registry.register({ ...gainAction, id: 'plow', canBeExecutedByPlayer: () => true })
+    registry.register({ ...gainAction, id: 'sow', flow: alternative, canBeExecutedByPlayer: () => true })
+    if (kind === 'replacement') {
+      requireActiveCardRegistry('standalone replacement').registerListener({
+        id: 'replace-sow', actions: ['sow'], phases: ['computeReplace'],
+        handler: () => ({ decline: true, alternativeFlow: alternative }),
+      })
+    }
+    const deps = { registry, hooks: new HookDispatcher(actionHooks), log: new LogStore(), requireRootCompletion: true }
+    const engine = Engine.fromFlow({ type: 'leaf', actionId: 'sow', expandFlow: true }, deps, player.id)
+    const [host] = engine.probeMandatoryContinuations(state, space, player.id, {
+      protectedObservations: [{ kind: 'random', recipientPlayerIds: [player.id] }],
+    })
+    expect(host).toMatchObject({ actionId: 'sow' })
+    expect(engine.proceed({ state, player, space, actionHooks }).type).toBe('ok')
+    const restored = Engine.fromActionSpace(space.id, deps, player.id)
+    restored.restore(engine.snapshot())
+    const probes = restored.probeMandatoryContinuations(state, space, player.id, { activeHostIds: new Set([host!.hostId]) })
+    expect(probes).toEqual([expect.objectContaining({
+      hostId: host!.hostId, actionId: kind === 'expansion' ? 'plow' : 'forest',
+    })])
+    expect(probes[0]!.nodeId).not.toBe(host!.nodeId)
   })
 
   it.each(['parallel', 'optional-prefix'] as const)('finds one required entry through %s groups', kind => {
@@ -431,9 +499,9 @@ describe('Engine flow nodes', () => {
     engine.injectBeforeFlows([beforeSpace(space.id)], context)
     const [host] = engine.probeMandatoryContinuations(state, space, player.id, { handoff: true })
     expect(engine.proceed(context).type).toBe('ok')
-    const active = { activeHostNodeIds: new Set([host!.nodeId]) }
+    const active = { activeHostIds: new Set([host!.hostId]) }
     expect(engine.probeMandatoryContinuations(state, space, player.id, active))
-      .toEqual([expect.objectContaining({ nodeId: host!.nodeId, actionId: entry.actionId })])
+      .toEqual([expect.objectContaining({ hostId: host!.hostId, actionId: entry.actionId })])
   })
 
   it.each(['or', 'xor', 'replacement'] as const)(
@@ -476,23 +544,23 @@ describe('Engine flow nodes', () => {
       engine.injectBeforeFlows([beforeSpace(space.id)], context)
       const [host] = engine.probeMandatoryContinuations(state, space, player.id, { handoff: true })
       expect(host).toMatchObject({ actionId: space.id, strictDoable: true })
-      const active = { activeHostNodeIds: new Set([host!.nodeId]) }
+      const active = { activeHostIds: new Set([host!.hostId]) }
       expect(engine.proceed(context).type).toBe('ok')
       const choice = engine.proceed(context)
       if (choice.type !== 'choice') throw new Error('expected branch choice')
       expect(engine.probeMandatoryContinuations(state, space, player.id, active))
-        .toEqual([expect.objectContaining({ nodeId: host!.nodeId })])
+        .toEqual([expect.objectContaining({ hostId: host!.hostId })])
       engine.resolveChoice(choice.choice.options[0]!.value, context)
       expect(engine.probeMandatoryContinuations(state, space, player.id, active))
-        .toEqual([expect.objectContaining({ nodeId: host!.nodeId, actionId: branch.id })])
+        .toEqual([expect.objectContaining({ hostId: host!.hostId, actionId: branch.id })])
       expect(engine.proceed(context).type).toBe('ok')
       const restored = Engine.fromActionSpace(space.id, deps, player.id)
       restored.restore(engine.snapshot())
       player.resources.food = 0
       expect(restored.probeMandatoryContinuations(state, space, player.id, active))
-        .toEqual([expect.objectContaining({ nodeId: host!.nodeId, actionId: entry.id, strictDoable: false })])
+        .toEqual([expect.objectContaining({ hostId: host!.hostId, actionId: entry.id, strictDoable: false })])
       expect(restored.proceed(context)).toMatchObject({
-        type: 'blocked', continuationHostId: host!.nodeId, actionId: entry.id, mandatory: true,
+        type: 'blocked', continuationHostId: host!.hostId, actionId: entry.id, mandatory: true,
       })
       player.resources.food = 1
       expect(engine.proceed(context).type).toBe('ok')

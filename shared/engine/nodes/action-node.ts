@@ -25,7 +25,6 @@ export class ActionNode extends BaseNode {
   public beforePhaseResolved = false
   public bodyStarted = false
   public selectedBranchChoice?: string
-  public continuationParentHostNodeId?: string
   public internalHostNodeId?: string
   public internalResultKey?: string
   public internalPaymentInfoFrom?: string
@@ -100,7 +99,6 @@ export class ActionNode extends BaseNode {
       beforePhaseResolved: this.beforePhaseResolved,
       bodyStarted: this.bodyStarted,
       selectedBranchChoice: this.selectedBranchChoice,
-      continuationParentHostNodeId: this.continuationParentHostNodeId,
       emittedRequest: this.emittedRequest,
       internalHostNodeId: this.internalHostNodeId,
       internalResultKey: this.internalResultKey,

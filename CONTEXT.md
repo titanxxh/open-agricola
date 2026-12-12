@@ -436,15 +436,15 @@ _Avoid_: 旧 `PendingAction` union、前端 pending 状态机
 _Avoid_: 共享临时槽位、前端偷补流程
 
 **Mandatory Continuation（强制续行）**:
-玩家已接受或规则已承诺、不可再跳过的后续义务。它的动态后代 flow 必须继续保持 mandatory；无法执行时进入 undo-only blocked 或回退到规则定义的安全边界，不能静默完成。
+玩家已接受或规则已承诺、不可再跳过的后续义务。Engine 给每项义务保留稳定的宿主标识。展开、替换、选择分支、撤销和读档可以改变当前执行节点，义务持续到首个必做步骤开始执行。后续必做步骤各有自己的身份。受阻时由玩家显式撤销，或由系统恢复安全的检查点。见 [ADR 0015](docs/adr/0015-provisional-cross-player-continuation-resolution.md)。
 _Avoid_: optional flow、Mandatory Saturation、Continuation Guard
 
 **Provisional Continuation Scope（暂定 continuation 作用域）**:
-Action Execution Scope 内，围绕尚未完成的 Mandatory Continuation 建立的暂定结果边界。它在 mandatory host 的前置链首次切换玩家或产生受保护观察时开启。真正嵌套的 mandatory host 形成子作用域；未受保证的作用域可以整体撤销，受保证后则约束后续结算不得再次破坏 host continuation。
+Action Execution Scope 内围绕一项未完成义务建立的暂定结果边界。前置链首次换手或出现受保护观察时开启。普通放人、额外放人、移人和联动行动格共用同一规则。若前置链在另一座位的应答中才开始，恢复点沿用义务拥有者交出控制权时的命令。嵌套义务有独立的子作用域。
 _Avoid_: 数据库 Transaction、普通 Undo Scope、普通 optional after response、Interaction Presentation Draft
 
 **Continuation Guard（continuation 保证）**:
-对尚未执行本体但已经严格可执行的 mandatory host action 建立的持续规则义务；后续结算必须保持其严格可执行，直到 host action 进入本体执行。
+尚未开始的必做动作一旦严格可执行，后续命令就必须保持它可执行。守卫持续到本体开始，撤销回前置链时恢复对应守卫。若所有可枚举的应答都违反守卫、本座无法撤销且没有越过已发布信息的风险，系统恢复原换手检查点。
 _Avoid_: 单次 doability 检查、资源预留、玩家 Undo boundary
 
 **Protected Observation（受保护观察）**:

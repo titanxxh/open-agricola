@@ -9,12 +9,9 @@ import { encodeRoomBody, parseRoomBody } from './room-body-codec'
 
 type Reference = { kind: HistoryStreamKind; head: string | null; length: number; branch: string }
 type StoredState = Record<string, unknown> & { historyStreams: Reference[] }
-type Scope = SessionPrivateCursor['provisionalContinuationScopes'][number]
-type StoredScope = Omit<Scope, 'checkpoint'> & { checkpointRef: string }
-type StoredCursor = Omit<SessionPrivateCursor, 'history' | 'provisionalContinuationScopes' | 'undoContinuationScopes'> & {
-  undoHistory?: string[]
-  provisionalContinuationScopes?: StoredScope[]
-  undoContinuationScopes?: StoredScope[]
+type CheckpointField = 'provisionalContinuationScopes' | 'undoContinuationScopes' | 'continuationHandoffs'
+type StoredCursor = Omit<SessionPrivateCursor, 'history' | CheckpointField> & { undoHistory?: string[] } & {
+  [K in CheckpointField]?: Array<Omit<NonNullable<SessionPrivateCursor[K]>[number], 'checkpoint'> & { checkpointRef: string }>
 }
 type StoredSnapshot = { state: StoredState; rawFrameHash: string; sessionCursor: StoredCursor } & (
   | { roomHistoryVersion: 1; frameWithoutStreams: StoredState }
@@ -33,7 +30,7 @@ const validScopes = (value: unknown) => value === undefined || (Array.isArray(va
   value.every(scope => isRecord(scope) && typeof scope.checkpointRef === 'string'))
 const isStoredCursor = (value: unknown): value is StoredCursor => isRecord(value)
   && (value.undoHistory === undefined || isStringArray(value.undoHistory))
-  && validScopes(value.provisionalContinuationScopes) && validScopes(value.undoContinuationScopes)
+  && validScopes(value.provisionalContinuationScopes) && validScopes(value.undoContinuationScopes) && validScopes(value.continuationHandoffs)
 const isDeltaOperation = (value: unknown): value is ReplayDeltaOperation => isRecord(value) && typeof value.path === 'string'
   && (value.op === 'remove' || ((value.op === 'add' || value.op === 'replace') && Object.hasOwn(value, 'value')))
 const isStoredSnapshot = (value: Record<string, unknown>): value is StoredSnapshot => isStoredState(value.state)
@@ -114,8 +111,8 @@ export class RoomHistoryStore {
       }
       return id
     }
-    const packScope = ({ checkpoint, ...scope }: Scope): StoredScope => ({ ...scope, checkpointRef: packCheckpoint(checkpoint) })
-    const { history = [], provisionalContinuationScopes, undoContinuationScopes, ...runtime } = snapshot.sessionCursor
+    const packScope = <T extends { checkpoint: SessionCommandCheckpoint }>({ checkpoint, ...scope }: T) => ({ ...scope, checkpointRef: packCheckpoint(checkpoint) })
+    const { history = [], provisionalContinuationScopes, undoContinuationScopes, continuationHandoffs, ...runtime } = snapshot.sessionCursor
     const state = packState(snapshot.state)
     const frame = packState(snapshot.frame)
     const frameDelta = createReplayDelta(state as JsonValue, frame as JsonValue)
@@ -124,6 +121,7 @@ export class RoomHistoryStore {
       ...('history' in snapshot.sessionCursor ? { undoHistory: history.map(packUndo) } : {}),
       ...(provisionalContinuationScopes ? { provisionalContinuationScopes: provisionalContinuationScopes.map(packScope) } : {}),
       ...(undoContinuationScopes ? { undoContinuationScopes: undoContinuationScopes.map(packScope) } : {}),
+      ...(continuationHandoffs ? { continuationHandoffs: continuationHandoffs.map(packScope) } : {}),
     } }
 
     const lastFrame = snapshot.sessionCursor.engineStackCursor?.frames.at(-1)
@@ -276,8 +274,8 @@ export class RoomHistoryStore {
       restoredRecovery.push({ id, kind: 'checkpoint', json: row.body_json })
       return checkpoint
     }
-    const restoreScope = ({ checkpointRef, ...scope }: StoredScope): Scope => ({ ...scope, checkpoint: restoreCheckpoint(checkpointRef) })
-    const { undoHistory, provisionalContinuationScopes, undoContinuationScopes, ...runtime } = stored.sessionCursor
+    const restoreScope = <T extends { checkpointRef: string }>({ checkpointRef, ...scope }: T) => ({ ...scope, checkpoint: restoreCheckpoint(checkpointRef) })
+    const { undoHistory, provisionalContinuationScopes, undoContinuationScopes, continuationHandoffs, ...runtime } = stored.sessionCursor
     const frameBody = stored.roomHistoryVersion === 1
       ? stored.frameWithoutStreams
       : applyReplayDelta(stored.state as JsonValue, stored.frameDelta)
@@ -289,6 +287,7 @@ export class RoomHistoryStore {
       ...(undoHistory ? { history: undoHistory.map(restoreUndo) } : {}),
       ...(provisionalContinuationScopes ? { provisionalContinuationScopes: provisionalContinuationScopes.map(restoreScope) } : {}),
       ...(undoContinuationScopes ? { undoContinuationScopes: undoContinuationScopes.map(restoreScope) } : {}),
+      ...(continuationHandoffs ? { continuationHandoffs: continuationHandoffs.map(restoreScope) } : {}),
     } as SessionPrivateCursor }
 
     this.accept(roomId, [...cache.values()], restoredRecovery)
