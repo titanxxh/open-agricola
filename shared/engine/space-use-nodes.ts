@@ -1,5 +1,5 @@
 import type { ActionContext, ActionSpaceUseContext, ActionExecutionContext } from '../contract/types'
-import { isActivateCardActionNode } from './activation-action'
+import { isActivateCardActionNode, type ActivateCardActionNode } from './activation-action'
 import { ActionNode, ParallelNode, SequenceNode } from './nodes'
 import type { EngineTree } from './tree'
 import type { EngineNode } from './types'
@@ -23,16 +23,27 @@ export function wrapSpaceUse(
   return scope
 }
 
+function retainedSpaceBeforeHost(tree: EngineTree, activation: ActivateCardActionNode): string | undefined {
+  const parent = tree.findParent(activation.id)
+  const group = parent instanceof ParallelNode && parent.mode === 'trigger-select' ? parent : activation
+  const sequence = group === activation ? parent : tree.findParent(group.id)
+  if (!(sequence instanceof SequenceNode)) return
+  const siblings = new Set(sequence.children.slice(sequence.children.indexOf(group) + 1).map(child => child.id))
+  const { beforeSpaceId, triggerPlayerId, actionSpaceUse } = activation.params
+  return tree.allNodes().find(node =>
+    node instanceof ActionNode && node.actionSpaceUse && node.actionId === beforeSpaceId &&
+    (!actionSpaceUse?.useId || node.actionSpaceUse.useId === actionSpaceUse.useId) &&
+    (!triggerPlayerId || !node.ownerPlayerId || node.ownerPlayerId === triggerPlayerId) &&
+    (siblings.has(node.id) || (node.primaryBodyId && siblings.has(node.primaryBodyId))),
+  )?.id
+}
+
 export function startedSpaceBeforeHosts(tree: EngineTree): Set<string> {
   const hosts = new Set<string>()
-  const nodes = tree.allNodes()
-  for (const node of nodes) {
+  for (const node of tree.allNodes()) {
     if (!isActivateCardActionNode(node) || !node.params?.beforeSpaceId) continue
     if (!node.isResolved() && tree.findParent(node.id)?.getPending()?.request.kind !== 'select-trigger') continue
-    const { beforeHostNodeId, actionSpaceUse } = node.params
-    const hostId = beforeHostNodeId ?? (actionSpaceUse?.useId && nodes.find(candidate =>
-      candidate instanceof ActionNode && candidate.actionSpaceUse?.useId === actionSpaceUse.useId,
-    )?.id)
+    const hostId = node.params.beforeHostNodeId ?? retainedSpaceBeforeHost(tree, node)
     if (hostId) hosts.add(hostId)
   }
   return hosts
