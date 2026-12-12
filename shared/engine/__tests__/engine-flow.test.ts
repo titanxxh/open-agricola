@@ -412,7 +412,7 @@ describe('Engine flow nodes', () => {
     expect(engine.probeMandatoryContinuations(state, space, player.id, { activeHostIds })).toEqual(atHandoff)
   })
 
-  it.each(['or', 'xor'] as const)('retains a standalone %s host when the chosen action is deferred', type => {
+  function standaloneBranch(type: 'or' | 'xor') {
     const player = createPlayer()
     const state = createState()
     state.players = [player]
@@ -435,15 +435,45 @@ describe('Engine flow nodes', () => {
     const [before] = engine.probeMandatoryContinuations(state, space, player.id, {
       protectedObservations: [{ kind: 'random', recipientPlayerIds: [player.id] }],
     })
-    expect(before!.hostId).toBe(before!.nodeId)
+    if (!before) throw new Error('expected a mandatory branch')
+    return { player, state, space, deps, engine, context, prompt, before }
+  }
+
+  it.each(['or', 'xor'] as const)('retains a standalone %s host when the chosen action is deferred', type => {
+    const { player, state, space, deps, engine, context, prompt, before } = standaloneBranch(type)
+    expect(before.hostId).toBe(before.nodeId)
     const branch = prompt.choice.options.find(option => option.value.includes('construct'))!
     expect(engine.resolveChoice(branch.value, context).type).toBe('ok')
     const restored = Engine.fromActionSpace(space.id, deps, player.id)
     restored.restore(engine.snapshot())
-    const active = { activeHostIds: new Set([before!.hostId]) }
+    const active = { activeHostIds: new Set([before.hostId]) }
     const probes = restored.probeMandatoryContinuations(state, space, player.id, active)
-    expect(probes).toEqual([expect.objectContaining({ hostId: before!.hostId, actionId: 'construct' })])
-    expect(probes[0]!.nodeId).not.toBe(before!.nodeId)
+    expect(probes).toEqual([expect.objectContaining({ hostId: before.hostId, actionId: 'construct' })])
+    expect(probes[0]!.nodeId).not.toBe(before.nodeId)
+  })
+
+  it('offers Done after one OR branch and gives another accepted branch its own host after restore', () => {
+    const { player, state, space, deps, engine, context, prompt, before } = standaloneBranch('or')
+    const plow = prompt.choice.options.find(option => option.value.includes('plow'))!
+    expect(engine.resolveChoice(plow.value, context).type).toBe('ok')
+    const next = engine.proceed(context)
+    if (next.type !== 'choice') throw new Error('expected remaining OR options')
+    expect(next.choice.options.map(option => option.value)).toContain('__done__')
+    const restored = Engine.fromActionSpace(space.id, deps, player.id)
+    restored.restore(engine.snapshot())
+    const risk = {
+      handoff: true, activeHostIds: new Set([before.hostId]),
+      protectedObservations: [{ kind: 'random' as const, recipientPlayerIds: [player.id] }],
+    }
+    expect(restored.probeMandatoryContinuations(state, space, player.id, risk)).toEqual([])
+    expect(restored.hasUnstartedMandatoryStep(player.id, player.id)).toBe(false)
+    expect(engine.resolveChoice('__done__', context).type).toBe('ok')
+    expect(engine.proceed(context).type).toBe('done')
+    const construct = next.choice.options.find(option => option.value.includes('construct'))!
+    expect(restored.resolveChoice(construct.value, context).type).toBe('ok')
+    const probes = restored.probeMandatoryContinuations(state, space, player.id, risk)
+    expect(probes).toEqual([expect.objectContaining({ actionId: 'construct' })])
+    expect(probes[0]!.hostId).not.toBe(before.hostId)
   })
 
   it.each(['expansion', 'replacement'] as const)('retains a standalone host through %s and recovery', kind => {

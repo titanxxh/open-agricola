@@ -995,10 +995,7 @@ export function engineProceed(
         }
       })
       .filter((option) => option !== null) as ActionChoiceOption[]
-    if (
-      node instanceof OrNode &&
-      node.children.some((child) => child.getState() === 'resolved')
-    ) {
+    if (node instanceof OrNode && node.canFinish()) {
       options.push({ value: '__done__', labelKey: 'ui.interactionFlowDone' })
     }
     const optionalHost = isInactiveOptionalHost(node)

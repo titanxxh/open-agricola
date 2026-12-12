@@ -25,7 +25,7 @@ function firstRequiredEntry(node: EngineNode): EngineNode | undefined {
 
 export function inheritContinuationHost(host: EngineNode, body: EngineNode): void {
   if (!host.mandatory && !host.continuationHostId) return
-  if (host instanceof OrNode && host.children.some(child => child.getState() === 'resolved')) return
+  if (host instanceof OrNode && host.canFinish()) return
   const entry = firstRequiredEntry(body)
   if (entry) entry.continuationHostId = continuationHostIdOf(host)
 }
