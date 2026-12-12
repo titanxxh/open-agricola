@@ -45,6 +45,7 @@ import {
   enforceCompositeContinuationMandatory,
   enforceSelectedTargetMandatory,
   findActionNode,
+  inheritContinuationHost,
   maybeBuildChoiceCandidates,
   normalizeFollowUpAction,
   pendingCursorFromEnvelope,
@@ -508,6 +509,7 @@ export function engineResolveChoice(
       }
       const targetNode = node.children.find((item) => item.id === choice)
       rememberBranchSelection(node, targetNode)
+      if (targetNode && node.continuationHostId !== undefined) inheritContinuationHost(node, targetNode)
       const child = targetNode ? findActionNode(targetNode) : null
       if (!child) {
         int.pendingNodeIdRef.value = null
@@ -560,6 +562,7 @@ export function engineResolveChoice(
       }, child, replaceResult)
       if (flowNode) {
         inheritPrimaryBody(child, flowNode)
+        inheritContinuationHost(child, flowNode)
         const targetIndex = node.children.indexOf(targetNode!)
         int.tree.insertAfter(child.id, [flowNode])
         child.resolve({ type: 'ok' })

@@ -440,11 +440,11 @@ _Avoid_: 共享临时槽位、前端偷补流程
 _Avoid_: optional flow、Mandatory Saturation、Continuation Guard
 
 **Provisional Continuation Scope（暂定 continuation 作用域）**:
-Action Execution Scope 内，围绕尚未完成的 Mandatory Continuation 建立的暂定结果边界。它在 mandatory host 的前置链首次切换玩家或产生受保护观察时开启。真正嵌套的 mandatory host 形成子作用域；未受保证的作用域可以整体撤销，受保证后则约束后续结算不得再次破坏 host continuation。
+Action Execution Scope 内，围绕尚未完成的 Mandatory Continuation 建立的暂定结果边界。它在 mandatory host 的前置链首次切换玩家或产生受保护观察时开启。一次行动格使用（包括卡牌带来的额外放人、联动格和移动工人）整体算一个 mandatory host，前置链包含该行动格的 before 流程。真正嵌套的 mandatory host 形成子作用域；未受保证的作用域可以整体撤销，受保证后则约束后续结算不得再次破坏 host continuation。
 _Avoid_: 数据库 Transaction、普通 Undo Scope、普通 optional after response、Interaction Presentation Draft
 
 **Continuation Guard（continuation 保证）**:
-对尚未执行本体但已经严格可执行的 mandatory host action 建立的持续规则义务；后续结算必须保持其严格可执行，直到 host action 进入本体执行。
+对尚未执行本体但已经严格可执行的 mandatory host action 建立的持续规则义务；后续结算必须保持其严格可执行，直到 host action 进入本体执行。其下尚未发布任何 Protected Observation 时，它不约束其他座位的命令：这类命令使 host 不可执行时，作用域退回未受保证。
 _Avoid_: 单次 doability 检查、资源预留、玩家 Undo boundary
 
 **Protected Observation（受保护观察）**:

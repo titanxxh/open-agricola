@@ -186,6 +186,7 @@ export function markOptional<T extends EngineNode>(
 function copySharedNodeMetadata(source: EngineNode, target: EngineNode): EngineNode {
   target.ownerPlayerId = source.ownerPlayerId
   target.primaryBodyId = source.primaryBodyId
+  target.continuationHostId = source.continuationHostId
   target.reactionPhase = source.reactionPhase
   target.completionBarrier = source.completionBarrier
   target.optional = source.optional
@@ -391,6 +392,25 @@ export function combineTrailingReactions(int: EngineInternals, nodes: EngineNode
 export function stampContinuationParentHost(node: EngineNode, hostNodeId: string): void {
   if (node instanceof ActionNode) node.continuationParentHostNodeId = hostNodeId
   for (const child of getNodeChildren(node)) stampContinuationParentHost(child, hostNodeId)
+}
+
+export const continuationHostIdOf = (node: EngineNode): string => node.continuationHostId ?? node.id
+
+export function continuationEntry(node: EngineNode): ActionNode | OrNode | XorNode | undefined {
+  if (node.optional === true && node.optionalActive !== true) return undefined
+  if (node instanceof ActionNode || node instanceof OrNode || node instanceof XorNode) return node
+  if (!(node instanceof SequenceNode)) return undefined
+  const first = node.children.find((child) => child.getState() !== 'resolved')
+  return first ? continuationEntry(first) : undefined
+}
+
+export function inheritContinuationHost(host: EngineNode, successor: EngineNode): void {
+  const entry = continuationEntry(successor)
+  if (!entry) return
+  entry.continuationHostId = continuationHostIdOf(host)
+  if (host instanceof ActionNode && entry instanceof ActionNode) {
+    entry.continuationParentHostNodeId ??= host.continuationParentHostNodeId
+  }
 }
 
 export function applyBeforeHostContributions(

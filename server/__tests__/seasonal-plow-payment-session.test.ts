@@ -123,18 +123,14 @@ describe('winter plow payment explanation', () => {
     session.takeAction(0, 'farmland')
     const offered = confirmPlayerSwitch(session)
     expect(offered.interaction).toMatchObject({ stateId: 'wait', playerIndex: 1, request: { kind: 'farm-select' } })
-    let blocked = session.commitSelectionChoice(1, { tile: { row: 0, col: 0 } })
-    if (blocked.interaction.stateId === 'wait' && blocked.interaction.request.kind === 'confirm-player-switch') {
-      blocked = confirmPlayerSwitch(session)
-    }
-    expect(blocked.ok, blocked.error).toBe(true)
-    expect(blocked.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'engine-blocked', actionId: 'plow' } })
-    expect(blocked.state.players[0]!.fields).toHaveLength(0)
-    expect(blocked.state.players[0]!.resources.food).toBe(0)
-    expect(blocked.state.players[1]!.fields).toHaveLength(1)
-    expect(blocked.state.events.filter(event => event.type === 'farm.fieldPlowed')).toEqual([
-      expect.objectContaining({ fields: [{ playerId: 'p2', row: 0, col: 0 }] }),
-    ])
+    const restored = session.commitSelectionChoice(1, { tile: { row: 0, col: 0 } })
+    expect(restored.ok, restored.error).toBe(true)
+    expect(restored.interaction).toMatchObject({ stateId: 'idle' })
+    expect(restored.state.currentPlayerIndex).toBe(0)
+    expect(restored.state.players.map(player => [player.fields.length, player.resources.food])).toEqual([[0, 1], [0, 1]])
+    expect(restored.state.events.filter(event => event.type === 'farm.fieldPlowed')).toEqual([])
+    expect(restored.state.events.at(-1)).toMatchObject({ type: 'continuation.restored', reason: 'scopeRollback' })
+    assertRejectedUnchanged(session, () => session.takeAction(0, 'farmland'))
   })
 
   it('explains the extra food in the same log as the actual payment and plowed field', () => {

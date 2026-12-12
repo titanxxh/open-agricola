@@ -284,6 +284,7 @@ describe('Engine flow nodes', () => {
     })
 
     expect(engine.probeMandatoryContinuations(state, space, player.id)).toEqual([{
+      hostId: node.id,
       nodeId: node.id,
       actionId: action.id,
       ownerPlayerId: player.id,

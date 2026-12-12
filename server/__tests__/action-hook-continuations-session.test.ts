@@ -76,10 +76,10 @@ describe('owning action rules in before continuations', () => {
     restored.restore(original.snapshot())
     const space = session.state.actionSpaces.find(space => space.id === 'fencing')!
     const probe = () => session.withCtx(() => restored.probeMandatoryContinuations(session.state, space, session.state.players[0]!.id))
-    expect(probe()).toEqual([{ nodeId: node.id, actionId: 'fence', ownerPlayerId: session.state.players[0]!.id, strictDoable: true }])
+    expect(probe()).toEqual([{ hostId: node.id, nodeId: node.id, actionId: 'fence', ownerPlayerId: session.state.players[0]!.id, strictDoable: true }])
     session.state.players[0]!.resources.wood = 0
-    expect(probe()).toEqual([{ nodeId: node.id, actionId: 'fence', ownerPlayerId: session.state.players[0]!.id, strictDoable: false }])
+    expect(probe()).toEqual([{ hostId: node.id, nodeId: node.id, actionId: 'fence', ownerPlayerId: session.state.players[0]!.id, strictDoable: false }])
     session.actionHooks.register({ id: 'test:probe-fence-price', actions: ['fence'], phases: ['computeCosts'], handler: () => ({ costs: { wood: -4 } }) })
-    expect(probe()).toEqual([{ nodeId: node.id, actionId: 'fence', ownerPlayerId: session.state.players[0]!.id, strictDoable: true }])
+    expect(probe()).toEqual([{ hostId: node.id, nodeId: node.id, actionId: 'fence', ownerPlayerId: session.state.players[0]!.id, strictDoable: true }])
   })
 })

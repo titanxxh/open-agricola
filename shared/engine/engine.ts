@@ -34,6 +34,7 @@ import {
   buildOwnedFlowNode,
   buildFlowNode,
   canStartNode,
+  continuationHostIdOf,
   effectiveOwnerPlayerId,
   enforceCompositeContinuationMandatory,
   isActionStrictlyDoableWithoutBeforeTriggers,
@@ -50,7 +51,7 @@ import { isPendingChoiceValueAllowed, pendingEnvelopeChoices } from './pending-v
 import { isProtectedActionCancel } from './protected-action-cancel'
 import { isInjectedAnytimeActionContext, tagInjectedAnytimeFlow } from './action-context-flags'
 import { preserveContinuationEventScopes } from './continuation-events'
-import { wrapSpaceUse } from './space-use-nodes'
+import { actionSpaceQueryContext, wrapSpaceUse } from './space-use-nodes'
 
 type EngineDeps = {
   registry: ActionRegistry
@@ -70,10 +71,11 @@ type EngineContext = {
 }
 
 export type MandatoryContinuationProbe = {
+  hostId: string
   nodeId: string
   actionId: string
   ownerPlayerId: string
-  parentHostNodeId?: string
+  parentHostId?: string
   strictDoable: boolean
 }
 
@@ -151,6 +153,7 @@ const nextCounterValueFromIds = (nodes: EngineNode[]): number =>
 const restoreSharedCursorData = (node: EngineNode, data: Record<string, unknown>): void => {
   if (typeof data.ownerPlayerId === 'string') node.ownerPlayerId = data.ownerPlayerId
   if (typeof data.primaryBodyId === 'string') node.primaryBodyId = data.primaryBodyId
+  if (typeof data.continuationHostId === 'string') node.continuationHostId = data.continuationHostId
   if (data.reactionPhase === 'immediatelyAfter' || data.reactionPhase === 'after') node.reactionPhase = data.reactionPhase
   if (typeof data.completionBarrier === 'boolean') node.completionBarrier = data.completionBarrier
   const labeledNode = node as EngineNode & {
@@ -334,12 +337,21 @@ const restoreTreeFromCursor = (cursors: NodeCursor[]): EngineNode | null => {
   return build(rootCursor.id)
 }
 
+type MandatoryHostNode = ActionNode | OrNode | XorNode
+
+const isSpaceUseHost = (node: MandatoryHostNode): node is ActionNode =>
+  node instanceof ActionNode && node.actionSpaceUse !== undefined && node.deferredHostResult === undefined
+
+const hasLeftInheritedChoice = (node: MandatoryHostNode): boolean =>
+  !(node instanceof ActionNode) && node.continuationHostId !== undefined &&
+  (node.selectedChildId !== null || node.children.some((child) => child.getState() === 'resolved'))
+
 const unstartedMandatoryNodes = (
   tree: EngineTree,
-  admits: (node: ActionNode | OrNode | XorNode) => boolean,
-): Array<ActionNode | OrNode | XorNode> =>
+  admits: (node: MandatoryHostNode) => boolean,
+): MandatoryHostNode[] =>
   tree.allNodes()
-    .filter((node): node is ActionNode | OrNode | XorNode =>
+    .filter((node): node is MandatoryHostNode =>
       (node instanceof ActionNode ? !node.bodyStarted : node instanceof OrNode || node instanceof XorNode) &&
       node.mandatory === true &&
       node.getState() === 'ready',
@@ -563,28 +575,50 @@ export class Engine {
     return effectiveOwnerPlayerId(this._internals(), nodeId, frameOwnerPlayerId)
   }
 
+  getContinuationHostId(nodeId: string): string {
+    const node = this.tree.findNodeById(nodeId)
+    return node ? continuationHostIdOf(node) : nodeId
+  }
+
   probeMandatoryContinuations(
     state: GameState,
     space: ActionSpace,
     frameOwnerPlayerId: string,
     options: {
       protectedObservations?: readonly ProtectedObservation[]
-      activeHostNodeIds?: ReadonlySet<string>
+      activeHostIds?: ReadonlySet<string>
+      handoffFromPlayerId?: string
     } = {},
   ): MandatoryContinuationProbe[] {
-    return unstartedMandatoryNodes(this.tree, (node) => {
-      if ((node instanceof ActionNode && node.beforePhaseResolved) || options.activeHostNodeIds?.has(node.id)) return true
-      if ((node instanceof OrNode || node instanceof XorNode) && node.selectedChildId) return false
-      const ownerPlayerId = effectiveOwnerPlayerId(this._internals(), node.id, frameOwnerPlayerId) ?? frameOwnerPlayerId
+    const ownerOf = (node: EngineNode): string =>
+      effectiveOwnerPlayerId(this._internals(), node.id, frameOwnerPlayerId) ?? frameOwnerPlayerId
+    const unstarted = unstartedMandatoryNodes(this.tree, (node) => !hasLeftInheritedChoice(node))
+    const admits = (node: MandatoryHostNode, hostId: string): boolean => {
+      if ((node instanceof ActionNode && node.beforePhaseResolved) || options.activeHostIds?.has(hostId)) return true
+      if (!(node instanceof ActionNode) && node.selectedChildId) return false
+      const ownerPlayerId = ownerOf(node)
+      if (isSpaceUseHost(node) && options.handoffFromPlayerId === ownerPlayerId) return true
       return options.protectedObservations?.some((observation) => !observation.knownToPlayerIds?.includes(ownerPlayerId)) === true
-    })
-      .map((node) => {
+    }
+    const hosts = new Map<string, MandatoryHostNode>()
+    for (const node of unstarted) {
+      const hostId = continuationHostIdOf(node)
+      if (!hosts.has(hostId) && admits(node, hostId)) hosts.set(hostId, node)
+    }
+    const enclosingSpaceHostId = (node: MandatoryHostNode, hostId: string): string | undefined => {
+      const enclosing = unstarted.slice(unstarted.indexOf(node) + 1)
+        .find((candidate) => isSpaceUseHost(candidate) && continuationHostIdOf(candidate) !== hostId)
+      return enclosing && continuationHostIdOf(enclosing)
+    }
+    return [...hosts]
+      .map(([hostId, node]) => {
         const actionNode = node instanceof ActionNode ? node : undefined
-        const ownerPlayerId = effectiveOwnerPlayerId(
-          this._internals(),
-          node.id,
-          frameOwnerPlayerId,
-        ) ?? frameOwnerPlayerId
+        const ownerPlayerId = ownerOf(node)
+        const parentNode = actionNode?.continuationParentHostNodeId
+          ? this.tree.findNodeById(actionNode.continuationParentHostNodeId)
+          : undefined
+        const parentHostId = (parentNode ? continuationHostIdOf(parentNode) : actionNode?.continuationParentHostNodeId)
+          ?? enclosingSpaceHostId(node, hostId)
         const clonedState = cloneProbeState(state)
         const player = clonedState.players.find((entry) => entry.id === ownerPlayerId)
         const targetSpaceId = typeof actionNode?.actionContext?.targetSpaceId === 'string'
@@ -598,6 +632,7 @@ export class Engine {
           state: clonedState,
           player,
           space: clonedSpace,
+          ...(actionNode ? actionSpaceQueryContext(actionNode) : {}),
           params: actionNode?.params ? cloneSnapshotValue(actionNode.params) : undefined,
           sourceCard: actionNode?.resolvedReplacement?.sourceCard ?? actionNode?.sourceCard,
           actionContext: {
@@ -612,12 +647,11 @@ export class Engine {
           ? isActionStrictlyDoableWithoutBeforeTriggers(this._internals(), context, actionNode.resolvedReplacement?.actionId ?? actionNode.actionId)
           : canStartNode(this._internals(), context, node))
         return {
+          hostId,
           nodeId: node.id,
           actionId: actionNode?.actionId ?? space.id,
           ownerPlayerId,
-          ...(actionNode?.continuationParentHostNodeId
-            ? { parentHostNodeId: actionNode.continuationParentHostNodeId }
-            : {}),
+          ...(parentHostId ? { parentHostId } : {}),
           strictDoable,
         }
       })
