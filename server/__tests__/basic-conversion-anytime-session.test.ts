@@ -1,9 +1,13 @@
+import { readFileSync } from 'node:fs'
+import { gunzipSync } from 'node:zlib'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { GameState, InteractionRequest, ResourceKey } from '../../shared/contract/types'
 import { BASIC_CONVERSION_SOURCE_ID } from '../../shared/cards/basic-conversion'
 import { createMoorHarvestSession, createWorkSession, forkSession, startHarvestRoundEnd } from './_helpers/session-fixtures'
-import type { GameSession, SessionResponse } from '../game/authoritative-session'
+import { GameSession, type SessionResponse } from '../game/authoritative-session'
+import { rehydrateState } from '../../shared/session/serialization'
 import '../../shared/cards/A/A105_BarrowPusher'
+import '../../shared/cards/E/E053_BoarSpear'
 
 const OCCUPATION = 'A105_BarrowPusher'
 const sessions: GameSession[] = []
@@ -199,5 +203,22 @@ describe('basic conversions in harvest catalogs', () => {
     })
     expect(settled.ok, settled.error).toBe(true)
     expect(settled.state.players[0]!.resources).toMatchObject({ grain: 1, begging: 0 })
+  })
+})
+
+describe('basic conversions and retained exchange prompts', () => {
+  it('accepts the stored Boar Spear recipe index of a snapshot saved before basic conversions joined the catalog', () => {
+    const fixture: { snapshot: unknown; interaction: SessionResponse['interaction'] } = JSON.parse(gunzipSync(
+      readFileSync(new URL('./fixtures/legacy-boar-spear-exchange.json.gz', import.meta.url))).toString())
+    if (fixture.interaction.stateId !== 'wait' || fixture.interaction.request.kind !== 'choice') throw new Error('Expected a stored choice')
+    const stored = fixture.interaction.request.options.find(option => option.sourceCard === 'E053_BoarSpear')!
+    expect(stored.value).toBe('trade:0:1')
+
+    const session = track(new GameSession(rehydrateState(fixture.snapshot as Parameters<typeof rehydrateState>[0])))
+    const before = session.state.players[0]!.resources
+    const expected = { boar: before.boar - 1, food: before.food + 4, grain: before.grain, vegetable: before.vegetable }
+    const accepted = session.resolveChoice(0, stored.value)
+    expect(accepted.ok, accepted.error).toBe(true)
+    expect(accepted.state.players[0]!.resources).toMatchObject(expected)
   })
 })
