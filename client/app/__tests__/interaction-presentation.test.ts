@@ -375,6 +375,15 @@ describe('Interaction Presentation', () => {
     })
   })
 
+  it('only confirms room counts offered by the server while allowing a larger draft', () => {
+    const tiles = [{ row: 1, col: 1 }, { row: 2, col: 1 }, { row: 0, col: 0 }]
+    const interaction = waitFarm({ farmType: 'room', selectableTiles: tiles, maxSelections: 3, allowedCounts: [2, 3] })
+    const confirm = (count: number) => buildInteractionSubmitCommand(interaction, { value: 'confirm', roomTiles: tiles.slice(0, count) })
+    expect(confirm(1)).toEqual({ kind: 'rejected' })
+    expect(confirm(2)).toMatchObject({ kind: 'commitSelection', payload: { rooms: tiles.slice(0, 2) } })
+    expect(confirm(3)).toMatchObject({ kind: 'commitSelection', payload: { rooms: tiles } })
+  })
+
   it('builds commitSelection commands for farm selection drafts', () => {
     expect(buildInteractionSubmitCommand(waitFarm({
       farmType: 'room',

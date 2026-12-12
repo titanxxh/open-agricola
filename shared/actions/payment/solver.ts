@@ -52,6 +52,7 @@ import {
 } from './internal/exact-cost'
 import {
   buildConstructCost,
+  getBuildableRoomCounts,
   getBuildRoomCost,
   getMaxBuildableRooms,
   readConstructCostDelta,
@@ -272,6 +273,7 @@ export const PaymentSolver = {
   resolveExactUnitCost,
   resolveUnitCostWithDelta,
   buildConstructCost,
+  getBuildableRoomCounts,
   getBuildRoomCost,
   getMaxBuildableRooms,
   readConstructCostDelta,

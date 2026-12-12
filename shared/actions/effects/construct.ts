@@ -53,9 +53,13 @@ const constructPaymentInput = (
 export const constructFarmSelection = (context: ActionAvailabilityContext & Partial<ActionExecutionContext>) => {
   const input = constructPaymentInput(context)
   if (!input) return undefined
-  return playerBoard(context.state, context.state.players.indexOf(input.player)).farmInteraction.selectableTiles('room', {
-    max: PaymentSolver.getMaxBuildableRooms(input),
-  })
+  const { farmInteraction } = playerBoard(context.state, context.state.players.indexOf(input.player))
+  const reachable = farmInteraction.selectableTiles('room', { max: Infinity })
+  const counts = PaymentSolver.getBuildableRoomCounts(input, reachable.maxSelections)
+  const max = counts.at(-1) ?? 0
+  const farm = max === reachable.maxSelections ? reachable : farmInteraction.selectableTiles('room', { max })
+  if (counts.length !== max) farm.allowedCounts = counts
+  return farm
 }
 
 const canStartConstruct = (context: ActionAvailabilityContext, costs?: Partial<Resource>) => {
@@ -132,7 +136,7 @@ const finalizeRoom = (
   if (!selection.ok) return { type: 'fail', errorKey: selection.code ?? 'log.action' }
 
   const input = constructPaymentInput(ctx)
-  if (!input || rooms.length > PaymentSolver.getMaxBuildableRooms(input)) return { type: 'fail', errorKey: 'log.buildRoomFail' }
+  if (!input) return { type: 'fail', errorKey: 'log.buildRoomFail' }
   const payment = PaymentSolver.resolveRoomPaymentSelection({ ...input, roomCount: rooms.length, paymentChoice })
   if (payment.type !== 'selected') {
     return { type: 'fail', errorKey: 'log.buildRoomFail', recoverable: payment.type === 'fail' && payment.recoverable === true }
@@ -228,10 +232,11 @@ export const constructAction: ActionDefinition = {
     if (context.previewMode === 'base') return { kind: 'unitCost', unit: 'room', resourcesPaid: constructCostPreview.getBaseCost(context), actionNameKey: 'actions.construct.name' }
     const selection = constructFarmSelection(context)
     if (!selection) return undefined
-    return { kind: 'actionCosts', actionNameKey: 'actions.construct.name', options: Array.from({ length: selection.maxSelections ?? 0 }, (_, index) => {
-      const cost = PaymentSolver.buildConstructCost({ ...input, roomCount: index + 1 })
+    const counts = selection.allowedCounts ?? Array.from({ length: selection.maxSelections }, (_, i) => i + 1)
+    return { kind: 'actionCosts', actionNameKey: 'actions.construct.name', options: counts.map(amount => {
+      const cost = PaymentSolver.buildConstructCost({ ...input, roomCount: amount })
       const solutions = cost ? PaymentSolver.computeOptions(context.state, context.state.players.indexOf(input.player), cost, { actionId: 'construct', costType: 'construct' }) : []
-      return { amount: index + 1, paymentOptions: solutions.map(solution => describePaymentEffectPreview(solution, false, { paymentResourceProviders: cost?.paymentResourceProviders })) }
+      return { amount, paymentOptions: solutions.map(solution => describePaymentEffectPreview(solution, false, { paymentResourceProviders: cost?.paymentResourceProviders })) }
     }) }
   },
   execute: (context): ActionExecutionResult => {
@@ -276,7 +281,7 @@ export const constructAction: ActionDefinition = {
       }
 
       const input = constructPaymentInput(ctx)
-      if (!input || rooms.length > PaymentSolver.getMaxBuildableRooms(input)) return { type: 'fail', errorKey: 'log.buildRoomFail', recoverable: true }
+      if (!input) return { type: 'fail', errorKey: 'log.buildRoomFail', recoverable: true }
       const payment = PaymentSolver.resolveRoomPaymentSelection({ ...input, roomCount: rooms.length })
       if (payment.type === 'request') {
         return {

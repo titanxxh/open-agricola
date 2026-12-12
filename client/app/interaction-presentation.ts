@@ -556,10 +556,12 @@ const buildInteractionSubmitCommandUnchecked = (
       }
     }
     if (farm.farmType === 'room') {
+      const rooms = [...(draft.roomTiles ?? [])]
+      if (farm.allowedCounts && !farm.allowedCounts.includes(rooms.length)) return { kind: 'rejected' }
       return {
         kind: 'commitSelection',
         playerIndex: interaction.playerIndex,
-        payload: { rooms: [...(draft.roomTiles ?? [])] },
+        payload: { rooms },
       }
     }
     if (farm.farmType === 'stable') {

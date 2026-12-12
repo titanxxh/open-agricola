@@ -1,4 +1,6 @@
-import { describe, expect, it, afterEach } from 'vitest'
+import { describe, expect, it, afterEach, onTestFinished } from 'vitest'
+import { createWorkSession } from './_helpers/session-fixtures'
+import { emptyResources } from '../../shared/contract/state-constants'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
@@ -72,6 +74,25 @@ const renovate = (session: GameSession) => {
 }
 
 describe('A123 Frame Builder parity', () => {
+  it('cannot replace a one-stone renovation with one wood', () => {
+    const session = createWorkSession({
+      seed: 2238, options: { playerCount: 2 },
+      configure(state) {
+        state.round = 14
+        const player = state.players[0]!
+        player.houseType = 'clay'
+        player.rooms = 1
+        player.roomTiles = player.roomTiles.slice(0, 1)
+        player.occupationPlayed = [CARD_ID]
+        player.resources = { ...emptyResources, wood: 1, stone: 1, reed: 1 }
+      },
+    })
+    onTestFinished(() => session.dispose())
+    const result = session.takeAction(0, 'house-redevelopment')
+    expect(result.ok, result.error).toBe(true)
+    expect(result.state.players[0]).toMatchObject({ houseType: 'stone', resources: { wood: 1, stone: 0, reed: 0 } })
+  })
+
   it('A123 S1: playing Frame Builder through Lessons keeps the occupation in play', () => {
     const session = setup({ inHand: true })
     let response = session.takeAction(0, 'lessons')
