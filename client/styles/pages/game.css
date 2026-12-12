@@ -1665,7 +1665,7 @@
 .seasons-board__map {
   position: relative;
   --seasons-board-copy-size: clamp(0.48rem, 1.54cqi, 0.8rem);
-  container-type: inline-size;
+  container: seasons-board-map / inline-size;
   aspect-ratio: 1486 / 1058;
   overflow: hidden;
   border: 1px solid rgba(59, 41, 20, 0.38);
@@ -2312,7 +2312,7 @@
   display: none;
 }
 
-@container (max-width: 480px) {
+@container seasons-board-map (max-width: 480px) {
   .seasons-board__action-header {
     height: auto;
     min-height: 13px;
