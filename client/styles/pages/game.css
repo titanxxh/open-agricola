@@ -1335,7 +1335,7 @@
   gap: 12px;
   align-items: start;
 }
-.expansion-action-boards__grid[data-board-count="1"] .board-seasons { max-width: 640px; }
+.expansion-action-boards__grid[data-board-count="1"] .board-seasons { max-width: 744px; }
 @container expansion-boards (min-width: 720px) {
   .expansion-action-boards__grid[data-board-count="2"] {
     grid-template-columns: minmax(380px, 1fr) minmax(0, 1.15fr);
@@ -1655,7 +1655,11 @@
 
 .seasons-board__title {
   margin: 0;
-  color: #f6f0d5;
+  width: fit-content;
+  padding: 4px 10px 5px;
+  border-radius: 5px;
+  color: #fff5d0;
+  background: #41331ce8;
   font-family: var(--agricola-font);
   font-size: clamp(1.45rem, 2vw, 2rem);
   line-height: 0.95;
@@ -1664,24 +1668,33 @@
 
 .seasons-board__map {
   position: relative;
-  --seasons-board-copy-size: clamp(0.48rem, 1.54cqi, 0.8rem);
+  --seasons-board-copy-size: min(1.92cqi, 0.93rem);
   container: seasons-board-map / inline-size;
   aspect-ratio: 1486 / 1058;
   overflow: hidden;
   border: 1px solid rgba(59, 41, 20, 0.38);
   border-radius: 8px;
-  background: #39240f url('/assets/through-the-seasons/through-the-seasons-clean-background.jpg') center / cover no-repeat;
-  box-shadow: 0 12px 28px rgba(31, 25, 15, 0.32);
+  background: #f7efdb;
+  box-shadow: 0 3px 10px #2719072e;
   isolation: isolate;
 }
 
-.seasons-board__map::after {
-  content: "";
+.season-landscape,
+.season-landscape canvas {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
-  box-shadow: inset 0 0 28px rgba(40, 24, 10, 0.18);
+}
+
+.season-landscape {
+  visibility: hidden;
+  contain: strict;
+}
+
+.season-landscape[data-art] {
+  visibility: visible;
 }
 
 .seasons-board__route {
@@ -1693,44 +1706,47 @@
 
 .seasons-board__route-node {
   position: absolute;
-  display: block;
-  width: 8.4%;
+  display: grid;
+  place-items: center;
+  width: 5.5%;
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
-  border: 3px solid rgba(92, 59, 22, 0.7);
-  border-radius: 999px;
-  background: rgba(248, 238, 199, 0.42);
-  box-shadow: inset 0 0 18px rgba(62, 43, 20, 0.22), 0 2px 5px rgba(42, 27, 12, 0.18);
+  border: 1px solid color-mix(in srgb, var(--season-color) 40%, transparent);
+  border-radius: 50%;
+  color: var(--season-color);
+  background: #fffaf0a8;
 }
 
-.seasons-board__route-node--winter {
-  left: 43.5%;
-  top: 42.0%;
+.seasons-board__route-node svg {
+  width: 70%;
 }
 
-.seasons-board__route-node--spring {
-  left: 55.7%;
-  top: 42.0%;
+.seasons-board__guide--winter, .seasons-board__space-button--winter, .seasons-board__route-node--winter,
+.seasons-board__token--winter, [data-season-color="winter"] {
+  --season-color: #2d5d79;
 }
 
-.seasons-board__route-node--summer {
-  left: 55.7%;
-  top: 54.9%;
+.seasons-board__guide--spring, .seasons-board__space-button--spring, .seasons-board__route-node--spring,
+.seasons-board__token--spring, [data-season-color="spring"] {
+  --season-color: #426636;
 }
 
-.seasons-board__route-node--autumn {
-  left: 43.5%;
-  top: 54.9%;
+.seasons-board__guide--summer, .seasons-board__space-button--summer, .seasons-board__route-node--summer,
+.seasons-board__token--summer, [data-season-color="summer"] {
+  --season-color: #995617;
+}
+
+.seasons-board__guide--autumn, .seasons-board__space-button--autumn, .seasons-board__route-node--autumn,
+.seasons-board__token--autumn, [data-season-color="autumn"] {
+  --season-color: #953e27;
 }
 
 .seasons-board__route-arrow {
   position: absolute;
   transform: translate(-50%, -50%);
-  color: #b36a1e;
-  font-size: clamp(1.35rem, 4.5cqi, 2.35rem);
-  font-weight: 950;
+  color: #8a7859;
+  font-size: 2.5cqi;
   line-height: 1;
-  text-shadow: 0 2px 0 #6c3b13, 0 4px 7px rgba(40, 24, 9, 0.4);
 }
 
 .seasons-board__route-arrow--winter-spring {
@@ -1756,101 +1772,91 @@
   transform: translate(-50%, -50%) rotate(-90deg);
 }
 
-.seasons-board__board-copy {
+.seasons-board__guide {
+  display: contents;
+}
+
+.seasons-board__season,
+.seasons-board__rules {
   position: absolute;
   z-index: 3;
-  display: grid;
+  display: flex;
   align-items: center;
-  justify-items: center;
+  justify-content: center;
+  gap: 0.4cqi;
   box-sizing: border-box;
-  padding: 0.35% 0.8%;
-  border-radius: 6px;
-  color: #241909;
-  background: transparent;
-  font-family: var(--agricola-font);
-  font-size: var(--seasons-board-copy-size);
-  font-weight: 900;
-  line-height: 1.02;
+  color: #302313;
+  border-radius: 0.9cqi;
+  background: #fffaf0bf;
+  box-shadow: 0 0 0 1px #69513738;
+  font: 800 min(1.78cqi, 0.91rem)/1.12 var(--agricola-font);
   text-align: center;
-  text-shadow:
-    0 1px 0 rgba(255, 246, 207, 0.85),
-    0 2px 3px rgba(255, 246, 207, 0.65);
+  pointer-events: none;
 }
 
-.seasons-board__board-copy--season-winter,
-.seasons-board__board-copy--season-spring,
-.seasons-board__board-copy--season-summer,
-.seasons-board__board-copy--season-autumn {
-  padding: 0.2% 0.7%;
-  background: transparent;
-  line-height: 0.9;
+.seasons-board__season {
+  min-width: 18%;
+  max-width: 22%;
+  justify-content: space-between;
+  padding-right: 0.85cqi;
+  overflow: hidden;
 }
 
-.seasons-board__board-copy--season-winter {
-  left: 27.7%;
-  top: 0.4%;
-  width: 15%;
-  height: 7.4%;
-}
-
-.seasons-board__board-copy--season-spring {
-  left: 57.8%;
-  top: 0.4%;
-  width: 16%;
-  height: 7.6%;
-  color: #f8f3dc;
-  text-shadow: 0 2px 3px rgba(19, 38, 13, 0.65);
-}
-
-.seasons-board__board-copy--season-summer {
-  left: 52.8%;
-  top: 87.6%;
-  width: 20.1%;
-  height: 12.1%;
-  color: #f8f3dc;
-  text-shadow: 0 2px 3px rgba(16, 34, 28, 0.65);
-}
-
-.seasons-board__board-copy--season-autumn {
-  left: 24.7%;
-  top: 87.6%;
-  width: 21.2%;
-  height: 12.1%;
-}
-
-.seasons-board__board-copy--winter-fishing {
-  left: 1.6%;
-  top: 42.8%;
-  width: 34.3%;
-  height: 5.8%;
-}
-
-.seasons-board__board-copy--summer-no-heating {
-  left: 60.5%;
-  top: 57.0%;
-  width: 12.8%;
-  height: 4.2%;
-  color: #fff4d1;
-  line-height: 0.96;
-  text-shadow: 0 2px 3px rgba(18, 22, 22, 0.75);
+.seasons-board__season .seasons-board__board-copy {
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  background: var(--season-color);
+  color: #fff8da;
+  padding: 0.8cqi;
+  line-height: 1.05;
 }
 
 .seasons-board__resource-adjustment {
-  position: absolute;
-  z-index: 3;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.3em;
-  color: #241909;
+  gap: 0.24em;
   font-family: var(--agricola-font);
   font-size: var(--seasons-board-copy-size);
-  font-weight: 950;
-  line-height: 1;
-  text-align: center;
-  text-shadow:
-    0 1px 0 rgba(255, 246, 207, 0.85),
-    0 2px 3px rgba(255, 246, 207, 0.65);
+  font-weight: 800;
+  line-height: 1.08;
+}
+
+.seasons-board__rules {
+  width: 24.9%;
+  flex-direction: column;
+  padding: 0.65cqi 0.35cqi;
+  border-top: 0.23cqi solid var(--season-color);
+}
+
+.seasons-board__guide .seasons-board__resource-adjustment {
+  font-size: inherit;
+  padding-block: 0.12cqi;
+}
+
+.seasons-board__guide .seasons-board__resource-adjustment--winter-plow {
+  padding-block: 0.33cqi;
+}
+.seasons-board__guide .seasons-board__icon-row {
+  gap: 0.14em;
+}
+.seasons-board__guide .seasons-board__icon-item .res-icon {
+  font-size: 1.38em;
+}
+
+.seasons-board__guide--winter .seasons-board__season { top: 1.6%; left: 27.5%; }
+.seasons-board__guide--spring .seasons-board__season { top: 1.4%; right: 27%; }
+.seasons-board__guide--autumn .seasons-board__season { bottom: 3.2%; left: 26.8%; }
+.seasons-board__guide--summer .seasons-board__season { bottom: 3.2%; right: 26.8%; }
+.seasons-board__guide--winter .seasons-board__rules { top: 35%; left: 0.9%; }
+.seasons-board__guide--spring .seasons-board__rules { top: 35%; right: 0.6%; }
+.seasons-board__guide--autumn .seasons-board__rules { bottom: 36.2%; left: 0.7%; }
+.seasons-board__guide--summer .seasons-board__rules { bottom: 38%; right: 0.9%; }
+
+.seasons-board__rules .seasons-board__resource-adjustment--autumn-major {
+  flex-wrap: wrap;
+  gap: 0.15em;
 }
 
 .seasons-board__adjustment-label {
@@ -1930,84 +1936,8 @@
   filter: drop-shadow(0 1px 1px rgba(42, 24, 8, 0.45));
 }
 
-.seasons-board__resource-adjustment--winter-basic {
-  left: 28.4%;
-  top: 11.5%;
-}
-
-.seasons-board__resource-adjustment--winter-plow {
-  left: 2.7%;
-  top: 34.6%;
-  width: 29.5%;
-  gap: 0.2em;
-}
-
-.seasons-board__resource-adjustment--spring-basic {
-  left: 58%;
-  top: 11%;
-  color: #f8f3dc;
-  text-shadow: 0 2px 3px rgba(19, 38, 13, 0.7);
-}
-
-.seasons-board__resource-adjustment--spring-fences {
-  left: 74.1%;
-  top: 33.4%;
-  width: 24.5%;
-  color: #f8f1d6;
-  text-shadow: 0 2px 3px rgba(21, 43, 13, 0.75);
-}
-
-.seasons-board__resource-adjustment--summer-basic {
-  left: 58.8%;
-  top: 74.2%;
-  color: #fff4d1;
-  text-shadow: 0 2px 3px rgba(17, 35, 29, 0.75);
-}
-
-.seasons-board__resource-adjustment--summer-fishing {
-  left: 60.5%;
-  top: 67.8%;
-  width: 12.8%;
-  justify-content: flex-end;
-  color: #fff4d1;
-  text-shadow: 0 2px 3px rgba(17, 35, 29, 0.75);
-}
-
-.seasons-board__resource-adjustment--summer-build-rooms {
-  left: 60.5%;
-  top: 52.4%;
-  width: 12.8%;
-  justify-content: flex-end;
-  color: #fff4d1;
-  text-shadow: 0 2px 3px rgba(18, 22, 22, 0.75);
-}
-
-.seasons-board__resource-adjustment--summer-day-laborer {
-  left: 60.5%;
-  top: 62.2%;
-  width: 12.8%;
-  justify-content: flex-end;
-  color: #fff4d1;
-  text-shadow: 0 2px 3px rgba(18, 22, 22, 0.75);
-}
-
-.seasons-board__resource-adjustment--autumn-basic {
-  left: 30.6%;
-  top: 75.8%;
-}
-
-.seasons-board__resource-adjustment--autumn-major {
-  left: 1.8%;
-  top: 55.6%;
-  width: 31.6%;
-  justify-content: flex-start;
-}
-
-.seasons-board__resource-adjustment--autumn-major .seasons-board__icon-row {
-  gap: 0.06em;
-}
-
 .seasons-board__space-button {
+  box-shadow: 0 0 0 1px #59442250, 0 2px 3px #573a181a;
   position: absolute;
   z-index: 4;
   display: block;
@@ -2030,32 +1960,40 @@
   inset: 0;
   border-radius: 8px;
   opacity: 0;
-  box-shadow: inset 0 0 0 3px rgba(255, 222, 78, 0.95), inset 0 0 24px rgba(255, 235, 128, 0.35);
+  box-shadow: inset 0 0 0 2px var(--season-color);
   pointer-events: none;
   transition: opacity 0.12s ease;
 }
 
 .seasons-board__space-button:not(:disabled):hover::before,
-.seasons-board__space-button:not(:disabled):focus-visible::before,
-.seasons-board__space-button.is-current::before {
+.seasons-board__space-button:not(:disabled):focus-visible::before {
   opacity: 1;
 }
 
-.seasons-board__space-button.is-current:disabled::before {
-  border: 2px dashed rgba(92, 84, 60, 0.7);
-  box-shadow: none;
+.seasons-board__space-button.is-current {
+  box-shadow: 0 0 0 max(1.5px, 0.34cqi) var(--season-color), 0 2px 5px #3c2a1529;
 }
 
 .seasons-board__space-button:disabled .seasons-board__season-action-card {
-  filter: grayscale(40%) brightness(0.9);
+  background: #f0efed;
 }
 
-.seasons-board__space-button[data-season-status="occupied"] .seasons-board__season-action-card {
-  filter: grayscale(75%);
+.seasons-board__space-button:disabled .seasons-board__action-header {
+  background: #dfdedb;
+  color: #464440;
+}
+
+.seasons-board__space-button:disabled .seasons-board__illustration {
+  filter: grayscale(1);
+}
+
+.seasons-board__space-button:disabled .seasons-board__action-copy {
+  color: #49453e;
 }
 
 .seasons-board__space-button:focus-visible {
   outline: none;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #123e61;
 }
 
 .seasons-board__space-button--winter {
@@ -2097,7 +2035,7 @@
   display: flex;
   flex-flow: column;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: inherit;
   padding: 2.9% 4.5% 3.7%;
   background-image: url('/assets/revised/action_frame.png');
   background-size: 100% 100%;
@@ -2122,6 +2060,22 @@
   font-weight: 850;
   line-height: 0.95;
   text-align: center;
+}
+
+.seasons-board__space-button .seasons-board__season-action-card {
+  background: #fffaf0;
+  box-shadow: none;
+  padding: 0 0 1.7%;
+}
+
+.seasons-board__space-button .seasons-board__action-header {
+  background: var(--season-color);
+  color: #fffdf4;
+  min-height: 3.6cqi;
+  font-size: 2.05cqi;
+  height: 19%;
+  padding: 0.3cqi 0.6cqi;
+  border-bottom: none;
 }
 
 .seasons-board__action-copy {
@@ -2313,51 +2267,8 @@
 }
 
 @container seasons-board-map (max-width: 480px) {
-  .seasons-board__resource-adjustment--summer-build-rooms,
-  .seasons-board__board-copy--summer-no-heating,
-  .seasons-board__resource-adjustment--summer-day-laborer,
-  .seasons-board__resource-adjustment--summer-fishing {
-    left: 61%;
-    width: 37%;
-    height: auto;
-    justify-content: flex-start;
-    justify-items: start;
-    padding: 0;
-    white-space: nowrap;
-  }
-
-  .seasons-board__resource-adjustment--summer-build-rooms .res-icon,
-  .seasons-board__resource-adjustment--summer-day-laborer .res-icon,
-  .seasons-board__resource-adjustment--summer-fishing .res-icon {
-    font-size: 1.3em;
-  }
-
-  .seasons-board__resource-adjustment--summer-build-rooms {
-    top: 42.6%;
-  }
-
-  .seasons-board__board-copy--summer-no-heating {
-    top: 47.9%;
-  }
-
-  .seasons-board__resource-adjustment--summer-day-laborer {
-    top: 52.9%;
-  }
-
-  .seasons-board__resource-adjustment--summer-fishing {
-    top: 58.1%;
-  }
-
-  .seasons-board__resource-adjustment--autumn-major {
-    top: 52.5%;
-    flex-wrap: wrap;
-    row-gap: 0.1em;
-  }
-
-  .seasons-board__action-header {
-    height: auto;
-    min-height: 13px;
-    padding: 1px 4% 1px;
+  .seasons-board__space-button .seasons-board__action-header {
+    font-size: 2.18cqi;
   }
 
   .seasons-board__action-copy--winter,
@@ -2380,61 +2291,183 @@
   }
 
   .seasons-board__action-copy--summer {
-    justify-content: space-evenly;
-  }
-
-  .seasons-board__summer-plow {
-    display: flex;
-    flex: 0 0 auto;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 0 0.25em;
-    padding: 0.1em 4% 0.15em;
-    box-sizing: border-box;
-  }
-
-  .seasons-board__summer-plow .res-icon-field {
-    font-size: 1.25em;
-  }
-
-  .seasons-board__action-and-or {
-    flex: 0 0 auto;
-  }
-
-  .seasons-board__summer-market {
-    display: flex;
-    flex: 0 1 auto;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 0 0.2em;
-    margin: 0 4% 3%;
-    padding: 1px 2%;
-    border-width: 1px;
-    box-sizing: border-box;
-    width: 92%;
-  }
-
-  .seasons-board__summer-market .res-icon-bake {
-    font-size: 1.1em;
-  }
-
-  .seasons-board__trade-line {
-    flex-basis: 100%;
-    margin-top: 0;
-  }
-
-  .seasons-board__trade-line .res-icon {
-    font-size: 1em;
+    font-size: 1.8cqi;
   }
 }
 
-@container (max-width: 590px) {
-  .seasons-board__board-copy--season-autumn {
-    left: 31%;
-    width: 15%;
-  }
+.seasons-board__space-button .seasons-board__action-copy--summer {
+  justify-content: space-evenly;
+}
+
+.seasons-board__space-button .seasons-board__summer-plow {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
+  border-bottom: none;
+}
+
+.seasons-board__space-button .seasons-board__summer-plow .res-icon-field {
+  font-size: 1.44em;
+}
+
+.seasons-board__space-button .seasons-board__action-and-or {
+  display: flex;
+  justify-content: center;
+  gap: 0.4em;
+  color: var(--season-color);
+}
+
+.seasons-board__space-button .seasons-board__action-and-or::before,
+.seasons-board__space-button .seasons-board__action-and-or::after {
+  content: "";
+  width: 22%;
+  height: 1px;
+  background: #926c3899;
+}
+
+.seasons-board__space-button .seasons-board__summer-market {
+  grid-template-columns: auto auto;
+  justify-content: center;
+  place-items: center;
+  flex: 0 0 auto;
+  gap: 0.14em 0.28em;
+  margin: 0;
+  padding-block: 0.3cqi;
+  border: 0;
+  width: 98%;
+  background: none;
+  box-shadow: none;
+}
+
+.seasons-board__space-button .seasons-board__summer-market strong {
+  justify-self: end;
+}
+
+.seasons-board__space-button .seasons-board__summer-market .res-icon-bake {
+  justify-self: start;
+  font-size: 1.28em;
+}
+
+.seasons-board__space-button .seasons-board__summer-market > :nth-child(3) {
+  grid-column: 1 / -1;
+  color: var(--season-color);
+}
+
+.seasons-board__illustration {
+  display: none;
+  position: relative;
+  flex: none;
+  height: 45%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.seasons-board__illustration[data-art] {
+  display: block;
+}
+
+.seasons-board__illustration canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.seasons-board__season-action-card:has([data-art]) {
+  padding-bottom: 0;
+}
+
+.seasons-board__season-action-card:has([data-art]) .seasons-board__action-header {
+  height: 16%;
+  min-height: 0;
+  padding: 0 0.25cqi;
+  font-size: 1.98cqi;
+  max-height: none;
+}
+
+.seasons-board__illustration[data-art] + .seasons-board__action-copy {
+  padding: 0.26cqi 0.55cqi;
+  font-size: min(1.84cqi, 0.93rem);
+  gap: 0.16cqi;
+  justify-content: center;
+}
+
+.seasons-board__illustration[data-art] + .seasons-board__action-copy--winter {
+  font-size: clamp(12px, 1.71cqi, 0.92rem);
+}
+
+.seasons-board__illustration[data-art] + .seasons-board__action-copy .seasons-board__winter-family {
+  display: flex;
+  justify-content: center;
+}
+
+.seasons-board__illustration[data-art] + .seasons-board__action-copy .res-icon-child-free {
+  font-size: 1.52em;
+}
+
+.seasons-board__illustration[data-art] + .seasons-board__action-copy .seasons-board__winter-harvest {
+  max-width: 100%;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+.seasons-board__illustration[data-art] + .seasons-board__action-copy .seasons-board__inline-icons .res-icon {
+  font-size: 1.08em;
+}
+
+.seasons-board__illustration[data-art] + .seasons-board__action-copy--spring {
+  flex-direction: row;
+  gap: 0.6cqi;
+}
+
+.seasons-board__illustration[data-art] + .seasons-board__action-copy .res-icon-sow {
+  flex: none;
+  font-size: 1.85em;
+}
+
+.seasons-board__illustration[data-art] + .seasons-board__action-copy--autumn {
+  flex-direction: row;
+  gap: 0.45cqi;
+}
+
+.seasons-board__space-button--autumn .seasons-board__illustration {
+  height: 47%;
+}
+
+.seasons-board__illustration[data-art] + .seasons-board__action-copy--summer {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  align-content: center;
+  gap: 0.18cqi 0.48cqi;
+  font-size: min(1.76cqi, 0.93rem);
+}
+
+.seasons-board__illustration[data-art] + .seasons-board__action-copy--summer .seasons-board__summer-plow {
+  grid-column: 1 / 3;
+}
+
+.seasons-board__illustration[data-art] + .seasons-board__action-copy--summer .seasons-board__action-and-or::before,
+.seasons-board__illustration[data-art] + .seasons-board__action-copy--summer .seasons-board__action-and-or::after {
+  display: none;
+}
+
+.seasons-board__illustration[data-art] + .seasons-board__action-copy--summer .seasons-board__summer-market {
+  display: contents;
+}
+
+.seasons-board__illustration[data-art] + .seasons-board__action-copy--summer .seasons-board__summer-market > :nth-child(3) {
+  grid-column: 3;
+}
+
+.seasons-board__illustration[data-art] + .seasons-board__action-copy--summer .seasons-board__trade-line {
+  grid-column: 2 / 4;
+}
+
+.seasons-board__space-button:has(.seasons-board__illustration[data-art]) .seasons-board__worker {
+  right: 5%;
+  bottom: 42%;
 }
 
 .seasons-board__badge {
@@ -2459,35 +2492,40 @@
   position: absolute;
   z-index: 4;
   display: grid;
-  width: clamp(30px, 5.3cqi, 44px);
-  height: clamp(30px, 5.3cqi, 44px);
+  width: 7.2cqi;
+  height: 7.2cqi;
   place-items: center;
   transform: translate(-50%, -50%);
-  border: 3px solid #5f3512;
+  border: 0.27cqi solid #fffdf4;
   border-radius: 50%;
-  color: #2b1808;
-  background: radial-gradient(circle at 35% 30%, #fff0b5, #d7992a);
-  box-shadow: 0 6px 12px rgba(35, 23, 12, 0.42), inset 0 0 0 2px rgba(255, 246, 201, 0.72);
+  color: #fffdf4;
+  background: var(--season-color);
+  box-shadow: 0 0 0 0.2cqi var(--season-color);
   font-family: var(--agricola-font);
-  font-size: var(--seasons-board-copy-size);
-  font-weight: 950;
+  font-size: 3.65cqi;
+  font-weight: 900;
+  pointer-events: none;
 }
 
+.seasons-board__route-node--winter,
 .seasons-board__token--winter {
   left: 43.5%;
   top: 42.0%;
 }
 
+.seasons-board__route-node--spring,
 .seasons-board__token--spring {
   left: 55.7%;
   top: 42.0%;
 }
 
+.seasons-board__route-node--summer,
 .seasons-board__token--summer {
   left: 55.7%;
   top: 54.9%;
 }
 
+.seasons-board__route-node--autumn,
 .seasons-board__token--autumn {
   left: 43.5%;
   top: 54.9%;
@@ -2506,6 +2544,214 @@
     transform-origin: right bottom;
   }
 }
+
+
+.seasons-board__guide.is-current :is(.seasons-board__rules, .seasons-board__season) {
+  box-shadow: 0 0 0 1px var(--season-color);
+  background: #fffcf2;
+}
+
+.season-brief, .season-reader {
+  color: #34220f;
+  background: linear-gradient(160deg, #fffdf0, #fbeac0);
+  border-radius: 8px;
+  border: 1px solid #674623a1;
+  box-shadow: 0 2px 4px #31190226;
+  font: 650 14px/1.4 var(--agricola-font);
+}
+
+.season-brief {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  padding: 0;
+  overflow: hidden;
+  margin-bottom: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.season-brief > strong {
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  padding: 0 0.65em;
+  white-space: nowrap;
+  color: #fffbe7;
+  background: var(--season-color);
+  font-size: 1.1em;
+}
+
+.season-brief__arrow {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: -3px 14px 0 auto;
+  border: solid var(--season-color);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.season-brief:hover { border-color: var(--season-color); }
+.season-brief:focus-visible, .season-reader button:focus-visible {
+  outline: 2px solid #174669;
+  outline-offset: -3px;
+}
+
+.season-changes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 1em;
+  padding: 7px 12px;
+  text-wrap: pretty;
+}
+
+.season-changes__stock {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.season-changes .seasons-board__icon-row { gap: 0.55em; }
+
+@media (min-width: 1101px) {
+  .game-layout__stage:has(.season-brief) {
+    display: grid;
+    grid-template-columns: 3fr minmax(400px, 2fr);
+    gap: 12px;
+  }
+}
+
+.seasons-board__emblem { display: none; }
+
+.seasons-board__map[data-compact] {
+  & .seasons-board__rules,
+  & .seasons-board__space-button .seasons-board__action-copy { display: none; }
+  & .seasons-board__illustration:not([data-art]) ~ .seasons-board__emblem {
+    display: grid;
+    place-content: center;
+    flex: 1;
+    font-size: min(8cqi, 42px);
+  }
+
+  & .seasons-board__space-button .seasons-board__action-header {
+    min-height: 17px;
+    height: auto;
+    font-size: clamp(12px, 3.1cqi, 16px);
+    line-height: 1.05;
+    padding: 2px;
+    text-wrap: balance;
+  }
+  & .seasons-board__illustration[data-art] {
+    flex: 1;
+    height: auto;
+    border: none;
+  }
+  & .seasons-board__illustration canvas { object-fit: contain; }
+  & .seasons-board__illustration[data-art] { margin-inline: -6%; }
+  & .seasons-board__space-button .seasons-board__worker {
+    bottom: 6%;
+    right: 7%;
+  }
+  & .seasons-board__season {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 21%;
+    padding: 0;
+    gap: 1px;
+    font-size: clamp(12px, 2.8cqi, 15px);
+  }
+  & .seasons-board__season .seasons-board__board-copy { padding: 2px 0; }
+  & .seasons-board__season .seasons-board__icon-item .res-icon { font-size: 1.15em; }
+  & .seasons-board__season .seasons-board__resource-adjustment { padding-bottom: 2px; }
+  & .seasons-board__token { font-size: max(12px, 3.65cqi); }
+}
+
+@container seasons-board-map (max-width: 410px) {
+  .seasons-board__map[data-compact] .seasons-board__accumulation-arrow { display: none; }
+}
+
+.season-reader {
+  overflow: hidden;
+  margin-top: -4px;
+}
+
+.season-reader__seasons {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-bottom: 2px solid var(--season-color);
+}
+
+.season-reader button {
+  position: relative;
+  border: 0;
+  padding: 6px 0;
+  min-height: 40px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 800;
+  color: var(--season-color);
+  background: transparent;
+}
+
+.season-reader button[aria-pressed="true"] {
+  color: #fffae9;
+  background: var(--season-color);
+}
+
+.season-reader button[aria-current]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 6px;
+  height: 6px;
+  background: #ffc544;
+  box-shadow: 0 0 0 1px #593605a8;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.season-reader__action {
+  padding: 8px 10px;
+  border-bottom: 1px solid #94592642;
+  text-align: center;
+}
+
+.season-reader__action > strong { color: var(--season-color); font-size: 16px; }
+.season-reader .seasons-board__action-copy {
+  flex-flow: row wrap;
+  justify-content: center;
+  gap: 4px 8px;
+  padding: 4px 0 0;
+  font: inherit;
+  overflow: visible;
+}
+
+.season-reader :is(.seasons-board__spring-text, .seasons-board__autumn-field, .seasons-board__summer-market,
+  .seasons-board__summer-plow, .seasons-board__action-and-or, .seasons-board__winter-family) {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  width: auto;
+  gap: 4px;
+  border: none;
+  margin: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  line-height: inherit;
+}
+.season-reader .seasons-board__action-copy .res-icon { font-size: 1.5em; }
+.season-reader .seasons-board__trade-line { font-family: system-ui, sans-serif; }
+.season-reader .seasons-board__winter-family > span:last-child,
+.season-reader .seasons-board__winter-harvest {
+  max-width: 100%;
+  line-height: inherit;
+}
+.season-reader .season-changes { justify-content: center; text-align: center; }
 
 .action-board {
   position: relative;
@@ -2547,28 +2793,6 @@
 .action-board::before {
   content: none;
 }
-.action-board-extension {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  z-index: 1;
-  overflow: hidden;
-  pointer-events: none;
-  background: url('/assets/revised/background.jpg');
-}
-.action-board-extension--shared {
-  width: 360px;
-}
-.action-board.action-board--5p .action-board-extension--shared {
-  left: var(--action-board-rail, 0px);
-}
-.action-board.action-board--6p .action-board-extension--shared {
-  left: calc(180px + var(--action-board-rail, 0px));
-}
-.action-board-extension--six {
-  left: var(--action-board-rail, 0px);
-  width: 180px;
-}
 .action-board-rail {
   position: absolute;
   top: 0;
@@ -2584,162 +2808,6 @@
 .action-board-rail ~ .action-card-holder[data-action-id^="moor-"] .action-desc {
   justify-content: flex-start;
   padding-top: 6px;
-}
-.action-board-patch {
-  position: absolute;
-  z-index: 1;
-  pointer-events: none;
-  background-repeat: no-repeat;
-  mask-image: radial-gradient(ellipse at center, #000 66%, rgba(0, 0, 0, 0.7) 83%, transparent 100%);
-}
-.action-board-patch--patch-copse,
-.action-board-patch--patch-grove,
-.action-board-patch--patch-resource,
-.action-board-patch--patch-hollow,
-.action-board-patch--patch-travelers {
-  background-image: url('/assets/revised/left_4p.png');
-  background-size: 156px auto;
-  opacity: 0.92;
-  filter: saturate(0.98) brightness(1.02);
-  border-radius: 18px;
-}
-.action-board-patch--patch-lessons-a,
-.action-board-patch--patch-lessons-b,
-.action-board-patch--patch-wish,
-.action-board-patch--patch-animal,
-.action-board-patch--patch-house,
-.action-board-patch--six-farming,
-.action-board-patch--six-building,
-.action-board-patch--six-corral,
-.action-board-patch--six-side-job,
-.action-board-patch--six-improvement {
-  background-image: url('/assets/revised/central.png');
-  background-size: 830px auto;
-}
-.action-board-patch--patch-copse {
-  top: 0;
-  left: 204px;
-  width: 156px;
-  height: 122px;
-  background-position: 0 0;
-}
-.action-board-patch--patch-grove {
-  top: 96px;
-  left: 202px;
-  width: 156px;
-  height: 176px;
-  background-position: 0 -96px;
-}
-.action-board-patch--patch-resource {
-  top: 394px;
-  left: 172px;
-  width: 184px;
-  height: 128px;
-  background-position: 0 -222px;
-}
-.action-board-patch--patch-hollow {
-  top: 486px;
-  left: 192px;
-  width: 168px;
-  height: 168px;
-  background-position: 0 -282px;
-}
-.action-board-patch--patch-travelers {
-  top: 628px;
-  left: 202px;
-  width: 156px;
-  height: 158px;
-  background-position: 0 -482px;
-}
-.action-board-patch--patch-riverbank {
-  top: 116px;
-  left: 42px;
-  width: 210px;
-  height: 180px;
-  border-radius: 18px;
-  opacity: 0.92;
-  filter: saturate(0.98) brightness(1.02);
-  background: url('/assets/revised/left_4p.png') 20px -88px / 156px auto no-repeat;
-}
-.action-board-patch--patch-lessons-a {
-  top: 0;
-  left: 42px;
-  width: 196px;
-  height: 128px;
-  background-position: -20px -398px;
-  opacity: 0.72;
-  border-radius: 18px;
-}
-.action-board-patch--patch-lessons-b {
-  top: 274px;
-  left: 36px;
-  width: 190px;
-  height: 146px;
-  background-position: -20px -398px;
-  opacity: 0.72;
-  border-radius: 18px;
-}
-.action-board-patch--patch-wish {
-  top: 270px;
-  left: 194px;
-  width: 162px;
-  height: 152px;
-  background-position: -490px -154px;
-  opacity: 0.72;
-  border-radius: 18px;
-}
-.action-board-patch--patch-animal {
-  top: 410px;
-  left: 34px;
-  width: 168px;
-  height: 186px;
-  background-position: -625px -420px;
-  opacity: 0.7;
-  border-radius: 18px;
-}
-.action-board-patch--patch-house {
-  top: 632px;
-  left: 38px;
-  width: 202px;
-  height: 160px;
-  background-position: -25px -2px;
-  opacity: 0.7;
-  border-radius: 18px;
-}
-.action-board-patch--six-farming,
-.action-board-patch--six-building,
-.action-board-patch--six-corral,
-.action-board-patch--six-side-job,
-.action-board-patch--six-improvement {
-  left: 0;
-  width: 220px;
-  border-radius: 20px;
-  opacity: 0.58;
-}
-.action-board-patch--six-farming {
-  top: 0;
-  height: 140px;
-  background-position: -18px -294px;
-}
-.action-board-patch--six-building {
-  top: 132px;
-  height: 140px;
-  background-position: -635px -466px;
-}
-.action-board-patch--six-corral {
-  top: 258px;
-  height: 128px;
-  background-position: -630px -182px;
-}
-.action-board-patch--six-side-job {
-  top: 372px;
-  height: 144px;
-  background-position: -20px 0;
-}
-.action-board-patch--six-improvement {
-  top: 502px;
-  height: 160px;
-  background-position: -310px 0;
 }
 .linked-action-markers {
   position: absolute;
@@ -5099,6 +5167,14 @@
 .action-icon-description .res-icon {
   font-size: inherit;
 }
+.action-icon-description .res-icon-occupation {
+  width: .88em;
+  height: 1.1em;
+  background: none;
+}
+.action-icon-description .res-icon-occupation svg {
+  display: block;
+}
 .action-icon-group {
   display: flex;
   align-items: center;
@@ -5106,6 +5182,9 @@
   flex-wrap: wrap;
   gap: 2px;
   max-width: 100%;
+}
+.action-icon-group:has(> .action-icon-fees) {
+  flex-wrap: nowrap;
 }
 .action-icon-operator,
 .action-icon-fees {

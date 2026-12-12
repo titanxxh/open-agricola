@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FocusEvent, type MouseEvent } from 'react'
+import type { SeasonId } from '../../../shared/seasons/types'
+import { winterFishingLastFrozenRound } from '../../../shared/contract/state-constants'
 import type { Locale } from '../../../shared/i18n'
 import { t } from '../../../shared/i18n'
 import type { ActionSpace, FutureMeeple, FutureMeepleResourceMap, PlayerState } from '../../../shared/contract/types'
@@ -12,6 +14,8 @@ import { getPlayerDisplayName } from '../../utils/player-name'
 import { renderDescriptionPreview } from '../interaction/ActionDescription'
 import { ActionSpaceDescription } from './ActionSpaceDescription'
 import { ActionSpaceFace } from './ActionSpaceFace'
+import { isAcross, roundArt, seasonConditions, site } from './landscape/sites'
+import { BoardLandscape } from './landscape/BoardLandscape'
 import { MOOR_RAIL_ACTIONS, actionBoardRailWidth } from './action-board-rail'
 
 const BOARD_W_2P = 830
@@ -99,28 +103,6 @@ const SIX_ONLY_ACTIONS: Record<string, Pos> = {
   'improvement-6':    { top: 478, left: 52, width: 115, height: 94, size: 'std' },
 }
 
-const SHARED_EXTENSION_PATCHES = [
-  'patch-copse',
-  'patch-grove',
-  'patch-riverbank',
-  'patch-resource',
-  'patch-hollow',
-  'patch-travelers',
-  'patch-lessons-a',
-  'patch-lessons-b',
-  'patch-wish',
-  'patch-animal',
-  'patch-house',
-] as const
-
-const SIX_EXTENSION_PATCHES = [
-  'six-farming',
-  'six-building',
-  'six-corral',
-  'six-side-job',
-  'six-improvement',
-] as const
-
 type SlotPos = { top: number; left: number }
 
 const ROUND_POS: Record<number, SlotPos> = {
@@ -196,23 +178,6 @@ const RESOURCE_OFFSET_OVERRIDES: Record<number, Partial<Record<string, React.CSS
   },
 }
 
-const ACTION_SPRITE: Record<string, string> = {
-  'fencing': '0% 0%',
-  'sheep-market': '25% 0%',
-  'grain-utilization': '50% 0%',
-  'major-improvement': '75% 0%',
-  'western-quarry': '100% 0%',
-  'pig-market': '0% 50%',
-  'vegetable-seeds': '25% 50%',
-  'eastern-quarry': '50% 50%',
-  'cattle-market': '75% 50%',
-  'wish-children': '100% 50%',
-  'urgent-wish-children': '0% 100%',
-  'cultivation': '25% 100%',
-  'house-redevelopment': '50% 100%',
-  'farm-redevelopment': '75% 100%',
-}
-
 const STAGE_LABELS: Record<number, string> = {
   1: '1', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6',
 }
@@ -230,6 +195,7 @@ type RoundSlot = { round: number; action?: ActionSpace }
 
 type Props = {
   locale: Locale
+  season?: SeasonId
   baseActions: ActionSpace[]
   roundSlots: RoundSlot[]
   currentPlayer: PlayerState
@@ -252,7 +218,7 @@ type TooltipInfo = ({
   kind: 'action'
   actionId: string
   nameKey: string
-  spritePos?: string
+  isRound: boolean
   action: ActionSpace
   leftActionName?: string
 } | {
@@ -300,6 +266,9 @@ const getFutureResourceLabel = (locale: Locale, resource: keyof FutureMeepleReso
   if (resource === 'moor') return t(locale, 'ui.tileMoor')
   return t(locale, `resources.${resource}`)
 }
+
+const positiveGains = (space: ActionSpace) =>
+  Object.entries(space.gainPerRound).filter(([, amount]) => (amount ?? 0) > 0)
 
 const getBoardPlayerCount = (players: PlayerState[]): 2 | 3 | 4 | 5 | 6 => {
   const count = players.length
@@ -457,7 +426,7 @@ const getHarvestPositions = (playerCount: 2 | 3 | 4 | 5 | 6, railWidth: number):
 }
 
 export const ActionBoard = ({
-  locale, baseActions, roundSlots, currentPlayer, players,
+  locale, baseActions, roundSlots, currentPlayer, players, season,
   futureMeeples, scheduledEffects = [], canTakeAction, takeAction, currentRound, devMode,
   highlightedActionIds = new Set<string>(),
   actionSpaceSelectionActive = false,
@@ -489,6 +458,31 @@ export const ActionBoard = ({
   const basePositions = useMemo(() => getBasePositions(playerCount, railWidth), [playerCount, railWidth])
   const resourceOffsets = useMemo(() => getResourceOffsets(playerCount), [playerCount])
   const roundPositions = useMemo(() => getRoundPositions(playerCount, railWidth), [playerCount, railWidth])
+  const isBlocked = (space: ActionSpace) => (space.blockedBy?.length ?? 0) > 0
+  const available = (space: ActionSpace) => !isBlocked(space) && canTakeAction(space, currentPlayer)
+  const fixed = baseActions.flatMap(space => {
+    const pos = basePositions[space.id]
+    return pos ? [{ space, pos, canTake: available(space) }] : []
+  })
+  const turns = roundSlots.flatMap(slot => {
+    const pos = roundPositions[slot.round]
+    if (!pos) return []
+    const isExclusiveVisible = !!slot.action?.exclusiveUse && currentRound < slot.round
+    const visible = devMode || currentRound >= slot.round || isExclusiveVisible
+    const canTake = !!slot.action && !!visible && available(slot.action)
+    return [{ slot, pos, isExclusiveVisible, visible, canTake }]
+  })
+  const weather = seasonConditions(season, currentRound)
+  const sites = [
+    ...fixed.map(({ space, pos, canTake }) => site(space.id, pos, 0, space.resources, !canTake)),
+    ...turns.map(({ slot, pos, visible, canTake }) => site(
+      visible ? slot.action?.id ?? '' : '',
+      { ...pos, width: ROUND_SLOT_SIZE, height: ROUND_SLOT_SIZE },
+      slot.round,
+      visible ? slot.action?.resources : undefined,
+      !canTake,
+    )),
+  ]
   const harvestPositions = useMemo(() => getHarvestPositions(playerCount, railWidth), [playerCount, railWidth])
   const linkedActionConnectors = useMemo(
     () => getLinkedActionConnectors(baseActions, basePositions),
@@ -551,15 +545,10 @@ export const ActionBoard = ({
       ))
     })
 
-  const renderResourceHolder = (
-    space: ActionSpace | undefined,
-    isRound = false,
-  ) => {
+  const renderStock = (space: ActionSpace, isRound = false) => {
     const items = buildActionResourceItems(space)
-    if (!items.length) return null
-    const offset: React.CSSProperties = space ? resourceOffsets[space.id]
-      ?? (isRound ? { bottom: 6, right: 30 } : {})
-      : (isRound ? { bottom: 6, right: 30 } : {})
+    if (!items.length) return {}
+    const offset = resourceOffsets[space.id] ?? (isRound ? { top: 26, right: 8 } : undefined)
     const holders = items.map((item) => (
       <div
         key={item.resource}
@@ -571,9 +560,15 @@ export const ActionBoard = ({
         {renderResourceIcons([item])}
       </div>
     ))
-    return items.length === 1
+    const description = items.map(item => `${item.amount} ${getFutureResourceLabel(locale, item.resource)}`).join(t(locale, 'ui.listSeparator'))
+    const gains = positiveGains(space)
+    if (ACCUMULATE_DIR[space.id] && items.length === 1 && gains.length === 1 && gains[0][0] === items[0].resource) {
+      return { description, inline: holders[0] }
+    }
+    const separate = items.length === 1
       ? holders[0]
       : <div className="resource-holder-group" style={offset}>{holders}</div>
+    return { description, separate }
   }
 
   const renderFutureMeepleHolder = (
@@ -640,8 +635,6 @@ export const ActionBoard = ({
     )
   }
 
-  const isBlocked = (space: ActionSpace) => (space.blockedBy?.length ?? 0) > 0
-
   const blockedLabel = (space: ActionSpace) => {
     const blocker = space.blockedBy?.[0]
     if (!blocker) return ''
@@ -697,9 +690,9 @@ export const ActionBoard = ({
   }
 
   const showTooltip = (e: MouseEvent | FocusEvent, action: ActionSpace) => {
-    const spritePos = ACTION_SPRITE[action.id]
+    const isRound = Object.hasOwn(roundArt, action.id)
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
-    const tooltipW = spritePos ? 470 : 240
+    const tooltipW = isRound ? 470 : 240
     const rightSpace = window.innerWidth - rect.right
     const proposedX = rightSpace > tooltipW + 16 ? rect.right + 8 : rect.left - tooltipW - 8
     const x = Math.max(8, Math.min(proposedX, window.innerWidth - Math.min(tooltipW, window.innerWidth - 16) - 8))
@@ -707,7 +700,7 @@ export const ActionBoard = ({
       kind: 'action',
       actionId: action.id,
       nameKey: action.nameKey,
-      spritePos,
+      isRound,
       action,
       leftActionName: leftActionNames.get(action.id),
       x,
@@ -718,7 +711,7 @@ export const ActionBoard = ({
   const hideTooltip = () => setTooltip(null)
 
   const renderGainDisplay = (space: ActionSpace) => {
-    const gains = Object.entries(space.gainPerRound).filter(([, v]) => (v ?? 0) > 0)
+    const gains = positiveGains(space)
     if (!gains.length) return null
     return (
       <div className="gain-display">
@@ -735,26 +728,26 @@ export const ActionBoard = ({
   const hasGainPerRound = (space: ActionSpace) =>
     Object.values(space.gainPerRound).some((v) => (v ?? 0) > 0)
 
-  const renderExtensionScenery = () => {
-    if (playerCount < 5) return null
-    return (
-      <>
-        {playerCount === 6 && (
-          <div className="action-board-extension action-board-extension--six" aria-hidden="true">
-            {SIX_EXTENSION_PATCHES.map((patch) => (
-              <div key={patch} className={`action-board-patch action-board-patch--${patch}`} />
-            ))}
-          </div>
-        )}
-        <div className="action-board-extension action-board-extension--shared" aria-hidden="true">
-          {SHARED_EXTENSION_PATCHES.map((patch) => (
-            <div key={patch} className={`action-board-patch action-board-patch--${patch}`} />
-          ))}
+  const renderSpaceDescription = (space: ActionSpace, stock?: React.ReactNode) => {
+    const rate = ACCUMULATE_DIR[space.id] && renderGainDisplay(space)
+    if (rate) {
+      return (
+        <div className="action-yield">
+          <div className="action-desc">{rate}</div>
+          {stock}
         </div>
-      </>
+      )
+    }
+    return (
+      <div className="action-desc">
+        {space.baseDescriptionPreview
+          ? <ActionSpaceDescription locale={locale} preview={space.baseDescriptionPreview} />
+          : t(locale, space.nameKey)}
+      </div>
     )
   }
 
+  const thawRound = t(locale, 'ui.roundLabel', { round: winterFishingLastFrozenRound + 1 })
   const renderLinkedActionMarkers = () => {
     if (linkedActionConnectors.length === 0) return null
     return (
@@ -879,7 +872,7 @@ export const ActionBoard = ({
   }
 
   return (
-    <section className="actions" aria-label={t(locale, 'ui.actionArea')}>
+    <section className="actions" lang={locale} aria-label={t(locale, 'ui.actionArea')}>
       <h2>{t(locale, 'ui.actionArea')}</h2>
       {canUsePrecisionMode ? (
         <button
@@ -901,15 +894,14 @@ export const ActionBoard = ({
           style={{ transform: `scale(${renderedScale})`, width: boardWidth, height: BOARD_H, '--action-board-rail': `${railWidth}px` } as React.CSSProperties}
         >
           {railWidth > 0 ? <div className="action-board-rail" style={{ width: railWidth }} aria-hidden="true" /> : null}
-          {renderExtensionScenery()}
+          <BoardLandscape width={boardWidth} height={BOARD_H} rail={railWidth} count={playerCount} sites={sites} {...weather} />
           {renderLinkedActionMarkers()}
 
-          {baseActions.map((space) => {
-            const pos = basePositions[space.id]
-            if (!pos) return null
+          {fixed.map(({ space, pos, canTake }) => {
             const accDir = ACCUMULATE_DIR[space.id]
+            const stock = renderStock(space)
+            const frozen = space.id === 'fishing' && weather.frozen
             const blocked = isBlocked(space)
-            const canTake = !blocked && canTakeAction(space, currentPlayer)
             const hasFarmer = space.takenBy.length > 0
             const label = blocked ? `${translateCardText(locale, space.nameKey)} (${blockedLabel(space)})` : translateCardText(locale, space.nameKey)
             return (
@@ -925,6 +917,8 @@ export const ActionBoard = ({
                   actionSpaceSelectionActive && !canTake && 'choice-unavailable',
                   highlightedActionIds.has(space.id) && 'event-highlight',
                 ].filter(Boolean).join(' ')}
+                data-fishing={space.id === 'fishing' && season === 'winter' ? (weather.frozen ? 'frozen' : 'ice-hole') : undefined}
+                data-layout={isAcross(pos) ? 'across' : undefined}
                 data-action-id={space.id}
                 style={{ position: 'absolute', top: pos.top, left: pos.left, width: pos.width, height: pos.height }}
                 onMouseEnter={(e) => showTooltip(e, space)}
@@ -937,18 +931,18 @@ export const ActionBoard = ({
                   onClick={() => takeAction(space)}
                   disabled={!canTake}
                   aria-label={label}
+                  aria-description={frozen ? `${stock.description ?? ''} ❄ → ${thawRound}`.trim() : stock.description}
                 >
                   <h4 className="action-header">{translateCardText(locale, space.nameKey)}</h4>
-                  <div className="action-desc">
-                    {accDir && hasGainPerRound(space)
-                      ? renderGainDisplay(space)
-                      : space.baseDescriptionPreview
-                        ? <ActionSpaceDescription locale={locale} preview={space.baseDescriptionPreview} />
-                        : t(locale, space.nameKey)}
-                  </div>
+                  {renderSpaceDescription(space, stock.inline)}
                   <div className="action-footer" />
                 </button>
-                {renderResourceHolder(space)}
+                {stock.separate}
+                {frozen && (
+                  <span className="fishing-thaw" aria-hidden="true" title={thawRound}>
+                    <span>❄</span>→{thawRound}
+                  </span>
+                )}
                 {renderFutureMeepleHolder(space)}
                 {renderFarmerHolder(space)}
                 {renderStableMarker(space)}
@@ -959,15 +953,11 @@ export const ActionBoard = ({
             )
           })}
 
-          {roundSlots.map((slot) => {
-            const pos = roundPositions[slot.round]
-            if (!pos) return null
-            const isOpen = devMode || currentRound >= slot.round
+          {turns.map(({ slot, pos, isExclusiveVisible, visible, canTake }) => {
             const action = slot.action
-            const isExclusiveVisible = !!action?.exclusiveUse && currentRound < slot.round
             const accDir = action ? ACCUMULATE_DIR[action.id] : undefined
             const blocked = action ? isBlocked(action) : false
-            const canTake = action ? !blocked && canTakeAction(action, currentPlayer) : false
+            const stock = action && visible ? renderStock(action, true) : {}
             const hasFarmer = action ? action.takenBy.length > 0 : false
             const label = action ? blocked ? `${translateCardText(locale, action.nameKey)} (${blockedLabel(action)})` : translateCardText(locale, action.nameKey) : undefined
             return (
@@ -976,7 +966,7 @@ export const ActionBoard = ({
                 className="turn-action-container"
                 style={{ position: 'absolute', top: pos.top, left: pos.left, width: ROUND_SLOT_SIZE, height: ROUND_SLOT_SIZE }}
               >
-                {action && (isOpen || isExclusiveVisible) ? (
+                {action && visible ? (
                   <div
                     className={[
                       'action-card-holder round',
@@ -1000,18 +990,13 @@ export const ActionBoard = ({
                       onClick={() => takeAction(action)}
                       disabled={!canTake}
                       aria-label={label}
+                      aria-description={stock.description}
                     >
                       <h4 className="action-header">{translateCardText(locale, action.nameKey)}</h4>
-                      <div className="action-desc">
-                        {accDir && hasGainPerRound(action)
-                          ? renderGainDisplay(action)
-                          : action.baseDescriptionPreview
-                        ? <ActionSpaceDescription locale={locale} preview={action.baseDescriptionPreview} />
-                        : t(locale, action.nameKey)}
-                      </div>
+                      {renderSpaceDescription(action, stock.inline)}
                       <div className="action-footer" />
                     </button>
-                    {renderResourceHolder(action, true)}
+                    {stock.separate}
                     {renderFutureMeepleHolder(action, { round: slot.round })}
                     {renderFarmerHolder(action)}
                     {renderExclusiveUseMarker(action)}
@@ -1056,7 +1041,7 @@ export const ActionBoard = ({
           className="round-action-tooltip"
           style={{ top: tooltip.y, left: tooltip.x }}
         >
-          {tooltip.kind === 'action' && tooltip.spritePos ? (
+          {tooltip.kind === 'action' && tooltip.isRound ? (
             <>
               <ActionSpaceFace locale={locale} nameKey={tooltip.nameKey!} actionId={tooltip.actionId}
                 preview={tooltip.action.baseDescriptionPreview} gainPerRound={tooltip.action.gainPerRound}

@@ -122,6 +122,7 @@ vi.mock('../../components/common/LocaleSwitcher', () => ({
 
 afterEach(() => {
   cleanup()
+  localStorage.removeItem('open-agricola-action-board')
   vi.clearAllMocks()
   gamePreferencesMock.mockImplementation(async () =>
     Response.json({ ok: true, preferences: { autoResolveIndependentReactions: true } }))
@@ -132,6 +133,21 @@ afterEach(() => {
 })
 
 describe('SettingsPage', () => {
+  it('remembers the chosen board style and motion on this device without changing account rules', async () => {
+    apiFetchMock.mockResolvedValue(Response.json({ ok: true, identities: [] }))
+    const user = userEvent.setup()
+    const first = render(<SettingsPage />)
+    await waitFor(() => expect(screen.getByTestId('account-auto-resolve-reactions')).toBeEnabled())
+    await user.click(screen.getByRole('button', { name: '河谷' }))
+    await user.click(screen.getByRole('button', { name: '暂停版图动画' }))
+    first.unmount()
+    render(<SettingsPage />)
+    await waitFor(() => expect(screen.getByTestId('account-auto-resolve-reactions')).toBeEnabled())
+    expect(screen.getByRole('button', { name: '河谷', pressed: true })).toBeVisible()
+    expect(screen.getByRole('button', { name: '播放版图动画' })).toBeVisible()
+    expect(gamePreferencesMock.mock.calls.some(([options]) => options?.method === 'PUT')).toBe(false)
+  })
+
   it('reads the account auto-resolve default and replaces it when toggled', async () => {
     apiFetchMock.mockResolvedValue(Response.json({ ok: true, identities: [] }))
     gamePreferencesMock.mockImplementation(async (init?: RequestInit) => Response.json({ ok: true,

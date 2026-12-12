@@ -1,4 +1,5 @@
 import type { EncyclopediaText } from '../contract/card-encyclopedia'
+import { winterFishingLastFrozenRound } from '../contract/state-constants'
 import type { SeasonId } from '../seasons/types'
 
 export type SeasonIconToken = 'WOOD' | 'CLAY' | 'REED' | 'STONE' | 'FOOD' | 'GRAIN' | 'FIELD' | 'FENCE' | 'STABLE'
@@ -51,9 +52,17 @@ export const seasonDisplay = {
 } as const satisfies Record<SeasonId, { nameKey: string; action: { nameKey: string; descriptionKey: string } }>
 
 export const seasonBoardNotes = [
-  { id: 'winter-fishing', season: 'winter', labelKey: 'ui.seasons.boardCopy.winterFishing' },
-  { id: 'summer-no-heating', season: 'summer', labelKey: 'ui.seasons.boardCopy.summerNoHeating' },
-] as const satisfies readonly { id: string; season: SeasonId; labelKey: string }[]
+  {
+    id: 'winter-fishing',
+    season: 'winter',
+    text: [
+      { key: 'actions.fishing.name' }, { literal: ' ' },
+      { key: 'ui.roundLabel', params: { round: `1–${winterFishingLastFrozenRound}` } }, { literal: ' ' },
+      { key: 'ui.seasons.disabled' },
+    ],
+  },
+  { id: 'summer-no-heating', season: 'summer', text: [{ key: 'ui.seasons.boardCopy.summerNoHeating' }] },
+] as const satisfies readonly { id: string; season: SeasonId; text: EncyclopediaText }[]
 
 export const seasonBoardAdjustments: readonly SeasonBoardAdjustment[] = [
   {
@@ -193,7 +202,7 @@ export const seasonRuleText = (season: SeasonId): EncyclopediaText => {
     [{ key: seasonDisplay[season].action.nameKey }, literal(' · '), { key: seasonDisplay[season].action.descriptionKey }],
     actionCardText(season),
     ...seasonBoardAdjustments.filter((adjustment) => adjustment.season === season).map(adjustmentText),
-    ...seasonBoardNotes.filter((note) => note.season === season).map((note) => [{ key: note.labelKey }]),
+    ...seasonBoardNotes.filter((note) => note.season === season).map((note) => note.text),
   ]
   return lines.flatMap((line, index) => (index === 0 ? line : [literal('\n'), ...line]))
 }

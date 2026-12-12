@@ -1,3 +1,4 @@
+import { winterFishingLastFrozenRound } from '../contract/state-constants'
 import type { ActionHookRegistry } from '../actions/hooks'
 import { stablesAction } from '../actions/effects/stables'
 import { PaymentSolver } from '../actions/payment'
@@ -17,7 +18,7 @@ export const registerThroughTheSeasonsHooks = (actionHooks: ActionHookRegistry):
     phases: ['isDoable'],
     handler: (context) => {
       if (!isThroughTheSeasonsSeason(context.state, 'winter')) return
-      if (context.state.round > 11) return
+      if (context.state.round > winterFishingLastFrozenRound) return
       return { doable: false }
     },
   })

@@ -802,6 +802,21 @@ describe('hotseat during a server outage (#1816)', () => {
   })
 })
 
+it('changes the local board design without submitting a room command', async () => {
+  GameSocket.hotseat = false
+  window.history.replaceState(null, '', '/?page=game&transport=ws&room=room-1098')
+  const user = userEvent.setup()
+  renderGame()
+  await screen.findByRole('region', { name: 'Action Spaces' })
+  await user.click(document.querySelector<HTMLButtonElement>('.header-action-btn[aria-haspopup="true"]')!)
+  for (const name of ['Valley', 'Village', 'Meadow']) {
+    await user.click(screen.getByRole('button', { name }))
+    expect(screen.getByRole('button', { name, pressed: true })).toBeVisible()
+  }
+  await user.click(screen.getByRole('button', { name: 'Pause board animations' }))
+  expect(ruleCommands()).toEqual([])
+})
+
 describe('seat auto-resolve setting in the game menu (#2039)', () => {
   it('shows the seat setting and sends a change for the confirmed seat only', async () => {
     GameSocket.hotseat = false

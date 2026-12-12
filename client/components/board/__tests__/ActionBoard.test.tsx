@@ -16,6 +16,10 @@ import { createInitialState } from '../../../../shared/session/state-bootstrap'
 import { serializeState } from '../../../../shared/session/serialization'
 import { collectScheduledEffectPreviews } from '../../../../shared/actions/scheduled-effect-preview'
 import { ActionBoard } from '../ActionBoard'
+import { site, sameScenery, type MapPlan } from '../landscape/sites'
+import { locationFor, locationFrame } from '../landscape/gathering'
+import { placeFor } from '../landscape/places'
+import { arrivals, arrivalDuration, entryProgress, materialPiles } from '../landscape/stock'
 import guestIcon from '../../common/guest-icon.svg'
 import { registerLanguagePack } from '../../../../shared/i18n'
 import { createActionSpaces } from '../../../../shared/actions'
@@ -102,6 +106,116 @@ const expectActionStyle = (
 }
 
 describe('ActionBoard', () => {
+  it('settles only new stock and keeps the scenery when goods are taken or restored', () => {
+    const box = { left: 0, top: 0, width: 130, height: 108 }
+    const forest = (wood: number): MapPlan => ({
+      width: 830, height: 795, count: 2, rail: 0, sites: [site('forest', box, 0, { wood })],
+    })
+    const one = forest(1)
+    const four = forest(4)
+    expect(sameScenery(one, four)).toBe(true)
+    expect(arrivals(undefined, one, 0)).toBeUndefined()
+    expect(arrivals(four, one, 2)).toBeUndefined()
+    expect(arrivals(one, one, 2)).toBeUndefined()
+    const from = arrivals(one, four, 2)!.from.get('forest')!
+    expect(entryProgress({ from, age: 0 }, 'wood', 0)).toBe(1)
+    expect(entryProgress({ from, age: 0 }, 'wood', 1)).toBe(0)
+    expect(entryProgress({ from, age: 0.1 }, 'wood', 1)).toBeGreaterThan(entryProgress({ from, age: 0.1 }, 'wood', 3))
+    expect(entryProgress({ from, age: arrivalDuration }, 'wood', 3)).toBe(1)
+    expect(entryProgress(undefined, 'wood', 3)).toBe(1)
+  })
+
+  it.each(['meadow', 'valley', 'ink'] as const)('keeps mixed material piles separate in %s', (style) => {
+    const box = { left: 0, top: 0, width: 140, height: 140 }
+    for (const id of ['western-quarry', 'eastern-quarry', 'forest']) {
+      const p = site(id, box, id === 'forest' ? 0 : 11, id === 'forest' ? { wood: 7, stone: 1 } : { clay: 2, stone: 5 })
+      const piles = materialPiles(p, style)
+      expect(piles.map(({ key }) => key)).toEqual([id === 'forest' ? 'wood' : 'clay', 'stone'])
+      const [left, right] = piles
+      expect(left.x + left.scale * 31).toBeLessThan(right.x - right.scale * 31)
+    }
+  })
+
+  it.each(['meadow', 'valley', 'ink'] as const)('illustrates matching amounts according to the name of the space in %s', (style) => {
+    const box = { left: 0, top: 0, width: 140, height: 110 }
+    const places = [
+      ['forest', 'wood', 'logs'],
+      ['grove', 'wood', 'boards'],
+      ['copse', 'wood', 'branches'],
+      ['riverbank-forest-56', 'wood', 'raft'],
+      ['clay-pit', 'clay', 'bricks'],
+      ['hollow', 'clay', 'baskets'],
+      ['western-quarry', 'stone', 'rocks'],
+      ['eastern-quarry', 'stone', 'blocks'],
+    ] as const
+    for (const [id, key, cargo] of places) {
+      const stock = site(id, box, key === 'stone' ? 11 : 0, { [key]: 3 })
+      expect(materialPiles(stock, style)).toMatchObject([{ key, count: 3, cargo }])
+      expect(materialPiles(site(id, box), style)).toEqual([])
+    }
+    for (const season of ['winter', 'spring', 'summer', 'autumn'] as const) {
+      const frames = places.map(([id]) => locationFrame(locationFor(id)!, season))
+      expect(new Set(frames.map(({ sheet, index }) => sheet + index)).size).toBe(places.length)
+    }
+    const grove = materialPiles(site('grove-56', box, 0, { wood: 3, clay: 1 }), style)
+    expect(grove[0].cargo).toBe('boards')
+    expect(grove[1].cargo).toBeUndefined()
+    expect(materialPiles(site('fishing', box, 0, { food: 3 }), style)).toEqual([])
+    expect(materialPiles(site('traveling-players-56', box, 0, { food: 3 }), style)).toMatchObject([{ key: 'food', count: 3 }])
+  })
+
+  it('shares the scene only for player-count variants with the same title', () => {
+    for (const id of ['grove', 'copse', 'hollow']) {
+      expect(locationFor(id + '-56')).toBe(id)
+    }
+    expect(locationFor('hollow-4')).toBe('hollow')
+    expect(locationFor('')).toBeUndefined()
+    expect(locationFor('lessons')).toBeUndefined()
+  })
+
+  it('gives the side board, trade counter and individual lessons distinct scenes', () => {
+    const ids = [
+      'resource-market-56', 'resource-trade-6', 'resource-market', 'resource-market-4',
+      'lessons-56-2f', 'lessons-56-variable', 'improvement-6', 'modest-wish-children-56',
+      'farm-expansion', 'animal-market-56', 'corral-6', 'side-job-6',
+      'pig-market', 'farmland', 'house-redevelopment', 'traveling-players-56',
+    ]
+    const frames = ids.map(id => placeFor(id)?.frame)
+    expect(frames).not.toContain(undefined)
+    expect(new Set(frames).size).toBe(ids.length)
+    expect(placeFor('lessons-3')).toEqual(placeFor('lessons-56-2f'))
+    expect(placeFor('lessons-4')).toEqual(placeFor('lessons-56-variable'))
+    expect(placeFor('lessons')).toBeUndefined()
+    expect(placeFor('')).toBeUndefined()
+  })
+
+  it('keeps the stock of an unrevealed round out of the landscape', () => {
+    const box = { left: 0, top: 0, width: 140, height: 140 }
+    const hidden = site('', box, 4, { sheep: 2 })
+    expect(hidden.stock).toEqual({})
+    const plan: MapPlan = { width: 830, height: 795, count: 2, rail: 0, sites: [hidden] }
+    const open = { ...plan, sites: [site('sheep-market', box, 4, { sheep: 2 })] }
+    expect(sameScenery(plan, open)).toBe(false)
+    expect(arrivals(plan, open, 0)?.from.get('sheep-market')).toEqual({})
+    expect(arrivals(open, plan, 0)).toBeUndefined()
+  })
+
+  it.each([
+    ['winter', 1, 'frozen'], ['winter', 11, 'frozen'], ['winter', 12, 'ice-hole'], ['winter', 14, 'ice-hole'],
+    ['spring', 2, null], ['summer', 8, null], ['autumn', 11, null], [undefined, 1, null],
+  ] as const)('shows the fishing surface for %s in round %i independently of the active player', (season, currentRound, surface) => {
+    const owner = createPlayer('p1', 'Alice', 'red')
+    const container = document.createElement('div')
+    container.innerHTML = renderToStaticMarkup(<ActionBoard locale="en" season={season} currentRound={currentRound}
+      baseActions={[createAction('fishing', 'actions.fishing.name')]} roundSlots={[]}
+      currentPlayer={owner} players={[owner]} futureMeeples={[]}
+      canTakeAction={() => false} takeAction={vi.fn()} devMode={false} />)
+    const site = container.querySelector('[data-action-id="fishing"]')!
+    expect(site.getAttribute('data-fishing')).toBe(surface)
+    expect(site.querySelector('button')).toBeDisabled()
+    expect(container.querySelector('.board-landscape')?.getAttribute('data-season')).toBe(season ?? null)
+  })
+
   it.each(['en', 'zh'] as const)('keeps action symbols on the board in %s', locale => {
     const state = createInitialState(6069)
     const describe = createBaseActionDescriber(state)
