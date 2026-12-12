@@ -121,19 +121,11 @@ describe('authoritative Exchange Batch', () => {
     expect(session.peekEnginePendingEnvelope()?.syntheticKind).toBe('post-reap-anytime')
     expect(postReap.state.events.some((event) => event.type === 'harvest.phaseStarted' && event.harvestPhase === 'feeding')).toBe(false)
     expect(postReap.interaction.anytimeActions.map((entry) => entry.id)).toContain('E27-piggy-bank-anytime')
-    const before = {
-      state: captureStateWithHistory(postReap.state), interaction: structuredClone(postReap.interaction),
-      scores: structuredClone(postReap.scores), historyLength: postReap.historyLength,
-      hasActionStartSnapshot: postReap.hasActionStartSnapshot,
-    }
-    const rejected = session.takeAnytimeAction(0, 'exchange')
-    expect(rejected.ok).toBe(false)
-    expect(captureStateWithHistory(rejected.state)).toEqual(before.state)
-    expect(rejected.interaction).toEqual(before.interaction)
-    expect(rejected.scores).toEqual(before.scores)
-    expect(rejected.historyLength).toBe(before.historyLength)
-    expect(rejected.hasActionStartSnapshot).toBe(before.hasActionStartSnapshot)
-    expect(rejected.interaction.anytimeActions.map((entry) => entry.id)).not.toContain('exchange')
+    const opened = session.takeAnytimeAction(0, 'exchange')
+    expect(opened.ok, opened.error).toBe(true)
+    if (opened.interaction.stateId !== 'wait' || opened.interaction.request.kind !== 'choice') throw new Error('Expected an exchange choice')
+    expect(opened.interaction.request.options.map((option) => option.sourceCard).filter(Boolean)).toEqual(['__basic__'])
+    expect(session.resolveChoice(0, 'cancel').ok).toBe(true)
     const feeding = session.resolveChoice(0, '__skip__')
     expect(feeding.ok, feeding.error).toBe(true)
     expect(feeding.state.roundPhase).toBe('feeding')

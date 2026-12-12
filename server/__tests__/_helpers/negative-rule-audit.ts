@@ -71,3 +71,11 @@ export function passPreparationExchanges(session: GameSession, response: Session
   }
   return response
 }
+
+export function anytimeExchangeSources(response: Pick<SessionResponse, 'interaction'>): string[] {
+  const preview = response.interaction.anytimeActions.find(action => action.id === 'exchange')?.descriptionPreview
+  const effect = preview?.kind === 'action' ? preview.effectPreview : undefined
+  if (!preview) return []
+  assert.equal(effect?.kind, 'exchangeCatalog')
+  return effect?.kind === 'exchangeCatalog' ? [...new Set(effect.choices.map(choice => choice.sourceCard ?? ''))].sort() : []
+}

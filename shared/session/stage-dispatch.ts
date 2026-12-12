@@ -283,7 +283,7 @@ export class StageDispatch {
         && child.actionId === 'activate-card-effect' && child.actionContext?.previewHasNestedOptional === true)
       if (nestedOptionalSource || (eligibleOptionalSource && (!single || !singleDoable || !singleActivation))) children.push(tagInjectedAnytimeFlow({
         type: 'leaf', actionId: 'exchange', optional: true, targetPlayerId: player.id,
-        choiceLabelKey: 'actions.exchange.name', actionContext: { anytimeInteractionKind: 'choice', includeBasicConversions: true },
+        choiceLabelKey: 'actions.exchange.name', actionContext: { anytimeInteractionKind: 'choice' },
       }))
       const sourceCardIds = children.flatMap(child => child.type === 'leaf' && child.actionId === 'activate-card-effect'
         && typeof child.params?.cardId === 'string' ? [child.params.cardId] : [])

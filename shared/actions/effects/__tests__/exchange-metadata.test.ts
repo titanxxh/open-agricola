@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { getExchangesInWindow, getExchangesByTradeIds } from '../exchange'
 import type { PlayerState, Resource } from '../../../contract/types'
+import { BASIC_CONVERSION_SOURCE_ID } from '../../../cards/basic-conversion'
 
 const createMockPlayer = (overrides: Partial<PlayerState> = {}): PlayerState => ({
   id: 'p1',
@@ -44,7 +45,7 @@ const createMockPlayer = (overrides: Partial<PlayerState> = {}): PlayerState => 
 describe('cookery exchange metadata-driven helpers', () => {
   it('returns Major Fireplace1 anytime trades for player who played it', () => {
     const player = createMockPlayer({ improvements: ['Major_Fireplace1'] })
-    const trades = getExchangesInWindow(player, 'anytime')
+    const trades = getExchangesInWindow(player, 'anytime').filter((t) => t.sourceId !== BASIC_CONVERSION_SOURCE_ID)
     expect(trades.length).toBe(4)
     expect(trades.every((t) => t.sourceId === 'Major_Fireplace1')).toBe(true)
   })
@@ -59,7 +60,7 @@ describe('cookery exchange metadata-driven helpers', () => {
 
   it('returns empty for player with no cookery cards', () => {
     const player = createMockPlayer({})
-    expect(getExchangesInWindow(player, 'anytime')).toHaveLength(0)
+    expect(getExchangesInWindow(player, 'anytime').map((t) => t.sourceId)).toEqual([BASIC_CONVERSION_SOURCE_ID, BASIC_CONVERSION_SOURCE_ID])
     expect(getExchangesInWindow(player, 'harvest')).toHaveLength(0)
     expect(getExchangesInWindow(player, 'bake-bread')).toHaveLength(0)
   })
@@ -75,7 +76,7 @@ describe('cookery exchange metadata-driven helpers', () => {
 
   it('Major_CookingHearth2 uses its own sourceId (not inherited from CookingHearth1)', () => {
     const player = createMockPlayer({ improvements: ['Major_CookingHearth2'] })
-    const trades = getExchangesInWindow(player, 'anytime')
+    const trades = getExchangesInWindow(player, 'anytime').filter((t) => t.sourceId !== BASIC_CONVERSION_SOURCE_ID)
     expect(trades.length).toBe(4)
     expect(trades.every((t) => t.sourceId === 'Major_CookingHearth2')).toBe(true)
     const cattle = trades.find((t) => t.from.cattle === 1)

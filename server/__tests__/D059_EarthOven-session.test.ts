@@ -7,7 +7,7 @@ import '../../shared/cards/A/A031_DebtSecurity'
 import '../../shared/cards/A/A060_OrientalFireplace'
 import '../../shared/cards/D/D059_EarthOven'
 import assert from 'node:assert/strict'
-import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
+import { anytimeExchangeSources, assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit38Cooking from './_helpers/audit/ae-negative-38-cooking'
 
 const CARD_ID = 'D059_EarthOven'
@@ -162,7 +162,7 @@ describe('D059 Earth Oven parity', () => {
     const session = setupPlayed({ grain: 2 })
     const active = session.takeAction(0, 'farmland')
     expect(active.ok, active.error).toBe(true)
-    expect(active.interaction.anytimeActions.map((action) => action.id)).not.toContain('exchange')
+    expect(anytimeExchangeSources(active)).toEqual(['__basic__'])
 
     const bakeSession = setupPlayed({ grain: 2 })
     let response = bakeSession.takeAction(0, 'grain-utilization')

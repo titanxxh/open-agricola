@@ -21,7 +21,8 @@ export const canCookForFood = (state: GameState, player: PlayerState, actionHook
     windows: state.roundPhase === 'feeding' ? ['anytime', 'harvest'] : ['anytime'],
     state,
     actionHooks,
-  }).some((entry) => (entry.to.food ?? 0) > 0 && canAffordTrade(player, entry.trade, 1, state))
+  }).some((entry) => entry.sourceId !== BASIC_CONVERSION_SOURCE_ID
+    && (entry.to.food ?? 0) > 0 && canAffordTrade(player, entry.trade, 1, state))
 
 const payWithCrop = (fee: FeedingFee, crop: (typeof CROPS)[number], shortfall: number): ActionFlow => ({
   type: 'seq',

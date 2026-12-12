@@ -104,9 +104,13 @@ const startBreedingWithExchanges = (withPeatBoat = false) => {
 describe('harvest rewards count placed newborn animals', () => {
   it('forbids cooking a parent and keeps the placed newborn eligible', () => {
     const session = startBreedingWithExchanges()
-    const rejected = session.takeAnytimeAction(0, 'exchange')
-    expect(rejected.ok).toBe(false)
-    expect(rejected.state.players[0]!.resources.sheep).toBe(3)
+    const opened = session.takeAnytimeAction(0, 'exchange')
+    expect(opened.ok, opened.error).toBe(true)
+    if (opened.interaction.stateId !== 'wait' || opened.interaction.request.kind !== 'choice') throw new Error('Expected an exchange choice')
+    expect(opened.interaction.request.options.some((option) => (option.effectPreview?.resourcesPaid?.sheep ?? 0) > 0)).toBe(false)
+    const cancelled = session.resolveChoice(0, 'cancel')
+    expect(cancelled.ok, cancelled.error).toBe(true)
+    expect(cancelled.state.players[0]!.resources.sheep).toBe(3)
     const response = arrange(session, 3, 2)
     expect(response.ok, response.error).toBe(true)
     expect(response.state.harvestBreedSummary?.[response.state.players[0]!.id]).toEqual({ resources: { sheep: 1 }, animalTypes: 1, animalCount: 1 })
