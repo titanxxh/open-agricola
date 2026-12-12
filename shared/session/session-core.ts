@@ -328,6 +328,7 @@ export type HistoryEntry = {
   actionStart: boolean
   seat: number
   turnOffer?: true
+  continuationScopeIds?: string[]
 }
 
 const isObservationNewTo = (observation: ProtectedObservation, playerId: string | undefined): boolean =>
@@ -409,6 +410,7 @@ type RejectedCardPick = {
 
 export type SessionPrivateCursor = Omit<SessionCommandCheckpoint, 'state'> & {
   provisionalContinuationScopes: ProvisionalContinuationScope[]
+  undoContinuationScopes?: ProvisionalContinuationScope[]
   failedAuthoritativeCommands: FailedAuthoritativeCommand[]
   nextProvisionalScopeId: number
 }
@@ -435,6 +437,12 @@ const serializableCheckpoint = (checkpoint: SessionCommandCheckpoint): SessionCo
   }
   return saved
 }
+
+const serializeScope = (scope: ProvisionalContinuationScope): ProvisionalContinuationScope => ({
+  ...scope,
+  checkpoint: serializableCheckpoint(scope.checkpoint),
+  failedCommandsAtCheckpoint: scope.failedCommandsAtCheckpoint.map(entry => ({ ...entry })),
+})
 
 const preserveSeatAttributes = (current: GameState, restored: GameState): GameState => {
   const currentPlayers = new Map(current.players.map((player) => [player.id, player]))
@@ -584,6 +592,7 @@ export class GameCore {
   private nextActionToken = 1
   private turnOwnerPlayerIndex: number | null = null
   private provisionalContinuationScopes: ProvisionalContinuationScope[] = []
+  private undoContinuationScopes: ProvisionalContinuationScope[] = []
   private failedAuthoritativeCommands: FailedAuthoritativeCommand[] = []
   private activeCommandSettlement: ActiveCommandSettlement | null = null
   private commandSettlementDepth = 0
@@ -905,11 +914,8 @@ export class GameCore {
   createSessionPrivateCursor(): SessionPrivateCursor {
     return {
       ...this.captureCommandRuntime(),
-      provisionalContinuationScopes: this.provisionalContinuationScopes.map(scope => ({
-        ...scope,
-        checkpoint: serializableCheckpoint(scope.checkpoint),
-        failedCommandsAtCheckpoint: scope.failedCommandsAtCheckpoint.map(entry => ({ ...entry })),
-      })),
+      provisionalContinuationScopes: this.provisionalContinuationScopes.map(serializeScope),
+      ...(this.undoContinuationScopes.length ? { undoContinuationScopes: this.undoContinuationScopes.map(serializeScope) } : {}),
       failedAuthoritativeCommands: this.failedAuthoritativeCommands.map(entry => ({ ...entry })),
       nextProvisionalScopeId: this.nextProvisionalScopeId,
     }
@@ -918,12 +924,14 @@ export class GameCore {
   restoreSessionPrivateCursor(cursor: SessionPrivateCursor): void {
     const {
       provisionalContinuationScopes,
+      undoContinuationScopes = [],
       failedAuthoritativeCommands,
       nextProvisionalScopeId,
       ...runtime
     } = { ...cursor, provisionalContinuationScopes: cursor.provisionalContinuationScopes.map(scope => ({ ...scope })) }
     this.restoreCommandCheckpoint({ state: this.state, ...runtime })
     this.provisionalContinuationScopes = provisionalContinuationScopes.map(scope => ({ ...scope, failedCommandsAtCheckpoint: scope.failedCommandsAtCheckpoint.map(entry => ({ ...entry })) }))
+    this.undoContinuationScopes = undoContinuationScopes.map(scope => ({ ...scope }))
     this.failedAuthoritativeCommands = failedAuthoritativeCommands.map(entry => ({ ...entry }))
     this.nextProvisionalScopeId = nextProvisionalScopeId
   }
@@ -1145,7 +1153,10 @@ export class GameCore {
           return this.respond(false, warnings.join('; '))
         }
         const settled = this.settleAuthoritativeCommand(response, settlement)
-        if (settled.ok || settled.durableTransition === true) this.sealHistoryOnSeatChange()
+        if (settled.ok || settled.durableTransition === true) {
+          this.sealHistoryOnSeatChange()
+          this.retainUndoScopes(settlement.scopeSnapshot)
+        }
         if (settled.ok && !this.rehearsalTrace) this.outcomeRehearsal.invalidateIfChanged()
         return settled
       } catch (error) {
@@ -1472,6 +1483,7 @@ export class GameCore {
     const { state: _entryState, ...runtime } = settlement.checkpoint
     const entry = { state: this.state, sessionCursor: {
       ...runtime, provisionalContinuationScopes: settlement.scopeSnapshot,
+      undoContinuationScopes: this.undoContinuationScopes,
       failedAuthoritativeCommands: settlement.failedCommandSnapshot,
       nextProvisionalScopeId: settlement.nextScopeIdAtEntry,
     } }
@@ -2734,6 +2746,8 @@ export class GameCore {
       turnOwnerPlayerIndex: this.turnOwnerPlayerIndex,
       actionStart,
       seat,
+      ...(this.provisionalContinuationScopes.length
+        ? { continuationScopeIds: this.provisionalContinuationScopes.map(scope => scope.id) } : {}),
     })
     if (actionStart) this.actionStartIndex = this.history.length - 1
     if (disclosed) this.state.pendingUndoBoundary = false
@@ -2765,6 +2779,30 @@ export class GameCore {
     if (top && top.seat !== this.undoSeat()) this.sealHistory()
   }
 
+  private retainUndoScopes(previous: ProvisionalContinuationScope[]): void {
+    if (!previous.length && !this.undoContinuationScopes.length) return
+    const candidates = new Map([...this.undoContinuationScopes, ...previous].map(scope => [scope.id, scope]))
+    const retained: ProvisionalContinuationScope[] = []
+    const visit = (history: HistoryEntry[]) => {
+      for (const entry of history) {
+        for (const id of entry.continuationScopeIds ?? []) {
+          const scope = candidates.get(id)
+          if (!scope) continue
+          candidates.delete(id)
+          retained.push(scope)
+          visit(scope.checkpoint.history)
+        }
+      }
+    }
+    for (const scope of this.provisionalContinuationScopes) candidates.delete(scope.id)
+    if (candidates.size > 0) visit(this.history)
+    for (const scope of this.provisionalContinuationScopes) {
+      if (!candidates.size) break
+      visit(scope.checkpoint.history)
+    }
+    this.undoContinuationScopes = retained
+  }
+
   private reconcileRoomAnimals(): void {
     for (const player of this.state.players) reconcileOrdinaryHousePet(player, this.state)
   }
@@ -2773,6 +2811,11 @@ export class GameCore {
     this.state = preserveSeatAttributes(this.state, restoreSessionState(entry.state, id => this.registry.get(id)))
     this.reconcileRoomAnimals()
     this.turnOwnerPlayerIndex = entry.turnOwnerPlayerIndex
+    for (const scope of this.undoContinuationScopes) {
+      if (!entry.continuationScopeIds?.includes(scope.id)) continue
+      this.provisionalContinuationScopes.push({ ...scope })
+      if (this.activeCommandSettlement) this.activeCommandSettlement.provisional = true
+    }
     this.engineStack = EngineStack.fromCursor(structuredClone(entry.engineStackCursor), (source, snapshot, frame) => {
       const engine = this.createEngineFromSource(source, frame.ownerPlayerIndex)
       engine.restore(snapshot)
@@ -5008,6 +5051,7 @@ export class GameCore {
     this.actionStartPlayerSnapshot = null
     this.turnOwnerPlayerIndex = null
     this.provisionalContinuationScopes = []
+    this.undoContinuationScopes = []
     this.failedAuthoritativeCommands = []
     this.nextProvisionalScopeId = 1
     if (cursor) this.restoreSessionPrivateCursor(cursor)

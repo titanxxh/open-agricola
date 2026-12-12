@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, expect, it } from 'vitest'
-import type { GameSession, SessionResponse } from '../game/authoritative-session'
+import { GameSession, type SessionResponse } from '../game/authoritative-session'
+import { PostgresRoomPersistence } from '../game/persistence/postgres-adapter'
+import { rehydrateState, serializeSessionSnapshot } from '../../shared/session/serialization'
+import { createTestDatabase } from './_helpers/postgres'
 import { setFencesForTest } from '../../shared/cards/__tests__/__fixtures__/fence'
 import { E167_DairyCrier_impl } from '../../shared/cards/E/E167_DairyCrier'
 import { emptyResources } from '../../shared/contract/state-constants'
@@ -215,6 +218,36 @@ describe('mandatory space after a before-space occupation (#2227)', () => {
     expect(restored.undoAction().ok).toBe(true)
     const again = playCrier(restored, 'lessons-4', actor)
     expectPaidOnce(restored, houseAnimals(restored, finishRewards(restored, again, actor, 'food')), actor)
+  })
+
+  it('restores a completed guard on seat four undo after a room save and refuses to undo its funding', async () => {
+    const original = setup(writing, 3)
+    const housing = finishRewards(original, playCrier(original, 'lessons-4', 3), 3, 'food')
+    const [guard] = original.createSessionPrivateCursor().provisionalContinuationScopes
+    expect(guard?.guarded).toBe(true)
+    expectPaidOnce(original, houseAnimals(original, housing), 3)
+    const db = await createTestDatabase()
+    try {
+      const persistence = new PostgresRoomPersistence(db)
+      await persistence.save('lessons', serializeSessionSnapshot(original.state, original), {
+        createdBy: null, maxPlayers: 4, customCardDbIds: [], status: 'playing', players: [],
+      })
+      const session = new GameSession(rehydrateState((await persistence.load('lessons'))!.serialized!))
+      sessions.push(session)
+      const undo = session.undoStep()
+      expect(undo.interaction).toMatchObject({ playerIndex: 3, request: { kind: 'animal-reorg' } })
+      expect(session.createSessionPrivateCursor().provisionalContinuationScopes)
+        .toMatchObject([{ id: guard!.id, guarded: true }])
+      const again = session.undoStep()
+      expect(again).toMatchObject({ ok: false, error: 'commandRejected' })
+      expect(again.interaction.allowedCommands).not.toContain('undoStep')
+      expect(again.state.players[3]!.resources.food).toBe(2)
+      expectPaidOnce(session, houseAnimals(session, again), 3)
+      expect(session.resolveChoice(3, 'confirm').ok).toBe(true)
+      expect(session.createSessionPrivateCursor().undoContinuationScopes).toBeUndefined()
+    } finally {
+      await db.close()
+    }
   })
 
   it('rejects an unknown draw in the same command as the reveal and first handoff', () => {

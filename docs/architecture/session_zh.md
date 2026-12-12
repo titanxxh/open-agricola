@@ -80,7 +80,7 @@ type SessionResponse = {
 - Session 测试直接断言这一结构；WebSocket 路径通过 `GameSession.buildSyncPayload()` 序列化并按视角过滤。
 - `waiting-seats.ts` 为实时 `sync-payload.ts` 和已提交的大厅摘要派生 Waiting Seat。轮抽只包含当前有牌包需要选择的已占座位，父母选择包含尚未提交的座位；普通进行局取引擎栈顶帧所有者，包括交接确认帧，无帧时回退到工作轮转玩家。该投影独立于 Interaction Player。等待房间、单人开局选牌与结束局没有待行动座位。测试：`shared/session/__tests__/waiting-seats.test.ts`、`server/__tests__/lobby-my-rooms.test.ts`、`server/game/__tests__/authoritative-session-sync-payload.test.ts`。
 - 每个修改命令结算一次（[ADR 0015](../adr/0015-provisional-cross-player-continuation-resolution.md)）。不带 `durableTransition` 的 `ok:false` 恢复完整的命令检查点，包括历史与行动起点信息，不落库也不广播。非法输入不记失败。违反守卫或受保护观察规则时，系统持久化恢复结果并记住失败命令，防止泄露或重抽。
-- 已承诺的行动格在前置效果中换手时，以本次命令执行前的状态开启暂定作用域。Session 在展开前后检查同一个宿主。未受保证的宿主受阻时，系统恢复检查点并记住失败命令。作用域外已接受的操作导致后续阻塞时返回 `ok:true` 与 `engine-blocked`，由玩家显式撤销。
+- 已承诺的行动格在前置效果中换手时，以本次命令执行前的状态开启暂定作用域。Session 在展开前后检查同一个宿主。撤销记录引用活动作用域的标识，私有游标保留仍能通过撤销回到的已完成作用域，撤销时恢复相应守卫。未受保证的宿主受阻时，系统恢复检查点并记住失败命令。作用域外已接受的操作导致后续阻塞时返回 `ok:true` 与 `engine-blocked`，由玩家显式撤销。
 - 命令因强制续行守卫或受保护观察被拒时，`SessionResponse.error` 返回 `continuation.restored` 事件的原因。提交者的提示和公共日志用同一个语言键翻译该原因。
 - 每次出现 `confirm-player-switch` 时，若交出方自己的必选后续仍未受保证，交出方会看到警告。Session 根据当前暂定范围生成提示，恢复存档中的切换确认帧时也如此。其他视角仍显示普通交接。
 - 失败记忆比较规则状态时排除恢复与完成的记账事件（`continuation.restored`、`anytime.completed`）。完成反应产生的状态变化和领域事实仍能重新开放失败命令；仅完成无效果的 anytime flow 不会。

@@ -44,7 +44,9 @@ export const exportRecoveryCatalog = (snapshot: PersistedSessionSnapshot, preser
   state(snapshot.state, ['state'])
   state(snapshot.frame, ['frame'])
   snapshot.sessionCursor.history?.forEach((entry, index) => undo(entry, ['sessionCursor', 'history', index]))
-  snapshot.sessionCursor.provisionalContinuationScopes?.forEach((scope, index) => checkpoint(scope.checkpoint, ['sessionCursor', 'provisionalContinuationScopes', index, 'checkpoint']))
+  for (const field of ['provisionalContinuationScopes', 'undoContinuationScopes'] as const) {
+    snapshot.sessionCursor[field]?.forEach((scope, index) => checkpoint(scope.checkpoint, ['sessionCursor', field, index, 'checkpoint']))
+  }
   return catalog
 }
 
