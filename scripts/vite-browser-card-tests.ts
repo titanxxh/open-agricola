@@ -70,7 +70,7 @@ function opaqueWorkerPlugin(spec: OpaqueWorkerEntry, preparedDirectory?: string)
       const url = command === 'serve' ? JSON.stringify(base.replace(/\/$/, '') + devUrl)
         : `import.meta.ROLLUP_FILE_URL_${this.emitFile({ type: 'asset', name: spec.fileName,
           source: preparedDirectory ? readFileSync(path.join(preparedDirectory, spec.prepared)) : await bundle() })}`
-      return { code: source.replace(workerExpression, url), map: null }
+      return { code: source.replace(workerExpression, () => url), map: null }
     },
   }
 }
