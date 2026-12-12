@@ -19,6 +19,7 @@ describe('Engine surface guard', () => {
     'offerBeforeAnytimeWindow',
     'insertFlowAfterPendingChoice',
     'getEffectiveOwnerPlayerId',
+    'getContinuationHostId',
     'flushEventTransaction',
     'peekNextUnresolvedNodeId',
     'peekNextDriverStep',

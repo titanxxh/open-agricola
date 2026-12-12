@@ -51,6 +51,7 @@ import {
   getBeforeContinuationContext,
   canStartNode,
   enforceCompositeContinuationMandatory,
+  inheritContinuationHost,
   findActionNode,
   getNodeDescriptionPreview,
   getNodeFarmTarget,
@@ -1194,6 +1195,7 @@ export function engineProceed(
     }, node, replaceResult)
     if (replacementNode) {
       inheritPrimaryBody(node, replacementNode)
+      inheritContinuationHost(node, replacementNode)
       int.tree.insertAfter(node.id, [replacementNode])
       node.resolve({ type: 'ok' })
       return { type: 'ok', nodeId: node.id, result: { type: 'ok' } }
@@ -1215,6 +1217,7 @@ export function engineProceed(
         optionId, node.expandFlowIdStyle), context.player.id)
       inheritPrimaryBody(node, expanded)
       if (node.mandatory) enforceCompositeContinuationMandatory(expanded)
+      inheritContinuationHost(node, expanded)
       node.resolve({ type: 'ok' })
       int.tree.insertAfter(node.id, [expanded])
       return { type: 'ok', nodeId: node.id, result: { type: 'ok' } }
