@@ -113,6 +113,14 @@ const createSpace = (action: ActionDefinition): ActionSpace => ({
   takenBy: [],
 })
 
+const beforeSpace = (spaceId: string, useId?: string) => ({
+  type: 'leaf' as const, actionId: 'activate-card',
+  params: {
+    listenerId: 'space-before', cardId: 'C1', phase: 'before', event: {},
+    actionId: spaceId, beforeSpaceId: spaceId, actionSpaceUse: { newPlacement: true, useId },
+  },
+})
+
 describe('Engine flow nodes', () => {
   beforeEach(() => {
     actionHooks.clear()
@@ -345,6 +353,82 @@ describe('Engine flow nodes', () => {
       .toEqual([expect.objectContaining({ strictDoable: false })])
   })
 
+  it('admits only the started before chain when a flow uses the same space twice', () => {
+    const player = createPlayer()
+    const state = createState()
+    state.players = [player]
+    const space = createSpace({ ...gainAction, id: 'forest' })
+    const registry = new ActionRegistry()
+    registry.register(space)
+    const deps = { registry, hooks: new HookDispatcher(actionHooks), log: new LogStore(), requireRootCompletion: true }
+    const uses = ['first', 'later'].flatMap(useId => [
+      beforeSpace(space.id, useId),
+      { type: 'leaf' as const, actionId: space.id, spaceUse: { newPlacement: true, useId } },
+    ])
+    const engine = Engine.fromFlow({ type: 'seq', children: uses }, deps, player.id)
+    const probe = (target: Engine) => target.probeMandatoryContinuations(state, space, player.id, { handoff: true })
+    expect(probe(engine)).toEqual([])
+    expect(engine.proceed({ actionHooks, state, player, space }).type).toBe('ok')
+    const hosts = probe(engine)
+    expect(hosts).toEqual([expect.objectContaining({ actionId: space.id })])
+    const retained = Engine.fromFlow({ type: 'seq', children: uses }, deps, player.id)
+    retained.restore(JSON.parse(JSON.stringify(engine.snapshot(), (key, value) => key === 'beforeHostNodeId' ? undefined : value)))
+    expect(probe(retained)).toEqual(hosts)
+  })
+
+  it('admits the space while its first before trigger selection is pending', () => {
+    const player = createPlayer()
+    player.minorPlayed = ['C1', 'C2']
+    const state = createState()
+    state.players = [player]
+    const space = createSpace({ ...gainAction, id: 'forest' })
+    state.actionSpaces = [space]
+    const registry = new ActionRegistry()
+    registry.register(space)
+    registry.register(gainAction)
+    const engine = Engine.fromActionSpace(space.id, {
+      registry, hooks: new HookDispatcher(actionHooks), log: new LogStore(), requireRootCompletion: true,
+    }, player.id)
+    const children = player.minorPlayed.map(cardId => {
+      const listenerId = 'before-' + cardId
+      requireActiveCardRegistry('space triggers').registerListener({
+        id: listenerId, cardIds: [cardId], actionSpaces: ['forest'], phases: ['before'],
+        handler: () => ({ flow: { type: 'leaf', actionId: 'gain', optional: true, params: { resources: { wood: 1 } } } }),
+      })
+      const before = beforeSpace(space.id)
+      return { ...before, params: { ...before.params, listenerId, cardId, ownerPlayerId: player.id } }
+    })
+    engine.injectBeforeFlows([{ type: 'parallel', mode: 'trigger-select', children }], { actionHooks, state, player, space })
+    expect(engine.peekPendingHost()?.getPending()?.request.kind).toBe('select-trigger')
+    expect(engine.probeMandatoryContinuations(state, space, player.id, { handoff: true }))
+      .toEqual([expect.objectContaining({ actionId: space.id })])
+  })
+
+  it.each(['parallel', 'optional-prefix'] as const)('finds one required entry through %s groups', kind => {
+    const player = createPlayer()
+    const state = createState()
+    state.players = [player]
+    const entry = { type: 'leaf' as const, actionId: 'plow' }
+    const other = { type: 'leaf' as const, actionId: 'sow' }
+    const space = createSpace({
+      ...gainAction, id: 'cultivation',
+      flow: kind === 'parallel'
+        ? { type: 'parallel', children: [entry, other] }
+        : { type: 'seq', children: [{ type: 'seq', children: [{ ...other, optional: true }] }, entry, other] },
+    })
+    const registry = new ActionRegistry()
+    for (const action of [space, { ...gainAction, id: entry.actionId }, { ...gainAction, id: other.actionId }]) registry.register(action)
+    const deps = { registry, hooks: new HookDispatcher(actionHooks), log: new LogStore(), requireRootCompletion: true }
+    const engine = Engine.fromActionSpace(space.id, deps, player.id)
+    const context = { actionHooks, state, player, space }
+    engine.injectBeforeFlows([beforeSpace(space.id)], context)
+    const [host] = engine.probeMandatoryContinuations(state, space, player.id, { handoff: true })
+    expect(engine.proceed(context).type).toBe('ok')
+    const active = { activeHostNodeIds: new Set([host!.nodeId]) }
+    expect(engine.probeMandatoryContinuations(state, space, player.id, active))
+      .toEqual([expect.objectContaining({ nodeId: host!.nodeId, actionId: entry.actionId })])
+  })
+
   it.each(['or', 'xor', 'replacement'] as const)(
     'follows only the selected %s entry from a committed space through restore and blocking',
     kind => {
@@ -382,6 +466,7 @@ describe('Engine flow nodes', () => {
       const engine = Engine.fromActionSpace(space.id, deps, player.id)
       const context = { actionHooks, state, player, space }
       expect(engine.probeMandatoryContinuations(state, space, player.id)).toEqual([])
+      engine.injectBeforeFlows([beforeSpace(space.id)], context)
       const [host] = engine.probeMandatoryContinuations(state, space, player.id, { handoff: true })
       expect(host).toMatchObject({ actionId: space.id, strictDoable: true })
       const active = { activeHostNodeIds: new Set([host!.nodeId]) }

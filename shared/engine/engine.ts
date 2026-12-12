@@ -51,7 +51,7 @@ import { isPendingChoiceValueAllowed, pendingEnvelopeChoices } from './pending-v
 import { isProtectedActionCancel } from './protected-action-cancel'
 import { isInjectedAnytimeActionContext, tagInjectedAnytimeFlow } from './action-context-flags'
 import { preserveContinuationEventScopes } from './continuation-events'
-import { actionSpaceQueryContext, wrapSpaceUse } from './space-use-nodes'
+import { actionSpaceQueryContext, startedSpaceBeforeHosts, wrapSpaceUse } from './space-use-nodes'
 
 type EngineDeps = {
   registry: ActionRegistry
@@ -575,10 +575,11 @@ export class Engine {
       activeHostNodeIds?: ReadonlySet<string>
     } = {},
   ): MandatoryContinuationProbe[] {
+    const startedHosts = options.handoff ? startedSpaceBeforeHosts(this.tree) : undefined
     return unstartedMandatoryNodes(this.tree, (node) => {
       if ((node instanceof OrNode || node instanceof XorNode) && node.selectedChildId) return false
       if (options.activeHostNodeIds?.has(node.continuationHostId ?? node.id)) return true
-      if (node instanceof ActionNode && (node.beforePhaseResolved || (options.handoff && node.actionSpaceUse))) return true
+      if (node instanceof ActionNode && (node.beforePhaseResolved || (node.actionSpaceUse && startedHosts?.has(node.id)))) return true
       const ownerPlayerId = effectiveOwnerPlayerId(this._internals(), node.id, frameOwnerPlayerId) ?? frameOwnerPlayerId
       return options.protectedObservations?.some((observation) => !observation.knownToPlayerIds?.includes(ownerPlayerId)) === true
     })

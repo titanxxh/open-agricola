@@ -1,5 +1,7 @@
 import type { ActionContext, ActionSpaceUseContext, ActionExecutionContext } from '../contract/types'
-import { ActionNode, SequenceNode } from './nodes'
+import { isActivateCardActionNode } from './activation-action'
+import { ActionNode, ParallelNode, SequenceNode } from './nodes'
+import type { EngineTree } from './tree'
 import type { EngineNode } from './types'
 import { wrapPrimaryBody } from './primary-body-nodes'
 
@@ -21,13 +23,36 @@ export function wrapSpaceUse(
   return scope
 }
 
+export function startedSpaceBeforeHosts(tree: EngineTree): Set<string> {
+  const hosts = new Set<string>()
+  const nodes = tree.allNodes()
+  for (const node of nodes) {
+    if (!isActivateCardActionNode(node) || !node.params?.beforeSpaceId) continue
+    if (!node.isResolved() && tree.findParent(node.id)?.getPending()?.request.kind !== 'select-trigger') continue
+    const { beforeHostNodeId, actionSpaceUse } = node.params
+    const hostId = beforeHostNodeId ?? (actionSpaceUse?.useId && nodes.find(candidate =>
+      candidate instanceof ActionNode && candidate.actionSpaceUse?.useId === actionSpaceUse.useId,
+    )?.id)
+    if (hostId) hosts.add(hostId)
+  }
+  return hosts
+}
+
+function firstRequiredEntry(node: EngineNode): EngineNode | undefined {
+  if (!(node instanceof SequenceNode || node instanceof ParallelNode)) return node
+  for (const child of node.children) {
+    if (child.optional && !child.optionalActive) continue
+    if (node instanceof ParallelNode && node.mode === 'trigger-select' &&
+      !node.triggerChildren.some(trigger => trigger.nodeId === child.id && trigger.mandatory)) continue
+    const entry = firstRequiredEntry(child)
+    if (entry) return entry
+  }
+}
+
 export function inheritSpaceContinuation(host: EngineNode, body: EngineNode): void {
   const id = host.continuationHostId ?? (host instanceof ActionNode && host.actionSpaceUse ? host.id : undefined)
   if (!id) return
-  let entry: EngineNode | undefined = body
-  while (entry instanceof SequenceNode) {
-    entry = entry.children.find(child => !child.optional || child.optionalActive)
-  }
+  const entry = firstRequiredEntry(body)
   if (entry) entry.continuationHostId = id
 }
 
