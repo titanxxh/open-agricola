@@ -35,9 +35,9 @@ loadState(raw)
 undoStep() / undoAction()
 ```
 
-Anytime actions belong to the seat the current prompt waits for (the router's `waitingSeat`), never to the owner of the frame behind another seat's prompt, even while a Provisional Continuation Scope is open (#2207).
+The router's `waitingSeat` owns anytime actions across scopes (#2207). Guards close the menu but allow that seat's live `cook-reserve` offer during animal reorganization.
 
-While that seat has an unstarted mandatory step, the list omits flows with an action declaring `producesProtectedObservation` (today `draw-ordinary-cards`) and `takeAnytimeAction` refuses them. Settlement re-checks the `anytime` command and the seat's later commands in its activation (steps outside it count): a Protected Observation restores the checkpoint and returns the same refusal, without failure memory, `continuation.restored` or Outcome Rehearsal (#2200). Tests: `anytime-observation-gate-session.test.ts`.
+An unstarted mandatory step hides and blocks anytime flows declaring `producesProtectedObservation` (currently `draw-ordinary-cards`). Settlement checks `anytime` and the seat's subsequent activation commands against pending steps outside that activation. A Protected Observation restores the checkpoint with the same refusal and no failure memory, `continuation.restored` or Outcome Rehearsal (#2200). See `anytime-observation-gate-session.test.ts`.
 
 ## Outcome Rehearsal
 
@@ -77,9 +77,10 @@ type SessionResponse = {
 
 - Session tests assert it directly; WebSocket paths serialize it via `GameSession.buildSyncPayload()`, filtered per viewer.
 - `waiting-seats.ts` derives Waiting Seats for live `sync-payload.ts` and committed lobby summaries. Draft includes occupied seats with a current packet requiring a choice; parent selection includes unsubmitted seats; ordinary play uses the top engine-frame owner, including confirmation frames, falling back to the rotation player, independent of the Interaction Player. Waiting rooms, solo hand selection and completed games have none. Tests: `shared/session/__tests__/waiting-seats.test.ts`, `server/__tests__/lobby-my-rooms.test.ts`, `server/game/__tests__/authoritative-session-sync-payload.test.ts`.
-- Every mutating command crosses one settlement boundary ([ADR 0015](../adr/0015-provisional-cross-player-continuation-resolution.md)). A failed command changes nothing: any `ok:false` without `durableTransition` restores the whole command checkpoint with history and is neither persisted nor broadcast; after a Protected Observation it is a durable rejection with failure memory. An accepted answer leaving a later mandatory step unpayable returns `ok:true`, `engine-blocked`. A rule-valid guard-breaking command keeps its durable provisional restoration and failure memory; an invalid input inside a guarded scope gains neither.
-- When a continuation guard or Protected Observation blocks publication, `SessionResponse.error` carries the `continuation.restored` reason; the submitter's alert and the public log share its message key.
-- At each `confirm-player-switch`, an outgoing player who owns an unguarded Mandatory Continuation sees a warning derived from the current scopes, also after restoring a saved confirmation frame; others see the ordinary handoff.
+- Each mutation settles once ([ADR 0015](../adr/0015-provisional-cross-player-continuation-resolution.md)). Without `durableTransition`, `ok:false` restores the checkpoint including history, with no persistence or broadcast. Invalid input creates no failure memory. Protected Observation and guard violations trigger durable restoration and failure memory.
+- A handoff before a committed space runs opens a scope at command entry. It tracks the host across expansion. An unguarded block restores that checkpoint and records the failed command. Outside a scope an accepted block returns `ok:true` and `engine-blocked` for explicit undo.
+- Guard and observation rejections use the `continuation.restored` reason in `SessionResponse.error` and one message key for the alert and public log.
+- At `confirm-player-switch` only the outgoing owner of an unguarded Mandatory Continuation sees the warning derived from live scopes, including after restore.
 - Failure memory compares rule state without restoration/completion bookkeeping (`continuation.restored`, `anytime.completed`). Completion reactions keep their state changes and domain facts, which can reopen a failed command; a no-op anytime flow completing cannot.
 
 Tests: `server/__tests__/{authoritative-command-settlement,rejected-pending-input,failed-command-restore-session}.test.ts`.
