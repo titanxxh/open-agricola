@@ -12,6 +12,7 @@ export type AnytimeExchangeOption = {
   max?: number
   maxTimes: number
   tradeIndex?: number
+  disabledReasonKey?: string
 }
 
 type ParsedTradeChoice = {
@@ -83,6 +84,11 @@ const divideResources = (
   return out
 }
 
+const tradeAvailability = (choice?: ParsedTradeChoice, max = Infinity) =>
+  !choice || choice.option.disabled
+    ? { maxTimes: 0, disabledReasonKey: choice?.option.disabledReasonKey }
+    : { maxTimes: Math.min(choice.maxTimes, max), tradeIndex: choice.tradeIndex }
+
 export const buildAnytimeExchangeOptions = (
   player: PlayerState,
   serverOptions: readonly ActionChoiceOption[],
@@ -114,8 +120,7 @@ export const buildAnytimeExchangeOptions = (
         from: { ...exchange.from },
         to: { ...exchange.to },
         max: exchange.max,
-        maxTimes: choice ? Math.min(choice.maxTimes, exchange.max ?? Number.POSITIVE_INFINITY) : 0,
-        tradeIndex: choice?.tradeIndex,
+        ...tradeAvailability(choice, exchange.max),
       })
     })
   }
@@ -135,8 +140,7 @@ export const buildAnytimeExchangeOptions = (
       exchangeIndex: choice.tradeIndex,
       from: divideResources(preview.resourcesPaid, choice.maxTimes),
       to: divideResources(preview.resourcesGained, choice.maxTimes),
-      maxTimes: choice.maxTimes,
-      tradeIndex: choice.tradeIndex,
+      ...tradeAvailability(choice),
     })
   })
 

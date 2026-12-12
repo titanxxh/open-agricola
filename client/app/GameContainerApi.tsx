@@ -95,6 +95,7 @@ import {
   getPendingMoorSpecialActionTileChoice,
   getPendingMoorSpecialActionTileKeys,
   hasPendingMoorSpecialActionChoice,
+  pendingMoorSpecialActionKey,
   isDevModeAllowedFromQuery,
   maxPlayersFromQuery,
   requestedWsPlayerIdFromQuery,
@@ -2317,6 +2318,8 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
               currentPlayerId={currentPlayer.id}
               availability={currentPlayer.moorSpecialActionAvailability}
               canTakeSpecialAction={canTakeSpecialAction}
+              disabledReasonKeyFor={(cardId, actionId) =>
+                pendingMoorSpecialActionChoices.disabledReasons.get(pendingMoorSpecialActionKey(cardId, actionId))}
               selected={isPublicFarmView ? null : selectedSpecialAction}
               onTakeAction={takeSpecialAction}
             />

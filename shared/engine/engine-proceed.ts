@@ -1133,6 +1133,14 @@ export function engineProceed(
     node.resolve()
     const result = { type: 'ok' } as const
     if (node instanceof SequenceNode && node.anytimeActionId && node.anytimeActivation) {
+      const parent = int.tree.findParent(node.id)
+      if (parent instanceof SequenceNode || parent instanceof ParallelNode) {
+        const interrupted = parent.children[parent.children.indexOf(node) + 1]
+        const pending = interrupted?.getPending()
+        if (interrupted && pending?.pendingActionId && int.registry.get(pending.pendingActionId)?.projectInteractionRequest) {
+          interrupted.setPending({ ...pending, refreshAfterAnytime: true })
+        }
+      }
       const sourceCard = getNodeSourceCard(node)
       const eventFrame = int.events.beginFrame({ actorPlayerId: context.player.id, sourceActionId: 'anytime', sourceCardId: sourceCard })
       eventFrame.sink.emit<'anytime.completed'>({

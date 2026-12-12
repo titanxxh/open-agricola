@@ -3,6 +3,7 @@ import { createTriggerSnapshot } from '../cards/helpers/trigger-snapshot'
 import { planListenerOwnerGroups } from '../engine/matched-trigger'
 import type { ActivateCardActionParams } from '../engine/activation-action'
 import type { ActionHookRegistry } from '../actions/hooks'
+import { refreshChoiceOptions } from '../actions/helpers/refresh-choice-options'
 import type {
   ActionChoiceOption,
   ActionDefinition,
@@ -309,6 +310,18 @@ const choiceMode = (actionContext?: Record<string, unknown>) => {
   return 'take-action'
 }
 
+const specialActionOptions = (
+  state: GameState,
+  player: PlayerState,
+  actionContext?: Record<string, unknown>,
+  actionHooks?: ActionHookRegistry,
+): ActionChoiceOption[] => {
+  const mode = choiceMode(actionContext)
+  if (mode === 'take-card') return takeCardOptions(state, player)
+  if (mode === 'take-card-action') return takeCardActionOptions(state, player, actionContext, actionHooks)
+  return takeActionOptions(state, player, actionContext, actionHooks)
+}
+
 export const hasMoorSpecialActionChoice = (
   state: GameState,
   player: PlayerState,
@@ -421,13 +434,13 @@ export const moorSpecialActionChoiceAction: ActionDefinition = {
   gainPerRound: {},
   canBeExecutedByPlayer: (state, player, context) =>
     hasMoorSpecialActionChoice(state, player, context?.actionContext, context?.actionHooks),
+  projectInteractionRequest: ({ state, player, actionContext, actionHooks, afterAnytime }, request) => {
+    if (!afterAnytime || request.kind !== 'choice') return { request }
+    const options = specialActionOptions(state, player, actionContext, actionHooks)
+    return { request: { ...request, options: refreshChoiceOptions(request.options, options) } }
+  },
   execute: ({ state, player, actionContext, actionHooks }) => {
-    const mode = choiceMode(actionContext)
-    const options = mode === 'take-card'
-      ? takeCardOptions(state, player)
-      : mode === 'take-card-action'
-        ? takeCardActionOptions(state, player, actionContext, actionHooks)
-        : takeActionOptions(state, player, actionContext, actionHooks)
+    const options = specialActionOptions(state, player, actionContext, actionHooks)
     if (options.length === 0) return { type: 'fail', errorKey: 'special action unavailable' }
     return {
       type: 'request',

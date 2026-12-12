@@ -26,6 +26,7 @@ import { collectComputeExchanges } from '../../cards/card-listeners'
 import { BASIC_CONVERSION_SOURCE_ID, basicConversionExchanges, getBasicConversionExchanges, WOOD_TO_FUEL_EXCHANGE_INDEX } from '../../cards/basic-conversion'
 import { dispatchTradeAppliedListener } from '../helpers/trade-applied-listener'
 import { exchangeToTrade } from '../helpers/trades'
+import { refreshChoiceOptions } from '../helpers/refresh-choice-options'
 import { getPlacedAnimalsByType } from '../../domain/animal-zones'
 import { breedingCookingFloor, cookingFloorAfterPayment } from '../../domain/open-births'
 import { getCardExchanges, getRemainingHarvestExchangeUses, recordHarvestExchangeUses } from '../helpers/exchange-recipes'
@@ -688,6 +689,16 @@ export const offersWindowOpeningExchange = (
   })
 }
 
+const exchangeMenuOptions = (
+  state: GameState, player: PlayerState, actionContext?: Record<string, unknown>, actionHooks?: ActionHookRegistry,
+) => {
+  const ids = actionContext?.tradeIds as string[] | undefined
+  const { options } = buildExchangeOptions(player, ids, state, readMaxTradeTimesBySourceId(actionContext), actionContext, actionHooks)
+  return ids?.length
+    ? options.filter(option => option.value === 'cancel' || (option.sourceCard && ids.includes(option.sourceCard)))
+    : options
+}
+
 const resolveExchangeChoice = (
   state: GameState,
   player: PlayerState,
@@ -785,6 +796,16 @@ export const anytimeExchangeAction: ActionDefinition = {
   },
   anytime: true,
   allowAnytimeReentry: true,
+  projectInteractionRequest: ({ state, player, actionContext, actionHooks, afterAnytime }, request) => {
+    if (!afterAnytime) return { request }
+    if (request.kind === 'resource-batch-exchange-select') {
+      return { request: { ...request, discardAvailableByResource: batchExchangeAvailability(player, request.maxTotal) } }
+    }
+    if (request.kind !== 'choice' || !request.structuredChoicePrefixes?.includes('bulk:')) return { request }
+    const available = exchangeMenuOptions(state, player, actionContext, actionHooks)
+    const options = refreshChoiceOptions(request.options, available, option => option.value.replace(/^(trade:\d+):\d+$/, '$1'))
+    return { request: { ...request, options } }
+  },
   canBeExecutedByPlayer: (state, player, ctx) => {
     const submitted = ctx?.actionContext?.submittedExchangeBatch
     if (submitted) return validateExchangeBatch({
@@ -842,15 +863,7 @@ export const anytimeExchangeAction: ActionDefinition = {
       })
     }
     const filterIds = actionContext?.tradeIds as string[] | undefined
-    const maxTradeTimesBySourceId = readMaxTradeTimesBySourceId(actionContext)
-    const { options: allOptions } = buildExchangeOptions(player, filterIds, state, maxTradeTimesBySourceId, actionContext, actionHooks)
-    const filtered = filterIds && filterIds.length > 0
-      ? allOptions.filter((opt) => {
-          if (opt.value === 'cancel') return true
-          return typeof opt.sourceCard === 'string' && filterIds.includes(opt.sourceCard)
-        })
-      : allOptions
-
+    const filtered = exchangeMenuOptions(state, player, actionContext, actionHooks)
     const hasTradeOption = filtered.some((opt) => opt.value !== 'cancel')
     if (filterIds && filterIds.length > 0 && !hasTradeOption) {
       return { type: 'fail', errorKey: 'log.actionNoExchange' }
