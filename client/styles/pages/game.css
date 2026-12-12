@@ -2313,6 +2313,47 @@
 }
 
 @container seasons-board-map (max-width: 480px) {
+  .seasons-board__resource-adjustment--summer-build-rooms,
+  .seasons-board__board-copy--summer-no-heating,
+  .seasons-board__resource-adjustment--summer-day-laborer,
+  .seasons-board__resource-adjustment--summer-fishing {
+    left: 61%;
+    width: 37%;
+    height: auto;
+    justify-content: flex-start;
+    justify-items: start;
+    padding: 0;
+    white-space: nowrap;
+  }
+
+  .seasons-board__resource-adjustment--summer-build-rooms .res-icon,
+  .seasons-board__resource-adjustment--summer-day-laborer .res-icon,
+  .seasons-board__resource-adjustment--summer-fishing .res-icon {
+    font-size: 1.3em;
+  }
+
+  .seasons-board__resource-adjustment--summer-build-rooms {
+    top: 42.6%;
+  }
+
+  .seasons-board__board-copy--summer-no-heating {
+    top: 47.9%;
+  }
+
+  .seasons-board__resource-adjustment--summer-day-laborer {
+    top: 52.9%;
+  }
+
+  .seasons-board__resource-adjustment--summer-fishing {
+    top: 58.1%;
+  }
+
+  .seasons-board__resource-adjustment--autumn-major {
+    top: 52.5%;
+    flex-wrap: wrap;
+    row-gap: 0.1em;
+  }
+
   .seasons-board__action-header {
     height: auto;
     min-height: 13px;
