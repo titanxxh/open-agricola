@@ -342,13 +342,12 @@ const unstartedMandatoryNodes = (
   admits: (node: ActionNode | OrNode | XorNode) => boolean,
 ): Array<ActionNode | OrNode | XorNode> =>
   tree.allNodes()
-    .filter((node): node is ActionNode | OrNode | XorNode =>
-      node.mandatory === true && node.getState() === 'ready' &&
-      (node instanceof ActionNode
-        ? !node.bodyStarted
-        : (node instanceof OrNode || node instanceof XorNode) &&
-          !node.selectedChildId && !node.children.some(child => child.getState() === 'resolved')),
-    )
+    .filter((node): node is ActionNode | OrNode | XorNode => {
+      if (!node.mandatory || node.getState() !== 'ready') return false
+      if (node instanceof ActionNode) return !node.bodyStarted
+      if (node instanceof OrNode && node.canFinish()) return false
+      return (node instanceof OrNode || node instanceof XorNode) && !node.selectedChildId
+    })
     .filter(admits)
     .filter((node) => {
       let current: EngineNode | null = node

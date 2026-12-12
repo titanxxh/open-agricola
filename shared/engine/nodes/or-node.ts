@@ -20,11 +20,12 @@ export class OrNode extends BaseNode {
     this.promptKey = promptKey
   }
 
+  canFinish(): boolean {
+    return this.children.some(child => child.getState() === 'resolved')
+  }
+
   step(_ctx: EngineContext): NodeStepResult {
-    if (this.children.some((c) => c.getState() === 'resolved')) {
-      return { kind: 'done' }
-    }
-    return { kind: 'continue' }
+    return this.canFinish() ? { kind: 'done' } : { kind: 'continue' }
   }
 
   protected cursorData() {

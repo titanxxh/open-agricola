@@ -27,7 +27,7 @@ The information rule applies across seats. Recovery must return control to a pla
 
 ### Host identity and handoffs
 
-The Engine reports both the stable `hostId` of each mandatory continuation and the current execution `nodeId`. Expansion, replacement and OR/XOR selection transfer the obligation to the first required entry, including for a standalone choice. Optional prefixes do not discharge it. A flow with no required entry has no outstanding host after expansion. Other required steps have their own identities. Cloning, undo and cursor restoration preserve this relation. A retained node without an inherited identity uses its own ID.
+The Engine reports both the stable `hostId` of each mandatory continuation and the current execution `nodeId`. Expansion, replacement and OR/XOR selection transfer the obligation to the first required entry, including for a standalone choice. Optional prefixes do not discharge it. A flow with no required entry has no outstanding host after expansion. Other required steps have their own identities. After one OR branch resolves, the player can choose Done. The open menu carries no further obligation. Choosing another branch commits that branch under its own identity. Cloning, undo and cursor restoration preserve this relation. A retained node without an inherited identity uses its own ID.
 
 **Provisional scopes.**
 
