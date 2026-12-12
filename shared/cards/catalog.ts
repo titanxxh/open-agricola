@@ -1,7 +1,7 @@
 import { getCustomMinorImprovement, getCustomOccupation } from './custom-registry'
 import { getClassicMinorImprovement, getClassicOccupation } from './classic-catalog'
 import type { CardDefinition } from '../contract/cards'
-import { majorCardDefinitionsList } from './major/generated'
+import { getMajorCardMetadata } from './major/metadata'
 import {
   minorImprovementCardsList,
   occupationCardsList,
@@ -27,14 +27,17 @@ export const implementedCommunityOccupations = communityOccupations.filter(isImp
 export const minorImprovementIds = implementedMinorImprovementCards.map((card) => card.id)
 export const occupationIds = implementedOccupationCards.map((card) => card.id)
 
+const minorsById = new Map(allMinorImprovementCards.map(card => [card.id, card]))
+const occupationsById = new Map(allOccupationCards.map(card => [card.id, card]))
+
 export const getMinorImprovementCard = (id: string) => {
-  return allMinorImprovementCards.find((card) => card.id === id)
+  return minorsById.get(id)
     ?? getClassicMinorImprovement(id)
     ?? getCustomMinorImprovement(id)
 }
 
 export const getOccupationCard = (id: string) => {
-  return allOccupationCards.find((card) => card.id === id)
+  return occupationsById.get(id)
     ?? getClassicOccupation(id)
     ?? getCustomOccupation(id)
 }
@@ -43,7 +46,7 @@ export const getCardDefinition = (id: string): CardDefinition | undefined => {
   return (
     getMinorImprovementCard(id)
     ?? getOccupationCard(id)
-    ?? majorCardDefinitionsList.find((c) => c.id === id)
+    ?? getMajorCardMetadata(id)
   )
 }
 
