@@ -37,9 +37,8 @@ import { applyCardStorageOperation, cardStorageAffectsScore, readCardStorageOper
 import { bonusVpAmount } from '../actions/effects/bonus-vp'
 import { getLogicalFields } from '../cards/helpers/card-field'
 import { getPlayOrderIndex, planListenerOwnerGroups } from './matched-trigger'
-import { wrapSpaceUse } from './space-use-nodes'
+import { actionSpaceQueryContext, inheritSpaceContinuation, wrapSpaceUse } from './space-use-nodes'
 import { wrapPrimaryBody } from './primary-body-nodes'
-import { actionSpaceQueryContext } from './space-use-nodes'
 import type { MatchedCardListener } from '../cards/card-listeners'
 import type { TriggerSnapshot } from '../cards/helpers/trigger-snapshot'
 import type { GameState } from '../contract/types'
@@ -186,6 +185,7 @@ export function markOptional<T extends EngineNode>(
 function copySharedNodeMetadata(source: EngineNode, target: EngineNode): EngineNode {
   target.ownerPlayerId = source.ownerPlayerId
   target.primaryBodyId = source.primaryBodyId
+  target.continuationHostId = source.continuationHostId
   target.reactionPhase = source.reactionPhase
   target.completionBarrier = source.completionBarrier
   target.optional = source.optional
@@ -418,8 +418,17 @@ export function applyBeforeHostContributions(
 }
 
 export function stampBeforeHostNode(node: EngineNode, hostNodeId: string): void {
-  if (isActivateCardActionNode(node)) node.params.beforeHostNodeId = hostNodeId
+  if (isActivateCardActionNode(node)) node.params = { ...node.params, beforeHostNodeId: hostNodeId }
   for (const child of getNodeChildren(node)) stampBeforeHostNode(child, hostNodeId)
+}
+
+export function bindSpaceBeforeGroups(nodes: EngineNode[], host: ActionNode, end = nodes.length): void {
+  for (let i = end - 1; i >= 0; i--) {
+    const group = nodes[i]!
+    const activation = findActionNode(group)
+    if (!activation || !isActivateCardActionNode(activation) || activation.params.beforeSpaceId !== host.actionId) break
+    stampBeforeHostNode(group, host.id)
+  }
 }
 
 export function stampSuppressedBeforeListeners(
@@ -978,6 +987,11 @@ function buildFlowNodeContent(
   }
   const children = flow.children.map((child) => buildFlowNode(int, child, ownerPlayerId, optionId, idStyle))
   if (flow.type === 'seq') {
+    flow.children.forEach((child, index) => {
+      if (child.type !== 'leaf' || !child.spaceUse) return
+      const host = findActionNode(children[index]!)
+      if (host) bindSpaceBeforeGroups(children, host, index)
+    })
     const sequence = new SequenceNode(nextSequenceId(), children)
     sequence.anytimeActionId = flow.anytimeActionId
     sequence.anytimeActivation = flow.anytimeActivation
@@ -1051,6 +1065,7 @@ export function buildReplacementChoiceNode(
   const alternatives = node.children.slice(0, -1).filter((child) => canStartNode(int, context, child))
   if (alternatives.length === 0) return undefined
   node.children = [...alternatives, original]
+  inheritSpaceContinuation(actionNode, node)
   node.replacementOriginalNodeId = original.id
   node.promptKey = 'ui.interactionSelectReplacement'
   enforceCompositeContinuationMandatory(node)
