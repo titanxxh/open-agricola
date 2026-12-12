@@ -59,6 +59,20 @@ describe('exhausting a response', () => {
     expect(responseOptionsExhausted({ kind: 'animal-reorg', zones: [] }, 0, rejected)).toBe(false)
   })
 
+  it('keeps a rejected room tile in a payable batch and counts only adjacent single rooms for exhaustion', () => {
+    const adjacent = { row: 0, col: 0 }
+    const remote = { row: 0, col: 1 }
+    const keys = [authoritativeCommandKey('commitSelection', 0, { rooms: [adjacent] })]
+    const farm = { farmType: 'room' as const, selectableTiles: [adjacent, remote], maxSelections: 2 }
+    const request = { kind: 'farm-select' as const, farm }
+    const batch = projectUnrejectedTiles(request, 0, keys, () => true)
+    expect(batch).toEqual(request)
+    expect(responseOptionsExhausted(batch, 0, keys, tile => tile.col === 0)).toBe(false)
+    const single = projectUnrejectedTiles(request, 0, keys, () => false)
+    expect(single).toMatchObject({ farm: { selectableTiles: [remote] } })
+    expect(responseOptionsExhausted(single, 0, keys, tile => tile.col === 0)).toBe(true)
+  })
+
   it('does not remove a stable tile that may occur in a larger or special plan', () => {
     const tile = { row: 1, col: 2 }
     const keys = [authoritativeCommandKey('commitSelection', 0, { stables: [tile] })]
