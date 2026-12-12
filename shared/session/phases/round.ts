@@ -298,7 +298,7 @@ export const startHeatingSubFlow = (
       required,
       maxNewSickWorkers: workersAtHome(core.state, player).filter(worker => !player.sickWorkerIds?.includes(worker.id)).length,
       requiredWithWoodConversion: computeHeatingRequirement(core.state, player, { woodToFuel: 1 }),
-      exchangeCatalog: getExchangeCatalog({ player, state: core.state, actionHooks: core.actionHooks, windows: ['anytime'], includeBasicConversions: true })
+      exchangeCatalog: getExchangeCatalog({ player, state: core.state, actionHooks: core.actionHooks, windows: ['anytime'] })
         .map(({ trade: _trade, window: _window, ...entry }) => entry),
       placedAnimals: getPlacedAnimalsByType(player, core.state),
       feedQueue,

@@ -157,6 +157,7 @@ import {
   canAffordTrade,
   getMaxTradeTimes,
   getExchangesInWindow,
+  offersWindowOpeningExchange,
   getFeedExchangeCatalog,
   getExchangeCatalog,
   validateExchangeBatch,
@@ -2298,9 +2299,7 @@ export class GameCore {
     const pendingActionContext = pendingSnapshot?.actionContext
     const interactionKind = options.nestedWindow ? 'choice' : this.engineStack.peekPendingView()?.request.kind
     const preparationWindow = this.stageResume?.extra?.roundPreparation !== undefined
-    const actionContext = interactionKind ? {
-      anytimeInteractionKind: interactionKind, ...(preparationWindow ? { includeBasicConversions: true } : {}),
-    } : undefined
+    const actionContext = interactionKind ? { anytimeInteractionKind: interactionKind } : undefined
     for (const action of preScoringWindow ? [] : this.registry.values()) {
       if (preparationWindow && action.id !== 'exchange' && action.id !== 'discard-goods') continue
       if (!action.anytime) continue
@@ -2385,7 +2384,14 @@ export class GameCore {
   }
 
   private pausingAnytimeEntryIds(): string[] {
-    return this.buildAnytimeEntries().map((entry) => entry.descriptor.id).filter((id) => id !== 'discard-goods')
+    const player = this.getActiveInteractionContext()?.player
+    return this.buildAnytimeEntries().filter(({ descriptor, flow }) => {
+      if (descriptor.id === 'discard-goods') return false
+      if (descriptor.id !== 'exchange' || !player) return true
+      const leaf = flow.children[0]
+      const actionContext = leaf?.type === 'leaf' ? leaf.actionContext : undefined
+      return offersWindowOpeningExchange(this.state, player, actionContext, this.actionHooks)
+    }).map(({ descriptor }) => descriptor.id)
   }
 
   private hasNewFeedingOpportunity(player: PlayerState, baseline: FeedOpportunityBaseline | undefined): boolean {
@@ -4565,7 +4571,7 @@ export class GameCore {
     }
     if (!Number.isSafeInteger(fuelUsed) || fuelUsed < 0) return this.rejectInput('invalid heating payment')
     const catalog = getExchangeCatalog({ player, state: this.state, actionHooks: this.actionHooks,
-      windows: ['anytime'], includeBasicConversions: true })
+      windows: ['anytime'] })
     const entries = this.resolveHarvestExchangeBatch(player, selections, request.exchangeCatalog, catalog)
     if (!entries) return this.rejectInput('invalid heating exchange selections')
     const woodToFuel = entries.reduce((sum, { trade, count }) => sum + (

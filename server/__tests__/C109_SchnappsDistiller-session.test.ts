@@ -227,7 +227,7 @@ describe('C109_SchnappsDistiller — metadata exchange', () => {
     const ruleRegistry = createOfficialCardRegistry()
     const player = makePlayer({ occupationPlayed: [CARD_ID] })
     const trades = withActiveRegistry(ruleRegistry, () => getExchangesInWindow(player, 'anytime'))
-    expect(trades).toHaveLength(0)
+    expect(trades.filter((trade) => trade.sourceId === CARD_ID)).toHaveLength(0)
   })
 })
 

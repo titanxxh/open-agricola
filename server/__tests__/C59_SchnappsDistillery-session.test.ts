@@ -5,7 +5,7 @@ import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import { markAllWorkersUsed, setActiveWorkerCount } from '../../shared/domain/player'
 import '../../shared/cards/C/C059_SchnappsDistillery'
 import assert from 'node:assert/strict'
-import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
+import { anytimeExchangeSources, assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit38Harvest from './_helpers/audit/ae-negative-38-harvest'
 
 describe('C059_SchnappsDistillery harvest max enforcement (server-side)', () => {
@@ -142,8 +142,8 @@ describe('ae-negative-38-harvest', () => {
       const t = distill(false, 2, 0), feed = progress(t, 12, '__feed__', QUIET);
       assert.ok(feed.interaction.stateId === 'wait' && feed.interaction.request.kind === 'feed');
       assert.equal(feed.interaction.request.exchangeCatalog?.some(e => e.sourceId === 'C059_SchnappsDistillery'), false);
-      const u = distill(true, 2, 100, 12), p = u.takeAnytimeAction(0, 'exchange');
-      assert.equal(p.ok, false);
+      const u = distill(true, 2, 100, 12), p = u.getState();
+      assert.deepEqual(anytimeExchangeSources(p), ['__basic__']);
       assert.equal(p.state.players[0]!.resources.food, 100);
       assert.equal(p.interaction.stateId, 'idle');
       assert.equal(pendingCard(p, 'C059_SchnappsDistillery'), false);

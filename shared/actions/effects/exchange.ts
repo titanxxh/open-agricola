@@ -23,7 +23,7 @@ import { trackWorkPhaseBuildingResources } from '../../session/work-phase-resour
 import { addFoodFromConversion, incResourceConverted } from '../../session/stats'
 import type { ExchangeWindow } from '../../contract/cards'
 import { collectComputeExchanges } from '../../cards/card-listeners'
-import { BASIC_CONVERSION_SOURCE_ID, getBasicConversionExchanges, WOOD_TO_FUEL_EXCHANGE_INDEX } from '../../cards/basic-conversion'
+import { BASIC_CONVERSION_SOURCE_ID, basicConversionExchanges, getBasicConversionExchanges, WOOD_TO_FUEL_EXCHANGE_INDEX } from '../../cards/basic-conversion'
 import { dispatchTradeAppliedListener } from '../helpers/trade-applied-listener'
 import { exchangeToTrade } from '../helpers/trades'
 import { getPlacedAnimalsByType } from '../../domain/animal-zones'
@@ -322,13 +322,12 @@ type ResolvedExchange = FeedExchangeCatalogEntry & {
 }
 
 export const getExchangeCatalog = ({
-  player, windows, state, actionHooks, includeBasicConversions = false,
+  player, windows, state, actionHooks,
 }: {
   player: PlayerState
   windows: readonly ExchangeWindow[]
   state?: GameState
   actionHooks?: ActionHookRegistry
-  includeBasicConversions?: boolean
 }): ResolvedExchange[] => {
   const entries: ResolvedExchange[] = []
   const add = (trade: Trade, exchangeIndex: number, window: ExchangeWindow) => {
@@ -336,10 +335,6 @@ export const getExchangeCatalog = ({
     if (!sourceId) return
     entries.push({ sourceId, exchangeIndex, from: { ...trade.from }, to: { ...trade.to },
       max: trade.max, fromFarmyard: trade.fromFarmyard, trade, window })
-  }
-  if (includeBasicConversions && windows.includes('anytime')) {
-    getBasicConversionExchanges(state).forEach((exchange, index) =>
-      add(exchangeToTrade(exchange, BASIC_CONVERSION_SOURCE_ID), index, 'anytime'))
   }
   for (const cardId of playedCardIds(player)) {
     getCardExchanges(cardId, state).forEach((exchange, exchangeIndex) => {
@@ -364,15 +359,18 @@ export const getExchangeCatalog = ({
       }
     }
   }
-  if (!includeBasicConversions && windows.includes('anytime')) {
-    const woodConversion = getBasicConversionExchanges(state)[WOOD_TO_FUEL_EXCHANGE_INDEX]
-    if (woodConversion) add(exchangeToTrade(woodConversion, BASIC_CONVERSION_SOURCE_ID), WOOD_TO_FUEL_EXCHANGE_INDEX, 'anytime')
+  if (windows.includes('anytime')) {
+    const basic = getBasicConversionExchanges(state)
+    for (const index of [WOOD_TO_FUEL_EXCHANGE_INDEX, ...basicConversionExchanges.keys()]) {
+      const exchange = basic[index]
+      if (exchange) add(exchangeToTrade(exchange, BASIC_CONVERSION_SOURCE_ID), index, 'anytime')
+    }
   }
   return entries.filter((entry) => isTradeAllowedDuringPhase(entry.trade, state, player))
 }
 
 export const getFeedExchangeCatalog = (player: PlayerState, state: GameState, actionHooks?: ActionHookRegistry) =>
-  getExchangeCatalog({ player, windows: ['harvest', 'anytime'], state, actionHooks, includeBasicConversions: true })
+  getExchangeCatalog({ player, windows: ['harvest', 'anytime'], state, actionHooks })
 
 const isReserveFoodTrade = (state: GameState, trade: Trade): boolean => {
   const animals = animalKeysForState(state)
@@ -636,9 +634,6 @@ const buildExchangeOptions = (
   if (state) catalog.forEach((entry, index) => {
     if (entry.window === 'harvest') harvestRounds.set(index, state.round)
   })
-  if (actionContext?.includeBasicConversions === true) {
-    trades.push(...getBasicConversionExchanges().map(exchange => exchangeToTrade(exchange, BASIC_CONVERSION_SOURCE_ID)))
-  }
   if (tradeIds && tradeIds.length > 0) {
     const seen = new Set<string>()
     for (const t of trades) {
@@ -673,6 +668,22 @@ const buildExchangeOptions = (
   }
   options.push({ value: 'cancel', labelKey: 'ui.interactionCancel' })
   return { options, trades, harvestRounds }
+}
+
+const isBasicFoodConversion = (trade: Trade): boolean =>
+  (trade.sourceId ?? trade.source) === BASIC_CONVERSION_SOURCE_ID && (trade.to.food ?? 0) > 0
+
+export const offersWindowOpeningExchange = (
+  state: GameState,
+  player: PlayerState,
+  actionContext?: Record<string, unknown>,
+  actionHooks?: ActionHookRegistry,
+): boolean => {
+  const { options, trades } = buildExchangeOptions(player, undefined, state, undefined, actionContext, actionHooks)
+  return options.some((option) => {
+    const trade = trades[Number(/^trade:(\d+):/.exec(option.value)?.[1])]
+    return trade !== undefined && !isBasicFoodConversion(trade)
+  })
 }
 
 const resolveExchangeChoice = (
