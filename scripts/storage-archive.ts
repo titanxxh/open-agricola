@@ -83,7 +83,7 @@ export async function pgTool(tool: 'pg_dump' | 'pg_restore', connectionString: s
     const deadline = deadlineEpochMs ?? Number(process.env.BACKUP_DEADLINE_EPOCH_MS || 0)
     if (deadline && deadline <= Date.now()) throw new Error('Backup deadline exceeded')
     const command = deadline ? ['timeout', '--signal=TERM', '--kill-after=3s', String(Math.max(1, Math.ceil((deadline - Date.now()) / 1000))), tool] : [tool]
-    const argv = local ? args.map(arg => arg.replace('/archive/', `${resolve(root)}/`).replace('/archive-restore.list', listFile ?? '/archive-restore.list')) : [
+    const argv = local ? args.map(arg => arg.replace('/archive/', () => `${resolve(root)}/`).replace('/archive-restore.list', () => listFile ?? '/archive-restore.list')) : [
       'run', '--rm', '--mount', 'type=volume,target=/var/lib/postgresql,volume-nocopy', '--name', container, '--label', `org.open-agricola.backup.run=${process.env.BACKUP_JOB_ID || container}`,
       '--label', `org.open-agricola.backup.deadline=${deadline || 0}`,
       '--network', 'host', '--env', 'PGSERVICEFILE=/connection/service.conf',
