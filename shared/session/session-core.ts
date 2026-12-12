@@ -1579,7 +1579,7 @@ export class GameCore {
     this.state.pendingUndoBoundary = true
     const checkpoint = this.createCommandCheckpoint()
     this.provisionalContinuationScopes = this.provisionalContinuationScopes.map(scope => ({
-      ...scope, checkpoint, failedCommandsAtCheckpoint: [...this.failedAuthoritativeCommands], publishedObservation: false,
+      ...scope, checkpoint, failedCommandsAtCheckpoint: [...this.failedAuthoritativeCommands],
     }))
   }
 
@@ -1707,12 +1707,9 @@ export class GameCore {
         if (scope.guarded && !this.strandsAnotherSeat(settlement, scope)) {
           return this.rejectCurrentCommand(settlement, scope)
         }
-        const failsAfterObservation = settlement.protectedObservations.length > 0 &&
-          !settlement.scopeSnapshot.some((entry) => entry.id === scope.id) &&
-          !handsOffOwnReveal(settlement, scope)
-        return failsAfterObservation
-          ? this.rejectCurrentCommand(settlement)
-          : this.abortProvisionalScope(scope)
+        return settlement.scopeSnapshot.some((entry) => entry.id === scope.id)
+          ? this.abortProvisionalScope(scope)
+          : this.rejectCurrentCommand(settlement)
       }
     }
     if (!response.ok && response.durableTransition !== true) {
@@ -3784,7 +3781,7 @@ export class GameCore {
       this.startConfirmPlayerSwitch(handoff.fromPlayerIndex, toPlayerIndex)
       return true
     }
-    this.openProvisionalScopesForRisk(handoff.fromPlayerIndex)
+    this.openProvisionalScopesForRisk()
     this.engineStack.confirmDeferredPlayerSwitch(handoff.fromPlayerIndex, toPlayerIndex)
     return false
   }

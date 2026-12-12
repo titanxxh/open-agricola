@@ -42,6 +42,11 @@ const active = { activeHostIds: new Set([HOST]) }
 describe('continuation host identity', () => {
   beforeEach(() => setActiveCardRegistry(new CardRegistry()))
 
+  const offerReplacement = () => requireActiveCardRegistry('continuation host replacement test').registerListener({
+    id: 'test-space-replacement', actionSpaces: ['test-space'], phases: ['computeReplace'],
+    handler: () => ({ decline: true, alternativeFlow: { type: 'leaf', actionId: 'payable' } }),
+  })
+
   it('admits an unstarted space host only for a hand-off by its owner', () => {
     const { probe } = setup({ type: 'seq', children: [{ type: 'leaf', actionId: 'unpayable' }] })
 
@@ -68,14 +73,23 @@ describe('continuation host identity', () => {
     expect(engine.proceed(context)).toMatchObject({ type: 'blocked', nodeId: expanded!.nodeId, mandatory: true })
   })
 
-  it('ends the host when the expanded flow starts with an optional step', () => {
-    const { engine, context, probe } = setup({
-      type: 'seq',
-      children: [{ type: 'leaf', actionId: 'payable', optional: true }, { type: 'leaf', actionId: 'unpayable' }],
-    })
+  it.each([
+    ['an optional step', 'seq', [{ type: 'leaf', actionId: 'payable', optional: true }, { type: 'leaf', actionId: 'unpayable' }]],
+    ['an unordered group', 'parallel', [{ type: 'leaf', actionId: 'unpayable' }, { type: 'leaf', actionId: 'payable' }]],
+  ] as const)('ends the host when the expanded flow starts with %s', (_label, type, children) => {
+    const { engine, context, probe } = setup({ type, children: [...children] })
 
+    expect(probe({ handoffFromPlayerId: 'p1' })).toEqual([expect.objectContaining({ hostId: HOST, nodeId: HOST })])
     engine.proceed(context)
     expect(probe(active)).toEqual([])
+    expect(engine._internals().tree.allNodes().filter(node => node.continuationHostId !== undefined)).toEqual([])
+  })
+
+  it('probes the unstarted space with the listeners of that space', () => {
+    const { probe } = setup({ type: 'seq', children: [{ type: 'leaf', actionId: 'unpayable' }] })
+    offerReplacement()
+
+    expect(probe({ handoffFromPlayerId: 'p1' })).toEqual([expect.objectContaining({ hostId: HOST, nodeId: HOST, strictDoable: true })])
   })
 
   it('passes the host id through the selected branch of an OR space', () => {
@@ -101,9 +115,36 @@ describe('continuation host identity', () => {
     expect(selected!.nodeId).not.toBe(choice!.nodeId)
   })
 
-  const offerReplacement = () => requireActiveCardRegistry('continuation host replacement test').registerListener({
-    id: 'test-space-replacement', actionSpaces: ['test-space'], phases: ['computeReplace'],
-    handler: () => ({ decline: true, alternativeFlow: { type: 'leaf', actionId: 'payable' } }),
+  it('passes the host id to a replacement offered when the branch is selected', () => {
+    const { engine, context, probe } = setup({
+      type: 'or',
+      children: [{ type: 'leaf', actionId: 'construct' }, { type: 'leaf', actionId: 'payable' }],
+    }, [action('construct')])
+    requireActiveCardRegistry('continuation host branch replacement test').registerListener({
+      id: 'test-branch-replacement', actions: ['construct'], phases: ['computeReplace'],
+      handler: () => ({ decline: true, alternativeFlow: { type: 'leaf', actionId: 'payable' } }),
+    })
+
+    engine.proceed(context)
+    const [choice] = probe(active)
+    const prompt = engine.proceed(context)
+    if (prompt.type !== 'choice') throw new Error('expected the branch choice')
+    const branch = prompt.choice.options.find(option => option.value !== choice!.nodeId && !option.value.startsWith('__'))!
+    expect(engine.resolveChoice(branch.value, context).type).toBe('ok')
+
+    const [replacement] = probe(active)
+    expect(probe(active)).toEqual([expect.objectContaining({ hostId: HOST, actionId: 'test-space' })])
+    expect(replacement!.nodeId).not.toBe(choice!.nodeId)
+  })
+
+  it('keeps the explicit parent of a nested host that expands', () => {
+    const { engine, context, probe } = setup({ type: 'seq', children: [{ type: 'leaf', actionId: 'unpayable' }] })
+    const space = engine._internals().tree.findNodeById(HOST)
+    if (!(space instanceof ActionNode)) throw new Error('expected the space node')
+    space.continuationParentHostNodeId = 'outer-host'
+
+    engine.proceed(context)
+    expect(probe(active)).toEqual([expect.objectContaining({ hostId: HOST, actionId: 'unpayable', parentHostId: 'outer-host' })])
   })
 
   it('keeps the host id when a replacement is declined', () => {

@@ -444,7 +444,7 @@ Action Execution Scope 内，围绕尚未完成的 Mandatory Continuation 建立
 _Avoid_: 数据库 Transaction、普通 Undo Scope、普通 optional after response、Interaction Presentation Draft
 
 **Continuation Guard（continuation 保证）**:
-对尚未执行本体但已经严格可执行的 mandatory host action 建立的持续规则义务；后续结算必须保持其严格可执行，直到 host action 进入本体执行。其下尚未发布任何 Protected Observation 时，它不约束其他座位的命令：这类命令使 host 不可执行时，作用域退回未受保证。
+对尚未执行本体但已经严格可执行的 mandatory host action 建立的持续规则义务；后续结算必须保持其严格可执行，直到 host action 进入本体执行。其下尚未发布任何 Protected Observation 时，它不约束其他座位自身不产生观察的命令：这类命令使 host 不可执行时，作用域退回未受保证。
 _Avoid_: 单次 doability 检查、资源预留、玩家 Undo boundary
 
 **Protected Observation（受保护观察）**:

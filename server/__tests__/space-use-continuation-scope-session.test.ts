@@ -171,6 +171,8 @@ const drawOccupation: ActionFlow = { type: 'leaf', actionId: 'draw-ordinary-card
 const offerWood = (playerId: string): ActionFlow => ({ type: 'leaf', actionId: 'gain', optional: true, targetPlayerId: playerId, params: { wood: 1 } })
 const REVEAL = '__TEST_reveal__'
 const reveal = (knownToPlayerIds: string[]): ActionFlow => ({ type: 'leaf', actionId: REVEAL, params: { knownToPlayerIds } })
+const SHEEP = '__TEST_sheep__'
+const giveSheep = (playerId: string): ActionFlow => ({ type: 'leaf', actionId: SHEEP, targetPlayerId: playerId, sourceCard: CHAIN })
 
 function lessonsAfter(children: ActionFlow[]) {
   const session = game('D028_WritingDesk', 3, (state, actor) => {
@@ -182,6 +184,10 @@ function lessonsAfter(children: ActionFlow[]) {
       kind: 'hidden-information', recipientPlayerIds: state.players.map(player => player.id),
       knownToPlayerIds: params!.knownToPlayerIds as string[],
     })
+    return { type: 'ok' }
+  })
+  registerAction(session, SHEEP, ({ player }) => {
+    player.resources.sheep += 1
     return { type: 'ok' }
   })
   session.withCtx(() => requireActiveCardRegistry('space-use scope chain test').registerListener({
@@ -332,12 +338,16 @@ describe('extra occupation before a space that ends up unpayable (#2227)', () =>
   })
 })
 
-describe('another seat under a guarded space-use scope', () => {
+describe('another seat under a space-use scope', () => {
   const guarded = [{ hostNodeId: 'action-lessons-4', guarded: true }]
+  const unguarded = [{ hostNodeId: 'action-lessons-4', guarded: false }]
   const goods = (response: SessionResponse) => response.state.players.map(player => [player.resources.food, player.resources.wood])
 
-  it('returns the scope to unguarded when a payment inside the command of another seat leaves the space unpayable', () => {
-    const session = lessonsAfter([offerWood('p1'), offerWood('p2'), payFood, offerWood('p3')])
+  it.each([
+    ['nothing was revealed', []],
+    ['its owner revealed what it alone knew', [reveal(['p4'])]],
+  ] as const)('returns the scope to unguarded when a payment inside the command of another seat leaves the space unpayable and %s', (_label, revealed) => {
+    const session = lessonsAfter([...revealed, offerWood('p1'), offerWood('p2'), payFood, offerWood('p3')])
     const start = table(session.getState())
     const handoff = session.takeAction(3, 'lessons-4')
     expect(handoff.interaction).toMatchObject({ stateId: 'wait', playerIndex: 3, promptKey: 'ui.confirmPlayerSwitch' })
@@ -350,7 +360,7 @@ describe('another seat under a guarded space-use scope', () => {
     const paid = accept(session, finish(session, first))
     expect(paid.ok, paid.error).toBe(true)
     expect(goods(paid)).toEqual([[0, 1], [0, 1], [0, 0], [0, 0]])
-    expect(scopeFacts(session)).toEqual([{ hostNodeId: 'action-lessons-4', guarded: false }])
+    expect(scopeFacts(session)).toEqual(unguarded)
 
     const restored = accept(session, finish(session, paid))
     expect(restored).toMatchObject({ ok: true, interaction: { stateId: 'idle' } })
@@ -376,6 +386,37 @@ describe('another seat under a guarded space-use scope', () => {
     expect(rejected.state.players[3]!.occupationHand).toEqual([CRIER, ARTIST, DECK[0]])
     expect(scopeFacts(session)).toContainEqual(guarded[0])
     expect(rollbacks(rejected)).toBe(0)
+  })
+
+  it('still rejects that command when it draws a card itself', () => {
+    const session = lessonsAfter([offerWood('p1'), drawOccupation, payFood])
+    const offered = finish(session, session.takeAction(3, 'lessons-4'))
+    expect(scopeFacts(session)).toEqual(guarded)
+    const before = table(offered)
+
+    const rejected = accept(session, offered)
+
+    expect(rejected).toMatchObject({ ok: false, error: 'protectedObservationRejected', interaction: { stateId: 'wait', playerIndex: 0 } })
+    expect(table(rejected)).toEqual(before)
+    expect(rejected.state.ordinaryCardDecks.occupation).toEqual(DECK)
+    expect(scopeFacts(session)).toEqual(guarded)
+    expect(rollbacks(rejected)).toBe(0)
+  })
+
+  it('restores an unguarded scope when the command of another seat draws a card and reaches the unpayable space', () => {
+    const session = lessonsAfter([payFood, offerWood('p1'), drawOccupation])
+    const start = table(session.getState())
+    const offered = finish(session, session.takeAction(3, 'lessons-4'))
+    expect(scopeFacts(session)).toEqual(unguarded)
+
+    const restored = accept(session, offered)
+
+    expect(restored).toMatchObject({ ok: true, interaction: { stateId: 'idle' } })
+    expect(table(restored)).toEqual(start)
+    expect(restored.state.ordinaryCardDecks.occupation).toEqual(DECK)
+    expect(scopes(session)).toEqual([])
+    expect(rollbacks(restored)).toBe(1)
+    expect(session.takeAction(3, 'lessons-4')).toMatchObject({ ok: false, error: 'command unavailable until game state changes' })
   })
 })
 
@@ -483,6 +524,21 @@ describe('space-use scope across expansion, undo and recovery', () => {
     const restored = place(session, answerAll(session, handoff, 0, 'skip'))
     expect(restored.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, promptKey: 'ui.interactionDairyCrierChoice' })
     expect(table(restored)).toEqual(atChoice)
+    expect(scopes(session)).toEqual([])
+    expect(rollbacks(restored)).toBe(1)
+  })
+
+  it('opens the scope when its owner hands an animal placement straight to another seat', () => {
+    const session = lessonsAfter([payFood, giveSheep('p1')])
+    const start = table(session.getState())
+
+    const placement = session.takeAction(3, 'lessons-4')
+    expect(placement.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, request: { kind: 'animal-reorg' } })
+    expect(scopeFacts(session)).toEqual([{ hostNodeId: 'action-lessons-4', guarded: false }])
+
+    const restored = place(session, placement)
+    expect(restored).toMatchObject({ ok: true, interaction: { stateId: 'idle' } })
+    expect(table(restored)).toEqual(start)
     expect(scopes(session)).toEqual([])
     expect(rollbacks(restored)).toBe(1)
   })
