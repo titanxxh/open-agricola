@@ -28,6 +28,7 @@ export type EngineNode = {
   ownerPlayerId?: string
   primaryBodyId?: string
   continuationHostId?: string
+  continuationParentHostNodeId?: string
   reactionPhase?: 'immediatelyAfter' | 'after'
   completionBarrier?: boolean
   optional?: boolean

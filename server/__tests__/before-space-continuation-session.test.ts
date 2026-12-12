@@ -254,6 +254,15 @@ describe('mandatory space after a before-space occupation (#2227)', () => {
     }
   })
 
+  it('refuses a saved undo entry that references a missing continuation', () => {
+    const session = setup(writing, 3)
+    const placement = finishRewards(session, playCrier(session, 'lessons-4', 3), 3, 'food')
+    expectPaidOnce(session, houseAnimals(session, placement), 3)
+    const snapshot = JSON.parse(JSON.stringify(serializeSessionSnapshot(session.state, session)))
+    delete snapshot.sessionCursor.undoContinuationScopes
+    expect(() => new GameSession(rehydrateState(snapshot))).toThrow(/missing continuation scope/i)
+  })
+
   it('rejects an unknown draw in the same command as the reveal and first handoff', () => {
     const session = setup(writing, 3)
     loadTestCardImpls(session, {
@@ -453,6 +462,36 @@ describe('space continuations across other card effects', () => {
     expect(paid.state.players[0]!.resources).toMatchObject({ wood: 0, food: 1 })
     expect(paid.state.players[0]!.occupationPlayed.slice(-2)).toEqual([crier, artist])
     expect(session.createSessionPrivateCursor().provisionalContinuationScopes).toEqual([])
+  })
+
+  it('rejects a draw triggered by reserve cooking under the guard', () => {
+    const session = setup(writing)
+    const trigger = '__TEST_cook_and_draw__'
+    session.state.players[0]!.improvements = ['Major_Fireplace1']
+    session.state.players[0]!.minorPlayed.push(trigger)
+    session.state.ordinaryCardDecks.occupation = ['A119_FirewoodCollector']
+    session.loadState(session.state)
+    loadTestCardImpls(session, {
+      [trigger]: { listeners: [{
+        id: trigger, cardIds: [trigger], actions: ['exchange'], phases: ['after'], mandatory: true,
+        handler: () => ({
+          sourceCard: trigger,
+          flow: { type: 'leaf', actionId: 'draw-ordinary-cards', sourceCard: trigger, actionContext: { cardType: 'occupation', count: 1 } },
+        }),
+      }] },
+    })
+    const { interaction } = finishRewards(session, playCrier(session, 'lessons-4'), 0, 'food')
+    assert.ok(interaction.stateId === 'wait' && interaction.request.kind === 'animal-reorg')
+    const recipe = interaction.request.reserveCooking?.catalog.find(entry => entry.from.cattle === 1)
+    assert.ok(recipe)
+    const zones = interaction.request.zones.map(zone => ({ ...zone, animalType: null, animalCount: 0 }))
+    assertRejectedUnchanged(session, () => session.resolveChoice(0, 'cook-reserve', {
+      zones, requestKey: interaction.requestKey,
+      exchanges: [{ sourceId: recipe.sourceId, exchangeIndex: recipe.exchangeIndex, count: 1 }],
+    }))
+    expect(session.state.ordinaryCardDecks.occupation).toEqual(['A119_FirewoodCollector'])
+    expect(session.getOutcomeRehearsalOffer(0)).toBeUndefined()
+    expectPaidOnce(session, houseAnimals(session, session.getState()))
   })
 
   it.each(['skip', 'food'] as const)('allows reserve cooking before Lessons after choosing %s', reward => {

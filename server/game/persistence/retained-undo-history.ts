@@ -68,9 +68,12 @@ const decode = (stateJson: string) => {
   return { body, encode: (json: string) => encodeRoomBody(json, queryFields as { state: object; sessionCursor: object }) }
 }
 
+const checkpointRecords = (cursor: Json) =>
+  [...records(cursor.provisionalContinuationScopes), ...records(cursor.undoContinuationScopes), ...records(cursor.continuationHandoffs)]
+
 const checkpointRefsOf = (body: unknown): string[] => {
   const cursor = isRecord(body) && isRecord(body.sessionCursor) ? body.sessionCursor : {}
-  return [...new Set(records(cursor.provisionalContinuationScopes).map(scope => scope.checkpointRef).filter(ref => typeof ref === 'string'))]
+  return [...new Set(checkpointRecords(cursor).map(scope => scope.checkpointRef).filter(ref => typeof ref === 'string'))]
 }
 
 const retainedCheckpointRefs = (stateJson: string): string[] => checkpointRefsOf(decode(stateJson).body)
@@ -87,7 +90,7 @@ function clearRetainedUndoHistory(stateJson: string, checkpointRows: ReadonlyMap
   const blockedHost = waitsOnBlockedHost(cursor)
   let changed = clearCursor(cursor, versioned ? 'undoHistory' : 'history')
   const checkpoints: CheckpointRewrite[] = []
-  for (const scope of records(cursor.provisionalContinuationScopes)) {
+  for (const scope of checkpointRecords(cursor)) {
     if (!versioned) {
       if (isRecord(scope.checkpoint)) changed = clearCursor(scope.checkpoint, 'history') || changed
       continue

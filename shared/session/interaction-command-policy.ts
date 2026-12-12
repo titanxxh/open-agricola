@@ -1,4 +1,5 @@
-import type { InteractionCommand, InteractionRequest } from '../contract/types'
+import { authoritativeCommandKey } from '../contract/authoritative-command'
+import type { FarmTilePosition, InteractionCommand, InteractionFarmSelection, InteractionRequest } from '../contract/types'
 
 export type InteractionSubmitChannel = 'resolveChoice' | 'commitSelection' | 'none'
 
@@ -38,4 +39,40 @@ export const waitInteractionCommandsWithUndo = (
   ]
   if (options.includeAnytimeAction) commands.push('takeAnytimeAction')
   return commands
+}
+
+const supportsTileRejection = (farm: InteractionFarmSelection): farm is Extract<InteractionFarmSelection, { selectableTiles: unknown }> =>
+  farm.farmType === 'plow' || farm.farmType === 'room' ||
+  (farm.farmType === 'stable' && farm.maxSelections === 1 && !farm.specialStablePositions?.length)
+
+export const projectUnrejectedTiles = (
+  request: InteractionRequest, playerIndex: number, rejected: readonly string[],
+  canAffordMultipleRooms: (max: number) => boolean = () => true,
+): InteractionRequest => {
+  if (!rejected.length || request.kind !== 'farm-select' || !supportsTileRejection(request.farm)) return request
+  const { farm } = request
+  const selectableTiles = farm.selectableTiles.filter(tile => {
+    const payload = farm.farmType === 'plow' ? { tile }
+      : farm.farmType === 'room' ? { rooms: [tile] } : { stables: [tile] }
+    return !rejected.includes(authoritativeCommandKey('commitSelection', playerIndex, payload))
+  })
+  if (selectableTiles.length === farm.selectableTiles.length) return request
+  if (farm.farmType === 'room' && farm.maxSelections > 1 && canAffordMultipleRooms(farm.maxSelections)) return request
+  return { ...request, farm: { ...farm, selectableTiles } }
+}
+
+export const responseOptionsExhausted = (
+  request: InteractionRequest, playerIndex: number, rejected: readonly string[],
+  canBuildRoom: (tile: FarmTilePosition) => boolean = () => true,
+): boolean => {
+  if (!rejected.length) return false
+  if (request.kind === 'farm-select') {
+    const { farm } = request
+    if (farm.farmType === 'room') return !farm.selectableTiles.some(canBuildRoom)
+    return supportsTileRejection(farm) && farm.selectableTiles.length === 0
+  }
+  if (request.kind !== 'choice' && request.kind !== 'select-trigger') return false
+  if (request.kind === 'choice' && (request.multiSelect || request.structuredChoicePrefixes?.length)) return false
+  return request.options.some(option => !option.disabled) && request.options.every(option => option.disabled ||
+    rejected.includes(authoritativeCommandKey('choice', playerIndex, { value: option.value })))
 }

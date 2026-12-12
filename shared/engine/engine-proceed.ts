@@ -1,5 +1,6 @@
+import { inheritContinuationHost } from './continuation-host'
 import { createMoorSpecialActionSpace } from '../moor/special-action-space'
-import { actionSpaceQueryContext, inheritSpaceContinuation } from './space-use-nodes'
+import { actionSpaceQueryContext } from './space-use-nodes'
 import { inheritPrimaryBody } from './primary-body-nodes'
 import { inheritSpaceEffectSource } from './effect-source'
 import { captureSpaceUseEvents } from './space-use-runtime'
@@ -1214,7 +1215,7 @@ export function engineProceed(
       const expanded = stampOwner(buildFlowNode(int, flow, context.player.id,
         optionId, node.expandFlowIdStyle), context.player.id)
       inheritPrimaryBody(node, expanded)
-      inheritSpaceContinuation(node, expanded)
+      inheritContinuationHost(node, expanded)
       if (node.mandatory) enforceCompositeContinuationMandatory(expanded)
       node.resolve({ type: 'ok' })
       int.tree.insertAfter(node.id, [expanded])

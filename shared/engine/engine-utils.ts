@@ -1,3 +1,4 @@
+import { inheritContinuationHost } from './continuation-host'
 import type { MoorActionContext } from '../moor/completion-types'
 import { requireActionHookRegistry } from '../actions/hooks'
 import { resolveActionTargetPlayer } from '../actions/helpers/target-player'
@@ -37,7 +38,7 @@ import { applyCardStorageOperation, cardStorageAffectsScore, readCardStorageOper
 import { bonusVpAmount } from '../actions/effects/bonus-vp'
 import { getLogicalFields } from '../cards/helpers/card-field'
 import { getPlayOrderIndex, planListenerOwnerGroups } from './matched-trigger'
-import { actionSpaceQueryContext, inheritSpaceContinuation, wrapSpaceUse } from './space-use-nodes'
+import { actionSpaceQueryContext, wrapSpaceUse } from './space-use-nodes'
 import { wrapPrimaryBody } from './primary-body-nodes'
 import type { MatchedCardListener } from '../cards/card-listeners'
 import type { TriggerSnapshot } from '../cards/helpers/trigger-snapshot'
@@ -186,6 +187,7 @@ function copySharedNodeMetadata(source: EngineNode, target: EngineNode): EngineN
   target.ownerPlayerId = source.ownerPlayerId
   target.primaryBodyId = source.primaryBodyId
   target.continuationHostId = source.continuationHostId
+  target.continuationParentHostNodeId = source.continuationParentHostNodeId
   target.reactionPhase = source.reactionPhase
   target.completionBarrier = source.completionBarrier
   target.optional = source.optional
@@ -389,7 +391,9 @@ export function combineTrailingReactions(int: EngineInternals, nodes: EngineNode
 }
 
 export function stampContinuationParentHost(node: EngineNode, hostNodeId: string): void {
-  if (node instanceof ActionNode) node.continuationParentHostNodeId = hostNodeId
+  if (node instanceof ActionNode || node instanceof OrNode || node instanceof XorNode) {
+    node.continuationParentHostNodeId = hostNodeId
+  }
   for (const child of getNodeChildren(node)) stampContinuationParentHost(child, hostNodeId)
 }
 
@@ -461,7 +465,6 @@ export function cloneNode(int: EngineInternals, node: EngineNode): EngineNode {
     clone.bodyStarted = node.bodyStarted
     clone.ownActionEvents = node.ownActionEvents ? structuredClone(node.ownActionEvents) : undefined
     clone.selectedBranchChoice = node.selectedBranchChoice
-    clone.continuationParentHostNodeId = node.continuationParentHostNodeId
     return copySharedNodeMetadata(node, clone)
   }
   if (node instanceof SequenceNode) {
@@ -1065,7 +1068,7 @@ export function buildReplacementChoiceNode(
   const alternatives = node.children.slice(0, -1).filter((child) => canStartNode(int, context, child))
   if (alternatives.length === 0) return undefined
   node.children = [...alternatives, original]
-  inheritSpaceContinuation(actionNode, node)
+  inheritContinuationHost(actionNode, node)
   node.replacementOriginalNodeId = original.id
   node.promptKey = 'ui.interactionSelectReplacement'
   enforceCompositeContinuationMandatory(node)

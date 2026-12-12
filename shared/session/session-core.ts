@@ -2,7 +2,7 @@ import { OutcomeRehearsal, rehearsalBoundaryKey, type RehearsalBoundary, type Re
 import type { OutcomeRehearsalCommand, RehearsalStep } from '../contract/protocol/outcome-rehearsal'
 import { buildSyncPayload } from './sync-payload'
 import { drawCardPick, readCachedCardPick, withRehearsedCardPick } from '../cards/helpers/card-random'
-import { constructFarmSelection } from '../actions/effects/construct'
+import { canAffordMultipleRooms, constructFarmSelection } from '../actions/effects/construct'
 import type { FenceSelectionPayload, FenceSelectionQuote } from '../contract/protocol/game'
 import type { RoundPreparationContext } from '../contract/card-effect-hooks'
 import { quoteFenceSelection } from '../actions/effects/fencing'
@@ -80,6 +80,8 @@ import {
 import { HOST_OWNED_LISTENER_PHASES_KEY, isInjectedAnytimeResult, tagInjectedAnytimeFlow } from '../engine/action-context-flags.ts'
 import type { EngineFrame, EngineSource, EngineStackCursor, FeedOpportunityBaseline, SubFlowReason } from '../engine/index.ts'
 import { isProtectedActionCancel } from '../engine/protected-action-cancel.ts'
+import { continuationHostIdOf } from '../engine/continuation-host'
+import { projectUnrejectedTiles, responseOptionsExhausted } from './interaction-command-policy'
 import { isBlockedHostPending } from '../engine/pending-validation.ts'
 import type { PendingCursor, PendingEnvelope } from '../engine/types.ts'
 import type { ReorganizeTrigger } from '../actions/effects/reorganize.ts'
@@ -370,15 +372,20 @@ export type FailedAuthoritativeCommand = {
   bindingFrameId?: string
 }
 
-export type ProvisionalContinuationScope = {
-  id: string
-  frameId: string
-  hostNodeId: string
-  parentScopeId?: string
+type ContinuationCheckpoint = {
   checkpoint: SessionCommandCheckpoint
   rollbackCommand: NormalizedAuthoritativeCommand
   rollbackInteractionKey: string
   failedCommandsAtCheckpoint: FailedAuthoritativeCommand[]
+}
+
+type ContinuationHandoff = ContinuationCheckpoint & { frameId: string; ownerPlayerId: string }
+
+export type ProvisionalContinuationScope = ContinuationCheckpoint & {
+  id: string
+  frameId: string
+  hostNodeId: string
+  parentScopeId?: string
   guarded: boolean
   canRestoreOnExhaustion?: boolean
 }
@@ -389,12 +396,15 @@ type ActiveCommandSettlement = {
   checkpoint: SessionCommandCheckpoint
   interactionKey: string
   scopeSnapshot: ProvisionalContinuationScope[]
+  undoScopesAtEntry: ProvisionalContinuationScope[]
+  handoffsAtEntry: ContinuationHandoff[]
   failedCommandSnapshot: FailedAuthoritativeCommand[]
   protectedObservations: ProtectedObservation[]
   scopesAfterOwnerReveal?: Set<string>
   nextScopeIdAtEntry: number
   rehearsalSource?: { playerIndex: number; captureReplay: () => (core: GameCore) => SessionResponse }
   provisional: boolean
+  handedOff?: true
   abortScopeId?: string
   rejectedInput?: string
   forbidsProtectedObservation?: true
@@ -411,6 +421,7 @@ type RejectedCardPick = {
 export type SessionPrivateCursor = Omit<SessionCommandCheckpoint, 'state'> & {
   provisionalContinuationScopes: ProvisionalContinuationScope[]
   undoContinuationScopes?: ProvisionalContinuationScope[]
+  continuationHandoffs?: ContinuationHandoff[]
   failedAuthoritativeCommands: FailedAuthoritativeCommand[]
   nextProvisionalScopeId: number
 }
@@ -438,7 +449,29 @@ const serializableCheckpoint = (checkpoint: SessionCommandCheckpoint): SessionCo
   return saved
 }
 
-const serializeScope = (scope: ProvisionalContinuationScope): ProvisionalContinuationScope => ({
+const rollbackPoint = (settlement: ActiveCommandSettlement): ContinuationCheckpoint => ({
+  checkpoint: settlement.checkpoint,
+  rollbackCommand: settlement.command,
+  rollbackInteractionKey: settlement.interactionKey,
+  failedCommandsAtCheckpoint: settlement.failedCommandSnapshot.map(entry => ({ ...entry })),
+})
+
+const checkContinuationReferences = (cursor: SessionPrivateCursor): void => {
+  const scopes = [...cursor.provisionalContinuationScopes, ...(cursor.undoContinuationScopes ?? [])]
+  const ids = new Set(scopes.map(scope => scope.id))
+  if (ids.size !== scopes.length) throw new Error('Duplicate continuation scope')
+  const check = (history: HistoryEntry[]) => {
+    for (const entry of history) {
+      for (const id of entry.continuationScopeIds ?? []) {
+        if (!ids.has(id)) throw new Error('Missing continuation scope ' + id)
+      }
+    }
+  }
+  check(cursor.history)
+  for (const item of [...scopes, ...(cursor.continuationHandoffs ?? [])]) check(item.checkpoint.history)
+}
+
+const serializeScope = <T extends ContinuationCheckpoint>(scope: T): T => ({
   ...scope,
   checkpoint: serializableCheckpoint(scope.checkpoint),
   failedCommandsAtCheckpoint: scope.failedCommandsAtCheckpoint.map(entry => ({ ...entry })),
@@ -593,6 +626,7 @@ export class GameCore {
   private turnOwnerPlayerIndex: number | null = null
   private provisionalContinuationScopes: ProvisionalContinuationScope[] = []
   private undoContinuationScopes: ProvisionalContinuationScope[] = []
+  private continuationHandoffs: ContinuationHandoff[] = []
   private failedAuthoritativeCommands: FailedAuthoritativeCommand[] = []
   private activeCommandSettlement: ActiveCommandSettlement | null = null
   private commandSettlementDepth = 0
@@ -915,6 +949,7 @@ export class GameCore {
     return {
       ...this.captureCommandRuntime(),
       provisionalContinuationScopes: this.provisionalContinuationScopes.map(serializeScope),
+      ...(this.continuationHandoffs.length ? { continuationHandoffs: this.continuationHandoffs.map(serializeScope) } : {}),
       ...(this.undoContinuationScopes.length ? { undoContinuationScopes: this.undoContinuationScopes.map(serializeScope) } : {}),
       failedAuthoritativeCommands: this.failedAuthoritativeCommands.map(entry => ({ ...entry })),
       nextProvisionalScopeId: this.nextProvisionalScopeId,
@@ -922,15 +957,18 @@ export class GameCore {
   }
 
   restoreSessionPrivateCursor(cursor: SessionPrivateCursor): void {
+    checkContinuationReferences(cursor)
     const {
       provisionalContinuationScopes,
       undoContinuationScopes = [],
+      continuationHandoffs = [],
       failedAuthoritativeCommands,
       nextProvisionalScopeId,
       ...runtime
-    } = { ...cursor, provisionalContinuationScopes: cursor.provisionalContinuationScopes.map(scope => ({ ...scope })) }
+    } = cursor
     this.restoreCommandCheckpoint({ state: this.state, ...runtime })
     this.provisionalContinuationScopes = provisionalContinuationScopes.map(scope => ({ ...scope, failedCommandsAtCheckpoint: scope.failedCommandsAtCheckpoint.map(entry => ({ ...entry })) }))
+    this.continuationHandoffs = continuationHandoffs.slice()
     this.undoContinuationScopes = undoContinuationScopes.map(scope => ({ ...scope }))
     this.failedAuthoritativeCommands = failedAuthoritativeCommands.map(entry => ({ ...entry }))
     this.nextProvisionalScopeId = nextProvisionalScopeId
@@ -1104,6 +1142,8 @@ export class GameCore {
         ...scope,
         failedCommandsAtCheckpoint: scope.failedCommandsAtCheckpoint.map((entry) => ({ ...entry })),
       })),
+      undoScopesAtEntry: this.undoContinuationScopes,
+      handoffsAtEntry: this.continuationHandoffs,
       nextScopeIdAtEntry: this.nextProvisionalScopeId,
       failedCommandSnapshot: this.failedAuthoritativeCommands.map((entry) => ({ ...entry })),
       protectedObservations: [],
@@ -1156,6 +1196,7 @@ export class GameCore {
         const settled = this.settleAuthoritativeCommand(response, settlement)
         if (settled.ok || settled.durableTransition === true) {
           this.sealHistoryOnSeatChange()
+          if (settled.ok) this.updateContinuationHandoffs(settlement, settled.interaction)
           this.retainUndoScopes(scopesBeforeSettlement)
         }
         if (settled.ok && !this.rehearsalTrace) this.outcomeRehearsal.invalidateIfChanged()
@@ -1177,7 +1218,7 @@ export class GameCore {
     if (!playerId) return false
     return this.engineStack.allFrames().some((frame) => {
       const ownerPlayerId = this.state.players[frame.ownerPlayerIndex]?.id
-      return !!ownerPlayerId && frame.engine.hasUnstartedMandatoryStep(ownerPlayerId, playerId, outsideAnytimeActivationId)
+      return !!ownerPlayerId && frame.engine.hasUnstartedMandatoryStep(ownerPlayerId, playerId, { outsideAnytimeActivationId })
     })
   }
 
@@ -1196,7 +1237,14 @@ export class GameCore {
   private restoreSettlementEntry(settlement: ActiveCommandSettlement): void {
     this.restoreCommandCheckpoint(settlement.checkpoint)
     this.provisionalContinuationScopes = settlement.scopeSnapshot
+    this.undoContinuationScopes = settlement.undoScopesAtEntry
+    this.continuationHandoffs = settlement.handoffsAtEntry
+    this.nextProvisionalScopeId = settlement.nextScopeIdAtEntry
     this.failedAuthoritativeCommands = [...settlement.failedCommandSnapshot]
+  }
+
+  private activeHostIds(frameId: string): Set<string> {
+    return new Set(this.provisionalContinuationScopes.filter(scope => scope.frameId === frameId).map(scope => scope.hostNodeId))
   }
 
   private mandatoryContinuationProbes(
@@ -1218,26 +1266,53 @@ export class GameCore {
         {
           handoff: options.handoff,
           protectedObservations,
-          activeHostNodeIds: new Set(this.provisionalContinuationScopes
-            .filter((scope) => scope.frameId === frame.frameId)
-            .map((scope) => scope.hostNodeId)),
+          activeHostIds: this.activeHostIds(frame.frameId),
         },
       ).map((probe) => ({ ...probe, frameId: frame.frameId! })))
     }
     return probes
   }
 
+  private updateContinuationHandoffs(settlement: ActiveCommandSettlement, interaction: InteractionState): void {
+    if (settlement.protectedObservations.length || this.rehearsalTrace || interaction.stateId !== 'wait') {
+      this.continuationHandoffs = []
+      return
+    }
+    if (!settlement.handedOff && !this.continuationHandoffs.length) return
+    const frames = this.engineStack.allFrames()
+    const recipient = interaction.request.kind === 'confirm-player-switch'
+      ? interaction.request.toPlayerIndex : interaction.playerIndex
+    const recipientId = this.state.players[recipient]?.id
+    this.continuationHandoffs = this.continuationHandoffs.filter(point =>
+      point.ownerPlayerId !== recipientId && frames.some(frame => frame.frameId === point.frameId))
+    if (!settlement.handedOff || settlement.abortScopeId || settlement.playerIndex === null ||
+      settlement.checkpoint.engineStackCursor.frames.at(-1)?.reason === 'confirm-player-switch') return
+    const actor = this.state.players[settlement.playerIndex]!
+    if (actor.id === recipientId) return
+    for (const frame of frames) {
+      if (!frame.frameId || this.continuationHandoffs.some(point =>
+        point.frameId === frame.frameId && point.ownerPlayerId === actor.id)) continue
+      const frameOwner = this.state.players[frame.ownerPlayerIndex]
+      if (frameOwner && frame.engine.hasUnstartedMandatoryStep(frameOwner.id, actor.id, {
+        excludeHostIds: this.activeHostIds(frame.frameId),
+      })) {
+        this.continuationHandoffs.push({ frameId: frame.frameId, ownerPlayerId: actor.id, ...rollbackPoint(settlement) })
+      }
+    }
+  }
+
   private openProvisionalScopesForRisk(risk: 'handoff' | 'observation'): void {
     const settlement = this.activeCommandSettlement
     if (!settlement) return
+    if (risk === 'handoff') settlement.handedOff = true
     const probes = this.mandatoryContinuationProbes({ handoff: risk === 'handoff' })
-    const byHost = new Map(probes.map((probe) => [`${probe.frameId}:${probe.nodeId}`, probe]))
+    const byHost = new Map(probes.map((probe) => [`${probe.frameId}:${probe.hostId}`, probe]))
     const depth = (probe: MandatoryContinuationProbe & { frameId: string }): number => {
       let current = probe
       let result = 0
       const seen = new Set<string>()
-      while (current.parentHostNodeId) {
-        const key = `${current.frameId}:${current.parentHostNodeId}`
+      while (current.parentHostId) {
+        const key = `${current.frameId}:${current.parentHostId}`
         if (seen.has(key)) break
         seen.add(key)
         const parent = byHost.get(key)
@@ -1250,11 +1325,11 @@ export class GameCore {
     probes.sort((left, right) => depth(left) - depth(right))
     for (const probe of probes) {
       if (this.provisionalContinuationScopes.some((scope) =>
-        scope.frameId === probe.frameId && scope.hostNodeId === probe.nodeId,
+        scope.frameId === probe.frameId && scope.hostNodeId === probe.hostId,
       )) continue
-      const parentScope = probe.parentHostNodeId
+      const parentScope = probe.parentHostId
         ? this.provisionalContinuationScopes.find((scope) =>
-            scope.frameId === probe.frameId && scope.hostNodeId === probe.parentHostNodeId,
+            scope.frameId === probe.frameId && scope.hostNodeId === probe.parentHostId,
           )
         : undefined
       const id = `provisional-scope-${this.nextProvisionalScopeId++}`
@@ -1270,15 +1345,20 @@ export class GameCore {
       ) {
         (settlement.scopesAfterOwnerReveal ??= new Set()).add(id)
       }
+      const earlier = risk === 'handoff' && settlement.playerIndex !== null &&
+        this.state.players[settlement.playerIndex]?.id !== probe.ownerPlayerId
+        ? this.continuationHandoffs.find(point => point.frameId === probe.frameId && point.ownerPlayerId === probe.ownerPlayerId)
+        : undefined
+      const point = earlier ?? rollbackPoint(settlement)
       this.provisionalContinuationScopes.push({
         id,
         frameId: probe.frameId,
-        hostNodeId: probe.nodeId,
+        hostNodeId: probe.hostId,
         ...(parentScope ? { parentScopeId: parentScope.id } : {}),
-        checkpoint: settlement.checkpoint,
-        rollbackCommand: settlement.command,
-        rollbackInteractionKey: settlement.interactionKey,
-        failedCommandsAtCheckpoint: settlement.failedCommandSnapshot.map((entry) => ({ ...entry })),
+        checkpoint: point.checkpoint,
+        rollbackCommand: point.rollbackCommand,
+        rollbackInteractionKey: point.rollbackInteractionKey,
+        failedCommandsAtCheckpoint: point.failedCommandsAtCheckpoint,
         guarded: probe.strictDoable,
         canRestoreOnExhaustion: risk === 'handoff' && settlement.protectedObservations.length === 0,
       })
@@ -1308,7 +1388,6 @@ export class GameCore {
   private bufferProtectedObservation(observation: ProtectedObservation): void {
     if (!this.activeCommandSettlement) return
     this.activeCommandSettlement.scopesAfterOwnerReveal?.clear()
-    for (const scope of this.provisionalContinuationScopes) scope.canRestoreOnExhaustion = false
     this.activeCommandSettlement.protectedObservations.push(structuredClone(observation))
     this.openProvisionalScopesForRisk('observation')
   }
@@ -1326,7 +1405,7 @@ export class GameCore {
     const frame = this.engineStack.current()
     const host = frame?.engine.peekPendingHost()
     if (!frame || !host?.mandatory) return false
-    if (this.markProvisionalHostBlocked(frame, host.continuationHostId ?? host.id)) return true
+    if (this.markProvisionalHostBlocked(frame, continuationHostIdOf(host))) return true
     const actionId = frame.engine.peekPendingEnvelope()?.pendingActionId ?? frame.spaceId
     frame.engine.setEngineBlockedPending(host.id, actionId)
     const player = this.state.players[this.effectiveOwnerIndexForFrame(frame, host.id)]!
@@ -1349,24 +1428,19 @@ export class GameCore {
     }) === true
   }
 
-  private recoverExhaustedFarmSelection(
+  private recoverExhaustedResponse(
     scope: ProvisionalContinuationScope,
   ): SessionResponse | null {
     if (scope.canRestoreOnExhaustion === false) return null
     const interaction = this.buildInteraction()
     if (
       interaction.stateId !== 'wait' ||
-      interaction.request.kind !== 'farm-select' ||
-      (interaction.request.farm.farmType !== 'room' && interaction.request.farm.farmType !== 'plow') ||
-      interaction.allowedCommands.includes('undoStep')
+      interaction.allowedCommands.includes('undoStep') || interaction.allowedCommands.includes('undoAction') ||
+      !responseOptionsExhausted(interaction.request, interaction.playerIndex, interaction.rejectedCommandKeys ?? [],
+        tile => playerBoard(this.state, interaction.playerIndex).farmyard.canBuildRoom(tile).ok)
     ) return null
-    const { farm } = interaction.request
-    if (farm.farmType === 'room') {
-      const { farmyard } = playerBoard(this.state, interaction.playerIndex)
-      if (farm.selectableTiles.some(tile => farmyard.canBuildRoom(tile).ok)) return null
-    } else if (farm.selectableTiles.length > 0) return null
 
-    if (interaction.request.farm.farmType === 'plow' || !this.checkpointRestoresOptionalChoice(scope)) {
+    if (!this.checkpointRestoresOptionalChoice(scope)) {
       return scope.canRestoreOnExhaustion ? this.abortProvisionalScope(scope) : null
     }
 
@@ -1419,14 +1493,15 @@ export class GameCore {
     failedScope?: ProvisionalContinuationScope,
   ): SessionResponse {
     this.restoreSettlementEntry(settlement)
-    if (failedScope) {
-      this.rememberFailedAuthoritativeCommand(settlement.command, settlement.interactionKey)
-      const recovered = this.recoverExhaustedFarmSelection(failedScope)
+    this.rememberFailedAuthoritativeCommand(settlement.command, settlement.interactionKey)
+    const original = failedScope && settlement.scopeSnapshot.find(scope => scope.id === failedScope.id)
+    const first = settlement.protectedObservations[0]
+    if (original && !this.rehearsalTrace && !first?.knownCandidateRandom) {
+      const recovered = this.recoverExhaustedResponse(original)
       if (recovered) return recovered
     }
     const reason = settlement.protectedObservations.length > 0 ? 'protectedObservationRejected' : 'commandRejected'
     appendImmediateEvents(this.state, [{ type: 'continuation.restored', reason }])
-    this.rememberFailedAuthoritativeCommand(settlement.command, settlement.interactionKey)
     if (this.rehearsalTrace) this.rehearsalTrace.failed = true
     else {
       this.resetOutcomeRehearsal()
@@ -1488,7 +1563,8 @@ export class GameCore {
     const { state: _entryState, ...runtime } = settlement.checkpoint
     const entry = { state: this.state, sessionCursor: {
       ...runtime, provisionalContinuationScopes: settlement.scopeSnapshot,
-      undoContinuationScopes: this.undoContinuationScopes,
+      undoContinuationScopes: settlement.undoScopesAtEntry,
+      continuationHandoffs: settlement.handoffsAtEntry,
       failedAuthoritativeCommands: settlement.failedCommandSnapshot,
       nextProvisionalScopeId: settlement.nextScopeIdAtEntry,
     } }
@@ -1590,6 +1666,8 @@ export class GameCore {
   }
 
   private sealRehearsedDraw(): void {
+    this.continuationHandoffs = []
+    this.undoContinuationScopes = []
     this.sealHistory()
     this.state.pendingUndoBoundary = true
     const checkpoint = this.createCommandCheckpoint()
@@ -1621,10 +1699,7 @@ export class GameCore {
           return true
         }
       } catch {}
-      this.restoreCommandCheckpoint(point.checkpoint)
-      this.provisionalContinuationScopes = point.scopeSnapshot
-      this.failedAuthoritativeCommands = point.failedCommandSnapshot
-      this.nextProvisionalScopeId = point.nextScopeIdAtEntry
+      this.restoreSettlementEntry(point)
       return false
     }
     const runEntry = () => this.rehearsalBoundary(rejected, () => rejected.replay(this), first => {
@@ -1674,7 +1749,7 @@ export class GameCore {
     const retained = this.provisionalContinuationScopes.filter((candidate) => !removed.has(candidate.id))
     this.restoreCommandCheckpoint(scope.checkpoint)
     const restoredProbes = new Map(this.mandatoryContinuationProbes().map((probe) => [
-      `${probe.frameId}:${probe.nodeId}`,
+      `${probe.frameId}:${probe.hostId}`,
       probe,
     ]))
     this.provisionalContinuationScopes = retained.flatMap((candidate) => {
@@ -1722,18 +1797,19 @@ export class GameCore {
       const scope = this.provisionalContinuationScopes.find((entry) => entry.id === settlement.abortScopeId)
       if (scope) {
         if (scope.guarded) return this.rejectCurrentCommand(settlement, scope)
-        if (hasUnprovenObservation) return this.rejectCurrentCommand(settlement)
+        if (hasUnprovenObservation && !settlement.scopeSnapshot.some(entry => entry.id === scope.id)) {
+          return this.rejectCurrentCommand(settlement)
+        }
         return this.abortProvisionalScope(scope)
       }
     }
     if (!response.ok && response.durableTransition !== true) {
       if (settlement.protectedObservations.length > 0) return this.rejectCurrentCommand(settlement)
       this.restoreSettlementEntry(settlement)
-      this.nextProvisionalScopeId = settlement.nextScopeIdAtEntry
       return this.respond(false, response.error)
     }
     const probes = new Map((this.provisionalContinuationScopes.length > 0 ? this.mandatoryContinuationProbes() : []).map((probe) => [
-      `${probe.frameId}:${probe.nodeId}`,
+      `${probe.frameId}:${probe.hostId}`,
       probe,
     ]))
     const completedScopeIds = new Set<string>()
@@ -1749,12 +1825,14 @@ export class GameCore {
         return this.rejectCurrentCommand(settlement, scope)
       }
     }
-    if (
-      hasUnprovenObservation && this.provisionalContinuationScopes.some(
-        (scope) => !completedScopeIds.has(scope.id) && !scope.guarded && !settlement.scopesAfterOwnerReveal?.has(scope.id),
+    if (hasUnprovenObservation) {
+      const unguarded = this.provisionalContinuationScopes.find(
+        scope => !completedScopeIds.has(scope.id) && !scope.guarded && !settlement.scopesAfterOwnerReveal?.has(scope.id),
       )
-    ) {
-      return this.rejectCurrentCommand(settlement)
+      if (unguarded) return this.rejectCurrentCommand(settlement, unguarded)
+    }
+    if (settlement.protectedObservations.length > 0) {
+      for (const scope of this.provisionalContinuationScopes) scope.canRestoreOnExhaustion = false
     }
     if (completedScopeIds.size > 0) {
       this.provisionalContinuationScopes = this.provisionalContinuationScopes
@@ -2476,22 +2554,6 @@ export class GameCore {
     return farm ? { kind: 'farm-select', farm } : request
   }
 
-  private projectFailedAuthoritativeCommands(
-    request: InteractionRequest,
-    playerIndex: number,
-  ): InteractionRequest {
-    if (request.kind !== 'farm-select') return request
-    const { farm } = request
-    if (farm.farmType !== 'room' && farm.farmType !== 'plow') return request
-    const failed = new Set(this.currentFailedAuthoritativeCommandKeys())
-    if (failed.size === 0) return request
-    const selectableTiles = farm.selectableTiles.filter(tile => {
-      const payload = farm.farmType === 'room' ? { rooms: [tile] } : { tile }
-      return !failed.has(authoritativeCommandKey('commitSelection', playerIndex, payload))
-    })
-    return { ...request, farm: { ...farm, selectableTiles } }
-  }
-
   private refreshPendingInteractionRequest(resumedNodeId?: string): void {
     const frame = this.engineStack.current()
     const envelope = this.engineStack.peekPendingEnvelope()
@@ -2526,6 +2588,7 @@ export class GameCore {
 
   private buildInteraction(): InteractionState {
     this.refreshPendingInteractionRequest()
+    const rejectedCommandKeys = this.currentFailedAuthoritativeCommandKeys()
     const interaction = deriveInteractionState({
       state: this.state,
       engineStack: this.engineStack,
@@ -2536,9 +2599,12 @@ export class GameCore {
       scoreSummary: () => this.computeScoreSummary(),
       effectiveOwnerIndexForFrame: (frame, nodeId, pending) =>
         this.effectiveOwnerIndexForFrame(frame, nodeId, pending),
-      projectPendingRequest: (input) => this.projectFailedAuthoritativeCommands(
-        this.projectPendingInteractionRequest(input),
-        input.playerIndex,
+      projectPendingRequest: (input) => projectUnrejectedTiles(
+        this.projectPendingInteractionRequest(input), input.playerIndex, rejectedCommandKeys,
+        max => canAffordMultipleRooms({
+          ...this.peekHostContextSnapshot(), state: this.state, player: this.state.players[input.playerIndex]!,
+          actionHooks: this.actionHooks, sourceCard: this.peekPendingSourceCard(),
+        }, max),
       ),
     })
     if (interaction.stateId !== 'wait') return interaction
@@ -2556,7 +2622,6 @@ export class GameCore {
       const offer = canCook && player && buildReserveCookingOffer(this.state, player, this.actionHooks)
       if (offer) interaction.request = { ...interaction.request, reserveCooking: offer }
     }
-    const rejectedCommandKeys = this.currentFailedAuthoritativeCommandKeys()
     return rejectedCommandKeys.length > 0
       ? { ...interaction, rejectedCommandKeys }
       : interaction
@@ -2785,7 +2850,7 @@ export class GameCore {
     }
     for (const scope of this.provisionalContinuationScopes) candidates.delete(scope.id)
     if (candidates.size > 0) visit(this.history)
-    for (const scope of this.provisionalContinuationScopes) {
+    for (const scope of [...this.provisionalContinuationScopes, ...this.continuationHandoffs]) {
       if (!candidates.size) break
       visit(scope.checkpoint.history)
     }
@@ -2808,9 +2873,10 @@ export class GameCore {
     const settlement = this.activeCommandSettlement
     if (entry.continuationScopeIds) {
       const available = new Map([...this.undoContinuationScopes, ...this.provisionalContinuationScopes].map(scope => [scope.id, scope]))
-      this.provisionalContinuationScopes = entry.continuationScopeIds.flatMap(id => {
+      this.provisionalContinuationScopes = entry.continuationScopeIds.map(id => {
         const scope = available.get(id)
-        return scope ? [{ ...scope }] : []
+        if (!scope) throw new Error('Missing continuation scope ' + id)
+        return { ...scope }
       })
       if (settlement && this.provisionalContinuationScopes.length) settlement.provisional = true
     } else if (settlement?.checkpoint.engineStackCursor.frames.at(-1)?.reason === 'confirm-player-switch') {
@@ -5049,6 +5115,7 @@ export class GameCore {
     this.turnOwnerPlayerIndex = null
     this.provisionalContinuationScopes = []
     this.undoContinuationScopes = []
+    this.continuationHandoffs = []
     this.failedAuthoritativeCommands = []
     this.nextProvisionalScopeId = 1
     if (cursor) this.restoreSessionPrivateCursor(cursor)

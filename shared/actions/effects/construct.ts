@@ -56,6 +56,13 @@ export const constructFarmSelection = (context: ActionAvailabilityContext) => {
   return playerBoard(state, state.players.indexOf(player)).farmInteraction.selectableTiles('room', { max })
 }
 
+export const canAffordMultipleRooms = (context: ActionAvailabilityContext, maxSelections: number): boolean => {
+  for (const { amount } of PaymentSolver.affordableRoomPayments(constructPaymentInput(context), maxSelections)) {
+    if (amount > 1) return true
+  }
+  return false
+}
+
 const canStartConstruct = (context: ActionAvailabilityContext, costs?: Partial<Resource>) => {
   const { maxSelections } = constructFarmSelection(context)
   if (!maxSelections) return false

@@ -1,3 +1,5 @@
+import { applyFixedPaymentToProbe } from '../actions/effects/pay'
+import { continuationHostIdOf, continuationParentHostIdOf } from './continuation-host'
 import { parseAnytimeActivation } from '../contract/anytime-activation'
 import type {
   ActionExecutionResult,
@@ -71,10 +73,11 @@ type EngineContext = {
 }
 
 export type MandatoryContinuationProbe = {
+  hostId: string
   nodeId: string
   actionId: string
   ownerPlayerId: string
-  parentHostNodeId?: string
+  parentHostId?: string
   strictDoable: boolean
 }
 
@@ -174,6 +177,7 @@ const restoreSharedCursorData = (node: EngineNode, data: Record<string, unknown>
     node.anytimeWindow = data.anytimeWindow as EngineNode['anytimeWindow']
   }
   if (typeof data.beforeAnytimeAvailable === 'boolean') node.beforeAnytimeAvailable = data.beforeAnytimeAvailable
+  if (typeof data.continuationParentHostNodeId === 'string') node.continuationParentHostNodeId = data.continuationParentHostNodeId
   if (typeof data.continuationHostId === 'string') node.continuationHostId = data.continuationHostId
   if (typeof data.mandatory === 'boolean') node.mandatory = data.mandatory
   if (data.pending && typeof data.pending === 'object') {
@@ -244,9 +248,6 @@ const restoreTreeFromCursor = (cursors: NodeCursor[]): EngineNode | null => {
         action.beforePhaseResolved = data.beforePhaseResolved === true
         action.bodyStarted = data.bodyStarted === true
         action.selectedBranchChoice = typeof data.selectedBranchChoice === 'string' ? data.selectedBranchChoice : undefined
-        action.continuationParentHostNodeId = typeof data.continuationParentHostNodeId === 'string'
-          ? data.continuationParentHostNodeId
-          : undefined
         action.emittedRequest = data.emittedRequest as InteractionRequest | undefined
         action.deferredHostResult = data.deferredHostResult as ActionExecutionResult | undefined
         action.deferredAfterHostCommitChildren = data.deferredAfterHostCommitChildren as ActionNode['deferredAfterHostCommitChildren']
@@ -342,9 +343,11 @@ const unstartedMandatoryNodes = (
 ): Array<ActionNode | OrNode | XorNode> =>
   tree.allNodes()
     .filter((node): node is ActionNode | OrNode | XorNode =>
-      (node instanceof ActionNode ? !node.bodyStarted : node instanceof OrNode || node instanceof XorNode) &&
-      node.mandatory === true &&
-      node.getState() === 'ready',
+      node.mandatory === true && node.getState() === 'ready' &&
+      (node instanceof ActionNode
+        ? !node.bodyStarted
+        : (node instanceof OrNode || node instanceof XorNode) &&
+          !node.selectedChildId && !node.children.some(child => child.getState() === 'resolved')),
     )
     .filter(admits)
     .filter((node) => {
@@ -572,71 +575,79 @@ export class Engine {
     options: {
       handoff?: boolean
       protectedObservations?: readonly ProtectedObservation[]
-      activeHostNodeIds?: ReadonlySet<string>
+      activeHostIds?: ReadonlySet<string>
     } = {},
   ): MandatoryContinuationProbe[] {
     const startedHosts = options.handoff ? startedSpaceBeforeHosts(this.tree) : undefined
-    return unstartedMandatoryNodes(this.tree, (node) => {
-      if ((node instanceof OrNode || node instanceof XorNode) && node.selectedChildId) return false
-      if (options.activeHostNodeIds?.has(node.continuationHostId ?? node.id)) return true
+    const ownerOf = (node: EngineNode) => effectiveOwnerPlayerId(this._internals(), node.id, frameOwnerPlayerId) ?? frameOwnerPlayerId
+    const hasNewObservation = (ownerId: string) =>
+      options.protectedObservations?.some(observation => !observation.knownToPlayerIds?.includes(ownerId)) === true
+    const nodes = unstartedMandatoryNodes(this.tree, (node) => {
+      if (options.activeHostIds?.has(continuationHostIdOf(node))) return true
       if (node instanceof ActionNode && (node.beforePhaseResolved || (node.actionSpaceUse && startedHosts?.has(node.id)))) return true
-      const ownerPlayerId = effectiveOwnerPlayerId(this._internals(), node.id, frameOwnerPlayerId) ?? frameOwnerPlayerId
-      return options.protectedObservations?.some((observation) => !observation.knownToPlayerIds?.includes(ownerPlayerId)) === true
+      return hasNewObservation(ownerOf(node))
     })
-      .map((node) => {
-        const actionNode = node instanceof ActionNode ? node : undefined
-        const ownerPlayerId = effectiveOwnerPlayerId(
-          this._internals(),
-          node.id,
-          frameOwnerPlayerId,
-        ) ?? frameOwnerPlayerId
-        const clonedState = cloneProbeState(state)
-        const player = clonedState.players.find((entry) => entry.id === ownerPlayerId)
-        const targetSpaceId = typeof actionNode?.actionContext?.targetSpaceId === 'string'
-          ? actionNode.actionContext.targetSpaceId
-          : space.id
-        const clonedSpace = clonedState.actionSpaces.find((entry) => entry.id === targetSpaceId)
-          ?? withLiveDefinition(cloneSnapshotValue(space), space)
-        const transactionEvents = cloneSnapshotValue(this.events.currentTransactionEvents())
-        const context = player ? {
-          ...cloneSnapshotValue(actionSpaceQueryContext(node)),
-          actionHooks: this.hooks.actionHooks,
-          state: clonedState,
-          player,
-          space: clonedSpace,
-          params: actionNode?.params ? cloneSnapshotValue(actionNode.params) : undefined,
-          sourceCard: actionNode?.resolvedReplacement?.sourceCard ?? actionNode?.sourceCard,
-          actionContext: {
-            ...(actionNode?.actionContext ? cloneSnapshotValue(actionNode.actionContext) : {}),
-            ...(actionNode?.resolvedReplacement ? { checkedReplaceAction: true } : {}),
-            skipBeforeTriggers: true,
-          },
-          transactionEvents,
-          eventQuery: createEventQuery(transactionEvents),
-        } : undefined
-        const strictDoable = !!context && (actionNode
-          ? isActionStrictlyDoableWithoutBeforeTriggers(this._internals(), context, actionNode.resolvedReplacement?.actionId ?? actionNode.actionId)
-          : canStartNode(this._internals(), context, node))
-        const host = node.continuationHostId ? this.tree.findNodeById(node.continuationHostId) : node
-        const parentId = host instanceof ActionNode ? host.continuationParentHostNodeId : undefined
-        const parent = parentId ? this.tree.findNodeById(parentId) : undefined
-        return {
-          nodeId: node.continuationHostId ?? node.id,
-          actionId: actionNode?.actionId ?? space.id,
-          ownerPlayerId,
-          ...(parentId ? { parentHostNodeId: parent?.continuationHostId ?? parentId } : {}),
-          strictDoable,
-        }
-      })
+    const payments = options.protectedObservations?.length
+      ? nodes.filter((node): node is ActionNode => node instanceof ActionNode &&
+          (node.resolvedReplacement?.actionId ?? node.actionId) === 'pay')
+      : []
+    return nodes.map((node) => {
+      const actionNode = node instanceof ActionNode ? node : undefined
+      const ownerPlayerId = ownerOf(node)
+      const clonedState = cloneProbeState(state)
+      const player = clonedState.players.find((entry) => entry.id === ownerPlayerId)
+      const targetSpaceId = typeof actionNode?.actionContext?.targetSpaceId === 'string'
+        ? actionNode.actionContext.targetSpaceId
+        : space.id
+      const clonedSpace = clonedState.actionSpaces.find((entry) => entry.id === targetSpaceId)
+        ?? withLiveDefinition(cloneSnapshotValue(space), space)
+      const transactionEvents = cloneSnapshotValue(this.events.currentTransactionEvents())
+      const context = player ? {
+        ...cloneSnapshotValue(actionSpaceQueryContext(node)),
+        actionHooks: this.hooks.actionHooks,
+        state: clonedState,
+        player,
+        space: clonedSpace,
+        params: actionNode?.params ? cloneSnapshotValue(actionNode.params) : undefined,
+        sourceCard: actionNode?.resolvedReplacement?.sourceCard ?? actionNode?.sourceCard,
+        actionContext: {
+          ...(actionNode?.actionContext ? cloneSnapshotValue(actionNode.actionContext) : {}),
+          ...(actionNode?.resolvedReplacement ? { checkedReplaceAction: true } : {}),
+          skipBeforeTriggers: true,
+        },
+        transactionEvents,
+        eventQuery: createEventQuery(transactionEvents),
+      } : undefined
+      const hostId = continuationHostIdOf(node)
+      const parentHostId = continuationParentHostIdOf(this.tree, node)
+      const paymentsCovered = !hasNewObservation(ownerPlayerId) || payments.every(payment =>
+        continuationParentHostIdOf(this.tree, payment) !== hostId || ownerOf(payment) !== ownerPlayerId ||
+        (!!player && applyFixedPaymentToProbe(clonedState, player, payment.params)),
+      )
+      const strictDoable = paymentsCovered && !!context && (actionNode
+        ? isActionStrictlyDoableWithoutBeforeTriggers(this._internals(), context, actionNode.resolvedReplacement?.actionId ?? actionNode.actionId)
+        : canStartNode(this._internals(), context, node))
+      return {
+        hostId,
+        nodeId: node.id,
+        actionId: actionNode?.actionId ?? space.id,
+        ownerPlayerId,
+        ...(parentHostId ? { parentHostId } : {}),
+        strictDoable,
+      }
+    })
   }
 
   hasUnstartedMandatoryStep(
     frameOwnerPlayerId: string,
     playerId: string,
-    outsideAnytimeActivationId?: string,
+    { outsideAnytimeActivationId, excludeHostIds }: {
+      outsideAnytimeActivationId?: string
+      excludeHostIds?: ReadonlySet<string>
+    } = {},
   ): boolean {
     return unstartedMandatoryNodes(this.tree, (node) => {
-      if ((node instanceof OrNode || node instanceof XorNode) && node.selectedChildId) return false
+      if (excludeHostIds?.has(continuationHostIdOf(node))) return false
       if ((effectiveOwnerPlayerId(this._internals(), node.id, frameOwnerPlayerId) ?? frameOwnerPlayerId) !== playerId) return false
       if (outsideAnytimeActivationId === undefined) return true
       for (let current: EngineNode | null = node; current; current = this.tree.findParent(current.id)) {

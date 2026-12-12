@@ -5,6 +5,7 @@ import type {
   CardProvidedPaymentResourceProvider,
   ComplexCost,
   CostModifierType,
+  GameState,
   PaymentResourceKey,
   PaymentResourceMap,
   PlayerState,
@@ -177,6 +178,14 @@ const buildPaymentCtx = (
     ? p.cost.paymentResourceProviders
     : undefined,
 })
+
+export const applyFixedPaymentToProbe = (
+  state: GameState, player: PlayerState, params: Record<string, unknown> | undefined,
+): boolean => {
+  const payment = normalizePayParams(params)
+  if (!payment || payment.costType || PaymentSolver.isComplexCost(payment.cost)) return true
+  return PaymentSolver.resolvePayment(state, state.players.indexOf(player), payment.cost, buildPaymentCtx(payment)).type === 'paid'
+}
 
 const emitPaidEvent = (
   eventSink: EventSink | undefined,
