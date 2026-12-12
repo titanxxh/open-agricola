@@ -103,6 +103,25 @@ describe('farm choice', () => {
     expect(constructFarmSelection(context)?.maxSelections).toBe(0)
   })
 
+  it('can combine a two-room discount with single-resource action trades', () => {
+    const player = createPlayer()
+    Object.assign(player.resources, { reed: 4, food: 2 })
+    const context = buildRoomCtx(player)
+    context.costTrades = [{ scope: 'action', from: { food: 1 }, to: { wood: 1 }, max: 2 }]
+    context.costBonuses = [{ conditions: { minNumRooms: 2 }, discount: { wood: 8 } }]
+    expect(constructFarmSelection(context)).toMatchObject({ maxSelections: 2, allowedCounts: [2] })
+    player.resources.food = 1
+    expect(constructFarmSelection(context)?.maxSelections).toBe(0)
+  })
+
+  it('keeps searching when a bundled action trade would overpay for one room', () => {
+    const player = createPlayer()
+    Object.assign(player.resources, { reed: 4, food: 1 })
+    const context = buildRoomCtx(player)
+    context.costTrades = [{ scope: 'action', from: { food: 1 }, to: { wood: 10 }, max: 1 }]
+    expect(constructFarmSelection(context)).toMatchObject({ maxSelections: 2, allowedCounts: [2] })
+  })
+
   it('keeps searching when a trade group requires at least two units', () => {
     const player = createPlayer()
     player.resources.reed = 4

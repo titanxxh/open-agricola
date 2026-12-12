@@ -123,7 +123,12 @@ const roomLimit = ({ player, actionContext }: ConstructPaymentInput): number => 
 const couldAffordMoreRooms = ({ player, state }: ConstructPaymentInput, cost: ComplexCost): boolean => {
   const modifiers = getModifiersForCostType(player, 'construct')
   const trades = [...(cost.trades ?? []), ...modifiers.filter(mod => mod.type === 'trade')]
-  if (cost.paymentResourceProviders?.length || trades.some(trade => trade.scope !== 'unit' || trade.groupMin)) return true
+  if (cost.paymentResourceProviders?.length || trades.some(trade => {
+    if (trade.groupMin) return true
+    if (trade.scope === 'unit') return false
+    const outputs = Object.values(trade.to).filter(amount => amount > 0)
+    return outputs.length !== 1 || outputs[0] !== 1
+  })) return true
 
   const bonuses = [...(cost.bonuses ?? []), ...modifiers.filter(mod => mod.type === 'bonus')]
   if (!bonuses.length) return false
