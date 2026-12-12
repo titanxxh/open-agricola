@@ -1152,10 +1152,11 @@ export class GameCore {
           this.cardWarnings.push(...warnings)
           return this.respond(false, warnings.join('; '))
         }
+        const scopesBeforeSettlement = this.provisionalContinuationScopes
         const settled = this.settleAuthoritativeCommand(response, settlement)
         if (settled.ok || settled.durableTransition === true) {
           this.sealHistoryOnSeatChange()
-          this.retainUndoScopes(settlement.scopeSnapshot)
+          this.retainUndoScopes(scopesBeforeSettlement)
         }
         if (settled.ok && !this.rehearsalTrace) this.outcomeRehearsal.invalidateIfChanged()
         return settled
@@ -1734,11 +1735,7 @@ export class GameCore {
     const completedScopeIds = new Set<string>()
     for (const scope of this.provisionalContinuationScopes) {
       const probe = probes.get(`${scope.frameId}:${scope.hostNodeId}`)
-      const withdrewHandoff = settlement.command.type === 'undoStep' &&
-        settlement.checkpoint.engineStackCursor.frames.at(-1)?.reason === 'confirm-player-switch' &&
-        this.currentInteractionKey() === scope.rollbackInteractionKey &&
-        ruleStateKey(this.state) === ruleStateKey(scope.checkpoint.state)
-      if (!probe || withdrewHandoff) {
+      if (!probe) {
         completedScopeIds.add(scope.id)
         continue
       }
@@ -2746,8 +2743,7 @@ export class GameCore {
       turnOwnerPlayerIndex: this.turnOwnerPlayerIndex,
       actionStart,
       seat,
-      ...(this.provisionalContinuationScopes.length
-        ? { continuationScopeIds: this.provisionalContinuationScopes.map(scope => scope.id) } : {}),
+      continuationScopeIds: this.provisionalContinuationScopes.map(scope => scope.id),
     })
     if (actionStart) this.actionStartIndex = this.history.length - 1
     if (disclosed) this.state.pendingUndoBoundary = false
@@ -2811,16 +2807,24 @@ export class GameCore {
     this.state = preserveSeatAttributes(this.state, restoreSessionState(entry.state, id => this.registry.get(id)))
     this.reconcileRoomAnimals()
     this.turnOwnerPlayerIndex = entry.turnOwnerPlayerIndex
-    for (const scope of this.undoContinuationScopes) {
-      if (!entry.continuationScopeIds?.includes(scope.id)) continue
-      this.provisionalContinuationScopes.push({ ...scope })
-      if (this.activeCommandSettlement) this.activeCommandSettlement.provisional = true
-    }
     this.engineStack = EngineStack.fromCursor(structuredClone(entry.engineStackCursor), (source, snapshot, frame) => {
       const engine = this.createEngineFromSource(source, frame.ownerPlayerIndex)
       engine.restore(snapshot)
       return engine
     })
+    const settlement = this.activeCommandSettlement
+    if (entry.continuationScopeIds) {
+      const available = new Map([...this.undoContinuationScopes, ...this.provisionalContinuationScopes].map(scope => [scope.id, scope]))
+      this.provisionalContinuationScopes = entry.continuationScopeIds.flatMap(id => {
+        const scope = available.get(id)
+        return scope ? [{ ...scope }] : []
+      })
+      if (settlement && this.provisionalContinuationScopes.length) settlement.provisional = true
+    } else if (settlement?.checkpoint.engineStackCursor.frames.at(-1)?.reason === 'confirm-player-switch') {
+      this.provisionalContinuationScopes = this.provisionalContinuationScopes.filter(scope =>
+        this.currentInteractionKey() !== scope.rollbackInteractionKey ||
+        ruleStateKey(this.state) !== ruleStateKey(scope.checkpoint.state))
+    }
   }
 
   private restorePendingExtraTurnAfterUndo(): void {
