@@ -1,7 +1,7 @@
 import { t as translateMessage } from '../../../shared/i18n'
 import type { CardStatePresentation } from '../../../shared/contract/card-state'
 import { FIELD_CROPS } from '../../../shared/contract/field-crops'
-import { useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react'
+import { memo, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { CardPlayOutcome } from '../../hooks/useCardPlayChoice'
 import { useElementWidth } from '../../hooks/useElementWidth'
@@ -35,6 +35,7 @@ import { getCardDisplayName } from '../common/cardText'
 import type { FarmBoardProjectionCardFieldTarget } from '../../app/farm-board-projection'
 import { specialStableTopLeftFromCenterKey } from './specialStableCenter'
 import { tileVariant } from './farm-tile-variants'
+import { boardContent, sameBoardInput } from './board-render-input'
 import { FarmGroundSprite } from './FarmGroundSprite'
 import { HarvestRequirements } from './HarvestRequirements'
 import { ALL_ANIMAL_KEYS, type AnimalKey } from '../../../shared/contract/animals'
@@ -381,8 +382,8 @@ const canCardZoneAcceptAnimal = (display: CardAnimalDisplay, animalType: AnimalT
 
 export type FarmBoardView = {
   locale: Locale
-  players: PlayerState[]
-  currentPlayer: PlayerState
+  players: Pick<PlayerState, 'id' | 'name' | 'nameIsDefault' | 'color'>[]
+  currentPlayer: Pick<PlayerState, 'id'>
   displayPlayer: PlayerState
   visiblePlayerIds: readonly string[]
   activePlayerId?: string
@@ -539,7 +540,7 @@ const PlayedCardStatsContent = ({
   </>
 )
 
-const PlayedCardStats = ({
+const PlayedCardStats = memo(function PlayedCardStats({
   locale,
   rawId,
   cardType,
@@ -559,6 +560,7 @@ const PlayedCardStats = ({
   playerColor,
   inlineStats,
 }: {
+  content: ReturnType<typeof boardContent>
   locale: Locale
   rawId: string
   cardType: CardType
@@ -582,7 +584,7 @@ const PlayedCardStats = ({
   heldWorkerId?: string
   playerColor?: PlayerState['color']
   inlineStats: boolean
-}) => {
+}) {
   const [open, setOpen] = useState(false)
   const [tooltipPosition, setTooltipPosition] = useState<TooltipPosition | null>(null)
   const triggerRef = useRef<HTMLDivElement | null>(null)
@@ -788,7 +790,7 @@ const PlayedCardStats = ({
       ) : null}
     </div>
   )
-}
+}, sameBoardInput)
 
 const ParentCardTile = ({
   locale,
@@ -998,6 +1000,9 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
   ) : []
   const hasCardTargets = isInteractive && (extraSowTargets.length > 0 || cardFieldTargets.length > 0 || nearbyAnimalZones.length > 0)
 
+  const content = boardContent(locale)
+  const playerNames = Object.fromEntries(players.map((player, index) =>
+    [player.id, getPlayerDisplayName(locale, player.name, index, player.nameIsDefault)]))
   const handVisible = visiblePlayerIds.includes(displayPlayer.id) || devMode
   const handPanel = (
     <div
@@ -1843,11 +1848,11 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
           return (
             <div key={card.cardId} className="played-card-slot" data-played-card-key={card.cardId}>
               <PlayedCardStats
+                content={content}
                 locale={locale}
                 rawId={rawId}
                 cardType={cardType}
-                cardInfobox={cardInfoboxText(card, Object.fromEntries(players.map((player, index) =>
-                  [player.id, getPlayerDisplayName(locale, player.name, index, player.nameIsDefault)])))}
+                cardInfobox={cardInfoboxText(card, playerNames)}
                 devMode={devMode}
                 futureEntries={futureEntries}
                 displayCounters={card.displayCounters}
@@ -1856,7 +1861,7 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
                 resourceGroups={card.resourceGroups}
                 cardStacks={card.cardStacks}
                 cardStackSelectionTiles={card.cardStackSelectionTiles}
-                selectedPositionKeys={pendingPositionSelections}
+                selectedPositionKeys={isInteractive ? pendingPositionSelections : undefined}
                 togglePositionSelection={isInteractive ? togglePositionSelection : undefined}
                 heldWorkerId={card.heldWorkerId}
                 pledgedBy={card.pledgedBy}

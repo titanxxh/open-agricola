@@ -6,6 +6,7 @@ import type { GameEvent } from '../../../../shared/contract/events'
 import { eventsToLogEntries } from '../../../../shared/events/log-mapper'
 import { buildActionLogTimelineRows } from '../../../app/action-log-timeline'
 import { ActionLog } from '../ActionLog'
+import { clearCustomCardMetadata, registerCustomCardMetadata } from '../../../../shared/cards/custom-card-metadata'
 import { registerLanguagePack, t } from '../../../../shared/i18n'
 
 it('renders the same localized Guest rows and portraits from the snapshot or replay timeline', () => {
@@ -288,6 +289,75 @@ const buckets: ActionLogTimelineBucket[] = [
 ]
 
 describe('ActionLog', () => {
+  it('refreshes selection, callbacks and replacement events under the same replay key', () => {
+    const first = vi.fn()
+    const second = vi.fn()
+    const props = { locale: 'zh', currentRound: 2, log: [], timelineBuckets: buckets }
+    const { rerender } = render(<ActionLog {...props} onSelectReplayEntry={first} />)
+    const row = screen.getByTestId('action-log-row-event-active')
+    rerender(<ActionLog {...props} timelineBuckets={structuredClone(buckets)} onSelectReplayEntry={second} />)
+    fireEvent.click(row)
+    expect(first).not.toHaveBeenCalled()
+    expect(second).toHaveBeenCalledOnce()
+    rerender(<ActionLog {...props} onSelectReplayEntry={second} selectedReplayKey="event-active" />)
+    expect(row).toHaveClass('is-current')
+    const replaced = structuredClone(buckets)
+    const replacement = replaced[0]!.rows[0]!
+    if (replacement.kind !== 'event') throw new Error('Expected replay event')
+    replacement.entry.event = { ...replayEvent('event-active', 1), occurrenceId: 'another-attempt' }
+    rerender(<ActionLog {...props} timelineBuckets={replaced} onSelectReplayEntry={second} selectedReplayKey="event-active" />)
+    fireEvent.click(row)
+    expect(second).toHaveBeenLastCalledWith(replacement.entry)
+    const filtered = structuredClone(replaced)
+    filtered[0]!.rows[0] = { ...replacement, replayable: false, logEntry: null, label: 'Hidden', status: 'missing' }
+    rerender(<ActionLog {...props} timelineBuckets={filtered} onSelectReplayEntry={second} />)
+    expect(row).not.toHaveClass('is-current')
+    expect(row).toHaveAttribute('aria-disabled', 'true')
+    expect(row).toHaveTextContent('Hidden')
+    expect(row).not.toHaveTextContent('玩家A')
+    fireEvent.click(row)
+    expect(second).toHaveBeenCalledTimes(2)
+  })
+
+  it('refreshes names, colors and metadata for matching log rows', () => {
+    const id = 'CUSTOM_RefreshDisplay'
+    const register = (name: string) => registerCustomCardMetadata({
+      cardType: 'minor',
+      cardJson: { id, name, deck: 'CUSTOM', number: 0, desc: ['Supply'], implemented: true },
+    })
+    const log = [{ key: 'log.cardEffectGain', playerId: 'p1', params: { player: 'Player 1', cardId: id, gain: { wood: 1 } } }]
+    const panel = (name: string, color: 'red' | 'yellow') =>
+      <ActionLog locale="en" currentRound={1} log={log} playerNames={{ p1: name }} players={[{ id: 'p1', color }]} />
+    try {
+      register('Alpha')
+      const { container, rerender } = render(panel('Alice', 'red'))
+      const player = () => container.querySelector('.action-log__player-name')
+      expect(container).toHaveTextContent('Alpha')
+      expect(player()).toHaveTextContent('Alice')
+      rerender(panel('Bob', 'red'))
+      expect(player()).toHaveTextContent('Bob')
+      rerender(panel('Bob', 'yellow'))
+      expect(player()).toHaveAttribute('data-player-color', 'yellow')
+      register('Beta')
+      rerender(panel('Bob', 'yellow'))
+      expect(container).toHaveTextContent('Beta')
+      expect(container).not.toHaveTextContent('Alpha')
+    } finally {
+      clearCustomCardMetadata()
+    }
+  })
+
+  it('refreshes identical entries when the language pack is replaced in place', () => {
+    const locale = 'en-x-log-refresh'
+    const log = [{ key: 'log.startGame' }]
+    registerLanguagePack({ version: 1, locale, messages: { 'log.startGame': 'Original' } })
+    const { container, rerender } = render(<ActionLog locale={locale} currentRound={1} log={log} />)
+    expect(container).toHaveTextContent('Original')
+    registerLanguagePack({ version: 1, locale, messages: { 'log.startGame': 'Updated' } })
+    rerender(<ActionLog locale={locale} currentRound={1} log={log} />)
+    expect(container).toHaveTextContent('Updated')
+  })
+
   it('keeps rule-critical log icons visible without emoji glyphs', () => {
     const { container } = render(
       <ActionLog

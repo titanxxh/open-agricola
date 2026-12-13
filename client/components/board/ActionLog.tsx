@@ -1,4 +1,5 @@
-import { useMemo } from 'react'
+import { memo, useMemo } from 'react'
+import { boardContent, sameBoardInput } from './board-render-input'
 import type { Locale } from '../../../shared/i18n'
 import { t } from '../../../shared/i18n'
 import type { GameState, PlayerState } from '../../../shared/contract/types'
@@ -87,12 +88,12 @@ const filterRows = (
     .filter((bucket) => bucket.rows.length > 0)
 }
 
-const rowClassName = (row: ActionLogTimelineRow, selectedReplayKey?: string | null) => [
+const rowClassName = (row: ActionLogTimelineRow, selected: boolean) => [
   'action-log__entry',
   row.kind === 'event' ? 'action-log__entry--event' : 'action-log__entry--state-log',
   row.kind === 'event' && row.status === 'canceled' ? 'action-log__entry--canceled' : '',
   row.kind === 'event' && row.status === 'missing' ? 'action-log__entry--missing' : '',
-  selectedReplayKey === row.key ? 'is-current' : '',
+  selected ? 'is-current' : '',
 ].filter(Boolean).join(' ')
 
 const LOG_ICON_CLASS: Partial<Record<LogIconKey, string>> = {
@@ -118,6 +119,59 @@ function LogIcon({ icon }: { icon: LogIconKey }) {
   )
 }
 
+type LogRowProps = Pick<Props, 'locale' | 'onSelectReplayEntry'> & {
+  content: ReturnType<typeof boardContent>
+  row: ActionLogTimelineRow
+  selected: boolean
+  playerNames: Readonly<Record<string, string>>
+  playerColors: Readonly<Record<string, PlayerState['color']>>
+}
+
+const LogRow = memo(function LogRow({
+  row, selected, locale, playerNames, playerColors, onSelectReplayEntry,
+}: LogRowProps) {
+  const entry = row.logEntry
+  const prepared = entry ? prepareLogEntry(entry, locale, playerNames, playerColors) : null
+  const plainText = prepared?.plainText ?? row.label
+  const playerName =
+    entry?.playerId && playerNames[entry.playerId] !== undefined
+      ? playerNames[entry.playerId]!
+      : typeof entry?.params?.player === 'string' ? entry.params.player : ''
+  return (
+    <li
+      data-testid={`action-log-row-${row.key}`}
+      className={rowClassName(row, selected)}
+      aria-disabled={!row.replayable}
+      onClick={() => {
+        if (row.kind === 'event' && row.replayable) onSelectReplayEntry?.(row.entry)
+      }}
+    >
+      <span className="action-log__icon" aria-hidden>
+        <LogIcon icon={pickLogIcon(plainText, entry?.key)} />
+      </span>
+      {playerName ? (
+        <span className="action-log__player">{playerName.slice(0, 1)}</span>
+      ) : null}
+      <span
+        className={[
+          'action-log__text',
+          row.strikethrough ? 'action-log__text--canceled' : '',
+        ].filter(Boolean).join(' ')}
+      >
+        {prepared ? (
+          <LogParts
+            parts={prepared.parts}
+            cardRefs={prepared.cardRefs}
+            locale={locale}
+          />
+        ) : (
+          plainText
+        )}
+      </span>
+    </li>
+  )
+}, sameBoardInput)
+
 export function ActionLog({
   locale,
   log,
@@ -140,7 +194,8 @@ export function ActionLog({
   history,
 }: Props) {
   const isTimelineMode = !!timelineBuckets
-  const playerColors = useMemo(() => new Map(players?.map(({ id, color }) => [id, color])), [players])
+  const content = boardContent(locale)
+  const playerColors = useMemo(() => Object.fromEntries(players?.map(({ id, color }) => [id, color]) ?? []), [players])
   const sections = useMemo(() => {
     if (rehearsalGroups) return rehearsalGroups.map(group => ({
       key: group.id, title: group.title, rows: stateLogRows(group.entries, currentRound, group.id),
@@ -237,49 +292,18 @@ export function ActionLog({
             <div className="action-log__round-header">{section.title}</div>
             {section.rows.length === 0 && <p className="action-log__empty">{t(locale, 'ui.noLogEntries')}</p>}
             <ul className="action-log__list">
-              {section.rows.map((row) => {
-                const entry = row.logEntry
-                const prepared = entry ? prepareLogEntry(entry, locale, playerNames, playerColors) : null
-                const plainText = prepared?.plainText ?? row.label
-                const playerName =
-                  entry?.playerId && playerNames[entry.playerId] !== undefined
-                    ? playerNames[entry.playerId]!
-                    : typeof entry?.params?.player === 'string' ? entry.params.player : ''
-                return (
-                  <li
-                    key={row.key}
-                    data-testid={`action-log-row-${row.key}`}
-                    className={rowClassName(row, selectedReplayKey)}
-                    aria-disabled={!row.replayable}
-                    onClick={() => {
-                      if (row.kind === 'event' && row.replayable) onSelectReplayEntry?.(row.entry)
-                    }}
-                  >
-                    <span className="action-log__icon" aria-hidden>
-                      <LogIcon icon={pickLogIcon(plainText, entry?.key)} />
-                    </span>
-                    {playerName ? (
-                      <span className="action-log__player">{playerName.slice(0, 1)}</span>
-                    ) : null}
-                    <span
-                      className={[
-                        'action-log__text',
-                        row.strikethrough ? 'action-log__text--canceled' : '',
-                      ].filter(Boolean).join(' ')}
-                    >
-                      {prepared ? (
-                        <LogParts
-                          parts={prepared.parts}
-                          cardRefs={prepared.cardRefs}
-                          locale={locale}
-                        />
-                      ) : (
-                        plainText
-                      )}
-                    </span>
-                  </li>
-                )
-              })}
+              {section.rows.map(row => (
+                <LogRow
+                  key={row.key}
+                  row={row}
+                  selected={selectedReplayKey === row.key}
+                  locale={locale}
+                  content={content}
+                  playerNames={playerNames}
+                  playerColors={playerColors}
+                  onSelectReplayEntry={onSelectReplayEntry}
+                />
+              ))}
             </ul>
           </div>
         ))}

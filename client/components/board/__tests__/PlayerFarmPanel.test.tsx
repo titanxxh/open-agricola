@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
 
 import { installOfficialCardRegistry } from '../../../../shared/cards/__tests__/card-environment'
 import { EngineStack } from '../../../../shared/engine'
@@ -9,6 +9,7 @@ import { serializeState } from '../../../../shared/session/serialization'
 import { createInitialState } from '../../../../shared/session/state-bootstrap'
 import { rehydrateStateForClient, type ClientGameState } from '../../../services/rehydrate'
 import guestIcon from '../../common/guest-icon.svg'
+import { DesktopPublicFarms } from '../../../app/DesktopPublicFarms'
 import { PlayerFarmPanel, type PlayerFarmPanelProps } from '../PlayerFarmPanel'
 
 installOfficialCardRegistry()
@@ -16,7 +17,7 @@ installOfficialCardRegistry()
 function state(pending: number): ClientGameState {
   const game = createInitialState(73, { playerCount: 2 })
   game.currentPlayerIndex = 0
-  const snapshot = serializeState(game, { engineStack: new EngineStack() })
+  const snapshot = serializeState(game, { engineStack: new EngineStack(), actionHooks: undefined })
   if (pending > 0) snapshot.players[0]!.playerPanelSummary.guests = { pending }
   return rehydrateStateForClient(snapshot)
 }
@@ -122,5 +123,63 @@ describe('PlayerFarmPanel pending Guests', () => {
 
     expect(guestItem(container)).toBeNull()
     expect(familyItem(container)).toHaveTextContent('2/5')
+  })
+})
+
+describe('DesktopPublicFarms', () => {
+  it('updates turn markers and navigation while keeping hands and selection controls private', () => {
+    const game = state(0)
+    const first = vi.fn()
+    const second = vi.fn()
+    const farms = (setViewPlayerId: (id: string) => void, turnPlayerId = 'p1', viewedPlayerId = 'p1') => (
+      <DesktopPublicFarms state={game} viewedPlayerId={viewedPlayerId} pastureCapacities={{}}
+        view={{ ...view, turnPlayerId }} actions={{ setViewPlayerId }} />
+    )
+    const { container, rerender } = render(farms(first))
+    const tabs = () => container.querySelectorAll('.player-tab')
+    expect(tabs()[0]).toHaveAttribute('aria-current', 'true')
+    rerender(farms(second))
+    fireEvent.click(tabs()[1]!)
+    expect(second).toHaveBeenCalledWith('p2')
+    expect(first).not.toHaveBeenCalled()
+    rerender(farms(second, 'p2'))
+    expect(tabs()[1]).toHaveAttribute('aria-current', 'true')
+    expect(tabs()[0]).not.toHaveAttribute('aria-current')
+    rerender(farms(second, 'p2', 'p2'))
+    expect(container.querySelector('.desktop-public-farm')).toHaveAttribute('data-player-id', 'p1')
+    expect(container.querySelector('.hand-section')).toBeNull()
+    expect(container.querySelector('.farm-fence-hit')).toBeNull()
+  })
+
+  it('updates borrowed displays, future resources, infirmary and capacities independently of the viewed farm', () => {
+    const game = state(0)
+    const owner = game.players[0]!
+    const player = game.players[1]!
+    owner.name = 'Owner'
+    owner.nameIsDefault = false
+    player.playedCardChronology = ['minor:A001_Shelter']
+    player.borrowedPlayedCardAnimalZones = [{
+      id: 'shared', cardId: 'M033_NightPasture', zoneType: 'card', displaySource: 'borrowed-played-card',
+      ownerPlayerId: 'p1', animalOwnerPlayerId: 'p2', animalType: 'sheep', animalCount: 1, capacity: 2,
+    }]
+    player.pastures = [{ id: 'pasture', animalType: 'sheep', animalCount: 1, tiles: [{ row: 1, col: 3 }], size: 1, stables: 0 }]
+    const farms = (snapshot: ClientGameState, capacity = 2, futureCardResources = view.futureCardResources) =>
+      <DesktopPublicFarms state={snapshot} viewedPlayerId="p1" pastureCapacities={{ p2: { pasture: capacity } }}
+        view={{ ...view, futureCardResources }} actions={actions} />
+    const { container, rerender } = render(farms(game))
+    const pasture = () => container.querySelector('.farm-cell .pasture-count')
+    expect(container.querySelector('.borrowed-played-card-owner')).toHaveTextContent('Owner')
+    expect(pasture()).toHaveTextContent('/2')
+    rerender(farms(game, 4))
+    expect(pasture()).toHaveTextContent('/4')
+    const resources = { A001_Shelter: [{ playerId: 'p1', name: 'Owner', color: owner.color, resources: { wood: 1 } }] }
+    rerender(farms(game, 4, resources))
+    expect(container.querySelector('.card-future-item')).toHaveAttribute('title', expect.stringContaining('Owner'))
+    const renamed = { ...game, players: [{ ...owner, name: 'Neighbor' }, player] }
+    rerender(farms(renamed, 4, resources))
+    expect(container.querySelector('.borrowed-played-card-owner')).toHaveTextContent('Neighbor')
+    const infirmary = { ...game.actionSpaces[0]!, id: 'moor-infirmary', takenBy: [{ playerId: 'p2', workerId: 'worker' }] }
+    rerender(farms({ ...renamed, enableFarmersOfTheMoor: true, actionSpaces: [infirmary] }, 4, resources))
+    expect(container.querySelector('.res-icon-infirmary-worker')?.parentElement).toHaveTextContent('1')
   })
 })
