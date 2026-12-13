@@ -11,14 +11,18 @@ import { rebuildLegacyClassicDecks } from './classic-deal-pool'
 
 type ActionDefinitionLookup = (id: string) => ActionDefinition | undefined
 
-export function restoreSessionState(raw: GameState, lookup?: ActionDefinitionLookup): GameState {
+export function restoreSessionState(
+  raw: GameState,
+  lookup?: ActionDefinitionLookup,
+  cloneBody?: <T>(body: T) => T,
+): GameState {
   if (!Array.isArray(raw.players) || !Array.isArray(raw.actionSpaces)) throw new Error('Invalid Session recovery state')
   for (const player of raw.players) {
     if (!Array.isArray(player.minorHand) || !Array.isArray(player.occupationHand)) {
       throw new Error('Session recovery requires explicit card hands')
     }
   }
-  const captured = migrateLegacyBirths(captureStateWithHistory(raw))
+  const captured = migrateLegacyBirths(captureStateWithHistory(raw, cloneBody))
   const state: GameState = { ...captured,
     draft: migrateLegacyDraft(captured.draft) ?? captured.draft,
     log: captured.log.slice(),

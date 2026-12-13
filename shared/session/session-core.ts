@@ -17,7 +17,7 @@ import type { AnytimeActivationFlow } from '../contract/anytime-activation'
 import { commitRoomConstruction } from '../domain/room-construction'
 import { buildAnimalReorgRequest } from '../domain/animal-reorg'
 import { buildReserveCookingOffer, resolveReserveCookingBatch } from './reserve-cooking'
-import { beginHistoryOperation, captureStateWithHistory, historyBranch, materializeHistoryBranch, recoveryRecordId, registerRecoveryRecordId } from './history-streams'
+import { beginHistoryOperation, captureStateWithHistory, checkpointHistoryState, historyBranch, materializeHistoryBranch, recoveryRecordId, registerRecoveryRecordId } from './history-streams'
 import { restoreSessionState } from './state-recovery'
 import { evaluateFlowDoable, isActionVetoedInFlowContext, isPlacementActionDoableInFlowContext } from '../actions/flow'
 import type {
@@ -438,11 +438,14 @@ const cloneCommandValue = <T>(value: T): T => {
   return copied as T
 }
 
+const checkpointUndoStates = new WeakMap<SessionCommandCheckpoint, GameState>()
 const serializableCheckpoints = new WeakMap<SessionCommandCheckpoint, SessionCommandCheckpoint>()
 const serializableCheckpoint = (checkpoint: SessionCommandCheckpoint): SessionCommandCheckpoint => {
   let saved = serializableCheckpoints.get(checkpoint)
   if (!saved) {
-    saved = { ...checkpoint, state: captureStateWithHistory(checkpoint.state) }
+    const undoState = checkpointUndoStates.get(checkpoint)
+    const state = captureStateWithHistory(checkpoint.state, undoState ? () => undoState : undefined)
+    saved = { ...checkpoint, state }
     registerRecoveryRecordId(saved, recoveryRecordId(checkpoint))
     serializableCheckpoints.set(checkpoint, saved)
   }
@@ -617,7 +620,7 @@ export class GameCore {
   private continuationHandoffs: ContinuationHandoff[] = []
   private failedAuthoritativeCommands: FailedAuthoritativeCommand[] = []
   private activeCommandSettlement: ActiveCommandSettlement | null = null
-  private commandSettlementDepth = 0
+  private commandEntryForHistory?: SessionCommandCheckpoint
   private nextProvisionalScopeId = 1
   private readonly outcomeRehearsal = new OutcomeRehearsal()
   private rehearsalTrace?: {
@@ -638,6 +641,9 @@ export class GameCore {
   clearEngineStack(): void { this.engineStack.clear() }
 
   appendHistory(actionStart = false): void { this.pushHistory(actionStart) }
+  appendCommandEntryHistory(actionStart = false): void {
+    this.pushHistory(actionStart, this.commandEntryForHistory)
+  }
   appendTurnOfferHistory(): void {
     this.pushHistory(true)
     this.history[this.history.length - 1]!.turnOffer = true
@@ -1151,7 +1157,10 @@ export class GameCore {
   ): SessionResponse {
     return this.withCtx(() => {
       this.refreshPendingInteractionRequest()
-      if (this.commandSettlementDepth > 0) return run(this, payload)
+      if (this.activeCommandSettlement) {
+        this.commandEntryForHistory = undefined
+        return run(this, payload)
+      }
       const command = normalizedCommand(type, playerIndex, payload)
       if (type === 'anytime' && !this.canInterleaveAnytimeAction()) {
         return this.respond(false, 'anytime action unavailable during mandatory continuation')
@@ -1180,7 +1189,7 @@ export class GameCore {
         }
       }
       this.activeCommandSettlement = settlement
-      this.commandSettlementDepth = 1
+      this.commandEntryForHistory = settlement.checkpoint
       try {
         const response = run(this, payload)
         const warnings = this.cardWarnings.slice(settlement.checkpoint.cardWarningCount)
@@ -1205,7 +1214,7 @@ export class GameCore {
         throw error
       } finally {
         this.activeCommandSettlement = null
-        this.commandSettlementDepth = 0
+        this.commandEntryForHistory = undefined
       }
     })
   }
@@ -2583,6 +2592,7 @@ export class GameCore {
     let request = projection?.request ?? envelope.request
     if (project) request = project(this.state, player, request, envelope.pendingActionId)
     if (!afterAnytime && request === envelope.request && !projection?.promptKey && !projection?.actionContextWrite) return
+    this.commandEntryForHistory = undefined
     frame.engine.peekPendingHost()?.setPending({
       ...envelope,
       ...(afterAnytime ? { refreshAfterAnytime: undefined } : {}),
@@ -2800,13 +2810,16 @@ export class GameCore {
     }
   }
 
-  private pushHistory(actionStart = false) {
+  private pushHistory(actionStart = false, entry?: SessionCommandCheckpoint) {
+    this.commandEntryForHistory = undefined
     const seat = this.undoSeat()
     const disclosed = this.state.pendingUndoBoundary === true
     if (disclosed || (this.history.length > 0 && this.history.at(-1)!.seat !== seat)) this.sealHistory()
+    const state = entry ? checkpointHistoryState(entry.state) : captureStateWithHistory(this.state)
+    if (entry) checkpointUndoStates.set(entry, state)
     this.history.push({
-      state: captureStateWithHistory(this.state),
-      engineStackCursor: structuredClone(this.engineStack.toCursor()),
+      state,
+      engineStackCursor: entry?.engineStackCursor ?? structuredClone(this.engineStack.toCursor()),
       turnOwnerPlayerIndex: this.turnOwnerPlayerIndex,
       actionStart,
       seat,
@@ -2871,7 +2884,8 @@ export class GameCore {
   }
 
   private restoreHistory(entry: HistoryEntry) {
-    this.state = preserveSeatAttributes(this.state, restoreSessionState(entry.state, id => this.registry.get(id)))
+    const restored = restoreSessionState(entry.state, id => this.registry.get(id), cloneCommandValue)
+    this.state = preserveSeatAttributes(this.state, restored)
     this.reconcileRoomAnimals()
     this.turnOwnerPlayerIndex = entry.turnOwnerPlayerIndex
     this.engineStack = EngineStack.fromCursor(structuredClone(entry.engineStackCursor), (source, snapshot, frame) => {
@@ -4453,7 +4467,7 @@ export class GameCore {
     const protectedDirectCancel = isProtectedActionCancel(resolvedActionId, value)
 
     if (playerResponse && !protectedDirectCancel) {
-      this.pushHistory()
+      this.appendCommandEntryHistory()
     }
     const engine = this.engine
     const result = engine.resolveChoice(
@@ -4653,7 +4667,7 @@ export class GameCore {
     const entries = this.resolveHarvestExchangeBatch(player, selections, offeredCatalog, currentCatalog)
     if (!entries) return this.rejectInput('invalid harvest feed selections')
 
-    this.pushHistory()
+    this.appendCommandEntryHistory()
     const resourcesConverted: Partial<Resource> = { ...(frame.harvestSettlementResume?.kind === 'feed' ? frame.harvestSettlementResume.resourcesConverted : {}) }
     for (const { trade, count } of entries) {
       for (const resource of REAL_RESOURCE_KEYS) {
@@ -4728,7 +4742,7 @@ export class GameCore {
       trade.sourceId === BASIC_CONVERSION_SOURCE_ID && trade.from.wood === 1 && trade.to.fuel === 1 ? count : 0
     ), 0)
     const resume = { kind: 'heating' as const, fuelUsed, woodToFuel, feedQueue: request.feedQueue ?? [] }
-    this.pushHistory()
+    this.appendCommandEntryHistory()
     if (entries.length === 0) {
       this.engineStack.pop()
       this.finishHeatingSettlement(playerIndex, resume)
@@ -4769,7 +4783,7 @@ export class GameCore {
     ) {
       return this.respond(false, 'no pending post-reap anytime window')
     }
-    this.pushHistory()
+    this.appendCommandEntryHistory()
     this.engineStack.pop()
     return this.continuePostReapAnytimeWindow(playerIndex)
   }
@@ -5241,7 +5255,7 @@ export class GameCore {
     }
 
     if (pushHistoryEntry) {
-      this.pushHistory()
+      this.appendCommandEntryHistory()
     }
     const result = this.engine.resolveChoice(
       'confirm',
@@ -5326,7 +5340,7 @@ export class GameCore {
       })
       if (!validation.ok) return this.rejectInput(validation.error)
       const counts = validation.counts
-      this.pushHistory()
+      this.appendCommandEntryHistory()
       const space = this.getSpaceById(this.activeSpaceId!) ?? this.createSyntheticSpace('resource-quantity')
       const result = this.engine?.resolveChoice('confirm', {
         ...this.buildEngineExecutionContext(player, space),
@@ -5358,7 +5372,7 @@ export class GameCore {
       })
       if (!validation.ok) return this.rejectInput(validation.error)
       const batch = validation.batch
-      this.pushHistory()
+      this.appendCommandEntryHistory()
       const space = this.getSpaceById(this.activeSpaceId!) ?? this.createSyntheticSpace('resource-batch-exchange')
       const result = this.engine?.resolveChoice('confirm', {
         ...this.buildEngineExecutionContext(player, space),
@@ -5397,7 +5411,7 @@ export class GameCore {
         maxSelections,
       })
       if (!validation.ok) return this.rejectInput(validation.error)
-      this.pushHistory()
+      this.appendCommandEntryHistory()
       const space = this.getSpaceById(this.activeSpaceId!) ?? this.createSyntheticSpace('selection')
       const result = this.engine?.resolveChoice('confirm', {
         ...this.buildEngineExecutionContext(this.state.players[playerIndex]!, space),
@@ -5432,7 +5446,7 @@ export class GameCore {
     })
     if (!validation.ok) return this.rejectInput(validation.error)
 
-    this.pushHistory()
+    this.appendCommandEntryHistory()
     const space = this.getSpaceById(this.activeSpaceId!) ?? this.createSyntheticSpace('selection')
     const result = this.engine?.resolveChoice('confirm', {
       ...this.buildEngineExecutionContext(this.state.players[playerIndex]!, space),

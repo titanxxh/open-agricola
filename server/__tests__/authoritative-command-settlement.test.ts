@@ -1,11 +1,45 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { ActionDefinition } from '../../shared/contract/types'
 import { requireActiveCardRegistry } from '../../shared/cards/active-registry'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { GameSession } from '../game/authoritative-session'
+import { createWorkSession } from './_helpers/session-fixtures'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 
 describe('authoritative command settlement', () => {
+  it('shares detached command data with undo while preserving its stored representation', () => {
+    const session = createWorkSession({ seed: 19, options: { playerCount: 2 } })
+    session.state.players[0]!.cardStates.A075_LumberMill = {
+      extraData: {
+        nested: JSON.parse('{"__proto__":{"marker":true}}'),
+        missing: undefined,
+        list: [undefined, -0, NaN, Infinity],
+      },
+    }
+    const before = JSON.parse(JSON.stringify(session.state))
+    const checkpoint = vi.spyOn(session, 'createCommandCheckpoint')
+    try {
+      expect(session.takeAction(0, 'forest').ok).toBe(true)
+      const captured = checkpoint.mock.results[0]!
+      if (captured.type !== 'return') throw new Error('Expected a command checkpoint')
+      const entry = captured.value
+      const history = session.createSessionPrivateCursor().history[0]!
+      expect(history.engineStackCursor).toBe(entry.engineStackCursor)
+      expect(history.state.players[0]!.resources).toBe(entry.state.players[0]!.resources)
+      expect(history.state.players[0]!.resources).not.toBe(session.state.players[0]!.resources)
+      expect(structuredClone(history.state)).toStrictEqual(before)
+      expect(Object.hasOwn(entry.state.players[0]!.cardStates.A075_LumberMill!.extraData!, 'missing')).toBe(true)
+      expect(entry.state.actionSpaces.find(space => space.id === 'forest')!.execute).toBeTypeOf('function')
+      expect(session.undoAction().ok).toBe(true)
+      expect(session.state.players[0]!.resources).toEqual(before.players[0].resources)
+      session.state.players[0]!.resources.wood += 1
+      expect(history.state.players[0]!.resources).toEqual(before.players[0].resources)
+    } finally {
+      checkpoint.mockRestore()
+      session.dispose()
+    }
+  })
+
   it('publishes an observation when its mandatory host completes in the same command', () => {
     const session = new GameSession(19)
     stabilizeRandomHands(session.state.players)

@@ -145,7 +145,7 @@ export const takeAction = (
   const worker = selectWorkerForMoorAction(state, player, spaceId)
   if (!worker) return core.emitResponse(false, 'no workers available')
 
-  core.appendHistory(true)
+  core.appendCommandEntryHistory(true)
   core.setTurnOwner(playerIndex)
   player._activeActionBonusSources = []
   core.setActionStartPlayerSnapshot(core.cloneSessionPlayer(player))
@@ -205,7 +205,7 @@ export const takeSpecialAction = (
   const validation = validateMoorSpecialAction(state, playerIndex, cardId, actionId, payload, core.actionHooks)
   if (!validation.ok) return core.emitResponse(false, validation.error)
 
-  core.appendHistory(true)
+  core.appendCommandEntryHistory(true)
   core.setTurnOwner(playerIndex)
   player._activeActionBonusSources = []
   core.setActionStartPlayerSnapshot(core.cloneSessionPlayer(player))
@@ -450,7 +450,7 @@ export const takeAnytimeAction = (
     return core.emitResponse(false, 'no active engine')
   }
 
-  core.appendHistory(entry.replacesTurn === true)
+  core.appendCommandEntryHistory(entry.replacesTurn === true)
   if (entry.replacesTurn) {
     const owner = core.state.players[playerIndex]
     if (!owner) return core.emitResponse(false, 'invalid player')
@@ -499,7 +499,7 @@ export const handleConfirmPlayerSwitchResolved = (
   fromPlayerIndex: number,
   toPlayerIndex: number,
 ): SessionResponse => {
-  core.appendHistory()
+  core.appendCommandEntryHistory()
   const top = core.peekEngineFrame()
   if (top?.reason === 'confirm-player-switch') core.popEngineFrame()
   const parent = core.peekEngineFrame()
