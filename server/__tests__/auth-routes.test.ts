@@ -1241,6 +1241,15 @@ describe('auth routes', () => {
     expect((res.json.user as { username: string }).username).toBe('meuser')
   })
 
+  it.each(['/api/lobby/my-rooms', '/api/lobby/ended-games'])('revalidates each lobby request to %s after session revocation', async path => {
+    const user = await createLocalUserForTests('lobbysession', 'password123', 'Lobby User')
+    const token = await createSession(user.id)
+    const headers = { Cookie: `${authCookieNames().session}=${token}` }
+    expect((await requestJson('GET', path, undefined, headers)).status).toBe(200)
+    await getDb().prepare('DELETE FROM sessions WHERE token=?').run(token)
+    expect((await requestJson('GET', path, undefined, headers)).status).toBe(401)
+  })
+
   it.each(['raw', 'compressed'] as const)('my-rooms flags rooms waiting on the caller and sorts them first (%s)', async encoding => {
     const user = await createLocalUserForTests('lobbyuser', 'password123', 'Lobby User')
     const token = (await createSession(user.id))

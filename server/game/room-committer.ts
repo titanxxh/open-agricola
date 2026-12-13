@@ -8,6 +8,7 @@ import { RoomOwnershipError } from './room-directory'
 import { nextInputWindow } from './command-input'
 import type { CommandReceiptWrite } from './command-store'
 import { CommandError } from './command-store'
+import type { RoomSnapshot } from './persistence/room-persistence'
 import { RoomHistoryCorruptionError } from './persistence/room-history-store'
 import { ReplayResources, ReplayAssetValidationError } from '../storage/replay-resources'
 import type { ClientCommand } from '../../shared/contract/protocol/ws.ts'
@@ -364,6 +365,7 @@ export class RoomCommitter {
   async prepareRoom(
     room: Room,
     options: PrepareRoomOptions,
+    loadedSnapshot?: RoomSnapshot,
   ): Promise<Awaited<RoomCommitResult>> {
     const blocked = this.blockedError(room.id)
     if (blocked) return { kind: 'blocked', error: blocked }
@@ -374,7 +376,9 @@ export class RoomCommitter {
       return this.deferReplayLoad(room, options, errorMessage(error))
     }
     try {
-      return (await this.prepareLoadedRoom(room, options, persisted))
+      const loadedFrame = room.status === 'playing' && loadedSnapshot?.id === room.id && loadedSnapshot.version === room.version
+        && room.version === persisted?.roomVersion ? loadedSnapshot.serialized?.frame : undefined
+      return (await this.prepareLoadedRoom(room, options, persisted, loadedFrame))
     } catch (error) {
       if (error instanceof CommandError) throw error
       if ((error instanceof RoomOwnershipError || error instanceof ExecutionRevokedError)) return this.blockPermanently(room.id, errorMessage(error))
@@ -393,9 +397,10 @@ export class RoomCommitter {
     room: Room,
     options: PrepareRoomOptions,
     persisted: ReplayHead | null,
+    loadedFrame?: PersistedSessionSnapshot['frame'],
   ): Promise<Awaited<RoomCommitResult>> {
     if (!persisted && room.status === 'waiting') return { kind: 'unchanged' }
-    if (persisted) return (await this.restoreHead(room, persisted))
+    if (persisted) return (await this.restoreHead(room, persisted, loadedFrame))
     if (options.missingPrefix) {
       return this.blockPermanently(room.id, 'recorded room replay header is missing')
     }
@@ -566,6 +571,7 @@ export class RoomCommitter {
   private async restoreHead(
     room: Room,
     persisted: ReplayHead,
+    loadedFrame?: PersistedSessionSnapshot['frame'],
   ): Promise<Awaited<RoomCommitResult>> {
     this.knownReplayIds.add(room.id)
     if (persisted.schemaVersion !== REPLAY_SCHEMA_VERSION) {
@@ -580,7 +586,7 @@ export class RoomCommitter {
         `room snapshot rehydration failed for ${room.id} step ${persisted.latestStepNo}`,
       )
     }
-    const serialized = (await this.persistence.loadReplayFrame(room.id))
+    const serialized = loadedFrame ?? await this.persistence.loadReplayFrame(room.id)
     if (!serialized) {
       return this.blockPermanently(
         room.id,

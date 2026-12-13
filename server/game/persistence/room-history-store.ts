@@ -133,6 +133,16 @@ export class RoomHistoryStore {
         gameOver: snapshot.state.gameOver,
         currentPlayerIndex: snapshot.state.currentPlayerIndex,
       },
+      lobbyJson: snapshot.state.phase === 'playing' ? JSON.stringify({ state: {
+        phase: snapshot.state.phase,
+        round: snapshot.state.round,
+        cardEdition: snapshot.state.cardEdition,
+        enableParentCards: snapshot.state.enableParentCards,
+        enableThroughTheSeasons: snapshot.state.enableThroughTheSeasons,
+        enableFarmersOfTheMoor: snapshot.state.enableFarmersOfTheMoor,
+        enableCommunityDeck: snapshot.state.enableCommunityDeck,
+        players: snapshot.state.players.map(({ name, nameIsDefault, color }) => ({ name, nameIsDefault, color })),
+      } }) : undefined,
       sessionCursor: {
         engineStackCursor: {
           frames: lastFrame ? [{ ownerPlayerIndex: lastFrame.ownerPlayerIndex }] : [],

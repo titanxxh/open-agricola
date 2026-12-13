@@ -86,7 +86,7 @@ const ensureFixedDevRooms = async (
       room.startedAt ??= Date.now()
       room.draftParents = startupOptions.draftParents ?? room.draftParents
       registry.set(room)
-      await committer.prepareRoom(room, { missingPrefix: true })
+      await committer.prepareRoom(room, { missingPrefix: true }, snap)
       if (authority) await authority.directory.db.transaction(() => authority.directory.markActive(room.id, owner!))()
     } else {
       const session = new GameSession(
@@ -151,7 +151,7 @@ const restoreRooms = async (
     if (metaChanged) (await checkpoint.recordMeta(room))
     const prepared = (await committer?.prepareRoom(room, {
       missingPrefix: room.status === 'playing',
-    }))
+    }, snap))
     if (prepared?.kind === 'blocked') {
       console.warn(JSON.stringify({
         event: 'restored_room_replay_blocked',
