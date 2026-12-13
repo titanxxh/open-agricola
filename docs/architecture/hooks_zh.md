@@ -34,7 +34,7 @@ anytime                  注册额外的 anytime 行动
 - 完成反应使用普通阶段，不另设 listener settlement 模式。同窗来源共用 owner/trigger-select 调度。选中来源及其新引出的反应先结清，再返回原窗口，剩余来源按实时状态重新判断。反应奖励保留自己的收据，不为强制排序而继承主体归属。阶段优先级用于同一完成边界内的同级反应。
 - 真实行动格主体以 `actionContext.sourceLocation` 标记行动格来源，卡牌提供的格也一样。静态展开和选择后返回的 flow 保留此商品来源；授予用格的卡仍以 `sourceCard` 单独归因。反应、onBuy 和替代奖励保留卡牌来源。明确重复原格选项时可保留原格来源。`resource.moved.from` 是取得商品的权威事实，共享格上下文和主体归属都不能证明商品来自行动格。
 - 取得反应使用 `collect` / `gain` 的 after，不使用整格完成点。`hasActionSpaceAcquisition()` 读取直接的 `ownActionEvents`；独立拿取各有窗口。见 [actions](actions_zh.md)。
-- 卡牌阶段按 [ADR 0033](../adr/0033-card-listener-timing-follows-project-semantics.md)，由 OA 自身的生命周期和 Reaction Window 语义决定。牌面、官方裁定和已记录的 Project Rule Interpretation 确定资源可用时点与先后要求。参考实现的回调名称、先后和流程嵌套不决定 OA 阶段。同窗来源使用玩家选择和实时重新判断。`before` 奖励在同一次宿主内可用。核心当前步骤准入在适用 `before` flow 的第一个可执行步骤能开始时允许使用该格，不模拟奖励，也不保证宿主能够完成。各卡不为此增加准入守卫或重复的 `isDoable` 放宽；误判后可能进入 `engine-blocked`，需要玩家撤销。空累积格保留结构性准入条件。
+- 卡牌阶段按 [ADR 0033](../adr/0033-card-listener-timing-follows-project-semantics.md)，由 OA 自身的生命周期和 Reaction Window 语义决定。牌面、官方裁定和已记录的 Project Rule Interpretation 确定资源可用时点与先后要求。参考实现的回调名称、先后和流程嵌套不决定 OA 阶段。同窗来源使用玩家选择和实时重新判断。`before` 奖励在同一次宿主内可用。是否参与准入和实际触发时点分开判断。
 - Reap 在移除作物后捕获 listener 来源。`shared/actions/helpers/reap-listener.ts` 只规划按 owner 分组的 `activate-card`，不提前执行 handler。全部逐作物立即反应完成后，才进入一次普通 after 批次。批次收据保留 `reapedCropAmounts` 和 harvest/private-field trigger；激活时读取实时状态，收据跨 pending 和恢复保留。自然收获没有外层 Reap 行动节点，由 helper 负责 after 批次。显式 `reap` 行动只由引擎完成点分发普通 after，并返回相同收据，即使它返回立即反应 flow。空收获不创建手动批次。测试：`server/__tests__/{card-timing-after-order-session,reap-completion-session,private-field-phase-session}.test.ts`。
 - Moor before 发现保留全部匹配来源，不调用 handler。它与规则反应共用 owner 和打出顺序规划；只捕获一个来源时直接展开。多来源分组在首次进入 owner 时只自动进入唯一适用的强制来源；可选来源保留 Pass，休眠来源保留供后续重新判断。before 不携带提交快照。
 - Moor Special Action 订阅使用 `actions: ['moor-action']`，仅允许 `before` / `after`。原生 `CardListenerContext.moorAction` 保留具体行动、行动者、特殊行动牌、payload 和 after 结果。activation 参数和完成帧跨预览与恢复保留这些事实。listener 预览和执行均从这些事实重建具体 Moor space，普通子行动不通过 `actionContext` 继承它们。具体 ID 仍用于执行和事件来源，共同契约拒绝将其作为订阅目标。apply leaf 单独保留授予卡的 `sourceCard`，不会将它当作所用特殊行动牌身份。
@@ -77,7 +77,8 @@ anytime                  注册额外的 anytime 行动
 
 可用性与权威入口共用 `GameCore.applyIsDoableCheck()` 和 flow 准入 helper；普通放人与卡牌授予放人共用 `isPlacementActionDoableInFlowContext()`。见 [ADR 0015](../adr/0015-provisional-cross-player-continuation-resolution.md)。
 
-- 当前原子步骤可执行，或适用的 `before` 能开始，行动即可开始；这不承诺能完成。SEQ 检查下一步，OR/XOR 检查任一分支入口。没有整条 flow 搜索；支付、动物容量和围栏几何仍是原子检查。
+- 默认情况下，当前原子步骤可执行，或适用的 `before` 能开始，行动即可开始。SEQ 检查下一步，OR/XOR 检查任一分支入口。支付、动物容量和围栏几何仍是原子检查。准入不保证能完成。
+- `beforeAdmission: 'triggerOnly'` 让准入查询跳过该监听。`'afterCollect'` 要求单个 `collect` 步骤可执行、指定来源格且领取者是行动者。查询只在来源格与行动者的资源副本上转移物资，屏蔽本次监听后复查宿主。两种策略都保留实际的 `before` 触发时点。
 - 查询不消耗资源、激活、事件或私有游标，也不使用可用性缓存。
 - `originalActionCondition` 是原分支的结构条件：空累积格不能被固定或附加收益重新开放，明确的替换仍有资格。
 - 卡牌创建的行动格默认使用 Strict Action Entry；标准复合行动格显式 opt-in（[ADR 0018](../adr/0018-future-schedule-and-authoritative-action-entry.md)）。

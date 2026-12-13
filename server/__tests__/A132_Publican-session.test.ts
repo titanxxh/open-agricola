@@ -8,6 +8,7 @@ import '../../shared/cards/A/A065_SeedPellets'
 import '../../shared/cards/A/A094_LazySowman'
 import '../../shared/cards/D/D114_SeedTrader'
 import '../../shared/cards/D/D025_WitchesDanceFloor'
+import '../../shared/cards/B/B068_Beanfield'
 import type { ActionChoiceOption, ActionDefinition, GameState } from '../../shared/contract/types'
 import { rollAndCacheCardPick } from '../../shared/cards/helpers/card-random'
 import type { SessionResponse } from '../../shared/session/session-core'
@@ -187,12 +188,30 @@ describe('A132_Publican session', () => {
     expect(after.players[0]!.cardStates?.A132_Publican?.counters?.bonusVp).toBe(1)
   })
 
+  it.each([
+    { reason: 'the Publican has no grain', grain: 0, beanfieldOnly: false },
+    { reason: 'the only field accepts vegetables', grain: 1, beanfieldOnly: true },
+  ])('does not open sow for a seedless opponent when $reason', ({ grain, beanfieldOnly }) => {
+    const session = setup(1)
+    const [owner, opponent] = session.state.players
+    owner!.resources.grain = grain
+    opponent!.resources.grain = 0
+    if (beanfieldOnly) {
+      opponent!.fields = []
+      opponent!.minorPlayed.push('B068_Beanfield')
+    }
+
+    expect(session.getActionAvailability(1)['grain-utilization']).toBe(false)
+    assertRejectedUnchanged(session, () => session.takeAction(1, 'grain-utilization'))
+  })
+
   it('makes sow reachable when the opponent needs Publican grain', () => {
     const session = setup(1)
     const state = session.getState().state
     state.players[1]!.resources.grain = 0
     session.loadState(state)
 
+    expect(session.getActionAvailability(1)['grain-utilization']).toBe(true)
     let resp = session.takeAction(1, 'grain-utilization')
     expect(resp.ok).toBe(true)
     expect(resp.interaction.stateId).toBe('wait')

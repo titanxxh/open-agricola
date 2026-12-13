@@ -8,7 +8,8 @@ const CARD_ID = 'C173_TopOuter'
 const listener: CardListenerRegistration = {
   id: 'C173-top-outer-before-house-building-56',
   cardIds: [CARD_ID],
-  actionSpaces: 'all',
+  actionSpaces: ['house-building-56'],
+  beforeAdmission: 'afterCollect',
   mandatory: true,
   phases: ['before'],
   scope: 'any',
