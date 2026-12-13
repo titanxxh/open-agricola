@@ -53,8 +53,11 @@ export const ROOM_RECOVERY_SCHEMA = `CREATE TABLE room_recovery_nodes (
   checksum TEXT NOT NULL, PRIMARY KEY (room_id, node_id)
 );`
 
+const HISTORY_BATCH_ROWS = 128
+const HISTORY_BATCH_JSON_BYTES = 256 * 1024
+
 export class RoomHistoryStore {
-  private readonly insert
+  private readonly db: Pick<Database, 'prepare'>
   private readonly select
   private readonly insertRecovery
   private readonly selectRecovery
@@ -62,8 +65,7 @@ export class RoomHistoryStore {
   private readonly selectRecoveryMany
   private readonly durable = new Map<string, Set<string>>()
   constructor(db: Pick<Database, 'prepare'>) {
-    this.insert = db.prepare(`INSERT INTO room_history_nodes (room_id, node_id, kind, previous_id, length, record_json, identity_json, checksum)
-      VALUES (@roomId, @node_id, @kind, @previous_id, @length, @record_json, @identity_json, @checksum) ON CONFLICT(room_id, node_id) DO NOTHING`)
+    this.db = db
     this.select = db.prepare('SELECT node_id, kind, previous_id, length, record_json, identity_json, checksum FROM room_history_nodes WHERE room_id = ?')
     this.insertRecovery = db.prepare(`INSERT INTO room_recovery_nodes (room_id, node_id, kind, body_json, checksum)
       VALUES (@roomId, @node_id, @kind, @body_json, @checksum) ON CONFLICT(room_id, node_id) DO NOTHING`)
@@ -139,13 +141,39 @@ export class RoomHistoryStore {
     }
     return { json: encodeRoomBody(JSON.stringify(stored), queryFields), nodes, recoveryNodes }
   }
-  async write(roomId: string, nodes: HistoryNode[], recoveryNodes: RecoveryNode[] = []): Promise<{ history_nodes: number; recovery_nodes: number }> {
-    const bytes = { history_nodes: 0, recovery_nodes: 0 }
-    for (const node of nodes) {
-      const row = { node_id: node.id, kind: node.kind, previous_id: node.previous?.id ?? null, length: node.length, record_json: JSON.stringify(node.value), identity_json: JSON.stringify({ ...node.identity, continuationId: node.continuationId }) }
-      const result = await this.insert.run({ roomId, ...row, checksum: checksum(row) })
-      if (result.changes) bytes.history_nodes += Buffer.byteLength(row.record_json) + Buffer.byteLength(row.identity_json)
+  private async writeHistory(roomId: string, nodes: HistoryNode[]): Promise<number> {
+    const values: Array<string | number | null> = []
+    const tuples: string[] = []
+    let batchBytes = 0
+    let writtenBytes = 0
+    const flush = async () => {
+      const inserted = await this.db.prepare(`INSERT INTO room_history_nodes
+        (room_id, node_id, kind, previous_id, length, record_json, identity_json, checksum)
+        VALUES ${tuples.join(',')}
+        ON CONFLICT(room_id, node_id) DO NOTHING
+        RETURNING octet_length(record_json) + octet_length(identity_json) AS bytes`).all<{ bytes: number }>(...values)
+      for (const row of inserted) writtenBytes += row.bytes
+      values.length = 0
+      tuples.length = 0
+      batchBytes = 0
     }
+    for (const node of nodes) {
+      const row = {
+        node_id: node.id, kind: node.kind, previous_id: node.previous?.id ?? null, length: node.length,
+        record_json: JSON.stringify(node.value),
+        identity_json: JSON.stringify({ ...node.identity, continuationId: node.continuationId }),
+      }
+      const size = Buffer.byteLength(row.record_json) + Buffer.byteLength(row.identity_json)
+      if (tuples.length && (tuples.length >= HISTORY_BATCH_ROWS || batchBytes + size > HISTORY_BATCH_JSON_BYTES)) await flush()
+      tuples.push('(?, ?, ?, ?, ?, ?, ?, ?)')
+      values.push(roomId, row.node_id, row.kind, row.previous_id, row.length, row.record_json, row.identity_json, checksum(row))
+      batchBytes += size
+    }
+    if (tuples.length) await flush()
+    return writtenBytes
+  }
+  async write(roomId: string, nodes: HistoryNode[], recoveryNodes: RecoveryNode[] = []): Promise<{ history_nodes: number; recovery_nodes: number }> {
+    const bytes = { history_nodes: nodes.length ? await this.writeHistory(roomId, nodes) : 0, recovery_nodes: 0 }
     for (const node of recoveryNodes) {
       const row = { node_id: node.id, kind: node.kind, body_json: node.json }
       const result = await this.insertRecovery.run({ roomId, ...row, checksum: checksum(row) })

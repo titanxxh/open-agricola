@@ -1,5 +1,5 @@
 import { createTestDatabase } from '../../../__tests__/_helpers/postgres'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { GameSession } from '../../authoritative-session'
 import { rehydrateState, serializeSessionSnapshot } from '../../../../shared/session/serialization'
 import { PostgresRoomPersistence } from '../postgres-adapter'
@@ -99,40 +99,60 @@ describe('Room-owned history recovery', () => {
     expect(Object.getPrototypeOf(restored)).toBe(Object.prototype)
   })
 
-  it('rolls back new history and the Room when a history record write fails, then retries the frozen snapshot', async () => {
+  it('batches history by row and byte limits and counts only inserted UTF-8 bytes', async () => {
     const db = await database()
-    let fail = false
-    const persistence = new PostgresRoomPersistence({
-      transaction: db.transaction.bind(db),
-      prepare: (sql: string) => {
-        const statement = db.prepare(sql)
-        if (!sql.includes('INSERT INTO room_history_nodes')) return statement
-        return new Proxy(statement, { get(target, key) {
-          if (key === 'run') return (...args: unknown[]) => {
-            if (fail) throw new Error('history write failed')
-            return Reflect.apply(target.run, target, args)
-          }
-          const value = Reflect.get(target, key)
-          return typeof value === 'function' ? value.bind(target) : value
-        } })
-      },
-    })
     const game = session()
-    const before = serializeSessionSnapshot(game.state, game)
-    ;(await persistence.save('r', before, meta))
-    expect(game.takeAction(0, 'forest').ok).toBe(true)
-    const frozen = serializeSessionSnapshot(game.state, game)
-    fail = true
-    ;(await expect(persistence.save('r', frozen, meta)).rejects.toThrow('history write failed'))
-    expect((await persistence.load('r'))!.serialized).toEqual(JSON.parse(JSON.stringify(before)))
-    fail = false
-    ;(await persistence.save('r', frozen, meta))
-    const restored = new GameSession(rehydrateState((await persistence.load('r'))!.serialized!))
-    expect(restored.getState()).toEqual(game.getState())
-    expect(restored.resolveChoice(1, 'confirm').ok).toBe(true)
-    expect(restored.takeAction(1, 'clay-pit').ok).toBe(true)
-    ;(await db.close())
+    try {
+      await new PostgresRoomPersistence(db).save('r', null, meta)
+      const store = new RoomHistoryStore(db)
+      const snapshot = serializeSessionSnapshot(game.state, game)
+      const large = '麦'.repeat(60_000)
+      snapshot.frame.log = Array.from({ length: 131 }, (_, index) => ({
+        key: 'batch', params: { value: index < 2 ? large : index },
+      }))
+      const { nodes, json } = store.prepare('r', snapshot)
+      const first = await store.write('r', nodes.slice(0, 1))
+      const queries = vi.spyOn(db, 'query')
+      const rest = await store.write('r', nodes)
+      expect(queries.mock.calls.filter(([sql]) => sql.includes('INSERT INTO room_history_nodes'))).toHaveLength(3)
+      queries.mockRestore()
+      const stored = await db.prepare("SELECT record_json, identity_json FROM room_history_nodes WHERE room_id = 'r'")
+        .all<{ record_json: string; identity_json: string }>()
+      expect(stored).toHaveLength(nodes.length)
+      expect(first.history_nodes + rest.history_nodes).toBe(stored.reduce((total, row) =>
+        total + Buffer.byteLength(row.record_json) + Buffer.byteLength(row.identity_json), 0))
+      expect((await store.write('r', nodes)).history_nodes).toBe(0)
+      expect((await store.restore('r', json)).frame.log).toEqual(snapshot.frame.log)
+    } finally { game.dispose(); await db.close() }
   })
+
+  it('rolls back earlier batches and the Room when a later batch fails, then retries the frozen snapshot', async () => {
+    const db = await database()
+    const game = session()
+    try {
+      const persistence = new PostgresRoomPersistence(db)
+      const before = serializeSessionSnapshot(game.state, game)
+      await persistence.save('r', before, meta)
+      const count = db.prepare("SELECT count(*) AS nodes FROM room_history_nodes WHERE room_id = 'r'")
+      const initial = await count.get()
+      game.loadState({ ...game.state, log: Array.from({ length: 129 }, () => ({ key: 'batch' })) })
+      expect(game.takeAction(0, 'forest').ok).toBe(true)
+      const frozen = serializeSessionSnapshot(game.state, game)
+      await db.exec("ALTER TABLE room_history_nodes ADD CONSTRAINT fail_second_batch CHECK (kind <> 'log' OR length <= 128)")
+      await expect(persistence.save('r', frozen, meta)).rejects.toThrow('fail_second_batch')
+      expect(await count.get()).toEqual(initial)
+      expect((await persistence.load('r'))!.serialized).toEqual(JSON.parse(JSON.stringify(before)))
+      await db.exec('ALTER TABLE room_history_nodes DROP CONSTRAINT fail_second_batch')
+      await persistence.save('r', frozen, meta)
+      const restored = new GameSession(rehydrateState((await persistence.load('r'))!.serialized!))
+      try {
+        expect(restored.getState()).toEqual(game.getState())
+        expect(restored.resolveChoice(1, 'confirm').ok).toBe(true)
+        expect(restored.takeAction(1, 'clay-pit').ok).toBe(true)
+      } finally { restored.dispose() }
+    } finally { game.dispose(); await db.close() }
+  })
+
   it('preserves frozen raw names and same-length replacement branches and rejects missing records', async () => {
     const db = await database()
     const persistence = new PostgresRoomPersistence(db)
@@ -250,29 +270,15 @@ describe('Room-owned history recovery', () => {
   })
   it('atomically stores exact Frame-only history versions and future derived fields', async () => {
     const db = await database()
-    let fail = true
-    const persistence = new PostgresRoomPersistence({
-      transaction: db.transaction.bind(db),
-      prepare: (sql: string) => {
-        const statement = db.prepare(sql)
-        if (!sql.includes('INSERT INTO room_history_nodes')) return statement
-        return new Proxy(statement, { get(target, key) {
-          if (key === 'run') return (...args: unknown[]) => {
-            if (fail && (args[0] as { record_json: string }).record_json.includes('frameOnlyCapture')) throw new Error('Frame history write failed')
-            return Reflect.apply(target.run, target, args)
-          }
-          const value = Reflect.get(target, key)
-          return typeof value === 'function' ? value.bind(target) : value
-        } })
-      },
-    })
+    const persistence = new PostgresRoomPersistence(db)
+    await db.exec("ALTER TABLE room_history_nodes ADD CONSTRAINT reject_frame CHECK (record_json NOT LIKE '%frameOnlyCapture%')")
     const game = session()
     const snapshot = serializeSessionSnapshot(game.state, game)
     snapshot.frame.log = [{ key: 'frameOnlyCapture', playerId: 'p1', params: { player: 'Original mixed name' } }]
     Object.assign(snapshot.frame, { futureProjection: { exactValue: 1234 }, scores: [{ playerId: 'p1', total: -7 }] })
-    ;(await expect(persistence.save('r', snapshot, meta)).rejects.toThrow('Frame history write failed'))
-    expect((await persistence.load('r'))).toBeNull()
-    fail = false
+    await expect(persistence.save('r', snapshot, meta)).rejects.toThrow('reject_frame')
+    expect(await persistence.load('r')).toBeNull()
+    await db.exec('ALTER TABLE room_history_nodes DROP CONSTRAINT reject_frame')
     ;(await persistence.save('r', snapshot, meta))
     game.updatePlayerName(0, 'Current display name')
     expect((await persistence.loadReplayFrame('r'))).toEqual(snapshot.frame)

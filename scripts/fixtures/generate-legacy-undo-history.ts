@@ -6,9 +6,9 @@ import { gzipSync } from 'node:zlib'
 import { LocalSandboxCore } from '../../client/local-sandbox/worker-core.ts'
 import { createWorkSession } from '../../server/__tests__/_helpers/session-fixtures.ts'
 import { GameSession, type SessionResponse } from '../../server/game/authoritative-session.ts'
-import { RoomHistoryStore } from '../../server/game/persistence/room-history-store.ts'
 import { markAllWorkersUsed, setActiveWorkerCount, setWorkersAtHome } from '../../shared/domain/player.ts'
 import { rehydrateState, serializeSessionSnapshot } from '../../shared/session/serialization.ts'
+import { captureRoomHistory } from './capture-room-history.ts'
 
 const producer = 'de7050a99f65ae3623b0abf6b275b4e8ba6401e7'
 const sources = ['shared/session/session-core.ts', 'shared/session/phases/round.ts', 'shared/session/stage-dispatch.ts', 'shared/engine/engine-stack.ts']
@@ -22,7 +22,6 @@ assert.deepEqual(blobs, {
 }, 'Pinned predecessor session sources')
 
 type Wait = Extract<SessionResponse['interaction'], { stateId: 'wait' }>
-type StoredRow = Record<string, unknown>
 type HistoryEntryFields = { actionStart: boolean; undoBoundary?: boolean; postObservation?: true; turnOffer?: true; seat?: number }
 
 const wait = (response: SessionResponse, playerIndex: number, kind: Wait['request']['kind']): Wait => {
@@ -35,22 +34,6 @@ const wait = (response: SessionResponse, playerIndex: number, kind: Wait['reques
 const optionValues = (interaction: Wait): string[] => interaction.request.kind === 'choice' ? interaction.request.options.map(option => option.value) : []
 const history = (session: GameSession): HistoryEntryFields[] => session.createSessionPrivateCursor().history as unknown as HistoryEntryFields[]
 
-const store = async (session: GameSession, roomId: string) => {
-  const rows = { history: [] as StoredRow[], recovery: [] as StoredRow[] }
-  const statement = (sql: string) => ({
-    run: async ({ roomId: _roomId, ...row }: StoredRow) => {
-      ;(sql.includes('room_history_nodes') ? rows.history : rows.recovery).push(row)
-      return { changes: 1 }
-    },
-    all: async () => [],
-    get: async () => undefined,
-  })
-  const historyStore = new RoomHistoryStore({ prepare: statement } as never)
-  const packed = historyStore.prepare(roomId, session.withCtx(() => serializeSessionSnapshot(session.state, session)))
-  await historyStore.write(roomId, packed.nodes, packed.recoveryNodes)
-  return { stateJson: packed.json, historyNodes: rows.history, recoveryNodes: rows.recovery }
-}
-
 const record = async (name: string, session: GameSession, response: SessionResponse) => {
   const entries = history(session)
   assert.ok(entries.length > 0, `${name} keeps undo history`)
@@ -61,7 +44,7 @@ const record = async (name: string, session: GameSession, response: SessionRespo
     playerCount: session.state.players.length,
     interaction: { playerIndex: interaction.playerIndex, kind: interaction.request.kind, sourceCard: interaction.sourceCard ?? null, options: optionValues(interaction) },
     allowedCommands: interaction.allowedCommands,
-    ...(await store(session, name)),
+    ...(await captureRoomHistory(session, name)),
   }
 }
 
