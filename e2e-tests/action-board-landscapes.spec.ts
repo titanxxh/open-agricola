@@ -228,6 +228,11 @@ test('the previous board stays visible while replacement artwork loads', async (
     release()
   }
   await expect(page.locator('[data-landscape-option="meadow"]')).toHaveAttribute('aria-pressed', 'true')
+  await motion(page).click()
+  await expect(layer).toHaveAttribute('data-art', 'meadow')
+  await page.unroute('**/assets/landscapes/ink-*')
+  await page.reload()
+  await expect(layer).toHaveAttribute('data-art', 'ink')
 })
 
 test('missing optional artwork falls back to a playable board', async ({ page, request }) => {
@@ -397,6 +402,8 @@ test('stock follows collection and undo on both paused boards and winter fishing
     await expect(fishing).toHaveAttribute('data-fishing', 'ice-hole')
     await expect(fishing.locator('.fishing-thaw')).toHaveCount(0)
     await expect(pages[0].locator('.season-brief')).not.toContainText('1–11')
+    await pages[1].setViewportSize({ width: 390, height: 840 })
+    await expect(pages[1].locator('.season-reader')).toContainText('1–11')
     await expect(fishing.locator('button')).toBeEnabled()
     await driver.ui(0, () => fishing.locator('button').click())
     await expect(fishing).toHaveAttribute('data-fishing', 'ice-hole')

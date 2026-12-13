@@ -8,9 +8,9 @@ import { seasonConditions } from './landscape/sites'
 
 const calendarOrder: SeasonId[] = ['winter', 'spring', 'summer', 'autumn']
 
-type SeasonProps = { locale: Locale; season: SeasonId; currentRound: number }
+type SeasonProps = { locale: Locale; season: SeasonId }
 
-function SeasonChanges({ locale, season, currentRound }: SeasonProps) {
+function SeasonChanges({ locale, season, showFishingRule = true }: SeasonProps & { showFishingRule?: boolean }) {
   const adjustments = seasonBoardAdjustments.filter(item => item.season === season)
   return (
     <span className="season-changes">
@@ -27,26 +27,26 @@ function SeasonChanges({ locale, season, currentRound }: SeasonProps) {
         return descriptionKey ? <span key={id}>{t(locale, descriptionKey)}</span> : null
       })}
       {seasonBoardNotes.filter(note => note.season === season).map(note => {
-        if (note.id === 'winter-fishing' && !seasonConditions(season, currentRound).frozen) return null
+        if (note.id === 'winter-fishing' && !showFishingRule) return null
         return <span key={note.id}>{resolveEncyclopediaText(note.text, (key, params) => t(locale, key, params))}</span>
       })}
     </span>
   )
 }
 
-export function CurrentSeason({ onJump, ...props }: SeasonProps & { onJump: () => void }) {
+export function CurrentSeason({ onJump, currentRound, ...props }: SeasonProps & { currentRound: number; onJump: () => void }) {
   const { locale, season } = props
   return (
     <button type="button" className="season-brief" data-season-color={season} onClick={onJump}
       title={t(locale, 'ui.seasons.board')}>
       <strong>{t(locale, seasonDisplay[season].nameKey)}</strong>
-      <SeasonChanges {...props} />
+      <SeasonChanges {...props} showFishingRule={seasonConditions(season, currentRound).frozen} />
       <span className="season-brief__arrow" aria-hidden="true" />
     </button>
   )
 }
 
-export function SeasonReader({ locale, season: current, currentRound }: SeasonProps) {
+export function SeasonReader({ locale, season: current }: SeasonProps) {
   const [season, setSeason] = useState(current)
   return (
     <div className="season-reader" data-season-color={season}>
@@ -64,7 +64,7 @@ export function SeasonReader({ locale, season: current, currentRound }: SeasonPr
           <strong>{t(locale, seasonDisplay[season].action.nameKey)}</strong>
           <SeasonActionBody key={season} locale={locale} season={season} />
         </div>
-        <SeasonChanges locale={locale} season={season} currentRound={currentRound} />
+        <SeasonChanges locale={locale} season={season} />
       </div>
     </div>
   )
