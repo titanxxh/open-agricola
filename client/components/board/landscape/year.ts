@@ -21,7 +21,7 @@ export function mountSeasonLayer(
   const animation = animateCanvas(layer, seconds => draw?.(seconds), paused)
   const picture = board
     ? calendar(style, layout)
-    : bitmap(publicAssetUrl(`/assets/landscapes/${style}-vignettes.webp`)).then((image) => ({
+    : bitmap(publicAssetUrl(`/assets/landscapes/${style}-festivals.webp`)).then((image) => ({
         paint: (c: Brush) => seasonPicture(c, image, scene),
         animate: (c: Brush, t: number) => animatePicture(c, scene, style, t),
       }))

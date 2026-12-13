@@ -1105,6 +1105,14 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     return actionAvailability[space.id] === true
   }, [state, currentPlayer, interaction.stateId, isInteractive, actionAvailability, placeFarmerChoiceBySpaceId])
 
+  const isObservedSceneActive = ordinaryPlay && !isMyTurn && !privateView
+    ? (space: ActionSpace) => {
+        if (space.takenBy.length || space.blockedBy?.length || space.roundAvailable > state.round) return false
+        if (interaction.stateId === 'idle') return actionAvailability[space.id] === true
+        return interaction.stateId === 'wait' && state.roundPhase === 'work' && !space.exclusiveUse
+      }
+    : undefined
+
   const actionSpaces = state?.actionSpaces
   const roundActionOrder = state?.roundActionOrder
   const actionMap = useMemo(() => {
@@ -2303,7 +2311,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
   )
   const actionBoardOverview = (
     <section className="board-panel board-action" data-interaction-focus="actions">
-      <ActionBoard locale={locale} season={state.enableThroughTheSeasons ? state.throughTheSeasons?.currentSeason : undefined} baseActions={baseActions} roundSlots={roundSlots} currentPlayer={currentPlayer} players={state.players} futureMeeples={state.futureMeeples} scheduledEffects={state.players.flatMap(player => (player.scheduledEffects ?? []).map(effect => ({ ...effect, playerId: player.id })))} canTakeAction={canTakeActionForBoard} takeAction={takeAction} currentRound={state.round} devMode={devMode} highlightedActionIds={highlightedActionIds} actionSpaceSelectionActive={!isPublicFarmView && placeFarmerChoiceBySpaceId.size > 0} actionSpaceReservations={actionBoardProjection.actionSpaceReservations} actionSpaceAttachments={actionBoardProjection.actionSpaceAttachments} leftActionNames={actionBoardProjection.leftActionNames} enablePrecisionMode={isMobile} />
+      <ActionBoard locale={locale} season={state.enableThroughTheSeasons ? state.throughTheSeasons?.currentSeason : undefined} baseActions={baseActions} roundSlots={roundSlots} currentPlayer={currentPlayer} players={state.players} futureMeeples={state.futureMeeples} scheduledEffects={state.players.flatMap(player => (player.scheduledEffects ?? []).map(effect => ({ ...effect, playerId: player.id })))} canTakeAction={canTakeActionForBoard} isObservedSceneActive={isObservedSceneActive} takeAction={takeAction} currentRound={state.round} devMode={devMode} highlightedActionIds={highlightedActionIds} actionSpaceSelectionActive={!isPublicFarmView && placeFarmerChoiceBySpaceId.size > 0} actionSpaceReservations={actionBoardProjection.actionSpaceReservations} actionSpaceAttachments={actionBoardProjection.actionSpaceAttachments} leftActionNames={actionBoardProjection.leftActionNames} enablePrecisionMode={isMobile} />
     </section>
   )
   const showMoorBoard = !!(state.enableFarmersOfTheMoor && state.farmersOfTheMoor)
@@ -2337,6 +2345,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
               seasonActions={seasonActions}
               players={state.players}
               canTakeAction={(space) => canTakeActionForBoard(space, currentPlayer)}
+              isObservedSceneActive={isObservedSceneActive}
               takeAction={takeSeasonAction}
             />
           </section>

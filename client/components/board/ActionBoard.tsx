@@ -203,6 +203,7 @@ type Props = {
   futureMeeples: FutureMeeple[]
   scheduledEffects?: OwnedScheduledEffect[]
   canTakeAction: (space: ActionSpace, player: PlayerState) => boolean
+  isObservedSceneActive?: (space: ActionSpace) => boolean
   takeAction: (space: ActionSpace) => void
   currentRound: number
   devMode: boolean
@@ -427,7 +428,7 @@ const getHarvestPositions = (playerCount: 2 | 3 | 4 | 5 | 6, railWidth: number):
 
 export const ActionBoard = ({
   locale, baseActions, roundSlots, currentPlayer, players, season,
-  futureMeeples, scheduledEffects = [], canTakeAction, takeAction, currentRound, devMode,
+  futureMeeples, scheduledEffects = [], canTakeAction, isObservedSceneActive, takeAction, currentRound, devMode,
   highlightedActionIds = new Set<string>(),
   actionSpaceSelectionActive = false,
   actionSpaceReservations = new Map<string, ActionSpaceReservationDisplay[]>(),
@@ -474,13 +475,16 @@ export const ActionBoard = ({
   })
   const weather = seasonConditions(season, currentRound)
   const sites = [
-    ...fixed.map(({ space, pos, canTake }) => site(space.id, pos, 0, space.resources, !canTake)),
+    ...fixed.map(({ space, pos, canTake }) => {
+      const frozen = weather.frozen && space.id === 'fishing'
+      return site(space.id, pos, 0, space.resources, frozen || !(canTake || isObservedSceneActive?.(space)))
+    }),
     ...turns.map(({ slot, pos, visible, canTake }) => site(
       visible ? slot.action?.id ?? '' : '',
       { ...pos, width: ROUND_SLOT_SIZE, height: ROUND_SLOT_SIZE },
       slot.round,
       visible ? slot.action?.resources : undefined,
-      !canTake,
+      !(canTake || (slot.round <= currentRound && slot.action && isObservedSceneActive?.(slot.action))),
     )),
   ]
   const harvestPositions = useMemo(() => getHarvestPositions(playerCount, railWidth), [playerCount, railWidth])

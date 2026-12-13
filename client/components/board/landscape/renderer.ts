@@ -65,7 +65,6 @@ export function mountLandscape(
   let time = 0
   let paused = initiallyPaused
   let additions = paused ? undefined : arrivals(previous, plan, time)
-  const stopped = () => paused || !plan.sites.some(p => p.id && !p.disabled)
   const animation = animateCanvas(
     layer,
     (seconds) => {
@@ -73,7 +72,7 @@ export function mountLandscape(
       if (additions && time - additions.start >= arrivalDuration) additions = undefined
       if (brush) paintLife(brush, plan, style, seconds, stillAreas, homesteads, additions)
     },
-    stopped(),
+    paused,
   )
 
   async function start() {
@@ -121,7 +120,7 @@ export function mountLandscape(
   return {
     pause(value: boolean) {
       paused = value
-      animation.pause(stopped())
+      animation.pause(paused)
       if (paused && additions) {
         additions = undefined
         if (brush) animation.refresh()
@@ -135,7 +134,6 @@ export function mountLandscape(
       })
       plan = next
       if (redraw) repaint?.()
-      animation.pause(stopped())
       if (brush) animation.refresh()
     },
     dispose() {

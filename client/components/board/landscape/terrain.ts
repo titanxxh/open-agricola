@@ -27,7 +27,7 @@ function track(c: Brush, d: string, layers: [number, string][]) {
   }
 }
 
-export function bridge(c: Brush, x: number, y: number, length: number, angle: number) {
+function bridge(c: Brush, x: number, y: number, length: number, angle: number) {
   c.save()
   c.translate(x, y)
   c.rotate(angle)
@@ -164,7 +164,12 @@ function verge(c: Brush, x: number, y: number, width: number, rng: Random, snow:
   }
 }
 
-export function pasture(c: Brush, width: number, height: number, rng: Random, ink: boolean, ground?: HTMLImageElement) {
+export function terrain(c: Brush, map: MapPlan, style: Landscape, ground?: HTMLImageElement) {
+  const { width, height, count, rail } = map
+  const east = width - 830
+  const rng = randomSource(519)
+  const ink = style === 'ink'
+  const snow = map.season === 'winter'
   if (ground) {
     const texture = c.createPattern(ground, 'repeat')
     if (texture) {
@@ -174,15 +179,6 @@ export function pasture(c: Brush, width: number, height: number, rng: Random, in
   } else grass(c, width, height, rng, ink)
   speckle(c, width, height, rng)
   for (let i = 0; i < width / 6; i++) flowers(c, rng() * width, rng() * height, 7 + rng() * 9, rng)
-}
-
-export function terrain(c: Brush, map: MapPlan, style: Landscape, ground?: HTMLImageElement) {
-  const { width, height, count, rail } = map
-  const east = width - 830
-  const rng = randomSource(519)
-  const ink = style === 'ink'
-  const snow = map.season === 'winter'
-  pasture(c, width, height, rng, ink, ground)
   seasonGround(c, map)
   c.save()
   c.translate(east, 0)
@@ -211,7 +207,7 @@ export function terrain(c: Brush, map: MapPlan, style: Landscape, ground?: HTMLI
         [345, 813],
       ],
       33,
-      snow,
+      map,
       ink,
       [224, 452],
     )
@@ -234,7 +230,7 @@ export function terrain(c: Brush, map: MapPlan, style: Landscape, ground?: HTMLI
         [751, 823],
       ],
       46,
-      snow,
+      map,
       ink,
     )
     bridge(c, 761, 447, 84, -0.18)
@@ -268,7 +264,7 @@ export function terrain(c: Brush, map: MapPlan, style: Landscape, ground?: HTMLI
         [-482, 822],
       ],
       29,
-      snow,
+      map,
       ink,
     )
     if (!ink) bridge(c, -305, 285, 63, 0.26)
@@ -301,7 +297,7 @@ export function terrain(c: Brush, map: MapPlan, style: Landscape, ground?: HTMLI
           [105, 834],
         ],
         51,
-        snow,
+        map,
         ink,
       )
       bridge(c, 72, 612, 93, -0.12)
