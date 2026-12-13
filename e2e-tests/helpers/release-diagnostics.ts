@@ -12,7 +12,7 @@ type ResourceType = 'document' | 'api' | 'image' | 'font'
 type FrameDetail = {
   messageType: MessageType
   roomId?: string
-  sync?: 'snapshot' | 'delta' | 'other'
+  sync?: 'snapshot' | 'history-reference' | 'delta' | 'other'
   joinIntent?: 'join' | 'resume' | 'other'
   playerIndex?: number
 }
@@ -62,7 +62,7 @@ const frameDetail = (payload: string | Buffer): FrameDetail => {
   if (typeof value !== 'object' || value === null || !('type' in value)) return { messageType: 'unparseable' }
   const detail: FrameDetail = { messageType: messageType(value.type) }
   if ('roomId' in value && typeof value.roomId === 'string' && roomIdPattern.test(value.roomId)) detail.roomId = value.roomId
-  if ('sync' in value) detail.sync = value.sync === 'snapshot' || value.sync === 'delta' ? value.sync : 'other'
+  if ('sync' in value) detail.sync = value.sync === 'snapshot' || value.sync === 'history-reference' || value.sync === 'delta' ? value.sync : 'other'
   if ('intent' in value) detail.joinIntent = value.intent === 'join' || value.intent === 'resume' ? value.intent : 'other'
   if ('playerIndex' in value && typeof value.playerIndex === 'number' && Number.isInteger(value.playerIndex) && value.playerIndex >= 0 && value.playerIndex < 6) detail.playerIndex = value.playerIndex
   return detail

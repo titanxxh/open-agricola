@@ -4,7 +4,7 @@ import { expect, test, type APIResponse, type BrowserContext } from '@playwright
 import { authCookieNames } from '../server/auth-cookies'
 import { createOpeningSession } from '../server/__tests__/_helpers/session-fixtures'
 import { serializeSessionSnapshot } from '../shared/session/serialization'
-import type { ServerEvent } from '../shared/contract/protocol/ws'
+import type { WireServerEvent } from './helpers/server-events'
 import { browserRequestHeaders, BACKEND_URL, FRONTEND_URL } from './fixtures'
 import { finishWsOpening, observeWsOpening, type WsOpeningSeat } from './helpers/ws-opening'
 
@@ -56,7 +56,7 @@ test('an opening choice is submitted once while its committed snapshot is delaye
         server.send(message)
       })
       server.onMessage(message => {
-        const event: ServerEvent = JSON.parse(message.toString())
+        const event: WireServerEvent = JSON.parse(message.toString())
         if (skipCommands > 0 && !released && event.type === 'stateUpdate') {
           const release = () => client.send(message)
           releases.push(release)

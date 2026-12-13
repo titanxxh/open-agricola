@@ -4,7 +4,8 @@ import { devices, expect, test, type APIRequestContext, type Page, type WebSocke
 import { createWorkSession } from '../server/__tests__/_helpers/session-fixtures'
 import { serializeState } from '../shared/session/serialization'
 import type { GameState, SessionResponse } from '../shared/contract/types'
-import type { ClientCommand, ServerEvent } from '../shared/contract/protocol/ws'
+import type { ClientCommand } from '../shared/contract/protocol/ws'
+import type { WireServerEvent } from './helpers/server-events'
 import { browserRequestHeaders, BACKEND_URL } from './fixtures'
 import { matrixVariant } from './helpers/extended'
 import { joinRoomClients, roomDriver, roomSnapshot } from './room-command-driver'
@@ -114,7 +115,7 @@ test.describe('mobile fence confirmation', () => {
           upstream.send(raw)
         })
         upstream.onMessage(raw => {
-          const message: ServerEvent = JSON.parse(raw.toString())
+          const message: WireServerEvent = JSON.parse(raw.toString())
           if (isFirstSocket && interruption === 'after commit' && confirmations[0]?.requestId &&
             (message.type === 'stateUpdate' || message.type === 'commandReceipt') &&
             message.requestId === confirmations[0].requestId) return

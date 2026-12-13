@@ -1,5 +1,6 @@
 // @covers client/styles/pages/
 // @covers server/connection/
+import { observeServerEvents } from './helpers/server-events'
 import { authCookieNames } from '../server/auth-cookies'
 import { expect, test, type APIResponse, type BrowserContext, type Page } from '@playwright/test'
 import { browserRequestHeaders, BACKEND_URL, FRONTEND_URL, openGameEndControls } from './fixtures'
@@ -33,8 +34,7 @@ async function authenticate(context: BrowserContext, name: string, locale: Local
 function observe(page: Page) {
   const recorded: { latest?: StateUpdateEnvelope; messages: ServerEvent[]; sent: string[] } = { messages: [], sent: [] }
   page.on('websocket', socket => {
-    socket.on('framereceived', event => {
-      const message: ServerEvent = JSON.parse(event.payload.toString())
+    observeServerEvents(socket, message => {
       recorded.messages.push(message)
       if (message.type === 'stateUpdate') recorded.latest = message
     })

@@ -42,9 +42,10 @@ async function play(scenario: Scenario, out: string, steps: number) {
   const clicked: string[] = []
   sockets.on('connection', socket => {
     const send = (event: object) => socket.send(JSON.stringify(event))
+    let version = 1
     const snapshot = (requestId?: string, error?: string) => send({
-      type: 'stateUpdate', roomId: 'dev4', version: 1, sync: 'snapshot', cause: requestId ? 'action' : 'reconnect',
-      requestId, payload: { state: { round: 1 }, ok: !error, error },
+      type: 'stateUpdate', roomId: 'dev4', version, sync: 'snapshot', cause: requestId ? 'action' : 'reconnect',
+      requestId, payload: { state: { round: version, log: [{ key: 'log.gameStart' }] }, historyWindow: { branchId: 'main' }, ok: !error, error },
     })
     snapshot()
     socket.on('message', raw => {
@@ -61,6 +62,12 @@ async function play(scenario: Scenario, out: string, steps: number) {
         snapshot(requestId, 'space occupied')
       } else if (requestId === 'click-2') {
         send({ type: 'error', requestId, error: 'stale input', code: 'command_input_stale' })
+      } else if (requestId === 'click-5') {
+        const baseVersion = version++
+        send({
+          type: 'stateUpdate', roomId: 'dev4', version, baseVersion, branchId: 'main', sync: 'history-reference',
+          cause: 'action', requestId, payload: { state: { round: 2 }, ok: true },
+        })
       } else {
         const outcome = requestId === 'click-3' ? { ok: false, error: 'rejected' } : { ok: true }
         send({ type: 'commandReceipt', status: 'completed', requestId, receipt: { ...identity, outcome } })
@@ -97,12 +104,13 @@ for (const scenario of ['disconnect', 'timeout'] as const) {
 }
 
 test('playtest retains same-version rejections and the next confirmed command', async () => {
-  const { trace, summary } = await play('replies', test.info().outputPath('play'), 4)
+  const { trace, summary } = await play('replies', test.info().outputPath('play'), 5)
   expect(trace).toMatchObject([
     { requestId: 'click-1', progressed: true, response: { ok: false, error: 'space occupied' } },
     { requestId: 'click-2', progressed: true, response: { ok: false, error: 'stale input', code: 'command_input_stale' } },
     { requestId: 'click-3', progressed: true, response: { ok: false, error: 'rejected' } },
     { requestId: 'click-4', progressed: true, response: { ok: true } },
+    { requestId: 'click-5', progressed: true, response: { ok: true }, after: { round: 2, logLen: 1 } },
   ])
   expect(summary.reset).toMatchObject({ requestId: 'reset', response: { ok: true } })
 })

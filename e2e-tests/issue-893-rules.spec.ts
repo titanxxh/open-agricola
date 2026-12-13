@@ -1,12 +1,13 @@
 // @covers shared/contract/protocol/
+import { installServerEventDecoder, type WireServerEvent } from './helpers/server-events'
 import { authCookieNames } from '../server/auth-cookies'
 import { expect, test, type Page, type APIResponse } from '@playwright/test'
 import { browserRequestHeaders, BACKEND_URL, FRONTEND_URL } from './fixtures'
-import type { ServerEvent } from '../shared/contract/protocol/ws'
 
 const CARD = 'D159_ReedSeller'
 
 const captureState = async (page: Page) => {
+  await installServerEventDecoder(page)
   await page.addInitScript(() => {
     localStorage.setItem('open-agricola-locale-v2', 'en')
     const NativeWebSocket = window.WebSocket
@@ -14,8 +15,9 @@ const captureState = async (page: Page) => {
       constructor(url: string | URL, protocols?: string | string[]) {
         super(url, protocols)
         ;(window as unknown as { auditSocket: WebSocket }).auditSocket = this
-        this.addEventListener('message', (event) => {
-          const message = JSON.parse(event.data as string) as ServerEvent
+        const decode = window.createServerEventDecoder()
+        this.addEventListener('message', event => {
+          const message = decode(event.data)
           if (message.type === 'stateUpdate') (window as unknown as { auditState: unknown }).auditState = message.payload
           if (message.type === 'commandScope') (window as unknown as { auditScope: unknown }).auditScope = message.scope
           if (message.type === 'stateUpdate') (window as unknown as { auditContext: unknown }).auditContext = { roomId: message.roomId, expectedVersion: message.version, inputWindowId: message.inputWindow?.id }
@@ -36,7 +38,7 @@ const sendDebugCommand = async (page: Page, command: Record<string, unknown>) =>
     return await new Promise<number>((resolve, reject) => {
       const timer = setTimeout(() => { audit.auditSocket.removeEventListener('message', receive); reject(new Error('Debug command receipt timed out')) }, 10000)
       const receive = (event: MessageEvent) => {
-        const message = JSON.parse(event.data as string) as ServerEvent
+        const message = JSON.parse(event.data as string) as WireServerEvent
         if (message.type !== 'commandReceipt' || message.status !== 'completed' || message.receipt.commandId !== commandId) return
         clearTimeout(timer)
         audit.auditSocket.removeEventListener('message', receive)

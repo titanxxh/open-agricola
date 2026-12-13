@@ -1,3 +1,4 @@
+import { observeServerEvents } from './server-events'
 import { authCookieNames } from '../../server/auth-cookies'
 import { expect, type APIRequestContext, type APIResponse, type BrowserContext, type Page, type TestInfo } from '@playwright/test'
 import type { ClientCommand, ServerEvent } from '../../shared/contract/protocol/ws'
@@ -41,9 +42,7 @@ export class SoloBrowserDriver {
   constructor(page: Page) {
     this.page = page
     page.on('websocket', socket => {
-      socket.on('framereceived', ({ payload }) => {
-        if (typeof payload === 'string') this.events.push(JSON.parse(payload) as ServerEvent)
-      })
+      observeServerEvents(socket, message => this.events.push(message))
       socket.on('framesent', ({ payload }) => {
         if (typeof payload === 'string') this.commands.push(JSON.parse(payload) as ClientCommand)
       })

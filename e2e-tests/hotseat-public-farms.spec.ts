@@ -1,7 +1,7 @@
 // @covers client/components/board/
+import { installServerEventDecoder } from './helpers/server-events'
 import { expect, test, type Page } from '@playwright/test'
 import type { GameSyncPayload } from '../shared/contract/protocol/game'
-import type { ServerEvent } from '../shared/contract/protocol/ws'
 import { browserRequestHeaders, BACKEND_URL, FRONTEND_URL, finishHotseatOpening } from './fixtures'
 
 type HotseatProbe = { socket: WebSocket; payload?: GameSyncPayload; sent: Array<{ type: string }> }
@@ -10,6 +10,7 @@ declare global {
 }
 
 const captureRoom = async (page: Page) => {
+  await installServerEventDecoder(page)
   await page.addInitScript(() => {
     localStorage.setItem('open-agricola-locale-v2', 'en')
     const NativeWebSocket = window.WebSocket
@@ -20,8 +21,9 @@ const captureRoom = async (page: Page) => {
         if ([protocols ?? []].flat().some(protocol => protocol.startsWith('vite-'))) return
         this.probed = true
         window.hotseatProbe = { socket: this, sent: [] }
+        const decode = window.createServerEventDecoder()
         this.addEventListener('message', event => {
-          const message = JSON.parse(event.data as string) as ServerEvent
+          const message = decode(event.data)
           if (message.type === 'stateUpdate') window.hotseatProbe.payload = message.payload
         })
       }

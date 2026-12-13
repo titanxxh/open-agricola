@@ -6,6 +6,7 @@ import { performance } from 'node:perf_hooks'
 import { createTestDatabase } from '../../server/__tests__/_helpers/postgres'
 import type { WebSocket } from 'ws'
 import '../../shared/cards/register-all.ts'
+import { GAME_CLIENT_CAPABILITIES, type ClientCapability } from '../../shared/contract/client-capabilities.ts'
 import { rehydrateState, serializeSessionSnapshot, type PersistedSessionSnapshot } from '../../shared/session/serialization.ts'
 import { GameSession, type SessionResponse } from '../../server/game/authoritative-session.ts'
 import { PostgresRoomPersistence } from '../../server/game/persistence/postgres-adapter.ts'
@@ -140,6 +141,7 @@ const percentile = (values: number[], quantile: number): number => {
 }
 
 export const runRoomWorkload = async (workload: RoomWorkload, options: {
+  clientCapabilities?: readonly ClientCapability[]
   onPacket?: (packet: { commandIndex: number; playerIndex: number; data: string }) => void
   nameMode?: 'matched' | 'override'
 } = {}) => {
@@ -166,6 +168,10 @@ export const runRoomWorkload = async (workload: RoomWorkload, options: {
     })),
     maxPlayers: workload.players, status: 'playing', version: 0, startedAt: 1, createdBy: 'u0',
   }
+  const declareCapabilities = () => {
+    if (options.clientCapabilities) for (const { ws } of room.players) broadcaster.declareClientCapabilities(ws, options.clientCapabilities)
+  }
+  declareCapabilities()
   await committer.lockNewRoom(room)
   const latencies: number[] = []
   const ruleSamples: number[] = []
@@ -184,12 +190,13 @@ export const runRoomWorkload = async (workload: RoomWorkload, options: {
       commandIndex = index
       if (command.type === 'restart') {
         committer.shutdown()
-        const saved = (await persistence.load(room.id))?.serialized
-        if (!saved) throw new Error('benchmark restart lost snapshot')
+        const saved = await persistence.load(room.id)
+        if (!saved?.serialized) throw new Error('benchmark restart lost snapshot')
         room.session.dispose()
-        room.session = new GameSession(rehydrateState(saved))
+        room.session = new GameSession(rehydrateState(saved.serialized))
         committer = makeCommitter()
-        const restored = await committer.prepareRoom(room, { missingPrefix: false })
+        declareCapabilities()
+        const restored = await committer.prepareRoom(room, { missingPrefix: false }, saved)
         if (restored.kind === 'blocked') throw new Error(restored.error)
         continue
       }
@@ -248,7 +255,7 @@ if (process.argv[1]?.endsWith('room-performance.ts')) {
     const limits = readCgroupLimits()
     assertResourceLimits(limits, process.argv.includes('--allow-unconstrained'))
     const results = []
-    for (const players of [2, 4]) results.push(await runRoomWorkload(JSON.parse(readFileSync(join(path, `${players}p.json`), 'utf8')) as RoomWorkload))
+    for (const players of [2, 4]) results.push(await runRoomWorkload(JSON.parse(readFileSync(join(path, `${players}p.json`), 'utf8')) as RoomWorkload, { clientCapabilities: GAME_CLIENT_CAPABILITIES }))
     const report = JSON.stringify({ node: process.version, storage: 'postgresql', measurement: 'App process CPU and writes exclude the PostgreSQL service; no capacity acceptance.', ...limits, commit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), results }) + '\n'
     const output = process.argv[4]
     if (output && !output.startsWith('--')) {

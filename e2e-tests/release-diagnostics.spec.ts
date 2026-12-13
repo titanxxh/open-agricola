@@ -52,6 +52,7 @@ async function controlServer() {
       if (message.type === 'getCommandScope') socket.send(JSON.stringify({ type: 'commandScope', scope: { token: 'scope-secret' } }))
       if (message.type === 'joinRoom') {
         socket.send(JSON.stringify({ type: 'roomJoined', roomId, playerIndex: 0 }))
+        if (missingSnapshot) socket.send(JSON.stringify({ type: 'stateUpdate', roomId, sync: 'history-reference', payload: { secret: 'state-secret' } }))
         socket.send(JSON.stringify({ type: 'stateUpdate', roomId, sync: 'delta', payload: { secret: 'state-secret' } }))
         if (!missingSnapshot) setTimeout(() => {
           if (socket.readyState === socket.OPEN) socket.send(JSON.stringify({ type: 'stateUpdate', roomId, sync: 'snapshot', payload: { secret: 'state-secret' } }))
@@ -115,6 +116,8 @@ test('release diagnostics distinguishes a joined seat without a full snapshot on
     const evidence = diagnostics.snapshot()
     expect(evidence.entries.some(event => event.kind === 'frame' && event.messageType === 'roomJoined' && event.roomId === roomId && event.playerIndex === 0)).toBe(true)
     expect(evidence.entries.some(event => event.kind === 'frame' && event.messageType === 'stateUpdate' && event.sync === 'delta')).toBe(true)
+    expect(evidence.entries.some(event => event.kind === 'frame' && event.messageType === 'stateUpdate' && event.sync === 'history-reference')).toBe(true)
+    expect(diagnostics.checkpoint()).toBeUndefined()
     expect(evidence.entries.some(event => event.kind === 'frame' && event.messageType === 'stateUpdate' && event.sync === 'snapshot')).toBe(false)
   } finally {
     diagnostics.dispose()

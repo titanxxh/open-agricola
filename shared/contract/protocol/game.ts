@@ -126,3 +126,12 @@ export type StateUpdateEnvelope = {
   payload: GameSyncPayload
   emittedAt: number
 }
+
+export type HistoryReferenceEnvelope = Omit<StateUpdateEnvelope, 'sync' | 'payload'> & {
+  sync: 'history-reference'
+  baseVersion: number
+  branchId: string
+  payload: Omit<GameSyncPayload, 'state' | 'historyWindow'> & {
+    state: Omit<SerializedGameState, 'log' | 'events' | 'publicEventArchive'>
+  }
+}

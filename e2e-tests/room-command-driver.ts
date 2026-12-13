@@ -1,3 +1,4 @@
+import { installServerEventDecoder, type WireServerEvent } from './helpers/server-events'
 import { authCookieNames } from '../server/auth-cookies'
 import { expect, type APIRequestContext, type APIResponse, type Page } from '@playwright/test'
 import type { GameSyncPayload } from '../shared/contract/protocol/game'
@@ -38,6 +39,7 @@ export async function joinRoomClients(pages: readonly Page[], request: APIReques
   for (const [index, page] of pages.entries()) {
     const username = `lifecycle_${suffix}_${index}`
     await authenticateRoomClient(page, request, username)
+    await installServerEventDecoder(page)
     await page.addInitScript(locale => {
       localStorage.setItem('open-agricola-locale-v2', locale)
       window.lifecycleMessages = []
@@ -46,8 +48,9 @@ export async function joinRoomClients(pages: readonly Page[], request: APIReques
         constructor(url: string | URL, protocols?: string | string[]) {
           super(url, protocols)
           window.lifecycleSocket = this
+          const decode = window.createServerEventDecoder()
           this.addEventListener('message', event => {
-            const message: ServerEvent = JSON.parse(event.data)
+            const message = decode(event.data)
             window.lifecycleMessages.push(message)
             if (message.type === 'stateUpdate') window.lifecycleUpdate = message
           })
@@ -78,7 +81,7 @@ export function roomDriver(pages: readonly Page[]) {
       const scopeRequest = `${requestId}-scope`
       const scope = await new Promise<Extract<ServerEvent, { type: 'commandScope' }>>((resolve, reject) => {
         const receive = (event: MessageEvent) => {
-          const message: ServerEvent = JSON.parse(event.data)
+          const message: WireServerEvent = JSON.parse(event.data)
           if (!('requestId' in message) || message.requestId !== scopeRequest) return
           clearTimeout(timer)
           window.lifecycleSocket.removeEventListener('message', receive)
