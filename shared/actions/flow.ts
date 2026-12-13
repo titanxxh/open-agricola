@@ -5,7 +5,6 @@ import type {
   ActionSpace,
   CanBeExecutedByPlayer,
   CanBeExecutedByPlayerContext,
-  GameState,
   Resource,
 } from '../contract/types'
 import { requireActionHookRegistry, type ActionHookContext } from './hooks'
@@ -188,14 +187,6 @@ const afterCollection = (
   }
 }
 
-const cloneBeforeContext = (context: FlowDoableContext): FlowDoableContext => {
-  const state = JSON.parse(JSON.stringify(context.state)) as GameState
-  state.actionSpaces = state.actionSpaces.map((space, index) => ({ ...context.state.actionSpaces[index], ...space }))
-  const player = state.players.find((candidate) => candidate.id === context.player.id)!
-  const space = state.actionSpaces.find((candidate) => candidate.id === context.space.id) ?? context.space
-  return { ...context, state, player, space }
-}
-
 export const canStartBefore = (
   actionId: string,
   context: FlowDoableContext,
@@ -208,13 +199,12 @@ export const canStartBefore = (
   return getMatchingListeners({ ...context, actionId, phase: 'before' }).some((entry) => {
     const { id, beforeAdmission } = entry.registration
     if (beforeAdmission === 'triggerOnly' || suppressed.has(id)) return false
-    const probe = beforeAdmission === 'afterCollect' ? context : cloneBeforeContext(context)
-    const result = executeCardListener(entry.registration, { ...probe, actionId, phase: 'before' }, listenerOwnerOptions(entry))
+    const result = executeCardListener(entry.registration, { ...context, actionId, phase: 'before' }, listenerOwnerOptions(entry))
     if (!result?.flow) return false
-    const owner = probe.state.players.find((candidate) => candidate.id === entry.ownerPlayerId) ?? probe.player
+    const owner = context.state.players.find((candidate) => candidate.id === entry.ownerPlayerId) ?? context.player
     const actionContext = suppressBeforeListeners(context.actionContext, [id])
     const canStart = evaluateFlowDoable({ ...result.flow, optional: false }, {
-      ...probe, player: owner, sourceCard: result.sourceCard ?? entry.cardId, actionContext,
+      ...context, player: owner, sourceCard: result.sourceCard ?? entry.cardId, actionContext,
     }, resolveAction, seenActionIds)
     if (!canStart || beforeAdmission !== 'afterCollect') return canStart
     const next = afterCollection({ ...context, actionContext }, result.flow)
