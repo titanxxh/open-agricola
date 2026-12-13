@@ -11,6 +11,19 @@ import {
 } from '../replay-codec.ts'
 
 describe('replay codec', () => {
+  it('keeps escaped paths and deterministic bytes for repeated keys and large dictionaries', () => {
+    const index = Object.fromEntries(Array.from({ length: 1200 }, (_, i) => [`a"/~${i}`, i]))
+    const stable = [index, -0, 1e-7]
+    const before = { '': { 'a/b': [{ '~0': 1 }, stable] }, stable }
+    const after = { '': { 'a/b': [{ '~0': 2 }, stable] }, stable }
+    const expected = JSON.stringify(Object.fromEntries(Object.keys(index).sort().map(key => [key, index[key]])))
+    expect(canonicalJson(index)).toBe(expected)
+    expect(canonicalJson(index)).toBe(expected)
+    const delta = createReplayDelta(before, after)
+    expect(delta).toEqual([{ op: 'replace', path: '//a~1b/0/~00', value: 2 }])
+    expect(applyReplayDelta(before, delta)).toEqual(after)
+  })
+
   it('canonicalizes object keys recursively while preserving array order', () => {
     const left = { z: 1, a: { y: 2, x: 3 }, list: [{ b: 1, a: 2 }, 4] }
     const right = { list: [{ a: 2, b: 1 }, 4], a: { x: 3, y: 2 }, z: 1 }
