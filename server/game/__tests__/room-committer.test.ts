@@ -1212,6 +1212,41 @@ describe('RoomCommitter', () => {
       .toMatchObject({ kind: 'committed', stepNo: 2 })
   })
 
+  it('checks the original frame hash even when recovery already loaded a matching room and version', async () => {
+    const room = makeRoom()
+    await createCommitter().prepareRoom(room, { missingPrefix: false })
+    const snapshot = (await persistence.load(room.id))!
+    const restored = snapshotToRoom(snapshot)
+    await db.prepare('UPDATE game_replay_steps SET frame_hash=? WHERE room_id=?').run('0'.repeat(64), room.id)
+    const { scheduler, tasks } = fakeScheduler()
+    const recovered = createCommitter({ scheduler })
+    expect(await recovered.prepareRoom(restored, { missingPrefix: true }, snapshot))
+      .toMatchObject({ kind: 'blocked', error: expect.stringContaining('replay frame hash mismatch') })
+    expect(tasks).toHaveLength(0)
+  })
+
+  it.each(['another room', 'another version', 'retry'])('rereads persisted history when a loaded frame belongs to %s', async scenario => {
+    const room = makeRoom()
+    await createCommitter().prepareRoom(room, { missingPrefix: false })
+    const snapshot = (await persistence.load(room.id))!
+    const restored = snapshotToRoom(snapshot)
+    const { scheduler, tasks } = fakeScheduler()
+    const recovered = createCommitter({ scheduler })
+    if (scenario === 'another room') snapshot.id = 'different-room'
+    if (scenario === 'another version') snapshot.version = restored.version + 1
+    if (scenario === 'retry') {
+      vi.spyOn(persistence, 'loadReplayHead').mockRejectedValueOnce(new Error('temporary read failure'))
+      expect(await recovered.prepareRoom(restored, { missingPrefix: true }, snapshot))
+        .toMatchObject({ kind: 'blocked', error: 'temporary read failure' })
+      expect(tasks).toHaveLength(1)
+    }
+    await db.prepare('DELETE FROM room_history_nodes WHERE room_id=?').run(room.id)
+    if (scenario === 'retry') await tasks.shift()!.callback()
+    else await recovered.prepareRoom(restored, { missingPrefix: true }, snapshot)
+    expect(recovered.blockedError(room.id)).toContain('Missing Room history')
+    expect(tasks).toHaveLength(0)
+  })
+
   it('permanently blocks a corrupt Room history reference without scheduling storage retries', async () => {
     const room = makeRoom()
     ;(await createCommitter().prepareRoom(room, { missingPrefix: false }))

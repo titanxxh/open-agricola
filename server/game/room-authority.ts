@@ -80,7 +80,7 @@ export class RoomAuthority {
         await this.committer.lockNewRoom(room)
         await this.checkpoint.recordMeta(room)
       }
-      const result = await this.committer.prepareRoom(room, { missingPrefix: room.status === 'playing' })
+      const result = await this.committer.prepareRoom(room, { missingPrefix: room.status === 'playing' }, snap)
       if (result.kind === 'blocked') console.warn(JSON.stringify({ event: 'restored_room_replay_blocked', roomId, error: result.error }))
       await this.directory.db.transaction(() => this.directory.markActive(room.id, owner))()
       await this.retainOffline(room, Date.now())

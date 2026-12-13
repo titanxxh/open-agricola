@@ -90,6 +90,28 @@ describe('my active room summaries', () => {
     expect(await listMyActiveRooms(db, 'outsider')).toEqual([])
   })
 
+  it('keeps only public seat data in the envelope and matches a retained body after a rename', async () => {
+    const { db, persistence, snapshot, meta } = await setup()
+    const id = 'named-room'
+    await persistence.save(id, snapshot, meta)
+    const renamed = 'New game name\u0000'
+    const state = { ...snapshot.state, cardEdition: 'classic' as const, players: snapshot.state.players.map((player, index) =>
+      index === 0 ? { ...player, name: renamed, minorHand: ['private-minor'] } : player) }
+    await persistence.save(id, { ...snapshot, state }, meta)
+    const row = await db.prepare('SELECT state_json FROM rooms WHERE id=?').get<{ state_json: string }>(id)
+    const envelope = JSON.parse(row!.state_json)
+    expect(JSON.parse(envelope.lobbyJson).state.players).toEqual(state.players.map(({ name, nameIsDefault, color }) => ({ name, nameIsDefault, color })))
+    expect(row!.state_json).not.toContain('private-minor')
+    const rooms = await listMyActiveRooms(db, 'bob')
+    expect(rooms[0]?.players[0]?.name).toBe(renamed)
+    expect(rooms[0]?.card_edition).toBe('classic')
+    const { lobbyJson: _lobbyJson, ...legacy } = envelope
+    await db.prepare('UPDATE rooms SET state_json=? WHERE id=?')
+      .run(JSON.stringify(legacy), id)
+    expect(await listMyActiveRooms(db, 'bob')).toEqual(rooms)
+    expect((await persistence.load(id))?.serialized?.state.players[0]?.minorHand).toEqual(['private-minor'])
+  })
+
   it('uses the pending frame owner and keeps your-turn rooms first', async () => {
     const { db, persistence, snapshot, meta, session } = await setup()
     await persistence.save('ordinary', snapshot, meta)

@@ -2,7 +2,7 @@ import type { LobbyExpansion, LobbyGameProgress, MyActiveRoom } from '../shared/
 import { playerColorOptions } from '../shared/contract/state-constants'
 import { waitingSeatIndexes } from '../shared/session/waiting-seats'
 import type { PostgresDatabase } from './database/postgres'
-import { parseRoomBody } from './game/persistence/room-body-codec'
+import { parseRoomBody, ROOM_BODY_ENCODING } from './game/persistence/room-body-codec'
 
 type RoomDetails = Pick<MyActiveRoom, 'players' | 'progress' | 'expansions' | 'waiting_player_indexes'>
 type RoomRow = Omit<MyActiveRoom, keyof RoomDetails | 'hotseat' | 'card_edition'> & {
@@ -51,32 +51,40 @@ function lobbyDetails(state: Record<string, unknown> | null, seats: number[], st
 
 export async function listMyActiveRooms(db: PostgresDatabase, userId: string): Promise<MyActiveRoom[]> {
   const rows = await db.prepare(`
-    WITH my_rooms AS (
+    WITH owned AS MATERIALIZED (
       SELECT r.id, r.status, r.max_players, r.hotseat, r.created_at, r.started_at, r.updated_at,
              r.state_json, r.card_edition, rp.player_index,
              ARRAY(SELECT owner.player_index::integer FROM room_players owner
                WHERE owner.room_id=r.id AND owner.user_id=rp.user_id ORDER BY owner.player_index) AS owned_player_indexes,
              ARRAY(SELECT player_index::integer FROM room_players WHERE room_id = r.id ORDER BY player_index) AS occupied_seats,
-             CASE WHEN r.status = 'playing' AND r.state_json IS JSON THEN
-               CASE WHEN r.state_json::jsonb #>> '{state,phase}' = 'playing'
-                      AND (r.state_json::jsonb #>> '{state,gameOver}') IS DISTINCT FROM 'true'
-                    THEN COALESCE(
-                      (r.state_json::jsonb #>> '{sessionCursor,engineStackCursor,frames,-1,ownerPlayerIndex}')::integer,
-                      (r.state_json::jsonb #>> '{state,currentPlayerIndex}')::integer
-                    ) END
-             END AS current_player_index
+             CASE WHEN r.status = 'playing' AND r.state_json IS JSON THEN r.state_json::jsonb END AS body
       FROM rooms r
       JOIN LATERAL (SELECT owner.player_index, owner.user_id FROM room_players owner
         WHERE owner.room_id=r.id AND owner.user_id=?
           AND (r.hotseat=1 OR owner.player_index=(SELECT min(p.player_index) FROM room_players p
             WHERE p.room_id=r.id AND p.user_id=owner.user_id))) rp ON true
       WHERE r.status != 'finished'
+    ), my_rooms AS (
+      SELECT id, status, max_players, hotseat, created_at, started_at, updated_at,
+             card_edition, player_index, owned_player_indexes, occupied_seats,
+             CASE WHEN body ->> 'roomBodyEncoding' = ?
+                       AND body #>> '{state,phase}' = 'playing'
+                       AND jsonb_typeof(body -> 'lobbyJson') = 'string'
+                  THEN body ->> 'lobbyJson'
+                  ELSE state_json END AS state_json,
+             CASE WHEN body #>> '{state,phase}' = 'playing'
+                       AND (body #>> '{state,gameOver}') IS DISTINCT FROM 'true'
+                  THEN COALESCE(
+                    (body #>> '{sessionCursor,engineStackCursor,frames,-1,ownerPlayerIndex}')::integer,
+                    (body #>> '{state,currentPlayerIndex}')::integer
+                  ) END AS current_player_index
+      FROM owned
     )
     SELECT *, CASE WHEN current_player_index = ANY(owned_player_indexes) THEN 1 ELSE 0 END AS my_turn
     FROM my_rooms
     ORDER BY my_turn DESC, updated_at DESC
     LIMIT 20
-  `).all<RoomRow>(userId)
+  `).all<RoomRow>(userId, ROOM_BODY_ENCODING)
   return rows.map(({ state_json, occupied_seats, hotseat, card_edition, ...room }) => {
     const state = readLobbyState(state_json)
     return { ...room, hotseat: Number(hotseat) === 1,

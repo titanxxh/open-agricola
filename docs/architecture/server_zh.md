@@ -59,6 +59,7 @@ server/game/
 - **分布式 Room** 使用 PostgreSQL 租约和单调 epoch。提交和发布校验 owner 与版本。`RoomDirectory` 用一条 SQL 续租，并核对最近确认的租约，防止迟到的写入覆盖新租约。借连接和执行共用 8 秒截止时间，超时后在 5 秒定时器的下一拍重试。`POST /api/rooms/locate` 返回由 `ingress.ts` 转发的路由。`CommandStore` 记录命令指纹，并随 Room 状态转换提交可重用的回执。`InvalidationStore` 在执行和发布时设屏障，等受影响实例都确认或失去租约后才完成。见 [ADR 0022](../adr/0022-distributed-room-recovery.md) 和 `room-directory.test.ts`。
 - **历史与恢复**（[ADR 0021](../adr/0021-room-owned-history-branches-and-recovery-snapshots.md)）。Room 在同一事务写入不可变历史节点和恢复记录。私有游标通过引用恢复活动作用域、仅供撤销的作用域及原玩家的换手检查点，无需解码回放。查询失败原样向上抛出，供存储重试。读取后解码或完整性检查失败则抛出 `RoomHistoryCorruptionError`。
 - **快照所有权**：`serializeSessionSnapshot` 只捕获一次权威核心；`state` 与 `frame` 共享不可变值；`rehydrateState` 在规范化之前复制。`RoomCommitter` 持有已捕获的 Frame 与 payload，用于比较与重试。
+- **首次加载**。进行中房间首次准备时，若刚读取的快照与房间及回放头版本一致，`RoomCommitter` 可复用原始帧，仍验证帧哈希。独立准备与失败重试重新读取。压缩快照可附带 `lobbyJson`，仅保存大厅显示用的轮次、扩展、版本和玩家姓名颜色等公开字段。缺少摘要的旧快照及选牌阶段仍使用完整状态。
 - **历史窗口**：视角快照携带最近 20 个完整操作组，带稳定记录 ID、按视角绑定的分支 ID、`projectionHash` 锚点与更早一页的游标。`getHistory` / `historyPage` 使用活动座位授权与完整视角过滤；分支或投影变化时返回 `history_branch_changed` / `history_projection_changed`。读取从不写 Room。HTTP、本地与 debug payload 保持完整。
 
 测试：`server/game/__tests__/`、`server/__tests__/session-recovery-data.test.ts`。
