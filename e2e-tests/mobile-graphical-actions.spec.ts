@@ -67,9 +67,11 @@ test('workshop variants expose every action family as graphical boards', async (
     '[aria-label="Seasons Board"] .seasons-board__space-button:not([disabled])',
   ).first()
   await expect(enabledSeason).toBeEnabled()
-  await expect(seasonsSandbox.locator('[aria-label="Seasons Board"] [role="img"]')).toHaveCount(0)
+  const seasonWorkers = seasonButtons.locator('.seasons-board__worker[role="img"]')
+  await expect(seasonWorkers).toHaveCount(0)
   await enabledSeason.click()
-  await expect(seasonsSandbox.locator('[aria-label="Seasons Board"] [role="img"]')).toHaveCount(1)
+  await expect(seasonWorkers).toHaveCount(1)
+  await expect(seasonWorkers).toBeVisible()
 
   const moorSandbox = await configureAndStartSandbox(page, { seasons: false, moor: true })
   await expect(moorSandbox.locator('[aria-label="Seasons Board"]')).toHaveCount(0)
