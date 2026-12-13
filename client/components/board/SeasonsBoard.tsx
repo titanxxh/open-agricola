@@ -158,7 +158,7 @@ export const SeasonsBoard = ({
           )
         })}
       </div>
-      {compact && <SeasonReader key={currentSeason} locale={locale} season={currentSeason} currentRound={currentRound} />}
+      {compact && <SeasonReader key={currentSeason} locale={locale} season={currentSeason} />}
     </section>
   )
 }

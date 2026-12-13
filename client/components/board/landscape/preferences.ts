@@ -57,7 +57,7 @@ export function showFallback(unavailable: Landscape) {
 export function setBoardPreferences(patch: Partial<Options>) {
   update({ ...current, ...patch })
   try {
-    localStorage.setItem(key, JSON.stringify(current))
+    localStorage.setItem(key, JSON.stringify({ ...read(), ...patch }))
   } catch {}
 }
 
