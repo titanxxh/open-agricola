@@ -1,9 +1,13 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { SeasonId } from '../../../../shared/seasons/types'
 import { useBoardPreferences } from './preferences'
+import type { CalendarLayout } from './calendar'
 import type { mountSeasonLayer } from './year'
 
-function useSeasonLayer<T extends HTMLElement>(scene: SeasonId | 'year', frozen = false, disabled = false) {
+function useSeasonLayer<T extends HTMLElement>(
+  scene: SeasonId | 'year',
+  { compact = false, frozen = false, disabled = false }: Partial<CalendarLayout> & { disabled?: boolean },
+) {
   const layer = useRef<T>(null)
   const view = useRef<ReturnType<typeof mountSeasonLayer> | null>(null)
   const { style, paused: pauseBoard } = useBoardPreferences()
@@ -20,7 +24,7 @@ function useSeasonLayer<T extends HTMLElement>(scene: SeasonId | 'year', frozen 
     let disposed = false
     void import('./year')
       .then(({ mountSeasonLayer }) => {
-        if (!disposed) view.current = mountSeasonLayer(node, scene, style, pause.current, frozen)
+        if (!disposed) view.current = mountSeasonLayer(node, scene, style, pause.current, { frozen, compact })
       })
       .catch(() => {
         if (!disposed) delete node.dataset.art
@@ -30,12 +34,12 @@ function useSeasonLayer<T extends HTMLElement>(scene: SeasonId | 'year', frozen 
       view.current?.dispose()
       view.current = null
     }
-  }, [scene, style, frozen])
+  }, [scene, style, frozen, compact])
   return layer
 }
 
-export function SeasonLandscape({ frozen }: { frozen: boolean }) {
-  const layer = useSeasonLayer<HTMLDivElement>('year', frozen)
+export function SeasonLandscape(layout: CalendarLayout) {
+  const layer = useSeasonLayer<HTMLDivElement>('year', layout)
   return (
     <div className="season-landscape" ref={layer} aria-hidden="true">
       <canvas />
@@ -45,7 +49,7 @@ export function SeasonLandscape({ frozen }: { frozen: boolean }) {
 }
 
 export function SeasonIllustration({ season, disabled }: { season: SeasonId; disabled: boolean }) {
-  const layer = useSeasonLayer<HTMLSpanElement>(season, false, disabled)
+  const layer = useSeasonLayer<HTMLSpanElement>(season, { disabled })
   return (
     <span ref={layer} className="seasons-board__illustration" data-scene={season} aria-hidden="true">
       <canvas />

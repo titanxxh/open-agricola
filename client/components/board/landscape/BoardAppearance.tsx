@@ -6,21 +6,9 @@ import './appearance.css'
 export function BoardAppearance({ locale }: { locale: Locale }) {
   const { style, paused } = useBoardPreferences()
   const title = t(locale, 'ui.boardStyle.title')
-  const motion = t(locale, paused ? 'ui.boardStyle.play' : 'ui.boardStyle.pause')
   return (
     <div role="group" aria-label={title} className="board-appearance">
       <span>{title}</span>
-      <button
-        type="button"
-        className="board-appearance__motion"
-        aria-label={motion}
-        title={motion}
-        onClick={() => setBoardPreferences({ paused: !paused })}
-      >
-        <svg viewBox="0 0 20 20" aria-hidden="true">
-          <path fill="currentColor" d={paused ? 'M5 2L18 10 5 18Z' : 'M4 3H8V17H4ZM12 3H16V17H12Z'} />
-        </svg>
-      </button>
       {(Object.keys(landscapes) as Landscape[]).map((name) => (
         <button
           key={name}
@@ -59,6 +47,18 @@ export function BoardAppearance({ locale }: { locale: Locale }) {
           {t(locale, landscapes[name])}
         </button>
       ))}
+      <button
+        type="button"
+        className="board-appearance__motion"
+        role="switch"
+        aria-checked={!paused}
+        onClick={() => setBoardPreferences({ paused: !paused })}
+      >
+        {t(locale, 'ui.boardStyle.animations')}
+        <span className="board-appearance__track" aria-hidden="true">
+          {t(locale, paused ? 'ui.boardStyle.off' : 'ui.boardStyle.on')}
+        </span>
+      </button>
     </div>
   )
 }

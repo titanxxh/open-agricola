@@ -9,7 +9,10 @@
   font-weight: 600;
   color: var(--color-primary);
 }
-.board-appearance > span { grid-column: span 2; }
+.board-appearance > span {
+  grid-column: 1 / -1;
+  padding-block: 4px;
+}
 .board-appearance button {
   display: inline-flex;
   flex-direction: column;
@@ -27,10 +30,44 @@
   border: 1px solid #b9b9a4;
 }
 .board-appearance .board-appearance__motion {
-  justify-self: end;
-  min-width: 36px;
+  grid-column: 1 / -1;
+  flex-direction: row;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 5px;
   border-color: transparent;
   background: transparent;
+}
+.board-appearance__track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 56px;
+  min-height: 26px;
+  padding-inline: 25px 5px;
+  border-radius: 20px;
+  background: #736d60;
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+}
+.board-appearance__track::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.board-appearance__motion[aria-checked="true"] .board-appearance__track {
+  background: #416633;
+  padding-inline: 5px 25px;
+}
+.board-appearance__motion[aria-checked="true"] .board-appearance__track::after {
+  inset-inline-start: calc(100% - 23px);
 }
 @media (hover: hover) {
   .board-appearance button:hover { background: #f2f4e7; border-color: #739760; }
@@ -54,11 +91,12 @@
   transform: rotate(45deg);
 }
 .board-appearance svg { width: 25px; height: 22px; }
-.board-appearance__motion svg { width: 16px; }
 .board-appearance button:focus-visible { outline: 3px solid #cf8b26; outline-offset: 1px; }
 @media (pointer: coarse) {
   .board-appearance button { min-height: 44px; min-width: 44px; }
 }
 @media (forced-colors: active) {
   .board-appearance button[aria-pressed="true"] { outline: 2px solid Highlight; }
+  .board-appearance__track { outline: 1px solid ButtonText; }
+  .board-appearance__track::after { background: ButtonText; forced-color-adjust: none; }
 }

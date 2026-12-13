@@ -1,11 +1,38 @@
 import type { SeasonId } from '../../../../shared/seasons/types'
-import { glow, oval, sin, type Brush } from './drawing'
+import { fence, glow, oval, path, sin, type Brush } from './drawing'
 import type { Landscape } from './sites'
 
 export const panelSize = { width: 240, height: 100 }
 const panels = { winter: 0, spring: 1, autumn: 2, summer: 3 }
 
+function setting(c: Brush, season: SeasonId) {
+  c.save()
+  if (season === 'spring' || season === 'autumn') {
+    const spring = season === 'spring'
+    glow(c, 120, 40, 171, 75, spring ? '#8fcfefbd' : '#ffca79bb')
+    path(c, 'M0 63Q53 30 151 61T240 51V96H0Z', spring ? '#90b86b85' : '#db93436b')
+    path(c, 'M0 73Q119 82 240 54V99H0Z', spring ? '#97bc4c98' : '#daa04496')
+    c.globalAlpha = 0.52
+    fence(c, 0, 72, 5, 12, -1.1)
+    fence(c, 181, 71, 5, 12, -1.9)
+  } else {
+    glow(c, 120, 47, 172, 89, season === 'winter' ? '#f5bf66ef' : '#ffdb83dd')
+    path(c, 'M0 66Q120 55 240 65V98H0Z', '#b9713144')
+    path(c, 'M0 77Q72 68 240 75M0 90Q166 83 240 89', null, '#93512342', 1.3)
+  }
+  c.globalCompositeOperation = 'destination-in'
+  const fade = c.createLinearGradient(0, 0, 0, panelSize.height)
+  fade.addColorStop(0, 'transparent')
+  fade.addColorStop(0.35, 'black')
+  fade.addColorStop(0.75, 'black')
+  fade.addColorStop(1, 'transparent')
+  c.fillStyle = fade
+  c.fillRect(0, 0, panelSize.width, panelSize.height)
+  c.restore()
+}
+
 export function seasonPicture(c: Brush, sheet: HTMLImageElement, season: SeasonId) {
+  setting(c, season)
   const w = sheet.naturalWidth / 2
   const h = sheet.naturalHeight / 2
   const frame = panels[season]
