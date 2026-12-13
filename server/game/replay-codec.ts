@@ -15,11 +15,21 @@ export type EncodedReplayFrame = {
 }
 
 const canonicalHistoryRecords = new WeakMap<object, string>()
+const quotedKeys = new Map<string, string>()
+
+const quotedKey = (key: string): string => {
+  const known = quotedKeys.get(key)
+  if (known !== undefined) return known
+  const quoted = JSON.stringify(key)
+  if (key.length <= 64 && quotedKeys.size < 1024) quotedKeys.set(key, quoted)
+  return quoted
+}
 
 const canonical = (value: unknown, inArray: boolean): string | undefined => {
   if (value === null) return 'null'
-  if (typeof value === 'string' || typeof value === 'boolean') return JSON.stringify(value)
-  if (typeof value === 'number') return Number.isFinite(value) ? JSON.stringify(value) : 'null'
+  if (typeof value === 'string') return JSON.stringify(value)
+  if (typeof value === 'boolean') return value ? 'true' : 'false'
+  if (typeof value === 'number') return Number.isFinite(value) ? String(value) : 'null'
   if (Array.isArray(value)) {
     return `[${value.map((entry) => canonical(entry, true) ?? 'null').join(',')}]`
   }
@@ -32,7 +42,7 @@ const canonical = (value: unknown, inArray: boolean): string | undefined => {
     for (const key of Object.keys(value).sort()) {
       const encoded = canonical((value as Record<string, unknown>)[key], false)
       if (encoded === undefined) continue
-      encodedObject += `${separator}${JSON.stringify(key)}:${encoded}`
+      encodedObject += `${separator}${quotedKey(key)}:${encoded}`
       separator = ','
     }
     const encoded = `${encodedObject}}`
@@ -57,15 +67,17 @@ const escapePointer = (value: string): string => value.replaceAll('~', '~0').rep
 const buildDelta = (
   before: JsonValue,
   after: JsonValue,
-  path: string,
+  parent: string,
   operations: ReplayDeltaOperation[],
+  child?: string | number,
 ): void => {
   if (Object.is(before, after)) return
+  const path = child === undefined ? parent : `${parent}/${typeof child === 'string' ? escapePointer(child) : child}`
   if (Array.isArray(before) && Array.isArray(after)) {
     if (path === '/log' && before.length !== after.length) {
       const [shorter, longer] = before.length < after.length ? [before, after] : [after, before]
       const offset = longer.length - shorter.length
-      if (shorter.every((item, index) => isDeepStrictEqual(item, longer[offset + index]))) {
+      if (shorter.every((item, index) => Object.is(item, longer[offset + index]) || isDeepStrictEqual(item, longer[offset + index]))) {
         if (before.length < after.length) {
           for (let index = 0; index < offset; index += 1) {
             operations.push({ op: 'add', path: `${path}/${index}`, value: structuredClone(after[index]!) })
@@ -80,7 +92,7 @@ const buildDelta = (
     }
     const sharedLength = Math.min(before.length, after.length)
     for (let index = 0; index < sharedLength; index += 1) {
-      buildDelta(before[index]!, after[index]!, `${path}/${index}`, operations)
+      buildDelta(before[index]!, after[index]!, path, operations, index)
     }
     for (let index = before.length - 1; index >= after.length; index -= 1) {
       operations.push({ op: 'remove', path: `${path}/${index}` })
@@ -93,13 +105,12 @@ const buildDelta = (
   if (isObject(before) && isObject(after)) {
     const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].sort()
     for (const key of keys) {
-      const childPath = `${path}/${escapePointer(key)}`
       if (!Object.hasOwn(before, key)) {
-        operations.push({ op: 'add', path: childPath, value: structuredClone(after[key]!) })
+        operations.push({ op: 'add', path: `${path}/${escapePointer(key)}`, value: structuredClone(after[key]!) })
       } else if (!Object.hasOwn(after, key)) {
-        operations.push({ op: 'remove', path: childPath })
+        operations.push({ op: 'remove', path: `${path}/${escapePointer(key)}` })
       } else {
-        buildDelta(before[key]!, after[key]!, childPath, operations)
+        buildDelta(before[key]!, after[key]!, path, operations, key)
       }
     }
     return
