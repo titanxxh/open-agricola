@@ -1,4 +1,5 @@
-import { describe, expect, it, afterEach } from 'vitest'
+import { describe, expect, it, afterEach, vi } from 'vitest'
+import * as ruleKeys from '../../shared/session/rule-state-key'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 
@@ -7,10 +8,10 @@ import '../../shared/cards/A/A065_SeedPellets'
 import '../../shared/cards/A/A094_LazySowman'
 import '../../shared/cards/D/D114_SeedTrader'
 import '../../shared/cards/D/D025_WitchesDanceFloor'
-import type { ActionChoiceOption, ActionDefinition } from '../../shared/contract/types'
+import type { ActionChoiceOption, ActionDefinition, GameState } from '../../shared/contract/types'
 import { rollAndCacheCardPick } from '../../shared/cards/helpers/card-random'
 import type { SessionResponse } from '../../shared/session/session-core'
-import { rehydrateState, serializeSessionSnapshot } from '../../shared/session/serialization'
+import { rehydrateState, serializeSessionSnapshot, type PersistedSessionSnapshot } from '../../shared/session/serialization'
 import { confirmPlayerSwitch } from './_helpers/pending-confirms'
 import { requireActiveCardRegistry } from '../../shared/cards/active-registry'
 import assert from 'node:assert/strict'
@@ -518,6 +519,87 @@ describe('A132_Publican session', () => {
       (entry) => entry.key === 'log.provisionalContinuationRollback',
     )).toHaveLength(1)
     expect(resp.scores).toHaveLength(2)
+  })
+
+  const setupFailedSow = () => {
+    const session = setup(1)
+    session.state.players[1]!.resources.grain = 0
+    const offer = advancePastPlayerSwitches(session, session.takeAction(1, 'grain-utilization'))
+    expect(offer.interaction).toMatchObject({ stateId: 'wait', sourceCard: 'A132_Publican' })
+    const rollback = advancePastPlayerSwitches(session, session.resolveChoice(0, '__skip__'))
+    expect(rollback.interaction.stateId).toBe('idle')
+    expect(rollback.actionAvailability?.['grain-utilization']).toBe(false)
+    return session
+  }
+
+  it('checks the failed Sow state at most once per projection, including idle undo and all action spaces', () => {
+    const session = setupFailedSow()
+    const key = vi.spyOn(ruleKeys, 'failureStateKey')
+    try {
+      const response = session.getState()
+      expect(response.actionAvailability?.['grain-utilization']).toBe(false)
+      expect(response.interaction).not.toHaveProperty('rejectedCommandKeys')
+      expect(key.mock.calls.length).toBeLessThanOrEqual(1)
+      key.mockClear()
+      expect(session.getAvailableActions(1).map(action => action.spaceId)).not.toContain('grain-utilization')
+      expect(key.mock.calls.length).toBeLessThanOrEqual(1)
+      key.mockClear()
+      expect(session.getActionAvailability(1)['grain-utilization']).toBe(false)
+      expect(key.mock.calls.length).toBeLessThanOrEqual(1)
+    } finally {
+      key.mockRestore()
+    }
+  })
+
+  it('retains failed Sow when the Publican saves the default preference and allows a retry after a real change', () => {
+    const session = setupFailedSow()
+    expect(session.state.players[0]!.preferences).toBeUndefined()
+
+    const saved = session.setPlayerPreferences(0, { autoResolveIndependentReactions: true })
+    expect(saved.ok).toBe(true)
+    expect(saved.state.players[0]!.preferences).toEqual({ autoResolveIndependentReactions: true })
+    expect(saved.actionAvailability?.['grain-utilization']).toBe(false)
+    expect(session.getAvailableActions(1).map(action => action.spaceId)).not.toContain('grain-utilization')
+    expect(session.takeAction(1, 'grain-utilization').ok).toBe(false)
+
+    const changed = session.setPlayerPreferences(0, { autoResolveIndependentReactions: false })
+    expect(changed.actionAvailability?.['grain-utilization']).toBe(true)
+    expect(session.takeAction(1, 'grain-utilization').ok).toBe(true)
+  })
+
+  it('keeps failed Sow when a temporary resource change is only observed by queries', () => {
+    const session = setupFailedSow()
+    const resources = session.state.players[1]!.resources
+    resources.grain = 1
+    expect(session.getInteraction().stateId).toBe('idle')
+    expect(session.getState().actionAvailability?.['grain-utilization']).toBe(true)
+    resources.grain = 0
+    expect(session.getActionAvailability(1)['grain-utilization']).toBe(false)
+    expect(session.takeAction(1, 'grain-utilization').ok).toBe(false)
+
+    const gained = session.devSetResources(1, { grain: 1 })
+    expect(gained.actionAvailability?.['grain-utilization']).toBe(true)
+    const spent = session.devSetResources(1, { grain: 0 })
+    expect(spent.actionAvailability?.['grain-utilization']).toBe(true)
+    expect(session.takeAction(1, 'grain-utilization').ok).toBe(true)
+  })
+
+  it.each([0, 1])('checks an older failed Sow without explicit preferences against %i grain on restore', grain => {
+    const session = setupFailedSow()
+    const snapshot = JSON.parse(JSON.stringify(serializeSessionSnapshot(session.state, session))) as PersistedSessionSnapshot
+    const failure = snapshot.sessionCursor.failedAuthoritativeCommands[0]!
+    const rules = JSON.parse(failure.ruleStateKey) as Pick<GameState, 'players'>
+    for (const player of rules.players) delete player.preferences
+    failure.ruleStateKey = JSON.stringify(rules)
+    snapshot.state.players[0]!.preferences = { autoResolveIndependentReactions: true }
+    snapshot.state.players[1]!.resources.grain = grain
+
+    const restored = new GameSession(rehydrateState(snapshot))
+    const response = restored.getState()
+    expect(restored.buildSyncPayload(response, ['p2']).actionAvailability?.['grain-utilization']).toBe(grain > 0)
+    const next = serializeSessionSnapshot(restored.state, restored)
+    const reconnected = new GameSession(rehydrateState(JSON.parse(JSON.stringify(next))))
+    expect(reconnected.takeAction(1, 'grain-utilization').ok).toBe(grain > 0)
   })
 
   it('retains failed Sow memory across a multi-step no-op anytime flow', () => {
