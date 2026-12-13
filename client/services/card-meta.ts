@@ -1,5 +1,6 @@
 import {
   getCustomCardMetadata,
+  getCustomCardMetadataRevision,
   type CustomCardMetadata,
 } from '../../shared/cards/custom-card-metadata'
 import type { CardExchange } from '../../shared/contract/cards'
@@ -68,6 +69,11 @@ type ManifestLoad = {
 }
 
 let current: ManifestLoad | null = null
+
+export const getCardMetadataSnapshot = () => ({
+  manifest: current?.value,
+  customRevision: getCustomCardMetadataRevision(),
+})
 
 export const hasCardsManifest = (): boolean => current?.value != null
 

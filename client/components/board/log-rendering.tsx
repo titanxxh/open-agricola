@@ -210,7 +210,7 @@ export const prepareLogEntry = (
   entry: GameState['log'][number],
   locale: Locale,
   playerNames: Readonly<Record<string, string>>,
-  playerColors: ReadonlyMap<string, PlayerState['color']>,
+  playerColors: Readonly<Record<string, PlayerState['color']>>,
 ): PreparedLogEntry => {
   const cardIds = collectReferencedCardIds(entry.params)
   const params = resolveLogPlayerNames(entry, playerNames).params
@@ -227,13 +227,13 @@ export const prepareLogEntry = (
   for (const [param, id] of Object.entries(logPlayerRefs(entry))) {
     const name = params?.[param]
     if (typeof name === 'string') {
-      richParams[param] = <LogPlayerName name={name} color={id ? playerColors.get(id) : undefined} />
+      richParams[param] = <LogPlayerName name={name} color={id ? playerColors[id] : undefined} />
     }
   }
   const textParts = readCardInfoboxParts(entry.params?.textParts)
   if (textParts) {
     richParams.text = textParts.map((part, index) => 'text' in part ? part.text :
-      <LogPlayerName key={index} name={playerNames[part.playerId] ?? '?'} color={playerColors.get(part.playerId)} />)
+      <LogPlayerName key={index} name={playerNames[part.playerId] ?? '?'} color={playerColors[part.playerId]} />)
   }
   if (params && typeof params.action === 'string') {
     params.action = resolveMaybeTranslationKey(locale, params.action)

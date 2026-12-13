@@ -626,6 +626,13 @@ export const buildActionBoardProjection = ({
   }
 }
 
+export const infirmaryWorkerCount = (state: Pick<GameState, 'enableFarmersOfTheMoor' | 'actionSpaces'>, playerId: string) =>
+  state.enableFarmersOfTheMoor
+    ? state.actionSpaces
+      .find((space) => space.id === 'moor-infirmary')
+      ?.takenBy.filter((worker) => worker.playerId === playerId).length ?? 0
+    : undefined
+
 export const buildFarmBoardProjection = ({
   displayPlayer,
   interaction,

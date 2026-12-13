@@ -1,3 +1,4 @@
+import { infirmaryWorkerCount } from '../../app/farm-board-projection'
 import type { ClientGameState } from '../../services/rehydrate'
 import type { ReactNode } from 'react'
 import {
@@ -20,44 +21,44 @@ export interface PlayerFarmPanelProps {
   showHand?: boolean
 }
 
-export function PlayerFarmPanel({
-  state,
-  viewedPlayerId,
-  view,
-  actions,
-  inlineCardStats,
-  handOutlet,
-  improvementSupply,
-  showHand,
-}: PlayerFarmPanelProps) {
+export function PlayerFarmPanel({ state, viewedPlayerId, ...props }: PlayerFarmPanelProps) {
   const currentPlayer = state.players[state.currentPlayerIndex]
-  const displayPlayer =
-    state.players.find((p) => p.id === viewedPlayerId) ?? currentPlayer
-
+  const displayPlayer = state.players.find((p) => p.id === viewedPlayerId) ?? currentPlayer
   if (!currentPlayer || !displayPlayer) return null
-  const infirmaryWorkerCount = state.enableFarmersOfTheMoor
-    ? state.actionSpaces
-      .find((space) => space.id === 'moor-infirmary')
-      ?.takenBy.filter((worker) => worker.playerId === displayPlayer.id).length ?? 0
-    : undefined
+  return (
+    <FarmPanel
+      {...props}
+      players={state.players}
+      currentPlayer={currentPlayer}
+      displayPlayer={displayPlayer}
+      round={state.round}
+      infirmaryWorkerCount={infirmaryWorkerCount(state, displayPlayer.id)}
+    />
+  )
+}
 
+type FarmPanelProps = Omit<PlayerFarmPanelProps, 'state' | 'viewedPlayerId'> &
+  Pick<FarmBoardView, 'players' | 'currentPlayer' | 'infirmaryWorkerCount'> & {
+    displayPlayer: ClientGameState['players'][number]
+    round: number
+  }
+
+export function FarmPanel({
+  players, currentPlayer, displayPlayer, round, infirmaryWorkerCount, view, ...props
+}: FarmPanelProps) {
   return (
     <div className="player-farm-panel">
       <FarmBoard
+        {...props}
         view={{
           ...view,
-          players: state.players,
+          players,
           currentPlayer,
           displayPlayer,
           infirmaryWorkerCount,
           playerPanelSummary: displayPlayer.playerPanelSummary,
-          harvest: { currentRound: state.round, requirements: displayPlayer.harvestRequirements },
+          harvest: { currentRound: round, requirements: displayPlayer.harvestRequirements },
         }}
-        actions={actions}
-        inlineCardStats={inlineCardStats}
-        handOutlet={handOutlet}
-        improvementSupply={improvementSupply}
-        showHand={showHand}
       />
     </div>
   )

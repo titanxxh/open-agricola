@@ -14,6 +14,7 @@ type LegacyCardJson = CardDefinition & {
 const customMetadata = new Map<string, CustomCardMetadata>()
 const customArtUrls = new Map<string, string>()
 const customNumbering = new Map<string, string>()
+let metadataRevision = 0
 let nextMinorNumber = 1
 let nextOccupationNumber = 500
 
@@ -30,6 +31,7 @@ export function registerCustomCardMetadata(data: {
   artUrl?: string | null
 }): void {
   const { cardType, cardJson, artUrl } = data
+  metadataRevision++
   customMetadata.set(cardJson.id, {
     cardType,
     cardJson: displayOnlyCardJson(cardJson),
@@ -48,6 +50,8 @@ export function registerCustomCardMetadata(data: {
   }
 }
 
+export const getCustomCardMetadataRevision = () => metadataRevision
+
 export function getCustomCardMetadata(id: string): CustomCardMetadata | undefined {
   return customMetadata.get(id)
 }
@@ -61,6 +65,7 @@ export function getCustomCardArtUrl(id: string): string | null {
 }
 
 export function clearCustomCardMetadata(): void {
+  metadataRevision++
   customMetadata.clear()
   customArtUrls.clear()
   customNumbering.clear()
