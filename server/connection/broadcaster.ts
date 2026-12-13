@@ -11,7 +11,8 @@ import type { StateUpdateCause } from '../../shared/contract/protocol/game.ts'
 import { buildEnvelope } from './envelope-builder.ts'
 import type { SyncPayloadMode } from '../../shared/session/sync-payload.ts'
 import { controlledSeatIndexes, visiblePlayerIdsForConnection } from '../game/room-viewer'
-import { parseClientCapabilities, type ClientCapability } from '../../shared/contract/client-capabilities'
+import { HistoryBroadcast } from './history-reference'
+import { parseClientCapabilities } from '../../shared/contract/client-capabilities'
 
 const projectionModeFor = (room: Room): SyncPayloadMode | undefined => {
   if (room.hotseat === true) return 'debug'
@@ -24,9 +25,9 @@ type RequesterResponse = {
 }
 
 export class Broadcaster {
-  private readonly clientCapabilities = new WeakMap<WebSocket, ReadonlySet<ClientCapability>>()
+  private readonly history = new HistoryBroadcast()
   declareClientCapabilities(ws: WebSocket, input: unknown): void {
-    this.clientCapabilities.set(ws, parseClientCapabilities(input))
+    this.history.declare(ws, parseClientCapabilities(input).has('history-reuse-v1'))
   }
   private readonly tokens = new WeakMap<WebSocket, string>()
   authenticate(ws: WebSocket, token?: string): void { if (token) this.tokens.set(ws, token); else this.tokens.delete(ws) }
@@ -80,15 +81,15 @@ export class Broadcaster {
           emittedAt,
           mode: projectionModeFor(room),
       }))
-      bytes += sendObserved(ws, env)
+      bytes += this.history.send([ws], env)
       recipients++
     }
     const spectators = roomSpectators(room).filter(ws => ws.readyState === ws.OPEN)
     if (spectators.length) {
       const envelope = measure('projection', () => buildEnvelope({ room, project, resp, visiblePlayerIds: [], controlledPlayerIndexes: [],
         version: room.version, cause, emittedAt, mode: 'viewer' }))
-      const data = JSON.stringify(envelope)
-      for (const ws of spectators) { bytes += sendObserved(ws, envelope, roundTag(resp.state), data); recipients++ }
+      bytes += this.history.send(spectators, envelope)
+      recipients += spectators.length
     }
     if (resp.state.gameOver) this.endSpectating(room, 'completed')
     safe(() => {
@@ -118,6 +119,7 @@ export class Broadcaster {
         emittedAt: Date.now(),
         mode: isRoomSpectator(room, ws) ? 'viewer' : mode ?? projectionModeFor(room),
     }))
+    this.history.reset(ws)
     sendObserved(ws, env)
     }))
   }

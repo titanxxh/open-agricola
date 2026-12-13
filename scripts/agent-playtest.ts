@@ -2,6 +2,7 @@ import { chromium, type Browser, type Locator, type Page, type WebSocket } from 
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { observeServerEvents } from '../e2e-tests/helpers/server-events'
 import type { CommandOutcome } from '../shared/contract/protocol/commands'
 
 type ObsPayload = Record<string, unknown>
@@ -85,10 +86,9 @@ class PageObserver {
         channel.open.set(msg.requestId, ws)
         this.notify()
       })
-      ws.on('framereceived', ({ payload }) => {
-        const msg = parseMessage(payload)
-        if (!msg) return
-        if (typeof msg.requestId === 'string' && channel.open.get(msg.requestId) === ws) {
+      observeServerEvents(ws, msg => {
+        if (!isRecord(msg)) return
+        if ('requestId' in msg && typeof msg.requestId === 'string' && channel.open.get(msg.requestId) === ws) {
           const reply = commandReply(msg)
           if (reply) settle(msg.requestId, reply)
         }

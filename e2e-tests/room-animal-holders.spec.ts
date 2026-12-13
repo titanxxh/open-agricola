@@ -1,4 +1,5 @@
 // @covers client/components/board/
+import { installServerEventDecoder, type WireServerEvent } from './helpers/server-events'
 import { authCookieNames } from '../server/auth-cookies'
 import { expect, test, type Page, type APIResponse } from '@playwright/test'
 import type { GameSyncPayload } from '../shared/contract/protocol/game'
@@ -17,6 +18,7 @@ declare global {
 }
 
 async function observe(page: Page) {
+  await installServerEventDecoder(page)
   await page.addInitScript(() => {
     localStorage.setItem('open-agricola-locale-v2', 'en')
     const NativeWebSocket = window.WebSocket
@@ -24,8 +26,9 @@ async function observe(page: Page) {
       constructor(url: string | URL, protocols?: string | string[]) {
         super(url, protocols)
         window.roomHolderSocket = this
+        const decode = window.createServerEventDecoder()
         this.addEventListener('message', event => {
-          const message: ServerEvent = JSON.parse(event.data)
+          const message = decode(event.data)
           if (message.type === 'commandScope') window.roomHolderScope = message.scope
           if (message.type === 'stateUpdate') {
             window.roomHolderPayload = message.payload
@@ -46,7 +49,7 @@ async function command(page: Page, body: Record<string, unknown>) {
     const commandId = crypto.randomUUID()
     return new Promise<Extract<ServerEvent, { type: 'commandReceipt'; status: 'completed' }>>((resolve, reject) => {
       const receive = (event: MessageEvent) => {
-        const message: ServerEvent = JSON.parse(event.data)
+        const message: WireServerEvent = JSON.parse(event.data)
         if (message.type !== 'commandReceipt' || message.requestId !== commandId || message.status !== 'completed') return
         clearTimeout(timer)
         window.roomHolderSocket.removeEventListener('message', receive)

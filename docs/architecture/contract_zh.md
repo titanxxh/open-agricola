@@ -182,6 +182,7 @@ type GameSyncPayload = {
 }
 ```
 
+- `history-reuse-v1` 仅用于已声明支持它的 WebSocket 连接。连续版本的同一房间、相同视角分支、三条投影流的累积哈希、长度、操作组、翻页游标与玩家姓名均匹配时，服务端可用 `sync: 'history-reference'` 发送 `baseVersion` 和 `branchId`，省去 `payload.historyWindow` 与状态中的 `log`、`events`、`publicEventArchive`。其余字段仍按本次视角生成。撤销、调试、单发快照与重连使用完整快照。客户端只使用同一连接上紧邻的上一版，先核对房间、版本和分支，再还原为 `sync: 'snapshot'` 交给订阅者。缺少匹配基线时断开重连，通过原有恢复流程取得完整快照和待处理命令回执。
 - `stateUpdate`、`roomWaiting`、`gameStarted`、`playerJoined`、`playerDisconnected` 与 `roomDissolved` 是广播；`roomCreated`、`roomJoined`、`authOk` 与请求错误是单播。
 - `error.code='room_capacity_reached'` 后使用 WebSocket close 1013，让客户端重新发现容量后再重试已过期或不可用的准入。
 - 每个广播的状态、私有提示、`privateEvents`、卡牌可用性和事件撤销使用同一组可见座位。提示的接收者在集合内时可见，其他视角收到 `private-prompt` 遮蔽。历史游标绑定到可见集合，与集合顺序无关。不带 `X-Viewer-Player` 的 HTTP 沙盒保留不过滤的开发流程；带上它时使用相同的视角过滤与座位守卫。

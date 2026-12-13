@@ -1,5 +1,6 @@
 // @covers server/game/persistence/
 // @covers client/hooks/
+import { installServerEventDecoder, type WireServerEvent } from './helpers/server-events'
 import { authCookieNames } from '../server/auth-cookies'
 import { expect, test, type Page, type APIResponse } from '@playwright/test'
 import { browserRequestHeaders, BACKEND_URL, FRONTEND_URL } from './fixtures'
@@ -27,7 +28,7 @@ const command = async (actor: Page, observer: Page, body: Record<string, unknown
     const scope = await new Promise<Extract<ServerEvent, { type: 'commandScope' }>>((resolve, reject) => {
       const timeout = setTimeout(() => { audit.auditSocket.removeEventListener('message', receive); reject(new Error('Scope timeout')) }, 5000)
       const receive = (event: MessageEvent) => {
-        const message = JSON.parse(event.data) as ServerEvent
+        const message = JSON.parse(event.data) as WireServerEvent
         if (!('requestId' in message) || message.requestId !== scopeId) return
         clearTimeout(timeout); audit.auditSocket.removeEventListener('message', receive)
         if (message.type === 'commandScope') resolve(message)
@@ -71,6 +72,7 @@ test('a legal card disclosure refreshes old Room pages without losing the readin
       })
       expect(account.ok()).toBe(true)
       await page.context().addCookies([{ name: authCookieNames().session, value: cookie(account, authCookieNames().session), url: FRONTEND_URL }])
+      await installServerEventDecoder(page)
       await page.addInitScript(() => {
         localStorage.setItem('open-agricola-locale-v2', 'en')
         const audit = window as AuditWindow
@@ -79,8 +81,9 @@ test('a legal card disclosure refreshes old Room pages without losing the readin
         window.WebSocket = class extends NativeWebSocket {
           constructor(url: string | URL, protocols?: string | string[]) {
             super(url, protocols); audit.auditSocket = this
+            const decode = window.createServerEventDecoder()
             this.addEventListener('message', event => {
-              const message = JSON.parse(event.data as string) as ServerEvent
+              const message = decode(event.data)
               audit.auditMessages.push(message)
               if (message.type === 'stateUpdate') audit.auditState = message.payload
             })

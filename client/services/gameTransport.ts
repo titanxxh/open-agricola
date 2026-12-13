@@ -11,7 +11,8 @@ import type { CommitSelectionPayload } from '../../shared/contract/protocol/comm
 import type { OutcomeRehearsalCommand, OutcomeRehearsalOffer, OutcomeRehearsalUpdate } from '../../shared/contract/protocol/outcome-rehearsal'
 import type { RoomHistoryPage } from '../../shared/contract/protocol/history'
 import { parseFenceSelectionQuote } from '../../shared/contract/protocol/farm-selection'
-import type { FenceSelectionPayload, FenceSelectionQuote, GameSyncPayload } from '../../shared/contract/protocol/game'
+import { restoreSnapshotHistory } from './snapshot-history'
+import type { FenceSelectionPayload, FenceSelectionQuote, GameSyncPayload, HistoryReferenceEnvelope, StateUpdateEnvelope } from '../../shared/contract/protocol/game'
 import type { ClientCommand, ServerEvent, RoomViewer, SpectatingEndReason } from '../../shared/contract/protocol/ws'
 import type { DraftPickPayload } from '../../shared/draft/types'
 import type { SoloHandSelectionSubmission } from '../../shared/contract/solo-hand-selection'
@@ -94,9 +95,9 @@ export interface GameTransport {
 }
 
 import { API_BASE, WS_BASE } from '../config'
-import { CLIENT_CAPABILITIES_HEADER, GAME_CLIENT_CAPABILITIES } from '../../shared/contract/client-capabilities'
+import { CLIENT_CAPABILITIES_HEADER, GAME_CLIENT_CAPABILITIES, HTTP_CLIENT_CAPABILITIES } from '../../shared/contract/client-capabilities'
 
-const clientCapabilityHeaders = { [CLIENT_CAPABILITIES_HEADER]: GAME_CLIENT_CAPABILITIES.join(',') }
+const clientCapabilityHeaders = { [CLIENT_CAPABILITIES_HEADER]: HTTP_CLIENT_CAPABILITIES.join(',') }
 
 type HttpGamePayload = GameSyncPayload & { gameInstanceId?: string; code?: string }
 
@@ -387,6 +388,7 @@ export class WsGameTransport implements GameTransport {
       const socket = new WebSocket(url, BROWSER_WS_PROTOCOL)
       this.ws = socket
       const scope = this.readScope()
+      let previousSnapshot: StateUpdateEnvelope | undefined
       let authenticated = false
       let requestedFreshScope = false
       const timer = setTimeout(() => { observeBrowser('connect_ready', this.connectStarted ?? performance.now(), undefined, 'timeout'); reject(new Error('Connection timed out')); socket.close() }, 10000)
@@ -410,8 +412,19 @@ export class WsGameTransport implements GameTransport {
       }
       socket.onmessage = (event) => {
         if (this.ws !== socket || this.stopped) return
-        let msg: ServerEvent
-        try { msg = JSON.parse(event.data as string) as ServerEvent } catch { return }
+        let msg: ServerEvent | HistoryReferenceEnvelope
+        try { msg = JSON.parse(event.data as string) as ServerEvent | HistoryReferenceEnvelope } catch { return }
+        if (msg.type === 'stateUpdate') {
+          if (msg.sync === 'history-reference') {
+            const restored = restoreSnapshotHistory(msg, previousSnapshot)
+            if (!restored) {
+              socket.close(4000, 'History snapshot required')
+              return
+            }
+            msg = restored
+          }
+          previousSnapshot = msg
+        }
         if (msg.type === 'commandScope') {
           clearTimeout(timer)
           authenticated = true

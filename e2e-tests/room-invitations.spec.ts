@@ -1,10 +1,10 @@
 // @covers client/styles/pages/
+import { observeServerEvents } from './helpers/server-events'
 import { authCookieNames } from '../server/auth-cookies'
 import { expect, test, type APIResponse, type BrowserContext, type Page } from '@playwright/test'
 import { browserRequestHeaders, BACKEND_URL, FRONTEND_URL } from './fixtures'
 import type { MyActiveRoom } from '../shared/contract/lobby'
 import type { GameSyncPayload } from '../shared/contract/protocol/game'
-import type { ServerEvent } from '../shared/contract/protocol/ws'
 import { matrixVariant } from './helpers/extended'
 
 const cookieValue = (response: APIResponse, name: string): string => {
@@ -112,8 +112,7 @@ for (const viewport of [{ name: 'desktop', width: 1280, height: 900 }, { name: '
       expect(await roomIds(anonymous)).not.toContain(roomId)
       const guestPage = await guest.newPage()
       const synced: { latest?: GameSyncPayload } = {}
-      guestPage.on('websocket', socket => socket.on('framereceived', event => {
-        const message: ServerEvent = JSON.parse(event.payload.toString())
+      guestPage.on('websocket', socket => observeServerEvents(socket, message => {
         if (message.type === 'stateUpdate') synced.latest = message.payload
       }))
       await guestPage.goto(FRONTEND_URL, { waitUntil: 'domcontentloaded' })

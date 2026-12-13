@@ -44,6 +44,45 @@ describe('Room reconnect and durable commands', () => {
   })
   afterEach(() => { vi.unstubAllGlobals(); vi.resetModules() })
 
+  it('restores only consecutive same-view history on this socket before resolving commands and notifying listeners', async () => {
+    const { WsGameTransport } = await import('../gameTransport')
+    const transport = new WsGameTransport('ws://test', 'room-1', 0, { route: false, reconnectDelayMs: 0 })
+    const updates: ServerEvent[] = []
+    transport.onEvent(event => updates.push(event))
+    const received = vi.fn()
+    transport.onSnapshot(received)
+    const first = snapshot(1)
+    if (first.type !== 'stateUpdate') throw new Error('expected snapshot')
+    first.payload.historyWindow = { branchId: 'branch.p1', projectionHeads: [null, null, null], operationGroupIds: [],
+      nextCursor: null, logRecords: [], eventRecords: [], archiveRecords: [] }
+    const reference = (baseVersion: number, requestId?: string) => JSON.stringify({
+      ...first, requestId, cause: 'action', version: baseVersion + 1, sync: 'history-reference', baseVersion,
+      branchId: 'branch.p1', payload: { ...first.payload, historyWindow: undefined,
+        state: { ...first.payload.state, round: 3, log: undefined, events: undefined, publicEventArchive: undefined } },
+    })
+    try {
+      await transport.connect()
+      const socket = Socket.all[0]!
+      socket.emit(first)
+      const action = transport.takeAction(0, 'day-laborer')
+      const requestId = socket.sent.at(-1)!.requestId
+      socket.onmessage!({ data: reference(1, requestId) })
+      await expect(action).resolves.toMatchObject({ state: { round: 3, log: first.payload.state.log }, historyWindow: first.payload.historyWindow })
+      socket.onmessage!({ data: reference(2) })
+      expect(received).toHaveBeenCalledTimes(3)
+      expect(updates.at(-1)).toMatchObject({ type: 'stateUpdate', sync: 'snapshot', version: 3,
+        payload: { historyWindow: first.payload.historyWindow, state: { events: first.payload.state.events, publicEventArchive: first.payload.state.publicEventArchive } } })
+      socket.onmessage!({ data: reference(5) })
+      expect(socket.readyState).toBe(3)
+      expect(received).toHaveBeenCalledTimes(3)
+      await tick()
+      const next = Socket.all[1]!
+      next.onmessage!({ data: reference(3) })
+      expect(next.readyState).toBe(3)
+      expect(received).toHaveBeenCalledTimes(3)
+    } finally { transport.destroy() }
+  })
+
   it('keeps the connection alive for its durable rejection before stopping for a required refresh', async () => {
     const { WsGameTransport } = await import('../gameTransport')
     const transport = new WsGameTransport('ws://test', undefined, undefined, { route: false })
@@ -85,8 +124,8 @@ describe('Room reconnect and durable commands', () => {
     try {
       await transport.connect()
       expect(Socket.all[0]!.sent).toEqual([
-        { type: 'getCommandScope', clientCapabilities: [] },
-        { type: 'getCommandScope', clientCapabilities: [] },
+        { type: 'getCommandScope', clientCapabilities: ['history-reuse-v1'] },
+        { type: 'getCommandScope', clientCapabilities: ['history-reuse-v1'] },
       ])
     } finally { transport.destroy(); send.mockRestore() }
   })
@@ -518,7 +557,7 @@ describe('Room reconnect and durable commands', () => {
     })
     const next = new WsGameTransport('ws://test', undefined, undefined, { route: false })
     await expect(next.connect()).rejects.toThrow('Command scope expired')
-    expect(Socket.all[1]!.sent).toEqual([{ type: 'getCommandScope', scopeId: command.commandContext.scopeId, clientCapabilities: [] }])
+    expect(Socket.all[1]!.sent).toEqual([{ type: 'getCommandScope', scopeId: command.commandContext.scopeId, clientCapabilities: ['history-reuse-v1'] }])
     next.destroy(); send.mockRestore()
   })
 

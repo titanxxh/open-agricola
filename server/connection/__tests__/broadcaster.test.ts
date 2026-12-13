@@ -29,6 +29,84 @@ const makeRoom = (id: string, playerCount = 2): Room => {
 }
 
 describe('Broadcaster.broadcastCommitted', () => {
+  it('reuses a projected history only for a negotiated socket and a continuous sequence of versions', () => {
+    const room = makeRoom('negotiated')
+    const b = new Broadcaster()
+    const [seat, other] = room.players
+    const packets = (seat!.ws as unknown as ReturnType<typeof makeFakeWs>).sent
+    const raw = (other!.ws as unknown as ReturnType<typeof makeFakeWs>).sent
+    const spectator = makeFakeWs()
+    const legacySpectator = makeFakeWs()
+    addRoomSpectator(room, spectator as never)
+    addRoomSpectator(room, legacySpectator as never)
+    b.declareClientCapabilities(seat!.ws, ['history-reuse-v1'])
+    b.declareClientCapabilities(other!.ws, ['unknown'])
+    b.declareClientCapabilities(spectator as never, ['history-reuse-v1'])
+    const response = room.session.getState()
+    const publish = (version: number, cause: 'action' | 'undo' = 'action') => {
+      room.version = version
+      b.broadcastCommitted(room, response, cause, 'req')
+      return JSON.parse(packets.at(-1)!)
+    }
+    try {
+      const first = publish(1)
+      expect(first.sync).toBe('snapshot')
+      const second = publish(2)
+      expect(second).toMatchObject({ sync: 'history-reference', baseVersion: 1, version: 2, requestId: 'req',
+        branchId: first.payload.historyWindow.branchId })
+      expect(second.payload).not.toHaveProperty('historyWindow')
+      for (const key of ['log', 'events', 'publicEventArchive']) expect(second.payload.state).not.toHaveProperty(key)
+      expect(JSON.parse(raw.at(-1)!).sync).toBe('snapshot')
+      expect(JSON.parse(legacySpectator.sent.at(-1)!).sync).toBe('snapshot')
+      const watch = JSON.parse(spectator.sent.at(-1)!)
+      expect(watch.sync).toBe('history-reference')
+      expect(watch.branchId).not.toBe(second.branchId)
+      expect(publish(3).baseVersion).toBe(2)
+      expect(publish(5).sync).toBe('snapshot')
+      expect(publish(5).sync).toBe('snapshot')
+      expect(publish(6, 'undo').sync).toBe('snapshot')
+      seat!.name = 'Renamed'
+      expect(publish(7).sync).toBe('snapshot')
+      room.seatOwners = [{ playerIndex: 1, userId: seat!.userId! }]
+      expect(publish(8).sync).toBe('snapshot')
+      expect(publish(9).sync).toBe('history-reference')
+      b.sendStateTo(seat!.ws, room, response)
+      expect(JSON.parse(packets.at(-1)!).sync).toBe('snapshot')
+      expect(publish(10).sync).toBe('snapshot')
+      b.declareClientCapabilities(seat!.ws, [])
+      expect(publish(11).sync).toBe('snapshot')
+      b.declareClientCapabilities(seat!.ws, ['history-reuse-v1'])
+      expect(publish(12).sync).toBe('snapshot')
+      const next = room.session.takeAction(0, 'day-laborer')
+      expect(next.ok).toBe(true)
+      b.broadcastCommitted({ ...room, version: 13 }, next, 'action')
+      const changed = JSON.parse(packets.at(-1)!)
+      expect(changed.sync).toBe('snapshot')
+      expect(changed.payload.historyWindow.projectionHeads).not.toEqual(first.payload.historyWindow.projectionHeads)
+    } finally { room.session.dispose() }
+  })
+
+  it('does not advance the history baseline for a failed delivery or a different room', () => {
+    const room = makeRoom('a')
+    const b = new Broadcaster()
+    const ws = room.players[0]!.ws
+    const socket = ws as unknown as ReturnType<typeof makeFakeWs>
+    b.declareClientCapabilities(ws, ['history-reuse-v1'])
+    try {
+      const state = room.session.getState()
+      const send = (version: number, id = 'a') => {
+        b.broadcastCommitted({ ...room, id, version }, state, 'action')
+        return JSON.parse(socket.sent.at(-1)!).sync
+      }
+      expect(send(1)).toBe('snapshot')
+      vi.spyOn(socket, 'send').mockImplementationOnce(() => { throw new Error('connection interrupted') })
+      expect(() => send(2)).toThrow('connection interrupted')
+      expect(send(3)).toBe('snapshot')
+      expect(send(4)).toBe('history-reference')
+      expect(send(5, 'b')).toBe('snapshot')
+    } finally { room.session.dispose() }
+  })
+
   it('serializes each state once per publication and keeps requester data and spectator permissions separate', () => {
     const room = makeRoom('r1')
     const b = new Broadcaster()

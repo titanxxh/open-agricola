@@ -1,5 +1,6 @@
 // @covers server/game/persistence/
 // @covers client/hooks/
+import { installServerEventDecoder, type WireServerEvent } from './helpers/server-events'
 import { authCookieNames } from '../server/auth-cookies'
 import { expect, test, type APIResponse, type Page } from '@playwright/test'
 import { browserRequestHeaders, BACKEND_URL, FRONTEND_URL } from './fixtures'
@@ -21,7 +22,7 @@ const command = async (page: Page, body: Record<string, unknown>, observer?: Pag
     const scoped = new Promise<Extract<ServerEvent, { type: 'commandScope' }>>((resolve, reject) => {
       const timeout = setTimeout(() => { audit.auditSocket.removeEventListener('message', receive); reject(new Error('Scope timeout')) }, 5000)
       const receive = (event: MessageEvent) => {
-        const message = JSON.parse(event.data) as ServerEvent
+        const message = JSON.parse(event.data) as WireServerEvent
         if (!('requestId' in message) || message.requestId !== scopeRequest) return
         clearTimeout(timeout); audit.auditSocket.removeEventListener('message', receive)
         if (message.type === 'commandScope') resolve(message)
@@ -56,7 +57,7 @@ test('real Room history loads earlier groups, preserves cancellation markers and
   for (let index = 0; index < 2; index++) {
     const page = await browser.newPage()
     page.on('websocket', socket => socket.on('framereceived', ({ payload }) => {
-      const message: ServerEvent = JSON.parse(payload.toString())
+      const message: WireServerEvent = JSON.parse(payload.toString())
       if (message.type === 'roomCreated' || message.type === 'roomJoined') seats.set(page, message.playerIndex)
     }))
     const username = `history_${suffix}_${index}`
@@ -71,6 +72,7 @@ test('real Room history loads earlier groups, preserves cancellation markers and
     expect(complete.ok(), await complete.text()).toBe(true)
     tokens.push(cookie(complete, authCookieNames().session))
     await page.context().addCookies([{ name: authCookieNames().session, value: tokens[index]!, url: FRONTEND_URL }])
+    await installServerEventDecoder(page)
     await page.addInitScript(() => {
       localStorage.setItem('open-agricola-locale-v2', 'en')
       ;(window as AuditWindow).auditMessages = []
@@ -79,8 +81,9 @@ test('real Room history loads earlier groups, preserves cancellation markers and
         constructor(url: string | URL, protocols?: string | string[]) {
           super(url, protocols)
           ;(window as AuditWindow).auditSocket = this
+          const decode = window.createServerEventDecoder()
           this.addEventListener('message', event => {
-            const message = JSON.parse(event.data as string) as ServerEvent
+            const message = decode(event.data)
             ;(window as AuditWindow).auditMessages.push(message)
             if (message.type === 'stateUpdate') (window as AuditWindow).auditState = message.payload
           })

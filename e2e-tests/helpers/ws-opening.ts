@@ -1,6 +1,6 @@
+import { observeServerEvents } from './server-events'
 import { expect, type Page } from '@playwright/test'
 import type { StateUpdateEnvelope } from '../../shared/contract/protocol/game'
-import type { ServerEvent } from '../../shared/contract/protocol/ws'
 
 export type WsOpeningSeat = {
   page: Page
@@ -10,8 +10,7 @@ export type WsOpeningSeat = {
 
 export function observeWsOpening(page: Page): WsOpeningSeat {
   const seat: WsOpeningSeat = { page, index: -1 }
-  page.on('websocket', socket => socket.on('framereceived', ({ payload }) => {
-    const message: ServerEvent = JSON.parse(payload.toString())
+  page.on('websocket', socket => observeServerEvents(socket, message => {
     if (message.type === 'roomCreated' || message.type === 'roomJoined') seat.index = message.playerIndex
     if (message.type === 'stateUpdate') seat.latest = message
   }))

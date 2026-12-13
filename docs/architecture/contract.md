@@ -2,20 +2,20 @@
 
 [English](contract.md) | [中文](contract_zh.md)
 
-This module centralizes the shapes shared by the frontend, backend and sandbox, and contains no rule code. The main frontend bundle may read only `shared/contract/`, `shared/i18n/`, `shared/domain/` and the manifest-backed `client/services/card-meta`.
+Shared frontend, backend and sandbox types contain no rules. The main frontend bundle may read only `shared/contract/`, `shared/i18n/`, `shared/domain/` and manifest-backed `client/services/card-meta`.
 
 ## Key Files
 
 | File | Contents |
 |---|---|
 | `contract/types.ts` | `GameState`, `PlayerState`, `ActionSpace`, `Resource`, `InteractionState`, `InteractionRequest`, `ActionDefinition` |
-| `contract/workshop.ts` | Frontend/backend protocol for Workshop Design Drafts, Workspaces, and generated candidates |
+| `contract/workshop.ts` | Workshop Design Drafts, Workspaces and generated candidates |
 | `contract/protocol/ws.ts` | `ClientCommand`, `ServerEvent`, `RoomSummary` |
 | `contract/room-access.ts` | Active Room admission policy and player search display identities |
-| `contract/game-creation.ts` | Accepted solo creation configuration and its browser-safe guard, shared by persisted-record and owner-response readers |
-| `contract/game-variants.ts` | Canonical creation-option normalization for dependent Game Variant choices |
+| `contract/game-creation.ts` | Solo creation config and browser-safe guard for stored records and owner responses |
+| `contract/game-variants.ts` | Normalization of dependent Game Variant choices |
 | `contract/protocol/game.ts` | `GameSyncPayload`, `StateUpdateEnvelope`, `StateUpdateCause`, `ActionDetailEffects` |
-| `contract/protocol/app-location.ts` | Public application location and frontend build identity, including stable/prerelease channel and target |
+| `contract/protocol/app-location.ts` | Public location, frontend build, release channel and target |
 | `contract/cards.ts` | `CardDefinition`, the public card shape |
 | `contract/prompt-keys.ts` | `PromptKey` enum used as the i18n anchor |
 | `contract/state-constants.ts` | Action-space and board constants without rule code |
@@ -180,14 +180,15 @@ type GameSyncPayload = {
 }
 ```
 
+- With `history-reuse-v1`, `sync: 'history-reference'` replaces the history window and its three streams with `baseVersion` and `branchId` only when viewer branch, cumulative hashes, lengths, groups, cursor and names match. The client restores a snapshot from the preceding version of that room and branch on this socket before dispatch. Mismatch triggers reconnect and receipt recovery. Undo, dev, direct and reconnect snapshots stay full.
 - `stateUpdate`, `roomWaiting`, `gameStarted`, `playerJoined`, `playerDisconnected` and `roomDissolved` are broadcasts; `roomCreated`, `roomJoined`, `authOk` and request errors are unicasts.
 - `error.code='room_capacity_reached'` is followed by WebSocket close 1013 so the client rediscovers capacity before retrying an expired or unavailable admission.
-- Every broadcast uses the same visible seat collection for state, private prompts, `privateEvents`, card availability and event cancellations. A prompt is visible when its recipient belongs to the collection; other viewers receive `private-prompt` redaction. History cursors bind to the collection independently of order. An HTTP sandbox without `X-Viewer-Player` keeps the unfiltered development flow; with it, the same viewer filtering and seat guard apply.
-- Participant room handshakes and `RoomViewer` carry `controlledPlayerIndexes` and `visiblePlayerIds` separately; omitted arrays mean the primary seat. These describe connection authority and private display, never account IDs or rule state. Room envelopes grant command and anytime capability only to an owned actor. Presence events cover every owned seat.
+- One visible seat set filters state, prompts, `privateEvents`, card availability and cancellations. Other prompts become `private-prompt`. Cursors bind to the unordered set. HTTP sandbox requests with `X-Viewer-Player` apply the same filters and seat guard. Others stay unfiltered.
+- Participant handshakes and `RoomViewer` separate authority (`controlledPlayerIndexes`) from visibility (`visiblePlayerIds`). Both default to the primary seat and exclude account IDs and rules. Commands and anytime actions require actor ownership. Presence covers all owned seats.
 - `cardWarnings` appears only in HTTP debugging and sandbox payloads. HTTP envelopes carry `gameInstanceId`, rotated after a state load; it is neither authorization nor model input.
-- `waitingSeatIndexes` is the authoritative Waiting Seat projection, independent of the viewer and Interaction Player. Lobby `MyActiveRoom` exposes `waiting_player_indexes`, `owned_player_indexes` and `hotseat`; ownership marks and reminders match any owned waiter without granting command permission. A missing owned array falls back to the primary seat. See [session](session.md#unified-sessionresponse).
-- Private `outcomeRehearsalUpdate` offers can name the required action known before the draw. Requests bind the acting seat, version, and offer or rehearsal ID. Only real settlement updates the Room. Reconnect discards rehearsal requests. See [ADR 0059](../adr/0059-publish-known-candidate-random-after-outcome-rehearsal.md).
-- Hosted writes carry `commandContext` (scope, stable command ID, Room ID, expected committed version); simultaneous draft and parent inputs share an input-window ID. The router resolves durable receipts before freshness, rejects changed content under the same identity, and persists results with the Room transaction. Receipts hold outcome identifiers and hashes and are private to their actor. `requestId` only correlates one exchange.
+- `waitingSeatIndexes` lists waiters independently of viewer and Interaction Player. Lobby `MyActiveRoom` exposes `waiting_player_indexes`, `owned_player_indexes` (default primary seat) and `hotseat`. Marks and reminders match any owned waiter without granting commands. See [session](session.md#unified-sessionresponse).
+- Private `outcomeRehearsalUpdate` may name the required action before drawing. Requests bind seat, version and offer or rehearsal ID. Only settlement changes the Room. Reconnect clears requests. See [ADR 0059](../adr/0059-publish-known-candidate-random-after-outcome-rehearsal.md).
+- Hosted `commandContext` carries scope, stable command ID, Room ID and expected version. Simultaneous draft and parent inputs share an input-window ID. The router checks receipts before freshness and rejects identity reuse with changed content. Room transactions persist actor-private outcome IDs and hashes. `requestId` links one exchange.
 
 ## InteractionState: Frontend Rendering Authority
 
