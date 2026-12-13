@@ -137,7 +137,7 @@ test('spring interaction and breeding log use English season/action names withou
   await expect(page.locator('.action-log')).not.toContainText(/through-the-seasons:|farm\.animalBred|actor=|seq=|\(breed\)/)
 })
 
-test('completed fathers and the infirmary restriction have English labels', async ({ page, request }) => {
+test('completed fathers and the infirmary restriction have English labels', async ({ page, request }, testInfo) => {
   await postJson(request, `${BACKEND_URL}/api/game/new`, { seed: 931, maxPlayers: 2, enableParentCards: true, enableFarmersOfTheMoor: true, allowIncompleteFarmersOfTheMoorMinorDeal: true })
   const { state } = await getJson(request, `${BACKEND_URL}/api/game/state`)
   state.phase = 'playing'
@@ -168,13 +168,27 @@ test('completed fathers and the infirmary restriction have English labels', asyn
   expect(completionSize.badge).toBeLessThan(completionSize.card / 4)
   const infirmaryCard = page.locator('[data-action-id="moor-infirmary"]')
   const restriction = infirmaryCard.getByText('Sick: here only; healthy: allowed', { exact: true })
-  await expect(restriction).toBeVisible()
-  await expect(infirmaryCard.locator('.action-farmer-stack')).toHaveCount(2)
-  const textBox = await restriction.boundingBox()
-  const workerBox = await infirmaryCard.locator('.action-farmer-stack').first().boundingBox()
-  expect(textBox).not.toBeNull()
-  expect(workerBox).not.toBeNull()
-  expect(textBox!.y + textBox!.height).toBeLessThanOrEqual(workerBox!.y)
+  const menu = page.locator('.header-action-btn[aria-expanded]')
+  const workers = infirmaryCard.locator('.action-farmer-stack')
+  for (const style of ['meadow', 'valley', 'ink']) {
+    await menu.click()
+    await page.locator(`[data-landscape-option="${style}"]`).click()
+    await menu.click()
+    await expect(page.locator('.board-action .board-landscape')).toHaveAttribute('data-art', style)
+    await infirmaryCard.scrollIntoViewIfNeeded()
+    await expect(restriction).toBeVisible()
+    await expect(workers).toHaveCount(2)
+    await infirmaryCard.screenshot({ path: testInfo.outputPath(`infirmary-${style}.png`) })
+    const overlaps = await infirmaryCard.evaluate(card => {
+      const labels = ['.action-header', '.action-desc'].map(selector => card.querySelector(selector)!.getBoundingClientRect())
+      return Array.from(card.querySelectorAll('.action-farmer-stack')).filter(worker => {
+        const marker = worker.getBoundingClientRect()
+        return labels.some(label => label.left < marker.right && marker.left < label.right &&
+          label.top < marker.bottom && marker.top < label.bottom)
+      }).length
+    })
+    expect(overlaps, style).toBe(0)
+  }
 })
 
 test('winter payments fly to supply with negative amounts and a localized source', async ({ page, request }) => {
