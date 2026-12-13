@@ -88,16 +88,41 @@ const isActivateCardEffectNode = (node: EngineNode): node is ActionNode =>
 const cloneStateForPreview = (
   state: ActionExecutionContext['state'],
   playerClones: Map<string, PlayerState>,
-) => ({
-  ...cloneJson(state),
-  players: (state.players ?? []).map((player) => playerClones.get(player.id) ?? clonePlayerForPreview(player)),
-  actionSpaces: (state.actionSpaces ?? []).map((space) => ({
+): ActionExecutionContext['state'] => {
+  const preview = cloneJson<ActionExecutionContext['state']>({
+    ...state,
+    players: [],
+    actionSpaces: [],
+    log: state.log && [],
+    events: state.events && [],
+    publicEventArchive: state.publicEventArchive && [],
+  })
+  preview.players = (state.players ?? []).map(player => playerClones.get(player.id) ?? clonePlayerForPreview(player))
+  preview.actionSpaces = (state.actionSpaces ?? []).map(space => ({
     ...space,
     resources: { ...space.resources },
     gainPerRound: { ...space.gainPerRound },
     takenBy: [...(space.takenBy ?? [])],
-  })),
-})
+  }))
+  for (const key of ['log', 'events', 'publicEventArchive'] as const) {
+    const entries = state[key]
+    if (!entries) continue
+    const assign = (value: unknown) => {
+      Object.defineProperty(preview, key, { value, writable: true, enumerable: true, configurable: true })
+    }
+    Object.defineProperty(preview, key, {
+      get() {
+        const copy = cloneJson(entries)
+        assign(copy)
+        return copy
+      },
+      set: assign,
+      enumerable: true,
+      configurable: true,
+    })
+  }
+  return preview
+}
 
 const previewContextForChild = (
   child: ActivateCardActionNode,
@@ -122,9 +147,7 @@ const previewContextForChild = (
   const effectPlayer =
     (ownerPlayerId ? playerClones.get(ownerPlayerId) : undefined)
     ?? triggerPlayer
-  const previewState = {
-    ...cloneStateForPreview(context.state, playerClones),
-  }
+  const previewState = cloneStateForPreview(context.state, playerClones)
   const event: Record<string, unknown> = {
     ...params.event,
     triggerPlayerId,

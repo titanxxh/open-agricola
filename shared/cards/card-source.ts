@@ -1,5 +1,6 @@
 import type { CardDefinition, PlayerActionCardType } from '../contract/cards'
 import type { CardImpl } from './registry'
+import type { CardEffect } from './card-effects'
 import type { CardPresentationDeclaration } from '../contract/card-state'
 import { projectDeclaredCardState } from './helpers/state-presentation'
 
@@ -53,6 +54,21 @@ type PlayerActionCardSourceInput =
   | PlayerActionCardSourceWithImplInput
   | PlayerActionCardSourceWithoutImplInput
 
+type PresentationQuery = NonNullable<CardEffect['getStatePresentation']>
+const declaredQueries = new WeakSet<PresentationQuery>()
+export const isDeclaredCardPresentation = (query: PresentationQuery): boolean => declaredQueries.has(query)
+
+const presentationQuery = (
+  cardId: string,
+  declaration: CardPresentationDeclaration | undefined,
+  effect: CardEffect | undefined,
+): PresentationQuery => {
+  const project: PresentationQuery = player => projectDeclaredCardState(player, cardId, declaration)
+  if (effect?.getStatePresentation) return player => ({ ...project(player), ...effect.getStatePresentation?.(player) })
+  declaredQueries.add(project)
+  return project
+}
+
 const defineCardSource = <K extends CardSourceKind>(
   kind: K,
   input: CardSourceInput,
@@ -67,10 +83,7 @@ const defineCardSource = <K extends CardSourceKind>(
     effect: {
       id: meta.id,
       ...input.impl.effect,
-      getStatePresentation: (player: Parameters<typeof projectDeclaredCardState>[0]) => ({
-        ...projectDeclaredCardState(player, meta.id, declared),
-        ...input.impl?.effect?.getStatePresentation?.(player),
-      }),
+      getStatePresentation: presentationQuery(meta.id, declared, input.impl.effect),
     },
   } : input.impl
   return {

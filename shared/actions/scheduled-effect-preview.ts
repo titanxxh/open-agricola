@@ -20,7 +20,12 @@ const canonical = (value: unknown): unknown => {
   return value
 }
 
-export const collectScheduledEffectPreviews = (state: GameState, player: PlayerState, actionHooks: ActionHookRegistry | undefined): ScheduledEffectPreview[] => {
+export const collectScheduledEffectPreviews = (
+  state: GameState,
+  player: PlayerState,
+  actionHooks: ActionHookRegistry | undefined,
+  cardPresentations = collectCardStatePresentation(player),
+): ScheduledEffectPreview[] => {
   const groups = new Map<string, ScheduledEffectPreview>()
   const add = (round: number, sourceCard: string, description: ChoiceDescriptionPreview, timing?: ScheduledEffectPreview['timing']) => {
     const key = JSON.stringify(canonical({ round, sourceCard, description, timing }))
@@ -75,7 +80,7 @@ export const collectScheduledEffectPreviews = (state: GameState, player: PlayerS
     if (use?.sourceCard && use.returnRound !== undefined && use.returnRound >= state.round) operation(use.returnRound, use.sourceCard,
       { kind: 'timedOperation', operation: use.disposition === 'remove-from-game' ? 'remove-worker' : 'return-worker' }, 'afterBeforeReturnHomeHooks')
   }
-  for (const [cardId, presentation] of Object.entries(collectCardStatePresentation(player))) {
+  for (const [cardId, presentation] of Object.entries(cardPresentations)) {
     if (presentation.heldWorkerId) operation(state.round, cardId, { kind: 'timedOperation', operation: 'release-held-worker' }, 'afterReturnHomeHooks')
   }
   for (const entry of pendingHarvestSkips(state, player)) operation(entry.round, entry.cardId, { kind: 'timedOperation', operation: 'skip-harvest' }, 'onStartHarvest')

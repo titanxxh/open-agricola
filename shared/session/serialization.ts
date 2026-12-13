@@ -189,6 +189,7 @@ const serializePlayerDisplayFields = (
   const playerPanelSummary = getPlayerPanelSupplySummary(state, player)
   const specialStables = collectBuiltSpecialStables(player)
   const zones = computeAnimalZones(player, state)
+  const cardPresentations = collectCardStatePresentation(player)
   return {
     pastures: player.pastures.map(pasture => ({
       ...pasture,
@@ -196,7 +197,7 @@ const serializePlayerDisplayFields = (
       stables: getPastureStableCount(player, pasture),
     })),
     moorSpecialActionAvailability,
-    cardStatePresentation: { ...collectCardStatePresentation(player), ...projectParentCardState(player) },
+    cardStatePresentation: { ...cardPresentations, ...projectParentCardState(player) },
     lockedFarmTileKeys,
     playerPanelSummary,
     harvestRequirements: getHarvestRequirements(state, player),
@@ -207,7 +208,7 @@ const serializePlayerDisplayFields = (
     farmCardAnimalZones: collectFarmCardAnimalZones(zones),
     borrowedPlayedCardAnimalZones: collectBorrowedPlayedCardAnimalZones(zones),
     pastureCapacities: collectPastureCapacities(zones),
-    scheduledEffects: collectScheduledEffectPreviews(state, player, actionHooks),
+    scheduledEffects: collectScheduledEffectPreviews(state, player, actionHooks, cardPresentations),
     playedCardChronology: projectPlayedCardChronology(state, player),
   }
 }
