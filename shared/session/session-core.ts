@@ -1,3 +1,4 @@
+import { failureStateKey, restoreFailureStateKey, ruleStateKey } from './rule-state-key'
 import { OutcomeRehearsal, rehearsalBoundaryKey, type RehearsalBoundary, type RehearsalPath } from './outcome-rehearsal'
 import type { OutcomeRehearsalCommand, RehearsalStep } from '../contract/protocol/outcome-rehearsal'
 import { buildSyncPayload } from './sync-payload'
@@ -33,7 +34,6 @@ import type {
   FarmTilePosition,
   FeedQueueEntry,
   GameState,
-  InteractionCommand,
   InteractionFarmSelection,
   InteractionRequest,
   InteractionSelection,
@@ -516,20 +516,8 @@ const normalizedCommand = (
   key: authoritativeCommandKey(type, playerIndex, payload),
 })
 
-const ruleStateKey = (state: GameState): string => {
-  const {
-    log: _log,
-    publicEventArchive: _publicEventArchive,
-    nextEventSeq: _nextEventSeq,
-    nextPublicEventArchivePacketSeq: _nextPublicEventArchivePacketSeq,
-    ...rules
-  } = state
-  return canonicalJson({
-    ...rules,
-    events: rules.events.filter((event) => event.type !== 'continuation.restored' && event.type !== 'anytime.completed'),
-    players: rules.players.map(({ name: _name, nameIsDefault: _nameIsDefault, ...player }) => player),
-  })
-}
+const isRejectedAction = (rejected: readonly string[], playerIndex: number, spaceId: string): boolean =>
+  rejected.length > 0 && rejected.includes(authoritativeCommandKey('action', playerIndex, { spaceId }))
 
 export type SessionResponse = {
   ok: boolean
@@ -967,10 +955,22 @@ export class GameCore {
       ...runtime
     } = cursor
     this.restoreCommandCheckpoint({ state: this.state, ...runtime })
-    this.provisionalContinuationScopes = provisionalContinuationScopes.map(scope => ({ ...scope, failedCommandsAtCheckpoint: scope.failedCommandsAtCheckpoint.map(entry => ({ ...entry })) }))
-    this.continuationHandoffs = continuationHandoffs.slice()
-    this.undoContinuationScopes = undoContinuationScopes.map(scope => ({ ...scope }))
-    this.failedAuthoritativeCommands = failedAuthoritativeCommands.map(entry => ({ ...entry }))
+    const restoredKeys = new Map<string, string>()
+    const restoreFailure = (entry: FailedAuthoritativeCommand) => {
+      const saved = entry.ruleStateKey
+      const key = restoredKeys.get(saved) ?? restoreFailureStateKey(saved)
+      restoredKeys.set(saved, key)
+      return { ...entry, ruleStateKey: key }
+    }
+    const restoreScope = <T extends ContinuationCheckpoint>(scope: T): T => ({
+      ...scope,
+      failedCommandsAtCheckpoint: scope.failedCommandsAtCheckpoint.map(restoreFailure),
+    })
+    this.provisionalContinuationScopes = provisionalContinuationScopes.map(restoreScope)
+    this.continuationHandoffs = continuationHandoffs.map(restoreScope)
+    this.undoContinuationScopes = undoContinuationScopes.map(restoreScope)
+    this.failedAuthoritativeCommands = failedAuthoritativeCommands.map(restoreFailure)
+    this.pruneFailedCommands()
     this.nextProvisionalScopeId = nextProvisionalScopeId
   }
 
@@ -1070,31 +1070,23 @@ export class GameCore {
     })
   }
 
-  private refreshFailedAuthoritativeCommands(): string | null {
-    if (this.failedAuthoritativeCommands.length === 0) return null
-    const currentRuleStateKey = ruleStateKey(this.state)
-    const activeFrameIds = new Set(
-      this.engineStack.allFrames().flatMap((frame) => frame.frameId ? [frame.frameId] : []),
-    )
-    this.failedAuthoritativeCommands = this.failedAuthoritativeCommands.filter(
-      (entry) => entry.ruleStateKey === currentRuleStateKey &&
-        (!entry.bindingFrameId || activeFrameIds.has(entry.bindingFrameId)),
-    )
-    return currentRuleStateKey
+  private liveFailedCommands(entries: FailedAuthoritativeCommand[], key?: string): FailedAuthoritativeCommand[] {
+    if (!entries.length) return entries
+    const currentKey = key ?? failureStateKey(this.state)
+    const frames = this.engineStack.allFrames()
+    return entries.filter(entry => entry.ruleStateKey === currentKey &&
+      (!entry.bindingFrameId || frames.some(frame => frame.frameId === entry.bindingFrameId)))
+  }
+
+  private pruneFailedCommands(key?: string): void {
+    this.failedAuthoritativeCommands = this.liveFailedCommands(this.failedAuthoritativeCommands, key)
   }
 
   private currentFailedAuthoritativeCommandKeys(): string[] {
-    if (this.failedAuthoritativeCommands.length === 0) return []
-    const currentRuleStateKey = this.refreshFailedAuthoritativeCommands()
+    if (!this.failedAuthoritativeCommands.length) return []
     const interactionKey = this.currentInteractionKey()
-    return this.failedAuthoritativeCommands.filter((entry) =>
-      entry.interactionKey === interactionKey &&
-      entry.ruleStateKey === currentRuleStateKey,
-    ).map((entry) => entry.commandKey)
-  }
-
-  private isFailedAuthoritativeCommand(command: NormalizedAuthoritativeCommand): boolean {
-    return this.currentFailedAuthoritativeCommandKeys().includes(command.key)
+    const candidates = this.failedAuthoritativeCommands.filter(entry => entry.interactionKey === interactionKey)
+    return this.liveFailedCommands(candidates).map(entry => entry.commandKey)
   }
 
   private rememberFailedAuthoritativeCommand(
@@ -1105,13 +1097,13 @@ export class GameCore {
     const entry = {
       commandKey: command.key,
       interactionKey,
-      ruleStateKey: ruleStateKey(this.state),
+      ruleStateKey: failureStateKey(this.state),
       ...(bindingFrameId ? { bindingFrameId } : {}),
     }
+    this.pruneFailedCommands(entry.ruleStateKey)
     if (!this.failedAuthoritativeCommands.some((candidate) =>
       candidate.commandKey === entry.commandKey &&
-      candidate.interactionKey === entry.interactionKey &&
-      candidate.ruleStateKey === entry.ruleStateKey,
+      candidate.interactionKey === entry.interactionKey,
     )) {
       this.failedAuthoritativeCommands.push(entry)
     }
@@ -1164,8 +1156,13 @@ export class GameCore {
       if (type === 'anytime' && !this.canInterleaveAnytimeAction()) {
         return this.respond(false, 'anytime action unavailable during mandatory continuation')
       }
-      if (this.isFailedAuthoritativeCommand(command)) {
-        return this.respond(false, COMMAND_IN_FAILED_MEMORY)
+      this.pruneFailedCommands()
+      if (this.failedAuthoritativeCommands.length) {
+        const interactionKey = this.currentInteractionKey()
+        if (this.failedAuthoritativeCommands.some(entry =>
+          entry.commandKey === command.key && entry.interactionKey === interactionKey)) {
+          return this.respond(false, COMMAND_IN_FAILED_MEMORY)
+        }
       }
       beginHistoryOperation(this.state, (type === 'action' || type === 'anytime' || type === 'specialAction') && this.engineStack.depth() === 0)
       if (type === 'undoStep' || type === 'undoAction') assertPublicEventArchiveCanAppend(this.state)
@@ -1432,7 +1429,7 @@ export class GameCore {
     scope: ProvisionalContinuationScope,
   ): SessionResponse | null {
     if (scope.canRestoreOnExhaustion === false) return null
-    const interaction = this.buildInteraction()
+    const interaction = this.currentDecision().interaction
     if (
       interaction.stateId !== 'wait' ||
       interaction.allowedCommands.includes('undoStep') || interaction.allowedCommands.includes('undoAction')
@@ -1681,6 +1678,7 @@ export class GameCore {
     this.undoContinuationScopes = []
     this.sealHistory()
     this.state.pendingUndoBoundary = true
+    this.pruneFailedCommands()
     const checkpoint = this.createCommandCheckpoint()
     this.provisionalContinuationScopes = this.provisionalContinuationScopes.map(scope => ({
       ...scope, checkpoint, failedCommandsAtCheckpoint: [...this.failedAuthoritativeCommands],
@@ -1852,7 +1850,7 @@ export class GameCore {
           ? { ...scope, parentScopeId: undefined }
           : scope)
     }
-    this.refreshFailedAuthoritativeCommands()
+    this.pruneFailedCommands()
     if (!settlement.provisional) return response
     return {
       ...this.respond(
@@ -2597,15 +2595,14 @@ export class GameCore {
     })
   }
 
-  private buildInteraction(): InteractionState {
-    this.refreshPendingInteractionRequest()
-    const rejectedCommandKeys = this.currentFailedAuthoritativeCommandKeys()
+  private projectInteraction(rejectedCommandKeys: string[], canUndo: Record<UndoCommand, boolean>): InteractionState {
     const interaction = deriveInteractionState({
       state: this.state,
       engineStack: this.engineStack,
       getAnytimeEntries: () => this.buildAnytimeEntries(),
       getAnytimePolicy: () => this.computeAnytimePolicySnapshot(),
-      filterUndoCommands: (commands) => this.filterUndoCommands(commands, rejectedCommandKeys),
+      filterUndoCommands: commands => commands.filter(command =>
+        (command !== 'undoStep' && command !== 'undoAction') || canUndo[command]),
       winnerIds: () => this.computeWinnerIds(),
       scoreSummary: () => this.computeScoreSummary(),
       effectiveOwnerIndexForFrame: (frame, nodeId, pending) =>
@@ -2646,15 +2643,22 @@ export class GameCore {
   }
 
   getInteraction(): InteractionState {
-    return this.withCtx(() => this.currentInteraction())
+    return this.withCtx(() => this.currentDecision().interaction)
   }
 
-  private currentInteraction(): InteractionState {
-    const isDrafting = this.state.phase === 'draft' && this.state.draft != null
-    const isParentSelecting = this.state.phase === 'parent-selection' && this.state.parentSelection != null
-    return isDrafting || isParentSelecting
+  private currentDecision() {
+    const selecting = (this.state.phase === 'draft' && this.state.draft != null) ||
+      (this.state.phase === 'parent-selection' && this.state.parentSelection != null)
+    if (!selecting) this.refreshPendingInteractionRequest()
+    const rejected = this.currentFailedAuthoritativeCommandKeys()
+    const canUndo = {
+      undoStep: this.undoTarget('undoStep', rejected).kind !== 'none',
+      undoAction: this.undoTarget('undoAction', rejected).kind !== 'none',
+    }
+    const interaction: InteractionState = selecting
       ? { stateId: 'idle', allowedCommands: [], anytimeActions: [] }
-      : this.buildInteraction()
+      : this.projectInteraction(rejected, canUndo)
+    return { interaction, rejected, canUndo, selecting }
   }
 
   private respond(
@@ -2663,21 +2667,18 @@ export class GameCore {
     privateEvents?: PrivateGameEvent[],
     metadata: ResponseMetadata = {},
   ): SessionResponse {
-    const isDrafting = this.state.phase === 'draft' && this.state.draft != null
-    const isParentSelecting = this.state.phase === 'parent-selection' && this.state.parentSelection != null
-    const interaction = this.currentInteraction()
-    const rejected = interaction.stateId === 'wait' ? interaction.rejectedCommandKeys ?? [] : undefined
+    const { interaction, rejected, canUndo, selecting } = this.currentDecision()
     const resp: SessionResponse = {
       ok,
       state: this.state,
       interaction,
-      historyLength: this.undoTarget('undoStep', rejected).kind === 'none' ? 0 : this.history.length,
-      hasActionStartSnapshot: this.undoTarget('undoAction', rejected).kind !== 'none',
+      historyLength: canUndo.undoStep ? this.history.length : 0,
+      hasActionStartSnapshot: canUndo.undoAction,
       scores: Scoring.computeAll(this.state),
       pastureCapacities: this.getPastureCapacities(),
     }
-    if (!this.state.gameOver && interaction.stateId === 'idle' && !isDrafting && !isParentSelecting) {
-      const actionAvailability = this.getActionAvailability(this.state.currentPlayerIndex)
+    if (!this.state.gameOver && interaction.stateId === 'idle' && !selecting) {
+      const actionAvailability = this.withCtx(() => this.getActionAvailabilityInContext(this.state.currentPlayerIndex, rejected))
       resp.actionAvailability = actionAvailability
       resp.cardAvailability = this.getCardAvailability(
         this.state.currentPlayerIndex,
@@ -2916,7 +2917,8 @@ export class GameCore {
 
   private undoTarget(command: UndoCommand, rejected?: readonly string[]): UndoEntryTarget | UndoRefusal {
     if (this.state.gameOver) return { kind: 'none', error: 'game is over' }
-    if ((rejected ?? this.currentFailedAuthoritativeCommandKeys()).includes(authoritativeCommandKey(command, null, {}))) {
+    const failures = rejected ?? this.currentFailedAuthoritativeCommandKeys()
+    if (failures.length && failures.includes(authoritativeCommandKey(command, null, {}))) {
       return { kind: 'none', error: COMMAND_IN_FAILED_MEMORY }
     }
     if (this.state.pendingUndoBoundary === true) return { kind: 'none', error: 'cannot undo past boundary' }
@@ -2929,11 +2931,6 @@ export class GameCore {
     return ownHistory && index !== null && this.history[index]
       ? { kind: 'entry', index }
       : { kind: 'none', error: 'no action snapshot' }
-  }
-
-  private filterUndoCommands(base: ReadonlyArray<InteractionCommand>, rejected: readonly string[]): InteractionCommand[] {
-    return base.filter((command) =>
-      (command !== 'undoStep' && command !== 'undoAction') || this.undoTarget(command, rejected).kind !== 'none')
   }
 
   private buildActionDetailParts(before: PlayerState, player: PlayerState) {
@@ -4252,14 +4249,11 @@ export class GameCore {
   private getAvailableActionsInContext(playerIndex: number): { spaceId: string; nameKey: string }[] {
     const player = this.state.players[playerIndex]
     if (!player) return []
+    const rejected = this.currentFailedAuthoritativeCommandKeys()
     return this.state.actionSpaces
       .filter((space) =>
         this.isActionSpaceAvailableToPlayer(player, space) &&
-        !this.isFailedAuthoritativeCommand(normalizedCommand(
-          'action',
-          playerIndex,
-          { spaceId: space.id },
-        )),
+        !isRejectedAction(rejected, playerIndex, space.id),
       )
       .map((space) => ({ spaceId: space.id, nameKey: space.nameKey }))
   }
@@ -4268,19 +4262,19 @@ export class GameCore {
     return this.withCtx(() => this.getActionAvailabilityInContext(playerIndex))
   }
 
-  private getActionAvailabilityInContext(playerIndex: number): Record<string, boolean> {
+  private getActionAvailabilityInContext(
+    playerIndex: number,
+    rejected: readonly string[] = this.currentFailedAuthoritativeCommandKeys(),
+  ): Record<string, boolean> {
     const player = this.state.players[playerIndex]
     if (!player) return {}
     const availability = computeActionEntryAvailability(this.state, player, {
       actionHooks: this.actionHooks,
       isActionDoable: (space, baseDoable) => this.applyIsDoableCheck(player, space, baseDoable),
     })
+    if (!rejected.length) return availability
     for (const spaceId of Object.keys(availability)) {
-      if (this.isFailedAuthoritativeCommand(normalizedCommand(
-        'action',
-        playerIndex,
-        { spaceId },
-      ))) availability[spaceId] = false
+      if (availability[spaceId] && isRejectedAction(rejected, playerIndex, spaceId)) availability[spaceId] = false
     }
     return availability
   }
@@ -4624,7 +4618,7 @@ export class GameCore {
   }
 
   private handleReserveCookingResolved(playerIndex: number, payload?: Record<string, unknown>): SessionResponse {
-    const interaction = this.buildInteraction()
+    const interaction = this.currentDecision().interaction
     if (interaction.stateId !== 'wait' || interaction.request.kind !== 'animal-reorg'
       || interaction.playerIndex !== playerIndex || !interaction.request.reserveCooking
       || typeof payload?.requestKey !== 'string' || interaction.requestKey !== payload.requestKey) {
@@ -4646,7 +4640,7 @@ export class GameCore {
     playerIndex: number,
     selections: FeedSelections,
   ): SessionResponse {
-    const interaction = this.buildInteraction()
+    const interaction = this.currentDecision().interaction
     const request = interaction.stateId === 'wait' ? interaction.request : undefined
     const frame = this.engineStack.current()
     if (request?.kind !== 'feed' || frame?.ownerPlayerIndex !== playerIndex) {
@@ -5139,7 +5133,7 @@ export class GameCore {
     payload: FenceSelectionPayload,
   ): FenceSelectionQuote {
     return this.withCtx(() => {
-      const interaction = this.buildInteraction()
+      const interaction = this.currentDecision().interaction
       if (typeof requestKey !== 'string' || interaction.stateId !== 'wait' || interaction.requestKey !== requestKey
         || interaction.playerIndex !== playerIndex || interaction.request.kind !== 'farm-select'
         || interaction.request.farm.farmType !== 'fence') {
