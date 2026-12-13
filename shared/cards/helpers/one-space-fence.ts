@@ -1,4 +1,5 @@
 import type { FarmTilePosition, GameState, PlayerState } from '../../contract/types'
+import type { FenceValidationOptions } from '../../domain/farmyard'
 import { getFarmyardTilePositions, isFarmyardBorderEdge } from '../../domain/farmyard-geometry'
 import { playerBoard } from '../../domain/player-board'
 import { getOwnOrdinaryFenceReserveCount } from '../../domain/supply-tokens'
@@ -15,15 +16,21 @@ export const ONE_SPACE_FREE_FENCE_POLICY = {
 const spaceEdges = ({ row, col }: FarmTilePosition) =>
   [`H-${row}-${col}`, `H-${row + 1}-${col}`, `V-${row}-${col}`, `V-${row}-${col + 1}`]
 
-export const canFenceOneNewSpace = (state: GameState, player: PlayerState): boolean => {
+export const canFenceOneNewSpace = (
+  state: GameState,
+  player: PlayerState,
+  policy: FenceValidationOptions = ONE_SPACE_FREE_FENCE_POLICY,
+): boolean => {
   const farmyard = playerBoard({ ...state, players: [player] }, 0).farmyard
   const existing = new Set(player.fenceSegments.map((segment) => segment.edge))
   const lockedKeys = collectLockedFarmTileKeys(player)
-  const geometry = { ...ONE_SPACE_FREE_FENCE_POLICY, skipPayment: true, ordinaryFenceBuildLimit: Number.MAX_SAFE_INTEGER }
+  const geometry = { ...policy, skipPayment: true, ordinaryFenceBuildLimit: Number.MAX_SAFE_INTEGER }
   const fences = getOwnOrdinaryFenceReserveCount(player)
     + getCardFallbackFenceSupplies(player).reduce((sum, supply) => sum + supply.count, 0)
-  const palisades = playerCanBuildPalisades(player)
-  return getFarmyardTilePositions(player).some((tile) => {
+  const palisades = (!policy.allowedSegmentTypes || policy.allowedSegmentTypes.includes('palisade'))
+    && playerCanBuildPalisades(player)
+  const candidates = policy.allowedNewRegionTiles ?? getFarmyardTilePositions(player)
+  return candidates.some((tile) => {
     const edges = spaceEdges(tile).filter((edge) => !existing.has(edge))
     if (edges.length === 0) return false
     const needed = palisades ? edges.filter((edge) => !isFarmyardBorderEdge(player, edge)).length : edges.length

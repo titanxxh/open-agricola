@@ -5,8 +5,9 @@ import { defineMinorCard } from '../card-source'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import type { CardImpl } from '../registry'
+import { canFenceOneNewSpace } from '../helpers/one-space-fence'
 import type { ActionDefinition, FarmOperationResult, FarmTilePosition, PlayerState } from '../../contract/types'
-import { computeFencedRegions } from '../../domain/farmyard'
+import { computeFencedRegions, type FenceValidationOptions } from '../../domain/farmyard'
 import { parsePositionKey, positionKey } from '../../domain/farm'
 import { commitFarmOperation } from '../../domain/farm-operations'
 import { readCardExtraData, writeCardExtraData } from '../helpers/card-state'
@@ -180,27 +181,29 @@ const activateListener: CardListenerRegistration = {
   },
 }
 
+const fencePolicy = (player: PlayerState): FenceValidationOptions => ({
+  allowedSegmentTypes: ['fence'],
+  segmentBounds: { total: { min: 1, max: 4 } },
+  newRegionBounds: {
+    count: { min: 1, max: 1 },
+    totalSize: { min: 1, max: 1 },
+  },
+  allowedNewRegionTiles: terrainAdjacentToPastureTiles(player),
+  allowTerrainInNewRegions: true,
+  suppressTerrainRegions: true,
+  costPolicy: { fence: { wood: 0 } },
+})
+
 const cardImpl = {
+  prerequisiteCheck: (player, state) =>
+    state !== undefined && player.pastures.length > 0 && canFenceOneNewSpace(state, player, fencePolicy(player)),
   effect: {
     id: CARD_ID,
     onBuy: (_state, player) => ({
       type: 'leaf' as const,
       actionId: 'fence',
       sourceCard: CARD_ID,
-      actionContext: {
-        fencePolicy: {
-          allowedSegmentTypes: ['fence'],
-          segmentBounds: { total: { min: 1, max: 4 } },
-          newRegionBounds: {
-            count: { min: 1, max: 1 },
-            totalSize: { min: 1, max: 1 },
-          },
-          allowedNewRegionTiles: terrainAdjacentToPastureTiles(player),
-          allowTerrainInNewRegions: true,
-          suppressTerrainRegions: true,
-          costPolicy: { fence: { wood: 0 } },
-        },
-      },
+      actionContext: { fencePolicy: fencePolicy(player) },
     }),
   },
   listeners: [recordListener, activateListener],

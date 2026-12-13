@@ -1,10 +1,11 @@
 import { defineMinorCard } from '../card-source'
 import type { CardImpl } from '../registry'
+import { buildRenovationPlan } from '../../actions/effects/renovation'
 
 const CARD_ID = 'E002_RenovationMaterials'
 
 const cardImpl = {
-  prerequisiteCheck: (player) => player.houseType === 'wood',
+  prerequisiteCheck: (player) => buildRenovationPlan(player, 'clay') !== null,
   effect: {
     id: CARD_ID,
     onBuy: () => ({

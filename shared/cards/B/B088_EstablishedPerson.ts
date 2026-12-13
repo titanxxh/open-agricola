@@ -1,5 +1,6 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardImpl } from '../registry'
+import { getRenovation } from '../../actions/effects/renovation'
 
 const CARD_ID = 'B088_EstablishedPerson'
 
@@ -7,7 +8,7 @@ const cardImpl = {
   effect: {
     id: CARD_ID,
     onBuy: (_state, player) => {
-      if (player.rooms !== 2 || player.houseType === 'stone') return
+      if (player.rooms !== 2 || !getRenovation(player)) return
       return {
         type: 'seq' as const,
         children: [

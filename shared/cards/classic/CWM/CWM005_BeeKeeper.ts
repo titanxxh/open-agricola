@@ -1,4 +1,5 @@
 import { defineOccupationCard } from '../../card-source'
+import { canBuildFreeStable } from '../../helpers/free-stable'
 import type { CardImpl } from '../../registry'
 import { readCardExtraData, writeCardExtraData } from '../../helpers/card-state'
 import { gainLeaf } from '../../helpers/pay-gain-node'
@@ -35,6 +36,7 @@ const beehive = (state: GameState, player: PlayerState): string | undefined => {
   return builds > 1 ? undefined : key
 }
 const cardImpl = {
+  prerequisiteCheck: canBuildFreeStable,
   effect: {
     id: CARD_ID,
     onBuy: (_state, player) => {

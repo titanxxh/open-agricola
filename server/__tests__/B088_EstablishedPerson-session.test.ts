@@ -1,6 +1,7 @@
-import { describe, expect, it, afterEach } from 'vitest'
+import { describe, expect, it, afterEach, onTestFinished } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { setWorkersAtHome } from '../../shared/domain/player'
+import { createWorkSession } from './_helpers/session-fixtures'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 
 import '../../shared/cards/B/B088_EstablishedPerson'
@@ -101,6 +102,28 @@ describe('B088 Established Person parity', () => {
     expect(response.state.players[0]).toMatchObject({
       houseType: 'stone', rooms: 2, resources: { stone: 0, reed: 0 },
     })
+  })
+
+  it.each([
+    ['wood', 'A010_WoodenShed'],
+    ['clay', 'B033_Mantlepiece'],
+  ] as const)('plays in a two-room %s house but skips renovation and fencing under %s', (house, blocker) => {
+    const session = createWorkSession({ configure(state) {
+      const player = state.players[0]!
+      player.houseType = house
+      player.minorPlayed = [blocker]
+      player.occupationHand = [CARD_ID]
+      player.resources.wood = 4
+    } })
+    onTestFinished(() => session.dispose())
+
+    const response = playOccupation(session)
+    expect(response.ok, response.error).toBe(true)
+    expect(response.state.players[0]!.occupationPlayed).toContain(CARD_ID)
+    expect(response.state.players[0]).toMatchObject({
+      houseType: house, rooms: 2, resources: { wood: 4 }, fenceSegments: [],
+    })
+    expect(response.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'confirm-next-player' } })
   })
 
   it('B088 S5: a three-room house does not trigger renovation or fencing', () => {
