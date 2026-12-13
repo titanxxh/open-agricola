@@ -15,7 +15,9 @@ export type HistoryNode = {
   continuationId?: string
 }
 export type HistoryBranch = { kind: HistoryStreamKind; head: HistoryNode | null; length: number }
-const records = new WeakMap<object, { value: object; identity: HistoryRecordIdentity; links: Map<string, HistoryNode> }>()
+const roots: Record<HistoryStreamKind, symbol> = { log: Symbol('log'), events: Symbol('events'), publicEventArchive: Symbol('publicEventArchive') }
+type HistoryRecord = { value: object; identity: HistoryRecordIdentity; links: Map<string | symbol, HistoryNode> }
+const records = new WeakMap<object, HistoryRecord>()
 const branches = new WeakMap<object, HistoryBranch>()
 const groups = new WeakMap<object, string>()
 const materialized = new WeakMap<HistoryBranch, object[]>()
@@ -107,10 +109,8 @@ export const historyBranch = (values: readonly object[], kind: HistoryStreamKind
   const cached = branches.get(values)
   if (cached?.kind === kind) return cached
   let head: HistoryNode | null = null
-  const ordered = kind === 'log' ? [...values].reverse() : values
-  let length = 0
-  for (const entry of ordered) {
-    length += 1
+  for (let length = 1; length <= values.length; length += 1) {
+    const entry = values[kind === 'log' ? values.length - length : length - 1]!
     let record = records.get(entry)
     if (!record) {
       const value = copyJson(entry)
@@ -122,7 +122,7 @@ export const historyBranch = (values: readonly object[], kind: HistoryStreamKind
       registerHistoryRecordIdentity(entry, record.identity)
       registerHistoryRecordIdentity(value, record.identity)
     }
-    const parentKey = `${kind}:${head?.id ?? ''}`
+    const parentKey: string | symbol = head?.id ?? roots[kind]
     let node = record.links.get(parentKey)
     if (!node) {
       const id = identifier()
@@ -161,8 +161,8 @@ export const registerRestoredHistoryNode = (node: HistoryNode): void => {
   if (node.previous && !extensions.has(node.previous)) extensions.set(node.previous, node)
   freeze(node.value)
   if (isDeeplyFrozenJsonData(node.value)) capturedRecords.add(node.value)
-  const record = records.get(node.value) ?? { value: node.value, identity: node.identity, links: new Map<string, HistoryNode>() }
-  record.links.set(`${node.kind}:${node.previous?.id ?? ''}`, node)
+  const record: HistoryRecord = records.get(node.value) ?? { value: node.value, identity: node.identity, links: new Map() }
+  record.links.set(node.previous?.id ?? roots[node.kind], node)
   records.set(node.value, record)
   registerHistoryRecordIdentity(node.value, node.identity)
 }
@@ -243,7 +243,7 @@ export const copyHistoryRecordIdentity = <T extends object>(source: T, target: T
     const value = copyJson(target)
     freeze(value)
     capturedRecords.add(value)
-    const version = { value, identity: record.identity, links: new Map<string, HistoryNode>() }
+    const version: HistoryRecord = { value, identity: record.identity, links: new Map() }
     records.set(target, version)
     records.set(value, version)
     registerHistoryRecordIdentity(target, version.identity)

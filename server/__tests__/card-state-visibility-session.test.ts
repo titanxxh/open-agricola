@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
+import { defineMinorCard } from '../../shared/cards/card-source'
 import { getActiveCardRegistry } from '../../shared/cards/active-registry'
 import { rehydrateState, serializeSessionSnapshot, serializeState } from '../../shared/session/serialization'
 import { frameForPerspective } from '../../replay-viewer/src/model'
@@ -18,6 +19,49 @@ const checkVisible = (value: unknown, owner: boolean) => {
 }
 
 describe('explicit Card State visibility', () => {
+  it('shares isolated presentation results with worker return previews for one serialization only', () => {
+    const session = createVisibilitySession()
+    try {
+      const owner = session.state.players[0]!
+      const chair = 'C022_BasketChair'
+      owner.minorPlayed.push(chair)
+      owner.cardStates[chair] = { extraData: { heldWorkerId: 'chair-worker' } }
+      let calls = 0
+      const source = defineMinorCard({
+        meta: visibilitySource.meta,
+        presentation: { counters: ['visibleCount'] },
+        impl: { effect: {
+          id: CARD_ID,
+          getStatePresentation: player => {
+            calls++
+            player.cardStates[chair]!.extraData!.heldWorkerId = 'isolated'
+            player.resources.wood++
+            return player.cardStates[CARD_ID]?.flagged ? { heldWorkerId: 'other-worker' } : {}
+          },
+        } },
+      })
+      session.withCtx(() => getActiveCardRegistry()!.loadImpl(CARD_ID, source.impl))
+      const serialize = () => session.withCtx(() => serializeState(session.state, { actionHooks: session.actionHooks })).players[0]!
+      const wood = owner.resources.wood
+      const first = serialize()
+      expect(calls).toBe(1)
+      expect(first.cardStatePresentation[CARD_ID]).toMatchObject({ counters: { visibleCount: 2 }, heldWorkerId: 'other-worker' })
+      expect(first.cardStatePresentation[chair]?.heldWorkerId).toBe('chair-worker')
+      expect(first.scheduledEffects.map(entry => entry.sourceCard).sort()).toEqual([chair, CARD_ID].sort())
+      expect(first.scheduledEffects.every(entry => entry.timing === 'afterReturnHomeHooks')).toBe(true)
+      expect(owner.resources.wood).toBe(wood)
+      expect(owner.cardStates[chair]?.extraData?.heldWorkerId).toBe('chair-worker')
+      owner.cardStates[CARD_ID]!.flagged = false
+      delete owner.cardStates[chair]!.extraData!.heldWorkerId
+      const second = serialize()
+      expect(calls).toBe(2)
+      expect(second.cardStatePresentation[CARD_ID]?.heldWorkerId).toBeUndefined()
+      expect(second.scheduledEffects).toEqual([])
+    } finally {
+      session.dispose()
+    }
+  })
+
   it('keeps generic internal/private writes out of public audit events and preserves recovery and undo behavior', () => {
     const session = createVisibilitySession()
     session.loadState(session.state)

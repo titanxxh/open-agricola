@@ -1,5 +1,6 @@
 import { beforeEach, describe, it, expect } from 'vitest'
 import { CardRegistry } from '../../../cards/registry'
+import { prependDerivedLogEntries } from '../../../events/log-cache'
 import { setActiveCardRegistry } from '../../../cards/active-registry'
 import { ListenerPurityViolationError } from '../../../cards/__tests__/listener-purity-guard'
 import { EngineTree } from '../../tree'
@@ -65,7 +66,7 @@ const makePlayer = (overrides: Partial<PlayerState> = {}): PlayerState => ({
 })
 
 const makeContext = (player = makePlayer()): ActionExecutionContext => ({
-  state: { players: [player], currentPlayerIndex: 0 } as unknown as GameState,
+  state: { players: [player], currentPlayerIndex: 0, log: [] } as unknown as GameState,
   player,
   space: {} as ActionExecutionContext['space'],
 })
@@ -282,6 +283,50 @@ describe('ParallelNode trigger-select mode', () => {
 
     expect(child.getState()).not.toBe('resolved')
     expect(evaluation.options).toEqual([])
+  })
+
+  it('keeps each trigger preview’s history isolated and skips copying a stream replaced before reading', () => {
+    const registry = new CardRegistry()
+    const context = makeContext()
+    let logReads = 0
+    let archiveReads = 0
+    prependDerivedLogEntries(context.state, [{ get key() { logReads++; return 'original' } }])
+    context.state.events = [{
+      schemaVersion: 1, id: 'started', seq: 1, round: 1, phase: 'work', type: 'game.started', visibility: 'public',
+    }]
+    context.state.publicEventArchive = [{
+      schemaVersion: 1, id: 'archive', packetSeq: 1, type: 'publicEvents.committed',
+      get eventIds() { archiveReads++; return ['started'] }, eventSeqs: [1], firstEventSeq: 1, lastEventSeq: 1,
+    }]
+    const children = ['first', 'second'].map(id => {
+      registry.registerListener({
+        id: `listener-${id}`, cardIds: [id], actions: ['place-farmer'], phases: ['after'],
+        handler: ({ state }) => state.events[0]?.id === 'started'
+          ? { flow: { type: 'leaf', actionId: 'gain', params: { wood: 1 } } }
+          : undefined,
+      })
+      return makeActivate(id, id, false)
+    })
+    setActiveCardRegistry(registry)
+    let checked = 0
+    const evaluation = evaluateTriggerSelect(makeTriggerSelect(children), context, {
+      canStartFlow: (_, { state }) => {
+        checked++
+        expect(Object.keys(state)).toEqual(expect.arrayContaining(['log', 'events', 'publicEventArchive']))
+        state.events[0]!.id = 'changed'
+        expect(state.events[0]?.id).toBe('changed')
+        state.publicEventArchive = []
+        expect(state.publicEventArchive).toEqual([])
+        return true
+      },
+    })
+    expect(checked).toBe(2)
+    expect(evaluation.optionStates.map(option => option.doable)).toEqual([true, true])
+    expect(logReads).toBe(0)
+    expect(archiveReads).toBe(0)
+    expect(context.state.log[0]?.key).toBe('original')
+    expect(context.state.events[0]?.id).toBe('started')
+    expect(context.state.publicEventArchive[0]).toMatchObject({ eventIds: ['started'] })
   })
 
   it('rejects a listener that tries to signal applicability by mutating the preview clone', () => {
