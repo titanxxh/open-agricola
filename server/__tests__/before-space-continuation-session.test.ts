@@ -191,6 +191,7 @@ describe('mandatory space after a before-space occupation (#2227)', () => {
     assert.ok(response.interaction.stateId === 'wait')
     expect(response.interaction.rejectedCommandKeys).toHaveLength(3)
     expect(response.interaction.allowedCommands).toContain('undoAction')
+    expect(response.hasActionStartSnapshot).toBe(true)
     const undo = session.undoAction()
     expect(undo.ok, undo.error).toBe(true)
     expect(undo.state.actionSpaces.find(space => space.id === 'house-redevelopment')!.takenBy).toEqual([])
@@ -247,6 +248,8 @@ describe('mandatory space after a before-space occupation (#2227)', () => {
       const again = session.undoStep()
       expect(again).toMatchObject({ ok: false, error: 'commandRejected' })
       expect(again.interaction.allowedCommands).not.toContain('undoStep')
+      expect(again.historyLength).toBe(0)
+      expect(session.getState().historyLength).toBe(0)
       expect(again.state.players[3]!.resources.food).toBe(2)
       expectPaidOnce(session, houseAnimals(session, again), 3)
       expect(session.resolveChoice(3, 'confirm').ok).toBe(true)
@@ -325,14 +328,12 @@ describe('space continuations across other card effects', () => {
     expect(restored.createSessionPrivateCursor().provisionalContinuationScopes).toEqual([])
   })
 
-  it.each([
-    { stone: 2, batch: false }, { stone: 2, batch: true }, { stone: 3, batch: false },
-  ])('guards renovation before Building Tycoon with $stone stone and batch affordability $batch', ({ stone, batch }) => {
+  function openHammerCrusherPlan(resources: { stone: number; clay?: number; reed?: number; wood?: number }, minors: string[] = []) {
     const session = setup(teachers)
     const player = session.state.players[0]!
-    player.minorPlayed.push('D014_HammerCrusher')
+    player.minorPlayed.push('D014_HammerCrusher', ...minors)
     player.houseType = 'clay'
-    Object.assign(player.resources, { clay: batch ? 8 : 3, reed: batch ? 4 : 2, stone })
+    Object.assign(player.resources, resources)
     session.state.players[1]!.occupationPlayed = ['D128_BuildingTycoon']
     session.loadState(session.state)
     const housing = finishRewards(session, playCrier(session, 'house-redevelopment'))
@@ -342,8 +343,26 @@ describe('space continuations across other card effects', () => {
     expect(build.interaction).toMatchObject({ promptKey: 'ui.interactionHammerCrusherBuild' })
     const plan = accept(session, build).interaction
     assert.ok(plan.stateId === 'wait' && plan.request.kind === 'farm-select' && plan.request.farm.farmType === 'room')
+    return { session, original, selectableTiles: plan.request.farm.selectableTiles }
+  }
+
+  function declineBuildingTycoon(session: GameSession) {
+    expect(confirmPlayerSwitch(session).interaction).toMatchObject({ sourceCard: 'D128_BuildingTycoon' })
+    let done = session.resolveChoice(1, '__skip__')
+    if (done.interaction.stateId === 'wait' && done.interaction.request.kind === 'confirm-player-switch') {
+      done = confirmPlayerSwitch(session)
+    }
+    expect(done.ok, done.error).toBe(true)
+    expect(session.createSessionPrivateCursor().provisionalContinuationScopes).toEqual([])
+    return done.state.players[0]!
+  }
+
+  it.each([
+    { stone: 2, batch: false }, { stone: 2, batch: true }, { stone: 3, batch: false },
+  ])('guards renovation before Building Tycoon with $stone stone and batch affordability $batch', ({ stone, batch }) => {
+    const { session, original, selectableTiles } = openHammerCrusherPlan({ clay: batch ? 8 : 3, reed: batch ? 4 : 2, stone })
     const adjacent = [{ row: 0, col: 0 }, { row: 1, col: 1 }, { row: 2, col: 1 }]
-    expect(plan.request.farm.selectableTiles).toEqual(expect.arrayContaining(adjacent))
+    expect(selectableTiles).toEqual(expect.arrayContaining(adjacent))
     const result = session.commitSelectionChoice(0, { rooms: [adjacent[0]!] })
     expect(session.createSessionPrivateCursor().provisionalContinuationScopes)
       .toMatchObject([{ id: original!.id, guarded: true }])
@@ -351,12 +370,12 @@ describe('space continuations across other card effects', () => {
       expect(result).toMatchObject({ ok: false, error: 'commandRejected' })
       expect(result.state.players[0]!.rooms).toBe(2)
       const disconnected = { row: 0, col: 1 }
-      expect(plan.request.farm.selectableTiles).toContainEqual(disconnected)
+      expect(selectableTiles).toContainEqual(disconnected)
+      expect(result.interaction).toMatchObject({
+        request: { farm: { selectableTiles: expect.arrayContaining([adjacent[0], disconnected]) } },
+      })
       assertRejectedUnchanged(session, () => session.commitSelectionChoice(0, { rooms: [disconnected] }))
       if (batch) {
-        expect(result.interaction).toMatchObject({
-          request: { farm: { selectableTiles: expect.arrayContaining([adjacent[0], disconnected]) } },
-        })
         const two = session.commitSelectionChoice(0, { rooms: [adjacent[0]!, disconnected] })
         expect(two).toMatchObject({ ok: false, error: 'commandRejected' })
       }
@@ -370,14 +389,27 @@ describe('space continuations across other card effects', () => {
       expect(skip.state.players[0]!.houseType).toBe('stone')
       expect(skip.state.players.slice(1).map(other => other.resources.food)).toEqual([2, 2, 2])
     } else {
-      expect(confirmPlayerSwitch(session).interaction).toMatchObject({ sourceCard: 'D128_BuildingTycoon' })
-      let done = session.resolveChoice(1, '__skip__')
-      if (done.interaction.stateId === 'wait' && done.interaction.request.kind === 'confirm-player-switch') {
-        done = confirmPlayerSwitch(session)
-      }
-      expect(done.state.players[0]).toMatchObject({ rooms: 3, houseType: 'stone' })
-      expect(session.createSessionPrivateCursor().provisionalContinuationScopes).toEqual([])
+      expect(declineBuildingTycoon(session)).toMatchObject({ rooms: 3, houseType: 'stone' })
     }
+  })
+
+  it('reuses a rejected single room in a discounted pair that leaves the reed for renovation', () => {
+    const { session } = openHammerCrusherPlan({ wood: 2, stone: 4 }, ['D015_ClaySupports', 'A014_CarpentersHammer'])
+    const first = { row: 0, col: 0 }
+    const rooms = [first, { row: 0, col: 1 }]
+    const single = session.commitSelectionChoice(0, { rooms: [first] })
+    expect(single).toMatchObject({ ok: false, error: 'commandRejected' })
+    expect(single.interaction).toMatchObject({ request: { farm: { selectableTiles: expect.arrayContaining(rooms) } } })
+    assertRejectedUnchanged(session, () => session.commitSelectionChoice(0, { rooms: [first] }))
+    const pair = session.commitSelectionChoice(0, { rooms })
+    expect(pair.ok, pair.error).toBe(true)
+    expect(pair.state.players[0]).toMatchObject({
+      rooms: 4, roomTiles: expect.arrayContaining(rooms), houseType: 'clay',
+      resources: { wood: 0, clay: 1, reed: 1, stone: 4 },
+    })
+    expect(declineBuildingTycoon(session)).toMatchObject({
+      rooms: 4, houseType: 'stone', resources: { reed: 0, stone: 0 },
+    })
   })
 
   it.each([

@@ -73,7 +73,7 @@ const waitOccupationHandSelection = (): InteractionState => ({
   anytimeActions: [],
 })
 
-const waitFarm = (farm: InteractionFarmSelection): InteractionState => ({
+const waitFarm = (farm: InteractionFarmSelection): Extract<InteractionState, { stateId: 'wait' }> => ({
   stateId: 'wait',
   playerIndex: 0,
   promptKey: `ui.interaction${farm.farmType}` as never,
@@ -382,6 +382,10 @@ describe('Interaction Presentation', () => {
     expect(confirm(1)).toMatchObject({ kind: 'commitSelection', payload: { rooms: tiles.slice(0, 1) } })
     expect(confirm(2)).toMatchObject({ kind: 'commitSelection', payload: { rooms: tiles.slice(0, 2) } })
     expect(confirm(3)).toMatchObject({ kind: 'commitSelection', payload: { rooms: tiles } })
+
+    interaction.rejectedCommandKeys = [authoritativeCommandKey('commitSelection', 0, { rooms: tiles.slice(0, 1) })]
+    expect(confirm(1)).toEqual({ kind: 'rejected' })
+    expect(confirm(2)).toMatchObject({ kind: 'commitSelection', payload: { rooms: tiles.slice(0, 2) } })
   })
 
   it('builds commitSelection commands for farm selection drafts', () => {

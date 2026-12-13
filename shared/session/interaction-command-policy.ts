@@ -41,34 +41,40 @@ export const waitInteractionCommandsWithUndo = (
   return commands
 }
 
-const supportsTileRejection = (farm: InteractionFarmSelection): farm is Extract<InteractionFarmSelection, { selectableTiles: unknown }> =>
-  farm.farmType === 'plow' || farm.farmType === 'room' ||
+const supportsTileRejection = (farm: InteractionFarmSelection): farm is Extract<InteractionFarmSelection, { farmType: 'plow' | 'stable' }> =>
+  farm.farmType === 'plow' ||
   (farm.farmType === 'stable' && farm.maxSelections === 1 && !farm.specialStablePositions?.length)
 
 export const projectUnrejectedTiles = (
   request: InteractionRequest, playerIndex: number, rejected: readonly string[],
-  canAffordMultipleRooms: (max: number) => boolean = () => true,
 ): InteractionRequest => {
   if (!rejected.length || request.kind !== 'farm-select' || !supportsTileRejection(request.farm)) return request
   const { farm } = request
   const selectableTiles = farm.selectableTiles.filter(tile => {
-    const payload = farm.farmType === 'plow' ? { tile }
-      : farm.farmType === 'room' ? { rooms: [tile] } : { stables: [tile] }
+    const payload = farm.farmType === 'plow' ? { tile } : { stables: [tile] }
     return !rejected.includes(authoritativeCommandKey('commitSelection', playerIndex, payload))
   })
   if (selectableTiles.length === farm.selectableTiles.length) return request
-  if (farm.farmType === 'room' && farm.maxSelections > 1 && canAffordMultipleRooms(farm.maxSelections)) return request
   return { ...request, farm: { ...farm, selectableTiles } }
 }
 
 export const responseOptionsExhausted = (
   request: InteractionRequest, playerIndex: number, rejected: readonly string[],
-  canBuildRoom: (tile: FarmTilePosition) => boolean = () => true,
+  rooms?: {
+    singleRoomTiles: readonly FarmTilePosition[]
+    canAffordMultipleRooms: (max: number) => boolean
+  },
 ): boolean => {
   if (!rejected.length) return false
   if (request.kind === 'farm-select') {
     const { farm } = request
-    if (farm.farmType === 'room') return !farm.selectableTiles.some(canBuildRoom)
+    if (farm.farmType === 'room') {
+      if (!rooms) return false
+      for (const tile of rooms.singleRoomTiles) {
+        if (!rejected.includes(authoritativeCommandKey('commitSelection', playerIndex, { rooms: [tile] }))) return false
+      }
+      return !rooms.singleRoomTiles.length || farm.maxSelections <= 1 || !rooms.canAffordMultipleRooms(farm.maxSelections)
+    }
     return supportsTileRejection(farm) && farm.selectableTiles.length === 0
   }
   if (request.kind !== 'choice' && request.kind !== 'select-trigger') return false

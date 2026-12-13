@@ -178,18 +178,24 @@ const registerDirectReorgHelper = (session: GameSession, invalidateHost = true):
   return helperPlayerIndex
 }
 
+const nonSkipChoice = ({ interaction }: SessionResponse) => {
+  if (interaction.stateId !== 'wait' || interaction.request.kind !== 'choice') throw new Error('expected choice')
+  const option = interaction.request.options.find(entry => entry.value !== '__skip__')
+  if (!option) throw new Error('expected an option to accept')
+  return option
+}
+
+const roomTiles = ({ interaction }: SessionResponse) => {
+  if (interaction.stateId !== 'wait' || interaction.request.kind !== 'farm-select' ||
+      interaction.request.farm.farmType !== 'room') throw new Error('expected room selection')
+  return interaction.request.farm.selectableTiles
+}
+
 const buildRoomBeforeRenovation = (session: GameSession) => {
   const start = session.takeAction(0, 'house-redevelopment')
-  if (start.interaction.stateId !== 'wait' || start.interaction.request.kind !== 'choice') {
-    throw new Error('expected Construct choice')
-  }
-  const construct = start.interaction.request.options.find(option => option.value !== '__skip__')
-  if (!construct) throw new Error('expected Construct option')
+  const construct = nonSkipChoice(start)
   const plan = session.resolveChoice(0, construct.value)
-  if (plan.interaction.stateId !== 'wait' || plan.interaction.request.kind !== 'farm-select') {
-    throw new Error('expected room selection')
-  }
-  const room = plan.interaction.request.farm.selectableTiles[0]!
+  const room = roomTiles(plan)[0]!
   return { room, handoff: session.commitSelectionChoice(0, { rooms: [room] }) }
 }
 
@@ -329,12 +335,9 @@ describe('D014 Hammer Crusher provisional continuation', () => {
     let restored: GameSession | undefined
     try {
       let response = advanceSwitches(original, original.takeAction(0, 'house-redevelopment'))
-      if (response.interaction.stateId !== 'wait' || response.interaction.request.kind !== 'choice') throw new Error('expected Construct choice')
-      const construct = response.interaction.request.options.find(option => option.value !== '__skip__')
-      if (!construct) throw new Error('expected Construct option')
+      const construct = nonSkipChoice(response)
       response = original.resolveChoice(0, construct.value)
-      if (response.interaction.stateId !== 'wait' || response.interaction.request.kind !== 'farm-select') throw new Error('expected room selection')
-      const room = response.interaction.request.farm.selectableTiles[0]!
+      const room = roomTiles(response)[0]!
       response = advanceSwitches(original, original.commitSelectionChoice(0, { rooms: [room] }))
       expect(response.interaction.stateId === 'wait' ? response.interaction.sourceCard : undefined).toBe('D128_BuildingTycoon')
 
@@ -366,12 +369,9 @@ describe('D014 Hammer Crusher provisional continuation', () => {
     const session = setup({ buildingTycoon: false })
     const helperPlayerIndex = registerDirectReorgHelper(session)
     let response = session.takeAction(0, 'house-redevelopment')
-    if (response.interaction.stateId !== 'wait') throw new Error('expected Construct choice')
-    const construct = response.interaction.request.options.find(
-      (option) => option.value !== '__skip__',
-    )
+    const construct = nonSkipChoice(response)
 
-    response = session.resolveChoice(0, construct!.value)
+    response = session.resolveChoice(0, construct.value)
 
     expect(response.interaction.stateId === 'wait' ? {
       kind: response.interaction.request.kind,
@@ -404,7 +404,7 @@ describe('D014 Hammer Crusher provisional continuation', () => {
     expect(response.state.log.filter(
       (entry) => entry.key === 'log.provisionalContinuationRollback',
     )).toHaveLength(1)
-    expect(session.resolveChoice(0, construct!.value).ok).toBe(false)
+    expect(session.resolveChoice(0, construct.value).ok).toBe(false)
   })
 
   it('only lets the seat reorganizing sheep cook its reserve under the renovation guard', () => {
@@ -447,12 +447,9 @@ describe('D014 Hammer Crusher provisional continuation', () => {
     const session = setup({ buildingTycoon: false })
     const helperPlayerIndex = registerDirectReorgHelper(session, false)
     let response = session.takeAction(0, 'house-redevelopment')
-    if (response.interaction.stateId !== 'wait') throw new Error('expected Construct choice')
-    const construct = response.interaction.request.options.find(
-      (option) => option.value !== '__skip__',
-    )
+    const construct = nonSkipChoice(response)
 
-    response = session.resolveChoice(0, construct!.value)
+    response = session.resolveChoice(0, construct.value)
     if (response.interaction.stateId !== 'wait' || response.interaction.request.kind !== 'animal-reorg') {
       throw new Error('expected helper animal reorganization')
     }
@@ -478,12 +475,9 @@ describe('D014 Hammer Crusher provisional continuation', () => {
 
     let response = session.takeAction(0, 'house-redevelopment')
     expect(response.interaction.stateId).toBe('wait')
-    if (response.interaction.stateId !== 'wait') throw new Error('expected Construct choice')
-    const construct = response.interaction.request.options.find(
-      (option) => option.value !== '__skip__',
-    )
+    const construct = nonSkipChoice(response)
 
-    response = session.resolveChoice(0, construct!.value)
+    response = session.resolveChoice(0, construct.value)
     expect(response.interaction.stateId === 'wait' ? {
       kind: response.interaction.request.kind,
       playerIndex: response.interaction.playerIndex,
@@ -547,7 +541,7 @@ describe('D014 Hammer Crusher provisional continuation', () => {
     )).toHaveLength(1)
     expect(session.createSessionPrivateCursor().provisionalContinuationScopes)
       .toEqual([expect.objectContaining({ id: parent?.id, guarded: true })])
-    expect(session.resolveChoice(0, construct!.value).ok).toBe(false)
+    expect(session.resolveChoice(0, construct.value).ok).toBe(false)
     expect(response.scores).toHaveLength(2)
   })
 
@@ -557,28 +551,19 @@ describe('D014 Hammer Crusher provisional continuation', () => {
 
     let response = session.takeAction(0, 'house-redevelopment')
     expect(response.interaction.stateId).toBe('wait')
-    if (response.interaction.stateId !== 'wait') throw new Error('expected Construct choice')
-    const construct = response.interaction.request.options.find(
-      (option) => option.value !== '__skip__',
-    )
-    response = advanceSwitches(session, session.resolveChoice(0, construct!.value))
+    const construct = nonSkipChoice(response)
+    response = advanceSwitches(session, session.resolveChoice(0, construct.value))
     expect(response.interaction.stateId).toBe('wait')
-    if (response.interaction.stateId !== 'wait') throw new Error('expected helper choice')
-    const accept = response.interaction.request.options.find(
-      (option) => option.value !== '__skip__',
-    )
-    response = advanceSwitches(session, session.resolveChoice(helperPlayerIndex, accept!.value))
+    const accept = nonSkipChoice(response)
+    response = advanceSwitches(session, session.resolveChoice(helperPlayerIndex, accept.value))
     expect(session.createSessionPrivateCursor().provisionalContinuationScopes)
       .toEqual([expect.objectContaining({ guarded: true })])
     expect(response.interaction.stateId === 'wait' ? response.interaction.request.kind : undefined)
       .toBe('farm-select')
-    if (response.interaction.stateId !== 'wait' || response.interaction.request.kind !== 'farm-select') {
-      throw new Error('expected room selection')
-    }
     assertRejectedUnchanged(session, () => session.commitSelectionChoice(0, { rooms: [{ row: -1, col: -1 }] }))
     assertRejectedUnchanged(session, () => session.commitSelectionChoice(0, { rooms: [{ row: -1, col: -1 }] }))
     expect(session.createSessionPrivateCursor().failedAuthoritativeCommands).toEqual([])
-    const room = response.interaction.request.farm.selectableTiles[0]!
+    const room = roomTiles(response)[0]!
 
     response = session.commitSelectionChoice(0, { rooms: [room] })
 
@@ -591,19 +576,14 @@ describe('D014 Hammer Crusher provisional continuation', () => {
     })
     expect(response.interaction.stateId === 'wait' ? response.interaction.request.kind : undefined)
       .toBe('farm-select')
-    if (response.interaction.stateId !== 'wait' || response.interaction.request.kind !== 'farm-select') {
-      throw new Error('expected restored room selection')
-    }
-    expect(response.interaction.request.farm.selectableTiles).not.toContainEqual(room)
+    if (response.interaction.stateId !== 'wait') throw new Error('expected restored room selection')
+    expect(roomTiles(response)).toContainEqual(room)
     expect(response.interaction.rejectedCommandKeys).toEqual(
       session.createSessionPrivateCursor().failedAuthoritativeCommands.map((entry) => entry.commandKey),
     )
     session.updatePlayerName(0, 'Renamed player')
     response = session.getState()
-    if (response.interaction.stateId !== 'wait' || response.interaction.request.kind !== 'farm-select') {
-      throw new Error('expected restored room selection after rename')
-    }
-    expect(response.interaction.request.farm.selectableTiles).not.toContainEqual(room)
+    expect(roomTiles(response)).toContainEqual(room)
     expect(response.state.log.filter(
       (entry) => entry.key === 'log.provisionalContinuationRollback',
     )).toHaveLength(0)
@@ -616,28 +596,47 @@ describe('D014 Hammer Crusher provisional continuation', () => {
     expect(response.scores).toHaveLength(2)
   })
 
-  it('declines the optional Construct after every guarded room plan fails', () => {
-    const session = setup({ buildingTycoon: false, clay: 0, reed: 0, stone: 3 })
-    const helperPlayerIndex = registerNestedConstructHelper(session, { clay: 3, reed: 1 })
-
+  function rejectEachAdjacentRoom(session: GameSession, helperPlayerIndex: number) {
     let response = session.takeAction(0, 'house-redevelopment')
-    if (response.interaction.stateId !== 'wait') throw new Error('expected Construct choice')
-    const construct = response.interaction.request.options.find(
-      (option) => option.value !== '__skip__',
-    )
-    response = advanceSwitches(session, session.resolveChoice(0, construct!.value))
-    if (response.interaction.stateId !== 'wait') throw new Error('expected helper choice')
-    const accept = response.interaction.request.options.find(
-      (option) => option.value !== '__skip__',
-    )
-    response = advanceSwitches(session, session.resolveChoice(helperPlayerIndex, accept!.value))
+    const construct = nonSkipChoice(response)
+    response = advanceSwitches(session, session.resolveChoice(0, construct.value))
+    const accept = nonSkipChoice(response)
+    response = advanceSwitches(session, session.resolveChoice(helperPlayerIndex, accept.value))
 
+    expect(response.interaction.allowedCommands).not.toContain('undoStep')
+    expect(response.interaction.allowedCommands).not.toContain('undoAction')
     for (const room of [{ row: 0, col: 0 }, { row: 1, col: 1 }, { row: 2, col: 1 }]) {
       expect(response.interaction).toMatchObject({
         request: { kind: 'farm-select', farm: { selectableTiles: expect.arrayContaining([room]) } },
       })
       response = session.commitSelectionChoice(0, { rooms: [room] })
     }
+
+    return response
+  }
+
+  it('keeps a payable pair available after all adjacent singles fail without undo', () => {
+    const session = setup({ buildingTycoon: false, clay: 0, reed: 0, stone: 4 })
+    const player = session.state.players[0]!
+    player.minorPlayed.push('D015_ClaySupports', 'A014_CarpentersHammer')
+    player.resources.wood = 2
+    const helperPlayerIndex = registerNestedConstructHelper(session, { clay: 1, reed: 0 })
+    const response = rejectEachAdjacentRoom(session, helperPlayerIndex)
+    expect(response).toMatchObject({ ok: false, error: 'commandRejected' })
+    if (response.interaction.stateId !== 'wait') throw new Error('expected another room plan')
+    expect(response.interaction.rejectedCommandKeys).toHaveLength(3)
+    const pair = session.commitSelectionChoice(0, { rooms: [{ row: 0, col: 0 }, { row: 0, col: 1 }] })
+    expect(pair.ok, pair.error).toBe(true)
+    expect(pair.state.players[0]).toMatchObject({
+      houseType: 'stone', rooms: 4, resources: { clay: 2, wood: 0, reed: 0, stone: 0 },
+    })
+  })
+
+  it('declines the optional Construct after every guarded room plan fails', () => {
+    const session = setup({ buildingTycoon: false, clay: 0, reed: 0, stone: 3 })
+    const helperPlayerIndex = registerNestedConstructHelper(session, { clay: 3, reed: 1 })
+
+    const response = rejectEachAdjacentRoom(session, helperPlayerIndex)
 
     expect(response.ok).toBe(true)
     expect(response.state.players[0]).toMatchObject({
@@ -671,24 +670,7 @@ describe('D014 Hammer Crusher provisional continuation', () => {
       },
     }))
 
-    let response = session.takeAction(0, 'house-redevelopment')
-    if (response.interaction.stateId !== 'wait') throw new Error('expected Construct choice')
-    const construct = response.interaction.request.options.find(
-      (option) => option.value !== '__skip__',
-    )
-    response = advanceSwitches(session, session.resolveChoice(0, construct!.value))
-    if (response.interaction.stateId !== 'wait') throw new Error('expected helper choice')
-    const accept = response.interaction.request.options.find(
-      (option) => option.value !== '__skip__',
-    )
-    response = advanceSwitches(session, session.resolveChoice(helperPlayerIndex, accept!.value))
-
-    for (const room of [{ row: 0, col: 0 }, { row: 1, col: 1 }, { row: 2, col: 1 }]) {
-      expect(response.interaction).toMatchObject({
-        request: { kind: 'farm-select', farm: { selectableTiles: expect.arrayContaining([room]) } },
-      })
-      response = session.commitSelectionChoice(0, { rooms: [room] })
-    }
+    const response = rejectEachAdjacentRoom(session, helperPlayerIndex)
 
     expect(response.state.players[0]).toMatchObject({
       houseType: 'clay',
@@ -710,26 +692,17 @@ describe('D014 Hammer Crusher provisional continuation', () => {
 
     let response = session.takeAction(0, 'house-redevelopment')
     expect(response.interaction.stateId).toBe('wait')
-    if (response.interaction.stateId !== 'wait') throw new Error('expected Construct choice')
-    const construct = response.interaction.request.options.find(
-      (option) => option.value !== '__skip__',
-    )
-    response = advanceSwitches(session, session.resolveChoice(0, construct!.value))
+    const construct = nonSkipChoice(response)
+    response = advanceSwitches(session, session.resolveChoice(0, construct.value))
     expect(response.interaction.stateId).toBe('wait')
-    if (response.interaction.stateId !== 'wait') throw new Error('expected helper choice')
-    const accept = response.interaction.request.options.find(
-      (option) => option.value !== '__skip__',
-    )
-    response = advanceSwitches(session, session.resolveChoice(helperPlayerIndex, accept!.value))
+    const accept = nonSkipChoice(response)
+    response = advanceSwitches(session, session.resolveChoice(helperPlayerIndex, accept.value))
 
     expect(session.createSessionPrivateCursor().provisionalContinuationScopes)
       .toEqual([expect.objectContaining({ guarded: true })])
     expect(response.interaction.stateId === 'wait' ? response.interaction.request.kind : undefined)
       .toBe('farm-select')
-    if (response.interaction.stateId !== 'wait' || response.interaction.request.kind !== 'farm-select') {
-      throw new Error('expected room selection')
-    }
-    const room = response.interaction.request.farm.selectableTiles[0]!
+    const room = roomTiles(response)[0]!
 
     response = advanceSwitches(session, session.commitSelectionChoice(0, { rooms: [room] }))
     if (
@@ -758,17 +731,11 @@ describe('D014 Hammer Crusher provisional continuation', () => {
 
     let response = session.takeAction(0, 'house-redevelopment')
     expect(response.interaction.stateId).toBe('wait')
-    if (response.interaction.stateId !== 'wait') throw new Error('expected Construct choice')
-    const construct = response.interaction.request.options.find(
-      (option) => option.value !== '__skip__',
-    )
-    response = advanceSwitches(session, session.resolveChoice(0, construct!.value))
+    const construct = nonSkipChoice(response)
+    response = advanceSwitches(session, session.resolveChoice(0, construct.value))
     expect(response.interaction.stateId).toBe('wait')
-    if (response.interaction.stateId !== 'wait') throw new Error('expected helper choice')
-    const accept = response.interaction.request.options.find(
-      (option) => option.value !== '__skip__',
-    )
-    response = session.resolveChoice(helperPlayerIndex, accept!.value)
+    const accept = nonSkipChoice(response)
+    response = session.resolveChoice(helperPlayerIndex, accept.value)
     expect(response.interaction).toMatchObject({
       promptKey: 'ui.confirmPlayerSwitch',
       request: { kind: 'confirm-player-switch', fromPlayerIndex: helperPlayerIndex, toPlayerIndex: 0 },
@@ -779,10 +746,7 @@ describe('D014 Hammer Crusher provisional continuation', () => {
       .toEqual([expect.objectContaining({ guarded: false })])
     expect(response.interaction.stateId === 'wait' ? response.interaction.request.kind : undefined)
       .toBe('farm-select')
-    if (response.interaction.stateId !== 'wait' || response.interaction.request.kind !== 'farm-select') {
-      throw new Error('expected room selection')
-    }
-    const room = response.interaction.request.farm.selectableTiles[0]!
+    const room = roomTiles(response)[0]!
     response = advanceSwitches(session, session.commitSelectionChoice(0, { rooms: [room] }))
 
     expect(response.ok).toBe(true)
@@ -796,7 +760,7 @@ describe('D014 Hammer Crusher provisional continuation', () => {
     )).toHaveLength(1)
     expect(response.scores).toHaveLength(2)
     expect(session.createSessionPrivateCursor().provisionalContinuationScopes).toEqual([])
-    expect(session.resolveChoice(0, construct!.value).ok).toBe(false)
+    expect(session.resolveChoice(0, construct.value).ok).toBe(false)
   })
 
   it('blocks unrelated anytime and protected observations under a nested guard', () => {
@@ -807,16 +771,14 @@ describe('D014 Hammer Crusher provisional continuation', () => {
 
     let response = session.takeAction(0, 'house-redevelopment')
     expect(response.interaction.stateId).toBe('wait')
-    if (response.interaction.stateId !== 'wait') throw new Error('expected Construct choice')
-    const construct = response.interaction.request.options.find(
-      (option) => option.value !== '__skip__',
-    )
-    response = session.resolveChoice(0, construct!.value)
+    const construct = nonSkipChoice(response)
+    response = session.resolveChoice(0, construct.value)
 
     expect(session.createSessionPrivateCursor().provisionalContinuationScopes.map(
       (scope) => scope.guarded,
     )).toEqual([false, true])
     expect(response.interaction.anytimeActions.map((entry) => entry.id)).not.toContain(anytimeId)
+    if (response.interaction.stateId !== 'wait') throw new Error('expected a handoff')
     expect(session.takeAnytimeAction(response.interaction.playerIndex, anytimeId).ok).toBe(false)
 
     const recipient = response.interaction.playerIndex
@@ -843,11 +805,8 @@ describe('D014 Hammer Crusher provisional continuation', () => {
 
     let response = session.takeAction(0, 'house-redevelopment')
     expect(response.interaction.stateId).toBe('wait')
-    if (response.interaction.stateId !== 'wait') throw new Error('expected Construct choice')
-    const construct = response.interaction.request.options.find(
-      (option) => option.value !== '__skip__',
-    )
-    response = advanceSwitches(session, session.resolveChoice(0, construct!.value))
+    const construct = nonSkipChoice(response)
+    response = advanceSwitches(session, session.resolveChoice(0, construct.value))
 
     expect(session.createSessionPrivateCursor().provisionalContinuationScopes.map(
       (scope) => scope.guarded,
@@ -895,13 +854,9 @@ describe('D014 Hammer Crusher provisional continuation', () => {
       stone: 3,
     })
     let response = session.takeAction(0, 'house-redevelopment')
-    if (response.interaction.stateId !== 'wait') throw new Error('expected Construct choice')
-    const construct = response.interaction.request.options.find((option) => option.value !== '__skip__')
-    response = session.resolveChoice(0, construct!.value)
-    if (response.interaction.stateId !== 'wait' || response.interaction.request.kind !== 'farm-select') {
-      throw new Error('expected room selection')
-    }
-    const room = response.interaction.request.farm.selectableTiles[0]!
+    const construct = nonSkipChoice(response)
+    response = session.resolveChoice(0, construct.value)
+    const room = roomTiles(response)[0]!
 
     response = advanceSwitches(session, session.commitSelectionChoice(0, { rooms: [room] }))
 
@@ -916,13 +871,12 @@ describe('D014 Hammer Crusher provisional continuation', () => {
   it('D014 S3 requires explicit undo when accepted construction leaves renovation impossible', () => {
     const session = setup({ buildingTycoon: false, playerCount: 4, clay: 3, reed: 1, stone: 3 })
     let response = advanceSwitches(session, session.takeAction(0, 'house-redevelopment'))
-    const construct = response.interaction.request.options?.find((option) => option.value !== '__skip__')
-    expect(construct).toBeDefined()
-    response = session.resolveChoice(0, construct!.value)
-    const room = response.interaction.request.farm.selectableTiles[0]!
+    const construct = nonSkipChoice(response)
+    response = session.resolveChoice(0, construct.value)
+    const room = roomTiles(response)[0]!
     response = session.commitSelectionChoice(0, { rooms: [room] })
     expect(response.ok, response.error).toBe(true)
-    expect(response.interaction.request.kind).toBe('engine-blocked')
+    expect(response.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'engine-blocked' } })
     expect(response.state.players[0]).toMatchObject({
       houseType: 'clay', rooms: 3,
       resources: { clay: 0, reed: 0, stone: 3 },

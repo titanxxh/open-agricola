@@ -347,6 +347,10 @@ export class FarmInteraction {
     this.player = player
   }
 
+  singleRoomTiles(selectableTiles: FarmTilePosition[]): FarmTilePosition[] {
+    return getReachableRoomTiles(normalizePlayerFarm(this.player), selectableTiles, 1)
+  }
+
   selectableTiles(
     kind: 'room',
     opts?: SelectableTilesOpts,
