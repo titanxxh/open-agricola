@@ -12,7 +12,23 @@ export const HISTORY_WINDOW_GROUPS = 20
 export class HistoryBranchChangedError extends Error {}
 export class HistoryProjectionChangedError extends HistoryBranchChangedError {}
 type HistorySource = Pick<GameState, 'log' | 'events' | 'publicEventArchive' | 'players'>
-export type HistoryWindowHashCache = Map<HistorySource, Map<string, string>[]>
+export type HistoryHashFactory = () => {
+  update(text: string): void
+  snapshot(): string
+}
+export type HistoryHashOptions = {
+  createHistoryHash?: HistoryHashFactory
+  historyHashes?: Map<HistorySource, Map<string, string>[]>
+}
+
+const createPortableHistoryHash: HistoryHashFactory = () => {
+  const hash = sha256.create()
+  return {
+    update: text => hash.update(utf8ToBytes(text)),
+    snapshot: () => bytesToHex(hash.clone().digest()),
+  }
+}
+
 type HistoryDescription = { branchId: string; groups: string[] }
 type HistoryValue = HistorySource['log'][number] | HistorySource['events'][number] | HistorySource['publicEventArchive'][number]
 type StaticDisplayRecord = Omit<HistoryDisplayRecord, 'projectionHash'>
@@ -64,7 +80,7 @@ export const historyPageFromFilteredState = (
   filtered: SerializedGameState,
   cursor?: string,
   visiblePlayerIds: readonly string[] = [],
-  historyHashes?: HistoryWindowHashCache,
+  { createHistoryHash = createPortableHistoryHash, historyHashes }: HistoryHashOptions = {},
 ): RoomHistoryPage => {
   const description = describeHistory(canonical)
   const viewers = [...new Set(visiblePlayerIds)].sort()
@@ -101,14 +117,14 @@ export const historyPageFromFilteredState = (
   const cached = cache?.get(canonical)
   const hashes = cached ?? historyStreamKeys.map((kind, streamIndex) => {
     const entries = kind === 'log' ? [...filtered.log].reverse() : filtered[kind]
-    const hash = sha256.create()
+    const hash = createHistoryHash()
     const result = new Map<string, string>()
     entries.forEach((entry, index) => {
       const identity = getHistoryRecordIdentity(entry)!
       const encoded = projectionJson(entry, kind === 'log' ? identity.participantRoles : undefined)
-      hash.update(utf8ToBytes(`[${JSON.stringify(identity.recordId)},${encoded}]\n`))
+      hash.update(`[${JSON.stringify(identity.recordId)},${encoded}]\n`)
       if (selectedSet.has(identity.operationGroupId) || index === entries.length - 1 || parsed?.projectionHeads?.[streamIndex]?.recordId === identity.recordId) {
-        result.set(identity.recordId, bytesToHex(hash.clone().digest()))
+        result.set(identity.recordId, hash.snapshot())
       }
     })
     return result
@@ -149,16 +165,18 @@ export const historyPageFromFilteredState = (
   } }
 }
 
-export const buildRoomHistoryPage = (canonical: SerializedGameState, visiblePlayerIds: readonly string[], cursor?: string): RoomHistoryPage => {
+export const buildRoomHistoryPage = (
+  canonical: SerializedGameState, visiblePlayerIds: readonly string[], cursor?: string, options?: HistoryHashOptions,
+): RoomHistoryPage => {
   describeHistory(canonical)
-  return historyPageFromFilteredState(canonical, projectHistoryStateNames(filterSerializedStateForPlayer(canonical, visiblePlayerIds)), cursor, visiblePlayerIds)
+  return historyPageFromFilteredState(canonical, projectHistoryStateNames(filterSerializedStateForPlayer(canonical, visiblePlayerIds)), cursor, visiblePlayerIds, options)
 }
 export const applyHistoryWindow = (
   canonical: HistorySource,
   payload: GameSyncPayload,
   visiblePlayerIds: readonly string[],
-  historyHashes?: HistoryWindowHashCache,
+  options?: HistoryHashOptions,
 ): GameSyncPayload => {
-  const page = historyPageFromFilteredState(canonical, payload.state, undefined, visiblePlayerIds, historyHashes)
+  const page = historyPageFromFilteredState(canonical, payload.state, undefined, visiblePlayerIds, options)
   return { ...payload, state: { ...payload.state, log: page.log, events: page.events, publicEventArchive: page.publicEventArchive }, historyWindow: page.window }
 }

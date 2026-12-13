@@ -5,7 +5,7 @@ import { InMemoryRoomPersistence } from '../game/persistence/memory-adapter'
 import { eventsToLogEntries } from '../../shared/events/log-mapper'
 import type { GameEvent } from '../../shared/contract/events'
 import { withRoomParticipantNames } from '../connection/history-presentation'
-import { createSyncPayloadBatch, GameSession } from '../game/authoritative-session'
+import { buildRoomHistoryPage as buildServerHistoryPage, createSyncPayloadBatch, GameSession } from '../game/authoritative-session'
 import { createWorkSession } from './_helpers/session-fixtures'
 import { buildReplayActionLogPresentation } from '../../client/app/replay-action-log-presentation'
 import { rehydrateState, serializeSessionSnapshot, serializeState } from '../../shared/session/serialization'
@@ -38,13 +38,17 @@ describe('complete operation-group Room history pages', () => {
     try {
       addActions(session, 28)
       const canonical = session.withCtx(() => serializeState(session.state, {}))
-      const page = buildRoomHistoryPage(canonical, ['p1', 'p2'])
+      const page = buildServerHistoryPage(canonical, ['p1', 'p2'])
       expect(page.window.nextCursor).not.toBeNull()
       const project = createSyncPayloadBatch(session)
       const response = session.getState()
       for (const seats of [['p1', 'p2'], ['p1'], ['p2'], []]) {
         const window = project(response, seats).historyWindow!
-        expect(window).toEqual(buildRoomHistoryPage(canonical, seats).window)
+        const portable = buildRoomHistoryPage(canonical, seats)
+        expect(window).toEqual(portable.window)
+        expect(session.buildSyncPayload(response, seats, 'viewer', undefined, true).historyWindow).toEqual(portable.window)
+        expect(buildServerHistoryPage(canonical, seats, portable.window.nextCursor!))
+          .toEqual(buildRoomHistoryPage(canonical, seats, window.nextCursor!))
         expect(window.nextCursor).not.toBeNull()
       }
       const older = buildRoomHistoryPage(canonical, ['p1', 'p2'], page.window.nextCursor!)
@@ -67,7 +71,10 @@ describe('complete operation-group Room history pages', () => {
       const hidden = raw.events.find(event => event.type === 'card.stateChanged' && event.cardId === 'D036_BreedRegistry')!
       const before = buildRoomHistoryPage(raw, ['p1'])
       const extra = { ...hidden, id: 'additional-hidden-event', occurrenceId: 'hidden-occurrence', seq: raw.nextEventSeq }
-      const after = buildRoomHistoryPage({ ...raw, events: [...raw.events, extra], nextEventSeq: raw.nextEventSeq + 1 }, ['p1'])
+      const changed = { ...raw, events: [...raw.events, extra], nextEventSeq: raw.nextEventSeq + 1 }
+      const after = buildServerHistoryPage(changed, ['p1'])
+      expect(after).toEqual(buildRoomHistoryPage(changed, ['p1']))
+      expect(buildServerHistoryPage(changed, ['p2'])).toEqual(buildRoomHistoryPage(changed, ['p2']))
       expect(after.window.projectionHeads).toEqual(before.window.projectionHeads)
       expect(after.window.logRecords).toEqual(before.window.logRecords)
       expect(after.window.eventRecords).toEqual(before.window.eventRecords)
@@ -135,12 +142,13 @@ describe('complete operation-group Room history pages', () => {
   it('projects both participant roles after rename while retaining raw parameter versions and rejecting stale branches', () => {
     const session = setup()
     session.state.players.forEach(player => { player.name = 'Same' })
-    session.loadState({ ...session.state, log: [{ key: 'transfer', params: { fromPlayer: 'Same', fromPlayerId: 'p1', toPlayer: 'Same', toPlayerId: 'p2' } }] })
+    session.loadState({ ...session.state, log: [{ key: 'transfer', params: { fromPlayer: 'Same', fromPlayerId: 'p1', toPlayer: 'Same', toPlayerId: 'p2', item: '小麦🌾' } }] })
     const raw = session.withCtx(() => serializeState(session.state, {}))
     const branch = describeHistory(raw).branchId
     session.updatePlayerName(0, 'Left')
     session.updatePlayerName(1, 'Right')
     const current = session.withCtx(() => serializeState(session.state, {}))
+    expect(buildServerHistoryPage(current, ['p1'])).toEqual(buildRoomHistoryPage(current, ['p1']))
     expect(buildRoomHistoryPage(current, ['p1']).log[0]).toMatchObject({ params: { fromPlayer: 'Left', toPlayer: 'Right' } })
     expect(session.state.log[0]).toMatchObject({ params: { fromPlayer: 'Same', toPlayer: 'Same' } })
     expect(describeHistory(current).branchId).toBe(branch)

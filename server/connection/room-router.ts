@@ -13,14 +13,14 @@ import { GameCreationStore, GameCreationError } from '../game/game-creation-stor
 import { assertCommandInput } from '../game/command-input'
 import type { CommandErrorCode } from '../../shared/contract/protocol/commands'
 import { withRoomParticipantNames } from './history-presentation'
-import { buildRoomHistoryPage, HistoryBranchChangedError, HistoryProjectionChangedError } from '../../shared/session/history-window'
+import { HistoryBranchChangedError, HistoryProjectionChangedError } from '../../shared/session/history-window'
 import { enqueueRoomCommand, enqueueRoomTask, waitForConnection } from '../game/room-queue.ts'
 import { serializeState } from '../../shared/session/serialization'
 import { interactionRecipientPlayerId } from '../../shared/session/interaction-state-adapter'
 import { randomUUID } from 'node:crypto'
 import { agreeToGameEnd, buildGameTermination, createGameEndProposal, hasUnanimousAgreement } from '../game/game-end'
 import type { GameEndProposal, GameTermination } from '../../shared/contract/protocol/game-termination'
-import { GameSession, type SessionResponse } from '../game/authoritative-session.ts'
+import { buildRoomHistoryPage, GameSession, type SessionResponse } from '../game/authoritative-session.ts'
 import {
   fixedDevRoomRootId,
   isDevRoom,
