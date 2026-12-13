@@ -1221,6 +1221,7 @@ describe('dependency routine verification plan', () => {
   it('selects repository browser evidence from covers, entries, and the smoke set', () => {
     const board = [
       'e2e-tests/a040-clay-positions.spec.ts',
+      'e2e-tests/action-board-landscapes.spec.ts',
       'e2e-tests/action-log-player-colors.spec.ts',
       'e2e-tests/action-log-source.spec.ts',
       'e2e-tests/action-space-icons.spec.ts',
