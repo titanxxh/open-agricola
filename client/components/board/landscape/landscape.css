@@ -22,7 +22,8 @@
   transition: none;
   transform: none;
 }
-.action-board:has(.board-landscape[data-art]) {
+.action-board:has(.board-landscape[data-art]),
+.seasons-board__map:has(.season-landscape[data-art]) {
   --site-ink: #3a240f;
   --site-edge: #624220;
   --site-sky: linear-gradient(#fff8d8,#f4e4aa);
@@ -284,7 +285,8 @@
   outline: 1.2px solid #56441d59;
   outline-offset: -1px;
 }
-.action-board:has(.board-landscape:is([data-art="valley"], [data-art="ink"])) {
+.action-board:has(.board-landscape:is([data-art="valley"], [data-art="ink"])),
+.seasons-board__map:has(.season-landscape:is([data-landscape="valley"], [data-landscape="ink"])) {
   --site-sky: linear-gradient(#31504a,#173c35);
   --site-edge: #f4d992;
 }
@@ -308,7 +310,8 @@
   border-radius: 4px 4px 7px 7px;
   margin-top: -1px;
 }
-.action-board:has(.board-landscape[data-art="ink"]) {
+.action-board:has(.board-landscape[data-art="ink"]),
+.seasons-board__map:has(.season-landscape[data-landscape="ink"]) {
   --site-sky: linear-gradient(#884127, #652d1b);
   --site-paper: linear-gradient(#fff2c2, #f7da90);
   --site-trim: inset 0 0 0 1px #fff1c2bb, 0 1.5px 1px #4d331073;

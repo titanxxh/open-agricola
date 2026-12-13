@@ -21,6 +21,7 @@ type Props = {
   seasonActions: ActionSpace[]
   players: PlayerState[]
   canTakeAction: (space: ActionSpace) => boolean
+  isObservedSceneActive?: (space: ActionSpace) => boolean
   takeAction: (spaceId: string) => void
 }
 
@@ -81,6 +82,7 @@ export const SeasonsBoard = ({
   seasonActions,
   players,
   canTakeAction,
+  isObservedSceneActive,
   takeAction,
 }: Props) => {
   const actionById = new Map(seasonActions.map((action) => [action.id, action]))
@@ -122,6 +124,7 @@ export const SeasonsBoard = ({
           const occupyingWorker = occupant?.workers.find(worker => worker.id === occupantRef?.workerId)
           const isOccupied = !!occupantRef
           const available = !!action && !isOccupied && canTakeAction(action)
+          const sceneActive = available || (isCurrent && !!action && !!isObservedSceneActive?.(action))
           const status = isOccupied ? 'occupied' : available ? 'current' : 'locked'
           const stateLabel = isCurrent ? t(locale, 'ui.seasons.current') : t(locale, 'ui.seasons.inactive')
           const availabilityLabel = available ? t(locale, 'ui.seasons.available') : t(locale, 'ui.seasons.disabled')
@@ -134,13 +137,14 @@ export const SeasonsBoard = ({
               aria-label={`${seasonName} ${actionName} ${stateLabel} ${availabilityLabel}`}
               title={`${seasonName}: ${actionName}`}
               data-season-status={status}
+              data-scene-active={sceneActive || undefined}
               data-season={season}
               onClick={() => {
                 if (action && available) takeAction(action.id)
               }}
             >
               <SeasonActionCard locale={locale} season={season} actionName={actionName}>
-                <SeasonIllustration season={season} disabled={!available} />
+                <SeasonIllustration season={season} disabled={!sceneActive} />
               </SeasonActionCard>
               <span className="seasons-board__badge">
                 {isOccupied ? t(locale, 'ui.seasons.occupied') : available ? t(locale, 'ui.seasons.open') : t(locale, 'ui.seasons.locked')}

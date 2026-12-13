@@ -116,9 +116,8 @@ for (const { label, occupied } of [
   })
 }
 
-test('unavailable plots are gray and still while nearby work and weather move', async ({ page, request }) => {
-  const board = await startTable(page, request, 6, false, 11, 'winter', ['forest'])
-  const inspect = () => board.evaluate(root => {
+function inspectBoard(board: Locator, actingSpaces?: string[]) {
+  return board.evaluate((root, available) => {
     const [base, motion] = root.querySelectorAll<HTMLCanvasElement>('.board-landscape canvas')
     const region = (canvas: HTMLCanvasElement, plot: HTMLElement, inset: number) => {
       const x = canvas.width / root.clientWidth
@@ -134,7 +133,8 @@ test('unavailable plots are gray and still while nearby work and weather move', 
       const holder = button.closest<HTMLElement>('.action-card-holder')!
       const id = holder.dataset.actionId!
       const plot = holder.closest<HTMLElement>('.turn-action-container') ?? holder
-      if (!button.disabled && id !== 'day-laborer') continue
+      const disabled = available ? !available.includes(id) : button.disabled
+      if (!disabled && id !== 'day-laborer') continue
       const pixels = region(base, plot, 15)
       if (id === 'fishing') {
         const scale = base.width / root.clientWidth
@@ -145,12 +145,21 @@ test('unavailable plots are gray and still while nearby work and weather move', 
       }
       const animation = region(motion, plot, 1)
       const colorful = pixels.some((v, i) => i % 4 < 2 && Math.abs(v - pixels[i + 1]) > 4)
-      if (colorful === button.disabled) issues.push(id + ' color')
-      if (button.disabled && animation.some(Boolean)) issues.push(id + ' motion')
+      if (colorful === disabled) issues.push(id + ' color')
+      if (disabled && animation.some(Boolean)) issues.push(id + ' motion')
       if (id === 'day-laborer') day = animation.reduce((hash, v) => Math.imul(hash ^ v, 16777619), 0)
     }
-    return { issues, day }
-  })
+    const scale = motion.width / root.clientWidth
+    const mill = motion.getContext('2d')!.getImageData(
+      (root.clientWidth - 155) * scale, 329 * scale, 60 * scale, 60 * scale,
+    ).data.reduce((hash, v) => Math.imul(hash ^ v, 16777619), 0)
+    return { issues, day, mill }
+  }, actingSpaces)
+}
+
+test('unavailable plots are gray and still while nearby work and weather move', async ({ page, request }) => {
+  const board = await startTable(page, request, 6, false, 11, 'winter', ['forest'])
+  const inspect = () => inspectBoard(board)
   await expect(board.locator('.round .action-card:disabled').first()).toBeVisible()
   await expect(board.locator('[data-action-id="fishing"] button')).toBeDisabled()
   await expect(board.locator('[data-action-id="forest"] .farmer-holder')).toBeVisible()
@@ -318,7 +327,9 @@ test('all four season actions follow the landscape and motion settings without m
 test('the current season links to readable mobile rules without spending a worker', async ({ page, request }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 320, height: 740 })
+  await page.addInitScript(() => localStorage.setItem('open-agricola-locale-v2', 'en'))
   await startTable(page, request, 6, false, 11, 'winter')
+  await page.evaluate(async () => { await document.fonts.ready })
   const brief = page.locator('.season-brief')
   const map = page.locator('.seasons-board__map')
   const reader = page.locator('.season-reader')
@@ -364,7 +375,7 @@ const forestPixels = (page: Page) => page.locator('.board-landscape canvas').eva
   return data.reduce((hash, channel) => Math.imul(hash ^ channel, 16777619), 0)
 }))
 
-test('three-player winter round 8 keeps the waiting board still even with animations on', async ({ browser, request }) => {
+test('three-player winter round 8 animates open spaces for the waiting player without enabling actions', async ({ browser, request }) => {
   const pages = await Promise.all([0, 1].map(() => browser.newPage({ reducedMotion: 'no-preference' })))
   const [waiting, acting] = pages
   const session = createWorkSession({
@@ -373,6 +384,9 @@ test('three-player winter round 8 keeps the waiting board still even with animat
       state.currentPlayerIndex = 1
       state.round = 8
       state.throughTheSeasons = { startSeason: 'spring', currentSeason: 'winter' }
+      Object.assign(state.players[1].resources, { wood: 2, food: 6 })
+      const occupied = state.actionSpaces.find(space => space.id === 'grain-seeds')!
+      occupied.takenBy = [{ playerId: state.players[0].id, workerId: state.players[0].workers[0].id }]
     },
   })
   try {
@@ -401,17 +415,43 @@ test('three-player winter round 8 keeps the waiting board still even with animat
     await expect(acting.locator('.header-compact .your-turn')).toBeVisible()
     await expect(activeBoard.locator('[data-action-id="forest"] button')).toBeEnabled()
     await expect(activeBoard.locator('[data-action-id="fishing"] button')).toBeDisabled()
-    const still = await frame(idleBoard)
+    await expect(activeBoard.locator('[data-action-id="grain-seeds"] button')).toBeDisabled()
+    await expect(activeBoard.locator('[data-action-id="day-laborer"] button')).toBeEnabled()
+    const actingSpaces = await activeBoard.locator('.action-card:enabled').evaluateAll(buttons =>
+      buttons.map(button => button.closest<HTMLElement>('.action-card-holder')!.dataset.actionId!))
     const moving = await frame(activeBoard)
     await expect.poll(async () => (await frame(activeBoard)) !== moving).toBe(true)
     await waiting.bringToFront()
+    await expect(idleBoard.locator('[data-action-id="grain-seeds"] .farmer-holder')).toBeVisible()
+    await expect(idleBoard.locator('[data-action-id="fishing"]')).toHaveAttribute('data-fishing', 'frozen')
+    const inspect = () => inspectBoard(idleBoard, actingSpaces)
+    const first = await inspect()
+    expect(first.issues).toEqual([])
+    await expect.poll(async () => {
+      const next = await inspect()
+      return { issues: next.issues, mill: next.mill !== first.mill, day: next.day !== first.day }
+    }).toEqual({ issues: [], mill: true, day: true })
     await menu(waiting).click()
     await motion(waiting).click()
     await expect(motion(waiting)).not.toBeChecked()
+    const paused = await frame(idleBoard)
+    await waiting.waitForTimeout(180)
+    expect((await frame(idleBoard)) === paused).toBe(true)
     await motion(waiting).click()
     await expect(motion(waiting)).toBeChecked()
-    await waiting.waitForTimeout(180)
-    expect((await frame(idleBoard)) === still).toBe(true)
+    await expect.poll(async () => (await frame(idleBoard)) !== paused).toBe(true)
+    await expect(idleBoard.locator('.action-card:enabled')).toHaveCount(0)
+    await menu(waiting).click()
+    const winter = '.seasons-board__space-button[data-season="winter"]'
+    await expect(acting.locator(winter)).toBeEnabled()
+    await expect(waiting.locator(winter)).toBeDisabled()
+    await waiting.locator(winter).scrollIntoViewIfNeeded()
+    const illustration = waiting.locator(winter + ' .seasons-board__illustration')
+    await expect(illustration).toHaveAttribute('data-art', 'winter')
+    await expect(illustration).toHaveCSS('filter', 'none')
+    const winterFrame = () => pictureFrames(waiting.locator(winter), 'last')
+    const before = await winterFrame()
+    await expect.poll(winterFrame).not.toEqual(before)
   } finally {
     session.dispose()
     await Promise.all(pages.map(page => page.close()))

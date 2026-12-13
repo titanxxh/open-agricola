@@ -359,7 +359,7 @@ export function paths(c: Brush, map: MapPlan, meadow: boolean) {
   }
 }
 
-export function stream(c: Brush, points: Point[], width: number, winter: boolean, ink: boolean, pool?: Point) {
+export function stream(c: Brush, points: Point[], width: number, map: MapPlan, ink: boolean, pool?: Point) {
   const random = randomSource(width * 131)
   const bed = course(points, width * 0.5, false, random)
   if (pool) {
@@ -368,6 +368,7 @@ export function stream(c: Brush, points: Point[], width: number, winter: boolean
       section.width *= 1 + 1.5 * Math.exp(-((distance / width) ** 2))
     }
   }
+  const winter = map.season === 'winter'
   wash(c, bed, 1.52, winter ? '#7095a747' : '#4164313b')
   wash(c, bed, 1.32, winter ? '#becdd2' : '#87754580')
   wash(c, bed, 1.22, winter ? '#fafafa' : '#cfba80')
