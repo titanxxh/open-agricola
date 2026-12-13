@@ -5,7 +5,7 @@ import { measure, operationsMetrics, roundTag, sendObserved, safe } from '../obs
 import { RoomDirectory, RoomOwnershipError } from '../game/room-directory'
 import type { WebSocket } from 'ws'
 import { isDevRoom, roomConnections, roomConnectedPlayerCount, roomOccupiedSeatCount, type Room } from '../game/room.ts'
-import type { SessionResponse } from '../game/authoritative-session.ts'
+import { createSyncPayloadBatch, type SessionResponse } from '../game/authoritative-session.ts'
 import type { ServerEvent, SpectatingEndReason } from '../../shared/contract/protocol/ws.ts'
 import type { StateUpdateCause } from '../../shared/contract/protocol/game.ts'
 import { buildEnvelope } from './envelope-builder.ts'
@@ -63,12 +63,14 @@ export class Broadcaster {
   ): void | Promise<void> {
     return measure('publication', () => this.publish(room, () => {
       const emittedAt = Date.now()
+      const project = createSyncPayloadBatch(room.session)
       let bytes = 0
       let recipients = 0
       for (const ws of roomConnections(room)) {
         if (ws.readyState !== ws.OPEN) continue
         const env = measure('projection', () => buildEnvelope({
           room,
+          project,
           resp: requesterResponse?.ws === ws ? requesterResponse.response : resp,
           visiblePlayerIds: visiblePlayerIdsForConnection(room, ws),
           controlledPlayerIndexes: controlledSeatIndexes(room, ws),
@@ -83,7 +85,7 @@ export class Broadcaster {
     }
     const spectators = roomSpectators(room).filter(ws => ws.readyState === ws.OPEN)
     if (spectators.length) {
-      const envelope = measure('projection', () => buildEnvelope({ room, resp, visiblePlayerIds: [], controlledPlayerIndexes: [],
+      const envelope = measure('projection', () => buildEnvelope({ room, project, resp, visiblePlayerIds: [], controlledPlayerIndexes: [],
         version: room.version, cause, emittedAt, mode: 'viewer' }))
       const data = JSON.stringify(envelope)
       for (const ws of spectators) { bytes += sendObserved(ws, envelope, roundTag(resp.state), data); recipients++ }

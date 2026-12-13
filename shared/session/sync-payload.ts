@@ -1,4 +1,4 @@
-import { applyHistoryWindow, describeHistory, projectHistoryStateNames } from './history-window'
+import { applyHistoryWindow, describeHistory, projectHistoryStateNames, type HistoryWindowHashCache } from './history-window'
 import type { GameSyncPayload } from '../contract/protocol/game.ts'
 import {
   filterSerializedStateForPlayer,
@@ -15,6 +15,17 @@ import { filterHiddenHandInteractionSource } from '../projections/serialized-sta
 export type SyncPayloadMode = 'viewer' | 'dev-viewer' | 'debug'
 export type HistoryNameProjection = 'session' | 'deferred'
 
+type ProjectionCache = {
+  states: Map<SessionResponse['state'], SerializedGameState>
+  historyHashes: HistoryWindowHashCache
+}
+
+export function createSyncPayloadBatch(core: GameCore) {
+  const cache: ProjectionCache = { states: new Map(), historyHashes: new Map() }
+  return (resp: SessionResponse, visiblePlayerIds: readonly string[], mode?: SyncPayloadMode) =>
+    buildSyncPayload(core, resp, visiblePlayerIds, mode, undefined, true, 'deferred', cache)
+}
+
 export function buildSyncPayload(
   core: GameCore,
   resp: SessionResponse,
@@ -23,10 +34,12 @@ export function buildSyncPayload(
   serializedState?: SerializedGameState,
   windowed = false,
   historyNameProjection: HistoryNameProjection = 'session',
+  cache?: ProjectionCache,
 ): GameSyncPayload {
   const ctx = { actionHooks: core.actionHooks, engineStack: core.getEngineStack() }
   const defs = core.getCustomCardDefs()
-  const canonicalState = serializedState ?? core.withCtx(() => serializeState(resp.state, ctx))
+  const canonicalState = serializedState ?? cache?.states.get(resp.state) ?? core.withCtx(() => serializeState(resp.state, ctx))
+  cache?.states.set(resp.state, canonicalState)
   if (mode !== 'debug') describeHistory(canonicalState)
   const base: GameSyncPayload = {
     state: mode === 'debug'
@@ -86,7 +99,9 @@ export function buildSyncPayload(
   if (mode === 'debug' && core.cardWarnings.length > 0) {
     base.cardWarnings = [...core.cardWarnings]
   }
-  const payload = windowed && mode !== 'debug' ? applyHistoryWindow(canonicalState, base, visiblePlayerIds) : base
+  const payload = windowed && mode !== 'debug'
+    ? applyHistoryWindow(canonicalState, base, visiblePlayerIds, cache?.historyHashes)
+    : base
   return mode !== 'debug' && (!windowed || historyNameProjection === 'session')
     ? { ...payload, state: projectHistoryStateNames(payload.state) }
     : payload
