@@ -13,6 +13,7 @@ import { HookDispatcher } from '../engine/dispatcher'
 import { getMatchingListeners, executeCardListener, listenerOwnerOptions } from '../cards/card-listeners'
 import { getSuppressedBeforeListenerIds, suppressBeforeListeners } from '../engine/action-context-flags'
 import { getSkipComputeReplaceListenerIds, withSkippedComputeReplaceListeners } from '../engine/replace-guard'
+import { transferPartialCollection } from './effects/collect'
 import { getPlayerActionSpaceConfig } from '../cards/player-action-space'
 
 const deferredFlowDoableFns = new WeakSet<CanBeExecutedByPlayer>()
@@ -154,9 +155,45 @@ const applyChildActionDoable = (
     { ...context, actionId },
     action,
     action.flow ? initialDoable() : initialDoable,
-    () => canStartAlternative() || (originalCondition && canStartBefore(actionId, context, resolveAction, nextSeenActionIds)),
+    () => canStartAlternative() || (originalCondition && canStartBefore(
+      actionId, context, resolveAction, nextSeenActionIds,
+      (next) => applyChildActionDoable(actionId, action, next, resolveAction, seenActionIds),
+    )),
     () => originalCondition || canStartOriginalFlow(),
   )
+}
+
+const afterCollection = (
+  context: FlowDoableContext,
+  flow: ActionFlow,
+): FlowDoableContext | undefined => {
+  if (flow.type !== 'leaf' || flow.actionId !== 'collect' || flow.targetPlayerId !== context.player.id) return
+  const hints = flow.actionContext
+  if (typeof hints?.spaceId !== 'string') return
+  const source = context.state.actionSpaces.find(space => space.id === hints.spaceId)
+  if (!source) return
+  const space = { ...source, resources: { ...source.resources } }
+  const player = { ...context.player, resources: { ...context.player.resources } }
+  const transfer = transferPartialCollection(space, player, hints)
+  if (transfer.type === 'fail' || !Object.keys(transfer.gained).length) return
+  return {
+    ...context,
+    player,
+    space: source.id === context.space.id ? space : context.space,
+    state: {
+      ...context.state,
+      players: context.state.players.map(entry => entry.id === player.id ? player : entry),
+      actionSpaces: context.state.actionSpaces.map(entry => entry === source ? space : entry),
+    },
+  }
+}
+
+const cloneBeforeContext = (context: FlowDoableContext): FlowDoableContext => {
+  const state = JSON.parse(JSON.stringify(context.state)) as GameState
+  state.actionSpaces = state.actionSpaces.map((space, index) => ({ ...context.state.actionSpaces[index], ...space }))
+  const player = state.players.find((candidate) => candidate.id === context.player.id)!
+  const space = state.actionSpaces.find((candidate) => candidate.id === context.space.id) ?? context.space
+  return { ...context, state, player, space }
 }
 
 export const canStartBefore = (
@@ -164,22 +201,24 @@ export const canStartBefore = (
   context: FlowDoableContext,
   resolveAction: FlowActionResolver,
   seenActionIds = new Set<string>(),
+  retryHost?: (next: FlowDoableContext) => boolean,
 ): boolean => {
   if (context.actionContext?.skipBeforeTriggers === true) return false
   const suppressed = new Set(getSuppressedBeforeListenerIds(context.actionContext))
   return getMatchingListeners({ ...context, actionId, phase: 'before' }).some((entry) => {
-    if (suppressed.has(entry.registration.id)) return false
-    const state = JSON.parse(JSON.stringify(context.state)) as GameState
-    state.actionSpaces = state.actionSpaces.map((space, index) => ({ ...context.state.actionSpaces[index], ...space }))
-    const player = state.players.find((candidate) => candidate.id === context.player.id)!
-    const space = state.actionSpaces.find((candidate) => candidate.id === context.space.id) ?? context.space
-    const result = executeCardListener(entry.registration, { ...context, actionHooks: context.actionHooks, state, player, space, actionId, phase: 'before' }, listenerOwnerOptions(entry))
+    const { id, beforeAdmission } = entry.registration
+    if (beforeAdmission === 'triggerOnly' || suppressed.has(id)) return false
+    const probe = beforeAdmission === 'afterCollect' ? context : cloneBeforeContext(context)
+    const result = executeCardListener(entry.registration, { ...probe, actionId, phase: 'before' }, listenerOwnerOptions(entry))
     if (!result?.flow) return false
-    const owner = state.players.find((candidate) => candidate.id === entry.ownerPlayerId) ?? player
-    return evaluateFlowDoable({ ...result.flow, optional: false }, {
-      ...context, state, space, player: owner, sourceCard: result.sourceCard ?? entry.cardId,
-      actionContext: suppressBeforeListeners(context.actionContext, [entry.registration.id]),
+    const owner = probe.state.players.find((candidate) => candidate.id === entry.ownerPlayerId) ?? probe.player
+    const actionContext = suppressBeforeListeners(context.actionContext, [id])
+    const canStart = evaluateFlowDoable({ ...result.flow, optional: false }, {
+      ...probe, player: owner, sourceCard: result.sourceCard ?? entry.cardId, actionContext,
     }, resolveAction, seenActionIds)
+    if (!canStart || beforeAdmission !== 'afterCollect') return canStart
+    const next = afterCollection({ ...context, actionContext }, result.flow)
+    return !!next && !!retryHost?.(next)
   })
 }
 

@@ -89,6 +89,31 @@ export const hasCollectableResources = (context: ActionExecutionContext): boolea
   return COLLECTABLE_RESOURCE_KEYS.some(resource => (target.resources[resource] ?? 0) > 0)
 }
 
+export const transferPartialCollection = (
+  targetSpace: ActionSpace,
+  player: PlayerState,
+  actionContext: Record<string, unknown>,
+) => {
+  let gained: Partial<Resource>
+  if (actionContext.resourceTypes !== undefined && actionContext.resources === undefined) {
+    const types = readResourceTypes(actionContext.resourceTypes)
+    if (!types) return { type: 'fail' as const, errorKey: 'log.collectInvalidPartial' }
+    gained = positiveResources(Object.fromEntries(types.map(key => [key, targetSpace.resources[key]])))
+  } else {
+    const amounts = readExactAmounts(actionContext)
+    if (!amounts) return { type: 'fail' as const, errorKey: 'log.collectInvalidPartial' }
+    if (!hasExactAmounts(targetSpace, amounts)) return { type: 'fail' as const, errorKey: 'log.collectNotEnough' }
+    gained = amounts
+  }
+  for (const key of COLLECTABLE_RESOURCE_KEYS) {
+    const count = gained[key]
+    if (count === undefined) continue
+    targetSpace.resources[key] -= count
+    player.resources[key] = (player.resources[key] ?? 0) + count
+  }
+  return { type: 'ok' as const, gained }
+}
+
 export const collectAction: ActionDefinition = {
   id: 'collect',
   nameKey: 'actions.collect.name',
@@ -118,22 +143,9 @@ export const collectAction: ActionDefinition = {
 
     let gained: Partial<Resource>
     if (actionContext?.spaceId || actionContext?.resources !== undefined) {
-      if (actionContext.resourceTypes !== undefined && actionContext.resources === undefined) {
-        const types = readResourceTypes(actionContext.resourceTypes)
-        if (!types) return { type: 'fail', errorKey: 'log.collectInvalidPartial' }
-        gained = positiveResources(Object.fromEntries(types.map(key => [key, targetSpace.resources[key]])))
-      } else {
-        const amounts = readExactAmounts(actionContext)
-        if (!amounts) return { type: 'fail', errorKey: 'log.collectInvalidPartial' }
-        if (!hasExactAmounts(targetSpace, amounts)) return { type: 'fail', errorKey: 'log.collectNotEnough' }
-        gained = amounts
-      }
-      for (const key of COLLECTABLE_RESOURCE_KEYS) {
-        const count = gained[key]
-        if (count === undefined) continue
-        targetSpace.resources[key] -= count
-        player.resources[key] = (player.resources[key] ?? 0) + count
-      }
+      const transfer = transferPartialCollection(targetSpace, player, actionContext)
+      if (transfer.type === 'fail') return transfer
+      gained = transfer.gained
     } else {
       gained = positiveResources(Object.fromEntries(COLLECTABLE_RESOURCE_KEYS.map(key => [key, targetSpace.resources[key]])))
       collectAccumulatedResources(player, targetSpace)

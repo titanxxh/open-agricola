@@ -8,7 +8,9 @@ import { buildSowFarmInteraction } from '../../domain/farmyard-interaction'
 
 const CARD_ID = 'A132_Publican'
 
-const canSowReceivedGrain = (context: CardListenerContext): boolean => {
+const canOfferGrain = (context: CardListenerContext): boolean => {
+  if ((context.ownerPlayer?.resources.grain ?? 0) < 1) return false
+  if (!isUnconditionalSow(context.actionContext, context.player)) return false
   const player = {
     ...context.player,
     resources: {
@@ -26,11 +28,10 @@ const beforeSowListener: CardListenerRegistration = {
   cardIds: [CARD_ID],
   actions: ['sow'],
   phases: ['before' as ActionHookPhase],
+  beforeAdmission: 'triggerOnly',
   scope: 'opponent',
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (!isUnconditionalSow(context.actionContext, context.player)) return
-    if (!canSowReceivedGrain(context)) return
-    if ((context.ownerPlayer?.resources.grain ?? 0) < 1) return
+    if (!canOfferGrain(context)) return
     const triggerPlayerId = context.triggerPlayer?.id ?? context.player.id
     return {
       flow: {
@@ -65,9 +66,7 @@ const isDoableListener: CardListenerRegistration = {
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (context.doable) return
     if (context.actionContext?.skipBeforeTriggers === true) return
-    if (!isUnconditionalSow(context.actionContext, context.player)) return
-    if (!canSowReceivedGrain(context)) return
-    if ((context.ownerPlayer?.resources.grain ?? 0) < 1) return
+    if (!canOfferGrain(context)) return
     return { doable: true }
   },
 }

@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
 import type { GameState, Resource } from '../../shared/contract/types'
+import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import { createWorkSession } from './_helpers/session-fixtures'
 import { requireActiveCardRegistry } from '../../shared/cards/active-registry'
+import { CWM011_Contractor } from '../../shared/cards/classic/CWM/CWM011_Contractor'
 import { jumpLeaf } from '../../shared/cards/helpers/jump-leaf'
 
 const sessions: GameSession[] = []
@@ -145,6 +147,46 @@ describe('B176_VillageIdiot before Meeting Place', () => {
 })
 
 describe('C173_TopOuter before House Building', () => {
+  it.each([0, 1])('keeps House Building closed when player %i cannot pay for a room', actor => {
+    const session = make('C173_TopOuter', state => {
+      state.currentPlayerIndex = actor
+      state.actionSpaces.find(space => space.id === 'traveling-players-56')!.resources.food = 2
+    })
+    expect(session.getActionAvailability(actor)['house-building-56']).toBe(false)
+    assertRejectedUnchanged(session, () => session.takeAction(actor, 'house-building-56'))
+  })
+
+  it.each([
+    { actor: 0, food: 0, available: false },
+    { actor: 1, food: 1, available: false },
+    { actor: 0, food: 1, available: true },
+  ])('checks a Contractor room for player $actor with $food food on Traveling Players', ({ actor, food, available }) => {
+    const session = createWorkSession({
+      options: { playerCount: 5 },
+      cardImpls: { CWM011_Contractor: CWM011_Contractor.impl },
+      configure(state) {
+        state.round = 8
+        state.currentPlayerIndex = actor
+        state.players[0]!.occupationPlayed = ['C173_TopOuter']
+        state.players[actor]!.occupationPlayed.push('CWM011_Contractor')
+        Object.assign(state.players[actor]!.resources, { wood: 4, reed: 2, food: 0 })
+        state.actionSpaces.find(space => space.id === 'traveling-players-56')!.resources.food = food
+      },
+    })
+    sessions.push(session)
+    expect(session.getActionAvailability(actor)['house-building-56']).toBe(available)
+    if (!available) {
+      assertRejectedUnchanged(session, () => session.takeAction(actor, 'house-building-56'))
+      return
+    }
+    const offered = session.takeAction(actor, 'house-building-56')
+    expect(offered.ok, offered.error).toBe(true)
+    expect(offered.state.players[actor]!.resources.food).toBe(1)
+    const built = session.commitSelectionChoice(actor, { rooms: [{ row: 0, col: 0 }] })
+    expect(built.ok, built.error).toBe(true)
+    expect(built.state.players[actor]).toMatchObject({ rooms: 3, resources: { wood: 0, reed: 0, food: 0 } })
+  })
+
   it.each([0, 1])('collects for the card owner before player %i builds the room', actor => {
     const session = make('C173_TopOuter', state => {
       state.currentPlayerIndex = actor

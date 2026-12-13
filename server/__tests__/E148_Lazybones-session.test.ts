@@ -247,6 +247,32 @@ describe('E148_Lazybones session', () => {
     expect(flow).toBeUndefined()
   })
 
+  it('keeps marked Farm Expansion closed when the visitor can build neither rooms nor stables', () => {
+    const session = setup(['farm-expansion'])
+    expect(session.getActionAvailability(1)['farm-expansion']).toBe(false)
+    expect(session.getAvailableActions(1).map(action => action.spaceId)).not.toContain('farm-expansion')
+    assertRejectedUnchanged(session, () => session.takeAction(1, 'farm-expansion'))
+  })
+
+  it('builds the reserved stable first when the visitor can afford only a stable', () => {
+    const session = setup(['farm-expansion'])
+    session.state.players[1]!.resources.wood = 2
+    expect(session.getActionAvailability(1)['farm-expansion']).toBe(true)
+    const { tile, response } = placeLazybonesStable(session, 'farm-expansion')
+    let next = response
+    while (next.interaction.stateId === 'wait' && next.interaction.request.kind === 'confirm-player-switch') {
+      next = confirmPlayerSwitch(session)
+    }
+    expect(next.state.players[0]!.stableTiles).toEqual([tile])
+    expect(next.interaction).toMatchObject({
+      stateId: 'wait', playerIndex: 1, request: { kind: 'farm-select', farm: { farmType: 'stable' } },
+    })
+    const built = session.commitSelectionChoice(1, { stables: [{ row: 0, col: 0 }] })
+    expect(built.ok, built.error).toBe(true)
+    expect(built.state.players[1]!.resources.wood).toBe(0)
+    expect(built.state.players[1]!.stableTiles).toEqual([{ row: 0, col: 0 }])
+  })
+
   it('owner chooses any legal free stable position when opponent uses grain-seeds', () => {
     const session = setup()
     const woodBefore = session.state.players[0]!.resources.wood

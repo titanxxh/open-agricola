@@ -39,7 +39,9 @@ Reference implementations can use different event names, nested flows and platfo
 
 ## Consequences
 
-A `before` reward is usable within the same host action. Core current-step admission also permits a space when the first executable step of an applicable `before` flow can start, even if the host cannot currently execute. It does not simulate the reward or prove that the host will become executable. Per the maintainer decision of 2026-10-21, cards add no admission guard or redundant `isDoable` override for this case. A false positive can enter `engine-blocked`, and the player must undo it. Empty accumulation spaces retain their structural entry condition.
+A `before` reward is usable within the same host action. The default from 2026-10-21 allows an attempt when the first executable step of an applicable `before` can start. This may still lead to `engine-blocked` and require undo. Empty accumulation spaces retain their structural entry condition.
+
+A listener can narrow its contribution to admission without changing when it resolves. With `beforeAdmission: 'triggerOnly'`, only the host or a separate rule can open the action. Building another player's stable cannot enable the visitor's Farm Expansion (E148). Publican (A132) uses its existing `isDoable` decision and shares its grain and field check with the actual offer. With `beforeAdmission: 'afterCollect'`, a direct collection for the actor must be legal and the host must be able to start with the projected resources. This preserves payments enabled by the food from C173 and D101. The check consumes nothing and makes no choice for another player.
 
 Card tests assert observable OA behavior. For `before` they show that the reward is usable inside the same host action. Completion tests show phase order, player-chosen order and reevaluation when one source enables another. They also cover non-triggering cases, pending state and recovery where applicable. A reference callback name or an existing implementation-specific ordering test is not a rule authority.
 

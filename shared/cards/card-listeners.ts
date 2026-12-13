@@ -79,6 +79,7 @@ export type CardListenerRegistration = ({
   scope?: CardListenerScope
   zones?: CardListenerZone[]
   mandatory?: boolean
+  beforeAdmission?: 'triggerOnly' | 'afterCollect'
   requiresNewPlacement?: true
   preScoring?: boolean | 'only'
   allowAnytimeReentry?: boolean

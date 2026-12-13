@@ -28,7 +28,8 @@ const choiceConfig = (state: GameState, player: PlayerState) => ({
 const listener: CardListenerRegistration = {
   id: 'E148-lazybones-opponent-trigger',
   cardIds: [CARD_ID],
-  actionSpaces: 'all',
+  actionSpaces: TRIGGER_SPACES,
+  beforeAdmission: 'triggerOnly',
   phases: ['before'],
   scope: 'opponent',
   handler: (context: CardListenerContext): ActionHookResult | void => {

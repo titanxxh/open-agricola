@@ -9,7 +9,7 @@ const listener: CardListenerRegistration = {
   id: 'D101-sugar-baker-after-place-farmer',
   cardIds: [CARD_ID],
   phases: ['after'],
-  actionSpaces: 'all',
+  actionSpaces: ['grain-utilization'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (context.space?.id !== 'grain-utilization') return
     return payGainNode({
@@ -35,7 +35,8 @@ const collectFood: CardListenerRegistration = {
   id: 'D101-sugar-baker-before-space-use',
   cardIds: [CARD_ID],
   phases: ['before'],
-  actionSpaces: 'all',
+  beforeAdmission: 'afterCollect',
+  actionSpaces: ['grain-utilization'],
   scope: 'any',
   handler: context => {
     if (context.space?.id !== 'grain-utilization' || (context.space.resources.food ?? 0) <= 0) return

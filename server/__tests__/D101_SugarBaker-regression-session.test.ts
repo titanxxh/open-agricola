@@ -1,5 +1,8 @@
 import { afterEach, expect, it } from 'vitest'
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
+import { requireActiveCardRegistry } from '../../shared/cards/active-registry'
+import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
+import { confirmPlayerSwitch } from './_helpers/pending-confirms'
 import { createWorkSession } from './_helpers/session-fixtures'
 
 const CARD = 'D101_SugarBaker'
@@ -90,6 +93,73 @@ function assertFoodVisitor(response: SessionResponse, playerIndex: number, food:
   ]))
 }
 
+it.each([0, 1])('keeps the food on Grain Utilization when player %i cannot sow or bake', actor => {
+  const session = make({ pileFood: 1, actor })
+  session.state.players[actor]!.resources.grain = 0
+  expect(session.getActionAvailability(actor)['grain-utilization']).toBe(false)
+  assertRejectedUnchanged(session, () => session.takeAction(actor, 'grain-utilization'))
+})
+
+function acceptBefore(session: GameSession, response: SessionResponse, actor: number, sourceCard: string) {
+  expect(response.ok, response.error).toBe(true)
+  const { interaction } = response
+  expect(interaction).toMatchObject({ stateId: 'wait', playerIndex: actor, sourceCard, request: { kind: 'choice' } })
+  if (interaction.stateId !== 'wait' || interaction.request.kind !== 'choice') throw new Error('Expected a choice')
+  const option = interaction.request.options.find(option => option.value !== '__skip__')!
+  const accepted = session.resolveChoice(actor, option.value)
+  expect(accepted.ok, accepted.error).toBe(true)
+  return accepted
+}
+
+it.each([0, 1])('checks a Drill Harrow sow with %i food available from Sugar Baker', pileFood => {
+  const session = make({ actor: 1, pileFood })
+  const visitor = session.state.players[1]!
+  visitor.minorPlayed = ['D017_DrillHarrow']
+  visitor.fields = []
+  Object.assign(visitor.resources, { grain: 1, food: 2 })
+  expect(session.getActionAvailability(1)['grain-utilization']).toBe(pileFood === 1)
+  if (!pileFood) {
+    assertRejectedUnchanged(session, () => session.takeAction(1, 'grain-utilization'))
+    return
+  }
+  const offered = session.takeAction(1, 'grain-utilization')
+  expect(offered.state.players[1]!.resources.food).toBe(3)
+  const plow = acceptBefore(session, offered, 1, 'D017_DrillHarrow')
+  expect(plow.state.players[1]!.resources.food).toBe(0)
+  const sow = session.commitSelectionChoice(1, { tile: { row: 0, col: 0 } })
+  expect(sow.ok, sow.error).toBe(true)
+  const result = finish(session, sow)
+  expect(result.state.players[1]!.fields[0]!.stacks).toEqual([{ kind: 'grain', remaining: 3 }])
+  expect(result.state.players[1]!.resources.grain).toBe(0)
+})
+
+it('does not count food the visitor is forbidden to collect', () => {
+  const session = make({ actor: 1, pileFood: 1 })
+  const visitor = session.state.players[1]!
+  visitor.minorPlayed = ['D017_DrillHarrow', 'TEST_NoCollect']
+  visitor.fields = []
+  Object.assign(visitor.resources, { grain: 1, food: 2 })
+  session.withCtx(() => requireActiveCardRegistry('collection-veto').registerListener({
+    id: 'test-no-collect', cardIds: ['TEST_NoCollect'], actions: ['collect'], phases: ['isDoable'],
+    handler: () => ({ doable: false }),
+  }))
+  expect(session.getActionAvailability(1)['grain-utilization']).toBe(false)
+  assertRejectedUnchanged(session, () => session.takeAction(1, 'grain-utilization'))
+})
+
+it('allows a visitor without grain to collect Sugar Baker food and sow a Publican gift', () => {
+  const session = make({ actor: 1, pileFood: 1 })
+  session.state.players[1]!.resources.grain = 0
+  session.state.players[0]!.occupationPlayed.push('A132_Publican')
+  expect(session.getActionAvailability(1)['grain-utilization']).toBe(true)
+  const handoff = session.takeAction(1, 'grain-utilization')
+  expect(handoff.ok, handoff.error).toBe(true)
+  expect(handoff.state.players[1]!.resources.food).toBe(21)
+  const accepted = acceptBefore(session, confirmPlayerSwitch(session), 0, 'A132_Publican')
+  const result = finish(session, accepted)
+  expect(result.state.players[0]!.resources.grain).toBe(1)
+  expect(result.state.players[1]!.fields[0]!.stacks).toEqual([{ kind: 'grain', remaining: 3 }])
+})
 
 it('the next round opponent Sow visitor collects the paid food without another owner purchase', () => {
   const session = make()
