@@ -5,10 +5,9 @@ import { dirname } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { createWorkSession } from '../../server/__tests__/_helpers/session-fixtures.ts'
 import type { GameSession, SessionResponse } from '../../server/game/authoritative-session.ts'
-import { RoomHistoryStore } from '../../server/game/persistence/room-history-store.ts'
 import type { GameState } from '../../shared/contract/types.ts'
 import { setActiveWorkerCount, setWorkersAtHome } from '../../shared/domain/player.ts'
-import { serializeSessionSnapshot } from '../../shared/session/serialization.ts'
+import { captureRoomHistory } from './capture-room-history.ts'
 
 const producer = '5b918a20d9bb4f45f33521fce7f6da05f092fcb1'
 const source = 'shared/session/session-core.ts'
@@ -16,7 +15,6 @@ const blob = execFileSync('git', ['rev-parse', `${producer}:${source}`], { encod
 assert.equal(blob, '1dc3194ffe076e581e8452b63fcb054cd949763a', 'Pinned producer session source')
 
 type Wait = Extract<SessionResponse['interaction'], { stateId: 'wait' }>
-type StoredRow = Record<string, unknown>
 
 const wait = (response: SessionResponse, kind: Wait['request']['kind']): Wait => {
   assert.ok(response.ok, response.error)
@@ -49,22 +47,6 @@ const blockedPlayer = (cards: { minorHand: string[]; occupationHand: string[]; w
   player.supplyTokensConsumed = { stable: 3 }
 }
 
-const store = async (session: GameSession, roomId: string) => {
-  const rows = { history: [] as StoredRow[], recovery: [] as StoredRow[] }
-  const statement = (sql: string) => ({
-    run: async ({ roomId: _roomId, ...row }: StoredRow) => {
-      ;(sql.includes('room_history_nodes') ? rows.history : rows.recovery).push(row)
-      return { changes: 1 }
-    },
-    all: async () => [],
-    get: async () => undefined,
-  })
-  const historyStore = new RoomHistoryStore({ prepare: statement } as never)
-  const packed = historyStore.prepare(roomId, session.withCtx(() => serializeSessionSnapshot(session.state, session)))
-  await historyStore.write(roomId, packed.nodes, packed.recoveryNodes)
-  return { stateJson: packed.json, historyNodes: rows.history, recoveryNodes: rows.recovery }
-}
-
 const record = async (name: string, session: GameSession, choice: SessionResponse, blocked: SessionResponse) => {
   const atChoice = wait(choice, 'choice')
   const atBlock = wait(blocked, 'engine-blocked')
@@ -77,7 +59,7 @@ const record = async (name: string, session: GameSession, choice: SessionRespons
     playerCount: session.state.players.length,
     choice: { sourceCard: atChoice.sourceCard ?? null, options: optionValues(atChoice), ...admission(atChoice) },
     blocked: admission(atBlock),
-    ...(await store(session, name)),
+    ...(await captureRoomHistory(session, name)),
   }
 }
 

@@ -17,13 +17,8 @@ Every room is a row set produced by `RoomHistoryStore.prepare` and `write` from 
 
 The `sandbox` case is a `LocalSandboxCore` save (seed 42, two players) waiting on the Lessons occupation choice.
 
-To regenerate, run `scripts/fixtures/generate-legacy-undo-history.ts` with the producer's four session sources and its `server/__tests__/_helpers/session-fixtures.ts` and `session-assertions.ts`. Either copy the generator into a detached checkout of the producer and run:
+To regenerate in a detached checkout of the producer, copy both `generate-legacy-undo-history.ts` and `capture-room-history.ts` into its `scripts/fixtures/` directory. Run `pnpm run build:cards-manifest`, set `LEGACY_UNDO_HISTORY_FIXTURE` to the output path, and import the generator from a temporary Vitest test so Vite resolves the sandbox's `import.meta.glob`.
 
-```bash
-pnpm run build:cards-manifest
-pnpm exec tsx scripts/fixtures/generate-legacy-undo-history.ts /absolute/path/to/legacy-undo-history.json.gz
-```
-
-or import it from a Vitest config whose load hook serves `git show <producer>:<path>` for those six files. The generator refuses to write unless every captured history entry has the producer's format: a boolean `undoBoundary` and no `seat`.
+Alternatively, use a Vitest load hook to serve `git show <producer>:<path>` for the four session sources and the producer's `server/__tests__/_helpers/session-fixtures.ts` and `session-assertions.ts`. The generator checks that every captured history entry has a boolean `undoBoundary` and no `seat`. It also verifies that all history and recovery node IDs match the snapshot.
 
 `server/__tests__/undo-history-migration.test.ts` stores the rooms in PostgreSQL, runs migration 55, checks the stored cursor, then restores, undoes where allowed, plays the next real command and restores again. One case stores a room after migration 55 already ran, as an older release would after a rollback, and checks that its first command seals the old entries. `client/local-sandbox/__tests__/local-core.test.ts` restores the sandbox save without migration.
