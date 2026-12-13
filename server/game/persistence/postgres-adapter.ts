@@ -135,6 +135,16 @@ type ReplayHeaderRow = {
   missing_prefix: number
 }
 
+type ReplayCommitHeaderRow = ReplayHeaderRow & {
+  seat_owners: Array<[playerIndex: number, userId: string]>
+}
+
+const sameSeatOwners = (stored: ReplayCommitHeaderRow['seat_owners'], players: RoomMeta['players']): boolean => {
+  if (stored.length !== players.length) return false
+  const owners = new Map(players.map(player => [player.playerIndex, player.userId]))
+  return stored.every(([index, userId]) => owners.get(index) === userId)
+}
+
 type ReplayHeadRow = ReplayHeaderRow & {
   room_version: number
   checkpoint_step_no: number
@@ -464,7 +474,11 @@ export class PostgresRoomPersistence implements RoomPersistence {
       WHERE game_contexts.lifecycle = 'active'
     `)
     this.loadReplayHeader = db.prepare(`
-      SELECT schema_version, viewer_build_id, game_build_id, status, latest_step_no, missing_prefix
+      SELECT schema_version, viewer_build_id, game_build_id, status, latest_step_no, missing_prefix,
+             COALESCE((
+               SELECT json_agg(json_build_array(player_index, user_id))
+               FROM room_players WHERE room_id = game_replays.room_id
+             ), '[]') AS seat_owners
       FROM game_replays
       WHERE room_id = ?
     `)
@@ -668,7 +682,7 @@ export class PostgresRoomPersistence implements RoomPersistence {
           createdAt: commit.step.createdAt,
         }))
       }
-      const header = (await this.loadReplayHeader.get(commit.roomId)) as ReplayHeaderRow | undefined
+      const header = await this.loadReplayHeader.get<ReplayCommitHeaderRow>(commit.roomId)
       if (!header) {
         throw new ReplayConflictError(`replay header missing for ${commit.roomId}`)
       }
@@ -699,7 +713,9 @@ export class PostgresRoomPersistence implements RoomPersistence {
       values.stateJson = packed.json
       ;(await this.upsertRoom.run(values))
       packed.writtenBytes = await this.history.write(commit.roomId, packed.nodes, packed.recoveryNodes)
-      ;(await savePlayers(commit.roomId, commit.step.createdAt, commit.meta.players))
+      if (commit.header || !sameSeatOwners(header.seat_owners, commit.meta.players)) {
+        await savePlayers(commit.roomId, commit.step.createdAt, commit.meta.players)
+      }
       await openingFacts.capture({ roomId: commit.roomId, meta: commit.meta, state: commit.serialized.state, committedAt: commit.step.createdAt })
       if (commit.endedTurn) {
         await db.prepare("UPDATE web_push_events SET expires_at=? WHERE room_id=? AND kind='turn' AND expires_at>?")
