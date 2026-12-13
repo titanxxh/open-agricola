@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { createWorkSession as createFixtureWorkSession } from './_helpers/session-fixtures'
 import { withManualReactionOrder } from './_helpers/trigger-select'
@@ -73,6 +73,36 @@ const triggerOrder = (response: SessionResponse, cards: string[]) => response.st
   .map(event => event.sourceCardId)
 
 describe('action-space use boundaries through GameSession', () => {
+  it.each([0, 1])('probes an opponent gift with %i grain without serializing history or paying it', grain => {
+    const card = 'TEST_BeforeGift'
+    const session = make(state => {
+      state.players[0]!.fields = [{ row: 0, col: 0, stacks: [] }]
+      state.players[1]!.occupationPlayed = [card]
+      state.players[1]!.resources.grain = grain
+    })
+    session.withCtx(() => requireActiveCardRegistry('before-gift').registerListener({
+      id: card, cardIds: [card], actionSpaces: ['grain-utilization'], phases: ['before'], scope: 'opponent',
+      handler: ({ ownerPlayer, player }) => ({
+        flow: {
+          type: 'leaf', actionId: 'gain', targetPlayerId: player.id,
+          params: { grain: 1, payerId: ownerPlayer!.id },
+        },
+      }),
+    }))
+    const snapshot = () => JSON.stringify({ state: session.state, cursor: session.createSessionPrivateCursor() })
+    const initial = snapshot()
+    const serializeArchive = vi.fn(() => [...session.state.publicEventArchive])
+    Object.defineProperty(session.state.publicEventArchive, 'toJSON', { value: serializeArchive, configurable: true })
+    try {
+      expect(session.getActionAvailability(0)['grain-utilization']).toBe(grain === 1)
+      expect(session.getAvailableActions(0).some(action => action.spaceId === 'grain-utilization')).toBe(grain === 1)
+      expect(serializeArchive).not.toHaveBeenCalled()
+    } finally {
+      Reflect.deleteProperty(session.state.publicEventArchive, 'toJSON')
+    }
+    expect(snapshot()).toBe(initial)
+  })
+
   it.each([
     { selector: ['forest'], target: 'forest', wood: 4, food: 10, counts: [1, 1, 1] },
     { selector: 'all' as const, target: 'day-laborer', wood: 1, food: 12, counts: [1, 1, 1] },

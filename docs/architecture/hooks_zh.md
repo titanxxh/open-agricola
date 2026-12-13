@@ -155,6 +155,7 @@ anytime                  注册额外的 anytime 行动
 
 `CardListenerRegistration.handler` 在分发、预览和可执行性检查期间构造 flow，保持状态不变。
 
+- `canStartBefore` 直接把当前上下文交给监听函数和返回流程的准入检查。两者都必须只读。查询不执行流程。
 - handler 可以读取状态与事件，返回 `ActionHookResult`、`ActionFlow`、费用、可执行性或选项。每次修改，包括写自身 `cardStates[cardId]`，都是返回的 leaf（`gain`、`pay`、`special-effect`、`exchange` 或可复用的内部行动）。
 - 规则动作、用格、放人和 Moor 反应的来源发现均构造普通内部 `activate-card` leaf，携带 listener、卡牌、事件、owner 和触发玩家。用格和放人来源合并到同一个 owner 分组；具体格与用格类型跨选择和恢复保留。发现时固定匹配来源，不求值 handler。激活读取实时状态，返回效果时才给 owner 卡计次，`countCardUse: false` 除外；查询与空结果不计次。pending 保留完成状态，撤销恢复计数。
 - **门禁**：所有会分发 listener 的 Vitest project 都安装 `shared/cards/__tests__/listener-purity-guard.ts`，为每次调用提供深层只读 Proxy，任何写入或返回实时引用都会失败。`pnpm run check:card-impl-boundaries` 静态拒绝所有已解析 handler 与 `deriveCardCostCandidate` 中对 context 的显式写入。没有豁免清单。
