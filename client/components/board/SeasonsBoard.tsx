@@ -94,7 +94,7 @@ export const SeasonsBoard = ({
     <section className="seasons-board" aria-label={t(locale, 'ui.seasons.board')}>
       <h2 className="seasons-board__title">{t(locale, 'ui.seasons.board')}</h2>
       <div ref={map} className="seasons-board__map" data-board-art="clean-background" data-compact={compact || undefined}>
-        <SeasonLandscape frozen={seasonConditions('winter', currentRound).frozen} />
+        <SeasonLandscape compact={compact} frozen={seasonConditions('winter', currentRound).frozen} />
         {seasonOrder.map((season) => <SeasonGuide key={season} season={season} locale={locale} current={season === currentSeason} />)}
         <div className="seasons-board__route" aria-hidden="true">
           {seasonOrder.map((season) => <SeasonSymbol key={season} season={season} />)}

@@ -2,9 +2,9 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test'
 import { createWorkSession } from '../server/__tests__/_helpers/session-fixtures'
 import { serializeState } from '../shared/session/serialization'
-import { joinRoomClients, roomDriver } from './room-command-driver'
+import { authenticateRoomClient, joinRoomClients, roomDriver } from './room-command-driver'
 import { createInitialState } from '../shared/session/state-bootstrap'
-import { BACKEND_URL, postJson } from './fixtures'
+import { BACKEND_URL, FRONTEND_URL, postJson } from './fixtures'
 
 const styles = ['meadow', 'valley', 'ink'] as const
 
@@ -44,7 +44,7 @@ const geometry = (board: Locator) => board.locator('.action-card-holder').evalua
   }))
 
 const menu = (page: Page) => page.locator('.header-action-btn[aria-expanded]')
-const motion = (page: Page) => page.locator('.header-menu .board-appearance__motion')
+const motion = (page: Page) => page.locator('.header-menu').getByRole('switch')
 const frame = (board: Locator) => board.locator('.board-landscape canvas').last().evaluate(canvas =>
   (canvas as HTMLCanvasElement).toDataURL())
 
@@ -61,6 +61,8 @@ for (const n of [1, 2, 3, 4, 5, 6]) {
       await menu(page).click()
       const choices = page.locator('.header-menu [data-landscape-option]')
       await expect(choices).toHaveText(n % 2 ? ['田园', '河谷', '村民'] : ['Meadow', 'Valley', 'Village'])
+      await expect(motion(page)).toHaveAccessibleName(n % 2 ? '版图动画' : 'Board animations')
+      await expect(motion(page)).toBeChecked()
       const option = page.locator(`[data-landscape-option="${style}"]`)
       await option.click()
       await expect(option).toHaveAttribute('aria-pressed', 'true')
@@ -184,6 +186,7 @@ test('reduced motion, play, pause and selection survive reload without revealing
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const board = await startTable(page, request, 5, false, 3)
   await menu(page).click()
+  await expect(motion(page)).not.toBeChecked()
   await page.locator('.header-menu input[type=checkbox]').first().click()
   await expect(board.locator('.turn-number-placeholder')).toHaveCount(11)
   const selected = 'ink'
@@ -192,9 +195,11 @@ test('reduced motion, play, pause and selection survive reload without revealing
   const initial = await frame(board)
   await page.waitForTimeout(180)
   expect((await frame(board)) === initial).toBe(true)
-  await motion(page).click()
+  await motion(page).press('Space')
+  await expect(motion(page)).toBeChecked()
   await expect.poll(async () => (await frame(board)) !== initial).toBe(true)
   await motion(page).click()
+  await expect(motion(page)).not.toBeChecked()
   const paused = await frame(board)
   await page.waitForTimeout(180)
   expect((await frame(board)) === paused).toBe(true)
@@ -204,6 +209,8 @@ test('reduced motion, play, pause and selection survive reload without revealing
   const restored = await frame(board)
   await page.waitForTimeout(180)
   expect((await frame(board)) === restored).toBe(true)
+  await menu(page).click()
+  await expect(motion(page)).not.toBeChecked()
 })
 
 test('the previous board stays visible while replacement artwork loads', async ({ page, request }) => {
@@ -246,8 +253,8 @@ test('missing optional artwork falls back to a playable board', async ({ page, r
   await expect(forest.locator('.farmer-holder')).toBeVisible()
 })
 
-function pictureFrames(calendar: Locator, layer: 'first' | 'last') {
-  return calendar.locator('.seasons-board__illustration canvas:' + layer + '-child').evaluateAll(elements =>
+function pictureFrames(calendar: Locator, layer: 'first' | 'last', picture = '.seasons-board__illustration') {
+  return calendar.locator(picture + ' canvas:' + layer + '-child').evaluateAll(elements =>
     elements.map(el => {
       const canvas = el as HTMLCanvasElement
       const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
@@ -270,6 +277,8 @@ test('all four season actions follow the landscape and motion settings without m
   await expect(calendar.locator('.seasons-board__action-header:visible')).toHaveCount(4)
   await expect(calendar.locator('.seasons-board__action-copy:visible')).toHaveCount(4)
   const painted = new Set<number>()
+  const landscapes = new Set<number>()
+  const scenery = async (layer: 'first' | 'last') => (await pictureFrames(calendar, layer, '.season-landscape'))[0]
   for (const style of styles) {
     await menu(page).click()
     await page.locator(`[data-landscape-option="${style}"]`).click()
@@ -280,16 +289,20 @@ test('all four season actions follow the landscape and motion settings without m
     expect(await pictures.evaluateAll(nodes => nodes.every(el =>
       el.getAttribute('data-art') === el.closest('button')?.dataset.season))).toBe(true)
     expect(await rects()).toEqual(original)
+    landscapes.add(await scenery('first'))
     for (const pixels of await pictureFrames(calendar, 'first')) painted.add(pixels)
     const disabled = await buttons.evaluateAll(nodes => nodes.map(el => el.matches(':disabled')))
     expect(disabled.filter(Boolean)).toHaveLength(3)
     for (const [i, locked] of disabled.entries()) {
       await expect(pictures.nth(i)).toHaveCSS('filter', locked ? 'grayscale(1)' : 'none')
     }
+    const year = await scenery('last')
     const still = await pictureFrames(calendar, 'last')
     await page.waitForTimeout(140)
     expect(await pictureFrames(calendar, 'last')).toEqual(still)
+    expect(await scenery('last')).toBe(year)
     await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await expect.poll(() => scenery('last')).not.toBe(year)
     await expect.poll(async () => (await pictureFrames(calendar, 'last')).map((hash, i) => hash === still[i])).toEqual(disabled)
     await page.waitForTimeout(200)
     const moving = await pictureFrames(calendar, 'last')
@@ -299,6 +312,7 @@ test('all four season actions follow the landscape and motion settings without m
     await page.emulateMedia({ reducedMotion: 'reduce' })
   }
   expect(painted.size).toBe(12)
+  expect(landscapes.size).toBe(3)
 })
 
 test('the current season links to readable mobile rules without spending a worker', async ({ page, request }) => {
@@ -349,6 +363,60 @@ const forestPixels = (page: Page) => page.locator('.board-landscape canvas').eva
   ).data
   return data.reduce((hash, channel) => Math.imul(hash ^ channel, 16777619), 0)
 }))
+
+test('three-player winter round 8 keeps the waiting board still even with animations on', async ({ browser, request }) => {
+  const pages = await Promise.all([0, 1].map(() => browser.newPage({ reducedMotion: 'no-preference' })))
+  const [waiting, acting] = pages
+  const session = createWorkSession({
+    seed: 6069, options: { playerCount: 3, enableThroughTheSeasons: true },
+    configure: state => {
+      state.currentPlayerIndex = 1
+      state.round = 8
+      state.throughTheSeasons = { startSeason: 'spring', currentSeason: 'winter' }
+    },
+  })
+  try {
+    for (const [i, page] of pages.entries()) {
+      await authenticateRoomClient(page, request, `winter_${crypto.randomUUID().slice(0, 8)}`)
+      await page.addInitScript(() => localStorage.setItem('open-agricola-locale-v2', 'zh'))
+      await page.goto(`${FRONTEND_URL}/?player=p${i + 1}&transport=ws&room=dev3&devMode=1`)
+      await expect(page.locator('.game-layout')).toBeVisible()
+    }
+    const saved = session.withCtx(() => serializeState(session.state, {}))
+    await waiting.locator('.dev-panel input[type=file]').setInputFiles({
+      name: 'winter-round-8.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)),
+    })
+    const [idleBoard, activeBoard] = pages.map(page => page.locator('.action-board--3p'))
+    for (const page of pages) {
+      await expect(page.locator('.board-landscape')).toHaveAttribute('data-season', 'winter')
+      await menu(page).click()
+      await page.locator('[data-landscape-option="valley"]').click()
+      await expect(motion(page)).toBeChecked()
+      await menu(page).click()
+      await expect(page.locator('.board-landscape')).toHaveAttribute('data-art', 'valley')
+      await page.locator('.board-landscape').scrollIntoViewIfNeeded()
+    }
+    await expect(waiting.locator('.header-compact .waiting-turn')).toBeVisible()
+    await expect(idleBoard.locator('.action-card:enabled')).toHaveCount(0)
+    await expect(acting.locator('.header-compact .your-turn')).toBeVisible()
+    await expect(activeBoard.locator('[data-action-id="forest"] button')).toBeEnabled()
+    await expect(activeBoard.locator('[data-action-id="fishing"] button')).toBeDisabled()
+    const still = await frame(idleBoard)
+    const moving = await frame(activeBoard)
+    await expect.poll(async () => (await frame(activeBoard)) !== moving).toBe(true)
+    await waiting.bringToFront()
+    await menu(waiting).click()
+    await motion(waiting).click()
+    await expect(motion(waiting)).not.toBeChecked()
+    await motion(waiting).click()
+    await expect(motion(waiting)).toBeChecked()
+    await waiting.waitForTimeout(180)
+    expect((await frame(idleBoard)) === still).toBe(true)
+  } finally {
+    session.dispose()
+    await Promise.all(pages.map(page => page.close()))
+  }
+})
 
 test('stock follows collection and undo on both paused boards and winter fishing opens after round 11', async ({ browser, request }) => {
   const pages = await Promise.all([0, 1].map(() => browser.newPage({ reducedMotion: 'reduce' })))
