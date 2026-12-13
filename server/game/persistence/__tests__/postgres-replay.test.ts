@@ -166,6 +166,39 @@ describe('PostgresRoomPersistence replay commit', () => {
     })
   })
 
+  it.each([
+    { name: 'empty', players: [] },
+    { name: 'reordered multi-seat', players: [{ playerIndex: 0, userId: 'a' }, { playerIndex: 1, userId: 'a' }] },
+  ])('skips all seat writes for unchanged $name ownership', async ({ players }) => {
+    await db.exec("INSERT INTO users(id,username,display_name,password_hash,created_at) VALUES ('a','a','A','hash',1)")
+    expect(await persistence.commitReplay({ ...step0(), meta: { ...META, players } })).toEqual({ kind: 'committed' })
+    await db.exec(`
+      CREATE FUNCTION reject_seat_write() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN RAISE EXCEPTION 'unnecessary seat write'; END $$;
+      CREATE TRIGGER reject_seat_write BEFORE INSERT OR UPDATE OR DELETE ON room_players
+        FOR EACH STATEMENT EXECUTE FUNCTION reject_seat_write();
+    `)
+
+    const commit = { ...nextStep(), meta: { ...META, players: [...players].reverse() } }
+    expect(await persistence.commitReplay(commit)).toEqual({ kind: 'committed' })
+    expect((await persistence.load('room-1'))?.meta.players).toEqual(players)
+  })
+
+  it.each([
+    { name: 'a new owner', indices: [0, 1] },
+    { name: 'a moved seat', indices: [1, 2] },
+    { name: 'all seats removed', indices: [] },
+  ])('reconciles replay ownership with $name and preserves the original join time', async ({ indices }) => {
+    await db.exec("INSERT INTO users(id,username,display_name,password_hash,created_at) VALUES ('a','a','A','hash',1), ('b','b','B','hash',1)")
+    const initial = { ...META, maxPlayers: 3, players: [{ playerIndex: 0, userId: 'a' }, { playerIndex: 1, userId: 'b' }] }
+    expect(await persistence.commitReplay({ ...step0(), meta: initial })).toEqual({ kind: 'committed' })
+
+    const meta = { ...initial, players: indices.map(playerIndex => ({ playerIndex, userId: 'a' })) }
+    expect(await persistence.commitReplay({ ...nextStep(), meta })).toEqual({ kind: 'committed' })
+    expect(await db.prepare('SELECT player_index, user_id, joined_at FROM room_players ORDER BY player_index').all())
+      .toEqual(indices.map(index => ({ player_index: index, user_id: 'a', joined_at: 100 })))
+  })
+
   it('treats the same Step and Hash as idempotent and blocks a different Hash', async () => {
     expect((await persistence.commitReplay(step0()))).toEqual({ kind: 'committed' })
     expect((await persistence.commitReplay(nextStep()))).toEqual({ kind: 'committed' })
