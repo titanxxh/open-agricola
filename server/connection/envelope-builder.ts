@@ -5,7 +5,7 @@ import type {
   StateUpdateCause,
   StateUpdateEnvelope,
 } from '../../shared/contract/protocol/game.ts'
-import { buildSessionSyncPayload } from '../game/authoritative-session.ts'
+import { buildSessionSyncPayload, type createSyncPayloadBatch } from '../game/authoritative-session.ts'
 import type { SyncPayloadMode } from '../../shared/session/sync-payload.ts'
 import { connectedSeatIndexes } from '../game/room-viewer'
 
@@ -20,12 +20,14 @@ type Args = {
   emittedAt: number
   sync?: 'snapshot'
   mode?: SyncPayloadMode
+  project?: ReturnType<typeof createSyncPayloadBatch>
 }
 
 export function buildEnvelope(args: Args): StateUpdateEnvelope {
-  const payload = args.mode === 'debug'
-    ? buildSessionSyncPayload(args.room.session, args.resp, args.visiblePlayerIds, args.mode, true)
-    : projectRoomHistoryNames(args.room, buildSessionSyncPayload(args.room.session, args.resp, args.visiblePlayerIds, args.mode, true, 'deferred'))
+  const sync = args.project
+    ? args.project(args.resp, args.visiblePlayerIds, args.mode)
+    : buildSessionSyncPayload(args.room.session, args.resp, args.visiblePlayerIds, args.mode, true, 'deferred')
+  const payload = args.mode === 'debug' ? sync : projectRoomHistoryNames(args.room, sync)
   const actor = payload.interaction.stateId === 'wait' ? payload.interaction.playerIndex : args.resp.state.currentPlayerIndex
   if (!args.controlledPlayerIndexes.includes(actor)) {
     payload.interaction = { ...payload.interaction, allowedCommands: [], anytimeActions: [] }

@@ -12,6 +12,7 @@ export const HISTORY_WINDOW_GROUPS = 20
 export class HistoryBranchChangedError extends Error {}
 export class HistoryProjectionChangedError extends HistoryBranchChangedError {}
 type HistorySource = Pick<GameState, 'log' | 'events' | 'publicEventArchive' | 'players'>
+export type HistoryWindowHashCache = Map<HistorySource, Map<string, string>[]>
 type HistoryDescription = { branchId: string; groups: string[] }
 type HistoryValue = HistorySource['log'][number] | HistorySource['events'][number] | HistorySource['publicEventArchive'][number]
 type StaticDisplayRecord = Omit<HistoryDisplayRecord, 'projectionHash'>
@@ -54,7 +55,17 @@ export const projectHistoryStateNames = (state: SerializedGameState): Serialized
   return { ...state, log: state.log.map(entry => inheritHistoryRecordIdentity(entry, projectHistoryLogNames(entry, getHistoryRecordIdentity(entry)?.participantRoles, names))) }
 }
 
-export const historyPageFromFilteredState = (canonical: HistorySource, filtered: SerializedGameState, cursor?: string, visiblePlayerIds: readonly string[] = []): RoomHistoryPage => {
+const hasCanonicalHistory = (canonical: HistorySource, filtered: SerializedGameState) =>
+  historyStreamKeys.every(kind => filtered[kind].length === canonical[kind].length &&
+    filtered[kind].every((entry, index) => entry === canonical[kind][index]))
+
+export const historyPageFromFilteredState = (
+  canonical: HistorySource,
+  filtered: SerializedGameState,
+  cursor?: string,
+  visiblePlayerIds: readonly string[] = [],
+  historyHashes?: HistoryWindowHashCache,
+): RoomHistoryPage => {
   const description = describeHistory(canonical)
   const viewers = [...new Set(visiblePlayerIds)].sort()
   const viewerKey = viewers.length === 0 ? 'spectator' : viewers.length === 1 ? viewers[0] : JSON.stringify(viewers)
@@ -86,7 +97,9 @@ export const historyPageFromFilteredState = (canonical: HistorySource, filtered:
   const selected = ordered.slice(start, end)
   const selectedSet = new Set(selected)
   if (cursor && (!Array.isArray(parsed.projectionHeads) || parsed.projectionHeads.length !== historyStreamKeys.length)) throw new Error('Invalid history projection anchors')
-  const hashes = historyStreamKeys.map((kind, streamIndex) => {
+  const cache = !cursor && historyHashes && hasCanonicalHistory(canonical, filtered) ? historyHashes : undefined
+  const cached = cache?.get(canonical)
+  const hashes = cached ?? historyStreamKeys.map((kind, streamIndex) => {
     const entries = kind === 'log' ? [...filtered.log].reverse() : filtered[kind]
     const hash = sha256.create()
     const result = new Map<string, string>()
@@ -100,6 +113,7 @@ export const historyPageFromFilteredState = (canonical: HistorySource, filtered:
     })
     return result
   })
+  if (!cached) cache?.set(canonical, hashes)
   parsed?.projectionHeads?.forEach((anchor, index) => {
     if (anchor === null) return
     if (!anchor || typeof anchor.recordId !== 'string' || typeof anchor.projectionHash !== 'string') throw new Error('Invalid history projection anchor')
@@ -139,7 +153,12 @@ export const buildRoomHistoryPage = (canonical: SerializedGameState, visiblePlay
   describeHistory(canonical)
   return historyPageFromFilteredState(canonical, projectHistoryStateNames(filterSerializedStateForPlayer(canonical, visiblePlayerIds)), cursor, visiblePlayerIds)
 }
-export const applyHistoryWindow = (canonical: HistorySource, payload: GameSyncPayload, visiblePlayerIds: readonly string[]): GameSyncPayload => {
-  const page = historyPageFromFilteredState(canonical, payload.state, undefined, visiblePlayerIds)
+export const applyHistoryWindow = (
+  canonical: HistorySource,
+  payload: GameSyncPayload,
+  visiblePlayerIds: readonly string[],
+  historyHashes?: HistoryWindowHashCache,
+): GameSyncPayload => {
+  const page = historyPageFromFilteredState(canonical, payload.state, undefined, visiblePlayerIds, historyHashes)
   return { ...payload, state: { ...payload.state, log: page.log, events: page.events, publicEventArchive: page.publicEventArchive }, historyWindow: page.window }
 }

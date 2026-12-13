@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildEnvelope } from '../envelope-builder.ts'
-import { GameSession } from '../../game/authoritative-session.ts'
+import { createSyncPayloadBatch, GameSession } from '../../game/authoritative-session.ts'
 import type { GameEvent } from '../../../shared/contract/events.ts'
 import { firstDraftPick } from '../../../shared/draft/__tests__/draft-fixtures'
 
@@ -399,6 +399,23 @@ describe('buildEnvelope', () => {
       canceledSeqs: [1],
     }])
     expect(observer.payload.publicEventCancellations).toEqual(other.payload.publicEventCancellations)
+    expect(owner.payload.historyWindow!.streamLengths).toEqual(other.payload.historyWindow!.streamLengths)
+    expect(owner.payload.historyWindow!.projectionHeads).not.toEqual(other.payload.historyWindow!.projectionHeads)
+
+    const views = [
+      { visiblePlayerIds: [p0.id], controlledPlayerIndexes: [0], expected: owner },
+      { visiblePlayerIds: [p1.id], controlledPlayerIndexes: [1], expected: other },
+      { visiblePlayerIds: [], controlledPlayerIndexes: [], expected: observer },
+    ]
+    for (const order of [views, views.toReversed()]) {
+      const project = createSyncPayloadBatch(session)
+      for (const { visiblePlayerIds, controlledPlayerIndexes, expected } of order) {
+        expect(buildEnvelope({
+          room: { id: 'r1', session, players: [] }, project, resp, visiblePlayerIds, controlledPlayerIndexes,
+          version: 1, cause: 'undo', emittedAt: 0,
+        })).toEqual(expected)
+      }
+    }
   })
 
   it('masks kept cards and queued packets in player and spectator envelopes', () => {

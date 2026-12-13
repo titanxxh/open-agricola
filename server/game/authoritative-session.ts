@@ -8,7 +8,7 @@ import { buildSyncPayload, type HistoryNameProjection, type SyncPayloadMode } fr
 
 export { type GameCoreOptions, type GameCoreOptions as GameSessionOptions } from '../../shared/session/session-core.ts'
 export type { SessionResponse } from '../../shared/session/session-core.ts'
-export type { SyncPayloadMode } from '../../shared/session/sync-payload.ts'
+export { createSyncPayloadBatch, type SyncPayloadMode } from '../../shared/session/sync-payload.ts'
 
 export class GameSession extends GameCore {
   constructor(

@@ -5,7 +5,7 @@ import { InMemoryRoomPersistence } from '../game/persistence/memory-adapter'
 import { eventsToLogEntries } from '../../shared/events/log-mapper'
 import type { GameEvent } from '../../shared/contract/events'
 import { withRoomParticipantNames } from '../connection/history-presentation'
-import { GameSession } from '../game/authoritative-session'
+import { createSyncPayloadBatch, GameSession } from '../game/authoritative-session'
 import { createWorkSession } from './_helpers/session-fixtures'
 import { buildReplayActionLogPresentation } from '../../client/app/replay-action-log-presentation'
 import { rehydrateState, serializeSessionSnapshot, serializeState } from '../../shared/session/serialization'
@@ -40,6 +40,13 @@ describe('complete operation-group Room history pages', () => {
       const canonical = session.withCtx(() => serializeState(session.state, {}))
       const page = buildRoomHistoryPage(canonical, ['p1', 'p2'])
       expect(page.window.nextCursor).not.toBeNull()
+      const project = createSyncPayloadBatch(session)
+      const response = session.getState()
+      for (const seats of [['p1', 'p2'], ['p1'], ['p2'], []]) {
+        const window = project(response, seats).historyWindow!
+        expect(window).toEqual(buildRoomHistoryPage(canonical, seats).window)
+        expect(window.nextCursor).not.toBeNull()
+      }
       const older = buildRoomHistoryPage(canonical, ['p1', 'p2'], page.window.nextCursor!)
       expect(buildRoomHistoryPage(canonical, ['p2', 'p1', 'p2'], page.window.nextCursor!)).toEqual(older)
       expect(() => buildRoomHistoryPage(canonical, ['p1'], page.window.nextCursor!)).toThrow(HistoryBranchChangedError)
