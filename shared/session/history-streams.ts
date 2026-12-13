@@ -167,7 +167,10 @@ export const registerRestoredHistoryNode = (node: HistoryNode): void => {
   registerHistoryRecordIdentity(node.value, node.identity)
 }
 
-export const captureStateWithHistory = <T extends Pick<GameState, 'log' | 'events' | 'publicEventArchive' | 'players'>>(state: T, cloneBody: <V>(value: V) => V = copyJson): T => {
+export const captureStateWithHistory = <T extends Pick<GameState, HistoryStreamKind | 'players'>>(
+  state: T,
+  cloneBody: (value: Omit<T, HistoryStreamKind>) => Omit<T, HistoryStreamKind> = copyJson,
+): T => {
   const { log: _log, events: _events, publicEventArchive: _archive, ...body } = state
   const copied = cloneBody(body) as Record<string, unknown>
   return Object.fromEntries(Object.keys(state).flatMap(key => {
@@ -178,6 +181,52 @@ export const captureStateWithHistory = <T extends Pick<GameState, 'log' | 'event
     return Object.hasOwn(copied, key) ? [[key, copied[key]]] : []
   })) as T
 }
+
+const copyJsonProperty = (key: string | number, value: unknown): unknown => {
+  const saved = copyJson({ [key]: value })
+  return Object.hasOwn(saved, key) ? saved[key] : undefined
+}
+
+const historyValue = (value: unknown, key: string | number = ''): unknown => {
+  if (typeof value === 'function' || typeof value === 'symbol') return undefined
+  if (typeof value === 'number') return Number.isFinite(value) ? value || 0 : null
+  if (typeof value === 'bigint') return copyJsonProperty(key, value)
+  if (value === null || typeof value !== 'object') return value
+  if (Array.isArray(value)) {
+    if (capturedStreams.has(value)) return value
+    let saved: unknown[] | undefined
+    for (let index = 0; index < value.length; index += 1) {
+      const entry = historyValue(value[index], index) ?? null
+      if (!Object.is(entry, value[index])) {
+        saved ??= value.slice()
+        saved[index] = entry
+      }
+    }
+    return saved ?? value
+  }
+  const source = value as Record<string, unknown>
+  if (typeof source.toJSON === 'function' || Object.hasOwn(source, '__proto__')) {
+    return copyJsonProperty(key, source)
+  }
+  let saved: Record<string, unknown> | undefined
+  const keys = Object.keys(source)
+  for (let index = 0; index < keys.length; index += 1) {
+    const name = keys[index]!
+    const entry = historyValue(source[name], name)
+    if (!saved && (entry === undefined || !Object.is(entry, source[name]))) {
+      saved = {}
+      for (let before = 0; before < index; before += 1) {
+        const previous = keys[before]!
+        saved[previous] = source[previous]
+      }
+    }
+    if (saved && entry !== undefined) saved[name] = entry
+  }
+  return saved ?? value
+}
+
+export const checkpointHistoryState = (checkpoint: GameState): GameState =>
+  historyValue(checkpoint) as GameState
 
 const recoveryIdentities = new WeakMap<object, string>()
 export const recoveryRecordId = (value: object): string => {

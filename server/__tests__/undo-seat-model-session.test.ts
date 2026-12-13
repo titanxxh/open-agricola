@@ -294,6 +294,10 @@ describe('undo seat model', () => {
       const run = observeUndo(session)
       let response = run(() => session.takeAction(1, 'forest'))
       response = run(() => answer(session, response))
+      const turn = session.createSessionPrivateCursor().history.at(-1)!
+      expect(turn.turnOffer).toBe(true)
+      expect(turn.state.currentPlayerIndex).toBe(0)
+      expect(turn.engineStackCursor.frames).toHaveLength(0)
       const offer = expectWait(response, 0, 'choice')
       expect(undoCommands(response)).toEqual(['undoStep', 'undoAction'])
       response = run(() => session.resolveChoice(0, (offer.request as { options: Array<{ value: string }> }).options[0]!.value))

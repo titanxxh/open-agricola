@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { GameSession } from '../../../server/game/authoritative-session.ts'
 import { stabilizeRandomHands } from '../../../server/__tests__/_helpers/stabilize-random-hands.ts'
-import { captureStateWithHistory } from '../history-streams.ts'
+import { captureStateWithHistory, checkpointHistoryState } from '../history-streams.ts'
 import { snapshotForWorker } from '../recovery-catalog.ts'
 import { rehydrateState, serializeSessionSnapshot, serializeState } from '../serialization.ts'
 
@@ -20,6 +20,26 @@ const createSession = (variants = false) => {
 }
 
 describe('shared snapshot core capture', () => {
+  it('preserves JSON property names and omissions when projecting a detached checkpoint', () => {
+    const session = createSession()
+    try {
+      const state = session.createCommandCheckpoint().state
+      state.players[0]!.cardStates.A075_LumberMill = {
+        extraData: {
+          named: { toJSON: (key: string) => key },
+          toString: { toJSON: () => undefined },
+          list: [{ toJSON: (key: string) => key }, { toJSON: () => undefined }],
+        },
+      }
+      const saved = structuredClone(checkpointHistoryState(state))
+      expect(saved.players[0]!.cardStates.A075_LumberMill!.extraData).toStrictEqual({
+        named: 'named', list: ['0', null],
+      })
+    } finally {
+      session.dispose()
+    }
+  })
+
   it.each([false, true])('preserves the original values and key order with variants=%s', variants => {
     const session = createSession(variants)
     try {
