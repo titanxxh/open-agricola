@@ -1435,10 +1435,21 @@ export class GameCore {
     const interaction = this.buildInteraction()
     if (
       interaction.stateId !== 'wait' ||
-      interaction.allowedCommands.includes('undoStep') || interaction.allowedCommands.includes('undoAction') ||
-      !responseOptionsExhausted(interaction.request, interaction.playerIndex, interaction.rejectedCommandKeys ?? [],
-        tile => playerBoard(this.state, interaction.playerIndex).farmyard.canBuildRoom(tile).ok)
+      interaction.allowedCommands.includes('undoStep') || interaction.allowedCommands.includes('undoAction')
     ) return null
+    const { request, playerIndex, rejectedCommandKeys, sourceCard, spaceId } = interaction
+    const rooms = request.kind === 'farm-select' && request.farm.farmType === 'room' ? {
+      singleRoomTiles: playerBoard(this.state, playerIndex).farmInteraction.singleRoomTiles(request.farm.selectableTiles),
+      canAffordMultipleRooms: (max: number) => {
+        if (spaceId === undefined) return true
+        return canAffordMultipleRooms({
+          ...this.peekHostContextSnapshot(), state: this.state, player: this.state.players[playerIndex]!,
+          actionHooks: this.actionHooks, sourceCard,
+          space: this.getSpaceById(spaceId) ?? this.createSyntheticSpace(spaceId),
+        }, max)
+      },
+    } : undefined
+    if (!responseOptionsExhausted(request, playerIndex, rejectedCommandKeys ?? [], rooms)) return null
 
     if (!this.checkpointRestoresOptionalChoice(scope)) {
       return scope.canRestoreOnExhaustion ? this.abortProvisionalScope(scope) : null
@@ -2594,22 +2605,13 @@ export class GameCore {
       engineStack: this.engineStack,
       getAnytimeEntries: () => this.buildAnytimeEntries(),
       getAnytimePolicy: () => this.computeAnytimePolicySnapshot(),
-      filterUndoCommands: (commands) => this.filterUndoCommands(commands),
+      filterUndoCommands: (commands) => this.filterUndoCommands(commands, rejectedCommandKeys),
       winnerIds: () => this.computeWinnerIds(),
       scoreSummary: () => this.computeScoreSummary(),
       effectiveOwnerIndexForFrame: (frame, nodeId, pending) =>
         this.effectiveOwnerIndexForFrame(frame, nodeId, pending),
       projectPendingRequest: (input) => projectUnrejectedTiles(
         this.projectPendingInteractionRequest(input), input.playerIndex, rejectedCommandKeys,
-        max => {
-          const frame = this.engineStack.current()
-          if (!input.player || !frame) return true
-          return canAffordMultipleRooms({
-            ...this.peekHostContextSnapshot(), state: this.state, player: input.player,
-            actionHooks: this.actionHooks, sourceCard: input.sourceCard,
-            space: this.getSpaceById(frame.spaceId) ?? this.createSyntheticSpace(frame.spaceId),
-          }, max)
-        },
       ),
     })
     if (interaction.stateId !== 'wait') return interaction
@@ -2664,12 +2666,13 @@ export class GameCore {
     const isDrafting = this.state.phase === 'draft' && this.state.draft != null
     const isParentSelecting = this.state.phase === 'parent-selection' && this.state.parentSelection != null
     const interaction = this.currentInteraction()
+    const rejected = interaction.stateId === 'wait' ? interaction.rejectedCommandKeys ?? [] : undefined
     const resp: SessionResponse = {
       ok,
       state: this.state,
       interaction,
-      historyLength: this.undoTarget('undoStep').kind === 'none' ? 0 : this.history.length,
-      hasActionStartSnapshot: this.undoTarget('undoAction').kind !== 'none',
+      historyLength: this.undoTarget('undoStep', rejected).kind === 'none' ? 0 : this.history.length,
+      hasActionStartSnapshot: this.undoTarget('undoAction', rejected).kind !== 'none',
       scores: Scoring.computeAll(this.state),
       pastureCapacities: this.getPastureCapacities(),
     }
@@ -2911,9 +2914,9 @@ export class GameCore {
     return this.history[top]?.turnOffer && top > 0 ? top - 1 : top
   }
 
-  private undoTarget(command: UndoCommand): UndoEntryTarget | UndoRefusal {
+  private undoTarget(command: UndoCommand, rejected?: readonly string[]): UndoEntryTarget | UndoRefusal {
     if (this.state.gameOver) return { kind: 'none', error: 'game is over' }
-    if (this.isFailedAuthoritativeCommand(normalizedCommand(command, null, {}))) {
+    if ((rejected ?? this.currentFailedAuthoritativeCommandKeys()).includes(authoritativeCommandKey(command, null, {}))) {
       return { kind: 'none', error: COMMAND_IN_FAILED_MEMORY }
     }
     if (this.state.pendingUndoBoundary === true) return { kind: 'none', error: 'cannot undo past boundary' }
@@ -2928,9 +2931,9 @@ export class GameCore {
       : { kind: 'none', error: 'no action snapshot' }
   }
 
-  private filterUndoCommands(base: ReadonlyArray<InteractionCommand>): InteractionCommand[] {
+  private filterUndoCommands(base: ReadonlyArray<InteractionCommand>, rejected: readonly string[]): InteractionCommand[] {
     return base.filter((command) =>
-      (command !== 'undoStep' && command !== 'undoAction') || this.undoTarget(command).kind !== 'none')
+      (command !== 'undoStep' && command !== 'undoAction') || this.undoTarget(command, rejected).kind !== 'none')
   }
 
   private buildActionDetailParts(before: PlayerState, player: PlayerState) {
