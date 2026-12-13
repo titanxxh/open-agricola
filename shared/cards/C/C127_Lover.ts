@@ -1,10 +1,12 @@
 import { defineOccupationCard } from '../card-source'
 import { individualFoodCostRequest } from '../../actions/helpers/individual-food-cost'
+import { hasInactiveWorkerInSupply } from '../../domain/player'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C127_Lover'
 
 const cardImpl = {
+  prerequisiteCheck: hasInactiveWorkerInSupply,
   effect: {
   id: CARD_ID,
   onBuy: (state, _player) => {

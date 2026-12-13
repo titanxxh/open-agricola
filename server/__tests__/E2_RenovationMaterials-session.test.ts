@@ -1,5 +1,6 @@
-import { describe, expect, it, afterEach } from 'vitest'
+import { describe, expect, it, afterEach, onTestFinished } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
+import { createWorkSession } from './_helpers/session-fixtures'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 
 import '../../shared/cards/E/E002_RenovationMaterials'
@@ -108,6 +109,24 @@ describe('E002 Renovation Materials session', () => {
     })
     expect(response.state.players[0]!.minorHand).toContain(CARD_ID)
     expect(response.state.players[1]!.minorHand).not.toContain(CARD_ID)
+  })
+
+  it('rejects Renovation Materials before payment or passing when Wooden Shed forbids renovation', () => {
+    const session = createWorkSession({ configure(state) {
+      const player = state.players[0]!
+      player.minorHand = [CARD_ID, 'B004_WoodPile', 'A006_StorageBarn']
+      player.minorPlayed = ['A010_WoodenShed']
+      Object.assign(player.resources, { clay: 3, reed: 1 })
+    } })
+    onTestFinished(() => session.dispose())
+
+    const response = openMinorPrompt(session)
+    expect(cardOption(response)).toBeUndefined()
+    assertRejectedUnchanged(session, () => session.resolveChoice(0, CARD_ID))
+    expect(response.state.players[0]!.resources).toMatchObject({ clay: 3, reed: 1 })
+    expect(response.state.players[0]!.minorHand).toContain(CARD_ID)
+    expect(response.state.players[1]!.minorHand).not.toContain(CARD_ID)
+    expect(session.resolveChoice(0, 'B004_WoodPile').ok).toBe(true)
   })
 
   it('is unavailable outside a wooden house and preserves card state', () => {

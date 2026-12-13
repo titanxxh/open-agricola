@@ -1,9 +1,11 @@
 import { defineMinorCard } from '../card-source'
+import { canBuildFreeStable } from '../helpers/free-stable'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C002_Stable'
 
 const cardImpl = {
+  prerequisiteCheck: canBuildFreeStable,
   effect: {
   id: CARD_ID,
   onBuy: (_state, _player) => {

@@ -1,16 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import type { SessionResponse } from '../game/authoritative-session'
 import { createWorkSession } from './_helpers/session-fixtures'
+import { assertRejectedUnchanged } from './_helpers/session-assertions'
 import { playOccupation } from './_helpers/card-regression-session'
 import { readCardResourceStats } from '../../shared/cards/helpers/card-state'
-import { familySize } from '../../shared/domain/player'
+import { createDefaultRoomTiles } from '../../shared/domain/farm'
+import { familySize, setActiveWorkerCount } from '../../shared/domain/player'
 
 const CARD = 'C127_Lover'
 
-const setup = ({ round = 10, food = 4, full = false, second = false, fireplace = false, gloves = false } = {}) =>
+const setup = ({
+  playerCount = 3, round = 10, food = 4, people = 2, removeLast = false,
+  second = false, fireplace = false, gloves = false,
+} = {}) =>
   createWorkSession({
     seed: 1170,
-    options: { playerCount: 3 },
+    options: { playerCount },
     configure: state => {
       state.round = round
       state.players.forEach(player => {
@@ -30,11 +35,10 @@ const setup = ({ round = 10, food = 4, full = false, second = false, fireplace =
         player.minorPlayed = ['E060_WorkingGloves']
         player.resources.wood = 1
       }
-      if (full) {
-        player.rooms = 5
-        player.roomTiles.push({ row: 0, col: 0 }, { row: 0, col: 1 }, { row: 0, col: 2 })
-        player.workers.forEach(worker => { worker.isActive = true })
-      }
+      setActiveWorkerCount(player, people)
+      player.rooms = people
+      player.roomTiles = createDefaultRoomTiles(people)
+      if (removeLast) player.workers.at(-1)!.removedFromSupply = true
     },
   })
 
@@ -59,9 +63,14 @@ const expectGrown = (response: SessionResponse, food: number, begging: number) =
 }
 
 describe('C127 Lover mandatory individual food cost', () => {
-  it.each([{ round: 10, food: 4 }, { round: 13, food: 1 }, { round: 14, food: 0 }])(
-    'automatically pays $food in round $round and grows without a free room', ({ round, food }) => {
-      const session = setup({ round, food })
+  it.each([
+    { playerCount: 2, round: 10, food: 4 },
+    { playerCount: 3, round: 10, food: 4 },
+    { playerCount: 3, round: 13, food: 1 },
+    { playerCount: 3, round: 14, food: 0 },
+  ])(
+    'pays $food in round $round and grows without a free room at $playerCount players', ({ playerCount, round, food }) => {
+      const session = setup({ playerCount, round, food })
       const ids = session.getState().state.players[0]!.workers.map(worker => worker.id)
       const response = playOccupation(session, CARD)
       expectGrown(response, 0, 0)
@@ -164,16 +173,14 @@ describe('C127 Lover mandatory individual food cost', () => {
     session.dispose()
   })
 
-  it('preserves the five-person limit and undo restores the occupation', () => {
-    const session = setup({ round: 14, food: 0, full: true })
-    const response = playOccupation(session, CARD)
-    expect(response.state.players[0]!.workers).toHaveLength(5)
-    expect(familySize(response.state.players[0]!)).toBe(5)
-    expect(response.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'engine-blocked' } })
-    const undone = session.undoAction()
-    expect(undone.ok, undone.error).toBe(true)
-    expect(undone.state.players[0]!.occupationHand).toContain(CARD)
-    expect(familySize(undone.state.players[0]!)).toBe(5)
+  it.each([
+    { playerCount: 2, people: 5, round: 10 },
+    { playerCount: 3, people: 5, round: 14 },
+    { playerCount: 2, people: 4, round: 10, removeLast: true },
+  ])('refuses Lessons before paying when no worker remains ($people people, round $round)', options => {
+    const session = setup({ ...options, food: 14 - options.round })
+    expect(session.getActionAvailability(0).lessons).toBe(false)
+    assertRejectedUnchanged(session, () => session.takeAction(0, 'lessons'))
     session.dispose()
   })
 
