@@ -1,27 +1,36 @@
 import { defineMinorCard } from '../card-source'
-import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
-import type { ActionHookResult } from '../../actions/hooks'
+import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
+import { optionalSecondPlow } from '../helpers/paired-plow'
+import { getActionNewlyUsedTiles } from '../helpers/farmyard-events'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'E017_SkimmerPlow'
+
+const alreadyPlowedBeforeSpace = ({ state, player, space }: CardListenerContext): boolean => {
+  for (let i = state.events.length - 1; i >= 0; i--) {
+    const event = state.events[i]!
+    if (event.actorPlayerId !== player.id) continue
+    if (event.type === 'actionSpace.useStarted' && event.spaceId === space.id) break
+    if (event.type === 'farm.fieldPlowed' && event.sourceCardId === CARD_ID && event.sourceActionId === space.id) return true
+  }
+  return false
+}
+
 const listener: CardListenerRegistration = {
-  id: 'E17-skimmer-plow-before-place-farmer',
+  id: 'E17-skimmer-plow-after-space-plow',
+  previousIds: ['E17-skimmer-plow-before-place-farmer'],
   cardIds: [CARD_ID],
-  phases: ['before'],
-  actionSpaces: 'all',
-  handler: (context: CardListenerContext): ActionHookResult | void => {
-    const spaceId = context.space?.id
+  phases: ['immediatelyAfter'],
+  actions: ['plow'],
+  handler: context => {
+    const spaceId = context.space.id
     if (spaceId !== 'farmland' && spaceId !== 'cultivation') return
-    return {
-      flow: {
-        type: 'seq',
-        optional: true,
-        children: [
-          { type: 'leaf', actionId: 'plow', sourceCard: CARD_ID },
-        ],
-      },
-      sourceCard: CARD_ID,
+    if (context.phase === 'before') {
+      return { sourceCard: CARD_ID, flow: { type: 'leaf', actionId: 'plow', sourceCard: CARD_ID, optional: true } }
     }
+    if (context.actionContext?.targetSpaceId !== spaceId || context.sourceCard) return
+    if (!getActionNewlyUsedTiles(context).length || alreadyPlowedBeforeSpace(context)) return
+    return { sourceCard: CARD_ID, flow: optionalSecondPlow(CARD_ID) }
   },
 }
 

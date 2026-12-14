@@ -4,6 +4,7 @@ import type { ActionHookResult } from '../../actions/hooks'
 import { isCardFlagged } from '../helpers/card-state'
 import { getRoundPersonPlacementOrder, getSpaceUsePersonPlacementOrdinal } from '../helpers/round-placement'
 import { readActionSnapshotExtraData } from '../helpers/action-snapshot'
+import { optionalSecondPlow } from '../helpers/paired-plow'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'A018_WheelPlow'
@@ -26,22 +27,11 @@ const listener: CardListenerRegistration = {
     return {
       flow: {
         type: 'seq',
+        optional: true,
         children: [
+          { type: 'leaf', actionId: 'plow', sourceCard: CARD_ID },
           { type: 'leaf', actionId: 'special-effect', sourceCard: CARD_ID, params: { kind: 'set-flag', flag: true } },
-          {
-            type: 'seq',
-            optional: true,
-            children: [
-              { type: 'leaf', actionId: 'plow', sourceCard: CARD_ID },
-              {
-                type: 'seq',
-                optional: true,
-                children: [
-                  { type: 'leaf', actionId: 'plow', sourceCard: CARD_ID },
-                ],
-              },
-            ],
-          },
+          optionalSecondPlow(CARD_ID),
         ],
       },
       sourceCard: CARD_ID,

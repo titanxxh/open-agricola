@@ -2,6 +2,7 @@ import { defineMinorCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookResult } from '../../actions/hooks'
 import { getCardStack, pushToCardStack } from '../helpers/card-state'
+import { storedFieldPlows } from '../helpers/paired-plow'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C019_SwingPlow'
@@ -14,51 +15,18 @@ const listener: CardListenerRegistration = {
     if (context.space?.id !== 'farmland') return
     const stack = getCardStack(context.player, CARD_ID)
     if (stack.length === 0) return
-
-    if (stack.length >= 2) {
-      return {
-        flow: {
-          type: 'seq',
-          optional: true,
-          children: [
-            { type: 'leaf', actionId: 'pop-card-stack', sourceCard: CARD_ID },
-            { type: 'leaf', actionId: 'plow', sourceCard: CARD_ID },
-            {
-              type: 'seq',
-              optional: true,
-              children: [
-                { type: 'leaf', actionId: 'pop-card-stack', sourceCard: CARD_ID },
-                { type: 'leaf', actionId: 'plow', sourceCard: CARD_ID },
-              ],
-            },
-          ],
-        },
-        sourceCard: CARD_ID,
-      }
-    } else {
-      return {
-        flow: {
-          type: 'seq',
-          optional: true,
-          children: [
-            { type: 'leaf', actionId: 'pop-card-stack', sourceCard: CARD_ID },
-            { type: 'leaf', actionId: 'plow', sourceCard: CARD_ID },
-          ],
-        },
-        sourceCard: CARD_ID,
-      }
-    }
+    return { flow: storedFieldPlows(CARD_ID, stack.length), sourceCard: CARD_ID }
   },
 }
 
 const cardImpl = {
   listeners: [listener],
   effect: {
-  id: CARD_ID,
-  onBuy: (_state, player) => {
-    pushToCardStack(player, CARD_ID, ['field', 'field', 'field', 'field'])
+    id: CARD_ID,
+    onBuy: (_state, player) => {
+      pushToCardStack(player, CARD_ID, ['field', 'field', 'field', 'field'])
+    },
   },
-},
   reaches: [] as readonly string[],
 } satisfies CardImpl
 

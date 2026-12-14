@@ -80,7 +80,7 @@ describe('card plows before their space host', () => {
     expect(response.state.events.filter(event => event.type === 'farm.fieldPlowed' && event.sourceCardId === scenario.card)).toHaveLength(0)
     if (storedFields[scenario.card]) expect(getCardStack(response.state.players[0]!, scenario.card)).toHaveLength(storedFields[scenario.card]!)
     if (scenario.card === 'C091_PlowHero') expect(response.state.players[0]!.resources.food).toBe(1)
-    if (scenario.card === 'A018_WheelPlow') expect(response.state.players[0]!.cardStates[scenario.card]?.flagged).toBe(true)
+    if (scenario.card === 'A018_WheelPlow') expect(response.state.players[0]!.cardStates[scenario.card]?.flagged).toBeFalsy()
   })
 
   it.each(plows.filter((scenario, index, all) => all.findIndex(candidate => candidate.card === scenario.card) === index)

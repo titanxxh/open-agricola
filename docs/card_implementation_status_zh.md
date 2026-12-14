@@ -25,6 +25,7 @@
 | 维护者于 2026-12-14 确认，赠麦只要求对手使用食物累积格。牌主可以在对手取物前赠麦，对手可以用这粒麦在本回合通过蒸气机烤面包。[时机讨论](https://github.com/titanxxh/open-agricola/issues/1889) | `A154_Paymaster` |
 | 维护者于 2026-10-30 确认的项目解释：完整取得格上货物，再可选返还一半换动物，保留原始取得事实和阈值判断。取得动物后先正常完成整理，包括弃养，再进入返还；不能通过返还绕过该结算。按 [#1481](https://github.com/titanxxh/open-agricola/issues/1481) 取代本卡 #1336 的旧口径，不作为新查证的官方裁定，不改变其他卡按数量或类型取物的能力。 | `D180_PartTimeWorker` |
 | 同一 Turn 内，放人末尾反应再授予 Bake Bread 时不能再次替代，不受参考实现清标记反应顺序影响。维护者裁定见 [#1331](https://github.com/titanxxh/open-agricola/issues/1331)。 | `A097_Freshman` |
+| 同一次开垦完成两块田，农业肥料就让你在本次工人行动结束时额外播种一次，可放弃。撇犁把行动格自带的开垦扩为两块，在耕作的播种选项前结算。其余四张犁各自都须通过自身效果开出两块田。放弃轮式犁保留使用机会。维护者于 2026-12-14 确认此处理方式。 | `A073_AgriculturalFertilizers`, `A018_WheelPlow`, `A020_DoubleTurnPlow`, `C019_SwingPlow`, `D020_TurnwrestPlow`, `E017_SkimmerPlow` |
 | 农用推车把第二种作物播在原有作物下方。混种田同时计入麦田和菜田，按普通田地的顺序收割。[#1997](https://github.com/titanxxh/open-agricola/issues/1997) | `CFL001_FarmCart` |
 | 通过撒尿女童像使用后院井行动格时，只在接下来三个轮次各放 1 食物。后院井每局一次的放石头能力仍按原规则使用。 [#1997](https://github.com/titanxxh/open-agricola/issues/1997) | `CFL016_JannekenPis`, `CWM062_BackyardWell` |
 | 麦田迷宫的持有者参加收获时必须进行田地阶段，仍可跳过整场收获。[#1997](https://github.com/titanxxh/open-agricola/issues/1997) | `CFL022_CornMaze` |

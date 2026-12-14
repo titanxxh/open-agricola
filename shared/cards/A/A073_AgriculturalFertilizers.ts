@@ -1,27 +1,57 @@
 import { defineMinorCard } from '../card-source'
-import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
-import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
+import type { CardListenerRegistration } from '../card-listeners'
+import type { ActionFlow, PlayerState } from '../../contract/types'
+import { readCardExtraData } from '../helpers/card-state'
+import { completedPlowPair } from '../helpers/paired-plow'
+import { readTurnScopeToken } from '../helpers/turn-token'
 import { getActionNewlyUsedTiles } from '../helpers/farmyard-events'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'A073_AgriculturalFertilizers'
 
+const sow = (): ActionFlow => ({ type: 'leaf', actionId: 'sow', optional: true, sourceCard: CARD_ID })
+
+const pendingSows = (player: PlayerState, token: number) => {
+  const pending = readCardExtraData<{ token: number; count: number }>(player, CARD_ID, 'plowSows')
+  return pending?.token === token ? pending.count : 0
+}
+
 const afterListener: CardListenerRegistration = {
   id: 'A73-agri-fert-after',
   cardIds: [CARD_ID],
-  actions: ['construct', 'fence', 'stables'],
-  phases: ['after' as ActionHookPhase],
-  handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (getActionNewlyUsedTiles(context, 'host').length < 2) return
-    return {
-      flow: { type: 'leaf', actionId: 'sow', optional: true, sourceCard: CARD_ID },
-      sourceCard: CARD_ID,
+  actions: ['construct', 'fence', 'stables', 'plow'],
+  phases: ['after'],
+  handler: context => {
+    if (context.actionId === 'plow') {
+      if (!completedPlowPair(context)) return
+      const token = readTurnScopeToken(context.player)
+      if (token === undefined) return { sourceCard: CARD_ID, flow: sow() }
+      const count = pendingSows(context.player, token) + 1
+      return {
+        sourceCard: CARD_ID,
+        flow: {
+          type: 'leaf', actionId: 'special-effect', sourceCard: CARD_ID,
+          params: { kind: 'set-extra-data', key: 'plowSows', value: { token, count } },
+        },
+      }
     }
+    if (getActionNewlyUsedTiles(context, 'host').length < 2) return
+    return { sourceCard: CARD_ID, flow: sow() }
   },
 }
 
 const cardImpl = {
   listeners: [afterListener],
+  effect: {
+    id: CARD_ID,
+    onEndTurn: (_state, player) => {
+      const token = readTurnScopeToken(player)
+      if (token === undefined) return
+      const count = pendingSows(player, token)
+      if (count === 0) return
+      return count === 1 ? sow() : { type: 'seq', children: Array.from({ length: count }, sow) }
+    },
+  },
   reaches: [] as readonly string[],
 } satisfies CardImpl
 
