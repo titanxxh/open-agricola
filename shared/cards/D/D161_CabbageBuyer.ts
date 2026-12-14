@@ -4,44 +4,53 @@ import type { ActionHookResult } from '../../actions/hooks'
 import { getPlayerActionSpaceConfig } from '../player-action-space'
 import { payLeaf, gainLeaf } from '../helpers/pay-gain-node'
 import { cardCountsAs } from '../helpers/card-type'
-import type { ActionFlow, PlayerState } from '../../contract/types'
+import type { PlayerState } from '../../contract/types'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'D161_CabbageBuyer'
-const buildOfferFlow = (owner: PlayerState, cost: number): ActionFlow | undefined => {
+const offerVegetable = (owner: PlayerState, cost: number): ActionHookResult | undefined => {
   if ((owner.resources.food ?? 0) < cost) return undefined
   return {
-    type: 'seq',
-    optional: true,
-    children: [
-      payLeaf({ cardId: CARD_ID, cost: { food: cost } }),
-      gainLeaf(CARD_ID, { vegetable: 1 }),
-    ],
+    sourceCard: CARD_ID,
+    flow: {
+      type: 'seq',
+      optional: true,
+      children: [
+        payLeaf({ cardId: CARD_ID, cost: { food: cost } }),
+        gainLeaf(CARD_ID, { vegetable: 1 }),
+      ],
+    },
   }
 }
 
+const isPrintedRedevelopment = (spaceId: string) =>
+  spaceId === 'house-redevelopment' || spaceId === 'farm-redevelopment'
+
 const isSpaceRenovation = (context: CardListenerContext, sourceCardId: string | undefined) => {
   const spaceId = context.space.id
-  if (spaceId === 'house-redevelopment' || spaceId === 'farm-redevelopment') {
-    return sourceCardId === context.sourceCard
-  }
+  if (isPrintedRedevelopment(spaceId)) return sourceCardId === context.sourceCard
   return sourceCardId !== undefined && sourceCardId === getPlayerActionSpaceConfig(spaceId)?.cardId
 }
 
 const redevelopmentListener: CardListenerRegistration = {
   id: 'D161-cabbage-buyer-after-redevelopment',
+  previousIds: ['D161-cabbage-buyer-after-standalone-renovation'],
   cardIds: [CARD_ID],
   actionSpaces: 'all',
   phases: ['after'],
   scope: 'any',
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const owner = context.ownerPlayer
+    if (!owner) return
+    if (context.actionId === 'renovate-house') {
+      return isPrintedRedevelopment(context.space.id) ? undefined : offerVegetable(owner, 3)
+    }
     const events = (context.actionEvents ?? []).filter(event => 'schemaVersion' in event)
     const renovation = events.find(event =>
       event.type === 'farm.renovated' && event.playerId === context.player.id &&
       isSpaceRenovation(context, event.sourceCardId),
     )
-    if (!owner || !renovation) return
+    if (!renovation) return
     let cost = 3
     for (const event of events) {
       if (event.seq <= renovation.seq) continue
@@ -53,13 +62,12 @@ const redevelopmentListener: CardListenerRegistration = {
         break
       }
     }
-    const flow = buildOfferFlow(owner, cost)
-    if (flow) return { flow, sourceCard: CARD_ID }
+    return offerVegetable(owner, cost)
   },
 }
 
 const standaloneRenovationListener: CardListenerRegistration = {
-  id: 'D161-cabbage-buyer-after-standalone-renovation',
+  id: 'D161-cabbage-buyer-after-independent-renovation',
   cardIds: [CARD_ID],
   actions: ['renovate-house'],
   phases: ['after'],
@@ -68,8 +76,7 @@ const standaloneRenovationListener: CardListenerRegistration = {
     const owner = context.ownerPlayer
     if (!owner) return
     if (context.actionContext?.targetSpaceId === context.space.id && isSpaceRenovation(context, context.sourceCard)) return
-    const flow = buildOfferFlow(owner, 3)
-    if (flow) return { flow, sourceCard: CARD_ID }
+    return offerVegetable(owner, 3)
   },
 }
 
