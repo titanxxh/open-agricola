@@ -54,25 +54,6 @@ const positiveResources = (resources: Partial<Resource>): Partial<Resource> =>
     typeof amount === 'number' && amount > 0,
   )) as Partial<Resource>
 
-const emitGain = (
-  eventSink: EventSink | undefined,
-  player: PlayerState,
-  actionId: MoorSpecialActionId,
-  resources: Partial<Resource>,
-): void => {
-  const gain = positiveResources(resources)
-  if (Object.keys(gain).length === 0) return
-  eventSink?.emit<'resource.moved'>({
-    type: 'resource.moved',
-    actorPlayerId: player.id,
-    sourceActionId: actionId,
-    resources: gain,
-    from: { kind: 'supply' },
-    to: { kind: 'player', playerId: player.id },
-    reason: 'gain',
-  })
-}
-
 const emitPayment = (
   eventSink: EventSink | undefined,
   player: PlayerState,
@@ -170,7 +151,14 @@ export const validateMoorTerrainActionEffect = (
 }
 
 export type MoorSpecialActionResult =
-  | { ok: true; followUpFlow?: ActionFlow; terrainCleared?: boolean; terrainEvent?: DraftGameEvent<'farm.terrainChanged'>; farmOperation?: FarmOperationResult }
+  | {
+      ok: true
+      gain?: Partial<Resource>
+      followUpFlow?: ActionFlow
+      terrainCleared?: boolean
+      terrainEvent?: DraftGameEvent<'farm.terrainChanged'>
+      farmOperation?: FarmOperationResult
+    }
   | { ok: false; error: string }
 
 const executeMoorSpecialActionEffect = (
@@ -210,15 +198,12 @@ const executeMoorSpecialActionEffect = (
     player.resources[resource] = (player.resources[resource] ?? 0) - amount
   }
   emitPayment(eventSink, player, actionId, plan.cost)
-  for (const [raw, amount] of Object.entries(plan.gain)) if (amount && amount > 0) {
-    const resource = raw as keyof Resource
-    player.resources[resource] = (player.resources[resource] ?? 0) + amount
-  }
-  emitGain(eventSink, player, actionId, plan.gain)
+  const gain = positiveResources(plan.gain)
   const followUpFlow = plan.improvementTypes ? improvementFlow(plan.improvementTypes) : undefined
 
   return {
     ok: true,
+    ...(Object.keys(gain).length ? { gain } : {}),
     ...(terrainEvent ? { terrainEvent } : {}),
     ...(farmOperation ? { farmOperation } : {}),
     ...(followUpFlow ? { followUpFlow } : {}),
