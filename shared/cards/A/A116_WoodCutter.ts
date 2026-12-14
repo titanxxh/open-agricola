@@ -3,7 +3,7 @@ import type { CardListenerContext, CardListenerRegistration } from '../card-list
 import type { ActionHookResult } from '../../actions/hooks'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
-import { isWoodAccumulationSpaceId } from '../helpers/action-space-categories'
+import { isWoodAccumulationSpace } from '../helpers/action-space-categories'
 
 const CARD_ID = 'A116_WoodCutter'
 const listener: CardListenerRegistration = {
@@ -12,7 +12,7 @@ const listener: CardListenerRegistration = {
   actionSpaces: 'all',
   phases: ['before'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (!isWoodAccumulationSpaceId(context.space?.id)) return
+    if (!isWoodAccumulationSpace(context.space)) return
     return { flow: gainLeaf(CARD_ID, { wood: 1 }), sourceCard: CARD_ID }
   },
 }

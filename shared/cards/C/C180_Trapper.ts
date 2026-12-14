@@ -2,7 +2,7 @@ import { defineOccupationCard } from '../card-source'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import type { ActionHookResult } from '../../actions/hooks'
 import type { Resource } from '../../contract/types'
-import { isWoodAccumulationSpaceId } from '../helpers/action-space-categories'
+import { isWoodAccumulationSpace } from '../helpers/action-space-categories'
 import { payGainNode } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
@@ -15,7 +15,7 @@ const rewardByOccupiedWoodCount: Partial<Record<number, Partial<Resource>>> = {
 }
 
 const occupiedWoodCount = (context: CardListenerContext) =>
-  context.state.actionSpaces.filter((space) => isWoodAccumulationSpaceId(space.id) && space.takenBy.length > 0).length
+  context.state.actionSpaces.filter((space) => isWoodAccumulationSpace(space) && space.takenBy.length > 0).length
 
 const listener: CardListenerRegistration = {
   id: 'C180-trapper-after-wood',
@@ -23,7 +23,7 @@ const listener: CardListenerRegistration = {
   phases: ['after'],
   actionSpaces: 'all',
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (!isWoodAccumulationSpaceId(context.space?.id)) return
+    if (!isWoodAccumulationSpace(context.space)) return
     if ((context.player.resources.food ?? 0) < 1) return
     const gain = rewardByOccupiedWoodCount[occupiedWoodCount(context)]
     if (!gain) return

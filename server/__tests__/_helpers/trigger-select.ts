@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import { expect } from 'vitest'
 import type { GameSession, SessionResponse } from '../../game/authoritative-session'
 import type { GameState } from '../../../shared/contract/types'
@@ -36,8 +37,9 @@ export const resolveNonSkipChoice = (
   resp: SessionResponse,
 ): SessionResponse => {
   const wait = expectWait(resp)
-  expect(['choice', 'select-trigger']).toContain(wait.interaction.request.kind)
-  const option = wait.interaction.request.options?.find((candidate) => !candidate.disabled
+  const { request } = wait.interaction
+  assert(request.kind === 'choice' || request.kind === 'select-trigger', `expected a choice, got ${request.kind}`)
+  const option = request.options.find((candidate) => !candidate.disabled
     && candidate.value !== '__skip__' && candidate.value !== '__pass__')
   expect(option).toBeDefined()
   return session.resolveChoice(wait.interaction.playerIndex, option!.value)
@@ -48,9 +50,10 @@ export const resolveSkipChoice = (
   resp: SessionResponse,
 ): SessionResponse => {
   const wait = expectWait(resp)
-  expect(['choice', 'select-trigger']).toContain(wait.interaction.request.kind)
-  const option = wait.interaction.request.options?.find((candidate) => !candidate.disabled
-    && candidate.value === (wait.interaction.request.kind === 'select-trigger' ? '__pass__' : '__skip__'))
+  const { request } = wait.interaction
+  assert(request.kind === 'choice' || request.kind === 'select-trigger', `expected a choice, got ${request.kind}`)
+  const option = request.options.find((candidate) => !candidate.disabled
+    && candidate.value === (request.kind === 'select-trigger' ? '__pass__' : '__skip__'))
   expect(option).toBeDefined()
   return session.resolveChoice(wait.interaction.playerIndex, option!.value)
 }

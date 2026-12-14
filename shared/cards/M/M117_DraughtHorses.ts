@@ -1,6 +1,6 @@
 import { defineMinorCard } from '../card-source'
 import { gainLeaf, payLeaf } from '../helpers/pay-gain-node'
-import { isWoodAccumulationSpaceId } from '../helpers/action-space-categories'
+import { getAccumulationCollection } from '../helpers/event-provenance'
 import type { ActionHookPhase } from '../../actions/hooks'
 import type { CardListenerRegistration } from '../card-listeners'
 import type { CardImpl } from '../registry'
@@ -14,12 +14,7 @@ const afterWoodCollectListener: CardListenerRegistration = {
   phases: ['after' as ActionHookPhase],
   handler: (context) => {
     if ((context.player.resources.horse ?? 0) < 1 || (context.player.resources.food ?? 0) < 1) return
-    const wood = context.eventQuery.filter('resource.moved', (event) =>
-      event.from.kind === 'actionSpace' &&
-      isWoodAccumulationSpaceId(event.from.spaceId) &&
-      event.to.kind === 'player' &&
-      event.to.playerId === context.player.id,
-    ).reduce((sum, event) => sum + (event.resources.wood ?? 0), 0)
+    const wood = getAccumulationCollection(context)?.resources.wood ?? 0
     const bonus = wood === 3 ? 1 : wood >= 4 ? 2 : 0
     if (bonus <= 0) return
     return {

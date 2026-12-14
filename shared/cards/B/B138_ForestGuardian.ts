@@ -3,8 +3,8 @@ import type { CardListenerContext, CardListenerRegistration } from '../card-list
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
-import { isWoodAccumulationSpaceId } from '../helpers/action-space-categories'
-import { collectTakeAmount } from '../helpers/partial-take'
+import { isAccumulationSpace } from '../helpers/action-space-categories'
+import { collectTakeAmount, getCollectSource } from '../helpers/partial-take'
 
 const CARD_ID = 'B138_ForestGuardian'
 
@@ -16,9 +16,8 @@ const collectListener: CardListenerRegistration = {
   scope: 'opponent',
   mandatory: true,
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    const spaceId = context.space?.id
-    if (!isWoodAccumulationSpaceId(spaceId)) return
-
+    const source = getCollectSource(context)
+    if (!source || !isAccumulationSpace(source)) return
     if (collectTakeAmount(context, 'wood') < 5) return
 
     const ownerId = context.ownerPlayer?.id

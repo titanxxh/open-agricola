@@ -1,5 +1,6 @@
+import type { ActionSpace } from '../../contract/types'
+
 export const HOLLOW_SPACE_IDS = ['hollow', 'hollow-4', 'hollow-56'] as const
-export const WOOD_ACCUMULATION_SPACE_IDS = ['forest', 'copse', 'grove', 'copse-56', 'riverbank-forest-56', 'grove-56'] as const
 export const TRAVELING_PLAYERS_SPACE_IDS = ['traveling-players', 'traveling-players-56'] as const
 export const RESOURCE_MARKET_SPACE_IDS = ['resource-market', 'resource-market-4', 'resource-market-56'] as const
 export const EXTENSION_56_ACCUMULATION_SPACE_IDS = ['copse-56', 'traveling-players-56', 'riverbank-forest-56', 'grove-56', 'hollow-56'] as const
@@ -14,7 +15,6 @@ export const EXTENSION_MEEPLE_SPACE_IDS = [
 export const MEEPLE_SYMBOL_SPACE_IDS = EXTENSION_MEEPLE_SPACE_IDS
 
 const HOLLOW_SPACE_ID_SET = new Set<string>(HOLLOW_SPACE_IDS)
-const WOOD_ACCUMULATION_SPACE_ID_SET = new Set<string>(WOOD_ACCUMULATION_SPACE_IDS)
 const TRAVELING_PLAYERS_SPACE_ID_SET = new Set<string>(TRAVELING_PLAYERS_SPACE_IDS)
 const RESOURCE_MARKET_SPACE_ID_SET = new Set<string>(RESOURCE_MARKET_SPACE_IDS)
 const EXTENSION_56_ACCUMULATION_SPACE_ID_SET = new Set<string>(EXTENSION_56_ACCUMULATION_SPACE_IDS)
@@ -23,8 +23,12 @@ const EXTENSION_MEEPLE_SPACE_ID_SET = new Set<string>(EXTENSION_MEEPLE_SPACE_IDS
 export const isHollowSpaceId = (spaceId: string | null | undefined): boolean =>
   !!spaceId && HOLLOW_SPACE_ID_SET.has(spaceId)
 
-export const isWoodAccumulationSpaceId = (spaceId: string | null | undefined): boolean =>
-  !!spaceId && WOOD_ACCUMULATION_SPACE_ID_SET.has(spaceId)
+export const isAccumulationSpace = (space: Pick<ActionSpace, 'gainPerRound'>): boolean =>
+  Object.values(space.gainPerRound).some(amount => amount > 0)
+
+export const isWoodAccumulationSpace = (
+  space: { gainPerRound?: { wood?: number } } | null | undefined,
+): boolean => (space?.gainPerRound?.wood ?? 0) > 0
 
 export const isTravelingPlayersSpaceId = (spaceId: string | null | undefined): boolean =>
   !!spaceId && TRAVELING_PLAYERS_SPACE_ID_SET.has(spaceId)

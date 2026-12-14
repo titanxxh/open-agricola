@@ -2,8 +2,7 @@ import { defineOccupationCard } from '../card-source'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { plowAction } from '../../actions/effects/plow'
-import { isWoodAccumulationSpaceId } from '../helpers/action-space-categories'
-import { sumActionSpaceMovedToTriggerPlayerFromSpace } from '../helpers/event-provenance'
+import { getAccumulationCollection } from '../helpers/event-provenance'
 import { payThenActionFlow } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
@@ -15,11 +14,10 @@ const listener: CardListenerRegistration = {
   phases: ['after' as ActionHookPhase],
   scope: 'opponent',
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (!isWoodAccumulationSpaceId(context.space?.id)) return
     const owner = context.ownerPlayer
     if (!owner) return
     if ((owner.resources.food ?? 0) < 1) return
-    const woodTaken = sumActionSpaceMovedToTriggerPlayerFromSpace(context, 'wood')
+    const woodTaken = getAccumulationCollection(context)?.resources.wood ?? 0
     if (woodTaken < 4) return
     if (!plowAction.canBeExecutedByPlayer(context.state, owner, { actionHooks: context.actionHooks })) return
     return {

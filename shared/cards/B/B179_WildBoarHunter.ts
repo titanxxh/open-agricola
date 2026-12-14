@@ -1,5 +1,5 @@
 import { defineOccupationCard } from '../card-source'
-import { isWoodAccumulationSpaceId } from '../helpers/action-space-categories'
+import { isWoodAccumulationSpace } from '../helpers/action-space-categories'
 import { payGainFlow } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 import { getReturnHomePlacements } from '../helpers/round-placement'
@@ -11,9 +11,8 @@ const cardImpl = {
     id: CARD_ID,
     onReturnHome: (state, player) => {
       if ((player.resources.wood ?? 0) < 1) return
-      const occupiedWoodSpaces = new Set(getReturnHomePlacements(state)
-        .filter((entry) => isWoodAccumulationSpaceId(entry.spaceId))
-        .map((entry) => entry.spaceId)).size
+      const occupied = new Set(getReturnHomePlacements(state).map(entry => entry.spaceId))
+      const occupiedWoodSpaces = state.actionSpaces.filter(space => occupied.has(space.id) && isWoodAccumulationSpace(space)).length
       if (occupiedWoodSpaces < 3) return
       return payGainFlow({ cardId: CARD_ID, cost: { wood: 1 }, gain: { boar: 1 } })
     },

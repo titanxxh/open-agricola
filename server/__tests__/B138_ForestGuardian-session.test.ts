@@ -63,7 +63,7 @@ describe('B138_ForestGuardian session — opponent pays food on 5+ wood collect'
     const { session: ruleSession, state, owner, opponent } = setup()
     const listener = findListener(ruleSession, 'B138-forest-guardian-before-opponent-collect')
     expect(listener).toBeDefined()
-    const space = mkActionSpace({ id: 'forest', resources: { wood: 5 } })
+    const space = mkActionSpace({ id: 'forest', gainPerRound: { wood: 3 }, resources: { wood: 5 } })
 
     const result = ruleSession.withCtx(() => executeCardListener(listener!, {
       state,
@@ -96,7 +96,7 @@ describe('B138_ForestGuardian session — opponent pays food on 5+ wood collect'
 
     const { session: ruleSession, state, owner, opponent } = setup()
     const listener = findListener(ruleSession, 'B138-forest-guardian-before-opponent-collect')
-    const space = mkActionSpace({ id: 'forest', resources: { wood: 4 } })
+    const space = mkActionSpace({ id: 'forest', gainPerRound: { wood: 3 }, resources: { wood: 4 } })
 
     const result = ruleSession.withCtx(() => executeCardListener(listener!, {
       state,
@@ -112,11 +112,11 @@ describe('B138_ForestGuardian session — opponent pays food on 5+ wood collect'
     expect(result).toBeUndefined()
   })
 
-  it('listener does NOT fire on non-wood spaces', () => {
+  it('listener ignores wood on a non-accumulating space', () => {
 
     const { session: ruleSession, state, owner, opponent } = setup()
     const listener = findListener(ruleSession, 'B138-forest-guardian-before-opponent-collect')
-    const space = mkActionSpace({ id: 'fishing', resources: { wood: 5, food: 1 } })
+    const space = mkActionSpace({ id: 'day-laborer', resources: { wood: 5, food: 1 } })
 
     const result = ruleSession.withCtx(() => executeCardListener(listener!, {
       state,
