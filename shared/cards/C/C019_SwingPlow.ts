@@ -15,7 +15,7 @@ const listener: CardListenerRegistration = {
     if (context.space?.id !== 'farmland') return
     const stack = getCardStack(context.player, CARD_ID)
     if (stack.length === 0) return
-    return { flow: storedFieldPlows(CARD_ID, stack.length), sourceCard: CARD_ID }
+    return { flow: storedFieldPlows(CARD_ID, stack.length, context.actionSpaceUse?.useId), sourceCard: CARD_ID }
   },
 }
 

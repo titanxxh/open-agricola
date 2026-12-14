@@ -6,14 +6,13 @@ import type { CardImpl } from '../registry'
 
 const CARD_ID = 'E017_SkimmerPlow'
 
-const alreadyPlowedBeforeSpace = ({ state, player, space }: CardListenerContext): boolean => {
+const availablePlowUseId = ({ state, player, space }: CardListenerContext): string | undefined => {
   for (let i = state.events.length - 1; i >= 0; i--) {
     const event = state.events[i]!
     if (event.actorPlayerId !== player.id) continue
-    if (event.type === 'actionSpace.useStarted' && event.spaceId === space.id) break
-    if (event.type === 'farm.fieldPlowed' && event.sourceCardId === CARD_ID && event.sourceActionId === space.id) return true
+    if (event.type === 'actionSpace.useStarted' && event.spaceId === space.id) return event.useId
+    if (event.type === 'farm.fieldPlowed' && event.sourceCardId === CARD_ID && event.sourceActionId === space.id) return
   }
-  return false
 }
 
 const listener: CardListenerRegistration = {
@@ -28,9 +27,11 @@ const listener: CardListenerRegistration = {
     if (context.phase === 'before') {
       return { sourceCard: CARD_ID, flow: { type: 'leaf', actionId: 'plow', sourceCard: CARD_ID, optional: true } }
     }
-    if (context.actionContext?.targetSpaceId !== spaceId || context.sourceCard) return
-    if (!getActionNewlyUsedTiles(context).length || alreadyPlowedBeforeSpace(context)) return
-    return { sourceCard: CARD_ID, flow: optionalSecondPlow(CARD_ID) }
+    const origin = context.actionContext?.sourceLocation as { kind?: unknown; spaceId?: unknown } | undefined
+    if (origin?.kind !== 'actionSpace' || origin.spaceId !== spaceId) return
+    if (!getActionNewlyUsedTiles(context).length) return
+    const useId = availablePlowUseId(context)
+    if (useId) return { sourceCard: CARD_ID, flow: optionalSecondPlow(CARD_ID, useId) }
   },
 }
 
