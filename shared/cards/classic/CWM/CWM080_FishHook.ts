@@ -25,7 +25,7 @@ const cardImpl = {
             actionId: 'collect',
             optional: true,
             sourceCard: CARD_ID,
-            actionContext: { spaceId: 'fishing', resource: 'food', amount: 1 },
+            actionContext: { targetSpaceId: 'fishing', resource: 'food', amount: 1 },
           },
         }
       },

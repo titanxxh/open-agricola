@@ -92,7 +92,7 @@ Then choose the phase. These are the defaults from ADR 0033:
 | An extra benefit for taking a Moor Special Action | `moor-action` | `before` |
 
 - A `before` reward is usable within the same action, so it can pay for or feed into that use.
-- A startable `before` permits entry by default. Use `beforeAdmission: 'triggerOnly'` when the listener should never open the action itself (E148, A132). Use `'afterCollect'` for a single `collect` with explicit `actionContext.spaceId` and `targetPlayerId` when the actor must be able to start after collection (D101, C173). See [admission](architecture/hooks.md#current-step-admission-and-blocked-recovery).
+- A startable `before` permits entry by default. Use `beforeAdmission: 'triggerOnly'` when the listener should never open the action itself (E148, A132). Use `'afterCollect'` for a single `collect` with explicit `actionContext.targetSpaceId` and `targetPlayerId` when the actor must be able to start after collection (D101, C173). See [admission](architecture/hooks.md#current-step-admission-and-blocked-recovery).
 - Without printed timing, use `immediatelyAfter` only when the effect depends on this use's result and must settle before ordinary `after` reactions.
 - Several sources in one window are ordered by the player, and each choice re-reads current state. Add no fixed order and no `during` phase.
 - A `before` reward never makes an empty accumulation space enterable, and a card adds no `isDoable` override to force that.
@@ -238,7 +238,8 @@ Tests: `E160_KelpGatherer-session.test.ts` (with `confirmPlayerSwitch`) and `A13
 
 ### 4.11 Taking part of an accumulation space
 
-- `createPartialTakeFromSpaceLeaf({ sourceCard, spaceId, resource, amount })` in `helpers/partial-take.ts` (`B081_Handcart`, `E005_NightLoot`).
+- `createPartialTakeFromSpaceLeaf({ sourceCard, targetSpaceId, resource, amount })` in `helpers/partial-take.ts` (`B081_Handcart`, `E005_NightLoot`).
+- A `collect` leaf takes from `actionContext.targetSpaceId` or the current space when omitted. With no quantity fields it takes the whole pile. For all goods of selected types, use e.g. `actionContext: { targetSpaceId, resourceTypes: ['wood', 'clay'] }`. Taking goods alone creates no placement or space use.
 - For several quantities from one space, pass `resources: { reed: 2, stone: 2 }` in place of `resource, amount`. Include only positive integers. The leaf checks all quantities before taking any goods and emits one `resource.moved` for the whole take.
 - No test covers an opponent's `before` reaction emptying the space the actor is about to collect; if a card needs that, test it and report a gap when it blocks.
 

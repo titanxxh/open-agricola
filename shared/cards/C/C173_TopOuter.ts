@@ -25,7 +25,7 @@ const listener: CardListenerRegistration = {
         type: 'leaf',
         actionId: 'collect',
         sourceCard: CARD_ID,
-        actionContext: { spaceId: 'traveling-players-56', resource: 'food', amount: food },
+        actionContext: { targetSpaceId: 'traveling-players-56', resource: 'food', amount: food },
         targetPlayerId: ownerId,
       },
       sourceCard: CARD_ID,

@@ -24,7 +24,7 @@ const findChoices = (context: CardListenerContext): ActionFlow[] => {
       if ((space.resources[r] ?? 0) <= 0) continue
       choices.push(createPartialTakeFromSpaceLeaf({
         sourceCard: CARD_ID,
-        spaceId: space.id,
+        targetSpaceId: space.id,
         spaceName: space.nameKey,
         resource: r,
       }))

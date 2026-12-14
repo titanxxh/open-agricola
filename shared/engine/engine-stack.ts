@@ -1,5 +1,6 @@
 import type { PersonUseReceipt } from '../contract/person-use'
 import type { Engine } from './engine'
+import { readRetainedFlow } from './retained-collect'
 import type { ActionFlow, FeedQueueEntry, Resource } from '../contract/types'
 import type { EngineNode, PendingCursor, PendingEnvelope, PendingView } from './types'
 import { pendingCursorFromEnvelope, pendingViewFromEnvelope } from './engine-utils'
@@ -250,11 +251,12 @@ export class EngineStack {
   ): EngineStack {
     const stack = new EngineStack()
     for (const fc of cursor.frames) {
-      const engine = rebuild(fc.source, fc.engineSnapshot, fc)
+      const source = fc.source.kind === 'flow' ? { ...fc.source, flow: readRetainedFlow(fc.source.flow) } : fc.source
+      const engine = rebuild(source, fc.engineSnapshot, fc)
       stack.push({
         frameId: fc.frameId,
         engine,
-        source: fc.source,
+        source,
         ownerPlayerIndex: fc.ownerPlayerIndex,
         personUse: fc.personUse,
         spaceId: fc.spaceId,

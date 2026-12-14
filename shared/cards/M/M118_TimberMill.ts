@@ -2,7 +2,7 @@ import { defineMinorCard } from '../card-source'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import type { ActionFlow } from '../../contract/types'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
-import { sumActionSpaceMovedToTriggerPlayerFromSpace } from '../helpers/event-provenance'
+import { getAccumulationCollection } from '../helpers/event-provenance'
 import { gainLeaf, payLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
@@ -44,7 +44,7 @@ const collectListener: CardListenerRegistration = {
   phases: ['after' as ActionHookPhase],
   actions: ['collect'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (sumActionSpaceMovedToTriggerPlayerFromSpace(context, 'wood') < 4) return
+    if ((getAccumulationCollection(context)?.resources.wood ?? 0) < 4) return
     const player = context.ownerPlayer ?? context.player
     return { flow: timberGainFlow(player.resources.fuel ?? 0), sourceCard: CARD_ID }
   },

@@ -81,7 +81,7 @@ describe('A173 Clay Thief', () => {
       children: [
         { actionId: 'special-effect', params: { kind: 'set-extra-data', key: 'used', value: true } },
         { actionId: 'special-effect', params: { kind: 'set-infobox' } },
-        { actionId: 'collect', actionContext: { spaceId: 'hollow-56', resource: 'clay', amount: 4 } },
+        { actionId: 'collect', actionContext: { targetSpaceId: 'hollow-56', resource: 'clay', amount: 4 } },
       ],
     })
   })

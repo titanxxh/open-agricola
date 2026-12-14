@@ -28,6 +28,7 @@ import { HookDispatcher } from './dispatcher'
 import { EngineTree, hasStartedDescendant } from './tree'
 import { LogStore } from './log-store'
 import { INTERACTION_ONLY_ACTION_ID } from './engine-stack'
+import { restoreCollectContexts } from './retained-collect'
 import { EventStore } from '../events/store'
 import { createEventQuery } from '../events/query'
 import { eventsToLogEntries } from '../events/log-mapper'
@@ -814,6 +815,7 @@ export class Engine {
       node.setPending(entry.pending)
       explicitPendingNodeId ??= node.id
     }
+    nodes.forEach(restoreCollectContexts)
     snapshot.nodeStates.forEach(({ id, state }) => {
       const node = nodeMap.get(id)
       if (!node) return

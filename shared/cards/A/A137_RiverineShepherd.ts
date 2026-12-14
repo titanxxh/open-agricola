@@ -38,7 +38,7 @@ const listener: CardListenerRegistration = {
         children: [
           createPartialTakeFromSpaceLeaf({
             sourceCard: CARD_ID,
-            spaceId: otherSpace.id,
+            targetSpaceId: otherSpace.id,
             spaceName: otherSpace.nameKey,
             resource: resourceType,
             includeEffectPreview: true,

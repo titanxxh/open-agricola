@@ -48,7 +48,7 @@ describe('E005_NightLoot', () => {
       for (const node of seq.children.map(leaf)) {
         expect(node.actionId).toBe('collect')
         expect(node.actionContext?.amount).toBe(1)
-        expect(['forest', 'clay-pit', 'reed-bank']).toContain(node.actionContext?.spaceId)
+        expect(['forest', 'clay-pit', 'reed-bank']).toContain(node.actionContext?.targetSpaceId)
       }
       expect(leaf(seq.children[0]!).actionContext?.resource).not.toBe(leaf(seq.children[1]!).actionContext?.resource)
     }
@@ -80,11 +80,11 @@ describe('E005_NightLoot', () => {
       { id: 'visitor', gainPerRound: {}, resources: { wood: 5, clay: 0, reed: 0, stone: 0 } },
     ])
     if (flow?.type === 'leaf') {
-      expect(flow.actionContext?.spaceId).toBe('forest')
+      expect(flow.actionContext?.targetSpaceId).toBe('forest')
     } else if (flow?.type === 'xor') {
       for (const c of flow.children) {
         const first = c.type === 'leaf' ? c : c.children[0]
-        const sid = first?.type === 'leaf' ? first.actionContext?.spaceId : undefined
+        const sid = first?.type === 'leaf' ? first.actionContext?.targetSpaceId : undefined
         expect(sid).toBe('forest')
       }
     }
@@ -99,7 +99,7 @@ describe('E005_NightLoot', () => {
     expect(flow?.type).toBe('xor')
     const xor = branch(flow)
     expect(xor.children.length).toBe(2)
-    const spaceIds = xor.children.flatMap(seq => branch(seq).children.map(l => leaf(l).actionContext?.spaceId))
+    const spaceIds = xor.children.flatMap(seq => branch(seq).children.map(l => leaf(l).actionContext?.targetSpaceId))
     expect(spaceIds).toContain('forest')
     expect(spaceIds).toContain('forest-extra')
   })
@@ -115,7 +115,7 @@ describe('E005_NightLoot', () => {
     const leaves = branch(flow).children.flatMap(seq => branch(seq).children.map(leaf))
     for (const node of leaves) {
       const resource = String(node.actionContext?.resource)
-      const spaceId = String(node.actionContext?.spaceId)
+      const spaceId = String(node.actionContext?.targetSpaceId)
       expect(node.choiceLabelKey).toBe('ui.interactionTakeFromSpace')
       expect(node.choiceLabelParams).toEqual({
         resource,

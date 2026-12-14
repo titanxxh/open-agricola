@@ -1,6 +1,7 @@
 import { defineMinorCard } from '../card-source'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
+import { isSpaceUseCollection } from '../helpers/partial-take'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C051_FishingNet'
@@ -47,6 +48,7 @@ const isDoableListener: CardListenerRegistration = {
   scope: 'opponent',
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (context.actionContext?.skipBeforeTriggers === true) return
+    if (context.actionId === 'collect' && !isSpaceUseCollection(context.actionContext)) return
     if (context.space?.id !== 'fishing') return
     if (context.player.resources.food >= 1) return
     return { doable: false }

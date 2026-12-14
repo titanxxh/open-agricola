@@ -12,7 +12,7 @@ import { HookDispatcher } from '../engine/dispatcher'
 import { getMatchingListeners, executeCardListener, listenerOwnerOptions } from '../cards/card-listeners'
 import { getSuppressedBeforeListenerIds, suppressBeforeListeners } from '../engine/action-context-flags'
 import { getSkipComputeReplaceListenerIds, withSkippedComputeReplaceListeners } from '../engine/replace-guard'
-import { transferPartialCollection } from './effects/collect'
+import { resolveCollection, transferCollection } from './effects/collect'
 import { getPlayerActionSpaceConfig } from '../cards/player-action-space'
 
 const deferredFlowDoableFns = new WeakSet<CanBeExecutedByPlayer>()
@@ -167,14 +167,13 @@ const afterCollection = (
   flow: ActionFlow,
 ): FlowDoableContext | undefined => {
   if (flow.type !== 'leaf' || flow.actionId !== 'collect' || flow.targetPlayerId !== context.player.id) return
-  const hints = flow.actionContext
-  if (typeof hints?.spaceId !== 'string') return
-  const source = context.state.actionSpaces.find(space => space.id === hints.spaceId)
-  if (!source) return
+  if (typeof flow.actionContext?.targetSpaceId !== 'string') return
+  const take = resolveCollection({ state: context.state, actionContext: flow.actionContext })
+  if (take.type === 'fail') return
+  const { source, gained } = take
   const space = { ...source, resources: { ...source.resources } }
   const player = { ...context.player, resources: { ...context.player.resources } }
-  const transfer = transferPartialCollection(space, player, hints)
-  if (transfer.type === 'fail' || !Object.keys(transfer.gained).length) return
+  transferCollection(player, space, gained)
   return {
     ...context,
     player,

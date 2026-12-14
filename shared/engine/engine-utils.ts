@@ -668,7 +668,7 @@ export function getActionEffectPreview(node: ActionNode, registry?: ActionRegist
         return { ...preview, description: getNodeDescriptionPreview(targetNode, registry, { ...previewContext, space: target, params: undefined }, [...descriptionPath, target.id]) }
       }
     }
-    if (preview) return preview
+    if (preview || (node.actionId === 'collect' && definition?.previewEffect)) return preview
     if (context.previewMode === 'base' && definition?.costPreview) return {
       kind: 'unitCost', unit: definition.costPreview.unitCost,
       resourcesPaid: definition.costPreview.getBaseCost(previewContext), actionNameKey: definition.nameKey,

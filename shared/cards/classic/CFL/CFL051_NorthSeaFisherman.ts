@@ -19,7 +19,7 @@ const cardImpl = {
             flow: {
               ...createPartialTakeFromSpaceLeaf({
                 sourceCard: CARD_ID,
-                spaceId: 'fishing',
+                targetSpaceId: 'fishing',
                 resource: 'food',
                 amount: food,
               }),

@@ -73,7 +73,7 @@ type ActionDefinition = {
 
 | 行动 | 契约 |
 |---|---|
-| `collect` | 把货物从 Action Space 转移到玩家供应区。普通用格拿取整堆；卡牌授予的取物可通过 `actionContext: { spaceId, resource, amount }` 指定来源和数量，通过 `{ spaceId, resources }` 分别指定各类货物的数量，或通过 `{ spaceId, resourceTypes }` 拿取指定类型的全部货物。按数量收取时，所有货物库存充足才会转移。一次收取只产生一笔包含全部所取货物的 `resource.moved`。单独取物不构成一次 Action Space Use。判断本次拿取量的 `before` listener 读取 `collectTakeAmount()`（`shared/cards/helpers/partial-take.ts`）；完成反应和统计读取实际取得的货物。卡牌提供的累积格声明 `gainPerRound`，货物存于 `ActionSpace.resources`。 |
+| `collect` | 从 `actionContext.targetSpaceId` 指定的格子取物，省略时取当前行动格。省略取量参数时收取整堆，也可在同一上下文中任选一种模式。用 `resource` 和 `amount` 定量收取一种货物，用 `resources` 分别指定各类货物的数量，用 `resourceTypes` 收取所列种类的全部货物。准入、实时预览、`collectTakeAmount()` 和执行检查同一来源及库存。指定数量必须是正整数。目标无效、模式冲突或库存不足时，整笔转移失败。一笔 `resource.moved` 记录实际来源、货物和领取者。单独取物不会放人或触发用格效果。卡牌提供的累积格声明 `gainPerRound`，货物存于 `ActionSpace.resources`。 |
 | `breed` | 每种满足条件的动物都产出其 Litter（一窝新生动物）；繁殖不做空间检查，由随后的动物重排决定安置哪些新生动物。季节和卡牌繁殖同样使用此行动：`nonHarvestBirths` 保存其一窝新生动物，直到随后的重排按收获的同一方式结算；在此之前，与收获繁殖阶段一致，动物换食物不能使该物种低于已记录的亲本数加幼畜数（[ADR 0069](../adr/0069-cook-surplus-animals-in-any-reorganization.md)）。预览列出每种动物的新生数量。亲本资格成立后，`CardEffect.computeBreedOffspringCount()` 按已打出卡牌顺序从默认 1 只幼崽开始查询。运行时上下文包含已计入寄宿动物繁殖归属与卡牌修正的 `breedableCount`。有限结果向下取整且不低于零；`undefined` 保持当前数量。可用性和执行共用此查询；资源、出生记录、摘要与事件均使用所得数量。每次未结算的出生是每名玩家一条记录（`harvestBirths` 或 `nonHarvestBirths`）：按物种记玩家自己的亲本数和幼畜数，以及不在农场上的幼畜数。卡牌增加的种畜和寄宿的他人动物会减少亲本数，不参与繁殖的动物不算亲本。记录只因明确的原因改变：非烹饪的支付先扣其他动物、再扣亲本；幼畜移到卡牌上仍算这一窝并视为已安置，但不再计入农场数量；重排保留能与亲本一起安置的幼畜，其余移除。烹饪和之后获得的动物都不改变记录，所以安置期间获得的动物既不是亲本也不是幼畜。烹饪保护数和已安置幼畜数都读这条记录。`restoreSessionState` 会转换旧的安置下限格式（[ADR 0069](../adr/0069-cook-surplus-animals-in-any-reorganization.md)）。覆盖：`shared/actions/effects/__tests__/breed.test.ts`、`server/__tests__/harvest-breed-placement-session.test.ts`、`server/__tests__/breeding-without-room-precheck-session.test.ts`。 |
 | `gain` | 结算前先确定接收者。付款方出资的 gain 先校验完整转账再移动资源，事件保留付款方来源。显式资源参数与行动格配置的基础收益分开识别。具名 gain 工厂直接执行时也交给标准 leaf，显式携带固定收益并保留卡牌归因，不从外围行动格猜测收益或来源。 版图行动从供应区发放货物时，`params.sourceActionId` 让事件保留具体行动。即使行动由卡牌授予，收益仍计入版图。 |
 | `return-to-space` | 把货物从玩家供应区返还到 `actionContext.targetSpaceId` 指定的格；支付与移动事件使用同一目标。动物返还使用 `applyAnimalPayment()`，保持库存与动物区数量一致。返还是单独的移动，不减少原始取得回执、按该回执判断的阈值或取得统计。部分拿取只计实际拿走的货物；取得后返还保留两笔移动。 |
@@ -94,6 +94,7 @@ type ActionDefinition = {
 - 职业与改良的逐卡查询均以卡牌 ID 作为 `choice`。职业将 `reserveResources` 传入支付 leaf。改良在提供和提交候选时先留出这些货物，再检查购买费用。支付 leaf 运行前，`before` listener 可以用掉预留货物。
 - 选择类后续行动在 `actionContext` 中携带语义来源；后续卡牌读取该标记，不读来源卡 ID。
 - 从行动格取得的 listener 使用标准 `collect` / `gain` 的 after 完成点和 `hasActionSpaceAcquisition()`（`cards/helpers/event-provenance.ts`）。直接宿主事实确定真实来源和一次取得，不依赖整格使用。测试：`server/__tests__/action-space-acquisition-session.test.ts`、`shared/engine/__tests__/resource-acquisition-scope.test.ts`。
+- 恢复游标时，`shared/engine/retained-collect.ts` 从旧取物步骤的 `spaceId` 读取真实库存来源，覆盖从外层继承的 `targetSpaceId`，适用于待选项、已捕获的监听器和后续流程。资源事件和标签参数保留各自的 `spaceId`。见 `server/__tests__/retained-collect-session.test.ts`。
 - 资源获得类 listener 订阅实际入账的行动（`gain`、`collect`、`receive`、`reap`、`exchange`），不订阅把入账交给 `receive` 的来源动作；同一次移动不能两次到达同一个 listener。关心卡牌自身 counter 或栈的 listener 可以订阅来源动作。
 
 测试：`shared/actions/effects/__tests__/{collect,gain,place-farmer-on-space,place-farmer-jump,take-from-card,pop-card-stack,special-effect,farmyard-goods-claim}.test.ts`、`server/__tests__/{empty-accumulation-admission,receive-existing-goods}-session.test.ts`。

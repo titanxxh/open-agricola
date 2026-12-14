@@ -1,13 +1,18 @@
-import type { ActionFlow, ActionSpace, GameState, Resource, ResourceKey } from '../../contract/types'
+import type { ActionFlow, Resource, ResourceKey } from '../../contract/types'
+import type { ResourceLocation } from '../../contract/events'
 import type { CollectableResource } from '../../contract/resource-keys'
-import { findActionSpaceById } from '../../domain/space'
+import { isPartialTake, resolveCollection, type CollectStepContext } from '../../actions/effects/collect'
+
+export { getCollectSource } from '../../actions/effects/collect'
+export { isPartialTake }
+
+type Leaf = Extract<ActionFlow, { type: 'leaf' }>
 
 type PartialTakeFromSpaceOptions = {
   sourceCard: string
-  spaceId: string
+  targetSpaceId: string
   spaceName?: string
   includeEffectPreview?: boolean
-  targetSpaceId?: string
 } & (
   | { resource: ResourceKey; amount?: number; resources?: never }
   | { resources: Partial<Pick<Resource, CollectableResource>>; resource?: never; amount?: never }
@@ -15,28 +20,26 @@ type PartialTakeFromSpaceOptions = {
 
 export const createPartialTakeFromSpaceLeaf = ({
   sourceCard,
-  spaceId,
+  targetSpaceId,
   spaceName,
   resource,
   amount = 1,
   resources,
   includeEffectPreview,
-  targetSpaceId,
-}: PartialTakeFromSpaceOptions): ActionFlow => {
-  const leaf: ActionFlow = {
+}: PartialTakeFromSpaceOptions): Leaf => {
+  const leaf: Leaf = {
     type: 'leaf',
     actionId: 'collect',
     sourceCard,
     actionContext: {
-      spaceId,
+      targetSpaceId,
       ...(resource === undefined ? { resources } : { resource, amount }),
-      ...(targetSpaceId ? { targetSpaceId } : {}),
     },
     choiceLabelKey: spaceName ?? 'actions.collect.name',
   }
   if (resource !== undefined) {
     leaf.choiceLabelKey = 'ui.interactionTakeFromSpace'
-    leaf.choiceLabelParams = { resource, spaceId, spaceName: spaceName ?? spaceId }
+    leaf.choiceLabelParams = { resource, spaceId: targetSpaceId, spaceName: spaceName ?? targetSpaceId }
   }
   if (includeEffectPreview) {
     leaf.effectPreview = {
@@ -47,29 +50,14 @@ export const createPartialTakeFromSpaceLeaf = ({
   return leaf
 }
 
-type CollectStepContext = {
-  state: Pick<GameState, 'actionSpaces'>
-  space?: ActionSpace
-  actionContext?: Record<string, unknown>
-}
-
-export const isPartialTake = (actionContext: Record<string, unknown> | undefined): boolean =>
-  actionContext?.resource !== undefined || actionContext?.amount !== undefined
-  || actionContext?.resources !== undefined || actionContext?.resourceTypes !== undefined
-
-export const getCollectSource = (context: CollectStepContext): ActionSpace | undefined => {
-  const id = context.actionContext?.spaceId
-  return typeof id === 'string' ? findActionSpaceById(context.state, id) : context.space
-}
-
 export const collectTakeAmount = (context: CollectStepContext, resource: ResourceKey): number => {
-  const hints = context.actionContext ?? {}
-  const target = getCollectSource(context)
-  if (hints.resources && typeof hints.resources === 'object') {
-    const amount: unknown = Reflect.get(hints.resources, resource)
-    return typeof amount === 'number' ? amount : 0
-  }
-  if (Array.isArray(hints.resourceTypes)) return hints.resourceTypes.includes(resource) ? target?.resources[resource] ?? 0 : 0
-  if (isPartialTake(hints)) return hints.resource === resource && typeof hints.amount === 'number' ? hints.amount : 0
-  return target?.resources[resource] ?? 0
+  const take = resolveCollection(context)
+  return take.type === 'ok' ? take.gained[resource] ?? 0 : 0
+}
+
+export const isSpaceUseCollection = (actionContext?: Record<string, unknown>): boolean => {
+  if (isPartialTake(actionContext)) return false
+  if (actionContext?.targetSpaceId === undefined) return true
+  const source = actionContext.sourceLocation as ResourceLocation | undefined
+  return source?.kind === 'actionSpace' && source.spaceId === actionContext.targetSpaceId
 }

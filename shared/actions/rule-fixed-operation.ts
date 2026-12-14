@@ -99,7 +99,7 @@ export const executeFixedRuleOperation = (operation: RuleFixedOperation, context
     }
     case 'collect-board-resources': {
       const children: ActionFlow[] = state.actionSpaces.filter(space => operation.resources.some(resource => (space.resources[resource] ?? 0) > 0)).map(space => ({
-        type: 'leaf', actionId: 'collect', sourceCard, actionContext: { spaceId: space.id, targetSpaceId: space.id, resourceTypes: [...operation.resources] },
+        type: 'leaf', actionId: 'collect', sourceCard, actionContext: { targetSpaceId: space.id, resourceTypes: [...operation.resources] },
       }))
       return children.length ? { type: 'flow', flow: { type: 'seq', children } } : { type: 'ok' }
     }

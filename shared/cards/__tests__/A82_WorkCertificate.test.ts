@@ -80,7 +80,7 @@ describe('A082_WorkCertificate', () => {
       expect(child.type).toBe('leaf')
       if (child.type === 'leaf') {
         expect(child.actionId).toBe('collect')
-        expect(child.actionContext?.spaceId).toBe('forest')
+        expect(child.actionContext?.targetSpaceId).toBe('forest')
         expect(child.actionContext?.resource).toBe('wood')
         expect(child.actionContext?.amount).toBe(1)
       }
