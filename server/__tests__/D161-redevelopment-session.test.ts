@@ -3,8 +3,9 @@ import type { GameSession, SessionResponse } from '../game/authoritative-session
 import type { GameState } from '../../shared/contract/types'
 import { confirmPlayerSwitch } from './_helpers/pending-confirms'
 import { readCardResourceStats } from '../../shared/cards/helpers/card-state'
+import { gainLeaf, payLeaf } from '../../shared/cards/helpers/pay-gain-node'
 import { getChoiceOptions } from './_helpers/session-assertions'
-import { createWorkSession, forkSession } from './_helpers/session-fixtures'
+import { createWorkSession, forkSession, loadTestCardImpls } from './_helpers/session-fixtures'
 
 const BUYER = 'D161_CabbageBuyer'
 const GREENHOUSE = 'B171_GreenhouseBuilder'
@@ -131,6 +132,36 @@ it('offers the vegetable directly after a private renovation and counts only a p
   })
   expect(declineAfterRestore(session, BUYER).resources).toMatchObject({ food: 8, vegetable: 0 })
   const purchased = session.resolveChoice(0, buy.value)
+  expect(purchased.ok, purchased.error).toBe(true)
+  expect(purchased.interaction).toMatchObject({ request: { kind: 'confirm-next-player' } })
+  expect(purchased.state.players[0]!.resources).toMatchObject({ food: 5, vegetable: 1 })
+  expect(readCardResourceStats(purchased.state.players[0]!, BUYER)?.used).toBe(1)
+})
+
+it('honors a saved standalone purchase in the old Pioneering Spirit trigger order', () => {
+  const original = setup(state => {
+    state.round = 4
+    state.players[0]!.minorPlayed = ['D023_PioneeringSpirit']
+    state.players[0]!.occupationPlayed.push('A120_ClayHutBuilder')
+  })
+  loadTestCardImpls(original, { [BUYER]: { listeners: [{
+    id: 'D161-cabbage-buyer-after-standalone-renovation',
+    cardIds: [BUYER], scope: 'any', actions: ['renovate-house'], phases: ['after'],
+    handler: () => ({
+      sourceCard: BUYER,
+      flow: { type: 'seq', optional: true, children: [
+        payLeaf({ cardId: BUYER, cost: { food: 3 } }),
+        gainLeaf(BUYER, { vegetable: 1 }),
+      ] },
+    }),
+  }] } })
+  const pending = original.takeAction(0, 'D023_PioneeringSpirit')
+  expect(pending.interaction).toMatchObject({ request: { kind: 'select-trigger' } })
+  const restored = forkSession(original)
+  onTestFinished(() => restored.dispose())
+  const buy = directOffer(restored.resolveChoice(0, BUYER), BUYER)
+  expect(buy.effectPreview).toMatchObject({ resourcesPaid: { food: 3 }, resourcesGained: { vegetable: 1 } })
+  const purchased = restored.resolveChoice(0, buy.value)
   expect(purchased.ok, purchased.error).toBe(true)
   expect(purchased.interaction).toMatchObject({ request: { kind: 'confirm-next-player' } })
   expect(purchased.state.players[0]!.resources).toMatchObject({ food: 5, vegetable: 1 })
