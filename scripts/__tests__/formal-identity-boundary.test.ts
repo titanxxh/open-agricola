@@ -53,3 +53,20 @@ it('requires a new acceptance when a computed identity dependency cannot be clas
   f.put('shared/dynamic-helper.ts')
   expect(f.snapshot()).not.toBe(before)
 })
+
+it('hashes the database layer an identity module imports but not the game code it reaches', () => {
+  const f = fixture()
+  f.put('server/auth.ts', "import { db } from './db'")
+  f.put('server/db.ts', "import { prune } from './game/replay-retention'\nimport { undo } from './database/migrations'")
+  f.put('server/database/migrations.ts', "import { codec } from '../game/persistence/room-history-store'")
+  f.put('server/game/replay-retention.ts', "import { patch } from '../../shared/replay-package/json-patch'")
+  f.put('server/game/persistence/room-history-store.ts')
+  f.put('shared/replay-package/json-patch.ts')
+  let previous = f.snapshot()
+  for (const path of ['server/game/replay-retention.ts', 'server/game/persistence/room-history-store.ts', 'shared/replay-package/json-patch.ts']) {
+    f.put(path, 'other'); expect(f.snapshot()).toBe(previous)
+  }
+  for (const path of ['server/database/migrations.ts', 'server/db.ts']) {
+    f.put(path, 'other'); const current = f.snapshot(); expect(current).not.toBe(previous); previous = current
+  }
+})

@@ -13,6 +13,7 @@ const modules = [...IDENTITY_BOUNDARY_PATHS, 'server/formal-identity-boundary.ts
   'client/app/BetaAccessSettings.tsx', 'client/contexts/AuthContext.ts', 'client/contexts/AuthProvider.tsx', 'server/storage/erasure-ledger.ts',
   ':(glob)server/oauth/*.ts', ':(glob)server/database/*.sql']
 const extensions = ['', '.ts', '.tsx', '.js', '.mjs', '.json', '/index.ts', '/index.tsx', '/index.js']
+const gameCode = 'server/game/'
 
 export function formalIdentityBoundary(cwd: string, sourceSha: string): string {
   fullSha(sourceSha)
@@ -25,7 +26,7 @@ export function formalIdentityBoundary(cwd: string, sourceSha: string): string {
   const paths = new Set(modules.filter(path => entries.has(path)))
   const globs = modules.filter(path => path.startsWith(':(glob)')).map(path => path.slice(7))
   for (const path of entries.keys()) if (globs.some(pattern => posix.matchesGlob(path, pattern))) paths.add(path)
-  const hash = createHash('sha256').update('oa-formal-identity-boundary-v2\0')
+  const hash = createHash('sha256').update('oa-formal-identity-boundary-v3\0')
   const unclassified = () => hash.update('unclassified\0').update(sourceSha).digest('hex')
   for (const path of paths) {
     files.add(path)
@@ -42,7 +43,7 @@ export function formalIdentityBoundary(cwd: string, sourceSha: string): string {
       const relative = posix.join(posix.dirname(path), match[1])
       for (const extension of extensions) {
         const candidate = relative + extension
-        if (entries.has(candidate)) paths.add(candidate)
+        if (entries.has(candidate) && !candidate.startsWith(gameCode)) paths.add(candidate)
       }
     }
     if (/(?:\bfrom\s*|\bimport\s*|\b(?:require|import)\s*\(\s*)['"](?:[@~]\/|#)/.test(code)) return unclassified()
