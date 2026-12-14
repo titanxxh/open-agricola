@@ -2,7 +2,7 @@ import { defineMinorCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookResult } from '../../actions/hooks'
 import { getCardStack, pushToCardStack } from '../helpers/card-state'
-import { storedFieldPlows } from '../helpers/paired-plow'
+import { pairedPlows, spendPlowUse } from '../helpers/paired-plow'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C019_SwingPlow'
@@ -15,12 +15,12 @@ const listener: CardListenerRegistration = {
     if (context.space?.id !== 'farmland') return
     const stack = getCardStack(context.player, CARD_ID)
     if (stack.length === 0) return
-    return { flow: storedFieldPlows(CARD_ID, stack.length, context.actionSpaceUse?.useId), sourceCard: CARD_ID }
+    return { flow: pairedPlows(CARD_ID, stack.length, context.actionSpaceUse?.useId), sourceCard: CARD_ID }
   },
 }
 
 const cardImpl = {
-  listeners: [listener],
+  listeners: [listener, spendPlowUse(CARD_ID, 'field')],
   effect: {
     id: CARD_ID,
     onBuy: (_state, player) => {

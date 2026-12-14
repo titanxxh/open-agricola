@@ -200,9 +200,10 @@ describe('Agricultural Fertilizers and two-field plowing', () => {
     expect(done.interaction).toMatchObject({ request: { kind: 'confirm-next-player' } })
   })
 
-  it('does not offer Skimmer after plowing the last free space', () => {
-    const session = setup(SKIMMER, state => {
+  function lastSpace(card: string, before?: string) {
+    return setup(card, state => {
       const owner = state.players[0]!
+      if (before) owner.minorPlayed.push(before)
       for (let row = 0; row < 3; row++) {
         for (let col = 0; col < 5; col++) {
           if (owner.roomTiles.some(tile => tile.row === row && tile.col === col)) continue
@@ -211,6 +212,29 @@ describe('Agricultural Fertilizers and two-field plowing', () => {
         }
       }
     })
+  }
+
+  it.each([WHEEL, SWING, TURNWREST])('%s keeps its use if another effect plows the last tile first', card => {
+    const other = 'Test_BeforePlow'
+    const session = lastSpace(card, other)
+    loadTestCardImpls(session, { [other]: { listeners: [{
+      id: 'test-plow-last-tile', cardIds: [other], actions: ['plow'], phases: ['before'], mandatory: true,
+      handler: context => {
+        if (context.sourceCard !== card) return
+        return { sourceCard: other, flow: { type: 'leaf', actionId: 'plow', sourceCard: other } }
+      },
+    }] } })
+    const offer = session.takeAction(0, 'farmland')
+    const before = offer.state.players[0]!.cardStates[card]?.stack?.length
+    const done = plow(session, accept(session, offer, card), 4, other)
+    expect(done.interaction).toMatchObject({ request: { kind: 'confirm-next-player' } })
+    const stored = done.state.players[0]!.cardStates[card]
+    if (card === WHEEL) expect(stored?.flagged).not.toBe(true)
+    else expect(stored?.stack?.length).toBe(before)
+  })
+
+  it('does not offer Skimmer after plowing the last free space', () => {
+    const session = lastSpace(SKIMMER)
     const done = plow(session, session.takeAction(0, 'farmland'), 4)
     expect(done.interaction).toMatchObject({ request: { kind: 'confirm-next-player' } })
   })
