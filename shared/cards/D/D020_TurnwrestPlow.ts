@@ -12,6 +12,7 @@ const listener: CardListenerRegistration = {
   id: 'D20-turnwrest-plow-before-place-farmer',
   cardIds: [CARD_ID],
   phases: ['before'],
+  mandatory: true,
   actionSpaces: 'all',
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (!context.space || !TRIGGER_SPACES.has(context.space.id)) return
