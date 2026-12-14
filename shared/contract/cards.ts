@@ -51,6 +51,7 @@ export type CardDefinition = {
   providesField?: boolean
   providesOccupation?: boolean
   isField?: boolean
+  standardCookery?: 'fireplace' | 'cooking-hearth'
   fireplaceIdentity?: boolean
   cookingHearthIdentity?: boolean
   ovenIdentity?: boolean

@@ -14,6 +14,7 @@ const cookingHearth1: CardSourceMetaInput = {
   extraVp: false,
   isCookery: true,
   isBaking: true,
+  standardCookery: 'cooking-hearth',
   cookingHearthIdentity: true,
   returnCards: ['Major_Fireplace1', 'Major_Fireplace2', 'Major_Fireplace3'],
   desc: [

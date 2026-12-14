@@ -8545,6 +8545,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "prerequisite": "see below",
     "providesField": true,
     "providesOccupation": true,
+    "standardCookery": "fireplace",
     "fireplaceIdentity": true,
     "alsoCountsAs": [
       "major"

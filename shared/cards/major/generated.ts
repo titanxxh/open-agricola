@@ -14,6 +14,7 @@ export const majorCardDefinitionsList: readonly (MajorCardDisplay & { kind: 'maj
     "extraVp": false,
     "isCookery": true,
     "isBaking": true,
+    "standardCookery": "fireplace",
     "fireplaceIdentity": true,
     "desc": [
       "[Anytime]",
@@ -108,6 +109,7 @@ export const majorCardDefinitionsList: readonly (MajorCardDisplay & { kind: 'maj
     "extraVp": false,
     "isCookery": true,
     "isBaking": true,
+    "standardCookery": "cooking-hearth",
     "cookingHearthIdentity": true,
     "returnCards": [
       "Major_Fireplace1",
@@ -402,6 +404,7 @@ export const majorCardDefinitionsList: readonly (MajorCardDisplay & { kind: 'maj
     "extraVp": false,
     "isCookery": true,
     "isBaking": true,
+    "standardCookery": "fireplace",
     "fireplaceIdentity": true,
     "desc": [
       "[Anytime]",
@@ -496,6 +499,7 @@ export const majorCardDefinitionsList: readonly (MajorCardDisplay & { kind: 'maj
     "extraVp": false,
     "isCookery": true,
     "isBaking": true,
+    "standardCookery": "cooking-hearth",
     "cookingHearthIdentity": true,
     "returnCards": [
       "Major_Fireplace1",
@@ -1291,6 +1295,7 @@ export const majorCardDefinitionsList: readonly (MajorCardDisplay & { kind: 'maj
     "extraVp": false,
     "isCookery": true,
     "isBaking": true,
+    "standardCookery": "cooking-hearth",
     "cookingHearthIdentity": true,
     "returnCards": [
       "Major_Fireplace1",
@@ -1380,6 +1385,7 @@ export const majorCardDefinitionsList: readonly (MajorCardDisplay & { kind: 'maj
     "extraVp": false,
     "isCookery": true,
     "isBaking": true,
+    "standardCookery": "fireplace",
     "fireplaceIdentity": true,
     "desc": [
       "[Anytime]",

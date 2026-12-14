@@ -43,6 +43,7 @@ export type CardMeta = {
   providesField?: boolean
   providesOccupation?: boolean
   isField?: boolean
+  standardCookery?: 'fireplace' | 'cooking-hearth'
   fireplaceIdentity?: boolean
   cookingHearthIdentity?: boolean
   ovenIdentity?: boolean
@@ -89,7 +90,7 @@ const META_FIELDS = new Set([
   'maxRound', 'isCookery', 'isBaking', 'passing', 'passesOnFromPlay', 'returnCards',
   'occupationPrerequisites', 'improvementPrerequisites', 'implemented',
   'evenMoreSet', 'extraVp', 'providesField', 'providesOccupation', 'isField',
-  'fireplaceIdentity', 'cookingHearthIdentity', 'ovenIdentity', 'firewoodBuildTrigger', 'joineryIdentity', 'potteryIdentity', 'wellIdentity',
+  'standardCookery', 'fireplaceIdentity', 'cookingHearthIdentity', 'ovenIdentity', 'firewoodBuildTrigger', 'joineryIdentity', 'potteryIdentity', 'wellIdentity',
   'preventsHandDiscard', 'forbidsHarvestFieldPhaseSkip', 'animalHolder', 'blocksHouseAnimalZones', 'blocksRenovation',
   'waresSalesmanGains', 'mustBePlayedViaMinorAction',
   'requiresFarmersOfTheMoor', 'heatingRoomDiscount', 'heatingFuelCap',
