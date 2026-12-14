@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { createWorkSession as createFixtureWorkSession } from './_helpers/session-fixtures'
-import { withManualReactionOrder } from './_helpers/trigger-select'
+import { resolveNonSkipChoice, withManualReactionOrder } from './_helpers/trigger-select'
+import { setWorkersAtHome } from '../../shared/domain/player'
 
 const createWorkSession = (options: Parameters<typeof createFixtureWorkSession>[0] = {}) =>
   createFixtureWorkSession(withManualReactionOrder(options))
@@ -78,7 +79,7 @@ const reject = (session: GameSession, action: () => SessionResponse) => {
   return response
 }
 
-const createPaymaster = (configure?: (state: GameState) => void) => createSession(4, state => {
+const createPaymaster = (configure?: (state: GameState) => void, playerCount = 4) => createSession(playerCount, state => {
   const owner = state.players[0]!
   owner.minorPlayed = []
   owner.occupationPlayed = [PAYMASTER]
@@ -86,7 +87,9 @@ const createPaymaster = (configure?: (state: GameState) => void) => createSessio
   owner.stableTiles = []
   owner.fenceSegments = []
   owner.resources.grain = 2
-  for (const id of ['fishing', 'traveling-players']) state.actionSpaces.find(space => space.id === id)!.resources.food = 2
+  for (const space of state.actionSpaces) {
+    if (space.id === 'fishing' || space.id === 'traveling-players') space.resources.food = 2
+  }
   configure?.(state)
 }, 429013)
 
@@ -254,6 +257,43 @@ describe('Scoring from Action Space resource sources', () => {
 })
 
 describe('Paymaster semantic food accumulation', () => {
+  it.each([2, 4])('lets the opponent bake the gifted grain with Steam Machine on their last placement (%i seats)', playerCount => {
+    const session = createPaymaster(state => {
+      state.players[0]!.resources.grain = 1
+      const visitor = state.players[1]!
+      visitor.resources.food = 0
+      visitor.minorPlayed = ['C025_SteamMachine']
+      visitor.improvements = ['Major_Fireplace1']
+      setWorkersAtHome(state, visitor, 1)
+    }, playerCount)
+    confirmNext(session, session.takeAction(0, 'day-laborer'))
+    const offered = reachPaymasterChoice(session, session.takeAction(1, 'fishing'))
+    expect(offered.interaction).toMatchObject({ playerIndex: 0, sourceCard: PAYMASTER })
+    expect(offered.state.actionSpaces.find(space => space.id === 'fishing')!.resources.food).toBe(2)
+    const bake = acceptPaymaster(session, offered)
+    expect(bake.interaction).toMatchObject({ playerIndex: 1, sourceCard: 'C025_SteamMachine' })
+    expect(bake.state.players[1]!.resources).toMatchObject({ food: 2, grain: 1 })
+    const done = resolveNonSkipChoice(session, bake)
+    expect(done.ok, done.error).toBe(true)
+    expect(done.interaction).toMatchObject({ request: { kind: 'confirm-next-player' } })
+    expect(done.state.players[0]!.resources.grain).toBe(0)
+    expect(done.state.players[1]!.resources).toMatchObject({ food: 4, grain: 0 })
+    expect(bonus(done, PAYMASTER)).toBe(1)
+  })
+
+  it('does not offer a gift when only the visitor has grain', () => {
+    const session = createPaymaster(state => {
+      state.players[0]!.resources.grain = 0
+      state.players[1]!.resources.grain = 1
+    }, 2)
+    confirmNext(session, session.takeAction(0, 'day-laborer'))
+    const done = session.takeAction(1, 'fishing')
+    expect(done.ok, done.error).toBe(true)
+    expect(done.interaction).toMatchObject({ request: { kind: 'confirm-next-player' } })
+    expect(done.state.players[1]!.resources).toMatchObject({ food: 22, grain: 1 })
+    expect(bonus(done, PAYMASTER)).toBe(0)
+  })
+
   it.each(['fishing', 'traveling-players'])('gives one grain to the real four-player %s user for one point', spaceId => {
     const session = createPaymaster()
     confirmNext(session, session.takeAction(0, 'day-laborer'))
@@ -294,7 +334,9 @@ describe('Paymaster semantic food accumulation', () => {
       response = reachPaymasterChoice(session, session.takeAction(1, mode === 'fixed-food' ? 'day-laborer' : 'fishing'))
       if (mode === 'decline') {
         expect(response.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, request: { kind: 'choice' } })
+        expect(response.state.players[1]!.resources.food).toBe(20)
         response = reachPaymasterChoice(session, session.resolveChoice(0, '__skip__'))
+        expect(response.state.players[1]!.resources.food).toBe(22)
       }
     }
     expect(response.ok, response.error).toBe(true)
@@ -313,6 +355,7 @@ describe('Paymaster semantic food accumulation', () => {
     expect(response.ok, response.error).toBe(true)
     expect(response.state.players[1]!.resources.food).toBe(20)
     const offered = reachPaymasterChoice(session, session.takeAction(1, 'fishing'))
+    expect(offered.state.players[1]!.resources.food).toBe(20)
     session = restore(session)
     const pending = session.getState()
     if (pending.interaction.stateId !== 'wait' || pending.interaction.request.kind !== 'choice') throw new Error('Expected Paymaster offer')
@@ -323,13 +366,14 @@ describe('Paymaster semantic food accumulation', () => {
     response = session.undoStep()
     expect(response.ok, response.error).toBe(true)
     expect(response.state.players.map(player => player.resources.grain)).toEqual([2, 0, 0, 0])
-    expect(response.state.players[1]!.resources.food).toBe(22)
+    expect(response.state.players[1]!.resources.food).toBe(20)
+    expect(response.state.actionSpaces.find(space => space.id === 'fishing')!.resources.food).toBe(2)
     expect(bonus(response, PAYMASTER)).toBe(0)
     response = acceptPaymaster(session, response)
     expect(response.state.players.map(player => player.resources.grain)).toEqual([1, 1, 0, 0])
     expect(bonus(response, PAYMASTER)).toBe(1)
     expect(response.state.events.filter(event => event.type === 'resource.paid' && event.sourceCardId === PAYMASTER)).toHaveLength(1)
-    expect(offered.state.players[1]!.resources.food).toBe(22)
+    expect(response.state.players[1]!.resources.food).toBe(22)
     expect(reject(session, () => session.undoAction()).error).toBe('no action snapshot')
   })
 

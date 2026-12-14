@@ -4,7 +4,7 @@
 
 > 本文是 [`card_implementation_status.md`](card_implementation_status.md) 的中文镜像；英文版是规范文档。
 
-> 更新日期：2026-12-01。规则权威为出版社卡牌文字和印刷图标、官方裁定及已记录的维护者决定。参考实现仅作实现对照。
+> 更新于 2026-12-14。规则权威为出版社卡牌文字和印刷图标、官方裁定及已记录的维护者决定。参考实现仅作实现对照。
 
 > 本文只覆盖官方卡牌。Hook 归属由 `ALL_CARD_IMPLS` 派生，不在此镜像一份会漂移的副本；需要时直接查注册表。
 
@@ -22,6 +22,7 @@
 |---|---|
 | [#1407](https://github.com/titanxxh/open-agricola/issues/1407) 采纳的项目规则解释，用于现有来源未能确定的单人交互。这些是单卡 OA 决定，不是官方裁定，也不替代全局 other-player 或 neighbour 条件。 | `E014_WoodSaw`, `M027_GardenPath`, `M054_AgriculturalImplement`, `M056_PeatCuttingRights` |
 | 默认情况下，可开始的 `before` 流程可能让宿主无法完成的格子可选，此时需要撤销。监听可用 `triggerOnly` 或 `afterCollect` 收紧准入。 | 用格 before 收益；[ADR 0033](adr/0033-card-listener-timing-follows-project-semantics.md) |
+| 维护者于 2026-12-14 确认，赠麦只要求对手使用食物累积格。牌主可以在对手取物前赠麦，对手可以用这粒麦在本回合通过蒸气机烤面包。[时机讨论](https://github.com/titanxxh/open-agricola/issues/1889) | `A154_Paymaster` |
 | 维护者于 2026-10-30 确认的项目解释：完整取得格上货物，再可选返还一半换动物，保留原始取得事实和阈值判断。取得动物后先正常完成整理，包括弃养，再进入返还；不能通过返还绕过该结算。按 [#1481](https://github.com/titanxxh/open-agricola/issues/1481) 取代本卡 #1336 的旧口径，不作为新查证的官方裁定，不改变其他卡按数量或类型取物的能力。 | `D180_PartTimeWorker` |
 | 同一 Turn 内，放人末尾反应再授予 Bake Bread 时不能再次替代，不受参考实现清标记反应顺序影响。维护者裁定见 [#1331](https://github.com/titanxxh/open-agricola/issues/1331)。 | `A097_Freshman` |
 | 农用推车把第二种作物播在原有作物下方。混种田同时计入麦田和菜田，按普通田地的顺序收割。[#1997](https://github.com/titanxxh/open-agricola/issues/1997) | `CFL001_FarmCart` |

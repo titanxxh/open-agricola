@@ -10,16 +10,17 @@ const listener: CardListenerRegistration = {
   id: 'A154-paymaster-opponent-food-accumulation',
   cardIds: [CARD_ID],
   actionSpaces: 'all',
-  phases: ['after'],
+  phases: ['before'],
   scope: 'opponent',
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (!isFoodAccumulationSpace(context.space)) return
+    if (!context.ownerPlayer || !isFoodAccumulationSpace(context.space)) return
 
     const triggerPlayerId = context.triggerPlayer?.id ?? context.player.id
 
     return {
       flow: {
         type: 'seq',
+        targetPlayerId: context.ownerPlayer.id,
         optional: true,
         children: [
           payLeaf({ cardId: CARD_ID, cost: { grain: 1 } }),
