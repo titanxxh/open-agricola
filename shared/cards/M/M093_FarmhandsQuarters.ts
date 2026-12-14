@@ -1,5 +1,6 @@
 import { defineMinorCard } from '../card-source'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
+import { createEventQuery } from '../../events/query'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardCostCandidate, PaymentResourceKey, PaymentResourceMap } from '../../contract/types'
 import { getMajorCard } from '../major/index'
@@ -57,8 +58,9 @@ const rightHandListener: CardListenerRegistration = {
     const rightPlayer = rightPlayerOf(context)
     if (!owner || !rightPlayer) return undefined
     if (rightPlayer.id === owner.id) return undefined
-    const passed = context.eventQuery.find('card.passed', (event) =>
-      event.toPlayerId === owner.id && event.fromPlayerId === rightPlayer.id
+    const events = createEventQuery(context.ownActionEvents ?? context.actionEvents ?? [])
+    const passed = events.has('card.passed', event =>
+      event.toPlayerId === owner.id && event.fromPlayerId === rightPlayer.id,
     )
     if (!passed) return undefined
     return {
