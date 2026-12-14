@@ -28,7 +28,7 @@ const greenhouseBranches = (actionHooks: ActionHookRegistry | undefined, state: 
       sourceCard: CARD_ID,
       choiceLabelKey: 'actions.house-redevelopment.name',
       children: [
-        { type: 'leaf', actionId: 'renovate-house', sourceCard: CARD_ID, actionContext: { renovationActionSpace: true } },
+        { type: 'leaf', actionId: 'renovate-house', sourceCard: CARD_ID },
         wrapOptional({ type: 'leaf', actionId: 'improvement', sourceCard: CARD_ID, actionContext: { types: ['major', 'minor'] } }),
       ],
     })
