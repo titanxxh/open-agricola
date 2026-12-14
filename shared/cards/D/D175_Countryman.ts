@@ -2,10 +2,10 @@ import { defineOccupationCard } from '../card-source'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { buildSowFarmInteraction } from '../../domain/farmyard-interaction'
+import { isActionSpaceRenovation } from '../helpers/renovation-source'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'D175_Countryman'
-const PRINTED_RENOVATION_ACTION_SPACE_IDS = new Set(['house-redevelopment', 'farm-redevelopment'])
 
 const canSowOneField = (context: CardListenerContext): boolean => {
   const farm = buildSowFarmInteraction(context.ownerPlayer ?? context.player, {
@@ -24,10 +24,7 @@ const listener: CardListenerRegistration = {
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const ownerId = context.ownerPlayer?.id
     if (!ownerId) return
-    const fromRenovationActionSpace =
-      PRINTED_RENOVATION_ACTION_SPACE_IDS.has(context.space?.id ?? '') ||
-      context.actionContext?.renovationActionSpace === true
-    if (!fromRenovationActionSpace) return
+    if (!isActionSpaceRenovation(context)) return
     if (!canSowOneField(context)) return
     return {
       flow: {

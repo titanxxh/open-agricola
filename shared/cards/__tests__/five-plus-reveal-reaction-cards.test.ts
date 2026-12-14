@@ -436,6 +436,7 @@ describe('5+ reveal and reaction occupation cards', () => {
       ownerPlayer: owner,
       triggerPlayer: owner,
       space,
+      actionContext: { targetSpaceId: space.id },
       actionId: 'renovate-house',
       phase: 'after',
     } as unknown as CardListenerContext))
@@ -478,7 +479,8 @@ describe('5+ reveal and reaction occupation cards', () => {
       space: greenhouse,
       actionId: 'renovate-house',
       phase: 'after',
-      actionContext: { renovationActionSpace: true },
+      sourceCard: greenhouse.id,
+      actionContext: { targetSpaceId: greenhouse.id },
     } as unknown as CardListenerContext))
 
     expect(result?.flow).toMatchObject({
@@ -515,6 +517,7 @@ describe('5+ reveal and reaction occupation cards', () => {
       ownerPlayer: owner,
       triggerPlayer: owner,
       space: state.actionSpaces.find((candidate) => candidate.id === 'farm-redevelopment')!,
+      actionContext: { targetSpaceId: 'farm-redevelopment' },
       actionId: 'renovate-house',
       phase: 'after',
     } as unknown as CardListenerContext))).toBeUndefined()
