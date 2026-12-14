@@ -1,11 +1,10 @@
 import type { ActionFlow, PlayerState } from '../../../contract/types'
-import { findActionSpaceById } from '../../../domain/space'
 import { defineOccupationCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
 import { gainLeaf, returnToSpaceThenGainFlow } from '../../helpers/pay-gain-node'
 import { ownerSpecialEffect } from '../../helpers/action-space-tokens'
 import { readCardExtraData } from '../../helpers/card-state'
-import { collectTakeAmount } from '../../helpers/partial-take'
+import { collectTakeAmount, getCollectSource } from '../../helpers/partial-take'
 import { getAccumulationCollection } from '../../helpers/event-provenance'
 
 const CARD_ID = 'CWM024_GemHunter'
@@ -26,8 +25,7 @@ const cardImpl = {
       mandatory: true,
       handler: (context) => {
         if (context.state.round > 9) return
-        const hint = context.actionContext?.spaceId
-        const source = typeof hint === 'string' ? findActionSpaceById(context.state, hint) : context.space
+        const source = getCollectSource(context)
         if (!source || !Object.values(source.gainPerRound).some(amount => amount > 0)) return
         const entries = entriesFor(context.player, source.id)
         if (!entries.length && collectTakeAmount(context, 'clay') <= 0) return

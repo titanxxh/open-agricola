@@ -3,7 +3,7 @@ import type { CardListenerContext, CardListenerRegistration } from '../card-list
 import type { ActionHookResult } from '../../actions/hooks'
 import type { ActionFlow, Resource } from '../../contract/types'
 import { gainLeaf } from '../helpers/pay-gain-node'
-import { isPartialTake } from '../helpers/partial-take'
+import { isSpaceUseCollection } from '../helpers/partial-take'
 import { sumActionSpaceMovedToTriggerPlayerFromSpace } from '../helpers/event-provenance'
 import type { CardImpl } from '../registry'
 
@@ -62,7 +62,7 @@ const listener: CardListenerRegistration = {
   phases: ['after'],
   actions: ['collect'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (isPartialTake(context.actionContext)) return
+    if (!isSpaceUseCollection(context.actionContext)) return
     if (!context.space || !isAccumulationSpace(context)) return
     const goods: Partial<Record<Good, number>> = {}
     for (const good of GOODS) {

@@ -191,7 +191,7 @@ describe('accepted action-space use facts', () => {
     })
     installAnytime(session, { type: 'seq', children: [
       { type: 'leaf', actionId: 'place-farmer-on-space', sourceCard: PROBE, params: { spaceId: 'forest', executeTarget: false } },
-      { type: 'leaf', actionId: 'collect', sourceCard: PROBE, actionContext: { spaceId: 'forest', resource: 'wood', amount: 5 } },
+      { type: 'leaf', actionId: 'collect', sourceCard: PROBE, actionContext: { targetSpaceId: 'forest', resource: 'wood', amount: 5 } },
     ] })
     const response = ok(session.takeAnytimeAction(0, 'test-use-history'))
     assert.deepEqual([response.state.players[0]!.resources.wood, response.state.players[0]!.resources.clay, response.state.players[0]!.resources.food], [5, 0, 0])
@@ -283,7 +283,7 @@ describe('before reactions retain the triggering use identity', () => {
     session.withCtx(() => requireActiveCardRegistry('catcher-live-goods-test').registerListener({
       id: 'test-take-one-before', cardIds: [PROBE], actionSpaces: ['forest'], phases: ['before'],
       handler: () => ({ sourceCard: PROBE, flow: { type: 'leaf', actionId: 'collect', sourceCard: PROBE,
-        actionContext: { spaceId: 'forest', resource: 'wood', amount: 1 } } }),
+        actionContext: { targetSpaceId: 'forest', resource: 'wood', amount: 1 } } }),
     }))
     let response = ok(session.takeAction(0, 'forest'))
     response = choose(session, response, option => option.sourceCard === (catcherFirst ? CATCH : PROBE))

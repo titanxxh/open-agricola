@@ -26,7 +26,7 @@ const cardImpl = {
           type: 'leaf',
           actionId: 'collect',
           sourceCard: CARD_ID,
-          actionContext: { spaceId, resource: animal, amount: 1 },
+          actionContext: { targetSpaceId: spaceId, resource: animal, amount: 1 },
         }))
       return {
         type: 'seq',

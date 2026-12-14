@@ -183,7 +183,7 @@ describe('CFL056 Flemish Patriot', () => {
         listeners: [
           {
             id: grant + '-collect', cardIds: [grant], actions: ['anytime'], phases: ['anytime'],
-            handler: () => ({ flow: createPartialTakeFromSpaceLeaf({ sourceCard: grant, spaceId: 'forest', resource: 'wood' }) }),
+            handler: () => ({ flow: createPartialTakeFromSpaceLeaf({ sourceCard: grant, targetSpaceId: 'forest', resource: 'wood' }) }),
           },
           {
             id: grant + '-use', cardIds: [grant], actions: ['anytime'], phases: ['anytime'],

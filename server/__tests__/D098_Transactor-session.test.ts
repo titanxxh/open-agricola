@@ -1,5 +1,5 @@
-import { createWorkSession } from './_helpers/session-fixtures'
-import { describe, expect, it, afterEach } from 'vitest'
+import { createWorkSession, forkSession } from './_helpers/session-fixtures'
+import { describe, expect, it, afterEach, onTestFinished } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { requireActiveCardRegistry } from '../../shared/cards/active-registry'
 import type { CardEffect } from '../../shared/cards/card-effects'
@@ -173,10 +173,10 @@ describe('D098 Transactor final-harvest choice', () => {
     expect(resolved.state.players[0]!.resources.food).toBe(20)
   })
 
-  it('preserves the source-space context for each collection', () => {
+  it('leaves food on Reed Bank and offers A142 for the two reed taken there', () => {
     const session = setupFinalHarvest(false)
     session.state.players[0]!.occupationPlayed.push('A142_Cordmaker')
-    session.state.actionSpaces.find((space) => space.id === 'reed-bank')!.resources.reed = 2
+    Object.assign(session.state.actionSpaces.find(space => space.id === 'reed-bank')!.resources, { reed: 2, food: 1 })
     session.loadState(session.state)
 
     const offered = session.performRoundEnd()
@@ -186,6 +186,40 @@ describe('D098 Transactor final-harvest choice', () => {
     expect(response.interaction.stateId).toBe('wait')
     if (response.interaction.stateId !== 'wait') return
     expect(response.interaction.sourceCard).toBe('A142_Cordmaker')
+    expect(spaceResources(response, 'reed-bank')).toMatchObject({ reed: 0, food: 1 })
+    expect(response.state.players[0]!.resources).toMatchObject({ reed: 2, food: 24 })
+  })
+
+  it('resumes old dual-field steps after a mid-collection reward and keeps the remaining pile separate', () => {
+    const session = setupFinalHarvest(false)
+    onTestFinished(() => session.dispose())
+    session.state.players[0]!.occupationPlayed.push('A142_Cordmaker')
+    Object.assign(spaceResources(session.getState(), 'reed-bank'), { reed: 2, food: 1 })
+    Object.assign(spaceResources(session.getState(), 'western-quarry'), { stone: 3, food: 2 })
+    session.loadState(session.state)
+    const offered = session.resolveChoice(0, expectChoice(session.performRoundEnd()).value)
+    assert(offered.interaction.stateId === 'wait' && offered.interaction.request.kind === 'choice')
+    const grain = offered.interaction.request.options.find(option => option.effectPreview?.kind === 'resourceExchange'
+      && option.effectPreview.resourcesGained?.grain === 1)
+    assert(grain)
+    expect(spaceResources(offered, 'western-quarry').stone).toBe(3)
+    const saved = JSON.stringify(serializeSessionSnapshot(session.state, session), (key, value) =>
+      (key === 'actionContext' || key === 'event') && value?.resourceTypes && value.targetSpaceId
+        ? { ...value, spaceId: value.targetSpaceId } : value)
+    const restored = new GameSession(rehydrateState(JSON.parse(saved)))
+    onTestFinished(() => restored.dispose())
+    const resolved = restored.resolveChoice(0, grain.value)
+    expect(resolved.ok, resolved.error).toBe(true)
+    expect(resolved.state.players[0]!.resources).toMatchObject({ grain: 1, reed: 2, stone: 3 })
+    const reconnected = forkSession(restored)
+    onTestFinished(() => reconnected.dispose())
+    const result = reconnected.getState()
+    expect(spaceResources(result, 'reed-bank')).toMatchObject({ reed: 0, food: 1 })
+    expect(spaceResources(result, 'western-quarry')).toMatchObject({ stone: 0, food: 2 })
+    expect(result.state.events.filter(event => event.type === 'resource.moved' && event.reason === 'collect')).toMatchObject([
+      { from: { kind: 'actionSpace', spaceId: 'reed-bank' }, resources: { reed: 2 } },
+      { from: { kind: 'actionSpace', spaceId: 'western-quarry' }, resources: { stone: 3 } },
+    ])
   })
 
   it('undo restores both the player supply and action-space resources', () => {

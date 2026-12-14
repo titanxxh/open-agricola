@@ -135,7 +135,7 @@ describe('A164 Wood Worker parity', () => {
       state.actionSpaces.push({
         ...forest, id: hostId, resources: { ...forest.resources, wood: 0 }, takenBy: [],
         flow: { type: 'seq', children: [createPartialTakeFromSpaceLeaf({
-          sourceCard: '__test_partial_take__', spaceId: source, resource, amount: 1,
+          sourceCard: '__test_partial_take__', targetSpaceId: source, resource, amount: 1,
         })] },
       })
     } })

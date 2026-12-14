@@ -1,5 +1,5 @@
 import { loadTestCardImpls } from './_helpers/session-fixtures'
-import { createPartialTakeFromSpaceLeaf } from '../../shared/cards/helpers/partial-take'
+import { createPartialTakeFromSpaceLeaf, isPartialTake } from '../../shared/cards/helpers/partial-take'
 import { getAvailableStableSupplyCount } from '../../shared/domain/supply-tokens'
 import { describe, expect, it } from 'vitest'
 import { playMinor, playOccupation, sessionOptions } from './_helpers/card-regression-session'
@@ -104,7 +104,7 @@ describe('WM farm construction and collection reactions', () => {
       state.actionSpaces.push({
         ...template, id: host, takenBy: [], resources: { ...template.resources },
         flow: { type: 'seq', children: [createPartialTakeFromSpaceLeaf({
-          sourceCard: '__test_partial_take__', spaceId: clayPit.id, resource: 'clay', amount: take,
+          sourceCard: '__test_partial_take__', targetSpaceId: clayPit.id, resource: 'clay', amount: take,
         })] },
       })
     })
@@ -127,11 +127,11 @@ describe('WM farm construction and collection reactions', () => {
     const install = () => loadTestCardImpls(session, { [refill]: { listeners: [{
       id: refill, cardIds: [refill], actions: ['collect'], phases: ['immediatelyAfter'], mandatory: true,
       handler: context => {
-        if (context.actionContext?.spaceId) return
+        if (isPartialTake(context.actionContext)) return
         return { flow: { type: 'seq', optional: true, children: [
           { type: 'leaf', actionId: 'special-effect', sourceCard: refill, choiceLabelKey: 'actions.collect.name',
             params: { kind: 'add-resource-to-space', resource: 'clay', amount: 3, spaceId: 'clay-pit' } },
-          createPartialTakeFromSpaceLeaf({ sourceCard: refill, spaceId: 'clay-pit', resource: 'clay' }),
+          createPartialTakeFromSpaceLeaf({ sourceCard: refill, targetSpaceId: 'clay-pit', resource: 'clay' }),
         ] } }
       },
     }] } })

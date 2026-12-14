@@ -46,7 +46,7 @@ const collectFood: CardListenerRegistration = {
         actionId: 'collect',
         sourceCard: CARD_ID,
         targetPlayerId: (context.triggerPlayer ?? context.player).id,
-        actionContext: { spaceId: 'grain-utilization', resourceTypes: ['food'] },
+        actionContext: { targetSpaceId: 'grain-utilization', resourceTypes: ['food'] },
       },
       sourceCard: CARD_ID,
     }

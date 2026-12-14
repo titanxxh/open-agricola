@@ -94,7 +94,7 @@
 | 执行 Moor 特殊行动的额外好处 | `moor-action` | `before` |
 
 - `before` 的奖励在同一次行动内就能用，所以可以用来支付这次使用，或成为它的输入。
-- 默认情况下，能开始的 `before` 允许尝试行动。监听本身不应开放行动时，用 `beforeAdmission: 'triggerOnly'`（E148、A132）。若只有一个指定 `actionContext.spaceId` 和 `targetPlayerId` 的 `collect`，且行动者领取后必须能开始原行动，用 `'afterCollect'`（D101、C173）。
+- 默认情况下，能开始的 `before` 允许尝试行动。监听本身不应开放行动时，用 `beforeAdmission: 'triggerOnly'`（E148、A132）。若只有一个指定 `actionContext.targetSpaceId` 和 `targetPlayerId` 的 `collect`，且行动者领取后必须能开始原行动，用 `'afterCollect'`（D101、C173）。
 - 卡面没写时机时，只有当效果依赖这次使用的结果、且必须在普通 `after` 反应之前结算，才用 `immediatelyAfter`。
 - 同一个窗口里的多个来源由玩家决定顺序，每次选择都重新读取当前状态。不要添加固定顺序，也不要添加 `during` phase。
 - `before` 的奖励不会让空的累积格变得可进入，卡也不添加 `isDoable` 覆盖来强行做到。
@@ -240,7 +240,8 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 
 ### 4.11 从累积格拿走一部分
 
-- `helpers/partial-take.ts` 里的 `createPartialTakeFromSpaceLeaf({ sourceCard, spaceId, resource, amount })`（`B081_Handcart`、`E005_NightLoot`）。
+- `helpers/partial-take.ts` 里的 `createPartialTakeFromSpaceLeaf({ sourceCard, targetSpaceId, resource, amount })`（`B081_Handcart`、`E005_NightLoot`）。
+- `collect` 从 `actionContext.targetSpaceId` 指定的格子取物，省略时取当前格。省略取量参数时拿走整堆。要取指定种类的全部货物，可写 `actionContext: { targetSpaceId, resourceTypes: ['wood', 'clay'] }`。单独取物不会放人或触发用格效果。
 - 同一次从一格拿取多种货物时，传 `resources: { reed: 2, stone: 2 }`，每项填写正整数。收取前检查各项库存，只要有一项不足，整次收取就会失败。成功时只产生一笔包含所有所取货物的 `resource.moved`。
 - 对手的 `before` 反应把行动者即将收取的格子拿空，这种情况没有测试覆盖；如果一张卡需要它，先测试，受阻时报告缺口。
 

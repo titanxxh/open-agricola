@@ -114,7 +114,7 @@ describe('B081_Handcart', () => {
     expect(xor.children).toHaveLength(1)
     expect(xor.children[0].actionId).toBe('collect')
     expect(xor.children[0].actionContext).toMatchObject({
-      spaceId: 'wood-accumulation',
+      targetSpaceId: 'wood-accumulation',
       resource: 'wood',
       amount: 1,
     })

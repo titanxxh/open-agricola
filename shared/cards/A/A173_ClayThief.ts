@@ -33,7 +33,7 @@ const cardImpl = {
             type: 'leaf' as const,
             actionId: 'collect',
             sourceCard: CARD_ID,
-            actionContext: { spaceId: 'hollow-56', resource: 'clay', amount: clay },
+            actionContext: { targetSpaceId: 'hollow-56', resource: 'clay', amount: clay },
           },
         ],
       }

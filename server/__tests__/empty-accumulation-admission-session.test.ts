@@ -236,11 +236,11 @@ describe('empty accumulation admission', () => {
   })
 
   it.each([
-    { name: 'one available reed', context: { spaceId: 'reed-bank', resource: 'reed', amount: 1 }, allowed: true },
-    { name: 'more reed than available', context: { spaceId: 'reed-bank', resource: 'reed', amount: 2 }, allowed: false },
-    { name: 'the stocked reed subset', context: { spaceId: 'reed-bank', resourceTypes: ['reed'] }, allowed: true },
-    { name: 'an empty food subset despite other goods', context: { spaceId: 'reed-bank', resourceTypes: ['food'] }, allowed: false },
-    { name: 'a missing target', context: { spaceId: '__missing__', resource: 'reed', amount: 1 }, allowed: false },
+    { name: 'one available reed', context: { targetSpaceId: 'reed-bank', resource: 'reed', amount: 1 }, allowed: true },
+    { name: 'more reed than available', context: { targetSpaceId: 'reed-bank', resource: 'reed', amount: 2 }, allowed: false },
+    { name: 'the stocked reed subset', context: { targetSpaceId: 'reed-bank', resourceTypes: ['reed'] }, allowed: true },
+    { name: 'an empty food subset despite other goods', context: { targetSpaceId: 'reed-bank', resourceTypes: ['food'] }, allowed: false },
+    { name: 'a missing target', context: { targetSpaceId: '__missing__', resource: 'reed', amount: 1 }, allowed: false },
   ])('partial collection checks $name instead of its empty host', ({ context, allowed }) => {
     const session = setup({ configure(state) {
       const forest = state.actionSpaces.find(space => space.id === 'forest')!

@@ -27,7 +27,7 @@ const cardImpl = {
         if ((space.resources[resource] ?? 0) < threshold) continue
         choices.push(createPartialTakeFromSpaceLeaf({
           sourceCard: CARD_ID,
-          spaceId: space.id,
+          targetSpaceId: space.id,
           spaceName: space.nameKey,
           resource,
         }))

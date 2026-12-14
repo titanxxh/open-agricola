@@ -10,6 +10,7 @@ import type { ActionSpace, Resource } from '../../contract/types'
 import { setWorkersAtHome } from '../../domain/player'
 import { createInitialPlayerStats } from '../../session/stats'
 import { ActionNode } from '../nodes'
+import { getActionEffectPreview } from '../engine-utils'
 import {
   asActionSpace,
   makeEventTestEngine,
@@ -126,6 +127,22 @@ describe('actionContext targetSpaceId execution', () => {
     expect(player.resources.wood).toBe(3)
     expect(forest.resources.wood).toBe(0)
     expect(afterSpaceId).toBe('forest')
+  })
+
+  it('discards a static quantity preview if the named source no longer has enough goods', () => {
+    const state = makeEventTestState()
+    const host = hostSpace()
+    host.resources.wood = 6
+    const forest = { ...hostSpace(), id: 'forest', resources: resources({ wood: 2 }) }
+    state.actionSpaces = [host, forest]
+    const node = new ActionNode('partial', 'collect')
+    node.actionContext = { targetSpaceId: forest.id, resource: 'wood', amount: 2 }
+    node.effectPreview = { kind: 'resourceExchange', resourcesGained: { wood: 2 } }
+    const { registry } = makeEventTestEngine([collectAction], node, actionHooks)
+    const context = { actionHooks, state, player: state.players[0]!, space: host }
+    expect(getActionEffectPreview(node, registry, context)).toEqual(node.effectPreview)
+    forest.resources.wood = 1
+    expect(getActionEffectPreview(node, registry, context)).toBeUndefined()
   })
 
   it('uses targetSpaceId as context.space for computeReplace hooks', () => {

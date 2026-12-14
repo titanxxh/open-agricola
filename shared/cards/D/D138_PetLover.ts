@@ -1,6 +1,7 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
+import { isSpaceUseCollection } from '../helpers/partial-take'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
@@ -17,7 +18,7 @@ const computeReplaceListener: CardListenerRegistration = {
   phases: ['computeReplace' as ActionHookPhase],
   actions: ['collect'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (context.actionContext?.checkedReplaceAction) return
+    if (context.actionContext?.checkedReplaceAction || !isSpaceUseCollection(context.actionContext)) return
     const spaceId = context.space?.id
     const animalType = spaceId ? ANIMAL_MARKET_SPACES[spaceId] : undefined
     if (!animalType) return

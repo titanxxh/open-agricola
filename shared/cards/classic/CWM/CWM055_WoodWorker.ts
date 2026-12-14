@@ -33,7 +33,7 @@ const cardImpl = {
                 actionId: 'collect',
                 sourceCard: CARD_ID,
                 targetPlayerId: player.id,
-                actionContext: { spaceId: space.id, resourceTypes: ['food'] },
+                actionContext: { targetSpaceId: space.id, resourceTypes: ['food'] },
               },
             },
     },

@@ -33,7 +33,7 @@ const makeCtx = (actionContext?: Record<string, unknown>): TestContext => {
 describe('collect.execute', () => {
   it('collects selected resource types from one named action space', () => {
     const ctx = makeCtx({
-      spaceId: 'wood-cutter',
+      targetSpaceId: 'wood-cutter',
       resourceTypes: ['wood', 'clay', 'reed', 'stone'],
     })
     ctx.space.resources = { ...ctx.space.resources, wood: 2, clay: 3, food: 4 }
@@ -53,7 +53,7 @@ describe('collect.execute', () => {
 
   it('checks the whole exact take again at execution after a valid preview', () => {
     const resources = { wood: 2, sheep: 1 }
-    const ctx = makeCtx({ spaceId: 'wood-cutter', resources })
+    const ctx = makeCtx({ targetSpaceId: 'wood-cutter', resources })
     ctx.space.resources.sheep = 1
     expect(collectAction.previewEffect?.(ctx)).toEqual({ kind: 'resourceExchange', resourcesGained: resources })
     ctx.space.resources.sheep = 0
@@ -65,7 +65,7 @@ describe('collect.execute', () => {
 
   it.each([{}, { wood: 0 }, { stone: 1.5 }, { wood: 1, invalid: 1 }, { wood: -2 }, null])(
     'rejects a malformed quantity map (%j)', resources => {
-      const ctx = makeCtx({ spaceId: 'wood-cutter', resources })
+      const ctx = makeCtx({ targetSpaceId: 'wood-cutter', resources })
       expect(collectAction.execute(ctx)).toEqual({ type: 'fail', errorKey: 'log.collectInvalidPartial' })
       expect(ctx.space.resources.wood).toBe(5)
       expect(ctx.capturedEvents).toEqual([])
@@ -73,7 +73,7 @@ describe('collect.execute', () => {
   )
 
   it('rejects an invalid resource-type list without draining the space', () => {
-    const ctx = makeCtx({ spaceId: 'wood-cutter', resourceTypes: ['wood', 'unknown'] })
+    const ctx = makeCtx({ targetSpaceId: 'wood-cutter', resourceTypes: ['wood', 'unknown'] })
 
     expect(collectAction.execute(ctx)).toEqual({
       type: 'fail',
@@ -95,7 +95,7 @@ describe('collect.execute', () => {
   })
 
   it('partial-take: takes exactly requested resource and amount', () => {
-    const ctx = makeCtx({ spaceId: 'wood-cutter', resource: 'wood', amount: 1 })
+    const ctx = makeCtx({ targetSpaceId: 'wood-cutter', resource: 'wood', amount: 1 })
     const result = collectAction.execute(ctx)
     expect(result.type).toBe('ok')
     if (result.type === 'ok') {
@@ -106,7 +106,7 @@ describe('collect.execute', () => {
   })
 
   it('partial-take: emits resource.moved from action space to player', () => {
-    const ctx = makeCtx({ spaceId: 'wood-cutter', resource: 'wood', amount: 2 })
+    const ctx = makeCtx({ targetSpaceId: 'wood-cutter', resource: 'wood', amount: 2 })
     const result = collectAction.execute(ctx)
     expect(result.type).toBe('ok')
     expect(ctx.capturedEvents).toEqual([
@@ -121,13 +121,13 @@ describe('collect.execute', () => {
   })
 
   it('partial-take: fails when space has insufficient resource', () => {
-    const ctx = makeCtx({ spaceId: 'wood-cutter', resource: 'stone', amount: 1 })
+    const ctx = makeCtx({ targetSpaceId: 'wood-cutter', resource: 'stone', amount: 1 })
     const result = collectAction.execute(ctx)
     expect(result.type).toBe('fail')
   })
 
   it('partial-take: returns resourcesGained for the requested resource (so E33 listener can read reed)', () => {
-    const ctx = makeCtx({ spaceId: 'wood-cutter', resource: 'reed', amount: 1 })
+    const ctx = makeCtx({ targetSpaceId: 'wood-cutter', resource: 'reed', amount: 1 })
     ctx.space.resources.reed = 2
     ctx.space.resources.wood = 0
     const result = collectAction.execute(ctx)
@@ -137,17 +137,17 @@ describe('collect.execute', () => {
     }
   })
 
-  it('partial-take: fails when hinted spaceId cannot be resolved (no silent fallback)', () => {
-    const ctx = makeCtx({ spaceId: 'nonexistent-space', resource: 'wood', amount: 1 })
+  it('partial-take: fails when hinted targetSpaceId cannot be resolved (no silent fallback)', () => {
+    const ctx = makeCtx({ targetSpaceId: 'nonexistent-space', resource: 'wood', amount: 1 })
     const result = collectAction.execute(ctx)
     expect(result.type).toBe('fail')
     expect(ctx.space.resources.wood).toBe(5)
   })
 
   it.each([
-    ['missing amount', { spaceId: 'wood-cutter', resource: 'wood' }],
-    ['zero amount', { spaceId: 'wood-cutter', resource: 'wood', amount: 0 }],
-    ['missing resource', { spaceId: 'wood-cutter', amount: 1 }],
+    ['missing amount', { targetSpaceId: 'wood-cutter', resource: 'wood' }],
+    ['zero amount', { targetSpaceId: 'wood-cutter', resource: 'wood', amount: 0 }],
+    ['missing resource', { targetSpaceId: 'wood-cutter', amount: 1 }],
   ])('partial-take: fails on incomplete payload (%s)', (_name, actionContext) => {
     const ctx = makeCtx(actionContext)
     const result = collectAction.execute(ctx)
@@ -157,5 +157,61 @@ describe('collect.execute', () => {
     }
     expect(ctx.space.resources.wood).toBe(5)
     expect(ctx.player.resources.wood).toBe(0)
+  })
+})
+
+describe('collect source and quantity contract', () => {
+  it.each([
+    { hints: {}, gained: { reed: 3, food: 2 } },
+    { hints: { resource: 'reed', amount: 2 }, gained: { reed: 2 } },
+    { hints: { resources: { reed: 2, food: 1 } }, gained: { reed: 2, food: 1 } },
+    { hints: { resourceTypes: ['reed', 'clay'] }, gained: { reed: 3 } },
+  ])('checks, previews and transfers the same goods from another space for $hints', ({ hints, gained }) => {
+    const ctx = makeCtx({ targetSpaceId: 'reed-bank', ...hints })
+    const target = { ...ctx.space, id: 'reed-bank', resources: { ...ctx.space.resources, wood: 0, reed: 3, food: 2 } }
+    ctx.state.actionSpaces.push(target)
+    expect(collectAction.canBeExecutedByPlayer(ctx.state, ctx.player, ctx)).toBe(true)
+    expect(collectAction.previewEffect?.(ctx)).toEqual({ kind: 'resourceExchange', resourcesGained: gained })
+    expect(collectAction.execute(ctx)).toEqual({ type: 'ok', resourcesGained: gained })
+    expect(ctx.space.resources.wood).toBe(5)
+    expect(target.resources).toMatchObject({ reed: 3 - gained.reed, food: 2 - (gained.food ?? 0) })
+    expect(ctx.capturedEvents).toMatchObject([{ resources: gained, from: { kind: 'actionSpace', spaceId: 'reed-bank' } }])
+  })
+
+  it.each([
+    { targetSpaceId: 'unknown' },
+    { targetSpaceId: null },
+    { targetSpaceId: '' },
+    { resourceTypes: ['food'] },
+    { resourceTypes: [] },
+    { resourceTypes: ['wood'], amount: 1, resource: 'wood' },
+    { resourceTypes: ['wood'], resources: { wood: 1 } },
+    { resource: 'wood', amount: 1, resources: { wood: 1 } },
+    { resource: 'wood', amount: 1.5 },
+    { resource: 'wood' },
+    { amount: 1 },
+    { resource: 'wood', amount: 6 },
+    { resources: { wood: 2, clay: 1 } },
+  ])('rejects %j before any preview or transfer from the stocked host', hints => {
+    const ctx = makeCtx(hints)
+    expect(collectAction.canBeExecutedByPlayer(ctx.state, ctx.player, ctx)).toBe(false)
+    expect(collectAction.previewEffect?.(ctx)).toBeUndefined()
+    expect(collectAction.execute(ctx).type).toBe('fail')
+    expect(ctx.space.resources.wood).toBe(5)
+    expect(ctx.player.resources.wood).toBe(0)
+    expect(ctx.capturedEvents).toEqual([])
+  })
+
+  it('allows an exact amount on the current space without an explicit source', () => {
+    const ctx = makeCtx({ resource: 'wood', amount: 1 })
+    expect(collectAction.execute(ctx)).toEqual({ type: 'ok', resourcesGained: { wood: 1 } })
+    expect(ctx.space.resources.wood).toBe(4)
+  })
+
+  it('keeps the space ID and selected types in the static collection description', () => {
+    const ctx = makeCtx({ targetSpaceId: 'wood-cutter', resourceTypes: ['wood', 'clay'] })
+    expect(collectAction.previewEffect?.({ ...ctx, previewMode: 'base' })).toEqual({
+      kind: 'collection', spaceId: 'wood-cutter', spaceNameKey: '', resourceTypes: ['wood', 'clay'],
+    })
   })
 })

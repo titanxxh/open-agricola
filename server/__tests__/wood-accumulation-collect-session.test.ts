@@ -13,10 +13,11 @@ const TREE = 'D116_TreeInspector'
 const GUARDIAN = 'B138_ForestGuardian'
 const PLOWSMITH = 'D169_Plowsmith'
 const HORSES = 'M117_DraughtHorses'
+const MILL = 'M118_TimberMill'
 const TAKE = 'TEST_TakeWood'
 
 const setup = (spaceId: string, wood: number, cards: string[], flow?: ActionFlow) => {
-  const moor = cards.includes(HORSES)
+  const moor = cards.includes(HORSES) || cards.includes(MILL)
   const session = createWorkSession({
     options: moor
       ? { playerCount: 2, enableFarmersOfTheMoor: true, allowIncompleteFarmersOfTheMoorMinorDeal: true }
@@ -36,9 +37,11 @@ const setup = (spaceId: string, wood: number, cards: string[], flow?: ActionFlow
       Object.assign(player.resources, { wood: 0, food: 2 })
       state.players[1]!.resources.food = 2
       if (moor) {
-        player.minorPlayed = [HORSES]
-        player.resources.horse = 1
-        player.houseAnimals = { [positionKey(player.roomTiles[0]!)]: 'horse' }
+        player.minorPlayed = [...cards]
+        if (cards.includes(HORSES)) {
+          player.resources.horse = 1
+          player.houseAnimals = { [positionKey(player.roomTiles[0]!)]: 'horse' }
+        }
       } else {
         state.players[1]!.occupationPlayed = cards
       }
@@ -100,7 +103,7 @@ describe.each(['forest', TREE])('wood collected from %s', spaceId => {
 })
 
 const partial = (amount: number, spaceId = TREE) =>
-  createPartialTakeFromSpaceLeaf({ sourceCard: TAKE, spaceId, resource: 'wood', amount })
+  createPartialTakeFromSpaceLeaf({ sourceCard: TAKE, targetSpaceId: spaceId, resource: 'wood', amount })
 
 it.each([
   { spaceId: TREE, amount: 3 },
@@ -128,7 +131,47 @@ it('M117 uses the three wood actually collected, excluding the four left on D116
   expect(resolveNonSkipChoice(session, result).state.players[0]!.resources).toMatchObject({ wood: 4, food: 1 })
 })
 
-it.each([{ cards: [GUARDIAN, PLOWSMITH] }, { cards: [HORSES] }])('a card gift does not trigger $cards', ({ cards }) => {
+it.each([
+  { amount: 3, fuel: 1, bonus: 0 },
+  { amount: 4, fuel: 0, bonus: 1 },
+  { amount: 4, fuel: 1, bonus: 2 },
+  { amount: 5, fuel: 1, bonus: 1 },
+])('M118 counts $amount of seven wood taken from D116 without using it (bonus $bonus)', ({ amount, fuel, bonus }) => {
+  const session = setup(TREE, 7, [MILL], partial(amount))
+  const owner = session.state.players[0]!
+  owner.resources.fuel = fuel
+  owner.occupationPlayed.push('A116_WoodCutter')
+  let result = session.takeAnytimeAction(0, TAKE)
+  expect(result.ok, result.error).toBe(true)
+  if (amount >= 4 && fuel) {
+    const { sourceCard, request } = expectWait(result).interaction
+    expect(sourceCard).toBe(MILL)
+    assert(request.kind === 'choice')
+    const choice = request.options.find(option => option.effectPreview?.kind === 'resourceExchange'
+      && option.effectPreview.resourcesGained?.wood === bonus)
+    assert(choice)
+    result = session.resolveChoice(0, choice.value)
+  }
+  expect(result.ok, result.error).toBe(true)
+  expect(result.interaction.stateId).toBe('idle')
+  expect(result.state.players[0]!.resources).toMatchObject({ wood: amount + bonus, fuel: bonus === 2 ? 0 : fuel })
+  expect(result.state.players[0]!.stats.resourcesFromBoard).toMatchObject({ wood: amount })
+  expect(result.state.actionSpaces.find(space => space.id === TREE)).toMatchObject({ takenBy: [], resources: { wood: 7 - amount } })
+  expect(result.state.events.filter(event => event.type === 'resource.moved' && event.reason === 'collect')).toMatchObject([{
+    from: { kind: 'actionSpace', spaceId: TREE }, to: { kind: 'player', playerId: owner.id }, resources: { wood: amount },
+  }])
+  expect(result.state.events.filter(event => event.type === 'actionSpace.useStarted' || event.type === 'worker.placed')).toEqual([])
+})
+
+it('M118 ignores wood collected from a non-accumulating space', () => {
+  const session = setup('day-laborer', 5, [MILL], partial(5, 'day-laborer'))
+  const result = session.takeAnytimeAction(0, TAKE)
+  expect(result.ok, result.error).toBe(true)
+  expect(result.interaction.stateId).toBe('idle')
+  expect(result.state.players[0]!.resources.wood).toBe(5)
+})
+
+it.each([{ cards: [GUARDIAN, PLOWSMITH] }, { cards: [HORSES] }, { cards: [MILL] }])('a card gift does not trigger $cards', ({ cards }) => {
   const session = setup(TREE, 7, cards, { type: 'leaf', actionId: 'gain', sourceCard: TAKE, params: { wood: 5 } })
   const result = session.takeAnytimeAction(0, TAKE)
   expect(result.ok, result.error).toBe(true)

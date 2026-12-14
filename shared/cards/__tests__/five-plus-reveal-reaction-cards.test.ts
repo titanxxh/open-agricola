@@ -229,7 +229,7 @@ describe('5+ reveal and reaction occupation cards', () => {
       type: 'leaf',
       actionId: 'collect',
       sourceCard: 'C173_TopOuter',
-      actionContext: { spaceId: 'traveling-players-56', resource: 'food', amount: 4 },
+      actionContext: { targetSpaceId: 'traveling-players-56', resource: 'food', amount: 4 },
       targetPlayerId: owner.id,
     })
   })
@@ -257,7 +257,7 @@ describe('5+ reveal and reaction occupation cards', () => {
     expect(result?.flow).toMatchObject({
       actionId: 'collect',
       targetPlayerId: owner.id,
-      actionContext: { spaceId: 'traveling-players-56', resource: 'food', amount: 4 },
+      actionContext: { targetSpaceId: 'traveling-players-56', resource: 'food', amount: 4 },
     })
   })
 

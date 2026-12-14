@@ -23,7 +23,7 @@ function setup(stock: Goods, request: Goods, hasMattock = false) {
       resources: { ...target.resources },
       canBeExecutedByPlayer: () => false,
       flow: { type: 'seq', children: [createPartialTakeFromSpaceLeaf({
-        sourceCard: '__test_partial_collect__', spaceId: targetId, resources: request,
+        sourceCard: '__test_partial_collect__', targetSpaceId: targetId, resources: request,
       })] },
     })
   } })

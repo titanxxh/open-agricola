@@ -11,7 +11,7 @@ type Option = { spaceId: string; spaceName: string; type: keyof Resource }
 const collectLeaf = (opt: Option): ActionFlow =>
   createPartialTakeFromSpaceLeaf({
     sourceCard: CARD_ID,
-    spaceId: opt.spaceId,
+    targetSpaceId: opt.spaceId,
     spaceName: opt.spaceName,
     resource: opt.type,
     includeEffectPreview: true,
