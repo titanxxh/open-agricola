@@ -616,8 +616,22 @@ export function getActionEffectPreview(node: ActionNode, registry?: ActionRegist
       sourceCard: node.sourceCard,
       actionContext: { ...context.actionContext, ...node.actionContext },
     }
-    if (definition?.costPreview && context.previewMode !== 'base') applyComputeCostResults(previewContext,
-      new HookDispatcher(requireActionHookRegistry(context.actionHooks)).computeCosts({ ...previewContext, actionId: node.actionId }))
+    if (definition?.costPreview && context.previewMode !== 'base') {
+      const hooks = new HookDispatcher(requireActionHookRegistry(context.actionHooks))
+      if (definition.getBaseChoiceOptions && definition.previewEffect && !previewContext.params?.selectedOption) {
+        const choices = affordableChoiceCandidates(hooks, previewContext, definition, node.actionId)
+        const parts = choices.flatMap(({ value }) => {
+          const variant = { ...previewContext, params: { ...previewContext.params, selectedOption: value } }
+          applyComputeCostResults(variant, hooks.computeCosts({ ...variant, actionId: node.actionId }))
+          const effect = definition.previewEffect?.(variant)
+          if (effect?.kind !== 'rule') return []
+          const description = effect.description
+          return description.kind === 'group' && description.operator === 'xor' ? description.parts : [description]
+        })
+        if (parts.length) return { kind: 'rule', description: { kind: 'group', operator: 'xor', separator: ' / ', parts } }
+      }
+      applyComputeCostResults(previewContext, hooks.computeCosts({ ...previewContext, actionId: node.actionId }))
+    }
     if (context.previewMode === 'base' && definition?.costPreview?.dependsOnHouseType) {
       const price = definition.costPreview
       const parts: ChoiceDescriptionPreview[] = (['wood', 'clay', 'stone'] as const).flatMap(houseType => {
@@ -1139,16 +1153,14 @@ export function appendComputeArgsOptions(
   return extraOptions.length ? { ...request, options: [...request.options, ...extraOptions] } : request
 }
 
-export function maybeBuildChoiceCandidates(
-  int: EngineInternals,
+function affordableChoiceCandidates(
+  hooks: HookDispatcher,
   executionContext: ActionExecutionContext,
   action: ActionDefinition,
   actionId: string,
-  eventSink: EventSink,
-): ActionExecutionResult | null {
-  if (!action.getBaseChoiceOptions) return null
-  const baseOpts = action.getBaseChoiceOptions(executionContext) ?? []
-  const candidateResults = int.hooks.computeChoiceCandidates({
+): ActionChoiceOption[] {
+  const baseOpts = action.getBaseChoiceOptions?.(executionContext) ?? []
+  const candidateResults = hooks.computeChoiceCandidates({
     ...executionContext,
     actionId,
   })
@@ -1164,14 +1176,25 @@ export function maybeBuildChoiceCandidates(
     seen.add(opt.value)
     merged.push(opt)
   }
-  const affordable = merged.filter((opt) => {
+  return merged.filter((opt) => {
     const probeCtx = {
       ...executionContext,
       params: { ...(executionContext.params ?? {}), selectedOption: opt.value },
       actionId,
     }
-    return int.hooks.isOptionAffordable(probeCtx, action)
+    return hooks.isOptionAffordable(probeCtx, action)
   })
+}
+
+export function maybeBuildChoiceCandidates(
+  int: EngineInternals,
+  executionContext: ActionExecutionContext,
+  action: ActionDefinition,
+  actionId: string,
+  eventSink: EventSink,
+): ActionExecutionResult | null {
+  if (!action.getBaseChoiceOptions) return null
+  const affordable = affordableChoiceCandidates(int.hooks, executionContext, action, actionId)
   if (affordable.length === 0) {
     return { type: 'fail', errorKey: action.noChoiceLogKey ?? 'log.action' }
   }

@@ -20,6 +20,7 @@ export type ActivateCardActionParams = {
   triggerPlayerId?: string
   mandatory?: boolean
   countCardUse?: boolean
+  optionalFlowAccepted?: true
   transactionEvents?: GameEvent[]
   actionEvents?: GameEvent[]
   actionEventStartIndex?: number

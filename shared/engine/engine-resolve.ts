@@ -445,43 +445,9 @@ export function engineResolveChoice(
         }
         return { type: 'ok' }
       }
-      if (node instanceof ParallelNode && node.mode === 'trigger-select') {
-        node.clearPending()
-        const triggerContext = contextForPendingEnvelope(context, envelope)
-        const offered = evaluateTriggerSelect(
-          node,
-          { ...triggerContext, ...currentEventReadContext(int) },
-          triggerSelectEvaluationOptions(int, triggerContext, node),
-        ).options
-        if (offered.length === 0) {
-          node.resolveRemainingTriggerChildrenForPass()
-          int.pendingNodeIdRef.value = null
-          return { type: 'ok' }
-        }
-        const selected = offered.find((opt) => opt.value === choice || opt.sourceCard === choice)
-        if (!selected || selected.disabled) {
-          int.pendingNodeIdRef.value = null
-          return rollbackAndReturn(int, { type: 'fail', errorKey: 'log.buildRoomFail' })
-        }
-        if (choice === '__pass__') {
-          node.resolveRemainingTriggerChildrenForPass()
-          int.pendingNodeIdRef.value = null
-          return { type: 'ok' }
-        }
-        const child = node.chooseCard(selected.value)
-        if (!child) {
-          int.pendingNodeIdRef.value = null
-          return rollbackAndReturn(int, { type: 'fail', errorKey: 'log.buildRoomFail' })
-        }
-        if (child.optional === true) {
-          child.optionalActive = true
-        }
-        int.pendingNodeIdRef.value = null
-        return { type: 'ok' }
-      }
       if (node instanceof OrNode || node instanceof XorNode) {
         node.clearPending()
-      } else if (!(node instanceof ActionNode)) {
+      } else if (!(node instanceof ActionNode) && !(node instanceof ParallelNode && node.mode === 'trigger-select')) {
         node.clearPending()
         int.pendingNodeIdRef.value = null
         return { type: 'ok' }
@@ -490,33 +456,36 @@ export function engineResolveChoice(
     if (node instanceof ParallelNode && node.mode === 'trigger-select') {
       const envelope = pendingEnvelopeFromHostNode(node)
       const triggerContext = contextForPendingEnvelope(context, envelope)
-      const offered = evaluateTriggerSelect(
+      const evaluation = evaluateTriggerSelect(
         node,
         { ...triggerContext, ...currentEventReadContext(int) },
         triggerSelectEvaluationOptions(int, triggerContext, node),
-      ).options
-      if (offered.length === 0) {
+      )
+      if (envelope?.request.kind === 'choice') {
+        const offer = evaluation.optionalOffer
+        if (!offer || (choice !== '__skip__' && choice !== offer.child.id)) {
+          return rollbackAndReturn(int, { type: 'fail', errorKey: 'log.buildRoomFail' })
+        }
+        if (choice === '__skip__') node.resolveRemainingTriggerChildrenForPass()
+        else {
+          node.chooseCard(offer.child.id)
+          offer.child.params = { ...offer.child.params, optionalFlowAccepted: true }
+        }
+      } else if (evaluation.options.length === 0) {
         node.resolveRemainingTriggerChildrenForPass()
-        int.pendingNodeIdRef.value = null
-        return { type: 'ok' }
+      } else {
+        const selected = evaluation.options.find(opt => opt.value === choice || opt.sourceCard === choice)
+        if (!selected || selected.disabled) {
+          return rollbackAndReturn(int, { type: 'fail', errorKey: 'log.buildRoomFail' })
+        }
+        if (choice === '__pass__') node.resolveRemainingTriggerChildrenForPass()
+        else {
+          const child = node.chooseCard(selected.value)
+          if (!child) return rollbackAndReturn(int, { type: 'fail', errorKey: 'log.buildRoomFail' })
+          if (child.optional === true) child.optionalActive = true
+        }
       }
-      const selected = offered.find((opt) => opt.value === choice || opt.sourceCard === choice)
-      if (!selected || selected.disabled) {
-        return rollbackAndReturn(int, { type: 'fail', errorKey: 'log.buildRoomFail' })
-      }
-      if (choice === '__pass__') {
-        node.resolveRemainingTriggerChildrenForPass()
-        int.pendingNodeIdRef.value = null
-        return { type: 'ok' }
-      }
-      const child = node.chooseCard(selected.value)
-      if (!child) {
-        int.pendingNodeIdRef.value = null
-        return rollbackAndReturn(int, { type: 'fail', errorKey: 'log.buildRoomFail' })
-      }
-      if (child.optional === true) {
-        child.optionalActive = true
-      }
+      node.clearPending()
       int.pendingNodeIdRef.value = null
       return { type: 'ok' }
     }
