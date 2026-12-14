@@ -2,7 +2,7 @@ import { defineOccupationCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookResult } from '../../actions/hooks'
 import type { CardImpl } from '../registry'
-import { isWoodAccumulationSpaceId } from '../helpers/action-space-categories'
+import { isWoodAccumulationSpace } from '../helpers/action-space-categories'
 
 const CARD_ID = 'B108_OvenFiringBoy'
 const listener: CardListenerRegistration = {
@@ -11,7 +11,7 @@ const listener: CardListenerRegistration = {
   phases: ['before'],
   actionSpaces: 'all',
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (!isWoodAccumulationSpaceId(context.space?.id)) return
+    if (!isWoodAccumulationSpace(context.space)) return
     return {
       flow: {
         type: 'leaf',

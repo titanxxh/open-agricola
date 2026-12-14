@@ -3,6 +3,7 @@ import type { Resource } from '../../contract/types'
 import type { DraftGameEvent, ResourceExchangedEvent, ResourceMovedEvent, ResourcePaidEvent } from '../../contract/events'
 import type { QueryableGameEvent } from '../../events/query'
 import type { CardListenerContext } from '../card-listeners'
+import { isAccumulationSpace } from './action-space-categories'
 
 type QueryableResourceExchangedEvent = ResourceExchangedEvent | DraftGameEvent<'resource.exchanged'>
 type QueryableResourceMovedEvent = ResourceMovedEvent | DraftGameEvent<'resource.moved'>
@@ -93,7 +94,7 @@ export const getAccumulationCollection = (context: CardListenerContext) => {
     if (!isResourceMovedEvent(event) || event.reason !== 'collect' || event.from.kind !== 'actionSpace'
       || event.to.kind !== 'player' || event.to.playerId !== actorId) continue
     const space = findActionSpaceById(context.state, event.from.spaceId)
-    if (space && Object.values(space.gainPerRound).some(amount => amount > 0)) return { space, resources: event.resources }
+    if (space && isAccumulationSpace(space)) return { space, resources: event.resources }
   }
   return undefined
 }

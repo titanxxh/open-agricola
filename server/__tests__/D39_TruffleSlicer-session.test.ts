@@ -3,7 +3,8 @@ import { withActiveRegistry } from '../../shared/cards/active-registry'
 import { createOfficialCardRegistry } from '../../shared/cards/__tests__/card-environment'
 import { describe, expect, it, afterEach } from 'vitest'
 import { getRegisteredCardListeners, executeCardListener, type CardListenerContext } from '../../shared/cards/card-listeners'
-import type { ActionSpace, GameState, PlayerState } from '../../shared/contract/types'
+import { mkActionSpace } from '../../shared/cards/__tests__/fixtures'
+import type { GameState, PlayerState } from '../../shared/contract/types'
 
 import '../../shared/cards/D/D039_TruffleSlicer'
 import type { ActionFlow } from '../../shared/contract/types'
@@ -55,19 +56,6 @@ const createState = (...players: PlayerState[]): GameState =>
     workPhaseObtainedResources: {},
   }) as GameState
 
-const createSpace = (id: string): ActionSpace =>
-  ({
-    id,
-    nameKey: `actions.${id}.name`,
-    descriptionKey: `actions.${id}.description`,
-    roundAvailable: 1,
-    gainPerRound: {},
-    canBeExecutedByPlayer: () => true,
-    execute: () => ({ type: 'ok' }),
-    resources: { wood: 0, clay: 0, reed: 0, stone: 0, food: 0, grain: 0, vegetable: 0, sheep: 0, boar: 0, cattle: 0, begging: 0 },
-    takenBy: [],
-  }) as ActionSpace
-
 const findListener = (ruleOwner: TestCardRegistry, id: string) =>
   {
   const lookupRule1 = () => getRegisteredCardListeners().find((l) => l.id === id)
@@ -84,7 +72,7 @@ describe('D039_TruffleSlicer', () => {
     const result = withActiveRegistry(ruleRegistry, () => executeCardListener(listener!, {
       state: createState(player),
       player,
-      space: createSpace('forest'),
+      space: mkActionSpace({ id: 'forest', gainPerRound: { wood: 3 } }),
       actionId: 'place-farmer',
       phase: 'before',
       result: { type: 'ok' },
@@ -108,7 +96,7 @@ describe('D039_TruffleSlicer', () => {
     const result = withActiveRegistry(ruleRegistry, () => executeCardListener(listener, {
       state: createState(player),
       player,
-      space: createSpace('copse'),
+      space: mkActionSpace({ id: 'copse', gainPerRound: { wood: 1 } }),
       actionId: 'place-farmer',
       phase: 'before',
       result: { type: 'ok' },
@@ -124,7 +112,7 @@ describe('D039_TruffleSlicer', () => {
     const result = withActiveRegistry(ruleRegistry, () => executeCardListener(listener, {
       state: createState(player),
       player,
-      space: createSpace('grove'),
+      space: mkActionSpace({ id: 'grove', gainPerRound: { wood: 2 } }),
       actionId: 'place-farmer',
       phase: 'before',
       result: { type: 'ok' },
@@ -140,7 +128,7 @@ describe('D039_TruffleSlicer', () => {
     const result = withActiveRegistry(ruleRegistry, () => executeCardListener(listener, {
       state: createState(player),
       player,
-      space: createSpace('reed-bank'),
+      space: mkActionSpace({ id: 'reed-bank', gainPerRound: { reed: 1 } }),
       actionId: 'place-farmer',
       phase: 'before',
       result: { type: 'ok' },
@@ -156,7 +144,7 @@ describe('D039_TruffleSlicer', () => {
     const result = withActiveRegistry(ruleRegistry, () => executeCardListener(listener, {
       state: createState(player),
       player,
-      space: createSpace('forest'),
+      space: mkActionSpace({ id: 'forest', gainPerRound: { wood: 3 } }),
       actionId: 'place-farmer',
       phase: 'before',
       result: { type: 'ok' },
@@ -172,7 +160,7 @@ describe('D039_TruffleSlicer', () => {
     const result = withActiveRegistry(ruleRegistry, () => executeCardListener(listener, {
       state: createState(player),
       player,
-      space: createSpace('forest'),
+      space: mkActionSpace({ id: 'forest', gainPerRound: { wood: 3 } }),
       actionId: 'place-farmer',
       phase: 'before',
       result: { type: 'ok' },

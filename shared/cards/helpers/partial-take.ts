@@ -1,5 +1,6 @@
 import type { ActionFlow, ActionSpace, GameState, Resource, ResourceKey } from '../../contract/types'
 import type { CollectableResource } from '../../contract/resource-keys'
+import { findActionSpaceById } from '../../domain/space'
 
 type PartialTakeFromSpaceOptions = {
   sourceCard: string
@@ -56,11 +57,14 @@ export const isPartialTake = (actionContext: Record<string, unknown> | undefined
   actionContext?.resource !== undefined || actionContext?.amount !== undefined
   || actionContext?.resources !== undefined || actionContext?.resourceTypes !== undefined
 
+export const getCollectSource = (context: CollectStepContext): ActionSpace | undefined => {
+  const id = context.actionContext?.spaceId
+  return typeof id === 'string' ? findActionSpaceById(context.state, id) : context.space
+}
+
 export const collectTakeAmount = (context: CollectStepContext, resource: ResourceKey): number => {
   const hints = context.actionContext ?? {}
-  const target = typeof hints.spaceId === 'string'
-    ? context.state.actionSpaces.find(space => space.id === hints.spaceId)
-    : context.space
+  const target = getCollectSource(context)
   if (hints.resources && typeof hints.resources === 'object') {
     const amount: unknown = Reflect.get(hints.resources, resource)
     return typeof amount === 'number' ? amount : 0
