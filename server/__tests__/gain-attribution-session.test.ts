@@ -65,7 +65,7 @@ const driveCardFlow = (
   return resp
 }
 
-describe('BGA gain attribution regressions', () => {
+describe('Gain attribution regressions', () => {
   it('A147 attributes the bought animal to Animal Dealer', () => {
     const { session, state } = setup(3)
     const owner = state.players[0]!

@@ -8,7 +8,7 @@
 
 ADR 0048 let the animal reorganization panel cook only unassigned Pending Reserve Animals, and only when the reorganization came from an acquisition. A player who received a cattle with a sheep already in the house's pet slot could not keep the cattle and cook the sheep from that panel; the Exchange Center path was the only way. Reorganizations caused by lost capacity, a manual reorganization, or a retained game without the acquisition origin showed no panel at all.
 
-The owner ruled on 2026-12-11 that every animal a reorganization leaves over may be cooked, except newborns from breeding. The revised rulebook (p. 9) also forbids cooking the parent animals during the breeding phase: "You are explicitly forbidden to turn the parent animals or the newborn into food during the breeding phase." The project previously applied that sentence as "no animal cooking during breeding" (#1158). BGA lets players cook parents as well; the owner chose the rulebook wording instead.
+The owner ruled on 2026-12-11 that every animal a reorganization leaves over may be cooked, except newborns from breeding. The revised rulebook (p. 9) also forbids cooking the parent animals during the breeding phase: "You are explicitly forbidden to turn the parent animals or the newborn into food during the breeding phase." The project previously applied that sentence as "no animal cooking during breeding" (#1158).
 
 ## Decision
 

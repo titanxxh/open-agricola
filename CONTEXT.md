@@ -49,8 +49,8 @@ _Avoid_: 原始行动使用历史、不同人员身份计数、Round Work Order
 _Avoid_: 已确认缺陷、直接修复依据
 
 **Rule Alignment Gap（规则对齐缺口）**:
-适用的官方规则、牌面或裁定已确认 Open Agricola 的可达行动、合法选择或权威结果与之不一致。BGA 提交只能作为发现和复现证据；证据冲突由 maintainer 裁定。
-_Avoid_: 规则修改、仅凭 BGA 提交确认
+适用的官方规则、牌面或裁定已确认 Open Agricola 的可达行动、合法选择或权威结果与之不一致。其他实现的改动只能作为发现和复现证据；证据冲突由 maintainer 裁定。
+_Avoid_: 规则修改、仅凭其他实现确认
 
 **Project Rule Interpretation（项目规则解释）**:
 现有官方证据未能唯一确定行为时，由维护者为本项目明确采纳的局部规则解释。它不等同于已证实的官方裁定，也不自动推广到其他卡牌或一般规则。
@@ -964,7 +964,7 @@ _Avoid_: listener phase
 _Avoid_: 卡牌自己扫所有玩家、为单卡新增 custom turn-order
 
 **Card Listener**:
-响应 Rule Action、Action Space Use 或领域事实时点的卡牌反应，触发对象由牌面决定。listener handler 必须是 state-pure flow builder：只能读 state / events 并返回 flow 或结构化结果。本牌的 played listener 不响应自身 `occupation` / `improvement` 的 `immediatelyAfter` / `after`；该资格排除不改变提交后卡牌数量，也不冻结随后 Action Space Use 阶段的来源。触发时机遵循 ADR 0033：根据牌面、官方裁定和已记录的 Project Rule Interpretation，在 OA 自身的行动生命周期与 Reaction Window 中选择阶段。`before` 奖励在同一次宿主行动内可用；同一完成边界先结清 `immediatelyAfter`，再进入普通 `after`。同窗来源由拥有者选择顺序，每次结算后按实时状态重新判断剩余来源。BGA 等参考实现用于比较行为，不以其 handler 名称、回调先后或流程嵌套决定 OA 阶段。
+响应 Rule Action、Action Space Use 或领域事实时点的卡牌反应，触发对象由牌面决定。listener handler 必须是 state-pure flow builder：只能读 state / events 并返回 flow 或结构化结果。本牌的 played listener 不响应自身 `occupation` / `improvement` 的 `immediatelyAfter` / `after`；该资格排除不改变提交后卡牌数量，也不冻结随后 Action Space Use 阶段的来源。触发时机遵循 ADR 0033：根据牌面、官方裁定和已记录的 Project Rule Interpretation，在 OA 自身的行动生命周期与 Reaction Window 中选择阶段。`before` 奖励在同一次宿主行动内可用；同一完成边界先结清 `immediatelyAfter`，再进入普通 `after`。同窗来源由拥有者选择顺序，每次结算后按实时状态重新判断剩余来源。参考实现用于比较行为，不以其 handler 名称、回调先后或流程嵌套决定 OA 阶段。
 _Avoid_: dispatch 阶段直接修改 `GameState`、`PlayerState` 或 `cardStates`；把参考实现的 handler 名称直接映射为 OA 阶段；把玩家可选择的有效顺序改成固定卡牌顺序
 
 **Reaction Hook**:

@@ -75,7 +75,7 @@ vi.mock('../../contexts/LocaleContext', async () => {
     'platform.enableThroughTheSeasons': 'Enable Through the Seasons expansion',
     'platform.enableFarmersOfTheMoor': 'Enable Farmers of the Moor expansion',
     'platform.moorBalanceRules': 'Moor balance rules',
-    'platform.moorBalanceRulesHint': 'Apply BGA optional card balance rules',
+    'platform.moorBalanceRulesHint': 'Apply the optional balance rules to the affected cards.',
     'platform.allowIncompleteFarmersOfTheMoorMinorDeal': 'Allow an incomplete Farmers of the Moor minor improvement pool',
     'platform.snakeOpeningHint': 'Every player starts with 3 food. In round 1, each player’s second person is placed in reverse turn order.',
     'platform.cancel': 'Cancel',

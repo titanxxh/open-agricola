@@ -149,7 +149,7 @@ anytime                  注册额外的 anytime 行动
 - **`onBeforePlayerTurn`** 是唯一的 non-flow hook：只做 skip-control，返回 `{ skipTurn?: true } | void`，从不返回 `ActionFlow`，也不产生 pending。
 - **定时规则**：`CardEffect.timedRules` 声明闭合的 `TimedRule` / `RuleBody`，由原生注册编译进既有 hook；`timed-rules.ts` 不查询运行时注册表。执行期公式来自 `rule-queries.ts`。
 
-测试：`server/__tests__/{preparation-bga-session,before-harvest-reaction-dispatch-session,stage-animal-settlement-session,parallel-trigger-multi-session,stage-window-dispatch-session}.test.ts`、`server/__tests__/stage-hook-flow.test.ts`、`shared/actions/__tests__/future-meeples-entries.test.ts`、`shared/cards/__tests__/printed-timing-hooks.test.ts`。
+测试：`server/__tests__/{preparation-windows-session,before-harvest-reaction-dispatch-session,stage-animal-settlement-session,parallel-trigger-multi-session,stage-window-dispatch-session}.test.ts`、`server/__tests__/stage-hook-flow.test.ts`、`shared/actions/__tests__/future-meeples-entries.test.ts`、`shared/cards/__tests__/printed-timing-hooks.test.ts`。
 
 ## Listener 纯度
 

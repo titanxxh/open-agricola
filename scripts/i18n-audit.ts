@@ -4,6 +4,7 @@ import * as path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { glob } from 'glob'
 import { extractReferencesFromFiles, type StaticRef, type DynamicRef } from './i18n/extract-references'
+import { hasPlatformName } from './check-platform-names'
 import { prepareLanguagePacks } from './prepare-language-packs'
 import { combineLanguageParts, parseLanguageManifest } from '../shared/i18n'
 
@@ -39,6 +40,7 @@ export interface MissingKey {
 }
 
 export interface AuditResult {
+  platformReferences: string[]
   missing: MissingKey[]
   dynamic: DynamicRef[]
 }
@@ -61,7 +63,13 @@ export function computeAuditResult(
     }
   }
   missing.sort((a, b) => a.key.localeCompare(b.key))
-  return { missing, dynamic: [] }
+  const platformReferences: string[] = []
+  for (const [locale, messages] of dictionaries) {
+    for (const [key, value] of messages) {
+      if (hasPlatformName(key) || hasPlatformName(value)) platformReferences.push(`${locale}:${key}`)
+    }
+  }
+  return { missing, dynamic: [], platformReferences }
 }
 
 export const I18N_SOURCE_HINT = [
@@ -92,6 +100,7 @@ async function main() {
   }))
   const result = computeAuditResult(refs.static, dictionaries)
   result.dynamic = refs.dynamic
+  for (const entry of result.platformReferences) console.error(`${entry} — remove the external platform name`)
 
   console.log(`i18n audit: ${refs.static.length} static refs, ${refs.dynamic.length} dynamic refs`)
   console.log([...dictionaries].map(([locale, messages]) => `${locale}: ${messages.size} keys`).join('; '))
@@ -118,7 +127,7 @@ async function main() {
     console.log(I18N_SOURCE_HINT)
   }
 
-  if (result.missing.length > 0 && !noFail) process.exit(1)
+  if ((result.platformReferences.length > 0 || result.missing.length > 0) && !noFail) process.exit(1)
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

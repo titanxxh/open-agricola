@@ -93,13 +93,6 @@ describe('restart-local preview mode', () => {
     expect(script).not.toContain('LAN_IP=$(get_lan_ip)\nif')
   })
 
-  it('does not reference any reference image source', () => {
-    expect(script).not.toContain('x.boardgamearena.net')
-    expect(script).not.toContain('BGA_CDN_BASE_URL')
-    expect(script).not.toContain('BGA_IMAGE_DIR')
-    expect(script).not.toContain('bga-img')
-  })
-
   it('documents and wires --moor for fixed dev rooms', () => {
     expect(script).toContain('[--parents] [--seasons] [--moor] [--draft] [--preview]')
     expect(script).toContain('--moor')

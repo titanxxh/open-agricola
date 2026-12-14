@@ -9,7 +9,7 @@ it('reminds an account when its non-primary owned seat is waiting', () => {
 })
 
 describe('turnTabTitle', () => {
-  it('cycles the BGA frames and restores the base title', () => {
+  it('cycles the turn indicator frames and restores the base title', () => {
     expect(turnTabTitle('Open Agricola', true, false)).toBe('◢ Open Agricola')
     expect(turnTabTitle('◢ Open Agricola', true, false)).toBe('◣ Open Agricola')
     expect(turnTabTitle('◣ Open Agricola', true, false)).toBe('◤ Open Agricola')

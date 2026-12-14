@@ -147,7 +147,7 @@ Window-specific invariants:
 - **`onBeforePlayerTurn`** is the one non-flow hook: skip-control only, `{ skipTurn?: true } | void`, never an `ActionFlow`, never pending.
 - **Timed rules**: `CardEffect.timedRules` declares a closed `TimedRule` / `RuleBody` that native registration compiles into existing hooks; `timed-rules.ts` reads no runtime registry. Execution-time formulas come from `rule-queries.ts`.
 
-Tests: `server/__tests__/{preparation-bga,before-harvest-reaction-dispatch,stage-animal-settlement,parallel-trigger-multi,stage-window-dispatch}-session.test.ts`, `server/__tests__/stage-hook-flow.test.ts`, `shared/actions/__tests__/future-meeples-entries.test.ts`, `shared/cards/__tests__/printed-timing-hooks.test.ts`.
+Tests: `server/__tests__/{preparation-windows,before-harvest-reaction-dispatch,stage-animal-settlement,parallel-trigger-multi,stage-window-dispatch}-session.test.ts`, `server/__tests__/stage-hook-flow.test.ts`, `shared/actions/__tests__/future-meeples-entries.test.ts`, `shared/cards/__tests__/printed-timing-hooks.test.ts`.
 
 ## Listener purity
 
