@@ -79,11 +79,11 @@ describe('A018 Wheel Plow parity', () => {
     expect(response.state.events.filter(event => event.type === 'farm.fieldPlowed').map(event => event.sourceCardId)).toEqual([CARD_ID, CARD_ID, undefined])
   })
 
-  it('A018 S3: declining the first-person bonus consumes Wheel Plow but keeps the normal plow', () => {
+  it('A018 S3: declining the bonus preserves Wheel Plow and keeps the normal plow', () => {
     const session = setup()
     const response = completePlowUse(session, session.takeAction(0, 'farmland'), CARD_ID, 0)
     expect(response.state.players[0]!.fields).toHaveLength(1)
-    expect(response.state.players[0]!.cardStates[CARD_ID]?.flagged).toBe(true)
+    expect(response.state.players[0]!.cardStates[CARD_ID]?.flagged).toBeFalsy()
   })
 
   it('A018 S4: Farmland used by the second person does not trigger Wheel Plow', () => {
@@ -163,13 +163,17 @@ describe('ae-negative-04-plows', () => {
       assert.equal(r.state.players[0]!.resources.grain, 0)
       assert.deepEqual(r.state.players[0]!.fields.map(f => f.stacks[0]?.remaining), [3, 3, 3]); finished(r)
     })
-    it('A018 N5 decline consumption is recorded without deciding the optional allowance rule', () => {
+    it('A018 N5 declining leaves both bonus fields available to the first person next round', () => {
       const s = setup(); let r = skip(s, turn(s, 0, 'farmland')); r = plow(s, r)
       assert.equal(fields(r), 1); finished(r)
-      assert.equal(r.state.players[0]!.cardStates[WHEEL]?.flagged, true)
+      assert.ok(!r.state.players[0]!.cardStates[WHEEL]?.flagged)
       endRound(s)
       r = plow(s, turn(s, 0, 'farmland'))
-      assert.equal(fields(r), 2); finished(r)
+      r = plow(s, r)
+      r = plow(s, r)
+      assert.equal(r.state.players[0]!.cardStates[WHEEL]?.flagged, true)
+      assert.equal(fields(r), 4)
+      finished(r)
     })
     it('A018 N6 last free farm tile cannot create phantom bonus fields', () => {
       const s = setup({ lastPlot: true }); let r = plow(s, turn(s, 0, 'farmland'), { row: 0, col: 4 })
@@ -178,7 +182,8 @@ describe('ae-negative-04-plows', () => {
     })
   })
   it('A018 N7 the card can plow the final plot before its satisfied Farmland host without phantom fields', () => {
-    const s = setup({ lastPlot: true }); const normal = turn(s, 0, 'farmland')
+    const s = setup({ lastPlot: true })
+    const normal = farm(s, turn(s, 0, 'farmland'))
     assert.equal(normal.interaction.stateId === 'wait' ? normal.interaction.sourceCard : undefined, WHEEL)
     let r = plow(s, normal, { row: 0, col: 4 })
     if (r.interaction.stateId === 'wait' && r.interaction.request.kind === 'select-trigger') r = choice(s, r, o => o.value === WHEEL)

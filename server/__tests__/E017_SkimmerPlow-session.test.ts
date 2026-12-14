@@ -92,8 +92,8 @@ describe('ae-negative-31-plows', () => {
     for (const space of ['farmland', 'cultivation']) {
       const card = 'E017_SkimmerPlow', s = setup(card, 14, st => { Object.assign(st.players[0]!.resources, { grain: 1, vegetable: 1 }); })
       let r = take(s, space)
-      r = plow(s, accept(s, r, card))
       r = plow(s, r)
+      r = plow(s, accept(s, r, card))
       assert.equal(r.state.players[0]!.fields.length, 2)
       if (space === 'cultivation') {
         const fs = r.state.players[0]!.fields

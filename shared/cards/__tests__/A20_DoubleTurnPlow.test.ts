@@ -51,7 +51,7 @@ describe('A020_DoubleTurnPlow', () => {
     expect(A20Card.evenMoreSet).toBe(true)
   })
 
-  it('onBuy returns seq flow with 2 optional plow actions', () => {
+  it('accepting the optional sequence requires its first plow and allows a second', () => {
     const effect = getCardEffect(CARD_ID)
     expect(effect).not.toBeNull()
     const player = createPlayer()
@@ -63,7 +63,7 @@ describe('A020_DoubleTurnPlow', () => {
     expect(seq.optional).toBe(true)
     expect(seq.children).toHaveLength(2)
     expect(seq.children[0].actionId).toBe('plow')
-    expect(seq.children[0].optional).toBe(true)
+    expect(seq.children[0].optional).toBeFalsy()
     expect(seq.children[0].sourceCard).toBe(CARD_ID)
     expect(seq.children[1].actionId).toBe('plow')
     expect(seq.children[1].optional).toBe(true)

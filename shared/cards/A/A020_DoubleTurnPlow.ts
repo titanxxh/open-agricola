@@ -1,20 +1,21 @@
 import { defineMinorCard } from '../card-source'
+import { optionalSecondPlow } from '../helpers/paired-plow'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'A020_DoubleTurnPlow'
 const cardImpl = {
   getBaseCosts: ({ state }) => [{ grain: 1, food: state.round > 3 ? 1 : 0 }],
   effect: {
-  id: CARD_ID,
-  onBuy: () => ({
-    type: 'seq' as const,
-    optional: true,
-    children: [
-      { type: 'leaf' as const, actionId: 'plow', sourceCard: CARD_ID, optional: true },
-      { type: 'leaf' as const, actionId: 'plow', sourceCard: CARD_ID, optional: true },
-    ],
-  }),
-},
+    id: CARD_ID,
+    onBuy: () => ({
+      type: 'seq',
+      optional: true,
+      children: [
+        { type: 'leaf', actionId: 'plow', sourceCard: CARD_ID },
+        optionalSecondPlow(CARD_ID),
+      ],
+    }),
+  },
   prerequisiteCheck: (_player, state) => {
     if (!state) return true
     return state.round <= 5
