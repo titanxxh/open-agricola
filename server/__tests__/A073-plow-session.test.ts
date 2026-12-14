@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
 import type { GameState } from '../../shared/contract/types'
 import { choice, play, WHEEL, DOUBLE, MOLD } from './_helpers/audit/ae-negative-04-plows'
+import { completeRound } from './_helpers/audit/ae-negative-31-plows'
 import { createWorkSession, forkSession, loadTestCardImpls } from './_helpers/session-fixtures'
 import { resolveNonSkipChoice, resolveSkipChoice } from './_helpers/trigger-select'
 
@@ -72,6 +73,38 @@ describe('Agricultural Fertilizers and two-field plowing', () => {
       [{ kind: 'grain', remaining: 2 }], [{ kind: 'vegetable', remaining: 1 }],
     ])
     expect(done.interaction).toMatchObject({ request: { kind: 'confirm-next-player' } })
+  })
+
+  it.each([false, true])('extends only the Farmland plow granted by Steam Plow and sows after all fields (Swing Plow %s)', swing => {
+    const steam = 'D018_SteamPlow'
+    const session = setup(SKIMMER, state => {
+      state.round = 5
+      const owner = state.players[0]!
+      owner.minorPlayed.push(steam)
+      if (swing) {
+        owner.occupationPlayed.push('C123_Freemason')
+        owner.minorPlayed.push(SWING)
+        owner.cardStates[SWING] = { stack: ['field', 'field'] }
+      }
+      Object.assign(owner.resources, { wood: 2, food: 1 })
+    })
+    const home = completeRound(session, ['grain-seeds', 'forest', 'clay-pit', 'reed-bank'])
+    let normal = accept(session, home, steam)
+    if (swing) {
+      const second = plow(session, accept(session, normal, SWING), 1, SWING)
+      normal = plow(session, accept(session, second, SWING), 2, SWING)
+    }
+    const col = swing ? 4 : 2
+    const extra = plow(session, normal, col - 1, steam)
+    expect(extra.state.players[0]!.resources).toMatchObject({ wood: 0, food: 0 })
+    const offer = plow(session, accept(session, extra, SKIMMER), col, SKIMMER)
+    expect(offer.interaction).toMatchObject({ sourceCard: FERTILIZERS })
+    accept(session, swing ? resolveSkipChoice(session, offer) : offer, FERTILIZERS)
+    const done = session.commitSelectionChoice(0, { crops: [{ row: 0, col, crop: 'grain' }] })
+    expect(done.ok, done.error).toBe(true)
+    expect(done.state.players[0]!.fields.at(-1)?.stacks).toEqual([{ kind: 'grain', remaining: 2 }])
+    expect(done.state.events.filter(event => event.type === 'worker.placed')).toHaveLength(4)
+    expect(done.state.round).toBe(6)
   })
 
   it('does not grant Sow when the Skimmer field is declined', () => {

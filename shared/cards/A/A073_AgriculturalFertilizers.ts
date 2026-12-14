@@ -11,9 +11,18 @@ const CARD_ID = 'A073_AgriculturalFertilizers'
 
 const sow = (): ActionFlow => ({ type: 'leaf', actionId: 'sow', optional: true, sourceCard: CARD_ID })
 
-const pendingSows = (player: PlayerState, token: number) => {
-  const pending = readCardExtraData<{ token: number; count: number }>(player, CARD_ID, 'plowSows')
+type PlowScope = number | string
+
+const pendingSows = (player: PlayerState, token: PlowScope) => {
+  const pending = readCardExtraData<{ token: PlowScope; count: number }>(player, CARD_ID, 'plowSows')
   return pending?.token === token ? pending.count : 0
+}
+
+const offerSows = (player: PlayerState, token: PlowScope | undefined): ActionFlow | undefined => {
+  if (token === undefined) return
+  const count = pendingSows(player, token)
+  if (count === 0) return
+  return count === 1 ? sow() : { type: 'seq', children: Array.from({ length: count }, sow) }
 }
 
 const afterListener: CardListenerRegistration = {
@@ -24,7 +33,8 @@ const afterListener: CardListenerRegistration = {
   handler: context => {
     if (context.actionId === 'plow') {
       if (!completedPlowPair(context)) return
-      const token = readTurnScopeToken(context.player)
+      const useId = context.actionContext?.plowPairUseId
+      const token = readTurnScopeToken(context.player) ?? (typeof useId === 'string' ? useId : undefined)
       if (token === undefined) return { sourceCard: CARD_ID, flow: sow() }
       const count = pendingSows(context.player, token) + 1
       return {
@@ -40,17 +50,23 @@ const afterListener: CardListenerRegistration = {
   },
 }
 
+const afterWorkerlessPlow: CardListenerRegistration = {
+  id: 'A73-agri-fert-after-workerless-plow',
+  mandatory: true,
+  cardIds: [CARD_ID],
+  actionSpaces: ['farmland', 'cultivation'],
+  phases: ['after'],
+  handler: ({ player, actionSpaceUse }) => {
+    const flow = offerSows(player, actionSpaceUse?.useId)
+    if (flow) return { flow, sourceCard: CARD_ID, countCardUse: false }
+  },
+}
+
 const cardImpl = {
-  listeners: [afterListener],
+  listeners: [afterListener, afterWorkerlessPlow],
   effect: {
     id: CARD_ID,
-    onEndTurn: (_state, player) => {
-      const token = readTurnScopeToken(player)
-      if (token === undefined) return
-      const count = pendingSows(player, token)
-      if (count === 0) return
-      return count === 1 ? sow() : { type: 'seq', children: Array.from({ length: count }, sow) }
-    },
+    onEndTurn: (_state, player) => offerSows(player, readTurnScopeToken(player)),
   },
   reaches: [] as readonly string[],
 } satisfies CardImpl

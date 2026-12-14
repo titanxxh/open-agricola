@@ -31,7 +31,7 @@ const listener: CardListenerRegistration = {
         children: [
           { type: 'leaf', actionId: 'plow', sourceCard: CARD_ID },
           { type: 'leaf', actionId: 'special-effect', sourceCard: CARD_ID, params: { kind: 'set-flag', flag: true } },
-          optionalSecondPlow(CARD_ID),
+          optionalSecondPlow(CARD_ID, context.actionSpaceUse?.useId),
         ],
       },
       sourceCard: CARD_ID,
