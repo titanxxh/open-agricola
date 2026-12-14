@@ -58,6 +58,41 @@ const triggered = (response: SessionResponse, cards: string[]) => response.state
   .map(event => event.sourceCardId)
 
 describe('L1–L2: one owner’s after reactions', () => {
+  it('offers the sole applicable effect once and rechecks dormant siblings after accepting', () => {
+    const session = work(orderReactionsManually)
+    register(session, [
+      forestAfter(OPTIONAL, { type: 'leaf', actionId: 'gain', optional: true, params: { clay: 1 } }),
+      { id: GAIN, cardIds: [GAIN], actionSpaces: ['forest'], phases: ['after'], handler: ({ player }) => {
+        if (!player.resources.clay) return
+        return { sourceCard: GAIN, flow: { type: 'leaf', actionId: 'gain', params: { food: 1 } } }
+      } },
+    ])
+    const offer = session.takeAction(0, 'forest')
+    expect(waiting(offer)).toMatchObject({ sourceCard: OPTIONAL, request: { kind: 'choice' } })
+    expect(values(offer)).toContain('__skip__')
+    const accepted = choose(session, offer, values(offer).find(value => value !== '__skip__')!)
+    expect(waiting(accepted).request.kind).toBe('confirm-next-player')
+    expect(accepted.state.players[0]!.resources).toMatchObject({ food: 6, clay: 1 })
+    expect(triggered(accepted, [OPTIONAL, GAIN])).toEqual([OPTIONAL, GAIN])
+    expect(session.undoAction().ok).toBe(true)
+    const repeated = session.takeAction(0, 'forest')
+    const skipped = choose(session, repeated, '__skip__')
+    expect(skipped.state.players[0]!.resources).toMatchObject({ food: 5, clay: 0 })
+    expect(triggered(skipped, [OPTIONAL, GAIN])).toEqual([])
+  })
+
+  it('keeps a temporarily unaffordable source visible alongside the enabled one', () => {
+    const session = work(() => {})
+    register(session, [
+      forestAfter(OPTIONAL, { type: 'leaf', actionId: 'gain', optional: true, params: { food: 1 } }),
+      forestAfter(PAY, { type: 'leaf', actionId: 'pay', optional: true, params: { cost: { food: 6 } } }),
+    ])
+    const response = session.takeAction(0, 'forest')
+    expect(waiting(response).request.kind).toBe('select-trigger')
+    expect(values(response)).toEqual([OPTIONAL, PAY, '__pass__'])
+    expect(waiting(response).request.options?.find(option => option.value === PAY)?.disabled).toBe(true)
+  })
+
   it('L1 on: the independent gain settles at once; the optional reaction keeps [card, Pass]', () => {
     const session = work(() => {})
     ownReactions(session)

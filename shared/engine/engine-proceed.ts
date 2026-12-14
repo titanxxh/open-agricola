@@ -35,6 +35,7 @@ import {
   executeCardListener,
   getListenerById,
 } from '../cards/card-listeners'
+import { getCardEffect } from '../cards/card-effects'
 import { incCardUsed } from '../cards/helpers/card-state'
 import type { EngineInternals } from './engine-internals'
 import {
@@ -68,7 +69,7 @@ import {
 } from './engine-utils'
 import type { InteractionContextSnapshot, PendingEnvelope } from './types'
 import { isActivateCardActionNode, type ActivateCardActionNode } from './activation-action'
-import { evaluateTriggerSelect, type TriggerSelectEvaluationOptions } from './trigger-select'
+import { evaluateTriggerSelect, type TriggerSelectEvaluation, type TriggerSelectEvaluationOptions } from './trigger-select'
 import { autoResolvedTriggerChild } from './trigger-auto-resolve'
 import {
   getSuppressedBeforeListenerIds,
@@ -511,6 +512,75 @@ const pendingEnvelopeChoices = (envelope: PendingEnvelope): ActionChoiceOption[]
 const isInactiveOptionalHost = (node: EngineNode): boolean =>
   node.optional === true && node.optionalActive === false
 
+const optionalExecutionContext = (
+  int: EngineInternals,
+  context: EngineContext,
+  actionNode: ActionNode,
+): ActionExecutionContext => {
+  const actionContext = actionContextForNode(actionNode, int)
+  return {
+    ...actionSpaceQueryContext(actionNode),
+    actionHooks: int.hooks.actionHooks,
+    state: context.state,
+    player: context.player,
+    space: resolveExecutionSpace(context.state, context.space, actionContext),
+    params: actionNode.params,
+    sourceCard: actionNode.sourceCard,
+    actionContext,
+    emitPrivateEvent: context.emitPrivateEvent,
+    reportProtectedObservation: context.reportProtectedObservation,
+  }
+}
+
+const optionalActionOptions = (
+  int: EngineInternals,
+  node: EngineNode,
+  actionNode: ActionNode,
+  executionContext: ActionExecutionContext,
+  doable: boolean,
+  value = actionNode.id,
+): ActionChoiceOption[] => {
+  const label = getChoiceLabel(node, int.registry) ?? {
+    labelKey: actionNode.choiceLabelKey ?? int.registry.getRequired(actionNode.actionId).nameKey,
+    labelParams: actionNode.choiceLabelParams,
+  }
+  const optionalDescription = getNodeDescriptionPreview(node, int.registry, executionContext)
+  return [
+    {
+      value,
+      labelKey: label.labelKey,
+      ...(!doable ? { disabled: true } : {}),
+      labelParams: label.labelParams,
+      sourceCard: actionNode.sourceCard,
+      effectPreview: firstDescriptionEffect(optionalDescription),
+      descriptionPreview: optionalDescription,
+      target: getNodeFarmTarget(node, executionContext),
+    },
+    { value: '__skip__', labelKey: 'ui.interactionOptionalSkip' },
+  ]
+}
+
+const previewOptionalTrigger = (
+  int: EngineInternals,
+  context: EngineContext,
+  offer: NonNullable<TriggerSelectEvaluation['optionalOffer']>,
+): ActionChoiceOption[] | undefined => {
+  const flow = applyDefaultSourceCardToFlow(offer.flow, offer.sourceCard)
+  const preview = buildFlowNode({ registry: int.registry, counterRef: { value: 0 } }, flow, offer.child.ownerPlayerId)
+  const first = findActionNode(preview)
+  if (!first?.sourceCard || first.sourceCard !== offer.child.params.cardId || getCardEffect(first.sourceCard)?.resolveChoice) return undefined
+  const execution = optionalExecutionContext(int, context, first)
+  const check = { ...execution, ...currentEventReadContext(int) }
+  if (!canStartNode(int, check, preview)) return undefined
+  const replacement = int.hooks.applyComputeReplace({ ...check, actionId: first.actionId })
+  if (replacement.alternatives.length || replacement.actionId !== first.actionId) return undefined
+  const options = optionalActionOptions(int, preview, first, execution, true, offer.child.id)
+  const effect = options[0]?.effectPreview
+  if (!effect || options[0]?.descriptionPreview?.kind !== 'action') return undefined
+  if (effect.kind === 'rule' && effect.description.kind === 'group' && !effect.description.parts.length) return undefined
+  return options
+}
+
 const buildOptionalPrompt = (
   int: EngineInternals,
   context: EngineContext,
@@ -525,19 +595,7 @@ const buildOptionalPrompt = (
   if (!action) {
     throw new Error(`missing action definition: ${actionNode.actionId}`)
   }
-  const actionContext = actionContextForNode(actionNode, int)
-  const executionContext: ActionExecutionContext = {
-    ...actionSpaceQueryContext(actionNode),
-    actionHooks: int.hooks.actionHooks,
-    state: context.state,
-    player: context.player,
-    space: resolveExecutionSpace(context.state, context.space, actionContext),
-    params: actionNode.params,
-    sourceCard: actionNode.sourceCard,
-    actionContext,
-    emitPrivateEvent: context.emitPrivateEvent,
-    reportProtectedObservation: context.reportProtectedObservation,
-  }
+  const executionContext = optionalExecutionContext(int, context, actionNode)
   const doable = canStartNode(int, { ...executionContext, ...currentEventReadContext(int) }, node)
   const offerable = !doable && node.requiresExplicitChoice === true
     && action.canBeOfferedByPlayer?.(context.state, context.player, executionContext) === true
@@ -560,24 +618,7 @@ const buildOptionalPrompt = (
       return { type: 'ok', nodeId: node.id, result: { type: 'ok' } }
     }
   }
-  const label = getChoiceLabel(node, int.registry) ?? {
-    labelKey: actionNode.choiceLabelKey ?? action.nameKey,
-    labelParams: actionNode.choiceLabelParams,
-  }
-  const optionalDescription = getNodeDescriptionPreview(node, int.registry, executionContext)
-  const optionalOptions: ActionChoiceOption[] = [
-    {
-      value: actionNode.id,
-      labelKey: label.labelKey,
-      ...(!doable ? { disabled: true } : {}),
-      labelParams: label.labelParams,
-      sourceCard: actionNode.sourceCard,
-      effectPreview: firstDescriptionEffect(optionalDescription),
-      descriptionPreview: optionalDescription,
-      target: getNodeFarmTarget(node, executionContext),
-    },
-    { value: '__skip__', labelKey: 'ui.interactionOptionalSkip' },
-  ]
+  const optionalOptions = optionalActionOptions(int, node, actionNode, executionContext, doable)
   const optionalPromptKey = node.optionalPromptKey ?? 'ui.interactionOptionalAction'
   const request: InteractionRequest = { kind: 'choice', options: optionalOptions, anytimeWindow: node.anytimeWindow,
     ...(node.requiresExplicitChoice ? { requiresExplicitChoice: true } : {}) }
@@ -683,7 +724,12 @@ const executeActivateCardAction = (
     if (result?.flow) {
       const flow = applyDefaultSourceCardToFlow(result.flow, result.sourceCard)
       recordGrantedActionsFromFlow(int, flow, flowPlayer, context.state, flowSourceCard(flow) ?? result.sourceCard)
-      insertedNodes.push(buildOwnedFlowNode(int, flow, flowPlayer.id, actionContext))
+      const body = buildOwnedFlowNode(int, flow, flowPlayer.id, actionContext)
+      if (params.optionalFlowAccepted && body.optional) {
+        body.optionalActive = true
+        enforceCompositeContinuationMandatory(body)
+      }
+      insertedNodes.push(body)
     }
     insertedNodes.push(...buildFollowUpNodes(int, normalizedFollowUps, node.id, flowPlayer, context.state, actionContext))
     const continuationParentHostNodeId = params.phase === 'before'
@@ -1068,8 +1114,7 @@ export function engineProceed(
         { ...context, ...currentEventReadContext(int) },
         triggerSelectEvaluationOptions(int, context, node),
       )
-      const options = evaluation.options
-      if (options.length === 0 || evaluation.optionStates.every(entry => !entry.applicable || !entry.doable)) {
+      if (evaluation.options.length === 0 || evaluation.optionStates.every(entry => !entry.applicable || !entry.doable)) {
         node.resolveRemainingTriggerChildrenForPass()
         return { type: 'ok', nodeId: node.id, result: { type: 'ok' } }
       }
@@ -1089,10 +1134,14 @@ export function engineProceed(
           return { type: 'ok', nodeId: node.id, result: { type: 'ok' } }
         }
       }
-      const promptKey = 'ui.interactionSelectTrigger' as import('../contract/prompt-keys').PromptKey
-      const request: InteractionRequest = stepResult.request.kind === 'select-trigger'
-        ? { ...stepResult.request, options, anytimeWindow: node.anytimeWindow }
-        : stepResult.request
+      const offer = evaluation.optionalOffer && previewOptionalTrigger(int, context, evaluation.optionalOffer)
+      const options = offer ?? evaluation.options
+      const promptKey = offer ? 'ui.interactionOptionalAction' : node.emittedPromptKey
+      const request: InteractionRequest = offer
+        ? { kind: 'choice', options }
+        : stepResult.request.kind === 'select-trigger'
+          ? { ...stepResult.request, options, anytimeWindow: node.anytimeWindow }
+          : stepResult.request
       const contextSnapshot = triggerSelectContextSnapshot(context)
       node.setPending({
         hostNodeId: node.id,
@@ -1102,6 +1151,7 @@ export function engineProceed(
         promptParams: undefined,
         ownerNodeId: null,
         contextSnapshot,
+        sourceCard: offer?.[0]?.sourceCard,
         effectiveOwnerPlayerId: request.kind === 'select-trigger'
           ? request.ownerPlayerId || node.ownerPlayerId
           : node.ownerPlayerId,

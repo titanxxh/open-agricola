@@ -1,8 +1,10 @@
 import { describe, expect, it, onTestFinished } from 'vitest'
-import type { GameSession } from '../game/authoritative-session'
+import type { GameSession, SessionResponse } from '../game/authoritative-session'
 import type { GameState } from '../../shared/contract/types'
 import { confirmPlayerSwitch } from './_helpers/pending-confirms'
-import { createWorkSession } from './_helpers/session-fixtures'
+import { readCardResourceStats } from '../../shared/cards/helpers/card-state'
+import { getChoiceOptions } from './_helpers/session-assertions'
+import { createWorkSession, forkSession } from './_helpers/session-fixtures'
 
 const BUYER = 'D161_CabbageBuyer'
 const GREENHOUSE = 'B171_GreenhouseBuilder'
@@ -95,13 +97,65 @@ describe.each([HOUSE, GREENHOUSE])('Cabbage Buyer on %s', space => {
   })
 })
 
-it('charges once for a private renovation with no improvement step', () => {
+function directOffer(response: SessionResponse, card: string, playerIndex = 0) {
+  expect(response.ok, response.error).toBe(true)
+  expect(response.interaction).toMatchObject({
+    stateId: 'wait', playerIndex, sourceCard: card, request: { kind: 'choice' },
+  })
+  const options = getChoiceOptions(response)
+  expect(options).toHaveLength(2)
+  expect(options.map(option => option.value)).toContain('__skip__')
+  return options.find(option => option.value !== '__skip__')!
+}
+
+function declineAfterRestore(session: GameSession, card: string) {
+  const restored = forkSession(session)
+  onTestFinished(() => restored.dispose())
+  directOffer(restored.getState(), card)
+  const skipped = restored.resolveChoice(0, '__skip__')
+  expect(skipped.ok, skipped.error).toBe(true)
+  expect(skipped.interaction).toMatchObject({ request: { kind: 'confirm-next-player' } })
+  expect(readCardResourceStats(skipped.state.players[0]!, card)?.used ?? 0).toBe(0)
+  expect(skipped.state.events.some(event => event.type === 'card.triggered' && event.cardId === card)).toBe(false)
+  return skipped.state.players[0]!
+}
+
+it('offers the vegetable directly after a private renovation and counts only a purchase', () => {
   const session = setup(state => {
     state.round = 4
     state.players[0]!.minorPlayed = ['D023_PioneeringSpirit']
   })
-  expect(play(session, 'D023_PioneeringSpirit', [])).toEqual([3])
-  expect(session.state.players[0]!.resources).toMatchObject({ food: 5, vegetable: 1 })
+  const buy = directOffer(session.takeAction(0, 'D023_PioneeringSpirit'), BUYER)
+  expect(buy.effectPreview).toMatchObject({
+    kind: 'resourceExchange', resourcesPaid: { food: 3 }, resourcesGained: { vegetable: 1 },
+  })
+  expect(declineAfterRestore(session, BUYER).resources).toMatchObject({ food: 8, vegetable: 0 })
+  const purchased = session.resolveChoice(0, buy.value)
+  expect(purchased.ok, purchased.error).toBe(true)
+  expect(purchased.interaction).toMatchObject({ request: { kind: 'confirm-next-player' } })
+  expect(purchased.state.players[0]!.resources).toMatchObject({ food: 5, vegetable: 1 })
+  expect(readCardResourceStats(purchased.state.players[0]!, BUYER)?.used).toBe(1)
+})
+
+it('restores the direct offer for the buyer even when another player renovated', () => {
+  const session = setup(state => {
+    state.round = 4
+    state.players[0]!.minorPlayed = ['D023_PioneeringSpirit']
+    state.players[0]!.occupationPlayed = []
+    state.players[1]!.occupationPlayed = [BUYER]
+    state.players[1]!.resources.food = 3
+  })
+  const renovation = session.takeAction(0, 'D023_PioneeringSpirit')
+  expect(renovation.interaction).toMatchObject({ request: { kind: 'confirm-player-switch' } })
+  const buy = directOffer(confirmPlayerSwitch(session), BUYER, 1)
+  const restored = forkSession(session)
+  onTestFinished(() => restored.dispose())
+  expect(directOffer(restored.getState(), BUYER, 1)).toEqual(buy)
+  const purchased = restored.resolveChoice(1, buy.value)
+  expect(purchased.ok, purchased.error).toBe(true)
+  expect(purchased.state.players[0]!.resources).toMatchObject({ food: 8, vegetable: 0 })
+  expect(purchased.state.players[1]!.resources).toMatchObject({ food: 0, vegetable: 1 })
+  expect(readCardResourceStats(purchased.state.players[1]!, BUYER)?.used).toBe(1)
 })
 
 it('counts the major improvement on a space reached through Carriage Trip', () => {
@@ -118,10 +172,48 @@ it('prices the Dwelling Plan renovation separately from the one that played it',
   expect(session.state.players[0]).toMatchObject({ houseType: 'stone', resources: { food: 2, vegetable: 2 } })
 })
 
-it('does not apply a discount for the fireplace built before Plumber renovates', () => {
-  const session = setup(state => { state.players[0]!.occupationPlayed.push('B128_Plumber') })
-  expect(play(session, 'major-improvement', [FIREPLACE])).toEqual([3])
-  expect(session.state.players[0]!.resources).toMatchObject({ food: 5, vegetable: 1 })
+it('offers Plumber directly and charges the full vegetable price only after its discounted renovation', () => {
+  const plumber = 'B128_Plumber'
+  const session = setup(state => { state.players[0]!.occupationPlayed.push(plumber) })
+  expect(session.takeAction(0, 'major-improvement').ok).toBe(true)
+  const renovate = directOffer(session.resolveChoice(0, FIREPLACE), plumber)
+  expect(declineAfterRestore(session, plumber)).toMatchObject({
+    houseType: 'wood', resources: { clay: 8, reed: 2, food: 8, vegetable: 0 },
+  })
+  const renovated = session.resolveChoice(0, renovate.value)
+  const buy = directOffer(renovated, BUYER)
+  expect(renovated.state.players[0]).toMatchObject({ houseType: 'clay', resources: { clay: 8, reed: 1 } })
+  expect(readCardResourceStats(renovated.state.players[0]!, plumber)?.used).toBe(1)
+  expect(buy.effectPreview).toMatchObject({ resourcesPaid: { food: 3 }, resourcesGained: { vegetable: 1 } })
+  const purchased = session.resolveChoice(0, buy.value)
+  expect(purchased.ok, purchased.error).toBe(true)
+  expect(purchased.interaction).toMatchObject({ request: { kind: 'confirm-next-player' } })
+  expect(purchased.state.players[0]!.resources).toMatchObject({ food: 5, vegetable: 1 })
+})
+
+it.each([2, 3])('previews each affordable Plumber target with Conservator and %i starting clay', clay => {
+  const session = setup(state => {
+    const player = state.players[0]!
+    player.occupationPlayed.push('B128_Plumber', 'A087_Conservator')
+    player.rooms = 3
+    Object.assign(player.resources, { clay, reed: 1 })
+  }, 4)
+  expect(session.takeAction(0, 'major-improvement').ok).toBe(true)
+  const renovate = directOffer(session.resolveChoice(0, FIREPLACE), 'B128_Plumber')
+  expect(renovate.effectPreview).toMatchObject({
+    kind: 'rule', description: { parts: [
+      ...(clay === 3 ? [{ labelKey: 'ui.interactionRenovateToClay', effectPreview: { resourcesPaid: { clay: 1, reed: 1 } } }] : []),
+      { labelKey: 'ui.interactionRenovateToStone', effectPreview: { resourcesPaid: { stone: 1, reed: 1 } } },
+    ] },
+  })
+  let renovated = session.resolveChoice(0, renovate.value)
+  if (clay === 3) {
+    expect(getChoiceOptions(renovated).map(option => option.value)).toEqual(['clay', 'stone'])
+    expect(renovated.state.players[0]!.houseType).toBe('wood')
+    renovated = session.resolveChoice(0, 'stone')
+  }
+  directOffer(renovated, BUYER)
+  expect(renovated.state.players[0]).toMatchObject({ houseType: 'stone', resources: { stone: 4, reed: 0 } })
 })
 
 it('uses the major price for a minor that also counts as a major', () => {

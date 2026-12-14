@@ -42,6 +42,7 @@ export type TriggerOptionState = {
 export type TriggerSelectEvaluation = {
   options: ActionChoiceOption[]
   optionStates: TriggerOptionState[]
+  optionalOffer?: { child: ActivateCardActionNode; flow: ActionFlow; sourceCard?: string }
 }
 
 export type TriggerSelectEvaluationOptions = {
@@ -363,6 +364,15 @@ export const canPassTriggerSelect = (
   return true
 }
 
+const isSimpleOptionalFlow = (flow: ActionFlow): boolean => {
+  if (!flow.optional || flow.promptKey || flow.targetPlayerId || flow.anytimeWindow) return false
+  if (flow.type === 'leaf') return !flow.spaceUse && !flow.expandFlow
+  return flow.type === 'seq' && canPreviewPureResourceFlow(flow) &&
+    !flow.requiresExplicitChoice && !flow.moorCompletion && !flow.anytimeActionId &&
+    flow.children.every(step => step.type === 'leaf' && !step.optional && !step.targetPlayerId &&
+      !step.anytimeWindow && !step.spaceUse && !step.expandFlow)
+}
+
 export const evaluateTriggerSelect = (
   node: ParallelNode,
   context: TriggerSelectContext,
@@ -371,6 +381,7 @@ export const evaluateTriggerSelect = (
   const optionStates: TriggerOptionState[] = []
   const options: ActionChoiceOption[] = []
   const entries = unresolvedTriggerChildren(node)
+  let optionalOffer: TriggerSelectEvaluation['optionalOffer']
   const cardIdCounts = new Map<string, number>()
   for (const entry of entries) {
     cardIdCounts.set(entry.cardId, (cardIdCounts.get(entry.cardId) ?? 0) + 1)
@@ -432,6 +443,10 @@ export const evaluateTriggerSelect = (
     }
     optionStates.push(state)
     if (!applicable) continue
+    if (doable && !state.mandatory && phase === 'after' && isActivateCardActionNode(child) &&
+      result?.flow && !result.followUpActions?.length && isSimpleOptionalFlow(result.flow)) {
+      optionalOffer = { child, flow: result.flow, sourceCard: result.sourceCard }
+    }
     const sourceCard = isActivateCardActionNode(child) ? state.cardId : getNodeSourceCard(child)
     if (!doable && !sourceCard) continue
     options.push({
@@ -455,6 +470,12 @@ export const evaluateTriggerSelect = (
     pass.disabled = true
   }
   options.push(pass)
+  if (optionalOffer && !pass.disabled && !node.anytimeWindow && !node.resolveAfterSelection &&
+    entries.length > 1 && entries.length === node.triggerChildren.length &&
+    optionStates.filter(entry => entry.applicable).length === 1 &&
+    entries.every(({ child }) => isActivateCardActionNode(child) && child.params.phase === 'after' && !child.params.moorAction)) {
+    return { options, optionStates, optionalOffer }
+  }
 
   return { options, optionStates }
 }
