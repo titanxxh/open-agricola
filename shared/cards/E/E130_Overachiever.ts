@@ -5,7 +5,6 @@ import type { CardImpl } from '../registry'
 
 const CARD_ID = 'E130_Overachiever'
 const WISH_SPACES = new Set(['wish-children', 'urgent-wish-children', 'modest-wish-children-56'])
-// Revised Edition appendix, p. 6: resources are building resources and crops.
 const DISCOUNT_RESOURCES = ['wood', 'clay', 'stone', 'reed', 'grain', 'vegetable'] as const
 
 const beforeWishChildrenListener: CardListenerRegistration = {
