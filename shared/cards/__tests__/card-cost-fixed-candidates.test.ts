@@ -279,7 +279,14 @@ describe('fixed card-purchase cost candidates', () => {
       optional: false,
       sources: ['E130_Overachiever'],
     })
-    expect(cost.bonuses?.[0]?.choices).toHaveLength(10)
+    expect(sortedJson(cost.bonuses?.[0]?.choices ?? [])).toEqual(sortedJson([
+      { discount: { wood: 1 } },
+      { discount: { clay: 1 } },
+      { discount: { reed: 1 } },
+      { discount: { stone: 1 } },
+      { discount: { grain: 1 } },
+      { discount: { vegetable: 1 } },
+    ]))
 
     const payments = computePaymentOptionsForTest(player, cost).map(nonZeroPaid)
     expect(sortedJson(payments)).toEqual(sortedJson([

@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
+import { familySize } from '../../shared/domain/player'
+import { resolveNonSkipChoice } from './_helpers/trigger-select'
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
 import { createWorkSession } from './_helpers/session-fixtures'
 import { playOccupation } from './_helpers/card-regression-session'
@@ -88,5 +90,55 @@ describe('Overachiever requires an actual Wish action space use', () => {
     expect(r.state.players[0]!.improvements).not.toContain('Major_Fireplace1')
     expect(r.state.players[0]!.resources.clay).toBe(1)
     session.dispose()
+  })
+})
+
+describe('Overachiever discounts building resources and crops', () => {
+  const wish = (minor: string, food = 0, wood = 0) => {
+    const session = createWorkSession({
+      configure(state) {
+        state.round = 14
+        state.availableMajorImprovements = []
+        const player = state.players[0]!
+        player.rooms = 3
+        player.roomTiles.push({ row: 0, col: 0 })
+        player.occupationPlayed = [CARD]
+        player.minorHand = [minor]
+        player.resources.food = food
+        player.resources.wood = wood
+      },
+    })
+    onTestFinished(() => session.dispose())
+    const response = session.takeAction(0, 'wish-children')
+    expect(response.ok, response.error).toBe(true)
+    return { session, response }
+  }
+
+  it.each([
+    ['C004_WritingBoards', 0],
+    ['A009_YoungAnimalMarket', 0],
+    ['D016_WoodenWheyBucket', 1],
+  ] as const)('skips the offer when %s still needs food or sheep', (minor, wood) => {
+    const { response } = wish(minor, 0, wood)
+    const player = response.state.players[0]!
+    expect(familySize(player)).toBe(3)
+    expect(player.minorHand).toEqual([minor])
+    expect(player.resources).toMatchObject({ wood, food: 0, sheep: 0, cattle: 0 })
+  })
+
+  it.each([
+    { minor: 'E007_Pumpernickel', food: 0, after: { food: 4, grain: 0 } },
+    { minor: 'C004_WritingBoards', food: 1, after: { food: 0, wood: 1 } },
+    { minor: 'D016_WoodenWheyBucket', food: 1, after: { food: 0, wood: 0 } },
+  ])('plays $minor before growth and pays any food in full', ({ minor, food, after }) => {
+    const { session, response } = wish(minor, food)
+    expect(response.interaction).toMatchObject({ stateId: 'wait', sourceCard: CARD })
+    expect(familySize(response.state.players[0]!)).toBe(2)
+    const result = resolveNonSkipChoice(session, response)
+    expect(result.ok, result.error).toBe(true)
+    const player = result.state.players[0]!
+    expect(player.minorHand).toEqual([])
+    expect(player.resources).toMatchObject(after)
+    expect(familySize(player)).toBe(3)
   })
 })
