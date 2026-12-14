@@ -219,6 +219,13 @@ describe('PlayerCard dual-type rendering (alsoCountsAs)', () => {
       '原持有者不再保留',
     ],
     [
+      'A073_AgriculturalFertilizers',
+      'minor' as const,
+      'Each time after you turn at least 2 unused spaces',
+      'Plowing triggers this card only if you plow at least 2 fields in one action',
+      '只有一次开出至少 2 块田才会触发本牌',
+    ],
+    [
       'C022_BasketChair',
       'minor' as const,
       'When you play this card',
