@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
-import { resolveTriggerIfPresent } from './_helpers/trigger-select'
+import { resolveNonSkipChoice, resolveTriggerIfPresent } from './_helpers/trigger-select'
 
 import '../../shared/cards/A/A131_CraftTeacher'
 
@@ -75,13 +75,15 @@ describe('A131 Craft Teacher parity', () => {
     expect(played.state.players[0]!.occupationPlayed).toContain(CARD_ID)
   })
 
-  it('A131 S2: building Joinery may play two occupations without food costs', () => {
+  it('A131 S2: building Joinery may play two occupations without food costs', ({ onTestFinished }) => {
     const session = setup()
+    onTestFinished(() => session.dispose())
     let response = enterCraftTeacher(session, buildMajor(session, 'Major_Joinery'), true)
-    for (const occupationId of OCCUPATIONS) {
-      response = chooseCard(session, response, occupationId)
-    }
-    expect(response.state.players[0]!.occupationPlayed).toEqual(expect.arrayContaining([CARD_ID, ...OCCUPATIONS]))
+    response = chooseCard(session, response, OCCUPATIONS[0]!)
+    expect(response.state.players[0]!.occupationHand).toEqual([OCCUPATIONS[1]])
+    response = resolveNonSkipChoice(session, response)
+    expect(response.ok, response.error).toBe(true)
+    expect(response.state.players[0]!.occupationPlayed).toEqual([CARD_ID, ...OCCUPATIONS])
     expect(response.state.players[0]!.occupationHand).toEqual([])
     expect(response.state.players[0]!.resources.food).toBe(0)
   })
