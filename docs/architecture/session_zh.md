@@ -82,7 +82,7 @@ type SessionResponse = {
 - 每个修改命令结算一次（[ADR 0015](../adr/0015-provisional-cross-player-continuation-resolution.md)）。不带 `durableTransition` 的 `ok:false` 恢复完整的命令检查点，包括历史与行动起点信息，不落库也不广播。非法输入不记失败。违反守卫或受保护观察规则时，系统持久化恢复结果并记住失败命令，防止泄露或重抽。
 - 义务拥有者交出控制权后，私有游标保留首次交接的命令检查点。若另一个座位的应答才启动联动格的前置链，系统仍能回到原玩家可改选的位置。守卫、换手警告和结果演练共用宿主探测与完成判定。撤销时恢复历史项引用的整组作用域及守卫，引用缺失时报错。未获保证的宿主受阻时，系统丢弃未发布的抽牌，恢复检查点并记住失败命令。所有可枚举的应答均失败、本座没有撤销且未发布新信息时，系统可以回滚。作用域外已接受的操作导致后续阻塞时返回 `ok:true` 与 `engine-blocked`，由玩家显式撤销。
 - 命令因强制续行守卫或受保护观察被拒时，`SessionResponse.error` 返回 `continuation.restored` 事件的原因。提交者的提示和公共日志用同一个语言键翻译该原因。
-- 每次出现 `confirm-player-switch` 时，若交出方自己的必选后续仍未受保证，交出方会看到警告。Session 根据当前暂定范围生成提示，恢复存档中的切换确认帧时也如此。其他视角仍显示普通交接。
+- 每次出现 `confirm-player-switch` 时，若交出方自己的必做后续仍未受保证，交出方会看到警告。Session 根据当前暂定范围生成提示，恢复存档中的切换确认帧时也如此。其他视角仍显示普通交接。
 - 失败记忆比较规则状态时排除恢复与完成的记账事件（`continuation.restored`、`anytime.completed`）。完成反应产生的状态变化和领域事实仍能重新开放失败命令；仅完成无效果的 anytime flow 不会。
 
 测试：`server/__tests__/{authoritative-command-settlement,rejected-pending-input,failed-command-restore-session}.test.ts`。

@@ -26,7 +26,7 @@
 | 同一 Turn 内，放人末尾反应再授予 Bake Bread 时不能再次替代，不受参考实现清标记反应顺序影响。维护者裁定见 [#1331](https://github.com/titanxxh/open-agricola/issues/1331)。 | `A097_Freshman` |
 | 农用推车把第二种作物播在原有作物下方。混种田同时计入麦田和菜田，按普通田地的顺序收割。[#1997](https://github.com/titanxxh/open-agricola/issues/1997) | `CFL001_FarmCart` |
 | 通过撒尿女童像使用后院井行动格时，只在接下来三个轮次各放 1 食物。后院井每局一次的放石头能力仍按原规则使用。 [#1997](https://github.com/titanxxh/open-agricola/issues/1997) | `CFL016_JannekenPis`, `CWM062_BackyardWell` |
-| 玉米迷宫的持有者参加收获时必须进行田地阶段，仍可跳过整场收获。[#1997](https://github.com/titanxxh/open-agricola/issues/1997) | `CFL022_CornMaze` |
+| 麦田迷宫的持有者参加收获时必须进行田地阶段，仍可跳过整场收获。[#1997](https://github.com/titanxxh/open-agricola/issues/1997) | `CFL022_CornMaze` |
 | 称金人在买家支付改良费用前直接收取 1 食物。买家可事先通过随时行动兑换，转账时只能使用个人供应中已有的食物。[#1997](https://github.com/titanxxh/open-agricola/issues/1997) | `CFL058_GoldWeigher` |
 | 用手中的小改良换职业算作弃掉这张小改良。禁止弃手牌的玩家无法使用这次交换。[#1997](https://github.com/titanxxh/open-agricola/issues/1997) | `CFL034_FranciscanMonk` |
 | 隐居者按修订版版图判断独占列。第 12 和第 13 轮的行动格同行、不同列，对手在第 13 轮格放人不会影响第 12 轮格所在列的独占判定。[ADR 0049](adr/0049-classic-card-edition-behind-a-switch.md)、[#1997](https://github.com/titanxxh/open-agricola/issues/1997) | `CFL055_Recluse` |
