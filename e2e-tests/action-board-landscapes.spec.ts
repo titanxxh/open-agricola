@@ -60,7 +60,7 @@ for (const n of [1, 2, 3, 4, 5, 6]) {
     for (const style of styles) {
       await menu(page).click()
       const choices = page.locator('.header-menu [data-landscape-option]')
-      await expect(choices).toHaveText(n % 2 ? ['田园', '河谷', '村民'] : ['Meadow', 'Valley', 'Village'])
+      await expect(choices).toHaveText(n % 2 ? ['田园', '河谷', '村庄'] : ['Meadow', 'Valley', 'Village'])
       await expect(motion(page)).toHaveAccessibleName(n % 2 ? '版图动画' : 'Board animations')
       await expect(motion(page)).toBeChecked()
       const option = page.locator(`[data-landscape-option="${style}"]`)

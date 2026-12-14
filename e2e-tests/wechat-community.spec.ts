@@ -185,9 +185,10 @@ test('Chinese labels remain correct when quickly switching groups', async ({ pag
   await page.addInitScript(() => localStorage.setItem('open-agricola-locale-v2', 'zh'))
   await page.goto('/?page=login&bg=none')
   await expect(page.locator('.login-page')).toBeVisible()
-  for (const name of ['微信', '飞书', 'QQ', '微信', '飞书', 'QQ']) {
-    await page.getByRole('button', { name: `${name}玩家群`, exact: true }).click()
-    const dialog = page.getByRole('dialog', { name: `加入${name}玩家群` })
+  const groups = [['微信玩家群', '加入微信玩家群'], ['飞书玩家群', '加入飞书玩家群'], ['QQ 玩家群', '加入 QQ 玩家群']] as const
+  for (const [label, title] of [...groups, ...groups]) {
+    await page.getByRole('button', { name: label, exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: title })
     await expect(dialog).toBeVisible()
     await dialog.getByRole('button', { name: '关闭', exact: true }).click()
     await expect(dialog).not.toBeVisible()

@@ -85,7 +85,7 @@ for (const [locale, actionName] of [['en', 'Gain Bonus VP']] as const) {
 }
 
 for (const [locale, expected] of [
-  ['zh', '将本轮第 2 名工人放到了「运河船夫」上'],
+  ['zh', '将一名工人放到了「运河船夫」上（本轮第 2 次放置）'],
   ['en', 'places a person on Canal Boatman (placement 2 this round)'],
 ] as const) {
   test(`card-held placement names the destination and ordinal in ${locale}`, matrixVariant(locale === 'zh'), async ({ page, request }) => {
