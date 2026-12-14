@@ -4,7 +4,7 @@
 
 > This English file is canonical. [`card_implementation_status_zh.md`](card_implementation_status_zh.md) is its Chinese mirror.
 
-> Updated 2026-12-01. Rule authority comes from publisher card text and printed icons, official rulings, and recorded maintainer decisions. The reference implementation is implementation evidence only.
+> Updated 2026-12-14. Rule authority comes from publisher card text and printed icons, official rulings, and recorded maintainer decisions. The reference implementation is implementation evidence only.
 
 > This document covers official cards only. Hook ownership is derived from `ALL_CARD_IMPLS`; query the registry instead of mirroring it here.
 
@@ -22,6 +22,7 @@ Unless the product direction changes, the following are not bugs. Cards without 
 |---|---|
 | Project Rule Interpretations adopted in [#1407](https://github.com/titanxxh/open-agricola/issues/1407) where the available sources do not settle the solo interaction. These are card-local OA decisions, not official rulings or a general replacement for other-player or neighbour conditions. | `E014_WoodSaw`, `M027_GardenPath`, `M054_AgriculturalImplement`, `M056_PeatCuttingRights` |
 | By default, a startable `before` may admit a space whose host cannot finish, requiring undo. Listeners may opt into `triggerOnly` or `afterCollect` to narrow admission. | Space-use before benefits; [ADR 0033](adr/0033-card-listener-timing-follows-project-semantics.md) |
+| The maintainer confirmed on 2026-12-14 that the owner may give grain before an opponent collects from a food accumulation space. The gift depends only on using the space. The opponent can bake that grain with Steam Machine on the same turn. [Timing review](https://github.com/titanxxh/open-agricola/issues/1889) | `A154_Paymaster` |
 | Maintainer interpretation confirmed 2026-10-30: collect the full pile, then optionally return half for an animal, preserving the original acquisition facts and thresholds. Collected animals complete ordinary housing, including any discards, before the return; returning goods cannot bypass that settlement. This supersedes #1336 for this card under [#1481](https://github.com/titanxxh/open-agricola/issues/1481); it is not a newly verified official ruling and does not change other cards' quantity- or type-limited takes. | `D180_PartTimeWorker` |
 | A second Bake Bread granted by a trailing placement reaction cannot replace again within the same Turn, regardless of the reference's flag-reset reaction order. Maintainer ruling in [#1331](https://github.com/titanxxh/open-agricola/issues/1331). | `A097_Freshman` |
 | Farm Cart adds the second crop as a lower layer. A mixed field counts for both crop types and follows the ordinary harvest order. [#1997](https://github.com/titanxxh/open-agricola/issues/1997) | `CFL001_FarmCart` |

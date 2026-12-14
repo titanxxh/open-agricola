@@ -103,7 +103,7 @@ for (const cardId of ['A154_Paymaster', 'A158_CulinaryArtist', 'A159_Joinerofthe
 }
 
 describe('A154 Paymaster parity', () => {
-  it('A154 S2: after an opponent uses Fishing one grain may be given for one bonus point', () => {
+  it('A154 S2: when an opponent uses Fishing one grain may be given for one bonus point', () => {
     const session = setup('A154_Paymaster', { grain: 1 })
     setAccumulation(session, 'fishing')
     const response = acceptReaction(session, session.takeAction(1, 'fishing'))
