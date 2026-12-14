@@ -1,13 +1,11 @@
-import type { GameSession as SessionRuleOwner } from '../game/authoritative-session'
 import { createWorkSession } from './_helpers/session-fixtures'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { applyFutureMeeples } from '../../shared/session/state-bootstrap'
 import { resolveFutureMeepleRequests, futureMeeplesAction } from '../../shared/actions/effects/internal/future-meeples'
-import { gainAction } from '../../shared/actions/effects/gain'
 import { executeCardListener, getRegisteredCardListeners, type CardListenerContext } from '../../shared/cards/card-listeners'
-import type { ActionFlow, ActionSpace, GameState, PlayerState, Resource } from '../../shared/contract/types'
+import type { ActionSpace, Resource } from '../../shared/contract/types'
 
 import { M079_PeatSled_impl } from '../../shared/cards/M/M079_PeatSled'
 import '../../shared/cards/M/M023_EdgeOfTheForest'
@@ -55,19 +53,6 @@ const resourcesByRound = (cardId: string, round: number) =>
 
 const space = (id: string): ActionSpace => ({ id } as ActionSpace)
 
-const executeGainLeaf = (ruleOwner: SessionRuleOwner, flow: ActionFlow | null, state: GameState, player: PlayerState) => {
-  expect(flow).toMatchObject({ type: 'leaf', actionId: 'gain' })
-  if (!flow || flow.type !== 'leaf') return
-  const lookupRule1 = () => gainAction.execute({
-    state,
-    player,
-    space: space('test'),
-    params: flow.params,
-    sourceCard: flow.sourceCard,
-  })
-  ruleOwner.withCtx(lookupRule1)
-}
-
 const findListener = (session: GameSession, id: string) => {
   const listener = session.withCtx(() => getRegisteredCardListeners()).find((entry) => entry.id === id)
   expect(listener).toBeDefined()
@@ -109,33 +94,6 @@ const buyMinor = (
   expect(cardOption).toBeDefined()
   return session.resolveChoice(playerIndex, cardOption!.value)
 }
-
-const collectContext = (
-  state: GameState,
-  player: PlayerState,
-  resource: keyof Resource,
-  amount: number,
-): CardListenerContext => ({
-  state,
-  player,
-  space: space('test-accumulation'),
-  actionId: 'collect',
-  phase: 'after',
-  transactionEvents: [{
-    type: 'resource.moved',
-    resources: { [resource]: amount },
-    from: { kind: 'actionSpace', spaceId: 'test-accumulation' },
-    to: { kind: 'player', playerId: player.id },
-    reason: 'collect',
-  }] as never,
-  actionEvents: [{
-    type: 'resource.moved',
-    resources: { [resource]: amount },
-    from: { kind: 'actionSpace', spaceId: 'test-accumulation' },
-    to: { kind: 'player', playerId: player.id },
-    reason: 'collect',
-  }] as never,
-} as CardListenerContext)
 
 describe('Moor future resource minors', () => {
   it('M075 Fuel Storage schedules alternating wood and fuel, dropping rounds past 14', () => {
@@ -327,23 +285,27 @@ describe('Moor action listener minors', () => {
     expect(nonTrigger.state.players[0]!.resources.fuel).toBe(0)
   })
 
-  it('M110 Farm Cart gives grain for wood/clay/reed/stone accumulation thresholds only', () => {
-    const listenerId = 'M110-farm-cart-after-collect'
-
-    for (const [resource, amount] of [['wood', 5], ['clay', 4], ['reed', 3], ['stone', 2]] as const) {
-      const { session: ruleSession, state, player } = setup()
-      const listener = findListener(ruleSession, listenerId)
-      player.minorPlayed.push('M110_FarmCart')
-      const result = ruleSession.withCtx(() => executeCardListener(listener, collectContext(state, player, resource, amount)))
-      executeGainLeaf(ruleSession, result?.flow ?? null, state, player)
-      expect(player.resources.grain).toBe(1)
-    }
-
-    const { session: ruleSession2, state, player } = setup()
-    const listener = findListener(ruleSession2, listenerId)
-    player.minorPlayed.push('M110_FarmCart')
-    const low = ruleSession2.withCtx(() => executeCardListener(listener, collectContext(state, player, 'wood', 4)))
-    expect(low).toBeUndefined()
+  it.each([
+    ['forest', 'wood', 4, 0, 1],
+    ['forest', 'wood', 5, 1, 1],
+    ['clay-pit', 'clay', 4, 1, 1],
+    ['reed-bank', 'reed', 3, 1, 0],
+    ['western-quarry', 'stone', 2, 1, 0],
+  ] as const)('M110 and M127 apply their own thresholds on %s for %s × %i', (spaceId, resource, amount, grain, fuel) => {
+    const session = createWorkSession({
+      options: { enableFarmersOfTheMoor: true, allowIncompleteFarmersOfTheMoorMinorDeal: true },
+      configure(state) {
+        state.round = 14
+        const player = state.players[0]!
+        player.minorPlayed = ['M110_FarmCart', 'M127_Wheelbarrow']
+        Object.assign(player.resources, { grain: 0, fuel: 0, [resource]: 0 })
+        state.actionSpaces.find(space => space.id === spaceId)!.resources[resource] = amount
+      },
+    })
+    onTestFinished(() => session.dispose())
+    const result = session.takeAction(0, spaceId)
+    expect(result.ok, result.error).toBe(true)
+    expect(result.state.players[0]!.resources).toMatchObject({ [resource]: amount, grain, fuel })
   })
 
   it('M114 Riverside Woods gives wood after Fishing based on visible forests', () => {

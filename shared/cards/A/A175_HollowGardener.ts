@@ -2,7 +2,7 @@ import { defineOccupationCard } from '../card-source'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { isHollowSpaceId } from '../helpers/action-space-categories'
-import { sumActionSpaceMovedToTriggerPlayerFromSpace } from '../helpers/event-provenance'
+import { getAccumulationCollection } from '../helpers/event-provenance'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
@@ -13,8 +13,9 @@ const listener: CardListenerRegistration = {
   actions: ['collect'],
   phases: ['after' as ActionHookPhase],
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (!isHollowSpaceId(context.space?.id)) return
-    const clay = sumActionSpaceMovedToTriggerPlayerFromSpace(context, 'clay')
+    const collection = getAccumulationCollection(context)
+    if (!collection || !isHollowSpaceId(collection.space.id)) return
+    const clay = collection.resources.clay ?? 0
     if (clay < 3) return
     return { flow: gainLeaf(CARD_ID, clay >= 6 ? { vegetable: 1 } : { grain: 1 }), sourceCard: CARD_ID }
   },

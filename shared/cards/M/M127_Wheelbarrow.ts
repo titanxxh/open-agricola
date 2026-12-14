@@ -2,7 +2,7 @@ import { defineMinorCard } from '../card-source'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import type { ActionFlow, Resource } from '../../contract/types'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
-import { sumActionSpaceMovedToTriggerPlayerFromSpace } from '../helpers/event-provenance'
+import { getAccumulationCollection } from '../helpers/event-provenance'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 import { majorImprovementCount } from './moor-batch1-helpers'
@@ -16,11 +16,6 @@ const cutPeatFlow: ActionFlow = {
     gainLeaf(CARD_ID, { [resource]: 1 } as Partial<Resource>),
   ),
 }
-
-const tookFourMatchingBuildingResources = (context: CardListenerContext) =>
-  BUILDING_RESOURCES.some((resource) =>
-    sumActionSpaceMovedToTriggerPlayerFromSpace(context, resource) >= 4,
-  )
 
 const cutPeatListener: CardListenerRegistration = {
   id: 'M127-wheelbarrow-before-cut-peat',
@@ -40,7 +35,8 @@ const collectListener: CardListenerRegistration = {
   phases: ['after' as ActionHookPhase],
   actions: ['collect'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (!tookFourMatchingBuildingResources(context)) return
+    const collection = getAccumulationCollection(context)
+    if (!collection || !BUILDING_RESOURCES.some(resource => (collection.resources[resource] ?? 0) >= 4)) return
     return { flow: gainLeaf(CARD_ID, { fuel: 1 }), sourceCard: CARD_ID }
   },
 }
