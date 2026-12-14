@@ -20,6 +20,7 @@ const listener: CardListenerRegistration = {
   previousIds: ['E17-skimmer-plow-before-place-farmer'],
   cardIds: [CARD_ID],
   phases: ['immediatelyAfter'],
+  mandatory: true,
   actions: ['plow'],
   handler: context => {
     const spaceId = context.space.id
