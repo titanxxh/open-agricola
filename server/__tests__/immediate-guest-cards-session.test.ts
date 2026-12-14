@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { GameState } from '../../shared/contract/types'
-import { markAllWorkersUsed, setActiveWorkerCount } from '../../shared/domain/player'
+import { markAllWorkersUsed, setActiveWorkerCount, workersAvailable } from '../../shared/domain/player'
 import { rehydrateState, serializeSessionSnapshot } from '../../shared/session/serialization'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { playImprovement } from './_helpers/card-play-lifecycle'
 import { confirmNextPlayer } from './_helpers/pending-confirms'
 import { getChoiceOptions } from './_helpers/session-assertions'
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession, forkSession } from './_helpers/session-fixtures'
 
 const MONASTIC_VOWS = 'CNL017_MonasticVows'
 const CAT_TONGUE = 'CWA014_CatTongue'
@@ -191,6 +191,52 @@ function growFamily(session: GameSession) {
 }
 
 describe('Cat Tongue', () => {
+  it.each([
+    { first: 'grain-seeds', send: true, recall: true, seats: 4 },
+    { first: 'grain-seeds', send: true, recall: true, seats: 2 },
+    { first: 'grain-seeds', send: false, recall: true, seats: 2 },
+    { first: 'meeting-place', send: true, recall: false, seats: 2 },
+  ])('Godly Spouse uses the growing person’s turn order after $first (send = $send, $seats players)', ({ first, send, recall, seats }) => {
+    const session = createWorkSession({
+      options: { playerCount: seats },
+      configure(state) {
+        state.round = 7
+        const owner = state.players[0]!
+        owner.occupationPlayed = ['D150_GodlySpouse']
+        owner.minorPlayed = [CAT_TONGUE]
+        owner.rooms = 3
+        owner.roomTiles.push({ row: 0, col: 0 })
+        owner.resources.food = 0
+        space(state, 'fishing').resources.food = 3
+      },
+    })
+    sessions.push(session)
+    for (const [seat, target] of [first, 'clay-pit', 'forest', 'reed-bank'].slice(0, seats).entries()) {
+      const placed = session.takeAction(seat, target)
+      expect(placed.ok, placed.error).toBe(true)
+      expect(confirmNextPlayer(session).ok).toBe(true)
+    }
+    const growth = growFamily(session)
+    const choice = getChoiceOptions(growth).find(option => send
+      ? option.labelParams?.guestId === 'guest:1' : option.labelKey === 'ui.interactionDecline')
+    expect(choice).toBeDefined()
+    const restored = forkSession(session)
+    sessions.push(restored)
+    const answer = restored.resolveChoice(0, choice!.value)
+    expect(answer.ok, answer.error).toBe(true)
+    const result = send ? restored.resolveChoice(0, 'fishing') : answer
+    expect(result.ok, result.error).toBe(true)
+    expect(result.interaction).toMatchObject({ request: { kind: 'confirm-next-player' } })
+    const owner = result.state.players[0]!
+    expect(owner.resources.food).toBe(send ? 3 : 0)
+    if (send) expect(result.state.events).toContainEqual(expect.objectContaining({
+      type: 'actionSpace.useStarted', spaceId: 'fishing',
+      personUse: { workerId: 'guest:1', placementOrdinal: 3 },
+    }))
+    expect(space(result.state, first).takenBy).toHaveLength(recall ? 0 : 1)
+    expect(workersAvailable(result.state, owner)).toBe(recall ? 1 : 0)
+  })
+
   it('grants and immediately voids its Guest after Family Growth at harvest', () => {
     const bed = 'C024_BedintheGrainField'
     const session = setup(CAT_TONGUE, state => {

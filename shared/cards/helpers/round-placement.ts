@@ -66,10 +66,13 @@ export const isCurrentActionSecondPersonPlacement = (
   actionContext?: Record<string, unknown>,
 ): boolean => {
   if (isInjectedAnytimeActionContext(actionContext)) return false
-  const placements = getRoundPersonPlacementDetails(player)
-  if (placements.length !== 2) return false
-  const workerId = actionContext?.placedWorkerId ?? readActionSnapshotExtraData<string>(player, 'placedWorkerId')
-  return workerId === placements[1]!.workerId
+  const workerId = actionContext?.placedWorkerId ?? actionContext?.workerId
+  if (typeof workerId === 'string') return getSpaceUsePersonPlacementOrdinal(player, { workerId }) === 2
+  if (actionContext?.viaCardJump) return false
+  const spaceId = actionContext?.targetSpaceId
+  if (typeof spaceId === 'string') return getRoundPersonPlacementOrder(player).lastIndexOf(spaceId) === 1
+  const placedWorkerId = readActionSnapshotExtraData<string>(player, 'placedWorkerId')
+  return getSpaceUsePersonPlacementOrdinal(player, { placedWorkerId }) === 2
 }
 
 export function recordRoundPlacement(player: PlayerState, spaceId: string, workerId: string, relocation?: false): PersonUseReceipt
