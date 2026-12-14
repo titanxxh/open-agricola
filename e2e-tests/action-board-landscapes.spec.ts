@@ -399,6 +399,9 @@ test('three-player winter round 8 animates open spaces for the waiting player wi
       Object.assign(state.players[1].resources, { wood: 2, food: 6 })
       const occupied = state.actionSpaces.find(space => space.id === 'grain-seeds')!
       occupied.takenBy = [{ playerId: state.players[0].id, workerId: state.players[0].workers[0].id }]
+      const shared = state.actionSpaces.find(space => space.id === 'day-laborer')!
+      shared.maxOccupancy = 2
+      shared.takenBy = [{ playerId: state.players[2].id, workerId: state.players[2].workers[0].id }]
     },
   })
   try {
@@ -435,6 +438,7 @@ test('three-player winter round 8 animates open spaces for the waiting player wi
     await expect.poll(async () => (await frame(activeBoard)) !== moving).toBe(true)
     await waiting.bringToFront()
     await expect(idleBoard.locator('[data-action-id="grain-seeds"] .farmer-holder')).toBeVisible()
+    await expect(idleBoard.locator('[data-action-id="day-laborer"] .farmer-holder')).toBeVisible()
     await expect(idleBoard.locator('[data-action-id="fishing"]')).toHaveAttribute('data-fishing', 'frozen')
     const inspect = () => inspectBoard(idleBoard, actingSpaces)
     const first = await inspect()
