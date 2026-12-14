@@ -239,21 +239,39 @@ describe('Agricultural Fertilizers and two-field plowing', () => {
     expect(done.interaction).toMatchObject({ request: { kind: 'confirm-next-player' } })
   })
 
-  it.each(['farmland', 'cultivation'])('a saved pre-action Skimmer plow on %s cannot grant a third field', space => {
+  it('keeps the second field available when restoring a new Farmland action', () => {
+    const session = setup(SKIMMER)
+    session.takeAction(0, 'farmland')
+    const restored = forkSession(session)
+    sessions.push(restored)
+    const extra = plow(restored, restored.getState(), 1)
+    const offer = plow(restored, accept(restored, extra, SKIMMER), 2, SKIMMER)
+    expect(offer.interaction).toMatchObject({ sourceCard: FERTILIZERS })
+    expect(resolveSkipChoice(restored, offer).interaction).toMatchObject({ request: { kind: 'confirm-next-player' } })
+  })
+
+  it.each([
+    { space: 'farmland', accepted: true }, { space: 'farmland', accepted: false },
+    { space: 'cultivation', accepted: true }, { space: 'cultivation', accepted: false },
+  ])('restoring $space respects the old Skimmer choice (accepted $accepted)', ({ space, accepted }) => {
     const session = setup(SKIMMER)
     loadTestCardImpls(session, { [SKIMMER]: { listeners: [{
       id: 'E17-skimmer-plow-before-place-farmer', cardIds: [SKIMMER], actionSpaces: [space], phases: ['before'],
       handler: () => ({ sourceCard: SKIMMER, flow: { type: 'leaf', actionId: 'plow', sourceCard: SKIMMER, optional: true } }),
     }] } })
-    plow(session, accept(session, session.takeAction(0, space), SKIMMER), 1, SKIMMER)
+    const offer = session.takeAction(0, space)
+    if (accepted) plow(session, accept(session, offer, SKIMMER), 1, SKIMMER)
+    else resolveSkipChoice(session, offer)
     const restored = forkSession(session)
     sessions.push(restored)
-    const normal = space === 'cultivation'
-      ? choice(restored, restored.getState(), o => o.labelKey === 'actions.plow.name')
-      : restored.getState()
+    const pending = restored.getState()
+    const normal = pending.interaction.stateId === 'wait' && pending.interaction.request.kind === 'choice'
+      ? choice(restored, pending, o => o.labelKey === 'actions.plow.name')
+      : pending
     const after = plow(restored, normal, 2)
+    expect(after.interaction.stateId === 'wait' && after.interaction.sourceCard).not.toBe(SKIMMER)
     const done = space === 'cultivation' ? choice(restored, after, o => o.value === '__done__') : after
-    expect(done.state.players[0]!.fields).toHaveLength(2)
+    expect(done.state.players[0]!.fields).toHaveLength(accepted ? 2 : 1)
     expect(done.interaction).toMatchObject({ request: { kind: 'confirm-next-player' } })
   })
 

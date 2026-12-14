@@ -10,6 +10,7 @@ const listener: CardListenerRegistration = {
   id: 'C19-swing-plow-before-place-farmer',
   cardIds: [CARD_ID],
   phases: ['before'],
+  mandatory: true,
   actionSpaces: 'all',
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (context.space?.id !== 'farmland') return

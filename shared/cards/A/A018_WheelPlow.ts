@@ -14,6 +14,7 @@ const listener: CardListenerRegistration = {
   id: 'A18-wheel-plow-before-space',
   cardIds: [CARD_ID],
   phases: ['before'],
+  mandatory: true,
   actionSpaces: ['farmland', 'cultivation'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (isCardFlagged(context.player, CARD_ID)) return
