@@ -25,6 +25,12 @@ describe('card encyclopedia text references', () => {
     expect(entry('major:Major_Fireplace3').text.name).toEqual([{ key: 'cardFaces.Major_Fireplace3.name' }])
   })
 
+  it('shows the two-field plowing ruling for Agricultural Fertilizers in both languages', () => {
+    const { rules } = entry('card:A073_AgriculturalFertilizers').text
+    expect(render('en', rules)).toContain('At the end of your turn')
+    expect(render('zh', rules)).toContain('本次工人行动结束时')
+  })
+
   it('takes English from the English pack rather than the card definition', () => {
     expect(render('en', entry('card:C057_Crudite').text.name)).toBe('Crudité')
     expect(render('zh', entry('card:C057_Crudite').text.name)).toBe('蔬菜沙拉')

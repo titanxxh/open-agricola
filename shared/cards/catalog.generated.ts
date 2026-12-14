@@ -1219,6 +1219,9 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "desc": [
       "Each time after you turn at least 2 unused spaces into used spaces in one action, you get an additional __Sow__ action."
     ],
+    "rules": [
+      "Plowing triggers this card only if you plow at least 2 fields in one action. The extra field from __Skimmer Plow__ counts together with the field from the action space. At the end of your turn, you may __Sow__ even on fields you plowed later that turn."
+    ],
     "cost": {},
     "prerequisite": "1 Pasture",
     "kind": "minor"
