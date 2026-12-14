@@ -171,7 +171,7 @@ const finishCropWindow = (session: GameSession, response: SessionResponse): Sess
   return response
 }
 
-describe('BGA preparation windows', () => {
+describe('Preparation windows', () => {
   it('does not offer a New Purchase exchange before a non-harvest round', () => {
     const { response } = enterNewPurchaseWindow({ grain: 2, round: 5 })
     expect(response.state.round).toBe(6)

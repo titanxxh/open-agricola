@@ -90,7 +90,7 @@ describe('production deployment config', () => {
       const compose = readFileSync(composePath, 'utf8')
       expect(compose).toContain('dependencies.compose.env')
       expect(compose).toContain('APP_INSTANCES')
-      for (const obsolete of ['REPLAY_NEW_ROOMS_ENABLED', 'PERSIST_ROOMS', 'DB_PATH', 'app-data:/app/data', 'BGA_CDN_BASE_URL']) {
+      for (const obsolete of ['REPLAY_NEW_ROOMS_ENABLED', 'PERSIST_ROOMS', 'DB_PATH', 'app-data:/app/data']) {
         expect(compose).not.toContain(obsolete)
       }
     }
@@ -105,16 +105,12 @@ describe('production deployment config', () => {
       '.github/workflows/deploy-pages-broker.yml',
     ]) {
       const workflow = readFileSync(workflowPath, 'utf8')
-      expect(workflow).not.toContain('BGA_CDN_BASE_URL')
-      expect(workflow).not.toContain('BGA_IMAGE_DIR')
       expect(workflow).not.toContain('PUBLIC_ASSET_LOCAL_DIR')
     }
 
     const replayViewer = readFileSync('replay-viewer/vite.config.ts', 'utf8')
     expect(replayViewer).toContain('publicAssetUrls(publicAssets')
-    expect(replayViewer).not.toContain('bgaAssetUrls')
     expect(replayViewer).not.toContain('cpSync')
-    expect(replayViewer).not.toContain('BGA_IMAGE_DIR')
   })
 
   it('uses Pages public assets in both frontend builds', () => {

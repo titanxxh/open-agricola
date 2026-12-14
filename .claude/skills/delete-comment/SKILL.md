@@ -16,7 +16,7 @@ Each comment block gets exactly one kind.
 - **Tautology**: repeats the code, its names, types or assertions. Section banners, test step narration, and a local "why" a reader infers in seconds.
 - **Stale**: names code, files, issues or plans that no longer exist or no longer match the code beside it; commented-out code.
 - **Excuse**: lets a knowingly non-ideal implementation pass review: workaround, TODO, "for now", a compatibility shim kept alive, a cast justification, a swallowed error, a test-only branch in production code, a sleep or raised timeout that dodges flakiness, acknowledged duplication.
-- **Decision Record**: an important, non-obvious decision: a choice with its reason, a rules ruling or a BGA reference alignment or deviation, an invariant callers rely on, a persistence, protocol or retained-game constraint, a security, privacy or performance reason. Important means a maintainer would get it wrong or undo it without the note.
+- **Decision Record**: an important, non-obvious decision: a choice with its reason, a ruling or a deliberate difference from a reference implementation, an invariant callers rely on, a persistence, protocol or retained-game constraint, a security, privacy or performance reason. Important means a maintainer would get it wrong or undo it without the note.
 
 Stale wins when the comment is wrong today. Excuse wins when the decision is to keep a hack. Between Tautology and Decision Record, ask whether losing the note would cause a regression or a wrong rules call.
 

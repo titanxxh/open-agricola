@@ -2,6 +2,12 @@ import { describe, it, expect } from 'vitest'
 import { computeAuditResult } from '../i18n-audit'
 
 describe('computeAuditResult', () => {
+  it('reports references in translated text even when the key is dynamic', () => {
+    const name = ['Board', 'Game', 'Arena'].join(' ')
+    const messages = new Map([['platform.hint', `参考${name}规则`], ['platform.title', '可选平衡规则']])
+    expect(computeAuditResult([], new Map([['zh', messages]])).platformReferences).toEqual(['zh:platform.hint'])
+  })
+
   it('reports missing keys per locale', () => {
     const flatZh = new Map([['ui.foo', '中文'], ['ui.bar', '中文 2']])
     const flatEn = new Map([['ui.foo', 'foo']])

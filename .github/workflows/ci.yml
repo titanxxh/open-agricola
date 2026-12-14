@@ -43,6 +43,8 @@ jobs:
       - run: corepack enable
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - name: Check platform names in files and pull request text
+        run: pnpm run lint:platform-names
       - name: Check commit titles
         if: github.event_name == 'pull_request'
         env:

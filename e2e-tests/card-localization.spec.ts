@@ -73,7 +73,7 @@ for (const locale of ['en'] as const) {
     })).toBeVisible()
     await expect(page.locator('.interaction-bar')).toContainText('Triggered by Thresher')
     await expect(page.locator('.interaction-bar')).not.toContainText('脱粒机')
-    await page.screenshot({ path: `output/playwright/bga-thresher-${locale}.png` })
+    await page.screenshot({ path: `output/playwright/thresher-${locale}.png` })
   })
 
   test('localizes D014_HammerCrusher and warns before handing control to D128_BuildingTycoon', async ({ page, request }) => {

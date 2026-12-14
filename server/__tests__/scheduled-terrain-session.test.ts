@@ -18,7 +18,7 @@ const choose = (session: GameSession, response: SessionResponse, value: string):
   return next
 }
 
-describe('scheduled terrain in the BGA StartOfTurn window', () => {
+describe('scheduled terrain in the StartOfTurn window', () => {
   it('retains an initially unavailable forest source until another reaction frees a tile', () => {
     const session = createWorkSession({
       seed: 4242,

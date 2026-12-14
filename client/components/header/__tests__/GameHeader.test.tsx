@@ -87,11 +87,16 @@ describe('snakeOpeningPlacementOrders', () => {
 })
 
 describe('GameHeader snake opening pill', () => {
-  it('shows the locked Moor balance choice from the authoritative state', () => {
-    renderHeader(snakeOpeningState({ round: 4, enableFarmersOfTheMoor: true, enableMoorBalanceRules: true }))
-    expect(screen.getByTestId('moor-balance-rules')).toHaveTextContent('Moor balance rules')
-    expect(screen.getByTestId('moor-balance-rules')).toHaveAttribute('title', "Apply BGA's optional balance rules to the affected cards.")
+  it.each([
+    ['en', 'Moor balance rules', 'Apply the optional balance rules to the affected cards.'],
+    ['zh', 'Moor 平衡规则', '按可选平衡规则调整相关卡牌。'],
+  ] as const)('shows the locked Moor balance choice in %s', (locale, label, hint) => {
+    renderHeader(snakeOpeningState({ round: 4, enableFarmersOfTheMoor: true, enableMoorBalanceRules: true }), locale)
+    const choice = screen.getByTestId('moor-balance-rules')
+    expect(choice).toHaveTextContent(label)
+    expect(choice).toHaveAttribute('title', hint)
   })
+
   it('localizes the waiting turn and snake orders in Chinese', () => {
     const game = snakeOpeningState()
     game.players[0]!.name = 'Player 1'
