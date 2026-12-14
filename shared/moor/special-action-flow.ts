@@ -496,7 +496,7 @@ export const moorSpecialActionApplyAction: ActionDefinition = {
     return parsed ? { kind: 'rule', description: describeMoorSpecialActionEffect(state, player, parsed.actionId, parsed.payload, parsed.kind === 'card' ? parsed.cardId : undefined, previewMode, actionHooks) } : undefined
   },
   canBeExecutedByPlayer: () => true,
-  execute: ({ state, player, params, eventSink, actionHooks }) => {
+  execute: ({ state, player, params, eventSink, actionHooks, sourceCard }) => {
     const parsed = readParams(params)
     if (!parsed) return { type: 'fail', errorKey: 'special action unavailable' }
     const playerIndex = findPlayerIndexById(state, player.id)
@@ -524,6 +524,11 @@ export const moorSpecialActionApplyAction: ActionDefinition = {
       : { listenerId: entry.registration.id, ownerPlayerId: '' as const, cardId: '' as const })
     return { type: 'flow', flow: {
       type: 'seq', children: [
+        ...(result.gain ? [{
+          type: 'leaf' as const, actionId: 'gain', sourceCard,
+          params: { ...result.gain, sourceActionId: parsed.actionId },
+          actionContext: { sourceLocation: { kind: 'supply' } },
+        }] : []),
         ...(result.followUpFlow ? [result.followUpFlow] : []),
         ...(parsed.kind === 'card' && state.players.length === 1
           ? [{ type: 'leaf' as const, actionId: 'moor-solo-retention', params: { cardId: parsed.cardId }, completionBarrier: true as const }] : []),

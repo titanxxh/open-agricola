@@ -38,13 +38,15 @@ const emitGainEvent = (
   resources: Partial<Resource>,
   provenance: {
     sourceCard?: string
+    sourceActionId?: string
+    fromBoard?: boolean
     actorPlayerId?: string
     payer?: { playerId: string; resources: Partial<Resource> }
     sourceLocation?: ResourceLocation
     seasonalGrant?: SeasonalGrant
   } = {},
 ) => {
-  const { sourceCard, actorPlayerId, payer, sourceLocation, seasonalGrant } = provenance
+  const { sourceCard, sourceActionId, actorPlayerId, payer, sourceLocation, seasonalGrant } = provenance
   const gained = positiveResources(resources)
   const paid = payer ? positiveResources(payer.resources) : {}
   const usePayer = payer !== undefined && Object.keys(paid).length > 0
@@ -61,7 +63,8 @@ const emitGainEvent = (
       ? { kind: 'card', playerId: actorPlayerId, cardId: sourceCard }
       : { kind: 'supply' },
     to: { kind: 'player', playerId: recipient.id },
-    reason: !usePayer && sourceLocation?.kind === 'actionSpace' ? 'gain' : sourceCard ? 'cardEffect' : 'gain',
+    reason: sourceCard && !provenance.fromBoard ? 'cardEffect' : 'gain',
+    ...(sourceActionId ? { sourceActionId } : {}),
     ...(sourceCard ? { sourceCardId: sourceCard } : {}),
     ...(seasonalGrant ? { seasonalGrant } : {}),
   })
@@ -73,11 +76,13 @@ const resolveGain = (
   space?: ActionSpace,
   params?: Record<string, unknown>,
 ) => {
-  const { recipientPlayerId, recipientMode, payerId, ...rawGain } = (params ?? {}) as {
+  const { recipientPlayerId, recipientMode, payerId, sourceActionId: actionId, ...rawGain } = (params ?? {}) as {
     recipientPlayerId?: string
     recipientMode?: 'self' | 'others'
     payerId?: string
+    sourceActionId?: unknown
   } & Partial<Resource>
+  const sourceActionId = typeof actionId === 'string' && actionId ? actionId : undefined
   const gained = positiveResources(Object.keys(rawGain).length > 0
     ? rawGain : gainConfigByActionId.get(space?.id ?? '') ?? {})
   const target = recipientPlayerId ? findPlayerById(state, recipientPlayerId) : player
@@ -88,7 +93,7 @@ const resolveGain = (
   const paid: Partial<Resource> = payerId
     ? Object.fromEntries(Object.entries(gained).map(([key, amount]) => [key, amount * recipients.length]))
     : {}
-  return { gained, recipients, payerId, payer, paid }
+  return { gained, recipients, payerId, payer, paid, sourceActionId }
 }
 
 const canTransferGain = ({ payerId, payer, paid }: ReturnType<typeof resolveGain>) =>
@@ -114,11 +119,11 @@ export const gainAction: ActionDefinition = {
   execute: ({ state, player, space, params, sourceCard, actionContext, eventSink }) => {
     const transfer = resolveGain(state, player, space, params)
     if (!canTransferGain(transfer)) return { type: 'fail', errorKey: 'log.exchangeFail' }
-    const { gained, recipients, payerId, payer, paid } = transfer
+    const { gained, recipients, payerId, payer, paid, sourceActionId } = transfer
     const sourceLocation = (actionContext?.sourceLocation as ResourceLocation | undefined) ??
       (!sourceCard && state.actionSpaces.some((entry) => entry.id === space.id)
         ? { kind: 'actionSpace' as const, spaceId: space.id } : undefined)
-    const fromBoard = !payer && sourceLocation?.kind === 'actionSpace'
+    const fromBoard = !payer && (sourceActionId !== undefined || sourceLocation?.kind === 'actionSpace')
     if (payer) {
       for (const [key, amount] of Object.entries(paid)) {
         payer.resources[key as keyof Resource] -= amount
@@ -133,6 +138,8 @@ export const gainAction: ActionDefinition = {
         gained,
         {
           sourceCard,
+          sourceActionId,
+          fromBoard,
           actorPlayerId: player.id,
           payer: payerId ? { playerId: payerId, resources: gained } : undefined,
           sourceLocation,
