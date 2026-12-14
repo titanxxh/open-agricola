@@ -1107,9 +1107,10 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
 
   const isObservedSceneActive = ordinaryPlay && !isMyTurn && !privateView
     ? (space: ActionSpace) => {
-        if (space.takenBy.length || space.blockedBy?.length || space.roundAvailable > state.round) return false
+        if (space.blockedBy?.length || space.roundAvailable > state.round) return false
         if (interaction.stateId === 'idle') return actionAvailability[space.id] === true
-        return interaction.stateId === 'wait' && state.roundPhase === 'work' && !space.exclusiveUse
+        const hasRoom = space.maxOccupancy === null || space.takenBy.length < (space.maxOccupancy ?? 1)
+        return interaction.stateId === 'wait' && state.roundPhase === 'work' && !space.exclusiveUse && hasRoom
       }
     : undefined
 
