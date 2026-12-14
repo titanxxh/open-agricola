@@ -2,7 +2,7 @@ import { defineMinorCard } from '../card-source'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { gainLeaf } from '../helpers/pay-gain-node'
-import { sumActionSpaceMovedToTriggerPlayerFromSpace } from '../helpers/event-provenance'
+import { getAccumulationCollection } from '../helpers/event-provenance'
 import type { Resource } from '../../contract/types'
 import type { CardImpl } from '../registry'
 
@@ -20,8 +20,10 @@ const listener: CardListenerRegistration = {
   phases: ['after' as ActionHookPhase],
   actions: ['collect'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
+    const collection = getAccumulationCollection(context)
+    if (!collection) return
     for (const [resource, threshold] of Object.entries(THRESHOLDS) as [keyof Resource, number][]) {
-      if (sumActionSpaceMovedToTriggerPlayerFromSpace(context, resource) >= threshold) {
+      if ((collection.resources[resource] ?? 0) >= threshold) {
         return { flow: gainLeaf(CARD_ID, { grain: 1 }), sourceCard: CARD_ID }
       }
     }

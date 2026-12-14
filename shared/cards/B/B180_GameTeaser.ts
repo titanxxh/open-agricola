@@ -2,7 +2,7 @@ import { defineOccupationCard } from '../card-source'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { isFoodAccumulationSpace } from '../helpers/action-space-categories'
-import { sumActionSpaceMovedToTriggerPlayerFromSpace } from '../helpers/event-provenance'
+import { getAccumulationCollection } from '../helpers/event-provenance'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
@@ -13,8 +13,9 @@ const listener: CardListenerRegistration = {
   actions: ['collect'],
   phases: ['after' as ActionHookPhase],
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (!isFoodAccumulationSpace(context.space)) return
-    const food = sumActionSpaceMovedToTriggerPlayerFromSpace(context, 'food')
+    const collection = getAccumulationCollection(context)
+    if (!collection || !isFoodAccumulationSpace(collection.space)) return
+    const food = collection.resources.food
     if (food === 1) return { flow: gainLeaf(CARD_ID, { cattle: 1 }), sourceCard: CARD_ID }
     if (food === 2) return { flow: gainLeaf(CARD_ID, { boar: 1 }), sourceCard: CARD_ID }
     if (food === 3) return { flow: gainLeaf(CARD_ID, { sheep: 1 }), sourceCard: CARD_ID }
