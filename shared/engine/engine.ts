@@ -46,7 +46,7 @@ import {
   getNodeDescriptionPreview,
 } from './engine-utils'
 import { buildDeferredHostNode, engineProceed } from './engine-proceed'
-import { engineResolveChoice } from './engine-resolve'
+import { choiceContinuationAnchor, engineResolveChoice } from './engine-resolve'
 import { getCardEffect } from '../cards/card-effects'
 import { resolveChoiceSourceCard } from './nodes/interaction-helpers'
 import { isPendingChoiceValueAllowed, pendingEnvelopeChoices } from './pending-validation'
@@ -904,14 +904,15 @@ export class Engine {
   insertFlowAfterPendingChoice(flow: ActionFlow, ownerPlayerId?: string): void {
     const envelope = this.peekPendingEnvelope()
     const pendingHost = this.peekPendingHost()
-    const insertionTargetId = envelope?.ownerNodeId ?? this._pendingNodeIdRef.value
-    if (!insertionTargetId) return
+    if (!pendingHost) return
+    const owner = envelope?.ownerNodeId ? this.tree.findNodeById(envelope.ownerNodeId) : null
+    const insertionTargetId = choiceContinuationAnchor(pendingHost, owner)
     const snapshot = envelope?.contextSnapshot as { actionContext?: Record<string, unknown> } | undefined
     if (isInjectedAnytimeActionContext(snapshot?.actionContext)) flow = tagInjectedAnytimeFlow(flow)
     const flowNode = ownerPlayerId
       ? buildOwnedFlowNode(this._internals(), flow, ownerPlayerId)
       : buildFlowNode(this._internals(), flow)
-    if (pendingHost?.mandatory === true) {
+    if (pendingHost.mandatory === true) {
       enforceCompositeContinuationMandatory(flowNode)
     }
     this.tree.insertAfter(insertionTargetId, [flowNode])

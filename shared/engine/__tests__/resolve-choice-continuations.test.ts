@@ -9,6 +9,7 @@ import { withActiveRegistry } from '../../cards/active-registry'
 import { CardRegistry } from '../../cards/registry'
 import { createInitialState } from '../../session/state-bootstrap'
 import { getActionDefinition } from '../../actions'
+import { ActionHookRegistry } from '../../actions/hooks'
 import { ActionNode, OrNode, SequenceNode, XorNode } from '../nodes'
 import { asActionSpace, makeEventTestEngine } from './event-test-helpers'
 import { isPendingChoiceValueAllowed } from '../pending-validation'
@@ -102,31 +103,68 @@ describe('resolveChoice continuations keep native requests pending', () => {
     expect(seen.map((entry) => entry.phase)).toEqual(['immediatelyAfter', 'after'])
   })
 
-  it('runs a flow returned by the first leaf of a selected sequence branch before the later siblings', () => {
-    const { state, player } = setup()
-    const order: string[] = []
-    const first = action('order-first', () => {
-      order.push('first')
-      return { type: 'flow', flow: { type: 'leaf', actionId: 'order-child' } }
-    })
-    const child = action('order-child', () => { order.push('child'); return { type: 'ok' } })
-    const second = action('order-second', () => { order.push('second'); return { type: 'ok' } })
-    const other = action('order-other', () => ({ type: 'ok' }))
-    const branch = new XorNode('branch', [
-      new SequenceNode('picked', [new ActionNode('first-node', first.id), new ActionNode('second-node', second.id)]),
-      new ActionNode('other-node', other.id),
-    ])
-    const { engine } = makeEventTestEngine([first, child, second, other], new SequenceNode('root', [branch]))
-    const context = { state, player, space: asActionSpace(first) }
+  describe.each(['execute', 'resolveChoice'] as const)('selected xor branch via %s', route => {
+    it.each(['direct', 'sequence', 'single-step sequence'] as const)('commits internal children before leaving a %s', shape => {
+      const { state, player } = setup()
+      const order: string[] = []
+      const record = (id: string) => action(id, () => { order.push(id); return { type: 'ok' } })
+      const start = (): ActionExecutionResult => ({
+        type: 'ok',
+        internalChildren: { beforeHostListeners: [{ actionId: 'payment' }] },
+      })
+      const host = action('host', route === 'execute' ? start : quantityRequest, start)
+      host.completeInternalChildren = () => { order.push('commit'); return { type: 'ok' } }
+      const first = new ActionNode('first', host.id)
+      const picked = shape === 'direct' ? first : new SequenceNode('picked', [
+        first, ...(shape === 'sequence' ? [new ActionNode('second', 'sibling')] : []),
+      ])
+      const branch = new XorNode('branch', [picked, new ActionNode('unused', 'unused')])
+      const root = new SequenceNode('root', [branch, new ActionNode('end', 'end')])
+      const { engine } = makeEventTestEngine([host, ...['payment', 'sibling', 'unused', 'end'].map(record)], root)
+      const context = { state, player, space: asActionSpace(host) }
 
-    withActiveRegistry(new CardRegistry(), () => {
+      expect(engine.proceed(context).type).toBe('choice')
+      engine.resolveChoice(picked.id, context)
+      if (route === 'resolveChoice') {
+        expect(engine.peekPendingEnvelope()?.request.kind).toBe('resource-quantity-select')
+        engine.restore(engine.snapshot())
+        engine.resolveChoice('confirm', context)
+      }
+      let step = engine.proceed(context)
+      for (let i = 0; i < 10 && step.type === 'ok'; i++) step = engine.proceed(context)
+      expect(step.type).toBe('done')
+      expect(order).toEqual(shape === 'sequence' ? ['payment', 'commit', 'sibling', 'end'] : ['payment', 'commit', 'end'])
+    })
+
+    it('finishes returned flows and follow-ups before the next sibling', () => {
+      const { state, player } = setup()
+      const order: string[] = []
+      const start = (): ActionExecutionResult => ({ type: 'flow', flow: { type: 'leaf', actionId: 'body' } })
+      const host = action('host', route === 'execute' ? start : quantityRequest, start)
+      const steps = ['body', 'immediate', 'after', 'card-follow-up', 'sibling', 'unused'].map(id =>
+        action(id, () => { order.push(id); return { type: 'ok' } }))
+      const branch = new XorNode('branch', [
+        new SequenceNode('picked', [new ActionNode('first', host.id), new ActionNode('second', 'sibling')]),
+        new ActionNode('unused', 'unused'),
+      ])
+      const hooks = new ActionHookRegistry()
+      hooks.register({ id: 'immediate', actions: [host.id], phases: ['immediatelyAfter'], handler: () => ({ followUpActions: ['immediate'] }) })
+      hooks.register({ id: 'after', actions: [host.id], phases: ['after'], handler: () => ({ followUpActions: ['after'] }) })
+      const { engine } = makeEventTestEngine([host, ...steps], new SequenceNode('root', [branch]), hooks)
+      const context = { state, player, space: asActionSpace(host) }
       expect(engine.proceed(context).type).toBe('choice')
       engine.resolveChoice('picked', context)
+      if (route === 'resolveChoice') {
+        engine.insertFlowAfterPendingChoice({ type: 'leaf', actionId: 'card-follow-up' }, player.id)
+        engine.resolveChoice('confirm', context)
+      }
       let step = engine.proceed(context)
-      for (let index = 0; index < 10 && step.type !== 'done'; index++) step = engine.proceed(context)
+      for (let i = 0; i < 10 && step.type === 'ok'; i++) step = engine.proceed(context)
       expect(step.type).toBe('done')
+      expect(order).toEqual(route === 'resolveChoice'
+        ? ['body', 'immediate', 'after', 'card-follow-up', 'sibling']
+        : ['body', 'immediate', 'after', 'sibling'])
     })
-    expect(order).toEqual(['first', 'child', 'second'])
   })
 
   it('waits for a non-choice request returned after an earlier choice', () => {

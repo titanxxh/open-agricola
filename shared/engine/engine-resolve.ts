@@ -185,6 +185,33 @@ const rememberBranchSelection = (node: OrNode | XorNode, targetNode: EngineNode 
   inheritContinuationHost(node, targetNode)
 }
 
+export const choiceContinuationAnchor = (host: EngineNode, owner: EngineNode | null): string =>
+  owner instanceof XorNode && owner.selectedChildId === host.id ? owner.id : host.id
+
+function insertChoiceContinuations(
+  int: EngineInternals,
+  anchorId: string,
+  host: EngineNode,
+  context: ActionExecutionContext,
+  result: ActionExecutionResult,
+  hookFlows: EngineNode[],
+  trailingNodes: EngineNode[],
+): void {
+  const nodes = [...hookFlows]
+  if (result.type === 'flow') {
+    const flow = inheritSpaceEffectSource(result.flow, context.actionContext)
+    const body = buildOwnedFlowNode(int, flow, context.player.id, context.actionContext)
+    inheritPrimaryBody(host, body)
+    if (host.mandatory) enforceCompositeContinuationMandatory(body)
+    nodes.push(body)
+  }
+  nodes.push(...trailingNodes)
+  if (host.continuationParentHostNodeId) {
+    for (const node of nodes) stampContinuationParentHost(node, host.continuationParentHostNodeId)
+  }
+  int.tree.insertAfter(anchorId, nodes)
+}
+
 const resolveXorIfSelectedBranchComplete = (node: XorNode): void => {
   if (!node.selectedChildId) {
     node.resolve()
@@ -681,13 +708,12 @@ export function engineResolveChoice(
           completedEvents,
           choice,
         )
-        const insertAnchor = node instanceof XorNode ? node.id : child.id
+        int.tree.insertAfter(choiceContinuationAnchor(child, node), [...beforeHostNodes, deferredHostNode])
         child.resolve(result)
         if (node instanceof XorNode) {
           resolveXorIfSelectedBranchComplete(node)
         }
         int.pendingNodeIdRef.value = null
-        int.tree.insertAfter(insertAnchor, [...beforeHostNodes, deferredHostNode])
         return { type: 'ok' }
       }
       if (result.type === 'request') {
@@ -802,39 +828,12 @@ export function engineResolveChoice(
             executionContext.player.id,
           )
         : []
-      const insertAnchor = node instanceof XorNode ? node.id : child.id
-      const trailingHookNodes = [
+      insertChoiceContinuations(int, choiceContinuationAnchor(child, node), child, executionContext, result, hookFlows, [
         ...buildFollowUpNodes(int, followUps, child.id, context.player, context.state, executionContext.actionContext),
         ...immediateActivateNodes,
         ...afterActivateNodes,
         ...afterHostNodes,
-      ]
-      if (child.continuationParentHostNodeId) {
-        [...hookFlows, ...trailingHookNodes].forEach((insertedNode) =>
-          stampContinuationParentHost(insertedNode, child.continuationParentHostNodeId!))
-      }
-      if (result.type === 'flow') {
-        const flowNode = buildOwnedFlowNode(int, inheritSpaceEffectSource(result.flow, executionContext.actionContext), context.player.id, executionContext.actionContext)
-        inheritPrimaryBody(child, flowNode)
-        if (child.mandatory === true) {
-          enforceCompositeContinuationMandatory(flowNode)
-        }
-        if (child.continuationParentHostNodeId) {
-          stampContinuationParentHost(flowNode, child.continuationParentHostNodeId)
-        }
-        if (trailingHookNodes.length > 0) {
-          int.tree.insertAfter(insertAnchor, trailingHookNodes)
-        }
-        int.tree.insertAfter(child === targetNode ? insertAnchor : child.id, [flowNode])
-        if (hookFlows.length > 0) {
-          int.tree.insertAfter(insertAnchor, hookFlows)
-        }
-      } else {
-        const allInsertNodes = [...hookFlows, ...trailingHookNodes]
-        if (allInsertNodes.length > 0) {
-          int.tree.insertAfter(insertAnchor, allInsertNodes)
-        }
-      }
+      ])
       recordInternalChildResult(int, child, result)
       child.resolve(result)
       if (node instanceof XorNode) {
@@ -852,7 +851,7 @@ export function engineResolveChoice(
   const pendingCursor = pendingCursorFromEnvelope(pendingEnvelope)
   const actionId = pendingCursor?.pendingActionId
     ?? (pendingHost instanceof ActionNode ? pendingHost.actionId : null)
-  if (!actionId) {
+  if (!pendingHost || !actionId) {
     return { type: 'ok' }
   }
   const protectedCancelFailure = rejectProtectedActionCancel(actionId, choice)
@@ -950,7 +949,7 @@ export function engineResolveChoice(
     })
     applyComputeCostResults(executionContext, costResults)
   }
-  pendingHost?.clearPending()
+  pendingHost.clearPending()
   let result: ActionExecutionResult
   let eventFrame: ReturnType<EngineInternals['events']['beginFrame']>
   let completedEvents: GameEvent[] = []
@@ -1001,6 +1000,8 @@ export function engineResolveChoice(
     if (pendingActionNode) recordOwnActionEvents(pendingActionNode, completedEvents)
     recordEventLogDerivation(int, completedEvents, result)
   }
+  const pendingOwner = pendingCursor?.ownerNodeId ? int.tree.findNodeById(pendingCursor.ownerNodeId) : null
+  const insertionTargetId = choiceContinuationAnchor(pendingHost, pendingOwner)
   if (
     result.type === 'ok' &&
     (
@@ -1029,14 +1030,10 @@ export function engineResolveChoice(
       pendingCursor?.internalHostNodeId ?? pendingHost.internalHostNodeId
     deferredHostNode.deferredHostResultKey =
       pendingCursor?.internalResultKey ?? pendingHost.internalResultKey
-    const insertAnchor = pendingCursor?.ownerNodeId ?? pendingHost.id
+    int.tree.insertAfter(insertionTargetId, [...beforeHostNodes, deferredHostNode])
     pendingHost.resolve(result)
-    if (pendingCursor?.ownerNodeId) {
-      const ownerNode = int.tree.findNodeById(pendingCursor.ownerNodeId)
-      if (ownerNode instanceof XorNode) resolveXorIfSelectedBranchComplete(ownerNode)
-    }
+    if (pendingOwner instanceof XorNode) resolveXorIfSelectedBranchComplete(pendingOwner)
     int.pendingNodeIdRef.value = null
-    int.tree.insertAfter(insertAnchor, [...beforeHostNodes, deferredHostNode])
     return result
   }
   if (
@@ -1069,7 +1066,7 @@ export function engineResolveChoice(
     return { ...result, disposition: 'rejected-input' }
   }
   if (result.type === 'fail') {
-    return pendingHost?.mandatory ? { ...result, disposition: 'accepted-blocked' } : rollbackAndReturn(int, result, 'execution-failed')
+    return pendingHost.mandatory ? { ...result, disposition: 'accepted-blocked' } : rollbackAndReturn(int, result, 'execution-failed')
   }
   if (result.type === 'request') {
     if (pendingActionNode) {
@@ -1084,7 +1081,7 @@ export function engineResolveChoice(
     const requestOptions = interactionRequestChoices(result.request)
     applyInteractionRequest(int, {
       targetNode: pendingHost,
-      hostNodeId: pendingHost?.id ?? null,
+      hostNodeId: pendingHost.id,
       request: result.request,
       promptKey: result.promptKey,
       promptParams: result.promptParams,
@@ -1105,7 +1102,6 @@ export function engineResolveChoice(
     if (pendingHost instanceof ActionNode) copyInternalMetadataToPending(pendingHost, pendingEnvelope ?? undefined)
     return result
   }
-  const insertionTargetId = pendingCursor?.ownerNodeId ?? pendingHost?.id ?? int.pendingNodeIdRef.value
   const eventReadContext = pendingEventReadContext(completedEvents)
   const triggerSnapshot = result.type === 'ok'
     ? createTriggerSnapshot(context.state)
@@ -1187,40 +1183,12 @@ export function engineResolveChoice(
           executionContext.player.id,
         )
       : []
-  if (insertionTargetId) {
-    const trailingHookNodes = [
-      ...buildFollowUpNodes(int, followUps, insertionTargetId, context.player, context.state, executionContext.actionContext),
-      ...immediateActivateNodes,
-      ...afterActivateNodes,
-      ...afterHostNodes,
-    ]
-    if (pendingActionNode?.continuationParentHostNodeId) {
-      [...hookFlows, ...trailingHookNodes].forEach((insertedNode) =>
-        stampContinuationParentHost(insertedNode, pendingActionNode.continuationParentHostNodeId!))
-    }
-    if (result.type === 'flow') {
-      const flowNode = buildOwnedFlowNode(int, inheritSpaceEffectSource(result.flow, executionContext.actionContext), context.player.id, executionContext.actionContext)
-      if (pendingActionNode) inheritPrimaryBody(pendingActionNode, flowNode)
-      if (pendingActionNode?.mandatory === true) {
-        enforceCompositeContinuationMandatory(flowNode)
-      }
-      if (pendingActionNode?.continuationParentHostNodeId) {
-        stampContinuationParentHost(flowNode, pendingActionNode.continuationParentHostNodeId)
-      }
-      if (trailingHookNodes.length > 0) {
-        int.tree.insertAfter(insertionTargetId, trailingHookNodes)
-      }
-      int.tree.insertAfter(insertionTargetId, [flowNode])
-      if (hookFlows.length > 0) {
-        int.tree.insertAfter(insertionTargetId, hookFlows)
-      }
-    } else {
-      const allInsertNodes = [...hookFlows, ...trailingHookNodes]
-      if (allInsertNodes.length > 0) {
-        int.tree.insertAfter(insertionTargetId, allInsertNodes)
-      }
-    }
-  }
+  insertChoiceContinuations(int, insertionTargetId, pendingHost, executionContext, result, hookFlows, [
+    ...buildFollowUpNodes(int, followUps, insertionTargetId, context.player, context.state, executionContext.actionContext),
+    ...immediateActivateNodes,
+    ...afterActivateNodes,
+    ...afterHostNodes,
+  ])
   if (pendingHost instanceof ActionNode) {
     recordInternalResult(
       int,
@@ -1230,13 +1198,7 @@ export function engineResolveChoice(
     )
     pendingHost.resolve(result)
   }
-  const ownerNodeIdToResolve = pendingCursor?.ownerNodeId ?? null
-  if (ownerNodeIdToResolve) {
-    const ownerNode = int.tree.findNodeById(ownerNodeIdToResolve)
-    if (ownerNode instanceof XorNode) {
-      resolveXorIfSelectedBranchComplete(ownerNode)
-    }
-  }
+  if (pendingOwner instanceof XorNode) resolveXorIfSelectedBranchComplete(pendingOwner)
   int.pendingNodeIdRef.value = null
   commitIfEngineComplete(int, context, result)
   return result
