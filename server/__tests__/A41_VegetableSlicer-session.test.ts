@@ -1,7 +1,10 @@
 import { CardRegistry as TestCardRegistry } from '../../shared/cards/registry'
 import { withActiveRegistry } from '../../shared/cards/active-registry'
 import { createOfficialCardRegistry } from '../../shared/cards/__tests__/card-environment'
-import { describe, expect, it, afterEach } from 'vitest'
+import { describe, expect, it, afterEach, onTestFinished } from 'vitest'
+import { createWorkSession } from './_helpers/session-fixtures'
+import { confirmNextPlayer } from './_helpers/pending-confirms'
+import { resolveNonSkipChoice } from './_helpers/trigger-select'
 import { GameSession } from '../game/authoritative-session'
 import { executeCardListener, getRegisteredCardListeners, type CardListenerContext } from '../../shared/cards/card-listeners'
 import { playImprovement } from '../../shared/actions/effects/improvement'
@@ -120,10 +123,12 @@ const findListener = (ruleOwner: TestCardRegistry, id: string) =>
 
 const playedMajor = (
   cardId = COOKING_HEARTH_ID,
+  returnedCardId?: string,
 ): DraftGameEvent<'card.played'> => ({
   type: 'card.played',
   cardId,
   cardType: 'major',
+  payment: { resources: {}, returnedCardId },
 })
 
 const paidForImprovement = (
@@ -210,7 +215,7 @@ describe('A041_VegetableSlicer improvement listener', () => {
     const result = withActiveRegistry(ruleRegistry, () => playImprovement(state, player, `major:${COOKING_HEARTH_ID}`, 'any'))
 
     expect(result.type).toBe('ok')
-    const actionEvents = [paidForImprovement(FIREPLACE_ID), playedMajor()]
+    const actionEvents = [paidForImprovement(FIREPLACE_ID), playedMajor(COOKING_HEARTH_ID, FIREPLACE_ID)]
     const hookResult = withActiveRegistry(ruleRegistry, () => executeCardListener(listener!, {
       state,
       player,
@@ -243,7 +248,7 @@ describe('A041_VegetableSlicer improvement listener', () => {
     player.improvements = [FIREPLACE3_ID]
 
     const state = createState(player)
-    const actionEvents = [paidForImprovement(FIREPLACE3_ID), playedMajor(COOKING_HEARTH3_ID)]
+    const actionEvents = [paidForImprovement(FIREPLACE3_ID), playedMajor(COOKING_HEARTH3_ID, FIREPLACE3_ID)]
     const hookResult = withActiveRegistry(ruleRegistry, () => executeCardListener(listener!, {
       state,
       player,
@@ -395,6 +400,36 @@ describe('A041 parity batch-02 characterization', () => {
     expect(resp.state.players[0]!.minorPlayed).toContain(CARD_ID)
     expect(resp.state.players[0]!.resources.wood).toBe(0)
     expect(resp.state.players[0]!.resources.vegetable).toBe(0)
+  })
+
+  it('rewards returning Witches’ Dance Floor as the Fireplace, only on the upgrade', () => {
+    const floor = 'D025_WitchesDanceFloor'
+    const session = createWorkSession({
+      configure(state) {
+        state.round = 5
+        state.roundActionOrder[0] = 'major-improvement'
+        const owner = state.players[0]!
+        owner.minorPlayed = [CARD_ID]
+        owner.minorHand = [floor]
+        Object.assign(owner.resources, { wood: 0, clay: 0, vegetable: 0 })
+      },
+    })
+    onTestFinished(() => session.dispose())
+    const played = resolveNonSkipChoice(session, session.takeAction(0, 'meeting-place'))
+    expect(played.state.players[0]).toMatchObject({
+      minorPlayed: [CARD_ID, floor], resources: { wood: 0, vegetable: 0 },
+    })
+    expect(confirmNextPlayer(session).ok).toBe(true)
+    expect(session.takeAction(1, 'day-laborer').ok).toBe(true)
+    expect(confirmNextPlayer(session).ok).toBe(true)
+    const upgraded = buyCookingHearth(session)
+    expect(upgraded.ok, upgraded.error).toBe(true)
+    expect(upgraded.state.events).toContainEqual(expect.objectContaining({
+      type: 'resource.paid', returnedCardId: floor,
+    }))
+    expect(upgraded.state.players[0]).toMatchObject({
+      improvements: [COOKING_HEARTH_ID], minorPlayed: [CARD_ID], resources: { wood: 2, vegetable: 1 },
+    })
   })
 
   it('A041 S3: buying a Cooking Hearth with clay grants no Vegetable Slicer reward', () => {

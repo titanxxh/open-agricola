@@ -11,6 +11,7 @@ const fireplace1: CardSourceMetaInput = {
   extraVp: false,
   isCookery: true,
   isBaking: true,
+  standardCookery: 'fireplace',
   fireplaceIdentity: true,
   desc: [
     '[Anytime]',
