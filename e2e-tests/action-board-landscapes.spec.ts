@@ -271,6 +271,18 @@ function pictureFrames(calendar: Locator, layer: 'first' | 'last', picture = '.s
     }))
 }
 
+test('season action labels stay legible when only the map fails to load', async ({ page, request }) => {
+  await page.route('**/assets/landscapes/valley-almanac.webp', route => route.abort())
+  await page.addInitScript(() => localStorage.setItem('open-agricola-action-board', JSON.stringify({ style: 'valley' })))
+  await startTable(page, request, 6, false, 11, 'summer')
+  const calendar = page.locator('.seasons-board__map')
+  const action = calendar.locator('.seasons-board__space-button:enabled')
+  await expect(action.locator('.seasons-board__illustration[data-landscape="valley"]')).toBeVisible()
+  await expect(calendar.locator('.season-landscape')).toBeHidden()
+  await expect(action.locator('.seasons-board__action-header')).toHaveCSS('background-image', /linear-gradient/)
+  await expect(action.locator('.seasons-board__action-copy')).toHaveCSS('background-image', /linear-gradient/)
+})
+
 test('all four season actions follow the landscape and motion settings without moving the buttons', async ({ page, request }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await startTable(page, request, 6, false, 11, 'summer')
