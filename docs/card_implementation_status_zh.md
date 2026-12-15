@@ -125,7 +125,7 @@
 | `B176_VillageIdiot` | 打出时丢弃其余职业手牌；通过 hand/played `occupation.isDoable` 与 `providesOccupation` minor 拦截保证其必须是且保持为 lone occupation，并在 opponent 使用 `meeting-place` 前给 owner 1 wood + 1 food。 |
 | `B178_TagAlong` | 对手使用 Resource Market 变体后，owner 可立即选择通过 `place-farmer-on-space` 把可用工人放到同一 occupied action space 并执行该行动；owner 自己使用、非 Resource Market、无可进入的人（Farmers of the Moor 下须为健康的人）或目标 blocked / 不可执行时不触发。 |
 | `B179_WildBoarHunter` | return home 前按实际 `takenBy` 占用统计 wood accumulation spaces，3+ 且 owner 有 wood 时可选 1 wood -> 1 boar。 |
-| `C169_FastMason` | owner collect clay/stone accumulation 后，可立即选择执行匹配材质 renovation：clay collection 只到 clay，stone collection 仅 clay house 到 stone，`exactCost` 去掉 reed。 |
+| `C169_FastMason` | 从黏土或石头累积格取货后，可立即翻修为对应材质的房屋，免付芦苇。其他牌允许木屋直翻石屋时也可使用。提供选项时计入实际可用的折扣和替代支付。 |
 | `C170_AmateurFencer` | onBuy 时若 owner 无 pasture 且 one-space fence legal，可选执行 B2-style 免费恰好 1 格牧场 non-action fence flow。 |
 | `C171_YoungArtist` | returning home phase owner 有 food 且至少一个分支可行时，可选付 1 food 后执行无工人 Minor Improvement action，或直接从 ordinary minor deck 抽最多 2 张小改良入手；Minor Improvement 分支按预留/支付该 1 food 后的资源判断，不会展示付费后无可买牌的分支；不可行分支隐藏，不走 keep-one 选择。 |
 | `C172_FieldCounter` | opponent 每 plow 1 field 在卡上放 1 food，按 `farm.fieldPlowed.fields` 数量累计；owner 自己 plow 不触发；cashout 复用 shared stored-food helper。 |

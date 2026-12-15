@@ -1,9 +1,9 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import { sumActionSpaceMovedToTriggerPlayerFromSpace } from '../helpers/event-provenance'
-import type { ActionHookResult } from '../../actions/hooks'
-import { buildRenovationPlan } from '../../actions/effects/renovation'
-import type { Resource } from '../../contract/types'
+import { requireActionHookRegistry, type ActionHookResult } from '../../actions/hooks'
+import { getRenovation, renovateHouseAction } from '../../actions/effects/renovation'
+import { HookDispatcher } from '../../engine/dispatcher'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C169_FastMason'
@@ -15,13 +15,6 @@ const collectedMaterial = (context: CardListenerContext): RenovationMaterial | n
   return null
 }
 
-const canPayNoReedRenovation = (context: CardListenerContext, material: RenovationMaterial): boolean => {
-  if (material === 'stone' && context.player.houseType !== 'clay') return false
-  const plan = buildRenovationPlan(context.player, material)
-  if (!plan) return false
-  return (context.player.resources[material] ?? 0) >= context.player.rooms
-}
-
 const listener: CardListenerRegistration = {
   id: 'C169-fast-mason-after-clay-stone-collect',
   cardIds: [CARD_ID],
@@ -30,16 +23,26 @@ const listener: CardListenerRegistration = {
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const material = collectedMaterial(context)
     if (!material) return
-    if (!canPayNoReedRenovation(context, material)) return
+    const { actionHooks, state, player, space } = context
+    const defaultPlan = getRenovation(player)
+    if (!defaultPlan) return
+
+    const hooks = new HookDispatcher(requireActionHookRegistry(actionHooks))
+    const renovation = {
+      actionId: renovateHouseAction.id,
+      sourceCard: CARD_ID,
+      actionContext: { exactCost: { [material]: player.rooms } },
+    }
+    const probe = { actionHooks, state, player, space, ...renovation }
+    if (defaultPlan.nextType !== material) {
+      const options = hooks.computeChoiceCandidates(probe).flatMap(result => result.extraOptions ?? [])
+      if (!options.some(option => option.value === material && !option.disabled)) return
+    }
+
+    const params = { selectedOption: material }
+    if (!hooks.isOptionAffordable({ ...probe, params }, renovateHouseAction)) return
     return {
-      flow: {
-        type: 'leaf',
-        actionId: 'renovate-house',
-        sourceCard: CARD_ID,
-        optional: true,
-        params: { selectedOption: material },
-        actionContext: { exactCost: { [material]: context.player.rooms } as Partial<Resource> },
-      },
+      flow: { type: 'leaf', ...renovation, optional: true, params },
       sourceCard: CARD_ID,
     }
   },
