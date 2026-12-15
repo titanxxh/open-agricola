@@ -141,6 +141,16 @@ describe('A150_Stagehand session', () => {
 describe('ae-negative-16-build', () => {
   const { sessions, save, turn, drive, stage, offer } = audit16Build
   afterEach(()=>sessions.splice(0).forEach(s=>s.dispose()))
+  it('applies Hedge Keeper to the Stagehand owner when an opponent visits Traveling Players', () => {
+    const session = stage(4)
+    session.state.players[0]!.occupationPlayed.push('A088_HedgeKeeper')
+    session.loadState(session.state)
+    const built = drive(session, offer(session), 'fence')
+    expect(built.state.players[0]!.fenceSegments).toHaveLength(4)
+    expect(built.state.players[0]!.resources.wood).toBe(3)
+    expect(built.state.players[1]!.fenceSegments).toHaveLength(0)
+  })
+
   it('A150 N1 actual opponent Traveling Players permits one ordinary fence stable or room action',()=>{for(const kind of['fence','stable','room'] as const){const s=stage();const pending=offer(s);const r=drive(s,pending,kind);assert.equal(r.state.players[0]!.pastures.length,kind==='fence'?1:0);assert.equal(r.state.players[0]!.stableTiles.length,kind==='stable'?1:0);assert.equal(r.state.players[0]!.rooms,kind==='room'?3:2);assert.equal(r.state.players[0]!.resources.wood,kind==='fence'?6:kind==='stable'?8:5);assert.equal(r.state.players[1]!.rooms,2);save(`A150-N1-${kind}`,{pending,r})}})
   it('A150 N2 decline own space unrelated opponent and hand do not grant construction',()=>{const s=stage();const decline=drive(s,offer(s),null);assert.equal(decline.state.players[0]!.rooms,2);assert.equal(decline.state.players[0]!.resources.wood,10);const own=turn(stage(),0,'traveling-players');assert.equal(own.state.players[0]!.rooms,2);const hs=stage(10,false);const hand=offer(hs);assert.equal(hand.state.players[0]!.rooms,2);const us=stage();turn(us,0,'day-laborer');const unrelated=turn(us,1,'fishing');assert.equal(unrelated.state.players[0]!.rooms,2);save('A150-N2',{decline,own,hand,unrelated})})
   it('A150 N3 poor owner cannot select unpaid construction and stale choice cannot repeat',()=>{const ps=stage(0);const poor=drive(ps,offer(ps),null);assert.equal(poor.state.players[0]!.rooms,2);assert.equal(poor.state.players[0]!.stableTiles.length,0);const s=stage(2);const pending=offer(s);const r=drive(s,pending,'stable');assert.equal(r.state.players[0]!.resources.wood,0);assertRejectedUnchanged(s,()=>s.resolveChoice(0,'build-another-stable'));save('A150-N3',{poor,pending,r})})

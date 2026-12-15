@@ -145,6 +145,16 @@ describe('E015 Nail Basket parity', () => {
     expect(response.state.players[0]!.fenceSegments).toHaveLength(4)
   })
 
+  it('keeps the Hedge Keeper discount on the action granted by Nail Basket', ({ onTestFinished }) => {
+    const session = setup({ played: true, stone: 1, wood: 1, reed: 0 })
+    onTestFinished(() => session.dispose())
+    session.state.players[0]!.occupationPlayed.push('A088_HedgeKeeper')
+    session.loadState(session.state)
+    const response = buildFourFences(session, acceptNailBasket(session, session.takeAction(0, 'forest')))
+    expect(response.state.players[0]!.resources).toMatchObject({ stone: 0, wood: 3 })
+    expect(response.state.players[0]!.fenceSegments).toHaveLength(4)
+  })
+
   it('E015 S4: declining after Forest keeps the stone and builds no fences', () => {
     const session = setup({ played: true, reed: 0, stone: 1, wood: 1 })
     let response = session.takeAction(0, 'forest')

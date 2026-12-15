@@ -141,6 +141,18 @@ describe('B093 Confidant parity', () => {
 describe('ae-negative-26-delayed', () => {
   const { CONF, sessions, save, ok, finish, make, lesson, future, schedule, nextRound, bonusMenu } = audit26Delayed
   afterEach(()=>sessions.splice(0).forEach(s=>s.dispose()))
+  it('applies Hedge Keeper when Confidant grants a fencing action at the start of the round', () => {
+    const session = make(CONF)
+    session.state.players[0]!.occupationPlayed.push('A088_HedgeKeeper')
+    session.loadState(session.state)
+    schedule(session, lesson(session, CONF).chosen, 2)
+    bonusMenu(session, nextRound(session, 9), 'fence')
+    const built = session.commitSelectionChoice(0, { edges: ['H-0-2', 'H-1-2', 'V-0-2', 'V-0-3'] })
+    expect(built.ok, built.error).toBe(true)
+    expect(built.state.players[0]!.fenceSegments).toHaveLength(4)
+    expect(built.state.players[0]!.resources.wood).toBe(3)
+  })
+
   it('B093 N1 actual first Lessons pays exactly two three or four supply food and schedules only that many next rounds',()=>{for(const n of[2,3,4]){const s=make(CONF),a=lesson(s,CONF),r=schedule(s,a.chosen,n);assert.equal(r.state.players[0]!.resources.food,100-n);assert.deepEqual(future(r,CONF),Array.from({length:n},(_,i)=>({round:9+i,resources:{food:1}})));save(`B093-N1-${n}`,{a,r})}})
   it('B093 N2 below two food rejects the actual occupation before a legal free first occupation alternative',()=>{const s=make(CONF,1),pending=ok(s.takeAction(0,'lessons')),error=assertRejectedUnchanged(s,()=>s.resolveChoice(0,CONF)),r=finish(s,pending.state.players[0]!.occupationPlayed.includes('A110_Roughcaster')?pending:ok(s.resolveChoice(0,'A110_Roughcaster')),false);assert.ok(r.state.players[0]!.occupationPlayed.includes('A110_Roughcaster'));assert.equal(future(r,CONF).length,0);assert.equal(r.state.players[0]!.resources.food,1);assert.ok(r.state.players[0]!.occupationHand.includes(CONF));save('B093-N2',{pending,error,r})})
   it('B093 N3 natural scheduled food delivery offers optional sow or fence and declining consumes no extra resource',()=>{const s=make(CONF),a=lesson(s,CONF),r=schedule(s,a.chosen,2),pending=nextRound(s,9),before=ok(pending),after=finish(s,pending,false);assert.equal(future(after,CONF).length,1);assert.equal(after.state.players[0]!.fields[0]!.stacks.length,0);assert.equal(after.state.players[0]!.fenceSegments.length,0);assert.equal(after.state.players[0]!.resources.grain,before.state.players[0]!.resources.grain);assert.equal(after.state.players[0]!.resources.wood,before.state.players[0]!.resources.wood);save('B093-N3',{a,r,pending,after})})
