@@ -6,7 +6,7 @@ import type { GameState, PaymentResourceMap, PlayerState, Resource } from '../..
 import type { ActionDetailParts } from '../../../shared/contract/protocol/game'
 import type { SeasonalAdjustment } from '../../../shared/contract/seasonal-adjustments'
 import { ResourceLine } from '../common/ResourceLine'
-import { translateCardText } from '../common/cardText'
+import { removedUpgradeCardText, translateCardText } from '../common/cardText'
 import { logPlayerRefs, resolveLogPlayerNames } from '../../../shared/events/log-player-names'
 import { readCardInfoboxParts } from '../../../shared/projections/card-infobox'
 import { resolveCardDisplayName, resolveCardRef, type CardRef } from './card-reference'
@@ -320,10 +320,12 @@ export const prepareLogEntry = (
               .filter(Boolean)
           : []
       if (returnedCardIds.length > 0) {
-        const returnedNames = returnedCardIds.map((id) => resolveCardDisplayName(locale, id))
-        params.returned = ` ${t(locale, 'log.returns', {
-          cards: joinCardNames(locale, returnedNames),
-        })}`
+        const removal = returnedCardIds.length === 1 && ids.length === 1
+          ? removedUpgradeCardText(locale, String(ids[0]).trim(), returnedCardIds[0])
+          : undefined
+        params.returned = ' ' + (removal ?? t(locale, 'log.returns', {
+          cards: joinCardNames(locale, returnedCardIds.map(id => resolveCardDisplayName(locale, id))),
+        }))
       }
     }
     const bonusSourcesRaw = params.bonusSources

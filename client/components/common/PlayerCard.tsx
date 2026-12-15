@@ -102,9 +102,10 @@ const getReturnCardFamilyName = (cardId: string, locale: Locale): string => {
   return t(locale, `improvements.${cardId}.name`)
 }
 
-const formatReturnCards = (cardIds: string[], locale: Locale): string => {
-  const names = cardIds.map((id) => getReturnCardFamilyName(id, locale))
-  return names.filter((name, index) => names.indexOf(name) === index).join('/')
+const formatUpgradePayment = (locale: Locale, cardIds: string[], removesPaidCard?: boolean): string => {
+  const action = removesPaidCard ? 'platform.remove' : 'ui.copy.components_common_PlayerCard.return_5859a8'
+  const names = new Set(cardIds.map(id => getReturnCardFamilyName(id, locale)))
+  return `${t(locale, action)} ${[...names].join('/')}`
 }
 
 const renderCost = (cost: PaymentResourceMap, locale: Locale) => {
@@ -145,6 +146,7 @@ export const PlayerCard = ({
     }
     const display = {
       ...getCardDisplayText(locale, cardId, cardMeta ? { ...meta, authored: true } : meta),
+      removesPaidCard: meta.removesPaidCard,
       altCosts: cardType === 'minor' ? meta.altCosts : undefined,
     }
       if (cardType === 'major') {
@@ -261,12 +263,12 @@ export const PlayerCard = ({
     .join(' ')
 
   const hasCost = cardData.cost && Object.values(cardData.cost).some((v) => typeof v === 'number' && (v as number) > 0)
-  const returnCardsText = 'returnCards' in cardData && cardData.returnCards && cardData.returnCards.length > 0
-    ? `${translateMessage(locale, "ui.copy.components_common_PlayerCard.return_5859a8")} ${formatReturnCards(cardData.returnCards, locale)}`
+  const upgradePaymentText = 'returnCards' in cardData && cardData.returnCards && cardData.returnCards.length > 0
+    ? formatUpgradePayment(locale, cardData.returnCards, cardData.removesPaidCard)
     : undefined
   const prerequisiteText = [
     'prerequisite' in cardData && typeof cardData.prerequisite === 'string' ? cardData.prerequisite : undefined,
-    !hasCost ? returnCardsText : undefined,
+    !hasCost ? upgradePaymentText : undefined,
   ].filter(Boolean).join('\n')
 
   const previewCard = enablePreview ? (
@@ -325,7 +327,7 @@ export const PlayerCard = ({
         )}
         
         {prerequisiteText && (
-          <div className="card-prerequisite">
+          <div className="card-prerequisite" lang={locale} data-upgrade={!hasCost && upgradePaymentText ? true : undefined}>
             <div className="prerequisite-text">{renderText ? renderText(prerequisiteText) : <ResourceText text={prerequisiteText} />}</div>
           </div>
         )}
@@ -363,10 +365,10 @@ export const PlayerCard = ({
 
         {hasCost && !cardData.altCosts && (
           <div className="card-cost">
-            {'returnCards' in cardData && cardData.returnCards && cardData.returnCards.length > 0 ? (
+            {upgradePaymentText ? (
               <div className="card-cost-return">
                 <div className="card-cost-return-text">
-                  {returnCardsText}{' '}
+                  {upgradePaymentText}{' '}
                   {translateMessage(locale, "ui.copy.components_common_PlayerCard.or_a3559d")}
                 </div>
                 {renderCost(cardData.cost, locale)}

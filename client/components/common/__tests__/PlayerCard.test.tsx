@@ -149,6 +149,19 @@ describe('PlayerCard dual-type rendering (alsoCountsAs)', () => {
     expect(html).not.toContain('card-cost-return')
   })
 
+  it.each([
+    ['zh', '移除 马屠宰场', '归还 马屠宰场', '归还 供暖炉'],
+    ['en', 'Remove Horse Slaughterhouse', 'Return Horse Slaughterhouse', 'Return Heating Oven'],
+  ])('distinguishes removal and return payments in the %s badge', (locale, removed, returned, oven) => {
+    const face = (cardId: string) => renderToStaticMarkup(
+      <PlayerCard locale={locale} cardId={cardId} cardType="minor" />,
+    )
+    const butchery = face('M106_HorseButchery')
+    expect(butchery).toContain(removed)
+    expect(butchery).not.toContain(returned)
+    expect(face('M085_OvenInstallation')).toContain(oven)
+  })
+
   it('does not emit data-also-counts-as on plain (non-dual) minors', () => {
     const html = renderToStaticMarkup(
       <PlayerCard locale="en" cardId="D034_LuxuriousHostel" cardType="minor" />,

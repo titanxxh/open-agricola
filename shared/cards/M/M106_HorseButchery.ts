@@ -13,7 +13,10 @@ export const M106_HorseButchery = defineMinorCard({
     alsoCountsAs: ['major'],
     category: "FOOD_PROVIDER",
     desc: [
-        "At any time: <SHEEP> <ARROW> 1 <FOOD>; <PIG> <ARROW> 2 <FOOD>; <CATTLE> <ARROW> 3 <FOOD>; <HORSE> <ARROW> 2 <FOOD>; 2 <HORSE> <ARROW> 5 <FOOD>. The Horse Slaughterhouses start under the Fireplaces."
+      'To play this card, remove one of your Horse Slaughterhouses from the game. They start under the Fireplaces.',
+      '[Anytime]',
+      '<SHEEP><ARROW>1<FOOD>    <PIG><ARROW>2<FOOD>    <CATTLE><ARROW>3<FOOD>',
+      '<HORSE><ARROW>2<FOOD>    2<HORSE><ARROW>5<FOOD>',
     ],
     cost: {},
     vp: 3,
@@ -26,6 +29,7 @@ export const M106_HorseButchery = defineMinorCard({
         { from: { horse: 2 }, to: { food: 5 }, sourceId: CARD_ID, triggers: ['anytime'] },
     ],
     returnCards: SLAUGHTERHOUSES,
+    removesPaidCard: true,
     implemented: true,
     requiresFarmersOfTheMoor: true,
   },

@@ -76,6 +76,15 @@ describe('encyclopedia detail', () => {
     expect(fact('类别')).toHaveTextContent('食物提供')
   })
 
+  it('names the improvement removed from play once, even with two eligible copies', () => {
+    const entry = cardEntry('M106_HorseButchery', 'M106', {
+      cost: { kind: 'unlisted', removeCards: ['Major_Moor_HorseSlaughterhouse1', 'Major_Moor_HorseSlaughterhouse2'] },
+    })
+    render(<EncyclopediaDetail entryKey={entry.key} item={itemFor(entry)} locale="en" onClose={() => {}} />)
+    expect(fact('Cost')).toHaveTextContent(/Remove · Horse Slaughterhouse$/)
+    expect(fact('Cost')).not.toHaveTextContent('returning')
+  })
+
   it('keeps fractional and negative fixed points and the bonus marker as printed', () => {
     const mother = { ...parentEntry('PR02', 'mother', -0.25), score: { fixed: -0.25, extraVp: true } }
     render(<EncyclopediaDetail entryKey={mother.key} item={itemFor(mother)} locale="en" onClose={() => {}} />)

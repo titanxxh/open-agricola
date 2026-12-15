@@ -59,9 +59,14 @@ export type EncyclopediaFace =
 
 export type EncyclopediaCostPath = Readonly<Partial<Record<keyof PaymentResource, number>>>
 
+type EncyclopediaUpgrade = {
+  readonly returnCards?: readonly string[]
+  readonly removeCards?: readonly string[]
+}
+
 export type EncyclopediaCost =
-  | { readonly kind: 'printed'; readonly paths: readonly EncyclopediaCostPath[]; readonly returnCards?: readonly string[] }
-  | { readonly kind: 'unlisted'; readonly returnCards?: readonly string[] }
+  | ({ readonly kind: 'printed'; readonly paths: readonly EncyclopediaCostPath[] } & EncyclopediaUpgrade)
+  | ({ readonly kind: 'unlisted' } & EncyclopediaUpgrade)
   | { readonly kind: 'notApplicable' }
 
 export type EncyclopediaScore = { readonly fixed: number | null; readonly extraVp: boolean }

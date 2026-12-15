@@ -59,7 +59,7 @@ const asComplexCost = (cardId: string, cost: PaymentResourceMap | ComplexCost): 
   return complex
 }
 
-export const projectPrintedCost = (card: Pick<CardDefinition, 'id' | 'cost' | 'altCosts' | 'returnCards'>): EncyclopediaCost => {
+export const projectPrintedCost = (card: Pick<CardDefinition, 'id' | 'cost' | 'altCosts' | 'returnCards' | 'removesPaidCard'>): EncyclopediaCost => {
   const complex = card.cost ? asComplexCost(card.id, card.cost) : undefined
   const base: PaymentResourceMap[] = complex
     ? complex.fees ?? (complex.fee ? [complex.fee] : [])
@@ -74,7 +74,9 @@ export const projectPrintedCost = (card: Pick<CardDefinition, 'id' | 'cost' | 'a
       return true
     })
   const returnCards = card.returnCards ?? complex?.cards?.list
-  const upgrade = returnCards?.length ? { returnCards: [...returnCards] } : {}
+  const upgrade = !returnCards?.length ? {}
+    : card.removesPaidCard ? { removeCards: [...returnCards] }
+      : { returnCards: [...returnCards] }
   return paths.length > 0 ? { kind: 'printed', paths, ...upgrade } : { kind: 'unlisted', ...upgrade }
 }
 

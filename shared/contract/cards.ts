@@ -53,6 +53,7 @@ export type CardDefinition = {
   exchangesUseCookery?: boolean
   isBaking?: boolean
   returnCards?: string[]
+  removesPaidCard?: boolean
   occupationPrerequisites?: CardPrerequisites
   improvementPrerequisites?: CardPrerequisites
   players?: string

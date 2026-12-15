@@ -36,6 +36,7 @@ export type CardMeta = {
   passing?: boolean
   passesOnFromPlay?: boolean
   returnCards?: string[]
+  removesPaidCard?: boolean
   occupationPrerequisites?: unknown
   improvementPrerequisites?: unknown
   implemented?: boolean
@@ -89,7 +90,7 @@ export type CardsManifest = Record<string, CardManifestEntry>
 const META_FIELDS = new Set([
   'id', 'name', 'deck', 'number', 'playerActionCardType', 'category', 'desc', 'rules',
   'cost', 'altCosts', 'exchanges', 'players', 'prerequisite', 'vp',
-  'maxRound', 'isCookery', 'exchangesUseCookery', 'isBaking', 'passing', 'passesOnFromPlay', 'returnCards',
+  'maxRound', 'isCookery', 'exchangesUseCookery', 'isBaking', 'passing', 'passesOnFromPlay', 'returnCards', 'removesPaidCard',
   'occupationPrerequisites', 'improvementPrerequisites', 'implemented',
   'evenMoreSet', 'extraVp', 'providesField', 'providesOccupation', 'isField',
   'standardCookery', 'fireplaceIdentity', 'cookingHearthIdentity', 'ovenIdentity', 'firewoodBuildTrigger', 'joineryIdentity', 'potteryIdentity', 'replacesPotteryBonus', 'wellIdentity',

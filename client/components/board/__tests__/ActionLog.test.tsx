@@ -9,6 +9,16 @@ import { ActionLog } from '../ActionLog'
 import { clearCustomCardMetadata, registerCustomCardMetadata } from '../../../../shared/cards/custom-card-metadata'
 import { registerLanguagePack, t } from '../../../../shared/i18n'
 
+it('shows which card leaves play and which returns to the supply', () => {
+  const log = [
+    { key: 'log.playMinorImprovement', params: { player: 'A', improvements: 'M106_HorseButchery', returnedCards: ['Major_Moor_HorseSlaughterhouse2'] } },
+    { key: 'log.playMinorImprovement', params: { player: 'B', improvements: 'M085_OvenInstallation', returnedCards: ['Major_Moor_HeatingOven'] } },
+  ]
+  const { container } = render(<ActionLog locale="zh" log={log} currentRound={4} />)
+  expect(container.textContent).toContain('移除 M002 马屠宰场')
+  expect(container.textContent).toContain('归还 供暖炉')
+})
+
 it('renders the same localized Guest rows and portraits from the snapshot or replay timeline', () => {
   const locale = 'guest-log-fixture'
   registerLanguagePack({ version: 1, locale, messages: {
