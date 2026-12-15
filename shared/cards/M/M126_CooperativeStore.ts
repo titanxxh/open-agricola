@@ -2,7 +2,6 @@ import { defineMinorCard } from '../card-source'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import type { ActionHookResult } from '../../actions/hooks'
 import type { ActionFlow } from '../../contract/types'
-import { gainLeaf, payLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 import { initUsageCounters, usageCounters } from './moor-batch1-helpers'
 
@@ -24,12 +23,13 @@ const anytimeListener: CardListenerRegistration = {
       .flatMap((from) => TARGET_RESOURCES.filter((to) => to !== from).map((to) => ({
         type: 'seq',
         children: [
-          payLeaf({
-            cardId: CARD_ID,
-            cost: { [from]: 1 },
-          }),
+          {
+            type: 'leaf', actionId: 'exchange', sourceCard: CARD_ID,
+            actionContext: {
+              directTrade: { from: { [from]: 1 }, to: { [to]: 1 }, sourceId: CARD_ID },
+            },
+          },
           { type: 'leaf', actionId: 'consume-card-counter', sourceCard: CARD_ID, params: { counter: 'usage', amount: 1 } },
-          gainLeaf(CARD_ID, { [to]: 1 }),
         ],
       })))
     if (children.length === 0) return

@@ -1,8 +1,7 @@
-import type { PromptKey } from '../../../contract/prompt-keys'
-import type { ActionDefinition, ActionFlow, ActionMutationContext, GameState, PlayerState, Resource } from '../../../contract/types'
-import { readCardExtraData, writeCardExtraData, writeCardInfobox } from '../../../cards/helpers/card-state'
-import { publishCardInfobox } from '../../../cards/helpers/card-infobox'
-import { gainAction } from '../gain'
+import type { PromptKey } from '../../contract/prompt-keys'
+import type { ActionDefinition, ActionFlow, ActionMutationContext, GameState, PlayerState, Resource } from '../../contract/types'
+import { readCardExtraData, writeCardExtraData, writeCardInfobox } from './card-state'
+import { publishCardInfobox } from './card-infobox'
 
 export type ResourceSalePlan = { resource: keyof Resource; amount: number; supplyFood: number; buyerFood: number; offerPrompt: PromptKey; buyerPrompt: PromptKey }
 export const readResourceSale = (player: PlayerState, cardId: string): { asked: string[]; willing: string[] } | undefined => {
@@ -45,24 +44,31 @@ export const createResourceSaleActions = (cardId: string, plan: ResourceSalePlan
     return { type: 'leaf', actionId: SETTLE, sourceCard: cardId, targetPlayerId: seller.id, params: { sellerId: seller.id } }
   }
 
-  const settle = (context: ActionMutationContext, seller: PlayerState, buyer?: PlayerState) => {
+  const settle = (seller: PlayerState, buyer?: PlayerState) => {
     if ((seller.resources[plan.resource] ?? 0) < plan.amount || (buyer && buyer.resources.food < plan.buyerFood)) {
       return { type: 'fail' as const, errorKey: 'log.exchangeFail', recoverable: true }
     }
     writeCardExtraData(seller, cardId, 'sale', undefined)
     writeCardInfobox(seller, cardId, '')
-    if (buyer) {
-      gainAction.execute({ ...context, player: seller, sourceCard: cardId, params: { food: plan.buyerFood, payerId: buyer.id, recipientPlayerId: seller.id } })
-      gainAction.execute({ ...context, player: buyer, sourceCard: cardId, params: { [plan.resource]: plan.amount, payerId: seller.id, recipientPlayerId: buyer.id } })
-    } else {
-      seller.resources[plan.resource] = (seller.resources[plan.resource] ?? 0) - plan.amount
-      gainAction.execute({ ...context, player: seller, sourceCard: cardId, params: { food: plan.supplyFood } })
-      context.eventSink?.emit<'resource.moved'>({
-        type: 'resource.moved', sourceCardId: cardId, resources: { [plan.resource]: plan.amount },
-        from: { kind: 'player', playerId: seller.id }, to: { kind: 'supply' }, reason: 'cardEffect',
-      })
+    const flow: ActionFlow = buyer ? {
+      type: 'seq',
+      children: [
+        {
+          type: 'leaf', actionId: 'gain', sourceCard: cardId,
+          params: { food: plan.buyerFood, payerId: buyer.id, recipientPlayerId: seller.id },
+        },
+        {
+          type: 'leaf', actionId: 'gain', sourceCard: cardId, targetPlayerId: buyer.id,
+          params: { [plan.resource]: plan.amount, payerId: seller.id },
+        },
+      ],
+    } : {
+      type: 'leaf', actionId: 'exchange', sourceCard: cardId,
+      actionContext: {
+        directTrade: { from: { [plan.resource]: plan.amount }, to: { food: plan.supplyFood }, sourceId: cardId },
+      },
     }
-    return { type: 'ok' as const }
+    return { type: 'flow' as const, flow }
   }
 
   const start: ActionDefinition = {
@@ -111,7 +117,7 @@ export const createResourceSaleActions = (cardId: string, plan: ResourceSalePlan
       const seller = context.player
       const sale = saleOf(seller)
       if (!sale) return { type: 'fail', errorKey: 'log.exchangeFail' }
-      if (sale.willing.length <= 1) return settle(context, seller, context.state.players.find((player) => player.id === sale.willing[0]))
+      if (sale.willing.length <= 1) return settle(seller, context.state.players.find((player) => player.id === sale.willing[0]))
       return {
         type: 'request',
         request: { kind: 'choice', options: sale.willing.map((id) => ({
@@ -124,7 +130,7 @@ export const createResourceSaleActions = (cardId: string, plan: ResourceSalePlan
       const sale = saleOf(context.player)
       const buyer = context.state.players.find((player) => player.id === choice)
       if (!sale?.willing.includes(choice) || !buyer) return { type: 'fail', errorKey: 'log.exchangeFail', recoverable: true }
-      return settle(context, context.player, buyer)
+      return settle(context.player, buyer)
     },
   }
 
