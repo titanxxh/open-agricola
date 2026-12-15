@@ -5,7 +5,7 @@ import { collectCardsAs } from '../../shared/cards/helpers/card-type'
 import { takeMajorImprovementFromSupply } from '../../shared/cards/major/supply'
 import { getUnusedTerrainTiles } from '../../shared/moor/terrain-flow'
 import { readCardExtraData } from '../../shared/cards/helpers/card-state'
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession, loadTestCardImpls } from './_helpers/session-fixtures'
 import { markAllWorkersUsed } from '../../shared/domain/player'
 import { Scoring } from '../../shared/domain'
 import { sessionOptions } from './_helpers/card-regression-session'
@@ -230,12 +230,12 @@ describe('Craft building identity after the Pottery upgrade', () => {
     }
   })
 
-  it.each(['work', 'feeding', 'never'])('Routine Work counts only harvest conversions (Pottery used at %s)', phase => {
+  it.each(['work', 'field', 'feeding', 'never'])('Routine Work counts only harvest conversions (Pottery used at %s)', phase => {
     const session = setup(2, 4)
     const card = 'M091_RoutineWork'
     const player = session.state.players[0]!
     player.minorPlayed = [card, pottery]
-    const used = phase === 'feeding'
+    const used = phase === 'field' || phase === 'feeding'
     Object.assign(player.resources, { food: 2, clay: 1, grain: 1 })
     if (phase === 'work') {
       Object.assign(player.resources, { food: 0, clay: 2 })
@@ -246,6 +246,16 @@ describe('Craft building identity after the Pottery upgrade', () => {
       const paid = session.resolveChoice(0, `bulk:${recipe!.value.split(':')[1]}=1`)
       expect(paid.ok, paid.error).toBe(true)
       expect(paid.state.players[0]!.resources).toMatchObject({ food: 2, clay: 1 })
+    } else if (phase === 'field') {
+      const grant = 'CUSTOM_FieldPhasePottery'
+      loadTestCardImpls(session, { [grant]: { effect: {
+        id: grant,
+        onHarvestFieldPhase: () => ({
+          type: 'leaf', actionId: 'exchange', sourceCard: pottery,
+          actionContext: { directTrade: { sourceId: pottery, from: { clay: 1 }, to: { food: 2 } } },
+        }),
+      } } })
+      player.minorPlayed.push(grant)
     }
     for (const owner of session.state.players) markAllWorkersUsed(session.state, owner)
     session.loadState(session.state)
@@ -257,7 +267,7 @@ describe('Craft building identity after the Pottery upgrade', () => {
       const { request, playerIndex } = interaction
       if (request.kind === 'feed') {
         const recipe = request.exchangeCatalog?.find(item => item.sourceId === pottery)
-        const selections = playerIndex === 0 && used
+        const selections = playerIndex === 0 && phase === 'feeding'
           ? [{ sourceId: pottery, exchangeIndex: recipe!.exchangeIndex, count: 1 }] : []
         result = session.resolveChoice(playerIndex, 'confirm', { selections })
       } else if (request.kind === 'heating') {
@@ -273,8 +283,8 @@ describe('Craft building identity after the Pottery upgrade', () => {
       expect(result.ok, result.error).toBe(true)
     }
     expect(result.state.round).toBe(5)
-    expect(rewards).toBe(used ? 0 : 1)
     expect(result.state.players[0]!.resources.clay).toBe(used ? 0 : 1)
+    expect(rewards).toBe(used ? 0 : 1)
   })
 })
 
