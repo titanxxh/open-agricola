@@ -1,5 +1,6 @@
 import { defineMinorCard } from '../card-source'
 import { playerHasCardCapability } from '../helpers/card-type'
+import { BASKETMAKER_IDS } from '../helpers/major-copies'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'A006_StorageBarn'
@@ -10,9 +11,9 @@ const cardImpl = {
   onBuy: (_state, player) => {
     const gains: Record<string, number> = {}
     if (playerHasCardCapability(player, 'wellIdentity')) gains.stone = 1
-    if (player.improvements.includes('Major_Joinery')) gains.wood = 1
-    if (player.improvements.includes('Major_Pottery')) gains.clay = 1
-    if (player.improvements.includes('Major_Basket')) gains.reed = 1
+    if (playerHasCardCapability(player, 'joineryIdentity')) gains.wood = 1
+    if (playerHasCardCapability(player, 'potteryIdentity')) gains.clay = 1
+    if (BASKETMAKER_IDS.some(id => player.improvements.includes(id))) gains.reed = 1
     if (Object.keys(gains).length === 0) return
     return {
       type: 'leaf' as const,

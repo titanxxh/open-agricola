@@ -4,10 +4,10 @@ import type { ActionHookPhase } from '../../actions/hooks'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import { playerHasCardCapability } from '../helpers/card-type'
 import type { CardCostCandidate } from '../../contract/types'
+import { OVEN_IDS } from '../helpers/major-copies'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'A027_OvenSite'
-const OVEN_IDS = ['Major_ClayOven', 'Major_StoneOven'] as const
 
 const computeCostsListener: CardListenerRegistration = {
   id: 'A27-oven-site-compute-costs',
@@ -17,8 +17,7 @@ const computeCostsListener: CardListenerRegistration = {
   cardCostCandidateMandatory: true,
   deriveCardCostCandidate: (context: CardListenerContext, candidate: CardCostCandidate) => {
     if (context.actionCardId !== CARD_ID) return null
-    if (!context.cardId) return null
-    if (!OVEN_IDS.includes(context.cardId as (typeof OVEN_IDS)[number])) return null
+    if (!context.cardId || !OVEN_IDS.includes(context.cardId)) return null
     if (candidate.sources.includes(CARD_ID)) return null
     return {
       resources: { clay: 1, stone: 1 },
@@ -54,7 +53,7 @@ const cardImpl = {
     const hasHearth = playerHasCardCapability(player, 'cookingHearthIdentity', { asType: 'major' })
     return hasFireplace && hasHearth
   },
-  reaches: [] as readonly string[],
+  reaches: OVEN_IDS,
 } satisfies CardImpl
 
 export const A027_OvenSite = defineMinorCard({

@@ -1,13 +1,14 @@
 import { defineMinorCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
+import { JOINERY_IDS, WELL_IDS } from '../helpers/major-copies'
 import type { CardImpl } from '../registry'
 import { readImprovementTypes } from '../../actions/effects/improvement'
 import { parseImprovementChoice } from '../../actions/helpers/improvement-helpers'
-import { isMajorImprovementAvailable, filterAvailableMajorImprovementIds } from '../major/supply'
+import { filterAvailableMajorImprovementIds } from '../major/supply'
 
 const CARD_ID = 'D026_CarpentersYard'
-const ALLOWED_CARDS = ['Major_Well', 'Major_Joinery']
+const ALLOWED_CARDS = [...WELL_IDS, ...JOINERY_IDS]
 
 const afterImprovementListener: CardListenerRegistration = {
   id: 'D26-carpenters-yard-immediately-after-improvement',
@@ -20,8 +21,9 @@ const afterImprovementListener: CardListenerRegistration = {
     const playedCardId = parseImprovementChoice(context.choice ?? '').id
     if (!playedCardId || !ALLOWED_CARDS.includes(playedCardId)) return
 
-    const otherCard = playedCardId === 'Major_Well' ? 'Major_Joinery' : 'Major_Well'
-    if (!isMajorImprovementAvailable(context.state, otherCard)) return
+    const otherCopies = WELL_IDS.includes(playedCardId) ? JOINERY_IDS : WELL_IDS
+    const allowedPurchases = filterAvailableMajorImprovementIds(context.state, otherCopies)
+    if (allowedPurchases.length === 0) return
 
     return {
       flow: {
@@ -34,7 +36,7 @@ const afterImprovementListener: CardListenerRegistration = {
             sourceCard: CARD_ID,
             actionContext: { trueAction: false },
             params: {
-              allowedPurchases: [otherCard],
+              allowedPurchases,
               types: ['major'],
             },
           },

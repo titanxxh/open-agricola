@@ -2,11 +2,12 @@ import { defineOccupationCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookPhase } from '../../actions/hooks'
 import type { CardCostCandidate } from '../../contract/types'
+import { BASKETMAKER_IDS } from '../helpers/major-copies'
 import type { CardImpl } from '../registry'
+import { filterAvailableMajorImprovementIds } from '../major/supply'
 import { isMajorImprovementPlayable } from '../../actions/helpers/improvement-helpers'
 
 const CARD_ID = 'C095_BasketWeaver'
-const TARGET_MAJOR = 'Major_Basket'
 
 const computeCostsListener: CardListenerRegistration = {
   id: 'C95-basket-weaver-compute-costs',
@@ -15,7 +16,7 @@ const computeCostsListener: CardListenerRegistration = {
   actions: ['improvement'],
   deriveCardCostCandidate: (context: CardListenerContext, candidate: CardCostCandidate) => {
     if (context.actionCardId !== CARD_ID) return null
-    if (context.cardId !== TARGET_MAJOR) return null
+    if (!context.cardId || !BASKETMAKER_IDS.includes(context.cardId)) return null
     if (candidate.sources.includes(CARD_ID)) return null
     return {
       resources: { stone: 1, reed: 1 },
@@ -29,18 +30,20 @@ const cardImpl = {
   effect: {
     id: CARD_ID,
     onBuy: (state, player, _payment, context) => {
-      if (!isMajorImprovementPlayable(state, player, TARGET_MAJOR, CARD_ID, undefined, context?.actionHooks)) return
+      const allowedPurchases = filterAvailableMajorImprovementIds(state, BASKETMAKER_IDS)
+        .filter(id => isMajorImprovementPlayable(state, player, id, CARD_ID, undefined, context?.actionHooks))
+      if (allowedPurchases.length === 0) return
       return {
         type: 'leaf',
         actionId: 'improvement',
         sourceCard: CARD_ID,
         actionContext: { trueAction: false },
-        params: { allowedPurchases: [TARGET_MAJOR] },
+        params: { allowedPurchases },
       }
     },
   },
   listeners: [computeCostsListener],
-  reaches: [] as readonly string[],
+  reaches: BASKETMAKER_IDS,
 } satisfies CardImpl
 
 export const C095_BasketWeaver = defineOccupationCard({

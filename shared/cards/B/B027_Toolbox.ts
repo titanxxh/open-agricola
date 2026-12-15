@@ -13,12 +13,12 @@ import {
 import { hasOrdinaryFenceBuiltEvent } from '../helpers/fence-events'
 import { createEventQuery } from '../../events/query'
 import { readAnytimeTurn } from '../../engine/action-context-flags'
+import { WORKSHOP_IDS } from '../helpers/major-copies'
 import type { CardImpl } from '../registry'
 import { readTurnScopeToken } from '../helpers/turn-token'
 import { isWorkEndWindowOpen } from '../../domain/guests'
 
 const CARD_ID = 'B027_Toolbox'
-const ALLOWED_MAJORS = ['Major_Joinery', 'Major_Pottery', 'Major_Basket']
 const WINDOW_OFFERED_TURN_TOKEN_KEY = 'windowOfferedTurnToken'
 
 const setFlagHandler = (context: CardListenerContext): ActionHookResult | void => {
@@ -77,7 +77,7 @@ const builtSomethingThisTurn = (player: PlayerState): boolean =>
   hasBuiltFenceThisTurn(player)
 
 const toolboxBody = {
-  kind: 'optional', promptKey: 'ui.interactionToolboxImprovement', body: { kind: 'action', actionId: 'improvement', params: { allowedPurchases: ALLOWED_MAJORS, trueAction: false }, policy: { trueAction: false } },
+  kind: 'optional', promptKey: 'ui.interactionToolboxImprovement', body: { kind: 'action', actionId: 'improvement', params: { allowedPurchases: [...WORKSHOP_IDS], trueAction: false }, policy: { trueAction: false } },
 } satisfies RuleBody
 const makeToolboxFlow = (): ActionFlow => compileRuleBody(CARD_ID, 'toolbox-window', toolboxBody)
 
@@ -110,7 +110,7 @@ const cardImpl = {
     },
     timedRules: [{ retainAfterCardLeaves: true, key: 'toolbox-window', at: { kind: 'card-flag', clock: 'current-turn', phase: 'onEndTurn' }, consume: { clearCardFlag: true, recordTurnFact: WINDOW_OFFERED_TURN_TOKEN_KEY }, body: toolboxBody }],
   },
-  reaches: [] as readonly string[],
+  reaches: WORKSHOP_IDS,
 } satisfies CardImpl
 
 export const B027_Toolbox = defineMinorCard({

@@ -4,6 +4,7 @@ import type { ActionHookPhase } from '../../actions/hooks'
 import { readImprovementTypes } from '../../actions/effects/improvement'
 import { filterAvailableMajorImprovementIds } from '../major/supply'
 import type { CardCostCandidate } from '../../contract/types'
+import { BASKETMAKER_IDS } from '../helpers/major-copies'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'E109_BraidMaker'
@@ -14,7 +15,7 @@ const computeCostsListener: CardListenerRegistration = {
   phases: ['computeCosts' as ActionHookPhase],
   actions: ['improvement'],
   deriveCardCostCandidate: (context: CardListenerContext, candidate: CardCostCandidate) => {
-    if (context.cardId !== 'Major_Basket') return null
+    if (!context.cardId || !BASKETMAKER_IDS.includes(context.cardId)) return null
     if (candidate.sources.includes(CARD_ID)) return null
     return {
       resources: { stone: 1, reed: 1 },
@@ -31,12 +32,12 @@ const cardImpl = {
     handler: (context) => {
       const types = readImprovementTypes(context)
       if (types.length !== 1 || types[0] !== 'minor' || context.actionContext?.trueAction === false) return
-      return { extraOptions: filterAvailableMajorImprovementIds(context.state, ['Major_Basket']).map((id) => ({
+      return { extraOptions: filterAvailableMajorImprovementIds(context.state, BASKETMAKER_IDS).map((id) => ({
         value: id, labelKey: `improvements.${id}.name`, sourceCard: CARD_ID,
       })) }
     },
   }],
-  reaches: [] as readonly string[],
+  reaches: BASKETMAKER_IDS,
 } satisfies CardImpl
 
 export const E109_BraidMaker = defineOccupationCard({

@@ -3,13 +3,12 @@ import { registerPlayerActionSpace, createPlayerActionSpaces, definePlayerAction
 import type { CardListenerRegistration } from '../card-listeners'
 import type { ActionHookPhase } from '../../actions/hooks'
 import type { ActionChoiceOption } from '../../contract/types'
+import { STONE_OVEN_IDS } from '../helpers/major-copies'
 import type { CardImpl } from '../registry'
 import { readImprovementTypes } from '../../actions/effects/improvement'
-import { isMajorImprovementAvailable } from '../major/supply'
+import { filterAvailableMajorImprovementIds } from '../major/supply'
 
 const CARD_ID = 'E161_ElderBaker'
-
-const STONE_OVEN_ID = 'Major_StoneOven'
 
 const stoneOvenCandidateListener: CardListenerRegistration = {
   id: 'E161-elder-baker-compute-choice-candidates',
@@ -24,14 +23,13 @@ const stoneOvenCandidateListener: CardListenerRegistration = {
       : readImprovementTypes(ctx)
     if (types.length !== 1 || types[0] !== 'minor') return
     if (!ctx.player.occupationPlayed.includes(CARD_ID)) return
-    if (!isMajorImprovementAvailable(ctx.state, STONE_OVEN_ID)) return
-    const extraOptions: ActionChoiceOption[] = [
-      {
-        value: STONE_OVEN_ID,
-        labelKey: `improvements.${STONE_OVEN_ID}.name`,
+    const extraOptions: ActionChoiceOption[] = filterAvailableMajorImprovementIds(ctx.state, STONE_OVEN_IDS)
+      .map(id => ({
+        value: id,
+        labelKey: `improvements.${id}.name`,
         sourceCard: CARD_ID,
-      },
-    ]
+      }))
+    if (extraOptions.length === 0) return
     return { extraOptions, sourceCard: CARD_ID }
   },
 }
@@ -61,7 +59,7 @@ const cardImpl = {
     },
   },
   listeners: [stoneOvenCandidateListener],
-  reaches: [STONE_OVEN_ID] as readonly string[],
+  reaches: STONE_OVEN_IDS,
 } satisfies CardImpl
 
 export const E161_ElderBaker = definePlayerActionCard({
