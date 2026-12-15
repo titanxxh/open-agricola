@@ -3,6 +3,7 @@ import { CWM062_BackyardWell } from '../../shared/cards/classic/CWM/CWM062_Backy
 import { CWM081_FishPond } from '../../shared/cards/classic/CWM/CWM081_FishPond'
 import type { GameState } from '../../shared/contract/types'
 import { getFarmyardTilePositions } from '../../shared/domain/farm'
+import { getUnusedFarmyardTilePositions } from '../../shared/domain/farmyard-usage-core'
 import { markAllWorkersUsed, setWorkersAtHome } from '../../shared/domain/player'
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
 import { playMinor, sessionOptions } from './_helpers/card-regression-session'
@@ -10,6 +11,7 @@ import { confirmTurns } from './_helpers/classic-fl'
 import { createWorkSession } from './_helpers/session-fixtures'
 
 const BACKYARD_WELL = 'CWM062_BackyardWell'
+const BONFIRE = 'CWM064_Bonre'
 const FISH_POND = 'CWM081_FishPond'
 
 const sessions: GameSession[] = []
@@ -37,6 +39,87 @@ function cardBonusScore(resp: SessionResponse, cardId: string): number {
     .filter((e) => 'cardId' in e && e.cardId === cardId)
     .reduce((sum, e) => sum + e.score, 0)
 }
+
+describe('Bonfire', () => {
+  it.each([
+    ['sheep', 2],
+    ['boar', 3],
+    ['cattle', 4],
+  ] as const)('charges one wood and converts one %s into %i food after lighting', (animal, food) => {
+    const session = setup(1, state => {
+      const player = state.players[0]!
+      player.minorHand = [BONFIRE]
+      Object.assign(player.resources, { wood: 1, food: 0, [animal]: 1 })
+      player.houseAnimals = { '1-0': animal }
+    })
+    const bought = playMinor(session, BONFIRE)
+    expect(bought.ok, bought.error).toBe(true)
+    const placed = session.commitSelectionChoice(0, { positions: ['2-3'] })
+    expect(placed.ok, placed.error).toBe(true)
+    const player = placed.state.players[0]!
+    expect(player.resources.wood).toBe(0)
+    expect(player.farmyardSpaceStates).toContainEqual(expect.objectContaining({
+      sourceCardId: BONFIRE, spaceKey: '2-3', resources: { wood: 1 }, blocksPlacement: true,
+    }))
+    expect(placed.interaction.anytimeActions.map(a => a.id)).not.toContain('exchange')
+    const light = placed.interaction.anytimeActions.find(a => a.sourceCard === BONFIRE)
+    expect(light).toBeDefined()
+    const lit = session.takeAnytimeAction(0, light!.id)
+    expect(lit.ok, lit.error).toBe(true)
+    expect(lit.state.players[0]!.farmyardSpaceStates ?? []).toHaveLength(0)
+    confirmTurns(session, lit)
+    confirmTurns(session, session.takeAction(1, 'forest'))
+    const trades = session.takeAnytimeAction(0, 'exchange')
+    const trade = sessionOptions(trades).find(o => o.sourceCard === BONFIRE)
+    expect(trade?.effectPreview).toMatchObject({
+      kind: 'resourceExchange', resourcesPaid: { [animal]: 1 }, resourcesGained: { food },
+    })
+    const cooked = session.resolveChoice(0, trade!.value)
+    expect(cooked.ok, cooked.error).toBe(true)
+    expect(cooked.state.players[0]!.resources).toMatchObject({ wood: 0, [animal]: 0, food })
+  })
+
+  it.each([
+    { missing: 'the wood payment', wood: 0, full: false },
+    { missing: 'an unused farmyard space', wood: 1, full: true },
+  ])('stays in hand without $missing', ({ wood, full }) => {
+    const session = setup(1, state => {
+      const player = state.players[0]!
+      player.minorHand = [BONFIRE]
+      player.resources.wood = wood
+      if (full) player.fields = getUnusedFarmyardTilePositions(player).map(tile => ({ ...tile, stacks: [] }))
+    })
+    const response = playMinor(session, BONFIRE)
+    expect(response.ok, response.error).toBe(true)
+    const player = response.state.players[0]!
+    expect(player.minorHand).toContain(BONFIRE)
+    expect(player.minorPlayed).not.toContain(BONFIRE)
+    expect(player.resources.wood).toBe(wood)
+    expect(player.farmyardSpaceStates ?? []).toHaveLength(0)
+  })
+
+  it('does not offer to cook horses in a Moor game', () => {
+    const session = createWorkSession({
+      options: { playerCount: 2, enableFarmersOfTheMoor: true },
+      configure: state => {
+        const player = state.players[0]!
+        player.minorPlayed = [BONFIRE]
+        player.resources.horse = 1
+        player.houseAnimals = { '1-0': 'horse' }
+        player.farmTerrain = []
+        player.farmyardSpaceStates = [{
+          spaceKey: '2-3', sourceCardId: BONFIRE, kind: 'blocked-farmyard-space', resources: { wood: 1 }, blocksPlacement: true,
+        }]
+      },
+    })
+    sessions.push(session)
+    const light = session.getState().interaction.anytimeActions.find(a => a.sourceCard === BONFIRE)!
+    const lit = session.takeAnytimeAction(0, light.id)
+    expect(lit.ok, lit.error).toBe(true)
+    expect(lit.state.players[0]!.farmyardSpaceStates ?? []).toHaveLength(0)
+    expect(lit.interaction.anytimeActions.map(action => action.id)).not.toContain('exchange')
+  })
+})
 
 describe('CWM062_BackyardWell & CWM081_FishPond session', () => {
   it('CWM062_BackyardWell costs 2 stone + 1 wood for 2 VP, places 1 stone adjacent to home once per game, blocks that tile, and delivers food on the next 3 rounds', () => {

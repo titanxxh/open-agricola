@@ -38,6 +38,7 @@
 | [#2075](https://github.com/titanxxh/open-agricola/pull/2075) 中的维护者决定：打出即免费圈一格地的准入不依赖 action hooks，检查几何、锁格与栅栏数量；卡上存放的栅栏计入可用数，能建围篱的玩家边界边不需要栅栏。它不计算围篱的木头费用，也不确认卡是否会放出所存栅栏；这类打法若实际没有可行方案，圈地步骤会阻塞，直到撤销。 | `B002_MiniPasture`、`CWM099_PigWallow` |
 | [#1862](https://github.com/titanxxh/open-agricola/issues/1862) 采纳的旧版食客裁定。动物农场离场后，已取得的食客仍可派遣。解剖学家的最后一轮次派遣可以放弃。焦糖饼干店响应来源为行动格的烤面包行动，四季扩展的行动格也算；卡牌给的烤面包（含买烤炉附带的）不算。在所有人放完后才打出的木桶立即给出食客。接受修士誓言后，即使食客无处可派，仍取得乞讨卡和食物。 | `CG062_AnimalFarm`、`CFL040_Anatomist`、`CFL026_SpeculoosBakery`、`CNL017_MonasticVows`、`CZ314_Keg` |
 | 费用和固定分采用[汇编](https://www.reedstonefood.com/agricola/compendium)对应的 FL 和 WM 历史英文印次。打出[玻璃吹制坊](https://agricola.veronahe.no/41eb0bd0-4d06-4312-98c8-1d4ae2e56f3d)只需归还陶艺工坊。重新买回的陶艺工坊保留 2 分固定分和独立的收获兑换，黏土不再为它提供奖励分。 | `CFL010`, `CFL011`, `CWM061`, `CWM070`, `CWM071`, `CWM072`, `CWM074`, `CWM083`, `CWM085`, `CWM086`, `CWM088`, `CWM094`, `CWM100`, `CWM103`, `CWM113`, `CWM114` |
+| 按[篝火牌面](https://agricola.veronahe.no/d583fcc3-cff9-4266-b763-2eb22b1ab183)和 [Agricola Norge 第 226 页](https://agricola.no/wp-content/uploads/2024/07/compendium.pdf#page=226)，出牌支付 1 木，另从公共供应区取 1 木作为标记。退回标记后，本轮余下时间每只羊、野猪、牛分别可换 2、3、4 食。 | `CWM064_Bonre` |
 | 维护者裁定的普通牌堆耗尽边界：满足条件即可完成所选档位，每个适用牌类独立抽至多三张剩余牌并留一；空堆跳过，两类皆空也可完成，不降档、不洗牌、不后补。这是 OA 边界裁定，不是官方 FAQ。 | `PS03` |
 | Reseller 排除包含畜栏或围栏组件的整条印刷费用候选；没有受支持候选时保留一次性机会。本期边界不排除未来支持组件返还，由 [#849](https://github.com/titanxxh/open-agricola/issues/849) 继续跟踪。 | `E146_Reseller` |
 | 用 schema-up metadata 替代参考实现 custom `isBuyable` | `A003_PaperKnife`, `B056_Brook`, `B074_ThickForest` |
