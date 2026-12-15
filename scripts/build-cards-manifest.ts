@@ -43,7 +43,7 @@ export type CardMeta = {
   providesField?: boolean
   providesOccupation?: boolean
   isField?: boolean
-  standardCookery?: 'fireplace' | 'cooking-hearth'
+  standardCookery?: 'cooking-hearth'
   fireplaceIdentity?: boolean
   cookingHearthIdentity?: boolean
   ovenIdentity?: boolean
