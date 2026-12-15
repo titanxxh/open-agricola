@@ -47,7 +47,7 @@ export const E142_Smuggler = defineOccupationCard({
     name: "Smuggler",
     deck: "E",
     number: 142,
-    category: "CROPS",
+    category: "CROP_PROVIDER",
     desc: [
         'In the feeding phase of each harvest, you can exchange up to 2 goods as follows:',
         '[<WOOD> <ARROW> <GRAIN>]',

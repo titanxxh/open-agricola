@@ -35,7 +35,7 @@ export const E165_MasterHuntsman = defineOccupationCard({
     name: 'Master Huntsman',
     deck: 'E',
     number: 165,
-    category: 'ANIMALS_-_WILD_BOAR',
+    category: 'LIVESTOCK_PROVIDER',
     desc: [
         'When you play this card and each time you build a major improvement, you get 1 <PIG>.',
       ],

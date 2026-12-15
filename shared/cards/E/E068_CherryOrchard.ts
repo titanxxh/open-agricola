@@ -21,7 +21,7 @@ export const E068_CherryOrchard = defineMinorCard({
     name: 'Cherry Orchard',
     deck: 'E',
     number: 68,
-    category: 'CROPS_-_VEGETABLE',
+    category: 'CROP_PROVIDER',
     desc: [
         'This card is a <FIELD> on which you can only sow and harvest <WOOD> as you would <GRAIN>. Each time you harvest the last <WOOD> from this card, you also receive 1 <VEGETABLE>.',
       ],

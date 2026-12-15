@@ -54,7 +54,7 @@ export const E132_VeggieLover = defineOccupationCard({
     name: "Veggie Lover",
     deck: "E",
     number: 132,
-    category: "BONUS_POINTS",
+    category: "POINTS_PROVIDER",
     desc: [
         '[Harvest]',
         '<GRAIN_VEG_STACK> <ARROW-1X> 6<FOOD>',

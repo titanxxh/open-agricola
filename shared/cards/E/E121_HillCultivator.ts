@@ -32,7 +32,7 @@ export const E121_HillCultivator = defineOccupationCard({
     name: 'Hill Cultivator',
     deck: 'E',
     number: 121,
-    category: 'BUILDING_RESOURCES_-_CLAY',
+    category: 'BUILDING_RESOURCE_PROVIDER',
     desc: ['Each time you use the __Grain Seeds__ or __Vegetable Seeds__ action space, you also get 2 or 3 <CLAY>, respectively.'],
     cost: {},
     players: '1+',

@@ -58,7 +58,7 @@ export const E086_PenBuilder = defineOccupationCard({
     name: 'Pen Builder',
     deck: 'E',
     number: 86,
-    category: 'FARMYARD_-_PLACE_FOR_ANIMALS',
+    category: 'FARM_PLANNER',
     desc: ['At any time, you can discard 1 <WOOD> from your supply. This card can hold two animals of any type for each <WOOD> discarded this way.'],
     cost: {},
     animalHolder: true,

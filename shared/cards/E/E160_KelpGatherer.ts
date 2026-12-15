@@ -45,7 +45,7 @@ export const E160_KelpGatherer = defineOccupationCard({
     name: 'Kelp Gatherer',
     deck: 'E',
     number: 160,
-    category: 'CROPS',
+    category: 'CROP_PROVIDER',
     desc: [
         'Each time another player uses the __Fishing__ accumulation space, they get 1 additional <FOOD> and you get 1 <VEGETABLE>.',
       ],

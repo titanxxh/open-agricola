@@ -22,7 +22,7 @@ export const E008_FarmersMarket = defineMinorCard({
     name: "Farmer's Market",
     deck: 'E',
     number: 8,
-    category: 'PASSING_-_CROP',
+    category: 'CROP_PROVIDER',
     desc: ['You immediately get 1 <VEGETABLE>. (Effectively, you are buying 1 <VEGETABLE> for 2 <FOOD>.)'],
     cost: { food: 2 },
     passing: true,

@@ -22,7 +22,7 @@ export const E063_IronOven = defineMinorCard({
     name: "Iron Oven",
     deck: "E",
     number: 63,
-    category: "FOOD_-_GRAIN",
+    category: "FOOD_PROVIDER",
     desc: [
         '[__Bake Bread__ action:]',
         '<GRAIN> <ARROW-1X> 6<FOOD>',

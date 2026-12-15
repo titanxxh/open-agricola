@@ -27,7 +27,7 @@ export const E098_Prodigy = defineOccupationCard({
     name: 'Prodigy',
     deck: 'E',
     number: 98,
-    category: 'BONUS_POINTS_-_GET',
+    category: 'POINTS_PROVIDER',
     desc: ['If this is your 1st occupation, you immediately get 1 <SCORE> for each improvement you have. (This will not apply to improvements played after this card.)'],
     players: '1+',
     extraVp: true,

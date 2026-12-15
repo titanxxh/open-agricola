@@ -27,7 +27,7 @@ export const E023_Apiary = defineMinorCard({
     name: 'Apiary',
     deck: 'E',
     number: 23,
-    category: 'ACTION',
+    category: 'ACTIONS_BOOSTER',
     desc: ['At the end of each work phase, you can sow exactly 1 crop on 1 <FIELD>.'],
     cost: {},
     prerequisite: '4 Occupations',

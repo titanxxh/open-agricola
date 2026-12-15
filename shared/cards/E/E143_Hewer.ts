@@ -36,7 +36,7 @@ export const E143_Hewer = defineOccupationCard({
     name: 'Hewer',
     deck: 'E',
     number: 143,
-    category: 'BUILDING_RESOURCES_-_CLAY_OR_STONE',
+    category: 'BUILDING_RESOURCE_PROVIDER',
     desc: [
         'From round 3 on, at the end of each work phase in which all <CLAY> accumulation spaces are unoccupied, you get 1 <STONE> and 1 <FOOD>.',
       ],

@@ -20,7 +20,7 @@ export const E032_Nave = defineMinorCard({
     name: "Nave",
     deck: "E",
     number: 32,
-    category: "BONUS_POINTS_-_GET",
+    category: "POINTS_PROVIDER",
     desc: ['During scoring, you get 1 bonus <SCORE> for each of the 5 columns of your farmyard board containing at least one room.'],
     cost: { stone: 2, reed: 1 },
     vp: 0,

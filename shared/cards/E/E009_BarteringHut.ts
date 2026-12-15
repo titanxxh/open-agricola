@@ -53,7 +53,7 @@ export const E009_BarteringHut = defineMinorCard({
     name: 'Bartering Hut',
     deck: 'E',
     number: 9,
-    category: 'PASSING_-_ANIMAL',
+    category: 'LIVESTOCK_PROVIDER',
     desc: ['Up to two times: Immediately spend any 2/3/4 building resources for 1 <SHEEP>/<PIG>/<CATTLE> from the general supply.'],
     passing: true,
   },

@@ -95,7 +95,7 @@ export const E112_GrainThief = defineOccupationCard({
     desc: ["Each time you would harvest a <GRAIN> <FIELD>, you can leave the <GRAIN> on the <FIELD> and take 1 <GRAIN> from the general supply instead."],
     cost: {},
     players: "1+",
-    category: 'CROPS_-_GRAIN',
+    category: 'CROP_PROVIDER',
   },
   impl: cardImpl,
 })

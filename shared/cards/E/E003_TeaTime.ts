@@ -31,7 +31,7 @@ export const E003_TeaTime = defineMinorCard({
     name: 'Tea Time',
     deck: 'E',
     number: 3,
-    category: 'PASSING_-_ACTION_-_FARMYARD',
+    category: 'ACTIONS_BOOSTER',
     desc: ['Immediately return your person on the __Grain Utilization__ action space home; you can place it again later this round.'],
     cost: { food: 1 },
     passing: true,

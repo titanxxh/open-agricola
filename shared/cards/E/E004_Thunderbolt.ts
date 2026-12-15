@@ -86,7 +86,7 @@ export const E004_Thunderbolt = defineMinorCard({
     cost: {},
     prerequisite: "1 Grain Field",
     passing: true,
-    category: 'PASSING_-_IMPROVEMENT/OCC_-_WOOD',
+    category: 'BUILDING_RESOURCE_PROVIDER',
   },
   impl: cardImpl,
 })

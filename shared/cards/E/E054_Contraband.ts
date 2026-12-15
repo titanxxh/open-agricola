@@ -51,7 +51,7 @@ export const E054_Contraband = defineMinorCard({
     name: 'Contraband',
     deck: 'E',
     number: 54,
-    category: 'FOOD',
+    category: 'FOOD_PROVIDER',
     desc: [
         'Each time you play or build an improvement after this, you can pay 1 additional building resource of a type in the printed cost to get 3 <FOOD>.',
       ],

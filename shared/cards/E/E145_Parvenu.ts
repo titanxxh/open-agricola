@@ -61,7 +61,7 @@ export const E145_Parvenu = defineOccupationCard({
     name: 'Parvenu',
     deck: 'E',
     number: 145,
-    category: 'BUILDING_RESOURCES_-_REED',
+    category: 'BUILDING_RESOURCE_PROVIDER',
     desc: ['If you play this card in round 7 or before, choose <CLAY> or <REED>: you immediately get a number of that building resource equal to the number you already have in your supply.'],
     players: '3+',
   },

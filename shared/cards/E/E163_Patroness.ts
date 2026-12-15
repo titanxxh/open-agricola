@@ -38,7 +38,7 @@ export const E163_Patroness = defineOccupationCard({
     name: 'Patroness',
     deck: 'E',
     number: 163,
-    category: 'BUILDING_RESOURCES',
+    category: 'BUILDING_RESOURCE_PROVIDER',
     desc: [
         'Each time after you play an occupation after this one, you get 1 building resource of your choice.',
       ],

@@ -36,7 +36,7 @@ export const E154_Margrave = defineOccupationCard({
     name: "Margrave",
     deck: "E",
     number: 154,
-    category: "BONUS_POINTS",
+    category: "POINTS_PROVIDER",
     desc: ['Once you live in a stone house, you get 2 <FOOD> each time any player renovates and, during scoring, 1 bonus <SCORE> for each wood house and clay house.'],
     cost: {},
     players: "4+",

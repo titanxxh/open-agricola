@@ -51,7 +51,7 @@ export const E150_RockBeater = defineOccupationCard({
     name: 'Rock Beater',
     deck: 'E',
     number: 150,
-    category: 'ACTION',
+    category: 'ACTIONS_BOOSTER',
     desc: [
         'You can use an action space providing both <STONE> and a different building resource even if it is occupied by another player. Stone rooms cost you 2 <STONE> less each.',
       ],

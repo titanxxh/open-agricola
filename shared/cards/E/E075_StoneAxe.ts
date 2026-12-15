@@ -45,7 +45,7 @@ export const E075_StoneAxe = defineMinorCard({
     vp: 1,
     prerequisite: "2 Occupations",
     occupationPrerequisites: { min: 2 },
-    category: 'BUILDING_RESOURCES_-_WOOD',
+    category: 'BUILDING_RESOURCE_PROVIDER',
   },
   impl: cardImpl,
 })

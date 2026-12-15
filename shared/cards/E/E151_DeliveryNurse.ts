@@ -63,7 +63,7 @@ export const E151_DeliveryNurse = defineOccupationCard({
     desc: ['Once this game, if you have all types of animals, you can use any __Wish for Children__ action space even without room.'],
     cost: {},
     players: '4+',
-    category: 'ACTION',
+    category: 'ACTIONS_BOOSTER',
   },
   impl: cardImpl,
 })

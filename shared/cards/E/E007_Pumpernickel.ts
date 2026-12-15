@@ -22,7 +22,7 @@ export const E007_Pumpernickel = defineMinorCard({
     name: 'Pumpernickel',
     deck: 'E',
     number: 7,
-    category: 'PASSING_-_FOOD',
+    category: 'FOOD_PROVIDER',
     desc: ['You immediately get 4 <FOOD>. (Effectively, you are turning 1 <GRAIN> into 4 <FOOD>.)'],
     cost: { grain: 1 },
     passing: true,

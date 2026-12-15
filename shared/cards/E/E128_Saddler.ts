@@ -39,7 +39,7 @@ export const E128_Saddler = defineOccupationCard({
     name: "Saddler",
     deck: "E",
     number: 128,
-    category: "FARMYARD",
+    category: "FARM_PLANNER",
     desc: ["Each time after you build a major improvement, you can pay 1 <FOOD> to plow 1 <FIELD>."],
     cost: {},
     players: "3+",

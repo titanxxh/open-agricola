@@ -64,7 +64,7 @@ export const E106_EmergencySeller = defineOccupationCard({
     name: 'Emergency Seller',
     deck: 'E',
     number: 106,
-    category: 'FOOD',
+    category: 'FOOD_PROVIDER',
     desc: [
         'When you play this card, you can immediately turn as many building resources into <FOOD> as you have people:',
         '<WOOD>/<CLAY> <ARROW> 2 <FOOD>',

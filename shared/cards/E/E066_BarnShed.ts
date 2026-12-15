@@ -34,7 +34,7 @@ export const E066_BarnShed = defineMinorCard({
     name: 'Barn Shed',
     deck: 'E',
     number: 66,
-    category: 'CROPS_-_GRAIN',
+    category: 'CROP_PROVIDER',
     desc: [
       'Each time another player (or, in a solo game, you) uses the __Forest__ accumulation space, you get 1 <GRAIN>.',
     ],

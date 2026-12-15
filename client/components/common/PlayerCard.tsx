@@ -17,10 +17,9 @@ import { ResourceText } from './ResourceText'
 import { CardDescriptionText } from './CardDescriptionText'
 import { paymentResourceIconClass } from './resource-icon-class'
 import { getCardDisplayName, getCardDisplayText, type CardType } from './cardText'
+import { cardCategoryLabel, isCardCategory } from './card-category'
 
 export type { CardType } from './cardText'
-
-const CATEGORY_LABELS = (locale: string) => ({ "ACTIONS_BOOSTER": translateMessage(locale, "ui.copy.components_common_PlayerCard.actions_booster_7493d2"), "LIVESTOCK_PROVIDER": translateMessage(locale, "ui.copy.components_common_PlayerCard.livestock_provider_6026da"), "BUILDING_RESOURCE_PROVIDER": translateMessage(locale, "ui.copy.components_common_PlayerCard.building_resource_bd538e"), "FARM_PLANNER": translateMessage(locale, "ui.copy.components_common_PlayerCard.farm_planner_c0b8df"), "CROP_PROVIDER": translateMessage(locale, "ui.copy.components_common_PlayerCard.crop_provider_fd9a4c"), "FOOD_PROVIDER": translateMessage(locale, "ui.copy.components_common_PlayerCard.food_provider_528932"), "FOOD": translateMessage(locale, "ui.copy.components_common_PlayerCard.food_provider_528932"), "GOODS_PROVIDER": translateMessage(locale, "ui.copy.components_common_PlayerCard.goods_provider_16420c"), "POINTS_PROVIDER": translateMessage(locale, "ui.copy.components_common_PlayerCard.points_provider_f02254") })
 
 type PlayerCardProps = {
   locale: Locale
@@ -358,8 +357,8 @@ export const PlayerCard = ({
           <div className="card-deck" data-deck={deck} />
         )}
         
-        {'category' in cardData && cardData.category ? (
-          <div className="card-category" data-category={cardData.category} title={CATEGORY_LABELS(locale)[cardData.category as keyof ReturnType<typeof CATEGORY_LABELS>] ?? cardData.category} />
+        {'category' in cardData && isCardCategory(cardData.category) ? (
+          <div className="card-category" data-category={cardData.category} title={cardCategoryLabel(locale, cardData.category)} />
         ) : null}
 
         {hasCost && !cardData.altCosts && (

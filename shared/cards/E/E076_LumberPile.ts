@@ -68,7 +68,7 @@ export const E076_LumberPile = defineMinorCard({
     name: 'Lumber Pile',
     deck: 'E',
     number: 76,
-    category: 'BUILDING_RESOURCES_-_WOOD_OR_CLAY',
+    category: 'BUILDING_RESOURCE_PROVIDER',
     desc: [
         'When you play this card, you can immediately return up to 3 <STABLE> from your farmyard board to your supply and get 3 <WOOD> for each.',
       ],

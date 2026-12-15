@@ -60,7 +60,7 @@ export const E166_Roastmaster = defineOccupationCard({
     name: 'Roastmaster',
     deck: 'E',
     number: 166,
-    category: 'ANIMALS_-_CATTLE',
+    category: 'LIVESTOCK_PROVIDER',
     desc: ['Each time you use the __Traveling Players__ or __Fishing__ accumulation spaces, you can move exactly 1 <FOOD> from that space to the other to get 1 <CATTLE>.'],
     cost: {},
     players: '4+',

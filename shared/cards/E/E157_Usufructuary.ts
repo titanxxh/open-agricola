@@ -26,7 +26,7 @@ export const E157_Usufructuary = defineOccupationCard({
     name: 'Usufructuary',
     deck: 'E',
     number: 157,
-    category: 'FOOD',
+    category: 'FOOD_PROVIDER',
     desc: [
         'When you play this card as your first occupation, you immediately get 1 <FOOD> for every other occupation in play (by any player), up to a maximum of 7 <FOOD>.',
       ],

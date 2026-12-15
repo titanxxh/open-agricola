@@ -7,6 +7,7 @@ import {
   registerCustomCardMetadata,
 } from '../../../../shared/cards/custom-card-metadata'
 import { loadCardsManifest } from '../../../services/card-meta'
+import type { CardCategory } from '../../../../shared/contract/cards'
 import { publicAssetUrl } from '../../../utils/public-asset-url'
 import { getLanguagePack, registerLanguagePack } from '../../../../shared/i18n'
 import { getCardDisplayName, translateCardText } from '../cardText'
@@ -539,6 +540,23 @@ describe('PlayerCard dual-type rendering (alsoCountsAs)', () => {
     expect(html).toContain('data-category="BUILDING_RESOURCE_PROVIDER"')
     expect(html).not.toContain('card-moor-major-marker')
     expect(html).not.toContain('/assets/moor/icons/M013-marker.png')
+  })
+
+  it('labels an E deck category icon and draws none for a category the sprite lacks', () => {
+    const html = renderToStaticMarkup(<PlayerCard locale="en" cardId="E132_VeggieLover" cardType="occupation" />)
+    expect(html).toContain('data-category="POINTS_PROVIDER" title="Points Provider"')
+
+    clearCustomCardMetadata()
+    registerCustomCardMetadata({
+      cardType: 'minor',
+      cardJson: {
+        id: 'CUSTOM_OddCategory', name: 'Odd category', deck: 'CUSTOM', number: 0,
+        category: 'FOOD' as unknown as CardCategory, desc: ['Text.'], implemented: true,
+      },
+    })
+    expect(renderToStaticMarkup(<PlayerCard locale="en" cardId="CUSTOM_OddCategory" cardType="minor" />))
+      .not.toContain('card-category')
+    clearCustomCardMetadata()
   })
 
   it('renders Museum of the Moors discount list like the scanned card', () => {

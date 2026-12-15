@@ -20,7 +20,7 @@ export const E029_Heirloom = defineMinorCard({
     name: 'Heirloom',
     deck: 'E',
     number: 29,
-    category: 'BONUS_POINTS_-_GET',
+    category: 'POINTS_PROVIDER',
     desc: ['(This card has no additional effect.)'],
     cost: {},
     vp: 2,

@@ -26,7 +26,7 @@ export const E124_MayorCandidate = defineOccupationCard({
     cost: {},
     players: "1+",
     extraVp: true,
-    category: 'BUILDING_RESOURCES_-_STONE',
+    category: 'BUILDING_RESOURCE_PROVIDER',
   },
   impl: cardImpl,
 })

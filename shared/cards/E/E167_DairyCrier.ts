@@ -52,7 +52,7 @@ export const E167_DairyCrier = defineOccupationCard({
       ],
     cost: {},
     players: '4+',
-    category: 'ANIMALS_-_ALL',
+    category: 'LIVESTOCK_PROVIDER',
   },
   impl: cardImpl,
 })

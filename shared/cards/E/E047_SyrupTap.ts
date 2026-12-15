@@ -54,7 +54,7 @@ export const E047_SyrupTap = defineMinorCard({
     desc: ['Each time you get at least 1 <WOOD> from an action space, place 1 <FOOD> on the next round space. At the start of that round, you get the <FOOD>.'],
     cost: { wood: 1, stone: 1 },
     vp: 1,
-    category: 'FOOD',
+    category: 'FOOD_PROVIDER',
   },
   impl: cardImpl,
 })

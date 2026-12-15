@@ -50,7 +50,7 @@ export const E146_Reseller = defineOccupationCard({
     name: 'Reseller',
     deck: 'E',
     number: 146,
-    category: 'BUILDING_RESOURCES_-_ALL',
+    category: 'BUILDING_RESOURCE_PROVIDER',
     desc: [
         'Once this game, immediately after playing or building an improvement, you can choose to get its printed cost from the general supply.',
       ],

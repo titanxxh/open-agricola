@@ -87,7 +87,7 @@ export const E073_Scythe = defineMinorCard({
     number: 73,
     desc: ["During the field phase of each harvest, you can select exactly one of your <FIELD> and harvest all the crops planted in it."],
     cost: {"wood":1},
-    category: 'CROPS_-_GRAIN_AND_VEGETABLE',
+    category: 'CROP_PROVIDER',
   },
   impl: cardImpl,
 })

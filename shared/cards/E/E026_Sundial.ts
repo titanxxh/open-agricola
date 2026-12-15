@@ -17,7 +17,7 @@ export const E026_Sundial = defineMinorCard({
     name: 'Sundial',
     deck: 'E',
     number: 26,
-    category: 'ACTION',
+    category: 'ACTIONS_BOOSTER',
     desc: ['At the end of the work phases of rounds 7 and 9, you can take a __Sow__ action without placing a person.'],
     cost: { wood: 1 },
   },

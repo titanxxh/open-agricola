@@ -37,7 +37,7 @@ export const E006_Recount = defineMinorCard({
     name: 'Recount',
     deck: 'E',
     number: 6,
-    category: 'PASSING_-_BUILDING_RESOURCES_',
+    category: 'BUILDING_RESOURCE_PROVIDER',
     desc: ['You immediately get 1 building resource of each type of which you have 4 or more resources in your supply already.'],
     passing: true,
   },

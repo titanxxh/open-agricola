@@ -31,7 +31,7 @@ export const E059_CombandCutter = defineMinorCard({
     name: 'Comb and Cutter',
     deck: 'E',
     number: 59,
-    category: 'FOOD',
+    category: 'FOOD_PROVIDER',
     desc: ['Each time you use the __Day Laborer__ action space, you get 1 additional <FOOD> for each <SHEEP> on the __Sheep Market__ accumulation space, up to a maximum of 4 additional <FOOD>.'],
     cost: { wood: 1 },
   },

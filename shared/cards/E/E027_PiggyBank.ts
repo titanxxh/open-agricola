@@ -112,7 +112,7 @@ export const E027_PiggyBank = defineMinorCard({
     number: 27,
     desc: ['At the end of each work phase, you can place 1 <FOOD> on this card, irretrievably. At any time, you can discard 6 <FOOD> from this card to build a major improvement at no cost.'],
     cost: {},
-    category: 'ACTION_-_IMPROVEMENT',
+    category: 'ACTIONS_BOOSTER',
   },
   impl: cardImpl,
 })

@@ -40,7 +40,7 @@ export const E108_BlackberryFarmer = defineOccupationCard({
     name: 'Blackberry Farmer',
     deck: 'E',
     number: 108,
-    category: 'FOOD',
+    category: 'FOOD_PROVIDER',
     desc: [
         'Each time you build <FENCE>, place 1 <FOOD> on each remaining round space, up to the number of <FENCE> just built. At the start of these rounds, you get the <FOOD>.',
       ],

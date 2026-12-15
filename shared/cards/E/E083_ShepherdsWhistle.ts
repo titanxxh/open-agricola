@@ -71,7 +71,7 @@ export const E083_ShepherdsWhistle = defineMinorCard({
     name: "Shepherd's Whistle",
     deck: 'E',
     number: 83,
-    category: 'ANIMALS_',
+    category: 'LIVESTOCK_PROVIDER',
     desc: ['At the start of the breeding phase of each harvest, if you have at least 1 unfenced <STABLE> without an animal, you get 1 <SHEEP>.'],
     cost: { wood: 1 },
   },
