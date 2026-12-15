@@ -274,10 +274,11 @@ describe('Moor Batch 1 counter and phase-listener minors', () => {
     expect(updated.resources[from]).toBe(4)
     expect(updated.resources[to]).toBe(6)
     expect(usage(updated, COOPERATIVE)).toBe(3)
-    expect(completed.state.events.filter((event) => event.type === 'resource.paid' && event.sourceCardId === COOPERATIVE))
-      .toEqual([expect.objectContaining({ resources: { [from]: 1 } })])
-    expect(completed.state.events.filter((event) => event.type === 'resource.moved' && event.sourceCardId === COOPERATIVE))
-      .toEqual([expect.objectContaining({ resources: { [to]: 1 } })])
+    expect(completed.state.events.filter(event => event.type === 'resource.exchanged' && event.exchangeSource === COOPERATIVE))
+      .toMatchObject([{ paid: { [from]: 1 }, gained: { [to]: 1 }, times: 1 }])
+    expect(completed.state.events.some(event => (event.type === 'resource.paid' || event.type === 'resource.moved')
+      && event.sourceCardId === COOPERATIVE)).toBe(false)
+    expect(updated.stats.resourcesConverted[from]).toBe(1)
   })
 
   it('M126 spends the last usage counter once and cannot activate again', () => {
