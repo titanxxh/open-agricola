@@ -15442,6 +15442,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     ],
     "cost": {},
     "prerequisite": "2 Horses",
+    "exchangesUseCookery": true,
     "implemented": true,
     "requiresFarmersOfTheMoor": true,
     "kind": "minor"

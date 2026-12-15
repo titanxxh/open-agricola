@@ -1,7 +1,7 @@
 import { defineMinorCard } from '../card-source'
 import type { CardImpl } from '../registry'
 import { getAssignedAnimalsByType } from '../../domain/animals'
-import { writeCardExtraData } from '../helpers/card-state'
+import { readCardExtraData, writeCardExtraData } from '../helpers/card-state'
 import type { GameState, PlayerState } from '../../contract/types'
 
 const CARD_ID = 'M086_SpinningMill'
@@ -13,6 +13,11 @@ const cardImpl = {
   effect: {
     id: CARD_ID,
     computeHarvestHeatingRoomDiscount,
+    onStartHarvestFeedingPhase: (state, player) => {
+      if (readCardExtraData(player, CARD_ID, 'heatingRoomDiscountRound') === state.round) return
+      writeCardExtraData(player, CARD_ID, 'heatingRoomDiscount', 0)
+      writeCardExtraData(player, CARD_ID, 'heatingRoomDiscountRound', state.round)
+    },
     onHarvestFieldPhase: (state, player) => {
       writeCardExtraData(player, CARD_ID, 'heatingRoomDiscount', computeHarvestHeatingRoomDiscount(state, player))
       writeCardExtraData(player, CARD_ID, 'heatingRoomDiscountRound', state.round)

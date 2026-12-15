@@ -42,8 +42,10 @@ describe('D084_FeedPellets session', () => {
     const effect = session.withCtx(() => getCardEffect(CARD_ID))
     const flow = session.withCtx(() => effect!.onHarvestFeedingPhase!(state, player))
     expect(flow).toBeDefined()
-    expect(flow!.type).toBe('seq')
-    expect((flow as Extract<ActionFlow, { type: 'leaf' }>).optional).toBe(true)
+    expect(flow).toMatchObject({
+      type: 'leaf', actionId: 'exchange', optional: true,
+      actionContext: { directTrade: { sourceId: CARD_ID, from: { vegetable: 1 }, to: { sheep: 1 } } },
+    })
   })
 
   it('offers xor when player has multiple animal types', () => {

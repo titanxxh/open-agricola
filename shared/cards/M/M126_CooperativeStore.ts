@@ -14,6 +14,7 @@ const anytimeListener: CardListenerRegistration = {
   id: 'M126-cooperative-store-anytime',
   cardIds: [CARD_ID],
   actions: ['anytime'],
+  blockedAnytimeInteractionKinds: ['feed'],
   phases: ['anytime'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const usage = usageCounters(context.player, CARD_ID)

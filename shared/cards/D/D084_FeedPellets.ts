@@ -1,37 +1,29 @@
+import { animalKeysForState } from '../../contract/animals'
 import { defineMinorCard } from '../card-source'
-import { payLeaf, gainLeaf } from '../helpers/pay-gain-node'
+import { gainLeaf } from '../helpers/pay-gain-node'
 import type { ActionFlow } from '../../contract/types'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'D084_FeedPellets'
-const ANIMAL_TYPES = ['sheep', 'boar', 'cattle'] as const
 
 const cardImpl = {
   effect: {
   id: CARD_ID,
   onBuy: () => gainLeaf(CARD_ID, { sheep: 1 }),
-  onHarvestFeedingPhase: (_state, player) => {
+  onHarvestFeedingPhase: (state, player) => {
     if (player.resources.vegetable < 1) return
-    const ownedTypes = ANIMAL_TYPES.filter(t => player.resources[t] > 0)
+    const ownedTypes = animalKeysForState(state).filter(t => (player.resources[t] ?? 0) > 0)
     if (ownedTypes.length === 0) return
-    const children: ActionFlow[] = ownedTypes.map(type => ({
-      type: 'seq' as const,
-      children: [
-        payLeaf({ cardId: CARD_ID, cost: { vegetable: 1 } }),
-        gainLeaf(CARD_ID, { [type]: 1 }),
-      ],
+    const children = ownedTypes.map(type => ({
+      type: 'leaf' as const,
+      actionId: 'exchange',
+      sourceCard: CARD_ID,
+      actionContext: {
+        directTrade: { from: { vegetable: 1 }, to: { [type]: 1 }, sourceId: CARD_ID },
+      },
     }))
-    if (children.length === 1) {
-      return {
-        ...children[0]!,
-        optional: true,
-      } as ActionFlow
-    }
-    return {
-      type: 'xor',
-      optional: true,
-      children,
-    } as ActionFlow
+    if (children.length === 1) return { ...children[0]!, optional: true }
+    return { type: 'xor', optional: true, children } satisfies ActionFlow
   },
 },
   reaches: [] as readonly string[],

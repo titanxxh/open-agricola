@@ -1,3 +1,4 @@
+import { animalKeysForState } from '../../contract/animals'
 import { getPlacedAnimalsByType } from '../../domain/animal-zones'
 import { defineOccupationCard } from '../card-source'
 import type { ActionFlow } from '../../contract/types'
@@ -12,11 +13,9 @@ const cardImpl = {
     if (state.round > 11) return
 
     const placed = getPlacedAnimalsByType(player, state)
-    const animalTotals = [
-      { type: 'sheep' as const, count: placed.sheep ?? 0 },
-      { type: 'boar' as const, count: placed.boar ?? 0 },
-      { type: 'cattle' as const, count: placed.cattle ?? 0 },
-    ].filter((animal) => animal.count > 0)
+    const animalTotals = animalKeysForState(state)
+      .map(type => ({ type, count: placed[type] ?? 0 }))
+      .filter(animal => animal.count > 0)
 
     if (animalTotals.length === 0) return
 
