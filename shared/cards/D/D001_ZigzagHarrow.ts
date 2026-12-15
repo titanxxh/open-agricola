@@ -1,7 +1,7 @@
 import { defineMinorCard } from '../card-source'
 import type { CardImpl } from '../registry'
 import type { FarmTilePosition, PlayerState } from '../../contract/types'
-import { FARM_COLS, FARM_ROWS, positionKey } from '../../domain/farm'
+import { isWithinFarmyard, positionKey } from '../../domain/farm'
 import { getFarmyardFields } from '../helpers/card-field'
 
 const CARD_ID = 'D001_ZigzagHarrow'
@@ -37,12 +37,8 @@ export const computeZigzagCandidates = (player: PlayerState): FarmTilePosition[]
       const delta = DIR_DELTA[dir]
       const nr = field.row + delta.dr
       const nc = field.col + delta.dc
-      const inBounds = nr >= 0 && nr < FARM_ROWS && nc >= 0 && nc < FARM_COLS
-      if (!inBounds) {
-        aroundFields = 0
-        continue
-      }
-      if (!fieldKeys.has(`${nr}-${nc}`)) {
+      const neighbor = { row: nr, col: nc }
+      if (!isWithinFarmyard(player, neighbor) || !fieldKeys.has(positionKey(neighbor))) {
         aroundFields = 0
         continue
       }

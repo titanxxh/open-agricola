@@ -9,6 +9,7 @@ import { canFenceOneNewSpace } from '../helpers/one-space-fence'
 import type { ActionDefinition, FarmOperationResult, FarmTilePosition, PlayerState } from '../../contract/types'
 import { computeFencedRegions, type FenceValidationOptions } from '../../domain/farmyard'
 import { parsePositionKey, positionKey } from '../../domain/farm'
+import { getPlacementBlockedFarmyardSpaceKeys } from '../../domain/farmyard-space-states'
 import { commitFarmOperation } from '../../domain/farm-operations'
 import { readCardExtraData, writeCardExtraData } from '../helpers/card-state'
 import { registerAdHocAction } from '../../actions/helpers/ad-hoc-action-registry'
@@ -80,6 +81,7 @@ const activateReserveTiles = (player: PlayerState, positions: string[], eventSin
   const reserves = reserveTiles(player)
   if (reserves.length === 0) return
   const terrainKeys = new Set((player.farmTerrain ?? []).map(positionKey))
+  const blocked = getPlacementBlockedFarmyardSpaceKeys(player)
   const fieldKeys = new Set(getFarmyardFields(player).map(positionKey))
   const regions = fencedRegions(player)
   const pastureRegions = new Set(player.pastures.map((pasture) => regionKey(pasture.tiles ?? [])))
@@ -99,6 +101,7 @@ const activateReserveTiles = (player: PlayerState, positions: string[], eventSin
       remaining.push(reserve)
       continue
     }
+    if (region.tiles.some(tile => blocked.has(positionKey(tile)))) continue
     const fencedKey = regionKey(region.tiles)
     if (pastureRegions.has(fencedKey)) continue
     nextPastures.push({

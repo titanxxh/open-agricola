@@ -6,7 +6,8 @@ import {
   listReturnableStableTiles,
   returnStableAtTile,
 } from '../helpers/stable-removal'
-import type { ActionFlow, FarmTilePosition } from '../../contract/types'
+import type { ActionFlow } from '../../contract/types'
+import { parsePositionKey } from '../../domain/farm'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'E076_LumberPile'
@@ -15,11 +16,8 @@ const FIELD_EFFECT = 'lumber-pile-return-stables'
 registerSelectionEffect(FIELD_EFFECT, ({ player, positions, sourceCard }) => {
   let removed = 0
   for (const position of positions) {
-    const [rowStr, colStr] = position.split('-')
-    const row = Number(rowStr)
-    const col = Number(colStr)
-    if (!Number.isFinite(row) || !Number.isFinite(col)) continue
-    const tile: FarmTilePosition = { row, col }
+    const tile = parsePositionKey(position)
+    if (!tile) continue
     if (returnStableAtTile(player, tile)) removed += 1
     if (removed >= 3) break
   }

@@ -1,6 +1,6 @@
 import type { FarmTilePosition, PlayerState } from '../contract/types'
 import {
-  getAllTilePositions,
+  getFarmyardTilePositions,
   getFarmyardTileKeySet,
   positionKey,
 } from './farmyard-geometry'
@@ -25,8 +25,6 @@ const normalizeTwoTiles = (tiles: FarmTilePosition[]) => {
   return [...byKey.values()].sort((a, b) => a.row - b.row || a.col - b.col)
 }
 
-const originalFarmyardKeys = () => new Set(getAllTilePositions().map(positionKey))
-
 export const isValidFarmyardExtensionTiles = (
   player: Pick<PlayerState, 'farmyardExtensions'>,
   tiles: FarmTilePosition[],
@@ -36,10 +34,9 @@ export const isValidFarmyardExtensionTiles = (
   const occupied = getFarmyardTileKeySet(player)
   if (selected.some((tile) => occupied.has(positionKey(tile)))) return false
   if (!adjacent(selected[0]!, selected[1]!)) return false
-  const original = originalFarmyardKeys()
   return directions.some((dir) =>
     selected.every((tile) =>
-      original.has(positionKey({ row: tile.row + dir.dr, col: tile.col + dir.dc })),
+      occupied.has(positionKey({ row: tile.row + dir.dr, col: tile.col + dir.dc })),
     ),
   )
 }
@@ -49,7 +46,7 @@ export const getFarmyardExtensionCandidates = (
 ): FarmTilePosition[][] => {
   const occupied = getFarmyardTileKeySet(player)
   const candidateMap = new Map<string, FarmTilePosition>()
-  for (const tile of getAllTilePositions()) {
+  for (const tile of getFarmyardTilePositions(player)) {
     for (const dir of directions) {
       const next = { row: tile.row + dir.dr, col: tile.col + dir.dc }
       const key = positionKey(next)

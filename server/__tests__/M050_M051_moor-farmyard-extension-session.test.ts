@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
+import { sessionOptions } from './_helpers/card-regression-session'
 
 import { GameSession } from '../game/authoritative-session'
 import { playerBoard, Scoring } from '../../shared/domain'
@@ -36,6 +37,7 @@ const setup = (cardId: string) => {
     enableFarmersOfTheMoor: true,
     allowIncompleteFarmersOfTheMoorMinorDeal: true,
   })
+  onTestFinished(() => session.dispose())
   const state = session.state
   state.currentPlayerIndex = 0
   state.round = 1
@@ -66,12 +68,18 @@ const setup = (cardId: string) => {
   return session
 }
 
+const farmSelection = ({ interaction }: ReturnType<GameSession['resolveChoice']>) => {
+  if (interaction.stateId !== 'wait' || !('selection' in interaction.request)) return
+  const selection = interaction.request.selection
+  return selection?.kind === 'farm-position' ? selection : undefined
+}
+
 const resolvePaymentIfNeeded = (
   session: GameSession,
   resp: ReturnType<GameSession['resolveChoice']>,
 ) => {
   if (resp.interaction.stateId === 'wait' && resp.interaction.promptKey === 'prompt.selectPayment') {
-    const option = resp.interaction.request.options?.[0]
+    const option = sessionOptions(resp)[0]
     expect(option).toBeDefined()
     return session.resolveChoice(resp.interaction.playerIndex ?? 0, option!.value)
   }
@@ -83,18 +91,18 @@ const playMinor = (session: GameSession, cardId: string) => {
   expect(resp.ok).toBe(true)
   expect(resp.interaction.stateId).toBe('wait')
   if (resp.interaction.stateId !== 'wait') return resp
-  const improvement = resp.interaction.request.options?.find((option) =>
+  const improvement = sessionOptions(resp).find((option) =>
     option.value.startsWith('action-improvement-'))
   expect(improvement).toBeDefined()
   resp = session.resolveChoice(0, improvement!.value)
   expect(resp.ok).toBe(true)
   resp = resolvePaymentIfNeeded(session, resp)
-  if (resp.interaction.stateId === 'wait' && resp.interaction.request.selection?.kind === 'farm-position') {
+  if (farmSelection(resp)) {
     return resp
   }
   expect(resp.interaction.stateId).toBe('wait')
   if (resp.interaction.stateId !== 'wait') return resp
-  const card = resp.interaction.request.options?.find((option) => option.value === cardId)
+  const card = sessionOptions(resp).find((option) => option.value === cardId)
   expect(card).toBeDefined()
   resp = session.resolveChoice(0, card!.value)
   expect(resp.ok).toBe(true)
@@ -108,7 +116,7 @@ const commitPositions = (
 ) => {
   expect(resp.interaction.stateId).toBe('wait')
   if (resp.interaction.stateId !== 'wait') return resp
-  expect(resp.interaction.request.selection?.kind).toBe('farm-position')
+  expect(farmSelection(resp)?.kind).toBe('farm-position')
   return session.commitSelectionChoice(resp.interaction.playerIndex ?? 0, {
     positions: tiles,
   })
@@ -173,42 +181,38 @@ describe('M050/M051 farmyard extension', () => {
     expect(player.farmyardExtensions).toHaveLength(2)
   })
 
-  it('does not allow a later extension to grow beyond the original farmyard rim', () => {
-    const session = setup('M051_MoorEnclosures')
+  it.each([
+    ['M050_FarmExtension', 'M051_MoorEnclosures'],
+    ['M051_MoorEnclosures', 'M050_FarmExtension'],
+  ])('%s supports %s along its full outer edge', (first, second) => {
+    const session = setup(second)
     const player = session.state.players[0]!
-    player.minorPlayed.push('M050_FarmExtension')
-    expect(addFarmyardExtension(player, 'M050_FarmExtension', [
+    player.houseType = 'clay'
+    player.minorPlayed.push(first)
+    expect(addFarmyardExtension(player, first, [
       { row: -1, col: 0 },
       { row: -1, col: 1 },
-    ])).toBe(true)
+    ], undefined, first === 'M051_MoorEnclosures' ? 'moor' : undefined)).toBe(true)
     session.loadState(session.state)
 
-    const resp = playMinor(session, 'M051_MoorEnclosures')
-    const selectableKeys = resp.interaction.request.selection?.selectablePositions.map(positionKey) ?? []
-    expect(selectableKeys).not.toContain('-2-0')
-    expect(selectableKeys).not.toContain('-2-1')
-
-    const invalid = commitPositions(session, resp, [
-      { row: -2, col: 0 },
-      { row: -2, col: 1 },
-    ])
+    const resp = playMinor(session, second)
+    const selectable = farmSelection(resp)?.selectablePositions.map(positionKey) ?? []
+    expect(selectable).toEqual(expect.arrayContaining(['-2-0', '-2-1']))
+    const invalid = commitPositions(session, resp, [{ row: -2, col: 0 }, { row: -1, col: 2 }])
     expect(invalid.ok).toBe(false)
-
-    const valid = commitPositions(session, resp, [
-      { row: -1, col: 2 },
-      { row: -1, col: 3 },
-    ])
-    expect(valid.ok).toBe(true)
+    expect(invalid.state.players[0]!.farmyardExtensions).toHaveLength(1)
+    const valid = commitPositions(session, resp, [{ row: -2, col: 0 }, { row: -2, col: 1 }])
+    expect(valid.ok, valid.error).toBe(true)
+    const owner = valid.state.players[0]!
+    expect(getFarmyardTilePositions(owner)).toHaveLength(19)
+    expect(owner.farmyardExtensions?.map(e => e.sourceCardId)).toEqual([first, second])
+    const moorRow = second === 'M051_MoorEnclosures' ? -2 : -1
+    expect(owner.farmTerrain).toEqual([0, 1].map(col => ({ row: moorRow, col, kind: 'moor' })))
   })
 
-  it('rejects stale extension selection context that still names tiles beyond the original rim', () => {
+  it('rejects a stale selection after its supporting extension is gone', () => {
     const session = setup('M051_MoorEnclosures')
     const player = session.state.players[0]!
-    expect(addFarmyardExtension(player, 'M050_FarmExtension', [
-      { row: -1, col: 0 },
-      { row: -1, col: 1 },
-    ])).toBe(true)
-
     const result = session.withCtx(() => selectionAction.resolveChoice!(
       {
         player,

@@ -6,7 +6,8 @@ import {
   listReturnableStableTiles,
   returnStableAtTile,
 } from '../helpers/stable-removal'
-import type { ActionFlow, FarmTilePosition } from '../../contract/types'
+import type { ActionFlow } from '../../contract/types'
+import { parsePositionKey } from '../../domain/farm'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'D102_SampleStableMaker'
@@ -14,11 +15,8 @@ const FIELD_EFFECT = 'sample-stable-maker-return'
 
 registerSelectionEffect(FIELD_EFFECT, ({ player, positions, sourceCard }) => {
   if (positions.length === 0) return
-  const [rowStr, colStr] = positions[0]!.split('-')
-  const row = Number(rowStr)
-  const col = Number(colStr)
-  if (!Number.isFinite(row) || !Number.isFinite(col)) return
-  const tile: FarmTilePosition = { row, col }
+  const tile = parsePositionKey(positions[0]!)
+  if (!tile) return
   const kind = returnStableAtTile(player, tile)
   if (!kind) return
 

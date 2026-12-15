@@ -1,8 +1,8 @@
 import { addFarmyardSpaceState } from '../../domain/farm-operations'
 import { defineMinorCard } from '../card-source'
 import { registerSelectionEffect } from '../../actions/helpers/selection-effect-registry'
-import { getFarmyardTilePositions, positionKey } from '../../domain/farm'
-import { getUsedFarmyardTileKeys } from '../../domain/farmyard-usage'
+import { positionKey } from '../../domain/farm'
+import { getUnusedTerrainTiles } from '../../moor/terrain-flow'
 import { getFarmyardSpaceStates } from '../../domain/farmyard-space-states'
 import type { ActionFlow } from '../../contract/types'
 import type { CardImpl } from '../registry'
@@ -10,14 +10,9 @@ import type { CardImpl } from '../registry'
 const CARD_ID = 'M064_FamilyBurialPlot'
 const SELECTION_EFFECT = 'm064-family-burial-plot-place-tombstone'
 
-const availableTiles = (player: Parameters<typeof getUsedFarmyardTileKeys>[0]) => {
-  const used = getUsedFarmyardTileKeys(player)
-  return getFarmyardTilePositions(player).filter((tile) => !used.has(positionKey(tile)))
-}
-
 registerSelectionEffect(SELECTION_EFFECT, ({ player, positions, eventSink, recordFarmOperation }) => {
   const spaceKey = positions[0]
-  if (!spaceKey) return
+  if (!spaceKey || !getUnusedTerrainTiles(player).some(tile => positionKey(tile) === spaceKey)) return
   const operation = addFarmyardSpaceState(player, {
     spaceKey,
     sourceCardId: CARD_ID,
@@ -32,7 +27,7 @@ const cardImpl = {
   effect: {
     id: CARD_ID,
     onBuy: (_state, player) => {
-      const selectableTiles = availableTiles(player)
+      const selectableTiles = getUnusedTerrainTiles(player)
       if (selectableTiles.length === 0) return
       return {
         type: 'leaf',
