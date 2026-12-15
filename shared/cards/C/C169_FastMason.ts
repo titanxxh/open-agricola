@@ -10,8 +10,10 @@ const CARD_ID = 'C169_FastMason'
 type RenovationMaterial = 'clay' | 'stone'
 
 const collectedMaterial = (context: CardListenerContext): RenovationMaterial | null => {
-  if (sumActionSpaceMovedToTriggerPlayerFromSpace(context, 'clay') > 0) return 'clay'
-  if (sumActionSpaceMovedToTriggerPlayerFromSpace(context, 'stone') > 0) return 'stone'
+  for (const material of ['clay', 'stone'] as const) {
+    if ((context.space?.gainPerRound?.[material] ?? 0) > 0
+      && sumActionSpaceMovedToTriggerPlayerFromSpace(context, material) > 0) return material
+  }
   return null
 }
 

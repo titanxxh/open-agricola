@@ -16,6 +16,7 @@ const stoneOvenCandidateListener: CardListenerRegistration = {
   actions: ['improvement'],
   phases: ['computeChoiceCandidates' as ActionHookPhase],
   handler: (ctx) => {
+    if (ctx.trueAction === false || ctx.actionContext?.trueAction === false) return
     const hasExplicitTypes = Array.isArray((ctx.params as { types?: unknown } | undefined)?.types)
       || Array.isArray(ctx.actionContext?.types)
     const types = !hasExplicitTypes && ctx.actionId === 'improvement'

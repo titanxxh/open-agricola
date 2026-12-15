@@ -31,8 +31,7 @@ const choiceCandidateListener: CardListenerRegistration = {
   handler: (ctx: CardListenerContext): ActionHookResult | void => {
     const types = readImprovementTypes(ctx)
     if (types.length !== 1 || types[0] !== 'minor') return
-    if (ctx.actionContext?.trueAction === false) return
-    if (ctx.sourceCard) return
+    if (ctx.trueAction === false || ctx.actionContext?.trueAction === false) return
     if (!ctx.player.minorPlayed.includes(CARD_ID)) return
     const extraOptions: ActionChoiceOption[] = filterAvailableMajorImprovementIds(ctx.state, WORKSHOP_IDS)
       .map((id) => ({
