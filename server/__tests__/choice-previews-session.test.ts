@@ -397,10 +397,15 @@ describe('authoritative choice previews', () => {
     expect(session.takeAction(0, 'farmland').ok).toBe(true)
     const response = session.takeAnytimeAction(0, 'M126-cooperative-store-anytime')
     const options = choices(response)
-    const option = options.find(entry => effects(entry.descriptionPreview).some(effect => effect.kind === 'payment' && effect.resourcesPaid?.wood === 1) && effects(entry.descriptionPreview).some(effect => effect.kind === 'resourceExchange' && effect.resourcesGained?.clay === 1))!
+    const option = options.find(entry => effects(entry.descriptionPreview).some(effect =>
+      effect.kind === 'resourceExchange' && effect.resourcesPaid?.wood === 1 && effect.resourcesGained?.clay === 1))!
     expect(option).toBeDefined()
-    expect(effects(option.descriptionPreview)).toEqual([{ kind: 'payment', resourcesPaid: { wood: 1 } }, { kind: 'cardCounter', cardId: 'M126_CooperativeStore', counter: 'usage', amount: -1 }, { kind: 'resourceExchange', resourcesGained: { clay: 1 } }])
-    expect(options.some((entry) => entry.effectPreview?.kind === 'resourceExchange' && entry.effectPreview.resourcesGained?.stone)).toBe(false)
+    expect(effects(option.descriptionPreview)).toEqual([
+      { kind: 'resourceExchange', resourcesPaid: { wood: 1 }, resourcesGained: { clay: 1 } },
+      { kind: 'cardCounter', cardId: 'M126_CooperativeStore', counter: 'usage', amount: -1 },
+    ])
+    expect(options.some(entry => effects(entry.descriptionPreview).some(effect =>
+      effect.kind === 'resourceExchange' && effect.resourcesGained?.stone))).toBe(false)
     const resolved = session.resolveChoice(0, option.value)
     expect(resolved.ok).toBe(true)
     expect(resolved.state.players[0]!.resources).toMatchObject({ wood: 19, clay: 21 })
@@ -410,6 +415,7 @@ describe('authoritative choice previews', () => {
     expect(undone.ok).toBe(true)
     expect(undone.state.players[0]!.resources).toMatchObject({ wood: 20, clay: 20 })
     expect(undone.state.players[0]!.cardStates.M126_CooperativeStore?.counters?.usage).toBe(1)
+    expect(undone.state.players[0]!.stats.resourcesConverted.wood ?? 0).toBe(0)
   })
   it('composes an Emissary exchange once and omits bookkeeping', () => {
     const session = setup('D124_Emissary', 1)
