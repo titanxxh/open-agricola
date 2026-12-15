@@ -39,7 +39,7 @@ const isDoableListener: CardListenerRegistration = {
   phases: ['isDoable' as ActionHookPhase],
   actions: ['fence'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (context.doable) return
+    if (context.doable || context.space?.id !== 'fencing') return
     if (context.actionContext?.skipBeforeTriggers === true) return
     if (context.trueAction === false) return
     return { doable: true }
