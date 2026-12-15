@@ -1,4 +1,5 @@
 import { defineOccupationCard } from '../card-source'
+import { REAL_RESOURCE_KEYS } from '../../contract/resource-keys'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
@@ -12,7 +13,7 @@ const cardImpl = {
     const hasFutureGoods = state.futureMeeples.some(
       (entry) => entry.playerId === player.id &&
                  entry.round >= upcomingRound &&
-                 Object.values(entry.resources ?? {}).some((v) => typeof v === 'number' && v > 0),
+                 REAL_RESOURCE_KEYS.some(key => key !== 'begging' && (entry.resources?.[key] ?? 0) > 0),
     )
     if (!hasFutureGoods) return
     return gainLeaf(CARD_ID, { food: 1 })

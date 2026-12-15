@@ -1,9 +1,9 @@
 import { defineMinorCard } from '../card-source'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
-import { gainLeaf } from '../helpers/pay-gain-node'
+import { setStoredResource } from '../helpers/card-storage'
 import type { CardImpl } from '../registry'
-import { initUsageCounters, setUsageCounterLeaf, usageCounters } from './moor-batch1-helpers'
+import { setUsageCounterLeaf, usageCounters } from './moor-batch1-helpers'
 
 const CARD_ID = 'M123_StoneQuarry'
 
@@ -16,14 +16,18 @@ const listener: CardListenerRegistration = {
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (context.moorAction?.actionId !== 'hiring-fair') return
     const player = context.ownerPlayer ?? context.player
-    const usage = usageCounters(player, CARD_ID)
-    if (usage <= 0) return
+    const stone = player.cardStates[CARD_ID]?.counters?.stone
+    const take = { type: 'leaf' as const, actionId: 'take-from-card', sourceCard: CARD_ID, params: { stone: 1 } }
+    if (stone !== undefined) return stone > 0 ? { flow: take, sourceCard: CARD_ID } : undefined
+    const remaining = usageCounters(player, CARD_ID)
+    if (remaining <= 0) return
     return {
       flow: {
         type: 'seq',
         children: [
-          gainLeaf(CARD_ID, { stone: 1 }),
-          setUsageCounterLeaf(CARD_ID, usage - 1),
+          setUsageCounterLeaf(CARD_ID, 0),
+          { type: 'leaf', actionId: 'store-on-card', sourceCard: CARD_ID, params: { stone: remaining } },
+          take,
         ],
       },
       sourceCard: CARD_ID,
@@ -35,7 +39,7 @@ const cardImpl = {
   effect: {
     id: CARD_ID,
     onBuy: (state, player) => {
-      initUsageCounters(player, CARD_ID, state.players.length === 3 ? 3 : 5)
+      setStoredResource(player, CARD_ID, 'stone', state.players.length === 3 ? 3 : 5)
     },
   },
   listeners: [listener],
@@ -59,7 +63,7 @@ export const M123_StoneQuarry = defineMinorCard({
     implemented: true,
     requiresFarmersOfTheMoor: true,
   },
-  presentation: { counters: ['usage'] },
+  presentation: { counters: ['stone'] },
   impl: cardImpl,
 })
 

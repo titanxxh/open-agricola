@@ -1,7 +1,7 @@
 import { defineOccupationCard } from '../card-source'
 import type { PlayerState } from '../../contract/types'
 import { registerAdHocAction } from '../../actions/helpers/ad-hoc-action-registry'
-import { createResourceSaleActions, readResourceSale } from '../../actions/effects/internal/resource-sale'
+import { createResourceSaleActions, readResourceSale } from '../helpers/resource-sale'
 
 const CARD_ID = 'D159_ReedSeller'
 const SALE_RULE = { resource: 'reed', amount: 1, supplyFood: 3, buyerFood: 2, offerPrompt: 'ui.cards.D159_ReedSeller.offer', buyerPrompt: 'ui.cards.D159_ReedSeller.chooseBuyer' } as const

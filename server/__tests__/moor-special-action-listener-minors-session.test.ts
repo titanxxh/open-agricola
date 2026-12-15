@@ -115,8 +115,7 @@ const confirmNext = (session: GameSession) => {
   return session.resolveChoice(pending.request.nextPlayerIndex, 'confirm')
 }
 
-const counter = (player: PlayerState, cardId: string) =>
-  player.cardStates?.[cardId]?.counters?.usage ?? 0
+const quarryStock = (player: PlayerState) => player.cardStates.M123_StoneQuarry?.counters?.stone
 
 const executeGainLeaf = (flow: ActionFlow | null, session: GameSession, player: PlayerState) => {
   expect(flow).toMatchObject({ type: 'leaf', actionId: 'gain' })
@@ -480,28 +479,28 @@ describe('FoM special action listener minors', () => {
     expect(resp.state.players[0]!.resources.clay).toBe(1)
   })
 
-  it('M123 initializes player-count counters and stops after the quarry is empty', () => {
+  it('M123 stores the player-count specific stock and stops after the quarry is empty', () => {
     const three = setup(3)
     three.player.minorHand = ['M123_StoneQuarry']
     three.session.devPlayCard(0, 'M123_StoneQuarry')
-    expect(counter(three.player, 'M123_StoneQuarry')).toBe(3)
+    expect(quarryStock(three.player)).toBe(3)
 
     const { session, player } = setup()
     player.minorHand = ['M123_StoneQuarry']
     session.devPlayCard(0, 'M123_StoneQuarry')
-    expect(counter(player, 'M123_StoneQuarry')).toBe(5)
-    player.cardStates!.M123_StoneQuarry!.counters!.usage = 1
+    expect(quarryStock(player)).toBe(5)
+    player.cardStates!.M123_StoneQuarry!.counters!.stone = 1
 
     let resp = takeSpecial(session, 'hiring-fair')
 
     expect(resp.ok).toBe(true)
     expect(resp.state.players[0]!.resources.stone).toBe(1)
-    expect(counter(resp.state.players[0]!, 'M123_StoneQuarry')).toBe(0)
+    expect(quarryStock(resp.state.players[0]!)).toBe(0)
 
     const empty = setup()
     empty.player.minorHand = ['M123_StoneQuarry']
     empty.session.devPlayCard(0, 'M123_StoneQuarry')
-    empty.player.cardStates!.M123_StoneQuarry!.counters!.usage = 0
+    empty.player.cardStates!.M123_StoneQuarry!.counters!.stone = 0
     resp = takeSpecial(empty.session, 'hiring-fair')
 
     expect(resp.ok).toBe(true)
@@ -672,7 +671,7 @@ describe('Moor Special Action extra benefits resolve before the action (#1334)',
     expect(response.state.players[0]!.resources).toMatchObject({ food: 4, grain: 0, fuel: 3 })
     expect(response.state.farmersOfTheMoor!.specialActionCards.find(card => card.id === TERRAIN_CARD)!.location)
       .toEqual({ kind: 'playerFaceDown', playerId: response.state.players[0]!.id })
-    const malt = cardEventIndex(response.state, 'M109_Malthouse')
+    const malt = response.state.events.findIndex(event => event.type === 'resource.exchanged' && event.exchangeSource === 'M109_Malthouse')
     const fee = response.state.events.findIndex(event => event.type === 'resource.paid' && event.sourceActionId === 'cut-peat')
     expect(malt).toBeGreaterThanOrEqual(0)
     expect(terrainIndex(response.state, 'cut-peat')).toBeGreaterThan(malt)
@@ -685,7 +684,7 @@ describe('Moor Special Action extra benefits resolve before the action (#1334)',
     const hiring = special(beforeSession(['M109_Malthouse'], state => { state.players[0]!.resources.grain = 1 }), 'hiring-fair')
     expect(hiring.interaction.request.kind).toBe('confirm-next-player')
     expect(hiring.state.players[0]!.resources).toMatchObject({ food: 1, grain: 1 })
-    expect(cardEventIndex(hiring.state, 'M109_Malthouse')).toBe(-1)
+    expect(hiring.state.events.some(event => event.type === 'resource.exchanged' && event.exchangeSource === 'M109_Malthouse')).toBe(false)
   }, 30_000)
 
   it('M048 and M077 queue their future goods before Cut Peat clears the moor', () => {
@@ -721,8 +720,8 @@ describe('Moor Special Action extra benefits resolve before the action (#1334)',
 
   it('M121 and M123 give their Hiring Fair goods before the Hiring Fair food', () => {
     const cards = ['M121_Loam', 'M123_StoneQuarry']
-    const hiringSession = (usage: number, atHome: number) => beforeSession(cards, state => {
-      state.players[0]!.cardStates = { M123_StoneQuarry: { counters: { usage } } }
+    const hiringSession = (stone: number, atHome: number) => beforeSession(cards, state => {
+      state.players[0]!.cardStates = { M123_StoneQuarry: { counters: { stone } } }
       setWorkersAtHome(state, state.players[0]!, atHome)
     })
     const session = hiringSession(5, 1)
@@ -738,7 +737,7 @@ describe('Moor Special Action extra benefits resolve before the action (#1334)',
     expect(response.ok, response.error).toBe(true)
     expect(response.interaction.request.kind).toBe('confirm-next-player')
     expect(response.state.players[0]!.resources).toMatchObject({ clay: 1, stone: 1, food: 1 })
-    expect(counter(response.state.players[0]!, 'M123_StoneQuarry')).toBe(4)
+    expect(quarryStock(response.state.players[0]!)).toBe(4)
     const hiringFood = response.state.events.findIndex(event => event.type === 'resource.moved' && event.sourceActionId === 'hiring-fair')
     for (const cardId of cards) {
       expect(cardEventIndex(response.state, cardId)).toBeGreaterThanOrEqual(0)
@@ -751,6 +750,6 @@ describe('Moor Special Action extra benefits resolve before the action (#1334)',
     const peat = special(hiringSession(5, 1), 'cut-peat')
     expect(peat.interaction.request.kind).toBe('confirm-next-player')
     expect(peat.state.players[0]!.resources).toMatchObject({ clay: 0, stone: 0, fuel: 3 })
-    expect(counter(peat.state.players[0]!, 'M123_StoneQuarry')).toBe(5)
+    expect(quarryStock(peat.state.players[0]!)).toBe(5)
   }, 30_000)
 })

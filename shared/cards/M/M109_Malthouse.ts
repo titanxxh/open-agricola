@@ -1,7 +1,6 @@
 import { defineMinorCard } from '../card-source'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
-import { gainLeaf, payLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'M109_Malthouse'
@@ -16,12 +15,13 @@ const listener: CardListenerRegistration = {
     if ((context.player.resources.grain ?? 0) < 1) return
     return {
       flow: {
-        type: 'seq',
+        type: 'leaf',
+        actionId: 'exchange',
+        sourceCard: CARD_ID,
         optional: true,
-        children: [
-          payLeaf({ cardId: CARD_ID, cost: { grain: 1 } }),
-          gainLeaf(CARD_ID, { food: 4 }),
-        ],
+        actionContext: {
+          directTrade: { from: { grain: 1 }, to: { food: 4 }, sourceId: CARD_ID },
+        },
       },
       sourceCard: CARD_ID,
     }
