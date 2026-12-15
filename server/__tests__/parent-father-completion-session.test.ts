@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import type { FatherParentCardId } from '../../shared/parents'
 import { completeParentFatherAction } from '../../shared/parents/father-completion'
@@ -395,6 +395,27 @@ describe('Parents batch 2 father printed-rule audit', () => {
 })
 
 describe('Parents batch 2 father interaction boundaries', () => {
+  it.each([false, true])('PS09 counts only a standing Farm Hand stable (standing %s)', standing => {
+    const session = setup('PS09', player => {
+      player.occupationPlayed = ['B085_FarmHand']
+      player.fields = [0, 1].flatMap(row => [2, 3].map(col => ({ row, col, stacks: [] })))
+      player.stableTiles = [{ row: 2, col: 4 }]
+      player.cardStates = {
+        B085_FarmHand: { flagged: true, extraData: standing ? { position: { row: 0, col: 2 } } : {} },
+      }
+    })
+    onTestFinished(() => session.dispose())
+    expect(anytimeIds(session.getState()).includes(ACTION_ID)).toBe(standing)
+    if (!standing) {
+      expect(session.takeAnytimeAction(0, ACTION_ID).ok).toBe(false)
+      expect(session.state.players[0]!.resources.sheep).toBe(0)
+      return
+    }
+    const claimed = auditClaim(session, 'PS09', 1)
+    expect(claimed.state.players[0]!.resources.sheep).toBe(1)
+    expect(anytimeIds(claimed)).not.toContain(ACTION_ID)
+  })
+
   it.each(auditFathers)('%s rejects a foreign tier and wrong responder then permits legal retry', (father) => {
     const session = auditSetup(father)
     auditSetCount(session, father, auditThresholds[father][2])
