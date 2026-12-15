@@ -155,7 +155,10 @@ describe('WM cards built on card-level helpers in four-player sessions', () => {
     expect(wmOk(far.takeAction(0, 'clay-pit')).state.players[0]!.resources).toMatchObject({ grain: 0, clay: 1 })
   })
   it('Bonfire places its wood on one unused farmyard space when played', () => {
-    const session = wmSession([64], (state) => sheepPasture(state, 2), false)
+    const session = wmSession([64], state => {
+      sheepPasture(state, 2)
+      state.players[0]!.resources.wood = 1
+    }, false)
     wmPayment(session, playMinor(session, id(64)))
     expect(session.commitSelectionChoice(0, { positions: ['0-1'] }).ok).toBe(false)
     const response = wmOk(session.commitSelectionChoice(0, { positions: ['2-3'] }))
@@ -178,11 +181,11 @@ describe('WM cards built on card-level helpers in four-player sessions', () => {
     expect(response.interaction.anytimeActions.map((a) => a.sourceCard)).not.toContain(id(64))
     response = wmOk(session.takeAnytimeAction(0, 'exchange'))
     expect(sessionOptions(response).find((o) => o.sourceCard === id(64))?.effectPreview)
-      .toMatchObject({ kind: 'resourceExchange', resourcesPaid: { sheep: 2 }, resourcesGained: { food: 2 } })
+      .toMatchObject({ kind: 'resourceExchange', resourcesPaid: { sheep: 2 }, resourcesGained: { food: 4 } })
     expect(sessionOptions(response).find((o) => o.sourceCard === id(64) && o.value !== 'trade:0:2')?.effectPreview)
-      .toMatchObject({ kind: 'resourceExchange', resourcesPaid: { cattle: 1 }, resourcesGained: { food: 3 } })
+      .toMatchObject({ kind: 'resourceExchange', resourcesPaid: { cattle: 1 }, resourcesGained: { food: 4 } })
     response = wmChoose(session, response, 'trade:0:2')
-    expect(response.state.players[0]!.resources).toMatchObject({ sheep: 0, cattle: 1, food: 2 })
+    expect(response.state.players[0]!.resources).toMatchObject({ sheep: 0, cattle: 1, food: 4 })
     wmEvent(response, 64)
     response = wmConfirmations(session, wmEndRound(session, 1))
     expect([response.state.round, response.interaction.stateId]).toEqual([2, 'idle'])

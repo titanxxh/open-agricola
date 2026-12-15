@@ -37,7 +37,7 @@ export const CWM022_FoodConnoisseur = defineOccupationCard({
     name: "Food Connoisseur",
     deck: 'CWM',
     number: 22,
-    desc: ["Stack 1 <CLAY>, 1 <VEGETABLE>, 1 <STONE>, 1 <GRAIN>, 1 <WOOD>, and 1 <REED> on this card, from bottom to top. Whenever you use __Day Laborer__, __Fishing__, or __Traveling Players__, take the top good."],
+    desc: ["Stack 1 <CLAY>, 1 <VEGETABLE>, 1 <STONE>, 1 <GRAIN>, 1 <WOOD>, and 1 <REED> on this card, from bottom to top. Whenever you use __space:day-laborer|Day Laborer__, __space:fishing|Fishing__, or __space:traveling-players,traveling-players-56|Traveling Players__, take the top good."],
     cost: {},
     vp: 0,
     prerequisite: "",

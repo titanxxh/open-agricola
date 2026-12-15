@@ -55,9 +55,13 @@ const cardImpl = {
         readCardExtraData(player, CARD_ID, 'litRound') === state.round
           ? {
               sourceCard: CARD_ID,
-              extraExchanges: (['sheep', 'boar', 'cattle'] as const).map((animal, i) => ({
+              extraExchanges: ([
+                ['sheep', 2],
+                ['boar', 3],
+                ['cattle', 4],
+              ] as const).map(([animal, food]) => ({
                 from: { [animal]: 1 },
-                to: { food: i + 1 },
+                to: { food },
                 triggers: ['anytime'],
                 sourceId: CARD_ID,
               })),
@@ -75,10 +79,13 @@ export const CWM064_Bonre = defineMinorCard({
     name: "Bonfire",
     deck: 'CWM',
     number: 64,
-    desc: ["Place 1 <WOOD> from the supply on an unused farmyard space. At any time, return the <WOOD> to convert animals to <FOOD> for the rest of that round: 1 per <SHEEP>, 2 per <BOAR>, or 3 per <CATTLE>."],
-    cost: {},
+    desc: [
+      'Place 1<WOOD> from the general supply on an unused farmyard space. It counts as used until you return the <WOOD>. You may return it at any time to cook for the rest of that round.',
+      '<SHEEP><ARROW>2<FOOD>    <BOAR><ARROW>3<FOOD>    <CATTLE><ARROW>4<FOOD>',
+    ],
+    cost: { wood: 1 },
     vp: 0,
-    prerequisite: "",
+    prerequisite: '1 Unused space',
     players: '1+',
     passing: false,
     extraVp: false,

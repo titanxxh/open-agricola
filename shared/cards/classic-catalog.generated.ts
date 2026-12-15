@@ -1422,7 +1422,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "deck": "CWM",
     "number": 22,
     "desc": [
-      "Stack 1 <CLAY>, 1 <VEGETABLE>, 1 <STONE>, 1 <GRAIN>, 1 <WOOD>, and 1 <REED> on this card, from bottom to top. Whenever you use __Day Laborer__, __Fishing__, or __Traveling Players__, take the top good."
+      "Stack 1 <CLAY>, 1 <VEGETABLE>, 1 <STONE>, 1 <GRAIN>, 1 <WOOD>, and 1 <REED> on this card, from bottom to top. Whenever you use __space:day-laborer|Day Laborer__, __space:fishing|Fishing__, or __space:traveling-players,traveling-players-56|Traveling Players__, take the top good."
     ],
     "cost": {},
     "vp": 0,
@@ -2206,11 +2206,14 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "deck": "CWM",
     "number": 64,
     "desc": [
-      "Place 1 <WOOD> from the supply on an unused farmyard space. At any time, return the <WOOD> to convert animals to <FOOD> for the rest of that round: 1 per <SHEEP>, 2 per <BOAR>, or 3 per <CATTLE>."
+      "Place 1<WOOD> from the general supply on an unused farmyard space. It counts as used until you return the <WOOD>. You may return it at any time to cook for the rest of that round.",
+      "<SHEEP><ARROW>2<FOOD>    <BOAR><ARROW>3<FOOD>    <CATTLE><ARROW>4<FOOD>"
     ],
-    "cost": {},
+    "cost": {
+      "wood": 1
+    },
     "vp": 0,
-    "prerequisite": "",
+    "prerequisite": "1 Unused space",
     "players": "1+",
     "passing": false,
     "extraVp": false,
