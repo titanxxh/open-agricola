@@ -1,10 +1,12 @@
 import { defineMinorCard } from '../card-source'
 import type { CardImpl } from '../registry'
-import { buildPlaceTerrainFlow } from '../../moor/terrain-flow'
+import { majorImprovementCount } from './moor-batch1-helpers'
+import { buildPlaceTerrainFlow, getUnusedTerrainTiles } from '../../moor/terrain-flow'
 
 const CARD_ID = 'M017_Reforestation'
 
 const cardImpl = {
+  prerequisiteCheck: player => majorImprovementCount(player) >= 3 && getUnusedTerrainTiles(player).length > 0,
   effect: {
     id: CARD_ID,
     onBuy: (_state, player) => buildPlaceTerrainFlow(CARD_ID, player, 'forest'),

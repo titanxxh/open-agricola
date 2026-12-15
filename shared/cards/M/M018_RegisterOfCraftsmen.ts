@@ -3,6 +3,8 @@ import type { CardImpl } from '../registry'
 import type { ActionHookPhase } from '../../actions/hooks'
 import type { CardListenerRegistration } from '../card-listeners'
 import { PaymentSolver } from '../../actions/payment'
+import { isMajorImprovementAvailable } from '../major/supply'
+import { majorImprovementCount } from './moor-batch1-helpers'
 import { isMajorImprovementPlayable } from '../../actions/helpers/improvement-helpers'
 
 const CARD_ID = 'M018_RegisterOfCraftsmen'
@@ -19,8 +21,24 @@ const costListener: CardListenerRegistration = {
   },
 }
 
+const availabilityListener: CardListenerRegistration = {
+  id: 'M018-register-of-craftsmen-payable-workshop',
+  cardIds: [CARD_ID],
+  zones: ['hand'],
+  phases: ['isDoable'],
+  actions: ['improvement'],
+  handler: context => {
+    if (context.choice !== CARD_ID) return
+    if (!TARGETS.some(id => isMajorImprovementPlayable(
+      context.state, context.player, id, CARD_ID, [...TARGETS], context.actionHooks,
+    ))) return { doable: false }
+  },
+}
+
 const cardImpl = {
-  listeners: [costListener],
+  prerequisiteCheck: (player, state) => !!state && majorImprovementCount(player) >= 2
+    && TARGETS.some(id => isMajorImprovementAvailable(state, id)),
+  listeners: [costListener, availabilityListener],
   effect: {
     id: CARD_ID,
     onBuy: (state, player, _payment, context) => {

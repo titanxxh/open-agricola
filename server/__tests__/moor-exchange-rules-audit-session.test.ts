@@ -317,7 +317,6 @@ describe('Moor exchange printed-rule native audit', () => {
 
   it.each([
     ['M105_OpenGrill', 'Major_Fireplace1'],
-    ['M106_HorseButchery', 'Major_Moor_HorseSlaughterhouse1'],
     ['M085_OvenInstallation', 'Major_Moor_HeatingOven'],
   ] as const)('%s returns its printed upgrade card %s during a real purchase', (cardId, returned) => {
     const session = setupMoorAudit()

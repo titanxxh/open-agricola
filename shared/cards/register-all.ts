@@ -1154,6 +1154,7 @@ import { M101_ButchersBlock } from './M/M101_ButchersBlock'
 import { M102_SavingsDeposit } from './M/M102_SavingsDeposit'
 import { M103_ForestKindergarten } from './M/M103_ForestKindergarten'
 import { M104_WildHarvest } from './M/M104_WildHarvest'
+import { M106_HorseButchery } from './M/M106_HorseButchery'
 import { M107_PotRoastRecipe } from './M/M107_PotRoastRecipe'
 import { M108_GrainDistillery } from './M/M108_GrainDistillery'
 import { M109_Malthouse } from './M/M109_Malthouse'
@@ -2352,6 +2353,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'M102_SavingsDeposit': M102_SavingsDeposit.impl,
   'M103_ForestKindergarten': M103_ForestKindergarten.impl,
   'M104_WildHarvest': M104_WildHarvest.impl,
+  'M106_HorseButchery': M106_HorseButchery.impl,
   'M107_PotRoastRecipe': M107_PotRoastRecipe.impl,
   'M108_GrainDistillery': M108_GrainDistillery.impl,
   'M109_Malthouse': M109_Malthouse.impl,

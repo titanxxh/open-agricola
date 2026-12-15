@@ -1,7 +1,7 @@
 import { defineMinorCard } from '../card-source'
 import type { CardImpl } from '../registry'
 import { countUnusedFarmyardSpaces } from '../../domain/farm'
-import { buildPlaceTerrainFlow } from '../../moor/terrain-flow'
+import { buildPlaceTerrainFlow, getUnusedTerrainTiles } from '../../moor/terrain-flow'
 
 const CARD_ID = 'M066_LandParcel'
 
@@ -9,7 +9,7 @@ const countImprovements = (player: { improvements: string[]; minorPlayed: string
   player.improvements.length + player.minorPlayed.length
 
 const cardImpl = {
-  prerequisiteCheck: (player) => countImprovements(player) <= 2,
+  prerequisiteCheck: (player) => countImprovements(player) <= 2 && getUnusedTerrainTiles(player).length > 0,
   effect: {
     id: CARD_ID,
     onBuy: (_state, player) => buildPlaceTerrainFlow(CARD_ID, player, 'forest'),

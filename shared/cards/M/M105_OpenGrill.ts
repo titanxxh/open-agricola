@@ -8,6 +8,7 @@ export const M105_OpenGrill = defineMinorCard({
     name: "Open Grill",
     deck: "M",
     number: 105,
+    alsoCountsAs: ['major'],
     category: "FOOD_PROVIDER",
     desc: [
         "At any time: <VEGETABLE> <ARROW> 2 <FOOD>; <SHEEP> <ARROW> 2 <FOOD>; <PIG> <ARROW> 3 <FOOD>; <CATTLE> <ARROW> 3 <FOOD>; <HORSE> <ARROW> 2 <FOOD>. __Bake Bread__ action: <GRAIN> <ARROW> 2 <FOOD>."

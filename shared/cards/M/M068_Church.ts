@@ -40,6 +40,7 @@ export const M068_Church = defineMinorCard({
     name: "Church",
     deck: "M",
     number: 68,
+    alsoCountsAs: ['major'],
     category: "POINTS_PROVIDER",
     desc: [
         "Returning home phase: once, you can pay 1 <FUEL> to get 1 bonus <SCORE>. When you build this upgrade, you immediately get 2 <FOOD>. The Village Church starts under the Well."
