@@ -9,6 +9,9 @@ import { readCardExtraData } from '../helpers/card-state'
 import { craftBuildingResource, playerCraftBuildingIds } from './moor-batch1-helpers'
 
 const CARD_ID = 'M091_RoutineWork'
+const duringHarvest = ({ roundPhase }: CardListenerContext['state']) =>
+  roundPhase === 'harvest' || roundPhase === 'field' || roundPhase === 'feeding'
+
 const usedCraftBuildingIdsKey = (round: number) => `usedCraftBuildingIds:${round}`
 
 type QueryableEvent = GameEvent | DraftGameEvent
@@ -51,7 +54,7 @@ const afterExchangeListener: CardListenerRegistration = {
   actions: ['exchange'],
   phases: ['after' as ActionHookPhase],
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (context.state.roundPhase !== 'harvest' && context.state.roundPhase !== 'feeding') return
+    if (!duringHarvest(context.state)) return
     const ids = usedCraftBuildingIdsFromExchangeEvents(context.actionEvents ?? context.transactionEvents)
     if (ids.length === 0) return
     return {
@@ -67,7 +70,7 @@ const tradeAppliedListener: CardListenerRegistration = {
   actions: ['trade-applied'],
   phases: ['immediatelyAfter' as ActionHookPhase],
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (context.state.roundPhase !== 'harvest' && context.state.roundPhase !== 'feeding') return
+    if (!duringHarvest(context.state)) return
     const sourceId = context.extraData?.sourceId
     if (typeof sourceId !== 'string') return
     if (!craftBuildingResource(sourceId)) return
