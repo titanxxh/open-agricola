@@ -95,7 +95,7 @@ describe('spring fence payment explanation', () => {
     })
     const offered = session.takeAction(0, 'fencing')
     expect(offered.ok, offered.error).toBe(true)
-    if (offered.interaction.stateId !== 'wait') throw new Error('expected reserve choice')
+    if (offered.interaction.stateId !== 'wait' || offered.interaction.request.kind !== 'choice') throw new Error('expected reserve choice')
     const useReserve = offered.interaction.request.options.find(option =>
       descriptionEffects(option.descriptionPreview).some(effect => effect.kind === 'fenceReserve' && effect.amount === reserve),
     )
@@ -126,12 +126,35 @@ describe('spring fence payment explanation', () => {
     expect(done.state.events.find(event => event.type === 'resource.paid')?.seasonalAdjustments).toBeUndefined()
   })
 
-  it('preserves the cost saving when a card trade covers the remaining fee', () => {
-    const session = springSession(state => { state.players[0]!.occupationPlayed = ['A088_HedgeKeeper'] })
+  it('permits zero wood when the last three fences are free from Carpenter’s Apprentice', () => {
+    const session = springSession(state => {
+      const owner = state.players[0]!
+      owner.resources.wood = 0
+      owner.occupationPlayed = ['C088_CarpentersApprentice']
+      const tiles = [0, 1, 2].flatMap(row => [2, 3, 4].map(col => ({ row, col })))
+      owner.pastures = [{ id: 'p1', tiles, animalType: null, animalCount: 0 }]
+      owner.fenceSegments = [
+        'H-0-2', 'H-0-3', 'H-0-4', 'H-3-2', 'H-3-3', 'H-3-4',
+        'V-0-2', 'V-1-2', 'V-2-2', 'V-0-5', 'V-1-5', 'V-2-5',
+      ].map(edge => ({ edge, type: 'fence' }))
+    })
+    const start = session.takeAction(0, 'fencing')
+    expect(start.ok, start.error).toBe(true)
+    const result = session.commitSelectionChoice(0, { edges: ['H-0-1', 'H-1-1', 'V-0-1'] })
+    expect(result.ok, result.error).toBe(true)
+    expect(result.state.players[0]!.fenceSegments).toHaveLength(15)
+    expect(result.state.players[0]!.resources.wood).toBe(0)
+  })
+
+  it.each([0, 10])('preserves the saving when a trade covers the remaining fee with %i wood', wood => {
+    const session = springSession(state => {
+      state.players[0]!.occupationPlayed = ['A088_HedgeKeeper']
+      state.players[0]!.resources.wood = wood
+    })
     expect(session.takeAction(0, 'fencing').ok).toBe(true)
     const done = session.commitSelectionChoice(0, { edges: fourFences })
     expect(done.ok, done.error).toBe(true)
-    expect(done.state.players[0]!.resources.wood).toBe(10)
+    expect(done.state.players[0]!.resources.wood).toBe(wood)
     expect(done.state.events.filter(event => event.type === 'resource.paid')).toEqual([
       expect.objectContaining({ resources: {}, seasonalAdjustments: [{ season: 'spring', resources: { wood: -2 } }] }),
     ])
@@ -173,7 +196,7 @@ describe('spring fence payment explanation', () => {
     })
     const offered = session.performRoundEnd()
     expect(offered.ok, offered.error).toBe(true)
-    if (offered.interaction.stateId !== 'wait') throw new Error('expected borrowed fence offer')
+    if (offered.interaction.stateId !== 'wait' || offered.interaction.request.kind !== 'choice') throw new Error('expected borrowed fence offer')
     const accept = offered.interaction.request.options.find(option => option.value !== '__skip__')
     if (!accept) throw new Error('missing accept option')
     expect(session.resolveChoice(0, accept.value).ok).toBe(true)
