@@ -56,7 +56,7 @@ export const E127_DiligentFarmer = defineOccupationCard({
     name: 'Diligent Farmer',
     deck: 'E',
     number: 127,
-    category: 'FARMYARD_-_PLACE_FOR_PERSON',
+    category: 'FARM_PLANNER',
     desc: ['When you play this card, if you would score the maximum 4 points in 3 scoring categories (including fenced <STABLE>), you can extend your house by 1 room at no cost.'],
     players: '3+',
   },

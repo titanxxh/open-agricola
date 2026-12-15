@@ -60,7 +60,7 @@ export const E085_MasterTanner = defineOccupationCard({
     desc: ['For each <PIG> or <CATTLE> you turn into <FOOD>, you can place 1 of that <FOOD> on this card. While its <FOOD> equals your number of rooms, this card provides room for 1 person.'],
     cost: {},
     players: '1+',
-    category: 'FARMYARD_-_PLACE_FOR_PERSON',
+    category: 'FARM_PLANNER',
   },
   presentation: { stack: true },
   impl: cardImpl,

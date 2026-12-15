@@ -36,7 +36,7 @@ export const E125_DelayedWayfarer = defineOccupationCard({
     name: 'Delayed Wayfarer',
     deck: 'E',
     number: 125,
-    category: 'BUILDING_RESOURCES_-_ALL',
+    category: 'BUILDING_RESOURCE_PROVIDER',
     desc: [
         'When you play this card, you immediately get 1 building resource of your choice and, once all people have been placed this round, you can place a person from your supply.',
       ],

@@ -56,7 +56,7 @@ export const E021_SheepRug = defineMinorCard({
     name: 'Sheep Rug',
     deck: 'E',
     number: 21,
-    category: 'ACTION_-_FAMILY_GROWTH',
+    category: 'ACTIONS_BOOSTER',
     desc: ["You can use any __Wish for Children__ action space, even if it is occupied by another player's person."],
     vp: 1,
     cost: { sheep: 1 },

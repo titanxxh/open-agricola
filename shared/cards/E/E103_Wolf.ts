@@ -91,7 +91,7 @@ export const E103_Wolf = defineOccupationCard({
       ],
     cost: {},
     players: '1+',
-    category: 'GOODS_-_GET',
+    category: 'GOODS_PROVIDER',
   },
   presentation: { stack: true },
   impl: cardImpl,

@@ -30,7 +30,7 @@ export const E044_FodderBeets = defineMinorCard({
     name: 'Fodder Beets',
     deck: 'E',
     number: 44,
-    category: 'FOOD_-_FUTURE_ROUND_SPACES',
+    category: 'FOOD_PROVIDER',
     desc: ['Place 1 <FOOD> on each remaining odd-numbered round space. At the start of these rounds, you get the <FOOD>.'],
     vp: 1,
     prerequisite: '3 Field Tiles',

@@ -25,7 +25,7 @@ export const E099_UncaringParents = defineOccupationCard({
     name: "Uncaring Parents",
     deck: "E",
     number: 99,
-    category: "BONUS_POINTS_-_GET",
+    category: "POINTS_PROVIDER",
     desc: ["At the end of each harvest, if you live in a stone house, you get 1 bonus <SCORE>."],
     cost: {},
     players: "1+",

@@ -54,7 +54,7 @@ export const E081_AlchemistsLab = definePlayerActionCard({
     prerequisite: "3 Occupations",
     occupationPrerequisites: {"min":3},
     vp: 1,
-    category: 'BUILDING_RESOURCES_-_ALL',
+    category: 'BUILDING_RESOURCE_PROVIDER',
   },
   impl: cardImpl,
 })

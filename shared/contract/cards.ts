@@ -22,12 +22,25 @@ export type CardPrerequisites = {
   max?: number
 }
 
+export const CARD_CATEGORIES = [
+  'ACTIONS_BOOSTER',
+  'LIVESTOCK_PROVIDER',
+  'BUILDING_RESOURCE_PROVIDER',
+  'FARM_PLANNER',
+  'CROP_PROVIDER',
+  'FOOD_PROVIDER',
+  'GOODS_PROVIDER',
+  'POINTS_PROVIDER',
+] as const
+
+export type CardCategory = typeof CARD_CATEGORIES[number]
+
 export type CardDefinition = {
   id: string
   name: string
   deck: string
   number: number
-  category?: string
+  category?: CardCategory
   desc: string[]
   rules?: string[]
   playerActionCardType?: PlayerActionCardType

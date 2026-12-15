@@ -37,7 +37,7 @@ export const E078_SleightofHand = defineMinorCard({
     name: 'Sleight of Hand',
     deck: 'E',
     number: 78,
-    category: 'BUILDING_RESOURCES_-_REED',
+    category: 'BUILDING_RESOURCE_PROVIDER',
     desc: ['When you play this card, you can immediately exchange up to 4 building resources for an equal number of other building resources.'],
     prerequisite: '3 Occupations',
     occupationPrerequisites: { min: 3 },

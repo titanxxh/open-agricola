@@ -50,7 +50,7 @@ export const E097_Beneficiary = defineOccupationCard({
     name: 'Beneficiary',
     deck: 'E',
     number: 97,
-    category: 'ACTION_-_OCCUPATION',
+    category: 'ACTIONS_BOOSTER',
     desc: ['If this is your 3rd occupation, you can immediately play another occupation for an occupation cost of 1 <FOOD> and/or play 1 minor improvement by paying its cost.'],
     players: '1+',
   },

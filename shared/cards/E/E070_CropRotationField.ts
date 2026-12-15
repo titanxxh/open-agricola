@@ -38,7 +38,7 @@ export const E070_CropRotationField = defineMinorCard({
     name: 'Crop Rotation Field',
     deck: 'E',
     number: 70,
-    category: 'CROPS_-_VEGETABLE',
+    category: 'CROP_PROVIDER',
     desc: [
         'This card is a <FIELD>. Each time you remove the last <GRAIN> or <VEGETABLE> from this card, you can immediately sow <VEGETABLE> or <GRAIN> on this card, respectively.',
       ],

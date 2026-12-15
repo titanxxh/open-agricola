@@ -26,7 +26,7 @@ export const E048_TownHall = defineMinorCard({
     name: "Town Hall",
     deck: "E",
     number: 48,
-    category: "FOOD",
+    category: "FOOD_PROVIDER",
     desc: ["In the feeding phase of each harvest, if you live in a <CLAY> or stone house, you get 1 or 2 <FOOD>, respectively."],
     vp: 2,
     cost: { wood: 2, clay: 2 },

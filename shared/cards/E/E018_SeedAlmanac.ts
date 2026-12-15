@@ -40,7 +40,7 @@ export const E018_SeedAlmanac = defineMinorCard({
     name: 'Seed Almanac',
     deck: 'E',
     number: 18,
-    category: 'FARMYARD_-_PLOWING',
+    category: 'FARM_PLANNER',
     desc: [
         'Each time after you play a minor improvement after this one, you can pay 1 <FOOD> to plow 1 <FIELD>.',
       ],

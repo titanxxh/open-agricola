@@ -11114,7 +11114,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Pole Barns",
     "deck": "E",
     "number": 1,
-    "category": "PASSING_-_FARMYARD",
+    "category": "FARM_PLANNER",
     "desc": [
       "You can immediately build up to 3 <STABLE> at no cost. (You must pay the cost of this card though.)"
     ],
@@ -11130,7 +11130,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Renovation Materials",
     "deck": "E",
     "number": 2,
-    "category": "PASSING_-_ACTION_-_FARMYARD",
+    "category": "FARM_PLANNER",
     "desc": [
       "Immediately renovate to <CLAY> at no cost. (You must pay the cost of this card though.)"
     ],
@@ -11147,7 +11147,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Tea Time",
     "deck": "E",
     "number": 3,
-    "category": "PASSING_-_ACTION_-_FARMYARD",
+    "category": "ACTIONS_BOOSTER",
     "desc": [
       "Immediately return your person on the __Grain Utilization__ action space home; you can place it again later this round."
     ],
@@ -11169,7 +11169,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "cost": {},
     "prerequisite": "1 Grain Field",
     "passing": true,
-    "category": "PASSING_-_IMPROVEMENT/OCC_-_WOOD",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "kind": "minor"
   },
   {
@@ -11177,7 +11177,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Night Loot",
     "deck": "E",
     "number": 5,
-    "category": "PASSING_-_BUILDING_RESOURCES_",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
       "Immediately remove 2 different building resources total from accumulation spaces and place them in your supply."
     ],
@@ -11192,7 +11192,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Recount",
     "deck": "E",
     "number": 6,
-    "category": "PASSING_-_BUILDING_RESOURCES_",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
       "You immediately get 1 building resource of each type of which you have 4 or more resources in your supply already."
     ],
@@ -11204,7 +11204,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Pumpernickel",
     "deck": "E",
     "number": 7,
-    "category": "PASSING_-_FOOD",
+    "category": "FOOD_PROVIDER",
     "desc": [
       "You immediately get 4 <FOOD>. (Effectively, you are turning 1 <GRAIN> into 4 <FOOD>.)"
     ],
@@ -11219,7 +11219,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Farmer's Market",
     "deck": "E",
     "number": 8,
-    "category": "PASSING_-_CROP",
+    "category": "CROP_PROVIDER",
     "desc": [
       "You immediately get 1 <VEGETABLE>. (Effectively, you are buying 1 <VEGETABLE> for 2 <FOOD>.)"
     ],
@@ -11234,7 +11234,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Bartering Hut",
     "deck": "E",
     "number": 9,
-    "category": "PASSING_-_ANIMAL",
+    "category": "LIVESTOCK_PROVIDER",
     "desc": [
       "Up to two times: Immediately spend any 2/3/4 building resources for 1 <SHEEP>/<PIG>/<CATTLE> from the general supply."
     ],
@@ -11252,7 +11252,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "cost": {
       "reed": 1
     },
-    "category": "ACTION_-_GUEST",
+    "category": "FARM_PLANNER",
     "kind": "minor"
   },
   {
@@ -11260,7 +11260,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Petting Zoo",
     "deck": "E",
     "number": 11,
-    "category": "FARMYARD_-_PLACE_FOR_ANIMALS",
+    "category": "FARM_PLANNER",
     "desc": [
       "As long as you have a pasture orthogonally adjacent to your house, you can keep animals of any type on this card, up to the number of rooms in your house."
     ],
@@ -11275,7 +11275,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Animal Bedding",
     "deck": "E",
     "number": 12,
-    "category": "FARMYARD_-_PLACE_FOR_ANIMALS",
+    "category": "FARM_PLANNER",
     "desc": [
       "You can keep 1 additional animal (of the same type) in each of your unfenced <STABLE>, and 2 additional animals (of the same type) in each pasture with <STABLE>."
     ],
@@ -11289,7 +11289,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Stone House Reconstruction",
     "deck": "E",
     "number": 13,
-    "category": "FARMYARD_-_HOUSE_BUILDING_OR_RENOVATION",
+    "category": "FARM_PLANNER",
     "desc": [
       "At any time, you can renovate your clay house to a stone house without placing a person. (You must pay the normal renovation cost.)"
     ],
@@ -11304,7 +11304,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Wood Saw",
     "deck": "E",
     "number": 14,
-    "category": "FARMYARD_-_HOUSE_BUILDING_OR_RENOVATION",
+    "category": "FARM_PLANNER",
     "desc": [
       "Each time all other players have more people than you, you can take a __Build Rooms__ action without placing a person."
     ],
@@ -11318,7 +11318,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Nail Basket",
     "deck": "E",
     "number": 15,
-    "category": "FARMYARD_-__FENCING_OR_STABLE_BUILDING",
+    "category": "FARM_PLANNER",
     "desc": [
       "Each time after you use a <WOOD> accumulation space, you can place 1 <STONE> from your supply on that space (for the next visitor) to take a __Build Fences__ action."
     ],
@@ -11338,7 +11338,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     ],
     "cost": {},
     "prerequisite": "1 Animal of Each Type",
-    "category": "FARMYARD_-__FENCING_OR_STABLE_BUILDING",
+    "category": "FARM_PLANNER",
     "kind": "minor"
   },
   {
@@ -11346,7 +11346,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Skimmer Plow",
     "deck": "E",
     "number": 17,
-    "category": "FARMYARD_-_PLOWING",
+    "category": "FARM_PLANNER",
     "desc": [
       "Each time you use the __Farmland__ or __Cultivation__  action space, you can plow 2 <FIELD> instead of 1. Each time you sow, you must place 1 fewer good on each <FIELD> you sow."
     ],
@@ -11364,7 +11364,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Seed Almanac",
     "deck": "E",
     "number": 18,
-    "category": "FARMYARD_-_PLOWING",
+    "category": "FARM_PLANNER",
     "desc": [
       "Each time after you play a minor improvement after this one, you can pay 1 <FOOD> to plow 1 <FIELD>."
     ],
@@ -11382,7 +11382,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Ox Goad",
     "deck": "E",
     "number": 19,
-    "category": "FARMYARD_-_PLOWING",
+    "category": "FARM_PLANNER",
     "desc": [
       "Each time after you use the __Cattle Market__ accumulation space, you can pay 2 <FOOD> to plow 1 <FIELD>."
     ],
@@ -11401,7 +11401,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Iron Hoe",
     "deck": "E",
     "number": 20,
-    "category": "FARMYARD_-_PLOWING",
+    "category": "FARM_PLANNER",
     "desc": [
       "At the end of each work phase, if you occupy both the __Grain Seeds__ and __Vegetable Seeds__ action spaces, you can plow 1 <FIELD>."
     ],
@@ -11415,7 +11415,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Sheep Rug",
     "deck": "E",
     "number": 21,
-    "category": "ACTION_-_FAMILY_GROWTH",
+    "category": "ACTIONS_BOOSTER",
     "desc": [
       "You can use any __Wish for Children__ action space, even if it is occupied by another player's person."
     ],
@@ -11438,7 +11438,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
       "wood": 4,
       "reed": 1
     },
-    "category": "FARMYARD_-_PLACE_FOR_PERSON",
+    "category": "ACTIONS_BOOSTER",
     "kind": "minor"
   },
   {
@@ -11446,7 +11446,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Apiary",
     "deck": "E",
     "number": 23,
-    "category": "ACTION",
+    "category": "ACTIONS_BOOSTER",
     "desc": [
       "At the end of each work phase, you can sow exactly 1 crop on 1 <FIELD>."
     ],
@@ -11463,7 +11463,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Ambition",
     "deck": "E",
     "number": 24,
-    "category": "ACTION",
+    "category": "ACTIONS_BOOSTER",
     "desc": [
       "Each time you get a __Minor Improvement__ action on an action space, you can build a major improvement instead of playing a minor one."
     ],
@@ -11479,7 +11479,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Bumper Crop",
     "deck": "E",
     "number": 25,
-    "category": "ACTION",
+    "category": "ACTIONS_BOOSTER",
     "desc": [
       "When you play this card, immediately carry out the field phase on your farmyard only. (This is not a harvest.)"
     ],
@@ -11492,7 +11492,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Sundial",
     "deck": "E",
     "number": 26,
-    "category": "ACTION",
+    "category": "ACTIONS_BOOSTER",
     "desc": [
       "At the end of the work phases of rounds 7 and 9, you can take a __Sow__ action without placing a person."
     ],
@@ -11510,7 +11510,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
       "At the end of each work phase, you can place 1 <FOOD> on this card, irretrievably. At any time, you can discard 6 <FOOD> from this card to build a major improvement at no cost."
     ],
     "cost": {},
-    "category": "ACTION_-_IMPROVEMENT",
+    "category": "ACTIONS_BOOSTER",
     "kind": "minor"
   },
   {
@@ -11524,7 +11524,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "cost": {
       "wood": 1
     },
-    "category": "ACTION_-_OCCUPATION",
+    "category": "ACTIONS_BOOSTER",
     "kind": "minor"
   },
   {
@@ -11532,7 +11532,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Heirloom",
     "deck": "E",
     "number": 29,
-    "category": "BONUS_POINTS_-_GET",
+    "category": "POINTS_PROVIDER",
     "desc": [
       "(This card has no additional effect.)"
     ],
@@ -11547,7 +11547,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Child's Toy",
     "deck": "E",
     "number": 30,
-    "category": "BONUS_POINTS_-_GET",
+    "category": "POINTS_PROVIDER",
     "desc": [
       "During the feeding phase of each harvest, your newborns require 2 <FOOD> (instead of 1)."
     ],
@@ -11568,7 +11568,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Upholstery",
     "deck": "E",
     "number": 31,
-    "category": "BONUS_POINTS_-_GET",
+    "category": "POINTS_PROVIDER",
     "desc": [
       "Each time you build or play an improvement after this one, you can place 1 <REED> on this card, irretrievably, to get 1 bonus <SCORE>, up to the number of rooms in your house."
     ],
@@ -11581,7 +11581,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Nave",
     "deck": "E",
     "number": 32,
-    "category": "BONUS_POINTS_-_GET",
+    "category": "POINTS_PROVIDER",
     "desc": [
       "During scoring, you get 1 bonus <SCORE> for each of the 5 columns of your farmyard board containing at least one room."
     ],
@@ -11598,7 +11598,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Beaver Colony",
     "deck": "E",
     "number": 33,
-    "category": "BONUS_POINTS_-_GET",
+    "category": "POINTS_PROVIDER",
     "desc": [
       "From now on, one of your pastures with <STABLE> cannot hold animals. Each time you get <REED> from an action space, you get 1 bonus <SCORE>."
     ],
@@ -11613,7 +11613,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Land Register",
     "deck": "E",
     "number": 34,
-    "category": "BONUS_POINTS_-_GET",
+    "category": "POINTS_PROVIDER",
     "desc": [
       "During scoring, if your farm has no unused spaces, you get 2 bonus <SCORE>."
     ],
@@ -11629,7 +11629,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Misanthropy",
     "deck": "E",
     "number": 35,
-    "category": "BONUS_POINTS_-_GET",
+    "category": "POINTS_PROVIDER",
     "desc": [
       "During scoring, if you have exactly 4/3/2 people, you get 2/3/5 bonus <SCORE>."
     ],
@@ -11645,7 +11645,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Herbal Garden",
     "deck": "E",
     "number": 36,
-    "category": "BONUS_POINTS_-_GET",
+    "category": "POINTS_PROVIDER",
     "desc": [
       "From now on, at least one of your pastures must contain no animals."
     ],
@@ -11661,7 +11661,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Ox Skull",
     "deck": "E",
     "number": 37,
-    "category": "BONUS_POINTS_-_GET",
+    "category": "POINTS_PROVIDER",
     "desc": [
       "During scoring, if you have no <CATTLE>, you get 3 bonus <SCORE>."
     ],
@@ -11676,7 +11676,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Rod Collection",
     "deck": "E",
     "number": 38,
-    "category": "BONUS_POINTS_-_GET",
+    "category": "POINTS_PROVIDER",
     "desc": [
       "Each time you use __Fishing__, you can place up to 2 <WOOD> on this card, irretrievably. During scoring, each such <WOOD> is worth 1 bonus <SCORE>, except the 1st, 4th, 7th, and 10th."
     ],
@@ -11690,7 +11690,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Paintbrush",
     "deck": "E",
     "number": 39,
-    "category": "BONUS_POINTS_-_GET",
+    "category": "POINTS_PROVIDER",
     "desc": [
       "Each harvest, you can exchange exactly 1 <CLAY> for your choice of 2 <FOOD> or 1 bonus <SCORE>."
     ],
@@ -11712,7 +11712,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Bee Statue",
     "deck": "E",
     "number": 40,
-    "category": "GOODS_-_GET",
+    "category": "GOODS_PROVIDER",
     "desc": [
       "Pile (from bottom to top) 1 <VEGETABLE>, 1 <STONE>, 1 <GRAIN>, 1 <STONE>, 1 <GRAIN> on this card. Each time you use the __Day Laborer__ action space, you get the top good."
     ],
@@ -11727,7 +11727,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Muddy Waters",
     "deck": "E",
     "number": 41,
-    "category": "GOODS_-_GET",
+    "category": "GOODS_PROVIDER",
     "desc": [
       "Alternate placing 1 <FOOD> and 1 <CLAY> on each remaining even-numbered round space, starting with <FOOD>. At the start of these rounds, you get the respective good."
     ],
@@ -11740,7 +11740,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Water Gully",
     "deck": "E",
     "number": 42,
-    "category": "GOODS_-_GET",
+    "category": "GOODS_PROVIDER",
     "desc": [
       "Place 1 <CATTLE>, 1 <GRAIN>, and 1 <CATTLE> on the next 3 round spaces (in that order). At the start of these rounds, you get the respective good."
     ],
@@ -11755,7 +11755,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Barn Cats",
     "deck": "E",
     "number": 43,
-    "category": "FOOD_-_FUTURE_ROUND_SPACES",
+    "category": "FOOD_PROVIDER",
     "desc": [
       "If you have 1/2/3/4 <STABLE>, place 1 <FOOD> on each of the next 2/3/4/5 round spaces. At the start of these rounds, you get the <FOOD>."
     ],
@@ -11768,7 +11768,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Fodder Beets",
     "deck": "E",
     "number": 44,
-    "category": "FOOD_-_FUTURE_ROUND_SPACES",
+    "category": "FOOD_PROVIDER",
     "desc": [
       "Place 1 <FOOD> on each remaining odd-numbered round space. At the start of these rounds, you get the <FOOD>."
     ],
@@ -11781,7 +11781,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Fruit Ladder",
     "deck": "E",
     "number": 45,
-    "category": "FOOD",
+    "category": "FOOD_PROVIDER",
     "desc": [
       "Place 1 <FOOD> on each remaining even-numbered round space. At the start of these rounds, you get the <FOOD>."
     ],
@@ -11796,7 +11796,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Waterlily Pond",
     "deck": "E",
     "number": 46,
-    "category": "FOOD_-_FUTURE_ROUND_SPACES",
+    "category": "FOOD_PROVIDER",
     "desc": [
       "Place 1 <FOOD> on each of the next 2 round spaces. At the start of these rounds, you get the <FOOD>."
     ],
@@ -11821,7 +11821,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
       "stone": 1
     },
     "vp": 1,
-    "category": "FOOD",
+    "category": "FOOD_PROVIDER",
     "kind": "minor"
   },
   {
@@ -11829,7 +11829,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Town Hall",
     "deck": "E",
     "number": 48,
-    "category": "FOOD",
+    "category": "FOOD_PROVIDER",
     "desc": [
       "In the feeding phase of each harvest, if you live in a <CLAY> or stone house, you get 1 or 2 <FOOD>, respectively."
     ],
@@ -11845,7 +11845,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Twibil",
     "deck": "E",
     "number": 49,
-    "category": "FOOD",
+    "category": "FOOD_PROVIDER",
     "desc": [
       "Each time after any player (including you) builds at least 1 wood room, you get 1 <FOOD>."
     ],
@@ -11860,7 +11860,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Wild Greens",
     "deck": "E",
     "number": 50,
-    "category": "FOOD",
+    "category": "FOOD_PROVIDER",
     "desc": [
       "Each time you sow, you get 1 <FOOD> for every different type of good that you sow."
     ],
@@ -11872,7 +11872,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Whale Oil",
     "deck": "E",
     "number": 51,
-    "category": "FOOD",
+    "category": "FOOD_PROVIDER",
     "desc": [
       "Each time you use __Fishing__, place 1 <FOOD> from the general supply on this card. Each time before you play an occupation, you get <FOOD> equal to the amount on this card."
     ],
@@ -11886,7 +11886,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Cubbyhole",
     "deck": "E",
     "number": 52,
-    "category": "FOOD",
+    "category": "FOOD_PROVIDER",
     "desc": [
       "For each room that you add to your house, place 1 <FOOD> from the general supply on this card. At the start of each feeding phase, you get <FOOD> equal to the amount on this card."
     ],
@@ -11908,7 +11908,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Boar Spear",
     "deck": "E",
     "number": 53,
-    "category": "FOOD",
+    "category": "FOOD_PROVIDER",
     "desc": [
       "Each time you get at least 1 <PIG> outside of the breeding phase of a harvest, you can immediately turn them into 4 <FOOD> each."
     ],
@@ -11936,7 +11936,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Contraband",
     "deck": "E",
     "number": 54,
-    "category": "FOOD",
+    "category": "FOOD_PROVIDER",
     "desc": [
       "Each time you play or build an improvement after this, you can pay 1 additional building resource of a type in the printed cost to get 3 <FOOD>."
     ],
@@ -11967,7 +11967,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Stone Weir",
     "deck": "E",
     "number": 55,
-    "category": "FOOD",
+    "category": "FOOD_PROVIDER",
     "desc": [
       "Each time you use the __Fishing__ accumulation space, if there are 0/1/2/3 <FOOD> on the space, you get an additional 4/3/2/1 <FOOD> from the general supply."
     ],
@@ -11986,7 +11986,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Roman Pot",
     "deck": "E",
     "number": 56,
-    "category": "FOOD_-_FUTURE_ROUND_SPACES",
+    "category": "FOOD_PROVIDER",
     "desc": [
       "Place 4 <FOOD> from the general supply on this card. At the start of each work phase, if you are the last player in turn order, move 1 <FOOD> from this card to your supply."
     ],
@@ -12001,7 +12001,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Cheese Fondue",
     "deck": "E",
     "number": 57,
-    "category": "FOOD",
+    "category": "FOOD_PROVIDER",
     "desc": [
       "Each time you bake at least 1 <GRAIN> into bread, you get 1 additional <FOOD> if you have at least 1 <SHEEP> and (another) 1 additional <FOOD> if you have at least 1 <CATTLE>."
     ],
@@ -12016,7 +12016,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Lunchtime Beer",
     "deck": "E",
     "number": 58,
-    "category": "FOOD",
+    "category": "FOOD_PROVIDER",
     "desc": [
       "At the start of each harvest, you can choose to skip the <FIELD> and breeding phase of that harvest and get exactly 1 <FOOD> instead."
     ],
@@ -12028,7 +12028,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Comb and Cutter",
     "deck": "E",
     "number": 59,
-    "category": "FOOD",
+    "category": "FOOD_PROVIDER",
     "desc": [
       "Each time you use the __Day Laborer__ action space, you get 1 additional <FOOD> for each <SHEEP> on the __Sheep Market__ accumulation space, up to a maximum of 4 additional <FOOD>."
     ],
@@ -12042,7 +12042,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Working Gloves",
     "deck": "E",
     "number": 60,
-    "category": "FOOD_-_CONVERT",
+    "category": "FOOD_PROVIDER",
     "desc": [
       "When you play this card, you get 1 <FOOD>. Each time you pay an occupation cost, you can pay 1 building resource of your choice in place of (up to) 2 <FOOD>."
     ],
@@ -12054,7 +12054,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Raised Bed",
     "deck": "E",
     "number": 61,
-    "category": "FOOD_-_GRAIN",
+    "category": "FOOD_PROVIDER",
     "desc": [
       "At the start of each harvest, you get 4 <FOOD>."
     ],
@@ -12080,7 +12080,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "occupationPrerequisites": {
       "min": 3
     },
-    "category": "FOOD_-_GRAIN",
+    "category": "FOOD_PROVIDER",
     "kind": "minor"
   },
   {
@@ -12088,7 +12088,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Iron Oven",
     "deck": "E",
     "number": 63,
-    "category": "FOOD_-_GRAIN",
+    "category": "FOOD_PROVIDER",
     "desc": [
       "[__Bake Bread__ action:]",
       "<GRAIN> <ARROW-1X> 6<FOOD>",
@@ -12121,7 +12121,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Simple Oven",
     "deck": "E",
     "number": 64,
-    "category": "FOOD_-_GRAIN",
+    "category": "FOOD_PROVIDER",
     "desc": [
       "[__Bake Bread__ action:]",
       "<GRAIN> <ARROW-1X> 3<FOOD>",
@@ -12154,7 +12154,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Almsbag",
     "deck": "E",
     "number": 65,
-    "category": "CROPS_-_GRAIN",
+    "category": "CROP_PROVIDER",
     "desc": [
       "When you play this card, you immediately get 1 <GRAIN> for every 2 completed rounds."
     ],
@@ -12169,7 +12169,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Barn Shed",
     "deck": "E",
     "number": 66,
-    "category": "CROPS_-_GRAIN",
+    "category": "CROP_PROVIDER",
     "desc": [
       "Each time another player (or, in a solo game, you) uses the __Forest__ accumulation space, you get 1 <GRAIN>."
     ],
@@ -12187,7 +12187,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Grain Bag",
     "deck": "E",
     "number": 67,
-    "category": "CROPS_-_GRAIN",
+    "category": "CROP_PROVIDER",
     "desc": [
       "Each time you use the __Grain Seeds__ action space, you get 1 additional <GRAIN> for each <BAKE>-improvement you have."
     ],
@@ -12202,7 +12202,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Cherry Orchard",
     "deck": "E",
     "number": 68,
-    "category": "CROPS_-_VEGETABLE",
+    "category": "CROP_PROVIDER",
     "desc": [
       "This card is a <FIELD> on which you can only sow and harvest <WOOD> as you would <GRAIN>. Each time you harvest the last <WOOD> from this card, you also receive 1 <VEGETABLE>."
     ],
@@ -12220,7 +12220,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Melon Patch",
     "deck": "E",
     "number": 69,
-    "category": "CROPS_-_VEGETABLE",
+    "category": "CROP_PROVIDER",
     "desc": [
       "This card is a <FIELD> that can only grow <VEGETABLE>. Each time you harvest the last <VEGETABLE> from this card, you can plow 1 <FIELD>."
     ],
@@ -12242,7 +12242,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Crop Rotation Field",
     "deck": "E",
     "number": 70,
-    "category": "CROPS_-_VEGETABLE",
+    "category": "CROP_PROVIDER",
     "desc": [
       "This card is a <FIELD>. Each time you remove the last <GRAIN> or <VEGETABLE> from this card, you can immediately sow <VEGETABLE> or <GRAIN> on this card, respectively."
     ],
@@ -12273,7 +12273,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "vp": 1,
     "prerequisite": "1 Cattle",
     "implemented": true,
-    "category": "CROPS_-_GRAIN_AND_VEGETABLE",
+    "category": "CROP_PROVIDER",
     "kind": "minor"
   },
   {
@@ -12281,7 +12281,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Artichoke Field",
     "deck": "E",
     "number": 72,
-    "category": "CROPS_-_GRAIN_AND_VEGETABLE",
+    "category": "CROP_PROVIDER",
     "desc": [
       "This card is a <FIELD>. During the field phase of each harvest, if you harvest at least 1 good from this card, you also get 1 <FOOD>."
     ],
@@ -12314,7 +12314,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "cost": {
       "wood": 1
     },
-    "category": "CROPS_-_GRAIN_AND_VEGETABLE",
+    "category": "CROP_PROVIDER",
     "kind": "minor"
   },
   {
@@ -12327,7 +12327,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     ],
     "cost": {},
     "prerequisite": "2 Planted Fields",
-    "category": "BUILDING_RESOURCES_-_WOOD",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "kind": "minor"
   },
   {
@@ -12347,7 +12347,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "occupationPrerequisites": {
       "min": 2
     },
-    "category": "BUILDING_RESOURCES_-_WOOD",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "kind": "minor"
   },
   {
@@ -12355,7 +12355,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Lumber Pile",
     "deck": "E",
     "number": 76,
-    "category": "BUILDING_RESOURCES_-_WOOD_OR_CLAY",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
       "When you play this card, you can immediately return up to 3 <STABLE> from your farmyard board to your supply and get 3 <WOOD> for each."
     ],
@@ -12366,7 +12366,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Mattock",
     "deck": "E",
     "number": 77,
-    "category": "BUILDING_RESOURCES_-_CLAY",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
       "Each time you get <REED> and/or <STONE> from an action space, you get 1 additional <CLAY>."
     ],
@@ -12380,7 +12380,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Sleight of Hand",
     "deck": "E",
     "number": 78,
-    "category": "BUILDING_RESOURCES_-_REED",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
       "When you play this card, you can immediately exchange up to 4 building resources for an equal number of other building resources."
     ],
@@ -12395,7 +12395,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Field Spade",
     "deck": "E",
     "number": 79,
-    "category": "BUILDING_RESOURCES_-_STONE",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
       "Each time after you sow in at least 1 <FIELD>, you get 1 <STONE>."
     ],
@@ -12409,7 +12409,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Rock Garden",
     "deck": "E",
     "number": 80,
-    "category": "BUILDING_RESOURCES_-_STONE",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
       "You can only plant <STONE> on this card. Plant as though it were 3 <FIELD>, but it is considered 1 <FIELD>. Sow and harvest <STONE> on this card as you would <VEGETABLE>."
     ],
@@ -12437,7 +12437,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
       "min": 3
     },
     "vp": 1,
-    "category": "BUILDING_RESOURCES_-_ALL",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "kind": "playerAction"
   },
   {
@@ -12449,7 +12449,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
       "When you play this card, you immediately get 1 <FOOD>. Each time you use the __Day Laborer__ action space, you can exchange 1 building resource for another building resource."
     ],
     "cost": {},
-    "category": "BUILDING_RESOURCES_-_ALL",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "kind": "minor"
   },
   {
@@ -12457,7 +12457,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Shepherd's Whistle",
     "deck": "E",
     "number": 83,
-    "category": "ANIMALS_",
+    "category": "LIVESTOCK_PROVIDER",
     "desc": [
       "At the start of the breeding phase of each harvest, if you have at least 1 unfenced <STABLE> without an animal, you get 1 <SHEEP>."
     ],
@@ -12478,7 +12478,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "animalHolder": true,
     "vp": 1,
     "prerequisite": "1 Sheep",
-    "category": "ANIMALS_",
+    "category": "LIVESTOCK_PROVIDER",
     "kind": "minor"
   },
   {
@@ -12491,7 +12491,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     ],
     "cost": {},
     "players": "1+",
-    "category": "FARMYARD_-_PLACE_FOR_PERSON",
+    "category": "FARM_PLANNER",
     "kind": "occupation"
   },
   {
@@ -12499,7 +12499,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Pen Builder",
     "deck": "E",
     "number": 86,
-    "category": "FARMYARD_-_PLACE_FOR_ANIMALS",
+    "category": "FARM_PLANNER",
     "desc": [
       "At any time, you can discard 1 <WOOD> from your supply. This card can hold two animals of any type for each <WOOD> discarded this way."
     ],
@@ -12513,7 +12513,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Master Renovator",
     "deck": "E",
     "number": 87,
-    "category": "FARMYARD_-_HOUSE_BUILDING_OR_RENOVATION",
+    "category": "FARM_PLANNER",
     "desc": [
       "At the end of the work phases of rounds 7 and 9, you can take a __Renovation__ action without placing a person and pay 1 building resource of your choice less."
     ],
@@ -12526,7 +12526,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Master Fencer",
     "deck": "E",
     "number": 88,
-    "category": "FARMYARD_-_FENCING",
+    "category": "FARM_PLANNER",
     "desc": [
       "Once you live in a stone house, at the start of each round, you can pay 2 or 3 <WOOD> to build up to 3 or 4 <FENCE>, respectively."
     ],
@@ -12539,7 +12539,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Stallwright",
     "deck": "E",
     "number": 89,
-    "category": "FARMYARD_-_STABLE_BUILDING",
+    "category": "FARM_PLANNER",
     "desc": [
       "After you play your 2nd, 3rd, 5th, and 7th occupation (including this one), you can build 1 <STABLE> at no cost."
     ],
@@ -12557,7 +12557,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     ],
     "cost": {},
     "players": "1+",
-    "category": "FARMYARD_-_PLOWING",
+    "category": "FARM_PLANNER",
     "kind": "occupation"
   },
   {
@@ -12570,7 +12570,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     ],
     "cost": {},
     "players": "1+",
-    "category": "FARMYARD_-_PLOWING",
+    "category": "FARM_PLANNER",
     "kind": "occupation"
   },
   {
@@ -12583,7 +12583,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     ],
     "cost": {},
     "players": "1+",
-    "category": "ACTION_-_FAMILY_GROWTH",
+    "category": "ACTIONS_BOOSTER",
     "kind": "occupation"
   },
   {
@@ -12596,7 +12596,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     ],
     "cost": {},
     "players": "1+",
-    "category": "ACTION_-_GUEST",
+    "category": "ACTIONS_BOOSTER",
     "kind": "occupation"
   },
   {
@@ -12604,7 +12604,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Prophet",
     "deck": "E",
     "number": 94,
-    "category": "ACTION",
+    "category": "ACTIONS_BOOSTER",
     "desc": [
       "When you play this card, immediately take a __Renovation__ action. Afterward, you can take a __Build Fences__ action. (Both actions require their usual cost.)"
     ],
@@ -12616,7 +12616,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Miller",
     "deck": "E",
     "number": 95,
-    "category": "ACTION_-_MAJOR_IMPROVEMENT",
+    "category": "ACTIONS_BOOSTER",
     "desc": [
       "You can immediately build a <BAKE>-improvement by paying its cost. Each time another player uses the __Grain Seeds__ action space, you can take a __Bake Bread__ action."
     ],
@@ -12629,7 +12629,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Elder",
     "deck": "E",
     "number": 96,
-    "category": "ACTION_-_IMPROVEMENT",
+    "category": "ACTIONS_BOOSTER",
     "desc": [
       "You can play this card at the start of the work phase of round 1 without placing a person. (This card has no effect other than counting as a played occupation.)"
     ],
@@ -12642,7 +12642,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Beneficiary",
     "deck": "E",
     "number": 97,
-    "category": "ACTION_-_OCCUPATION",
+    "category": "ACTIONS_BOOSTER",
     "desc": [
       "If this is your 3rd occupation, you can immediately play another occupation for an occupation cost of 1 <FOOD> and/or play 1 minor improvement by paying its cost."
     ],
@@ -12654,7 +12654,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Prodigy",
     "deck": "E",
     "number": 98,
-    "category": "BONUS_POINTS_-_GET",
+    "category": "POINTS_PROVIDER",
     "desc": [
       "If this is your 1st occupation, you immediately get 1 <SCORE> for each improvement you have. (This will not apply to improvements played after this card.)"
     ],
@@ -12667,7 +12667,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Uncaring Parents",
     "deck": "E",
     "number": 99,
-    "category": "BONUS_POINTS_-_GET",
+    "category": "POINTS_PROVIDER",
     "desc": [
       "At the end of each harvest, if you live in a stone house, you get 1 bonus <SCORE>."
     ],
@@ -12681,7 +12681,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Museum Caretaker",
     "deck": "E",
     "number": 100,
-    "category": "BONUS_POINTS_-_GET",
+    "category": "POINTS_PROVIDER",
     "desc": [
       "At the start of each work phase, if you have at least 1 <WOOD>, 1 <CLAY>, 1 <REED>, 1 <STONE>, 1 <GRAIN>, and 1 <VEGETABLE> in your supply, you get 1 bonus <SCORE>."
     ],
@@ -12695,7 +12695,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Blighter",
     "deck": "E",
     "number": 101,
-    "category": "BONUS_POINTS_-_GET",
+    "category": "POINTS_PROVIDER",
     "desc": [
       "When you play this card, you get 1 bonus <SCORE> for each complete stage left to play. You may not play any more occupations."
     ],
@@ -12709,7 +12709,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Acquirer",
     "deck": "E",
     "number": 102,
-    "category": "GOODS_-_GET",
+    "category": "GOODS_PROVIDER",
     "desc": [
       "At the start of each round, you can pay <FOOD> equal to the number of people you have to buy 1 good of your choice from the general supply."
     ],
@@ -12727,7 +12727,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     ],
     "cost": {},
     "players": "1+",
-    "category": "GOODS_-_GET",
+    "category": "GOODS_PROVIDER",
     "kind": "occupation"
   },
   {
@@ -12735,7 +12735,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Spice Trader",
     "deck": "E",
     "number": 104,
-    "category": "GOODS_-_GET",
+    "category": "GOODS_PROVIDER",
     "desc": [
       "If you play this card in round 4 or before, place 3 <VEGETABLE> on the space for round 11. At the start of that round, you get the <VEGETABLE>."
     ],
@@ -12747,7 +12747,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Pioneer",
     "deck": "E",
     "number": 105,
-    "category": "GOODS_-_GET",
+    "category": "GOODS_PROVIDER",
     "desc": [
       "When you play this card and each time before you use the most recent action space card, you get 1 building resource of your choice and 1 <FOOD>."
     ],
@@ -12760,7 +12760,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Emergency Seller",
     "deck": "E",
     "number": 106,
-    "category": "FOOD",
+    "category": "FOOD_PROVIDER",
     "desc": [
       "When you play this card, you can immediately turn as many building resources into <FOOD> as you have people:",
       "<WOOD>/<CLAY> <ARROW> 2 <FOOD>",
@@ -12791,7 +12791,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Land Surveyor",
     "deck": "E",
     "number": 107,
-    "category": "FOOD",
+    "category": "FOOD_PROVIDER",
     "desc": [
       "In the field phase of each harvest, if you have at least 2/4/6/7 <FIELD>, you get 1/2/3/4 <FOOD>."
     ],
@@ -12804,7 +12804,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Blackberry Farmer",
     "deck": "E",
     "number": 108,
-    "category": "FOOD",
+    "category": "FOOD_PROVIDER",
     "desc": [
       "Each time you build <FENCE>, place 1 <FOOD> on each remaining round space, up to the number of <FENCE> just built. At the start of these rounds, you get the <FOOD>."
     ],
@@ -12817,7 +12817,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Braid Maker",
     "deck": "E",
     "number": 109,
-    "category": "FOOD",
+    "category": "FOOD_PROVIDER",
     "desc": [
       "Each harvest, you can use this card to exchange 1 <REED> for 2 <FOOD>. You can build the  __Basketmaker's Workshop__ for 1 <REED> and 1 <STONE> even when taking a __Minor Improvement__ action. "
     ],
@@ -12849,7 +12849,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Dentist",
     "deck": "E",
     "number": 110,
-    "category": "FOOD",
+    "category": "FOOD_PROVIDER",
     "desc": [
       "At the start of each harvest, you can place 1 <WOOD> from your supply on this card, irretrievably. In each feeding phase, you get 1 <FOOD> for each <WOOD> on this card."
     ],
@@ -12862,7 +12862,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Recluse",
     "deck": "E",
     "number": 111,
-    "category": "FOOD",
+    "category": "FOOD_PROVIDER",
     "desc": [
       "As long as you have no minor improvements in front of you, you get 1 <FOOD> at the start of each round and 1 <WOOD> at the start of each harvest."
     ],
@@ -12880,7 +12880,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     ],
     "cost": {},
     "players": "1+",
-    "category": "CROPS_-_GRAIN",
+    "category": "CROP_PROVIDER",
     "kind": "occupation"
   },
   {
@@ -12888,7 +12888,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Godmother",
     "deck": "E",
     "number": 113,
-    "category": "CROPS_-_VEGETABLE",
+    "category": "CROP_PROVIDER",
     "desc": [
       "Each time you take a __Family Growth__ action, you also get 1 <VEGETABLE>."
     ],
@@ -12901,7 +12901,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Shed Builder",
     "deck": "E",
     "number": 114,
-    "category": "CROPS_-_GRAIN_AND_VEGETABLE",
+    "category": "CROP_PROVIDER",
     "desc": [
       "When you build your 1st and 2nd <STABLE>, you get 1 <GRAIN>. When you build your 3rd and 4th <STABLE>, you get 1 <VEGETABLE>. (This does not apply to <STABLE> you have already built.)"
     ],
@@ -12914,7 +12914,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Seed Servant",
     "deck": "E",
     "number": 115,
-    "category": "CROPS_-_SOWING",
+    "category": "CROP_PROVIDER",
     "desc": [
       "Each time after you use the __Grain Seeds__ action space, you can take a __Bake Bread__ action. Each time after you use the __Vegetable Seeds__ action space, you can take a __Sow__ action."
     ],
@@ -12927,7 +12927,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Fir Cutter",
     "deck": "E",
     "number": 116,
-    "category": "BUILDING_RESOURCES_-_WOOD",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
       "When you play this card, you immediately get 1 <FOOD>. Each time after you use an animal accumulation space with your 1st/2nd/3rd/4th/5th person, you get 1/1/2/2/3 <WOOD>."
     ],
@@ -12941,7 +12941,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Pipe Smoker",
     "deck": "E",
     "number": 117,
-    "category": "BUILDING_RESOURCES_-_WOOD",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
       "At the start of each harvest, if you have at least 1 <GRAIN> <FIELD>, you get 2 <WOOD>."
     ],
@@ -12954,7 +12954,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Kindling Gatherer",
     "deck": "E",
     "number": 118,
-    "category": "BUILDING_RESOURCES_-_WOOD",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
       "Each time you get <FOOD> from an action space, you get 1 additional <WOOD>."
     ],
@@ -12967,7 +12967,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Land Heir",
     "deck": "E",
     "number": 119,
-    "category": "BUILDING_RESOURCES_-_WOOD_(AND_CLAY)",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
       "If you play this card in round 4 or before, place 4 <WOOD> and 4 <CLAY> on the space for round 9. At the start of this round, you get the resources."
     ],
@@ -12979,7 +12979,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Scrap Collector",
     "deck": "E",
     "number": 120,
-    "category": "BUILDING_RESOURCES_-_CLAY_(AND_WOOD)",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
       "Alternate placing 1 <WOOD> and 1 <CLAY> on each of the next 6 round spaces, starting with <WOOD>. At the start of these rounds, you get the respective resource."
     ],
@@ -12991,7 +12991,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Hill Cultivator",
     "deck": "E",
     "number": 121,
-    "category": "BUILDING_RESOURCES_-_CLAY",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
       "Each time you use the __Grain Seeds__ or __Vegetable Seeds__ action space, you also get 2 or 3 <CLAY>, respectively."
     ],
@@ -13004,7 +13004,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Cottar",
     "deck": "E",
     "number": 122,
-    "category": "BUILDING_RESOURCES_-_CLAY",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
       "Each time you play or build an improvement, you get your choice of 1 <WOOD> or 1 <CLAY> immediately after paying its cost."
     ],
@@ -13022,7 +13022,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     ],
     "cost": {},
     "players": "1+",
-    "category": "BUILDING_RESOURCES_-_CLAY_AND/OR_STONE",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "kind": "occupation"
   },
   {
@@ -13036,7 +13036,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "cost": {},
     "players": "1+",
     "extraVp": true,
-    "category": "BUILDING_RESOURCES_-_STONE",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "kind": "occupation"
   },
   {
@@ -13044,7 +13044,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Delayed Wayfarer",
     "deck": "E",
     "number": 125,
-    "category": "BUILDING_RESOURCES_-_ALL",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
       "When you play this card, you immediately get 1 building resource of your choice and, once all people have been placed this round, you can place a person from your supply."
     ],
@@ -13057,7 +13057,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Tax Collector",
     "deck": "E",
     "number": 126,
-    "category": "BUILDING_RESOURCES_-_ALL",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
       "Once you live in a stone house, at the start of each round, you get your choice of 2 <WOOD>, 2 <CLAY>, 1 <REED>, or 1 <STONE>."
     ],
@@ -13070,7 +13070,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Diligent Farmer",
     "deck": "E",
     "number": 127,
-    "category": "FARMYARD_-_PLACE_FOR_PERSON",
+    "category": "FARM_PLANNER",
     "desc": [
       "When you play this card, if you would score the maximum 4 points in 3 scoring categories (including fenced <STABLE>), you can extend your house by 1 room at no cost."
     ],
@@ -13082,7 +13082,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Saddler",
     "deck": "E",
     "number": 128,
-    "category": "FARMYARD",
+    "category": "FARM_PLANNER",
     "desc": [
       "Each time after you build a major improvement, you can pay 1 <FOOD> to plow 1 <FIELD>."
     ],
@@ -13095,7 +13095,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Imitator",
     "deck": "E",
     "number": 129,
-    "category": "ACTION",
+    "category": "ACTIONS_BOOSTER",
     "desc": [
       "If you have a person on the __Day Laborer__ action space, you can use non-accumulating round 1-9 action spaces even if they are occupied."
     ],
@@ -13108,7 +13108,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Overachiever",
     "deck": "E",
     "number": 130,
-    "category": "ACTION_-_IMPROVEMENTS_OR_OCCUPATIONS",
+    "category": "ACTIONS_BOOSTER",
     "desc": [
       "Each time you use a __Wish for Children__ action space, you can play 1 additional improvement by paying its cost minus 1 resource of your choice."
     ],
@@ -13121,7 +13121,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Market Master",
     "deck": "E",
     "number": 131,
-    "category": "ACTION_-_IMPROVEMENTS_OR_OCCUPATIONS",
+    "category": "ACTIONS_BOOSTER",
     "desc": [
       "Immediately after each time you place your last person in a round on the __Traveling Players__ accumulation space, you can play 1 occupation for an occupation cost of 1 <FOOD>."
     ],
@@ -13134,7 +13134,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Veggie Lover",
     "deck": "E",
     "number": 132,
-    "category": "BONUS_POINTS",
+    "category": "POINTS_PROVIDER",
     "desc": [
       "[Harvest]",
       "<GRAIN_VEG_STACK> <ARROW-1X> 6<FOOD>",
@@ -13157,7 +13157,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "cost": {},
     "players": "3+",
     "extraVp": true,
-    "category": "BONUS_POINTS",
+    "category": "POINTS_PROVIDER",
     "kind": "occupation"
   },
   {
@@ -13165,7 +13165,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Omnifarmer",
     "deck": "E",
     "number": 134,
-    "category": "BONUS_POINTS",
+    "category": "POINTS_PROVIDER",
     "desc": [
       "Each harvest, you can place 1 harvested crop or 1 newborn animal on this card, irretrievably. Once this game, if there are 2/3/4/5 different goods on this, you get 3/5/7/9 bonus <SCORE>."
     ],
@@ -13179,7 +13179,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Pickler",
     "deck": "E",
     "number": 135,
-    "category": "BONUS_POINTS_-_4_WOOD_CARD_COMPETITION",
+    "category": "POINTS_PROVIDER",
     "desc": [
       "If there are still 1/3/6/9 complete rounds left to play, you immediately get 1/2/3/4 <WOOD>. During scoring, each player with the most total <VEGETABLE> gets 3 bonus <SCORE>."
     ],
@@ -13193,7 +13193,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Animal Husbandry Worker",
     "deck": "E",
     "number": 136,
-    "category": "BONUS_POINTS_-_4_WOOD_CARD_COMPETITION",
+    "category": "POINTS_PROVIDER",
     "desc": [
       "If there are still 3/6/9 complete rounds left to play, you immediately get 2/3/4 <WOOD> and a __Build Fences__ action. During scoring, each player with the most pastures gets 2 <SCORE>."
     ],
@@ -13207,7 +13207,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Flax Farmer",
     "deck": "E",
     "number": 137,
-    "category": "GOODS_-_GET",
+    "category": "GOODS_PROVIDER",
     "desc": [
       "Each time you use the __Reed Bank__ accumulation space, you also get 1 <GRAIN>. Each time you use the __Grain Seeds__ action space, you also get 1 <REED>."
     ],
@@ -13220,7 +13220,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Livestock Expert",
     "deck": "E",
     "number": 138,
-    "category": "GOODS_-_GET",
+    "category": "GOODS_PROVIDER",
     "desc": [
       "If you play this card in round 11 or before, choose an animal type: you immediately get a number of animals of that type equal to the number you already have on your farm."
     ],
@@ -13232,7 +13232,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Bunny Breeder",
     "deck": "E",
     "number": 139,
-    "category": "FOOD",
+    "category": "FOOD_PROVIDER",
     "desc": [
       "Select a future round space, subtract the number of the current round from it, and place this many <FOOD> on that space. At the start of that round, you get the <FOOD>."
     ],
@@ -13249,7 +13249,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     ],
     "cost": {},
     "players": "3+",
-    "category": "FOOD",
+    "category": "FOOD_PROVIDER",
     "kind": "occupation"
   },
   {
@@ -13257,7 +13257,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Vegetable Vendor",
     "deck": "E",
     "number": 141,
-    "category": "CROPS",
+    "category": "CROP_PROVIDER",
     "desc": [
       "Each time you use the __Major Improvement__ or __Vegetable Seeds__ action space, you also get 1 <VEGETABLE> or a __Major or Minor Improvement__ action, respectively."
     ],
@@ -13270,7 +13270,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Smuggler",
     "deck": "E",
     "number": 142,
-    "category": "CROPS",
+    "category": "CROP_PROVIDER",
     "desc": [
       "In the feeding phase of each harvest, you can exchange up to 2 goods as follows:",
       "[<WOOD> <ARROW> <GRAIN>]",
@@ -13286,7 +13286,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Hewer",
     "deck": "E",
     "number": 143,
-    "category": "BUILDING_RESOURCES_-_CLAY_OR_STONE",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
       "From round 3 on, at the end of each work phase in which all <CLAY> accumulation spaces are unoccupied, you get 1 <STONE> and 1 <FOOD>."
     ],
@@ -13299,7 +13299,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Wares Salesman",
     "deck": "E",
     "number": 144,
-    "category": "BUILDING_RESOURCES_-_REED",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
       "Each time any player (including you) plays or builds a card that lets them turn building resources into <FOOD>, you get exactly 1 corresponding building resource and 1 <REED>."
     ],
@@ -13312,7 +13312,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Parvenu",
     "deck": "E",
     "number": 145,
-    "category": "BUILDING_RESOURCES_-_REED",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
       "If you play this card in round 7 or before, choose <CLAY> or <REED>: you immediately get a number of that building resource equal to the number you already have in your supply."
     ],
@@ -13324,7 +13324,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Reseller",
     "deck": "E",
     "number": 146,
-    "category": "BUILDING_RESOURCES_-_ALL",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
       "Once this game, immediately after playing or building an improvement, you can choose to get its printed cost from the general supply."
     ],
@@ -13337,7 +13337,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Animal Driver",
     "deck": "E",
     "number": 147,
-    "category": "ANIMALS_-_ALL",
+    "category": "LIVESTOCK_PROVIDER",
     "desc": [
       "At the start of each harvest, if you have 1/2/3+ fenced <STABLE>, you get 1 <SHEEP>/<PIG>/<CATTLE>."
     ],
@@ -13355,7 +13355,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     ],
     "cost": {},
     "players": "4+",
-    "category": "FARMYARD_-_PLACE_FOR_ANIMALS",
+    "category": "FARM_PLANNER",
     "kind": "occupation"
   },
   {
@@ -13368,7 +13368,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     ],
     "cost": {},
     "players": "4+",
-    "category": "FARMYARD",
+    "category": "FARM_PLANNER",
     "kind": "occupation"
   },
   {
@@ -13376,7 +13376,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Rock Beater",
     "deck": "E",
     "number": 150,
-    "category": "ACTION",
+    "category": "ACTIONS_BOOSTER",
     "desc": [
       "You can use an action space providing both <STONE> and a different building resource even if it is occupied by another player. Stone rooms cost you 2 <STONE> less each."
     ],
@@ -13394,7 +13394,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     ],
     "cost": {},
     "players": "4+",
-    "category": "ACTION",
+    "category": "ACTIONS_BOOSTER",
     "kind": "occupation"
   },
   {
@@ -13402,7 +13402,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Bargain Hunter",
     "deck": "E",
     "number": 152,
-    "category": "ACTION_-_IMPROVEMENTS_OR_OCCUPATIONS",
+    "category": "ACTIONS_BOOSTER",
     "desc": [
       "At the start of each round, you can place 1 <FOOD> from your supply on the __Traveling Players__ accumulation space to play a minor improvement by paying its cost."
     ],
@@ -13415,7 +13415,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Stone Sculptor",
     "deck": "E",
     "number": 153,
-    "category": "BONUS_POINTS",
+    "category": "POINTS_PROVIDER",
     "desc": [
       "Each harvest, you can use this card to exchange exactly 1 <STONE> for 1 bonus <SCORE> and 1 <FOOD>."
     ],
@@ -13454,7 +13454,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Margrave",
     "deck": "E",
     "number": 154,
-    "category": "BONUS_POINTS",
+    "category": "POINTS_PROVIDER",
     "desc": [
       "Once you live in a stone house, you get 2 <FOOD> each time any player renovates and, during scoring, 1 bonus <SCORE> for each wood house and clay house."
     ],
@@ -13468,7 +13468,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Visionary",
     "deck": "E",
     "number": 155,
-    "category": "GOODS_-_GET",
+    "category": "GOODS_PROVIDER",
     "desc": [
       "If you play this card in round 4 or before, you get 1 <STONE>, 1 <VEGETABLE>, and 2 <PIG>. You cannot grow your family until round 11, unless all other players already have."
     ],
@@ -13480,7 +13480,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Claypit Owner",
     "deck": "E",
     "number": 156,
-    "category": "GOODS_-_GET",
+    "category": "GOODS_PROVIDER",
     "desc": [
       "Each time another player plays or builds an improvement with a printed <CLAY> cost, you get 1 <FOOD> and 1 <CLAY>."
     ],
@@ -13493,7 +13493,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Usufructuary",
     "deck": "E",
     "number": 157,
-    "category": "FOOD",
+    "category": "FOOD_PROVIDER",
     "desc": [
       "When you play this card as your first occupation, you immediately get 1 <FOOD> for every other occupation in play (by any player), up to a maximum of 7 <FOOD>."
     ],
@@ -13506,7 +13506,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Stone Custodian",
     "deck": "E",
     "number": 158,
-    "category": "FOOD",
+    "category": "FOOD_PROVIDER",
     "desc": [
       "At the end of each work phase, you get 1 <FOOD> for each <STONE> accumulation space with <STONE> on it."
     ],
@@ -13520,7 +13520,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Old Miser",
     "deck": "E",
     "number": 159,
-    "category": "FOOD",
+    "category": "FOOD_PROVIDER",
     "desc": [
       "In the feeding phase of each harvest, each of your people requires 1 less <FOOD>. During scoring, your people are worth 2 points each instead of 3."
     ],
@@ -13532,7 +13532,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Kelp Gatherer",
     "deck": "E",
     "number": 160,
-    "category": "CROPS",
+    "category": "CROP_PROVIDER",
     "desc": [
       "Each time another player uses the __Fishing__ accumulation space, they get 1 additional <FOOD> and you get 1 <VEGETABLE>."
     ],
@@ -13551,7 +13551,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     ],
     "cost": {},
     "players": "4+",
-    "category": "CROPS",
+    "category": "CROP_PROVIDER",
     "kind": "playerAction"
   },
   {
@@ -13564,7 +13564,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     ],
     "cost": {},
     "players": "4+",
-    "category": "BUILDING_RESOURCES",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "kind": "occupation"
   },
   {
@@ -13572,7 +13572,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Patroness",
     "deck": "E",
     "number": 163,
-    "category": "BUILDING_RESOURCES",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
       "Each time after you play an occupation after this one, you get 1 building resource of your choice."
     ],
@@ -13585,7 +13585,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Mountain Plowman",
     "deck": "E",
     "number": 164,
-    "category": "ANIMALS_-_SHEEP",
+    "category": "LIVESTOCK_PROVIDER",
     "desc": [
       "Each time you plow at least 1 <FIELD>, you get 1 <SHEEP> for each <FIELD> that you just plowed."
     ],
@@ -13598,7 +13598,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Master Huntsman",
     "deck": "E",
     "number": 165,
-    "category": "ANIMALS_-_WILD_BOAR",
+    "category": "LIVESTOCK_PROVIDER",
     "desc": [
       "When you play this card and each time you build a major improvement, you get 1 <PIG>."
     ],
@@ -13611,7 +13611,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Roastmaster",
     "deck": "E",
     "number": 166,
-    "category": "ANIMALS_-_CATTLE",
+    "category": "LIVESTOCK_PROVIDER",
     "desc": [
       "Each time you use the __Traveling Players__ or __Fishing__ accumulation spaces, you can move exactly 1 <FOOD> from that space to the other to get 1 <CATTLE>."
     ],
@@ -13629,7 +13629,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     ],
     "cost": {},
     "players": "4+",
-    "category": "ANIMALS_-_ALL",
+    "category": "LIVESTOCK_PROVIDER",
     "kind": "occupation"
   },
   {
@@ -13637,7 +13637,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Animal Tamer's Apprentice",
     "deck": "E",
     "number": 168,
-    "category": "ANIMALS_-_ALL",
+    "category": "LIVESTOCK_PROVIDER",
     "desc": [
       "At the start of each round, you get 1 <SHEEP>/<PIG>/<CATTLE> for each unoccupied <WOOD>/<CLAY>/stone room in your house."
     ],

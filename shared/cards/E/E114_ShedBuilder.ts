@@ -34,7 +34,7 @@ export const E114_ShedBuilder = defineOccupationCard({
     name: 'Shed Builder',
     deck: 'E',
     number: 114,
-    category: 'CROPS_-_GRAIN_AND_VEGETABLE',
+    category: 'CROP_PROVIDER',
     desc: [
         'When you build your 1st and 2nd <STABLE>, you get 1 <GRAIN>. When you build your 3rd and 4th <STABLE>, you get 1 <VEGETABLE>. (This does not apply to <STABLE> you have already built.)',
       ],

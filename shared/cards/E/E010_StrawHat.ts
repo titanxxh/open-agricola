@@ -19,7 +19,7 @@ export const E010_StrawHat = defineMinorCard({
     number: 10,
     desc: ["At the end of the work phases of rounds 3 and 6, you can move your person from the __Farmland__ action space to an unoccupied action space and take that action, or get 1 <FOOD>."],
     cost: {"reed":1},
-    category: 'ACTION_-_GUEST',
+    category: 'FARM_PLANNER',
   },
   impl: cardImpl,
 })

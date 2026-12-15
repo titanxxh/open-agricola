@@ -35,7 +35,7 @@ export const E084_DollysMother = defineMinorCard({
     animalHolder: true,
     vp: 1,
     prerequisite: "1 Sheep",
-    category: 'ANIMALS_',
+    category: 'LIVESTOCK_PROVIDER',
   },
   impl: cardImpl,
 })

@@ -58,7 +58,7 @@ export const E082_Profiteering = defineMinorCard({
     number: 82,
     desc: ["When you play this card, you immediately get 1 <FOOD>. Each time you use the __Day Laborer__ action space, you can exchange 1 building resource for another building resource."],
     cost: {},
-    category: 'BUILDING_RESOURCES_-_ALL',
+    category: 'BUILDING_RESOURCE_PROVIDER',
   },
   impl: cardImpl,
 })

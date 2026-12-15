@@ -126,7 +126,7 @@ export const E053_BoarSpear = defineMinorCard({
     name: 'Boar Spear',
     deck: 'E',
     number: 53,
-    category: 'FOOD',
+    category: 'FOOD_PROVIDER',
     desc: ['Each time you get at least 1 <PIG> outside of the breeding phase of a harvest, you can immediately turn them into 4 <FOOD> each.'],
     vp: 1,
     cost: { wood: 1, stone: 1 },

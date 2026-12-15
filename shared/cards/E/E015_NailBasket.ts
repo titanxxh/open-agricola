@@ -47,7 +47,7 @@ export const E015_NailBasket = defineMinorCard({
     name: 'Nail Basket',
     deck: 'E',
     number: 15,
-    category: 'FARMYARD_-__FENCING_OR_STABLE_BUILDING',
+    category: 'FARM_PLANNER',
     desc: [
         'Each time after you use a <WOOD> accumulation space, you can place 1 <STONE> from your supply on that space (for the next visitor) to take a __Build Fences__ action.',
       ],

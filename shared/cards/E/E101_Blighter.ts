@@ -37,7 +37,7 @@ export const E101_Blighter = defineOccupationCard({
     name: "Blighter",
     deck: "E",
     number: 101,
-    category: "BONUS_POINTS_-_GET",
+    category: "POINTS_PROVIDER",
     desc: ['When you play this card, you get 1 bonus <SCORE> for each complete stage left to play. You may not play any more occupations.'],
     cost: {},
     players: "1+",

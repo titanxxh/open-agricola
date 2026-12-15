@@ -30,7 +30,7 @@ export const E055_StoneWeir = defineMinorCard({
     name: 'Stone Weir',
     deck: 'E',
     number: 55,
-    category: 'FOOD',
+    category: 'FOOD_PROVIDER',
     desc: ['Each time you use the __Fishing__ accumulation space, if there are 0/1/2/3 <FOOD> on the space, you get an additional 4/3/2/1 <FOOD> from the general supply.'],
     cost: { stone: 1 },
     vp: 1,

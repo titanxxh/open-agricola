@@ -44,7 +44,7 @@ export const E039_Paintbrush = defineMinorCard({
     name: "Paintbrush",
     deck: "E",
     number: 39,
-    category: "BONUS_POINTS_-_GET",
+    category: "POINTS_PROVIDER",
     desc: ["Each harvest, you can exchange exactly 1 <CLAY> for your choice of 2 <FOOD> or 1 bonus <SCORE>."],
     cost: { wood: 1 },
     prerequisite: '1 pig',

@@ -49,7 +49,7 @@ export const E089_Stallwright = defineOccupationCard({
     name: 'Stallwright',
     deck: 'E',
     number: 89,
-    category: 'FARMYARD_-_STABLE_BUILDING',
+    category: 'FARM_PLANNER',
     desc: [
         'After you play your 2nd, 3rd, 5th, and 7th occupation (including this one), you can build 1 <STABLE> at no cost.',
       ],

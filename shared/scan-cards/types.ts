@@ -1,3 +1,5 @@
+import type { CardCategory } from '../contract/cards'
+
 export type ScanDeck = 'L' | 'X' | 'legendairy-forest'
 
 export type ScanGroup = 'L' | 'X' | 'legendairyForest' | 'LE' | 'changelings' | 'newdale'
@@ -7,15 +9,7 @@ export type ScanCost = Partial<Record<
   number
 >>
 
-export type ScanCategory =
-  | 'ACTIONS_BOOSTER'
-  | 'LIVESTOCK_PROVIDER'
-  | 'BUILDING_RESOURCE_PROVIDER'
-  | 'FARM_PLANNER'
-  | 'CROP_PROVIDER'
-  | 'FOOD_PROVIDER'
-  | 'GOODS_PROVIDER'
-  | 'POINTS_PROVIDER'
+export type ScanCategory = CardCategory
 
 export type ScanScoreBand = { readonly points: number; readonly count: string }
 

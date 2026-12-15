@@ -35,7 +35,7 @@ export const E050_WildGreens = defineMinorCard({
     name: 'Wild Greens',
     deck: 'E',
     number: 50,
-    category: 'FOOD',
+    category: 'FOOD_PROVIDER',
     desc: ['Each time you sow, you get 1 <FOOD> for every different type of good that you sow.'],
     cost: {},
   },

@@ -26,7 +26,7 @@ export const E113_Godmother = defineOccupationCard({
     name: 'Godmother',
     deck: 'E',
     number: 113,
-    category: 'CROPS_-_VEGETABLE',
+    category: 'CROP_PROVIDER',
     desc: ['Each time you take a __Family Growth__ action, you also get 1 <VEGETABLE>.'],
     cost: {},
     players: '1+',

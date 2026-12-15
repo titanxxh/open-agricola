@@ -30,7 +30,7 @@ export const E126_TaxCollector = defineOccupationCard({
     name: 'Tax Collector',
     deck: 'E',
     number: 126,
-    category: 'BUILDING_RESOURCES_-_ALL',
+    category: 'BUILDING_RESOURCE_PROVIDER',
     desc: ['Once you live in a stone house, at the start of each round, you get your choice of 2 <WOOD>, 2 <CLAY>, 1 <REED>, or 1 <STONE>.'],
     cost: {},
     players: '1+',

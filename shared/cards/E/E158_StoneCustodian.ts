@@ -26,7 +26,7 @@ export const E158_StoneCustodian = defineOccupationCard({
     name: 'Stone Custodian',
     deck: 'E',
     number: 158,
-    category: 'FOOD',
+    category: 'FOOD_PROVIDER',
     desc: ['At the end of each work phase, you get 1 <FOOD> for each <STONE> accumulation space with <STONE> on it.'],
     cost: {},
     players: '4+',

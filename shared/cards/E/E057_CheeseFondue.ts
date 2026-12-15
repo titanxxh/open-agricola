@@ -30,7 +30,7 @@ export const E057_CheeseFondue = defineMinorCard({
     name: "Cheese Fondue",
     deck: "E",
     number: 57,
-    category: "FOOD",
+    category: "FOOD_PROVIDER",
     desc: ['Each time you bake at least 1 <GRAIN> into bread, you get 1 additional <FOOD> if you have at least 1\u00a0<SHEEP> and (another) 1 additional <FOOD> if you have at least 1 <CATTLE>.'],
     cost: { clay: 1 },
     vp: 1,

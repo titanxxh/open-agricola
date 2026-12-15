@@ -38,7 +38,7 @@ export const E133_ChampionBreeder = defineOccupationCard({
     cost: {},
     players: "3+",
     extraVp: true,
-    category: 'BONUS_POINTS',
+    category: 'POINTS_PROVIDER',
   },
   presentation: { counters: ['bonusVp'] },
   impl: cardImpl,

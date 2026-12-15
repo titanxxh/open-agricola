@@ -52,7 +52,7 @@ export const E013_StoneHouseReconstruction = defineMinorCard({
     name: 'Stone House Reconstruction',
     deck: 'E',
     number: 13,
-    category: 'FARMYARD_-_HOUSE_BUILDING_OR_RENOVATION',
+    category: 'FARM_PLANNER',
     desc: ['At any time, you can renovate your clay house to a stone house without placing a person. (You must pay the normal renovation cost.)'],
     cost: { stone: 1 },
     vp: 1,

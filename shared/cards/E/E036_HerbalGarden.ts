@@ -34,7 +34,7 @@ export const E036_HerbalGarden = defineMinorCard({
     name: 'Herbal Garden',
     deck: 'E',
     number: 36,
-    category: 'BONUS_POINTS_-_GET',
+    category: 'POINTS_PROVIDER',
     desc: ['From now on, at least one of your pastures must contain no animals.'],
     cost: { wood: 1 },
     vp: 2,

@@ -38,7 +38,7 @@ export const E122_Cottar = defineOccupationCard({
     name: 'Cottar',
     deck: 'E',
     number: 122,
-    category: 'BUILDING_RESOURCES_-_CLAY',
+    category: 'BUILDING_RESOURCE_PROVIDER',
     desc: [
         'Each time you play or build an improvement, you get your choice of 1 <WOOD> or 1 <CLAY> immediately after paying its cost.',
       ],

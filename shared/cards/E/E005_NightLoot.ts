@@ -63,7 +63,7 @@ export const E005_NightLoot = defineMinorCard({
     name: 'Night Loot',
     deck: 'E',
     number: 5,
-    category: 'PASSING_-_BUILDING_RESOURCES_',
+    category: 'BUILDING_RESOURCE_PROVIDER',
     desc: ['Immediately remove 2 different building resources total from accumulation spaces and place them in your supply.'],
     cost: { food: 2 },
     passing: true,

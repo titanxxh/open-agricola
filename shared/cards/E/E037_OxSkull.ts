@@ -19,7 +19,7 @@ export const E037_OxSkull = defineMinorCard({
     name: "Ox Skull",
     deck: "E",
     number: 37,
-    category: "BONUS_POINTS_-_GET",
+    category: "POINTS_PROVIDER",
     desc: ['During scoring, if you have no <CATTLE>, you get 3 bonus <SCORE>.'],
     cost: {},
     prerequisite: '1 cattle',

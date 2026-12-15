@@ -33,7 +33,7 @@ export const E012_AnimalBedding = defineMinorCard({
     name: 'Animal Bedding',
     deck: 'E',
     number: 12,
-    category: 'FARMYARD_-_PLACE_FOR_ANIMALS',
+    category: 'FARM_PLANNER',
     desc: ['You can keep 1 additional animal (of the same type) in each of your unfenced <STABLE>, and 2 additional animals (of the same type) in each pasture with <STABLE>.'],
     cost: {},
     vp: 1,

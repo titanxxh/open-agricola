@@ -26,7 +26,7 @@ export const E147_AnimalDriver = defineOccupationCard({
     name: "Animal Driver",
     deck: "E",
     number: 147,
-    category: "ANIMALS_-_ALL",
+    category: "LIVESTOCK_PROVIDER",
     desc: ["At the start of each harvest, if you have 1/2/3+ fenced <STABLE>, you get 1 <SHEEP>/<PIG>/<CATTLE>."],
     cost: {},
     players: "3+",

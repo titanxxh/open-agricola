@@ -27,7 +27,7 @@ export const E117_PipeSmoker = defineOccupationCard({
     name: "Pipe Smoker",
     deck: "E",
     number: 117,
-    category: "BUILDING_RESOURCES_-_WOOD",
+    category: "BUILDING_RESOURCE_PROVIDER",
     desc: ['At the start of each harvest, if you have at least 1 <GRAIN> <FIELD>, you get 2 <WOOD>.'],
     cost: {},
     players: "1+",

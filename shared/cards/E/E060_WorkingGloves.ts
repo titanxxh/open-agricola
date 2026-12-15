@@ -11,7 +11,7 @@ export const E060_WorkingGloves = defineMinorCard({
     name: 'Working Gloves',
     deck: 'E',
     number: 60,
-    category: 'FOOD_-_CONVERT',
+    category: 'FOOD_PROVIDER',
     desc: [
       'When you play this card, you get 1 <FOOD>. Each time you pay an occupation cost, you can pay 1 building resource of your choice in place of (up to) 2 <FOOD>.',
     ],

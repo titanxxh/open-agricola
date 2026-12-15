@@ -26,7 +26,7 @@ export const E079_FieldSpade = defineMinorCard({
     name: 'Field Spade',
     deck: 'E',
     number: 79,
-    category: 'BUILDING_RESOURCES_-_STONE',
+    category: 'BUILDING_RESOURCE_PROVIDER',
     desc: ['Each time after you sow in at least 1 <FIELD>, you get 1 <STONE>.'],
     cost: { wood: 1 },
   },

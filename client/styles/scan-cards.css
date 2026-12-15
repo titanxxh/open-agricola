@@ -1431,7 +1431,7 @@
 .scan-category[data-category="BUILDING_RESOURCE_PROVIDER"] { background-position-x: 28.57%; }
 .scan-category[data-category="FARM_PLANNER"] { background-position-x: 42.85%; }
 .scan-category[data-category="CROP_PROVIDER"] { background-position-x: 57.14%; }
-.scan-category[data-category="FOOD_PROVIDER"], .scan-category[data-category="FOOD"] { background-position-x: 71.42%; }
+.scan-category[data-category="FOOD_PROVIDER"] { background-position-x: 71.42%; }
 .scan-category[data-category="GOODS_PROVIDER"] { background-position-x: 85.71%; }
 .scan-category[data-category="POINTS_PROVIDER"] { background-position-x: 100%; }
 .scan-episode .scan-category { top: 181.2px; left: 173.5px; right: auto; width: 20.1px; height: 20.1px; }

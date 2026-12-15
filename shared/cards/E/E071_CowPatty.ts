@@ -54,7 +54,7 @@ export const E071_CowPatty = defineMinorCard({
     vp: 1,
     prerequisite: '1 Cattle',
     implemented: true,
-    category: 'CROPS_-_GRAIN_AND_VEGETABLE',
+    category: 'CROP_PROVIDER',
   },
   impl: cardImpl,
 })

@@ -47,7 +47,7 @@ export const E115_SeedServant = defineOccupationCard({
     name: 'Seed Servant',
     deck: 'E',
     number: 115,
-    category: 'CROPS_-_SOWING',
+    category: 'CROP_PROVIDER',
     desc: ['Each time after you use the __Grain Seeds__ action space, you can take a __Bake Bread__ action. Each time after you use the __Vegetable Seeds__ action space, you can take a __Sow__ action.'],
     cost: {},
     players: '1+',

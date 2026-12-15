@@ -20,7 +20,7 @@ export const E072_ArtichokeField = defineMinorCard({
     name: 'Artichoke Field',
     deck: 'E',
     number: 72,
-    category: 'CROPS_-_GRAIN_AND_VEGETABLE',
+    category: 'CROP_PROVIDER',
     desc: [
         'This card is a <FIELD>. During the field phase of each harvest, if you harvest at least 1 good from this card, you also get 1 <FOOD>.',
       ],

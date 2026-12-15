@@ -29,7 +29,7 @@ export const E118_KindlingGatherer = defineOccupationCard({
     name: 'Kindling Gatherer',
     deck: 'E',
     number: 118,
-    category: 'BUILDING_RESOURCES_-_WOOD',
+    category: 'BUILDING_RESOURCE_PROVIDER',
     desc: ['Each time you get <FOOD> from an action space, you get 1 additional <WOOD>.'],
     cost: {},
     players: '1+',

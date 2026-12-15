@@ -39,7 +39,7 @@ export const E058_LunchtimeBeer = defineMinorCard({
     name: 'Lunchtime Beer',
     deck: 'E',
     number: 58,
-    category: 'FOOD',
+    category: 'FOOD_PROVIDER',
     desc: ['At the start of each harvest, you can choose to skip the <FIELD> and breeding phase of that harvest and get exactly 1 <FOOD> instead.'],
     cost: {},
   },

@@ -56,7 +56,7 @@ export const E016_BriarHedge = defineMinorCard({
     desc: ['You do not need to pay <WOOD> for <FENCE> that you build on the edge of your farmyard board.'],
     cost: {},
     prerequisite: '1 Animal of Each Type',
-    category: 'FARMYARD_-__FENCING_OR_STABLE_BUILDING',
+    category: 'FARM_PLANNER',
   },
   impl: cardImpl,
 })

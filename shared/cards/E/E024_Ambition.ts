@@ -46,7 +46,7 @@ export const E024_Ambition = defineMinorCard({
     name: 'Ambition',
     deck: 'E',
     number: 24,
-    category: 'ACTION',
+    category: 'ACTIONS_BOOSTER',
     desc: ['Each time you get a __Minor Improvement__ action on an action space, you can build a major improvement instead of playing a minor one.'],
     cost: {},
     prerequisite: '2 Occupations',

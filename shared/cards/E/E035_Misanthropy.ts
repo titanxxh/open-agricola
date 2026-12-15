@@ -24,7 +24,7 @@ export const E035_Misanthropy = defineMinorCard({
     name: "Misanthropy",
     deck: "E",
     number: 35,
-    category: "BONUS_POINTS_-_GET",
+    category: "POINTS_PROVIDER",
     desc: ['During scoring, if you have exactly 4/3/2 people, you get 2/3/5 bonus <SCORE>.'],
     cost: { wood: 1 },
     vp: 0,

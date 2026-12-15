@@ -25,7 +25,7 @@ export const E001_PoleBarns = defineMinorCard({
     name: 'Pole Barns',
     deck: 'E',
     number: 1,
-    category: 'PASSING_-_FARMYARD',
+    category: 'FARM_PLANNER',
     desc: ['You can immediately build up to 3 <STABLE> at no cost. (You must pay the cost of this card though.)'],
     cost: { wood: 2 },
     passing: true,

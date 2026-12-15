@@ -30,7 +30,7 @@ export const E049_Twibil = defineMinorCard({
     name: 'Twibil',
     deck: 'E',
     number: 49,
-    category: 'FOOD',
+    category: 'FOOD_PROVIDER',
     desc: [
         'Each time after any player (including you) builds at least 1 wood room, you get 1 <FOOD>.',
       ],

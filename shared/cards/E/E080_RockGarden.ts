@@ -14,7 +14,7 @@ export const E080_RockGarden = defineMinorCard({
     name: 'Rock Garden',
     deck: 'E',
     number: 80,
-    category: 'BUILDING_RESOURCES_-_STONE',
+    category: 'BUILDING_RESOURCE_PROVIDER',
     desc: [
         'You can only plant <STONE> on this card. Plant as though it were 3 <FIELD>, but it is considered 1 <FIELD>. Sow and harvest <STONE> on this card as you would <VEGETABLE>.',
       ],

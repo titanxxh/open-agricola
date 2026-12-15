@@ -20,7 +20,7 @@ export const E034_LandRegister = defineMinorCard({
     name: "Land Register",
     deck: "E",
     number: 34,
-    category: "BONUS_POINTS_-_GET",
+    category: "POINTS_PROVIDER",
     desc: ['During scoring, if your farm has no unused spaces, you get 2 bonus <SCORE>.'],
     cost: { wood: 1 },
     vp: 0,

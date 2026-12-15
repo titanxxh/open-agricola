@@ -51,7 +51,7 @@ export const E062_SourDough = defineMinorCard({
     vp: 1,
     prerequisite: '3 Occupations and 1 Baking Improvement',
     occupationPrerequisites: { min: 3 },
-    category: 'FOOD_-_GRAIN',
+    category: 'FOOD_PROVIDER',
   },
   impl: cardImpl,
 })
