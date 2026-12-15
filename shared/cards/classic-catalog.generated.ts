@@ -176,9 +176,9 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "deck": "CFL",
     "number": 10,
     "cost": {
-      "wood": 1
+      "food": 2
     },
-    "vp": 1,
+    "vp": 0,
     "passing": true,
     "desc": [
       "Immediately place all your remaining family members, one after another. Then pass this card to the player on your left."
@@ -194,7 +194,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "deck": "CFL",
     "number": 11,
     "cost": {
-      "wood": 1
+      "food": 1
     },
     "vp": 0,
     "desc": [
@@ -2152,10 +2152,8 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "desc": [
       "Immediately place another person on the __Wish for Children__ action space, even if it is occupied. Afterwards, pass this card to the next player, who adds it to their hand."
     ],
-    "cost": {
-      "reed": 1
-    },
-    "vp": 1,
+    "cost": {},
+    "vp": 0,
     "prerequisite": "Family Growth with Room revealed",
     "passing": true,
     "extraVp": false,
@@ -2336,8 +2334,10 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "desc": [
       "This counts as both one occupation and one minor improvement for prerequisites, effects, counts, and scoring, but is only one card. It does not increase later occupation costs or trigger effects for playing an occupation card, such as Bookshelf or Lamp Oil."
     ],
-    "cost": {},
-    "vp": 0,
+    "cost": {
+      "stone": 1
+    },
+    "vp": 1,
     "prerequisite": "",
     "passing": false,
     "extraVp": false,
@@ -2354,7 +2354,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
       "Whenever you bake bread, for each <GRAIN> converted you may place 1 <FOOD> from your supply on a room without such a marker. That <FOOD> can no longer be used and is worth 1 bonus <SCORE> at the end of the game."
     ],
     "cost": {},
-    "vp": 1,
+    "vp": 0,
     "prerequisite": "1 occupation",
     "occupationPrerequisites": {
       "min": 1
@@ -2374,7 +2374,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
       "At the end of each work phase, if you took a __Family Growth__ action that round, you may either get 2 <FOOD> or pay 2 <FOOD> for 1 bonus <SCORE>."
     ],
     "cost": {
-      "wood": 1
+      "wood": 2
     },
     "vp": 0,
     "prerequisite": "",
@@ -2413,7 +2413,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
       "One of your pastures can no longer hold animals. Whenever you use __Farmland__ or __Cultivation__, you may plow 1 additional <FIELD>."
     ],
     "cost": {},
-    "vp": 0,
+    "vp": 1,
     "prerequisite": "1 pasture",
     "players": "1+",
     "passing": false,
@@ -2590,7 +2590,8 @@ export const classicCardDefinitions: readonly (CardDefinition & {
       "At the start of each round, if you have at least one <GRAIN> <FIELD>, place 1 <FOOD> from the supply on this card. You may take its <FOOD> at any time. At the end of the game, at least 3 or 6 <FOOD> remaining here gives 1 or 2 bonus <SCORE>. Card <FIELD> count as <GRAIN> <FIELD>."
     ],
     "cost": {
-      "wood": 1
+      "wood": 1,
+      "food": 1
     },
     "vp": 0,
     "prerequisite": "1 grain field",
@@ -2628,9 +2629,9 @@ export const classicCardDefinitions: readonly (CardDefinition & {
       "During the next harvest feeding phase only, each of your family members, including newborns, requires 1 less <FOOD>."
     ],
     "cost": {
-      "wood": 1
+      "grain": 1
     },
-    "vp": 0,
+    "vp": 1,
     "prerequisite": "2 occupations",
     "occupationPrerequisites": {
       "min": 2
@@ -2649,6 +2650,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
       "major"
     ],
     "potteryIdentity": true,
+    "replacesPotteryBonus": true,
     "exchanges": [
       {
         "from": {
@@ -2668,14 +2670,10 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "deck": "CWM",
     "number": 86,
     "desc": [
-      "Each harvest, you may convert at most 1 <CLAY> into 3 <FOOD>. At the end of the game, having at least 2, 4, or 5 <CLAY> gives 1, 2, or 3 bonus <SCORE>. The same <CLAY> cannot also score for Pottery. This card counts as both a major and a minor improvement, but only one improvement."
+      "Once per harvest, you may convert 1 <CLAY> into 3 <FOOD>. At game end, 2/4/5+ <CLAY> score 1/2/3 bonus <SCORE>. A repurchased Pottery can convert 1 more <CLAY> each harvest but earns no bonus <SCORE>. This single improvement counts as both major and minor."
     ],
-    "cost": {
-      "clay": 1,
-      "stone": 1
-    },
+    "cost": {},
     "vp": 3,
-    "prerequisite": "Return Pottery",
     "passing": false,
     "extraVp": true,
     "implemented": true,
@@ -2708,7 +2706,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
       "At the start of each round, add 1 <GRAIN> from the supply unless the number of <GRAIN> on this card equals the player count. When you use __Grain Seeds__, take all <GRAIN> here. When another player uses it, discard all <GRAIN> here."
     ],
     "cost": {
-      "stone": 1
+      "wood": 2
     },
     "vp": 0,
     "prerequisite": "",
@@ -2820,11 +2818,8 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "desc": [
       "Immediately before you play an occupation card, you get 1 <FOOD>. Its prerequisite requires 2 animals of any types, excluding animals kept on cards."
     ],
-    "cost": {
-      "wood": 2,
-      "clay": 2
-    },
-    "vp": 2,
+    "cost": {},
+    "vp": 1,
     "prerequisite": "2 animals outside cards",
     "passing": false,
     "extraVp": false,
@@ -2948,7 +2943,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
       "Count your sown <FIELD> and place 1 <FOOD> on each of that many subsequent round spaces. At the start of those rounds, you get the <FOOD>. Card <FIELD> count for both the prerequisite and this count; each sown card counts as one <FIELD>."
     ],
     "cost": {},
-    "vp": 1,
+    "vp": 2,
     "prerequisite": "1 grain field and 1 vegetable field",
     "passing": false,
     "extraVp": false,
@@ -3000,9 +2995,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "desc": [
       "Place 1 <FOOD> from the supply on each of up to 3 unused farmyard spaces. When a marked space becomes used, you get its <FOOD>. The <FOOD> markers do not themselves make spaces used."
     ],
-    "cost": {
-      "clay": 1
-    },
+    "cost": {},
     "vp": 1,
     "prerequisite": "2 occupations",
     "occupationPrerequisites": {
@@ -3246,10 +3239,8 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "desc": [
       "Add 1 animal to each animal accumulation space containing at least 2 animals. If you have housing capacity, you may take at most one of the newly added animals. Afterwards, pass this card to the next player, who adds it to their hand."
     ],
-    "cost": {
-      "reed": 1
-    },
-    "vp": 1,
+    "cost": {},
+    "vp": 0,
     "prerequisite": "",
     "passing": true,
     "extraVp": false,
@@ -3265,7 +3256,10 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "desc": [
       "Immediately get 1 <VEGETABLE>. Once per round, you may place 1 <VEGETABLE> on a future round space. If it is at least 5 rounds ahead, add a second <VEGETABLE> from the supply. At the start of that round, each <VEGETABLE> there must become either 2 <FOOD> or 1 bonus <SCORE>."
     ],
-    "cost": {},
+    "cost": {
+      "wood": 1,
+      "clay": 2
+    },
     "vp": 0,
     "prerequisite": "",
     "players": "1+",

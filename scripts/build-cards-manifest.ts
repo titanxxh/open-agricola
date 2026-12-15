@@ -51,6 +51,7 @@ export type CardMeta = {
   firewoodBuildTrigger?: boolean
   joineryIdentity?: boolean
   potteryIdentity?: boolean
+  replacesPotteryBonus?: boolean
   wellIdentity?: boolean
   preventsHandDiscard?: boolean
   forbidsHarvestFieldPhaseSkip?: boolean
@@ -91,7 +92,7 @@ const META_FIELDS = new Set([
   'maxRound', 'isCookery', 'exchangesUseCookery', 'isBaking', 'passing', 'passesOnFromPlay', 'returnCards',
   'occupationPrerequisites', 'improvementPrerequisites', 'implemented',
   'evenMoreSet', 'extraVp', 'providesField', 'providesOccupation', 'isField',
-  'standardCookery', 'fireplaceIdentity', 'cookingHearthIdentity', 'ovenIdentity', 'firewoodBuildTrigger', 'joineryIdentity', 'potteryIdentity', 'wellIdentity',
+  'standardCookery', 'fireplaceIdentity', 'cookingHearthIdentity', 'ovenIdentity', 'firewoodBuildTrigger', 'joineryIdentity', 'potteryIdentity', 'replacesPotteryBonus', 'wellIdentity',
   'preventsHandDiscard', 'forbidsHarvestFieldPhaseSkip', 'animalHolder', 'blocksHouseAnimalZones', 'blocksRenovation',
   'waresSalesmanGains', 'mustBePlayedViaMinorAction',
   'requiresFarmersOfTheMoor', 'heatingRoomDiscount', 'heatingFuelCap',

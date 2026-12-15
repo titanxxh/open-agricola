@@ -15,8 +15,10 @@ export const CWM070_ClockworkMan = defineMinorCard({
     deck: 'CWM',
     number: 70,
     desc: ["This counts as both one occupation and one minor improvement for prerequisites, effects, counts, and scoring, but is only one card. It does not increase later occupation costs or trigger effects for playing an occupation card, such as Bookshelf or Lamp Oil."],
-    cost: {},
-    vp: 0,
+    cost: {
+      stone: 1,
+    },
+    vp: 1,
     prerequisite: "",
     passing: false,
     extraVp: false,

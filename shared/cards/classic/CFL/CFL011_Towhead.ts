@@ -45,7 +45,7 @@ export const CFL011_Towhead = defineMinorCard({
     deck: 'CFL',
     number: 11,
     cost: {
-      wood: 1,
+      food: 1,
     },
     vp: 0,
     desc: [

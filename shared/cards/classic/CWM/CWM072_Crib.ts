@@ -35,7 +35,7 @@ export const CWM072_Crib = defineMinorCard({
     number: 72,
     desc: ["At the end of each work phase, if you took a __Family Growth__ action that round, you may either get 2 <FOOD> or pay 2 <FOOD> for 1 bonus <SCORE>."],
     cost: {
-      wood: 1,
+      wood: 2,
     },
     vp: 0,
     prerequisite: "",

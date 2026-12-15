@@ -54,9 +54,9 @@ export const CFL010_StuckCart = defineMinorCard({
     deck: 'CFL',
     number: 10,
     cost: {
-      wood: 1,
+      food: 2,
     },
-    vp: 1,
+    vp: 0,
     passing: true,
     desc: [
       'Immediately place all your remaining family members, one after another. Then pass this card to the player on your left.',

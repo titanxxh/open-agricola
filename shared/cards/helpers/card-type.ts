@@ -52,6 +52,7 @@ export type CardCapability =
   | 'ovenIdentity'
   | 'joineryIdentity'
   | 'potteryIdentity'
+  | 'replacesPotteryBonus'
   | 'wellIdentity'
   | 'animalHolder'
   | 'blocksHouseAnimalZones'

@@ -30,10 +30,8 @@ export const CWM061_BackDoor = defineMinorCard({
     deck: 'CWM',
     number: 61,
     desc: ["Immediately place another person on the __Wish for Children__ action space, even if it is occupied. Afterwards, pass this card to the next player, who adds it to their hand."],
-    cost: {
-      reed: 1,
-    },
-    vp: 1,
+    cost: {},
+    vp: 0,
     prerequisite: "Family Growth with Room revealed",
     passing: true,
     extraVp: false,

@@ -1,4 +1,5 @@
 import { defineMinorCard } from '../../card-source'
+import { createSingleHarvestExchange } from '../../helpers/stage-effects'
 import type { CardImpl } from '../../registry'
 
 const CARD_ID = 'CWM086_GlassblowersShop'
@@ -6,6 +7,7 @@ const CARD_ID = 'CWM086_GlassblowersShop'
 const cardImpl = {
   effect: {
     id: CARD_ID,
+    onHarvest: createSingleHarvestExchange(CARD_ID),
     computeCostedBonus: (_state, player) => [
       { cost: {}, score: 0 },
       ...[2, 4, 5].flatMap((clay, index) =>
@@ -20,19 +22,18 @@ export const CWM086_GlassblowersShop = defineMinorCard({
     returnCards: ['Major_Pottery'],
     alsoCountsAs: ['major'],
     potteryIdentity: true,
+    replacesPotteryBonus: true,
     exchanges: [{ from: { clay: 1 }, to: { food: 3 }, triggers: ['harvest'], max: 1 }],
 
     id: 'CWM086_GlassblowersShop',
     name: "Glassblower's Shop",
     deck: 'CWM',
     number: 86,
-    desc: ["Each harvest, you may convert at most 1 <CLAY> into 3 <FOOD>. At the end of the game, having at least 2, 4, or 5 <CLAY> gives 1, 2, or 3 bonus <SCORE>. The same <CLAY> cannot also score for Pottery. This card counts as both a major and a minor improvement, but only one improvement."],
-    cost: {
-      clay: 1,
-      stone: 1,
-    },
+    desc: [
+      'Once per harvest, you may convert 1 <CLAY> into 3 <FOOD>. At game end, 2/4/5+ <CLAY> score 1/2/3 bonus <SCORE>. A repurchased Pottery can convert 1 more <CLAY> each harvest but earns no bonus <SCORE>. This single improvement counts as both major and minor.',
+    ],
+    cost: {},
     vp: 3,
-    prerequisite: "Return Pottery",
     passing: false,
     extraVp: true,
     implemented: true,

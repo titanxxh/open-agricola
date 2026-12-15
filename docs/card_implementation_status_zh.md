@@ -4,7 +4,7 @@
 
 > 本文是 [`card_implementation_status.md`](card_implementation_status.md) 的中文镜像；英文版是规范文档。
 
-> 更新于 2026-12-14。规则权威为出版社卡牌文字和印刷图标、官方裁定及已记录的维护者决定。参考实现仅作实现对照。
+> 更新于 2026-12-16。规则权威为出版社卡牌文字和印刷图标、官方裁定及已记录的维护者决定。参考实现仅作实现对照。
 
 > 本文只覆盖官方卡牌。Hook 归属由 `ALL_CARD_IMPLS` 派生，不在此镜像一份会漂移的副本；需要时直接查注册表。
 
@@ -37,6 +37,7 @@
 | [#1998](https://github.com/titanxxh/open-agricola/issues/1998) 中关于退还板块与芦苇的维护者裁定：退耕还牧的免费单格牧场按授予的圈地处理，不算进行圈地行动（`trueAction: false`），尽管 WM 规则汇编称其为圈地行动。房屋拆迁是圈地付款中的一个选项：退还 1 间本局建造的木屋，本次除第 1 段外最多 7 段栅栏免费（`min(7, n−1)`），腾出的格子不能在同一次圈地中使用。芦苇地只在普通农场田上播种芦苇，不作用于卡牌田和未使用格。 | `CWM099_PigWallow`、`CWM075_Downsizing`、`CWM104_ReedNursery` |
 | [#2075](https://github.com/titanxxh/open-agricola/pull/2075) 中的维护者决定：打出即免费圈一格地的准入不依赖 action hooks，检查几何、锁格与栅栏数量；卡上存放的栅栏计入可用数，能建围篱的玩家边界边不需要栅栏。它不计算围篱的木头费用，也不确认卡是否会放出所存栅栏；这类打法若实际没有可行方案，圈地步骤会阻塞，直到撤销。 | `B002_MiniPasture`、`CWM099_PigWallow` |
 | [#1862](https://github.com/titanxxh/open-agricola/issues/1862) 采纳的旧版食客裁定。动物农场离场后，已取得的食客仍可派遣。解剖学家的最后一轮次派遣可以放弃。焦糖饼干店响应来源为行动格的烤面包行动，四季扩展的行动格也算；卡牌给的烤面包（含买烤炉附带的）不算。在所有人放完后才打出的木桶立即给出食客。接受修士誓言后，即使食客无处可派，仍取得乞讨卡和食物。 | `CG062_AnimalFarm`、`CFL040_Anatomist`、`CFL026_SpeculoosBakery`、`CNL017_MonasticVows`、`CZ314_Keg` |
+| 费用和固定分采用[汇编](https://www.reedstonefood.com/agricola/compendium)对应的 FL 和 WM 历史英文印次。打出[玻璃吹制坊](https://agricola.veronahe.no/41eb0bd0-4d06-4312-98c8-1d4ae2e56f3d)只需归还陶艺工坊。重新买回的陶艺工坊保留 2 分固定分和独立的收获兑换，黏土不再为它提供奖励分。 | `CFL010`, `CFL011`, `CWM061`, `CWM070`, `CWM071`, `CWM072`, `CWM074`, `CWM083`, `CWM085`, `CWM086`, `CWM088`, `CWM094`, `CWM100`, `CWM103`, `CWM113`, `CWM114` |
 | 维护者裁定的普通牌堆耗尽边界：满足条件即可完成所选档位，每个适用牌类独立抽至多三张剩余牌并留一；空堆跳过，两类皆空也可完成，不降档、不洗牌、不后补。这是 OA 边界裁定，不是官方 FAQ。 | `PS03` |
 | Reseller 排除包含畜栏或围栏组件的整条印刷费用候选；没有受支持候选时保留一次性机会。本期边界不排除未来支持组件返还，由 [#849](https://github.com/titanxxh/open-agricola/issues/849) 继续跟踪。 | `E146_Reseller` |
 | 用 schema-up metadata 替代参考实现 custom `isBuyable` | `A003_PaperKnife`, `B056_Brook`, `B074_ThickForest` |
