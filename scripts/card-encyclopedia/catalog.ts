@@ -7,7 +7,7 @@ import {
   type EncyclopediaPlayers,
   type EncyclopediaScore,
 } from '../../shared/contract/card-encyclopedia'
-import type { CardDefinition } from '../../shared/contract/cards'
+import type { CardCategory, CardDefinition } from '../../shared/contract/cards'
 import { PAYMENT_RESOURCE_KEYS } from '../../shared/contract/resource-keys'
 import type { ComplexCost, PaymentResourceMap } from '../../shared/contract/types'
 import type { ParentCardDefinition } from '../../shared/parents'
@@ -78,6 +78,9 @@ export const projectPrintedCost = (card: Pick<CardDefinition, 'id' | 'cost' | 'a
   return paths.length > 0 ? { kind: 'printed', paths, ...upgrade } : { kind: 'unlisted', ...upgrade }
 }
 
+const printedCategory = (category: CardCategory | undefined): Pick<EncyclopediaEntry, 'category'> =>
+  category ? { category } : {}
+
 const cardScore = (card: Pick<CardDefinition, 'vp' | 'extraVp'>): EncyclopediaScore => ({
   fixed: typeof card.vp === 'number' ? card.vp : null,
   extraVp: card.extraVp === true,
@@ -110,6 +113,7 @@ const ordinaryEntry = (
     sourceId: card.id,
     ...group,
     publicType,
+    ...printedCategory(card.category),
     displayNumber: officialCardDisplayNumber(card.id) ?? null,
     players: projectPlayers(card),
     face: { kind: 'card', cardId: card.id, cardType: publicType },
@@ -131,6 +135,7 @@ const majorEntry = (card: MajorCardSource, sources: EncyclopediaSources): Encycl
   sourceId: card.id,
   group: majorGroup(card, sources),
   publicType: 'major',
+  ...printedCategory(card.category),
   displayNumber: officialCardDisplayNumber(card.id) ?? null,
   players: projectPlayers(card),
   face: { kind: 'card', cardId: card.id, cardType: 'major' },
@@ -174,6 +179,7 @@ const scanEntry = (card: ScanCard): EncyclopediaEntry => {
     sourceId: card.id,
     group: card.group,
     publicType: SCAN_PUBLIC_TYPE[card.layout],
+    ...printedCategory(card.category),
     displayNumber: 'number' in card ? card.number : null,
     players: isScanSkin(card) ? projectPlayers({ id: card.id, players: card.players }) : null,
     face: { kind: 'scan', cardId: card.id },

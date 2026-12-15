@@ -22,6 +22,7 @@ const FARM_HAND = cardEntry('B085_FarmHand', 'B085', {
   publicType: 'occupation',
   face: { kind: 'card', cardId: 'B085_FarmHand', cardType: 'occupation' },
   cost: { kind: 'unlisted' },
+  category: 'FARM_PLANNER',
 })
 const PR01 = parentEntry('PR01', 'mother', -0.75)
 
@@ -91,6 +92,7 @@ describe('encyclopedia filter sidebar', () => {
     expect(store.getState().filters).toEqual({
       groups: ['A', 'B'],
       types: [],
+      categories: [],
       cost: { resources: ['food'], upgradeReturn: false },
       points: { min: null, max: null, unlisted: false },
       extraVp: false,
@@ -105,9 +107,26 @@ describe('encyclopedia filter sidebar', () => {
 
     expect(group('Deck or expansion')).toEqual(['Deck A', 'Deck B', 'Standard Major Improvements', 'Parent Cards', 'Through the Seasons'])
     expect(group('Card type')).toEqual(['Minor Improvement', 'Occupation', 'Major Improvement', 'Mother', 'Season Rule'])
+    expect(group('Category')).toEqual(['Farm Planner'])
     expect(group('Printed cost resources')).toEqual(['Clay', 'Food', 'Grain', 'Upgrade by returning a card'])
     expect(within(sidebar()).getByRole('group', { name: 'Printed cost resources' }))
       .toHaveAccessibleDescription('Matches if any printed cost option uses a selected resource')
+  })
+
+  it('narrows by printed category and hides the group when no listed card prints one', async () => {
+    const store = renderBrowser()
+    fireEvent.click(within(sidebar()).getByRole('checkbox', { name: 'Farm Planner' }))
+    await results(1)
+    expect(screen.getByRole('button', { name: 'View Farm Hand' })).toBeInTheDocument()
+    expect(store.getState().filters.categories).toEqual(['FARM_PLANNER'])
+    fireEvent.click(screen.getByRole('button', { name: 'Remove filter: Farm Planner' }))
+    await results(29)
+  })
+
+  it('leaves out the category group for a catalog without printed categories', () => {
+    const encyclopedia = encyclopediaOf([BASEBOARDS, COOKING_HEARTH, PR01].map(entry => itemFor(entry)))
+    render(<EncyclopediaBrowser encyclopedia={encyclopedia} navigation={navigation} locale="en" store={createEncyclopediaBrowseStore()} />)
+    expect(within(sidebar()).queryByRole('group', { name: 'Category' })).toBeNull()
   })
 
   it('narrows by an inclusive fixed points range, unlisted points and the bonus mark, then clears them all', async () => {
@@ -131,6 +150,7 @@ describe('encyclopedia filter sidebar', () => {
     expect(store.getState().filters).toEqual({
       groups: [],
       types: [],
+      categories: [],
       cost: { resources: [], upgradeReturn: false },
       points: { min: -0.75, max: 0, unlisted: true },
       extraVp: true,
@@ -157,6 +177,7 @@ describe('selected encyclopedia filters', () => {
     act(() => store.setFilters({
       groups: ['B', 'parents'],
       types: ['mother'],
+      categories: ['FARM_PLANNER'],
       cost: { resources: ['clay', 'food'], upgradeReturn: true },
       points: { min: -0.75, max: 2.5, unlisted: true },
       extraVp: true,
@@ -166,6 +187,7 @@ describe('selected encyclopedia filters', () => {
       'Remove filter: Deck B',
       'Remove filter: Parent Cards',
       'Remove filter: Mother',
+      'Remove filter: Farm Planner',
       'Remove filter: Clay',
       'Remove filter: Food',
       'Remove filter: Upgrade by returning a card',
@@ -241,6 +263,7 @@ describe('encyclopedia phone filter panel', () => {
     expect(store.getState().filters).toEqual({
       groups: [],
       types: ['season'],
+      categories: [],
       cost: { resources: [], upgradeReturn: false },
       points: { min: -0.75, max: null, unlisted: false },
       extraVp: false,

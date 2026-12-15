@@ -11,6 +11,7 @@ import { encyclopediaGroupLabel, encyclopediaPointsApply, encyclopediaTypeLabel 
 import { encyclopediaFieldText } from './encyclopedia-text'
 import { encyclopediaShareUrl } from './encyclopedia-url'
 import { useModalDialog } from '../../hooks/useModalDialog'
+import { cardCategoryLabel } from '../../components/common/card-category'
 
 type DetailProps = {
   entryKey: string
@@ -97,6 +98,7 @@ function EntryDetail({ item, locale, titleId, onClose }: { item: EncyclopediaIte
       <dl className="encyclopedia-detail__facts">
         <Fact label={t(locale, 'ui.encyclopedia.filters.group')}>{encyclopediaGroupLabel(locale, entry.group)}</Fact>
         <Fact label={t(locale, 'ui.encyclopedia.filters.type')}>{encyclopediaTypeLabel(locale, entry.publicType)}</Fact>
+        {entry.category ? <Fact label={t(locale, 'ui.encyclopedia.filters.category')}>{cardCategoryLabel(locale, entry.category)}</Fact> : null}
         {entry.players ? <Fact label={t(locale, 'ui.encyclopedia.detail.players')}>{playersText(entry.players, locale)}</Fact> : null}
         <Fact label={t(locale, 'platform.cost')}><CostFact cost={entry.cost} locale={locale} /></Fact>
         <Fact label={t(locale, 'ui.encyclopedia.detail.points')}><PointsFact entry={entry} locale={locale} /></Fact>
