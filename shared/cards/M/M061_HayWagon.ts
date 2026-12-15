@@ -11,8 +11,8 @@ const bonusActionFlow = (): ActionFlow => ({
   type: 'xor',
   optional: true,
   children: [
-    { type: 'leaf', actionId: 'construct', sourceCard: CARD_ID, actionContext: { trueAction: false } },
-    { type: 'leaf', actionId: 'renovate-house', sourceCard: CARD_ID, actionContext: { trueAction: false } },
+    { type: 'leaf', actionId: 'construct', sourceCard: CARD_ID },
+    { type: 'leaf', actionId: 'renovate-house', sourceCard: CARD_ID },
   ],
 })
 

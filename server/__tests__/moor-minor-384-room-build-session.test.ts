@@ -1,6 +1,5 @@
-import type { GameSession as SessionRuleOwner } from '../game/authoritative-session'
 import { describe, expect, it } from 'vitest'
-import { GameSession } from '../game/authoritative-session'
+import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import {
   executeCardListener,
   getRegisteredCardListeners,
@@ -9,8 +8,10 @@ import {
 import { getCardEffect } from '../../shared/cards/card-effects'
 import { writeCardExtraData } from '../../shared/cards/helpers/card-state'
 import { meetsCardPrerequisites } from '../../shared/cards/helpers/prerequisites'
-import { workersAvailable, setWorkersAtHome } from '../../shared/domain/player'
-import type { ActionChoiceOption, ActionFlow, GameState, PlayerState, Resource, SessionResponse } from '../../shared/contract/types'
+import { familySize, workersAvailable, setWorkersAtHome } from '../../shared/domain/player'
+import { createWorkSession } from './_helpers/session-fixtures'
+import { sessionOptions } from './_helpers/card-regression-session'
+import type { ActionFlow, GameState, PlayerState, Resource } from '../../shared/contract/types'
 import type { DraftGameEvent } from '../../shared/contract/events'
 import { M036_PeatMoss } from '../../shared/cards/M/M036_PeatMoss'
 
@@ -70,15 +71,15 @@ const expectWait = (resp: SessionResponse) => {
 }
 
 const chooseByLabel = (resp: SessionResponse, labelKey: string) => {
-  const interaction = expectWait(resp)
-  const option = interaction.request.options?.find((entry) => entry.labelKey === labelKey)
+  expectWait(resp)
+  const option = sessionOptions(resp).find(entry => entry.labelKey === labelKey)
   expect(option).toBeDefined()
   return option!
 }
 
 const chooseNonSkip = (resp: SessionResponse) => {
-  const interaction = expectWait(resp)
-  const option = interaction.request.options?.find((entry: ActionChoiceOption) => entry.value !== '__skip__')
+  expectWait(resp)
+  const option = sessionOptions(resp).find(entry => entry.value !== '__skip__')
   expect(option).toBeDefined()
   return option!
 }
@@ -91,9 +92,7 @@ const chooseConstructIfOffered = (session: GameSession, resp: SessionResponse) =
 
 const selectRooms = (session: GameSession, resp: SessionResponse, count: number) => {
   const interaction = expectWait(resp)
-  expect(interaction.request.kind).toBe('farm-select')
-  expect(interaction.request.farm.farmType).toBe('room')
-  if (interaction.request.farm.farmType !== 'room') throw new Error('expected room farm')
+  if (interaction.request.kind !== 'farm-select' || interaction.request.farm.farmType !== 'room') throw new Error('expected room farm')
   expect(interaction.request.farm.maxSelections).toBeGreaterThanOrEqual(count)
   return session.commitSelectionChoice(interaction.playerIndex, {
     rooms: interaction.request.farm.selectableTiles.slice(0, count),
@@ -102,16 +101,14 @@ const selectRooms = (session: GameSession, resp: SessionResponse, count: number)
 
 const selectStables = (session: GameSession, resp: SessionResponse, count: number) => {
   const interaction = expectWait(resp)
-  expect(interaction.request.kind).toBe('farm-select')
-  expect(interaction.request.farm.farmType).toBe('stable')
-  if (interaction.request.farm.farmType !== 'stable') throw new Error('expected stable farm')
+  if (interaction.request.kind !== 'farm-select' || interaction.request.farm.farmType !== 'stable') throw new Error('expected stable farm')
   expect(interaction.request.farm.maxSelections).toBeGreaterThanOrEqual(count)
   return session.commitSelectionChoice(interaction.playerIndex, {
     stables: interaction.request.farm.selectableTiles.slice(0, count),
   })
 }
 
-const listenerById = (ruleOwner: SessionRuleOwner, id: string) => {
+const listenerById = (ruleOwner: GameSession, id: string) => {
   const listener = ruleOwner.withCtx(() => getRegisteredCardListeners()).find((entry) => entry.id === id)
   expect(listener).toBeDefined()
   return listener!
@@ -239,10 +236,10 @@ describe('M061 Hay Wagon', () => {
 
     expect(result?.flow).toMatchObject({ type: 'xor', optional: true })
     expect(actionIds(result?.flow)).toEqual(['construct', 'renovate-house'])
-    const flow = result!.flow as Extract<ActionFlow, { type: 'xor' }>
-    for (const child of flow.children) {
+    if (result?.flow?.type !== 'xor') throw new Error('expected Hay Wagon action choices')
+    for (const child of result.flow.children) {
       expect(child.type).toBe('leaf')
-      if (child.type === 'leaf') expect(child.actionContext?.trueAction).toBe(false)
+      if (child.type === 'leaf') expect(child.actionContext?.trueAction).not.toBe(false)
     }
   })
 
@@ -262,15 +259,23 @@ describe('M061 Hay Wagon', () => {
     expect(result).toBeUndefined()
   })
 
-  it('gifted Build Rooms does not consume an extra worker', () => {
-    const session = setup()
-    const player = session.state.players[0]!
-    player.id = 'p1'
-    player.minorPlayed = ['M061_HayWagon']
-    player.resources = fullResources({ wood: 2, reed: 2, horse: 2 })
-    const forest = session.state.actionSpaces.find((space) => space.id === 'forest')!
-    forest.resources.wood = 3
-    session.loadState(session.state)
+  it.each([
+    { rooms: 2, family: 2, food: 20 },
+    { rooms: 3, family: 3, food: 21 },
+  ])('Build Rooms from $rooms rooms triggers Family Friendly Home only with a spare room', ({ rooms, family, food }) => {
+    const session = createWorkSession({
+      options: { enableFarmersOfTheMoor: true },
+      configure: state => {
+        const player = state.players[0]!
+        player.farmTerrain = []
+        player.minorPlayed = ['M061_HayWagon', 'A021_FamilyFriendHome']
+        player.occupationPlayed = ['A086_AnimalTamer']
+        player.resources = fullResources({ wood: 2, reed: 2, horse: 2, food: 20 })
+        player.rooms = rooms
+        if (rooms === 3) player.roomTiles.push({ row: 0, col: 0 })
+        state.actionSpaces.find(space => space.id === 'forest')!.resources.wood = 3
+      },
+    })
 
     let resp = session.takeAction(0, 'forest')
     expect(workersAvailable(resp.state, resp.state.players[0]!)).toBe(1)
@@ -279,9 +284,36 @@ describe('M061 Hay Wagon', () => {
     resp = selectRooms(session, resp, 1)
 
     expect(resp.ok).toBe(true)
-    expect(resp.state.players[0]!.rooms).toBe(3)
-    expect(workersAvailable(resp.state, resp.state.players[0]!)).toBe(1)
+    const owner = resp.state.players[0]!
+    expect(owner.rooms).toBe(rooms + 1)
+    expect(familySize(owner)).toBe(family)
+    expect(owner.resources).toMatchObject({ food, wood: 0, reed: 0 })
+    expect(workersAvailable(resp.state, owner)).toBe(1)
     expect(resp.state.actionSpaces.find((space) => space.id === 'farm-expansion')?.takenBy).toEqual([])
+    session.dispose()
+  })
+
+  it('grants a Renovation without using a redevelopment space for Countryman', () => {
+    const session = createWorkSession({
+      options: { enableFarmersOfTheMoor: true, playerCount: 5 },
+      configure: state => {
+        const player = state.players[0]!
+        player.farmTerrain = []
+        player.minorPlayed = ['M061_HayWagon']
+        player.occupationPlayed = ['D175_Countryman']
+        player.fields = [{ row: 1, col: 1, stacks: [] }]
+        player.resources = fullResources({ clay: 2, reed: 1, grain: 1 })
+        state.actionSpaces.find(space => space.id === 'forest')!.resources.wood = 3
+      },
+    })
+    const offered = session.takeAction(0, 'forest')
+    const result = session.resolveChoice(0, chooseByLabel(offered, 'actions.renovate-house.name').value)
+    expect(result.ok, result.error).toBe(true)
+    expect(result.state.players[0]!.houseType).toBe('clay')
+    expect(result.state.players[0]!.resources).toMatchObject({ wood: 3, clay: 0, reed: 0, grain: 1 })
+    expect(expectWait(result).request.kind).toBe('confirm-next-player')
+    expect(result.state.actionSpaces.filter(space => space.takenBy.length).map(space => space.id)).toEqual(['forest'])
+    session.dispose()
   })
 })
 
