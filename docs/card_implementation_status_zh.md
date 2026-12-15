@@ -108,7 +108,7 @@
 | `A082_WorkCertificate` | runtime 使用共享 partial-take helper 从 accumulation space 移除资源 |
 | `A113_HeresyTeacher` | OA 按牌面对全部合格 Logical Field 在底部加菜，包含 Card Field。 |
 | `A169_OffSiter` | 统计 owner 已建 major improvement 与 alsoCountsAs major 小改的 printed wood/clay/reed/stone cost（含 fee cost），总数首次达到 9+ 后锁定提供 1 extra room capacity。 |
-| `A170_Hayward` | owner 可在 fencing legal 时通过 anytime action 触发普通 fence flow，不放置工人；该实现仍保留普通 fence listener 语义。 |
+| `A170_Hayward` | 可以随时建造栅栏，无需放置工人。实际建造栅栏的效果仍会触发。此次建造不算「围栏」行动，不能享受篱笆护理员等要求执行该行动的折扣。 |
 | `A171_Sidekick` | owner 在行动卡放人后，可立即选择支付 1 food，通过 `place-farmer-on-space` 在紧邻左侧已揭示行动卡放置另一个可用工人；固定版图行动格既不能启动也不能成为连锁目标，不跳过未揭示 round slot；准入在预留该 1 food 后使用普通放置检查清单（`canPlaceWorkerOnSpace`），覆盖目标行动的 hook/listener veto，Farmers of the Moor 下还要求健康的人，避免付费后目标行动无可执行选项；每步新放人目标用格完成后立即激活 cascaded action-space immediately-after listener，继续向左检查，停止于无左邻、无 food、无可进入的人、目标 occupied / blocked / 未开放 / 不可执行或 `sidekickChain` 已访问。 |
 | `A173_ClayThief` | round start 资源累积后若 hollow-56 有 clay 且未使用，可选标记 used / 更新 infobox，并收取 hollow-56 当前全部 clay；无 clay 或已 used 不触发。 |
 | `A174_MasterHora` | owner 在六个 5/6 灰色农夫 linked extension spaces 放人前（含 card-granted extra `place-farmer` 目标选择）可选 1 food -> 1 vegetable；共享当前步骤准入允许通过此 before 尝试；宿主随后仍不可用时等待合法 anytime 或进入 blocked，由玩家显式 undo。 |

@@ -4,13 +4,13 @@ import { installOfficialCardRegistry } from '../../cards/__tests__/card-environm
 installOfficialCardRegistry()
 
 import { describe, expect, it } from 'vitest'
-import { A088_HedgeKeeper } from '../../cards/A/A088_HedgeKeeper'
 import {
   canStartFencing,
   getFenceCount,
 } from '../effects/fencing'
 import { validateFenceSelection } from '../../domain/farmyard'
-import type { GameState, PlayerState, TradeModifier } from '../../contract/types'
+import type { GameState, PlayerState } from '../../contract/types'
+import { createInitialPlayerStats } from '../../session/stats'
 
 const createPlayer = (): PlayerState => ({
   id: 'p1',
@@ -26,11 +26,9 @@ const createPlayer = (): PlayerState => ({
   stableAnimals: {}, pastures: [], fenceSegments: [],
   majorEffects: { wellRounds: 0 }, startPlayer: false,
   activeModifiers: [], cardStates: {},
+  extraOccupationsFromCards: [], playedCards: [],
+  stats: createInitialPlayerStats({ isFirstPlayer: false }), parentCards: { mother: null, father: null },
 })
-
-const hedgeKeeperModifier = { ...A088_HedgeKeeper.impl.modifiers![0] } as TradeModifier
-
-const fakeState = { actionSpaces: [], players: [] } as unknown as GameState
 
 const tile00Edges = ['H-0-0', 'H-1-0', 'V-0-0', 'V-0-1']
 
@@ -45,17 +43,11 @@ describe('fencing pasture', () => {
     expect(result.player.resources.wood).toBe(6)
   })
 
-  it('allows starting fencing with Hedge Keeper discount', () => {
+  it.each([true, false])('checks the Hedge Keeper discount for trueAction=%s', trueAction => {
     const player = createPlayer()
     player.resources.wood = 1
-    player.activeModifiers = [hedgeKeeperModifier]
-    expect(canStartFencing(new ActionHookRegistry(), fakeState, player)).toBe(true)
-  })
-
-  it('allows minimum-pasture fencing with Hedge Keeper discount (canStartFencing path)', () => {
-    const player = createPlayer()
-    player.resources.wood = 1
-    player.activeModifiers = [hedgeKeeperModifier]
-    expect(canStartFencing(new ActionHookRegistry(), fakeState, player)).toBe(true)
+    player.occupationPlayed.push('A088_HedgeKeeper')
+    const state = { actionSpaces: [], players: [player] } as unknown as GameState
+    expect(canStartFencing(new ActionHookRegistry(), state, player, undefined, { trueAction })).toBe(trueAction)
   })
 })

@@ -1,10 +1,34 @@
 import { defineOccupationCard } from '../card-source'
-import type { TradeModifier } from '../../contract/types'
 import type { CardImpl } from '../registry'
+
+const CARD_ID = 'A088_HedgeKeeper'
+
+const cardImpl = {
+  listeners: [{
+    id: 'A088-hedge-keeper-fencing-discount',
+    cardIds: [CARD_ID],
+    actions: ['fence'],
+    phases: ['computeCosts'],
+    monotoneFenceCost: true,
+    handler: context => {
+      if (context.trueAction === false) return
+      return {
+        trades: [{
+          from: {},
+          to: { wood: 1 },
+          max: 3,
+          scope: 'action',
+          source: CARD_ID,
+          sourceId: CARD_ID,
+        }],
+      }
+    },
+  }],
+} satisfies CardImpl
 
 export const A088_HedgeKeeper = defineOccupationCard({
   meta: {
-    id: "A088_HedgeKeeper",
+    id: CARD_ID,
     name: "Hedge Keeper",
     deck: "A",
     number: 88,
@@ -13,16 +37,7 @@ export const A088_HedgeKeeper = defineOccupationCard({
     cost: {},
     players: "1+",
   },
-  impl: {
-  modifiers: [{
-        type: 'trade',
-        cardId: 'A088_HedgeKeeper',
-        appliesTo: ['fencing'],
-        from: {},
-        to: { wood: 1 },
-        max: 3,
-      } as TradeModifier],
-} satisfies CardImpl,
+  impl: cardImpl,
 })
 
 export const A088_HedgeKeeper_impl = A088_HedgeKeeper.impl
