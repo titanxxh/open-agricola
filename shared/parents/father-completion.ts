@@ -1,6 +1,7 @@
 import type { ActionChoiceOption, ActionDefinition, ActionExecutionContext, ActionExecutionResult, ActionFlow, ChoiceEffectPreview, GameState, OrdinaryCardType, PlayerState, Resource } from '../contract/types'
 import { animalKeysForState, type AnimalKey } from '../contract/animals'
 import { countUnusedFarmyardSpaces } from '../domain/farm'
+import { getStableCountForCards } from '../domain/stables'
 import { getFencedStableCount } from '../domain/pasture'
 import { computeAnimalZones, readAnimalCountsForZoneAssignment } from '../domain/animal-zones'
 import { buildSowFarmInteraction } from '../domain/farmyard-interaction'
@@ -108,7 +109,7 @@ export const isFatherRequirementSatisfied = (
         case 'pasture':
           return player.pastures.length >= requirement.amount
         case 'stable':
-          return player.stableTiles.length >= requirement.amount
+          return getStableCountForCards(player) >= requirement.amount
         case 'fenced-stable':
           return getFencedStableCount(player) >= requirement.amount
         case 'family-member':
