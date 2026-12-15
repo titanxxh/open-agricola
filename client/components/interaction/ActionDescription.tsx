@@ -5,7 +5,7 @@ import type { ChoiceDescriptionPreview, ChoiceEffectPreview, RuleAmount, RuleCon
 import type { RuleOperationPreview } from '../../../shared/contract/rule-operation-previews'
 import { ResourceLine } from '../common/ResourceLine'
 import { ResourceText } from '../common/ResourceText'
-import { getCardDisplayName, translateCardText } from '../common/cardText'
+import { getCardDisplayName, removedUpgradeCardText, translateCardText } from '../common/cardText'
 import { getPlayerDisplayName } from '../../utils/player-name'
 
 export const hasPositiveResources = (resources?: Record<string, number | undefined>) =>
@@ -89,6 +89,7 @@ const renderRuleOperation = (locale: Locale, operation: RuleOperationPreview): R
 export const renderEffectPreview = (
   locale: Locale,
   effectPreview: ChoiceEffectPreview,
+  sourceCard?: string,
 ): ReactNode => {
   if (effectPreview.kind === 'resourceBundle') return <ResourceLine locale={locale} resources={effectPreview.resources} />
   if (effectPreview.kind === 'firstMissingResource') return <span>{t(locale, 'ui.ruleFirstMissingResource')}{': '}{effectPreview.resources.map((resource, index) => <span key={resource}>{index ? ' → ' : ''}<ResourceLine locale={locale} resources={{ [resource]: effectPreview.amount }} /></span>)}</span>
@@ -210,14 +211,15 @@ export const renderEffectPreview = (
     ))}</span>
   }
   if (effectPreview.kind === 'payment') {
+    const removal = removedUpgradeCardText(locale, sourceCard, effectPreview.cardUsed)
     return (
       <span className="payment-option-content">
         {hasPositiveResources(effectPreview.resourcesPaid) ? (
           <ResourceLine locale={locale} mode="payment" resources={effectPreview.resourcesPaid ?? {}} hideZero />
-        ) : (
+        ) : removal ? null : (
           <span>{t(locale, 'ui.interactionPaymentFree')}</span>
         )}
-        {!!effectPreview.cardUsed && (
+        {removal ? <span className="payment-option-card">{removal}</span> : !!effectPreview.cardUsed && (
           <span className="payment-option-card">
             {' '}
             ({t(locale, 'ui.interactionPaymentReturn')} {getCardDisplayName(locale, effectPreview.cardUsed)})

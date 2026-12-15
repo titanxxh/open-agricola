@@ -25,6 +25,16 @@ describe('card encyclopedia printed costs', () => {
     expect(entry('card:D059_EarthOven').cost).toMatchObject({ returnCards: ['Major_Fireplace1', 'Major_Fireplace2'] })
   })
 
+  it('excludes removed cards from the return-to-supply filter', () => {
+    expect(entry('card:M106_HorseButchery').cost).toEqual({
+      kind: 'unlisted',
+      removeCards: ['Major_Moor_HorseSlaughterhouse1', 'Major_Moor_HorseSlaughterhouse2'],
+    })
+    expect(entry('card:M085_OvenInstallation').cost).toEqual({
+      kind: 'unlisted', returnCards: ['Major_Moor_HeatingOven'],
+    })
+  })
+
   it('keeps same-named majors as separate entities with their own costs', () => {
     expect(['Major_Fireplace1', 'Major_Fireplace2', 'Major_Fireplace3'].map((id) => {
       const { group, displayNumber, cost } = entry(`major:${id}`)

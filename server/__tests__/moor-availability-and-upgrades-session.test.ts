@@ -124,6 +124,15 @@ const upgrades = [
 ] as const
 
 describe('Upgrade identity and supply', () => {
+  it('cannot remove a Horse Slaughterhouse that is still in the supply', () => {
+    const session = setup()
+    take(session, 0, 'Major_Fireplace1', 'Major_Fireplace2')
+    rejectMinor(session, 'M106_HorseButchery')
+    expect(session.state.availableMajorImprovements).toEqual(expect.arrayContaining([
+      'Major_Moor_HorseSlaughterhouse1', 'Major_Moor_HorseSlaughterhouse2',
+    ]))
+  })
+
   it.each([1, 2])('removes only Horse Slaughterhouse %i from play when upgraded', copy => {
     const session = setup()
     const paid = 'Major_Moor_HorseSlaughterhouse' + copy

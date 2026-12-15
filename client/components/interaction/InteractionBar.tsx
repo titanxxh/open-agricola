@@ -1,4 +1,4 @@
-import { renderResourceAwareText, renderEffectPreview, renderDescriptionPreview, hasPositiveResources, renderPaymentSourceCards } from './ActionDescription'
+import { renderResourceAwareText, renderEffectPreview, renderDescriptionPreview, hasPositiveResources } from './ActionDescription'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Locale } from '../../../shared/i18n'
 import { t } from '../../../shared/i18n'
@@ -12,7 +12,7 @@ import type {
   Resource,
 } from '../../../shared/contract/types'
 import { AnytimeBar } from './AnytimeBar'
-import { getCardDisplayName, translateCardText } from '../common/cardText'
+import { translateCardText } from '../common/cardText'
 import { getGuestDispatchLabel } from '../common/guestText'
 import { getParentFatherOptionText } from '../common/parentCardText'
 import { ResourceQuantitySelectPanel } from './ResourceQuantitySelectPanel'
@@ -83,6 +83,7 @@ const getEffectPreviewSubtitle = (
 const renderOptionLabel = (
   locale: Locale,
   option: ActionChoiceOption,
+  sourceCard?: string,
 ): ReactNode => {
   const parentLabel = getParentFatherOptionText(locale, option)
   if (parentLabel) return renderResourceAwareText(parentLabel)
@@ -92,27 +93,12 @@ const renderOptionLabel = (
     typeof option.labelParams === 'object' &&
     'resourcesPaid' in option.labelParams
   ) {
-    return (
-      <span className="payment-option-content">
-        {Object.keys(option.labelParams.resourcesPaid as PaymentResourceMap).filter(k => (option.labelParams?.resourcesPaid as Record<string, number>)[k] > 0).length === 0 ? (
-          <span>{t(locale, 'ui.interactionPaymentFree')}</span>
-        ) : (
-          <ResourceLine locale={locale} mode="payment" resources={option.labelParams.resourcesPaid as PaymentResourceMap} hideZero />
-        )}
-        {!!option.labelParams.cardUsed && (
-          <span className="payment-option-card">
-            {' '}
-            ({t(locale, 'ui.interactionPaymentReturn')} {getCardDisplayName(locale, option.labelParams.cardUsed as string)})
-          </span>
-        )}
-        {renderPaymentSourceCards(
-          locale,
-          Array.isArray(option.labelParams.sourceCards)
-            ? (option.labelParams.sourceCards as string[])
-            : undefined,
-        )}
-      </span>
-    )
+    return renderEffectPreview(locale, {
+      kind: 'payment',
+      resourcesPaid: option.labelParams.resourcesPaid as PaymentResourceMap,
+      cardUsed: option.labelParams.cardUsed as string | undefined,
+      sourceCards: Array.isArray(option.labelParams.sourceCards) ? option.labelParams.sourceCards as string[] : undefined,
+    }, sourceCard)
   }
   if (
     option.labelKey === 'ui.interactionResourceExchange' &&
@@ -171,13 +157,14 @@ const renderOptionLabel = (
 const renderOptionContent = (
   locale: Locale,
   option: ActionChoiceOption,
+  sourceCard?: string,
 ): ReactNode => {
   const guest = getGuestDispatchLabel(locale, option)
   if (guest) return guest
   const description = option.descriptionPreview ?? (option.effectPreview?.kind === 'rule' ? option.effectPreview.description : undefined)
   const identityInDescription = description && description.kind !== 'conditional' && description.labelKey === option.labelKey
     && (description.kind !== 'action' || description.showLabel !== false)
-  const identity = option.labelRole === 'identity' && !identityInDescription ? renderOptionLabel(locale, option) : null
+  const identity = option.labelRole === 'identity' && !identityInDescription ? renderOptionLabel(locale, option, sourceCard) : null
   if (option.descriptionPreview) {
     return (
       <span className="interaction-option-stack">
@@ -189,7 +176,7 @@ const renderOptionContent = (
     )
   }
   if (!option.effectPreview) {
-    return <span>{renderOptionLabel(locale, option)}{option.targetCard ? <span className="interaction-option-subtitle" data-target-card={option.targetCard.cardId}>
+    return <span>{renderOptionLabel(locale, option, sourceCard)}{option.targetCard ? <span className="interaction-option-subtitle" data-target-card={option.targetCard.cardId}>
       {t(locale, 'ui.choiceActionCard')}: {option.targetCard.actionNameKeys.map((key) => t(locale, key)).join(' / ')}
     </span> : null}</span>
   }
@@ -198,7 +185,7 @@ const renderOptionContent = (
     <span className="interaction-option-stack">
       {identity ? <span className="interaction-option-title">{identity}</span> : null}
       <span className="interaction-option-main">
-        {renderEffectPreview(locale, option.effectPreview)}
+        {renderEffectPreview(locale, option.effectPreview, sourceCard)}
       </span>
       {subtitle ? (
         <span className="interaction-option-subtitle">{subtitle}</span>
@@ -216,12 +203,14 @@ const renderChoiceOptionContent = ({
   isOptionalActionPrompt,
   optionalActionName,
   triggerCardName,
+  sourceCard,
 }: {
   locale: Locale
   option: ActionChoiceOption
   isOptionalActionPrompt: boolean
   optionalActionName: string | null
   triggerCardName: string | null
+  sourceCard?: string
 }): ReactNode => {
   if (isOptionalActionPrompt && isSkipChoiceOption(option)) {
     if (triggerCardName) {
@@ -231,7 +220,7 @@ const renderChoiceOptionContent = ({
       return t(locale, 'ui.interactionOptionalSkipAction', { action: optionalActionName })
     }
   }
-  return renderOptionContent(locale, option)
+  return renderOptionContent(locale, option, sourceCard)
 }
 
 function ChoiceSingleSelectPanel({ locale, options, defaultValue, confirmLabelKey, resolveChoice, isInteractive }: {
@@ -736,6 +725,7 @@ export const InteractionBar = ({
                           isOptionalActionPrompt: choiceModel.isOptionalActionPrompt,
                           optionalActionName: choiceModel.optionalActionName,
                           triggerCardName: choiceModel.triggerCardName,
+                          sourceCard: model.pending.choice?.sourceCard,
                         })}
                       </button>
                     )

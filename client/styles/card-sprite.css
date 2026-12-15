@@ -567,6 +567,16 @@
   word-wrap: anywhere;
 }
 
+.card-prerequisite[data-upgrade] .prerequisite-text {
+  padding-inline: 3px 11px;
+  font-size: 10.5px;
+  line-height: 12px;
+  text-align: center;
+  word-break: keep-all;
+  hyphens: auto;
+  text-wrap: balance;
+}
+
 /* Card description area */
 .card-desc {
   position: absolute;

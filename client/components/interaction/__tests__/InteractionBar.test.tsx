@@ -665,6 +665,24 @@ describe('InteractionBar', () => {
     expect(html).toContain('via')
   })
 
+  it('identifies the exact card to remove when both upgrades have the same name', () => {
+    const html = renderBarHtml((input) => {
+      input.pending.choice = {
+        ...pendingChoice,
+        promptKey: 'prompt.selectPayment',
+        sourceCard: 'M106_HorseButchery',
+        options: [1, 2].map(copy => ({
+          value: String(copy),
+          labelKey: 'prompt.selectPaymentOption',
+          effectPreview: { kind: 'payment', resourcesPaid: {}, cardUsed: 'Major_Moor_HorseSlaughterhouse' + copy },
+        })),
+      }
+    })
+    expect(html).toContain('Remove M001 Horse Slaughterhouse')
+    expect(html).toContain('Remove M002 Horse Slaughterhouse')
+    expect(html).not.toContain('Return Horse Slaughterhouse')
+  })
+
   it('localizes seasonal sources in the choice subtitle and payment preview', () => {
     const html = renderBarHtml((input) => {
       input.locale = 'zh'

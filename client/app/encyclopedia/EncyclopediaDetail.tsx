@@ -173,9 +173,9 @@ const COST_STATE_KEYS: Readonly<Record<EncyclopediaCost['kind'], string>> = {
 }
 
 function CostFact({ cost, locale }: { cost: EncyclopediaCost; locale: Locale }) {
-  const returnNames = cost.kind === 'notApplicable' || !cost.returnCards
-    ? []
-    : [...new Set(cost.returnCards.map(id => getCardDisplayName(locale, id)))]
+  const removal = cost.kind !== 'notApplicable' && cost.removeCards
+  const upgradeCards = cost.kind === 'notApplicable' ? [] : cost.removeCards ?? cost.returnCards ?? []
+  const upgradeNames = [...new Set(upgradeCards.map(id => getCardDisplayName(locale, id)))]
   return (
     <>
       <span className="encyclopedia-cost__state">{t(locale, COST_STATE_KEYS[cost.kind])}</span>
@@ -189,9 +189,9 @@ function CostFact({ cost, locale }: { cost: EncyclopediaCost; locale: Locale }) 
           ))}
         </span>
       ) : null}
-      {returnNames.length > 0 ? (
+      {upgradeNames.length > 0 ? (
         <span className="encyclopedia-cost__upgrade">
-          {`${t(locale, 'ui.encyclopedia.cost.upgradeReturn')} · ${returnNames.join(t(locale, 'ui.listSeparator'))}`}
+          {`${t(locale, removal ? 'platform.remove' : 'ui.encyclopedia.cost.upgradeReturn')} · ${upgradeNames.join(t(locale, 'ui.listSeparator'))}`}
         </span>
       ) : null}
     </>

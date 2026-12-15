@@ -27,6 +27,7 @@ export type CardMeta = {
   isBaking?: boolean
   passing?: boolean
   returnCards?: string[]
+  removesPaidCard?: boolean
   alsoCountsAs?: string[]
   enablesPalisades?: boolean
   artUrl?: string
@@ -127,6 +128,7 @@ const customCardToMeta = ({ cardJson: card, cardType }: CustomCardMetadata): Car
   isBaking: card.isBaking,
   passing: card.passing,
   returnCards: card.returnCards,
+  removesPaidCard: card.removesPaidCard,
   alsoCountsAs: card.alsoCountsAs,
   locales: card.locales,
 })

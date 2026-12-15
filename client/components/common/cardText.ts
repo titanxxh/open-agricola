@@ -1,5 +1,6 @@
 import type { Locale } from '../../../shared/i18n'
 import { cardText, t } from '../../../shared/i18n'
+import { officialCardDisplayNumber } from '../../../shared/projections/card-display-number'
 import { getCardMeta, type CardMeta } from '../../services/card-meta'
 
 export type CardType = 'occupation' | 'minor' | 'major'
@@ -26,6 +27,18 @@ export const getCardDisplayName = (
 
   const name = cardText(locale, cardId, meta).name
   return name === cardId && !meta ? humanizeCardId(cardId) : name
+}
+
+export const removedUpgradeCardText = (
+  locale: Locale,
+  upgradeId: string | undefined,
+  paidId: string | undefined,
+): string | undefined => {
+  if (!upgradeId || !paidId) return
+  const upgrade = getCardMeta(upgradeId)
+  if (!upgrade?.removesPaidCard || !upgrade.returnCards?.includes(paidId)) return
+  return [t(locale, 'platform.remove'), officialCardDisplayNumber(paidId), getCardDisplayName(locale, paidId)]
+    .filter(Boolean).join(' ')
 }
 
 export const getCardDisplayText = (
