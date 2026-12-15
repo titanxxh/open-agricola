@@ -141,6 +141,18 @@ describe('A150_Stagehand session', () => {
 describe('ae-negative-16-build', () => {
   const { sessions, save, turn, drive, stage, offer } = audit16Build
   afterEach(()=>sessions.splice(0).forEach(s=>s.dispose()))
+  it('does not borrow the Fencing space bonus for a Stagehand action', () => {
+    const session = stage(0)
+    session.state.players[0]!.occupationPlayed.push('B094_StockProtector')
+    session.loadState(session.state)
+    let pending = offer(session)
+    if (pending.interaction.stateId === 'wait' && pending.interaction.request.kind === 'confirm-player-switch') {
+      pending = session.resolveChoice(pending.interaction.request.fromPlayerIndex, 'confirm')
+    }
+    expect(pending.state.players[0]!.resources.wood).toBe(0)
+    expect(pending.interaction).toMatchObject({ request: { kind: 'confirm-next-player' } })
+  })
+
   it('applies Hedge Keeper to the Stagehand owner when an opponent visits Traveling Players', () => {
     const session = stage(4)
     session.state.players[0]!.occupationPlayed.push('A088_HedgeKeeper')

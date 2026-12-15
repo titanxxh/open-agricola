@@ -236,12 +236,12 @@ describe('priority plan implementations', () => {
     const listener = findListener('B94-stock-protector-isdoable-fencing')
     const player = createPlayer()
     player.occupationPlayed = ['B094_StockProtector']
-    player.resources.wood = 0
+    player.resources.wood = 2
 
     const result = executeCardListener(listener!, {
       state: createState(player),
       player,
-      space: createSpace('fence'),
+      space: createSpace('fencing'),
       actionId: 'fence',
       phase: 'isDoable',
       doable: false,
