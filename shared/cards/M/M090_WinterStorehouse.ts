@@ -11,6 +11,7 @@ const listener: CardListenerRegistration = {
   id: 'M090-winter-storehouse-anytime',
   cardIds: [CARD_ID],
   actions: ['anytime'],
+  blockedAnytimeInteractionKinds: ['feed'],
   phases: ['anytime' as ActionHookPhase],
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const usage = usageCounters(context.player, CARD_ID)

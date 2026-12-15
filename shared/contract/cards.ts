@@ -50,6 +50,7 @@ export type CardDefinition = {
   prerequisite?: string
   maxRound?: number
   isCookery?: boolean
+  exchangesUseCookery?: boolean
   isBaking?: boolean
   returnCards?: string[]
   occupationPrerequisites?: CardPrerequisites

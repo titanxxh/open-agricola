@@ -1,3 +1,4 @@
+import { animalKeysForState } from '../../contract/animals'
 import { defineMinorCard } from '../card-source'
 import type { ActionFlow } from '../../contract/types'
 import { createCropPaymentAction } from '../../actions/plans/crop-payment'
@@ -10,8 +11,6 @@ const CARD_ID = 'A084_Silage'
 const PAY_GRAIN_ACTION_ID = 'card_A084_Silage_pay-grain-any'
 
 const harvestRounds = [4, 7, 9, 11, 13, 14]
-
-const BREEDABLE_TYPES = ['cattle', 'boar', 'sheep'] as const
 
 registerAdHocAction(createCropPaymentAction(CARD_ID, PAY_GRAIN_ACTION_ID, 'grain', 1))
 
@@ -28,9 +27,9 @@ const cardImpl = {
     )
     if (!hasGrain) return
 
-    const breedableTypes = BREEDABLE_TYPES.filter(
+    const breedableTypes = animalKeysForState(state).filter(
       (t) => canBreedAnimals(state, player, { sourceCard: CARD_ID, animalTypes: [t] }),
-    )
+    ).reverse()
     if (breedableTypes.length === 0) return
 
     const children: ActionFlow[] = breedableTypes.map((animalType) => ({

@@ -20,7 +20,7 @@ import {
   getBreedThreshold,
   shouldEnforceReorganizeOnLastHarvest,
 } from '../../cards/card-effects'
-import type { BreedAnimalType } from '../../cards/card-effects'
+import type { BreedAnimalType, BreedThresholdContext } from '../../cards/card-effects'
 import { hasUnsettledNonHarvestNewborns } from '../../domain/open-births'
 
 export type BreedOptions = {
@@ -32,23 +32,32 @@ const breedingAnimalCount = (
   state: GameState,
   player: PlayerState,
   animalType: BreedAnimalType,
-): { count: number; borrowed: number } => {
-  let count = player.resources[animalType] ?? 0
+  ctx: BreedThresholdContext,
+) => {
+  let lent = 0
   let borrowed = 0
   for (const animalOwner of state.players ?? []) {
+    let available: number | undefined
     for (const zone of computeAnimalZones(animalOwner, state)) {
       if (!zone.breedingOwnerPlayerId) continue
       if (zone.breedingOwnerPlayerId === zone.animalOwnerPlayerId) continue
       const amount = readAnimalCountsForZoneAssignment(zone)[animalType] ?? 0
       if (amount <= 0) continue
-      if (zone.breedingOwnerPlayerId === player.id) {
-        count += amount
-        borrowed += amount
+      if (zone.animalOwnerPlayerId === player.id) {
+        lent += amount
+        continue
       }
-      if (zone.animalOwnerPlayerId === player.id) count -= amount
+      if (available === undefined) {
+        const owned = getBreedableAnimals(state, animalOwner, animalType, animalOwner.resources[animalType] ?? 0, ctx)
+        available = Math.max(0, owned.count - owned.virtual)
+      }
+      const eligible = Math.min(available, amount)
+      available -= eligible
+      if (zone.breedingOwnerPlayerId === player.id) borrowed += eligible
     }
   }
-  return { count: Math.max(0, count), borrowed }
+  const own = getBreedableAnimals(state, player, animalType, Math.max(0, (player.resources[animalType] ?? 0) - lent), ctx)
+  return { count: own.count + borrowed, virtual: own.virtual, borrowed }
 }
 
 type Litter = { type: BreedAnimalType; offspring: number; parents: number }
@@ -57,9 +66,7 @@ const breedingLitters = (state: GameState, player: PlayerState, opts: BreedOptio
   const litters: Litter[] = []
   for (const type of opts.animalTypes ?? animalKeysForState(state)) {
     const ctx = { sourceCard: opts.sourceCard }
-    const breeding = breedingAnimalCount(state, player, type)
-    const breedable = getBreedableAnimals(state, player, type, breeding.count, ctx)
-    const breedableCount = breedable.count
+    const { count: breedableCount, virtual, borrowed } = breedingAnimalCount(state, player, type, ctx)
     const threshold = getBreedThreshold(state, player, type, ctx)
     if (breedableCount < threshold) continue
     const offspring = getBreedOffspringCount(state, player, type, { ...ctx, breedableCount })
@@ -67,7 +74,7 @@ const breedingLitters = (state: GameState, player: PlayerState, opts: BreedOptio
     litters.push({
       type,
       offspring,
-      parents: Math.max(0, threshold - breedable.virtual - breeding.borrowed),
+      parents: Math.max(0, threshold - virtual - borrowed),
     })
   }
   return litters

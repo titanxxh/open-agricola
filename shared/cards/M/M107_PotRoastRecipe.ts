@@ -51,6 +51,7 @@ export const M107_PotRoastRecipe = defineMinorCard({
     ],
     cost: {},
     prerequisite: "2 Horses",
+    exchangesUseCookery: true,
     implemented: true,
     requiresFarmersOfTheMoor: true,
   },

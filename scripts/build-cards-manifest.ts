@@ -31,6 +31,7 @@ export type CardMeta = {
   maxRound?: number
   vp?: number
   isCookery?: boolean
+  exchangesUseCookery?: boolean
   isBaking?: boolean
   passing?: boolean
   passesOnFromPlay?: boolean
@@ -87,7 +88,7 @@ export type CardsManifest = Record<string, CardManifestEntry>
 const META_FIELDS = new Set([
   'id', 'name', 'deck', 'number', 'playerActionCardType', 'category', 'desc', 'rules',
   'cost', 'altCosts', 'exchanges', 'players', 'prerequisite', 'vp',
-  'maxRound', 'isCookery', 'isBaking', 'passing', 'passesOnFromPlay', 'returnCards',
+  'maxRound', 'isCookery', 'exchangesUseCookery', 'isBaking', 'passing', 'passesOnFromPlay', 'returnCards',
   'occupationPrerequisites', 'improvementPrerequisites', 'implemented',
   'evenMoreSet', 'extraVp', 'providesField', 'providesOccupation', 'isField',
   'standardCookery', 'fireplaceIdentity', 'cookingHearthIdentity', 'ovenIdentity', 'firewoodBuildTrigger', 'joineryIdentity', 'potteryIdentity', 'wellIdentity',
@@ -337,6 +338,7 @@ function majorEffectObjectToMeta(
   }
   if (typeof obj.vp === 'number') meta.vp = obj.vp
   if (typeof obj.isCookery === 'boolean') meta.isCookery = obj.isCookery
+  if (typeof obj.exchangesUseCookery === 'boolean') meta.exchangesUseCookery = obj.exchangesUseCookery
   if (typeof obj.isBaking === 'boolean') meta.isBaking = obj.isBaking
   if (Array.isArray(obj.returnCards)) meta.returnCards = obj.returnCards as string[]
   return meta

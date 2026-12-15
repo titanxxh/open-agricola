@@ -13,6 +13,7 @@ const listener: CardListenerRegistration = {
   id: 'M125-hardware-store-anytime',
   cardIds: [CARD_ID],
   actions: ['anytime'],
+  blockedAnytimeInteractionKinds: ['feed'],
   phases: ['anytime' as ActionHookPhase],
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const usage = usageCounters(context.player, CARD_ID)
