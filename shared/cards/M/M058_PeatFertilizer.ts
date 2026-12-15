@@ -1,16 +1,11 @@
 import { defineMinorCard } from '../card-source'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
-import { buildSowFarmInteraction } from '../../domain/farmyard-interaction'
+import { offerSowAction } from './moor-sow'
 import type { CardImpl } from '../registry'
 import { getLogicalFields } from '../helpers/card-field'
 
 const CARD_ID = 'M058_PeatFertilizer'
-
-const canSow = (context: CardListenerContext) => {
-  const farm = buildSowFarmInteraction(context.player)
-  return farm.farmType === 'sow' && farm.selectableFields.length > 0
-}
 
 const listener: CardListenerRegistration = {
   id: 'M058-peat-fertilizer-after-cut-peat',
@@ -19,11 +14,7 @@ const listener: CardListenerRegistration = {
   actions: ['moor-action'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (context.moorAction?.actionId !== 'cut-peat') return
-    if (!canSow(context)) return
-    return {
-      flow: { type: 'leaf', actionId: 'sow', optional: true, sourceCard: CARD_ID },
-      sourceCard: CARD_ID,
-    }
+    return offerSowAction(context, CARD_ID)
   },
 }
 

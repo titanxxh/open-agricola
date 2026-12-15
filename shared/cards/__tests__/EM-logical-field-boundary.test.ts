@@ -62,7 +62,8 @@ describe('E/M Logical Field consumers', () => {
       state,
       player,
       actionId: 'moor-action',
-        moorAction: { actionId: 'cut-peat', playerId: player.id, payload: {}, phase: 'after', result: { type: 'ok' } },
+      actionHooks: ruleSession.actionHooks,
+      moorAction: { actionId: 'cut-peat', playerId: player.id, payload: {}, phase: 'after', result: { type: 'ok' } },
       phase: 'after',
     } as unknown as CardListenerContext))).toMatchObject({ flow: { actionId: 'sow' } })
     expect(ruleSession.withCtx(() => M111_NoTillFarming_impl.prerequisiteCheck!(player))).toBe(true)
