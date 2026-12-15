@@ -126,6 +126,7 @@ describe('WM occupational identity, feeding and animal housing', () => {
       [70, 3],
       (state) => {
         state.players[0]!.minorPlayed = ['D049_Bookshelf']
+        state.players[0]!.resources.stone = 1
       },
       false,
     )
@@ -144,7 +145,7 @@ describe('WM occupational identity, feeding and animal housing', () => {
       [85],
       (state) => {
         state.players[0]!.occupationPlayed = ['__1__', '__2__']
-        state.players[0]!.resources.wood = 1
+        state.players[0]!.resources.grain = 1
       },
       false,
     )

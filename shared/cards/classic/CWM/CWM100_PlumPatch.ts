@@ -39,7 +39,7 @@ export const CWM100_PlumPatch = defineMinorCard({
     number: 100,
     desc: ["Count your sown <FIELD> and place 1 <FOOD> on each of that many subsequent round spaces. At the start of those rounds, you get the <FOOD>. Card <FIELD> count for both the prerequisite and this count; each sown card counts as one <FIELD>."],
     cost: {},
-    vp: 1,
+    vp: 2,
     prerequisite: "1 grain field and 1 vegetable field",
     passing: false,
     extraVp: false,

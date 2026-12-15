@@ -41,7 +41,7 @@ const playWildBreeding = (configure: (state: GameState) => void) => {
 describe('CWM113 Wild Breeding', () => {
   it('adds one animal to each market with at least two, offers one of them, and passes the card', () => {
     const { session, response } = playWildBreeding((state) => markets(state, 3, 2, 1))
-    expect(response.state.players[0]!.resources.reed).toBe(0)
+    expect(response.state.players[0]!.resources.reed).toBe(1)
     expect(marketCounts(response)).toEqual([4, 3, 1])
     expect(accumulated(response)).toEqual([
       ['sheep-market', { sheep: 1 }],

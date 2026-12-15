@@ -77,7 +77,7 @@ function playStuckCartWithGuests(...scopes: (GuestPlacementScope | undefined)[])
       const owner = state.players[0]!
       owner.minorHand = [cart]
       owner.minorPlayed = [bakery]
-      owner.resources.wood = 1
+      owner.resources.food = 2
       const firstSpace = state.actionSpaces.find((space) => space.id === 'day-laborer')!
       firstSpace.takenBy.push({ playerId: owner.id, workerId: '1' })
       recordRoundPlacement(owner, firstSpace.id, '1')
@@ -131,7 +131,7 @@ describe('FL: compound actions and cross-player timing', () => {
         setWorkersAtHome(state, p, 3)
         recordRoundPlacement(p, 'copse', '1')
         p.minorHand = [flCard(10).id]
-        p.resources.wood = 1
+        p.resources.food = 2
       }),
     )
     let response = session.takeAction(0, 'meeting-place')
@@ -143,7 +143,7 @@ describe('FL: compound actions and cross-player timing', () => {
       response = choose(session, response, flCard(10).id)
     response = choose(session, response, 'forest')
     response = choose(session, response, 'clay-pit')
-    expect(response.state.players[0]!.resources).toMatchObject({ wood: 3, clay: 1 })
+    expect(response.state.players[0]!.resources).toMatchObject({ wood: 3, clay: 1, food: 0 })
     expect(workersAvailable(response.state, response.state.players[0]!)).toBe(0)
     expect(response.state.players[1]!.minorHand).toContain(flCard(10).id)
   })
@@ -194,7 +194,6 @@ describe('FL: compound actions and cross-player timing', () => {
         state.round = 4
         const p = state.players[0]!
         p.minorHand = [flCard(11).id]
-        p.resources.wood = 1
         state.players.forEach((player) => {
           setWorkersAtHome(state, player, player.id === p.id ? 1 : 0)
           player.resources.food = 20

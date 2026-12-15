@@ -29,11 +29,8 @@ export const CWM094_LampOil = defineMinorCard({
     deck: 'CWM',
     number: 94,
     desc: ["Immediately before you play an occupation card, you get 1 <FOOD>. Its prerequisite requires 2 animals of any types, excluding animals kept on cards."],
-    cost: {
-      wood: 2,
-      clay: 2,
-    },
-    vp: 2,
+    cost: {},
+    vp: 1,
     prerequisite: "2 animals outside cards",
     passing: false,
     extraVp: false,

@@ -43,10 +43,8 @@ export const CWM113_WildBreeding = defineMinorCard({
     deck: 'CWM',
     number: 113,
     desc: ["Add 1 animal to each animal accumulation space containing at least 2 animals. If you have housing capacity, you may take at most one of the newly added animals. Afterwards, pass this card to the next player, who adds it to their hand."],
-    cost: {
-      reed: 1,
-    },
-    vp: 1,
+    cost: {},
+    vp: 0,
     prerequisite: "",
     passing: true,
     extraVp: false,

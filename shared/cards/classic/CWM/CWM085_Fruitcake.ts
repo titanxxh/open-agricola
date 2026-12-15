@@ -28,9 +28,9 @@ export const CWM085_Fruitcake = defineMinorCard({
     number: 85,
     desc: ["During the next harvest feeding phase only, each of your family members, including newborns, requires 1 less <FOOD>."],
     cost: {
-      wood: 1,
+      grain: 1,
     },
-    vp: 0,
+    vp: 1,
     prerequisite: "2 occupations",
     occupationPrerequisites: {
       min: 2,

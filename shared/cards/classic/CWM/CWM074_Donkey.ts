@@ -59,7 +59,7 @@ export const CWM074_Donkey = defineMinorCard({
     number: 74,
     desc: ["One of your pastures can no longer hold animals. Whenever you use __Farmland__ or __Cultivation__, you may plow 1 additional <FIELD>."],
     cost: {},
-    vp: 0,
+    vp: 1,
     prerequisite: "1 pasture",
     players: '1+',
     passing: false,

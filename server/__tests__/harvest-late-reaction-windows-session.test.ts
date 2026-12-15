@@ -198,6 +198,25 @@ describe('Harvest exchanges: Joinery and Pottery share one window', () => {
     expect(response.state.players[0]!.resources).toMatchObject({ wood: 0, clay: 0, food: 10 })
   })
 
+  it.each([
+    ['CWM086_GlassblowersShop', 'Major_Pottery'],
+    ['Major_Pottery', 'CWM086_GlassblowersShop'],
+  ])('a repurchased Pottery and the Shop can each convert one clay, %s first', (first, second) => {
+    const session = harvest(state => {
+      const owner = state.players[0]!
+      owner.improvements = ['Major_Pottery']
+      owner.minorPlayed = ['CWM086_GlassblowersShop']
+      owner.resources.clay = 3
+    })
+    let response = advanceUntil(session, session.performRoundEnd(), atSelector('onHarvest'))
+    response = choose(session, response, first)
+    expect(values(response)).toEqual([second, '__pass__'])
+    response = choose(session, response, second)
+    expect(exchanged(response)).toEqual([first, second])
+    response = finishHarvest(session, response)
+    expect(response.state.players[0]!.resources).toMatchObject({ clay: 1, food: 11 })
+  })
+
   it('one Pass declines both conversions', () => {
     const session = crafts()
     let response = advanceUntil(session, session.performRoundEnd(), atSelector('onHarvest'))

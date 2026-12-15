@@ -35,6 +35,7 @@ export const CWM083_FreeRangeChickens = defineMinorCard({
     desc: ["At the start of each round, if you have at least one <GRAIN> <FIELD>, place 1 <FOOD> from the supply on this card. You may take its <FOOD> at any time. At the end of the game, at least 3 or 6 <FOOD> remaining here gives 1 or 2 bonus <SCORE>. Card <FIELD> count as <GRAIN> <FIELD>."],
     cost: {
       wood: 1,
+      food: 1,
     },
     vp: 0,
     prerequisite: "1 grain field",

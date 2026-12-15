@@ -48,7 +48,7 @@ export const CWM088_GrainElevator = defineMinorCard({
     number: 88,
     desc: ["At the start of each round, add 1 <GRAIN> from the supply unless the number of <GRAIN> on this card equals the player count. When you use __Grain Seeds__, take all <GRAIN> here. When another player uses it, discard all <GRAIN> here."],
     cost: {
-      stone: 1,
+      wood: 2,
     },
     vp: 0,
     prerequisite: "",

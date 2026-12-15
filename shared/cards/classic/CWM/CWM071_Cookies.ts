@@ -44,7 +44,7 @@ export const CWM071_Cookies = defineMinorCard({
     number: 71,
     desc: ["Whenever you bake bread, for each <GRAIN> converted you may place 1 <FOOD> from your supply on a room without such a marker. That <FOOD> can no longer be used and is worth 1 bonus <SCORE> at the end of the game."],
     cost: {},
-    vp: 1,
+    vp: 0,
     prerequisite: "1 occupation",
     occupationPrerequisites: {
       min: 1,

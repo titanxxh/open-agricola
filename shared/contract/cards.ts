@@ -72,6 +72,7 @@ export type CardDefinition = {
   firewoodBuildTrigger?: boolean
   joineryIdentity?: boolean
   potteryIdentity?: boolean
+  replacesPotteryBonus?: boolean
   wellIdentity?: boolean
   preventsHandDiscard?: boolean
   forbidsHarvestFieldPhaseSkip?: boolean
