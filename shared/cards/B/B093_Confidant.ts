@@ -95,7 +95,7 @@ const cardImpl = {
   timedRules: [{ retainAfterCardLeaves: true, key: 'after-scheduled-food', at: { kind: 'future-source', phase: 'onRoundStart' }, body: {
     kind: 'optional', body: { kind: 'xor', children: [
       { kind: 'action', actionId: 'sow', policy: { trueAction: false } },
-      { kind: 'action', actionId: 'fence', policy: { trueAction: false, fencePolicy: { costPolicy: { fence: { wood: 1 } } } } },
+      { kind: 'action', actionId: 'fence', policy: { fencePolicy: { costPolicy: { fence: { wood: 1 } } } } },
     ] },
   } }],
 },

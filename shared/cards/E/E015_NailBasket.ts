@@ -27,7 +27,6 @@ const listener: CardListenerRegistration = {
             type: 'leaf',
             actionId: 'fence',
             sourceCard: CARD_ID,
-            actionContext: { trueAction: false },
           },
         ],
       },
