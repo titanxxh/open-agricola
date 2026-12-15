@@ -1,24 +1,10 @@
 import { defineMinorCard } from '../card-source'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
-import { buildSowFarmInteraction } from '../../domain/farmyard-interaction'
-import type { ActionFlow } from '../../contract/types'
+import { offerSowAction } from './moor-sow'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'M060_SowingMachine'
-
-const canSow = (context: CardListenerContext) => {
-  if ((context.player.resources.horse ?? 0) < 2) return false
-  const farm = buildSowFarmInteraction(context.player)
-  return farm.farmType === 'sow' && farm.selectableFields.length > 0
-}
-
-const sowFlow = (): ActionFlow => ({
-  type: 'leaf',
-  actionId: 'sow',
-  optional: true,
-  sourceCard: CARD_ID,
-})
 
 const listener: CardListenerRegistration = {
   id: 'M060-sowing-machine-after-special-action',
@@ -26,11 +12,8 @@ const listener: CardListenerRegistration = {
   phases: ['after' as ActionHookPhase],
   actions: ['moor-action'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (!canSow(context)) return
-    return {
-      flow: sowFlow(),
-      sourceCard: CARD_ID,
-    }
+    if ((context.player.resources.horse ?? 0) < 2) return
+    return offerSowAction(context, CARD_ID)
   },
 }
 

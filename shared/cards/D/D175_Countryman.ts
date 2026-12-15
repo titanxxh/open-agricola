@@ -1,19 +1,12 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
-import { buildSowFarmInteraction } from '../../domain/farmyard-interaction'
+import { buildSowFarmInteraction, getPermittedExtraSowableFields } from '../../domain/farmyard-interaction'
+import { getLogicalFields } from '../helpers/card-field'
 import { isActionSpaceRenovation } from '../helpers/renovation-source'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'D175_Countryman'
-
-const canSowOneField = (context: CardListenerContext): boolean => {
-  const farm = buildSowFarmInteraction(context.ownerPlayer ?? context.player, {
-    minSelections: 1,
-    maxSelections: 1,
-  })
-  return farm.farmType === 'sow' && farm.selectableFields.length > 0
-}
 
 const listener: CardListenerRegistration = {
   id: 'D175-countryman-after-action-space-renovation',
@@ -22,18 +15,23 @@ const listener: CardListenerRegistration = {
   phases: ['after' as ActionHookPhase],
   scope: 'any',
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    const ownerId = context.ownerPlayer?.id
-    if (!ownerId) return
-    if (!isActionSpaceRenovation(context)) return
-    if (!canSowOneField(context)) return
+    const owner = context.ownerPlayer
+    if (!owner || !isActionSpaceRenovation(context)) return
+    const fieldCards = new Set(getLogicalFields(owner).filter(f => f.kind === 'card').map(f => f.sourceCard))
+    const excludedFields = getPermittedExtraSowableFields(owner)
+      .filter(extra => !extra.isField && !fieldCards.has(extra.sourceCard))
+      .map(extra => extra.tile)
+    const actionContext = { minSelections: 1, maxSelections: 1, trueAction: false, excludedFields }
+    const farm = buildSowFarmInteraction(owner, actionContext)
+    if (farm.farmType !== 'sow' || farm.selectableFields.length === 0) return
     return {
       flow: {
         type: 'leaf',
         actionId: 'sow',
         sourceCard: CARD_ID,
         optional: true,
-        targetPlayerId: ownerId,
-        actionContext: { minSelections: 1, maxSelections: 1, trueAction: false },
+        targetPlayerId: owner.id,
+        actionContext,
       },
       sourceCard: CARD_ID,
     }

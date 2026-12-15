@@ -1,4 +1,5 @@
 import type { ActionFlow, PlayerState, Resource } from '../../contract/types'
+import { getFarmyardSpaceStates } from '../../domain/farmyard-space-states'
 import { countUnusedFarmyardSpaces } from '../../domain/farmyard-usage'
 import { getStableCountForCards } from '../../domain/stables'
 import { initCardState } from '../helpers/card-state'
@@ -37,7 +38,10 @@ export const hasStableOrPasture = (player: PlayerState) =>
   getStableCountForCards(player) > 0 || player.pastures.length > 0
 
 export const hasGrowingCrop = (player: PlayerState, crop: 'grain' | 'vegetable') =>
-  getLogicalFields(player).some((field) => field.stacks.some((stack) => stack.kind === crop))
+  getLogicalFields(player).some(field => field.stacks.some(stack => stack.kind === crop && stack.remaining > 0)) ||
+  getFarmyardSpaceStates(player).some(space =>
+    space.kind === 'non-field-crop-space' && space.crop?.kind === crop && space.crop.remaining > 0,
+  )
 
 export const bestBakeFood = (player: PlayerState) =>
   Math.max(0, ...getPlayerBakeRates(player).map((rate) => rate.rate))
