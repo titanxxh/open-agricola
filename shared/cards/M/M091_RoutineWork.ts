@@ -51,6 +51,7 @@ const afterExchangeListener: CardListenerRegistration = {
   actions: ['exchange'],
   phases: ['after' as ActionHookPhase],
   handler: (context: CardListenerContext): ActionHookResult | void => {
+    if (context.state.roundPhase !== 'harvest' && context.state.roundPhase !== 'feeding') return
     const ids = usedCraftBuildingIdsFromExchangeEvents(context.actionEvents ?? context.transactionEvents)
     if (ids.length === 0) return
     return {
@@ -66,6 +67,7 @@ const tradeAppliedListener: CardListenerRegistration = {
   actions: ['trade-applied'],
   phases: ['immediatelyAfter' as ActionHookPhase],
   handler: (context: CardListenerContext): ActionHookResult | void => {
+    if (context.state.roundPhase !== 'harvest' && context.state.roundPhase !== 'feeding') return
     const sourceId = context.extraData?.sourceId
     if (typeof sourceId !== 'string') return
     if (!craftBuildingResource(sourceId)) return
