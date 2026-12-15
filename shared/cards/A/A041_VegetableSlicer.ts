@@ -1,7 +1,7 @@
 import { defineMinorCard } from '../card-source'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
-import { getCardDefinitionById } from '../helpers/card-type'
+import { getCardDefinitionById, isFireplaceIdentityCard } from '../helpers/card-type'
 import { createEventQuery } from '../../events/query'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
@@ -18,7 +18,7 @@ const listener: CardListenerRegistration = {
     const upgraded = events.has('card.played', event => {
       const returned = event.payment?.returnedCardId
       if (event.cardType !== 'major' || !returned) return false
-      return getCardDefinitionById(returned)?.standardCookery === 'fireplace' &&
+      return isFireplaceIdentityCard(returned) &&
         getCardDefinitionById(event.cardId)?.standardCookery === 'cooking-hearth'
     })
     if (!upgraded) return

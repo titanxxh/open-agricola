@@ -3,6 +3,7 @@ import { withActiveRegistry } from '../../shared/cards/active-registry'
 import { createOfficialCardRegistry } from '../../shared/cards/__tests__/card-environment'
 import { describe, expect, it, afterEach, onTestFinished } from 'vitest'
 import { createWorkSession } from './_helpers/session-fixtures'
+import { getChoiceOptions } from './_helpers/session-assertions'
 import { confirmNextPlayer } from './_helpers/pending-confirms'
 import { resolveNonSkipChoice } from './_helpers/trigger-select'
 import { GameSession } from '../game/authoritative-session'
@@ -11,6 +12,7 @@ import { playImprovement } from '../../shared/actions/effects/improvement'
 import type { DraftGameEvent } from '../../shared/contract/events'
 import type { ActionExecutionResult, ActionSpace, GameState, PlayerState } from '../../shared/contract/types'
 import { setWorkersAtHome } from '../../shared/domain/player'
+import { takeMajorImprovementFromSupply } from '../../shared/cards/major/supply'
 
 import '../../shared/cards/A/A041_VegetableSlicer'
 import '../../shared/cards/A/A060_OrientalFireplace'
@@ -334,23 +336,31 @@ describe('A041_VegetableSlicer improvement listener', () => {
   })
 })
 
-const improvementSession = ({ returnedCard, clay = 0 }: { returnedCard?: string; clay?: number }) => {
-  const session = new GameSession(41, undefined, { playerCount: 2 })
-  const state = session.getState().state
-  state.currentPlayerIndex = 0
-  state.roundPhase = 'work'
-  state.availableMajorImprovements = [COOKING_HEARTH_ID]
-  state.players.forEach((player, index) => {
-    setWorkersAtHome(state, player, 1)
-    player.minorHand = [FIXED_HANDS[index]!.minor]
-    player.occupationHand = [FIXED_HANDS[index]!.occupation]
+const improvementSession = ({ fireplace, clay = 0, revealCookhouseUnder }: {
+  fireplace?: string
+  clay?: number
+  revealCookhouseUnder?: string
+}) => {
+  const session = createWorkSession({
+    seed: 41,
+    options: { enableFarmersOfTheMoor: !!revealCookhouseUnder },
+    configure(state) {
+      state.round = 5
+      const owner = state.players[0]!
+      owner.minorPlayed = [CARD_ID]
+      Object.assign(owner.resources, { wood: 0, clay, vegetable: 0 })
+      if (fireplace === ORIENTAL_FIREPLACE_ID) owner.minorPlayed.push(fireplace)
+      else if (fireplace) {
+        takeMajorImprovementFromSupply(state, fireplace)
+        owner.improvements = [fireplace]
+      }
+      if (revealCookhouseUnder) {
+        takeMajorImprovementFromSupply(state, revealCookhouseUnder)
+        state.players[1]!.improvements = [revealCookhouseUnder]
+      }
+    },
   })
-  const player = state.players[0]!
-  player.minorPlayed = [CARD_ID]
-  if (returnedCard === ORIENTAL_FIREPLACE_ID) player.minorPlayed.push(returnedCard)
-  else if (returnedCard) player.improvements = [returnedCard]
-  player.resources = { ...player.resources, clay, wood: 0, vegetable: 0 }
-  session.loadState(state)
+  onTestFinished(() => session.dispose())
   return session
 }
 
@@ -440,13 +450,48 @@ describe('A041 parity batch-02 characterization', () => {
     expect(resp.state.players[0]!.resources).toMatchObject({ clay: 0, wood: 0, vegetable: 0 })
   })
 
-  it('A041 S4: OA upgrades Oriental Fireplace but grants no Vegetable Slicer reward', () => {
-    const resp = buyCookingHearth(improvementSession({ returnedCard: ORIENTAL_FIREPLACE_ID }))
+  it('A041 S4: returning Oriental Fireplace for a Cooking Hearth grants two wood and one vegetable', () => {
+    const resp = buyCookingHearth(improvementSession({ fireplace: ORIENTAL_FIREPLACE_ID }))
 
     expect(resp.ok).toBe(true)
     expect(resp.state.players[0]!.improvements).toContain(COOKING_HEARTH_ID)
     expect(resp.state.players[0]!.minorPlayed).not.toContain(ORIENTAL_FIREPLACE_ID)
-    expect(resp.state.players[0]!.resources).toMatchObject({ wood: 0, vegetable: 0 })
+    expect(resp.state.players[0]!.resources).toMatchObject({ wood: 2, vegetable: 1 })
+  })
+
+  it('gives no reward when the owner keeps Oriental Fireplace and pays four clay', () => {
+    const session = improvementSession({ fireplace: ORIENTAL_FIREPLACE_ID, clay: 4 })
+    const payment = buyCookingHearth(session)
+    const clay = getChoiceOptions(payment).find(option =>
+      option.effectPreview?.kind === 'payment' && option.effectPreview.resourcesPaid?.clay === 4,
+    )
+    expect(clay).toBeDefined()
+    const bought = session.resolveChoice(0, clay!.value)
+    expect(bought.ok, bought.error).toBe(true)
+    expect(bought.state.players[0]).toMatchObject({
+      improvements: [COOKING_HEARTH_ID],
+      minorPlayed: [CARD_ID, ORIENTAL_FIREPLACE_ID],
+      resources: { clay: 0, wood: 0, vegetable: 0 },
+    })
+  })
+
+  it.each([
+    ['Major_Moor_Cookhouse1', COOKING_HEARTH_ID, FIREPLACE_ID],
+    ['Major_Moor_Cookhouse2', 'Major_CookingHearth2', ORIENTAL_FIREPLACE_ID],
+  ])('gives no reward for building %s after %s is taken, even when returning %s', (cookhouse, hearth, returned) => {
+    const session = improvementSession({ fireplace: returned, revealCookhouseUnder: hearth })
+    const offer = session.takeAction(0, 'major-improvement')
+    expect(getChoiceOptions(offer).map(option => option.value)).toContain(cookhouse)
+    const bought = session.resolveChoice(0, cookhouse)
+    expect(bought.ok, bought.error).toBe(true)
+    expect(bought.state.events).toContainEqual(expect.objectContaining({
+      type: 'card.played',
+      cardId: cookhouse,
+      payment: expect.objectContaining({ returnedCardId: returned }),
+    }))
+    expect(bought.state.players[0]).toMatchObject({
+      improvements: [cookhouse], minorPlayed: [CARD_ID], resources: { wood: 0, vegetable: 0 },
+    })
   })
 })
 
@@ -465,8 +510,21 @@ describe('ae-negative-07-spaces', () => {
   it('A041 N4 opponent actual Fireplace upgrade grants no holder reward', () => {
     const s = setup({ card: A041, opponentFireplace: 'Major_Fireplace2', hearth: 'Major_CookingHearth2' }); turn(s, 0, 'forest'); const r = hearth(s, 1); assert.ok(r.state.players[1]!.improvements.includes('Major_CookingHearth2')); assert.ok(r.state.availableMajorImprovements.includes('Major_Fireplace2')); reward(r, 3, 0); reward(r, 0, 0, 1)
   })
-  it('A041 N5 actual Oriental return keeps the narrow accepted no-reward difference', () => {
-    const s = setup({ card: A041, fireplace: ORIENTAL }); const r = hearth(s); assert.ok(r.state.players[0]!.improvements.includes('Major_CookingHearth1')); assert.equal(r.state.players[0]!.minorPlayed.includes(ORIENTAL), false); assert.ok(r.state.events.some(e => e.type === 'resource.paid' && e.returnedCardId === ORIENTAL)); reward(r, 0, 0)
+  it('A041 N5 undo restores Oriental Fireplace and retry awards the upgrade exactly once', () => {
+    const session = setup({ card: A041, fireplace: ORIENTAL })
+    const before = undoRuleSnapshot(session.getState())
+    const upgraded = hearth(session)
+    expect(upgraded.state.events).toContainEqual(expect.objectContaining({
+      type: 'card.played',
+      cardId: COOKING_HEARTH_ID,
+      payment: expect.objectContaining({ returnedCardId: ORIENTAL }),
+    }))
+    reward(upgraded, 2, 1)
+    assertUndoRestored(before, session.undoAction())
+    const retried = hearth(session)
+    expect(retried.state.players[0]!.minorPlayed).not.toContain(ORIENTAL)
+    expect(retried.state.availableMajorImprovements).not.toContain(ORIENTAL)
+    reward(retried, 2, 1)
   })
   it('A041 N6 real earlier upgrade is not retroactive and undo later return restores reward', () => {
     const past = setup({ card: A041, played: false, fireplace: 'Major_Fireplace1', resources: { wood: 1 } }); reward(hearth(past), 1, 0); turn(past, 1, 'forest'); reward(buy(past, A041), 0, 0)

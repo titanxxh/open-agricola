@@ -29,7 +29,6 @@ export const D025_WitchesDanceFloor = defineMinorCard({
     prerequisite: 'see below',
     providesField: true,
     providesOccupation: true,
-    standardCookery: 'fireplace',
     fireplaceIdentity: true,
     alsoCountsAs: ['major'],
     mustBePlayedViaMinorAction: true,

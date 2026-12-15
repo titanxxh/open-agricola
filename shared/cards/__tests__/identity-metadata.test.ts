@@ -10,7 +10,7 @@ import type { ActionFlow } from '../../contract/types'
 import { getRegisteredCardListeners } from '../card-listeners'
 import { MinorImprovement } from '../registry-display'
 import { registerAdHocMinorImprovement } from '../registry-runtime'
-import { getCardDefinitionById, playerHasCardCapability } from '../helpers/card-type'
+import { getCardDefinitionById, isFireplaceIdentityCard, playerHasCardCapability } from '../helpers/card-type'
 import { B153_Housemaster_impl } from '../B/B153_Housemaster'
 
 import '../A/A060_OrientalFireplace'
@@ -95,19 +95,22 @@ const runWaresSalesman = (choice: string) =>
 
 describe('identity metadata migrations', () => {
   it.each([
-    ['Major_Fireplace1', 'fireplace'],
-    ['Major_Fireplace2', 'fireplace'],
-    ['Major_Fireplace3', 'fireplace'],
-    ['D025_WitchesDanceFloor', 'fireplace'],
+    'Major_Fireplace1', 'Major_Fireplace2', 'Major_Fireplace3',
+    'D025_WitchesDanceFloor', 'A060_OrientalFireplace',
+  ])('recognizes %s as a returnable Fireplace through its identity alone', (id) => {
+    expect(isFireplaceIdentityCard(id)).toBe(true)
+    expect(getCardDefinitionById(id)?.standardCookery).toBeUndefined()
+  })
+
+  it.each([
     ['Major_CookingHearth1', 'cooking-hearth'],
     ['Major_CookingHearth2', 'cooking-hearth'],
     ['Major_CookingHearth3', 'cooking-hearth'],
-    ['A060_OrientalFireplace', undefined],
     ['Major_Moor_Cookhouse1', undefined],
     ['Major_Moor_Cookhouse2', undefined],
-  ] as const)('identifies %s for standard Fireplace upgrades', (id, expected) => {
+  ] as const)('distinguishes %s from other Cooking Hearth variants for upgrade rewards', (id, expected) => {
     const definition = getCardDefinitionById(id)
-    expect(definition).toBeDefined()
+    expect(definition?.cookingHearthIdentity).toBe(true)
     expect(definition?.standardCookery).toBe(expected)
   })
 
