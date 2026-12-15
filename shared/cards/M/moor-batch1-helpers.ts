@@ -3,21 +3,11 @@ import { countUnusedFarmyardSpaces } from '../../domain/farmyard-usage'
 import { getStableCountForCards } from '../../domain/stables'
 import { initCardState } from '../helpers/card-state'
 import { getPlayerBakeRates } from '../helpers/exchange-registry'
-import { collectCardsAs } from '../helpers/card-type'
+import { collectCardsAs, getCardDefinitionById } from '../helpers/card-type'
 import { getLogicalFields } from '../helpers/card-field'
 
-type CraftReward = {
-  ids: readonly string[]
-  foodExchangeIds?: readonly string[]
-  resource: 'wood' | 'clay' | 'reed'
-  amount: number
-}
-
-const CRAFT_REWARDS: readonly CraftReward[] = [
-  { ids: ['Major_Joinery', 'Major_Joinery2'], resource: 'wood', amount: 3 },
-  { ids: ['Major_Pottery', 'Major_Pottery2'], resource: 'clay', amount: 3 },
-  { ids: ['Major_Basket', 'Major_Basket2'], resource: 'reed', amount: 2 },
-]
+const CRAFT_REWARDS = { wood: 3, clay: 3, reed: 2 } as const
+type CraftResource = keyof typeof CRAFT_REWARDS
 
 export const allImprovementCount = (player: PlayerState) =>
   player.improvements.length + player.minorPlayed.length
@@ -42,43 +32,29 @@ export const hasGrowingCrop = (player: PlayerState, crop: 'grain' | 'vegetable')
 export const bestBakeFood = (player: PlayerState) =>
   Math.max(0, ...getPlayerBakeRates(player).map((rate) => rate.rate))
 
+export const craftBuildingResource = (cardId: string): CraftResource | undefined => {
+  const def = getCardDefinitionById(cardId)
+  if (def?.joineryIdentity) return 'wood'
+  if (def?.potteryIdentity) return 'clay'
+  if (cardId === 'Major_Basket' || cardId === 'Major_Basket2') return 'reed'
+}
+
+export const playerCraftBuildingIds = (player: PlayerState) =>
+  collectCardsAs(player, 'major').filter(id => craftBuildingResource(id) !== undefined)
+
+const craftResources = (player: PlayerState) => new Set(
+  collectCardsAs(player, 'major').map(craftBuildingResource).filter(resource => resource !== undefined),
+)
+
 export const craftResourceGain = (player: PlayerState): Partial<Resource> => {
   const gain: Partial<Resource> = {}
-  for (const reward of CRAFT_REWARDS) {
-    if (reward.ids.some((id) => player.improvements.includes(id))) {
-      gain[reward.resource] = (gain[reward.resource] ?? 0) + reward.amount
-    }
-  }
+  for (const resource of craftResources(player)) gain[resource] = CRAFT_REWARDS[resource]
   return gain
 }
 
-export const hasCraftBuilding = (player: PlayerState) =>
-  Object.keys(craftResourceGain(player)).length > 0
+export const hasCraftBuilding = (player: PlayerState) => craftResources(player).size > 0
 
-export const craftBuildingCount = (player: PlayerState) =>
-  CRAFT_REWARDS.filter((reward) => reward.ids.some((id) => player.improvements.includes(id))).length
-
-export const craftBuildingResource = (cardId: string) =>
-  CRAFT_REWARDS.find((reward) => reward.ids.includes(cardId))?.resource
-
-export const isCraftBuilding = (cardId: string) =>
-  craftBuildingResource(cardId) !== undefined
-
-export const playerCraftBuildingIds = (player: PlayerState) =>
-  CRAFT_REWARDS.flatMap((reward) =>
-    reward.ids.filter((id) => player.improvements.includes(id)),
-  )
-
-export const foodCraftBuildingResource = (cardId: string) =>
-  CRAFT_REWARDS.find((reward) => (reward.foodExchangeIds ?? reward.ids).includes(cardId))?.resource
-
-export const isFoodCraftBuilding = (cardId: string) =>
-  foodCraftBuildingResource(cardId) !== undefined
-
-export const playerFoodCraftBuildingIds = (player: PlayerState) =>
-  CRAFT_REWARDS.flatMap((reward) =>
-    (reward.foodExchangeIds ?? reward.ids).filter((id) => player.improvements.includes(id)),
-  )
+export const craftBuildingCount = (player: PlayerState) => craftResources(player).size
 
 export const initUsageCounters = (player: PlayerState, cardId: string, amount: number) => {
   const counters = initCardState(player, cardId)

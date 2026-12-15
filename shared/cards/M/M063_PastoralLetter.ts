@@ -28,13 +28,13 @@ const cardImpl = {
           sourceCard: CARD_ID,
           params: { kind: 'set-extra-data', key: 'playedRound', value: state.round },
         },
-        {
+        ...(state.majorImprovementSupply?.some(stack => stack.cardIds.indexOf(TARGET) > 0) ? [{
           type: 'leaf' as const,
           actionId: 'special-effect',
           sourceCard: CARD_ID,
           optional: true,
           params: { kind: 'move-major-improvement-to-top', cardId: TARGET },
-        },
+        }] : []),
       ],
     }),
     onEndTurn: (state, player, ctx) => {

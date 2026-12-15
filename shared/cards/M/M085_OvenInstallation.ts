@@ -8,6 +8,7 @@ export const M085_OvenInstallation = defineMinorCard({
     name: "Oven Installation",
     deck: "M",
     number: 85,
+    alsoCountsAs: ['major'],
     category: "GOODS_PROVIDER",
     desc: [
         "You no longer need to heat your house. The Heating Oven starts under the Clay Oven."

@@ -87,6 +87,8 @@ const unlockListener: CardListenerRegistration = {
 }
 
 const cardImpl = {
+  prerequisiteCheck: player =>
+    inactiveWorkersInSupply(player).length > 0 && getVisibleTerrainTiles(player, 'forest').length > 0,
   listeners: [unlockListener],
   effect: {
     id: CARD_ID,

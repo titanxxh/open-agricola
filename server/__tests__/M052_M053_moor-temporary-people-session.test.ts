@@ -323,15 +323,20 @@ describe('M052/M053 temporary people', () => {
   })
 
 
-  it.each(['no-forest', 'no-supply'])('M053 does not bind a person with %s', (condition) => {
-    const session = setup(M053)
+  it.each(['no-forest', 'no-supply'])('M053 cannot be bought with %s', (condition) => {
+    const session = setup(M053, false, 'A006_StorageBarn')
     const state = session.getState().state
     if (condition === 'no-forest') state.players[0]!.farmTerrain = []
     else setActiveWorkerCount(state.players[0]!, 5)
     session.loadState(state)
-    const response = playMinor(session, M053)
-    expect(response.ok, response.error).toBe(true)
-    expect(response.state.players[0]!.minorPlayed).toContain(M053)
+    const prompt = session.takeAction(0, 'major-improvement')
+    expect(prompt.ok, prompt.error).toBe(true)
+    const before = JSON.stringify(prompt.state)
+    const response = session.resolveChoice(0, M053)
+    expect(response.ok).toBe(false)
+    expect(JSON.stringify(response.state)).toBe(before)
+    expect(response.state.players[0]!.minorHand).toContain(M053)
+    expect(response.state.players[0]!.minorPlayed).not.toContain(M053)
     expect(response.state.players[0]!.cardStates[M053]?.extraData?.temporaryWorkerId).toBeUndefined()
     expect(response.state.players[0]!.workers.some((worker) => worker.supplyUse !== undefined)).toBe(false)
   })

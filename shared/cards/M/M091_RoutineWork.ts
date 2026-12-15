@@ -6,7 +6,7 @@ import type { CardListenerContext, CardListenerRegistration } from '../card-list
 import type { CardImpl } from '../registry'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import { readCardExtraData } from '../helpers/card-state'
-import { foodCraftBuildingResource, isFoodCraftBuilding, playerFoodCraftBuildingIds } from './moor-batch1-helpers'
+import { craftBuildingResource, playerCraftBuildingIds } from './moor-batch1-helpers'
 
 const CARD_ID = 'M091_RoutineWork'
 const usedCraftBuildingIdsKey = (round: number) => `usedCraftBuildingIds:${round}`
@@ -38,7 +38,7 @@ const usedCraftBuildingIdsFromExchangeEvents = (events: readonly QueryableEvent[
     if (!isExchangeEvent(event)) return []
     const sourceId = event.exchangeSource
     if (!sourceId) return []
-    const resource = foodCraftBuildingResource(sourceId)
+    const resource = craftBuildingResource(sourceId)
     if (!resource) return []
     if ((event.paid[resource] ?? 0) <= 0) return []
     if ((event.gained.food ?? 0) <= 0) return []
@@ -68,7 +68,7 @@ const tradeAppliedListener: CardListenerRegistration = {
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const sourceId = context.extraData?.sourceId
     if (typeof sourceId !== 'string') return
-    if (!isFoodCraftBuilding(sourceId)) return
+    if (!craftBuildingResource(sourceId)) return
     return {
       flow: specialEffect(context.state.round, mergedUsedCraftBuildingIds(context.player, context.state.round, [sourceId])),
       sourceCard: CARD_ID,
@@ -91,7 +91,7 @@ const cardImpl = {
     id: CARD_ID,
     onEndHarvestFeedingPhase: (state, player) => {
       const used = usedCraftBuildingIds(player, state.round)
-      const unused = playerFoodCraftBuildingIds(player).filter((id) => !used.includes(id))
+      const unused = playerCraftBuildingIds(player).filter((id) => !used.includes(id))
       if (unused.length === 0) return
       return {
         type: 'seq',

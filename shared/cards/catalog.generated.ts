@@ -14544,6 +14544,9 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Church",
     "deck": "M",
     "number": 68,
+    "alsoCountsAs": [
+      "major"
+    ],
     "category": "POINTS_PROVIDER",
     "desc": [
       "Returning home phase: once, you can pay 1 <FUEL> to get 1 bonus <SCORE>. When you build this upgrade, you immediately get 2 <FOOD>. The Village Church starts under the Well."
@@ -14915,6 +14918,9 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Oven Installation",
     "deck": "M",
     "number": 85,
+    "alsoCountsAs": [
+      "major"
+    ],
     "category": "GOODS_PROVIDER",
     "desc": [
       "You no longer need to heat your house. The Heating Oven starts under the Clay Oven."
@@ -15258,6 +15264,9 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Open Grill",
     "deck": "M",
     "number": 105,
+    "alsoCountsAs": [
+      "major"
+    ],
     "category": "FOOD_PROVIDER",
     "desc": [
       "At any time: <VEGETABLE> <ARROW> 2 <FOOD>; <SHEEP> <ARROW> 2 <FOOD>; <PIG> <ARROW> 3 <FOOD>; <CATTLE> <ARROW> 3 <FOOD>; <HORSE> <ARROW> 2 <FOOD>. __Bake Bread__ action: <GRAIN> <ARROW> 2 <FOOD>."
@@ -15354,6 +15363,9 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Horse Butchery",
     "deck": "M",
     "number": 106,
+    "alsoCountsAs": [
+      "major"
+    ],
     "category": "FOOD_PROVIDER",
     "desc": [
       "At any time: <SHEEP> <ARROW> 1 <FOOD>; <PIG> <ARROW> 2 <FOOD>; <CATTLE> <ARROW> 3 <FOOD>; <HORSE> <ARROW> 2 <FOOD>; 2 <HORSE> <ARROW> 5 <FOOD>. The Horse Slaughterhouses start under the Fireplaces."
@@ -15551,6 +15563,9 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Living History Museum",
     "deck": "M",
     "number": 113,
+    "alsoCountsAs": [
+      "major"
+    ],
     "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
       "These major improvements cost you 1 building resource less: Heating Oven 1 <CLAY>, Tiled Oven 1 <STONE>, Riding Stables 1 <WOOD>, Village Church 1 <STONE>, Furniture Stall 1 <WOOD>, Basket Stall 1 <REED>, Ceramics Stall 1 <CLAY>. It starts under the Peat-charcoal Kiln."
