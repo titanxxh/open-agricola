@@ -960,7 +960,7 @@ export const fenceAction: ActionDefinition = {
       isThroughTheSeasonsSeason(state, 'spring') &&
       !sourceCard &&
       !hasCanStartPolicy(policy) &&
-      !PaymentSolver.canAffordTypedFlatCost(player, { wood: 1 }, 'fencing', state)
+      !canStartFencing(context.actionHooks, state, player, undefined, actionContext, context)
     ) {
       return { type: 'fail', errorKey: 'log.payFail' }
     }
