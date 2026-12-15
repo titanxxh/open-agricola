@@ -146,7 +146,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 | `extraVp` | 只是展示标记；奖励分来自 `computeBonusScore` 或 `bonus-vp` |
 | `prerequisite` | 卡面文字，会被解析成检查。无法识别的子句会直接通过，所以其他情况用 `occupationPrerequisites` / `improvementPrerequisites`（`{ min, max }`）、`maxRound` 或 `impl.prerequisiteCheck` |
 | `players` | 发牌池过滤，例如 `'3+'` |
-| `category` | 仅用于展示 |
+| `category` | 仅用于展示：卡面印刷的类别图标，取值见 `CARD_CATEGORIES`（`shared/contract/cards.ts`）；图鉴也按它筛选 |
 | `exchanges` | 声明式兑换（§4.9） |
 
 ### 4.3 在轮次或收获的某个阶段

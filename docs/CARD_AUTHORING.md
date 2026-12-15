@@ -144,7 +144,7 @@ Leaf helpers live in `shared/cards/helpers/pay-gain-node.ts`:
 | `extraVp` | Display flag only; bonus points come from `computeBonusScore` or `bonus-vp` |
 | `prerequisite` | Printed text parsed into checks. An unrecognized clause passes, so use `occupationPrerequisites` / `improvementPrerequisites` (`{ min, max }`), `maxRound` or `impl.prerequisiteCheck` for anything else |
 | `players` | Deal-pool filter such as `'3+'` |
-| `category` | Display only |
+| `category` | Display only: the printed icon, one of `CARD_CATEGORIES` (`shared/contract/cards.ts`); also an encyclopedia filter |
 | `exchanges` | Declarative conversions (§4.9) |
 
 ### 4.3 At a stage of the round or harvest

@@ -16,13 +16,13 @@ const occupation = (cardId: string, displayNumber: string): EncyclopediaEntry =>
   cost: { kind: 'unlisted' },
 })
 
-const PAPER_KNIFE = cardEntry('A003_PaperKnife', 'A003', { cost: { kind: 'printed', paths: [{ wood: 1 }] } })
-const DRINKING_TROUGH = cardEntry('A012_DrinkingTrough', 'A012', { cost: { kind: 'printed', paths: [{ clay: 1 }] } })
+const PAPER_KNIFE = cardEntry('A003_PaperKnife', 'A003', { cost: { kind: 'printed', paths: [{ wood: 1 }] }, category: 'POINTS_PROVIDER' })
+const DRINKING_TROUGH = cardEntry('A012_DrinkingTrough', 'A012', { cost: { kind: 'printed', paths: [{ clay: 1 }] }, category: 'LIVESTOCK_PROVIDER' })
 const ORIENTAL_FIREPLACE = cardEntry('A060_OrientalFireplace', 'A060', {
   cost: { kind: 'unlisted', returnCards: ['Major_Fireplace1', 'Major_Fireplace2', 'Major_CookingHearth1', 'Major_CookingHearth2'] },
   score: { fixed: 1, extraVp: false },
 })
-const HOMEKEEPER = occupation('A085_Homekeeper', 'A085')
+const HOMEKEEPER: EncyclopediaEntry = { ...occupation('A085_Homekeeper', 'A085'), category: 'POINTS_PROVIDER' }
 const UPSCALE_LIFESTYLE = cardEntry('B001_UpscaleLifestyle', 'B001', { cost: { kind: 'printed', paths: [{ wood: 3 }] } })
 const MANTLEPIECE = cardEntry('B033_Mantlepiece', 'B033', {
   cost: { kind: 'printed', paths: [{ stone: 1 }] },
@@ -156,6 +156,14 @@ describe('filterEncyclopedia', () => {
     ])
   })
 
+  it('matches any selected printed category and never a card without one', () => {
+    expect(filtered({ categories: ['POINTS_PROVIDER'] })).toEqual(['A003_PaperKnife', 'A085_Homekeeper'])
+    expect(filtered({ categories: ['LIVESTOCK_PROVIDER', 'POINTS_PROVIDER'] }))
+      .toEqual(['A003_PaperKnife', 'A012_DrinkingTrough', 'A085_Homekeeper'])
+    expect(filtered({ categories: ['POINTS_PROVIDER'], types: ['minor'] })).toEqual(['A003_PaperKnife'])
+    expect(filtered({ categories: ['FOOD_PROVIDER'] })).toEqual([])
+  })
+
   it('finds a major improvement with both fixed points and a bonus mark through either', () => {
     expect(filtered({ extraVp: true })).toEqual(['B033_Mantlepiece', 'C030_HalfTimberedHouse', 'Major_Joinery'])
     expect(filtered({ types: ['major'], points: { min: 2, max: 2, unlisted: false } })).toEqual(['Major_Joinery'])
@@ -166,6 +174,7 @@ describe('filterEncyclopedia', () => {
 const NOTHING_SELECTED = {
   groups: [],
   types: [],
+  categories: [],
   cost: { resources: [], upgradeReturn: false },
   points: { min: null, max: null, unlisted: false },
   extraVp: false,
@@ -180,6 +189,7 @@ describe('normalizeEncyclopediaFilters', () => {
     const stored = {
       groups: ['A', 'majorMoor'],
       types: ['mother'],
+      categories: ['FARM_PLANNER', 'POINTS_PROVIDER'],
       cost: { resources: ['wood', 'stone'], upgradeReturn: true },
       points: { min: -0.75, max: 2.5, unlisted: true },
       extraVp: true,
@@ -191,11 +201,13 @@ describe('normalizeEncyclopediaFilters', () => {
     expect(normalizeEncyclopediaFilters({
       groups: ['seasons', 'Z', 'B', 'A', 'B', 3],
       types: ['father', 'wizard', 'mother', 'minor'],
+      categories: ['POINTS_PROVIDER', 'FOOD', 'ACTIONS_BOOSTER', 'POINTS_PROVIDER'],
       cost: { resources: ['clay', 'gold', 'wood', 'clay'] },
     })).toEqual({
       ...NOTHING_SELECTED,
       groups: ['A', 'B', 'seasons'],
       types: ['minor', 'mother', 'father'],
+      categories: ['ACTIONS_BOOSTER', 'POINTS_PROVIDER'],
       cost: { resources: ['wood', 'clay'], upgradeReturn: false },
     })
   })
@@ -204,6 +216,7 @@ describe('normalizeEncyclopediaFilters', () => {
     expect(normalizeEncyclopediaFilters({
       groups: 'A',
       types: { 0: 'minor' },
+      categories: 'FOOD_PROVIDER',
       cost: { resources: 'wood', upgradeReturn: 'yes' },
       points: { min: '-0.75', max: Number.POSITIVE_INFINITY, unlisted: 1 },
       extraVp: 'true',
@@ -221,6 +234,7 @@ describe('encyclopediaFilterOptions', () => {
       groups: ['A', 'B', 'C', 'majorStandard', 'parents', 'moor', 'seasons'],
       classicDecks: [],
       types: ['minor', 'occupation', 'major', 'mother', 'father', 'moorSpecialAction', 'moorStart', 'season'],
+      categories: ['LIVESTOCK_PROVIDER', 'POINTS_PROVIDER'],
       costResources: ['wood', 'clay', 'reed', 'stone', 'food', 'grain'],
       upgradeReturn: true,
     })
@@ -228,6 +242,7 @@ describe('encyclopediaFilterOptions', () => {
       groups: ['A'],
       classicDecks: [],
       types: ['minor', 'occupation'],
+      categories: ['POINTS_PROVIDER'],
       costResources: ['wood'],
       upgradeReturn: false,
     })

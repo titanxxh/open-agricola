@@ -61,6 +61,27 @@ describe('card encyclopedia scores', () => {
   })
 })
 
+describe('card encyclopedia categories', () => {
+  it('keeps the printed category of revised, Moor and scan cards', () => {
+    expect(entry('card:A007_GardenersKnife').category).toBe('FOOD_PROVIDER')
+    expect(entry('card:E132_VeggieLover').category).toBe('POINTS_PROVIDER')
+    expect(entry('card:E141_VegetableVendor').category).toBe('CROP_PROVIDER')
+    expect(entry('major:Major_Moor_VillageChurch').category).toBe('POINTS_PROVIDER')
+    expect(entries.filter((item) => item.sourceKind === 'scan' && item.category).length).toBeGreaterThan(0)
+  })
+
+  it('leaves the category out where the card prints none', () => {
+    for (const key of ['major:Major_Joinery', 'parent:PR01', 'moorStart:moor-start-1', 'season:winter', 'moorSpecialAction:moor-special-1-5-6-market-work']) {
+      expect(entry(key), key).not.toHaveProperty('category')
+    }
+  })
+
+  it('gives every revised occupation and minor improvement a category', () => {
+    const missing = entries.filter((item) => ['A', 'B', 'C', 'D', 'E', 'M'].includes(item.group) && !item.category)
+    expect(missing.map((item) => item.key)).toEqual([])
+  })
+})
+
 describe('card encyclopedia identity facts', () => {
   it('shows Farmers of the Moor majors by their M deck number', () => {
     expect(entry('major:Major_Moor_HorseSlaughterhouse1')).toMatchObject({ group: 'majorMoor', displayNumber: 'M001', publicType: 'major' })

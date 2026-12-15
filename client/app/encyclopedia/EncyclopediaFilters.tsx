@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ENCYCLOPEDIA_GROUPS, type EncyclopediaGroup } from '../../../shared/contract/card-encyclopedia'
+import { CARD_CATEGORIES } from '../../../shared/contract/cards'
 import { PAYMENT_RESOURCE_KEYS } from '../../../shared/contract/resource-keys'
 import { t, type Locale } from '../../../shared/i18n'
 import { useEncyclopediaBrowseState, type EncyclopediaBrowseStore } from './encyclopedia-browse-store'
@@ -14,6 +15,7 @@ import {
 import type { EncyclopediaItem } from './encyclopedia-item'
 import { encyclopediaGroupLabel, encyclopediaTypeLabel } from './encyclopedia-labels'
 import { useModalDialog } from '../../hooks/useModalDialog'
+import { cardCategoryLabel } from '../../components/common/card-category'
 
 export type EncyclopediaFiltersProps = {
   store: EncyclopediaBrowseStore
@@ -112,6 +114,21 @@ function FilterFields({ filters, options, locale, onChange }: FieldsProps) {
           ))}
         </div>
       </fieldset>
+      {options.categories.length > 0 ? (
+        <fieldset className="encyclopedia-filters__group">
+          <legend>{t(locale, 'ui.encyclopedia.filters.category')}</legend>
+          <div className="encyclopedia-filters__options">
+            {options.categories.map(category => (
+              <Option
+                key={category}
+                label={cardCategoryLabel(locale, category)}
+                checked={filters.categories.includes(category)}
+                onToggle={() => onChange({ ...filters, categories: toggled(CARD_CATEGORIES, filters.categories, category) })}
+              />
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
       <fieldset className="encyclopedia-filters__group" aria-describedby={costHintId}>
         <legend>{t(locale, 'ui.encyclopedia.filters.cost')}</legend>
         <div className="encyclopedia-filters__options">
@@ -228,6 +245,11 @@ function filterChips(filters: EncyclopediaFilters, locale: Locale): FilterChip[]
       id: `type-${type}`,
       label: encyclopediaTypeLabel(locale, type),
       without: () => ({ ...filters, types: filters.types.filter(other => other !== type) }),
+    })),
+    ...filters.categories.map(category => ({
+      id: `category-${category}`,
+      label: cardCategoryLabel(locale, category),
+      without: () => ({ ...filters, categories: filters.categories.filter(other => other !== category) }),
     })),
     ...cost.resources.map(resource => ({
       id: `cost-${resource}`,

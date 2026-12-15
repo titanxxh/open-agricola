@@ -1,3 +1,4 @@
+import { CARD_CATEGORIES, type CardCategory } from '../../../shared/contract/cards'
 import {
   ENCYCLOPEDIA_GROUPS,
   type EncyclopediaEntry,
@@ -14,6 +15,7 @@ export type EncyclopediaFilters = Readonly<{
   groups: readonly EncyclopediaGroup[]
   classicDecks?: readonly string[]
   types: readonly EncyclopediaPublicType[]
+  categories: readonly CardCategory[]
   cost: Readonly<{ resources: readonly EncyclopediaCostResource[]; upgradeReturn: boolean }>
   points: Readonly<{ min: number | null; max: number | null; unlisted: boolean }>
   extraVp: boolean
@@ -22,6 +24,7 @@ export type EncyclopediaFilters = Readonly<{
 export const EMPTY_ENCYCLOPEDIA_FILTERS: EncyclopediaFilters = Object.freeze({
   groups: [],
   types: [],
+  categories: [],
   cost: Object.freeze({ resources: [], upgradeReturn: false }),
   points: Object.freeze({ min: null, max: null, unlisted: false }),
   extraVp: false,
@@ -36,6 +39,7 @@ export type EncyclopediaFilterOptions = Readonly<{
   groups: readonly EncyclopediaGroup[]
   classicDecks: readonly string[]
   types: readonly EncyclopediaPublicType[]
+  categories: readonly CardCategory[]
   costResources: readonly EncyclopediaCostResource[]
   upgradeReturn: boolean
 }>
@@ -52,11 +56,13 @@ export function encyclopediaFilterOptions(items: readonly EncyclopediaItem[]): E
   const groups = new Set(items.map(({ entry }) => entry.group))
   const classicDecks = new Set(items.flatMap(({ entry }) => entry.classicDeck ? [entry.classicDeck] : []))
   const types = new Set<EncyclopediaPublicType>(items.map(({ entry }) => entry.publicType))
+  const categories = new Set(items.flatMap(({ entry }) => entry.category ? [entry.category] : []))
   const resources = new Set(items.flatMap(({ entry }) => printedResources(entry)))
   return {
     groups: ENCYCLOPEDIA_GROUPS.filter(group => groups.has(group)),
     classicDecks: [...classicDecks].sort(),
     types: ENCYCLOPEDIA_FILTER_TYPES.filter(type => types.has(type)),
+    categories: CARD_CATEGORIES.filter(category => categories.has(category)),
     costResources: PAYMENT_RESOURCE_KEYS.filter(resource => resources.has(resource)),
     upgradeReturn: items.some(({ entry }) => returnsCards(entry)),
   }
@@ -86,6 +92,7 @@ export const filterEncyclopedia = (
   anyOf(filters.groups, group => entry.group === group)
   && (entry.group !== 'classic' || anyOf(filters.classicDecks ?? [], deck => entry.classicDeck === deck))
   && anyOf(filters.types, type => entry.publicType === type)
+  && anyOf(filters.categories, category => entry.category === category)
   && matchesCost(entry, filters.cost)
   && matchesPoints(entry, filters.points)
   && (!filters.extraVp || entry.score.extraVp))
@@ -113,6 +120,7 @@ export function normalizeEncyclopediaFilters(value: unknown): EncyclopediaFilter
     groups,
     ...(classicDecks.length > 0 ? { classicDecks } : {}),
     types: optionsOf(ENCYCLOPEDIA_FILTER_TYPES, fields.types),
+    categories: optionsOf(CARD_CATEGORIES, fields.categories),
     cost: { resources: optionsOf(PAYMENT_RESOURCE_KEYS, cost.resources), upgradeReturn: cost.upgradeReturn === true },
     points: { min: boundOf(points.min), max: boundOf(points.max), unlisted: points.unlisted === true },
     extraVp: fields.extraVp === true,

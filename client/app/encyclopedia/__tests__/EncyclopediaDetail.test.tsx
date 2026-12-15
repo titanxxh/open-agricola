@@ -47,6 +47,7 @@ describe('encyclopedia detail', () => {
     expect(within(fact('Cost')).getAllByRole('img').map(icon => icon.getAttribute('aria-label'))).toEqual(['Food', 'Grain'])
     expect(fact('Points')).toHaveTextContent('No fixed points listed')
     expect(screen.queryByText('Players', { selector: 'dt' })).toBeNull()
+    expect(screen.queryByText('Category', { selector: 'dt' })).toBeNull()
     expect(screen.getByText(/Static card data/)).toBeInTheDocument()
   })
 
@@ -63,6 +64,16 @@ describe('encyclopedia detail', () => {
     expect(fact('Cost')).toHaveTextContent('Cost not applicable')
     expect(fact('Points')).toHaveTextContent('Points not applicable')
     expect(fact('Card type')).toHaveTextContent('Moor Special Action')
+  })
+
+  it('names the printed category in the reader language', () => {
+    const entry = cardEntry('A007_GardenersKnife', 'A007', { category: 'FOOD_PROVIDER' })
+    const { unmount } = render(<EncyclopediaDetail entryKey={entry.key} item={itemFor(entry)} locale="en" onClose={() => {}} />)
+    expect(fact('Category')).toHaveTextContent('Food Provider')
+    unmount()
+
+    render(<EncyclopediaDetail entryKey={entry.key} item={itemFor(entry)} locale="zh" onClose={() => {}} />)
+    expect(fact('类别')).toHaveTextContent('食物提供')
   })
 
   it('keeps fractional and negative fixed points and the bonus marker as printed', () => {

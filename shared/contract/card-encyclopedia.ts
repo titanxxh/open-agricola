@@ -1,3 +1,4 @@
+import type { CardCategory } from './cards'
 import type { PaymentResource } from './types'
 import type { MoorSpecialActionId } from '../moor/types'
 import type { ParentCardId } from '../parents/types'
@@ -74,6 +75,7 @@ export type EncyclopediaEntry = {
   readonly group: EncyclopediaGroup
   readonly classicDeck?: string
   readonly publicType: EncyclopediaPublicType
+  readonly category?: CardCategory
   readonly displayNumber: string | null
   readonly players: EncyclopediaPlayers | null
   readonly face: EncyclopediaFace
