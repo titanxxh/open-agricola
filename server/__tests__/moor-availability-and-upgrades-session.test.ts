@@ -230,12 +230,23 @@ describe('Craft building identity after the Pottery upgrade', () => {
     }
   })
 
-  it.each([true, false])('Routine Work rewards only the unused Pottery (converted clay %s)', used => {
+  it.each(['work', 'feeding', 'never'])('Routine Work counts only harvest conversions (Pottery used at %s)', phase => {
     const session = setup(2, 4)
     const card = 'M091_RoutineWork'
     const player = session.state.players[0]!
     player.minorPlayed = [card, pottery]
+    const used = phase === 'feeding'
     Object.assign(player.resources, { food: 2, clay: 1, grain: 1 })
+    if (phase === 'work') {
+      Object.assign(player.resources, { food: 0, clay: 2 })
+      session.loadState(session.state)
+      const menu = session.takeAnytimeAction(0, 'exchange')
+      const recipe = sessionOptions(menu).find(option => option.sourceCard === pottery)
+      expect(recipe).toBeDefined()
+      const paid = session.resolveChoice(0, `bulk:${recipe!.value.split(':')[1]}=1`)
+      expect(paid.ok, paid.error).toBe(true)
+      expect(paid.state.players[0]!.resources).toMatchObject({ food: 2, clay: 1 })
+    }
     for (const owner of session.state.players) markAllWorkersUsed(session.state, owner)
     session.loadState(session.state)
     let result = session.performRoundEnd()
