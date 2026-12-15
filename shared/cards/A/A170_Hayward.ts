@@ -5,6 +5,7 @@ import { canStartFencing } from '../../actions/effects/fencing'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'A170_Hayward'
+const FENCE_CONTEXT = { trueAction: false }
 
 const anytimeListener: CardListenerRegistration = {
   id: 'A170-hayward-anytime-fence',
@@ -12,13 +13,13 @@ const anytimeListener: CardListenerRegistration = {
   actions: ['anytime'],
   phases: ['anytime' as ActionHookPhase],
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (!canStartFencing(context.actionHooks, context.state, context.player)) return
+    if (!canStartFencing(context.actionHooks, context.state, context.player, undefined, FENCE_CONTEXT, { sourceCard: CARD_ID })) return
     return {
       flow: {
         type: 'leaf',
         actionId: 'fence',
         sourceCard: CARD_ID,
-        actionContext: { trueAction: false },
+        actionContext: FENCE_CONTEXT,
       },
       sourceCard: CARD_ID,
     }

@@ -35,10 +35,17 @@ import type {
 } from '../../../../contract/types'
 import type { DraftGameEvent, EventSink } from '../../../../contract/events'
 import { A028_ForestSchool } from '../../../../cards/A/A028_ForestSchool'
-import { A088_HedgeKeeper } from '../../../../cards/A/A088_HedgeKeeper'
+import { collectFarmChoiceCostAdjustments } from '../../../../cards/card-listeners'
+import { ActionHookRegistry } from '../../../hooks'
 import { readCardResourceStats } from '../../../../cards/helpers/card-state'
+import { createInitialPlayerStats } from '../../../../session/stats'
 
-const hedgeKeeperModifier = A088_HedgeKeeper.impl.modifiers![0] as TradeModifier
+const hedgeKeeperCost = (player: PlayerState, wood: number): ComplexCost => {
+  player.occupationPlayed.push('A088_HedgeKeeper')
+  const state = { players: [player] } as GameState
+  const { trades } = collectFarmChoiceCostAdjustments(new ActionHookRegistry(), state, player, 'fence', {})
+  return { fee: { wood }, trades }
+}
 
 const createMockPlayer = (resources: Partial<Resource>): PlayerState => ({
   id: 'p1',
@@ -47,8 +54,8 @@ const createMockPlayer = (resources: Partial<Resource>): PlayerState => ({
   resources: { wood: 0, clay: 0, reed: 0, stone: 0, food: 0, grain: 0, vegetable: 0, sheep: 0, boar: 0, cattle: 0, begging: 0, ...resources },
   rooms: 2,
   houseType: 'wood',
+  workers: [],
   fields: [],
-  fences: 0,
   roomTiles: [],
   stableTiles: [],
   improvements: [],
@@ -61,6 +68,8 @@ const createMockPlayer = (resources: Partial<Resource>): PlayerState => ({
   fenceSegments: [],
   majorEffects: { wellRounds: 0 },
   startPlayer: false, activeModifiers: [], cardStates: {},
+  extraOccupationsFromCards: [], playedCards: [],
+  stats: createInitialPlayerStats({ isFirstPlayer: false }), parentCards: { mother: null, father: null },
 })
 
 const makeEventSink = (capturedEvents: DraftGameEvent[]): EventSink => ({
@@ -436,8 +445,7 @@ describe('computeAllBuyableCombinations', () => {
 
   it('A88 HedgeKeeper: empty-from trade covers up to 3 wood of fencing fee', () => {
     const player = createMockPlayer({ wood: 1 })
-    player.activeModifiers = [{ ...hedgeKeeperModifier }]
-    const cost: ComplexCost = { fee: { wood: 4 } }
+    const cost = hedgeKeeperCost(player, 4)
     const solutions = computeAllBuyableCombinations(player, cost, undefined, 'fencing')
     expect(solutions.length).toBeGreaterThan(0)
     const best = solutions[0]!
@@ -450,18 +458,18 @@ describe('computeAllBuyableCombinations', () => {
 
   it('keeps typed flat direct payment aligned with trade combinations for A88 HedgeKeeper', () => {
     const player = createMockPlayer({ wood: 10 })
-    player.activeModifiers = [{ ...hedgeKeeperModifier }]
+    const cost = hedgeKeeperCost(player, 6)
 
     const solutions = computeAllBuyableCombinations(
       player,
-      { fee: { wood: 6 } },
+      cost,
       undefined,
       'fencing',
     )
     expect(solutions.length).toBeGreaterThan(0)
     expect(solutions[0]?.resourcesPaid.wood).toBe(3)
 
-    expect(payTypedFlatCost(player, { wood: 6 }, 'fencing')).toBe(true)
+    expect(payTypedFlatCost(player, cost, 'fencing')).toBe(true)
     expect(player.resources.wood).toBe(7)
   })
 
@@ -650,7 +658,7 @@ describe('payment choice ordering', () => {
     expect(result.request.kind).toBe('choice')
     if (result.request.kind !== 'choice') return
     const sourced = result.request.options.find((option) =>
-      Array.isArray(option.labelParams.sourceCards),
+      Array.isArray(option.labelParams?.sourceCards),
     )
     expect(sourced?.labelParams).toMatchObject({
       resourcesPaid: { food: 1 },
@@ -909,7 +917,7 @@ describe('Integration: Cooking Hearth upgrade scenario', () => {
     const solutions = computeAllBuyableCombinations(player, cost, player.improvements)
     expect(solutions.some(s => s.cardUsed === 'Major_Fireplace1')).toBe(true)
     const cardSol = solutions.find(s => s.cardUsed === 'Major_Fireplace1')!
-    const totalPaid = Object.values(cardSol.resourcesPaid).reduce((sum, v) => sum + (v ?? 0), 0)
+    const totalPaid = Object.values(cardSol.resourcesPaid).reduce<number>((sum, v) => sum + (v ?? 0), 0)
     expect(totalPaid).toBe(0)
   })
 
