@@ -1,25 +1,14 @@
 import { defineMinorCard } from '../card-source'
-import { FARM_COLS, FARM_ROWS, positionKey } from '../../domain/farm'
+import { countUnusedFarmyardSpaces } from '../../domain/farmyard-usage'
 import type { CardImpl } from '../registry'
-import { getFarmyardFields } from '../helpers/card-field'
 
 const CARD_ID = 'D037_Sculpture'
 
 const cardImpl = {
   prerequisiteCheck: (player, state) => {
     if (!state) return true
-    const used = new Set<string>()
-    player.roomTiles.forEach((tile) => used.add(positionKey(tile)))
-    getFarmyardFields(player).forEach((field) =>
-      used.add(positionKey(field)),
-    )
-    player.stableTiles.forEach((tile) => used.add(positionKey(tile)))
-    player.pastures.forEach((pasture) =>
-      pasture.tiles?.forEach((tile) => used.add(positionKey(tile))),
-    )
-    const unused = FARM_ROWS * FARM_COLS - used.size
-    const roundsLeft = Math.max(0, 14 - (state.round ?? 1))
-    return roundsLeft > unused
+    const roundsLeft = Math.max(0, 14 - state.round)
+    return roundsLeft > countUnusedFarmyardSpaces(player)
   },
   reaches: [] as readonly string[],
 } satisfies CardImpl

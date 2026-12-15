@@ -6,6 +6,7 @@ import { positionKey } from '../../domain/farm'
 import { getFarmyardSpaceStates } from '../../domain/farmyard-space-states'
 import { hasClaimableFarmyardGoodsTokens } from '../../domain/farmyard-space-token-claims'
 import { getOwnOrdinaryFenceReserveCount } from '../../domain/supply-tokens'
+import { getUnusedTerrainTiles } from '../../moor/terrain-flow'
 import type { MoorSpecialActionId } from '../../moor/types'
 
 type ClearedSpaceTokenConfig = {
@@ -68,8 +69,10 @@ export const makeClearedSpaceTokenListener = (
     if (!context.moorAction || !config.actions.includes(context.moorAction.actionId)) return
     const player = context.ownerPlayer ?? context.player
     if (config.consumeFence && getOwnOrdinaryFenceReserveCount(player) <= 0) return
+    const available = config.blocksPlacement ? new Set(getUnusedTerrainTiles(player).map(positionKey)) : undefined
     const tiles = getActionTerrainOperations(context).flatMap(event => event.playerId === player.id && event.operation === 'remove'
       ? event.changes.filter(change => change.before && !change.after && !change.fieldCreated).map(({ row, col }) => ({ row, col })) : [])
+      .filter(tile => !available || available.has(positionKey(tile)))
     if (tiles.length === 0) return
     const children = tiles.map(tile => addStateFlow(config, tile))
     const flow: ActionFlow = children.length === 1 ? children[0]! : { type: 'seq', children }

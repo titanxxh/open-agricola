@@ -1,6 +1,6 @@
 import { defineOccupationCard } from '../card-source'
 import type { FarmTilePosition, GameState, PlayerState } from '../../contract/types'
-import { FARM_ROWS, FARM_COLS, positionKey } from '../../domain/farm'
+import { getFarmyardTilePositions, positionKey } from '../../domain/farm'
 import {
   isCardFlagged,
   readCardExtraData,
@@ -27,20 +27,12 @@ export const getFarmHandCandidates = (player: PlayerState): FarmTilePosition[] =
   const fieldKeys = new Set(
     getFarmyardFields(player).map((field) => positionKey(field)),
   )
-  const candidates: FarmTilePosition[] = []
-  for (let r = 0; r < FARM_ROWS - 1; r++) {
-    for (let c = 0; c < FARM_COLS - 1; c++) {
-      if (
-        fieldKeys.has(positionKey({ row: r, col: c })) &&
-        fieldKeys.has(positionKey({ row: r, col: c + 1 })) &&
-        fieldKeys.has(positionKey({ row: r + 1, col: c })) &&
-        fieldKeys.has(positionKey({ row: r + 1, col: c + 1 }))
-      ) {
-        candidates.push({ row: r, col: c })
-      }
-    }
-  }
-  return candidates
+  return getFarmyardTilePositions(player).filter(({ row, col }) =>
+    fieldKeys.has(positionKey({ row, col })) &&
+    fieldKeys.has(positionKey({ row, col: col + 1 })) &&
+    fieldKeys.has(positionKey({ row: row + 1, col })) &&
+    fieldKeys.has(positionKey({ row: row + 1, col: col + 1 })),
+  )
 }
 
 export const getFarmHandStablePositions = (
