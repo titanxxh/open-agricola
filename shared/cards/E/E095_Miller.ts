@@ -1,16 +1,14 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookResult } from '../../actions/hooks'
+import { COOKING_HEARTH_IDS, FIREPLACE_IDS, OVEN_IDS } from '../helpers/major-copies'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'E095_Miller'
 const BAKING_IMPROVEMENT_IDS = [
-  'Major_Fireplace1',
-  'Major_Fireplace2',
-  'Major_CookingHearth1',
-  'Major_CookingHearth2',
-  'Major_ClayOven',
-  'Major_StoneOven',
+  ...FIREPLACE_IDS,
+  ...COOKING_HEARTH_IDS,
+  ...OVEN_IDS,
   'D059_EarthOven',
   'A060_OrientalFireplace',
   'D025_WitchesDanceFloor',
@@ -53,7 +51,7 @@ const cardImpl = {
     }),
   },
   listeners: [opponentGrainSeedsListener],
-  reaches: [] as readonly string[],
+  reaches: BAKING_IMPROVEMENT_IDS,
 } satisfies CardImpl
 
 export const E095_Miller = defineOccupationCard({

@@ -3,12 +3,12 @@ import type { CardListenerRegistration, CardListenerContext } from '../card-list
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { readImprovementTypes } from '../../actions/effects/improvement'
 import type { ActionChoiceOption } from '../../contract/types'
+import { WORKSHOP_IDS } from '../helpers/major-copies'
 import type { CardImpl } from '../registry'
 import { PaymentSolver } from '../../actions/payment'
 import { filterAvailableMajorImprovementIds } from '../major/supply'
 
 const CARD_ID = 'C027_Blueprint'
-const ALLOWED_MAJORS = ['Major_Joinery', 'Major_Pottery', 'Major_Basket'] as const
 
 const computeCostsListener: CardListenerRegistration = {
   id: 'C27-blueprint-compute-costs',
@@ -16,7 +16,7 @@ const computeCostsListener: CardListenerRegistration = {
   phases: ['computeCosts' as ActionHookPhase],
   actions: ['improvement'],
   deriveCardCostCandidate: (context, candidate) => {
-    if (!context.cardId || !ALLOWED_MAJORS.includes(context.cardId as typeof ALLOWED_MAJORS[number])) {
+    if (!context.cardId || !WORKSHOP_IDS.includes(context.cardId)) {
       return null
     }
     return PaymentSolver.discountCardCostCandidate(candidate, CARD_ID, { stone: 1 })
@@ -34,7 +34,7 @@ const choiceCandidateListener: CardListenerRegistration = {
     if (ctx.actionContext?.trueAction === false) return
     if (ctx.sourceCard) return
     if (!ctx.player.minorPlayed.includes(CARD_ID)) return
-    const extraOptions: ActionChoiceOption[] = filterAvailableMajorImprovementIds(ctx.state, ALLOWED_MAJORS)
+    const extraOptions: ActionChoiceOption[] = filterAvailableMajorImprovementIds(ctx.state, WORKSHOP_IDS)
       .map((id) => ({
         value: id,
         labelKey: `improvements.${id}.name`,
@@ -47,7 +47,7 @@ const choiceCandidateListener: CardListenerRegistration = {
 
 const cardImpl = {
   listeners: [computeCostsListener, choiceCandidateListener],
-  reaches: [...ALLOWED_MAJORS] as readonly string[],
+  reaches: WORKSHOP_IDS,
 } satisfies CardImpl
 
 export const C027_Blueprint = defineMinorCard({

@@ -2,11 +2,12 @@ import { defineOccupationCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookResult } from '../../actions/hooks'
 import { gainLeaf } from '../helpers/pay-gain-node'
+import { FIREPLACE_IDS } from '../helpers/major-copies'
 import type { CardImpl } from '../registry'
 import { isHollowSpaceId } from '../helpers/action-space-categories'
 
 const CARD_ID = 'A139_HollowWarden'
-const FIREPLACE_IDS = ['Major_Fireplace1', 'Major_Fireplace2', 'A060_OrientalFireplace']
+const ALLOWED_PURCHASES = [...FIREPLACE_IDS, 'A060_OrientalFireplace']
 
 const hollowListener: CardListenerRegistration = {
   id: 'A139-hollow-warden-before-hollow',
@@ -28,11 +29,11 @@ const cardImpl = {
       optional: true,
       sourceCard: CARD_ID,
       actionContext: { trueAction: false },
-      params: { allowedPurchases: FIREPLACE_IDS },
+      params: { allowedPurchases: ALLOWED_PURCHASES },
     }),
   },
   listeners: [hollowListener],
-  reaches: [] as readonly string[],
+  reaches: ALLOWED_PURCHASES,
 } satisfies CardImpl
 
 export const A139_HollowWarden = defineOccupationCard({

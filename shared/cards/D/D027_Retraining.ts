@@ -4,23 +4,21 @@ import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { isCardFlagged } from '../helpers/card-state'
 import type { ActionFlow, GameState, PlayerState } from '../../contract/types'
 import type { CardImpl } from '../registry'
-import { isMajorImprovementAvailable } from '../major/supply'
-import { isImprovementPledged } from '../../domain/pledged-improvement'
+import { filterAvailableMajorImprovementIds } from '../major/supply'
+import { BASKETMAKER_IDS, JOINERY_IDS, POTTERY_IDS, majorCopyLabel, returnableCopies } from '../helpers/major-copies'
 
 const CARD_ID = 'D027_Retraining'
 
-const determineSwap = (
-  state: GameState,
-  player: PlayerState,
-): { from: string; to: string } | null => {
-  const playedMajors = new Set(player.improvements.filter((id) => !isImprovementPledged(player, id)))
-  if (playedMajors.has('Major_Joinery') && isMajorImprovementAvailable(state, 'Major_Pottery')) {
-    return { from: 'Major_Joinery', to: 'Major_Pottery' }
+const swapOptions = (state: GameState, player: PlayerState) => {
+  const options: { from: string; to: string }[] = []
+  for (const [sources, targets] of [[JOINERY_IDS, POTTERY_IDS], [POTTERY_IDS, BASKETMAKER_IDS]] as const) {
+    for (const to of filterAvailableMajorImprovementIds(state, targets)) {
+      for (const from of returnableCopies(player, sources)) {
+        options.push({ from, to })
+      }
+    }
   }
-  if (playedMajors.has('Major_Pottery') && isMajorImprovementAvailable(state, 'Major_Basket')) {
-    return { from: 'Major_Pottery', to: 'Major_Basket' }
-  }
-  return null
+  return options
 }
 
 const setFlagFlow = (flag: boolean): ActionFlow => ({
@@ -52,8 +50,8 @@ const placeFarmerListener: CardListenerRegistration = {
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (!isCardFlagged(context.player, CARD_ID)) return
 
-    const swap = determineSwap(context.state, context.player)
-    if (!swap) {
+    const swaps = swapOptions(context.state, context.player)
+    if (swaps.length === 0) {
       return {
         flow: setFlagFlow(false),
         sourceCard: CARD_ID,
@@ -65,20 +63,18 @@ const placeFarmerListener: CardListenerRegistration = {
       children: [
         setFlagFlow(false),
         {
-          type: 'seq',
+          type: swaps.length > 1 ? 'xor' : 'seq',
           optional: true,
-          children: [
-            {
-              type: 'leaf',
-              actionId: 'special-effect',
-              sourceCard: CARD_ID,
-              params: {
-                kind: 'swap-improvement-with-board',
-                from: swap.from,
-                to: swap.to,
-              },
-            },
-          ],
+          children: swaps.map(({ from, to }): ActionFlow => ({
+            type: 'leaf',
+            actionId: 'special-effect',
+            sourceCard: CARD_ID,
+            params: { kind: 'swap-improvement-with-board', from, to },
+            ...(swaps.length > 1 ? {
+              choiceLabelKey: 'ui.interactionUseCard',
+              choiceLabelParams: { card: `${majorCopyLabel(from)} → ${majorCopyLabel(to)}` },
+            } : {}),
+          })),
         },
       ],
     }

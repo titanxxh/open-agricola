@@ -1,41 +1,19 @@
 import { defineMinorCard } from '../card-source'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
-import type { ActionFlow } from '../../contract/types'
-import { getMajorCard } from '../major'
-import { PaymentSolver } from '../../actions/payment'
-import type { PaymentCtx } from '../../actions/payment'
+import { isMajorImprovementPlayable } from '../../actions/helpers/improvement-helpers'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import { returnCardToBoard } from '../helpers/return-card'
+import { OVEN_IDS, returnableCopies, returnCopyChoices } from '../helpers/major-copies'
 import type { CardImpl } from '../registry'
-import { isMajorImprovementAvailable } from '../major/supply'
-import { isImprovementPledged } from '../../domain/pledged-improvement'
+import { filterAvailableMajorImprovementIds } from '../major/supply'
 
 const CARD_ID = 'C060_SmallPottersOven'
-const OVEN_IDS = ['Major_ClayOven', 'Major_StoneOven'] as const
-type OvenId = (typeof OVEN_IDS)[number]
+const getReturnableOvens = (player: CardListenerContext['player']) => returnableCopies(player, OVEN_IDS)
 
-const getReturnableOvens = (player: CardListenerContext['player']) =>
-  OVEN_IDS.filter((id) => player.improvements.includes(id) && !isImprovementPledged(player, id))
-
-const returnOvenLeaf = (id: OvenId): ActionFlow => ({
-  type: 'leaf',
-  actionId: 'special-effect',
-  sourceCard: CARD_ID,
-  choiceLabelKey: `improvements.${id}.name`,
-  params: { kind: 'return-card-to-board', cardId: id },
-})
-
-const getAvailableOvenChoices = (context: CardListenerContext) => {
-  const playerIdx = context.state.players.indexOf(context.player)
-  const ctx: PaymentCtx = { actionId: CARD_ID, costType: 'none' }
-  return OVEN_IDS.filter((id) => {
-    if (!isMajorImprovementAvailable(context.state, id)) return false
-    const effect = getMajorCard(id)
-    if (!effect?.cost) return false
-    return PaymentSolver.canAfford(context.state, playerIdx, effect.cost, ctx)
-  })
-}
+const getAvailableOvenChoices = ({ state, player, actionHooks }: CardListenerContext) =>
+  filterAvailableMajorImprovementIds(state, OVEN_IDS)
+    .filter(id => isMajorImprovementPlayable(state, player, id, CARD_ID, undefined, actionHooks))
 
 const shouldSkipBeforeReachability = (context: CardListenerContext) =>
   context.actionContext?.skipBeforeTriggers === true
@@ -99,14 +77,14 @@ const cardImpl = {
           {
             type: 'xor',
             promptKey: 'ui.interactionSmallPottersOvenReturn',
-            children: ovens.map(returnOvenLeaf),
+            children: returnCopyChoices(CARD_ID, ovens),
           },
           gainLeaf(CARD_ID, { food: 5 }),
         ],
       }
     },
   },
-  reaches: [] as readonly string[],
+  reaches: OVEN_IDS,
 } satisfies CardImpl
 
 export const C060_SmallPottersOven = defineMinorCard({

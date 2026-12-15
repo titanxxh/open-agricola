@@ -1,20 +1,18 @@
 import { defineMinorCard } from '../card-source'
 import { returnCardToBoard } from '../helpers/return-card'
+import { POTTERY_IDS, returnableCopies, returnCopyChoices } from '../helpers/major-copies'
 import type { CardImpl } from '../registry'
-import type { PlayerState } from '../../contract/types'
-import { isImprovementPledged } from '../../domain/pledged-improvement'
 
 const CARD_ID = 'D060_LargePottery'
-const canReturnPottery = (player: PlayerState) =>
-  player.improvements.includes('Major_Pottery') && !isImprovementPledged(player, 'Major_Pottery')
 
 const cardImpl = {
-  prerequisiteCheck: canReturnPottery,
+  prerequisiteCheck: player => returnableCopies(player, POTTERY_IDS).length > 0,
   effect: {
   id: CARD_ID,
   onBuy: (state, player) => {
-    if (!player.improvements.includes('Major_Pottery')) return
-    returnCardToBoard(player, 'Major_Pottery', state)
+    const copies = returnableCopies(player, POTTERY_IDS)
+    if (copies.length > 1) return { type: 'xor', children: returnCopyChoices(CARD_ID, copies) }
+    if (copies[0]) returnCardToBoard(player, copies[0], state)
   },
   computeBonusScore: (_state, player) => {
     const clay = player.resources.clay ?? 0
