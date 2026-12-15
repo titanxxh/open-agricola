@@ -3,7 +3,7 @@ import type { GameSession, SessionResponse } from '../game/authoritative-session
 import type { GameState, PlayerState } from '../../shared/contract/types'
 import { markAllWorkersUsed } from '../../shared/domain/player'
 import { writeCardExtraData } from '../../shared/cards/helpers/card-state'
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession, forkSession } from './_helpers/session-fixtures'
 import { resolveNonSkipChoice, resolveSkipChoice } from './_helpers/trigger-select'
 import { sessionOptions } from './_helpers/card-regression-session'
 
@@ -104,6 +104,65 @@ describe.each(stores)('$card usage counters', ({ card, id }) => {
     expect(feed.interaction).toMatchObject({ request: { kind: 'feed', foodUsed: card === 'M090_WinterStorehouse' ? 2 : 1 } })
   })
 
+  it('keeps counters locked through feeding reactions, restore and animal placement', () => {
+    const session = storeSession(card, 1, 0)
+    const player = session.state.players[0]!
+    player.minorPlayed.push('E053_BoarSpear')
+    player.occupationPlayed = ['B104_SheepWalker']
+    const room = player.roomTiles[0]!
+    player.resources.sheep = 1
+    player.houseAnimals = { [`${room.row}-${room.col}`]: 'sheep' }
+    const feed = skipUntilPayment(session, endRound(session)).interaction
+    if (feed.stateId !== 'wait' || feed.request.kind !== 'feed') throw new Error('Expected feeding')
+    expect(feed.request).toMatchObject({ foodUsed: 1, remaining: 3 })
+    const trade = feed.request.exchangeCatalog?.find(entry => entry.sourceId === 'B104_SheepWalker' && entry.to.boar === 1)
+    if (!trade) throw new Error('Expected Sheep Walker')
+    const reaction = session.resolveChoice(0, 'confirm', { selections: [
+      { sourceId: trade.sourceId, exchangeIndex: trade.exchangeIndex, count: 1 },
+    ] })
+    expect(reaction.interaction).toMatchObject({ sourceCard: 'E053_BoarSpear', request: { kind: 'choice' } })
+    expect(reaction.interaction.anytimeActions.map(a => a.id)).not.toContain(id)
+    const restored = forkSession(session)
+    onTestFinished(() => restored.dispose())
+    expect(restored.takeAnytimeAction(0, id).ok).toBe(false)
+    const placing = resolveSkipChoice(restored, restored.getState())
+    const prompt = placing.interaction
+    if (prompt.stateId !== 'wait' || prompt.request.kind !== 'animal-reorg') throw new Error('Expected boar placement')
+    expect(prompt.anytimeActions.map(a => a.id)).not.toContain(id)
+    expect(restored.takeAnytimeAction(0, id).ok).toBe(false)
+    const done = restored.resolveChoice(0, 'confirm', { zones: prompt.request.zones })
+    expect(done.ok, done.error).toBe(true)
+    expect(done.state.players[0]!.cardStates[card]?.counters?.usage).toBe(2)
+    expect(done.state.players[0]!.resources).toMatchObject({ food: 0, begging: 3, boar: 1 })
+  })
+
+  it('keeps the heating payment locked while placing an animal earned in that batch', () => {
+    const session = storeSession(card, 4, 0)
+    const player = session.state.players[0]!
+    player.minorPlayed.push('M081_PeatBoat')
+    player.resources.fuel = 4
+    let pending = skipUntilPayment(session, endRound(session))
+    if (pending.interaction.stateId === 'wait' && pending.interaction.request.kind === 'feed') {
+      pending = session.resolveChoice(0, 'confirm', { selections: [] })
+    }
+    const heat = pending.interaction
+    if (heat.stateId !== 'wait' || heat.request.kind !== 'heating') throw new Error('Expected heating')
+    const trade = heat.request.exchangeCatalog.find(entry => entry.sourceId === 'M081_PeatBoat' && entry.to.sheep === 1)
+    if (!trade) throw new Error('Expected Peat Boat')
+    const placing = session.resolveChoice(0, 'confirm', { fuelUsed: 2, selections: [
+      { sourceId: trade.sourceId, exchangeIndex: trade.exchangeIndex, count: 1 },
+    ] })
+    expect(placing.ok, placing.error).toBe(true)
+    const prompt = placing.interaction
+    if (prompt.stateId !== 'wait' || prompt.request.kind !== 'animal-reorg') throw new Error('Expected sheep placement')
+    expect(prompt.anytimeActions.map(a => a.id)).not.toContain(id)
+    expect(session.takeAnytimeAction(0, id).ok).toBe(false)
+    const result = session.resolveChoice(0, 'confirm', { zones: prompt.request.zones })
+    expect(result.ok, result.error).toBe(true)
+    expect(result.state.players[0]!.cardStates[card]?.counters?.usage).toBe(2)
+    expect(result.state.players[0]!.resources).toMatchObject({ fuel: 0, sheep: 1 })
+  })
+
   it('cannot spend a counter once food has been deducted', () => {
     const session = storeSession(card, 1, 1)
     const feed = skipUntilPayment(session, endRound(session))
@@ -118,6 +177,38 @@ describe.each(stores)('$card usage counters', ({ card, id }) => {
     expect(heat.interaction).toMatchObject({ request: { kind: 'heating' } })
     expect(session.takeAnytimeAction(0, id).ok).toBe(false)
   })
+})
+
+it('lets another player use Winter Storehouse before deciding whether to buy reed from the payer', () => {
+  const session = setup(4, (player, state) => {
+    player.occupationPlayed = ['D159_ReedSeller']
+    Object.assign(player.resources, { food: 1, reed: 1 })
+    const buyer = state.players[1]!
+    buyer.minorPlayed = ['M090_WinterStorehouse']
+    buyer.cardStates.M090_WinterStorehouse = { counters: { usage: 1 } }
+    buyer.resources.food = 1
+  }, 4)
+  let response = endRound(session)
+  for (let step = 0; step < 12; step++) {
+    const i = response.interaction
+    if (i.stateId !== 'wait' || i.request.kind === 'feed') break
+    response = i.request.kind === 'confirm-player-switch'
+      ? session.resolveChoice(i.request.fromPlayerIndex, 'confirm')
+      : resolveSkipChoice(session, response)
+  }
+  expect(response.interaction).toMatchObject({ playerIndex: 0, request: { kind: 'feed', remaining: 3 } })
+  response = session.takeAnytimeAction(0, 'D159-reed-seller-anytime')
+  const offer = response.interaction
+  if (offer.stateId === 'wait' && offer.request.kind === 'confirm-player-switch') {
+    response = session.resolveChoice(offer.request.fromPlayerIndex, 'confirm')
+  }
+  expect(response.interaction).toMatchObject({ playerIndex: 1, sourceCard: 'D159_ReedSeller' })
+  expect(sessionOptions(response).find(choice => choice.value === 'buy')?.disabled).toBe(true)
+  const use = session.takeAnytimeAction(1, 'M090-winter-storehouse-anytime')
+  expect(use.ok, use.error).toBe(true)
+  expect(use.state.players[1]!.resources.food).toBe(2)
+  expect(sessionOptions(use).find(choice => choice.value === 'buy')?.disabled).not.toBe(true)
+  expect(session.resolveChoice(1, 'buy').ok).toBe(true)
 })
 
 it('Winter Storehouse cannot refill an empty balance in the middle of paying four food', () => {

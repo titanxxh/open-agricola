@@ -2436,6 +2436,13 @@ export class GameCore {
     const pendingSourceCard = this.peekPendingSourceCard()
     const pendingActionContext = pendingSnapshot?.actionContext
     const interactionKind = options.nestedWindow ? 'choice' : this.engineStack.peekPendingView()?.request.kind
+    const isActiveInteraction = (kind: InteractionRequest['kind']) => {
+      if (kind === interactionKind) return true
+      if (kind !== 'feed' && kind !== 'heating') return false
+      return this.engineStack.allFrames().some(frame =>
+        frame.reason === kind && this.state.players[frame.ownerPlayerIndex]?.id === player.id,
+      )
+    }
     const preparationWindow = this.stageResume?.extra?.roundPreparation !== undefined
     const actionContext = interactionKind ? { anytimeInteractionKind: interactionKind } : undefined
     for (const action of preScoringWindow ? [] : this.registry.values()) {
@@ -2478,7 +2485,7 @@ export class GameCore {
       if (blockedIds.has(entry.registration.id)) continue
       if (activeIds.has(entry.registration.id) && entry.registration.allowAnytimeReentry !== true) continue
       if (entry.registration.replacesTurn && (this.engineStack.depth() > 0 || options.nestedWindow)) continue
-      if (interactionKind && entry.registration.blockedAnytimeInteractionKinds?.includes(interactionKind)) continue
+      if (entry.registration.blockedAnytimeInteractionKinds?.some(isActiveInteraction)) continue
       const result = executeCardListener(entry.registration, anytimeContext, listenerOwnerOptions(entry))
       if (!result?.flow) continue
       if (observationGated(result.flow)) continue
