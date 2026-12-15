@@ -1,4 +1,7 @@
 import { defineOccupationCard } from '../card-source'
+import { getActionDefinition } from '../../actions/index'
+import { isActionDoableInFlowContext } from '../../actions/flow'
+import { createSyntheticActionSpace } from '../../domain/space'
 import { improvementAction } from '../../actions/effects/improvement'
 import { payLeaf } from '../helpers/pay-gain-node'
 import { evaluateWithReservedResources } from '../helpers/reserved-resources'
@@ -6,7 +9,7 @@ import type { ActionFlow } from '../../contract/types'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C171_YoungArtist'
-const MINOR_ACTION_CONTEXT = { types: ['minor'], trueAction: false } as const
+const MINOR_ACTION_CONTEXT = { types: ['minor'] } as const
 
 const minorImprovementBranch = (): ActionFlow => ({
   type: 'seq',
@@ -44,7 +47,14 @@ const cardImpl = {
       if (player.resources.food < 1) return
       const children: ActionFlow[] = []
       const canAffordMinorAfterFee = evaluateWithReservedResources(state, player, { food: 1 }, (nextState, nextPlayer) =>
-        improvementAction.canBeExecutedByPlayer(nextState, nextPlayer, { actionHooks: context?.actionHooks,
+        isActionDoableInFlowContext({
+          state: nextState,
+          player: nextPlayer,
+          space: createSyntheticActionSpace(CARD_ID),
+          action: improvementAction,
+          actionId: 'improvement',
+          actionHooks: context?.actionHooks,
+          resolveAction: getActionDefinition,
           sourceCard: CARD_ID,
           actionContext: MINOR_ACTION_CONTEXT,
         }),
