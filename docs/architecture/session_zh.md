@@ -162,13 +162,15 @@ type SessionResponse = {
 
 `computeHarvestFeedingOrderPriority()` 只调整喂食队列，数值较高者较晚，相同数值保持正常收获玩家顺序。队列在喂食阶段 hook 后冻结，并在 pending / 恢复时保留；田间和繁殖顺序不变。测试：`server/__tests__/classic-slaughterhouse-session.test.ts`。
 
-`handleFeedResolved()` 解析已提供目录与实时配方，完整校验批次后，把原等待帧替换为普通 Exchange flow。私有 `harvestSettlementResume` 保存剩余需求、已付食物、转换成本、玩家队列和 `opportunityBaseline`：提交时随请求提供的可暂停随时行动，以及仅按所选配方结算后的库存。完整批次反应与必需的动物整理结束后，才支付剩余食物、补乞讨和供暖。之后只有出现提交时无法选择的机会，即基线中没有的可暂停随时行动，或反应使某项资源高于基线，才以同一续行重开喂养；否则按已确认批次立即结算，包括补乞讨。没有基线的旧续行在仍有可暂停随时行动时重开。快照恢复与撤销同时恢复续行和引擎游标，不重做已完成兑换或重复扣除已付食物。测试：`server/__tests__/exchange-batch-session.test.ts`。
+`handleFeedResolved()` 按先前提供和当前可用的配方校验整批兑换，再将等待帧的引擎换为 Exchange 流程。`harvestSettlementResume` 保存剩余需求、已付食物、兑换成本、玩家队列和 `opportunityBaseline`。基线记录提交时能暂停结算的随时行动和仅按配方兑换后的预计库存。反应和动物安置结束后再支付剩余食物、补乞讨和供暖。只有出现新的可暂停行动，或反应使某项库存超出基线，才重开喂养。旧存档缺少基线时，有可暂停行动就重开。否则自动结算。读档和撤销同时恢复续行与引擎游标，避免重复兑换或扣款。
 
 `startHeatingOrContinue()` 在各参与玩家的喂养续行结束后结算其供暖。`shared/moor/heating.ts` 的 `computeHeatingRequirementBeforeSeason()` 是保留房屋与当前卡牌折扣、上限的纯需求查询；普通查询随后应用季节。夏季正常需求大于零时，通过原有 `harvest.heated` 事实记录豁免，不打开支付交互。它在此 seam 读取玩家当前卡牌状态，不修改季节来重建假设支付。测试：`server/__tests__/season-heating-log-session.test.ts`。
 
-批次后仍有合法 anytime 行动时，新的 feed 等待保存同一续行。提交空批次结束该机会；再次兑换则累计转换成本，不重复支付已付食物。没有可用 anytime 行动时自动继续结算。这样反应奖励可以用于新批次，卡牌行动也可在剩余食物付款前完成。
+重开喂养后可使用反应奖励或发动卡牌。再次兑换会累计同一笔付款的转换成本。提交空批次结束付款。
 
-测试：`server/__tests__/{exchange-batch-session,harvest-session,harvest-feed-conversion-listener-session}.test.ts`。
+卡牌在 `blockedAnytimeInteractionKinds` 中列出 `feed` 或 `heating` 时，对应付款帧还在栈中，付款人就不能发动这项能力，包括中途的反应和动物安置。该限制不影响付款前的窗口和其他玩家。
+
+测试见 `server/__tests__/{exchange-batch-session,harvest-session,harvest-feed-conversion-listener-session,moor-harvest-payment-and-animals-session}.test.ts`。
 
 `handleHeatingResolved()` 与喂养共用已提供目录、实时目录校验和 Exchange 批次执行器。带类型的 `harvestSettlementResume` 在反应和动物整理期间保存所选燃料支付与已转换木材，随后由 `finishHeatingSettlement()` 一次结算支付和生病。`shared/domain/heating-payment.ts` 根据服务端报价投影需求和支付边界，供权威结算与交换中心共用。木材转换先由普通兑换记入燃料库存，再由供暖支付。测试：`server/__tests__/heating-exchange-session.test.ts`。
 
