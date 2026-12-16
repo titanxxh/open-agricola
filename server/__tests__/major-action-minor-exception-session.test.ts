@@ -198,27 +198,32 @@ describe('major action purchase eligibility', () => {
     expect(bought.state.players[0]!.minorPlayed).not.toContain(SHED)
   })
 
-  it('rejects Wooden Shed on a pure minor opportunity and allows it on the ordinary Major Improvement space', () => {
+  it.each([
+    { card: SHED, after: { wood: 18, reed: 19 } },
+    { card: 'CFL027_TrappistBeer', after: { wood: 20, reed: 20 } },
+  ])('rejects $card at Meeting Place and allows it on a Major Improvement action', ({ card, after }) => {
     const minorSession = setup({ worker: false, configure(state) {
-      state.players[0]!.minorHand.push('A004_Baseboards')
+      state.players[0]!.minorHand = [ROAD, 'A004_Baseboards', card]
     } })
     const minor = enterPurchase(minorSession, minorSession.takeAction(0, 'meeting-place'))
-    expect(options(minor).map((option) => option.value)).not.toContain(SHED)
+    expect(options(minor).map((option) => option.value)).not.toContain(card)
     expect(options(minor).map((option) => option.value)).toContain(ROAD)
     const before = snapshot(minor)
-    for (const rejectedCard of [SHED, 'Major_Fireplace1']) {
+    for (const rejectedCard of [card, 'Major_Fireplace1']) {
       const rejected = minorSession.resolveChoice(0, rejectedCard)
       expect(rejected.ok).toBe(false)
       expect(snapshot(rejected)).toBe(before)
     }
 
-    const majorSession = setup({ worker: false })
+    const majorSession = setup({ worker: false, configure(state) {
+      state.players[0]!.minorHand = [ROAD, card]
+    } })
     const major = enterPurchase(majorSession, majorSession.takeAction(0, 'major-improvement'))
-    expect(options(major).map((option) => option.value)).toContain(SHED)
-    const bought = majorSession.resolveChoice(0, SHED)
+    expect(options(major).map((option) => option.value)).toContain(card)
+    const bought = majorSession.resolveChoice(0, card)
     expect(bought.ok, bought.error).toBe(true)
-    expect(bought.state.players[0]!.resources).toMatchObject({ wood: 18, reed: 19 })
-    expect(bought.state.players[0]!.minorPlayed).toContain(SHED)
+    expect(bought.state.players[0]!.resources).toMatchObject(after)
+    expect(bought.state.players[0]!.minorPlayed).toContain(card)
   })
 
   it.each([

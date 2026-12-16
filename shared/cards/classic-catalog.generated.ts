@@ -504,6 +504,8 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "name": "Trappist Beer",
     "deck": "CFL",
     "number": 27,
+    "prerequisite": "Major Improvement action only",
+    "mustBePlayedViaMajorImprovementAction": true,
     "desc": [
       "At the start of each harvest, you may pay 1 <GRAIN> to skip the entire harvest, including feeding your family."
     ],
@@ -1688,7 +1690,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "deck": "CWM",
     "number": 35,
     "desc": [
-      "Place 2 <WOOD>, 2 <CLAY>, 1 <REED>, and 1 <STONE> on four different revealed action spaces, occupied or not. The next player to use each space may pay you 1 <FOOD> to take its resources. You need not pay yourself."
+      "Place 2 <WOOD>, 2 <CLAY>, 1 <REED>, and 1 <STONE> on four different revealed action spaces, occupied or not. Each time a player uses one of these spaces, they may take its parcel by paying you 1 <FOOD>. You may take it for free. A declined parcel stays on the space until someone takes it."
     ],
     "cost": {},
     "vp": 0,
