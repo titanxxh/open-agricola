@@ -1,3 +1,4 @@
+import { getScoringAnimalCounts } from '../../card-rule-contributions'
 import { defineMinorCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
 
@@ -6,11 +7,10 @@ const CARD_ID = 'CFL005_Brabant'
 const cardImpl = {
   effect: {
     id: CARD_ID,
-    computeBonusScore: (_state, player) =>
-      (['sheep', 'boar', 'cattle'] as const).filter((type) => player.resources[type] === 0)
-        .length >= 2
-        ? 5
-        : 0,
+    computeBonusScore: (_state, player) => {
+      const counts = getScoringAnimalCounts(player)
+      return (['sheep', 'boar', 'cattle'] as const).filter(type => counts[type] === 0).length >= 2 ? 5 : 0
+    },
   },
 } satisfies CardImpl
 

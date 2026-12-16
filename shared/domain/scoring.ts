@@ -1,7 +1,7 @@
 import {
   getCardFarmerScoreAdjustment,
   getCardHeldAnimals,
-  getCardScoringAnimalCount,
+  getScoringAnimalCounts,
   getCardUnusedSpaceReduction,
 } from '../cards/card-rule-contributions'
 import { getFencedStableCount } from './pasture'
@@ -440,7 +440,8 @@ export const computeScores = (authoritativeState: GameState): PlayerScoreSummary
       ],
     })
 
-    const sheepCount = player.resources.sheep + getCardScoringAnimalCount(player, 'sheep')
+    const scoringAnimals = getScoringAnimalCounts(player)
+    const sheepCount = scoringAnimals.sheep
     const sheepScore = scoreByRanges(sheepCount, ['0', '1-3', '4-5', '6-7', '8+'])
     categories.push({
       key: 'sheeps',
@@ -449,7 +450,7 @@ export const computeScores = (authoritativeState: GameState): PlayerScoreSummary
       entries: [{ type: 'quantity', quantity: sheepCount, score: sheepScore }],
     })
 
-    const boarCount = player.resources.boar + getCardScoringAnimalCount(player, 'boar')
+    const boarCount = scoringAnimals.boar
     const boarScore = scoreByRanges(boarCount, ['0', '1-2', '3-4', '5-6', '7+'])
     categories.push({
       key: 'boars',
@@ -458,7 +459,7 @@ export const computeScores = (authoritativeState: GameState): PlayerScoreSummary
       entries: [{ type: 'quantity', quantity: boarCount, score: boarScore }],
     })
 
-    const cattleCount = player.resources.cattle + getCardScoringAnimalCount(player, 'cattle')
+    const cattleCount = scoringAnimals.cattle
     const cattleScore = scoreByRanges(cattleCount, ['0', '1', '2-3', '4-5', '6+'])
     categories.push({
       key: 'cattles',
@@ -468,7 +469,7 @@ export const computeScores = (authoritativeState: GameState): PlayerScoreSummary
     })
 
     if (state.enableFarmersOfTheMoor === true) {
-      const horseCount = (player.resources.horse ?? 0) + getCardScoringAnimalCount(player, 'horse')
+      const horseCount = scoringAnimals.horse
       const baseHorseScore = horseCount > 0 ? horseCount : -1
       const horseScore = baseHorseScore + getAnimalScoreAdjustment(state, player, 'horse', {
         quantity: horseCount,

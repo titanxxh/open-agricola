@@ -1,3 +1,4 @@
+import { getScoringAnimalCounts } from '../card-rule-contributions'
 import { defineMinorCard } from '../card-source'
 import type { CardImpl } from '../registry'
 
@@ -7,13 +8,8 @@ const cardImpl = {
   effect: {
     id: CARD_ID,
     computeBonusScore: (state, player) => {
-      const sets = Math.min(
-        player.resources.sheep ?? 0,
-        player.resources.boar ?? 0,
-        player.resources.cattle ?? 0,
-        player.resources.horse ?? 0,
-        3,
-      )
+      const { sheep, boar, cattle, horse } = getScoringAnimalCounts(player)
+      const sets = Math.min(sheep, boar, cattle, horse, 3)
       return sets * Math.max(0, state.players.length - 1)
     },
   },

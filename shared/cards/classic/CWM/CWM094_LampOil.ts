@@ -1,13 +1,13 @@
 import { defineMinorCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
 import { gainLeaf } from '../../helpers/pay-gain-node'
-import { getAssignedAnimalsByType } from '../../../domain/animals'
+import { farmyardAnimalCounts } from '../../helpers/farmyard-animals'
 
 const CARD_ID = 'CWM094_LampOil'
 
 const cardImpl = {
-  prerequisiteCheck: (player) =>
-    Object.values(getAssignedAnimalsByType({ ...player, cardStates: {} })).reduce(
+  prerequisiteCheck: (player, state) =>
+    Object.values(farmyardAnimalCounts(player, state)).reduce(
       (a, b) => a + b,
       0,
     ) >= 2,

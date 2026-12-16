@@ -1,3 +1,4 @@
+import { getScoringAnimalCounts } from '../card-rule-contributions'
 import { defineOccupationCard } from '../card-source'
 import { animalKeysForState } from '../../contract/animals'
 import type { CardImpl } from '../registry'
@@ -25,7 +26,8 @@ const cardImpl = {
   },
   computeSharedPostScore: (state) => {
     return state.players.flatMap((player) => {
-      const sets = Math.min(...animalKeysForState(state).map((animal) => player.resources[animal] ?? 0), 4)
+      const counts = getScoringAnimalCounts(player)
+      const sets = Math.min(...animalKeysForState(state).map((animal) => counts[animal]), 4)
       const score = SETS_VP_MAP[sets] ?? 0
       if (score <= 0) return []
       return [{ playerId: player.id, score }]
