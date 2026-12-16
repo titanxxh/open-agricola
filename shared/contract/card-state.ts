@@ -4,6 +4,7 @@ import type { AnimalKey } from './animals'
 
 export type CardRuleContributions = {
   reservedSupply?: Partial<Record<SupplyTokenKey, number>>
+  freeFencesPerBuildAction?: number
   fallbackFenceSupply?: { counterKey: string; count: number }
   unusedSpaceReduction?: number
   farmerScoreAdjustment?: number

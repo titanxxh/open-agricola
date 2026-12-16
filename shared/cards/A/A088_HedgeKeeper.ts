@@ -3,7 +3,10 @@ import type { CardImpl } from '../registry'
 
 const CARD_ID = 'A088_HedgeKeeper'
 
+const FREE_FENCES = 3
+
 const cardImpl = {
+  effect: { id: CARD_ID, getRuleContributions: () => ({ freeFencesPerBuildAction: FREE_FENCES }) },
   listeners: [{
     id: 'A088-hedge-keeper-fencing-discount',
     cardIds: [CARD_ID],
@@ -16,7 +19,7 @@ const cardImpl = {
         trades: [{
           from: {},
           to: { wood: 1 },
-          max: 3,
+          max: FREE_FENCES,
           scope: 'action',
           source: CARD_ID,
           sourceId: CARD_ID,
