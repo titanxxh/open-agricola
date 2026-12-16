@@ -37,6 +37,46 @@ const pickUse = (session: GameSession, response: SessionResponse, draisine = tru
 }
 
 describe('Wooden Draisine', () => {
+  it.each([true, false])('offers one Sunday Worker repeat for both collections, accepted=%s', accept => {
+    const sunday = 'CWM048_SundayWorker'
+    const session = game(state => {
+      state.round = 7
+      state.players[0]!.occupationPlayed = [sunday]
+      state.players[0]!.resources.food = 2
+    })
+    const offer = pickUse(session, session.takeAction(0, 'forest'))
+    const option = flOptions(offer).find(o => o.sourceCard === sunday)
+    expect(option).toBeDefined()
+    const result = confirmTurns(session, choose(session, offer, accept ? option!.value : '__skip__'))
+    expect(result.interaction.stateId).toBe('idle')
+    expect(result.state.players[0]!.resources).toMatchObject(accept
+      ? { food: 1, wood: 6, clay: 4 }
+      : { food: 2, wood: 3, clay: 2 })
+    expect(findActionSpaceById(result.state, 'forest')!.resources.wood).toBe(2)
+    expect(findActionSpaceById(result.state, 'clay-pit')!.resources.clay).toBe(2)
+    expect(result.state.events.filter(e => e.type === 'worker.placed')).toHaveLength(1)
+  })
+
+  it.each([
+    { wood: 2, clay: 4, result: { wood: 0, clay: 4 } },
+    { wood: 5, clay: 2, result: { wood: 6, clay: 0 } },
+  ])('does not double goods left on the spaces with $wood wood and $clay clay', ({ wood, clay, result }) => {
+    const sunday = 'CWM048_SundayWorker'
+    const session = game(state => {
+      state.round = 7
+      state.players[0]!.occupationPlayed = [sunday]
+      state.players[0]!.resources.food = 1
+      findActionSpaceById(state, 'forest')!.resources.wood = wood
+      findActionSpaceById(state, 'clay-pit')!.resources.clay = clay
+    })
+    const offer = pickUse(session, session.takeAction(0, 'forest'))
+    const option = flOptions(offer).find(o => o.sourceCard === sunday)!
+    const paid = confirmTurns(session, choose(session, offer, option.value))
+    expect(paid.state.players[0]!.resources).toMatchObject({ ...result, food: 0 })
+    expect(findActionSpaceById(paid.state, 'forest')!.resources.wood).toBe(2)
+    expect(findActionSpaceById(paid.state, 'clay-pit')!.resources.clay).toBe(2)
+  })
+
   it('takes three wood and two clay with one person, blocking both spaces until returning home', () => {
     const session = game()
     const owner = session.state.players[0]!
