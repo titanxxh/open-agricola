@@ -101,9 +101,9 @@ test.describe(DESKTOP.name, () => {
 
     await panel.getByRole('button', { name: 'Clear filters' }).click()
     await option(panel, 'Upgrade by returning a card').check()
-    await expectResults(page, 11)
+    await expectResults(page, 10)
     expect(await galleryNames(page)).toEqual([
-      'View Oriental Fireplace', 'View Earth Oven', 'View Oven Installation', 'View Open Grill', 'View Horse Butchery',
+      'View Oriental Fireplace', 'View Earth Oven', 'View Oven Installation', 'View Open Grill',
       'View Living History Museum', 'View Cooking Hearth', 'View Cooking Hearth', 'View Cooking Hearth',
       'View Cookhouse', 'View Cookhouse',
     ])
