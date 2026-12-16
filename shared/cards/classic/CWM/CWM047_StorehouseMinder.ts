@@ -2,6 +2,7 @@ import { defineOccupationCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
 import type { ActionFlow } from '../../../contract/types'
 import { payGainActionFlow } from '../../helpers/pay-gain-node'
+import { getStoredResource } from '../../helpers/card-storage'
 
 const CARD_ID = 'CWM047_StorehouseMinder'
 
@@ -19,6 +20,13 @@ const store = (items: readonly string[]): ActionFlow => ({
 const cardImpl = {
   effect: {
     id: CARD_ID,
+    getRuleContributions: player => ({
+      workshopScoringMaterials: {
+        wood: getStoredResource(player, CARD_ID, 'wood'),
+        clay: getStoredResource(player, CARD_ID, 'clay'),
+        reed: getStoredResource(player, CARD_ID, 'reed'),
+      },
+    }),
     onBuy: (_state, player) => ({
       type: 'xor',
       optional: true,
@@ -64,6 +72,7 @@ export const CWM047_StorehouseMinder = defineOccupationCard({
     deck: 'CWM',
     number: 47,
     desc: ["When played, you may put 1 to 4 different building resources from your supply on this card. At the start of each harvest, choose up to 2 types already on it and add one of each from the supply. At the start of each round, you may take all resources of one type from this card."],
+    rules: ['At game end, resources still on this card count toward bonuses from Joinery, Pottery, and Basketmaker.'],
     cost: {},
     vp: 0,
     prerequisite: "",

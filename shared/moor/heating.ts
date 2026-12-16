@@ -45,6 +45,7 @@ const cardStateHeatingRoomDiscount = (player: PlayerState, cardId: string): numb
 const hasHeatingMetadata = (player: PlayerState, card: CardDefinition, context: HeatingRequirementContext): boolean =>
   card.heatingRoomDiscount !== undefined ||
   card.heatingFuelCap !== undefined ||
+  card.additionalHeatingFuel !== undefined ||
   card.heatingWoodToFuelDiscount !== undefined ||
   cardStateHeatingRoomDiscount(player, card.id) !== 0 ||
   (context.discountTiming === 'upcoming-harvest' && getCardEffect(card.id)?.computeHarvestHeatingRoomDiscount !== undefined)
@@ -91,8 +92,9 @@ export const computeHeatingRequirementBeforeSeason = (
     .map((card) => card.heatingFuelCap)
     .filter((cap): cap is number => typeof cap === 'number' && Number.isFinite(cap))
     .map((cap) => Math.max(0, Math.floor(cap)))
-  const baseRequirement = Math.max(0, rooms - houseDiscount - cardDiscount)
-  return caps.length > 0 ? Math.min(baseRequirement, ...caps) : baseRequirement
+  const houseRequirement = Math.min(Math.max(0, rooms - houseDiscount - cardDiscount), ...caps)
+  const additionalFuel = heatingCards.reduce((sum, card) => sum + wholeNonNegative(card.additionalHeatingFuel), 0)
+  return houseRequirement + additionalFuel
 }
 
 export const computeHeatingRequirement = (

@@ -221,15 +221,17 @@ describe('Moor delayed and harvest printed-rule audit', () => {
   })
 
   it.each([
-    ['M032_PeatHut', 3],
-    ['M085_OvenInstallation', 0],
-    ['Major_Moor_HeatingOven', 1],
-    ['Major_Moor_TiledOven', 1],
-  ] as const)('%s applies its heating rule in a real harvest: %i fuel for two wooden rooms', (cardId, required) => {
+    { cards: ['M032_PeatHut'], required: 3 },
+    { cards: ['M085_OvenInstallation'], required: 0 },
+    { cards: ['Major_Moor_HeatingOven'], required: 1 },
+    { cards: ['Major_Moor_TiledOven'], required: 1 },
+    { cards: ['M032_PeatHut', 'M085_OvenInstallation'], required: 1 },
+    { cards: ['M032_PeatHut', 'Major_Moor_TiledOven'], required: 2 },
+  ])('$cards need $required fuel in a harvest with two wooden rooms', ({ cards, required }) => {
     const session = setupMoorAudit(2, 4)
     const player = session.state.players[0]!
-    if (cardId.startsWith('Major_')) player.improvements = [cardId]
-    else player.minorPlayed = [cardId]
+    player.improvements = cards.filter(card => card.startsWith('Major_'))
+    player.minorPlayed = cards.filter(card => !card.startsWith('Major_'))
     for (const entry of session.state.players) markAllWorkersUsed(session.state, entry)
     session.loadState(session.state)
     let response = session.performRoundEnd()

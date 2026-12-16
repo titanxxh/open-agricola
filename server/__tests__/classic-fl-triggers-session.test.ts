@@ -12,6 +12,7 @@ import { recordRoundPlacement } from '../../shared/cards/helpers/round-placement
 import { computeAnimalZones } from '../../shared/domain/animal-zones'
 import { computeHarvestFeedingRequirement } from '../../shared/actions/helpers/harvest-feeding-requirement'
 import { getOwnOrdinaryFenceReserveCount } from '../../shared/domain/supply-tokens'
+import { mixedSession, revealSpace } from './_helpers/classic-mixed-session'
 
 const sessions: GameSession[] = []
 const keep = (session: GameSession) => {
@@ -260,25 +261,75 @@ describe('FL: individual card triggers and exclusions', () => {
     )).toHaveLength(first ? 0 : 1)
   })
 
-  it.each([0, 1])('Returnee: player %i uses the marked space next round', (actor) => {
-    const session = keep(
-      flSession((state) => {
-        state.round = 2
-        state.currentPlayerIndex = actor
-        state.players[0]!.occupationPlayed = [flCard(44).id]
-        state.players[0]!.cardStates[flCard(44).id] = {
-          extraData: {
-            dueRound: 2,
-            actionSpaceAttachments: [{ spaceId: 'forest', resources: { grain: 1 } }],
-          },
-        }
-      }),
-    )
-    const response = session.takeAction(actor, 'forest')
-    expect(response.state.players[0]!.resources.grain).toBe(actor === 0 ? 1 : 0)
-    expect(
-      response.state.players[0]!.cardStates[flCard(44).id]?.extraData?.actionSpaceAttachments,
-    ).toEqual([])
+  it.each([true, false])('Returnee keeps the wheat until the owner uses the space, opponent first=%s', opponentFirst => {
+    const card = flCard(44).id
+    const spaceId = 'farm-expansion'
+    const mark = { spaceId, resources: { grain: 1 } }
+    const session = mixedSession(6, (state, owner, opponent) => {
+      state.currentPlayerIndex = opponentFirst ? 1 : 0
+      owner.occupationPlayed = [card]
+      owner.minorPlayed = ['CWM092_Keys']
+      owner.cardStates[card] = { extraData: { dueRound: 6, actionSpaceAttachments: [mark] } }
+      owner.resources.wood = 2
+      opponent.resources.wood = 2
+    })
+    if (opponentFirst) {
+      const first = session.takeAction(1, spaceId)
+      expect(first.ok, first.error).toBe(true)
+      expect(first.state.players.map(player => player.resources.grain)).toEqual([0, 0])
+      expect(first.state.players[0]!.cardStates[card]?.extraData?.actionSpaceAttachments).toEqual([mark])
+      confirmTurns(session, session.commitSelectionChoice(1, { stables: [{ row: 0, col: 2 }] }))
+    }
+    const entry = session.takeAction(0, spaceId)
+    expect(entry.ok, entry.error).toBe(true)
+    expect(entry.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'farm-select' } })
+    expect(entry.state.players[0]!.stableTiles).toEqual([])
+    expect(entry.state.players.map(player => player.resources.grain)).toEqual([1, 0])
+    expect(entry.state.players[0]!.cardStates[card]?.extraData?.actionSpaceAttachments).toEqual([])
+    const built = session.commitSelectionChoice(0, { stables: [{ row: 0, col: 2 }] })
+    expect(built.ok, built.error).toBe(true)
+    expect(built.state.players[0]!.stableTiles).toEqual([{ row: 0, col: 2 }])
+  })
+
+  it('Returnee replaces unclaimed wheat at the end of its due round', () => {
+    const card = flCard(44).id
+    const mark = { spaceId: 'forest', resources: { grain: 1 } }
+    const session = mixedSession(2, (_state, owner) => {
+      owner.occupationPlayed = [card]
+      owner.cardStates[card] = { extraData: { dueRound: 2, actionSpaceAttachments: [mark] } }
+    })
+    confirmTurns(session, session.takeAction(0, 'clay-pit'))
+    confirmTurns(session, session.takeAction(1, 'forest'))
+    confirmTurns(session, session.takeAction(0, 'day-laborer'))
+    const nextRound = confirmTurns(session, session.takeAction(1, 'reed-bank'))
+    expect(nextRound.state.round).toBe(3)
+    expect(nextRound.state.players[0]!.cardStates[card]?.extraData).toMatchObject({
+      dueRound: 3,
+      actionSpaceAttachments: [{ spaceId: 'day-laborer', resources: { grain: 1 } }],
+    })
+    expect(nextRound.state.players.map(player => player.resources.grain)).toEqual([0, 0])
+  })
+
+  it('Returnee can use the marked wheat to sow on the same action', () => {
+    const card = flCard(44).id
+    const spaceId = 'grain-utilization'
+    const session = mixedSession(6, (state, owner) => {
+      revealSpace(state, spaceId)
+      owner.occupationPlayed = [card]
+      owner.cardStates[card] = { extraData: { dueRound: 6, actionSpaceAttachments: [{ spaceId, resources: { grain: 1 } }] } }
+      owner.fields = [{ row: 0, col: 2, stacks: [] }]
+    })
+    let response = session.takeAction(0, spaceId)
+    expect(response.ok, response.error).toBe(true)
+    if (response.interaction.stateId === 'wait' && response.interaction.request.kind === 'choice') {
+      response = resolveNonSkipChoice(session, response)
+    }
+    expect(response.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'farm-select', farm: { farmType: 'sow' } } })
+    expect(response.state.players[0]!.resources.grain).toBe(1)
+    const sown = session.commitSelectionChoice(0, { crops: [{ row: 0, col: 2, crop: 'grain' }] })
+    expect(sown.ok, sown.error).toBe(true)
+    expect(sown.state.players[0]!.fields[0]!.stacks).toHaveLength(1)
+    expect(sown.state.players[0]!.resources.grain).toBe(0)
   })
 
   it('Stable Architect: scores only unfenced stables', () => {

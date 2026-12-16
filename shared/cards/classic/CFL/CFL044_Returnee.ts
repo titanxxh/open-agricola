@@ -2,7 +2,7 @@ import { defineOccupationCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
 import { getRoundPlacementOrder } from '../../helpers/round-placement'
 import { gainLeaf } from '../../helpers/pay-gain-node'
-import { readCardExtraData } from '../../helpers/card-state'
+import { ACTION_SPACE_ATTACHMENTS_KEY, getActionSpaceAttachments, readCardExtraData } from '../../helpers/card-state'
 
 const CARD_ID = 'CFL044_Returnee'
 
@@ -26,7 +26,7 @@ const cardImpl = {
             sourceCard: CARD_ID,
             params: {
               kind: 'set-extra-data',
-              key: 'actionSpaceAttachments',
+              key: ACTION_SPACE_ATTACHMENTS_KEY,
               value: spaceId ? [{ spaceId, resources: { grain: 1 } }] : [],
             },
           },
@@ -40,32 +40,22 @@ const cardImpl = {
       cardIds: [CARD_ID],
       actionSpaces: 'all',
       phases: ['before'],
-      scope: 'any',
+      mandatory: true,
       handler: (context) => {
-        const owner = context.ownerPlayer ?? context.player
-        const due = readCardExtraData<number>(owner, CARD_ID, 'dueRound')
-        const attachments =
-          readCardExtraData<Array<{ spaceId: string }>>(owner, CARD_ID, 'actionSpaceAttachments') ??
-          []
-        if (
-          due !== context.state.round ||
-          !attachments.some((item) => item.spaceId === context.space?.id)
-        )
-          return
+        const due = readCardExtraData<number>(context.player, CARD_ID, 'dueRound')
+        const attachments = getActionSpaceAttachments(context.player, CARD_ID)
+        if (due !== context.state.round || !attachments.some(item => item.spaceId === context.space.id)) return
         return {
           flow: {
             type: 'seq',
-            targetPlayerId: owner.id,
             children: [
               {
                 type: 'leaf',
                 actionId: 'special-effect',
                 sourceCard: CARD_ID,
-                params: { kind: 'set-extra-data', key: 'actionSpaceAttachments', value: [] },
+                params: { kind: 'set-extra-data', key: ACTION_SPACE_ATTACHMENTS_KEY, value: [] },
               },
-              ...((context.triggerPlayer ?? context.player).id === owner.id
-                ? [gainLeaf(CARD_ID, { grain: 1 })]
-                : []),
+              gainLeaf(CARD_ID, { grain: 1 }),
             ],
           },
         }
@@ -84,6 +74,7 @@ export const CFL044_Returnee = defineOccupationCard({
     desc: [
       'At the end of each work phase, put 1 <GRAIN> from the general supply on the action space you used last. In the next round, if you use that space, take that <GRAIN> first; otherwise discard it.',
     ],
+    rules: ['Other players leave this <GRAIN> in place. Discard it at the end of the next work phase if you have not taken it.'],
     implemented: true,
     artUrl: 'assets/classic/CFL/CFL044.png',
   },

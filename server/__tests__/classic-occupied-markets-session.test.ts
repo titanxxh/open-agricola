@@ -4,13 +4,40 @@ import { getRoundPersonPlacementOrder, recordRoundPlacement } from '../../shared
 import { setActiveWorkerCount } from '../../shared/domain/player'
 import { mixedSession, revealSpace } from './_helpers/classic-mixed-session'
 import { sessionOptions } from './_helpers/card-regression-session'
-import { resolveNonSkipChoice } from './_helpers/trigger-select'
+import { resolveNonSkipChoice, resolveTriggerIfPresent } from './_helpers/trigger-select'
 
 const diplomat = 'CWM016_Diplomat'
 const cowboy = 'CWM013_Cowboy'
 const keys = 'CWM092_Keys'
 const master = 'CWM037_MasterStableman'
 const market = 'sheep-market'
+
+it.each([true, false])('Part-Time Worker needs a whole accumulation pile, Wooden Draisine=%s', ride => {
+  const draisine = 'CFL008_WoodenDraisine'
+  const worker = 'D180_PartTimeWorker'
+  const session = mixedSession(7, (state, owner) => {
+    owner.occupationPlayed = [worker]
+    owner.minorPlayed = ride ? [draisine] : []
+    state.actionSpaces.find(space => space.id === 'forest')!.resources.wood = 4
+    state.actionSpaces.find(space => space.id === 'clay-pit')!.resources.clay = 6
+  }, 5)
+  let response = session.takeAction(0, 'forest')
+  expect(response.ok, response.error).toBe(true)
+  if (ride) {
+    const option = sessionOptions(response).find(entry => entry.sourceCard === draisine)
+    expect(option).toBeDefined()
+    response = session.resolveChoice(0, option!.value)
+    expect(response.ok, response.error).toBe(true)
+    expect(response.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'confirm-next-player' } })
+    expect(response.state.players[0]!.resources).toMatchObject({ wood: 2, clay: 4, sheep: 0, boar: 0, cattle: 0 })
+    expect(response.state.actionSpaces.find(space => space.id === 'forest')!.resources.wood).toBe(2)
+    expect(response.state.actionSpaces.find(space => space.id === 'clay-pit')!.resources.clay).toBe(2)
+    return
+  }
+  response = resolveTriggerIfPresent(session, response, worker)
+  expect(response.interaction).toMatchObject({ stateId: 'wait', sourceCard: worker })
+  expect(response.state.players[0]!.resources.wood).toBe(4)
+})
 
 const setup = (spaceId: string, occupations: string[], sheep = 0, occupied = true) =>
   mixedSession(14, (state, player, opponent) => {

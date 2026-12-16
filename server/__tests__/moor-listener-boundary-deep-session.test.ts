@@ -28,15 +28,17 @@ describe('Moor remaining listener clauses', () => {
     player.resources.wood = 0
     player.resources.clay = 0
     player.resources.reed = 0
-    player.resources.food = 0
+    player.resources.food = 3
     player.resources.grain = 1
     let response = startMoorAuditFeeding(session)
+    expect(response.interaction.request).toMatchObject({ kind: 'feed', remaining: 1 })
     let offers = 0
     for (let step = 0; step < 30 && response.state.round === 4; step++) {
       const request = response.interaction.request
       if (request.kind === 'feed') response = session.resolveChoice(response.interaction.playerIndex, 'confirm', { selections: [] })
       else if (request.kind === 'heating') response = session.resolveChoice(response.interaction.playerIndex, 'confirm', { fuelUsed: request.required, woodToFuel: 0 })
       else if (request.kind === 'choice' && response.interaction.sourceCard === 'M091_RoutineWork') {
+        expect(response.state.players[0]!.resources).toMatchObject({ begging: 1, fuel: resource === 'fuel' ? 18 + offers : 18 })
         offers++
         const choice = resource === 'decline' ? '__skip__' : request.options.find((entry) => entry.effectPreview?.resourcesGained?.[resource] === 1)?.value
         expect(choice).toBeDefined()
@@ -47,7 +49,7 @@ describe('Moor remaining listener clauses', () => {
     }
     expect(response.state.round).toBe(5)
     expect(offers).toBe(3)
-    expect(response.state.players[0]!.resources).toMatchObject({ food: resource === 'food' ? 3 : 0, fuel: resource === 'fuel' ? 21 : 18 })
+    expect(response.state.players[0]!.resources).toMatchObject({ food: resource === 'food' ? 3 : 0, fuel: resource === 'fuel' ? 21 : 18, begging: 1 })
   })
 
   it.each(['sheep', 'boar', 'cattle', 'horse'] as const)('M115 rewards each of two cooked %s only for its printed animal types', (animal) => {

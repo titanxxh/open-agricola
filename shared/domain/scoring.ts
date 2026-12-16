@@ -3,6 +3,7 @@ import {
   getCardHeldAnimals,
   getScoringAnimalCounts,
   getCardUnusedSpaceReduction,
+  getWorkshopScoringMaterials,
 } from '../cards/card-rule-contributions'
 import { getFencedStableCount } from './pasture'
 import type { GameState, PlayerState, Resource } from '../contract/types.ts'
@@ -167,12 +168,14 @@ function subtractResources(
 export function solveBonusScoring(input: SolverInput): SolverResult {
   const { state, player, ctx, freeHandlers, costedHandlers } = input
   const playerResourcesSnapshot: Partial<Resource> = { ...player.resources }
+  const workshopMaterials = costedHandlers.length ? getWorkshopScoringMaterials(player) : {}
+  const costedContext = { ...ctx, workshopMaterials }
 
   const allLevels: { cardId: string; levels: BonusScoreLevel[] }[] =
     costedHandlers.map(({ cardId, handler }) => {
       let levels: BonusScoreLevel[]
       try {
-        levels = handler(state, player, ctx)
+        levels = handler(state, player, costedContext)
       } catch (err) {
         if (cardId.startsWith('CUSTOM_')) {
           console.warn(
@@ -197,6 +200,7 @@ export function solveBonusScoring(input: SolverInput): SolverResult {
     idx: number,
     accCombo: { cardId: string; level: BonusScoreLevel }[],
     accCost: Partial<Resource>,
+    remainingWorkshopMaterials: Partial<Resource>,
   ) {
     if (idx === allLevels.length) {
       if (!canAffordResources(playerResourcesSnapshot, accCost)) return
@@ -234,14 +238,20 @@ export function solveBonusScoring(input: SolverInput): SolverResult {
       return
     }
     for (const level of allLevels[idx].levels) {
-      const nextCost = addResources(accCost, level.cost)
+      const supplyCost = level.useWorkshopMaterials
+        ? subtractResources(level.cost, remainingWorkshopMaterials)
+        : level.cost
+      const nextCost = addResources(accCost, supplyCost)
       if (!canAffordResources(playerResourcesSnapshot, nextCost)) continue
+      const nextWorkshopMaterials = level.useWorkshopMaterials
+        ? subtractResources(remainingWorkshopMaterials, level.cost)
+        : remainingWorkshopMaterials
       accCombo.push({ cardId: allLevels[idx].cardId, level })
-      recurse(idx + 1, accCombo, nextCost)
+      recurse(idx + 1, accCombo, nextCost, nextWorkshopMaterials)
       accCombo.pop()
     }
   }
-  recurse(0, [], {})
+  recurse(0, [], {}, workshopMaterials)
 
   if (bestScore === -Infinity) {
     bestScore = 0

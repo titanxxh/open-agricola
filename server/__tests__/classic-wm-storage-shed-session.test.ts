@@ -11,6 +11,7 @@ const BLUEPRINT = 'C027_Blueprint'
 const JOINERY = 'Major_Joinery'
 const FIREPLACE = 'Major_Fireplace1'
 const OCCUPATION = 'A098_StableArchitect'
+const BARN_CATS = 'E043_BarnCats'
 const STABLE = { row: 0, col: 2 }
 const BUILDING = ['wood', 'clay', 'reed', 'stone'] as const
 type Building = typeof BUILDING[number]
@@ -108,6 +109,27 @@ describe('classic Storage Shed: playing the card', () => {
     const removed = ok(session.commitSelectionChoice(0, { positions: ['0-2'] }))
     expect(removed.state.players[0]!.stableTiles).toHaveLength(0)
     expect(removed.interaction.stateId === 'wait' && removed.interaction.request.kind).toBe('animal-reorg')
+  })
+
+  it.each([true, false])('Barn Cats requires a stable still on the farm, used Storage Shed=%s', remove => {
+    const { session, played } = playShed(state => {
+      const owner = state.players[0]!
+      owner.minorHand = remove ? [SHED, BARN_CATS] : [BARN_CATS]
+      owner.resources.clay = 2
+    })
+    if (remove) {
+      expect(played.state.players[0]!.minorPlayed).toContain(SHED)
+      confirmTurn(session, ok(session.commitSelectionChoice(0, { positions: [STABLE] })))
+      confirmTurn(session, ok(session.takeAction(1, 'day-laborer')))
+    } else {
+      ok(session.undoAction())
+    }
+    const menu = ok(session.takeAction(0, 'major-improvement'))
+    expect(sessionOptions(menu).some(option => option.value === BARN_CATS)).toBe(!remove)
+    const cats = session.resolveChoice(0, BARN_CATS)
+    expect(cats.ok, cats.error).toBe(!remove)
+    expect(cats.state.futureMeeples.filter(item => item.cardId === BARN_CATS).map(item => item.round))
+      .toEqual(remove ? [] : [6, 7])
   })
 
   it('negative: without a stable the card cannot be played', () => {

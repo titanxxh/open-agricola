@@ -37,6 +37,18 @@ export const getCardFarmerScoreAdjustment = (player: PlayerState): number =>
     return sum + (typeof adjustment === 'number' && Number.isFinite(adjustment) ? Math.trunc(adjustment) : 0)
   }, 0)
 
+export const getWorkshopScoringMaterials = (player: PlayerState) => {
+  const materials = { wood: 0, clay: 0, reed: 0 }
+  for (const contribution of collectCardRuleContributions(player)) {
+    const stored = contribution.workshopScoringMaterials
+    if (!stored) continue
+    materials.wood += nonNegativeInteger(stored.wood)
+    materials.clay += nonNegativeInteger(stored.clay)
+    materials.reed += nonNegativeInteger(stored.reed)
+  }
+  return materials
+}
+
 export const getScoringAnimalCounts = (
   player: PlayerState,
   animals: Partial<Record<AnimalKey, number>> = player.resources,
