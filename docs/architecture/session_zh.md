@@ -164,7 +164,7 @@ type SessionResponse = {
 
 `handleFeedResolved()` 按先前提供和当前可用的配方校验整批兑换，再将等待帧的引擎换为 Exchange 流程。`harvestSettlementResume` 保存剩余需求、已付食物、兑换成本、玩家队列和 `opportunityBaseline`。基线记录提交时能暂停结算的随时行动和仅按配方兑换后的预计库存。反应和动物安置结束后再支付剩余食物、补乞讨和供暖。只有出现新的可暂停行动，或反应使某项库存超出基线，才重开喂养。旧存档缺少基线时，有可暂停行动就重开。否则自动结算。读档和撤销同时恢复续行与引擎游标，避免重复兑换或扣款。
 
-`startHeatingOrContinue()` 在各参与玩家的喂养续行结束后结算其供暖。`shared/moor/heating.ts` 的 `computeHeatingRequirementBeforeSeason()` 是保留房屋与当前卡牌折扣、上限的纯需求查询；普通查询随后应用季节。夏季正常需求大于零时，通过原有 `harvest.heated` 事实记录豁免，不打开支付交互。它在此 seam 读取玩家当前卡牌状态，不修改季节来重建假设支付。测试：`server/__tests__/season-heating-log-session.test.ts`。
+`startHeatingOrContinue()` 在各参与玩家的喂养续行结束后结算其供暖。`shared/moor/heating.ts` 的 `computeHeatingRequirementBeforeSeason()` 先按房屋材质、卡牌定义及收获效果中的正数 `heatingRoomDiscount`，以及生效的木材转燃料折扣降低住宅燃料需求。住宅需求最低为零，应用最低的 `heatingFuelCap` 后，再加上负数房间调整对应的燃料。卡牌顺序不影响结果。普通查询随后应用季节。夏季正常需求大于零时，通过原有 `harvest.heated` 事实记录豁免，不打开支付交互。查询读取玩家当前卡牌状态，不修改季节来重建假设支付。测试：`server/__tests__/season-heating-log-session.test.ts`。
 
 重开喂养后可使用反应奖励或发动卡牌。再次兑换会累计同一笔付款的转换成本。提交空批次结束付款。
 

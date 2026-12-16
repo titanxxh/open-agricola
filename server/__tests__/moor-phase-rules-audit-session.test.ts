@@ -227,6 +227,8 @@ describe('Moor delayed and harvest printed-rule audit', () => {
     { cards: ['Major_Moor_TiledOven'], required: 1 },
     { cards: ['M032_PeatHut', 'M085_OvenInstallation'], required: 1 },
     { cards: ['M032_PeatHut', 'Major_Moor_TiledOven'], required: 2 },
+    { cards: ['M032_PeatHut', 'Major_Moor_HeatingOven', 'Major_Moor_TiledOven'], required: 2 },
+    { cards: ['M032_PeatHut', 'Major_Moor_TiledOven', 'M085_OvenInstallation'], required: 1 },
   ])('$cards need $required fuel in a harvest with two wooden rooms', ({ cards, required }) => {
     const session = setupMoorAudit(2, 4)
     const player = session.state.players[0]!
@@ -253,9 +255,20 @@ describe('Moor delayed and harvest printed-rule audit', () => {
     expect(response.state.players[0]!.sickWorkerIds ?? []).toEqual([])
   })
 
-  it.each([0, 1])('M082 buys fuel and discounts native heating only when %i wood is converted', (woodToFuel) => {
+  it.each([
+    { woodToFuel: 0, withHut: false, required: 2, fuelUsed: 2 },
+    { woodToFuel: 1, withHut: false, required: 2, fuelUsed: 1 },
+    { woodToFuel: 1, withHut: true, required: 1, fuelUsed: 1 },
+  ])('M082 settles $fuelUsed fuel after converting $woodToFuel wood, stone house and hut=$withHut', ({
+    woodToFuel, withHut, required, fuelUsed,
+  }) => {
     const session = setupMoorAudit(2, 4)
-    session.state.players[0]!.improvements = ['Major_Well']
+    const owner = session.state.players[0]!
+    owner.improvements = ['Major_Well']
+    if (withHut) {
+      owner.houseType = 'stone'
+      owner.minorPlayed = ['M032_PeatHut']
+    }
     let response = playMoorAuditMinor(session, 'M082_Firewood')
     expect(response.state.players[0]!.resources).toMatchObject({ wood: 19, fuel: 21 })
     if (response.interaction.request.kind === 'confirm-next-player') expect(session.resolveChoice(response.interaction.playerIndex, 'confirm').ok).toBe(true)
@@ -267,10 +280,10 @@ describe('Moor delayed and harvest printed-rule audit', () => {
       response = session.resolveChoice(response.interaction.playerIndex, '__skip__')
     }
     expect(response.ok, response.error).toBe(true)
-    expect(response.interaction.request).toMatchObject({ kind: 'heating', required: 2 })
-    response = session.resolveChoice(0, 'confirm', { fuelUsed: 2 - woodToFuel, selections: woodToFuel > 0 ? [{ sourceId: '__basic__', exchangeIndex: 2, count: woodToFuel }] : [] })
+    expect(response.interaction.request).toMatchObject({ kind: 'heating', required })
+    response = session.resolveChoice(0, 'confirm', { fuelUsed, selections: woodToFuel > 0 ? [{ sourceId: '__basic__', exchangeIndex: 2, count: woodToFuel }] : [] })
     expect(response.ok, response.error).toBe(true)
-    expect(response.state.players[0]!.resources).toMatchObject({ wood: 19 - woodToFuel, fuel: 19 + woodToFuel * 2 })
+    expect(response.state.players[0]!.resources).toMatchObject({ wood: 19 - woodToFuel, fuel: 21 + woodToFuel - fuelUsed })
     expect(response.state.players[0]!.sickWorkerIds ?? []).toEqual([])
   })
 

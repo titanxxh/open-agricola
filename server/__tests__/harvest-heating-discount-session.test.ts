@@ -73,8 +73,14 @@ describe('Spinning Mill harvest demand', () => {
     expect(session.getState().scores).toEqual(scores)
   })
 
-  it('preserves the field-phase discount after cooking sheep, through recovery and undo', () => {
-    let session = prepare({ sheep: 4, rooms: 3 })
+  it.each([
+    { rooms: 3, cards: [CARD_ID] },
+    { rooms: 2, cards: ['M032_PeatHut', CARD_ID] },
+    { rooms: 2, cards: [CARD_ID, 'M032_PeatHut'] },
+  ])('previews and retains the field-phase discount for $rooms rooms and $cards through cooking, recovery and undo', ({ rooms, cards }) => {
+    let session = prepare({ sheep: 4, rooms })
+    session.state.players[0]!.minorPlayed = cards
+    expect(requirements(session)).toEqual({ round: 4, food: 4, fuel: 1 })
     expect(session.performRoundEnd().ok).toBe(true)
     const feed = reachFeed(session)
     expect(session.state.roundPhase).toBe('feeding')

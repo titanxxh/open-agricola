@@ -86,16 +86,18 @@ describe('summer heating settlement logs', () => {
   })
 
   it.each([
-    { card: 'M032_PeatHut', expected: 3 },
-    { card: 'M085_OvenInstallation', expected: 0 },
-    { card: 'Major_Moor_TiledOven', expected: 1 },
-    { card: 'Major_Moor_HeatingOven', expected: 1 },
-    { card: 'M082_Firewood', expected: 2 },
-  ])('keeps $card discounts and caps in the actual $expected waiver', ({ card, expected }) => {
+    { cards: ['M032_PeatHut'], expected: 3 },
+    { cards: ['M085_OvenInstallation'], expected: 0 },
+    { cards: ['Major_Moor_TiledOven'], expected: 1 },
+    { cards: ['Major_Moor_HeatingOven'], expected: 1 },
+    { cards: ['M082_Firewood'], expected: 2 },
+    { cards: ['M032_PeatHut', 'M085_OvenInstallation'], expected: 1 },
+  ])('includes $cards in the actual $expected summer waiver', ({ cards, expected }) => {
     const session = summerHarvest(state => {
-      if (card.startsWith('Major_')) state.players[0]!.improvements = [card]
-      else state.players[0]!.minorPlayed = [card]
+      state.players[0]!.improvements = cards.filter(card => card.startsWith('Major_'))
+      state.players[0]!.minorPlayed = cards.filter(card => !card.startsWith('Major_'))
     })
+    expect(session.buildSyncPayload(session.getState(), []).state.players[0]!.harvestRequirements?.fuel).toBe(0)
     expect(session.performRoundEnd().ok).toBe(true)
     const response = settle(session)
     const heating = response.state.events.filter(event => event.type === 'harvest.heated' && event.playerId === 'p1')
