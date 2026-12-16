@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest'
+import { mixedSession } from './_helpers/classic-mixed-session'
+import { sessionOptions } from './_helpers/card-regression-session'
+import { resolveNonSkipChoice } from './_helpers/trigger-select'
+
+const diplomat = 'CWM016_Diplomat'
+const cowboy = 'CWM013_Cowboy'
+const keys = 'CWM092_Keys'
+const master = 'CWM037_MasterStableman'
+const market = 'sheep-market'
+
+const setup = (spaceId: string, occupations: string[], sheep = 0, occupied = true) =>
+  mixedSession(14, (state, player, opponent) => {
+    player.occupationPlayed = occupations
+    player.resources.wood = 2
+    if (occupations.includes(diplomat)) player.cardStates[diplomat] = { counters: { uses: 1 } }
+    if (spaceId === 'farm-expansion') player.minorPlayed = [keys]
+    const space = state.actionSpaces.find(space => space.id === spaceId)!
+    if (spaceId === market) space.resources.sheep = sheep
+    if (occupied) space.takenBy = [{ playerId: opponent.id, workerId: '1' }]
+  })
+
+describe('permission for an occupied space', () => {
+  it.each([
+    { space: market, cards: [cowboy, diplomat], remaining: 1 },
+    { space: 'farm-expansion', cards: [diplomat], remaining: 1 },
+    { space: 'day-laborer', cards: [diplomat], remaining: 0 },
+  ])('keeps $remaining Diplomat uses after $space', ({ space, cards, remaining }) => {
+    const session = setup(space, cards)
+    const r = session.takeAction(0, space)
+    expect(r.ok, r.error).toBe(true)
+    expect(r.state.players[0]!.cardStates[diplomat]?.counters?.uses).toBe(remaining)
+    if (space === market) expect(r.state.players[0]!.resources.sheep).toBe(1)
+    if (space === 'farm-expansion') expect(session.commitSelectionChoice(0, { stables: [{ row: 0, col: 2 }] }).ok).toBe(true)
+    if (space === 'day-laborer') expect(r.state.players[0]!.resources.food).toBe(12)
+  })
+
+  it.each([cowboy, diplomat])('lets the player choose %s when the two permissions give different animals', source => {
+    const session = setup(market, [diplomat, cowboy, master], 2)
+    const offer = session.takeAction(0, market)
+    expect(sessionOptions(offer).map(o => o.sourceCard).sort()).toEqual([cowboy, diplomat])
+    expect(sessionOptions(offer).find(o => o.sourceCard === diplomat)?.effectPreview)
+      .toMatchObject({ kind: 'resourceExchange', resourcesGained: { sheep: 2 } })
+    expect(sessionOptions(offer).find(o => o.sourceCard === cowboy)?.effectPreview)
+      .toMatchObject({ kind: 'resourceExchange', resourcesGained: { sheep: 1 } })
+    const selected = sessionOptions(offer).find(o => o.sourceCard === source)!
+    let result = session.resolveChoice(0, selected.value)
+    expect(result.ok, result.error).toBe(true)
+    const collect = source === diplomat
+    expect(sessionOptions(result).some(o => o.sourceCard === master)).toBe(collect)
+    if (collect) result = session.resolveChoice(0, '__skip__')
+    expect(result.state.players[0]!.resources.sheep).toBe(collect ? 2 : 1)
+    expect(result.state.players[0]!.cardStates[diplomat]?.counters?.uses).toBe(collect ? 0 : 1)
+    expect(result.state.actionSpaces.find(s => s.id === market)!.resources.sheep).toBe(collect ? 0 : 2)
+  })
+})
+
+describe('Master Stableman before collecting animals', () => {
+  it.each([true, false])('offers the stable only for a real collection, occupied=%s', occupied => {
+    const session = setup(market, [cowboy, master], 2, occupied)
+    const r = session.takeAction(0, market)
+    expect(r.ok, r.error).toBe(true)
+    expect(sessionOptions(r).some(o => o.sourceCard === master)).toBe(!occupied)
+    if (occupied) {
+      expect(r.state.players[0]!.resources.sheep).toBe(1)
+      expect(r.state.actionSpaces.find(s => s.id === market)!.resources.sheep).toBe(2)
+      return
+    }
+    resolveNonSkipChoice(session, r)
+    const result = session.commitSelectionChoice(0, { stables: [{ row: 0, col: 2 }] })
+    expect(result.ok, result.error).toBe(true)
+    expect(result.state.players[0]!.resources).toMatchObject({ wood: 1, sheep: 2 })
+    expect(result.state.players[0]!.stableTiles).toHaveLength(1)
+  })
+})

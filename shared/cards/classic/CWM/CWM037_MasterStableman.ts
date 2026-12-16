@@ -1,3 +1,4 @@
+import { isSpaceUseCollection } from '../../helpers/partial-take'
 import { defineOccupationCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
 
@@ -8,9 +9,11 @@ const cardImpl = {
     {
       id: CARD_ID + '-animal-space',
       cardIds: [CARD_ID],
-      actionSpaces: ['sheep-market', 'pig-market', 'cattle-market'],
+      actions: ['collect'],
       phases: ['before'],
       handler: (context) =>
+        isSpaceUseCollection(context.actionContext) &&
+        ['sheep-market', 'pig-market', 'cattle-market'].includes(context.space.id) &&
         (['sheep', 'boar', 'cattle'] as const).some(
           (animal) =>
             (context.space.gainPerRound[animal] ?? 0) > 0 &&

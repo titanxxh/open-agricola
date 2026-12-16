@@ -1,8 +1,17 @@
+import type { ActionFlow } from '../../../contract/types'
+import { otherOccupiedSpaceGrants } from '../../../actions/helpers/placement-availability'
 import { defineOccupationCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
 import { OCCUPIED_SPACE_CHOICE_PREFIX } from '../../../actions/helpers/placement-constants'
 
 const CARD_ID = 'CWM016_Diplomat'
+
+const spendUse = (): ActionFlow => ({
+  type: 'leaf',
+  actionId: 'special-effect',
+  sourceCard: CARD_ID,
+  params: { kind: 'increment-counter', key: 'uses', amount: -1 },
+})
 
 const cardImpl = {
   effect: {
@@ -24,6 +33,7 @@ const cardImpl = {
         if (state.round !== 14 || (player.cardStates[CARD_ID]?.counters?.uses ?? 0) <= 0) return
         return {
           sourceCard: CARD_ID,
+          occupiedSpaceCost: spendUse(),
           extraOptions: state.actionSpaces
             .filter((s) => s.takenBy.some((w) => w.playerId !== player.id))
             .map((s) => ({
@@ -47,15 +57,8 @@ const cardImpl = {
         )
           return
         if ((context.player.cardStates[CARD_ID]?.counters?.uses ?? 0) <= 0) return
-        return {
-          sourceCard: CARD_ID,
-          flow: {
-            type: 'leaf',
-            actionId: 'special-effect',
-            sourceCard: CARD_ID,
-            params: { kind: 'increment-counter', key: 'uses', amount: -1 },
-          },
-        }
+        if (otherOccupiedSpaceGrants(context, CARD_ID).length) return
+        return { sourceCard: CARD_ID, flow: spendUse() }
       },
     },
   ],

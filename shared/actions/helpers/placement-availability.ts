@@ -1,4 +1,4 @@
-import type { ActionChoiceOption, ActionSpace, GameState, PlayerState, Resource } from '../../contract/types'
+import type { ActionExecutionContext, ActionChoiceOption, ActionSpace, GameState, PlayerState, Resource } from '../../contract/types'
 import type { CardListenerDispatchInput } from '../../cards/card-listeners'
 import { canSpaceAcceptWorker, filterActionSpacesByIds, findActionSpaceById, isSpaceBlocked } from '../../domain/space'
 import { canMoorWorkerEnterSpace } from '../../moor/heating'
@@ -110,19 +110,12 @@ export const canPlaceWorkerOnSpace = (
     canExecutePlacementSpace(nextState, nextPlayer, space, check))
 }
 
-export function computeAllowedPlacementSpaces(
+const placementGrants = (
   state: GameState,
   player: PlayerState,
   contextOverrides: PlacementContextOverrides,
-): AllowedPlacement[] {
-  const base: AllowedPlacement[] = state.actionSpaces
-    .filter((s) => canPlaceWorkerOnSpace(state, player, s, contextOverrides))
-    .map(s => ({ spaceId: s.id, allowOccupied: false }))
-
-  const baseOptions = filterActionSpacesByIds(state, base.map((entry) => entry.spaceId)).map((space) => ({
-    value: space.id,
-    labelKey: space.nameKey,
-  }))
+  baseOptions: ActionChoiceOption[],
+) => {
   const result = contextOverrides.result ?? {
     type: 'request' as const,
     request: { kind: 'choice' as const, options: baseOptions },
@@ -158,8 +151,41 @@ export function computeAllowedPlacementSpaces(
     )
     .filter((r): r is import('../hooks').ActionHookResult => Boolean(r))
 
+  return [...actionResults, ...listenerResults]
+}
+
+export const otherOccupiedSpaceGrants = (
+  { state, player, space, actionHooks, actionSpaceUse, actionContext }: ActionExecutionContext,
+  sourceCard: string,
+) => {
+  const workerId = actionSpaceUse?.personUse?.workerId ?? actionContext?.placedWorkerId
+  const prior = {
+    ...space,
+    takenBy: space.takenBy.filter(ref => ref.playerId !== player.id || ref.workerId !== workerId),
+  }
+  if (!prior.takenBy.length) return []
+  const before = { ...state, actionSpaces: state.actionSpaces.map(s => s.id === space.id ? prior : s) }
+  const target = OCCUPIED_SPACE_CHOICE_PREFIX + space.id
+  return placementGrants(before, player, { actionHooks }, []).filter(grant =>
+    grant.sourceCard !== sourceCard && grant.extraOptions?.some(opt => opt.value === target && !opt.disabled),
+  )
+}
+
+export function computeAllowedPlacementSpaces(
+  state: GameState,
+  player: PlayerState,
+  contextOverrides: PlacementContextOverrides,
+): AllowedPlacement[] {
+  const base: AllowedPlacement[] = state.actionSpaces
+    .filter((s) => canPlaceWorkerOnSpace(state, player, s, contextOverrides))
+    .map(s => ({ spaceId: s.id, allowOccupied: false }))
+
+  const baseOptions = filterActionSpacesByIds(state, base.map((entry) => entry.spaceId)).map((space) => ({
+    value: space.id,
+    labelKey: space.nameKey,
+  }))
   const extra: AllowedPlacement[] = []
-  for (const result of [...actionResults, ...listenerResults]) {
+  for (const result of placementGrants(state, player, contextOverrides, baseOptions)) {
     for (const opt of result.extraOptions ?? []) {
       if (!opt.value.startsWith(OCCUPIED_SPACE_CHOICE_PREFIX)) continue
       const spaceId = opt.value.slice(OCCUPIED_SPACE_CHOICE_PREFIX.length)
