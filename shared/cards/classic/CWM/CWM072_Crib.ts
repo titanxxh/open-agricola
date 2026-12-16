@@ -7,8 +7,8 @@ const CARD_ID = 'CWM072_Crib'
 const cardImpl = {
   effect: {
     id: CARD_ID,
-    onAllWorkersPlaced: (state, player) =>
-      state.events.some(
+    onAllWorkersPlaced: (state, player, context) =>
+      [...state.events, ...(context?.transactionEvents ?? [])].some(
         (e) =>
           e.round === state.round &&
           e.type === 'worker.placed' &&
