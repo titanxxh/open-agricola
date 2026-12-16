@@ -1,5 +1,6 @@
 import type { GameState, PlayerState } from '../../contract/types'
 import { returnMajorImprovementToSupply } from '../major/supply'
+import { clearImprovementTypeOverride } from '../../domain/player'
 import { assertImprovementCanLeave } from '../../domain/pledged-improvement'
 
 export const returnCardToBoard = (
@@ -11,6 +12,7 @@ export const returnCardToBoard = (
   const improvementIndex = player.improvements.indexOf(cardId)
   if (improvementIndex > -1) {
     player.improvements.splice(improvementIndex, 1)
+    clearImprovementTypeOverride(player, cardId)
     if (state) returnMajorImprovementToSupply(state, cardId)
   }
   const minorPlayedIndex = player.minorPlayed.indexOf(cardId)

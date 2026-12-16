@@ -316,7 +316,7 @@ const playedCardType = (
   cardId: string,
 ): 'major' | 'minor' | 'occupation' | undefined => {
   if (player.improvements.includes(cardId)) {
-    return isMajorCardId(cardId) ? 'major' : 'minor'
+    return player.improvementTypeOverrides?.[cardId] ?? (isMajorCardId(cardId) ? 'major' : 'minor')
   }
   if (player.minorPlayed.includes(cardId)) return 'minor'
   if (player.occupationPlayed.includes(cardId)) return 'occupation'
@@ -595,7 +595,7 @@ export const computeScores = (authoritativeState: GameState): PlayerScoreSummary
       if (!isMajorCardId(cardId)) return
       const card = getMajorCard(cardId)
       if (!card) return
-      cardEntries.push(improvementCardEntry(player, cardId, 'major', card.vp ?? 0))
+      cardEntries.push(improvementCardEntry(player, cardId, player.improvementTypeOverrides?.[cardId] ?? 'major', card.vp ?? 0))
     })
     player.minorPlayed.forEach((cardId) => {
       const vp = getRegisteredMinorImprovement(cardId)?.vp ?? 0

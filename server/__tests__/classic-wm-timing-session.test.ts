@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { computeAnimalZones } from '../../shared/domain/animal-zones'
-import { markAllWorkersUsed } from '../../shared/domain/player'
+import { availableWorkers, markAllWorkersUsed } from '../../shared/domain/player'
 import type { GameState } from '../../shared/contract/types'
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
 import { playMinor, playOccupation, sessionOptions } from './_helpers/card-regression-session'
@@ -69,7 +69,7 @@ const remodeler = (clay: number) => wmSession([42], (state) => {
 })
 
 describe('WM timing, identity and limits in four-player sessions', () => {
-  it('Slapdash Renovation returns the person from House Redevelopment at turn end', () => {
+  it.each([true, false])('Slapdash Renovation can recall the person at turn end, recall=%s', recall => {
     const session = wmSession([107], state => {
       state.round = 5
       reveal(state, 5, 'house-redevelopment')
@@ -81,9 +81,29 @@ describe('WM timing, identity and limits in four-player sessions', () => {
     expect(renovated.state.actionSpaces.find(space => space.id === 'house-redevelopment')!.takenBy)
       .toMatchObject([{ playerId: 'p1', workerId: '1' }])
     expectCardRecalls(renovated, [])
-    const end = wmChoose(session, renovated, '__skip__')
-    expect(end.state.actionSpaces.find(space => space.id === 'house-redevelopment')!.takenBy).toEqual([])
-    expectCardRecalls(end, [{ cardId: id(107), playerId: 'p1', workerId: '1', fromSpaceId: 'house-redevelopment' }])
+    const recallOffer = wmChoose(session, renovated, '__skip__')
+    expect(recallOffer.interaction).toMatchObject({ stateId: 'wait', sourceCard: id(107) })
+    const accept = sessionOptions(recallOffer).find(option => option.value !== '__skip__')
+    expect(accept).toBeDefined()
+    const end = wmChoose(session, recallOffer, recall ? accept!.value : '__skip__')
+    expect(end.state.actionSpaces.find(space => space.id === 'house-redevelopment')!.takenBy)
+      .toEqual(recall ? [] : [{ playerId: 'p1', workerId: '1' }])
+    expect(availableWorkers(end.state, p0(end)).some(worker => worker.id === '1')).toBe(recall)
+    expectCardRecalls(end, recall ? [{ cardId: id(107), playerId: 'p1', workerId: '1', fromSpaceId: 'house-redevelopment' }] : [])
+  })
+
+  it('does not recall the person when Renovation Company provides the renovation', () => {
+    const company = 'A013_RenovationCompany'
+    const session = wmSession([107], state => {
+      state.players[0]!.minorHand = [company]
+      state.players[0]!.resources.wood = 4
+    })
+    const bought = wmPayment(session, playMinor(session, company))
+    const end = wmAction(session, bought, 'actions.renovate-house.name')
+    expect(p0(end).houseType).toBe('clay')
+    expect(end.state.actionSpaces.find(space => space.id === 'meeting-place')!.takenBy)
+      .toMatchObject([{ playerId: 'p1', workerId: '1' }])
+    expectCardRecalls(end, [])
   })
   it('Almshouse lets the owner discard a later feeding begging card after Borrower markers were repaid first', () => {
     const session = borrowerRepaid()

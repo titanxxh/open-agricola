@@ -373,6 +373,7 @@ export type PlayerState = {
     fenceBuilt: boolean
   }
   improvements: string[]
+  improvementTypeOverrides?: Readonly<Partial<Record<string, 'minor'>>>
   minorHand: string[]
   minorPlayed: string[]
   occupationHand: string[]
@@ -906,6 +907,7 @@ export type ActionChoiceOption = {
   value: string
   labelKey: string
   labelRole?: 'identity'
+  buildAsMinor?: true
   labelParams?: Record<string, unknown>
   sourceCard?: string
   effectPreview?: ChoiceEffectPreview

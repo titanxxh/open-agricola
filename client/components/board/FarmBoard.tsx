@@ -597,19 +597,7 @@ const PlayedCardStats = memo(function PlayedCardStats({
   const hasCounters = Object.keys(visibleCounters).length > 0 || bonusVp > 0 || stack.length > 0 || resourceGroups.length > 0 || hasCardStacks
   const statsLines = formatCardStatsLines(resourceStats, rawId, locale)
   const hasResourceStats = statsLines.length > 0
-  const statsTitle =
-    t(locale, `occupations.${rawId}.name`).includes('.name') &&
-    t(locale, `minorImprovements.${rawId}.name`).includes('.name') &&
-    t(locale, `improvements.${rawId}.name`).includes('.name')
-      ? rawId
-      : t(
-          locale,
-          cardType === 'occupation'
-            ? `occupations.${rawId}.name`
-            : cardType === 'minor'
-              ? `minorImprovements.${rawId}.name`
-              : `improvements.${rawId}.name`,
-        )
+  const statsTitle = getCardDisplayName(locale, rawId)
 
   useLayoutEffect(() => {
     if (!open || !hasResourceStats) return

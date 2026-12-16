@@ -181,7 +181,8 @@
 }
 
 /* Major improvement icon */
-.player-card.major .card-icon {
+.player-card.major .card-icon,
+.player-card.minor .player-card-inner[data-printed-major="true"] .card-icon {
   width: 152.75px;
   height: 155.1px;
   top: 49.35px;

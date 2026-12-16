@@ -87,7 +87,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "number": 5,
     "extraVp": true,
     "desc": [
-      "During scoring, count how many animal types you are missing among <SHEEP>, <BOAR>, and <CATTLE>. If you lack exactly 2 or 3 types, you get 5 bonus <SCORE>. You still lose the usual points for missing animals."
+      "During scoring, you get 5 bonus <SCORE> if you have no animals of exactly 2 or 3 types. Count <SHEEP>, <BOAR>, and <CATTLE>, plus <HORSE> in Farmers of the Moor. Apply the usual penalties for missing animal types."
     ],
     "implemented": true,
     "artUrl": "assets/classic/CFL/CFL005.png",
@@ -3079,7 +3079,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "deck": "CWM",
     "number": 107,
     "desc": [
-      "When you renovate on a regular renovation action space, return that person home at the end of this turn. You can place that person again later this round. Renovations or action spaces provided by cards do not count."
+      "When you renovate on a regular renovation action space, you may return that person home at the end of this turn and place them again later this round. Renovations or action spaces provided by cards do not count."
     ],
     "cost": {
       "clay": 1,

@@ -152,7 +152,7 @@ import {
   isPlayerSkippingCurrentHarvest,
 } from '../cards/helpers/harvest-skip.ts'
 import { recordReturnHomePlacements, resetRoundPlacements } from '../cards/helpers/round-placement.ts'
-import { familySize, findPlayerById, findPlayerIndexById, smallestAvailableWorker } from '../domain/player.ts'
+import { clearImprovementTypeOverride, familySize, findPlayerById, findPlayerIndexById, smallestAvailableWorker } from '../domain/player.ts'
 import { animalKeysForState, type AnimalKey } from '../contract/animals.ts'
 import { getPlacedAnimalsByType } from '../domain/animal-zones.ts'
 import {
@@ -5539,6 +5539,7 @@ export class GameCore {
     player.minorPlayed = player.minorPlayed.filter(id => id !== cardId)
     player.occupationPlayed = player.occupationPlayed.filter(id => id !== cardId)
     player.improvements = player.improvements.filter(id => id !== cardId)
+    clearImprovementTypeOverride(player, cardId)
     player.extraOccupationsFromCards = (player.extraOccupationsFromCards ?? []).filter(id => id !== cardId)
     player.activeModifiers = (player.activeModifiers ?? []).filter(modifier => modifier.cardId !== cardId)
     player.playedCards = (player.playedCards ?? []).filter(

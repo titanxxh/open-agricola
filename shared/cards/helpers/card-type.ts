@@ -3,7 +3,9 @@ import { getRegisteredMinorImprovement, getRegisteredOccupation } from '../regis
 import type { CardDefinition, CardType } from '../../contract/cards'
 import { getMajorCardMetadata as getMajorCard } from '../major/metadata'
 
-export const getCardPrimaryType = (cardId: string): CardType | null => {
+export const getCardPrimaryType = (cardId: string, player?: PlayerState): CardType | null => {
+  const override = player?.improvementTypeOverrides?.[cardId]
+  if (override) return override
   if (getMajorCard(cardId)) return 'major'
   if (getRegisteredMinorImprovement(cardId)) return 'minor'
   if (getRegisteredOccupation(cardId)) return 'occupation'
@@ -23,7 +25,9 @@ const getAlsoCountsAs = (cardId: string): CardType[] | undefined =>
   getRegisteredMinorImprovement(cardId)?.alsoCountsAs
   ?? getRegisteredOccupation(cardId)?.alsoCountsAs
 
-export const cardCountsAs = (cardId: string, asType: CardType): boolean => {
+export const cardCountsAs = (cardId: string, asType: CardType, player?: PlayerState): boolean => {
+  const override = player?.improvementTypeOverrides?.[cardId]
+  if (override) return override === asType
   if (getCardPrimaryType(cardId) === asType) return true
   return getAlsoCountsAs(cardId)?.includes(asType) ?? false
 }
@@ -39,7 +43,7 @@ export const collectCardsAs = (
     ...player.occupationPlayed,
   ]
   for (const id of all) {
-    if (cardCountsAs(id, asType)) seen.add(id)
+    if (cardCountsAs(id, asType, player)) seen.add(id)
   }
   return [...seen]
 }

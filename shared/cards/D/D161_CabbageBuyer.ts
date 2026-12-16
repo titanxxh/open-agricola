@@ -49,7 +49,7 @@ const redevelopmentListener: CardListenerRegistration = {
       if (event.sourceActionId !== 'improvement') continue
       if ((event.type === 'card.played' && event.actorPlayerId === context.player.id) ||
           (event.type === 'card.passed' && event.fromPlayerId === context.player.id)) {
-        cost = cardCountsAs(event.cardId, 'major') ? 1 : 2
+        cost = cardCountsAs(event.cardId, 'major', context.player) ? 1 : 2
         break
       }
     }

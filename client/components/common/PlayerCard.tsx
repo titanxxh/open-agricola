@@ -9,7 +9,7 @@ import { PAYMENT_RESOURCE_KEYS } from '../../../shared/contract/resource-keys'
 import { getCustomCardArtUrl, getCustomCardNumbering } from '../../../shared/cards/custom-card-metadata'
 import { classicCardDeck, moorMajorDisplayNumber, officialCardDeck, officialCardDisplayNumber } from '../../../shared/projections/card-display-number'
 import { getCardMeta, type CardMeta } from '../../services/card-meta'
-import { moorMajorArtPath, officialCardArtPath } from './playerCardArt'
+import { MAJOR_ICON_SPRITE_PATH, moorMajorArtPath, officialCardArtPath } from './playerCardArt'
 import { publicAssetUrl } from '../../utils/public-asset-url'
 import { CardWithCopy, type CardTouchInteraction } from './CardWithCopy'
 import type { CardPlayOutcome } from '../../hooks/useCardPlayChoice'
@@ -146,10 +146,11 @@ export const PlayerCard = ({
     }
     const display = {
       ...getCardDisplayText(locale, cardId, cardMeta ? { ...meta, authored: true } : meta),
+      printedMajor: meta.type === 'major' || cardType === 'major',
       removesPaidCard: meta.removesPaidCard,
       altCosts: cardType === 'minor' ? meta.altCosts : undefined,
     }
-      if (cardType === 'major') {
+      if (display.printedMajor) {
       const rawCost = (meta.cost ?? {}) as PaymentResourceMap | ComplexCost
       const { baseCost } = extractMajorDisplayCost(rawCost)
       return {
@@ -195,7 +196,7 @@ export const PlayerCard = ({
   }, [cardId, cardMeta, cardType, locale])
 
   const numbering = cardData?.scanNumber || getCardNumbering(cardId)
-  const moorMajor = cardType === 'major' ? getMoorMajorDisplay(cardId) : undefined
+  const moorMajor = cardData?.printedMajor ? getMoorMajorDisplay(cardId) : undefined
   const deck = cardData?.scanDeck || getDeckFromId(cardId)
   const runtimeArt = artUrl === undefined ? getCustomCardArtUrl(cardId) : artUrl
   const staticArt = cardData?.artUrl?.startsWith('/card-art/community/')
@@ -210,7 +211,7 @@ export const PlayerCard = ({
         backgroundPosition: 'center',
       }
     }
-    if (cardType === 'major') {
+    if (cardData?.printedMajor) {
       const moorDisplay = getMoorMajorDisplay(cardId)
       if (moorDisplay?.imageUrl) {
         return {
@@ -222,6 +223,10 @@ export const PlayerCard = ({
       const pos = getMajorIconPosition(cardId)
       return {
         backgroundPosition: `${pos.x} ${pos.y}`,
+        ...(cardType === 'minor' ? {
+          backgroundImage: `url(${publicAssetUrl(MAJOR_ICON_SPRITE_PATH)})`,
+          backgroundSize: '500% 200%',
+        } : {}),
       }
     }
     if (runtimeArt) {
@@ -306,6 +311,7 @@ export const PlayerCard = ({
         data-card-edition={classicCardDeck(cardId) ? 'classic' : undefined}
         data-scan-deck={cardData.scanDeck}
         data-moor-major={moorMajor ? 'true' : undefined}
+        data-printed-major={cardData.printedMajor ? 'true' : undefined}
         data-cook={cardData.isCookery ? 'true' : undefined}
         data-bread={cardData.isBaking ? 'true' : undefined}
         data-also-counts-as={

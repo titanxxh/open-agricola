@@ -1,19 +1,24 @@
 import { defineOccupationCard } from '../card-source'
+import type { PlayerState } from '../../contract/types'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'E111_Recluse'
 
+const hasMinorImprovement = (player: PlayerState): boolean =>
+  player.minorPlayed.length > 0 ||
+  player.improvements.some(cardId => player.improvementTypeOverrides?.[cardId] === 'minor')
+
 const cardImpl = {
   effect: {
   id: CARD_ID,
-  stageEligibility: { onRoundStart: (_state, player) => player.minorPlayed.length === 0 },
+  stageEligibility: { onRoundStart: (_state, player) => !hasMinorImprovement(player) },
   onRoundStart: (_state, player, ctx) => {
-    if (!ctx?.roundPreparation && (player.minorPlayed.length > 0)) return
+    if (!ctx?.roundPreparation && hasMinorImprovement(player)) return
     return gainLeaf(CARD_ID, { food: 1 })
   },
   onStartHarvest: (_state, player) => {
-    if (player.minorPlayed.length > 0) return
+    if (hasMinorImprovement(player)) return
     return gainLeaf(CARD_ID, { wood: 1 })
   },
 },

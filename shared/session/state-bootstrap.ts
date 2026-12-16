@@ -398,7 +398,7 @@ export const normalizeState = (raw: GameState, getActionDefinition?: ActionDefin
         playedCards.length > 0
           ? playedCards
           : [
-              ...improvements.map((id) => `major:${id}`),
+              ...improvements.map((id) => `${player.improvementTypeOverrides?.[id] ?? 'major'}:${id}`),
               ...minorPlayed.map((id) => `minor:${id}`),
               ...occupationPlayed.map((id) => `occupation:${id}`),
             ],

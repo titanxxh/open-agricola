@@ -3,7 +3,7 @@ import type { CardListenerRegistration, CardListenerContext } from '../card-list
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { payThenActionFlow } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
-import { isMajorCardId } from '../helpers/card-type'
+import { getCardPrimaryType } from '../helpers/card-type'
 import { getPlowableTiles } from '../../actions/effects/plow'
 
 const CARD_ID = 'E128_Saddler'
@@ -14,7 +14,7 @@ const listener: CardListenerRegistration = {
   actions: ['improvement'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const cardId = context.choice?.replace(/^(?:major|minor):/, '')
-    if (!cardId || !isMajorCardId(cardId)) return
+    if (!cardId || getCardPrimaryType(cardId, context.player) !== 'major') return
     if (getPlowableTiles(context.player).length === 0) return
     return {
       ...payThenActionFlow({
