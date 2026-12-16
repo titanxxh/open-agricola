@@ -4,18 +4,26 @@ import { payGainActionFlow } from '../../helpers/pay-gain-node'
 
 const CARD_ID = 'CWM002_AnimalBuyer'
 
+const price = { sheep: 2, boar: 3, cattle: 4 }
+const animals = ['sheep', 'boar', 'cattle'] as const
+
+const buy = (first: keyof typeof price, second?: keyof typeof price) =>
+  payGainActionFlow({
+    cardId: CARD_ID,
+    cost: { food: price[first] + (second ? price[second] : 0) },
+    gain: second && first !== second ? { [first]: 1, [second]: 1 } : { [first]: second ? 2 : 1 },
+  })
+
 const cardImpl = {
   effect: {
     id: CARD_ID,
     onEndHarvestFieldPhase: () => ({
-      type: 'seq',
-      children: [0, 1].map(() => ({
-        type: 'xor',
-        optional: true,
-        children: (['sheep', 'boar', 'cattle'] as const).map((animal, index) =>
-          payGainActionFlow({ cardId: CARD_ID, cost: { food: index + 2 }, gain: { [animal]: 1 } }),
-        ),
-      })),
+      type: 'xor',
+      optional: true,
+      children: [
+        ...animals.map(animal => buy(animal)),
+        ...animals.flatMap((first, index) => animals.slice(index).map(second => buy(first, second))),
+      ],
     }),
   },
 } satisfies CardImpl
