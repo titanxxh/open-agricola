@@ -1,17 +1,16 @@
 import { defineMajorCard } from '../card-source'
 import { createSingleHarvestExchange } from '../helpers/stage-effects'
-import type { BonusScoreLevel } from '../card-effects'
-import type { GameState, PlayerState } from '../../contract/types'
+import type { CostedBonusHandler } from '../card-effects'
+import { workshopBonusLevels } from '../helpers/workshop-scoring'
+
+const computeCostedBonus: CostedBonusHandler = (_state, player, context) =>
+  workshopBonusLevels(player, context, 'wood', [3, 5, 7])
 
 const buildJoineryImpl = (cardId: string) => ({
   effect: {
     id: cardId,
     onHarvest: createSingleHarvestExchange(cardId),
-    computeCostedBonus: (_state: GameState, player: PlayerState): BonusScoreLevel[] => [
-      { cost: {}, score: 0 },
-      ...[3, 5, 7].flatMap((amount, index) => player.resources.wood >= amount
-        ? [{ cost: { wood: amount }, score: index + 1 }] : []),
-    ],
+    computeCostedBonus,
   },
 })
 

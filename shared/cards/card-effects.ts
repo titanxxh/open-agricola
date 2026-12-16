@@ -200,10 +200,12 @@ export type ResolveChoiceHandler = (
 export type BonusScoreLevel = {
   cost: Partial<Resource>
   score: number
+  useWorkshopMaterials?: true
 }
 
 export type BonusScoringContext = {
   categories: readonly ScoreCategoryResult[]
+  workshopMaterials?: Readonly<Partial<Pick<Resource, 'wood' | 'clay' | 'reed'>>>
 }
 
 export type CostedBonusHandler = (

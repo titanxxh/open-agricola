@@ -1,21 +1,19 @@
 import { defineMajorCard } from '../card-source'
 import { playerHasCardCapability } from '../helpers/card-type'
 import { createSingleHarvestExchange } from '../helpers/stage-effects'
-import type { BonusScoreLevel } from '../card-effects'
-import type { GameState, PlayerState } from '../../contract/types'
+import type { CostedBonusHandler } from '../card-effects'
+import { workshopBonusLevels } from '../helpers/workshop-scoring'
+
+const computeCostedBonus: CostedBonusHandler = (_state, player, context) =>
+  playerHasCardCapability(player, 'replacesPotteryBonus')
+    ? [{ cost: {}, score: 0 }]
+    : workshopBonusLevels(player, context, 'clay', [3, 5, 7])
 
 const buildPotteryImpl = (cardId: string) => ({
   effect: {
     id: cardId,
     onHarvest: createSingleHarvestExchange(cardId),
-    computeCostedBonus: (_state: GameState, player: PlayerState): BonusScoreLevel[] => {
-      const levels: BonusScoreLevel[] = [{ cost: {}, score: 0 }]
-      if (playerHasCardCapability(player, 'replacesPotteryBonus')) return levels
-      for (const [index, clay] of [3, 5, 7].entries()) {
-        if (player.resources.clay >= clay) levels.push({ cost: { clay }, score: index + 1 })
-      }
-      return levels
-    },
+    computeCostedBonus,
   },
 })
 

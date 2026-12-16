@@ -4,8 +4,15 @@ import { readCardExtraData, writeCardExtraData } from '../../helpers/card-state'
 import { payGainActionFlow } from '../../helpers/pay-gain-node'
 import { getFarmyardTilePositions } from '../../../domain/farm'
 import { getActionDefinition } from '../../../actions'
+import type { PlayerState } from '../../../contract/types'
 
 const CARD_ID = 'CWM049_SunriseAdmirer'
+
+const easternmostTiles = (player: PlayerState) => {
+  const tiles = getFarmyardTilePositions(player)
+  const east = Math.max(...tiles.map(tile => tile.col))
+  return tiles.filter(tile => tile.col === east)
+}
 
 const cardImpl = {
   effect: {
@@ -16,7 +23,7 @@ const cardImpl = {
     onRoundStart: (state, player, context) => {
       const start = readCardExtraData<number>(player, CARD_ID, 'playedRound')
       if (start === undefined || state.round <= start || state.round > start + 3) return
-      const allowedTiles = getFarmyardTilePositions(player).filter((tile) => tile.col === 4)
+      const allowedTiles = easternmostTiles(player)
       const canPlow =
         player.resources.food >= 2 &&
         getActionDefinition('plow')?.canBeExecutedByPlayer(state, player, {
@@ -52,7 +59,7 @@ const cardImpl = {
               actionId: 'plow',
               sourceCard: CARD_ID,
               actionContext: {
-                allowedTiles: getFarmyardTilePositions(player).filter((tile) => tile.col === 4),
+                allowedTiles: easternmostTiles(player),
               },
             },
           ],

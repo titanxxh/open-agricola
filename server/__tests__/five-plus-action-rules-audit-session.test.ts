@@ -96,11 +96,11 @@ describe('Five-plus action printed-rule audit', () => {
     expect(response.state.players[0]!.resources.food).toBe(prior ? 4 : 5)
   })
 
-  it.each([0, 1, 3])('D177 Graduate resolves its additional payment with %i food', (food) => {
+  it.each([[0, 0], [1, 0], [3, 0], [0, 1], [1, 1]])('D177 Graduate resolves with %i food after paying %i for Lessons', (food, lessonCost) => {
     const session = setup('D177_Graduate')
-    session.state.players[0]!.occupationPlayed = []
+    session.state.players[0]!.occupationPlayed = lessonCost ? ['D172_PutcherMaker'] : []
     session.state.players[0]!.occupationHand = ['D177_Graduate']
-    session.state.players[0]!.resources.food = food
+    session.state.players[0]!.resources.food = food + lessonCost
     let response = session.takeAction(0, 'lessons')
     if (response.interaction.stateId === 'wait' && response.interaction.promptKey === 'prompt.selectPayment') response = accept(session, response)
     expect(response.ok).toBe(true)

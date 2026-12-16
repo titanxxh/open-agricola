@@ -108,6 +108,29 @@ function stepUntil(
 }
 
 describe('CWM102_Ram session', () => {
+  it('does not let Hunter convert a Ram newborn during the extra breeding at the end of round 6', () => {
+    const hunter = 'CWM032_Hunter'
+    const session = setup(6, state => {
+      const owner = state.players[0]!
+      owner.minorPlayed = [RAM]
+      owner.occupationPlayed = [hunter]
+      owner.improvements = ['Major_Fireplace1']
+      takeMajorImprovementFromSupply(state, 'Major_Fireplace1')
+      addSheepPasture(state, 1)
+    })
+    const pending = stepUntil(session, finishFourWorkerRound(session), response =>
+      response.interaction.stateId === 'wait' && response.interaction.request.kind === 'animal-reorg')
+    expect(pending.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'animal-reorg' } })
+    assert(pending.interaction.stateId === 'wait' && pending.interaction.request.kind === 'animal-reorg')
+    expect(pending.state.players[0]!.resources.sheep).toBe(2)
+    expect(pending.interaction.request.reserveCooking?.available.sheep ?? 0).toBe(0)
+    const food = pending.state.players[0]!.resources.food
+    const settled = stepUntil(session, session.resolveChoice(0, 'confirm', { zones: pending.interaction.request.zones }))
+    expect(settled.state.round).toBe(7)
+    expect(settled.state.players[0]!.resources).toMatchObject({ sheep: 2, food })
+    expect(settled.state.events.some(event => event.type === 'resource.exchanged' && event.sourceCardId === hunter)).toBe(false)
+  })
+
   it('pays 1 sheep on play, is not cookable as a physical sheep, counts in the sheeps scoring category (including Lord of the Manor and Gold Medal), breeds at Round 6 end, and feeds 1 food to stay and breed in Round 7 Harvest', () => {
     const session = setup(6, (state) => {
       const p0 = state.players[0]!

@@ -13940,6 +13940,9 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "desc": [
       "This card provides room for one person. In the feeding phase of each harvest, it must be heated with 1 <FUEL>. Instead of a __Renovation__ action, you can remove this card from play and add 1 wooden room to your wood house at no cost."
     ],
+    "rules": [
+      "Pay the 1 <FUEL> for the Peat Hut separately from heating your house."
+    ],
     "cost": {
       "fuel": 5,
       "reed": 2
@@ -13947,7 +13950,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "vp": 1,
     "implemented": true,
     "requiresFarmersOfTheMoor": true,
-    "heatingRoomDiscount": -1,
+    "additionalHeatingFuel": 1,
     "kind": "minor"
   },
   {

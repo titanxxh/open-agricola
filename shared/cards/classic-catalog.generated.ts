@@ -737,6 +737,9 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "desc": [
       "At the end of each work phase, put 1 <GRAIN> from the general supply on the action space you used last. In the next round, if you use that space, take that <GRAIN> first; otherwise discard it."
     ],
+    "rules": [
+      "Other players leave this <GRAIN> in place. Discard it at the end of the next work phase if you have not taken it."
+    ],
     "implemented": true,
     "artUrl": "assets/classic/CFL/CFL044.png",
     "kind": "occupation"
@@ -1904,6 +1907,9 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "number": 47,
     "desc": [
       "When played, you may put 1 to 4 different building resources from your supply on this card. At the start of each harvest, choose up to 2 types already on it and add one of each from the supply. At the start of each round, you may take all resources of one type from this card."
+    ],
+    "rules": [
+      "At game end, resources still on this card count toward bonuses from Joinery, Pottery, and Basketmaker."
     ],
     "cost": {},
     "vp": 0,
