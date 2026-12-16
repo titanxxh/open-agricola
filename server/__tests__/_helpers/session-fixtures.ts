@@ -80,7 +80,11 @@ export function createOpeningSession({
   }
 }
 
-export function revealRoundSpaces(state: GameState, ...spaceIds: string[]): void {
+type RoundSpaceState = Pick<GameState, 'round' | 'roundActionOrder'> & {
+  actionSpaces: readonly { id: string; roundAvailable: number }[]
+}
+
+export function revealRoundSpaces(state: RoundSpaceState, ...spaceIds: string[]): void {
   const order = state.roundActionOrder
   for (const spaceId of spaceIds) {
     const index = order.indexOf(spaceId)
