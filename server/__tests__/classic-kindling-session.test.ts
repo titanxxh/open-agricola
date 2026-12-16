@@ -183,6 +183,44 @@ it.each([
     .toMatchObject({ cardType: 'major' })
 })
 
+it.each(['minor', 'major'] as const)('resumes a retained Hearth payment with %s identity', cardType => {
+  const session = mixedSession(4, (state, player) => {
+    player.minorPlayed = [kindling, ambition]
+    player.improvements = [fireplace]
+    player.improvementTypeOverrides = { [fireplace]: 'minor' }
+    player.resources.clay = 8
+    takeMajorImprovementFromSupply(state, fireplace)
+  })
+  const choice = cardType === 'major' ? `major:${hearth}` : hearth
+  offerBuild(session, 'meeting-place', choice)
+  const pending = session.resolveChoice(0, choice)
+  expect(pending.interaction).toMatchObject({ stateId: 'wait', promptKey: 'prompt.selectPayment' })
+  const returnFireplace = sessionOptions(pending).find(option => option.labelParams?.cardUsed === fireplace)
+  expect(returnFireplace).toBeDefined()
+
+  let converted = false
+  const snapshot = JSON.stringify(serializeSessionSnapshot(session.state, session), (key, value) => {
+    if (key !== 'improvementCommit') return value
+    expect(value.purchase).toEqual({ sourceKind: 'major', cardType })
+    const { purchase, ...commit } = value
+    converted = true
+    return { ...commit, kind: purchase.sourceKind, ...(cardType === 'minor' ? { buildAsMinor: true } : {}) }
+  })
+  expect(converted).toBe(true)
+  const restored = new GameSession(rehydrateState(JSON.parse(snapshot)))
+  onTestFinished(() => restored.dispose())
+  const response = restored.resolveChoice(0, returnFireplace!.value)
+  expect(response.ok, response.error).toBe(true)
+  const owner = response.state.players[0]!
+  expect(owner.improvements).toEqual([hearth])
+  expect(owner.improvementTypeOverrides?.[fireplace]).toBeUndefined()
+  expect(owner.improvementTypeOverrides?.[hearth] ?? 'major').toBe(cardType)
+  expect(owner.resources.clay).toBe(8)
+  expect(getAvailableMajorImprovementIds(response.state)).toContain(fireplace)
+  expect(response.state.events.find(event => event.type === 'card.played' && event.cardId === hearth))
+    .toMatchObject({ cardType })
+})
+
 it.each([1, 2, 3, 4, 5])('enters six-player Improvement in round %i without a playable minor in hand', round => {
   const session = mixedSession(round, (_state, player) => {
     player.minorPlayed = [kindling]

@@ -1,5 +1,5 @@
 import type { ActionHookRegistry } from '../hooks'
-import type { ActionAvailabilityContext, ActionDefinition, ActionExecutionContext, ActionExecutionResult, ActionChoiceOption, ChoiceEffectPreview, ExactCost, GameState, InternalActionChild, InternalActionChildren, PaymentResourceMap, PlayerState } from '../../contract/types'
+import type { ActionAvailabilityContext, ActionDefinition, ActionExecutionContext, ActionExecutionResult, ActionChoiceOption, ChoiceEffectPreview, ExactCost, GameState, ImprovementPurchase, InternalActionChild, InternalActionChildren, PaymentResourceMap, PlayerState } from '../../contract/types'
 import { payAction } from './pay'
 import { MAX_DETAILED_CARD_CHOICES, readTrueAction } from '../helpers/card-choice'
 import { getMinorImprovement } from '../../cards/registry-display'
@@ -12,7 +12,6 @@ import { isMajorCardId } from '../../cards/helpers/card-type'
 import { isMajorImprovementAvailable } from '../../cards/major/supply'
 import { buildInternalPayChild, paymentInfoFromPayResult, type PayChildOptions } from '../helpers/pay-child'
 import {
-  canBuyImprovementChoice,
   createImprovementChoiceQuery,
   improvementExactCost,
   constrainedImprovementPreview,
@@ -50,10 +49,10 @@ export function readImprovementTypes(ctx?: {
 }
 
 type ImprovementPlayMode = 'major' | 'minor' | 'any'
+type ImprovementCandidate = ActionChoiceOption & { improvementPurchase: ImprovementPurchase }
 type ImprovementCommitData = {
   improvementId: string
-  kind: 'major' | 'minor'
-  buildAsMinor?: true
+  purchase: ImprovementPurchase
   actionContext?: Record<string, unknown>
 }
 
@@ -80,6 +79,19 @@ const privateHandChangeContext = (
   return context
 }
 
+const readCommittedPurchase = (commit: Record<string, unknown>): ImprovementPurchase | null => {
+  if (commit.purchase && typeof commit.purchase === 'object') {
+    const { sourceKind, cardType } = commit.purchase as Partial<ImprovementPurchase>
+    if (sourceKind === 'major' && (cardType === 'major' || cardType === 'minor')) return { sourceKind, cardType }
+    if (sourceKind === 'minor' && cardType === 'minor') return { sourceKind, cardType }
+    return null
+  }
+  // A retained action can already be waiting for payment with its authorization committed.
+  if (commit.kind === 'major') return { sourceKind: 'major', cardType: commit.buildAsMinor === true ? 'minor' : 'major' }
+  if (commit.kind === 'minor') return { sourceKind: 'minor', cardType: 'minor' }
+  return null
+}
+
 const readImprovementCommitData = (
   result: Extract<ActionExecutionResult, { type: 'ok' }>,
 ): ImprovementCommitData | null => {
@@ -87,11 +99,11 @@ const readImprovementCommitData = (
   if (!raw || typeof raw !== 'object') return null
   const data = raw as Record<string, unknown>
   if (typeof data.improvementId !== 'string') return null
-  if (data.kind !== 'major' && data.kind !== 'minor') return null
+  const purchase = readCommittedPurchase(data)
+  if (!purchase) return null
   return {
     improvementId: data.improvementId,
-    kind: data.kind,
-    buildAsMinor: data.buildAsMinor === true ? true : undefined,
+    purchase,
     actionContext: data.actionContext && typeof data.actionContext === 'object'
       ? data.actionContext as Record<string, unknown>
       : undefined,
@@ -175,7 +187,7 @@ const playMajorImprovement = (
     actionHooks,
     state,
     player,
-    kind: 'major',
+    purchase: { sourceKind: 'major', cardType: 'major' },
     improvementId: improvement.id,
     paymentInfo,
   })
@@ -235,7 +247,7 @@ export const playMinorImprovement = (
     actionHooks,
     state,
     player,
-    kind: 'minor',
+    purchase: { sourceKind: 'minor', cardType: 'minor' },
     improvementId: improvement.id,
     paymentInfo,
   })
@@ -309,13 +321,11 @@ export const readAllowedPurchases = (params: unknown): string[] | undefined => {
   return Array.isArray(allowed) ? allowed.filter((id): id is string => typeof id === 'string') : undefined
 }
 
-const isAllowedPurchase = (allowed: readonly string[] | undefined, choice: string): boolean =>
-  !allowed || allowed.includes(parseImprovementChoice(choice).id)
-
 const buildImprovementInternalChildren = (
   state: GameState,
   player: PlayerState,
-  choice: string,
+  id: string,
+  { sourceKind, cardType }: ImprovementPurchase,
   actionCardId: string,
   trueAction?: boolean,
   sourceCard?: string,
@@ -323,37 +333,16 @@ const buildImprovementInternalChildren = (
   exactCost?: ExactCost,
   purchaseActionCardId = actionCardId,
   actionHooks?: ActionHookRegistry,
-  buildAsMinor?: true,
 ): InternalActionChildren | null => {
-  const parsed = parseImprovementChoice(choice)
-  let kind: 'major' | 'minor'
-  let id: string
-  if (parsed.kind === 'major') {
-    kind = 'major'
-    id = parsed.id
-  } else if (parsed.kind === 'minor') {
-    kind = 'minor'
-    id = parsed.id
-  } else {
-    if (isMajorCardId(parsed.id)) {
-      kind = 'major'
-      id = parsed.id
-    } else if (getMinorImprovement(parsed.id)) {
-      kind = 'minor'
-      id = parsed.id
-    } else {
-      return null
-    }
-  }
-  const previewCost = constrainedImprovementPreview(state, player, kind, id, actionCardId, minimumResourcesPaid, exactCost, actionHooks)
+  const previewCost = constrainedImprovementPreview(state, player, sourceKind, id, actionCardId, minimumResourcesPaid, exactCost, actionHooks)
   if (!previewCost) return null
-  const costType = kind === 'major' ? 'major-improvement' : 'minor-improvement'
-  const payParams: PayChildOptions = CardPurchasePayment.buildPayParams(player, kind, id, previewCost)
+  const costType = sourceKind === 'major' ? 'major-improvement' : 'minor-improvement'
+  const payParams: PayChildOptions = CardPurchasePayment.buildPayParams(player, sourceKind, id, previewCost)
   const payActionContext: Record<string, unknown> = {
     costType,
-    improvementKind: buildAsMinor ? 'minor' : kind,
+    improvementKind: cardType,
   }
-  const actionContext = privateHandChangeContext(sourceCard, kind, id, trueAction)
+  const actionContext = privateHandChangeContext(sourceCard, sourceKind, id, trueAction)
   if (actionContext) {
     Object.assign(payActionContext, actionContext)
   }
@@ -373,64 +362,94 @@ const buildImprovementInternalChildren = (
   }
 }
 
-const improvementOptions = (context: ActionAvailabilityContext): ActionChoiceOption[] => {
+const simultaneousPurchaseTypes = (options: ImprovementCandidate[]): Set<string> => {
+  const majorIds = new Set<string>()
+  const minorIds = new Set<string>()
+  for (const option of options) {
+    const { id } = parseImprovementChoice(option.value)
+    const ids = option.improvementPurchase.cardType === 'major' ? majorIds : minorIds
+    ids.add(id)
+  }
+  return new Set([...majorIds].filter(id => minorIds.has(id)))
+}
+
+const improvementOptions = (context: ActionAvailabilityContext): ImprovementCandidate[] => {
   const { state, player, sourceCard, params, actionContext, actionHooks } = context
   const types = readImprovementTypes(context)
   const trueAction = readTrueAction(params, actionContext)
   const allowed = readAllowedPurchases(params)
   const majors = types.includes('major') ? majorCardDefinitions
     .filter(card => canPlayMajor(state, card.id, allowed))
-    .map(card => ({ value: card.id, labelKey: `improvements.${card.id}.name` })) : []
+    .map((card): ImprovementCandidate => ({
+      value: card.id,
+      labelKey: `improvements.${card.id}.name`,
+      improvementPurchase: { sourceKind: 'major', cardType: 'major' },
+    })) : []
   const minors = player.minorHand
     .filter(id => canPlayMinor(state, player, id, types, allowed, trueAction))
-    .map(id => ({ value: id, labelKey: `minorImprovements.${id}.name` }))
-  const options: ActionChoiceOption[] = [...majors, ...minors]
+    .map((id): ImprovementCandidate => ({
+      value: id,
+      labelKey: `minorImprovements.${id}.name`,
+      improvementPurchase: { sourceKind: 'minor', cardType: 'minor' },
+    }))
+  const options = [...majors, ...minors]
   if (!types.includes('minor')) return options
-  const seen = new Set(options.map(option => option.value))
+  const nativeMajors = new Set(majors.map(option => option.value))
+  const seen = new Set(minors.map(option => `minor:minor:${option.value}`))
   const granted = collectComputeChoiceCandidates(
     state, player, 'improvement', { ...actionContext, types, ...(trueAction === false ? { trueAction } : {}) }, sourceCard, actionHooks,
   )
-  const minorBuilds = new Set(granted.filter(option => option.buildAsMinor).map(option => parseImprovementChoice(option.value).id))
   for (const option of granted) {
     const { kind, id } = parseImprovementChoice(option.value)
-    const value = kind === 'major' && !option.buildAsMinor && !types.includes('major') && minorBuilds.has(id)
-      ? `major:${id}`
-      : option.value
-    if (seen.has(value) || !isAllowedPurchase(allowed, value)) continue
-    if (kind === 'major' && !canPlayMajor(state, id, allowed)) continue
+    if (!kind || (allowed && !allowed.includes(id))) continue
+    const purchase: ImprovementPurchase = option.improvementPurchase ?? (kind === 'major'
+      ? { sourceKind: 'major', cardType: option.buildAsMinor ? 'minor' : 'major' }
+      : { sourceKind: 'minor', cardType: 'minor' })
+    if (purchase.sourceKind !== kind) continue
+    const key = `${purchase.sourceKind}:${purchase.cardType}:${id}`
+    if (seen.has(key)) continue
+    // A space that offers a native major purchase takes the ordinary supply route.
+    if (kind === 'major' && (nativeMajors.has(id) || !canPlayMajor(state, id, allowed))) continue
     if (kind === 'minor') {
       const minor = getMinorImprovement(id)
       if (!minor || !isMinorImprovementEligibleForAction(minor, types, trueAction)
         || !meetsCardPrerequisites(player, minor, state.round, state)) continue
     }
-    if (!kind) continue
-    seen.add(value)
-    options.push({ ...option, value })
+    seen.add(key)
+    options.push({ ...option, improvementPurchase: purchase })
   }
-  return options
+  const twoTypes = simultaneousPurchaseTypes(options)
+  return options.map(option => {
+    const { id } = parseImprovementChoice(option.value)
+    if (!twoTypes.has(id)) return option
+    // Keep the values understood by retained choice requests and supply-card shortcuts.
+    return { ...option, value: option.improvementPurchase.cardType === 'major' ? `major:${id}` : id }
+  })
 }
 
 const improvementCandidates = (context: ActionAvailabilityContext) => {
   const { canBuy } = createImprovementChoiceQuery(context)
-  return improvementOptions(context).filter(option => canBuy(option.value))
+  return improvementOptions(context).filter(option =>
+    canBuy(option.improvementPurchase.sourceKind, parseImprovementChoice(option.value).id),
+  )
 }
 
 const describeImprovementCandidates = (
   context: ActionExecutionContext,
-  options: ActionChoiceOption[],
+  options: ImprovementCandidate[],
 ): ActionChoiceOption[] => {
   const { state, player, sourceCard, params, actionContext } = context
   const actionCardId = costActionCardId(context)
   const exactCost = improvementExactCost(context)
-  const minorBuilds = new Set(options.filter(option => option.buildAsMinor).map(option => parseImprovementChoice(option.value).id))
-  const twoTypes = new Set(options.filter(option => !option.buildAsMinor).map(option => parseImprovementChoice(option.value).id)
-    .filter(id => minorBuilds.has(id)))
+  const twoTypes = simultaneousPurchaseTypes(options)
   return options.map(option => {
-    const children = buildImprovementInternalChildren(state, player, option.value, actionCardId, readTrueAction(params, actionContext), sourceCard, actionContext?.minimumResourcesPaid as PaymentResourceMap | undefined, exactCost, purchaseActionCardId(context), context?.actionHooks, option.buildAsMinor)
+    const { id } = parseImprovementChoice(option.value)
+    const purchase = option.improvementPurchase
+    const children = buildImprovementInternalChildren(state, player, id, purchase, actionCardId, readTrueAction(params, actionContext), sourceCard, actionContext?.minimumResourcesPaid as PaymentResourceMap | undefined, exactCost, purchaseActionCardId(context), context.actionHooks)
     const payment = children?.beforeHostListeners?.[0]
     const effectPreview = payment ? payAction.previewEffect?.({ ...context, params: payment.params, actionContext: payment.actionContext, sourceCard: payment.sourceCard }) : undefined
-    const descriptionPreview: ActionChoiceOption['descriptionPreview'] = twoTypes.has(parseImprovementChoice(option.value).id)
-      ? { kind: 'action', labelKey: option.buildAsMinor ? 'platform.minor' : 'ui.encyclopedia.types.major', effectPreview }
+    const descriptionPreview: ActionChoiceOption['descriptionPreview'] = twoTypes.has(id)
+      ? { kind: 'action', labelKey: purchase.cardType === 'minor' ? 'platform.minor' : 'ui.encyclopedia.types.major', effectPreview }
       : undefined
     return { ...option, labelRole: 'identity', effectPreview, ...(descriptionPreview ? { descriptionPreview } : {}) } satisfies ActionChoiceOption
   })
@@ -465,7 +484,9 @@ export const improvementAction: ActionDefinition = {
   canBeExecutedByPlayer: (state, player, context) => {
     const query = { ...context, state, player, actionHooks: context?.actionHooks }
     const { canBuy } = createImprovementChoiceQuery(query)
-    return improvementOptions(query).some(option => !option.disabled && canBuy(option.value))
+    return improvementOptions(query).some(option =>
+      !option.disabled && canBuy(option.improvementPurchase.sourceKind, parseImprovementChoice(option.value).id),
+    )
   },
   execute: ({ state, player, space, sourceCard, params, actionContext, actionHooks }) => {
     const types = readImprovementTypes({ params, actionContext })
@@ -483,40 +504,29 @@ export const improvementAction: ActionDefinition = {
   },
   resolveChoice: ({ state, player, space, sourceCard, params, actionContext, actionHooks }, choice) => {
     const actionCardId = costActionCardId({ sourceCard, space })
-    const types = readImprovementTypes({ params, actionContext })
-    const parsed = parseImprovementChoice(choice)
-    if (parsed.kind === 'minor' && !isMinorImprovementEligibleForAction(
-        getMinorImprovement(parsed.id), types, readTrueAction(params, actionContext),
-      )) {
-      return { type: 'fail', errorKey: 'log.improvementFail' }
-    }
     const context = { state, player, actionHooks, sourceCard, space, params, actionContext }
-    const option = improvementOptions(context).find(candidate => candidate.value === choice)
-    if (!option || !canBuyImprovementChoice(context, choice)) {
+    const { id: improvementId } = parseImprovementChoice(choice)
+    const option = improvementOptions(context).find(candidate => candidate.value === choice && !candidate.disabled)
+    const purchase = option?.improvementPurchase
+    if (!purchase || !createImprovementChoiceQuery(context).canBuy(purchase.sourceKind, improvementId)) {
       return { type: 'fail', errorKey: 'log.improvementFail', recoverable: true }
     }
-    const buildAsMinor = parsed.kind === 'major' ? option.buildAsMinor : undefined
     const internalChildren = buildImprovementInternalChildren(
       state,
       player,
-      choice,
+      improvementId,
+      purchase,
       actionCardId,
       readTrueAction(params, actionContext),
       sourceCard,
       actionContext?.minimumResourcesPaid as PaymentResourceMap | undefined,
       improvementExactCost({ params, actionContext }),
-      purchaseActionCardId({ sourceCard, space, actionContext }), actionHooks, buildAsMinor,
+      purchaseActionCardId({ sourceCard, space, actionContext }), actionHooks,
     )
     if (!internalChildren) return { type: 'fail', errorKey: 'log.improvementFail' }
-    const improvementId = parsed.kind === 'major' || parsed.kind === 'minor'
-      ? parsed.id
-      : choice
-    const kind = parsed.kind === 'major' || parsed.kind === 'minor'
-      ? parsed.kind
-      : isMajorCardId(parsed.id) ? 'major' : 'minor'
     const actionContextForCommit = privateHandChangeContext(
       sourceCard,
-      kind,
+      purchase.sourceKind,
       improvementId,
       readTrueAction(params, actionContext),
     )
@@ -525,8 +535,7 @@ export const improvementAction: ActionDefinition = {
       extraData: {
         improvementCommit: {
           improvementId,
-          kind,
-          ...(buildAsMinor ? { buildAsMinor } : {}),
+          purchase,
           ...(actionContextForCommit ? { actionContext: actionContextForCommit } : {}),
         },
       },
@@ -548,8 +557,7 @@ export const improvementAction: ActionDefinition = {
       state,
       player,
       improvementId: data.improvementId,
-      kind: data.kind,
-      buildAsMinor: data.buildAsMinor,
+      purchase: data.purchase,
       paymentInfo,
       actionContext: data.actionContext,
       emitPrivateEvent,

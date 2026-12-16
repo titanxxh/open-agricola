@@ -903,10 +903,15 @@ export type ChoiceFarmTarget =
   | { kind: 'farm-cell'; playerId: string; positions: ChoiceFarmPosition[] }
   | { kind: 'logical-field'; playerId: string; fieldId: string; positions: ChoiceFarmPosition[]; resources: Partial<Resource> }
 
+export type ImprovementPurchase =
+  | { sourceKind: 'major'; cardType: 'major' | 'minor' }
+  | { sourceKind: 'minor'; cardType: 'minor' }
+
 export type ActionChoiceOption = {
   value: string
   labelKey: string
   labelRole?: 'identity'
+  improvementPurchase?: ImprovementPurchase
   buildAsMinor?: true
   labelParams?: Record<string, unknown>
   sourceCard?: string

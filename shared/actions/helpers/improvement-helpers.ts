@@ -1,6 +1,6 @@
 import { readTrueAction } from './card-choice'
 import type { ActionHookRegistry } from '../hooks'
-import type { ActionAvailabilityContext, ComplexCost, ExactCost, GameState, PaymentResourceMap, PlayerState, ResourceKey } from '../../contract/types'
+import type { ActionAvailabilityContext, ComplexCost, ExactCost, GameState, ImprovementPurchase, PaymentResourceMap, PlayerState, ResourceKey } from '../../contract/types'
 import type { PaymentInfo } from '../../cards/card-effects'
 import { createCardChoicePolicy } from '../../cards/card-listeners'
 import { evaluateWithReservedResources } from '../../cards/helpers/reserved-resources'
@@ -383,9 +383,7 @@ export const createImprovementChoiceQuery = (context: ActionAvailabilityContext)
     state, player, actionHooks, space, params, sourceCard, actionId: 'improvement', actionCardId,
     actionContext: readTrueAction(params, actionContext) === false ? { ...actionContext, trueAction: false } : actionContext,
   })
-  const canBuy = (choice: string): boolean => {
-    const { kind, id } = parseImprovementChoice(choice)
-    if (!kind) return false
+  const canBuy = (kind: ImprovementPurchase['sourceKind'], id: string): boolean => {
     const policy = policyFor(id)
     if (!policy.doable) return false
     const preview = constrainedImprovementPreview(
@@ -403,14 +401,11 @@ export const createImprovementChoiceQuery = (context: ActionAvailabilityContext)
   return {
     policyFor,
     canBuy,
-    canBuyFromMajorSupply: (id: string, allowed?: string[]) => canPlayMajor(state, id, allowed) && canBuy(id),
+    canBuyFromMajorSupply: (id: string, allowed?: string[]) => canPlayMajor(state, id, allowed) && canBuy('major', id),
     canBuyFromMinorHand: (id: string, types?: readonly ImprovementType[], allowed?: string[], trueAction?: boolean) =>
-      canPlayMinor(state, player, id, types, allowed, trueAction) && canBuy(id),
+      canPlayMinor(state, player, id, types, allowed, trueAction) && canBuy('minor', id),
   }
 }
-
-export const canBuyImprovementChoice = (context: ActionAvailabilityContext, choice: string) =>
-  createImprovementChoiceQuery(context).canBuy(choice)
 
 export const isMajorImprovementPlayable = (
   state: GameState,
