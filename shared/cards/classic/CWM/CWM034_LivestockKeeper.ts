@@ -43,6 +43,7 @@ const cardImpl = {
               payGainActionFlow({
                 cardId: CARD_ID,
                 cost: { food: 1 },
+                choiceLabelKey: `resources.${animal}`,
                 followUp: [
                   {
                     type: 'leaf',

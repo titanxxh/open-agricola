@@ -55,9 +55,12 @@ export const collectTakeAmount = (context: CollectStepContext, resource: Resourc
   return take.type === 'ok' ? take.gained[resource] ?? 0 : 0
 }
 
-export const isSpaceUseCollection = (actionContext?: Record<string, unknown>): boolean => {
-  if (isPartialTake(actionContext)) return false
-  if (actionContext?.targetSpaceId === undefined) return true
+export const isSpaceUseCollection = (
+  actionContext?: Record<string, unknown>, includePartial = false,
+): boolean => {
+  const partial = isPartialTake(actionContext)
+  if (partial && !includePartial) return false
+  if (actionContext?.targetSpaceId === undefined) return !partial
   const source = actionContext.sourceLocation as ResourceLocation | undefined
   return source?.kind === 'actionSpace' && source.spaceId === actionContext.targetSpaceId
 }

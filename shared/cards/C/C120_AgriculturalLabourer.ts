@@ -55,7 +55,10 @@ const cardImpl = {
   id: CARD_ID,
   onBuy: () => ({ type: 'leaf', actionId: 'store-on-card', sourceCard: CARD_ID, params: { clay: 8 } }),
   onAfterReap: (_state, player) => {
-    const grainHarvested = _state.harvestReapSummary?.[player.id]?.resources.grain ?? 0
+    const reap = _state.harvestReapSummary?.[player.id]
+    const grainHarvested = reap?.harvestedCrops?.reduce(
+      (total, entry) => total + (entry.crop === 'grain' ? entry.amount : 0), 0,
+    ) ?? reap?.resources.grain ?? 0
     if (grainHarvested <= 0) return
     const availableClay = getStoredResource(player, CARD_ID, 'clay')
     const clayToGain = Math.min(availableClay, grainHarvested)

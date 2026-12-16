@@ -10,6 +10,7 @@ import type {
 import { PaymentSolver } from '../actions/payment'
 import { collectLockedFarmTileKeys, computeExtraSowableFields } from '../cards/card-effects.ts'
 import { readCardExtraData } from '../cards/helpers/card-state.ts'
+import { getLogicalFields } from '../cards/helpers/card-field'
 import { getOrdinaryFieldCrops } from '../cards/card-rule-contributions'
 import { getFarmyardTilePositions, positionKey } from './farm.ts'
 import {
@@ -213,10 +214,15 @@ export const getPermittedExtraSowableFields = (
 ) => {
   const excludedKeys = getExcludedFieldKeys(actionContext)
   const allowedKeys = getAllowedSelectedFieldKeys(player, actionContext)
+  const cardFieldSlots = actionContext?.fieldsOnly === true
+    ? new Set(getLogicalFields(player).flatMap(field => field.kind === 'card'
+      ? field.slots.map(slot => positionKey(slot.tile)) : []))
+    : undefined
   return computeExtraSowableFields(player).filter((extra) => {
     const key = positionKey(extra.tile)
     if (excludedKeys.has(key)) return false
     if (allowedKeys && !allowedKeys.has(key)) return false
+    if (cardFieldSlots && extra.isField !== true && !cardFieldSlots.has(key)) return false
     return true
   })
 }

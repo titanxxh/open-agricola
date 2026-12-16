@@ -1,3 +1,4 @@
+import { resolveCollection } from '../../../actions/effects/collect'
 import { isSpaceUseCollection } from '../../helpers/partial-take'
 import { defineOccupationCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
@@ -11,25 +12,27 @@ const cardImpl = {
       cardIds: [CARD_ID],
       actions: ['collect'],
       phases: ['before'],
-      handler: (context) =>
-        isSpaceUseCollection(context.actionContext) &&
-        ['sheep-market', 'pig-market', 'cattle-market'].includes(context.space.id) &&
-        (['sheep', 'boar', 'cattle'] as const).some(
-          (animal) =>
-            (context.space.gainPerRound[animal] ?? 0) > 0 &&
-            (context.space.resources[animal] ?? 0) >= 2,
+      handler: (context) => {
+        if (!['sheep-market', 'pig-market', 'cattle-market'].includes(context.space.id) ||
+          !isSpaceUseCollection(context.actionContext, true)) return
+        const take = resolveCollection(context)
+        if (take.type !== 'ok' || take.source.id !== context.space.id) return
+        const animalCount = (['sheep', 'boar', 'cattle'] as const).reduce(
+          (total, animal) => total + ((take.source.gainPerRound[animal] ?? 0) > 0 ? take.gained[animal] ?? 0 : 0),
+          0,
         )
-          ? {
-              sourceCard: CARD_ID,
-              flow: {
-                type: 'leaf',
-                actionId: 'stables',
-                sourceCard: CARD_ID,
-                optional: true,
-                actionContext: { max: 2, exactCost: { wood: 1, max: 2 }, targetFarmPolicy: 'own' },
-              },
-            }
-          : undefined,
+        if (animalCount < 2) return
+        return {
+          sourceCard: CARD_ID,
+          flow: {
+            type: 'leaf',
+            actionId: 'stables',
+            sourceCard: CARD_ID,
+            optional: true,
+            actionContext: { max: 2, exactCost: { wood: 1, max: 2 }, targetFarmPolicy: 'own' },
+          },
+        }
+      },
     },
   ],
 } satisfies CardImpl

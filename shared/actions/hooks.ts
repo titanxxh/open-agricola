@@ -64,6 +64,7 @@ export type ActionHookResult = {
   reserveResources?: Partial<Resource>
   trades?: import('../contract/types').Trade[]
   bonuses?: import('../contract/types').Bonus[]
+  fenceRate?: { sourceCard: string; fencesPerWood: number }
   paymentResourceProviders?: import('../contract/types').CardProvidedPaymentResourceProvider[]
   sourceCard?: string
   countCardUse?: boolean

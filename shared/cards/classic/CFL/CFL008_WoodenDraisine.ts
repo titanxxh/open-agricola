@@ -31,7 +31,14 @@ function collectRemainder(space: ActionSpace, retained: Goods): ActionFlow {
     const amount = space.resources[good] - (retained[good] ?? 0)
     if (amount > 0) resources[good] = amount
   }
-  return createPartialTakeFromSpaceLeaf({ sourceCard: CARD_ID, targetSpaceId: space.id, resources })
+  const take = createPartialTakeFromSpaceLeaf({ sourceCard: CARD_ID, targetSpaceId: space.id, resources })
+  return {
+    ...take,
+    actionContext: {
+      ...take.actionContext,
+      sourceLocation: { kind: 'actionSpace', spaceId: space.id },
+    },
+  }
 }
 
 registerAdHocAction({

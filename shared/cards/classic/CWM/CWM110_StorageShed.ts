@@ -3,6 +3,7 @@ import { registerSelectionEffect } from '../../../actions/helpers/selection-effe
 import type { CardListenerContext } from '../../card-listeners'
 import type { ActionFlow } from '../../../contract/types'
 import { canAccommodateAllAnimals } from '../../../domain/animal-zones'
+import { parsePositionKey } from '../../../domain/farm'
 import { defineMinorCard } from '../../card-source'
 import { isCardFlagged } from '../../helpers/card-state'
 import { gainLeaf } from '../../helpers/pay-gain-node'
@@ -31,8 +32,8 @@ const isMinorOnlyAction = (context: CardListenerContext): boolean => {
 }
 
 registerSelectionEffect(SELECT_STABLE, ({ state, player, positions }) => {
-  const [row, col] = (positions[0] ?? '').split('-').map(Number)
-  if (row === undefined || col === undefined || !returnStableAtTile(player, { row, col })) return
+  const tile = parsePositionKey(positions[0] ?? '')
+  if (!tile || !returnStableAtTile(player, tile)) return
   const stored: ActionFlow = {
     type: 'leaf',
     actionId: 'special-effect',

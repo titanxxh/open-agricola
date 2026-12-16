@@ -345,7 +345,10 @@ export const placeFarmerAction: ActionDefinition = {
       targetSpaceId,
       placedWorkerId: placeResult.workerId,
     }
-    const targetActionContext = { ...resetComputeReplaceGuards(actionContext), ...actionContextWrite, ...personActionContext }
+    const targetActionContext = {
+      ...resetComputeReplaceGuards(actionContext), ...actionContextWrite, ...personActionContext,
+      placementSourceCard: sourceCard,
+    }
     if (actionContext) {
       actionContext.targetSpaceId = targetSpaceId
       actionContext.placedWorkerId = placeResult.workerId

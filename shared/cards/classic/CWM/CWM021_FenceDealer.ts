@@ -1,4 +1,3 @@
-import { collectCardRuleContributions } from '../../card-rule-contributions'
 import { defineOccupationCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
 
@@ -13,16 +12,7 @@ const cardImpl = {
       actions: ['fence'],
       phases: ['computeCosts'],
       monotoneFenceCost: true,
-      handler: (context) => {
-        const edges = context.params?.newFenceEdges
-        if (!Array.isArray(edges) || edges.length < 2) return
-        const free = context.trueAction === false ? 0 : collectCardRuleContributions(context.player)
-          .reduce((sum, rule) => sum + (rule.freeFencesPerBuildAction ?? 0), 0)
-        const pairs = Math.floor((edges.length - free) / 2)
-        if (pairs <= 0) return
-        const costs = { wood: -pairs }
-        return { costs, costAttribution: [{ sourceCard: CARD_ID, costs }] }
-      },
+      handler: () => ({ fenceRate: { sourceCard: CARD_ID, fencesPerWood: 2 } }),
     },
   ],
 } satisfies CardImpl
