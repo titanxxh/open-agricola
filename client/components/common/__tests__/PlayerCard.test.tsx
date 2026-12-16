@@ -36,6 +36,17 @@ describe('PlayerCard dual-type rendering (alsoCountsAs)', () => {
     expect(getCardDisplayName('en', 'CUSTOM_LocalName')).toBe('English name')
   })
 
+  it.each([
+    'Major_Fireplace1', 'Major_Fireplace2', 'Major_CookingHearth1', 'Major_CookingHearth2',
+    'Major_Fireplace3', 'Major_CookingHearth3', 'Major_Well2', 'Major_ClayOven2',
+    'Major_StoneOven2', 'Major_Joinery2', 'Major_Pottery2', 'Major_Basket2',
+  ])('leaves the printed number empty and preserves the internal id for %s', cardId => {
+    const html = renderToStaticMarkup(<PlayerCard locale="zh" cardId={cardId} cardType="major" />)
+    expect(html).toContain(`data-id="${cardId}"`)
+    expect(html).toContain('data-numbering=""')
+    expect(html).toContain('<div class="card-numbering"></div>')
+  })
+
   it('uses the translated Moor major description on its face', () => {
     const html = renderToStaticMarkup(<PlayerCard locale="zh" cardId="Major_Moor_HeatingOven" cardType="major" />)
     expect(html).toContain('需要供暖的房间数减少1间。')
