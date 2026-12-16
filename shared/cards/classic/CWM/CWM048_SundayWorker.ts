@@ -4,6 +4,7 @@ import type { PersonUseReceipt } from '../../../contract/person-use'
 import type { ActionFlow, ActionSpace, GameState, Resource } from '../../../contract/types'
 import { createEventQuery } from '../../../events/query'
 import { defineOccupationCard } from '../../card-source'
+import { isAccumulationSpace } from '../../helpers/action-space-categories'
 import { readCardExtraData } from '../../helpers/card-state'
 import { isJumpChainContains, jumpLeaf } from '../../helpers/jump-leaf'
 import { payGainFlow } from '../../helpers/pay-gain-node'
@@ -91,7 +92,7 @@ const cardImpl = {
         const collected = collectedFromSpace(context.actionEvents ?? [], spaceId, context.player.id)
         const { personUse, newPlacement } = context.actionSpaceUse
         const { round } = context.state
-        if (!newPlacement) {
+        if (!newPlacement && isAccumulationSpace(context.space)) {
           const value: LinkedCollection = { ...personUse, round, resources: collected }
           return {
             sourceCard: CARD_ID, countCardUse: false,

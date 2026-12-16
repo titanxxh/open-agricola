@@ -35,6 +35,26 @@ function setup(round: number, configure: (state: GameState) => void) {
 }
 
 describe('CWM048_SundayWorker session', () => {
+  it.each([true, false])('keeps the Day Laborer repeat after taking Lessons with Job Contract, accepted=%s', accept => {
+    const session = setup(7, state => {
+      const player = state.players[0]!
+      player.minorPlayed = ['C023_JobContract']
+      player.occupationPlayed = [SUNDAY_WORKER]
+      player.occupationHand = ['A116_WoodCutter']
+    })
+    const labor = session.takeAction(0, 'day-laborer')
+    expect(labor.interaction).toMatchObject({ stateId: 'wait', sourceCard: 'C023_JobContract' })
+    const lessons = resolveNonSkipChoice(session, labor)
+    expect(lessons.state.players[0]!.occupationPlayed).toContain('A116_WoodCutter')
+    expect(lessons.state.players[0]!.resources.food).toBe(11)
+    expect(lessons.interaction).toMatchObject({ stateId: 'wait', sourceCard: SUNDAY_WORKER })
+    const result = accept ? resolveNonSkipChoice(session, lessons) : session.resolveChoice(0, '__skip__')
+    expect(result.ok, result.error).toBe(true)
+    expect(result.state.players[0]!.resources.food).toBe(accept ? 12 : 11)
+    expect(result.state.players[0]!.cardStates[SUNDAY_WORKER]?.extraData?.usedRound).toBe(accept ? 7 : undefined)
+    expect(result.state.events.filter(event => event.type === 'worker.placed')).toHaveLength(1)
+  })
+
   it('declares 3+ player count, doubles accumulated goods/food once in round 7 and again in round 14, and allows paying with newly collected food', () => {
     expect(CWM048_SundayWorker.meta.players).toBe('3+')
 
