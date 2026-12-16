@@ -1,26 +1,22 @@
 import { defineMinorCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
-import { payGainFlow, gainLeaf } from '../../helpers/pay-gain-node'
+import type { ActionFlow } from '../../../contract/types'
 
 const CARD_ID = 'CWM079_FestivalHall'
 
 const cardImpl = {
   effect: {
     id: CARD_ID,
-    onEndHarvestFieldPhase: () =>
-      payGainFlow({
-        cardId: CARD_ID,
-        cost: { grain: 1 },
-        gain: { food: 2 },
-        followUp: [
-          {
-            type: 'xor',
-            children: ['wood', 'clay', 'reed', 'stone'].map((resource) =>
-              gainLeaf(CARD_ID, { [resource]: 1 }),
-            ),
-          },
-        ],
-      }),
+    onEndHarvestFieldPhase: () => ({
+      type: 'xor',
+      optional: true,
+      children: ['wood', 'clay', 'reed', 'stone'].map((resource): ActionFlow => ({
+        type: 'leaf', actionId: 'exchange', sourceCard: CARD_ID,
+        actionContext: {
+          directTrade: { from: { grain: 1 }, to: { food: 2, [resource]: 1 }, sourceId: CARD_ID },
+        },
+      })),
+    }),
   },
 } satisfies CardImpl
 
