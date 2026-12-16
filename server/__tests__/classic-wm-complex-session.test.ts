@@ -10,7 +10,7 @@ import {
   wmConfirmations,
   wmRestore
 } from './_helpers/classic-wm-session'
-import { playOccupation } from './_helpers/card-regression-session'
+import { playOccupation, sessionOptions } from './_helpers/card-regression-session'
 import { getActionSpaceAttachments } from '../../shared/cards/helpers/card-state'
 
 describe('WM compound effects through four-player sessions', () => {
@@ -42,14 +42,13 @@ describe('WM compound effects through four-player sessions', () => {
       food: 1,
     })
   })
-  it('Resource Lender schedules all taken resources plus one bonus, resumes pending ordering, and pays on the next round', () => {
+  it('Resource Lender schedules all taken resources plus one bonus, restores the schedule, and pays on the next round', () => {
     let session = wmSession([43])
     let r = wmOk(session.takeAction(0, 'forest'))
     r = wmAction(session, r, 'resources.wood')
-    wmChoose(session, r, 'wood')
+    expect(sessionOptions(r).map(o => o.value)).not.toContain('wood')
     session = wmRestore(session)
     r = wmOk(session.getState())
-    for (let n = 0; n < 3; n++) r = wmChoose(session, r, 'wood')
     expect(r.state.players[0]!.resources.wood).toBe(0)
     expect(r.state.futureMeeples.filter((e) => e.cardId === id(43)).map((e) => e.round)).toEqual([
       2, 3, 4, 5,
@@ -58,6 +57,21 @@ describe('WM compound effects through four-player sessions', () => {
     expect(r.state.round).toBe(2)
     expect(r.state.players[0]!.resources.wood).toBe(1)
   })
+  it('Resource Lender restores mixed ordering and finishes once only one kind remains', () => {
+    let session = wmSession([43])
+    const offer = wmOk(session.takeAction(0, 'resource-market-4'))
+    const order = wmAction(session, offer, 'resources.reed')
+    expect(sessionOptions(order).map(o => o.value).sort()).toEqual(['reed', 'stone'])
+    session = wmRestore(session)
+    const result = wmChoose(session, session.getState(), 'stone')
+    expect(result.state.futureMeeples.filter(e => e.cardId === id(43))).toMatchObject([
+      { round: 2, resources: { stone: 1 } },
+      { round: 3, resources: { reed: 1 } },
+      { round: 4, resources: { reed: 1 } },
+    ])
+    expect(sessionOptions(result).map(o => o.value)).not.toContain('reed')
+  })
+
   it('Remodeler returns a stable, adds a free room, and renovates all three rooms for their new cost', () => {
     const session = wmSession([42], (state) => {
       state.roundActionOrder[0] = 'house-redevelopment'

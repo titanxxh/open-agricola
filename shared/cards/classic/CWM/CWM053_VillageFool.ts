@@ -21,7 +21,6 @@ const cardImpl = {
         sourceCard: CARD_ID,
         optional: true,
         params: {
-          requiresExplicitChoice: true,
           options: hand.map((id, i) => ({ value: 'store:' + i, labelKey: `cards.${id}.name` })),
         },
       }

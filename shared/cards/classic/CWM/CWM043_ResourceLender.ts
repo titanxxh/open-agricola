@@ -24,7 +24,6 @@ const chooseNext = (_state: GameState, player: PlayerState): ActionFlow | undefi
     actionId: 'emit-choice',
     sourceCard: CARD_ID,
     params: {
-      requiresExplicitChoice: true,
       options: choices.map((resource) => ({
         value: resource,
         labelKey: `resources.${resource}`,

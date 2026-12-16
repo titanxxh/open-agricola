@@ -105,7 +105,7 @@ const cardImpl = {
           flow: {
             type: 'seq',
             targetPlayerId: actor.id,
-            optional: !ownerUses,
+            optional: true,
             children: [
               ...(!ownerUses
                 ? [
@@ -133,7 +133,7 @@ export const CWM035_Mailman = defineOccupationCard({
     name: "Mailman",
     deck: 'CWM',
     number: 35,
-    desc: ["Place 2 <WOOD>, 2 <CLAY>, 1 <REED>, and 1 <STONE> on four different revealed action spaces, occupied or not. The next player to use each space may pay you 1 <FOOD> to take its resources. You need not pay yourself."],
+    desc: ["Place 2 <WOOD>, 2 <CLAY>, 1 <REED>, and 1 <STONE> on four different revealed action spaces, occupied or not. Each time a player uses one of these spaces, they may take its parcel by paying you 1 <FOOD>. You may take it for free. A declined parcel stays on the space until someone takes it."],
     cost: {},
     vp: 0,
     prerequisite: "",
