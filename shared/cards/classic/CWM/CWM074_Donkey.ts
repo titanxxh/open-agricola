@@ -14,7 +14,6 @@ const cardImpl = {
       actionId: 'emit-choice',
       sourceCard: CARD_ID,
       params: {
-        requiresExplicitChoice: true,
         options: player.pastures.map((pasture, i) => ({
           value: pasture.id,
           labelKey: 'ui.pastureLabel',
