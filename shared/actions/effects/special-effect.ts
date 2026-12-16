@@ -23,7 +23,7 @@ import {
   fieldPopIfDepleted,
 } from '../../domain/field'
 import { removeFutureMeeples } from './internal/future-meeples'
-import { findFirstNewborn, findPlayerById } from '../../domain/player'
+import { clearImprovementTypeOverride, findFirstNewborn, findPlayerById } from '../../domain/player'
 import { findActionSpaceById, releaseWorkerFromBoard } from '../../domain/space'
 import { getNextEmptyTileForPlayer } from '../../domain/farm'
 import { returnCardToBoard } from '../../cards/helpers/return-card'
@@ -263,6 +263,7 @@ export const specialEffectAction: ActionDefinition = {
         if (target.improvements.includes(p.to)) return { type: 'ok' }
         assertImprovementCanLeave(target, p.from)
         target.improvements[playerIndex] = p.to
+        clearImprovementTypeOverride(target, p.from)
         swapMajorImprovementWithSupply(state, p.from, p.to)
         eventSink?.emit<'card.swappedWithBoard'>({
           type: 'card.swappedWithBoard',

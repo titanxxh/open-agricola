@@ -53,6 +53,7 @@ type ImprovementPlayMode = 'major' | 'minor' | 'any'
 type ImprovementCommitData = {
   improvementId: string
   kind: 'major' | 'minor'
+  buildAsMinor?: true
   actionContext?: Record<string, unknown>
 }
 
@@ -90,6 +91,7 @@ const readImprovementCommitData = (
   return {
     improvementId: data.improvementId,
     kind: data.kind,
+    buildAsMinor: data.buildAsMinor === true ? true : undefined,
     actionContext: data.actionContext && typeof data.actionContext === 'object'
       ? data.actionContext as Record<string, unknown>
       : undefined,
@@ -321,6 +323,7 @@ const buildImprovementInternalChildren = (
   exactCost?: ExactCost,
   purchaseActionCardId = actionCardId,
   actionHooks?: ActionHookRegistry,
+  buildAsMinor?: true,
 ): InternalActionChildren | null => {
   const parsed = parseImprovementChoice(choice)
   let kind: 'major' | 'minor'
@@ -348,7 +351,7 @@ const buildImprovementInternalChildren = (
   const payParams: PayChildOptions = CardPurchasePayment.buildPayParams(player, kind, id, previewCost)
   const payActionContext: Record<string, unknown> = {
     costType,
-    improvementKind: kind,
+    improvementKind: buildAsMinor ? 'minor' : kind,
   }
   const actionContext = privateHandChangeContext(sourceCard, kind, id, trueAction)
   if (actionContext) {
@@ -415,7 +418,7 @@ const describeImprovementCandidates = (
   const actionCardId = costActionCardId(context)
   const exactCost = improvementExactCost(context)
   return options.map(option => {
-    const children = buildImprovementInternalChildren(state, player, option.value, actionCardId, readTrueAction(params, actionContext), sourceCard, actionContext?.minimumResourcesPaid as PaymentResourceMap | undefined, exactCost, purchaseActionCardId(context), context?.actionHooks)
+    const children = buildImprovementInternalChildren(state, player, option.value, actionCardId, readTrueAction(params, actionContext), sourceCard, actionContext?.minimumResourcesPaid as PaymentResourceMap | undefined, exactCost, purchaseActionCardId(context), context?.actionHooks, option.buildAsMinor)
     const payment = children?.beforeHostListeners?.[0]
     const effectPreview = payment ? payAction.previewEffect?.({ ...context, params: payment.params, actionContext: payment.actionContext, sourceCard: payment.sourceCard }) : undefined
     return { ...option, labelRole: 'identity', effectPreview } satisfies ActionChoiceOption
@@ -479,6 +482,9 @@ export const improvementAction: ActionDefinition = {
       || !canBuyImprovementChoice({ state, player, actionHooks, sourceCard, space, params, actionContext }, choice)) {
       return { type: 'fail', errorKey: 'log.improvementFail', recoverable: true }
     }
+    const buildAsMinor = parsed.kind === 'major' && improvementOptions({
+      state, player, space, sourceCard, params, actionContext, actionHooks,
+    }).find(option => option.value === choice)?.buildAsMinor === true ? true : undefined
     const internalChildren = buildImprovementInternalChildren(
       state,
       player,
@@ -488,7 +494,7 @@ export const improvementAction: ActionDefinition = {
       sourceCard,
       actionContext?.minimumResourcesPaid as PaymentResourceMap | undefined,
       improvementExactCost({ params, actionContext }),
-      purchaseActionCardId({ sourceCard, space, actionContext }), actionHooks
+      purchaseActionCardId({ sourceCard, space, actionContext }), actionHooks, buildAsMinor,
     )
     if (!internalChildren) return { type: 'fail', errorKey: 'log.improvementFail' }
     const improvementId = parsed.kind === 'major' || parsed.kind === 'minor'
@@ -509,6 +515,7 @@ export const improvementAction: ActionDefinition = {
         improvementCommit: {
           improvementId,
           kind,
+          ...(buildAsMinor ? { buildAsMinor } : {}),
           ...(actionContextForCommit ? { actionContext: actionContextForCommit } : {}),
         },
       },
@@ -531,6 +538,7 @@ export const improvementAction: ActionDefinition = {
       player,
       improvementId: data.improvementId,
       kind: data.kind,
+      buildAsMinor: data.buildAsMinor,
       paymentInfo,
       actionContext: data.actionContext,
       emitPrivateEvent,

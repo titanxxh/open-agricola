@@ -3,7 +3,7 @@ import type { CardListenerRegistration, CardListenerContext } from '../card-list
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { futureMeeplesNode } from '../../actions/effects/internal/future-meeples'
 import type { CardImpl } from '../registry'
-import { isMajorCardId } from '../helpers/card-type'
+import { getCardPrimaryType } from '../helpers/card-type'
 
 const CARD_ID = 'C043_FarmBuilding'
 const listener: CardListenerRegistration = {
@@ -14,7 +14,7 @@ const listener: CardListenerRegistration = {
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const choice = context.choice ?? ''
     const cardId = choice.replace(/^major:/, '').replace(/^minor:/, '')
-    if (!isMajorCardId(cardId)) return
+    if (getCardPrimaryType(cardId, context.player) !== 'major') return
     const request = {
       cardId: CARD_ID,
       playerId: context.player.id,

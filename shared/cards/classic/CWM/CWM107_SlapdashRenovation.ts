@@ -12,8 +12,10 @@ const cardImpl = {
       cardIds: [CARD_ID],
       actionSpaces: ['house-redevelopment', 'farm-redevelopment'],
       phases: ['after'],
+      requiresNewPlacement: true,
       handler: (context) => {
         if (
+          (context.sourceCard !== undefined && context.sourceCard !== context.space.id) ||
           !createEventQuery(context.actionEvents ?? [])
             .filter('farm.renovated')
             .some(
@@ -60,6 +62,7 @@ const cardImpl = {
               {
                 type: 'leaf',
                 actionId: 'recall-placed-worker',
+                optional: true,
                 sourceCard: CARD_ID,
                 params: { workerId, noOpIfMissing: true },
               },
@@ -76,7 +79,7 @@ export const CWM107_SlapdashRenovation = defineMinorCard({
     name: "Slapdash Renovation",
     deck: 'CWM',
     number: 107,
-    desc: ["When you renovate on a regular renovation action space, return that person home at the end of this turn. You can place that person again later this round. Renovations or action spaces provided by cards do not count."],
+    desc: ["When you renovate on a regular renovation action space, you may return that person home at the end of this turn and place them again later this round. Renovations or action spaces provided by cards do not count."],
     cost: {
       clay: 1,
       stone: 1,

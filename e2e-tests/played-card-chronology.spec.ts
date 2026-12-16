@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import type { SessionResponse } from '../server/game/authoritative-session'
 import { createWorkSession } from '../server/__tests__/_helpers/session-fixtures'
 import { serializeState } from '../shared/session/serialization'
+import { takeMajorImprovementFromSupply } from '../shared/cards/major/supply'
 import { browserRequestHeaders, BACKEND_URL } from './fixtures'
 import { matrixVariant } from './helpers/extended'
 
@@ -90,3 +91,54 @@ for (const viewport of [{ width: 1920, height: 1080 }, { width: 390, height: 844
     await page.locator('.game-layout__center .played-cards').screenshot({ path: `output/playwright/played-card-chronology-${viewport.width}.png` })
   })
 }
+
+test('Kindling shows only the fireplace built through the minor action as a minor improvement', async ({ page, request }) => {
+  const normalId = 'Major_Fireplace1'
+  const kindlingId = 'Major_Fireplace2'
+  const headers = browserRequestHeaders()
+  expect((await request.post(`${BACKEND_URL}/api/game/new-sandbox`, {
+    headers, data: { seed: 9306, playerCount: 2, customCardIds: [] },
+  })).ok()).toBe(true)
+  const session = createWorkSession({ seed: 9306, configure(state) {
+    const owner = state.players[0]!
+    owner.minorHand = ['__test_placeholder__']
+    owner.occupationHand = ['__test_placeholder__']
+    owner.minorPlayed = ['CWM093_Kindling']
+    owner.improvements = [normalId]
+    owner.resources.clay = 3
+    takeMajorImprovementFromSupply(state, normalId)
+  } })
+  const state = session.withCtx(() => serializeState(session.state, { actionHooks: session.actionHooks }))
+  session.dispose()
+  expect((await request.post(`${BACKEND_URL}/api/game/load`, { headers, data: { state } })).ok()).toBe(true)
+  const act = await request.post(`${BACKEND_URL}/api/game/action`, { headers, data: { playerIndex: 0, spaceId: 'meeting-place' } })
+  let response = await act.json() as SessionResponse
+  for (let step = 0; step < 4 && !response.state.players[0]!.improvements.includes(kindlingId); step++) {
+    expect(response.ok, response.error).toBe(true)
+    if (response.interaction.stateId !== 'wait' || response.interaction.request.kind !== 'choice') {
+      throw new Error('Expected an improvement choice')
+    }
+    const options = response.interaction.request.options
+    const selected = options.find(option => option.value === kindlingId)
+      ?? options.find(option => option.value.startsWith('action-improvement-'))
+    expect(selected).toBeDefined()
+    response = await (await request.post(`${BACKEND_URL}/api/game/choice`, {
+      headers, data: { playerIndex: 0, value: selected!.value },
+    })).json() as SessionResponse
+  }
+  expect(response.ok, response.error).toBe(true)
+  expect(response.state.players[0]!.improvements).toContain(kindlingId)
+  await page.addInitScript(() => localStorage.setItem('open-agricola-locale-v2', 'en'))
+  await page.goto('/?page=game&player=p1&embedded=1&devMode=1')
+  const normal = page.locator(`[data-played-card-key="major:${normalId}"] .player-card.major`)
+  const converted = page.locator(`[data-played-card-key="minor:${kindlingId}"] .player-card.minor`)
+  await expect(normal).toBeVisible()
+  await expect(converted).toBeVisible()
+  await expect(converted.locator('.card-title')).toContainText('Fireplace')
+  await expect(converted.locator('[data-cook]')).toHaveAttribute('data-cook', 'true')
+  await expect(converted.locator('.card-icon')).toHaveCSS('background-size', '500% 200%')
+  await expect(converted.locator('.card-icon')).toHaveCSS('clip-path', /polygon/)
+  await page.reload()
+  await expect(converted).toBeVisible()
+  await page.locator('.game-layout__center .played-cards').screenshot({ path: 'output/playwright/kindling-played-as-minor.png' })
+})

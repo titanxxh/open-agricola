@@ -35,12 +35,19 @@ export const hasPlayer = (
   findPlayerById(state, playerId) !== undefined
 
 export const getPlayedCardKeys = (
-  p: Pick<PlayerState, 'improvements' | 'minorPlayed' | 'occupationPlayed'>,
+  p: Pick<PlayerState, 'improvements' | 'minorPlayed' | 'occupationPlayed' | 'improvementTypeOverrides'>,
 ): string[] => [
-  ...p.improvements.map((id) => `major:${id}`),
+  ...p.improvements.map((id) => `${p.improvementTypeOverrides?.[id] ?? 'major'}:${id}`),
   ...p.minorPlayed.map((id) => `minor:${id}`),
   ...p.occupationPlayed.map((id) => `occupation:${id}`),
 ]
+
+export const clearImprovementTypeOverride = (player: PlayerState, cardId: string): void => {
+  if (!player.improvementTypeOverrides?.[cardId]) return
+  const remaining = { ...player.improvementTypeOverrides }
+  delete remaining[cardId]
+  player.improvementTypeOverrides = remaining
+}
 
 export const familySize = (p: PlayerState): number =>
   (p.workers ?? []).filter(w => w.isActive).length

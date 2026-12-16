@@ -26,6 +26,7 @@ type CommitImprovementPurchaseLifecycleArgs = {
   state: GameState
   player: PlayerState
   kind: ImprovementPurchaseKind
+  buildAsMinor?: true
   improvementId: string
   paymentInfo: PaymentInfo
   actionContext?: Record<string, unknown>
@@ -61,6 +62,7 @@ const applyMajorImprovementPurchase = (
   player: PlayerState,
   improvementId: string,
   returnedMajorId?: string,
+  buildAsMinor?: true,
 ): void => {
   if (returnedMajorId) {
     returnCardToBoard(player, returnedMajorId, state)
@@ -69,7 +71,12 @@ const applyMajorImprovementPurchase = (
   if (!player.improvements.includes(improvementId)) {
     player.improvements.push(improvementId)
   }
-  incMajorBuilt(player)
+  if (buildAsMinor) {
+    player.improvementTypeOverrides = { ...player.improvementTypeOverrides, [improvementId]: 'minor' }
+    incMinorBuilt(player)
+  } else {
+    incMajorBuilt(player)
+  }
   takeMajorImprovementFromSupply(state, improvementId)
 }
 
@@ -110,6 +117,7 @@ export const commitImprovementPurchaseLifecycle = ({
   state,
   player,
   kind,
+  buildAsMinor,
   improvementId,
   paymentInfo,
   actionContext,
@@ -128,7 +136,7 @@ export const commitImprovementPurchaseLifecycle = ({
   }
   let passResult: ApplyMinorResult | null = null
   if (kind === 'major') {
-    applyMajorImprovementPurchase(state, player, improvementId, paymentInfo.returnedCardId)
+    applyMajorImprovementPurchase(state, player, improvementId, paymentInfo.returnedCardId, buildAsMinor)
   } else {
     const improvement = getMinorImprovement(improvementId)
     if (!improvement) return { type: 'ok' }
@@ -152,7 +160,7 @@ export const commitImprovementPurchaseLifecycle = ({
     eventSink?.emit<'card.played'>({
       type: 'card.played',
       cardId: improvementId,
-      cardType: kind,
+      cardType: buildAsMinor ? 'minor' : kind,
       payment: paymentInfo.publicPayment ?? { resources: costResources, ...(paymentInfo.returnedCardId ? { returnedCardId: paymentInfo.returnedCardId } : {}) },
       sourceActionId: 'improvement',
       sourceCardId: improvementId,

@@ -116,3 +116,28 @@ describe('Ram is a sheep when scoring', () => {
     expect(bonus(session.getState(), prize)).toBe(hasRam ? 1 : 0)
   })
 })
+
+describe('Brabant uses the animal categories in the current game', () => {
+  it.each([
+    { animals: { sheep: 1, boar: 1 }, card: false, expected: 5 },
+    { animals: {}, card: false, expected: 0 },
+    { animals: { horse: 1, boar: 1 }, card: true, expected: 0 },
+    { animals: { horse: 1 }, card: true, expected: 5 },
+  ])('counts missing Moor animals with $animals and Ram=$card', ({ animals, card, expected }) => {
+    const session = setupMoorAudit(2, 14)
+    onTestFinished(() => session.dispose())
+    const owner = session.state.players[0]!
+    stock(owner, animals)
+    owner.minorPlayed = card ? [brabant, ram] : [brabant]
+    session.loadState(session.state)
+    const scored = session.getState()
+    expect(bonus(scored, brabant)).toBe(expected)
+    expect(scored.scores[0]!.categories.find(category => category.key === 'horses')?.total)
+      .toBe('horse' in animals ? 1 : -1)
+  })
+
+  it('still awards five points for missing all three animals in a regular game', () => {
+    const session = mixedSession(14, (_state, player) => { player.minorPlayed = [brabant] })
+    expect(bonus(session.getState(), brabant)).toBe(5)
+  })
+})

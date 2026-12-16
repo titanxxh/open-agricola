@@ -16,6 +16,7 @@ const cardImpl = {
       cardIds: [CARD_ID],
       actions: ['improvement'],
       phases: ['computeChoiceCandidates'],
+      requiresTrueAction: true,
       handler: ({ state }) => ({
         sourceCard: CARD_ID,
         extraOptions: hearths
@@ -24,6 +25,7 @@ const cardImpl = {
             value: id,
             labelKey: 'improvements.' + id + '.name',
             sourceCard: CARD_ID,
+            buildAsMinor: true,
           })),
       }),
     },

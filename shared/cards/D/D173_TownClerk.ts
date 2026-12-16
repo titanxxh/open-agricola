@@ -22,7 +22,7 @@ const afterMajorImprovementListener: CardListenerRegistration = {
     const owner = context.ownerPlayer
     if (!owner) return
     const cardId = builtCardId(context.choice)
-    if (!cardId || !cardCountsAs(cardId, 'major')) return
+    if (!cardId || !cardCountsAs(cardId, 'major', context.player)) return
     const flow = storeFoodOnCardFlow(owner, CARD_ID)
     if (!flow) return
     return { flow, sourceCard: CARD_ID }

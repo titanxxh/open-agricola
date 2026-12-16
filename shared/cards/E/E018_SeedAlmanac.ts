@@ -3,7 +3,7 @@ import type { CardListenerRegistration, CardListenerContext } from '../card-list
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { payLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
-import { isMinorCardId } from '../helpers/card-type'
+import { getCardPrimaryType } from '../helpers/card-type'
 
 const CARD_ID = 'E018_SeedAlmanac'
 const listener: CardListenerRegistration = {
@@ -14,7 +14,7 @@ const listener: CardListenerRegistration = {
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const choice = context.choice ?? ''
     const builtId = choice.replace(/^major:/, '').replace(/^minor:/, '')
-    if (!builtId || builtId === CARD_ID || !isMinorCardId(builtId)) return
+    if (!builtId || builtId === CARD_ID || getCardPrimaryType(builtId, context.player) !== 'minor') return
     return {
       flow: {
         type: 'seq',
