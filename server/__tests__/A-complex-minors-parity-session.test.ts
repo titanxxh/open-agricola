@@ -5,6 +5,7 @@ import { familySize, markAllWorkersUsed, setActiveWorkerCount, setWorkersAtHome 
 import { getAllTilePositions } from '../../shared/domain/farm'
 import type { FarmyardSpaceState, GameState, PlayerState, Resource } from '../../shared/contract/types'
 import { resolveTriggerIfPresent } from './_helpers/trigger-select'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/A/A010_WoodenShed'
 import '../../shared/cards/A/A021_FamilyFriendHome'
@@ -197,6 +198,7 @@ describe('A010 Wooden Shed parity', () => {
     player.rooms = 2
     setActiveWorkerCount(player, 2)
     setWorkersAtHome(session.state, player, 2)
+    revealRoundSpaces(session.state, 'wish-children')
     session.loadState(session.state)
 
     const response = session.takeAction(0, 'wish-children')

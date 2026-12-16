@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 import { positionKey } from '../../shared/domain/farm'
 import { familySize } from '../../shared/domain/player'
 
@@ -28,6 +28,7 @@ const farmSelection = (response: SessionResponse) => {
 const setup = (shed = true) => {
   const session = createWorkSession({ options: { playerCount: 4 }, configure: (state) => {
     state.round = 5
+    revealRoundSpaces(state, 'wish-children')
     state.players.forEach((player) => { player.resources.food = 20 })
     const player = state.players[0]!
     player.occupationPlayed = [CARD_ID]

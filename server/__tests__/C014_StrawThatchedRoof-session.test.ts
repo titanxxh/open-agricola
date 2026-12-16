@@ -8,6 +8,7 @@ import { D015_ClaySupports } from '../../shared/cards/D/D015_ClaySupports'
 import { canRenovate } from '../../shared/actions/effects/renovation'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit28Roof from './_helpers/audit/ae-negative-28-roof'
@@ -134,6 +135,7 @@ describe('C014 Straw-Thatched Roof session', () => {
   it('renovates a two-room wood house without reed', () => {
     const session = setup(true)
     session.state.players[0]!.resources.clay = 2
+    revealRoundSpaces(session.state, 'house-redevelopment')
     session.loadState(session.state)
 
     let resp = session.takeAction(0, 'house-redevelopment')

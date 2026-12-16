@@ -4,7 +4,7 @@ import type { GameState } from '../../shared/contract/types'
 import type { CardListenerRegistration } from '../../shared/cards/card-listeners'
 import { requireActiveCardRegistry } from '../../shared/cards/active-registry'
 import { readCardResourceStats } from '../../shared/cards/helpers/card-state'
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 import { orderReactionsManually } from './_helpers/trigger-select'
 
 const GAIN = 'TEST_AfterGain'
@@ -133,6 +133,7 @@ describe('L3–L4: reactions owned by another player', () => {
   const quarry = (configure: (state: GameState) => void) => work(state => {
     state.actionSpaces.find(space => space.id === 'eastern-quarry')!.resources.stone = 4
     state.players[1]!.minorPlayed = ['B079_Corf']
+    revealRoundSpaces(state, 'eastern-quarry')
     configure(state)
   })
 

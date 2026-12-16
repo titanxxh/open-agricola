@@ -2,6 +2,7 @@ import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import { setWorkersAtHome } from '../../shared/domain/player'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/A/A012_DrinkingTrough'
 import '../../shared/cards/D/D011_LawnFertilizer'
@@ -51,6 +52,7 @@ const setup = ({
   const pigMarket = state.actionSpaces.find((space) => space.id === 'pig-market')
   if (!pigMarket) throw new Error('pig market missing')
   pigMarket.resources.boar = 1
+  revealRoundSpaces(state, 'pig-market')
   session.loadState(state)
   return session
 }

@@ -4,6 +4,7 @@ import { markAllWorkersUsed, setWorkersAtHome } from '../../shared/domain/player
 import { rehydrateState, serializeSessionSnapshot } from '../../shared/session/serialization'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import { resolveTriggerIfPresent } from './_helpers/trigger-select'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/A/A084_Silage'
 import assert from 'node:assert/strict'
@@ -34,6 +35,7 @@ const purchaseSession = (fields: number) => {
   const player = state.players[0]!
   player.minorHand = [CARD_ID]
   player.fields = Array.from({ length: fields }, (_, col) => ({ row: 1, col, stacks: [] }))
+  revealRoundSpaces(state, 'major-improvement')
   session.loadState(state)
   return session
 }

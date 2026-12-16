@@ -11,7 +11,7 @@ import { runCardEffectHook } from '../../shared/cards/card-effects'
 import '../../shared/cards/D/D096_Furnisher'
 import '../../shared/cards/B/B003_Moonshine'
 import type { ActionFlow, ChoiceDescriptionPreview } from '../../shared/contract/types'
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 import * as audit45Furnisher from './_helpers/audit/ae-negative-45-furnisher'
 
 const CARD_ID = 'D096_Furnisher'
@@ -189,6 +189,7 @@ describe('D096_Furnisher session', () => {
     furnisher.occupationPlayed.push('D128_BuildingTycoon', CARD_ID)
     furnisher.minorHand = ['D014_HammerCrusher']
     furnisher.resources = { ...furnisher.resources, wood: 5, reed: 2, food: 1 }
+    revealRoundSpaces(state, 'house-redevelopment')
     session.loadState(state)
 
     let resp = session.takeAction(0, 'house-redevelopment')
@@ -265,6 +266,7 @@ describe('D096_Furnisher session', () => {
     furnisher.minorHand = ['B003_Moonshine', 'B070_NewPurchase']
     furnisher.occupationHand = ['A116_WoodCutter']
     furnisher.resources = { ...furnisher.resources, wood: 5, reed: 2, food: 3 }
+    revealRoundSpaces(state, 'house-redevelopment')
     session.loadState(state)
 
     let resp = session.takeAction(0, 'house-redevelopment')

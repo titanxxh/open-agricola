@@ -1,4 +1,4 @@
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 import { describe, expect, it } from 'vitest'
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
 import { markAllWorkersUsed, setWorkersAtHome } from '../../shared/domain/player'
@@ -166,6 +166,7 @@ describe('A081 Interim Storage parity', () => {
       const session = setup({ cardId: CARD_ID, round: 6 })
       const state = session.getState().state
       state.actionSpaces.find((space) => space.id === action)!.resources[collected] = 2
+      revealRoundSpaces(state, action)
       session.loadState(state)
       const response = session.takeAction(0, action)
       expect(response.state.players[0]!.resources[collected]).toBe(2)

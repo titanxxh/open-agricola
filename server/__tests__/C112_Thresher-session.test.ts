@@ -6,6 +6,7 @@ import { setWorkersAtHome } from '../../shared/domain/player'
 import '../../shared/cards/C/C112_Thresher'
 import assert from 'node:assert/strict'
 import * as audit48Crops from './_helpers/audit/ae-negative-48-crops'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 const setup = (options?: {
   withCard?: boolean
@@ -119,6 +120,8 @@ describe('C112_Thresher session', () => {
 
   it('also triggers for cultivation space', () => {
     const session = setup({ withCard: true, grain: 2 })
+    revealRoundSpaces(session.state, 'cultivation')
+    session.loadState(session.state)
     const resp = session.takeAction(0, 'cultivation')
     thresherOptionValues(resp)
     expect(resp.state.players[0]!.resources).toMatchObject({ food: 1, grain: 2 })

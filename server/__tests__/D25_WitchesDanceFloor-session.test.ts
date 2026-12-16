@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { getCardEffect, computeExtraSowableFields } from '../../shared/cards/card-effects'
 import { reap } from '../../shared/actions/effects/reap'
 import { meetsCardPrerequisites } from '../../shared/cards/helpers/prerequisites'
@@ -290,6 +291,7 @@ describe('D025_WitchesDanceFloor session', () => {
       if (!state.availableMajorImprovements.includes('Major_CookingHearth1')) {
         state.availableMajorImprovements.push('Major_CookingHearth1')
       }
+      revealRoundSpaces(state, 'major-improvement')
       session.loadState(state)
 
       let resp = session.takeAction(0, 'major-improvement')

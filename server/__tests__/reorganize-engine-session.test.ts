@@ -3,6 +3,7 @@ import { GameSession } from '../game/authoritative-session'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import '../../shared/cards/M/M033_NightPasture'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 const NIGHT_PASTURE = 'M033_NightPasture'
 
@@ -32,6 +33,7 @@ describe('reorganizeAction engine sub-flow integration', () => {
 
     const pigMarket = state.actionSpaces.find((s) => s.id === 'pig-market')
     if (pigMarket) pigMarket.resources.boar = 1
+    revealRoundSpaces(state, 'pig-market')
 
     session.loadState(state)
     return session

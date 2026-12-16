@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { confirmNextPlayer } from './_helpers/pending-confirms'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/A/A001_Shelter'
 import '../../shared/cards/C/C001_Overhaul'
@@ -24,6 +25,7 @@ function setupPassingSession(opts: {
       i === startIdx ? (opts.buyerMinorHand ?? ['__test_placeholder__']) : ['__test_placeholder__']
     state.players[i]!.occupationHand = ['__test_placeholder__']
   }
+  revealRoundSpaces(state, 'major-improvement')
   session.loadState(state)
   return { session, state }
 }

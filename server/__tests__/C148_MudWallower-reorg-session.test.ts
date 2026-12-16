@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 const CARD_ID = 'C148_MudWallower'
 
@@ -40,6 +41,7 @@ describe('C148_MudWallower reorg-after sync (zone-based)', () => {
 
     const pigMarket = state.actionSpaces.find((s) => s.id === 'pig-market')
     if (pigMarket) pigMarket.resources.boar = 1
+    revealRoundSpaces(state, 'pig-market')
 
     session.loadState(state)
     return session

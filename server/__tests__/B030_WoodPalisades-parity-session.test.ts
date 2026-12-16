@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { computeScores } from '../../shared/domain/scoring'
 import { getFenceCount, getPalisadeCount } from '../../shared/actions/effects/fencing'
 
@@ -46,6 +47,7 @@ describe('B030 Wood Palisades parity', () => {
     player.minorHand = [CARD_ID]
     player.occupationHand = ['__test_placeholder__']
     player.resources.food = 1
+    revealRoundSpaces(state, 'major-improvement')
     session.loadState(state)
 
     const response = session.takeAction(0, 'major-improvement')

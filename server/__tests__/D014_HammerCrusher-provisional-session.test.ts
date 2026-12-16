@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { confirmPlayerSwitch } from './_helpers/pending-confirms'
 import { requireActiveCardRegistry } from '../../shared/cards/active-registry'
 import type { CardListenerRegistration } from '../../shared/cards/card-listeners'
@@ -58,6 +59,7 @@ const setup = (options: {
   const tycoon = state.players[1]!
   if (options.buildingTycoon !== false) tycoon.occupationPlayed.push('D128_BuildingTycoon')
   tycoon.resources.food = 1
+  revealRoundSpaces(state, 'house-redevelopment')
 
   session.loadState(state)
   return session

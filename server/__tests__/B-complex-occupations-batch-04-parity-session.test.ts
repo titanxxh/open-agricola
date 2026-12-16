@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import { resolveTriggerIfPresent } from './_helpers/trigger-select'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { familySize, setWorkersAtHome } from '../../shared/domain/player'
 import type { GameState, Resource } from '../../shared/contract/types'
 
@@ -193,9 +194,12 @@ describe('B112 Silokeeper parity', () => {
   })
 
   it('B112 S3: Silokeeper has no trigger before the first harvest', () => {
-    const response = setupOccupation('B112_Silokeeper', {
+    const session = setupOccupation('B112_Silokeeper', {
       played: true, round: 4, resources: { clay: 2, reed: 1 },
-    }).takeAction(0, 'house-redevelopment')
+    })
+    revealRoundSpaces(session.state, 'house-redevelopment')
+    session.loadState(session.state)
+    const response = session.takeAction(0, 'house-redevelopment')
     expect(response.state.players[0]!.resources.grain).toBe(0)
   })
 })
@@ -256,6 +260,7 @@ describe('B107 Manservant parity', () => {
       played: true, round: 11, resources: { stone: 2, reed: 1 },
     })
     setHouse(session.state, 'clay')
+    revealRoundSpaces(session.state, 'farm-redevelopment')
     session.loadState(session.state)
     let response = session.takeAction(0, 'farm-redevelopment')
     if (response.interaction.stateId === 'wait' && response.interaction.promptKey === 'ui.interactionChooseRenovationTarget') {

@@ -2,6 +2,7 @@ import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/E/E121_HillCultivator'
 import * as audit50Cards from './_helpers/audit/ae-negative-50-cards'
@@ -65,7 +66,10 @@ describe('E121 Hill Cultivator parity', () => {
   })
 
   it('E121 S3: using Vegetable Seeds gains one vegetable and three clay', () => {
-    const response = setup({ round: 8 }).takeAction(0, 'vegetable-seeds')
+    const session = setup({ round: 8 })
+    revealRoundSpaces(session.state, 'vegetable-seeds')
+    session.loadState(session.state)
+    const response = session.takeAction(0, 'vegetable-seeds')
 
     expect(response.ok, response.error).toBe(true)
     expect(response.state.players[0]!.resources).toMatchObject({ vegetable: 1, clay: 3 })

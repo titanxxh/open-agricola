@@ -7,6 +7,7 @@ import '../../shared/cards/C/C146_WorkshopAssistant'
 
 import { GameSession } from '../game/authoritative-session'
 import { confirmPlayerSwitch } from './_helpers/pending-confirms'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import {
   executeCardListener,
   getRegisteredCardListeners,
@@ -60,6 +61,7 @@ const setupRenovationWithStoredPairs = (
     player.minorHand = ['__test_placeholder__']
     player.occupationHand = ['__test_placeholder__']
   }
+  revealRoundSpaces(state, actionId)
   session.loadState(state)
   return { session, owner, actor }
 }
@@ -293,6 +295,7 @@ describe('C146 — multi-select pairs (onBuy)', () => {
     player.minorPlayed = ['M1', 'M2', 'M3']
     player.resources.food = 10
     state.actionSpaces.find((space) => space.id === 'house-redevelopment')!.roundAvailable = 1
+    revealRoundSpaces(state, 'house-redevelopment')
     session.loadState(state)
 
     let resp = session.takeAction(0, 'lessons')

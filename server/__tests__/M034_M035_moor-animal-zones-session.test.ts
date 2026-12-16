@@ -4,6 +4,7 @@ import { GameSession } from '../game/authoritative-session'
 import type { Resource } from '../../shared/contract/types'
 import { markAllWorkersUsed, setActiveWorkerCount, setWorkersAtHome } from '../../shared/domain/player'
 import { countUnusedFarmyardSpaces } from '../../shared/domain/farmyard-usage'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 const PLACEHOLDER = '__test_placeholder__'
 const HOME_WOOD = 'M034_HomeWood'
@@ -223,6 +224,7 @@ describe('M034/M035 Farmers of the Moor animal zones', () => {
     state.currentPlayerIndex = 0
     setActiveWorkerCount(player, 2)
     setWorkersAtHome(state, player, 2)
+    revealRoundSpaces(state, 'pig-market')
     session.loadState(state)
 
     const pending = session.takeAction(0, 'pig-market')

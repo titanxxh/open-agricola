@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 import { positionKey } from '../../shared/domain/farm'
 import { serializeSessionSnapshot, rehydrateState } from '../../shared/session/serialization'
 import type { GameState, PlayerState } from '../../shared/contract/types'
@@ -97,7 +97,7 @@ function orderedSetup() {
 
 describe('A066 Feeding Dish ownership before actual market use', () => {
   it.each(markets)('does not qualify from the $animal just collected', ({ animal, space }) => {
-    const session = setup()
+    const session = setup(state => revealRoundSpaces(state, space))
     const response = settle(session, session.takeAction(0, space))
     expect(response.ok).toBe(true)
     expect(response.state.players[0]!.resources[animal]).toBe(1)
@@ -109,6 +109,7 @@ describe('A066 Feeding Dish ownership before actual market use', () => {
     const session = setup(state => {
       pasture(state.players[0]!, animal, 1)
       state.actionSpaces.find(entry => entry.id === space)!.resources[animal] = 3
+      revealRoundSpaces(state, space)
     })
     const pending = session.takeAction(0, space)
     expect(pending.ok).toBe(true)

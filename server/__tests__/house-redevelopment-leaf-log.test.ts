@@ -3,6 +3,7 @@ import { GameSession } from '../game/authoritative-session'
 
 import '../../shared/cards/A/A055_JunkRoom'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 describe('house-redevelopment leaf-flush logging', () => {
   it('continues into optional improvement choice after auto-resolved renovation', () => {
@@ -21,6 +22,7 @@ describe('house-redevelopment leaf-flush logging', () => {
     owner.resources.food = 5
     owner.minorHand = ['A055_JunkRoom']
     state.availableMajorImprovements = ['Major_Fireplace1']
+    revealRoundSpaces(state, 'house-redevelopment')
     session.loadState(state)
 
     const resp = session.takeAction(0, 'house-redevelopment')
@@ -60,6 +62,7 @@ describe('house-redevelopment leaf-flush logging', () => {
     owner.resources.food = 5
     owner.minorHand = ['Minor_Loam']
     state.availableMajorImprovements = ['Major_Fireplace1']
+    revealRoundSpaces(state, 'house-redevelopment')
     session.loadState(state)
 
     const resp = session.takeAction(0, 'house-redevelopment')
@@ -95,6 +98,7 @@ describe('house-redevelopment leaf-flush logging', () => {
     owner.rooms = 2
     owner.resources.clay = 5
     owner.resources.reed = 5
+    revealRoundSpaces(state, 'house-redevelopment')
     session.loadState(state)
 
     const resp = session.takeAction(0, 'house-redevelopment')

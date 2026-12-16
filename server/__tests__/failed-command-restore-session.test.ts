@@ -4,7 +4,7 @@ import type { GameSession, SessionResponse } from '../game/authoritative-session
 import type { GameState } from '../../shared/contract/types'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { getCardStack, pushToCardStack } from '../../shared/cards/helpers/card-state'
-import { createWorkSession, forkSession } from './_helpers/session-fixtures'
+import { createWorkSession, forkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 import { acceptCard, work } from './_helpers/standard-solo-cards'
 import { assertRejectedUnchanged, getChoiceOptions } from './_helpers/session-assertions'
 
@@ -418,6 +418,7 @@ describe('#2203 not triggered: answers without the anytime spend and designed bl
       Object.assign(actor.resources, { clay: 3, reed: 1, stone: 3 })
       actor.minorPlayed.push('D014_HammerCrusher')
       setWorkersAtHome(state, actor, 2)
+      revealRoundSpaces(state, 'house-redevelopment')
     } }))
     const construct = getChoiceOptions(ok(session.takeAction(0, 'house-redevelopment'))).find(option => option.value !== '__skip__')
     assert.ok(construct)

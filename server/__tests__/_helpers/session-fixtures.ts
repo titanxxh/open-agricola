@@ -80,6 +80,25 @@ export function createOpeningSession({
   }
 }
 
+export function revealRoundSpaces(state: GameState, ...spaceIds: string[]): void {
+  const order = state.roundActionOrder
+  for (const spaceId of spaceIds) {
+    const index = order.indexOf(spaceId)
+    if (index === -1) {
+      const space = state.actionSpaces.find((entry) => entry.id === spaceId)
+      assert.ok(!space || space.roundAvailable <= state.round, `${spaceId} opens in round ${space?.roundAvailable}; raise state.round instead`)
+      continue
+    }
+    if (index < state.round) continue
+    const open = Array.from({ length: Math.min(state.round, order.length) }, (_, slot) => slot).reverse()
+    const slot = open.find((candidate) => order[candidate] === null)
+      ?? open.find((candidate) => !spaceIds.includes(order[candidate] ?? ''))
+    assert.ok(slot !== undefined, `no open round slot left for ${spaceId} in round ${state.round}`)
+    order[index] = order[slot]!
+    order[slot] = spaceId
+  }
+}
+
 export function createWorkSession({
   seed = 42, options, customCards, cardImpls, configure,
 }: FixtureOptions & { seed?: number; cardImpls?: Record<string, CardImpl>; configure?: (state: GameState) => void } = {}): GameSession {

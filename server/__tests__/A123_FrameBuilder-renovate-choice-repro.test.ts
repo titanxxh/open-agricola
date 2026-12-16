@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { setWorkersAtHome } from '../../shared/domain/player'
 
 import '../../shared/cards/A/A123_FrameBuilder'
@@ -28,6 +29,7 @@ describe('A123_FrameBuilder renovation choice repro', () => {
       reed: 1,
     }
     setWorkersAtHome(state, owner, 2)
+    revealRoundSpaces(state, 'house-redevelopment')
     session.loadState(state)
 
     let resp = session.takeAction(0, 'house-redevelopment')
@@ -84,6 +86,7 @@ describe('A123_FrameBuilder renovation choice repro', () => {
       reed: 1,
     }
     setWorkersAtHome(state, owner, 2)
+    revealRoundSpaces(state, 'house-redevelopment')
     session.loadState(state)
 
     let resp = session.takeAction(0, 'house-redevelopment')

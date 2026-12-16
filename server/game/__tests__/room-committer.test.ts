@@ -33,7 +33,7 @@ import {
 import { snapshotToRoom, type Room } from '../room.ts'
 import { PostgresRoomPersistence } from '../persistence/postgres-adapter.ts'
 import { RoomOwnershipError } from '../room-directory.ts'
-import { createOpeningSession, createWorkSession } from '../../__tests__/_helpers/session-fixtures.ts'
+import { createOpeningSession, createWorkSession, revealRoundSpaces } from '../../__tests__/_helpers/session-fixtures.ts'
 import { RoomHistoryCorruptionError } from '../persistence/room-history-store.ts'
 
 const makeRoom = (id = 'room-1'): Room => ({
@@ -699,6 +699,7 @@ describe('RoomCommitter', () => {
     actor.resources = { ...actor.resources, clay: 0, reed: 0, stone: 2 }
     actor.minorPlayed.push('D014_HammerCrusher')
     setWorkersAtHome(state, actor, 2)
+    revealRoundSpaces(state, 'house-redevelopment')
     room.session.loadState(state)
     registerNestedConstructHelper(room.session)
 

@@ -4,6 +4,7 @@ import { setWorkersAtHome } from '../../shared/domain/player'
 import { readCardResourceStats } from '../../shared/cards/helpers/card-state'
 import { C122_Bricklayer } from '../../shared/cards/C/C122_Bricklayer'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 const CARD_ID = 'C122_Bricklayer'
 
@@ -33,6 +34,7 @@ describe('payment stats: bonus saved attribution (session)', () => {
       ...(C122_Bricklayer.impl.modifiers ?? []),
     ]
     setWorkersAtHome(state, owner, 2)
+    revealRoundSpaces(state, 'house-redevelopment')
 
     session.loadState(state)
     return session

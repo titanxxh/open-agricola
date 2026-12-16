@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { resolveTriggerIfPresent } from './_helpers/trigger-select'
 import { recordRoundPlacement } from '../../shared/cards/helpers/round-placement'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import { workersAvailable, familySize } from '../../shared/domain/player'
 import '../../shared/cards/A/A017_ReclamationPlow'
@@ -125,6 +126,7 @@ describe('card flow regressions', () => {
     }
     forest.takenBy = [{ playerId: player.id, workerId: '1' }]
     recordRoundPlacement(player, 'forest', '1')
+    revealRoundSpaces(state, 'wish-children')
 
     session.loadState(state)
 

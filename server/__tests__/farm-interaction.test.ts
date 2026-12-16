@@ -12,6 +12,7 @@ import {
 } from '../../shared/domain/farmyard-interaction'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 const stableTradeModifiers: PlayerState['activeModifiers'] = [
   {
@@ -297,6 +298,7 @@ describe('farm interaction builders', () => {
     const player = state.players[0]!
     player.resources.wood = 10
     setWorkersAtHome(state, player, 2)
+    revealRoundSpaces(state, 'fencing')
     session.loadState(state)
 
     const pending = session.takeAction(0, 'fencing')

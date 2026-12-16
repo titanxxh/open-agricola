@@ -7,6 +7,7 @@ import { setWorkersAtHome } from '../../shared/domain/player'
 import '../../shared/cards/A/A057_MilkingParlor'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged, assertUndoRestored, undoRuleSnapshot } from './_helpers/negative-rule-audit'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import * as audit08Income from './_helpers/audit/ae-negative-08-income'
 
 const CARD_ID = 'A057_MilkingParlor'
@@ -58,6 +59,7 @@ const setup = ({
   opponent.minorHand = [FILLER]
   opponent.occupationHand = [FILLER]
   state.actionSpaces.find((space) => space.id === 'major-improvement')!.takenBy = []
+  revealRoundSpaces(state, 'major-improvement')
   session.loadState(state)
   return session
 }

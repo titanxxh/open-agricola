@@ -5,6 +5,7 @@ import '../../shared/cards/A/A060_OrientalFireplace'
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import { A027_OvenSite } from '../../shared/cards/A/A027_OvenSite'
 import { meetsCardPrerequisites } from '../../shared/cards/helpers/prerequisites'
@@ -38,6 +39,7 @@ describe('A027_OvenSite session', () => {
     if (!state.availableMajorImprovements.includes('Major_StoneOven')) {
       state.availableMajorImprovements.push('Major_StoneOven')
     }
+    revealRoundSpaces(state, 'major-improvement')
     session.loadState(state)
 
     let resp = session.takeAction(0, 'major-improvement')

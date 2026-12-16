@@ -6,6 +6,7 @@ import {
   recordRoundPlacement,
 } from '../../shared/cards/helpers/round-placement'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/C/C119_SkillfulRenovator'
 import assert from 'node:assert/strict'
@@ -59,6 +60,7 @@ const setup = ({
       newbornSpace.takenBy.push({ playerId: owner.id, workerId: newborn.id })
     }
   }
+  revealRoundSpaces(state, 'house-redevelopment')
   session.loadState(state)
   return session
 }

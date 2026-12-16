@@ -1,6 +1,7 @@
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { computeAnimalZones } from '../../shared/domain/animal-zones'
 import { setWorkersAtHome } from '../../shared/domain/player'
 
@@ -44,6 +45,7 @@ describe('C012_CattleFarm session', () => {
         animalCount: 0,
       })
     }
+    revealRoundSpaces(state, 'major-improvement')
 
     session.loadState(state)
     return session

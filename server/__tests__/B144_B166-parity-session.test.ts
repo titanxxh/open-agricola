@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { setActiveWorkerCount, setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { resolveTriggerIfPresent } from './_helpers/trigger-select'
 import { confirmPlayerSwitch } from './_helpers/pending-confirms'
 
@@ -154,6 +155,8 @@ describe('B145 Brushwood Collector parity', () => {
   })
   it('B145 S3: one wood replaces one reed when renovating two rooms', () => {
     const session = setup({ cardId: 'B145_BrushwoodCollector', playerCount: 3, resources: { clay: 2, wood: 1 } })
+    revealRoundSpaces(session.state, 'house-redevelopment')
+    session.loadState(session.state)
     let response = session.takeAction(0, 'house-redevelopment')
     if (response.interaction.stateId === 'wait' && response.interaction.promptKey === 'ui.interactionChooseRenovationTarget') {
       response = session.resolveChoice(0, 'clay')

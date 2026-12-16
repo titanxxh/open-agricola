@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/A/A086_AnimalTamer'
 import '../../shared/cards/C/C134_CowPrince'
@@ -113,6 +114,7 @@ describe('A086 Animal Tamer parity', () => {
   it('A086 S5: duplicate assignments to the same room are rejected atomically', () => {
     const session = setup({ sheep: 1 })
     session.state.actionSpaces.find((space) => space.id === 'pig-market')!.resources.boar = 1
+    revealRoundSpaces(session.state, 'pig-market')
     session.loadState(session.state)
     const pending = animalReorg(session.takeAction(0, 'pig-market'))
     const before = JSON.stringify({ state: pending.state, interaction: pending.interaction })

@@ -3,7 +3,7 @@ import { markAllWorkersUsed, setActiveWorkerCount, setWorkersAtHome } from '../.
 import type { GameState } from '../../shared/contract/types'
 import { travelingPlayers } from '../../shared/cards/action/common-traveling-players'
 import type { GameSession } from '../game/authoritative-session'
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 import { testCardImpl } from './_helpers/test-card-impl'
 import { autoAdvanceRoundEnd } from './_helpers/round-end'
 
@@ -37,6 +37,7 @@ describe('Workshop composed card behaviors', () => {
       handler: () => ({ costs: { reed: -1 }, costAttribution: [{ sourceCard: CARD_ID, costs: { reed: -1 } }], sourceCard: CARD_ID }) }] }`, state => {
       if (hasCard) played(state)
       Object.assign(state.players[0]!.resources, { clay: 2, reed: 1 })
+      revealRoundSpaces(state, 'house-redevelopment')
     })
     const response = session.takeAction(0, 'house-redevelopment')
     expect(response.ok).toBe(true)
@@ -211,6 +212,7 @@ describe('Workshop composed card behaviors', () => {
       Object.assign(player.resources, { wood: 3, reed: 2, clay: 2 })
       player.stableTiles = [{ row: 0, col: 4 }, { row: 1, col: 4 }, { row: 2, col: 4 }, { row: 0, col: 3 }]
       player.minorHand = ['B043_Chophouse', 'D059_EarthOven']
+      revealRoundSpaces(state, 'major-improvement')
     })
     let response = session.takeAction(0, 'major-improvement')
     expect(response.ok).toBe(true)

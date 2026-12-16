@@ -2,6 +2,7 @@ import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { familySize, setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/E/E113_Godmother'
 import assert from 'node:assert/strict'
@@ -29,6 +30,8 @@ const setup = (round: number, rooms: number) => {
 describe('E113 Godmother native session', () => {
   it('gains exactly 1 vegetable after Family Growth with room', () => {
     const session = setup(2, 3)
+    revealRoundSpaces(session.state, 'wish-children')
+    session.loadState(session.state)
     const player = session.state.players[0]!
     const familyBefore = familySize(player)
     const vegetablesBefore = player.resources.vegetable
@@ -51,6 +54,8 @@ describe('E113 Godmother native session', () => {
 
   it('gains exactly 1 vegetable after Family Growth without room', () => {
     const session = setup(5, 2)
+    revealRoundSpaces(session.state, 'urgent-wish-children')
+    session.loadState(session.state)
     const player = session.state.players[0]!
     const familyBefore = familySize(player)
     const vegetablesBefore = player.resources.vegetable

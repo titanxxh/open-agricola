@@ -1,6 +1,7 @@
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { runCardEffectHook } from '../../shared/cards/card-effects'
 
 import { setWorkersAtHome } from '../../shared/domain/player'
@@ -40,6 +41,7 @@ describe('A077_Hod session', () => {
 
     const pigMarket = state.actionSpaces.find((s) => s.id === 'pig-market')
     if (pigMarket) pigMarket.resources.boar = 1
+    revealRoundSpaces(state, 'pig-market')
 
     session.loadState(state)
     session.devPlayCard(0, 'A077_Hod')
@@ -154,6 +156,7 @@ describe('A077_Hod session', () => {
 
     const pigMarket = state.actionSpaces.find((s) => s.id === 'pig-market')
     if (pigMarket) pigMarket.resources.boar = 1
+    revealRoundSpaces(state, 'major-improvement')
 
     session.loadState(state)
     return session

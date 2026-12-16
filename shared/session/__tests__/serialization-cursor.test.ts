@@ -3,6 +3,7 @@ import { GameSession } from '../../../server/game/authoritative-session'
 import { setWorkersAtHome } from '../../domain/player'
 import { rehydrateState, serializeSessionSnapshot } from '../serialization'
 import { stabilizeRandomHands } from '../../../server/__tests__/_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from '../../../server/__tests__/_helpers/session-fixtures'
 
 describe('serialization cursor round-trip', () => {
   const restoredChoiceSession = (
@@ -411,6 +412,7 @@ describe('serialization cursor round-trip', () => {
 
     const pigMarket = state.actionSpaces.find((s) => s.id === 'pig-market')
     if (pigMarket) pigMarket.resources.boar = 1
+    revealRoundSpaces(state, 'pig-market')
 
     session.loadState(state)
     session.takeAction(0, 'pig-market')

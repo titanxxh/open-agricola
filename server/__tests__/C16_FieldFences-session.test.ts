@@ -5,6 +5,7 @@ import { setWorkersAtHome } from '../../shared/domain/player'
 import { getFenceCount } from '../../shared/actions/effects/fencing'
 import { readCardResourceStats } from '../../shared/cards/helpers/card-state'
 import { confirmPlayerSwitch } from './_helpers/pending-confirms'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/C/C016_FieldFences'
 import assert from 'node:assert/strict'
@@ -95,6 +96,7 @@ describe('C16 FieldFences session', () => {
     const state = session.getState().state
     const player = state.players[0]!
     player.minorHand = []
+    revealRoundSpaces(state, 'fencing')
     session.loadState(state)
 
     let resp = session.takeAction(0, 'fencing')

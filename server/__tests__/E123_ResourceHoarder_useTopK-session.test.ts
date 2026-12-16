@@ -18,6 +18,7 @@ import { ActionRegistry } from '../../shared/engine/registry'
 import { EngineTree } from '../../shared/engine/tree'
 import { readCardResourceStats } from '../../shared/cards/helpers/card-state'
 import { resolveTriggerIfPresent } from './_helpers/trigger-select'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/E/E123_ResourceHoarder'
 import { C014_StrawThatchedRoof } from '../../shared/cards/C/C014_StrawThatchedRoof'
@@ -403,6 +404,7 @@ describe('E123_ResourceHoarder use-top-k (reference full)', () => {
     player.cardStates = { [CARD_ID]: { stack: ['stone', 'reed'] } }
     player.activeModifiers = [...(C014_StrawThatchedRoof.impl.modifiers ?? [])]
     setWorkersAtHome(state, player, 2)
+    revealRoundSpaces(state, 'house-redevelopment')
     session.loadState(state)
 
     let resp = session.takeAction(0, 'house-redevelopment')
@@ -628,6 +630,7 @@ describe('E123 Resource Hoarder native session', () => {
     player.occupationPlayed = [CARD_ID]
     player.cardStates = { [CARD_ID]: { stack: ['clay'] } }
     player.resources = { ...emptyResources(), clay: 2 }
+    revealRoundSpaces(session.state, 'major-improvement')
     session.loadState(session.state)
 
     const response = buyFireplace(session, 1, { clay: 1 })
@@ -681,6 +684,7 @@ describe('E123 Resource Hoarder native session', () => {
     player.occupationPlayed = [CARD_ID]
     player.cardStates = { [CARD_ID]: { stack: ['clay'] } }
     player.resources = { ...emptyResources(), clay: 2 }
+    revealRoundSpaces(session.state, 'major-improvement')
     session.loadState(session.state)
 
     const response = buyFireplace(session, 0, { clay: 2 })
@@ -700,6 +704,7 @@ describe('E123 Resource Hoarder native session', () => {
     player.occupationPlayed = [CARD_ID]
     player.cardStates = { [CARD_ID]: { stack: [] } }
     player.resources = { ...emptyResources(), clay: 2 }
+    revealRoundSpaces(session.state, 'major-improvement')
     session.loadState(session.state)
 
     const response = buyFireplace(session)

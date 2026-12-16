@@ -1,4 +1,4 @@
-import { createOpeningSession, createWorkSession } from './_helpers/session-fixtures'
+import { createOpeningSession, createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 import { describe, expect, it } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 
@@ -150,6 +150,7 @@ describe('PlayerStats action tracking', () => {
     if (!state.availableMajorImprovements.includes('Major_Fireplace1')) {
       state.availableMajorImprovements.push('Major_Fireplace1')
     }
+    revealRoundSpaces(state, 'major-improvement')
     session.loadState(state)
     expect(session.getState().state.players[0]!.stats.totalMajorBuilt).toBe(0)
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import type { FenceSegment, GameState, Resource } from '../../shared/contract/types'
 
@@ -49,6 +50,7 @@ const setupMinor = ({
     sheep: 0, boar: 0, cattle: 0, ...resources,
   }
   state.availableMajorImprovements = []
+  revealRoundSpaces(state, 'major-improvement')
   session.loadState(state)
   return session
 }

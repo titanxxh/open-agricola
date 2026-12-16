@@ -1,6 +1,7 @@
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import '../../shared/cards/B/B067_HandTruck'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
@@ -99,6 +100,7 @@ describe('B067_HandTruck session', () => {
     player.occupationHand = ['__test_placeholder__']
     const forest = state.actionSpaces.find((space) => space.id === 'forest')!
     forest.takenBy = [{ playerId: player.id, workerId: '1' }]
+    revealRoundSpaces(state, 'grain-utilization')
     session.loadState(state)
 
     expect(session.getActionAvailability(0)['grain-utilization']).toBe(false)

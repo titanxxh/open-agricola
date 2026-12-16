@@ -1,6 +1,7 @@
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { resolveTriggerIfPresent } from './_helpers/trigger-select'
 import { familySize, setWorkersAtHome } from '../../shared/domain/player'
 
@@ -121,6 +122,8 @@ describe('E024 Ambition parity', () => {
 
   it('E024 S4: the Minor Improvement action after Family Growth can build Pottery instead', () => {
     const session = setup({ round: 2, rooms: 3 })
+    revealRoundSpaces(session.state, 'wish-children')
+    session.loadState(session.state)
     const familyBefore = familySize(session.state.players[0]!)
 
     const response = buildPottery(

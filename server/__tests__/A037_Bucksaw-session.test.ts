@@ -2,6 +2,7 @@ import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/A/A037_Bucksaw'
 import assert from 'node:assert/strict'
@@ -29,6 +30,7 @@ const setup = ({ wood, inHand = false }: { wood: number; inHand?: boolean }) => 
     reed: inHand ? 0 : 1,
     grain: 0,
   }
+  if (!inHand) revealRoundSpaces(state, 'house-redevelopment')
   session.loadState(state)
   return session
 }

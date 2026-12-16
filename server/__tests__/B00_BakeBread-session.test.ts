@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 import { setWorkersAtHome } from '../../shared/domain/player'
 
 const sessions: ReturnType<typeof createWorkSession>[] = []
@@ -12,6 +12,7 @@ const setupBakeChoiceSession = () => {
     player.improvements = ['Major_Fireplace1', 'Major_ClayOven']
     Object.assign(state.players[1]!.resources, { grain: 9, food: 20 })
     state.players[1]!.improvements = ['Major_StoneOven']
+    revealRoundSpaces(state, 'grain-utilization')
   } })
   sessions.push(session)
   return session

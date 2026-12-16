@@ -2,6 +2,7 @@ import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import { confirmPlayerSwitch } from './_helpers/pending-confirms'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/C/C164_GermanHeathKeeper'
 import assert from 'node:assert/strict'
@@ -22,6 +23,7 @@ describe('C164_GermanHeathKeeper session', () => {
     const pigMarket = state.actionSpaces.find((s) => s.id === 'pig-market')
     if (!pigMarket) throw new Error('pig-market space missing')
     pigMarket.resources.boar = 1
+    revealRoundSpaces(state, 'pig-market')
 
     session.loadState(state)
     return session

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createWorkSession, loadTestCardImpls } from './_helpers/session-fixtures'
+import { createWorkSession, loadTestCardImpls, revealRoundSpaces } from './_helpers/session-fixtures'
 import { assertRejectedUnchanged } from './_helpers/session-assertions'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { rehydrateState, serializeSessionSnapshot } from '../../shared/session/serialization'
@@ -63,6 +63,8 @@ function setup({ card = true, pastureA = { boar: 2 }, houseCattle = false, marke
       player.houseAnimals = houseCattle ? { '2-0': 'cattle' } : {}
       if (houseCattle) player.resources.cattle = 1
       state.actionSpaces.find(space => space.id === 'sheep-market')!.resources.sheep = marketSheep
+      state.round = 2
+      revealRoundSpaces(state, 'sheep-market', 'fencing')
     },
   })
 }
@@ -198,6 +200,7 @@ describe('Pastures that hold two species', () => {
         { id: 'pasture-2', tiles: [{ row: 2, col: 4 }], animalType: 'sheep', animalCount: 1 },
       ]
       player.resources.sheep = 8
+      revealRoundSpaces(state, 'fencing')
     } })
     succeeded(session.takeAction(0, 'fencing'))
     const fenced = succeeded(session.commitSelectionChoice(0, { edges: ['V-0-4'] }))
@@ -219,6 +222,7 @@ describe('Pastures that hold two species', () => {
       player.fenceSegments = ['H-0-3', 'H-0-4', 'H-1-3', 'H-1-4', 'V-0-3', 'V-0-5'].map(edge => own(state, edge))
       player.pastures = [{ id: 'pasture-1', tiles: [{ row: 0, col: 3 }, { row: 0, col: 4 }], animalType: 'sheep', animalCount: 8 }]
       player.resources.sheep = 8
+      revealRoundSpaces(state, 'fencing')
     } })
     succeeded(session.takeAction(0, 'fencing'))
     const fenced = succeeded(session.commitSelectionChoice(0, { edges: ['V-0-4'] }))

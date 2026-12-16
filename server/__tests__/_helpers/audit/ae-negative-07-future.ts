@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import type { GameSession, SessionResponse } from '../../../game/authoritative-session'
 import type { GameState, Resource } from '../../../../shared/contract/types'
 import { getOwnOrdinaryFenceReserveCount } from '../../../../shared/domain/supply-tokens'
-import { createWorkSession } from '../session-fixtures'
+import { createWorkSession, revealRoundSpaces } from '../session-fixtures'
 import { assertRejectedUnchanged, confirmNext, undoRuleSnapshot } from '../negative-rule-audit'
 
 export const HUT = 'A044_PondHut', POND = 'A045_FireProtectionPond', TRELLIS = 'A047_Trellises'
@@ -34,7 +34,7 @@ export function food(r: SessionResponse) { return r.state.players.map(p => p.res
 export function terrainNormalizedSnapshot(r: SessionResponse) { const players = r.state.players.map(p => { if (p.farmTerrain?.length !== 0) return p; const { farmTerrain: _emptyTerrain, ...player } = p; return player }); return undoRuleSnapshot({ ...r, state: { ...r.state, players } }) }
 export function assertTerrainNormalizedUndo(before: string, r: SessionResponse) { ok(r); assert.deepEqual(JSON.parse(terrainNormalizedSnapshot(r)), JSON.parse(before)); const packet = r.state.publicEventArchive.at(-1); assert.ok(packet?.type === 'publicEvents.canceled'); assert.equal(packet.reason, 'undoAction') }
 export function printedVp(r: SessionResponse, card: string) { assert.ok(r.scores); assert.ok(r.scores[0]); return r.scores[0].categories.find(c => c.key === 'cards')?.entries.find(e => e.type === 'card' && e.cardId === card)?.score ?? 0 }
-export function renovationSetup({ round = 5, played = true, clay = 2, reed = 2, stone = 2 } = {}, configure: (state: GameState) => void = () => {}) { return setup(POND, { round, played, resources: { clay, reed, stone } }, configure) }
+export function renovationSetup({ round = 5, played = true, clay = 2, reed = 2, stone = 2 } = {}, configure: (state: GameState) => void = () => {}) { return setup(POND, { round, played, resources: { clay, reed, stone } }, state => { revealRoundSpaces(state, 'house-redevelopment'); configure(state) }) }
 export function renovate(s: GameSession, actor = 0) {
   let r = turn(s, actor, 'house-redevelopment')
   for (let n = 0; n < 8 && r.interaction.stateId === 'wait'; n++) {

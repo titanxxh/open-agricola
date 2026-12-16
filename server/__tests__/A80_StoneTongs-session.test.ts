@@ -1,6 +1,7 @@
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import { setWorkersAtHome } from '../../shared/domain/player'
 import '../../shared/cards/A/A080_StoneTongs'
@@ -16,7 +17,8 @@ describe('A080_StoneTongs session', () => {
     const state = session.getState().state
     state.players = state.players.slice(0, 2)
     state.currentPlayerIndex = 0
-    state.round = 1
+    state.round = 2
+    revealRoundSpaces(state, 'eastern-quarry', 'western-quarry')
 
     const player = state.players[0]!
     player.minorHand.push('A080_StoneTongs')

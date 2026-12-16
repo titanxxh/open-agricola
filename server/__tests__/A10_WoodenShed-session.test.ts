@@ -122,7 +122,7 @@ describe('ae-negative-05-housing', () => {
       assertUndoRestored(before, s.undoAction()); r = ok(purchase(s, SHED)); assert.equal(r.state.players[0]!.rooms, 2)
     })
     it('A010 N2 actual growth uses exactly one extra room and undo restores the newborn', () => {
-      const s = setup({ round: 5, played: true }); turn(s, 0, 'grain-seeds'); turn(s, 1, 'forest')
+      const s = setup({ round: 5, played: true, reveal: ['wish-children'] }); turn(s, 0, 'grain-seeds'); turn(s, 1, 'forest')
       ready(s, 0); const before = undoRuleSnapshot(s.getState())
       let r = finishGrowth(s, turn(s, 0, 'wish-children')); assert.equal(familySize(r.state.players[0]!), 3); assert.equal(r.state.players[0]!.rooms, 2)
       assertUndoRestored(before, s.undoAction()); r = finishGrowth(s, turn(s, 0, 'wish-children')); assert.equal(familySize(r.state.players[0]!), 3)

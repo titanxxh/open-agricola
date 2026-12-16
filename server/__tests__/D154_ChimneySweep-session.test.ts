@@ -2,6 +2,7 @@ import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { getCardEffect } from '../../shared/cards/card-effects'
 import { setWorkersAtHome } from '../../shared/domain/player'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/D/D154_ChimneySweep'
 import '../../shared/cards/A/A087_Conservator'
@@ -51,6 +52,7 @@ const setup = (options: SetupOptions = {}) => {
     space.roundAvailable = 1
     space.takenBy = []
   }
+  revealRoundSpaces(state, 'house-redevelopment')
 
   session.loadState(state)
   return session

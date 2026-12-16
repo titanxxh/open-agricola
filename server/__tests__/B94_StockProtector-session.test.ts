@@ -1,6 +1,6 @@
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 import { requireActiveCardRegistry } from '../../shared/cards/active-registry'
 import type { GameState } from '../../shared/contract/types'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
@@ -53,6 +53,7 @@ describe('B094_StockProtector session', () => {
       ...player.resources,
       wood: 6,
     }
+    revealRoundSpaces(state, 'fencing')
 
     session.loadState(state)
 
@@ -99,6 +100,7 @@ describe('B094_StockProtector session', () => {
     const player = state.players[0]!
     player.occupationPlayed.push(CARD_ID)
     player.resources = { ...player.resources, wood: 0 }
+    revealRoundSpaces(state, 'fencing')
 
     session.loadState(state)
 
@@ -224,6 +226,7 @@ describe('B094 immediately after that Fencing action (#1889)', () => {
         const free = state.roundActionOrder.indexOf(null)
         state.roundActionOrder[free] = 'farm-redevelopment'
       }
+      revealRoundSpaces(state, 'farm-redevelopment')
       const player = state.players[0]!
       player.houseType = 'wood'
       Object.assign(player.resources, { clay: 2, reed: 1, wood: 4 })

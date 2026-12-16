@@ -1,6 +1,7 @@
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { resolveTriggerIfPresent } from './_helpers/trigger-select'
 import { executeCardListener } from '../../shared/cards/card-listeners'
@@ -114,6 +115,7 @@ describe('A017_ReclamationPlow session', () => {
     const sheepMarket = state.actionSpaces.find((space) => space.id === 'sheep-market')
     if (!sheepMarket) throw new Error('sheep-market missing')
     sheepMarket.resources.sheep = 1
+    revealRoundSpaces(state, 'sheep-market')
 
     session.loadState(state)
 
@@ -149,6 +151,7 @@ describe('A017_ReclamationPlow session', () => {
     state.currentPlayerIndex = 0
     state.players[0]!.minorPlayed.push(CARD_ID)
     state.actionSpaces.find((space) => space.id === 'sheep-market')!.resources.sheep = 1
+    revealRoundSpaces(state, 'sheep-market')
     session.loadState(state)
 
     session.takeAction(0, 'sheep-market')

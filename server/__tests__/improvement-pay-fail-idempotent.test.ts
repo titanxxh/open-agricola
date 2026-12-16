@@ -1,7 +1,7 @@
 import { afterEach, describe, it, expect } from 'vitest'
 import type { GameSession } from '../game/authoritative-session'
 import { setWorkersAtHome } from '../../shared/domain/player'
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 
 describe('improvement: pay fail idempotent', () => {
   const sessions: GameSession[] = []
@@ -22,6 +22,7 @@ describe('improvement: pay fail idempotent', () => {
         if (!state.availableMajorImprovements.includes('Major_Fireplace1')) {
           state.availableMajorImprovements.push('Major_Fireplace1')
         }
+        revealRoundSpaces(state, 'major-improvement')
       },
     })
     sessions.push(session)

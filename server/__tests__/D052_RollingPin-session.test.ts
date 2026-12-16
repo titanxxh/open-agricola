@@ -2,6 +2,7 @@ import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { markAllWorkersUsed, setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/D/D052_RollingPin'
 import assert from 'node:assert/strict'
@@ -40,6 +41,7 @@ const setup = ({
   player.occupationPlayed = Array.from({ length: occupations }, (_, index) => `__occupation_${index}__`)
   player.resources.wood = wood
   player.resources.clay = clay
+  revealRoundSpaces(state, 'major-improvement')
   session.loadState(state)
   return session
 }

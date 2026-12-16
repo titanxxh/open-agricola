@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 import { expectWait, resolveNonSkipChoice, resolveSkipChoice } from './_helpers/trigger-select'
 
 const greenhouse = 'B171_GreenhouseBuilder'
@@ -60,6 +60,7 @@ describe('ordered actions in a selected xor branch', () => {
           space.resources.reed = 0
           space.resources.stone = 0
         }
+        revealRoundSpaces(state, 'major-improvement')
       },
     })
     onTestFinished(() => session.dispose())

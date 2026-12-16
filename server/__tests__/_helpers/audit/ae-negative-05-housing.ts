@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import type { GameSession, SessionResponse } from '../../../game/authoritative-session'
 import type { PlayerState } from '../../../../shared/contract/types'
 import type { ZoneAssignment } from '../../../../shared/actions/effects/reorganize'
-import { createWorkSession } from '../session-fixtures'
+import { createWorkSession, revealRoundSpaces } from '../session-fixtures'
 import { assertRejectedUnchanged, confirmNext } from '../negative-rule-audit'
 
 export const SHED = 'A010_WoodenShed'
@@ -21,8 +21,8 @@ export function enclose(p: PlayerState, size = 1, stableCount = 0, twoPastures =
   p.fenceSegments = [...new Set(edges)].map(edge => ({ edge, type: 'fence' }))
   p.stableTiles = tiles.slice(0, stableCount)
 }
-export function setup({ card = SHED, played = false, round = 14, resources = {}, houseType = 'wood', emptyFields = 0, plantedFields = 0, cardField = false, houseSheep = false, pastureSize = 0, stableCount = 0, twoPastures = false, opponentPasture = false, opponentFields = false, angler = false, looseStable = false, mudAlso = false, markets = {} }: {
-  card?: string; played?: boolean; round?: number; resources?: Partial<PlayerState['resources']>; houseType?: PlayerState['houseType']; emptyFields?: number; plantedFields?: number; cardField?: boolean; houseSheep?: boolean; pastureSize?: number; stableCount?: number; twoPastures?: boolean; opponentPasture?: boolean; opponentFields?: boolean; angler?: boolean; looseStable?: boolean; mudAlso?: boolean; markets?: Record<string, Partial<PlayerState['resources']>>
+export function setup({ card = SHED, played = false, round = 14, resources = {}, houseType = 'wood', emptyFields = 0, plantedFields = 0, cardField = false, houseSheep = false, pastureSize = 0, stableCount = 0, twoPastures = false, opponentPasture = false, opponentFields = false, angler = false, looseStable = false, mudAlso = false, markets = {}, reveal = [] }: {
+  card?: string; played?: boolean; round?: number; resources?: Partial<PlayerState['resources']>; houseType?: PlayerState['houseType']; emptyFields?: number; plantedFields?: number; cardField?: boolean; houseSheep?: boolean; pastureSize?: number; stableCount?: number; twoPastures?: boolean; opponentPasture?: boolean; opponentFields?: boolean; angler?: boolean; looseStable?: boolean; mudAlso?: boolean; markets?: Record<string, Partial<PlayerState['resources']>>; reveal?: string[]
 } = {}) {
   const s = createWorkSession({ seed: 42, options: { playerCount: 2 }, configure: state => {
     state.round = round; state.availableMajorImprovements = []
@@ -41,6 +41,7 @@ export function setup({ card = SHED, played = false, round = 14, resources = {},
     if (looseStable) p.stableTiles = [{ row: 0, col: 3 }]
     for (const [id, values] of Object.entries(markets)) Object.assign(state.actionSpaces.find(a => a.id === id)!.resources, values)
     if (angler) state.actionSpaces.find(a => a.id === 'fishing')!.resources.food = 1
+    revealRoundSpaces(state, ...reveal)
   } })
   sessions.push(s); assert.equal(s.getState().interaction.stateId, 'idle'); return s
 }

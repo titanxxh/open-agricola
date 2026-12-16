@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { markAllWorkersUsed, setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { readCardExtraData } from '../../shared/cards/helpers/card-state'
 
 import '../../shared/cards/B/B055_MaintenancePremium'
@@ -104,6 +105,7 @@ describe('B055 Maintenance Premium parity', () => {
     const session = setup({ cardId: 'B055_MaintenancePremium', resources: { clay: 2, reed: 1 } })
     const state = session.getState().state
     state.players[0]!.cardStates.B055_MaintenancePremium = { extraData: { foodCount: 0 } }
+    revealRoundSpaces(state, 'house-redevelopment')
     session.loadState(state)
     const response = session.takeAction(0, 'house-redevelopment')
     expect(response.state.players[0]!.houseType).toBe('clay')

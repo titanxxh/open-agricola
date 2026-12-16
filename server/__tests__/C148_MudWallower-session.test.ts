@@ -19,7 +19,7 @@ import '../../shared/cards/C/C148_MudWallower'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit54Resources from './_helpers/audit/ae-negative-54-resources'
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 import { expectCardEffectBeforeHostCollect } from './_helpers/space-use-order'
 
 const CARD_ID = 'C148_MudWallower'
@@ -41,6 +41,7 @@ describe('C148 fencing with existing card animals', () => {
       }))
       owner.pastures = [{ id: 'old', size: 1, tiles: [{ row: 1, col: 2 }], stables: 0, animalType: 'boar', animalCount: 1 }]
     }
+    revealRoundSpaces(state, 'fencing')
     session.loadState(state)
     let response = session.takeAction(0, 'fencing')
     expect(response.ok, response.error).toBe(true)

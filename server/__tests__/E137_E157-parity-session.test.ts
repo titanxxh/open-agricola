@@ -3,6 +3,7 @@ import { GameSession, type SessionResponse } from '../game/authoritative-session
 import { familySize, markAllWorkersUsed, setActiveWorkerCount, setWorkersAtHome } from '../../shared/domain/player'
 import { readCardExtraData } from '../../shared/cards/helpers/card-state'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { confirmPlayerSwitch } from './_helpers/pending-confirms'
 import { resolveTriggerIfPresent } from './_helpers/trigger-select'
 import { autoAdvanceRoundEnd } from './_helpers/round-end'
@@ -318,6 +319,7 @@ describe('E148-E157 parity', () => {
     s.state.players[0]!.houseType = 'stone'
     s.state.players[1]!.houseType = 'clay'
     Object.assign(s.state.players[1]!.resources, { stone: 2, reed: 1 })
+    revealRoundSpaces(s.state, 'house-redevelopment')
     s.loadState(s.state)
     let r = s.takeAction(1, 'house-redevelopment')
     while (r.interaction.stateId === 'wait' && r.interaction.request.kind === 'confirm-player-switch') r = confirmPlayerSwitch(s)

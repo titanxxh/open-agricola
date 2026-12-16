@@ -1,6 +1,7 @@
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { readCardExtraData } from '../../shared/cards/helpers/card-state'
 import { resolveTriggerIfPresent } from './_helpers/trigger-select'
 
@@ -92,6 +93,7 @@ describe('B137_Wholesaler session', () => {
     const session = setup()
     const state = session.getState().state
     const initialVeg = state.players[0]!.resources.vegetable
+    revealRoundSpaces(state, 'vegetable-seeds')
     session.loadState(state)
 
     let resp = session.takeAction(0, 'vegetable-seeds')
@@ -116,6 +118,7 @@ describe('B137_Wholesaler session', () => {
       stoneTaken: false,
       cattleTaken: false,
     }
+    revealRoundSpaces(state, 'vegetable-seeds')
     session.loadState(state)
 
     const vegBefore = state.players[0]!.resources.vegetable
@@ -129,6 +132,7 @@ describe('B137_Wholesaler session', () => {
     const session = setup()
     const state = session.getState().state
     const initialBoar = state.players[0]!.resources.boar
+    revealRoundSpaces(state, 'pig-market')
     session.loadState(state)
 
     let resp = session.takeAction(0, 'pig-market')
@@ -149,6 +153,7 @@ describe('B137_Wholesaler session', () => {
     const session = setup()
     const state = session.getState().state
     const initialStone = state.players[0]!.resources.stone
+    revealRoundSpaces(state, 'eastern-quarry')
     session.loadState(state)
 
     let resp = session.takeAction(0, 'eastern-quarry')
@@ -168,6 +173,7 @@ describe('B137_Wholesaler session', () => {
     const session = setup()
     const state = session.getState().state
     const initialCattle = state.players[0]!.resources.cattle
+    revealRoundSpaces(state, 'cattle-market')
     session.loadState(state)
 
     let resp = session.takeAction(0, 'cattle-market')

@@ -3,6 +3,7 @@ import { GameSession, type SessionResponse } from '../game/authoritative-session
 import { markAllWorkersUsed, setWorkersAtHome } from '../../shared/domain/player'
 import { readCardExtraData, writeCardExtraData, writeCardInfobox } from '../../shared/cards/helpers/card-state'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/E/E056_RomanPot'
 import assert from 'node:assert/strict'
@@ -46,6 +47,7 @@ const setup = ({
     writeCardInfobox(owner, CARD_ID, `${cardFood} Food`)
   }
   state.roundFirstPlayerId = state.players[firstPlayerIndex]!.id
+  revealRoundSpaces(state, 'major-improvement')
   session.loadState(state)
   return session
 }

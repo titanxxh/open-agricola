@@ -8,6 +8,7 @@ import { runCardEffectHook } from '../../shared/cards/card-effects'
 import '../../shared/cards/C/C121_ClayKneader'
 import type { ActionFlow } from '../../shared/contract/types'
 import { confirmPlayerSwitch } from './_helpers/pending-confirms'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import * as audit50Cards from './_helpers/audit/ae-negative-50-cards'
 
 const CARD_ID = 'C121_ClayKneader'
@@ -64,6 +65,7 @@ describe('C121_ClayKneader session', () => {
     const session = setup()
     const state = session.getState().state
     state.round = 3
+    revealRoundSpaces(state, 'vegetable-seeds')
     session.loadState(state)
 
     const clayBefore = session.getState().state.players[0]!.resources.clay

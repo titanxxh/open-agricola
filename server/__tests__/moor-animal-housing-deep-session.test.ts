@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { setupMoorAudit, playMoorAuditMinor } from './_helpers/moor-rules-audit'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { markAllWorkersUsed, familySize } from '../../shared/domain/player'
 import { countUnusedFarmyardSpaces } from '../../shared/domain/farmyard-usage'
 
@@ -42,6 +43,7 @@ describe('Moor animal housing clause audit', () => {
     player.stableTiles = [{ row: 1, col: 2 }]
     player.stableAnimals = { '1-2': { animalType: 'cattle', animalCount: 1 } }
     session.state.actionSpaces.find((space) => space.id === 'pig-market')!.resources.boar = 1
+    revealRoundSpaces(session.state, 'pig-market')
     session.loadState(session.state)
     let response = session.takeAction(0, 'pig-market')
     expect(response.ok, response.error).toBe(true)

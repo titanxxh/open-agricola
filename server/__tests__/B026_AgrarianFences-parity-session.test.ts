@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/B/B026_AgrarianFences'
 
@@ -105,7 +105,10 @@ describe('B026 Agrarian Fences parity', () => {
   })
 
   it('B026 S5: Agrarian Fences adds no fence branch outside Grain Utilization', () => {
-    const response = setup({ grain: 1, field: true }).takeAction(0, 'cultivation')
+    const session = setup({ grain: 1, field: true })
+    revealRoundSpaces(session.state, 'cultivation')
+    session.loadState(session.state)
+    const response = session.takeAction(0, 'cultivation')
 
     expect(response.ok, response.error).toBe(true)
     if (response.interaction.stateId !== 'wait') return

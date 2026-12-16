@@ -5,6 +5,7 @@ import { GameSession } from '../game/authoritative-session'
 import { getCardEffect } from '../../shared/cards/card-effects'
 import { familySize, markAllWorkersUsed, setActiveWorkerCount, setWorkersAtHome, workersAvailable } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/B/B010_Caravan'
 import '../../shared/cards/register-all'
@@ -67,6 +68,7 @@ const setupSession = (played: boolean) => {
   player.resources.food = 3
   if (played) player.minorPlayed = [CARD_ID]
   else player.minorHand = [CARD_ID]
+  revealRoundSpaces(state, 'wish-children')
   session.loadState(state)
   return session
 }

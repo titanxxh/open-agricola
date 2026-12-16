@@ -3,6 +3,7 @@ import { GameSession, type SessionResponse } from '../game/authoritative-session
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import { resolveTriggerIfPresent } from './_helpers/trigger-select'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/A/A066_FeedingDish'
 import assert from 'node:assert/strict'
@@ -35,6 +36,7 @@ const setupPurchase = () => {
   setWorkersAtHome(state, opponent, 2)
   opponent.minorHand = [FILLER]
   opponent.occupationHand = [FILLER]
+  revealRoundSpaces(state, 'major-improvement')
   session.loadState(state)
   return session
 }

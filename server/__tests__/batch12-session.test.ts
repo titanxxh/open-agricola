@@ -10,7 +10,7 @@ import '../../shared/cards/A/A082_WorkCertificate'
 import type { ActionChoiceOption } from '../../shared/contract/types'
 import { confirmPlayerSwitch } from './_helpers/pending-confirms'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 
 describe('A054_Credit session', () => {
   it('devPlayCard plays the catalog card and runs its onBuy', () => {
@@ -155,6 +155,7 @@ describe('B016_MiningHammer session', () => {
       reed: 5,
       stone: 5,
     }
+    revealRoundSpaces(state, 'house-redevelopment')
     session.loadState(state)
 
     let resp = session.takeAction(0, 'house-redevelopment')

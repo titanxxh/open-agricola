@@ -4,7 +4,7 @@ import { GameSession } from '../game/authoritative-session'
 import { getCardEffect } from '../../shared/cards/card-effects'
 import { executeCardListener, getRegisteredCardListeners, type CardListenerContext } from '../../shared/cards/card-listeners'
 import { emptyResources } from '../../shared/contract/state-constants'
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 import { assertRejectedUnchanged, getChoiceOptions } from './_helpers/session-assertions'
 import { setWorkersAtHome } from '../../shared/domain/player'
 
@@ -39,6 +39,7 @@ const setupMajorImprovementAffordable = () => {
   p1.occupationHand = ['__test_placeholder__']
   state.players[1]!.minorHand = ['__test_placeholder__']
   state.players[1]!.occupationHand = ['__test_placeholder__']
+  revealRoundSpaces(state, 'major-improvement')
   session.loadState(state)
   return session
 }
@@ -62,6 +63,7 @@ const setupMajorImprovementWithBakeProvider = () => {
   p1.occupationHand = ['__test_placeholder__']
   state.players[1]!.minorHand = ['__test_placeholder__']
   state.players[1]!.occupationHand = ['__test_placeholder__']
+  revealRoundSpaces(state, 'major-improvement')
   session.loadState(state)
   return session
 }

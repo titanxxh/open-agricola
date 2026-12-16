@@ -5,6 +5,7 @@ import { createOfficialCardRegistry } from '../../shared/cards/__tests__/card-en
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { executeCardListener, getRegisteredCardListeners, type CardListenerContext } from '../../shared/cards/card-listeners'
 
@@ -249,6 +250,7 @@ describe('A087_Conservator session sourceCard', () => {
     })
     const state = session.getState().state
     state.round = 6
+    revealRoundSpaces(state, 'house-redevelopment')
     setWorkersAtHome(state, state.players[0]!, 2)
     session.loadState(state)
 
@@ -313,6 +315,7 @@ describe('A087 Conservator parity', () => {
     })
     const state = session.getState().state
     state.round = 6
+    revealRoundSpaces(state, 'house-redevelopment')
     setWorkersAtHome(state, state.players[0]!, 2)
     session.loadState(state)
 
@@ -329,6 +332,7 @@ describe('A087 Conservator parity', () => {
     })
     const state = session.getState().state
     state.round = 6
+    revealRoundSpaces(state, 'house-redevelopment')
     setWorkersAtHome(state, state.players[0]!, 2)
     session.loadState(state)
 
@@ -345,6 +349,7 @@ describe('A087 Conservator parity', () => {
     })
     const state = session.getState().state
     state.round = 6
+    revealRoundSpaces(state, 'house-redevelopment')
     setWorkersAtHome(state, state.players[0]!, 2)
     session.loadState(state)
 
@@ -361,6 +366,7 @@ describe('A087 Conservator parity', () => {
     })
     const state = session.getState().state
     state.round = 6
+    revealRoundSpaces(state, 'house-redevelopment')
     setWorkersAtHome(state, state.players[0]!, 2)
     session.loadState(state)
 
@@ -378,6 +384,7 @@ describe('A087 Conservator parity', () => {
     })
     const state = session.getState().state
     state.round = 6
+    revealRoundSpaces(state, 'house-redevelopment')
     setWorkersAtHome(state, state.players[0]!, 2)
     session.loadState(state)
 
