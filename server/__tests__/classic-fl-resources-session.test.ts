@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { GameState } from '../../shared/contract/types'
 import { CFL005_Brabant } from '../../shared/cards/classic/CFL/CFL005_Brabant'
+import { CFL007_DiamondTradingPost } from '../../shared/cards/classic/CFL/CFL007_DiamondTradingPost'
 import { CFL012_Cart } from '../../shared/cards/classic/CFL/CFL012_Cart'
 import { CFL018_Oce } from '../../shared/cards/classic/CFL/CFL018_Oce'
 import { CFL030_WildBoarHunt } from '../../shared/cards/classic/CFL/CFL030_WildBoarHunt'
@@ -10,6 +11,7 @@ import { CFL048_Botanist } from '../../shared/cards/classic/CFL/CFL048_Botanist'
 import { CFL061_BlacklegChicken } from '../../shared/cards/classic/CFL/CFL061_BlacklegChicken'
 import { recordRoundPlacement } from '../../shared/cards/helpers/round-placement'
 import { computeHarvestFeedingRequirement } from '../../shared/actions/helpers/harvest-feeding-requirement'
+import { mixedSession } from './_helpers/classic-mixed-session'
 import { confirmTurns, flOptions, flSession } from './_helpers/classic-fl'
 import { choose, playImprovement, bonusScore } from './_helpers/card-play-lifecycle'
 import { createWorkSession } from './_helpers/session-fixtures'
@@ -142,6 +144,24 @@ describe('FL: resource triggers, restrictions, and scoring', () => {
       wood: allowed && target === 'forest' ? 6 : 0,
       boar: allowed && target === 'pig-market' ? 1 : 0,
     })
+  })
+
+  it('Diamond Trading Post withdraws later deposits along with the initial stones, once', () => {
+    const id = CFL007_DiamondTradingPost.id
+    const session = mixedSession(7, (_, player) => {
+      player.minorPlayed = [id]
+      player.resources.stone = 2
+      player.cardStates[id] = { counters: { stone: 4, trades: 1 } }
+    })
+    const action = id + '-withdraw'
+    const taken = session.takeAnytimeAction(0, action)
+    expect(taken.ok, taken.error).toBe(true)
+    const player = taken.state.players[0]!
+    expect(player.resources.stone).toBe(6)
+    expect(player.cardStates[id]?.counters).toMatchObject({ stone: 0, trades: 1 })
+    expect(taken.interaction.anytimeActions.map(option => option.id)).not.toContain(action)
+    expect(session.takeAnytimeAction(0, action).ok).toBe(false)
+    expect(session.state.players[0]!.resources.stone).toBe(6)
   })
 
   it('keeps the saved id for the Brakel Chicken display name', () => {
