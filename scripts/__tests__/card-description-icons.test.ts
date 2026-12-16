@@ -42,6 +42,7 @@ const PROTECTED_PHRASES = [
   /\bgrain seeds\b/gi,
   /\bvegetable seeds\b/gi,
   /\bforest pasture\b/gi,
+  /\bFarmers of the Moor\b/gi,
   /\bMuseum of the Moors\b/gi,
   /\bLiving History Museum\b/gi,
   /\bClay Oven\b/gi,
@@ -70,6 +71,14 @@ const textWithoutIconTokens = (text: string) => {
 describe('card description icons', () => {
   it('allows pasture wording to remain plain text', () => {
     expect(ICON_WORD_RE.test(textWithoutIconTokens('pasture pastures'))).toBe(false)
+  })
+
+  it('allows the expansion name Farmers of the Moor in plain text', () => {
+    expect(ICON_WORD_RE.test(textWithoutIconTokens('In Farmers of the Moor, remove a <MOOR>.'))).toBe(false)
+  })
+
+  it('still flags an unmarked moor outside the expansion name', () => {
+    expect(ICON_WORD_RE.test(textWithoutIconTokens('In Farmers of the Moor, remove a moor.'))).toBe(true)
   })
 
   it('keeps icon-like words tokenized in production card descriptions', () => {
