@@ -8,7 +8,7 @@ import type { CardImpl } from '../registry'
 
 const CARD_ID = 'B096_TreeFarmJoiner'
 
-const improvementBody = { kind: 'optional', body: { kind: 'action', actionId: 'improvement', params: { types: ['minor'] }, policy: { trueAction: false } } } satisfies RuleBody
+const improvementBody = { kind: 'optional', body: { kind: 'action', actionId: 'improvement', params: { types: ['minor'] } } } satisfies RuleBody
 
 const timedRules = [{ retainAfterCardLeaves: true, key: 'after-scheduled-wood', at: { kind: 'future-source', phase: 'afterReceive' }, body: improvementBody }] satisfies readonly TimedRule[]
 
