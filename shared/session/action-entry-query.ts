@@ -1,7 +1,7 @@
 import type { PersonUseReceipt } from '../contract/person-use'
 import type { ActionHookRegistry } from '../actions/hooks'
 import type { ActionSpace, GameState, PlayerState } from '../contract/types'
-import { canEnterSpace, canUseExclusiveSpace, computeAllowedPlacementSpaces } from '../actions/helpers/placement-availability'
+import { canEnterSpace, computeAllowedPlacementSpaces } from '../actions/helpers/placement-availability'
 import { addLinkedSpaceBlocks, addWorkerRef, isSpaceBlocked, isSpaceOccupied } from '../domain/space'
 import { recordActionSnapshot, writeActionSnapshotExtraData } from '../cards/helpers/action-snapshot'
 import { recordRoundPlacement } from '../cards/helpers/round-placement'
@@ -49,7 +49,7 @@ export const canEnterActionSpace = (
   options: ActionEntryQueryOptions,
 ): boolean => {
   if (isSpaceBlocked(space)) return false
-  if (!canUseExclusiveSpace(space, player, state)) return false
+  if (!canEnterSpace(space, player, state)) return false
   if (space.strictCanExecute || options.isActionDoable) {
     const baseDoable = () => space.canBeExecutedByPlayer(state, player, { actionHooks: options.actionHooks })
     if (!(options.isActionDoable?.(space, baseDoable) ?? baseDoable())) return false
