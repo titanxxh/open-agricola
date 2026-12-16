@@ -1,3 +1,4 @@
+import { faceDownOccupationId } from '../../helpers/cards-in-play'
 import { defineOccupationCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
 import { registerAdHocAction } from '../../../actions/helpers/ad-hoc-action-registry'
@@ -73,13 +74,13 @@ registerAdHocAction({
       state.ordinaryCardDecks.occupation.shift()!,
     ]
     writeCardExtraData(player, CARD_ID, 'faceDownOccupations', hidden)
-    player.extraOccupationsFromCards.push(`${CARD_ID}:faceDown:${hidden.length}`)
+    player.extraOccupationsFromCards.push(faceDownOccupationId(CARD_ID, hidden.length))
     writeCardExtraData(
       player,
       CARD_ID,
       'publicCardMarkers',
       hidden.map((_id, index) => ({
-        id: `${CARD_ID}:faceDown:${index + 1}`,
+        id: faceDownOccupationId(CARD_ID, index + 1),
         label: 'Occupation',
         labelKey: 'ui.occupationCards',
         sourceCardId: CARD_ID,

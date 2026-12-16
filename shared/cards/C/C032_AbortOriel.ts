@@ -1,20 +1,12 @@
+import { countCardsInPlay } from '../helpers/cards-in-play'
 import { defineMinorCard } from '../card-source'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C032_AbortOriel'
 
 const cardImpl = {
-  prerequisiteCheck: (_player, state) => {
-    if (!state) return true
-    for (const other of state.players ?? []) {
-      const count =
-        (other.improvements?.length ?? 0) +
-        (other.minorPlayed?.length ?? 0) +
-        (other.occupationPlayed?.length ?? 0)
-      if (count >= 5) return false
-    }
-    return true
-  },
+  prerequisiteCheck: (_player, state) =>
+    (state?.players ?? []).every(player => countCardsInPlay(player) < 5),
   reaches: [] as readonly string[],
 } satisfies CardImpl
 

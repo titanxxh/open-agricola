@@ -1,3 +1,4 @@
+import { countCardsInPlay } from '../helpers/cards-in-play'
 import { defineMinorCard } from '../card-source'
 import { queueFutureMeeplesFlow } from '../../actions/effects/internal/future-meeples'
 import type { CardImpl } from '../registry'
@@ -5,13 +6,7 @@ import type { CardImpl } from '../registry'
 const CARD_ID = 'D047_Churchyard'
 
 const cardImpl = {
-  prerequisiteCheck: (player) => {
-    const total =
-      player.occupationPlayed.length
-      + player.minorPlayed.length
-      + player.improvements.length
-    return total >= 10
-  },
+  prerequisiteCheck: (player) => countCardsInPlay(player) >= 10,
   effect: {
   id: CARD_ID,
   onBuy: (state, player) => {
