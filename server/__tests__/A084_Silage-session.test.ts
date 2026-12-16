@@ -219,11 +219,11 @@ describe('A084 Silage parity', () => {
     expect(response.state.players[0]!.resources).toMatchObject({ grain: 1, sheep: 1 })
   })
 
-  it('A084 S9: characterize a played Silage after the farm drops below two fields', () => {
+  it('A084 S9: a played Silage still works after the farm drops below two fields', () => {
     const session = roundSession({ fields: 1 })
-    const response = session.performRoundEnd()
+    const response = placeAnimals(session, chooseAnimal(session, cardPrompt(session), 'sheep'))
 
-    expect(hasSilageOffer(response)).toBe(false)
+    expect(response.state.players[0]!.resources).toMatchObject({ grain: 0, sheep: 3 })
   })
 
   it('restores and undoes a chosen field payment', () => {

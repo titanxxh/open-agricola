@@ -5,7 +5,7 @@ import { registerSelectionEffect } from '../../../actions/helpers/selection-effe
 import { registerHarvestCountModifier } from '../../../actions/helpers/harvest-count-registry'
 import { mutateLogicalFields, getFarmyardFields } from '../../helpers/card-field'
 import { gainLeaf } from '../../helpers/pay-gain-node'
-import { positionKey } from '../../../domain/farm'
+import { parsePositionKey, positionKey } from '../../../domain/farm'
 
 const CARD_ID = 'CWM058_AppleTree'
 
@@ -33,6 +33,11 @@ const cardImpl = {
     getFarmyardFields(player).some((field) => field.stacks.length === 0),
   effect: {
     id: CARD_ID,
+    computeLockedFarmTiles: (player) => {
+      const key = readCardExtraData<string>(player, CARD_ID, 'field')
+      const tile = key && parsePositionKey(key)
+      return tile ? [tile] : []
+    },
     onBuy: (_state, player) => ({
       type: 'leaf',
       actionId: 'selection',
