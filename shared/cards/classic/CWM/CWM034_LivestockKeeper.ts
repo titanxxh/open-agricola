@@ -2,7 +2,7 @@ import { defineOccupationCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
 import { readCardExtraData } from '../../helpers/card-state'
 import { gainLeaf, payGainActionFlow } from '../../helpers/pay-gain-node'
-import { getBreedThreshold } from '../../card-effects'
+import { canBreedAnimals } from '../../../actions/effects/breed'
 
 const CARD_ID = 'CWM034_LivestockKeeper'
 
@@ -31,9 +31,7 @@ const cardImpl = {
         )
           return
         const eligible = (['sheep', 'boar', 'cattle'] as const).filter(
-          (animal) =>
-            player.resources[animal] >=
-            getBreedThreshold(state, player, animal, { sourceCard: 'harvest' }),
+          animal => canBreedAnimals(state, player, { sourceCard: 'harvest', animalTypes: [animal] }),
         )
         if (!eligible.length) return
         return {
