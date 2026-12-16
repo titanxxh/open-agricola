@@ -55,6 +55,7 @@ export type ActionHookResult = {
   actionId?: string
   extraData?: Record<string, unknown>
   extraOptions?: ActionChoiceOption[]
+  occupiedSpaceCost?: ActionFlow
   extraExchanges?: import('../contract/cards').CardExchange[]
   followUpActions?: FollowUpAction[]
   flow?: ActionFlow

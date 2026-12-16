@@ -1,3 +1,6 @@
+import type { ActionFlow } from '../../../contract/types'
+import { hasCollectableResources } from '../../../actions/effects/collect'
+import { otherOccupiedSpaceGrants } from '../../../actions/helpers/placement-availability'
 import { defineOccupationCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
 import { OCCUPIED_SPACE_CHOICE_PREFIX } from '../../../actions/helpers/placement-constants'
@@ -22,10 +25,25 @@ registerAdHocAction({
   roundAvailable: 1,
   gainPerRound: {},
   canBeExecutedByPlayer: () => true,
-  execute: ({ space }) =>
-    animals[space.id]
-      ? { type: 'flow', flow: gainLeaf(CARD_ID, { [animals[space.id]!]: 1 }) }
-      : { type: 'fail', errorKey: 'log.action' },
+  execute: (context) => {
+    const { space } = context
+    const animal = animals[space.id]
+    if (!animal) return { type: 'fail', errorKey: 'log.action' }
+    const takeOne = gainLeaf(CARD_ID, { [animal]: 1 })
+    if (!hasCollectableResources({ state: context.state, space })) return { type: 'flow', flow: takeOne }
+    const grants = otherOccupiedSpaceGrants(context, CARD_ID)
+    const free = grants.find(grant => !grant.occupiedSpaceCost)
+    const choices = (free ? [free] : grants).map((grant): ActionFlow => ({
+      type: 'seq',
+      sourceCard: grant.sourceCard,
+      choiceLabelKey: space.nameKey,
+      children: [
+        ...(grant.occupiedSpaceCost ? [grant.occupiedSpaceCost] : []),
+        { type: 'leaf', actionId: 'collect' },
+      ],
+    }))
+    return { type: 'flow', flow: choices.length ? { type: 'xor', children: [takeOne, ...choices] } : takeOne }
+  },
 })
 const cardImpl = {
   effect: {
