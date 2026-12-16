@@ -39,6 +39,27 @@ export const getReturningPersonPlacements = (state: GameState): ReturnHomePlacem
 export const getRoundPlacementDetails = (player: PlayerState): RoundPlacementEntry[] =>
   (player.cardStates?.[ROUND_PLACEMENT_CARD_ID]?.extraData?.placements as RoundPlacementEntry[] | undefined) ?? []
 
+export const withoutLastRoundPlacement = (
+  player: PlayerState,
+  spaceId: string,
+  workerId: string,
+): PlayerState => {
+  const placements = getRoundPlacementDetails(player)
+  const last = placements.at(-1)
+  if (last?.spaceId !== spaceId || last.workerId !== workerId || last.relocation) return player
+  const history = player.cardStates[ROUND_PLACEMENT_CARD_ID]!
+  return {
+    ...player,
+    cardStates: {
+      ...player.cardStates,
+      [ROUND_PLACEMENT_CARD_ID]: {
+        ...history,
+        extraData: { ...history.extraData, placements: placements.slice(0, -1) },
+      },
+    },
+  }
+}
+
 export const getRoundPlacementOrder = (player: PlayerState): string[] =>
   getRoundPlacementDetails(player).map(e => e.spaceId)
 
