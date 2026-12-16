@@ -99,7 +99,8 @@ describe(MAZE, () => {
   it('excludes Corn Maze from playable minors with only one grain field', () => {
     const session = setup((_state, owner) => {
       owner.fields = [field(0, 1, 'grain', 'vegetable')]
-      owner.minorHand = [MAZE, TRAPPIST, 'E080_RockGarden']
+      owner.resources.wood = 2
+      owner.minorHand = [MAZE, TRAPPIST, 'E080_RockGarden', 'A057_MilkingParlor']
     })
     const meeting = session.takeAction(0, 'meeting-place')
     assert(meeting.interaction.stateId === 'wait')
@@ -108,7 +109,9 @@ describe(MAZE, () => {
     const menu = choose(session, meeting, branch.value)
     assert(menu.interaction.stateId === 'wait')
     const offered = menu.interaction.request.options?.map(option => option.value)
-    expect(offered).toContain(TRAPPIST)
+    expect(offered).toContain('E080_RockGarden')
+    expect(offered).toContain('A057_MilkingParlor')
+    expect(offered).not.toContain(TRAPPIST)
     expect(offered).not.toContain(MAZE)
     expect(session.resolveChoice(0, MAZE).ok).toBe(false)
     expect(session.state.players[0]!.resources.food).toBe(8)
