@@ -11106,7 +11106,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
       "Each time you use an accumulation space with exactly 2/4/6 goods on it, you can leave 1/2/3 goods on the space. If you do, you get 1 <SHEEP>/<PIG>/<CATTLE>."
     ],
     "rules": [
-      "First collect all the goods and house any animals. You may then return half the goods to the space for the indicated animal. Other cards count the amount you took before returning any goods."
+      "Take all goods and house any animals. You may then return half for the animal shown. Other cards count the full amount taken."
     ],
     "cost": {},
     "players": "5+",
