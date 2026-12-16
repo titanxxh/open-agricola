@@ -3,6 +3,8 @@ import type { CardListenerRegistration, CardListenerContext } from '../card-list
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { fieldOperationFlow } from '../../actions/plans/field-operation'
 import type { CardImpl } from '../registry'
+import { collectLockedFarmTileKeys } from '../card-effects'
+import { positionKey } from '../../domain/farm'
 import { getLogicalFields } from '../helpers/card-field'
 
 const CARD_ID = 'C018_RollOverPlow'
@@ -15,11 +17,14 @@ const anytimeListener: CardListenerRegistration = {
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const plantedFields = getLogicalFields(context.player).filter((field) => field.stacks.length > 0)
     if (plantedFields.length < 3) return
+    const locked = collectLockedFarmTileKeys(context.player)
+    const discardable = plantedFields.filter(field => field.kind !== 'farmyard' || !locked.has(positionKey(field)))
+    if (!discardable.length) return
     return {
       flow: {
         type: 'seq',
         children: [
-          fieldOperationFlow(CARD_ID, { kind: 'discard-all' }, plantedFields.map(field => {
+          fieldOperationFlow(CARD_ID, { kind: 'discard-all' }, discardable.map(field => {
             const slot = [...field.slots].reverse().find(candidate => candidate.stack)!
             return { ...slot.tile, ...(field.sourceCard ? { sourceCard: field.sourceCard, groupKey: field.groupKey, cardFieldSlot: slot.index } : {}) }
           })),

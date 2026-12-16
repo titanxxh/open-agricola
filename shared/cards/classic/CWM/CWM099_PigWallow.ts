@@ -3,7 +3,7 @@ import {
   registerSelectionValidator,
 } from '../../../actions/helpers/selection-effect-registry'
 import type { ActionFlow, GameState, PlayerState } from '../../../contract/types'
-import { positionKey } from '../../../domain/farm'
+import { parsePositionKey, positionKey } from '../../../domain/farm'
 import { defineMinorCard } from '../../card-source'
 import {
   listReturnableEmptyFieldTiles,
@@ -27,8 +27,9 @@ registerSelectionValidator(SELECT, ({ player, positions }) => {
 })
 
 registerSelectionEffect(SELECT, ({ player, positions, eventSink, recordFarmOperation }): ActionFlow | void => {
-  const [row, col] = positions[0]!.split('-').map(Number)
-  const receipt = returnEmptyFieldTile(player, { row: row!, col: col! }, CARD_ID, eventSink)
+  const tile = parsePositionKey(positions[0]!)
+  if (!tile) return
+  const receipt = returnEmptyFieldTile(player, tile, CARD_ID, eventSink)
   if (!receipt) return
   recordFarmOperation?.(receipt)
   return { type: 'leaf', actionId: 'fence', sourceCard: CARD_ID, actionContext: ONE_SPACE_PASTURE_CONTEXT }

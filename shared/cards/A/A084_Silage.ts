@@ -20,7 +20,6 @@ const cardImpl = {
   onReturnHome: (state, player) => {
     if (harvestRounds.includes(state.round)) return
     const fields = getLogicalFields(player)
-    if (fields.length < 2) return
 
     const hasGrain = player.resources.grain >= 1 || fields.some(
       (field) => [...field.slots].reverse().find((slot) => slot.stack)?.stack?.kind === 'grain',

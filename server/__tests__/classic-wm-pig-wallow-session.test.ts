@@ -55,6 +55,37 @@ function offersPigWallow(session: GameSession): boolean {
 }
 
 describe('CWM099_PigWallow session', () => {
+  it('returns a field on a left extension without dropping the coordinate sign', () => {
+    const session = setup(state => {
+      const player = state.players[0]!
+      const tile = { row: 1, col: -1 }
+      player.farmyardExtensions = [{ id: 'left', tiles: [tile, { row: 2, col: -1 }] }]
+      player.fields.push({ ...tile, stacks: [] })
+    })
+    const returned = returnField(session, '1--1')
+    expect(returned.state.players[0]!.fields).toEqual([{ row: 0, col: 2, stacks: [] }])
+    expect(fence(session, SINGLE_SPACE['1-3']).ok).toBe(true)
+  })
+
+  it('retires only the food attached to the returned field, even when the site is reused', () => {
+    const fallow = 'M095_FallowFields'
+    const session = setup(state => {
+      const player = state.players[0]!
+      player.minorPlayed = [fallow]
+      player.fields.push({ row: 0, col: 3, stacks: [] })
+      player.farmyardSpaceStates = ['0-2', '0-3'].map(spaceKey => ({
+        spaceKey, sourceCardId: fallow, kind: 'field-goods-token', resources: { food: 2 }, claimPolicy: 'when-sowed',
+      }))
+    })
+    const returned = returnField(session, '0-2')
+    expect(returned.state.players[0]!.farmyardSpaceStates).toMatchObject([{ spaceKey: '0-3', resources: { food: 2 } }])
+    const fenced = fence(session, SINGLE_SPACE['0-2'])
+    expect(fenced.state.players[0]!.farmyardSpaceStates).toMatchObject([{ spaceKey: '0-3' }])
+    const undone = session.undoAction()
+    expect(undone.ok).toBe(true)
+    expect(undone.state.players[0]!.farmyardSpaceStates).toHaveLength(2)
+  })
+
   it('returns the empty field, fences that space for free, and passes the card left', () => {
     const session = setup(() => {})
     const returned = returnField(session, '0-2')

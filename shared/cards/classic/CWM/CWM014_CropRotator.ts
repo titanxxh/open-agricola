@@ -2,7 +2,8 @@ import { receiveFromCardLeaf } from '../../../actions/effects/receive'
 import { registerAdHocAction } from '../../../actions/helpers/ad-hoc-action-registry'
 import type { DraftGameEvent, FarmCropRemovedEvent, ResourceLocation } from '../../../contract/events'
 import type { ActionFlow, FarmTilePosition, Resource } from '../../../contract/types'
-import { permittedSowCrops } from '../../../domain/farmyard-interaction'
+import { positionKey } from '../../../domain/farm'
+import { getPermittedExtraSowableFields, permittedSowCrops } from '../../../domain/farmyard-interaction'
 import type { CardListenerContext } from '../../card-listeners'
 import { defineOccupationCard } from '../../card-source'
 import { getLogicalFields, mutateLogicalFields, type LogicalField } from '../../helpers/card-field'
@@ -116,17 +117,16 @@ const findFieldForLocation = (
 }
 
 const buildExcludedFields = (
+  player: CardListenerContext['player'],
   fields: readonly LogicalField[],
-  targetFieldId: string,
-): FarmTilePosition[] =>
-  fields.flatMap((field) => {
-    if (field.id === targetFieldId) return []
-    const positions: FarmTilePosition[] = [{ row: field.row, col: field.col }]
-    for (const slot of field.slots) {
-      positions.push({ row: slot.tile.row, col: slot.tile.col })
-    }
-    return positions
-  })
+  target: LogicalField,
+): FarmTilePosition[] => {
+  const allowed = new Set([positionKey(target), ...target.slots.map(slot => positionKey(slot.tile))])
+  return [
+    ...fields.filter(field => field.kind === 'farmyard').map(({ row, col }) => ({ row, col })),
+    ...getPermittedExtraSowableFields(player).map(extra => extra.tile),
+  ].filter(tile => !allowed.has(positionKey(tile)))
+}
 
 const buildRotationResult = (
   context: CardListenerContext,
@@ -177,7 +177,7 @@ const buildRotationResult = (
           minSelections: 1,
           maxSelections: 1,
           autoResolveSingleSelection: true,
-          excludedFields: buildExcludedFields(fields, field.id),
+          excludedFields: buildExcludedFields(context.player, fields, field),
         },
       },
     ]

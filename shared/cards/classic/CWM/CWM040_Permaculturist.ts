@@ -9,7 +9,7 @@ import {
 } from '../../../domain/farmyard-space-states'
 import { addFarmyardSpaceState, commitFarmOperation } from '../../../domain/farm-operations'
 import { fieldOperationFlow } from '../../../actions/plans/field-operation'
-import { gainLeaf } from '../../helpers/pay-gain-node'
+import { reapCropSpaces } from '../../helpers/reap-crop-spaces'
 
 const CARD_ID = 'CWM040_Permaculturist'
 
@@ -49,24 +49,7 @@ const cardImpl = {
       })
       return true
     },
-    onHarvestFieldPhase: (_state, player) => {
-      const count = ownSpaces(player).length
-      if (!count) return
-      const states = getFarmyardSpaceStates(player).flatMap((s) =>
-        s.sourceCardId !== CARD_ID || s.kind !== 'non-field-crop-space'
-          ? [s]
-          : (s.crop?.remaining ?? 0) > 1
-            ? [{ ...s, crop: { kind: 'grain' as const, remaining: s.crop!.remaining - 1 } }]
-            : [],
-      )
-      commitFarmOperation(player, {
-        kind: 'space-states',
-        states,
-        positions: [],
-        sourceCardId: CARD_ID,
-      })
-      return gainLeaf(CARD_ID, { grain: count })
-    },
+    onHarvestFieldPhase: (state, player) => reapCropSpaces(state, player, CARD_ID),
     onBeforeEndGame: (_state, player) => {
       commitFarmOperation(player, {
         kind: 'space-states',

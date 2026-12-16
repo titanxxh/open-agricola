@@ -16,6 +16,12 @@ export const returnEmptyFieldTile = (
   eventSink?: EventSink,
 ): FarmOperationResult | null => {
   if (!listReturnableEmptyFieldTiles(player).some((field) => positionKey(field) === positionKey(tile))) return null
+  const key = positionKey(tile)
+  const spaces = player.farmyardSpaceStates ?? []
+  const states = spaces.filter(space => space.kind !== 'field-goods-token' || space.spaceKey !== key)
+  if (states.length !== spaces.length) {
+    commitFarmOperation(player, { kind: 'space-states', positions: [tile], states, sourceCardId }, eventSink)
+  }
   return commitFarmOperation(player, { kind: 'remove-fields', positions: [tile], sourceCardId }, eventSink)
 }
 
