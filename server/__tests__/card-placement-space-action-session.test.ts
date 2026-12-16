@@ -9,7 +9,9 @@ import { choose } from './_helpers/card-play-lifecycle'
 import { createWorkSession } from './_helpers/session-fixtures'
 
 const CHAPLAIN = 'CFL057_Chaplain'
+const SHED = 'CWM110_StorageShed'
 const KINDLING = 'CWM093_Kindling'
+const WOOD_MINOR = 'C013_WoodSlideHammer'
 const FIREPLACE = 'Major_Fireplace1'
 const BUILDING = ['wood', 'clay', 'reed', 'stone'] as const
 
@@ -54,6 +56,9 @@ const takeMinorAction = (session: GameSession, response: SessionResponse) => {
   return choose(session, response, minor!.value)
 }
 
+const shedGains = (response: SessionResponse) => response.state.events
+  .filter(event => event.type === 'resource.moved' && event.sourceCardId === SHED)
+
 describe('a person placed by a card takes the action of the space it enters', () => {
   it('positive: Kindling builds a Fireplace as a minor improvement on a Meeting Place reached through Chaplain', () => {
     const session = chaplainSession(state => {
@@ -80,5 +85,36 @@ describe('a person placed by a card takes the action of the space it enters', ()
     expect(owner.improvements).toContain(FIREPLACE)
     expect(owner.improvementTypeOverrides?.[FIREPLACE]).toBeUndefined()
     expect(owner.resources.clay).toBe(1)
+  })
+
+  it('positive: Storage Shed pays on a Meeting Place Minor Improvement action reached through Chaplain', () => {
+    const session = chaplainSession(state => {
+      state.players[0]!.minorPlayed = [SHED]
+      state.players[0]!.minorHand = [WOOD_MINOR]
+    })
+    const prompt = takeMinorAction(session, placeWithChaplain(session, 'meeting-place'))
+    expect(prompt.interaction.stateId === 'wait' && prompt.interaction.sourceCard, JSON.stringify(prompt.interaction))
+      .toBe(SHED)
+    const wood = sessionOptions(prompt).find(option => option.effectPreview?.kind === 'resourceExchange'
+      && option.effectPreview.resourcesGained?.wood === 1)!
+    let after = choose(session, prompt, wood.value)
+    if (sessionOptions(after).some(option => option.value === WOOD_MINOR)) after = choose(session, after, WOOD_MINOR)
+    const owner = after.state.players[0]!
+    expect(owner.minorPlayed).toContain(WOOD_MINOR)
+    expect(owner.resources.wood).toBe(0)
+    expect(shedGains(after)).toHaveLength(1)
+  })
+
+  it('negative: a Chaplain placement on a space without a Minor Improvement action gives no Storage Shed resource', () => {
+    const session = chaplainSession(state => {
+      state.players[0]!.minorPlayed = [SHED]
+      state.players[0]!.minorHand = [WOOD_MINOR]
+      state.actionSpaces.find(space => space.id === 'forest')!.resources.wood = 3
+    })
+    const placed = placeWithChaplain(session, 'forest')
+    expect(placed.interaction.stateId === 'wait' && placed.interaction.sourceCard).not.toBe(SHED)
+    expect(placed.state.players[0]!.resources.wood).toBe(3)
+    expect(placed.state.players[0]!.minorHand).toContain(WOOD_MINOR)
+    expect(shedGains(placed)).toHaveLength(0)
   })
 })
