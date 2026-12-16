@@ -88,6 +88,35 @@ describe('Animal Buyer single purchase after the field phase', () => {
     expect(sold.state.events.filter(e => e.type === 'resource.moved' && e.sourceCardId === SLAUGHTERHOUSE)).toHaveLength(1)
   })
 
+  it('counts both purchased sheep toward a played Breed Registry', () => {
+    const registry = 'D036_BreedRegistry'
+    const session = mixedSession(4, (state, owner) => {
+      owner.occupationPlayed = [BUYER]
+      owner.minorPlayed = [registry]
+      owner.cardStates[registry] = { extraData: { boardSheep: 2 } }
+      owner.resources.food = 8
+      owner.rooms = 4
+      owner.roomTiles.push({ row: 0, col: 0 }, { row: 0, col: 1 })
+      owner.stableTiles = [{ row: 0, col: 2 }]
+      for (const player of state.players) markAllWorkersUsed(state, player)
+    })
+    const bonuses = (response: ReturnType<typeof session.getState>) =>
+      response.scores[0]!.categories.find(category => category.key === 'cardBonusVp')?.entries ?? []
+    expect(bonuses(session.getState())).toContainEqual(expect.objectContaining({ cardId: registry, score: 3 }))
+    const response = session.performRoundEnd()
+    const offer = sessionOptions(response).find(option => option.effectPreview?.kind === 'resourceExchange'
+      && option.effectPreview.resourcesGained?.sheep === 2)
+    expect(offer).toBeDefined()
+    let bought = session.resolveChoice(0, offer!.value)
+    if (bought.interaction.stateId === 'wait' && bought.interaction.request.kind === 'animal-reorg') {
+      bought = session.resolveChoice(0, 'confirm', { zones: bought.interaction.request.zones })
+    }
+    expect(bought.ok, bought.error).toBe(true)
+    expect(bought.state.players[0]!.resources.sheep).toBe(3)
+    expect(bought.state.players[0]!.cardStates[registry]?.infobox).toBe('4 / 2')
+    expect(bonuses(bought)).not.toContainEqual(expect.objectContaining({ cardId: registry, score: 3 }))
+  })
+
   it.each([1, 6])('does not charge for an unavailable or declined purchase with %i food', food => {
     const { session, response } = harvest(food)
     const result = food === 1 ? response : session.resolveChoice(0, '__skip__')

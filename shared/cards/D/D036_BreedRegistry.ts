@@ -86,6 +86,14 @@ const sheepMovementDeltas = (context: CardListenerContext) => {
       if (sheep > 0 && event.playerId === owner.id) cardSheep += sheep
       continue
     }
+    if (isResourceExchangedEvent(event)) {
+      if (event.gainedTo.kind === 'player' && event.gainedTo.playerId === owner.id) {
+        const sheep = event.gained.sheep ?? 0
+        if (event.sourceCardId || event.gainedFrom.kind === 'card') cardSheep += sheep
+        else boardSheep += sheep
+      }
+      continue
+    }
     if (!isResourceMovedEvent(event)) continue
     if (event.reason === 'receive' && events.some(candidate => isFutureMeepleResolvedEvent(candidate)
       && candidate.playerId === owner.id && candidate.cardId === event.sourceCardId)) continue
@@ -122,14 +130,17 @@ const hasSheepConvertedToFood = (context: CardListenerContext): boolean => {
 
 const sheepGainHandler: CardListenerRegistration['handler'] = (context) => {
   const deltas = sheepMovementDeltas(context)
-  if (deltas.boardSheep <= 0 && deltas.cardSheep <= 0) return undefined
+  const converted = context.actionId === 'exchange' && hasSheepConvertedToFood(context)
+  const gained = deltas.boardSheep > 0 || deltas.cardSheep > 0
+  if (!gained && !converted) return undefined
   const nextBoardSheep = readCount(context, BOARD_SHEEP_KEY) + deltas.boardSheep
   const nextCardSheep = readCount(context, CARD_SHEEP_KEY) + deltas.cardSheep
   const updates: Array<{ key: string; value: unknown }> = []
   if (deltas.boardSheep > 0) updates.push({ key: BOARD_SHEEP_KEY, value: nextBoardSheep })
   if (deltas.cardSheep > 0) updates.push({ key: CARD_SHEEP_KEY, value: nextCardSheep })
+  if (converted) updates.push({ key: CONVERTED_KEY, value: true })
   return {
-    flow: stateUpdateFlow(context, updates, nextBoardSheep + nextCardSheep),
+    flow: stateUpdateFlow(context, updates, gained ? nextBoardSheep + nextCardSheep : undefined),
     sourceCard: CARD_ID,
     countCardUse: false,
   }
@@ -165,22 +176,13 @@ const opponentFutureMeepleSheepGainListener: CardListenerRegistration = {
   scope: 'opponent',
 }
 
-const sheepConversionHandler: CardListenerRegistration['handler'] = (context) => {
-  if (!hasSheepConvertedToFood(context)) return undefined
-  return {
-    flow: stateUpdateFlow(context, [{ key: CONVERTED_KEY, value: true }]),
-    sourceCard: CARD_ID,
-    countCardUse: false,
-  }
-}
-
 const afterSheepExchangeConversionListener: CardListenerRegistration = {
   id: 'D36-breed-registry-after-exchange-sheep-conversion',
   cardIds: [CARD_ID],
   zones: ['hand', 'played'],
   phases: ['after'],
   actions: ['exchange'],
-  handler: sheepConversionHandler,
+  handler: sheepGainHandler,
 }
 
 const opponentSheepExchangeConversionListener: CardListenerRegistration = {
