@@ -64,10 +64,17 @@ shared/domain/
 - `cardBonusVp` 展示按 `cardId` / `cardType` 归因的卡牌非印刷分及独立的 `marker` 条目；印刷分留在 `cards`。标记保留自己的 ID、来源、标签和持有者。`score-rules.ts` 的通常负分查询忽略标记，同时保留正分类合计中的真实负分贡献。每个奖励来源只进入该类别一次：通用计分已读取 `cardStates[cardId].counters.bonusVp`，因此把分数存进该计数器的卡牌不能再从 `computeBonusScore` 返回它们。`bonus-vp` leaf（`params.amount`，默认 1）和兑换的 `sideEffect: { type: 'bonusVp' }` 都写入这个计数器。旧的 `cardsBonus` / `cardStateBonusVp` / `cardBonus` 形状已删除。
 - `CardRuleContributions.farmerScoreAdjustment` 是有符号的有限整数修正，由消费者向零取整；它在奖励与负分查询前改变有效人物分，不产生独立卡牌惩罚。`CardRuleContributions.scoringAnimals` 在奖励与终局后置查询前将非负动物数计入有效动物类别分。覆盖：`server/__tests__/source-aware-scoring-session.test.ts`。
 - `CardRuleContributions.heldAnimals` 表示卡牌保存在农场与库存之外的动物。计分以外的规则都看不到它们；`computeScores()` 在一个视图上计分，视图把它们并入拥有者的库存与该卡的动物存储，因此类别、奖励、带成本奖励与终局后置共享计分都计入它们，且不写回状态（`CWM057_AnimalNursery`）。覆盖：`shared/domain/__tests__/scoring-held-animals.test.ts`。
+- `CardRuleContributions.workshopScoringMaterials` 为木工坊、陶工坊和编篮工坊提供同一份材料余额，包括六人局副本。这三座工坊通过 `workshopBonusLevels()` 给可用这些材料的计分档位标记 `useWorkshopMaterials`。求解每个计分组合时，先扣牌上材料再扣玩家库存，牌上材料只用一次。其他奖励和普通支付沿用原有可用资源。
 - 田上的作物栈只能是 `FIELD_CROPS`（`shared/contract/field-crops.ts`）中的物品。普通农场田接受麦和菜，以及每个 `CardRuleContributions.farmyardFieldCrops` 条目；播种准入与校验通过 `getOrdinaryFieldCrops()` 读取。这些物品按 `BASE_SOW_AMOUNT` 播种、与其他作物栈一样收割，行动的 `cropType` 仍会过滤它们。门禁：`pnpm run check:field-crop-literals` 拒绝 Card Source 以外手写的作物清单。覆盖：`server/__tests__/classic-wm-reed-nursery-session.test.ts`。
 - Scoring Reserve 是终局计分预留，不是支付，通过 `special-effect` 的 `record-scoring-reserve-bonus` 记录。`computeScores()` 在有费用奖励求解之前从计分副本中扣除每个已选预留，基于资源的大改良计分读取该副本，组合付不起时整组失效。
 
 **大改良供应**（[ADR 0006](../adr/0006-stack-aware-major-improvement-supply.md)、[ADR 0016](../adr/0016-separate-supply-family-from-improvement-identity.md)）：变体模板生成真实卡牌 ID 的供应堆；版图只暴露每堆顶部。购买、归还与交换走供应 helper，生产读取使用供应查询 helper。升级身份使用 `*Identity` metadata，从不使用供应堆的 `familyId`。复制卡保留各自的具体 ID 作为来源与归因。底行规则使用 `isBottomRowMajorImprovement()` / `getAvailableBottomRowMajorImprovementIds()`。
+
+## 改良购买授权
+
+卡牌 ID 标识实体牌。一次小改良行动可以收到同一张供应牌的两种授权。雄心壮志授权按大改良购入，引火柴授权把同一张火炉或壁炉按小改良购入。仅按卡牌 ID 去重会丢掉一条途径。改良行动按实体牌、购买来源和购入牌种去重，用购入牌种生成选项说明，并在校验玩家选择时重新计算授权。未指定购入牌种的授权沿用购买来源的默认牌种。常规大改良行动走普通大改良购买途径。
+
+购买来源决定费用计算、从供应或手牌取出实体牌及归还流程。购入牌种决定支付监听器收到的上下文、`card.played` 事件、建造统计和持有牌种。供应牌存放在 `player.improvements`。购入牌种与印刷牌种不同时，`improvementTypeOverrides` 记录购入牌种，供卡牌规则、计分和已建牌顺序投影读取。归还、交换或移除牌时清理该记录。旧存档兼容原有选项值，恢复待付款时也能读取旧格式的提交数据。
 
 测试：`shared/domain/__tests__/`、`shared/actions/__tests__/animals.test.ts`、`shared/actions/effects/__tests__/reorganize-engine.test.ts`。
 
