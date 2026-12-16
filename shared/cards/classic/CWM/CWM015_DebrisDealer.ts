@@ -18,14 +18,14 @@ const cardImpl = {
         const renovation = createEventQuery(context.actionEvents ?? []).filter('farm.renovated')[0]
         if (!renovation) return
         if (renovation.playerId === owner.id)
-          return renovation.to === 'stone'
+          return renovation.from === 'clay'
             ? { sourceCard: CARD_ID, flow: gainLeaf(CARD_ID, { clay: 2 }) }
             : undefined
         if (owner.houseType === 'wood') return
         return {
           sourceCard: CARD_ID,
           flow: {
-            ...gainLeaf(CARD_ID, renovation.to === 'clay' ? { wood: 2 } : { clay: 2 }),
+            ...gainLeaf(CARD_ID, renovation.from === 'wood' ? { wood: 2 } : { clay: 2 }),
             targetPlayerId: owner.id,
           },
         }

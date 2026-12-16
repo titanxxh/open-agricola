@@ -1,12 +1,28 @@
 import { defineOccupationCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
-import { registerSelectionEffect } from '../../../actions/helpers/selection-effect-registry'
+import { registerSelectionEffect, registerSelectionValidator } from '../../../actions/helpers/selection-effect-registry'
 import { listReturnableStableTiles, returnStableAtTile } from '../../helpers/stable-removal'
-import { parsePositionKey } from '../../../domain/farm'
+import type { PlayerState } from '../../../contract/types'
+import { buildRoomFarmInteraction } from '../../../domain/farmyard-interaction'
+import { parsePositionKey, positionKey } from '../../../domain/farm'
 
 const CARD_ID = 'CWM042_Remodeler'
 
 const SELECT = CARD_ID + '-stable'
+const eligibleStables = (player: PlayerState) => {
+  if (player.houseType !== 'wood') return []
+  return listReturnableStableTiles(player).filter(tile => {
+    const preview = JSON.parse(JSON.stringify(player)) as PlayerState
+    return returnStableAtTile(preview, tile) && buildRoomFarmInteraction(preview, 1).maxSelections > 0
+  })
+}
+
+registerSelectionValidator(SELECT, ({ player, positions }) => {
+  if (positions.length !== 1 || !eligibleStables(player).some(tile => positionKey(tile) === positions[0])) {
+    return 'log.actionNotAvailable'
+  }
+})
+
 registerSelectionEffect(SELECT, ({ player, positions }) => {
   const tile = positions.length === 1 ? parsePositionKey(positions[0]!) : null
   if (player.houseType !== 'wood' || !tile || !returnStableAtTile(player, tile)) return
@@ -25,8 +41,8 @@ const cardImpl = {
       actions: ['renovate-house'],
       phases: ['before'],
       handler: ({ player }) => {
-        const tiles = listReturnableStableTiles(player)
-        return player.houseType === 'wood' && tiles.length
+        const tiles = eligibleStables(player)
+        return tiles.length
           ? {
               sourceCard: CARD_ID,
               flow: {
