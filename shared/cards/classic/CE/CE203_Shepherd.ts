@@ -15,7 +15,7 @@ export const CE203_Shepherd = defineOccupationCard({
     effect: {
       id: CARD_ID,
       computeBreedOffspringCount: (_state, _player, animalType, count, ctx) =>
-        animalType === 'sheep' && ctx.breedableCount >= 4 ? Math.max(2, count) : undefined,
+        animalType === 'sheep' && ctx.breedableCount >= 4 ? count + 1 : undefined,
     },
   },
 })
