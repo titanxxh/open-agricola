@@ -600,6 +600,7 @@ export type FarmChoiceCostAdjustments = {
   costAttribution: ActionCostAttribution[]
   trades: Trade[]
   bonuses: Bonus[]
+  fenceRate?: ActionHookResult['fenceRate']
   paymentResourceProviders: CardProvidedPaymentResourceProvider[]
 }
 
@@ -644,6 +645,9 @@ export const collectFarmChoiceCostAdjustments = (
     if (result.costAttribution) aggregated.costAttribution.push(...result.costAttribution)
     if (result.trades) aggregated.trades.push(...result.trades)
     if (result.bonuses) aggregated.bonuses.push(...result.bonuses)
+    if (result.fenceRate && (!aggregated.fenceRate || result.fenceRate.fencesPerWood > aggregated.fenceRate.fencesPerWood)) {
+      aggregated.fenceRate = result.fenceRate
+    }
     if (result.paymentResourceProviders) {
       aggregated.paymentResourceProviders.push(...result.paymentResourceProviders)
     }

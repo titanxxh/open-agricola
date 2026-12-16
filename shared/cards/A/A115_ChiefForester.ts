@@ -20,7 +20,7 @@ const listener: CardListenerRegistration = {
         actionId: 'sow',
         optional: true,
         sourceCard: CARD_ID,
-        actionContext: { maxSelections: 1 },
+        actionContext: { maxSelections: 1, fieldsOnly: true },
       },
       sourceCard: CARD_ID,
     }

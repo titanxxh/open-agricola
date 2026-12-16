@@ -2805,7 +2805,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "deck": "CWM",
     "number": 93,
     "desc": [
-      "You may use a __Minor Improvement__ action to build a __Fireplace__ or Cooking Hearth. Both remain major improvements and cost you 1 <CLAY> less, including the extra copies in a six-player game."
+      "You may build Major Improvement Fireplaces and Cooking Hearths with a “__Minor Improvement__” action. Pay 1 <CLAY> less for each."
     ],
     "cost": {
       "wood": 1

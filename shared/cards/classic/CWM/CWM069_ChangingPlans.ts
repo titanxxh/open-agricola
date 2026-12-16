@@ -1,5 +1,6 @@
 import { defineMinorCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
+import { parsePositionKey } from '../../../domain/farm'
 import { registerSelectionEffect } from '../../../actions/helpers/selection-effect-registry'
 import { listReturnableStableTiles, returnStableAtTile } from '../../helpers/stable-removal'
 
@@ -8,8 +9,8 @@ const CARD_ID = 'CWM069_ChangingPlans'
 const SELECT = CARD_ID + '-stables'
 registerSelectionEffect(SELECT, ({ player, positions }) => {
   const count = positions.reduce((sum, key) => {
-    const [row, col] = key.split('-').map(Number)
-    return sum + (returnStableAtTile(player, { row: row!, col: col! }) ? 1 : 0)
+    const tile = parsePositionKey(key)
+    return sum + (tile && returnStableAtTile(player, tile) ? 1 : 0)
   }, 0)
   return {
     type: 'seq',

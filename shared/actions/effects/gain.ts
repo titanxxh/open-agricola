@@ -9,6 +9,7 @@ import {
   addResourcesFromCards,
 } from '../../session/stats'
 import { findPlayerById } from '../../domain/player'
+import { animalKeysForState } from '../../contract/animals'
 
 export const gainResources = (
   player: PlayerState,
@@ -171,9 +172,15 @@ export const gainAction: ActionDefinition = {
       extraData.actionDetailDeltas = [{ playerId: payerId, costs: paid }]
     }
 
+    const reorganizeAfterListeners = actionContext?.reorganizeAfterListeners === true &&
+      recipients.length === 1 && recipients[0] === player &&
+      animalKeysForState(state).some(animal => (gained[animal] ?? 0) > 0)
     return {
       type: 'ok' as const,
       resourcesGained: gained,
+      ...(reorganizeAfterListeners ? {
+        internalChildren: { afterHostListeners: [{ actionId: 'reorganize', actionContext: { onlyIfUnplaced: true } }] },
+      } : {}),
       ...(Object.keys(extraData).length > 0 ? { extraData } : {}),
     }
   },

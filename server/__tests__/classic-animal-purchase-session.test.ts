@@ -43,8 +43,33 @@ describe('Animal Buyer single purchase after the field phase', () => {
     const result = session.resolveChoice(0, option!.value)
     expect(result.interaction).toMatchObject({ request: { kind: 'animal-reorg' } })
     expect(result.state.players[0]!.resources).toMatchObject({ food: 0, sheep: 1, boar: 1 })
-    expect(result.state.events.filter(e => e.type === 'resource.paid' && e.sourceCardId === BUYER))
+    if (result.interaction.stateId !== 'wait' || result.interaction.request.kind !== 'animal-reorg') {
+      throw new Error('Missing accommodation choice')
+    }
+    const finished = session.resolveChoice(0, 'confirm', { zones: result.interaction.request.zones })
+    expect(finished.ok, finished.error).toBe(true)
+    expect(finished.state.events.filter(e => e.type === 'resource.paid' && e.sourceCardId === BUYER))
       .toEqual([expect.objectContaining({ resources: { food: 5 } })])
+  })
+
+  it('lets Hunter exchange both purchased sheep before any excess is discarded', () => {
+    const { session, response } = harvest(4, true, 4)
+    const twoSheep = sessionOptions(response).find(option => option.effectPreview?.kind === 'resourceExchange'
+      && option.effectPreview.resourcesGained?.sheep === 2)!
+    expect(twoSheep).toBeDefined()
+    const bought = session.resolveChoice(0, twoSheep.value)
+    expect(bought.ok, bought.error).toBe(true)
+    expect(bought.state.players[0]!.resources).toMatchObject({ food: 0, sheep: 2 })
+    expect(sessionOptions(bought).some(option => option.sourceCard === HUNTER)).toBe(true)
+    const exchange = resolveNonSkipChoice(session, bought)
+    const sellBoth = sessionOptions(exchange).find(option => option.value.endsWith(':2'))!
+    expect(sellBoth).toBeDefined()
+    const sold = session.resolveChoice(0, sellBoth.value)
+    expect(sold.ok, sold.error).toBe(true)
+    expect(sold.state.round).toBe(5)
+    expect(sold.state.players[0]!.resources).toMatchObject({ sheep: 0, begging: 0 })
+    expect(sold.state.events.filter(event => event.type === 'resource.paid' && event.sourceCardId === BUYER))
+      .toEqual([expect.objectContaining({ resources: { food: 4 } })])
   })
 
   it.each([2, 4])('cannot recycle food from Hunter to buy again in a %i-player harvest', seats => {

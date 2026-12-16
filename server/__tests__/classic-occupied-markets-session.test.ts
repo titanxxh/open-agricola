@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { emptyResources } from '../../shared/contract/state-constants'
 import { getRoundPersonPlacementOrder, recordRoundPlacement } from '../../shared/cards/helpers/round-placement'
 import { setActiveWorkerCount } from '../../shared/domain/player'
-import { mixedSession } from './_helpers/classic-mixed-session'
+import { mixedSession, revealSpace } from './_helpers/classic-mixed-session'
 import { sessionOptions } from './_helpers/card-regression-session'
 import { resolveNonSkipChoice } from './_helpers/trigger-select'
 
@@ -23,6 +24,26 @@ const setup = (spaceId: string, occupations: string[], sheep = 0, occupied = tru
   })
 
 describe('permission for an occupied space', () => {
+  it.each([true, false])('lets Spin Doctor place without charging Diplomat, diplomat=%s', withDiplomat => {
+    const spinDoctor = 'D151_SpinDoctor'
+    const session = mixedSession(14, (state, player, opponent) => {
+      player.occupationPlayed = withDiplomat ? [spinDoctor, diplomat] : [spinDoctor]
+      if (withDiplomat) player.cardStates[diplomat] = { counters: { uses: 1 } }
+      state.actionSpaces.find(space => space.id === 'traveling-players')!.resources.food = 2
+      state.actionSpaces.find(space => space.id === 'day-laborer')!.takenBy = [{ playerId: opponent.id, workerId: '1' }]
+    }, 4)
+    const occupiedChoice = 'allow-occupied:day-laborer'
+    let placement = session.takeAction(0, 'traveling-players')
+    for (let step = 0; step < 3 && !sessionOptions(placement).some(option => option.value === occupiedChoice); step++) {
+      placement = resolveNonSkipChoice(session, placement)
+    }
+    expect(placement.ok, placement.error).toBe(true)
+    const result = session.resolveChoice(0, occupiedChoice)
+    expect(result.ok, result.error).toBe(true)
+    expect(result.state.players[0]!.resources.food).toBe(14)
+    expect(result.state.players[0]!.cardStates[diplomat]?.counters?.uses).toBe(withDiplomat ? 1 : undefined)
+  })
+
   it.each([
     { space: market, cards: [cowboy, diplomat], remaining: 1 },
     { space: 'farm-expansion', cards: [diplomat], remaining: 1 },
@@ -97,6 +118,40 @@ describe('permission for an occupied space', () => {
 })
 
 describe('Master Stableman before collecting animals', () => {
+  it.each([
+    { first: market, pile: 4 }, { first: market, pile: 3 }, { first: 'forest', pile: 4 },
+  ])('uses the number Wooden Draisine takes from $pile sheep when starting at $first', ({ first, pile }) => {
+    const draisine = 'CFL008_WoodenDraisine'
+    const session = mixedSession(4, (state, player) => {
+      player.occupationPlayed = [master]
+      player.minorPlayed = [draisine]
+      player.resources.wood = 4
+      revealSpace(state, market)
+      for (const space of state.actionSpaces) space.resources = { ...emptyResources }
+      state.actionSpaces.find(space => space.id === market)!.resources.sheep = pile
+      state.actionSpaces.find(space => space.id === 'forest')!.resources.wood = 6
+    }, 3)
+    const offer = session.takeAction(0, first)
+    const ride = sessionOptions(offer).find(option => option.sourceCard === draisine)
+    expect(ride).toBeDefined()
+    let result = session.resolveChoice(0, ride!.value)
+    const build = sessionOptions(result).find(option => option.sourceCard === master)
+    expect(Boolean(build)).toBe(pile === 4)
+    if (build) {
+      expect(result.state.players[0]!.resources.sheep).toBe(0)
+      const stable = session.resolveChoice(0, build.value)
+      expect(stable.ok, stable.error).toBe(true)
+      result = session.commitSelectionChoice(0, { stables: [{ row: 0, col: 2 }] })
+    }
+    const interaction = result.interaction
+    if (interaction.stateId === 'wait' && interaction.request.kind === 'animal-reorg') {
+      result = session.resolveChoice(0, 'confirm', { zones: interaction.request.zones })
+    }
+    expect(result.ok, result.error).toBe(true)
+    expect(result.state.players[0]!.resources).toMatchObject({ sheep: pile - 2, wood: pile === 4 ? 7 : 8 })
+    expect(result.state.actionSpaces.find(space => space.id === market)!.resources.sheep).toBe(2)
+  })
+
   it.each([true, false])('offers the stable only for a real collection, occupied=%s', occupied => {
     const session = setup(market, [cowboy, master], 2, occupied)
     const r = session.takeAction(0, market)

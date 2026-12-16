@@ -174,7 +174,11 @@ export const otherOccupiedSpaceGrants = (
     actionSpaces: state.actionSpaces.map(s => s.id === space.id ? prior : s),
   }
   const target = OCCUPIED_SPACE_CHOICE_PREFIX + space.id
-  return placementGrants(before, priorPlayer, { actionHooks }, []).filter(grant =>
+  const placementSource = actionContext?.placementSourceCard
+  return placementGrants(before, priorPlayer, {
+    actionHooks, actionContext,
+    sourceCard: typeof placementSource === 'string' ? placementSource : undefined,
+  }, []).filter(grant =>
     grant.sourceCard !== sourceCard && grant.extraOptions?.some(opt => opt.value === target && !opt.disabled),
   )
 }

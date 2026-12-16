@@ -1,6 +1,7 @@
 import { defineMinorCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
 import { farmyardAnimalCounts } from '../../helpers/farmyard-animals'
+import { getScoringAnimalCounts } from '../../card-rule-contributions'
 
 const CARD_ID = 'CWM098_PettingZoo'
 
@@ -8,7 +9,7 @@ const cardImpl = {
   effect: {
     id: CARD_ID,
     computeBonusScore: (state, player) => {
-      const { sheep, boar, cattle } = farmyardAnimalCounts(player, state)
+      const { sheep, boar, cattle } = getScoringAnimalCounts(player, farmyardAnimalCounts(player, state))
       return sheep > 0 && boar > 0 && cattle > 0 ? Number(sheep >= 2) + Number(boar >= 2) : 0
     },
   },

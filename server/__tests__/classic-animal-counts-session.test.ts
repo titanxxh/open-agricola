@@ -73,6 +73,15 @@ describe('animals on the farmyard and animals held on a card', () => {
 })
 
 describe('Ram is a sheep when scoring', () => {
+  it.each([true, false])('counts a Ram as a farmyard sheep for Petting Zoo, ram=%s', hasRam => {
+    const scoring = mixedSession(14, (_state, player) => {
+      stock(player, { sheep: 1, boar: 1, cattle: 1 })
+      player.minorPlayed = hasRam ? [zoo, ram] : [zoo]
+    }).getState()
+    expect(scoring.state.players[0]!.resources.sheep).toBe(1)
+    expect(bonus(scoring, zoo)).toBe(hasRam ? 1 : 0)
+  })
+
   it.each([true, false])('counts toward Loom and Fodder Chamber without creating an animal, ram=%s', hasRam => {
     const r = mixedSession(14, (_state, player) => {
       stock(player, { sheep: 2, cattle: 2 })
