@@ -16,6 +16,7 @@ import {
   addWorkerRef,
   findActionSpaceById,
   findActionSpaceByWorker,
+  isSpaceBlocked,
   removeWorkerRef,
 } from '../../domain/space'
 import { smallestAvailableWorker } from '../../domain/player'
@@ -23,13 +24,19 @@ import { dispatchableGuests } from '../../domain/guests'
 import { selectWorkerForMoorAction } from '../../moor/heating'
 import { incPlacedFarmers } from '../../session/stats'
 import type { ActionHookRegistry } from '../hooks'
-import { computeAllowedPlacementSpaces, personSpaceUseContext } from '../helpers/placement-availability'
+import { canEnterSpace, computeAllowedPlacementSpaces, personSpaceUseContext } from '../helpers/placement-availability'
 import { refreshChoiceOptions } from '../helpers/refresh-choice-options'
 import { missingBuildingResourceSpaceIds } from '../helpers/missing-building-resource-spaces'
 import { OCCUPIED_SPACE_CHOICE_PREFIX } from '../helpers/placement-constants'
 import { declaresPlacementPerson, resolvePlacementPerson, type PlacementPerson } from '../helpers/placement-person'
 import { collectBeforeActionSpaceUseFlows } from '../../cards/card-listeners'
 import { recordActionSpaceUse } from '../../domain/action-space-use'
+
+const canUseSpaceWithoutPerson = (state: GameState, player: PlayerState, space: ActionSpace | undefined): space is ActionSpace =>
+  space !== undefined && canEnterSpace(space, player, state) && !isSpaceBlocked(space)
+
+const workerlessTarget = (state: GameState, targetSpaceId: unknown): ActionSpace | undefined =>
+  typeof targetSpaceId === 'string' ? findActionSpaceById(state, targetSpaceId) : undefined
 
 export { OCCUPIED_SPACE_CHOICE_PREFIX } from '../helpers/placement-constants'
 
@@ -206,10 +213,10 @@ export const placeFarmerAction: ActionDefinition = {
   },
   canBeExecutedByPlayer: (state, player, context) =>
     context?.actionContext?.viaCardJump === true
-      ? context.actionContext.workerId === undefined || (
-        typeof context.actionContext.workerId === 'string'
-        && findActionSpaceByWorker(state, player.id, context.actionContext.workerId) !== undefined
-      )
+      ? context.actionContext.workerId === undefined
+        ? canUseSpaceWithoutPerson(state, player, workerlessTarget(state, context.actionContext.targetSpaceId))
+        : typeof context.actionContext.workerId === 'string'
+          && findActionSpaceByWorker(state, player.id, context.actionContext.workerId) !== undefined
       : declaresPlacementPerson(context?.actionContext)
       ? placementPersonAvailable(state, player, context?.actionHooks, context?.sourceCard, context?.actionContext)
       : smallestAvailableWorker(state, player) !== null
@@ -240,7 +247,7 @@ export const placeFarmerAction: ActionDefinition = {
         }
       }
       const targetSpace = findActionSpaceById(state, targetSpaceId)
-      if (!targetSpace) {
+      if (!targetSpace || (isWorkerless && !canUseSpaceWithoutPerson(state, player, targetSpace))) {
         return { type: 'fail', errorKey: 'log.placeFarmerFail' }
       }
 
