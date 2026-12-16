@@ -86,7 +86,7 @@ export const M032_PeatHut = defineMinorCard({
     vp: 1,
     implemented: true,
     requiresFarmersOfTheMoor: true,
-    additionalHeatingFuel: 1,
+    heatingRoomDiscount: -1,
   },
   impl: cardImpl,
 })

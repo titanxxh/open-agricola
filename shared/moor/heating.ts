@@ -45,7 +45,6 @@ const cardStateHeatingRoomDiscount = (player: PlayerState, cardId: string): numb
 const hasHeatingMetadata = (player: PlayerState, card: CardDefinition, context: HeatingRequirementContext): boolean =>
   card.heatingRoomDiscount !== undefined ||
   card.heatingFuelCap !== undefined ||
-  card.additionalHeatingFuel !== undefined ||
   card.heatingWoodToFuelDiscount !== undefined ||
   cardStateHeatingRoomDiscount(player, card.id) !== 0 ||
   (context.discountTiming === 'upcoming-harvest' && getCardEffect(card.id)?.computeHarvestHeatingRoomDiscount !== undefined)
@@ -77,24 +76,25 @@ export const computeHeatingRequirementBeforeSeason = (
 ): number => {
   if (state.enableFarmersOfTheMoor !== true) return 0
   const rooms = player.roomTiles?.length ?? player.rooms ?? 0
-  const houseDiscount = player.houseType === 'stone' ? 2 : player.houseType === 'clay' ? 1 : 0
-  const heatingCards = playedHeatingCards(player, context)
-  const cardDiscount = heatingCards.reduce((sum, card) => {
-    const woodDiscount = wholeNonNegative(context.woodToFuel) > 0
-      ? wholeNonNegative(card.heatingWoodToFuelDiscount)
-      : 0
-    return sum
-      + wholeNumber(card.heatingRoomDiscount)
-      + harvestHeatingRoomDiscount(state, player, card.id, context)
-      + woodDiscount
-  }, 0)
-  const caps = heatingCards
-    .map((card) => card.heatingFuelCap)
-    .filter((cap): cap is number => typeof cap === 'number' && Number.isFinite(cap))
-    .map((cap) => Math.max(0, Math.floor(cap)))
-  const houseRequirement = Math.min(Math.max(0, rooms - houseDiscount - cardDiscount), ...caps)
-  const additionalFuel = heatingCards.reduce((sum, card) => sum + wholeNonNegative(card.additionalHeatingFuel), 0)
-  return houseRequirement + additionalFuel
+  let roomDiscount = player.houseType === 'stone' ? 2 : player.houseType === 'clay' ? 1 : 0
+  let houseFuelCap = Infinity
+  let extraFuel = 0
+  const convertingWood = wholeNonNegative(context.woodToFuel) > 0
+  for (const card of playedHeatingCards(player, context)) {
+    for (const discount of [
+      wholeNumber(card.heatingRoomDiscount),
+      harvestHeatingRoomDiscount(state, player, card.id, context),
+    ]) {
+      roomDiscount += Math.max(0, discount)
+      extraFuel += Math.max(0, -discount)
+    }
+    if (convertingWood) roomDiscount += wholeNonNegative(card.heatingWoodToFuelDiscount)
+    if (card.heatingFuelCap !== undefined && Number.isFinite(card.heatingFuelCap)) {
+      houseFuelCap = Math.min(houseFuelCap, wholeNonNegative(card.heatingFuelCap))
+    }
+  }
+  const houseFuel = Math.min(Math.max(0, rooms - roomDiscount), houseFuelCap)
+  return houseFuel + extraFuel
 }
 
 export const computeHeatingRequirement = (

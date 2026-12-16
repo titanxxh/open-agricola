@@ -64,7 +64,6 @@ export type CardMeta = {
   requiresFarmersOfTheMoor?: boolean
   heatingRoomDiscount?: number
   heatingFuelCap?: number
-  additionalHeatingFuel?: number
   heatingWoodToFuelDiscount?: number
   moorSpecialActionBonuses?: unknown
   mustBePlayedViaMajorImprovementAction?: boolean
@@ -98,7 +97,7 @@ const META_FIELDS = new Set([
   'preventsHandDiscard', 'forbidsHarvestFieldPhaseSkip', 'animalHolder', 'blocksHouseAnimalZones', 'blocksRenovation',
   'waresSalesmanGains', 'mustBePlayedViaMinorAction',
   'requiresFarmersOfTheMoor', 'heatingRoomDiscount', 'heatingFuelCap',
-  'heatingWoodToFuelDiscount', 'additionalHeatingFuel',
+  'heatingWoodToFuelDiscount',
   'moorSpecialActionBonuses',
   'mustBePlayedViaMajorImprovementAction', 'alsoCountsAs', 'cardField',
   'enablesPalisades', 'artUrl', 'locales',

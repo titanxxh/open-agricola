@@ -85,7 +85,6 @@ export type CardDefinition = {
   requiresFarmersOfTheMoor?: boolean
   heatingRoomDiscount?: number
   heatingFuelCap?: number
-  additionalHeatingFuel?: number
   heatingWoodToFuelDiscount?: number
   moorSpecialActionBonuses?: readonly {
     actionId: 'cut-peat' | 'fell-trees'

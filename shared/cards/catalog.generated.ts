@@ -13950,7 +13950,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "vp": 1,
     "implemented": true,
     "requiresFarmersOfTheMoor": true,
-    "additionalHeatingFuel": 1,
+    "heatingRoomDiscount": -1,
     "kind": "minor"
   },
   {
