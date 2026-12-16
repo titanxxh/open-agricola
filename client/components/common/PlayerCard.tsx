@@ -56,7 +56,7 @@ const getCardNumbering = (cardId: string): string => {
   const official = officialCardDisplayNumber(cardId)
   if (official) return official
   if (cardId.startsWith('CUSTOM_')) return getCustomCardNumbering(cardId) ?? ''
-  return cardId
+  return ''
 }
 
 const getDeckFromId = officialCardDeck

@@ -2,17 +2,18 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import type { GameState } from '../shared/contract/types'
 import { createInitialState } from '../shared/session/state-bootstrap'
+import { sixPlayerDuplicateMajorImprovementIds, takeMajorImprovementFromSupply } from '../shared/cards/major/supply'
 import { serializeState } from '../shared/session/serialization'
 import { GameSession } from '../server/game/authoritative-session'
 import { browserRequestHeaders, BACKEND_URL } from './fixtures'
 import { matrixVariant } from './helpers/extended'
 
-const openGame = async (page: Page, request: APIRequestContext, configure?: (state: GameState) => void) => {
+const openGame = async (page: Page, request: APIRequestContext, configure?: (state: GameState) => void, playerCount = 2) => {
   const fresh = await request.post(`${BACKEND_URL}/api/game/new-sandbox`, { headers: browserRequestHeaders(),
-    data: { seed: 1369, playerCount: 2, customCardIds: [] },
+    data: { seed: 1369, playerCount, customCardIds: [] },
   })
   expect(fresh.ok(), await fresh.text()).toBe(true)
-  const state = createInitialState(1369, { playerCount: 2 })
+  const state = createInitialState(1369, { playerCount })
   for (const player of state.players) {
     player.occupationHand = ['__test_placeholder__']
     player.minorHand = ['__test_placeholder__']
@@ -160,4 +161,23 @@ test('a two-player supply keeps covered cards unavailable and empty choices out 
   await expect(page.locator('[data-action-id="major-improvement"] button').first()).toBeDisabled()
   await expect(page.locator('.hand-section.minor .major-improvements')).toHaveCount(0)
   await expect(page.getByRole('button', { name: /^Show major improvements/ })).toHaveCount(0)
+})
+
+test('six-player supply uses ids for buying unnumbered majors without printing them on the cards', async ({ page, request }) => {
+  await openGame(page, request, state => {
+    state.players[0]!.minorHand = ['__test_placeholder__']
+    Object.assign(state.players[0]!.resources, { clay: 5, wood: 5, reed: 5, stone: 5 })
+    for (const stack of state.majorImprovementSupply ?? []) {
+      if (stack.visibleId && stack.cardIds.length === 2) takeMajorImprovementFromSupply(state, stack.visibleId)
+    }
+  }, 6)
+  await page.locator('[data-action-id="major-improvement"] button').first().click()
+  const supply = page.locator('.hand-section.minor .major-improvements')
+  for (const id of ['Major_Fireplace1', 'Major_CookingHearth1', ...sixPlayerDuplicateMajorImprovementIds]) {
+    const face = supply.locator(`[data-card-anchor="${id}"]`)
+    await expect(face).toBeVisible()
+    await expect(face.locator('.card-numbering')).toHaveText('')
+  }
+  await supply.locator('[data-card-anchor="Major_Well2"]').click()
+  await expect(page.locator('.played-cards [data-card-anchor="Major_Well2"]')).toBeVisible()
 })
