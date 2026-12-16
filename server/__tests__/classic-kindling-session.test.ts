@@ -153,8 +153,8 @@ it.each([
   const snapshot = JSON.stringify(serializeSessionSnapshot(session.state, session), (_key, value) => {
     if (!value?.improvementPurchase) return value
     const { improvementPurchase, ...option } = value
-    if (option.value === fireplace) {
-      converted = true
+    if (improvementPurchase.sourceKind === 'major' && improvementPurchase.cardType === 'minor') {
+      converted ||= option.value === fireplace
       return { ...option, buildAsMinor: true }
     }
     return option

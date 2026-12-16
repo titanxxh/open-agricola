@@ -87,7 +87,6 @@ const readCommittedPurchase = (commit: Record<string, unknown>): ImprovementPurc
     if (sourceKind === 'minor' && cardType === 'minor') return { sourceKind, cardType }
     return null
   }
-  // A retained action can already be waiting for payment with its authorization committed.
   if (commit.kind === 'major') return { sourceKind: 'major', cardType: commit.buildAsMinor === true ? 'minor' : 'major' }
   if (commit.kind === 'minor') return { sourceKind: 'minor', cardType: 'minor' }
   return null
@@ -405,7 +404,6 @@ const improvementOptions = (context: ActionAvailabilityContext): ImprovementCand
     if (purchase.sourceKind !== kind) continue
     const key = `${purchase.sourceKind}:${purchase.cardType}:${id}`
     if (seen.has(key)) continue
-    // A space that offers a native major purchase takes the ordinary supply route.
     if (kind === 'major' && (nativeMajors.has(id) || !canPlayMajor(state, id, allowed))) continue
     if (kind === 'minor') {
       const minor = getMinorImprovement(id)
@@ -419,7 +417,6 @@ const improvementOptions = (context: ActionAvailabilityContext): ImprovementCand
   return options.map(option => {
     const { id } = parseImprovementChoice(option.value)
     if (!twoTypes.has(id)) return option
-    // Keep the values understood by retained choice requests and supply-card shortcuts.
     return { ...option, value: option.improvementPurchase.cardType === 'major' ? `major:${id}` : id }
   })
 }
