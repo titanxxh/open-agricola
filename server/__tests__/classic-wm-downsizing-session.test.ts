@@ -1,3 +1,5 @@
+import { setupMoorAudit } from './_helpers/moor-rules-audit'
+import { addFarmyardExtension } from '../../shared/domain/farm-operations'
 import { afterEach, describe, expect, it } from 'vitest'
 import { CWM060_Attic } from '../../shared/cards/classic/CWM/CWM060_Attic'
 import { CWM075_Downsizing } from '../../shared/cards/classic/CWM/CWM075_Downsizing'
@@ -176,5 +178,56 @@ describe('CWM075_Downsizing session', () => {
     const before = undoRuleSnapshot(session.getState())
     fenceEdges(session, SPACE_0_3)
     assertUndoRestored(before, session.undoAction())
+  })
+})
+
+describe('rooms built on a farm extension', () => {
+  const left = { row: 1, col: -1 }
+  const extension = 'M050_FarmExtension'
+  function extendedRoom() {
+    const session = setupMoorAudit(2, 10)
+    sessions.push(session)
+    const player = session.state.players[0]!
+    player.minorPlayed = [extension]
+    expect(addFarmyardExtension(player, extension, [left, { row: 2, col: -1 }])).toBe(true)
+    player.roomTiles.push(left)
+    player.rooms = 3
+    return session
+  }
+
+  it.each([true, false])('removes the actual room before granting the discount (choice=%s)', choose => {
+    const session = extendedRoom()
+    const player = session.state.players[0]!
+    player.minorPlayed.push(DOWNSIZING)
+    player.resources.wood = 1
+    if (choose) {
+      player.rooms++
+      player.roomTiles.push({ row: 2, col: 1 })
+    }
+    session.loadState(session.state)
+    let response = fenceEdges(session, SPACE_0_3)
+    if (choose) response = session.commitSelectionChoice(0, { positions: [left] })
+    expect(response.ok, response.error).toBe(true)
+    const owner = response.state.players[0]!
+    expect(owner.roomTiles).not.toContainEqual(left)
+    expect(owner.roomTiles).toContainEqual({ row: 1, col: 0 })
+    expect(owner.rooms).toBe(choose ? 3 : 2)
+    expect(owner.resources.wood).toBe(0)
+    expect(owner.fenceSegments).toHaveLength(4)
+  })
+
+  it.each([
+    [ATTIC, 'wood'],
+    ['CWM050_TapestryWeaver', 'food'],
+    ['CWM071_Cookies', 'food'],
+  ])('shows the %s room marker on the left extension after reload', (card, resource) => {
+    const session = extendedRoom()
+    const player = session.state.players[0]!
+    if (card === 'CWM050_TapestryWeaver') player.occupationPlayed = [card]
+    else player.minorPlayed.push(card)
+    player.cardStates[card] = { extraData: { [resource + 'Rooms']: ['1--1'] } }
+    session.loadState(session.state)
+    const owner = session.buildSyncPayload(session.getState(), []).state.players[0]!
+    expect(owner.cardStatePresentation?.[card]?.farmTerrainMarkers).toEqual([{ ...left, kind: resource }])
   })
 })

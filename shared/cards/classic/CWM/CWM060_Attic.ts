@@ -6,7 +6,7 @@ import { getActionRoomConstructions } from '../../helpers/construction-events'
 
 const CARD_ID = 'CWM060_Attic'
 
-const rooms = roomFoodMarkers(CARD_ID, true, 'wood')
+const rooms = roomFoodMarkers(CARD_ID, 'may-pay', 'wood')
 const cardImpl = {
   listeners: [{
     id: CARD_ID + '-rooms', cardIds: [CARD_ID], actions: ['construct'], phases: ['after'],

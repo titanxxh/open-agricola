@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { collectCardStatePresentation } from '../../shared/cards/card-state-presentation'
+import { markAllWorkersUsed } from '../../shared/domain/player'
 import type { GameState } from '../../shared/contract/types'
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
 import { playMinor, playOccupation, sessionOptions } from './_helpers/card-regression-session'
@@ -15,6 +16,7 @@ import {
   wmPayment,
   wmSession,
 } from './_helpers/classic-wm-session'
+import { createWorkSession } from './_helpers/session-fixtures'
 import { expectCardEffectBeforeHostCollect } from './_helpers/space-use-order'
 
 function anytime(session: GameSession, n: number) {
@@ -195,7 +197,7 @@ describe('WM cards built on card-level helpers in four-player sessions', () => {
     const session = wmSession([50], (state) => sheepPasture(state, 3))
     let response = wmEndRound(session, 4)
     expect(response.interaction.sourceCard).toBe(id(50))
-    response = chooseOffered(session, response)
+    expect(sessionOptions(response).map((option) => option.value)).not.toContain('__skip__')
     expect(response.interaction.stateId === 'wait' && response.interaction.request.kind === 'selection'
       ? response.interaction.request.selection : undefined).toMatchObject({ maxSelections: 1, selectablePositions: [{ row: 2, col: 0 }, { row: 1, col: 0 }] })
     response = wmOk(session.commitSelectionChoice(0, { positions: ['2-0'] }))
@@ -206,6 +208,48 @@ describe('WM cards built on card-level helpers in four-player sessions', () => {
     response = wmConfirmations(few, wmEndRound(few, 4))
     expect(response.interaction.stateId === 'wait' ? response.interaction.sourceCard : undefined).not.toBe(id(50))
     expect(wmBonus(response, 50)).toBe(0)
+  })
+  it.each([2, 3])('requires a room only for three or more sheep in two players (%i)', sheep => {
+    const session = createWorkSession({
+      options: { playerCount: 2 },
+      configure: state => {
+        state.round = 4
+        for (const player of state.players) {
+          player.resources.food = 10
+          markAllWorkersUsed(state, player)
+        }
+        state.players[0]!.occupationPlayed = [id(50)]
+        sheepPasture(state, sheep)
+      },
+    })
+    onTestFinished(() => session.dispose())
+    const response = session.performRoundEnd()
+    expect(response.ok, response.error).toBe(true)
+    if (sheep === 2) {
+      expect(response.interaction.stateId === 'wait' && response.interaction.sourceCard).not.toBe(id(50))
+      return
+    }
+    expect(response.interaction.stateId === 'wait' && response.interaction.sourceCard).toBe(id(50))
+    expect(sessionOptions(response).map(o => o.value)).not.toContain('__skip__')
+    const placed = session.commitSelectionChoice(0, { positions: [{ row: 1, col: 0 }] })
+    expect(placed.ok, placed.error).toBe(true)
+    expect(wmBonus(placed, 50)).toBe(1)
+  })
+  it('marks the only available room automatically, and stops when all rooms are marked', () => {
+    const session = wmSession([50], (state) => {
+      sheepPasture(state, 3)
+      state.players[0]!.cardStates[id(50)] = { extraData: { foodRooms: ['2-0'] } }
+    })
+    const response = wmEndRound(session, 4)
+    expect(wmBonus(response, 50)).toBe(2)
+    expect(markers(session, 50)).toHaveLength(2)
+    const full = wmSession([50], (state) => {
+      sheepPasture(state, 3)
+      state.players[0]!.cardStates[id(50)] = { extraData: { foodRooms: ['2-0', '1-0'] } }
+    })
+    const next = wmEndRound(full, 4)
+    expect(next.interaction.stateId === 'wait' && next.interaction.sourceCard).not.toBe(id(50))
+    expect(wmBonus(next, 50)).toBe(2)
   })
   const cookies = () => wmSession([71], (state) => {
     state.players[0]!.improvements = ['Major_ClayOven']
