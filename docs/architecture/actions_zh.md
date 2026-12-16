@@ -80,7 +80,7 @@ type ActionDefinition = {
 | `place-farmer-on-space` | 在固定目标上额外放一名工人，通常随后展开目标 flow；`params.executeTarget: false` 只放工人、不展开目标。`allowOccupied` 只放宽占用，不绕过封锁、轮次开放、可执行性或工人供应。准入使用 `shared/actions/helpers/placement-availability.ts` 的 `canPlaceWorkerOnSpace`，与普通放置是同一份检查清单；放哪个人由 `selectWorkerForMoorAction` 决定，所以 Farmers of the Moor 的病人留在家中。自行放人的卡牌也用同一个函数检查准入。卡牌不在 handler 里写 `ActionSpace.takenBy`。 |
 | 放人进入的行动格使用 | 经 `place-farmer`（含 `viaCardJump`）、`place-farmer-on-space` 或 `move-farmer-to-space` 进入行动格时执行的就是该格的行动：放置准入和行动格使用都带 `trueAction: true`（`personSpaceUseContext`）。放人叶子上的 `trueAction: false` 只针对放置本身。测试：`server/__tests__/card-placement-space-action-session.test.ts`。 |
 | 普通放人（`takeAction`） | 入口检查 `canEnterSpace`，与可用性投影和卡牌派人一致：轮次行动格在其 `roundActionOrder` 位次对应的轮次开放；不在该顺序里的格在 `roundAvailable` 轮开放。只有独占使用的拥有者可以提前进入。测试：`server/__tests__/take-action-reveal-gate-session.test.ts`。 |
-| 无人物使用与固定目标跳转 | 卡牌可不放置、不消耗人物而执行完整行动格 flow（`place-farmer.actionContext.viaCardJump`），或把绑定工人跳转到固定目标（`jumpLeaf`）。查询与执行绑定同一工人；费用、否决、联动封锁和防递归仍生效。 |
+| 无人物使用与固定目标跳转 | 卡牌可不放置、不消耗人物而执行完整行动格 flow（`place-farmer.actionContext.viaCardJump`），或把绑定工人跳转到固定目标（`jumpLeaf`）。查询与执行绑定同一工人；费用、否决、联动封锁和防递归仍生效。不放人物的使用只能指向玩家能进入的格：本轮已开放或由该玩家独占，且未被联动格封锁；是否被占用不影响。测试：`server/__tests__/workerless-space-use-session.test.ts`。 |
 | 授予的规则行动 | 卡牌授予规则行动时直接调用该行动；授予某行动不展开平时提供它的整个行动格。 |
 | `pass-minor-card-to-left` | 把已打出的小改良移入左侧玩家手牌，清除其卡牌状态，发出公开 `card.passed` 与私有手牌变更。后续触发读取 `card.passed`。 |
 | `individual-food-cost` | 职业的强制个人食物费用，独立于职业费用和 PaymentSolver：支付现有食物，缺口用乞讨补；缺粮时需显式确认；预览与结算读取实时库存。 |
