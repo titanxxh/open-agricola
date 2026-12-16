@@ -75,7 +75,7 @@ const expectOwnerSkippedHarvest = (response: SessionResponse) => {
   expect(response.state.players[1]!.resources.food).toBe(10 + 4 - 4)
 }
 
-describe('#2033 Trappist Beer and Blackleg Chicken share the start-of-Harvest window', () => {
+describe('#2033 Trappist Beer and Brakel Chicken share the start-of-Harvest window', () => {
   it('auto-resolve on (default): the Chicken settles first, then Trappist Beer waits for its owner', () => {
     const session = trappistAndChicken()
     let response = session.performRoundEnd()

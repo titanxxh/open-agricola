@@ -956,7 +956,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
   },
   {
     "id": "CFL061_BlacklegChicken",
-    "name": "Blackleg Chicken",
+    "name": "Brakel Chicken",
     "deck": "CFL",
     "number": 61,
     "cost": {

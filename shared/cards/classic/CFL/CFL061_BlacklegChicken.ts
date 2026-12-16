@@ -44,7 +44,7 @@ const cardImpl = {
 export const CFL061_BlacklegChicken = defineMinorCard({
   meta: {
     id: 'CFL061_BlacklegChicken',
-    name: 'Blackleg Chicken',
+    name: 'Brakel Chicken',
     deck: 'CFL',
     number: 61,
     cost: {
