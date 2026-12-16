@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/C/C052_HuntsmansHat'
 
@@ -51,6 +52,7 @@ const setup = ({
   if (!pigMarket || !sheepMarket) throw new Error('animal market space missing')
   pigMarket.resources.boar = boar
   sheepMarket.resources.sheep = sheep
+  revealRoundSpaces(state, 'pig-market')
 
   session.loadState(state)
   return session

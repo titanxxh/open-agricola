@@ -1,4 +1,5 @@
 import { completePlowUse } from './_helpers/plow-use'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { describe, expect, it } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import type { ActionChoiceOption, AnytimeAction } from '../../shared/contract/types'
@@ -134,6 +135,7 @@ describe('5+ stored-food cashout occupations', () => {
     const major = setupOwnerCard('D173_TownClerk', 1)
     let state = major.getState().state
     state.players[1]!.resources.clay = 5
+    revealRoundSpaces(state, 'major-improvement')
     major.loadState(state)
 
     playMajor(major, 1, 'Major_Fireplace1')

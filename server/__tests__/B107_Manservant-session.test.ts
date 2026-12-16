@@ -1,6 +1,7 @@
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/B/B107_Manservant'
 import assert from 'node:assert/strict'
@@ -38,6 +39,7 @@ describe('B107_Manservant session', () => {
       farmRedevSpace.roundAvailable = 1
       farmRedevSpace.takenBy = []
     }
+    revealRoundSpaces(state, 'farm-redevelopment')
     session.loadState(state)
 
     const resp = session.takeAction(0, 'farm-redevelopment')
@@ -70,6 +72,7 @@ describe('B107_Manservant session', () => {
       houseRedevSpace.roundAvailable = 1
       houseRedevSpace.takenBy = []
     }
+    revealRoundSpaces(state, 'house-redevelopment')
     session.loadState(state)
 
     const resp = session.takeAction(0, 'house-redevelopment')

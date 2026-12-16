@@ -1,6 +1,7 @@
 import { describe, expect, it, afterEach, afterAll } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { executeCardListener, getRegisteredCardListeners, type CardListenerContext } from '../../shared/cards/card-listeners'
 import { readCardResourceStats } from '../../shared/cards/helpers/card-state'
 import type { DraftGameEvent } from '../../shared/contract/events'
@@ -44,6 +45,7 @@ describe('A083_ShepherdsCrook session flow', () => {
     const player = state.players[0]!
     player.minorPlayed.push('A083_ShepherdsCrook')
     player.resources.wood = 10
+    revealRoundSpaces(state, 'fencing')
 
     session.loadState(state)
 

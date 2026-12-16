@@ -12,6 +12,7 @@ import type { AnimalZone } from '../../shared/domain/animal-zones'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit44Cards from './_helpers/audit/ae-negative-44-cards'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 describe('E086_PenBuilder session', () => {
   const setup = () => {
@@ -184,6 +185,8 @@ describe('E086 Pen Builder parity', () => {
   it('E086 S5: two animals of any one type can be moved onto Pen Builder', () => {
     const session = setup({ wood: 1 })
     session.state.actionSpaces.find((space) => space.id === 'pig-market')!.resources.boar = 2
+    revealRoundSpaces(session.state, 'pig-market')
+    session.loadState(session.state)
 
     const beforePayment = session.takeAction(0, 'pig-market')
     expect(beforePayment.interaction.anytimeActions.map((action) => action.id)).toContain(ANYTIME_ID)

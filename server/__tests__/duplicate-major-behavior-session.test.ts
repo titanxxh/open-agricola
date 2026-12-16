@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { markAllWorkersUsed, setWorkersAtHome } from '../../shared/domain/player'
 import type { ActionChoiceOption } from '../../shared/contract/types'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 const prepareSixPlayerMajorSession = () => {
   const session = new GameSession(undefined, undefined, { playerCount: 6 })
@@ -22,6 +23,7 @@ const prepareSixPlayerMajorSession = () => {
     p.occupationHand = ['__test_placeholder__']
     setWorkersAtHome(state, p, index === 0 ? 4 : 0)
   })
+  revealRoundSpaces(state, 'major-improvement')
   session.loadState(state)
   return session
 }

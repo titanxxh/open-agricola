@@ -3,7 +3,7 @@ import type { GameSession, SessionResponse } from '../../../game/authoritative-s
 import type { GameState, Resource } from '../../../../shared/contract/types'
 import { getAllTilePositions, positionKey } from '../../../../shared/domain/farm'
 import { familySize, newbornCount } from '../../../../shared/domain/player'
-import { createWorkSession } from '../session-fixtures'
+import { createWorkSession, revealRoundSpaces } from '../session-fixtures'
 import { assertRejectedUnchanged, confirmNext } from '../negative-rule-audit'
 
 export const BIG = 'A033_BigCountry', LOPPERS = 'A034_Loppers', SWIM = 'A035_SwimmingClass'
@@ -60,7 +60,7 @@ export function exchange(s: GameSession, r: SessionResponse, accept: boolean) {
   }
   return { r, values }
 }
-export function swimSetup() { return setup(SWIM, { round: 5, played: true }, state => { const p = state.players[0]!; p.rooms = 3; p.roomTiles.push({ row: 2, col: 0 }) }) }
+export function swimSetup() { return setup(SWIM, { round: 5, played: true }, state => { const p = state.players[0]!; p.rooms = 3; p.roomTiles.push({ row: 2, col: 0 }); revealRoundSpaces(state, 'wish-children') }) }
 export function roundWithGrowth(s: GameSession, ownFirst = 'fishing', otherFirst = 'forest') {
   turn(s, 0, ownFirst); turn(s, 1, otherFirst)
   const grown = turn(s, 0, 'wish-children'); assert.equal(familySize(grown.state.players[0]!), 3); assert.equal(newbornCount(grown.state.players[0]!), 1); assert.equal(vp(grown, SWIM), 0)

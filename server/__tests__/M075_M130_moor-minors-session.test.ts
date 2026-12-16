@@ -1,4 +1,4 @@
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { setWorkersAtHome } from '../../shared/domain/player'
@@ -226,6 +226,7 @@ describe('Moor action listener minors', () => {
       { row: 0, col: 1, kind: 'forest' },
       { row: 1, col: 0, kind: 'moor' },
     ]
+    revealRoundSpaces(state, 'wish-children')
     session.loadState(state)
     const foodBefore = player.resources.food
 
@@ -244,6 +245,7 @@ describe('Moor action listener minors', () => {
       { row: 0, col: 1, kind: 'forest' },
       { row: 1, col: 1, kind: 'forest' },
     ]
+    revealRoundSpaces(state, 'urgent-wish-children')
     session.loadState(state)
     const foodBefore = player.resources.food
 

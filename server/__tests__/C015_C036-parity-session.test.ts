@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { markAllWorkersUsed, setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { resolveTriggerIfPresent } from './_helpers/trigger-select'
 import { getFenceCount } from '../../shared/actions/effects/fencing'
 import { getCardStack } from '../../shared/cards/helpers/card-state'
@@ -129,6 +130,7 @@ describe('C015 Trellis parity', () => {
     const session = setup({ cardId: 'C015_Trellis', occupations: 2, resources: { wood: 4 }, round: 8 })
     const pig = session.state.actionSpaces.find((space) => space.id === 'pig-market')!
     pig.resources.boar = 1
+    revealRoundSpaces(session.state, 'pig-market')
     session.loadState(session.state)
     let response = session.takeAction(0, 'pig-market')
     response = takeFence ? accept(session, response, 'C015_Trellis') : decline(session, response, 'C015_Trellis')
@@ -268,6 +270,8 @@ describe('C020 Mole Plow parity', () => {
   })
   it('C020 S5: Cultivation may plow one additional field', () => {
     const session = setup({ cardId: 'C020_MolePlow', round: 9 })
+    revealRoundSpaces(session.state, 'cultivation')
+    session.loadState(session.state)
     let response = session.takeAction(0, 'cultivation')
     response = accept(session, response, 'C020_MolePlow')
     response = commitPlow(session, response)
@@ -356,6 +360,7 @@ describe('C028 Teachers Desk parity', () => {
       cardId: 'C028_TeachersDesk', occupations: 1, resources: { food: 1, clay: 2, reed: 1 },
     })
     session.state.players[0]!.occupationHand = ['A125_Priest']
+    revealRoundSpaces(session.state, 'house-redevelopment')
     session.loadState(session.state)
     let response = session.takeAction(0, 'house-redevelopment')
     response = accept(session, response, 'C028_TeachersDesk')

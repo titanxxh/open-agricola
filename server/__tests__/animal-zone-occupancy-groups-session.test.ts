@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 import type { GameSession } from '../game/authoritative-session'
 import { requireActiveCardRegistry } from '../../shared/cards/active-registry'
 import { getAssignedAnimalsByType } from '../../shared/domain/animals'
@@ -17,6 +17,7 @@ function setup() {
     player.resources.sheep = 1
     player.houseAnimals = { '1-0': 'sheep' }
     state.actionSpaces.find(space => space.id === 'pig-market')!.resources.boar = 1
+    revealRoundSpaces(state, 'pig-market')
   } })
   session.withCtx(() => requireActiveCardRegistry('occupancy group regression').registerEffects([{
     id: CARD,

@@ -10,6 +10,7 @@ import '../../shared/cards/B/B079_Corf'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit22Corf from './_helpers/audit/ae-negative-22-corf'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 const CARD_ID = 'B079_Corf'
 const LISTENER = B079_Corf_impl.listeners[0]!
@@ -29,6 +30,7 @@ const setup = () => {
 
   const quarry = state.actionSpaces.find((s) => s.id === 'eastern-quarry')
   if (quarry) quarry.resources.stone = 4
+  revealRoundSpaces(state, 'eastern-quarry')
 
   session.loadState(state)
   session.devPlayCard(0, CARD_ID)

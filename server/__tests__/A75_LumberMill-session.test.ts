@@ -3,6 +3,7 @@ import { GameSession } from '../game/authoritative-session'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { readCardResourceStats } from '../../shared/cards/helpers/card-state'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/A/A057_MilkingParlor'
 import '../../shared/cards/A/A073_AgriculturalFertilizers'
@@ -52,6 +53,7 @@ describe('A075_LumberMill session', () => {
     player.occupationHand = ['__test_placeholder__']
     state.players[1]!.minorHand = ['__test_placeholder__']
     state.players[1]!.occupationHand = ['__test_placeholder__']
+    revealRoundSpaces(state, 'major-improvement')
     session.loadState(state)
     return session
   }
@@ -73,6 +75,7 @@ describe('A075_LumberMill session', () => {
     setWorkersAtHome(state, opponent, 2)
     opponent.minorHand = [FILLER]
     opponent.occupationHand = [FILLER]
+    revealRoundSpaces(state, 'major-improvement')
     session.loadState(state)
     return session
   }
@@ -164,6 +167,7 @@ describe('A075_LumberMill session', () => {
     setWorkersAtHome(state, opponent, 2)
     opponent.minorHand = [FILLER]
     opponent.occupationHand = [FILLER]
+    revealRoundSpaces(state, 'major-improvement')
     session.loadState(state)
 
     const response = playMinor(session, DISCOUNTED_MINOR_ID)

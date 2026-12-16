@@ -4,6 +4,7 @@ import { setCardFlag } from '../../shared/cards/helpers/card-state'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { createInitialState } from '../../shared/session/state-bootstrap'
 import type { ActionChoiceOption, GameState } from '../../shared/contract/types'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/D/D027_Retraining'
 
@@ -73,6 +74,7 @@ const prepareSixPlayerMajorSession = () => {
     p.occupationHand = ['__test_placeholder__']
     setWorkersAtHome(state, p, index === 0 ? 4 : 0)
   })
+  revealRoundSpaces(state, 'major-improvement')
   session.loadState(state)
   return session
 }
@@ -99,6 +101,7 @@ const prepareFarmersOfTheMoorMajorSession = () => {
     p.occupationHand = ['__test_placeholder__']
     setWorkersAtHome(state, p, index === 0 ? 4 : 0)
   })
+  revealRoundSpaces(state, 'major-improvement')
   session.loadState(state)
   return session
 }

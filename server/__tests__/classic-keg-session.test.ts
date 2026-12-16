@@ -209,6 +209,7 @@ describe('CZ314 Keg', () => {
       Object.assign(state.players[0]!.resources, { wood: 2, clay: 2, reed: 1 })
       state.players[0]!.houseType = 'wood'
       state.actionSpaces.find(space => space.id === 'house-redevelopment')!.roundAvailable = 1
+      state.roundActionOrder[state.roundActionOrder.indexOf('house-redevelopment')] = null
     })
     const [a, b] = session.state.players.map(player => player.id)
     buyMinor(session, KEG, 0, 'meeting-place')

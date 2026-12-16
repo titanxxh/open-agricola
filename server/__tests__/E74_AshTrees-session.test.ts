@@ -8,7 +8,7 @@ import '../../shared/cards/B/B030_WoodPalisades'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged, assertRuleOutcome } from './_helpers/negative-rule-audit'
 import * as audit41Resources from './_helpers/audit/ae-negative-41-resources'
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 import { sessionOptions } from './_helpers/card-regression-session'
 import type { GameState } from '../../shared/contract/types'
 
@@ -38,6 +38,7 @@ describe('E074_AshTrees session flow', () => {
       ...player.cardStates,
       E074_AshTrees: { counters: { fences: 4 } },
     }
+    revealRoundSpaces(state, 'fencing')
 
     session.loadState(state)
 
@@ -82,6 +83,7 @@ describe('E074_AshTrees session flow', () => {
       ...player.cardStates,
       E074_AshTrees: { counters: { fences: 5 } },
     }
+    revealRoundSpaces(state, 'fencing')
 
     session.loadState(state)
 

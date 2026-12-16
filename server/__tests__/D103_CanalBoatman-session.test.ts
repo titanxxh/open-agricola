@@ -3,7 +3,7 @@ import { withActiveRegistry } from '../../shared/cards/active-registry'
 import { createOfficialCardRegistry } from '../../shared/cards/__tests__/card-environment'
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import { internalActionDefinitions } from '../../shared/actions/index'
 import { executeCardListener, getRegisteredCardListeners, type CardListenerContext } from '../../shared/cards/card-listeners'
@@ -244,6 +244,7 @@ describe('D103_CanalBoatman session', () => {
     if (!fishing) throw new Error('fishing space missing')
     fishing.resources.food = 2
 
+    revealRoundSpaces(state, 'wish-children')
     session.loadState(state)
 
     let resp = session.takeAction(0, 'fishing')

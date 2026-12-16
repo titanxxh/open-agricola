@@ -1,6 +1,7 @@
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { executeCardListener, type CardListenerContext } from '../../shared/cards/card-listeners'
 import type { DraftGameEvent } from '../../shared/contract/events'
 
@@ -315,6 +316,7 @@ describe('A048_ShavingHorse session', () => {
     player.resources.wood = 1
     state.players[1]!.minorHand = ['__test_placeholder__']
     state.players[1]!.occupationHand = ['__test_placeholder__']
+    revealRoundSpaces(state, 'major-improvement')
     session.loadState(state)
 
     let resp = session.takeAction(0, 'major-improvement')

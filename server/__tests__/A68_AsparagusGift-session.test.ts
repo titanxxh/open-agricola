@@ -3,6 +3,7 @@ import { setWorkersAtHome } from '../../shared/domain/player'
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import { A068_AsparagusGift } from '../../shared/cards/A/A068_AsparagusGift'
 import '../../shared/cards/B/B030_WoodPalisades'
@@ -34,6 +35,7 @@ const setup = (opts: { withB30?: boolean; wood: number; round?: number }) => {
     player.minorPlayed.push(B30)
   }
 
+  revealRoundSpaces(state, 'fencing')
   session.loadState(state)
   return session
 }
@@ -110,6 +112,7 @@ describe('A68 Asparagus Gift — session', () => {
     player.resources.reed = 1
     state.players[1]!.minorHand = ['__test_placeholder__']
     state.players[1]!.occupationHand = ['__test_placeholder__']
+    revealRoundSpaces(state, 'major-improvement')
     session.loadState(state)
     return session
   }

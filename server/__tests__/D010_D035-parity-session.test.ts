@@ -4,6 +4,7 @@ import { GameSession, type SessionResponse } from '../game/authoritative-session
 import { familySize, markAllWorkersUsed, setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import { resolveTriggerIfPresent } from './_helpers/trigger-select'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { getCardStack } from '../../shared/cards/helpers/card-state'
 
 import '../../shared/cards/D/D010_StorksNest'
@@ -43,7 +44,7 @@ describe('D010 Storks Nest parity', () => {
 
 describe('D016 Wooden Whey Bucket parity', () => {
   it('D016 S1: one wood and one food play the card', () => expect(playMinor(setup({ cardId: 'D016_WoodenWheyBucket', played: false, resources: { wood: 1, food: 1 } }), 'D016_WoodenWheyBucket').state.players[0]!.minorPlayed).toContain('D016_WoodenWheyBucket'))
-  it.each([{ space: 'sheep-market', wood: 1 }, { space: 'cattle-market', wood: 0 }])('D016 $space may build one stable at the special cost', ({ space, wood }) => { const s = setup({ cardId: 'D016_WoodenWheyBucket', round: 8, resources: { wood } }); s.state.actionSpaces.find((x) => x.id === space)!.resources[space === 'sheep-market' ? 'sheep' : 'cattle'] = 1; s.loadState(s.state); let r = accept(s, s.takeAction(0, space), 'D016_WoodenWheyBucket'); if (r.interaction.stateId === 'wait' && r.interaction.request.kind === 'farm-select') r = s.commitSelectionChoice(0, { stables: [r.interaction.request.farm.selectableTiles[0]!] }); expect(r.state.players[0]!.stableTiles).toHaveLength(1); expect(r.state.players[0]!.resources.wood).toBe(0) })
+  it.each([{ space: 'sheep-market', wood: 1 }, { space: 'cattle-market', wood: 0 }])('D016 $space may build one stable at the special cost', ({ space, wood }) => { const s = setup({ cardId: 'D016_WoodenWheyBucket', round: 8, resources: { wood } }); s.state.actionSpaces.find((x) => x.id === space)!.resources[space === 'sheep-market' ? 'sheep' : 'cattle'] = 1; revealRoundSpaces(s.state, space); s.loadState(s.state); let r = accept(s, s.takeAction(0, space), 'D016_WoodenWheyBucket'); if (r.interaction.stateId === 'wait' && r.interaction.request.kind === 'farm-select') r = s.commitSelectionChoice(0, { stables: [r.interaction.request.farm.selectableTiles[0]!] }); expect(r.state.players[0]!.stableTiles).toHaveLength(1); expect(r.state.players[0]!.resources.wood).toBe(0) })
   it('D016 S4: the stable may be declined', () => { const s = setup({ cardId: 'D016_WoodenWheyBucket', resources: { wood: 1 } }); s.state.actionSpaces.find((x) => x.id === 'sheep-market')!.resources.sheep = 1; s.loadState(s.state); expect(decline(s, s.takeAction(0, 'sheep-market'), 'D016_WoodenWheyBucket').state.players[0]!.stableTiles).toHaveLength(0) })
 })
 
@@ -63,7 +64,7 @@ describe('D019 Pulverizer Plow parity', () => {
 describe('D020 Turnwrest Plow parity', () => {
   it('D020 S1: play stores two fields', () => { const r = playMinor(setup({ cardId: 'D020_TurnwrestPlow', played: false, occupations: 2, resources: { wood: 3 } }), 'D020_TurnwrestPlow'); expect(getCardStack(r.state.players[0]!, 'D020_TurnwrestPlow')).toHaveLength(2) })
   it('D020 S2: Farmland may consume both stored fields for two extra plows', () => { const s = setup({ cardId: 'D020_TurnwrestPlow', occupations: 2 }); s.state.players[0]!.cardStates.D020_TurnwrestPlow = { stack: ['field', 'field'] }; s.loadState(s.state); const r = completePlowUse(s, s.takeAction(0, 'farmland'), 'D020_TurnwrestPlow', 2); expect(r.state.players[0]!.fields).toHaveLength(3); expect(getCardStack(r.state.players[0]!, 'D020_TurnwrestPlow')).toHaveLength(0) })
-  it('D020 S3: Cultivation may consume one stored field for one extra plow', () => { const s = setup({ cardId: 'D020_TurnwrestPlow', occupations: 2 }); s.state.players[0]!.cardStates.D020_TurnwrestPlow = { stack: ['field'] }; s.loadState(s.state); const r = completePlowUse(s, s.takeAction(0, 'cultivation'), 'D020_TurnwrestPlow', 1); expect(r.state.players[0]!.fields).toHaveLength(2); expect(getCardStack(r.state.players[0]!, 'D020_TurnwrestPlow')).toHaveLength(0) })
+  it('D020 S3: Cultivation may consume one stored field for one extra plow', () => { const s = setup({ cardId: 'D020_TurnwrestPlow', occupations: 2 }); s.state.players[0]!.cardStates.D020_TurnwrestPlow = { stack: ['field'] }; revealRoundSpaces(s.state, 'cultivation'); s.loadState(s.state); const r = completePlowUse(s, s.takeAction(0, 'cultivation'), 'D020_TurnwrestPlow', 1); expect(r.state.players[0]!.fields).toHaveLength(2); expect(getCardStack(r.state.players[0]!, 'D020_TurnwrestPlow')).toHaveLength(0) })
   it('D020 S4: the Turnwrest Plow extra field may be declined without consuming it', () => { const s = setup({ cardId: 'D020_TurnwrestPlow', occupations: 2 }); s.state.players[0]!.cardStates.D020_TurnwrestPlow = { stack: ['field'] }; s.loadState(s.state); const r = completePlowUse(s, s.takeAction(0, 'farmland'), 'D020_TurnwrestPlow', 0); expect(r.state.players[0]!.fields).toHaveLength(1); expect(getCardStack(r.state.players[0]!, 'D020_TurnwrestPlow')).toHaveLength(1) })
 })
 

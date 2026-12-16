@@ -2,6 +2,7 @@ import type { GameSession as SessionRuleOwner } from '../game/authoritative-sess
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import {
   executeCardListener,
   getRegisteredCardListeners,
@@ -52,6 +53,7 @@ describe('C052_HuntsmansHat server session', () => {
     if (!pigMarket) throw new Error('pig-market space missing')
     pigMarket.resources.boar = 2
 
+    revealRoundSpaces(state, 'pig-market')
     session.loadState(state)
     let resp = session.takeAction(0, 'pig-market')
     expect(resp.ok).toBe(true)
@@ -90,6 +92,7 @@ describe('C052_HuntsmansHat server session', () => {
     if (!pigMarket) throw new Error('pig-market space missing')
     pigMarket.resources.boar = 2
 
+    revealRoundSpaces(state, 'pig-market')
     session.loadState(state)
     try {
       session.withCtx(() => getActiveCardRegistry()?.removeListenersWhere((listener) => listener.id === LISTENER_ID))

@@ -7,7 +7,7 @@ import '@testing-library/jest-dom/vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { OutcomeRehearsalUpdate } from '../../../shared/contract/protocol/outcome-rehearsal'
 import type { GameSyncPayload } from '../../../shared/contract/protocol/game'
-import { createWorkSession } from '../../../server/__tests__/_helpers/session-fixtures'
+import { createWorkSession, revealRoundSpaces } from '../../../server/__tests__/_helpers/session-fixtures'
 import { EngineStack } from '../../../shared/engine'
 import { createInitialState } from '../../../shared/session/state-bootstrap'
 import { serializeState } from '../../../shared/session/serialization'
@@ -632,6 +632,7 @@ describe('hotseat public farm browsing', () => {
       Object.assign(state.players[0]!.resources, { grain: 2, food: 0 })
       state.players[1]!.improvements = ['Major_StoneOven']
       Object.assign(state.players[1]!.resources, { grain: 9, food: 20 })
+      revealRoundSpaces(state, 'grain-utilization')
     } })
     try {
       const response = session.takeAction(0, 'grain-utilization')

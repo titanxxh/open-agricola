@@ -2,6 +2,7 @@ import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/A/A067_CornScoop'
 import assert from 'node:assert/strict'
@@ -29,6 +30,7 @@ const setup = ({ played = true, wood = 0, actor = 0 } = {}) => {
   player.minorHand = played ? [FILLER] : [CARD_ID]
   player.minorPlayed = played ? [CARD_ID] : []
   player.resources.wood = wood
+  revealRoundSpaces(state, 'major-improvement')
   session.loadState(state)
   return session
 }

@@ -12,6 +12,7 @@ import '../../shared/cards/B/B030_WoodPalisades'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit44Cards from './_helpers/audit/ae-negative-44-cards'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 type OwnedPlayer = { session: GameSession; player: PlayerState }
 
@@ -179,6 +180,7 @@ describe('C88 Carpenter\'s Apprentice — session w/ palisades', () => {
     player.minorPlayed.push('B030_WoodPalisades')
     player.minorHand = ['__test_placeholder__']
     player.occupationHand = ['__test_placeholder__']
+    revealRoundSpaces(state, 'fencing')
 
     session.loadState(state)
 
@@ -210,6 +212,7 @@ describe('C88 Carpenter\'s Apprentice — session w/ palisades', () => {
     player.minorPlayed.push('B030_WoodPalisades')
     player.minorHand = ['__test_placeholder__']
     player.occupationHand = ['__test_placeholder__']
+    revealRoundSpaces(state, 'fencing')
 
     session.loadState(state)
 
@@ -433,6 +436,7 @@ describe('C88 — fence 折扣 Session 端到端(第 13-14 个免费)', () => {
     player.occupationPlayed.push('C088_CarpentersApprentice')
     player.minorHand = ['__test_placeholder__']
     player.occupationHand = ['__test_placeholder__']
+    revealRoundSpaces(state, 'fencing')
 
     session.loadState(state)
 

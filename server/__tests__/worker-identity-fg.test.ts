@@ -6,6 +6,7 @@ import { computeHarvestFeedingRequirement } from '../../shared/actions/helpers/h
 import { setActiveWorkerCount, setWorkersAtHome, familySize, newbornCount } from '../../shared/domain/player'
 import '../../shared/cards/A/A092_AdoptiveParents'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 describe('worker-identity: family growth pushes newborn to FG space takenBy', () => {
   const setup = () => {
@@ -20,6 +21,7 @@ describe('worker-identity: family growth pushes newborn to FG space takenBy', ()
     setActiveWorkerCount(player, 2)
     setWorkersAtHome(state, player, 2)
     player.rooms = 3
+    revealRoundSpaces(state, 'wish-children')
 
     session.loadState(state)
     return session
@@ -89,6 +91,7 @@ describe('worker-identity: family growth pushes newborn to FG space takenBy', ()
     const session = setup()
     const state = session.getState().state
     state.round = 5
+    revealRoundSpaces(state, 'urgent-wish-children')
     const player = state.players[0]!
     player.rooms = 2
     setActiveWorkerCount(player, 2)
@@ -143,6 +146,7 @@ describe('worker-identity: A92 AdoptiveParents removes newborn from FG space tak
     player.resources.food = 5
 
     player.occupationPlayed.push('A092_AdoptiveParents')
+    revealRoundSpaces(state, 'wish-children')
 
     session.loadState(state)
     return session

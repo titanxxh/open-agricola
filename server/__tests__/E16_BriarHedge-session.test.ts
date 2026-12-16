@@ -1,6 +1,7 @@
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { meetsCardPrerequisites } from '../../shared/cards/helpers/prerequisites'
 import { readCardResourceStats } from '../../shared/cards/helpers/card-state'
 import { getFenceCount, getPalisadeCount } from '../../shared/actions/effects/fencing'
@@ -91,6 +92,7 @@ describe('E16 BriarHedge — border-fence discount', () => {
     player.resources = { ...player.resources, wood: opts.wood }
     if (opts.withCard !== false) player.minorPlayed.push('E016_BriarHedge')
     if (opts.withB30) player.minorPlayed.push('B030_WoodPalisades')
+    revealRoundSpaces(state, 'fencing')
     session.loadState(state)
     return session
   }

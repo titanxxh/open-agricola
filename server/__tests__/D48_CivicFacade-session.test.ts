@@ -2,6 +2,7 @@ import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { markAllWorkersUsed, setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/D/D048_CivicFacade'
 import assert from 'node:assert/strict'
@@ -36,6 +37,7 @@ const setup = ({ rooms = 3, clay = 1, round = 1 } = {}) => {
   player.resources.clay = clay
   player.rooms = rooms
   player.roomTiles = Array.from({ length: rooms }, (_, index) => ({ row: 0, col: index }))
+  revealRoundSpaces(state, 'major-improvement')
   session.loadState(state)
   return session
 }

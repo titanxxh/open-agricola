@@ -2,6 +2,7 @@ import { completePlowUse } from './_helpers/plow-use'
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { getCardStack } from '../../shared/cards/helpers/card-state'
 
 import '../../shared/cards/D/D020_TurnwrestPlow'
@@ -44,6 +45,8 @@ describe('D020_TurnwrestPlow session', () => {
 
   it('triggers on cultivation action space', () => {
     const session = setup(5)
+    revealRoundSpaces(session.state, 'cultivation')
+    session.loadState(session.state)
 
     let resp = session.takeAction(0, 'cultivation')
     expect(resp.ok).toBe(true)

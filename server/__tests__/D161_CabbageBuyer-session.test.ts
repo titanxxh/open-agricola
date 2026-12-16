@@ -1,6 +1,7 @@
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { confirmPlayerSwitch } from './_helpers/pending-confirms'
 import '../../shared/cards/A/A055_JunkRoom'
@@ -57,6 +58,7 @@ const setup = (options?: {
   if (!state.availableMajorImprovements.includes('Major_Fireplace1')) {
     state.availableMajorImprovements.push('Major_Fireplace1')
   }
+  revealRoundSpaces(state, 'house-redevelopment')
 
   session.loadState(state)
   return session
@@ -272,6 +274,7 @@ describe('D161_CabbageBuyer session', () => {
     const farmRedevSpace = state.actionSpaces.find((s) => s.id === 'farm-redevelopment')
     expect(farmRedevSpace).toBeDefined()
     state.currentPlayerIndex = 1
+    revealRoundSpaces(state, 'farm-redevelopment')
     session.loadState(state)
 
     let resp = session.takeAction(1, 'farm-redevelopment')

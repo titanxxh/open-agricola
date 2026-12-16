@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { getCardStack } from '../../shared/cards/helpers/card-state'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/C/C115_Sower'
 import type { AnytimeAction, ChoiceDescriptionPreview } from '../../shared/contract/types'
@@ -50,6 +51,7 @@ describe('C115_Sower session', () => {
     if (!state.availableMajorImprovements.includes('Major_Fireplace1')) {
       state.availableMajorImprovements.push('Major_Fireplace1')
     }
+    revealRoundSpaces(state, 'major-improvement')
     session.loadState(state)
 
     let resp = session.takeAction(0, 'major-improvement')

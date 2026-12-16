@@ -6,6 +6,7 @@ import { computeHeatingRequirement } from '../../shared/moor/heating'
 import { getExtraRoomCapacity, runCardEffectHook } from '../../shared/cards/card-effects'
 import { moveMajorImprovementToSupplyTop } from '../../shared/cards/major/supply'
 import type { ActionChoiceOption, Resource } from '../../shared/contract/types'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 const prepareHands = (session: GameSession) => {
   for (const player of session.state.players) {
@@ -577,6 +578,7 @@ describe('Farmers of the Moor heating, sick workers, and Infirmary', () => {
     const resources = { ...player.resources }
     expect(session.withCtx(() => getExtraRoomCapacity(player))).toBe(1)
     expect(familySize(player)).toBe(2)
+    revealRoundSpaces(session.state, 'house-redevelopment')
 
     let resp = session.takeAction(0, 'house-redevelopment')
     expect(resp.ok).toBe(true)
@@ -614,6 +616,7 @@ describe('Farmers of the Moor heating, sick workers, and Infirmary', () => {
     player.minorPlayed = ['M032_PeatHut']
     player.resources.clay = 2
     player.resources.reed = 1
+    revealRoundSpaces(session.state, 'house-redevelopment')
     const offered = session.takeAction(0, 'house-redevelopment')
     const original = offered.interaction.request.options!.find((option) => option.labelKey === 'ui.interactionDoNotReplace')!
     const response = session.resolveChoice(0, original.value)
@@ -632,6 +635,7 @@ describe('Farmers of the Moor heating, sick workers, and Infirmary', () => {
     player.cardStates.M032_PeatHut = { pledge: { sourceCardId: 'CWM039_Pawnbroker' } }
     player.resources.clay = 2
     player.resources.reed = 1
+    revealRoundSpaces(session.state, 'house-redevelopment')
 
     const resp = session.takeAction(0, 'house-redevelopment')
 
@@ -650,6 +654,7 @@ describe('Farmers of the Moor heating, sick workers, and Infirmary', () => {
       row: Math.floor(index / 5),
       col: index % 5,
     }))
+    revealRoundSpaces(session.state, 'house-redevelopment')
 
     const resp = session.takeAction(0, 'house-redevelopment')
 

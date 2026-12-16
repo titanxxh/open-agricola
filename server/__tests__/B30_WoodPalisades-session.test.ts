@@ -1,6 +1,7 @@
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { computeScores } from '../../shared/domain/scoring'
 import { getFenceCount, getPalisadeCount } from '../../shared/actions/effects/fencing'
 
@@ -26,6 +27,7 @@ const setup = (overrides: { withCard?: boolean; wood?: number } = {}) => {
   if (overrides.withCard !== false) {
     player.minorPlayed.push(CARD_ID)
   }
+  revealRoundSpaces(state, 'fencing')
 
   session.loadState(state)
   return session

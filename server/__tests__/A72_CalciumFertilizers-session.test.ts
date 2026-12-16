@@ -10,7 +10,7 @@ import assert from 'node:assert/strict'
 import fs from './_helpers/audit-evidence-fs'
 import { assertUndoRestored, undoRuleSnapshot } from './_helpers/negative-rule-audit'
 import * as audit10FieldSource from './_helpers/audit/ae-negative-10-field-source'
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 import { confirmNext } from './_helpers/session-assertions'
 import { expectCardEffectBeforeHostCollect } from './_helpers/space-use-order'
 
@@ -33,6 +33,7 @@ describe('A072_CalciumFertilizers session', () => {
 
     const westernQuarry = state.actionSpaces.find((s) => s.id === 'western-quarry')
     if (westernQuarry) westernQuarry.resources.stone = 2
+    revealRoundSpaces(state, 'eastern-quarry', 'western-quarry')
 
     session.loadState(state)
     return session
@@ -340,6 +341,7 @@ describe('A072_CalciumFertilizers session', () => {
     player.fields = [
       { row: 0, col: 3, stacks: [{ kind: 'grain', remaining: 2 }] },
     ]
+    revealRoundSpaces(state, 'eastern-quarry')
 
     session.loadState(state)
 

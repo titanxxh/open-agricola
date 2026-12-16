@@ -1,4 +1,5 @@
 import { descriptionEffects } from './_helpers/choice-description'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { describe, expect, it } from 'vitest'
 
 import { GameSession } from '../game/authoritative-session'
@@ -128,6 +129,7 @@ describe('Moor Batch 1 counter and phase-listener minors', () => {
     const room = setup(['M089_BirthingHouse'])
     room.player.rooms = 3
     room.player.roomTiles = [{ row: 0, col: 0 }, { row: 0, col: 1 }, { row: 0, col: 2 }]
+    revealRoundSpaces(room.state, 'wish-children')
     room.session.loadState(room.state)
 
     const grown = room.session.takeAction(0, 'wish-children')
@@ -140,6 +142,7 @@ describe('Moor Batch 1 counter and phase-listener minors', () => {
     const urgent = setup(['M089_BirthingHouse'])
     urgent.player.rooms = 2
     urgent.player.roomTiles = [{ row: 0, col: 0 }, { row: 0, col: 1 }]
+    revealRoundSpaces(urgent.state, 'urgent-wish-children')
     urgent.session.loadState(urgent.state)
 
     const withoutRoom = urgent.session.takeAction(0, 'urgent-wish-children')

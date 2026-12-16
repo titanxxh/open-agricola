@@ -3,6 +3,7 @@ import { GameSession, type SessionResponse } from '../game/authoritative-session
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import { resolveTriggerIfPresent } from './_helpers/trigger-select'
 import { confirmPlayerSwitch } from './_helpers/pending-confirms'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { familySize, markAllWorkersUsed, setActiveWorkerCount, setWorkersAtHome } from '../../shared/domain/player'
 import { isCardFlagged } from '../../shared/cards/helpers/card-state'
 import type { GameState, Resource } from '../../shared/contract/types'
@@ -323,6 +324,7 @@ describe('C164 German Heath Keeper parity', () => {
       id: 'sheep-pasture', size: 1, tiles: [{ row: 1, col: 1 }], stables: 0,
       animalType: null, animalCount: 0,
     }]
+    revealRoundSpaces(state, 'pig-market')
     session.loadState(state)
     return session
   }

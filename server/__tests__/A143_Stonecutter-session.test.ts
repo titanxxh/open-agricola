@@ -4,6 +4,7 @@ import { A143_Stonecutter } from '../../shared/cards/A/A143_Stonecutter'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import * as audit16Build from './_helpers/audit/ae-negative-16-build'
 
 const CARD_ID = 'A143_Stonecutter'
@@ -36,6 +37,7 @@ describe('A143_Stonecutter session', () => {
     player.occupationHand = ['__test_placeholder__']
     state.players[1]!.minorHand = ['__test_placeholder__']
     state.players[1]!.occupationHand = ['__test_placeholder__']
+    revealRoundSpaces(state, 'major-improvement')
     session.loadState(state)
     return session
   }

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import type { GameState } from '../../shared/contract/types'
 import { playMinor } from './_helpers/batch07-card-play'
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 import { markAllWorkersUsed } from '../../shared/domain/player'
 
 const sessions: GameSession[] = []
@@ -209,6 +209,7 @@ describe('cooking reserve animals during reorganization', () => {
   it('keeps a newly acquired cattle and cooks the housed sheep instead', () => {
     const session = setup(true, state => {
       state.actionSpaces.find(space => space.id === 'cattle-market')!.resources.cattle = 1
+      revealRoundSpaces(state, 'cattle-market')
     })
     const { request, requestKey } = reorganization(session.takeAction(0, 'cattle-market'))
     expect(request.zones).toEqual([expect.objectContaining({ id: 'house:2-0', animalType: 'sheep', animalCount: 1 })])

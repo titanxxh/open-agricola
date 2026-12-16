@@ -2,6 +2,7 @@ import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { familySize, setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/D/D085_Reader'
 import assert from 'node:assert/strict'
@@ -34,6 +35,7 @@ const setup = (
     (_, index) => `__reader_occupation_${index}__`,
   )
   if (includeReader) player.occupationHand = [CARD_ID]
+  revealRoundSpaces(state, 'wish-children')
   session.loadState(state)
   if (includeReader) {
     let response = session.takeAction(0, 'lessons')

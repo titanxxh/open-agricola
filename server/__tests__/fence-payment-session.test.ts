@@ -4,6 +4,7 @@ import { GameSession } from '../game/authoritative-session'
 import { descriptionEffects } from './_helpers/choice-description'
 import type { PlayerState } from '../../shared/contract/types.ts'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 const fenceTradeModifiers: PlayerState['activeModifiers'] = [
   {
@@ -49,6 +50,7 @@ describe('fence payment session', () => {
     player.minorPlayed.push('E074_AshTrees')
     player.cardStates.E074_AshTrees = { counters: { fences: 2 } }
 
+    revealRoundSpaces(state, 'fencing')
     session.loadState(state)
     return session
   }
@@ -126,6 +128,7 @@ describe('fence payment session', () => {
     player.activeModifiers = [...fenceTradeModifiers]
     player.minorPlayed = [...player.minorPlayed, 'B030_WoodPalisades']
 
+    revealRoundSpaces(state, 'fencing')
     session.loadState(state)
 
     let resp = session.takeAction(0, 'fencing')

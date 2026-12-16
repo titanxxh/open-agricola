@@ -12,6 +12,7 @@ import type { DraftGameEvent } from '../../shared/contract/events'
 import type { GameState, PlayerState } from '../../shared/contract/types'
 import { setFencesForTest, setPalisadesForTest } from '../../shared/cards/__tests__/__fixtures__/fence'
 import { resolveTriggerIfPresent } from './_helpers/trigger-select'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/A/A034_Loppers'
 import '../../shared/cards/E/E074_AshTrees'
@@ -124,6 +125,7 @@ const setupFencingSession = (options: {
     }
   }
 
+  revealRoundSpaces(state, 'fencing')
   session.loadState(state)
   return session
 }

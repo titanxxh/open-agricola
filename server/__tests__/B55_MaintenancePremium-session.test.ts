@@ -8,7 +8,7 @@ import '../../shared/cards/B/B055_MaintenancePremium'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit21Maintenance from './_helpers/audit/ae-negative-21-maintenance'
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 import { confirmNext } from './_helpers/session-assertions'
 import { expectCardEffectBeforeHostCollect } from './_helpers/space-use-order'
 
@@ -97,6 +97,7 @@ describe('B055_MaintenancePremium session', () => {
     player.resources.clay = 10
     player.resources.reed = 10
     setWorkersAtHome(state, player, 2)
+    revealRoundSpaces(state, 'house-redevelopment')
     session.loadState(state)
 
     const resp = session.takeAction(0, 'house-redevelopment')

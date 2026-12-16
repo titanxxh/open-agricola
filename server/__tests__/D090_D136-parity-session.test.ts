@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { resolveTriggerIfPresent } from './_helpers/trigger-select'
 
 import '../../shared/cards/D/D090_PlowMaker'
@@ -137,6 +138,8 @@ describe('D090 Plow Maker parity', () => {
     'D090 $action may pay one food for one additional field',
     ({ action }) => {
       const session = setup({ cardId: 'D090_PlowMaker', round: 9, resources: { food: 1 } })
+      revealRoundSpaces(session.state, action)
+      session.loadState(session.state)
       let response = accept(session, session.takeAction(0, action), 'D090_PlowMaker')
       response = plow(session, response)
       if (response.interaction.stateId === 'wait'

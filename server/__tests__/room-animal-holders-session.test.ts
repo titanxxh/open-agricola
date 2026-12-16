@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { markAllWorkersUsed } from '../../shared/domain/player'
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 import { GameSession } from '../game/authoritative-session'
 import { serializeSessionSnapshot, rehydrateState } from '../../shared/session/serialization'
 import { captureStateWithHistory } from '../../shared/session/history-streams'
@@ -21,6 +21,7 @@ function setup(tamer = true, moor = false) {
     player.houseAnimals = { '0-0': 'sheep' }
     player.farmTerrain = []
     state.actionSpaces.find(space => space.id === 'pig-market')!.resources.boar = 1
+    revealRoundSpaces(state, 'pig-market')
   } })
   sessions.push(session)
   return session

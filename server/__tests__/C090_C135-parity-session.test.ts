@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { familySize, markAllWorkersUsed, setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { resolveTriggerIfPresent } from './_helpers/trigger-select'
 import type { PlayerState } from '../../shared/contract/types'
 
@@ -88,6 +89,7 @@ describe('C091 Plow Hero parity', () => {
   it('C091 S4: second-person Farmland gives no Plow Hero offer', () => expect(JSON.stringify(use(true, false).interaction)).not.toContain('C091_PlowHero'))
   it('C091 S5: first-person Cultivation may pay one food for an additional field', () => {
     const session = setup({ cardId: 'C091_PlowHero', resources: { food: 1 } })
+    revealRoundSpaces(session.state, 'cultivation'); session.loadState(session.state)
     const response = completePlowUse(session, session.takeAction(0, 'cultivation'), 'C091_PlowHero', 1)
     expect(response.state.players[0]!.fields).toHaveLength(2)
     expect(response.state.players[0]!.resources.food).toBe(0)

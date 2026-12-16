@@ -1,6 +1,7 @@
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { canRenovate } from '../../shared/actions/effects/renovation'
 import { computePaymentOptionsForTest } from '../../shared/actions/payment/__tests__/test-helpers'
 import type { BonusModifier } from '../../shared/contract/types'
@@ -179,6 +180,7 @@ describe('C013_WoodSlideHammer — payment-outcome boundary (Sprint 5 mech-E fol
       stone: 3,
       reed: 1,
     }
+    revealRoundSpaces(state, 'house-redevelopment')
     session.loadState(state)
 
     let resp = session.takeAction(0, 'house-redevelopment')

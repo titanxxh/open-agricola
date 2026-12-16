@@ -1,5 +1,6 @@
 import { type SessionResponse } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import '../../shared/cards/A/A125_Priest'
 import '../../shared/cards/B/B099_Tutor'
 
@@ -56,6 +57,7 @@ const setup = (opts: {
   if (opts.availableMajorImprovements) {
     state.availableMajorImprovements = opts.availableMajorImprovements
   }
+  revealRoundSpaces(state, 'major-improvement')
 
   session.loadState(state)
   return session

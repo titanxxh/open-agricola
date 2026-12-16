@@ -3,6 +3,7 @@ import { GameSession } from '../game/authoritative-session'
 import { A143_Stonecutter } from '../../shared/cards/A/A143_Stonecutter'
 import { B095_MasterBricklayer } from '../../shared/cards/B/B095_MasterBricklayer'
 import { setWorkersAtHome } from '../../shared/domain/player'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 void A143_Stonecutter
 void B095_MasterBricklayer
@@ -34,6 +35,7 @@ describe('A143 + B95 stacking', () => {
     player.occupationHand = ['__test_placeholder__']
     state.players[1]!.minorHand = ['__test_placeholder__']
     state.players[1]!.occupationHand = ['__test_placeholder__']
+    revealRoundSpaces(state, 'major-improvement')
     session.loadState(state)
     return session
   }

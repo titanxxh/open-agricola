@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { confirmNextPlayer } from './_helpers/pending-confirms'
 import { assertRejectedUnchanged } from './_helpers/session-assertions'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { playMoorAuditMinor } from './_helpers/moor-rules-audit'
 import { playerBoard } from '../../shared/domain'
 import { setActiveWorkerCount, setWorkersAtHome } from '../../shared/domain/player'
@@ -322,7 +323,10 @@ describe('M038/M039/M043 one-shot adjacency overrides', () => {
   })
 
   it('M038 leaves ordinary fencing available while the forest still stands in its reserve', () => {
-    const session = setup('M038_NatureReserve', withForestReserve)
+    const session = setup('M038_NatureReserve', (player, state) => {
+      withForestReserve(player)
+      revealRoundSpaces(state, 'fencing')
+    })
 
     let resp = commitFence(session, playMinor(session, 'M038_NatureReserve'), adjacentTerrainEdges)
     expect(resp.ok, resp.error).toBe(true)
@@ -362,9 +366,10 @@ describe('M038/M039/M043 one-shot adjacency overrides', () => {
   })
 
   it('M038 does not let later ordinary fencing enclose another forest', () => {
-    const session = setup('M038_NatureReserve', (player) => {
+    const session = setup('M038_NatureReserve', (player, state) => {
       withForestReserve(player)
       player.farmTerrain = [...player.farmTerrain!, { row: 0, col: 2, kind: 'forest' }]
+      revealRoundSpaces(state, 'fencing')
     })
     let resp = commitFence(session, playMinor(session, 'M038_NatureReserve'), adjacentTerrainEdges)
     expect(resp.ok, resp.error).toBe(true)
@@ -388,7 +393,10 @@ describe('M038/M039/M043 one-shot adjacency overrides', () => {
   })
 
   it('M038 leaves ordinary fencing available after Slash and Burn puts a field inside its reserve', () => {
-    const session = setup('M038_NatureReserve', withForestReserve)
+    const session = setup('M038_NatureReserve', (player, state) => {
+      withForestReserve(player)
+      revealRoundSpaces(state, 'fencing')
+    })
     let resp = commitFence(session, playMinor(session, 'M038_NatureReserve'), adjacentTerrainEdges)
     expect(resp.ok, resp.error).toBe(true)
     confirmNextPlayer(session)

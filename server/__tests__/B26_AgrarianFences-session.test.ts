@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/A/A094_LazySowman'
 import '../../shared/cards/B/B026_AgrarianFences'
@@ -127,6 +127,7 @@ describe('B026_AgrarianFences session', () => {
     const session = setup({ withCard: true })
     const state = session.getState().state
     state.round = 5
+    revealRoundSpaces(state, 'cultivation')
     session.loadState(state)
 
     const resp = session.takeAction(0, 'cultivation')

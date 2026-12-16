@@ -10,7 +10,7 @@ import { resolveTriggerIfPresent } from './_helpers/trigger-select'
 import assert from 'node:assert/strict'
 import fs from './_helpers/audit-evidence-fs'
 import type { GameState, PlayerState, Resource } from '../../shared/contract/types'
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 import { assertRejectedUnchanged, confirmNext, passPreparationExchanges } from './_helpers/negative-rule-audit'
 
 const setupBakeViaC60 = (
@@ -66,6 +66,7 @@ describe('C060_SmallPottersOven server session', () => {
     player.resources.food = 0
     player.minorHand = ['C060_SmallPottersOven']
     player.improvements = ['Major_ClayOven']
+    revealRoundSpaces(state, 'major-improvement')
 
     session.loadState(state)
 
@@ -114,6 +115,7 @@ describe('C060_SmallPottersOven server session', () => {
     player.resources.food = 0
     player.minorHand = ['C060_SmallPottersOven']
     player.improvements = ['Major_ClayOven', 'Major_StoneOven']
+    revealRoundSpaces(state, 'major-improvement')
 
     session.loadState(state)
 

@@ -7,6 +7,7 @@ import {
   recordRoundPlacement,
 } from '../../shared/cards/helpers/round-placement'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { runCardListeners } from '../../shared/cards/card-listeners'
 
 import { A018_WheelPlow_impl } from '../../shared/cards/A/A018_WheelPlow'
@@ -310,6 +311,8 @@ describe('person placement order after a same-person relocation', () => {
   it('D150 recalls the relocated first person after second-person family growth', () => {
     const cardId = 'D150_GodlySpouse'
     const session = setup(cardId, 4)
+    revealRoundSpaces(session.state, 'wish-children')
+    session.loadState(session.state)
     continueAsFirstPlayer(session, acceptA129Jump(session))
 
     const response = finishFamilyGrowth(

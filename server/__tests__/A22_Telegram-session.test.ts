@@ -1,4 +1,4 @@
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 import { confirmNextPlayer } from './_helpers/pending-confirms'
 import { inactiveWorkersInSupply, workersAtHome, familySize } from '../../shared/domain/player'
 import { chooseSupplyWorkerTurn, takeNormalWorkerTurn } from './_helpers/supply-worker-turn'
@@ -35,6 +35,7 @@ const setupPurchase = ({ round = 1, fencesInSupply = 1 } = {}) => {
   opponent.minorHand = [FILLER]
   opponent.occupationHand = [FILLER]
   state.actionSpaces.find((space) => space.id === 'major-improvement')!.takenBy = []
+  revealRoundSpaces(state, 'major-improvement')
   session.loadState(state)
   return session
 }

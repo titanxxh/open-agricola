@@ -2,6 +2,7 @@ import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { markAllWorkersUsed, setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/D/D054_TroutPool'
 import assert from 'node:assert/strict'
@@ -40,6 +41,7 @@ const setup = ({ played = false, clay = 2, fishingFood = 0, round = 2 } = {}) =>
   if (!fishing) throw new Error('fishing missing')
   fishing.resources.food = fishingFood
   fishing.takenBy = []
+  revealRoundSpaces(state, 'major-improvement')
   session.loadState(state)
   return session
 }

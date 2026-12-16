@@ -2,6 +2,7 @@ import { type SessionResponse } from '../game/authoritative-session'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { getFarmyardTilePositions } from '../../shared/domain/farm'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
@@ -54,6 +55,7 @@ const setup = (opts: { withCard?: boolean; locked?: FarmTilePosition[] } = {}) =
     }
   }
 
+  revealRoundSpaces(state, 'fencing')
   session.loadState(state)
   return session
 }

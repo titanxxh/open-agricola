@@ -3,6 +3,7 @@ import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { setActiveWorkerCount, setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { resolveTriggerIfPresent } from './_helpers/trigger-select'
 
 import '../../shared/cards/E/E085_MasterTanner'
@@ -52,6 +53,7 @@ const setup = ({
   state.availableMajorImprovements = state.availableMajorImprovements.filter(
     (cardId) => cardId !== 'Major_Fireplace1',
   )
+  revealRoundSpaces(state, 'wish-children')
   session.loadState(state)
   return session
 }

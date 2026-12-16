@@ -3,6 +3,7 @@ import { GameSession, type SessionResponse } from '../game/authoritative-session
 import { isCardFlagged } from '../../shared/cards/helpers/card-state'
 import { markAllWorkersUsed, setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/A/A045_FireProtectionPond'
 import assert from 'node:assert/strict'
@@ -47,6 +48,7 @@ const setup = ({
   if (!redevelopment) throw new Error('missing house-redevelopment')
   redevelopment.roundAvailable = 1
   redevelopment.takenBy = []
+  revealRoundSpaces(state, 'house-redevelopment')
   session.loadState(state)
   return session
 }

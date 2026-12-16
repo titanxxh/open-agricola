@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 import '../../shared/cards/B/B026_AgrarianFences'
 import '../../shared/cards/D/D066_PotterCeramics'
 import '../../shared/cards/__stubs__/STUB_BeforeBakeGainClay'
@@ -47,6 +47,7 @@ const setup = (overrides: {
     })
     player.improvements = overrides.improvements ?? ['Major_Fireplace1']
     player.minorPlayed.push(CARD_ID, ...(overrides.extraPlayedCards ?? []))
+    revealRoundSpaces(state, 'grain-utilization')
   } })
   sessions.push(session)
   return session

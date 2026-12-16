@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { confirmPlayerSwitch } from './_helpers/pending-confirms'
@@ -36,6 +37,7 @@ describe('A050_MilkJug session', () => {
 
     const cattleMarket = state.actionSpaces.find((s) => s.id === 'cattle-market')
     if (cattleMarket) cattleMarket.resources.cattle = 1
+    revealRoundSpaces(state, 'cattle-market')
 
     session.loadState(state)
     return session

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 import { choose, playImprovement, playOccupation, restoreSession } from './_helpers/card-play-lifecycle'
 import { rehydrateState, serializeSessionSnapshot } from '../../shared/session/serialization'
 import { frameForPerspective } from '../../replay-viewer/src/model'
@@ -22,6 +22,8 @@ const setup = () => {
     player.resources.reed = 20
     state.actionSpaces.find(space => space.id === 'major-improvement')!.roundAvailable = 1
     state.actionSpaces.find(space => space.id === 'house-redevelopment')!.roundAvailable = 1
+    state.round = 2
+    revealRoundSpaces(state, 'major-improvement', 'house-redevelopment')
   } })
   sessions.push(session)
   return session

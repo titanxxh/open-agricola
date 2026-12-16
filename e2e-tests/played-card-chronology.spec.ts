@@ -1,7 +1,7 @@
 // @covers client/components/board/
 import { expect, test, type Page } from '@playwright/test'
 import type { SessionResponse } from '../server/game/authoritative-session'
-import { createWorkSession } from '../server/__tests__/_helpers/session-fixtures'
+import { createWorkSession, revealRoundSpaces } from '../server/__tests__/_helpers/session-fixtures'
 import { serializeState } from '../shared/session/serialization'
 import { takeMajorImprovementFromSupply } from '../shared/cards/major/supply'
 import { browserRequestHeaders, BACKEND_URL } from './fixtures'
@@ -17,6 +17,7 @@ const playedScenario = () => {
     Object.assign(player.resources, { food: 100, clay: 20, wood: 20, stone: 20 })
     state.players[1]!.resources.food = 100
     state.actionSpaces.find(space => space.id === 'major-improvement')!.roundAvailable = 1
+    revealRoundSpaces(state, 'major-improvement')
   } })
   const ok = (response: SessionResponse) => {
     expect(response.ok, response.error).toBe(true)

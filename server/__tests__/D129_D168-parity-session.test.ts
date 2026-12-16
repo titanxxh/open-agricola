@@ -8,6 +8,7 @@ import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import { confirmPlayerSwitch } from './_helpers/pending-confirms'
 import { resolveTriggerIfPresent } from './_helpers/trigger-select'
 import { autoAdvanceRoundEnd } from './_helpers/round-end'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/A/A093_BedMaker'
 import '../../shared/cards/A/A171_Sidekick'
@@ -394,6 +395,7 @@ describe('D154 Chimney Sweep parity', () => {
       cardId: 'D154_ChimneySweep', playerCount: 4, resources: { reed: 1 },
     })
     session.state.players[0]!.houseType = 'clay'
+    revealRoundSpaces(session.state, 'house-redevelopment')
     session.loadState(session.state)
     const response = session.takeAction(0, 'house-redevelopment')
     expect(response.ok, response.error).toBe(true)
@@ -490,6 +492,7 @@ describe('D163 Journeyman Bricklayer parity', () => {
     const session = setup({ cardId: 'D163_JourneymanBricklayer', playerCount: 4, actor: 1 })
     session.state.players[1]!.houseType = 'clay'
     Object.assign(session.state.players[1]!.resources, { stone: 2, reed: 1 })
+    revealRoundSpaces(session.state, 'house-redevelopment')
     session.loadState(session.state)
     let response = confirmPlayerSwitches(session, session.takeAction(1, 'house-redevelopment'))
     response = resolveTriggerIfPresent(session, response, 'D163_JourneymanBricklayer')

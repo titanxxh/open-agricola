@@ -3,6 +3,7 @@ import { setWorkersAtHome } from '../../shared/domain/player'
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/A/A073_AgriculturalFertilizers'
 import '../../shared/cards/A/A075_LumberMill'
@@ -52,6 +53,7 @@ describe('A073_AgriculturalFertilizers session', () => {
       { row: 0, col: 3, stacks: [] },
       { row: 0, col: 4, stacks: [] },
     ]
+    revealRoundSpaces(state, 'fencing')
 
     session.loadState(state)
     return session
@@ -177,6 +179,7 @@ describe('A073_AgriculturalFertilizers session', () => {
     }]
     state.players[1]!.minorHand = ['__test_placeholder__']
     state.players[1]!.occupationHand = ['__test_placeholder__']
+    revealRoundSpaces(state, 'major-improvement')
     session.loadState(state)
 
     let resp = session.takeAction(0, 'major-improvement')

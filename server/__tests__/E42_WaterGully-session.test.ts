@@ -2,6 +2,7 @@ import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { markAllWorkersUsed, setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { revealRoundSpaces } from './_helpers/session-fixtures'
 
 import '../../shared/cards/E/E042_WaterGully'
 import assert from 'node:assert/strict'
@@ -50,6 +51,7 @@ const setup = ({
       animalCount: 0,
     }]
   }
+  revealRoundSpaces(state, 'major-improvement')
   session.loadState(state)
   return session
 }
