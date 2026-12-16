@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { getRoundPersonPlacementOrder, recordRoundPlacement } from '../../shared/cards/helpers/round-placement'
+import { setActiveWorkerCount } from '../../shared/domain/player'
 import { mixedSession } from './_helpers/classic-mixed-session'
 import { sessionOptions } from './_helpers/card-regression-session'
 import { resolveNonSkipChoice } from './_helpers/trigger-select'
@@ -33,6 +35,45 @@ describe('permission for an occupied space', () => {
     if (space === market) expect(r.state.players[0]!.resources.sheep).toBe(1)
     if (space === 'farm-expansion') expect(session.commitSelectionChoice(0, { stables: [{ row: 0, col: 2 }] }).ok).toBe(true)
     if (space === 'day-laborer') expect(r.state.players[0]!.resources.food).toBe(12)
+  })
+
+  it.each([
+    { prior: ['forest'], remaining: 0 },
+    { prior: ['forest', 'day-laborer'], remaining: 1 },
+  ])("checks Mummy's Boy against the placements before this turn, after $prior", ({ prior, remaining }) => {
+    const session = mixedSession(14, (state, player, opponent) => {
+      player.occupationPlayed = [diplomat, 'A130_MummysBoy']
+      player.cardStates[diplomat] = { counters: { uses: 1 } }
+      setActiveWorkerCount(player, 3)
+      const target = state.actionSpaces.find(space => space.id === 'day-laborer')!
+      target.takenBy = [{ playerId: opponent.id, workerId: '1' }]
+      prior.forEach((spaceId, i) => {
+        const workerId = String(i + 1)
+        state.actionSpaces.find(space => space.id === spaceId)!.takenBy.push({ playerId: player.id, workerId })
+        recordRoundPlacement(player, spaceId, workerId)
+      })
+    })
+    const result = session.takeAction(0, 'day-laborer')
+    expect(result.ok, result.error).toBe(true)
+    const player = result.state.players[0]!
+    expect(player.resources.food).toBe(12)
+    expect(player.cardStates[diplomat]?.counters?.uses).toBe(remaining)
+    expect(getRoundPersonPlacementOrder(player)).toEqual([...prior, 'day-laborer'])
+  })
+
+  it('does not let Cowboy take the pile on a newly placed second worker', () => {
+    const session = mixedSession(14, (state, player, opponent) => {
+      player.occupationPlayed = [cowboy, 'A130_MummysBoy']
+      state.actionSpaces.find(space => space.id === 'forest')!.takenBy = [{ playerId: player.id, workerId: '1' }]
+      recordRoundPlacement(player, 'forest', '1')
+      const target = state.actionSpaces.find(space => space.id === market)!
+      target.resources.sheep = 2
+      target.takenBy = [{ playerId: opponent.id, workerId: '1' }]
+    })
+    const result = session.takeAction(0, market)
+    expect(result.ok, result.error).toBe(true)
+    expect(result.state.players[0]!.resources.sheep).toBe(1)
+    expect(result.state.actionSpaces.find(space => space.id === market)!.resources.sheep).toBe(2)
   })
 
   it.each([cowboy, diplomat])('lets the player choose %s when the two permissions give different animals', source => {

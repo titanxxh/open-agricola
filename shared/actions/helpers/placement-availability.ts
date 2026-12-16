@@ -8,6 +8,8 @@ import { requireActionHookRegistry } from '../hooks'
 import { isPlacementActionDoableInFlowContext } from '../flow'
 import { getActionDefinition } from '../action-definition-lookup'
 import { OCCUPIED_SPACE_CHOICE_PREFIX } from './placement-constants'
+import { readActionSnapshotExtraData } from '../../cards/helpers/action-snapshot'
+import { withoutLastRoundPlacement } from '../../cards/helpers/round-placement'
 import { evaluateWithReservedResources } from '../../cards/helpers/reserved-resources'
 
 export type AllowedPlacement = {
@@ -159,14 +161,20 @@ export const otherOccupiedSpaceGrants = (
   sourceCard: string,
 ) => {
   const workerId = actionSpaceUse?.personUse?.workerId ?? actionContext?.placedWorkerId
+    ?? readActionSnapshotExtraData<string>(player, 'placedWorkerId')
   const prior = {
     ...space,
     takenBy: space.takenBy.filter(ref => ref.playerId !== player.id || ref.workerId !== workerId),
   }
   if (!prior.takenBy.length) return []
-  const before = { ...state, actionSpaces: state.actionSpaces.map(s => s.id === space.id ? prior : s) }
+  const priorPlayer = typeof workerId === 'string' ? withoutLastRoundPlacement(player, space.id, workerId) : player
+  const before = {
+    ...state,
+    players: state.players.map(p => p.id === player.id ? priorPlayer : p),
+    actionSpaces: state.actionSpaces.map(s => s.id === space.id ? prior : s),
+  }
   const target = OCCUPIED_SPACE_CHOICE_PREFIX + space.id
-  return placementGrants(before, player, { actionHooks }, []).filter(grant =>
+  return placementGrants(before, priorPlayer, { actionHooks }, []).filter(grant =>
     grant.sourceCard !== sourceCard && grant.extraOptions?.some(opt => opt.value === target && !opt.disabled),
   )
 }
