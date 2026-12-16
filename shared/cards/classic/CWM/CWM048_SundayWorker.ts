@@ -1,6 +1,7 @@
 import { isActionDoableInFlowContext } from '../../../actions/flow'
 import { getActionDefinition } from '../../../actions/index'
-import type { ActionSpace, GameState, Resource } from '../../../contract/types'
+import type { PersonUseReceipt } from '../../../contract/person-use'
+import type { ActionFlow, ActionSpace, GameState, Resource } from '../../../contract/types'
 import { createEventQuery } from '../../../events/query'
 import { defineOccupationCard } from '../../card-source'
 import { readCardExtraData } from '../../helpers/card-state'
@@ -60,6 +61,18 @@ const withRestockedSpace = (
   }
 }
 
+type LinkedCollection = PersonUseReceipt & {
+  round: number
+  resources: Partial<Resource>
+}
+
+const markUsed = (round: number): ActionFlow => ({
+  type: 'leaf',
+  actionId: 'special-effect',
+  sourceCard: CARD_ID,
+  params: { kind: 'set-extra-data', key: 'usedRound', value: round },
+})
+
 const cardImpl = {
   listeners: [
     {
@@ -76,6 +89,31 @@ const cardImpl = {
         if (!spaceId) return
 
         const collected = collectedFromSpace(context.actionEvents ?? [], spaceId, context.player.id)
+        const { personUse, newPlacement } = context.actionSpaceUse
+        const { round } = context.state
+        if (!newPlacement) {
+          const value: LinkedCollection = { ...personUse, round, resources: collected }
+          return {
+            sourceCard: CARD_ID, countCardUse: false,
+            flow: {
+              type: 'leaf', actionId: 'special-effect', sourceCard: CARD_ID,
+              params: { kind: 'set-extra-data', key: 'linkedCollection', value },
+            },
+          }
+        }
+        const linked = readCardExtraData<LinkedCollection>(context.player, CARD_ID, 'linkedCollection')
+        if (linked?.round === round && linked.workerId === personUse.workerId
+          && linked.placementOrdinal === personUse.placementOrdinal) {
+          for (const [key, amount] of Object.entries(linked.resources)) {
+            const resource = key as keyof Resource
+            collected[resource] = (collected[resource] ?? 0) + amount
+          }
+          if (!Object.keys(collected).length) return
+          return {
+            sourceCard: CARD_ID,
+            flow: payGainFlow({ cardId: CARD_ID, cost: { food: 1 }, gain: collected, followUp: [markUsed(round)] }),
+          }
+        }
         const canRepeat = evaluateWithReservedResources(
           context.state,
           context.player,
@@ -106,12 +144,7 @@ const cardImpl = {
             cardId: CARD_ID,
             cost: { food: 1 },
             followUp: [
-              {
-                type: 'leaf',
-                actionId: 'special-effect',
-                sourceCard: CARD_ID,
-                params: { kind: 'set-extra-data', key: 'usedRound', value: context.state.round },
-              },
+              markUsed(round),
               ...Object.entries(collected).flatMap(([resource, amount]) =>
                 typeof amount === 'number' && amount > 0
                   ? [{
