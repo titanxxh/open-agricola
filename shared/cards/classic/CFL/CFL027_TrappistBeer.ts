@@ -38,6 +38,8 @@ export const CFL027_TrappistBeer = defineMinorCard({
     name: 'Trappist Beer',
     deck: 'CFL',
     number: 27,
+    prerequisite: 'Major Improvement action only',
+    mustBePlayedViaMajorImprovementAction: true,
     desc: [
       'At the start of each harvest, you may pay 1 <GRAIN> to skip the entire harvest, including feeding your family.',
     ],
