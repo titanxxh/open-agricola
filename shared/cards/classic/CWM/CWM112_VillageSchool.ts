@@ -214,7 +214,7 @@ export const CWM112_VillageSchool = defineMinorCard({
     prerequisite: '1 Occupation',
     occupationPrerequisites: { min: 1 },
     desc: [
-      'Once per turn, when paying a cost, you may discard 1 card from your hand to pay 1 less building resource of your choice.',
+      'Once per turn, you may discard 1 hand card when paying a cost to pay 1 less building resource of your choice. This limit covers all payments during the same person’s action.',
     ],
     artUrl: 'assets/classic/CWM/CWM112.png',
     implemented: true,

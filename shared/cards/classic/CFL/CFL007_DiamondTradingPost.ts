@@ -71,7 +71,7 @@ export const CFL007_DiamondTradingPost = defineMinorCard({
       min: 3,
     },
     desc: [
-      'Place 3 <STONE> from the general supply on this card. You may take them at any time. At the start of a harvest, if you have more <STONE> in your supply than on this card, you may place 1 of them here to get 2 <SHEEP>, then 2 <PIG>, then 2 <CATTLE> on successive uses.',
+      'Place 3 <STONE> from the supply on this card. You may take all <STONE> on this card at any time. At the start of each harvest, if you have more <STONE> in your supply than on this card, you may move 1 <STONE> here to receive 2 <SHEEP> the first time, 2 <PIG> the second time, and 2 <CATTLE> the third time.',
     ],
     implemented: true,
     artUrl: 'assets/classic/CFL/CFL007.png',

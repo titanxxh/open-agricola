@@ -98,6 +98,7 @@ export const D180_PartTimeWorker = defineOccupationCard({
     number: 180,
     category: 'LIVESTOCK_PROVIDER',
     desc: ['Each time you use an accumulation space with exactly 2/4/6 goods on it, you can leave 1/2/3 goods on the space. If you do, you get 1 <SHEEP>/<PIG>/<CATTLE>.'],
+    rules: ['First collect all the goods and house any animals. You may then return half the goods to the space for the indicated animal. Other cards count the amount you took before returning any goods.'],
     cost: {},
     players: '5+',
   },

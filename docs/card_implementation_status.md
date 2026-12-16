@@ -102,6 +102,7 @@ Detail for cards in [Accepted differences](#2-accepted-differences) whose differ
 
 | Card | Notes |
 |---|---|
+| `CFL040_Anatomist` | The historical English printing requires the guest to be placed. Under [#1862](https://github.com/titanxxh/open-agricola/issues/1862) the player may decline. The guest may only use an accumulation space on the player’s last turn of the round. |
 | `E014_WoodSaw` | In solo, the card remains available for normal purchase but never grants its worker-less room construction. Ordinary paid room construction remains available. |
 | `M027_GardenPath` | In solo, normal purchase pays 1 clay, gains 3 wood, creates no marker recipient, and removes the passing card from play. In multiplayer, the unique penalty marker still moves to the actual left neighbour. |
 | `M054_AgriculturalImplement` | After Farmland or Cultivation, the optional opportunity performs an actual legal Special Action from the current solo card, including after the last worker. It shares the normal card-use and retention lifecycle. |

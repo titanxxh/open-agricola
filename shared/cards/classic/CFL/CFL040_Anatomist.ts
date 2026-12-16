@@ -21,7 +21,7 @@ export const CFL040_Anatomist = defineOccupationCard({
     name: 'Anatomist',
     deck: 'CFL',
     number: 40,
-    desc: ['Place 1 guest token on each unrevealed round space for rounds 7, 10, and 13. At the start of each of those rounds, take the guest token. You must place it on an accumulation space on your last turn of that round.'],
+    desc: ['Place 1 guest token on each unrevealed round space for rounds 7, 10, and 13. At the start of each of those rounds, take the guest. On your last turn that round, you may place that guest on an accumulation space.'],
     players: '1+',
   },
   impl: {

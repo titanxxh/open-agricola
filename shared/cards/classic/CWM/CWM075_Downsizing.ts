@@ -122,8 +122,9 @@ export const CWM075_Downsizing = defineMinorCard({
     deck: 'CWM',
     number: 75,
     desc: [
-      'Once during the game, when you build at least 1 <FENCE>, you may return 1 wooden room that you built this game and build up to 7 additional <FENCE> from your supply at no cost. If there was a person in that room, move them into the rest of your home.',
+      'Once per game, when building at least 1 <FENCE>, you may return 1 wooden room you built this game. Up to 7 <FENCE> after the first are free. Move any occupant into the rest of your home. You cannot enclose the vacated space this time.',
     ],
+    rules: ['Remove any markers attached to the returned room. Use the remaining number of rooms when counting rooms.'],
     cost: {},
     vp: 0,
     prerequisite: '1 Occupation',
