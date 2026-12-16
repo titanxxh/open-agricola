@@ -10,7 +10,7 @@
 
 ## 1. 问题优先汇总
 
-参考实现 PHP 路径相对参考实现源码树；OA 路径相对本仓库。
+参考实现的路径和注册状态以提交 `0d90e89d544777a90c108a8e9b8dc3cc508499de` 为准。`modules/php/Cards/list.inc.php` 已注册 `A113_HeresyTeacher`、`C71_Slurry` 和 `E132_VeggieLover`。A113 显式设置 `implemented=true`，另两张沿用 `modules/php/Models/PlayerCard.php` 的默认值 true。线上是否可用还取决于部署版本与对局设置。OA 路径相对本仓库。
 
 `CFL037_RoughBaker` 尚未实现。让黏土烤炉按石烤炉烤面包（反之亦然），需要同一烤炉的两种配方在一次烤面包中二选一，而卡牌兑换只能追加配方。维护者决定暂缓，等有第二张卡需要这一机制时再做，由 [#2107](https://github.com/titanxxh/open-agricola/issues/2107) 跟踪。
 
@@ -42,7 +42,7 @@
 | 维护者裁定的普通牌堆耗尽边界：满足条件即可完成所选档位，每个适用牌类独立抽至多三张剩余牌并留一；空堆跳过，两类皆空也可完成，不降档、不洗牌、不后补。这是 OA 边界裁定，不是官方 FAQ。 | `PS03` |
 | Reseller 排除包含畜栏或围栏组件的整条印刷费用候选；没有受支持候选时保留一次性机会。本期边界不排除未来支持组件返还，由 [#849](https://github.com/titanxxh/open-agricola/issues/849) 继续跟踪。 | `E146_Reseller` |
 | 用 schema-up metadata 替代参考实现 custom `isBuyable` | `A003_PaperKnife`, `B056_Brook`, `B074_ThickForest` |
-| 参考实现未实现，但 OA 有产品扩展/重写。编号 169–180 的卡是 5+ 扩展。 | `A113_HeresyTeacher`, `A169_OffSiter`, `A170_Hayward`, `A171_Sidekick`, `A172_BoatPainter`, `A173_ClayThief`, `A174_MasterHora`, `A175_HollowGardener`, `A176_Wheelmaker`, `A177_Middleman`, `A178_CarpentersBoy`, `A179_MountainShepherd`, `A180_AnimalBrander`, `B169_LivestockSustainer`, `B170_CorralBuilder`, `B171_GreenhouseBuilder`, `B172_CattleCaregiver`, `B173_Sweeper`, `B174_RiverbankGardener`, `B175_FieldOverseer`, `B176_VillageIdiot`, `B177_StoneClawer`, `B178_TagAlong`, `B179_WildBoarHunter`, `B180_GameTeaser`, `C169_FastMason`, `C170_AmateurFencer`, `C171_YoungArtist`, `C172_FieldCounter`, `C173_TopOuter`, `C174_StoneCustodian`, `C175_VillageTeacher`, `C176_Cleanacre`, `C177_MountainHiker`, `C178_OnSiteReverend`, `C179_BovinePioneer`, `C180_Trapper`, `D025_WitchesDanceFloor`, `D159_ReedSeller`, `D169_Plowsmith`, `D170_FoldBuilder`, `D171_SeniorTeacher`, `D172_PutcherMaker`, `D173_TownClerk`, `D174_LoessGardener`, `D175_Countryman`, `D176_Woodshacker`, `D177_Graduate`, `D178_SubstituteTeacher`, `D179_Bullcatcher`, `D180_PartTimeWorker` |
+| 参考实现未实现，但 OA 有产品扩展/重写。编号 169–180 的卡是 5+ 扩展。 | `A169_OffSiter`, `A170_Hayward`, `A171_Sidekick`, `A172_BoatPainter`, `A173_ClayThief`, `A174_MasterHora`, `A175_HollowGardener`, `A176_Wheelmaker`, `A177_Middleman`, `A178_CarpentersBoy`, `A179_MountainShepherd`, `A180_AnimalBrander`, `B169_LivestockSustainer`, `B170_CorralBuilder`, `B171_GreenhouseBuilder`, `B172_CattleCaregiver`, `B173_Sweeper`, `B174_RiverbankGardener`, `B175_FieldOverseer`, `B176_VillageIdiot`, `B177_StoneClawer`, `B178_TagAlong`, `B179_WildBoarHunter`, `B180_GameTeaser`, `C169_FastMason`, `C170_AmateurFencer`, `C171_YoungArtist`, `C172_FieldCounter`, `C173_TopOuter`, `C174_StoneCustodian`, `C175_VillageTeacher`, `C176_Cleanacre`, `C177_MountainHiker`, `C178_OnSiteReverend`, `C179_BovinePioneer`, `C180_Trapper`, `D025_WitchesDanceFloor`, `D159_ReedSeller`, `D169_Plowsmith`, `D170_FoldBuilder`, `D171_SeniorTeacher`, `D172_PutcherMaker`, `D173_TownClerk`, `D174_LoessGardener`, `D175_Countryman`, `D176_Woodshacker`, `D177_Graduate`, `D178_SubstituteTeacher`, `D179_Bullcatcher`, `D180_PartTimeWorker` |
 | 反应窗口内新打出的牌不加入该窗口，同一阶段内不会为本次宿主提供它的反应。参考实现可以在手牌打出后激活其节点。维护者 2026-10-20 决定；机制讨论在 [#1181](https://github.com/titanxxh/open-agricola/issues/1181) 继续。 | 在反应窗口内打出卡牌的卡，例如 `C131_PrivateTeacher` 在 Grain Seeds 中打出 `B142_Greengrocer` 时，before 来源已在打出职业前捕获，因此本次不得蔬菜，之后再次使用 Grain Seeds 正常触发 |
 | 参考实现 banned，但 OA 保留 | `A131_CraftTeacher`, `A133_Braggart`, `A014_CarpentersHammer`, `A033_BigCountry`, `A039_Chapel`, `A048_ShavingHorse`, `A082_WorkCertificate`, `A097_Freshman`, `B010_Caravan`, `B117_Informant`, `B132_EstateMaster`, `B151_LittlePeasant`, `B015_CarpentersBench`, `B161_Weakling`, `B021_HayloftBarn`, `B022_WalkingBoots`, `C102_TreeGuard`, `C125_Nightworker`, `C028_TeachersDesk`, `C031_WritingChamber`, `C003_CarriageTrip`, `C060_SmallPottersOven`, `C063_CraftBrewery`, `C099_GardenDesigner`, `D137_TradeTeacher`, `D019_PulverizerPlow`, `D021_Recruitment`, `D033_SummerHouse`, `D004_CrossCutWood`, `D074_RoyalWood`, `D092_ChildOmbudsman`, `D097_BeggingStudent`, `E022_GuestRoom` |
 | 参考实现 stable / FarmHand 模型差异 | `B085_FarmHand` |
@@ -91,10 +91,10 @@
 | 来源 | 原因 |
 |---|---|
 | `C054_MarketStall` | `C054_MarketBooth` 的参考实现 legacy 源文件。 |
-| `C071_SlurrySpreader` | `C071_Slurry` 的参考实现 legacy/错误命名源文件。 |
+| `C071_SlurrySpreader` | 未注册的旧文件 `C71_SlurrySpreader.php`。OA 的 `C071_Slurry` 对应参考实现已注册的 `C71_Slurry`。 |
 | `D011_LawnFertilzer` | `D011_LawnFertilizer` 的参考实现 typo 源文件。 |
-| `E132_Shearer` | `E132_VeggieLover` 的参考实现 legacy 源文件。 |
-| 参考实现 `implemented=false` 且无运行时行为的卡牌，例如 `C071_Slurry` | 除非 OA 明确作为产品扩展实现，否则排除出行为对齐范围。 |
+| `E132_Shearer` | 未注册的旧文件，标记为 `implemented=false`。当前注册的牌是 `E132_VeggieLover`。 |
+| 参考实现 `implemented=false` 且无运行时行为的卡牌 | 除非 OA 明确作为产品扩展实现，否则排除出行为对齐范围。 |
 
 ## 6. 单卡备注
 
@@ -121,7 +121,7 @@
 | `B022_WalkingBoots` | 临时 from-supply worker 归还时标记 `removedFromSupply`，后续 family-growth supply 与玩家面板家庭成员上限都不再计入该 token |
 | `B085_FarmHand` | FarmHand stable 通过 Farm Expansion 的 `stables` leaf wrapper（`actionContext.specialStable`）进入共享 stables 付费 / `farm.stableBuilt` 事件 / after-stables listener 链路，cost = 2 wood 并随 C88 等折扣统一生效；OA 允许同一次 stables leaf 混合建造普通 stable 与 FarmHand 特殊 stable。差异：FarmHand 位置不进 `stableTiles`（不计入动物 zone / loose stable 容量），仅经 `computeExtraRoomCapacity` +1 住房，stable count 口径由 `shared/domain/stables.ts` 单独派生。`farm.stableBuilt` item 带 `kind: 'normal' \| 'special'`，special 带 `sourceCardId`。Return-stable（D102 / E76 经 `stable-removal` helper）从通用聚合结果列出特殊 stable，并调用来源卡的 `returnSpecialStable` 归还；FarmHand 清 `extraData.position`、释放 1 个 stable supply、住房容量回 0，但保留 `flagged`（每局一次，回收后不再提供），不产生动物重整 flow。已建特殊 stable 经通用 `getBuiltSpecialStables(player)` hook 以 `SerializedPlayerState.specialStables` 投影给客户端；前端不读 `cardStates['B085_FarmHand']`，也不 import `shared/cards`。 |
 | `B170_CorralBuilder` | Pig Market / Cattle Market reveal 的 round start 独立触发，可选执行 B2-style 免费恰好 1 格牧场 non-action fence flow；若一格牧场非法则不补偿。 |
-| `B171_GreenhouseBuilder` | 注册 owner-only dynamic action space，只按当前 round 之前已 reveal 且 owner 可执行的 `fencing` / `house-redevelopment` / `vegetable-seeds` printed spaces 暴露对应分支。 |
+| `B171_GreenhouseBuilder` | 仅限持有者使用。围栏、房屋翻修、蔬菜种子行动格已翻开且持有者能执行时，才提供相应的选项。本轮刚翻开的行动格也算。 |
 | `B173_Sweeper` | owner 使用 meeple-symbol extension space 前通过 shared stored-food cashout helper 在卡上放 1 food；一次性 anytime cashout 取走卡上 food、标记 used，职业仍计为已打出且后续不再累计。 |
 | `B175_FieldOverseer` | harvest field phase 结束时只统计其他玩家 `harvestReapSummary` 中的 grain field 数，3/4/6+ 按最高阈值给 food/grain/vegetable。 |
 | `B176_VillageIdiot` | 打出时丢弃其余职业手牌；通过 hand/played `occupation.isDoable` 与 `providesOccupation` minor 拦截保证其必须是且保持为 lone occupation，并在 opponent 使用 `meeting-place` 前给 owner 1 wood + 1 food。 |
