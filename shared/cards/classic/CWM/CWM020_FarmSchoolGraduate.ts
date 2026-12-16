@@ -34,7 +34,7 @@ export const CWM020_FarmSchoolGraduate = defineOccupationCard({
     name: "Farm School Graduate",
     deck: 'CWM',
     number: 20,
-    desc: ["This must be your first occupation. Afterwards, you may no longer use __Lessons__ action spaces. At the start of each harvest, you may pay 2 <FOOD> to play an occupation."],
+    desc: ["This must be your first occupation. Afterwards, you may no longer use __space:lessons,lessons-3,lessons-4,lessons-56-2f,lessons-56-variable|Lessons__ action spaces. At the start of each harvest, you may pay 2 <FOOD> to play an occupation."],
     cost: {},
     vp: 0,
     prerequisite: "",

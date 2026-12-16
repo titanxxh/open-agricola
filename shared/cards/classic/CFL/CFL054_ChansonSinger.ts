@@ -42,7 +42,7 @@ export const CFL054_ChansonSinger = defineOccupationCard({
     number: 54,
     players: '1+',
     desc: [
-      'Whenever you use Traveling Players, you may leave 1/2/3/4 <FOOD> there to get 1 <WOOD>/1 <WOOD> and 1 <CLAY>/1 <WOOD>, 1 <CLAY>, and 1 <REED>/1 of each building resource.',
+      'Whenever you use __space:traveling-players,traveling-players-56|Traveling Players__, you may leave 1/2/3/4 <FOOD> there to get 1 <WOOD>/1 <WOOD> and 1 <CLAY>/1 <WOOD>, 1 <CLAY>, and 1 <REED>/1 of each building resource.',
     ],
     implemented: true,
     artUrl: 'assets/classic/CFL/CFL054.png',

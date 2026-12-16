@@ -59,7 +59,7 @@ export const CFL030_WildBoarHunt = defineMinorCard({
       min: 2,
     },
     desc: [
-      'In each even-numbered round, place 1 additional <PIG> on the __Pig Market__. Other players can use that space only with their first person of a round.',
+      'In each even-numbered round, place 1 additional <PIG> on the __space:pig-market|Pig Market__. Other players can use that space only with their first person of a round.',
     ],
     implemented: true,
     artUrl: 'assets/classic/CFL/CFL030.png',
