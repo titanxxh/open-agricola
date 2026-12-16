@@ -144,7 +144,11 @@ describe('FL: resource triggers, restrictions, and scoring', () => {
     })
   })
 
-  it('Blackleg Chicken: pays two food once, stores it, and cannot withdraw exhausted food', () => {
+  it('keeps the saved id for the Brakel Chicken display name', () => {
+    expect(CFL061_BlacklegChicken.meta).toMatchObject({ id: 'CFL061_BlacklegChicken', name: 'Brakel Chicken' })
+  })
+
+  it('Brakel Chicken pays two food once, stores it, and cannot withdraw exhausted food', () => {
     const session = setup((state) => {
       state.players[0]!.minorHand = [CFL061_BlacklegChicken.id]
       state.players[0]!.resources.food = 5

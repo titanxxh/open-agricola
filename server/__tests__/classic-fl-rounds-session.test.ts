@@ -229,7 +229,7 @@ describe('FL: real round and harvest pipelines', () => {
     expect(bonusScore(response, flCard(50).id)).toBe(1)
   })
 
-  it.each([1, 2])('Blackleg Chicken: %i stored food controls its harvest growth', (food) => {
+  it.each([1, 2])('Brakel Chicken: %i stored food controls its harvest growth', (food) => {
     const session = endFixture(61, 4, (state) => {
       state.players[0]!.cardStates[flCard(61).id] = { counters: { food } }
     })
