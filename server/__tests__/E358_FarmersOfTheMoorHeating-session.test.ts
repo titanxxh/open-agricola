@@ -654,14 +654,18 @@ describe('Farmers of the Moor heating, sick workers, and Infirmary', () => {
       row: Math.floor(index / 5),
       col: index % 5,
     }))
+    player.resources.clay = 15
+    player.resources.reed = 1
     revealRoundSpaces(session.state, 'house-redevelopment')
 
     const resp = session.takeAction(0, 'house-redevelopment')
 
-    if (resp.interaction.stateId === 'wait') {
-      expect((resp.interaction.request.options ?? []).some((option) => option.sourceCard === 'M032_PeatHut')).toBe(false)
-    }
-    expect(session.state.players[0]!.minorPlayed).toContain('M032_PeatHut')
+    expect(resp.ok, resp.error).toBe(true)
+    expect((resp.interaction.request?.options ?? []).some((option) => option.sourceCard === 'M032_PeatHut')).toBe(false)
+    expect(resp.state.players[0]!.houseType).toBe('clay')
+    expect(resp.state.players[0]!.resources).toMatchObject({ clay: 0, reed: 0 })
+    expect(resp.state.players[0]!.minorPlayed).toContain('M032_PeatHut')
+    expect(resp.state.events.some((event) => event.type === 'farm.roomBuilt')).toBe(false)
   })
 
   it('offers Farmers of the Moor stall anytime conversions while owned', () => {
