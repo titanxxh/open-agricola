@@ -41,7 +41,7 @@ it('lets the player choose a Guest by its source card', () => {
   expect(resolveChoice).toHaveBeenCalledExactlyOnceWith('second')
 })
 
-it.each([['zh', /^钻石矿车:\s*接收$/], ['en', /^Diamond Mine:\s*Receive$/]] as const)(
+it.each([['zh', /^钻石矿:\s*接收$/], ['en', /^Diamond Mine:\s*Receive$/]] as const)(
   'names the card of a %s round-start trigger labelled by what it does',
   (locale, receive) => {
     const resolveChoice = vi.fn()

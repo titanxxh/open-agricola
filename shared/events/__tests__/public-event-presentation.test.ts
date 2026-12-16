@@ -83,7 +83,7 @@ describe('public event presentation', () => {
       expect(messages.join('\n')).not.toMatch(/CFL061|CWM073|forest/)
       expect(chicken).not.toBe('CFL061_BlacklegChicken')
     }
-    expect(collectPublicEventFeedback(events, 'zh').notifications[1]?.message).toBe('已放到回合格：钻石矿车')
+    expect(collectPublicEventFeedback(events, 'zh').notifications[1]?.message).toBe('已放到回合格：钻石矿')
   })
 
   it('keeps detailed cue collectors behind the public feedback entrypoint', () => {
