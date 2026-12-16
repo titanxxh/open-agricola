@@ -18,6 +18,9 @@ export type AllowedPlacement = {
   option?: ActionChoiceOption
 }
 
+export const personSpaceUseContext = (actionContext: Record<string, unknown> | undefined): Record<string, unknown> =>
+  ({ ...actionContext, trueAction: true })
+
 type PlacementContextOverrides = Partial<Omit<CardListenerDispatchInput, 'actionHooks'>> & Pick<CardListenerDispatchInput, 'actionHooks'> & {
   ignoreWorkerAvailability?: boolean
   isActionDoable?: (space: ActionSpace, baseDoable: () => boolean) => boolean
@@ -63,7 +66,7 @@ const canExecutePlacementSpace = (
   space: ActionSpace,
   contextOverrides: PlacementContextOverrides,
 ): boolean => {
-  const actionContext = resetComputeReplaceGuards(contextOverrides.actionContext)
+  const actionContext = personSpaceUseContext(resetComputeReplaceGuards(contextOverrides.actionContext))
   if (contextOverrides.isActionDoable) {
     const baseDoable = () => space.canBeExecutedByPlayer.call(
       space,

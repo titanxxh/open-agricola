@@ -11,7 +11,7 @@ import {
   removeWorkerRef,
 } from '../../../domain/space'
 import { resetComputeReplaceGuards } from '../../../engine/replace-guard'
-import { computeAllowedPlacementSpaces, type AllowedPlacement } from '../../helpers/placement-availability'
+import { computeAllowedPlacementSpaces, personSpaceUseContext, type AllowedPlacement } from '../../helpers/placement-availability'
 
 const isSelectableSpace = (
   space: ActionSpace,
@@ -120,7 +120,7 @@ export const moveFarmerToSpaceAction: ActionDefinition = {
       ...(sourceCard ? { viaCardId: sourceCard } : {}),
     })
 
-    const targetActionContext = { ...resetComputeReplaceGuards(actionContext), targetSpaceId: targetSpace.id, placedWorkerId: workerId }
+    const targetActionContext = personSpaceUseContext({ ...resetComputeReplaceGuards(actionContext), targetSpaceId: targetSpace.id, placedWorkerId: workerId })
     if (actionContext) actionContext.targetSpaceId = targetSpace.id
     const use = recordActionSpaceUse({ state, player, space: targetSpace, eventSink, sourceCard, completedTransactionEvents }, { newPlacement: false })
     const beforeFlows = collectBeforeActionSpaceUseFlows(actionHooks, state, player, targetSpace, use, targetActionContext)

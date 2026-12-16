@@ -6,7 +6,7 @@ import { addLinkedSpaceBlocks, addWorkerRef, findActionSpaceById } from '../../.
 import { workersAvailable } from '../../../domain/player'
 import { selectWorkerForMoorAction } from '../../../moor/heating'
 import { incPlacedFarmers } from '../../../session/stats'
-import { canPlaceWorkerOnSpace } from '../../helpers/placement-availability'
+import { canPlaceWorkerOnSpace, personSpaceUseContext } from '../../helpers/placement-availability'
 
 export const placeFarmerOnSpaceAction: ActionDefinition = {
   id: 'place-farmer-on-space',
@@ -46,7 +46,7 @@ export const placeFarmerOnSpaceAction: ActionDefinition = {
       targetSpaceId: targetSpace.id,
       placedWorkerId: worker.id,
     }
-    const targetActionContext = { ...(actionContext ?? {}), ...actionContextWrite }
+    const targetActionContext = personSpaceUseContext({ ...actionContext, ...actionContextWrite })
     if (actionContext) {
       actionContext.targetSpaceId = targetSpace.id
       actionContext.placedWorkerId = worker.id
