@@ -1,6 +1,7 @@
 // @covers client/components/interaction/
 import { expect, test } from '@playwright/test'
 import type { SerializedGameState } from '../shared/session/serialization'
+import { revealRoundSpaces } from '../server/__tests__/_helpers/session-fixtures'
 import { browserRequestHeaders, BACKEND_URL } from './fixtures'
 import { matrixVariant } from './helpers/extended'
 
@@ -127,6 +128,7 @@ test('baking uses authoritative prices and quantities for the interaction player
   Object.assign(state.players[0]!.resources, { grain: 2, food: 0 })
   state.players[1]!.improvements = ['Major_StoneOven']
   Object.assign(state.players[1]!.resources, { grain: 9, food: 20 })
+  revealRoundSpaces(state, 'grain-utilization')
   expect((await request.post(`${BACKEND_URL}/api/game/load`, { headers: browserRequestHeaders(), data: { state } })).ok()).toBe(true)
   const action = await request.post(`${BACKEND_URL}/api/game/action`, { headers: browserRequestHeaders(), data: { playerIndex: 0, spaceId: 'grain-utilization' } })
   expect((await action.json()).ok).toBe(true)
