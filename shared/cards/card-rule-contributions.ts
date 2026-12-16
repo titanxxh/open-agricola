@@ -1,4 +1,4 @@
-import type { AnimalKey } from '../contract/animals'
+import { ALL_ANIMAL_KEYS, type AnimalKey } from '../contract/animals'
 import type { CardRuleContributions } from '../contract/card-state'
 import { isFieldCrop, type FieldCrop } from '../contract/field-crops'
 import type { PlayerState, SupplyTokenKey } from '../contract/types'
@@ -37,10 +37,17 @@ export const getCardFarmerScoreAdjustment = (player: PlayerState): number =>
     return sum + (typeof adjustment === 'number' && Number.isFinite(adjustment) ? Math.trunc(adjustment) : 0)
   }, 0)
 
-export const getCardScoringAnimalCount = (player: PlayerState, animal: AnimalKey): number =>
-  collectCardRuleContributions(player).reduce(
-    (sum, contribution) => sum + nonNegativeInteger(contribution.scoringAnimals?.[animal]), 0,
-  )
+export const getScoringAnimalCounts = (
+  player: PlayerState,
+  animals: Partial<Record<AnimalKey, number>> = player.resources,
+): Record<AnimalKey, number> => {
+  const counts = { sheep: animals.sheep ?? 0, boar: animals.boar ?? 0, cattle: animals.cattle ?? 0, horse: animals.horse ?? 0 }
+  for (const { scoringAnimals } of collectCardRuleContributions(player)) {
+    if (!scoringAnimals) continue
+    for (const key of ALL_ANIMAL_KEYS) counts[key] += nonNegativeInteger(scoringAnimals[key])
+  }
+  return counts
+}
 
 export const getCardHeldAnimals = (player: PlayerState): { cardId: string; animals: Partial<Record<AnimalKey, number>> }[] => {
   const held: { cardId: string; animals: Partial<Record<AnimalKey, number>> }[] = []

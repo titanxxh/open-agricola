@@ -1,3 +1,4 @@
+import { getScoringAnimalCounts } from '../card-rule-contributions'
 import { defineMinorCard } from '../card-source'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import { getAssignedAnimalsByType } from '../../domain/animals'
@@ -19,7 +20,7 @@ const cardImpl = {
     return gainLeaf(CARD_ID, { food: gain })
   },
   computeBonusScore: (state, player) => {
-    const sheep = getAssignedAnimalsByType(player, state).sheep
+    const { sheep } = getScoringAnimalCounts(player, getAssignedAnimalsByType(player, state))
     return Math.floor(sheep / 3)
   },
 },

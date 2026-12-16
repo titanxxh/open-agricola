@@ -1,5 +1,5 @@
 import type { GameState, PlayerState } from '../../../contract/types'
-import { computeAnimalZones, readAnimalCountsForZoneAssignment } from '../../../domain/animal-zones'
+import { farmyardAnimalCounts } from '../../helpers/farmyard-animals'
 import { dispatchableGuests } from '../../../domain/guests'
 import { availableWorkers } from '../../../domain/player'
 import { defineMinorCard } from '../../card-source'
@@ -12,10 +12,8 @@ const CARD_ID = 'CFL025_Cockaigne'
 const canStayHome = (state: GameState, player: PlayerState): boolean => {
   const { food, grain, vegetable } = player.resources
   if (readCardExtraData<number>(player, CARD_ID, 'usedRound') !== undefined || food < 1 || grain < 1 || vegetable < 1) return false
-  const farmyardAnimals = computeAnimalZones(player, state)
-    .filter(zone => zone.zoneType !== 'card' || (zone.ownerPlayerId === player.id && (zone.farmPosition || zone.farmyardBacked)))
-    .map(readAnimalCountsForZoneAssignment)
-  return farmyardAnimals.some(animals => animals.sheep > 0) && farmyardAnimals.some(animals => animals.boar > 0)
+  const { sheep, boar } = farmyardAnimalCounts(player, state)
+  return sheep > 0 && boar > 0
 }
 
 export const CFL025_Cockaigne = defineMinorCard({
