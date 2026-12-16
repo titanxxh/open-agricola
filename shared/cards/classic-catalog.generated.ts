@@ -2433,10 +2433,10 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "deck": "CWM",
     "number": 75,
     "desc": [
-      "Once per game, when building at least 1 <FENCE>, you may return 1 wooden room you built this game. Up to 7 <FENCE> after the first are free. Move any occupant into the rest of your home. You cannot enclose the vacated space this time."
+      "Once per game, when building at least 1 <FENCE>, you may return 1 wooden room you built. Up to 7 <FENCE> after the first are free. Do not enclose that space this time."
     ],
     "rules": [
-      "Remove any markers attached to the returned room. Use the remaining number of rooms when counting rooms."
+      "Rehouse any occupant. Remove the room’s markers. Count only the remaining rooms."
     ],
     "cost": {},
     "vp": 0,
