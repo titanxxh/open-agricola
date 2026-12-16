@@ -3,7 +3,7 @@ import { buildEncyclopediaEntries } from '../card-encyclopedia/catalog'
 import { buildSearchDocuments, loadEncyclopediaLanguages, type EncyclopediaLanguage } from '../card-encyclopedia/search'
 import { loadEncyclopediaSources } from '../card-encyclopedia/sources'
 
-const entries = buildEncyclopediaEntries(loadEncyclopediaSources())
+const entries = buildEncyclopediaEntries(loadEncyclopediaSources(true))
 const pick = (...keys: string[]) => keys.map((key) => {
   const found = entries.find((entry) => entry.key === key)
   if (!found) throw new Error(`missing ${key}`)
@@ -12,10 +12,7 @@ const pick = (...keys: string[]) => keys.map((key) => {
 
 describe('encyclopedia search documents from injected languages', () => {
   it('indexes the source English face when a classic card has no English pack entry', () => {
-    const classic = buildEncyclopediaEntries(loadEncyclopediaSources(true))
-      .find((entry) => entry.sourceId === 'CE203_Shepherd')
-    if (!classic) throw new Error('missing CE203_Shepherd')
-    const [shepherd] = buildSearchDocuments([classic], [
+    const [shepherd] = buildSearchDocuments(pick('card:CE203_Shepherd'), [
       { id: 'en', messages: { 'resources.sheep': 'Sheep' }, ownKeys: new Set() },
       {
         id: 'zh',
@@ -86,6 +83,20 @@ describe('encyclopedia search documents from injected languages', () => {
     })
   })
 
+  it.each(['<ARROW>', '<ARROW-1X>', '<ARROW-2X>'])('omits %s while keeping the word arrow in the same sentence', (icon) => {
+    const [document] = buildSearchDocuments(pick('card:CWM023_ForestFarmer'), [{
+      id: 'en',
+      messages: {
+        'cardFaces.CWM023_ForestFarmer.description': `1 arrow marker ${icon} 1 <FOOD>`,
+        'resources.food': 'Food',
+      },
+      ownKeys: new Set(),
+    }])
+
+    expect(document.locales.en.body?.text).toBe('1 arrow marker 1 Food')
+    expect(document.extraTerms).toEqual(['Food'])
+  })
+
   it('treats a card name translated under cards.<id>.name as the language’s own text', () => {
     expect(homekeeper.locales.zh).toEqual({
       name: { text: '女管家', status: 'localized' },
@@ -152,10 +163,14 @@ describe('encyclopedia search documents from the pinned language packs', () => {
     })
   })
 
-  it('never leaks markup, raw keys or arrow words into searchable text', () => {
+  it('keeps the arrow markers printed on Forest Farmer searchable', () => {
+    expect(byKey.get('card:CWM023_ForestFarmer')?.locales.en.body?.text).toContain('3 arrow markers')
+  })
+
+  it('never leaks markup or raw keys into searchable text', () => {
     const offenders = documents.flatMap((document) => Object.entries(document.locales).flatMap(([locale, fields]) =>
       Object.entries(fields)
-        .filter(([, field]) => /<[A-Z0-9_-]+>|__|\[|\]|cardFaces\.|parentFaces\.|moor\.specialActions\.|\barrow\b/i.test(field.text))
+        .filter(([, field]) => /<[A-Z0-9_-]+>|__|\[|\]|cardFaces\.|parentFaces\.|moor\.specialActions\./i.test(field.text))
         .map(([name, field]) => `${document.key} ${locale} ${name}: ${field.text}`)))
     expect(offenders).toEqual([])
   })
