@@ -5,7 +5,7 @@ import { createEventQuery } from '../../../events/query'
 
 const CARD_ID = 'CWM071_Cookies'
 
-const rooms = roomFoodMarkers(CARD_ID, true)
+const rooms = roomFoodMarkers(CARD_ID, 'may-pay')
 const cardImpl = {
   listeners: [
     {

@@ -1,6 +1,6 @@
 import type { ActionFlow, PlayerState } from '../../contract/types'
 import type { CardListenerRegistration } from '../card-listeners'
-import { positionKey } from '../../domain/farm'
+import { parsePositionKey, positionKey } from '../../domain/farm'
 import {
   registerSelectionEffect,
   registerSelectionValidator,
@@ -8,7 +8,8 @@ import {
 import { readCardExtraData, writeCardExtraData } from './card-state'
 import { payLeaf } from './pay-gain-node'
 
-export function roomFoodMarkers(cardId: string, paid: boolean, resource: 'food' | 'wood' = 'food') {
+export function roomFoodMarkers(cardId: string, mode: 'must-place' | 'may-pay', resource: 'food' | 'wood' = 'food') {
+  const paid = mode === 'may-pay'
   const effectId = cardId + '-mark-room'
   const marked = (player: PlayerState) =>
     readCardExtraData<string[]>(player, cardId, resource + 'Rooms') ?? []
@@ -56,12 +57,24 @@ export function roomFoodMarkers(cardId: string, paid: boolean, resource: 'food' 
         selectableTiles.length,
         paid ? player.resources[resource] : count,
       )
+      if (!paid && selectableTiles.length === 1 && maxSelections === 1) {
+        return {
+          type: 'leaf',
+          actionId: 'special-effect',
+          sourceCard: cardId,
+          params: {
+            kind: 'set-extra-data',
+            key: resource + 'Rooms',
+            value: [...marked(player), positionKey(selectableTiles[0]!)],
+          },
+        }
+      }
       return maxSelections > 0
         ? {
             type: 'leaf',
             actionId: 'selection',
             sourceCard: cardId,
-            optional: true,
+            optional: paid,
             actionContext: {
               selectionKind: 'farm-position',
               selectionEffect: effectId,
@@ -76,9 +89,9 @@ export function roomFoodMarkers(cardId: string, paid: boolean, resource: 'food' 
       marked(player).filter((key) => player.roomTiles.some((tile) => positionKey(tile) === key))
         .length,
     presentation: (player: PlayerState) => ({
-      farmTerrainMarkers: marked(player).map((key) => {
-        const [row, col] = key.split('-').map(Number)
-        return { row: row!, col: col!, kind: resource }
+      farmTerrainMarkers: marked(player).flatMap((key) => {
+        const tile = parsePositionKey(key)
+        return tile ? [{ ...tile, kind: resource }] : []
       }),
     }),
   }

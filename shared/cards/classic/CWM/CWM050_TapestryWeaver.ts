@@ -4,7 +4,7 @@ import { roomFoodMarkers } from '../../helpers/room-food-markers'
 
 const CARD_ID = 'CWM050_TapestryWeaver'
 
-const rooms = roomFoodMarkers(CARD_ID, false)
+const rooms = roomFoodMarkers(CARD_ID, 'must-place')
 const cardImpl = {
   listeners: [rooms.listener],
   effect: {

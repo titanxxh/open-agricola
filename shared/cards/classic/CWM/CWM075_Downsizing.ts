@@ -4,8 +4,8 @@ import {
   registerSelectionEffect,
   registerSelectionValidator,
 } from '../../../actions/helpers/selection-effect-registry'
-import type { ActionFlow, FarmTilePosition, PlayerState } from '../../../contract/types'
-import { positionKey } from '../../../domain/farm'
+import type { ActionFlow, PlayerState } from '../../../contract/types'
+import { parsePositionKey, positionKey } from '../../../domain/farm'
 import { defineMinorCard } from '../../card-source'
 import { isCardFlagged } from '../../helpers/card-state'
 import { listReturnableBuiltRoomTiles, returnBuiltRoomTile } from '../../helpers/room-removal'
@@ -22,18 +22,15 @@ const canTradeRoom = (player: Readonly<PlayerState>): boolean =>
   && player.houseType === 'wood'
   && listReturnableBuiltRoomTiles(player).length > 0
 
-const parseTile = (key: string): FarmTilePosition => {
-  const [row, col] = key.split('-').map(Number)
-  return { row: row!, col: col! }
-}
-
 registerSelectionValidator(SELECT, ({ player, positions }) => {
   const allowed = new Set(listReturnableBuiltRoomTiles(player).map(positionKey))
   if (positions.length !== 1 || !allowed.has(positions[0]!)) return 'log.actionNotAvailable'
 })
 
 registerSelectionEffect(SELECT, ({ state, player, positions, eventSink, recordFarmOperation }) => {
-  const receipt = returnBuiltRoomTile(state, player, parseTile(positions[0]!), CARD_ID, eventSink)
+  const tile = parsePositionKey(positions[0]!)
+  if (!tile) return
+  const receipt = returnBuiltRoomTile(state, player, tile, CARD_ID, eventSink)
   if (receipt) recordFarmOperation?.(receipt)
 })
 
@@ -46,7 +43,9 @@ registerAdHocAction({
   canBeExecutedByPlayer: () => true,
   execute: ({ state, player, params, eventSink }) => {
     const key = typeof params?.room === 'string' ? params.room : ''
-    const receipt = returnBuiltRoomTile(state, player, parseTile(key), CARD_ID, eventSink)
+    const tile = parsePositionKey(key)
+    if (!tile) return { type: 'fail', errorKey: 'log.actionNotAvailable' }
+    const receipt = returnBuiltRoomTile(state, player, tile, CARD_ID, eventSink)
     return receipt ? { type: 'ok', farmOperations: [receipt] } : { type: 'fail', errorKey: 'log.actionNotAvailable' }
   },
 })
