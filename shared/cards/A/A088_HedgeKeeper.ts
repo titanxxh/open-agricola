@@ -13,19 +13,17 @@ const cardImpl = {
     actions: ['fence'],
     phases: ['computeCosts'],
     monotoneFenceCost: true,
-    handler: context => {
-      if (context.trueAction === false) return
-      return {
-        trades: [{
-          from: {},
-          to: { wood: 1 },
-          max: FREE_FENCES,
-          scope: 'action',
-          source: CARD_ID,
-          sourceId: CARD_ID,
-        }],
-      }
-    },
+    requiresTrueAction: true,
+    handler: () => ({
+      trades: [{
+        from: {},
+        to: { wood: 1 },
+        max: FREE_FENCES,
+        scope: 'action',
+        source: CARD_ID,
+        sourceId: CARD_ID,
+      }],
+    }),
   }],
 } satisfies CardImpl
 

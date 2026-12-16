@@ -267,7 +267,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 | 卡面文字 | 机制 | 范例 |
 |---|---|---|
 | 建房、翻修、围栏、建马厩或犁地时 "Pay X instead of Y"、"N of them are free" | `impl.modifiers`，`type: 'trade'`，带 `appliesTo`、`from`、`to` 和 `max`。`scope: 'unit'` 按每间房、每段围栏或每个马厩生效，`'action'` 每次行动生效一次 | `A016_RammedClay`、`CWM011_Contractor` |
-| 仅限指定行动的折扣 | 在 `computeCosts` 中，仅当 `context.trueAction !== false` 时返回 `trades`。检查能否建造和实际建造时传入相同的 `actionContext`。 | `A088_HedgeKeeper`、`A170_Hayward` |
+| 仅限指定行动的折扣 | 在 `computeCosts` 监听器上设置 `requiresTrueAction: true`，让不算作该行动的额外建造在匹配费用时就跳过它。检查能否建造和实际建造时传入相同的 `actionContext`。 | `A088_HedgeKeeper`、`A170_Hayward` |
 | "You no longer need X" | `impl.modifiers`，`type: 'remove-resource'` | `C014_StrawThatchedRoof` |
 | 房间价格取决于房屋类型，或每间房的折扣 | `actions: ['construct'], phases: ['computeCosts']` 返回 `trades`，用 `helpers/construct-cost.ts` 构造（`constructUnitPriceTrade`、`constructUnitDiscountTrade`、`constructedRoomMaterial`） | `B126_Carpenter`、`CWM027_Heiress` |
 | 翻修折扣 | `actions: ['renovate-house'], phases: ['computeCosts']` 返回 `bonuses`，用 `helpers/renovation-cost.ts` 构造（`sourcedMandatoryBonus`、`sourcedMandatoryBonusChoices`、`selectedRenovationTarget`） | `D081_RoofLadder`、`B128_Plumber` |

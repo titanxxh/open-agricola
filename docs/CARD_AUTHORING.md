@@ -265,7 +265,7 @@ Every cost runs through one payment pipeline ([payment](architecture/payment.md)
 | Card text | Mechanism | Example |
 |---|---|---|
 | "Pay X instead of Y", "N of them are free" when building, renovating, fencing, building stables or plowing | `impl.modifiers` with `type: 'trade'`, `appliesTo`, `from`, `to` and `max`. `scope: 'unit'` applies per room, fence or stable, `'action'` once per action | `A016_RammedClay`, `CWM011_Contractor` |
-| A discount restricted to a named action | Return `trades` from `computeCosts` only when `context.trueAction !== false`. Use the same `actionContext` when checking and executing the granted build. | `A088_HedgeKeeper`, `A170_Hayward` |
+| A discount restricted to a named action | Set `requiresTrueAction: true` on the `computeCosts` listener so granted builds that do not count as actions skip it during cost matching. Use the same `actionContext` when checking and executing the granted build. | `A088_HedgeKeeper`, `A170_Hayward` |
 | "You no longer need X" | `impl.modifiers` with `type: 'remove-resource'` | `C014_StrawThatchedRoof` |
 | A room price that depends on the house, or a discount per room | `actions: ['construct'], phases: ['computeCosts']` returning `trades` built by `helpers/construct-cost.ts` (`constructUnitPriceTrade`, `constructUnitDiscountTrade`, `constructedRoomMaterial`) | `B126_Carpenter`, `CWM027_Heiress` |
 | A renovation discount | `actions: ['renovate-house'], phases: ['computeCosts']` returning `bonuses` built by `helpers/renovation-cost.ts` (`sourcedMandatoryBonus`, `sourcedMandatoryBonusChoices`, `selectedRenovationTarget`) | `D081_RoofLadder`, `B128_Plumber` |

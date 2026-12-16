@@ -15,8 +15,8 @@ const beforeListener: CardListenerRegistration = {
   cardIds: [CARD_ID],
   phases: ['before'],
   actionSpaces: 'all',
+  requiresTrueAction: true,
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (context.trueAction === false) return
     if (!context.space.flow || !containsBuildingAction(context.space.flow)) return
     return {
       flow: {
