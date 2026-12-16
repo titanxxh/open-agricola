@@ -138,7 +138,8 @@ export const findEnabledCardChoiceValue = (
     `${MINOR_IMPROVEMENT_CHOICE_PREFIX}${cardId}`,
     `${MAJOR_IMPROVEMENT_CHOICE_PREFIX}${cardId}`,
   ])
-  return options.find(option => !option.disabled && values.has(option.value))?.value
+  const matches = options.filter(option => !option.disabled && values.has(option.value))
+  return matches.length === 1 ? matches[0]?.value : undefined
 }
 
 export const buildSelectableMinorIds = (

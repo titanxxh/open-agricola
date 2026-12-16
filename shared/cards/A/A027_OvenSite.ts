@@ -49,8 +49,8 @@ const cardImpl = {
   }),
 },
   prerequisiteCheck: (player) => {
-    const hasFireplace = playerHasCardCapability(player, 'fireplaceIdentity', { asType: 'major' })
-    const hasHearth = playerHasCardCapability(player, 'cookingHearthIdentity', { asType: 'major' })
+    const hasFireplace = playerHasCardCapability(player, 'fireplaceIdentity')
+    const hasHearth = playerHasCardCapability(player, 'cookingHearthIdentity')
     return hasFireplace && hasHearth
   },
   reaches: OVEN_IDS,
