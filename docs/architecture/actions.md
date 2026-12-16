@@ -117,8 +117,6 @@ Each farm type closes its logic inside its own `ActionDefinition.resolveChoice` 
 
 First-round payloads are `fence: {edges, palisadeEdges, fenceSources?}`, `room: {rooms}`, `stable: {stables}`, `plow: {tile}`, `sow: {crops}`, submitted as `{type:'choice', value:'confirm', payload}`. Fence prices come only from server-owned base costs, `fencePolicy` and cost hooks; clients submit geometry and token sources, never surcharges. A second payment round persists the payload in `pending.actionContext.farmPayload`. Entry doability for construct and fence rejects states with no reachable commit.
 
-For a batch of animals credited by `gain`, `actionContext.reorganizeAfterListeners` schedules the acting player's reorganization through `internalChildren.afterHostListeners`. Reorganization is skipped when the reactions have already removed or housed all unplaced animals.
-
 ### Fence segments and policy
 
 - `FenceSegment.type` (ordinary fence or palisade) and `FenceSegment.source` (whose token) are independent. A borrowed fence is an ordinary segment with `source.kind='borrowed'`.

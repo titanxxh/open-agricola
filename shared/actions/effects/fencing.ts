@@ -55,10 +55,9 @@ import {
 } from '../../domain/supply-tokens'
 import { findPlayerById } from '../../domain/player'
 import { collectLockedFarmTileKeys } from '../../cards/card-effects'
-import { collectCardRuleContributions } from '../../cards/card-rule-contributions'
 import { buildFenceFarmInteraction } from '../../domain/farmyard-interaction'
 import { requireActionHookRegistry, type ActionHookRegistry } from '../hooks'
-import { getMatchingListeners, collectFarmChoiceCostAdjustments, type FarmChoiceCostAdjustments } from '../../cards/card-listeners'
+import { getMatchingListeners, collectFarmChoiceCostAdjustments } from '../../cards/card-listeners'
 import { playerCanBuildPalisades } from '../../cards/helpers/card-type'
 import { recordActionCostAttribution, resolveActionCostAttribution } from '../../cards/helpers/card-state'
 import {
@@ -461,11 +460,6 @@ const computeFenceCostAdjustment = (
   trades: Trade[]
   bonuses: Bonus[]
   paymentResourceProviders: ComplexCost['paymentResourceProviders']
-  fenceRate?: NonNullable<FarmChoiceCostAdjustments['fenceRate']> & {
-    fenceCount: number
-    freeFencesFromTrades: number
-    woodPerFence: number
-  }
 } => {
   const ordinaryReserve = fallbackOrdinaryReserve(player, policy)
   const contributedFreeFences = selectedFenceSupplyCount(player, actionContext) + fenceCostDiscountCount(actionContext)
@@ -501,15 +495,6 @@ const computeFenceCostAdjustment = (
     trades: fenceOverride.trades,
     bonuses: fenceOverride.bonuses,
     paymentResourceProviders: fenceOverride.paymentResourceProviders,
-    ...(fenceOverride.fenceRate ? {
-      fenceRate: {
-        ...fenceOverride.fenceRate,
-        fenceCount: newFenceEdges.length,
-        freeFencesFromTrades: actionContext?.trueAction === false ? 0 : collectCardRuleContributions(player)
-          .reduce((total, contribution) => total + (contribution.freeFencesPerBuildAction ?? 0), 0),
-        woodPerFence: policy.costPolicy?.fence?.wood ?? defaultFenceWoodCosts.fence,
-      },
-    } : {}),
   }
 }
 
@@ -533,36 +518,18 @@ const computeSpringFreeFences = (
   return Math.max(0, Math.min(2, newFenceEdges.length, maxFreeByPayment))
 }
 
-type FenceCostAdjustment = ReturnType<typeof computeFenceCostAdjustment>
-
-const fenceRateBonus = (payableWoodCost: number, { fenceRate, freeFences }: FenceCostAdjustment): Bonus | undefined => {
-  if (!fenceRate || fenceRate.woodPerFence <= 0) return
-  const { fenceCount, freeFencesFromTrades, woodPerFence, fencesPerWood, sourceCard } = fenceRate
-  const pricedFences = Math.max(0, fenceCount - freeFences)
-  const woodForOtherCosts = payableWoodCost - pricedFences * woodPerFence
-  if (pricedFences - freeFencesFromTrades < fencesPerWood) return
-  return {
-    choices: Array.from({ length: payableWoodCost + 1 }, (_, wood) => {
-      const ordinaryWood = Math.max(0, wood - woodForOtherCosts - freeFencesFromTrades * woodPerFence)
-      const remainingFences = Math.floor(ordinaryWood / woodPerFence)
-      const savedWood = (remainingFences - Math.ceil(remainingFences / fencesPerWood)) * woodPerFence
-      return { minCost: { wood }, maxCost: { wood }, discount: savedWood > 0 ? { wood: savedWood } : {} }
-    }),
-    sources: [sourceCard],
-    trackChoiceIndex: false,
-  }
-}
-
 const buildFencePaymentCost = (
   payableWoodCost: number,
-  adjustment: FenceCostAdjustment,
+  adjustment: {
+    trades: Trade[]
+    bonuses: Bonus[]
+    paymentResourceProviders?: ComplexCost['paymentResourceProviders']
+  },
   policy: FenceActionPolicy,
 ): ComplexCost => {
   const cost: ComplexCost = { fee: { wood: payableWoodCost } }
   if (adjustment.trades.length > 0) cost.trades = adjustment.trades
-  const rateBonus = fenceRateBonus(payableWoodCost, adjustment)
-  const bonuses = rateBonus ? [...adjustment.bonuses, rateBonus] : adjustment.bonuses
-  if (bonuses.length > 0) cost.bonuses = bonuses
+  if (adjustment.bonuses.length > 0) cost.bonuses = adjustment.bonuses
   if ((adjustment.paymentResourceProviders?.length ?? 0) > 0) {
     cost.paymentResourceProviders = adjustment.paymentResourceProviders
   }
@@ -600,8 +567,7 @@ export const quoteFenceSelection = (
     fenceCount: newFenceEdges.length, palisadeCount: newPalisadeEdges.length,
     extraWood, freeFences: adjustment.freeFences, costPolicy: policy.costPolicy,
   })
-  const rateChoice = fenceRateBonus(baseWoodCost, adjustment)?.choices?.[baseWoodCost]
-  const woodCost = baseWoodCost - (rateChoice?.discount.wood ?? 0)
+  const woodCost = baseWoodCost
   const validated = playerBoard(ctx.state, ctx.state.players.indexOf(ctx.player)).farmyard.canBuildFence({
     edges, palisadeEdges, extraWood, freeFences: adjustment.freeFences,
     options: fenceValidationOptions(player, playerCanBuildPalisades(player), policy,
