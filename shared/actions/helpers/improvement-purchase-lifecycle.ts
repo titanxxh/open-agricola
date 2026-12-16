@@ -1,4 +1,4 @@
-import type { ActionExecutionResult, GameState, PlayerState, ProtectedObservation } from '../../contract/types'
+import type { ActionExecutionResult, GameState, ImprovementPurchase, PlayerState, ProtectedObservation } from '../../contract/types'
 import type { EventSink } from '../../contract/events'
 import type { FlowEffectContext, PaymentInfo } from '../../cards/card-effects'
 import { getMinorImprovement } from '../../cards/registry-display'
@@ -14,8 +14,6 @@ import {
 import { getPositiveResourceLog, type ResolvedMinorImprovement } from './improvement-helpers'
 import { completeMinorCardPass } from './minor-card-passing'
 
-export type ImprovementPurchaseKind = 'major' | 'minor'
-
 type SuccessfulImprovementResult = Extract<ActionExecutionResult, { type: 'ok' | 'flow' }>
 
 type ApplyMinorResult =
@@ -25,8 +23,7 @@ type ApplyMinorResult =
 type CommitImprovementPurchaseLifecycleArgs = {
   state: GameState
   player: PlayerState
-  kind: ImprovementPurchaseKind
-  buildAsMinor?: true
+  purchase: ImprovementPurchase
   improvementId: string
   paymentInfo: PaymentInfo
   actionContext?: Record<string, unknown>
@@ -61,8 +58,8 @@ const applyMajorImprovementPurchase = (
   state: GameState,
   player: PlayerState,
   improvementId: string,
+  cardType: ImprovementPurchase['cardType'],
   returnedMajorId?: string,
-  buildAsMinor?: true,
 ): void => {
   if (returnedMajorId) {
     returnCardToBoard(player, returnedMajorId, state)
@@ -71,8 +68,8 @@ const applyMajorImprovementPurchase = (
   if (!player.improvements.includes(improvementId)) {
     player.improvements.push(improvementId)
   }
-  if (buildAsMinor) {
-    player.improvementTypeOverrides = { ...player.improvementTypeOverrides, [improvementId]: 'minor' }
+  if (cardType === 'minor') {
+    player.improvementTypeOverrides = { ...player.improvementTypeOverrides, [improvementId]: cardType }
     incMinorBuilt(player)
   } else {
     incMajorBuilt(player)
@@ -116,8 +113,7 @@ const applyMinorImprovementPurchase = (
 export const commitImprovementPurchaseLifecycle = ({
   state,
   player,
-  kind,
-  buildAsMinor,
+  purchase: { sourceKind, cardType },
   improvementId,
   paymentInfo,
   actionContext,
@@ -126,7 +122,7 @@ export const commitImprovementPurchaseLifecycle = ({
   reportProtectedObservation,
 }: CommitImprovementPurchaseLifecycleArgs): SuccessfulImprovementResult => {
   const costResources = paymentInfo.resourcesPaid ?? {}
-  const wasMinorInHand = kind === 'minor' && player.minorHand.includes(improvementId)
+  const wasMinorInHand = sourceKind === 'minor' && player.minorHand.includes(improvementId)
   if (wasMinorInHand) {
     reportProtectedObservation?.({
       kind: 'hidden-information',
@@ -135,8 +131,8 @@ export const commitImprovementPurchaseLifecycle = ({
     })
   }
   let passResult: ApplyMinorResult | null = null
-  if (kind === 'major') {
-    applyMajorImprovementPurchase(state, player, improvementId, paymentInfo.returnedCardId, buildAsMinor)
+  if (sourceKind === 'major') {
+    applyMajorImprovementPurchase(state, player, improvementId, cardType, paymentInfo.returnedCardId)
   } else {
     const improvement = getMinorImprovement(improvementId)
     if (!improvement) return { type: 'ok' }
@@ -160,7 +156,7 @@ export const commitImprovementPurchaseLifecycle = ({
     eventSink?.emit<'card.played'>({
       type: 'card.played',
       cardId: improvementId,
-      cardType: buildAsMinor ? 'minor' : kind,
+      cardType,
       payment: paymentInfo.publicPayment ?? { resources: costResources, ...(paymentInfo.returnedCardId ? { returnedCardId: paymentInfo.returnedCardId } : {}) },
       sourceActionId: 'improvement',
       sourceCardId: improvementId,
@@ -173,14 +169,14 @@ export const finalizeDirectImprovementPurchaseLifecycle = ({
   actionHooks,
   state,
   player,
-  kind,
+  purchase,
   improvementId,
   paymentInfo,
 }: FinalizeDirectImprovementPurchaseLifecycleArgs): ActionExecutionResult => {
   const committed = commitImprovementPurchaseLifecycle({
     state,
     player,
-    kind,
+    purchase,
     improvementId,
     paymentInfo,
   })

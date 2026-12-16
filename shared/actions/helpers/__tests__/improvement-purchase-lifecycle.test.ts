@@ -83,7 +83,7 @@ describe('commitImprovementPurchaseLifecycle', () => {
     const result = commitImprovementPurchaseLifecycle({
       state,
       player,
-      kind: 'major',
+      purchase: { sourceKind: 'major', cardType: 'major' },
       improvementId: 'Major_CookingHearth1',
       paymentInfo: {
         resourcesPaid: {},
@@ -119,7 +119,7 @@ describe('commitImprovementPurchaseLifecycle', () => {
     const result = commitImprovementPurchaseLifecycle({
       state,
       player,
-      kind: 'minor',
+      purchase: { sourceKind: 'minor', cardType: 'minor' },
       improvementId: 'A001_Shelter',
       paymentInfo: { resourcesPaid: {} },
       eventSink: sink,
