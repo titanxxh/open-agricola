@@ -1,3 +1,4 @@
+import { countCardsInPlay } from '../../helpers/cards-in-play'
 import { defineOccupationCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
 import { gainLeaf } from '../../helpers/pay-gain-node'
@@ -12,9 +13,7 @@ const cardImpl = {
       return amount > 0 ? gainLeaf(CARD_ID, { wood: amount }) : undefined
     },
     computeSharedPostScore: (state) => {
-      const counts = state.players.map(
-        (p) => new Set([...p.occupationPlayed, ...p.minorPlayed, ...p.improvements]).size,
-      )
+      const counts = state.players.map(countCardsInPlay)
       const target = Math.min(...counts)
       return state.players.flatMap((p, i) =>
         counts[i] === target ? [{ playerId: p.id, score: 3 }] : [],

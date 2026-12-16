@@ -1,3 +1,4 @@
+import { countCardsInPlay } from '../helpers/cards-in-play'
 import { defineMinorCard } from '../card-source'
 import { queueFutureMeeples, futureMeeplesNode } from '../../actions/effects/internal/future-meeples'
 import type { ActionFlow } from '../../contract/types'
@@ -6,13 +7,7 @@ import type { CardImpl } from '../registry'
 const CARD_ID = 'E041_MuddyWaters'
 
 const cardImpl = {
-  prerequisiteCheck: (player) => {
-    const total =
-      player.occupationPlayed.length
-      + player.minorPlayed.length
-      + player.improvements.length
-    return total >= 5
-  },
+  prerequisiteCheck: (player) => countCardsInPlay(player) >= 5,
   effect: {
   id: CARD_ID,
   onBuy: (state, player) => {
