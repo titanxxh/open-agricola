@@ -71,6 +71,7 @@ const cardImpl = {
       actions: ['improvement'],
       phases: ['before'],
       mandatory: true,
+      requiresTrueAction: true,
       handler: context => {
         if (!isMinorOnlyAction(context)) return
         return { flow: { type: 'seq', children: [setFlag(true), takeBuildingResource()] }, sourceCard: CARD_ID }
@@ -81,6 +82,7 @@ const cardImpl = {
       cardIds: [CARD_ID],
       actions: ['improvement'],
       phases: ['isDoable'],
+      requiresTrueAction: true,
       handler: context => {
         if (context.doable || context.actionContext?.skipBeforeTriggers === true) return
         if (!isMinorOnlyAction(context)) return
@@ -93,6 +95,7 @@ const cardImpl = {
       actions: ['pay'],
       phases: ['before'],
       mandatory: true,
+      requiresTrueAction: true,
       handler: ({ actionContext, player }) => {
         const kind = actionContext?.improvementKind
         if (kind !== 'major' && kind !== 'minor') return

@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { GameState, Resource } from '../../shared/contract/types'
+import { markAllWorkersUsed } from '../../shared/domain/player'
 import { getAvailableStableSupplyCount } from '../../shared/domain/supply-tokens'
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
 import { createWorkSession } from './_helpers/session-fixtures'
 import { playOccupation, sessionOptions } from './_helpers/card-regression-session'
+import { mixedSession } from './_helpers/classic-mixed-session'
+import { resolveNonSkipChoice } from './_helpers/trigger-select'
 
 const SHED = 'CWM110_StorageShed'
 const WOOD_MINOR = 'C013_WoodSlideHammer'
@@ -11,6 +14,8 @@ const BLUEPRINT = 'C027_Blueprint'
 const JOINERY = 'Major_Joinery'
 const FIREPLACE = 'Major_Fireplace1'
 const OCCUPATION = 'A098_StableArchitect'
+const SCHOLAR = 'B097_Scholar'
+const FREE_MINOR = 'A006_StorageBarn'
 const BARN_CATS = 'E043_BarnCats'
 const STABLE = { row: 0, col: 2 }
 const BUILDING = ['wood', 'clay', 'reed', 'stone'] as const
@@ -255,5 +260,45 @@ describe('classic Storage Shed: building resource before paying', () => {
     const minor = chooseIfOffered(inHand, ok(inHand.takeAction(0, 'major-improvement')), WOOD_MINOR)
     expect(minor.state.players[0]!.minorPlayed).toContain(WOOD_MINOR)
     expect(shedGains(minor)).toHaveLength(0)
+  })
+})
+
+describe('classic Storage Shed: only a Minor Improvement action counts', () => {
+  const scholarRoundStart = (hand: string[]) => {
+    const session = mixedSession(8, (state, player) => {
+      player.minorPlayed = [SHED]
+      player.occupationPlayed = [SCHOLAR]
+      player.minorHand = hand
+      player.houseType = 'stone'
+      for (const resource of BUILDING) player.resources[resource] = 0
+      for (const seat of state.players) markAllWorkersUsed(state, seat)
+    })
+    return { session, start: ok(session.performRoundEnd()) }
+  }
+
+  it('negative: a minor played directly with Scholar gets no building resource', () => {
+    const { session, start } = scholarRoundStart([FREE_MINOR])
+    const offer = resolveNonSkipChoice(session, start)
+    const play = sessionOptions(offer).find(option => option.labelKey === 'actions.improvement.name')
+    const chosen = play ? ok(session.resolveChoice(0, play.value)) : offer
+    expect(isResourceChoice(offer)).toBe(false)
+    expect(isResourceChoice(chosen)).toBe(false)
+    const after = chooseIfOffered(session, chosen, FREE_MINOR)
+    const player = after.state.players[0]!
+    expect(player.minorHand).not.toContain(FREE_MINOR)
+    expect(after.state.players[1]!.minorHand).toContain(FREE_MINOR)
+    expect(BUILDING.map(resource => player.resources[resource])).toEqual([0, 0, 0, 0])
+    expect(shedGains(after)).toHaveLength(0)
+    expect(player.cardStates[SHED]?.flagged ?? false).toBe(false)
+  })
+
+  it('negative: the Shed does not make an unaffordable minor playable with Scholar', () => {
+    const { start } = scholarRoundStart([WOOD_MINOR])
+    expect(start.interaction.stateId === 'wait' && start.interaction.sourceCard, JSON.stringify(start.interaction))
+      .not.toBe(SCHOLAR)
+    const player = start.state.players[0]!
+    expect(player.minorHand).toContain(WOOD_MINOR)
+    expect(player.resources.wood).toBe(0)
+    expect(shedGains(start)).toHaveLength(0)
   })
 })
