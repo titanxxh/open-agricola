@@ -1,6 +1,6 @@
 import { readTrueAction } from './card-choice'
 import type { ActionHookRegistry } from '../hooks'
-import type { ActionAvailabilityContext, ComplexCost, ExactCost, GameState, ImprovementPurchase, PaymentResourceMap, PlayerState, ResourceKey } from '../../contract/types'
+import type { ActionAvailabilityContext, ActionChoiceOption, ComplexCost, ExactCost, GameState, ImprovementPurchase, PaymentResourceMap, PlayerState, ResourceKey } from '../../contract/types'
 import type { PaymentInfo } from '../../cards/card-effects'
 import { createCardChoicePolicy } from '../../cards/card-listeners'
 import { evaluateWithReservedResources } from '../../cards/helpers/reserved-resources'
@@ -90,6 +90,17 @@ export const parseImprovementChoice = (choice: string): { kind: 'major' | 'minor
   if (getMinorImprovement(choice)) return { kind: 'minor', id: choice }
   return { kind: null, id: choice }
 }
+
+export const offerMajorSupplyImprovement = (
+  id: string,
+  cardType: ImprovementPurchase['cardType'],
+  sourceCard?: string,
+): ActionChoiceOption & { improvementPurchase: ImprovementPurchase } => ({
+  value: id,
+  labelKey: `improvements.${id}.name`,
+  improvementPurchase: { sourceKind: 'major', cardType },
+  ...(sourceCard ? { sourceCard } : {}),
+})
 
 export const getMinorImprovementBaseCost = (
   improvementId: string,

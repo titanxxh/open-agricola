@@ -138,17 +138,29 @@ it.each([
   expect(options).toEqual(expect.arrayContaining([
     expect.objectContaining({
       value: fireplace,
-      buildAsMinor: true,
+      improvementPurchase: { sourceKind: 'major', cardType: 'minor' },
       descriptionPreview: expect.objectContaining({ labelKey: 'platform.minor' }),
       effectPreview: expect.objectContaining({ resourcesPaid: expect.objectContaining({ clay: 1 }) }),
     }),
     expect.objectContaining({
       value: majorChoice,
+      improvementPurchase: { sourceKind: 'major', cardType: 'major' },
       descriptionPreview: expect.objectContaining({ labelKey: 'ui.encyclopedia.types.major' }),
       effectPreview: expect.objectContaining({ resourcesPaid: expect.objectContaining({ clay: 1 }) }),
     }),
   ]))
-  const restored = new GameSession(rehydrateState(JSON.parse(JSON.stringify(serializeSessionSnapshot(session.state, session)))))
+  let converted = false
+  const snapshot = JSON.stringify(serializeSessionSnapshot(session.state, session), (_key, value) => {
+    if (!value?.improvementPurchase) return value
+    const { improvementPurchase, ...option } = value
+    if (option.value === fireplace) {
+      converted = true
+      return { ...option, buildAsMinor: true }
+    }
+    return option
+  })
+  expect(converted).toBe(true)
+  const restored = new GameSession(rehydrateState(JSON.parse(snapshot)))
   onTestFinished(() => restored.dispose())
   response = restored.resolveChoice(0, chosen === 'minor' ? fireplace : majorChoice)
   expect(response.ok, response.error).toBe(true)
@@ -163,24 +175,34 @@ it.each([
 })
 
 it.each([
-  { space: 'meeting-place', played: [ambition], cost: 2 },
-  { space: 'major-improvement', played: [ambition, kindling], cost: 1 },
-])('offers only the ordinary major route on $space for $cost clay', ({ space, played, cost }) => {
+  { space: 'meeting-place', played: [ambition], cardType: 'major', cost: 2 },
+  { space: 'meeting-place', played: [kindling], cardType: 'minor', cost: 1 },
+  { space: 'major-improvement', played: [ambition, kindling], cardType: 'major', cost: 1 },
+])('offers only the $cardType route with $played on $space for $cost clay', ({ space, played, cardType, cost }) => {
   const session = mixedSession(6, (state, player) => {
     player.minorPlayed = played
     player.resources.clay = 8
     revealSpace(state, 'major-improvement')
-  }, 5)
+  })
   const pending = offerBuild(session, space, fireplace)
   expect(sessionOptions(pending).filter(option => option.value.endsWith(fireplace))).toEqual([
-    expect.objectContaining({ value: fireplace }),
+    expect.objectContaining({ value: fireplace, improvementPurchase: { sourceKind: 'major', cardType } }),
   ])
+  if (cardType === 'minor') {
+    const rejected = session.resolveChoice(0, `major:${fireplace}`)
+    expect(rejected.ok).toBe(false)
+    expect(rejected.state.players[0]!.resources.clay).toBe(8)
+    expect(getAvailableMajorImprovementIds(rejected.state)).toContain(fireplace)
+  }
   const response = session.resolveChoice(0, fireplace)
   expect(response.ok, response.error).toBe(true)
-  expect(response.state.players[0]!.resources.clay).toBe(8 - cost)
-  expect(response.state.players[0]!.improvementTypeOverrides?.[fireplace]).toBeUndefined()
+  const owner = response.state.players[0]!
+  expect(owner.resources.clay).toBe(8 - cost)
+  expect(owner.improvementTypeOverrides?.[fireplace] ?? 'major').toBe(cardType)
+  expect(owner.stats.totalMinorBuilt).toBe(cardType === 'minor' ? 1 : 0)
+  expect(owner.stats.totalMajorBuilt).toBe(cardType === 'major' ? 1 : 0)
   expect(response.state.events.find(event => event.type === 'card.played' && event.cardId === fireplace))
-    .toMatchObject({ cardType: 'major' })
+    .toMatchObject({ cardType })
 })
 
 it.each(['minor', 'major'] as const)('resumes a retained Hearth payment with %s identity', cardType => {

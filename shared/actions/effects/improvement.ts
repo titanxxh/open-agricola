@@ -22,6 +22,7 @@ import {
   getMinorImprovementPreviewCostDetailed,
   isMinorImprovementEligibleForAction,
   parseImprovementChoice,
+  offerMajorSupplyImprovement,
 } from '../helpers/improvement-helpers'
 import {
   commitImprovementPurchaseLifecycle,
@@ -380,11 +381,7 @@ const improvementOptions = (context: ActionAvailabilityContext): ImprovementCand
   const allowed = readAllowedPurchases(params)
   const majors = types.includes('major') ? majorCardDefinitions
     .filter(card => canPlayMajor(state, card.id, allowed))
-    .map((card): ImprovementCandidate => ({
-      value: card.id,
-      labelKey: `improvements.${card.id}.name`,
-      improvementPurchase: { sourceKind: 'major', cardType: 'major' },
-    })) : []
+    .map(card => offerMajorSupplyImprovement(card.id, 'major')) : []
   const minors = player.minorHand
     .filter(id => canPlayMinor(state, player, id, types, allowed, trueAction))
     .map((id): ImprovementCandidate => ({
@@ -403,7 +400,7 @@ const improvementOptions = (context: ActionAvailabilityContext): ImprovementCand
     const { kind, id } = parseImprovementChoice(option.value)
     if (!kind || (allowed && !allowed.includes(id))) continue
     const purchase: ImprovementPurchase = option.improvementPurchase ?? (kind === 'major'
-      ? { sourceKind: 'major', cardType: option.buildAsMinor ? 'minor' : 'major' }
+      ? { sourceKind: 'major', cardType: 'major' }
       : { sourceKind: 'minor', cardType: 'minor' })
     if (purchase.sourceKind !== kind) continue
     const key = `${purchase.sourceKind}:${purchase.cardType}:${id}`

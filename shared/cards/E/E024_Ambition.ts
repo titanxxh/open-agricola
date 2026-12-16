@@ -3,6 +3,7 @@ import type { CardListenerRegistration, CardListenerContext } from '../card-list
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import type { CardImpl } from '../registry'
 import { readImprovementTypes } from '../../actions/effects/improvement'
+import { offerMajorSupplyImprovement } from '../../actions/helpers/improvement-helpers'
 import { getAvailableMajorImprovementIds } from '../major/supply'
 
 const CARD_ID = 'E024_Ambition'
@@ -26,10 +27,8 @@ const choiceCandidateListener: CardListenerRegistration = {
     ) return
     const types = readImprovementTypes(context)
     if (types.length !== 1 || types[0] !== 'minor') return
-    const extraOptions = getAvailableMajorImprovementIds(context.state).map((id) => ({
-      value: id,
-      labelKey: `improvements.${id}.name`,
-    }))
+    const extraOptions = getAvailableMajorImprovementIds(context.state)
+      .map(id => offerMajorSupplyImprovement(id, 'major'))
     if (extraOptions.length === 0) return
     return { extraOptions }
   },
