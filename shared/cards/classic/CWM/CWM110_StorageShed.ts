@@ -113,7 +113,7 @@ export const CWM110_StorageShed = defineMinorCard({
     vp: 1,
     prerequisite: '1 stable',
     desc: [
-      'Remove 1 built <STABLE> and place it on this card (you may not build it again later). Whenever you play a minor improvement, take 1 building resource of your choice from the general supply before paying the costs of the improvement.',
+      'Move 1 built <STABLE> to this card. You cannot build it again. Whenever you take a __Minor Improvement__ action, take 1 building resource of your choice from the general supply before paying, even if you use the action to build a major improvement.',
     ],
     artUrl: '/assets/classic/CWM/CWM110.png',
     implemented: true,

@@ -11105,6 +11105,9 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "desc": [
       "Each time you use an accumulation space with exactly 2/4/6 goods on it, you can leave 1/2/3 goods on the space. If you do, you get 1 <SHEEP>/<PIG>/<CATTLE>."
     ],
+    "rules": [
+      "First collect all the goods and house any animals. You may then return half the goods to the space for the indicated animal. Other cards count the amount you took before returning any goods."
+    ],
     "cost": {},
     "players": "5+",
     "kind": "occupation"
@@ -13780,7 +13783,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "number": 23,
     "category": "GOODS_PROVIDER",
     "desc": [
-      "You immediately get 1 <FOOD> for each of your <FENCE> spaces between a <FOREST> and a <FIELD>, and 1 <FUEL> for each of your <FENCE> spaces between a <FOREST> and a <MOOR>."
+      "You immediately get 1 <FOOD> for each edge shared by a <FOREST> and a <FIELD> on your farm, and 1 <FUEL> for each edge shared by a <FOREST> and a <MOOR>."
     ],
     "cost": {},
     "prerequisite": "3 Improvements",
@@ -14457,7 +14460,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "number": 63,
     "category": "POINTS_PROVIDER",
     "desc": [
-      "You can immediately move up the Village Church. From the next round on, you can build it immediately after a person action by paying its cost. During scoring, the Church and Village Church are each worth 1 additional bonus <SCORE> for you."
+      "You may immediately move the Village Church above the __Well__. From the next round on, you may build the Village Church at its usual cost immediately after a person’s action. During scoring, the Church and Village Church are each worth 1 additional bonus <SCORE> for you."
     ],
     "cost": {},
     "extraVp": true,
@@ -15015,7 +15018,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "number": 90,
     "category": "GOODS_PROVIDER",
     "desc": [
-      "Place 3 usage counters on this card. At any time, you can return 1 usage counter from this card to get as much <FUEL> and <FOOD> until you have at least 2 <FUEL> and 2 <FOOD>."
+      "Place 3 usage counters on this card. At any time except during a payment, you may return 1 counter to replenish your <FUEL> and <FOOD> to 2 of each. Keep any excess."
     ],
     "cost": {
       "wood": 1,
@@ -15573,7 +15576,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     ],
     "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
-      "These major improvements cost you 1 building resource less: Heating Oven 1 <CLAY>, Tiled Oven 1 <STONE>, Riding Stables 1 <WOOD>, Village Church 1 <STONE>, Furniture Stall 1 <WOOD>, Basket Stall 1 <REED>, Ceramics Stall 1 <CLAY>. It starts under the Peat-charcoal Kiln."
+      "Pay 1 <CLAY> less for the Heating Oven and the Ceramics Stall, 1 <STONE> less for the Tiled Oven and the Village Church, 1 <WOOD> less for the Riding Stables and the Furniture Stall, and 1 <REED> less for the Basket Stall. The Museum of the Moors starts under the Peat-charcoal Kiln."
     ],
     "cost": {},
     "vp": 4,

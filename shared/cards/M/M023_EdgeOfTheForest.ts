@@ -25,7 +25,7 @@ export const M023_EdgeOfTheForest = defineMinorCard({
     number: 23,
     category: "GOODS_PROVIDER",
     desc: [
-        "You immediately get 1 <FOOD> for each of your <FENCE> spaces between a <FOREST> and a <FIELD>, and 1 <FUEL> for each of your <FENCE> spaces between a <FOREST> and a <MOOR>."
+        "You immediately get 1 <FOOD> for each edge shared by a <FOREST> and a <FIELD> on your farm, and 1 <FUEL> for each edge shared by a <FOREST> and a <MOOR>."
     ],
     cost: {},
     prerequisite: "3 Improvements",

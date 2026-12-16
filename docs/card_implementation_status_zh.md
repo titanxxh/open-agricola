@@ -102,6 +102,7 @@
 
 | 卡牌 | 备注 |
 |---|---|
+| `CFL040_Anatomist` | 旧版英文牌面要求必须派遣食客。按 [#1862](https://github.com/titanxxh/open-agricola/issues/1862) 的裁定，玩家可放弃派遣。若派遣，只能在本轮最后一次派人时去累积格。 |
 | `E014_WoodSaw` | 单人仍可正常购买本牌，但不授予免放人的建房机会。普通付费建房继续可用。 |
 | `M027_GardenPath` | 单人正常购买支付 1 clay、获得 3 wood，不产生标记接收者，传递牌用后移出。多人唯一惩罚标记仍转移给实际左邻玩家。 |
 | `M054_AgriculturalImplement` | Farmland 或 Cultivation 后，可选从单人当前牌实际执行一个合法特殊行动，最后一个工人也可触发。该行动共用普通用牌次数和保留流程。 |

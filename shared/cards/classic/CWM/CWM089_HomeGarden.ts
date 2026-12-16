@@ -52,7 +52,7 @@ export const CWM089_HomeGarden = defineMinorCard({
     name: "Home Garden",
     deck: 'CWM',
     number: 89,
-    desc: ["Whenever you renovate, place 1 <FOOD> on each of the next 3 round spaces. You also do this when playing this card if you renovated earlier in the current turn. At the start of those rounds, you get the <FOOD>."],
+    desc: ["Each time you renovate, place 1 <FOOD> on each of the next 3 round spaces. Also do this when you play this card if you already renovated during the same person’s action. At the start of each of those rounds, take the <FOOD>."],
     cost: {
       wood: 1,
     },

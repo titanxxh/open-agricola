@@ -44,7 +44,7 @@ export const M113_LivingHistoryMuseum = defineMinorCard({
     alsoCountsAs: ['major'],
     category: "BUILDING_RESOURCE_PROVIDER",
     desc: [
-        "These major improvements cost you 1 building resource less: Heating Oven 1 <CLAY>, Tiled Oven 1 <STONE>, Riding Stables 1 <WOOD>, Village Church 1 <STONE>, Furniture Stall 1 <WOOD>, Basket Stall 1 <REED>, Ceramics Stall 1 <CLAY>. It starts under the Peat-charcoal Kiln."
+        "Pay 1 <CLAY> less for the Heating Oven and the Ceramics Stall, 1 <STONE> less for the Tiled Oven and the Village Church, 1 <WOOD> less for the Riding Stables and the Furniture Stall, and 1 <REED> less for the Basket Stall. The Museum of the Moors starts under the Peat-charcoal Kiln."
     ],
     cost: {},
     vp: 4,

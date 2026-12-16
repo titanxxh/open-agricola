@@ -87,7 +87,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "number": 5,
     "extraVp": true,
     "desc": [
-      "During scoring, if you have no animals of exactly 2 or 3 types, you get 5 bonus <SCORE>. You still lose the usual points for missing animal types."
+      "During scoring, count how many animal types you are missing among <SHEEP>, <BOAR>, and <CATTLE>. If you lack exactly 2 or 3 types, you get 5 bonus <SCORE>. You still lose the usual points for missing animals."
     ],
     "implemented": true,
     "artUrl": "assets/classic/CFL/CFL005.png",
@@ -133,7 +133,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
       "min": 3
     },
     "desc": [
-      "Place 3 <STONE> from the general supply on this card. You may take them at any time. At the start of a harvest, if you have more <STONE> in your supply than on this card, you may place 1 of them here to get 2 <SHEEP>, then 2 <PIG>, then 2 <CATTLE> on successive uses."
+      "Place 3 <STONE> from the supply on this card. You may take all <STONE> on this card at any time. At the start of each harvest, if you have more <STONE> in your supply than on this card, you may move 1 <STONE> here to receive 2 <SHEEP> the first time, 2 <PIG> the second time, and 2 <CATTLE> the third time."
     ],
     "implemented": true,
     "artUrl": "assets/classic/CFL/CFL007.png",
@@ -684,7 +684,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "deck": "CFL",
     "number": 40,
     "desc": [
-      "Place 1 guest token on each unrevealed round space for rounds 7, 10, and 13. At the start of each of those rounds, take the guest token. You must place it on an accumulation space on your last turn of that round."
+      "Place 1 guest token on each unrevealed round space for rounds 7, 10, and 13. At the start of each of those rounds, take the guest. On your last turn that round, you may place that guest on an accumulation space."
     ],
     "players": "1+",
     "kind": "occupation"
@@ -1077,7 +1077,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "deck": "CWM",
     "number": 1,
     "desc": [
-      "Whenever you use the __Fishing__ accumulation space in round 7, 9, 11, or 13, you also get 1 animal of your choice."
+      "Whenever you use the __space:fishing|Fishing__ accumulation space in round 7, 9, 11, or 13, you also get your choice of 1 <SHEEP>, 1 <BOAR>, or 1 <CATTLE>."
     ],
     "cost": {},
     "vp": 0,
@@ -1181,7 +1181,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "deck": "CWM",
     "number": 8,
     "desc": [
-      "Once only, when any player builds an oven, place 1 <FOOD> on each remaining round space. At the start of those rounds, you get the <FOOD>."
+      "If any player already has an oven when you play this card, immediately place 1 <FOOD> on each remaining round space. Otherwise, do this when any player first builds an oven. Schedule the <FOOD> only once. Take it at the start of each of those rounds."
     ],
     "cost": {},
     "vp": 0,
@@ -2433,7 +2433,10 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "deck": "CWM",
     "number": 75,
     "desc": [
-      "Once during the game, when you build at least 1 <FENCE>, you may return 1 wooden room that you built this game and build up to 7 additional <FENCE> from your supply at no cost. If there was a person in that room, move them into the rest of your home."
+      "Once per game, when building at least 1 <FENCE>, you may return 1 wooden room you built this game. Up to 7 <FENCE> after the first are free. Move any occupant into the rest of your home. You cannot enclose the vacated space this time."
+    ],
+    "rules": [
+      "Remove any markers attached to the returned room. Use the remaining number of rooms when counting rooms."
     ],
     "cost": {},
     "vp": 0,
@@ -2727,7 +2730,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "deck": "CWM",
     "number": 89,
     "desc": [
-      "Whenever you renovate, place 1 <FOOD> on each of the next 3 round spaces. You also do this when playing this card if you renovated earlier in the current turn. At the start of those rounds, you get the <FOOD>."
+      "Each time you renovate, place 1 <FOOD> on each of the next 3 round spaces. Also do this when you play this card if you already renovated during the same person’s action. At the start of each of those rounds, take the <FOOD>."
     ],
     "cost": {
       "wood": 1
@@ -2802,7 +2805,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "deck": "CWM",
     "number": 93,
     "desc": [
-      "Fireplaces and Cooking Hearths count as minor improvements for you and cost 1 <CLAY> less."
+      "You may use a __Minor Improvement__ action to build a __Fireplace__ or Cooking Hearth. Both remain major improvements and cost you 1 <CLAY> less, including the extra copies in a six-player game."
     ],
     "cost": {
       "wood": 1
@@ -3076,7 +3079,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "deck": "CWM",
     "number": 107,
     "desc": [
-      "After you use an action space providing renovation, return that person home at the end of that turn and place them again on a later turn. Renovations or action spaces supplied by cards do not qualify."
+      "When you renovate on a regular renovation action space, return that person home at the end of this turn. You can place that person again later this round. Renovations or action spaces provided by cards do not count."
     ],
     "cost": {
       "clay": 1,
@@ -3189,7 +3192,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "vp": 1,
     "prerequisite": "1 stable",
     "desc": [
-      "Remove 1 built <STABLE> and place it on this card (you may not build it again later). Whenever you play a minor improvement, take 1 building resource of your choice from the general supply before paying the costs of the improvement."
+      "Move 1 built <STABLE> to this card. You cannot build it again. Whenever you take a __Minor Improvement__ action, take 1 building resource of your choice from the general supply before paying, even if you use the action to build a major improvement."
     ],
     "artUrl": "/assets/classic/CWM/CWM110.png",
     "implemented": true,
@@ -3230,7 +3233,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
       "min": 1
     },
     "desc": [
-      "Once per turn, when paying a cost, you may discard 1 card from your hand to pay 1 less building resource of your choice."
+      "Once per turn, you may discard 1 hand card when paying a cost to pay 1 less building resource of your choice. This limit covers all payments during the same person’s action."
     ],
     "artUrl": "assets/classic/CWM/CWM112.png",
     "implemented": true,

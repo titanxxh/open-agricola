@@ -76,7 +76,7 @@ export const CWM107_SlapdashRenovation = defineMinorCard({
     name: "Slapdash Renovation",
     deck: 'CWM',
     number: 107,
-    desc: ["After you use an action space providing renovation, return that person home at the end of that turn and place them again on a later turn. Renovations or action spaces supplied by cards do not qualify."],
+    desc: ["When you renovate on a regular renovation action space, return that person home at the end of this turn. You can place that person again later this round. Renovations or action spaces provided by cards do not count."],
     cost: {
       clay: 1,
       stone: 1,

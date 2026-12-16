@@ -47,7 +47,7 @@ export const CWM093_Kindling = defineMinorCard({
     name: "Kindling",
     deck: 'CWM',
     number: 93,
-    desc: ["Fireplaces and Cooking Hearths count as minor improvements for you and cost 1 <CLAY> less."],
+    desc: ["You may use a __Minor Improvement__ action to build a __Fireplace__ or Cooking Hearth. Both remain major improvements and cost you 1 <CLAY> less, including the extra copies in a six-player game."],
     cost: {
       wood: 1,
     },

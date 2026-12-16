@@ -72,7 +72,7 @@ export const CWM008_BreadCarrier = defineOccupationCard({
     name: "Bread Carrier",
     deck: 'CWM',
     number: 8,
-    desc: ["Once only, when any player builds an oven, place 1 <FOOD> on each remaining round space. At the start of those rounds, you get the <FOOD>."],
+    desc: ["If any player already has an oven when you play this card, immediately place 1 <FOOD> on each remaining round space. Otherwise, do this when any player first builds an oven. Schedule the <FOOD> only once. Take it at the start of each of those rounds."],
     cost: {},
     vp: 0,
     prerequisite: "",
