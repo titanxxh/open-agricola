@@ -1,35 +1,37 @@
 import { defineOccupationCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
-import type { CostModifier } from '../../../contract/types'
 
 const CARD_ID = 'CWM011_Contractor'
 
+const materials = ['wood', 'clay', 'reed', 'stone'] as const
+
+const substitution = (resource: typeof materials[number], limit: number) => ({
+  from: { food: 1 },
+  to: { [resource]: 1 },
+  max: limit,
+  scope: 'action' as const,
+  groupId: CARD_ID,
+  groupMax: limit,
+})
+
 const cardImpl = {
-  modifiers: [
-    ...(['wood', 'clay', 'reed', 'stone'] as const).flatMap((resource) => [
-      {
-        type: 'trade',
-        cardId: CARD_ID,
-        appliesTo: ['construct'],
-        from: { food: 1 },
-        to: { [resource]: 1 },
-        max: 2,
-        scope: 'action',
-        groupId: CARD_ID,
-        groupMax: 2,
-      },
-      {
-        type: 'trade',
-        cardId: CARD_ID,
-        appliesTo: ['renovation', 'major-improvement', 'minor-improvement'],
-        from: { food: 1 },
-        to: { [resource]: 1 },
-        max: 1,
-        groupId: CARD_ID,
-        groupMax: 1,
-      },
-    ]),
-  ] as CostModifier[],
+  listeners: [{
+    id: CARD_ID + '-improvement',
+    cardIds: [CARD_ID],
+    actions: ['improvement'],
+    phases: ['computeCosts'],
+    handler: () => ({
+      trades: materials.map(resource => ({
+        ...substitution(resource, 1),
+        source: CARD_ID,
+        sourceId: CARD_ID,
+      })),
+    }),
+  }],
+  modifiers: materials.flatMap(resource => [
+    { type: 'trade', cardId: CARD_ID, appliesTo: ['construct'], ...substitution(resource, 2) },
+    { type: 'trade', cardId: CARD_ID, appliesTo: ['renovation'], ...substitution(resource, 1) },
+  ]),
 } satisfies CardImpl
 
 export const CWM011_Contractor = defineOccupationCard({
