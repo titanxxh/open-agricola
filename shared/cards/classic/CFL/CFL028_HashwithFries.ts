@@ -1,6 +1,6 @@
 import { defineMinorCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
-import { payGainFlow } from '../../helpers/pay-gain-node'
+import { bonusVpLeaf } from '../../helpers/pay-gain-node'
 
 const CARD_ID = 'CFL028_HashwithFries'
 
@@ -9,13 +9,23 @@ const cardImpl = {
     player.resources.grain >= 1 && player.resources.vegetable >= 1 && player.resources.cattle >= 1,
   effect: {
     id: CARD_ID,
-    onBuy: () =>
-      payGainFlow({
-        cardId: CARD_ID,
-        cost: { grain: 1, vegetable: 1, cattle: 1 },
-        gain: { food: 5, score: 3 },
-        choiceLabelKey: 'ui.interactionResourceExchange',
-      }),
+    onBuy: () => ({
+      type: 'seq',
+      optional: true,
+      children: [
+        {
+          type: 'leaf', actionId: 'exchange', sourceCard: CARD_ID,
+          actionContext: {
+            directTrade: {
+              from: { cattle: 1, grain: 1, vegetable: 1 },
+              to: { food: 5 },
+              sourceId: CARD_ID,
+            },
+          },
+        },
+        bonusVpLeaf(CARD_ID, 3),
+      ],
+    }),
   },
 } satisfies CardImpl
 
