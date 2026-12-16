@@ -1,24 +1,30 @@
 import { defineOccupationCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
 import type { ActionFlow } from '../../../contract/types'
-import { payLeaf } from '../../helpers/pay-gain-node'
+import { payGainActionFlow } from '../../helpers/pay-gain-node'
 
 const CARD_ID = 'CWM002_AnimalBuyer'
 
 const price = { sheep: 2, boar: 3, cattle: 4 }
 const animals = ['sheep', 'boar', 'cattle'] as const
 
-const buy = (first: keyof typeof price, second?: keyof typeof price): ActionFlow => ({
-  type: 'seq',
-  children: [
-    payLeaf({ cardId: CARD_ID, cost: { food: price[first] + (second ? price[second] : 0) } }),
-    {
-      type: 'leaf', actionId: 'gain', sourceCard: CARD_ID,
-      params: second && first !== second ? { [first]: 1, [second]: 1 } : { [first]: second ? 2 : 1 },
-      ...(second ? { actionContext: { reorganizeAfterListeners: true } } : {}),
+const buy = (first: keyof typeof price, second?: keyof typeof price): ActionFlow => {
+  if (!second) return payGainActionFlow({
+    cardId: CARD_ID, cost: { food: price[first] }, gain: { [first]: 1 },
+  })
+  return {
+    type: 'leaf',
+    actionId: 'exchange',
+    sourceCard: CARD_ID,
+    actionContext: {
+      directTrade: {
+        from: { food: price[first] + price[second] },
+        to: first === second ? { [first]: 2 } : { [first]: 1, [second]: 1 },
+        sourceId: CARD_ID,
+      },
     },
-  ],
-})
+  }
+}
 
 const cardImpl = {
   effect: {

@@ -48,8 +48,8 @@ describe('Animal Buyer single purchase after the field phase', () => {
     }
     const finished = session.resolveChoice(0, 'confirm', { zones: result.interaction.request.zones })
     expect(finished.ok, finished.error).toBe(true)
-    expect(finished.state.events.filter(e => e.type === 'resource.paid' && e.sourceCardId === BUYER))
-      .toEqual([expect.objectContaining({ resources: { food: 5 } })])
+    expect(finished.state.events.filter(e => e.type === 'resource.exchanged' && e.exchangeSource === BUYER))
+      .toEqual([expect.objectContaining({ paid: { food: 5 }, gained: { sheep: 1, boar: 1 } })])
   })
 
   it('lets Hunter exchange both purchased sheep before any excess is discarded', () => {
@@ -68,8 +68,8 @@ describe('Animal Buyer single purchase after the field phase', () => {
     expect(sold.ok, sold.error).toBe(true)
     expect(sold.state.round).toBe(5)
     expect(sold.state.players[0]!.resources).toMatchObject({ sheep: 0, begging: 0 })
-    expect(sold.state.events.filter(event => event.type === 'resource.paid' && event.sourceCardId === BUYER))
-      .toEqual([expect.objectContaining({ resources: { food: 4 } })])
+    expect(sold.state.events.filter(event => event.type === 'resource.exchanged' && event.exchangeSource === BUYER))
+      .toEqual([expect.objectContaining({ paid: { food: 4 }, gained: { sheep: 2 } })])
   })
 
   it.each([2, 4])('cannot recycle food from Hunter to buy again in a %i-player harvest', seats => {
