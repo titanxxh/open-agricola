@@ -4,6 +4,7 @@ installOfficialCardRegistry()
 
 import { describe, expect, it } from 'vitest'
 import { executeCardListener, getRegisteredCardListeners } from '../card-listeners'
+import { ActionHookRegistry } from '../../actions/hooks'
 import { getCardEffect } from '../card-effects'
 import { commitFarmOperation } from '../../domain/farm-operations'
 import type { ActionSpace, GameState, PlayerState } from '../../contract/types'
@@ -243,6 +244,7 @@ describe('priority plan implementations', () => {
       player,
       space: createSpace('fencing'),
       actionId: 'fence',
+      actionHooks: new ActionHookRegistry(),
       phase: 'isDoable',
       doable: false,
     } as unknown as CardListenerContext)

@@ -89,7 +89,7 @@ describe('B094_StockProtector session', () => {
     expect(resp.state.actionSpaces.find((space) => space.id === 'day-laborer')!.takenBy).toHaveLength(1)
   })
 
-  it('B094 S5: blocks after gaining wood if fencing is still not doable, then explicitly undoes', () => {
+  it('B094 S5: Fencing stays closed when two more wood still cannot build a pasture', () => {
     const session = new GameSession(42)
     stabilizeRandomHands(session.state.players)
     const state = session.getState().state
@@ -102,14 +102,9 @@ describe('B094_StockProtector session', () => {
 
     session.loadState(state)
 
-    let resp = session.takeAction(0, 'fencing')
-    expect(resp.ok).toBe(true)
-    expect(resp.interaction.request.kind).toBe('engine-blocked')
-    expect(resp.state.players[0]!.resources.wood).toBe(2)
-    resp = session.undoAction(0)
-    expect(resp.ok).toBe(true)
-    expect(resp.state.players[0]!.resources.wood).toBe(0)
-    expect(resp.state.actionSpaces.find((space) => space.id === 'fencing')?.takenBy).toHaveLength(0)
+    expect(session.getActionAvailability(0).fencing).toBe(false)
+    const response = assertRejectedUnchanged(session, () => session.takeAction(0, 'fencing'))
+    expect(response.state.players[0]!.resources.wood).toBe(0)
   })
 
   it('B094 S4: declining the post-Fencing option places no second person', () => {
@@ -274,5 +269,66 @@ describe('B094 immediately after that Fencing action (#1889)', () => {
     expect(isStockPrompt(response)).toBe(false)
     expect(stockGain(response)).toEqual([])
     expect(response.state.players[0]!.resources).toMatchObject({ wood: 0, food: 22 })
+  })
+})
+
+describe('B094 Fencing admission counts the two wood', () => {
+  const sessions: GameSession[] = []
+  afterEach(() => sessions.splice(0).forEach((session) => session.dispose()))
+
+  const setup = ({ wood, played = true, fencedTile }: { wood: number; played?: boolean; fencedTile?: { row: number; col: number } }) => {
+    const session = createWorkSession({
+      seed: 1889,
+      configure: (state) => {
+        state.round = 10
+        state.currentPlayerIndex = 0
+        state.actionSpaces.forEach((space) => { space.takenBy = [] })
+        state.players.forEach((player) => {
+          setWorkersAtHome(state, player, 2)
+          player.minorPlayed = []
+          player.occupationPlayed = []
+          player.cardStates = {}
+          Object.assign(player.resources, { wood: 0, clay: 0, reed: 0, stone: 0, food: 20 })
+        })
+        const owner = state.players[0]!
+        owner.occupationPlayed = played ? [CARD_ID] : []
+        owner.resources.wood = wood
+        if (fencedTile) {
+          owner.fenceSegments = edgesForTile(fencedTile.row, fencedTile.col).map((edge) => ({
+            edge, type: 'fence' as const, source: { kind: 'own' as const, ownerPlayerId: owner.id },
+          }))
+          owner.pastures = [{ id: 'pasture-1', tiles: [fencedTile], animalType: null, animalCount: 0 }]
+        }
+      },
+    })
+    sessions.push(session)
+    return session
+  }
+
+  it('opens Fencing when one wood plus the two wood closes a pasture next to an existing one', () => {
+    const session = setup({ wood: 1, fencedTile: { row: 1, col: 1 } })
+    expect(session.getActionAvailability(0).fencing).toBe(true)
+
+    let response = session.takeAction(0, 'fencing')
+    expect(response.ok, response.error).toBe(true)
+    expect(response.state.players[0]!.resources.wood).toBe(3)
+    expect(response.interaction.stateId === 'wait' ? response.interaction.request.kind : undefined).toBe('farm-select')
+
+    response = session.commitSelectionChoice(0, { edges: ['H-1-2', 'H-2-2', 'V-1-3'] })
+    expect(response.ok, response.error).toBe(true)
+    expect(response.state.players[0]!.resources.wood).toBe(0)
+    expect(response.state.players[0]!.pastures).toHaveLength(2)
+  })
+
+  it('keeps Fencing closed when one wood plus the two wood is short of a first pasture', () => {
+    const session = setup({ wood: 1 })
+    expect(session.getActionAvailability(0).fencing).toBe(false)
+    assertRejectedUnchanged(session, () => session.takeAction(0, 'fencing'))
+  })
+
+  it('keeps Fencing closed for a player without Stock Protector', () => {
+    const session = setup({ wood: 1, played: false, fencedTile: { row: 1, col: 1 } })
+    expect(session.getActionAvailability(0).fencing).toBe(false)
+    assertRejectedUnchanged(session, () => session.takeAction(0, 'fencing'))
   })
 })

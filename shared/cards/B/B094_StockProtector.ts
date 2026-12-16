@@ -3,6 +3,8 @@ import type { CardListenerRegistration, CardListenerContext } from '../card-list
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import { peopleLeftToPlace } from '../../actions/guest-turns'
+import { canStartFencing } from '../../actions/effects/fencing'
+import { evaluateWithGrantedResources } from '../helpers/reserved-resources'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'B094_StockProtector'
@@ -12,6 +14,7 @@ const beforeListener: CardListenerRegistration = {
   phases: ['before'],
   actionSpaces: ['fencing'],
   mandatory: true,
+  beforeAdmission: 'triggerOnly',
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (context.trueAction === false) return
     return { flow: gainLeaf(CARD_ID, { wood: 2 }), sourceCard: CARD_ID }
@@ -42,6 +45,8 @@ const isDoableListener: CardListenerRegistration = {
     if (context.doable || context.space?.id !== 'fencing') return
     if (context.actionContext?.skipBeforeTriggers === true) return
     if (context.trueAction === false) return
+    if (!evaluateWithGrantedResources(context.state, context.player, { wood: 2 }, (state, player) =>
+      canStartFencing(context.actionHooks, state, player, undefined, context.actionContext, { space: context.space, sourceCard: context.sourceCard }))) return
     return { doable: true }
   },
 }
