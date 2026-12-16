@@ -7,6 +7,7 @@ import { playMinor, playOccupation, sessionOptions } from './_helpers/card-regre
 import { wmAction, wmChoose, wmEndRound, wmId as id, wmOk, wmPayment, wmSession } from './_helpers/classic-wm-session'
 import { returnStableAtTile } from '../../shared/cards/helpers/stable-removal'
 import { expectCardRecalls } from './_helpers/worker-recall'
+import { resolveNonSkipChoice } from './_helpers/trigger-select'
 
 const p0 = (r: SessionResponse) => r.state.players[0]!
 const anytimeOf = (session: GameSession, n: number) =>
@@ -104,6 +105,48 @@ describe('WM timing, identity and limits in four-player sessions', () => {
     expect(end.state.actionSpaces.find(space => space.id === 'meeting-place')!.takenBy)
       .toMatchObject([{ playerId: 'p1', workerId: '1' }])
     expectCardRecalls(end, [])
+  })
+
+  it.each([
+    { occupied: false, recall: true },
+    { occupied: true, recall: true },
+    { occupied: true, recall: false },
+  ])('Slapdash Renovation offers only the worker Spin Doctor placed, occupied=$occupied recall=$recall', ({ occupied, recall }) => {
+    const spin = 'D151_SpinDoctor'
+    const renovationSpace = 'house-redevelopment'
+    const traveling = 'traveling-players'
+    const session = wmSession([107], state => {
+      state.round = 14
+      state.players[0]!.occupationPlayed = [spin]
+      Object.assign(state.players[0]!.resources, { clay: 2, reed: 1 })
+      state.actionSpaces.find(space => space.id === traveling)!.resources.food = 2
+      if (occupied) {
+        state.actionSpaces.find(space => space.id === renovationSpace)!.takenBy = [{ playerId: 'p2', workerId: '1' }]
+      }
+    })
+    const choice = occupied ? `allow-occupied:${renovationSpace}` : renovationSpace
+    let pending = wmOk(session.takeAction(0, traveling))
+    for (let step = 0; step < 3 && !sessionOptions(pending).some(option => option.value === choice); step++) {
+      pending = resolveNonSkipChoice(session, pending)
+    }
+    const offer = wmChoose(session, pending, choice)
+    expect(p0(offer).houseType).toBe('clay')
+    expect(offer.state.events).toContainEqual(expect.objectContaining({
+      type: 'worker.placed', spaceId: renovationSpace, actorPlayerId: 'p1', workerId: '2', viaCardId: spin,
+    }))
+    expectCardRecalls(offer, [])
+    expect(offer.interaction).toMatchObject({ stateId: 'wait', sourceCard: id(107) })
+    const end = recall ? resolveNonSkipChoice(session, offer) : wmChoose(session, offer, '__skip__')
+    expect(end.ok, end.error).toBe(true)
+    expectCardRecalls(end, recall ? [{ cardId: id(107), playerId: 'p1', workerId: '2', fromSpaceId: renovationSpace }] : [])
+    expect(end.state.actionSpaces.find(space => space.id === traveling)!.takenBy)
+      .toEqual([{ playerId: 'p1', workerId: '1' }])
+    const expectedWorkers = [
+      ...(occupied ? [{ playerId: 'p2', workerId: '1' }] : []),
+      ...(recall ? [] : [{ playerId: 'p1', workerId: '2' }]),
+    ]
+    expect(end.state.actionSpaces.find(space => space.id === renovationSpace)!.takenBy).toEqual(expectedWorkers)
+    expect(availableWorkers(end.state, p0(end)).map(worker => worker.id)).toEqual(recall ? ['2'] : [])
   })
   it('Almshouse lets the owner discard a later feeding begging card after Borrower markers were repaid first', () => {
     const session = borrowerRepaid()

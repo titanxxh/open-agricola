@@ -986,7 +986,10 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
   const playCardChoice = useCardPlayChoice(cardPlayRequestKey, async value => {
     if (!isInteractive || !isDomainWaitInteraction(interaction) || !interaction.allowedCommands.includes('resolveChoice')) return false
     const choiceValue = findEnabledCardChoiceValue(interactionChoiceOptions(interaction), value)
-    if (!choiceValue) return false
+    if (!choiceValue) {
+      if (improvementSelection?.target === 'controls') interactionFocus.returnToTarget()
+      return false
+    }
     const response = await input.resolveChoice(interaction.playerIndex, choiceValue)
     return response.ok
   })

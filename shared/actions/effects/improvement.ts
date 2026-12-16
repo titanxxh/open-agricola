@@ -387,11 +387,16 @@ const improvementOptions = (context: ActionAvailabilityContext): ActionChoiceOpt
   const options: ActionChoiceOption[] = [...majors, ...minors]
   if (!types.includes('minor')) return options
   const seen = new Set(options.map(option => option.value))
-  for (const option of collectComputeChoiceCandidates(
+  const granted = collectComputeChoiceCandidates(
     state, player, 'improvement', { ...actionContext, types, ...(trueAction === false ? { trueAction } : {}) }, sourceCard, actionHooks,
-  )) {
-    if (seen.has(option.value) || !isAllowedPurchase(allowed, option.value)) continue
+  )
+  const minorBuilds = new Set(granted.filter(option => option.buildAsMinor).map(option => parseImprovementChoice(option.value).id))
+  for (const option of granted) {
     const { kind, id } = parseImprovementChoice(option.value)
+    const value = kind === 'major' && !option.buildAsMinor && !types.includes('major') && minorBuilds.has(id)
+      ? `major:${id}`
+      : option.value
+    if (seen.has(value) || !isAllowedPurchase(allowed, value)) continue
     if (kind === 'major' && !canPlayMajor(state, id, allowed)) continue
     if (kind === 'minor') {
       const minor = getMinorImprovement(id)
@@ -399,8 +404,8 @@ const improvementOptions = (context: ActionAvailabilityContext): ActionChoiceOpt
         || !meetsCardPrerequisites(player, minor, state.round, state)) continue
     }
     if (!kind) continue
-    seen.add(option.value)
-    options.push(option)
+    seen.add(value)
+    options.push({ ...option, value })
   }
   return options
 }
@@ -417,11 +422,17 @@ const describeImprovementCandidates = (
   const { state, player, sourceCard, params, actionContext } = context
   const actionCardId = costActionCardId(context)
   const exactCost = improvementExactCost(context)
+  const minorBuilds = new Set(options.filter(option => option.buildAsMinor).map(option => parseImprovementChoice(option.value).id))
+  const twoTypes = new Set(options.filter(option => !option.buildAsMinor).map(option => parseImprovementChoice(option.value).id)
+    .filter(id => minorBuilds.has(id)))
   return options.map(option => {
     const children = buildImprovementInternalChildren(state, player, option.value, actionCardId, readTrueAction(params, actionContext), sourceCard, actionContext?.minimumResourcesPaid as PaymentResourceMap | undefined, exactCost, purchaseActionCardId(context), context?.actionHooks, option.buildAsMinor)
     const payment = children?.beforeHostListeners?.[0]
     const effectPreview = payment ? payAction.previewEffect?.({ ...context, params: payment.params, actionContext: payment.actionContext, sourceCard: payment.sourceCard }) : undefined
-    return { ...option, labelRole: 'identity', effectPreview } satisfies ActionChoiceOption
+    const descriptionPreview: ActionChoiceOption['descriptionPreview'] = twoTypes.has(parseImprovementChoice(option.value).id)
+      ? { kind: 'action', labelKey: option.buildAsMinor ? 'platform.minor' : 'ui.encyclopedia.types.major', effectPreview }
+      : undefined
+    return { ...option, labelRole: 'identity', effectPreview, ...(descriptionPreview ? { descriptionPreview } : {}) } satisfies ActionChoiceOption
   })
 }
 
@@ -441,6 +452,7 @@ export const improvementAction: ActionDefinition = {
     const candidates = improvementCandidates(context)
     if (candidates.length === 0 || candidates.length > MAX_DETAILED_CARD_CHOICES) return summary
     const options = describeImprovementCandidates(context, candidates)
+    if (options.some(option => option.descriptionPreview)) return summary
     return { kind: 'rule', description: { kind: 'group', operator: 'xor', separator: ' / ', parts: options.map(option => ({ kind: 'action', labelKey: option.labelKey, labelParams: option.labelParams, effectPreview: option.effectPreview })) } }
   },
   roundAvailable: 1,
@@ -478,13 +490,12 @@ export const improvementAction: ActionDefinition = {
       )) {
       return { type: 'fail', errorKey: 'log.improvementFail' }
     }
-    if (!isAllowedPurchase(readAllowedPurchases(params), choice)
-      || !canBuyImprovementChoice({ state, player, actionHooks, sourceCard, space, params, actionContext }, choice)) {
+    const context = { state, player, actionHooks, sourceCard, space, params, actionContext }
+    const option = improvementOptions(context).find(candidate => candidate.value === choice)
+    if (!option || !canBuyImprovementChoice(context, choice)) {
       return { type: 'fail', errorKey: 'log.improvementFail', recoverable: true }
     }
-    const buildAsMinor = parsed.kind === 'major' && improvementOptions({
-      state, player, space, sourceCard, params, actionContext, actionHooks,
-    }).find(option => option.value === choice)?.buildAsMinor === true ? true : undefined
+    const buildAsMinor = parsed.kind === 'major' ? option.buildAsMinor : undefined
     const internalChildren = buildImprovementInternalChildren(
       state,
       player,

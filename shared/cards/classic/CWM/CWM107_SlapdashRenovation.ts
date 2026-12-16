@@ -14,23 +14,24 @@ const cardImpl = {
       phases: ['after'],
       requiresNewPlacement: true,
       handler: (context) => {
+        const placementSource = context.actionContext?.placementSourceCard
         if (
-          (context.sourceCard !== undefined && context.sourceCard !== context.space.id) ||
+          (context.sourceCard !== undefined && context.sourceCard !== context.space.id && context.sourceCard !== placementSource) ||
           !createEventQuery(context.actionEvents ?? [])
             .filter('farm.renovated')
             .some(
               (e) =>
                 e.playerId === context.player.id &&
-                (!e.sourceCardId || e.sourceCardId === context.space.id),
+                (!e.sourceCardId || e.sourceCardId === context.space.id || e.sourceCardId === placementSource),
             )
         )
           return
-        const workerId =
-          typeof context.actionContext?.placedWorkerId === 'string'
+        const workerId = context.actionSpaceUse?.personUse?.workerId ??
+          (typeof context.actionContext?.placedWorkerId === 'string'
             ? context.actionContext.placedWorkerId
             : [...context.space.takenBy]
                 .reverse()
-                .find((worker) => worker.playerId === context.player.id)?.workerId
+                .find((worker) => worker.playerId === context.player.id)?.workerId)
         return workerId
           ? {
               sourceCard: CARD_ID,

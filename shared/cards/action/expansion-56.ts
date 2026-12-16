@@ -5,8 +5,7 @@ import { collectAccumulatedResources, hasCollectableResources } from '../../acti
 import { gainResources } from '../../actions/effects/gain'
 import type { ActionDefinition } from '../../contract/types'
 import { hasPlayableOccupationChoice } from '../../actions/effects/occupation'
-import { isMajorImprovementPlayable, isMinorImprovementPlayable } from '../../actions/helpers/improvement-helpers'
-import { getAvailableMajorImprovementIds } from '../major/supply'
+import { improvementAction } from '../../actions/effects/improvement'
 import { createRoundImprovementFlow, describeRoundImprovementPlan, improvementTypesForRound, type RoundImprovementPlan } from '../../actions/plans/round-improvement'
 import { createFirstMissingResourceFlow, describeFirstMissingResourcePlan, firstMissingResource, type FirstMissingResourcePlan } from '../../actions/plans/first-missing-resource'
 
@@ -267,10 +266,12 @@ const IMPROVEMENT_ROUNDS = [
 ] as const satisfies RoundImprovementPlan
 
 const canPlayImprovement56: ActionDefinition['canBeExecutedByPlayer'] = (state, player, context) => {
-  const actionHooks = context?.actionHooks
   const types = improvementTypesForRound(state.round, IMPROVEMENT_ROUNDS)
-  return types.includes('minor') && player.minorHand.some(id => isMinorImprovementPlayable(state, player, id, 'improvement', undefined, types, undefined, actionHooks))
-    || types.includes('major') && getAvailableMajorImprovementIds(state).some(id => isMajorImprovementPlayable(state, player, id, undefined, undefined, actionHooks))
+  return types.length > 0 && improvementAction.canBeExecutedByPlayer(state, player, {
+    ...context,
+    actionHooks: context?.actionHooks,
+    actionContext: { ...context?.actionContext, types },
+  })
 }
 
 export const corral6: ActionDefinition = {

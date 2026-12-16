@@ -1,5 +1,5 @@
 import type { ClientInteractionState } from '../../shared/contract/protocol/game'
-import { buildSelectableMajorIds, buildSelectableMinorIds } from './game-container-helpers'
+import { buildSelectableMajorIds, buildSelectableMinorIds, findEnabledCardChoiceValue } from './game-container-helpers'
 import { interactionChoiceOptions, isDomainWaitInteraction } from './interaction-presentation'
 import { interactionFocusRequestKey } from './interaction-focus'
 
@@ -14,7 +14,8 @@ export const getImprovementSelection = (
   const hand = new Set(minorHand)
   const minorIds = new Set([...buildSelectableMinorIds(options)].filter(id => hand.has(id)))
   const majorIds = buildSelectableMajorIds(options, availableMajorIds)
-  const target: 'minor-hand' | 'major-supply' | 'controls' = minorIds.size > 0
-    ? 'minor-hand' : majorIds.size > 0 ? 'major-supply' : 'controls'
+  const needsExplicitChoice = [...minorIds, ...majorIds].some(id => !findEnabledCardChoiceValue(options, id))
+  const target: 'minor-hand' | 'major-supply' | 'controls' = needsExplicitChoice ? 'controls'
+    : minorIds.size > 0 ? 'minor-hand' : majorIds.size > 0 ? 'major-supply' : 'controls'
   return { requestKey: interactionFocusRequestKey(interaction), minorIds, majorIds, target }
 }

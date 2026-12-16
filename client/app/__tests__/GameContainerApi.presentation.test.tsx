@@ -243,6 +243,39 @@ describe('GameContainerApi responsive presentation', () => {
     expect(container.querySelector('.major-row')).toBeNull()
   })
 
+  it.each([false, true])('uses the supply shortcut only for a unique enabled Fireplace option, major disabled=%s', async majorDisabled => {
+    window.localStorage.setItem('open-agricola-locale-v2', 'en')
+    window.history.replaceState(null, '', '/?page=game&player=p1&devMode=1')
+    const response = structuredClone(payload)
+    const fireplace = 'Major_Fireplace1'
+    const majorChoice = `major:${fireplace}`
+    response.interaction = {
+      stateId: 'wait', requestKey: 'fireplace-routes', playerIndex: 0,
+      allowedCommands: ['resolveChoice'], anytimeActions: [], promptKey: 'ui.interactionChooseImprovement',
+      request: { kind: 'choice', options: [
+        { value: fireplace, labelKey: 'improvements.Major_Fireplace1.name', buildAsMinor: true },
+        { value: majorChoice, labelKey: 'improvements.Major_Fireplace1.name', disabled: majorDisabled },
+      ] },
+    }
+    setupViewport(false, response)
+    const choose = vi.spyOn(HttpGameTransport.prototype, 'resolveChoice').mockResolvedValue(response)
+    const { container } = renderGame()
+    const supplyCard = () => container.querySelector(`.major-row .selectable[data-card-anchor="${fireplace}"]`)
+    await waitFor(() => expect(supplyCard()).toBeVisible())
+    fireEvent.click(supplyCard()!)
+    if (majorDisabled) {
+      await waitFor(() => expect(choose).toHaveBeenCalledWith(0, fireplace))
+      return
+    }
+    await waitFor(() => expect(container.querySelector('[data-interaction-focus="controls"]'))
+      .toHaveAttribute('data-interaction-focused', 'true'))
+    expect(choose).not.toHaveBeenCalled()
+    const majorButton = container.querySelector(`[data-choice-value="${majorChoice}"]`)
+    expect(majorButton).toBeEnabled()
+    fireEvent.click(majorButton!)
+    await waitFor(() => expect(choose).toHaveBeenCalledExactlyOnceWith(0, majorChoice, undefined))
+  })
+
   it('focuses the local Interaction Player occupation hand even when that player differs from the worker owner', async () => {
     window.localStorage.setItem('open-agricola-locale-v2', 'en')
     window.history.replaceState(null, '', '/?page=game&devMode=1')

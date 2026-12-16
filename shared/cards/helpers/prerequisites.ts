@@ -7,6 +7,7 @@ import { countUnusedFarmyardSpaces } from '../../domain/farm'
 import { requireActiveCardRegistry } from '../active-registry'
 import type { AnimalKey } from '../../contract/animals'
 import { getFarmyardFields, getLogicalFields } from './card-field'
+import { getPlayerCookeryCards } from './cookery'
 
 type CardPrerequisiteSource = Pick<
   CardDefinition,
@@ -33,16 +34,8 @@ const cardHasBaking = (cardId: string) =>
   ?? getRegisteredMinorImprovement(cardId)?.isBaking
   ?? false
 
-const cardHasCookery = (cardId: string) =>
-  getMajorCard(cardId)?.isCookery
-  ?? getRegisteredMinorImprovement(cardId)?.isCookery
-  ?? false
-
 const countBakingImprovements = (player: PlayerState) =>
   [...new Set([...player.improvements, ...player.minorPlayed])].filter(cardHasBaking).length
-
-const countCookingImprovements = (player: PlayerState) =>
-  collectCardsAs(player, 'major').filter(cardHasCookery).length
 
 const animalKeyFromText = (text: string): AnimalKey | null => {
   switch (text.toLowerCase()) {
@@ -143,7 +136,7 @@ const meetsTextClause = (player: PlayerState, clause: string) => {
   }
 
   if (/^Cooking Improvement$/i.test(trimmed)) {
-    return countCookingImprovements(player) >= 1
+    return getPlayerCookeryCards(player).length > 0
   }
 
   if (/^No Occupations$/i.test(trimmed)) {
