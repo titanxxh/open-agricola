@@ -19,8 +19,8 @@ importers:
         specifier: ^3.1185.0
         version: 3.1185.0
       '@noble/hashes':
-        specifier: ^2.4.0
-        version: 2.4.0
+        specifier: ^2.5.0
+        version: 2.5.0
       '@prometheus-io/client':
         specifier: 0.16.1
         version: 0.16.1
@@ -120,7 +120,7 @@ importers:
         version: 17.15.0
       jsdom:
         specifier: ^31.0.1
-        version: 31.0.1(@noble/hashes@2.4.0)
+        version: 31.0.1(@noble/hashes@2.5.0)
       playwright:
         specifier: ^1.65.2
         version: 1.65.2
@@ -132,7 +132,7 @@ importers:
         version: 8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15)
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15))
 
 packages:
 
@@ -294,8 +294,8 @@ packages:
     engines: {node: '>=6.0.0'}
     hasBin: true
 
-  '@babel/runtime@7.29.17':
-    resolution: {integrity: sha512-CvlZdpED5dsu21yK0DfpXksJWt1zeW09lY49hp7P9cA5Qedx/QkwEs1PfluSJjijH9i94oT9LmtgGWlPY8ISzw==}
+  '@babel/runtime@7.29.19':
+    resolution: {integrity: sha512-+JezpAGYSxs8/Yd+4fNxF/LkLzqd/YXn6RGpTsU4peX1EhXkUUYJ/A4fgEDh74BRCaznV/1jaN7ovUS+xN/Hbg==}
     engines: {node: '>=6.9.0'}
 
   '@babel/runtime@7.29.7':
@@ -580,8 +580,8 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@noble/hashes@2.4.0':
-    resolution: {integrity: sha512-X5XaVWZIBCT7HHZGm5I7ZQXDwLG+bGXuSrMQAW+7Zvl87h1kmc1ZB1VSRJcpUfoUrGQp4Fkoxm5kZ+Ms+aW+eA==}
+  '@noble/hashes@2.5.0':
+    resolution: {integrity: sha512-SJV8dKyHXdSX3YveupF9LGoP5fzCZVsB0uC9m30zc0b3/K6yElQq4VKAaCnw06yr2/sznoE7FrBBFRVtiUi7nA==}
     engines: {node: '>= 20.19.0'}
 
   '@opentelemetry/api@1.9.1':
@@ -2248,7 +2248,7 @@ snapshots:
     dependencies:
       '@babel/types': 7.29.15
 
-  '@babel/runtime@7.29.17': {}
+  '@babel/runtime@7.29.19': {}
 
   '@babel/runtime@7.29.7': {}
 
@@ -2406,9 +2406,9 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@exodus/bytes@1.16.0(@noble/hashes@2.4.0)':
+  '@exodus/bytes@1.16.0(@noble/hashes@2.5.0)':
     optionalDependencies:
-      '@noble/hashes': 2.4.0
+      '@noble/hashes': 2.5.0
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -2455,7 +2455,7 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@noble/hashes@2.4.0': {}
+  '@noble/hashes@2.5.0': {}
 
   '@opentelemetry/api@1.9.1': {}
 
@@ -2558,7 +2558,7 @@ snapshots:
   '@testing-library/dom@10.4.1':
     dependencies:
       '@babel/code-frame': 7.29.17
-      '@babel/runtime': 7.29.17
+      '@babel/runtime': 7.29.19
       '@types/aria-query': 5.0.4
       aria-query: 5.3.0
       dom-accessibility-api: 0.5.16
@@ -2576,7 +2576,7 @@ snapshots:
       picocolors: 1.1.1
       redent: 3.0.0
     optionalDependencies:
-      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15))
+      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15))
 
   '@testing-library/react@16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
@@ -2743,7 +2743,7 @@ snapshots:
       obug: 3.0.0
       std-env: 4.3.0
       tinyrainbow: 3.2.0
-      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15))
+      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15))
 
   '@vitest/istanbul-lib-coverage@2.1.1': {}
 
@@ -2880,10 +2880,10 @@ snapshots:
 
   csstype@3.2.4: {}
 
-  data-urls@8.0.0(@noble/hashes@2.4.0):
+  data-urls@8.0.0(@noble/hashes@2.5.0):
     dependencies:
       whatwg-mimetype: 5.0.0
-      whatwg-url: 17.3.0(@noble/hashes@2.4.0)
+      whatwg-url: 17.3.0(@noble/hashes@2.5.0)
     transitivePeerDependencies:
       - '@noble/hashes'
 
@@ -3104,9 +3104,9 @@ snapshots:
 
   hookified@2.2.0: {}
 
-  html-encoding-sniffer@7.0.0(@noble/hashes@2.4.0):
+  html-encoding-sniffer@7.0.0(@noble/hashes@2.5.0):
     dependencies:
-      '@exodus/bytes': 1.16.0(@noble/hashes@2.4.0)
+      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.0)
     transitivePeerDependencies:
       - '@noble/hashes'
 
@@ -3158,14 +3158,14 @@ snapshots:
 
   js-tokens@4.0.0: {}
 
-  jsdom@31.0.1(@noble/hashes@2.4.0):
+  jsdom@31.0.1(@noble/hashes@2.5.0):
     dependencies:
-      '@exodus/bytes': 1.16.0(@noble/hashes@2.4.0)
+      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.0)
       bcp-47: 2.1.2
       bcp-47-match: 2.0.3
-      data-urls: 8.0.0(@noble/hashes@2.4.0)
+      data-urls: 8.0.0(@noble/hashes@2.5.0)
       decimal.js: 10.6.0
-      html-encoding-sniffer: 7.0.0(@noble/hashes@2.4.0)
+      html-encoding-sniffer: 7.0.0(@noble/hashes@2.5.0)
       is-potential-custom-element-name: 1.0.1
       lru-cache: 11.5.3
       parse5: 8.1.1
@@ -3176,7 +3176,7 @@ snapshots:
       w3c-xmlserializer: 6.0.0
       webidl-conversions: 8.0.1
       whatwg-mimetype: 5.0.0
-      whatwg-url: 17.3.0(@noble/hashes@2.4.0)
+      whatwg-url: 17.3.0(@noble/hashes@2.5.0)
       xml-name-validator: 5.0.0
     transitivePeerDependencies:
       - '@noble/hashes'
@@ -3651,7 +3651,7 @@ snapshots:
       napi-windows-process-start-time: 0.1.0
       tsx: 4.23.15
 
-  vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15)):
+  vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15)):
     dependencies:
       '@types/chai': 5.2.3
       '@vitest/mocker': 5.1.2(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15))
@@ -3671,7 +3671,7 @@ snapshots:
       '@opentelemetry/api': 1.9.1
       '@types/node': 24.19.4
       '@vitest/coverage-v8': 5.1.2(vitest@5.1.2)
-      jsdom: 31.0.1(@noble/hashes@2.4.0)
+      jsdom: 31.0.1(@noble/hashes@2.5.0)
     transitivePeerDependencies:
       - msw
 
@@ -3693,9 +3693,9 @@ snapshots:
 
   whatwg-mimetype@5.0.0: {}
 
-  whatwg-url@17.3.0(@noble/hashes@2.4.0):
+  whatwg-url@17.3.0(@noble/hashes@2.5.0):
     dependencies:
-      '@exodus/bytes': 1.16.0(@noble/hashes@2.4.0)
+      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.0)
       tr46: 7.0.0
       webidl-conversions: 8.0.1
     transitivePeerDependencies:
