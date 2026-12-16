@@ -253,7 +253,7 @@ describe('GameContainerApi responsive presentation', () => {
       stateId: 'wait', requestKey: 'fireplace-routes', playerIndex: 0,
       allowedCommands: ['resolveChoice'], anytimeActions: [], promptKey: 'ui.interactionChooseImprovement',
       request: { kind: 'choice', options: [
-        { value: fireplace, labelKey: 'improvements.Major_Fireplace1.name', buildAsMinor: true },
+        { value: fireplace, labelKey: 'improvements.Major_Fireplace1.name' },
         { value: majorChoice, labelKey: 'improvements.Major_Fireplace1.name', disabled: majorDisabled },
       ] },
     }

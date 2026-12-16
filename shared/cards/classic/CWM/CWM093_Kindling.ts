@@ -2,6 +2,7 @@ import { defineMinorCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
 import { majorCardDefinitionsList } from '../../major/generated'
 import { isMajorImprovementAvailable } from '../../major/supply'
+import { offerMajorSupplyImprovement } from '../../../actions/helpers/improvement-helpers'
 import { PaymentSolver } from '../../../actions/payment'
 
 const CARD_ID = 'CWM093_Kindling'
@@ -21,12 +22,7 @@ const cardImpl = {
         sourceCard: CARD_ID,
         extraOptions: hearths
           .filter((id) => isMajorImprovementAvailable(state, id))
-          .map((id) => ({
-            value: id,
-            labelKey: 'improvements.' + id + '.name',
-            sourceCard: CARD_ID,
-            buildAsMinor: true,
-          })),
+          .map(id => offerMajorSupplyImprovement(id, 'minor', CARD_ID)),
       }),
     },
     {

@@ -912,7 +912,6 @@ export type ActionChoiceOption = {
   labelKey: string
   labelRole?: 'identity'
   improvementPurchase?: ImprovementPurchase
-  buildAsMinor?: true
   labelParams?: Record<string, unknown>
   sourceCard?: string
   effectPreview?: ChoiceEffectPreview
