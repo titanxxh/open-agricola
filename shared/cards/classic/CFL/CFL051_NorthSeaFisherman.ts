@@ -54,7 +54,7 @@ export const CFL051_NorthSeaFisherman = defineOccupationCard({
     number: 51,
     players: '1+',
     desc: [
-      'Whenever you use the action space revealed this round, you may take all <FOOD> on Fishing. Whenever another player uses Fishing, that player gets 1 additional <FOOD>.',
+      'Whenever you use the action space revealed this round, you may take all <FOOD> on __space:fishing|Fishing__. Whenever another player uses that space, that player gets 1 additional <FOOD>.',
     ],
     implemented: true,
     artUrl: 'assets/classic/CFL/CFL051.png',

@@ -41,6 +41,7 @@ const ALLOWED_DOUBLE_UNDERSCORE_LABELS = new Set([
   'Hollow',
   'House Redevelopment',
   'House Building',
+  'Infirmary',
   'Joinery',
   'Lessons',
   'Major Improvement',

@@ -39,7 +39,7 @@ export const CWM080_FishHook = defineMinorCard({
     name: "Fish Hook",
     deck: 'CWM',
     number: 80,
-    desc: ["Whenever you use an action space orthogonally adjacent to __Fishing__, you may immediately take 1 <FOOD> from the __Fishing__ accumulation space."],
+    desc: ["Whenever you use a revealed action space sharing an edge with the __space:fishing|Fishing__ accumulation space, you may immediately take 1 <FOOD> from that accumulation space."],
     cost: {
       wood: 1,
     },

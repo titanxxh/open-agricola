@@ -15168,7 +15168,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "number": 99,
     "category": "FOOD_PROVIDER",
     "desc": [
-      "When you play this card, you immediately get 1 <FOOD>. Each time you use the \"Infirmary\" action space with a person lying in bed, you get 1 additional <FOOD>."
+      "When you play this card, you immediately get 1 <FOOD>. Each time you use the __space:moor-infirmary|Infirmary__ action space with a person lying in bed, you get 1 additional <FOOD>."
     ],
     "cost": {
       "clay": 1

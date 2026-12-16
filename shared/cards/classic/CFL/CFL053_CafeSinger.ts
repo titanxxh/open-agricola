@@ -43,7 +43,7 @@ export const CFL053_CafeSinger = defineOccupationCard({
     number: 53,
     players: '4+',
     desc: [
-      'Whenever you use the __Traveling Players__ action space, you may exchange 1 <SHEEP> for 1 <VEGETABLE>, or 1 <CATTLE> for 2 <VEGETABLE>.',
+      'Whenever you use the __space:traveling-players,traveling-players-56|Traveling Players__ action space, you may exchange 1 <SHEEP> for 1 <VEGETABLE>, or 1 <CATTLE> for 2 <VEGETABLE>.',
     ],
     implemented: true,
     artUrl: 'assets/classic/CFL/CFL053.png',

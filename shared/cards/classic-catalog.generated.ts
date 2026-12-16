@@ -554,7 +554,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
       "min": 2
     },
     "desc": [
-      "In each even-numbered round, place 1 additional <PIG> on the __Pig Market__. Other players can use that space only with their first person of a round."
+      "In each even-numbered round, place 1 additional <PIG> on the __space:pig-market|Pig Market__. Other players can use that space only with their first person of a round."
     ],
     "implemented": true,
     "artUrl": "assets/classic/CFL/CFL030.png",
@@ -827,7 +827,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "number": 51,
     "players": "1+",
     "desc": [
-      "Whenever you use the action space revealed this round, you may take all <FOOD> on Fishing. Whenever another player uses Fishing, that player gets 1 additional <FOOD>."
+      "Whenever you use the action space revealed this round, you may take all <FOOD> on __space:fishing|Fishing__. Whenever another player uses that space, that player gets 1 additional <FOOD>."
     ],
     "implemented": true,
     "artUrl": "assets/classic/CFL/CFL051.png",
@@ -854,7 +854,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "number": 53,
     "players": "4+",
     "desc": [
-      "Whenever you use the __Traveling Players__ action space, you may exchange 1 <SHEEP> for 1 <VEGETABLE>, or 1 <CATTLE> for 2 <VEGETABLE>."
+      "Whenever you use the __space:traveling-players,traveling-players-56|Traveling Players__ action space, you may exchange 1 <SHEEP> for 1 <VEGETABLE>, or 1 <CATTLE> for 2 <VEGETABLE>."
     ],
     "implemented": true,
     "artUrl": "assets/classic/CFL/CFL053.png",
@@ -867,7 +867,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "number": 54,
     "players": "1+",
     "desc": [
-      "Whenever you use Traveling Players, you may leave 1/2/3/4 <FOOD> there to get 1 <WOOD>/1 <WOOD> and 1 <CLAY>/1 <WOOD>, 1 <CLAY>, and 1 <REED>/1 of each building resource."
+      "Whenever you use __space:traveling-players,traveling-players-56|Traveling Players__, you may leave 1/2/3/4 <FOOD> there to get 1 <WOOD>/1 <WOOD> and 1 <CLAY>/1 <WOOD>, 1 <CLAY>, and 1 <REED>/1 of each building resource."
     ],
     "implemented": true,
     "artUrl": "assets/classic/CFL/CFL054.png",
@@ -1388,7 +1388,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "deck": "CWM",
     "number": 20,
     "desc": [
-      "This must be your first occupation. Afterwards, you may no longer use __Lessons__ action spaces. At the start of each harvest, you may pay 2 <FOOD> to play an occupation."
+      "This must be your first occupation. Afterwards, you may no longer use __space:lessons,lessons-3,lessons-4,lessons-56-2f,lessons-56-variable|Lessons__ action spaces. At the start of each harvest, you may pay 2 <FOOD> to play an occupation."
     ],
     "cost": {},
     "vp": 0,
@@ -1532,7 +1532,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "deck": "CWM",
     "number": 28,
     "desc": [
-      "Whenever you use __Day Laborer__, you also get 1 <SHEEP>. From round 6 onwards, you may take 1 <BOAR> instead."
+      "Whenever you use __space:day-laborer|Day Laborer__, you also get 1 <SHEEP>. From round 6 onwards, you may take 1 <BOAR> instead."
     ],
     "cost": {},
     "vp": 0,
@@ -2536,7 +2536,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "deck": "CWM",
     "number": 80,
     "desc": [
-      "Whenever you use an action space orthogonally adjacent to __Fishing__, you may immediately take 1 <FOOD> from the __Fishing__ accumulation space."
+      "Whenever you use a revealed action space sharing an edge with the __space:fishing|Fishing__ accumulation space, you may immediately take 1 <FOOD> from that accumulation space."
     ],
     "cost": {
       "wood": 1
@@ -3283,7 +3283,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "deck": "CWM",
     "number": 115,
     "desc": [
-      "Whenever you use __Farmland__, put 2 <FOOD> from the supply on this card. Whenever you use __Fishing__, take all its <FOOD>. At the start of each harvest, return 1 <FOOD> from this card."
+      "Whenever you use __space:farmland|Farmland__, put 2 <FOOD> from the supply on this card. Whenever you use __space:fishing|Fishing__, take all its <FOOD>. At the start of each harvest, return 1 <FOOD> from this card."
     ],
     "cost": {},
     "vp": 0,
