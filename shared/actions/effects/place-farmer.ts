@@ -23,7 +23,7 @@ import { dispatchableGuests } from '../../domain/guests'
 import { selectWorkerForMoorAction } from '../../moor/heating'
 import { incPlacedFarmers } from '../../session/stats'
 import type { ActionHookRegistry } from '../hooks'
-import { computeAllowedPlacementSpaces } from '../helpers/placement-availability'
+import { computeAllowedPlacementSpaces, personSpaceUseContext } from '../helpers/placement-availability'
 import { refreshChoiceOptions } from '../helpers/refresh-choice-options'
 import { missingBuildingResourceSpaceIds } from '../helpers/missing-building-resource-spaces'
 import { OCCUPIED_SPACE_CHOICE_PREFIX } from '../helpers/placement-constants'
@@ -272,15 +272,16 @@ export const placeFarmerAction: ActionDefinition = {
       }
 
       const use = recordActionSpaceUse({ state, player, space: targetSpace, eventSink, sourceCard, completedTransactionEvents }, { newPlacement: false })
+      const jumpActionContext = personSpaceUseContext(resetComputeReplaceGuards(actionContext))
       const targetLeaf: ActionFlow = {
         type: 'leaf',
         actionId: targetSpaceId,
         spaceUse: use,
         expandFlow: true,
         sourceCard,
-        actionContext: resetComputeReplaceGuards(actionContext),
+        actionContext: jumpActionContext,
       }
-      const beforeFlows = collectBeforeActionSpaceUseFlows(actionHooks, state, player, targetSpace, use, resetComputeReplaceGuards(actionContext))
+      const beforeFlows = collectBeforeActionSpaceUseFlows(actionHooks, state, player, targetSpace, use, jumpActionContext)
       if (beforeFlows.length > 0) {
         return {
           type: 'flow',
@@ -345,10 +346,10 @@ export const placeFarmerAction: ActionDefinition = {
       targetSpaceId,
       placedWorkerId: placeResult.workerId,
     }
-    const targetActionContext = {
+    const targetActionContext = personSpaceUseContext({
       ...resetComputeReplaceGuards(actionContext), ...actionContextWrite, ...personActionContext,
       placementSourceCard: sourceCard,
-    }
+    })
     if (actionContext) {
       actionContext.targetSpaceId = targetSpaceId
       actionContext.placedWorkerId = placeResult.workerId

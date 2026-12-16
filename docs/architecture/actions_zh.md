@@ -78,6 +78,7 @@ type ActionDefinition = {
 | `gain` | 结算前先确定接收者。付款方出资的 gain 先校验完整转账再移动资源，事件保留付款方来源。显式资源参数与行动格配置的基础收益分开识别。具名 gain 工厂直接执行时也交给标准 leaf，显式携带固定收益并保留卡牌归因，不从外围行动格猜测收益或来源。 版图行动从供应区发放货物时，`params.sourceActionId` 让事件保留具体行动。即使行动由卡牌授予，收益仍计入版图。 |
 | `return-to-space` | 把货物从玩家供应区返还到 `actionContext.targetSpaceId` 指定的格；支付与移动事件使用同一目标。动物返还使用 `applyAnimalPayment()`，保持库存与动物区数量一致。返还是单独的移动，不减少原始取得回执、按该回执判断的阈值或取得统计。部分拿取只计实际拿走的货物；取得后返还保留两笔移动。 |
 | `place-farmer-on-space` | 在固定目标上额外放一名工人，通常随后展开目标 flow；`params.executeTarget: false` 只放工人、不展开目标。`allowOccupied` 只放宽占用，不绕过封锁、轮次开放、可执行性或工人供应。准入使用 `shared/actions/helpers/placement-availability.ts` 的 `canPlaceWorkerOnSpace`，与普通放置是同一份检查清单；放哪个人由 `selectWorkerForMoorAction` 决定，所以 Farmers of the Moor 的病人留在家中。自行放人的卡牌也用同一个函数检查准入。卡牌不在 handler 里写 `ActionSpace.takenBy`。 |
+| 放人进入的行动格使用 | 经 `place-farmer`（含 `viaCardJump`）、`place-farmer-on-space` 或 `move-farmer-to-space` 进入行动格时执行的就是该格的行动：放置准入和行动格使用都带 `trueAction: true`（`personSpaceUseContext`）。放人叶子上的 `trueAction: false` 只针对放置本身。测试：`server/__tests__/card-placement-space-action-session.test.ts`。 |
 | 无人物使用与固定目标跳转 | 卡牌可不放置、不消耗人物而执行完整行动格 flow（`place-farmer.actionContext.viaCardJump`），或把绑定工人跳转到固定目标（`jumpLeaf`）。查询与执行绑定同一工人；费用、否决、联动封锁和防递归仍生效。 |
 | 授予的规则行动 | 卡牌授予规则行动时直接调用该行动；授予某行动不展开平时提供它的整个行动格。 |
 | `pass-minor-card-to-left` | 把已打出的小改良移入左侧玩家手牌，清除其卡牌状态，发出公开 `card.passed` 与私有手牌变更。后续触发读取 `card.passed`。 |
