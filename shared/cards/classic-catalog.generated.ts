@@ -133,7 +133,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
       "min": 3
     },
     "desc": [
-      "Place 3 <STONE> from the supply on this card. You may take all <STONE> on this card at any time. At the start of each harvest, if you have more <STONE> in your supply than on this card, you may move 1 <STONE> here to receive 2 <SHEEP> the first time, 2 <PIG> the second time, and 2 <CATTLE> the third time."
+      "Put 3 <STONE> here from the general supply. You may take all <STONE> here at any time. When a harvest begins, if your supply holds more <STONE> than this card, you may move 1 <STONE> here for 2 <SHEEP> the first time, 2 <PIG> the second and 2 <CATTLE> the third."
     ],
     "implemented": true,
     "artUrl": "assets/classic/CFL/CFL007.png",
