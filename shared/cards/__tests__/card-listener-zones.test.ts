@@ -6,6 +6,8 @@ import {
   runCardListeners,
   type CardListenerRegistration,
 } from '../card-listeners'
+import { A088_HedgeKeeper_impl } from '../A/A088_HedgeKeeper'
+import { D119_WoodBarterer_impl } from '../D/D119_WoodBarterer'
 import type { ActionSpace, GameState, PlayerState } from '../../contract/types'
 
 const makePlayer = (overrides: Partial<PlayerState> = {}): PlayerState => ({
@@ -40,6 +42,31 @@ const makeState = (players: PlayerState[]): GameState => ({
 } as unknown as GameState)
 
 const makeSpace = (): ActionSpace => ({ id: 'test', resources: {} } as ActionSpace)
+
+describe('action-only listeners', () => {
+  it.each([
+    [undefined, undefined, true],
+    [false, undefined, false],
+    [true, false, false],
+    [false, true, true],
+  ] as const)('matches and dispatches consistently for actionContext.trueAction=%s and trueAction=%s', (nested, explicit, counts) => {
+    const player = makePlayer({ occupationPlayed: ['A088_HedgeKeeper', 'D119_WoodBarterer'] })
+    const space = { ...makeSpace(), id: 'fencing', flow: { type: 'leaf' as const, actionId: 'fence' } }
+    const base = {
+      state: makeState([player]), player, space, actionHooks: undefined,
+      actionContext: { trueAction: nested }, trueAction: explicit,
+    }
+    const costs = { ...base, actionId: 'fence', phase: 'computeCosts' as const }
+    const use = { ...base, actionId: space.id, phase: 'before' as const, actionSpaceUse: { newPlacement: true } }
+    const hedgeKeeper = A088_HedgeKeeper_impl.listeners?.[0]
+    const barterer = D119_WoodBarterer_impl.listeners?.[0]
+    if (!hedgeKeeper || !barterer) throw new Error('Missing building listener')
+    expect(getMatchingListeners(costs, [hedgeKeeper])).toHaveLength(counts ? 1 : 0)
+    expect(getMatchingListeners(use, [barterer])).toHaveLength(counts ? 1 : 0)
+    expect(Boolean(executeCardListener(hedgeKeeper, costs)?.trades)).toBe(counts)
+    expect(Boolean(executeCardListener(barterer, use)?.flow)).toBe(counts)
+  })
+})
 
 describe('card listener zones', () => {
   it.each(['after', 'immediatelyAfter'] as const)('excludes the newly played card from its own %s listeners', (phase) => {

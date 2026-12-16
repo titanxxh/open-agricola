@@ -81,6 +81,7 @@ export type CardListenerRegistration = ({
   mandatory?: boolean
   beforeAdmission?: 'triggerOnly' | 'afterCollect'
   requiresNewPlacement?: true
+  requiresTrueAction?: true
   preScoring?: boolean | 'only'
   allowAnytimeReentry?: boolean
   replacesTurn?: boolean
@@ -179,6 +180,7 @@ const matchesListener = (
   registration: CardListenerRegistration,
   context: CardListenerContext,
 ) => {
+  if (registration.requiresTrueAction && context.trueAction === false) return false
   if (registration.actionSpaces) {
     if (!context.actionSpaceUse || registration.requiresNewPlacement && !context.actionSpaceUse.newPlacement) return false
     if (registration.actionSpaces !== 'all' && !registration.actionSpaces.includes(context.space.id)) return false
@@ -239,6 +241,7 @@ const normalizeCardListenerContext = (
   const transactionEvents = context.transactionEvents ?? []
   return {
     ...context,
+    trueAction: typeof context.trueAction === 'boolean' ? context.trueAction : context.actionContext?.trueAction !== false,
     transactionEvents,
     eventQuery: context.eventQuery ?? createEventQuery(transactionEvents),
   }
@@ -339,10 +342,6 @@ export const buildCardListenerContext = (
   const triggerPlayer = baseContext.triggerPlayer ?? baseContext.player
   const ownerPlayer = resolveOwnerPlayer(registration, baseContext, ownerOptions)
   const effectPlayer = baseContext.effectPlayer ?? ownerPlayer ?? triggerPlayer
-  const trueAction =
-    typeof baseContext.trueAction === 'boolean'
-      ? baseContext.trueAction
-      : baseContext.actionContext?.trueAction !== false
   return {
     ...baseContext,
     triggerPlayer,
@@ -350,7 +349,6 @@ export const buildCardListenerContext = (
     ownerCardId: ownerOptions?.ownerCardId ?? baseContext.ownerCardId,
     ownerCardZone: ownerOptions?.ownerCardZone ?? baseContext.ownerCardZone,
     effectPlayer,
-    trueAction,
   }
 }
 
@@ -430,6 +428,7 @@ export const executeCardListener = (
   const handler = registration.handler
   if (!handler) return undefined
   const listenerContext = buildCardListenerContext(registration, context, options)
+  if (registration.requiresTrueAction && listenerContext.trueAction === false) return undefined
   const result = invokeCardListener(
     { kind: 'handler', registration, context: listenerContext },
     (invocationContext) => handler(invocationContext),
