@@ -588,7 +588,7 @@ export class PostgresRoomPersistence implements RoomPersistence {
         await directory.assertOwner(String(values.id), options.owner)
         if (options.executionStamp) await new ExecutionAccess(db).assert(options.executionStamp)
       }
-      if (await receiptAlreadyCommitted(options?.receipt)) return
+      if (await receiptAlreadyCommitted(options?.receipt)) return false
       if (directory) await directory.assertOwner(String(values.id), options!.owner!, options?.expectedVersion)
       const context = await this.upsertActiveContext.run({
         roomId: values.id,
@@ -612,6 +612,7 @@ export class PostgresRoomPersistence implements RoomPersistence {
         await this.deleteRoom.run(options.retireRoomId)
       }
       if (options?.receipt) await commands.complete(options.receipt.request, options.receipt.outcome)
+      return true
     })
     this.commitReplayTransaction = db.transaction(async (commit: ReplayCommit, packed: PackedRoomSnapshot): Promise<Awaited<ReplayCommitResult>> => {
       if (directory) {
@@ -713,6 +714,7 @@ export class PostgresRoomPersistence implements RoomPersistence {
       values.stateJson = packed.json
       ;(await this.upsertRoom.run(values))
       packed.writtenBytes = await this.history.write(commit.roomId, packed.nodes, packed.recoveryNodes)
+      if (!commit.result) await this.history.reclaim(commit.roomId, packed.recoveryIds)
       if (commit.header || !sameSeatOwners(header.seat_owners, commit.meta.players)) {
         await savePlayers(commit.roomId, commit.step.createdAt, commit.meta.players)
       }
@@ -797,8 +799,7 @@ export class PostgresRoomPersistence implements RoomPersistence {
     const packed = serialized ? this.history.prepare(id, serialized) : { json: null, nodes: [], recoveryNodes: [] }
     const values = roomValues(id, null, meta, now, null)
     values.stateJson = packed.json
-    ;(await this.saveRoom(values, meta, serialized?.state, packed.nodes, packed.recoveryNodes, options))
-    this.history.accept(id, packed.nodes, packed.recoveryNodes)
+    if (await this.saveRoom(values, meta, serialized?.state, packed.nodes, packed.recoveryNodes, options)) this.history.accept(id, packed.nodes, packed.recoveryNodes)
   }
 
   async commitReplay(commit: ReplayCommit): Promise<Awaited<ReplayCommitResult>> {
@@ -814,10 +815,11 @@ export class PostgresRoomPersistence implements RoomPersistence {
           }
         })
         if (commit.result) this.history.forget(commit.roomId)
-        else this.history.accept(commit.roomId, packed.nodes, packed.recoveryNodes)
-      }
+        else this.history.acceptReclaimed(commit.roomId, packed)
+      } else this.history.discardRecovery(commit.roomId)
       return result
     } catch (error) {
+      this.history.discardRecovery(commit.roomId)
       if (error instanceof GameCreationError) throw error
       const conflict = error instanceof ReplayConflictError || error instanceof CommandError
       safe(() => operationsMetrics.commitResults.inc({ outcome: conflict ? 'conflict' : 'error' }))

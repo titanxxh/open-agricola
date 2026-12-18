@@ -319,8 +319,12 @@ describe('RoomCommitter', () => {
     room.session = createWorkSession({ seed: 563 })
     const initial = createCommitter()
     expect(await initial.prepareRoom(room, { missingPrefix: false })).toMatchObject({ kind: 'committed', stepNo: 0 })
+    const woodBefore = room.session.getState().state.players[0]!.resources.wood
+    const taken = room.session.takeAction(0, 'forest')
+    expect(taken.ok).toBe(true)
+    expect(taken.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'confirm-next-player' } })
+    expect(await initial.commit(room, taken, actionIntent!, 0)).toMatchObject({ kind: 'committed', stepNo: 1 })
     const before = room.session.getState()
-    const woodBefore = before.state.players[0]!.resources.wood
     initial.shutdown()
 
     const transient = Object.assign(new Error('temporary database connection reset'), { code: 'ECONNRESET' })
@@ -357,18 +361,17 @@ describe('RoomCommitter', () => {
       expect(ready).not.toHaveBeenCalled()
       expect(waiter).not.toHaveBeenCalled()
       await tasks.shift()!.callback()
-      expect(ready).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ kind: 'committed', stepNo: 0 }))
+      expect(ready).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ kind: 'committed', stepNo: 1 }))
       expect(waiter).toHaveBeenCalledExactlyOnceWith(undefined)
       expect(committer.isBlocked(room.id)).toBe(false)
       expect(committer.observation().permanent_rooms).toBe(0)
       expect(room.session.getState()).toEqual(before)
-      const response = room.session.takeAction(0, 'forest')
-      expect(response.ok).toBe(true)
-      expect(response.state.players[0]!.resources.wood).toBe(woodBefore + 3)
-      expect(response.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'confirm-next-player' } })
-      expect(response.state.log.some(entry => entry.key === 'log.actionDetail')).toBe(true)
+      expect(before.state.players[0]!.resources.wood).toBe(woodBefore + 3)
+      const response = room.session.undoAction()
+      expect(response.ok, response.error).toBe(true)
+      expect(response.state.players[0]!.resources.wood).toBe(woodBefore)
       expect(response.scores).toBeDefined()
-      expect(await committer.commit(room, response, actionIntent!, 0)).toMatchObject({ kind: 'committed', stepNo: 1 })
+      expect(await committer.commit(room, response, actionIntent!, 0)).toMatchObject({ kind: 'committed', stepNo: 2 })
     } finally { committer.shutdown(); room.session.dispose() }
   })
 

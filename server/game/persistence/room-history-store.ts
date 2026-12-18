@@ -18,11 +18,33 @@ type StoredSnapshot = { state: StoredState; rawFrameHash: string; sessionCursor:
   | { roomHistoryVersion: 2; frameDelta: ReplayDeltaOperation[] }
 )
 type NodeRow = { node_id: string; kind: HistoryStreamKind; previous_id: string | null; length: number; record_json: string; identity_json: string; checksum: string }
-export type RecoveryNode = { id: string; kind: 'undo' | 'checkpoint'; json: string }
-export type PackedRoomSnapshot = { writtenBytes?: { history_nodes: number; recovery_nodes: number }; json: string; nodes: HistoryNode[]; recoveryNodes: RecoveryNode[] }
+type RecoveryRow = { node_id: string; kind: string; body_json: string; checksum: string }
+export type RecoveryNode = { id: string; kind: 'undo'; json: string } | { id: string; kind: 'checkpoint'; json: string; undoIds: readonly string[] }
+export type PackedRoomSnapshot = { writtenBytes?: { history_nodes: number; recovery_nodes: number }; json: string; nodes: HistoryNode[]; recoveryNodes: RecoveryNode[]; recoveryIds: string[] }
 export class RoomHistoryCorruptionError extends Error {}
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 const isStringArray = (value: unknown): value is string[] => Array.isArray(value) && value.every(item => typeof item === 'string')
+const checkpointFields = ['provisionalContinuationScopes', 'undoContinuationScopes', 'continuationHandoffs'] as const
+const referencedRecoveryIds = (body: unknown): string[] => {
+  if (!isRecord(body) || !Object.hasOwn(body, 'roomHistoryVersion') || !isRecord(body.sessionCursor)) return []
+  const cursor = body.sessionCursor
+  const ids = isStringArray(cursor.undoHistory) ? [...cursor.undoHistory] : []
+  for (const field of checkpointFields) {
+    const scopes = cursor[field]
+    if (Array.isArray(scopes)) for (const scope of scopes) if (isRecord(scope) && typeof scope.checkpointRef === 'string') ids.push(scope.checkpointRef)
+  }
+  return [...new Set(ids)]
+}
+const checkpointUndoIds = (bodyJson: string): string[] => {
+  try {
+    const body = parseRoomBody(bodyJson)
+    return isRecord(body) && isStringArray(body.undoHistory) ? body.undoHistory : []
+  } catch { return [] }
+}
+export const readStoredRoomState = (json: string): Record<string, unknown> | null => {
+  const body = parseRoomBody(json)
+  return isRecord(body) && isRecord(body.state) ? body.state : null
+}
 const isReference = (value: unknown): value is Reference => isRecord(value) && typeof value.kind === 'string' && typeof value.branch === 'string'
   && typeof value.length === 'number' && (value.head === null || typeof value.head === 'string')
 const isStoredState = (value: unknown): value is StoredState => isRecord(value) && Array.isArray(value.historyStreams) && value.historyStreams.every(isReference)
@@ -61,24 +83,34 @@ export class RoomHistoryStore {
   private readonly select
   private readonly insertRecovery
   private readonly selectRecovery
+  private readonly reclaimRecovery
   private readonly selectMany
   private readonly selectRecoveryMany
   private readonly durable = new Map<string, Set<string>>()
+  private readonly durableRecovery = new Map<string, Map<string, readonly string[]>>()
   constructor(db: Pick<Database, 'prepare'>) {
     this.db = db
     this.select = db.prepare('SELECT node_id, kind, previous_id, length, record_json, identity_json, checksum FROM room_history_nodes WHERE room_id = ?')
     this.insertRecovery = db.prepare(`INSERT INTO room_recovery_nodes (room_id, node_id, kind, body_json, checksum)
       VALUES (@roomId, @node_id, @kind, @body_json, @checksum) ON CONFLICT(room_id, node_id) DO NOTHING`)
-    this.selectRecovery = db.prepare('SELECT node_id, kind, body_json, checksum FROM room_recovery_nodes WHERE room_id = ?')
+    this.selectRecovery = db.prepare('SELECT node_id, kind, body_json, checksum FROM room_recovery_nodes WHERE room_id = ? AND node_id = ANY(?::text[])')
+    this.reclaimRecovery = db.prepare(`WITH reclaimed AS (
+        DELETE FROM room_recovery_nodes WHERE room_id = @roomId AND NOT (node_id = ANY(@ids::text[])) RETURNING node_id
+      )
+      SELECT (SELECT count(*)::integer FROM room_recovery_nodes WHERE room_id = @roomId AND node_id = ANY(@ids::text[])) AS present,
+        (SELECT count(*)::integer FROM reclaimed) AS reclaimed`)
     this.selectMany = db.prepare('SELECT room_id, node_id, kind, previous_id, length, record_json, identity_json, checksum FROM room_history_nodes WHERE room_id = ANY(?::text[])')
     this.selectRecoveryMany = db.prepare('SELECT room_id, node_id, kind, body_json, checksum FROM room_recovery_nodes WHERE room_id = ANY(?::text[])')
   }
   prepare(roomId: string, snapshot: PersistedSessionSnapshot, expectedFrameHash?: string): PackedRoomSnapshot {
-    if (!('state' in snapshot)) return { json: JSON.stringify(snapshot), nodes: [], recoveryNodes: [] }
+    if (!('state' in snapshot)) return { json: JSON.stringify(snapshot), nodes: [], recoveryNodes: [], recoveryIds: [] }
     const nodes: HistoryNode[] = []
     const recoveryNodes: RecoveryNode[] = []
     const known = this.durable.get(roomId) ?? new Set<string>()
+    const knownRecovery = this.durableRecovery.get(roomId) ?? new Map<string, readonly string[]>()
     const pending = new Set<string>()
+    const pendingRecovery = new Map<string, readonly string[]>()
+    const reachable = new Set<string>()
     const packState = (state: Pick<GameState, 'log' | 'events' | 'publicEventArchive' | 'players'>): StoredState => {
       const references: Reference[] = []
       for (const kind of historyStreamKeys) {
@@ -98,19 +130,26 @@ export class RoomHistoryStore {
     }
     const packUndo = (entry: HistoryEntry): string => {
       const id = recoveryRecordId(entry)
-      if (!known.has(id) && !pending.has(id)) {
-        pending.add(id)
+      reachable.add(id)
+      if (!knownRecovery.has(id) && !pendingRecovery.has(id)) {
+        pendingRecovery.set(id, [])
         recoveryNodes.push({ id, kind: 'undo', json: encodeRoomBody(JSON.stringify({ ...entry, state: packState(entry.state) })) })
       }
       return id
     }
     const packCheckpoint = (checkpoint: SessionCommandCheckpoint): string => {
       const id = recoveryRecordId(checkpoint)
-      if (!known.has(id) && !pending.has(id)) {
-        pending.add(id)
+      reachable.add(id)
+      let undoIds = knownRecovery.get(id) ?? pendingRecovery.get(id)
+      if (!undoIds) {
         const { state, history, ...body } = checkpoint
-        recoveryNodes.push({ id, kind: 'checkpoint', json: encodeRoomBody(JSON.stringify({ ...body, state: packState(state), undoHistory: history.map(packUndo) })) })
+        const packedState = packState(state)
+        const packedUndoIds = history.map(packUndo)
+        pendingRecovery.set(id, packedUndoIds)
+        recoveryNodes.push({ id, kind: 'checkpoint', json: encodeRoomBody(JSON.stringify({ ...body, state: packedState, undoHistory: packedUndoIds })), undoIds: packedUndoIds })
+        undoIds = packedUndoIds
       }
+      undoIds.forEach(undoId => reachable.add(undoId))
       return id
     }
     const packScope = <T extends { checkpoint: SessionCommandCheckpoint }>({ checkpoint, ...scope }: T) => ({ ...scope, checkpointRef: packCheckpoint(checkpoint) })
@@ -149,7 +188,7 @@ export class RoomHistoryStore {
         },
       },
     }
-    return { json: encodeRoomBody(JSON.stringify(stored), queryFields), nodes, recoveryNodes }
+    return { json: encodeRoomBody(JSON.stringify(stored), queryFields), nodes, recoveryNodes, recoveryIds: [...reachable] }
   }
   private async writeHistory(roomId: string, nodes: HistoryNode[]): Promise<number> {
     const values: Array<string | number | null> = []
@@ -191,27 +230,80 @@ export class RoomHistoryStore {
     }
     return bytes
   }
+  async reclaim(roomId: string, recoveryIds: readonly string[]): Promise<number> {
+    const ids = [...new Set(recoveryIds)]
+    const result = await this.reclaimRecovery.get<{ present: number; reclaimed: number }>({ roomId, ids })
+    if (!result || result.present !== ids.length) {
+      throw new Error(`Room ${roomId} is missing ${ids.length - (result?.present ?? 0)} reachable recovery records`)
+    }
+    return result.reclaimed
+  }
+  async reachableRecovery(roomId: string, json: string): Promise<string[] | null> {
+    let body: unknown
+    try { body = parseRoomBody(json) } catch { return null }
+    if (!isRecord(body) || !Object.hasOwn(body, 'roomHistoryVersion')) return null
+    const [nodes, recovery] = await Promise.all([
+      this.select.all<NodeRow>(roomId),
+      this.selectReferencedRecovery(roomId, body),
+    ])
+    try {
+      this.restoreRecords(roomId, body, new Map(nodes.map(row => [row.node_id, row])), recovery)
+    } catch (error) {
+      if (error instanceof RoomHistoryCorruptionError) return null
+      throw error
+    }
+    return [...recovery.keys()]
+  }
   accept(roomId: string, nodes: HistoryNode[], recoveryNodes: RecoveryNode[] = []): void {
     const known = this.durable.get(roomId) ?? new Set<string>()
     nodes.forEach(node => known.add(node.id))
-    recoveryNodes.forEach(node => known.add(node.id))
     this.durable.set(roomId, known)
+    const knownRecovery = this.durableRecovery.get(roomId) ?? new Map<string, readonly string[]>()
+    recoveryNodes.forEach(node => knownRecovery.set(node.id, node.kind === 'checkpoint' ? node.undoIds : []))
+    this.durableRecovery.set(roomId, knownRecovery)
   }
-  forget(roomId: string): void { this.durable.delete(roomId) }
+  acceptReclaimed(roomId: string, packed: PackedRoomSnapshot): void {
+    this.accept(roomId, packed.nodes, packed.recoveryNodes)
+    const knownRecovery = this.durableRecovery.get(roomId)!
+    const reachable = new Map<string, readonly string[]>()
+    for (const id of packed.recoveryIds) {
+      const undoIds = knownRecovery.get(id)
+      if (undoIds) reachable.set(id, undoIds)
+    }
+    this.durableRecovery.set(roomId, reachable)
+  }
+  discardRecovery(roomId: string): void { this.durableRecovery.delete(roomId) }
+  forget(roomId: string): void {
+    this.durable.delete(roomId)
+    this.durableRecovery.delete(roomId)
+  }
   async restore(roomId: string, json: string): Promise<PersistedSessionSnapshot> {
+    const body = this.readBody(roomId, json)
     const [nodes, recovery] = await Promise.all([
       this.select.all<NodeRow>(roomId),
-      this.selectRecovery.all<{ node_id: string; kind: string; body_json: string; checksum: string }>(roomId),
+      this.selectReferencedRecovery(roomId, body),
     ])
-    return this.restoreRecords(roomId, json, new Map(nodes.map(row => [row.node_id, row])), new Map(recovery.map(row => [row.node_id, row])))
+    return this.restoreRecords(roomId, body, new Map(nodes.map(row => [row.node_id, row])), recovery)
+  }
+  private async selectReferencedRecovery(roomId: string, body: unknown): Promise<Map<string, RecoveryRow>> {
+    const rows = new Map<string, RecoveryRow>()
+    let ids = referencedRecoveryIds(body)
+    while (ids.length) {
+      for (const row of await this.selectRecovery.all<RecoveryRow>(roomId, ids)) rows.set(row.node_id, row)
+      ids = [...new Set(ids.flatMap(id => {
+        const row = rows.get(id)
+        return row?.kind === 'checkpoint' ? checkpointUndoIds(row.body_json) : []
+      }))].filter(id => !rows.has(id))
+    }
+    return rows
   }
   async restoreMany(roomIds: string[]): Promise<(roomId: string, json: string) => PersistedSessionSnapshot> {
     const nodes = new Map<string, Map<string, NodeRow>>()
-    const recovery = new Map<string, Map<string, { node_id: string; kind: string; body_json: string; checksum: string }>>()
+    const recovery = new Map<string, Map<string, RecoveryRow>>()
     if (roomIds.length) {
       const [historyRows, recoveryRows] = await Promise.all([
         this.selectMany.all<NodeRow & { room_id: string }>(roomIds),
-        this.selectRecoveryMany.all<{ room_id: string; node_id: string; kind: string; body_json: string; checksum: string }>(roomIds),
+        this.selectRecoveryMany.all<RecoveryRow & { room_id: string }>(roomIds),
       ])
       for (const { room_id, ...row } of historyRows) {
         const group = nodes.get(room_id) ?? new Map()
@@ -224,18 +316,24 @@ export class RoomHistoryStore {
         recovery.set(room_id, group)
       }
     }
-    return (roomId, json) => this.restoreRecords(roomId, json, nodes.get(roomId) ?? new Map(), recovery.get(roomId) ?? new Map())
+    return (roomId, json) => this.restoreRecords(roomId, this.readBody(roomId, json), nodes.get(roomId) ?? new Map(), recovery.get(roomId) ?? new Map())
   }
-  private restoreRecords(roomId: string, json: string, nodes: Map<string, NodeRow>, recovery: Map<string, { kind: string; body_json: string; checksum: string }>): PersistedSessionSnapshot {
+  private readBody(roomId: string, json: string): unknown {
     try {
-      return this.decodeRecords(roomId, json, nodes, recovery)
+      return parseRoomBody(json)
+    } catch (error) {
+      throw new RoomHistoryCorruptionError(`Invalid Room recovery for ${roomId}`, { cause: error })
+    }
+  }
+  private restoreRecords(roomId: string, stored: unknown, nodes: Map<string, NodeRow>, recovery: Map<string, RecoveryRow>): PersistedSessionSnapshot {
+    try {
+      return this.decodeRecords(roomId, stored, nodes, recovery)
     } catch (error) {
       if (error instanceof RoomHistoryCorruptionError) throw error
       throw new RoomHistoryCorruptionError(`Invalid Room recovery for ${roomId}`, { cause: error })
     }
   }
-  private decodeRecords(roomId: string, json: string, nodes: Map<string, NodeRow>, recovery: Map<string, { kind: string; body_json: string; checksum: string }>): PersistedSessionSnapshot {
-    const stored = parseRoomBody(json)
+  private decodeRecords(roomId: string, stored: unknown, nodes: Map<string, NodeRow>, recovery: Map<string, RecoveryRow>): PersistedSessionSnapshot {
     if (!isRecord(stored)) throw new RoomHistoryCorruptionError(`Invalid Room body for ${roomId}`)
     if (!('roomHistoryVersion' in stored)) return stored as PersistedSessionSnapshot
     if (stored.roomHistoryVersion !== 1 && stored.roomHistoryVersion !== 2) throw new RoomHistoryCorruptionError(`Unsupported Room history for ${roomId}`)
@@ -309,7 +407,7 @@ export class RoomHistoryStore {
       const checkpoint = { ...body, state: restoreState(state), history: undoHistory.map(restoreUndo) } as SessionCommandCheckpoint
       registerRecoveryRecordId(checkpoint, id)
       checkpointCache.set(id, checkpoint)
-      restoredRecovery.push({ id, kind: 'checkpoint', json: row.body_json })
+      restoredRecovery.push({ id, kind: 'checkpoint', json: row.body_json, undoIds: undoHistory })
       return checkpoint
     }
     const restoreScope = <T extends { checkpointRef: string }>({ checkpointRef, ...scope }: T) => ({ ...scope, checkpoint: restoreCheckpoint(checkpointRef) })
@@ -328,6 +426,7 @@ export class RoomHistoryStore {
       ...(continuationHandoffs ? { continuationHandoffs: continuationHandoffs.map(restoreScope) } : {}),
     } as SessionPrivateCursor }
 
+    this.durableRecovery.delete(roomId)
     this.accept(roomId, [...cache.values()], restoredRecovery)
     return snapshot
   }

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { clearStoredUndoHistory } from '../game/persistence/retained-undo-history'
+import { reclaimUnreachableRecovery } from '../game/persistence/unreachable-recovery'
 import type { PostgresDatabase } from './postgres'
 
 export const DATABASE_EXTENSIONS = ['citext']
@@ -60,6 +61,7 @@ export async function migratePostgres(db: PostgresDatabase): Promise<void> {
     migrations.push('053-turn-reminders.sql')
     migrations.push('054-replay-packages.sql')
     migrations.push(clearStoredUndoHistory)
+    migrations.push(reclaimUnreachableRecovery)
     for (const [index, migration] of migrations.entries()) {
       const version = index + 1
       if (await db.prepare('SELECT version FROM postgres_schema_migrations WHERE version = ?').get(version)) continue
