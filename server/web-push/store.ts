@@ -6,7 +6,7 @@ import {
 } from '../../shared/contract/web-push'
 import { getSessionByToken } from '../auth'
 import type { PostgresDatabase } from '../database/postgres'
-import { RoomHistoryStore } from '../game/persistence/room-history-store'
+import { readStoredRoomState } from '../game/persistence/room-history-store'
 import { draftPushOpportunity } from './room-opportunities'
 
 const HOUR_MS = 60 * 60 * 1_000
@@ -82,14 +82,12 @@ export async function enqueueWebPush(db: PostgresDatabase, event: WebPushEvent):
 }
 
 export class WebPushStore {
-  private readonly history: RoomHistoryStore
   private readonly db: PostgresDatabase
   private readonly now: () => number
 
   constructor(db: PostgresDatabase, now = Date.now) {
     this.db = db
     this.now = now
-    this.history = new RoomHistoryStore(db)
   }
 
   async unbind(deviceId: string) {
@@ -304,8 +302,8 @@ export class WebPushStore {
     if (!row) return false
     if (event.kind === 'turn') return true
     if (!row.state_json) return false
-    const { state } = await this.history.restore(roomId, row.state_json)
-    const opportunity = draftPushOpportunity(state, seat)
+    const state = readStoredRoomState(row.state_json)
+    const opportunity = state && Array.isArray(state.players) ? draftPushOpportunity(state as Parameters<typeof draftPushOpportunity>[0], seat) : null
     return opportunity !== null && (!exact || opportunity === event.opportunity_key)
   }
 }

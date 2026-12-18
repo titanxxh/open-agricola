@@ -75,7 +75,7 @@ describe('Room-owned history recovery', () => {
       return { ...statement, all: async () => { throw transient } }
     } })
     try {
-      await expect(store.restore('r', '{}')).rejects.toBe(transient)
+      await expect(store.restore('r', JSON.stringify({ roomHistoryVersion: 2, sessionCursor: { undoHistory: ['u'] } }))).rejects.toBe(transient)
       await expect(store.restoreMany(['r'])).rejects.toBe(transient)
     } finally { await db.close() }
   })

@@ -1,6 +1,6 @@
 # 21. Active Rooms share immutable history across recovery snapshots
 
-- Status: Accepted
+- Status: Accepted; recovery record retention amended by [ADR 0071](0071-recovery-records-live-while-reachable.md)
 - Date: 2026-10-04
 
 ## Context
