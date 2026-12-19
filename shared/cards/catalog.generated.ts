@@ -7640,7 +7640,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Stone Buyer",
     "deck": "C",
     "number": 143,
-    "category": "ACTIONS_BOOSTER",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
       "When you play this card, you can immediately buy exactly 2 <STONE> for 1 <FOOD>. From the next round on, once per round, you can buy 1 <STONE> for 2 <FOOD>."
     ],
@@ -7665,7 +7665,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Forest Reviewer",
     "deck": "C",
     "number": 145,
-    "category": "ACTIONS_BOOSTER",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
       "Each time after any player (including you) uses the unoccupied __Grove__ or __Forest__ accumulation space while the other of the two is occupied, you get 1 <REED>."
     ],
@@ -7678,7 +7678,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Workshop Assistant",
     "deck": "C",
     "number": 146,
-    "category": "GOODS_PROVIDER",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
       "Place unique pairs of different building resources on this card, one for each improvement you have built. Each time another player renovates, you may move one such pair to your supply."
     ],
@@ -7901,7 +7901,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "deck": "C",
     "number": 162,
     "playerActionCardType": "occupation",
-    "category": "ACTIONS_BOOSTER",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
       "This card is an action space for all. If another player uses it, they get 3 <WOOD> and must give you 1 <WOOD> from the general supply. If you use it, you get 4 <WOOD>."
     ],
@@ -7914,7 +7914,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "name": "Material Deliveryman",
     "deck": "C",
     "number": 163,
-    "category": "ACTIONS_BOOSTER",
+    "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
       "Each time any player (including you) takes 5/6/7/8+ goods from an accumulation space, you get 1 <WOOD>/<CLAY>/<REED>/<STONE> from the general supply."
     ],

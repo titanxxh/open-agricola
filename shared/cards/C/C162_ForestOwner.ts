@@ -42,7 +42,7 @@ export const C162_ForestOwner = definePlayerActionCard({
     deck: "C",
     number: 162,
     playerActionCardType: 'occupation',
-    category: "ACTIONS_BOOSTER",
+    category: "BUILDING_RESOURCE_PROVIDER",
     desc: ["This card is an action space for all. If another player uses it, they get 3 <WOOD> and must give you 1 <WOOD> from the general supply. If you use it, you get 4 <WOOD>."],
     cost: {},
     players: "4+",
