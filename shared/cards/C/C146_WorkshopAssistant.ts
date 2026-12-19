@@ -106,7 +106,7 @@ export const C146_WorkshopAssistant = defineOccupationCard({
     name: "Workshop Assistant",
     deck: "C",
     number: 146,
-    category: "GOODS_PROVIDER",
+    category: "BUILDING_RESOURCE_PROVIDER",
     desc: [
         'Place unique pairs of different building resources on this card, one for each improvement you have built. Each time another player renovates, you may move one such pair to your supply.',
       ],

@@ -57,7 +57,7 @@ export const C143_StoneBuyer = defineOccupationCard({
     name: 'Stone Buyer',
     deck: 'C',
     number: 143,
-    category: 'ACTIONS_BOOSTER',
+    category: 'BUILDING_RESOURCE_PROVIDER',
     desc: ['When you play this card, you can immediately buy exactly 2 <STONE> for 1 <FOOD>. From the next round on, once per round, you can buy 1 <STONE> for 2 <FOOD>.'],
     cost: {},
     players: '3+',

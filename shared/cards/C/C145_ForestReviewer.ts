@@ -38,7 +38,7 @@ export const C145_ForestReviewer = defineOccupationCard({
     name: 'Forest Reviewer',
     deck: 'C',
     number: 145,
-    category: 'ACTIONS_BOOSTER',
+    category: 'BUILDING_RESOURCE_PROVIDER',
     desc: [
         'Each time after any player (including you) uses the unoccupied __Grove__ or __Forest__ accumulation space while the other of the two is occupied, you get 1 <REED>.',
       ],

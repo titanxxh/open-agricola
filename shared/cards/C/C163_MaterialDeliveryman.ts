@@ -53,7 +53,7 @@ export const C163_MaterialDeliveryman = defineOccupationCard({
     name: 'Material Deliveryman',
     deck: 'C',
     number: 163,
-    category: 'ACTIONS_BOOSTER',
+    category: 'BUILDING_RESOURCE_PROVIDER',
     desc: [
         'Each time any player (including you) takes 5/6/7/8+ goods from an accumulation space, you get 1 <WOOD>/<CLAY>/<REED>/<STONE> from the general supply.',
       ],
