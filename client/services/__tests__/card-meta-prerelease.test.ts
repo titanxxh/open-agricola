@@ -14,6 +14,7 @@ const payload = {
 const fingerprint = createHash('sha256').update(JSON.stringify(payload)).digest('hex')
 
 async function prepare(activate: boolean) {
+  vi.resetModules()
   vi.stubEnv('VITE_RELEASE_CHANNEL', 'prerelease')
   vi.stubEnv('VITE_GAME_BUILD_ID', build)
   const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json({
@@ -30,7 +31,6 @@ async function prepare(activate: boolean) {
       validUntil: Date.now() + 30_000, serverTime: Date.now() },
   })
   const cards = await import('../card-meta')
-  cards.__resetCardsManifestCache()
   return { fetchMock, runtime, cards }
 }
 
