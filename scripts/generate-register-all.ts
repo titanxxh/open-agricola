@@ -4,7 +4,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseCardFile, type CardMeta } from './build-cards-manifest'
 
-const CATALOG_DECKS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'M', 'community'] as const
+const CATALOG_DECKS = ['A', 'B', 'C', 'community', 'D', 'E', 'F', 'G', 'H', 'M'] as const
 const RUNTIME_DECKS = [...CATALOG_DECKS, '__stubs__'] as const
 const MAJOR_DECK = 'major'
 
@@ -155,13 +155,18 @@ const definitionArray = (
     return cardDefinitionLiteral(meta).split('\n').map((line) => `  ${line}`).join('\n') + ','
   }).join('\n')
 
+const catalogDeckChunkName = (deck: string) => `catalogDeck${deck.replace(/^./, (c) => c.toUpperCase())}`
+
 const catalogDeckChunks = (sources: readonly SourceExport[]): [string, SourceExport[]][] => {
-  const chunks = new Map<string, SourceExport[]>()
-  for (const source of sources) {
-    const deck = `catalogDeck${path.basename(path.dirname(source.filePath)).replace(/^./, (c) => c.toUpperCase())}`
-    chunks.set(deck, [...(chunks.get(deck) ?? []), source])
+  const chunks: [string, SourceExport[]][] = CATALOG_DECKS.map((deck) => [
+    catalogDeckChunkName(deck),
+    sources.filter((source) => path.basename(path.dirname(source.filePath)) === deck),
+  ])
+  const chunked = chunks.flatMap(([, deckSources]) => deckSources)
+  if (chunked.length !== sources.length || chunked.some((source, index) => source !== sources[index])) {
+    throw new Error('catalog deck chunks must follow the sorted card id order')
   }
-  return [...chunks]
+  return chunks
 }
 
 export function buildRegisterAll(options: BuildOptions = {}): RegisterAllBuildResult {
