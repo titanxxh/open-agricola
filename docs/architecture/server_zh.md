@@ -131,9 +131,9 @@ HTTP 负责产品 API、运维与调试。WebSocket 命令仍是对局同步主�
 - `GET /api/health`、`/api/rooms`、`/api/game/state` 与 `/cards-manifest.json` 提供健康、发现、快照与 metadata。
 - `game-setup-options.ts` 映射 WebSocket 和 `/api/game/new` 的建局选项。房间和沙盒沿用[卡牌版本准入](session.md#card-edition-and-the-deal)。
 - `oauth/{handler,store}.ts` 负责 provider 发起、回调与完成。PKCE 绑定账号关联，浏览器 challenge 绑定注册票据；显式无效凭证不回退 Cookie 身份。账号、身份、邀请与票据消费同事务提交。回调用 fragment，设置 `no-store` 与 `no-referrer`。
-- `prerelease-sessions.ts` 拥有无凭据主体与绝对会话期限。浏览器回执先于身份投影提交；重试重新核对同一来源 grant。logout-all 阻断此前的回调。有界失效记录按主体收窄，读取保留调用方的数据库、时间和行锁。会话和 Cookie 响应持有原生共享行锁直至发送，跨实例退出不能穿过发布边界。`prerelease-access.ts` 在 HTTP、命令和下发前把关，撤销后断连。删除先于确认；原生 view 与无服务 key 的 `scripts/prerelease/identity-audit.ts` 负责恢复重绑。
-- `prerelease-authority{,-routes}.ts` 拥有正式交接、目标 key 兑换/复核及持久事件。迁移 037/039 绑定来源撤销和 owner 代次审计；仅正式管理员可开放或退役代次。浏览器入口遵循统一 Origin/协议策略。测试：`{prerelease-authority,prerelease-retirement,auth-routes}.test.ts`；政策见 ADR 0042。
-- `PRERELEASE_CLOSED_ROUTES`（`shared/contract/prerelease-runtime.ts`）列出 pre 不提供的正式站专属功能：Issue 提交和 What's New。`prerelease-routes.ts` 以 `prerelease_readonly` 拒绝这些路由；pre 客户端的 `bindPrereleaseRequest` 在发请求前就拒绝。测试：`prerelease-{access-routes,runtime}.test.ts`、`prerelease-session.spec.ts`。
+- `prerelease-sessions.ts` 拥有主体与租约。浏览器回执先于投影提交；重试刷新同一 grant。logout-all 阻断此前回调。失效记录有界；读取保留调用方的库、时间和锁。会话和 Cookie 发送持有共享行锁。`prerelease-access.ts` 把关 HTTP、命令与下发，撤销即断连。删除先于确认；原生 view 与身份审计负责恢复重绑。
+- `prerelease-authority{,-routes}.ts` 拥有正式交接、目标 key 兑换/复核及持久事件（037/039：撤销与代次审计）。仅正式管理员开放或退役代次；浏览器入口共用来源策略。测试：`{prerelease-authority,prerelease-retirement,auth-routes}.test.ts`；政策见 ADR 0042。
+- `PRERELEASE_CLOSED_ROUTES`（`shared/contract/prerelease-runtime.ts`）列出正式站专属的 Issue 提交和 What's New：`prerelease-routes.ts` 返回 `prerelease_readonly`，`bindPrereleaseRequest` 从不发送。测试：`prerelease-{access-routes,runtime}.test.ts`、`prerelease-session.spec.ts`。
 
 认证测试：`auth-routes.test.ts`、`oauth/__tests__/store.test.ts`、`e2e-tests/{oauth-onboarding,account-link,platform}.spec.ts`。
 
@@ -166,7 +166,7 @@ POST   /api/v1/github-app/webhook
 
 v1 公开 Replay 返回 JSON；新对局使用[公开包](replay-package_zh.md)。Segment 校验一条 checkpoint 链，达到大小上限时停止。Anchor 匹配 `stepNo + frameHash`。构建共用实例配额，客户端断开时停止，拒绝时返回 `Retry-After`。Segment 和 Anchor 共用按 IP 的配额。证据和报告按账号限流。
 
-Viewer HTML 复验 CSP，脚本限于 'self'。公开 Replay 允许 API 来源，pre 桥接构建允许 blob 图片。测试见 `replay-routes.test.ts` 和 `replay-viewer-csp.spec.ts`。
+Viewer HTML 复验 CSP，脚本限于 'self'。公开 Replay 允许 API 来源，pre 桥接构建允许 blob 图片。测试：`replay-routes.test.ts`、`replay-viewer-csp.spec.ts`。
 
 ## 工坊后端
 
@@ -188,7 +188,7 @@ Viewer HTML 复验 CSP，脚本限于 'self'。公开 Replay 允许 API 来源�
 - `server/db.ts` 通过 `pg` 持有异步 PostgreSQL 连接：transaction 跨 await 保持同一连接，嵌套 transaction 使用 savepoint，原生迁移在启动前于 advisory lock 下执行。运行时没有 SQLite 或 JSON 回退。
 - `data_imports` 让失败的恢复停在启动屏障之后；`scripts/validate-backup.ts` 校验 PostgreSQL / S3 的恢复。
 - `schema.sql` 与有序迁移定义产品表。回放片段由 `checkpointStepNo` 表示；证据 payload、配额和 webhook 投递不另建并行存储表。
-- `game/prerelease-archive-{retention,cleanup}.ts` 负责 pre 到期、可靠删除与资源回收。保留数据政策见 `HOW_TO_DEPLOY.md`。
+- `game/prerelease-archive-{retention,cleanup}.ts` 负责 pre 到期、可靠删除与资源回收，政策见 `HOW_TO_DEPLOY.md`。
 
 ## GitHub 投递、安全与删除
 
@@ -199,7 +199,7 @@ Bug Report 投递遵循 [ADR 0012](../adr/0012-github-issue-submission-identity-
 - `github-issue-client` 在服务端固定仓库和安装 ID；对账只接受由指定 App 在尝试之后创建且以唯一 marker 结尾的 Issue，浏览器只轮询站内状态。本人投递使用加密 App 用户 token（AES-256-GCM、`keyId`）并确认公开身份；Hosted Issue Identity 使用安装 token。连接失效不切换作者。
 - `bug-report/feedback-service.ts` 统一管理结论、站内信、根修复摘要和上线操作。通知对象将历史导入与原生取证权限分开，删除时仍由同一 App 匿名化公开站点 ID。写入按 1673001、排序账号、排序对象加锁；持久历史意图校验接收人/修复版本及范围，账号/根修复去重保留消息和已读状态。HTTP 检查 Origin；生产证明只经 owner 入口并保留原生/owner-local 类型，完整祖先集合支持晚到关联。当前修复可用性以最新部署为准，包含回滚；首次核验仍保留历史事实。测试：`bug-report-{feedback,feedback-routes,fix-links,release-feedback,historical-feedback,historical-deletion}.test.ts`。
 - 删号时持久化 `deletion_pending`、登出所有会话，并通过安装 adapter 编辑已知 Issue 正文，持续重试直到 GitHub 确认站点用户 ID 已消失。
-- 维护者读取证据需要填写理由，永久审计、限流，并重新应用当前参与者的 tombstone 投影。 参与者 Evidence 只读接口不依赖 Issue 凭据，解码后重查座位、已提交 Anchor、生命周期和期限。
+- 维护者读取证据需要填写理由，永久审计、限流，并重新应用当前参与者的 tombstone 投影。参与者读取 Evidence 无需 Issue 凭据。
 - 删除（[ADR 0010](../adr/0010-public-replay-retention-and-erasure.md)）：`server/game/replay-removal.ts` 在删除 payload 前，用 ETag CAS 把每个批次追加到私有 S3 中独立的 `erasure/ledger.json`；启动与恢复会幂等应用它，格式错误的 ledger 会阻断恢复，资源读取与上传会查询其永久哈希拒绝规则。日志从不包含 token、Frame payload、现象文字或原始 GitHub 响应。
 
 ## 部署、回滚与观测
@@ -209,7 +209,7 @@ Bug Report 投递遵循 [ADR 0012](../adr/0012-github-issue-submission-identity-
 - PostgreSQL 保存平台数据与共享资源目录；私有 S3 保存 `card-art/`、`replay-viewers/<viewerBuildId>/`、`replay-assets/<sha256>` 与 `erasure/ledger.json`。`server/storage/` 负责暂存上传、引用、完整性检查与清理 claim；写入前先持久化上传意图，新上传有 24 小时未引用宽限期，同一对象只有一个 claim 者删除。
 - 在线备份（[ADR 0040](../adr/0040-online-daily-backup-preserves-game-availability.md)）不暂停游戏写入。`storage/backup-coordination.ts` 保护物理删除；`scripts/storage-archive.ts` 让 dump 与资源目录共用快照；`scripts/storage-restore.ts` 负责恢复、解除恢复出的旧路由租约并校验。`scripts/backup-*` 管理期限、完整归档与临时资源清理。测试：`online-storage-archive.test.ts`。
 - 归档 CLI 的 `export`、`export-online`、`ledger-export`、`ledger-merge` 与 `cleanup-scratch` 不加载规则或对局代码，trusted-policy 工具镜像因此能按工具内容复用（#2024）。只有 `validate`、`restore`、`check-live` 懒加载 `scripts/storage-restore.ts`；账本记录校验在 `server/storage/replay-removal-ledger.ts`。`scripts/storage-tool-closure.ts` 计算静态闭包并声明运行时读取的文件。测试：`storage-tool-closure.test.ts`。
-- 预发布备份把每个 storage-archive 步骤交给 owner 的归档适配器（`BACKUP_ARCHIVE_POLICY`，在 owner 仓库），由它区分固定可信 main 工具镜像和来源安装身份；没有适配器时脚本拒绝执行。候选工具只取得所选输入的只读挂载和私有 scratch；宿主 report 与 seal 保留在 owner 私有目录。原生 PostgreSQL 临时文件不修改归档输入。测试：`backup-storage.test.ts`、`backup-scratch.test.ts`。
+- 预发布备份把每个 storage-archive 步骤交给 owner 的归档适配器（`BACKUP_ARCHIVE_POLICY`），由它区分固定可信 main 工具镜像和来源安装身份；脚本必须有适配器。候选工具只取得所选输入的只读挂载和私有 scratch；宿主 report 与 seal 保留在 owner 私有目录。原生 PostgreSQL 临时文件不修改归档输入。测试：`backup-storage.test.ts`、`backup-scratch.test.ts`。
 - 普通多人对局中，需要回应的玩家变更时，Room Commit 在同一事务里记录新行动提醒并使上一次提醒过期。见[浏览器通知](../HOW_TO_DEPLOY.md#enable-or-pause-browser-notifications)。
 - Durable Room Commit 需要 PostgreSQL、共享资源、`REPLAY_VIEWER_BUILD_ID` 与 `GAME_BUILD_ID`。创建 Room 时锁定两个 Build ID。Viewer Build ID 是其完整 manifest 的 SHA-256；版图美术、卡牌美术与字体来自 `public-assets.ref` 固定的素材站。Build 校验失败时创建 Room 失败，等待中的 Room 在 Step 0 存在之前拒绝对局写入。
 - 只允许回滚到支持所有活动 Room `schemaVersion` 的兼容录制构建。缺少 Viewer 或持久化不可写会让 readiness 降级。在线 Room 容量只拒绝新准入，离线保留存档不降低 readiness。
@@ -228,4 +228,4 @@ Bug Report 投递遵循 [ADR 0012](../adr/0012-github-issue-submission-identity-
 
 pre 的生命周期、存储 guard 和网关是 owner 仓库中的工具，网关从本仓库的 `scripts/prerelease/browser-policy.ts`（正式身份边界的输入）加载正式浏览器策略，负责 HTTP/WS 门禁。请求头未到齐的连接没有权限，已分类流持续受撤权约束；只有网关加入代理网络。操作见 `HOW_TO_DEPLOY.md`。
 
-只有预发布 WebSocket 房间允许 Team；HTTP 创建与加载仍只支持普通对局。`team-room.ts` 在 host 开局前持久化等待成员，不提前分配座位；执行权限、账号删除及原生身份审计覆盖这些主体。Multihand 控制全部自有座位，Team 共享可见集合不扩大命令权。验证入口为 `team-network.test.ts` 与 `team-scoring-session.test.ts`。
+只有 pre WebSocket 房间允许 Team。`team-room.ts` 在开局前保存等待成员；执行、删除及审计覆盖他们。Multihand 控制所分配座位；Team 可见性不授予命令。测试：`team-network.test.ts`、`team-scoring-session.test.ts`。
