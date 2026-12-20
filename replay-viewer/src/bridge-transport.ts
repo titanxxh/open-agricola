@@ -31,7 +31,6 @@ export class ReplayBridgeTransport {
     this.context = context
     this.parentOrigin = parentOrigin
     this.ready = new Promise((resolve, reject) => { this.accept = resolve; this.rejectReady = reject })
-    // A closed bridge can precede the first read during iframe initialization.
     void this.ready.catch(() => {})
     window.addEventListener('message', this.connect)
     window.addEventListener('pageshow', this.pageshow)
@@ -64,7 +63,6 @@ export class ReplayBridgeTransport {
   private requestLease = () => {
     if (this.retired || !this.port) return
     if (this.deadline && !this.check()) return
-    // A missing reply expires the display; heartbeats cannot accumulate unbounded state.
     if (this.leases.size) return
     const requestId = this.id()
     this.leases.set(requestId, performance.now())
@@ -79,7 +77,6 @@ export class ReplayBridgeTransport {
       const sent = this.leases.get(reply.requestId)
       if (sent === undefined) { this.close(); return }
       this.leases.delete(reply.requestId)
-      // The complete round trip is subtracted. A delayed message cannot create a later expiry.
       this.deadline = sent + reply.remainingMs
       this.parentDeadline = sent + REPLAY_BRIDGE_PARENT_TIMEOUT_MS
       if (!this.check()) return

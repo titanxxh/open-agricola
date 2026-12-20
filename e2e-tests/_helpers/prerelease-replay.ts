@@ -51,7 +51,6 @@ export async function seedPrivateReplay({ databaseUrl, schema, prefix, dependenc
       await db.prepare("INSERT INTO bug_reports(submission_id,reporter_user_id,room_id,player_index,lifecycle,room_version,step_no,frame_hash,status,submitted_at,evidence_expires_at,created_at,updated_at) VALUES (?, ?, ?, 0, 'active', 0, 0, ?, 'submitted', ?, ?, ?, ?)")
         .run(randomUUID(),userId,roomId,firstHash,now,now+60_000,now,now)
     }
-    // The running application builds the package.
     else await queueReplayPackage(db,roomId)
     return {roomId,firstHash,assetHash,viewerBuildId:viewer.build_id}
   } finally { resources.storage.objects.close(); await db.close() }

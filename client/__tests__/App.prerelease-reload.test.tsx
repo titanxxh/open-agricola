@@ -64,7 +64,7 @@ async function renderPrerelease({ handoff, status, code, runtimeFailure = false 
   })
   vi.stubGlobal('fetch', fetchMock)
   const contexts = await import('../app/GameContextRouter')
-  const auth = await import('../contexts/AuthContext')
+  const auth = await import('../contexts/AuthProvider')
   const pages = await import('../app/PageRouter')
   const privateRenders = [
     vi.spyOn(contexts, 'GameContextRouter'),
