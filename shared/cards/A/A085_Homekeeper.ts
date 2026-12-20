@@ -32,7 +32,7 @@ export const A085_Homekeeper = defineOccupationCard({
     deck: "A",
     number: 85,
     category: "FARM_PLANNER",
-    desc: ["Exactly one <CLAY> or stone room in your house can hold an additional person if the room is adjacent to both a <FIELD> and a pasture."],
+    desc: ["Exactly one <CLAY> or <STONE> room in your house can hold an additional person if the room is adjacent to both a <FIELD> and a pasture."],
     cost: {},
     players: "1+",
   },

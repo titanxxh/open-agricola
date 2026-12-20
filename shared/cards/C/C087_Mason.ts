@@ -63,7 +63,7 @@ export const C087_Mason = defineOccupationCard({
     deck: 'C',
     number: 87,
     category: 'FARM_PLANNER',
-    desc: ['Place a stone room on this card. Once you have a stone house with at least 4 rooms, at any time, you can add that room without paying any building resources.'],
+    desc: ['Place a <STONE> room on this card. Once you have a stone house with at least 4 rooms, at any time, you can add that room without paying any building resources.'],
     cost: {},
     players: '1+',
     implemented: true,

@@ -1400,7 +1400,7 @@ const catalogDeckA: readonly GeneratedCatalogCardDefinition[] = [
     "number": 85,
     "category": "FARM_PLANNER",
     "desc": [
-      "Exactly one <CLAY> or stone room in your house can hold an additional person if the room is adjacent to both a <FIELD> and a pasture."
+      "Exactly one <CLAY> or <STONE> room in your house can hold an additional person if the room is adjacent to both a <FIELD> and a pasture."
     ],
     "cost": {},
     "players": "1+",
@@ -1739,7 +1739,7 @@ const catalogDeckA: readonly GeneratedCatalogCardDefinition[] = [
     "number": 110,
     "category": "FOOD_PROVIDER",
     "desc": [
-      "Each time you build at least 1 clay room or renovate your house from <CLAY> to <STONE>, you also get 3 <FOOD>."
+      "Each time you build at least 1 <CLAY> room or renovate your house from <CLAY> to <STONE>, you also get 3 <FOOD>."
     ],
     "cost": {},
     "players": "1+",
@@ -2863,7 +2863,7 @@ const catalogDeckB: readonly GeneratedCatalogCardDefinition[] = [
     "number": 13,
     "category": "FARM_PLANNER",
     "desc": [
-      "Wooden rooms only cost you 2 <WOOD> and 2 <REED> each."
+      "<WOOD> rooms only cost you 2 <WOOD> and 2 <REED> each."
     ],
     "cost": {
       "wood": 1,
@@ -2878,7 +2878,7 @@ const catalogDeckB: readonly GeneratedCatalogCardDefinition[] = [
     "number": 14,
     "category": "FARM_PLANNER",
     "desc": [
-      "Place a stone room on round space 12. If you live in a stone house at the start of the round, you can build the stone room at no cost. Otherwise, discard the stone room."
+      "Place a <STONE> room on round space 12. If you live in a stone house at the start of the round, you can build the <STONE> room at no cost. Otherwise, discard the <STONE> room."
     ],
     "cost": {
       "clay": 2
@@ -4498,7 +4498,7 @@ const catalogDeckB: readonly GeneratedCatalogCardDefinition[] = [
     "number": 111,
     "category": "FOOD_PROVIDER",
     "desc": [
-      "For each clay room you build, you get 2 <FOOD> and 1 bonus <SCORE>. (this does not apply to stone rooms and renovated wood rooms.)"
+      "For each <CLAY> room you build, you get 2 <FOOD> and 1 bonus <SCORE>. (this does not apply to <STONE> rooms and renovated <WOOD> rooms.)"
     ],
     "cost": {},
     "players": "1+",
@@ -5514,7 +5514,7 @@ const catalogDeckC: readonly GeneratedCatalogCardDefinition[] = [
     "number": 5,
     "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
-      "You immediately get 1 <CLAY> for each clay room and for each major improvement you have."
+      "You immediately get 1 <CLAY> for each <CLAY> room and for each major improvement you have."
     ],
     "cost": {
       "food": 1
@@ -5639,7 +5639,7 @@ const catalogDeckC: readonly GeneratedCatalogCardDefinition[] = [
     "number": 13,
     "category": "FARM_PLANNER",
     "desc": [
-      "On your first renovation, if you have at least 5 wood rooms, you can renovate to <STONE> directly and you get a discount of 2 <STONE> on the renovation cost."
+      "On your first renovation, if you have at least 5 <WOOD> rooms, you can renovate to <STONE> directly and you get a discount of 2 <STONE> on the renovation cost."
     ],
     "cost": {
       "wood": 1
@@ -5897,7 +5897,7 @@ const catalogDeckC: readonly GeneratedCatalogCardDefinition[] = [
     "number": 30,
     "category": "POINTS_PROVIDER",
     "desc": [
-      "During scoring, you get 1 bonus <SCORE> for each stone room you have. You can only use one card to get bonus <SCORE> for your stone house."
+      "During scoring, you get 1 bonus <SCORE> for each <STONE> room you have. You can only use one card to get bonus <SCORE> for your stone house."
     ],
     "cost": {
       "wood": 1,
@@ -6857,7 +6857,7 @@ const catalogDeckC: readonly GeneratedCatalogCardDefinition[] = [
     "number": 87,
     "category": "FARM_PLANNER",
     "desc": [
-      "Place a stone room on this card. Once you have a stone house with at least 4 rooms, at any time, you can add that room without paying any building resources."
+      "Place a <STONE> room on this card. Once you have a stone house with at least 4 rooms, at any time, you can add that room without paying any building resources."
     ],
     "cost": {},
     "players": "1+",
@@ -6871,7 +6871,7 @@ const catalogDeckC: readonly GeneratedCatalogCardDefinition[] = [
     "number": 88,
     "category": "FARM_PLANNER",
     "desc": [
-      "Wood rooms cost you 2 <WOOD> less. Your 3rd and 4th <STABLE> each cost you 1 <WOOD> less. Your 13th to 15th <FENCE> each cost you nothing."
+      "<WOOD> rooms cost you 2 <WOOD> less. Your 3rd and 4th <STABLE> each cost you 1 <WOOD> less. Your 13th to 15th <FENCE> each cost you nothing."
     ],
     "cost": {},
     "players": "1+",
@@ -7430,7 +7430,7 @@ const catalogDeckC: readonly GeneratedCatalogCardDefinition[] = [
     "number": 128,
     "category": "FARM_PLANNER",
     "desc": [
-      "Wood rooms now cost you 1 <REED>, and additionally 5 <WOOD> through round 5, 4 <WOOD> in rounds 6 and 7, and 3 <WOOD> in round 8 and later."
+      "<WOOD> rooms now cost you 1 <REED>, and additionally 5 <WOOD> through round 5, 4 <WOOD> in rounds 6 and 7, and 3 <WOOD> in round 8 and later."
     ],
     "cost": {},
     "players": "3+",
@@ -7727,7 +7727,7 @@ const catalogDeckC: readonly GeneratedCatalogCardDefinition[] = [
     "number": 149,
     "category": "FARM_PLANNER",
     "desc": [
-      "Each time another player renovates to <STONE>, if you live in a clay house, you can pay 2 <FOOD> to build a clay room at no additional cost."
+      "Each time another player renovates to <STONE>, if you live in a clay house, you can pay 2 <FOOD> to build a <CLAY> room at no additional cost."
     ],
     "cost": {},
     "players": "4+",
@@ -8390,7 +8390,7 @@ const catalogDeckD: readonly GeneratedCatalogCardDefinition[] = [
     "number": 15,
     "category": "FARM_PLANNER",
     "desc": [
-      "Each time you build a clay room, you can pay 2 <CLAY>, 1 <WOOD>, and 1 <REED> instead of 5 <CLAY> and 2 <REED>."
+      "Each time you build a <CLAY> room, you can pay 2 <CLAY>, 1 <WOOD>, and 1 <REED> instead of 5 <CLAY> and 2 <REED>."
     ],
     "cost": {
       "wood": 2
@@ -8774,7 +8774,7 @@ const catalogDeckD: readonly GeneratedCatalogCardDefinition[] = [
     "number": 34,
     "category": "POINTS_PROVIDER",
     "desc": [
-      "During scoring, if you then have more stone rooms than people, you get 4 bonus <SCORE>. You can only use one card to get bonus <SCORE> for your stone house."
+      "During scoring, if you then have more <STONE> rooms than people, you get 4 bonus <SCORE>. You can only use one card to get bonus <SCORE> for your stone house."
     ],
     "cost": {
       "wood": 1,
@@ -10268,7 +10268,7 @@ const catalogDeckD: readonly GeneratedCatalogCardDefinition[] = [
     "number": 121,
     "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
-      "Renovating to <CLAY> only costs you exactly 1 <CLAY> and 1 <REED>. Each clay room only costs you 3 <CLAY> and 2 <REED> to build."
+      "Renovating to <CLAY> only costs you exactly 1 <CLAY> and 1 <REED>. Each <CLAY> room only costs you 3 <CLAY> and 2 <REED> to build."
     ],
     "cost": {},
     "players": "1+",
@@ -10879,7 +10879,7 @@ const catalogDeckD: readonly GeneratedCatalogCardDefinition[] = [
     "number": 163,
     "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
-      "When you play this card, you immediately get 2 <STONE>. Each time another player renovates to <STONE> or builds a stone room, you get 1 <STONE>."
+      "When you play this card, you immediately get 2 <STONE>. Each time another player renovates to <STONE> or builds a <STONE> room, you get 1 <STONE>."
     ],
     "cost": {},
     "players": "4+",
@@ -11865,7 +11865,7 @@ const catalogDeckE: readonly GeneratedCatalogCardDefinition[] = [
     "number": 49,
     "category": "FOOD_PROVIDER",
     "desc": [
-      "Each time after any player (including you) builds at least 1 wood room, you get 1 <FOOD>."
+      "Each time after any player (including you) builds at least 1 <WOOD> room, you get 1 <FOOD>."
     ],
     "cost": {
       "stone": 1
@@ -13396,7 +13396,7 @@ const catalogDeckE: readonly GeneratedCatalogCardDefinition[] = [
     "number": 150,
     "category": "ACTIONS_BOOSTER",
     "desc": [
-      "You can use an action space providing both <STONE> and a different building resource even if it is occupied by another player. Stone rooms cost you 2 <STONE> less each."
+      "You can use an action space providing both <STONE> and a different building resource even if it is occupied by another player. <STONE> rooms cost you 2 <STONE> less each."
     ],
     "cost": {},
     "players": "4+",
@@ -13904,7 +13904,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 16,
     "category": "FARM_PLANNER",
     "desc": [
-      "Once this game, when you build at least 1 <FENCE>, you can return 1 Wood Room from your Farmyard board to your supply and build up to 7 <FENCE> at no cost."
+      "Once this game, when you build at least 1 <FENCE>, you can return 1 <WOOD> Room from your Farmyard board to your supply and build up to 7 <FENCE> at no cost."
     ],
     "cost": {},
     "prerequisite": "1 Occupation",
@@ -13921,7 +13921,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 17,
     "category": "FARM_PLANNER",
     "desc": [
-      "Each time you build a Stone Room, you can also plow 1 <FIELD>. If you paid at least 1 <STONE> for that Room, you can plow up to 2 <FIELD> instead."
+      "Each time you build a <STONE> Room, you can also plow 1 <FIELD>. If you paid at least 1 <STONE> for that Room, you can plow up to 2 <FIELD> instead."
     ],
     "cost": {},
     "implemented": false,
@@ -16454,10 +16454,10 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 14,
     "category": "FARM_PLANNER",
     "desc": [
-      "Add 4 to the current Round and place 1 Stone Room on the corresponding Round space. At the start of that Round, you can add that Room to your House at no cost."
+      "Add 4 to the current Round and place 1 <STONE> Room on the corresponding Round space. At the start of that Round, you can add that Room to your House at no cost."
     ],
     "cost": {},
-    "prerequisite": "Exactly 2 Stone Rooms",
+    "prerequisite": "Exactly 2 <STONE> Rooms",
     "implemented": false,
     "kind": "minor"
   },
@@ -17724,7 +17724,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 87,
     "category": "FARM_PLANNER",
     "desc": [
-      "Each time you build a Wood Room, if you have 2/3/5 Pastures, you can pay 2/3/4 Building Resources of your choice less."
+      "Each time you build a <WOOD> Room, if you have 2/3/5 Pastures, you can pay 2/3/4 Building Resources of your choice less."
     ],
     "cost": {},
     "players": "1+",
@@ -18632,7 +18632,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 151,
     "category": "ACTIONS_BOOSTER",
     "desc": [
-      "Place 1 <STABLE>, 4 <FENCE>, and 1 Wood Room on Round spaces 6, 8, and 10, respectively. At the start of these Rounds, you can build the respective Item paying 1 <WOOD> less."
+      "Place 1 <STABLE>, 4 <FENCE>, and 1 <WOOD> Room on Round spaces 6, 8, and 10, respectively. At the start of these Rounds, you can build the respective Item paying 1 <WOOD> less."
     ],
     "cost": {},
     "players": "4+",
@@ -18907,7 +18907,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 2,
     "category": "FARM_PLANNER",
     "desc": [
-      "Immediately exchange a <FIELD> that is adjacent to your House for a free Stone Room, losing the Goods in that <FIELD>, if any."
+      "Immediately exchange a <FIELD> that is adjacent to your House for a free <STONE> Room, losing the Goods in that <FIELD>, if any."
     ],
     "cost": {
       "stone": 1
@@ -19117,7 +19117,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 15,
     "category": "FARM_PLANNER",
     "desc": [
-      "Each time you use the __Farm Expansion__ action space, additionally or alternatively, you can build both 1 Wood Room and 1 <STABLE> for a total of 5 <WOOD> and 1 <REED>."
+      "Each time you use the __Farm Expansion__ action space, additionally or alternatively, you can build both 1 <WOOD> Room and 1 <STABLE> for a total of 5 <WOOD> and 1 <REED>."
     ],
     "cost": {
       "wood": 1
@@ -19360,7 +19360,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 30,
     "category": "POINTS_PROVIDER",
     "desc": [
-      "During scoring, you get 2 <SCORE> for each Stone Room that you have. You can only use one card to get <SCORE> for your Stone House."
+      "During scoring, you get 2 <SCORE> for each <STONE> Room that you have. You can only use one card to get <SCORE> for your Stone House."
     ],
     "cost": {
       "wood": 3,
@@ -20442,7 +20442,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 98,
     "category": "POINTS_PROVIDER",
     "desc": [
-      "Immediately pay 2 <FOOD>. During scoring, you get 1 <SCORE> for each Stone Room that you have. You can only use one card to get <SCORE> for your Stone House."
+      "Immediately pay 2 <FOOD>. During scoring, you get 1 <SCORE> for each <STONE> Room that you have. You can only use one card to get <SCORE> for your Stone House."
     ],
     "cost": {},
     "extraVp": true,
@@ -20587,7 +20587,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 108,
     "category": "FOOD_PROVIDER",
     "desc": [
-      "In each Returning Home Phase, if your House has exactly 2 Rooms, you get 1 <FOOD> or, if your House has 3+ Wood Rooms, you can exchange exactly 1 <GRAIN> for 3 <FOOD>."
+      "In each Returning Home Phase, if your House has exactly 2 Rooms, you get 1 <FOOD> or, if your House has 3+ <WOOD> Rooms, you can exchange exactly 1 <GRAIN> for 3 <FOOD>."
     ],
     "cost": {},
     "players": "1+",
@@ -21736,7 +21736,7 @@ const catalogDeckM: readonly GeneratedCatalogCardDefinition[] = [
     "number": 32,
     "category": "FARM_PLANNER",
     "desc": [
-      "This card provides room for one person. In the feeding phase of each harvest, it must be heated with 1 <FUEL>. Instead of a __Renovation__ action, you can remove this card from play and add 1 wooden room to your wood house at no cost."
+      "This card provides room for one person. In the feeding phase of each harvest, it must be heated with 1 <FUEL>. Instead of a __Renovation__ action, you can remove this card from play and add 1 <WOOD> room to your wood house at no cost."
     ],
     "rules": [
       "Pay the 1 <FUEL> for the Peat Hut separately from heating your house."
@@ -21807,7 +21807,7 @@ const catalogDeckM: readonly GeneratedCatalogCardDefinition[] = [
     "number": 36,
     "category": "FARM_PLANNER",
     "desc": [
-      "Wooden rooms only cost you 3 <WOOD> and 1 <REED> each."
+      "<WOOD> rooms only cost you 3 <WOOD> and 1 <REED> each."
     ],
     "cost": {},
     "prerequisite": "No Moors",

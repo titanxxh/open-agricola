@@ -7,9 +7,9 @@ export const G014_ExpansionPlans = defineMinorCard({
     deck: "G",
     number: 14,
     category: "FARM_PLANNER",
-    desc: ["Add 4 to the current Round and place 1 Stone Room on the corresponding Round space. At the start of that Round, you can add that Room to your House at no cost."],
+    desc: ["Add 4 to the current Round and place 1 <STONE> Room on the corresponding Round space. At the start of that Round, you can add that Room to your House at no cost."],
     cost: {},
-    prerequisite: "Exactly 2 Stone Rooms",
+    prerequisite: "Exactly 2 <STONE> Rooms",
     implemented: false,
   },
 })

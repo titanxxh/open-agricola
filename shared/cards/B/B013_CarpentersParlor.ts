@@ -29,7 +29,7 @@ export const B013_CarpentersParlor = defineMinorCard({
     deck: 'B',
     number: 13,
     category: 'FARM_PLANNER',
-    desc: ['Wooden rooms only cost you 2 <WOOD> and 2 <REED> each.'],
+    desc: ['<WOOD> rooms only cost you 2 <WOOD> and 2 <REED> each.'],
     cost: { wood: 1, stone: 1 },
   },
   impl: cardImpl,

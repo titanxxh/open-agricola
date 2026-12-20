@@ -30,7 +30,7 @@ export const C005_Remodeling = defineMinorCard({
     deck: "C",
     number: 5,
     category: "BUILDING_RESOURCE_PROVIDER",
-    desc: ["You immediately get 1 <CLAY> for each clay room and for each major improvement you have."],
+    desc: ["You immediately get 1 <CLAY> for each <CLAY> room and for each major improvement you have."],
     cost: { food: 1 },
     passing: true,
   },
