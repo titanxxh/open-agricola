@@ -43,7 +43,7 @@ type GeneratedCatalogCardDefinition = CardDefinition & {
   kind: 'minor' | 'occupation' | 'playerAction'
 }
 
-export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] = [
+const catalogDeckA: readonly GeneratedCatalogCardDefinition[] = [
   {
     "id": "A001_Source",
     "name": "Source",
@@ -52,6 +52,14 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "desc": [],
     "kind": "minor"
   },
+]
+
+const catalogDeckCommunity: readonly GeneratedCatalogCardDefinition[] = [
+]
+
+export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] = [
+  ...catalogDeckA,
+  ...catalogDeckCommunity,
 ]
 `,
       upstream_community_md: '# CC\n<!-- community-card-entries:begin -->\n| ID |\n<!-- community-card-entries:end -->\n',

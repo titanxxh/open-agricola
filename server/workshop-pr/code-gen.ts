@@ -388,7 +388,7 @@ export function patchCatalogGenerated(
   const meta = extractGeneratedCardMeta(args.card_content, args.card_id)
   const entryLines = catalogEntryLiteral(meta, args.card_type)
   const lines = source.split('\n')
-  const chunkStart = lines.findIndex((line) => line.startsWith('const catalogDeckCommunity:'))
+  const chunkStart = lines.findIndex((line) => /^const catalogDeckCommunity\b/.test(line))
   const chunkEnd = chunkStart === -1 ? -1 : lines.findIndex((line, index) => index > chunkStart && line === ']')
   if (chunkEnd === -1) {
     throw new Error('catalog.generated.ts structure not recognized')
