@@ -1,6 +1,5 @@
 import { createHash, createHmac, randomBytes } from 'node:crypto'
 
-/** Real RustFS IAM credentials, restricted to one throwaway bucket prefix. */
 export async function scopedObjectAccount(root: NodeJS.ProcessEnv, bucket: string, prefix: string) {
   if (!/^oa-prerelease-test-[a-f0-9]+$/.test(bucket) || prefix !== 'live/') throw new Error('Expected an isolated native test bucket')
   const accessKey = `test${randomBytes(8).toString('hex')}`, secretKey = randomBytes(32).toString('hex')

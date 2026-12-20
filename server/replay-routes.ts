@@ -31,7 +31,6 @@ const PRIVATE_ASSET_ROUTE = /^\/api\/v1\/replays\/([^/]+)\/assets\/([a-f0-9]{64}
 const ASSET_ROUTE = /^\/replay-assets\/([a-f0-9]{64})$/
 const CONTEXT_ID = /^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/
 const MAX_RESPONSE_BYTES = REPLAY_BRIDGE_MAX_BYTES
-const MAX_SEGMENT_BYTES = REPLAY_SEGMENT_MAX_BYTES
 const READ_LIMIT_PER_MINUTE = 240
 export const SEGMENT_READ_LIMIT_PER_MINUTE = 30
 const BUSY_RETRY_AFTER_SECONDS = 2
@@ -341,7 +340,6 @@ const handlePackageRoute = async (
   route: { roomId: string; segment: { segmentNo: number; contentHash: string } | null },
   signal: AbortSignal,
 ): Promise<void> => {
-  // A private segment passes every check of its manifest first, and the archive is checked again before bytes leave.
   const refused = isPrerelease() ? await store.archiveUnavailable(route.roomId) : null
   if (refused) { sendJson(req, res, refused); return }
   let response: ReplayPackageManifestResponse | null = null
