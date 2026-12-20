@@ -39,6 +39,12 @@
       "dependsOn": [],
       "sourceSha": "dc2fd8567b884e0cfb1b9ebbc07cad83809b4eb9",
       "integratedSha": "2ea459aba5a740f7aeab307989fef42f763a7de9"
+    },
+    {
+      "id": "fgh-decks",
+      "dependsOn": [],
+      "sourceSha": "2b7c4b8844489233d563ad353764997bc6bfa847",
+      "integratedSha": "e656577418dccfe6d06166e64b887861a3658bec"
     }
   ]
 }
