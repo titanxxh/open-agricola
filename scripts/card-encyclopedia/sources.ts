@@ -4,6 +4,7 @@ import { majorCardDefinitionsList } from '../../shared/cards/major/generated'
 import { sixPlayerDuplicateMajorImprovementIds, standardMajorImprovementIds } from '../../shared/cards/major/supply'
 import type { MajorCardDisplay } from '../../shared/cards/major/types'
 import { CLASSIC_EDITION_ENABLED } from '../../shared/contract/card-edition'
+import { FGH_DECKS_ENABLED, isFghDeck } from '../../shared/contract/fgh-decks'
 import type { CardDefinition } from '../../shared/contract/cards'
 import { moorSpecialActionCardDefinitions } from '../../shared/moor/special-action-cards'
 import { moorStartCards, type MoorStartCardDefinition } from '../../shared/moor/start-cards'
@@ -28,8 +29,11 @@ export type EncyclopediaSources = {
   readonly scanCards: readonly ScanCard[]
 }
 
-export const loadEncyclopediaSources = (classicEditionEnabled = CLASSIC_EDITION_ENABLED): EncyclopediaSources => ({
-  ordinaryCards: catalogCardDefinitions,
+export const loadEncyclopediaSources = (
+  classicEditionEnabled = CLASSIC_EDITION_ENABLED,
+  fghDecksEnabled = FGH_DECKS_ENABLED,
+): EncyclopediaSources => ({
+  ordinaryCards: fghDecksEnabled ? catalogCardDefinitions : catalogCardDefinitions.filter(card => !isFghDeck(card.deck)),
   classicCards: classicEditionEnabled ? classicCardDefinitions : [],
   majorCards: majorCardDefinitionsList,
   baseMajorIds: standardMajorImprovementIds,

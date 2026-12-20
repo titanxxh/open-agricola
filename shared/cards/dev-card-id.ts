@@ -1,7 +1,7 @@
 import { allMinorImprovementCards, allOccupationCards, getCardDefinition } from './catalog'
 import { getClassicCardsByDeckNumber } from './classic-catalog'
 
-const deckNumberInputRe = /^([A-E]|C[A-Z]+)(\d+)$/i
+const deckNumberInputRe = /^([A-H]|C[A-Z]+)(\d+)$/i
 
 export const resolveDevCardIdInput = (input: string): string => {
   const trimmed = input.trim()

@@ -10,6 +10,8 @@ describe('dev deck-number shorthand', () => {
   it('keeps single-letter shorthand on the revised decks', () => {
     expect(resolveDevCardIdInput('C97')).toBe('C097_SeedResearcher')
     expect(resolveDevCardIdInput('e97')).toBe('E097_Beneficiary')
+    expect(resolveDevCardIdInput('g4')).toBe('G004_ExecutiveBoar')
+    expect(resolveDevCardIdInput('H168')).toBe('H168_Smallholder')
   })
 
   it('passes unknown classic numbers through unchanged', () => {

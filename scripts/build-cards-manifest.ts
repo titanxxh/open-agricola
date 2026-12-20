@@ -479,7 +479,7 @@ export function parseCardFile(filePath: string, options: ParseCardFileOptions = 
 
 export function buildCardsManifest(cardsRoot: string): CardsManifest {
   const manifest: CardsManifest = {}
-  const decks = ['A', 'B', 'C', 'D', 'E', 'M', 'major', 'community']
+  const decks = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'M', 'major', 'community']
   const repoRoot = path.resolve(cardsRoot, '..', '..')
   const scanDir = (deckDir: string, parseOptions?: ParseCardFileOptions) => {
     if (!fs.existsSync(deckDir)) return

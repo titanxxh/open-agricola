@@ -171,7 +171,7 @@ describe('effects architecture guard', () => {
   })
 
   it('keeps consequence annotations out of card-owned runtime declarations', () => {
-    const offenders = ['A', 'B', 'C', 'D', 'E', 'M', 'major'].flatMap(directory => readdirSync(join(cardsDir, directory))
+    const offenders = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'M', 'major'].flatMap(directory => readdirSync(join(cardsDir, directory))
       .filter(file => file.endsWith('.ts'))
       .flatMap(file => cardPresentationOffenders(readFileSync(join(cardsDir, directory, file), 'utf8'), file).map(reason => `${directory}/${file}: ${reason}`)))
     expect(offenders).toEqual([])

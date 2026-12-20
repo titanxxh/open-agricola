@@ -20,7 +20,7 @@ import { isScanSkin, scanPlainText, scanPrintedText, type ScanCard } from '../..
 import type { EncyclopediaSources, MajorCardSource, OrdinaryCardSource } from './sources'
 import { cardTexts, moorSpecialActionTexts, moorStartTexts, parentTexts, seasonTexts } from './text'
 
-const OFFICIAL_DECKS = ['A', 'B', 'C', 'D', 'E', 'M'] as const
+const OFFICIAL_DECKS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'M'] as const
 const PRINTED_RESOURCES = new Set<string>(PAYMENT_RESOURCE_KEYS)
 const PRINTED_COMPLEX_COST_FIELDS = new Set(['fee', 'fees', 'cards'])
 

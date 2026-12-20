@@ -7,6 +7,7 @@ import { PARENT_CARD_IDS } from '../../shared/parents'
 import { SCAN_CARDS } from '../../shared/scan-cards'
 import { seasonIds } from '../../shared/seasons/types'
 import type { EncyclopediaSourceKind } from '../../shared/contract/card-encyclopedia'
+import { isFghDeck } from '../../shared/contract/fgh-decks'
 import { buildEncyclopediaEntries } from '../card-encyclopedia/catalog'
 import { loadEncyclopediaSources, type OrdinaryCardSource } from '../card-encyclopedia/sources'
 
@@ -14,7 +15,7 @@ const playerCounts = [1, 2, 3, 4, 5, 6]
 const unique = (ids: readonly string[]) => [...new Set(ids)].sort()
 
 const publishedIdentities: Record<EncyclopediaSourceKind, string[]> = {
-  card: unique([...minorImprovementCards, ...occupationCards].map((card) => card.id)),
+  card: unique([...minorImprovementCards, ...occupationCards].filter((card) => !isFghDeck(card.deck)).map((card) => card.id)),
   major: unique([
     ...standardMajorImprovementIds,
     ...playerCounts.flatMap((count) => [false, true].flatMap((enableFarmersOfTheMoor) =>
@@ -54,6 +55,22 @@ describe('card encyclopedia catalog membership (D1)', () => {
     expect(enabled.slice(entries.length)).toEqual(classic)
   })
 
+  it('adds the F, G and H deck groups after E only when their switch is on', () => {
+    const enabled = buildEncyclopediaEntries(loadEncyclopediaSources(false, true))
+    const fgh = enabled.filter((entry) => ['F', 'G', 'H'].includes(entry.group))
+
+    expect(entries.some((entry) => ['F', 'G', 'H'].includes(entry.group))).toBe(false)
+    expect(['F', 'G', 'H'].map((deck) => fgh.filter((entry) => entry.group === deck).length)).toEqual([168, 168, 168])
+    expect(fgh.find((entry) => entry.sourceId === 'G004_ExecutiveBoar')).toMatchObject({
+      group: 'G',
+      displayNumber: 'G004',
+      face: { kind: 'card', cardId: 'G004_ExecutiveBoar', cardType: 'minor' },
+    })
+    expect(JSON.stringify(enabled.filter((entry) => !['F', 'G', 'H'].includes(entry.group)))).toBe(JSON.stringify(entries))
+    const groups = [...new Set(enabled.map((entry) => entry.group))]
+    expect(groups.slice(groups.indexOf('E'), groups.indexOf('E') + 5)).toEqual(['E', 'F', 'G', 'H', 'M'])
+  })
+
   it.each(Object.entries(publishedIdentities))('lists exactly the published %s identities', (kind, expected) => {
     expect(expected.length).toBeGreaterThan(0)
     expect(unique(entries.filter((entry) => entry.sourceKind === kind).map((entry) => entry.sourceId))).toEqual(expected)
@@ -86,7 +103,7 @@ describe('card encyclopedia catalog membership (D1)', () => {
         counterexample('CUSTOM_CommunityHelper', 'community', 'minor'),
         counterexample('CUSTOM_WorkshopDraft', 'CUSTOM', 'occupation'),
         counterexample('STUB_BeforeBakeGainClay', 'STUB', 'minor'),
-        counterexample('F001_FutureExpansion', 'F', 'minor'),
+        counterexample('Z001_FutureExpansion', 'Z', 'minor'),
       ],
     })
     expect(contaminated.map((entry) => entry.key)).toEqual(entries.map((entry) => entry.key))

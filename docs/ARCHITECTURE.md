@@ -113,7 +113,7 @@ shared/        No React; shared by frontend, backend, and sandbox
 ├── engine/        Node-tree engine + EngineStack
 ├── session/       GameCore + phases/ for setup, round, harvest, and draft
 ├── actions/       Action definitions, effects/, payment/, and hooks
-├── cards/         Card Source by decks A–E, M, major and community; each card owns meta + impl
+├── cards/         Card Source by decks A–H, M, major and community; each card owns meta + impl
 ├── domain/        Domain aggregates: PlayerBoard, farmyard, pasture, scoring, ...
 ├── draft/         Asynchronous card selection
 ├── custom-code/   Workshop Card Source structural admission

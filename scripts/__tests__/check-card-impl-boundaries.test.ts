@@ -20,7 +20,7 @@ import {
 } from '../check-card-impl-boundaries'
 
 const writeFixture = (root: string, rel: string, content: string): string => {
-  for (const directory of ['A', 'B', 'C', 'D', 'E', 'M', 'major', 'community', 'helpers', '__stubs__']) {
+  for (const directory of ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'M', 'major', 'community', 'helpers', '__stubs__']) {
     const scope = path.join(root, 'shared/cards', directory)
     mkdirSync(scope, { recursive: true })
     writeFileSync(path.join(scope, 'scope.ts'), 'export {}')
@@ -859,7 +859,7 @@ describe('check-card-impl-boundaries', () => {
 
   it('scans every production Card Impl field-boundary directory', () => {
     const root = mkdtempSync(path.join(tmpdir(), 'card-impl-boundaries-'))
-    const expected = ['A', 'B', 'C', 'D', 'E', 'M', 'major', 'community', 'helpers'].map((dir) =>
+    const expected = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'M', 'major', 'community', 'helpers'].map((dir) =>
       writeFixture(root, `shared/cards/${dir}/example.ts`, 'export const value = 1'),
     )
 

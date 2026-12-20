@@ -2,6 +2,7 @@ import type { FenceSegment, FenceSegmentSource, GameState, PlayerState, Resource
 import type { DraftMode } from '../draft/types'
 import type { SoloHandMode } from '../contract/game-creation'
 import type { CardEdition } from '../contract/card-edition'
+import { exposedRevisedDeckIds, type RevisedDeckId } from '../contract/fgh-decks'
 import { createSeededRng, shuffleWithRng, type GameSeed } from '../utils/rng'
 import { tryAddRoomTile } from '../domain/farmyard'
 import { findPlayerById } from '../domain/player'
@@ -62,8 +63,8 @@ export const normalizeFenceSegments = (
     .filter((s): s is FenceSegment => s !== null)
 }
 
-export const defaultSandboxDeckIds = ['A', 'B', 'C', 'D', 'E'] as const
-export type DefaultSandboxDeckId = typeof defaultSandboxDeckIds[number]
+export const defaultSandboxDeckIds: readonly RevisedDeckId[] = exposedRevisedDeckIds()
+export type DefaultSandboxDeckId = RevisedDeckId
 export const defaultSandboxPlayerNames = ['Player 1', 'Player 2', 'Player 3', 'Player 4', 'Player 5', 'Player 6'] as const
 
 export type InitialStateOptions = {

@@ -1,4 +1,5 @@
 import { t as translateMessage } from '../../../shared/i18n'
+import { exposedRevisedDeckIds } from '../../../shared/contract/fgh-decks'
 import { extractPrNumber } from '../../services/workshop-pr'
 import type { SandboxStartResult } from './sandbox-playtest'
 
@@ -40,7 +41,7 @@ export type SandboxSettings = {
 
 export const DEFAULT_SANDBOX_SETTINGS: SandboxSettings = {
   player_count: 2,
-  deck_ids: ['A', 'B', 'C', 'D', 'E'],
+  deck_ids: exposedRevisedDeckIds(),
   enable_through_the_seasons: false,
   enable_farmers_of_the_moor: false,
   allow_incomplete_farmers_of_the_moor_minor_deal: false,
