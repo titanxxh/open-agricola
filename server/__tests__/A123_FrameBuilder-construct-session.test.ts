@@ -41,7 +41,7 @@ const setup3RoomsClayHouse = (resources: Record<string, number>) => {
   }
   session.loadState(state)
   const after = session.getState().state.players[0]!
-  const quotes = PaymentSolver.affordableRoomPayments({ state: session.state, player: after }, 4)
+  const quotes = PaymentSolver.affordableRoomPayments({ state: session.state, payer: after, farmOwner: after }, 4)
   return { player: after, counts: Array.from(quotes, quote => quote.amount) }
 }
 

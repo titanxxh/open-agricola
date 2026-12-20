@@ -36,7 +36,7 @@ describe('construct cost via unified enumerate', () => {
       Object.assign(player.resources, { clay, reed })
       const conditions = { minNumRooms: 2 }
       const quotes = affordableRoomPayments({
-        state, player,
+        state, payer: player, farmOwner: player,
         adjustments: { bonuses: [
           { conditions, choices: [{ discount: { clay: 6 } }, { discount: { reed: 4 } }] },
           { conditions, discount: { clay: 4 } },
