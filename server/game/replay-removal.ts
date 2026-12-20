@@ -551,7 +551,6 @@ export async function applyReplayRemovalLedger(
   }
 }
 
-/** Internal pre retention, using the existing restore-compatible erasure format. */
 export async function expirePrereleaseReplay(
   db: Database,
   options: { roomId: string; resources: ResourceStore; now?: () => number },

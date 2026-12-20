@@ -4,7 +4,6 @@ import type {
   ReplayPackageSegmentDescriptor,
 } from '../../shared/replay-package/format'
 
-/** The two things playback reads. The private bridge carries the same requests. */
 export type ReplayPackageRead =
   | { kind: 'packageManifest' }
   | { kind: 'packageSegment'; segmentNo: number; contentHash: string }
