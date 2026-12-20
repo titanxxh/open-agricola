@@ -28,12 +28,12 @@ const publishedIdentities: Record<EncyclopediaSourceKind, string[]> = {
   scan: unique(SCAN_CARDS.map((card) => card.id)),
 }
 
-const sources = loadEncyclopediaSources(false)
+const sources = loadEncyclopediaSources(false, false)
 const entries = buildEncyclopediaEntries(sources)
 
 describe('card encyclopedia catalog membership (D1)', () => {
   it('adds a classic group with printed deck numbers only when enabled', () => {
-    const enabled = buildEncyclopediaEntries(loadEncyclopediaSources(true))
+    const enabled = buildEncyclopediaEntries(loadEncyclopediaSources(true, false))
     const classic = enabled.filter((entry) => entry.group === 'classic')
 
     expect(entries.some((entry) => entry.group === 'classic')).toBe(false)

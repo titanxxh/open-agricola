@@ -4,7 +4,7 @@ import { isFghDeck } from '../../shared/contract/fgh-decks'
 import { buildEncyclopediaEntries, projectPlayers } from '../card-encyclopedia/catalog'
 import { loadEncyclopediaSources } from '../card-encyclopedia/sources'
 
-const entries = buildEncyclopediaEntries(loadEncyclopediaSources(false))
+const entries = buildEncyclopediaEntries(loadEncyclopediaSources(false, false))
 const byKey = new Map(entries.map((entry) => [entry.key, entry]))
 const entry = (key: string) => {
   const found = byKey.get(key)
