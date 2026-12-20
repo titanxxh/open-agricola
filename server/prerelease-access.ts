@@ -77,7 +77,6 @@ export function prereleaseSocketAllowed(ws: WebSocket): boolean {
 type PrereleaseSocketCloseReason = Extract<PrereleaseAccessErrorCode,
   'prerelease_runtime_changed' | 'prerelease_access_expired' | 'prerelease_access_paused'>
 
-/** The browser uses this reason to stop local execution as soon as access ends. */
 export function closePrereleaseSocket(ws: WebSocket): void {
   if (!isPrerelease()) return
   const row = sockets.get(ws)
@@ -88,7 +87,7 @@ export function closePrereleaseSocket(ws: WebSocket): void {
       const service = getPrereleaseSessions()
       if (service && (row.binding.buildId !== service.runtime.buildId || row.binding.generationId !== service.runtime.generationId)) reason = 'prerelease_runtime_changed'
       else if (service?.status(row.token) === 'expired') reason = 'prerelease_access_expired'
-    } catch { /* Unknown identity state pauses execution without asserting revocation. */ }
+    } catch {}
   }
   ws.close(1008, reason)
 }

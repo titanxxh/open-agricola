@@ -147,7 +147,6 @@ it('keeps prerelease Multihand accounts unseated until the host starts, then bin
     expect(await db.prepare('SELECT state_json,team_members_json FROM rooms WHERE id=?').get(roomId)).toEqual(beforeStart)
     expect((await peers[1]!.mutate({ type: 'startTeamGame' }, undefined, roomId)).ok).toBe(false)
     expect(await db.prepare('SELECT state_json,team_members_json FROM rooms WHERE id=?').get(roomId)).toEqual(beforeStart)
-    // #2039: the host start copies each member's account default into every seat that member controls.
     await new GamePreferencesStore(db).write(userIds[1]!, { autoResolveIndependentReactions: false })
     expect((await peers[0]!.mutate({ type: 'startTeamGame' }, undefined, roomId)).ok).toBe(true)
     expect(await db.prepare('SELECT player_index,user_id FROM room_players WHERE room_id=? ORDER BY player_index').all(roomId)).toEqual([

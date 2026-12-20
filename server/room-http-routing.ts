@@ -1,7 +1,6 @@
 import { request, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { RoomDirectory } from './game/room-directory'
 
-/** Call only after application admission; the owner repeats admission and Room authorization. */
 export async function forwardRoomRequest(req: IncomingMessage, res: ServerResponse, directory: Pick<RoomDirectory, 'currentRoute' | 'instances'>,
   instanceId: string, roomId: string): Promise<boolean> {
   const disconnected = () => req.aborted || res.destroyed || res.writableEnded

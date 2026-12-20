@@ -181,6 +181,7 @@ export class RoomHistoryStore {
         enableFarmersOfTheMoor: snapshot.state.enableFarmersOfTheMoor,
         enableCommunityDeck: snapshot.state.enableCommunityDeck,
         players: snapshot.state.players.map(({ name, nameIsDefault, color }) => ({ name, nameIsDefault, color })),
+        ...(snapshot.state.team ? { team: { configuration: snapshot.state.team.configuration } } : {}),
       } }) : undefined,
       sessionCursor: {
         engineStackCursor: {

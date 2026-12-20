@@ -11,7 +11,6 @@ import {
   galleryEntries, galleryNames, LANDSCAPE, MOBILE, NARROW, newVisitor, resultsHeading, selectedFilters, tabTo,
 } from './helpers/encyclopedia'
 
-/** Classic entries that a filter adds when the classic editions are on (prerelease, ADR 0049), as gallery names. */
 const classicItems = CLASSIC_EDITION_ENABLED ? (() => {
   const entries = buildEncyclopediaEntries(loadEncyclopediaSources(true))
   const documents = buildSearchDocuments(entries, loadEncyclopediaLanguages())
