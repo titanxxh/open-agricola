@@ -4,7 +4,6 @@ import { parseViewerManifest } from '../storage/replay-resources'
 import { expirePrereleaseReplay } from './replay-removal'
 import { PRERELEASE_ARCHIVE_RETENTION_MS } from './prerelease-archive-retention'
 
-/** Only obsolete programs can lose their global references; resources keep backup locks. */
 export async function retireUnusedPrereleaseViewers(resources: ResourceStore, installedBuildId: string): Promise<string[]> {
   if (process.env.RELEASE_CHANNEL !== 'prerelease') return []
   if (!/^[a-f0-9]{64}$/.test(installedBuildId)) throw new Error('Installed Viewer identity is required for collection')
@@ -32,7 +31,6 @@ export async function retireUnusedPrereleaseViewers(resources: ResourceStore, in
   return retired.map(entry => entry.id)
 }
 
-/** Reads enforce the deadline immediately; this bounded sweep reclaims durable data. */
 export async function collectPrereleaseArchives(
   db: PostgresDatabase,
   resources: ResourceStore,

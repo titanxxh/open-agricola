@@ -253,7 +253,6 @@ export class PrereleaseSessions {
     this.leases.set(hash(token), lease)
     return { token, user: persisted.user, expiresAt, validUntil: Math.min(state.validUntil, persisted.validUntil, expiresAt), returnPath }
   }
-  /** Keep shared revocation serialized through the actual HTTP publication. */
   async publishSession(token: string, publish: (session: PrereleaseSession) => void): Promise<boolean> {
     return this.db.transaction(async () => {
       const session = await this.readPersisted(token, { lock: 'share' })
@@ -306,7 +305,6 @@ export class PrereleaseSessions {
     this.failures.delete(key); this.leases.set(key, lease)
     return { user: this.user(state), expiresAt: row.expires_at, validUntil: Math.min(state.validUntil, row.expires_at) }
   }
-  /** Publication keeps the caller's row lock and never refreshes identity under it. */
   async readPersisted(token: string, options: { db?: PostgresDatabase; now?: number; lock?: 'share' | 'update' } = {}): Promise<PrereleaseSession | null> {
     if (!secret(token)) return null
     const db = options.db ?? this.db, checkpoint = this.checkpoint()
@@ -394,7 +392,6 @@ export class PrereleaseSessions {
           await this.db.prepare('DELETE FROM prerelease_browser_handoffs WHERE source_user_id=?').run(event.userId)
           await this.classifyIssued(event.userId, undefined, 'expired', 'account_deleted')
         })()
-        // Shared invalidation must commit before it drains Room queues and erases payloads.
         await this.eraseAccount(event.userId)
         if (await this.db.prepare('SELECT 1 FROM users WHERE id=?').get(event.userId)) throw new Error('External account cleanup is incomplete')
       } else if (event.kind === 'source_revoked') {
@@ -464,7 +461,7 @@ export class PrereleaseSessions {
   }
   start() {
     if (this.timer) return
-    this.timer = setInterval(() => { void this.refreshActive().catch(() => { /* Existing absolute leases remain unchanged on an outage. */ }) }, 1000)
+    this.timer = setInterval(() => { void this.refreshActive().catch(() => {}) }, 1000)
     this.timer.unref()
   }
   close() {

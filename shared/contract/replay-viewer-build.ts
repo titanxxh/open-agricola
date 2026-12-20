@@ -4,7 +4,6 @@ export const REPLAY_BRIDGE_SCHEMA_VERSIONS = [1]
 export type ReplayViewerManifest = {
   entrypoint: 'index.html'
   files: Record<string, string>
-  /** The package version this build reads. Builds without it read the v1 Replay. */
   replayPackageVersion?: number
   bridge?: { protocolVersion: number; replaySchemaVersions: number[]; replayPackageVersions?: number[] }
 }
@@ -42,7 +41,6 @@ export function readReplayViewerManifest(value: unknown): ReplayViewerManifest |
   } }
 }
 
-/** A Replay with a locked package version also needs a build that reads that version through the bridge. */
 export function supportsReplayBridge(manifest: ReplayViewerManifest, schemaVersion: number, packageVersion?: number): boolean {
   return manifest.bridge?.protocolVersion === REPLAY_BRIDGE_PROTOCOL_VERSION
     && manifest.bridge.replaySchemaVersions.includes(schemaVersion)

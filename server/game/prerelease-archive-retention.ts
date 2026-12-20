@@ -3,7 +3,6 @@ import type { PostgresDatabase } from '../database/postgres'
 export const PRERELEASE_ARCHIVE_RETENTION_MS = 30 * 24 * 60 * 60 * 1000
 type Database = Pick<PostgresDatabase, 'prepare'>
 
-/** Reads use one durable snapshot of lifecycle and ending, never an access/update time. */
 export async function prereleaseArchiveReadState(db: Database, roomId: string, now: () => number = Date.now) {
   if (process.env.RELEASE_CHANNEL !== 'prerelease') return undefined
   const row = await db.prepare(`SELECT c.lifecycle, c.removal_reason, (

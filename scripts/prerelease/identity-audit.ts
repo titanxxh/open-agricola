@@ -12,7 +12,6 @@ const grant = (value: unknown): value is string => typeof value === 'string' && 
 const userId = (value: unknown): value is string => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value)
 type Association = { userId: string; sourceGrantId: string; associationId: string; account: { kind: 'deleted' } | { kind: 'active'; subject: { id: string; username: string; displayName: string } } }
 
-/** Owner-validated restore packet remaps privacy provenance, never login rights. */
 export async function applyPrereleaseIdentityAudit(db: PostgresDatabase, value: unknown, now = Date.now()): Promise<{ identities: number; erased: number }> {
   if (!object(value) || !uuid(value.generationId) || typeof value.targetId !== 'string' || !/^prerelease-[a-z0-9-]+$/.test(value.targetId)
     || typeof value.targetFingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(value.targetFingerprint) || typeof value.targetOrigin !== 'string'
@@ -51,7 +50,6 @@ export async function applyPrereleaseIdentityAudit(db: PostgresDatabase, value: 
     for (const association of associations) {
       if (association.account.kind === 'active' && await db.prepare('SELECT 1 FROM prerelease_deleted_subjects WHERE user_id=?').get(association.userId)) throw new Error('Deleted retained identity cannot be recreated')
     }
-    // A restored browser Cookie must not become usable in the replacement generation.
     await db.prepare('DELETE FROM prerelease_sessions').run()
     await db.prepare('DELETE FROM prerelease_browser_handoffs').run()
     let erased = 0
@@ -69,7 +67,6 @@ export async function applyPrereleaseIdentityAudit(db: PostgresDatabase, value: 
               .all<{ user_id: string }>(room.id)
             invites = [...new Set([room.created_by, ...players.map(player => player.user_id)]
               .filter((id): id is string => id !== null && byId.get(id)?.account.kind === 'active'))]
-            // The creator retains implicit access and need not occupy an invitation slot.
             if (invites.length > 5) invites = invites.filter(id => id !== room.created_by)
           }
           if (invites.length > 5) throw new Error('Retained private room exceeds the invitation budget')

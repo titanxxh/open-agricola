@@ -98,7 +98,6 @@ function observeGameSocket(page: Page) {
   return { states, joins, latest: () => states.at(-1) }
 }
 
-/** Pre offers no Issue submission or What's New (#2032); its Lobby and games never request them. */
 function observeClosedFeatureRequests(requested: string[], context: BrowserContext) {
   context.on('request', request => {
     const { pathname } = new URL(request.url())
@@ -106,8 +105,6 @@ function observeClosedFeatureRequests(requested: string[], context: BrowserConte
   })
 }
 
-// Each fixture owns one private temporary directory (logs, certificates, app data). A passing test removes it;
-// a failed test keeps it so the retained launcher and app logs remain available for diagnosis.
 const fixtureDirectories: string[] = []
 test.afterEach(async ({ playwright: _playwright }, testInfo) => {
   const directories = fixtureDirectories.splice(0)
@@ -115,7 +112,6 @@ test.afterEach(async ({ playwright: _playwright }, testInfo) => {
   for (const directory of directories) rmSync(directory, { recursive: true, force: true })
 })
 
-/** Actual pre application and sessions; the formal fixture uses the real authority protocol. */
 async function fixture(playwright: PlaywrightWorkerArgs['playwright'],
   options: { browserName?: PlaywrightWorkerOptions['browserName'] } = {}) {
   expect(process.env.DATABASE_SCHEMA).toMatch(/^test_[a-f0-9]{32}$/)
@@ -234,7 +230,6 @@ async function fixture(playwright: PlaywrightWorkerArgs['playwright'],
       FRONTEND_PORT: String(frontendPort), APP_BASE_PORT: String(appPort), OBSERVABILITY_ENABLED: 'false' }), { mode: 0o600 })
     const launchEnv: NodeJS.ProcessEnv = { ...process.env, LOCAL_ENV_FILE: envFile, OA_VITE_CACHE_DIR: join(directory, 'vite-cache') }
     delete launchEnv.REPLAY_VIEWER_BUILD_ID
-    // Created after setup succeeds; the post-setup close path (not `acquired`) must stop it.
     const close = () => releaseAll([
       async () => { if (existsSync(owned)) await command('bash', ['./restart-local.sh', '--kill-only'], launchEnv, join(directory, 'stop.log')) },
       async () => {
@@ -272,9 +267,6 @@ async function fixture(playwright: PlaywrightWorkerArgs['playwright'],
     await command('pnpm', ['exec', 'vite', 'build', '--outDir', root], childEnv, join(directory, 'build.log'))
     writeFileSync(join(root, 'frontend-build.json'), JSON.stringify({ format: 1, gameBuildId: buildId, basePath: '/open-agricola/', releaseChannel: 'prerelease', deploymentTarget: 'prerelease-hosted' }) + '\n')
     await command('bash', ['./restart-local.sh'], launchEnv, join(directory, 'launcher.log'))
-    // The owner gateway lives in titanxxh/open-agricola-ops (#1963, #1978); its integration with this app is tested there.
-    // This test ingress keeps only its forwarding shape: allowed request headers and candidate cookies go upstream with the
-    // public host, static viewer programs lose credentials and query, and only candidate session cookies come back.
     const candidateCookies = new Set(['__Host-oa-pre-session', '__Host-oa-pre-handoff'])
     const forwardedHeaders = new Set(['accept', 'accept-language', 'cache-control', 'content-type', 'content-length', 'origin', 'referer', 'user-agent',
       'range', 'if-range', 'if-none-match', 'if-modified-since', 'connection', 'upgrade', 'sec-websocket-key', 'sec-websocket-version',
@@ -395,7 +387,6 @@ async function fixture(playwright: PlaywrightWorkerArgs['playwright'],
       await other.addCookies([{ name: formalCookieName, value: token, url: formalOrigin, httpOnly: true, secure: true, sameSite: 'Lax', expires: Math.floor(Date.now() / 1000) + 3600 }])
       return { context: other, user: participant }
     }
-    // A prepared native snapshot is restored before this owner has loaded the room. No browser command can mutate its setup.
     const prepareRetainedRoom = async (session: GameSession, seatUserIds: string[]) => {
       const db = new PostgresDatabase({ connectionString: databaseUrl, schema })
       try {
@@ -547,7 +538,6 @@ test('private replay uses an authenticated parent bridge and clears idle display
     })
     await page.goto(`${environment.preOrigin}/open-agricola/?room=${replay.roomId}&perspective=p1`)
     const frame = page.frameLocator('iframe')
-    // The package is built after the game ended; until then the page waits and asks again.
     try { await expect(frame.locator('.replay-app')).toBeVisible({ timeout: 40_000 }) } catch(error) {
       debug.push(await page.locator('iframe').getAttribute('src').catch(()=>null))
       for(const child of page.frames()) debug.push({url:child.url(),text:await child.locator('body').innerText().catch(()=>'(unavailable)')})
@@ -839,7 +829,6 @@ test('real cooperative builds keep the builder, target farm and Stablehand conti
       return event.payload
     }
     const command = async (wire: ReturnType<typeof observeGameSocket>, action: () => Promise<unknown>) => {
-      // The acting page must first see the host's confirmed state; otherwise a late earlier broadcast satisfies the wait below.
       await expect.poll(() => wire.latest()?.version).toBe(hostWire.latest()?.version)
       const version = wire.latest()?.version ?? -1
       await action()

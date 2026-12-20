@@ -13,7 +13,6 @@ const logNameIdKeys = [
   ['toPlayer', 'toPlayerId'],
 ] as const
 
-/** Further params that hold a name, such as the owner of a cooperative build. */
 const referencedNameKeys = (entry: LogEntry): string[] =>
   Object.keys(entry.playerRefs ?? {}).filter((key) => !logNameIdKeys.some(([known]) => known === key))
 

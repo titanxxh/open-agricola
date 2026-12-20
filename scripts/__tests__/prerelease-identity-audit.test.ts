@@ -11,10 +11,6 @@ import { PrereleaseIdentityLifecycle } from '../../server/prerelease-identity-li
 const databases: PostgresDatabase[] = []
 afterEach(async () => { await Promise.all(databases.splice(0).map(db => db.close())) })
 
-/**
- * The owner reader moved to titanxxh/open-agricola-ops (src/prerelease/identity-manifest.ts, #1978).
- * This mirrors its contract so the candidate's native view and audit adapter stay tested here.
- */
 async function readRetainedIdentityManifest(db: PostgresDatabase) {
   const rows = await db.prepare('SELECT user_id,source_grant_id FROM prerelease_retained_identity_refs')
     .all<{ user_id: unknown; source_grant_id: unknown }>()

@@ -71,8 +71,6 @@ it('purges real isolated storage before owner retirement and rejects old HTTP, W
   const template: unknown = JSON.parse(await readFile('deploy/prerelease-target.example.json', 'utf8'))
   if (!template || typeof template !== 'object' || !('targetId' in template) || typeof template.targetId !== 'string') throw new Error('Missing target template')
   const target = { targetId: template.targetId, origin: '', formal: { appOrigin: 'https://formal.example.test', apiOrigin: 'https://formal-api.example.test' } }
-  // The owner storage tool moved to titanxxh/open-agricola-ops (src/prerelease/storage.ts, #1978). Its stopped-generation
-  // reset keeps the independent erasure ledger and empties the generation's native database schema and object prefix.
   const purgeStoppedGeneration = async (generationId: string) => {
     const listing = await rootClient.send(new ListObjectsV2Command({ Bucket: preBucket, Prefix: 'live/' }))
     if (listing.IsTruncated) throw new Error('Unexpected native fixture object count')

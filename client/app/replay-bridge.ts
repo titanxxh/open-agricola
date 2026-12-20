@@ -152,7 +152,6 @@ export function serveReplayBridge(port: ReplayBridgePort, context: ReplayBridgeC
     if (!request || request.nonce !== context.nonce) { close(); return }
     try { assert() } catch { close(); return }
     if (request.type === 'cancel') { pending.get(request.requestId)?.abort(); pending.delete(request.requestId); return }
-    // Strictly increasing sequence numbers give duplicate protection with constant memory.
     const sequence = /^r([1-9]\d*)$/.exec(request.requestId), number = sequence ? Number(sequence[1]) : NaN
     if (!Number.isSafeInteger(number) || number <= lastRequest) { close(); return }
     lastRequest = number
