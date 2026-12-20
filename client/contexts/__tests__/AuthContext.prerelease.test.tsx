@@ -25,7 +25,7 @@ it('uses the admitted identity without a second session request and pauses when 
   }))
   const runtime = await import('../../services/prerelease-runtime')
   const { PrereleaseBoundary } = await import('../../app/PrereleaseBoundary')
-  const { AuthProvider, useAuth } = await import('../AuthContext')
+  const [{ AuthProvider }, { useAuth }] = await Promise.all([import('../AuthProvider'), import('../AuthContext')])
   function Page() {
     const auth = useAuth()
     return <><p>{auth.user?.displayName ?? 'No user'}</p><button type="button" onClick={() => { void auth.refreshSession() }}>Refresh identity</button></>
@@ -59,7 +59,7 @@ it('projects updated authority-confirmed profile fields into the mounted auth co
       prerelease: { buildId: build, generationId: generation, expiresAt: 9_000_000_000_000, validUntil: Date.now() + 30_000, serverTime: Date.now() } })
   }))
   const { PrereleaseBoundary } = await import('../../app/PrereleaseBoundary')
-  const { AuthProvider, useAuth } = await import('../AuthContext')
+  const [{ AuthProvider }, { useAuth }] = await Promise.all([import('../AuthProvider'), import('../AuthContext')])
   function Page() { return <p>{useAuth().user?.displayName ?? 'No user'}</p> }
   await act(async () => { render(<PrereleaseBoundary><AuthProvider><Page /></AuthProvider></PrereleaseBoundary>) })
   expect(screen.getByText('Beta')).toBeVisible()
@@ -96,7 +96,7 @@ it.each(actions)('ends prerelease admission immediately during %s without adopti
   }))
   const runtime = await import('../../services/prerelease-runtime')
   const { PrereleaseBoundary } = await import('../../app/PrereleaseBoundary')
-  const { AuthProvider, useAuth } = await import('../AuthContext')
+  const [{ AuthProvider }, { useAuth }] = await Promise.all([import('../AuthProvider'), import('../AuthContext')])
   function Page() {
     const auth = useAuth()
     return <><p>{auth.user?.displayName ?? 'No user'}</p><button type="button" onClick={() => { void auth[action]() }}>Sign out</button></>

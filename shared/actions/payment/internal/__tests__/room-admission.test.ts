@@ -43,7 +43,7 @@ describe('room admission and complete quotes', () => {
     const state = createInitialState(2238, { playerCount: 2 })
     const player = state.players[0]!
     Object.assign(player.resources, { wood: 10, reed: 4, clay: 2 })
-    const input: ConstructPaymentInput = { state, player, adjustments: { trades: [
+    const input: ConstructPaymentInput = { state, payer: player, farmOwner: player, adjustments: { trades: [
       { scope: 'unit', from: { clay: 1 }, to: { wood: 2 } },
     ] } }
     clearPaymentCache()
@@ -62,7 +62,7 @@ describe('room admission and complete quotes', () => {
     const player = state.players[0]!
     Object.assign(player.resources, { wood: 4, reed: 2 })
     const forest = state.actionSpaces.find(space => space.id === 'forest')!
-    const input: ConstructPaymentInput = { state, player, adjustments: { paymentResourceProviders: [{
+    const input: ConstructPaymentInput = { state, payer: player, farmOwner: player, adjustments: { paymentResourceProviders: [{
       key: 'Test:wood', sourceCard: 'Test', available: 1,
       covers: [{ resource: 'wood', costAmount: 1, paymentAmount: 1 }],
       consume: { type: 'actionSpace', spaceId: 'forest', resource: 'wood' },
