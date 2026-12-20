@@ -1,4 +1,4 @@
-export const FGH_DECKS_ENABLED: boolean = false
+export const FGH_DECKS_ENABLED: boolean = true
 
 export const baseRevisedDeckIds = ['A', 'B', 'C', 'D', 'E'] as const
 export const fghDeckIds = ['F', 'G', 'H'] as const
