@@ -97,11 +97,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     ? { user: prereleaseAccess.kind === 'active' ? prereleaseAccess.session.user : null, loading: prereleaseAccess.kind === 'checking' }
     : state
 
-  const refreshSessionFn = useCallback(async () => {
-    if (isPrereleaseClient()) return
-    const next = await readSession()
-    setState(next)
-  }, [])
+  const refreshSessionFn = useCallback((): Promise<void> => isPrereleaseClient()
+    ? Promise.resolve()
+    : readSession().then(next => { setState(next) }), [])
 
   useEffect(() => onServerRecovered(() => { void refreshSessionFn() }), [refreshSessionFn])
 
