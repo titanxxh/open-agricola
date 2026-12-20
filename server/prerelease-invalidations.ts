@@ -1,7 +1,6 @@
 export type InvalidationSubject = { userId: string; grantId?: string; tokenHash?: string }
 type Scope = { kind: 'user' | 'grant' | 'token'; id: string }
 
-/** Older checkpoints fail closed once their scoped history is no longer retained. */
 export class PrereleaseInvalidations {
   private sequence = 0
   private floor = 0

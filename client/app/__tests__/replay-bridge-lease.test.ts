@@ -12,7 +12,6 @@ const cleanups: (()=>void)[]=[]
 afterEach(()=>{cleanups.splice(0).forEach(clean=>clean());vi.useRealTimers();vi.restoreAllMocks();vi.unstubAllGlobals()})
 async function fixture() {
   vi.useFakeTimers({toFake:['performance','setTimeout','clearTimeout','setInterval','clearInterval']})
-  // Native Node MessagePorts deliver ArrayBuffers in Node's realm, outside jsdom.
   vi.stubGlobal('ArrayBuffer',Buffer.alloc(0).buffer.constructor)
   const channel = new NativeMessageChannel()
   const transport = new ReplayBridgeTransport(context,window.location.origin)

@@ -51,7 +51,7 @@ const canFenceTwoSpacePasture = (state: GameState, player: PlayerState): boolean
   }
   const fences = getOwnOrdinaryFenceReserveCount(player)
     + getCardFallbackFenceSupplies(player).reduce((sum, supply) => sum + supply.count, 0)
-  const palisades = playerCanBuildPalisades(player)
+  const palisades = playerCanBuildPalisades(player, player)
   return getFarmyardTilePositions(player).some((tile) => [true, false].some((horizontal) => {
     const partner = horizontal ? `${tile.row}-${tile.col + 1}` : `${tile.row + 1}-${tile.col}`
     if (!tiles.has(partner)) return false
