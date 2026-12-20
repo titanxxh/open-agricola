@@ -696,7 +696,6 @@ export type CanBeExecutedByPlayer = (
 ) => boolean
 
 export type ActionContext = Record<string, unknown> & {
-  /** Farm owner for this build; the action executor remains its builder and payer. */
   targetFarmPlayerId?: string
   allowedRoomTypes?: readonly PlayerState['houseType'][]
   costBonuses?: Bonus[]

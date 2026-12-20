@@ -68,7 +68,6 @@ describe('authenticated parent replay bridge', () => {
     const message = await received
     expect(message).toMatchObject({ type: 'data', requestId: 'r1', status: 200 })
     if (!message || typeof message !== 'object' || !('bytes' in message) || !isArrayBuffer(message.bytes)) throw new Error('missing bytes')
-    // MessageChannel transfers a Node realm buffer into this jsdom test.
     const reply = { ...message, bytes: new Uint8Array(message.bytes).slice().buffer }
     expect(parseReplayBridgeReply(reply, () => 'segment')?.type).toBe('data')
     expect(parseReplayBridgeReply(reply, () => 'manifest')).toBeNull()
