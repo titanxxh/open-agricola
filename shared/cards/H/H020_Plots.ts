@@ -7,7 +7,7 @@ export const H020_Plots = defineMinorCard({
     deck: "H",
     number: 20,
     category: "FARM_PLANNER",
-    desc: ["When you play this card, you can immediately plow up to 2 Fields, one after another. These must be orthogonally adjacent to both your House and an existing Field tile."],
+    desc: ["When you play this card, you can immediately plow up to 2 <FIELD>, one after another. These must be orthogonally adjacent to both your House and an existing <FIELD> tile."],
     cost: { wood: 1, vegetable: 1 },
     vp: 1,
     prerequisite: "1 Field tile",

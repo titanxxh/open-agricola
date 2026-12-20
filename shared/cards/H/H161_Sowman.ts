@@ -7,7 +7,7 @@ export const H161_Sowman = defineOccupationCard({
     deck: "H",
     number: 161,
     category: "CROP_PROVIDER",
-    desc: ["Each time another player uses the __Meeting Place__ action space, you can sow Crops in exactly one Field."],
+    desc: ["Each time another player uses the __Meeting Place__ action space, you can sow Crops in exactly one <FIELD>."],
     cost: {},
     players: "4+",
     implemented: false,

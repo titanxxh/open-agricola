@@ -7,7 +7,7 @@ export const G069_GreenPepperPatch = defineMinorCard({
     deck: "G",
     number: 69,
     category: "CROP_PROVIDER",
-    desc: ["This card is a Field that can only grow <VEGETABLE>. Each time you sow <VEGETABLE> in it, add 1 additional <VEGETABLE> and get 1 <FOOD>."],
+    desc: ["This card is a <FIELD> that can only grow <VEGETABLE>. Each time you sow <VEGETABLE> in it, add 1 additional <VEGETABLE> and get 1 <FOOD>."],
     cost: { wood: 1 },
     implemented: false,
   },

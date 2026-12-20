@@ -215,7 +215,7 @@ const catalogDeckA: readonly GeneratedCatalogCardDefinition[] = [
     "number": 14,
     "category": "FARM_PLANNER",
     "desc": [
-      "Each time you build at least 2 <WOOD>/<CLAY>/stone rooms at once, you get a total discount of 2 <REED> as well as 2 <WOOD>/3 <CLAY>/4 <STONE>."
+      "Each time you build at least 2 <WOOD>/<CLAY>/<STONE> rooms at once, you get a total discount of 2 <REED> as well as 2 <WOOD>/3 <CLAY>/4 <STONE>."
     ],
     "cost": {
       "wood": 1
@@ -1973,7 +1973,7 @@ const catalogDeckA: readonly GeneratedCatalogCardDefinition[] = [
     "number": 128,
     "category": "FARM_PLANNER",
     "desc": [
-      "Each time another player uses the __Reed Bank__ accumulation space, you can build a room: if you build a <CLAY>/stone room, you get a discount of 1 <CLAY>/2 <STONE>."
+      "Each time another player uses the __Reed Bank__ accumulation space, you can build a room: if you build a <CLAY>/<STONE> room, you get a discount of 1 <CLAY>/2 <STONE>."
     ],
     "cost": {},
     "players": "3+",
@@ -2502,7 +2502,7 @@ const catalogDeckA: readonly GeneratedCatalogCardDefinition[] = [
     "number": 167,
     "category": "LIVESTOCK_PROVIDER",
     "desc": [
-      "Each time you build at least 1 <WOOD>/<CLAY>/stone room and at least 1 <STABLE> on the same turn, you also get 1 <SHEEP>/<PIG>/<CATTLE>."
+      "Each time you build at least 1 <WOOD>/<CLAY>/<STONE> room and at least 1 <STABLE> on the same turn, you also get 1 <SHEEP>/<PIG>/<CATTLE>."
     ],
     "cost": {},
     "players": "4+",
@@ -10294,7 +10294,7 @@ const catalogDeckD: readonly GeneratedCatalogCardDefinition[] = [
     "number": 123,
     "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
-      "For each new <WOOD>/clay room you build, you get 2 <CLAY>/2 <STONE>."
+      "For each new <WOOD>/<CLAY> room you build, you get 2 <CLAY>/2 <STONE>."
     ],
     "cost": {},
     "players": "1+",
@@ -13657,7 +13657,7 @@ const catalogDeckE: readonly GeneratedCatalogCardDefinition[] = [
     "number": 168,
     "category": "LIVESTOCK_PROVIDER",
     "desc": [
-      "At the start of each round, you get 1 <SHEEP>/<PIG>/<CATTLE> for each unoccupied <WOOD>/<CLAY>/stone room in your house."
+      "At the start of each round, you get 1 <SHEEP>/<PIG>/<CATTLE> for each unoccupied <WOOD>/<CLAY>/<STONE> room in your house."
     ],
     "cost": {},
     "players": "4+",
@@ -13673,7 +13673,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 1,
     "category": "FARM_PLANNER",
     "desc": [
-      "Immediately return 1 or 2 Stables from your Farmyard board to your supply and, afterward, plow 1 or 2 Fields, respectively."
+      "Immediately return 1 or 2 <STABLE> from your Farmyard board to your supply and, afterward, plow 1 or 2 <FIELD>, respectively."
     ],
     "cost": {},
     "prerequisite": "1 Stable",
@@ -13688,7 +13688,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 2,
     "category": "FARM_PLANNER",
     "desc": [
-      "Immediately return 1 empty Field to the general supply and, afterward, fence 1 Farmyard space without paying <WOOD> for the Fences."
+      "Immediately return 1 empty <FIELD> to the general supply and, afterward, <FENCE> 1 Farmyard space without paying <WOOD> for the <FENCE>."
     ],
     "cost": {},
     "prerequisite": "1 empty Field",
@@ -13703,7 +13703,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 3,
     "category": "FARM_PLANNER",
     "desc": [
-      "Immediately pay 1 <WOOD> to each other player that has built at least 1 Fence. Afterward, you can take a __Build Fences__ action."
+      "Immediately pay 1 <WOOD> to each other player that has built at least 1 <FENCE>. Afterward, you can take a __Build Fences__ action."
     ],
     "cost": {},
     "passing": true,
@@ -13733,7 +13733,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 5,
     "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
-      "Immediately return 1 empty Field to the general supply and get 4 <WOOD>."
+      "Immediately return 1 empty <FIELD> to the general supply and get 4 <WOOD>."
     ],
     "cost": {},
     "prerequisite": "1 empty Field",
@@ -13779,7 +13779,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 8,
     "category": "CROP_PROVIDER",
     "desc": [
-      "Immediately add 1 <GRAIN>/<VEGETABLE> from the general supply to each of your Fields containing <GRAIN>/<VEGETABLE>."
+      "Immediately add 1 <GRAIN>/<VEGETABLE> from the general supply to each of your <FIELD> containing <GRAIN>/<VEGETABLE>."
     ],
     "cost": {
       "food": 1
@@ -13857,7 +13857,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 13,
     "category": "FARM_PLANNER",
     "desc": [
-      "When you play this card, immediately renovate from Wood to Clay at no cost."
+      "When you play this card, immediately renovate from <WOOD> to <CLAY> at no cost."
     ],
     "cost": {},
     "prerequisite": "4 planted Fields",
@@ -13871,7 +13871,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 14,
     "category": "FARM_PLANNER",
     "desc": [
-      "You pay 1 less <WOOD>/<CLAY>/<STONE> for each Wood/Clay/Stone Room. Once per Round, when you build Stables, you pay 1 less <WOOD> each for up to 2 Stables."
+      "You pay 1 less <WOOD>/<CLAY>/<STONE> for each <WOOD>/<CLAY>/<STONE> Room. Once per Round, when you build <STABLE>, you pay 1 less <WOOD> each for up to 2 <STABLE>."
     ],
     "cost": {
       "wood": 1,
@@ -13888,7 +13888,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 15,
     "category": "FARM_PLANNER",
     "desc": [
-      "When you play this card, you can immediately Fence 1 space on your Farmyard board without paying <WOOD> for the Fences."
+      "When you play this card, you can immediately <FENCE> 1 space on your Farmyard board without paying <WOOD> for the <FENCE>."
     ],
     "cost": {
       "stone": 4
@@ -13904,7 +13904,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 16,
     "category": "FARM_PLANNER",
     "desc": [
-      "Once this game, when you build at least 1 Fence, you can return 1 Wood Room from your Farmyard board to your supply and build up to 7 Fences at no cost."
+      "Once this game, when you build at least 1 <FENCE>, you can return 1 Wood Room from your Farmyard board to your supply and build up to 7 <FENCE> at no cost."
     ],
     "cost": {},
     "prerequisite": "1 Occupation",
@@ -13921,7 +13921,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 17,
     "category": "FARM_PLANNER",
     "desc": [
-      "Each time you build a Stone Room, you can also plow 1 Field. If you paid at least 1 <STONE> for that Room, you can plow up to 2 Fields instead."
+      "Each time you build a Stone Room, you can also plow 1 <FIELD>. If you paid at least 1 <STONE> for that Room, you can plow up to 2 <FIELD> instead."
     ],
     "cost": {},
     "implemented": false,
@@ -13934,7 +13934,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 18,
     "category": "FARM_PLANNER",
     "desc": [
-      "Each time you use the __Farmland__ action space, you can plow 1 additional Field if you place it such that it is neither orthogonally nor diagonally adjacent to the first."
+      "Each time you use the __Farmland__ action space, you can plow 1 additional <FIELD> if you place it such that it is neither orthogonally nor diagonally adjacent to the first."
     ],
     "cost": {
       "wood": 2
@@ -13953,7 +13953,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 19,
     "category": "FARM_PLANNER",
     "desc": [
-      "Once this game, when you use the __Farmland__ or __Cultivation__ action space, you can place 1 <WOOD> from your supply on 1 or 2 adjacent action spaces to plow 1 or 2 additional Fields, respectively."
+      "Once this game, when you use the __Farmland__ or __Cultivation__ action space, you can place 1 <WOOD> from your supply on 1 or 2 adjacent action spaces to plow 1 or 2 additional <FIELD>, respectively."
     ],
     "cost": {
       "wood": 1
@@ -13968,7 +13968,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 20,
     "category": "FARM_PLANNER",
     "desc": [
-      "Once this game, when you use the __Farmland__ action space, you can plow 2 Fields instead of 1 and take a __Sow__ action afterward."
+      "Once this game, when you use the __Farmland__ action space, you can plow 2 <FIELD> instead of 1 and take a __Sow__ action afterward."
     ],
     "cost": {
       "stone": 1,
@@ -13984,7 +13984,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 21,
     "category": "ACTIONS_BOOSTER",
     "desc": [
-      "When you play this card, if the __Basic Wish for Children__ action space is occupied by another player, you can immediately place a Person on that space and use it."
+      "When you play this card, if the __Wish for Children__ action space is occupied by another player, you can immediately place a Person on that space and use it."
     ],
     "cost": {},
     "prerequisite": "Basic Wish for Children action space revealed",
@@ -14093,7 +14093,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 28,
     "category": "ACTIONS_BOOSTER",
     "desc": [
-      "If you have exactly 1 or at least 2 Fields, you can immediately play 1 or 2 Occupations, respectively, for an Occupation cost of 1 <FOOD> per Occupation."
+      "If you have exactly 1 or at least 2 <FIELD>, you can immediately play 1 or 2 Occupations, respectively, for an Occupation cost of 1 <FOOD> per Occupation."
     ],
     "cost": {},
     "prerequisite": "No Occupations",
@@ -14140,7 +14140,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 31,
     "category": "POINTS_PROVIDER",
     "desc": [
-      "You can keep up to 2 Animals of the same type in each empty Field orthogonally adjacent to your House. During scoring, you get 1 <SCORE> for each such Field holding Animals."
+      "You can keep up to 2 Animals of the same type in each empty <FIELD> orthogonally adjacent to your House. During scoring, you get 1 <SCORE> for each such <FIELD> holding Animals."
     ],
     "cost": {
       "wood": 3
@@ -14160,7 +14160,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 32,
     "category": "POINTS_PROVIDER",
     "desc": [
-      "During scoring, if you then have 3 or 4 Stables, you get 1 or 2 <SCORE>, respectively."
+      "During scoring, if you then have 3 or 4 <STABLE>, you get 1 or 2 <SCORE>, respectively."
     ],
     "cost": {
       "wood": 1
@@ -14176,7 +14176,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 33,
     "category": "POINTS_PROVIDER",
     "desc": [
-      "During scoring, if you score the maximum number of <SCORE> for Fields, <GRAIN>, and <VEGETABLE>, you get 3 <SCORE>."
+      "During scoring, if you score the maximum number of <SCORE> for <FIELD>, <GRAIN>, and <VEGETABLE>, you get 3 <SCORE>."
     ],
     "cost": {
       "wood": 1
@@ -14391,7 +14391,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 46,
     "category": "FOOD_PROVIDER",
     "desc": [
-      "Place 1 <FOOD> on each of the next Round spaces, up to the number of planted Fields in your Farmyard. At the start of these Rounds, you get the <FOOD>."
+      "Place 1 <FOOD> on each of the next Round spaces, up to the number of planted <FIELD> in your Farmyard. At the start of these Rounds, you get the <FOOD>."
     ],
     "cost": {},
     "vp": 1,
@@ -14533,7 +14533,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 54,
     "category": "FOOD_PROVIDER",
     "desc": [
-      "Each time you harvest the last Good from a Field and place it in your supply, you get 1 <FOOD>."
+      "Each time you harvest the last Good from a <FIELD> and place it in your supply, you get 1 <FOOD>."
     ],
     "cost": {},
     "prerequisite": "3 Fields",
@@ -14639,7 +14639,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 61,
     "category": "FOOD_PROVIDER",
     "desc": [
-      "This card is a Field that can only grow <GRAIN>. Each time you harvest <GRAIN> from it, you must immediately bake it or return the <GRAIN> to the general supply."
+      "This card is a <FIELD> that can only grow <GRAIN>. Each time you harvest <GRAIN> from it, you must immediately bake it or return the <GRAIN> to the general supply."
     ],
     "cost": {},
     "prerequisite": "2 Occupations and 1 <BAKE>-Improvement",
@@ -14802,7 +14802,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 71,
     "category": "CROP_PROVIDER",
     "desc": [
-      "In the Returning Home Phase of each Round, you can harvest exactly 1 Field."
+      "In the Returning Home Phase of each Round, you can harvest exactly 1 <FIELD>."
     ],
     "cost": {},
     "vp": 1,
@@ -14841,7 +14841,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 73,
     "category": "CROP_PROVIDER",
     "desc": [
-      "Place Crops that you turn into <FOOD> on this card. Each time you sow, you can add 1 matching Crop from this card to the Field. During scoring, disregard any Crops on this card."
+      "Place Crops that you turn into <FOOD> on this card. Each time you sow, you can add 1 matching Crop from this card to the <FIELD>. During scoring, disregard any Crops on this card."
     ],
     "cost": {},
     "prerequisite": "1 Field tile",
@@ -14855,7 +14855,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 74,
     "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
-      "Each time you plow, you get 1 <WOOD> for each newly plowed Field."
+      "Each time you plow, you get 1 <WOOD> for each newly plowed <FIELD>."
     ],
     "cost": {
       "wood": 1
@@ -14936,7 +14936,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 79,
     "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
-      "Place 3 <STONE> from the general supply on the __Farmland__ action space. A player who uses the __Farmland__ action space can also take 1 such <STONE>. Once all are taken, you can discard this card to plow 1 Field."
+      "Place 3 <STONE> from the general supply on the __Farmland__ action space. A player who uses the __Farmland__ action space can also take 1 such <STONE>. Once all are taken, you can discard this card to plow 1 <FIELD>."
     ],
     "cost": {},
     "implemented": false,
@@ -14965,7 +14965,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 81,
     "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
-      "Place 1 Stable from your Farmyard on this card, irretrievably. Each time before you play a Minor Improvement, you get 1 Building Resource of your choice."
+      "Place 1 <STABLE> from your Farmyard on this card, irretrievably. Each time before you play a Minor Improvement, you get 1 Building Resource of your choice."
     ],
     "cost": {},
     "vp": 1,
@@ -15033,7 +15033,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 85,
     "category": "FARM_PLANNER",
     "desc": [
-      "Once this game, if you have 3 planted Fields when taking a __Family Growth__ action, you can take that action even without Room."
+      "Once this game, if you have 3 planted <FIELD> when taking a __Family Growth__ action, you can take that action even without Room."
     ],
     "cost": {},
     "players": "1+",
@@ -15047,7 +15047,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 86,
     "category": "FARM_PLANNER",
     "desc": [
-      "When you play this card, immediately build up to 4 Fences and 1 Stable at no cost. Immediately before scoring, you must pay 4 <WOOD> or take 1 Begging token per missing <WOOD>."
+      "When you play this card, immediately build up to 4 <FENCE> and 1 <STABLE> at no cost. Immediately before scoring, you must pay 4 <WOOD> or take 1 Begging token per missing <WOOD>."
     ],
     "cost": {},
     "players": "1+",
@@ -15061,7 +15061,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 87,
     "category": "FARM_PLANNER",
     "desc": [
-      "Immediately before the start of Rounds 6/10/13, you can build 1 Wood/Clay/Stone Room for 0 <WOOD>/1 <CLAY>/2 <STONE> less, if possible."
+      "Immediately before the start of Rounds 6/10/13, you can build 1 <WOOD>/<CLAY>/<STONE> Room for 0 <WOOD>/1 <CLAY>/2 <STONE> less, if possible."
     ],
     "cost": {},
     "players": "1+",
@@ -15075,7 +15075,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 88,
     "category": "FARM_PLANNER",
     "desc": [
-      "When you play this card, immediately remove 3 Fences in your supply from play. Each time you build Fences, you can build every second Fence at no cost, rounded down."
+      "When you play this card, immediately remove 3 <FENCE> in your supply from play. Each time you build <FENCE>, you can build every second <FENCE> at no cost, rounded down."
     ],
     "cost": {},
     "players": "1+",
@@ -15089,7 +15089,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 89,
     "category": "FARM_PLANNER",
     "desc": [
-      "Immediately before each time you use a Person action to get 2 or more Animals from an accumulation space, you can build up to 2 Stables for 1 <WOOD> each."
+      "Immediately before each time you use a Person action to get 2 or more Animals from an accumulation space, you can build up to 2 <STABLE> for 1 <WOOD> each."
     ],
     "cost": {},
     "players": "1+",
@@ -15103,7 +15103,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 90,
     "category": "FARM_PLANNER",
     "desc": [
-      "At the start of each of the next 3 Rounds, you can plow 1 Field for 2 <FOOD> if you place it in the column farthest from your House, if possible. Otherwise, discard this card."
+      "At the start of each of the next 3 Rounds, you can plow 1 <FIELD> for 2 <FOOD> if you place it in the column farthest from your House, if possible. Otherwise, discard this card."
     ],
     "cost": {},
     "players": "1+",
@@ -15117,7 +15117,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 91,
     "category": "FARM_PLANNER",
     "desc": [
-      "Each time you build at least 1 Stable, you can also plow 1 Field for 1 <FOOD>."
+      "Each time you build at least 1 <STABLE>, you can also plow 1 <FIELD> for 1 <FOOD>."
     ],
     "cost": {},
     "players": "1+",
@@ -15245,7 +15245,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 100,
     "category": "POINTS_PROVIDER",
     "desc": [
-      "During scoring, you get 1 <SCORE> for each of the 5 columns of your Farmyard that is either all Rooms, all Fields, or all in the same Pasture."
+      "During scoring, you get 1 <SCORE> for each of the 5 columns of your Farmyard that is either all Rooms, all <FIELD>, or all in the same Pasture."
     ],
     "cost": {},
     "extraVp": true,
@@ -15275,7 +15275,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 102,
     "category": "GOODS_PROVIDER",
     "desc": [
-      "From Round 4/8/12 on, at the end of each Work Phase in which you have at most 2 People and have used at most 2 action spaces, you get your choice of 1 <FOOD>/1 Animal/1 Field."
+      "From Round 4/8/12 on, at the end of each Work Phase in which you have at most 2 People and have used at most 2 action spaces, you get your choice of 1 <FOOD>/1 Animal/1 <FIELD>."
     ],
     "cost": {},
     "players": "1+",
@@ -15304,7 +15304,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 104,
     "category": "GOODS_PROVIDER",
     "desc": [
-      "Pile (from bottom to top) 1 <VEGETABLE>, 1 <STONE>, 1 <GRAIN>, 1 <CLAY>, and 1 <WOOD> on this card. Each time you plow exactly 1 Field, you can also take the top Good from the pile."
+      "Pile (from bottom to top) 1 <VEGETABLE>, 1 <STONE>, 1 <GRAIN>, 1 <CLAY>, and 1 <WOOD> on this card. Each time you plow exactly 1 <FIELD>, you can also take the top Good from the pile."
     ],
     "cost": {},
     "players": "1+",
@@ -15332,7 +15332,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 106,
     "category": "FOOD_PROVIDER",
     "desc": [
-      "From now on, you get 2 <FOOD> for each new Room that you add to your House and 1 <FOOD> for each new Stable that you build."
+      "From now on, you get 2 <FOOD> for each new Room that you add to your House and 1 <FOOD> for each new <STABLE> that you build."
     ],
     "cost": {},
     "players": "1+",
@@ -15360,7 +15360,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 108,
     "category": "FOOD_PROVIDER",
     "desc": [
-      "When you play this card, immediately build 1 Stable at no cost, placed on its side. That Stable cannot hold Animals, but gives you 1 <FOOD> at the start of each Harvest."
+      "When you play this card, immediately build 1 <STABLE> at no cost, placed on its side. That <STABLE> cannot hold Animals, but gives you 1 <FOOD> at the start of each Harvest."
     ],
     "cost": {},
     "players": "1+",
@@ -15388,7 +15388,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 110,
     "category": "FOOD_PROVIDER",
     "desc": [
-      "Each time you build 1 or more Fences or plow 1 or more Fields, you get 2 <FOOD> if you have exactly 2 Rooms and 1 <FOOD> if you have exactly 3 Rooms."
+      "Each time you build 1 or more <FENCE> or plow 1 or more <FIELD>, you get 2 <FOOD> if you have exactly 2 Rooms and 1 <FOOD> if you have exactly 3 Rooms."
     ],
     "cost": {},
     "players": "1+",
@@ -15459,7 +15459,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 115,
     "category": "CROP_PROVIDER",
     "desc": [
-      "You can plant on this card as though it were 2 Fields, but it is considered 1 Field. When you play this card, you can immediately take a __Sow__ action."
+      "You can plant on this card as though it were 2 <FIELD>, but it is considered 1 <FIELD>. When you play this card, you can immediately take a __Sow__ action."
     ],
     "cost": {},
     "players": "1+",
@@ -15473,7 +15473,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 116,
     "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
-      "Each time you build Fences or Stables, you can pay some or all of the cost in <STONE> with each <STONE> being worth 2 <WOOD>."
+      "Each time you build <FENCE> or <STABLE>, you can pay some or all of the cost in <STONE> with each <STONE> being worth 2 <WOOD>."
     ],
     "cost": {},
     "players": "1+",
@@ -15487,7 +15487,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 117,
     "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
-      "At the end of each Work Phase in which you spend 4 or more <WOOD> on Improvements, Rooms, Stables, and/or Fences, you get 2 <WOOD>."
+      "At the end of each Work Phase in which you spend 4 or more <WOOD> on Improvements, Rooms, <STABLE>, and/or <FENCE>, you get 2 <WOOD>."
     ],
     "cost": {},
     "players": "1+",
@@ -15529,7 +15529,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 120,
     "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
-      "After you renovate your Clay House, you get 2 <CLAY>. Once you live in a Clay or Stone House, each time another player renovates their Wooden/Clay House, you get 2 <WOOD>/<CLAY>."
+      "After you renovate your Clay House, you get 2 <CLAY>. Once you live in a <CLAY> or Stone House, each time another player renovates their Wooden/Clay House, you get 2 <WOOD>/<CLAY>."
     ],
     "cost": {},
     "players": "1+",
@@ -15642,7 +15642,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 128,
     "category": "FARM_PLANNER",
     "desc": [
-      "If there are 7 complete Rounds left to play, you can immediately plow 1 Field and sow <GRAIN> in it. During scoring, each player with the most <GRAIN> gets 2 <SCORE>."
+      "If there are 7 complete Rounds left to play, you can immediately plow 1 <FIELD> and sow <GRAIN> in it. During scoring, each player with the most <GRAIN> gets 2 <SCORE>."
     ],
     "cost": {},
     "extraVp": true,
@@ -15699,7 +15699,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 132,
     "category": "POINTS_PROVIDER",
     "desc": [
-      "When you play this card, you can immediately take a __Build Fences__ action. Each time you build 1 or more Fences, you get 1 <SCORE>."
+      "When you play this card, you can immediately take a __Build Fences__ action. Each time you build 1 or more <FENCE>, you get 1 <SCORE>."
     ],
     "cost": {},
     "extraVp": true,
@@ -15886,7 +15886,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 145,
     "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
-      "Each time you use an action space to build exactly 1 Wood/Clay/Stone Room, you can pay 1 <WOOD>/<CLAY>/<STONE> and 1 <REED> less."
+      "Each time you use an action space to build exactly 1 <WOOD>/<CLAY>/<STONE> Room, you can pay 1 <WOOD>/<CLAY>/<STONE> and 1 <REED> less."
     ],
     "cost": {},
     "players": "3+",
@@ -15956,7 +15956,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 150,
     "category": "ACTIONS_BOOSTER",
     "desc": [
-      "During the Work Phase, if only you have the fewest People, you can immediately take a __Family Growth with Room__ action and move the Newborn to your House as an Adult."
+      "During the Work Phase, if only you have the fewest People, you can immediately take a __Family Growth with Room Only__ action and move the Newborn to your House as an Adult."
     ],
     "cost": {},
     "players": "4+",
@@ -16098,7 +16098,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 160,
     "category": "CROP_PROVIDER",
     "desc": [
-      "Each time after you use a Wood accumulation space, you can pay 1/2/3 <WOOD> to get 1 <GRAIN>/<VEGETABLE>/both. Place the paid <WOOD> on the accumulation space."
+      "Each time after you use a <WOOD> accumulation space, you can pay 1/2/3 <WOOD> to get 1 <GRAIN>/<VEGETABLE>/both. Place the paid <WOOD> on the accumulation space."
     ],
     "cost": {},
     "players": "4+",
@@ -16182,7 +16182,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "number": 166,
     "category": "LIVESTOCK_PROVIDER",
     "desc": [
-      "Each time you Fence a new Pasture covering at least 3 Farmyard spaces, you can pay 1 <REED> to get 2 <CATTLE>."
+      "Each time you <FENCE> a new Pasture covering at least 3 Farmyard spaces, you can pay 1 <REED> to get 2 <CATTLE>."
     ],
     "cost": {},
     "players": "4+",
@@ -16227,7 +16227,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 1,
     "category": "FARM_PLANNER",
     "desc": [
-      "Immediately return 1 planted Field with 3 sown <GRAIN> in it. If you do, you can build a Room at no additional cost."
+      "Immediately return 1 planted <FIELD> with 3 sown <GRAIN> in it. If you do, you can build a Room at no additional cost."
     ],
     "cost": {
       "grain": 1,
@@ -16245,7 +16245,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 2,
     "category": "FARM_PLANNER",
     "desc": [
-      "Immediately pay 1 <WOOD> to the player on your right to plow 2 Fields."
+      "Immediately pay 1 <WOOD> to the player on your right to plow 2 <FIELD>."
     ],
     "cost": {
       "food": 3
@@ -16265,7 +16265,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 3,
     "category": "FARM_PLANNER",
     "desc": [
-      "Immediately build up to 4 Fences at no cost within an existing Pasture."
+      "Immediately build up to 4 <FENCE> at no cost within an existing Pasture."
     ],
     "cost": {},
     "passing": true,
@@ -16282,7 +16282,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
       "Immediately choose two different options in any order:",
       "• 1 <VEGETABLE>",
       "• 3 <FOOD>",
-      "• 4 <WOOD> <ARROW-1X> 1-6 Fences",
+      "• 4 <WOOD> <ARROW-1X> 1-6 <FENCE>",
       "• __Family Growth with Room Only__ action"
     ],
     "cost": {
@@ -16354,7 +16354,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
       "Immediately choose two different options in any order:",
       "• 1 <GRAIN>",
       "• 2 <FOOD>",
-      "• 1 <WOOD> <ARROW-1X> 1 Stable",
+      "• 1 <WOOD> <ARROW-1X> 1 <STABLE>",
       "• 1 <WOOD>/<CLAY>/<REED>/<STONE>"
     ],
     "cost": {
@@ -16468,7 +16468,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 15,
     "category": "FARM_PLANNER",
     "desc": [
-      "Immediately return the Well Major Improvement (and any remaining <FOOD> from it). If you do, you can build up to 4 Stables at no cost."
+      "Immediately return the Well Major Improvement (and any remaining <FOOD> from it). If you do, you can build up to 4 <STABLE> at no cost."
     ],
     "cost": {
       "wood": 1
@@ -16502,7 +16502,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 17,
     "category": "FARM_PLANNER",
     "desc": [
-      "When you play this card, each player can immediately pay 2 <FOOD> to plow 1 Field, placing one of the <FOOD> paid on the __Grain Seeds__ action space."
+      "When you play this card, each player can immediately pay 2 <FOOD> to plow 1 <FIELD>, placing one of the <FOOD> paid on the __Grain Seeds__ action space."
     ],
     "cost": {},
     "vp": 1,
@@ -16520,7 +16520,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 18,
     "category": "FARM_PLANNER",
     "desc": [
-      "Each time you take a __Bake Bread__ action, you can pay 1 <FOOD> to plow a Field."
+      "Each time you take a __Bake Bread__ action, you can pay 1 <FOOD> to plow a <FIELD>."
     ],
     "altCosts": [
       {
@@ -16541,7 +16541,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 19,
     "category": "FARM_PLANNER",
     "desc": [
-      "Each time you use the __Farmland__ or __Cultivation__ action space, you can remove 1 Minor Improvement in your hand from play to plow 1 additional Field."
+      "Each time you use the __Farmland__ or __Cultivation__ action space, you can remove 1 Minor Improvement in your hand from play to plow 1 additional <FIELD>."
     ],
     "cost": {
       "wood": 1
@@ -16560,7 +16560,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 20,
     "category": "FARM_PLANNER",
     "desc": [
-      "As long as you have more Rooms than People, each time you use the __Farmland__ or __Cultivation__ action space, you can plow 1 additional Field."
+      "As long as you have more Rooms than People, each time you use the __Farmland__ or __Cultivation__ action space, you can plow 1 additional <FIELD>."
     ],
     "cost": {
       "wood": 1
@@ -16622,7 +16622,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 24,
     "category": "ACTIONS_BOOSTER",
     "desc": [
-      "When you play this card, you can immediately plow 1 Field and immediately take a __Sow__ action for that Field only."
+      "When you play this card, you can immediately plow 1 <FIELD> and immediately take a __Sow__ action for that <FIELD> only."
     ],
     "cost": {},
     "prerequisite": "3 Occupations",
@@ -16639,7 +16639,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 25,
     "category": "ACTIONS_BOOSTER",
     "desc": [
-      "At the end of Rounds 10 and 12, you can carry out the Field and Breeding Phases of the Harvest for your Farm only. This does not count as a Harvest."
+      "At the end of Rounds 10 and 12, you can carry out the Field Phase and Breeding Phase of the Harvest for your Farm only. This does not count as a Harvest."
     ],
     "cost": {
       "stone": 2
@@ -16744,7 +16744,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 31,
     "category": "POINTS_PROVIDER",
     "desc": [
-      "Each time you build Fences, you must pay 2 <FOOD> for each new Pasture that you create."
+      "Each time you build <FENCE>, you must pay 2 <FOOD> for each new Pasture that you create."
     ],
     "cost": {},
     "vp": 4,
@@ -16928,7 +16928,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 41,
     "category": "GOODS_PROVIDER",
     "desc": [
-      "At the end of Rounds 8 and 10, you get 1 <SHEEP> for each Grain Field that you have, and you can exchange up to 3 <GRAIN> in your supply for 2 <WOOD> each."
+      "At the end of Rounds 8 and 10, you get 1 <SHEEP> for each <GRAIN> <FIELD> that you have, and you can exchange up to 3 <GRAIN> in your supply for 2 <WOOD> each."
     ],
     "cost": {
       "wood": 1,
@@ -17150,7 +17150,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 53,
     "category": "FOOD_PROVIDER",
     "desc": [
-      "When you play this card, you immediately get 3 <FOOD>. The next player to renovate to Stone that has not yet done so gets 2 <SCORE>."
+      "When you play this card, you immediately get 3 <FOOD>. The next player to renovate to <STONE> that has not yet done so gets 2 <SCORE>."
     ],
     "cost": {
       "clay": 1
@@ -17262,7 +17262,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 59,
     "category": "FOOD_PROVIDER",
     "desc": [
-      "Place 1 Stable from your supply on an action space of your choice, irretrievably. Each time another player uses that action space, you get 1 <FOOD> from the general supply."
+      "Place 1 <STABLE> from your supply on an action space of your choice, irretrievably. Each time another player uses that action space, you get 1 <FOOD> from the general supply."
     ],
     "cost": {
       "wood": 2
@@ -17391,7 +17391,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 66,
     "category": "CROP_PROVIDER",
     "desc": [
-      "Each time you use a Stone accumulation space, you also get 1 <GRAIN>."
+      "Each time you use a <STONE> accumulation space, you also get 1 <GRAIN>."
     ],
     "cost": {},
     "prerequisite": "3 Occupations",
@@ -17408,7 +17408,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 67,
     "category": "CROP_PROVIDER",
     "desc": [
-      "Each time you would harvest <GRAIN> from your Fields, leave it there and take a corresponding number of <GRAIN> from the general supply."
+      "Each time you would harvest <GRAIN> from your <FIELD>, leave it there and take a corresponding number of <GRAIN> from the general supply."
     ],
     "cost": {
       "wood": 2
@@ -17444,7 +17444,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 69,
     "category": "CROP_PROVIDER",
     "desc": [
-      "This card is a Field that can only grow <VEGETABLE>. Each time you sow <VEGETABLE> in it, add 1 additional <VEGETABLE> and get 1 <FOOD>."
+      "This card is a <FIELD> that can only grow <VEGETABLE>. Each time you sow <VEGETABLE> in it, add 1 additional <VEGETABLE> and get 1 <FOOD>."
     ],
     "cost": {
       "wood": 1
@@ -17472,7 +17472,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 71,
     "category": "CROP_PROVIDER",
     "desc": [
-      "You can plant 2 different Crops on this card as though it were 2 Fields, but it is considered 1 Field."
+      "You can plant 2 different Crops on this card as though it were 2 <FIELD>, but it is considered 1 <FIELD>."
     ],
     "cost": {},
     "prerequisite": "2 Occupations",
@@ -17600,7 +17600,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 79,
     "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
-      "Place 1 <STONE> from the general supply in an empty Field, which is no longer empty. You can spend the <STONE> at any time. During scoring, you get 1 <SCORE> if it remains."
+      "Place 1 <STONE> from the general supply in an empty <FIELD>, which is no longer empty. You can spend the <STONE> at any time. During scoring, you get 1 <SCORE> if it remains."
     ],
     "cost": {},
     "extraVp": true,
@@ -17615,7 +17615,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 80,
     "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
-      "At the end of each Round, if you have no <STONE> in your supply, you can take 1 <STONE> from a Stone accumulation space."
+      "At the end of each Round, if you have no <STONE> in your supply, you can take 1 <STONE> from a <STONE> accumulation space."
     ],
     "cost": {
       "stone": 1
@@ -17738,7 +17738,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 88,
     "category": "FARM_PLANNER",
     "desc": [
-      "When you play this card, you can immediately plow 1 Field and build 1 or 2 Fences at no cost. (You must build at least 1 Fence.)"
+      "When you play this card, you can immediately plow 1 <FIELD> and build 1 or 2 <FENCE> at no cost. (You must build at least 1 <FENCE>.)"
     ],
     "cost": {},
     "players": "1+",
@@ -17752,7 +17752,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 89,
     "category": "FARM_PLANNER",
     "desc": [
-      "When you play this card, you can immediately build 1 Stable at no cost in each Pasture that is currently holding the maximum number of Animals that it can."
+      "When you play this card, you can immediately build 1 <STABLE> at no cost in each Pasture that is currently holding the maximum number of Animals that it can."
     ],
     "cost": {},
     "players": "1+",
@@ -17766,7 +17766,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 90,
     "category": "FARM_PLANNER",
     "desc": [
-      "Place up to 4 different Building Resources from your supply on this card. At the start of each Harvest, you can return exactly one to the general supply to plow a Field."
+      "Place up to 4 different Building Resources from your supply on this card. At the start of each Harvest, you can return exactly one to the general supply to plow a <FIELD>."
     ],
     "cost": {},
     "players": "1+",
@@ -17780,7 +17780,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 91,
     "category": "FARM_PLANNER",
     "desc": [
-      "Each time after you take a __Family Growth__ action, you can also plow 1 Field."
+      "Each time after you take a __Family Growth__ action, you can also plow 1 <FIELD>."
     ],
     "cost": {},
     "players": "1+",
@@ -17808,7 +17808,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 93,
     "category": "ACTIONS_BOOSTER",
     "desc": [
-      "Each time you plow your 5th, 6th, 7th, and 8th Field, you can pay 1 <FOOD> to place a Person from your supply later that Round."
+      "Each time you plow your 5th, 6th, 7th, and 8th <FIELD>, you can pay 1 <FOOD> to place a Person from your supply later that Round."
     ],
     "cost": {},
     "players": "1+",
@@ -17822,7 +17822,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 94,
     "category": "ACTIONS_BOOSTER",
     "desc": [
-      "Each time you use the __Farmland__ or __Cultivation__ action space, you can also build exactly 1 Stable for 1 <WOOD>."
+      "Each time you use the __Farmland__ or __Cultivation__ action space, you can also build exactly 1 <STABLE> for 1 <WOOD>."
     ],
     "cost": {},
     "players": "1+",
@@ -17836,7 +17836,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 95,
     "category": "ACTIONS_BOOSTER",
     "desc": [
-      "When you play this card, for each Stable on your Farmyard board, you can immediately build 1 Major or 1 Minor Improvement by paying its cost."
+      "When you play this card, for each <STABLE> on your Farmyard board, you can immediately build 1 Major or 1 Minor Improvement by paying its cost."
     ],
     "cost": {},
     "players": "1+",
@@ -17850,7 +17850,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 96,
     "category": "ACTIONS_BOOSTER",
     "desc": [
-      "When you renovate to Clay, you can play up to 2 Improvements by paying their costs. When you renovate to Stone, you can pay 1 <FOOD> to play up to 2 Occupations."
+      "When you renovate to <CLAY>, you can play up to 2 Improvements by paying their costs. When you renovate to <STONE>, you can pay 1 <FOOD> to play up to 2 Occupations."
     ],
     "cost": {},
     "players": "1+",
@@ -17938,7 +17938,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 102,
     "category": "GOODS_PROVIDER",
     "desc": [
-      "Each time you use a Stone accumulation space, you also get 1 <FOOD> and your choice of 1 <GRAIN> or 1 <VEGETABLE>."
+      "Each time you use a <STONE> accumulation space, you also get 1 <FOOD> and your choice of 1 <GRAIN> or 1 <VEGETABLE>."
     ],
     "cost": {},
     "players": "1+",
@@ -18008,7 +18008,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 107,
     "category": "FOOD_PROVIDER",
     "desc": [
-      "Each time you plow at least 1 Field, you get 1 <FOOD> per Stable on your Farm. Each time you build at least 1 Stable, you get 1 <FOOD> per Field tile on your Farm."
+      "Each time you plow at least 1 <FIELD>, you get 1 <FOOD> per <STABLE> on your Farm. Each time you build at least 1 <STABLE>, you get 1 <FOOD> per <FIELD> tile on your Farm."
     ],
     "cost": {},
     "players": "1+",
@@ -18036,7 +18036,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 109,
     "category": "FOOD_PROVIDER",
     "desc": [
-      "For each Field that you plow, you can use this card to turn exactly 1 Building Resource into 3 <FOOD>."
+      "For each <FIELD> that you plow, you can use this card to turn exactly 1 Building Resource into 3 <FOOD>."
     ],
     "cost": {},
     "players": "1+",
@@ -18050,7 +18050,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 110,
     "category": "FOOD_PROVIDER",
     "desc": [
-      "Each time after you play an Occupation (including this one), you get an amount of <FOOD> equal to the number of planted Fields that you have."
+      "Each time after you play an Occupation (including this one), you get an amount of <FOOD> equal to the number of planted <FIELD> that you have."
     ],
     "cost": {},
     "players": "1+",
@@ -18190,7 +18190,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 120,
     "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
-      "Each time you use a Stone accumulation space, you also get 1 <WOOD> and 1 <CLAY>."
+      "Each time you use a <STONE> accumulation space, you also get 1 <WOOD> and 1 <CLAY>."
     ],
     "cost": {},
     "players": "1+",
@@ -18204,7 +18204,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 121,
     "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
-      "Each time you plow at least 1 Field, you get 2 <CLAY>. Each time you sow, you can pay 1 <CLAY> per Field that you have to add 1 additional Good in each newly sown Field."
+      "Each time you plow at least 1 <FIELD>, you get 2 <CLAY>. Each time you sow, you can pay 1 <CLAY> per <FIELD> that you have to add 1 additional Good in each newly sown <FIELD>."
     ],
     "cost": {},
     "players": "1+",
@@ -18218,7 +18218,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 122,
     "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
-      "Each time you use a Food/Animal accumulation space, you also get 1 <CLAY>/<REED>."
+      "Each time you use a <FOOD>/Animal accumulation space, you also get 1 <CLAY>/<REED>."
     ],
     "cost": {},
     "players": "1+",
@@ -18303,7 +18303,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 128,
     "category": "FARM_PLANNER",
     "desc": [
-      "Each time another player uses the __Farmland__ action space, you can pay that player 2 <FOOD> to also plow 1 Field."
+      "Each time another player uses the __Farmland__ action space, you can pay that player 2 <FOOD> to also plow 1 <FIELD>."
     ],
     "cost": {},
     "players": "3+",
@@ -18420,7 +18420,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 136,
     "category": "POINTS_PROVIDER",
     "desc": [
-      "If there are 1/3/6/9 complete Rounds left to play, you immediately get 1/2/3/4 <WOOD>. During scoring, each player with 4 Stables on their Farm gets 3 <SCORE>."
+      "If there are 1/3/6/9 complete Rounds left to play, you immediately get 1/2/3/4 <WOOD>. During scoring, each player with 4 <STABLE> on their Farm gets 3 <SCORE>."
     ],
     "cost": {},
     "extraVp": true,
@@ -18491,7 +18491,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 141,
     "category": "CROP_PROVIDER",
     "desc": [
-      "You can immediately harvest all of your Fields. Each time you remove the last Crop from a Field (including right now), you can immediately sow a different type of Crop."
+      "You can immediately harvest all of your <FIELD>. Each time you remove the last Crop from a <FIELD> (including right now), you can immediately sow a different type of Crop."
     ],
     "cost": {},
     "players": "3+",
@@ -18590,7 +18590,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 148,
     "category": "FARM_PLANNER",
     "desc": [
-      "When you play this card, you can immediately renovate your Wooden House. Once you live in a Clay or Stone House, this card can hold 2 or 4 Animals of any types, respectively."
+      "When you play this card, you can immediately renovate your Wooden House. Once you live in a <CLAY> or Stone House, this card can hold 2 or 4 Animals of any types, respectively."
     ],
     "cost": {},
     "players": "4+",
@@ -18604,7 +18604,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 149,
     "category": "FARM_PLANNER",
     "desc": [
-      "At the start of each Harvest, if you alone have the most <PIG>, you can plow 1 Field."
+      "At the start of each Harvest, if you alone have the most <PIG>, you can plow 1 <FIELD>."
     ],
     "cost": {},
     "players": "4+",
@@ -18632,7 +18632,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 151,
     "category": "ACTIONS_BOOSTER",
     "desc": [
-      "Place 1 Stable, 4 Fences, and 1 Wood Room on Round spaces 6, 8, and 10, respectively. At the start of these Rounds, you can build the respective Item paying 1 <WOOD> less."
+      "Place 1 <STABLE>, 4 <FENCE>, and 1 Wood Room on Round spaces 6, 8, and 10, respectively. At the start of these Rounds, you can build the respective Item paying 1 <WOOD> less."
     ],
     "cost": {},
     "players": "4+",
@@ -18704,7 +18704,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 156,
     "category": "GOODS_PROVIDER",
     "desc": [
-      "Pile (from bottom to top) 1 <CATTLE>, 1 <CATTLE>, 1 <PIG>, 1 <SHEEP>, 1 <VEGETABLE>, 1 <GRAIN> on this card. Each Harvest, if you alone have the most Field tiles, you get the top Good."
+      "Pile (from bottom to top) 1 <CATTLE>, 1 <CATTLE>, 1 <PIG>, 1 <SHEEP>, 1 <VEGETABLE>, 1 <GRAIN> on this card. Each Harvest, if you alone have the most <FIELD> tiles, you get the top Good."
     ],
     "cost": {},
     "players": "4+",
@@ -18732,7 +18732,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 158,
     "category": "FOOD_PROVIDER",
     "desc": [
-      "At the end of the Work Phase of Rounds 7/9/11/13, if you then have at least 1 Stable/1 Pasture/2 planted Fields/a Stone House on your Farm, you get 3 <FOOD>."
+      "At the end of the Work Phase of Rounds 7/9/11/13, if you then have at least 1 <STABLE>/1 Pasture/2 planted <FIELD>/a Stone House on your Farm, you get 3 <FOOD>."
     ],
     "cost": {},
     "players": "4+",
@@ -18760,7 +18760,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "number": 160,
     "category": "CROP_PROVIDER",
     "desc": [
-      "Each time after you plow at least 1 Field, you can pay 2 <FOOD>. If you do, you get your choice of 1 <GRAIN>, 1 <VEGETABLE>, or a __Sow__ action."
+      "Each time after you plow at least 1 <FIELD>, you can pay 2 <FOOD>. If you do, you get your choice of 1 <GRAIN>, 1 <VEGETABLE>, or a __Sow__ action."
     ],
     "cost": {},
     "players": "4+",
@@ -18907,7 +18907,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 2,
     "category": "FARM_PLANNER",
     "desc": [
-      "Immediately exchange a Field that is adjacent to your House for a free Stone Room, losing the Goods in that Field, if any."
+      "Immediately exchange a <FIELD> that is adjacent to your House for a free Stone Room, losing the Goods in that <FIELD>, if any."
     ],
     "cost": {
       "stone": 1
@@ -19055,7 +19055,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 11,
     "category": "FARM_PLANNER",
     "desc": [
-      "You can hold up to 2 additional <SHEEP> in each Pasture containing <SHEEP> (with or without a Stable). You can keep up to 2 <SHEEP> in each unfenced Stable."
+      "You can hold up to 2 additional <SHEEP> in each Pasture containing <SHEEP> (with or without a <STABLE>). You can keep up to 2 <SHEEP> in each unfenced <STABLE>."
     ],
     "cost": {},
     "prerequisite": "1 Sheep",
@@ -19089,7 +19089,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 13,
     "category": "FARM_PLANNER",
     "desc": [
-      "At any time, you can renovate your Wooden House to Clay without placing a Person. If you do, you must pay the renovation cost."
+      "At any time, you can renovate your Wooden House to <CLAY> without placing a Person. If you do, you must pay the renovation cost."
     ],
     "cost": {
       "wood": 1
@@ -19117,7 +19117,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 15,
     "category": "FARM_PLANNER",
     "desc": [
-      "Each time you use the __Farm Expansion__ action space, additionally or alternatively, you can build both 1 Wood Room and 1 Stable for a total of 5 <WOOD> and 1 <REED>."
+      "Each time you use the __Farm Expansion__ action space, additionally or alternatively, you can build both 1 Wood Room and 1 <STABLE> for a total of 5 <WOOD> and 1 <REED>."
     ],
     "cost": {
       "wood": 1
@@ -19133,7 +19133,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 16,
     "category": "FARM_PLANNER",
     "desc": [
-      "Immediately after each time you use a Stone accumulation space, you can take a __Build Fences__ action during which you can pay any number of <STONE> to build up to 2 Fences each."
+      "Immediately after each time you use a <STONE> accumulation space, you can take a __Build Fences__ action during which you can pay any number of <STONE> to build up to 2 <FENCE> each."
     ],
     "cost": {
       "wood": 1
@@ -19148,7 +19148,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 17,
     "category": "FARM_PLANNER",
     "desc": [
-      "When you play this card, you can immediately plow a number of Fields equal to the number of complete Rounds left to play, to a maximum of 3 Fields."
+      "When you play this card, you can immediately plow a number of <FIELD> equal to the number of complete Rounds left to play, to a maximum of 3 <FIELD>."
     ],
     "cost": {
       "wood": 3
@@ -19165,7 +19165,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 18,
     "category": "FARM_PLANNER",
     "desc": [
-      "Place 4 Field tiles on this card. Twice this game, when you use the __Farmland__ or __Cultivation__ action space, you can also plow up to 2 Fields from this card."
+      "Place 4 <FIELD> tiles on this card. Twice this game, when you use the __Farmland__ or __Cultivation__ action space, you can also plow up to 2 <FIELD> from this card."
     ],
     "cost": {
       "wood": 4
@@ -19184,7 +19184,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 19,
     "category": "FARM_PLANNER",
     "desc": [
-      "Each time you use the __Fencing__ action space, you can also plow 1 Field. This must be orthogonally adjacent to both a newly fenced Pasture space and an existing Field."
+      "Each time you use the __Fencing__ action space, you can also plow 1 <FIELD>. This must be orthogonally adjacent to both a newly fenced Pasture space and an existing <FIELD>."
     ],
     "cost": {
       "wood": 1
@@ -19200,7 +19200,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 20,
     "category": "FARM_PLANNER",
     "desc": [
-      "When you play this card, you can immediately plow up to 2 Fields, one after another. These must be orthogonally adjacent to both your House and an existing Field tile."
+      "When you play this card, you can immediately plow up to 2 <FIELD>, one after another. These must be orthogonally adjacent to both your House and an existing <FIELD> tile."
     ],
     "cost": {
       "wood": 1,
@@ -19218,7 +19218,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 21,
     "category": "ACTIONS_BOOSTER",
     "desc": [
-      "At the end of each Work Phase, if all action spaces with a __Build Rooms__ and __Family Growth__ action are occupied, you can take a __Family Growth with Room__ action."
+      "At the end of each Work Phase, if all action spaces with a __Build Rooms__ and __Family Growth__ action are occupied, you can take a __Family Growth with Room Only__ action."
     ],
     "cost": {
       "food": 2
@@ -19267,7 +19267,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 24,
     "category": "ACTIONS_BOOSTER",
     "desc": [
-      "Place 12 Fences from your supply on the Round space 3 Rounds from now. Only at the start of that Round, you get them back and an immediate __Build Fences__ action."
+      "Place 12 <FENCE> from your supply on the Round space 3 Rounds from now. Only at the start of that Round, you get them back and an immediate __Build Fences__ action."
     ],
     "cost": {
       "wood": 2
@@ -19297,7 +19297,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 26,
     "category": "ACTIONS_BOOSTER",
     "desc": [
-      "Each time after you take exactly 1 or 2 <FOOD> from the __Fishing__ accumulation space, you can also take a __Major__ or __Minor Improvement__ action, respectively."
+      "Each time after you take exactly 1 or 2 <FOOD> from the __Fishing__ accumulation space, you can also take a __Major Improvement__ or __Minor Improvement__ action, respectively."
     ],
     "cost": {},
     "implemented": false,
@@ -19496,7 +19496,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 38,
     "category": "POINTS_PROVIDER",
     "desc": [
-      "During scoring, if you have at least 5 Field tiles, you get 2 <SCORE>. If you have a card in play that provides Field tiles, you need at least 6 Field tiles for this."
+      "During scoring, if you have at least 5 <FIELD> tiles, you get 2 <SCORE>. If you have a card in play that provides <FIELD> tiles, you need at least 6 <FIELD> tiles for this."
     ],
     "cost": {
       "wood": 1
@@ -19545,7 +19545,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 41,
     "category": "GOODS_PROVIDER",
     "desc": [
-      "In the Field Phase of each Harvest, you get 1 <FOOD> and you can harvest 1 additional Good from exactly 1 Field of your choice."
+      "In the Field Phase of each Harvest, you get 1 <FOOD> and you can harvest 1 additional Good from exactly 1 <FIELD> of your choice."
     ],
     "cost": {
       "wood": 1
@@ -19561,7 +19561,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 42,
     "category": "GOODS_PROVIDER",
     "desc": [
-      "Each time you use the __Fishing__ or __Reed Bank__ accumulation space, you can also either place 1 Stable between them at no cost or get 1 <FOOD> and 1 <REED> per Stable there."
+      "Each time you use the __Fishing__ or __Reed Bank__ accumulation space, you can also either place 1 <STABLE> between them at no cost or get 1 <FOOD> and 1 <REED> per <STABLE> there."
     ],
     "cost": {
       "wood": 1
@@ -19945,7 +19945,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 65,
     "category": "CROP_PROVIDER",
     "desc": [
-      "Each time you take an unconditional __Sow__ action, you can pay 1 <WOOD> to sow <GRAIN> twice in exactly one empty Field."
+      "Each time you take an unconditional __Sow__ action, you can pay 1 <WOOD> to sow <GRAIN> twice in exactly one empty <FIELD>."
     ],
     "cost": {},
     "prerequisite": "1 empty Field",
@@ -19978,7 +19978,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 67,
     "category": "CROP_PROVIDER",
     "desc": [
-      "You immediately get 1 <GRAIN>. Each time you use a __Wish for Children__ action space, add 1 additional <GRAIN> from the general supply to each of your Grain Fields."
+      "You immediately get 1 <GRAIN>. Each time you use a __Wish for Children__ action space, add 1 additional <GRAIN> from the general supply to each of your <GRAIN> <FIELD>."
     ],
     "cost": {
       "wood": 1
@@ -19993,7 +19993,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 68,
     "category": "CROP_PROVIDER",
     "desc": [
-      "This card is a Field that can only grow <VEGETABLE>. When you play this card, you can also take a __Sow__ action."
+      "This card is a <FIELD> that can only grow <VEGETABLE>. When you play this card, you can also take a __Sow__ action."
     ],
     "cost": {
       "food": 1
@@ -20028,7 +20028,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 70,
     "category": "CROP_PROVIDER",
     "desc": [
-      "Each time you sow, place 1 additional <VEGETABLE> in each Vegetable Field that you sow."
+      "Each time you sow, place 1 additional <VEGETABLE> in each <VEGETABLE> <FIELD> that you sow."
     ],
     "cost": {
       "wood": 1
@@ -20043,7 +20043,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 71,
     "category": "CROP_PROVIDER",
     "desc": [
-      "Each time you sow, place 1 additional Good of the respective type in each newly planted Field."
+      "Each time you sow, place 1 additional Good of the respective type in each newly planted <FIELD>."
     ],
     "cost": {},
     "prerequisite": "4 Animals",
@@ -20057,7 +20057,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 72,
     "category": "CROP_PROVIDER",
     "desc": [
-      "Each time you sow, place an additional 1 <VEGETABLE>/2 <GRAIN> in each newly planted Vegetable/Grain Field that is orthogonally adjacent to your House."
+      "Each time you sow, place an additional 1 <VEGETABLE>/2 <GRAIN> in each newly planted <VEGETABLE>/<GRAIN> <FIELD> that is orthogonally adjacent to your House."
     ],
     "cost": {
       "wood": 1
@@ -20121,7 +20121,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 76,
     "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
-      "The next Stable that you build and the 3rd, 6th, 9th, 12th, and 15th Fence that you place in your Farmyard do not cost you <WOOD>."
+      "The next <STABLE> that you build and the 3rd, 6th, 9th, 12th, and 15th <FENCE> that you place in your Farmyard do not cost you <WOOD>."
     ],
     "cost": {
       "wood": 2
@@ -20136,7 +20136,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 77,
     "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
-      "Immediately place 1 <CLAY> here per Major Improvement and Occupation that you have. Immediately, and each time you use a Wood accumulation space, you get 1 <CLAY> from here."
+      "Immediately place 1 <CLAY> here per Major Improvement and Occupation that you have. Immediately, and each time you use a <WOOD> accumulation space, you get 1 <CLAY> from here."
     ],
     "cost": {
       "wood": 1
@@ -20184,7 +20184,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 80,
     "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
-      "Each time you use a Stone accumulation space, you get 1 additional <STONE>. If you pay 1 <FOOD>, you get 2 additional <STONE> instead of 1."
+      "Each time you use a <STONE> accumulation space, you get 1 additional <STONE>. If you pay 1 <FOOD>, you get 2 additional <STONE> instead of 1."
     ],
     "cost": {
       "wood": 3
@@ -20246,7 +20246,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 84,
     "category": "LIVESTOCK_PROVIDER",
     "desc": [
-      "Your <SHEEP>/<PIG>/<CATTLE> breed at the end of each Round without a Harvest if you have 0-3/4-7/8+ <GRAIN> in your Fields at that time."
+      "Your <SHEEP>/<PIG>/<CATTLE> breed at the end of each Round without a Harvest if you have 0-3/4-7/8+ <GRAIN> in your <FIELD> at that time."
     ],
     "cost": {},
     "prerequisite": "2 Pastures",
@@ -20274,7 +20274,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 86,
     "category": "FARM_PLANNER",
     "desc": [
-      "You immediately get 1 <WOOD> and 1 <GRAIN>. You can keep 2/3/4 <PIG> in each Field containing 1/2/3 <GRAIN>. You may not harvest Fields that contain <PIG>."
+      "You immediately get 1 <WOOD> and 1 <GRAIN>. You can keep 2/3/4 <PIG> in each <FIELD> containing 1/2/3 <GRAIN>. You may not harvest <FIELD> that contain <PIG>."
     ],
     "cost": {},
     "players": "1+",
@@ -20302,7 +20302,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 88,
     "category": "FARM_PLANNER",
     "desc": [
-      "Once per Round, you can pay 1 <FOOD> to fence a Stable that you built that Round as a 1-space Pasture (according to the Fence building rules) without paying <WOOD> for the Fences."
+      "Once per Round, you can pay 1 <FOOD> to <FENCE> a <STABLE> that you built that Round as a 1-space Pasture (according to the <FENCE> building rules) without paying <WOOD> for the <FENCE>."
     ],
     "cost": {},
     "players": "1+",
@@ -20316,7 +20316,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 89,
     "category": "FARM_PLANNER",
     "desc": [
-      "When you play this card, for each 1-space Pasture that you have, you immediately get your choice of 1 <GRAIN> or 1 Stable that you must build immediately without paying <WOOD>."
+      "When you play this card, for each 1-space Pasture that you have, you immediately get your choice of 1 <GRAIN> or 1 <STABLE> that you must build immediately without paying <WOOD>."
     ],
     "cost": {},
     "players": "1+",
@@ -20330,7 +20330,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 90,
     "category": "FARM_PLANNER",
     "desc": [
-      "If your House has exactly 2 Rooms, immediately renovate it at no cost and afterward take a __Plow a Field__ action."
+      "If your House has exactly 2 Rooms, immediately renovate it at no cost and afterward plow 1 <FIELD>."
     ],
     "cost": {},
     "players": "1+",
@@ -20344,7 +20344,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 91,
     "category": "FARM_PLANNER",
     "desc": [
-      "Once you live in a Stone House, at the start of each Round, you can pay 2 <FOOD> to plow 1 Field, which comes preplanted with 1 <VEGETABLE> (instead of 2)."
+      "Once you live in a Stone House, at the start of each Round, you can pay 2 <FOOD> to plow 1 <FIELD>, which comes preplanted with 1 <VEGETABLE> (instead of 2)."
     ],
     "cost": {},
     "players": "1+",
@@ -20457,7 +20457,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 99,
     "category": "POINTS_PROVIDER",
     "desc": [
-      "Play this card in Round 10 or before. During scoring, if you have a total of 0/1/2/3/4 Fences, Stables, and People left in your supply, you get 5/4/3/2/1 <SCORE>."
+      "Play this card in Round 10 or before. During scoring, if you have a total of 0/1/2/3/4 <FENCE>, <STABLE>, and People left in your supply, you get 5/4/3/2/1 <SCORE>."
     ],
     "cost": {},
     "extraVp": true,
@@ -20573,7 +20573,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 107,
     "category": "FOOD_PROVIDER",
     "desc": [
-      "You do not need to pay an Occupation cost to play this card. Once your House is no longer made of Wood, at the start of each Round, you get 1 <FOOD>."
+      "You do not need to pay an Occupation cost to play this card. Once your House is no longer made of <WOOD>, at the start of each Round, you get 1 <FOOD>."
     ],
     "cost": {},
     "players": "1+",
@@ -20657,7 +20657,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 113,
     "category": "CROP_PROVIDER",
     "desc": [
-      "Each time you harvest <VEGETABLE> from your Fields, you can take the <VEGETABLE> from the general supply instead. (If you do, the <VEGETABLE> remain on your Fields.)"
+      "Each time you harvest <VEGETABLE> from your <FIELD>, you can take the <VEGETABLE> from the general supply instead. (If you do, the <VEGETABLE> remain on your <FIELD>.)"
     ],
     "cost": {},
     "players": "1+",
@@ -20685,7 +20685,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 115,
     "category": "CROP_PROVIDER",
     "desc": [
-      "Each time you sow in exactly 1 or 2 Fields, place 2 or 1 additional Goods of the respective type in each newly planted Field, respectively."
+      "Each time you sow in exactly 1 or 2 <FIELD>, place 2 or 1 additional Goods of the respective type in each newly planted <FIELD>, respectively."
     ],
     "cost": {},
     "players": "1+",
@@ -20699,7 +20699,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 116,
     "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
-      "Each time you use an unconditional __Sow__ action, you can plant up to 4 stacks of <WOOD> on this card as you would <GRAIN>. This card is not considered a Field."
+      "Each time you use an unconditional __Sow__ action, you can plant up to 4 stacks of <WOOD> on this card as you would <GRAIN>. This card is not considered a <FIELD>."
     ],
     "cost": {},
     "players": "1+",
@@ -20741,7 +20741,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 119,
     "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
-      "You immediately get 1 <WOOD> for each of your Field tiles and place an equal amount here. Each time you take an unconditional __Sow__ action, you also get 1 <WOOD> from here."
+      "You immediately get 1 <WOOD> for each of your <FIELD> tiles and place an equal amount here. Each time you take an unconditional __Sow__ action, you also get 1 <WOOD> from here."
     ],
     "cost": {},
     "players": "1+",
@@ -20769,7 +20769,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 121,
     "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
-      "Each time you use a Clay accumulation space, you get 2 additional <CLAY>."
+      "Each time you use a <CLAY> accumulation space, you get 2 additional <CLAY>."
     ],
     "cost": {},
     "players": "1+",
@@ -20797,7 +20797,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 123,
     "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
-      "Renovating to Clay costs you 2 <CLAY> less. Renovating to Stone costs you 2 <STONE> less."
+      "Renovating to <CLAY> costs you 2 <CLAY> less. Renovating to <STONE> costs you 2 <STONE> less."
     ],
     "cost": {},
     "players": "1+",
@@ -20811,7 +20811,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 124,
     "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
-      "Immediately, and each time you use a Stone accumulation space, you get 1 additional <STONE>. On the __Resource Market__ action space (with 3+ players), you can buy 1 additional <STONE> for 1 <FOOD>."
+      "Immediately, and each time you use a <STONE> accumulation space, you get 1 additional <STONE>. On the __Resource Market__ action space (with 3+ players), you can buy 1 additional <STONE> for 1 <FOOD>."
     ],
     "cost": {},
     "players": "1+",
@@ -20909,7 +20909,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 131,
     "category": "ACTIONS_BOOSTER",
     "desc": [
-      "Once you live in a Clay or Stone House, each Craft Building costs you 2 Building Resources of your choice less and you can build them via __Minor Improvement__ actions."
+      "Once you live in a <CLAY> or Stone House, each Craft Building costs you 2 Building Resources of your choice less and you can build them via __Minor Improvement__ actions."
     ],
     "cost": {},
     "players": "3+",
@@ -21012,7 +21012,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 138,
     "category": "GOODS_PROVIDER",
     "desc": [
-      "When you play this card, you immediately get 2 <WOOD>. Each time another player sows in one or more Fields, you get 1 <FOOD>. In a 3-player game, you get 1 <GRAIN> instead."
+      "When you play this card, you immediately get 2 <WOOD>. Each time another player sows in one or more <FIELD>, you get 1 <FOOD>. In a 3-player game, you get 1 <GRAIN> instead."
     ],
     "cost": {},
     "players": "3+",
@@ -21054,7 +21054,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 141,
     "category": "CROP_PROVIDER",
     "desc": [
-      "At the start of each regular Feeding Phase, you can move 1 <GRAIN> from another player's Field to your supply. As compensation, they get 2 <FOOD> from the general supply."
+      "At the start of each regular Feeding Phase, you can move 1 <GRAIN> from another player's <FIELD> to your supply. As compensation, they get 2 <FOOD> from the general supply."
     ],
     "cost": {},
     "players": "3+",
@@ -21153,7 +21153,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 148,
     "category": "FARM_PLANNER",
     "desc": [
-      "You can immediately build exactly 1 Stable without paying <WOOD>. You can keep up to 2 <SHEEP> in exactly 1 unused Farmyard space. (The space still counts as unused.)"
+      "You can immediately build exactly 1 <STABLE> without paying <WOOD>. You can keep up to 2 <SHEEP> in exactly 1 unused Farmyard space. (The space still counts as unused.)"
     ],
     "cost": {},
     "players": "4+",
@@ -21167,7 +21167,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 149,
     "category": "FARM_PLANNER",
     "desc": [
-      "Each time another player uses the __Traveling Players__ accumulation space, mark 1 Stable in your supply. Each time you build or play an Improvement, you can build 1 marked Stable at no cost."
+      "Each time another player uses the __Traveling Players__ accumulation space, mark 1 <STABLE> in your supply. Each time you build or play an Improvement, you can build 1 marked <STABLE> at no cost."
     ],
     "cost": {},
     "players": "4+",
@@ -21337,7 +21337,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 161,
     "category": "CROP_PROVIDER",
     "desc": [
-      "Each time another player uses the __Meeting Place__ action space, you can sow Crops in exactly one Field."
+      "Each time another player uses the __Meeting Place__ action space, you can sow Crops in exactly one <FIELD>."
     ],
     "cost": {},
     "players": "4+",
@@ -21407,7 +21407,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "number": 166,
     "category": "LIVESTOCK_PROVIDER",
     "desc": [
-      "The next time you build at least 3 Fences during a __Build Fences__ action, you also get 1 <PIG>. Each time after that, you get 1 <CATTLE> instead of the <PIG>."
+      "The next time you build at least 3 <FENCE> during a __Build Fences__ action, you also get 1 <PIG>. Each time after that, you get 1 <CATTLE> instead of the <PIG>."
     ],
     "cost": {},
     "players": "4+",

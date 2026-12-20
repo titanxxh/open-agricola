@@ -7,7 +7,7 @@ export const F087_Heiress = defineOccupationCard({
     deck: "F",
     number: 87,
     category: "FARM_PLANNER",
-    desc: ["Immediately before the start of Rounds 6/10/13, you can build 1 Wood/Clay/Stone Room for 0 <WOOD>/1 <CLAY>/2 <STONE> less, if possible."],
+    desc: ["Immediately before the start of Rounds 6/10/13, you can build 1 <WOOD>/<CLAY>/<STONE> Room for 0 <WOOD>/1 <CLAY>/2 <STONE> less, if possible."],
     cost: {},
     players: "1+",
     implemented: false,

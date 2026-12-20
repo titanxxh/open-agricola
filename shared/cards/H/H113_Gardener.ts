@@ -7,7 +7,7 @@ export const H113_Gardener = defineOccupationCard({
     deck: "H",
     number: 113,
     category: "CROP_PROVIDER",
-    desc: ["Each time you harvest <VEGETABLE> from your Fields, you can take the <VEGETABLE> from the general supply instead. (If you do, the <VEGETABLE> remain on your Fields.)"],
+    desc: ["Each time you harvest <VEGETABLE> from your <FIELD>, you can take the <VEGETABLE> from the general supply instead. (If you do, the <VEGETABLE> remain on your <FIELD>.)"],
     cost: {},
     players: "1+",
     implemented: false,

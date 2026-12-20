@@ -7,7 +7,7 @@ export const G024_MoorPond = defineMinorCard({
     deck: "G",
     number: 24,
     category: "ACTIONS_BOOSTER",
-    desc: ["When you play this card, you can immediately plow 1 Field and immediately take a __Sow__ action for that Field only."],
+    desc: ["When you play this card, you can immediately plow 1 <FIELD> and immediately take a __Sow__ action for that <FIELD> only."],
     cost: {},
     prerequisite: "3 Occupations",
     occupationPrerequisites: { min: 3 },

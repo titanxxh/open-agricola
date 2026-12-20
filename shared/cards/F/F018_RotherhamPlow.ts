@@ -7,7 +7,7 @@ export const F018_RotherhamPlow = defineMinorCard({
     deck: "F",
     number: 18,
     category: "FARM_PLANNER",
-    desc: ["Each time you use the __Farmland__ action space, you can plow 1 additional Field if you place it such that it is neither orthogonally nor diagonally adjacent to the first."],
+    desc: ["Each time you use the __Farmland__ action space, you can plow 1 additional <FIELD> if you place it such that it is neither orthogonally nor diagonally adjacent to the first."],
     cost: { wood: 2 },
     prerequisite: "1 Occupation",
     occupationPrerequisites: { min: 1 },

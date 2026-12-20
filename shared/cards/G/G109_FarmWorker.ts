@@ -7,7 +7,7 @@ export const G109_FarmWorker = defineOccupationCard({
     deck: "G",
     number: 109,
     category: "FOOD_PROVIDER",
-    desc: ["For each Field that you plow, you can use this card to turn exactly 1 Building Resource into 3 <FOOD>."],
+    desc: ["For each <FIELD> that you plow, you can use this card to turn exactly 1 Building Resource into 3 <FOOD>."],
     cost: {},
     players: "1+",
     implemented: false,

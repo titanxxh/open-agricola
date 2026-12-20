@@ -7,7 +7,7 @@ export const F160_PearPeeler = defineOccupationCard({
     deck: "F",
     number: 160,
     category: "CROP_PROVIDER",
-    desc: ["Each time after you use a Wood accumulation space, you can pay 1/2/3 <WOOD> to get 1 <GRAIN>/<VEGETABLE>/both. Place the paid <WOOD> on the accumulation space."],
+    desc: ["Each time after you use a <WOOD> accumulation space, you can pay 1/2/3 <WOOD> to get 1 <GRAIN>/<VEGETABLE>/both. Place the paid <WOOD> on the accumulation space."],
     cost: {},
     players: "4+",
     implemented: false,

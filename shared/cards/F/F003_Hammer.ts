@@ -7,7 +7,7 @@ export const F003_Hammer = defineMinorCard({
     deck: "F",
     number: 3,
     category: "FARM_PLANNER",
-    desc: ["Immediately pay 1 <WOOD> to each other player that has built at least 1 Fence. Afterward, you can take a __Build Fences__ action."],
+    desc: ["Immediately pay 1 <WOOD> to each other player that has built at least 1 <FENCE>. Afterward, you can take a __Build Fences__ action."],
     cost: {},
     passing: true,
     implemented: false,

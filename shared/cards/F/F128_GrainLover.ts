@@ -7,7 +7,7 @@ export const F128_GrainLover = defineOccupationCard({
     deck: "F",
     number: 128,
     category: "FARM_PLANNER",
-    desc: ["If there are 7 complete Rounds left to play, you can immediately plow 1 Field and sow <GRAIN> in it. During scoring, each player with the most <GRAIN> gets 2 <SCORE>."],
+    desc: ["If there are 7 complete Rounds left to play, you can immediately plow 1 <FIELD> and sow <GRAIN> in it. During scoring, each player with the most <GRAIN> gets 2 <SCORE>."],
     cost: {},
     extraVp: true,
     players: "3+",

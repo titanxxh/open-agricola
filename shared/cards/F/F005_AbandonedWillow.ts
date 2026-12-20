@@ -7,7 +7,7 @@ export const F005_AbandonedWillow = defineMinorCard({
     deck: "F",
     number: 5,
     category: "BUILDING_RESOURCE_PROVIDER",
-    desc: ["Immediately return 1 empty Field to the general supply and get 4 <WOOD>."],
+    desc: ["Immediately return 1 empty <FIELD> to the general supply and get 4 <WOOD>."],
     cost: {},
     prerequisite: "1 empty Field",
     passing: true,

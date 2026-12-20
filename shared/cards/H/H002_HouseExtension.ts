@@ -7,7 +7,7 @@ export const H002_HouseExtension = defineMinorCard({
     deck: "H",
     number: 2,
     category: "FARM_PLANNER",
-    desc: ["Immediately exchange a Field that is adjacent to your House for a free Stone Room, losing the Goods in that Field, if any."],
+    desc: ["Immediately exchange a <FIELD> that is adjacent to your House for a free Stone Room, losing the Goods in that <FIELD>, if any."],
     cost: { stone: 1 },
     prerequisite: "Stone House",
     passing: true,

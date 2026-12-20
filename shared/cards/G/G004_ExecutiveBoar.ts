@@ -11,7 +11,7 @@ export const G004_ExecutiveBoar = defineMinorCard({
       "Immediately choose two different options in any order:",
       "• 1 <VEGETABLE>",
       "• 3 <FOOD>",
-      "• 4 <WOOD> <ARROW-1X> 1-6 Fences",
+      "• 4 <WOOD> <ARROW-1X> 1-6 <FENCE>",
       "• __Family Growth with Room Only__ action",
     ],
     cost: { boar: 1 },

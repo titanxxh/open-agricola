@@ -7,7 +7,7 @@ export const G053_IceCooler = defineMinorCard({
     deck: "G",
     number: 53,
     category: "FOOD_PROVIDER",
-    desc: ["When you play this card, you immediately get 3 <FOOD>. The next player to renovate to Stone that has not yet done so gets 2 <SCORE>."],
+    desc: ["When you play this card, you immediately get 3 <FOOD>. The next player to renovate to <STONE> that has not yet done so gets 2 <SCORE>."],
     cost: { clay: 1 },
     extraVp: true,
     prerequisite: "Wooden House",

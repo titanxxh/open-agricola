@@ -7,7 +7,7 @@ export const G093_Naturalist = defineOccupationCard({
     deck: "G",
     number: 93,
     category: "ACTIONS_BOOSTER",
-    desc: ["Each time you plow your 5th, 6th, 7th, and 8th Field, you can pay 1 <FOOD> to place a Person from your supply later that Round."],
+    desc: ["Each time you plow your 5th, 6th, 7th, and 8th <FIELD>, you can pay 1 <FOOD> to place a Person from your supply later that Round."],
     cost: {},
     players: "1+",
     implemented: false,

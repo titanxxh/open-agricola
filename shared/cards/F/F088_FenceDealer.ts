@@ -7,7 +7,7 @@ export const F088_FenceDealer = defineOccupationCard({
     deck: "F",
     number: 88,
     category: "FARM_PLANNER",
-    desc: ["When you play this card, immediately remove 3 Fences in your supply from play. Each time you build Fences, you can build every second Fence at no cost, rounded down."],
+    desc: ["When you play this card, immediately remove 3 <FENCE> in your supply from play. Each time you build <FENCE>, you can build every second <FENCE> at no cost, rounded down."],
     cost: {},
     players: "1+",
     implemented: false,

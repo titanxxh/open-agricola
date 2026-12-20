@@ -7,7 +7,7 @@ export const H038_Rake = defineMinorCard({
     deck: "H",
     number: 38,
     category: "POINTS_PROVIDER",
-    desc: ["During scoring, if you have at least 5 Field tiles, you get 2 <SCORE>. If you have a card in play that provides Field tiles, you need at least 6 Field tiles for this."],
+    desc: ["During scoring, if you have at least 5 <FIELD> tiles, you get 2 <SCORE>. If you have a card in play that provides <FIELD> tiles, you need at least 6 <FIELD> tiles for this."],
     cost: { wood: 1 },
     extraVp: true,
     implemented: false,

@@ -7,7 +7,7 @@ export const H068_TurnipField = defineMinorCard({
     deck: "H",
     number: 68,
     category: "CROP_PROVIDER",
-    desc: ["This card is a Field that can only grow <VEGETABLE>. When you play this card, you can also take a __Sow__ action."],
+    desc: ["This card is a <FIELD> that can only grow <VEGETABLE>. When you play this card, you can also take a __Sow__ action."],
     cost: { food: 1 },
     vp: 1,
     prerequisite: "3 Occupations",

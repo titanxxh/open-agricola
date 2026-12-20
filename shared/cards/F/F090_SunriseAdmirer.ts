@@ -7,7 +7,7 @@ export const F090_SunriseAdmirer = defineOccupationCard({
     deck: "F",
     number: 90,
     category: "FARM_PLANNER",
-    desc: ["At the start of each of the next 3 Rounds, you can plow 1 Field for 2 <FOOD> if you place it in the column farthest from your House, if possible. Otherwise, discard this card."],
+    desc: ["At the start of each of the next 3 Rounds, you can plow 1 <FIELD> for 2 <FOOD> if you place it in the column farthest from your House, if possible. Otherwise, discard this card."],
     cost: {},
     players: "1+",
     implemented: false,

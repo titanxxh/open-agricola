@@ -7,7 +7,7 @@ export const G002_BorrowedPlow = defineMinorCard({
     deck: "G",
     number: 2,
     category: "FARM_PLANNER",
-    desc: ["Immediately pay 1 <WOOD> to the player on your right to plow 2 Fields."],
+    desc: ["Immediately pay 1 <WOOD> to the player on your right to plow 2 <FIELD>."],
     cost: { food: 3 },
     prerequisite: "3 Occupations",
     occupationPrerequisites: { min: 3 },

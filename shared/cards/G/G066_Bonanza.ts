@@ -7,7 +7,7 @@ export const G066_Bonanza = defineMinorCard({
     deck: "G",
     number: 66,
     category: "CROP_PROVIDER",
-    desc: ["Each time you use a Stone accumulation space, you also get 1 <GRAIN>."],
+    desc: ["Each time you use a <STONE> accumulation space, you also get 1 <GRAIN>."],
     cost: {},
     prerequisite: "3 Occupations",
     occupationPrerequisites: { min: 3 },

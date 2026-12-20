@@ -7,7 +7,7 @@ export const F071_ArtistsGarden = defineMinorCard({
     deck: "F",
     number: 71,
     category: "CROP_PROVIDER",
-    desc: ["In the Returning Home Phase of each Round, you can harvest exactly 1 Field."],
+    desc: ["In the Returning Home Phase of each Round, you can harvest exactly 1 <FIELD>."],
     cost: {},
     vp: 1,
     prerequisite: "3 Occupations",

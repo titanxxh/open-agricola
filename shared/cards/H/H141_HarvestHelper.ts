@@ -7,7 +7,7 @@ export const H141_HarvestHelper = defineOccupationCard({
     deck: "H",
     number: 141,
     category: "CROP_PROVIDER",
-    desc: ["At the start of each regular Feeding Phase, you can move 1 <GRAIN> from another player's Field to your supply. As compensation, they get 2 <FOOD> from the general supply."],
+    desc: ["At the start of each regular Feeding Phase, you can move 1 <GRAIN> from another player's <FIELD> to your supply. As compensation, they get 2 <FOOD> from the general supply."],
     cost: {},
     players: "3+",
     implemented: false,

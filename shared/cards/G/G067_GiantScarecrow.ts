@@ -7,7 +7,7 @@ export const G067_GiantScarecrow = defineMinorCard({
     deck: "G",
     number: 67,
     category: "CROP_PROVIDER",
-    desc: ["Each time you would harvest <GRAIN> from your Fields, leave it there and take a corresponding number of <GRAIN> from the general supply."],
+    desc: ["Each time you would harvest <GRAIN> from your <FIELD>, leave it there and take a corresponding number of <GRAIN> from the general supply."],
     cost: { wood: 2 },
     vp: 1,
     prerequisite: "2 Occupations",

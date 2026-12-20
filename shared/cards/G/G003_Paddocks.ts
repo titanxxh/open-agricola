@@ -7,7 +7,7 @@ export const G003_Paddocks = defineMinorCard({
     deck: "G",
     number: 3,
     category: "FARM_PLANNER",
-    desc: ["Immediately build up to 4 Fences at no cost within an existing Pasture."],
+    desc: ["Immediately build up to 4 <FENCE> at no cost within an existing Pasture."],
     cost: {},
     passing: true,
     implemented: false,

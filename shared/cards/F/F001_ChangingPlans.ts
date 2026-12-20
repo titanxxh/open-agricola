@@ -7,7 +7,7 @@ export const F001_ChangingPlans = defineMinorCard({
     deck: "F",
     number: 1,
     category: "FARM_PLANNER",
-    desc: ["Immediately return 1 or 2 Stables from your Farmyard board to your supply and, afterward, plow 1 or 2 Fields, respectively."],
+    desc: ["Immediately return 1 or 2 <STABLE> from your Farmyard board to your supply and, afterward, plow 1 or 2 <FIELD>, respectively."],
     cost: {},
     prerequisite: "1 Stable",
     passing: true,

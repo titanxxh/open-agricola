@@ -7,7 +7,7 @@ export const H070_PotatoDibber = defineMinorCard({
     deck: "H",
     number: 70,
     category: "CROP_PROVIDER",
-    desc: ["Each time you sow, place 1 additional <VEGETABLE> in each Vegetable Field that you sow."],
+    desc: ["Each time you sow, place 1 additional <VEGETABLE> in each <VEGETABLE> <FIELD> that you sow."],
     cost: { wood: 1 },
     implemented: false,
   },

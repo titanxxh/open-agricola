@@ -7,7 +7,7 @@ export const H013_BuildersTrowel = defineMinorCard({
     deck: "H",
     number: 13,
     category: "FARM_PLANNER",
-    desc: ["At any time, you can renovate your Wooden House to Clay without placing a Person. If you do, you must pay the renovation cost."],
+    desc: ["At any time, you can renovate your Wooden House to <CLAY> without placing a Person. If you do, you must pay the renovation cost."],
     cost: { wood: 1 },
     implemented: false,
   },

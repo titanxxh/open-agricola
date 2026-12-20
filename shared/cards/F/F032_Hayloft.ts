@@ -7,7 +7,7 @@ export const F032_Hayloft = defineMinorCard({
     deck: "F",
     number: 32,
     category: "POINTS_PROVIDER",
-    desc: ["During scoring, if you then have 3 or 4 Stables, you get 1 or 2 <SCORE>, respectively."],
+    desc: ["During scoring, if you then have 3 or 4 <STABLE>, you get 1 or 2 <SCORE>, respectively."],
     cost: { wood: 1 },
     extraVp: true,
     implemented: false,

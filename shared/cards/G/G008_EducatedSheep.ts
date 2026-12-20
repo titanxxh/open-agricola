@@ -11,7 +11,7 @@ export const G008_EducatedSheep = defineMinorCard({
       "Immediately choose two different options in any order:",
       "• 1 <GRAIN>",
       "• 2 <FOOD>",
-      "• 1 <WOOD> <ARROW-1X> 1 Stable",
+      "• 1 <WOOD> <ARROW-1X> 1 <STABLE>",
       "• 1 <WOOD>/<CLAY>/<REED>/<STONE>",
     ],
     cost: { sheep: 1 },

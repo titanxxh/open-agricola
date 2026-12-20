@@ -7,7 +7,7 @@ export const G071_DualField = defineMinorCard({
     deck: "G",
     number: 71,
     category: "CROP_PROVIDER",
-    desc: ["You can plant 2 different Crops on this card as though it were 2 Fields, but it is considered 1 Field."],
+    desc: ["You can plant 2 different Crops on this card as though it were 2 <FIELD>, but it is considered 1 <FIELD>."],
     cost: {},
     prerequisite: "2 Occupations",
     occupationPrerequisites: { min: 2 },

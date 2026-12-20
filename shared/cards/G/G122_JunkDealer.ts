@@ -7,7 +7,7 @@ export const G122_JunkDealer = defineOccupationCard({
     deck: "G",
     number: 122,
     category: "BUILDING_RESOURCE_PROVIDER",
-    desc: ["Each time you use a Food/Animal accumulation space, you also get 1 <CLAY>/<REED>."],
+    desc: ["Each time you use a <FOOD>/Animal accumulation space, you also get 1 <CLAY>/<REED>."],
     cost: {},
     players: "1+",
     implemented: false,

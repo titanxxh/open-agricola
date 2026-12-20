@@ -7,7 +7,7 @@ export const F015_EncirclingWall = defineMinorCard({
     deck: "F",
     number: 15,
     category: "FARM_PLANNER",
-    desc: ["When you play this card, you can immediately Fence 1 space on your Farmyard board without paying <WOOD> for the Fences."],
+    desc: ["When you play this card, you can immediately <FENCE> 1 space on your Farmyard board without paying <WOOD> for the <FENCE>."],
     cost: { stone: 4 },
     vp: 2,
     implemented: false,

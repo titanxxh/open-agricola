@@ -7,7 +7,7 @@ export const F020_IronPlow = defineMinorCard({
     deck: "F",
     number: 20,
     category: "FARM_PLANNER",
-    desc: ["Once this game, when you use the __Farmland__ action space, you can plow 2 Fields instead of 1 and take a __Sow__ action afterward."],
+    desc: ["Once this game, when you use the __Farmland__ action space, you can plow 2 <FIELD> instead of 1 and take a __Sow__ action afterward."],
     cost: { stone: 1, wood: 1 },
     implemented: false,
   },

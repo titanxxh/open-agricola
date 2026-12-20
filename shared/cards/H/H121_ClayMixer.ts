@@ -7,7 +7,7 @@ export const H121_ClayMixer = defineOccupationCard({
     deck: "H",
     number: 121,
     category: "BUILDING_RESOURCE_PROVIDER",
-    desc: ["Each time you use a Clay accumulation space, you get 2 additional <CLAY>."],
+    desc: ["Each time you use a <CLAY> accumulation space, you get 2 additional <CLAY>."],
     cost: {},
     players: "1+",
     implemented: false,

@@ -7,7 +7,7 @@ export const G136_StableArtificer = defineOccupationCard({
     deck: "G",
     number: 136,
     category: "POINTS_PROVIDER",
-    desc: ["If there are 1/3/6/9 complete Rounds left to play, you immediately get 1/2/3/4 <WOOD>. During scoring, each player with 4 Stables on their Farm gets 3 <SCORE>."],
+    desc: ["If there are 1/3/6/9 complete Rounds left to play, you immediately get 1/2/3/4 <WOOD>. During scoring, each player with 4 <STABLE> on their Farm gets 3 <SCORE>."],
     cost: {},
     extraVp: true,
     players: "3+",
