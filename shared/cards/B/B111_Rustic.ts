@@ -39,7 +39,7 @@ export const B111_Rustic = defineOccupationCard({
     deck: 'B',
     number: 111,
     category: 'FOOD_PROVIDER',
-    desc: ['For each clay room you build, you get 2 <FOOD> and 1 bonus <SCORE>. (this does not apply to stone rooms and renovated wood rooms.)'],
+    desc: ['For each <CLAY> room you build, you get 2 <FOOD> and 1 bonus <SCORE>. (this does not apply to <STONE> rooms and renovated <WOOD> rooms.)'],
     cost: {},
     players: '1+',
     extraVp: true,

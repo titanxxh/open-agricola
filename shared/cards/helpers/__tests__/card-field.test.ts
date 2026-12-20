@@ -311,6 +311,11 @@ describe('makeCardFieldImpl', () => {
       expect(deriveVirtualTileCol('B068_Beanfield', 0)).toBe(2068)
       expect(deriveVirtualTileCol('E068_CherryOrchard', 0)).toBe(5068)
     })
+    it('places F, G and H card fields after the A–E ranges', () => {
+      expect(deriveVirtualTileCol('F061_BakingField', 0)).toBe(6061)
+      expect(deriveVirtualTileCol('G071_Example', 1)).toBe(7072)
+      expect(deriveVirtualTileCol('H068_TurnipField', 0)).toBe(8068)
+    })
     it('D75 capacity=2 occupies 4075..4076', () => {
       expect(deriveVirtualTileCol('D075_WoodField', 0)).toBe(4075)
       expect(deriveVirtualTileCol('D075_WoodField', 1)).toBe(4076)
@@ -320,7 +325,7 @@ describe('makeCardFieldImpl', () => {
       const columns = prefixes.flatMap(deck => [6, 7].flatMap(number => [0, 1, 999].map(slot =>
         deriveVirtualTileCol(`${deck}${String(number).padStart(3, '0')}_Test`, slot))))
       expect(new Set(columns).size).toBe(columns.length)
-      expect(Math.min(...columns)).toBeGreaterThan(5082)
+      expect(Math.min(...columns)).toBeGreaterThan(8168)
       expect(deriveVirtualTileCol('CFL006_EndiveField', 0)).toBe(174006000)
       expect(() => deriveVirtualTileCol('CFL006_EndiveField', 1000)).toThrow('invalid classic slot')
     })

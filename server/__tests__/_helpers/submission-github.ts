@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 const hash = (value: string) => createHash('sha1').update(value).digest('hex')
 export const submissionUpstream = {
   'shared/cards/register-all.ts': "// GENERATED\nimport './catalog'\n\nexport const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {\n}\n\nexport type AllCardImpls = typeof ALL_CARD_IMPLS\n",
-  'shared/cards/catalog.generated.ts': '// generated\nexport const catalogCardDefinitions = [\n]\n',
+  'shared/cards/catalog.generated.ts': '// generated\nconst catalogDeckCommunity = [\n]\n\nexport const catalogCardDefinitions = [\n  ...catalogDeckCommunity,\n]\n',
   'docs/community_cards.md': '# Community cards\n\n<!-- community-card-entries:begin -->\n| ID | Name | Type | Author | PR |\n<!-- community-card-entries:end -->\n',
 }
 

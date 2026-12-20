@@ -83,8 +83,8 @@ export type AllCardImpls = typeof ALL_CARD_IMPLS
 })
 
 describe('patchCatalogGenerated', () => {
-  const baseCatalog = `// generated
-export const catalogCardDefinitions = [
+  const catalogWithCommunity = (community: string) => `// generated
+const catalogDeckC: readonly GeneratedCatalogCardDefinition[] = [
   {
     "id": "C099_Source",
     "name": "C",
@@ -93,6 +93,12 @@ export const catalogCardDefinitions = [
     "desc": [],
     "kind": "minor"
   },
+]
+
+const catalogDeckCommunity: readonly GeneratedCatalogCardDefinition[] = [
+${community}]
+
+const catalogDeckD: readonly GeneratedCatalogCardDefinition[] = [
   {
     "id": "D001_Source",
     "name": "D",
@@ -102,7 +108,51 @@ export const catalogCardDefinitions = [
     "kind": "minor"
   },
 ]
+
+export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] = [
+  ...catalogDeckC,
+  ...catalogDeckCommunity,
+  ...catalogDeckD,
+]
 `
+  const baseCatalog = catalogWithCommunity('')
+  const communityEntry = (id: string) => `  {
+    "id": "${id}",
+    "name": "${id}",
+    "deck": "community",
+    "number": 0,
+    "desc": [],
+    "kind": "minor"
+  },
+`
+  const communityCard = (id: string) => `
+import { defineMinorCard } from '../card-source'
+export const ${id} = defineMinorCard({
+  meta: { id: '${id}', name: '${id}', deck: 'community', number: 0, desc: [], cost: {}, vp: 0 },
+  impl: {},
+})
+`.trim()
+
+  const communityIds = (catalog: string) => {
+    const chunk = catalog.slice(catalog.indexOf('const catalogDeckCommunity'), catalog.indexOf('const catalogDeckD'))
+    return [...chunk.matchAll(/"id": "([^"]+)"/g)].map((match) => match[1])
+  }
+
+  it('inserts the card into the community chunk in id order', () => {
+    const catalog = catalogWithCommunity(communityEntry('CUSTOM_Alpha') + communityEntry('CUSTOM_Omega'))
+    const patched = patchCatalogGenerated(catalog, {
+      card_id: 'CUSTOM_Middle',
+      card_type: 'minor',
+      card_content: communityCard('CUSTOM_Middle'),
+    })
+    expect(communityIds(patched)).toEqual(['CUSTOM_Alpha', 'CUSTOM_Middle', 'CUSTOM_Omega'])
+    const last = patchCatalogGenerated(catalog, {
+      card_id: 'CUSTOM_Zeta',
+      card_type: 'minor',
+      card_content: communityCard('CUSTOM_Zeta'),
+    })
+    expect(communityIds(last)).toEqual(['CUSTOM_Alpha', 'CUSTOM_Omega', 'CUSTOM_Zeta'])
+  })
 
   it('inserts new Card Source metadata in id order', () => {
     const cardContent = `
@@ -118,7 +168,7 @@ export const CUSTOM_First = defineMinorCard({
       card_type: 'minor',
       card_content: cardContent,
     })
-    expect(patched).toMatch(/"id": "C099_Source"[\s\S]*"id": "CUSTOM_First"[\s\S]*"id": "D001_Source"/)
+    expect(communityIds(patched)).toEqual(['CUSTOM_First'])
     expect(patched).toContain(`"kind": "minor"`)
     expect(patched).toContain(`"vp": 1`)
   })

@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { buildEncyclopediaEntries } from '../../../../scripts/card-encyclopedia/catalog'
 import { buildSearchDocuments, loadEncyclopediaLanguages } from '../../../../scripts/card-encyclopedia/search'
 import { loadEncyclopediaSources } from '../../../../scripts/card-encyclopedia/sources'
+import { CLASSIC_EDITION_ENABLED } from '../../../../shared/contract/card-edition'
 import { queryEncyclopedia } from '../encyclopedia-query'
 
-const entries = buildEncyclopediaEntries(loadEncyclopediaSources())
+const entries = buildEncyclopediaEntries(loadEncyclopediaSources(CLASSIC_EDITION_ENABLED, false))
 const documents = buildSearchDocuments(entries, loadEncyclopediaLanguages())
 const items = entries.map((entry, index) => ({ entry, document: documents[index] }))
 

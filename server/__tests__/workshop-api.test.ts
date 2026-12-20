@@ -17,6 +17,7 @@ import type { WorkshopReviewRuntime } from '../workshop-review/webhook-handler.t
 import type { WorkshopReviewSnapshot } from '../workshop-review/github-review-provider.ts'
 import { abilityArtifactFingerprint } from '../../shared/projections/workshop-generation'
 import type { WorkshopAbilityTestingContract } from '../../shared/contract/workshop'
+import { exposedRevisedDeckIds } from '../../shared/contract/fgh-decks'
 
 const NATIVE_TEST_SOURCE = `import { defineMinorCard } from '../card-source'
 
@@ -1520,7 +1521,7 @@ export const CUSTOM_PinnedPublic = defineMinorCard({
       const data = JSON.parse(res.body)
       expect(data.ok).toBe(true)
       expect(data.settings.player_count).toBe(2)
-      expect(data.settings.deck_ids).toEqual(['A', 'B', 'C', 'D', 'E'])
+      expect(data.settings.deck_ids).toEqual(exposedRevisedDeckIds())
     })
 
     it('replaces sandbox cards and persists settings together', async () => {

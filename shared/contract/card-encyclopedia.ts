@@ -26,7 +26,7 @@ export type EncyclopediaPublicType =
   | 'expansionRules'
 
 export const ENCYCLOPEDIA_GROUPS = [
-  'A', 'B', 'C', 'D', 'E', 'M', 'majorStandard', 'major56', 'majorMoor', 'parents', 'moor', 'seasons',
+  'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'M', 'majorStandard', 'major56', 'majorMoor', 'parents', 'moor', 'seasons',
   'L', 'X', 'legendairyForest', 'LE', 'changelings', 'newdale', 'classic',
 ] as const
 

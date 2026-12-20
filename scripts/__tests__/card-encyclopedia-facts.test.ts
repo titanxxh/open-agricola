@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { ENCYCLOPEDIA_GROUPS } from '../../shared/contract/card-encyclopedia'
+import { isFghDeck } from '../../shared/contract/fgh-decks'
 import { buildEncyclopediaEntries, projectPlayers } from '../card-encyclopedia/catalog'
 import { loadEncyclopediaSources } from '../card-encyclopedia/sources'
 
-const entries = buildEncyclopediaEntries(loadEncyclopediaSources(false))
+const entries = buildEncyclopediaEntries(loadEncyclopediaSources(false, false))
 const byKey = new Map(entries.map((entry) => [entry.key, entry]))
 const entry = (key: string) => {
   const found = byKey.get(key)
@@ -87,7 +88,7 @@ describe('card encyclopedia categories', () => {
   })
 
   it('gives every revised occupation and minor improvement a category', () => {
-    const missing = entries.filter((item) => ['A', 'B', 'C', 'D', 'E', 'M'].includes(item.group) && !item.category)
+    const missing = entries.filter((item) => ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'M'].includes(item.group) && !item.category)
     expect(missing.map((item) => item.key)).toEqual([])
   })
 })
@@ -132,7 +133,7 @@ describe('card encyclopedia identity facts', () => {
       'A', 'B', 'C', 'D', 'E', 'M', 'majorStandard', 'major56', 'majorMoor', 'parents', 'moor', 'seasons',
       'L', 'X', 'legendairyForest', 'LE', 'changelings', 'newdale',
     ])
-    expect(ENCYCLOPEDIA_GROUPS.filter(group => group !== 'classic')).toEqual([...new Set(entries.map((item) => item.group))])
+    expect(ENCYCLOPEDIA_GROUPS.filter(group => group !== 'classic' && !isFghDeck(group))).toEqual([...new Set(entries.map((item) => item.group))])
     expect(entries.slice(0, 2).map((item) => item.key)).toEqual(['card:A001_Shelter', 'card:A002_ShiftingCultivation'])
     expect(entries.filter((item) => item.group === 'M').slice(0, 2).map((item) => item.displayNumber)).toEqual(['M015', 'M016'])
     expect(entries.filter((item) => item.group === 'majorMoor').map((item) => item.displayNumber)).toEqual([

@@ -5,7 +5,7 @@ type GeneratedCatalogCardDefinition = CardDefinition & {
   kind: 'minor' | 'occupation' | 'playerAction'
 }
 
-export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] = [
+const catalogDeckA: readonly GeneratedCatalogCardDefinition[] = [
   {
     "id": "A001_Shelter",
     "name": "Shelter",
@@ -215,7 +215,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "number": 14,
     "category": "FARM_PLANNER",
     "desc": [
-      "Each time you build at least 2 <WOOD>/<CLAY>/stone rooms at once, you get a total discount of 2 <REED> as well as 2 <WOOD>/3 <CLAY>/4 <STONE>."
+      "Each time you build at least 2 <WOOD>/<CLAY>/<STONE> rooms at once, you get a total discount of 2 <REED> as well as 2 <WOOD>/3 <CLAY>/4 <STONE>."
     ],
     "cost": {
       "wood": 1
@@ -1400,7 +1400,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "number": 85,
     "category": "FARM_PLANNER",
     "desc": [
-      "Exactly one <CLAY> or stone room in your house can hold an additional person if the room is adjacent to both a <FIELD> and a pasture."
+      "Exactly one <CLAY> or <STONE> room in your house can hold an additional person if the room is adjacent to both a <FIELD> and a pasture."
     ],
     "cost": {},
     "players": "1+",
@@ -1739,7 +1739,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "number": 110,
     "category": "FOOD_PROVIDER",
     "desc": [
-      "Each time you build at least 1 clay room or renovate your house from <CLAY> to <STONE>, you also get 3 <FOOD>."
+      "Each time you build at least 1 <CLAY> room or renovate your house from <CLAY> to <STONE>, you also get 3 <FOOD>."
     ],
     "cost": {},
     "players": "1+",
@@ -1973,7 +1973,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "number": 128,
     "category": "FARM_PLANNER",
     "desc": [
-      "Each time another player uses the __Reed Bank__ accumulation space, you can build a room: if you build a <CLAY>/stone room, you get a discount of 1 <CLAY>/2 <STONE>."
+      "Each time another player uses the __Reed Bank__ accumulation space, you can build a room: if you build a <CLAY>/<STONE> room, you get a discount of 1 <CLAY>/2 <STONE>."
     ],
     "cost": {},
     "players": "3+",
@@ -2502,7 +2502,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "number": 167,
     "category": "LIVESTOCK_PROVIDER",
     "desc": [
-      "Each time you build at least 1 <WOOD>/<CLAY>/stone room and at least 1 <STABLE> on the same turn, you also get 1 <SHEEP>/<PIG>/<CATTLE>."
+      "Each time you build at least 1 <WOOD>/<CLAY>/<STONE> room and at least 1 <STABLE> on the same turn, you also get 1 <SHEEP>/<PIG>/<CATTLE>."
     ],
     "cost": {},
     "players": "4+",
@@ -2678,6 +2678,9 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "players": "5+",
     "kind": "occupation"
   },
+]
+
+const catalogDeckB: readonly GeneratedCatalogCardDefinition[] = [
   {
     "id": "B001_UpscaleLifestyle",
     "name": "Upscale Lifestyle",
@@ -2860,7 +2863,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "number": 13,
     "category": "FARM_PLANNER",
     "desc": [
-      "Wooden rooms only cost you 2 <WOOD> and 2 <REED> each."
+      "<WOOD> rooms only cost you 2 <WOOD> and 2 <REED> each."
     ],
     "cost": {
       "wood": 1,
@@ -2875,7 +2878,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "number": 14,
     "category": "FARM_PLANNER",
     "desc": [
-      "Place a stone room on round space 12. If you live in a stone house at the start of the round, you can build the stone room at no cost. Otherwise, discard the stone room."
+      "Place a <STONE> room on round space 12. If you live in a stone house at the start of the round, you can build the <STONE> room at no cost. Otherwise, discard the <STONE> room."
     ],
     "cost": {
       "clay": 2
@@ -4495,7 +4498,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "number": 111,
     "category": "FOOD_PROVIDER",
     "desc": [
-      "For each clay room you build, you get 2 <FOOD> and 1 bonus <SCORE>. (this does not apply to stone rooms and renovated wood rooms.)"
+      "For each <CLAY> room you build, you get 2 <FOOD> and 1 bonus <SCORE>. (this does not apply to <STONE> rooms and renovated <WOOD> rooms.)"
     ],
     "cost": {},
     "players": "1+",
@@ -5438,6 +5441,9 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "players": "5+",
     "kind": "occupation"
   },
+]
+
+const catalogDeckC: readonly GeneratedCatalogCardDefinition[] = [
   {
     "id": "C001_Overhaul",
     "name": "Overhaul",
@@ -5508,7 +5514,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "number": 5,
     "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
-      "You immediately get 1 <CLAY> for each clay room and for each major improvement you have."
+      "You immediately get 1 <CLAY> for each <CLAY> room and for each major improvement you have."
     ],
     "cost": {
       "food": 1
@@ -5633,7 +5639,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "number": 13,
     "category": "FARM_PLANNER",
     "desc": [
-      "On your first renovation, if you have at least 5 wood rooms, you can renovate to <STONE> directly and you get a discount of 2 <STONE> on the renovation cost."
+      "On your first renovation, if you have at least 5 <WOOD> rooms, you can renovate to <STONE> directly and you get a discount of 2 <STONE> on the renovation cost."
     ],
     "cost": {
       "wood": 1
@@ -5891,7 +5897,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "number": 30,
     "category": "POINTS_PROVIDER",
     "desc": [
-      "During scoring, you get 1 bonus <SCORE> for each stone room you have. You can only use one card to get bonus <SCORE> for your stone house."
+      "During scoring, you get 1 bonus <SCORE> for each <STONE> room you have. You can only use one card to get bonus <SCORE> for your stone house."
     ],
     "cost": {
       "wood": 1,
@@ -6851,7 +6857,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "number": 87,
     "category": "FARM_PLANNER",
     "desc": [
-      "Place a stone room on this card. Once you have a stone house with at least 4 rooms, at any time, you can add that room without paying any building resources."
+      "Place a <STONE> room on this card. Once you have a stone house with at least 4 rooms, at any time, you can add that room without paying any building resources."
     ],
     "cost": {},
     "players": "1+",
@@ -6865,7 +6871,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "number": 88,
     "category": "FARM_PLANNER",
     "desc": [
-      "Wood rooms cost you 2 <WOOD> less. Your 3rd and 4th <STABLE> each cost you 1 <WOOD> less. Your 13th to 15th <FENCE> each cost you nothing."
+      "<WOOD> rooms cost you 2 <WOOD> less. Your 3rd and 4th <STABLE> each cost you 1 <WOOD> less. Your 13th to 15th <FENCE> each cost you nothing."
     ],
     "cost": {},
     "players": "1+",
@@ -7424,7 +7430,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "number": 128,
     "category": "FARM_PLANNER",
     "desc": [
-      "Wood rooms now cost you 1 <REED>, and additionally 5 <WOOD> through round 5, 4 <WOOD> in rounds 6 and 7, and 3 <WOOD> in round 8 and later."
+      "<WOOD> rooms now cost you 1 <REED>, and additionally 5 <WOOD> through round 5, 4 <WOOD> in rounds 6 and 7, and 3 <WOOD> in round 8 and later."
     ],
     "cost": {},
     "players": "3+",
@@ -7721,7 +7727,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "number": 149,
     "category": "FARM_PLANNER",
     "desc": [
-      "Each time another player renovates to <STONE>, if you live in a clay house, you can pay 2 <FOOD> to build a clay room at no additional cost."
+      "Each time another player renovates to <STONE>, if you live in a clay house, you can pay 2 <FOOD> to build a <CLAY> room at no additional cost."
     ],
     "cost": {},
     "players": "4+",
@@ -8143,6 +8149,9 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "players": "5+",
     "kind": "occupation"
   },
+]
+
+const catalogDeckCommunity: readonly GeneratedCatalogCardDefinition[] = [
   {
     "id": "CUSTOM_FixtureHarvester",
     "name": "Fixture Harvester",
@@ -8157,6 +8166,9 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "vp": 0,
     "kind": "minor"
   },
+]
+
+const catalogDeckD: readonly GeneratedCatalogCardDefinition[] = [
   {
     "id": "D001_ZigzagHarrow",
     "name": "Zigzag Harrow",
@@ -8378,7 +8390,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "number": 15,
     "category": "FARM_PLANNER",
     "desc": [
-      "Each time you build a clay room, you can pay 2 <CLAY>, 1 <WOOD>, and 1 <REED> instead of 5 <CLAY> and 2 <REED>."
+      "Each time you build a <CLAY> room, you can pay 2 <CLAY>, 1 <WOOD>, and 1 <REED> instead of 5 <CLAY> and 2 <REED>."
     ],
     "cost": {
       "wood": 2
@@ -8762,7 +8774,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "number": 34,
     "category": "POINTS_PROVIDER",
     "desc": [
-      "During scoring, if you then have more stone rooms than people, you get 4 bonus <SCORE>. You can only use one card to get bonus <SCORE> for your stone house."
+      "During scoring, if you then have more <STONE> rooms than people, you get 4 bonus <SCORE>. You can only use one card to get bonus <SCORE> for your stone house."
     ],
     "cost": {
       "wood": 1,
@@ -10256,7 +10268,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "number": 121,
     "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
-      "Renovating to <CLAY> only costs you exactly 1 <CLAY> and 1 <REED>. Each clay room only costs you 3 <CLAY> and 2 <REED> to build."
+      "Renovating to <CLAY> only costs you exactly 1 <CLAY> and 1 <REED>. Each <CLAY> room only costs you 3 <CLAY> and 2 <REED> to build."
     ],
     "cost": {},
     "players": "1+",
@@ -10282,7 +10294,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "number": 123,
     "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
-      "For each new <WOOD>/clay room you build, you get 2 <CLAY>/2 <STONE>."
+      "For each new <WOOD>/<CLAY> room you build, you get 2 <CLAY>/2 <STONE>."
     ],
     "cost": {},
     "players": "1+",
@@ -10867,7 +10879,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "number": 163,
     "category": "BUILDING_RESOURCE_PROVIDER",
     "desc": [
-      "When you play this card, you immediately get 2 <STONE>. Each time another player renovates to <STONE> or builds a stone room, you get 1 <STONE>."
+      "When you play this card, you immediately get 2 <STONE>. Each time another player renovates to <STONE> or builds a <STONE> room, you get 1 <STONE>."
     ],
     "cost": {},
     "players": "4+",
@@ -11112,6 +11124,9 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "players": "5+",
     "kind": "occupation"
   },
+]
+
+const catalogDeckE: readonly GeneratedCatalogCardDefinition[] = [
   {
     "id": "E001_PoleBarns",
     "name": "Pole Barns",
@@ -11850,7 +11865,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "number": 49,
     "category": "FOOD_PROVIDER",
     "desc": [
-      "Each time after any player (including you) builds at least 1 wood room, you get 1 <FOOD>."
+      "Each time after any player (including you) builds at least 1 <WOOD> room, you get 1 <FOOD>."
     ],
     "cost": {
       "stone": 1
@@ -13381,7 +13396,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "number": 150,
     "category": "ACTIONS_BOOSTER",
     "desc": [
-      "You can use an action space providing both <STONE> and a different building resource even if it is occupied by another player. Stone rooms cost you 2 <STONE> less each."
+      "You can use an action space providing both <STONE> and a different building resource even if it is occupied by another player. <STONE> rooms cost you 2 <STONE> less each."
     ],
     "cost": {},
     "players": "4+",
@@ -13642,12 +13657,7795 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "number": 168,
     "category": "LIVESTOCK_PROVIDER",
     "desc": [
-      "At the start of each round, you get 1 <SHEEP>/<PIG>/<CATTLE> for each unoccupied <WOOD>/<CLAY>/stone room in your house."
+      "At the start of each round, you get 1 <SHEEP>/<PIG>/<CATTLE> for each unoccupied <WOOD>/<CLAY>/<STONE> room in your house."
     ],
     "cost": {},
     "players": "4+",
     "kind": "occupation"
   },
+]
+
+const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
+  {
+    "id": "F001_ChangingPlans",
+    "name": "Changing Plans",
+    "deck": "F",
+    "number": 1,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Immediately return 1 or 2 <STABLE> from your Farmyard board to your supply and, afterward, plow 1 or 2 <FIELD>, respectively."
+    ],
+    "cost": {},
+    "prerequisite": "1 Stable",
+    "passing": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F002_PigWallow",
+    "name": "Pig Wallow",
+    "deck": "F",
+    "number": 2,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Immediately return 1 empty <FIELD> to the general supply and, afterward, <FENCE> 1 Farmyard space without paying <WOOD> for the <FENCE>."
+    ],
+    "cost": {},
+    "prerequisite": "1 empty Field",
+    "passing": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F003_Hammer",
+    "name": "Hammer",
+    "deck": "F",
+    "number": 3,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Immediately pay 1 <WOOD> to each other player that has built at least 1 <FENCE>. Afterward, you can take a __Build Fences__ action."
+    ],
+    "cost": {},
+    "passing": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F004_ExtraEffort",
+    "name": "Extra Effort",
+    "deck": "F",
+    "number": 4,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Immediately build a Major Improvement by paying its cost."
+    ],
+    "cost": {
+      "food": 1
+    },
+    "passing": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F005_AbandonedWillow",
+    "name": "Abandoned Willow",
+    "deck": "F",
+    "number": 5,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Immediately return 1 empty <FIELD> to the general supply and get 4 <WOOD>."
+    ],
+    "cost": {},
+    "prerequisite": "1 empty Field",
+    "passing": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F006_PrizeWinningSheep",
+    "name": "Prize-Winning Sheep",
+    "deck": "F",
+    "number": 6,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "You immediately get 1 Building Resource of your choice."
+    ],
+    "cost": {},
+    "prerequisite": "1 Sheep",
+    "passing": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F007_WildGame",
+    "name": "Wild Game",
+    "deck": "F",
+    "number": 7,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "You immediately get 5 <FOOD>. (Effectively, you are exchanging 1 <PIG> for 5 <FOOD>.)"
+    ],
+    "cost": {
+      "boar": 1
+    },
+    "passing": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F008_WateringCan",
+    "name": "Watering Can",
+    "deck": "F",
+    "number": 8,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Immediately add 1 <GRAIN>/<VEGETABLE> from the general supply to each of your <FIELD> containing <GRAIN>/<VEGETABLE>."
+    ],
+    "cost": {
+      "food": 1
+    },
+    "passing": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F009_WildBreeding",
+    "name": "Wild Breeding",
+    "deck": "F",
+    "number": 9,
+    "category": "LIVESTOCK_PROVIDER",
+    "desc": [
+      "Immediately add 1 matching Animal to each accumulation space with 2 or more Animals and take 1 of them if you can accommodate it."
+    ],
+    "cost": {},
+    "passing": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F010_Grotto",
+    "name": "Grotto",
+    "deck": "F",
+    "number": 10,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Place 3 <CLAY> and 2 <STONE> from the general supply on this card. Each Returning Home Phase, you can buy one of these for 2 <FOOD>. Once empty, this card provides Room for 1 Person."
+    ],
+    "cost": {},
+    "prerequisite": "2 Occupations",
+    "occupationPrerequisites": {
+      "min": 2
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F011_CowBell",
+    "name": "Cow Bell",
+    "deck": "F",
+    "number": 11,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "You can keep up to 2 <CATTLE> in each unused space of your Farmyard board, to a maximum of 4 <CATTLE>. (These spaces are still considered unused.)"
+    ],
+    "cost": {
+      "clay": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F012_KidsCorner",
+    "name": "Kid's Corner",
+    "deck": "F",
+    "number": 12,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Your House can hold 1 additional Animal. You can keep different types of Animals in your House."
+    ],
+    "cost": {
+      "reed": 1
+    },
+    "vp": 1,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F013_FlatHill",
+    "name": "Flat Hill",
+    "deck": "F",
+    "number": 13,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "When you play this card, immediately renovate from <WOOD> to <CLAY> at no cost."
+    ],
+    "cost": {},
+    "prerequisite": "4 planted Fields",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F014_Gimlet",
+    "name": "Gimlet",
+    "deck": "F",
+    "number": 14,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "You pay 1 less <WOOD>/<CLAY>/<STONE> for each <WOOD>/<CLAY>/<STONE> Room. Once per Round, when you build <STABLE>, you pay 1 less <WOOD> each for up to 2 <STABLE>."
+    ],
+    "cost": {
+      "wood": 1,
+      "clay": 1
+    },
+    "vp": 1,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F015_EncirclingWall",
+    "name": "Encircling Wall",
+    "deck": "F",
+    "number": 15,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "When you play this card, you can immediately <FENCE> 1 space on your Farmyard board without paying <WOOD> for the <FENCE>."
+    ],
+    "cost": {
+      "stone": 4
+    },
+    "vp": 2,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F016_Downsizing",
+    "name": "Downsizing",
+    "deck": "F",
+    "number": 16,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Once this game, when you build at least 1 <FENCE>, you can return 1 <WOOD> Room from your Farmyard board to your supply and build up to 7 <FENCE> at no cost."
+    ],
+    "cost": {},
+    "prerequisite": "1 Occupation",
+    "occupationPrerequisites": {
+      "min": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F017_RockPyramid",
+    "name": "Rock Pyramid",
+    "deck": "F",
+    "number": 17,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Each time you build a <STONE> Room, you can also plow 1 <FIELD>. If you paid at least 1 <STONE> for that Room, you can plow up to 2 <FIELD> instead."
+    ],
+    "cost": {},
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F018_RotherhamPlow",
+    "name": "Rotherham Plow",
+    "deck": "F",
+    "number": 18,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Each time you use the __Farmland__ action space, you can plow 1 additional <FIELD> if you place it such that it is neither orthogonally nor diagonally adjacent to the first."
+    ],
+    "cost": {
+      "wood": 2
+    },
+    "prerequisite": "1 Occupation",
+    "occupationPrerequisites": {
+      "min": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F019_GroundPickaxePlow",
+    "name": "Ground Pickaxe Plow",
+    "deck": "F",
+    "number": 19,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Once this game, when you use the __Farmland__ or __Cultivation__ action space, you can place 1 <WOOD> from your supply on 1 or 2 adjacent action spaces to plow 1 or 2 additional <FIELD>, respectively."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F020_IronPlow",
+    "name": "Iron Plow",
+    "deck": "F",
+    "number": 20,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Once this game, when you use the __Farmland__ action space, you can plow 2 <FIELD> instead of 1 and take a __Sow__ action afterward."
+    ],
+    "cost": {
+      "stone": 1,
+      "wood": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F021_BackDoor",
+    "name": "Back Door",
+    "deck": "F",
+    "number": 21,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "When you play this card, if the __Wish for Children__ action space is occupied by another player, you can immediately place a Person on that space and use it."
+    ],
+    "cost": {},
+    "prerequisite": "Basic Wish for Children action space revealed",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F022_AnimalFarm",
+    "name": "Animal Farm",
+    "deck": "F",
+    "number": 22,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Once per Round, you can return 1 of your Animals to the general supply to place a Person from your supply."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "prerequisite": "2 Animal types",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F023_PrivateSchool",
+    "name": "Private School",
+    "deck": "F",
+    "number": 23,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "This card is a __Lessons__ action space for all. A player who uses it must pay you 1 <FOOD> as the Occupation cost. You pay nothing to use it."
+    ],
+    "altCosts": [
+      {
+        "wood": 3
+      },
+      {
+        "clay": 3
+      }
+    ],
+    "vp": 1,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F024_KitchenTable",
+    "name": "Kitchen Table",
+    "deck": "F",
+    "number": 24,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Each time you decline a __Bake Bread__ action, you can move 1 <FOOD> from your supply to this card. At any time, return 1 such <FOOD> to your supply to take a __Bake Bread__ action."
+    ],
+    "cost": {},
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F025_SlapdashRenovation",
+    "name": "Slapdash Renovation",
+    "deck": "F",
+    "number": 25,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Immediately after each time you use the __House Redevelopment__ or __Farm Redevelopment__ action space, you can return the Person from that action space to your House."
+    ],
+    "cost": {
+      "clay": 1,
+      "stone": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F026_Baguette",
+    "name": "Baguette",
+    "deck": "F",
+    "number": 26,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "At the start of the Feeding Phase of each Harvest, if you have a <BAKE>-Improvement, you can pay 1 <WOOD> to take a __Bake Bread__ action."
+    ],
+    "cost": {},
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F027_Heatwave",
+    "name": "Heatwave",
+    "deck": "F",
+    "number": 27,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Immediately build a Fireplace at no additional cost or upgrade a Fireplace to a Cooking Hearth."
+    ],
+    "cost": {
+      "stone": 1
+    },
+    "prerequisite": "Clay or Stone House",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F028_EveningPrayer",
+    "name": "Evening Prayer",
+    "deck": "F",
+    "number": 28,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "If you have exactly 1 or at least 2 <FIELD>, you can immediately play 1 or 2 Occupations, respectively, for an Occupation cost of 1 <FOOD> per Occupation."
+    ],
+    "cost": {},
+    "prerequisite": "No Occupations",
+    "occupationPrerequisites": {
+      "max": 0
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F029_Birthstone",
+    "name": "Birthstone",
+    "deck": "F",
+    "number": 29,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "Each time you grow your Family, you can pay 1 <STONE> for 1 <SCORE>, even retroactively for all People that you gained this Round."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F030_Sofa",
+    "name": "Sofa",
+    "deck": "F",
+    "number": 30,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "During scoring, if your House then has at most 2 or 3 Rooms, you get 4 or 2 <SCORE>, respectively."
+    ],
+    "cost": {
+      "reed": 1
+    },
+    "extraVp": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F031_Corral",
+    "name": "Corral",
+    "deck": "F",
+    "number": 31,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "You can keep up to 2 Animals of the same type in each empty <FIELD> orthogonally adjacent to your House. During scoring, you get 1 <SCORE> for each such <FIELD> holding Animals."
+    ],
+    "cost": {
+      "wood": 3
+    },
+    "extraVp": true,
+    "prerequisite": "1 Occupation",
+    "occupationPrerequisites": {
+      "min": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F032_Hayloft",
+    "name": "Hayloft",
+    "deck": "F",
+    "number": 32,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "During scoring, if you then have 3 or 4 <STABLE>, you get 1 or 2 <SCORE>, respectively."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "extraVp": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F033_Sickle",
+    "name": "Sickle",
+    "deck": "F",
+    "number": 33,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "During scoring, if you score the maximum number of <SCORE> for <FIELD>, <GRAIN>, and <VEGETABLE>, you get 3 <SCORE>."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "extraVp": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F034_GoldMedal",
+    "name": "Gold Medal",
+    "deck": "F",
+    "number": 34,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "When you play this card, choose any scoring category where the maximum is 4 <SCORE>. During scoring, each player with the most <SCORE> in that category gets 2 <SCORE>."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "prerequisite": "Play in Round 7 or before",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F035_AppleGarden",
+    "name": "Apple Garden",
+    "deck": "F",
+    "number": 35,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "During scoring, if you then have no <GRAIN> or no <VEGETABLE>, you get 2 <SCORE>. (You still get the negative <SCORE> for the missing Good.)"
+    ],
+    "cost": {},
+    "extraVp": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F036_Birdcage",
+    "name": "Birdcage",
+    "deck": "F",
+    "number": 36,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "Each Harvest, you can move 1 <FOOD> from your supply to this card. During scoring, you get 1 <SCORE> for each <FOOD> on this card. You may not keep any Animals in your House."
+    ],
+    "cost": {
+      "wood": 2
+    },
+    "extraVp": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F037_BarberShop",
+    "name": "Barber Shop",
+    "deck": "F",
+    "number": 37,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "When you play this card, you immediately get 1 <SCORE> for each remaining Harvest."
+    ],
+    "cost": {
+      "wood": 3,
+      "reed": 1
+    },
+    "extraVp": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F038_OpenGate",
+    "name": "Open Gate",
+    "deck": "F",
+    "number": 38,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "At the start of the Feeding Phase of each Harvest, you can return 1 <SHEEP> to the general supply to get 1 <SCORE>."
+    ],
+    "cost": {
+      "stone": 1
+    },
+    "vp": 1,
+    "extraVp": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F039_Cookies",
+    "name": "Cookies",
+    "deck": "F",
+    "number": 39,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "For each <GRAIN> that you bake, you can place 1 <FOOD> from your supply in a Room without <FOOD>, irretrievably. During scoring, you get 1 <SCORE> for each such <FOOD>."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "prerequisite": "1 Occupation",
+    "occupationPrerequisites": {
+      "min": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F040_TripToTheLake",
+    "name": "Trip to the Lake",
+    "deck": "F",
+    "number": 40,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "Each time you use the __Fishing__ accumulation space, you get an additional 1 <FOOD> and 1 <WOOD>."
+    ],
+    "cost": {
+      "reed": 1
+    },
+    "prerequisite": "2 Occupations",
+    "occupationPrerequisites": {
+      "min": 2
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F041_Timetable",
+    "name": "Timetable",
+    "deck": "F",
+    "number": 41,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "Place 1 Building Resource of each type from the general supply on this card. You can use these Building Resources to pay for Minor Improvements."
+    ],
+    "cost": {},
+    "prerequisite": "1 Major Improvement",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F042_FishingPier",
+    "name": "Fishing Pier",
+    "deck": "F",
+    "number": 42,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "Each time you use the __Fishing__ accumulation space, you can also take 1 Building Resource from any other accumulation space."
+    ],
+    "cost": {
+      "wood": 2
+    },
+    "vp": 1,
+    "prerequisite": "1 Occupation",
+    "occupationPrerequisites": {
+      "min": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F043_StarClassificationMeal",
+    "name": "Star Classification Meal",
+    "deck": "F",
+    "number": 43,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Place 1 <FOOD> on each remaining Round space. At the start of these Rounds, you get the <FOOD>."
+    ],
+    "cost": {},
+    "vp": 1,
+    "prerequisite": "Stone House",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F044_Haystack",
+    "name": "Haystack",
+    "deck": "F",
+    "number": 44,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Place 3 <FOOD> on each remaining Round space. At the start of these Rounds, you get the <FOOD>."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "prerequisite": "7 Animals",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F045_UndisturbedPond",
+    "name": "Undisturbed Pond",
+    "deck": "F",
+    "number": 45,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Place 1 <FOOD> on each of the next Round spaces, up to the number of completed Rounds. At the start of these Rounds, you get the <FOOD>."
+    ],
+    "cost": {},
+    "vp": 1,
+    "prerequisite": "No Occupations",
+    "occupationPrerequisites": {
+      "max": 0
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F046_Orchard",
+    "name": "Orchard",
+    "deck": "F",
+    "number": 46,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Place 1 <FOOD> on each of the next Round spaces, up to the number of planted <FIELD> in your Farmyard. At the start of these Rounds, you get the <FOOD>."
+    ],
+    "cost": {},
+    "vp": 1,
+    "prerequisite": "1 planted Field",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F047_SausageGrinder",
+    "name": "Sausage Grinder",
+    "deck": "F",
+    "number": 47,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "From now on, you get 1 additional <FOOD> for each Animal that you turn into <FOOD>."
+    ],
+    "cost": {
+      "stone": 2
+    },
+    "vp": 1,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F048_GoldenRose",
+    "name": "Golden Rose",
+    "deck": "F",
+    "number": 48,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "From now on, you get a discount of up to 2 <FOOD> on all Occupation costs and Minor Improvements costing <FOOD>."
+    ],
+    "cost": {},
+    "vp": 1,
+    "prerequisite": "1 planted Field",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F049_SwimmingStudio",
+    "name": "Swimming Studio",
+    "deck": "F",
+    "number": 49,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Each time you use the __Fishing__ accumulation space, you can also use this card to exchange 1 <WOOD> for 3 <FOOD>."
+    ],
+    "cost": {
+      "reed": 1
+    },
+    "vp": 1,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F050_BreakfastOutdoors",
+    "name": "Breakfast Outdoors",
+    "deck": "F",
+    "number": 50,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "At the start of the Feeding Phase of each Harvest, you get 1 <FOOD>."
+    ],
+    "altCosts": [
+      {
+        "vegetable": 1
+      },
+      {
+        "grain": 2
+      }
+    ],
+    "vp": 1,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F051_Necklace",
+    "name": "Necklace",
+    "deck": "F",
+    "number": 51,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Immediately before each Returning Home Phase, if 2 of your People occupy 2 orthogonally adjacent action spaces, you get 1 <FOOD>."
+    ],
+    "cost": {
+      "stone": 1
+    },
+    "prerequisite": "1 Occupation",
+    "occupationPrerequisites": {
+      "min": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F052_FishHook",
+    "name": "Fish Hook",
+    "deck": "F",
+    "number": 52,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Immediately before each time you use an action space orthogonally adjacent to the __Fishing__ accumulation space, you can take 1 <FOOD> from __Fishing__, if there is any."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "vp": 1,
+    "prerequisite": "2 Occupations",
+    "occupationPrerequisites": {
+      "min": 2
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F053_Fruitcake",
+    "name": "Fruitcake",
+    "deck": "F",
+    "number": 53,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "In the Feeding Phase of the next Harvest, your People require 1 <FOOD> less each, including Newborns."
+    ],
+    "cost": {
+      "grain": 1
+    },
+    "vp": 1,
+    "prerequisite": "2 Occupations",
+    "occupationPrerequisites": {
+      "min": 2
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F054_EdibleRoots",
+    "name": "Edible Roots",
+    "deck": "F",
+    "number": 54,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Each time you harvest the last Good from a <FIELD> and place it in your supply, you get 1 <FOOD>."
+    ],
+    "cost": {},
+    "prerequisite": "3 Fields",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F055_LampOil",
+    "name": "Lamp Oil",
+    "deck": "F",
+    "number": 55,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Each time before you pay the Occupation cost when playing an Occupation, you get 1 <FOOD>."
+    ],
+    "cost": {},
+    "vp": 1,
+    "prerequisite": "2 Animals",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F056_OakCask",
+    "name": "Oak Cask",
+    "deck": "F",
+    "number": 56,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "When you play this card and in each Field Phase, place 1 <FOOD> from the general supply on it. At any time, you can take all <FOOD> from it. If you do, this card loses its effect."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F057_WormBait",
+    "name": "Worm Bait",
+    "deck": "F",
+    "number": 57,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Each time you use the __Farmland__ action space, add 2 <FOOD> from the general supply to this card. You get the <FOOD> on this card when you use the __Fishing__ accumulation space. Each Harvest, return 1 <FOOD> from this card to the general supply."
+    ],
+    "cost": {},
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F058_Chocolate",
+    "name": "Chocolate",
+    "deck": "F",
+    "number": 58,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Place 4 <FOOD> from the general supply on this card. This <FOOD> can be used only to pay Occupation costs."
+    ],
+    "cost": {},
+    "prerequisite": "1 Major Improvement",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F059_BakedPotatoes",
+    "name": "Baked Potatoes",
+    "deck": "F",
+    "number": 59,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "As long as you have an Oven, at any time, you can turn 1 <VEGETABLE> into 4 <FOOD>."
+    ],
+    "cost": {},
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F060_StoneKitchen",
+    "name": "Stone Kitchen",
+    "deck": "F",
+    "number": 60,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "At any time:",
+      "<VEGETABLE> <ARROW> 4 <FOOD>   <PIG> <ARROW> 3 <FOOD>",
+      "<SHEEP> <ARROW> 2 <FOOD>   <CATTLE> <ARROW> 4 <FOOD>",
+      "__Bake Bread__ action:",
+      "<GRAIN> <ARROW> 3 <FOOD>"
+    ],
+    "cost": {
+      "stone": 3
+    },
+    "vp": 2,
+    "isBaking": true,
+    "isCookery": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F061_BakingField",
+    "name": "Baking Field",
+    "deck": "F",
+    "number": 61,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "This card is a <FIELD> that can only grow <GRAIN>. Each time you harvest <GRAIN> from it, you must immediately bake it or return the <GRAIN> to the general supply."
+    ],
+    "cost": {},
+    "prerequisite": "2 Occupations and 1 <BAKE>-Improvement",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F062_BeehiveOven",
+    "name": "Beehive Oven",
+    "deck": "F",
+    "number": 62,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "__Bake Bread__ action:",
+      "<GRAIN> <ARROW> 4 <FOOD>",
+      "When you build this Improvement, you can immediately take a __Bake Bread__ action. Each time you __Bake Bread__ not using this card, you also get 1 <FOOD>."
+    ],
+    "cost": {
+      "stone": 2
+    },
+    "vp": 1,
+    "isBaking": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F063_Steamer",
+    "name": "Steamer",
+    "deck": "F",
+    "number": 63,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "At any time:",
+      "<GRAIN> & <VEGETABLE> <ARROW> 5 <FOOD>   <GRAIN> & <PIG> <ARROW> 5 <FOOD>",
+      "<GRAIN> & <SHEEP> <ARROW> 4 <FOOD>   <GRAIN> & <CATTLE> <ARROW> 6 <FOOD>"
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "isCookery": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F064_FestivalHall",
+    "name": "Festival Hall",
+    "deck": "F",
+    "number": 64,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "At the end of the Field Phase of each Harvest, you can use this card to exchange exactly 1 <GRAIN> for 1 Building Resource of your choice and 2 <FOOD>."
+    ],
+    "cost": {
+      "wood": 1,
+      "clay": 1
+    },
+    "vp": 1,
+    "prerequisite": "2 Grain Fields",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F065_Cornrick",
+    "name": "Cornrick",
+    "deck": "F",
+    "number": 65,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Place 1 <GRAIN> each on the spaces for Rounds 7 and 9. At the start of these Rounds, you get the <GRAIN>."
+    ],
+    "cost": {
+      "food": 1
+    },
+    "prerequisite": "1 Field",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F066_GrainElevator",
+    "name": "Grain Elevator",
+    "deck": "F",
+    "number": 66,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Each Preparation Phase, add 1 <GRAIN> from the general supply to this card, up to 1 per opponent. When you/an opponent uses __Grain Seeds__, take/discard all <GRAIN> from this card."
+    ],
+    "cost": {
+      "wood": 2
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F067_GardenersBothy",
+    "name": "Gardener's Bothy",
+    "deck": "F",
+    "number": 67,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Immediately after each time you use the __Farmland__/__Cultivation__ action space, you can move that Person to this card to get 1 <GRAIN>/<VEGETABLE>."
+    ],
+    "cost": {
+      "wood": 2,
+      "reed": 1
+    },
+    "vp": 1,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F068_VegetableScoop",
+    "name": "Vegetable Scoop",
+    "deck": "F",
+    "number": 68,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Each time you use the __Vegetable Seeds__ action space, you get 1 additional <VEGETABLE>."
+    ],
+    "cost": {
+      "wood": 2
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F069_GrainMarket",
+    "name": "Grain Market",
+    "deck": "F",
+    "number": 69,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Immediately after each time you harvest at least 1 <GRAIN>, you can use this card to exchange exactly 1 <GRAIN> in your supply for 1 <VEGETABLE>."
+    ],
+    "cost": {},
+    "vp": 1,
+    "prerequisite": "3 Grain Fields",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F070_FlowerPots",
+    "name": "Flower Pots",
+    "deck": "F",
+    "number": 70,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "If you play this card in Round 6 or before, place 1 <VEGETABLE> on the space for Round 8. At the start of that Round, you get the <VEGETABLE>."
+    ],
+    "cost": {
+      "clay": 1
+    },
+    "vp": 1,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F071_ArtistsGarden",
+    "name": "Artist's Garden",
+    "deck": "F",
+    "number": 71,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "In the Returning Home Phase of each Round, you can harvest exactly 1 <FIELD>."
+    ],
+    "cost": {},
+    "vp": 1,
+    "prerequisite": "3 Occupations",
+    "occupationPrerequisites": {
+      "min": 3
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F072_TuileriesGarden",
+    "name": "Tuileries Garden",
+    "deck": "F",
+    "number": 72,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Immediately after each time you use the __Farmland__ action space, you get your choice of 1 additional <GRAIN> or <VEGETABLE>, which you can immediately sow."
+    ],
+    "cost": {
+      "stone": 3,
+      "wood": 1
+    },
+    "vp": 1,
+    "prerequisite": "4 Occupations",
+    "occupationPrerequisites": {
+      "min": 4
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F073_Bathroom",
+    "name": "Bathroom",
+    "deck": "F",
+    "number": 73,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Place Crops that you turn into <FOOD> on this card. Each time you sow, you can add 1 matching Crop from this card to the <FIELD>. During scoring, disregard any Crops on this card."
+    ],
+    "cost": {},
+    "prerequisite": "1 Field tile",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F074_ClearCutting",
+    "name": "Clear Cutting",
+    "deck": "F",
+    "number": 74,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each time you plow, you get 1 <WOOD> for each newly plowed <FIELD>."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "prerequisite": "1 Occupation",
+    "occupationPrerequisites": {
+      "min": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F075_PineForest",
+    "name": "Pine Forest",
+    "deck": "F",
+    "number": 75,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each Preparation Phase, if you have no <WOOD>, add 1 <WOOD> from the general supply to this card. If there are 5 <WOOD> on it, move the <WOOD> to your supply. You may not discard <WOOD>."
+    ],
+    "cost": {},
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F076_Diary",
+    "name": "Diary",
+    "deck": "F",
+    "number": 76,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each time you play an Occupation, you get 1 <WOOD>."
+    ],
+    "cost": {},
+    "prerequisite": "2 Occupations",
+    "occupationPrerequisites": {
+      "min": 2
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F077_Brickyard",
+    "name": "Brickyard",
+    "deck": "F",
+    "number": 77,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each Preparation Phase, if you have no <CLAY>, add 1 <CLAY> from the general supply to this card. If there are 4 <CLAY> on it, move the <CLAY> to your supply. You may not discard <CLAY>."
+    ],
+    "cost": {},
+    "prerequisite": "2 Occupations",
+    "occupationPrerequisites": {
+      "min": 2
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F078_FullBottomedWig",
+    "name": "Full-Bottomed Wig",
+    "deck": "F",
+    "number": 78,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "You no longer need <REED> to renovate your House."
+    ],
+    "cost": {},
+    "vp": 1,
+    "prerequisite": "3 Sheep",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F079_ParkCemetery",
+    "name": "Park Cemetery",
+    "deck": "F",
+    "number": 79,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Place 3 <STONE> from the general supply on the __Farmland__ action space. A player who uses the __Farmland__ action space can also take 1 such <STONE>. Once all are taken, you can discard this card to plow 1 <FIELD>."
+    ],
+    "cost": {},
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F080_MountainCave",
+    "name": "Mountain Cave",
+    "deck": "F",
+    "number": 80,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each Harvest, you can use this card to exchange exactly 1 <WOOD> for 1 <STONE>."
+    ],
+    "cost": {
+      "food": 1
+    },
+    "vp": 1,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F081_StorageShed",
+    "name": "Storage Shed",
+    "deck": "F",
+    "number": 81,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Place 1 <STABLE> from your Farmyard on this card, irretrievably. Each time before you play a Minor Improvement, you get 1 Building Resource of your choice."
+    ],
+    "cost": {},
+    "vp": 1,
+    "prerequisite": "1 Stable",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F082_VillageSchool",
+    "name": "Village School",
+    "deck": "F",
+    "number": 82,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Once per Turn, when paying a cost, you can discard 1 card from your hand to pay 1 Building Resource of your choice less."
+    ],
+    "cost": {
+      "stone": 1,
+      "reed": 1
+    },
+    "vp": 1,
+    "prerequisite": "1 Occupation",
+    "occupationPrerequisites": {
+      "min": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F083_Ram",
+    "name": "Ram",
+    "deck": "F",
+    "number": 83,
+    "category": "LIVESTOCK_PROVIDER",
+    "desc": [
+      "This card is considered a <SHEEP> for scoring and breeding. Each Harvest, you must pay 1 <FOOD> for it or discard it. Your <SHEEP> also breed at the end of Rounds 6, 8, 10, and 12."
+    ],
+    "cost": {
+      "sheep": 1
+    },
+    "vp": 1,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F084_ParForceHunting",
+    "name": "Par Force Hunting",
+    "deck": "F",
+    "number": 84,
+    "category": "LIVESTOCK_PROVIDER",
+    "desc": [
+      "Add 4 and 7 to the current Round and place 1 <PIG> on each corresponding Round space. At the start of these Rounds, you can buy the <PIG> for 1 <FOOD>."
+    ],
+    "cost": {
+      "wood": 2
+    },
+    "vp": 1,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "F085_CountryDoctor",
+    "name": "Country Doctor",
+    "deck": "F",
+    "number": 85,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Once this game, if you have 3 planted <FIELD> when taking a __Family Growth__ action, you can take that action even without Room."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F086_TurkeyBreeder",
+    "name": "Turkey Breeder",
+    "deck": "F",
+    "number": 86,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "When you play this card, immediately build up to 4 <FENCE> and 1 <STABLE> at no cost. Immediately before scoring, you must pay 4 <WOOD> or take 1 Begging token per missing <WOOD>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F087_Heiress",
+    "name": "Heiress",
+    "deck": "F",
+    "number": 87,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Immediately before the start of Rounds 6/10/13, you can build 1 <WOOD>/<CLAY>/<STONE> Room for 0 <WOOD>/1 <CLAY>/2 <STONE> less, if possible."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F088_FenceDealer",
+    "name": "Fence Dealer",
+    "deck": "F",
+    "number": 88,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "When you play this card, immediately remove 3 <FENCE> in your supply from play. Each time you build <FENCE>, you can build every second <FENCE> at no cost, rounded down."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F089_MasterStableman",
+    "name": "Master Stableman",
+    "deck": "F",
+    "number": 89,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Immediately before each time you use a Person action to get 2 or more Animals from an accumulation space, you can build up to 2 <STABLE> for 1 <WOOD> each."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F090_SunriseAdmirer",
+    "name": "Sunrise Admirer",
+    "deck": "F",
+    "number": 90,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "At the start of each of the next 3 Rounds, you can plow 1 <FIELD> for 2 <FOOD> if you place it in the column farthest from your House, if possible. Otherwise, discard this card."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F091_RacingStableManager",
+    "name": "Racing Stable Manager",
+    "deck": "F",
+    "number": 91,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Each time you build at least 1 <STABLE>, you can also plow 1 <FIELD> for 1 <FOOD>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F092_FamilyPlanner",
+    "name": "Family Planner",
+    "deck": "F",
+    "number": 92,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Place up to 1 Person from your supply 4, 7, and 10 Round spaces from now. At the start of these Rounds, not earlier, you can move that Person into an empty Room or return it."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F093_ForestFarmer",
+    "name": "Forest Farmer",
+    "deck": "F",
+    "number": 93,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "At the end of each of at most 3 Work Phases, you can pay 1 <WOOD> to use an unoccupied action space with your Person on the __Farmland__ or __Cultivation__ action space."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F094_Understudy",
+    "name": "Understudy",
+    "deck": "F",
+    "number": 94,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "From now on, you can place a second Person on an action space if it is occupied by exactly one of your People. (Newborns count as People.)"
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F095_Businesswoman",
+    "name": "Businesswoman",
+    "deck": "F",
+    "number": 95,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "When you play this card, you can immediately build up to 2 Major and/or Minor Improvements by paying their costs."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F096_Wintercrafter",
+    "name": "Wintercrafter",
+    "deck": "F",
+    "number": 96,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Immediately before the Feeding Phase of each Harvest, you can play a Minor Improvement or pay 2 <FOOD> to build a Major Improvement. Either way, you must pay its cost."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F097_FarmSchoolGraduate",
+    "name": "Farm School Graduate",
+    "deck": "F",
+    "number": 97,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "You can only play this card as your first Occupation. You may no longer use any __Lessons__ action spaces. At the start of each Harvest, you can pay 2 <FOOD> to play an Occupation."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F098_VillageFool",
+    "name": "Village Fool",
+    "deck": "F",
+    "number": 98,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "At the start of each Round, you can place 1 card from hand under this, irretrievably. During scoring, you get 1 <SCORE> for each such card except the 3rd, 5th, 7th, and 9th."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F099_Glutton",
+    "name": "Glutton",
+    "deck": "F",
+    "number": 99,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "Immediately after the Feeding Phase of the last Harvest, you can buy up to 6 <SCORE> for 3 <FOOD> each."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F100_CloisterDweller",
+    "name": "Cloister Dweller",
+    "deck": "F",
+    "number": 100,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "During scoring, you get 1 <SCORE> for each of the 5 columns of your Farmyard that is either all Rooms, all <FIELD>, or all in the same Pasture."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F101_AwardWinner",
+    "name": "Award Winner",
+    "deck": "F",
+    "number": 101,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "Once per Round, when you build a Major or Minor Improvement, you can buy 1 <SCORE> by paying 1 additional Building Resource of those paid."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F102_CowboyAndMother",
+    "name": "Cowboy and Mother",
+    "deck": "F",
+    "number": 102,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "From Round 4/8/12 on, at the end of each Work Phase in which you have at most 2 People and have used at most 2 action spaces, you get your choice of 1 <FOOD>/1 Animal/1 <FIELD>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F103_SailboatConstructor",
+    "name": "Sailboat Constructor",
+    "deck": "F",
+    "number": 103,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "Place 4 stacks on this card: 3 <WOOD>, 3 <CLAY>, 2 <STONE>, 1 <GRAIN> & <VEGETABLE>",
+      "In each Field Phase, you can buy stacks paying 2/3/4/5 <FOOD> for the 1st/2nd/3rd/4th one you buy."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F104_Oceanographer",
+    "name": "Oceanographer",
+    "deck": "F",
+    "number": 104,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "Pile (from bottom to top) 1 <VEGETABLE>, 1 <STONE>, 1 <GRAIN>, 1 <CLAY>, and 1 <WOOD> on this card. Each time you plow exactly 1 <FIELD>, you can also take the top Good from the pile."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F105_FoodConnoisseur",
+    "name": "Food Connoisseur",
+    "deck": "F",
+    "number": 105,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "Pile (from bottom to top) 1 <CLAY>, 1 <VEGETABLE>, 1 <STONE>, 1 <GRAIN>, 1 <WOOD>, and 1 <REED> on this card. Each time you use the __Day Laborer__, __Fishing__, or __Traveling Players__ action space, you also get the top Good from the pile."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F106_Architect",
+    "name": "Architect",
+    "deck": "F",
+    "number": 106,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "From now on, you get 2 <FOOD> for each new Room that you add to your House and 1 <FOOD> for each new <STABLE> that you build."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F107_Wheedler",
+    "name": "Wheedler",
+    "deck": "F",
+    "number": 107,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Each time you get <FOOD> from an action space, you get 1 additional <FOOD>. This does not apply to <FOOD> gained from other sources."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F108_BeeKeeper",
+    "name": "Bee Keeper",
+    "deck": "F",
+    "number": 108,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "When you play this card, immediately build 1 <STABLE> at no cost, placed on its side. That <STABLE> cannot hold Animals, but gives you 1 <FOOD> at the start of each Harvest."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F109_BreadCarrier",
+    "name": "Bread Carrier",
+    "deck": "F",
+    "number": 109,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Once this game, when any player has built an Oven, place 1 <FOOD> on each remaining Round space. At the start of these Rounds, you get the <FOOD>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F110_HillFarmer",
+    "name": "Hill Farmer",
+    "deck": "F",
+    "number": 110,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Each time you build 1 or more <FENCE> or plow 1 or more <FIELD>, you get 2 <FOOD> if you have exactly 2 Rooms and 1 <FOOD> if you have exactly 3 Rooms."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F111_DrinkerOfAbsinthe",
+    "name": "Drinker of Absinthe",
+    "deck": "F",
+    "number": 111,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Place 1 <FOOD> each on the spaces for Rounds 7 to 14. At the start of these Rounds, you get the <FOOD>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F112_GrainSpeculator",
+    "name": "Grain Speculator",
+    "deck": "F",
+    "number": 112,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Add 1, 3, and 5 to the current Round and place 1 <GRAIN> on each corresponding Round space. At the start of these Rounds, you get the <GRAIN>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F113_CarrotFarmer",
+    "name": "Carrot Farmer",
+    "deck": "F",
+    "number": 113,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Place 3 <VEGETABLE> on this card. Each time you use the __Farmland__ action space, you can buy one of these <VEGETABLE> for 1 <FOOD>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F114_GardeningEnthusiast",
+    "name": "Gardening Enthusiast",
+    "deck": "F",
+    "number": 114,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "When you play this card, you immediately get 1 <GRAIN> and 1 <VEGETABLE>. Before scoring, you must return those 2 Crops from your supply or get 1 negative <SCORE> per Crop you cannot return."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F115_LandscapeGardener",
+    "name": "Landscape Gardener",
+    "deck": "F",
+    "number": 115,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "You can plant on this card as though it were 2 <FIELD>, but it is considered 1 <FIELD>. When you play this card, you can immediately take a __Sow__ action."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F116_Stonepiler",
+    "name": "Stonepiler",
+    "deck": "F",
+    "number": 116,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each time you build <FENCE> or <STABLE>, you can pay some or all of the cost in <STONE> with each <STONE> being worth 2 <WOOD>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F117_WoodGatherers",
+    "name": "Wood Gatherers",
+    "deck": "F",
+    "number": 117,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "At the end of each Work Phase in which you spend 4 or more <WOOD> on Improvements, Rooms, <STABLE>, and/or <FENCE>, you get 2 <WOOD>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F118_ParquetSetter",
+    "name": "Parquet Setter",
+    "deck": "F",
+    "number": 118,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "At the end of each Work Phase, if you reduced the number of your unused Farmyard spaces, you get 1 <WOOD>. If you reduced it by 2 or more spaces, you also get 1 <FOOD>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F119_BranchCollector",
+    "name": "Branch Collector",
+    "deck": "F",
+    "number": 119,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Immediately before each time you spend <CLAY> or <STONE> for a Room, renovation, or Improvement, you get 1 <WOOD>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F120_DebrisDealer",
+    "name": "Debris Dealer",
+    "deck": "F",
+    "number": 120,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "After you renovate your Clay House, you get 2 <CLAY>. Once you live in a <CLAY> or Stone House, each time another player renovates their Wooden/Clay House, you get 2 <WOOD>/<CLAY>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F121_TileMaker",
+    "name": "Tile Maker",
+    "deck": "F",
+    "number": 121,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "If there are 1/3/6/9 complete Rounds left to play, you immediately get 1/2/3/4 <CLAY>. During scoring, each player who then lives in a Clay House gets 2 <SCORE>."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F122_GoodFriend",
+    "name": "Good Friend",
+    "deck": "F",
+    "number": 122,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Place 3 <WOOD>, 2 <CLAY>, 2 <STONE>, and 1 <REED> on this card. Each time another player spends Building Resources for a Minor Improvement, you can take 1 matching Good from this card."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F123_Politician",
+    "name": "Politician",
+    "deck": "F",
+    "number": 123,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "When you play this card, you immediately get 1 <STONE>. Twice per Round, you can use this card to exchange 1 <REED> for 1 <STONE> or vice versa."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F124_GemHunter",
+    "name": "Gem Hunter",
+    "deck": "F",
+    "number": 124,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each time you take <CLAY> from an accumulation space, you also get 1 <STONE>. If you took less than 3 <CLAY>, you also get 1 <FOOD>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F125_Stroller",
+    "name": "Stroller",
+    "deck": "F",
+    "number": 125,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Pile 6 Building Resources of your choice on this card, in any order, including at least 1 of each type. At the start of the Field Phase of each Harvest, you get the top Good."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F126_Singer",
+    "name": "Singer",
+    "deck": "F",
+    "number": 126,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "When you play this card, you immediately get 2 (same or different) Building Resources of your choice."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F127_LadyInWaiting",
+    "name": "Lady in Waiting",
+    "deck": "F",
+    "number": 127,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "If it is Stage 1, place 1 Person from your supply on this card. At the start of Round 12, you can move it, as an Adult, into your House for 2 <FOOD>, even without Room."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F128_GrainLover",
+    "name": "Grain Lover",
+    "deck": "F",
+    "number": 128,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "If there are 7 complete Rounds left to play, you can immediately plow 1 <FIELD> and sow <GRAIN> in it. During scoring, each player with the most <GRAIN> gets 2 <SCORE>."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F129_Diplomat",
+    "name": "Diplomat",
+    "deck": "F",
+    "number": 129,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Once in Round 14, you can use an action space even if it is occupied by other players. If you play this card in Round 7 or before, you can do this twice (instead of once)."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F130_FishermansApprentice",
+    "name": "Fisherman's Apprentice",
+    "deck": "F",
+    "number": 130,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Each time another player uses the __Fishing__ accumulation space, you can pay them 1 <FOOD> to immediately play an Occupation without paying an Occupation cost."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F131_WritingManiac",
+    "name": "Writing Maniac",
+    "deck": "F",
+    "number": 131,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Place 1 Occupation from hand, face down, on each space for Rounds 5, 7, 9, and 11. At the start of these Rounds, play it for 2 <FOOD> or return it to your hand."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F132_HedgeMaster",
+    "name": "Hedge Master",
+    "deck": "F",
+    "number": 132,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "When you play this card, you can immediately take a __Build Fences__ action. Each time you build 1 or more <FENCE>, you get 1 <SCORE>."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F133_Minimalist",
+    "name": "Minimalist",
+    "deck": "F",
+    "number": 133,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "During scoring, if you then have exactly 0/1/2/3 (Major and/or Minor) Improvements in front of you, you get 9/6/4/2 <SCORE>."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F134_Convict24601",
+    "name": "Convict #24601",
+    "deck": "F",
+    "number": 134,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "When you play this card, you immediately get 2 <SCORE> for each Round left to play, including this one. From next Round on, 1 of your People cannot take any actions."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F135_HeadOfTheRevolution",
+    "name": "Head of the Revolution",
+    "deck": "F",
+    "number": 135,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "If there are 1/3/6/9 complete Rounds left to play, you immediately get 1/2/3/4 <WOOD>. The next player to have no unused Farmyard spaces who has them now gets 3 <SCORE>."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F136_HumbleFarmboy",
+    "name": "Humble Farmboy",
+    "deck": "F",
+    "number": 136,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "If there are 1/3/6/9 complete Rounds left to play, you immediately get 1/2/3/4 <WOOD>. During scoring, each player with the fewest cards in front of them gets 3 <SCORE>."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F137_WheelbarrowPusher",
+    "name": "Wheelbarrow Pusher",
+    "deck": "F",
+    "number": 137,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "Each time you use an accumulation space containing exactly 1 Building Resource, you get 1 additional Building Resource of your choice or 1 <FOOD>. With 4+ players, you get both."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F138_LemonTrader",
+    "name": "Lemon Trader",
+    "deck": "F",
+    "number": 138,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "Twice per Round, you can use this card to exchange 1 <GRAIN> or <VEGETABLE> from your supply for 1 or 2 different Building Resources of your choice, respectively."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F139_MasterCook",
+    "name": "Master Cook",
+    "deck": "F",
+    "number": 139,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Once per Round, you can skip placing your first Person. If you do, you immediately get 2 <FOOD>. (You can place that Person later as normal.)"
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F140_Engineer",
+    "name": "Engineer",
+    "deck": "F",
+    "number": 140,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Immediately before each time you play an Improvement, you get 1 <FOOD>. If the Improvement has a printed <STONE> cost, you get 2 <FOOD> instead of 1."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F141_FamilyCounselor",
+    "name": "Family Counselor",
+    "deck": "F",
+    "number": 141,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "At the end of each Work Phase, if all 2/3/4+ of your Adults are on either the 2 left, 3 middle, or 4 rightmost columns of the game board, you get 1 <FOOD>/<GRAIN>/<VEGETABLE>."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F142_SiloGirl",
+    "name": "Silo Girl",
+    "deck": "F",
+    "number": 142,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Once you live in a Stone House, place 1 Crop on each remaining Round space: <GRAIN> if the Round is even, <VEGETABLE> if odd. At the start of these Rounds, you get the Crop."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F143_StoneDeliveryman",
+    "name": "Stone Deliveryman",
+    "deck": "F",
+    "number": 143,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Place 1 <STONE> on each of the spaces for Rounds 8, 10, 12, and 14. At the start of these Rounds, you get the <STONE>."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F144_HarborMaster",
+    "name": "Harbor Master",
+    "deck": "F",
+    "number": 144,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each time you use the __Fishing__ accumulation space, you also get 1 <REED>. Each time another player uses it, you get 1 <REED> and 1 <FOOD>."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F145_Miser",
+    "name": "Miser",
+    "deck": "F",
+    "number": 145,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each time you use an action space to build exactly 1 <WOOD>/<CLAY>/<STONE> Room, you can pay 1 <WOOD>/<CLAY>/<STONE> and 1 <REED> less."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F146_SculptorsSon",
+    "name": "Sculptor's Son",
+    "deck": "F",
+    "number": 146,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each time you get only <WOOD>/<CLAY>/<REED> with a Person while having the Joinery/Pottery/Basketmaker's Workshop or an upgrade thereof, you get an additional 2 <WOOD>/2 <CLAY>/1 <REED>."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F147_Journeyman",
+    "name": "Journeyman",
+    "deck": "F",
+    "number": 147,
+    "category": "LIVESTOCK_PROVIDER",
+    "desc": [
+      "Once you live in a Stone House, at the start of each Round, you can pay 1 <FOOD> to buy 1 Animal of your choice."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F148_Cowboy",
+    "name": "Cowboy",
+    "deck": "F",
+    "number": 148,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "You can use the Animal accumulation spaces even if they are occupied to get 1 Animal of that type. You can keep 2 Animals of the same type on exactly 1 unused Farmyard space."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F149_TowerBuilder",
+    "name": "Tower Builder",
+    "deck": "F",
+    "number": 149,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "If you are the only player to have only 2 Rooms in your House and you add at least 1 Room to your House on an action space, you can build 1 additional Room at no cost."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F150_LateBloomer",
+    "name": "Late Bloomer",
+    "deck": "F",
+    "number": 150,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "During the Work Phase, if only you have the fewest People, you can immediately take a __Family Growth with Room Only__ action and move the Newborn to your House as an Adult."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F151_SundayWorker",
+    "name": "Sunday Worker",
+    "deck": "F",
+    "number": 151,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Once each in Rounds 7 and 14, you can pay 1 <FOOD> to take one of your People's actions twice. If you apply this to an accumulation space, you get double the amount of Goods."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F152_StoneTrader",
+    "name": "Stone Trader",
+    "deck": "F",
+    "number": 152,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Immediately after each time you get <STONE> from an action space, you can pay 1 <FOOD> to play an Improvement with a printed <STONE> cost by paying its cost."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F153_Headmaster",
+    "name": "Headmaster",
+    "deck": "F",
+    "number": 153,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "Each time another player plays an Occupation, place 1 <FOOD> here. You can use that <FOOD> to pay Occupation costs. During scoring, you get 1 <SCORE> for every 4 <FOOD> here."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F154_CabbageLover",
+    "name": "Cabbage Lover",
+    "deck": "F",
+    "number": 154,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "You immediately get 1 <VEGETABLE>. For each <VEGETABLE> that you turn into <FOOD>, you can place 1 <CLAY> from your supply on this card. During scoring, you get 1 <SCORE> each for up to 5 <CLAY> here."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F155_ArtDirector",
+    "name": "Art Director",
+    "deck": "F",
+    "number": 155,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "Each time you use the __Traveling Players__ accumulation space, you get 1 additional <FOOD> and 1 Building Resource of your choice."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F156_Prosecutor",
+    "name": "Prosecutor",
+    "deck": "F",
+    "number": 156,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "If you have fewer Improvements than 2/3/4+ other players, newly played Improvements cost you 1/2/3 Building Resources of your choice less."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F157_Powerhouse",
+    "name": "Powerhouse",
+    "deck": "F",
+    "number": 157,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "At the start of each Work Phase, if you have at least 3 or 5 <STONE> in your supply, you get 1 or 2 <FOOD>, respectively."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F158_ShovelWorker",
+    "name": "Shovel Worker",
+    "deck": "F",
+    "number": 158,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "In the Field Phase of each Harvest, if you have 2/3/4/5 Pastures, you get 1/2/3/4 <FOOD>."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F159_DoveHunter",
+    "name": "Dove Hunter",
+    "deck": "F",
+    "number": 159,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "In the Feeding Phase of each Harvest, you can use this card to turn either exactly 1 <SHEEP> into 4 <FOOD> or exactly 1 <CATTLE> into 6 <FOOD>."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F160_PearPeeler",
+    "name": "Pear Peeler",
+    "deck": "F",
+    "number": 160,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Each time after you use a <WOOD> accumulation space, you can pay 1/2/3 <WOOD> to get 1 <GRAIN>/<VEGETABLE>/both. Place the paid <WOOD> on the accumulation space."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F161_Godfather",
+    "name": "Godfather",
+    "deck": "F",
+    "number": 161,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Immediately before each time you use an action space that is orthogonally adjacent to an occupied __Wish for Children__ action space, you get 1 <GRAIN>."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F162_WealthiestEuropean",
+    "name": "Wealthiest European",
+    "deck": "F",
+    "number": 162,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "When you play this card, if this is your first Occupation, you immediately get 1 (same or different) Building Resource of your choice for each completed Round."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F163_Workaholic",
+    "name": "Workaholic",
+    "deck": "F",
+    "number": 163,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "When you play this card, if there are no Animals on your Farm, place 5 <WOOD>, 4 <CLAY>, and 3 <STONE> here. As soon as you have 5/7/9 Animals, you get all that <WOOD>/<CLAY>/<STONE>."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F164_VillageDruid",
+    "name": "Village Druid",
+    "deck": "F",
+    "number": 164,
+    "category": "LIVESTOCK_PROVIDER",
+    "desc": [
+      "Each time after you play an Occupation after this one, you get 1 <SHEEP>."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F165_LivestockKeeper",
+    "name": "Livestock Keeper",
+    "deck": "F",
+    "number": 165,
+    "category": "LIVESTOCK_PROVIDER",
+    "desc": [
+      "You immediately get 1 <PIG> or, if you already have one, 1 <CATTLE>. In each Breeding Phase, you can pay exactly 1 <FOOD> to breed one type of Animal twice."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F166_CattleDealer",
+    "name": "Cattle Dealer",
+    "deck": "F",
+    "number": 166,
+    "category": "LIVESTOCK_PROVIDER",
+    "desc": [
+      "Each time you <FENCE> a new Pasture covering at least 3 Farmyard spaces, you can pay 1 <REED> to get 2 <CATTLE>."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F167_AnimalBuyer",
+    "name": "Animal Buyer",
+    "deck": "F",
+    "number": 167,
+    "category": "LIVESTOCK_PROVIDER",
+    "desc": [
+      "At the end of the Field Phase of each Harvest, you can buy 1 or 2 Animals, paying 2/3/4 <FOOD> per <SHEEP>/<PIG>/<CATTLE>."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "F168_Musketeer",
+    "name": "Musketeer",
+    "deck": "F",
+    "number": 168,
+    "category": "LIVESTOCK_PROVIDER",
+    "desc": [
+      "Mark the intersection between 4 action spaces. At the end of each Work Phase, if 2/3/4 of those spaces are occupied by your People, you get 1 <SHEEP>/<PIG>/<CATTLE>."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+]
+
+const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
+  {
+    "id": "G001_CropCrib",
+    "name": "Crop Crib",
+    "deck": "G",
+    "number": 1,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Immediately return 1 planted <FIELD> with 3 sown <GRAIN> in it. If you do, you can build a Room at no additional cost."
+    ],
+    "cost": {
+      "grain": 1,
+      "wood": 1
+    },
+    "prerequisite": "2 planted Fields",
+    "passing": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G002_BorrowedPlow",
+    "name": "Borrowed Plow",
+    "deck": "G",
+    "number": 2,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Immediately pay 1 <WOOD> to the player on your right to plow 2 <FIELD>."
+    ],
+    "cost": {
+      "food": 3
+    },
+    "prerequisite": "3 Occupations",
+    "occupationPrerequisites": {
+      "min": 3
+    },
+    "passing": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G003_Paddocks",
+    "name": "Paddocks",
+    "deck": "G",
+    "number": 3,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Immediately build up to 4 <FENCE> at no cost within an existing Pasture."
+    ],
+    "cost": {},
+    "passing": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G004_ExecutiveBoar",
+    "name": "Executive Boar",
+    "deck": "G",
+    "number": 4,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Immediately choose two different options in any order:",
+      "• 1 <VEGETABLE>",
+      "• 3 <FOOD>",
+      "• 4 <WOOD> <ARROW-1X> 1-6 <FENCE>",
+      "• __Family Growth with Room Only__ action"
+    ],
+    "cost": {
+      "boar": 1
+    },
+    "passing": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G005_ClayExchange",
+    "name": "Clay Exchange",
+    "deck": "G",
+    "number": 5,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "You immediately get 3 <CLAY>. (Effectively, you are exchanging 1 <REED> or <STONE> for 3 <CLAY>.)"
+    ],
+    "altCosts": [
+      {
+        "reed": 1
+      },
+      {
+        "stone": 1
+      }
+    ],
+    "passing": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G006_BarteringShack",
+    "name": "Bartering Shack",
+    "deck": "G",
+    "number": 6,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Immediately exchange 1 <SHEEP>/<PIG>/<CATTLE> for 2/3/4 Building Resources of your choice."
+    ],
+    "cost": {},
+    "prerequisite": "1 Animal",
+    "passing": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G007_BarkBreads",
+    "name": "Bark Breads",
+    "deck": "G",
+    "number": 7,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "You immediately get 2 <FOOD>. Also, you can immediately exchange up to 2 <WOOD> for 1 <FOOD> each."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "passing": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G008_EducatedSheep",
+    "name": "Educated Sheep",
+    "deck": "G",
+    "number": 8,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "Immediately choose two different options in any order:",
+      "• 1 <GRAIN>",
+      "• 2 <FOOD>",
+      "• 1 <WOOD> <ARROW-1X> 1 <STABLE>",
+      "• 1 <WOOD>/<CLAY>/<REED>/<STONE>"
+    ],
+    "cost": {
+      "sheep": 1
+    },
+    "passing": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G009_DairySupply",
+    "name": "Dairy Supply",
+    "deck": "G",
+    "number": 9,
+    "category": "LIVESTOCK_PROVIDER",
+    "desc": [
+      "If the __Fishing__ accumulation space is occupied, you immediately get 1 <SHEEP>. If the __Sheep Market__ accumulation space is occupied, you immediately get 1 <CATTLE>."
+    ],
+    "cost": {
+      "food": 1
+    },
+    "passing": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G010_BonusRoom",
+    "name": "Bonus Room",
+    "deck": "G",
+    "number": 10,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "This card provides room for one Person."
+    ],
+    "cost": {
+      "wood": 1,
+      "reed": 1,
+      "clay": 1
+    },
+    "prerequisite": "2 Animals, 1 Pasture, 1 planted Field",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G011_SelfPasture",
+    "name": "Self Pasture",
+    "deck": "G",
+    "number": 11,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "For each <SHEEP> on your Farm, this card can hold 1 <PIG> or 1 <CATTLE>. (This card can hold <PIG> and <CATTLE> at the same time.)"
+    ],
+    "cost": {},
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G012_EelFarm",
+    "name": "Eel Farm",
+    "deck": "G",
+    "number": 12,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Each time you use the __Fishing__ accumulation space, mark an unused Farmyard space with an Arrow token. This becomes used, can hold max. 1 Animal, and forms a natural border for Pastures."
+    ],
+    "cost": {
+      "clay": 1
+    },
+    "prerequisite": "1 Occupation",
+    "occupationPrerequisites": {
+      "min": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G013_Engineering",
+    "name": "Engineering",
+    "deck": "G",
+    "number": 13,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "When you play this card, you can immediately take a __Renovation__ action, paying 1 Building Resource of your choice less for each completed Round of the game."
+    ],
+    "cost": {},
+    "prerequisite": "No Occupations",
+    "occupationPrerequisites": {
+      "max": 0
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G014_ExpansionPlans",
+    "name": "Expansion Plans",
+    "deck": "G",
+    "number": 14,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Add 4 to the current Round and place 1 <STONE> Room on the corresponding Round space. At the start of that Round, you can add that Room to your House at no cost."
+    ],
+    "cost": {},
+    "prerequisite": "Exactly 2 <STONE> Rooms",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G015_UndergroundShed",
+    "name": "Underground Shed",
+    "deck": "G",
+    "number": 15,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Immediately return the Well Major Improvement (and any remaining <FOOD> from it). If you do, you can build up to 4 <STABLE> at no cost."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G016_ImportedTimber",
+    "name": "Imported Timber",
+    "deck": "G",
+    "number": 16,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "When you play this card, you can immediately take a __Build Fences__ action, paying 1 <WOOD> less for each completed Round of the game."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "prerequisite": "No Occupations",
+    "occupationPrerequisites": {
+      "max": 0
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G017_PlowFeast",
+    "name": "Plow Feast",
+    "deck": "G",
+    "number": 17,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "When you play this card, each player can immediately pay 2 <FOOD> to plow 1 <FIELD>, placing one of the <FOOD> paid on the __Grain Seeds__ action space."
+    ],
+    "cost": {},
+    "vp": 1,
+    "prerequisite": "3 Occupations",
+    "occupationPrerequisites": {
+      "min": 3
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G018_PlowmansLunch",
+    "name": "Plowman's Lunch",
+    "deck": "G",
+    "number": 18,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Each time you take a __Bake Bread__ action, you can pay 1 <FOOD> to plow a <FIELD>."
+    ],
+    "altCosts": [
+      {
+        "vegetable": 1
+      },
+      {
+        "grain": 2
+      }
+    ],
+    "vp": 1,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G019_ScrapyardPlow",
+    "name": "Scrapyard Plow",
+    "deck": "G",
+    "number": 19,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Each time you use the __Farmland__ or __Cultivation__ action space, you can remove 1 Minor Improvement in your hand from play to plow 1 additional <FIELD>."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "prerequisite": "1 Occupation",
+    "occupationPrerequisites": {
+      "min": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G020_GuestPlow",
+    "name": "Guest Plow",
+    "deck": "G",
+    "number": 20,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "As long as you have more Rooms than People, each time you use the __Farmland__ or __Cultivation__ action space, you can plow 1 additional <FIELD>."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G021_StoryBooks",
+    "name": "Story Books",
+    "deck": "G",
+    "number": 21,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "At the end of each Work Phase in which you have taken a __Family Growth__ action, you get 1 Animal of your choice."
+    ],
+    "cost": {
+      "wood": 1,
+      "reed": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G022_ForeignLabor",
+    "name": "Foreign Labor",
+    "deck": "G",
+    "number": 22,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Place up to 1 Person from your supply on each of the next 3 even-numbered Round spaces. In these Rounds, you can place the Person."
+    ],
+    "cost": {
+      "food": 2
+    },
+    "prerequisite": "Stone House",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G023_Woodwork",
+    "name": "Woodwork",
+    "deck": "G",
+    "number": 23,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Each time you use the __Build Fences__ action on an action space, you can also take the __Build Stables__ action, and vice versa. You can take these actions in any order."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G024_MoorPond",
+    "name": "Moor Pond",
+    "deck": "G",
+    "number": 24,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "When you play this card, you can immediately plow 1 <FIELD> and immediately take a __Sow__ action for that <FIELD> only."
+    ],
+    "cost": {},
+    "prerequisite": "3 Occupations",
+    "occupationPrerequisites": {
+      "min": 3
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G025_Runestone",
+    "name": "Runestone",
+    "deck": "G",
+    "number": 25,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "At the end of Rounds 10 and 12, you can carry out the Field Phase and Breeding Phase of the Harvest for your Farm only. This does not count as a Harvest."
+    ],
+    "cost": {
+      "stone": 2
+    },
+    "vp": 1,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G026_FruitTart",
+    "name": "Fruit Tart",
+    "deck": "G",
+    "number": 26,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Each time you use the __Grain Seeds__ or __Vegetable Seeds__ action space, you can also take a __Bake Bread__ action."
+    ],
+    "cost": {
+      "food": 1
+    },
+    "vp": 1,
+    "prerequisite": "Any Oven",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G027_Negotiation",
+    "name": "Negotiation",
+    "deck": "G",
+    "number": 27,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Once this game, when you build a Major Improvement, you can return any Major Improvement that you have instead of paying the cost of the new Improvement."
+    ],
+    "cost": {
+      "stone": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G028_Dictionary",
+    "name": "Dictionary",
+    "deck": "G",
+    "number": 28,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "You can use the __Lessons__ action space even if it is occupied. During scoring, if you have 7 Occupations in play, you get 1 <SCORE>."
+    ],
+    "altCosts": [
+      {
+        "wood": 1
+      },
+      {
+        "reed": 1
+      }
+    ],
+    "extraVp": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G029_Leftovers",
+    "name": "Leftovers",
+    "deck": "G",
+    "number": 29,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "At the end of each Feeding Phase, you can place 1 <FOOD> from your supply in a Pasture without <FOOD>. During scoring, each such <FOOD> is worth 1 <SCORE>."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "prerequisite": "3 Occupations",
+    "occupationPrerequisites": {
+      "min": 3
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G030_CuredMeat",
+    "name": "Cured Meat",
+    "deck": "G",
+    "number": 30,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "For each <PIG> that you turn into <FOOD>, you can place 1 <FOOD> on this card. During scoring, you get 1 <SCORE> for each <FOOD> on this card, to a maximum of 4 <SCORE>."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "prerequisite": "2 Occupations",
+    "occupationPrerequisites": {
+      "min": 2
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G031_ScorchedEarth",
+    "name": "Scorched Earth",
+    "deck": "G",
+    "number": 31,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "Each time you build <FENCE>, you must pay 2 <FOOD> for each new Pasture that you create."
+    ],
+    "cost": {},
+    "vp": 4,
+    "prerequisite": "Play in Round 3 or before",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G032_LargeFlock",
+    "name": "Large Flock",
+    "deck": "G",
+    "number": 32,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "When you play this card, you immediately get 1 <SCORE> for each complete Harvest left to play."
+    ],
+    "cost": {
+      "reed": 1
+    },
+    "extraVp": true,
+    "prerequisite": "4 Sheep",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G033_CandyRoom",
+    "name": "Candy Room",
+    "deck": "G",
+    "number": 33,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "Each time you get <FOOD> from an action space, you also get 1 <SCORE>."
+    ],
+    "cost": {
+      "food": 1
+    },
+    "extraVp": true,
+    "prerequisite": "Stone House",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G034_CarrotHarvest",
+    "name": "Carrot Harvest",
+    "deck": "G",
+    "number": 34,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "Each time you harvest at least 2 <VEGETABLE>, you also get 1 <SCORE>."
+    ],
+    "cost": {
+      "stone": 1,
+      "clay": 1
+    },
+    "vp": 1,
+    "extraVp": true,
+    "prerequisite": "2 Occupations",
+    "occupationPrerequisites": {
+      "min": 2
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G035_Honeymoon",
+    "name": "Honeymoon",
+    "deck": "G",
+    "number": 35,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "In Round 14, you cannot place 2 of your People."
+    ],
+    "cost": {
+      "food": 2
+    },
+    "vp": 5,
+    "prerequisite": "Play in Round 13 or before",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G036_ClayWorkersShop",
+    "name": "Clay Worker's Shop",
+    "deck": "G",
+    "number": 36,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "Harvest:",
+      "1 <WOOD> & <CLAY> <ARROW-1X> 4 <FOOD>",
+      "Scoring:",
+      "2/4/5 <WOOD> & <CLAY> <ARROW-1X> 1/2/3 <SCORE>"
+    ],
+    "cost": {
+      "wood": 1,
+      "clay": 1,
+      "stone": 2
+    },
+    "vp": 1,
+    "extraVp": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G037_FleeceFactory",
+    "name": "Fleece Factory",
+    "deck": "G",
+    "number": 37,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "Each time you breed <SHEEP>, you also get 1 <SCORE>."
+    ],
+    "cost": {
+      "wood": 2,
+      "stone": 2
+    },
+    "vp": 1,
+    "extraVp": true,
+    "prerequisite": "2 Occupations",
+    "occupationPrerequisites": {
+      "min": 2
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G038_CustomImprovements",
+    "name": "Custom Improvements",
+    "deck": "G",
+    "number": 38,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "Each time you use a __Major Improvement__ action to play a Minor Improvement, including this one (if applicable), you also get 1 <SCORE>."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "prerequisite": "2 Occupations",
+    "occupationPrerequisites": {
+      "min": 2
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G039_ExtensiveResume",
+    "name": "Extensive Resume",
+    "deck": "G",
+    "number": 39,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "During scoring, you get 1/2/3 <SCORE> for having played 5/6/7 Occupations."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "prerequisite": "No Occupations",
+    "occupationPrerequisites": {
+      "max": 0
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G040_HeavyCart",
+    "name": "Heavy Cart",
+    "deck": "G",
+    "number": 40,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "Each time you take Building Resources from an action space, you get 1 additional Resource of a type that you just took."
+    ],
+    "cost": {
+      "wood": 2
+    },
+    "prerequisite": "2 Animals",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G041_GrainShrine",
+    "name": "Grain Shrine",
+    "deck": "G",
+    "number": 41,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "At the end of Rounds 8 and 10, you get 1 <SHEEP> for each <GRAIN> <FIELD> that you have, and you can exchange up to 3 <GRAIN> in your supply for 2 <WOOD> each."
+    ],
+    "cost": {
+      "wood": 1,
+      "clay": 1,
+      "stone": 1
+    },
+    "vp": 2,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G042_HarvestTotem",
+    "name": "Harvest Totem",
+    "deck": "G",
+    "number": 42,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "Each time after you play an Occupation, you get 1 <PIG>."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "vp": 1,
+    "prerequisite": "1 Grain Field",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G043_FoodStorehouse",
+    "name": "Food Storehouse",
+    "deck": "G",
+    "number": 43,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Place 2 <FOOD> on each of the remaining spaces for Rounds 8, 10, 12, and 14. At the start of these Rounds, you get the <FOOD>."
+    ],
+    "altCosts": [
+      {
+        "wood": 3
+      },
+      {
+        "clay": 3
+      }
+    ],
+    "vp": 1,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G044_Potatoes",
+    "name": "Potatoes",
+    "deck": "G",
+    "number": 44,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Place 1 <FOOD> on each of the next 3 Round spaces. At the start of these Rounds, you get the <FOOD>."
+    ],
+    "cost": {},
+    "vp": 1,
+    "prerequisite": "2 Field tiles",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G045_OvergrownPond",
+    "name": "Overgrown Pond",
+    "deck": "G",
+    "number": 45,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Alternate placing 1 <WOOD> and 1 <FOOD> on the next 4 Round spaces, starting with the Good of your choice. At the start of these Rounds, you get the Good."
+    ],
+    "cost": {},
+    "prerequisite": "3 Occupations",
+    "occupationPrerequisites": {
+      "min": 3
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G046_BeanHole",
+    "name": "Bean Hole",
+    "deck": "G",
+    "number": 46,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "At any time:",
+      "<VEGETABLE> <ARROW> 5 <FOOD>*",
+      "*Place the <FOOD> on the next Round space. At the start of that Round, you get the <FOOD>."
+    ],
+    "cost": {
+      "stone": 1
+    },
+    "vp": 1,
+    "isCookery": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G047_CrystalBall",
+    "name": "Crystal Ball",
+    "deck": "G",
+    "number": 47,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Each time any player (including you) places a card in front of them that places Goods on future Round spaces, you get 1 <FOOD>."
+    ],
+    "altCosts": [
+      {
+        "stone": 1
+      },
+      {
+        "clay": 1
+      }
+    ],
+    "vp": 1,
+    "prerequisite": "2 Occupations",
+    "occupationPrerequisites": {
+      "min": 2
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G048_CoarseGrain",
+    "name": "Coarse Grain",
+    "deck": "G",
+    "number": 48,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Place the paid Resources in the box below – this is your conversion rate (so, either 2 <WOOD> for 3 <FOOD> or 2 <CLAY> for 3 <FOOD>).",
+      "At any time:",
+      "the paid Resources <ARROW> 3 <FOOD>"
+    ],
+    "altCosts": [
+      {
+        "wood": 2
+      },
+      {
+        "clay": 2
+      }
+    ],
+    "vp": 1,
+    "prerequisite": "1 Grain",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G049_ClayTablet",
+    "name": "Clay Tablet",
+    "deck": "G",
+    "number": 49,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Immediately before the Preparation Phase of each Round, you can return 2 <CLAY> to the general supply to play an Occupation without paying an Occupation cost."
+    ],
+    "cost": {
+      "clay": 1
+    },
+    "prerequisite": "Clay House",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G050_DovetailJoints",
+    "name": "Dovetail Joints",
+    "deck": "G",
+    "number": 50,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "When you play this card, you immediately get 2 <FOOD>. You can build the Joinery Major Improvement at no cost, even when taking a __Minor Improvement__ action."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "prerequisite": "2 Stables",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G051_Dray",
+    "name": "Dray",
+    "deck": "G",
+    "number": 51,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Each time you place a Person on a Building Resource accumulation space containing only 1 Resource, you get 1 additional Building Resource of your choice and 1 <FOOD>."
+    ],
+    "cost": {},
+    "vp": 1,
+    "prerequisite": "3 Occupations",
+    "occupationPrerequisites": {
+      "min": 3
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G052_BananaTree",
+    "name": "Banana Tree",
+    "deck": "G",
+    "number": 52,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Place 1 <FOOD> on each of the next 7 Round spaces. At the start of these Rounds, you get the <FOOD>."
+    ],
+    "cost": {
+      "wood": 1,
+      "clay": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G053_IceCooler",
+    "name": "Ice Cooler",
+    "deck": "G",
+    "number": 53,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "When you play this card, you immediately get 3 <FOOD>. The next player to renovate to <STONE> that has not yet done so gets 2 <SCORE>."
+    ],
+    "cost": {
+      "clay": 1
+    },
+    "extraVp": true,
+    "prerequisite": "Wooden House",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G054_TideMill",
+    "name": "Tide Mill",
+    "deck": "G",
+    "number": 54,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Once per Round, you can pay 1 <GRAIN> to place 3 <FOOD> on the next Round space. At the start of that Round, you get the <FOOD>."
+    ],
+    "cost": {
+      "clay": 3
+    },
+    "vp": 2,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G055_Aquavit",
+    "name": "Aquavit",
+    "deck": "G",
+    "number": 55,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "When you play this card, you immediately get 4 <FOOD> and 1 Begging token. At any time, you can pay 3 <FOOD> to return that Begging token."
+    ],
+    "cost": {},
+    "prerequisite": "2 Occupations",
+    "occupationPrerequisites": {
+      "min": 2
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G056_WildFruit",
+    "name": "Wild Fruit",
+    "deck": "G",
+    "number": 56,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "When you play this card, immediately place 3 <FOOD> from the general supply on this card. Each time you get a Crop outside of Harvest, you also get 1 <FOOD> from this card."
+    ],
+    "cost": {},
+    "vp": 1,
+    "prerequisite": "2 Occupations",
+    "occupationPrerequisites": {
+      "min": 2
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G057_MasterOven",
+    "name": "Master Oven",
+    "deck": "G",
+    "number": 57,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "__Bake Bread__ action:",
+      "<GRAIN> <ARROW-2X> 5 <FOOD>",
+      "When you play this Improvement, you can immediately take a __Bake Bread__ action."
+    ],
+    "cost": {
+      "clay": 2,
+      "stone": 2
+    },
+    "vp": 3,
+    "prerequisite": "4 Occupations",
+    "occupationPrerequisites": {
+      "min": 4
+    },
+    "isBaking": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G058_RiverMill",
+    "name": "River Mill",
+    "deck": "G",
+    "number": 58,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Each Harvest, each player can use this card to turn exactly 1 <GRAIN> into 4 <FOOD>, placing the <GRAIN> here. During scoring, you get 1 <SCORE> for every 2 <GRAIN> on this card."
+    ],
+    "cost": {
+      "wood": 1,
+      "clay": 2,
+      "reed": 1,
+      "stone": 2
+    },
+    "vp": 2,
+    "extraVp": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G059_FoodBank",
+    "name": "Food Bank",
+    "deck": "G",
+    "number": 59,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Place 1 <STABLE> from your supply on an action space of your choice, irretrievably. Each time another player uses that action space, you get 1 <FOOD> from the general supply."
+    ],
+    "cost": {
+      "wood": 2
+    },
+    "prerequisite": "1 Occupation",
+    "occupationPrerequisites": {
+      "min": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G060_ShepherdsKitchen",
+    "name": "Shepherd’s Kitchen",
+    "deck": "G",
+    "number": 60,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "At any time:",
+      "<SHEEP> <ARROW> 2 <FOOD>"
+    ],
+    "cost": {
+      "clay": 1
+    },
+    "vp": 1,
+    "prerequisite": "1 Sheep",
+    "isCookery": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G061_PaperOven",
+    "name": "Paper Oven",
+    "deck": "G",
+    "number": 61,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "__Bake Bread__ action:",
+      "<REED> & <GRAIN> <ARROW-1X> 6 <FOOD>",
+      "When you play this Improvement, you can immediately take a __Bake Bread__ action."
+    ],
+    "cost": {
+      "clay": 2
+    },
+    "vp": 1,
+    "isBaking": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G062_BronzeOven",
+    "name": "Bronze Oven",
+    "deck": "G",
+    "number": 62,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "__Bake Bread__ action:",
+      "<GRAIN> <ARROW-1X> 6 <FOOD>",
+      "When you play this Improvement, you can immediately take a __Bake Bread__ action. Each time you bake (including right now), all players can bake too."
+    ],
+    "cost": {
+      "clay": 2,
+      "stone": 2
+    },
+    "vp": 2,
+    "isBaking": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G063_PrivateOven",
+    "name": "Private Oven",
+    "deck": "G",
+    "number": 63,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "__Bake Bread__ action:",
+      "<GRAIN> <ARROW-1X> 5 <FOOD>",
+      "When you play this Improvement, you can immediately take a __Bake Bread__ action."
+    ],
+    "cost": {
+      "clay": 2,
+      "stone": 1
+    },
+    "vp": 2,
+    "prerequisite": "1 Stable",
+    "isBaking": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G064_BoarTrap",
+    "name": "Boar Trap",
+    "deck": "G",
+    "number": 64,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Each time you use the __Grain Seeds__ action space, you also get 1 <PIG>."
+    ],
+    "cost": {
+      "wood": 2
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G065_Lorelei",
+    "name": "Lorelei",
+    "deck": "G",
+    "number": 65,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Each time any player (including you) uses the __Fishing__ accumulation space, you can pay them 1 <FOOD> to get 1 <GRAIN>."
+    ],
+    "cost": {
+      "stone": 1
+    },
+    "vp": 1,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G066_Bonanza",
+    "name": "Bonanza",
+    "deck": "G",
+    "number": 66,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Each time you use a <STONE> accumulation space, you also get 1 <GRAIN>."
+    ],
+    "cost": {},
+    "prerequisite": "3 Occupations",
+    "occupationPrerequisites": {
+      "min": 3
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G067_GiantScarecrow",
+    "name": "Giant Scarecrow",
+    "deck": "G",
+    "number": 67,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Each time you would harvest <GRAIN> from your <FIELD>, leave it there and take a corresponding number of <GRAIN> from the general supply."
+    ],
+    "cost": {
+      "wood": 2
+    },
+    "vp": 1,
+    "prerequisite": "2 Occupations",
+    "occupationPrerequisites": {
+      "min": 2
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G068_Bounty",
+    "name": "Bounty",
+    "deck": "G",
+    "number": 68,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Each time you play a card with a bonus <SCORE> symbol, you can buy 1 <VEGETABLE> for 1 <FOOD>."
+    ],
+    "cost": {
+      "wood": 2
+    },
+    "vp": 1,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G069_GreenPepperPatch",
+    "name": "Green Pepper Patch",
+    "deck": "G",
+    "number": 69,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "This card is a <FIELD> that can only grow <VEGETABLE>. Each time you sow <VEGETABLE> in it, add 1 additional <VEGETABLE> and get 1 <FOOD>."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G070_FallenLeaves",
+    "name": "Fallen Leaves",
+    "deck": "G",
+    "number": 70,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Place 2 <REED> from the general supply on the __Grain Seeds__ action space. Any player who uses it can also take 1 such <REED>. Once there is no <REED> left, you get 1 <VEGETABLE>."
+    ],
+    "cost": {},
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G071_DualField",
+    "name": "Dual Field",
+    "deck": "G",
+    "number": 71,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "You can plant 2 different Crops on this card as though it were 2 <FIELD>, but it is considered 1 <FIELD>."
+    ],
+    "cost": {},
+    "prerequisite": "2 Occupations",
+    "occupationPrerequisites": {
+      "min": 2
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G072_MyCabbage",
+    "name": "My Cabbage",
+    "deck": "G",
+    "number": 72,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Place 1 <VEGETABLE> on each of the next 2 Round spaces. At the start of these Rounds, you get the <VEGETABLE>."
+    ],
+    "cost": {
+      "clay": 1
+    },
+    "vp": 1,
+    "prerequisite": "Pottery Major Improvement",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G073_Market",
+    "name": "Market",
+    "deck": "G",
+    "number": 73,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "When you play this card, you immediately get 1 <GRAIN>, 1 <VEGETABLE>, and 2 <FOOD>."
+    ],
+    "cost": {
+      "wood": 2,
+      "clay": 2
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G074_Sapling",
+    "name": "Sapling",
+    "deck": "G",
+    "number": 74,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Add 5 to the current Round and place 6 <WOOD> on the corresponding Round space. At the start of that Round, you get the <WOOD>."
+    ],
+    "cost": {
+      "wood": 2
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G075_WinterDeadwood",
+    "name": "Winter Deadwood",
+    "deck": "G",
+    "number": 75,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "When you play this card, you can either buy 1 <SCORE> for 1 <WOOD> or get 1 <WOOD> and pass this card to the player on your left who adds it to their hand."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G076_MangroveTree",
+    "name": "Mangrove Tree",
+    "deck": "G",
+    "number": 76,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each time you place a Person on the __Reed Bank__ or __Fishing__ accumulation space, you also get 1 <WOOD>."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "prerequisite": "1 Occupation",
+    "occupationPrerequisites": {
+      "min": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G077_StoneSupport",
+    "name": "Stone Support",
+    "deck": "G",
+    "number": 77,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "You no longer need <CLAY> to renovate."
+    ],
+    "cost": {
+      "stone": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G078_Dormer",
+    "name": "Dormer",
+    "deck": "G",
+    "number": 78,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each time you renovate your House, build a Room, or play an Improvement, you can pay 1 <REED> less."
+    ],
+    "cost": {},
+    "vp": 1,
+    "prerequisite": "1 Vegetable Field",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G079_Meteorite",
+    "name": "Meteorite",
+    "deck": "G",
+    "number": 79,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Place 1 <STONE> from the general supply in an empty <FIELD>, which is no longer empty. You can spend the <STONE> at any time. During scoring, you get 1 <SCORE> if it remains."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "prerequisite": "1 empty Field",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G080_Magnet",
+    "name": "Magnet",
+    "deck": "G",
+    "number": 80,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "At the end of each Round, if you have no <STONE> in your supply, you can take 1 <STONE> from a <STONE> accumulation space."
+    ],
+    "cost": {
+      "stone": 1
+    },
+    "vp": 1,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G081_PumpkinPatch",
+    "name": "Pumpkin Patch",
+    "deck": "G",
+    "number": 81,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Major Improvements cost you 1 Building Resource of your choice less."
+    ],
+    "cost": {},
+    "vp": 1,
+    "prerequisite": "1 Vegetable Field",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G082_Foresight",
+    "name": "Foresight",
+    "deck": "G",
+    "number": 82,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "The next Improvement you play costs 2 Building Resources of your choice less."
+    ],
+    "cost": {},
+    "prerequisite": "2 Occupations",
+    "occupationPrerequisites": {
+      "min": 2
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G083_Allegory",
+    "name": "Allegory",
+    "deck": "G",
+    "number": 83,
+    "category": "LIVESTOCK_PROVIDER",
+    "desc": [
+      "When you play this card, you immediately get 1 <SHEEP>, 1 <PIG>, and 1 <CATTLE>."
+    ],
+    "cost": {
+      "wood": 5
+    },
+    "vp": 1,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G084_OysterRecipe",
+    "name": "Oyster Recipe",
+    "deck": "G",
+    "number": 84,
+    "category": "LIVESTOCK_PROVIDER",
+    "desc": [
+      "Each time you use the __Fishing__ accumulation space, you can also breed one type of Animal on your Farm."
+    ],
+    "cost": {},
+    "prerequisite": "2 Occupations",
+    "occupationPrerequisites": {
+      "min": 2
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "G085_Alumnus",
+    "name": "Alumnus",
+    "deck": "G",
+    "number": 85,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Once you have 7 Occupations in play, this card provides room for one Person."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G086_Paleontologist",
+    "name": "Paleontologist",
+    "deck": "G",
+    "number": 86,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "For each complete Harvest left to play, this card can hold 2 Animals of any types. (For this effect, consider only the preprinted Harvests.)"
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G087_PastureLover",
+    "name": "Pasture Lover",
+    "deck": "G",
+    "number": 87,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Each time you build a <WOOD> Room, if you have 2/3/5 Pastures, you can pay 2/3/4 Building Resources of your choice less."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G088_DuskWorker",
+    "name": "Dusk Worker",
+    "deck": "G",
+    "number": 88,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "When you play this card, you can immediately plow 1 <FIELD> and build 1 or 2 <FENCE> at no cost. (You must build at least 1 <FENCE>.)"
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G089_BarnMaster",
+    "name": "Barn Master",
+    "deck": "G",
+    "number": 89,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "When you play this card, you can immediately build 1 <STABLE> at no cost in each Pasture that is currently holding the maximum number of Animals that it can."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G090_FieldBarterer",
+    "name": "Field Barterer",
+    "deck": "G",
+    "number": 90,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Place up to 4 different Building Resources from your supply on this card. At the start of each Harvest, you can return exactly one to the general supply to plow a <FIELD>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G091_RestlessFather",
+    "name": "Restless Father",
+    "deck": "G",
+    "number": 91,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Each time after you take a __Family Growth__ action, you can also plow 1 <FIELD>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G092_Khnum",
+    "name": "Khnum",
+    "deck": "G",
+    "number": 92,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "When you play this card, if you have 4+/8+ <SHEEP> on your Farm, you can immediately take a __Family Growth__ action with/without room."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G093_Naturalist",
+    "name": "Naturalist",
+    "deck": "G",
+    "number": 93,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Each time you plow your 5th, 6th, 7th, and 8th <FIELD>, you can pay 1 <FOOD> to place a Person from your supply later that Round."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G094_CompostFarmer",
+    "name": "Compost Farmer",
+    "deck": "G",
+    "number": 94,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Each time you use the __Farmland__ or __Cultivation__ action space, you can also build exactly 1 <STABLE> for 1 <WOOD>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G095_CactusLover",
+    "name": "Cactus Lover",
+    "deck": "G",
+    "number": 95,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "When you play this card, for each <STABLE> on your Farmyard board, you can immediately build 1 Major or 1 Minor Improvement by paying its cost."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G096_BusinessTutor",
+    "name": "Business Tutor",
+    "deck": "G",
+    "number": 96,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "When you renovate to <CLAY>, you can play up to 2 Improvements by paying their costs. When you renovate to <STONE>, you can pay 1 <FOOD> to play up to 2 Occupations."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G097_Historian",
+    "name": "Historian",
+    "deck": "G",
+    "number": 97,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Place up to 4 different Building Resources from your supply here. At the start of each Harvest, you can discard one to play an Occupation without paying an Occupation cost."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G098_RuleBreaker",
+    "name": "Rule Breaker",
+    "deck": "G",
+    "number": 98,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "During scoring, you get 1 <SCORE> for each scoring category with a maximum of 4 <SCORE> in which you have scored exactly 3 <SCORE>."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G099_StoneBaron",
+    "name": "Stone Baron",
+    "deck": "G",
+    "number": 99,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "If there are 6 or 9 complete Rounds left to play, you immediately get 1 or 2 <STONE>, respectively. During scoring, each player with a Stone House gets 2 <SCORE>."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G100_Photographer",
+    "name": "Photographer",
+    "deck": "G",
+    "number": 100,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "Each time you take a __Family Growth__ action or renovate your House, you also get 1 <SCORE> (not retroactively)."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G101_TrinketCollector",
+    "name": "Trinket Collector",
+    "deck": "G",
+    "number": 101,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "During scoring, you get 1 <SCORE> for each of your Improvements in play without the <SCORE> symbol."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G102_Botanist",
+    "name": "Botanist",
+    "deck": "G",
+    "number": 102,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "Each time you use a <STONE> accumulation space, you also get 1 <FOOD> and your choice of 1 <GRAIN> or 1 <VEGETABLE>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G103_SugarDaddy",
+    "name": "Sugar Daddy",
+    "deck": "G",
+    "number": 103,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "Once you live in a Stone House, each time after you play an Occupation (including this one, if applicable), you get 1 Good of your choice."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G104_MasterOfNone",
+    "name": "Master of None",
+    "deck": "G",
+    "number": 104,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "Place 2 <FOOD> on __Farm Expansion__, 1 <GRAIN> on __Farmland__, 1 <STONE> on __Major Improvement__, and 1 <PIG> on __Fencing__, if revealed. You get the Goods after you use these action spaces."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G105_Tarzan",
+    "name": "Tarzan",
+    "deck": "G",
+    "number": 105,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "At the end of the Breeding Phase of each Harvest, if you have at least 6 <FOOD> in your supply, you get 1 Animal of your choice."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G106_BalanceFarmer",
+    "name": "Balance Farmer",
+    "deck": "G",
+    "number": 106,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "At the start of each Round, if you have the same number of Building Resources of 2/3/4 types, you get 1/2/3 <FOOD>. Building Resources that you do not have do not count."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G107_FarmOverseer",
+    "name": "Farm Overseer",
+    "deck": "G",
+    "number": 107,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Each time you plow at least 1 <FIELD>, you get 1 <FOOD> per <STABLE> on your Farm. Each time you build at least 1 <STABLE>, you get 1 <FOOD> per <FIELD> tile on your Farm."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G108_RentKeeper",
+    "name": "Rent Keeper",
+    "deck": "G",
+    "number": 108,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Once any player (including you) lives in a Stone House, place 2 <FOOD> on each remaining Round space. At the start of these Rounds, you get the <FOOD>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G109_FarmWorker",
+    "name": "Farm Worker",
+    "deck": "G",
+    "number": 109,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "For each <FIELD> that you plow, you can use this card to turn exactly 1 Building Resource into 3 <FOOD>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G110_UniversalEducator",
+    "name": "Universal Educator",
+    "deck": "G",
+    "number": 110,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Each time after you play an Occupation (including this one), you get an amount of <FOOD> equal to the number of planted <FIELD> that you have."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G111_FreshFenceWorker",
+    "name": "Fresh Fence Worker",
+    "deck": "G",
+    "number": 111,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "At the start of each Round, if you have exactly 1/3/4/5 empty Pastures on your Farmyard board, you get 1 <FOOD>/<SHEEP>/<GRAIN>/Animal of your choice."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G112_RamWrangler",
+    "name": "Ram Wrangler",
+    "deck": "G",
+    "number": 112,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Each time after you breed <SHEEP>, you get 1 <GRAIN>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G113_OvenAdmirer",
+    "name": "Oven Admirer",
+    "deck": "G",
+    "number": 113,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "When you play this card, if you have the Stone Oven Major Improvement, you get 2 <VEGETABLE> and 1 Animal of your choice."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G114_Synergizer",
+    "name": "Synergizer",
+    "deck": "G",
+    "number": 114,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Each time you use the __Farmland__ action space, add 1 or 3 to the current Round and place 1 <GRAIN> or <VEGETABLE> on the corresponding Round space, respectively. At the start of that Round, you get the Crop."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G115_Villein",
+    "name": "Villein",
+    "deck": "G",
+    "number": 115,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Each time after you play an Improvement/Occupation (including this one), you can take a __Bake Bread__/__Sow__ action."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G116_VineyardLabor",
+    "name": "Vineyard Labor",
+    "deck": "G",
+    "number": 116,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each time before you take a __Sow__ action, you get 1 <WOOD> and 1 <FOOD>. You can sow and harvest <WOOD> and <FOOD> as if they were <GRAIN>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G117_BarrelMaker",
+    "name": "Barrel Maker",
+    "deck": "G",
+    "number": 117,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "At the start of each Harvest, if you have at least 7 <WOOD>, you get 1 <WOOD> and 2 <FOOD>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G118_PrimitiveMan",
+    "name": "Primitive Man",
+    "deck": "G",
+    "number": 118,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "At the start of Rounds 1-5/6-9/10-14, if you have no Improvements in front of you, you get 1 <WOOD>/Building Resource/Good of your choice."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G119_TimberWorker",
+    "name": "Timber Worker",
+    "deck": "G",
+    "number": 119,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Immediately after each time you use an action space, you can place 1 <FOOD> from your supply on that space to get 1 <WOOD>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G120_CoalMiner",
+    "name": "Coal Miner",
+    "deck": "G",
+    "number": 120,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each time you use a <STONE> accumulation space, you also get 1 <WOOD> and 1 <CLAY>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G121_SoilNutritionist",
+    "name": "Soil Nutritionist",
+    "deck": "G",
+    "number": 121,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each time you plow at least 1 <FIELD>, you get 2 <CLAY>. Each time you sow, you can pay 1 <CLAY> per <FIELD> that you have to add 1 additional Good in each newly sown <FIELD>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G122_JunkDealer",
+    "name": "Junk Dealer",
+    "deck": "G",
+    "number": 122,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each time you use a <FOOD>/Animal accumulation space, you also get 1 <CLAY>/<REED>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G123_Surveyor",
+    "name": "Surveyor",
+    "deck": "G",
+    "number": 123,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "In each Returning Home Phase, if all of your People return from action spaces on action space cards, you get 3 different Building Resources of your choice."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G124_Gelder",
+    "name": "Gelder",
+    "deck": "G",
+    "number": 124,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Place 4 <FOOD> on this card. Each time you use an Animal accumulation space with exactly 1 Animal on it, you can remove exactly 1 of that <FOOD> to get 1 <STONE> and 1 <SCORE>."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G125_VillageHead",
+    "name": "Village Head",
+    "deck": "G",
+    "number": 125,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Once per your Turn, you can remove 1 card in your hand from play to get 1 Building Resource of your choice."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G126_Contractor",
+    "name": "Contractor",
+    "deck": "G",
+    "number": 126,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each time you build a Room, renovate your House, or build a Major Improvement, you can replace up to 1 Building Resource of your choice with 1 <FOOD>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G127_ZealousFarmer",
+    "name": "Zealous Farmer",
+    "deck": "G",
+    "number": 127,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "When you play this card, if you would score at least 3 of the maximum 4 <SCORE> in 4 scoring categories, you can immediately take a __Family Growth Even without Room__ action."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G128_PlowDealMaker",
+    "name": "Plow Deal Maker",
+    "deck": "G",
+    "number": 128,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Each time another player uses the __Farmland__ action space, you can pay that player 2 <FOOD> to also plow 1 <FIELD>."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G129_Drunkard",
+    "name": "Drunkard",
+    "deck": "G",
+    "number": 129,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "At the start of each Round, you can pay 1 <FOOD>. If you do, at the end of that Round's Work Phase, you can use an unoccupied action space with your Person from __Grain Seeds__."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G130_PokerPlayer",
+    "name": "Poker Player",
+    "deck": "G",
+    "number": 130,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "If this is your first Occupation, during scoring, you get 9/6/5/3 <SCORE> if you have 7 Occupations in play by the end of Round 8/10/12/14."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G131_Speculator",
+    "name": "Speculator",
+    "deck": "G",
+    "number": 131,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "If you play this card in Stage 1, at the start of Round 9, you can build a Major Improvement at no cost."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G132_MeticulousMen",
+    "name": "Meticulous Men",
+    "deck": "G",
+    "number": 132,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "Place 8 <FOOD> on this card, of which you get one each time you take exactly 2 accumulated Goods with a Person. During scoring, you get 2 <SCORE> if this card is empty."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G133_RiverPig",
+    "name": "River Pig",
+    "deck": "G",
+    "number": 133,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "At the start of each odd-numbered Round, place 1 <WOOD> from the general supply on the __Fishing__ accumulation space. During scoring, you can pay 3 or 5 <WOOD> to get 2 or 3 <SCORE>, respectively."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G134_Jeweler",
+    "name": "Jeweler",
+    "deck": "G",
+    "number": 134,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "In the Field Phase of each Harvest, you can use this card to exchange exactly 2 <STONE> for 1 <SCORE> and 3 <FOOD>."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G135_Capitalist",
+    "name": "Capitalist",
+    "deck": "G",
+    "number": 135,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "If there are 1/3/6/9 complete Rounds left to play, you immediately get 1/2/3/4 <WOOD>. Immediately choose a 4 <SCORE> scoring category in which all players will score double."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G136_StableArtificer",
+    "name": "Stable Artificer",
+    "deck": "G",
+    "number": 136,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "If there are 1/3/6/9 complete Rounds left to play, you immediately get 1/2/3/4 <WOOD>. During scoring, each player with 4 <STABLE> on their Farm gets 3 <SCORE>."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G137_Bowyer",
+    "name": "Bowyer",
+    "deck": "G",
+    "number": 137,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "Each time another player takes <SHEEP>/<PIG>/<CATTLE> from an Animal accumulation space, you get 1 <FOOD>/<WOOD>/<STONE>."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G138_EmployeeOfTheMonth",
+    "name": "Employee of the Month",
+    "deck": "G",
+    "number": 138,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "Place different Goods on each of the next Round spaces, up to the number of Occupations you have played before this one. At the start of these Rounds, you get the respective Good."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G139_JuniorPartner",
+    "name": "Junior Partner",
+    "deck": "G",
+    "number": 139,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Each time any player (including you) plays a passing Minor Improvement, you get 2 <FOOD>."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G140_Acater",
+    "name": "Acater",
+    "deck": "G",
+    "number": 140,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Each time you place <FOOD> from the general supply on a future Round space, you can place 1 additional <FOOD> on that space."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G141_CropRotator",
+    "name": "Crop Rotator",
+    "deck": "G",
+    "number": 141,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "You can immediately harvest all of your <FIELD>. Each time you remove the last Crop from a <FIELD> (including right now), you can immediately sow a different type of Crop."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G142_ManureShoveler",
+    "name": "Manure Shoveler",
+    "deck": "G",
+    "number": 142,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Each time before you take a __Sow__ action, if there are at least 2/4/6 Animals on your Farm, you get 1 <GRAIN>/1 <VEGETABLE>/both 1 <GRAIN> and 1 <VEGETABLE>."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G143_EldersDaughter",
+    "name": "Elder's Daughter",
+    "deck": "G",
+    "number": 143,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "If there are 1/3/6/9 complete Rounds left to play, you immediately get 1/2/3/4 <CLAY>. During scoring, each player with the most Major Improvements gets 3 <SCORE>."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G144_Riverman",
+    "name": "Riverman",
+    "deck": "G",
+    "number": 144,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each time you place a Person on the __Reed Bank__ accumulation space, you can also either get 2 <FOOD> or pay 1 <FOOD> to get 1 additional <REED>."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G145_ThatchersHelper",
+    "name": "Thatcher's Helper",
+    "deck": "G",
+    "number": 145,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Pile (from bottom to top) 1 <REED>, 1 <WOOD>, 1 <WOOD>, 1 <REED>, 1 <WOOD>, and 1 <REED> on this card. After each __Family Growth__ action (by any player), you can get the top Good; if you take <REED>, you must pay 1 <FOOD>."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G146_Banker",
+    "name": "Banker",
+    "deck": "G",
+    "number": 146,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Immediately mark an action space with an Arrow token. At the start of each Round, move the token to an adjacent space. A marked accumulation space provides 1 additional Good of its type."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G147_AnimalNurse",
+    "name": "Animal Nurse",
+    "deck": "G",
+    "number": 147,
+    "category": "LIVESTOCK_PROVIDER",
+    "desc": [
+      "After each Breeding Phase, you can pay 2 <FOOD> to get 1 Animal of a type that another player has just bred. If you already have that type, you do not have to pay the <FOOD>."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G148_AnimalRenovator",
+    "name": "Animal Renovator",
+    "deck": "G",
+    "number": 148,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "When you play this card, you can immediately renovate your Wooden House. Once you live in a <CLAY> or Stone House, this card can hold 2 or 4 Animals of any types, respectively."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G149_BoarLord",
+    "name": "Boar Lord",
+    "deck": "G",
+    "number": 149,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "At the start of each Harvest, if you alone have the most <PIG>, you can plow 1 <FIELD>."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G150_Rogue",
+    "name": "Rogue",
+    "deck": "G",
+    "number": 150,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Once per Round, if you have no Minor Improvements in play, you can use an occupied action space (except __Meeting Place__)."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G151_BuildingPlanner",
+    "name": "Building Planner",
+    "deck": "G",
+    "number": 151,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Place 1 <STABLE>, 4 <FENCE>, and 1 <WOOD> Room on Round spaces 6, 8, and 10, respectively. At the start of these Rounds, you can build the respective Item paying 1 <WOOD> less."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G152_EagerStudent",
+    "name": "Eager Student",
+    "deck": "G",
+    "number": 152,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Immediately after each time you use the most recent action space card with your last Person in a Round, you can play 1 Occupation for an Occupation cost of 1 <FOOD>."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G153_HenKeeper",
+    "name": "Hen Keeper",
+    "deck": "G",
+    "number": 153,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "You can place each <GRAIN> that you harvest on this card. You cannot remove it but it still counts. During scoring, you get 1/2/3 <SCORE> for 2/4/6 <GRAIN> on this card."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G154_SealTrainer",
+    "name": "Seal Trainer",
+    "deck": "G",
+    "number": 154,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "Each time you use __Fishing__, you can place the <FOOD> here. You can remove it at any time. Each time you use __Traveling Players__, you can buy 2 <SCORE> for 1 of that <FOOD>."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G155_WellSeller",
+    "name": "Well Seller",
+    "deck": "G",
+    "number": 155,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "Each time another player builds the Well Major Improvement, you get 1 <WOOD> and 3 <STONE>."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G156_ExperiencedFarmer",
+    "name": "Experienced Farmer",
+    "deck": "G",
+    "number": 156,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "Pile (from bottom to top) 1 <CATTLE>, 1 <CATTLE>, 1 <PIG>, 1 <SHEEP>, 1 <VEGETABLE>, 1 <GRAIN> on this card. Each Harvest, if you alone have the most <FIELD> tiles, you get the top Good."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G157_Grantor",
+    "name": "Grantor",
+    "deck": "G",
+    "number": 157,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "When you play this card, you immediately get 2 <FOOD> for each of your other Occupations in play, up to 4 Occupations."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G158_ProjectServant",
+    "name": "Project Servant",
+    "deck": "G",
+    "number": 158,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "At the end of the Work Phase of Rounds 7/9/11/13, if you then have at least 1 <STABLE>/1 Pasture/2 planted <FIELD>/a Stone House on your Farm, you get 3 <FOOD>."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G159_NurseMaid",
+    "name": "Nurse Maid",
+    "deck": "G",
+    "number": 159,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Each time another player has exactly 1 Person/at least 2 People more than you after they grow their Family, you get 1 <FOOD>/1 Good of your choice."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G160_FieldAgent",
+    "name": "Field Agent",
+    "deck": "G",
+    "number": 160,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Each time after you plow at least 1 <FIELD>, you can pay 2 <FOOD>. If you do, you get your choice of 1 <GRAIN>, 1 <VEGETABLE>, or a __Sow__ action."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G161_FamilyPhysician",
+    "name": "Family Physician",
+    "deck": "G",
+    "number": 161,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Each time before you use an action space that is orthogonally adjacent to 2/3/4+ action spaces occupied by other players, you get 1 <FOOD>/<GRAIN>/<VEGETABLE>."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G162_WholesaleAgent",
+    "name": "Wholesale Agent",
+    "deck": "G",
+    "number": 162,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Place 2 <WOOD>, 2 <CLAY>, 2 <STONE>, and 2 <REED> on this card. Once you have at least 9 <WOOD>/7 <CLAY>/5 <STONE>/3 <REED> in your supply, you get the respective Goods from this card."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G163_TenantFarmer",
+    "name": "Tenant Farmer",
+    "deck": "G",
+    "number": 163,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "At the start of each Round, if no other player has less <FOOD> than you, you get 1 <WOOD>."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G164_PolymorphMaster",
+    "name": "Polymorph Master",
+    "deck": "G",
+    "number": 164,
+    "category": "LIVESTOCK_PROVIDER",
+    "desc": [
+      "When you play this card, you can immediately exchange up to 6 <WOOD> for 1 <SHEEP> each."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G165_ChessPlayer",
+    "name": "Chess Player",
+    "deck": "G",
+    "number": 165,
+    "category": "LIVESTOCK_PROVIDER",
+    "desc": [
+      "Each time you use the __Reed Bank__ accumulation space, you also get 1 <STONE>. Each time you use the __Sheep Market__ accumulation space, you also get 1 <PIG>."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G166_CattleRancher",
+    "name": "Cattle Rancher",
+    "deck": "G",
+    "number": 166,
+    "category": "LIVESTOCK_PROVIDER",
+    "desc": [
+      "Each time you use the __Day Laborer__ action space, you can also buy 1 <CATTLE> for 1 <FOOD>. From Round 6 on, the <CATTLE> costs nothing."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G167_BargainingHarvester",
+    "name": "Bargaining Harvester",
+    "deck": "G",
+    "number": 167,
+    "category": "LIVESTOCK_PROVIDER",
+    "desc": [
+      "Each time you harvest exactly 1/2/3 Goods, you get 1 <FOOD>/<SHEEP>/<PIG>. Each time you harvest at least 4 Goods, you get 1 Animal of your choice."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "G168_StudMaster",
+    "name": "Stud Master",
+    "deck": "G",
+    "number": 168,
+    "category": "LIVESTOCK_PROVIDER",
+    "desc": [
+      "When you play this card, you get 1 Animal of each type that you already have."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+]
+
+const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
+  {
+    "id": "H001_ClayHouseExtension",
+    "name": "Clay House Extension",
+    "deck": "H",
+    "number": 1,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Immediately extend your Clay House by 1 Room. (The Room costs you nothing, but you must pay the cost shown on this card.)"
+    ],
+    "cost": {
+      "clay": 4,
+      "reed": 1
+    },
+    "prerequisite": "Clay House",
+    "passing": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H002_HouseExtension",
+    "name": "House Extension",
+    "deck": "H",
+    "number": 2,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Immediately exchange a <FIELD> that is adjacent to your House for a free <STONE> Room, losing the Goods in that <FIELD>, if any."
+    ],
+    "cost": {
+      "stone": 1
+    },
+    "prerequisite": "Stone House",
+    "passing": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H003_Keg",
+    "name": "Keg",
+    "deck": "H",
+    "number": 3,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Once this Round, you can place a Person from your supply."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "passing": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H004_BuildingMaterial",
+    "name": "Building Material",
+    "deck": "H",
+    "number": 4,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "You immediately get your choice of 1 <WOOD> or 1 <CLAY>."
+    ],
+    "cost": {},
+    "passing": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H005_ClayStorage",
+    "name": "Clay Storage",
+    "deck": "H",
+    "number": 5,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "You immediately get <CLAY> until you have 3 <CLAY> in your supply."
+    ],
+    "cost": {
+      "food": 1
+    },
+    "prerequisite": "At most 2 Clay in your supply",
+    "passing": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H006_HelpfulNeighbors",
+    "name": "Helpful Neighbors",
+    "deck": "H",
+    "number": 6,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "You immediately get your choice of 1 <STONE> or 1 <REED>."
+    ],
+    "altCosts": [
+      {
+        "wood": 1
+      },
+      {
+        "clay": 1
+      }
+    ],
+    "passing": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H007_Alms",
+    "name": "Alms",
+    "deck": "H",
+    "number": 7,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "You immediately get 1 <FOOD> per completed Round."
+    ],
+    "cost": {},
+    "prerequisite": "No Occupations",
+    "occupationPrerequisites": {
+      "max": 0
+    },
+    "passing": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H008_CornSheaf",
+    "name": "Corn Sheaf",
+    "deck": "H",
+    "number": 8,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "You immediately get 1 <GRAIN>."
+    ],
+    "cost": {},
+    "passing": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H009_SheepBreeding",
+    "name": "Sheep Breeding",
+    "deck": "H",
+    "number": 9,
+    "category": "LIVESTOCK_PROVIDER",
+    "desc": [
+      "You immediately get 1 <SHEEP>."
+    ],
+    "cost": {},
+    "prerequisite": "1 Occupation",
+    "occupationPrerequisites": {
+      "min": 1
+    },
+    "passing": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H010_CheerfulAnticipation",
+    "name": "Cheerful Anticipation",
+    "deck": "H",
+    "number": 10,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Place a Person from your supply on this card (irretrievably for now). If you have room in your House at the start of a Harvest, move it to your House as a Newborn."
+    ],
+    "cost": {},
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H011_ShepherdsPipe",
+    "name": "Shepherd’s Pipe",
+    "deck": "H",
+    "number": 11,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "You can hold up to 2 additional <SHEEP> in each Pasture containing <SHEEP> (with or without a <STABLE>). You can keep up to 2 <SHEEP> in each unfenced <STABLE>."
+    ],
+    "cost": {},
+    "prerequisite": "1 Sheep",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H012_AnimalYard",
+    "name": "Animal Yard",
+    "deck": "H",
+    "number": 12,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "This card can hold up to 2 Animals of the same or of different types."
+    ],
+    "cost": {
+      "wood": 2
+    },
+    "vp": 1,
+    "prerequisite": "1 Occupation",
+    "occupationPrerequisites": {
+      "min": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H013_BuildersTrowel",
+    "name": "Builder's Trowel",
+    "deck": "H",
+    "number": 13,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "At any time, you can renovate your Wooden House to <CLAY> without placing a Person. If you do, you must pay the renovation cost."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H014_ClayRoof",
+    "name": "Clay Roof",
+    "deck": "H",
+    "number": 14,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Each time you renovate or build a Room, you can replace a cost of 1 or 2 <REED> with an equal amount of <CLAY>."
+    ],
+    "cost": {},
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H015_WebSaw",
+    "name": "Web Saw",
+    "deck": "H",
+    "number": 15,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Each time you use the __Farm Expansion__ action space, additionally or alternatively, you can build both 1 <WOOD> Room and 1 <STABLE> for a total of 5 <WOOD> and 1 <REED>."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "prerequisite": "Still in Wooden House",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H016_CarpentersBrace",
+    "name": "Carpenter's Brace",
+    "deck": "H",
+    "number": 16,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Immediately after each time you use a <STONE> accumulation space, you can take a __Build Fences__ action during which you can pay any number of <STONE> to build up to 2 <FENCE> each."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H017_OxTeam",
+    "name": "Ox Team",
+    "deck": "H",
+    "number": 17,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "When you play this card, you can immediately plow a number of <FIELD> equal to the number of complete Rounds left to play, to a maximum of 3 <FIELD>."
+    ],
+    "cost": {
+      "wood": 3
+    },
+    "vp": 1,
+    "prerequisite": "2 Cattle",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H018_RidingPlow",
+    "name": "Riding Plow",
+    "deck": "H",
+    "number": 18,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Place 4 <FIELD> tiles on this card. Twice this game, when you use the __Farmland__ or __Cultivation__ action space, you can also plow up to 2 <FIELD> from this card."
+    ],
+    "cost": {
+      "wood": 4
+    },
+    "prerequisite": "3 Occupations",
+    "occupationPrerequisites": {
+      "min": 3
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H019_DiskPlow",
+    "name": "Disk Plow",
+    "deck": "H",
+    "number": 19,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Each time you use the __Fencing__ action space, you can also plow 1 <FIELD>. This must be orthogonally adjacent to both a newly fenced Pasture space and an existing <FIELD>."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "prerequisite": "1 Field tile",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H020_Plots",
+    "name": "Plots",
+    "deck": "H",
+    "number": 20,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "When you play this card, you can immediately plow up to 2 <FIELD>, one after another. These must be orthogonally adjacent to both your House and an existing <FIELD> tile."
+    ],
+    "cost": {
+      "wood": 1,
+      "vegetable": 1
+    },
+    "vp": 1,
+    "prerequisite": "1 Field tile",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H021_LoveGarden",
+    "name": "Love Garden",
+    "deck": "H",
+    "number": 21,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "At the end of each Work Phase, if all action spaces with a __Build Rooms__ and __Family Growth__ action are occupied, you can take a __Family Growth with Room Only__ action."
+    ],
+    "cost": {
+      "food": 2
+    },
+    "prerequisite": "Basic Wish for Children in play",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H022_SpeculoosBakery",
+    "name": "Speculoos Bakery",
+    "deck": "H",
+    "number": 22,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Each time you use the __Grain Utilization__ action space, you can also pay 1 <GRAIN>. If you do, you can place a Person from your supply later that Round."
+    ],
+    "cost": {
+      "wood": 2,
+      "clay": 2
+    },
+    "vp": 1,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H023_HouseBoat",
+    "name": "House Boat",
+    "deck": "H",
+    "number": 23,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Place 2 <WOOD> on this card. On your Turn, you can return 1 <WOOD> from this card to place a Person from your supply on the unoccupied __Fishing__ accumulation space."
+    ],
+    "cost": {
+      "wood": 2
+    },
+    "vp": 1,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H024_ImpossibleCrate",
+    "name": "Impossible Crate",
+    "deck": "H",
+    "number": 24,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Place 12 <FENCE> from your supply on the Round space 3 Rounds from now. Only at the start of that Round, you get them back and an immediate __Build Fences__ action."
+    ],
+    "cost": {
+      "wood": 2
+    },
+    "vp": 2,
+    "prerequisite": "12 Fences left in your supply",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H025_Dismissal",
+    "name": "Dismissal",
+    "deck": "H",
+    "number": 25,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Once this card is in play, on your Turn, you can add this card to another player's hand. If you do, you can use an action space occupied by them with one of your People."
+    ],
+    "cost": {},
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H026_FishingEquipment",
+    "name": "Fishing Equipment",
+    "deck": "H",
+    "number": 26,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Each time after you take exactly 1 or 2 <FOOD> from the __Fishing__ accumulation space, you can also take a __Major Improvement__ or __Minor Improvement__ action, respectively."
+    ],
+    "cost": {},
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H027_BakingTray",
+    "name": "Baking Tray",
+    "deck": "H",
+    "number": 27,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "You can build all Ovens by taking __Minor Improvement__ actions and they each cost you 1 Building Resource of your choice less."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H028_DaycareCenter",
+    "name": "Daycare Center",
+    "deck": "H",
+    "number": 28,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Each time after you use the __Wish for Children__ action space when a __Lessons__ action space is unoccupied, you can use the latter without paying an Occupation cost if you place 1 <WOOD> on it."
+    ],
+    "cost": {
+      "wood": 1,
+      "clay": 1
+    },
+    "vp": 1,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H029_Cockaigne",
+    "name": "Cockaigne",
+    "deck": "H",
+    "number": 29,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "Once this game, when you have <GRAIN> and <VEGETABLE> in your supply and <SHEEP> and <PIG> on your Farm, you can skip a Work Phase to get 8 <SCORE>."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "prerequisite": "At most 1 Occupation",
+    "occupationPrerequisites": {
+      "max": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H030_Mansion",
+    "name": "Mansion",
+    "deck": "H",
+    "number": 30,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "During scoring, you get 2 <SCORE> for each <STONE> Room that you have. You can only use one card to get <SCORE> for your Stone House."
+    ],
+    "cost": {
+      "wood": 3,
+      "clay": 3,
+      "stone": 3,
+      "reed": 2
+    },
+    "extraVp": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H031_TamePony",
+    "name": "Tame Pony",
+    "deck": "H",
+    "number": 31,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "During scoring, if you score negative <SCORE> for at least one type of Animal, you get 2 <SCORE>. (You still get the negative <SCORE> for the missing Animal types.)"
+    ],
+    "cost": {},
+    "extraVp": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H032_ParkBench",
+    "name": "Park Bench",
+    "deck": "H",
+    "number": 32,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "Randomly select a Farmyard space and place 1 <WOOD> from the general supply on it. It counts as used and can no longer be used for any other purpose."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "vp": 2,
+    "prerequisite": "8 unused Farmyard spaces",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H033_FrontGarden",
+    "name": "Front Garden",
+    "deck": "H",
+    "number": 33,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "During scoring, you get 1 <SCORE> for each unused Farmyard space surrounding your House, including diagonally. (You still get the negative <SCORE> for those unused spaces.)"
+    ],
+    "cost": {
+      "stone": 1
+    },
+    "extraVp": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H034_WoodenGable",
+    "name": "Wooden Gable",
+    "deck": "H",
+    "number": 34,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "During scoring, if each Room in your Farmyard holds exactly 1 Person, you get 3 <SCORE>."
+    ],
+    "cost": {
+      "wood": 2
+    },
+    "extraVp": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H035_LionsMound",
+    "name": "Lion's Mound",
+    "deck": "H",
+    "number": 35,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "At the end of each Work Phase, if no other player occupies an action space card with a lower Round number than you do, you get 1 <SCORE>. (*with 1/2/3/4/5/6 players)"
+    ],
+    "cost": {
+      "clay": 5
+    },
+    "vp": 1,
+    "extraVp": true,
+    "prerequisite": "Play in Round 13/11/9/7/5/4 or later*",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H036_MadonnaStatue",
+    "name": "Madonna Statue",
+    "deck": "H",
+    "number": 36,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "Immediately remove 2 Improvements that are face up in front of you (return Major Improvements to the Major Improvement board). You no longer get any Goods promised to you by these cards."
+    ],
+    "cost": {},
+    "vp": 2,
+    "prerequisite": "2 Improvements",
+    "improvementPrerequisites": {
+      "min": 2
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H037_Outhouse",
+    "name": "Outhouse",
+    "deck": "H",
+    "number": 37,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "You can only play this card if there is at least one other player with fewer than 2 Occupations in front of them. (Your Occupation count does not matter.)"
+    ],
+    "cost": {
+      "wood": 1,
+      "clay": 1
+    },
+    "vp": 2,
+    "prerequisite": "see below",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H038_Rake",
+    "name": "Rake",
+    "deck": "H",
+    "number": 38,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "During scoring, if you have at least 5 <FIELD> tiles, you get 2 <SCORE>. If you have a card in play that provides <FIELD> tiles, you need at least 6 <FIELD> tiles for this."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "extraVp": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H039_Tavern",
+    "name": "Tavern",
+    "deck": "H",
+    "number": 39,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "This card is an action space for all. A player who uses it gets 3 <FOOD>. If you use it, you get your choice of 3 <FOOD> or 2 <SCORE>."
+    ],
+    "cost": {
+      "wood": 2,
+      "stone": 1
+    },
+    "vp": 2,
+    "extraVp": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H040_PilgrimageSite",
+    "name": "Pilgrimage Site",
+    "deck": "H",
+    "number": 40,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "This card is an action space for all. A player who uses it must pay you 1 <GRAIN> and gets 1 <VEGETABLE>, 1 <STONE>, and 1 <SCORE>. If you use it, pay to the general supply."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "prerequisite": "At least 3 <SCORE> on Improvements excluding Bonus Points",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H041_BirdTrap",
+    "name": "Bird Trap",
+    "deck": "H",
+    "number": 41,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "In the Field Phase of each Harvest, you get 1 <FOOD> and you can harvest 1 additional Good from exactly 1 <FIELD> of your choice."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "prerequisite": "1 Grain Field",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H042_BeachHuts",
+    "name": "Beach Huts",
+    "deck": "H",
+    "number": 42,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "Each time you use the __Fishing__ or __Reed Bank__ accumulation space, you can also either place 1 <STABLE> between them at no cost or get 1 <FOOD> and 1 <REED> per <STABLE> there."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H043_CarpPond",
+    "name": "Carp Pond",
+    "deck": "H",
+    "number": 43,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Place 1 <FOOD> on each remaining odd-numbered Round space. At the start of these Rounds, you get the <FOOD>."
+    ],
+    "cost": {},
+    "prerequisite": "1 Occupation and 1 Improvement",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H044_Dovecote",
+    "name": "Dovecote",
+    "deck": "H",
+    "number": 44,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Place 1 <FOOD> each on the remaining spaces for Rounds 10 to 14. At the start of these Rounds, you get the <FOOD>."
+    ],
+    "cost": {
+      "stone": 2
+    },
+    "vp": 2,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H045_GoosePond",
+    "name": "Goose Pond",
+    "deck": "H",
+    "number": 45,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Place 1 <FOOD> on each of the next 3 Round spaces. At the start of these Rounds, you get the <FOOD>."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "vp": 1,
+    "prerequisite": "3 Occupations",
+    "occupationPrerequisites": {
+      "min": 3
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H046_MarketWell",
+    "name": "Market Well",
+    "deck": "H",
+    "number": 46,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Place 1 <FOOD> on each of the next 7 Round spaces, except the immediate next one. At the start of these Rounds, you get the <FOOD>."
+    ],
+    "cost": {
+      "stone": 3
+    },
+    "vp": 3,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H047_AnimalPen",
+    "name": "Animal Pen",
+    "deck": "H",
+    "number": 47,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Place 2 <FOOD> on each remaining Round space. At the start of these Rounds, you get the <FOOD>."
+    ],
+    "cost": {
+      "wood": 2
+    },
+    "vp": 1,
+    "prerequisite": "4 Occupations",
+    "occupationPrerequisites": {
+      "min": 4
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H048_SpitRoast",
+    "name": "Spit Roast",
+    "deck": "H",
+    "number": 48,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "In the Feeding Phase of each Harvest, if you turn at least 1 Animal into <FOOD>, you get 1 additional <FOOD>."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H049_FishingRod",
+    "name": "Fishing Rod",
+    "deck": "H",
+    "number": 49,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Each time you use the __Fishing__ accumulation space, you get 1 additional <FOOD>. From Round 8 on, you get 2 additional <FOOD> instead of 1."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H050_Spices",
+    "name": "Spices",
+    "deck": "H",
+    "number": 50,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Each time you use a Cooking Improvement to turn 1 <VEGETABLE>, <CATTLE>, or <PIG> into <FOOD>, you get 1 additional <FOOD>."
+    ],
+    "cost": {},
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H051_Spindle",
+    "name": "Spindle",
+    "deck": "H",
+    "number": 51,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "You can immediately buy exactly 1 <SHEEP> for 1 <FOOD>. In the Field Phase of each Harvest, if you have at least 3 or 5 <SHEEP>, you get 1 or 2 <FOOD>, respectively."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H052_Flagon",
+    "name": "Flagon",
+    "deck": "H",
+    "number": 52,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Each time someone builds or upgrades a Well, you get 4 <FOOD> and each other player gets 1 <FOOD>, even retroactively but at most once."
+    ],
+    "cost": {
+      "clay": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H053_LandingNet",
+    "name": "Landing Net",
+    "deck": "H",
+    "number": 53,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Each time you use the __Reed Bank__ or (with 3 or more players) __Resource Market__ action space, you get an additional 2 <FOOD> or 1 <FOOD>, respectively."
+    ],
+    "cost": {
+      "reed": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H054_Plane",
+    "name": "Plane",
+    "deck": "H",
+    "number": 54,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Each time you use the Joinery, an upgrade thereof, or the Joiner to turn <WOOD> into <FOOD>, you get 1 additional <FOOD> per <WOOD>."
+    ],
+    "cost": {},
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H055_Slaughterhouse",
+    "name": "Slaughterhouse",
+    "deck": "H",
+    "number": 55,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Each time another player turns Animals into <FOOD>, you get exactly 1 <FOOD>. In the Feeding Phase of each Harvest, you are the last player to take a Turn."
+    ],
+    "cost": {
+      "clay": 1,
+      "stone": 2
+    },
+    "vp": 2,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H056_MinimumWage",
+    "name": "Minimum Wage",
+    "deck": "H",
+    "number": 56,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Once per Round, when you have no <FOOD> in your supply, you immediately get 1 <FOOD>."
+    ],
+    "cost": {},
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H057_LoveLetters",
+    "name": "Love Letters",
+    "deck": "H",
+    "number": 57,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "If you take a __Family Growth__ action next Round, the Round after next or the Round after that, you get 2, 3 or 5 <FOOD>, respectively."
+    ],
+    "cost": {},
+    "prerequisite": "2 Improvements",
+    "improvementPrerequisites": {
+      "min": 2
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H058_Poorhouse",
+    "name": "Poorhouse",
+    "deck": "H",
+    "number": 58,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "At the start of each Round, randomly choose 1 player among the players with the least <FOOD> to get 1 <FOOD>. If you are among those players, then you get the <FOOD>."
+    ],
+    "cost": {
+      "wood": 1,
+      "clay": 1
+    },
+    "vp": 2,
+    "prerequisite": "At most 1 Occupation",
+    "occupationPrerequisites": {
+      "max": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H059_MilkingShed",
+    "name": "Milking Shed",
+    "deck": "H",
+    "number": 59,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "At the start of the Field Phase of each Harvest, you get 1 <FOOD> for each 5th <SHEEP> and for each 3rd <CATTLE> in play (on all Farms combined)."
+    ],
+    "cost": {
+      "clay": 1,
+      "stone": 2
+    },
+    "vp": 2,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H060_BakersKitchen",
+    "name": "Baker’s Kitchen",
+    "deck": "H",
+    "number": 60,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "__Bake Bread__ action:",
+      "<GRAIN> <ARROW-2X> 5 <FOOD>",
+      "When you play this card, you can immediately take a __Bake Bread__ action."
+    ],
+    "cost": {
+      "stone": 2
+    },
+    "vp": 4,
+    "prerequisite": "Return any Oven",
+    "isBaking": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H061_SimpleFireplace",
+    "name": "Simple Fireplace",
+    "deck": "H",
+    "number": 61,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "At any time:",
+      "<VEGETABLE> <ARROW> 2 <FOOD>   <PIG> <ARROW> 2 <FOOD>",
+      "<SHEEP> <ARROW> 1 <FOOD>   <CATTLE> <ARROW> 3 <FOOD>",
+      "__Bake Bread__ action:",
+      "<GRAIN> <ARROW> 2 <FOOD>"
+    ],
+    "cost": {
+      "clay": 1
+    },
+    "vp": 1,
+    "isBaking": true,
+    "isCookery": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H062_RamMill",
+    "name": "Ram Mill",
+    "deck": "H",
+    "number": 62,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "At any time, you can turn <GRAIN> into 2 <FOOD> each."
+    ],
+    "cost": {
+      "wood": 1,
+      "stone": 1
+    },
+    "vp": 2,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H063_Millstone",
+    "name": "Millstone",
+    "deck": "H",
+    "number": 63,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Each time you take a __Bake Bread__ action turning at least 1 <GRAIN> into <FOOD>, you get 2 additional <FOOD>."
+    ],
+    "cost": {
+      "stone": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H064_WaterMill",
+    "name": "Water Mill",
+    "deck": "H",
+    "number": 64,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "After the Field Phase of each Harvest, each player can use this card to turn exactly 1 <GRAIN> into 3 <FOOD>. Each player who does must give you 1 of the <FOOD>."
+    ],
+    "cost": {
+      "wood": 1,
+      "clay": 1,
+      "stone": 1,
+      "reed": 1
+    },
+    "vp": 3,
+    "prerequisite": "At most 3 Occupations",
+    "occupationPrerequisites": {
+      "max": 3
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H065_Scarecrow",
+    "name": "Scarecrow",
+    "deck": "H",
+    "number": 65,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Each time you take an unconditional __Sow__ action, you can pay 1 <WOOD> to sow <GRAIN> twice in exactly one empty <FIELD>."
+    ],
+    "cost": {},
+    "prerequisite": "1 empty Field",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H066_GrainCart",
+    "name": "Grain Cart",
+    "deck": "H",
+    "number": 66,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Each time you use the __Grain Seeds__ action space, you get 2 additional <GRAIN>."
+    ],
+    "cost": {
+      "wood": 2
+    },
+    "prerequisite": "2 Occupations",
+    "occupationPrerequisites": {
+      "min": 2
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H067_Clapper",
+    "name": "Clapper",
+    "deck": "H",
+    "number": 67,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "You immediately get 1 <GRAIN>. Each time you use a __Wish for Children__ action space, add 1 additional <GRAIN> from the general supply to each of your <GRAIN> <FIELD>."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H068_TurnipField",
+    "name": "Turnip Field",
+    "deck": "H",
+    "number": 68,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "This card is a <FIELD> that can only grow <VEGETABLE>. When you play this card, you can also take a __Sow__ action."
+    ],
+    "cost": {
+      "food": 1
+    },
+    "vp": 1,
+    "prerequisite": "3 Occupations",
+    "occupationPrerequisites": {
+      "min": 3
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H069_ForestFruitBooth",
+    "name": "Forest Fruit Booth",
+    "deck": "H",
+    "number": 69,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Each time you take at least 4/5/6/7 <WOOD> from an accumulation space, you can also buy 1 <VEGETABLE> for 4/3/2/1 <FOOD>."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H070_PotatoDibber",
+    "name": "Potato Dibber",
+    "deck": "H",
+    "number": 70,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Each time you sow, place 1 additional <VEGETABLE> in each <VEGETABLE> <FIELD> that you sow."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H071_LiquidManure",
+    "name": "Liquid Manure",
+    "deck": "H",
+    "number": 71,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Each time you sow, place 1 additional Good of the respective type in each newly planted <FIELD>."
+    ],
+    "cost": {},
+    "prerequisite": "4 Animals",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H072_PlanterBox",
+    "name": "Planter Box",
+    "deck": "H",
+    "number": 72,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Each time you sow, place an additional 1 <VEGETABLE>/2 <GRAIN> in each newly planted <VEGETABLE>/<GRAIN> <FIELD> that is orthogonally adjacent to your House."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H073_Manure",
+    "name": "Manure",
+    "deck": "H",
+    "number": 73,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "You can play the Field Phase of the Harvest even at the end of each Round that does not end with a Harvest."
+    ],
+    "cost": {},
+    "prerequisite": "2 Animals",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H074_Spinney",
+    "name": "Spinney",
+    "deck": "H",
+    "number": 74,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each time before another player uses the __Forest__ accumulation space, you get 1 <WOOD> from that space."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "vp": 1,
+    "prerequisite": "3 Occupations",
+    "occupationPrerequisites": {
+      "min": 3
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H075_ClutchDrive",
+    "name": "Clutch Drive",
+    "deck": "H",
+    "number": 75,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each time after you use the action space card on the Round space whose number is equal to the total of <WOOD> in your supply, you get 1 <WOOD>."
+    ],
+    "cost": {
+      "clay": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H076_Sawhorse",
+    "name": "Sawhorse",
+    "deck": "H",
+    "number": 76,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "The next <STABLE> that you build and the 3rd, 6th, 9th, 12th, and 15th <FENCE> that you place in your Farmyard do not cost you <WOOD>."
+    ],
+    "cost": {
+      "wood": 2
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H077_FoldingShovel",
+    "name": "Folding Shovel",
+    "deck": "H",
+    "number": 77,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Immediately place 1 <CLAY> here per Major Improvement and Occupation that you have. Immediately, and each time you use a <WOOD> accumulation space, you get 1 <CLAY> from here."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H078_ReedKnife",
+    "name": "Reed Knife",
+    "deck": "H",
+    "number": 78,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each time you pay or discard at least 2 <REED>, place 1 <FOOD>, 1 <FOOD>, and 1 <REED> on the next 3 Round spaces (in that order). At the start of these Rounds, you get the Good."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H079_SurfaceMine",
+    "name": "Surface Mine",
+    "deck": "H",
+    "number": 79,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each time you use the __Day Laborer__ action space, you also get 3 <STONE>."
+    ],
+    "cost": {},
+    "vp": 1,
+    "prerequisite": "4 Occupations",
+    "occupationPrerequisites": {
+      "min": 4
+    },
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H080_WoodenCrane",
+    "name": "Wooden Crane",
+    "deck": "H",
+    "number": 80,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each time you use a <STONE> accumulation space, you get 1 additional <STONE>. If you pay 1 <FOOD>, you get 2 additional <STONE> instead of 1."
+    ],
+    "cost": {
+      "wood": 3
+    },
+    "vp": 1,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H081_SupplyHouse",
+    "name": "Supply House",
+    "deck": "H",
+    "number": 81,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Before the start of each Round, if you have 0-1/2-3/4-5/6+ <FOOD> in your supply, you get 1 <WOOD>/<CLAY>/<REED>/<STONE>."
+    ],
+    "cost": {
+      "wood": 5
+    },
+    "vp": 1,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H082_WorkOnDemand",
+    "name": "Work on Demand",
+    "deck": "H",
+    "number": 82,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Immediately place up to 1 Building Resource from your supply on each Harvest symbol on the game board. At the start of these Harvests, you get 2 Resources of that type."
+    ],
+    "cost": {},
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H083_BreedingBull",
+    "name": "Breeding Bull",
+    "deck": "H",
+    "number": 83,
+    "category": "LIVESTOCK_PROVIDER",
+    "desc": [
+      "At the end of the Breeding Phase of each Harvest, each player with exactly 1 <CATTLE> can pay you 1 <FOOD> to get a second <CATTLE>. (You do not need to pay if you use this.)"
+    ],
+    "cost": {
+      "food": 2
+    },
+    "vp": 2,
+    "prerequisite": "No Cattle on any Farm",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H084_GrasshopperBundles",
+    "name": "Grasshopper Bundles",
+    "deck": "H",
+    "number": 84,
+    "category": "LIVESTOCK_PROVIDER",
+    "desc": [
+      "Your <SHEEP>/<PIG>/<CATTLE> breed at the end of each Round without a Harvest if you have 0-3/4-7/8+ <GRAIN> in your <FIELD> at that time."
+    ],
+    "cost": {},
+    "prerequisite": "2 Pastures",
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "H085_VillageBeauty",
+    "name": "Village Beauty",
+    "deck": "H",
+    "number": 85,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "At any time, you can pay 3 <FOOD> to take a __Family Growth with Room Only__ action, without placing a Person. (If you do, the new Person is still considered a Newborn.)"
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H086_PigFriend",
+    "name": "Pig Friend",
+    "deck": "H",
+    "number": 86,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "You immediately get 1 <WOOD> and 1 <GRAIN>. You can keep 2/3/4 <PIG> in each <FIELD> containing 1/2/3 <GRAIN>. You may not harvest <FIELD> that contain <PIG>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H087_HouseDecorator",
+    "name": "House Decorator",
+    "deck": "H",
+    "number": 87,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Immediately after each time you renovate, you can add exactly one Room to your House, paying 3 Building Resources of your choice less."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H088_FenceOverseer",
+    "name": "Fence Overseer",
+    "deck": "H",
+    "number": 88,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Once per Round, you can pay 1 <FOOD> to <FENCE> a <STABLE> that you built that Round as a 1-space Pasture (according to the <FENCE> building rules) without paying <WOOD> for the <FENCE>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H089_StableProvider",
+    "name": "Stable Provider",
+    "deck": "H",
+    "number": 89,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "When you play this card, for each 1-space Pasture that you have, you immediately get your choice of 1 <GRAIN> or 1 <STABLE> that you must build immediately without paying <WOOD>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H090_SelfMadeMan",
+    "name": "Self-Made Man",
+    "deck": "H",
+    "number": 90,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "If your House has exactly 2 Rooms, immediately renovate it at no cost and afterward plow 1 <FIELD>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H091_FieldServant",
+    "name": "Field Servant",
+    "deck": "H",
+    "number": 91,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Once you live in a Stone House, at the start of each Round, you can pay 2 <FOOD> to plow 1 <FIELD>, which comes preplanted with 1 <VEGETABLE> (instead of 2)."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H092_SchoolDropout",
+    "name": "School Dropout",
+    "deck": "H",
+    "number": 92,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "You can place Offspring, as Adults, in the same Round you get them. If you do, you may no longer use any action spaces on Round spaces 1 to 6 that Round."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H093_HunterAndGatherer",
+    "name": "Hunter and Gatherer",
+    "deck": "H",
+    "number": 93,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Once per Round, when all of your People are on accumulation spaces, on your next Turn, you can pay 1 <FOOD> to place a Person from your supply."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H094_Anatomist",
+    "name": "Anatomist",
+    "deck": "H",
+    "number": 94,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "In the Work Phases of Rounds 7, 10, and 13, you can place a Person from your supply."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H095_WellBuilder",
+    "name": "Well Builder",
+    "deck": "H",
+    "number": 95,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "You can build the Major Improvement Well even when taking a __Minor Improvement__ action. The Well costs you 1 <STONE> and 1 <WOOD>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H096_TravelingSalesman",
+    "name": "Traveling Salesman",
+    "deck": "H",
+    "number": 96,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Each time you play an Improvement, you can choose to build a Major instead of a Minor Improvement or play two Minor Improvements instead of a Major Improvement."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H097_PrimarySchoolTeacher",
+    "name": "Primary School Teacher",
+    "deck": "H",
+    "number": 97,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "At the end of the Returning Home Phase of each Round in which you have at least 1 Newborn, you get 2 <FOOD> and you can use the effect of a __Lessons__ action space."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H098_Chief",
+    "name": "Chief",
+    "deck": "H",
+    "number": 98,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "Immediately pay 2 <FOOD>. During scoring, you get 1 <SCORE> for each <STONE> Room that you have. You can only use one card to get <SCORE> for your Stone House."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H099_Handyman",
+    "name": "Handyman",
+    "deck": "H",
+    "number": 99,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "Play this card in Round 10 or before. During scoring, if you have a total of 0/1/2/3/4 <FENCE>, <STABLE>, and People left in your supply, you get 5/4/3/2/1 <SCORE>."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H100_ChoirBoy",
+    "name": "Choir Boy",
+    "deck": "H",
+    "number": 100,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "Play this Occupation in Round 11 or before when you have max. 3 total Building Resources and Crops in your supply. During scoring, you get 1 <SCORE> per Person you have."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H101_ChurchWarden",
+    "name": "Church Warden",
+    "deck": "H",
+    "number": 101,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "If there are still 1/3/6/9 complete Rounds left to play, you immediately get 1/2/3/4 <WOOD>. During scoring, each player who placed 5 People in Round 14 gets 3 <SCORE>."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H102_GameDesigner",
+    "name": "Game Designer",
+    "deck": "H",
+    "number": 102,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "At any time, you can exchange a set of 4 different Building Resources for 1 <FOOD>, 1 <VEGETABLE>, and 1 <SCORE>."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H103_Pieceworker",
+    "name": "Pieceworker",
+    "deck": "H",
+    "number": 103,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "Each time you get Building Resources or Crops from an action space, you can buy an additional Good of each obtained type for 1 <FOOD> each. <VEGETABLE> costs 2 <FOOD> instead."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H104_KitchenMaid",
+    "name": "Kitchen Maid",
+    "deck": "H",
+    "number": 104,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "Once you have a Cooking Hearth, alternate placing 1 <GRAIN> and 1 <FOOD> on each remaining even-numbered Round space. At the start of these Rounds, you get the Good."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H105_SceneryPainter",
+    "name": "Scenery Painter",
+    "deck": "H",
+    "number": 105,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "When you play this card, you immediately get 2 <WOOD>. As long as the 3 central Farmyard spaces in the middle row are all unused, at the start of each odd-numbered Round, you get 1 <FOOD>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H106_Cook",
+    "name": "Cook",
+    "deck": "H",
+    "number": 106,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "In the Feeding Phase of each Harvest, only two of your People require 2 <FOOD> each; each other Person only requires 1 <FOOD>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H107_Maid",
+    "name": "Maid",
+    "deck": "H",
+    "number": 107,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "You do not need to pay an Occupation cost to play this card. Once your House is no longer made of <WOOD>, at the start of each Round, you get 1 <FOOD>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H108_Housekeeper",
+    "name": "Housekeeper",
+    "deck": "H",
+    "number": 108,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "In each Returning Home Phase, if your House has exactly 2 Rooms, you get 1 <FOOD> or, if your House has 3+ <WOOD> Rooms, you can exchange exactly 1 <GRAIN> for 3 <FOOD>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H109_ElderlyPerson",
+    "name": "Elderly Person",
+    "deck": "H",
+    "number": 109,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Immediately place 2 <FOOD> here. You can take it at any time. After each Returning Home Phase, you can spend 1 <FOOD> from here to take a __Fishing__ or __Bake Bread__ action."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H110_MasterBrewer",
+    "name": "Master Brewer",
+    "deck": "H",
+    "number": 110,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "In the Feeding Phase of each Harvest, you can use this card to turn either exactly 1 <WOOD> into 2 <FOOD> or exactly 1 <GRAIN> into 3 <FOOD>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H111_MasterBaker",
+    "name": "Master Baker",
+    "deck": "H",
+    "number": 111,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Each time before you use the __Grain Utilization__ action space, you get 1 <GRAIN>. Each time another player bakes Bread, you can also take a __Bake Bread__ action."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H112_Returnee",
+    "name": "Returnee",
+    "deck": "H",
+    "number": 112,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "At the end of each Work Phase, place 1 <GRAIN> on the last action space you used. You only get it if you use that space again next Round. Otherwise, discard it."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H113_Gardener",
+    "name": "Gardener",
+    "deck": "H",
+    "number": 113,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Each time you harvest <VEGETABLE> from your <FIELD>, you can take the <VEGETABLE> from the general supply instead. (If you do, the <VEGETABLE> remain on your <FIELD>.)"
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H114_Planter",
+    "name": "Planter",
+    "deck": "H",
+    "number": 114,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "You can immediately sow each <GRAIN> that you obtain outside the Field Phase."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H115_Fieldsman",
+    "name": "Fieldsman",
+    "deck": "H",
+    "number": 115,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Each time you sow in exactly 1 or 2 <FIELD>, place 2 or 1 additional Goods of the respective type in each newly planted <FIELD>, respectively."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H116_Forester",
+    "name": "Forester",
+    "deck": "H",
+    "number": 116,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each time you use an unconditional __Sow__ action, you can plant up to 4 stacks of <WOOD> on this card as you would <GRAIN>. This card is not considered a <FIELD>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H117_WoodDeliveryman",
+    "name": "Wood Deliveryman",
+    "deck": "H",
+    "number": 117,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Place 1 <WOOD> on each remaining space for Rounds 8 to 14. At the start of these Rounds, you get the <WOOD>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H118_LandscapeArchitect",
+    "name": "Landscape Architect",
+    "deck": "H",
+    "number": 118,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each time you take an unconditional __Sow__ action, you can plant <WOOD> on up to 3 unused Farmyard spaces as you would <GRAIN>. Spaces with planted <WOOD> are considered used."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H119_FieldForestMaster",
+    "name": "Field Forest Master",
+    "deck": "H",
+    "number": 119,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "You immediately get 1 <WOOD> for each of your <FIELD> tiles and place an equal amount here. Each time you take an unconditional __Sow__ action, you also get 1 <WOOD> from here."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H120_Brickmaker",
+    "name": "Brickmaker",
+    "deck": "H",
+    "number": 120,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "At the end of each Turn in which you paid at least 2/4/5 <CLAY> for one Item, you get 1/2/3 <CLAY> back."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H121_ClayMixer",
+    "name": "Clay Mixer",
+    "deck": "H",
+    "number": 121,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each time you use a <CLAY> accumulation space, you get 2 additional <CLAY>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H122_BrickBuilder",
+    "name": "Brick Builder",
+    "deck": "H",
+    "number": 122,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each time you have to pay <STONE>, you can replace at most 1 <STONE> with 1 <CLAY>. Each time after you take a __Bake Bread__ action, you get 2 <CLAY>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H123_TrainedRenovator",
+    "name": "Trained Renovator",
+    "deck": "H",
+    "number": 123,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Renovating to <CLAY> costs you 2 <CLAY> less. Renovating to <STONE> costs you 2 <STONE> less."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H124_StoneCarrier",
+    "name": "Stone Carrier",
+    "deck": "H",
+    "number": 124,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Immediately, and each time you use a <STONE> accumulation space, you get 1 additional <STONE>. On the __Resource Market__ action space (with 3+ players), you can buy 1 additional <STONE> for 1 <FOOD>."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H125_Dockworker",
+    "name": "Dockworker",
+    "deck": "H",
+    "number": 125,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "At any time, you can exchange 3 <WOOD>, 2 <CLAY>, 2 <REED>, 2 <STONE>, or 2 <GRAIN> for your choice of 1 <GRAIN> or 1 Building Resource of your choice."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H126_RenovationAssistant",
+    "name": "Renovation Assistant",
+    "deck": "H",
+    "number": 126,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each time you use the __Day Laborer__ action space, you can also buy 2 <CLAY>, 2 <REED>, and 2 <STONE> for a total cost of 2 <FOOD> plus 1 <FOOD> for each remaining Harvest."
+    ],
+    "cost": {},
+    "players": "1+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H127_MotherOfTwins",
+    "name": "Mother of Twins",
+    "deck": "H",
+    "number": 127,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Once per Turn, when you take a __Family Growth__ action, you can pay 4 <FOOD> to get an additional Newborn, which does not require room in your House."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H128_NewlyRich",
+    "name": "Newly Rich",
+    "deck": "H",
+    "number": 128,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "If your House has exactly 2 Rooms, immediately renovate it without paying any Building Resources and get 1 <VEGETABLE>."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H129_FreedomFighter",
+    "name": "Freedom Fighter",
+    "deck": "H",
+    "number": 129,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "When you play this card, pay 2 additional <FOOD>. Until the next Harvest, you can use action spaces even if they are occupied by other players' People."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H130_CrownPrince",
+    "name": "Crown Prince",
+    "deck": "H",
+    "number": 130,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Before the start of the 14th Work Phase, you can use the action spaces of Rounds 11 to 14 with only 1 Person, in any order. This concludes that Work Phase for you."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H131_Manufacturer",
+    "name": "Manufacturer",
+    "deck": "H",
+    "number": 131,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Once you live in a <CLAY> or Stone House, each Craft Building costs you 2 Building Resources of your choice less and you can build them via __Minor Improvement__ actions."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H132_YeomanFarmer",
+    "name": "Yeoman Farmer",
+    "deck": "H",
+    "number": 132,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "During scoring, you only get negative <SCORE> for unused Farmyard spaces and Begging tokens."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H133_OvenCleaner",
+    "name": "Oven Cleaner",
+    "deck": "H",
+    "number": 133,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "During scoring, each player scores 2 <SCORE> for each of their Ovens. Each time after another player bakes Bread with an Oven, you get 1 of that <FOOD>."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H134_WoodenHutWhittler",
+    "name": "Wooden Hut Whittler",
+    "deck": "H",
+    "number": 134,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "When you play this card, you immediately get 1 <WOOD>. During scoring, you get 1 <SCORE> for each Room in your Wooden House."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H135_Reeve",
+    "name": "Reeve",
+    "deck": "H",
+    "number": 135,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "If there are still 1/3/6/9 complete Rounds left to play, you immediately get 1/2/3/4 <WOOD>. During scoring, each player with the most Occupations in play gets 3 <SCORE>."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H136_VillageElder",
+    "name": "Village Elder",
+    "deck": "H",
+    "number": 136,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "If there are still 1/3/6/9 complete Rounds left to play, you immediately get 1/2/3/4 <WOOD>. During scoring, each player with the most Improvements in play gets 3 <SCORE>."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H137_Turner",
+    "name": "Turner",
+    "deck": "H",
+    "number": 137,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "When you play this card, you immediately get 3 <WOOD>. At any time, you can use this card to turn <WOOD> into 1 <FOOD> each."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H138_FieldWorker",
+    "name": "Field Worker",
+    "deck": "H",
+    "number": 138,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "When you play this card, you immediately get 2 <WOOD>. Each time another player sows in one or more <FIELD>, you get 1 <FOOD>. In a 3-player game, you get 1 <GRAIN> instead."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H139_BreadSeller",
+    "name": "Bread Seller",
+    "deck": "H",
+    "number": 139,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "When you play this card, you can immediately sell exactly 1 <GRAIN> for 5 <FOOD>. Each time any player (including you) takes a __Bake Bread__ action, you get 1 <FOOD> per Bread."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H140_Potter",
+    "name": "Potter",
+    "deck": "H",
+    "number": 140,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Each Harvest, you can use this card to turn exactly 1 <CLAY> into 2 <FOOD>. For other cards, it is considered a Pottery Major Improvement."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H141_HarvestHelper",
+    "name": "Harvest Helper",
+    "deck": "H",
+    "number": 141,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "At the start of each regular Feeding Phase, you can move 1 <GRAIN> from another player's <FIELD> to your supply. As compensation, they get 2 <FOOD> from the general supply."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H142_LandAgent",
+    "name": "Land Agent",
+    "deck": "H",
+    "number": 142,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "When you play this card, you immediately get 1 <VEGETABLE>. Each time you use the __Vegetable Seeds__ action space, you also get 1 <GRAIN>."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H143_StoneAcquisitor",
+    "name": "Stone Acquisitor",
+    "deck": "H",
+    "number": 143,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each time another player pays at least 1 <STONE> for a Major or Minor Improvement, you can get 1 <STONE> for 1 <FOOD>. In a 3-player game, that <STONE> costs you nothing."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H144_ReedCollector",
+    "name": "Reed Collector",
+    "deck": "H",
+    "number": 144,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Place 1 <REED> on each of the next 4 Round spaces. At the start of these Rounds, you get the <REED>."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H145_CeremonyPlanner",
+    "name": "Ceremony Planner",
+    "deck": "H",
+    "number": 145,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Immediately, and each time another player builds at least 1 Room, you get 1 <REED>. In a 3-player game, you also get exactly 1 <REED> before each time you build Rooms."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H146_TopPerformer",
+    "name": "Top Performer",
+    "deck": "H",
+    "number": 146,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Immediately before the start of each Work Phase, you must place a Person on an accumulation space with the most Building Resources at that time."
+    ],
+    "cost": {},
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H147_BullKeeper",
+    "name": "Bull Keeper",
+    "deck": "H",
+    "number": 147,
+    "category": "LIVESTOCK_PROVIDER",
+    "desc": [
+      "You can immediately buy 1 <CATTLE> for 1 <FOOD>. This card provides room for 1 <CATTLE>. At the start of scoring, you can exchange exactly 1 <CATTLE> for 1 <SCORE>."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "3+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H148_SheepHerder",
+    "name": "Sheep Herder",
+    "deck": "H",
+    "number": 148,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "You can immediately build exactly 1 <STABLE> without paying <WOOD>. You can keep up to 2 <SHEEP> in exactly 1 unused Farmyard space. (The space still counts as unused.)"
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H149_FoundingFather",
+    "name": "Founding Father",
+    "deck": "H",
+    "number": 149,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Each time another player uses the __Traveling Players__ accumulation space, mark 1 <STABLE> in your supply. Each time you build or play an Improvement, you can build 1 marked <STABLE> at no cost."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H150_FieldWarden",
+    "name": "Field Warden",
+    "deck": "H",
+    "number": 150,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "You can use the __Vegetable Seeds__, __Farmland__, and __Cultivation__ action spaces even if they are occupied by another player's Person."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H151_HeadOfTheFamily",
+    "name": "Head of the Family",
+    "deck": "H",
+    "number": 151,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "You can use any of the __Wish for Children__ action spaces and any action spaces that allow you to build Rooms even if they are occupied by another player's Person."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H152_GlassMaker",
+    "name": "Glass Maker",
+    "deck": "H",
+    "number": 152,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "You immediately get 1 <REED>. Each time you take a __Build Rooms__ action from an action space, you can take a __Renovation__ action instead and vice versa."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H153_BasinMaker",
+    "name": "Basin Maker",
+    "deck": "H",
+    "number": 153,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "For each <PIG> that you turn into <FOOD>, you can place up to 2 of your <WOOD> here. During scoring, if there are at least 1/3/5/7 <WOOD> on this card, you get 2/3/4/5 <SCORE>."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H154_WoodcarvingArtist",
+    "name": "Woodcarving Artist",
+    "deck": "H",
+    "number": 154,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "Each time you use the __Traveling Players__ accumulation space, you can also buy up to 1 <GRAIN>, 1 <REED>, and 1 <SCORE> for 1 <WOOD> each."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H155_Storyteller",
+    "name": "Storyteller",
+    "deck": "H",
+    "number": 155,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "Immediately after each time you use the __Traveling Players__ accumulation space, you can buy exactly 1 <VEGETABLE>/<PIG>/<CATTLE> for 1/1/2 <FOOD>. If you do, place the <FOOD> on the accumulation space."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H156_PigLover",
+    "name": "Pig Lover",
+    "deck": "H",
+    "number": 156,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "When you play this card, you can immediately buy 1 <GRAIN> for 2 <FOOD> and you get 1 <PIG> for each Pasture that you have covering at least 2 Farmyard spaces."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H157_Dancer",
+    "name": "Dancer",
+    "deck": "H",
+    "number": 157,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Each time you use the __Traveling Players__ accumulation space, if you get less than 4 <FOOD> from the space, you get the difference (to 4 <FOOD>) from the general supply."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H158_Basketmaker",
+    "name": "Basketmaker",
+    "deck": "H",
+    "number": 158,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Each Harvest, you can use this card to turn exactly 1 <REED> into 3 <FOOD>. For other cards, it is considered a Basketmaker's Workshop Major Improvement."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H159_Weaver",
+    "name": "Weaver",
+    "deck": "H",
+    "number": 159,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "When you play this card, you immediately get 1 <SHEEP>. At the start of each Work Phase, if you have at least 2 <SHEEP>, you get 1 <FOOD>."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H160_Strategist",
+    "name": "Strategist",
+    "deck": "H",
+    "number": 160,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "At the end of each Work Phase, if you occupy both Round spaces 2 and 5, or 3 and 6, or 4 and 7, you get 2 <GRAIN> and 1 <FOOD> (at most once per Round)."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H161_Sowman",
+    "name": "Sowman",
+    "deck": "H",
+    "number": 161,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Each time another player uses the __Meeting Place__ action space, you can sow Crops in exactly one <FIELD>."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H162_StorehouseClerk",
+    "name": "Storehouse Clerk",
+    "deck": "H",
+    "number": 162,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Before the start of each Round, if you have at least 5 <STONE>, 5 <REED>, 6 <CLAY>, and/or 7 <WOOD> in your supply, you get 1 Building Resource of each applicable type."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H163_StrongMan",
+    "name": "Strong Man",
+    "deck": "H",
+    "number": 163,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each time you use the __Traveling Players__ accumulation space, you can spend 0/1/2 <FOOD> from that space to buy 1/2/4 different Building Resources."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H164_MasterShepherd",
+    "name": "Master Shepherd",
+    "deck": "H",
+    "number": 164,
+    "category": "LIVESTOCK_PROVIDER",
+    "desc": [
+      "Place 1 <SHEEP> on each of the next 3 Round spaces. At the start of these Rounds, you get the <SHEEP>."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H165_Swineherd",
+    "name": "Swineherd",
+    "deck": "H",
+    "number": 165,
+    "category": "LIVESTOCK_PROVIDER",
+    "desc": [
+      "Each time you use the __Pig Market__ accumulation space, you get an additional 1 <PIG> and 1 <FOOD>."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H166_Farmer",
+    "name": "Farmer",
+    "deck": "H",
+    "number": 166,
+    "category": "LIVESTOCK_PROVIDER",
+    "desc": [
+      "The next time you build at least 3 <FENCE> during a __Build Fences__ action, you also get 1 <PIG>. Each time after that, you get 1 <CATTLE> instead of the <PIG>."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H167_CattleTrader",
+    "name": "Cattle Trader",
+    "deck": "H",
+    "number": 167,
+    "category": "LIVESTOCK_PROVIDER",
+    "desc": [
+      "You immediately get 1 <SHEEP>. Immediately before the Breeding Phase of each Harvest, you can exchange either 1 <SHEEP> for 1 <PIG> or 1 <PIG> for 1 <CATTLE>."
+    ],
+    "cost": {},
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+  {
+    "id": "H168_Smallholder",
+    "name": "Smallholder",
+    "deck": "H",
+    "number": 168,
+    "category": "LIVESTOCK_PROVIDER",
+    "desc": [
+      "You immediately get a loan of 1 <SHEEP>, 1 <PIG>, and 1 <CATTLE>. You can return these Animals before scoring or score 1 negative <SCORE> for each that you do not return."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "players": "4+",
+    "implemented": false,
+    "kind": "occupation"
+  },
+]
+
+const catalogDeckM: readonly GeneratedCatalogCardDefinition[] = [
   {
     "id": "M015_PeatBurnOff",
     "name": "Peat Burn-off",
@@ -13938,7 +21736,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "number": 32,
     "category": "FARM_PLANNER",
     "desc": [
-      "This card provides room for one person. In the feeding phase of each harvest, it must be heated with 1 <FUEL>. Instead of a __Renovation__ action, you can remove this card from play and add 1 wooden room to your wood house at no cost."
+      "This card provides room for one person. In the feeding phase of each harvest, it must be heated with 1 <FUEL>. Instead of a __Renovation__ action, you can remove this card from play and add 1 <WOOD> room to your wood house at no cost."
     ],
     "rules": [
       "Pay the 1 <FUEL> for the Peat Hut separately from heating your house."
@@ -14009,7 +21807,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "number": 36,
     "category": "FARM_PLANNER",
     "desc": [
-      "Wooden rooms only cost you 3 <WOOD> and 1 <REED> each."
+      "<WOOD> rooms only cost you 3 <WOOD> and 1 <REED> each."
     ],
     "cost": {},
     "prerequisite": "No Moors",
@@ -15909,6 +23707,19 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
     "requiresFarmersOfTheMoor": true,
     "kind": "minor"
   },
+]
+
+export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] = [
+  ...catalogDeckA,
+  ...catalogDeckB,
+  ...catalogDeckC,
+  ...catalogDeckCommunity,
+  ...catalogDeckD,
+  ...catalogDeckE,
+  ...catalogDeckF,
+  ...catalogDeckG,
+  ...catalogDeckH,
+  ...catalogDeckM,
 ]
 
 const isMinorLike = (card: GeneratedCatalogCardDefinition) =>

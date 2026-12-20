@@ -17,7 +17,7 @@ import { sourceFingerprint } from './verify'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
-const NON_MAJOR_CARD_ID_RE = /^(?:[A-E]|M|C[A-Z]+)\d+_[A-Z]\w*$/
+const NON_MAJOR_CARD_ID_RE = /^(?:[A-H]|M|C[A-Z]+)\d+_[A-Z]\w*$/
 
 export type CardImplBoundaryViolation = {
   file: string
@@ -640,7 +640,7 @@ export function checkCardImplBoundaries(
   }
 }
 
-const cardDirectories = ['A', 'B', 'C', 'D', 'E', 'M', 'major', 'community', 'helpers', '__stubs__']
+const cardDirectories = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'M', 'major', 'community', 'helpers', '__stubs__']
 
 export function walkProductionCardFiles(repoRoot: string): string[] {
   const cardsRoot = path.join(repoRoot, 'shared/cards')

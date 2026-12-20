@@ -27,7 +27,7 @@ const cardNameCollisions = (english: Map<string, string>, sections: Array<Record
 }
 
 describe('zh platform translations', () => {
-  it('places every A-E and Moor card in its translation section and translates its face', () => {
+  it('places every A-H and Moor card in its translation section and translates its face', () => {
     type Face = { name?: string; description?: string; rules?: string; prerequisite?: string }
     const sections: Record<'minorImprovements' | 'occupations', Record<string, Face>> = {
       minorImprovements: zh.minorImprovements,
@@ -35,12 +35,12 @@ describe('zh platform translations', () => {
     }
     for (const [section, faces] of Object.entries(sections)) {
       for (const id of Object.keys(faces)) {
-        const number = /^[A-E](\d{3})_/.exec(id)?.[1]
+        const number = /^[A-H](\d{3})_/.exec(id)?.[1]
         if (number) expect(section, id).toBe(Number(number) <= 84 ? 'minorImprovements' : 'occupations')
       }
     }
     const missing: string[] = []
-    for (const card of catalogCardDefinitions.filter((card) => /^[A-EM]\d{3}_/.test(card.id))) {
+    for (const card of catalogCardDefinitions.filter((card) => /^[A-HM]\d{3}_/.test(card.id))) {
       const section: keyof typeof sections = card.kind === 'occupation' || card.playerActionCardType === 'occupation'
         ? 'occupations' : 'minorImprovements'
       const wrongSection = section === 'occupations' ? 'minorImprovements' : 'occupations'

@@ -28,7 +28,7 @@ export const M036_PeatMoss = defineMinorCard({
     number: 36,
     category: "FARM_PLANNER",
     desc: [
-        "Wooden rooms only cost you 3 <WOOD> and 1 <REED> each."
+        "<WOOD> rooms only cost you 3 <WOOD> and 1 <REED> each."
     ],
     cost: {},
     prerequisite: "No Moors",

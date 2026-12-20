@@ -5523,7 +5523,7 @@ export class GameCore {
   }
 
   private isOccupationCard(cardId: string): boolean {
-    if (cardId.match(/^[A-E]\d+_/)) return !getMinorImprovement(cardId)
+    if (cardId.match(/^[A-H]\d+_/)) return !getMinorImprovement(cardId)
     const classicKind = getClassicCardKind(cardId)
     if (classicKind) return classicKind === 'occupation'
     if (this.sessionCardContext) {

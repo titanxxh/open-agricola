@@ -46,13 +46,13 @@ const RHYTHM: Readonly<Record<Crop, number>> = BASE_SOW_AMOUNT
 
 const validAmount = (amount: number) => Number.isSafeInteger(amount) && amount > 0
 
-const DECK_ORDINAL: Record<string, number> = { A: 1, B: 2, C: 3, D: 4, E: 5 }
+const DECK_ORDINAL: Record<string, number> = { A: 1, B: 2, C: 3, D: 4, E: 5, F: 6, G: 7, H: 8 }
 const cardFieldDefs = new Map<string, CardFieldDef>()
 
 const CLASSIC_SLOTS_PER_CARD = 1000
 
 export const deriveVirtualTileCol = (cardId: string, slotIdx: number): number => {
-  const revised = cardId.match(/^([A-E])(\d+)_/)
+  const revised = cardId.match(/^([A-H])(\d+)_/)
   if (revised) return DECK_ORDINAL[revised[1]]! * 1000 + Number(revised[2]) + slotIdx
 
   const classic = cardId.match(/^C([A-Z]{1,3})(\d{3})_/)

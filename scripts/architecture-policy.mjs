@@ -61,7 +61,7 @@ export const browserDataFiles = new Map([
 
 export const isRuleRuntime = file => !browserDataFiles.has(file) && (
   /^shared\/(?:session|engine|actions|parents|seasons|moor)\//.test(file)
-  || /^shared\/cards\/(?:[A-E]|M|major|community|__stubs__)\//.test(file)
+  || /^shared\/cards\/(?:[A-H]|M|major|community|__stubs__)\//.test(file)
   || /^shared\/cards\/(?:catalog|install-catalog-lookups|register-all|custom-registry|registry-runtime|card-effects|card-modifiers|player-action-space)(?:\.[cm]?[jt]s)?$/.test(file))
 
 export function importViolation(from, to, specifier, typeOnly = false) {

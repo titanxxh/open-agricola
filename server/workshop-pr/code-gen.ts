@@ -388,25 +388,24 @@ export function patchCatalogGenerated(
   const meta = extractGeneratedCardMeta(args.card_content, args.card_id)
   const entryLines = catalogEntryLiteral(meta, args.card_type)
   const lines = source.split('\n')
+  const chunkStart = lines.findIndex((line) => /^const catalogDeckCommunity\b/.test(line))
+  const chunkEnd = chunkStart === -1 ? -1 : lines.findIndex((line, index) => index > chunkStart && line === ']')
+  if (chunkEnd === -1) {
+    throw new Error('catalog.generated.ts structure not recognized')
+  }
   const idRe = /^\s+"id": "([^"]+)",?$/
-  let insertAt: number | null = null
-  for (let i = 0; i < lines.length; i += 1) {
+  let insertAt = chunkEnd
+  for (let i = chunkStart + 1; i < chunkEnd; i += 1) {
     const match = lines[i]!.match(idRe)
     if (!match) continue
     if (match[1]!.localeCompare(args.card_id) <= 0) continue
-    for (let j = i; j >= 0; j -= 1) {
+    for (let j = i; j > chunkStart; j -= 1) {
       if (lines[j] === '  {') {
         insertAt = j
         break
       }
     }
     break
-  }
-  if (insertAt === null) {
-    insertAt = lines.findIndex((line) => line === ']')
-  }
-  if (insertAt === -1) {
-    throw new Error('catalog.generated.ts structure not recognized')
   }
   lines.splice(insertAt, 0, ...entryLines)
   return lines.join('\n')

@@ -14,6 +14,8 @@ Reference paths and registration checks use commit `0d90e89d544777a90c108a8e9b8d
 
 `CFL037_RoughBaker` is not implemented. Letting the Clay Oven bake like the Stone Oven, and the reverse, needs the two recipes of one oven to be mutually exclusive within a Bake Bread action, and card exchanges can only add recipes. The maintainer deferred it until a second card needs that mechanism; tracked in [#2107](https://github.com/titanxxh/open-agricola/issues/2107).
 
+The 504 F/G/H cards (`F001`–`H168`) carry their printed metadata but no implementation (`implemented: false`), and they stay behind `FGH_DECKS_ENABLED` (ADR 0072). Implement them card by card; an implemented card joins the revised deal pool only where the switch is on.
+
 ## 2. Accepted differences
 
 Unless the product direction changes, the following are not bugs. Cards without an open issue or an entry here or in [Source exclusions](#5-source-exclusions) are aligned; their behavior is defined by their files under `shared/cards/` and locked in by the tests next to them. A known difference or high-confidence behavior risk that still has to be fixed, or confirmed by added tests, is an open issue, not an accepted difference. [Per-card notes](#6-per-card-notes) add detail where a category row is not enough.

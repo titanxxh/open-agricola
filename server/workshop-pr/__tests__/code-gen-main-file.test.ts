@@ -4,7 +4,7 @@ import { generatePrFiles } from '../code-gen'
 describe('generatePrFiles — output file list', () => {
   const upstreamRegisterAll = `// generated\nimport { CUSTOM_FixtureHarvester } from './community/CUSTOM_FixtureHarvester'\n\nexport const ALL_CARD_IMPLS = {\n  'CUSTOM_FixtureHarvester': CUSTOM_FixtureHarvester.impl,\n}\n\nexport type AllCardImpls = typeof ALL_CARD_IMPLS\n`
   const upstreamCatalogGenerated = `// generated
-export const catalogCardDefinitions = [
+const catalogDeckCommunity = [
   {
     "id": "CUSTOM_FixtureHarvester",
     "name": "Fixture Harvester",
@@ -13,6 +13,10 @@ export const catalogCardDefinitions = [
     "desc": [],
     "kind": "minor"
   },
+]
+
+export const catalogCardDefinitions = [
+  ...catalogDeckCommunity,
 ]
 `
   const upstreamCommunityMd = `# Community Cards\n\n<!-- community-card-entries:begin -->\n<!-- community-card-entries:end -->\n`

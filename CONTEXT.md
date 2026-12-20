@@ -984,11 +984,11 @@ Card Source 的 `meta` 部分，包含可序列化、前端可见、无运行时
 _Avoid_: modifier、listener、effect、prerequisiteCheck、卡牌运行时局部状态
 
 **Card Edition（卡牌版本）**:
-一局游戏发放的职业卡和次要发展卡所属的版本：修订版（A–E）或旧版（`C` 前缀牌组，如 CE、CI、CK）。只换卡牌，棋盘、行动格、大发展和计分仍按修订版引擎；同一局发牌不混用两个版本。旧版能否开局由 `CLASSIC_EDITION_ENABLED` 控制，见 ADR 0049。它只用于开局、发牌池和显示：规则代码不按它分支，两个版本的卡同局时仍须正确，见 ADR 0050。
+一局游戏发放的职业卡和次要发展卡所属的版本：修订版（A–E，以及开关后的 F–H）或旧版（`C` 前缀牌组，如 CE、CI、CK）。只换卡牌，棋盘、行动格、大发展和计分仍按修订版引擎；同一局发牌不混用两个版本。旧版能否开局由 `CLASSIC_EDITION_ENABLED` 控制，见 ADR 0049。它只用于开局、发牌池和显示：规则代码不按它分支，两个版本的卡同局时仍须正确，见 ADR 0050。
 _Avoid_: 旧版规则、扩展、把牌组（deck）当成版本
 
 **Revised Edition / Classic Edition（修订版 / 旧版）**:
-Card Edition 的两个取值。修订版发 A–E 牌组；旧版发 Classic Deck。对局未声明版本时即修订版。
+Card Edition 的两个取值。修订版发 A–E 牌组，`FGH_DECKS_ENABLED` 打开时还发 F–H 牌组（见 ADR 0072）；旧版发 Classic Deck。对局未声明版本时即修订版。
 _Avoid_: 新版 / 老版、经典版
 
 **Classic Deck（旧版牌组）**:

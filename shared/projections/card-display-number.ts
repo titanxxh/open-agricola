@@ -1,4 +1,4 @@
-const OFFICIAL_CARD_ID = /^([A-E]|M)(\d{3})(?:_|$)/
+const OFFICIAL_CARD_ID = /^([A-H]|M)(\d{3})(?:_|$)/
 const CLASSIC_CARD_ID = /^(C[A-Z]+)(\d{3})(?:_|$)/
 
 const MOOR_MAJOR_DISPLAY_NUMBERS: Readonly<Record<string, string>> = {

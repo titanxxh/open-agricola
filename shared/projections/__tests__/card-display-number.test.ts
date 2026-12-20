@@ -6,6 +6,8 @@ describe('official card display numbers', () => {
     expect(officialCardDisplayNumber('A004_Baseboards')).toBe('A004')
     expect(officialCardDisplayNumber('E081_AlchemistsLab')).toBe('E081')
     expect(officialCardDisplayNumber('M015_PeatBurnOff')).toBe('M015')
+    expect(officialCardDisplayNumber('G004_ExecutiveBoar')).toBe('G004')
+    expect(officialCardDeck('H168_Smallholder')).toBe('H')
   })
 
   it('keeps the classic deck prefix, so a classic card never reads as the revised card of the same number', () => {

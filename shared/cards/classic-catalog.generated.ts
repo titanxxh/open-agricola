@@ -1517,7 +1517,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "deck": "CWM",
     "number": 27,
     "desc": [
-      "At the start of round 6, 10, and 13, if you live in a wooden house, clay house, or stone house, respectively, you may build 1 room at its normal cost, reduced by 1 <CLAY> for a clay room or 2 <STONE> for a stone room."
+      "At the start of round 6, 10, and 13, if you live in a wooden house, clay house, or stone house, respectively, you may build 1 room at its normal cost, reduced by 1 <CLAY> for a <CLAY> room or 2 <STONE> for a <STONE> room."
     ],
     "cost": {},
     "vp": 0,
@@ -1816,7 +1816,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "deck": "CWM",
     "number": 42,
     "desc": [
-      "Immediately before renovating your wooden house, you may return one built <STABLE> to your supply and build 1 wooden room for free."
+      "Immediately before renovating your wooden house, you may return one built <STABLE> to your supply and build 1 <WOOD> room for free."
     ],
     "cost": {},
     "vp": 0,
@@ -1888,7 +1888,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "deck": "CWM",
     "number": 46,
     "desc": [
-      "Whenever you use a <STONE> accumulation space, you also get 1 <FOOD>. At the end of the game, get 1 bonus <SCORE> per 2 stone rooms and per 2 improvements whose printed cost includes <STONE>."
+      "Whenever you use a <STONE> accumulation space, you also get 1 <FOOD>. At the end of the game, get 1 bonus <SCORE> per 2 <STONE> rooms and per 2 improvements whose printed cost includes <STONE>."
     ],
     "cost": {},
     "vp": 0,
@@ -1996,7 +1996,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "deck": "CWM",
     "number": 52,
     "desc": [
-      "Immediately get 1, 2, 3, or 4 <CLAY> if at least 1, 3, 6, or 9 full rounds remain. At the end of the game, every player tied for the most clay rooms gets 2 bonus <SCORE>."
+      "Immediately get 1, 2, 3, or 4 <CLAY> if at least 1, 3, 6, or 9 full rounds remain. At the end of the game, every player tied for the most <CLAY> rooms gets 2 bonus <SCORE>."
     ],
     "cost": {},
     "vp": 0,
@@ -2439,7 +2439,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "deck": "CWM",
     "number": 75,
     "desc": [
-      "Once per game, when building at least 1 <FENCE>, you may return 1 wooden room you built. Up to 7 <FENCE> after the first are free. Do not enclose that space this time."
+      "Once per game, when building at least 1 <FENCE>, you may return 1 <WOOD> room you built. Up to 7 <FENCE> after the first are free. Do not enclose that space this time."
     ],
     "rules": [
       "Rehouse any occupant. Remove the room’s markers. Count only the remaining rooms."

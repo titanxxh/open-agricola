@@ -96,7 +96,7 @@ export const scanCardStateSource = (source: ts.SourceFile, file: string, cardPro
     findings.push({ file, line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1, kind, reason })
   }
   const isCardPrompt = (value: string | undefined): boolean => !!value && (
-    /(?:[A-E]|M)\d{3}_/.test(value) || cardPromptKeys.some((key) => key === value || value.length > 'ui.interaction'.length && key.startsWith(value))
+    /(?:[A-H]|M)\d{3}_/.test(value) || cardPromptKeys.some((key) => key === value || value.length > 'ui.interaction'.length && key.startsWith(value))
   )
   const prompt = (value: ts.Expression): boolean => {
     const resolved = resolve(value)
@@ -111,7 +111,7 @@ export const scanCardStateSource = (source: ts.SourceFile, file: string, cardPro
     if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
       const specifier = node.moduleSpecifier.text
       const basename = path.basename(specifier).replace(/\.[cm]?[jt]sx?$/, '').replaceAll(/[-_]/g, '').toLowerCase()
-      if (/\/(?:[A-E]|M)\/(?:[A-E]|M)\d+_/.test(specifier) || /(?:^|\/)(?:[A-E]|M)\d+_[^/]+(?:-state|_state)/.test(specifier)
+      if (/\/(?:[A-H]|M)\/(?:[A-H]|M)\d+_/.test(specifier) || /(?:^|\/)(?:[A-H]|M)\d+_[^/]+(?:-state|_state)/.test(specifier)
         || cardNames.some((name) => [name.toLowerCase() + 'state', name.toLowerCase() + 'storage'].includes(basename))) {
         report(node, 'card-storage-import', 'Generic code must not import an individual Card Source or its private storage helper; consume a contribution or recorded presentation.')
       }
@@ -186,11 +186,11 @@ export const checkCardStateBoundaries = (repoRoot: string, exceptions: readonly 
   try {
     const authorFiles = walkSourceFiles(cardRoot)
     cardNames = authorFiles.flatMap((file) => {
-      const name = path.basename(file).match(/^(?:[A-E]|M)\d+_(\w+)\.ts$/)?.[1]
+      const name = path.basename(file).match(/^(?:[A-H]|M)\d+_(\w+)\.ts$/)?.[1]
       return name ? [name] : []
     })
     cardIds = new Set(authorFiles.flatMap((file) => path.basename(file).match(/^([A-Z]{1,4}\d{2,3}_[A-Z]\w*)\.ts$/)?.[1] ?? []))
-    if (!authorFiles.some((file) => /^(?:[A-E]|M)\d+_\w+\.ts$/.test(path.basename(file)))) result.scopeErrors.push('Card Source discovery contains no author sources')
+    if (!authorFiles.some((file) => /^(?:[A-H]|M)\d+_\w+\.ts$/.test(path.basename(file)))) result.scopeErrors.push('Card Source discovery contains no author sources')
     const genericFiles = ['shared/actions', 'shared/engine', 'shared/session'].flatMap((root) => walkSourceFiles(path.join(repoRoot, root)))
     const genericPrompts = declaredPrompts(genericFiles)
     cardPromptKeys = [...declaredPrompts(authorFiles)].filter((key) => !genericPrompts.has(key)).sort()

@@ -1,3 +1,4 @@
+import { exposedRevisedDeckIds } from '../shared/contract/fgh-decks'
 import { CLASSIC_EDITION_ENABLED } from '../shared/contract/card-edition'
 import { WORKSHOP_CARDS_UNAVAILABLE } from './game/game-setup-options.ts'
 import { classicSetupRejection, parseCardEditionChoice, type CardEditionChoice } from '../shared/session/card-edition-admission'
@@ -228,7 +229,7 @@ type SandboxSettingsInput = {
   enable_snake_opening?: unknown
 }
 
-const SANDBOX_DECK_IDS = ['A', 'B', 'C', 'D', 'E'] as const
+const SANDBOX_DECK_IDS: readonly string[] = exposedRevisedDeckIds()
 
 const sanitizeSandboxPlayerCount = (value: unknown): number => {
   const parsed = Number(value)
@@ -241,7 +242,7 @@ const sanitizeSandboxDeckIds = (value: unknown): string[] => {
   const next = value
     .filter((item): item is string => typeof item === 'string')
     .map((item) => item.trim().toUpperCase())
-    .filter((item): item is typeof SANDBOX_DECK_IDS[number] =>
+    .filter((item) =>
       (SANDBOX_DECK_IDS as readonly string[]).includes(item),
     )
   return next.length > 0 ? Array.from(new Set(next)) : [...SANDBOX_DECK_IDS]
