@@ -565,13 +565,18 @@ export function ReplayViewer({ locale }: { locale: Locale }) {
   useEffect(() => {
     if (!privateMode) return
     let bridge: ReplayBridgeTransport | null = null
+    let mounted = true
+    const publish = (next: { kind: 'active'; bridge: ReplayBridgeTransport } | { kind: 'closed' }) => {
+      void Promise.resolve().then(() => { if (mounted) setState(next) })
+    }
     try {
       bridge = bridgeFromLocation()
       if (!bridge) throw new Error('bridge_missing')
-      const unsubscribe = bridge.subscribe(() => setState({ kind: 'closed' }))
-      setState({ kind: 'active', bridge })
-      return () => { unsubscribe(); bridge?.close() }
-    } catch { bridge?.close(); setState({ kind: 'closed' }) }
+      const current = bridge
+      const unsubscribe = current.subscribe(() => setState({ kind: 'closed' }))
+      publish({ kind: 'active', bridge: current })
+      return () => { mounted = false; unsubscribe(); current.close() }
+    } catch { bridge?.close(); publish({ kind: 'closed' }) }
   }, [privateMode])
   if (state.kind === 'checking' || state.kind === 'closed') return <main className="replay-loading">{labels(locale).unavailable}</main>
   const bridge = state.kind === 'active' ? state.bridge : undefined
