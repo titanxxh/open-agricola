@@ -52,7 +52,6 @@ describe('replay bridge boundary contract', () => {
     expect(parseReplayBridgeReply(reply({},REPLAY_SEGMENT_MAX_BYTES),()=>'packageSegment')?.type).toBe('data')
     expect(parseReplayBridgeReply(reply({},REPLAY_SEGMENT_MAX_BYTES + 1),()=>'packageSegment')).toBeNull()
     expect(parseReplayBridgeReply(reply({},REPLAY_BRIDGE_MAX_BYTES + 1),()=>'packageManifest')).toBeNull()
-    // A segment that arrives after its read was cancelled must not close the bridge.
     expect(parseReplayBridgeReply(reply({},REPLAY_SEGMENT_MAX_BYTES),()=>undefined)?.type).toBe('data')
     const waiting = {status:503,retryAfterSeconds:10}
     expect(parseReplayBridgeReply(reply(waiting),()=>'packageManifest')).toMatchObject(waiting)

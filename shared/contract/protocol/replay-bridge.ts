@@ -30,11 +30,9 @@ export type ReplayBridgeRead =
   | { kind: 'packageSegment'; segmentNo: number; contentHash: string }
   | { kind: 'asset'; hash: string }
   | { kind: 'evidence' }
-/** Only package reads may carry a wait time: earlier Viewer Builds reject replies with unknown fields. */
 export const replayBridgeRetryAfter = (kind: ReplayBridgeRead['kind'] | undefined, status: number, seconds: number): number | undefined =>
   (kind === 'packageManifest' || kind === 'packageSegment') && (status === 429 || status === 503) && Number.isSafeInteger(seconds) && seconds > 0
     ? Math.min(REPLAY_BRIDGE_MAX_RETRY_SECONDS, seconds) : undefined
-/** An unknown kind is a late reply to a cancelled read; the Viewer discards it. */
 export const replayBridgeReadLimit = (kind: ReplayBridgeRead['kind'] | undefined, status: number) =>
   (kind === undefined || kind === 'segment' || kind === 'packageSegment') && status === 200 ? REPLAY_SEGMENT_MAX_BYTES : REPLAY_BRIDGE_MAX_BYTES
 export type ReplayBridgeRequest =
@@ -118,7 +116,6 @@ export function parseReplayBridgeReply(value: unknown, readKind?: (requestId: st
     && step(value.status) && (value.status === 200 || value.status >= 400 && value.status <= 599)
     && value.bytes.byteLength <= replayBridgeReadLimit(value.contentType === 'application/json' ? kind : 'asset', value.status)
     && (retryAfter.retryAfterSeconds === undefined || retryAfter.retryAfterSeconds === value.retryAfterSeconds
-      // A cancelled package read is no longer known here.
       && retryAfter.retryAfterSeconds === replayBridgeRetryAfter(kind ?? 'packageSegment', value.status, retryAfter.retryAfterSeconds))) return { type: 'data', nonce: value.nonce, requestId: value.requestId,
       bytes: value.bytes, contentType: value.contentType, status: value.status, ...retryAfter }
   return null

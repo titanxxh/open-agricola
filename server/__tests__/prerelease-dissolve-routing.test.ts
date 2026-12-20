@@ -94,7 +94,6 @@ it('dissolves at the authenticated room owner despite a different prerelease aff
     const url = `http://127.0.0.1:${address.port}/api/rooms/${roomId}/dissolve`
     const dissolve = (requestHeaders: Record<string, string>) => post(url, requestHeaders)
     const affinity = `agricola_instance=${other.instance_id}`
-    // A table lock makes any room-ownership lookup wait. Admission must finish first.
     await db.transaction(async () => {
       await db.exec('LOCK TABLE room_ownership IN ACCESS EXCLUSIVE MODE')
       for (const [requestHeaders, status, code] of [

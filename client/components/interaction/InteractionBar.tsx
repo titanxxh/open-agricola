@@ -1,5 +1,5 @@
 import { MarketplacePanel } from './MarketplacePanel'
-import { renderResourceAwareText, renderEffectPreview, renderDescriptionPreview, hasPositiveResources, renderPaymentSourceCards } from './ActionDescription'
+import { renderResourceAwareText, renderEffectPreview, renderDescriptionPreview, hasPositiveResources } from './ActionDescription'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Locale } from '../../../shared/i18n'
 import { t } from '../../../shared/i18n'

@@ -182,6 +182,7 @@ export class RoomHistoryStore {
         enableIrrigation: snapshot.state.enableIrrigation,
         enableCommunityDeck: snapshot.state.enableCommunityDeck,
         players: snapshot.state.players.map(({ name, nameIsDefault, color }) => ({ name, nameIsDefault, color })),
+        ...(snapshot.state.team ? { team: { configuration: snapshot.state.team.configuration } } : {}),
       } }) : undefined,
       sessionCursor: {
         engineStackCursor: {
