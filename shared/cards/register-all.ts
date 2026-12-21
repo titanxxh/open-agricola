@@ -1066,6 +1066,20 @@ import { E165_MasterHuntsman } from './E/E165_MasterHuntsman'
 import { E166_Roastmaster } from './E/E166_Roastmaster'
 import { E167_DairyCrier } from './E/E167_DairyCrier'
 import { E168_AnimalTamersApprentice } from './E/E168_AnimalTamersApprentice'
+import { F004_ExtraEffort } from './F/F004_ExtraEffort'
+import { F007_WildGame } from './F/F007_WildGame'
+import { F030_Sofa } from './F/F030_Sofa'
+import { F032_Hayloft } from './F/F032_Hayloft'
+import { F033_Sickle } from './F/F033_Sickle'
+import { F035_AppleGarden } from './F/F035_AppleGarden'
+import { F037_BarberShop } from './F/F037_BarberShop'
+import { F038_OpenGate } from './F/F038_OpenGate'
+import { F050_BreakfastOutdoors } from './F/F050_BreakfastOutdoors'
+import { F060_StoneKitchen } from './F/F060_StoneKitchen'
+import { F063_Steamer } from './F/F063_Steamer'
+import { F070_FlowerPots } from './F/F070_FlowerPots'
+import { F078_FullBottomedWig } from './F/F078_FullBottomedWig'
+import { F080_MountainCave } from './F/F080_MountainCave'
 import { M015_PeatBurnOff } from './M/M015_PeatBurnOff'
 import { M016_ClearFelling } from './M/M016_ClearFelling'
 import { M017_Reforestation } from './M/M017_Reforestation'
@@ -2265,6 +2279,20 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'E166_Roastmaster': E166_Roastmaster.impl,
   'E167_DairyCrier': E167_DairyCrier.impl,
   'E168_AnimalTamersApprentice': E168_AnimalTamersApprentice.impl,
+  'F004_ExtraEffort': F004_ExtraEffort.impl,
+  'F007_WildGame': F007_WildGame.impl,
+  'F030_Sofa': F030_Sofa.impl,
+  'F032_Hayloft': F032_Hayloft.impl,
+  'F033_Sickle': F033_Sickle.impl,
+  'F035_AppleGarden': F035_AppleGarden.impl,
+  'F037_BarberShop': F037_BarberShop.impl,
+  'F038_OpenGate': F038_OpenGate.impl,
+  'F050_BreakfastOutdoors': F050_BreakfastOutdoors.impl,
+  'F060_StoneKitchen': F060_StoneKitchen.impl,
+  'F063_Steamer': F063_Steamer.impl,
+  'F070_FlowerPots': F070_FlowerPots.impl,
+  'F078_FullBottomedWig': F078_FullBottomedWig.impl,
+  'F080_MountainCave': F080_MountainCave.impl,
   'M015_PeatBurnOff': M015_PeatBurnOff.impl,
   'M016_ClearFelling': M016_ClearFelling.impl,
   'M017_Reforestation': M017_Reforestation.impl,

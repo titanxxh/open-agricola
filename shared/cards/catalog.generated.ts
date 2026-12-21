@@ -13723,7 +13723,6 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
       "food": 1
     },
     "passing": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -13769,7 +13768,6 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
       "boar": 1
     },
     "passing": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -14130,7 +14128,6 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
       "reed": 1
     },
     "extraVp": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -14166,7 +14163,6 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
       "wood": 1
     },
     "extraVp": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -14182,7 +14178,6 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
       "wood": 1
     },
     "extraVp": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -14211,7 +14206,6 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "extraVp": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -14244,7 +14238,6 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
       "reed": 1
     },
     "extraVp": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -14261,7 +14254,6 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     },
     "vp": 1,
     "extraVp": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -14464,7 +14456,6 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
       }
     ],
     "vp": 1,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -14629,7 +14620,63 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "vp": 2,
     "isBaking": true,
     "isCookery": true,
-    "implemented": false,
+    "exchanges": [
+      {
+        "from": {
+          "vegetable": 1
+        },
+        "to": {
+          "food": 4
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "boar": 1
+        },
+        "to": {
+          "food": 3
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "sheep": 1
+        },
+        "to": {
+          "food": 2
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "cattle": 1
+        },
+        "to": {
+          "food": 4
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "grain": 1
+        },
+        "to": {
+          "food": 3
+        },
+        "triggers": [
+          "bake-bread"
+        ]
+      }
+    ],
     "kind": "minor"
   },
   {
@@ -14680,7 +14727,56 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
       "wood": 1
     },
     "isCookery": true,
-    "implemented": false,
+    "exchanges": [
+      {
+        "from": {
+          "grain": 1,
+          "vegetable": 1
+        },
+        "to": {
+          "food": 5
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "grain": 1,
+          "boar": 1
+        },
+        "to": {
+          "food": 5
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "grain": 1,
+          "sheep": 1
+        },
+        "to": {
+          "food": 4
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "grain": 1,
+          "cattle": 1
+        },
+        "to": {
+          "food": 6
+        },
+        "triggers": [
+          "anytime"
+        ]
+      }
+    ],
     "kind": "minor"
   },
   {
@@ -14792,7 +14888,6 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
       "clay": 1
     },
     "vp": 1,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -14926,7 +15021,6 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "vp": 1,
     "prerequisite": "3 Sheep",
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -14955,7 +15049,20 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
       "food": 1
     },
     "vp": 1,
-    "implemented": false,
+    "exchanges": [
+      {
+        "from": {
+          "wood": 1
+        },
+        "to": {
+          "stone": 1
+        },
+        "max": 1,
+        "triggers": [
+          "harvest"
+        ]
+      }
+    ],
     "kind": "minor"
   },
   {
