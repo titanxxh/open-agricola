@@ -42,6 +42,13 @@ describe('F133 Minimalist', () => {
     expect(bonusScore(response, CARD_ID)).toBe(points)
   })
 
+  it('positive: Potter counts as a Pottery major improvement', () => {
+    const response = setup(player => {
+      player.occupationPlayed = [CARD_ID, 'H140_Potter']
+    }).getState()
+    expect(bonusScore(response, CARD_ID)).toBe(6)
+  })
+
   it('negative: four improvements or the card in hand score nothing', () => {
     const four = setup(player => {
       player.occupationPlayed = [CARD_ID]

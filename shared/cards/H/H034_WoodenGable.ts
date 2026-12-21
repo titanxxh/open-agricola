@@ -1,13 +1,18 @@
 import { defineMinorCard } from '../card-source'
 import type { CardImpl } from '../registry'
 import { familySize } from '../../domain/player'
+import { getExtraRoomCapacity } from '../card-effects'
 
 const CARD_ID = 'H034_WoodenGable'
 
 const cardImpl = {
   effect: {
     id: CARD_ID,
-    computeBonusScore: (_state, player) => familySize(player) === player.roomTiles.length ? 3 : 0,
+    computeBonusScore: (_state, player) => {
+      const people = familySize(player)
+      const rooms = player.roomTiles.length
+      return people >= rooms && people <= rooms + getExtraRoomCapacity(player) ? 3 : 0
+    },
   },
   reaches: [] as readonly string[],
 } satisfies CardImpl

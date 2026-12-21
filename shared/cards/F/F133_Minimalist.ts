@@ -1,4 +1,5 @@
 import { defineOccupationCard } from '../card-source'
+import { collectCardsAs } from '../helpers/card-type'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'F133_Minimalist'
@@ -7,7 +8,7 @@ const cardImpl = {
   effect: {
     id: CARD_ID,
     computeBonusScore: (_state, player) =>
-      [9, 6, 4, 2][new Set([...player.minorPlayed, ...player.improvements]).size] ?? 0,
+      [9, 6, 4, 2][new Set([...collectCardsAs(player, 'major'), ...collectCardsAs(player, 'minor')]).size] ?? 0,
   },
 } satisfies CardImpl
 
