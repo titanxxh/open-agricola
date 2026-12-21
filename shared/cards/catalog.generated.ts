@@ -17866,7 +17866,6 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
@@ -17950,7 +17949,6 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
@@ -17992,7 +17990,6 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
@@ -18006,7 +18003,6 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
@@ -18049,7 +18045,6 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "extraVp": true,
     "players": "1+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
@@ -18079,7 +18074,6 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "extraVp": true,
     "players": "1+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
@@ -18094,7 +18088,6 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "extraVp": true,
     "players": "1+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
@@ -18150,7 +18143,6 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
@@ -18220,7 +18212,6 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
@@ -18248,7 +18239,6 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
@@ -18262,7 +18252,6 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
@@ -18318,7 +18307,6 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
@@ -18360,7 +18348,6 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
@@ -18888,7 +18875,6 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "4+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
