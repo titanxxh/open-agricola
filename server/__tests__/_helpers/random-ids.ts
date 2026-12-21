@@ -11,12 +11,18 @@ export const normalizeRandomIds = <T>(value: T): T => {
     }
     return name
   })
+  const masked = (key: string): string => key.replace(UUID, '')
+  const byMaskedKey = (left: string, right: string): number => {
+    const a = masked(left)
+    const b = masked(right)
+    return a < b ? -1 : a > b ? 1 : 0
+  }
   const walk = (entry: unknown): unknown => {
     if (typeof entry === 'string') return rename(entry)
     if (Array.isArray(entry)) return entry.map(walk)
     if (!entry || typeof entry !== 'object') return entry
     const copied: Record<string, unknown> = {}
-    for (const key of Object.keys(entry).sort()) copied[rename(key)] = walk((entry as Record<string, unknown>)[key])
+    for (const key of Object.keys(entry).sort(byMaskedKey)) copied[rename(key)] = walk((entry as Record<string, unknown>)[key])
     return copied
   }
   return walk(value) as T

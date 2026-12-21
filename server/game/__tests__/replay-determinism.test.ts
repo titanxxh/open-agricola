@@ -35,4 +35,10 @@ describe('replay determinism', { timeout: 120_000 }, () => {
       z: ['random-id-2', 'pay-random-id-1'],
     })
   })
+
+  it('names random ids in keys by insertion order, not by their random text', () => {
+    const low = '00000000-0000-4000-8000-000000000000'
+    const high = 'ffffffff-ffff-4fff-bfff-ffffffffffff'
+    expect(normalizeRandomIds({ [high]: 1, [low]: 2 })).toEqual(normalizeRandomIds({ [low]: 1, [high]: 2 }))
+  })
 })
