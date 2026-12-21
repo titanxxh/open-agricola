@@ -24,7 +24,7 @@ const setup = (opts?: {
   clay?: number
   minor?: string
 }) => {
-  const session = new GameSession(1)
+  const session = new GameSession(1, undefined, { deckIds: ['A', 'B', 'C', 'D', 'E'] })
   const state = session.getState().state
   state.players = state.players.slice(0, 2)
   state.currentPlayerIndex = 0

@@ -14,6 +14,7 @@ import { createScenarioEvidence } from '../../__tests__/_helpers/scenario-eviden
 import type { SoloHandMode } from '../../../shared/contract/game-creation'
 import type { SoloHandSelectionGroup } from '../../../shared/contract/solo-hand-selection'
 import { isFatherParentCardId, isMotherParentCardId } from '../../../shared/parents/ids'
+import { exposedRevisedDeckIds } from '../../../shared/contract/fgh-decks'
 
 vi.mock('../../db.ts', async () => {
   const { createTestDatabase } = await import('../../__tests__/_helpers/postgres')
@@ -43,7 +44,7 @@ const checkCards = (ids: string[], type: 'minor' | 'occupation') => {
     expect(card, id).toBeDefined()
     expect(card!.type === 'playerAction' ? card!.playerActionCardType : card!.type).toBe(type)
     expect(card!.players ?? '1+').not.toMatch(/^[2-6]/)
-    expect(['A', 'B', 'C', 'D', 'E', ...(type === 'minor' ? ['M'] : [])]).toContain(card!.deck)
+    expect([...exposedRevisedDeckIds(), ...(type === 'minor' ? ['M'] : [])]).toContain(card!.deck)
   }
 }
 
