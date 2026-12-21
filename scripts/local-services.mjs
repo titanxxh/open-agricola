@@ -6,6 +6,7 @@ import { parseEnv } from 'node:util'
 import { Pool } from 'pg'
 import { S3Client, HeadBucketCommand, CreateBucketCommand } from '@aws-sdk/client-s3'
 import { dropInvalidDatabases } from './invalid-databases.mjs'
+import { dropStaleTestSchemas } from './test-schemas.mjs'
 
 const commonDir = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' }).trim()
 const dataDir = process.env.SHARED_DATA_DIR ?? join(dirname(commonDir), 'data')
@@ -60,6 +61,8 @@ if (!process.env.DATABASE_URL || testOnly) {
   } finally {
     await pool.end()
   }
+  const testPool = new Pool({ connectionString: localUrl.replace(/\/agricola$/, '/agricola_test'), max: 1 })
+  try { await dropStaleTestSchemas(testPool) } finally { await testPool.end() }
 }
 const localS3Endpoint = `http://127.0.0.1:${config.LOCAL_S3_PORT}`
 if (!process.env.S3_ENDPOINT || testOnly) {

@@ -1,4 +1,4 @@
-import { getTestDatabaseUrl } from './_helpers/postgres'
+import { getTestDatabaseUrl, testSchemaName } from './_helpers/postgres'
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import { PostgresDatabase } from '../database/postgres'
@@ -9,7 +9,7 @@ import { PrereleaseAuthority } from '../prerelease-authority'
 
 vi.mock('../db.ts', () => ({ getDb: () => db }))
 const connectionString = getTestDatabaseUrl()
-const schema = `test_${randomUUID().replaceAll('-', '')}`
+const schema = testSchemaName()
 const admin = new PostgresDatabase({ connectionString })
 const db = new PostgresDatabase({ connectionString, schema })
 beforeAll(async () => {

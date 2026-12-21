@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { parseEnv } from 'node:util'
 import { PostgresDatabase } from '../server/database/postgres'
 import { S3ObjectStore } from '../server/storage/s3-store'
-import { getTestDatabaseUrl } from '../server/__tests__/_helpers/postgres'
+import { getTestDatabaseUrl, testSchemaName } from '../server/__tests__/_helpers/postgres'
 import { testStorageEnvironment } from '../server/__tests__/_helpers/objects'
 import { allocateTestPort } from './test-ports'
 
@@ -32,7 +32,7 @@ if (operation === 'create') {
   const frontend = requestedFrontend ?? await allocateTestPort({ taken })
   taken.push(frontend)
   const appBase = requestedAppBase ?? await allocateTestPort({ span: 2, taken })
-  const schema = `test_${randomUUID().replaceAll('-', '')}`
+  const schema = testSchemaName()
   const url = getTestDatabaseUrl()
   const db = new PostgresDatabase({ connectionString: url })
   try { await db.exec(`CREATE SCHEMA "${schema}"`) } finally { await db.close() }

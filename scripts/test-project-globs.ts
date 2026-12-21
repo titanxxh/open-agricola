@@ -89,6 +89,7 @@ export const TOOLING_INCLUDE = [
   'scripts/__tests__/vitest-results.test.ts',
   'scripts/__tests__/delete-comments.test.ts',
   'scripts/__tests__/invalid-databases.test.ts',
+  'scripts/__tests__/test-schemas.test.ts',
   'scripts/__tests__/local-services.test.ts',
   'scripts/__tests__/restart-local-*.test.ts',
   'scripts/__tests__/scenario-evidence.test.ts',
