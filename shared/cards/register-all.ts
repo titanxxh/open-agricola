@@ -1094,6 +1094,20 @@ import { F144_HarborMaster } from './F/F144_HarborMaster'
 import { F157_Powerhouse } from './F/F157_Powerhouse'
 import { F158_ShovelWorker } from './F/F158_ShovelWorker'
 import { F159_DoveHunter } from './F/F159_DoveHunter'
+import { G005_ClayExchange } from './G/G005_ClayExchange'
+import { G007_BarkBreads } from './G/G007_BarkBreads'
+import { G009_DairySupply } from './G/G009_DairySupply'
+import { G032_LargeFlock } from './G/G032_LargeFlock'
+import { G039_ExtensiveResume } from './G/G039_ExtensiveResume'
+import { G042_HarvestTotem } from './G/G042_HarvestTotem'
+import { G057_MasterOven } from './G/G057_MasterOven'
+import { G060_ShepherdsKitchen } from './G/G060_ShepherdsKitchen'
+import { G063_PrivateOven } from './G/G063_PrivateOven'
+import { G071_DualField } from './G/G071_DualField'
+import { G073_Market } from './G/G073_Market'
+import { G074_Sapling } from './G/G074_Sapling'
+import { G077_StoneSupport } from './G/G077_StoneSupport'
+import { G083_Allegory } from './G/G083_Allegory'
 import { M015_PeatBurnOff } from './M/M015_PeatBurnOff'
 import { M016_ClearFelling } from './M/M016_ClearFelling'
 import { M017_Reforestation } from './M/M017_Reforestation'
@@ -2321,6 +2335,20 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'F157_Powerhouse': F157_Powerhouse.impl,
   'F158_ShovelWorker': F158_ShovelWorker.impl,
   'F159_DoveHunter': F159_DoveHunter.impl,
+  'G005_ClayExchange': G005_ClayExchange.impl,
+  'G007_BarkBreads': G007_BarkBreads.impl,
+  'G009_DairySupply': G009_DairySupply.impl,
+  'G032_LargeFlock': G032_LargeFlock.impl,
+  'G039_ExtensiveResume': G039_ExtensiveResume.impl,
+  'G042_HarvestTotem': G042_HarvestTotem.impl,
+  'G057_MasterOven': G057_MasterOven.impl,
+  'G060_ShepherdsKitchen': G060_ShepherdsKitchen.impl,
+  'G063_PrivateOven': G063_PrivateOven.impl,
+  'G071_DualField': G071_DualField.impl,
+  'G073_Market': G073_Market.impl,
+  'G074_Sapling': G074_Sapling.impl,
+  'G077_StoneSupport': G077_StoneSupport.impl,
+  'G083_Allegory': G083_Allegory.impl,
   'M015_PeatBurnOff': M015_PeatBurnOff.impl,
   'M016_ClearFelling': M016_ClearFelling.impl,
   'M017_Reforestation': M017_Reforestation.impl,
