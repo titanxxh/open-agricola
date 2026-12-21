@@ -1021,9 +1021,7 @@ export class GameCore {
         this.syncDynamicActionSpaces()
       }
       this.engineStack.clear()
-      if (checkpoint.engineStackCursor.frames.length > 0) {
-        this.restoreEngineStackFromCursor(checkpoint.engineStackCursor)
-      }
+      this.restoreEngineStackFromCursor(checkpoint.engineStackCursor)
       this.history = checkpoint.history.slice()
       this.actionStartIndex = checkpoint.actionStartIndex
       this.actionStartPlayerSnapshot = checkpoint.actionStartPlayerSnapshot ? this.clonePlayer(checkpoint.actionStartPlayerSnapshot) : null
@@ -1038,7 +1036,11 @@ export class GameCore {
   }
 
   private restoreEngineStackFromCursor(cursor: EngineStackCursor): void {
-    if (!cursor || cursor.frames.length === 0) return
+    if (!cursor) return
+    if (cursor.frames.length === 0) {
+      this.engineStack.restoreFrameCounter(cursor.nextFrameId)
+      return
+    }
     this.engineStack = EngineStack.fromCursor(structuredClone(cursor), (source, snapshot, frame) => {
       const engine = this.createEngineFromSource(source, frame.ownerPlayerIndex)
       engine.restore(snapshot)
