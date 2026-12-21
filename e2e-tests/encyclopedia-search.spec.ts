@@ -1,6 +1,7 @@
 // @covers client/app/encyclopedia/
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { CATALOG, expectCatalog as expectCatalogPage, galleryEntries, galleryNames, LAYOUTS, newVisitor } from './helpers/encyclopedia'
+import { searchResultNames } from './helpers/encyclopedia-catalog'
 
 const searchBox = (page: Page) => page.getByRole('searchbox')
 const resultCount = (page: Page) => page.getByRole('heading', { name: /^Results: \d+$|^\d+ 条结果$/ })
@@ -34,17 +35,23 @@ for (const layout of LAYOUTS) {
       await expect(resultCount(page)).toHaveText('Results: 1')
       await expect(galleryEntries(page)).toHaveAccessibleName('View Baseboards')
 
-      await searchBox(page).fill('FIREPLACE vegetable')
-      await expect(resultCount(page)).toHaveText('Results: 5')
-      expect(await galleryNames(page))
+      const query = 'FIREPLACE vegetable'
+      const english = searchResultNames(query, 'en')
+      const chinese = searchResultNames(query, 'zh')
+      expect(english.slice(0, 5))
         .toEqual(['View Fireplace', 'View Fireplace', 'View Fireplace', 'View Vegetable Slicer', 'View Oriental Fireplace'])
+      expect(chinese.slice(0, 5)).toEqual(['查看 火炉', '查看 火炉', '查看 火炉', '查看 蔬果刨刀', '查看 东方火炉'])
+
+      await searchBox(page).fill(query)
+      await expect(resultCount(page)).toHaveText(`Results: ${english.length}`)
+      expect(await galleryNames(page)).toEqual(english)
       await page.screenshot({ path: test.info().outputPath('search-results.png') })
 
       await page.getByRole('button', { name: /^Display language/ }).click()
       await page.getByRole('option', { name: '简体中文' }).click()
-      await expect(resultCount(page)).toHaveText('5 条结果')
-      await expect(page.getByRole('searchbox', { name: '搜索卡牌' })).toHaveValue('FIREPLACE vegetable')
-      await expect.poll(() => galleryNames(page)).toEqual(['查看 火炉', '查看 火炉', '查看 火炉', '查看 蔬果刨刀', '查看 东方火炉'])
+      await expect(resultCount(page)).toHaveText(`${chinese.length} 条结果`)
+      await expect(page.getByRole('searchbox', { name: '搜索卡牌' })).toHaveValue(query)
+      await expect.poll(() => galleryNames(page)).toEqual(chinese)
     })
 
     test('Q1 waits for an input method to finish before searching', async ({ browserName }) => {

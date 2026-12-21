@@ -1,11 +1,11 @@
 // @covers client/app/encyclopedia/
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { CLASSIC_EDITION_ENABLED } from '../shared/contract/card-edition'
-import { classicCardDefinitions } from '../shared/cards/classic-catalog.generated'
 import {
   CATALOG, DESKTOP, expectNoHorizontalOverflow, expectResults, filterOption as option, filterPanel, filterSidebar as sidebar,
   galleryEntries, galleryNames, LANDSCAPE, MOBILE, NARROW, newVisitor, resultsHeading, selectedFilters, tabTo,
 } from './helpers/encyclopedia'
+import { switchedGroupResults } from './helpers/encyclopedia-catalog'
 
 async function openCatalog(page: Page) {
   await page.goto(CATALOG)
@@ -101,11 +101,12 @@ test.describe(DESKTOP.name, () => {
 
     await panel.getByRole('button', { name: 'Clear filters' }).click()
     await option(panel, 'Upgrade by returning a card').check()
-    await expectResults(page, 10)
+    const switchedUpgrades = switchedGroupResults({ cost: { resources: [], upgradeReturn: true } })
+    await expectResults(page, 10 + switchedUpgrades.length)
     expect(await galleryNames(page)).toEqual([
       'View Oriental Fireplace', 'View Earth Oven', 'View Oven Installation', 'View Open Grill',
       'View Living History Museum', 'View Cooking Hearth', 'View Cooking Hearth', 'View Cooking Hearth',
-      'View Cookhouse', 'View Cookhouse',
+      'View Cookhouse', 'View Cookhouse', ...switchedUpgrades,
     ])
 
     await panel.getByRole('button', { name: 'Clear filters' }).click()
@@ -138,7 +139,7 @@ test.describe(DESKTOP.name, () => {
     expect(await galleryNames(page)).toEqual(['View Mother PR01'])
     await minimum.fill('-1')
     await maximum.fill('0')
-    await expectResults(page, 14)
+    await expectResults(page, 14 + switchedGroupResults({ points: { min: -1, max: 0, unlisted: false } }).length)
     await option(panel, 'Father').check()
     await expectResults(page, 0)
     await option(panel, 'No fixed points listed').check()
@@ -242,10 +243,7 @@ test.describe(MOBILE.name, () => {
     await tabTo(page, page.getByRole('button', { name: 'Remove filter: Deck B' }))
     await page.keyboard.press('Enter')
 
-    const classicMatches = CLASSIC_EDITION_ENABLED
-      ? classicCardDefinitions.filter(card => typeof card.vp === 'number' && card.vp >= -1).length
-      : 0
-    await expectResults(page, 229 + classicMatches)
+    await expectResults(page, 229 + switchedGroupResults({ points: { min: -1, max: null, unlisted: false } }).length)
     await expect(page.getByRole('button', { name: 'Remove filter: Fixed points ≥ -1' })).toBeFocused()
   })
 })
@@ -314,14 +312,15 @@ test.describe(LANDSCAPE.name, () => {
 
     await option(panel, 'Marked with bonus points').check()
 
-    await expect(confirm).toHaveText('Show results (138)')
+    const bonusResults = 138 + switchedGroupResults({ extraVp: true }).length
+    await expect(confirm).toHaveText(`Show results (${bonusResults})`)
     await expect(close).toBeInViewport({ ratio: 1 })
     await expect(confirm).toBeInViewport({ ratio: 1 })
     await page.screenshot({ path: test.info().outputPath('landscape-filter-panel.png') })
 
     await confirm.click()
 
-    await expectResults(page, 138)
+    await expectResults(page, bonusResults)
     await expect(page.getByRole('button', { name: 'Filters (1)' })).toBeFocused()
     await expectNoHorizontalOverflow(page)
   })
