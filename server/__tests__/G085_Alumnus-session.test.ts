@@ -40,6 +40,15 @@ describe('G085 Alumnus', () => {
     expect(familySize(response.state.players[0]!)).toBe(3)
   })
 
+  it('positive: an occupation another card counts as played reaches the seventh', () => {
+    const response = setup(player => {
+      player.occupationPlayed = [CARD_ID, ...OTHERS.slice(0, 5)]
+      player.extraOccupationsFromCards = ['D105_Sculptor']
+    }).takeAction(0, 'wish-children')
+    expect(response.ok, response.error).toBe(true)
+    expect(familySize(response.state.players[0]!)).toBe(3)
+  })
+
   it('negative: with six occupations the full house blocks Family Growth', () => {
     const session = setup(player => { player.occupationPlayed = [CARD_ID, ...OTHERS.slice(0, 5)] })
     const response = session.takeAction(0, 'wish-children')

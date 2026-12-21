@@ -7,7 +7,7 @@ const CARD_ID = 'G085_Alumnus'
 const cardImpl = {
   effect: {
     id: CARD_ID,
-    computeExtraRoomCapacity: player => collectCardsAs(player, 'occupation').length >= 7 ? 1 : 0,
+    computeExtraRoomCapacity: player => collectCardsAs(player, 'occupation').length + player.extraOccupationsFromCards.length >= 7 ? 1 : 0,
   },
   reaches: [] as readonly string[],
 } satisfies CardImpl
