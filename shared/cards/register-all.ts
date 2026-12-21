@@ -1136,6 +1136,20 @@ import { H038_Rake } from './H/H038_Rake'
 import { H044_Dovecote } from './H/H044_Dovecote'
 import { H061_SimpleFireplace } from './H/H061_SimpleFireplace'
 import { H062_RamMill } from './H/H062_RamMill'
+import { H090_SelfMadeMan } from './H/H090_SelfMadeMan'
+import { H099_Handyman } from './H/H099_Handyman'
+import { H100_ChoirBoy } from './H/H100_ChoirBoy'
+import { H102_GameDesigner } from './H/H102_GameDesigner'
+import { H106_Cook } from './H/H106_Cook'
+import { H110_MasterBrewer } from './H/H110_MasterBrewer'
+import { H117_WoodDeliveryman } from './H/H117_WoodDeliveryman'
+import { H125_Dockworker } from './H/H125_Dockworker'
+import { H128_NewlyRich } from './H/H128_NewlyRich'
+import { H134_WoodenHutWhittler } from './H/H134_WoodenHutWhittler'
+import { H137_Turner } from './H/H137_Turner'
+import { H140_Potter } from './H/H140_Potter'
+import { H144_ReedCollector } from './H/H144_ReedCollector'
+import { H165_Swineherd } from './H/H165_Swineherd'
 import { M015_PeatBurnOff } from './M/M015_PeatBurnOff'
 import { M016_ClearFelling } from './M/M016_ClearFelling'
 import { M017_Reforestation } from './M/M017_Reforestation'
@@ -2405,6 +2419,20 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'H044_Dovecote': H044_Dovecote.impl,
   'H061_SimpleFireplace': H061_SimpleFireplace.impl,
   'H062_RamMill': H062_RamMill.impl,
+  'H090_SelfMadeMan': H090_SelfMadeMan.impl,
+  'H099_Handyman': H099_Handyman.impl,
+  'H100_ChoirBoy': H100_ChoirBoy.impl,
+  'H102_GameDesigner': H102_GameDesigner.impl,
+  'H106_Cook': H106_Cook.impl,
+  'H110_MasterBrewer': H110_MasterBrewer.impl,
+  'H117_WoodDeliveryman': H117_WoodDeliveryman.impl,
+  'H125_Dockworker': H125_Dockworker.impl,
+  'H128_NewlyRich': H128_NewlyRich.impl,
+  'H134_WoodenHutWhittler': H134_WoodenHutWhittler.impl,
+  'H137_Turner': H137_Turner.impl,
+  'H140_Potter': H140_Potter.impl,
+  'H144_ReedCollector': H144_ReedCollector.impl,
+  'H165_Swineherd': H165_Swineherd.impl,
   'M015_PeatBurnOff': M015_PeatBurnOff.impl,
   'M016_ClearFelling': M016_ClearFelling.impl,
   'M017_Reforestation': M017_Reforestation.impl,

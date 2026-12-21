@@ -30,6 +30,8 @@ const OTHER_MECHANISM: Record<string, string> = {
   D062_BeerTap: 'a feeding-phase exchange',
   E159_OldMiser: 'a feeding requirement modifier',
   F159_DoveHunter: 'a feeding-phase exchange',
+  H106_Cook: 'a feeding requirement modifier',
+  H110_MasterBrewer: 'a feeding-phase exchange',
   M032_PeatHut: 'the heating requirement',
   M053_ForestHut: 'the returning home step that brings its person back',
   Major_Moor_RidingStables: 'goods on round spaces, received at StartOfTurn',

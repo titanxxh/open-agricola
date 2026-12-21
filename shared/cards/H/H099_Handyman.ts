@@ -1,8 +1,26 @@
 import { defineOccupationCard } from '../card-source'
+import { getAvailableStableSupplyCount, getOwnOrdinaryFenceReserveCount } from '../../domain/supply-tokens'
+import { inactiveWorkersInSupply } from '../../domain/player'
+import type { CardImpl } from '../registry'
+
+const CARD_ID = 'H099_Handyman'
+
+const cardImpl = {
+  effect: {
+    id: CARD_ID,
+    computeBonusScore: (state, player) => {
+      const left = getOwnOrdinaryFenceReserveCount(player)
+        + getAvailableStableSupplyCount(state, player)
+        + inactiveWorkersInSupply(player).length
+      return Math.max(0, 5 - left)
+    },
+  },
+  reaches: [] as readonly string[],
+} satisfies CardImpl
 
 export const H099_Handyman = defineOccupationCard({
   meta: {
-    id: "H099_Handyman",
+    id: CARD_ID,
     name: "Handyman",
     deck: "H",
     number: 99,
@@ -11,6 +29,9 @@ export const H099_Handyman = defineOccupationCard({
     cost: {},
     extraVp: true,
     players: "1+",
-    implemented: false,
+    maxRound: 10,
   },
+  impl: cardImpl,
 })
+
+export const H099_Handyman_impl = H099_Handyman.impl
