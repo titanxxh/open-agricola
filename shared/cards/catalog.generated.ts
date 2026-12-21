@@ -16439,7 +16439,6 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
       }
     ],
     "passing": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -16470,7 +16469,6 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
       "wood": 1
     },
     "passing": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -16506,7 +16504,6 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
       "food": 1
     },
     "passing": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -16895,7 +16892,6 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     },
     "extraVp": true,
     "prerequisite": "4 Sheep",
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -17031,7 +17027,6 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "occupationPrerequisites": {
       "max": 0
     },
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -17082,7 +17077,6 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     },
     "vp": 1,
     "prerequisite": "1 Grain Field",
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -17361,7 +17355,21 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
       "min": 4
     },
     "isBaking": true,
-    "implemented": false,
+    "ovenIdentity": true,
+    "exchanges": [
+      {
+        "from": {
+          "grain": 1
+        },
+        "to": {
+          "food": 5
+        },
+        "max": 2,
+        "triggers": [
+          "bake-bread"
+        ]
+      }
+    ],
     "kind": "minor"
   },
   {
@@ -17419,7 +17427,19 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "vp": 1,
     "prerequisite": "1 Sheep",
     "isCookery": true,
-    "implemented": false,
+    "exchanges": [
+      {
+        "from": {
+          "sheep": 1
+        },
+        "to": {
+          "food": 2
+        },
+        "triggers": [
+          "anytime"
+        ]
+      }
+    ],
     "kind": "minor"
   },
   {
@@ -17479,7 +17499,21 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "vp": 2,
     "prerequisite": "1 Stable",
     "isBaking": true,
-    "implemented": false,
+    "ovenIdentity": true,
+    "exchanges": [
+      {
+        "from": {
+          "grain": 1
+        },
+        "to": {
+          "food": 5
+        },
+        "max": 1,
+        "triggers": [
+          "bake-bread"
+        ]
+      }
+    ],
     "kind": "minor"
   },
   {
@@ -17608,7 +17642,14 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "occupationPrerequisites": {
       "min": 2
     },
-    "implemented": false,
+    "isField": true,
+    "cardField": {
+      "allowedCrops": [
+        "grain",
+        "vegetable"
+      ],
+      "capacity": 2
+    },
     "kind": "minor"
   },
   {
@@ -17641,7 +17682,6 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
       "wood": 2,
       "clay": 2
     },
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -17656,7 +17696,6 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {
       "wood": 2
     },
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -17704,7 +17743,6 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {
       "stone": 1
     },
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -17798,7 +17836,6 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
       "wood": 5
     },
     "vp": 1,
-    "implemented": false,
     "kind": "minor"
   },
   {

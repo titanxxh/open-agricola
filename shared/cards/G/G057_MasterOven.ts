@@ -1,8 +1,24 @@
 import { defineMinorCard } from '../card-source'
+import type { CardImpl } from '../registry'
+
+const CARD_ID = 'G057_MasterOven'
+
+const cardImpl = {
+  effect: {
+    id: CARD_ID,
+    onBuy: () => ({
+      type: 'leaf' as const,
+      actionId: 'bake-bread',
+      sourceCard: CARD_ID,
+      optional: true,
+    }),
+  },
+  reaches: [] as readonly string[],
+} satisfies CardImpl
 
 export const G057_MasterOven = defineMinorCard({
   meta: {
-    id: "G057_MasterOven",
+    id: CARD_ID,
     name: "Master Oven",
     deck: "G",
     number: 57,
@@ -17,6 +33,12 @@ export const G057_MasterOven = defineMinorCard({
     prerequisite: "4 Occupations",
     occupationPrerequisites: { min: 4 },
     isBaking: true,
-    implemented: false,
+    ovenIdentity: true,
+    exchanges: [
+      { from: { grain: 1 }, to: { food: 5 }, max: 2, triggers: ['bake-bread'] },
+    ],
   },
+  impl: cardImpl,
 })
+
+export const G057_MasterOven_impl = G057_MasterOven.impl
