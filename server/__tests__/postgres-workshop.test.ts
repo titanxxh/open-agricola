@@ -1,12 +1,11 @@
-import { getTestDatabaseUrl } from './_helpers/postgres'
-import { randomUUID } from 'node:crypto'
+import { getTestDatabaseUrl, testSchemaName } from './_helpers/postgres'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { PostgresDatabase } from '../database/postgres'
 import { migratePostgres } from '../database/migrations'
 import { checkpointDraft, createCard, pinCurrentDraftVersion, type WorkshopDraft } from '../workshop-drafts'
 
 const connectionString = getTestDatabaseUrl()
-const schema = `test_${randomUUID().replaceAll('-', '')}`
+const schema = testSchemaName()
 const admin = new PostgresDatabase({ connectionString })
 const db = new PostgresDatabase({ connectionString, schema })
 beforeAll(async () => {

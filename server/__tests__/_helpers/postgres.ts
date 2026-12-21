@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -6,6 +6,14 @@ import { parseEnv } from 'node:util'
 import { PostgresDatabase } from '../../database/postgres'
 import { migratePostgres } from '../../database/migrations'
 import { releaseAll } from './release-all'
+
+export function testSchemaName(now = Date.now()): string {
+  const bytes = randomBytes(16)
+  bytes.writeUIntBE(now, 0, 6)
+  bytes[6] = (bytes[6] & 0x0f) | 0x70
+  bytes[8] = (bytes[8] & 0x3f) | 0x80
+  return `test_${bytes.toString('hex')}`
+}
 
 export function getTestDatabaseUrl(): string {
   const root = dirname(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' }).trim())
@@ -135,7 +143,7 @@ async function createReusableTestDatabase(pool: SchemaPool): Promise<PostgresDat
   const connectionString = getTestDatabaseUrl()
   const admin = pool.admin ??= new PostgresDatabase({ connectionString, max: 1 })
   const reused = pool.idle.pop()
-  const schema = reused ?? `test_${randomUUID().replaceAll('-', '')}`
+  const schema = reused ?? testSchemaName()
   const db = new PostgresDatabase({ connectionString, schema, max: 4 })
   const closeDb = db.close.bind(db)
   const drop = async () => {
@@ -175,7 +183,7 @@ async function createReusableTestDatabase(pool: SchemaPool): Promise<PostgresDat
 export async function createTestDatabase(): Promise<PostgresDatabase> {
   if (schemaPool) return createReusableTestDatabase(schemaPool)
   const connectionString = getTestDatabaseUrl()
-  const schema = `test_${randomUUID().replaceAll('-', '')}`
+  const schema = testSchemaName()
   const admin = new PostgresDatabase({ connectionString, max: 1 })
   const db = new PostgresDatabase({ connectionString, schema, max: 4 })
   const closeDb = db.close.bind(db)

@@ -1,10 +1,9 @@
-import { createTestDatabase, getTestDatabaseUrl } from './_helpers/postgres'
-import { randomUUID } from 'node:crypto'
+import { createTestDatabase, getTestDatabaseUrl, testSchemaName } from './_helpers/postgres'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import { PostgresDatabase } from '../database/postgres'
 import { migratePostgres } from '../database/migrations'
 
-const schema = `test_${randomUUID().replaceAll('-', '')}`
+const schema = testSchemaName()
 const connectionString = getTestDatabaseUrl()
 if (!connectionString) throw new Error('TEST_DATABASE_URL is required for PostgreSQL integration tests')
 const admin = new PostgresDatabase({ connectionString })
