@@ -10,6 +10,7 @@ const cardImpl = {
     id: CARD_ID,
     onBuy: (_state, player) => {
       const others = collectCardsAs(player, 'occupation').filter(cardId => cardId !== CARD_ID).length
+        + player.extraOccupationsFromCards.length
       const counted = Math.min(4, others)
       if (counted <= 0) return
       return gainLeaf(CARD_ID, { food: 2 * counted })

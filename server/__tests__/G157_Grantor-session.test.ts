@@ -44,6 +44,14 @@ describe('G157 Grantor', () => {
     expect(grantedFood(five)).toBe(8)
   })
 
+  it('positive: an occupation another card counts as played is one of the others', () => {
+    const response = playOccupation(setup(player => {
+      player.occupationPlayed = OTHERS.slice(0, 2)
+      player.extraOccupationsFromCards = [OTHERS[2]!]
+    }), CARD_ID)
+    expect(grantedFood(response)).toBe(6)
+  })
+
   it('negative: as the first occupation, or with only an opponent\'s occupations, it gives nothing', () => {
     const response = playOccupation(setup((_player, state) => {
       state.players[1]!.occupationPlayed = OTHERS.slice(0, 3)
