@@ -1108,6 +1108,20 @@ import { G073_Market } from './G/G073_Market'
 import { G074_Sapling } from './G/G074_Sapling'
 import { G077_StoneSupport } from './G/G077_StoneSupport'
 import { G083_Allegory } from './G/G083_Allegory'
+import { G085_Alumnus } from './G/G085_Alumnus'
+import { G091_RestlessFather } from './G/G091_RestlessFather'
+import { G094_CompostFarmer } from './G/G094_CompostFarmer'
+import { G095_CactusLover } from './G/G095_CactusLover'
+import { G098_RuleBreaker } from './G/G098_RuleBreaker'
+import { G100_Photographer } from './G/G100_Photographer'
+import { G101_TrinketCollector } from './G/G101_TrinketCollector'
+import { G105_Tarzan } from './G/G105_Tarzan'
+import { G110_UniversalEducator } from './G/G110_UniversalEducator'
+import { G112_RamWrangler } from './G/G112_RamWrangler'
+import { G113_OvenAdmirer } from './G/G113_OvenAdmirer'
+import { G117_BarrelMaker } from './G/G117_BarrelMaker'
+import { G120_CoalMiner } from './G/G120_CoalMiner'
+import { G157_Grantor } from './G/G157_Grantor'
 import { M015_PeatBurnOff } from './M/M015_PeatBurnOff'
 import { M016_ClearFelling } from './M/M016_ClearFelling'
 import { M017_Reforestation } from './M/M017_Reforestation'
@@ -2349,6 +2363,20 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'G074_Sapling': G074_Sapling.impl,
   'G077_StoneSupport': G077_StoneSupport.impl,
   'G083_Allegory': G083_Allegory.impl,
+  'G085_Alumnus': G085_Alumnus.impl,
+  'G091_RestlessFather': G091_RestlessFather.impl,
+  'G094_CompostFarmer': G094_CompostFarmer.impl,
+  'G095_CactusLover': G095_CactusLover.impl,
+  'G098_RuleBreaker': G098_RuleBreaker.impl,
+  'G100_Photographer': G100_Photographer.impl,
+  'G101_TrinketCollector': G101_TrinketCollector.impl,
+  'G105_Tarzan': G105_Tarzan.impl,
+  'G110_UniversalEducator': G110_UniversalEducator.impl,
+  'G112_RamWrangler': G112_RamWrangler.impl,
+  'G113_OvenAdmirer': G113_OvenAdmirer.impl,
+  'G117_BarrelMaker': G117_BarrelMaker.impl,
+  'G120_CoalMiner': G120_CoalMiner.impl,
+  'G157_Grantor': G157_Grantor.impl,
   'M015_PeatBurnOff': M015_PeatBurnOff.impl,
   'M016_ClearFelling': M016_ClearFelling.impl,
   'M017_Reforestation': M017_Reforestation.impl,
