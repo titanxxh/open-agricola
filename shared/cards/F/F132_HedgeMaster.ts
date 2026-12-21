@@ -1,8 +1,33 @@
 import { defineOccupationCard } from '../card-source'
+import { bonusVpLeaf } from '../helpers/pay-gain-node'
+import { countNewFenceEdges } from '../helpers/fence-events'
+import type { CardImpl } from '../registry'
+
+const CARD_ID = 'F132_HedgeMaster'
+
+const cardImpl = {
+  effect: {
+    id: CARD_ID,
+    onBuy: () => ({ type: 'leaf', actionId: 'fence', sourceCard: CARD_ID, optional: true }),
+  },
+  listeners: [
+    {
+      id: 'F132-hedge-master-after-fence',
+      cardIds: [CARD_ID],
+      actions: ['fence'],
+      phases: ['after'],
+      handler: (context) =>
+        countNewFenceEdges(context) > 0
+          ? { sourceCard: CARD_ID, flow: bonusVpLeaf(CARD_ID) }
+          : undefined,
+    },
+  ],
+  reaches: [] as readonly string[],
+} satisfies CardImpl
 
 export const F132_HedgeMaster = defineOccupationCard({
   meta: {
-    id: "F132_HedgeMaster",
+    id: CARD_ID,
     name: "Hedge Master",
     deck: "F",
     number: 132,
@@ -11,6 +36,8 @@ export const F132_HedgeMaster = defineOccupationCard({
     cost: {},
     extraVp: true,
     players: "3+",
-    implemented: false,
   },
+  impl: cardImpl,
 })
+
+export const F132_HedgeMaster_impl = F132_HedgeMaster.impl

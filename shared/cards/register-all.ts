@@ -1080,6 +1080,20 @@ import { F063_Steamer } from './F/F063_Steamer'
 import { F070_FlowerPots } from './F/F070_FlowerPots'
 import { F078_FullBottomedWig } from './F/F078_FullBottomedWig'
 import { F080_MountainCave } from './F/F080_MountainCave'
+import { F091_RacingStableManager } from './F/F091_RacingStableManager'
+import { F095_Businesswoman } from './F/F095_Businesswoman'
+import { F111_DrinkerOfAbsinthe } from './F/F111_DrinkerOfAbsinthe'
+import { F112_GrainSpeculator } from './F/F112_GrainSpeculator'
+import { F115_LandscapeGardener } from './F/F115_LandscapeGardener'
+import { F116_Stonepiler } from './F/F116_Stonepiler'
+import { F126_Singer } from './F/F126_Singer'
+import { F132_HedgeMaster } from './F/F132_HedgeMaster'
+import { F133_Minimalist } from './F/F133_Minimalist'
+import { F143_StoneDeliveryman } from './F/F143_StoneDeliveryman'
+import { F144_HarborMaster } from './F/F144_HarborMaster'
+import { F157_Powerhouse } from './F/F157_Powerhouse'
+import { F158_ShovelWorker } from './F/F158_ShovelWorker'
+import { F159_DoveHunter } from './F/F159_DoveHunter'
 import { M015_PeatBurnOff } from './M/M015_PeatBurnOff'
 import { M016_ClearFelling } from './M/M016_ClearFelling'
 import { M017_Reforestation } from './M/M017_Reforestation'
@@ -2293,6 +2307,20 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'F070_FlowerPots': F070_FlowerPots.impl,
   'F078_FullBottomedWig': F078_FullBottomedWig.impl,
   'F080_MountainCave': F080_MountainCave.impl,
+  'F091_RacingStableManager': F091_RacingStableManager.impl,
+  'F095_Businesswoman': F095_Businesswoman.impl,
+  'F111_DrinkerOfAbsinthe': F111_DrinkerOfAbsinthe.impl,
+  'F112_GrainSpeculator': F112_GrainSpeculator.impl,
+  'F115_LandscapeGardener': F115_LandscapeGardener.impl,
+  'F116_Stonepiler': F116_Stonepiler.impl,
+  'F126_Singer': F126_Singer.impl,
+  'F132_HedgeMaster': F132_HedgeMaster.impl,
+  'F133_Minimalist': F133_Minimalist.impl,
+  'F143_StoneDeliveryman': F143_StoneDeliveryman.impl,
+  'F144_HarborMaster': F144_HarborMaster.impl,
+  'F157_Powerhouse': F157_Powerhouse.impl,
+  'F158_ShovelWorker': F158_ShovelWorker.impl,
+  'F159_DoveHunter': F159_DoveHunter.impl,
   'M015_PeatBurnOff': M015_PeatBurnOff.impl,
   'M016_ClearFelling': M016_ClearFelling.impl,
   'M017_Reforestation': M017_Reforestation.impl,

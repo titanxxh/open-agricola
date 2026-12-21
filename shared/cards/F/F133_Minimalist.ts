@@ -1,8 +1,19 @@
 import { defineOccupationCard } from '../card-source'
+import type { CardImpl } from '../registry'
+
+const CARD_ID = 'F133_Minimalist'
+
+const cardImpl = {
+  effect: {
+    id: CARD_ID,
+    computeBonusScore: (_state, player) =>
+      [9, 6, 4, 2][new Set([...player.minorPlayed, ...player.improvements]).size] ?? 0,
+  },
+} satisfies CardImpl
 
 export const F133_Minimalist = defineOccupationCard({
   meta: {
-    id: "F133_Minimalist",
+    id: CARD_ID,
     name: "Minimalist",
     deck: "F",
     number: 133,
@@ -11,6 +22,8 @@ export const F133_Minimalist = defineOccupationCard({
     cost: {},
     extraVp: true,
     players: "3+",
-    implemented: false,
   },
+  impl: cardImpl,
 })
+
+export const F133_Minimalist_impl = F133_Minimalist.impl
