@@ -19049,7 +19049,6 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     },
     "prerequisite": "Clay House",
     "passing": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -19096,7 +19095,6 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "passing": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -19134,7 +19132,6 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
       }
     ],
     "passing": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -19152,7 +19149,6 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
       "max": 0
     },
     "passing": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -19166,7 +19162,6 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "passing": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -19184,7 +19179,6 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
       "min": 1
     },
     "passing": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -19259,7 +19253,6 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
       "Each time you renovate or build a Room, you can replace a cost of 1 or 2 <REED> with an equal amount of <CLAY>."
     ],
     "cost": {},
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -19535,7 +19528,6 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "extraVp": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -19584,7 +19576,6 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
       "wood": 2
     },
     "extraVp": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -19638,7 +19629,6 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     },
     "vp": 2,
     "prerequisite": "see below",
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -19654,7 +19644,6 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
       "wood": 1
     },
     "extraVp": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -19748,7 +19737,6 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
       "stone": 2
     },
     "vp": 2,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -20032,7 +20020,63 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "vp": 1,
     "isBaking": true,
     "isCookery": true,
-    "implemented": false,
+    "exchanges": [
+      {
+        "from": {
+          "vegetable": 1
+        },
+        "to": {
+          "food": 2
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "boar": 1
+        },
+        "to": {
+          "food": 2
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "sheep": 1
+        },
+        "to": {
+          "food": 1
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "cattle": 1
+        },
+        "to": {
+          "food": 3
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "grain": 1
+        },
+        "to": {
+          "food": 2
+        },
+        "triggers": [
+          "bake-bread"
+        ]
+      }
+    ],
     "kind": "minor"
   },
   {
@@ -20049,7 +20093,19 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
       "stone": 1
     },
     "vp": 2,
-    "implemented": false,
+    "exchanges": [
+      {
+        "from": {
+          "grain": 1
+        },
+        "to": {
+          "food": 2
+        },
+        "triggers": [
+          "anytime"
+        ]
+      }
+    ],
     "kind": "minor"
   },
   {

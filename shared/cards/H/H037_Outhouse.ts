@@ -1,8 +1,18 @@
 import { defineMinorCard } from '../card-source'
+import type { CardImpl } from '../registry'
+import { countOccupations } from '../helpers/prerequisites'
+
+const CARD_ID = 'H037_Outhouse'
+
+const cardImpl = {
+  prerequisiteCheck: (player, state) =>
+    (state?.players ?? []).some(other => other.id !== player.id && countOccupations(other) < 2),
+  reaches: [] as readonly string[],
+} satisfies CardImpl
 
 export const H037_Outhouse = defineMinorCard({
   meta: {
-    id: "H037_Outhouse",
+    id: CARD_ID,
     name: "Outhouse",
     deck: "H",
     number: 37,
@@ -11,6 +21,8 @@ export const H037_Outhouse = defineMinorCard({
     cost: { wood: 1, clay: 1 },
     vp: 2,
     prerequisite: "see below",
-    implemented: false,
   },
+  impl: cardImpl,
 })
+
+export const H037_Outhouse_impl = H037_Outhouse.impl

@@ -1122,6 +1122,20 @@ import { G113_OvenAdmirer } from './G/G113_OvenAdmirer'
 import { G117_BarrelMaker } from './G/G117_BarrelMaker'
 import { G120_CoalMiner } from './G/G120_CoalMiner'
 import { G157_Grantor } from './G/G157_Grantor'
+import { H001_ClayHouseExtension } from './H/H001_ClayHouseExtension'
+import { H004_BuildingMaterial } from './H/H004_BuildingMaterial'
+import { H006_HelpfulNeighbors } from './H/H006_HelpfulNeighbors'
+import { H007_Alms } from './H/H007_Alms'
+import { H008_CornSheaf } from './H/H008_CornSheaf'
+import { H009_SheepBreeding } from './H/H009_SheepBreeding'
+import { H014_ClayRoof } from './H/H014_ClayRoof'
+import { H031_TamePony } from './H/H031_TamePony'
+import { H034_WoodenGable } from './H/H034_WoodenGable'
+import { H037_Outhouse } from './H/H037_Outhouse'
+import { H038_Rake } from './H/H038_Rake'
+import { H044_Dovecote } from './H/H044_Dovecote'
+import { H061_SimpleFireplace } from './H/H061_SimpleFireplace'
+import { H062_RamMill } from './H/H062_RamMill'
 import { M015_PeatBurnOff } from './M/M015_PeatBurnOff'
 import { M016_ClearFelling } from './M/M016_ClearFelling'
 import { M017_Reforestation } from './M/M017_Reforestation'
@@ -2377,6 +2391,20 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'G117_BarrelMaker': G117_BarrelMaker.impl,
   'G120_CoalMiner': G120_CoalMiner.impl,
   'G157_Grantor': G157_Grantor.impl,
+  'H001_ClayHouseExtension': H001_ClayHouseExtension.impl,
+  'H004_BuildingMaterial': H004_BuildingMaterial.impl,
+  'H006_HelpfulNeighbors': H006_HelpfulNeighbors.impl,
+  'H007_Alms': H007_Alms.impl,
+  'H008_CornSheaf': H008_CornSheaf.impl,
+  'H009_SheepBreeding': H009_SheepBreeding.impl,
+  'H014_ClayRoof': H014_ClayRoof.impl,
+  'H031_TamePony': H031_TamePony.impl,
+  'H034_WoodenGable': H034_WoodenGable.impl,
+  'H037_Outhouse': H037_Outhouse.impl,
+  'H038_Rake': H038_Rake.impl,
+  'H044_Dovecote': H044_Dovecote.impl,
+  'H061_SimpleFireplace': H061_SimpleFireplace.impl,
+  'H062_RamMill': H062_RamMill.impl,
   'M015_PeatBurnOff': M015_PeatBurnOff.impl,
   'M016_ClearFelling': M016_ClearFelling.impl,
   'M017_Reforestation': M017_Reforestation.impl,
