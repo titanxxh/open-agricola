@@ -1,13 +1,13 @@
 {
   "format": 1,
   "repository": "titanxxh/open-agricola",
-  "baselineMainSha": "948bbac45c0b31d8386c9fd707ca6597efe06834",
+  "baselineMainSha": "3ca1799d7fe0b1cedffd141e6974b668cd771b8d",
   "features": [
     {
       "id": "pre-identity",
       "dependsOn": [],
       "sourceSha": "087e71b429fb2316972ab57db65369f8d928a619",
-      "integratedSha": "092e123c5dc5f24faa24cdd79348907136c8aee6"
+      "integratedSha": "ff17d2fd4c799f292c3107119e8c1b035de829cd"
     },
     {
       "id": "pre-lifecycle",
@@ -15,7 +15,7 @@
         "pre-identity"
       ],
       "sourceSha": "de07e4f5ff291d0d65bd7f9507d52ba15e213ea5",
-      "integratedSha": "6153843671c6d40d49170e5c054e024c998a1a3b"
+      "integratedSha": "88620025a7ba2f67562671f7d58685a00a67ac05"
     },
     {
       "id": "private-replay",
@@ -24,7 +24,7 @@
         "pre-lifecycle"
       ],
       "sourceSha": "de07e4f5ff291d0d65bd7f9507d52ba15e213ea5",
-      "integratedSha": "6153843671c6d40d49170e5c054e024c998a1a3b"
+      "integratedSha": "88620025a7ba2f67562671f7d58685a00a67ac05"
     },
     {
       "id": "team-cooperation",
@@ -32,19 +32,19 @@
         "pre-identity"
       ],
       "sourceSha": "de07e4f5ff291d0d65bd7f9507d52ba15e213ea5",
-      "integratedSha": "273bd740d5a70f5e68b1e79d1b0ec9fed6cb7c64"
+      "integratedSha": "9761aa2da4f50c6d2450a8514ee4dbee6d570126"
     },
     {
       "id": "classic-edition",
       "dependsOn": [],
       "sourceSha": "dc2fd8567b884e0cfb1b9ebbc07cad83809b4eb9",
-      "integratedSha": "fb26c4641cd75d4dbdfe94c3e555475854fdbd39"
+      "integratedSha": "9e108f1029e0375670bb9c556dae4526c542f478"
     },
     {
       "id": "fgh-decks",
       "dependsOn": [],
       "sourceSha": "2b7c4b8844489233d563ad353764997bc6bfa847",
-      "integratedSha": "e7e3b7e07a84377adc325f261350f756f9a25004"
+      "integratedSha": "37efb20d021541afa8f614cb540fcc25e9a22750"
     }
   ]
 }
