@@ -1,8 +1,20 @@
 import { defineMinorCard } from '../card-source'
+import type { CardImpl } from '../registry'
+import { gainLeaf } from '../helpers/pay-gain-node'
+
+const CARD_ID = 'H009_SheepBreeding'
+
+const cardImpl = {
+  effect: {
+    id: CARD_ID,
+    onBuy: () => gainLeaf(CARD_ID, { sheep: 1 }),
+  },
+  reaches: [] as readonly string[],
+} satisfies CardImpl
 
 export const H009_SheepBreeding = defineMinorCard({
   meta: {
-    id: "H009_SheepBreeding",
+    id: CARD_ID,
     name: "Sheep Breeding",
     deck: "H",
     number: 9,
@@ -12,6 +24,8 @@ export const H009_SheepBreeding = defineMinorCard({
     prerequisite: "1 Occupation",
     occupationPrerequisites: { min: 1 },
     passing: true,
-    implemented: false,
   },
+  impl: cardImpl,
 })
+
+export const H009_SheepBreeding_impl = H009_SheepBreeding.impl
