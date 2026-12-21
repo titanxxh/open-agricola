@@ -15228,7 +15228,6 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
@@ -15284,7 +15283,6 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
@@ -15513,7 +15511,6 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
@@ -15527,7 +15524,6 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
@@ -15570,7 +15566,14 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "isField": true,
+    "cardField": {
+      "allowedCrops": [
+        "grain",
+        "vegetable"
+      ],
+      "capacity": 2
+    },
     "kind": "occupation"
   },
   {
@@ -15584,7 +15587,6 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
@@ -15725,7 +15727,6 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
@@ -15811,7 +15812,6 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "extraVp": true,
     "players": "3+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
@@ -15826,7 +15826,6 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "extraVp": true,
     "players": "3+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
@@ -15969,7 +15968,6 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "3+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
@@ -15983,7 +15981,6 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "3+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
@@ -16167,7 +16164,6 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "4+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
@@ -16181,7 +16177,6 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "4+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
@@ -16195,7 +16190,34 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "4+",
-    "implemented": false,
+    "exchanges": [
+      {
+        "from": {
+          "sheep": 1
+        },
+        "to": {
+          "food": 4
+        },
+        "max": 1,
+        "sourceId": "F159_DoveHunter",
+        "triggers": [
+          "harvest"
+        ]
+      },
+      {
+        "from": {
+          "cattle": 1
+        },
+        "to": {
+          "food": 6
+        },
+        "max": 1,
+        "sourceId": "F159_DoveHunter",
+        "triggers": [
+          "harvest"
+        ]
+      }
+    ],
     "kind": "occupation"
   },
   {
