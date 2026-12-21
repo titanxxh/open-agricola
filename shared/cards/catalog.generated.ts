@@ -20542,7 +20542,6 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
@@ -20670,7 +20669,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "extraVp": true,
     "players": "1+",
-    "implemented": false,
+    "maxRound": 10,
     "kind": "occupation"
   },
   {
@@ -20685,7 +20684,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "extraVp": true,
     "players": "1+",
-    "implemented": false,
+    "maxRound": 11,
     "kind": "occupation"
   },
   {
@@ -20715,7 +20714,28 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "extraVp": true,
     "players": "1+",
-    "implemented": false,
+    "exchanges": [
+      {
+        "from": {
+          "wood": 1,
+          "clay": 1,
+          "reed": 1,
+          "stone": 1
+        },
+        "to": {
+          "food": 1,
+          "vegetable": 1
+        },
+        "triggers": [
+          "anytime"
+        ],
+        "sourceId": "H102_GameDesigner",
+        "sideEffect": {
+          "type": "bonusVp",
+          "amount": 1
+        }
+      }
+    ],
     "kind": "occupation"
   },
   {
@@ -20771,7 +20791,6 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
@@ -20827,7 +20846,34 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "exchanges": [
+      {
+        "from": {
+          "wood": 1
+        },
+        "to": {
+          "food": 2
+        },
+        "max": 1,
+        "sourceId": "H110_MasterBrewer",
+        "triggers": [
+          "harvest"
+        ]
+      },
+      {
+        "from": {
+          "grain": 1
+        },
+        "to": {
+          "food": 3
+        },
+        "max": 1,
+        "sourceId": "H110_MasterBrewer",
+        "triggers": [
+          "harvest"
+        ]
+      }
+    ],
     "kind": "occupation"
   },
   {
@@ -20925,7 +20971,6 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
@@ -21037,7 +21082,228 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "exchanges": [
+      {
+        "from": {
+          "wood": 3
+        },
+        "to": {
+          "grain": 1
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "wood": 3
+        },
+        "to": {
+          "clay": 1
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "wood": 3
+        },
+        "to": {
+          "reed": 1
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "wood": 3
+        },
+        "to": {
+          "stone": 1
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "clay": 2
+        },
+        "to": {
+          "grain": 1
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "clay": 2
+        },
+        "to": {
+          "wood": 1
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "clay": 2
+        },
+        "to": {
+          "reed": 1
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "clay": 2
+        },
+        "to": {
+          "stone": 1
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "reed": 2
+        },
+        "to": {
+          "grain": 1
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "reed": 2
+        },
+        "to": {
+          "wood": 1
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "reed": 2
+        },
+        "to": {
+          "clay": 1
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "reed": 2
+        },
+        "to": {
+          "stone": 1
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "stone": 2
+        },
+        "to": {
+          "grain": 1
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "stone": 2
+        },
+        "to": {
+          "wood": 1
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "stone": 2
+        },
+        "to": {
+          "clay": 1
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "stone": 2
+        },
+        "to": {
+          "reed": 1
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "grain": 2
+        },
+        "to": {
+          "wood": 1
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "grain": 2
+        },
+        "to": {
+          "clay": 1
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "grain": 2
+        },
+        "to": {
+          "reed": 1
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "grain": 2
+        },
+        "to": {
+          "stone": 1
+        },
+        "triggers": [
+          "anytime"
+        ]
+      }
+    ],
     "kind": "occupation"
   },
   {
@@ -21079,7 +21345,6 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "3+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
@@ -21166,7 +21431,6 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "extraVp": true,
     "players": "3+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
@@ -21210,7 +21474,19 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "3+",
-    "implemented": false,
+    "exchanges": [
+      {
+        "from": {
+          "wood": 1
+        },
+        "to": {
+          "food": 1
+        },
+        "triggers": [
+          "anytime"
+        ]
+      }
+    ],
     "kind": "occupation"
   },
   {
@@ -21252,7 +21528,24 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "3+",
-    "implemented": false,
+    "potteryIdentity": true,
+    "alsoCountsAs": [
+      "major"
+    ],
+    "exchanges": [
+      {
+        "from": {
+          "clay": 1
+        },
+        "to": {
+          "food": 2
+        },
+        "max": 1,
+        "triggers": [
+          "harvest"
+        ]
+      }
+    ],
     "kind": "occupation"
   },
   {
@@ -21308,7 +21601,6 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "3+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
@@ -21605,7 +21897,6 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "4+",
-    "implemented": false,
     "kind": "occupation"
   },
   {
