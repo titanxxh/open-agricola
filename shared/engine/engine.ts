@@ -753,6 +753,7 @@ export class Engine {
       internalChildResults: cloneInternalChildResults(this.internalChildResults),
       eventTransaction: this.events.snapshot(),
       eventLogDerivations: cloneEventLogDerivations(this.eventLogDerivations),
+      nodeCounter: this._counterRef.value,
     }
   }
 
@@ -797,6 +798,7 @@ export class Engine {
     internalChildResults?: InternalChildResultsSnapshot
     eventTransaction?: ReturnType<Engine['events']['snapshot']>
     eventLogDerivations?: EngineInternals['eventLogDerivations']
+    nodeCounter?: number
   }) {
     this.internalChildResults = restoreInternalChildResults(snapshot.internalChildResults)
     this.events.restore(snapshot.eventTransaction)
@@ -806,7 +808,7 @@ export class Engine {
       this.tree.root = restoredRoot
     }
     const nodes = this.tree.allNodes()
-    this._counterRef.value = Math.max(this._counterRef.value, nextCounterValueFromIds(nodes))
+    this._counterRef.value = snapshot.nodeCounter ?? Math.max(this._counterRef.value, nextCounterValueFromIds(nodes))
     const nodeMap = new Map(nodes.map((node) => [node.id, node]))
     let explicitPendingNodeId: string | null = null
     for (const entry of snapshot.pendingData ?? []) {

@@ -87,6 +87,7 @@ export type EngineFrameCursor = {
 
 export type EngineStackCursor = {
   frames: EngineFrameCursor[]
+  nextFrameId?: number
 }
 
 export function isSyntheticInteractionFrame(frame: EngineFrame): boolean {
@@ -238,7 +239,12 @@ export class EngineStack {
         reason: f.reason,
         ...(f.harvestSettlementResume ? { harvestSettlementResume: f.harvestSettlementResume } : {}),
       })),
+      nextFrameId: this.nextFrameId,
     }
+  }
+
+  restoreFrameCounter(nextFrameId: number | undefined): void {
+    if (nextFrameId !== undefined) this.nextFrameId = nextFrameId
   }
 
   static fromCursor(
@@ -267,6 +273,7 @@ export class EngineStack {
         ...(fc.harvestSettlementResume ? { harvestSettlementResume: fc.harvestSettlementResume } : {}),
       })
     }
+    stack.restoreFrameCounter(cursor.nextFrameId)
     return stack
   }
 }
