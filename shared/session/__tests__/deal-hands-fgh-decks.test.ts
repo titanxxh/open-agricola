@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { allMinorImprovementCards, allOccupationCards } from '../../cards/catalog'
 import { ALL_CARD_IMPLS } from '../../cards/register-all'
-import { isFghDeck } from '../../contract/fgh-decks'
+import { FGH_DECKS_ENABLED, isFghDeck } from '../../contract/fgh-decks'
 import { dealHands } from '../state-bootstrap'
 
 const deckOf = (id: string) => [...allMinorImprovementCards, ...allOccupationCards].find((card) => card.id === id)?.deck
@@ -13,10 +13,19 @@ describe('F/G/H decks behind the switch', () => {
     expect(fgh.filter((card) => (card.implemented === false) === (card.id in ALL_CARD_IMPLS)).map((card) => card.id)).toEqual([])
   })
 
-  it('never deals F/G/H cards, even when a sandbox selects those decks', () => {
+  it('deals F/G/H cards only when the switch is on, and then only implemented ones', () => {
     const { minorHands, occupationHands } = dealHands(4, 'fgh-unimplemented', [], [], ['A', 'F', 'G', 'H'])
     const dealt = [...minorHands.flat(), ...occupationHands.flat()]
     expect(dealt).toHaveLength(56)
-    expect(new Set(dealt.map((id) => deckOf(id)))).toEqual(new Set(['A']))
+    const fghDealt = dealt.filter((id) => isFghDeck(deckOf(id) ?? ''))
+    if (!FGH_DECKS_ENABLED) expect(fghDealt).toEqual([])
+    expect(fghDealt.filter((id) => !(id in ALL_CARD_IMPLS))).toEqual([])
+  })
+
+  it.runIf(FGH_DECKS_ENABLED)('fills two-player hands from the implemented F/G/H cards alone', () => {
+    const { minorHands, occupationHands } = dealHands(2, 'fgh-only', [], [], ['F', 'G', 'H'])
+    const dealt = [...minorHands.flat(), ...occupationHands.flat()]
+    expect(dealt).toHaveLength(28)
+    expect(dealt.filter((id) => !isFghDeck(deckOf(id) ?? '') || !(id in ALL_CARD_IMPLS))).toEqual([])
   })
 })
