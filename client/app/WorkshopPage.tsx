@@ -781,10 +781,8 @@ function SandboxResetModal({
 
   const toggleDeck = (deckId: string) => {
     setDeckIds((prev) => {
-      const next = prev.includes(deckId)
-        ? prev.filter((entry) => entry !== deckId)
-        : [...prev, deckId]
-      return next.length > 0 ? next : [...DEFAULT_SANDBOX_SETTINGS.deck_ids]
+      if (!prev.includes(deckId)) return [...prev, deckId]
+      return prev.length > 1 ? prev.filter((entry) => entry !== deckId) : prev
     })
   }
 
@@ -825,21 +823,22 @@ function SandboxResetModal({
 
         <div className="ws-modal-toolbar">
           <div className="ws-sandbox-config-panel">
-            <div className="ws-sandbox-config-group">
-              <span className="ws-sandbox-config-label">{t('platform.sandboxPlayerCount')}</span>
-              <div className="ws-sandbox-chip-row">
+            <fieldset className="ws-sandbox-config-group ws-sandbox-fieldset">
+              <legend className="ws-sandbox-config-label">{t('platform.sandboxPlayerCount')}</legend>
+              <div className="ws-sandbox-options">
                 {SANDBOX_PLAYER_COUNTS.map((count) => (
-                  <button
-                    key={count}
-                    type="button"
-                    className={`ws-sandbox-chip${playerCount === count ? ' active' : ''}`}
-                    onClick={() => setPlayerCount(count)}
-                  >
-                    {t('platform.sandboxPlayerCountOption', { count })}
-                  </button>
+                  <label key={count} className="ws-sandbox-toggle">
+                    <input
+                      type="radio"
+                      name={`${incompatibilityHintId}-player-count`}
+                      checked={playerCount === count}
+                      onChange={() => setPlayerCount(count)}
+                    />
+                    <span>{t('platform.sandboxPlayerCountOption', { count })}</span>
+                  </label>
                 ))}
               </div>
-            </div>
+            </fieldset>
             {CLASSIC_EDITION_ENABLED && (
               <CardEditionSetup
                 edition={cardEdition}
@@ -854,21 +853,22 @@ function SandboxResetModal({
               />
             )}
             {!isClassic && (
-              <div className="ws-sandbox-config-group">
-                <span className="ws-sandbox-config-label">{t('platform.sandboxDecks')}</span>
-                <div className="ws-sandbox-chip-row">
+              <fieldset className="ws-sandbox-config-group ws-sandbox-fieldset">
+                <legend className="ws-sandbox-config-label">{t('platform.sandboxDecks')}</legend>
+                <div className="ws-sandbox-options">
                   {DEFAULT_SANDBOX_SETTINGS.deck_ids.map((deckId) => (
-                    <button
-                      key={deckId}
-                      type="button"
-                      className={`ws-sandbox-chip${deckIds.includes(deckId) ? ' active' : ''}`}
-                      onClick={() => toggleDeck(deckId)}
-                    >
-                      {deckId}
-                    </button>
+                    <label key={deckId} className="ws-sandbox-toggle">
+                      <input
+                        type="checkbox"
+                        checked={deckIds.includes(deckId)}
+                        disabled={deckIds.length === 1 && deckIds.includes(deckId)}
+                        onChange={() => toggleDeck(deckId)}
+                      />
+                      <span>{deckId}</span>
+                    </label>
                   ))}
                 </div>
-              </div>
+              </fieldset>
             )}
             <div className="ws-sandbox-config-group">
               <span className="ws-sandbox-config-label">{t('platform.sandboxVariants')}</span>
