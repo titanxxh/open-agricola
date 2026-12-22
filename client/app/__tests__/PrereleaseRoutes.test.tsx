@@ -37,15 +37,16 @@ it.each(['settings', 'login', 'onboarding', 'reset-password', 'operations'])('of
   expectNoAccountManagement()
 })
 
-it('shows the read-only notice and no Workshop authoring at the direct prerelease workshop URL', () => {
+it('opens only the browser sandbox, never Workshop authoring, at the direct prerelease workshop URL', () => {
   vi.stubEnv('VITE_RELEASE_CHANNEL', 'prerelease')
   window.history.replaceState(null, '', '/?page=workshop')
   render(<PageRouter />)
-  expect(screen.getByText('prerelease.readonlyError')).toBeVisible()
+  expect(screen.getByTestId('prerelease-sandbox')).toBeVisible()
+  expect(screen.getByRole('button', { name: 'platform.startSandbox' })).toBeVisible()
+  expect(screen.queryByRole('form', { name: 'Workshop authoring' })).toBeNull()
   expect(browserApiFetch).not.toHaveBeenCalled()
   expectNoAccountManagement()
 })
-
 
 it.each(['', '?page=lobby', '?room=retained-room'])('offers fresh prerelease entry instead of password login at an unauthenticated %s route', search => {
   vi.stubEnv('VITE_RELEASE_CHANNEL', 'prerelease')
