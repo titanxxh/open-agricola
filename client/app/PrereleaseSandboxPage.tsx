@@ -84,18 +84,18 @@ export function PrereleaseSandboxPage() {
         <h1>{t('platform.sandbox')}</h1>
       </header>
       <section className="prerelease-workshop-panel ws-sandbox-config-panel" aria-label={t('platform.sandbox')}>
-        <div className="ws-sandbox-config-group" role="group" aria-label={t('platform.sandboxPlayerCount')}>
-          <span className="ws-sandbox-config-label">{t('platform.sandboxPlayerCount')}</span>
-          <div className="ws-sandbox-chip-row">
+        <fieldset className="ws-sandbox-config-group prerelease-sandbox-fieldset">
+          <legend className="ws-sandbox-config-label">{t('platform.sandboxPlayerCount')}</legend>
+          <div className="prerelease-sandbox-options">
             {SANDBOX_PLAYER_COUNTS.map(count => (
-              <button key={count} type="button" aria-pressed={settings.player_count === count}
-                className={`ws-sandbox-chip${settings.player_count === count ? ' active' : ''}`}
-                onClick={() => update({ player_count: count })}>
-                {t('platform.sandboxPlayerCountOption', { count })}
-              </button>
+              <label key={count} className="ws-sandbox-toggle">
+                <input type="radio" name="prerelease-sandbox-player-count" checked={settings.player_count === count}
+                  onChange={() => update({ player_count: count })} />
+                <span>{t('platform.sandboxPlayerCountOption', { count })}</span>
+              </label>
             ))}
           </div>
-        </div>
+        </fieldset>
         {CLASSIC_EDITION_ENABLED && (
           <CardEditionSetup
             edition={isClassic ? 'classic' : 'revised'}
@@ -108,21 +108,21 @@ export function PrereleaseSandboxPage() {
           />
         )}
         {!isClassic && (
-          <div className="ws-sandbox-config-group" role="group" aria-label={t('platform.sandboxDecks')}>
-            <span className="ws-sandbox-config-label">{t('platform.sandboxDecks')}</span>
-            <div className="ws-sandbox-chip-row">
+          <fieldset className="ws-sandbox-config-group prerelease-sandbox-fieldset">
+            <legend className="ws-sandbox-config-label">{t('platform.sandboxDecks')}</legend>
+            <div className="prerelease-sandbox-options">
               {DEFAULT_SANDBOX_SETTINGS.deck_ids.map(deck => (
-                <button key={deck} type="button" aria-pressed={settings.deck_ids.includes(deck)}
-                  className={`ws-sandbox-chip${settings.deck_ids.includes(deck) ? ' active' : ''}`}
-                  onClick={() => toggleDeck(deck)}>
-                  {deck}
-                </button>
+                <label key={deck} className="ws-sandbox-toggle">
+                  <input type="checkbox" checked={settings.deck_ids.includes(deck)}
+                    disabled={settings.deck_ids.length === 1 && settings.deck_ids.includes(deck)} onChange={() => toggleDeck(deck)} />
+                  <span>{deck}</span>
+                </label>
               ))}
             </div>
-          </div>
+          </fieldset>
         )}
-        <div className="ws-sandbox-config-group" role="group" aria-label={t('platform.sandboxVariants')}>
-          <span className="ws-sandbox-config-label">{t('platform.sandboxVariants')}</span>
+        <fieldset className="ws-sandbox-config-group prerelease-sandbox-fieldset">
+          <legend className="ws-sandbox-config-label">{t('platform.sandboxVariants')}</legend>
           <div className="ws-sandbox-toggle-column">
             <label className="ws-sandbox-toggle">
               <input type="checkbox" checked={!isClassic && settings.enable_through_the_seasons} disabled={isClassic}
@@ -149,7 +149,7 @@ export function PrereleaseSandboxPage() {
               <span>{t('platform.sandboxVariantSnakeOpening')}</span>
             </label>
           </div>
-        </div>
+        </fieldset>
       </section>
       {notice && <p role="status" className="card-edition-notice">{notice}</p>}
       {errors.length > 0 && <div role="alert">{errors.map(error => <p key={error}>{error}</p>)}</div>}
