@@ -13,7 +13,7 @@ const { apiFetch, user } = vi.hoisted(() => ({
   user: { id: 'workshop-author', username: 'author', displayName: 'Author' } satisfies AuthUser,
 }))
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ user, apiFetch }) }))
-afterEach(() => { cleanup(); vi.resetAllMocks() })
+afterEach(() => { cleanup(); vi.resetAllMocks(); window.history.replaceState(null, '', '/') })
 
 const manifest = cardsManifestFixture(Object.fromEntries(['A', 'B', 'C', 'D', 'E'].flatMap(deck =>
   (['occupation', 'minor'] as const).flatMap(type => Array.from({ length: 7 }, (_, index) => {
@@ -41,8 +41,34 @@ describe('Workshop sandbox with revised decks', () => {
     const dialog = screen.getByRole('button', { name: 'Apply to Sandbox' }).closest('.ws-modal') as HTMLElement
     expect(await within(dialog).findByText(shortage)).toBeVisible()
     expect(within(dialog).getByRole('button', { name: 'Apply to Sandbox' })).toBeDisabled()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'B' }))
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'B' }))
+    expect(within(dialog).queryByText(/cannot fill/)).toBeNull()
+    expect(within(dialog).getByRole('button', { name: 'Apply to Sandbox' })).toBeEnabled()
+  })
+
+  it('counts the sandbox Workshop cards toward the pool', async () => {
+    await loadCardsManifest(manifest)
+    const sandboxCards = (['occupation', 'minor'] as const).flatMap(type => Array.from({ length: 7 }, (_, index) => ({
+      id: `w-${type}-${index}`, card_id: `CUSTOM_${type}${index}`, card_type: type, name: `Custom ${type} ${index}`, description: '',
+      card_json: {}, effect_code: null, art_url: null, review_status: 'unsubmitted', live: false, like_count: 0, liked_by_me: false,
+    })))
+    apiFetch.mockImplementation(async path => new Response(JSON.stringify({
+      ok: true, cards: String(path).startsWith('/api/workshop/sandbox') ? sandboxCards : [], settings: { player_count: 2, deck_ids: ['A'] },
+    })))
+    render(
+      <LocaleContext.Provider value={{ locale: 'en', setLocale: vi.fn(), t: (key, params) => t('en', key, params) }}>
+        <WorkshopPage />
+      </LocaleContext.Provider>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Enter Sandbox' }))
+    expect(await screen.findByText(/Custom occupation 6/)).toBeVisible()
+    expect(screen.queryByText(/cannot fill/)).toBeNull()
+    for (const start of screen.getAllByRole('button', { name: 'Start Sandbox' })) expect(start).toBeEnabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Sandbox' }))
+    const dialog = screen.getByRole('button', { name: 'Apply to Sandbox' }).closest('.ws-modal') as HTMLElement
     expect(within(dialog).queryByText(/cannot fill/)).toBeNull()
     expect(within(dialog).getByRole('button', { name: 'Apply to Sandbox' })).toBeEnabled()
   })
 })
+

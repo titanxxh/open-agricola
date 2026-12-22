@@ -74,6 +74,8 @@ const toInitialStateOptions = (config: LocalGameConfig, classicEditionEnabled: b
     ...options,
     enableCommunityDeck: config.enableCommunityDeck,
     enableParentCards: config.enableParentCards,
+    extraMinorIds: config.cards.filter((card) => card.cardType === 'minor').map((card) => card.cardJson.id),
+    extraOccupationIds: config.cards.filter((card) => card.cardType === 'occupation').map((card) => card.cardJson.id),
   }, classicEditionEnabled)
   if (rejection) throw new CardEditionAdmissionError(rejection)
   return { ...options, playerCount: Math.max(2, playerCount) }
