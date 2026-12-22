@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import WebSocket from 'ws'
 import { expect, it } from 'vitest'
+import type { GameState } from '../../../shared/contract/types'
 import type { ClientCommand, ServerEvent } from '../../../shared/contract/protocol/ws'
 import type { PrereleaseIdentityState } from '../../../shared/contract/prerelease-identity'
 import { BROWSER_WS_PROTOCOL } from '../../../shared/contract/browser-auth'
@@ -85,7 +86,8 @@ async function teamNetwork(count = 2) {
       await once(peer.socket, 'open')
       return peer
     }
-    const create = async (configuration?: import('../../../shared/contract/team').TeamConfiguration, maxPlayers = 4) => {
+    const create = async (configuration?: import('../../../shared/contract/team').TeamConfiguration, maxPlayers = 4,
+      setup: Partial<Extract<ClientCommand, { type: 'createRoom' }>> = {}) => {
       const allocationId = randomUUID()
       const locate = await new Promise<{ status: number; body: string }>((resolve, reject) => {
         const req = request(`${backend!.baseUrl}/api/rooms/locate`, { method: 'POST',
@@ -98,7 +100,7 @@ async function teamNetwork(count = 2) {
         req.on('error', reject); req.end(JSON.stringify({ allocationId }))
       })
       expect(locate.status, locate.body).toBe(200)
-      return peers[0]!.mutate({ type: 'createRoom', maxPlayers, enableCommunityDeck: false, customCardIds: [], teamConfig: configuration }, allocationId)
+      return peers[0]!.mutate({ type: 'createRoom', maxPlayers, enableCommunityDeck: false, customCardIds: [], teamConfig: configuration, ...setup }, allocationId)
     }
     const close = async () => {
       service.close()
@@ -179,6 +181,39 @@ it('keeps prerelease Multihand accounts unseated until the host starts, then bin
     expect(await db.prepare('SELECT state_json FROM rooms WHERE id=?').get(proposed.proposal.nextRoomId)).toEqual(retained)
   } finally { await fixture.close() }
 }, 60_000)
+
+it('deals the chosen classic decks in a Multihand game and keeps them in its rematch', async () => {
+  const fixture = await teamNetwork()
+  const { peers } = fixture
+  try {
+    const classicDeckIds = ['CFL', 'CWM']
+    const created = await fixture.create({ mode: 'multihand', seatsPerTeam: 2, seating: 'separated', scoring: 'sum' }, 4,
+      { cardEdition: 'classic', classicDeckIds })
+    expect(created).toMatchObject({ ok: true })
+    const roomId = created.roomId!
+    peers[1]!.socket.send(JSON.stringify({ type: 'joinRoom', roomId }))
+    await peers[0]!.wait((event): event is Extract<ServerEvent, { type: 'teamRoomWaiting' }> => event.type === 'teamRoomWaiting' && event.canStart)
+    expect((await peers[0]!.mutate({ type: 'startTeamGame' }, undefined, roomId)).ok).toBe(true)
+
+    const expectClassic = (state: GameState) => {
+      expect(state).toMatchObject({ cardEdition: 'classic', classicDeckIds, team: { configuration: { mode: 'multihand' } } })
+      const hand = state.players.flatMap(player => [...player.occupationHand, ...player.minorHand]).filter(id => /^[A-Z]+\d/.test(id))
+      expect(hand.length).toBeGreaterThan(0)
+      expect(hand.every(id => /^C(FL|WM)\d/.test(id))).toBe(true)
+    }
+    const update = await peers[0]!.wait((event): event is Extract<ServerEvent, { type: 'stateUpdate' }> => event.type === 'stateUpdate')
+    expectClassic(update.payload.state)
+
+    expect((await peers[0]!.mutate({ type: 'proposeGameEnd', intent: 'rematch' }, undefined, roomId)).ok).toBe(true)
+    const proposed = await peers[0]!.wait((event): event is Extract<ServerEvent, { type: 'gameEndProposal' }> => event.type === 'gameEndProposal' && event.proposal !== null)
+    const rematch = await peers[1]!.mutate({ type: 'respondGameEnd', proposalId: proposed.proposal!.id, agree: true }, undefined, roomId)
+    expect(rematch.ok).toBe(true)
+    expect(rematch.roomId).not.toBe(roomId)
+    const next = await peers[0]!.wait((event): event is Extract<ServerEvent, { type: 'stateUpdate' }> =>
+      event.type === 'stateUpdate' && event.roomId === rematch.roomId)
+    expectClassic(next.payload.state)
+  } finally { await fixture.close() }
+}, 30_000)
 
 it('permits empty-slot pairing and rejects over-capacity single-member moves after full occupancy', async () => {
   const fixture = await teamNetwork(4)
