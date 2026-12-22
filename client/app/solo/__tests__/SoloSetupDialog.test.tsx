@@ -5,6 +5,7 @@ import { SoloSetupDialog } from '../SoloSetupDialog'
 import type { SoloCreationConfiguration } from '../../../../shared/contract/game-creation'
 import { loadCardsManifest } from '../../../services/card-meta'
 import { cardsManifestFixture } from '../../../__tests__/cards-manifest-fixture'
+import { exposedRevisedDeckIds } from '../../../../shared/contract/fgh-decks'
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.unstubAllEnvs() })
 
@@ -68,7 +69,7 @@ it('submits the checked revised decks and blocks a selection that cannot fill th
   const submit = vi.fn()
   render(<SoloSetupDialog locale="en" creating={false} onClose={vi.fn()} onSubmit={submit} />)
   const decks = await screen.findByRole('group', { name: 'Default Decks' })
-  for (const deck of ['B', 'C', 'D', 'E']) fireEvent.click(within(decks).getByRole('checkbox', { name: new RegExp(`^${deck} ·`) }))
+  for (const deck of exposedRevisedDeckIds().slice(1)) fireEvent.click(within(decks).getByRole('checkbox', { name: new RegExp(`^${deck} ·`) }))
   expect(within(decks).getByRole('checkbox', { name: /^A ·/ })).toBeDisabled()
   const start = screen.getByRole('button', { name: 'Start solo game' })
   expect(start).toBeEnabled()
