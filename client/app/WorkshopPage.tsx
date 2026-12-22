@@ -2,7 +2,7 @@ import { workshopGameUrl } from '../workshop-game/bootstrap'
 import { browserApiFetch } from '../services/browser-api'
 import { t as translateMessage } from '../../shared/i18n'
 import { CardTakedownButton } from './workshop/CardTakedownButton'
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { useLocale, useCurrentLocale } from '../contexts/LocaleContext'
 import { AiCardDesigner } from './workshop/AiCardDesigner'
@@ -663,7 +663,7 @@ function SelectableSandboxCard({
 }: {
   card: WorkshopCard
   selected: boolean
-  onToggle: (id: string) => void
+  onToggle: (card: WorkshopCard) => void
   t: (key: string, params?: Record<string, string | number>) => string
 }) {
   return (
@@ -671,7 +671,7 @@ function SelectableSandboxCard({
       <input
         type="checkbox"
         checked={selected}
-        onChange={() => onToggle(card.id)}
+        onChange={() => onToggle(card)}
       />
       <div className="ws-select-card-body">
         <div className="ws-select-card-name">{card.name}</div>
@@ -705,7 +705,8 @@ function SandboxResetModal({
 }) {
   const [myCards, setMyCards] = useState<WorkshopCard[]>([])
   const [publishedCards, setPublishedCards] = useState<WorkshopCard[]>([])
-  const [selectedIds, setSelectedIds] = useState<string[]>(currentCards.map(card => card.id))
+  const [selectedCards, setSelectedCards] = useState(currentCards)
+  const selectedIds = selectedCards.map(card => card.id)
   const [playerCount, setPlayerCount] = useState(currentSettings.player_count)
   const [deckIds, setDeckIds] = useState<string[]>(currentSettings.deck_ids)
   const [cardEdition, setCardEdition] = useState<CardEdition>(currentSettings.card_edition ?? 'revised')
@@ -715,10 +716,6 @@ function SandboxResetModal({
   const classicPool = useClassicDeckPool(isClassic, { playerCount }, classicDeckIds)
   const [enableThroughTheSeasons, setEnableThroughTheSeasons] = useState(currentSettings.enable_through_the_seasons)
   const [enableFarmersOfTheMoor, setEnableFarmersOfTheMoor] = useState(currentSettings.enable_farmers_of_the_moor)
-  const selectedCards = useMemo(() => {
-    const byId = new Map([...currentCards, ...publishedCards, ...myCards].map(card => [card.id, card]))
-    return selectedIds.flatMap(id => byId.get(id) ?? [])
-  }, [currentCards, publishedCards, myCards, selectedIds])
   const revisedPool = useRevisedDeckPool(!isClassic, { playerCount, enableFarmersOfTheMoor, extraCards: selectedCards }, deckIds)
   const revisedPoolNotice = revisedDeckPoolNotice(t, revisedPool)
   const [allowIncompleteFarmersOfTheMoorMinorDeal, setAllowIncompleteFarmersOfTheMoorMinorDeal] = useState(
@@ -737,7 +734,7 @@ function SandboxResetModal({
   const [syncedCards, setSyncedCards] = useState(currentCards)
   if (syncedCards !== currentCards) {
     setSyncedCards(currentCards)
-    setSelectedIds(currentCards.map(card => card.id))
+    setSelectedCards(currentCards)
   }
 
   const [syncedSettings, setSyncedSettings] = useState(currentSettings)
@@ -778,11 +775,11 @@ function SandboxResetModal({
     return () => { cancelled = true }
   }, [apiFetch, publishedSearch])
 
-  const toggleSelected = (cardId: string) => {
-    setSelectedIds(prev =>
-      prev.includes(cardId)
-        ? prev.filter(id => id !== cardId)
-        : [...prev, cardId],
+  const toggleSelected = (card: WorkshopCard) => {
+    setSelectedCards(prev =>
+      prev.some(entry => entry.id === card.id)
+        ? prev.filter(entry => entry.id !== card.id)
+        : [...prev, card],
     )
   }
 
@@ -992,7 +989,7 @@ function SandboxResetModal({
 
         {saveError && <p role="alert" className="form-error">{saveError}</p>}
         <div className="ws-modal-actions">
-          <button type="button" className="btn-secondary" onClick={() => setSelectedIds([])}>
+          <button type="button" className="btn-secondary" onClick={() => setSelectedCards([])}>
             {t('platform.clearSelection')}
           </button>
           <button

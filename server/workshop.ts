@@ -2,6 +2,7 @@ import { exposedRevisedDeckIds } from '../shared/contract/fgh-decks'
 import { CLASSIC_EDITION_ENABLED, formatCardPoolShortfall } from '../shared/contract/card-edition'
 import { WORKSHOP_CARDS_UNAVAILABLE } from './game/game-setup-options.ts'
 import { classicSetupRejection, parseCardEditionChoice, type CardEditionChoice } from '../shared/session/card-edition-admission'
+import { cardAllowedForPlayerCount } from '../shared/cards/player-count-filter'
 import { getRevisedDealShortfall } from '../shared/session/revised-deal-pool'
 import { requestSessionToken } from './request-auth'
 import { isWorkshopSubmissionInProgress } from './database/errors'
@@ -50,6 +51,8 @@ import {
   handleWorkshopReviewWebhook,
   type WorkshopReviewRuntime,
 } from './workshop-review/webhook-handler.ts'
+
+type SandboxCardRow = { id: string; card_id: string; card_type: string; card_json: string }
 
 const defaultReviewProvider = GitHubReviewProvider.fromEnv()
 const defaultReviewRuntime: WorkshopReviewRuntime | null = defaultReviewProvider
@@ -1171,21 +1174,23 @@ export async function handleWorkshopRoute(
 
     const requestedIds = Array.from(new Set(body.workshop_card_ids.filter((id): id is string => typeof id === 'string')))
     const ownCards = requestedIds.length ? new Map(((await db.prepare(
-      `SELECT id, card_id, card_type FROM workshop_cards WHERE author_id = ? AND id IN (${requestedIds.map(() => '?').join(',')})`,
-    ).all(user.id, ...requestedIds)) as { id: string; card_id: string; card_type: string }[]).map(row => [row.id, row])) : new Map<string, { id: string; card_id: string; card_type: string }>()
+      `SELECT id, card_id, card_type, card_json FROM workshop_cards WHERE author_id = ? AND id IN (${requestedIds.map(() => '?').join(',')})`,
+    ).all(user.id, ...requestedIds)) as SandboxCardRow[]).map(row => [row.id, row])) : new Map<string, SandboxCardRow>()
     if (requestedIds.some(id => !ownCards.has(id))) {
       sendJson(res, 400, { ok: false, error: 'The sandbox accepts only your own Workshop cards' })
       return true
     }
     const nextIds = requestedIds.slice(0, MAX_SANDBOX_CARDS)
-    const nextCards = nextIds.map(id => ownCards.get(id)!)
+    const eligibleCards = nextIds.map(id => ownCards.get(id)!).filter(card => cardAllowedForPlayerCount(
+      (JSON.parse(card.card_json) as { players?: string }).players, nextSettings.player_count,
+    ))
     const shortfall = getRevisedDealShortfall({
       ...choice,
       playerCount: nextSettings.player_count,
       deckIds: nextSettings.deck_ids,
       enableFarmersOfTheMoor: nextSettings.enable_farmers_of_the_moor,
-      extraMinorIds: nextCards.filter(card => card.card_type === 'minor').map(card => card.card_id),
-      extraOccupationIds: nextCards.filter(card => card.card_type === 'occupation').map(card => card.card_id),
+      extraMinorIds: eligibleCards.filter(card => card.card_type === 'minor').map(card => card.card_id),
+      extraOccupationIds: eligibleCards.filter(card => card.card_type === 'occupation').map(card => card.card_id),
     })
     if (shortfall) {
       sendJson(res, 400, { ok: false, code: shortfall.code, error: formatCardPoolShortfall(shortfall), shortfall })

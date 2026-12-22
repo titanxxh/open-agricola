@@ -85,6 +85,12 @@ describe('Workshop sandbox settings with revised decks', () => {
     expect(short.statusCode).toBe(400)
     expect(JSON.parse(short.body)).toMatchObject({ shortfall: { needed: { occupation: 14 }, eligible: { occupation: 13 } } })
 
+    await db.prepare(`INSERT INTO workshop_cards (id, author_id, card_id, card_type, name, card_json, created_at, updated_at)
+      VALUES ('w-large', 'u1', 'CUSTOM_LargeTable', 'occupation', 'Large Table', '{"players":"3+"}', ?, ?)`).run(NOW, NOW)
+    const restricted = await route('POST', { workshop_card_ids: ['w-large'], settings })
+    expect(restricted.statusCode).toBe(400)
+    expect(JSON.parse(restricted.body)).toMatchObject({ shortfall: { eligible: { occupation: 13 } } })
+
     const filled = await route('POST', { workshop_card_ids: ['w-occ'], settings })
     expect(filled.statusCode).toBe(200)
     expect(JSON.parse(filled.body).settings.deck_ids).toEqual(['G'])

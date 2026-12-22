@@ -3,11 +3,12 @@ import {
   revisedCardsNeeded,
   type RevisedPoolShortfall,
 } from '../../shared/contract/card-edition'
+import { cardAllowedForPlayerCount } from '../../shared/cards/player-count-filter'
 import { exposedRevisedDeckIds } from '../../shared/contract/fgh-decks'
 import type { CardMeta } from '../services/card-meta'
 import { classicPoolMessage, countDecks, useManifestCards, type DeckCounts, type Translate } from './classic-card-setup'
 
-export type ExtraPoolCard = { card_id: string; card_type: 'minor' | 'occupation' }
+export type ExtraPoolCard = { card_id: string; card_type: 'minor' | 'occupation'; card_json: Record<string, unknown> }
 
 type RevisedSetup = Parameters<typeof revisedCardsNeeded>[0] & {
   enableCommunityDeck?: boolean
@@ -47,7 +48,10 @@ export function useRevisedDeckPool(
     }
   }
   const extraIds = { occupation: new Set<string>(), minor: new Set<string>() }
-  for (const card of setup.extraCards ?? []) extraIds[card.card_type].add(card.card_id)
+  for (const card of setup.extraCards ?? []) {
+    const players = typeof card.card_json.players === 'string' ? card.card_json.players : undefined
+    if (cardAllowedForPlayerCount(players, setup.playerCount)) extraIds[card.card_type].add(card.card_id)
+  }
   eligible.occupation += extraIds.occupation.size
   eligible.minor += extraIds.minor.size
   return {
