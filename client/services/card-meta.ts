@@ -30,6 +30,7 @@ export type CardMeta = {
   removesPaidCard?: boolean
   alsoCountsAs?: string[]
   enablesPalisades?: boolean
+  implemented?: boolean
   artUrl?: string
   scanDeck?: 'L' | 'X' | 'legendairy-forest'
   scanNumber?: string

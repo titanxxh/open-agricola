@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SoloSetupDialog } from '../SoloSetupDialog'
 import type { SoloCreationConfiguration } from '../../../../shared/contract/game-creation'
+import { loadCardsManifest } from '../../../services/card-meta'
+import { cardsManifestFixture } from '../../../__tests__/cards-manifest-fixture'
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.unstubAllEnvs() })
 
@@ -55,4 +57,25 @@ it('drops a retained Workshop selection: games load only merged cards (ADR 0052)
   fireEvent.click(screen.getByRole('button', { name: 'Start solo game' }))
   expect(submit).toHaveBeenLastCalledWith({ ...configuration, customCardIds: [] })
   expect(fetch).not.toHaveBeenCalled()
+})
+
+it('submits the checked revised decks and blocks a selection that cannot fill the solo hand', async () => {
+  await loadCardsManifest(cardsManifestFixture(Object.fromEntries(['A', 'B', 'C', 'D', 'E'].flatMap(deck =>
+    (['occupation', 'minor'] as const).flatMap(type => Array.from({ length: 7 }, (_, index) => {
+      const id = `${deck}${String(index + (type === 'occupation' ? 1 : 101)).padStart(3, '0')}_Fixture`
+      return [id, { meta: { id, deck, type } }]
+    }))))))
+  const submit = vi.fn()
+  render(<SoloSetupDialog locale="en" creating={false} onClose={vi.fn()} onSubmit={submit} />)
+  const decks = await screen.findByRole('group', { name: 'Default Decks' })
+  for (const deck of ['B', 'C', 'D', 'E']) fireEvent.click(within(decks).getByRole('checkbox', { name: new RegExp(`^${deck} ·`) }))
+  expect(within(decks).getByRole('checkbox', { name: /^A ·/ })).toBeDisabled()
+  const start = screen.getByRole('button', { name: 'Start solo game' })
+  expect(start).toBeEnabled()
+  fireEvent.click(screen.getByRole('radio', { name: /Choose 7 from 10/ }))
+  expect(screen.getByRole('status')).toHaveTextContent('Decks A cannot fill 1 hands: need 10 occupations and 10 minor improvements, have 7 and 7 eligible cards')
+  expect(start).toBeDisabled()
+  fireEvent.click(within(decks).getByRole('checkbox', { name: /^B ·/ }))
+  fireEvent.click(start)
+  expect(submit).toHaveBeenLastCalledWith(expect.objectContaining({ soloHandMode: 'choose-7', deckIds: ['A', 'B'] }))
 })

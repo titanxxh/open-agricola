@@ -1,7 +1,7 @@
 import { requestSessionToken } from './request-auth'
 import { CLASSIC_EDITION_ENABLED } from '../shared/contract/card-edition'
-import { classicAdmissionRejection, parseCardEditionChoice, type CardEditionChoice } from '../shared/session/card-edition-admission'
-import { ClassicPoolInsufficientError } from '../shared/session/classic-deal-pool'
+import { cardEditionAdmissionRejection, parseCardEditionChoice, type CardEditionChoice } from '../shared/session/card-edition-admission'
+import { CardPoolInsufficientError } from '../shared/session/card-pool-insufficient-error'
 import { CLIENT_CAPABILITIES_HEADER } from '../shared/contract/client-capabilities'
 import { parseCommitSelectionPayload, type CommitSelectionPayload } from '../shared/contract/protocol/commit-selection'
 import { parseFenceSelectionPayload } from '../shared/contract/protocol/farm-selection'
@@ -16,7 +16,8 @@ import type { FarmChoiceType, FarmChoiceValidation } from '../shared/session/far
 import type { MoorSpecialActionId } from '../shared/moor/types.ts'
 import { validateSession } from './auth.ts'
 import { allowAnonymousAccess } from './anonymous-access.ts'
-import { defaultSandboxDeckIds, type InitialStateOptions } from '../shared/session/state-bootstrap.ts'
+import type { InitialStateOptions } from '../shared/session/state-bootstrap.ts'
+import { normalizeRevisedDeckIds } from '../shared/session/revised-deal-pool'
 import { corsHeaders } from './http-origin.ts'
 import { parseDraftOptions } from './connection/room-router.ts'
 import {
@@ -584,7 +585,7 @@ const handleAuthorizedGameRoute = async (
     try { setup = parseGameSetupRequest(raw, draftOptions.value) }
     catch (error) { await sendJson(res, 400, { ok: false, error: error instanceof Error ? error.message : 'Invalid game configuration' }); return true }
     const options = buildInitialStateOptions(setup)
-    const rejection = classicAdmissionRejection(options, classicEditionEnabled)
+    const rejection = cardEditionAdmissionRejection(options, classicEditionEnabled)
     if (rejection) {
       await sendJson(res, 400, { ok: false, ...rejection })
       return true
@@ -625,12 +626,13 @@ const handleAuthorizedGameRoute = async (
     const sandboxOptions = {
       ...cardEdition,
       playerCount: Math.max(2, requestedPlayerCount),
+      deckIds: normalizeRevisedDeckIds(Array.isArray(body.deckIds) ? body.deckIds : undefined),
       enableThroughTheSeasons: body.enableThroughTheSeasons === true,
       enableFarmersOfTheMoor,
       allowIncompleteFarmersOfTheMoorMinorDeal: enableFarmersOfTheMoor && body.allowIncompleteFarmersOfTheMoorMinorDeal === true,
       enableSnakeOpening: body.enableSnakeOpening === true,
     }
-    const rejection = classicAdmissionRejection({
+    const rejection = cardEditionAdmissionRejection({
       ...sandboxOptions,
       playerCount: requestedPlayerCount,
       enableCommunityDeck: body.enableCommunityDeck === true,
@@ -647,17 +649,10 @@ const handleAuthorizedGameRoute = async (
       await sendJson(res, 400, { ok: false, error: 'Workshop cards are playtested only in the browser sandbox' })
       return true
     }
-    const nextDecks = Array.isArray(body.deckIds) ? body.deckIds
-      .filter((deck): deck is string => typeof deck === 'string')
-      .map((deck) => deck.trim().toUpperCase())
-      .filter((deck): deck is typeof defaultSandboxDeckIds[number] =>
-        (defaultSandboxDeckIds as readonly string[]).includes(deck)) : []
-    const deckIds = nextDecks.length > 0 ? [...new Set(nextDecks)] : [...defaultSandboxDeckIds]
-
     const generation = beginReplacement(sessionKey)
 
     await startSandboxGame(req, res, seed, {
-      options: { ...sandboxOptions, deckIds },
+      options: sandboxOptions,
     }, { key: sessionKey, generation })
     return true
   }
@@ -676,7 +671,7 @@ const handleAuthorizedGameRoute = async (
     if (!previousSandbox || !setup || gameInstanceIds.get(previousSandbox) !== body.gameInstanceId) {
       throw new SandboxReplacementError('sandbox_replaced', 'The active Workshop sandbox changed. Open it again to reset.')
     }
-    const rejection = classicAdmissionRejection(setup.options, classicEditionEnabled)
+    const rejection = cardEditionAdmissionRejection(setup.options, classicEditionEnabled)
     if (rejection) {
       await sendJson(res, 400, { ok: false, ...rejection })
       return true
@@ -843,7 +838,7 @@ export const handleGameRoute = async (
     responses.set(res, req)
     return await handleAuthorizedGameRoute(req, res, classicEditionEnabled)
   } catch (error) {
-    if (error instanceof ClassicPoolInsufficientError) {
+    if (error instanceof CardPoolInsufficientError) {
       rawJson(res, 400, { ok: false, code: error.code, error: error.message, shortfall: error.shortfall })
       return true
     }

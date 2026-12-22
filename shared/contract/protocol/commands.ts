@@ -1,4 +1,4 @@
-import type { ClassicPoolShortfall } from '../card-edition'
+import type { CardPoolShortfall } from '../card-edition'
 import type { SoloCreationErrorCode, SoloCreationConfiguration, SoloCreationIssue } from '../game-creation'
 
 export type CommandIdentity = { scopeId: string; commandId: string }
@@ -13,7 +13,7 @@ export type CommandOutcome = {
   playerIndex?: number
   error?: string
   code?: string
-  shortfall?: ClassicPoolShortfall
+  shortfall?: CardPoolShortfall
   creationAdjustment?: { configuration: SoloCreationConfiguration; issues: SoloCreationIssue[] }
 }
 export type CommandErrorCode = 'command_identity_required' | 'command_scope_expired' | 'command_content_conflict' | 'command_input_stale' | 'command_pending' | 'client_refresh_required' | SoloCreationErrorCode

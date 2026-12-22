@@ -2,10 +2,12 @@ import type { InitialStateOptions } from '../../shared/session/state-constants.t
 import type { SoloCreationConfiguration, SoloHandMode } from '../../shared/contract/game-creation'
 import { isMoorBalanceRulesEnabled } from '../../shared/contract/game-variants'
 import { parseCardEditionChoice, type CardEditionChoice } from '../../shared/session/card-edition-admission'
+import { chosenRevisedDeckIds } from '../../shared/session/revised-deal-pool'
 
 export type DraftSetupOptions = { draftMode: 'simultaneous'; draftPoolSize: number }
 
 export type GameSetupRequest = CardEditionChoice & {
+  deckIds?: string[]
   playerCount: number
   soloHandMode?: SoloHandMode
   enableCommunityDeck: boolean
@@ -38,8 +40,11 @@ export const parseGameSetupRequest = (
   draft: DraftSetupOptions | null,
 ): GameSetupRequest => {
   assertSupportedGameConfiguration(raw)
+  const cardEdition = parseCardEditionChoice(raw)
+  const deckIds = cardEdition.cardEdition === 'classic' || !Array.isArray(raw.deckIds) ? undefined : chosenRevisedDeckIds(raw.deckIds)
   return {
-    ...parseCardEditionChoice(raw),
+    ...cardEdition,
+    ...(deckIds ? { deckIds } : {}),
     playerCount: clampPlayerCount(raw.maxPlayers ?? raw.playerCount),
     ...(clampPlayerCount(raw.maxPlayers ?? raw.playerCount) === 1
       ? { soloHandMode: raw.soloHandMode === 'choose-7' ? 'choose-7' : 'random' } : {}),
@@ -59,6 +64,7 @@ export const parseGameSetupRequest = (
 export const buildInitialStateOptions = (request: GameSetupRequest): InitialStateOptions => ({
   playerCount: request.playerCount,
   ...(request.cardEdition === 'classic' ? { cardEdition: 'classic', classicDeckIds: request.classicDeckIds } : {}),
+  ...(request.deckIds ? { deckIds: request.deckIds } : {}),
   ...(request.soloHandMode ? { soloHandMode: request.soloHandMode } : {}),
   enableCommunityDeck: request.enableCommunityDeck,
   enableParentCards: request.enableParentCards,
@@ -78,6 +84,7 @@ export const soloCreationConfiguration = (setup: GameSetupRequest, customCardIds
   enableCommunityDeck: setup.enableCommunityDeck,
   customCardIds: [...new Set(customCardIds)].sort(),
   officialCardPool: 'default-implemented-A-E',
+  ...(setup.deckIds ? { deckIds: setup.deckIds } : {}),
   enableParentCards: setup.enableParentCards,
   draftParents: setup.draftParents !== false,
   enableThroughTheSeasons: setup.enableThroughTheSeasons,

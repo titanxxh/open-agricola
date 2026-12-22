@@ -17,16 +17,16 @@ const allCommunityCards = [
 const COMMUNITY_CARD_IDS = new Set(allCommunityCards.map((card) => card.id))
 
 function allDealtCards(enableCommunityDeck: boolean): string[] {
-  const { minorHands, occupationHands } = dealHands(
+  const { minorDeck, occupationDeck } = dealHands(
     2,
     42,
     [],
     [],
     undefined,
-    500,
+    0,
     enableCommunityDeck,
   )
-  return [...minorHands.flat(), ...occupationHands.flat()]
+  return [...minorDeck, ...occupationDeck]
 }
 
 describe('community deck — session gating', () => {

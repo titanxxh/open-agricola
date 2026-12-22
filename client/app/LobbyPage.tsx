@@ -24,6 +24,8 @@ import { PrereleaseEntry } from './PrereleaseEntry'
 import { InboxButton } from './Inbox'
 import { CardEditionSetup } from './CardEditionSetup'
 import { classicDeckPoolNotice, toggleClassicDeck, useClassicDeckPool } from './classic-card-setup'
+import { RevisedDeckSetup } from './RevisedDeckSetup'
+import { revisedDeckChoice, revisedDeckPoolNotice, toggleRevisedDeck, useRevisedDeckPool } from './revised-deck-setup'
 
 
 type ApiFetch = (path: string, init?: RequestInit) => Promise<Response>
@@ -78,7 +80,13 @@ export function LobbyPage({ classicEditionEnabled = CLASSIC_EDITION_ENABLED }: {
   const classicPool = useClassicDeckPool(isClassic && selectMode !== null, {
     playerCount: selectedMaxPlayers, draftMode, draftPoolSize,
   }, classicDeckIds)
-  const classicBlocked = isClassic && classicDeckPoolNotice(t, classicPool) !== null
+  const [revisedDeckIds, setRevisedDeckIds] = useState<string[]>()
+  const revisedPool = useRevisedDeckPool(!isClassic && selectMode !== null, {
+    playerCount: selectedMaxPlayers, draftMode, draftPoolSize, enableFarmersOfTheMoor, enableCommunityDeck,
+  }, revisedDeckIds)
+  const deckPoolBlocked = isClassic
+    ? classicDeckPoolNotice(t, classicPool) !== null
+    : revisedDeckPoolNotice(t, revisedPool) !== null
 
   const [lobbyReload, setLobbyReload] = useState(0)
   const reloadLobby = () => setLobbyReload(value => value + 1)
@@ -118,7 +126,7 @@ export function LobbyPage({ classicEditionEnabled = CLASSIC_EDITION_ENABLED }: {
   }, [apiFetch, lobbyReload, user])
 
   const handleCreateGame = () => {
-    if (classicBlocked) return
+    if (deckPoolBlocked) return
     const params: Record<string, string> = {
       transport: 'ws',
       maxPlayers: String(selectedMaxPlayers),
@@ -148,6 +156,10 @@ export function LobbyPage({ classicEditionEnabled = CLASSIC_EDITION_ENABLED }: {
       params.cardEdition = 'classic'
       params.classicDeckIds = classicPool.selectedDeckIds.join(',')
     } else {
+      const deckIds = revisedDeckChoice(revisedPool.selectedDeckIds)
+      if (deckIds) {
+        params.deckIds = deckIds.join(',')
+      }
       if (enableCommunityDeck) {
         params.enableCommunityDeck = 'true'
       }
@@ -355,6 +367,13 @@ export function LobbyPage({ classicEditionEnabled = CLASSIC_EDITION_ENABLED }: {
                   incompatibleDescriptionId={incompatibilityHintId}
                 />
               )}
+              {!isClassic && (
+                <RevisedDeckSetup
+                  t={t}
+                  pool={revisedPool}
+                  onDeckToggle={deck => setRevisedDeckIds(current => toggleRevisedDeck(current ?? revisedPool.selectedDeckIds, deck))}
+                />
+              )}
               {selectMode !== 'hotseat' && (
                 <fieldset className="room-access-options">
                   <legend className="player-select-label">{t('platform.roomAccessLabel')}</legend>
@@ -501,7 +520,7 @@ export function LobbyPage({ classicEditionEnabled = CLASSIC_EDITION_ENABLED }: {
                 </label>
               )}
               <div className="player-select-actions">
-                <button type="button" className="btn-primary" onClick={handleCreateGame} disabled={classicBlocked}>
+                <button type="button" className="btn-primary" onClick={handleCreateGame} disabled={deckPoolBlocked}>
                   {t(selectMode === 'hotseat' ? 'platform.startHotseat' : 'platform.createGame')}
                 </button>
                 <button type="button" className="btn-link" onClick={() => setSelectMode(null)}>

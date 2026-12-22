@@ -1,10 +1,10 @@
-import type { ClassicPoolShortfall } from '../../../shared/contract/card-edition'
+import type { CardPoolShortfall } from '../../../shared/contract/card-edition'
 import type { PlaytestFailure, PlaytestSource } from '../../services/llm/generation/request'
 
 export type SandboxStartResult = {
   ok: boolean
   error?: string
-  shortfall?: ClassicPoolShortfall
+  shortfall?: CardPoolShortfall
 }
 
 export type SandboxPlaytest = {

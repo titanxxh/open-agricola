@@ -10,7 +10,7 @@ import type { MoorSpecialActionId } from '../../moor/types'
 import type { RoomAccess, RoomAccessErrorCode } from '../room-access'
 import type { SoloHandMode } from '../game-creation'
 import type { SoloHandSelectionSubmission } from '../solo-hand-selection'
-import type { CardEdition, ClassicAdmissionErrorCode, ClassicPoolShortfall } from '../card-edition'
+import type { CardEdition, CardEditionAdmissionErrorCode, CardPoolShortfall } from '../card-edition'
 
 import type { GameEndProposal } from './game-termination'
 
@@ -68,6 +68,7 @@ type ClientCommandBody =
       enableSnakeOpening?: boolean
       cardEdition?: CardEdition
       classicDeckIds?: string[]
+      deckIds?: string[]
       draftMode?: DraftMode
       draftPoolSize?: number
       hotseat?: boolean
@@ -113,9 +114,9 @@ export type ServerEvent =
   | {
       type: 'error'
       error: string
-      code?: RoomColorErrorCode | RoomAccessErrorCode | GameContextErrorCode | CommandErrorCode | ClassicAdmissionErrorCode | 'seat_replaced' | 'history_branch_changed' | 'history_projection_changed' | 'player_slot_required' | 'room_capacity_reached'
+      code?: RoomColorErrorCode | RoomAccessErrorCode | GameContextErrorCode | CommandErrorCode | CardEditionAdmissionErrorCode | 'seat_replaced' | 'history_branch_changed' | 'history_projection_changed' | 'player_slot_required' | 'room_capacity_reached'
       lifecycle?: GameContextLifecycle
-      shortfall?: ClassicPoolShortfall
+      shortfall?: CardPoolShortfall
       requestId?: string
     }
   | { type: 'authOk'; userId: string; username: string }

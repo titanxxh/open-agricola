@@ -5,7 +5,8 @@ import type { InitialStateOptions } from '../../shared/session/state-bootstrap'
 import { createInitialState } from '../../shared/session/state-bootstrap'
 import { rehydrateState, serializeSessionSnapshot, type PersistedSessionSnapshot } from '../../shared/session/serialization'
 import { startOrdinaryCardDrawChoice } from '../../shared/session/ordinary-card-draw'
-import { ClassicPoolInsufficientError, getClassicDealShortfall } from '../../shared/session/classic-deal-pool'
+import { getClassicDealShortfall } from '../../shared/session/classic-deal-pool'
+import { CardPoolInsufficientError } from '../../shared/session/card-pool-insufficient-error'
 import { withClassicCardDefinitions } from '../../shared/cards/classic-catalog'
 import { classicFixtureCards } from '../../shared/cards/__tests__/__fixtures__/classic-definitions'
 import { firstDraftPick } from '../../shared/draft/__tests__/draft-fixtures'
@@ -240,7 +241,7 @@ describe('classic pool check', () => {
   it('rejects creating a classic game the eligible pool cannot fill, rather than shrinking hands or adding revised cards', () => {
     withClassicCardDefinitions(FIXTURES, () => {
       const plain = creationError({ cardEdition: 'classic', classicDeckIds: ['CK', 'CZ'] })
-      expect(plain).toBeInstanceOf(ClassicPoolInsufficientError)
+      expect(plain).toBeInstanceOf(CardPoolInsufficientError)
       expect(plain).toMatchObject({ code: 'classic_pool_insufficient', shortfall: {
         playerCount: 2, classicDeckIds: ['CK', 'CZ'], needed: { occupation: 14, minor: 14 }, eligible: { occupation: 8, minor: 8 },
       } })

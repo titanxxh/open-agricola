@@ -1,5 +1,5 @@
 import type { ClassicPoolShortfall } from '../contract/card-edition'
-import { classicCardsNeededPerType, compareClassicPool, formatClassicPoolShortfall } from '../contract/card-edition'
+import { classicCardsNeededPerType, compareClassicPool } from '../contract/card-edition'
 import { getClassicCardKind, getEligibleClassicCardIds, getSelectableClassicDeckIds, normalizeClassicDeckIds } from '../cards/classic-catalog'
 import type { GameState, OrdinaryCardDecks } from '../contract/types'
 import { cardIdsInDraft } from '../draft/draft-manager'
@@ -71,16 +71,5 @@ export function rebuildLegacyClassicDecks(state: GameState): OrdinaryCardDecks {
   return {
     occupation: shuffleWithRng(pool.occupation.filter(id => !unavailable.occupation.has(id)), rng),
     minor: shuffleWithRng(pool.minor.filter(id => !unavailable.minor.has(id)), rng),
-  }
-}
-
-export class ClassicPoolInsufficientError extends Error {
-  readonly code = 'classic_pool_insufficient'
-  readonly shortfall: ClassicPoolShortfall
-
-  constructor(shortfall: ClassicPoolShortfall) {
-    super(formatClassicPoolShortfall(shortfall))
-    this.name = 'ClassicPoolInsufficientError'
-    this.shortfall = shortfall
   }
 }

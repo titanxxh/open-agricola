@@ -48,9 +48,9 @@ import { connectionViewerMetadata, connectedSeatIndexes, controlledSeatIndexes, 
 import {
   replayIntentFromCommand,
 } from '../game/room-committer.ts'
-import { CLASSIC_EDITION_ENABLED, type ClassicPoolShortfall } from '../../shared/contract/card-edition'
-import { classicAdmissionRejection, type ClassicAdmissionRejection } from '../../shared/session/card-edition-admission'
-import { ClassicPoolInsufficientError } from '../../shared/session/classic-deal-pool'
+import { CLASSIC_EDITION_ENABLED, type CardPoolShortfall } from '../../shared/contract/card-edition'
+import { cardEditionAdmissionRejection, type CardEditionAdmissionRejection } from '../../shared/session/card-edition-admission'
+import { CardPoolInsufficientError } from '../../shared/session/card-pool-insufficient-error'
 import type { InitialStateOptions } from '../../shared/session/state-constants'
 import {
   buildInitialStateOptions,
@@ -113,7 +113,7 @@ const sendCommandError = (
   requestId?: string,
   code?: Extract<ServerEvent, { type: 'error' }>['code'],
   lifecycle?: GameContextLifecycle,
-  shortfall?: ClassicPoolShortfall,
+  shortfall?: CardPoolShortfall,
 ) => {
   rejectObservedCommand(code === 'command_input_stale' ? 'stale' : code === 'login_required' || code === 'seat_replaced' ? 'canceled' : 'rule_rejected')
   if (ctx.activeCommand) {
@@ -133,14 +133,14 @@ const sendCommandError = (
   })
 }
 
-const sendClassicRejection = (ctx: ConnectionCtx, rejection: ClassicAdmissionRejection, requestId?: string): void => {
-  const shortfall = rejection.code === 'classic_pool_insufficient' ? rejection.shortfall : undefined
+const sendAdmissionRejection = (ctx: ConnectionCtx, rejection: CardEditionAdmissionRejection, requestId?: string): void => {
+  const shortfall = 'shortfall' in rejection ? rejection.shortfall : undefined
   sendCommandError(ctx, rejection.error, requestId, rejection.code, undefined, shortfall)
 }
 
 const sendCreationError = (ctx: ConnectionCtx, error: unknown, requestId?: string): void => {
-  if (error instanceof ClassicPoolInsufficientError) {
-    sendClassicRejection(ctx, { code: error.code, error: error.message, shortfall: error.shortfall }, requestId)
+  if (error instanceof CardPoolInsufficientError) {
+    sendCommandError(ctx, error.message, requestId, error.code, undefined, error.shortfall)
   } else {
     sendCommandError(ctx, error instanceof Error ? error.message : String(error), requestId)
   }
@@ -509,8 +509,8 @@ async function handleCreateRoom(ctx: ConnectionCtx, msg: Extract<ClientCommand, 
   if (!roomId) { sendCommandError(ctx, 'unable to allocate room id', msg.requestId); return }
   let input = msg
   if (msg.sourceGameContextId !== undefined) {
-    const rejection = classicAdmissionRejection({ cardEdition: msg.cardEdition, playerCount: 1 }, classicEditionEnabled(ctx))
-    if (rejection) { sendClassicRejection(ctx, rejection, msg.requestId); return }
+    const rejection = cardEditionAdmissionRejection({ cardEdition: msg.cardEdition, playerCount: 1 }, classicEditionEnabled(ctx))
+    if (rejection) { sendAdmissionRejection(ctx, rejection, msg.requestId); return }
     const source = await new GameCreationStore(getDb()).completedSource(msg.sourceGameContextId, ctx.currentUserId)
     if (!source.ok) { sendCommandError(ctx, source.message, msg.requestId, source.code); return }
     input = { type: 'createRoom', ...source.record.configuration, name: msg.name }
@@ -520,8 +520,8 @@ async function handleCreateRoom(ctx: ConnectionCtx, msg: Extract<ClientCommand, 
   let setup: ReturnType<typeof parseGameSetupRequest>
   try { setup = parseGameSetupRequest(input, draftOptions.value) }
   catch (error) { sendCommandError(ctx, error instanceof Error ? error.message : 'Invalid game configuration', msg.requestId); return }
-  const classicRejection = classicAdmissionRejection(buildInitialStateOptions(setup), classicEditionEnabled(ctx))
-  if (classicRejection) { sendClassicRejection(ctx, classicRejection, msg.requestId); return }
+  const admissionRejection = cardEditionAdmissionRejection(buildInitialStateOptions(setup), classicEditionEnabled(ctx))
+  if (admissionRejection) { sendAdmissionRejection(ctx, admissionRejection, msg.requestId); return }
   const maxPlayers = setup.playerCount
   const access = await parseRoomAccess(msg.access, { creatorId: ctx.currentUserId, maxPlayers, hotseat: setup.hotseat }, getDb())
   if (!access.ok) { sendCommandError(ctx, access.error, msg.requestId, access.code); return }
@@ -1063,7 +1063,7 @@ async function handleProposeGameEnd(ctx: ConnectionCtx, msg: Extract<ClientComma
   if (!room) return
   if (msg.intent !== 'end' && msg.intent !== 'rematch') { sendCommandError(ctx, 'Invalid end intent', msg.requestId); return }
   const rejection = msg.intent === 'rematch' ? rematchRejection(ctx, room) : null
-  if (rejection) { sendClassicRejection(ctx, rejection, msg.requestId); return }
+  if (rejection) { sendAdmissionRejection(ctx, rejection, msg.requestId); return }
   let proposal: GameEndProposal
   try { proposal = createGameEndProposal(room, ctx.currentPlayerIndex, msg.intent, ctx.controlledPlayerIndices) }
   catch (error) { sendCommandError(ctx, error instanceof Error ? error.message : 'Invalid end proposal', msg.requestId); return }
@@ -1357,17 +1357,17 @@ const rematchInitialStateOptions = (room: Room): InitialStateOptions => {
     enableSnakeOpening: room.enableSnakeOpening ?? (state.enableSnakeOpening === true),
     ...(cardEdition === 'classic'
       ? { cardEdition, classicDeckIds: room.classicDeckIds ?? state.classicDeckIds }
-      : {}),
+      : state.deckIds ? { deckIds: state.deckIds } : {}),
   }
 }
 
 const rematchRejection = (ctx: ConnectionCtx, room: Room) =>
-  classicAdmissionRejection(rematchInitialStateOptions(room), classicEditionEnabled(ctx))
+  cardEditionAdmissionRejection(rematchInitialStateOptions(room), classicEditionEnabled(ctx))
 
 async function handleNewGame(ctx: ConnectionCtx, msg: Extract<ClientCommand, { type: 'newGame' }>, termination?: GameTermination): Promise<Awaited<void | Promise<void>>> {
   const room = requireWritableRoom(ctx, msg.requestId); if (!room) return
   const rejection = rematchRejection(ctx, room)
-  if (rejection) { sendClassicRejection(ctx, rejection, msg.requestId); return }
+  if (rejection) { sendAdmissionRejection(ctx, rejection, msg.requestId); return }
   if (!termination && room.status === 'playing' && !room.session.state.gameOver && !isDevRoom(room.id)) {
     await handleProposeGameEnd(ctx, { type: 'proposeGameEnd', intent: 'rematch', requestId: msg.requestId })
     return
