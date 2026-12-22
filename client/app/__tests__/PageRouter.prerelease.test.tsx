@@ -27,7 +27,7 @@ async function renderPrereleaseRouter() {
     'platform.tabEncyclopedia': 'Encyclopedia', 'platform.tabSettings': 'Settings',
     'platform.backToLobbyPlain': 'Back to lobby',
     'prerelease.returnToProduction': 'Return to production',
-    'prerelease.readonlyError': 'Workshop is read-only',
+    'platform.sandbox': 'Sandbox',
   } })
   const fetched = vi.fn<typeof fetch>(async input => {
     const path = new URL(String(input), window.location.origin).pathname
@@ -48,8 +48,8 @@ async function renderPrereleaseRouter() {
 
 it.each([
   { tab: 'Settings', message: 'Return to production' },
-  { tab: 'Workshop', message: 'Workshop is read-only' },
-])('returns from the restricted $tab route through the real navigation', async ({ tab, message }) => {
+  { tab: 'Workshop', message: 'Sandbox' },
+])('returns from the prerelease $tab route through the real navigation', async ({ tab, message }) => {
   await renderPrereleaseRouter()
   expect(await screen.findByText('Lobby page')).toBeVisible()
 
@@ -67,7 +67,7 @@ it.each([
 
 it.each([
   { page: 'settings', message: 'Return to production' },
-  { page: 'workshop', message: 'Workshop is read-only' },
+  { page: 'workshop', message: 'Sandbox' },
 ])('keeps a visible Lobby link on $page when the real stylesheet hides mobile navigation', async ({ page, message }) => {
   window.history.replaceState(null, '', `/open-agricola/?page=${page}`)
   const style = document.createElement('style')
