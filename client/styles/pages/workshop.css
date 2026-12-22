@@ -29,6 +29,11 @@
   box-shadow: var(--shadow-paper);
 }
 .prerelease-workshop-panel h1 { margin: 0; font-family: var(--agricola-font); }
+.prerelease-workshop-page > .ws-sandbox-config-panel { flex: none; }
+.prerelease-sandbox-fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.prerelease-sandbox-options { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.prerelease-workshop-page .ws-sandbox-toggle { font-size: 14px; }
+.prerelease-workshop-page .ws-sandbox-toggle input { width: 18px; height: 18px; margin: 0; }
 .ws-nav {
   display: flex;
   align-items: center;
