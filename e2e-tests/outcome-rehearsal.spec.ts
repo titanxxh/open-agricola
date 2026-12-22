@@ -83,7 +83,7 @@ for (const outcome of ['complete', 'fail'] as const) {
       }
 
       if (outcome === 'complete') {
-        await expect.poll(async () => (await roomSnapshot(peer)).state.players[0]!.houseType).toBe('clay')
+        for (const page of pages) await expect.poll(async () => (await roomSnapshot(page)).state.players[0]!.houseType).toBe('clay')
         const events = (await roomSnapshot(actor)).state.events.slice(session.state.events.length)
         expect(events.filter(event => event.type === 'card.played').map(event => event.cardId)).toEqual(['D162_ClayFirer'])
         expect(events.filter(event => event.type === 'farm.renovated')).toHaveLength(1)
