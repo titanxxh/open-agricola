@@ -7,6 +7,10 @@ vi.doMock('../../../shared/contract/fgh-decks', async importOriginal => {
   const actual = await importOriginal<typeof import('../../../shared/contract/fgh-decks')>()
   return { ...actual, FGH_DECKS_ENABLED: true, exposedRevisedDeckIds: () => [...actual.baseRevisedDeckIds, ...actual.fghDeckIds] }
 })
+vi.doMock('../../../shared/utils/rng', async importOriginal => ({
+  ...await importOriginal<typeof import('../../../shared/utils/rng')>(),
+  resolveSeed: () => 1872,
+}))
 const { recordedRouterFixture } = await import('../../__tests__/_helpers/room-router')
 const { createConnectionCtx } = await import('../connection-ctx')
 const { snapshotToRoom } = await import('../../game/room')
@@ -51,6 +55,7 @@ const restartAndPlay = async (host: Actor) => {
   await dispatch(resumed.ctx, { type: 'joinRoom', roomId, intent: 'resume', name: 'Host' })
   expect(resumed.ctx.currentRoom).toBe(restored)
   expect(restored.session.state.players.map(player => player.occupationHand)).toEqual(hands)
+  expect(hands.flat()).not.toContain('E096_Elder')
   const actingIndex = restored.session.state.currentPlayerIndex
   const wood = restored.session.state.players[actingIndex]!.resources.wood
   await dispatch(resumed.ctx, { type: 'action', spaceId: 'forest' })
