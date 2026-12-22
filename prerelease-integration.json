@@ -45,6 +45,14 @@
       "dependsOn": [],
       "sourceSha": "2b7c4b8844489233d563ad353764997bc6bfa847",
       "integratedSha": "37efb20d021541afa8f614cb540fcc25e9a22750"
+    },
+    {
+      "id": "pre-sandbox",
+      "dependsOn": [
+        "pre-identity"
+      ],
+      "sourceSha": "917dd84dbb51182374e63ee9d81f35db40ca2e2b",
+      "integratedSha": "917dd84dbb51182374e63ee9d81f35db40ca2e2b"
     }
   ]
 }
