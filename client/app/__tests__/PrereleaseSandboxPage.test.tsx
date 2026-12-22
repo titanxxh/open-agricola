@@ -22,16 +22,18 @@ afterEach(() => {
 const stashedConfig = () => JSON.parse(window.sessionStorage.getItem('open-agricola-local-sandbox-config') ?? 'null') as
   { owner: string; config: { deckIds: string[]; playerCount: number; cards: unknown[]; instanceId: string } } | null
 
+const checkedDecks = (decks: HTMLElement) => within(decks).getAllByRole('checkbox', { checked: true }).map(box => box.closest('label')?.textContent)
+
 function chooseOnlyFghDecks() {
   const decks = screen.getByRole('group', { name: 'platform.sandboxDecks' })
-  for (const deck of ['A', 'B', 'C', 'D', 'E']) fireEvent.click(within(decks).getByRole('button', { name: deck }))
+  for (const deck of ['A', 'B', 'C', 'D', 'E']) fireEvent.click(within(decks).getByRole('checkbox', { name: deck }))
   return decks
 }
 
 it('starts a browser sandbox from only the F/G/H decks without calling the server', () => {
   render(<PrereleaseSandboxPage />)
   const decks = chooseOnlyFghDecks()
-  expect(within(decks).getAllByRole('button', { pressed: true }).map(button => button.textContent)).toEqual(['F', 'G', 'H'])
+  expect(checkedDecks(decks)).toEqual(['F', 'G', 'H'])
 
   fireEvent.click(screen.getByRole('button', { name: 'platform.startSandbox' }))
 
@@ -47,7 +49,7 @@ it('starts a browser sandbox from only the F/G/H decks without calling the serve
 it('restarts fresh, keeps the chosen settings for the next visit and shows a failed launch', () => {
   const { unmount } = render(<PrereleaseSandboxPage />)
   chooseOnlyFghDecks()
-  fireEvent.click(within(screen.getByRole('group', { name: 'platform.sandboxPlayerCount' })).getByRole('button', { name: 'platform.sandboxPlayerCountOption:3' }))
+  fireEvent.click(within(screen.getByRole('group', { name: 'platform.sandboxPlayerCount' })).getByRole('radio', { name: 'platform.sandboxPlayerCountOption:3' }))
   fireEvent.click(screen.getByRole('button', { name: 'platform.startSandbox' }))
   fireEvent.click(screen.getByRole('button', { name: 'platform.restartSandbox' }))
   const frame = screen.getByTitle('platform.sandbox') as HTMLIFrameElement
@@ -62,8 +64,16 @@ it('restarts fresh, keeps the chosen settings for the next visit and shows a fai
 
   unmount()
   render(<PrereleaseSandboxPage />)
-  expect(within(screen.getByRole('group', { name: 'platform.sandboxDecks' })).getAllByRole('button', { pressed: true })
-    .map(button => button.textContent)).toEqual(['F', 'G', 'H'])
-  expect(within(screen.getByRole('group', { name: 'platform.sandboxPlayerCount' })).getByRole('button', { pressed: true }))
-    .toHaveTextContent('platform.sandboxPlayerCountOption:3')
+  expect(checkedDecks(screen.getByRole('group', { name: 'platform.sandboxDecks' }))).toEqual(['F', 'G', 'H'])
+  expect(within(screen.getByRole('group', { name: 'platform.sandboxPlayerCount' })).getByRole('radio', { name: 'platform.sandboxPlayerCountOption:3' })).toBeChecked()
+})
+
+it('keeps the last chosen deck checked so the deal pool is never silently reset', () => {
+  render(<PrereleaseSandboxPage />)
+  const decks = screen.getByRole('group', { name: 'platform.sandboxDecks' })
+  for (const deck of ['A', 'B', 'C', 'D', 'E', 'F', 'G']) fireEvent.click(within(decks).getByRole('checkbox', { name: deck }))
+  const last = within(decks).getByRole('checkbox', { name: 'H' })
+  expect(last).toBeChecked()
+  expect(last).toBeDisabled()
+  expect(checkedDecks(decks)).toEqual(['H'])
 })
