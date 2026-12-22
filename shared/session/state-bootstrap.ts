@@ -17,15 +17,11 @@ import {
   normalizeMajorImprovementSupply,
   standardMajorImprovementIds,
 } from '../cards/major/supply'
-import {
-  implementedMinorImprovementCards,
-  implementedOccupationCards,
-  implementedCommunityMinors,
-  implementedCommunityOccupations,
-} from '../cards/catalog'
 import { getEligibleClassicCardIds, normalizeClassicDeckIds } from '../cards/classic-catalog'
-import { ClassicAdmissionError, classicSetupRejection } from './card-edition-admission'
-import { ClassicPoolInsufficientError, classicPoolShortfall } from './classic-deal-pool'
+import { CardEditionAdmissionError, classicSetupRejection } from './card-edition-admission'
+import { classicPoolShortfall } from './classic-deal-pool'
+import { CardPoolInsufficientError } from './card-pool-insufficient-error'
+import { chosenRevisedDeckIds, getRevisedDealShortfall, revisedDealPool, revisedPoolShortfall, withExtraCards } from './revised-deal-pool'
 import { cardIdsInDraft, initDraftState, initStagedDraftState } from '../draft/draft-manager'
 import type { DraftPool, DraftStageSpec } from '../draft/types'
 import type { ActionDefinition, ActionSpace, Field, GameState, OrdinaryCardDecks, PlayerState } from '../contract/types'
@@ -37,24 +33,15 @@ import { restoreCardWorkerSpaces } from '../domain/card-worker-space'
 import { createInitialPlayerStats } from './stats'
 import { createParentSelectionState, dealParentCardsIfNeeded, ensureParentMotherScheduleLogs, startParentSelectionIfNeeded } from '../parents/selection'
 import { createSoloHandGroups } from './solo-hand-selection'
+import { implementedMinorImprovementCards } from '../cards/catalog'
 import { cardAllowedForPlayerCount } from '../cards/player-count-filter'
-import {
-  getCustomMinorImprovement,
-  getCustomOccupation,
-} from '../cards/custom-registry'
-import {
-  getRegisteredMinorImprovement,
-  getRegisteredOccupation,
-} from '../cards/registry-display'
 import {
   applyRoundGrowth,
   defaultPlayerColors,
-  defaultSandboxDeckIds,
   defaultSandboxPlayerNames,
   emptyResources,
   generateRoundActionOrder,
   normalizeFenceSegments,
-  type DefaultSandboxDeckId,
   type InitialStateOptions,
 } from './state-constants'
 import { isPersistedGameEvent } from '../events/guards'
@@ -77,16 +64,6 @@ import { createMoorActionSpaces } from '../moor/action-spaces'
 
 export * from './state-constants'
 
-
-const normalizeDeckIds = (deckIds?: string[]): DefaultSandboxDeckId[] => {
-  const next = deckIds
-    ?.filter((deck): deck is string => typeof deck === 'string')
-    .map((deck) => deck.trim().toUpperCase())
-    .filter((deck): deck is DefaultSandboxDeckId =>
-      (defaultSandboxDeckIds as readonly string[]).includes(deck),
-    ) ?? []
-  return next.length > 0 ? Array.from(new Set(next)) : [...defaultSandboxDeckIds]
-}
 
 const farmersOfTheMoorMinorHandSize = 4
 const farmersOfTheMoorPublishedMinorHandSize = 3
@@ -135,40 +112,6 @@ const dealFarmersOfTheMoorMinorHands = (
 const resolveClassicDeckIds = (source: Pick<InitialStateOptions, 'cardEdition' | 'classicDeckIds'>): string[] | undefined =>
   source.cardEdition === 'classic' ? normalizeClassicDeckIds(source.classicDeckIds) : undefined
 
-const revisedDealPool = (
-  playerCount: number,
-  deckIds: string[] | undefined,
-  enableCommunityDeck: boolean,
-): { occupation: string[]; minor: string[] } => {
-  const allowedDecks = new Set<string>(normalizeDeckIds(deckIds))
-  const allow = (players: string | undefined) =>
-    cardAllowedForPlayerCount(players, playerCount)
-  return {
-    minor: [
-      ...implementedMinorImprovementCards
-        .filter((card) => allowedDecks.has(card.deck))
-        .filter((card) => allow(card.players))
-        .map((card) => card.id),
-      ...(enableCommunityDeck
-        ? implementedCommunityMinors
-            .filter((card) => allow(card.players))
-            .map((card) => card.id)
-        : []),
-    ],
-    occupation: [
-      ...implementedOccupationCards
-        .filter((card) => allowedDecks.has(card.deck))
-        .filter((card) => allow(card.players))
-        .map((card) => card.id),
-      ...(enableCommunityDeck
-        ? implementedCommunityOccupations
-            .filter((card) => allow(card.players))
-            .map((card) => card.id)
-        : []),
-    ],
-  }
-}
-
 export const dealHands = (
   playerCount: number,
   seed: GameSeed,
@@ -180,32 +123,21 @@ export const dealHands = (
   classicDeckIds?: readonly string[],
 ) => {
   const rng = createSeededRng(seed, 'deal-hands')
-  const allow = (players: string | undefined) =>
-    cardAllowedForPlayerCount(players, playerCount)
-  const lookupPlayersField = (id: string): string | undefined =>
-    getCustomMinorImprovement(id)?.players
-    ?? getCustomOccupation(id)?.players
-    ?? getRegisteredMinorImprovement(id)?.players
-    ?? getRegisteredOccupation(id)?.players
-    ?? undefined
-  const allowExtra = (id: string) => allow(lookupPlayersField(id))
   if (classicDeckIds) {
     const shortfall = classicPoolShortfall(classicDeckIds, playerCount, playerCount * handSize)
-    if (shortfall) throw new ClassicPoolInsufficientError(shortfall)
+    if (shortfall) throw new CardPoolInsufficientError(shortfall)
   }
   const officialPool = classicDeckIds
     ? getEligibleClassicCardIds(classicDeckIds, playerCount)
     : revisedDealPool(playerCount, deckIds, enableCommunityDeck)
-  const minorPool = Array.from(new Set([
-    ...officialPool.minor,
-    ...extraMinorIds.filter(allowExtra),
-  ]))
-  const occupationPool = Array.from(new Set([
-    ...officialPool.occupation,
-    ...extraOccupationIds.filter(allowExtra),
-  ]))
-  const shuffledMinor = shuffleWithRng(minorPool, rng)
-  const shuffledOccupation = shuffleWithRng(occupationPool, rng)
+  const pool = withExtraCards(officialPool, playerCount, extraMinorIds, extraOccupationIds)
+  if (!classicDeckIds) {
+    const needed = playerCount * handSize
+    const shortfall = revisedPoolShortfall(deckIds, playerCount, { occupation: needed, minor: needed }, pool)
+    if (shortfall) throw new CardPoolInsufficientError(shortfall)
+  }
+  const shuffledMinor = shuffleWithRng(pool.minor, rng)
+  const shuffledOccupation = shuffleWithRng(pool.occupation, rng)
   const minorHands: string[][] = []
   const occupationHands: string[][] = []
   for (let index = 0; index < playerCount; index += 1) {
@@ -260,6 +192,7 @@ const normalizeOrdinaryCardDecks = (
     }
   }
   return createFallbackOrdinaryCardDecks(players, seed, raw.draft ?? null, raw.enableCommunityDeck ?? false, {
+    deckIds: raw.deckIds,
     classicDeckIds: resolveClassicDeckIds(raw),
   })
 }
@@ -360,7 +293,7 @@ export const normalizeState = (raw: GameState, getActionDefinition?: ActionDefin
         (player.occupationHand?.length ?? 0) === 0,
     )
   const dealtHands = needsHands
-    ? dealHands(raw.players.length, seed, [], [], undefined, 7, false, resolveClassicDeckIds(raw))
+    ? dealHands(raw.players.length, seed, [], [], raw.deckIds, 7, false, resolveClassicDeckIds(raw))
     : null
   const players = raw.players.map((player, index) => {
     const improvements = player.improvements ?? []
@@ -752,7 +685,9 @@ export const createInitialState = (
     ? { extraMinorIds: extraMinorIdsOrOptions, extraOccupationIds }
     : extraMinorIdsOrOptions
   const incompatible = classicSetupRejection(options, true)
-  if (incompatible) throw new ClassicAdmissionError(incompatible)
+  if (incompatible) throw new CardEditionAdmissionError(incompatible)
+  const revisedShortfall = getRevisedDealShortfall(options)
+  if (revisedShortfall) throw new CardPoolInsufficientError(revisedShortfall)
   const gameSeed = resolveSeed(seed)
   const roundActionOrder = generateRoundActionOrder(gameSeed)
   if (options.enableFarmersOfTheMoor) {
@@ -761,6 +696,7 @@ export const createInitialState = (
   }
   const useDraft = options.draftMode === 'simultaneous'
   const classicDeckIds = resolveClassicDeckIds(options)
+  const deckIds = classicDeckIds ? undefined : chosenRevisedDeckIds(options.deckIds)
   const players = createInitialPlayers(gameSeed, options, classicDeckIds)
   const soloHandMode = players.length === 1 ? options.soloHandMode ?? 'random' : undefined
   if (options.soloHandMode !== undefined && players.length !== 1) throw new Error('Solo hand mode requires one player')
@@ -982,6 +918,7 @@ export const createInitialState = (
     enableSnakeOpening,
     snakeOpening: enableSnakeOpening ? { reversed: false } : null,
     ...(classicDeckIds ? { cardEdition: 'classic' as const, classicDeckIds } : {}),
+    ...(deckIds ? { deckIds } : {}),
     ordinaryCardDecks,
     ordinaryCardDrawChoices: {},
     nextOrdinaryCardDrawChoiceSeq: 1,

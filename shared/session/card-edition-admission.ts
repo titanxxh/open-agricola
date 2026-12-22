@@ -1,22 +1,30 @@
-import { CLASSIC_EDITION_ENABLED, type ClassicAdmissionErrorCode, type ClassicPoolShortfall } from '../contract/card-edition'
+import {
+  CLASSIC_EDITION_ENABLED,
+  formatCardPoolShortfall,
+  type ClassicAdmissionErrorCode,
+  type ClassicPoolShortfall,
+  type RevisedPoolShortfall,
+} from '../contract/card-edition'
 import { normalizeClassicDeckIds } from '../cards/classic-catalog'
-import { ClassicPoolInsufficientError, getClassicDealShortfall } from './classic-deal-pool'
+import { getClassicDealShortfall } from './classic-deal-pool'
+import { getRevisedDealShortfall } from './revised-deal-pool'
 import type { InitialStateOptions } from './state-constants'
 
 export type CardEditionChoice =
   | { cardEdition?: never; classicDeckIds?: never }
   | { cardEdition: 'classic'; classicDeckIds: string[] }
 
-export type ClassicAdmissionRejection =
+export type CardEditionAdmissionRejection =
   | { code: Exclude<ClassicAdmissionErrorCode, 'classic_pool_insufficient'>; error: string }
   | { code: 'classic_pool_insufficient'; error: string; shortfall: ClassicPoolShortfall }
+  | { code: 'revised_pool_insufficient'; error: string; shortfall: RevisedPoolShortfall }
 
-export class ClassicAdmissionError extends Error {
-  readonly rejection: ClassicAdmissionRejection
+export class CardEditionAdmissionError extends Error {
+  readonly rejection: CardEditionAdmissionRejection
 
-  constructor(rejection: ClassicAdmissionRejection) {
+  constructor(rejection: CardEditionAdmissionRejection) {
     super(rejection.error)
-    this.name = 'ClassicAdmissionError'
+    this.name = 'CardEditionAdmissionError'
     this.rejection = rejection
   }
 }
@@ -38,7 +46,7 @@ const EXCLUSIVE_OPTIONS: ReadonlyArray<readonly [(options: InitialStateOptions) 
 export const classicSetupRejection = (
   options: InitialStateOptions,
   classicEditionEnabled: boolean,
-): Exclude<ClassicAdmissionRejection, { code: 'classic_pool_insufficient' }> | null => {
+): Exclude<CardEditionAdmissionRejection, { shortfall: unknown }> | null => {
   if (options.cardEdition !== 'classic') return null
   if (!classicEditionEnabled) {
     return { code: 'classic_edition_disabled', error: 'Classic card games are not available' }
@@ -50,12 +58,14 @@ export const classicSetupRejection = (
   return null
 }
 
-export const classicAdmissionRejection = (
+export const cardEditionAdmissionRejection = (
   options: InitialStateOptions,
   classicEditionEnabled: boolean = CLASSIC_EDITION_ENABLED,
-): ClassicAdmissionRejection | null => {
+): CardEditionAdmissionRejection | null => {
   const setupRejection = classicSetupRejection(options, classicEditionEnabled)
   if (setupRejection) return setupRejection
-  const shortfall = getClassicDealShortfall(options)
-  return shortfall ? { code: shortfall.code, error: new ClassicPoolInsufficientError(shortfall).message, shortfall } : null
+  const classicShortfall = getClassicDealShortfall(options)
+  if (classicShortfall) return { code: classicShortfall.code, error: formatCardPoolShortfall(classicShortfall), shortfall: classicShortfall }
+  const revisedShortfall = getRevisedDealShortfall(options)
+  return revisedShortfall ? { code: revisedShortfall.code, error: formatCardPoolShortfall(revisedShortfall), shortfall: revisedShortfall } : null
 }

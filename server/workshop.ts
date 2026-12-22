@@ -1,7 +1,8 @@
 import { exposedRevisedDeckIds } from '../shared/contract/fgh-decks'
-import { CLASSIC_EDITION_ENABLED } from '../shared/contract/card-edition'
+import { CLASSIC_EDITION_ENABLED, formatCardPoolShortfall } from '../shared/contract/card-edition'
 import { WORKSHOP_CARDS_UNAVAILABLE } from './game/game-setup-options.ts'
 import { classicSetupRejection, parseCardEditionChoice, type CardEditionChoice } from '../shared/session/card-edition-admission'
+import { getRevisedDealShortfall } from '../shared/session/revised-deal-pool'
 import { requestSessionToken } from './request-auth'
 import { isWorkshopSubmissionInProgress } from './database/errors'
 import { InvalidationStore } from './invalidation'
@@ -1161,6 +1162,16 @@ export async function handleWorkshopRoute(
     }, classicEditionEnabled)
     if (rejection) {
       sendJson(res, 400, { ok: false, ...rejection })
+      return true
+    }
+    const shortfall = getRevisedDealShortfall({
+      ...choice,
+      playerCount: nextSettings.player_count,
+      deckIds: nextSettings.deck_ids,
+      enableFarmersOfTheMoor: nextSettings.enable_farmers_of_the_moor,
+    })
+    if (shortfall) {
+      sendJson(res, 400, { ok: false, code: shortfall.code, error: formatCardPoolShortfall(shortfall), shortfall })
       return true
     }
     if (choice.cardEdition === 'classic') {

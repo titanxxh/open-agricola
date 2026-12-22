@@ -1,8 +1,8 @@
 import { parseCommitSelectionPayload } from '../../shared/contract/protocol/commit-selection'
 import { parseFenceSelectionPayload } from '../../shared/contract/protocol/farm-selection'
 import { CLASSIC_EDITION_ENABLED } from '../../shared/contract/card-edition'
-import { ClassicAdmissionError, classicAdmissionRejection, parseCardEditionChoice } from '../../shared/session/card-edition-admission'
-import { ClassicPoolInsufficientError } from '../../shared/session/classic-deal-pool'
+import { CardEditionAdmissionError, cardEditionAdmissionRejection, parseCardEditionChoice } from '../../shared/session/card-edition-admission'
+import { CardPoolInsufficientError } from '../../shared/session/card-pool-insufficient-error'
 import { GameCore, type SessionResponse } from '../../shared/session/session-core.ts'
 import { buildSyncPayload } from '../../shared/session/sync-payload.ts'
 import { rehydrateState, serializeSessionSnapshot } from '../../shared/session/serialization.ts'
@@ -70,12 +70,12 @@ const toInitialStateOptions = (config: LocalGameConfig, classicEditionEnabled: b
       enableFarmersOfTheMoor && config.allowIncompleteFarmersOfTheMoorMinorDeal === true,
     enableSnakeOpening: config.enableSnakeOpening === true,
   }
-  const rejection = classicAdmissionRejection({
+  const rejection = cardEditionAdmissionRejection({
     ...options,
     enableCommunityDeck: config.enableCommunityDeck,
     enableParentCards: config.enableParentCards,
   }, classicEditionEnabled)
-  if (rejection) throw new ClassicAdmissionError(rejection)
+  if (rejection) throw new CardEditionAdmissionError(rejection)
   return { ...options, playerCount: Math.max(2, playerCount) }
 }
 
@@ -256,10 +256,10 @@ export const handleLocalSandboxRequest = (
         : core.call(request.method, request.args, request.viewer)
     return { kind: 'result', id: request.id, ok: true, ...result }
   } catch (error) {
-    if (error instanceof ClassicAdmissionError) {
+    if (error instanceof CardEditionAdmissionError) {
       return { kind: 'result', id: request.id, ok: false, ...error.rejection }
     }
-    if (error instanceof ClassicPoolInsufficientError) {
+    if (error instanceof CardPoolInsufficientError) {
       return { kind: 'result', id: request.id, ok: false, error: error.message, code: error.code, shortfall: error.shortfall }
     }
     return {

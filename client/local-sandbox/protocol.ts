@@ -1,4 +1,4 @@
-import type { CardEdition, ClassicAdmissionErrorCode, ClassicPoolShortfall } from '../../shared/contract/card-edition'
+import type { CardEdition, CardEditionAdmissionErrorCode, CardPoolShortfall } from '../../shared/contract/card-edition'
 import type { OutcomeRehearsalCommand, OutcomeRehearsalOffer, OutcomeRehearsalUpdate } from '../../shared/contract/protocol/outcome-rehearsal'
 import type { GameSyncPayload } from '../../shared/contract/protocol/game.ts'
 import type { PersistedSessionSnapshot } from '../../shared/session/serialization.ts'
@@ -59,4 +59,4 @@ export type LocalSandboxResponse =
   | ({ kind: 'result'; id: number; ok: true } & LocalSnapshot)
   | { kind: 'result'; id: number; ok: true; update: OutcomeRehearsalUpdate }
   | { kind: 'result'; id: number; ok: true; raw: unknown }
-  | { kind: 'result'; id: number; ok: false; error: string; code?: ClassicAdmissionErrorCode; shortfall?: ClassicPoolShortfall }
+  | { kind: 'result'; id: number; ok: false; error: string; code?: CardEditionAdmissionErrorCode; shortfall?: CardPoolShortfall }

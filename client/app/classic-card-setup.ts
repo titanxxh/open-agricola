@@ -2,26 +2,27 @@ import { useEffect, useState } from 'react'
 import { cardAllowedForPlayerCount } from '../../shared/cards/player-count-filter'
 import {
   classicCardsNeededPerType,
-  classicPoolMessageParams,
+  cardPoolMessageParams,
   compareClassicPool,
   defaultClassicDeckIds,
   type ClassicCardCounts,
+  type CardPoolShortfall,
   type ClassicPoolShortfall,
 } from '../../shared/contract/card-edition'
 import { loadCardsManifest, type CardMeta } from '../services/card-meta'
 
-type DeckCounts = ClassicCardCounts & { deck: string }
+export type DeckCounts = ClassicCardCounts & { deck: string }
 type ClassicSetup = Parameters<typeof classicCardsNeededPerType>[0]
-type Translate = (key: string, params?: Record<string, string | number>) => string
+export type Translate = (key: string, params?: Record<string, string | number>) => string
 
 type ClassicDeckPool =
   | { status: 'loading'; selectedDeckIds: [] }
   | { status: 'unavailable'; selectedDeckIds: [] }
   | { status: 'ready'; decks: DeckCounts[]; selectedDeckIds: string[]; defaultDeckIds: string[]; shortfall: ClassicPoolShortfall | null }
 
-const isClassicDeck = (deck: string) => /^C[A-Z]+$/.test(deck)
+const isClassicCard = (card: CardMeta) => /^C[A-Z]+$/.test(card.deck)
 
-function countClassicDecks(cards: readonly CardMeta[], playerCount: number): DeckCounts[] {
+export function countDecks(cards: readonly CardMeta[], playerCount: number): DeckCounts[] {
   const decks = new Map<string, DeckCounts>()
   for (const card of cards) {
     const type = card.type === 'playerAction' ? card.playerActionCardType : card.type
@@ -36,28 +37,36 @@ function countClassicDecks(cards: readonly CardMeta[], playerCount: number): Dec
   return [...decks.values()].sort((a, b) => a.deck.localeCompare(b.deck))
 }
 
-export function useClassicDeckPool(
+export function useManifestCards(
   active: boolean,
-  setup: ClassicSetup,
-  chosenDecks: readonly string[] | undefined,
-): ClassicDeckPool {
+  select: (card: CardMeta) => boolean,
+): readonly CardMeta[] | 'unavailable' | undefined {
   const [cards, setCards] = useState<readonly CardMeta[] | 'unavailable'>()
   useEffect(() => {
     if (!active) return
     let current = true
     void loadCardsManifest().then(
       manifest => {
-        if (current) setCards(Object.values(manifest).filter(card => isClassicDeck(card.deck)))
+        if (current) setCards(Object.values(manifest).filter(select))
       },
       () => { if (current) setCards('unavailable') },
     )
     return () => { current = false }
-  }, [active])
+  }, [active, select])
+  return cards
+}
+
+export function useClassicDeckPool(
+  active: boolean,
+  setup: ClassicSetup,
+  chosenDecks: readonly string[] | undefined,
+): ClassicDeckPool {
+  const cards = useManifestCards(active, isClassicCard)
 
   if (cards === 'unavailable') return { status: 'unavailable', selectedDeckIds: [] }
   if (!cards) return { status: 'loading', selectedDeckIds: [] }
 
-  const decks = countClassicDecks(cards, setup.playerCount)
+  const decks = countDecks(cards, setup.playerCount)
   const defaultDeckIds = defaultClassicDeckIds(decks.map(entry => entry.deck))
   const chosen = chosenDecks ?? defaultDeckIds
   const selected = decks.filter(entry => chosen.includes(entry.deck) && entry.occupation + entry.minor > 0)
@@ -81,8 +90,8 @@ export function useClassicDeckPool(
   }
 }
 
-export const classicPoolMessage = (t: Translate, shortfall: ClassicPoolShortfall): string =>
-  t('platform.classicPoolInsufficient', classicPoolMessageParams(shortfall))
+export const classicPoolMessage = (t: Translate, shortfall: CardPoolShortfall): string =>
+  t('platform.classicPoolInsufficient', cardPoolMessageParams(shortfall))
 
 export function classicDeckPoolNotice(t: Translate, pool: ClassicDeckPool): string | null {
   if (pool.status === 'loading') return t('platform.classicPoolLoading')

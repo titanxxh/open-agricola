@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom'
 import type { SoloCreationConfiguration, SoloCreationIssue } from '../../../shared/contract/game-creation'
 import { isMoorBalanceRulesEnabled } from '../../../shared/contract/game-variants'
 import { t, type Locale } from '../../../shared/i18n'
+import { RevisedDeckSetup } from '../RevisedDeckSetup'
+import { revisedDeckChoice, revisedDeckPoolNotice, toggleRevisedDeck, useRevisedDeckPool } from '../revised-deck-setup'
 import './solo.css'
 
 const defaultSoloConfiguration: SoloCreationConfiguration = {
@@ -24,6 +26,14 @@ export function SoloSetupDialog({ locale, initialConfiguration, issues = [], cre
   const [configuration, setConfiguration] = useState(() => initialConfiguration
     ? { ...initialConfiguration, customCardIds: [], enableMoorBalanceRules: isMoorBalanceRulesEnabled(initialConfiguration) }
     : defaultSoloConfiguration)
+  const translate = (key: string, params?: Record<string, string | number>) => t(locale, key, params)
+  const deckPool = useRevisedDeckPool(true, {
+    playerCount: 1,
+    soloHandMode: configuration.soloHandMode,
+    enableFarmersOfTheMoor: configuration.enableFarmersOfTheMoor,
+    enableCommunityDeck: configuration.enableCommunityDeck,
+  }, configuration.deckIds)
+  const deckPoolBlocked = revisedDeckPoolNotice(translate, deckPool) !== null
   const currentIssues = issues.filter(issue => configuration.customCardIds.includes(issue.workshopCardId))
   return createPortal(
     <div className="solo-dialog-backdrop">
@@ -63,13 +73,17 @@ export function SoloSetupDialog({ locale, initialConfiguration, issues = [], cre
                 onChange={event => setConfiguration(current => ({ ...current, enableMoorBalanceRules: event.target.checked }))} />
               <span>{t(locale, 'platform.moorBalanceRules')}<small>{t(locale, 'platform.moorBalanceRulesHint')}</small></span>
             </label> : null}
+            <RevisedDeckSetup t={translate} pool={deckPool} onDeckToggle={deck => setConfiguration(({ deckIds, ...current }) => {
+              const next = revisedDeckChoice(toggleRevisedDeck(deckIds ?? deckPool.selectedDeckIds, deck))
+              return next ? { ...current, deckIds: next } : current
+            })} />
             {showCommunity ? <label><input type="checkbox" checked={configuration.enableCommunityDeck}
               onChange={event => setConfiguration(current => ({ ...current, enableCommunityDeck: event.target.checked }))} />
               {t(locale, 'ui.copy.client_app_LobbyPage_tsx.enable_community_cards_community_deck_3250b6')}</label> : null}
           </fieldset>
         </div>
         <footer className="solo-hand-footer solo-setup-footer">
-          <button type="button" className="btn-primary" disabled={creating} onClick={() => onSubmit(configuration)}>{t(locale, creating ? 'solo.creating' : 'solo.start')}</button>
+          <button type="button" className="btn-primary" disabled={creating || deckPoolBlocked} onClick={() => onSubmit(configuration)}>{t(locale, creating ? 'solo.creating' : 'solo.start')}</button>
           <button type="button" className="btn-link" disabled={creating} onClick={onClose}>{t(locale, 'platform.cancel')}</button>
         </footer>
       </section>

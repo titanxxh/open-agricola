@@ -25,6 +25,7 @@ import type { LocalCardInput } from '../local-sandbox/protocol'
 import { randomUuid } from '../utils/uuid'
 import { CardEditionSetup } from './CardEditionSetup'
 import { classicDeckPoolNotice, classicPoolMessage, toggleClassicDeck, useClassicDeckPool } from './classic-card-setup'
+import { revisedDeckPoolNotice, useRevisedDeckPool } from './revised-deck-setup'
 import {
   DEFAULT_SANDBOX_SETTINGS,
   SANDBOX_PLAYER_COUNTS,
@@ -714,6 +715,8 @@ function SandboxResetModal({
   const classicPool = useClassicDeckPool(isClassic, { playerCount }, classicDeckIds)
   const [enableThroughTheSeasons, setEnableThroughTheSeasons] = useState(currentSettings.enable_through_the_seasons)
   const [enableFarmersOfTheMoor, setEnableFarmersOfTheMoor] = useState(currentSettings.enable_farmers_of_the_moor)
+  const revisedPool = useRevisedDeckPool(!isClassic, { playerCount, enableFarmersOfTheMoor }, deckIds)
+  const revisedPoolNotice = revisedDeckPoolNotice(t, revisedPool)
   const [allowIncompleteFarmersOfTheMoorMinorDeal, setAllowIncompleteFarmersOfTheMoorMinorDeal] = useState(
     currentSettings.allow_incomplete_farmers_of_the_moor_minor_deal,
   )
@@ -870,6 +873,7 @@ function SandboxResetModal({
                 </div>
               </fieldset>
             )}
+            {!isClassic && revisedPoolNotice && <p role="status" className="card-edition-notice">{revisedPoolNotice}</p>}
             <div className="ws-sandbox-config-group">
               <span className="ws-sandbox-config-label">{t('platform.sandboxVariants')}</span>
               <div className="ws-sandbox-toggle-column">
@@ -1006,7 +1010,7 @@ function SandboxResetModal({
           <button type="button" className="btn-secondary" onClick={onClose}>
             {t('platform.cancel')}
           </button>
-          <button type="button" className="btn-primary" onClick={handleSave} disabled={saving || (isClassic && classicPool.selectedDeckIds.length === 0)}>
+          <button type="button" className="btn-primary" onClick={handleSave} disabled={saving || (isClassic ? classicPool.selectedDeckIds.length === 0 : revisedPoolNotice !== null)}>
             {saving ? t('platform.saving') : t('platform.applySandbox')}
           </button>
         </div>
@@ -1112,7 +1116,10 @@ export function WorkshopPage() {
   const [sandboxSettings, setSandboxSettings] = useState<SandboxSettings>(DEFAULT_SANDBOX_SETTINGS)
   const classicSandbox = CLASSIC_EDITION_ENABLED && sandboxSettings.card_edition === 'classic'
   const sandboxClassicPool = useClassicDeckPool(classicSandbox, { playerCount: sandboxSettings.player_count }, sandboxSettings.classic_deck_ids)
-  const sandboxStartNotice = classicSandbox ? classicDeckPoolNotice(t, sandboxClassicPool) : null
+  const sandboxRevisedPool = useRevisedDeckPool(!classicSandbox, {
+    playerCount: sandboxSettings.player_count, enableFarmersOfTheMoor: sandboxSettings.enable_farmers_of_the_moor,
+  }, sandboxSettings.deck_ids)
+  const sandboxStartNotice = classicSandbox ? classicDeckPoolNotice(t, sandboxClassicPool) : revisedDeckPoolNotice(t, sandboxRevisedPool)
   const [selectedCard, setSelectedCard] = useState<WorkshopCard | null>(null)
   const [editCard, setEditCard] = useState<WorkshopCard | undefined>(undefined)
   const [editCardId, setEditCardId] = useState<string | undefined>(undefined)

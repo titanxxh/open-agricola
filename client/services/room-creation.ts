@@ -48,6 +48,7 @@ export function resumePendingRoomCreation(): Promise<CreatedRoom> | null {
 export const soloRoomOptions = (configuration: SoloCreationConfiguration, name?: string): RoomCreationOptions => ({
   maxPlayers: 1, soloHandMode: configuration.soloHandMode, name,
   enableCommunityDeck: configuration.enableCommunityDeck, customCardIds: [...configuration.customCardIds],
+  ...(configuration.deckIds ? { deckIds: [...configuration.deckIds] } : {}),
   enableParentCards: configuration.enableParentCards, draftParents: configuration.draftParents,
   enableThroughTheSeasons: configuration.enableThroughTheSeasons, enableFarmersOfTheMoor: configuration.enableFarmersOfTheMoor,
   enableMoorBalanceRules: isMoorBalanceRulesEnabled(configuration),

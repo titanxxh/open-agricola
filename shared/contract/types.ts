@@ -665,6 +665,7 @@ export type GameState = {
   snakeOpening: SnakeOpeningState | null
   cardEdition?: CardEdition
   classicDeckIds?: string[]
+  deckIds?: string[]
   ordinaryCardDecks: OrdinaryCardDecks
   ordinaryCardDrawChoices: Record<string, OrdinaryCardDrawChoice>
   nextOrdinaryCardDrawChoiceSeq: number

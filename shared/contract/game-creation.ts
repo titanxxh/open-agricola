@@ -7,6 +7,7 @@ export type SoloCreationConfiguration = {
   enableCommunityDeck: boolean
   customCardIds: string[]
   officialCardPool: 'default-implemented-A-E'
+  deckIds?: string[]
   enableParentCards: boolean
   draftParents: boolean
   enableThroughTheSeasons: boolean
@@ -27,6 +28,7 @@ export const isSoloCreationConfiguration = (value: unknown): value is SoloCreati
   && typeof value.enableMoorBalanceRules === 'boolean'
   && (!value.enableMoorBalanceRules || value.enableFarmersOfTheMoor)
   && Array.isArray(value.customCardIds) && value.customCardIds.every(id => typeof id === 'string')
+  && (value.deckIds === undefined || (Array.isArray(value.deckIds) && value.deckIds.every(id => typeof id === 'string')))
 
 export type ResolvedWorkshopSource = {
   workshopCardId: string

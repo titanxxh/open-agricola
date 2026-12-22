@@ -59,7 +59,7 @@ vi.mock('../../contexts/LocaleContext', async () => {
     'platform.cardEditionClassic': 'Classic',
     'platform.classicDecksLabel': 'Classic decks',
     'platform.classicDeckCount': '{deck} · {occupations} occupations, {minors} minor improvements',
-    'platform.classicPoolInsufficient': 'Classic decks {decks} cannot fill {players} hands: need {neededOccupations} occupations and {neededMinors} minor improvements, have {eligibleOccupations} and {eligibleMinors} eligible cards',
+    'platform.classicPoolInsufficient': 'Decks {decks} cannot fill {players} hands: need {neededOccupations} occupations and {neededMinors} minor improvements, have {eligibleOccupations} and {eligibleMinors} eligible cards',
     'platform.classicIncompatibleOptions': 'Classic games exclude Farmers of the Moor, the community deck, Parent Cards, and Through the Seasons.',
     'platform.classicNoDeckSelected': 'Select a classic deck with eligible cards.',
     'platform.reviewedWorkshopCards': 'Reviewed workshop cards',
@@ -323,7 +323,8 @@ describe('LobbyPage Card Edition', () => {
       ...typedCards('CE', 'minor', 14),
       ...typedCards('CI', 'occupation', 1, '4+'),
       ...typedCards('CI', 'minor', 1, '4+'),
-      ...typedCards('A', 'minor', 28),
+      ...typedCards('A', 'occupation', 42),
+      ...typedCards('A', 'minor', 42),
     ])))
     render(<LobbyPage classicEditionEnabled />)
     fireEvent.click(screen.getByRole('button', { name: 'Local Hotseat' }))
@@ -342,12 +343,12 @@ describe('LobbyPage Card Edition', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '4 Players' }))
     expect(screen.getByRole('checkbox', { name: 'CI · 1 occupations, 1 minor improvements' })).toBeEnabled()
-    expect(screen.getByText('Classic decks CE, CI cannot fill 4 hands: need 28 occupations and 28 minor improvements, have 15 and 15 eligible cards')).toBeVisible()
+    expect(screen.getByText('Decks CE, CI cannot fill 4 hands: need 28 occupations and 28 minor improvements, have 15 and 15 eligible cards')).toBeVisible()
     expect(create).toBeDisabled()
 
     fireEvent.click(screen.getByRole('button', { name: '2 Players' }))
     fireEvent.click(screen.getByRole('button', { name: 'Simultaneous draft' }))
-    expect(screen.getByText('Classic decks CE cannot fill 2 hands: need 16 occupations and 16 minor improvements, have 14 and 14 eligible cards')).toBeVisible()
+    expect(screen.getByText('Decks CE cannot fill 2 hands: need 16 occupations and 16 minor improvements, have 14 and 14 eligible cards')).toBeVisible()
     expect(create).toBeDisabled()
 
     fireEvent.click(screen.getByRole('button', { name: 'Random hand' }))
@@ -601,5 +602,57 @@ describe('LobbyPage failure reporting', () => {
     render(<LobbyPage />)
     fireEvent.click(screen.getByRole('button', { name: 'Copy invite link' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not copy the invite link')
+  })
+})
+
+describe('LobbyPage revised decks', () => {
+  const revisedManifest = () => cardsManifestFixture(Object.fromEntries(['A', 'B', 'C', 'D', 'E'].flatMap(deck =>
+    (['occupation', 'minor'] as const).flatMap(type => Array.from({ length: 7 }, (_, index) => {
+      const id = `${deck}${String(index + (type === 'occupation' ? 1 : 101)).padStart(3, '0')}_Fixture`
+      return [id, { meta: { id, deck, type } }]
+    }))).concat([['A900_Unimplemented', { meta: { id: 'A900_Unimplemented', deck: 'A', type: 'occupation', implemented: false } }]])))
+
+  it('deals every revised deck by default and sends the checked decks, keeping the last one checked', async () => {
+    await loadCardsManifest(revisedManifest())
+    render(<LobbyPage />)
+    fireEvent.click(screen.getByRole('button', { name: 'Create Multiplayer Game' }))
+    const group = await screen.findByRole('group', { name: 'Default Decks' })
+    const boxes = within(group).getAllByRole('checkbox')
+    expect(boxes.map(box => box.closest('label')?.textContent)).toEqual(['A', 'B', 'C', 'D', 'E']
+      .map(deck => `${deck} · 7 occupations, 7 minor improvements`))
+    expect(boxes.every(box => (box as HTMLInputElement).checked && !(box as HTMLInputElement).disabled)).toBe(true)
+
+    fireEvent.click(boxes[4]!)
+    fireEvent.click(boxes[2]!)
+    fireEvent.click(boxes[3]!)
+    const create = screen.getByRole('button', { name: 'Create Game' })
+    expect(create).toBeEnabled()
+    fireEvent.click(boxes[1]!)
+    expect(boxes[0]).toBeChecked()
+    expect(boxes[0]).toBeDisabled()
+    expect(screen.getByRole('status')).toHaveTextContent('Decks A cannot fill 2 hands: need 14 occupations and 14 minor improvements, have 7 and 7 eligible cards')
+    expect(create).toBeDisabled()
+
+    fireEvent.click(boxes[1]!)
+    expect(screen.queryByRole('status')).toBeNull()
+    fireEvent.click(create)
+    expect(setPage).toHaveBeenLastCalledWith('game', expect.objectContaining({ deckIds: 'A,B' }))
+  })
+
+  it('counts the draft packet against the checked decks and omits deck ids when all are checked', async () => {
+    await loadCardsManifest(revisedManifest())
+    render(<LobbyPage />)
+    fireEvent.click(screen.getByRole('button', { name: 'Local Hotseat' }))
+    await screen.findByRole('group', { name: 'Default Decks' })
+    fireEvent.click(screen.getByRole('button', { name: '4 Players' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Simultaneous draft' }))
+    fireEvent.click(screen.getByRole('button', { name: '10 cards' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Decks A, B, C, D, E cannot fill 4 hands: need 40 occupations and 40 minor improvements, have 35 and 35 eligible cards')
+    const start = screen.getByRole('button', { name: 'Start Hotseat Game' })
+    expect(start).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: '8 cards' }))
+    expect(start).toBeEnabled()
+    fireEvent.click(start)
+    expect(setPage).toHaveBeenLastCalledWith('game', expect.not.objectContaining({ deckIds: expect.anything() }))
   })
 })

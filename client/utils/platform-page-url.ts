@@ -14,6 +14,7 @@ const PAGE_SCOPED_QUERY_KEYS = [
   'maxPlayers',
   'cardEdition',
   'classicDeckIds',
+  'deckIds',
   'roomAccess',
   'invitedUserIds',
   'soloHandMode',

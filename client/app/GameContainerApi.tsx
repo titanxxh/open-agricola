@@ -373,6 +373,8 @@ const useTransportSetup = (
             ...(params.get('cardEdition') === 'classic' ? {
               cardEdition: 'classic',
               classicDeckIds: params.get('classicDeckIds')?.split(',').filter(Boolean),
+            } : params.get('deckIds') ? {
+              deckIds: params.get('deckIds')!.split(',').filter(Boolean),
             } : {}),
             ...parseDraftParamsFromQuery(window.location.search),
           })
