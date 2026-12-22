@@ -139,17 +139,21 @@ export function LobbyPage({ classicEditionEnabled = CLASSIC_EDITION_ENABLED }: {
   const handleCreateGame = () => {
     if (deckPoolBlocked) return
     if (isTeamMode) {
-      const deckIds = isClassic ? undefined : revisedDeckChoice(revisedPool.selectedDeckIds)
+      const deckIds = revisedDeckChoice(revisedPool.selectedDeckIds)
+      const editionOptions = isClassic
+        ? { cardEdition, classicDeckIds: classicPool.selectedDeckIds }
+        : {
+            ...(deckIds ? { deckIds } : {}),
+            enableCommunityDeck, enableParentCards, enableThroughTheSeasons,
+            enableFarmersOfTheMoor, enableMoorBalanceRules, allowIncompleteFarmersOfTheMoorMinorDeal,
+          }
       if (roomAccess === 'invited' && invitedPlayers.length !== invitedCount) {
         setError(t('platform.invitedPlayerCountError', { count: String(invitedCount) })); return
       }
       roomCreation.create({ maxPlayers: selectedMaxPlayers, teamConfig: teamConfiguration,
         name: user?.displayName || user?.username,
         ...(roomAccess === 'invited' ? { access: { kind: 'invited', invitedUserIds: invitedPlayers.map(player => player.id) } } : {}),
-        enableCommunityDeck, enableParentCards,
-        enableThroughTheSeasons, enableFarmersOfTheMoor, enableMoorBalanceRules,
-        allowIncompleteFarmersOfTheMoorMinorDeal, enableSnakeOpening,
-        ...(deckIds ? { deckIds } : {}),
+        ...editionOptions, enableSnakeOpening,
         ...(draftMode === 'simultaneous' ? { draftMode, draftPoolSize } : {}) })
       return
     }
