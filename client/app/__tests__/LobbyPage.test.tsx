@@ -6,6 +6,7 @@ import { setPage } from '../../utils/platform-page-url'
 import { loadCardsManifest } from '../../services/card-meta'
 import { cardsManifestFixture } from '../../__tests__/cards-manifest-fixture'
 import { startRoomCreation } from '../../services/room-creation'
+import { t } from '../../../shared/i18n'
 import { exposedRevisedDeckIds } from '../../../shared/contract/fgh-decks'
 
 vi.mock('../../services/room-creation', async importOriginal => ({
@@ -13,6 +14,11 @@ vi.mock('../../services/room-creation', async importOriginal => ({
   startRoomCreation: vi.fn(async () => ({ roomId: 'created-room' })), resumePendingRoomCreation: () => null,
 }))
 
+const prereleaseClient = vi.hoisted(() => ({ enabled: false }))
+vi.mock('../../services/prerelease-runtime', async importOriginal => {
+  const actual = await importOriginal<typeof import('../../services/prerelease-runtime')>()
+  return { ...actual, isPrereleaseClient: () => prereleaseClient.enabled || actual.isPrereleaseClient() }
+})
 const accountQualification = vi.hoisted(() => ({ betaAccess: false }))
 const refreshSession = vi.hoisted(() => vi.fn())
 const myRoomsResponse = vi.hoisted(() => ({ rooms: [] as unknown[] }))
@@ -134,6 +140,7 @@ afterEach(() => {
   vi.clearAllMocks()
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()
+  prereleaseClient.enabled = false
   myRoomsResponse.rooms = []
   accountQualification.betaAccess = false
 })
@@ -677,5 +684,17 @@ describe('LobbyPage revised decks', () => {
     expect(start).toBeEnabled()
     fireEvent.click(start)
     expect(setPage).toHaveBeenLastCalledWith('game', expect.not.objectContaining({ deckIds: expect.anything() }))
+  })
+  it('sends the checked decks when creating a Team game', async () => {
+    await loadCardsManifest(revisedManifest())
+    prereleaseClient.enabled = true
+    render(<LobbyPage />)
+    fireEvent.click(screen.getByRole('button', { name: t('en', 'team.entry') }))
+    const group = await screen.findByRole('group', { name: 'Default Decks' })
+    fireEvent.click(within(group).getByRole('checkbox', { name: /^E ·/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create Game' }))
+    await waitFor(() => expect(startRoomCreation).toHaveBeenLastCalledWith(expect.objectContaining({
+      teamConfig: expect.objectContaining({ mode: 'team' }), deckIds: exposedRevisedDeckIds().filter(deck => deck !== 'E'),
+    })))
   })
 })
