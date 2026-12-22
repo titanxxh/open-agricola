@@ -4,6 +4,7 @@ import type { GameState } from '../../shared/contract/types'
 import type { InitialStateOptions } from '../../shared/session/state-bootstrap'
 import { rehydrateState, serializeSessionSnapshot } from '../../shared/session/serialization'
 import { implementedMinorImprovementCards, implementedOccupationCards } from '../../shared/cards/catalog'
+import { exposedRevisedDeckIds } from '../../shared/contract/fgh-decks'
 import { createOpeningSession } from './_helpers/session-fixtures'
 
 const PLAYING = { phase: 'playing', roundPhase: 'work', interaction: { stateId: 'idle' } } as const
@@ -52,10 +53,10 @@ describe('revised deck choice in a two-player session', () => {
   })
 
   it('leaves a default game without a deck choice, before and after a restore', () => {
-    const session = open({ deckIds: ['A', 'B', 'C', 'D', 'E'] })
+    const session = open({ deckIds: exposedRevisedDeckIds() })
     const before = session.getState().state
     expect(before).not.toHaveProperty('deckIds')
-    expect(dealtDecks(before)).toEqual(new Set(['A', 'B', 'C', 'D', 'E']))
+    expect(dealtDecks(before)).toEqual(new Set(exposedRevisedDeckIds()))
 
     const restored = restore(session)
     expect(restored.getState().state).not.toHaveProperty('deckIds')

@@ -6,12 +6,19 @@ import { setPage } from '../../utils/platform-page-url'
 import { loadCardsManifest } from '../../services/card-meta'
 import { cardsManifestFixture } from '../../__tests__/cards-manifest-fixture'
 import { startRoomCreation } from '../../services/room-creation'
+import { t } from '../../../shared/i18n'
+import { exposedRevisedDeckIds } from '../../../shared/contract/fgh-decks'
 
 vi.mock('../../services/room-creation', async importOriginal => ({
   ...await importOriginal<typeof import('../../services/room-creation')>(),
   startRoomCreation: vi.fn(async () => ({ roomId: 'created-room' })), resumePendingRoomCreation: () => null,
 }))
 
+const prereleaseClient = vi.hoisted(() => ({ enabled: false }))
+vi.mock('../../services/prerelease-runtime', async importOriginal => {
+  const actual = await importOriginal<typeof import('../../services/prerelease-runtime')>()
+  return { ...actual, isPrereleaseClient: () => prereleaseClient.enabled || actual.isPrereleaseClient() }
+})
 const accountQualification = vi.hoisted(() => ({ betaAccess: false }))
 const refreshSession = vi.hoisted(() => vi.fn())
 const myRoomsResponse = vi.hoisted(() => ({ rooms: [] as unknown[] }))
@@ -133,6 +140,7 @@ afterEach(() => {
   vi.clearAllMocks()
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()
+  prereleaseClient.enabled = false
   myRoomsResponse.rooms = []
   accountQualification.betaAccess = false
 })
@@ -618,13 +626,11 @@ describe('LobbyPage revised decks', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create Multiplayer Game' }))
     const group = await screen.findByRole('group', { name: 'Default Decks' })
     const boxes = within(group).getAllByRole('checkbox')
-    expect(boxes.map(box => box.closest('label')?.textContent)).toEqual(['A', 'B', 'C', 'D', 'E']
-      .map(deck => `${deck} · 7 occupations, 7 minor improvements`))
+    expect(boxes.map(box => box.closest('label')?.textContent)).toEqual(exposedRevisedDeckIds()
+      .map(deck => deck <= 'E' ? `${deck} · 7 occupations, 7 minor improvements` : `${deck} · 0 occupations, 0 minor improvements`))
     expect(boxes.every(box => (box as HTMLInputElement).checked && !(box as HTMLInputElement).disabled)).toBe(true)
 
-    fireEvent.click(boxes[4]!)
-    fireEvent.click(boxes[2]!)
-    fireEvent.click(boxes[3]!)
+    for (const box of boxes.slice(2)) fireEvent.click(box)
     const create = screen.getByRole('button', { name: 'Create Game' })
     expect(create).toBeEnabled()
     fireEvent.click(boxes[1]!)
@@ -647,12 +653,24 @@ describe('LobbyPage revised decks', () => {
     fireEvent.click(screen.getByRole('button', { name: '4 Players' }))
     fireEvent.click(screen.getByRole('button', { name: 'Simultaneous draft' }))
     fireEvent.click(screen.getByRole('button', { name: '10 cards' }))
-    expect(screen.getByRole('status')).toHaveTextContent('Decks A, B, C, D, E cannot fill 4 hands: need 40 occupations and 40 minor improvements, have 35 and 35 eligible cards')
+    expect(screen.getByRole('status')).toHaveTextContent(`Decks ${exposedRevisedDeckIds().join(', ')} cannot fill 4 hands: need 40 occupations and 40 minor improvements, have 35 and 35 eligible cards`)
     const start = screen.getByRole('button', { name: 'Start Hotseat Game' })
     expect(start).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: '8 cards' }))
     expect(start).toBeEnabled()
     fireEvent.click(start)
     expect(setPage).toHaveBeenLastCalledWith('game', expect.not.objectContaining({ deckIds: expect.anything() }))
+  })
+  it('sends the checked decks when creating a Team game', async () => {
+    await loadCardsManifest(revisedManifest())
+    prereleaseClient.enabled = true
+    render(<LobbyPage />)
+    fireEvent.click(screen.getByRole('button', { name: t('en', 'team.entry') }))
+    const group = await screen.findByRole('group', { name: 'Default Decks' })
+    fireEvent.click(within(group).getByRole('checkbox', { name: /^E ·/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create Game' }))
+    await waitFor(() => expect(startRoomCreation).toHaveBeenLastCalledWith(expect.objectContaining({
+      teamConfig: expect.objectContaining({ mode: 'team' }), deckIds: exposedRevisedDeckIds().filter(deck => deck !== 'E'),
+    })))
   })
 })
