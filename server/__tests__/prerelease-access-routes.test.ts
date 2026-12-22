@@ -103,7 +103,7 @@ it('gates all data owners before reads while keeping only the program and metada
     expect(await response.json()).toEqual({ ok: false, code: 'prerelease_auth_required' })
   }
   expect(dataReads).toBe(0)
-  for (const path of ['/open-agricola/', '/open-agricola/auth/handoff', '/open-agricola/assets/app-12345678.js', '/replay-viewers/' + 'b'.repeat(64) + '/index.html']) {
+  for (const path of ['/open-agricola/', '/open-agricola/auth/handoff', '/open-agricola/workshop-game.html', '/open-agricola/assets/app-12345678.js', '/replay-viewers/' + 'b'.repeat(64) + '/index.html']) {
     expect((await fetch(origin + path)).status).toBe(200)
   }
   const runtime = await fetch(origin + '/api/prerelease/runtime')
@@ -126,7 +126,7 @@ it('admits a current bound session and rejects a cookie retained by an old tab o
 })
 
 it('blocks local account management, Workshop, formal-only features and unscoped Viewer data for qualified sessions', async () => {
-  for (const path of ['/api/workshop/cards', '/api/workshop/art', '/api/workshop/public-cards/v1/cards', '/api/github/webhook', '/api/auth/register', '/api/auth/change-password', '/api/auth/oauth/github/start', '/api/admin/beta-access', '/api/prerelease/handoffs',
+  for (const path of ['/api/workshop/cards', '/api/workshop/art', '/api/workshop/sandbox', '/api/workshop/public-cards/v1/cards', '/api/github/webhook', '/api/auth/register', '/api/auth/change-password', '/api/auth/oauth/github/start', '/api/admin/beta-access', '/api/prerelease/handoffs',
     '/api/v1/issue-submission-connection', '/api/v1/issue-submission-connection/github/start', '/api/whats-new', '/api/v1/replays/room/raw', '/api/v1/replays/room/manifest/extra', '/replay-assets/' + 'b'.repeat(64)]) {
     const response = await fetch(origin + path, { headers: headers() })
     expect(response.status, path).toBe(403)
