@@ -76,4 +76,18 @@ describe('Workshop sandbox settings with revised decks', () => {
     const current = await route('GET')
     expect(JSON.parse(current.body).settings).toMatchObject({ player_count: 2, deck_ids: ['F', 'G'] })
   })
+
+  it('counts the chosen Workshop cards toward the pool', async () => {
+    await db.prepare(`INSERT INTO workshop_cards (id, author_id, card_id, card_type, name, card_json, created_at, updated_at)
+      VALUES ('w-occ', 'u1', 'CUSTOM_PoolFiller', 'occupation', 'Pool Filler', '{}', ?, ?)`).run(NOW, NOW)
+    const settings = { player_count: 2, deck_ids: ['G'] }
+    const short = await route('POST', { workshop_card_ids: [], settings })
+    expect(short.statusCode).toBe(400)
+    expect(JSON.parse(short.body)).toMatchObject({ shortfall: { needed: { occupation: 14 }, eligible: { occupation: 13 } } })
+
+    const filled = await route('POST', { workshop_card_ids: ['w-occ'], settings })
+    expect(filled.statusCode).toBe(200)
+    expect(JSON.parse(filled.body).settings.deck_ids).toEqual(['G'])
+  })
 })
+

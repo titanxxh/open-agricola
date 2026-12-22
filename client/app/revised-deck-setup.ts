@@ -7,7 +7,12 @@ import { exposedRevisedDeckIds } from '../../shared/contract/fgh-decks'
 import type { CardMeta } from '../services/card-meta'
 import { classicPoolMessage, countDecks, useManifestCards, type DeckCounts, type Translate } from './classic-card-setup'
 
-type RevisedSetup = Parameters<typeof revisedCardsNeeded>[0] & { enableCommunityDeck?: boolean }
+export type ExtraPoolCard = { card_id: string; card_type: 'minor' | 'occupation' }
+
+type RevisedSetup = Parameters<typeof revisedCardsNeeded>[0] & {
+  enableCommunityDeck?: boolean
+  extraCards?: readonly ExtraPoolCard[]
+}
 
 export type RevisedDeckPool =
   | { status: 'loading' | 'unavailable'; selectedDeckIds: string[] }
@@ -41,6 +46,10 @@ export function useRevisedDeckPool(
       eligible.minor += entry.minor
     }
   }
+  const extraIds = { occupation: new Set<string>(), minor: new Set<string>() }
+  for (const card of setup.extraCards ?? []) extraIds[card.card_type].add(card.card_id)
+  eligible.occupation += extraIds.occupation.size
+  eligible.minor += extraIds.minor.size
   return {
     status: 'ready',
     decks: revisedDeckIds.map(deck => counts.find(entry => entry.deck === deck) ?? { deck, occupation: 0, minor: 0 }),

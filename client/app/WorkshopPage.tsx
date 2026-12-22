@@ -2,7 +2,7 @@ import { workshopGameUrl } from '../workshop-game/bootstrap'
 import { browserApiFetch } from '../services/browser-api'
 import { t as translateMessage } from '../../shared/i18n'
 import { CardTakedownButton } from './workshop/CardTakedownButton'
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { useLocale, useCurrentLocale } from '../contexts/LocaleContext'
 import { AiCardDesigner } from './workshop/AiCardDesigner'
@@ -715,7 +715,11 @@ function SandboxResetModal({
   const classicPool = useClassicDeckPool(isClassic, { playerCount }, classicDeckIds)
   const [enableThroughTheSeasons, setEnableThroughTheSeasons] = useState(currentSettings.enable_through_the_seasons)
   const [enableFarmersOfTheMoor, setEnableFarmersOfTheMoor] = useState(currentSettings.enable_farmers_of_the_moor)
-  const revisedPool = useRevisedDeckPool(!isClassic, { playerCount, enableFarmersOfTheMoor }, deckIds)
+  const selectedCards = useMemo(() => {
+    const byId = new Map([...currentCards, ...publishedCards, ...myCards].map(card => [card.id, card]))
+    return selectedIds.flatMap(id => byId.get(id) ?? [])
+  }, [currentCards, publishedCards, myCards, selectedIds])
+  const revisedPool = useRevisedDeckPool(!isClassic, { playerCount, enableFarmersOfTheMoor, extraCards: selectedCards }, deckIds)
   const revisedPoolNotice = revisedDeckPoolNotice(t, revisedPool)
   const [allowIncompleteFarmersOfTheMoorMinorDeal, setAllowIncompleteFarmersOfTheMoorMinorDeal] = useState(
     currentSettings.allow_incomplete_farmers_of_the_moor_minor_deal,
@@ -1118,6 +1122,7 @@ export function WorkshopPage() {
   const sandboxClassicPool = useClassicDeckPool(classicSandbox, { playerCount: sandboxSettings.player_count }, sandboxSettings.classic_deck_ids)
   const sandboxRevisedPool = useRevisedDeckPool(!classicSandbox, {
     playerCount: sandboxSettings.player_count, enableFarmersOfTheMoor: sandboxSettings.enable_farmers_of_the_moor,
+    extraCards: sandboxCards,
   }, sandboxSettings.deck_ids)
   const sandboxStartNotice = classicSandbox ? classicDeckPoolNotice(t, sandboxClassicPool) : revisedDeckPoolNotice(t, sandboxRevisedPool)
   const [selectedCard, setSelectedCard] = useState<WorkshopCard | null>(null)
@@ -1334,7 +1339,7 @@ export function WorkshopPage() {
   ): Promise<boolean> => {
     ++sandboxLaunchRef.current
     setSandboxPlaytest(null)
-    if (sandboxStartNotice) {
+    if (sandboxStartNotice && !pinned) {
       setPendingSandboxErrors([sandboxStartNotice])
       return false
     }

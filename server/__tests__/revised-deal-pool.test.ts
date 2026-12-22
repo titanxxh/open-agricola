@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { GameState } from '../../shared/contract/types'
 import { revisedCardsNeeded } from '../../shared/contract/card-edition'
+import { cardIdsInDraft } from '../../shared/draft/draft-manager'
 
 const exposeFghDecks = async () => {
   vi.resetModules()
@@ -42,7 +43,8 @@ describe('revised deck choice', () => {
     expect(revisedCardsNeeded({ playerCount: 2 })).toEqual({ occupation: 14, minor: 14 })
     expect(revisedCardsNeeded({ playerCount: 4, draftMode: 'simultaneous', draftPoolSize: 9 })).toEqual({ occupation: 36, minor: 36 })
     expect(revisedCardsNeeded({ playerCount: 3, draftMode: 'simultaneous', draftPoolSize: 10, enableFarmersOfTheMoor: true }))
-      .toEqual({ occupation: 21, minor: 21 })
+      .toEqual({ occupation: 21, minor: 9 })
+    expect(revisedCardsNeeded({ playerCount: 4, enableFarmersOfTheMoor: true })).toEqual({ occupation: 28, minor: 12 })
     expect(revisedCardsNeeded({ playerCount: 1 })).toEqual({ occupation: 7, minor: 7 })
     expect(revisedCardsNeeded({ playerCount: 1, soloHandMode: 'choose-7' })).toEqual({ occupation: 10, minor: 10 })
     expect(revisedCardsNeeded({ playerCount: 1, soloHandMode: 'choose-7', enableFarmersOfTheMoor: true })).toEqual({ occupation: 10, minor: 4 })
@@ -72,6 +74,21 @@ describe('revised deck choice', () => {
     expect(fgh.dealHands(2, 'deck-only', [], [], ['F'], 0).occupationDeck).toHaveLength(eligible(['F'], 2).occupation)
     expect(() => fgh.createInitialState(1, { playerCount: 2, deckIds: ['F'] })).toThrow(fgh.CardPoolInsufficientError)
     expect(() => fgh.createInitialState(1, { playerCount: 1, soloHandMode: 'choose-7', deckIds: ['F'] })).toThrow(fgh.CardPoolInsufficientError)
+  })
+
+  it('deals Farmers of the Moor from a pool that fills three ordinary minors per seat', () => {
+    const occupations = (playerCount: number) => fgh.implementedOccupationCards
+      .filter(card => card.deck === 'E' && fgh.cardAllowedForPlayerCount(card.players, playerCount)).map(card => card.id)
+    const moor = { deckIds: ['H'], enableFarmersOfTheMoor: true, allowIncompleteFarmersOfTheMoorMinorDeal: true }
+    expect(eligible(['H'], 4).minor).toBeLessThan(28)
+    for (const draft of [{}, { draftMode: 'simultaneous' as const, draftPoolSize: 7 }]) {
+      const state = fgh.createInitialState(7, { ...moor, ...draft, playerCount: 4, extraOccupationIds: occupations(4) })
+      const minors = [...state.players.flatMap(player => player.minorHand), ...cardIdsInDraft(state.draft ?? null).minor]
+      expect(minors.filter(id => deckOf(id) === 'H').length).toBe(12)
+    }
+    expect(eligible(['H'], 5).minor).toBeLessThan(15)
+    expect(() => fgh.createInitialState(7, { ...moor, playerCount: 5, extraOccupationIds: occupations(5) }))
+      .toThrow(fgh.CardPoolInsufficientError)
   })
 
   it('records a non-default choice in the state, deals only from it, and rebuilds a legacy deck from it', () => {

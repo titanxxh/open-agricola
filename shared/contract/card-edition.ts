@@ -49,9 +49,8 @@ export const revisedCardsNeeded = (setup: {
     const choose = setup.soloHandMode === 'choose-7'
     return { occupation: choose ? 10 : 7, minor: setup.enableFarmersOfTheMoor ? (choose ? 4 : 3) : choose ? 10 : 7 }
   }
-  const perType = setup.enableFarmersOfTheMoor
-    ? setup.playerCount * 7
-    : classicCardsNeededPerType(setup)
+  if (setup.enableFarmersOfTheMoor) return { occupation: setup.playerCount * 7, minor: setup.playerCount * 3 }
+  const perType = classicCardsNeededPerType(setup)
   return { occupation: perType, minor: perType }
 }
 

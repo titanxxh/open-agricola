@@ -24,4 +24,19 @@ describe('LocalSandboxCore revised decks', () => {
     const { payload } = core.init({ cards: [], playerCount: 2, seed: 42, deckIds: ['G', 'F'] }, DEBUG_VIEWER)
     expect(payload.state.deckIds).toEqual(['F', 'G'])
   })
+
+  it('counts the selected custom cards toward the pool before starting', () => {
+    const custom = {
+      cardType: 'occupation' as const,
+      cardJson: { id: 'CUSTOM_PoolFiller', name: 'Pool Filler', deck: 'CUSTOM', number: 0, desc: ['Fills the pool'] },
+      source: null,
+    }
+    const core = new LocalSandboxCore()
+    expect(handleLocalSandboxRequest(core, {
+      id: 1, kind: 'init', viewer: DEBUG_VIEWER, config: { cards: [], playerCount: 2, seed: 42, deckIds: ['G'] },
+    })).toMatchObject({ ok: false, code: 'revised_pool_insufficient', shortfall: { needed: { occupation: 14 }, eligible: { occupation: 13 } } })
+
+    const { payload } = core.init({ cards: [custom], playerCount: 2, seed: 42, deckIds: ['G'] }, DEBUG_VIEWER)
+    expect(payload.state.players.flatMap(player => player.occupationHand)).toContain('CUSTOM_PoolFiller')
+  })
 })

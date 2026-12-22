@@ -67,6 +67,8 @@ export * from './state-constants'
 
 const farmersOfTheMoorMinorHandSize = 4
 const farmersOfTheMoorPublishedMinorHandSize = 3
+const occupationOnly = { occupation: true, minor: false }
+const minorOnly = { occupation: false, minor: true }
 
 export const getImplementedFarmersOfTheMoorMinorIds = (playerCount: number): readonly string[] =>
   implementedMinorImprovementCards
@@ -121,6 +123,7 @@ export const dealHands = (
   handSize = 7,
   enableCommunityDeck = false,
   classicDeckIds?: readonly string[],
+  dealtTypes: { occupation: boolean; minor: boolean } = { occupation: true, minor: true },
 ) => {
   const rng = createSeededRng(seed, 'deal-hands')
   if (classicDeckIds) {
@@ -133,7 +136,10 @@ export const dealHands = (
   const pool = withExtraCards(officialPool, playerCount, extraMinorIds, extraOccupationIds)
   if (!classicDeckIds) {
     const needed = playerCount * handSize
-    const shortfall = revisedPoolShortfall(deckIds, playerCount, { occupation: needed, minor: needed }, pool)
+    const shortfall = revisedPoolShortfall(deckIds, playerCount, {
+      occupation: dealtTypes.occupation ? needed : 0,
+      minor: dealtTypes.minor ? needed : 0,
+    }, pool)
     if (shortfall) throw new CardPoolInsufficientError(shortfall)
   }
   const shuffledMinor = shuffleWithRng(pool.minor, rng)
@@ -589,6 +595,7 @@ const createInitialPlayers = (
         farmersOfTheMoorPublishedMinorHandSize,
         enableCommunityDeck,
         classicDeckIds,
+        minorOnly,
       )
       const occupationDeal = dealHands(
         count,
@@ -599,6 +606,7 @@ const createInitialPlayers = (
         7,
         enableCommunityDeck,
         classicDeckIds,
+        occupationOnly,
       )
       const moorMinorHandSize = resolveFarmersOfTheMoorMinorHandSize(
         count,
@@ -755,6 +763,7 @@ export const createInitialState = (
         7,
         options.enableCommunityDeck ?? false,
         classicDeckIds,
+        occupationOnly,
       )
       const publishedMinorDeal = dealHands(
         playerCount,
@@ -765,6 +774,7 @@ export const createInitialState = (
         farmersOfTheMoorPublishedMinorHandSize,
         options.enableCommunityDeck ?? false,
         classicDeckIds,
+        minorOnly,
       )
       const moorMinorHandSize = resolveFarmersOfTheMoorMinorHandSize(
         playerCount,

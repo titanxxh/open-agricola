@@ -1164,30 +1164,33 @@ export async function handleWorkshopRoute(
       sendJson(res, 400, { ok: false, ...rejection })
       return true
     }
-    const shortfall = getRevisedDealShortfall({
-      ...choice,
-      playerCount: nextSettings.player_count,
-      deckIds: nextSettings.deck_ids,
-      enableFarmersOfTheMoor: nextSettings.enable_farmers_of_the_moor,
-    })
-    if (shortfall) {
-      sendJson(res, 400, { ok: false, code: shortfall.code, error: formatCardPoolShortfall(shortfall), shortfall })
-      return true
-    }
     if (choice.cardEdition === 'classic') {
       nextSettings.card_edition = 'classic'
       nextSettings.classic_deck_ids = choice.classicDeckIds
     }
 
     const requestedIds = Array.from(new Set(body.workshop_card_ids.filter((id): id is string => typeof id === 'string')))
-    const ownIds = requestedIds.length ? new Set(((await db.prepare(
-      `SELECT id FROM workshop_cards WHERE author_id = ? AND id IN (${requestedIds.map(() => '?').join(',')})`,
-    ).all(user.id, ...requestedIds)) as { id: string }[]).map(row => row.id)) : new Set<string>()
-    if (requestedIds.some(id => !ownIds.has(id))) {
+    const ownCards = requestedIds.length ? new Map(((await db.prepare(
+      `SELECT id, card_id, card_type FROM workshop_cards WHERE author_id = ? AND id IN (${requestedIds.map(() => '?').join(',')})`,
+    ).all(user.id, ...requestedIds)) as { id: string; card_id: string; card_type: string }[]).map(row => [row.id, row])) : new Map<string, { id: string; card_id: string; card_type: string }>()
+    if (requestedIds.some(id => !ownCards.has(id))) {
       sendJson(res, 400, { ok: false, error: 'The sandbox accepts only your own Workshop cards' })
       return true
     }
     const nextIds = requestedIds.slice(0, MAX_SANDBOX_CARDS)
+    const nextCards = nextIds.map(id => ownCards.get(id)!)
+    const shortfall = getRevisedDealShortfall({
+      ...choice,
+      playerCount: nextSettings.player_count,
+      deckIds: nextSettings.deck_ids,
+      enableFarmersOfTheMoor: nextSettings.enable_farmers_of_the_moor,
+      extraMinorIds: nextCards.filter(card => card.card_type === 'minor').map(card => card.card_id),
+      extraOccupationIds: nextCards.filter(card => card.card_type === 'occupation').map(card => card.card_id),
+    })
+    if (shortfall) {
+      sendJson(res, 400, { ok: false, code: shortfall.code, error: formatCardPoolShortfall(shortfall), shortfall })
+      return true
+    }
     const now = Date.now()
     const insertSandboxCard = db.prepare('INSERT INTO sandbox_cards (user_id, workshop_card_id, added_at) VALUES (?, ?, ?)')
     const settings = await db.transaction(async () => {
