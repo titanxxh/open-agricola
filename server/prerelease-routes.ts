@@ -16,7 +16,7 @@ export function prereleaseBootstrapRequest(req: IncomingMessage): boolean {
   if (req.method !== 'GET' && req.method !== 'HEAD') return false
   const path = new URL(req.url ?? '/', 'http://localhost').pathname
   return ['/api/health', '/api/prerelease/runtime', '/api/auth/browser-policy', '/api/app-location', HOSTED_APP_PATH,
-    HOSTED_APP_PATH.slice(0, -1), `${HOSTED_APP_PATH}index.html`, `${HOSTED_APP_PATH}auth/handoff`].includes(path)
+    HOSTED_APP_PATH.slice(0, -1), `${HOSTED_APP_PATH}index.html`, `${HOSTED_APP_PATH}workshop-game.html`, `${HOSTED_APP_PATH}auth/handoff`].includes(path)
     || /^\/open-agricola\/(?:assets|i18n|card-encyclopedia)\//.test(path)
     || /^\/replay-viewers\/[a-f0-9]{64}\//.test(path)
 }

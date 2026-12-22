@@ -7,6 +7,7 @@ import { seedPrivateReplay } from './_helpers/prerelease-replay'
 // @covers client/services/prerelease-runtime.ts
 // @covers client/contexts/AuthContext.tsx
 // @covers client/app/PageRouter.tsx
+// @covers client/app/PrereleaseSandboxPage.tsx
 // @covers server/prerelease-routes.ts
 // @covers server/prerelease-sessions.ts
 // @covers client/components/interaction/MarketplacePanel.tsx
@@ -512,6 +513,58 @@ test('real prerelease HTTP and room WebSocket restore the same principal after r
   if (failure) throw failure.error
 })
 
+
+test('prerelease Workshop opens only the browser sandbox and deals F/G/H-only hands without Workshop requests', async ({ playwright }) => {
+  test.setTimeout(240_000)
+  const environment = await fixture(playwright)
+  let failure: { error: unknown } | undefined
+  try {
+    const page = await environment.enter(environment.context)
+    const workshopRequests: string[] = []
+    page.on('request', request => { if (new URL(request.url()).pathname.startsWith('/api/workshop/')) workshopRequests.push(request.url()) })
+    await page.goto(`${environment.preOrigin}/open-agricola/?page=workshop`)
+    const sandbox = page.getByTestId('prerelease-sandbox')
+    await expect(sandbox).toBeVisible()
+    await expect(page.locator('.ws-nav, .ai-input-area, textarea')).toHaveCount(0)
+    const decks = sandbox.getByRole('group', { name: 'Default Decks', exact: true })
+    for (const deck of ['A', 'B', 'C', 'D', 'E']) await decks.getByRole('button', { name: deck, exact: true }).click()
+    await expect(decks.getByRole('button', { pressed: true })).toHaveText(['F', 'G', 'H'])
+    await sandbox.getByRole('button', { name: 'Start Sandbox', exact: true }).click()
+    const frame = page.frameLocator('iframe.sandbox-embed-frame')
+    await expect(frame.locator('.action-board').first()).toBeVisible({ timeout: 60_000 })
+    const game = page.frames().find(candidate => new URL(candidate.url()).pathname.endsWith('/workshop-game.html'))
+    if (!game) throw new Error('The sandbox game frame is missing')
+    const readHands = () => game.evaluate(() => new Promise<string[][]>((resolve, reject) => {
+      const open = indexedDB.open('open-agricola-local-sandbox')
+      open.onerror = () => reject(open.error)
+      open.onsuccess = () => {
+        const read = open.result.transaction('games', 'readonly').objectStore('games').getAll()
+        read.onerror = () => reject(read.error)
+        read.onsuccess = () => {
+          const players = (read.result as Array<{ serializedState?: { state?: { players?: Array<{ minorHand: string[]; occupationHand: string[] }> } } }>)
+            .flatMap(entry => entry.serializedState?.state?.players ?? [])
+          open.result.close()
+          resolve(players.map(player => [...player.minorHand, ...player.occupationHand]))
+        }
+      }
+    }))
+    await expect.poll(async () => (await readHands()).length, { timeout: 30_000 }).toBe(2)
+    const hands = await readHands()
+    expect(hands.every(hand => hand.length === 14 && hand.every(id => /^[FGH]\d{3}_/.test(id)))).toBe(true)
+    expect(workshopRequests).toEqual([])
+  } catch (error) { failure = { error } }
+  try {
+    await releaseAll([
+      () => environment.context.close(),
+      () => environment.browser.close(),
+      () => environment.close(),
+    ])
+  } catch (error) {
+    if (failure) throw new AggregateError([failure.error, error], 'Prerelease sandbox browser test and cleanup failed', { cause: error })
+    throw error
+  }
+  if (failure) throw failure.error
+})
 
 test('private replay uses an authenticated parent bridge and clears idle display on source revocation', async ({ playwright, browserName }, testInfo) => {
   test.setTimeout(300_000)
