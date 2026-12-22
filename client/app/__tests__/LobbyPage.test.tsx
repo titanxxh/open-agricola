@@ -611,6 +611,26 @@ describe('LobbyPage failure reporting', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Copy invite link' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not copy the invite link')
   })
+
+  it.each(['team.entry', 'team.multihandEntry'])('sends the classic decks from %s without the revised-only options', async entry => {
+    await loadCardsManifest(cardsManifestFixture(Object.fromEntries((['occupation', 'minor'] as const).flatMap(type =>
+      Array.from({ length: 28 }, (_, index) => {
+        const id = `CE${String(index + (type === 'occupation' ? 1 : 101)).padStart(3, '0')}_Fixture`
+        return [id, { meta: { id, deck: 'CE', type } }]
+      })))))
+    prereleaseClient.enabled = true
+    render(<LobbyPage classicEditionEnabled />)
+    fireEvent.click(screen.getByRole('button', { name: t('en', entry) }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Enable Farmers of the Moor expansion' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Classic' }))
+    await screen.findByRole('checkbox', { name: /^CE ·/ })
+    vi.mocked(startRoomCreation).mockClear()
+    fireEvent.click(screen.getByRole('button', { name: 'Create Game' }))
+    await waitFor(() => expect(startRoomCreation).toHaveBeenCalledOnce())
+    const options = vi.mocked(startRoomCreation).mock.calls[0]![0]
+    expect(options).toMatchObject({ teamConfig: expect.anything(), cardEdition: 'classic', classicDeckIds: ['CE'], enableSnakeOpening: true })
+    for (const key of ['deckIds', 'enableFarmersOfTheMoor', 'enableParentCards']) expect(options).not.toHaveProperty(key)
+  })
 })
 
 describe('LobbyPage revised decks', () => {
