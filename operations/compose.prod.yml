@@ -25,6 +25,7 @@ services:
     restart: unless-stopped
   grafana:
     image: grafana/grafana:13.2.3
+    mem_limit: 384m
     user: "${OBSERVABILITY_UID:-1000}:${OBSERVABILITY_GID:-1000}"
     environment:
       GF_SERVER_ROOT_URL: ${PUBLIC_API_BASE:?}/ops/
