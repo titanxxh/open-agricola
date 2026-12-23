@@ -72,7 +72,7 @@
     "build:i18n": "tsx scripts/prepare-language-packs.ts"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1189.0",
+    "@aws-sdk/client-s3": "^3.1194.0",
     "@noble/hashes": "^2.5.0",
     "@prometheus-io/client": "0.16.1",
     "canvas": "^3.2.5",
