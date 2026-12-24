@@ -1,8 +1,31 @@
 import { defineMinorCard } from '../card-source'
+import type { ActionFlow } from '../../contract/types'
+import type { CardImpl } from '../registry'
+
+const CARD_ID = 'F064_FestivalHall'
+
+const cardImpl = {
+  effect: {
+    id: CARD_ID,
+    onEndHarvestFieldPhase: () => ({
+      type: 'xor',
+      optional: true,
+      children: ['wood', 'clay', 'reed', 'stone'].map((resource): ActionFlow => ({
+        type: 'leaf',
+        actionId: 'exchange',
+        sourceCard: CARD_ID,
+        actionContext: {
+          directTrade: { from: { grain: 1 }, to: { food: 2, [resource]: 1 }, sourceId: CARD_ID },
+        },
+      })),
+    }),
+  },
+  reaches: [] as readonly string[],
+} satisfies CardImpl
 
 export const F064_FestivalHall = defineMinorCard({
   meta: {
-    id: "F064_FestivalHall",
+    id: CARD_ID,
     name: "Festival Hall",
     deck: "F",
     number: 64,
@@ -11,6 +34,8 @@ export const F064_FestivalHall = defineMinorCard({
     cost: { wood: 1, clay: 1 },
     vp: 1,
     prerequisite: "2 Grain Fields",
-    implemented: false,
   },
+  impl: cardImpl,
 })
+
+export const F064_FestivalHall_impl = F064_FestivalHall.impl

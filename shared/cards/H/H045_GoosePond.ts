@@ -1,8 +1,30 @@
 import { defineMinorCard } from '../card-source'
+import { futureMeeplesNode } from '../../actions/effects/internal/future-meeples'
+import type { CardImpl } from '../registry'
+
+const CARD_ID = 'H045_GoosePond'
+
+const cardImpl = {
+  effect: {
+    id: CARD_ID,
+    onBuy: (state, player) => {
+      const count = Math.min(3, 14 - state.round)
+      if (count <= 0) return
+      return futureMeeplesNode({
+        cardId: CARD_ID,
+        playerId: player.id,
+        startRound: state.round + 1,
+        count,
+        resources: { food: 1 },
+      })
+    },
+  },
+  reaches: [] as readonly string[],
+} satisfies CardImpl
 
 export const H045_GoosePond = defineMinorCard({
   meta: {
-    id: "H045_GoosePond",
+    id: CARD_ID,
     name: "Goose Pond",
     deck: "H",
     number: 45,
@@ -12,6 +34,8 @@ export const H045_GoosePond = defineMinorCard({
     vp: 1,
     prerequisite: "3 Occupations",
     occupationPrerequisites: { min: 3 },
-    implemented: false,
   },
+  impl: cardImpl,
 })
+
+export const H045_GoosePond_impl = H045_GoosePond.impl
