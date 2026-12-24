@@ -13,17 +13,15 @@ const image = (file: string) => bitmap(publicAssetUrl('/assets/' + file))
 
 async function background(plan: MapPlan, style: Landscape) {
   if (style === 'ink') {
-    const [village, trades, rounds, countryside, homesteads] = await Promise.all([
-      image('landscapes/ink-village.webp'),
-      image('landscapes/ink-trades.webp'),
-      image('landscapes/ink-rounds.webp'),
+    const [actions, countryside, homesteads] = await Promise.all([
+      image('landscapes/ink-actions.webp'),
       image('landscapes/ink-countryside.webp'),
       image('landscapes/ink-homesteads.webp'),
     ])
     return {
       homesteads,
       paint: (c: CanvasRenderingContext2D, art: SeasonArt) =>
-        paintInk(c, plan, { village, trades, rounds, countryside, homesteads, ...art }),
+        paintInk(c, plan, { actions, countryside, homesteads, ...art }),
     }
   }
   if (style === 'valley') {
