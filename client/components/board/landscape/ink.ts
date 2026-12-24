@@ -8,9 +8,7 @@ import { terrain } from './terrain'
 
 export type InkArt = SeasonArt & {
   homesteads: HTMLImageElement
-  village: HTMLImageElement
-  trades: HTMLImageElement
-  rounds: HTMLImageElement
+  actions: HTMLImageElement
   countryside: HTMLImageElement
 }
 
@@ -22,10 +20,10 @@ const illustrated: Record<string, Scene> = {
   farmland: ['homesteads', 1, 56],
   forest: ['homesteads', 15, 74, -7],
   'clay-pit': ['homesteads', 3, 69, -5],
-  lessons: ['village', 6, 69, -8],
+  lessons: ['actions', 0, 69, -8],
   'reed-bank': ['countryside', 11, 64, -8],
-  fishing: ['village', 8, 71, -6],
-  copse: ['trades', 1, 60],
+  fishing: ['actions', 1, 71, -6],
+  copse: ['actions', 3, 60],
   grove: ['countryside', 6, 72, -5],
   'resource-market': ['homesteads', 4, 52],
   'resource-market-4': ['homesteads', 4, 52],
@@ -33,18 +31,18 @@ const illustrated: Record<string, Scene> = {
   'hollow-4': ['homesteads', 3, 73, -7],
   'lessons-3': ['homesteads', 2, 68, -7],
   'lessons-4': ['homesteads', 2, 68, -7],
-  'traveling-players': ['village', 15, 60, -6],
+  'traveling-players': ['actions', 2, 60, -6],
   'lessons-56-2f': ['homesteads', 2, 66, -6],
-  'copse-56': ['trades', 1, 68, -1],
+  'copse-56': ['actions', 3, 68, -1],
   'riverbank-forest-56': ['countryside', 5, 86, -5],
   'grove-56': ['countryside', 6, 75, -8],
-  'lessons-56-variable': ['trades', 4, 70, -7],
+  'lessons-56-variable': ['actions', 4, 70, -7],
   'modest-wish-children-56': ['homesteads', 5, 75, -9],
   'animal-market-56': ['homesteads', 14, 90, -8],
   'resource-market-56': ['homesteads', 4, 52],
   'hollow-56': ['homesteads', 3, 73, -9],
   'house-building-56': ['homesteads', 0, 63],
-  'traveling-players-56': ['trades', 10, 60, -6],
+  'traveling-players-56': ['actions', 5, 60, -6],
   'farm-supplies-6': ['countryside', 4, 74, -5],
   'corral-6': ['homesteads', 9, 55],
   'side-job-6': ['homesteads', 7, 74, -7],
@@ -53,16 +51,16 @@ const illustrated: Record<string, Scene> = {
   'moor-resource-market-12': ['homesteads', 4, 67, -10],
   fencing: ['homesteads', 9, 106, -5],
   'grain-utilization': ['homesteads', 12, 100, -8],
-  'major-improvement': ['rounds', 3, 70, 4],
+  'major-improvement': ['actions', 6, 70, 4],
   'sheep-market': ['homesteads', 14, 82, -19],
   'pig-market': ['homesteads', 9, 84, -18],
   'cattle-market': ['countryside', 2, 92, -17],
   'western-quarry': ['countryside', 15, 104, -8],
-  'eastern-quarry': ['rounds', 7, 109, -3],
+  'eastern-quarry': ['actions', 7, 109, -3],
   'vegetable-seeds': ['countryside', 13, 100, -7],
-  'wish-children': ['rounds', 9, 68, 4],
-  'urgent-wish-children': ['rounds', 10, 109, -3],
-  cultivation: ['rounds', 11, 72, 5],
+  'wish-children': ['actions', 8, 68, 4],
+  'urgent-wish-children': ['actions', 9, 109, -3],
+  cultivation: ['actions', 10, 72, 5],
   'house-redevelopment': ['homesteads', 0, 94, -13],
   'farm-redevelopment': ['homesteads', 13, 91, -13],
 }
@@ -123,7 +121,7 @@ function vignette(c: Brush, p: Site, art: InkArt) {
   else {
     c.save()
     if (p.id === 'major-improvement' || p.id === 'wish-children' || p.id === 'cultivation') c.globalAlpha *= 0.89
-    stampTile(c, art[key], index, cx, base, size, 0.44, key === 'village' ? 6 : 0)
+    stampTile(c, art[key], index, cx, base, size, 0.44)
     c.restore()
   }
 }
@@ -158,7 +156,7 @@ export function paintInk(c: Brush, map: MapPlan, art: InkArt) {
   c.save()
   c.globalAlpha = 0.78
   if (art.winter) stampTile(c, art.winter, 15, east + 705, 400, 67)
-  else stampTile(c, art.rounds, 14, east + 697, 400, 67)
+  else stampTile(c, art.actions, 11, east + 697, 400, 67)
   c.restore()
   put(14, 682, 419, 52)
   put(7, 823, 444, 121)

@@ -222,6 +222,21 @@ test('reduced motion, play, pause and selection survive reload without revealing
   await expect(motion(page)).not.toBeChecked()
 })
 
+test('village loads a single compact action sheet', async ({ page, request }) => {
+  const sheets: string[] = []
+  page.on('request', req => {
+    const path = new URL(req.url()).pathname
+    if (path.includes('/landscapes/ink-')) sheets.push(path.split('/').pop()!)
+  })
+  const board = await startTable(page, request, 6)
+  await menu(page).click()
+  await page.locator('[data-landscape-option="ink"]').click()
+  await expect(board.locator('.board-landscape')).toHaveAttribute('data-art', 'ink')
+  expect(sheets.sort()).toEqual([
+    'ink-actions.webp', 'ink-countryside.webp', 'ink-homesteads.webp', 'ink-places.webp', 'ink-sites.webp',
+  ])
+})
+
 test('the previous board stays visible while replacement artwork loads', async ({ page, request }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const board = await startTable(page, request, 6)
