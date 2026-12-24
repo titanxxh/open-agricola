@@ -1,11 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { ViewerSpec } from '../protocol.ts'
+import { withPinnedFghPool } from '../../../server/__tests__/_helpers/fgh-pool'
 
 vi.resetModules()
 vi.doMock('../../../shared/contract/fgh-decks', async importOriginal => {
   const actual = await importOriginal<typeof import('../../../shared/contract/fgh-decks')>()
   return { ...actual, FGH_DECKS_ENABLED: true, exposedRevisedDeckIds: () => [...actual.baseRevisedDeckIds, ...actual.fghDeckIds] }
 })
+vi.doMock('../../../shared/cards/catalog', async importOriginal =>
+  withPinnedFghPool(await importOriginal<typeof import('../../../shared/cards/catalog')>()))
 const { handleLocalSandboxRequest, LocalSandboxCore } = await import('../worker-core.ts')
 
 const DEBUG_VIEWER: ViewerSpec = { visiblePlayerIds: [], mode: 'debug' }

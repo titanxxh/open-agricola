@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { GameState } from '../../shared/contract/types'
 import { revisedCardsNeeded } from '../../shared/contract/card-edition'
 import { cardIdsInDraft } from '../../shared/draft/draft-manager'
+import { withPinnedFghPool } from './_helpers/fgh-pool'
 
 const exposeFghDecks = async () => {
   vi.resetModules()
@@ -9,6 +10,8 @@ const exposeFghDecks = async () => {
     const actual = await importOriginal<typeof import('../../shared/contract/fgh-decks')>()
     return { ...actual, FGH_DECKS_ENABLED: true, exposedRevisedDeckIds: () => [...actual.baseRevisedDeckIds, ...actual.fghDeckIds] }
   })
+  vi.doMock('../../shared/cards/catalog', async importOriginal =>
+    withPinnedFghPool(await importOriginal<typeof import('../../shared/cards/catalog')>()))
   return {
     ...await import('../../shared/cards/catalog'),
     ...await import('../../shared/cards/player-count-filter'),

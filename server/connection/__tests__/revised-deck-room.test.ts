@@ -1,12 +1,15 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { WebSocket } from 'ws'
 import type { ClientCommand, ServerEvent } from '../../../shared/contract/protocol/ws'
+import { withPinnedFghPool } from '../../__tests__/_helpers/fgh-pool'
 
 vi.resetModules()
 vi.doMock('../../../shared/contract/fgh-decks', async importOriginal => {
   const actual = await importOriginal<typeof import('../../../shared/contract/fgh-decks')>()
   return { ...actual, FGH_DECKS_ENABLED: true, exposedRevisedDeckIds: () => [...actual.baseRevisedDeckIds, ...actual.fghDeckIds] }
 })
+vi.doMock('../../../shared/cards/catalog', async importOriginal =>
+  withPinnedFghPool(await importOriginal<typeof import('../../../shared/cards/catalog')>()))
 vi.doMock('../../../shared/utils/rng', async importOriginal => ({
   ...await importOriginal<typeof import('../../../shared/utils/rng')>(),
   resolveSeed: () => 1872,
