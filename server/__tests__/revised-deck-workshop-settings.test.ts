@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { createTestDatabase } from './_helpers/postgres'
+import { withPinnedFghPool } from './_helpers/fgh-pool'
 
 const db = await createTestDatabase()
 afterAll(async () => { await db.close() })
@@ -13,6 +14,8 @@ vi.doMock('../../shared/contract/fgh-decks', async importOriginal => {
   const actual = await importOriginal<typeof import('../../shared/contract/fgh-decks')>()
   return { ...actual, FGH_DECKS_ENABLED: true, exposedRevisedDeckIds: () => [...actual.baseRevisedDeckIds, ...actual.fghDeckIds] }
 })
+vi.doMock('../../shared/cards/catalog', async importOriginal =>
+  withPinnedFghPool(await importOriginal<typeof import('../../shared/cards/catalog')>()))
 vi.doMock('../db.ts', () => ({ getDb: () => db, cleanExpiredSessions: () => {} }))
 vi.doMock('../auth.ts', async importOriginal => ({
   ...await importOriginal<typeof import('../auth.ts')>(),

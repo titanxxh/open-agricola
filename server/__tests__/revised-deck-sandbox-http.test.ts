@@ -1,11 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { withPinnedFghPool } from './_helpers/fgh-pool'
 
 vi.resetModules()
 vi.doMock('../../shared/contract/fgh-decks', async importOriginal => {
   const actual = await importOriginal<typeof import('../../shared/contract/fgh-decks')>()
   return { ...actual, FGH_DECKS_ENABLED: true, exposedRevisedDeckIds: () => [...actual.baseRevisedDeckIds, ...actual.fghDeckIds] }
 })
+vi.doMock('../../shared/cards/catalog', async importOriginal =>
+  withPinnedFghPool(await importOriginal<typeof import('../../shared/cards/catalog')>()))
 const { handleGameRoute, setSession } = await import('../game-router.ts')
 const { GameSession } = await import('../game/authoritative-session.ts')
 
