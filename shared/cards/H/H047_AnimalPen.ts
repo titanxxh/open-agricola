@@ -1,8 +1,30 @@
 import { defineMinorCard } from '../card-source'
+import { futureMeeplesNode } from '../../actions/effects/internal/future-meeples'
+import type { CardImpl } from '../registry'
+
+const CARD_ID = 'H047_AnimalPen'
+
+const cardImpl = {
+  effect: {
+    id: CARD_ID,
+    onBuy: (state, player) => {
+      const count = 14 - state.round
+      if (count <= 0) return
+      return futureMeeplesNode({
+        cardId: CARD_ID,
+        playerId: player.id,
+        startRound: state.round + 1,
+        count,
+        resources: { food: 2 },
+      })
+    },
+  },
+  reaches: [] as readonly string[],
+} satisfies CardImpl
 
 export const H047_AnimalPen = defineMinorCard({
   meta: {
-    id: "H047_AnimalPen",
+    id: CARD_ID,
     name: "Animal Pen",
     deck: "H",
     number: 47,
@@ -12,6 +34,8 @@ export const H047_AnimalPen = defineMinorCard({
     vp: 1,
     prerequisite: "4 Occupations",
     occupationPrerequisites: { min: 4 },
-    implemented: false,
   },
+  impl: cardImpl,
 })
+
+export const H047_AnimalPen_impl = H047_AnimalPen.impl
