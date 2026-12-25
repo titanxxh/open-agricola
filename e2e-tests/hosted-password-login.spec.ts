@@ -494,6 +494,11 @@ async function submitPassword(page: Page, username: string) {
   expect(await response.json()).toMatchObject({ ok: true, user: { username } })
 }
 
+test.beforeAll(() => {
+  test.setTimeout(900_000)
+  buildPagesFrontend()
+})
+
 test('prerelease entry keeps the production tab and exchanges only a browser-bound code', async ({ playwright }, testInfo) => {
   test.setTimeout(180_000)
   const environment = await fixture(playwright, 'chromium', 'same-site-pages', true)
