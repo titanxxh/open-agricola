@@ -3,8 +3,10 @@ import type { CardImpl } from '../registry'
 import { canUseLinkedSpace, createLinkedSpaceUseLeaf } from '../helpers/linked-space-use'
 import { evaluateWithReservedResources } from '../helpers/reserved-resources'
 import { isLessonsSpaceId, LESSONS_SPACE_IDS } from '../helpers/lessons-spaces'
+import { payLeaf } from '../helpers/pay-gain-node'
 import { isCardFlagged } from '../helpers/card-state'
 import { hasPlayableOccupationChoice } from '../../actions/effects/occupation'
+import { nextUserCollects } from '../helpers/next-user-goods'
 import { isSpaceOccupied } from '../../domain/space'
 import type { ActionFlow } from '../../contract/types'
 
@@ -26,8 +28,9 @@ const cardImpl = {
         if (!evaluateWithReservedResources(ctx.state, ctx.player, { wood: 1 }, (state, player) =>
           canUseLinkedSpace({ state, player, actionHooks: ctx.actionHooks }, use))) return []
         return [{ type: 'seq' as const, choiceLabelKey: a.nameKey, children: [
-          { type: 'leaf' as const, actionId: 'return-to-space', sourceCard: CARD_ID, params: { wood: 1 }, actionContext: { targetSpaceId: a.id } },
+          payLeaf({ cardId: CARD_ID, cost: { wood: 1 } }),
           flag(true), createLinkedSpaceUseLeaf(use), flag(false),
+          { type: 'leaf' as const, actionId: 'special-effect', sourceCard: CARD_ID, params: { kind: 'add-resource-to-space', spaceId: a.id, resource: 'wood', amount: 1 } },
         ] }]
       })
       if (options.length) return { sourceCard: CARD_ID, flow: options.length === 1
@@ -44,7 +47,7 @@ const cardImpl = {
     cardCostCandidateMandatory: true,
     deriveCardCostCandidate: ({ player }, c) => isCardFlagged(player, CARD_ID) && !c.sources.includes(CARD_ID)
       ? { resources: {}, originalFeeIndex: c.originalFeeIndex, sources: [CARD_ID] } : null,
-  }],
+  }, nextUserCollects(CARD_ID, 'wood')],
 } satisfies CardImpl
 
 export const H028_DaycareCenter = defineMinorCard({

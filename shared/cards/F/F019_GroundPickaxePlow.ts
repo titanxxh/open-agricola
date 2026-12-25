@@ -4,6 +4,7 @@ import type { CardImpl } from '../registry'
 import { getAdjacentBoardActionSpaceIds } from '../helpers/round-action-topology'
 import { isCardFlagged, readCardExtraData } from '../helpers/card-state'
 import { evaluateWithReservedResources } from '../helpers/reserved-resources'
+import { nextUserCollects } from '../helpers/next-user-goods'
 import type { CardListenerContext } from '../card-listeners'
 import type { ActionFlow } from '../../contract/types'
 import { getActionDefinition } from '../../actions/index'
@@ -49,7 +50,7 @@ const cardImpl = {
       const flow = first && offer(ctx, first)
       if (flow) return { sourceCard: CARD_ID, flow }
     },
-  }],
+  }, nextUserCollects(CARD_ID, 'wood')],
 } satisfies CardImpl
 
 export const F019_GroundPickaxePlow = defineMinorCard({
