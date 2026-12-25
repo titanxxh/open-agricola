@@ -2,23 +2,32 @@ import { definePlayerActionCard } from '../card-source'
 import { registerPlayerActionSpace, createPlayerActionSpaces, definePlayerActionSpaceFlow } from '../player-action-space'
 import { registerAdHocAction } from '../../actions/helpers/ad-hoc-action-registry'
 import { canUseResourceSetSelection, createResourceSetSelectionAction, type ResourceSetSelectionPlan } from '../../actions/plans/resource-set-selection'
+import { goodsForState } from '../helpers/goods'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C104_Collector'
 
 const SELECT_ACTION = `card_${CARD_ID}_select`
+const MOOR_SELECT_ACTION = `${SELECT_ACTION}_moor`
 const selectionPlan = {
-  choices: ['wood', 'clay', 'reed', 'stone', 'food', 'grain', 'vegetable', 'sheep', 'boar', 'cattle'],
+  choices: goodsForState(),
   countsByUse: [6, 7, 8, 9], resourcesPerChoice: 1, extraGain: { begging: 1 },
   usageFact: 'used', promptKey: 'ui.interactionCollectorSelect',
 } satisfies ResourceSetSelectionPlan
 registerAdHocAction(createResourceSetSelectionAction(CARD_ID, SELECT_ACTION, selectionPlan))
+registerAdHocAction(createResourceSetSelectionAction(CARD_ID, MOOR_SELECT_ACTION, {
+  ...selectionPlan, choices: goodsForState({ enableFarmersOfTheMoor: true }),
+}))
 registerPlayerActionSpace({
   cardId: CARD_ID, access: 'owner',
   createDefinition: ownerId => definePlayerActionSpaceFlow({
     id: CARD_ID, nameKey: 'cards.C104_Collector.name', descriptionKey: 'cards.C104_Collector.desc',
     canBeExecutedByPlayer: (_state, player) => player.id === ownerId && canUseResourceSetSelection(player, CARD_ID, selectionPlan),
-    flowFactory: () => ({ type: 'leaf', actionId: SELECT_ACTION, sourceCard: CARD_ID }),
+    flowFactory: ({ state }) => ({
+      type: 'leaf',
+      actionId: state.enableFarmersOfTheMoor === true ? MOOR_SELECT_ACTION : SELECT_ACTION,
+      sourceCard: CARD_ID,
+    }),
   }),
 })
 

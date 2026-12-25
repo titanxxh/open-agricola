@@ -1,6 +1,7 @@
 import { defineOccupationCard } from '../card-source'
 import { payLeaf } from '../helpers/pay-gain-node'
 import { familySize } from '../../domain/player'
+import { goodsForState } from '../helpers/goods'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'E102_Acquirer'
@@ -8,11 +9,10 @@ const CARD_ID = 'E102_Acquirer'
 const cardImpl = {
   effect: {
   id: CARD_ID,
-  onRoundStart: (_state, player) => {
+  onRoundStart: (state, player) => {
     const n = familySize(player)
     if ((player.resources.food ?? 0) < n) return
 
-    const goodChoices = ['vegetable', 'grain', 'cattle', 'sheep', 'boar', 'wood', 'clay', 'reed', 'stone'] as const
     return {
       type: 'seq',
       optional: true,
@@ -20,7 +20,7 @@ const cardImpl = {
         payLeaf({ cardId: CARD_ID, cost: { food: n } }),
         {
           type: 'xor',
-          children: goodChoices.map((good) => ({
+          children: goodsForState(state).filter(good => good !== 'food').map((good) => ({
             type: 'leaf' as const,
             actionId: 'gain',
             params: { [good]: 1 },
