@@ -51,3 +51,22 @@ it.each([
   expect(asked).toHaveLength(prompts)
   expect(goodsOf(r, 1).food).toBe('round' in setup ? 10 : 6)
 })
+
+it('lets the owner of a Crop Rotation Field sow again after its last grain is taken', () => {
+  const session = mixedSession(4, (s, p, q) => {
+    p.occupationPlayed = [id]
+    q.fields = []
+    q.minorPlayed = [card]
+    mutateLogicalFields(s, q).place({ row: -1, col: deriveVirtualTileCol(card, 0) }, 'grain', 2)
+    for (const player of s.players) Object.assign(player.resources, { food: 10, grain: 0, vegetable: 0 })
+    q.resources.vegetable = 1
+  }, 3)
+  const seats: number[] = []
+  const r = endRound(session, ({ playerIndex, request }) => {
+    seats.push(playerIndex)
+    return session.resolveChoice(playerIndex, request.options!.find(option => option.value !== '__skip__')!.value)
+  })
+  expect(seats).toEqual([0, 1])
+  expect(getLogicalFields(r.state.players[1]!).map(({ stacks }) => stacks)).toMatchObject([[{ kind: 'vegetable', remaining: 2 }]])
+  expect(goodsOf(r, 1)).toMatchObject({ vegetable: 0, food: 8 })
+})

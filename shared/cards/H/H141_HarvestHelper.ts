@@ -39,8 +39,10 @@ registerAdHocAction({
     const picked = grainFields(state, player).find(({ value }) => value === choice)
     if (!picked) return { type: 'fail', errorKey: 'log.actionFail' }
     const { owner, field, slot } = picked
-    mutateLogicalFields(state, owner, { sourceCard: CARD_ID, eventSink }).remove({ fieldId: field.id, slot }, 1)
+    const removed = mutateLogicalFields(state, owner, { sourceCard: CARD_ID, eventSink }).remove({ fieldId: field.id, slot }, 1)
+    if (!removed.ok) return { type: 'fail', errorKey: 'log.actionFail' }
     return { type: 'flow', flow: { type: 'seq', children: [
+      ...(removed.flow ? [{ ...removed.flow, targetPlayerId: owner.id }] : []),
       gainLeaf(CARD_ID, { grain: 1 }),
       { ...gainLeaf(CARD_ID, { food: 2 }), targetPlayerId: owner.id },
       { type: 'leaf', actionId: 'reorganize', sourceCard: CARD_ID, targetPlayerId: owner.id, actionContext: { onlyIfUnplaced: true } },

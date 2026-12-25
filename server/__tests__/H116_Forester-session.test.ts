@@ -39,9 +39,9 @@ it('harvests one wood from each stack', () => {
   expect(goodsOf(r).wood).toBe(2)
 })
 
-const furrows = (grain: number) => {
+const furrows = (grain: number, occupations = [id]) => {
   const session = mixedSession(3, (_, p) => {
-    p.occupationPlayed = [id]
+    p.occupationPlayed = occupations
     p.minorHand = ['D003_Furrows']
     p.fields = [{ row: 0, col: 1, stacks: [] }]
     Object.assign(p.resources, { wood: 5, grain })
@@ -59,8 +59,8 @@ it('is not offered by a Sow action limited to one field', () => {
   expect(readCardExtraData(done.state.players[0]!, id, 'sowClosed')).toBe(false)
 })
 
-it('does not make a limited Sow action possible with wood alone', () => {
-  const { r } = furrows(0)
+it.each([[[id]], [[id, 'H118_LandscapeArchitect']]])('does not make a limited Sow action possible with wood alone: %j', occupations => {
+  const { r } = furrows(0, occupations)
   expect(offers(r)).toEqual([])
   expect(waiting(r).request.kind).not.toBe('farm-select')
 })

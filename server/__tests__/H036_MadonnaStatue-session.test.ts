@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest'
 import { bonusScore } from './_helpers/card-play-lifecycle'
 import { mixedSession } from './_helpers/classic-mixed-session'
-import { offers, ok, playMinor, scheduled, settle } from './_helpers/single-card-session'
+import { endRound, offers, ok, playMinor, scheduled, settle } from './_helpers/single-card-session'
+import { workersAvailable } from '../../shared/domain/player'
 import type { GameState, PlayerState } from '../../shared/contract/types'
 
 const id = 'H036_MadonnaStatue'
@@ -51,6 +52,21 @@ it('takes the action space of a removed card out of play', () => {
   ok(session.resolveChoice(0, 'Major_Joinery'))
   const r = ok(session.resolveChoice(0, card))
   expect(r.state.actionSpaces.map(space => space.id)).not.toContain(card)
+})
+
+it('keeps people from a removed action space away until the Returning Home Phase', () => {
+  const card = 'A039_Chapel'
+  const session = start(['Major_Joinery'], [card, 'G055_Aquavit'])
+  const other = session.state.players[1]!
+  const home = workersAvailable(session.state, other)
+  session.state.actionSpaces.find(space => space.id === card)!.takenBy = [{ playerId: other.id, workerId: other.workers[0]!.id }]
+  expect(workersAvailable(session.state, other)).toBe(home - 1)
+  playMinor(session, id)
+  ok(session.resolveChoice(0, 'Major_Joinery'))
+  const r = ok(session.resolveChoice(0, card))
+  expect(workersAvailable(r.state, r.state.players[1]!)).toBe(home - 1)
+  const next = endRound(session)
+  expect(workersAvailable(next.state, next.state.players[1]!)).toBe(home)
 })
 
 it.each([
