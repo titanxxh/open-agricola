@@ -1,4 +1,32 @@
 import { defineOccupationCard } from '../card-source'
+import type { CardImpl } from '../registry'
+import { gainLeaf, payLeaf } from '../helpers/pay-gain-node'
+import { readCardExtraData } from '../helpers/card-state'
+
+const CARD_ID = 'F114_GardeningEnthusiast'
+
+const cardImpl = {
+  effect: {
+    id: CARD_ID,
+    onBuy: () => gainLeaf(CARD_ID, { grain: 1, vegetable: 1 }),
+    beforeEndGameMandatory: true,
+    onBeforeEndGame: (_state, player) => {
+      const grain = Math.min(player.resources.grain, 1)
+      const vegetable = Math.min(player.resources.vegetable, 1)
+      return {
+        type: 'seq',
+        children: [
+          ...(grain || vegetable ? [payLeaf({ cardId: CARD_ID, cost: { grain, vegetable } })] : []),
+          {
+            type: 'leaf', actionId: 'special-effect', sourceCard: CARD_ID,
+            params: { kind: 'set-extra-data', key: 'missing', value: 2 - grain - vegetable },
+          },
+        ],
+      }
+    },
+    computeBonusScore: (_state, player) => -(readCardExtraData<number>(player, CARD_ID, 'missing') ?? 0),
+  },
+} satisfies CardImpl
 
 export const F114_GardeningEnthusiast = defineOccupationCard({
   meta: {
@@ -11,6 +39,9 @@ export const F114_GardeningEnthusiast = defineOccupationCard({
     cost: {},
     extraVp: true,
     players: "1+",
-    implemented: false,
+    implemented: true,
   },
+  impl: cardImpl,
 })
+
+export const F114_GardeningEnthusiast_impl = F114_GardeningEnthusiast.impl

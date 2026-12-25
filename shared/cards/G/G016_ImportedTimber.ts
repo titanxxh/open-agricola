@@ -1,4 +1,22 @@
 import { defineMinorCard } from '../card-source'
+import type { CardImpl } from '../registry'
+
+const CARD_ID = 'G016_ImportedTimber'
+
+const cardImpl = {
+  effect: {
+    id: CARD_ID,
+    onBuy: () => ({ type: 'leaf', sourceCard: CARD_ID, actionId: 'fence', optional: true }),
+  },
+  listeners: [{
+    id: CARD_ID + '-discount', cardIds: [CARD_ID], phases: ['computeCosts'], actions: ['fence'], monotoneFenceCost: true,
+    handler: ({ sourceCard, state }) => {
+      if (sourceCard !== CARD_ID || state.round < 2) return
+      const costs = { wood: 1 - state.round }
+      return { costs, costAttribution: [{ sourceCard: CARD_ID, costs }] }
+    },
+  }],
+} satisfies CardImpl
 
 export const G016_ImportedTimber = defineMinorCard({
   meta: {
@@ -11,6 +29,9 @@ export const G016_ImportedTimber = defineMinorCard({
     cost: { wood: 1 },
     prerequisite: "No Occupations",
     occupationPrerequisites: { max: 0 },
-    implemented: false,
+    implemented: true,
   },
+  impl: cardImpl,
 })
+
+export const G016_ImportedTimber_impl = G016_ImportedTimber.impl

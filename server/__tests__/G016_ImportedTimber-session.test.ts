@@ -1,0 +1,28 @@
+import { expect, it } from 'vitest'
+import { mixedSession } from './_helpers/classic-mixed-session'
+import { playMinor } from './_helpers/card-regression-session'
+import { resolveNonSkipChoice } from './_helpers/trigger-select'
+import { goodsOf, ok } from './_helpers/single-card-session'
+
+const id = 'G016_ImportedTimber'
+
+const edges = ['H-0-1', 'H-1-1', 'V-0-1', 'V-0-2']
+
+it.each([1, 4, 5, 14])('completed rounds before round %i', round => {
+  const session = mixedSession(round, (_, p) => {
+    p.minorHand = [id]
+    p.resources.wood = 1 + Math.max(0, 5 - round)
+  })
+  const r = resolveNonSkipChoice(session, playMinor(session, id))
+  expect(r.interaction).toMatchObject({ request: { kind: 'farm-select' } })
+  const done = session.commitSelectionChoice(0, { edges, palisadeEdges: [] })
+  ok(done)
+  expect(goodsOf(done).wood).toBe(0)
+  expect(done.state.players[0]!.fenceSegments).toHaveLength(4)
+})
+
+it('ordinary fence action still costs four wood', () => {
+  const session = mixedSession(14, (_, p) => { p.minorPlayed = [id]; p.resources.wood = 4 })
+  expect(session.takeAction(0, 'fencing').ok).toBe(true)
+  expect(session.commitSelectionChoice(0, { edges, palisadeEdges: [] }).state.players[0]!.resources.wood).toBe(0)
+})
