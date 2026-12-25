@@ -66,3 +66,10 @@ it.each([['F129_Diplomat', 0], ['F129_Diplomat', 1], ['CWM016_Diplomat', 0], ['C
     expect(Number(!holders(r)[0]![0]) + Number(spent)).toBe(1)
     expect(goodsOf(r).food).toBe(12)
   })
+
+it('never opens an occupied Meeting Place', () => {
+  const session = start(s => occupy(s, 1, 'meeting-place'))
+  const r = session.takeAction(0, 'meeting-place')
+  expect(r.ok).toBe(false)
+  expect(holders(r)[0]).toEqual([true, false])
+})

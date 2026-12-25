@@ -1,35 +1,23 @@
 import { defineMinorCard } from '../card-source'
+import type { CardImpl } from '../registry'
 import { registerAdHocAction } from '../../actions/helpers/ad-hoc-action-registry'
-import { bakeBread, bakeBreadAction } from '../../actions/effects/bake-bread'
-import type { ActionExecutionResult, ActionFlow, PlayerState } from '../../contract/types'
+import type { ActionFlow, PlayerState } from '../../contract/types'
+import { createEventQuery } from '../../events/query'
 import { makeCardFieldImpl } from '../helpers/card-field'
 import { getPlayerBakeRates } from '../helpers/exchange-registry'
-import { incCounter } from '../helpers/card-state'
+import { readCardExtraData, writeCardExtraData } from '../helpers/card-state'
 import { payLeaf } from '../helpers/pay-gain-node'
 
 const CARD_ID = 'F061_BakingField'
 const BAKE = 'card_F061_BakingField_bake'
+const PENDING = 'pendingBake'
 const cardField = { allowedCrops: ['grain'] as const, capacity: 1 }
 
-const readBake = (params: Record<string, unknown> | undefined) => ({
-  used: Array.isArray(params?.used) ? params.used.filter((id): id is string => typeof id === 'string') : [],
-  take: typeof params?.take === 'number' ? params.take : 0,
-})
-const usableRates = (player: PlayerState, used: string[]) => getPlayerBakeRates(player)
-  .filter(rate => used.filter(id => id === rate.cardId).length < rate.max)
-const heldGrain = (player: PlayerState) => player.cardStates[CARD_ID]?.counters?.grain ?? 0
-const bakeLeaf = (params: { used: string[] } | { take: number }): ActionFlow => ({
+const pendingBake = (player: PlayerState) =>
+  readCardExtraData<{ harvested: number; setAside: number } | null>(player, CARD_ID, PENDING) ?? undefined
+const bakeLeaf = (params: { harvested: number } | { baked: number }): ActionFlow => ({
   type: 'leaf', actionId: BAKE, sourceCard: CARD_ID, params,
 })
-const releaseGrain = (player: PlayerState, amount: number) => {
-  incCounter(player, CARD_ID, 'grain', -amount)
-  player.resources.grain += amount
-}
-const returnGrain = (player: PlayerState): ActionExecutionResult => {
-  const grain = heldGrain(player)
-  releaseGrain(player, grain)
-  return { type: 'flow', flow: payLeaf({ cardId: CARD_ID, cost: { grain } }) }
-}
 
 registerAdHocAction({
   id: BAKE,
@@ -38,41 +26,41 @@ registerAdHocAction({
   roundAvailable: 1,
   gainPerRound: {},
   canBeExecutedByPlayer: () => true,
-  execute: context => {
-    const { player, params } = context
-    const { take, used } = readBake(params)
-    if (take > 0) {
-      if (player.resources.grain < take) return { type: 'fail', errorKey: 'log.actionFail' }
-      releaseGrain(player, -take)
-      return { type: 'flow', flow: bakeLeaf({ used: [] }) }
+  execute: ({ player, params }) => {
+    if (typeof params?.harvested === 'number') {
+      const { harvested } = params
+      if (player.resources.grain < harvested) return { type: 'fail', errorKey: 'log.actionFail' }
+      writeCardExtraData(player, CARD_ID, PENDING, { harvested, setAside: player.resources.grain - harvested })
+      player.resources.grain = harvested
+      const bake: ActionFlow[] = getPlayerBakeRates(player).length
+        ? [{ type: 'leaf', actionId: 'bake-bread', sourceCard: CARD_ID, optional: true }] : []
+      return { type: 'flow', flow: { type: 'seq', children: [...bake, bakeLeaf({ baked: 0 })] } }
     }
-    const rates = usableRates(player, used)
-    if (!rates.length) return returnGrain(player)
-    const preview = bakeBreadAction.previewEffect?.({ ...context, player: { ...player, resources: { ...player.resources, grain: heldGrain(player) } } })
-    const recipes = preview?.kind === 'bakeRecipes' ? preview.recipes : []
-    return { type: 'request', promptKey: 'ui.interactionFlowSelect', request: { kind: 'choice', options: [
-      ...rates.map(rate => ({ value: rate.cardId, labelKey: rate.labelKey, sourceCard: CARD_ID,
-        effectPreview: recipes.find(recipe => recipe.sourceCard === rate.cardId)?.exchange })),
-      { value: '__skip__', labelKey: 'ui.interactionDecline' },
-    ] } }
-  },
-  resolveChoice: ({ player, params, eventSink }, choice) => {
-    const { used } = readBake(params)
-    if (choice === '__skip__') return returnGrain(player)
-    if (!usableRates(player, used).some(rate => rate.cardId === choice)) return { type: 'fail', errorKey: 'log.actionFail' }
-    releaseGrain(player, 1)
-    const baked = bakeBread(player, choice, 1, { sourceActionId: BAKE, sourceCard: CARD_ID }, eventSink)
-    return baked.type === 'ok' && heldGrain(player) > 0 ? { type: 'flow', flow: bakeLeaf({ used: [...used, choice] }) } : baked
+    const pending = pendingBake(player)
+    if (!pending) return { type: 'ok' }
+    const baked = typeof params?.baked === 'number' ? params.baked : 0
+    const unbaked = Math.min(player.resources.grain, Math.max(0, pending.harvested - baked))
+    writeCardExtraData(player, CARD_ID, PENDING, null)
+    player.resources.grain += pending.setAside
+    return unbaked > 0 ? { type: 'flow', flow: payLeaf({ cardId: CARD_ID, cost: { grain: unbaked } }) } : { type: 'ok' }
   },
 })
 
 const cardImpl = {
   ...makeCardFieldImpl(CARD_ID, cardField, {
-    onReap: ({ amount }) => amount > 0
-      ? bakeLeaf({ take: amount }) : undefined,
+    onReap: ({ amount }) => amount > 0 ? bakeLeaf({ harvested: amount }) : undefined,
+    extraListeners: [{
+      id: `${CARD_ID}-settle`, cardIds: [CARD_ID], actions: ['bake-bread'], phases: ['immediatelyAfter'], mandatory: true,
+      handler: ctx => {
+        if (!pendingBake(ctx.player)) return
+        const baked = createEventQuery(ctx.ownActionEvents ?? ctx.actionEvents ?? []).filter('resource.exchanged')
+          .reduce((sum, event) => sum + (event.paid.grain ?? 0), 0)
+        return { sourceCard: CARD_ID, flow: bakeLeaf({ baked }) }
+      },
+    }],
   }),
-  prerequisiteCheck: (player: PlayerState) => getPlayerBakeRates(player).length > 0,
-}
+  prerequisiteCheck: player => getPlayerBakeRates(player).length > 0,
+} satisfies CardImpl
 
 export const F061_BakingField = defineMinorCard({
   meta: {

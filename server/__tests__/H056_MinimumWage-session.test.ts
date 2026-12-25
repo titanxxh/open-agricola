@@ -50,3 +50,14 @@ it('gives a food when a card fee takes the last food', () => {
   const session = start(2, { configure: (_s, p) => { p.occupationHand = ['H129_FreedomFighter'] } })
   expect(goodsOf(settle(session, playOccupation(session, 'H129_FreedomFighter'))).food).toBe(1)
 })
+
+it('gives the food of the new round when a purchase before that round empties the supply', () => {
+  const session = start(2, { round: 3, configure: (_s, p) => {
+    p.minorPlayed = [id, 'B070_NewPurchase']
+    p.cardStates[id] = { extraData: { paidRound: 3 } }
+  } })
+  const r = endRound(session, ({ playerIndex, request }) =>
+    session.resolveChoice(playerIndex, request.options!.find(option => option.value !== '__skip__')!.value))
+  expect(r.state.round).toBe(4)
+  expect(goodsOf(r)).toMatchObject({ food: 1, grain: 1 })
+})

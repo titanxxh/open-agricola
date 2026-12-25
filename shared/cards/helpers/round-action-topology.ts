@@ -304,6 +304,25 @@ export const getAdjacentBoardActionSpaceIds = (state: BoardLayoutState, actionId
   return [...neighbors]
 }
 
+export type BoardSlot = string | number
+
+export const getBoardIntersections = (state: BoardLayoutState): BoardSlot[][] => {
+  const positions = getBasePositions(getBoardPlayerCount(state))
+  const columns = BOARD_COLUMNS.map(({ slots }) => slots.flatMap(slot => {
+    const pos = typeof slot === 'number' ? { ...ROUND_POS[slot]!, height: ROUND_SLOT_SIZE }
+      : hasActionSpace(state, slot) ? positions[slot] : undefined
+    return pos ? [{ slot, top: pos.top, bottom: pos.top + pos.height }] : []
+  })).filter(column => column.length > 0)
+  return columns.slice(1).flatMap((right, index) => columns[index]!.slice(1).flatMap((below, row) => {
+    const above = columns[index]![row]!
+    return right.slice(1).flatMap((rightBelow, rightRow) => {
+      const rightAbove = right[rightRow]!
+      return Math.max(above.bottom, rightAbove.bottom) < Math.min(below.top, rightBelow.top)
+        ? [[above.slot, rightAbove.slot, below.slot, rightBelow.slot]] : []
+    })
+  }))
+}
+
 export const isRoundSpaceOccupied = (
   state: Pick<GameState, 'round' | 'roundActionOrder' | 'actionSpaces'>,
   roundNumber: number,

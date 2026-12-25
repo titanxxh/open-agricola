@@ -29,6 +29,7 @@ const cardImpl = {
     stageEligibility: {
       onBeforeStartOfTurn: (_state, player, ctx) => ctx.roundPreparation?.kind === 'before-reveal' && player.resources.food < 1,
     },
+    onRoundStart: (state, player) => wage(player, state.round),
     onEndHarvestFeedingPhase: (state, player) => wage(player, state.round),
   },
   listeners: [

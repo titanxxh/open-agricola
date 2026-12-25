@@ -55,7 +55,7 @@ const cardImpl = {
       id: `${CARD_ID}-occupied`, cardIds: [CARD_ID], actions: ['place-farmer'], phases: ['computeArgs'],
       handler: ({ state, player }) => ({
         sourceCard: CARD_ID, occupiedSpaceCost: cost, extraData: { settlesOccupiedSpaceCosts: true },
-        extraOptions: state.actionSpaces.filter(space => occupants(state, player, space).length)
+        extraOptions: state.actionSpaces.filter(space => space.id !== 'meeting-place' && occupants(state, player, space).length)
           .map(space => ({ value: OCCUPIED_SPACE_CHOICE_PREFIX + space.id, labelKey: space.nameKey, sourceCard: CARD_ID })),
       }),
     },

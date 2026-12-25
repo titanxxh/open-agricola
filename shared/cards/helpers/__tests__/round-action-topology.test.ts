@@ -6,6 +6,7 @@ import {
   getBoardActionSpaceBoard,
   getBoardColumns,
   getBoardColumnSpaceIds,
+  getBoardIntersections,
   getLeftBoardActionSpaceId,
   getLeftRoundActionSpaceId,
   getRoundActionSlot,
@@ -67,6 +68,26 @@ describe('round action topology helpers', () => {
 
     const sixPlayer = stateFor(14, [], 6)
     expect(getLeftBoardActionSpaceId(sixPlayer, 'lessons-56-2f')).toBe('farm-supplies-6')
+  })
+
+  it('lists the points where four spaces of two neighbouring columns meet', () => {
+    const main = [
+      ['grain-seeds', 'forest', 'farmland', 'clay-pit'], ['farmland', 'clay-pit', 'lessons', 'reed-bank'],
+      ['lessons', 'reed-bank', 'day-laborer', 'fishing'], ['day-laborer', 'fishing', 12, 13],
+      [1, 2, 'forest', 5], ['forest', 5, 'clay-pit', 8],
+      [2, 3, 5, 6], [5, 6, 8, 9], [8, 9, 10, 11], [3, 4, 6, 7],
+    ]
+    expect(getBoardIntersections(stateFor(1, [], 2))).toEqual(main)
+    expect(getBoardIntersections(stateFor(1, [], 4))).toEqual([
+      ['copse', 'farm-expansion', 'grove', 'meeting-place'], ['resource-market-4', 'grain-seeds', 'hollow-4', 'farmland'],
+      ['hollow-4', 'farmland', 'lessons-4', 'lessons'], ['lessons-4', 'lessons', 'traveling-players', 'day-laborer'],
+      ...main,
+    ])
+    for (const players of [5, 6]) {
+      const found = getBoardIntersections(stateFor(1, [], players))
+      expect(found).toEqual(expect.arrayContaining(main))
+      expect(found.every(slots => new Set(slots).size === 4)).toBe(true)
+    }
   })
 
   it('checks occupancy for the action space corresponding to a revealed round slot', () => {
