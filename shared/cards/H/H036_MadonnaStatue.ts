@@ -1,5 +1,6 @@
 import { defineMinorCard } from '../card-source'
 import type { CardImpl } from '../registry'
+import type { RuleBody } from '../../contract/rule-plans'
 import type { ActionFlow, ActionSpace, GameState, PlayerState } from '../../contract/types'
 import { registerAdHocAction } from '../../actions/helpers/ad-hoc-action-registry'
 import { getWorkersHeldOnCard, holdWorkersOnCard } from '../helpers/card-held-workers'
@@ -19,12 +20,16 @@ const removeLeaf = (left: number): ActionFlow => ({ type: 'leaf', actionId: REMO
 const keepAway = (player: PlayerState, workerIds: string[]) => {
   if (workerIds.length) holdWorkersOnCard(player, CARD_ID, [...getWorkersHeldOnCard(player, CARD_ID), ...workerIds])
 }
-const NOT_GOODS = ['supply-worker-turn', 'release-reserved-worker', 'put-on-action-space']
-const lastingFacts = (player: PlayerState, cardId: string): ActionFlow[] => {
-  const lasts = !isCardFlagged(player, cardId) && getCardEffect(cardId)?.timedRules?.some(({ retainAfterCardLeaves, body }) =>
-    retainAfterCardLeaves && body.kind === 'operation' && NOT_GOODS.includes(body.operation.kind))
-  return lasts ? Object.entries(player.cardStates[cardId]?.extraData ?? {}).map(([key, value]) => (
-    { type: 'leaf', actionId: 'special-effect', sourceCard: cardId, params: { kind: 'set-extra-data', key, value } })) : []
+const GOODS_OPERATIONS = ['card-fact-refund', 'take-stored-resources', 'harvest-selected-supply-reward', 'gain-per-building-resource-collected']
+const givesGoods = (body: RuleBody): boolean =>
+  body.kind === 'gain' || (body.kind === 'operation' && GOODS_OPERATIONS.includes(body.operation.kind))
+const lastingState = (player: PlayerState, cardId: string): ActionFlow[] => {
+  if (!getCardEffect(cardId)?.timedRules?.some(rule => rule.retainAfterCardLeaves && !givesGoods(rule.body))) return []
+  const restore = (params: Record<string, unknown>): ActionFlow => ({ type: 'leaf', actionId: 'special-effect', sourceCard: cardId, params })
+  return [
+    ...Object.entries(player.cardStates[cardId]?.extraData ?? {}).map(([key, value]) => restore({ kind: 'set-extra-data', key, value })),
+    ...(isCardFlagged(player, cardId) ? [restore({ kind: 'set-flag', flag: true })] : []),
+  ]
 }
 const removeSpaces = (state: GameState, cardId: string) => {
   const leaving = (space: ActionSpace) => space.hostCardId === cardId || getPlayerActionSpaceConfig(space.id)?.cardId === cardId
@@ -54,7 +59,7 @@ registerAdHocAction({
     const left = Number(params?.left) - 1
     removeSpaces(state, choice)
     keepAway(player, getWorkersHeldOnCard(player, choice))
-    const lasting = lastingFacts(player, choice)
+    const lasting = lastingState(player, choice)
     if (!lasting.length) for (const worker of player.workers) {
       if (worker.supplyUse?.sourceCard === choice && worker.supplyUse.status === 'reserved') releaseSupplyWorker(state, player, worker)
     }

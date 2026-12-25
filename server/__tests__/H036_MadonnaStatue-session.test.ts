@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { bonusScore } from './_helpers/card-play-lifecycle'
+import { setCardFlag } from '../../shared/cards/helpers/card-state'
 import { mixedSession } from './_helpers/classic-mixed-session'
 import { endRound, offers, ok, playMinor, scheduled, settle } from './_helpers/single-card-session'
 import { holdWorkerOnCard } from '../../shared/cards/helpers/card-held-workers'
@@ -127,6 +128,18 @@ it.each([
   })
   expect(placed).toEqual(['6:ui.interactionPlaceFarmerExtra'])
   expect(session.state.actionSpaces.find(space => space.id === 'forest')!.takenBy).toHaveLength(1)
+})
+
+it.each([true, false])('keeps the offer that Toolbox owes for this turn only when something was built: %s', built => {
+  const card = 'B027_Toolbox'
+  const session = start(['Major_Well'], [card, 'G055_Aquavit'], (_, p) => {
+    Object.assign(p.resources, { wood: 5, stone: 5, clay: 5, reed: 5 })
+  })
+  setCardFlag(session.state.players[0]!, card, built)
+  playMinor(session, id)
+  ok(session.resolveChoice(0, 'Major_Well'))
+  const r = ok(session.resolveChoice(0, card))
+  expect(JSON.stringify(r.interaction).includes('Major_Joinery')).toBe(built)
 })
 
 it('leaves the food that Fishing Net owes to Fishing', () => {

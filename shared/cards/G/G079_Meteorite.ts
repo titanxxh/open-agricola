@@ -2,7 +2,7 @@ import { defineMinorCard } from '../card-source'
 import type { CardImpl } from '../registry'
 import type { PlayerState } from '../../contract/types'
 import { registerAdHocAction } from '../../actions/helpers/ad-hoc-action-registry'
-import { registerHarvestCountModifier } from '../../actions/helpers/harvest-count-registry'
+import { computeHarvestCount, registerHarvestCountModifier } from '../../actions/helpers/harvest-count-registry'
 import { registerSelectionEffect, registerSelectionValidator } from '../../actions/helpers/selection-effect-registry'
 import { positionKey } from '../../domain/farm'
 import { getLogicalFields, mutateLogicalFields, type LogicalFieldTarget } from '../helpers/card-field'
@@ -36,8 +36,18 @@ registerSelectionEffect(PLACE, ({ state, player, positions, eventSink }) => {
   writeCardExtraData(player, CARD_ID, 'landed', target)
 })
 
-registerHarvestCountModifier(CARD_ID, ({ player, logicalField }) =>
-  logicalField && landed(player)?.fieldId === logicalField.id ? { delta: -1, sources: [CARD_ID] } : undefined)
+registerHarvestCountModifier(CARD_ID, ({ state, player, field, logicalField }) => {
+  if (!logicalField || landed(player)?.fieldId !== logicalField.id) return
+  const otherSlots = logicalField.slots.filter(slot => slot.stack).length - 1
+  const otherGoods = logicalField.stacks.reduce((sum, stack) => sum + stack.remaining, 0) - 1
+  const withoutStone = { ...player, cardStates: { ...player.cardStates, [CARD_ID]: {} } }
+  const wanted = computeHarvestCount(state, withoutStone, field, { baseCount: otherSlots, logicalField })
+  if (wanted.count === otherSlots && otherGoods > otherSlots) return { delta: -1, sources: [CARD_ID] }
+  return {
+    override: Math.min(wanted.count, otherGoods), sources: [...wanted.sources, CARD_ID],
+    ...(wanted.count > otherSlots ? { scope: 'field' as const } : {}),
+  }
+})
 
 registerAdHocAction({
   id: SPEND,
