@@ -2,14 +2,10 @@ import { defineOccupationCard } from '../card-source'
 import type { CardListenerRegistration } from '../card-listeners'
 import { ACTION_SPACE_ATTACHMENTS_KEY, getActionSpaceAttachments, readCardExtraData } from '../helpers/card-state'
 import { gainLeaf } from '../helpers/pay-gain-node'
+import { getLastWorkPhaseSpaceId } from '../helpers/round-placement'
 import type { CardImpl } from '../registry'
-import type { GameState, PlayerState } from '../../contract/types'
 
 const CARD_ID = 'H112_Returnee'
-const lastSpaceUsed = (state: GameState, player: PlayerState) => state.events
-  .filter(event => event.type === 'actionSpace.useStarted')
-  .filter(event => event.round === state.round && event.workPhase && event.actorPlayerId === player.id)
-  .at(-1)?.spaceId
 const listener: CardListenerRegistration = {
   id: 'H112-returnee-before-attached-space',
   cardIds: [CARD_ID],
@@ -42,7 +38,7 @@ const cardImpl = {
   effect: {
     id: CARD_ID,
     onAllWorkersPlaced: (state, player) => {
-      const spaceId = lastSpaceUsed(state, player)
+      const spaceId = getLastWorkPhaseSpaceId(state, player)
       return {
         type: 'seq',
         children: [
