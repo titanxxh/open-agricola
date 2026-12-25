@@ -1,4 +1,17 @@
 import { defineMinorCard } from '../card-source'
+import type { CardImpl } from '../registry'
+import { getReapedCropAmount } from '../../actions/helpers/reap-listener'
+import { bonusVpLeaf } from '../helpers/pay-gain-node'
+
+const CARD_ID = 'G034_CarrotHarvest'
+
+const cardImpl = {
+  listeners: [{
+    id: CARD_ID + '-vegetables', cardIds: [CARD_ID], actions: ['reap'], phases: ['after'], mandatory: true,
+    handler: ctx => getReapedCropAmount(ctx, 'vegetable') >= 2
+      ? { sourceCard: CARD_ID, flow: bonusVpLeaf(CARD_ID) } : undefined,
+  }],
+} satisfies CardImpl
 
 export const G034_CarrotHarvest = defineMinorCard({
   meta: {
@@ -13,6 +26,10 @@ export const G034_CarrotHarvest = defineMinorCard({
     extraVp: true,
     prerequisite: "2 Occupations",
     occupationPrerequisites: { min: 2 },
-    implemented: false,
+    implemented: true,
   },
+  presentation: { counters: ['bonusVp'] },
+  impl: cardImpl,
 })
+
+export const G034_CarrotHarvest_impl = G034_CarrotHarvest.impl

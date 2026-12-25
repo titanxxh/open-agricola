@@ -1,4 +1,27 @@
 import { defineMinorCard } from '../card-source'
+import type { CardImpl } from '../registry'
+import { selectedRenovationTarget, sourcedMandatoryBonusChoices } from '../helpers/renovation-cost'
+
+const CARD_ID = 'G013_Engineering'
+
+const cardImpl = {
+  effect: {
+    id: CARD_ID,
+    onBuy: () => ({ type: 'leaf', sourceCard: CARD_ID, actionId: 'renovate-house', optional: true }),
+  },
+  listeners: [{
+    id: CARD_ID + '-discount', cardIds: [CARD_ID], actions: ['renovate-house'], phases: ['computeCosts'],
+    handler: ctx => {
+      if (ctx.sourceCard !== CARD_ID || ctx.state.round < 2) return
+      const target = selectedRenovationTarget(ctx)
+      if (!target) return
+      const n = Math.min(ctx.state.round - 1, ctx.player.rooms + 1)
+      const choices = [{ reed: 1, [target]: n - 1 }]
+      if (n <= ctx.player.rooms) choices.push({ reed: 0, [target]: n })
+      return { bonuses: [sourcedMandatoryBonusChoices(CARD_ID, choices)] }
+    },
+  }],
+} satisfies CardImpl
 
 export const G013_Engineering = defineMinorCard({
   meta: {
@@ -11,6 +34,9 @@ export const G013_Engineering = defineMinorCard({
     cost: {},
     prerequisite: "No Occupations",
     occupationPrerequisites: { max: 0 },
-    implemented: false,
+    implemented: true,
   },
+  impl: cardImpl,
 })
+
+export const G013_Engineering_impl = G013_Engineering.impl

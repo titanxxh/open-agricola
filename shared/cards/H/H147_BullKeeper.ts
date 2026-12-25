@@ -1,4 +1,23 @@
 import { defineOccupationCard } from '../card-source'
+import type { CardImpl } from '../registry'
+import { payGainFlow } from '../helpers/pay-gain-node'
+import { sumSelectedScoringReserve } from '../../domain/scoring-reserve'
+
+const CARD_ID = 'H147_BullKeeper'
+
+const cardImpl = {
+  effect: {
+    id: CARD_ID,
+    onBuy: (_s, p) => p.resources.food > 0 ? payGainFlow({ cardId: CARD_ID, cost: { food: 1 }, gain: { cattle: 1 } }) : undefined,
+    onComputeAnimalZones: (_p, zones) => {
+      zones.push({ id: 'card:' + CARD_ID, zoneType: 'card', cardId: CARD_ID, capacity: 1, allowedAnimalType: 'cattle' })
+    },
+    onBeforeEndGame: (_s, p) => {
+      if (p.resources.cattle <= (sumSelectedScoringReserve(p).cattle ?? 0)) return
+      return payGainFlow({ cardId: CARD_ID, cost: { cattle: 1 }, gain: { score: 1 } })
+    },
+  },
+} satisfies CardImpl
 
 export const H147_BullKeeper = defineOccupationCard({
   meta: {
@@ -11,6 +30,11 @@ export const H147_BullKeeper = defineOccupationCard({
     cost: {},
     extraVp: true,
     players: "3+",
-    implemented: false,
+    animalHolder: true,
+    implemented: true,
   },
+  presentation: { counters: ['bonusVp'] },
+  impl: cardImpl,
 })
+
+export const H147_BullKeeper_impl = H147_BullKeeper.impl
