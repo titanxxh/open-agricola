@@ -4,10 +4,10 @@ import type { ActionHookResult } from '../../actions/hooks'
 import type { ActionFlow } from '../../contract/types'
 import { getCardStack } from '../helpers/card-state'
 import { gainLeaf, payLeaf } from '../helpers/pay-gain-node'
+import { goodsForState } from '../helpers/goods'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'D124_Emissary'
-const GOOD_TYPES = ['wood', 'clay', 'reed', 'stone', 'food', 'grain', 'vegetable', 'sheep', 'boar', 'cattle'] as const
 
 const anytimeListener: CardListenerRegistration = {
   id: 'D124-emissary-anytime',
@@ -18,8 +18,8 @@ const anytimeListener: CardListenerRegistration = {
   blockedAnytimeInteractionKinds: ['animal-reorg'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const placed = getCardStack(context.player, CARD_ID)
-    const children: ActionFlow[] = GOOD_TYPES
-      .filter((good) => !placed.includes(good) && context.player.resources[good] >= 1)
+    const children: ActionFlow[] = goodsForState(context.state)
+      .filter((good) => !placed.includes(good) && (context.player.resources[good] ?? 0) >= 1)
       .map((good) => ({
         type: 'seq',
         children: [
