@@ -3,6 +3,8 @@ import type { CardImpl } from '../registry'
 import type { ActionFlow, ActionSpace, GameState, PlayerState } from '../../contract/types'
 import { registerAdHocAction } from '../../actions/helpers/ad-hoc-action-registry'
 import { getWorkersHeldOnCard, holdWorkersOnCard } from '../helpers/card-held-workers'
+import { isCardFlagged } from '../helpers/card-state'
+import { getCardEffect } from '../card-effects'
 import { getPlayerActionSpaceConfig } from '../player-action-space'
 import { releaseSupplyWorker } from '../../domain/supply-workers'
 import { isImprovementPledged } from '../../domain/pledged-improvement'
@@ -16,6 +18,13 @@ const removeLeaf = (left: number): ActionFlow => ({ type: 'leaf', actionId: REMO
 
 const keepAway = (player: PlayerState, workerIds: string[]) => {
   if (workerIds.length) holdWorkersOnCard(player, CARD_ID, [...getWorkersHeldOnCard(player, CARD_ID), ...workerIds])
+}
+const NOT_GOODS = ['supply-worker-turn', 'release-reserved-worker', 'put-on-action-space']
+const lastingFacts = (player: PlayerState, cardId: string): ActionFlow[] => {
+  const lasts = !isCardFlagged(player, cardId) && getCardEffect(cardId)?.timedRules?.some(({ retainAfterCardLeaves, body }) =>
+    retainAfterCardLeaves && body.kind === 'operation' && NOT_GOODS.includes(body.operation.kind))
+  return lasts ? Object.entries(player.cardStates[cardId]?.extraData ?? {}).map(([key, value]) => (
+    { type: 'leaf', actionId: 'special-effect', sourceCard: cardId, params: { kind: 'set-extra-data', key, value } })) : []
 }
 const removeSpaces = (state: GameState, cardId: string) => {
   const leaving = (space: ActionSpace) => space.hostCardId === cardId || getPlayerActionSpaceConfig(space.id)?.cardId === cardId
@@ -45,11 +54,13 @@ registerAdHocAction({
     const left = Number(params?.left) - 1
     removeSpaces(state, choice)
     keepAway(player, getWorkersHeldOnCard(player, choice))
-    for (const worker of player.workers) {
+    const lasting = lastingFacts(player, choice)
+    if (!lasting.length) for (const worker of player.workers) {
       if (worker.supplyUse?.sourceCard === choice && worker.supplyUse.status === 'reserved') releaseSupplyWorker(state, player, worker)
     }
     return { type: 'flow', flow: { type: 'seq', children: [
       { type: 'leaf', actionId: 'special-effect', sourceCard: CARD_ID, params: { kind: 'return-card-to-board', cardId: choice } },
+      ...lasting,
       { type: 'leaf', actionId: 'special-effect', sourceCard: choice, params: { kind: 'remove-future-meeples' } },
       left > 0 ? removeLeaf(left) : { type: 'leaf', actionId: 'reorganize', sourceCard: CARD_ID, actionContext: { onlyIfUnplaced: true } },
     ] } }

@@ -5,6 +5,7 @@ import { endRound, offers, ok, playMinor, scheduled, settle } from './_helpers/s
 import { holdWorkerOnCard } from '../../shared/cards/helpers/card-held-workers'
 import { reserveSupplyWorker } from '../../shared/domain/supply-workers'
 import { inactiveWorkersInSupply, workersAvailable } from '../../shared/domain/player'
+import { chooseSupplyWorkerTurn } from './_helpers/supply-worker-turn'
 import type { GameState, PlayerState } from '../../shared/contract/types'
 
 const id = 'H036_MadonnaStatue'
@@ -101,6 +102,45 @@ it('leaves a person waiting on an improvement that stays', () => {
   ok(session.resolveChoice(0, 'Major_Joinery'))
   const player = ok(session.resolveChoice(0, 'G055_Aquavit')).state.players[0]!
   expect(player.workers.filter(worker => worker.supplyUse?.sourceCard === card)).toHaveLength(1)
+})
+
+it.each([
+  ['A022_Telegram', 'triggerRound'],
+  ['D022_WorkPermit', 'targetRound'],
+])('keeps the turn that %s arranged, because a turn is not a Good', (card, fact) => {
+  const session = start(['Major_Joinery'], [card, 'G055_Aquavit'], (_, p) => {
+    const worker = card === 'D022_WorkPermit' ? reserveSupplyWorker(p, card) : undefined
+    p.cardStates[card] = { extraData: { [fact]: 6, ...(worker ? { reservedWorkerId: worker.id } : {}) } }
+  })
+  const supply = inactiveWorkersInSupply(session.state.players[0]!).length
+  playMinor(session, id)
+  ok(session.resolveChoice(0, 'Major_Joinery'))
+  const r = ok(session.resolveChoice(0, card))
+  expect(r.state.players[0]!.minorPlayed).not.toContain(card)
+  expect(inactiveWorkersInSupply(r.state.players[0]!)).toHaveLength(supply)
+  const placed: string[] = []
+  endRound(session, interaction => {
+    if (interaction.sourceCard !== card || placed.length) return
+    const offered = chooseSupplyWorkerTurn(session, card)
+    placed.push(`${session.state.round}:${offered.interaction.stateId === 'wait' && offered.interaction.promptKey}`)
+    return session.resolveChoice(0, 'forest')
+  })
+  expect(placed).toEqual(['6:ui.interactionPlaceFarmerExtra'])
+  expect(session.state.actionSpaces.find(space => space.id === 'forest')!.takenBy).toHaveLength(1)
+})
+
+it('leaves the food that Fishing Net owes to Fishing', () => {
+  const card = 'C051_FishingNet'
+  const food = (owed: boolean) => {
+    const session = start(['Major_Joinery'], [card, 'G055_Aquavit'], (_, p) => {
+      if (owed) p.cardStates[card] = { extraData: { pendingDeposits: 1 } }
+    })
+    playMinor(session, id)
+    ok(session.resolveChoice(0, 'Major_Joinery'))
+    ok(session.resolveChoice(0, card))
+    return endRound(session).state.actionSpaces.find(space => space.id === 'fishing')!.resources.food ?? 0
+  }
+  expect(food(true) - food(false)).toBe(2)
 })
 
 it.each([
