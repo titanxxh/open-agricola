@@ -57,8 +57,8 @@ const growSteps = (): ActionFlow[] => [
 const cardImpl = {
   listeners: [{
     id: CARD_ID, cardIds: [CARD_ID], actions: ['anytime'], phases: ['anytime'],
-    handler: ({ state, player, actionHooks }) => {
-      if (canGrow(state, player, actionHooks)) return { sourceCard: CARD_ID, flow: { type: 'seq', children: growSteps() } }
+    handler: ({ state, player, actionHooks, pendingSourceCard }) => {
+      if (pendingSourceCard !== CARD_ID && canGrow(state, player, actionHooks)) return { sourceCard: CARD_ID, flow: { type: 'seq', children: growSteps() } }
     },
   }],
   effect: {

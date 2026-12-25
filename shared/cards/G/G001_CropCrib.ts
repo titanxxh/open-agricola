@@ -29,16 +29,14 @@ registerSelectionEffect(RETURN_FIELD, ({ state, player, positions, eventSink, re
 })
 
 const cardImpl = {
-  prerequisiteCheck: player => getLogicalFields(player).filter(field => field.stacks.length > 0).length >= 2,
+  prerequisiteCheck: player => getLogicalFields(player).filter(field => field.stacks.length > 0).length >= 2
+    && returnableFields(player).length > 0,
   effect: {
     id: CARD_ID,
-    onBuy: (_, player) => {
-      const selectableTiles = returnableFields(player)
-      if (selectableTiles.length) return {
-        type: 'leaf', actionId: 'selection', sourceCard: CARD_ID,
-        actionContext: { selectionKind: 'farm-position', selectionEffect: RETURN_FIELD, minSelections: 1, maxSelections: 1, selectableTiles },
-      }
-    },
+    onBuy: (_, player) => ({
+      type: 'leaf', actionId: 'selection', sourceCard: CARD_ID,
+      actionContext: { selectionKind: 'farm-position', selectionEffect: RETURN_FIELD, minSelections: 1, maxSelections: 1, selectableTiles: returnableFields(player) },
+    }),
   },
 } satisfies CardImpl
 
