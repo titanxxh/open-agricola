@@ -31,8 +31,10 @@ registerAdHocAction({
     request: { kind: 'choice', options: targets(state, player).map(({ id, nameKey }) => ({ value: id, labelKey: nameKey })) },
   }),
   resolveChoice: ({ state, player }, choice) => {
-    if (!targets(state, player).some(({ id }) => id === choice)) return { type: 'fail', errorKey: 'log.actionFail' }
-    writeCardExtraData(player, CARD_ID, 'space', choice)
+    const target = targets(state, player).find(({ id }) => id === choice)
+    if (!target) return { type: 'fail', errorKey: 'log.actionFail' }
+    writeCardExtraData(player, CARD_ID, 'space', target.id)
+    writeCardExtraData(player, CARD_ID, 'nameKey', target.nameKey)
     return { type: 'ok' }
   },
 })
@@ -42,6 +44,11 @@ const cardImpl = {
     id: CARD_ID,
     onBuy: () => markLeaf,
     onRoundStart: (_state, player) => marked(player) ? markLeaf : undefined,
+    getStatePresentation: player => {
+      const space = marked(player)
+      const labelKey = readCardExtraData<string>(player, CARD_ID, 'nameKey')
+      return { publicCardMarkers: space ? [{ id: space, label: space, sourceCardId: CARD_ID, ...(labelKey ? { labelKey } : {}) }] : [] }
+    },
   },
   listeners: [{
     id: CARD_ID, cardIds: [CARD_ID], actionSpaces: 'all', phases: ['after'], scope: 'any', mandatory: true,

@@ -456,8 +456,11 @@ export const mutateLogicalFields = (
     const card = cardTarget(target)
     if (!card) return { ok: false, error: 'invalid-target' }
     const top = card.slots[card.slot]
+    const [bottom, ...others] = top?.below ?? []
     card.slots[card.slot] = top
-      ? { ...top, below: [{ crop, remaining: amount }, ...(top.below ?? [])] }
+      ? { ...top, below: bottom?.crop === crop
+        ? [{ ...bottom, remaining: bottom.remaining + amount }, ...others]
+        : [{ crop, remaining: amount }, ...(top.below ?? [])] }
       : { crop, remaining: amount }
     writeSlots(player, card.cardId, card.slots)
     emitAdded(card, crop, amount)

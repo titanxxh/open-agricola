@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { filterSerializedStateForPlayer, serializeSessionSnapshot } from '../../shared/session/serialization'
 import { readCardExtraData } from '../../shared/cards/helpers/card-state'
 import { playOccupation } from './_helpers/card-regression-session'
 import { mixedSession } from './_helpers/classic-mixed-session'
@@ -46,4 +47,22 @@ it('moves the token to an adjacent space at the start of the next round', () => 
   expect(options).toContain('clay-pit')
   expect(options).not.toContain('forest')
   expect(marker(r)).toBe('clay-pit')
+})
+
+it('shows both the owner and an opponent which space is marked', () => {
+  const session = start()
+  playOccupation(session, id)
+  ok(session.resolveChoice(0, 'forest'))
+  const { state } = session
+  const { nameKey } = state.actionSpaces.find(space => space.id === 'forest')!
+  for (const viewer of [0, 1]) {
+    const seen = filterSerializedStateForPlayer(serializeSessionSnapshot(state, session).frame, [state.players[viewer]!.id])
+    expect(seen.players[0]!.cardStatePresentation[id]).toMatchObject({ publicCardMarkers: [{ id: 'forest', labelKey: nameKey, sourceCardId: id }] })
+  }
+})
+
+it('shows no mark before one is placed', () => {
+  const session = mixedSession(3, (_, p) => { p.occupationPlayed = [id] }, 3)
+  const [owner] = serializeSessionSnapshot(session.state, session).frame.players
+  expect(owner!.cardStatePresentation[id]?.publicCardMarkers ?? []).toEqual([])
 })

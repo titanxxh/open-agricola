@@ -61,3 +61,19 @@ it('gives the food of the new round when a purchase before that round empties th
   expect(r.state.round).toBe(4)
   expect(goodsOf(r)).toMatchObject({ food: 1, grain: 1 })
 })
+
+it('gives nothing more when a purchase empties the supply again after the wage of the new round', () => {
+  const cards = [id, 'D048_CivicFacade', 'B070_NewPurchase']
+  const session = start(0, { round: 3, configure: (_s, p) => {
+    p.minorPlayed = cards
+    p.minorHand = ['A039_Chapel']
+    p.occupationHand = ['B121_Geologist', 'C116_WoodCollector']
+    p.cardStates[id] = { extraData: { paidRound: 3 } }
+  } })
+  const r = endRound(session, ({ playerIndex, request }) => {
+    const values = request.options!.map(option => option.value)
+    return session.resolveChoice(playerIndex, cards.find(card => values.includes(card)) ?? values.find(value => value === '__pass__') ?? values[0]!)
+  })
+  expect(r.state.round).toBe(4)
+  expect(goodsOf(r)).toMatchObject({ food: 0, grain: 1 })
+})
