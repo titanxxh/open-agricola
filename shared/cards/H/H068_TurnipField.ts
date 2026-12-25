@@ -1,8 +1,24 @@
 import { defineMinorCard } from '../card-source'
+import { makeCardFieldImpl } from '../helpers/card-field'
+import type { CardImpl } from '../registry'
+
+const CARD_ID = 'H068_TurnipField'
+
+const base = makeCardFieldImpl(CARD_ID, { allowedCrops: ['vegetable'], capacity: 1 })
+
+const cardImpl = {
+  ...base,
+  effect: {
+    ...base.effect,
+    id: CARD_ID,
+    onBuy: () => ({ type: 'leaf', actionId: 'sow', sourceCard: CARD_ID, optional: true }),
+  },
+  reaches: [] as readonly string[],
+} satisfies CardImpl
 
 export const H068_TurnipField = defineMinorCard({
   meta: {
-    id: "H068_TurnipField",
+    id: CARD_ID,
     name: "Turnip Field",
     deck: "H",
     number: 68,
@@ -12,6 +28,11 @@ export const H068_TurnipField = defineMinorCard({
     vp: 1,
     prerequisite: "3 Occupations",
     occupationPrerequisites: { min: 3 },
-    implemented: false,
+    isField: true,
+    cardField: { allowedCrops: ['vegetable'], capacity: 1 },
   },
+  presentation: { cardFields: true },
+  impl: cardImpl,
 })
+
+export const H068_TurnipField_impl = H068_TurnipField.impl

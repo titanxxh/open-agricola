@@ -1,8 +1,32 @@
 import { defineMinorCard } from '../card-source'
+import { futureMeeplesNode } from '../../actions/effects/internal/future-meeples'
+import { playerHasCardCapability } from '../helpers/card-type'
+import type { CardImpl } from '../registry'
+
+const CARD_ID = 'G072_MyCabbage'
+
+const cardImpl = {
+  prerequisiteCheck: player => playerHasCardCapability(player, 'potteryIdentity', { asType: 'major' }),
+  effect: {
+    id: CARD_ID,
+    onBuy: (state, player) => {
+      const count = Math.min(2, 14 - state.round)
+      if (count <= 0) return
+      return futureMeeplesNode({
+        cardId: CARD_ID,
+        playerId: player.id,
+        startRound: state.round + 1,
+        count,
+        resources: { vegetable: 1 },
+      })
+    },
+  },
+  reaches: [] as readonly string[],
+} satisfies CardImpl
 
 export const G072_MyCabbage = defineMinorCard({
   meta: {
-    id: "G072_MyCabbage",
+    id: CARD_ID,
     name: "My Cabbage",
     deck: "G",
     number: 72,
@@ -11,6 +35,8 @@ export const G072_MyCabbage = defineMinorCard({
     cost: { clay: 1 },
     vp: 1,
     prerequisite: "Pottery Major Improvement",
-    implemented: false,
   },
+  impl: cardImpl,
 })
+
+export const G072_MyCabbage_impl = G072_MyCabbage.impl

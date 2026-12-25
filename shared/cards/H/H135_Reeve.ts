@@ -1,8 +1,32 @@
 import { defineOccupationCard } from '../card-source'
+import { gainLeaf } from '../helpers/pay-gain-node'
+import { countOccupations } from '../helpers/prerequisites'
+import type { CardImpl } from '../registry'
+
+const CARD_ID = 'H135_Reeve'
+
+const cardImpl = {
+  effect: {
+    id: CARD_ID,
+    onBuy: state => {
+      const amount = [1, 3, 6, 9].filter(rounds => 14 - state.round >= rounds).length
+      if (amount === 0) return
+      return gainLeaf(CARD_ID, { wood: amount })
+    },
+    computeSharedPostScore: state => {
+      const counts = state.players.map(countOccupations)
+      const target = Math.max(...counts)
+      return state.players
+        .filter((_player, index) => counts[index] === target)
+        .map(player => ({ playerId: player.id, score: 3 }))
+    },
+  },
+  reaches: [] as readonly string[],
+} satisfies CardImpl
 
 export const H135_Reeve = defineOccupationCard({
   meta: {
-    id: "H135_Reeve",
+    id: CARD_ID,
     name: "Reeve",
     deck: "H",
     number: 135,
@@ -11,6 +35,8 @@ export const H135_Reeve = defineOccupationCard({
     cost: {},
     extraVp: true,
     players: "3+",
-    implemented: false,
   },
+  impl: cardImpl,
 })
+
+export const H135_Reeve_impl = H135_Reeve.impl
