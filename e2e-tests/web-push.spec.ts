@@ -84,6 +84,11 @@ async function clickPush(worker: Worker, kind: WebPushKind, deliveryId: string, 
   }, { kind, deliveryId, title })
 }
 
+test.beforeAll(() => {
+  test.setTimeout(900_000)
+  buildPagesFrontend()
+})
+
 test('shows the account device count and opens draft, inbox and turn notifications in the correct Pages game',
   async ({ browser, browserName, request }, testInfo) => {
     test.skip(browserName !== 'chromium', 'The Chromium runner exposes the active Service Worker for event injection')
