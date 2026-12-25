@@ -1,4 +1,39 @@
 import { defineMinorCard } from '../card-source'
+import type { CardImpl } from '../registry'
+import { createEventQuery } from '../../events/query'
+import { getStoredResource } from '../helpers/card-storage'
+import { sumResourceMovedToPlayer } from '../helpers/event-provenance'
+import type { CardListenerContext } from '../card-listeners'
+
+const CARD_ID = 'G056_WildFruit'
+
+const takeFood = (ctx: CardListenerContext) => {
+  if (['harvest', 'field', 'feeding', 'breeding'].includes(ctx.state.roundPhase)) return
+  const p = ctx.ownerPlayer ?? ctx.player
+  const events = ctx.ownActionEvents ?? ctx.actionEvents ?? []
+  const count = ctx.actionId === 'exchange' ? createEventQuery(events).filter('resource.exchanged')
+    .reduce((n, e) => e.gainedTo.kind === 'player' && e.gainedTo.playerId === p.id
+      ? n + (e.gained.grain ?? 0) + (e.gained.vegetable ?? 0) : n, 0)
+    : sumResourceMovedToPlayer(events, 'grain', p.id) + sumResourceMovedToPlayer(events, 'vegetable', p.id)
+  const food = Math.min(count, getStoredResource(p, CARD_ID, 'food'))
+  if (!food) return
+  return { sourceCard: CARD_ID, flow: { type: 'leaf' as const, actionId: 'take-from-card', sourceCard: CARD_ID,
+    targetPlayerId: p.id, params: { food } } }
+}
+
+const cardImpl = {
+  effect: {
+    id: CARD_ID,
+    onBuy: () => ({ type: 'leaf', actionId: 'store-on-card', sourceCard: CARD_ID, params: { food: 3 } }),
+  },
+  listeners: [{
+    id: CARD_ID + '-get', cardIds: [CARD_ID], events: ['resource.moved'], phases: ['after'], scope: 'any', mandatory: true,
+    handler: takeFood,
+  }, {
+    id: CARD_ID + '-trade', cardIds: [CARD_ID], actions: ['exchange'], phases: ['after'], scope: 'any', mandatory: true,
+    handler: takeFood,
+  }],
+} satisfies CardImpl
 
 export const G056_WildFruit = defineMinorCard({
   meta: {
@@ -12,6 +47,10 @@ export const G056_WildFruit = defineMinorCard({
     vp: 1,
     prerequisite: "2 Occupations",
     occupationPrerequisites: { min: 2 },
-    implemented: false,
+    implemented: true,
   },
+  presentation: { counters: ['food'] },
+  impl: cardImpl,
 })
+
+export const G056_WildFruit_impl = G056_WildFruit.impl

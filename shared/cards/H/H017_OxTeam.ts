@@ -1,4 +1,24 @@
 import { defineMinorCard } from '../card-source'
+import type { CardImpl } from '../registry'
+import type { ActionFlow } from '../../contract/types'
+
+const CARD_ID = 'H017_OxTeam'
+
+const plow = (count: number): ActionFlow => {
+  const leaf = { type: 'leaf' as const, sourceCard: CARD_ID, actionId: 'plow', actionContext: { trueAction: false } }
+  if (count === 1) return { ...leaf, optional: true }
+  return { type: 'seq', optional: true, children: [leaf, plow(count - 1)] }
+}
+
+const cardImpl = {
+  effect: {
+    id: CARD_ID,
+    onBuy: state => {
+      const count = Math.min(3, 14 - state.round)
+      if (count > 0) return plow(count)
+    },
+  },
+} satisfies CardImpl
 
 export const H017_OxTeam = defineMinorCard({
   meta: {
@@ -11,6 +31,9 @@ export const H017_OxTeam = defineMinorCard({
     cost: { wood: 3 },
     vp: 1,
     prerequisite: "2 Cattle",
-    implemented: false,
+    implemented: true,
   },
+  impl: cardImpl,
 })
+
+export const H017_OxTeam_impl = H017_OxTeam.impl
