@@ -27,17 +27,13 @@ it.each([true, false])('returns a field with three grain and offers a free Room 
   expect(goodsOf(r)).toMatchObject({ wood: 0, reed: 0 })
 })
 
-it('does nothing without a field that holds three grain', () => {
-  const session = start([field(2, 'grain', 2), field(3, 'vegetable', 2)])
-  const r = playMinor(session, id)
-  expect(r.state.players[1]!.minorHand).toContain(id)
-  expect(r.state.players[0]!.rooms).toBe(2)
-  expect(r.state.players[0]!.fields).toHaveLength(2)
-})
-
-it('needs two planted fields', () => {
-  const session = start([field(2, 'grain', 3), { row: 0, col: 3, stacks: [] }])
+it.each<[string, Field[]]>([
+  ['two planted fields', [field(2, 'grain', 3), { row: 0, col: 3, stacks: [] }]],
+  ['a field that holds three grain', [field(2, 'grain', 2), field(3, 'vegetable', 2)]],
+])('cannot be played without %s', (_, fields) => {
+  const session = start(fields)
   const r = session.takeAction(0, 'major-improvement')
   expect(offers(r).some(offer => offer.value === id)).toBe(false)
-  expect(r.state.players[0]!.minorPlayed).toEqual([])
+  expect(r.state.players[0]!.minorHand).toContain(id)
+  expect(r.state.players[0]!.fields).toHaveLength(2)
 })

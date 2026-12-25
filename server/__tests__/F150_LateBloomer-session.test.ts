@@ -58,3 +58,17 @@ it.each([true, false])('is offered as a turn once no person is at home (accepted
   expect(familySize(p)).toBe(3)
   expect(r.state.actionSpaces.find(a => a.id === 'fishing')!.takenBy).toMatchObject([{ playerId: p.id }])
 })
+
+it('is not also offered at any time while its own turn is offered', () => {
+  const session = start(2, 3, 4)
+  turn(session, 0, 'day-laborer')
+  let r = session.getState()
+  for (const [seat, space] of [[1, 'forest'], [2, 'clay-pit'], [3, 'reed-bank']] as const) r = turn(session, seat, space)
+  expect(offersCard(r, id)).toBe(true)
+  expect(offered(session)).toBe(false)
+  expect(session.takeAnytimeAction(0, id).ok).toBe(false)
+  r = settle(session, ok(session.resolveChoice(0, offers(r)[0]!.value)))
+  expect(offered(session)).toBe(false)
+  r = settle(session, ok(session.resolveChoice(0, offers(r).find(offer => offer.value.includes('fishing'))!.value)))
+  expect(familySize(r.state.players[0]!)).toBe(3)
+})
