@@ -1,4 +1,42 @@
 import { defineOccupationCard } from '../card-source'
+import type { CardImpl } from '../registry'
+import { getCardDefinitionById, playerHasCardCapability } from '../helpers/card-type'
+import { isCardFlagged } from '../helpers/card-state'
+import { futureMeeplesNode } from '../../actions/effects/internal/future-meeples'
+import type { ActionFlow } from '../../contract/types'
+import { createEventQuery } from '../../events/query'
+import type { CardPlayedEvent } from '../../contract/events'
+
+const CARD_ID = 'F109_BreadCarrier'
+
+const builtOven = (e: CardPlayedEvent) => getCardDefinitionById(e.cardId)?.ovenIdentity === true
+
+const schedule = (playerId: string, round: number): ActionFlow | undefined => {
+  if (round >= 14) return
+  return { type: 'seq', targetPlayerId: playerId, children: [
+    { type: 'leaf', sourceCard: CARD_ID, actionId: 'special-effect', params: { kind: 'set-flag', flag: true } },
+    futureMeeplesNode({ cardId: CARD_ID, playerId, startRound: round + 1, count: 14 - round, resources: { food: 1 } }),
+  ] }
+}
+
+const cardImpl = {
+  effect: {
+    id: CARD_ID,
+    onBuy: (s, p, _, ctx) => {
+      if (createEventQuery([...s.events, ...ctx?.transactionEvents ?? []]).has('card.played', builtOven)
+        || s.players.some(q => playerHasCardCapability(q, 'ovenIdentity'))) return schedule(p.id, s.round)
+    },
+  },
+  listeners: [{
+    id: CARD_ID, cardIds: [CARD_ID], actions: ['improvement'], phases: ['after'], scope: 'any', mandatory: true,
+    handler: ctx => {
+      const p = ctx.ownerPlayer ?? ctx.player
+      if (isCardFlagged(p, CARD_ID) || !createEventQuery(ctx.ownActionEvents ?? ctx.actionEvents ?? []).has('card.played', builtOven)) return
+      const flow = schedule(p.id, ctx.state.round)
+      if (flow) return { sourceCard: CARD_ID, flow }
+    },
+  }],
+} satisfies CardImpl
 
 export const F109_BreadCarrier = defineOccupationCard({
   meta: {
@@ -10,6 +48,9 @@ export const F109_BreadCarrier = defineOccupationCard({
     desc: ["Once this game, when any player has built an Oven, place 1 <FOOD> on each remaining Round space. At the start of these Rounds, you get the <FOOD>."],
     cost: {},
     players: "1+",
-    implemented: false,
+    implemented: true,
   },
+  impl: cardImpl,
 })
+
+export const F109_BreadCarrier_impl = F109_BreadCarrier.impl

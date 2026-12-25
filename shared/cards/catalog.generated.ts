@@ -13780,7 +13780,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
       "food": 1
     },
     "passing": true,
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -13872,7 +13872,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
       "clay": 1
     },
     "vp": 1,
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -13904,7 +13904,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "occupationPrerequisites": {
       "min": 1
     },
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -13951,7 +13951,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {
       "wood": 1
     },
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -14093,7 +14093,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "occupationPrerequisites": {
       "max": 0
     },
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -14107,7 +14107,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "extraVp": true,
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -14317,7 +14317,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "occupationPrerequisites": {
       "min": 1
     },
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -14407,7 +14407,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "vp": 1,
     "prerequisite": "1 planted Field",
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -14528,7 +14528,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "vp": 1,
     "prerequisite": "2 Animals",
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -15020,7 +15020,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
       "Place 3 <STONE> from the general supply on the __Farmland__ action space. A player who uses the __Farmland__ action space can also take 1 such <STONE>. Once all are taken, you can discard this card to plow 1 <FIELD>."
     ],
     "cost": {},
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -15130,7 +15130,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -15171,7 +15171,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -15225,7 +15225,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -15337,7 +15337,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "extraVp": true,
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -15461,7 +15461,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -15727,7 +15727,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "extraVp": true,
     "players": "3+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -15827,7 +15827,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "extraVp": true,
     "players": "3+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -15910,7 +15910,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "3+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -16278,7 +16278,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "4+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -16346,7 +16346,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
       "min": 3
     },
     "passing": true,
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -16783,7 +16783,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
       }
     ],
     "extraVp": true,
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -16819,7 +16819,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "occupationPrerequisites": {
       "min": 2
     },
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -16834,7 +16834,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "vp": 4,
     "prerequisite": "Play in Round 3 or before",
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -16927,7 +16927,22 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     },
     "vp": 1,
     "extraVp": true,
-    "implemented": false,
+    "exchanges": [
+      {
+        "from": {
+          "wood": 1,
+          "clay": 1
+        },
+        "to": {
+          "food": 4
+        },
+        "triggers": [
+          "harvest"
+        ],
+        "max": 1
+      }
+    ],
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -17151,7 +17166,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "vp": 1,
     "prerequisite": "1 Grain",
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -17201,7 +17216,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "occupationPrerequisites": {
       "min": 3
     },
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -17283,7 +17298,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "occupationPrerequisites": {
       "min": 2
     },
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -17430,7 +17445,22 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     },
     "vp": 2,
     "isBaking": true,
-    "implemented": false,
+    "ovenIdentity": true,
+    "exchanges": [
+      {
+        "from": {
+          "grain": 1
+        },
+        "to": {
+          "food": 6
+        },
+        "max": 1,
+        "triggers": [
+          "bake-bread"
+        ]
+      }
+    ],
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -17495,7 +17525,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
       "stone": 1
     },
     "vp": 1,
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -17665,7 +17695,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "extraVp": true,
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -17712,7 +17742,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "vp": 1,
     "prerequisite": "1 Vegetable Field",
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -17833,7 +17863,8 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "animalHolder": true,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -17847,7 +17878,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -17929,7 +17960,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -17969,7 +18000,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -18106,7 +18137,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -18174,7 +18205,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -18214,7 +18245,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -18434,7 +18465,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "extraVp": true,
     "players": "3+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -18478,7 +18509,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "extraVp": true,
     "players": "3+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -18508,7 +18539,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "extraVp": true,
     "players": "3+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -18591,7 +18622,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "3+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -19231,7 +19262,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     },
     "vp": 1,
     "prerequisite": "2 Cattle",
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -19284,7 +19315,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     },
     "vp": 1,
     "prerequisite": "1 Field tile",
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -19317,7 +19348,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
       "clay": 2
     },
     "vp": 1,
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -19350,7 +19381,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     },
     "vp": 2,
     "prerequisite": "12 Fences left in your supply",
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -19408,7 +19439,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
       "clay": 1
     },
     "vp": 1,
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -19788,7 +19819,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {
       "clay": 1
     },
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -19861,7 +19892,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "improvementPrerequisites": {
       "min": 2
     },
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -20177,7 +20208,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "prerequisite": "4 Animals",
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -20206,7 +20237,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "prerequisite": "2 Animals",
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -20255,7 +20286,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {
       "wood": 2
     },
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -20270,7 +20301,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {
       "wood": 1
     },
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -20376,7 +20407,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "prerequisite": "2 Pastures",
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -20556,7 +20587,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -20616,7 +20647,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "extraVp": true,
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -20857,7 +20888,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -21575,7 +21606,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "4+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -21805,7 +21836,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "4+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -21819,7 +21850,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "4+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
