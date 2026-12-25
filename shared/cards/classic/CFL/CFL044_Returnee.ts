@@ -1,6 +1,6 @@
 import { defineOccupationCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
-import { getRoundPlacementOrder } from '../../helpers/round-placement'
+import { getLastWorkPhaseSpaceId } from '../../helpers/round-placement'
 import { gainLeaf } from '../../helpers/pay-gain-node'
 import { ACTION_SPACE_ATTACHMENTS_KEY, getActionSpaceAttachments, readCardExtraData } from '../../helpers/card-state'
 
@@ -10,7 +10,7 @@ const cardImpl = {
   effect: {
     id: CARD_ID,
     onAllWorkersPlaced: (state, player) => {
-      const spaceId = getRoundPlacementOrder(player).at(-1)
+      const spaceId = getLastWorkPhaseSpaceId(state, player)
       return {
         type: 'seq',
         children: [

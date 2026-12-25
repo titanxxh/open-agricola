@@ -63,6 +63,11 @@ export const withoutLastRoundPlacement = (
 export const getRoundPlacementOrder = (player: PlayerState): string[] =>
   getRoundPlacementDetails(player).map(e => e.spaceId)
 
+export const getLastWorkPhaseSpaceId = (state: GameState, player: PlayerState): string | undefined => state.events
+  .filter(event => event.type === 'actionSpace.useStarted')
+  .filter(event => event.round === state.round && event.workPhase && event.actorPlayerId === player.id)
+  .at(-1)?.spaceId
+
 export const getRoundPersonPlacementDetails = (player: PlayerState): RoundPlacementEntry[] =>
   getRoundPlacementDetails(player).filter((entry) => entry.relocation !== true)
 
