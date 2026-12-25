@@ -34,7 +34,7 @@
 
 一张卡能放进一个闭环的卡牌文件时，它是**可行的（feasible）**：
 
-- 只使用 §4 的机制、`shared/cards/helpers/` 里的 helper 和 Card Definition 字段；
+- 只使用 §4 的机制、`shared/cards/helpers/` 里的 helper、`shared/domain/` 与 `shared/actions/` 已导出的只读查询函数（`B039_Loom` 读取 `getAssignedAnimalsByType`）和 Card Definition 字段；查询函数原样调用，不改它的实现；
 - 持久的计数器和标记放在 `player.cardStates[cardId]`，由返回的 leaf 写入；
 - 后续选择使用现有的 optional 节点、trigger-select 和 continuation；
 - 不改核心路径，例如 `shared/actions/effects/pay.ts`、`shared/actions/effects/improvement.ts`、`shared/session/session-core.ts` 或 `server/game/authoritative-session.ts`，也不新增 hook 点、phase、action 或引擎节点。
@@ -137,7 +137,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 
 ### 4.2 打出时，以及 Card Definition 字段
 
-`effect.onBuy(state, player, paymentInfo?, ctx?)` 在支付和卡牌提交之后、尾随反应之前运行。刚打出的卡不会匹配自己的 `occupation` / `improvement` 反应。范例是 `A016_RammedClay` 和 `C143_StoneBuyer`，后者提供一次可选购买。它的测试 `E140_Carter-session.test.ts` 通过 `lessons` 从手牌打出这张卡。
+`effect.onBuy(state, player, paymentInfo?, ctx?)` 在支付和卡牌提交之后、尾随反应之前运行。刚打出的卡不会匹配自己的 `occupation` / `improvement` 反应。范例是 `A016_RammedClay` 和 `C143_StoneBuyer`，后者提供一次可选购买。它的测试 `server/__tests__/C143_StoneBuyer-session.test.ts` 通过 `lessons` 从手牌打出这张卡。
 
 | `meta` 字段 | 作用 |
 |---|---|
@@ -242,8 +242,8 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 
 - `helpers/partial-take.ts` 里的 `createPartialTakeFromSpaceLeaf({ sourceCard, targetSpaceId, resource, amount })`（`B081_Handcart`、`E005_NightLoot`）。
 - `collect` 从 `actionContext.targetSpaceId` 指定的格子取物，省略时取当前格。省略取量参数时拿走整堆。要取指定种类的全部货物，可写 `actionContext: { targetSpaceId, resourceTypes: ['wood', 'clay'] }`。单独取物不会放人或触发用格效果。
-- 同一次从一格拿取多种货物时，传 `resources: { reed: 2, stone: 2 }`，每项填写正整数。收取前检查各项库存，只要有一项不足，整次收取就会失败。成功时只产生一笔包含所有所取货物的 `resource.moved`。
-- 对手的 `before` 反应把行动者即将收取的格子拿空，这种情况没有测试覆盖；如果一张卡需要它，先测试，受阻时报告缺口。
+- 同一次从一格拿取多种货物时，用 `resources: { reed: 2, stone: 2 }` 替换 `resource, amount`，每项填写正整数。收取前检查各项库存，只要有一项不足，整次收取就会失败。成功时只产生一笔包含所有所取货物的 `resource.moved`。
+- 对手的必选 `before` 反应拿走格上最后的货物时，行动者自己的 `collect` 无货可收，行动停在 `engine-blocked`。`beforeAdmission` 不能避免这种情况。在其他玩家用格之前从该格拿货的卡，要分别测试格上只剩一件和仍有余量的情况，前一种受阻时报告缺口。
 
 ### 4.12 卡上的资源、动物或作物
 
@@ -272,13 +272,13 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 | 房间价格取决于房屋类型，或每间房的折扣 | `actions: ['construct'], phases: ['computeCosts']` 返回 `trades`，用 `helpers/construct-cost.ts` 构造（`constructUnitPriceTrade`、`constructUnitDiscountTrade`、`constructedRoomMaterial`） | `B126_Carpenter`、`CWM027_Heiress` |
 | 翻修折扣 | `actions: ['renovate-house'], phases: ['computeCosts']` 返回 `bonuses`，用 `helpers/renovation-cost.ts` 构造（`sourcedMandatoryBonus`、`sourcedMandatoryBonusChoices`、`selectedRenovationTarget`） | `D081_RoofLadder`、`B128_Plumber` |
 | 围栏、犁地或其他行动上的固定折扣或加价 | `computeCosts` 返回 `costs` 增量，并同时返回等额的 `costAttribution`；静态门禁会拒绝只有 `costs` 没有它的写法 | `C016_FieldFences`、`C037_DwellingMound` |
-| 改良或职业更便宜，或改付别的东西 | `actions: ['improvement']` 或 `['occupation']`，`phases: ['computeCosts']`，配合 `deriveCardCostCandidate`，用 `PaymentSolver.discountCardCostCandidate` 构造 | `A143_Stonecutter`、`E060_WorkingGloves` |
+| 改良或职业更便宜，或改付别的东西 | `actions: ['improvement']` 或 `['occupation']`，`phases: ['computeCosts']`，配合 `deriveCardCostCandidate`，用 `PaymentSolver.discountCardCostCandidate` 构造。同一项印刷费用下，支付器会删除同类货物付得更多的方案，因此减费总是减满；即使返回多个候选，玩家也看不到少减的选项 | `A143_Stonecutter`、`E060_WorkingGloves`、`D096_Furnisher`（"up to 1 <WOOD> less"） |
 | 卡自身的费用取决于对局状态 | `impl.getBaseCosts` | `B036_Bottles` |
 | 卡面印着几种费用可选 | `meta.altCosts` | `A004_Baseboards` |
 | "You can use goods from … to pay" | 由 `computeCosts` 返回 `paymentResourceProviders`。行动格库存使用 `consume.type: 'actionSpace'`，玩家卡上的资源计数器使用 `'cardCounter'`。结算时按所选来源扣除库存并记录实际支付的货物 | `B155_ArtTeacher`、[支付](architecture/payment_zh.md) |
 | 以放弃某物换取减费，例如退还房间换免费栅栏 | `computeCosts` 返回一个 `bonuses` 项，其 `choices` 包含表示放弃的 `{ discount: {} }`，并设 `trackChoiceIndex` 与 `choiceAffectsState`；单纯的 `optional` 减免会被当作更贵的付款剪掉。`pay` 的 `after` 监听读取 `bonusChoiceIndex` 后再放弃该物 | `CWM075_Downsizing` |
 | 存在卡上、圈地时「不花费用」的栅栏 | `getRuleContributions` 返回 `reservedSupply.fence` 和带计数器键的 `fallbackFenceSupply`；圈地在普通库存用完后免费取用它们，打出时授予的圈地也一样。可选的 `before` xor（`reserve-fence-supply` 叶子）让玩家先取卡上的（[payment](architecture/payment_zh.md)） | `E074_AshTrees` |
-| "Each time you pay …"、"each time another player pays …" | `actions: ['pay'], phases: ['after']`；上下文里的 `costType` 表示支付目的，`helpers/event-provenance.ts` 里的 `sumActualPaidResource` / `sumResourcePaid` 读取数量 | `E122_Cottar`、`D171_SeniorTeacher` |
+| "Each time you pay …"、"each time another player pays …" | `actions: ['pay'], phases: ['after']`；上下文里的 `costType` 表示支付目的，`helpers/event-provenance.ts` 里的 `sumActualPaidResource` / `sumResourcePaid` 读取数量，前者包含卡牌等其他来源代付的货物。建房也通过这个 `pay` 付款，不要再用 `construct` 监听重复奖励同一笔费用。弃置不是支付：监听 `events: ['resource.moved']`，核对 `reason: 'discard'` 和 `from` 里的玩家 | `E122_Cottar`、`D171_SeniorTeacher` |
 | 计分时按持有的资源给分，且每个资源只能为一张卡计分 | `effect.computeCostedBonus` 返回 `{ cost, score }` 档位 | `Major_Pottery`、`CWM086_GlassblowersShop` |
 
 测试：`A123_FrameBuilder-construct-session.test.ts`、`E60_WorkingGloves-session.test.ts`、`workshop-timing-payment-session.test.ts`。
@@ -288,7 +288,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 卡通过返回某个规则行动的 leaf 来授予它：`plow`、`sow`、`construct`、`stables`、`fence`、`renovate-house`、`family-growth`、`bake-bread`、`improvement` 或 `occupation`。这个 leaf 只执行该行动，不会使用平时提供它的行动格（[actions：effect 与内部行动](architecture/actions_zh.md#effect-与内部行动)）。
 
 - **价格：** `exactCost: {}` 表示免费，`exactCost: { food: 1 }` 固定价格。农场类行动从 `actionContext` 读取（`C149_ResourceRecycler`、`A001_Shelter`）；`occupation` 从 `params` 读取（`C028_TeachersDesk`）。
-- **限制：** `construct` 用 `maxRooms`，`stables` 用 `max`，`improvement` 用 `types` 和 `params.allowedPurchases`（`A027_OvenSite`），`fence` 用 `fencePolicy`（`B002_MiniPasture`；[actions：围栏策略](architecture/actions_zh.md#围栏段与-policy)），不需要房间的 `family-growth` 用 `skipRoomCheck`（`B127_Seducer`），`renovate-house` 用 `params.selectedOption`（`clay` 或 `stone`）指定目标，此时即使其他卡追加目标也不再让玩家选择（`D013_Trowel`）。
+- **限制：** `construct` 用 `maxRooms`，`stables` 用 `max`（它的 `zoneFilter` 只接受 `pasture-1`，即 `A001_Shelter` 的 1 格牧场），`improvement` 用 `types` 和 `params.allowedPurchases`（`A027_OvenSite`），`fence` 用 `fencePolicy`（`B002_MiniPasture`；[actions：围栏策略](architecture/actions_zh.md#围栏段与-policy)），不需要房间的 `family-growth` 用 `skipRoomCheck`（`B127_Seducer`），`renovate-house` 用 `params.selectedOption`（`clay` 或 `stone`）指定目标，此时即使其他卡追加目标也不再让玩家选择（`D013_Trowel`）。`computeLockedFarmTiles` 对所有农场行动锁定格子，锁定期间也会挡住其他卡在建造前给予的犁地（`B038_FutureBuildingSite`）。
 - **是否算作该行动：** `actionContext.trueAction: false` 表示这个效果不算作执行了该具名行动，所以 "each time you take the X action" 的反应不会触发。卡面授予的就是具名行动本身时不要设置它（[session：Turn Scope](architecture/session_zh.md#turn-scope-与行动执行作用域)）。设在 `place-farmer` 叶子上时只针对放置本身，人物进入的行动格仍算执行了该格的行动。
 - **同一个人使用两个格：** 提供第二格之前，用 `canUseLinkedSpace(context, use)` 检查准入。用同一份 `sourceCard`、`targetSpaceId` 和首格的 `personUse` 回执返回 `createLinkedSpaceUseLeaf(use)`。第二格执行自己的行动、费用和用格反应。人离开时释放两格。见 `helpers/linked-space-use.ts` 与 `C023_JobContract`。
 - **把人放到行动格上：** `place-farmer-on-space` 把另一个人放到固定的行动格（`CWM061_BackDoor`）；`helpers/jump-leaf.ts` 里的 `jumpLeaf` 移动一个已放置的人（`A129_Swagman`）；`recall-placed-worker` 把一个人收回（`D094_HenpeckedHusband`）。
@@ -322,14 +322,17 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 | 某个行动格是不是 Lessons 格 | `helpers/lessons-spaces.ts` 里的 `isLessonsSpaceId` | `D171_SeniorTeacher` |
 | 卡自己的计数器、flag 和数据 | `helpers/card-state.ts`（`readCardExtraData`、`isCardFlagged`） | `D122_ClayCarrier` |
 | 已使用和未使用的农场格 | `shared/domain/farmyard-usage.ts` 里的 `getUsedFarmyardTileKeys`；卡从不自己数格子 | `B038_FutureBuildingSite`、`CWM103_Raspberries` |
+| 玩家已安置的各种动物数量 | `shared/domain/animals.ts` 里的 `getAssignedAnimalsByType(player, state)`，包含卡上的动物和由其他玩家的卡代养的动物。`helpers/farmyard-animals.ts` 里的 `farmyardAnimalCounts` 不含放在农场以外卡上的动物 | `B039_Loom` |
 | 玩家能否安置自己的动物 | `shared/domain/animal-zones.ts` 里的 `canAccommodateAllAnimals` 和 `computeAnimalZones` | `D036_BreedRegistry` |
 | 本次行动或整个事务的事件，以及是谁触发了反应 | `context.actionEvents`、`context.transactionEvents`、`context.eventQuery`；`context.triggerPlayer ?? context.player` | `D171_SeniorTeacher`、`A132_Publican` |
+| 玩家通过任意途径获得的货物 | `actions: ['collect', 'gain', 'receive', 'exchange']`，`phases: ['after']`。前三种产生 `resource.moved`（`hasResourceMovedToPlayer`），兑换只产生 `resource.exchanged`（`hasExchangeGained`）。核对的是收货人，不是行动者；`hasExchangeGained` 要自己传判断 `gainedTo` 的条件 | `B021_HayloftBarn` |
+| 一次收割收走了什么 | `actions: ['reap']`：`immediatelyAfter` 按作物各运行一次，读取 `extraData.crop` 和 `amount`；`after` 整次运行一次，读取 `extraData.reapedCropAmounts`。后者用 `shared/actions/helpers/reap-listener.ts` 里的 `getReapedCropAmount` 读取。作物的普通 `gain` 不是收割 | `B132_EstateMaster` |
 
 ### 4.19 较少用到的 seam
 
 | 卡需要 | Seam | 范例 |
 |---|---|---|
-| 此卡上有一个行动格，或每张宿主卡上各有一个行动格 | 用 `registerPlayerActionSpace` 的 `createDefinition` 或 `createDefinitions` 注册。获得新宿主时按格 ID 补上缺少的格。 | [玩家行动格](architecture/cards_zh.md) |
+| 此卡上有一个行动格，或每张宿主卡上各有一个行动格 | 用 `registerPlayerActionSpace` 的 `createDefinition` 或 `createDefinitions` 注册。注册只登记定义：`onBuy` 要从 `createPlayerActionSpaces(state)` 按格 ID 补上缺少的格，获得新宿主时也一样。否则该格要到存档重新加载后才出现，因此要测试打出后立即可用（`A039_Chapel`）。 | [玩家行动格](architecture/cards_zh.md) |
 | 本轮多一个回合或多一个人 | `effect.contributeExtraTurn`，排在玩家自己的人之前时加 `extraTurnBeforeWorkers`；安排在之后某一轮的用 `timedRules` | `E093_Motivator`、`A022_Telegram` |
 | 一个 Guest | `helpers/guest-flow.ts` 里的 `grantGuestLeaf` / `grantImmediateGuestLeaf` | `CZ314_Keg`、`CI073_Guest` |
 | 多个玩家都可能得到的分数 | `effect.computeSharedPostScore` 返回 `{ playerId, score }` 条目 | `A135_AnimalReeve`、`CWM087_GoldMedal` |

@@ -32,7 +32,7 @@ Every card keeps every rule below. Check each rule against the card before calli
 
 A card is **feasible** when it fits in one closed card file:
 
-- it uses only the mechanisms in §4, the helpers in `shared/cards/helpers/`, and Card Definition fields;
+- it uses only the mechanisms in §4, the helpers in `shared/cards/helpers/`, the existing read-only queries exported by `shared/domain/` and `shared/actions/` (`B039_Loom` reads `getAssignedAnimalsByType`), and Card Definition fields; it calls such a query as it is and does not change it;
 - persistent counters and markers live in `player.cardStates[cardId]`, written by returned leaves;
 - later choices use the existing optional nodes, trigger-select and continuations;
 - it changes no core path, such as `shared/actions/effects/pay.ts`, `shared/actions/effects/improvement.ts`, `shared/session/session-core.ts` or `server/game/authoritative-session.ts`, and adds no hook point, phase, action or engine node.
@@ -135,7 +135,7 @@ Leaf helpers live in `shared/cards/helpers/pay-gain-node.ts`:
 
 ### 4.2 When played, and Card Definition fields
 
-`effect.onBuy(state, player, paymentInfo?, ctx?)` runs after payment and the card commit, before trailing reactions. The just-played card does not match its own `occupation` / `improvement` reactions. Examples are `A016_RammedClay` and `C143_StoneBuyer`, which offers an optional purchase. Its test, `E140_Carter-session.test.ts`, plays the card from hand through `lessons`.
+`effect.onBuy(state, player, paymentInfo?, ctx?)` runs after payment and the card commit, before trailing reactions. The just-played card does not match its own `occupation` / `improvement` reactions. Examples are `A016_RammedClay` and `C143_StoneBuyer`, which offers an optional purchase. Its test, `server/__tests__/C143_StoneBuyer-session.test.ts`, plays the card from hand through `lessons`.
 
 | `meta` field | Effect |
 |---|---|
@@ -241,7 +241,7 @@ Tests: `E160_KelpGatherer-session.test.ts` (with `confirmPlayerSwitch`) and `A13
 - `createPartialTakeFromSpaceLeaf({ sourceCard, targetSpaceId, resource, amount })` in `helpers/partial-take.ts` (`B081_Handcart`, `E005_NightLoot`).
 - A `collect` leaf takes from `actionContext.targetSpaceId` or the current space when omitted. With no quantity fields it takes the whole pile. For all goods of selected types, use e.g. `actionContext: { targetSpaceId, resourceTypes: ['wood', 'clay'] }`. Taking goods alone creates no placement or space use.
 - For several quantities from one space, pass `resources: { reed: 2, stone: 2 }` in place of `resource, amount`. Include only positive integers. The leaf checks all quantities before taking any goods and emits one `resource.moved` for the whole take.
-- No test covers an opponent's `before` reaction emptying the space the actor is about to collect; if a card needs that, test it and report a gap when it blocks.
+- When an opponent's mandatory `before` reaction takes the last goods on the space, the actor's own `collect` finds nothing and the action stops as `engine-blocked`. `beforeAdmission` does not prevent this. A card that takes goods from a space before another player uses it tests both a space with one good left and one with more, and reports a gap when the first one blocks.
 
 ### 4.12 Goods, animals or crops on the card
 
@@ -270,13 +270,13 @@ Every cost runs through one payment pipeline ([payment](architecture/payment.md)
 | A room price that depends on the house, or a discount per room | `actions: ['construct'], phases: ['computeCosts']` returning `trades` built by `helpers/construct-cost.ts` (`constructUnitPriceTrade`, `constructUnitDiscountTrade`, `constructedRoomMaterial`) | `B126_Carpenter`, `CWM027_Heiress` |
 | A renovation discount | `actions: ['renovate-house'], phases: ['computeCosts']` returning `bonuses` built by `helpers/renovation-cost.ts` (`sourcedMandatoryBonus`, `sourcedMandatoryBonusChoices`, `selectedRenovationTarget`) | `D081_RoofLadder`, `B128_Plumber` |
 | A flat discount or surcharge on fencing, plowing or another action | `computeCosts` returning a `costs` delta together with `costAttribution` for the same amount; a static gate rejects `costs` without it | `C016_FieldFences`, `C037_DwellingMound` |
-| Improvements or occupations cost less, or cost something else | `actions: ['improvement']` or `['occupation']`, `phases: ['computeCosts']` with `deriveCardCostCandidate`, built with `PaymentSolver.discountCardCostCandidate` | `A143_Stonecutter`, `E060_WorkingGloves` |
+| Improvements or occupations cost less, or cost something else | `actions: ['improvement']` or `['occupation']`, `phases: ['computeCosts']` with `deriveCardCostCandidate`, built with `PaymentSolver.discountCardCostCandidate`. For the same printed fee the solver drops every payment that costs more of the same goods, so a reduction applies in full and the player sees no smaller one, even when several candidates are returned | `A143_Stonecutter`, `E060_WorkingGloves`, `D096_Furnisher` ("up to 1 <WOOD> less") |
 | The card's own cost depends on the game state | `impl.getBaseCosts` | `B036_Bottles` |
 | A printed choice between costs | `meta.altCosts` | `A004_Baseboards` |
 | "You can use goods from … to pay" | return `paymentResourceProviders` from `computeCosts`. Use `consume.type: 'actionSpace'` for a space or `'cardCounter'` for a resource counter on a player's card. The solver debits the selected source and records the goods actually spent | `B155_ArtTeacher`, [payment](architecture/payment.md) |
 | A discount paid for by giving something up, such as returning a room for free fences | `computeCosts` returning a `bonuses` entry whose `choices` include `{ discount: {} }` for declining, with `trackChoiceIndex` and `choiceAffectsState`; a plain `optional` bonus is pruned as the dearer payment. An `after` listener on `pay` reads `bonusChoiceIndex` and gives the thing up | `CWM075_Downsizing` |
 | Fences kept on the card that "cost you nothing" when you build fences | `getRuleContributions` returning `reservedSupply.fence` and `fallbackFenceSupply` with the counter key; a fence build takes them free once the ordinary supply runs out, including fences granted on play. An optional `before` xor of `reserve-fence-supply` leaves lets the player take them first ([payment](architecture/payment.md)) | `E074_AshTrees` |
-| "Each time you pay …", "each time another player pays …" | `actions: ['pay'], phases: ['after']`; the context's `costType` names the purpose, and `sumActualPaidResource` / `sumResourcePaid` in `helpers/event-provenance.ts` read the amounts | `E122_Cottar`, `D171_SeniorTeacher` |
+| "Each time you pay …", "each time another player pays …" | `actions: ['pay'], phases: ['after']`; the context's `costType` names the purpose, and `sumActualPaidResource` / `sumResourcePaid` in `helpers/event-provenance.ts` read the amounts, the first including goods paid from other sources such as a card. Building a room pays through this same `pay`, so do not also reward the payment from a `construct` listener. A discard is not a payment: listen to `events: ['resource.moved']` and check `reason: 'discard'` and the player in `from` | `E122_Cottar`, `D171_SeniorTeacher` |
 | Points for goods held at scoring, where each good counts for one card only | `effect.computeCostedBonus` returning `{ cost, score }` levels | `Major_Pottery`, `CWM086_GlassblowersShop` |
 
 Tests: `A123_FrameBuilder-construct-session.test.ts`, `E60_WorkingGloves-session.test.ts`, `workshop-timing-payment-session.test.ts`.
@@ -286,7 +286,7 @@ Tests: `A123_FrameBuilder-construct-session.test.ts`, `E60_WorkingGloves-session
 A card grants a rule action by returning that action's leaf: `plow`, `sow`, `construct`, `stables`, `fence`, `renovate-house`, `family-growth`, `bake-bread`, `improvement` or `occupation`. The leaf runs that action only; it does not use the Action Space that normally offers it ([actions: effects and internal actions](architecture/actions.md#effects-and-internal-actions)).
 
 - **Price:** `exactCost: {}` makes it free and `exactCost: { food: 1 }` fixes the price. Farm actions read it from `actionContext` (`C149_ResourceRecycler`, `A001_Shelter`); `occupation` reads it from `params` (`C028_TeachersDesk`).
-- **Limits:** `maxRooms` for `construct`, `max` for `stables`, `types` and `params.allowedPurchases` for `improvement` (`A027_OvenSite`), `fencePolicy` for `fence` (`B002_MiniPasture`; [actions: fence policy](architecture/actions.md#fence-segments-and-policy)), `skipRoomCheck` for `family-growth` without room (`B127_Seducer`), `params.selectedOption` (`clay` or `stone`) for the `renovate-house` target, which then offers no target choice even when other cards add targets (`D013_Trowel`).
+- **Limits:** `maxRooms` for `construct`, `max` for `stables` (its `zoneFilter` accepts only `pasture-1`, the 1-space pastures of `A001_Shelter`), `types` and `params.allowedPurchases` for `improvement` (`A027_OvenSite`), `fencePolicy` for `fence` (`B002_MiniPasture`; [actions: fence policy](architecture/actions.md#fence-segments-and-policy)), `skipRoomCheck` for `family-growth` without room (`B127_Seducer`), `params.selectedOption` (`clay` or `stone`) for the `renovate-house` target, which then offers no target choice even when other cards add targets (`D013_Trowel`). `computeLockedFarmTiles` locks tiles for every farm action, so while it is active it also blocks a plow that another card grants before the build (`B038_FutureBuildingSite`).
 - **Counting as the action:** `actionContext.trueAction: false` says the effect does not count as taking the named action, so "each time you take the X action" reactions stay silent. Leave it out when the card text grants the named action itself ([session: Turn Scope](architecture/session.md#turn-scope-and-action-execution-scope)). On a `place-farmer` leaf it covers only the placement: the person still takes the action of the space it enters.
 - **One person using two spaces:** After the first use, call `canUseLinkedSpace(context, use)` before offering the second. Return `createLinkedSpaceUseLeaf(use)` with the same `sourceCard`, `targetSpaceId` and original `personUse` receipt. The second space runs its own actions, costs and use reactions. Both spaces remain occupied until that person leaves. See `helpers/linked-space-use.ts` and `C023_JobContract`.
 - **A person on a space:** `place-farmer-on-space` places another person on a fixed space (`CWM061_BackDoor`); `jumpLeaf` in `helpers/jump-leaf.ts` moves a placed person (`A129_Swagman`); `recall-placed-worker` takes one back (`D094_HenpeckedHusband`).
@@ -320,14 +320,17 @@ A card grants a rule action by returning that action's leaf: `plow`, `sow`, `con
 | Whether a space is a Lessons space | `isLessonsSpaceId` in `helpers/lessons-spaces.ts` | `D171_SeniorTeacher` |
 | The card's own counters, flags and data | `helpers/card-state.ts` (`readCardExtraData`, `isCardFlagged`) | `D122_ClayCarrier` |
 | Used and unused farmyard spaces | `getUsedFarmyardTileKeys` in `shared/domain/farmyard-usage.ts`; a card never counts the grid by hand | `B038_FutureBuildingSite`, `CWM103_Raspberries` |
+| The animals a player has placed, by type | `getAssignedAnimalsByType(player, state)` in `shared/domain/animals.ts`, which includes animals on cards and those another player's card holds for them. `farmyardAnimalCounts` in `helpers/farmyard-animals.ts` leaves out animals on cards that are not part of the farmyard | `B039_Loom` |
 | Whether the player can house their animals | `canAccommodateAllAnimals` and `computeAnimalZones` in `shared/domain/animal-zones.ts` | `D036_BreedRegistry` |
 | Events of this action or of the whole transaction, and who triggered the reaction | `context.actionEvents`, `context.transactionEvents`, `context.eventQuery`; `context.triggerPlayer ?? context.player` | `D171_SeniorTeacher`, `A132_Publican` |
+| Goods a player got, by any route | `actions: ['collect', 'gain', 'receive', 'exchange']`, `phases: ['after']`. The first three emit `resource.moved` (`hasResourceMovedToPlayer`); an exchange emits only `resource.exchanged` (`hasExchangeGained`). Check the recipient, not the acting player; `hasExchangeGained` leaves that to its predicate (`gainedTo`) | `B021_HayloftBarn` |
+| What a reap took | `actions: ['reap']`: `immediatelyAfter` runs once per crop with `extraData.crop` and `amount`; `after` runs once with `extraData.reapedCropAmounts`. `getReapedCropAmount` in `shared/actions/helpers/reap-listener.ts` reads the latter. A plain `gain` of a crop is not a reap | `B132_EstateMaster` |
 
 ### 4.19 Less common seams
 
 | The card needs | Seam | Example |
 |---|---|---|
-| An Action Space on this card or one per host card | `registerPlayerActionSpace` with `createDefinition` or `createDefinitions`. Add missing spaces by ID when the card acquires a host. | [Player Action Spaces](architecture/cards.md) |
+| An Action Space on this card or one per host card | `registerPlayerActionSpace` with `createDefinition` or `createDefinitions`. Registration only defines the space: `onBuy` adds the missing spaces from `createPlayerActionSpaces(state)` by ID, and so does acquiring a new host. Without that the space appears only after a saved game is reloaded, so test that it can be used right after the card is played (`A039_Chapel`). | [Player Action Spaces](architecture/cards.md) |
 | An extra turn or person this round | `effect.contributeExtraTurn`, with `extraTurnBeforeWorkers` when it comes before the player's own people; `timedRules` for one scheduled in a later round | `E093_Motivator`, `A022_Telegram` |
 | A Guest | `grantGuestLeaf` / `grantImmediateGuestLeaf` in `helpers/guest-flow.ts` | `CZ314_Keg`, `CI073_Guest` |
 | Points that several players can earn | `effect.computeSharedPostScore` returning `{ playerId, score }` entries | `A135_AnimalReeve`, `CWM087_GoldMedal` |
