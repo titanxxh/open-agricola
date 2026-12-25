@@ -9,11 +9,11 @@ const cardImpl = {
   effect: {
     id: CARD_ID,
     onBuy: (state, p) => {
-      if (state.round !== 7 || !p.resources.grain) return
+      if (state.round !== 7) return
       const excludedFields = [...getFarmyardFields(p).map(({ row, col }) => ({ row, col })), ...getPermittedExtraSowableFields(p).map(f => f.tile)]
       return { type: 'seq', optional: true, children: [
         { type: 'leaf', actionId: 'plow', sourceCard: CARD_ID, actionContext: { trueAction: false } },
-        { type: 'leaf', actionId: 'sow', sourceCard: CARD_ID, actionContext: {
+        { type: 'leaf', actionId: 'sow', optional: true, sourceCard: CARD_ID, actionContext: {
           trueAction: false, cropType: 'grain', excludedFields, minSelections: 1, maxSelections: 1, autoResolveSingleSelection: true,
         } },
       ] }

@@ -6,22 +6,28 @@ import { ok } from './_helpers/single-card-session'
 
 const id = 'F128_GrainLover'
 
-it.each([[7, 1], [7, 0], [6, 1], [8, 1]])('plow and sow in round %i with %i grain', (round, grain) => {
-  const session = mixedSession(round, (_, p) => {
-    p.occupationHand = [id]
-    p.resources.grain = grain
-    p.fields = [{ row: 0, col: 1, stacks: [] }]
-  }, 3)
-  let r = ok(playOccupation(session, id))
-  const use = round === 7 && grain > 0
-  if (use) {
-    ok(resolveNonSkipChoice(session, r))
-    r = ok(session.commitSelectionChoice(0, { tile: { row: 0, col: 2 } }))
-    expect(r.state.players[0]!.fields[1]!.stacks).toMatchObject([{ kind: 'grain', remaining: 3 }])
-    expect(r.state.players[0]!.resources.grain).toBe(0)
-  }
-  expect(r.state.players[0]!.fields[0]!.stacks).toEqual([])
-  expect(r.state.players[0]!.fields).toHaveLength(use ? 2 : 1)
+const start = (round: number, grain: number) => mixedSession(round, (_, p) => {
+  p.occupationHand = [id]
+  p.resources.grain = grain
+  p.fields = [{ row: 0, col: 1, stacks: [] }]
+}, 3)
+
+it.each([[1, true], [1, false], [0, false]])('in round 7 with %i grain plows, then sows: %s', (grain, sow) => {
+  const session = start(7, grain)
+  ok(resolveNonSkipChoice(session, ok(playOccupation(session, id))))
+  let r = ok(session.commitSelectionChoice(0, { tile: { row: 0, col: 2 } }))
+  if (grain) r = ok(sow ? resolveNonSkipChoice(session, r) : session.resolveChoice(0, '__skip__'))
+  const p = r.state.players[0]!
+  expect(p.fields).toHaveLength(2)
+  expect(p.fields[0]!.stacks).toEqual([])
+  expect(p.fields[1]!.stacks).toMatchObject(sow ? [{ kind: 'grain', remaining: 3 }] : [])
+  expect(p.resources.grain).toBe(sow ? 0 : grain)
+  expect(r.interaction).toMatchObject({ request: { kind: 'confirm-next-player' } })
+})
+
+it.each([6, 8])('does nothing in round %i', round => {
+  const r = ok(playOccupation(start(round, 1), id))
+  expect(r.state.players[0]!.fields).toHaveLength(1)
   expect(r.interaction).toMatchObject({ request: { kind: 'confirm-next-player' } })
 })
 
