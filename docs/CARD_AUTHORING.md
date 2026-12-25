@@ -241,6 +241,7 @@ Tests: `E160_KelpGatherer-session.test.ts` (with `confirmPlayerSwitch`) and `A13
 - `createPartialTakeFromSpaceLeaf({ sourceCard, targetSpaceId, resource, amount })` in `helpers/partial-take.ts` (`B081_Handcart`, `E005_NightLoot`).
 - A `collect` leaf takes from `actionContext.targetSpaceId` or the current space when omitted. With no quantity fields it takes the whole pile. For all goods of selected types, use e.g. `actionContext: { targetSpaceId, resourceTypes: ['wood', 'clay'] }`. Taking goods alone creates no placement or space use.
 - For several quantities from one space, pass `resources: { reed: 2, stone: 2 }` in place of `resource, amount`. Include only positive integers. The leaf checks all quantities before taking any goods and emits one `resource.moved` for the whole take.
+- Goods a card places on a non-accumulation space go to the next user, even when the text does not say so. Register `nextUserCollects(CARD_ID, resource)` from `helpers/next-user-goods.ts` (`G119_TimberWorker`). If the card then uses that space itself, pay first and place the goods after the use (`H028_DaycareCenter`).
 - When an opponent's mandatory `before` reaction takes the last goods on the space, the actor's own `collect` finds nothing and the action stops as `engine-blocked`. `beforeAdmission` does not prevent this. A card that takes goods from a space before another player uses it tests both a space with one good left and one with more, and reports a gap when the first one blocks.
 
 ### 4.12 Goods, animals or crops on the card

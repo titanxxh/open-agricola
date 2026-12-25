@@ -1,6 +1,7 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardListenerRegistration } from '../card-listeners'
 import { returnToSpaceThenGainFlow } from '../helpers/pay-gain-node'
+import { nextUserCollects } from '../helpers/next-user-goods'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'G119_TimberWorker'
@@ -15,7 +16,7 @@ const listener: CardListenerRegistration = {
 }
 
 const cardImpl = {
-  listeners: [listener],
+  listeners: [listener, nextUserCollects(CARD_ID, 'food')],
   reaches: [] as readonly string[],
 } satisfies CardImpl
 
