@@ -2,6 +2,7 @@ import { expect, it } from 'vitest'
 import { bonusScore } from './_helpers/card-play-lifecycle'
 import { mixedSession } from './_helpers/classic-mixed-session'
 import { endRound, offers, ok, playMinor, scheduled, settle } from './_helpers/single-card-session'
+import { holdWorkerOnCard } from '../../shared/cards/helpers/card-held-workers'
 import { workersAvailable } from '../../shared/domain/player'
 import type { GameState, PlayerState } from '../../shared/contract/types'
 
@@ -67,6 +68,18 @@ it('keeps people from a removed action space away until the Returning Home Phase
   expect(workersAvailable(r.state, r.state.players[1]!)).toBe(home - 1)
   const next = endRound(session)
   expect(workersAvailable(next.state, next.state.players[1]!)).toBe(home)
+})
+
+it('keeps people held on a removed improvement away until the Returning Home Phase', () => {
+  const card = 'F067_GardenersBothy'
+  const session = start(['Major_Joinery'], [card, 'G055_Aquavit'], (_, p) => { holdWorkerOnCard(p, card, p.workers[1]!.id) })
+  const home = workersAvailable(session.state, session.state.players[0]!)
+  playMinor(session, id)
+  ok(session.resolveChoice(0, 'Major_Joinery'))
+  const r = ok(session.resolveChoice(0, card))
+  expect(workersAvailable(r.state, r.state.players[0]!)).toBe(home - 1)
+  const next = endRound(session)
+  expect(workersAvailable(next.state, next.state.players[0]!)).toBe(home + 1)
 })
 
 it.each([

@@ -1,9 +1,9 @@
 import { defineMinorCard } from '../card-source'
 import type { CardImpl } from '../registry'
 import type { CardListenerContext } from '../card-listeners'
-import type { FarmTilePosition, PlayerState } from '../../contract/types'
+import type { PlayerState } from '../../contract/types'
 import { registerSelectionEffect } from '../../actions/helpers/selection-effect-registry'
-import { parsePositionKey, positionKey } from '../../domain/farm'
+import { positionKey } from '../../domain/farm'
 import { createEventQuery } from '../../events/query'
 import { getLogicalFields, mutateLogicalFields } from '../helpers/card-field'
 import { getStoredResource, takeStoredResource } from '../helpers/card-storage'
@@ -11,32 +11,30 @@ import { getStoredResource, takeStoredResource } from '../helpers/card-storage'
 const CARD_ID = 'F073_Bathroom'
 const ADD_CROP = `${CARD_ID}-add-crop`
 const CROPS = ['grain', 'vegetable'] as const
+type StoredCrop = typeof CROPS[number]
+type SownCrops = Record<string, StoredCrop>
 
-const matchingCrop = (player: PlayerState, tile: FarmTilePosition) => {
-  const slot = getLogicalFields(player).flatMap(field => field.slots).find(entry => positionKey(entry.tile) === positionKey(tile))
-  return CROPS.find(crop => slot?.stack?.kind === crop && getStoredResource(player, CARD_ID, crop) > 0)
-}
+const cropSlot = (player: PlayerState, key: string, crop: StoredCrop) => getLogicalFields(player)
+  .flatMap(field => field.slots.map(slot => ({ field, slot })))
+  .find(({ slot }) => positionKey(slot.tile) === key && slot.layers.some(layer => layer.kind === crop))
 
-registerSelectionEffect(ADD_CROP, ({ state, player, positions, eventSink }) => {
-  const tile = parsePositionKey(positions[0]!)
-  const crop = tile && matchingCrop(player, tile)
-  if (!crop) return
-  takeStoredResource(player, CARD_ID, crop, 1)
-  const grown = mutateLogicalFields(state, player, { sourceCard: CARD_ID, eventSink }).grow(tile, 1)
-  return grown.ok ? grown.flow : undefined
+registerSelectionEffect(ADD_CROP, ({ state, player, positions, actionContext, eventSink }) => {
+  const crop = (actionContext?.sownCrops as SownCrops | undefined)?.[positions[0]!]
+  const target = crop && cropSlot(player, positions[0]!, crop)
+  if (!target || takeStoredResource(player, CARD_ID, crop, 1) < 1) return
+  const mutations = mutateLogicalFields(state, player, { sourceCard: CARD_ID, eventSink })
+  const slot = { fieldId: target.field.id, slot: target.slot.index }
+  if (target.slot.stack?.kind === crop) mutations.grow(slot, 1)
+  else mutations.insertBottom(slot, crop, 1)
 })
 
-const sownTiles = (ctx: CardListenerContext) => {
-  const sown = new Set(createEventQuery(ctx.ownActionEvents ?? ctx.actionEvents ?? []).filter('farm.sown')
-    .flatMap(event => event.sows).flatMap(({ location }) =>
-      location.kind === 'field' && location.playerId === ctx.player.id ? [positionKey(location)] : []))
-  return getLogicalFields(ctx.player).flatMap(field => field.slots
-    .filter(slot => sown.has(positionKey(slot.tile)) && matchingCrop(ctx.player, slot.tile))
-    .map(slot => ({
-      ...slot.tile,
-      ...(field.sourceCard ? { sourceCard: field.sourceCard, groupKey: field.groupKey, cardFieldSlot: slot.index } : {}),
-    })))
-}
+const matchingSownCrops = ({ ownActionEvents, actionEvents, player }: CardListenerContext): SownCrops =>
+  Object.fromEntries(createEventQuery(ownActionEvents ?? actionEvents ?? []).filter('farm.sown')
+    .flatMap(event => event.sows).flatMap(({ location, crop }) => {
+      const stored = CROPS.find(kind => kind === crop && getStoredResource(player, CARD_ID, kind) > 0)
+      return stored && location.kind === 'field' && location.playerId === player.id && cropSlot(player, positionKey(location), stored)
+        ? [[positionKey(location), stored]] : []
+    }))
 
 const cardImpl = {
   listeners: [
@@ -54,10 +52,16 @@ const cardImpl = {
     {
       id: `${CARD_ID}-sow`, cardIds: [CARD_ID], actions: ['sow'], phases: ['immediatelyAfter'],
       handler: ctx => {
-        const selectableTiles = sownTiles(ctx)
+        const sownCrops = matchingSownCrops(ctx)
+        const selectableTiles = Object.entries(sownCrops).flatMap(([key, crop]) => {
+          const target = cropSlot(ctx.player, key, crop)
+          if (!target) return []
+          const { field, slot } = target
+          return [{ ...slot.tile, ...(field.sourceCard ? { sourceCard: field.sourceCard, groupKey: field.groupKey, cardFieldSlot: slot.index } : {}) }]
+        })
         if (selectableTiles.length) return { sourceCard: CARD_ID, flow: {
           type: 'leaf', actionId: 'selection', optional: true, sourceCard: CARD_ID,
-          actionContext: { selectionKind: 'farm-position', selectionEffect: ADD_CROP, minSelections: 1, maxSelections: 1, selectableTiles },
+          actionContext: { selectionKind: 'farm-position', selectionEffect: ADD_CROP, minSelections: 1, maxSelections: 1, selectableTiles, sownCrops },
         } }
       },
     },

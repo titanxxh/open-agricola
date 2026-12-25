@@ -81,3 +81,19 @@ it.each([[[3, 3], 2], [[3, 2, 1], 1]])('holds four stacks in all: %j leaves room
 it('does not open the Sow action with four stacks on the card', () => {
   expect(start({ stacks: [3, 3, 2, 1] }).takeAction(0, 'grain-utilization').ok).toBe(false)
 })
+
+it.each([[[3, 1], true], [[3], false]])('counts its wood as harvested goods for Farm School: %j', (stacks, offered) => {
+  const session = mixedSession(4, (_, p) => {
+    p.occupationPlayed = [id]
+    p.occupationHand = ['B121_Geologist']
+    p.minorPlayed = ['CWM078_FarmSchool']
+    p.fields = []
+    p.cardStates[id] = { extraData: { stacks } }
+  })
+  let asked = false
+  endRound(session, ({ playerIndex, request, sourceCard }) => {
+    if (sourceCard === 'CWM078_FarmSchool') asked = true
+    return session.resolveChoice(playerIndex, request.options!.at(-1)!.value)
+  })
+  expect(asked).toBe(offered)
+})

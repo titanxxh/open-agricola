@@ -6,6 +6,7 @@ import { positionKey } from '../../domain/farm'
 import { deriveVirtualTileCol } from '../helpers/card-field'
 import { readCardExtraData, writeCardExtraData } from '../helpers/card-state'
 import { gainLeaf } from '../helpers/pay-gain-node'
+import { recordHarvestedCrops } from '../helpers/reap-crop-spaces'
 import { isSowExtraClosed, unconditionalSowExtra } from '../helpers/unconditional-sow-extra'
 
 const CARD_ID = 'H116_Forester'
@@ -23,9 +24,10 @@ const cardImpl = {
       writeCardExtraData(player, CARD_ID, 'stacks', [...stacks(player), amount ?? BASE_SOW_AMOUNT.wood])
       return true
     },
-    onHarvestFieldPhase: (_state, player) => {
+    onHarvestFieldPhase: (state, player) => {
       const planted = stacks(player)
       if (!planted.length) return
+      recordHarvestedCrops(state, player, { wood: planted.length })
       return { type: 'seq', children: [
         { type: 'leaf', actionId: 'special-effect', sourceCard: CARD_ID, params: { kind: 'set-extra-data', key: 'stacks', value: planted.map(n => n - 1).filter(Boolean) } },
         gainLeaf(CARD_ID, { wood: planted.length }),

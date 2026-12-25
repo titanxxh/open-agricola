@@ -13,12 +13,15 @@ const removable = (player: PlayerState) =>
   [...player.improvements, ...player.minorPlayed].filter(id => id !== CARD_ID && !isImprovementPledged(player, id))
 const removeLeaf = (left: number): ActionFlow => ({ type: 'leaf', actionId: REMOVE, sourceCard: CARD_ID, params: { left } })
 
+const keepAway = (player: PlayerState, workerIds: string[]) => {
+  if (workerIds.length) holdWorkersOnCard(player, CARD_ID, [...getWorkersHeldOnCard(player, CARD_ID), ...workerIds])
+}
 const removeSpaces = (state: GameState, cardId: string) => {
   const leaving = (space: ActionSpace) => space.hostCardId === cardId || getPlayerActionSpaceConfig(space.id)?.cardId === cardId
   const occupants = state.actionSpaces.filter(leaving).flatMap(space => space.takenBy)
   for (const player of state.players) {
-    const people = player.workers.filter(worker => occupants.some(entry => entry.playerId === player.id && entry.workerId === worker.id)).map(worker => worker.id)
-    if (people.length) holdWorkersOnCard(player, CARD_ID, [...getWorkersHeldOnCard(player, CARD_ID), ...people])
+    keepAway(player, player.workers.map(({ id }) => id)
+      .filter(id => occupants.some(entry => entry.playerId === player.id && entry.workerId === id)))
   }
   state.actionSpaces = state.actionSpaces.filter(space => !leaving(space))
 }
@@ -40,6 +43,7 @@ registerAdHocAction({
     if (!removable(player).includes(choice)) return { type: 'fail', errorKey: 'log.actionFail' }
     const left = Number(params?.left) - 1
     removeSpaces(state, choice)
+    keepAway(player, getWorkersHeldOnCard(player, choice))
     return { type: 'flow', flow: { type: 'seq', children: [
       { type: 'leaf', actionId: 'special-effect', sourceCard: CARD_ID, params: { kind: 'return-card-to-board', cardId: choice } },
       { type: 'leaf', actionId: 'special-effect', sourceCard: choice, params: { kind: 'remove-future-meeples' } },
