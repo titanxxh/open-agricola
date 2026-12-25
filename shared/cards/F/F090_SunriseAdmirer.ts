@@ -7,6 +7,7 @@ import { plowAction } from '../../actions/effects/plow'
 import { getFarmyardTilePositions } from '../../domain/farmyard-geometry'
 import { readCardExtraData, writeCardExtraData } from '../helpers/card-state'
 import { payGainActionFlow } from '../helpers/pay-gain-node'
+import { evaluateWithReservedResources } from '../helpers/reserved-resources'
 import type { PlayerState } from '../../contract/types'
 
 const CARD_ID = 'F090_SunriseAdmirer'
@@ -26,10 +27,10 @@ const cardImpl = {
       const played = readCardExtraData<number>(player, CARD_ID, 'playedRound')
       if (played === undefined || state.round <= played || state.round > played + 3) return
       const actionContext = { allowedTiles: farthestTiles(player) }
-      if (player.resources.food < 2 || !isActionDoableInFlowContext({
-        state, player, actionHooks: context?.actionHooks, space: createSyntheticActionSpace(CARD_ID), sourceCard: CARD_ID,
+      if (!evaluateWithReservedResources(state, player, { food: 2 }, (s, p) => isActionDoableInFlowContext({
+        state: s, player: p, actionHooks: context?.actionHooks, space: createSyntheticActionSpace(CARD_ID), sourceCard: CARD_ID,
         actionContext, actionId: 'plow', action: plowAction, resolveAction: getActionDefinition,
-      })) return { type: 'leaf', actionId: 'emit-choice', sourceCard: CARD_ID, params: {
+      }))) return { type: 'leaf', actionId: 'emit-choice', sourceCard: CARD_ID, params: {
         options: [{ value: 'discard', labelKey: 'actions.special-effect.return-card-to-board.name' }],
       } }
       return { ...payGainActionFlow({
