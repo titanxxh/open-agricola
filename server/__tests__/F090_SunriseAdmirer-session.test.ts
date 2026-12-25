@@ -57,3 +57,20 @@ it.each([
   expect(r.state.round).toBe(round)
   expect(r.state.players[0]!.occupationPlayed.includes(id)).toBe(kept)
 })
+
+it.each([[2, false], [3, true]])('counts the winter plow cost after its own fee with %i food', (food, plows) => {
+  const session = start(5, 5, food)
+  session.state.enableThroughTheSeasons = true
+  session.state.throughTheSeasons = { startSeason: 'autumn', currentSeason: 'autumn' }
+  let r = ok(session.performRoundEnd())
+  for (let i = 0; i < 8 && r.interaction.stateId === 'wait' && !offersCard(r, id); i++) r = ok(session.resolveChoice(r.interaction.playerIndex, 'confirm'))
+  expect(r.state.throughTheSeasons!.currentSeason).toBe('winter')
+  expect(offersCard(r, id)).toBe(plows)
+  expect(r.state.players[0]!.occupationPlayed.includes(id)).toBe(plows)
+  if (!plows) return expect(goodsOf(r).food).toBe(2)
+  r = ok(resolveNonSkipChoice(session, r))
+  if (r.interaction.stateId !== 'wait' || r.interaction.request.kind !== 'farm-select') throw new Error('expected a plow selection')
+  r = ok(session.commitSelectionChoice(0, { tile: (r.interaction.request.farm as { selectableTiles: Tile[] }).selectableTiles[0]! }))
+  expect(goodsOf(r).food).toBe(0)
+  expect(r.state.players[0]!.fields).toHaveLength(1)
+})
