@@ -5,7 +5,7 @@ import type { PlayerState } from '../../contract/types'
 import { registerSelectionEffect } from '../../actions/helpers/selection-effect-registry'
 import { positionKey } from '../../domain/farm'
 import { createEventQuery } from '../../events/query'
-import { getLogicalFields, mutateLogicalFields } from '../helpers/card-field'
+import { getFarmyardFields, getLogicalFields, mutateLogicalFields } from '../helpers/card-field'
 import { getStoredResource, takeStoredResource } from '../helpers/card-storage'
 
 const CARD_ID = 'F073_Bathroom'
@@ -37,6 +37,7 @@ const matchingSownCrops = ({ ownActionEvents, actionEvents, player }: CardListen
     }))
 
 const cardImpl = {
+  prerequisiteCheck: player => getFarmyardFields(player).length > 0,
   listeners: [
     {
       id: `${CARD_ID}-store`, cardIds: [CARD_ID], actions: ['exchange', 'bake-bread'], phases: ['after'], mandatory: true,

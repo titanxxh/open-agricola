@@ -75,6 +75,28 @@ it('keeps the stone when another card harvests one more Good from that field', (
   expect(bonusScore(r, id)).toBe(1)
 })
 
+it.each([[3, 4, true], [1, 2, false]])('with %i stone in each other pile Bird Trap adds to another extra harvest only while other Goods are left', (pile, gained, offered) => {
+  const garden = 'E080_RockGarden'
+  const trap = 'H041_BirdTrap'
+  const session = mixedSession(4, (_, p) => {
+    p.minorPlayed = [garden, trap, id]
+    p.fields = []
+    p.resources.stone = 0
+    p.cardStates[garden] = { extraData: { cardFieldStacks: [{ crop: 'stone', remaining: pile }, { crop: 'stone', remaining: pile }, { crop: 'stone', remaining: 1 }] } }
+    p.cardStates[id] = { extraData: { landed: { fieldId: `card:${garden}`, slot: 2 } } }
+    const [slot] = getLogicalFields(p)[0]!.slots
+    p.cardStates.D072_StableManure = { extraData: { selectedRound: 4, selectedPositions: [`${slot!.tile.row}-${slot!.tile.col}`] } }
+  })
+  let trapped = false
+  const r = endRound(session, ({ playerIndex, request, sourceCard }) => {
+    trapped ||= sourceCard === trap
+    return session.resolveChoice(playerIndex, request.options!.find(option => option.value !== '__skip__')!.value)
+  })
+  expect(trapped).toBe(offered)
+  expect(goodsOf(r).stone).toBe(gained)
+  expect(bonusScore(r, id)).toBe(1)
+})
+
 it.each([
   [undefined, 4, 2],
   [birdTrap, 3, 3],
