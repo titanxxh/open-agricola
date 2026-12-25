@@ -1,7 +1,8 @@
 import { defineMinorCard } from '../card-source'
 import type { CardImpl } from '../registry'
-import type { ActionFlow, PlayerState } from '../../contract/types'
+import type { ActionFlow, ActionSpace, GameState, PlayerState } from '../../contract/types'
 import { registerAdHocAction } from '../../actions/helpers/ad-hoc-action-registry'
+import { getWorkersHeldOnCard, holdWorkersOnCard } from '../helpers/card-held-workers'
 import { getPlayerActionSpaceConfig } from '../player-action-space'
 import { isImprovementPledged } from '../../domain/pledged-improvement'
 
@@ -11,6 +12,16 @@ const REMOVE = 'card_H036_MadonnaStatue_remove'
 const removable = (player: PlayerState) =>
   [...player.improvements, ...player.minorPlayed].filter(id => id !== CARD_ID && !isImprovementPledged(player, id))
 const removeLeaf = (left: number): ActionFlow => ({ type: 'leaf', actionId: REMOVE, sourceCard: CARD_ID, params: { left } })
+
+const removeSpaces = (state: GameState, cardId: string) => {
+  const leaving = (space: ActionSpace) => space.hostCardId === cardId || getPlayerActionSpaceConfig(space.id)?.cardId === cardId
+  const occupants = state.actionSpaces.filter(leaving).flatMap(space => space.takenBy)
+  for (const player of state.players) {
+    const people = player.workers.filter(worker => occupants.some(entry => entry.playerId === player.id && entry.workerId === worker.id)).map(worker => worker.id)
+    if (people.length) holdWorkersOnCard(player, CARD_ID, [...getWorkersHeldOnCard(player, CARD_ID), ...people])
+  }
+  state.actionSpaces = state.actionSpaces.filter(space => !leaving(space))
+}
 
 registerAdHocAction({
   id: REMOVE,
@@ -28,7 +39,7 @@ registerAdHocAction({
   resolveChoice: ({ state, player, params }, choice) => {
     if (!removable(player).includes(choice)) return { type: 'fail', errorKey: 'log.actionFail' }
     const left = Number(params?.left) - 1
-    state.actionSpaces = state.actionSpaces.filter(space => space.hostCardId !== choice && getPlayerActionSpaceConfig(space.id)?.cardId !== choice)
+    removeSpaces(state, choice)
     return { type: 'flow', flow: { type: 'seq', children: [
       { type: 'leaf', actionId: 'special-effect', sourceCard: CARD_ID, params: { kind: 'return-card-to-board', cardId: choice } },
       { type: 'leaf', actionId: 'special-effect', sourceCard: choice, params: { kind: 'remove-future-meeples' } },

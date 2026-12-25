@@ -5,10 +5,12 @@ import { isUnconditionalSow } from '../../actions/effects/sow'
 import { readCardExtraData } from './card-state'
 
 const CLOSED = 'sowClosed'
+const sources = new Set<string>()
 
 export const isSowExtraClosed = (player: PlayerState, cardId: string) => readCardExtraData(player, cardId, CLOSED) === true
 
 export const unconditionalSowExtra = (cardId: string): CardListenerRegistration[] => {
+  sources.add(cardId)
   const mark = (value: boolean): ActionFlow => ({
     type: 'leaf', actionId: 'special-effect', sourceCard: cardId, params: { kind: 'set-extra-data', key: CLOSED, value },
   })
@@ -19,9 +21,9 @@ export const unconditionalSowExtra = (cardId: string): CardListenerRegistration[
       id: `${cardId}-admit`, cardIds: [cardId], actions: ['sow'], phases: ['isDoable'],
       handler: ctx => {
         if (!ctx.doable || isSowExtraClosed(ctx.player, cardId) || !conditional(ctx)) return
-        const closed = { ...ctx.player, cardStates: { ...ctx.player.cardStates, [cardId]: {
-          ...ctx.player.cardStates[cardId], extraData: { ...ctx.player.cardStates[cardId]?.extraData, [CLOSED]: true },
-        } } }
+        const closed = { ...ctx.player, cardStates: { ...ctx.player.cardStates, ...Object.fromEntries([...sources].map(source => [source, {
+          ...ctx.player.cardStates[source], extraData: { ...ctx.player.cardStates[source]?.extraData, [CLOSED]: true },
+        }])) } }
         const farm = buildSowFarmInteraction(closed, ctx.actionContext)
         if (farm.farmType === 'sow' && !farm.selectableFields.length) return { doable: false }
       },
