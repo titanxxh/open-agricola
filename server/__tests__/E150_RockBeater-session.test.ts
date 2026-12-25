@@ -94,7 +94,7 @@ describe('E150 Rock Beater parity', () => {
     expect(response.state.players[0]!.occupationPlayed).toContain(CARD_ID)
   })
 
-  it('E150 S2: an opponent-occupied Resource Market remains usable and grants its resources', () => {
+  it('E150 S2: an opponent-occupied Resource Market grants its resources and stays usable', () => {
     const session = setup({ occupiedBy: 1 })
     expect(session.getActionAvailability(0)['resource-market-4']).toBe(true)
 
@@ -104,21 +104,26 @@ describe('E150 Rock Beater parity', () => {
     expect(response.state.players[0]!.resources).toMatchObject({ reed: 1, stone: 1, food: 1 })
     expect(response.state.actionSpaces.find((space) => space.id === 'resource-market-4')!.takenBy)
       .toHaveLength(2)
-    expect(session.getActionAvailability(0)['resource-market-4']).toBe(false)
-    expect(session.takeAction(0, 'resource-market-4').ok).toBe(false)
+    expect(session.getActionAvailability(0)['resource-market-4']).toBe(true)
   })
 
-  it.each([false, true])('rejects an owner-occupied Resource Market (also occupied by an opponent %s)', (mixed) => {
+  it('rejects a Resource Market occupied only by the owner', () => {
     const session = setup({ occupiedBy: 0 })
-    if (mixed) {
-      const other = session.state.players[1]!
-      session.state.actionSpaces.find((space) => space.id === 'resource-market-4')!.takenBy.push({ playerId: other.id, workerId: other.workers[0]!.id })
-    }
     const before = session.getState()
     expect(session.getActionAvailability(0)['resource-market-4']).toBe(false)
     const response = session.takeAction(0, 'resource-market-4')
     expect(response.ok).toBe(false)
     expect(response.state).toEqual(before.state)
+  })
+
+  it('allows a Resource Market occupied by the owner and an opponent', () => {
+    const session = setup({ occupiedBy: 0 })
+    const other = session.state.players[1]!
+    session.state.actionSpaces.find((space) => space.id === 'resource-market-4')!.takenBy.push({ playerId: other.id, workerId: other.workers[0]!.id })
+    expect(session.getActionAvailability(0)['resource-market-4']).toBe(true)
+    const response = session.takeAction(0, 'resource-market-4')
+    expect(response.ok, response.error).toBe(true)
+    expect(response.state.players[0]!.resources).toMatchObject({ reed: 1, stone: 1, food: 1 })
   })
 
   it('E150 S4: without Rock Beater an opponent-occupied Resource Market is unavailable', () => {

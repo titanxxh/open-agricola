@@ -3,7 +3,6 @@ import type { CardListenerRegistration, CardListenerContext } from '../card-list
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import type { ActionChoiceOption } from '../../contract/types'
 import { OCCUPIED_SPACE_CHOICE_PREFIX } from '../../actions/helpers/placement-constants'
-import { isSpaceOccupied, spaceHasPlayer } from '../../domain/space'
 import type { CardImpl } from '../registry'
 import { constructUnitDiscountTrade, constructedRoomMaterial } from '../helpers/construct-cost'
 
@@ -16,7 +15,7 @@ const computeArgsListener: CardListenerRegistration = {
   actions: ['place-farmer'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const space = context.state.actionSpaces.find((s) => s.id === 'resource-market-4')
-    if (!space || !isSpaceOccupied(space) || spaceHasPlayer(space, context.player.id)) return
+    if (!space || !space.takenBy.some(worker => worker.playerId !== context.player.id)) return
     if (!space.canBeExecutedByPlayer(context.state, context.player, { actionHooks: context.actionHooks })) return
     const extraOptions: ActionChoiceOption[] = [
       {

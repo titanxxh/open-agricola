@@ -2,7 +2,6 @@ import { defineMinorCard } from '../card-source'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import type { ActionChoiceOption } from '../../contract/types'
-import { isSpaceOccupied } from '../../domain/space'
 import { getAssignedAnimalsByType } from '../../domain/animals'
 import { OCCUPIED_SPACE_CHOICE_PREFIX } from '../../actions/helpers/placement-constants'
 import type { CardImpl } from '../registry'
@@ -31,7 +30,7 @@ const computeArgsListener: CardListenerRegistration = {
     for (const spaceId of WISH_SPACE_IDS) {
       const space = context.state.actionSpaces.find((s) => s.id === spaceId)
       if (!space) continue
-      if (!isSpaceOccupied(space)) continue
+      if (!space.takenBy.some((worker) => worker.playerId !== context.player.id)) continue
       if (countNonNewbornPeople(context.state, space) > 1) continue
       if (!space.canBeExecutedByPlayer(context.state, context.player, { actionHooks: context.actionHooks })) continue
       extraOptions.push({
