@@ -80,3 +80,16 @@ it.each([[1, true], [0, false]])('with %i Field tiles it can be played: %s', (fi
   if (playable) expect(playMinor(session, id).state.players[0]!.minorPlayed).toContain(id)
   else expect(offers(session.takeAction(0, 'major-improvement')).some(offer => offer.value === id)).toBe(false)
 })
+
+it('adds to the crop sown under another crop', () => {
+  const session = start({ grain: 1, vegetable: 1 })
+  const player = session.state.players[0]!
+  player.minorPlayed.push('CFL001_FarmCart')
+  player.fields = [{ row: 0, col: 1, stacks: [{ kind: 'grain', remaining: 3 }] }]
+  let r = sow(session, vegetable(1))
+  expect(offersCrop(r)).toBe(true)
+  r = ok(resolveNonSkipChoice(session, r))
+  if (r.interaction.stateId === 'wait' && r.interaction.request.kind === 'selection') r = ok(session.commitSelectionChoice(0, { positions: [{ row: 0, col: 1 }] }))
+  expect(r.state.players[0]!.fields[0]!.stacks).toEqual([{ kind: 'vegetable', remaining: 3 }, { kind: 'grain', remaining: 3 }])
+  expect(stored(r)).toEqual([1, 0])
+})

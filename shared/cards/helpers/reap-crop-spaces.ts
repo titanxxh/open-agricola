@@ -4,6 +4,15 @@ import { commitFarmOperation } from '../../domain/farm-operations'
 import { getFarmyardSpaceStates } from '../../domain/farmyard-space-states'
 import { gainLeaf } from './pay-gain-node'
 
+export const recordHarvestedCrops = (game: GameState, player: PlayerState, harvested: Partial<Record<FieldCrop, number>>) => {
+  const summary = game.harvestReapSummary?.[player.id]
+  if (!summary) return
+  for (const [key, amount] of Object.entries(harvested)) {
+    const crop = key as FieldCrop
+    summary.resources[crop] = (summary.resources[crop] ?? 0) + amount
+  }
+}
+
 export const reapCropSpaces = (game: GameState, player: PlayerState, sourceCardId: string) => {
   const next = []
   const harvested: Partial<Record<FieldCrop, number>> = {}
@@ -25,12 +34,6 @@ export const reapCropSpaces = (game: GameState, player: PlayerState, sourceCardI
   }
   if (Object.keys(harvested).length === 0) return undefined
   commitFarmOperation(player, { kind: 'space-states', states: next, positions: [], sourceCardId })
-  const summary = game.harvestReapSummary?.[player.id]
-  if (summary) {
-    for (const [key, amount] of Object.entries(harvested)) {
-      const crop = key as FieldCrop
-      summary.resources[crop] = (summary.resources[crop] ?? 0) + amount
-    }
-  }
+  recordHarvestedCrops(game, player, harvested)
   return gainLeaf(sourceCardId, harvested)
 }
