@@ -1,4 +1,44 @@
+import { breedLeaf, canBreedAnimals } from '../../actions/effects/breed'
+import type { ActionFlow } from '../../contract/types'
+import { isImprovementPledged } from '../../domain/pledged-improvement'
 import { defineMinorCard } from '../card-source'
+import { feedingFeeFlow } from '../helpers/feeding-fee'
+import { gainLeaf } from '../helpers/pay-gain-node'
+import type { CardImpl } from '../registry'
+
+const CARD_ID = 'F083_Ram'
+const EXTRA_BREED_ROUNDS = [6, 8, 10, 12]
+
+const discard: ActionFlow = {
+  type: 'leaf',
+  actionId: 'special-effect',
+  sourceCard: CARD_ID,
+  choiceLabelKey: 'actions.special-effect.return-card-to-board.name',
+  params: { kind: 'return-card-to-board', cardId: CARD_ID },
+}
+
+const cardImpl = {
+  effect: {
+    id: CARD_ID,
+    computeBreedableAnimalCount: (_state, _player, animalType, count) =>
+      animalType === 'sheep' ? count + 1 : undefined,
+    getRuleContributions: () => ({ scoringAnimals: { sheep: 1 } }),
+    onHarvestFeedingPhase: (state, player, ctx) =>
+      feedingFeeFlow(state, player, {
+        cardId: CARD_ID,
+        food: 1,
+        actionHooks: ctx?.actionHooks,
+        ...(isImprovementPledged(player, CARD_ID)
+          ? { unpaid: gainLeaf(CARD_ID, { begging: 1 }) }
+          : { decline: discard }),
+      }),
+    onRoundEnd: (state, player) =>
+      EXTRA_BREED_ROUNDS.includes(state.round) &&
+      canBreedAnimals(state, player, { sourceCard: CARD_ID, animalTypes: ['sheep'] })
+        ? breedLeaf(CARD_ID, ['sheep'])
+        : undefined,
+  },
+} satisfies CardImpl
 
 export const F083_Ram = defineMinorCard({
   meta: {
@@ -10,6 +50,7 @@ export const F083_Ram = defineMinorCard({
     desc: ["This card is considered a <SHEEP> for scoring and breeding. Each Harvest, you must pay 1 <FOOD> for it or discard it. Your <SHEEP> also breed at the end of Rounds 6, 8, 10, and 12."],
     cost: { sheep: 1 },
     vp: 1,
-    implemented: false,
+    implemented: true,
   },
+  impl: cardImpl,
 })

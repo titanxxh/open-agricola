@@ -14,7 +14,7 @@
 
 `CFL037_RoughBaker` 尚未实现。让黏土烤炉按石烤炉烤面包（反之亦然），需要同一烤炉的两种配方在一次烤面包中二选一，而卡牌兑换只能追加配方。维护者决定暂缓，等有第二张卡需要这一机制时再做，由 [#2107](https://github.com/titanxxh/open-agricola/issues/2107) 跟踪。
 
-F/G/H 的 504 张卡（`F001`–`H168`）已有卡面元数据，并由 `FGH_DECKS_ENABLED` 控制（ADR 0072）。其中 222 张已实现，其余仍为 `implemented: false`。逐张实现，进度、可单卡闭环清单和与 classic 的映射在 [#2315](https://github.com/titanxxh/open-agricola/issues/2315) 跟踪；已实现的卡只有在开关打开时才进入修订版发牌池。
+F/G/H 的 504 张卡（`F001`–`H168`）已有卡面元数据，并由 `FGH_DECKS_ENABLED` 控制（ADR 0072）。其中 258 张已实现，其余仍为 `implemented: false`。逐张实现，进度、可单卡闭环清单和与 classic 的映射在 [#2315](https://github.com/titanxxh/open-agricola/issues/2315) 跟踪；已实现的卡只有在开关打开时才进入修订版发牌池。
 
 ## 2. 已接受差异
 

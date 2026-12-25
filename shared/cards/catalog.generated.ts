@@ -13706,7 +13706,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "passing": true,
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -13936,7 +13936,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "occupationPrerequisites": {
       "min": 1
     },
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -13967,7 +13967,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
       "stone": 1,
       "wood": 1
     },
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -14142,7 +14142,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "occupationPrerequisites": {
       "min": 1
     },
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -14896,7 +14896,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "occupationPrerequisites": {
       "min": 3
     },
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -15101,7 +15101,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
       "sheep": 1
     },
     "vp": 1,
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -15447,7 +15447,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -15812,7 +15812,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "extraVp": true,
     "players": "3+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -15882,7 +15882,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "3+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -16237,7 +16237,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "4+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -16597,7 +16597,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "occupationPrerequisites": {
       "min": 3
     },
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -16666,7 +16666,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
       "wood": 1,
       "reed": 1
     },
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -16697,7 +16697,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {
       "wood": 1
     },
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -16730,7 +16730,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
       "stone": 2
     },
     "vp": 1,
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -16904,7 +16904,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     },
     "vp": 5,
     "prerequisite": "Play in Round 13 or before",
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -17232,7 +17232,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     },
     "extraVp": true,
     "prerequisite": "Wooden House",
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -18071,7 +18071,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -18112,7 +18112,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -18126,7 +18126,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -18383,7 +18383,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "3+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -18515,7 +18515,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "extraVp": true,
     "players": "3+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -18735,7 +18735,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "4+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -18818,7 +18818,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "4+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -18872,7 +18872,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "4+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -19190,7 +19190,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
       "wood": 1
     },
     "prerequisite": "Still in Wooden House",
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -19482,7 +19482,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
       "stone": 1
     },
     "extraVp": true,
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -19764,7 +19764,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {
       "wood": 1
     },
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -20353,7 +20353,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     },
     "vp": 2,
     "prerequisite": "No Cattle on any Farm",
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -20684,7 +20684,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -20711,7 +20711,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -20834,7 +20834,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -20903,7 +20903,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -20944,7 +20944,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -21551,7 +21551,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "4+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -21592,7 +21592,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "4+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -21606,7 +21606,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "4+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {

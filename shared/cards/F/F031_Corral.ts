@@ -1,4 +1,8 @@
 import { defineMinorCard } from '../card-source'
+import { getFarmyardFields } from '../helpers/card-field'
+import { buildFarmyardCardAnimalZone, computeAnimalZones } from '../../domain/animal-zones'
+
+const CARD_ID = 'F031_Corral'
 
 export const F031_Corral = defineMinorCard({
   meta: {
@@ -12,6 +16,22 @@ export const F031_Corral = defineMinorCard({
     extraVp: true,
     prerequisite: "1 Occupation",
     occupationPrerequisites: { min: 1 },
-    implemented: false,
+    implemented: true,
+  },
+  impl: {
+    effect: {
+      id: CARD_ID,
+      onComputeAnimalZones: (player, zones) => {
+        for (const { row, col, stacks } of getFarmyardFields(player)) {
+          if (stacks.length || !player.roomTiles.some(t => Math.abs(t.row - row) + Math.abs(t.col - col) === 1)) continue
+          zones.push({
+            ...buildFarmyardCardAnimalZone(CARD_ID, { capacity: 2, farmPosition: { row, col } }),
+            maxAnimalTypes: 1,
+          })
+        }
+      },
+      computeBonusScore: (state, player) =>
+        computeAnimalZones(player, state).filter(z => z.cardId === CARD_ID && (z.animalCount ?? 0) > 0).length,
+    },
   },
 })
