@@ -1,8 +1,31 @@
 import { defineOccupationCard } from '../card-source'
+import { gainLeaf } from '../helpers/pay-gain-node'
+import type { CardImpl } from '../registry'
+
+const CARD_ID = 'H136_VillageElder'
+
+const cardImpl = {
+  effect: {
+    id: CARD_ID,
+    onBuy: state => {
+      const amount = [1, 3, 6, 9].filter(rounds => 14 - state.round >= rounds).length
+      if (amount === 0) return
+      return gainLeaf(CARD_ID, { wood: amount })
+    },
+    computeSharedPostScore: state => {
+      const counts = state.players.map(player => player.improvements.length + player.minorPlayed.length)
+      const target = Math.max(...counts)
+      return state.players
+        .filter((_player, index) => counts[index] === target)
+        .map(player => ({ playerId: player.id, score: 3 }))
+    },
+  },
+  reaches: [] as readonly string[],
+} satisfies CardImpl
 
 export const H136_VillageElder = defineOccupationCard({
   meta: {
-    id: "H136_VillageElder",
+    id: CARD_ID,
     name: "Village Elder",
     deck: "H",
     number: 136,
@@ -11,6 +34,8 @@ export const H136_VillageElder = defineOccupationCard({
     cost: {},
     extraVp: true,
     players: "3+",
-    implemented: false,
   },
+  impl: cardImpl,
 })
+
+export const H136_VillageElder_impl = H136_VillageElder.impl

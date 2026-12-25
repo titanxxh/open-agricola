@@ -1,8 +1,26 @@
 import { defineMinorCard } from '../card-source'
+import type { CardListenerRegistration } from '../card-listeners'
+import { gainLeaf } from '../helpers/pay-gain-node'
+import type { CardImpl } from '../registry'
+
+const CARD_ID = 'G076_MangroveTree'
+const listener: CardListenerRegistration = {
+  id: 'G076-mangrove-tree-before-placing',
+  cardIds: [CARD_ID],
+  phases: ['before'],
+  actionSpaces: ['reed-bank', 'fishing'],
+  requiresNewPlacement: true,
+  handler: () => ({ flow: gainLeaf(CARD_ID, { wood: 1 }), sourceCard: CARD_ID }),
+}
+
+const cardImpl = {
+  listeners: [listener],
+  reaches: [] as readonly string[],
+} satisfies CardImpl
 
 export const G076_MangroveTree = defineMinorCard({
   meta: {
-    id: "G076_MangroveTree",
+    id: CARD_ID,
     name: "Mangrove Tree",
     deck: "G",
     number: 76,
@@ -11,6 +29,8 @@ export const G076_MangroveTree = defineMinorCard({
     cost: { wood: 1 },
     prerequisite: "1 Occupation",
     occupationPrerequisites: { min: 1 },
-    implemented: false,
   },
+  impl: cardImpl,
 })
+
+export const G076_MangroveTree_impl = G076_MangroveTree.impl

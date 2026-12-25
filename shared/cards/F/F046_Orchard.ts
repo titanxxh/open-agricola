@@ -1,8 +1,33 @@
 import { defineMinorCard } from '../card-source'
+import { futureMeeplesNode } from '../../actions/effects/internal/future-meeples'
+import { getFarmyardFields, getLogicalFields } from '../helpers/card-field'
+import type { CardImpl } from '../registry'
+
+const CARD_ID = 'F046_Orchard'
+
+const cardImpl = {
+  prerequisiteCheck: player => getLogicalFields(player).some(field => field.stacks.length > 0),
+  effect: {
+    id: CARD_ID,
+    onBuy: (state, player) => {
+      const planted = getFarmyardFields(player).filter(field => field.stacks.length > 0).length
+      const count = Math.min(planted, 14 - state.round)
+      if (count <= 0) return
+      return futureMeeplesNode({
+        cardId: CARD_ID,
+        playerId: player.id,
+        startRound: state.round + 1,
+        count,
+        resources: { food: 1 },
+      })
+    },
+  },
+  reaches: [] as readonly string[],
+} satisfies CardImpl
 
 export const F046_Orchard = defineMinorCard({
   meta: {
-    id: "F046_Orchard",
+    id: CARD_ID,
     name: "Orchard",
     deck: "F",
     number: 46,
@@ -11,6 +36,8 @@ export const F046_Orchard = defineMinorCard({
     cost: {},
     vp: 1,
     prerequisite: "1 planted Field",
-    implemented: false,
   },
+  impl: cardImpl,
 })
+
+export const F046_Orchard_impl = F046_Orchard.impl

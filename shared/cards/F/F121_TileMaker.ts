@@ -1,8 +1,27 @@
 import { defineOccupationCard } from '../card-source'
+import { gainLeaf } from '../helpers/pay-gain-node'
+import type { CardImpl } from '../registry'
+
+const CARD_ID = 'F121_TileMaker'
+
+const cardImpl = {
+  effect: {
+    id: CARD_ID,
+    onBuy: state => {
+      const amount = [1, 3, 6, 9].filter(rounds => 14 - state.round >= rounds).length
+      if (amount === 0) return
+      return gainLeaf(CARD_ID, { clay: amount })
+    },
+    computeSharedPostScore: state => state.players
+      .filter(player => player.houseType === 'clay')
+      .map(player => ({ playerId: player.id, score: 2 })),
+  },
+  reaches: [] as readonly string[],
+} satisfies CardImpl
 
 export const F121_TileMaker = defineOccupationCard({
   meta: {
-    id: "F121_TileMaker",
+    id: CARD_ID,
     name: "Tile Maker",
     deck: "F",
     number: 121,
@@ -11,6 +30,8 @@ export const F121_TileMaker = defineOccupationCard({
     cost: {},
     extraVp: true,
     players: "1+",
-    implemented: false,
   },
+  impl: cardImpl,
 })
+
+export const F121_TileMaker_impl = F121_TileMaker.impl
