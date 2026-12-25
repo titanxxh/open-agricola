@@ -79,7 +79,11 @@ it.each([[1, true], [0, false]])('with %i Field tiles it can be played: %s', (fi
     p.fields = Array.from({ length: fields }, () => ({ row: 0, col: 1, stacks: [] }))
   })
   if (playable) expect(playMinor(session, id).state.players[0]!.minorPlayed).toContain(id)
-  else expect(offers(session.takeAction(0, 'major-improvement')).some(offer => offer.value === id)).toBe(false)
+  else {
+    const r = playMinor(session, id)
+    expect(r.state.players[0]!.minorHand).toContain(id)
+    expect(r.state.players[0]!.minorPlayed).not.toContain(id)
+  }
 })
 
 it('adds to the crop sown under another crop', () => {

@@ -42,9 +42,9 @@ registerHarvestCountModifier(CARD_ID, ({ state, player, field, logicalField }) =
   const otherGoods = logicalField.stacks.reduce((sum, stack) => sum + stack.remaining, 0) - 1
   const withoutStone = { ...player, cardStates: { ...player.cardStates, [CARD_ID]: {} } }
   const wanted = computeHarvestCount(state, withoutStone, field, { baseCount: otherSlots, logicalField })
-  if (wanted.count === otherSlots && otherGoods > otherSlots) return { delta: -1, sources: [CARD_ID] }
   return {
-    override: Math.min(wanted.count, otherGoods), sources: [...wanted.sources, CARD_ID],
+    ...(wanted.count < otherGoods ? { delta: -1 } : { override: otherGoods }),
+    sources: [...wanted.sources, CARD_ID],
     ...(wanted.count > otherSlots ? { scope: 'field' as const } : {}),
   }
 })
