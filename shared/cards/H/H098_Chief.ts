@@ -1,4 +1,32 @@
 import { defineOccupationCard } from '../card-source'
+import type { CardImpl } from '../registry'
+import type { Resource } from '../../contract/types'
+import { collectOccupationActionPaymentOptions } from '../../actions/effects/occupation'
+import { payLeaf } from '../helpers/pay-gain-node'
+import { getStoneHouseBonusScore } from '../helpers/stone-house-bonus'
+
+const CARD_ID = 'H098_Chief'
+
+const FEE = { food: 2 }
+
+const cardImpl = {
+  listeners: [{
+    id: CARD_ID, cardIds: [CARD_ID], zones: ['hand'], actions: ['occupation'], phases: ['isDoable'],
+    handler: ctx => {
+      if (ctx.choice !== CARD_ID) return
+      const payable = collectOccupationActionPaymentOptions(
+        ctx.state, ctx.player, CARD_ID, (ctx.extraData?.occupationBaseCost ?? {}) as Partial<Resource>,
+        ctx.actionCardId, undefined, ctx.actionHooks,
+      ).some(option => ctx.player.resources.food - (option.resourcesPaid.food ?? 0) >= FEE.food)
+      return payable ? { reserveResources: FEE } : { doable: false }
+    },
+  }],
+  effect: {
+    id: CARD_ID,
+    onBuy: () => payLeaf({ cardId: CARD_ID, cost: FEE }),
+    computeBonusScore: (_, player) => getStoneHouseBonusScore(player, CARD_ID),
+  },
+} satisfies CardImpl
 
 export const H098_Chief = defineOccupationCard({
   meta: {
@@ -11,6 +39,7 @@ export const H098_Chief = defineOccupationCard({
     cost: {},
     extraVp: true,
     players: "1+",
-    implemented: false,
+    implemented: true,
   },
+  impl: cardImpl,
 })

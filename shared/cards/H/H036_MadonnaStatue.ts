@@ -1,4 +1,46 @@
 import { defineMinorCard } from '../card-source'
+import type { CardImpl } from '../registry'
+import type { ActionFlow, PlayerState } from '../../contract/types'
+import { registerAdHocAction } from '../../actions/helpers/ad-hoc-action-registry'
+import { getPlayerActionSpaceConfig } from '../player-action-space'
+import { isImprovementPledged } from '../../domain/pledged-improvement'
+
+const CARD_ID = 'H036_MadonnaStatue'
+const REMOVE = 'card_H036_MadonnaStatue_remove'
+
+const removable = (player: PlayerState) =>
+  [...player.improvements, ...player.minorPlayed].filter(id => id !== CARD_ID && !isImprovementPledged(player, id))
+const removeLeaf = (left: number): ActionFlow => ({ type: 'leaf', actionId: REMOVE, sourceCard: CARD_ID, params: { left } })
+
+registerAdHocAction({
+  id: REMOVE,
+  nameKey: `cards.${CARD_ID}.name`,
+  descriptionKey: `cards.${CARD_ID}.name`,
+  roundAvailable: 1,
+  gainPerRound: {},
+  canBeExecutedByPlayer: (_state, player) => removable(player).length > 0,
+  execute: ({ player }) => ({
+    type: 'request', promptKey: 'ui.interactionFlowSelect',
+    request: { kind: 'choice', options: removable(player).map(id => ({
+      value: id, labelKey: player.improvements.includes(id) ? `improvements.${id}.name` : `cards.${id}.name`, targetCard: { cardId: id, actionNameKeys: [] },
+    })) },
+  }),
+  resolveChoice: ({ state, player, params }, choice) => {
+    if (!removable(player).includes(choice)) return { type: 'fail', errorKey: 'log.actionFail' }
+    const left = Number(params?.left) - 1
+    state.actionSpaces = state.actionSpaces.filter(space => space.hostCardId !== choice && getPlayerActionSpaceConfig(space.id)?.cardId !== choice)
+    return { type: 'flow', flow: { type: 'seq', children: [
+      { type: 'leaf', actionId: 'special-effect', sourceCard: CARD_ID, params: { kind: 'return-card-to-board', cardId: choice } },
+      { type: 'leaf', actionId: 'special-effect', sourceCard: choice, params: { kind: 'remove-future-meeples' } },
+      left > 0 ? removeLeaf(left) : { type: 'leaf', actionId: 'reorganize', sourceCard: CARD_ID, actionContext: { onlyIfUnplaced: true } },
+    ] } }
+  },
+})
+
+const cardImpl = {
+  prerequisiteCheck: player => removable(player).length >= 2,
+  effect: { id: CARD_ID, onBuy: () => removeLeaf(2) },
+} satisfies CardImpl
 
 export const H036_MadonnaStatue = defineMinorCard({
   meta: {
@@ -12,6 +54,7 @@ export const H036_MadonnaStatue = defineMinorCard({
     vp: 2,
     prerequisite: "2 Improvements",
     improvementPrerequisites: { min: 2 },
-    implemented: false,
+    implemented: true,
   },
+  impl: cardImpl,
 })
