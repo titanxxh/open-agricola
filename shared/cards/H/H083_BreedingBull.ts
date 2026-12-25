@@ -1,4 +1,9 @@
 import { defineMinorCard } from '../card-source'
+import { getAssignedAnimalsByType } from '../../domain/animals'
+import { gainLeaf } from '../helpers/pay-gain-node'
+import type { ActionFlow } from '../../contract/types'
+
+const CARD_ID = 'H083_BreedingBull'
 
 export const H083_BreedingBull = defineMinorCard({
   meta: {
@@ -11,6 +16,36 @@ export const H083_BreedingBull = defineMinorCard({
     cost: { food: 2 },
     vp: 2,
     prerequisite: "No Cattle on any Farm",
-    implemented: false,
+    implemented: true,
+  },
+  impl: {
+    prerequisiteCheck: (_p, state) =>
+      !!state && state.players.every(player => !getAssignedAnimalsByType(player, state).cattle),
+    effect: {
+      id: CARD_ID,
+      onEndHarvest: (state, player) => {
+        const children = state.players
+          .filter(x => getAssignedAnimalsByType(x, state).cattle === 1 && (x.id === player.id || x.resources.food >= 1))
+          .map((x): ActionFlow => ({
+            type: 'seq',
+            optional: true,
+            targetPlayerId: x.id,
+            children: [
+              ...(x.id === player.id
+                ? []
+                : [
+                    {
+                      type: 'leaf' as const,
+                      actionId: 'gain',
+                      sourceCard: CARD_ID,
+                      params: { food: 1, payerId: x.id, recipientPlayerId: player.id },
+                    },
+                  ]),
+              gainLeaf(CARD_ID, { cattle: 1 }),
+            ],
+          }))
+        if (children.length) return { type: 'seq', children }
+      },
+    },
   },
 })

@@ -1,4 +1,8 @@
 import { defineOccupationCard } from '../card-source'
+import { getStableCountForCards } from '../../domain/stables'
+import { gainLeaf } from '../helpers/pay-gain-node'
+
+const CARD_ID = 'G136_StableArtificer'
 
 export const G136_StableArtificer = defineOccupationCard({
   meta: {
@@ -11,6 +15,19 @@ export const G136_StableArtificer = defineOccupationCard({
     cost: {},
     extraVp: true,
     players: "3+",
-    implemented: false,
+    implemented: true,
+  },
+  impl: {
+    effect: {
+      id: CARD_ID,
+      onBuy: state => {
+        const wood = [1, 3, 6, 9].filter(t => 14 - state.round >= t).length
+        if (wood) return gainLeaf(CARD_ID, { wood })
+      },
+      computeSharedPostScore: state =>
+        state.players
+          .filter(player => getStableCountForCards(player) === 4)
+          .map(player => ({ playerId: player.id, score: 3 })),
+    },
   },
 })
