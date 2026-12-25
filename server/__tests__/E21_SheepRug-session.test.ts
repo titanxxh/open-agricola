@@ -78,6 +78,14 @@ describe('E021_SheepRug session', () => {
     expect(resp.interaction.stateId === 'wait' ? resp.interaction.request.kind : resp.interaction.stateId).toBe('confirm-next-player')
   })
 
+  it('rejects a Wish for Children space occupied only by the owner', () => {
+    const session = setup(true)
+    const player = session.state.players[0]!
+    session.state.actionSpaces.find((space) => space.id === 'wish-children')!.takenBy = [{ playerId: player.id, workerId: player.workers[1]!.id }]
+    expect(session.getState().actionAvailability?.['wish-children']).toBe(false)
+    assertRejectedUnchanged(session, () => session.takeAction(0, 'wish-children'))
+  })
+
   describe('prerequisite "4 Sheep"', () => {
     it('blocks when player has fewer than 4 sheep on board', () => {
       const session = new GameSession(42)
