@@ -14941,7 +14941,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "prerequisite": "1 Field tile",
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -16315,7 +16315,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "4+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
 ]
@@ -18700,7 +18700,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "3+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -20542,7 +20542,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -20926,7 +20926,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -20953,7 +20953,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
