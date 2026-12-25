@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { getLogicalFields } from '../../shared/cards/helpers/card-field'
 import { mixedSession, revealSpace } from './_helpers/classic-mixed-session'
 import { flOptions } from './_helpers/classic-fl'
 import { goodsOf, offers, ok, playMinor, storedOn } from './_helpers/single-card-session'
@@ -92,4 +93,19 @@ it('adds to the crop sown under another crop', () => {
   if (r.interaction.stateId === 'wait' && r.interaction.request.kind === 'selection') r = ok(session.commitSelectionChoice(0, { positions: [{ row: 0, col: 1 }] }))
   expect(r.state.players[0]!.fields[0]!.stacks).toEqual([{ kind: 'vegetable', remaining: 3 }, { kind: 'grain', remaining: 3 }])
   expect(stored(r)).toEqual([1, 0])
+})
+
+it('adds to the pile sown under another crop on a card that is a field', () => {
+  const card = 'E070_CropRotationField'
+  const session = start({ grain: 1 })
+  const player = session.state.players[0]!
+  player.minorPlayed.push('CFL001_FarmCart', card)
+  player.fields = []
+  player.cardStates[card] = { extraData: { cardFieldStacks: [{ crop: 'vegetable', remaining: 2 }] } }
+  let r = sow(session, { row: -1, col: 5070, crop: 'grain' })
+  expect(offersCrop(r)).toBe(true)
+  r = ok(resolveNonSkipChoice(session, r))
+  if (r.interaction.stateId === 'wait' && r.interaction.request.kind === 'selection') r = ok(session.commitSelectionChoice(0, { positions: [{ row: -1, col: 5070 }] }))
+  expect(getLogicalFields(r.state.players[0]!)[0]!.stacks).toEqual([{ kind: 'grain', remaining: 4 }, { kind: 'vegetable', remaining: 2 }])
+  expect(stored(r)).toEqual([0, 0])
 })

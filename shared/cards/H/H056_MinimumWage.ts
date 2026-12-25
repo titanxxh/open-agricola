@@ -8,7 +8,7 @@ import { gainLeaf } from '../helpers/pay-gain-node'
 const CARD_ID = 'H056_MinimumWage'
 
 const wage = (player: PlayerState, round: number): ActionFlow | undefined => {
-  if (player.resources.food > 0 || readCardExtraData(player, CARD_ID, 'paidRound') === round) return
+  if (player.resources.food > 0 || (readCardExtraData<number>(player, CARD_ID, 'paidRound') ?? 0) >= round) return
   return { type: 'seq', children: [
     { type: 'leaf', actionId: 'special-effect', sourceCard: CARD_ID, targetPlayerId: player.id, params: { kind: 'set-extra-data', key: 'paidRound', value: round } },
     { ...gainLeaf(CARD_ID, { food: 1 }), targetPlayerId: player.id },

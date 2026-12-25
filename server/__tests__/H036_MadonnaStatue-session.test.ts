@@ -3,7 +3,8 @@ import { bonusScore } from './_helpers/card-play-lifecycle'
 import { mixedSession } from './_helpers/classic-mixed-session'
 import { endRound, offers, ok, playMinor, scheduled, settle } from './_helpers/single-card-session'
 import { holdWorkerOnCard } from '../../shared/cards/helpers/card-held-workers'
-import { workersAvailable } from '../../shared/domain/player'
+import { reserveSupplyWorker } from '../../shared/domain/supply-workers'
+import { inactiveWorkersInSupply, workersAvailable } from '../../shared/domain/player'
 import type { GameState, PlayerState } from '../../shared/contract/types'
 
 const id = 'H036_MadonnaStatue'
@@ -80,6 +81,26 @@ it('keeps people held on a removed improvement away until the Returning Home Pha
   expect(workersAvailable(r.state, r.state.players[0]!)).toBe(home - 1)
   const next = endRound(session)
   expect(workersAvailable(next.state, next.state.players[0]!)).toBe(home + 1)
+})
+
+it('returns a person from the supply that waits on a removed improvement to the supply', () => {
+  const card = 'H010_CheerfulAnticipation'
+  const session = start(['Major_Joinery'], [card, 'G055_Aquavit'], (_, p) => { reserveSupplyWorker(p, card) })
+  const supply = inactiveWorkersInSupply(session.state.players[0]!).length
+  playMinor(session, id)
+  ok(session.resolveChoice(0, 'Major_Joinery'))
+  const player = ok(session.resolveChoice(0, card)).state.players[0]!
+  expect(inactiveWorkersInSupply(player)).toHaveLength(supply + 1)
+  expect(player.workers.some(worker => worker.supplyUse)).toBe(false)
+})
+
+it('leaves a person waiting on an improvement that stays', () => {
+  const card = 'H010_CheerfulAnticipation'
+  const session = start(['Major_Joinery'], [card, 'G055_Aquavit'], (_, p) => { reserveSupplyWorker(p, card) })
+  playMinor(session, id)
+  ok(session.resolveChoice(0, 'Major_Joinery'))
+  const player = ok(session.resolveChoice(0, 'G055_Aquavit')).state.players[0]!
+  expect(player.workers.filter(worker => worker.supplyUse?.sourceCard === card)).toHaveLength(1)
 })
 
 it.each([

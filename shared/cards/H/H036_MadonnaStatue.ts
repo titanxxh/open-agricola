@@ -4,6 +4,7 @@ import type { ActionFlow, ActionSpace, GameState, PlayerState } from '../../cont
 import { registerAdHocAction } from '../../actions/helpers/ad-hoc-action-registry'
 import { getWorkersHeldOnCard, holdWorkersOnCard } from '../helpers/card-held-workers'
 import { getPlayerActionSpaceConfig } from '../player-action-space'
+import { releaseSupplyWorker } from '../../domain/supply-workers'
 import { isImprovementPledged } from '../../domain/pledged-improvement'
 
 const CARD_ID = 'H036_MadonnaStatue'
@@ -44,6 +45,9 @@ registerAdHocAction({
     const left = Number(params?.left) - 1
     removeSpaces(state, choice)
     keepAway(player, getWorkersHeldOnCard(player, choice))
+    for (const worker of player.workers) {
+      if (worker.supplyUse?.sourceCard === choice && worker.supplyUse.status === 'reserved') releaseSupplyWorker(state, player, worker)
+    }
     return { type: 'flow', flow: { type: 'seq', children: [
       { type: 'leaf', actionId: 'special-effect', sourceCard: CARD_ID, params: { kind: 'return-card-to-board', cardId: choice } },
       { type: 'leaf', actionId: 'special-effect', sourceCard: choice, params: { kind: 'remove-future-meeples' } },
