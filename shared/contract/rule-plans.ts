@@ -14,7 +14,7 @@ export type RuleJson = null | boolean | number | string | readonly RuleJson[] | 
 export type RuleOperation = RuleFixedOperation | RuleActivatedOperation
 export type RuleBody =
   | { kind: 'operation'; operation: RuleOperation }
-  | { kind: 'action'; actionId: RuleActionId; params?: Readonly<Record<string, RuleJson>>; policy?: { trueAction?: false; maxRooms?: number; exactCost?: Partial<Resource>; fencePolicy?: { costPolicy: { fence: Partial<Resource> } } } }
+  | { kind: 'action'; actionId: RuleActionId; params?: Readonly<Record<string, RuleJson>>; policy?: { trueAction?: false; exactCost?: Partial<Resource>; fencePolicy?: { costPolicy: { fence: Partial<Resource> } } } }
   | { kind: 'gain'; resources: Readonly<Partial<Record<keyof Resource, RuleAmount>>> }
   | { kind: 'seq' | 'xor' | 'or' | 'parallel'; children: readonly RuleBody[] }
   | { kind: 'optional'; body: RuleBody; promptKey?: PromptKey }

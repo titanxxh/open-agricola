@@ -1,22 +1,9 @@
 import { defineMinorCard } from '../card-source'
 import { queueFutureMeeplesFlow } from '../../actions/effects/internal/future-meeples'
-import type { TimedRule } from '../../contract/rule-plans'
-import { timedEventFlow } from '../timed-rule-obligations'
+import { createEventQuery } from '../../events/query'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'B014_Hawktower'
-
-const timedRules = [{
-  retainAfterCardLeaves: true,
-  key: 'free-stone-room',
-  at: { kind: 'future-source', phase: 'afterReceive' },
-  body: {
-    kind: 'condition', condition: { kind: 'house-type', houseType: 'stone' },
-    body: { kind: 'optional', body: {
-      kind: 'action', actionId: 'construct', policy: { maxRooms: 1, exactCost: {}, trueAction: false },
-    } },
-  },
-}] satisfies readonly TimedRule[]
 
 const cardImpl = {
   listeners: [{
@@ -24,9 +11,17 @@ const cardImpl = {
     cardIds: [CARD_ID],
     phases: ['after'],
     actions: ['receive'],
-    handler: context => {
-      const flow = timedEventFlow(context, CARD_ID, timedRules, 'afterReceive')
-      return flow ? { flow, sourceCard: CARD_ID } : undefined
+    handler: ({ player, actionEvents }) => {
+      const received = createEventQuery(actionEvents ?? []).has('futureMeeple.resolved', event =>
+        event.cardId === CARD_ID && event.playerId === player.id && event.roomType !== undefined)
+      if (!received || player.houseType !== 'stone') return
+      return {
+        sourceCard: CARD_ID,
+        flow: {
+          type: 'leaf', actionId: 'construct', sourceCard: CARD_ID, optional: true,
+          actionContext: { maxRooms: 1, exactCost: {}, allowedRoomTypes: ['stone'], trueAction: false },
+        },
+      }
     },
   }],
   prerequisiteCheck: (_player, state) => {
@@ -35,7 +30,6 @@ const cardImpl = {
   },
   effect: {
   id: CARD_ID,
-  timedRules,
   onBuy: (state, player) => {
     return queueFutureMeeplesFlow(state, {
       cardId: CARD_ID,
