@@ -1,61 +1,5 @@
-import { playerHasCardCapability } from '../../helpers/card-type'
 import { defineOccupationCard } from '../../card-source'
-import type { CardImpl } from '../../registry'
-import { readPrivateCardData, writePrivateCardData, incCounter } from '../../helpers/card-state'
-
-const CARD_ID = 'CWM053_VillageFool'
-
-const cardImpl = {
-  effect: {
-    id: CARD_ID,
-    onRoundStart: (_state, player) => {
-      if (playerHasCardCapability(player, 'preventsHandDiscard')) return
-      const hand = [...player.occupationHand, ...player.minorHand].filter(
-        (id) => id !== '__test_placeholder__',
-      )
-      if (!hand.length) return
-      writePrivateCardData(player, CARD_ID, 'choices', hand)
-      return {
-        type: 'leaf',
-        actionId: 'emit-choice',
-        sourceCard: CARD_ID,
-        optional: true,
-        params: {
-          options: hand.map((id, i) => ({ value: 'store:' + i, labelKey: `cards.${id}.name` })),
-        },
-      }
-    },
-    resolveChoice: (_state, player, choice, context) => {
-      if (!choice.startsWith('store:') || playerHasCardCapability(player, 'preventsHandDiscard'))
-        return
-      const id = readPrivateCardData<string[]>(player, CARD_ID, 'choices')?.[
-        Number(choice.slice(6))
-      ]
-      if (!id || (!player.occupationHand.includes(id) && !player.minorHand.includes(id))) return
-      const stored = readPrivateCardData<string[]>(player, CARD_ID, 'stored') ?? []
-      writePrivateCardData(player, CARD_ID, 'stored', [...stored, id])
-      player.occupationHand = player.occupationHand.filter((card) => card !== id)
-      player.minorHand = player.minorHand.filter((card) => card !== id)
-      incCounter(player, CARD_ID, 'cards', 1)
-      context?.emitPrivateEvent?.({
-        schemaVersion: 1,
-        type: 'private.handChanged',
-        recipientPlayerId: player.id,
-        cardIds: [id],
-        cardType: 'mixed',
-        reason: 'card-effect',
-        sourceCard: CARD_ID,
-      })
-    },
-    computeBonusScore: (_state, player) => {
-      const count = player.cardStates[CARD_ID]?.counters?.cards ?? 0
-      return count - [3, 5, 7, 9].filter((n) => n <= count).length
-    },
-    getStatePresentation: (player) => ({
-      counters: { cards: player.cardStates[CARD_ID]?.counters?.cards ?? 0 },
-    }),
-  },
-} satisfies CardImpl
+import { villageFoolImpl } from '../../helpers/village-fool'
 
 export const CWM053_VillageFool = defineOccupationCard({
   meta: {
@@ -73,7 +17,7 @@ export const CWM053_VillageFool = defineOccupationCard({
     implemented: true,
     artUrl: '/assets/classic/CWM/CWM053.png',
   },
-  impl: cardImpl,
+  impl: villageFoolImpl('CWM053_VillageFool'),
 })
 
 export const CWM053_VillageFool_impl = CWM053_VillageFool.impl

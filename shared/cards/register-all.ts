@@ -1142,6 +1142,7 @@ import { F078_FullBottomedWig } from './F/F078_FullBottomedWig'
 import { F079_ParkCemetery } from './F/F079_ParkCemetery'
 import { F080_MountainCave } from './F/F080_MountainCave'
 import { F081_StorageShed } from './F/F081_StorageShed'
+import { F082_VillageSchool } from './F/F082_VillageSchool'
 import { F083_Ram } from './F/F083_Ram'
 import { F084_ParForceHunting } from './F/F084_ParForceHunting'
 import { F085_CountryDoctor } from './F/F085_CountryDoctor'
@@ -1157,6 +1158,7 @@ import { F094_Understudy } from './F/F094_Understudy'
 import { F095_Businesswoman } from './F/F095_Businesswoman'
 import { F096_Wintercrafter } from './F/F096_Wintercrafter'
 import { F097_FarmSchoolGraduate } from './F/F097_FarmSchoolGraduate'
+import { F098_VillageFool } from './F/F098_VillageFool'
 import { F099_Glutton } from './F/F099_Glutton'
 import { F100_CloisterDweller } from './F/F100_CloisterDweller'
 import { F101_AwardWinner } from './F/F101_AwardWinner'
@@ -1181,6 +1183,7 @@ import { F123_Politician } from './F/F123_Politician'
 import { F124_GemHunter } from './F/F124_GemHunter'
 import { F125_Stroller } from './F/F125_Stroller'
 import { F126_Singer } from './F/F126_Singer'
+import { F127_LadyInWaiting } from './F/F127_LadyInWaiting'
 import { F128_GrainLover } from './F/F128_GrainLover'
 import { F129_Diplomat } from './F/F129_Diplomat'
 import { F130_FishermansApprentice } from './F/F130_FishermansApprentice'
@@ -1236,8 +1239,10 @@ import { G015_UndergroundShed } from './G/G015_UndergroundShed'
 import { G016_ImportedTimber } from './G/G016_ImportedTimber'
 import { G017_PlowFeast } from './G/G017_PlowFeast'
 import { G018_PlowmansLunch } from './G/G018_PlowmansLunch'
+import { G019_ScrapyardPlow } from './G/G019_ScrapyardPlow'
 import { G020_GuestPlow } from './G/G020_GuestPlow'
 import { G021_StoryBooks } from './G/G021_StoryBooks'
+import { G022_ForeignLabor } from './G/G022_ForeignLabor'
 import { G023_Woodwork } from './G/G023_Woodwork'
 import { G024_MoorPond } from './G/G024_MoorPond'
 import { G025_Runestone } from './G/G025_Runestone'
@@ -1332,6 +1337,7 @@ import { G121_SoilNutritionist } from './G/G121_SoilNutritionist'
 import { G122_JunkDealer } from './G/G122_JunkDealer'
 import { G123_Surveyor } from './G/G123_Surveyor'
 import { G124_Gelder } from './G/G124_Gelder'
+import { G125_VillageHead } from './G/G125_VillageHead'
 import { G126_Contractor } from './G/G126_Contractor'
 import { G127_ZealousFarmer } from './G/G127_ZealousFarmer'
 import { G128_PlowDealMaker } from './G/G128_PlowDealMaker'
@@ -1423,6 +1429,7 @@ import { H053_LandingNet } from './H/H053_LandingNet'
 import { H055_Slaughterhouse } from './H/H055_Slaughterhouse'
 import { H056_MinimumWage } from './H/H056_MinimumWage'
 import { H057_LoveLetters } from './H/H057_LoveLetters'
+import { H058_Poorhouse } from './H/H058_Poorhouse'
 import { H059_MilkingShed } from './H/H059_MilkingShed'
 import { H060_BakersKitchen } from './H/H060_BakersKitchen'
 import { H061_SimpleFireplace } from './H/H061_SimpleFireplace'
@@ -1430,6 +1437,7 @@ import { H062_RamMill } from './H/H062_RamMill'
 import { H063_Millstone } from './H/H063_Millstone'
 import { H064_WaterMill } from './H/H064_WaterMill'
 import { H066_GrainCart } from './H/H066_GrainCart'
+import { H067_Clapper } from './H/H067_Clapper'
 import { H068_TurnipField } from './H/H068_TurnipField'
 import { H069_ForestFruitBooth } from './H/H069_ForestFruitBooth'
 import { H070_PotatoDibber } from './H/H070_PotatoDibber'
@@ -2796,6 +2804,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'F079_ParkCemetery': F079_ParkCemetery.impl,
   'F080_MountainCave': F080_MountainCave.impl,
   'F081_StorageShed': F081_StorageShed.impl,
+  'F082_VillageSchool': F082_VillageSchool.impl,
   'F083_Ram': F083_Ram.impl,
   'F084_ParForceHunting': F084_ParForceHunting.impl,
   'F085_CountryDoctor': F085_CountryDoctor.impl,
@@ -2811,6 +2820,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'F095_Businesswoman': F095_Businesswoman.impl,
   'F096_Wintercrafter': F096_Wintercrafter.impl,
   'F097_FarmSchoolGraduate': F097_FarmSchoolGraduate.impl,
+  'F098_VillageFool': F098_VillageFool.impl,
   'F099_Glutton': F099_Glutton.impl,
   'F100_CloisterDweller': F100_CloisterDweller.impl,
   'F101_AwardWinner': F101_AwardWinner.impl,
@@ -2835,6 +2845,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'F124_GemHunter': F124_GemHunter.impl,
   'F125_Stroller': F125_Stroller.impl,
   'F126_Singer': F126_Singer.impl,
+  'F127_LadyInWaiting': F127_LadyInWaiting.impl,
   'F128_GrainLover': F128_GrainLover.impl,
   'F129_Diplomat': F129_Diplomat.impl,
   'F130_FishermansApprentice': F130_FishermansApprentice.impl,
@@ -2890,8 +2901,10 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'G016_ImportedTimber': G016_ImportedTimber.impl,
   'G017_PlowFeast': G017_PlowFeast.impl,
   'G018_PlowmansLunch': G018_PlowmansLunch.impl,
+  'G019_ScrapyardPlow': G019_ScrapyardPlow.impl,
   'G020_GuestPlow': G020_GuestPlow.impl,
   'G021_StoryBooks': G021_StoryBooks.impl,
+  'G022_ForeignLabor': G022_ForeignLabor.impl,
   'G023_Woodwork': G023_Woodwork.impl,
   'G024_MoorPond': G024_MoorPond.impl,
   'G025_Runestone': G025_Runestone.impl,
@@ -2986,6 +2999,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'G122_JunkDealer': G122_JunkDealer.impl,
   'G123_Surveyor': G123_Surveyor.impl,
   'G124_Gelder': G124_Gelder.impl,
+  'G125_VillageHead': G125_VillageHead.impl,
   'G126_Contractor': G126_Contractor.impl,
   'G127_ZealousFarmer': G127_ZealousFarmer.impl,
   'G128_PlowDealMaker': G128_PlowDealMaker.impl,
@@ -3077,6 +3091,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'H055_Slaughterhouse': H055_Slaughterhouse.impl,
   'H056_MinimumWage': H056_MinimumWage.impl,
   'H057_LoveLetters': H057_LoveLetters.impl,
+  'H058_Poorhouse': H058_Poorhouse.impl,
   'H059_MilkingShed': H059_MilkingShed.impl,
   'H060_BakersKitchen': H060_BakersKitchen.impl,
   'H061_SimpleFireplace': H061_SimpleFireplace.impl,
@@ -3084,6 +3099,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'H063_Millstone': H063_Millstone.impl,
   'H064_WaterMill': H064_WaterMill.impl,
   'H066_GrainCart': H066_GrainCart.impl,
+  'H067_Clapper': H067_Clapper.impl,
   'H068_TurnipField': H068_TurnipField.impl,
   'H069_ForestFruitBooth': H069_ForestFruitBooth.impl,
   'H070_PotatoDibber': H070_PotatoDibber.impl,

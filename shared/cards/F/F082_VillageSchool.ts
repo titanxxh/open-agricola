@@ -1,4 +1,5 @@
 import { defineMinorCard } from '../card-source'
+import { villageSchoolImpl } from '../helpers/village-school'
 
 export const F082_VillageSchool = defineMinorCard({
   meta: {
@@ -12,6 +13,7 @@ export const F082_VillageSchool = defineMinorCard({
     vp: 1,
     prerequisite: "1 Occupation",
     occupationPrerequisites: { min: 1 },
-    implemented: false,
+    implemented: true,
   },
+  impl: villageSchoolImpl('F082_VillageSchool'),
 })
