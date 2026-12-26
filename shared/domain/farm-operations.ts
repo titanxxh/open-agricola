@@ -164,12 +164,6 @@ export function commitFarmOperation(player: PlayerState, operation: FarmOperatio
     : { ...result, kind: operation.kind }
 }
 
-export function commitFirstAvailableRoom(player: PlayerState, sourceCardId?: string, eventSink?: EventSink): FarmOperationResult | undefined {
-  const used = getUsedFarmyardTileKeys(player)
-  const position = getFarmyardTilePositions(player).find(tile => !used.has(positionKey(tile)))
-  return position ? commitFarmOperation(player, { kind: 'rooms', positions: [position], sourceCardId }, eventSink) : undefined
-}
-
 export const addFarmyardSpaceState = (
   player: PlayerState,
   state: FarmyardSpaceState,

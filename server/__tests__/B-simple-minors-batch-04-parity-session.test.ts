@@ -166,7 +166,11 @@ describe('B014 Hawktower parity', () => {
 
   it('B014 S3: a stone-house owner may build the scheduled stone room for free in round 12', () => {
     const session = due('stone')
-    const response = session.performRoundEnd()
+    let response = session.performRoundEnd()
+    expect(response.state.players[0]!.rooms).toBe(2)
+    if (response.interaction.stateId !== 'wait' || response.interaction.request.kind !== 'choice') throw new Error('Hawktower offer missing')
+    session.resolveChoice(0, response.interaction.request.options[0]!.value)
+    response = session.commitSelectionChoice(0, { rooms: [{ row: 0, col: 0 }] })
     expect(response.state.players[0]!.rooms).toBe(3)
     expect(response.state.futureMeeples).toEqual([])
   })

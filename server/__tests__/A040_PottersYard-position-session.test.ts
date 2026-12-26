@@ -525,6 +525,8 @@ describe('A040 original clay positions', () => {
       else if (request.kind === 'select-trigger' && options(response).some(option => option.sourceCard === CARD)) {
         response = choose(session, response, options(response).find(option => option.sourceCard === CARD)!.value)
       }
+      else if (request.kind === 'choice' && request.options[0]?.sourceCard === 'B014_Hawktower') response = choose(session, response, request.options[0].value)
+      else if (request.kind === 'farm-select') response = session.commitSelectionChoice(0, { rooms: [{ row: 0, col: 0 }] })
       else if (options(response).some(option => option.value === '__skip__')) response = choose(session, response, '__skip__')
       else throw new Error(`Unexpected round interaction: ${JSON.stringify(response.interaction)}`)
       expect(response.ok, response.error).toBe(true)
