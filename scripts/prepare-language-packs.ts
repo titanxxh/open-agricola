@@ -6,6 +6,7 @@ import { parseLanguageManifest, parseLanguagePack } from '../shared/i18n'
 
 type LanguageRef = { repository: string; revision: string; manifestSha256: string }
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex')
+const RETRY_DELAYS_MS = [1_000, 2_000, 4_000, 8_000, 15_000]
 const isMissingFile = (error: unknown) => error instanceof Error && 'code' in error && error.code === 'ENOENT'
 
 function publishCache(path: string, content: string) {
@@ -41,8 +42,10 @@ export async function prepareLanguagePacks(root = resolve('.')) {
         if (!response.ok) throw new Error(`Language download failed: ${path} (${response.status})`)
         return await response.text()
       } catch (error) {
-        if (attempt === 2) throw error
-        await new Promise(resolve => setTimeout(resolve, 200 * (attempt + 1)))
+        const delay = RETRY_DELAYS_MS[attempt]
+        if (delay === undefined) throw error
+        console.warn(`[prepare-language-packs] retrying ${path} in ${delay} ms: ${error instanceof Error ? error.message : String(error)}`)
+        await new Promise(resolve => setTimeout(resolve, delay))
       }
     }
   }

@@ -9,6 +9,8 @@ import { prepareLanguagePacks } from '../prepare-language-packs'
 
 const roots: string[] = []
 afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
@@ -57,6 +59,33 @@ describe('pinned language package preparation', () => {
     await prepareLanguagePacks(root)
     expect(fetch).toHaveBeenCalledTimes(1)
     expect(readFileSync(join(root, 'public/i18n', file), 'utf8')).toBe(pack)
+  })
+
+  it('keeps retrying while the language host is unavailable for tens of seconds', async () => {
+    const { root, file, pack } = fixture()
+    writeFileSync(join(root, 'public/i18n', file), 'corrupt')
+    vi.useFakeTimers()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const recoversAt = Date.now() + 20_000
+    vi.stubGlobal('fetch', vi.fn(async () => Date.now() < recoversAt ? new Response('', { status: 503 }) : new Response(pack)))
+    const prepared = expect(prepareLanguagePacks(root)).resolves.toMatchObject({ defaultLocale: 'fr' })
+    await vi.runAllTimersAsync()
+    await prepared
+    expect(readFileSync(join(root, 'public/i18n', file), 'utf8')).toBe(pack)
+  })
+
+  it('reports the failed path and status and keeps the cache when the language host stays unavailable', async () => {
+    const { root, file } = fixture()
+    writeFileSync(join(root, 'public/i18n', file), 'corrupt')
+    vi.useFakeTimers()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const fetch = vi.fn(async () => new Response('', { status: 503 }))
+    vi.stubGlobal('fetch', fetch)
+    const prepared = expect(prepareLanguagePacks(root)).rejects.toThrow(`Language download failed: packs/${file} (503)`)
+    await vi.runAllTimersAsync()
+    await prepared
+    expect(fetch).toHaveBeenCalledTimes(6)
+    expect(readFileSync(join(root, 'public/i18n', file), 'utf8')).toBe('corrupt')
   })
 
   it('preserves complete bytes for existing and new readers across cache repair and preparation', async () => {
