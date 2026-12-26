@@ -1,4 +1,6 @@
-export const LESSONS_SPACE_IDS = ['lessons', 'lessons-3', 'lessons-4', 'lessons-56-2f', 'lessons-56-variable'] as const
+export const PRIVATE_SCHOOL_ID = 'F023_PrivateSchool'
+
+export const LESSONS_SPACE_IDS = ['lessons', 'lessons-3', 'lessons-4', 'lessons-56-2f', 'lessons-56-variable', PRIVATE_SCHOOL_ID] as const
 
 export type LessonsSpaceId = typeof LESSONS_SPACE_IDS[number]
 

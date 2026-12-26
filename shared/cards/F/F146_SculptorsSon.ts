@@ -3,14 +3,13 @@ import type { CardImpl } from '../registry'
 import type { PlayerState, Resource } from '../../contract/types'
 import { createEventQuery } from '../../events/query'
 import { playerHasCardCapability } from '../helpers/card-type'
-import { BASKETMAKER_IDS } from '../helpers/major-copies'
 import { gainLeaf } from '../helpers/pay-gain-node'
 
 const CARD_ID = 'F146_SculptorsSon'
 const BONUSES: { good: keyof Resource; amount: number; owned: (player: PlayerState) => boolean }[] = [
   { good: 'wood', amount: 2, owned: player => playerHasCardCapability(player, 'joineryIdentity') },
   { good: 'clay', amount: 2, owned: player => playerHasCardCapability(player, 'potteryIdentity') },
-  { good: 'reed', amount: 1, owned: player => player.improvements.some(id => BASKETMAKER_IDS.includes(id)) },
+  { good: 'reed', amount: 1, owned: player => playerHasCardCapability(player, 'basketmakerIdentity') },
 ]
 
 const cardImpl = {

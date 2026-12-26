@@ -3,7 +3,7 @@ import type { CardImpl } from '../registry'
 import { newbornCount } from '../../domain/player'
 import { getOccupationActionCost, hasPlayableOccupationChoice } from '../../actions/effects/occupation'
 import { gainLeaf } from '../helpers/pay-gain-node'
-import { isLessonsSpaceId } from '../helpers/lessons-spaces'
+import { isLessonsSpaceId, PRIVATE_SCHOOL_ID } from '../helpers/lessons-spaces'
 import { evaluateWithGrantedResources } from '../helpers/reserved-resources'
 
 const CARD_ID = 'H097_PrimarySchoolTeacher'
@@ -16,7 +16,7 @@ const cardImpl = {
       const gain = gainLeaf(CARD_ID, { food: 2 })
       const prices = new Set<number>()
       const choices = s.actionSpaces.flatMap(space => {
-        if (!isLessonsSpaceId(space.id)) return []
+        if (!isLessonsSpaceId(space.id) || (space.id === PRIVATE_SCHOOL_ID && !p.minorPlayed.includes(PRIVATE_SCHOOL_ID))) return []
         const exactCost = getOccupationActionCost(p, space.id)
         const price = exactCost.food ?? 0
         if (prices.has(price) || !evaluateWithGrantedResources(s, p, { food: 2 }, (state, player) =>

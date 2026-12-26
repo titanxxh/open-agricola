@@ -23,6 +23,7 @@ export const Major_Basket = defineMajorCard({
   cost: { reed: 2, stone: 2 },
   vp: 2,
   extraVp: true,
+  basketmakerIdentity: true,
   exchanges: [{ from: { reed: 1 }, to: { food: 3 }, max: 1, triggers: ['harvest'] }],
   waresSalesmanGains: [{ reed: 2 }],
   desc: [
@@ -44,6 +45,7 @@ export const Major_Basket2 = defineMajorCard({
   cost: { reed: 2, stone: 3 },
   vp: 2,
   extraVp: true,
+  basketmakerIdentity: true,
   exchanges: [{ from: { reed: 1 }, to: { food: 3 }, max: 1, triggers: ['harvest'] }],
   waresSalesmanGains: [{ reed: 2 }],
   desc: [

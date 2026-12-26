@@ -15,7 +15,7 @@ const afterLessonsPayListener: CardListenerRegistration = {
   actions: ['pay'],
   scope: 'opponent',
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (!isLessonsSpaceId(context.space?.id)) return
+    if (!isLessonsSpaceId(context.space?.id) || context.actionContext?.feeRecipientId) return
     const owner = context.ownerPlayer
     const payer = context.triggerPlayer ?? context.player
     if (!owner || payer.id === owner.id) return

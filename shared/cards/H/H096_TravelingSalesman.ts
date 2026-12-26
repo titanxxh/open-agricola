@@ -1,8 +1,65 @@
 import { defineOccupationCard } from '../card-source'
+import type { ActionFlow } from '../../contract/types'
+import { readImprovementTypes } from '../../actions/effects/improvement'
+import { isMinorImprovementPlayable } from '../../actions/helpers/improvement-helpers'
+import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
+import { getAvailableMajorImprovementIds } from '../major/supply'
+import type { CardImpl } from '../registry'
+
+const CARD_ID = 'H096_TravelingSalesman'
+
+const SWAPPED = 'travelingSalesmanSwapped'
+
+const isOpenPlay = (context: CardListenerContext) =>
+  context.actionContext?.[SWAPPED] !== true && !Array.isArray(context.params?.allowedPurchases)
+
+const canPlayTwoMinors = (context: CardListenerContext) =>
+  !context.actionContext?.checkedReplaceAction && isOpenPlay(context) && readImprovementTypes(context).includes('major')
+  && context.player.minorHand.length >= 2 && context.player.minorHand.some(id =>
+    isMinorImprovementPlayable(context.state, context.player, id, undefined, undefined, ['minor'], undefined, context.actionHooks))
+
+const playMinor = (): ActionFlow => ({
+  type: 'leaf', actionId: 'improvement', sourceCard: CARD_ID, params: { types: ['minor'] },
+  actionContext: { [SWAPPED]: true },
+})
+
+const listeners: CardListenerRegistration[] = [
+  {
+    id: 'H096-traveling-salesman-major',
+    cardIds: [CARD_ID],
+    actions: ['improvement'],
+    phases: ['computeChoiceCandidates'],
+    handler: context => {
+      if (!isOpenPlay(context) || readImprovementTypes(context).includes('major')) return
+      const extraOptions = getAvailableMajorImprovementIds(context.state)
+        .map(value => ({ value, labelKey: `improvements.${value}.name`, sourceCard: CARD_ID }))
+      if (extraOptions.length > 0) return { extraOptions, sourceCard: CARD_ID }
+    },
+  },
+  {
+    id: 'H096-traveling-salesman-minors',
+    cardIds: [CARD_ID],
+    actions: ['improvement'],
+    phases: ['computeReplace'],
+    handler: context => {
+      if (!canPlayTwoMinors(context)) return
+      return { decline: true, alternativeFlow: { type: 'seq', children: [playMinor(), playMinor()] }, sourceCard: CARD_ID }
+    },
+  },
+  {
+    id: 'H096-traveling-salesman-doable',
+    cardIds: [CARD_ID],
+    actions: ['improvement'],
+    phases: ['isDoable'],
+    handler: context => !context.doable && canPlayTwoMinors(context) ? { doable: true } : undefined,
+  },
+]
+
+const cardImpl = { listeners } satisfies CardImpl
 
 export const H096_TravelingSalesman = defineOccupationCard({
   meta: {
-    id: "H096_TravelingSalesman",
+    id: CARD_ID,
     name: "Traveling Salesman",
     deck: "H",
     number: 96,
@@ -10,6 +67,9 @@ export const H096_TravelingSalesman = defineOccupationCard({
     desc: ["Each time you play an Improvement, you can choose to build a Major instead of a Minor Improvement or play two Minor Improvements instead of a Major Improvement."],
     cost: {},
     players: "1+",
-    implemented: false,
+    implemented: true,
   },
+  impl: cardImpl,
 })
+
+export const H096_TravelingSalesman_impl = H096_TravelingSalesman.impl
