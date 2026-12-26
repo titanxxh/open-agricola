@@ -3,6 +3,7 @@ import { mixedSession, revealSpace } from './_helpers/classic-mixed-session'
 import { playImprovement } from './_helpers/card-play-lifecycle'
 import { confirmTurns } from './_helpers/classic-fl'
 import { goodsOf, ok } from './_helpers/single-card-session'
+import { getLogicalFields, mutateLogicalFields } from '../../shared/cards/helpers/card-field'
 import type { SessionResponse } from '../game/authoritative-session'
 
 const id = 'H067_Clapper'
@@ -40,4 +41,19 @@ it('stays silent on another space and when another player wishes for children', 
   const session = start()
   expect(crops(confirmTurns(session, ok(session.takeAction(0, 'forest'))))).toEqual([3, 2, 0, 1])
   expect(crops(ok(session.takeAction(1, 'wish-children')))).toEqual([3, 2, 0, 1])
+})
+
+it.each(['grain', 'vegetable'] as const)('adds 1 grain to a card field with two crops when %s is on top', top => {
+  const session = start()
+  const field = { fieldId: 'card:E070_CropRotationField', slot: 0 }
+  session.withCtx(() => {
+    const player = session.state.players[0]!
+    player.minorPlayed.push('E070_CropRotationField')
+    const mutations = mutateLogicalFields(session.state, player, { sourceCard: 'E070_CropRotationField' })
+    expect(mutations.place(field, top, 2)).toMatchObject({ ok: true })
+    expect(mutations.insertBottom(field, top === 'grain' ? 'vegetable' : 'grain', 2)).toMatchObject({ ok: true })
+  })
+  const player = ok(session.takeAction(0, 'wish-children')).state.players[0]!
+  const stacks = getLogicalFields(player).find(({ sourceCard }) => sourceCard === 'E070_CropRotationField')!.stacks
+  expect(Object.fromEntries(stacks.map(({ kind, remaining }) => [kind, remaining]))).toEqual({ grain: 3, vegetable: 2 })
 })

@@ -8,8 +8,9 @@ import { gainLeaf } from '../helpers/pay-gain-node'
 const CARD_ID = 'H067_Clapper'
 const GROW = 'card_H067_Clapper_grow'
 const grainFields = (player: PlayerState) => getLogicalFields(player).flatMap(field => {
-  const slot = [...field.slots].reverse().find(({ stack }) => stack?.kind === 'grain')
-  return slot ? [{ fieldId: field.id, slot: slot.index }] : []
+  const top = [...field.slots].reverse().find(({ stack }) => stack?.kind === 'grain')
+  const slot = top ?? field.slots.find(({ layers }) => layers.some(({ kind }) => kind === 'grain'))
+  return slot ? [{ target: { fieldId: field.id, slot: slot.index }, covered: !top }] : []
 })
 
 registerAdHocAction({
@@ -21,7 +22,10 @@ registerAdHocAction({
   canBeExecutedByPlayer: (_state, player) => grainFields(player).length > 0,
   execute: ({ state, player, eventSink }) => {
     const mutations = mutateLogicalFields(state, player, { sourceCard: CARD_ID, eventSink })
-    for (const field of grainFields(player)) mutations.grow(field, 1)
+    for (const { target, covered } of grainFields(player)) {
+      if (covered) mutations.insertBottom(target, 'grain', 1)
+      else mutations.grow(target, 1)
+    }
     return { type: 'ok' }
   },
 })
