@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest'
-import { inactiveWorkersInSupply, markAllWorkersUsed } from '../../shared/domain/player'
+import { inactiveWorkersInSupply, markAllWorkersUsed, setActiveWorkerCount } from '../../shared/domain/player'
 import { reserveSupplyWorker } from '../../shared/domain/supply-workers'
 import { mixedSession } from './_helpers/classic-mixed-session'
 import { playOccupation } from './_helpers/card-play-lifecycle'
-import { goodsOf } from './_helpers/single-card-session'
+import { goodsOf, offers, ok } from './_helpers/single-card-session'
 import { autoAdvanceRoundEnd } from './_helpers/round-end'
 
 const id = 'F127_LadyInWaiting'
@@ -13,6 +13,16 @@ it.each([[4, 2], [5, 3]])('played in round %i leaves %i people in the supply', (
   const player = playOccupation(session, id).state.players[0]!
   expect(player.occupationPlayed).toContain(id)
   expect(inactiveWorkersInSupply(player)).toHaveLength(supply)
+})
+
+it.each([[4, false], [5, true]])('without people in the supply it can be played in round %i: %s', (round, playable) => {
+  const session = mixedSession(round, (_, player) => {
+    player.occupationHand = [id, 'A119_FirewoodCollector']
+    setActiveWorkerCount(player, 5)
+  }, 3)
+  const response = ok(session.takeAction(0, 'lessons-3'))
+  const option = offers(response).find(({ value }) => value === id)
+  expect(option !== undefined && option.disabled !== true).toBe(playable)
 })
 
 const wait = (round: number, food: number) => mixedSession(round, (state, player) => {
