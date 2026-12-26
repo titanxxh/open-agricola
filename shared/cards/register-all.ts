@@ -1076,6 +1076,7 @@ import { F007_WildGame } from './F/F007_WildGame'
 import { F008_WateringCan } from './F/F008_WateringCan'
 import { F009_WildBreeding } from './F/F009_WildBreeding'
 import { F010_Grotto } from './F/F010_Grotto'
+import { F011_CowBell } from './F/F011_CowBell'
 import { F012_KidsCorner } from './F/F012_KidsCorner'
 import { F013_FlatHill } from './F/F013_FlatHill'
 import { F014_Gimlet } from './F/F014_Gimlet'
@@ -1131,6 +1132,7 @@ import { F065_Cornrick } from './F/F065_Cornrick'
 import { F066_GrainElevator } from './F/F066_GrainElevator'
 import { F067_GardenersBothy } from './F/F067_GardenersBothy'
 import { F068_VegetableScoop } from './F/F068_VegetableScoop'
+import { F069_GrainMarket } from './F/F069_GrainMarket'
 import { F070_FlowerPots } from './F/F070_FlowerPots'
 import { F071_ArtistsGarden } from './F/F071_ArtistsGarden'
 import { F072_TuileriesGarden } from './F/F072_TuileriesGarden'
@@ -1178,6 +1180,8 @@ import { F113_CarrotFarmer } from './F/F113_CarrotFarmer'
 import { F114_GardeningEnthusiast } from './F/F114_GardeningEnthusiast'
 import { F115_LandscapeGardener } from './F/F115_LandscapeGardener'
 import { F116_Stonepiler } from './F/F116_Stonepiler'
+import { F117_WoodGatherers } from './F/F117_WoodGatherers'
+import { F118_ParquetSetter } from './F/F118_ParquetSetter'
 import { F120_DebrisDealer } from './F/F120_DebrisDealer'
 import { F121_TileMaker } from './F/F121_TileMaker'
 import { F122_GoodFriend } from './F/F122_GoodFriend'
@@ -1206,6 +1210,8 @@ import { F144_HarborMaster } from './F/F144_HarborMaster'
 import { F145_Miser } from './F/F145_Miser'
 import { F146_SculptorsSon } from './F/F146_SculptorsSon'
 import { F147_Journeyman } from './F/F147_Journeyman'
+import { F148_Cowboy } from './F/F148_Cowboy'
+import { F149_TowerBuilder } from './F/F149_TowerBuilder'
 import { F150_LateBloomer } from './F/F150_LateBloomer'
 import { F151_SundayWorker } from './F/F151_SundayWorker'
 import { F152_StoneTrader } from './F/F152_StoneTrader'
@@ -1417,6 +1423,8 @@ import { H035_LionsMound } from './H/H035_LionsMound'
 import { H036_MadonnaStatue } from './H/H036_MadonnaStatue'
 import { H037_Outhouse } from './H/H037_Outhouse'
 import { H038_Rake } from './H/H038_Rake'
+import { H039_Tavern } from './H/H039_Tavern'
+import { H040_PilgrimageSite } from './H/H040_PilgrimageSite'
 import { H041_BirdTrap } from './H/H041_BirdTrap'
 import { H043_CarpPond } from './H/H043_CarpPond'
 import { H044_Dovecote } from './H/H044_Dovecote'
@@ -1463,6 +1471,7 @@ import { H087_HouseDecorator } from './H/H087_HouseDecorator'
 import { H088_FenceOverseer } from './H/H088_FenceOverseer'
 import { H089_StableProvider } from './H/H089_StableProvider'
 import { H090_SelfMadeMan } from './H/H090_SelfMadeMan'
+import { H091_FieldServant } from './H/H091_FieldServant'
 import { H092_SchoolDropout } from './H/H092_SchoolDropout'
 import { H093_HunterAndGatherer } from './H/H093_HunterAndGatherer'
 import { H094_Anatomist } from './H/H094_Anatomist'
@@ -1513,6 +1522,7 @@ import { H142_LandAgent } from './H/H142_LandAgent'
 import { H143_StoneAcquisitor } from './H/H143_StoneAcquisitor'
 import { H144_ReedCollector } from './H/H144_ReedCollector'
 import { H145_CeremonyPlanner } from './H/H145_CeremonyPlanner'
+import { H146_TopPerformer } from './H/H146_TopPerformer'
 import { H147_BullKeeper } from './H/H147_BullKeeper'
 import { H148_SheepHerder } from './H/H148_SheepHerder'
 import { H149_FoundingFather } from './H/H149_FoundingFather'
@@ -2744,6 +2754,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'F008_WateringCan': F008_WateringCan.impl,
   'F009_WildBreeding': F009_WildBreeding.impl,
   'F010_Grotto': F010_Grotto.impl,
+  'F011_CowBell': F011_CowBell.impl,
   'F012_KidsCorner': F012_KidsCorner.impl,
   'F013_FlatHill': F013_FlatHill.impl,
   'F014_Gimlet': F014_Gimlet.impl,
@@ -2799,6 +2810,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'F066_GrainElevator': F066_GrainElevator.impl,
   'F067_GardenersBothy': F067_GardenersBothy.impl,
   'F068_VegetableScoop': F068_VegetableScoop.impl,
+  'F069_GrainMarket': F069_GrainMarket.impl,
   'F070_FlowerPots': F070_FlowerPots.impl,
   'F071_ArtistsGarden': F071_ArtistsGarden.impl,
   'F072_TuileriesGarden': F072_TuileriesGarden.impl,
@@ -2846,6 +2858,8 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'F114_GardeningEnthusiast': F114_GardeningEnthusiast.impl,
   'F115_LandscapeGardener': F115_LandscapeGardener.impl,
   'F116_Stonepiler': F116_Stonepiler.impl,
+  'F117_WoodGatherers': F117_WoodGatherers.impl,
+  'F118_ParquetSetter': F118_ParquetSetter.impl,
   'F120_DebrisDealer': F120_DebrisDealer.impl,
   'F121_TileMaker': F121_TileMaker.impl,
   'F122_GoodFriend': F122_GoodFriend.impl,
@@ -2874,6 +2888,8 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'F145_Miser': F145_Miser.impl,
   'F146_SculptorsSon': F146_SculptorsSon.impl,
   'F147_Journeyman': F147_Journeyman.impl,
+  'F148_Cowboy': F148_Cowboy.impl,
+  'F149_TowerBuilder': F149_TowerBuilder.impl,
   'F150_LateBloomer': F150_LateBloomer.impl,
   'F151_SundayWorker': F151_SundayWorker.impl,
   'F152_StoneTrader': F152_StoneTrader.impl,
@@ -3085,6 +3101,8 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'H036_MadonnaStatue': H036_MadonnaStatue.impl,
   'H037_Outhouse': H037_Outhouse.impl,
   'H038_Rake': H038_Rake.impl,
+  'H039_Tavern': H039_Tavern.impl,
+  'H040_PilgrimageSite': H040_PilgrimageSite.impl,
   'H041_BirdTrap': H041_BirdTrap.impl,
   'H043_CarpPond': H043_CarpPond.impl,
   'H044_Dovecote': H044_Dovecote.impl,
@@ -3131,6 +3149,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'H088_FenceOverseer': H088_FenceOverseer.impl,
   'H089_StableProvider': H089_StableProvider.impl,
   'H090_SelfMadeMan': H090_SelfMadeMan.impl,
+  'H091_FieldServant': H091_FieldServant.impl,
   'H092_SchoolDropout': H092_SchoolDropout.impl,
   'H093_HunterAndGatherer': H093_HunterAndGatherer.impl,
   'H094_Anatomist': H094_Anatomist.impl,
@@ -3181,6 +3200,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'H143_StoneAcquisitor': H143_StoneAcquisitor.impl,
   'H144_ReedCollector': H144_ReedCollector.impl,
   'H145_CeremonyPlanner': H145_CeremonyPlanner.impl,
+  'H146_TopPerformer': H146_TopPerformer.impl,
   'H147_BullKeeper': H147_BullKeeper.impl,
   'H148_SheepHerder': H148_SheepHerder.impl,
   'H149_FoundingFather': H149_FoundingFather.impl,
