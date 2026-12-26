@@ -1,4 +1,4 @@
-import type { ActionDefinition, ActionFlow, FutureMeepleResourceMap, GameState, PlayerState, Resource } from '../../contract/types'
+import type { ActionDefinition, FutureMeepleResourceMap, GameState, PlayerState, Resource } from '../../contract/types'
 import type { EventSink } from '../../contract/events'
 import { addCardResourceGained } from '../../cards/helpers/card-state'
 import { addResourcesFromCards } from '../../session/stats'
@@ -110,14 +110,9 @@ export const receiveAction: ActionDefinition = {
       ? new Set(params.futureMeepleIds.filter((id): id is string => typeof id === 'string')) : new Set<string>()
     const scheduled = state.futureMeeples.filter(entry => scheduledIds.has(entry.id)
       && entry.playerId === player.id && entry.round === state.round)
-    const roomFlows: ActionFlow[] = []
     const scheduledEntries = scheduled.map(entry => {
       const conditionMet = canReceiveScheduledEntry(player, entry.actionContext?.resourceCondition)
       const resources = conditionMet ? positiveResources(entry.resources) : {}
-      if (entry.roomType && player.houseType === entry.roomType) roomFlows.push({
-        type: 'leaf', actionId: 'construct', sourceCard: entry.cardId, optional: true,
-        actionContext: { maxRooms: 1, exactCost: {}, allowedRoomTypes: [entry.roomType], trueAction: false },
-      })
       eventSink?.emit<'futureMeeple.resolved'>({
         type: 'futureMeeple.resolved', playerId: player.id, cardId: entry.cardId,
         sourceCardId: entry.cardId,
@@ -144,7 +139,6 @@ export const receiveAction: ActionDefinition = {
         if (amount > 0) gained[key] = (gained[key] ?? 0) + amount
       }
     }
-    if (roomFlows.length > 0) return { type: 'flow', flow: { type: 'seq', children: roomFlows } }
     return { type: 'ok', resourcesGained: gained }
   },
 }

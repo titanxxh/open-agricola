@@ -60,18 +60,13 @@ describe('farmyard goods claim effect', () => {
     expect(events).toEqual([])
   })
 
-  it('leaves a scheduled room to an optional free construct and emits no room fact', () => {
+  it('resolves a scheduled room without building it', () => {
     const { context, state, player, events } = setup()
     player.houseType = 'stone'
     player.fields = [0, 1, 2].flatMap(row => [0, 1, 2, 3, 4].map(col => ({ row, col, stacks: [] })))
       .filter(tile => !player.roomTiles.some(room => room.row === tile.row && room.col === tile.col))
     state.futureMeeples = [{ id: 'room', playerId: player.id, cardId: 'scheduled-room', round: state.round, actionId: null, roomType: 'stone', resources: {} }]
-    expect(receiveAction.execute({ ...context, params: { futureMeepleIds: ['room'] } })).toEqual({
-      type: 'flow', flow: { type: 'seq', children: [{
-        type: 'leaf', actionId: 'construct', sourceCard: 'scheduled-room', optional: true,
-        actionContext: { maxRooms: 1, exactCost: {}, allowedRoomTypes: ['stone'], trueAction: false },
-      }] },
-    })
+    expect(receiveAction.execute({ ...context, params: { futureMeepleIds: ['room'] } })).toEqual({ type: 'ok', resourcesGained: {} })
     expect(player.rooms).toBe(2)
     expect(events.map(event => event.type)).toEqual(['futureMeeple.resolved'])
     expect(state.futureMeeples).toEqual([])

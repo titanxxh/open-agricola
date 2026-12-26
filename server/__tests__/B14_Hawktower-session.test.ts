@@ -86,6 +86,14 @@ describe('B14 Hawktower — session', () => {
     expect(built.state.players[0]!.rooms).toBe(3)
   })
 
+  it('keeps the scheduled room when the card has left play', () => {
+    const session = dueSession('stone', player => { player.minorPlayed = [] })
+    acceptRoom(session, session.performRoundEnd())
+    const built = session.commitSelectionChoice(0, { rooms: [{ row: 1, col: 1 }] })
+    expect(built.ok, built.error).toBe(true)
+    expect(built.state.players[0]!.rooms).toBe(3)
+  })
+
   it.each(['wood', 'clay'] as const)('discards the room without a prompt in a %s house', houseType => {
     const response = dueSession(houseType).performRoundEnd()
     expect(response.state.round).toBe(12)
