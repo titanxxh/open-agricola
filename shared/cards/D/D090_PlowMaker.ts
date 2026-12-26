@@ -1,8 +1,9 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookResult } from '../../actions/hooks'
-import { getPlowableTiles } from '../../actions/effects/plow'
+import { plowAction } from '../../actions/effects/plow'
 import { payLeaf } from '../helpers/pay-gain-node'
+import { evaluateWithReservedResources } from '../helpers/reserved-resources'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'D090_PlowMaker'
@@ -14,7 +15,8 @@ const listener: CardListenerRegistration = {
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const spaceId = context.space?.id
     if (spaceId !== 'farmland' && spaceId !== 'cultivation') return
-    if (getPlowableTiles(context.player).length < 2) return
+    if (!evaluateWithReservedResources(context.state, context.player, { food: 1 }, (state, player) =>
+      plowAction.canBeExecutedByPlayer(state, player, { actionHooks: context.actionHooks }))) return
     return {
       flow: {
         type: 'seq',
