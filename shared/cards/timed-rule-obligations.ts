@@ -39,9 +39,7 @@ export const timedEventFlow = (context: CardListenerContext, cardId: string, rul
   const due = timedRuleOccurrences(state, player, cardId, rules, phase, events).filter(occurrence => occurrence.round === state.round && occurrence.rule.at.phase === phase)
   const children = due.flatMap(occurrence => {
     if (phase === 'afterReceive') {
-      const query = createEventQuery(context.actionEvents ?? context.transactionEvents)
-      const received = query.has('futureMeeple.resolved', event => event.roomType !== undefined && event.cardId === cardId && event.playerId === player.id)
-        || query.has('resource.moved', event => event.reason === 'receive' && event.sourceCardId === cardId && event.to.kind === 'player' && event.to.playerId === player.id
+      const received = createEventQuery(context.actionEvents ?? context.transactionEvents).has('resource.moved', event => event.reason === 'receive' && event.sourceCardId === cardId && event.to.kind === 'player' && event.to.playerId === player.id
         && Object.values(event.resources).some(amount => amount > 0))
       return received ? [{ type: 'leaf' as const, actionId: 'resolve-timed-rule', sourceCard: cardId, params: { ruleKey: occurrence.rule.key, identity: occurrence.identity } }] : []
     }
