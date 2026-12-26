@@ -13826,7 +13826,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {
       "clay": 1
     },
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -14873,7 +14873,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "vp": 1,
     "prerequisite": "3 Grain Fields",
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -15586,7 +15586,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -15600,7 +15600,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -16014,7 +16014,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "4+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -16028,7 +16028,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "4+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -19622,6 +19622,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "name": "Tavern",
     "deck": "H",
     "number": 39,
+    "playerActionCardType": "minor",
     "category": "POINTS_PROVIDER",
     "desc": [
       "This card is an action space for all. A player who uses it gets 3 <FOOD>. If you use it, you get your choice of 3 <FOOD> or 2 <SCORE>."
@@ -19632,14 +19633,15 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     },
     "vp": 2,
     "extraVp": true,
-    "implemented": false,
-    "kind": "minor"
+    "implemented": true,
+    "kind": "playerAction"
   },
   {
     "id": "H040_PilgrimageSite",
     "name": "Pilgrimage Site",
     "deck": "H",
     "number": 40,
+    "playerActionCardType": "minor",
     "category": "GOODS_PROVIDER",
     "desc": [
       "This card is an action space for all. A player who uses it must pay you 1 <GRAIN> and gets 1 <VEGETABLE>, 1 <STONE>, and 1 <SCORE>. If you use it, pay to the general supply."
@@ -19647,8 +19649,8 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "extraVp": true,
     "prerequisite": "At least 3 <SCORE> on Improvements excluding Bonus Points",
-    "implemented": false,
-    "kind": "minor"
+    "implemented": true,
+    "kind": "playerAction"
   },
   {
     "id": "H041_BirdTrap",
@@ -20528,7 +20530,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -21586,7 +21588,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "3+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
