@@ -4,6 +4,7 @@ import type { ActionChoiceOption, ActionDefinition, ActionExecutionResult, Actio
 import type { CardPayment, EventSink } from '../../contract/events'
 import { meetsCardPrerequisites } from '../../cards/helpers/prerequisites'
 import { getOccupation } from '../../cards/registry-display'
+import { PRIVATE_SCHOOL_ID } from '../../cards/helpers/lessons-spaces'
 import { collectCardChoicePolicy } from '../../cards/card-listeners'
 import { describePaymentEffectPreview, PaymentSolver } from '../payment'
 import { ensureCardModifiers } from '../../cards/card-modifiers'
@@ -211,14 +212,15 @@ const getOccupationCost = (
   return cost
 }
 
-const occupationFeeSchedule = (spaceId: string): readonly number[] => {
+const occupationFeeSchedule = (player: PlayerState, spaceId: string): readonly number[] => {
+  if (spaceId === PRIVATE_SCHOOL_ID) return [player.minorPlayed.includes(PRIVATE_SCHOOL_ID) ? 0 : 1]
   if (spaceId === 'lessons-3' || spaceId === 'lessons-56-2f') return [2]
   if (spaceId === 'lessons-4' || spaceId === 'lessons-56-variable') return [1, 1, 2]
   return [0, 1]
 }
 
 const getLessonsCost = (player: PlayerState, spaceId: string) => {
-  const schedule = occupationFeeSchedule(spaceId)
+  const schedule = occupationFeeSchedule(player, spaceId)
   const base = schedule[Math.min(player.occupationPlayed.length, schedule.length - 1)] ?? 0
   let food = base
   for (const mod of player.activeModifiers ?? []) {
@@ -465,9 +467,10 @@ const buildOccupationInternalChildren = (
   occupationId: string,
   actionContext: Record<string, unknown> | undefined,
   reserveResources: Partial<Resource> | undefined,
+  feeRecipientId?: unknown,
 ): InternalActionChildren => ({
   beforeHostListeners: [
-    buildOccupationPayChild(payment, occupationId, actionContext, reserveResources),
+    buildOccupationPayChild(payment, occupationId, { ...actionContext, ...(feeRecipientId ? { feeRecipientId } : {}) }, reserveResources),
   ],
   afterHostCommitListeners: [
     {
@@ -487,7 +490,7 @@ export const playOccupationAction: ActionDefinition = {
   descriptionKey: 'actions.lessons.description',
   previewEffect: ({ state, player, space, params, previewMode, actionHooks }) => {
     if (previewMode === 'base') return !PaymentSolver.readExactCost(params)
-      ? { kind: 'occupationFees', food: occupationFeeSchedule(space.id) }
+      ? { kind: 'occupationFees', food: occupationFeeSchedule(player, space.id) }
       : { kind: 'payment', resourcesPaid: getOccupationActionBaseCost(player, space.id, params) ?? {} }
     const cost = getOccupationActionBaseCost(player, space.id, params)
     if (!cost) return undefined
@@ -570,6 +573,7 @@ export const playOccupationAction: ActionDefinition = {
         choice,
         childContext,
         choicePolicy.reserveResources,
+        actionContext?.feeRecipientId,
       ),
     }
   },

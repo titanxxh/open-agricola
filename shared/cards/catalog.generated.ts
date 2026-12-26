@@ -14005,6 +14005,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "name": "Private School",
     "deck": "F",
     "number": 23,
+    "playerActionCardType": "minor",
     "category": "ACTIONS_BOOSTER",
     "desc": [
       "This card is a __Lessons__ action space for all. A player who uses it must pay you 1 <FOOD> as the Occupation cost. You pay nothing to use it."
@@ -14018,8 +14019,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
       }
     ],
     "vp": 1,
-    "implemented": false,
-    "kind": "minor"
+    "kind": "playerAction"
   },
   {
     "id": "F024_KitchenTable",
@@ -15376,7 +15376,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -17127,7 +17127,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     },
     "vp": 1,
     "isCookery": true,
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -19856,7 +19856,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
       "Each time you use the Joinery, an upgrade thereof, or the Joiner to turn <WOOD> into <FOOD>, you get 1 additional <FOOD> per <WOOD>."
     ],
     "cost": {},
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -20597,7 +20597,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -21753,7 +21753,24 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "4+",
-    "implemented": false,
+    "basketmakerIdentity": true,
+    "alsoCountsAs": [
+      "major"
+    ],
+    "exchanges": [
+      {
+        "from": {
+          "reed": 1
+        },
+        "to": {
+          "food": 3
+        },
+        "max": 1,
+        "triggers": [
+          "harvest"
+        ]
+      }
+    ],
     "kind": "occupation"
   },
   {

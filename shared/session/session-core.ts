@@ -144,6 +144,7 @@ import { Scoring, playerBoard, type PlayerScoreSummary } from '../domain'
 import { reap } from '../actions/effects/reap.ts'
 import { breedLeaf } from '../actions/effects/breed'
 import { computeHarvestFeedingRequirement } from '../actions/helpers/harvest-feeding-requirement.ts'
+import { LESSONS_SPACE_IDS } from '../cards/helpers/lessons-spaces.ts'
 import { playerHasCardCapability } from '../cards/helpers/card-type.ts'
 import { releaseWorkerFromCard } from '../cards/helpers/card-held-workers.ts'
 import {
@@ -4324,17 +4325,8 @@ export class GameCore {
       actionAvailability['house-redevelopment'] === true
 
     const occupationCosts: { spaceId: string; cost: Partial<Resource> }[] = []
-    if (actionAvailability.lessons === true) {
-      occupationCosts.push({
-        spaceId: 'lessons',
-        cost: getOccupationActionCost(player, 'lessons'),
-      })
-    }
-    if (actionAvailability['lessons-4'] === true) {
-      occupationCosts.push({
-        spaceId: 'lessons-4',
-        cost: getOccupationActionCost(player, 'lessons-4'),
-      })
+    for (const spaceId of LESSONS_SPACE_IDS) {
+      if (actionAvailability[spaceId] === true) occupationCosts.push({ spaceId, cost: getOccupationActionCost(player, spaceId) })
     }
 
     const result: Record<string, boolean> = {}

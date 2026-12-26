@@ -5,10 +5,11 @@ import type { ActionFlow } from '../../contract/types'
 import { payLeaf } from '../helpers/pay-gain-node'
 import { jumpLeaf, isJumpChainContains } from '../helpers/jump-leaf'
 import { computeAllowedPlacementSpaces } from '../../actions/helpers/placement-availability'
+import { PRIVATE_SCHOOL_ID } from '../helpers/lessons-spaces'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'B152_JuniorArtist'
-const CANDIDATE_TARGETS = ['lessons-4', 'lessons', 'lessons-56-2f', 'lessons-56-variable', 'traveling-players', 'traveling-players-56'] as const
+const CANDIDATE_TARGETS = ['lessons-4', 'lessons', 'lessons-56-2f', 'lessons-56-variable', PRIVATE_SCHOOL_ID, 'traveling-players', 'traveling-players-56'] as const
 
 const listener: CardListenerRegistration = {
   id: 'B152-junior-artist-after-place-farmer',

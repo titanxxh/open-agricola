@@ -40,7 +40,7 @@ export const craftBuildingResource = (cardId: string): CraftResource | undefined
   const def = getCardDefinitionById(cardId)
   if (def?.joineryIdentity) return 'wood'
   if (def?.potteryIdentity) return 'clay'
-  if (cardId === 'Major_Basket' || cardId === 'Major_Basket2') return 'reed'
+  if (def?.basketmakerIdentity) return 'reed'
 }
 
 export const playerCraftBuildingIds = (player: PlayerState) =>

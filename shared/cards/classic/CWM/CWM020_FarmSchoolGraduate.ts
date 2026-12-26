@@ -1,6 +1,7 @@
 import { defineOccupationCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
 import type { CardListenerRegistration } from '../../card-listeners'
+import { isLessonsSpaceId } from '../../helpers/lessons-spaces'
 import { countOccupations } from '../../helpers/prerequisites'
 
 const CARD_ID = 'CWM020_FarmSchoolGraduate'
@@ -10,7 +11,7 @@ const noLessons: CardListenerRegistration = {
   cardIds: [CARD_ID],
   globalQuery: true,
   phases: ['isDoable'],
-  handler: (context) => (context.actionId.startsWith('lessons') ? { doable: false } : undefined),
+  handler: (context) => (context.actionId.startsWith('lessons') || isLessonsSpaceId(context.actionId) ? { doable: false } : undefined),
 }
 
 const cardImpl = {

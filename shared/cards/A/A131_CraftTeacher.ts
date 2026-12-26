@@ -2,7 +2,6 @@ import { defineOccupationCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { cardCountsAs, getCardDefinitionById } from '../helpers/card-type'
-import { BASKETMAKER_IDS } from '../helpers/major-copies'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'A131_CraftTeacher'
@@ -21,7 +20,7 @@ const listener: CardListenerRegistration = {
     const builtCardId = getBuiltCardId(context.choice)
     if (!builtCardId || !cardCountsAs(builtCardId, 'major')) return
     const built = getCardDefinitionById(builtCardId)
-    if (!built?.joineryIdentity && !built?.potteryIdentity && !BASKETMAKER_IDS.includes(builtCardId)) return
+    if (!built?.joineryIdentity && !built?.potteryIdentity && !built?.basketmakerIdentity) return
     return {
       flow: {
         type: 'xor',

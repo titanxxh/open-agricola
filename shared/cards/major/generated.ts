@@ -364,6 +364,7 @@ export const majorCardDefinitionsList: readonly (MajorCardDisplay & { kind: 'maj
     },
     "vp": 2,
     "extraVp": true,
+    "basketmakerIdentity": true,
     "exchanges": [
       {
         "from": {
@@ -753,6 +754,7 @@ export const majorCardDefinitionsList: readonly (MajorCardDisplay & { kind: 'maj
     },
     "vp": 2,
     "extraVp": true,
+    "basketmakerIdentity": true,
     "exchanges": [
       {
         "from": {

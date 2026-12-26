@@ -1086,6 +1086,7 @@ import { F019_GroundPickaxePlow } from './F/F019_GroundPickaxePlow'
 import { F020_IronPlow } from './F/F020_IronPlow'
 import { F021_BackDoor } from './F/F021_BackDoor'
 import { F022_AnimalFarm } from './F/F022_AnimalFarm'
+import { F023_PrivateSchool } from './F/F023_PrivateSchool'
 import { F024_KitchenTable } from './F/F024_KitchenTable'
 import { F025_SlapdashRenovation } from './F/F025_SlapdashRenovation'
 import { F026_Baguette } from './F/F026_Baguette'
@@ -1162,6 +1163,7 @@ import { F098_VillageFool } from './F/F098_VillageFool'
 import { F099_Glutton } from './F/F099_Glutton'
 import { F100_CloisterDweller } from './F/F100_CloisterDweller'
 import { F101_AwardWinner } from './F/F101_AwardWinner'
+import { F102_CowboyAndMother } from './F/F102_CowboyAndMother'
 import { F103_SailboatConstructor } from './F/F103_SailboatConstructor'
 import { F104_Oceanographer } from './F/F104_Oceanographer'
 import { F105_FoodConnoisseur } from './F/F105_FoodConnoisseur'
@@ -1265,6 +1267,7 @@ import { G042_HarvestTotem } from './G/G042_HarvestTotem'
 import { G043_FoodStorehouse } from './G/G043_FoodStorehouse'
 import { G044_Potatoes } from './G/G044_Potatoes'
 import { G045_OvergrownPond } from './G/G045_OvergrownPond'
+import { G046_BeanHole } from './G/G046_BeanHole'
 import { G048_CoarseGrain } from './G/G048_CoarseGrain'
 import { G049_ClayTablet } from './G/G049_ClayTablet'
 import { G050_DovetailJoints } from './G/G050_DovetailJoints'
@@ -1426,6 +1429,7 @@ import { H050_Spices } from './H/H050_Spices'
 import { H051_Spindle } from './H/H051_Spindle'
 import { H052_Flagon } from './H/H052_Flagon'
 import { H053_LandingNet } from './H/H053_LandingNet'
+import { H054_Plane } from './H/H054_Plane'
 import { H055_Slaughterhouse } from './H/H055_Slaughterhouse'
 import { H056_MinimumWage } from './H/H056_MinimumWage'
 import { H057_LoveLetters } from './H/H057_LoveLetters'
@@ -1463,6 +1467,7 @@ import { H092_SchoolDropout } from './H/H092_SchoolDropout'
 import { H093_HunterAndGatherer } from './H/H093_HunterAndGatherer'
 import { H094_Anatomist } from './H/H094_Anatomist'
 import { H095_WellBuilder } from './H/H095_WellBuilder'
+import { H096_TravelingSalesman } from './H/H096_TravelingSalesman'
 import { H097_PrimarySchoolTeacher } from './H/H097_PrimarySchoolTeacher'
 import { H098_Chief } from './H/H098_Chief'
 import { H099_Handyman } from './H/H099_Handyman'
@@ -1519,6 +1524,7 @@ import { H154_WoodcarvingArtist } from './H/H154_WoodcarvingArtist'
 import { H155_Storyteller } from './H/H155_Storyteller'
 import { H156_PigLover } from './H/H156_PigLover'
 import { H157_Dancer } from './H/H157_Dancer'
+import { H158_Basketmaker } from './H/H158_Basketmaker'
 import { H159_Weaver } from './H/H159_Weaver'
 import { H160_Strategist } from './H/H160_Strategist'
 import { H161_Sowman } from './H/H161_Sowman'
@@ -2748,6 +2754,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'F020_IronPlow': F020_IronPlow.impl,
   'F021_BackDoor': F021_BackDoor.impl,
   'F022_AnimalFarm': F022_AnimalFarm.impl,
+  'F023_PrivateSchool': F023_PrivateSchool.impl,
   'F024_KitchenTable': F024_KitchenTable.impl,
   'F025_SlapdashRenovation': F025_SlapdashRenovation.impl,
   'F026_Baguette': F026_Baguette.impl,
@@ -2824,6 +2831,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'F099_Glutton': F099_Glutton.impl,
   'F100_CloisterDweller': F100_CloisterDweller.impl,
   'F101_AwardWinner': F101_AwardWinner.impl,
+  'F102_CowboyAndMother': F102_CowboyAndMother.impl,
   'F103_SailboatConstructor': F103_SailboatConstructor.impl,
   'F104_Oceanographer': F104_Oceanographer.impl,
   'F105_FoodConnoisseur': F105_FoodConnoisseur.impl,
@@ -2927,6 +2935,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'G043_FoodStorehouse': G043_FoodStorehouse.impl,
   'G044_Potatoes': G044_Potatoes.impl,
   'G045_OvergrownPond': G045_OvergrownPond.impl,
+  'G046_BeanHole': G046_BeanHole.impl,
   'G048_CoarseGrain': G048_CoarseGrain.impl,
   'G049_ClayTablet': G049_ClayTablet.impl,
   'G050_DovetailJoints': G050_DovetailJoints.impl,
@@ -3088,6 +3097,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'H051_Spindle': H051_Spindle.impl,
   'H052_Flagon': H052_Flagon.impl,
   'H053_LandingNet': H053_LandingNet.impl,
+  'H054_Plane': H054_Plane.impl,
   'H055_Slaughterhouse': H055_Slaughterhouse.impl,
   'H056_MinimumWage': H056_MinimumWage.impl,
   'H057_LoveLetters': H057_LoveLetters.impl,
@@ -3125,6 +3135,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'H093_HunterAndGatherer': H093_HunterAndGatherer.impl,
   'H094_Anatomist': H094_Anatomist.impl,
   'H095_WellBuilder': H095_WellBuilder.impl,
+  'H096_TravelingSalesman': H096_TravelingSalesman.impl,
   'H097_PrimarySchoolTeacher': H097_PrimarySchoolTeacher.impl,
   'H098_Chief': H098_Chief.impl,
   'H099_Handyman': H099_Handyman.impl,
@@ -3181,6 +3192,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'H155_Storyteller': H155_Storyteller.impl,
   'H156_PigLover': H156_PigLover.impl,
   'H157_Dancer': H157_Dancer.impl,
+  'H158_Basketmaker': H158_Basketmaker.impl,
   'H159_Weaver': H159_Weaver.impl,
   'H160_Strategist': H160_Strategist.impl,
   'H161_Sowman': H161_Sowman.impl,
