@@ -1,6 +1,7 @@
 import { defineOccupationCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
 import { payGainFlow } from '../../helpers/pay-gain-node'
+import { hasInactiveWorkerInSupply } from '../../../domain/player'
 import { reserveSupplyWorker, releaseSupplyWorker } from '../../../domain/supply-workers'
 import { registerAdHocAction } from '../../../actions/helpers/ad-hoc-action-registry'
 
@@ -51,6 +52,7 @@ registerAdHocAction({
   },
 })
 const cardImpl = {
+  prerequisiteCheck: (player, state) => !state || state.round > 4 || hasInactiveWorkerInSupply(player),
   effect: {
     id: CARD_ID,
     onBuy: (state, player) => {
