@@ -1,4 +1,22 @@
 import { defineMinorCard } from '../card-source'
+import type { CardImpl } from '../registry'
+import { getPlowableTiles } from '../../actions/effects/plow'
+import { registerHandDiscard } from '../helpers/hand-discard'
+
+const CARD_ID = 'G019_ScrapyardPlow'
+const { canDiscard, discardLeaf } = registerHandDiscard(CARD_ID, ['minor'])
+
+const cardImpl = {
+  listeners: [{
+    id: CARD_ID, cardIds: [CARD_ID], actionSpaces: ['farmland', 'cultivation'], phases: ['before'],
+    handler: ({ player }) => {
+      if (!canDiscard(player) || getPlowableTiles(player).length < 2) return
+      return { sourceCard: CARD_ID, flow: { type: 'seq', optional: true, children: [
+        discardLeaf(), { type: 'leaf', actionId: 'plow', sourceCard: CARD_ID },
+      ] } }
+    },
+  }],
+} satisfies CardImpl
 
 export const G019_ScrapyardPlow = defineMinorCard({
   meta: {
@@ -11,6 +29,7 @@ export const G019_ScrapyardPlow = defineMinorCard({
     cost: { wood: 1 },
     prerequisite: "1 Occupation",
     occupationPrerequisites: { min: 1 },
-    implemented: false,
+    implemented: true,
   },
+  impl: cardImpl,
 })

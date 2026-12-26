@@ -1,4 +1,5 @@
 import { defineOccupationCard } from '../card-source'
+import { villageFoolImpl } from '../helpers/village-fool'
 
 export const F098_VillageFool = defineOccupationCard({
   meta: {
@@ -11,6 +12,7 @@ export const F098_VillageFool = defineOccupationCard({
     cost: {},
     extraVp: true,
     players: "1+",
-    implemented: false,
+    implemented: true,
   },
+  impl: villageFoolImpl('F098_VillageFool'),
 })
