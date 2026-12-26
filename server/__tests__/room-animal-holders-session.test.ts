@@ -275,8 +275,11 @@ describe('Room Animal Holders', () => {
         round: 12, actionId: null, resources: {}, roomType: 'stone' }]
     } })
     sessions.push(session)
-    const response = session.performRoundEnd()
-    expect(response.ok).toBe(true)
+    let response = session.performRoundEnd()
+    if (response.interaction.stateId !== 'wait' || response.interaction.request.kind !== 'choice') throw new Error('Hawktower offer missing')
+    session.resolveChoice(0, response.interaction.request.options[0]!.value)
+    response = session.commitSelectionChoice(0, { rooms: [{ row: 0, col: 0 }] })
+    expect(response.ok, response.error).toBe(true)
     expect(response.state.players[0]!.rooms).toBe(3)
     expect(response.state.players[0]!.houseAnimals).toEqual({ '0-0': 'sheep' })
     expect(response.state.players[0]!.resources.sheep).toBe(1)

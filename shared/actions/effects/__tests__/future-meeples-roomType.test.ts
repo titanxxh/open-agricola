@@ -3,8 +3,7 @@ import {
   queueFutureMeeples,
   resolveFutureMeepleRequests,
 } from '../internal/future-meeples'
-import { applyFutureMeeples } from '../../../session/state-constants'
-import type { FarmTilePosition, GameState, PlayerState, Resource } from '../../../contract/types'
+import type { GameState, PlayerState, Resource } from '../../../contract/types'
 
 const emptyResources = (): Resource => ({
   wood: 0,
@@ -80,7 +79,7 @@ const queueRoomTypeRequest = (state: GameState, playerId: string) => {
   })
 }
 
-describe('future-meeples roomType resolution', () => {
+describe('future-meeples roomType scheduling', () => {
   it('preserves roomType when resolveFutureMeepleRequests queues an entry', () => {
     const player = createPlayer({ houseType: 'stone' })
     const state = createState(player, 1)
@@ -94,71 +93,5 @@ describe('future-meeples roomType resolution', () => {
     expect(entry.cardId).toBe('B014_Hawktower')
     expect(entry.round).toBe(12)
     expect(entry.roomType).toBe('stone')
-  })
-
-  it('adds a stone room when round matches and houseType=stone', () => {
-    const player = createPlayer({ houseType: 'stone' })
-    const state = createState(player, 1)
-    queueRoomTypeRequest(state, player.id)
-    resolveFutureMeepleRequests(state)
-
-    state.round = 12
-    const beforeRooms = player.rooms
-    const beforeTiles = player.roomTiles.length
-
-    applyFutureMeeples(state)
-
-    expect(player.rooms).toBe(beforeRooms + 1)
-    expect(player.roomTiles.length).toBe(beforeTiles + 1)
-    expect(
-      state.futureMeeples.some(
-        (e) => e.cardId === 'B014_Hawktower' && e.playerId === player.id,
-      ),
-    ).toBe(false)
-  })
-
-  it('silently skips when houseType=clay (mismatch)', () => {
-    const player = createPlayer({ houseType: 'clay' })
-    const state = createState(player, 1)
-    queueRoomTypeRequest(state, player.id)
-    resolveFutureMeepleRequests(state)
-
-    state.round = 12
-    const beforeRooms = player.rooms
-    const beforeTiles = player.roomTiles.length
-
-    applyFutureMeeples(state)
-
-    expect(player.rooms).toBe(beforeRooms)
-    expect(player.roomTiles.length).toBe(beforeTiles)
-    expect(
-      state.futureMeeples.some(
-        (e) => e.cardId === 'B014_Hawktower' && e.playerId === player.id,
-      ),
-    ).toBe(false)
-  })
-
-  it('does not add a room when houseType=stone but farmyard is full', () => {
-    const allTiles: FarmTilePosition[] = []
-    for (let r = 0; r < 3; r += 1) for (let c = 0; c < 5; c += 1) allTiles.push({ row: r, col: c })
-    const roomTiles = [allTiles[0]!, allTiles[1]!]
-    const fields = allTiles.slice(2).map((t) => ({
-      row: t.row,
-      col: t.col,
-      stacks: [],
-    }))
-    const player = createPlayer({ houseType: 'stone', roomTiles, fields })
-    const state = createState(player, 1)
-    queueRoomTypeRequest(state, player.id)
-    resolveFutureMeepleRequests(state)
-
-    state.round = 12
-    const beforeRooms = player.rooms
-    const beforeTiles = player.roomTiles.length
-
-    applyFutureMeeples(state)
-
-    expect(player.rooms).toBe(beforeRooms)
-    expect(player.roomTiles.length).toBe(beforeTiles)
   })
 })

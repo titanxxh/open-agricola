@@ -1,5 +1,4 @@
 import { FIELD_CROPS, type FieldCrop } from '../contract/field-crops'
-import { commitFirstAvailableRoom } from './farm-operations'
 import type {
   CropStack,
   FenceSegment,
@@ -1284,13 +1283,6 @@ export const validateFenceSelection = <T extends PlayerFarmState>(
     newPastures,
     payableWoodCost,
   }
-}
-
-export const tryAddRoomTile = (
-  player: PlayerState,
-  _type: 'wood' | 'clay' | 'stone',
-): boolean => {
-  return commitFirstAvailableRoom(player) !== undefined
 }
 
 export type FenceSpec = {

@@ -1,7 +1,7 @@
 import type { EventSink } from '../contract/events'
 import type { FarmTilePosition, GameState, PlayerState } from '../contract/types'
 import { reconcileOrdinaryHousePet } from './animal-zones'
-import { commitFarmOperation, commitFirstAvailableRoom } from './farm-operations'
+import { commitFarmOperation } from './farm-operations'
 import { positionKey } from './farmyard-geometry'
 
 export function commitRoomConstruction(
@@ -13,17 +13,6 @@ export function commitRoomConstruction(
 ) {
   const receipt = commitFarmOperation(player, { kind: 'rooms', positions, sourceCardId }, eventSink)
   reconcileOrdinaryHousePet(player, state)
-  return receipt
-}
-
-export function commitFirstAvailableRoomConstruction(
-  state: GameState,
-  player: PlayerState,
-  sourceCardId?: string,
-  eventSink?: EventSink,
-) {
-  const receipt = commitFirstAvailableRoom(player, sourceCardId, eventSink)
-  if (receipt) reconcileOrdinaryHousePet(player, state)
   return receipt
 }
 

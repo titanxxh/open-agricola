@@ -4,7 +4,6 @@ import type { SoloHandMode } from '../contract/game-creation'
 import type { CardEdition } from '../contract/card-edition'
 import { exposedRevisedDeckIds, type RevisedDeckId } from '../contract/fgh-decks'
 import { createSeededRng, shuffleWithRng, type GameSeed } from '../utils/rng'
-import { tryAddRoomTile } from '../domain/farmyard'
 import { findPlayerById } from '../domain/player'
 import {
   emptyResources,
@@ -144,9 +143,6 @@ export const applyFutureMeeples = (
       if (options.skipResourceReceive) return
       player.resources[key as keyof Resource] += amount
     })
-    if (entry.roomType && player.houseType === entry.roomType) {
-      tryAddRoomTile(player, entry.roomType)
-    }
     if (options.keepActionTokens) {
       const resources: GameState['futureMeeples'][number]['resources'] = {}
       for (const key of ['field', 'stable', 'forest', 'moor'] as const) {
