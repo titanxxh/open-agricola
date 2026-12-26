@@ -1,6 +1,8 @@
 import type { PlayerState } from '../../contract/types'
 
 export const ACTION_SNAPSHOT_CARD_ID = '__actionSnapshot__'
+export const TURN_WINDOW_KEY = 'turnWindow'
+export type TurnWindow = 'opening' | 'closing'
 
 export const readActionSnapshotExtraData = <T>(
   player: PlayerState,

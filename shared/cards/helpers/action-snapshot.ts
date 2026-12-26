@@ -1,7 +1,7 @@
 import type { PlayerState } from '../../contract/types'
 import { ensureCardState } from './card-state'
 
-import { ACTION_SNAPSHOT_CARD_ID } from './action-snapshot-state'
+import { ACTION_SNAPSHOT_CARD_ID, TURN_WINDOW_KEY, type TurnWindow } from './action-snapshot-state'
 export { readActionSnapshotExtraData } from './action-snapshot-state'
 
 const lastActionToken = (player: PlayerState): number => {
@@ -15,10 +15,12 @@ export const recordActionSnapshot = (
   token: number,
 ) => {
   const cardState = ensureCardState(player, ACTION_SNAPSHOT_CARD_ID)
-  const nextToken = Math.max(token, lastActionToken(player) + 1)
+  const previousToken = lastActionToken(player)
+  const nextToken = Math.max(token, previousToken + 1)
   cardState.extraData = {
     lastToken: nextToken,
     token: nextToken,
+    previousToken,
   }
   player.turnConstruction = { stablePieces: [], fenceBuilt: false }
   return nextToken
@@ -32,7 +34,17 @@ export const endTurnScope = (player: PlayerState): void => {
   const cardState = player.cardStates?.[ACTION_SNAPSHOT_CARD_ID]
   if (!cardState) return
   const lastToken = lastActionToken(player)
-  cardState.extraData = lastToken > 0 ? { lastToken } : {}
+  const previousToken = cardState.extraData?.previousToken
+  cardState.extraData = lastToken > 0 ? { lastToken, ...(previousToken === undefined ? {} : { previousToken }) } : {}
+}
+
+export const setTurnWindow = (players: readonly PlayerState[], seat?: PlayerState, window?: TurnWindow): void => {
+  for (const player of players) {
+    const extraData = player.cardStates?.[ACTION_SNAPSHOT_CARD_ID]?.extraData
+    if (!extraData) continue
+    if (player === seat && window && extraData.token === undefined) extraData[TURN_WINDOW_KEY] = window
+    else delete extraData[TURN_WINDOW_KEY]
+  }
 }
 
 export const writeActionSnapshotExtraData = (

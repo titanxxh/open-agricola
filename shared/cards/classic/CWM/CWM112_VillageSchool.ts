@@ -119,7 +119,7 @@ const hasBuildingResourceInCost = (cost: PaymentResourceMap | ComplexCost): bool
 const buildDiscountedStandaloneCost = (cost: PaymentResourceMap | ComplexCost): ComplexCost =>
   PaymentSolver.isComplexCost(cost)
     ? { ...cost, bonuses: [...(cost.bonuses ?? []), MANDATORY_DISCOUNT_BONUS] }
-    : { fee: cost, bonuses: [MANDATORY_DISCOUNT_BONUS] }
+    : { fee: { ...cost }, bonuses: [MANDATORY_DISCOUNT_BONUS] }
 
 const cardImpl = {
   listeners: [
