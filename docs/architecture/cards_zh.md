@@ -85,7 +85,7 @@ export const CardName = defineOccupationCard({   // the constant shares the file
 - `farmyard-events.ts`：`getActionFarmOperations()` 读取成功原始宿主的类型化农场 receipt，包含与实时状态分离的前后版图。占用和地形查询复用这些 receipt；只有未提供 receipt 时才回退事件，空 receipt 仍排除嵌套子流程事实。测试：`shared/cards/helpers/__tests__/farmyard-events.test.ts`。
 - `stage-effects.ts`：阶段效果标记，以及经现有兑换执行器的每卡一次可选收获兑换配方（不是先付后得的阶段 hook，那类见 `pay-gain-node.ts`）。配方提供函数支持动态资格；早期 offer 与后续目录兑换共用该来源的每轮使用次数。
 - `card-state.ts`、`round-placement.ts`：一次性状态、原始 Work Placement Chronology 与人员放置序号（[Turn Scope 与行动执行作用域](session_zh.md#turn-scope-与行动执行作用域)）。
-- `turn-token.ts`：活动 Turn Scope 身份与卡牌的“本 Turn 已用”记录。`isUsedThisTurnOrGap` / `markUsedThisTurnOrGapLeaf` 另把玩家两次自己 Turn 之间的间隔（其他玩家的 Turn、收获、回合结束与开始）视为单独一份记录；只有普通放人准入显式传入 `turnScopeProjection` 时，才把下一 Turn 视为未使用；真实 anytime、pending 与替代查询仍读取当前间隙。`action-snapshot.ts`：Turn 起点快照（[Turn Scope 与行动执行作用域](session_zh.md#turn-scope-与行动执行作用域)）。
+- `turn-token.ts`：活动 Turn Scope 身份与卡牌的“本 Turn 已用”记录。`isUsedThisTurnOrGap` / `markUsedThisTurnOrGapLeaf` 把放人前的空闲时段和 `confirm-next-player` 时段计入相邻的 Turn（`setTurnWindow()`，由 `shared/session/phases/round.ts` 的轮转调用；尚无 Turn 的玩家没有快照，按第一个 Turn 之前计），并把玩家两次自己 Turn 之间的间隔（其他玩家的 Turn、收获、回合结束与开始）视为单独一份记录；只有普通放人准入显式传入 `turnScopeProjection` 时才预览下一 Turn，间隔记录不计入其中。测试：`server/__tests__/once-per-turn-window-session.test.ts`。`action-snapshot.ts`：Turn 起点快照（[Turn Scope 与行动执行作用域](session_zh.md#turn-scope-与行动执行作用域)）。
 - `card-held-workers.ts`、`card-field.ts`：卡上工人（[cardStates 中的局部状态](#cardstates-中的局部状态)）与 Card Field（[Card Field 与 Logical Field seam](#card-field-与-logical-field-seam)）。
 - `guest-flow.ts`：原生食客辅助函数，支持轮转授予和卡牌流程内放置。派遣、作废和返还由共享层负责（[轮转、额外回合与供应人物](session_zh.md#轮转额外回合与供应人物)）。
 

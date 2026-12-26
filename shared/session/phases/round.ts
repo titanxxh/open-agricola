@@ -13,7 +13,7 @@ import { buildMoorSpecialActionFlow, MOOR_SPECIAL_ACTION_CHOICE_ACTION_ID } from
 import type { MoorSpecialActionId } from '../../moor/types.ts'
 import { computeHeatingRequirement, hasHealthyWorkerAtHome, selectWorkerForMoorAction } from '../../moor/heating.ts'
 import { applyActionPlacement, canEnterActionSpace } from '../action-entry-query.ts'
-import { endTurnScope, recordActionSnapshot, readActionSnapshotExtraData } from '../../cards/helpers/action-snapshot.ts'
+import { endTurnScope, recordActionSnapshot, readActionSnapshotExtraData, setTurnWindow } from '../../cards/helpers/action-snapshot.ts'
 import { collectBeforeActionSpaceUseFlows } from '../../cards/card-listeners.ts'
 import { recordActionSpaceUse } from '../../domain/action-space-use'
 import { shouldSkipPlayerTurn, hasPendingExtraTurn, collectExtraTurnFlow, skipPendingExtraTurn } from '../../cards/card-effects.ts'
@@ -73,9 +73,11 @@ export const roundWorkComplete = (state: GameState, actionHooks?: ActionHookRegi
 export const startPendingExtraTurnIfAny = (core: GameCore): boolean => {
   if (core.engineStackDepth() > 0) return false
   const state = core.state
-  if (hasPendingOrdinaryCardDrawChoice(state)) return false
   const current = state.players[state.currentPlayerIndex]
-  if (!current || state.roundPhase !== 'work' || state.gameOver || state.phase !== 'playing') return false
+  const working = state.roundPhase === 'work' && !state.gameOver && state.phase === 'playing'
+  if (working && !roundWorkComplete(state, core.actionHooks)) setTurnWindow(state.players, current, 'opening')
+  else setTurnWindow(state.players)
+  if (hasPendingOrdinaryCardDrawChoice(state) || !current || !working) return false
   const extra = collectExtraTurnFlow(state, current, workersAvailable(state, current) > 0, core.actionHooks)
   if (!extra) return false
   if (state.enableFarmersOfTheMoor && hasHealthyWorkerAtHome(state, current) && extra.flow.type === 'xor' && !extra.cardId) {
@@ -232,6 +234,7 @@ export const startConfirmNextPlayer = (
   nextPlayerIndex: number,
 ): void => {
   const options = [{ value: 'confirm', labelKey: 'ui.interactionConfirm' }]
+  setTurnWindow(core.state.players, core.state.players[ownerPlayerIndex], 'closing')
   core.pushSyntheticPendingFrame({
     hostNodeId: core.mintSyntheticNodeId('interaction:confirm-next-player'),
     request: { kind: 'confirm-next-player', nextPlayerIndex },

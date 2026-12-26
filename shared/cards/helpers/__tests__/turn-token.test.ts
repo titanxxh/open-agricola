@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ActionFlow, PlayerState } from '../../../contract/types'
-import { beginTurnScope, endTurnScope } from '../action-snapshot'
+import { beginTurnScope, endTurnScope, setTurnWindow } from '../action-snapshot'
 import { writeCardExtraData } from '../card-state'
 import {
   isUsedThisTurn, isUsedThisTurnOrGap, markUsedThisTurnLeaf, markUsedThisTurnOrGapLeaf, readTurnScopeToken, USED_THIS_TURN_KEY,
@@ -46,6 +46,8 @@ describe('turn-token', () => {
       writeCardExtraData(p, FRESHMAN, USED_THIS_TURN_KEY, leaf.params?.value)
     }
 
+    beginTurnScope(p)
+    endTurnScope(p)
     record()
     expect(used()).toBe(true)
     beginTurnScope(p)
@@ -60,6 +62,38 @@ describe('turn-token', () => {
     expect(isUsedThisTurnOrGap(p, FRESHMAN, { kind: 'next-turn', playerId: p.id })).toBe(false)
     expect(isUsedThisTurnOrGap(p, FRESHMAN, { kind: 'next-turn', playerId: other.id })).toBe(true)
     beginTurnScope(p)
+    expect(used()).toBe(false)
+  })
+
+  it('counts the opening and closing windows as part of the Turn they border', () => {
+    const p = player()
+    const next = { kind: 'next-turn', playerId: p.id } as const
+    const used = () => isUsedThisTurnOrGap(p, FRESHMAN)
+    const record = () => {
+      const leaf = markUsedThisTurnOrGapLeaf(p, FRESHMAN) as Extract<ActionFlow, { type: 'leaf' }>
+      writeCardExtraData(p, FRESHMAN, USED_THIS_TURN_KEY, leaf.params?.value)
+    }
+
+    setTurnWindow([p], p, 'opening')
+    expect(isUsedThisTurnOrGap(p, FRESHMAN, next)).toBe(false)
+    record()
+    expect(used()).toBe(true)
+    expect(isUsedThisTurnOrGap(p, FRESHMAN, next)).toBe(true)
+    beginTurnScope(p)
+    expect(used()).toBe(true)
+    endTurnScope(p)
+    setTurnWindow([p], p, 'closing')
+    expect(used()).toBe(true)
+    setTurnWindow([p])
+    expect(used()).toBe(false)
+    setTurnWindow([p], p, 'opening')
+    expect(used()).toBe(false)
+    beginTurnScope(p)
+    endTurnScope(p)
+    setTurnWindow([p], p, 'closing')
+    expect(used()).toBe(false)
+    record()
+    setTurnWindow([p], p, 'opening')
     expect(used()).toBe(false)
   })
 })
