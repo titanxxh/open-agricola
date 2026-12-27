@@ -3,6 +3,7 @@ import type { SeasonId } from '../../../shared/seasons/types'
 import { winterFishingLastFrozenRound } from '../../../shared/contract/state-constants'
 import type { Locale } from '../../../shared/i18n'
 import { t } from '../../../shared/i18n'
+import type { BoardMarker, BoardMarkerAnchor } from '../../../shared/contract/card-state'
 import type { ActionSpace, FutureMeeple, FutureMeepleResourceMap, PlayerState } from '../../../shared/contract/types'
 import { FutureEffectMarkers, type OwnedScheduledEffect } from './FutureEffectMarkers'
 import { GuestToken } from '../common/GuestToken'
@@ -211,6 +212,7 @@ type Props = {
   actionSpaceSelectionActive?: boolean
   actionSpaceReservations?: ReadonlyMap<string, ActionSpaceReservationDisplay[]>
   actionSpaceAttachments?: ReadonlyMap<string, ActionSpaceAttachmentDisplay[]>
+  boardMarkers?: readonly BoardMarkerDisplay[]
   leftActionNames?: ReadonlyMap<string, string>
   enablePrecisionMode?: boolean
 }
@@ -246,6 +248,8 @@ type ActionSpaceAttachmentDisplay = ActionBoardPlayerDisplay & {
   resource: keyof FutureMeepleResourceMap
   amount: number
 }
+
+type BoardMarkerDisplay = ActionBoardPlayerDisplay & BoardMarker & { sourceCardId: string }
 
 type ResourceStackItem = {
   resource: keyof FutureMeepleResourceMap
@@ -309,6 +313,27 @@ const centerOfPos = (pos: Pos) => ({
   x: pos.left + pos.width / 2,
   y: pos.top + pos.height / 2,
 })
+
+const HARVEST_MARKER_SIZE = { width: 35, height: 28 }
+
+const boardMarkerCenter = (
+  anchor: BoardMarkerAnchor,
+  positions: Record<string, Pos>,
+  harvestPositions: Record<number, SlotPos>,
+): { x: number; y: number } | null => {
+  if (anchor.kind === 'harvest') {
+    const symbol = harvestPositions[anchor.round]
+    return symbol ? { x: symbol.left + HARVEST_MARKER_SIZE.width / 2, y: symbol.top + HARVEST_MARKER_SIZE.height / 2 } : null
+  }
+  const [first, second] = anchor.spaceIds.map(id => positions[id])
+  if (!first || !second) return null
+  const from = centerOfPos(first)
+  const to = centerOfPos(second)
+  return { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
+}
+
+const boardMarkerAnchorKey = (anchor: BoardMarkerAnchor): string =>
+  anchor.kind === 'harvest' ? `harvest-${anchor.round}` : `between-${anchor.spaceIds.join('-')}`
 
 const getLinkedConnector = (
   groupId: string,
@@ -433,6 +458,7 @@ export const ActionBoard = ({
   actionSpaceSelectionActive = false,
   actionSpaceReservations = new Map<string, ActionSpaceReservationDisplay[]>(),
   actionSpaceAttachments = new Map<string, ActionSpaceAttachmentDisplay[]>(),
+  boardMarkers = [],
   leftActionNames = new Map<string, string>(),
   enablePrecisionMode = false,
 }: Props) => {
@@ -626,6 +652,35 @@ export const ActionBoard = ({
         })}
       </div>
     )
+  }
+
+  const renderBoardMarkers = () => {
+    const groups = new Map<string, { center: { x: number; y: number }; markers: BoardMarkerDisplay[] }>()
+    for (const marker of boardMarkers) {
+      const key = boardMarkerAnchorKey(marker.anchor)
+      const center = groups.get(key)?.center ?? boardMarkerCenter(marker.anchor, basePositions, harvestPositions)
+      if (center) groups.set(key, { center, markers: [...(groups.get(key)?.markers ?? []), marker] })
+    }
+    return [...groups].map(([key, { center, markers }]) => (
+      <div key={key} className="board-marker-group" data-board-marker={key} style={{ left: center.x, top: center.y }}>
+        {markers.map((marker, index) => {
+          const goods = Object.entries(marker.resources) as [keyof FutureMeepleResourceMap, number][]
+          const description = goods.map(([resource, amount]) => `${amount} ${getFutureResourceLabel(locale, resource)}`).join(t(locale, 'ui.listSeparator'))
+          const label = `${playerDisplayName(marker)}: ${getCardDisplayName(locale, marker.sourceCardId)} (${description})`
+          return (
+            <span key={`${marker.id}:${marker.sourceCardId}:${index}`} className="board-marker" role="img" aria-label={label} title={label}
+              data-player-color={marker.color} data-owner-player={marker.id} data-source-card={marker.sourceCardId}>
+              {goods.map(([resource, amount]) => (
+                <span key={resource} className="board-marker-goods" data-resource={resource} data-amount={amount}>
+                  {amount > 1 ? <b>{amount}</b> : null}
+                  <span className={`res-icon res-icon-${getFutureResourceIconClass(resource)}`} />
+                </span>
+              ))}
+            </span>
+          )
+        })}
+      </div>
+    ))
   }
 
   const renderExclusiveUseMarker = (space: ActionSpace) => {
@@ -1030,6 +1085,7 @@ export const ActionBoard = ({
               H
             </div>
           ))}
+          {renderBoardMarkers()}
         </div>
       </div>
 

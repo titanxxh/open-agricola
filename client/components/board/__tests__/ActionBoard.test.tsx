@@ -494,6 +494,29 @@ describe('ActionBoard', () => {
     expect(html).toContain('PlayerA: Food')
   })
 
+  it('renders board markers between two action spaces and on harvest symbols', () => {
+    const owner = createPlayer('p1', 'Alice', 'red')
+    const other = createPlayer('p2', 'Bob', 'blue')
+    const container = document.createElement('div')
+    container.innerHTML = renderToStaticMarkup(<ActionBoard locale="en"
+      baseActions={[createAction('fishing', 'actions.fishing.name'), createAction('reed-bank', 'actions.reed-bank.name')]} roundSlots={[]}
+      currentPlayer={owner} players={[owner, other]} futureMeeples={[]}
+      boardMarkers={[
+        { ...owner, sourceCardId: 'H042_BeachHuts', anchor: { kind: 'betweenSpaces', spaceIds: ['fishing', 'reed-bank'] }, resources: { stable: 3 } },
+        { ...owner, sourceCardId: 'H082_WorkOnDemand', anchor: { kind: 'harvest', round: 9 }, resources: { clay: 1 } },
+        { ...other, sourceCardId: 'OtherCard', anchor: { kind: 'harvest', round: 9 }, resources: { wood: 1 } },
+        { ...other, sourceCardId: 'OtherCard', anchor: { kind: 'betweenSpaces', spaceIds: ['fishing', 'missing-space'] }, resources: { wood: 1 } },
+      ]}
+      canTakeAction={() => true} takeAction={vi.fn()} currentRound={1} devMode={false} />)
+    expect([...container.querySelectorAll('[data-board-marker]')].map(node => node.getAttribute('data-board-marker')))
+      .toEqual(['between-fishing-reed-bank', 'harvest-9'])
+    const stables = container.querySelector('[data-source-card="H042_BeachHuts"]')!
+    expect(stables.getAttribute('aria-label')).toMatch(/^Alice: Beach Huts \(3 Stable\)$/)
+    expect(stables.querySelector('.res-icon-barn')).not.toBeNull()
+    expect(container.querySelectorAll('[data-board-marker="harvest-9"] .board-marker')).toHaveLength(2)
+    expect(container.querySelector('[data-source-card="H082_WorkOnDemand"] .res-icon-clay')).not.toBeNull()
+  })
+
   it('marks highlighted action spaces', () => {
     const playerA = createPlayer('p1', 'PlayerA', 'red')
     const playerB = createPlayer('p2', 'PlayerB', 'blue')

@@ -1,5 +1,5 @@
 import type { FieldCrop } from './field-crops'
-import type { CardResourceStats, CropStack, Resource, SupplyTokenKey } from './types'
+import type { CardResourceStats, CropStack, FutureMeepleResourceMap, Resource, SupplyTokenKey } from './types'
 import type { AnimalKey } from './animals'
 
 export type CardRuleContributions = {
@@ -25,6 +25,15 @@ export type PublicCardMarker = {
   sourcePlayerId?: string
 }
 
+export type BoardMarkerAnchor =
+  | { kind: 'betweenSpaces'; spaceIds: [string, string] }
+  | { kind: 'harvest'; round: number }
+
+export type BoardMarker = {
+  anchor: BoardMarkerAnchor
+  resources: FutureMeepleResourceMap
+}
+
 export type CardStatePresentation = {
   infobox?: string
   infoboxParts?: CardInfoboxPart[]
@@ -38,6 +47,7 @@ export type CardStatePresentation = {
   heldWorkerId?: string
   reservedActionSpaces?: string[]
   actionSpaceAttachments?: { spaceId: string; resources: Partial<Resource> }[]
+  boardMarkers?: BoardMarker[]
   farmTerrainMarkers?: { row: number; col: number; kind: string; workerId?: string }[]
   publicCardMarkers?: PublicCardMarker[]
   completedTier?: 1 | 2 | 3
@@ -52,6 +62,7 @@ export type CardPresentationDeclaration = {
   heldWorker?: boolean
   reservedActionSpaces?: boolean
   actionSpaceAttachments?: boolean
+  boardMarkers?: boolean
   farmTerrainMarkers?: boolean
   publicCardMarkers?: boolean
 }

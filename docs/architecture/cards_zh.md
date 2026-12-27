@@ -66,6 +66,7 @@ export const CardName = defineOccupationCard({   // the constant shares the file
 - 后续玩家选择是显式续行：卡牌返回的 flow 中由 leaf 发出请求，并在 `pending` envelope 中等待，从不使用隐藏的共享槽。
 - 卡上工人使用 `shared/cards/helpers/card-held-workers.ts`；归家时释放。`family-growth` 可通过 `actionContext.holdNewbornOnCard` 把新生儿直接放到卡上。
 - 只读的 UI 标记（`extraData.farmTerrainMarkers`）与跨玩家公开标记（`extraData.publicCardMarkers`，在 `cardBonusVp` 中以独立 `marker` 计分条目展示）由通用逻辑渲染。持有者未打出来源卡时，标记计分身份仍与卡牌奖励分离。
+- 卡牌放在版图上、但不属于单个行动格的物品写入 `extraData.boardMarkers`，并声明 `presentation: { boardMarkers: true }`。`anchor` 支持两个行动格之间（`betweenSpaces`）和收获标记（`harvest`）。投影会丢弃未知的 `anchor`。单个行动格用 `actionSpaceAttachments`，轮次格用 `futureMeeples`。
 - 公开卡牌标记可提供翻译键 `labelKey`，并保留 `label` 作为字面回退文本。投影保留翻译键，客户端按当前语言解析，不改变已保存的标记归属或计分。
 - 公开计数器的 key 是资源时显示图标，其他 key 用 `ui.cardCounters.<key>` 的计数模板；没有标签的 key 显示为普通计数，不露出原始 key。
 - **带玩家名字的文字**：`CardState.infobox` 是普通文字，不含玩家名字。要写玩家名字的文字使用 `infoboxParts`（`{ text }` 或 `{ playerId }`），通过 `publishCardInfobox` 或 `set-infobox` leaf 写入；显示时由 `shared/projections/card-infobox.ts` 填名字。状态和事件不存名字。普通 `infobox` 优先于 parts。事件的 `text` 为 `''`，parts 放在 `trigger.infoboxParts`，因为 v0.13 的事件校验拒绝新的顶层字段。测试：`server/game/__tests__/replay-package.test.ts`、`shared/events/__tests__/guards.test.ts`。

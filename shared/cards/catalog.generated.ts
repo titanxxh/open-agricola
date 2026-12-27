@@ -16556,7 +16556,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "prerequisite": "Exactly 2 <STONE> Rooms",
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -19680,7 +19680,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {
       "wood": 1
     },
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -20402,7 +20402,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
       "Immediately place up to 1 Building Resource from your supply on each Harvest symbol on the game board. At the start of these Harvests, you get 2 Resources of that type."
     ],
     "cost": {},
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {

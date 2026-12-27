@@ -730,4 +730,16 @@ describe('buildFarmBoardProjection', () => {
     ])
     expect(projection.leftActionNames.get('forest')).toBe('Grain Seeds')
   })
+
+  it('projects board markers with their owner and source card and accepts snapshots without them', () => {
+    const marker = { anchor: { kind: 'harvest' as const, round: 4 }, resources: { wood: 1 } }
+    const project = (cardStatePresentation: PlayerState['cardStatePresentation']) => buildActionBoardProjection({
+      locale: 'en', players: [createPlayer({ id: 'p1', name: 'Alice', color: 'blue', cardStatePresentation })],
+      baseActions: [], roundSlots: [], currentRound: 1,
+    }).boardMarkers
+    expect(project({ H082_WorkOnDemand: { boardMarkers: [marker] } }))
+      .toEqual([{ id: 'p1', name: 'Alice', color: 'blue', sourceCardId: 'H082_WorkOnDemand', ...marker }])
+    expect(project({ H082_WorkOnDemand: {} })).toEqual([])
+    expect(project(undefined)).toEqual([])
+  })
 })
