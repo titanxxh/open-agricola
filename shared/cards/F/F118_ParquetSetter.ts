@@ -1,7 +1,7 @@
 import { defineOccupationCard } from '../card-source'
 import { countUnusedFarmyardSpaces } from '../../domain/farmyard-usage'
-import { readCardExtraData } from '../helpers/card-state'
 import { gainLeaf } from '../helpers/pay-gain-node'
+import { readWorkPhaseTally, startWorkPhaseTally } from '../helpers/work-phase-tally'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'F118_ParquetSetter'
@@ -10,14 +10,9 @@ const cardImpl = {
   effect: {
     id: CARD_ID,
     handHooks: ['onWorkStart'],
-    onWorkStart: (state, player) => ({
-      type: 'leaf', actionId: 'special-effect', sourceCard: CARD_ID,
-      params: { kind: 'set-extra-data', key: 'workStart', value: { round: state.round, unused: countUnusedFarmyardSpaces(player) } },
-    }),
+    onWorkStart: state => startWorkPhaseTally(state, CARD_ID, countUnusedFarmyardSpaces),
     onAllWorkersPlaced: (state, player) => {
-      const start = readCardExtraData<{ round: number; unused: number }>(player, CARD_ID, 'workStart')
-      if (start?.round !== state.round) return
-      const reduced = start.unused - countUnusedFarmyardSpaces(player)
+      const reduced = readWorkPhaseTally(state, player, CARD_ID) - countUnusedFarmyardSpaces(player)
       if (reduced > 0) return gainLeaf(CARD_ID, reduced >= 2 ? { wood: 1, food: 1 } : { wood: 1 })
     },
   },

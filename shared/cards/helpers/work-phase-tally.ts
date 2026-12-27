@@ -12,8 +12,16 @@ const amountsKeptBy = (state: GameState, holder: PlayerState, cardId: string): R
   return tally?.round === state.round ? tally.amounts : {}
 }
 
+const keepAmounts = (state: GameState, cardId: string, amounts: Record<string, number>): ActionFlow => ({
+  type: 'leaf', actionId: 'special-effect', sourceCard: cardId,
+  params: { kind: 'set-extra-data', key: TALLY_KEY, value: { round: state.round, amounts } satisfies WorkPhaseTally, silent: true },
+})
+
 export const readWorkPhaseTally = (state: GameState, player: PlayerState, cardId: string): number =>
   state.players.reduce((sum, holder) => sum + (amountsKeptBy(state, holder, cardId)[player.id] ?? 0), 0)
+
+export const startWorkPhaseTally = (state: GameState, cardId: string, count: (player: PlayerState) => number): ActionFlow =>
+  keepAmounts(state, cardId, Object.fromEntries(state.players.map(seat => [seat.id, count(seat)])))
 
 export const workPhaseTallyListener = ({ cardId, actions, count, infobox }: {
   cardId: string
@@ -37,18 +45,15 @@ export const workPhaseTallyListener = ({ cardId, actions, count, infobox }: {
     if (added.length === 0) return
     const amounts = { ...amountsKeptBy(state, holder, cardId) }
     for (const [playerId, amount] of added) amounts[playerId] = (amounts[playerId] ?? 0) + amount
-    const update = (params: Record<string, unknown>): ActionFlow => ({
-      type: 'leaf', actionId: 'special-effect', sourceCard: cardId,
-      actionContext: { targetPlayerId: holder.id }, params,
-    })
-    const remember = update({ kind: 'set-extra-data', key: TALLY_KEY, value: { round: state.round, amounts }, silent: true })
+    const remember = keepAmounts(state, cardId, amounts)
     return {
       sourceCard: cardId,
       countCardUse: false,
       flow: infobox && ownerCardZone === 'played'
-        ? { type: 'seq', children: [remember, update({
-            kind: 'set-infobox', text: infobox(readWorkPhaseTally(state, holder, cardId) + added[0]![1]),
-          })] }
+        ? { type: 'seq', children: [remember, {
+            type: 'leaf', actionId: 'special-effect', sourceCard: cardId,
+            params: { kind: 'set-infobox', text: infobox(readWorkPhaseTally(state, holder, cardId) + added[0]![1]) },
+          }] }
         : remember,
     }
   },

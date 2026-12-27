@@ -4,7 +4,8 @@ import { setActiveWorkerCount } from '../../shared/domain/player'
 import { filterSerializedStateForPlayer, serializeSessionSnapshot } from '../../shared/session/serialization'
 import { disposeCardSessions, field } from './_helpers/single-card-session'
 import { restoreSession } from './_helpers/card-play-lifecycle'
-import { commit, finishRound, goodsFrom, option, turn, wholeRound } from './_helpers/whole-round'
+import { seenBy } from './_helpers/viewer-payload'
+import { commit, finishRound, goodsFrom, option, turn, wholeRound, type Answer } from './_helpers/whole-round'
 
 const id = 'F118_ParquetSetter'
 afterEach(disposeCardSessions)
@@ -113,4 +114,58 @@ it('nets out a stable returned in the same work phase', () => {
   turn(session, 0, 'meeting-place', option('actions.improvement.name'), option('actions.selection.name'), commit({ positions: ['0-2'] }))
   expect(session.state.players[0]!.stableTiles).toEqual([])
   expect(goodsFrom(finishRound(session), id)).toEqual([])
+})
+
+const MOONSHINE = 'B003_Moonshine'
+const pass: Answer = ({ playerIndex }, session) => session.resolveChoice(playerIndex, 'pass')
+const passedOn = (players: number) => {
+  const session = wholeRound({ round: 5, players }, (_player, state) => {
+    for (const seat of state.players) {
+      seat.pastures = []
+      seat.resources.food = 20
+      seat.occupationPlayed = []
+      seat.occupationHand = ['__test_placeholder__']
+    }
+    const giver = state.players[players - 2]!
+    giver.occupationHand = [id]
+    giver.minorHand = [MOONSHINE]
+  })
+  if (players === 3) turn(session, 0, 'day-laborer')
+  turn(session, players - 2, 'meeting-place', option('actions.improvement.name'), pass)
+  expect(session.state.players[players - 1]!.occupationHand).toContain(id)
+  return session
+}
+
+it('counts from the new holder\'s own start when the card changes hands', () => {
+  const session = passedOn(2)
+  turn(session, 1, 'farmland', plow)
+  turn(session, 0, 'day-laborer')
+  turn(session, 1, 'lessons')
+  expect(session.state.players[1]!.occupationPlayed).toEqual([id])
+  expect(goodsFrom(finishRound(session), id)).toEqual([{ wood: 1 }])
+})
+
+it('does not credit the new holder with spaces the giver used', () => {
+  const session = wholeRound({ round: 5 }, (player, state) => {
+    for (const seat of state.players) {
+      seat.pastures = []
+      seat.resources.food = 20
+      seat.occupationPlayed = []
+    }
+    player.occupationHand = [id]
+    player.minorHand = [MOONSHINE]
+    state.players[1]!.occupationHand = ['__test_placeholder__']
+  })
+  turn(session, 0, 'farmland', plow)
+  turn(session, 1, 'day-laborer')
+  turn(session, 0, 'meeting-place', option('actions.improvement.name'), pass)
+  turn(session, 1, 'lessons')
+  expect(session.state.players[1]!.occupationPlayed).toEqual([id])
+  expect(goodsFrom(finishRound(session), id)).toEqual([])
+})
+
+it('never names the card to a third player after the pass', () => {
+  const session = passedOn(3)
+  expect(JSON.stringify(seenBy(session, 0))).not.toContain(id)
+  expect(JSON.stringify(seenBy(session, 2))).toContain(id)
 })
