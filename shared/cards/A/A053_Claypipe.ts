@@ -27,7 +27,7 @@ const buildingResourcesGained = (events: readonly QueryableGameEvent[], owner: P
 const cardImpl = {
   listeners: [workPhaseTallyListener({
     cardId: CARD_ID,
-    actions: ['gain', 'collect', 'receive', 'exchange'],
+    actions: ['gain', 'collect', 'receive', 'exchange', 'reap'],
     count: buildingResourcesGained,
     infobox: progress,
   })],
