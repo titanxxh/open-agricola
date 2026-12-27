@@ -67,6 +67,13 @@ export class ParallelNode extends BaseNode {
     return entry.child
   }
 
+  runOutsideSelection(child: EngineNode): void {
+    this.triggerChildren = this.triggerChildren.filter((entry) => entry.nodeId !== child.id)
+    if (this.triggerChildren.length === 1) this.autoSelectSoleInitialTrigger = true
+    if (child.optional === true) child.optionalActive = true
+    this.selectedChildId = child.id
+  }
+
   canPassTriggerSelection(): boolean {
     if (this.mode !== 'trigger-select') return false
     return !this.remainingTriggerChildren().some(({ metadata }) => metadata.mandatory === true)
