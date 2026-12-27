@@ -117,6 +117,14 @@ const pottersExchange = (session: GameSession, response: SessionResponse) => {
 }
 
 describe('complete anytime activation', () => {
+  it('names the source card of a completed activation', () => {
+    const session = setup(0, state => { state.players[0]!.minorPlayed = ['__test_placeholder__'] })
+    const response = commitStable(session, ok(session.takeAnytimeAction(0, CLEANER_ACTION)))
+    expect(response.state.events.filter(event => event.type === 'anytime.completed')).toEqual([
+      expect.objectContaining({ actorPlayerId: 'p1', anytimeActionId: CLEANER_ACTION, sourceCardId: CLEANER }),
+    ])
+  })
+
   it('assigns an idle next-player activation to the upcoming turn instead of the consumed previous turn', () => {
     const session = setup(1)
     let response = ok(session.takeAction(0, 'day-laborer'))
