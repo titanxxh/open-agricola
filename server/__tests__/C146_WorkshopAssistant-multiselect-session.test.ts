@@ -147,7 +147,6 @@ const createState = (players: PlayerState[]): GameState =>
     futureMeeples: [],
     pendingFutureMeeples: [],
     gameOver: false,
-    workPhaseObtainedResources: {},
   }) as unknown as GameState
 
 describe('C146 — multi-select pairs (onBuy)', () => {

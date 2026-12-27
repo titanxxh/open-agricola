@@ -50,7 +50,7 @@ const createState = (...players: PlayerState[]): GameState => ({
   roundActionOrder: Array.from({ length: 14 }).map(() => null),
   gameSeed: 1, availableMajorImprovements: [],
   futureMeeples: [], pendingFutureMeeples: [],
-  gameOver: true, workPhaseObtainedResources: {},
+  gameOver: true,
 }) as GameState
 
 const setStored = (player: PlayerState, stored: string[]): void => {

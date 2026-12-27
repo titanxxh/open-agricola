@@ -79,7 +79,6 @@ const createState = (players: PlayerState[], actionSpaces: ActionSpace[]): GameS
     futureMeeples: [],
     pendingFutureMeeples: [],
     gameOver: false,
-    workPhaseObtainedResources: {},
   }) as GameState
 
 const findListener = (ruleOwner: TestCardRegistry, id: string) =>

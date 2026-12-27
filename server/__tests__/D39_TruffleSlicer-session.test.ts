@@ -53,7 +53,6 @@ const createState = (...players: PlayerState[]): GameState =>
     futureMeeples: [],
     pendingFutureMeeples: [],
     gameOver: false,
-    workPhaseObtainedResources: {},
   }) as GameState
 
 const findListener = (ruleOwner: TestCardRegistry, id: string) =>

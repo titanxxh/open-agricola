@@ -83,7 +83,6 @@ const createState = (
     futureMeeples: [],
     pendingFutureMeeples: [],
     gameOver: false,
-    workPhaseObtainedResources: {},
   }) as unknown as GameState
 
 const findListener = (ruleOwner: TestCardRegistry) =>

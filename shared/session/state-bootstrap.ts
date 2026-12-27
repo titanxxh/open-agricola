@@ -932,7 +932,6 @@ export const createInitialState = (
     ordinaryCardDecks,
     ordinaryCardDrawChoices: {},
     nextOrdinaryCardDrawChoiceSeq: 1,
-    workPhaseObtainedResources: {},
     completedFeedingPhases: 0,
   }
   if (preparation === 'apply') {

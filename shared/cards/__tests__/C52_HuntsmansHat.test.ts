@@ -91,7 +91,6 @@ const createState = (): GameState => ({
   futureMeeples: [],
   pendingFutureMeeples: [],
   gameOver: false,
-  workPhaseObtainedResources: {},
 })
 
 describe('C052_HuntsmansHat', () => {

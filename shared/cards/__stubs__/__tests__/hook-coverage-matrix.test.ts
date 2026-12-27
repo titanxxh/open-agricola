@@ -164,7 +164,6 @@ const createState = (...players: PlayerState[]): GameState =>
     futureMeeples: [],
     pendingFutureMeeples: [],
     gameOver: false,
-    workPhaseObtainedResources: {},
   }) as GameState
 
 const buildEngine = (action: ActionDefinition) => {

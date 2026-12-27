@@ -52,7 +52,7 @@ const createState = (...players: PlayerState[]): GameState =>
     roundActionOrder: Array.from({ length: 14 }).map(() => null),
     gameSeed: 1, availableMajorImprovements: [],
     futureMeeples: [], pendingFutureMeeples: [],
-    gameOver: false, workPhaseObtainedResources: {},
+    gameOver: false,
     phase: 'playing', roundPhase: 'work', draft: null, enableCommunityDeck: false,
   }) as unknown as GameState
 

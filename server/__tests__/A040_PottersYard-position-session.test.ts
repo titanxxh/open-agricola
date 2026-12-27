@@ -6,7 +6,6 @@ import { getUsedFarmyardTileKeys } from '../../shared/domain/farmyard-usage'
 import { readCardResourceStats } from '../../shared/cards/helpers/card-state'
 import { setActiveWorkerCount, setWorkersAtHome } from '../../shared/domain/player'
 import { computeAnimalZones, buildCardAnimalZoneId } from '../../shared/domain/animal-zones'
-import { getWorkPhaseBuildingResources } from '../../shared/session/work-phase-resources'
 import { addFarmyardExtension } from '../../shared/domain/farm-operations'
 import { Scoring } from '../../shared/domain/scoring'
 import type { MoorSpecialActionId } from '../../shared/moor/types'
@@ -391,13 +390,13 @@ describe('A040 original clay positions', () => {
     })
     let response = session.takeAction(0, 'forest')
     expect(response.ok, response.error).toBe(true)
-    expect(getWorkPhaseBuildingResources(response.state, response.state.players[0]!.id)).toBe(6)
+    expect(response.state.players[0]!.cardStates.A053_Claypipe?.infobox).toBe('6 / 7')
     nextTurn(session, response)
     nextTurn(session, play(session), 'clay-pit')
     session.takeAction(0, 'farmland')
     response = session.commitSelectionChoice(0, { tile: { row: 0, col: 4 } })
     response = exchangeWindow(session, response)
-    expect(getWorkPhaseBuildingResources(response.state, response.state.players[0]!.id)).toBe(7)
+    expect(response.state.players[0]!.cardStates.A053_Claypipe?.infobox).toBe('7 / 7')
     response = skipExchange(session, response)
     response = choose(session, response, 'confirm')
     expect(response.state.events.filter(event => event.type === 'resource.moved' && event.sourceCardId === 'A053_Claypipe' && event.resources.food === 2)).toHaveLength(1)

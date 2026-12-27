@@ -44,7 +44,6 @@ const createState = (): GameState => ({
   futureMeeples: [],
   pendingFutureMeeples: [],
   gameOver: false,
-  workPhaseObtainedResources: {},
 })
 
 const createPlayer = (overrides?: Partial<PlayerState>): PlayerState =>

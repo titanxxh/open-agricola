@@ -3,7 +3,6 @@ import type { EventSink, ResourceLocation } from '../../contract/events'
 import { readSeasonalGrant, type SeasonalGrant } from '../../contract/seasonal-grant'
 import { addCardResourceGained } from '../../cards/helpers/card-state'
 import { gainConfigByActionId } from '../gain-config'
-import { trackWorkPhaseBuildingResources } from '../../session/work-phase-resources'
 import {
   addResourcesFromBoard,
   addResourcesFromCards,
@@ -145,9 +144,6 @@ export const gainAction: ActionDefinition = {
           sourceLocation,
         },
       )
-      if (recipient.id === player.id) {
-        trackWorkPhaseBuildingResources(state, recipient.id, gained)
-      }
       if (fromBoard) {
         addResourcesFromBoard(recipient, gained)
       } else if (sourceCard) {
@@ -189,9 +185,8 @@ const createBonusAction = (
   roundAvailable: 1,
   gainPerRound: {},
   canBeExecutedByPlayer: () => true,
-  execute: ({ state, player, eventSink, actionContext }) => {
+  execute: ({ player, eventSink, actionContext }) => {
     gainResources(player, gain)
-    trackWorkPhaseBuildingResources(state, player.id, gain)
     addResourcesFromBoard(player, gain)
     emitGainEvent(eventSink, player, gain, { seasonalGrant: readSeasonalGrant(actionContext?.seasonalGrant) })
     return { type: 'ok', resourcesGained: gain }

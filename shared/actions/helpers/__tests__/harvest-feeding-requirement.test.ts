@@ -58,7 +58,6 @@ const createState = (player: PlayerState, playerCount = 2): GameState => ({
   futureMeeples: [],
   pendingFutureMeeples: [],
   gameOver: false,
-  workPhaseObtainedResources: {},
 } as GameState)
 
 describe('computeHarvestFeedingRequirement', () => {

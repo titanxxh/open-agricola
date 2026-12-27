@@ -37,7 +37,7 @@ const makePlayer = (id: string, resources: Partial<Resource> = {}): PlayerState 
 const callGain = (
   player: PlayerState,
   params: Record<string, unknown>,
-  state: GameState = { players: [player], workPhaseObtainedResources: {}, actionSpaces: [] } as unknown as GameState,
+  state: GameState = { players: [player], actionSpaces: [] } as unknown as GameState,
   extra: Partial<{ sourceCard: string }> = {},
 ) => {
   const capturedEvents: DraftGameEvent[] = []
@@ -71,7 +71,7 @@ describe('bonus resource actions', () => {
         begging: 0,
       },
     } as unknown as PlayerState
-    const state = { players: [player], workPhaseObtainedResources: {}, actionSpaces: [] } as unknown as GameState
+    const state = { players: [player], actionSpaces: [] } as unknown as GameState
     const result = bonusWoodAction.execute({
       state,
       player,
@@ -128,7 +128,7 @@ describe('bonus resource actions', () => {
   it('emits one resource.moved event per actual recipient', () => {
     const player = makePlayer('p1')
     const other = makePlayer('p2')
-    const state = { players: [player, other], workPhaseObtainedResources: {}, actionSpaces: [] } as unknown as GameState
+    const state = { players: [player, other], actionSpaces: [] } as unknown as GameState
     const { result, capturedEvents } = callGain(player, { food: 1, recipientMode: 'others' }, state)
     expect(result.type).toBe('ok')
     expect(capturedEvents).toEqual([
@@ -145,7 +145,7 @@ describe('bonus resource actions', () => {
   it.each([3, 4])('checks the complete transfer to two recipients with %i food', (food) => {
     const payer = makePlayer('p1', { food })
     const recipients = [makePlayer('p2'), makePlayer('p3')]
-    const state = { players: [payer, ...recipients], workPhaseObtainedResources: {}, actionSpaces: [] } as unknown as GameState
+    const state = { players: [payer, ...recipients], actionSpaces: [] } as unknown as GameState
     const params = { food: 2, payerId: payer.id, recipientMode: 'others' }
     expect(gainAction.canBeExecutedByPlayer(state, payer, { params })).toBe(food === 4)
     const { result, capturedEvents } = callGain(payer, params, state)
@@ -170,7 +170,7 @@ describe('bonus resource actions', () => {
     const actor = makePlayer('p1')
     const payer = makePlayer('payer', { food: 3 })
     const recipient = makePlayer('recipient')
-    const state = { players: [actor, payer, recipient], workPhaseObtainedResources: {}, actionSpaces: [] } as unknown as GameState
+    const state = { players: [actor, payer, recipient], actionSpaces: [] } as unknown as GameState
     const { result, capturedEvents } = callGain(actor, {
       food: 2,
       payerId: 'payer',

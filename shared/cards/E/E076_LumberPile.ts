@@ -1,6 +1,5 @@
 import { defineMinorCard } from '../card-source'
-import { addCardResourceGained } from '../helpers/card-state'
-import { addResourcesFromCards } from '../../session/stats'
+import { gainLeaf } from '../helpers/pay-gain-node'
 import { registerSelectionEffect } from '../../actions/helpers/selection-effect-registry'
 import {
   listReturnableStableTiles,
@@ -13,7 +12,7 @@ import type { CardImpl } from '../registry'
 const CARD_ID = 'E076_LumberPile'
 const FIELD_EFFECT = 'lumber-pile-return-stables'
 
-registerSelectionEffect(FIELD_EFFECT, ({ player, positions, sourceCard }) => {
+registerSelectionEffect(FIELD_EFFECT, ({ player, positions }) => {
   let removed = 0
   for (const position of positions) {
     const tile = parsePositionKey(position)
@@ -21,14 +20,7 @@ registerSelectionEffect(FIELD_EFFECT, ({ player, positions, sourceCard }) => {
     if (returnStableAtTile(player, tile)) removed += 1
     if (removed >= 3) break
   }
-  if (removed > 0) {
-    const wood = removed * 3
-    player.resources.wood = (player.resources.wood ?? 0) + wood
-    if (sourceCard) {
-      addCardResourceGained(player, sourceCard, { wood })
-    }
-    addResourcesFromCards(player, { wood })
-  }
+  if (removed > 0) return gainLeaf(CARD_ID, { wood: removed * 3 })
 })
 
 const cardImpl = {

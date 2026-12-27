@@ -20,7 +20,6 @@ const createState = (): GameState => ({
   futureMeeples: [],
   pendingFutureMeeples: [],
   gameOver: false,
-  workPhaseObtainedResources: {},
 })
 
 const createPlayer = (): PlayerState => ({

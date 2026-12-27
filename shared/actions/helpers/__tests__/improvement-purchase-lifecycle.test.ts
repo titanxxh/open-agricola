@@ -62,7 +62,6 @@ const makeState = (players: PlayerState[]): GameState => ({
   futureMeeples: [],
   pendingFutureMeeples: [],
   gameOver: false,
-  workPhaseObtainedResources: {},
 } as never)
 
 const eventSink = () => {

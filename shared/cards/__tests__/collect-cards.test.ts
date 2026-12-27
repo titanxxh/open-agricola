@@ -33,7 +33,7 @@ describe('Collect action card listeners', () => {
       availableMajorImprovements: [],
       futureMeeples: [],
       pendingFutureMeeples: [],
-      gameOver: false, workPhaseObtainedResources: {},
+      gameOver: false,
     }
 
     const defaultPlayer: PlayerState = {

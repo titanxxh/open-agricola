@@ -67,7 +67,6 @@ const state = (owner: PlayerState, hollowClay: number): GameState => ({
   futureMeeples: [],
   pendingFutureMeeples: [],
   gameOver: false,
-  workPhaseObtainedResources: {},
 } as unknown as GameState)
 
 describe('A173 Clay Thief', () => {

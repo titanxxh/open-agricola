@@ -53,7 +53,7 @@ const createState = (...players: PlayerState[]): GameState =>
     roundActionOrder: Array.from({ length: 14 }).map(() => null),
     gameSeed: 1, availableMajorImprovements: [],
     futureMeeples: [], pendingFutureMeeples: [],
-    gameOver: false, workPhaseObtainedResources: {},
+    gameOver: false,
   }) as GameState
 
 const findListener = (id: string) => getRegisteredCardListeners().find(l => l.id === id)

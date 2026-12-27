@@ -83,7 +83,6 @@ const createState = (player: PlayerState): GameState =>
     futureMeeples: [],
     pendingFutureMeeples: [],
     gameOver: false,
-    workPhaseObtainedResources: {},
   }) as unknown as GameState
 
 describe('card-purchase cost candidate cards', () => {

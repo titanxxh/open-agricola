@@ -316,6 +316,7 @@ A card grants a rule action by returning that action's leaf: `plow`, `sow`, `con
 | Rooms or stables this action built | `helpers/construction-events.ts` (`getRoomsBuiltThisAction`, `getActionRoomConstructions`, `getActionStableConstructions`) | `A093_BedMaker`, `CWM060_Attic` |
 | Fences this action built, tiles newly fenced | `helpers/fence-events.ts` (`hasOrdinaryFenceBuiltEvent`, `countNewFenceEdges`, `getActionNewlyEnclosedPastureTiles`) | `CWM026_HedgeMaster` |
 | Farmyard spaces that became used | `events: ['farm.spacesUsed']` with `getActionNewlyUsedTiles` in `helpers/farmyard-events.ts` | `A040_PottersYard`, `CWM103_Raspberries` |
+| An amount gained or paid over the work phase, including before the card was played | `workPhaseTallyListener` in `helpers/work-phase-tally.ts`: a listener with `zones: ['hand', 'played']` on the listed `actions`, such as `pay`, that counts each action's own events. Read it with `readWorkPhaseTally` | `A053_Claypipe`, `F117_WoodGatherers` |
 | What was built earlier in this Turn | `helpers/action-snapshot.ts` | `A074_StableTree` |
 | Which person of the round uses the space | `getSpaceUsePersonPlacementOrdinal` and the other queries in `helpers/round-placement.ts` | `A163_BuildingExpert` |
 | Cards a player has in play, by type or capability | `helpers/card-type.ts` (`collectCardsAs`, `playerHasCardCapability`); counts frozen at the trigger use `helpers/trigger-snapshot.ts` | `B133_VillagePeasant`, `B049_Scales` |

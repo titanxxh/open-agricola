@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { receiveAction } from '../receive'
 import { claimFarmyardGoodsTokensAction } from '../internal/claim-farmyard-goods-tokens'
 import { createInitialState } from '../../../session/state-bootstrap'
-import { getWorkPhaseBuildingResources } from '../../../session/work-phase-resources'
 import { readCardResourceStats } from '../../../cards/helpers/card-state'
 import type { DraftGameEvent, EventSink } from '../../../contract/events'
 
@@ -38,7 +37,6 @@ describe('farmyard goods claim effect', () => {
     expect(player.farmyardSpaceStates?.map(token => [token.sourceCardId, token.spaceKey])).toEqual([['source', '1-2'], ['other', '0-2']])
     expect(readCardResourceStats(player, 'source')?.gained).toEqual({ clay: 1 })
     expect(player.stats?.resourcesFromCards.clay).toBe(1)
-    expect(getWorkPhaseBuildingResources(state, player.id)).toBe(phase === 'work' ? 1 : 0)
     expect(events).toEqual([{ type: 'resource.moved', resources: { clay: 1 }, sourceCardId: 'source',
       from: { kind: 'card', playerId: player.id, cardId: 'source' }, to: { kind: 'player', playerId: player.id }, reason: 'cardEffect' }])
   })

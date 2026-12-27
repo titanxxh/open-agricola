@@ -159,7 +159,6 @@ const state = (
     pendingFutureMeeples: [],
     gameOver: false,
     enableCommunityDeck: false,
-    workPhaseObtainedResources: {},
     harvestReapSummary: {},
     harvestBreedSummary: {},
   }
