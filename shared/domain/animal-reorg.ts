@@ -32,6 +32,7 @@ export const buildAnimalReorgRequest = (
       ...(zone.displaySource ? { displaySource: zone.displaySource } : {}),
       ...(zone.occupancyGroup ? { occupancyGroup: zone.occupancyGroup } : {}),
       ...(zone.occupiedZoneLimit !== undefined ? { occupiedZoneLimit: zone.occupiedZoneLimit } : {}),
+      ...(zone.groupAnimalLimit !== undefined ? { groupAnimalLimit: zone.groupAnimalLimit } : {}),
       ...(zone.requiredEmptyZoneGroupIds ? { requiredEmptyZoneGroupIds: zone.requiredEmptyZoneGroupIds } : {}),
       capacity: zone.capacity,
     })),

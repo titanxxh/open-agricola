@@ -130,6 +130,7 @@ const serializeAnimalZone = (zone: AnimalZone): InteractionAnimalReorgZone => {
   if (zone.displaySource) out.displaySource = zone.displaySource
   if (zone.occupancyGroup) out.occupancyGroup = zone.occupancyGroup
   if (zone.occupiedZoneLimit !== undefined) out.occupiedZoneLimit = zone.occupiedZoneLimit
+  if (zone.groupAnimalLimit !== undefined) out.groupAnimalLimit = zone.groupAnimalLimit
   return out
 }
 

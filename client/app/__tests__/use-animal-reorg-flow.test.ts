@@ -488,6 +488,19 @@ describe('use-animal-reorg-flow helpers', () => {
     expect(wouldExceedZoneOccupancyLimit(zones, 'empty')).toBe(true)
   })
 
+  it('blocks one more animal on an occupied or empty zone once the group animal limit is reached', () => {
+    const zones = (last: number): AnimalReorgState['zones'] => [2, last, 0].map((animalCount, index) => ({
+      id: `space-${index}`, zoneType: 'card', cardId: 'F011_CowBell', ownerPlayerId: 'p1', capacity: 2, groupAnimalLimit: 4,
+      animalType: animalCount > 0 ? 'cattle' : null, animalCount,
+    }))
+    expect(wouldExceedZoneOccupancyLimit(zones(1), 'space-1')).toBe(false)
+    expect(wouldExceedZoneOccupancyLimit(zones(1), 'space-2')).toBe(false)
+    expect(wouldExceedZoneOccupancyLimit(zones(2), 'space-2')).toBe(true)
+    const crowded = zones(1)
+    crowded[2] = { ...crowded[2]!, animalType: 'cattle', animalCount: 1 }
+    expect(wouldExceedZoneOccupancyLimit(crowded, 'space-1')).toBe(true)
+  })
+
   it('preserves the fence prompt and actor after animal reorganization', () => {
     const pending: PendingAnimalReorg = { playerIndex: 1, spaceId: 'farm-redevelopment' }
     const choice = buildPendingChoiceFromReorgProgress(
