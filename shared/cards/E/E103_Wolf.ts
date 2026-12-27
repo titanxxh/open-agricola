@@ -6,6 +6,7 @@ import { hasResourceMovedToPlayer } from '../helpers/event-provenance'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import type { ActionFlow, PlayerState, Resource } from '../../contract/types'
 import type { DraftGameEvent, ResourceExchangedEvent } from '../../contract/events'
+import { isHarvestReap } from '../../actions/helpers/reap-listener'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'E103_Wolf'
@@ -59,7 +60,7 @@ const afterGainCollectListener: CardListenerRegistration = {
   actions: ['gain', 'collect', 'exchange', 'receive', 'reap'],
   phases: ['after' as ActionHookPhase],
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (context.sourceCard === CARD_ID) return
+    if (context.sourceCard === CARD_ID || isHarvestReap(context)) return
     const events = context.actionEvents ?? context.transactionEvents
     const flow = buildClaimFlow(context.player, (resource) =>
       hasResourceMovedToPlayer(events, resource, context.player.id) || hasResourceExchangedToPlayer(context, resource))

@@ -32,6 +32,9 @@ export const getReapedCropAmount = (context: CardListenerContext, crop: ReapCrop
   return typeof amount === 'number' ? amount : 0
 }
 
+export const isHarvestReap = ({ actionId, extraData }: CardListenerContext): boolean =>
+  actionId === 'reap' && (extraData?.trigger as Partial<ReapTrigger> | undefined)?.phase === 'harvest'
+
 export const defaultReapTrigger = (): ReapTrigger => ({ phase: 'harvest' })
 
 export const dispatchReapListeners = (

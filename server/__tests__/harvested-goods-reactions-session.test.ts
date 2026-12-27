@@ -1,6 +1,7 @@
 import { afterEach, expect, it } from 'vitest'
 import type { FarmyardSpaceState, GameState, PlayerState } from '../../shared/contract/types'
 import { readCardExtraData } from '../../shared/cards/helpers/card-state'
+import { executeCardListener, getRegisteredCardListeners, type CardListenerContext } from '../../shared/cards/card-listeners'
 import { cardSession, disposeCardSessions, endRound, field, goodsOf, playMinor, settle, storedOn } from './_helpers/single-card-session'
 
 const BARN = 'B021_HayloftBarn'
@@ -74,6 +75,34 @@ it('reacts once to each regular harvest', () => {
   expect(goodsOf(response)).toMatchObject({ grain: 2, clay: 2, wood: 7, food: 20 })
   expect(storedOn(response, LABOURER, 'clay')).toBe(6)
   expect(readCardExtraData(response.state.players[0]!, BARN, 'foodCount')).toBe(2)
+})
+
+it.each([
+  [BARN, 'harvest', false], [BARN, 'private-field-phase', true],
+  [HORSE, 'harvest', false], [HORSE, 'private-field-phase', true],
+  [LABOURER, 'harvest', false], [LABOURER, 'private-field-phase', true],
+  ['E103_Wolf', 'harvest', false], ['E103_Wolf', 'private-field-phase', true],
+])('leaves goods moved earlier in the transaction of %s in phase %s to the harvest hook: reacts %s', (card, phase, reacts) => {
+  const session = start(4, player => {
+    player.occupationPlayed = [LABOURER, 'E103_Wolf']
+    player.minorPlayed = [BARN, HORSE]
+    player.cardStates[LABOURER] = { counters: { clay: 8 } }
+    player.cardStates[BARN] = { extraData: { foodCount: 3 } }
+    player.cardStates.E103_Wolf = { stack: ['clay', 'wood', 'grain'] }
+    player.resources.wood = 7
+  })
+  const player = session.state.players[0]!
+  const flow = session.withCtx(() => {
+    const listener = getRegisteredCardListeners().find(entry => entry.cardIds?.includes(card) && entry.actions?.includes('reap'))!
+    return executeCardListener(listener, {
+      actionHooks: session.actionHooks, state: session.state, player, space: session.state.actionSpaces[0]!,
+      actionId: 'reap', phase: 'after', extraData: { trigger: { phase } },
+      transactionEvents: [{
+        type: 'resource.moved', resources: { grain: 1, wood: 1 }, from: { kind: 'supply' }, to: { kind: 'player', playerId: player.id }, reason: 'gain',
+      }],
+    } as unknown as CardListenerContext)
+  })
+  expect(Boolean(flow)).toBe(reacts)
 })
 
 it('does not react to an opponent harvesting', () => {

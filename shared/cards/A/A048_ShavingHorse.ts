@@ -4,6 +4,7 @@ import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { hasExchangeGained, hasResourceMovedToPlayer } from '../helpers/event-provenance'
 import { payLeaf, gainLeaf } from '../helpers/pay-gain-node'
 import type { ActionFlow, PlayerState } from '../../contract/types'
+import { isHarvestReap } from '../../actions/helpers/reap-listener'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'A048_ShavingHorse'
@@ -24,6 +25,7 @@ const exchangeFlow = (player: PlayerState): ActionFlow | undefined => {
 const checkAndExchange = (
   context: CardListenerContext,
 ): ActionHookResult | void => {
+  if (isHarvestReap(context)) return
   const events = context.actionEvents ?? context.transactionEvents
   const playerId = context.player.id
   const gainedWood = hasResourceMovedToPlayer(events, 'wood', playerId) ||
