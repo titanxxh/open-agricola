@@ -13917,7 +13917,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
       "Each time you build a <STONE> Room, you can also plow 1 <FIELD>. If you paid at least 1 <STONE> for that Room, you can plow up to 2 <FIELD> instead."
     ],
     "cost": {},
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -15614,7 +15614,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -17385,7 +17385,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "occupationPrerequisites": {
       "min": 1
     },
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -20133,7 +20133,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "prerequisite": "1 empty Field",
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -20983,7 +20983,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {

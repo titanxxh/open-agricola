@@ -1082,6 +1082,7 @@ import { F013_FlatHill } from './F/F013_FlatHill'
 import { F014_Gimlet } from './F/F014_Gimlet'
 import { F015_EncirclingWall } from './F/F015_EncirclingWall'
 import { F016_Downsizing } from './F/F016_Downsizing'
+import { F017_RockPyramid } from './F/F017_RockPyramid'
 import { F018_RotherhamPlow } from './F/F018_RotherhamPlow'
 import { F019_GroundPickaxePlow } from './F/F019_GroundPickaxePlow'
 import { F020_IronPlow } from './F/F020_IronPlow'
@@ -1182,6 +1183,7 @@ import { F115_LandscapeGardener } from './F/F115_LandscapeGardener'
 import { F116_Stonepiler } from './F/F116_Stonepiler'
 import { F117_WoodGatherers } from './F/F117_WoodGatherers'
 import { F118_ParquetSetter } from './F/F118_ParquetSetter'
+import { F119_BranchCollector } from './F/F119_BranchCollector'
 import { F120_DebrisDealer } from './F/F120_DebrisDealer'
 import { F121_TileMaker } from './F/F121_TileMaker'
 import { F122_GoodFriend } from './F/F122_GoodFriend'
@@ -1287,6 +1289,7 @@ import { G055_Aquavit } from './G/G055_Aquavit'
 import { G056_WildFruit } from './G/G056_WildFruit'
 import { G057_MasterOven } from './G/G057_MasterOven'
 import { G058_RiverMill } from './G/G058_RiverMill'
+import { G059_FoodBank } from './G/G059_FoodBank'
 import { G060_ShepherdsKitchen } from './G/G060_ShepherdsKitchen'
 import { G062_BronzeOven } from './G/G062_BronzeOven'
 import { G063_PrivateOven } from './G/G063_PrivateOven'
@@ -1453,6 +1456,7 @@ import { H061_SimpleFireplace } from './H/H061_SimpleFireplace'
 import { H062_RamMill } from './H/H062_RamMill'
 import { H063_Millstone } from './H/H063_Millstone'
 import { H064_WaterMill } from './H/H064_WaterMill'
+import { H065_Scarecrow } from './H/H065_Scarecrow'
 import { H066_GrainCart } from './H/H066_GrainCart'
 import { H067_Clapper } from './H/H067_Clapper'
 import { H068_TurnipField } from './H/H068_TurnipField'
@@ -1505,6 +1509,7 @@ import { H116_Forester } from './H/H116_Forester'
 import { H117_WoodDeliveryman } from './H/H117_WoodDeliveryman'
 import { H118_LandscapeArchitect } from './H/H118_LandscapeArchitect'
 import { H119_FieldForestMaster } from './H/H119_FieldForestMaster'
+import { H120_Brickmaker } from './H/H120_Brickmaker'
 import { H121_ClayMixer } from './H/H121_ClayMixer'
 import { H122_BrickBuilder } from './H/H122_BrickBuilder'
 import { H123_TrainedRenovator } from './H/H123_TrainedRenovator'
@@ -2767,6 +2772,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'F014_Gimlet': F014_Gimlet.impl,
   'F015_EncirclingWall': F015_EncirclingWall.impl,
   'F016_Downsizing': F016_Downsizing.impl,
+  'F017_RockPyramid': F017_RockPyramid.impl,
   'F018_RotherhamPlow': F018_RotherhamPlow.impl,
   'F019_GroundPickaxePlow': F019_GroundPickaxePlow.impl,
   'F020_IronPlow': F020_IronPlow.impl,
@@ -2867,6 +2873,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'F116_Stonepiler': F116_Stonepiler.impl,
   'F117_WoodGatherers': F117_WoodGatherers.impl,
   'F118_ParquetSetter': F118_ParquetSetter.impl,
+  'F119_BranchCollector': F119_BranchCollector.impl,
   'F120_DebrisDealer': F120_DebrisDealer.impl,
   'F121_TileMaker': F121_TileMaker.impl,
   'F122_GoodFriend': F122_GoodFriend.impl,
@@ -2972,6 +2979,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'G056_WildFruit': G056_WildFruit.impl,
   'G057_MasterOven': G057_MasterOven.impl,
   'G058_RiverMill': G058_RiverMill.impl,
+  'G059_FoodBank': G059_FoodBank.impl,
   'G060_ShepherdsKitchen': G060_ShepherdsKitchen.impl,
   'G062_BronzeOven': G062_BronzeOven.impl,
   'G063_PrivateOven': G063_PrivateOven.impl,
@@ -3138,6 +3146,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'H062_RamMill': H062_RamMill.impl,
   'H063_Millstone': H063_Millstone.impl,
   'H064_WaterMill': H064_WaterMill.impl,
+  'H065_Scarecrow': H065_Scarecrow.impl,
   'H066_GrainCart': H066_GrainCart.impl,
   'H067_Clapper': H067_Clapper.impl,
   'H068_TurnipField': H068_TurnipField.impl,
@@ -3190,6 +3199,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'H117_WoodDeliveryman': H117_WoodDeliveryman.impl,
   'H118_LandscapeArchitect': H118_LandscapeArchitect.impl,
   'H119_FieldForestMaster': H119_FieldForestMaster.impl,
+  'H120_Brickmaker': H120_Brickmaker.impl,
   'H121_ClayMixer': H121_ClayMixer.impl,
   'H122_BrickBuilder': H122_BrickBuilder.impl,
   'H123_TrainedRenovator': H123_TrainedRenovator.impl,
