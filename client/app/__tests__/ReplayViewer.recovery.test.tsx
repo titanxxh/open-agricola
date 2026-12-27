@@ -82,6 +82,11 @@ const shownRound = () => (viewerMocks.replayBoardProps?.frame as { round?: numbe
 const currentStep = () => new URLSearchParams(window.location.search).get('step')
 const next = () => screen.getByRole('button', { name: 'Next' })
 const previous = () => screen.getByRole('button', { name: 'Previous' })
+const flushEffects = () => act(async () => {})
+const pressKey = async (key: string) => {
+  await flushEffects()
+  fireEvent.keyDown(window, { key })
+}
 const advance = async (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 
 afterEach(() => {
@@ -319,7 +324,7 @@ describe('ReplayViewer recovery', () => {
     ['the timeline', () => fireEvent.click(screen.getByText('003').closest('button')!), 3],
     ['Next', () => fireEvent.click(next()), 2],
     ['Previous', () => { fireEvent.click(screen.getByText('002').closest('button')!); fireEvent.click(previous()) }, 1],
-    ['the End key', () => fireEvent.keyDown(window, { key: 'End' }), 3],
+    ['the End key', () => pressKey('End'), 3],
     ['the slider', () => fireEvent.change(screen.getByRole('slider', { name: 'Step' }), { target: { value: '2' } }), 2],
   ])('retries a failed segment once when %s selects another of its steps', async (_, select, round) => {
     window.history.replaceState(null, '', `${ROOM}&step=1`)
@@ -327,7 +332,7 @@ describe('ReplayViewer recovery', () => {
     const mock = serve(publishedPackage([[0], [1, 2, 3]]), { [segmentUrl(1)]: [offline] })
     render(<ReplayViewer locale="en" />)
     await screen.findByText('replay_segment_unavailable')
-    select()
+    await select()
 
     await waitFor(() => expect(shownRound()).toBe(round))
     expect(screen.queryByText('replay_segment_unavailable')).not.toBeInTheDocument()
@@ -417,7 +422,7 @@ describe('ReplayViewer recovery', () => {
 
     fireEvent.click(previous())
     await waitFor(() => expect(shownRound()).toBe(0))
-    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    await pressKey('ArrowRight')
     await waitFor(() => expect(shownRound()).toBe(3))
     expect(next()).toBeDisabled()
   })
