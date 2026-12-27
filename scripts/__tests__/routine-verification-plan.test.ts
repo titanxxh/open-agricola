@@ -1227,6 +1227,7 @@ describe('dependency routine verification plan', () => {
       'e2e-tests/action-space-icons.spec.ts',
       'e2e-tests/action-space-use.spec.ts',
       'e2e-tests/apiary-sow-budget.spec.ts',
+      'e2e-tests/board-markers.spec.ts',
       'e2e-tests/card-cost-icons.spec.ts',
       'e2e-tests/card-state-presentation.spec.ts',
       'e2e-tests/classic-display-names.spec.ts',
