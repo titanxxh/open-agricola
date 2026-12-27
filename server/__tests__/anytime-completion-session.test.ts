@@ -76,7 +76,7 @@ const setupPotters = (configure?: (state: GameSession['state']) => void) => setu
   }]
   configure?.(state)
 })
-const toToolbox = (session: GameSession, initial: SessionResponse, order: string[], food = 7, stone = 4) => {
+const toToolbox = (session: GameSession, initial: SessionResponse, food = 7, stone = 4) => {
   let response = initial
   for (let step = 0; step < 12 && response.interaction.stateId === 'wait'
     && response.interaction.promptKey !== 'ui.interactionToolboxImprovement'; step++) {
@@ -84,9 +84,8 @@ const toToolbox = (session: GameSession, initial: SessionResponse, order: string
     if (isCardFlagged(response.state.players[0]!, CLEANER)) {
       expect(response.state.events.filter(event => event.type === 'anytime.completed' && event.anytimeActionId === CLEANER_ACTION)).toEqual([])
     }
-    const options = getChoiceOptions(response)
-    const preferred = order.flatMap(card => options.filter(option => option.sourceCard === card && !option.value.startsWith('__')))
-    const option = preferred[0] ?? options.find(entry => !entry.value.startsWith('__'))
+    expect(isCardFlagged(response.state.players[0]!, TOOLBOX)).toBe(true)
+    const option = getChoiceOptions(response).find(entry => !entry.value.startsWith('__'))
     if (!option) throw new Error(`Expected complete child reaction: ${JSON.stringify(response.interaction)}`)
     response = choose(session, response, option.value)
   }
@@ -171,13 +170,13 @@ describe('complete anytime activation', () => {
     record('upcoming-turn', response)
   })
 
-  it.each([[TOOLBOX, POTTERS], [POTTERS, TOOLBOX]])('finishes C094 and A040 before Toolbox, source order %s then %s', (first, second) => {
+  it('finishes C094 and A040 before Toolbox', () => {
     const session = setupPotters()
     let response = ok(session.takeAction(0, 'grain-seeds'))
     expect(response.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'confirm-next-player' } })
     response = ok(session.takeAnytimeAction(0, CLEANER_ACTION))
     response = commitStable(session, response)
-    response = toToolbox(session, response, [first, second])
+    response = toToolbox(session, response)
     assertRejectedUnchanged(session, () => session.takeAnytimeAction(1, CLEANER_ACTION))
     const accept = getChoiceOptions(response).find(option => !option.value.startsWith('__'))!
     response = choose(session, response, accept.value)
@@ -202,7 +201,7 @@ describe('complete anytime activation', () => {
 
   it('declines without payment, suppresses a second activation in the same Turn, then opens on the next Turn', () => {
     const session = setupPotters()
-    let response = toToolbox(session, startAfterTurn(session), [POTTERS, TOOLBOX])
+    let response = toToolbox(session, startAfterTurn(session))
     response = choose(session, response, '__skip__')
     expect(response.state.players[0]!.resources).toMatchObject({ wood: 5, stone: 4, food: 7, clay: 0 })
     expect(response.state.players[0]!.improvements).toEqual([])
@@ -220,11 +219,6 @@ describe('complete anytime activation', () => {
     confirmNext(session, response)
     ok(session.takeAction(0, 'clay-pit'))
     response = commitStable(session, ok(session.takeAnytimeAction(0, CLEANER_ACTION)))
-    for (let step = 0; step < 4 && response.interaction.stateId === 'wait'
-      && response.interaction.promptKey !== 'ui.interactionToolboxImprovement'; step++) {
-      const option = getChoiceOptions(response).find(entry => entry.sourceCard === TOOLBOX)!
-      response = choose(session, response, option.value)
-    }
     expect(response.interaction).toMatchObject({ stateId: 'wait', promptKey: 'ui.interactionToolboxImprovement' })
     expect(response.state.players[0]!.stableTiles).toHaveLength(3)
     record('next-turn-window', response)
@@ -262,7 +256,7 @@ describe('complete anytime activation', () => {
     let response = session.getState()
     expect(response.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, sourceCard: POTTERS })
     expect(isCardFlagged(response.state.players[0]!, CLEANER)).toBe(true)
-    toToolbox(session, response, [POTTERS, TOOLBOX])
+    toToolbox(session, response)
     session = restore(session)
     response = choose(session, session.getState(), '__skip__')
     expect(response.state.players[0]!.resources).toMatchObject({ wood: 5, stone: 4, food: 7, clay: 0 })
@@ -276,11 +270,12 @@ describe('complete anytime activation', () => {
     const session = setupPotters()
     pottersExchange(session, startAfterTurn(session))
     let response = ok(session.undoStep())
-    expect(response.state.players[0]!.resources).toMatchObject({ wood: 5, stone: 4, food: 5, clay: 0 })
-    expect(response.state.players[0]!.stableTiles).toHaveLength(1)
+    expect(response.state.players[0]!.resources).toMatchObject({ wood: 6, stone: 4, food: 6, clay: 0 })
+    expect(response.state.players[0]!.stableTiles).toHaveLength(0)
     expect(response.state.players[0]!.farmyardSpaceStates).toHaveLength(1)
-    response = pottersExchange(session, response)
-    response = toToolbox(session, response, [POTTERS, TOOLBOX])
+    expect(isCardFlagged(response.state.players[0]!, TOOLBOX)).toBe(false)
+    response = pottersExchange(session, commitStable(session, response))
+    response = toToolbox(session, response)
     const accept = getChoiceOptions(response).find(option => !option.value.startsWith('__'))!
     response = choose(session, response, accept.value)
     expect(response.state.players[0]!.improvements).toContain('Major_Joinery')
@@ -299,10 +294,7 @@ describe('complete anytime activation', () => {
     const STONE_BUYER = 'C143_StoneBuyer'
     const NESTED_ACTION = 'C143-stone-buyer-anytime'
     let session = setupPotters(state => state.players[0]!.occupationPlayed.push(STONE_BUYER))
-    let response = startAfterTurn(session)
-    const flag = getChoiceOptions(response).find(option => option.sourceCard === TOOLBOX)!
-    response = choose(session, response, flag.value)
-    response = pottersExchange(session, response)
+    let response = pottersExchange(session, startAfterTurn(session))
     expect(isCardFlagged(response.state.players[0]!, TOOLBOX)).toBe(true)
     expect(response.interaction.anytimeActions.some(entry => entry.id === NESTED_ACTION)).toBe(true)
     response = ok(session.takeAnytimeAction(0, NESTED_ACTION))
@@ -313,7 +305,7 @@ describe('complete anytime activation', () => {
     session = restore(session)
     response = session.getState()
     expect(response.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, sourceCard: POTTERS })
-    response = toToolbox(session, response, [POTTERS, TOOLBOX], 5, 5)
+    response = toToolbox(session, response, 5, 5)
     response = choose(session, response, '__skip__')
     const completions = response.state.events.filter(event => event.type === 'anytime.completed')
     expect(completions).toHaveLength(2)

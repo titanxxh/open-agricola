@@ -415,14 +415,30 @@ describe('space reaction settlement', () => {
       const player = state.players[0]!
       player.minorPlayed = ['B048_ForestStone']
       player.occupationPlayed = ['C148_MudWallower']
-      player.cardStates = { B048_ForestStone: { extraData: { foodCount: 2 } }, C148_MudWallower: { counters: { counter: 0, held: 0 } } }
+      player.cardStates = { B048_ForestStone: { extraData: { foodCount: 2 } }, C148_MudWallower: { counters: { counter: 3, held: 0 } } }
       state.actionSpaces.find(space => space.id === 'forest')!.resources.wood = 3
     })
     let response = session.takeAction(0, 'forest')
+    expect(options(response).map(option => option.sourceCard)).toEqual(expect.arrayContaining(['B048_ForestStone', 'C148_MudWallower']))
     expect(options(response).find(option => option.value === '__pass__')?.disabled).toBe(true)
     expect(session.resolveChoice(0, '__pass__').ok).toBe(false)
-    response = choose(session, session.getState(), 'C148_MudWallower')
-    expect(response.state.players[0]!.resources, JSON.stringify(response.interaction)).toMatchObject({ wood: 3, food: 1 })
+    response = animals(session, choose(session, session.getState(), 'C148_MudWallower'))
+    expect(response.state.players[0]!.resources, JSON.stringify(response.interaction)).toMatchObject({ wood: 3, food: 1, boar: 1 })
+    expect(response.state.players[0]!.cardStates?.C148_MudWallower?.counters).toMatchObject({ counter: 0, held: 1 })
+    expect(response.state.players[0]!.cardStates?.B048_ForestStone?.extraData?.foodCount).toBe(1)
+  })
+
+  it('updates a counter that gives nothing yet without asking for an order', () => {
+    const session = opening(state => {
+      const player = state.players[0]!
+      player.minorPlayed = ['B048_ForestStone']
+      player.occupationPlayed = ['C148_MudWallower']
+      player.cardStates = { B048_ForestStone: { extraData: { foodCount: 2 } }, C148_MudWallower: { counters: { counter: 0, held: 0 } } }
+      state.actionSpaces.find(space => space.id === 'forest')!.resources.wood = 3
+    })
+    const response = session.takeAction(0, 'forest')
+    expect(response.interaction.stateId === 'wait' && response.interaction.request.kind).toBe('confirm-next-player')
+    expect(response.state.players[0]!.resources).toMatchObject({ wood: 3, food: 1 })
     expect(response.state.players[0]!.cardStates?.C148_MudWallower?.counters?.counter).toBe(1)
     expect(response.state.players[0]!.cardStates?.B048_ForestStone?.extraData?.foodCount).toBe(1)
   })

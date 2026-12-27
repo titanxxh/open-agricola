@@ -57,7 +57,7 @@ function finish(session: GameSession, initial: SessionResponse, preferredCard?: 
     if (request.kind === 'animal-reorg') {
       expect(request.zones.some(zone => zone.id === 'existing-sheep-pasture')).toBe(true)
       response = session.resolveChoice(playerIndex, 'confirm', {
-        zones: [{ id: 'existing-sheep-pasture', zoneType: 'pasture', animalType: 'sheep', animalCount: 2 }],
+        zones: [{ id: 'existing-sheep-pasture', zoneType: 'pasture', animalType: 'sheep', animalCount: response.state.players[0]!.resources.sheep }],
       })
       continue
     }
@@ -84,10 +84,10 @@ function finish(session: GameSession, initial: SessionResponse, preferredCard?: 
   return { response, preferredChosen, passed }
 }
 
-function assertSheepAndLog(response: SessionResponse) {
-  expect(response.state.players[0]!.pastures[0]).toMatchObject({ animalType: 'sheep', animalCount: 2 })
+function assertSheepAndLog(response: SessionResponse, sheep = 2) {
+  expect(response.state.players[0]!.pastures[0]).toMatchObject({ animalType: 'sheep', animalCount: sheep })
   expect(response.scores?.[0]?.categories.find(category => category.key === 'sheeps'))
-    .toMatchObject({ quantity: 2, total: 1 })
+    .toMatchObject({ quantity: sheep, total: 1 })
   expect(response.state.log.some(entry => entry.key === 'log.reorganizeFail')).toBe(false)
   expect(response.state.players[1]!.resources.grain).toBe(0)
 }
@@ -98,14 +98,18 @@ function dishGrainEvents(response: SessionResponse) {
 }
 
 describe('A066 Feeding Dish rewards actual animal-market use', () => {
-  it('passing A017/B034 reactions cannot discard the qualified Feeding Dish grain', () => {
-    const session = setup(['A017_ReclamationPlow', 'B034_SpecialFood'])
+  it('passing the reactions before the collect cannot discard the qualified Feeding Dish grain', () => {
+    const session = setup([], 2, state => {
+      state.players[0]!.occupationPlayed = ['F089_MasterStableman', 'CWM037_MasterStableman']
+      state.players[0]!.resources.wood = 1
+      state.actionSpaces.find(space => space.id === 'sheep-market')!.resources.sheep = 2
+    })
     const initial = session.takeAction(0, 'sheep-market')
     expect(initial.ok, initial.error).toBe(true)
     const { response, passed } = finish(session, initial, undefined, true)
     expect(passed).toBe(true)
-    assertSheepAndLog(response)
-    expect.soft(response.state.players[0]!.resources).toMatchObject({ sheep: 2, grain: 1 })
+    assertSheepAndLog(response, 3)
+    expect.soft(response.state.players[0]!.resources).toMatchObject({ sheep: 3, grain: 1 })
     expect.soft(dishGrainEvents(response)).toHaveLength(1)
     expect(response.state.actionSpaces.find(space => space.id === 'sheep-market')!.resources.sheep).toBe(0)
   })

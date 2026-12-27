@@ -1,5 +1,5 @@
 import { createMoorSpecialActionSpace } from '../moor/special-action-space'
-import { isIndependentReactionResult } from './independent-reaction'
+import { isIndependentReactionResult, isRecordReactionFlow } from './independent-reaction'
 import type { ActionChoiceOption, ActionExecutionContext, ActionFlow, PlayerState, Resource, SupplyTokenCounts } from '../contract/types'
 import type { ActionHookResult } from '../actions/hooks'
 import {
@@ -37,6 +37,7 @@ export type TriggerOptionState = {
   phase: string
   resourcesAfter?: Resource
   independent: boolean
+  recordOnly: boolean
 }
 
 export type TriggerSelectEvaluation = {
@@ -440,6 +441,7 @@ export const evaluateTriggerSelect = (
       phase,
       resourcesAfter,
       independent: applicable && isIndependentReactionResult(result, isActivateCardEffectNode(child)),
+      recordOnly: result?.flow !== undefined && !result.followUpActions?.length && isRecordReactionFlow(result.flow),
     }
     optionStates.push(state)
     if (!applicable) continue

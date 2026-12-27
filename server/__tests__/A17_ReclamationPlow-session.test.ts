@@ -1,9 +1,9 @@
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
-import { revealRoundSpaces } from './_helpers/session-fixtures'
+import { createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 import { setWorkersAtHome } from '../../shared/domain/player'
-import { resolveTriggerIfPresent } from './_helpers/trigger-select'
+import { expectWait, resolveSkipChoice, resolveTriggerIfPresent } from './_helpers/trigger-select'
 import { executeCardListener } from '../../shared/cards/card-listeners'
 import { A017_ReclamationPlow_impl } from '../../shared/cards/A/A017_ReclamationPlow'
 import type { CardListenerContext } from '../../shared/cards/card-listeners'
@@ -100,6 +100,26 @@ describe('A017_ReclamationPlow session', () => {
     expect(resp.ok, resp.error).toBe(true)
     expect(resp.state.players[0]!.minorPlayed).toContain(CARD_ID)
     expect(resp.state.players[0]!.resources.wood).toBe(0)
+  })
+
+  it('still offers the plow when the owner passes another reaction before the collect', () => {
+    const stableman = 'F089_MasterStableman'
+    const session = createWorkSession({ seed: 17, configure: state => {
+      revealRoundSpaces(state, 'sheep-market')
+      state.actionSpaces.find(space => space.id === 'sheep-market')!.resources.sheep = 2
+      const player = state.players[0]!
+      player.minorPlayed = [CARD_ID]
+      player.occupationPlayed = [stableman]
+      player.resources.wood = 1
+      player.pastures = [{ id: 'pen', tiles: [{ row: 0, col: 4 }], animalType: null, animalCount: 0 }]
+    } })
+    const offer = expectWait(session.takeAction(0, 'sheep-market'))
+    expect(offer.interaction.sourceCard).toBe(stableman)
+    const taken = expectWait(resolveSkipChoice(session, offer))
+    expect(taken.interaction.request.kind).toBe('animal-reorg')
+    const housed = session.resolveChoice(0, 'confirm', { zones: [{ id: 'pen', zoneType: 'pasture', animalType: 'sheep', animalCount: 2 }] })
+    expect(expectWait(housed).interaction.promptKey).toBe('ui.interactionReclamationPlow')
+    session.dispose()
   })
 
   it('A017 S2: fully accommodating the next animal take may plow one field and consumes the card', () => {

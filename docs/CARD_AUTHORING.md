@@ -169,7 +169,7 @@ The gate `shared/cards/__tests__/printed-timing-hooks.test.ts` checks these word
 - Preparation windows filter sources with the pure `effect.stageEligibility[hook]` (`E111_Recluse`).
 - `handHooks` lets a hand card fire, except for `onBuy`, `onEndTurn` and `onBeforeEndGame` (§4.20).
 - A harvest-start example is `E110_Dentist` (`onStartHarvest`).
-- With the seat setting on (the default), a mandatory effect that only gains non-animal goods, stores goods on a card or updates counters resolves before the player orders the rest ([ADR 0055](adr/0055-same-timing-sources-resolve-by-a-seat-setting.md)); do not rely on play-zone order. Keep per-harvest bookkeeping in round-keyed card state (`C062_CookeryExtension`; a field selection tagged with its round, `A112_ScytheWorker`) and random draws in an action leaf (`M104_WildHarvest`), never in the stage hook itself.
+- With the seat setting on (the default), a mandatory effect that only gains non-animal goods or stores goods on a card resolves before the player orders the rest; one that only keeps a record does so in either setting ([ADR 0055](adr/0055-same-timing-sources-resolve-by-a-seat-setting.md)); do not rely on play-zone order. Keep per-harvest bookkeeping in round-keyed card state (`C062_CookeryExtension`; a field selection tagged with its round, `A112_ScytheWorker`) and random draws in an action leaf (`M104_WildHarvest`), never in the stage hook itself.
 - Tests: `E090_E127-parity-session.test.ts` reaches the round-4 harvest (§5); `harvest-late-reaction-windows-session.test.ts` orders two same-timing cards both ways.
 
 ### 4.4 "You may pay X to get Y"
@@ -317,7 +317,6 @@ A card grants a rule action by returning that action's leaf: `plow`, `sow`, `con
 | Fences this action built, tiles newly fenced | `helpers/fence-events.ts` (`hasOrdinaryFenceBuiltEvent`, `countNewFenceEdges`, `getActionNewlyEnclosedPastureTiles`) | `CWM026_HedgeMaster` |
 | Farmyard spaces that became used | `events: ['farm.spacesUsed']` with `getActionNewlyUsedTiles` in `helpers/farmyard-events.ts` | `A040_PottersYard`, `CWM103_Raspberries` |
 | An amount gained or paid over the work phase, including before the card was played | `workPhaseTallyListener` and `readWorkPhaseTally` in `helpers/work-phase-tally.ts` (§4.20) | `A053_Claypipe`, `F117_WoodGatherers` |
-| The action spaces this player used this round, up to this use | `getRoundActionSpaceUses` in `shared/domain/action-space-use.ts` | `D176_Woodshacker` |
 | What was built earlier in this Turn | `helpers/action-snapshot.ts` | `A074_StableTree` |
 | Which person of the round uses the space | `getSpaceUsePersonPlacementOrdinal` and the other queries in `helpers/round-placement.ts` | `A163_BuildingExpert` |
 | Cards a player has in play, by type or capability | `helpers/card-type.ts` (`collectCardsAs`, `playerHasCardCapability`); counts frozen at the trigger use `helpers/trigger-snapshot.ts` | `B133_VillagePeasant`, `B049_Scales` |
@@ -359,7 +358,7 @@ A card grants a rule action by returning that action's leaf: `plow`, `sow`, `con
 
 ### 4.20 What happened before the card was played
 
-Some effects read what happened before the card was played, such as the goods gained so far in the work phase. The card records it itself while in hand; never add a global statistic for it. A fact that a §4.18 query answers, such as the action spaces used this round, needs no record.
+Some effects read what happened before the card was played, such as the goods gained so far in the work phase. The card records it itself while in hand; never search `state.events` or add a global statistic for it. A fact the state already keeps, such as the people placed this round (`helpers/round-placement.ts`), needs no record.
 
 | To record | Write | Example |
 |---|---|---|
@@ -368,7 +367,7 @@ Some effects read what happened before the card was played, such as the goods ga
 | Whether an action was taken this round | a listener with `zones: ['hand', 'played']` and `mandatory: true`, returning `countCardUse: false` | `G021_StoryBooks` |
 
 - Record with a returned `special-effect` leaf (`kind: 'set-extra-data'`). Put `state.round` in the value and compare it when reading, so nothing needs a reset.
-- In hand the card only records: the other players would notice goods or a prompt. A mandatory record settles by itself in either seat setting ([ADR 0055](adr/0055-same-timing-sources-resolve-by-a-seat-setting.md)). `onBuy` writes the infobox when the card is played.
+- In hand the card only records: the other players would notice goods or a prompt. A record settles by itself as soon as its window opens ([ADR 0055](adr/0055-same-timing-sources-resolve-by-a-seat-setting.md)), so return it only while its condition holds (`A095_Angler`). `onBuy` writes the infobox when the card is played.
 - An occupation can change hands before it is played (`B003_Moonshine`), and its record stays with the earlier holder. In hand it records every player and reads the records of all holders. The leaf sets `silent: true`, or its events name the card after the pass. The two tally helpers do all of this.
 - Accepted limit: what happened before the card entered a hand is not counted, as when `PS03` draws it during the work phase.
 - Only the listed `actions` count; §4.18 lists every route goods can take. When another card changes `player.resources` directly, fix that card (Standard leaves).

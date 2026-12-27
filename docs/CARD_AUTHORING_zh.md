@@ -171,7 +171,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 - 准备阶段的窗口用纯函数 `effect.stageEligibility[hook]` 过滤来源（`E111_Recluse`）。
 - `handHooks` 让手牌也能触发，`onBuy`、`onEndTurn` 和 `onBeforeEndGame` 除外（§4.20）。
 - 收获开始的范例是 `E110_Dentist`（`onStartHarvest`）。
-- 座位设置开启时（缺省），只获得非动物货物、把货物放到卡上或只改计数的必选效果，会先于玩家排序自动结算（[ADR 0055](adr/0055-same-timing-sources-resolve-by-a-seat-setting.md)）；不要依赖出牌顺序。每次收获的记账放在按轮次区分的卡牌状态里（`C062_CookeryExtension`；田地选择带上所属轮次，见 `A112_ScytheWorker`），随机抽取放在 action leaf 里（`M104_WildHarvest`），都不要写在阶段 hook 本身。
+- 座位设置开启时（缺省），只获得非动物货物或把货物放到卡上的必选效果，会先于玩家排序自动结算；只做记录的效果无论设置开关都这样结算（[ADR 0055](adr/0055-same-timing-sources-resolve-by-a-seat-setting.md)）；不要依赖出牌顺序。每次收获的记账放在按轮次区分的卡牌状态里（`C062_CookeryExtension`；田地选择带上所属轮次，见 `A112_ScytheWorker`），随机抽取放在 action leaf 里（`M104_WildHarvest`），都不要写在阶段 hook 本身。
 - 测试：`E090_E127-parity-session.test.ts` 走到第 4 轮收获（§5）；`harvest-late-reaction-windows-session.test.ts` 用两张同时机的卡测两种顺序。
 
 ### 4.4 "You may pay X to get Y"
@@ -319,7 +319,6 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 | 本次行动建了哪些围栏、新围住哪些格子 | `helpers/fence-events.ts`（`hasOrdinaryFenceBuiltEvent`、`countNewFenceEdges`、`getActionNewlyEnclosedPastureTiles`） | `CWM026_HedgeMaster` |
 | 哪些农场格变成了已使用 | `events: ['farm.spacesUsed']` 配合 `helpers/farmyard-events.ts` 里的 `getActionNewlyUsedTiles` | `A040_PottersYard`、`CWM103_Raspberries` |
 | 整个工作阶段获得或支付的数量，包含打出此卡之前的部分 | `helpers/work-phase-tally.ts` 的 `workPhaseTallyListener` 和 `readWorkPhaseTally`（§4.20） | `A053_Claypipe`、`F117_WoodGatherers` |
-| 该玩家本轮到这次为止用过的行动格 | `shared/domain/action-space-use.ts` 里的 `getRoundActionSpaceUses` | `D176_Woodshacker` |
 | 本 Turn 更早时建过什么 | `helpers/action-snapshot.ts` | `A074_StableTree` |
 | 这是本轮第几个人使用该行动格 | `getSpaceUsePersonPlacementOrdinal`，以及 `helpers/round-placement.ts` 里的其他查询 | `A163_BuildingExpert` |
 | 玩家场上的卡，按类型或能力查 | `helpers/card-type.ts`（`collectCardsAs`、`playerHasCardCapability`）；触发时冻结的数量用 `helpers/trigger-snapshot.ts` | `B133_VillagePeasant`、`B049_Scales` |
@@ -361,7 +360,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 
 ### 4.20 打出之前发生的事
 
-有些效果要用到打出之前的数据，例如本工作阶段已获得的资源。这类数据由卡在手牌中自己记录，不加全局统计。§4.18 有现成查询的事实直接查询，不用记录，例如本轮用过的行动格。
+有些效果要用到打出之前的数据，例如本工作阶段已获得的资源。这类数据由卡在手牌中自己记录，不查 `state.events`，也不加全局统计。状态里已有的事实不用记录，例如本轮放置的人（`helpers/round-placement.ts`）。
 
 | 要记录的内容 | 写法 | 范例 |
 |---|---|---|
@@ -370,7 +369,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 | 本轮是否执行过某个行动 | listener 设 `zones: ['hand', 'played']` 和 `mandatory: true`，返回 `countCardUse: false` | `G021_StoryBooks` |
 
 - 用返回的 `special-effect` leaf（`kind: 'set-extra-data'`）记录。值里带上 `state.round`，读取时比较轮次，所以不用清零。
-- 卡在手牌中只记录，不给资源，也不询问玩家，否则其他玩家会察觉。必选的记录无论座位设置开关都自动结算（[ADR 0055](adr/0055-same-timing-sources-resolve-by-a-seat-setting.md)）。infobox 在打出时由 `onBuy` 写。
+- 卡在手牌中只记录，不给资源，也不询问玩家，否则其他玩家会察觉。记录在窗口打开时自动结算（[ADR 0055](adr/0055-same-timing-sources-resolve-by-a-seat-setting.md)），所以只在条件成立时返回它（`A095_Angler`）。infobox 在打出时由 `onBuy` 写。
 - 职业卡可能在打出前换手（`B003_Moonshine`），已有的记录留在原持有者那里。所以卡在手牌中要替每位玩家记录，读取时汇总所有持有者的记录。leaf 要设 `silent: true`，否则换手后事件会暴露卡名。这两个统计 helper 已包含这些处理。
 - 已接受的限制：进入手牌之前的事不计入，例如 `PS03` 在工作阶段抽到这张卡。
 - 只统计列出的 `actions`；货物的全部来源见 §4.18。其他卡直接改 `player.resources` 时，修那张卡（Standard leaves）。

@@ -165,7 +165,7 @@ describe('Moor optional balance rules', () => {
       restore(session)
     }
   })
-  it.each(['B132_EstateMaster', 'M059_NaturesFertilizer'])('keeps the qualification when %s is selected first after clearing the last forest', first => {
+  it('records the qualification before M059_NaturesFertilizer is offered after clearing the last forest', () => {
     const session = setup('B132_EstateMaster', true, player => {
       player.minorPlayed = ['M059_NaturesFertilizer']
       player.resources.grain = 1
@@ -177,21 +177,10 @@ describe('Moor optional balance rules', () => {
     const card = session.state.farmersOfTheMoor?.specialActionCards.find(card => card.actions.includes('slash-and-burn'))
     assert.ok(card)
     let response = session.takeSpecialAction(0, card.id, 'slash-and-burn', { tile: { row: 0, col: 4 } })
-    expect(response.interaction.stateId === 'wait' && response.interaction.request.kind).toBe('select-trigger')
-    const order = [first, first === 'B132_EstateMaster' ? 'M059_NaturesFertilizer' : 'B132_EstateMaster']
-    for (const [index, source] of order.entries()) {
-      assert.equal(response.interaction.stateId, 'wait')
-      if (index === 0) {
-        const option = response.interaction.request.options?.find(option => option.sourceCard === source)
-        assert.ok(option, JSON.stringify(response.interaction))
-        response = session.resolveChoice(0, option.value)
-        expect(response.ok, response.error).toBe(true)
-      }
-      if (source === 'M059_NaturesFertilizer') {
-        response = session.resolveChoice(0, '__skip__')
-        expect(response.ok, response.error).toBe(true)
-      }
-    }
+    expect(response.interaction).toMatchObject({ stateId: 'wait', sourceCard: 'M059_NaturesFertilizer' })
+    expect(response.state.players[0]!.cardStates.B132_EstateMaster?.extraData?.saturated).toBe(true)
+    response = session.resolveChoice(0, '__skip__')
+    expect(response.ok, response.error).toBe(true)
     expect(response.state.players[0]!.cardStates.B132_EstateMaster?.extraData?.saturated).toBe(true)
     expect(response.state.players[0]!.resources.grain).toBe(1)
     expect(bonus(response, 'B132_EstateMaster')).toBe(0)
