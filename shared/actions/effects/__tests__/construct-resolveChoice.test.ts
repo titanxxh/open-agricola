@@ -252,6 +252,47 @@ describe('constructAction.resolveChoice', () => {
     expect(result.request.farm.selectableTiles.length).toBeGreaterThan(0)
   })
 
+  it('allowedTiles limits the selectable room tiles and rejects other tiles', () => {
+    const allowed: FarmTilePosition = { row: 0, col: 0 }
+    const actionContext = { maxRooms: 1, exactCost: {}, allowedTiles: [allowed, { row: 2, col: 4 }] }
+    const result = constructAction.execute(makeCtx({ actionContext }))
+    expect(result).toMatchObject({
+      type: 'request',
+      request: { kind: 'farm-select', farm: { farmType: 'room', selectableTiles: [allowed], maxSelections: 1 } },
+    })
+    const rejected = makeCtx({ actionContext })
+    expect(constructAction.resolveChoice!(rejected, 'confirm', { rooms: [{ row: 0, col: 1 }] }).type).toBe('fail')
+    expect(rejected.player.roomTiles).toHaveLength(2)
+    const accepted = makeCtx({ actionContext })
+    expect(constructAction.resolveChoice!(accepted, 'confirm', { rooms: [allowed] }).type).toBe('ok')
+    expect(accepted.player.roomTiles).toContainEqual(allowed)
+  })
+
+  it('is not executable when allowedTiles holds no reachable room tile', () => {
+    const ctx = makeCtx()
+    expect(constructAction.canBeExecutedByPlayer(ctx.state, ctx.player, {
+      actionHooks: undefined,
+      actionContext: { maxRooms: 1, exactCost: {}, allowedTiles: [{ row: 2, col: 4 }, { row: 1, col: 0 }] },
+    })).toBe(false)
+  })
+
+  it('autoResolveSingleSelection builds the only allowed room tile without a farm prompt', () => {
+    const allowed: FarmTilePosition = { row: 2, col: 1 }
+    const ctx = makeCtx({ actionContext: { maxRooms: 1, exactCost: {}, allowedTiles: [allowed], autoResolveSingleSelection: true } })
+    const result = constructAction.execute(ctx)
+    expect(result.type).toBe('ok')
+    expect(ctx.player.roomTiles).toContainEqual(allowed)
+    expect(ctx.player.rooms).toBe(3)
+  })
+
+  it('autoResolveSingleSelection still asks when more than one tile is allowed', () => {
+    const ctx = makeCtx({
+      actionContext: { maxRooms: 1, exactCost: {}, allowedTiles: [{ row: 0, col: 0 }, { row: 2, col: 1 }], autoResolveSingleSelection: true },
+    })
+    expect(constructAction.execute(ctx).type).toBe('request')
+    expect(ctx.player.roomTiles).toHaveLength(2)
+  })
+
   it('keeps legacy actionContext costOverride for free room builds', () => {
     const room: FarmTilePosition = { row: 0, col: 0 }
     const ctx = makeCtx({

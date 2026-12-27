@@ -17916,7 +17916,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {
@@ -19039,7 +19039,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     },
     "prerequisite": "Stone House",
     "passing": true,
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {

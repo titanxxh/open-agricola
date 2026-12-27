@@ -30,6 +30,7 @@ import { collectFarmChoiceCostAdjustments } from '../../cards/card-listeners'
 import { addCardResourceGained, recordActionCostAttribution } from '../../cards/helpers/card-state'
 import { findMatureFutureStableEntry, getAvailableStableSupplyCount } from '../../domain/supply-tokens'
 import { getPastureSize } from '../../domain/pasture'
+import { areFarmTilesAllowed } from '../../domain/farmyard-interaction'
 
 const isSpecialStableEntry = (actionContext?: Record<string, unknown>): boolean =>
   actionContext?.specialStable === true
@@ -112,7 +113,7 @@ const validateStablePlacement = (
   const idx = ctx.state.players.indexOf(ctx.player)
   const validated = playerBoard(ctx.state, idx).farmyard.canBuildStable(stables, lockedKeys)
   if (!validated.ok) return { type: 'fail', errorKey: validated.code ?? 'log.buildStableFail' }
-  if (!isWithinStableZoneFilter(ctx.player, stables, ctx.actionContext)) {
+  if (!isWithinStableZoneFilter(ctx.player, stables, ctx.actionContext) || !areFarmTilesAllowed(stables, ctx.actionContext)) {
     return { type: 'fail', errorKey: 'log.buildStableFail' }
   }
   return undefined
@@ -196,6 +197,7 @@ const buildStableFarmSelection = (
     exactCost: PaymentSolver.readExactCost(actionContext),
     zoneFilter: zoneFilter === 'pasture-1' ? 'pasture-1' : undefined,
     max: selectionMax,
+    actionContext,
   })
   if (farm.farmType !== 'stable') return farm
   farm.maxSelections = Math.min(farm.selectableTiles.length, affordableMax)
@@ -337,6 +339,55 @@ const finalizeStables = (
   }
 }
 
+const resolveStableSelection = (
+  ctx: ActionMutationContext,
+  stables: FarmTilePosition[],
+  specialStable: FarmTilePosition | undefined,
+): ActionExecutionResult => {
+  const totalUnits = stables.length + (specialStable ? 1 : 0)
+  if (totalUnits === 0) {
+    return { type: 'fail', errorKey: 'NO_SELECTION', recoverable: true }
+  }
+  if (totalUnits > getAvailableStableSupplyCount(ctx.state, ctx.player, readFutureStableId(ctx.actionContext))) {
+    return { type: 'fail', errorKey: 'log.buildStableFail', recoverable: true }
+  }
+  const placementError = stables.length > 0 ? validateStablePlacement(ctx, stables) : undefined
+  if (placementError?.type === 'fail') return { ...placementError, recoverable: true }
+  if (specialStable && !collectSpecialStablePositions(ctx.state, ctx.player).some(({ position }) =>
+    position.row === specialStable.row && position.col === specialStable.col,
+  )) {
+    return { type: 'fail', errorKey: 'log.buildStableFail', recoverable: true }
+  }
+  const costResolution = resolveStableTotalCostWithDiscount(
+    ctx,
+    totalUnits,
+  )
+  if (!costResolution) return { type: 'fail', errorKey: 'log.buildStableFail', recoverable: true }
+  const payment = PaymentSolver.resolveTypedFlatPaymentSelection(
+    ctx.player,
+    costResolution.paymentCost,
+    'pay:stable',
+    undefined,
+    { type: 'fail', errorKey: 'log.buildStableFail', recoverable: true },
+    'stables',
+    ctx.state,
+  )
+  if (payment.type === 'request') {
+    return {
+      type: 'request',
+      request: payment.request,
+      promptKey: payment.promptKey,
+      extraData: {
+        actionContextWrite: { farmPayload: { stables, specialStable } },
+      },
+    }
+  }
+  if (payment.type === 'fail') {
+    return { type: 'fail', errorKey: 'log.buildStableFail', recoverable: true }
+  }
+  return finalizeStables(ctx, stables, undefined, specialStable)
+}
+
 export const stablesAction: ActionDefinition = {
   id: 'stables',
   nameKey: 'actions.stables.name',
@@ -366,6 +417,11 @@ export const stablesAction: ActionDefinition = {
   execute: (context): ActionExecutionResult => {
     const farm = buildStableFarmSelection(context)
     if (!farm) return { type: 'fail', errorKey: 'log.buildStableFail', recoverable: true }
+    const onlyTile = farm.farmType === 'stable' && farm.maxSelections === 1 && farm.selectableTiles.length === 1
+      && !('specialStablePositions' in farm) ? farm.selectableTiles[0] : undefined
+    if (readStableActionContext(context)?.autoResolveSingleSelection === true && onlyTile) {
+      return resolveStableSelection(context, [onlyTile], undefined)
+    }
     return {
       type: 'request',
       request: {
@@ -405,48 +461,7 @@ export const stablesAction: ActionDefinition = {
         ctx.actionContext,
         payload as { specialStable?: FarmTilePosition },
       )
-      const totalUnits = stables.length + (specialStable ? 1 : 0)
-      if (totalUnits === 0) {
-        return { type: 'fail', errorKey: 'NO_SELECTION', recoverable: true }
-      }
-      if (totalUnits > getAvailableStableSupplyCount(ctx.state, ctx.player, readFutureStableId(ctx.actionContext))) {
-        return { type: 'fail', errorKey: 'log.buildStableFail', recoverable: true }
-      }
-      const placementError = stables.length > 0 ? validateStablePlacement(ctx, stables) : undefined
-      if (placementError?.type === 'fail') return { ...placementError, recoverable: true }
-      if (specialStable && !collectSpecialStablePositions(ctx.state, ctx.player).some(({ position }) =>
-        position.row === specialStable.row && position.col === specialStable.col,
-      )) {
-        return { type: 'fail', errorKey: 'log.buildStableFail', recoverable: true }
-      }
-      const costResolution = resolveStableTotalCostWithDiscount(
-        ctx,
-        totalUnits,
-      )
-      if (!costResolution) return { type: 'fail', errorKey: 'log.buildStableFail', recoverable: true }
-      const payment = PaymentSolver.resolveTypedFlatPaymentSelection(
-        ctx.player,
-        costResolution.paymentCost,
-        'pay:stable',
-        undefined,
-        { type: 'fail', errorKey: 'log.buildStableFail', recoverable: true },
-        'stables',
-        ctx.state,
-      )
-      if (payment.type === 'request') {
-        return {
-          type: 'request',
-          request: payment.request,
-          promptKey: payment.promptKey,
-          extraData: {
-            actionContextWrite: { farmPayload: { stables, specialStable } },
-          },
-        }
-      }
-      if (payment.type === 'fail') {
-        return { type: 'fail', errorKey: 'log.buildStableFail', recoverable: true }
-      }
-      return finalizeStables(ctx, stables, undefined, specialStable)
+      return resolveStableSelection(ctx, stables, specialStable)
     }
 
     return { type: 'fail', errorKey: 'log.buildStableFail', recoverable: true }

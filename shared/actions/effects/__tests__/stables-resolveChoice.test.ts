@@ -312,6 +312,52 @@ describe('stablesAction.resolveChoice', () => {
     expect(ctx.player.stableTiles).toContainEqual(tile)
   })
 
+  it('allowedTiles offers only the allowed buildable tiles and accepts them', () => {
+    const tile: FarmTilePosition = { row: 2, col: 3 }
+    const ctx = makeCtx({
+      actionContext: { max: 1, exactCost: { wood: 0 }, allowedTiles: [tile, { row: 1, col: 0 }] },
+    })
+    const request = stablesAction.execute(ctx)
+    expect(request).toMatchObject({ type: 'request', request: { kind: 'farm-select', farm: { selectableTiles: [tile], maxSelections: 1 } } })
+    const result = stablesAction.resolveChoice!(ctx, 'confirm', { stables: [tile] })
+    expect(result.type).toBe('ok')
+    expect(ctx.player.stableTiles).toContainEqual(tile)
+  })
+
+  it('allowedTiles rejects backend submissions outside the allowed tiles', () => {
+    const ctx = makeCtx({
+      actionContext: { max: 1, exactCost: { wood: 0 }, allowedTiles: [{ row: 2, col: 3 }] },
+    })
+    const result = stablesAction.resolveChoice!(ctx, 'confirm', { stables: [{ row: 0, col: 1 }] })
+    expect(result.type).toBe('fail')
+    expect(ctx.player.stableTiles).toEqual([])
+  })
+
+  it('autoResolveSingleSelection builds the only allowed tile without a farm prompt', () => {
+    const tile: FarmTilePosition = { row: 2, col: 3 }
+    const ctx = makeCtx({
+      actionContext: { max: 1, exactCost: {}, allowedTiles: [tile], autoResolveSingleSelection: true },
+    })
+    expect(stablesAction.execute(ctx).type).toBe('ok')
+    expect(ctx.player.stableTiles).toEqual([tile])
+  })
+
+  it('autoResolveSingleSelection still asks when two tiles are allowed', () => {
+    const ctx = makeCtx({
+      actionContext: { max: 1, exactCost: {}, allowedTiles: [{ row: 2, col: 3 }, { row: 2, col: 4 }], autoResolveSingleSelection: true },
+    })
+    expect(stablesAction.execute(ctx).type).toBe('request')
+    expect(ctx.player.stableTiles).toEqual([])
+  })
+
+  it('is not executable when allowedTiles leaves no buildable tile', () => {
+    const ctx = makeCtx()
+    expect(stablesAction.canBeExecutedByPlayer(ctx.state, ctx.player, {
+      actionHooks,
+      actionContext: { max: 1, exactCost: { wood: 0 }, allowedTiles: [{ row: 1, col: 0 }] },
+    })).toBe(false)
+  })
+
   it('exactCost { wood: 1, max: 1 } pays exactly one wood, not default plus one', () => {
     const tile: FarmTilePosition = { row: 0, col: 0 }
     const ctx = makeCtx({

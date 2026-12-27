@@ -14,6 +14,7 @@ import type { PlowAdjacencyPolicy, PlowValidationOptions } from '../../domain/fa
 import { canExecuteWithCostPreview } from '../helpers/cost-preview'
 import { playerBoard } from '../../domain'
 import { collectLockedFarmTileKeys } from '../../cards/card-effects'
+import { areFarmTilesAllowed, readAllowedFarmTileKeys } from '../../domain/farmyard-interaction'
 import { addCardResourceGained, recordActionCostAttribution } from '../../cards/helpers/card-state'
 import { PaymentSolver } from '../payment'
 import { winterPlowFoodCost } from '../../seasons/rules'
@@ -107,14 +108,6 @@ const isFarmTilePosition = (value: unknown): value is FarmTilePosition => {
   return typeof tile.row === 'number' && typeof tile.col === 'number'
 }
 
-const readAllowedTiles = (
-  actionContext: Record<string, unknown> | undefined,
-): FarmTilePosition[] | undefined => {
-  const allowedTiles = actionContext?.allowedTiles
-  if (!Array.isArray(allowedTiles)) return undefined
-  return allowedTiles.filter(isFarmTilePosition)
-}
-
 const readPlowValidationOptions = (
   actionContext: Record<string, unknown> | undefined,
 ): PlowValidationOptions => {
@@ -133,10 +126,8 @@ const getAvailablePlowTiles = (
   actionContext: Record<string, unknown> | undefined,
 ) => {
   const plowableTiles = getPlowableTiles(player, readPlowValidationOptions(actionContext))
-  const allowedTiles = readAllowedTiles(actionContext)
-  if (!allowedTiles) return plowableTiles
-  const allowedKeys = new Set(allowedTiles.map(positionKey))
-  return plowableTiles.filter((tile) => allowedKeys.has(positionKey(tile)))
+  const allowedKeys = readAllowedFarmTileKeys(actionContext)
+  return allowedKeys ? plowableTiles.filter((tile) => allowedKeys.has(positionKey(tile))) : plowableTiles
 }
 
 const isPlowTileAllowed = (
@@ -144,10 +135,7 @@ const isPlowTileAllowed = (
   actionContext: Record<string, unknown> | undefined,
 ): tile is FarmTilePosition => {
   if (!isFarmTilePosition(tile)) return false
-  const allowedTiles = readAllowedTiles(actionContext)
-  if (!allowedTiles) return true
-  const allowedKeys = new Set(allowedTiles.map(positionKey))
-  return allowedKeys.has(positionKey(tile))
+  return areFarmTilesAllowed([tile], actionContext)
 }
 
 const resolvePlowCost = (

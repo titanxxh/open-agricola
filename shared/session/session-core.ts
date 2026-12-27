@@ -2269,6 +2269,7 @@ export class GameCore {
       exactCost: this.readExactCost(actionContext),
       zoneFilter: zoneFilter === 'pasture-1' ? 'pasture-1' : undefined,
       max: typeof max === 'number' ? max : undefined,
+      actionContext,
     })
   }
 

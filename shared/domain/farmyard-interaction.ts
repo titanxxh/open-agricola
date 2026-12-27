@@ -64,9 +64,29 @@ const getReachableRoomTiles = (
   return candidateTiles.filter((tile) => !candidateByKey.has(positionKey(tile)))
 }
 
+export const readAllowedFarmTileKeys = (
+  actionContext?: Record<string, unknown>,
+): ReadonlySet<string> | undefined => {
+  const allowedTiles = actionContext?.allowedTiles
+  if (!Array.isArray(allowedTiles)) return undefined
+  return new Set(allowedTiles.flatMap((tile: unknown) => {
+    const { row, col } = (tile ?? {}) as Partial<FarmTilePosition>
+    return typeof row === 'number' && typeof col === 'number' ? [positionKey({ row, col })] : []
+  }))
+}
+
+export const areFarmTilesAllowed = (
+  tiles: readonly FarmTilePosition[],
+  actionContext?: Record<string, unknown>,
+): boolean => {
+  const allowedKeys = readAllowedFarmTileKeys(actionContext)
+  return !allowedKeys || tiles.every((tile) => allowedKeys.has(positionKey(tile)))
+}
+
 export const buildRoomFarmInteraction = (
   player: PlayerState,
   max: number,
+  allowedKeys?: ReadonlySet<string>,
 ): Extract<InteractionFarmSelection, { farmType: 'room' }> => {
   const normalized = normalizePlayerFarm(player)
   const occupied = new Set(normalized.roomTiles.map(positionKey))
@@ -79,7 +99,7 @@ export const buildRoomFarmInteraction = (
   const lockedKeys = collectLockedFarmTileKeys(player)
   const selectableTiles = getFarmyardTilePositions(normalized).filter((tile) => {
     const key = positionKey(tile)
-    return !occupied.has(key) && !lockedKeys.has(key)
+    return !occupied.has(key) && !lockedKeys.has(key) && (!allowedKeys || allowedKeys.has(key))
   })
   const maxSelections = Math.min(
     selectableTiles.length,
@@ -104,6 +124,7 @@ export const buildStableFarmInteraction = (
     zoneFilter?: 'pasture-1'
     max?: number
     exactCost?: ExactCost
+    allowedKeys?: ReadonlySet<string>
   },
 ): InteractionFarmSelection => {
   const normalized = normalizePlayerFarm(player)
@@ -112,9 +133,10 @@ export const buildStableFarmInteraction = (
   normalized.fields.forEach((field) => occupied.add(positionKey(field)))
   normalized.stableTiles.forEach((tile) => occupied.add(positionKey(tile)))
   const lockedKeys = collectLockedFarmTileKeys(player)
+  const allowedKeys = options?.allowedKeys
   let selectableTiles = getFarmyardTilePositions(normalized).filter((tile) => {
     const key = positionKey(tile)
-    return !occupied.has(key) && !lockedKeys.has(key)
+    return !occupied.has(key) && !lockedKeys.has(key) && (!allowedKeys || allowedKeys.has(key))
   })
   if (options?.zoneFilter === 'pasture-1') {
     const oneSizePastureCells = new Set<string>()
@@ -386,12 +408,14 @@ export class FarmInteraction {
         return buildRoomFarmInteraction(
           this.player,
           opts?.max ?? 0,
+          readAllowedFarmTileKeys(ctx),
         )
       case 'stable':
         return buildStableFarmInteraction(this.player, cost, {
           zoneFilter: opts?.zoneFilter,
           max: opts?.max,
           exactCost: opts?.exactCost,
+          allowedKeys: readAllowedFarmTileKeys(ctx),
         })
       case 'farm-position':
         return buildFarmPositionSelectionInteraction(this.player, ctx)

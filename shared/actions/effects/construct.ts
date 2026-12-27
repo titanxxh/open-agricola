@@ -13,6 +13,7 @@ import type {
 import { PaymentSolver, describePaymentEffectPreview, type ConstructPaymentInput } from '../payment'
 import { buildInternalPayChild } from '../helpers/pay-child'
 import { playerBoard } from '../../domain'
+import { areFarmTilesAllowed } from '../../domain/farmyard-interaction'
 import { collectLockedFarmTileKeys } from '../../cards/card-effects'
 import {
   addCardResourceGained,
@@ -52,8 +53,9 @@ const constructPaymentInput = (
 
 export const constructFarmSelection = (context: ActionAvailabilityContext) => {
   const { state, player } = context
-  const max = PaymentSolver.getRoomSelectionLimit({ player, actionContext: readConstructActionContext(context) })
-  return playerBoard(state, state.players.indexOf(player)).farmInteraction.selectableTiles('room', { max })
+  const actionContext = readConstructActionContext(context)
+  const max = PaymentSolver.getRoomSelectionLimit({ player, actionContext })
+  return playerBoard(state, state.players.indexOf(player)).farmInteraction.selectableTiles('room', { max, actionContext })
 }
 
 export const canAffordMultipleRooms = (context: ActionAvailabilityContext, maxSelections: number): boolean =>
@@ -128,6 +130,9 @@ const resolveRoomSelection = (
   paymentChoice: string | undefined,
 ): ActionExecutionResult => {
   const { player } = ctx
+  if (!areFarmTilesAllowed(rooms, readConstructActionContext(ctx))) {
+    return { type: 'fail', errorKey: 'log.buildRoomFail', recoverable: true }
+  }
   const lockedKeys = collectLockedFarmTileKeys(player)
   const idx = ctx.state.players.indexOf(player)
   const selection = playerBoard(ctx.state, idx).farmyard.canBuildRoom(rooms, lockedKeys)
@@ -246,6 +251,10 @@ export const constructAction: ActionDefinition = {
   execute: (context): ActionExecutionResult => {
     const farm = constructFarmSelection(context)
     if (!farm.maxSelections) return { type: 'fail', errorKey: 'log.buildRoomFail', recoverable: true }
+    const onlyTile = farm.selectableTiles.length === 1 ? farm.selectableTiles[0] : undefined
+    if (readConstructActionContext(context)?.autoResolveSingleSelection === true && farm.maxSelections === 1 && onlyTile) {
+      return resolveRoomSelection(context, [onlyTile], undefined)
+    }
     return {
       type: 'request',
       request: { kind: 'farm-select', farm, options: [{ value: 'confirm', labelKey: 'ui.interactionRoomConfirm' }] },
