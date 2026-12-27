@@ -4,6 +4,7 @@ import { markAllWorkersUsed } from '../../shared/domain/player'
 import type { ActionAccumulatedEvent, GameEvent } from '../../shared/contract/events'
 import { rehydrateState, serializeState, serializeSessionSnapshot } from '../../shared/session/serialization'
 import { emptyResources } from '../../shared/session/state-bootstrap'
+import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 
 type SeasonId = 'winter' | 'spring' | 'summer' | 'autumn'
 type SeasonsState = {
@@ -15,6 +16,13 @@ type SeasonsState = {
 }
 
 const seasonsOf = (session: GameSession) => session.state as typeof session.state & SeasonsState
+
+const seasonSession = () => {
+  const session = new GameSession(4242, undefined, { playerCount: 2, enableThroughTheSeasons: true } as never)
+  stabilizeRandomHands(session.state.players)
+  expect(session.loadState(session.state).ok).toBe(true)
+  return session
+}
 
 const setSeason = (session: GameSession, season: SeasonId) => {
   const state = seasonsOf(session)
@@ -181,10 +189,7 @@ describe('Through the Seasons setup', () => {
   })
 
   it('exposes all season action spaces but only the current season is available', () => {
-    const session = new GameSession(4242, undefined, {
-      playerCount: 2,
-      enableThroughTheSeasons: true,
-    } as never)
+    const session = seasonSession()
     const state = seasonsOf(session)
     const currentSeason = state.throughTheSeasons!.currentSeason
     const currentActionId = seasonActionIds[currentSeason]
@@ -228,10 +233,7 @@ describe('Through the Seasons setup', () => {
   })
 
   it('advances to the next season when the next round starts', () => {
-    const session = new GameSession(4242, undefined, {
-      playerCount: 2,
-      enableThroughTheSeasons: true,
-    } as never)
+    const session = seasonSession()
     setSeason(session, 'winter')
     const player = session.state.players[0]!
     player.resources.grain = 1
@@ -252,10 +254,7 @@ describe('Through the Seasons setup', () => {
   })
 
   it('applies Winter preparation adjustments after the season advances', () => {
-    const session = new GameSession(4242, undefined, {
-      playerCount: 2,
-      enableThroughTheSeasons: true,
-    } as never)
+    const session = seasonSession()
     setSeason(session, 'autumn')
     spaceOf(session, 'clay-pit').resources.clay = 0
     spaceOf(session, 'reed-bank').resources.reed = 0
@@ -269,10 +268,7 @@ describe('Through the Seasons setup', () => {
   })
 
   it('applies Summer preparation adjustments after the season advances', () => {
-    const session = new GameSession(4242, undefined, {
-      playerCount: 2,
-      enableThroughTheSeasons: true,
-    } as never)
+    const session = seasonSession()
     setSeason(session, 'spring')
     spaceOf(session, 'clay-pit').resources.clay = 0
     spaceOf(session, 'fishing').resources.food = 0
@@ -290,10 +286,7 @@ describe('Through the Seasons setup', () => {
   })
 
   it('logs accumulated resources after season preparation adjustments are applied', () => {
-    const summerSession = new GameSession(4242, undefined, {
-      playerCount: 2,
-      enableThroughTheSeasons: true,
-    } as never)
+    const summerSession = seasonSession()
     setSeason(summerSession, 'spring')
     spaceOf(summerSession, 'clay-pit').resources.clay = 0
     spaceOf(summerSession, 'fishing').resources.food = 0
@@ -316,10 +309,7 @@ describe('Through the Seasons setup', () => {
       ]),
     )
 
-    const winterSession = new GameSession(4242, undefined, {
-      playerCount: 2,
-      enableThroughTheSeasons: true,
-    } as never)
+    const winterSession = seasonSession()
     setSeason(winterSession, 'autumn')
     spaceOf(winterSession, 'clay-pit').resources.clay = 0
     spaceOf(winterSession, 'reed-bank').resources.reed = 0
@@ -344,10 +334,7 @@ describe('Through the Seasons setup', () => {
   })
 
   it('cycles through all four seasons at successive round starts', () => {
-    const session = new GameSession(4242, undefined, {
-      playerCount: 2,
-      enableThroughTheSeasons: true,
-    } as never)
+    const session = seasonSession()
     setSeason(session, 'winter')
 
     expect(seasonsOf(session).throughTheSeasons?.currentSeason).toBe('winter')

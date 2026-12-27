@@ -179,7 +179,7 @@ describe('Session Recovery Snapshot data', () => {
   })
 
   it('retains normal seven-card dealing at the new-game boundary', () => {
-    const session = evidence.track(createOpeningSession({ seed: 4242,
+    const session = evidence.track(createOpeningSession({ seed: 4242, options: { deckIds: ['A', 'B', 'C', 'D', 'E'] },
       expected: { phase: 'playing', roundPhase: 'work', interaction: { stateId: 'idle' } },
     }))
     for (const player of session.state.players) {
