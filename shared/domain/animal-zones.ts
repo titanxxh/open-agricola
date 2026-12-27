@@ -1,5 +1,5 @@
 import { commitFarmOperation } from './farm-operations'
-import { animalZoneOccupancyGroup, areZoneOccupancyLimitsSatisfied } from '../contract/animal-zone-occupancy'
+import { animalZoneOccupancyGroup, areZoneOccupancyLimitsSatisfied, summarizeAnimalZoneGroups } from '../contract/animal-zone-occupancy'
 import { countRoomAnimals } from './animals'
 import type { GameState, PlayerState, Pasture } from '../contract/types.ts'
 import { ALL_ANIMAL_KEYS, animalKeysForState, type AnimalKey } from '../contract/animals.ts'
@@ -54,6 +54,7 @@ export type AnimalZone = {
   displaySource?: 'played-card' | 'farm-position' | 'borrowed-played-card'
   occupancyGroup?: string
   occupiedZoneLimit?: number
+  groupAnimalLimit?: number
   capacityCounterKey?: string
   capacityLossOnPayment?: boolean
   requiredEmptyZoneGroupIds?: string[]
@@ -632,12 +633,11 @@ export const getTotalAnimalCapacity = (
 ) => {
   const zones = computeAnimalZones(player, state)
   let capacity = zones.reduce((sum, zone) => sum + zone.capacity, 0)
-  const groups = new Set(zones.map(animalZoneOccupancyGroup).filter(group => group !== undefined))
-  for (const group of groups) {
-    const members = zones.filter(zone => animalZoneOccupancyGroup(zone) === group)
-    const limit = Math.min(...members.map(zone => zone.occupiedZoneLimit ?? Infinity))
-    const capacities = members.map(zone => zone.capacity).sort((a, b) => b - a)
-    capacity -= capacities.slice(limit).reduce((sum, value) => sum + value, 0)
+  for (const [group, { zoneLimit, animalLimit }] of summarizeAnimalZoneGroups(zones)) {
+    const capacities = zones.filter(zone => animalZoneOccupancyGroup(zone) === group)
+      .map(zone => zone.capacity).sort((a, b) => b - a)
+    const usable = capacities.slice(0, zoneLimit).reduce((sum, value) => sum + value, 0)
+    capacity -= capacities.slice(zoneLimit).reduce((sum, value) => sum + value, 0) + Math.max(0, usable - animalLimit)
   }
   return capacity
 }
@@ -801,7 +801,6 @@ export const prefillAnimalZones = (
   })
   const placed = createAnimalCounts(state.enableFarmersOfTheMoor === true)
   const groupKey = animalZoneOccupancyGroup
-  const exclusiveCounts = new Map<string | undefined, number>()
   for (const zone of workZones) {
     for (const type of ALL_ANIMAL_KEYS) placed[type] = (placed[type] ?? 0) + (zone.animalCounts[type] ?? 0)
     const occupied = ALL_ANIMAL_KEYS.filter((type) => (zone.animalCounts[type] ?? 0) > 0)
@@ -812,14 +811,10 @@ export const prefillAnimalZones = (
       || occupied.length > maxAnimalTypesForZone(zone)
       || (zone.allowedAnimalType != null && occupied.some((type) => type !== zone.allowedAnimalType))
       || computeInvalidAnimalsForZone(state, player, zone).length > 0) return zones
-    if (groupKey(zone) !== undefined && zone.animalCount > 0) {
-      exclusiveCounts.set(groupKey(zone), (exclusiveCounts.get(groupKey(zone)) ?? 0) + 1)
-    }
   }
   if (!areRequiredEmptyZoneGroupsSatisfied(workZones)
     || keys.some((type) => (placed[type] ?? 0) > (player.resources[type] ?? 0))
-    || workZones.some((zone) => groupKey(zone) !== undefined && zone.occupiedZoneLimit !== undefined
-      && (exclusiveCounts.get(groupKey(zone)) ?? 0) > zone.occupiedZoneLimit)) return zones
+    || !areZoneOccupancyLimitsSatisfied(workZones)) return zones
 
   const freeCapacity = workZones.reduce((sum, zone) => sum + Math.max(0, zone.capacity - zone.animalCount), 0)
   const animals = keys.flatMap((type) => Array.from({
@@ -829,15 +824,8 @@ export const prefillAnimalZones = (
   let bestAdded = 0
   const seen = new Set<string>()
   const emptyGroups = [...new Set(workZones.flatMap((zone) => zone.requiredEmptyZoneGroupIds ?? []))]
-  const exclusiveLimits = new Map<string | undefined, number>()
-  for (const zone of workZones) {
-    if (groupKey(zone) !== undefined && zone.occupiedZoneLimit !== undefined) {
-      exclusiveLimits.set(groupKey(zone), Math.min(
-        exclusiveLimits.get(groupKey(zone)) ?? Infinity,
-        Math.max(0, Math.floor(zone.occupiedZoneLimit)),
-      ))
-    }
-  }
+  const limitedGroups = [...summarizeAnimalZoneGroups(workZones)]
+    .filter(([, { zoneLimit, animalLimit }]) => zoneLimit < Infinity || animalLimit < Infinity)
   const search = (index: number, current: AnimalAccommodationWorkZone[], added: number): void => {
     if (added > bestAdded) {
       best = current
@@ -853,12 +841,17 @@ export const prefillAnimalZones = (
       capacityBound = Math.min(capacityBound, free - reserved)
     }
     let exclusiveBound = free
-    for (const [group, limit] of exclusiveLimits) {
+    for (const [group, { zoneLimit, animalLimit }] of limitedGroups) {
       const members = current.filter((zone) => groupKey(zone) === group)
-      const occupied = members.filter((zone) => zone.animalCount > 0).length
+      const occupied = members.filter((zone) => zone.animalCount > 0)
       const emptyCapacities = members.filter((zone) => zone.animalCount === 0)
         .map((zone) => zone.capacity).sort((a, b) => b - a)
-      exclusiveBound -= emptyCapacities.slice(Math.max(0, limit - occupied)).reduce((sum, capacity) => sum + capacity, 0)
+      const opened = Math.max(0, zoneLimit - occupied.length)
+      const placeable = occupied.reduce((sum, zone) => sum + zone.capacity - zone.animalCount, 0)
+        + emptyCapacities.slice(0, opened).reduce((sum, capacity) => sum + capacity, 0)
+      const animalRoom = animalLimit - occupied.reduce((sum, zone) => sum + zone.animalCount, 0)
+      exclusiveBound -= emptyCapacities.slice(opened).reduce((sum, capacity) => sum + capacity, 0)
+        + Math.max(0, placeable - animalRoom)
     }
     capacityBound = Math.min(capacityBound, exclusiveBound)
     if (added + Math.min(animals.length - index, capacityBound) <= bestAdded) return
@@ -874,8 +867,6 @@ export const prefillAnimalZones = (
       if (!candidate) continue
       const next = [...current]
       next[i] = candidate
-      const limit = exclusiveLimits.get(groupKey(candidate))
-      if (limit !== undefined && next.filter((zone) => groupKey(zone) === groupKey(candidate) && zone.animalCount > 0).length > limit) continue
       if (areRequiredEmptyZoneGroupsSatisfied(next)) search(index + 1, next, added + 1)
     }
     search(index + 1, current, added)

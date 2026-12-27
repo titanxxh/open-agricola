@@ -61,6 +61,24 @@ describe('fixed-layout animal prefill', () => {
     expect(next.map((z) => z.animalCount)).toEqual([2, 0])
   })
 
+  it('stops at the animal limit shared by a zone group and still fills other zones', () => {
+    const { session: ruleSession, state, player } = setup()
+    player.resources.boar = 9
+    const limited = { zoneType: 'card', cardId: '__test', groupAnimalLimit: 3 } as const
+    const next = ruleSession.withCtx(() => prefillAnimalZones(state, player, [
+      zone('a', 2, limited), zone('b', 2, limited), zone('c', 2, limited), zone('p', 2),
+    ]))
+    expect(next.map((z) => z.animalCount)).toEqual([2, 1, 0, 2])
+  })
+
+  it('leaves a layout above the shared animal limit untouched', () => {
+    const { session: ruleSession, state, player } = setup()
+    player.resources.boar = 4
+    const limited = { zoneType: 'card', cardId: '__test', groupAnimalLimit: 2, animalType: 'boar' } as const
+    const current = [zone('a', 2, { ...limited, animalCount: 2 }), zone('b', 2, { ...limited, animalCount: 1 }), zone('p', 2)]
+    expect(ruleSession.withCtx(() => prefillAnimalZones(state, player, current))).toEqual(current)
+  })
+
   it('honors a card-wide exclusive constraint on another candidate zone', () => {
     const { session: ruleSession, state, player } = setup()
     player.resources.boar = 2

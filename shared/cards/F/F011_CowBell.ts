@@ -5,6 +5,7 @@ import { getUsedFarmyardTileKeys } from '../../domain/farmyard-usage'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'F011_CowBell'
+const CATTLE_PER_SPACE = 2
 const MAX_CATTLE = 4
 
 const cardImpl = {
@@ -13,12 +14,10 @@ const cardImpl = {
     onComputeAnimalZones: (player, zones) => {
       const used = getUsedFarmyardTileKeys(player)
       const unused = getFarmyardTilePositions(player).filter(tile => !used.has(positionKey(tile)))
-      unused.forEach((farmPosition, index) => zones.push({
-        ...buildFarmyardCardAnimalZone(CARD_ID, {
-          capacity: index + unused.length < MAX_CATTLE ? 2 : 1, allowedAnimalType: 'cattle', farmPosition,
-        }),
+      unused.forEach(farmPosition => zones.push({
+        ...buildFarmyardCardAnimalZone(CARD_ID, { capacity: CATTLE_PER_SPACE, allowedAnimalType: 'cattle', farmPosition }),
         countsFarmyardSpaceAsUnused: true,
-        occupiedZoneLimit: MAX_CATTLE,
+        groupAnimalLimit: MAX_CATTLE,
       }))
     },
   },

@@ -55,7 +55,6 @@ export const wouldExceedZoneOccupancyLimit = (
 ) => {
   const target = zones.find((zone) => zone.id === zoneId)
   if (!target) return false
-  if (interactionZoneAnimalTotal(target) > 0) return false
   return !areZoneOccupancyLimitsSatisfied(zones.map(zone => ({
     ...zone,
     animalCount: interactionZoneAnimalTotal(zone) + (zone.id === target.id ? 1 : 0),

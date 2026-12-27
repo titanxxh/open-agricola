@@ -1226,6 +1226,7 @@ export type InteractionAnimalReorgZone = {
   displaySource?: 'played-card' | 'farm-position' | 'borrowed-played-card'
   occupancyGroup?: string
   occupiedZoneLimit?: number
+  groupAnimalLimit?: number
   requiredEmptyZoneGroupIds?: string[]
 }
 
