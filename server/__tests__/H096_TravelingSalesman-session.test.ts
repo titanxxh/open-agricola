@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
-import { cardSession, disposeCardSessions, goodsOf, ok, waiting } from './_helpers/single-card-session'
+import { setCardFlag } from '../../shared/cards/helpers/card-state'
+import { cardSession, disposeCardSessions, endRound, goodsOf, ok, waiting } from './_helpers/single-card-session'
 
 const CARD_ID = 'H096_TravelingSalesman'
 const FREE_MINOR = 'A030_BakingSheet'
@@ -122,6 +123,43 @@ describe('H096 Traveling Salesman', () => {
     if (!response.state.players[0]!.minorPlayed.includes(FREE_MINOR)) response = ok(session.resolveChoice(0, FREE_MINOR))
     expect(response.state.players[0]!.minorPlayed).toEqual(['A023_StoneCompany', STONE_MINOR, FREE_MINOR])
     expect(goodsOf(response).stone).toBeLessThan(2)
+  })
+
+  it('keeps the action space as the origin of both minor improvements', () => {
+    const session = setup({ hand: ['B059_FoodChest', FREE_MINOR] })
+    session.state.players[0]!.resources.wood = 1
+    session.loadState(session.state)
+    ok(session.resolveChoice(0, swapOption(open(session, 'major-improvement'))!.value))
+    const response = ok(session.resolveChoice(0, 'B059_FoodChest'))
+    expect(goodsOf(response)).toMatchObject({ wood: 0, food: 14 })
+  })
+
+  it('plays both minor improvements at no cost when the replaced major improvement is free', () => {
+    const session = cardSession({ round: 8, players: 3 }, (player, state) => {
+      player.occupationPlayed = [CARD_ID, 'G131_Speculator']
+      player.minorHand = [PAID_MINOR, STONE_MINOR]
+      state.availableMajorImprovements = [MAJOR]
+      setCardFlag(player, 'G131_Speculator', true)
+    })
+    const response = endRound(session, () => {
+      const current = session.getState()
+      const options = optionsOf(current)
+      const next = options.find(option => [PAID_MINOR, STONE_MINOR].includes(option.value))
+        ?? swapOption(current) ?? options.find(option => option.value !== '__skip__')
+      return session.resolveChoice(0, next!.value)
+    })
+    expect(response.state.players[0]!.minorPlayed.toSorted()).toEqual([STONE_MINOR, PAID_MINOR])
+    expect(response.state.players[0]!.improvements).toEqual([])
+    expect(goodsOf(response)).toMatchObject({ clay: 0, stone: 0 })
+  })
+
+  it('does not let one minor improvement replace a major one', () => {
+    const session = setup({ hand: [FREE_MINOR, STONE_MINOR], clay: 2 })
+    ok(session.resolveChoice(0, swapOption(open(session, 'major-improvement'))!.value))
+    let response = ok(session.resolveChoice(0, FREE_MINOR))
+    expect(waiting(response).request.kind).toBe('engine-blocked')
+    response = ok(session.undoAction())
+    expect(response.state.players[0]!.minorPlayed).toEqual([])
   })
 
   it('keeps the normal choice on the Major Improvement space', () => {
