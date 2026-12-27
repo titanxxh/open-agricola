@@ -88,6 +88,7 @@ const receiptForSolution = (
   )
   const paymentSources = [...new Set([
     ...(metadata?.sources ?? []),
+    ...(solution.cardUsedBy ? [solution.cardUsedBy] : []),
     ...solution.tradesUsed
       .filter((entry) => entry.times > 0)
       .map((entry) => entry.trade.sourceId)

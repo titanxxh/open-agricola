@@ -303,7 +303,7 @@ Every card test description should follow this structure.
 - Scope: self, opponent, or any player, matching the `registerCardListener` scope
 - Waiting interaction: yes or no; if yes, name `interaction.request.kind`
 - Writes `cardStates`: yes or no; if yes, list the `flagged`, `counters`, `extraData`, or `stack` keys
-- Declares `handHooks`: yes or no; list hooks that trigger from hand, currently used only by E96 Elder
+- Declares `handHooks`: yes or no; list hooks that trigger from hand, for example `E096_Elder` and `F118_ParquetSetter`
 - Must propagate `sourceCard`: yes or no; card-triggered choice, farm-select, and selection interactions should carry it
 
 ### B. Test Goals

@@ -12,6 +12,7 @@ import type {
   PaymentResourceMap,
   PlayerState,
   Resource,
+  ReturnInsteadOfCost,
   Trade,
 } from '../../../contract/types'
 import {
@@ -41,6 +42,14 @@ export type ResolvedCardCostWithMetadata = {
   candidateMetadataByFeeIndex?: Record<number, CardCostCandidateMetadata>
 }
 
+const withReturnInstead = (
+  resolved: ResolvedCardCostWithMetadata,
+  returnInstead: ReturnInsteadOfCost[],
+): ResolvedCardCostWithMetadata => returnInstead.length === 0 ? resolved : {
+  ...resolved,
+  cost: { ...(isComplexCost(resolved.cost) ? resolved.cost : { fee: resolved.cost }), returnInstead },
+}
+
 export const resolveCardCostWithModifiersDetailed = (
   state: GameState,
   player: PlayerState,
@@ -55,6 +64,7 @@ export const resolveCardCostWithModifiersDetailed = (
   const collectedBonuses: Bonus[] = []
   const collectedTrades: Trade[] = []
   const collectedPaymentResourceProviders: CardProvidedPaymentResourceProvider[] = []
+  const returnInstead: ReturnInsteadOfCost[] = []
   const transforms: CandidateTransform<CardCostCandidate>[] = []
   let cost: PaymentResourceMap = isComplexCost(baseCost) ? {} : { ...baseCost }
   let candidates = normalizeCardCostCandidates(baseCost)
@@ -91,6 +101,7 @@ export const resolveCardCostWithModifiersDetailed = (
     if (result?.bonuses) {
       collectedBonuses.push(...result.bonuses)
     }
+    if (result?.returnInstead) returnInstead.push(result.returnInstead)
     if (result?.trades) {
       collectedTrades.push(...result.trades)
     }
@@ -134,10 +145,10 @@ export const resolveCardCostWithModifiersDetailed = (
         ...collectedPaymentResourceProviders,
       ]
     }
-    return {
+    return withReturnInstead({
       cost: complexCost,
       candidateMetadataByFeeIndex: buildCandidateMetadataByFeeIndex(candidates),
-    }
+    }, returnInstead)
   }
 
   if (isComplexCost(baseCost)) {
@@ -146,7 +157,7 @@ export const resolveCardCostWithModifiersDetailed = (
       collectedTrades.length === 0 &&
       collectedPaymentResourceProviders.length === 0
     ) {
-      return { cost: baseCost }
+      return withReturnInstead({ cost: baseCost }, returnInstead)
     }
     const merged: ComplexCost = { ...baseCost }
     if (collectedTrades.length > 0) {
@@ -161,7 +172,7 @@ export const resolveCardCostWithModifiersDetailed = (
         ...collectedPaymentResourceProviders,
       ]
     }
-    return { cost: merged }
+    return withReturnInstead({ cost: merged }, returnInstead)
   }
 
   if (
@@ -181,10 +192,10 @@ export const resolveCardCostWithModifiersDetailed = (
     if (collectedPaymentResourceProviders.length > 0) {
       complexCost.paymentResourceProviders = collectedPaymentResourceProviders
     }
-    return { cost: complexCost }
+    return withReturnInstead({ cost: complexCost }, returnInstead)
   }
 
-  return { cost }
+  return withReturnInstead({ cost }, returnInstead)
 }
 
 export const resolveCardCostWithModifiers = (

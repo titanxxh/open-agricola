@@ -109,6 +109,7 @@ export const isComplexCost = (
     'fees' in cost ||
     'trades' in cost ||
     'cards' in cost ||
+    'returnInstead' in cost ||
     'bonuses' in cost ||
     'paymentResourceProviders' in cost ||
     'minimumResourcesPaid' in cost ||

@@ -1,6 +1,6 @@
 import type { ActionFlow, PlayerState } from '../../contract/types'
 import { getMajorCardMetadata } from '../major/metadata'
-import { isMinorCardId } from './card-type'
+import { isMinorCardId, isOccupationCardId, occupationStandsInForMajor } from './card-type'
 import { isImprovementPledged } from '../../domain/pledged-improvement'
 
 export const JOINERY_IDS: readonly string[] = ['Major_Joinery', 'Major_Joinery2']
@@ -15,7 +15,15 @@ export const FIREPLACE_IDS: readonly string[] = ['Major_Fireplace1', 'Major_Fire
 export const COOKING_HEARTH_IDS: readonly string[] = ['Major_CookingHearth1', 'Major_CookingHearth2', 'Major_CookingHearth3']
 
 export const returnableCopies = (player: PlayerState, ids: readonly string[]) =>
-  ids.filter(id => player.improvements.includes(id) && !isImprovementPledged(player, id))
+  [
+    ...ids.filter(id => player.improvements.includes(id) && !isImprovementPledged(player, id)),
+    ...player.occupationPlayed.filter(id => occupationStandsInForMajor(id, ids)),
+  ]
+
+const nameKeyOf = (cardId: string) => {
+  const group = isOccupationCardId(cardId) ? 'occupations' : isMinorCardId(cardId) ? 'minorImprovements' : 'improvements'
+  return `${group}.${cardId}.name`
+}
 
 export const majorCopyLabel = (cardId: string) => {
   const number = getMajorCardMetadata(cardId)?.number
@@ -32,7 +40,7 @@ export const returnCopyChoices = (sourceCard: string, copies: readonly string[])
       sourceCard,
       ...(sameName
         ? { choiceLabelKey: 'ui.interactionUseCard', choiceLabelParams: { card: majorCopyLabel(cardId) } }
-        : { choiceLabelKey: `${isMinorCardId(cardId) ? 'minorImprovements' : 'improvements'}.${cardId}.name` }),
+        : { choiceLabelKey: nameKeyOf(cardId) }),
       params: { kind: 'return-card-to-board', cardId },
     }
   })

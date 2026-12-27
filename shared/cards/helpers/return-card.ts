@@ -15,6 +15,10 @@ export const returnCardToBoard = (
     clearImprovementTypeOverride(player, cardId)
     if (state) returnMajorImprovementToSupply(state, cardId)
   }
+  if (player.occupationPlayed.includes(cardId)) {
+    player.occupationPlayed = player.occupationPlayed.filter(id => id !== cardId)
+    delete player.cardStates?.[cardId]
+  }
   const minorPlayedIndex = player.minorPlayed.indexOf(cardId)
   if (minorPlayedIndex > -1) {
     player.minorPlayed.splice(minorPlayedIndex, 1)

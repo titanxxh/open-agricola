@@ -224,9 +224,12 @@ export type ComplexCost = {
   protectedFee?: Partial<Resource>
   resourceReserve?: ResourceReserve
   cards?: { type: string; list: string[]; cost?: PaymentResourceMap; required?: boolean }
+  returnInstead?: ReturnInsteadOfCost[]
   bonuses?: Bonus[]
   costResourceRemovals?: AppliedCostResourceRemoval[]
 }
+
+export type ReturnInsteadOfCost = { sourceCard: string; cardIds: string[] }
 
 export type CostAttribution = {
   saved?: PaymentResourceMap
@@ -261,6 +264,7 @@ export type PaymentSolution = {
   resourcesPaid: PaymentResourceMap
   tradesUsed: TradeUsage[]
   cardUsed?: string
+  cardUsedBy?: string
   bonusUsed?: string
   bonusChoiceIndex?: Record<string, number>
   bonusChoiceAffectsState?: Record<string, boolean>

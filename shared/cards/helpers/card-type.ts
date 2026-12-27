@@ -114,6 +114,15 @@ export const isCookingHearthIdentityCard = (cardId: string): boolean => {
   return false
 }
 
+const WORKSHOP_CAPABILITIES = ['joineryIdentity', 'potteryIdentity', 'basketmakerIdentity'] as const
+
+export const occupationStandsInForMajor = (cardId: string, majorIds: readonly string[]): boolean => {
+  const occupation = getRegisteredOccupation(cardId)
+  if (!occupation?.alsoCountsAs?.includes('major')) return false
+  return WORKSHOP_CAPABILITIES.some(capability =>
+    occupation[capability] === true && majorIds.some(id => getMajorCard(id)?.[capability] === true))
+}
+
 export const playerCanBuildPalisades = (player: PlayerState): boolean =>
   getPlayedCardDefinitions(player).some(card => card.enablesPalisades === true)
 
