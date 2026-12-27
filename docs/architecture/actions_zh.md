@@ -86,7 +86,7 @@ type ActionDefinition = {
 | `individual-food-cost` | 职业的强制个人食物费用，独立于职业费用和 PaymentSolver：支付现有食物，缺口用乞讨补；缺粮时需显式确认；预览与结算读取实时库存。 |
 | `take-from-card` | 先扣来源卡 counter，再把入账交给一个 `receive` 子节点，因此 Receive reaction 能观察从卡上移出的货物，Gain reaction 观察不到。 |
 | `pop-card-stack` / `claim-farmyard-goods-tokens` / `claim-field-goods-tokens` | 移除卡上栈顶或可领取的农场货物标记，把真实货物交给一个 `receive` 子节点入账。农场格标记按来源领取，可选附带已提交坐标；非货物栈项只改变栈。 |
-| `special-effect` | listener 返回 leaf 的通用修改分发器：counter、flag、infobox、卡堆、supply token 与农场格状态。它从不向供应区入账货物。`countCardUse: false` 标记不应计为卡牌使用的整理操作。 |
+| `special-effect` | listener 返回 leaf 的通用修改分发器：counter、flag、infobox、卡堆、supply token 与农场格状态。它从不向供应区入账货物。`countCardUse: false` 标记不应计为卡牌使用的整理操作。`set-extra-data` 的 `silent: true` 不产生事件：可能换手的手牌用它保存计数，因为换手后，这些事件会向第三方玩家暴露卡名。 |
 | `receive` | 已有货物进入供应区的唯一入账方式（[ADR 0030](../adr/0030-existing-goods-enter-supply-through-receive.md)）。它在一次 transaction 中为一名玩家结算到期的未来货物（见 [阶段 hook](hooks_zh.md#阶段-hook)），也为来源动作已从卡上移除的货物入账（`params.fromCard`）。`gain` 只表示从公共供应区获得新货物。 |
 | `activate-card` / `activate-card-effect` / `activate-extra-turn` | listener、阶段效果和额外回合 provider 的激活 leaf，见 [阶段 hook](hooks_zh.md#阶段-hook)与[Listener 纯度](hooks_zh.md#listener-纯度)。 |
 | `guest` | 原生 flow 的食客记账：`grant` 为 leaf 的来源卡增加一名食客，`grant-immediate` 增加一名在同一流程内派遣的食客，`void` 移除所有者放弃的食客。见[轮转、额外回合与供应人物](session_zh.md#轮转额外回合与供应人物)。 |

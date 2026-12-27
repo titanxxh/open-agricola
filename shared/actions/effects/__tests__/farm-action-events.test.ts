@@ -340,6 +340,7 @@ describe('farm action events', () => {
       players: [placePlayer],
       actionSpaces: [space('forest')],
       currentPlayerIndex: 0,
+      events: [],
       log: [],
     } as GameState
     expect(placeFarmerAction.resolveChoice!({

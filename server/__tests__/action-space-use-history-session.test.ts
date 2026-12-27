@@ -138,6 +138,27 @@ describe('accepted action-space use facts', () => {
     }
   })
 
+  it('tells two uses apart in a retained game that numbered its earlier uses by event', () => {
+    const session = opening(state => {
+      const owner = state.players[0]!
+      owner.occupationPlayed = [WOOD]
+      owner.minorPlayed = [PROBE]
+      state.actionSpaces.find(space => space.id === 'forest')!.resources.wood = 3
+      for (let use = 0; use < 4; use++) {
+        const seq = state.nextEventSeq++
+        state.events.push({
+          schemaVersion: 1, type: 'actionSpace.useStarted', round: 7, phase: 'work', visibility: 'public', seq, id: String(seq),
+          useId: `space-use:${seq}`, spaceId: 'forest', newPlacement: true, accumulation: { wood: 3 }, workPhase: true, actorPlayerId: owner.id,
+        })
+      }
+    })
+    installAnytime(session, refillAndUse)
+    ok(session.takeAnytimeAction(0, 'test-use-history'))
+    const response = ok(session.takeAnytimeAction(0, 'test-use-history'))
+    assert.equal(uses(response).length, 2)
+    assert.equal(response.state.players[0]!.resources.clay, 3)
+  })
+
   it('retains a wood use made before Woodshacker is played through the occupation action', () => {
     const session = opening(state => {
       state.players[0]!.minorPlayed = [PROBE]

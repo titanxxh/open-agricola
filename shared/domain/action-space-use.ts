@@ -6,9 +6,9 @@ export function recordActionSpaceUse(
   context: Pick<ActionExecutionContext, 'state' | 'player' | 'space' | 'sourceCard' | 'completedTransactionEvents'> & { eventSink?: EventSink },
   use: ActionSpaceUseContext,
 ): ActionSpaceUseContext {
-  const { state, player, space, eventSink, sourceCard } = context
-  const nextSequence = context.completedTransactionEvents?.reduce((next, event) => Math.max(next, event.seq + 1), state.nextEventSeq) ?? state.nextEventSeq
-  const useId = `space-use:${nextSequence}`
+  const { state, player, space, eventSink, sourceCard, completedTransactionEvents = [] } = context
+  const recorded = new Set([...state.events, ...completedTransactionEvents].flatMap(event => event.type === 'actionSpace.useStarted' ? [event.useId] : []))
+  const useId = `use:${recorded.size + 1}`
   const event = {
     type: 'actionSpace.useStarted' as const,
     useId,

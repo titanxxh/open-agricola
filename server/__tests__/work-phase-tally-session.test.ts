@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { buildSyncPayload, createSyncPayloadBatch } from '../../shared/session/sync-payload'
+import { buildSyncPayload } from '../../shared/session/sync-payload'
 import type { GameState, PlayerState } from '../../shared/contract/types'
 import type { GameSession } from '../game/authoritative-session'
 import { readWorkPhaseTally } from '../../shared/cards/helpers/work-phase-tally'
 import { markAllWorkersUsed } from '../../shared/domain/player'
 import { cardSession, disposeCardSessions, ok, settle, stock, type SingleCardSetup } from './_helpers/single-card-session'
-import { normalizeRandomIds } from './_helpers/random-ids'
+import { seenBy } from './_helpers/viewer-payload'
 import { commit, finishRound, goodsFrom, option, turn, wholeRound, type Answer } from './_helpers/whole-round'
 
 const PIPE = 'A053_Claypipe'
@@ -13,7 +13,6 @@ const GATHERERS = 'F117_WoodGatherers'
 const LUMBER = 'E076_LumberPile'
 const HORSE = 'A048_ShavingHorse'
 const MOONSHINE = 'B003_Moonshine'
-const CLEANER = 'C094_StableCleaner'
 afterEach(disposeCardSessions)
 
 const round = (configure: (player: PlayerState, state: GameState) => void, setup: SingleCardSetup = {}) =>
@@ -24,10 +23,6 @@ const round = (configure: (player: PlayerState, state: GameState) => void, setup
     }
     configure(player, state)
   })
-const seenBy = (session: GameSession, seat: number) => normalizeRandomIds(JSON.parse(JSON.stringify(
-  createSyncPayloadBatch(session)(session.getState(), [session.state.players[seat]!.id]),
-  (key, value) => key === 'projectionHash' ? undefined : value,
-)))
 const tally = (session: GameSession, cardId: string, seat = 0) =>
   readWorkPhaseTally(session.state, session.state.players[seat]!, cardId)
 const stables = [{ row: 0, col: 2 }, { row: 0, col: 3 }, { row: 0, col: 4 }]
@@ -243,61 +238,5 @@ describe('Wood Gatherers counts from the hand', () => {
     turn(session, 0, 'lessons')
     expect(session.state.players[0]!.occupationPlayed).toContain(GATHERERS)
     expect(goodsFrom(finishRound(session), GATHERERS)).toEqual([])
-  })
-})
-
-describe('A count kept in hand', () => {
-  const buildRoom = (hand: number) => (card: string) => {
-    const session = round((player, state) => {
-      state.players[hand]!.occupationHand = [card]
-      Object.assign(player.resources, { wood: 5, reed: 2 })
-    })
-    turn(session, 0, 'farm-expansion', ...room)
-    turn(session, 1, 'day-laborer')
-    return seenBy(session, 1 - hand)
-  }
-  const buildAnytimeStable = (card: string) => {
-    const session = round(player => {
-      player.occupationPlayed = [CLEANER]
-      player.occupationHand = [card]
-      player.resources.wood = 1
-    })
-    ok(session.takeAnytimeAction(0, 'C94-stable-cleaner-anytime'))
-    ok(session.commitSelectionChoice(0, { stables: [{ row: 0, col: 2 }] }))
-    turn(session, 0, 'day-laborer')
-    return seenBy(session, 1)
-  }
-  const takeWood = (hand: number) => (card: string) => {
-    const session = round((player, state) => {
-      state.players[hand]!.minorHand = [card]
-      for (const seat of state.players) seat.resources.clay = 1
-    })
-    turn(session, 0, 'forest')
-    turn(session, 1, 'day-laborer')
-    return seenBy(session, 1 - hand)
-  }
-  const exchangeWood = (card: string) => {
-    const session = round(player => {
-      player.occupationPlayed = ['H125_Dockworker']
-      player.minorHand = [card]
-      Object.assign(player.resources, { wood: 3, clay: 1 })
-    })
-    const menu = ok(session.takeAnytimeAction(0, 'exchange'))
-    if (menu.interaction.stateId !== 'wait') throw new Error('no exchange menu')
-    ok(session.resolveChoice(0, menu.interaction.request.options!.find(entry => entry.sourceCard === 'H125_Dockworker'
-      && entry.effectPreview?.resourcesGained?.stone === 1)!.value))
-    turn(session, 0, 'day-laborer')
-    return seenBy(session, 1)
-  }
-
-  it.each([
-    ['the holder pays', GATHERERS, 'A132_Publican', buildRoom(0)],
-    ['another player pays', GATHERERS, 'A132_Publican', buildRoom(1)],
-    ['the holder pays at any time', GATHERERS, 'A132_Publican', buildAnytimeStable],
-    ['the holder gains', PIPE, 'A050_MilkJug', takeWood(0)],
-    ['another player gains', PIPE, 'A050_MilkJug', takeWood(1)],
-    ['the holder exchanges at any time', PIPE, 'A050_MilkJug', exchangeWood],
-  ])('leaves nothing for the opponent to notice when %s', (_when, card, other, observe) => {
-    expect(observe(card)).toEqual(observe(other))
   })
 })

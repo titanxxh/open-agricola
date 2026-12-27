@@ -408,7 +408,7 @@ describe('serializeStateForPlayer', () => {
     expect(ownerP2.stats.draftHistory).toEqual(p2.stats.draftHistory)
     expect(filteredP2.cardStates.D036_BreedRegistry).toBeUndefined()
     expect(filteredP2.cardStates.B021_HayloftBarn).toBeUndefined()
-    expect(opponentView.events.map((event) => event.id)).toEqual(['102'])
+    expect(opponentView.events.map((event) => event.id)).toEqual(['1'])
     expect(opponentView.events.map((event) => event.seq)).toEqual([1])
     expect(opponentView.log).toEqual([
       { key: 'log.cardTriggered', params: { cardId: 'B021_HayloftBarn' } },
@@ -422,7 +422,7 @@ describe('serializeStateForPlayer', () => {
         id: '1',
         packetSeq: 1,
         type: 'publicEvents.committed',
-        eventIds: ['102'],
+        eventIds: ['1'],
         eventSeqs: [1],
         firstEventSeq: 1,
         lastEventSeq: 1,
@@ -435,9 +435,9 @@ describe('serializeStateForPlayer', () => {
         reason: 'undoStep',
         previousMaxSeq: 1,
         nextMaxSeq: 0,
-        canceledEventIds: ['102'],
+        canceledEventIds: ['1'],
         canceledSeqs: [1],
-        canceledEvents: [{ ...visibleEvent, seq: 1 }],
+        canceledEvents: [{ ...visibleEvent, id: '1', seq: 1 }],
       },
     ])
     expect(ownerP2.cardStates.D036_BreedRegistry).toBeUndefined()
@@ -632,9 +632,9 @@ describe('serializeStateForPlayer', () => {
         packetSeq: 1,
         type: 'publicEvents.committed',
         eventIds: ['old-visible'],
-        eventSeqs: [2],
-        firstEventSeq: 2,
-        lastEventSeq: 2,
+        eventSeqs: [1],
+        firstEventSeq: 1,
+        lastEventSeq: 1,
       },
       {
         schemaVersion: 1,
@@ -642,11 +642,11 @@ describe('serializeStateForPlayer', () => {
         packetSeq: 2,
         type: 'publicEvents.canceled',
         reason: 'undoStep',
-        previousMaxSeq: 2,
+        previousMaxSeq: 1,
         nextMaxSeq: 0,
         canceledEventIds: ['old-visible'],
-        canceledSeqs: [2],
-        canceledEvents: [{ ...oldVisibleEvent, seq: 2 }],
+        canceledSeqs: [1],
+        canceledEvents: [oldVisibleEvent],
       },
       {
         schemaVersion: 1,
