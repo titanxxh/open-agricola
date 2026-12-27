@@ -36,6 +36,9 @@ export const projectDeclaredCardState = (
   if (declaration.actionSpaceAttachments && Array.isArray(data.actionSpaceAttachments)) {
     facts.actionSpaceAttachments = structuredClone(data.actionSpaceAttachments) as CardStatePresentation['actionSpaceAttachments']
   }
+  if (declaration.boardMarkers && Array.isArray(data.boardMarkers)) {
+    facts.boardMarkers = structuredClone(data.boardMarkers) as CardStatePresentation['boardMarkers']
+  }
   if (declaration.farmTerrainMarkers && Array.isArray(data.farmTerrainMarkers)) {
     facts.farmTerrainMarkers = structuredClone(data.farmTerrainMarkers) as CardStatePresentation['farmTerrainMarkers']
   }

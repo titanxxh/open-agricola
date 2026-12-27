@@ -311,6 +311,7 @@ function ReplayBoardContent({
           devMode={false}
           actionSpaceReservations={actionProjection.actionSpaceReservations}
           actionSpaceAttachments={actionProjection.actionSpaceAttachments}
+          boardMarkers={actionProjection.boardMarkers}
           leftActionNames={actionProjection.leftActionNames}
         />
       </section>

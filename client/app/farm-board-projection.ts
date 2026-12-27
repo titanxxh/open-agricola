@@ -24,7 +24,7 @@ import {
   parsePositionKey,
   positionKey,
 } from '../../shared/domain/farm'
-import type { CardStatePresentation, PublicCardMarker } from '../../shared/contract/card-state'
+import type { BoardMarker, CardStatePresentation, PublicCardMarker } from '../../shared/contract/card-state'
 import { getLeftBoardActionSpaceId } from '../../shared/cards/helpers/round-action-topology'
 import type { ParentCardId } from '../../shared/parents'
 import type { AnimalReorgState, ExtraSowTarget, PendingAnimalReorg, PendingSowCrop } from '../types/ui'
@@ -110,9 +110,11 @@ export type ActionSpaceAttachmentDisplay = ActionBoardPlayerDisplay & {
   resource: keyof FutureMeepleResourceMap
   amount: number
 }
+export type BoardMarkerDisplay = ActionBoardPlayerDisplay & BoardMarker & { sourceCardId: string }
 export type ActionBoardProjection = {
   actionSpaceReservations: Map<string, ActionSpaceReservationDisplay[]>
   actionSpaceAttachments: Map<string, ActionSpaceAttachmentDisplay[]>
+  boardMarkers: BoardMarkerDisplay[]
   leftActionNames: Map<string, string>
 }
 export type ActionBoardProjectionInput = {
@@ -570,6 +572,7 @@ export const buildActionBoardProjection = ({
 }: ActionBoardProjectionInput): ActionBoardProjection => {
   const actionSpaceReservations = new Map<string, ActionSpaceReservationDisplay[]>()
   const actionSpaceAttachments = new Map<string, ActionSpaceAttachmentDisplay[]>()
+  const boardMarkers: BoardMarkerDisplay[] = []
 
   for (const player of players) {
     const owner = playerDisplay(locale, player, players.indexOf(player))
@@ -584,6 +587,8 @@ export const buildActionBoardProjection = ({
           }
         }
       }
+
+      for (const marker of facts.boardMarkers ?? []) boardMarkers.push({ ...owner, ...marker, sourceCardId })
 
       const attachments = facts.actionSpaceAttachments ?? []
       for (const attachment of attachments) {
@@ -622,6 +627,7 @@ export const buildActionBoardProjection = ({
   return {
     actionSpaceReservations,
     actionSpaceAttachments,
+    boardMarkers,
     leftActionNames,
   }
 }

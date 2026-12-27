@@ -1243,6 +1243,7 @@ import { G009_DairySupply } from './G/G009_DairySupply'
 import { G010_BonusRoom } from './G/G010_BonusRoom'
 import { G011_SelfPasture } from './G/G011_SelfPasture'
 import { G013_Engineering } from './G/G013_Engineering'
+import { G014_ExpansionPlans } from './G/G014_ExpansionPlans'
 import { G015_UndergroundShed } from './G/G015_UndergroundShed'
 import { G016_ImportedTimber } from './G/G016_ImportedTimber'
 import { G017_PlowFeast } from './G/G017_PlowFeast'
@@ -1426,6 +1427,7 @@ import { H038_Rake } from './H/H038_Rake'
 import { H039_Tavern } from './H/H039_Tavern'
 import { H040_PilgrimageSite } from './H/H040_PilgrimageSite'
 import { H041_BirdTrap } from './H/H041_BirdTrap'
+import { H042_BeachHuts } from './H/H042_BeachHuts'
 import { H043_CarpPond } from './H/H043_CarpPond'
 import { H044_Dovecote } from './H/H044_Dovecote'
 import { H045_GoosePond } from './H/H045_GoosePond'
@@ -1463,6 +1465,7 @@ import { H078_ReedKnife } from './H/H078_ReedKnife'
 import { H079_SurfaceMine } from './H/H079_SurfaceMine'
 import { H080_WoodenCrane } from './H/H080_WoodenCrane'
 import { H081_SupplyHouse } from './H/H081_SupplyHouse'
+import { H082_WorkOnDemand } from './H/H082_WorkOnDemand'
 import { H083_BreedingBull } from './H/H083_BreedingBull'
 import { H084_GrasshopperBundles } from './H/H084_GrasshopperBundles'
 import { H085_VillageBeauty } from './H/H085_VillageBeauty'
@@ -2921,6 +2924,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'G010_BonusRoom': G010_BonusRoom.impl,
   'G011_SelfPasture': G011_SelfPasture.impl,
   'G013_Engineering': G013_Engineering.impl,
+  'G014_ExpansionPlans': G014_ExpansionPlans.impl,
   'G015_UndergroundShed': G015_UndergroundShed.impl,
   'G016_ImportedTimber': G016_ImportedTimber.impl,
   'G017_PlowFeast': G017_PlowFeast.impl,
@@ -3104,6 +3108,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'H039_Tavern': H039_Tavern.impl,
   'H040_PilgrimageSite': H040_PilgrimageSite.impl,
   'H041_BirdTrap': H041_BirdTrap.impl,
+  'H042_BeachHuts': H042_BeachHuts.impl,
   'H043_CarpPond': H043_CarpPond.impl,
   'H044_Dovecote': H044_Dovecote.impl,
   'H045_GoosePond': H045_GoosePond.impl,
@@ -3141,6 +3146,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'H079_SurfaceMine': H079_SurfaceMine.impl,
   'H080_WoodenCrane': H080_WoodenCrane.impl,
   'H081_SupplyHouse': H081_SupplyHouse.impl,
+  'H082_WorkOnDemand': H082_WorkOnDemand.impl,
   'H083_BreedingBull': H083_BreedingBull.impl,
   'H084_GrasshopperBundles': H084_GrasshopperBundles.impl,
   'H085_VillageBeauty': H085_VillageBeauty.impl,

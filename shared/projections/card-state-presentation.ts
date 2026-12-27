@@ -1,4 +1,4 @@
-import type { CardStatePresentation, PublicCardMarker } from '../contract/card-state'
+import type { BoardMarkerAnchor, CardStatePresentation, PublicCardMarker } from '../contract/card-state'
 import type { CardResourceStats, CropStack, Resource } from '../contract/types'
 import { ALL_ANIMAL_KEYS } from '../contract/animals'
 import { readCardInfoboxParts } from './card-infobox'
@@ -18,6 +18,14 @@ const crop = (value: unknown): CropStack | undefined => {
   const remaining = integer(input?.remaining)
   return isFieldCrop(kind) && remaining > 0
     ? { kind, remaining } : undefined
+}
+
+const boardMarkerAnchor = (value: unknown): BoardMarkerAnchor | undefined => {
+  const input = record(value)
+  if (input?.kind === 'harvest' && Number.isInteger(input.round)) return { kind: 'harvest', round: Number(input.round) }
+  if (input?.kind !== 'betweenSpaces' || !Array.isArray(input.spaceIds)) return
+  const [first, second] = input.spaceIds as unknown[]
+  return typeof first === 'string' && typeof second === 'string' ? { kind: 'betweenSpaces', spaceIds: [first, second] } : undefined
 }
 
 export const normalizeCardStatePresentation = (value: unknown): CardStatePresentation => {
@@ -63,6 +71,12 @@ export const normalizeCardStatePresentation = (value: unknown): CardStatePresent
   if (Array.isArray(input.actionSpaceAttachments)) out.actionSpaceAttachments = input.actionSpaceAttachments.flatMap((attachment) => {
     const data = record(attachment)
     return typeof data?.spaceId === 'string' ? [{ spaceId: data.spaceId, resources: resources(data.resources) }] : []
+  })
+  if (Array.isArray(input.boardMarkers)) out.boardMarkers = input.boardMarkers.flatMap((marker) => {
+    const data = record(marker)
+    const anchor = boardMarkerAnchor(data?.anchor)
+    const goods = resources(data?.resources, [...REAL_RESOURCE_KEYS, 'stable'])
+    return anchor && Object.keys(goods).length > 0 ? [{ anchor, resources: goods }] : []
   })
   if (Array.isArray(input.farmTerrainMarkers)) out.farmTerrainMarkers = input.farmTerrainMarkers.flatMap((marker) => {
     const data = record(marker)

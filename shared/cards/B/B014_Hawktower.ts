@@ -1,29 +1,12 @@
 import { defineMinorCard } from '../card-source'
 import { queueFutureMeeplesFlow } from '../../actions/effects/internal/future-meeples'
-import { createEventQuery } from '../../events/query'
+import { scheduledStoneRoomListener } from '../helpers/scheduled-room'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'B014_Hawktower'
 
 const cardImpl = {
-  listeners: [{
-    id: 'B14-hawktower-after-receive',
-    cardIds: [CARD_ID],
-    phases: ['after'],
-    actions: ['receive'],
-    handler: ({ player, actionEvents }) => {
-      const received = createEventQuery(actionEvents ?? []).has('futureMeeple.resolved', event =>
-        event.cardId === CARD_ID && event.playerId === player.id && event.roomType !== undefined)
-      if (!received || player.houseType !== 'stone') return
-      return {
-        sourceCard: CARD_ID,
-        flow: {
-          type: 'leaf', actionId: 'construct', sourceCard: CARD_ID, optional: true,
-          actionContext: { maxRooms: 1, exactCost: {}, allowedRoomTypes: ['stone'], trueAction: false },
-        },
-      }
-    },
-  }],
+  listeners: [scheduledStoneRoomListener(CARD_ID, 'B14-hawktower-after-receive')],
   prerequisiteCheck: (_player, state) => {
     if (!state) return true
     return state.round <= 7

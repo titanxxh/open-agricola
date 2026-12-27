@@ -1,4 +1,4 @@
-import type { CardInfoboxPart } from '../../contract/card-state'
+import type { BoardMarker, CardInfoboxPart } from '../../contract/card-state'
 import type {
   ActionCostAttribution,
   CardResourceStats,
@@ -14,6 +14,8 @@ const CARD_RESOURCE_STATS_KEY = 'resourceStats'
 export const RESERVED_ACTION_SPACES_KEY = 'reservedActionSpaces'
 
 export const ACTION_SPACE_ATTACHMENTS_KEY = 'actionSpaceAttachments'
+
+export const BOARD_MARKERS_KEY = 'boardMarkers'
 
 export type ActionSpaceAttachment = {
   spaceId: string
@@ -43,6 +45,9 @@ export const getActionSpaceAttachments = (
     cardId,
     ACTION_SPACE_ATTACHMENTS_KEY,
   ) ?? []
+
+export const getBoardMarkers = (player: PlayerState, cardId: string): BoardMarker[] =>
+  readCardExtraData<BoardMarker[]>(player, cardId, BOARD_MARKERS_KEY) ?? []
 
 export const ensureCardState = (
   player: PlayerState,
