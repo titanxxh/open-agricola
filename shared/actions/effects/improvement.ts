@@ -14,6 +14,7 @@ import { buildInternalPayChild, paymentInfoFromPayResult, type PayChildOptions }
 import {
   createImprovementChoiceQuery,
   improvementExactCost,
+  improvementReturnOnly,
   constrainedImprovementPreview,
   costActionCardId,
   canPlayMajor,
@@ -333,8 +334,9 @@ const buildImprovementInternalChildren = (
   exactCost?: ExactCost,
   purchaseActionCardId = actionCardId,
   actionHooks?: ActionHookRegistry,
+  returnOnly = false,
 ): InternalActionChildren | null => {
-  const previewCost = constrainedImprovementPreview(state, player, sourceKind, id, actionCardId, minimumResourcesPaid, exactCost, actionHooks)
+  const previewCost = constrainedImprovementPreview(state, player, sourceKind, id, actionCardId, minimumResourcesPaid, exactCost, actionHooks, returnOnly)
   if (!previewCost) return null
   const costType = sourceKind === 'major' ? 'major-improvement' : 'minor-improvement'
   const payParams: PayChildOptions = CardPurchasePayment.buildPayParams(player, sourceKind, id, previewCost)
@@ -439,7 +441,7 @@ const describeImprovementCandidates = (
   return options.map(option => {
     const { id } = parseImprovementChoice(option.value)
     const purchase = option.improvementPurchase
-    const children = buildImprovementInternalChildren(state, player, id, purchase, actionCardId, readTrueAction(params, actionContext), sourceCard, actionContext?.minimumResourcesPaid as PaymentResourceMap | undefined, exactCost, purchaseActionCardId(context), context.actionHooks)
+    const children = buildImprovementInternalChildren(state, player, id, purchase, actionCardId, readTrueAction(params, actionContext), sourceCard, actionContext?.minimumResourcesPaid as PaymentResourceMap | undefined, exactCost, purchaseActionCardId(context), context.actionHooks, improvementReturnOnly(context, id))
     const payment = children?.beforeHostListeners?.[0]
     const effectPreview = payment ? payAction.previewEffect?.({ ...context, params: payment.params, actionContext: payment.actionContext, sourceCard: payment.sourceCard }) : undefined
     const descriptionPreview: ActionChoiceOption['descriptionPreview'] = twoTypes.has(id)
@@ -516,6 +518,7 @@ export const improvementAction: ActionDefinition = {
       actionContext?.minimumResourcesPaid as PaymentResourceMap | undefined,
       improvementExactCost({ params, actionContext }),
       purchaseActionCardId({ sourceCard, space, actionContext }), actionHooks,
+      improvementReturnOnly({ params }, improvementId),
     )
     if (!internalChildren) return { type: 'fail', errorKey: 'log.improvementFail' }
     const actionContextForCommit = privateHandChangeContext(

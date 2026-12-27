@@ -1092,6 +1092,7 @@ import { F023_PrivateSchool } from './F/F023_PrivateSchool'
 import { F024_KitchenTable } from './F/F024_KitchenTable'
 import { F025_SlapdashRenovation } from './F/F025_SlapdashRenovation'
 import { F026_Baguette } from './F/F026_Baguette'
+import { F027_Heatwave } from './F/F027_Heatwave'
 import { F028_EveningPrayer } from './F/F028_EveningPrayer'
 import { F029_Birthstone } from './F/F029_Birthstone'
 import { F030_Sofa } from './F/F030_Sofa'
@@ -2782,6 +2783,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'F024_KitchenTable': F024_KitchenTable.impl,
   'F025_SlapdashRenovation': F025_SlapdashRenovation.impl,
   'F026_Baguette': F026_Baguette.impl,
+  'F027_Heatwave': F027_Heatwave.impl,
   'F028_EveningPrayer': F028_EveningPrayer.impl,
   'F029_Birthstone': F029_Birthstone.impl,
   'F030_Sofa': F030_Sofa.impl,

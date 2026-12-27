@@ -14076,7 +14076,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
       "stone": 1
     },
     "prerequisite": "Clay or Stone House",
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
