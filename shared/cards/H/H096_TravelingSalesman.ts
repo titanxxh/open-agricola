@@ -1,6 +1,7 @@
 import { defineOccupationCard } from '../card-source'
 import type { ActionFlow, PaymentResourceMap } from '../../contract/types'
 import { improvementAction, readImprovementTypes } from '../../actions/effects/improvement'
+import { improvementExactCost } from '../../actions/helpers/improvement-helpers'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import { getAvailableMajorImprovementIds } from '../major/supply'
 import type { CardImpl } from '../registry'
@@ -14,13 +15,16 @@ const isOpenPlay = (context: CardListenerContext) =>
 
 const swappedPlay = (context: CardListenerContext, keepMinimum: boolean) => {
   const minimum = keepMinimum ? context.actionContext?.minimumResourcesPaid as PaymentResourceMap | undefined : undefined
+  const exactCost = improvementExactCost(context)
   return {
-    sourceCard: CARD_ID,
+    sourceCard: context.sourceCard ?? CARD_ID,
     params: { types: ['minor'] },
     actionContext: {
       [SWAPPED]: true,
       ...(context.trueAction === false && { trueAction: false }),
       ...(minimum && { minimumResourcesPaid: { ...minimum } }),
+      ...(exactCost && { exactCost: { ...exactCost } }),
+      purchaseActionCardId: context.actionContext?.purchaseActionCardId ?? context.sourceCard ?? context.space.id,
     },
   }
 }
