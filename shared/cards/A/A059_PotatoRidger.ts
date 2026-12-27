@@ -8,7 +8,7 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   onAfterReap: (_state, player) => {
-    const vegHarvested = _state.harvestReapSummary?.[player.id]?.vegetableFields ?? 0
+    const vegHarvested = _state.harvestReapSummary?.[player.id]?.resources.vegetable ?? 0
     if (vegHarvested <= 0) return
     if (player.resources.vegetable < 3) return
     const mandatory = player.resources.vegetable >= 4

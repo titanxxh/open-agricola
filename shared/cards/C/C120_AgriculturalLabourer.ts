@@ -36,7 +36,7 @@ const gainListener: CardListenerRegistration = {
   id: 'C120-agricultural-labourer-after-gain',
   cardIds: [CARD_ID],
   phases: ['after' as ActionHookPhase],
-  actions: ['gain', 'receive', 'exchange'],
+  actions: ['gain', 'receive', 'exchange', 'reap'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const events = context.actionEvents ?? context.transactionEvents
     const movedGrain = sumResourceMovedToPlayer(events, 'grain', context.player.id)

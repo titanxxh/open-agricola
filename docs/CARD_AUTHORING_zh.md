@@ -327,7 +327,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 | 玩家已安置的各种动物数量 | `shared/domain/animals.ts` 里的 `getAssignedAnimalsByType(player, state)`，包含卡上的动物和由其他玩家的卡代养的动物。`helpers/farmyard-animals.ts` 里的 `farmyardAnimalCounts` 不含放在农场以外卡上的动物 | `B039_Loom` |
 | 玩家能否安置自己的动物 | `shared/domain/animal-zones.ts` 里的 `canAccommodateAllAnimals` 和 `computeAnimalZones` | `D036_BreedRegistry` |
 | 本次行动或整个事务的事件，以及是谁触发了反应 | `context.actionEvents`、`context.transactionEvents`、`context.eventQuery`；`context.triggerPlayer ?? context.player` | `D171_SeniorTeacher`、`A132_Publican` |
-| 玩家通过任意途径获得的货物 | `actions: ['collect', 'gain', 'receive', 'exchange']`，`phases: ['after']`。前三种产生 `resource.moved`（`hasResourceMovedToPlayer`），兑换只产生 `resource.exchanged`（`hasExchangeGained`）。核对的是收货人，不是行动者；`hasExchangeGained` 要自己传判断 `gainedTo` 的条件。这些行动不含收割，所以还要响应 `onAfterReap`，读取 `harvestReapSummary[player.id].resources` | `B021_HayloftBarn` |
+| 玩家通过任意途径获得的货物 | `actions: ['collect', 'gain', 'receive', 'exchange', 'reap']`，`phases: ['after']`。除兑换外都产生 `resource.moved`（`hasResourceMovedToPlayer`），兑换只产生 `resource.exchanged`（`hasExchangeGained`）。核对的是收货人，不是行动者；`hasExchangeGained` 要自己传判断 `gainedTo` 的条件。`reap` 只覆盖额外田地阶段；收获时还要响应 `onAfterReap`，读取 `harvestReapSummary[player.id].resources` | `B021_HayloftBarn` |
 | 一次收割收走了什么 | `actions: ['reap']`：`immediatelyAfter` 按作物各运行一次，读取 `extraData.crop` 和 `amount`；`after` 整次运行一次，读取 `extraData.reapedCropAmounts`。后者用 `shared/actions/helpers/reap-listener.ts` 里的 `getReapedCropAmount` 读取。作物的普通 `gain` 不是收割 | `B132_EstateMaster` |
 
 ### 4.19 较少用到的 seam
