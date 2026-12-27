@@ -70,7 +70,7 @@ import {
 import type { InteractionContextSnapshot, PendingEnvelope } from './types'
 import { isActivateCardActionNode, type ActivateCardActionNode } from './activation-action'
 import { evaluateTriggerSelect, type TriggerSelectEvaluation, type TriggerSelectEvaluationOptions } from './trigger-select'
-import { autoResolvedTriggerChild } from './trigger-auto-resolve'
+import { autoResolvedTriggerChild, handRecordChild } from './trigger-auto-resolve'
 import {
   getSuppressedBeforeListenerIds,
   withInjectedAnytimeResultFlag,
@@ -1118,6 +1118,11 @@ export function engineProceed(
         node.resolveRemainingTriggerChildrenForPass()
         return { type: 'ok', nodeId: node.id, result: { type: 'ok' } }
       }
+      const handRecord = handRecordChild(node, evaluation.optionStates, context.state, context.player.id)
+      if (handRecord) {
+        node.runOutsideSelection(handRecord)
+        return { type: 'ok', nodeId: node.id, result: { type: 'ok' } }
+      }
       const autoChild = autoResolvedTriggerChild(node, evaluation.optionStates, context.state, context.player.id)
       if (autoChild) {
         node.autoSelectSoleInitialTrigger = false
@@ -1129,7 +1134,7 @@ export function engineProceed(
         node.autoSelectSoleInitialTrigger = false
         const applicable = evaluation.optionStates.filter(entry => entry.applicable)
         if (applicable.length === 1 && applicable[0]!.doable
-          && (node.children.length === 1 || applicable[0]!.mandatory)) {
+          && (evaluation.optionStates.length === 1 || applicable[0]!.mandatory)) {
           node.chooseCard(applicable[0]!.child.id)
           return { type: 'ok', nodeId: node.id, result: { type: 'ok' } }
         }
