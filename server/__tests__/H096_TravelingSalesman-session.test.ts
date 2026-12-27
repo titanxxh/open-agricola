@@ -5,6 +5,7 @@ import { cardSession, disposeCardSessions, goodsOf, ok, waiting } from './_helpe
 const CARD_ID = 'H096_TravelingSalesman'
 const FREE_MINOR = 'A030_BakingSheet'
 const PAID_MINOR = 'H061_SimpleFireplace'
+const STONE_MINOR = 'E049_Twibil'
 const MAJOR = 'Major_Fireplace1'
 afterEach(disposeCardSessions)
 
@@ -76,6 +77,37 @@ describe('H096 Traveling Salesman', () => {
   it('offers nothing on that action while the card is not in play', () => {
     const { response } = playExtraEffort(false)
     expect(response.interaction.stateId === 'wait' && response.interaction.request.kind).toBe('confirm-next-player')
+  })
+
+  const quarry = (hand: string[], stone: number) => {
+    const session = cardSession({ round: 5, reveal: ['western-quarry'] }, (player, state) => {
+      player.occupationPlayed = [CARD_ID]
+      player.minorPlayed = ['A023_StoneCompany']
+      player.minorHand = hand
+      state.availableMajorImprovements = []
+      state.actionSpaces.find(space => space.id === 'western-quarry')!.resources.stone = stone
+    })
+    return { session, response: ok(session.takeAction(0, 'western-quarry')) }
+  }
+
+  it('does not let two free minor improvements replace an action that must spend stone', () => {
+    const { response } = quarry([FREE_MINOR, 'A016_RammedClay'], 2)
+    expect(response.interaction.stateId === 'wait' && response.interaction.request.kind).toBe('confirm-next-player')
+    expect(goodsOf(response).stone).toBe(2)
+  })
+
+  it('spends the stone on the first of the two minor improvements', () => {
+    const { session, response: offer } = quarry([FREE_MINOR, STONE_MINOR], 2)
+    let response = offer
+    for (let step = 0; step < 4 && !valuesOf(response).includes(STONE_MINOR); step += 1) {
+      const next = swapOption(response) ?? optionsOf(response).find(option => option.value !== '__skip__')
+      response = ok(session.resolveChoice(0, next!.value))
+    }
+    expect(valuesOf(response)).not.toContain(FREE_MINOR)
+    response = ok(session.resolveChoice(0, STONE_MINOR))
+    if (!response.state.players[0]!.minorPlayed.includes(FREE_MINOR)) response = ok(session.resolveChoice(0, FREE_MINOR))
+    expect(response.state.players[0]!.minorPlayed).toEqual(['A023_StoneCompany', STONE_MINOR, FREE_MINOR])
+    expect(goodsOf(response).stone).toBeLessThan(2)
   })
 
   it('keeps the normal choice on the Major Improvement space', () => {
