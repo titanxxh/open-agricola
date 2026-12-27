@@ -71,7 +71,7 @@ afterEach(async () => {
 })
 
 async function createWaiting() {
-  await dispatch(host, { type: 'createRoom', maxPlayers: 2, name: 'Host', enableParentCards: false })
+  await dispatch(host, { type: 'createRoom', deckIds: ['A', 'B', 'C', 'D', 'E'], maxPlayers: 2, name: 'Host', enableParentCards: false })
   expect(host.currentRoom).not.toBeNull()
   for (const player of host.currentRoom!.session.state.players) { player.minorHand = ['__test_placeholder__']; player.occupationHand = ['__test_placeholder__'] }
   return host.currentRoom!
@@ -173,11 +173,11 @@ it('never loads Workshop cards into a room, even approved and live ones (ADR 005
   await publish(db, { cardId: draft.id, authorId: 'u1', baseRevision: draft.revision })
   for (const enableCommunityDeck of [true, false]) {
     const requestId = `live-${enableCommunityDeck}`
-    await dispatch(host, { type: 'createRoom', maxPlayers: 2, customCardIds: [draft.id], enableCommunityDeck, requestId })
+    await dispatch(host, { type: 'createRoom', deckIds: ['A', 'B', 'C', 'D', 'E'], maxPlayers: 2, customCardIds: [draft.id], enableCommunityDeck, requestId })
     expect(host.currentRoom).toBeNull()
     expect(messages(host)).toContainEqual(expect.objectContaining({ type: 'error', requestId, error: WORKSHOP_CARDS_UNAVAILABLE }))
   }
-  await dispatch(host, { type: 'createRoom', maxPlayers: 2, enableCommunityDeck: true })
+  await dispatch(host, { type: 'createRoom', deckIds: ['A', 'B', 'C', 'D', 'E'], maxPlayers: 2, enableCommunityDeck: true })
   expect(host.currentRoom?.customCardDbIds).toEqual([])
   expect(host.currentRoom?.customCards).toEqual([])
 })

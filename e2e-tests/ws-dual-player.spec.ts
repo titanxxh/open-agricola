@@ -375,7 +375,7 @@ test.describe('WS dual-player sync', () => {
       await page.goto(`${FRONTEND_URL}/?player=p1&transport=ws&room=dev2&devMode=1`)
       await expect(page.locator('.game-layout')).toBeVisible()
       const initialRoomId = new URL(page.url()).searchParams.get('room')
-      await page.locator('.seed-input input').fill('42')
+      await page.locator('.seed-input input').fill('43')
       await page.getByRole('button', { name: /Reset|重开/ }).click()
       await expect.poll(() => new URL(page.url()).searchParams.get('room')).not.toBe(initialRoomId)
       await expect(page.locator('[data-action-id="forest"] button').first()).toBeEnabled()
@@ -392,7 +392,7 @@ test.describe('WS dual-player sync', () => {
       await expect(page.locator('[data-action-id="farmland"] button').first()).toBeDisabled()
       await expect(reset, 'A development room reset must remain available during another seat turn').toBeEnabled({ timeout: 5000 })
       await expect(page.locator('.seed-input input')).toBeEditable()
-      await page.locator('.seed-input input').fill('42')
+      await page.locator('.seed-input input').fill('43')
       await reset.click()
       try {
         await expect.poll(() => new URL(page.url()).searchParams.get('room'), { timeout: 8000 }).not.toBe(previousRoomId)

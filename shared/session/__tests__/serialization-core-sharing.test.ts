@@ -8,6 +8,7 @@ import { rehydrateState, serializeSessionSnapshot, serializeState } from '../ser
 const createSession = (variants = false) => {
   const session = new GameSession(587, undefined, {
     playerCount: 2,
+    deckIds: ['A', 'B', 'C', 'D', 'E'],
     ...(variants ? {
       enableParentCards: true,
       enableThroughTheSeasons: true,

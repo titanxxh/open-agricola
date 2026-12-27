@@ -6,6 +6,7 @@ import { setPage } from '../../utils/platform-page-url'
 import { loadCardsManifest } from '../../services/card-meta'
 import { cardsManifestFixture } from '../../__tests__/cards-manifest-fixture'
 import { startRoomCreation } from '../../services/room-creation'
+import { exposedRevisedDeckIds } from '../../../shared/contract/fgh-decks'
 
 vi.mock('../../services/room-creation', async importOriginal => ({
   ...await importOriginal<typeof import('../../services/room-creation')>(),
@@ -618,13 +619,11 @@ describe('LobbyPage revised decks', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create Multiplayer Game' }))
     const group = await screen.findByRole('group', { name: 'Default Decks' })
     const boxes = within(group).getAllByRole('checkbox')
-    expect(boxes.map(box => box.closest('label')?.textContent)).toEqual(['A', 'B', 'C', 'D', 'E']
-      .map(deck => `${deck} · 7 occupations, 7 minor improvements`))
+    expect(boxes.map(box => box.closest('label')?.textContent)).toEqual(exposedRevisedDeckIds()
+      .map(deck => deck <= 'E' ? `${deck} · 7 occupations, 7 minor improvements` : `${deck} · 0 occupations, 0 minor improvements`))
     expect(boxes.every(box => (box as HTMLInputElement).checked && !(box as HTMLInputElement).disabled)).toBe(true)
 
-    fireEvent.click(boxes[4]!)
-    fireEvent.click(boxes[2]!)
-    fireEvent.click(boxes[3]!)
+    for (const box of boxes.slice(2)) fireEvent.click(box)
     const create = screen.getByRole('button', { name: 'Create Game' })
     expect(create).toBeEnabled()
     fireEvent.click(boxes[1]!)
@@ -647,7 +646,7 @@ describe('LobbyPage revised decks', () => {
     fireEvent.click(screen.getByRole('button', { name: '4 Players' }))
     fireEvent.click(screen.getByRole('button', { name: 'Simultaneous draft' }))
     fireEvent.click(screen.getByRole('button', { name: '10 cards' }))
-    expect(screen.getByRole('status')).toHaveTextContent('Decks A, B, C, D, E cannot fill 4 hands: need 40 occupations and 40 minor improvements, have 35 and 35 eligible cards')
+    expect(screen.getByRole('status')).toHaveTextContent(`Decks ${exposedRevisedDeckIds().join(', ')} cannot fill 4 hands: need 40 occupations and 40 minor improvements, have 35 and 35 eligible cards`)
     const start = screen.getByRole('button', { name: 'Start Hotseat Game' })
     expect(start).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: '8 cards' }))

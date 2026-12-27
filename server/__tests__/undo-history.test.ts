@@ -7,7 +7,7 @@ describe('undo history on player switch', () => {
   let session: GameSession
 
   beforeEach(() => {
-    session = new GameSession(42)
+    session = new GameSession(42, undefined, { deckIds: ['A', 'B', 'C', 'D', 'E'] })
     stabilizeRandomHands(session.state.players)
   })
 

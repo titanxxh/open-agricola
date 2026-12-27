@@ -46,7 +46,7 @@ it('holds ordinary room execution and a connection room change behind an in-flig
   const gate = new Promise<void>(resolve => { release = resolve })
   const pending: Promise<unknown>[] = []
   try {
-    await dispatch(host, { type: 'createRoom', maxPlayers: 2, enableParentCards: false })
+    await dispatch(host, { type: 'createRoom', deckIds: ['A', 'B', 'C', 'D', 'E'], maxPlayers: 2, enableParentCards: false })
     const room = host.currentRoom!
     for (const player of room.session.state.players) {
       player.minorHand = ['__test_placeholder__']
@@ -69,7 +69,7 @@ it('holds ordinary room execution and a connection room change behind an in-flig
     let readCompleted = false
     const read = Promise.resolve(dispatch(observer, { type: 'getState' })).then(() => { readCompleted = true })
     let moveCompleted = false
-    const move = Promise.resolve(dispatch(actor, { type: 'createRoom', maxPlayers: 2 })).then(() => { moveCompleted = true })
+    const move = Promise.resolve(dispatch(actor, { type: 'createRoom', deckIds: ['A', 'B', 'C', 'D', 'E'], maxPlayers: 2 })).then(() => { moveCompleted = true })
     pending.push(read, move)
     await new Promise(resolve => setTimeout(resolve, 30))
     expect(readCompleted).toBe(false)

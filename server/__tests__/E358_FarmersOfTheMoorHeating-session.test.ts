@@ -202,6 +202,7 @@ describe('Farmers of the Moor heating, sick workers, and Infirmary', () => {
   it('charges heating by room count with house discounts and a zero floor', () => {
     const session = new GameSession(51, undefined, {
       playerCount: 2,
+      deckIds: ['A', 'B', 'C', 'D', 'E'],
       enableFarmersOfTheMoor: true,
       allowIncompleteFarmersOfTheMoorMinorDeal: true,
     })

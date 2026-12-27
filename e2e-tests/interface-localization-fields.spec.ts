@@ -33,7 +33,7 @@ test('WebSocket default names remain localized through development joins and rel
   await page.goto(`${FRONTEND_URL}/?page=game&transport=ws&room=dev2&player=p1&devMode=1`, { waitUntil: 'domcontentloaded' })
   await expect(page.locator('.game-layout')).toBeVisible()
   const initialRoomId = new URL(page.url()).searchParams.get('room')
-  await page.locator('.seed-input input').fill('42')
+  await page.locator('.seed-input input').fill('43')
   await page.getByRole('button', { name: 'Reset', exact: true }).click()
   await expect.poll(() => new URL(page.url()).searchParams.get('room')).not.toBe(initialRoomId)
   const guestContext = await browser.newContext()

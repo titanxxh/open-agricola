@@ -32,7 +32,7 @@ export async function storageFixture() {
     await db.prepare("INSERT INTO users(id, username, display_name, password_hash, created_at) VALUES ('u1', 'MigratedUser', 'User', 'password-hash', 1)").run()
     await db.prepare("INSERT INTO sessions(token, user_id, expires_at, created_at) VALUES ('private-session', 'u1', ?, 1)").run(Date.now() + 86400000)
     const committer = new RoomCommitter({ persistence: new PostgresRoomPersistence(db), resources: replayResources, viewerBuildId: buildId, gameBuildId: 'test-main', viewerBuildExists: async id => !!await replayResources.viewer(id) })
-    const room: Room = { id: 'recorded', session: new GameSession(42, undefined, { playerCount: 2, enableParentCards: false }), players: [], seatOwners: [], maxPlayers: 2, version: 0, status: 'playing' }
+    const room: Room = { id: 'recorded', session: new GameSession(42, undefined, { playerCount: 2, enableParentCards: false, deckIds: ['A', 'B', 'C', 'D', 'E'] }), players: [], seatOwners: [], maxPlayers: 2, version: 0, status: 'playing' }
     for (const player of room.session.state.players) { player.minorHand = ['__test_placeholder__']; player.occupationHand = ['__test_placeholder__'] }
     releases.push(() => committer.shutdown(), () => room.session.dispose())
     await committer.lockNewRoom(room)
