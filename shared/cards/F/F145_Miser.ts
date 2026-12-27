@@ -19,7 +19,9 @@ const cardImpl = {
     id: CARD_ID + '-discount', cardIds: [CARD_ID], actions: ['construct'], phases: ['computeCosts'],
     handler: ctx => {
       if (ctx.sourceCard !== CARD_ID) return
-      return { bonuses: [{ optional: false, sources: [CARD_ID], discount: { [constructedRoomMaterial(ctx)]: 1, reed: 1 } }] }
+      const material = constructedRoomMaterial(ctx)
+      if (!material) return
+      return { bonuses: [{ optional: false, sources: [CARD_ID], discount: { [material]: 1, reed: 1 } }] }
     },
   }],
 } satisfies CardImpl
