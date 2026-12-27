@@ -8,8 +8,8 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   onAfterReap: (_state, player) => {
-    const grainFields = _state.harvestReapSummary?.[player.id]?.grainFields ?? 0
-    if (grainFields < 2) return
+    const grain = _state.harvestReapSummary?.[player.id]?.resources.grain ?? 0
+    if (grain < 2) return
     return {
       type: 'seq',
       children: [gainLeaf(CARD_ID, { grain: 1 })],

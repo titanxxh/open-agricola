@@ -55,7 +55,7 @@ const grainGainListener: CardListenerRegistration = {
   id: 'B21-hayloft-barn-after-grain-gain',
   cardIds: [CARD_ID],
   phases: ['after' as ActionHookPhase],
-  actions: ['collect', 'gain', 'receive', 'exchange'],
+  actions: ['collect', 'gain', 'receive', 'exchange', 'reap'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (context.sourceCard === CARD_ID) return
     const events = context.actionEvents ?? context.transactionEvents

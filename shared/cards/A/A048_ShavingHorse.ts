@@ -39,7 +39,7 @@ const afterObtainListener: CardListenerRegistration = {
   id: 'A48-shaving-horse-after-obtain',
   cardIds: [CARD_ID],
   phases: ['after' as ActionHookPhase],
-  actions: ['gain', 'collect', 'receive'],
+  actions: ['gain', 'collect', 'receive', 'reap'],
   handler: checkAndExchange,
 }
 
