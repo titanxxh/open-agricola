@@ -40,6 +40,8 @@ export function buildSyncPayload(
   const canonicalState = serializedState ?? options?.states?.get(resp.state) ?? core.withCtx(() => serializeState(resp.state, ctx))
   options?.states?.set(resp.state, canonicalState)
   if (mode !== 'debug') describeHistory(canonicalState)
+  const seesCurrentHand = mode === 'debug' ||
+    visiblePlayerIds.includes(resp.state.players[resp.state.currentPlayerIndex]?.id ?? '')
   const base: GameSyncPayload = {
     state: mode === 'debug'
       ? canonicalState
@@ -59,11 +61,8 @@ export function buildSyncPayload(
     historyLength: resp.historyLength,
     hasActionStartSnapshot: resp.hasActionStartSnapshot,
     ok: resp.ok,
-    actionAvailability: resp.actionAvailability,
-    cardAvailability: mode === 'debug' ||
-      visiblePlayerIds.includes(resp.state.players[resp.state.currentPlayerIndex]?.id ?? '')
-      ? resp.cardAvailability
-      : undefined,
+    actionAvailability: seesCurrentHand ? resp.actionAvailability : undefined,
+    cardAvailability: seesCurrentHand ? resp.cardAvailability : undefined,
     error: resp.error,
     waitingSeatIndexes: waitingSeatIndexes(
       'playing',

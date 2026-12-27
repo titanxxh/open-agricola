@@ -103,10 +103,11 @@ test('real Room history loads earlier groups, preserves cancellation markers and
   pages.sort((left, right) => seats.get(left)! - seats.get(right)!)
   const roomCommand = (actor: number, body: Record<string, unknown>) => command(pages[actor]!, body, pages[1 - actor]!)
   const placeWorker = async () => {
-    const current = await resolveRoomWorkPrompts({ snapshot: actor => snapshot(pages[actor]!), command: roomCommand })
-    const actor = current.state.currentPlayerIndex
-    const spaceId = ['forest', 'reed-bank', 'fishing', 'day-laborer'].find(id => current.actionAvailability?.[id])
-    expect(spaceId, JSON.stringify({ round: current.state.round, roundPhase: current.state.roundPhase, actor, availability: current.actionAvailability })).toBeTruthy()
+    const { state } = await resolveRoomWorkPrompts({ snapshot: actor => snapshot(pages[actor]!), command: roomCommand })
+    const actor = state.currentPlayerIndex
+    const { actionAvailability } = await snapshot(pages[actor]!)
+    const spaceId = ['forest', 'reed-bank', 'fishing', 'day-laborer'].find(id => actionAvailability?.[id])
+    expect(spaceId, JSON.stringify({ round: state.round, roundPhase: state.roundPhase, actor, availability: actionAvailability })).toBeTruthy()
     await roomCommand(actor, { type: 'action', spaceId })
   }
   for (let index = 0; index < 28; index++) await placeWorker()

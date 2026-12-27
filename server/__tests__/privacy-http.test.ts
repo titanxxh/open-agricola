@@ -296,7 +296,7 @@ describe('HTTP privacy + seat binding', () => {
       expect(p1.occupationHand.every((c: string) => c === '?')).toBe(true)
     })
 
-    it('filters active player cardAvailability from other viewers', async () => {
+    it('filters active player action and card availability from other viewers', async () => {
       const session = new GameSession(42)
       stabilizeRandomHands(session.state.players)
       const state = session.getState().state
@@ -312,11 +312,13 @@ describe('HTTP privacy + seat binding', () => {
       await handleGameRoute(mockReq('GET', '/api/game/state', null, { 'x-viewer-player': 'p1' }), ownerRes)
       const owner = JSON.parse(ownerRes.body)
       expect(Object.prototype.hasOwnProperty.call(owner.cardAvailability, 'minor:D036_BreedRegistry')).toBe(true)
+      expect(owner.actionAvailability.farmland).toBe(true)
 
       const otherRes = mockRes()
       await handleGameRoute(mockReq('GET', '/api/game/state', null, { 'x-viewer-player': 'p2' }), otherRes)
       const other = JSON.parse(otherRes.body)
       expect(other.cardAvailability).toBeUndefined()
+      expect(other.actionAvailability).toBeUndefined()
     })
 
     it('filters hidden hand-card public event cancellations from other viewers', async () => {

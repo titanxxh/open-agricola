@@ -1110,12 +1110,11 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     return actionAvailability[space.id] === true
   }, [state, currentPlayer, interaction.stateId, isInteractive, actionAvailability, placeFarmerChoiceBySpaceId])
 
-  const isObservedSceneActive = ordinaryPlay && !isMyTurn && !privateView
+  const isObservedSceneActive = ordinaryPlay && !isMyTurn && !privateView && state.roundPhase === 'work'
     ? (space: ActionSpace) => {
         if (space.blockedBy?.length || space.roundAvailable > state.round) return false
-        if (interaction.stateId === 'idle') return actionAvailability[space.id] === true
-        const hasRoom = space.maxOccupancy === null || space.takenBy.length < (space.maxOccupancy ?? 1)
-        return interaction.stateId === 'wait' && state.roundPhase === 'work' && !space.exclusiveUse && hasRoom
+        if (space.exclusiveUse && space.exclusiveUse.playerId !== currentPlayer?.id) return false
+        return space.maxOccupancy === null || space.takenBy.length < (space.maxOccupancy ?? 1)
       }
     : undefined
 

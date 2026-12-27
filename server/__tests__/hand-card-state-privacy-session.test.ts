@@ -141,10 +141,7 @@ const growFamily = (card: string) => then(
   session => turn(session, 0, 'wish-children'))
 const growFamilyAfterDraw = (card: string) => then({
   holder: 0,
-  session: cardSession({ round: 12, reveal: ['urgent-wish-children'] }, player => {
-    player.minorHand = [card]
-    player.resources.clay = 2
-  }),
+  session: cardSession({ round: 12, reveal: ['urgent-wish-children'] }, player => { player.minorHand = [card] }),
 }, session => turn(session, 0, 'urgent-wish-children'))
 const placeThirdPerson = (card: string) => then({
   holder: 0,
