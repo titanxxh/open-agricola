@@ -9,7 +9,11 @@ const CARD_ID = 'F014_Gimlet'
 const cardImpl = {
   listeners: [{
     id: CARD_ID + '-room', cardIds: [CARD_ID], actions: ['construct'], phases: ['computeCosts'],
-    handler: ctx => ({ trades: [constructUnitDiscountTrade(CARD_ID, { [constructedRoomMaterial(ctx)]: 1 })] }),
+    handler: ctx => {
+      const material = constructedRoomMaterial(ctx)
+      if (!material) return
+      return { trades: [constructUnitDiscountTrade(CARD_ID, { [material]: 1 })] }
+    },
   }, {
     id: CARD_ID + '-stable', cardIds: [CARD_ID], actions: ['stables'], phases: ['computeCosts'],
     handler: ({ state, player, params }) => {
