@@ -17,7 +17,7 @@ The owner has the printed F, G and H decks: 252 minor improvements (F001–F084,
 
   Lookups by ID, the generated catalog and the client manifest always include F/G/H, so tests and the debug sandbox can reach them on main. Pre enables the switch with one commit that flips the constant and the guard test. That commit is the `fgh-decks` feature in `prerelease-integration.json`.
 - **Revised ID ranges include F–H.** Display numbers, dev input (`F001`), card-field coordinates (F=6, G=7, H=8 after A–E) and the card-source checks accept decks A–H.
-- **No art yet.** F/G/H have no card faces; they render without artwork until the owner supplies images.
+- **Art in the asset repository.** The 504 card faces are generated for this project, not scans, and live at `assets/revised/deckF|deckG|deckH/<number>.png` like the A–E faces.
 
 ## Consequences
 

@@ -3,7 +3,9 @@ import type { CardType } from './cardText'
 
 export const MAJOR_ICON_SPRITE_PATH = '/assets/revised/majors_icons.jpg'
 
-const DECK_DIRECTORIES: Readonly<Record<string, string>> = { A: 'deckA', B: 'deckB', C: 'deckC', D: 'deckD', E: 'deckE' }
+const DECK_DIRECTORIES: Readonly<Record<string, string>> = {
+  A: 'deckA', B: 'deckB', C: 'deckC', D: 'deckD', E: 'deckE', F: 'deckF', G: 'deckG', H: 'deckH',
+}
 
 const PLAYER56_PORTRAITS = new Set(
   ['A', 'B', 'C', 'D'].flatMap((deck) =>
