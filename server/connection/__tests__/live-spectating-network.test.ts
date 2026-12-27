@@ -37,7 +37,7 @@ async function game(options: { draft?: boolean; parents?: boolean; privacy?: 'in
   const allocationId = randomUUID()
   await running.runtime().directory.allocate(`user:${running.user.id}`, allocationId)
   const maxPlayers = options.privacy === 'solo' ? 1 : 2
-  const prepared = await owner.prepare({ type: 'createRoom', maxPlayers,
+  const prepared = await owner.prepare({ type: 'createRoom', maxPlayers, deckIds: ['A', 'B', 'C', 'D', 'E'],
     enableParentCards: options.parents ?? false, draftParents: true, draftMode: options.draft ? 'simultaneous' : undefined,
     hotseat: options.privacy === 'hotseat',
     ...(options.privacy === 'invited' ? { access: { kind: 'invited', invitedUserIds: [guest.user.id] } } : {}),
