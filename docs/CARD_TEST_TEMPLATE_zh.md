@@ -307,7 +307,7 @@ const opening = createOpeningSession({
 - 生效范围：自己 / 对手 / 任意玩家（对应 `registerCardListener` 的 `scope`）
 - 是否产生等待交互：是 / 否（若是，说明 `interaction.request.kind`）
 - 是否写 `cardStates`：是 / 否（若是，列出 `flagged` / `counters` / `extraData` / `stack` 的 key）
-- 是否声明 `handHooks`：是 / 否（在手牌时也触发的 hook 列表，目前仅 E96 Elder 用到）
+- 是否声明 `handHooks`：是 / 否（在手牌时也触发的 hook 列表，例如 `E096_Elder` 和 `F118_ParquetSetter`）
 - 是否需要透传 `sourceCard`：是 / 否（卡牌触发的 choice / farm-select / selection 应在 `interaction` 里带 `sourceCard`）
 
 ### B. 测试目标

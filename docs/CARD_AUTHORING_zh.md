@@ -278,6 +278,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 | 卡面印着几种费用可选 | `meta.altCosts` | `A004_Baseboards` |
 | "You can use goods from … to pay" | 由 `computeCosts` 返回 `paymentResourceProviders`。行动格库存使用 `consume.type: 'actionSpace'`，玩家卡上的资源计数器使用 `'cardCounter'`。结算时按所选来源扣除库存并记录实际支付的货物 | `B155_ArtTeacher`、[支付](architecture/payment_zh.md) |
 | 以放弃某物换取减费，例如退还房间换免费栅栏 | `computeCosts` 返回一个 `bonuses` 项，其 `choices` 包含表示放弃的 `{ discount: {} }`，并设 `trackChoiceIndex` 与 `choiceAffectsState`；单纯的 `optional` 减免会被当作更贵的付款剪掉。`pay` 的 `after` 监听读取 `bonusChoiceIndex` 后再放弃该物 | `CWM075_Downsizing` |
+| 以退回一张已打出的卡代替全部费用 | `computeCosts` 返回 `returnInstead: { sourceCard, cardIds }`；管线为每张卡给出一种支付方式，退回与建造属于同一次购买。`pay` 监听读取 `returnedCardId` 和 `bonusSources`，记录一次性使用 | `G027_Negotiation` |
 | 存在卡上、圈地时「不花费用」的栅栏 | `getRuleContributions` 返回 `reservedSupply.fence` 和带计数器键的 `fallbackFenceSupply`；圈地在普通库存用完后免费取用它们，打出时授予的圈地也一样。可选的 `before` xor（`reserve-fence-supply` 叶子）让玩家先取卡上的（[payment](architecture/payment_zh.md)） | `E074_AshTrees` |
 | "Each time you pay …"、"each time another player pays …" | `actions: ['pay'], phases: ['after']`；上下文里的 `costType` 表示支付目的，`helpers/event-provenance.ts` 里的 `sumActualPaidResource` / `sumResourcePaid` 读取数量，前者包含卡牌等其他来源代付的货物。建房也通过这个 `pay` 付款，不要再用 `construct` 监听重复奖励同一笔费用。弃置不是支付：监听 `events: ['resource.moved']`，核对 `reason: 'discard'` 和 `from` 里的玩家 | `E122_Cottar`、`D171_SeniorTeacher` |
 | 计分时按持有的资源给分，且每个资源只能为一张卡计分 | `effect.computeCostedBonus` 返回 `{ cost, score }` 档位 | `Major_Pottery`、`CWM086_GlassblowersShop` |

@@ -18,7 +18,7 @@ import {
   convertResources,
   hasValidResources,
 } from '../../helpers/trades'
-import { isFireplaceIdentityCard } from '../../../cards/helpers/card-type'
+import { isFireplaceIdentityCard, occupationStandsInForMajor } from '../../../cards/helpers/card-type'
 import { PAYMENT_RESOURCE_KEYS, REAL_RESOURCE_KEYS } from '../../../contract/resource-keys'
 import { compareResourceCosts } from '../../../domain/resource-cost-comparison'
 import { solutionCache, makeCacheKey } from './cache'
@@ -843,7 +843,7 @@ const cardMatchesCostList = (
   cardId: string,
   costList: readonly string[],
 ): boolean => {
-  if (costList.includes(cardId)) return true
+  if (costList.includes(cardId) || occupationStandsInForMajor(cardId, costList)) return true
   if (costList.some(isFireplaceIdentityCard) && isFireplaceIdentityCard(cardId)) {
     return true
   }
@@ -1264,6 +1264,22 @@ const solvePayments = (
         }
         paymentSolutions.push(cardSolution)
       })
+    }
+  }
+
+  const isFree = (solution: PaymentSolution) =>
+    solution.tradesUsed.length === 0 && Object.values(solution.resourcesPaid).every(amount => !amount)
+  const protectedFee = effectiveCost.protectedFee ?? {}
+  if (
+    effectiveCost.returnInstead?.length
+    && !paymentSolutions.some(solution => !solution.cardUsed && isFree(solution))
+    && canPayResources(player, protectedFee) && canPaySupplyTokens(state, player, protectedFee)
+  ) {
+    for (const { sourceCard, cardIds } of effectiveCost.returnInstead) {
+      for (const cardId of cardIds) {
+        if (paymentSolutions.some(solution => solution.cardUsed === cardId && isFree(solution))) continue
+        paymentSolutions.push({ resourcesPaid: protectedFee, tradesUsed: [], cardUsed: cardId, cardUsedBy: sourceCard })
+      }
     }
   }
 

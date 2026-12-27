@@ -65,6 +65,7 @@ export type ActionHookResult = {
   trades?: import('../contract/types').Trade[]
   bonuses?: import('../contract/types').Bonus[]
   paymentResourceProviders?: import('../contract/types').CardProvidedPaymentResourceProvider[]
+  returnInstead?: import('../contract/types').ReturnInsteadOfCost
   sourceCard?: string
   countCardUse?: boolean
   labelKey?: string

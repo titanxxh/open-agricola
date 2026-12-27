@@ -606,7 +606,7 @@ describe('Farmers of the Moor heating, sick workers, and Infirmary', () => {
     expect(familySize(after)).toBe(2)
     expect(after.cardStates.M032_PeatHut).toBeUndefined()
     expect(resp.state.events.filter((event) => event.type === 'farm.roomBuilt')).toHaveLength(1)
-    expect(resp.state.events.filter((event) => event.type === 'card.returnedToBoard' && event.cardId === 'M032_PeatHut')).toHaveLength(1)
+    expect(resp.state.events.filter((event) => event.type === 'card.destroyed' && event.cardId === 'M032_PeatHut')).toHaveLength(1)
     expect(resp.state.events.some((event) => event.type === 'farm.renovated')).toBe(false)
   })
 

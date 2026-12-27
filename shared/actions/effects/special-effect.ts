@@ -28,11 +28,12 @@ import { findActionSpaceById, releaseWorkerFromBoard } from '../../domain/space'
 import { getNextEmptyTileForPlayer } from '../../domain/farm'
 import { returnCardToBoard } from '../../cards/helpers/return-card'
 import { assertImprovementCanLeave, isImprovementPledged } from '../../domain/pledged-improvement'
-import { getCardDefinitionById, getPrintedImprovementVp } from '../../cards/helpers/card-type'
+import { getCardDefinitionById, getPrintedImprovementVp, isMajorCardId } from '../../cards/helpers/card-type'
 import {
   isMajorImprovementAvailable,
   moveMajorImprovementToSupplyTop,
   swapMajorImprovementWithSupply,
+  takeMajorImprovementFromSupply,
 } from '../../cards/major/supply'
 import { isOwnOrdinaryFenceSegment } from '../../domain/fence-segments'
 import { getAvailableStableSupplyCount } from '../../domain/supply-tokens'
@@ -259,12 +260,19 @@ export const specialEffectAction: ActionDefinition = {
       case 'swap-improvement-with-board': {
         if (!state) return { type: 'fail', errorKey: 'log.specialEffectFail' }
         const playerIndex = target.improvements.indexOf(p.from)
-        if (playerIndex < 0 || !isMajorImprovementAvailable(state, p.to)) return { type: 'ok' }
+        const isOccupation = target.occupationPlayed.includes(p.from)
+        if ((playerIndex < 0 && !isOccupation) || !isMajorImprovementAvailable(state, p.to)) return { type: 'ok' }
         if (target.improvements.includes(p.to)) return { type: 'ok' }
         assertImprovementCanLeave(target, p.from)
-        target.improvements[playerIndex] = p.to
-        clearImprovementTypeOverride(target, p.from)
-        swapMajorImprovementWithSupply(state, p.from, p.to)
+        if (isOccupation) {
+          returnCardToBoard(target, p.from, state)
+          target.improvements.push(p.to)
+          takeMajorImprovementFromSupply(state, p.to)
+        } else {
+          target.improvements[playerIndex] = p.to
+          clearImprovementTypeOverride(target, p.from)
+          swapMajorImprovementWithSupply(state, p.from, p.to)
+        }
         eventSink?.emit<'card.swappedWithBoard'>({
           type: 'card.swappedWithBoard',
           sourceCardId: sourceCard,
@@ -277,6 +285,12 @@ export const specialEffectAction: ActionDefinition = {
       case 'return-card-to-board':
         if (!state) return { type: 'fail', errorKey: 'log.specialEffectFail' }
         returnCardToBoard(target, p.cardId, state)
+        if (!isMajorCardId(p.cardId)) {
+          eventSink?.emit<'card.destroyed'>({
+            type: 'card.destroyed', sourceCardId: sourceCard, playerId: target.id, cardId: p.cardId, reason: 'cardEffect',
+          })
+          return { type: 'ok' }
+        }
         eventSink?.emit<'card.returnedToBoard'>({
           type: 'card.returnedToBoard',
           sourceCardId: sourceCard,

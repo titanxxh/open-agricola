@@ -9,7 +9,7 @@ import type {
   PlayerState,
 } from '../../contract/types'
 import type { PaymentInfo } from '../../cards/card-effects'
-import { isCookingHearthIdentityCard, isFireplaceIdentityCard } from '../../cards/helpers/card-type'
+import { isCookingHearthIdentityCard, isFireplaceIdentityCard, occupationStandsInForMajor } from '../../cards/helpers/card-type'
 import { recordCardCostAttribution } from '../../cards/helpers/card-state'
 import { isImprovementPledged } from '../../domain/pledged-improvement'
 import { PaymentSolver } from './solver'
@@ -63,7 +63,7 @@ const flowOptionPrefix = (kind: CardPurchaseKind, cardId: string): string =>
   kind === 'major' ? `pay:improvement:${cardId}` : `pay:improvement:minor:${cardId}`
 
 const includeReturnedCard = (cost: Cost): boolean =>
-  PaymentSolver.isComplexCost(cost) && !!cost.cards?.list?.length
+  PaymentSolver.isComplexCost(cost) && !!(cost.cards?.list?.length || cost.returnInstead?.length)
 
 const getReturnCardPool = (
   player: PlayerState,
@@ -72,8 +72,10 @@ const getReturnCardPool = (
   const listed = new Set(list)
   const hasFireplaceSlot = list.some(isFireplaceIdentityCard)
   const hasCookingHearthSlot = list.some(isCookingHearthIdentityCard)
-  return [...player.improvements, ...player.minorPlayed].filter((id) =>
+  const inFront = [...player.improvements, ...player.minorPlayed, ...player.occupationPlayed]
+  return inFront.filter((id) =>
     !isImprovementPledged(player, id) && (
+      occupationStandsInForMajor(id, list) ||
       listed.has(id) ||
       (hasFireplaceSlot && isFireplaceIdentityCard(id)) ||
       (hasCookingHearthSlot && isCookingHearthIdentityCard(id))),

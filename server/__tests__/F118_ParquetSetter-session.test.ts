@@ -1,5 +1,7 @@
 import { afterEach, expect, it } from 'vitest'
 import type { GameState, PlayerState } from '../../shared/contract/types'
+import { setActiveWorkerCount } from '../../shared/domain/player'
+import { filterSerializedStateForPlayer, serializeSessionSnapshot } from '../../shared/session/serialization'
 import { disposeCardSessions, field } from './_helpers/single-card-session'
 import { restoreSession } from './_helpers/card-play-lifecycle'
 import { commit, finishRound, goodsFrom, option, turn, wholeRound } from './_helpers/whole-round'
@@ -55,6 +57,34 @@ it('counts spaces used before the card is played in the same work phase', () => 
   turn(session, 1, 'day-laborer')
   turn(session, 0, 'lessons')
   expect(goodsFrom(finishRound(session), id)).toEqual([{ wood: 1 }])
+})
+
+it.each(['hand', 'played'])('nets out a stable returned before a space is used, from the start in %s', from => {
+  const session = round({ food: 5 }, player => {
+    if (from === 'played') player.occupationPlayed = [id]
+    else Object.assign(player, { occupationPlayed: [], occupationHand: [id] })
+    player.minorHand = ['E076_LumberPile']
+    player.stableTiles = [{ row: 0, col: 2 }]
+    setActiveWorkerCount(player, 3)
+  })
+  turn(session, 0, 'meeting-place', option('actions.improvement.name'), option('actions.selection.name'), commit({ positions: ['0-2'] }))
+  expect(session.state.players[0]!.stableTiles).toEqual([])
+  turn(session, 1, 'day-laborer')
+  if (from === 'hand') turn(session, 0, 'lessons')
+  else turn(session, 0, 'forest')
+  turn(session, 1, 'grain-seeds')
+  turn(session, 0, 'farmland', plow)
+  expect(goodsFrom(finishRound(session), id)).toEqual([])
+})
+
+it('does not show the card in hand to the opponent', () => {
+  const session = round({}, player => {
+    player.occupationPlayed = []
+    player.occupationHand = [id]
+  })
+  finishRound(session)
+  expect(session.state.players[0]!.cardStates[id]).toBeDefined()
+  expect(JSON.stringify(filterSerializedStateForPlayer(serializeSessionSnapshot(session.state, session).frame, [session.state.players[1]!.id]))).not.toContain(id)
 })
 
 it.each([true, false])('nets out a returned field, played from the start: %s', fromStart => {

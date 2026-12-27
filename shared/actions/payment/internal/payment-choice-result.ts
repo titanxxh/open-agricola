@@ -34,6 +34,7 @@ const collectPaymentSolutionSources = (
   if (solution.bonusUsed) {
     solution.bonusUsed.split(',').forEach(add)
   }
+  add(solution.cardUsedBy)
   solution.tradesUsed.forEach(({ trade }) => {
     if (trade.sourceId) add(trade.sourceId)
   })

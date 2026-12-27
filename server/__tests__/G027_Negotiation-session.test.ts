@@ -3,7 +3,7 @@ import { afterEach, expect, it } from 'vitest'
 import type { GameState, PlayerState } from '../../shared/contract/types'
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
 import { restoreSession } from './_helpers/card-play-lifecycle'
-import { cardSession, disposeCardSessions, goodsOf, ok, settle, waiting } from './_helpers/single-card-session'
+import { cardSession, disposeCardSessions, goodsOf, ok, settle, stock } from './_helpers/single-card-session'
 
 const id = 'G027_Negotiation'
 const OVEN = 'Major_ClayOven'
@@ -21,65 +21,92 @@ const negotiate = (configure: (player: PlayerState, state: GameState) => void = 
   })
 const optionsOf = (response: SessionResponse) => response.interaction.stateId === 'wait' ? response.interaction.request.options ?? [] : []
 const choose = (session: GameSession, value: string) => settle(session, ok(session.resolveChoice(0, value)))
-const offer = (response: SessionResponse) => optionsOf(response).find(option => option.labelParams?.card === `{card:${id}}`)
-const useCard = (session: GameSession, response: SessionResponse) => {
-  const found = offer(response)
-  expect(found, JSON.stringify(response.interaction)).toBeDefined()
-  return choose(session, found!.value)
-}
-const until = (session: GameSession, response: SessionResponse, wanted: string) =>
-  optionsOf(response).some(option => option.value === wanted) ? choose(session, wanted) : response
 const majors = (response: SessionResponse) => response.state.players[0]!.improvements
+const payments = (response: SessionResponse) => optionsOf(response).flatMap(option =>
+  option.effectPreview?.kind === 'payment' ? [{ value: option.value, ...option.effectPreview }] : [])
+const openMajors = (session: GameSession, wanted: string, space = 'major-improvement') => {
+  const menu = settle(session, ok(session.takeAction(0, space)))
+  return optionsOf(menu).some(option => option.value === wanted) ? choose(session, wanted) : menu
+}
+const payReturning = (session: GameSession, response: SessionResponse, cardId: string) => {
+  const option = payments(response).find(({ cardUsed }) => cardUsed === cardId)
+  return option ? choose(session, option.value) : response
+}
 
-it('returns a major improvement instead of paying, once per game, after a reload', () => {
-  const session = negotiate((_player, state) => { state.availableMajorImprovements = [WELL, HEARTH] })
-  const opened = useCard(session, ok(session.takeAction(0, 'major-improvement')))
-  expect(opened.state.availableMajorImprovements).toContain(OVEN)
-  const restored = restoreSession(session)
-  expect(optionsOf(restored.getState()).map(({ value }) => value).sort()).toEqual([HEARTH, WELL])
-  const built = choose(restored, WELL)
+it('returns a major improvement instead of paying, once per game', () => {
+  const session = negotiate((_player, state) => { state.availableMajorImprovements = [WELL, 'Major_Joinery'] })
+  const built = payReturning(session, openMajors(session, WELL), OVEN)
   expect(majors(built)).toEqual([WELL])
   expect(goodsOf(built)).toMatchObject({ wood: 0, stone: 0 })
+  expect(built.state.availableMajorImprovements.toSorted()).toEqual([OVEN, 'Major_Joinery'])
+  expect(built.state.players[0]!.cardStates[id]?.flagged).toBe(true)
+  expect(built.state.events.find(event => event.type === 'card.played')).toMatchObject({
+    cardId: WELL, payment: { returnedCardId: OVEN, bonusSources: [id] },
+  })
+})
+
+it('lets the player choose which major improvement to return, also after a reload', () => {
+  const session = negotiate(player => { player.improvements = [FIREPLACE, OVEN] })
+  const choosing = openMajors(session, WELL)
+  expect(payments(choosing).toSorted((a, b) => a.cardUsed!.localeCompare(b.cardUsed!)))
+    .toEqual([OVEN, FIREPLACE].map(cardUsed => expect.objectContaining({ cardUsed, sourceCards: [id] })))
+  const restored = restoreSession(session)
+  const built = payReturning(restored, restored.getState(), OVEN)
+  expect(majors(built)).toEqual([FIREPLACE, WELL])
+  expect(built.state.availableMajorImprovements).toEqual([OVEN])
   restored.dispose()
 })
 
-it('lets the player choose which major improvement to return and keeps the others', () => {
+it('still lets the player pay the normal cost and keeps the card for later', () => {
+  const session = negotiate(player => Object.assign(player.resources, { wood: 1, stone: 3 }))
+  const choosing = openMajors(session, WELL)
+  expect(payments(choosing)).toHaveLength(2)
+  const built = choose(session, payments(choosing).find(({ cardUsed }) => !cardUsed)!.value)
+  expect(majors(built)).toEqual([OVEN, WELL])
+  expect(goodsOf(built)).toMatchObject({ wood: 0, stone: 0 })
+  expect(built.state.players[0]!.cardStates[id]?.flagged).toBeFalsy()
+})
+
+it('is not spent when a Cooking Hearth already takes back a Fireplace on its own', () => {
   const session = negotiate((player, state) => {
     player.improvements = [FIREPLACE, OVEN]
     state.availableMajorImprovements = [HEARTH]
   })
-  const choosing = useCard(session, ok(session.takeAction(0, 'major-improvement')))
-  expect(waiting(choosing).sourceCard).toBe(id)
-  expect(optionsOf(choosing).map(({ labelKey }) => labelKey)).toEqual([`improvements.${FIREPLACE}.name`, `improvements.${OVEN}.name`])
-  let built = until(session, choose(session, optionsOf(choosing)[1]!.value), HEARTH)
-  if (!majors(built).includes(HEARTH)) built = choose(session, optionsOf(built)[0]!.value)
-  expect(majors(built).toSorted()).toEqual([HEARTH, FIREPLACE])
-  expect(built.state.availableMajorImprovements).toEqual([OVEN])
+  const choosing = openMajors(session, HEARTH)
+  expect(payments(choosing).map(({ cardUsed, sourceCards }) => [cardUsed, sourceCards])).toEqual(
+    expect.arrayContaining([[FIREPLACE, undefined], [OVEN, [id]]]))
+  const built = payReturning(session, choosing, FIREPLACE)
+  expect(majors(built)).toEqual([OVEN, HEARTH])
+  expect(built.state.players[0]!.cardStates[id]?.flagged).toBeFalsy()
 })
 
-it('still lets the player pay the normal cost', () => {
-  const session = negotiate(player => Object.assign(player.resources, { wood: 1, stone: 3 }))
-  const menu = ok(session.takeAction(0, 'major-improvement'))
-  expect(offer(menu)).toBeDefined()
-  const declined = choose(session, optionsOf(menu).find(({ labelKey }) => labelKey === 'ui.interactionDoNotReplace')!.value)
-  const built = until(session, declined, WELL)
-  expect(majors(built)).toEqual([OVEN, WELL])
-  expect(goodsOf(built)).toMatchObject({ wood: 0, stone: 0 })
+it('does not get around a card that makes the player spend stone', () => {
+  const session = cardSession({ round: 6, reveal: ['western-quarry'] }, (player, state) => {
+    player.minorPlayed = [id, 'A023_StoneCompany']
+    player.improvements = [OVEN]
+    state.availableMajorImprovements = [WELL]
+    stock(state, 'western-quarry', { stone: 2 })
+  })
+  const response = settle(session, ok(session.takeAction(0, 'western-quarry')))
+  expect(majors(response)).toEqual([OVEN])
+  expect(optionsOf(response).some(option => option.value === WELL)).toBe(false)
 })
 
-it('works on a Minor Improvement action that Traveling Salesman opens to major improvements', () => {
-  const session = negotiate(player => { player.occupationPlayed = ['H096_TravelingSalesman'] })
-  const built = until(session, useCard(session, ok(session.takeAction(0, 'meeting-place'))), WELL)
-  expect(majors(built)).toEqual([WELL])
-})
-
-it('works on a Minor Improvement action that Blueprint opens to a workshop', () => {
+it.each([
+  ['Traveling Salesman opens to major improvements', 'H096_TravelingSalesman', WELL],
+  ['Blueprint opens to a workshop', 'C027_Blueprint', 'Major_Joinery'],
+])('works on a Minor Improvement action that %s', (_name, card, wanted) => {
   const session = negotiate((player, state) => {
-    player.minorPlayed = [id, 'C027_Blueprint']
+    if (card.startsWith('H')) player.occupationPlayed = [card]
+    else player.minorPlayed = [id, card]
     state.availableMajorImprovements = ['Major_Joinery', WELL]
   })
-  const built = until(session, useCard(session, ok(session.takeAction(0, 'meeting-place'))), 'Major_Joinery')
-  expect(majors(built)).toEqual(['Major_Joinery'])
+  let menu = settle(session, ok(session.takeAction(0, 'meeting-place')))
+  if (!optionsOf(menu).some(option => option.value === wanted) && !payments(menu).length && optionsOf(menu).length) {
+    menu = choose(session, optionsOf(menu).find(option => option.value !== '__skip__')!.value)
+  }
+  const chosen = optionsOf(menu).some(option => option.value === wanted) ? choose(session, wanted) : menu
+  expect(majors(payReturning(session, chosen, OVEN))).toEqual([wanted])
 })
 
 const moorStack = (state: GameState, ...stackIds: string[]) => {
@@ -96,37 +123,30 @@ const moorGame = (stackIds: string[], improvements: string[]) =>
     moorStack(state, ...stackIds)
   })
 
-it('is not offered when the returned major improvement would cover the only one left to build', () => {
-  expect(moorGame(['moor-clay-oven'], [OVEN]).takeAction(0, 'major-improvement').ok).toBe(false)
+it('builds the major improvement that lies under the returned one', () => {
+  const session = moorGame(['moor-clay-oven'], [OVEN])
+  const built = payReturning(session, openMajors(session, 'Major_Moor_HeatingOven'), OVEN)
+  expect(majors(built)).toEqual(['Major_Moor_HeatingOven'])
+  const stack = built.state.majorImprovementSupply!.find(({ stackId }) => stackId === 'moor-clay-oven')!
+  expect(stack).toMatchObject({ visibleId: OVEN, cardIds: [OVEN] })
 })
 
-it('offers only returns that leave a major improvement to build', () => {
-  const session = moorGame(['moor-clay-oven'], [OVEN, 'Major_Joinery'])
-  const built = until(session, useCard(session, ok(session.takeAction(0, 'major-improvement'))), 'Major_Moor_HeatingOven')
-  expect(majors(built)).toEqual([OVEN, 'Major_Moor_HeatingOven'])
-})
-
-it('leaves out the major improvement that the returned one covers', () => {
-  const session = moorGame(['moor-clay-oven', 'moor-well'], [OVEN])
-  const built = until(session, useCard(session, ok(session.takeAction(0, 'major-improvement'))), 'Major_Moor_VillageChurch')
-  expect(majors(built)).toEqual(['Major_Moor_VillageChurch'])
-})
-
-it('returns a played minor improvement that counts as a major one', () => {
+it.each([
+  ['minor improvement', 'D025_WitchesDanceFloor'],
+  ['Potter', 'H140_Potter'],
+  ['Basketmaker', 'H158_Basketmaker'],
+])('removes a returned %s that counts as a major improvement', (_name, cardId) => {
   const session = negotiate(player => {
     player.improvements = []
-    player.minorPlayed = [id, 'D025_WitchesDanceFloor']
+    if (cardId.startsWith('H')) player.occupationPlayed = [cardId, 'B121_Geologist']
+    else player.minorPlayed = [id, cardId]
   })
-  const built = until(session, useCard(session, ok(session.takeAction(0, 'major-improvement'))), WELL)
+  const built = payReturning(session, openMajors(session, WELL), cardId)
+  const player = built.state.players[0]!
   expect(majors(built)).toEqual([WELL])
-  expect(built.state.players[0]!.minorPlayed).toEqual([id])
+  expect([...player.minorPlayed, ...player.occupationPlayed, ...player.occupationHand, ...player.minorHand]).not.toContain(cardId)
+  expect(player.occupationPlayed).toEqual(cardId.startsWith('H') ? ['B121_Geologist'] : [])
   expect(built.state.availableMajorImprovements).toEqual([])
-})
-
-it('names both a major improvement and a minor one that counts as major', () => {
-  const session = negotiate(player => { player.minorPlayed = [id, 'D025_WitchesDanceFloor'] })
-  const choosing = useCard(session, ok(session.takeAction(0, 'major-improvement')))
-  expect(optionsOf(choosing).map(({ labelKey }) => labelKey)).toEqual([`improvements.${OVEN}.name`, 'minorImprovements.D025_WitchesDanceFloor.name'])
 })
 
 it.each<[string, (player: PlayerState, state: GameState) => void]>([
@@ -139,7 +159,8 @@ it.each<[string, (player: PlayerState, state: GameState) => void]>([
   expect(negotiate(configure).takeAction(0, 'major-improvement').ok).toBe(false)
 })
 
-it('is not offered when only minor improvements can be played', () => {
-  const session = negotiate(player => { player.minorHand = ['A030_BakingSheet'] })
-  expect(offer(ok(session.takeAction(0, 'meeting-place')))).toBeUndefined()
+it('is not offered for a minor improvement', () => {
+  const session = negotiate(player => { player.minorHand = ['A030_BakingSheet', 'A006_StorageBarn'] })
+  const menu = settle(session, ok(session.takeAction(0, 'meeting-place')))
+  expect(JSON.stringify(menu.interaction)).not.toContain(id)
 })
