@@ -1,6 +1,6 @@
 import { defineMinorCard } from '../card-source'
 import type { CardImpl } from '../registry'
-import { getLogicalFields } from '../helpers/card-field'
+import { hasHarvestableCrops } from '../helpers/non-field-crops'
 
 const CARD_ID = 'E025_BumperCrop'
 
@@ -8,7 +8,7 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   onBuy: (_state, player) => {
-    const hasCrops = getLogicalFields(player).some((field) => field.stacks.length > 0)
+    const hasCrops = hasHarvestableCrops(player)
     if (!hasCrops) return
     return {
       type: 'leaf' as const,

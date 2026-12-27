@@ -293,7 +293,10 @@ describe('field-phase harvests through standard leaves', () => {
       ]
     }, { options: { enableFarmersOfTheMoor: true, allowIncompleteFarmersOfTheMoorMinorDeal: true } })
     const response = advanceUntil(session, session.performRoundEnd(), afterFieldPhase)
-    expect(gained(response, NO_TILL_FARMING, 4)).toEqual([{ player: 'p1', resources: { grain: 1, vegetable: 1 } }])
+    expect(gained(response, NO_TILL_FARMING, 4)).toEqual([
+      { player: 'p1', resources: { grain: 1 } },
+      { player: 'p1', resources: { vegetable: 1 } },
+    ])
     expect(response.state.players[0]!.farmyardSpaceStates).toEqual([
       { spaceKey: '0-3', sourceCardId: NO_TILL_FARMING, kind: 'non-field-crop-space', crop: { kind: 'grain', remaining: 1 } },
     ])

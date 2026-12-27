@@ -6,7 +6,6 @@ import { getUnusedTerrainTiles } from '../../shared/moor/terrain-flow'
 import { playerBoard } from '../../shared/domain'
 import { reap } from '../../shared/actions/effects/reap'
 import { setActiveWorkerCount, setWorkersAtHome } from '../../shared/domain/player'
-import { runCardEffectHook } from '../../shared/cards/card-effects'
 import type { FarmTilePosition, FarmyardSpaceState, PlayerState, Resource } from '../../shared/contract/types'
 import type { MoorSpecialActionId } from '../../shared/moor/types'
 
@@ -417,10 +416,10 @@ describe('Moor field goods and non-field crop spaces', () => {
     session.loadState(session.state)
 
     const resources = { ...player.resources }
-    const flow = session.withCtx(() => runCardEffectHook(session.state, player, 'M111_NoTillFarming', 'onHarvestFieldPhase'))
+    const result = session.withCtx(() => reap(session.state, player))
 
-    expect(flow).toEqual({ type: 'leaf', actionId: 'gain', params: { grain: 1, vegetable: 1 }, sourceCard: 'M111_NoTillFarming' })
-    expect(player.resources).toEqual(resources)
+    expect(result.reapSummary).toMatchObject({ resources: { grain: 1, vegetable: 1 }, grainFields: 0, vegetableFields: 0, harvestedPositions: [] })
+    expect(player.resources).toEqual({ ...resources, grain: resources.grain + 1, vegetable: resources.vegetable + 1 })
     expect(statesOf(player, 'M111_NoTillFarming', 'non-field-crop-space')).toEqual([
       {
         spaceKey: '0-0',

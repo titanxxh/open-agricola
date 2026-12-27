@@ -56,7 +56,7 @@ export const F071_ArtistsGarden = defineMinorCard({
               type: 'leaf',
               actionId: 'reap',
               sourceCard: CARD_ID,
-              actionContext: { trigger: { phase: 'returning-home' } },
+              actionContext: { fieldsOnly: true, trigger: { phase: 'returning-home' } },
             },
             select(''),
           ],

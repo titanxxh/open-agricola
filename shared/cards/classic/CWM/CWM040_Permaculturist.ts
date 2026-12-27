@@ -9,7 +9,6 @@ import {
 } from '../../../domain/farmyard-space-states'
 import { addFarmyardSpaceState, commitFarmOperation } from '../../../domain/farm-operations'
 import { fieldOperationFlow } from '../../../actions/plans/field-operation'
-import { reapCropSpaces } from '../../helpers/reap-crop-spaces'
 
 const CARD_ID = 'CWM040_Permaculturist'
 
@@ -49,7 +48,6 @@ const cardImpl = {
       })
       return true
     },
-    onHarvestFieldPhase: (state, player) => reapCropSpaces(state, player, CARD_ID),
     onBeforeEndGame: (_state, player) => {
       commitFarmOperation(player, {
         kind: 'space-states',

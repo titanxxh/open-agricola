@@ -1,7 +1,6 @@
 import { BASE_SOW_AMOUNT } from '../../domain/sow-amount'
 import { addFarmyardSpaceState } from '../../domain/farm-operations'
 import { defineMinorCard } from '../card-source'
-import { reapCropSpaces } from '../helpers/reap-crop-spaces'
 import { fieldOperationFlow } from '../../actions/plans/field-operation'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
@@ -81,7 +80,6 @@ const cardImpl = {
       })
       return true
     },
-    onHarvestFieldPhase: (state, player) => reapCropSpaces(state, player, CARD_ID),
   },
   listeners: [anytimeListener],
   prerequisiteCheck: (player) => getLogicalFields(player).length >= 2,

@@ -14,6 +14,8 @@ const mkState = (): Pick<GameState, 'players'> => ({ players: [] as PlayerState[
 const mkPlayer = (fields: Field[]): Partial<PlayerState> => ({
   fields,
   resources: { grain: 0, vegetable: 0 },
+  minorPlayed: [],
+  occupationPlayed: [],
 })
 
 describe('reap with stacks', () => {

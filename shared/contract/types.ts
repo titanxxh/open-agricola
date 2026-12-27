@@ -575,6 +575,7 @@ export type HarvestedCropSummaryEntry = {
   crop: CropStack['kind']
   amount: number
   sources: string[]
+  nonField?: true
 }
 
 export type HarvestCountApplication = {

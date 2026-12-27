@@ -50,7 +50,7 @@ const cardImpl = {
       if (!getLogicalFields(player).some(field => field.stacks.some(stack => stack.remaining > 0))) return
       return {
         type: 'leaf', actionId: 'reap', sourceCard: CARD_ID, optional: true,
-        actionContext: { trigger: { phase: 'private-field-phase' } },
+        actionContext: { fieldsOnly: true, trigger: { phase: 'private-field-phase' } },
       }
     },
   },

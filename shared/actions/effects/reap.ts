@@ -5,6 +5,7 @@ import type { EventSink } from '../../contract/events'
 import { fieldTopStack } from '../../domain/field'
 import { computeHarvestCount } from '../helpers/harvest-count-registry'
 import { getLogicalFields, mutateLogicalFields } from '../../cards/helpers/card-field'
+import { hasHarvestableCrops, takeOneOfEachNonFieldCrop } from '../../cards/helpers/non-field-crops'
 import {
   defaultReapTrigger,
   dispatchReapListeners,
@@ -24,6 +25,7 @@ export type ReapHarvestCount = {
 
 export type ReapOptions = ReapListenerOptions & {
   harvestCounts?: Record<string, ReapHarvestCount>
+  fieldsOnly?: boolean
 }
 
 const fieldKey = (row: number, col: number) => `${row}-${col}`
@@ -243,6 +245,21 @@ export const reap = (
     }
   }
 
+  for (const { sourceCard, tile, crop } of options.fieldsOnly ? [] : takeOneOfEachNonFieldCrop(player)) {
+    const location = { kind: 'card' as const, playerId: player.id, cardId: sourceCard }
+    player.resources[crop] = (player.resources[crop] ?? 0) + 1
+    reapSummary.resources[crop] = (reapSummary.resources[crop] ?? 0) + 1
+    reapedCropAmounts[crop] = (reapedCropAmounts[crop] ?? 0) + 1
+    reapSummary.harvestedCrops!.push({ row: tile.row, col: tile.col, crop, amount: 1, sources: ['base'], nonField: true })
+    eventSink?.emit<'farm.cropRemoved'>({
+      type: 'farm.cropRemoved', sourceCardId: sourceCard, crops: [{ location, crop, amount: 1 }], reason: 'reap', trigger,
+    })
+    eventSink?.emit<'resource.moved'>({
+      type: 'resource.moved', resources: { [crop]: 1 }, from: location, to: { kind: 'player', playerId: player.id },
+      reason: 'reap', trigger, sourceCardId: sourceCard,
+    })
+  }
+
   appendReactionFlow(dispatchReapListeners(state, player, reapedCropAmounts, options, actionHooks))
   for (const ownerCallback of ownerCallbacks) {
     appendReactionFlow(ownerCallback(), ownerReactionChildren)
@@ -290,15 +307,18 @@ export const reapAction: ActionDefinition = {
   previewEffect: ({ actionContext, sourceCard }) => ({ kind: 'harvestFields', privatePhase: readActionTrigger(actionContext, sourceCard).phase === 'private-field-phase' }),
   roundAvailable: 1,
   gainPerRound: {},
-  canBeExecutedByPlayer: (_state, player) =>
-    getLogicalFields(player).some((field) => field.stacks.length > 0),
+  canBeExecutedByPlayer: (_state, player, context) => context?.actionContext?.fieldsOnly === true
+    ? getLogicalFields(player).some((field) => field.stacks.length > 0)
+    : hasHarvestableCrops(player),
   execute: ({ state, player, sourceCard, actionContext, eventSink, actionHooks }) => {
     const trigger = readActionTrigger(actionContext, sourceCard)
     if (!reapAction.canBeExecutedByPlayer(state, player, { actionHooks, sourceCard, actionContext })) {
       return { type: 'fail', errorKey: 'log.action' }
     }
 
-    const result = reap(state, player, eventSink, { trigger, sourceCard, afterCompletion: 'action' }, actionHooks)
+    const result = reap(state, player, eventSink, {
+      trigger, sourceCard, afterCompletion: 'action', fieldsOnly: actionContext?.fieldsOnly === true,
+    }, actionHooks)
     const reactionChildren: ActionFlow[] = []
     appendFlowChildren(reactionChildren, result.reactionFlow)
 
