@@ -11,7 +11,7 @@ registerPlayerActionSpace({
   createDefinition: ownerId => definePlayerActionSpaceFlow({
     id: CARD_ID,
     nameKey: 'cards.H039_Tavern.name',
-    descriptionKey: 'cards.H039_Tavern.desc',
+    descriptionKey: `cardFaces.${CARD_ID}.description`,
     canBeExecutedByPlayer: () => true,
     flowFactory: ({ player }) => player.id === ownerId
       ? { type: 'xor', children: [gainLeaf(CARD_ID, { food: 3 }), bonusVpLeaf(CARD_ID, 2)] }

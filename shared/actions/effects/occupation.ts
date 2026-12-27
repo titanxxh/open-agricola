@@ -4,7 +4,7 @@ import type { ActionChoiceOption, ActionDefinition, ActionExecutionResult, Actio
 import type { CardPayment, EventSink } from '../../contract/events'
 import { meetsCardPrerequisites } from '../../cards/helpers/prerequisites'
 import { getOccupation } from '../../cards/registry-display'
-import { PRIVATE_SCHOOL_ID } from '../../cards/helpers/lessons-spaces'
+import { occupationFeeSchedule } from '../helpers/occupation-fees'
 import { collectCardChoicePolicy } from '../../cards/card-listeners'
 import { describePaymentEffectPreview, PaymentSolver } from '../payment'
 import { ensureCardModifiers } from '../../cards/card-modifiers'
@@ -210,13 +210,6 @@ const getOccupationCost = (
     }
   }
   return cost
-}
-
-const occupationFeeSchedule = (player: PlayerState, spaceId: string): readonly number[] => {
-  if (spaceId === PRIVATE_SCHOOL_ID) return [player.minorPlayed.includes(PRIVATE_SCHOOL_ID) ? 0 : 1]
-  if (spaceId === 'lessons-3' || spaceId === 'lessons-56-2f') return [2]
-  if (spaceId === 'lessons-4' || spaceId === 'lessons-56-variable') return [1, 1, 2]
-  return [0, 1]
 }
 
 const getLessonsCost = (player: PlayerState, spaceId: string) => {
