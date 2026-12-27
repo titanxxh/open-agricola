@@ -6,7 +6,7 @@ const actionCard = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).and(page.locator('.action-card'));
 
 async function resetGame(page: Page) {
-  await page.locator('.dev-panel .seed-input input').fill('42');
+  await page.locator('.dev-panel .seed-input input').fill('43');
   await Promise.all([
     page.waitForResponse(response => response.url().endsWith('/api/game/new') && response.ok()),
     page.getByRole('button', { name: 'Reset' }).click(),

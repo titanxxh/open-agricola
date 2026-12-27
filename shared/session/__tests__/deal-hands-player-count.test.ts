@@ -90,7 +90,7 @@ describe('dealHands — player-count filter (extra IDs)', () => {
 
   it('keeps a 4+ extra minor id eligible at 4p', () => {
     let appeared = false
-    for (let seed = 1; seed <= 30; seed += 1) {
+    for (let seed = 1; seed <= 200; seed += 1) {
       const { minorHands } = dealHands(4, seed, [FOUR_PLUS_ID], [])
       if (minorHands.some((h) => h.includes(FOUR_PLUS_ID))) {
         appeared = true
@@ -103,7 +103,7 @@ describe('dealHands — player-count filter (extra IDs)', () => {
   it('keeps a 5+ extra minor id eligible only at 5p and above', () => {
     for (const pc of [4, 5, 6]) {
       let appeared = false
-      for (let seed = 1; seed <= 30; seed += 1) {
+      for (let seed = 1; seed <= 200; seed += 1) {
         const { minorHands } = dealHands(pc, seed, [FIVE_PLUS_ID], [])
         if (minorHands.some((h) => h.includes(FIVE_PLUS_ID))) {
           appeared = true

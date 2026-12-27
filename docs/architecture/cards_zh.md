@@ -27,7 +27,7 @@ export const CardName = defineOccupationCard({   // the constant shares the file
 - `impl` 包含 `modifiers`、`listeners`、`effect`、`prerequisiteCheck`、helper 调用与 `reaches`。构建器可以把 `reaches` 投影到 manifest 顶层，但不能放进 `meta`。
 - `scripts/build-cards-manifest.ts` 用 TypeScript AST 静态提取 `meta`，运行时从不导入 Card Source；`meta` 只含 JSON 类字面量和同文件的简单常量。
 - 卡牌百科是第二个构建期投影：`scripts/build-card-encyclopedia.ts` 在语言包之后运行，在 `public/card-encyclopedia/` 下写出内容寻址的文件。它读取已发布的官方来源（不含社区卡、工坊卡、stub 与测试 fixture）和扫描卡展示目录，不执行 Card Impl。官方条目文字引用语言包键，这些卡面与百科共用同一份文案。扫描卡文案跟展示目录走。产物只含公开展示数据，不含对局状态、座位、手牌或规则结果，因此公开路由与局内面板读取同一批文件（[client](client_zh.md)）。文件契约在 `shared/contract/card-encyclopedia.ts`；与版图共用的展示数据在 `shared/projections/`。测试：`scripts/__tests__/card-encyclopedia-*.test.ts`。
-- 百科只在 `FGH_DECKS_ENABLED` 打开时列出 F、G、H 牌组分组（ADR 0072）；卡牌目录、按 ID 查找和客户端 manifest 始终包含这些卡。
+- `FGH_DECKS_ENABLED` 让 F、G、H 牌组进入发牌和百科（ADR 0072）；卡牌目录、按 ID 查找和客户端 manifest 不受它影响，始终包含这些卡。
 - 百科构建读取 `CLASSIC_EDITION_ENABLED`。开关开启后，构建器将已移植的旧版卡牌放入一个顶层分组，并保留牌组代号供筛选。语言包缺少旧版卡文案时，百科显示源码英文。旧版卡面、百科文本及搜索均识别已知图标的小写写法。
 - 扫描卡（`shared/scan-cards/`）只给百科展示，不是 Card Source，不进发牌池。每个扩展的插图、框和徽记放在各自的 `assets/` 目录。客户端在这些框上绘制标题和正文。卡背不进正面渲染。
 - `definePlayerActionCard` 声明 `playerActionCardType`；发牌池与 UI 据此区分，不靠卡号或 i18n 猜测。

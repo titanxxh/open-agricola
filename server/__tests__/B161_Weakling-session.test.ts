@@ -110,7 +110,7 @@ describe('Weakling before the host action', () => {
 
 describe('B161_Weakling session', () => {
   const setup = () => {
-    const session = new GameSession(42)
+    const session = new GameSession(42, undefined, { deckIds: ['A', 'B', 'C', 'D', 'E'] })
     stabilizeRandomHands(session.state.players)
     const state = session.getState().state
     state.players = state.players.slice(0, 2)

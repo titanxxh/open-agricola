@@ -234,7 +234,7 @@ describe('InteractionBar', () => {
   it.each([
     ['en', 'Hearth Brush', 'Pastoral Letter'], ['zh', '炉灶刷', '牧函'],
   ] as const)('keeps real purchase identities visible alongside payment trees in %s', (locale, hearthName, pastoralName) => {
-    const session = createWorkSession({ seed: 7317, options: { enableFarmersOfTheMoor: true, allowIncompleteFarmersOfTheMoorMinorDeal: true }, configure: state => {
+    const session = createWorkSession({ seed: 7317, options: { deckIds: ['A', 'B', 'C', 'D', 'E'], enableFarmersOfTheMoor: true, allowIncompleteFarmersOfTheMoorMinorDeal: true }, configure: state => {
       state.round = 14
       const player = state.players[0]!
       player.minorHand = ['M062_HearthBrush', 'M063_PastoralLetter']
@@ -262,7 +262,7 @@ describe('InteractionBar', () => {
     } finally { session.dispose() }
   })
   it.each(['zh', 'en'] as const)('renders real Peat Sled choices with fuel and distinct rounds in %s', (locale) => {
-    const session = new GameSession(409, undefined, { playerCount: 2, enableFarmersOfTheMoor: true, allowIncompleteFarmersOfTheMoorMinorDeal: true })
+    const session = new GameSession(409, undefined, { deckIds: ['A', 'B', 'C', 'D', 'E'], playerCount: 2, enableFarmersOfTheMoor: true, allowIncompleteFarmersOfTheMoorMinorDeal: true })
     session.state.round = 4
     for (const player of session.state.players) {
       player.minorHand = ['__test_placeholder__']
@@ -298,7 +298,7 @@ describe('InteractionBar', () => {
   })
   it.each(['zh', 'en'] as const)('renders real payment outcomes, target names, action spaces and source scores in %s', (locale) => {
     const make = (card: string, moor = false) => {
-      const session = new GameSession(409, undefined, { playerCount: 4, enableFarmersOfTheMoor: moor, allowIncompleteFarmersOfTheMoorMinorDeal: moor })
+      const session = new GameSession(409, undefined, { deckIds: ['A', 'B', 'C', 'D', 'E'], playerCount: 4, enableFarmersOfTheMoor: moor, allowIncompleteFarmersOfTheMoorMinorDeal: moor })
       session.state.round = 5
       for (const player of session.state.players) {
         player.minorHand = ['__test_placeholder__']

@@ -988,7 +988,7 @@ _Avoid_: modifier、listener、effect、prerequisiteCheck、卡牌运行时局�
 _Avoid_: 旧版规则、扩展、把牌组（deck）当成版本
 
 **Revised Edition / Classic Edition（修订版 / 旧版）**:
-Card Edition 的两个取值。修订版发 A–E 牌组，`FGH_DECKS_ENABLED` 打开时还发 F–H 牌组（见 ADR 0072）；旧版发 Classic Deck。对局未声明版本时即修订版。
+Card Edition 的两个取值。修订版发 A–H 牌组（F–H 见 ADR 0072）；旧版发 Classic Deck。对局未声明版本时即修订版。
 _Avoid_: 新版 / 老版、经典版
 
 **Classic Deck（旧版牌组）**:
