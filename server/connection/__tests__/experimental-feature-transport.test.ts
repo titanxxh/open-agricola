@@ -82,7 +82,7 @@ it('uses empty or unknown capabilities with a real ordinary transport, durable r
   transport = ordinary
   await ordinary.connect()
   ordinary.sendRoomCommand('getCommandScope', { clientCapabilities: ['unknown', 'team-cooperation-v1'] })
-  await ordinary.createRoom({ maxPlayers: 2, hotseat: true })
+  await ordinary.createRoom({ maxPlayers: 2, hotseat: true, deckIds: ['A', 'B', 'C', 'D', 'E'] })
   const initial = await ordinary.getState()
   expect(initial.state.players).toHaveLength(2)
   expect(initial.interaction).toMatchObject({ stateId: 'idle' })

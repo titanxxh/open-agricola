@@ -18,7 +18,7 @@ const baseResources = {
 function playGame(moor = false, parents?: 'random' | 'draft'): SessionResponse {
   const seed = moor ? 24 : parents ? 3 : 42
   const options = {
-    playerCount: 1, soloHandMode: moor ? 'choose-7' : 'random', ordinaryCardDeckSeed: 42,
+    playerCount: 1, soloHandMode: moor ? 'choose-7' : 'random', ordinaryCardDeckSeed: 42, deckIds: ['A', 'B', 'C', 'D', 'E'],
     enableFarmersOfTheMoor: moor,
     enableThroughTheSeasons: Boolean(parents), enableParentCards: Boolean(parents),
     draftParents: parents === 'draft', parentSelectionSeed: 11,
