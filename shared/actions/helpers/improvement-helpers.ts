@@ -358,6 +358,11 @@ export const getMinorImprovementPreviewCostDetailed = (
   }
 }
 
+const requireReturnPayment = (cost: PaymentResourceMap | ComplexCost): ComplexCost | null =>
+  PaymentSolver.isComplexCost(cost) && cost.cards?.list.length
+    ? { ...cost, returnInstead: undefined, cards: { ...cost.cards, required: true } }
+    : null
+
 export const constrainedImprovementPreview = (
   state: GameState,
   player: PlayerState,
@@ -367,15 +372,19 @@ export const constrainedImprovementPreview = (
   minimumResourcesPaid?: PaymentResourceMap,
   exactCost?: ExactCost,
   actionHooks?: ActionHookRegistry,
+  returnOnly = false,
 ): CardPurchasePreview | null => {
   const preview = kind === 'major'
     ? getMajorImprovementPreviewCostDetailed(state, player, cardId, actionCardId, exactCost, actionHooks)
     : getMinorImprovementPreviewCostDetailed(state, player, cardId, actionCardId, exactCost, actionHooks)
-  if (!preview || !minimumResourcesPaid) return preview
+  if (!preview) return null
+  const cost = returnOnly ? requireReturnPayment(preview.cost) : preview.cost
+  if (!cost) return null
+  if (!minimumResourcesPaid) return { ...preview, cost }
   return {
     ...preview,
     cost: {
-      ...(PaymentSolver.isComplexCost(preview.cost) ? preview.cost : { fee: preview.cost }),
+      ...(PaymentSolver.isComplexCost(cost) ? cost : { fee: cost }),
       minimumResourcesPaid,
     },
   }
@@ -386,6 +395,11 @@ export const costActionCardId = (context?: Pick<ActionAvailabilityContext, 'sour
 
 export const improvementExactCost = (context: Pick<ActionAvailabilityContext, 'params' | 'actionContext'>) =>
   PaymentSolver.readExactCost(context.params) ?? PaymentSolver.readExactCost(context.actionContext)
+
+export const improvementReturnOnly = (context: Pick<ActionAvailabilityContext, 'params'>, cardId: string): boolean => {
+  const ids = (context.params as { returnOnlyPurchases?: unknown } | undefined)?.returnOnlyPurchases
+  return Array.isArray(ids) && ids.includes(cardId)
+}
 
 export const createImprovementChoiceQuery = (context: ActionAvailabilityContext) => {
   const { state, player, actionHooks, actionContext, sourceCard, space, params } = context
@@ -399,7 +413,7 @@ export const createImprovementChoiceQuery = (context: ActionAvailabilityContext)
     if (!policy.doable) return false
     const preview = constrainedImprovementPreview(
       state, player, kind, id, actionCardId, actionContext?.minimumResourcesPaid as PaymentResourceMap | undefined,
-      improvementExactCost(context), actionHooks,
+      improvementExactCost(context), actionHooks, improvementReturnOnly(context, id),
     )
     if (!preview) return false
     const canPay = (payState: GameState, payer: PlayerState) => CardPurchasePayment.hasPaymentOption({
