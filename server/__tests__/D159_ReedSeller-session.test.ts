@@ -267,7 +267,7 @@ describe('D159 Reed Seller', () => {
   })
 
   it('enforces resource commitments from another card without special-casing Reed Seller', () => {
-    const session = new GameSession(893160)
+    const session = new GameSession(893160, undefined, { deckIds: ['A', 'B', 'C', 'D', 'E'] })
     for (const player of session.state.players) {
       player.minorHand = ['__test_placeholder__']
       player.occupationHand = ['__test_placeholder__']
