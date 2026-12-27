@@ -28,7 +28,7 @@ const setup = (options?: {
   stableAnimals?: Record<string, { animalType: 'sheep'|'boar'|'cattle'; animalCount: number }>
   round?: number
 }) => {
-  const session = new GameSession(8157, undefined, { playerCount: 2 })
+  const session = new GameSession(8157, undefined, { playerCount: 2, deckIds: ['A', 'B', 'C', 'D', 'E'] })
   const state = session.getState().state
   state.players = state.players.slice(0, 2)
   state.currentPlayerIndex = 0
