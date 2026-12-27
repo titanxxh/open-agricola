@@ -1,4 +1,5 @@
 import { defineOccupationCard } from '../card-source'
+import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'D097_BeggingStudent'
@@ -6,9 +7,7 @@ const CARD_ID = 'D097_BeggingStudent'
 const cardImpl = {
   effect: {
   id: CARD_ID,
-  onBuy: (_state, player) => {
-    player.resources.begging += 1
-  },
+  onBuy: () => gainLeaf(CARD_ID, { begging: 1 }),
   onStartHarvest: (_state, player) => {
     if (player.occupationHand.length === 0) return
     return {
