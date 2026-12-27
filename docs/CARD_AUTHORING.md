@@ -18,7 +18,7 @@ Every card keeps every rule below. Check each rule against the card before calli
 - **Action parameters.** `params` and `actionContext` keys are copied from the action's effect file or from a card that uses it, because an unknown key is ignored without an error: `shared/actions/effects/construct.ts` limits rooms with `maxRooms`, `shared/actions/effects/stables.ts` limits stables with `max` (`C149_ResourceRecycler`, `CWM037_MasterStableman`). The Session test submits one more than the limit and expects a rejection.
 - **Optionality.** Printed "may", "can" and "up to" give the player the choice: the node is `optional`, or its menu carries a stop option (`CWM069_ChangingPlans`, `CWM045_StableDeliveryman`). A non-optional leaf returned from a hook runs without asking. See [engine: node types](architecture/engine.md#node-types) and §4.4.
 - **Minimal prompts.** Prompt only when a real decision remains: return the sole child instead of a one-branch `xor`, set `mandatory: true` on reactions with no decline (`CWM018_ExpertBuilder`), set `autoResolveSingleSelection: true` when an accepted `sow` fixes one field and one crop (`E070_CropRotationField`, `CWM014_CropRotator`), and leave `requiresExplicitChoice` off unless a live exchange can change the single option. See [engine: node types](architecture/engine.md#node-types) and §4.16.
-- **Scope.** The card reads the lifetime it prints. "This action" is the handler's `actionEvents` / `eventQuery`; "this turn" is the Turn Scope, through `helpers/turn-token.ts` (`A074_StableTree`); "this round" is `state.round`. `state.events` is the committed log of the whole game: events of the action still running may be missing from it, and a balance that depends on order is folded in order (`CWM056_Almshouse`). See [session: Turn Scope](architecture/session.md#turn-scope-and-action-execution-scope) and [hooks: events](architecture/hooks.md#hook-system).
+- **Scope.** The card reads the lifetime it prints. "This action" is the handler's `actionEvents` / `eventQuery`; "this turn" is the Turn Scope, through `helpers/turn-token.ts` (`A074_StableTree`); "this round" is `state.round`. `state.events` is the committed log of the whole game: events of the action still running may be missing from it, and a balance that depends on order is folded in order (`CWM056_Almshouse`). A card that records from the hand counts nothing from before it entered a hand (§4.20). See [session: Turn Scope](architecture/session.md#turn-scope-and-action-execution-scope) and [hooks: events](architecture/hooks.md#hook-system).
 - **Identity.** The card remembers a farm thing by its coordinates, a tile or a fence segment. `pasture.id` is positional and renumbered when fences change, and array indexes shift (`CWM074_Donkey`). Reading its marker, the card confirms the marked thing still stands (`CWM005_BeeKeeper`). See the Farmyard paragraph of [domain](architecture/domain.md).
 - **Pasture animals.** The card reads the species in a pasture through `getPastureAnimalCounts()`, not `pasture.animalType`, which is null while several species share it (`B168_PastureMaster`). See [ADR 0056](adr/0056-pastures-retain-counts-per-species.md).
 - **Edition.** The card stays correct when classic and revised cards share one game, and declares its own edition difference; no rule reads the game's Card Edition ([ADR 0050](adr/0050-rules-code-does-not-assume-one-card-edition.md)).
@@ -100,7 +100,7 @@ Then choose the phase. These are the defaults from ADR 0033:
 Listener defaults:
 
 - `scope: 'player'` (also `'opponent'` and `'any'`);
-- `zones: ['played']`, and a hand listener needs `zones: ['hand']`;
+- `zones: ['played']`; a hand listener needs `zones: ['hand']`, and one that keeps recording once the card is played needs `zones: ['hand', 'played']` (§4.20);
 - always set `cardIds: [CARD_ID]`.
 
 A registration has exactly one selector: `actions`, `actionSpaces`, `events` or `globalQuery` (`shared/cards/listener-contract.ts`).
@@ -167,7 +167,7 @@ The same printed timing goes on the same hook ([ADR 0055](adr/0055-same-timing-s
 The gate `shared/cards/__tests__/printed-timing-hooks.test.ts` checks these wordings and the Harvest and preparation ones. A field-phase effect sits before or after the reap by what it reads; a timing served by another mechanism, such as a feeding exchange, is listed there with that mechanism.
 
 - Preparation windows filter sources with the pure `effect.stageEligibility[hook]` (`E111_Recluse`).
-- `handHooks` lets a hand card fire, except for `onBuy`, `onEndTurn` and `onBeforeEndGame`.
+- `handHooks` lets a hand card fire, except for `onBuy`, `onEndTurn` and `onBeforeEndGame` (§4.20).
 - A harvest-start example is `E110_Dentist` (`onStartHarvest`).
 - With the seat setting on (the default), a mandatory effect that only gains non-animal goods, stores goods on a card or updates counters resolves before the player orders the rest ([ADR 0055](adr/0055-same-timing-sources-resolve-by-a-seat-setting.md)); do not rely on play-zone order. Keep per-harvest bookkeeping in round-keyed card state (`C062_CookeryExtension`; a field selection tagged with its round, `A112_ScytheWorker`) and random draws in an action leaf (`M104_WildHarvest`), never in the stage hook itself.
 - Tests: `E090_E127-parity-session.test.ts` reaches the round-4 harvest (§5); `harvest-late-reaction-windows-session.test.ts` orders two same-timing cards both ways.
@@ -316,7 +316,8 @@ A card grants a rule action by returning that action's leaf: `plow`, `sow`, `con
 | Rooms or stables this action built | `helpers/construction-events.ts` (`getRoomsBuiltThisAction`, `getActionRoomConstructions`, `getActionStableConstructions`) | `A093_BedMaker`, `CWM060_Attic` |
 | Fences this action built, tiles newly fenced | `helpers/fence-events.ts` (`hasOrdinaryFenceBuiltEvent`, `countNewFenceEdges`, `getActionNewlyEnclosedPastureTiles`) | `CWM026_HedgeMaster` |
 | Farmyard spaces that became used | `events: ['farm.spacesUsed']` with `getActionNewlyUsedTiles` in `helpers/farmyard-events.ts` | `A040_PottersYard`, `CWM103_Raspberries` |
-| An amount gained or paid over the work phase, including before the card was played | `workPhaseTallyListener` in `helpers/work-phase-tally.ts`: a listener with `zones: ['hand', 'played']` on the listed `actions`, such as `pay`, that counts each action's own events. In hand it counts every player, so the count is still there after the card changes hands. Read it with `readWorkPhaseTally` | `A053_Claypipe`, `F117_WoodGatherers` |
+| An amount gained or paid over the work phase, including before the card was played | `workPhaseTallyListener` and `readWorkPhaseTally` in `helpers/work-phase-tally.ts` (§4.20) | `A053_Claypipe`, `F117_WoodGatherers` |
+| The action spaces this player used this round, up to this use | `getRoundActionSpaceUses` in `shared/domain/action-space-use.ts` | `D176_Woodshacker` |
 | What was built earlier in this Turn | `helpers/action-snapshot.ts` | `A074_StableTree` |
 | Which person of the round uses the space | `getSpaceUsePersonPlacementOrdinal` and the other queries in `helpers/round-placement.ts` | `A163_BuildingExpert` |
 | Cards a player has in play, by type or capability | `helpers/card-type.ts` (`collectCardsAs`, `playerHasCardCapability`); counts frozen at the trigger use `helpers/trigger-snapshot.ts` | `B133_VillagePeasant`, `B049_Scales` |
@@ -355,6 +356,23 @@ A card grants a rule action by returning that action's leaf: `plow`, `sow`, `con
 | Public markers on the card or the farm | `presentation`, or `effect.getStatePresentation` for computed markers | `CWM050_TapestryWeaver` |
 | Text shown on the card | a `set-infobox` `special-effect` leaf; text that names players passes `{ text }` / `{ playerId }` parts, never `player.name` | `A173_ClayThief`, `D159_ReedSeller` |
 | A state change of the card's own that no standard leaf expresses | a card-private action: `registerAdHocAction` in `shared/actions/helpers/ad-hoc-action-registry.ts`, with an id that starts with `card_`; goods still move through the standard leaves ([actions: effects and internal actions](architecture/actions.md#effects-and-internal-actions)) | `A040_PottersYard`, `E073_Scythe` |
+
+### 4.20 What happened before the card was played
+
+Some effects read what happened before the card was played, such as the goods gained so far in the work phase. The card records it itself while in hand; never add a global statistic for it. A fact that a §4.18 query answers, such as the action spaces used this round, needs no record.
+
+| To record | Write | Example |
+|---|---|---|
+| An amount gained or paid over the work phase | `workPhaseTallyListener` with the `actions` to count, read with `readWorkPhaseTally` | `A053_Claypipe`, `F117_WoodGatherers` |
+| An amount at the start of the work phase | `startWorkPhaseTally` returned from `onWorkStart`, with that hook in `effect.handHooks`; read with `readWorkPhaseTally` | `F118_ParquetSetter` |
+| Whether an action was taken this round | a listener with `zones: ['hand', 'played']` and `mandatory: true`, returning `countCardUse: false` | `G021_StoryBooks` |
+
+- Record with a returned `special-effect` leaf (`kind: 'set-extra-data'`). Put `state.round` in the value and compare it when reading, so nothing needs a reset.
+- In hand the card only records: the other players would notice goods or a prompt. A mandatory record settles by itself in either seat setting ([ADR 0055](adr/0055-same-timing-sources-resolve-by-a-seat-setting.md)). `onBuy` writes the infobox when the card is played.
+- An occupation can change hands before it is played (`B003_Moonshine`), and its record stays with the earlier holder. In hand it records every player and reads the records of all holders. The leaf sets `silent: true`, or its events name the card after the pass. The two tally helpers do all of this.
+- Accepted limit: what happened before the card entered a hand is not counted, as when `PS03` draws it during the work phase.
+- Only the listed `actions` count; §4.18 lists every route goods can take. When another card changes `player.resources` directly, fix that card (Standard leaves).
+- Tests: `work-phase-tally-session.test.ts` plays the card mid-phase, checks what opponents see, passes it on and undoes a counted action.
 
 ## 5. Session tests
 
