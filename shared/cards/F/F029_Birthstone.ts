@@ -1,27 +1,35 @@
 import { defineMinorCard } from '../card-source'
 import type { CardImpl } from '../registry'
+import type { GameState, PlayerState } from '../../contract/types'
 import { bonusVpLeaf, payGainFlow } from '../helpers/pay-gain-node'
+import { keepRoundRecord, readRoundRecord } from '../helpers/round-record'
 
 const CARD_ID = 'F029_Birthstone'
 
 const buyPoint = () => payGainFlow({ cardId: CARD_ID, cost: { stone: 1 }, followUp: [bonusVpLeaf(CARD_ID)] })
+const familyRecord = (s: GameState) => readRoundRecord<string[]>(s, CARD_ID)
+const keepFamily = (s: GameState, p: PlayerState) =>
+  keepRoundRecord(s, CARD_ID, p, p.workers.filter(w => w.isActive).map(w => w.id))
 
 const cardImpl = {
   effect: {
     id: CARD_ID,
-    onBuy: (s, p, _, ctx) => {
-      const gained = new Set(p.workers.filter(w => w.isActive && w.isNewborn).map(w => w.id))
-      for (const e of [...s.events, ...ctx?.transactionEvents ?? []]) {
-        if (e.round !== s.round) continue
-        if (e.type === 'worker.promoted' && e.playerId === p.id) gained.add(e.workerId)
-        if (e.type === 'worker.placed' && e.actorPlayerId === p.id
-          && (e.sourceActionId === 'family-growth' || e.spaceId === 'home')) gained.add(e.workerId)
-      }
-      const count = Math.min(gained.size, p.resources.stone)
+    handHooks: ['onPreparation'],
+    stageEligibility: { onPreparation: (_, p) => p.minorHand.includes(CARD_ID) },
+    onPreparation: keepFamily,
+    onBuy: (s, p) => {
+      const familyBefore = familyRecord(s)
+      const gained = p.workers.filter(w => w.isActive && (w.isNewborn || familyBefore && !familyBefore.includes(w.id)))
+      const count = Math.min(gained.length, p.resources.stone)
       if (count) return count === 1 ? buyPoint() : { type: 'seq', children: Array.from({ length: count }, buyPoint) }
     },
   },
   listeners: [{
+    id: CARD_ID + '-family', cardIds: [CARD_ID], zones: ['hand'], actions: ['family-growth'], phases: ['before'],
+    mandatory: true, beforeAdmission: 'triggerOnly',
+    handler: ({ state, player }) => familyRecord(state) ? undefined
+      : { sourceCard: CARD_ID, countCardUse: false, flow: keepFamily(state, player) },
+  }, {
     id: CARD_ID, cardIds: [CARD_ID], actions: ['family-growth'], phases: ['after'],
     handler: ({ player }) => player.resources.stone ? { sourceCard: CARD_ID, flow: buyPoint() } : undefined,
   }],

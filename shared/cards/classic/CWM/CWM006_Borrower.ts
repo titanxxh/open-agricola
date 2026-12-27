@@ -1,5 +1,6 @@
 import { defineOccupationCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
+import { beggingSourceListeners, returnableBegging } from '../../helpers/begging-sources'
 import { gainLeaf, payGainActionFlow } from '../../helpers/pay-gain-node'
 
 const CARD_ID = 'CWM006_Borrower'
@@ -7,52 +8,14 @@ const CARD_ID = 'CWM006_Borrower'
 const cardImpl = {
   effect: { id: CARD_ID, onBuy: () => gainLeaf(CARD_ID, { food: 7, begging: 2 }) },
   listeners: [
+    ...beggingSourceListeners(CARD_ID),
     {
       id: CARD_ID + '-repay',
       cardIds: [CARD_ID],
       actions: ['anytime'],
       phases: ['anytime'],
       handler: ({ state, player }) => {
-        const issued = state.events
-          .filter(
-            (e) =>
-              e.type === 'resource.moved' &&
-              e.sourceCardId === CARD_ID &&
-              e.to.kind === 'player' &&
-              e.to.playerId === player.id,
-          )
-          .reduce(
-            (sum, e) => sum + (e.type === 'resource.moved' ? (e.resources.begging ?? 0) : 0),
-            0,
-          )
-        const returned = state.events
-          .filter(
-            (e) =>
-              e.type === 'resource.paid' &&
-              e.actorPlayerId === player.id &&
-              e.paymentFor !== 'feeding',
-          )
-          .reduce(
-            (sum, e) => sum + (e.type === 'resource.paid' ? (e.resources.begging ?? 0) : 0),
-            0,
-          )
-        const feeding = state.events
-          .filter(
-            (e) =>
-              e.type === 'resource.paid' &&
-              e.actorPlayerId === player.id &&
-              e.paymentFor === 'feeding',
-          )
-          .reduce(
-            (sum, e) => sum + (e.type === 'resource.paid' ? (e.resources.begging ?? 0) : 0),
-            0,
-          )
-        if (
-          player.resources.food < 3 ||
-          player.resources.begging < 1 ||
-          issued + feeding - returned <= 0
-        )
-          return
+        if (player.resources.food < 3 || returnableBegging(state, player, CARD_ID) < 1) return
         return {
           sourceCard: CARD_ID,
           flow: payGainActionFlow({ cardId: CARD_ID, cost: { food: 3, begging: 1 } }),

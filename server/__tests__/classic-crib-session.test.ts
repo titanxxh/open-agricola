@@ -2,6 +2,8 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 import { familySize, markAllWorkersUsed } from '../../shared/domain/player'
 import { sessionOptions } from './_helpers/card-regression-session'
 import { setupMoorAudit } from './_helpers/moor-rules-audit'
+import { disposeCardSessions, endRound } from './_helpers/single-card-session'
+import { option, turn, wholeRound, type Answer } from './_helpers/whole-round'
 import { resolveNonSkipChoice, resolveSkipChoice, resolveTriggerIfPresent } from './_helpers/trigger-select'
 
 const GARDEN = 'CFL020_LoveGarden'
@@ -70,5 +72,38 @@ describe('Crib at the end of the work phase', () => {
     const done = resolveSkipChoice(session, response)
     expect(done.state.round).toBe(9)
     expect(done.state.players[0]!.resources.food).toBe(21)
+  })
+})
+
+describe('Crib played from the hand after a birth', () => {
+  const skip: Answer = ({ playerIndex }, session) => session.resolveChoice(playerIndex, '__skip__')
+  const improvement = option('actions.improvement.name')
+
+  it.each([
+    { later: false, offered: [CRIB] },
+    { later: true, offered: [] },
+  ])('offers its goods only in the round of the birth, played a round later: $later', ({ later, offered }) => {
+    onTestFinished(disposeCardSessions)
+    const session = wholeRound({ round: 5, reveal: ['wish-children'] }, (player, state) => {
+      for (const seat of state.players) seat.resources.food = 20
+      player.minorHand = [CRIB]
+      player.resources.wood = 2
+      player.rooms = 3
+      player.roomTiles.push({ row: 0, col: 0 })
+    })
+    const offers: string[] = []
+    const finish = () => endRound(session, ({ playerIndex, sourceCard }, current) => {
+      offers.push(sourceCard ?? '')
+      return current.resolveChoice(playerIndex, '__skip__')
+    })
+    turn(session, 0, 'wish-children', later ? skip : improvement)
+    expect(familySize(session.state.players[0]!)).toBe(3)
+    if (later) {
+      finish()
+      turn(session, 0, 'meeting-place', improvement)
+    }
+    expect(session.state.players[0]!.minorPlayed).toEqual([CRIB])
+    finish()
+    expect(offers).toEqual(offered)
   })
 })

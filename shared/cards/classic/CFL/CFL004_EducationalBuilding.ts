@@ -6,7 +6,7 @@ import { createEventQuery } from '../../../events/query'
 import { selectWorkerForMoorAction } from '../../../moor/heating'
 import { definePlayerActionCard } from '../../card-source'
 import { readActionSnapshotExtraData } from '../../helpers/action-snapshot'
-import { readCardExtraData, writeCardExtraData } from '../../helpers/card-state'
+import { readCardExtraData } from '../../helpers/card-state'
 import { getRoundPersonPlacementDetails } from '../../helpers/round-placement'
 import { createPlayerActionSpaces, definePlayerActionSpaceFlow, registerPlayerActionSpace } from '../../player-action-space'
 
@@ -84,17 +84,7 @@ export const CFL004_EducationalBuilding = definePlayerActionCard({
     ],
     effect: {
       id: CARD_ID,
-      onBuy: (state, player) => {
-        for (const event of state.events) {
-          if (event.actorPlayerId !== player.id) continue
-          if (event.type === 'worker.placed' && event.sourceActionId === 'family-growth' && isThirdOrFourth(player, event.workerId)) {
-            writeCardExtraData(player, CARD_ID, workedKey(event.workerId), false)
-            continue
-          }
-          const workerId = event.type === 'actionSpace.useStarted' && event.newPlacement
-            ? event.personUse?.workerId : event.type === 'worker.useCompleted' ? event.workerId : undefined
-          if (workerId && isThirdOrFourth(player, workerId)) writeCardExtraData(player, CARD_ID, workedKey(workerId), true)
-        }
+      onBuy: state => {
         const space = createPlayerActionSpaces(state).find(entry => entry.id === CARD_ID)
         if (space && !state.actionSpaces.some(entry => entry.id === CARD_ID)) state.actionSpaces.push(space)
       },

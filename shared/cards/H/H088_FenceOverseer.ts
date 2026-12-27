@@ -1,36 +1,34 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardImpl } from '../registry'
+import type { PlayerState } from '../../contract/types'
 import { getActionStableConstructions } from '../helpers/construction-events'
 import { readCardExtraData } from '../helpers/card-state'
 import { canFenceOneNewSpace, ONE_SPACE_FREE_FENCE_POLICY } from '../helpers/one-space-fence'
+import { keepRoundRecord, readRoundRecord } from '../helpers/round-record'
 import { listReturnableStableTiles } from '../helpers/stable-removal'
 import { positionKey } from '../../domain/farm'
 import { payGainActionFlow } from '../helpers/pay-gain-node'
 
 const CARD_ID = 'H088_FenceOverseer'
+const stableKey = (player: PlayerState, tile: { row: number; col: number }) => `${player.id}:${positionKey(tile)}`
 
 const cardImpl = {
   listeners: [{
-    id: CARD_ID + '-record', cardIds: [CARD_ID], actions: ['stables'], phases: ['immediatelyAfter'], mandatory: true,
+    id: CARD_ID + '-record', cardIds: [CARD_ID], zones: ['hand', 'played'], actions: ['stables'], phases: ['immediatelyAfter'],
+    scope: 'any', mandatory: true,
     handler: ctx => {
-      const positions = getActionStableConstructions(ctx, ctx.player.id).map(s => positionKey(s))
-      if (!positions.length) return
-      const prior = readCardExtraData<{ round: number; tiles: string[] }>(ctx.player, CARD_ID, 'built')
-      const tiles = [...new Set([...(prior?.round === ctx.state.round ? prior.tiles : []), ...positions])]
-      return { sourceCard: CARD_ID, flow: { type: 'leaf', actionId: 'special-effect', sourceCard: CARD_ID,
-        params: { kind: 'set-extra-data', key: 'built', value: { round: ctx.state.round, tiles } } } }
+      const builder = ctx.triggerPlayer ?? ctx.player
+      const stables = getActionStableConstructions(ctx, builder.id).map(tile => stableKey(builder, tile))
+      if (!stables.length) return
+      return { sourceCard: CARD_ID, countCardUse: false, flow: keepRoundRecord(ctx.state, CARD_ID, ctx.ownerPlayer ?? ctx.player,
+        [...readRoundRecord<string[]>(ctx.state, CARD_ID) ?? [], ...stables]) }
     },
   }, {
     id: CARD_ID + '-fence', cardIds: [CARD_ID], actions: ['anytime'], phases: ['anytime'],
     handler: ({ state, player }) => {
       if (readCardExtraData(player, CARD_ID, 'used') === state.round || !player.resources.food) return
-      const built = readCardExtraData<{ round: number; tiles: string[] }>(player, CARD_ID, 'built')
-      const tiles = new Set(built?.round === state.round ? built.tiles : [])
-      for (const event of state.events) {
-        if (event.round !== state.round || event.type !== 'farm.stableBuilt') continue
-        for (const stable of event.stables) if (stable.playerId === player.id) tiles.add(positionKey(stable))
-      }
-      const allowedNewRegionTiles = listReturnableStableTiles(player).filter(tile => tiles.has(positionKey(tile)) &&
+      const built = readRoundRecord<string[]>(state, CARD_ID) ?? []
+      const allowedNewRegionTiles = listReturnableStableTiles(player).filter(tile => built.includes(stableKey(player, tile)) &&
         !player.pastures.some(p => p.tiles.some(t => positionKey(t) === positionKey(tile))))
       const fencePolicy = { ...ONE_SPACE_FREE_FENCE_POLICY, allowedNewRegionTiles, cancelPolicy: 'forbidCancel' }
       if (!allowedNewRegionTiles.length || !canFenceOneNewSpace(state, player, fencePolicy)) return

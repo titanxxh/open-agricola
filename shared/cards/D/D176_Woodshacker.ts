@@ -1,11 +1,24 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import type { ActionHookResult } from '../../actions/hooks'
-import { getRoundActionSpaceUses } from '../../domain/action-space-use'
+import type { PlayerState } from '../../contract/types'
+import { isWorkPhaseOpen } from '../../domain/action-space-use'
 import { gainLeaf } from '../helpers/pay-gain-node'
+import { readRoundRecord, spaceUseRecordListener } from '../helpers/round-record'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'D176_Woodshacker'
+const CLAY_BY_USE = [1, 2]
+const rewardKey = (player: PlayerState, clay: number) => `${player.id}:${clay}`
+
+const woodUseListener = spaceUseRecordListener<Record<string, string>>({
+  cardId: CARD_ID,
+  record: (uses = {}, { state, actor, space, useId }) => {
+    if (!space.gainPerRound.wood || !isWorkPhaseOpen(state)) return
+    const clay = CLAY_BY_USE.find(amount => !uses[rewardKey(actor, amount)])
+    return clay ? { ...uses, [rewardKey(actor, clay)]: useId } : undefined
+  },
+})
 
 const listener: CardListenerRegistration = {
   id: 'D176-woodshacker-before-wood',
@@ -13,18 +26,15 @@ const listener: CardListenerRegistration = {
   phases: ['before'],
   actionSpaces: 'all',
   mandatory: true,
-  handler: (context: CardListenerContext): ActionHookResult | void => {
-    const uses = getRoundActionSpaceUses(context.state, context.player.id, context.actionSpaceUse?.useId, context.transactionEvents)
-    const current = uses.at(-1)
-    if (!current?.workPhase || (current.accumulation.wood ?? 0) <= 0) return
-    const count = uses.filter(use => use.workPhase && (use.accumulation.wood ?? 0) > 0).length
-    if (count === 1) return { flow: gainLeaf(CARD_ID, { clay: 1 }), sourceCard: CARD_ID }
-    if (count === 2) return { flow: gainLeaf(CARD_ID, { clay: 2 }), sourceCard: CARD_ID }
+  handler: ({ state, player, actionSpaceUse }: CardListenerContext): ActionHookResult | void => {
+    const uses = readRoundRecord<Record<string, string>>(state, CARD_ID)
+    const clay = actionSpaceUse?.useId && CLAY_BY_USE.find(amount => uses?.[rewardKey(player, amount)] === actionSpaceUse.useId)
+    if (clay) return { flow: gainLeaf(CARD_ID, { clay }), sourceCard: CARD_ID }
   },
 }
 
 const cardImpl = {
-  listeners: [listener],
+  listeners: [woodUseListener, listener],
   reaches: [] as readonly string[],
 } satisfies CardImpl
 

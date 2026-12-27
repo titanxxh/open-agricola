@@ -6,8 +6,10 @@ import { bonusScore, choose, playImprovement } from './_helpers/card-play-lifecy
 import { sessionOptions } from './_helpers/card-regression-session'
 import { chooseBranch, confirmTurns } from './_helpers/classic-fl'
 import { createWorkSession } from './_helpers/session-fixtures'
+import { disposeCardSessions, endRound } from './_helpers/single-card-session'
 import { buyMinor } from './_helpers/standard-solo-cards'
 import { resolveTriggerIfPresent } from './_helpers/trigger-select'
+import { turn, wholeRound } from './_helpers/whole-round'
 
 const SCRIBBLER = 'CFL052_Scribbler'
 const STOCK_FOOD = 'CFL052_Scribbler:food'
@@ -15,7 +17,10 @@ const FURNITURE_MAKER = 'C116_FurnitureMaker'
 const OCCUPATIONS = ['A088_HedgeKeeper', 'A090_PlowDriver']
 const BASKET_CHAIR = 'C022_BasketChair'
 const sessions: GameSession[] = []
-afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
+afterEach(() => {
+  sessions.splice(0).forEach(session => session.dispose())
+  disposeCardSessions()
+})
 
 function setup(configure?: (state: GameState) => void) {
   const session = createWorkSession({
@@ -117,6 +122,22 @@ describe('CFL052 Scribbler', () => {
     }
     expect(session.state.round).toBe(3)
     expect(stored(session.getState())).toBe(1)
+  })
+
+  it.each([
+    { space: 'day-laborer', food: 0 },
+    { space: 'fishing', food: 1 },
+  ])('adds $food food in the round it is played after an opponent used $space', ({ space, food }) => {
+    const session = wholeRound({ round: 5, players: 3 }, (player, state) => {
+      for (const seat of state.players) seat.resources.food = 20
+      state.players[1]!.occupationHand = [SCRIBBLER]
+    })
+    turn(session, 0, space)
+    turn(session, 1, 'lessons')
+    expect(session.state.players[1]!.occupationPlayed).toEqual([SCRIBBLER])
+    const { state } = endRound(session)
+    expect(state.round).toBe(7)
+    expect(getStoredResource(state.players[1]!, SCRIBBLER, 'food')).toBe(food)
   })
 
   it('quotes both candidates, restores the choice on undoStep, and debits one food for the selected occupation', () => {

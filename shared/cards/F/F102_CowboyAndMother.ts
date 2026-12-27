@@ -3,18 +3,23 @@ import type { ActionFlow } from '../../contract/types'
 import { animalKeysForState } from '../../contract/animals'
 import { familySize } from '../../domain/player'
 import { gainLeaf } from '../helpers/pay-gain-node'
+import { readRoundRecord, spaceUseRecordListener } from '../helpers/round-record'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'F102_CowboyAndMother'
+type UsesByPlayer = Record<string, number>
 
 const cardImpl = {
+  listeners: [spaceUseRecordListener<UsesByPlayer>({
+    cardId: CARD_ID,
+    record: (uses = {}, { state, actor }) =>
+      state.roundPhase === 'work' ? { ...uses, [actor.id]: (uses[actor.id] ?? 0) + 1 } : undefined,
+  })],
   effect: {
     id: CARD_ID,
     onAllWorkersPlaced: (state, player) => {
       if (state.round < 4 || familySize(player) > 2) return
-      const uses = state.events.filter(event => event.type === 'actionSpace.useStarted'
-        && event.round === state.round && event.actorPlayerId === player.id && event.workPhase)
-      if (uses.length > 2) return
+      if ((readRoundRecord<UsesByPlayer>(state, CARD_ID)?.[player.id] ?? 0) > 2) return
       const food = gainLeaf(CARD_ID, { food: 1 })
       if (state.round < 8) return food
       const children: ActionFlow[] = [food, ...animalKeysForState(state).map(animal => gainLeaf(CARD_ID, { [animal]: 1 }))]

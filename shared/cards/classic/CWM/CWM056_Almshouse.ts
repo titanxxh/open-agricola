@@ -1,22 +1,16 @@
 import { defineMinorCard } from '../../card-source'
-import type { GameState, PlayerState } from '../../../contract/types'
 import type { CardImpl } from '../../registry'
+import { beggingSourceListeners, returnableBegging } from '../../helpers/begging-sources'
 import { payGainFlow } from '../../helpers/pay-gain-node'
 
 const CARD_ID = 'CWM056_Almshouse'
 
-const feedingBeggingRemaining = (state: GameState, player: PlayerState): number =>
-  state.events.reduce((count, event) => {
-    if (event.type !== 'resource.paid' || event.actorPlayerId !== player.id) return count
-    const amount = event.resources.begging ?? 0
-    return Math.max(0, count + (event.paymentFor === 'feeding' ? amount : -amount))
-  }, 0)
-
 const cardImpl = {
+  listeners: beggingSourceListeners(CARD_ID),
   effect: {
     id: CARD_ID,
     onEndHarvestFeedingPhase: (state, player) =>
-      player.resources.begging > 0 && feedingBeggingRemaining(state, player) > 0
+      returnableBegging(state, player, CARD_ID) > 0
         ? payGainFlow({ cardId: CARD_ID, cost: { begging: 1 } })
         : undefined,
   },

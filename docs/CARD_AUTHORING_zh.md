@@ -20,7 +20,7 @@
 - **Action parameters（行动参数）。** `params` 和 `actionContext` 的键名从该行动的 effect 文件或一张用过它的卡照抄，因为未知的键会被忽略而不报错：`shared/actions/effects/construct.ts` 用 `maxRooms` 限制房间数，`shared/actions/effects/stables.ts` 用 `max` 限制马厩数（`C149_ResourceRecycler`、`CWM037_MasterStableman`）。Session 测试提交比上限多一个的数量，预期被拒绝。
 - **Optionality（可选性）。** 卡面写的 "may"、"can" 和 "up to" 把选择权交给玩家：节点是 `optional`，或者菜单里带一个停止选项（`CWM069_ChangingPlans`、`CWM045_StableDeliveryman`）。hook 返回的非 optional leaf 会不经询问直接执行。见 [engine：节点类型](architecture/engine_zh.md#节点类型)和 §4.4。
 - **Minimal prompts（最少询问）。** 只在仍有真实选择时询问玩家：动态过滤后只剩一个分支时直接返回该子节点而非单分支 `xor`，不可放弃的反应设 `mandatory: true`（`CWM018_ExpertBuilder`），已接受的 `sow` 锁定唯一田地与唯一作物时设 `autoResolveSingleSelection: true`（`E070_CropRotationField`、`CWM014_CropRotator`），除实时兑换可能改变单选项外不设 `requiresExplicitChoice`。见 [engine：节点类型](architecture/engine_zh.md#节点类型)和 §4.16。
-- **Scope（范围）。** 卡按卡面写的生命周期读取数据。"本次行动"是 handler 的 `actionEvents` / `eventQuery`；"本回合（Turn）"是 Turn Scope，通过 `helpers/turn-token.ts` 读取（`A074_StableTree`）；"本轮"是 `state.round`。`state.events` 是整局游戏已提交的日志：仍在执行的行动的事件可能还不在里面；依赖先后顺序的累计要按顺序逐步计算（`CWM056_Almshouse`）。在手牌中记录的卡，不计入它进入手牌之前的事（§4.20）。见 [session：Turn Scope](architecture/session_zh.md#turn-scope-与行动执行作用域)和 [hooks：事件](architecture/hooks_zh.md#hook-系统)。
+- **Scope（范围）。** 卡按卡面写的生命周期读取数据。"本次行动"是 handler 的 `actionEvents` / `eventQuery`；"本回合（Turn）"是 Turn Scope，通过 `helpers/turn-token.ts` 读取（`A074_StableTree`）；"本轮"是 `state.round`。`state.events` 是整局游戏已提交的日志，仍在执行的行动的事件可能还不在里面。卡不从中查找自己打出之前发生的事：这类事实来自状态，或来自卡在手牌中自己的记录；进入手牌之前的事不计入（§4.20）。见 [session：Turn Scope](architecture/session_zh.md#turn-scope-与行动执行作用域)和 [hooks：事件](architecture/hooks_zh.md#hook-系统)。
 - **Identity（身份）。** 卡用坐标记住农场上的东西：一个格子或一段围栏。`pasture.id` 按位置生成，围栏变化时会重新编号；数组下标也会移动（`CWM074_Donkey`）。读取自己的标记时，卡要确认被标记的东西仍然在（`CWM005_BeeKeeper`）。见 [domain](architecture/domain_zh.md) 的"农场"段。
 - **Pasture animals（牧场动物）。** 卡通过 `getPastureAnimalCounts()` 读取牧场里的动物种类，不读 `pasture.animalType`；多种动物共处时它为 null（`B168_PastureMaster`）。见 [ADR 0056](adr/0056-pastures-retain-counts-per-species.md)。
 - **Edition（版本）。** 新旧版卡牌同在一局时，卡仍然正确，版本差异由卡自己声明；没有规则读取对局的 Card Edition（[ADR 0050](adr/0050-rules-code-does-not-assume-one-card-edition.md)）。
@@ -360,20 +360,27 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 
 ### 4.20 打出之前发生的事
 
-有些效果要用到打出之前的数据，例如本工作阶段已获得的资源。这类数据由卡在手牌中自己记录，不查 `state.events`，也不加全局统计。状态里已有的事实不用记录，例如本轮放置的人（`helpers/round-placement.ts`）。
+有些效果要用到打出之前的数据，例如本工作阶段已获得的资源。这类数据由卡在手牌中自己记录，不查 `state.events`，也不加全局统计。状态里已有的事实不用记录，例如本轮放置的人（`helpers/round-placement.ts`）和在场的烤炉。
 
 | 要记录的内容 | 写法 | 范例 |
 |---|---|---|
 | 工作阶段获得或支付的数量 | `workPhaseTallyListener`，列出要统计的 `actions`；用 `readWorkPhaseTally` 读取 | `A053_Claypipe`、`F117_WoodGatherers` |
 | 工作阶段开始时的数量 | 在 `onWorkStart` 里返回 `startWorkPhaseTally`，并把该 hook 列入 `effect.handHooks`；用 `readWorkPhaseTally` 读取 | `F118_ParquetSetter` |
+| 本轮用过哪些行动格 | `spaceUseRecordListener`，用 `readRoundRecord` 读取；只要最后一个行动格时，用 `lastWorkPhaseSpaceListener` 和 `readLastWorkPhaseSpace` | `F102_CowboyAndMother`、`D176_Woodshacker`、`H112_Returnee` |
+| 本轮开始时的情况 | 在 `onPreparation` 里返回 `keepRoundRecord`，并把该 hook 列入 `effect.handHooks`。轮中才抽到的卡没有这条记录，所以手牌 listener 还要在改变该事实的动作之前补记。用 `readRoundRecord` 读取 | `F029_Birthstone` |
 | 本轮是否执行过某个行动 | listener 设 `zones: ['hand', 'played']` 和 `mandatory: true`，返回 `countCardUse: false` | `G021_StoryBooks` |
+| 是否建过、而现在已不在场的东西 | 同上的 listener；`ownerCardZone` 为 `'hand'` 时只记录，打出后才给奖励 | `F109_BreadCarrier` |
+| 其他来源的乞讨标记 | `beggingSourceListeners`，用 `returnableBegging` 读取（`helpers/begging-sources.ts`） | `CWM006_Borrower` |
 
-- 用返回的 `special-effect` leaf（`kind: 'set-extra-data'`）记录。值里带上 `state.round`，读取时比较轮次，所以不用清零。
+按工作阶段统计的 helper 在 `helpers/work-phase-tally.ts`，按轮记录的在 `helpers/round-record.ts`。
+
+- 用返回的 `special-effect` leaf（`kind: 'set-extra-data'`）记录。只在一轮内有效的事实，值里带上 `state.round`，读取时比较轮次，所以不用清零。值只存 id 和数量，不存从状态取出的对象（Purity）。
 - 卡在手牌中只记录，不给资源，也不询问玩家，否则其他玩家会察觉。记录在窗口打开时自动结算（[ADR 0055](adr/0055-same-timing-sources-resolve-by-a-seat-setting.md)），所以只在条件成立时返回它（`A095_Angler`）。infobox 在打出时由 `onBuy` 写。
-- 职业卡可能在打出前换手（`B003_Moonshine`），已有的记录留在原持有者那里。所以卡在手牌中要替每位玩家记录，读取时汇总所有持有者的记录。leaf 要设 `silent: true`，否则换手后事件会暴露卡名。这两个统计 helper 已包含这些处理。
+- 职业卡可能在打出前换手（`B003_Moonshine`），已有的记录留在原持有者那里。所以卡在手牌中要替每位玩家记录，读取时汇总所有持有者的记录。leaf 要设 `silent: true`，否则换手后事件会暴露卡名。表中的 helper 已包含这些处理。
 - 已接受的限制：进入手牌之前的事不计入，例如 `PS03` 在工作阶段抽到这张卡。
 - 只统计列出的 `actions`；货物的全部来源见 §4.18。其他卡直接改 `player.resources` 时，修那张卡（Standard leaves）。
-- 测试：`work-phase-tally-session.test.ts` 覆盖中途打出、对手看到的内容、换手，以及撤回已计入的行动。
+- 在行动格的 `before` 阶段记录时，listener 还要设 `beforeAdmission: 'triggerOnly'`，否则这条记录会让持有者进入本来不能用的行动格；并用 `ownerSpecialEffect` 写入，因为该 flow 以行动者的身份执行。`spaceUseRecordListener` 已包含这两点。
+- 测试：`work-phase-tally-session.test.ts` 和 `round-record-session.test.ts` 覆盖中途打出、换手，以及撤回已计入的行动。把卡加入 `hand-card-state-privacy-session.test.ts`，它比较有记录和没有记录时对手收到的内容。
 
 ## 5. Session 测试
 

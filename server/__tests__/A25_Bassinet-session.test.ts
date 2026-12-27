@@ -1,7 +1,6 @@
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
-import { recordRoundPlacement } from '../../shared/cards/helpers/round-placement'
 import {
   markAllWorkersUsed,
   setActiveWorkerCount,
@@ -9,9 +8,7 @@ import {
   newbornCount,
   familySize,
 } from '../../shared/domain/player'
-import { addWorkerRef } from '../../shared/domain/space'
-import type { GameState, PlayerState } from '../../shared/contract/types'
-import { appendImmediateEvents } from '../../shared/events/append'
+import type { GameState } from '../../shared/contract/types'
 import { computeAllowedPlacementSpaces } from '../../shared/actions/helpers/placement-availability'
 import { confirmNextPlayer } from './_helpers/pending-confirms'
 
@@ -26,22 +23,6 @@ const CARD_ID = 'A025_Bassinet'
 const giveP2Bassinet = (state: GameState) => {
   const p2 = state.players[1]!
   if (!p2.minorPlayed.includes(CARD_ID)) p2.minorPlayed.push(CARD_ID)
-}
-
-const simulatePlacement = (
-  state: GameState,
-  p: PlayerState,
-  spaceId: string,
-  workerId: string,
-) => {
-  const space = state.actionSpaces.find((s) => s.id === spaceId)
-  if (!space) throw new Error(`space not found: ${spaceId}`)
-  addWorkerRef(space, p.id, workerId)
-  appendImmediateEvents(state, [{ type: 'worker.placed', workerId, spaceId }], {
-    actorPlayerId: p.id,
-    sourceActionId: spaceId,
-  })
-  recordRoundPlacement(p, spaceId, workerId)
 }
 
 const baseSetup = () => {
@@ -88,11 +69,8 @@ const advanceTurn = (session: GameSession) => {
 describe('A025_Bassinet session', () => {
   it('case 1: happy path — P2 follows P1 into first non-accum space', () => {
     const session = baseSetup()
-    const state = session.getState().state
-    const p1 = state.players[0]!
-    simulatePlacement(state, p1, 'farmland', '1')
-    state.currentPlayerIndex = 1
-    session.loadState(state)
+    expect(completeFarmland(session, 0).ok).toBe(true)
+    advanceTurn(session)
 
     const resp = session.takeAction(1, 'farmland')
     expect(resp.ok).toBe(true)
@@ -119,14 +97,16 @@ describe('A025_Bassinet session', () => {
 
   it('does not reuse work placement chronology outside the work phase', () => {
     const session = baseSetup()
+    expect(completeFarmland(session, 0).ok).toBe(true)
+    advanceTurn(session)
+    const canFollow = () => session.withCtx(() => computeAllowedPlacementSpaces(session.state, session.state.players[1]!, { actionHooks: session.actionHooks }))
+      .some((entry) => entry.spaceId === 'farmland')
+    expect(canFollow()).toBe(true)
+
     const state = session.getState().state
-    simulatePlacement(state, state.players[0]!, 'farmland', '1')
     state.roundPhase = 'harvest'
     session.loadState(state)
-
-    const loaded = session.getState().state
-    expect(session.withCtx(() => computeAllowedPlacementSpaces(loaded, loaded.players[1]!, { actionHooks: session.actionHooks }))
-      .some((entry) => entry.spaceId === 'farmland')).toBe(false)
+    expect(canFollow()).toBe(false)
   })
 
   it('case 3: second non-accum space — rejected', () => {
@@ -219,21 +199,26 @@ describe('A025_Bassinet session', () => {
     expect(fgSpaceAfter.takenBy.some((t) => t.playerId === 'p2')).toBe(true)
   })
 
-  it('case 7: Bassinet played mid-round — derivation still finds first non-accum', () => {
+  it('case 7: a space used before Bassinet entered a hand is not the first one', () => {
     const session = baseSetup()
+    const before = session.getState().state
+    before.players[1]!.minorPlayed = []
+    session.loadState(before)
+    expect(completeFarmland(session, 0).ok).toBe(true)
+    advanceTurn(session)
     const state = session.getState().state
-    const p1 = state.players[0]!
-    simulatePlacement(state, p1, 'farmland', '1')
-    state.currentPlayerIndex = 1
-
-    const p2 = state.players[1]!
-    expect(p2.minorPlayed).toContain(CARD_ID)
+    giveP2Bassinet(state)
     session.loadState(state)
 
-    const resp = session.takeAction(1, 'farmland')
+    expect(session.getState().actionAvailability?.farmland).toBe(false)
+    expect(session.takeAction(1, 'forest').ok).toBe(true)
+    advanceTurn(session)
+    expect(session.takeAction(0, 'grain-seeds').ok).toBe(true)
+    advanceTurn(session)
+    expect(session.getState().actionAvailability?.farmland).toBe(false)
+    const resp = session.takeAction(1, 'grain-seeds')
     expect(resp.ok).toBe(true)
-    const farmland = resp.state.actionSpaces.find((s) => s.id === 'farmland')!
-    expect(farmland.takenBy).toHaveLength(2)
+    expect(resp.state.actionSpaces.find((s) => s.id === 'grain-seeds')!.takenBy).toHaveLength(2)
   })
 
   it('case 8: owner (start player) can re-enter their own first-used non-accum', () => {
@@ -243,10 +228,11 @@ describe('A025_Bassinet session', () => {
     if (!p1.minorPlayed.includes(CARD_ID)) p1.minorPlayed.push(CARD_ID)
     const p2 = state.players[1]!
     p2.minorPlayed = p2.minorPlayed.filter((id) => id !== CARD_ID)
-
-    simulatePlacement(state, p1, 'farmland', '1')
-    state.currentPlayerIndex = 0
     session.loadState(state)
+    expect(completeFarmland(session, 0).ok).toBe(true)
+    advanceTurn(session)
+    expect(session.takeAction(1, 'forest').ok).toBe(true)
+    advanceTurn(session)
 
     const resp = session.takeAction(0, 'farmland')
     expect(resp.ok).toBe(true)
@@ -259,12 +245,13 @@ describe('A025_Bassinet session', () => {
 
   it('case 10: 2 occupants on first non-accum — rejected', () => {
     const session = baseSetup()
-    const state = session.getState().state
-    const p1 = state.players[0]!
-    simulatePlacement(state, p1, 'farmland', '1')
-    simulatePlacement(state, p1, 'farmland', '2')
-    state.currentPlayerIndex = 1
-    session.loadState(state)
+    expect(completeFarmland(session, 0).ok).toBe(true)
+    advanceTurn(session)
+    expect(completeFarmland(session, 1).ok).toBe(true)
+    advanceTurn(session)
+    expect(session.takeAction(0, 'forest').ok).toBe(true)
+    advanceTurn(session)
+    expect(session.state.actionSpaces.find((s) => s.id === 'farmland')!.takenBy).toHaveLength(2)
 
     const resp = session.takeAction(1, 'farmland')
     expect(resp.ok).toBe(false)

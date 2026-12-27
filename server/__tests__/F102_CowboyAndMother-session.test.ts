@@ -3,8 +3,10 @@ import { markAllWorkersUsed, setActiveWorkerCount } from '../../shared/domain/pl
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
 import { confirmNextPlayer } from './_helpers/pending-confirms'
 import { cardSession, disposeCardSessions, goodsOf, ok, settle, use, waiting } from './_helpers/single-card-session'
+import { commit, finishRound, turn, wholeRound, type Answer } from './_helpers/whole-round'
 
 const CARD_ID = 'F102_CowboyAndMother'
+const SWAGMAN = 'A129_Swagman'
 afterEach(disposeCardSessions)
 
 const setup = (round: number, { people = 2, played = true } = {}) => cardSession({ round }, (player, state) => {
@@ -80,17 +82,42 @@ describe('F102 Cowboy and Mother', () => {
     expect(paid(endWork(setup(5, { played: false }), []))).toBe(false)
   })
 
-  it.each([
-    { uses: 2, expected: true },
-    { uses: 3, expected: false },
-  ])('counts $uses uses of action spaces, not distinct spaces', ({ uses, expected }) => {
-    const session = setup(5)
-    const owner = session.state.players[0]!
-    session.state.events.push(...Array.from({ length: uses }, (_, index) => ({
-      type: 'actionSpace.useStarted' as const, useId: `use-${index}`, spaceId: index < 2 ? 'day-laborer' : 'fishing',
-      newPlacement: index === 0, accumulation: {}, workPhase: true, actorPlayerId: owner.id,
-      id: `event-${index}`, schemaVersion: 1, round: 5,
-    }) as unknown as typeof session.state.events[number]))
-    expect(paid(endWork(session, []))).toBe(expected)
+  const choose = (value: string): Answer => ({ playerIndex }, session) => session.resolveChoice(playerIndex, value)
+  const swagman: Answer = ({ playerIndex, request }, session) =>
+    session.resolveChoice(playerIndex, request.options!.find(entry => entry.value !== '__skip__')!.value)
+  const earnedIn = (session: GameSession, round: number) => session.state.events.flatMap(event =>
+    event.type === 'resource.moved' && event.sourceCardId === CARD_ID && event.round === round ? [event.resources] : [])
+  const threeUses = [swagman, commit({ stables: [{ row: 0, col: 2 }] })]
+  const twoPeople = (zone: 'hand' | 'played', firstPerson: Answer[]) => {
+    const session = wholeRound({ round: 5 }, (player, state) => {
+      for (const seat of state.players) seat.resources.food = 20
+      player.occupationPlayed = [SWAGMAN, ...(zone === 'played' ? [CARD_ID] : [])]
+      if (zone === 'hand') player.occupationHand = [CARD_ID]
+      player.resources.wood = 2
+      player.pastures = []
+    })
+    const { round } = session.state
+    turn(session, 0, 'grain-seeds', ...firstPerson)
+    turn(session, 1, 'forest')
+    turn(session, 0, zone === 'hand' ? 'lessons' : 'clay-pit')
+    expect(session.state.players[0]!.occupationPlayed).toContain(CARD_ID)
+    finishRound(session)
+    return { session, round }
+  }
+
+  it.each(['hand', 'played'] as const)('counts uses of action spaces, not people placed, with the card %s', zone => {
+    const two = twoPeople(zone, [choose('__skip__')])
+    expect(earnedIn(two.session, two.round)).toEqual([{ food: 1 }])
+    const three = twoPeople(zone, threeUses)
+    expect(three.session.state.players[0]!.stableTiles).toHaveLength(1)
+    expect(earnedIn(three.session, three.round)).toEqual([])
+  })
+
+  it('starts the count again in the next round', () => {
+    const { session, round } = twoPeople('played', threeUses)
+    expect(earnedIn(session, round)).toEqual([])
+    finishRound(session)
+    expect(session.state.round).toBe(round + 2)
+    expect(earnedIn(session, round + 1)).toEqual([{ food: 1 }])
   })
 })

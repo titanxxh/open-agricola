@@ -1,6 +1,7 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardImpl } from '../registry'
 import { gainLeaf } from '../helpers/pay-gain-node'
+import { getRoundPersonPlacementDetails } from '../helpers/round-placement'
 
 const CARD_ID = 'H101_ChurchWarden'
 
@@ -11,11 +12,9 @@ const cardImpl = {
       const wood = [1, 3, 6, 9].filter(n => 14 - state.round >= n).length
       if (wood) return gainLeaf(CARD_ID, { wood })
     },
-    computeSharedPostScore: state => state.players.flatMap(p => {
-      const count = state.events.filter(e => e.type === 'actionSpace.useStarted' && e.round === 14
-        && e.actorPlayerId === p.id && e.newPlacement && e.personUse).length
-      return count >= 5 ? [{ playerId: p.id, score: 3 }] : []
-    }),
+    computeSharedPostScore: state => state.round !== 14 ? [] : state.players
+      .filter(p => getRoundPersonPlacementDetails(p).length >= 5)
+      .map(p => ({ playerId: p.id, score: 3 })),
   },
 } satisfies CardImpl
 

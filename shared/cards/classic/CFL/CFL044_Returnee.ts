@@ -1,6 +1,6 @@
 import { defineOccupationCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
-import { getLastWorkPhaseSpaceId } from '../../helpers/round-placement'
+import { lastWorkPhaseSpaceListener, readLastWorkPhaseSpace } from '../../helpers/round-record'
 import { gainLeaf } from '../../helpers/pay-gain-node'
 import { ACTION_SPACE_ATTACHMENTS_KEY, getActionSpaceAttachments, readCardExtraData } from '../../helpers/card-state'
 
@@ -10,7 +10,7 @@ const cardImpl = {
   effect: {
     id: CARD_ID,
     onAllWorkersPlaced: (state, player) => {
-      const spaceId = getLastWorkPhaseSpaceId(state, player)
+      const spaceId = readLastWorkPhaseSpace(state, player, CARD_ID)
       return {
         type: 'seq',
         children: [
@@ -35,6 +35,7 @@ const cardImpl = {
     },
   },
   listeners: [
+    lastWorkPhaseSpaceListener(CARD_ID),
     {
       id: CARD_ID + '-retrieve',
       cardIds: [CARD_ID],
