@@ -38,7 +38,7 @@ it.each([
 })
 
 it('keeps ordinary two-player games outside Team scoring', () => {
-  const session = createOpeningSession({ seed: 42,
+  const session = createOpeningSession({ seed: 42, options: { deckIds: ['A', 'B', 'C', 'D', 'E'] },
     expected: { phase: 'playing', roundPhase: 'work', interaction: { stateId: 'idle' } } })
   try {
     expect(session.state).not.toHaveProperty('team')
