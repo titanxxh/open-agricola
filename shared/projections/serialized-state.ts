@@ -123,13 +123,6 @@ const isHiddenHandCardEvent = (
   )
 }
 
-type VisibleEventSeqView = {
-  eventSeqByKey: ReadonlyMap<string, number>
-  eventSeqByOriginalSeq: ReadonlyMap<number, number>
-  nextEventSeq: number
-  maxVisibleSeqAt: (originalMaxSeq: number) => number
-}
-
 type HiddenHandEventRefs = {
   currentEventKeys: ReadonlySet<string>
   hiddenCanceledPacketSeqsByKey: ReadonlyMap<string, readonly number[]>
@@ -143,7 +136,6 @@ type HiddenHandVisibility = {
   base: SerializedGameState
   hiddenCardIds: ReadonlyMap<string, ReadonlySet<string>>
   hiddenRefs: HiddenHandEventRefs
-  seqView: VisibleEventSeqView | null
 }
 
 const eventRefKey = (id: string, seq: number): string => `${id}\u0000${seq}`
@@ -222,60 +214,23 @@ const isHiddenCommittedArchiveEntry = (
   }) ?? false
 }
 
-const visibleEventRefs = (
-  base: SerializedGameState,
+const countVisibleEvents = (
+  events: readonly GameEvent[],
   hiddenRefs: HiddenHandEventRefs,
-): Array<{ id: string; seq: number }> => {
-  const refs = base.events
-    .filter((event) => !isHiddenCurrentEvent(event, hiddenRefs))
-    .map((event) => ({ id: event.id, seq: event.seq }))
-  for (const packet of base.publicEventArchive) {
-    if (packet.type === 'publicEvents.committed') {
-      packet.eventIds.forEach((id, index) => {
-        const seq = packet.eventSeqs[index]!
-        if (!isHiddenCommittedArchiveEntry(id, seq, packet.packetSeq, hiddenRefs)) {
-          refs.push({ id, seq })
-        }
-      })
-      continue
-    }
-    packet.canceledEvents
-      .filter((event) => !isHiddenCanceledEvent(event, packet.packetSeq, hiddenRefs))
-      .forEach((event) => refs.push({ id: event.id, seq: event.seq }))
+): number[] => {
+  const visibleSeqs: number[] = []
+  let count = 0
+  for (const event of events) {
+    if (!isHiddenCurrentEvent(event, hiddenRefs)) count += 1
+    visibleSeqs[event.seq] = count
   }
-  return refs
+  return visibleSeqs
 }
 
-const createVisibleEventSeqView = (
-  base: SerializedGameState,
-  hiddenRefs: HiddenHandEventRefs,
-): VisibleEventSeqView | null => {
-  if (!hiddenRefs.hasHiddenEvents) return null
-  const eventSeqByKey = new Map<string, number>()
-  const eventSeqByOriginalSeq = new Map<number, number>()
-  let nextSeq = 1
-  for (const ref of visibleEventRefs(base, hiddenRefs).sort((left, right) => left.seq - right.seq)) {
-    const key = eventRefKey(ref.id, ref.seq)
-    if (eventSeqByKey.has(key)) continue
-    eventSeqByKey.set(key, nextSeq)
-    eventSeqByOriginalSeq.set(ref.seq, nextSeq)
-    nextSeq += 1
-  }
-  const nextEventSeq = base.events
-    .filter((event) => !isHiddenCurrentEvent(event, hiddenRefs))
-    .reduce((maxSeq, event) => Math.max(maxSeq, eventSeqByKey.get(gameEventRefKey(event)) ?? event.seq), 0) + 1
-  return {
-    eventSeqByKey,
-    eventSeqByOriginalSeq,
-    nextEventSeq,
-    maxVisibleSeqAt: (originalMaxSeq) => {
-      let maxSeq = 0
-      for (const [originalSeq, visibleSeq] of eventSeqByOriginalSeq.entries()) {
-        if (originalSeq <= originalMaxSeq) maxSeq = Math.max(maxSeq, visibleSeq)
-      }
-      return maxSeq
-    },
-  }
+const visibleSeqAt = (visibleSeqs: readonly number[], originalSeq: number): number => {
+  let seq = originalSeq
+  while (seq > 0 && visibleSeqs[seq] === undefined) seq -= 1
+  return visibleSeqs[seq] ?? 0
 }
 
 const createHiddenHandVisibility = (
@@ -284,8 +239,7 @@ const createHiddenHandVisibility = (
 ): HiddenHandVisibility => {
   const hiddenCardIds = hiddenHandCardIdsByPlayer(base.players, visiblePlayerIds)
   const hiddenRefs = createHiddenHandEventRefs(base, hiddenCardIds)
-  const seqView = createVisibleEventSeqView(base, hiddenRefs)
-  return { base, hiddenCardIds, hiddenRefs, seqView }
+  return { base, hiddenCardIds, hiddenRefs }
 }
 
 const maskParentCandidates = (
@@ -323,19 +277,19 @@ const filterParentSelectionForPlayer = (
   }
 }
 
-const remapEventSeq = (event: GameEvent, seqView: VisibleEventSeqView | null): GameEvent => {
-  const seq = seqView?.eventSeqByKey.get(gameEventRefKey(event)) ?? event.seq
-  return seq === event.seq ? event : inheritHistoryRecordIdentity(event, { ...event, seq }) as GameEvent
-}
+const renumberEventRef = <T extends { id: string; seq: number }>(ref: T, seq: number): T =>
+  seq === ref.seq ? ref : { ...ref, id: ref.id === String(ref.seq) ? String(seq) : ref.id, seq }
+
+const renumberEvent = (event: GameEvent, seq: number): GameEvent =>
+  inheritHistoryRecordIdentity(event, renumberEventRef(event, seq))
 
 const filterHiddenHandEvents = (
   events: readonly GameEvent[],
   hiddenRefs: HiddenHandEventRefs,
-  seqView: VisibleEventSeqView | null,
-): GameEvent[] =>
-  events
-    .filter((event) => !isHiddenCurrentEvent(event, hiddenRefs))
-    .map((event) => remapEventSeq(event, seqView))
+): GameEvent[] => {
+  const visible = events.filter((event) => !isHiddenCurrentEvent(event, hiddenRefs))
+  return hiddenRefs.hasHiddenEvents ? visible.map((event, index) => renumberEvent(event, index + 1)) : visible
+}
 
 const hasUnchangedArchiveFields = (packet: PublicEventArchivePacket): boolean => {
   if (packet.type === 'publicEvents.committed') {
@@ -357,58 +311,53 @@ const hasUnchangedArchiveFields = (packet: PublicEventArchivePacket): boolean =>
 }
 
 const filterHiddenHandArchive = (
-  archive: readonly PublicEventArchivePacket[],
+  { events, publicEventArchive }: Pick<SerializedGameState, 'events' | 'publicEventArchive'>,
   hiddenRefs: HiddenHandEventRefs,
-  seqView: VisibleEventSeqView | null,
-): PublicEventArchivePacket[] => {
-  const filtered: PublicEventArchivePacket[] = []
-  let packetSeq = 1
-  for (const packet of archive) {
-    if (!seqView && hasUnchangedArchiveFields(packet)) {
-      filtered.push(packet)
-      packetSeq += 1
+): Map<PublicEventArchivePacket, PublicEventArchivePacket> => {
+  const filtered = new Map<PublicEventArchivePacket, PublicEventArchivePacket>()
+  const visibleSeqs = hiddenRefs.hasHiddenEvents ? countVisibleEvents(events, hiddenRefs) : null
+  for (const packet of publicEventArchive) {
+    if (!visibleSeqs && hasUnchangedArchiveFields(packet)) {
+      filtered.set(packet, packet)
       continue
     }
+    const packetSeq = filtered.size + 1
+    const envelope = visibleSeqs ? { id: String(packetSeq), packetSeq } : {}
     if (packet.type === 'publicEvents.committed') {
-      const visible = packet.eventIds
-        .map((id, index) => ({
-          id,
-          originalSeq: packet.eventSeqs[index]!,
-        }))
-        .filter((event) => !isHiddenCommittedArchiveEntry(event.id, event.originalSeq, packet.packetSeq, hiddenRefs))
-        .map((event) => ({
-          id: event.id,
-          seq: seqView?.eventSeqByKey.get(eventRefKey(event.id, event.originalSeq)) ?? event.originalSeq,
-        }))
+      const visible = packet.eventIds.flatMap((id, index) => {
+        const seq = packet.eventSeqs[index]!
+        const hidden = isHiddenCommittedArchiveEntry(id, seq, packet.packetSeq, hiddenRefs)
+        if (visibleSeqs) visibleSeqs[seq] = visibleSeqAt(visibleSeqs, seq - 1) + (hidden ? 0 : 1)
+        return hidden ? [] : [renumberEventRef({ id, seq }, visibleSeqs?.[seq] ?? seq)]
+      })
       if (visible.length === 0) continue
       const eventSeqs = visible.map((event) => event.seq)
-      filtered.push(inheritHistoryRecordIdentity(packet, {
+      filtered.set(packet, inheritHistoryRecordIdentity(packet, {
         ...packet,
-        id: seqView ? String(packetSeq) : packet.id,
-        packetSeq: seqView ? packetSeq : packet.packetSeq,
+        ...envelope,
         eventIds: visible.map((event) => event.id),
         eventSeqs,
         firstEventSeq: eventSeqs[0]!,
         lastEventSeq: eventSeqs[eventSeqs.length - 1]!,
       }))
-      packetSeq += 1
       continue
     }
-    const canceledEvents = packet.canceledEvents
+    const visible = packet.canceledEvents
       .filter((event) => !isHiddenCanceledEvent(event, packet.packetSeq, hiddenRefs))
-      .map((event) => remapEventSeq(event, seqView))
-    if (canceledEvents.length === 0) continue
-    filtered.push(inheritHistoryRecordIdentity(packet, {
+    if (visible.length === 0) continue
+    const nextMaxSeq = visibleSeqs ? visibleSeqAt(visibleSeqs, packet.nextMaxSeq) : packet.nextMaxSeq
+    const canceledEvents = visibleSeqs
+      ? visible.map((event, index) => renumberEvent(event, nextMaxSeq + index + 1))
+      : visible
+    filtered.set(packet, inheritHistoryRecordIdentity(packet, {
       ...packet,
-      id: seqView ? String(packetSeq) : packet.id,
-      packetSeq: seqView ? packetSeq : packet.packetSeq,
-      previousMaxSeq: seqView ? seqView.maxVisibleSeqAt(packet.previousMaxSeq) : packet.previousMaxSeq,
-      nextMaxSeq: seqView ? seqView.maxVisibleSeqAt(packet.nextMaxSeq) : packet.nextMaxSeq,
+      ...envelope,
+      previousMaxSeq: visibleSeqs ? nextMaxSeq + visible.length : packet.previousMaxSeq,
+      nextMaxSeq,
       canceledEvents,
       canceledEventIds: canceledEvents.map((event) => event.id),
       canceledSeqs: canceledEvents.map((event) => event.seq),
     }))
-    packetSeq += 1
   }
   return filtered
 }
@@ -439,52 +388,22 @@ const findCancellationPacket = (
   return null
 }
 
-const filterPublicEventCancellation = (
-  cancellation: PublicEventCancellation,
-  packet: PublicEventCanceledPacket | null,
-  hiddenRefs: HiddenHandEventRefs,
-  seqView: VisibleEventSeqView | null,
-): PublicEventCancellation | null => {
-  if (!seqView) return cancellation
-  const visible = packet
-    ? packet.canceledEvents
-        .filter((event) => !isHiddenCanceledEvent(event, packet.packetSeq, hiddenRefs))
-        .map((event) => remapEventSeq(event, seqView))
-    : cancellation.canceledEventIds
-        .map((id, index) => ({ id, originalSeq: cancellation.canceledSeqs[index]! }))
-        .filter((event) => seqView.eventSeqByKey.has(eventRefKey(event.id, event.originalSeq)))
-        .map((event) => ({
-          id: event.id,
-          seq: seqView.eventSeqByKey.get(eventRefKey(event.id, event.originalSeq))!,
-        }))
-  if (visible.length === 0) return null
-  return {
-    ...cancellation,
-    previousMaxSeq: seqView.maxVisibleSeqAt(cancellation.previousMaxSeq),
-    nextMaxSeq: seqView.maxVisibleSeqAt(cancellation.nextMaxSeq),
-    canceledEventIds: visible.map((event) => event.id),
-    canceledSeqs: visible.map((event) => event.seq),
-  }
-}
-
 export const filterSerializedCancellationsForPlayer = (
   baseState: SerializedGameState,
   visiblePlayerIds: readonly string[],
   cancellations: readonly PublicEventCancellation[] | undefined,
 ): PublicEventCancellation[] | undefined => {
   if (!cancellations?.length) return undefined
-  const { base, hiddenRefs, seqView } = createHiddenHandVisibility(
-    baseState,
-    visiblePlayerIds,
-  )
-  const filtered = cancellations
-    .map((cancellation) => filterPublicEventCancellation(
-      cancellation,
-      findCancellationPacket(base.publicEventArchive, cancellation),
-      hiddenRefs,
-      seqView,
-    ))
-    .filter((cancellation): cancellation is PublicEventCancellation => cancellation !== null)
+  const { base, hiddenRefs } = createHiddenHandVisibility(baseState, visiblePlayerIds)
+  if (!hiddenRefs.hasHiddenEvents) return [...cancellations]
+  const archive = filterHiddenHandArchive(base, hiddenRefs)
+  const filtered = cancellations.flatMap((cancellation) => {
+    const packet = findCancellationPacket(base.publicEventArchive, cancellation)
+    const visible = packet && archive.get(packet)
+    if (visible?.type !== 'publicEvents.canceled') return []
+    const { reason, previousMaxSeq, nextMaxSeq, canceledEventIds, canceledSeqs } = visible
+    return [{ reason, previousMaxSeq, nextMaxSeq, canceledEventIds, canceledSeqs }]
+  })
   return filtered.length > 0 ? filtered : undefined
 }
 
@@ -520,7 +439,7 @@ export const filterSerializedStateForPlayer = (
       players: base.players.map(player => ({ ...player, moorSpecialActionAvailability:
         Object.fromEntries(Object.entries(player.moorSpecialActionAvailability).filter(([id]) => ids.has(id))) })) }
   }
-  const { hiddenCardIds, hiddenRefs, seqView } = createHiddenHandVisibility(
+  const { hiddenCardIds, hiddenRefs } = createHiddenHandVisibility(
     base,
     visiblePlayerIds,
   )
@@ -604,8 +523,8 @@ export const filterSerializedStateForPlayer = (
           },
     ]),
   )
-  const filteredEvents = filterHiddenHandEvents(base.events, hiddenRefs, seqView)
-  const filteredPublicEventArchive = filterHiddenHandArchive(base.publicEventArchive, hiddenRefs, seqView)
+  const filteredEvents = filterHiddenHandEvents(base.events, hiddenRefs)
+  const filteredPublicEventArchive = [...filterHiddenHandArchive(base, hiddenRefs).values()]
   const revealedByEffect = new Set(base.events.flatMap((event) =>
     event.type === 'action.revealed' && base.roundActionOrder[event.roundSlot - 1] === event.actionId
       ? [event.roundSlot]
@@ -623,8 +542,8 @@ export const filterSerializedStateForPlayer = (
           futureMeeples: base.futureMeeples.map((meeple) =>
             isRevealed(meeple.round) ? meeple : { ...meeple, actionId: null }),
         }),
-    nextEventSeq: seqView?.nextEventSeq ?? base.nextEventSeq,
-    nextPublicEventArchivePacketSeq: seqView
+    nextEventSeq: hiddenRefs.hasHiddenEvents ? filteredEvents.length + 1 : base.nextEventSeq,
+    nextPublicEventArchivePacketSeq: hiddenRefs.hasHiddenEvents
       ? filteredPublicEventArchive.length + 1
       : base.nextPublicEventArchivePacketSeq,
     players: filteredPlayers,

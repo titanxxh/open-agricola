@@ -67,13 +67,13 @@
 - `publicEventArchive` 是只追加的 metadata：`publicEvents.committed` 与 `publicEvents.canceled` 包，写入前校验。规则和 listener 从不读取它。运行时 `publicEventCancellations` 只是恢复响应的 metadata，与归档一样按视角过滤和重映射；重连与 `getState` 从不重放它们。
 - 只有 `visibility: 'public'` 的事件进入 `GameState.events`。`privateEvents` 是按视角同步私有提示和手牌 / 选秀变化的层，从不进入 Replay 或规则。
 
-**种子与视角投影。** Game Seed 只在服务端可见（[ADR 0020](../adr/0020-game-seed-is-server-private-and-unguessable.md)）；`shared/utils/rng.ts` 负责宽种子与指定种子。`filterSerializedStateForPlayer` 接收 `visiblePlayerIds: readonly string[]`，空集合表示观众。只有集合内座位的手牌、声明为私有的卡牌状态、当前轮抽包、父母卡选择和私有抽牌候选可见。它对所有视角删除 `gameSeed`，并把每张未翻开的轮次卡返回为 `null`，包括 `roundActionOrder` 和安排在该卡上的货物的 `actionId`（卡牌效果可通过公开的 `action.revealed` 事件提前翻开）。实时同步、Bug Report 证据与 Replay 座位视角共用此投影。开发房间的 `dev-viewer` 同步保留轮次卡顺序，但仍删除种子；`debug` 是热座房间和开发房间未遮蔽读取用的完整状态。
+**种子与视角投影。** Game Seed 只在服务端可见（[ADR 0020](../adr/0020-game-seed-is-server-private-and-unguessable.md)）；`shared/utils/rng.ts` 负责宽种子与指定种子。`filterSerializedStateForPlayer` 接收 `visiblePlayerIds: readonly string[]`，空集合表示观众。只有集合内座位的手牌、声明为私有的卡牌状态、当前轮抽包、父母卡选择和私有抽牌候选可见。其他座位手牌中某张卡的事件和日志，在它离开该手牌前不发送；其余事件、归档包和取消记录的编号（`id`、`seq`）重新排列，如同未发送的事件从未提交过，因此不会因跳号暴露这张卡。同理，其他公开标识也不按事件计数：`useId` 按行动格使用次数计数。它对所有视角删除 `gameSeed`，并把每张未翻开的轮次卡返回为 `null`，包括 `roundActionOrder` 和安排在该卡上的货物的 `actionId`（卡牌效果可通过公开的 `action.revealed` 事件提前翻开）。实时同步、Bug Report 证据与 Replay 座位视角共用此投影。开发房间的 `dev-viewer` 同步保留轮次卡顺序，但仍删除种子；`debug` 是热座房间和开发房间未遮蔽读取用的完整状态。
 
 **持久化形状。** `SerializedGameState` 是公开的网络与 Replay 表示，其 `engineStack` 永远为空。`PersistedSessionSnapshot` 保存权威 `state`、公开 `frame` 和服务端私有的 `sessionCursor`（引擎恢复数据、历史、暂定续行 metadata），后者从不发给任何视角。同步版本和连接不属于 `GameState`。
 
 **Played Card Chronology。** 快照玩家通过 `playedCardChronology` 按展示顺序提供带类型的卡牌 key。序列化在应用 History Window 之前，从完整有效的 `card.played` 和 `card.swappedWithBoard` 历史提取当前在场牌最近一次入场。是否在场以当前已打出区为准；牌上状态变化与能力触发不改变顺序。实时各视角和 Replay Board 读取同一投影。权威 rehydration 移除该字段，撤销与恢复后从有效历史重新生成。开发或测试预置且没有入场事件的牌保留在未定时前缀中，该前缀不能证明时间顺序。父母卡保持独立区域。测试：`server/__tests__/played-card-chronology-session.test.ts`、`e2e-tests/played-card-chronology.spec.ts`。
 
-测试：`shared/events/__tests__/{event-mapping-policy,log-mapper}.test.ts`、`shared/session/__tests__/{serialization-filter,serialization-visible-seats,serialization-archive-projection}.test.ts`。
+测试：`shared/events/__tests__/{event-mapping-policy,log-mapper}.test.ts`、`shared/session/__tests__/{serialization-filter,serialization-visible-seats,serialization-archive-projection}.test.ts`、`server/__tests__/hand-card-state-privacy-session.test.ts`。
 
 ## PlayerState 按职责划分
 
