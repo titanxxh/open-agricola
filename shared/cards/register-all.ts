@@ -1256,6 +1256,7 @@ import { G023_Woodwork } from './G/G023_Woodwork'
 import { G024_MoorPond } from './G/G024_MoorPond'
 import { G025_Runestone } from './G/G025_Runestone'
 import { G026_FruitTart } from './G/G026_FruitTart'
+import { G027_Negotiation } from './G/G027_Negotiation'
 import { G028_Dictionary } from './G/G028_Dictionary'
 import { G029_Leftovers } from './G/G029_Leftovers'
 import { G030_CuredMeat } from './G/G030_CuredMeat'
@@ -1511,6 +1512,7 @@ import { H126_RenovationAssistant } from './H/H126_RenovationAssistant'
 import { H127_MotherOfTwins } from './H/H127_MotherOfTwins'
 import { H128_NewlyRich } from './H/H128_NewlyRich'
 import { H129_FreedomFighter } from './H/H129_FreedomFighter'
+import { H130_CrownPrince } from './H/H130_CrownPrince'
 import { H131_Manufacturer } from './H/H131_Manufacturer'
 import { H133_OvenCleaner } from './H/H133_OvenCleaner'
 import { H134_WoodenHutWhittler } from './H/H134_WoodenHutWhittler'
@@ -2937,6 +2939,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'G024_MoorPond': G024_MoorPond.impl,
   'G025_Runestone': G025_Runestone.impl,
   'G026_FruitTart': G026_FruitTart.impl,
+  'G027_Negotiation': G027_Negotiation.impl,
   'G028_Dictionary': G028_Dictionary.impl,
   'G029_Leftovers': G029_Leftovers.impl,
   'G030_CuredMeat': G030_CuredMeat.impl,
@@ -3192,6 +3195,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'H127_MotherOfTwins': H127_MotherOfTwins.impl,
   'H128_NewlyRich': H128_NewlyRich.impl,
   'H129_FreedomFighter': H129_FreedomFighter.impl,
+  'H130_CrownPrince': H130_CrownPrince.impl,
   'H131_Manufacturer': H131_Manufacturer.impl,
   'H133_OvenCleaner': H133_OvenCleaner.impl,
   'H134_WoodenHutWhittler': H134_WoodenHutWhittler.impl,

@@ -16772,7 +16772,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {
       "stone": 1
     },
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -21339,7 +21339,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "3+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {

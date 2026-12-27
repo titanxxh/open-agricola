@@ -1,5 +1,6 @@
 import type { ActionFlow, PlayerState } from '../../contract/types'
 import { getMajorCardMetadata } from '../major/metadata'
+import { isMinorCardId } from './card-type'
 import { isImprovementPledged } from '../../domain/pledged-improvement'
 
 export const JOINERY_IDS: readonly string[] = ['Major_Joinery', 'Major_Joinery2']
@@ -31,7 +32,7 @@ export const returnCopyChoices = (sourceCard: string, copies: readonly string[])
       sourceCard,
       ...(sameName
         ? { choiceLabelKey: 'ui.interactionUseCard', choiceLabelParams: { card: majorCopyLabel(cardId) } }
-        : { choiceLabelKey: `improvements.${cardId}.name` }),
+        : { choiceLabelKey: `${isMinorCardId(cardId) ? 'minorImprovements' : 'improvements'}.${cardId}.name` }),
       params: { kind: 'return-card-to-board', cardId },
     }
   })
