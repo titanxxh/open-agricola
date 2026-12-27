@@ -1189,7 +1189,7 @@ export function engineProceed(
           interrupted.setPending({ ...pending, refreshAfterAnytime: true })
         }
       }
-      const sourceCard = getNodeSourceCard(node)
+      const sourceCard = node.anytimeSourceCard
       const eventFrame = int.events.beginFrame({ actorPlayerId: context.player.id, sourceActionId: 'anytime', sourceCardId: sourceCard })
       eventFrame.sink.emit<'anytime.completed'>({
         type: 'anytime.completed', anytimeActionId: node.anytimeActionId,

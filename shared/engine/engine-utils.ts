@@ -473,6 +473,7 @@ export function cloneNode(int: EngineInternals, node: EngineNode): EngineNode {
       node.children.map((child) => cloneNode(int, child)),
     )
     clone.anytimeActionId = node.anytimeActionId
+    clone.anytimeSourceCard = node.anytimeSourceCard
     clone.anytimeActivation = node.anytimeActivation
     if (node.completionPhase) clone.completionPhase = { ...node.completionPhase }
     if (node.completion) {
@@ -1011,6 +1012,7 @@ function buildFlowNodeContent(
     })
     const sequence = new SequenceNode(nextSequenceId(), children)
     sequence.anytimeActionId = flow.anytimeActionId
+    if (flow.anytimeActionId) sequence.anytimeSourceCard = flow.sourceCard
     sequence.anytimeActivation = flow.anytimeActivation
     const scope = flow.moorCompletion
       ? wrapPrimaryBody(nextSequenceId('moor-completion'), sequence, { kind: 'moor', frame: flow.moorCompletion }, flow.moorCompletion.playerId)
