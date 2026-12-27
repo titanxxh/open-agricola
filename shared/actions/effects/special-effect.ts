@@ -61,7 +61,7 @@ type ResourceAccumulationTarget =
 
 export type SpecialEffectParams =
   | { kind: 'increment-extra-data'; key: string; amount: number }
-  | { kind: 'set-extra-data'; key: string; value: unknown }
+  | { kind: 'set-extra-data'; key: string; value: unknown; silent?: true }
   | { kind: 'set-private-data'; key: string; value: unknown }
   | {
       kind: 'record-scoring-reserve-bonus'
@@ -197,7 +197,7 @@ export const specialEffectAction: ActionDefinition = {
       case 'increment-counter':
       case 'set-counter':
         applyCardStorageOperation(target, sourceCard, p)
-        emitCardStateChanged(eventSink, sourceCard, target, p.key)
+        if (!('silent' in p && p.silent)) emitCardStateChanged(eventSink, sourceCard, target, p.key)
         return { type: 'ok' }
       case 'set-private-data':
         writePrivateCardData(target, sourceCard, p.key, p.value)

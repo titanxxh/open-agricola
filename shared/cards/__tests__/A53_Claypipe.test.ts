@@ -66,7 +66,7 @@ describe('A053_Claypipe', () => {
   it('triggers on return home when 7 building resources were gained before playing it', () => {
     const player = createPlayer()
     const state = createState(player)
-    player.cardStates.A053_Claypipe = { extraData: { workPhaseTally: { round: 3, amount: 7 } } }
+    player.cardStates.A053_Claypipe = { extraData: { workPhaseTally: { round: 3, amounts: { [player.id]: 7 } } } }
 
     const playResult = playImprovement(state, player, 'minor:A053_Claypipe', 'any')
     expect(playResult.type).toBe('ok')
@@ -83,7 +83,7 @@ describe('A053_Claypipe', () => {
   it('does not trigger on return home when only 6 building resources were gained before playing it', () => {
     const player = createPlayer()
     const state = createState(player)
-    player.cardStates.A053_Claypipe = { extraData: { workPhaseTally: { round: 3, amount: 6 } } }
+    player.cardStates.A053_Claypipe = { extraData: { workPhaseTally: { round: 3, amounts: { [player.id]: 6 } } } }
 
     const playResult = playImprovement(state, player, 'minor:A053_Claypipe', 'any')
     expect(playResult.type).toBe('ok')

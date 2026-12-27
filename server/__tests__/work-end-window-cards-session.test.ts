@@ -312,7 +312,7 @@ describe('moved cards that depend on the order inside the window', () => {
       const owner = state.players[0]!
       owner.occupationPlayed = [HEWER]
       owner.minorPlayed = [CLAYPIPE]
-      owner.cardStates[CLAYPIPE] = { extraData: { workPhaseTally: { round: 5, amount: 6 } } }
+      owner.cardStates[CLAYPIPE] = { extraData: { workPhaseTally: { round: 5, amounts: { [owner.id]: 6 } } } }
     }, { 0: ['forest', 'reed-bank'] })
     const response = toNextRound(session, session.performRoundEnd(), 5)
     expect(response.state.players[0]!.resources).toMatchObject({ stone: 1, food: 13 })
