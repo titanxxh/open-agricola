@@ -118,7 +118,7 @@ describe('dealHands — player-count filter (extra IDs)', () => {
     for (const pc of [1, 2, 3, 4, 5, 6]) {
       let appeared = false
       for (let seed = 1; seed <= 100; seed += 1) {
-        const { minorHands } = dealHands(pc, seed, [NO_RESTRICTION_ID], [])
+        const { minorHands } = dealHands(pc, seed, [NO_RESTRICTION_ID], [], ['A', 'B', 'C', 'D', 'E'])
         if (minorHands.some((h) => h.includes(NO_RESTRICTION_ID))) {
           appeared = true
           break

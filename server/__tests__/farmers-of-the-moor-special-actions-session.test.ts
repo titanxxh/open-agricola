@@ -64,6 +64,7 @@ describe('Farmers of the Moor special actions', () => {
       playerCount: 2,
       enableFarmersOfTheMoor: true,
       allowIncompleteFarmersOfTheMoorMinorDeal: true,
+      deckIds: ['A', 'B', 'C', 'D', 'E'],
     })
 
     expect(session.state.farmersOfTheMoor?.specialActionCards).toEqual([
@@ -85,6 +86,7 @@ describe('Farmers of the Moor special actions', () => {
       playerCount: 2,
       enableFarmersOfTheMoor: true,
       allowIncompleteFarmersOfTheMoorMinorDeal: true,
+      deckIds: ['A', 'B', 'C', 'D', 'E'],
     })
     const player = session.state.players[0]!
     const card = findCardFor(session, 'cut-peat')
@@ -119,6 +121,7 @@ describe('Farmers of the Moor special actions', () => {
       playerCount: 2,
       enableFarmersOfTheMoor: true,
       allowIncompleteFarmersOfTheMoorMinorDeal: true,
+      deckIds: ['A', 'B', 'C', 'D', 'E'],
     })
     const fellPlayer = fellSession.state.players[0]!
     const fellCard = findCardFor(fellSession, 'fell-trees')
@@ -132,6 +135,7 @@ describe('Farmers of the Moor special actions', () => {
       playerCount: 2,
       enableFarmersOfTheMoor: true,
       allowIncompleteFarmersOfTheMoorMinorDeal: true,
+      deckIds: ['A', 'B', 'C', 'D', 'E'],
     })
     const slashPlayer = slashSession.state.players[0]!
     const slashCard = findCardFor(slashSession, 'slash-and-burn')
@@ -159,6 +163,7 @@ describe('Farmers of the Moor special actions', () => {
       playerCount: 2,
       enableFarmersOfTheMoor: true,
       allowIncompleteFarmersOfTheMoorMinorDeal: true,
+      deckIds: ['A', 'B', 'C', 'D', 'E'],
     })
     const p1 = session.state.players[0]!
     const p2 = session.state.players[1]!
@@ -184,6 +189,7 @@ describe('Farmers of the Moor special actions', () => {
       playerCount: 2,
       enableFarmersOfTheMoor: true,
       allowIncompleteFarmersOfTheMoorMinorDeal: true,
+      deckIds: ['A', 'B', 'C', 'D', 'E'],
     })
     const player = session.state.players[0]!
     const card = findCardFor(session, 'horse-market')
@@ -229,6 +235,7 @@ describe('Farmers of the Moor special actions', () => {
       playerCount: 2,
       enableFarmersOfTheMoor: true,
       allowIncompleteFarmersOfTheMoorMinorDeal: true,
+      deckIds: ['A', 'B', 'C', 'D', 'E'],
     })
     const player = session.state.players[0]!
     const card = findCardFor(session, 'horse-market')
@@ -268,6 +275,7 @@ describe('Farmers of the Moor special actions', () => {
       playerCount: 2,
       enableFarmersOfTheMoor: true,
       allowIncompleteFarmersOfTheMoorMinorDeal: true,
+      deckIds: ['A', 'B', 'C', 'D', 'E'],
     })
     const player = session.state.players[0]!
     player.resources.fuel = 1
@@ -301,6 +309,7 @@ describe('Farmers of the Moor special actions', () => {
       playerCount: 2,
       enableFarmersOfTheMoor: true,
       allowIncompleteFarmersOfTheMoorMinorDeal: true,
+      deckIds: ['A', 'B', 'C', 'D', 'E'],
     })
     const player = session.state.players[0]!
     player.resources.food = 1
@@ -335,6 +344,7 @@ describe('Farmers of the Moor special actions', () => {
       playerCount: 2,
       enableFarmersOfTheMoor: true,
       allowIncompleteFarmersOfTheMoorMinorDeal: true,
+      deckIds: ['A', 'B', 'C', 'D', 'E'],
     })
     const p1 = session.state.players[0]!
     const p2 = session.state.players[1]!
