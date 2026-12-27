@@ -76,8 +76,8 @@ const cardImpl = {
     updateInfobox(player, 4)
   },
   onAfterReap: (state, player) => {
-    const grainFields = state.harvestReapSummary?.[player.id]?.grainFields ?? 0
-    if (grainFields <= 0) return
+    const grain = state.harvestReapSummary?.[player.id]?.resources.grain ?? 0
+    if (grain <= 0) return
     return releaseFoodFlow(player)
   },
 },

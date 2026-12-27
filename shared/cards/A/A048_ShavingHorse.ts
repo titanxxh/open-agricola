@@ -3,9 +3,23 @@ import type { CardListenerContext, CardListenerRegistration } from '../card-list
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { hasExchangeGained, hasResourceMovedToPlayer } from '../helpers/event-provenance'
 import { payLeaf, gainLeaf } from '../helpers/pay-gain-node'
+import type { ActionFlow, PlayerState } from '../../contract/types'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'A048_ShavingHorse'
+
+const exchangeFlow = (player: PlayerState): ActionFlow | undefined => {
+  const currentWood = player.resources.wood ?? 0
+  if (currentWood < 5) return
+  return {
+    type: 'seq',
+    optional: currentWood < 7,
+    children: [
+      payLeaf({ cardId: CARD_ID, cost: { wood: 1 } }),
+      gainLeaf(CARD_ID, { food: 3 }),
+    ],
+  }
+}
 
 const checkAndExchange = (
   context: CardListenerContext,
@@ -17,20 +31,8 @@ const checkAndExchange = (
       event.gainedTo.kind === 'player' && event.gainedTo.playerId === playerId,
     )
   if (!gainedWood) return
-  const currentWood = context.player.resources.wood ?? 0
-  if (currentWood < 5) return
-  const mandatory = currentWood >= 7
-  return {
-    flow: {
-      type: 'seq',
-      optional: !mandatory,
-      children: [
-        payLeaf({ cardId: CARD_ID, cost: { wood: 1 } }),
-        gainLeaf(CARD_ID, { food: 3 }),
-      ],
-    },
-    sourceCard: CARD_ID,
-  }
+  const flow = exchangeFlow(context.player)
+  if (flow) return { flow, sourceCard: CARD_ID }
 }
 
 const afterObtainListener: CardListenerRegistration = {
@@ -51,6 +53,11 @@ const afterExchangeListener: CardListenerRegistration = {
 
 const cardImpl = {
   listeners: [afterObtainListener, afterExchangeListener],
+  effect: {
+    id: CARD_ID,
+    onAfterReap: (state, player) => (state.harvestReapSummary?.[player.id]?.resources.wood ?? 0) > 0
+      ? exchangeFlow(player) : undefined,
+  },
   reaches: [] as readonly string[],
 } satisfies CardImpl
 
