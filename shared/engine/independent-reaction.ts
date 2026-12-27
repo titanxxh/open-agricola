@@ -15,7 +15,12 @@ const BOOKKEEPING_SPECIAL_EFFECTS = new Set([
 const hasNoAnimals = (params: Record<string, unknown> | undefined): boolean =>
   !params || Object.entries(params).every(([key, amount]) => !ANIMAL_KEYS.has(key) || !amount)
 
-const isIndependentLeaf = (flow: Extract<ActionFlow, { type: 'leaf' }>): boolean => {
+type LeafFlow = Extract<ActionFlow, { type: 'leaf' }>
+
+const isRecordLeaf = (flow: LeafFlow): boolean =>
+  flow.actionId === 'special-effect' && typeof flow.params?.kind === 'string' && BOOKKEEPING_SPECIAL_EFFECTS.has(flow.params.kind)
+
+const isIndependentLeaf = (flow: LeafFlow): boolean => {
   switch (flow.actionId) {
     case 'gain':
     case 'store-on-card':
@@ -23,20 +28,22 @@ const isIndependentLeaf = (flow: Extract<ActionFlow, { type: 'leaf' }>): boolean
       return hasNoAnimals(flow.params)
     case 'bonus-vp':
       return true
-    case 'special-effect':
-      return typeof flow.params?.kind === 'string' && BOOKKEEPING_SPECIAL_EFFECTS.has(flow.params.kind)
     default:
-      return false
+      return isRecordLeaf(flow)
   }
 }
 
-export const isIndependentReactionFlow = (flow: ActionFlow): boolean => {
+const everyLeaf = (flow: ActionFlow, accepts: (leaf: LeafFlow) => boolean): boolean => {
   if (flow.optional) return false
-  if (flow.type === 'leaf') return isIndependentLeaf(flow)
+  if (flow.type === 'leaf') return accepts(flow)
   if (flow.type !== 'seq' && flow.type !== 'parallel') return false
   if (flow.type === 'parallel' && flow.mode === 'trigger-select') return false
-  return flow.children.every(isIndependentReactionFlow)
+  return flow.children.every(child => everyLeaf(child, accepts))
 }
+
+export const isIndependentReactionFlow = (flow: ActionFlow): boolean => everyLeaf(flow, isIndependentLeaf)
+
+export const isRecordReactionFlow = (flow: ActionFlow): boolean => everyLeaf(flow, isRecordLeaf)
 
 export const isIndependentReactionResult = (result: ActionHookResult | undefined, stageEffect: boolean): boolean => {
   if (!result) return false

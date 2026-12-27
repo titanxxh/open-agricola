@@ -6,6 +6,7 @@ import { serializeSessionSnapshot, rehydrateState } from '../../shared/session/s
 import type { GameState, PlayerState } from '../../shared/contract/types'
 
 const CARD = 'A066_FeedingDish'
+const COLLECT_REACTIONS = ['F089_MasterStableman', 'CWM037_MasterStableman']
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 
@@ -82,16 +83,21 @@ function cookSheep(session: GameSession) {
   const cooked = session.resolveChoice(0, `bulk:${option.value.split(':')[1]}=1`)
   expect(cooked.ok, cooked.error).toBe(true)
   expect(cooked.state.players[0]!.resources).toMatchObject({ sheep: 0, food: 22 })
-  expect(cooked.state.actionSpaces.find(space => space.id === 'sheep-market')!.resources.sheep).toBe(1)
+  expect(cooked.state.actionSpaces.find(space => space.id === 'sheep-market')!.resources.sheep).toBe(2)
   return cooked
+}
+
+function openCollectMenu(state: GameState) {
+  state.players[0]!.occupationPlayed = [...COLLECT_REACTIONS]
+  state.players[0]!.resources.wood = 1
+  state.actionSpaces.find(space => space.id === 'sheep-market')!.resources.sheep = 2
 }
 
 function orderedSetup() {
   return setup(state => {
-    const player = state.players[0]!
-    pasture(player, 'sheep', 1)
-    player.minorPlayed.push('A017_ReclamationPlow', 'B034_SpecialFood')
-    player.improvements = ['Major_Fireplace1']
+    openCollectMenu(state)
+    pasture(state.players[0]!, 'sheep', 1)
+    state.players[0]!.improvements = ['Major_Fireplace1']
   })
 }
 
@@ -214,7 +220,7 @@ describe('A066 Feeding Dish ownership before actual market use', () => {
     const cooked = cookSheep(session)
     expect(cooked.state.players[0]!.resources.grain).toBe(1)
     const response = settle(session, cooked)
-    expect(response.state.players[0]!.resources).toMatchObject({ sheep: 1, grain: 1, food: 22 })
+    expect(response.state.players[0]!.resources).toMatchObject({ sheep: 2, grain: 1, food: 22 })
     expect(grainEvents(response)).toHaveLength(1)
   })
 
@@ -228,12 +234,12 @@ describe('A066 Feeding Dish ownership before actual market use', () => {
     expect(pending.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'select-trigger' } })
     expect(pending.state.players[0]!.resources).toMatchObject({ sheep: 0, grain: 1, food: 22 })
     const response = settle(restored, pending)
-    expect(response.state.players[0]!.resources).toMatchObject({ sheep: 1, grain: 1, food: 22 })
+    expect(response.state.players[0]!.resources).toMatchObject({ sheep: 2, grain: 1, food: 22 })
     expect(grainEvents(response)).toHaveLength(1)
   })
 
   it.each([CARD, 'never-issued-listener'])('rejects a never-issued reaction value %s', choice => {
-    const session = setup(state => { state.players[0]!.minorPlayed.push('A017_ReclamationPlow', 'B034_SpecialFood') })
+    const session = setup(openCollectMenu)
     const pending = session.takeAction(0, 'sheep-market')
     if (pending.interaction.stateId !== 'wait' || pending.interaction.request.kind !== 'select-trigger') throw new Error('Expected before menu')
     expect(pending.interaction.request.options.some(option => option.sourceCard === CARD)).toBe(false)
@@ -241,7 +247,7 @@ describe('A066 Feeding Dish ownership before actual market use', () => {
     expect(forged.ok).toBe(false)
     expect(forged.state).toEqual(pending.state)
     expect(forged.state.players[0]!.resources).toMatchObject({ sheep: 0, grain: 0 })
-    expect(forged.state.actionSpaces.find(space => space.id === 'sheep-market')!.resources.sheep).toBe(1)
+    expect(forged.state.actionSpaces.find(space => space.id === 'sheep-market')!.resources.sheep).toBe(2)
     expect(grainEvents(forged)).toEqual([])
   })
 
@@ -271,8 +277,8 @@ describe('A066 Feeding Dish ownership before actual market use', () => {
     expect(rejected.ok).toBe(false)
     expect(rejected.state).toEqual(pending.state)
     expect(rejected.interaction).toEqual(pending.interaction)
-    const response = settle(session, session.resolveChoice(0, choice.value))
-    expect(response.state.players[0]!.resources).toMatchObject({ sheep: 2, grain: 1 })
+    const response = settle(session, pending)
+    expect(response.state.players[0]!.resources).toMatchObject({ sheep: 3, grain: 1 })
     expect(grainEvents(response)).toHaveLength(1)
   })
 
@@ -281,7 +287,7 @@ describe('A066 Feeding Dish ownership before actual market use', () => {
     const cooked = cookSheep(session)
     expect(cooked.state.players[0]!.resources.grain).toBe(0)
     const response = settle(session, session.takeAction(0, 'sheep-market'))
-    expect(response.state.players[0]!.resources).toMatchObject({ sheep: 1, grain: 0 })
+    expect(response.state.players[0]!.resources).toMatchObject({ sheep: 2, grain: 0 })
     expect(grainEvents(response)).toEqual([])
   })
 
@@ -299,7 +305,7 @@ describe('A066 Feeding Dish ownership before actual market use', () => {
     expect(undone.state.players[0]!.resources).toMatchObject({ sheep: 1, grain: 0 })
     expect(grainEvents(undone)).toEqual([])
     const response = settle(restored, restored.takeAction(0, 'sheep-market'))
-    expect(response.state.players[0]!.resources).toMatchObject({ sheep: 2, grain: 1 })
+    expect(response.state.players[0]!.resources).toMatchObject({ sheep: 3, grain: 1 })
     expect(grainEvents(response)).toHaveLength(1)
   })
 })

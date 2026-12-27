@@ -82,10 +82,10 @@ const resolveAnglerMinor = (session: GameSession) => {
 const ROASTMASTER = 'E166_Roastmaster'
 const SUNDAY_WORKER = 'CWM048_SundayWorker'
 
-const fishingSession = (amount: number, cards: string[]) => createWorkSession({
+const fishingSession = (amount: number, cards: string[], manual: boolean) => createWorkSession({
   options: { playerCount: 4 },
   configure(state) {
-    orderReactionsManually(state)
+    if (manual) orderReactionsManually(state)
     state.round = 7
     const owner = state.players[0]!
     owner.occupationPlayed = [CARD_ID, ...cards]
@@ -146,57 +146,57 @@ describe('A095_Angler session', () => {
   })
 
   it.each([
-    { amount: 2, first: CARD_ID, eligible: true },
-    { amount: 3, first: CARD_ID, eligible: false },
-    { amount: 3, first: ROASTMASTER, eligible: true },
-  ])('Fishing with $amount food and $first first', ({ amount, first, eligible }) => {
-    const session = fishingSession(amount, [ROASTMASTER])
-    let response = session.takeAction(0, 'fishing')
-    const order = expectWait(response).interaction.request
-    expect(order.kind).toBe('select-trigger')
-    expect(order.options?.filter(option => option.sourceCard).map(option => option.sourceCard))
-      .toEqual(expect.arrayContaining([CARD_ID, ROASTMASTER]))
-    response = resolveTriggerIfPresent(session, response, first)
-    const roast = expectWait(resolveTriggerIfPresent(session, response, ROASTMASTER))
-    expect(roast.interaction.sourceCard).toBe(ROASTMASTER)
-    const reorg = expectWait(resolveNonSkipChoice(session, roast))
-    assert.ok(reorg.interaction.request.kind === 'animal-reorg')
-    const restored = restoreSession(session)
-    expect(restored.getState().interaction).toEqual(reorg.interaction)
-    const result = expectWait(restored.resolveChoice(0, 'confirm', reorg.interaction.request.zones))
+    { amount: 2, roast: true, eligible: true },
+    { amount: 3, roast: true, eligible: true },
+    { amount: 3, roast: false, eligible: false },
+  ].flatMap(scenario => [true, false].map(manual => ({ ...scenario, manual }))))(
+    'Fishing with $amount food, Roastmaster used: $roast, reactions ordered manually: $manual', ({ amount, roast, eligible, manual }) => {
+      const session = fishingSession(amount, [ROASTMASTER], manual)
+      let response = expectWait(session.takeAction(0, 'fishing'))
+      expect(response.interaction.request.options?.map(option => option.sourceCard)).not.toContain(CARD_ID)
+      if (roast) {
+        response = expectWait(resolveTriggerIfPresent(session, response, ROASTMASTER))
+        expect(response.interaction.sourceCard).toBe(ROASTMASTER)
+        response = expectWait(resolveNonSkipChoice(session, response))
+        assert.ok(response.interaction.request.kind === 'animal-reorg')
+        const { zones } = response.interaction.request
+        const restored = restoreSession(session)
+        expect(restored.getState().interaction).toEqual(response.interaction)
+        response = expectWait(restored.resolveChoice(0, 'confirm', zones))
+        restored.dispose()
+      } else {
+        response = expectWait(resolveSkipChoice(session, response))
+      }
 
-    expect(result.state.players[0]!.resources.food).toBe(amount - 1)
-    expect(result.state.actionSpaces.find(space => space.id === 'fishing')!.resources.food).toBe(0)
-    if (eligible) {
-      expect(result.interaction.sourceCard).toBe(CARD_ID)
-      expect(result.interaction.request.options?.map(option => option.value)).toContain('__skip__')
-    } else {
-      expect(result.interaction.request.kind).toBe('confirm-next-player')
-    }
-    const use = result.state.events.find(event => event.type === 'actionSpace.useStarted' && event.spaceId === 'fishing')
-    assert.ok(use?.type === 'actionSpace.useStarted')
-    expect(result.state.players[0]!.cardStates[CARD_ID]?.extraData?.[`fishingFood:${use.useId}`]).toBeUndefined()
-    restored.dispose()
-    session.dispose()
-  })
+      expect(response.state.players[0]!.resources.food).toBe(roast ? amount - 1 : amount)
+      expect(response.state.actionSpaces.find(space => space.id === 'fishing')!.resources.food).toBe(0)
+      if (eligible) {
+        expect(response.interaction.sourceCard).toBe(CARD_ID)
+        expect(response.interaction.request.options?.map(option => option.value)).toContain('__skip__')
+      } else {
+        expect(response.interaction.request.kind).toBe('confirm-next-player')
+      }
+      const use = response.state.events.find(event => event.type === 'actionSpace.useStarted' && event.spaceId === 'fishing')
+      assert.ok(use?.type === 'actionSpace.useStarted')
+      expect(response.state.players[0]!.cardStates[CARD_ID]?.extraData?.[`fishingFood:${use.useId}`]).toBeUndefined()
+      session.dispose()
+    })
 
-  it('keeps the first Fishing snapshot when Sunday Worker uses Fishing again without placing a second person', () => {
-    const session = fishingSession(3, [ROASTMASTER, SUNDAY_WORKER])
-    let result = resolveTriggerIfPresent(session, session.takeAction(0, 'fishing'), CARD_ID)
+  it('judges each Fishing use of one person by the food on the space during that use', () => {
+    const session = fishingSession(3, [ROASTMASTER, SUNDAY_WORKER], true)
+    let result = resolveSkipChoice(session, session.takeAction(0, 'fishing'))
+    expect(result.state.players[0]!.resources.food).toBe(3)
+
+    result = resolveTriggerIfPresent(session, result, SUNDAY_WORKER)
+    result = resolveNonSkipChoice(session, result)
     result = resolveTriggerIfPresent(session, result, ROASTMASTER)
     const reorg = expectWait(resolveNonSkipChoice(session, result))
     assert.ok(reorg.interaction.request.kind === 'animal-reorg')
     result = session.resolveChoice(0, 'confirm', reorg.interaction.request.zones)
-    expect(result.state.players[0]!.resources.food).toBe(2)
-
-    result = resolveTriggerIfPresent(session, result, SUNDAY_WORKER)
-    result = resolveNonSkipChoice(session, result)
-    result = resolveTriggerIfPresent(session, result, CARD_ID)
-    result = resolveSkipChoice(session, result)
     expect(expectWait(result).interaction.sourceCard).toBe(CARD_ID)
     const end = expectWait(resolveSkipChoice(session, result))
     expect(end.interaction.request.kind).toBe('confirm-next-player')
-    expect(end.state.players[0]!.resources.food).toBe(3)
+    expect(end.state.players[0]!.resources.food).toBe(4)
     const uses = end.state.events.filter(event => event.type === 'actionSpace.useStarted')
     expect(uses.map(event => [event.spaceId, event.newPlacement])).toEqual([['fishing', true], ['fishing', false]])
     session.dispose()

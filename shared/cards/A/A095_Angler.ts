@@ -20,7 +20,8 @@ const cardImpl = {
     mandatory: true,
     handler: ({ space, actionSpaceUse }) => {
       const useId = actionSpaceUse?.useId
-      if (useId) return { flow: setFishingFood(useId, space.resources.food ?? 0), countCardUse: false }
+      const food = space.resources.food ?? 0
+      if (useId && food <= 2) return { flow: setFishingFood(useId, food), countCardUse: false }
     },
   }, {
     id: 'A95-angler-after-collect',
@@ -29,11 +30,8 @@ const cardImpl = {
     phases: ['after'],
     handler: ({ player, actionSpaceUse }) => {
       const useId = actionSpaceUse?.useId
-      const food = useId ? readCardExtraData<number>(player, CARD_ID, fishingFoodKey(useId)) : undefined
-      if (!useId || food === undefined) return
-      const clear = setFishingFood(useId, undefined)
-      if (food > 2) return { flow: clear, countCardUse: false }
-      return { flow: { type: 'seq', children: [clear, improvement] } }
+      if (!useId || readCardExtraData<number>(player, CARD_ID, fishingFoodKey(useId)) === undefined) return
+      return { flow: { type: 'seq', children: [setFishingFood(useId, undefined), improvement] } }
     },
   }],
   reaches: [] as readonly string[],

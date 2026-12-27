@@ -56,6 +56,10 @@ function afterGroup(response: SessionResponse, card: string) {
   expect(response.state.log.length).toBeGreaterThan(0)
   expect(response.scores).toHaveLength(response.state.players.length)
 }
+function recordedBeforeCompanion(response: SessionResponse, card: string) {
+  expect(response.interaction).toMatchObject({ stateId: 'wait', sourceCard: AFTER })
+  expect(options(response).map(option => option.sourceCard)).not.toContain(card)
+}
 function setup({ card, occupation = false, playerCount = 2, actor = 0, configure }: {
   card: string; occupation?: boolean; playerCount?: number; actor?: number; configure?: (state: GameState) => void
 }) {
@@ -131,7 +135,7 @@ describe('Beaver Colony timing', () => {
 })
 
 describe('Estate Master timing', () => {
-  it('sets its saturation flag in the shared ordinary plow-after window', () => {
+  it('sets its saturation flag before offering other ordinary plow-after reactions', () => {
     const card = 'B132_EstateMaster'
     const session = setup({ card, occupation: true, playerCount: 3, configure: state => {
       const player = state.players[0]!
@@ -147,9 +151,7 @@ describe('Estate Master timing', () => {
     expect(response.interaction.stateId === 'wait' && response.interaction.request.kind).toBe('farm-select')
     response = session.commitSelectionChoice(0, { tile: { row: 2, col: 4 } })
     expect(response.ok, response.error).toBe(true)
-    afterGroup(response, card)
-    expect(response.state.players[0]!.cardStates[card]?.extraData?.saturated).toBeUndefined()
-    response = select(session, response, card)
+    recordedBeforeCompanion(response, card)
     expect(response.state.players[0]!.cardStates[card]?.extraData?.saturated).toBe(true)
     expect(response.state.players[0]!.fields).toHaveLength(13)
   }, 30_000)
@@ -299,7 +301,7 @@ describe('opponent Traveling Players ordinary after reactions', () => {
 })
 
 describe('Estate Master harvest timing', () => {
-  it('offers vegetable harvest points with other ordinary reap-after reactions', () => {
+  it('counts vegetable harvest points before offering other ordinary reap-after reactions', () => {
     const card = 'B132_EstateMaster'
     const session = setup({ card, occupation: true, playerCount: 3, configure: state => {
       state.round = 4
@@ -317,12 +319,10 @@ describe('Estate Master harvest timing', () => {
       player.fields[0]!.stacks = [{ kind: 'vegetable', remaining: 1 }]
     } })
     companion(session, { actions: ['reap'] })
-    let response = session.performRoundEnd()
+    const response = session.performRoundEnd()
     expect(response.ok, response.error).toBe(true)
-    afterGroup(response, card)
+    recordedBeforeCompanion(response, card)
     expect(response.state.players[0]!.resources.vegetable).toBe(1)
-    expect(response.state.players[0]!.cardStates[card]?.counters?.bonusVp ?? 0).toBe(0)
-    response = select(session, response, card)
     expect(response.state.players[0]!.cardStates[card]?.counters?.bonusVp).toBe(1)
   }, 30_000)
 })

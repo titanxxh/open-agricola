@@ -49,10 +49,13 @@ function registerReceipt(session: GameSession) {
       const prior = context.player.cardStates[RECEIPT]?.extraData?.operations
       return {
         sourceCard: RECEIPT,
-        flow: { type: 'leaf', actionId: 'special-effect', sourceCard: RECEIPT,
-          params: { kind: 'set-extra-data', key: 'operations', value: JSON.parse(JSON.stringify([
-            ...(Array.isArray(prior) ? prior : []), ...context.result.farmOperations,
-          ])) } },
+        flow: { type: 'seq', children: [
+          { type: 'leaf', actionId: 'special-effect', sourceCard: RECEIPT,
+            params: { kind: 'set-extra-data', key: 'operations', value: JSON.parse(JSON.stringify([
+              ...(Array.isArray(prior) ? prior : []), ...context.result.farmOperations,
+            ])) } },
+          { type: 'leaf', actionId: 'gain', sourceCard: RECEIPT, params: { vegetable: 1 } },
+        ] },
       }
     },
   }))

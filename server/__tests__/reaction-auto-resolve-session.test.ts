@@ -222,7 +222,7 @@ describe('L6–L7: freezing and non-independent reactions', () => {
   })
 })
 
-describe('L8: a record kept by a card in hand', () => {
+describe('L8: a reaction that only keeps a record', () => {
   const RECORDER = 'A053_Claypipe'
   const recorded = (response: SessionResponse, seat = 0) =>
     readWorkPhaseTally(response.state, response.state.players[seat]!, RECORDER)
@@ -230,32 +230,37 @@ describe('L8: a record kept by a card in hand', () => {
     const { playerIndex, request } = waiting(response)
     return { playerIndex, kind: request.kind, options: request.options?.map(({ sourceCard, labelKey, disabled }) => ({ sourceCard, labelKey, disabled })) }
   }
-  const holding = (cardId: string, configure: (state: GameState) => void = () => {}) => work(state => {
-    state.players[0]!.minorHand = [cardId]
+  type Zone = 'minorHand' | 'minorPlayed'
+  const holding = (cardId: string, zone: Zone, configure: (state: GameState) => void) => work(state => {
+    state.players[0]![zone] = [cardId]
     configure(state)
   })
 
-  type Window = { space: string; listener: Pick<CardListenerRegistration, 'actions' | 'actionSpaces' | 'phases'>; configure?: (state: GameState) => void }
+  type Window = { space: string; listener: Pick<CardListenerRegistration, 'actions' | 'actionSpaces' | 'phases'>; zones: Zone[]; configure?: (state: GameState) => void }
   const windows: [string, Window][] = [
-    [RECORDER, { space: 'forest', listener: { actions: ['collect'], phases: ['after'] } }],
-    ['G038_CustomImprovements', { space: 'major-improvement', listener: { actions: ['improvement'], phases: ['before'] }, configure: state => {
+    [RECORDER, { space: 'forest', listener: { actions: ['collect'], phases: ['after'] }, zones: ['minorHand', 'minorPlayed'] }],
+    ['G038_CustomImprovements', { space: 'major-improvement', listener: { actions: ['improvement'], phases: ['before'] }, zones: ['minorHand'], configure: state => {
       revealRoundSpaces(state, 'major-improvement')
       state.players[0]!.resources.clay = 2
     } }],
-    ['CFL004_EducationalBuilding', { space: 'fishing', listener: { actionSpaces: ['fishing'], phases: ['after'] }, configure: state => {
+    ['CFL004_EducationalBuilding', { space: 'fishing', listener: { actionSpaces: ['fishing'], phases: ['after'] }, zones: ['minorHand', 'minorPlayed'], configure: state => {
       setActiveWorkerCount(state.players[0]!, 3)
       setWorkersAtHome(state, state.players[0]!, 1)
     } }],
+    ['A017_ReclamationPlow', { space: 'sheep-market', listener: { actions: ['collect'], phases: ['before'] }, zones: ['minorPlayed'], configure: state => {
+      revealRoundSpaces(state, 'sheep-market')
+      state.actionSpaces.find(space => space.id === 'sheep-market')!.resources.sheep = 1
+    } }],
   ]
-  it.each(windows.flatMap(([cardId, window]) => (['on', 'off'] as const).map(setting => [cardId, setting, window] as const)))(
-    '%s in hand, setting %s: asks what it would ask without the card', (recorder, setting, { space, listener, configure }) => {
+  it.each(windows.flatMap(([cardId, window]) => window.zones.flatMap(zone => (['on', 'off'] as const).map(setting => [cardId, zone, setting, window] as const))))(
+    '%s in %s, setting %s: asks what it would ask without the card', (recorder, zone, setting, { space, listener, configure }) => {
       const reaction = (id: string, flow: NonNullable<ReturnType<CardListenerRegistration['handler']>>['flow']): CardListenerRegistration =>
         ({ id, cardIds: [id], ...listener, handler: () => ({ sourceCard: id, flow }) })
       const optional = reaction(OPTIONAL, { type: 'leaf', actionId: 'gain', optional: true, params: { reed: 1 } })
       const pay = reaction(PAY, { type: 'leaf', actionId: 'pay', params: { cost: { food: 1 } } })
       for (const reactions of [[optional], [pay], [optional, pay]]) {
         const [kept, plain] = [recorder, '__test_placeholder__'].map(cardId => {
-          const session = holding(cardId, state => {
+          const session = holding(cardId, zone, state => {
             if (setting === 'off') orderReactionsManually(state)
             configure?.(state)
           })
@@ -267,8 +272,8 @@ describe('L8: a record kept by a card in hand', () => {
       }
     })
 
-  it('off: undo and restore keep one record and the same question', () => {
-    const session = holding(RECORDER, orderReactionsManually)
+  it.each(['minorHand', 'minorPlayed'] as const)('off: undo and a second try keep one record and the same question, card in %s', zone => {
+    const session = holding(RECORDER, zone, orderReactionsManually)
     register(session, [
       { id: GAIN, cardIds: [GAIN], actions: ['collect'], phases: ['after'],
         handler: () => ({ sourceCard: GAIN, flow: { type: 'leaf', actionId: 'gain', params: { food: 1 } } }) },
@@ -300,17 +305,5 @@ describe('L8: a record kept by a card in hand', () => {
     expect(waiting(response)).toMatchObject({ playerIndex: 0, request: { kind: 'confirm-next-player' } })
     expect(response.state.players[1]!.resources.food).toBe(6)
     expect(recorded(response)).toBe(3)
-  })
-
-  it('off: a played card’s record is still ordered by the player', () => {
-    const session = work(state => {
-      orderReactionsManually(state)
-      state.players[0]!.minorPlayed = [RECORDER]
-    })
-    register(session, [{
-      id: OPTIONAL, cardIds: [OPTIONAL], actions: ['collect'], phases: ['after'],
-      handler: () => ({ sourceCard: OPTIONAL, flow: { type: 'leaf', actionId: 'gain', optional: true, params: { reed: 1 } } }),
-    }])
-    expect(values(session.takeAction(0, 'forest'))).toEqual([RECORDER, OPTIONAL, '__pass__'])
   })
 })

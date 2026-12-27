@@ -244,19 +244,13 @@ describe('E051 Whale Oil parity', () => {
 
     let response = session.takeAction(0, 'fishing')
     expect(response.ok, response.error).toBe(true)
-    expect(response.interaction.stateId === 'wait' ? response.interaction.request.kind : undefined)
-      .toBe('select-trigger')
-    expect(options(response).map((option) => option.value)).toEqual(['A138_Harpooner', '__pass__'])
+    expect(response.interaction).toMatchObject({ stateId: 'wait', sourceCard: 'A138_Harpooner', request: { kind: 'choice' } })
     expect(cardFood(response)).toBe(1)
     expect(response.state.players[0]!.resources.food).toBe(0)
     expect(fishingFood(response)).toBe(3)
 
-    for (let step = 0; step < 3; step++) {
-      const decline = options(response).find((option) => option.value === '__pass__' || option.value === '__skip__')
-      if (!decline) break
-      response = session.resolveChoice(0, decline.value)
-      expect(response.ok, response.error).toBe(true)
-    }
+    response = session.resolveChoice(0, '__skip__')
+    expect(response.ok, response.error).toBe(true)
     expect(response.state.players[0]!.resources).toMatchObject({ food: 3, wood: 1, reed: 0 })
     expect(cardFood(response)).toBe(1)
     expect(fishingFood(response)).toBe(0)

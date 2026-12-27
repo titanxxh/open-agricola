@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { ActionFlow } from '../../contract/types'
-import { isIndependentReactionFlow, isIndependentReactionResult } from '../independent-reaction'
+import { isIndependentReactionFlow, isIndependentReactionResult, isRecordReactionFlow } from '../independent-reaction'
 
 const gain = (params: Record<string, number>): ActionFlow => ({ type: 'leaf', actionId: 'gain', params })
+const count: ActionFlow = { type: 'leaf', actionId: 'special-effect', params: { kind: 'increment-counter', key: 'x', amount: 1 } }
+const note: ActionFlow = { type: 'leaf', actionId: 'special-effect', params: { kind: 'set-extra-data', key: 'y', value: 2 } }
 
 describe('independent reactions (#2039)', () => {
   it.each<[string, ActionFlow]>([
@@ -10,7 +12,7 @@ describe('independent reactions (#2039)', () => {
     ['a gain then card storage', { type: 'seq', children: [gain({ food: 1 }), { type: 'leaf', actionId: 'store-on-card', params: { food: 1 } }] }],
     ['goods taken from a card', { type: 'leaf', actionId: 'take-from-card', params: { stone: 1 } }],
     ['bonus points', { type: 'leaf', actionId: 'bonus-vp' }],
-    ['a counter update', { type: 'leaf', actionId: 'special-effect', params: { kind: 'increment-counter', key: 'x', amount: 1 } }],
+    ['a counter update', count],
     ['an all-parallel of gains', { type: 'parallel', children: [gain({ food: 1 }), gain({ reed: 1 })] }],
   ])('treats %s as independent', (_label, flow) => {
     expect(isIndependentReactionFlow(flow)).toBe(true)
@@ -36,5 +38,19 @@ describe('independent reactions (#2039)', () => {
     expect(isIndependentReactionResult({ doable: true }, true)).toBe(true)
     expect(isIndependentReactionResult(undefined, true)).toBe(false)
     expect(isIndependentReactionResult({ flow: gain({ food: 1 }), followUpActions: [{ actionId: 'plow' } as never] }, false)).toBe(false)
+  })
+})
+
+describe('record-only reactions', () => {
+  it.each<[string, ActionFlow, boolean]>([
+    ['a counter update', count, true],
+    ['several records', { type: 'seq', children: [note, count] }, true],
+    ['a record with a gain', { type: 'seq', children: [note, gain({ food: 1 })] }, false],
+    ['card storage', { type: 'leaf', actionId: 'store-on-card', params: { food: 1 } }, false],
+    ['bonus points', { type: 'leaf', actionId: 'bonus-vp' }, false],
+    ['an optional record', { ...note, optional: true }, false],
+    ['a choice of records', { type: 'xor', children: [note, count] }, false],
+  ])('checks %s', (_label, flow, expected) => {
+    expect(isRecordReactionFlow(flow)).toBe(expected)
   })
 })

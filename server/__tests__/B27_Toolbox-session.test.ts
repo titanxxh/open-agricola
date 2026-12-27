@@ -11,6 +11,8 @@ import type { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { isCardFlagged, setCardFlag, writeCardExtraData } from '../../shared/cards/helpers/card-state'
+import { getStoredResource } from '../../shared/cards/helpers/card-storage'
+import { getChoiceOptions } from './_helpers/session-assertions'
 import { endTurnScope, recordActionSnapshot } from '../../shared/cards/helpers/action-snapshot'
 import '../../shared/cards/A/A040_PottersYard'
 import '../../shared/cards/B/B027_Toolbox'
@@ -140,14 +142,7 @@ describe('B27 Toolbox session', () => {
     expect(resp.state.players[0]!.resources.food).toBe(4)
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
-    expect(resp.interaction.request.kind).toBe('select-trigger')
-
-    const toolboxFlag = resp.interaction.request.options?.find((option) => option.sourceCard === CARD_ID)
-    expect(toolboxFlag).toBeDefined()
-    resp = session.resolveChoice(0, toolboxFlag!.value)
-    expect(resp.interaction.stateId).toBe('wait')
-    if (resp.interaction.stateId !== 'wait') return
-    expect(resp.interaction.promptKey).not.toBe('ui.interactionToolboxImprovement')
+    expect(isCardFlagged(resp.state.players[0]!, CARD_ID)).toBe(true)
 
     expect(resp.interaction.sourceCard).toBe(POTTERS_YARD_ID)
     expect(resp.state.players[0]!.resources.clay).toBe(21)
@@ -223,44 +218,22 @@ describe('B27 Toolbox session', () => {
     expect(resp.interaction.promptKey).toBe('ui.interactionToolboxImprovement')
   })
 
-  it('与 E52 同时 after construct 时仍显示并执行 Toolbox flag listener', () => {
+  it('与 E52 同时 after construct 时自动记录 Toolbox flag，不要求玩家排序', () => {
     const session = setupPlayed()
     const state = session.getState().state
-    const player = state.players[0]!
-    player.minorPlayed.push(CUBBYHOLE_ID)
+    state.players[0]!.minorPlayed.push(CUBBYHOLE_ID)
     session.loadState(state)
 
     let resp = session.takeAction(0, 'farm-expansion')
-    expect(resp.ok).toBe(true)
+    const construct = getChoiceOptions(resp).find(option => /construct/i.test(option.value))
+    if (construct) resp = session.resolveChoice(0, construct.value)
+    assert.ok(resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'farm-select')
+    resp = session.commitSelectionChoice(0, { rooms: [resp.interaction.request.farm.selectableTiles[0]!] })
 
-    let sawGroupedTrigger = false
-    let safety = 30
-    while (resp.interaction.stateId === 'wait' && safety-- > 0) {
-      const promptKey = resp.interaction.promptKey
-      if (resp.interaction.request.kind === 'select-trigger') {
-        const opts = resp.interaction.request.options ?? []
-        expect(opts.find(o => o.sourceCard === CARD_ID)).toBeDefined()
-        expect(opts.find(o => o.sourceCard === CUBBYHOLE_ID)).toBeDefined()
-        const toolbox = opts.find(o => o.sourceCard === CARD_ID)!
-        expect(toolbox.disabled).not.toBe(true)
-        resp = session.resolveChoice(0, toolbox.value)
-        expect(isCardFlagged(resp.state.players[0]!, CARD_ID)).toBe(true)
-        sawGroupedTrigger = true
-        break
-      }
-      if (promptKey === 'ui.interactionRoomSelect' && resp.interaction.request.farm.farmType === 'room') {
-        const tile = resp.interaction.request.farm.selectableTiles[0]!
-        resp = session.commitSelectionChoice(0, { rooms: [tile] })
-        continue
-      }
-      const opts = resp.interaction.request.options ?? []
-      const constructOption = opts.find(o => o.value === 'construct' || /construct/i.test(o.value))
-      const doneOpt = opts.find(o => o.value === '__done__')
-      const choice = constructOption ?? doneOpt ?? opts.find(o => o.value !== '__skip__') ?? opts[0]!
-      resp = session.resolveChoice(0, choice.value)
-    }
-
-    expect(sawGroupedTrigger).toBe(true)
+    expect(resp.ok, resp.error).toBe(true)
+    expect(isCardFlagged(resp.state.players[0]!, CARD_ID)).toBe(true)
+    expect(getStoredResource(resp.state.players[0]!, CUBBYHOLE_ID, 'food')).toBe(1)
+    expect(resp.interaction.stateId === 'wait' && resp.interaction.request.kind).not.toBe('select-trigger')
   })
 
   it('B27 在手里 + 已造过房（人工设置）+ 调 onBuy → flag set', () => {

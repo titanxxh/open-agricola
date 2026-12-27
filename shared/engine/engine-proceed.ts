@@ -70,7 +70,7 @@ import {
 import type { InteractionContextSnapshot, PendingEnvelope } from './types'
 import { isActivateCardActionNode, type ActivateCardActionNode } from './activation-action'
 import { evaluateTriggerSelect, type TriggerSelectEvaluation, type TriggerSelectEvaluationOptions } from './trigger-select'
-import { autoResolvedTriggerChild, handRecordChild } from './trigger-auto-resolve'
+import { autoResolvedTriggerChild, recordTriggerChild } from './trigger-auto-resolve'
 import {
   getSuppressedBeforeListenerIds,
   withInjectedAnytimeResultFlag,
@@ -1118,9 +1118,9 @@ export function engineProceed(
         node.resolveRemainingTriggerChildrenForPass()
         return { type: 'ok', nodeId: node.id, result: { type: 'ok' } }
       }
-      const handRecord = handRecordChild(node, evaluation.optionStates, context.state, context.player.id)
-      if (handRecord) {
-        node.runOutsideSelection(handRecord)
+      const record = recordTriggerChild(evaluation.optionStates)
+      if (record) {
+        node.runOutsideSelection(record)
         return { type: 'ok', nodeId: node.id, result: { type: 'ok' } }
       }
       const autoChild = autoResolvedTriggerChild(node, evaluation.optionStates, context.state, context.player.id)
