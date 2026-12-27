@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { GameSession } from '../../../../server/game/authoritative-session'
+import { stabilizeRandomHands } from '../../../../server/__tests__/_helpers/stabilize-random-hands'
 import { placeFarmerAction } from '../place-farmer'
 import { setWorkersAtHome } from '../../../domain/player'
 import { addWorkerRef } from '../../../domain/space'
@@ -8,6 +9,7 @@ import { createInitialPlayerStats } from '../../../session/stats'
 const buildState = () => {
   const session = new GameSession(undefined, undefined, { playerCount: 2 })
   const state = session.getState().state
+  stabilizeRandomHands(state.players)
   state.currentPlayerIndex = 0
   state.round = 5
   const player = state.players[0]!

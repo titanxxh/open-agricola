@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { GameSession } from '../../../../server/game/authoritative-session'
+import { stabilizeRandomHands } from '../../../../server/__tests__/_helpers/stabilize-random-hands'
 import type { ActionExecutionContext, ActionSpace } from '../../../contract/types'
 import { setWorkersAtHome, workersAvailable } from '../../../domain/player'
 import { createInitialPlayerStats } from '../../../session/stats'
@@ -18,6 +19,7 @@ const makeCtx = (
   })
   sessions.push(session)
   const state = session.getState().state
+  stabilizeRandomHands(state.players)
   state.currentPlayerIndex = 0
   state.round = 1
   state.actionSpaces = state.actionSpaces.filter((space) =>
