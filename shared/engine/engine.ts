@@ -267,6 +267,7 @@ const restoreTreeFromCursor = (cursors: NodeCursor[]): EngineNode | null => {
       case 'sequence': {
         const sequence = new SequenceNode(cursor.id, buildChildren())
         sequence.anytimeActionId = typeof data.anytimeActionId === 'string' ? data.anytimeActionId : undefined
+        sequence.anytimeSourceCard = typeof data.anytimeSourceCard === 'string' ? data.anytimeSourceCard : undefined
         sequence.anytimeActivation = data.anytimeActivation === undefined ? undefined : parseAnytimeActivation(data.anytimeActivation)
         sequence.completion = data.completion as SequenceNode['completion']
         sequence.completionPhase = data.completionPhase as SequenceNode['completionPhase']

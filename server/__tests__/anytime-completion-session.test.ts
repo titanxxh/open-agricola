@@ -117,12 +117,30 @@ const pottersExchange = (session: GameSession, response: SessionResponse) => {
 }
 
 describe('complete anytime activation', () => {
-  it('names the source card of a completed activation', () => {
-    const session = setup(0, state => { state.players[0]!.minorPlayed = ['__test_placeholder__'] })
-    const response = commitStable(session, ok(session.takeAnytimeAction(0, CLEANER_ACTION)))
-    expect(response.state.events.filter(event => event.type === 'anytime.completed')).toEqual([
-      expect.objectContaining({ actorPlayerId: 'p1', anytimeActionId: CLEANER_ACTION, sourceCardId: CLEANER }),
-    ])
+  const completedBy = (response: SessionResponse) => response.state.events.flatMap(event =>
+    event.type === 'anytime.completed' ? [event.sourceCardId] : [])
+  it.each<[string, string[], string[]]>([
+    ['nothing else reacts', ['__test_placeholder__'], ['__test_placeholder__']],
+    ['a played card reacts', [TOOLBOX], ['__test_placeholder__']],
+    ['a card in hand counts the payment', ['__test_placeholder__'], ['F117_WoodGatherers']],
+  ])('names the card that started the activation when %s', (_when, minorPlayed, occupationHand) => {
+    const session = setup(0, state => Object.assign(state.players[0]!, { minorPlayed, occupationHand }))
+    expect(completedBy(commitStable(session, ok(session.takeAnytimeAction(0, CLEANER_ACTION))))).toEqual([CLEANER])
+  })
+
+  it('keeps the source card across a save, and finishes a save made without it', () => {
+    const session = setup()
+    ok(session.takeAnytimeAction(0, CLEANER_ACTION))
+    const saved = JSON.stringify(serializeSessionSnapshot(session.state, session))
+    const load = (text: string) => track(new GameSession(rehydrateState(JSON.parse(text))))
+    const current = load(saved)
+    expect(completedBy(commitStable(current, current.getState()))).toEqual([CLEANER])
+    const earlier = saved.replaceAll(`"anytimeSourceCard":"${CLEANER}"`, '"unused":true')
+    expect(earlier).not.toBe(saved)
+    const previous = load(earlier)
+    const finished = commitStable(previous, previous.getState())
+    expect(completedBy(finished)).toEqual([undefined])
+    expect(finished.state.players[0]!.stableTiles).toHaveLength(1)
   })
 
   it('assigns an idle next-player activation to the upcoming turn instead of the consumed previous turn', () => {
