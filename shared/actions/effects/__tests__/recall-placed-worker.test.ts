@@ -48,7 +48,6 @@ const mkState = (spaces: ActionSpace[], players: PlayerState[]): GameState =>
     futureMeeples: [],
     pendingFutureMeeples: [],
     gameOver: false,
-    workPhaseObtainedResources: {},
   }) as unknown as GameState
 
 describe('recall-placed-worker — forceFirst + targetCardHold', () => {

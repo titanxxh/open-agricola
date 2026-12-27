@@ -18,6 +18,7 @@ import { positionKey } from '../../shared/domain/farm'
 import { playerBoard } from '../../shared/domain'
 import type { GameEvent } from '../../shared/contract/events'
 import { runSelectionEffect } from '../../shared/actions/helpers/selection-effect-registry'
+import { gainLeaf } from '../../shared/cards/helpers/pay-gain-node'
 import { serializeStateForPlayer } from '../../shared/session/serialization'
 import { EngineStack } from '../../shared/engine'
 import { setWorkersAtHome } from '../../shared/domain/player'
@@ -308,7 +309,7 @@ describe('B85 FarmHand — return-stable lifecycle (#187)', () => {
       state,
     }))
 
-    expect(flow).toBeUndefined()
+    expect(flow).toEqual(gainLeaf('E076_LumberPile', { wood: 3 }))
     expect(readFarmHandPosition(player)).toBeUndefined()
     expect(player.cardStates?.[CARD_ID]?.flagged).toBe(true)
     expect(ruleSession.withCtx(() => getExtraRoomCapacity(player))).toBe(0)
@@ -347,7 +348,7 @@ describe('B85 FarmHand — return-stable lifecycle (#187)', () => {
       state,
     }))
 
-    expect(flow).toBeUndefined()
+    expect(flow).toEqual(gainLeaf('E076_LumberPile', { wood: 3 }))
     const zones = ruleSession.withCtx(() => computeAnimalZones(player, state))
     expect(zones.map((zone) => zone.id)).not.toContain(`stable:${positionStr}`)
     expect(ruleSession.withCtx(() => getTotalAnimalCapacity(player, state))).toBe(capacityBefore)

@@ -127,7 +127,6 @@ const state = (...players: PlayerState[]): GameState =>
     pendingFutureMeeples: [],
     gameOver: false,
     enableCommunityDeck: false,
-    workPhaseObtainedResources: {},
     completedFeedingPhases: 0,
   }) as unknown as GameState
 

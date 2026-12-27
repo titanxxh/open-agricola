@@ -82,6 +82,7 @@ export function getChoiceLabel(
 export function getNodeSourceCard(node: EngineNode): string | undefined {
   const sourceCards = new Set<string>()
   const visit = (entry: EngineNode) => {
+    if (entry.getState() === 'resolved') return
     if (entry instanceof ActionNode) {
       if (entry.sourceCard) sourceCards.add(entry.sourceCard)
       return

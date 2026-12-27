@@ -1,6 +1,5 @@
 import type { ActionDefinition, ActionSpace, PlayerState, Resource } from '../../contract/types'
 import { COLLECTABLE_RESOURCE_KEYS, type CollectableResource } from '../../contract/resource-keys'
-import { trackWorkPhaseBuildingResources } from '../../session/work-phase-resources'
 import { addResourcesFromBoard } from '../../session/stats'
 import { findActionSpaceById, type ActionSpaceQueryState } from '../../domain/space'
 
@@ -109,10 +108,9 @@ export const collectAction: ActionDefinition = {
   execute: context => {
     const take = resolveCollection(context)
     if (take.type === 'fail') return take
-    const { state, player, eventSink } = context
+    const { player, eventSink } = context
     const { source, gained } = take
     transferCollection(player, source, gained)
-    trackWorkPhaseBuildingResources(state, player.id, gained)
     addResourcesFromBoard(player, gained)
     eventSink?.emit<'resource.moved'>({
       type: 'resource.moved',

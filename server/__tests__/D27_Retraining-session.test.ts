@@ -50,7 +50,7 @@ const createState = (players: PlayerState[], majors: string[] = []): GameState =
     roundActionOrder: Array.from({ length: 14 }).map(() => null),
     gameSeed: 1, availableMajorImprovements: majors,
     futureMeeples: [], pendingFutureMeeples: [],
-    gameOver: false, workPhaseObtainedResources: {},
+    gameOver: false,
   }) as GameState
 
 const createSpace = (id: string): ActionSpace =>

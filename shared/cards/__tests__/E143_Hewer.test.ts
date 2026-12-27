@@ -54,7 +54,7 @@ const createState = (players: PlayerState[], round = 3): GameState =>
     roundActionOrder: Array.from({ length: 14 }).map(() => null),
     gameSeed: 1, availableMajorImprovements: [],
     futureMeeples: [], pendingFutureMeeples: [],
-    gameOver: false, workPhaseObtainedResources: {},
+    gameOver: false,
   }) as GameState
 
 describe('E143_Hewer', () => {

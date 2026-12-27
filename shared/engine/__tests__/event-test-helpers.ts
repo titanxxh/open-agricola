@@ -75,7 +75,6 @@ export const makeEventTestState = (): GameState => {
     pendingFutureMeeples: [],
     gameOver: false,
     enableCommunityDeck: false,
-    workPhaseObtainedResources: {},
     completedFeedingPhases: 0,
   }
 }

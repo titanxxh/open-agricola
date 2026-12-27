@@ -32,7 +32,7 @@ const emptyState = (players: PlayerState[]): GameState => ({
   round: 1, roundPhase: 'work', currentPlayerIndex: 0, players,
   actionSpaces: [], log: [], roundActionOrder: [],
   gameSeed: 0, availableMajorImprovements: [], futureMeeples: [], pendingFutureMeeples: [],
-  gameOver: false, workPhaseObtainedResources: {},
+  gameOver: false,
 } as unknown as GameState)
 
 describe('player helpers', () => {

@@ -83,7 +83,6 @@ const makeState = (players: PlayerState[]): GameState => ({
   futureMeeples: [],
   pendingFutureMeeples: [],
   gameOver: false,
-  workPhaseObtainedResources: {},
 } as GameState)
 
 const makePlayerWithWorkers = (id: string, count: number): PlayerState => {

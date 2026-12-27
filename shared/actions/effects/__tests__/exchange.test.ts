@@ -61,7 +61,6 @@ const createMockState = (player: PlayerState): GameState => ({
   futureMeeples: [],
   pendingFutureMeeples: [],
   gameOver: false,
-  workPhaseObtainedResources: {},
   roundPhase: 'work',
 }) as GameState
 
@@ -348,7 +347,7 @@ describe('anytimeExchangeAction events', () => {
   it('emits one resource.exchanged event for a selected trade', () => {
     const player = createMockPlayer({ sheep: 2, food: 0 })
     player.improvements = ['Major_Fireplace1']
-    const state = { players: [player], actionSpaces: [], workPhaseObtainedResources: {} } as unknown as GameState
+    const state = { players: [player], actionSpaces: [] } as unknown as GameState
     const capturedEvents: DraftGameEvent[] = []
     const result = anytimeExchangeAction.resolveChoice!(
       {
@@ -378,7 +377,7 @@ describe('anytimeExchangeAction events', () => {
   it('does not emit resource.exchanged when exchange is cancelled', () => {
     const player = createMockPlayer({ sheep: 1 })
     player.improvements = ['Major_Fireplace1']
-    const state = { players: [player], actionSpaces: [], workPhaseObtainedResources: {} } as unknown as GameState
+    const state = { players: [player], actionSpaces: [] } as unknown as GameState
     const capturedEvents: DraftGameEvent[] = []
     const result = anytimeExchangeAction.resolveChoice!(
       {
@@ -396,7 +395,7 @@ describe('anytimeExchangeAction events', () => {
   it.each(['bulk:0=0', 'bulk:0=0.5', 'trade:0:0.5', 'bulk:0=1,0=1.5', 'bulk:0.5=1', 'bulk:-1=1', 'bulk:=1', 'bulk:0=1=1', 'bulk:999=1'])('rejects invalid entries without emitting resource.exchanged (%s)', (choice) => {
     const player = createMockPlayer({ sheep: 1 })
     player.improvements = ['Major_Fireplace1']
-    const state = { players: [player], actionSpaces: [], workPhaseObtainedResources: {} } as unknown as GameState
+    const state = { players: [player], actionSpaces: [] } as unknown as GameState
     const capturedEvents: DraftGameEvent[] = []
     const result = anytimeExchangeAction.resolveChoice!(
       {
@@ -415,7 +414,7 @@ describe('anytimeExchangeAction events', () => {
   it('passes the current exchange event to trade-applied listeners', () => {
     const player = createMockPlayer({ sheep: 2, food: 0 })
     player.improvements = ['Major_Fireplace1']
-    const state = { players: [player], actionSpaces: [], workPhaseObtainedResources: {} } as unknown as GameState
+    const state = { players: [player], actionSpaces: [] } as unknown as GameState
     const capturedEvents: DraftGameEvent[] = []
     const sessionContext = new SessionCardContext()
     let observed = false

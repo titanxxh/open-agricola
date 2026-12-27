@@ -64,7 +64,7 @@ const createState = (...players: PlayerState[]): GameState =>
     ],
     gameSeed: 1, availableMajorImprovements: [],
     futureMeeples: [], pendingFutureMeeples: [],
-    gameOver: false, workPhaseObtainedResources: {},
+    gameOver: false,
   }) as unknown as GameState
 
 describe('A151_Minstrel', () => {

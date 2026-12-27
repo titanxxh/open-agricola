@@ -40,7 +40,6 @@ describe('collecting exact quantities from a mixed pile', () => {
     expect(player.resources).toMatchObject({ reed: 2, stone: 2, clay: 1 })
     expect(response.state.actionSpaces.find(space => space.id === targetId)?.resources).toMatchObject({ reed: 1, stone: 1 })
     expect(player.stats.resourcesFromBoard).toEqual({ reed: 2, stone: 2 })
-    expect(response.state.workPhaseObtainedResources[player.id]).toMatchObject({ reed: 2, stone: 2 })
     const receipts = response.state.events.filter(event => event.type === 'resource.moved' && event.reason === 'collect')
     expect(receipts).toEqual([expect.objectContaining({
       resources: { reed: 2, stone: 2 }, from: { kind: 'actionSpace', spaceId: targetId }, to: { kind: 'player', playerId: player.id },
@@ -61,6 +60,5 @@ describe('collecting exact quantities from a mixed pile', () => {
     expect(player.resources).toMatchObject({ wood: 2, food: 1 })
     expect(response.state.actionSpaces.find(space => space.id === targetId)?.resources).toMatchObject({ wood: 1, food: 3 })
     expect(player.stats.resourcesFromBoard).toEqual({ wood: 2, food: 1 })
-    expect(response.state.workPhaseObtainedResources[player.id]).toEqual({ wood: 2 })
   })
 })

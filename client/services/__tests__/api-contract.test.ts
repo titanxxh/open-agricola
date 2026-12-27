@@ -41,7 +41,6 @@ const createState = (): GameState => ({
   futureMeeples: [],
   pendingFutureMeeples: [],
   gameOver: false,
-  workPhaseObtainedResources: {},
 })
 
 describe('serializeState contract', () => {

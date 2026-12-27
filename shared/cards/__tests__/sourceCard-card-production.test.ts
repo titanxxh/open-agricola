@@ -79,7 +79,6 @@ const createState = (players: PlayerState[], spaces: ActionSpace[] = []): GameSt
     futureMeeples: [],
     pendingFutureMeeples: [],
     gameOver: false,
-    workPhaseObtainedResources: {},
   }) as GameState
 
 const movedToPlayer = (

@@ -72,7 +72,7 @@ const createState = (...players: PlayerState[]): GameState =>
     gameSeed: 1, availableMajorImprovements: [],
     events: [], nextEventSeq: 1,
     futureMeeples: [], pendingFutureMeeples: [],
-    gameOver: false, workPhaseObtainedResources: {},
+    gameOver: false,
   }) as unknown as GameState
 
 const executeFlowLeaf = (state: GameState, player: PlayerState, flow: ActionFlow) => {

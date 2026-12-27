@@ -2,7 +2,6 @@ import type { ActionDefinition, FutureMeepleResourceMap, GameState, PlayerState,
 import type { EventSink } from '../../contract/events'
 import { addCardResourceGained } from '../../cards/helpers/card-state'
 import { addResourcesFromCards } from '../../session/stats'
-import { trackWorkPhaseBuildingResources } from '../../session/work-phase-resources'
 import { extendedResourceKeyList } from '../../contract/state-constants'
 
 type FutureReceiveEntry = {
@@ -52,14 +51,12 @@ const emitReceivedResources = (
 }
 
 const receiveCardGoods = (
-  state: GameState,
   player: PlayerState,
   sourceCard: string,
   resources: Partial<Resource>,
   eventSink: EventSink | undefined,
 ) => {
   addResources(player, resources)
-  trackWorkPhaseBuildingResources(state, player.id, resources)
   addResourcesFromCards(player, resources)
   addCardResourceGained(player, sourceCard, resources)
   eventSink?.emit<'resource.moved'>({
@@ -103,7 +100,7 @@ export const receiveAction: ActionDefinition = {
     if (fromCard !== undefined) {
       if (!sourceCard || !fromCard || typeof fromCard !== 'object') return { type: 'fail', errorKey: 'log.actionFail' }
       const resources = positiveResources(fromCard as Partial<Resource>)
-      if (Object.keys(resources).length > 0) receiveCardGoods(state, player, sourceCard, resources, eventSink)
+      if (Object.keys(resources).length > 0) receiveCardGoods(player, sourceCard, resources, eventSink)
       return { type: 'ok', resourcesGained: resources }
     }
     const scheduledIds = Array.isArray(params?.futureMeepleIds)

@@ -78,7 +78,6 @@ const state = (p: PlayerState): GameState => ({
   futureMeeples: [],
   pendingFutureMeeples: [],
   gameOver: false,
-  workPhaseObtainedResources: {},
 }) as GameState
 
 const space = (id: string): ActionSpace => ({

@@ -19,7 +19,6 @@ import type { PromptKey } from '../../contract/prompt-keys'
 import { PaymentSolver } from '../payment'
 import { animalKeysForState, type AnimalKey } from '../../contract/animals'
 import { REAL_RESOURCE_KEYS } from '../../contract/resource-keys'
-import { trackWorkPhaseBuildingResources } from '../../session/work-phase-resources'
 import { addFoodFromConversion, incResourceConverted } from '../../session/stats'
 import type { ExchangeWindow } from '../../contract/cards'
 import { collectComputeExchanges } from '../../cards/card-listeners'
@@ -200,7 +199,6 @@ const resolveBatchExchange = (
     preResources,
     actionHooks,
   )
-  trackWorkPhaseBuildingResources(state, player.id, gained)
   return { type: 'ok', resourcesPaid: paid, resourcesGained: gained }
 }
 
@@ -604,7 +602,6 @@ export const executeExchangeBatch = ({
     paid = mergePositiveResources(paid, receipt.paid)
     gained = mergePositiveResources(gained, receipt.gained)
   }
-  trackWorkPhaseBuildingResources(state, player.id, gained)
   const placed = getPlacedAnimalsByType(player, state)
   const needsReorganization = reorganizeAnimals && animalKeysForState(state).some((key) =>
     (gained[key] ?? 0) > 0 && (player.resources[key] ?? 0) > (placed[key] ?? 0),

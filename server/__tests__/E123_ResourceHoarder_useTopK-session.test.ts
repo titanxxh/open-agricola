@@ -77,7 +77,7 @@ const mkState = (player: PlayerState): GameState => ({
   gameSeed: 1, availableMajorImprovements: [],
   events: [], nextEventSeq: 1,
   futureMeeples: [], pendingFutureMeeples: [],
-  gameOver: false, workPhaseObtainedResources: {},
+  gameOver: false,
 } as GameState)
 
 const findListener = (ruleOwner: TestCardRegistry, id: string) =>

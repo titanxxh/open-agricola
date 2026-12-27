@@ -68,7 +68,6 @@ const createState = (player: PlayerState, round = 1): GameState =>
     pendingFutureMeeples: [],
     gameOver: false,
     enableCommunityDeck: false,
-    workPhaseObtainedResources: {},
   }) as unknown as GameState
 
 const queueRoomTypeRequest = (state: GameState, playerId: string) => {

@@ -56,7 +56,6 @@ const createState = (player: PlayerState): GameState => ({
   futureMeeples: [],
   pendingFutureMeeples: [],
   gameOver: false,
-  workPhaseObtainedResources: {},
   roundPhase: 'work',
 }) as GameState
 

@@ -117,7 +117,7 @@ describe('E123_ResourceHoarder session', () => {
       roundActionOrder: Array.from({ length: 14 }).map(() => null),
       gameSeed: 1, availableMajorImprovements: [],
       futureMeeples: [], pendingFutureMeeples: [],
-      gameOver: false, workPhaseObtainedResources: {},
+      gameOver: false,
     } as GameState
 
     const context: CardListenerContext = {
@@ -151,7 +151,7 @@ describe('E123_ResourceHoarder session', () => {
       roundActionOrder: Array.from({ length: 14 }).map(() => null),
       gameSeed: 1, availableMajorImprovements: [],
       futureMeeples: [], pendingFutureMeeples: [],
-      gameOver: false, workPhaseObtainedResources: {},
+      gameOver: false,
     } as GameState
 
     const context: CardListenerContext = {
@@ -182,7 +182,7 @@ describe('E123_ResourceHoarder session', () => {
       roundActionOrder: Array.from({ length: 14 }).map(() => null),
       gameSeed: 1, availableMajorImprovements: [],
       futureMeeples: [], pendingFutureMeeples: [],
-      gameOver: false, workPhaseObtainedResources: {},
+      gameOver: false,
     } as GameState
 
     const context: CardListenerContext = {
@@ -218,7 +218,7 @@ describe('E123_ResourceHoarder session', () => {
       roundActionOrder: Array.from({ length: 14 }).map(() => null),
       gameSeed: 1, availableMajorImprovements: [],
       futureMeeples: [], pendingFutureMeeples: [],
-      gameOver: false, workPhaseObtainedResources: {},
+      gameOver: false,
     } as GameState
 
     const context: CardListenerContext = {
@@ -249,7 +249,7 @@ describe('E123_ResourceHoarder session', () => {
       roundActionOrder: Array.from({ length: 14 }).map(() => null),
       gameSeed: 1, availableMajorImprovements: [],
       futureMeeples: [], pendingFutureMeeples: [],
-      gameOver: false, workPhaseObtainedResources: {},
+      gameOver: false,
     } as GameState
 
     const context: CardListenerContext = {
@@ -281,7 +281,7 @@ describe('E123_ResourceHoarder session', () => {
       roundActionOrder: Array.from({ length: 14 }).map(() => null),
       gameSeed: 1, availableMajorImprovements: [],
       futureMeeples: [], pendingFutureMeeples: [],
-      gameOver: false, workPhaseObtainedResources: {},
+      gameOver: false,
     } as GameState
 
     const context: CardListenerContext = {
@@ -313,7 +313,7 @@ describe('E123_ResourceHoarder session', () => {
       roundActionOrder: Array.from({ length: 14 }).map(() => null),
       gameSeed: 1, availableMajorImprovements: [],
       futureMeeples: [], pendingFutureMeeples: [],
-      gameOver: false, workPhaseObtainedResources: {},
+      gameOver: false,
     } as GameState
 
     const mkContext = (actionId: string, phase: string, bonusChoiceIndex?: number) => ({

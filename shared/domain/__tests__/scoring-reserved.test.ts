@@ -43,7 +43,7 @@ const createState = (...players: PlayerState[]): GameState => ({
   roundActionOrder: Array.from({ length: 14 }).map(() => null),
   gameSeed: 1, availableMajorImprovements: [],
   futureMeeples: [], pendingFutureMeeples: [],
-  gameOver: true, workPhaseObtainedResources: {},
+  gameOver: true,
 }) as GameState
 
 const getCategory = (result: ReturnType<typeof computeScores>[0], key: string) =>

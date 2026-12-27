@@ -66,7 +66,7 @@ describe('D165_PigStalker', () => {
       roundActionOrder,
       gameSeed: 1, availableMajorImprovements: [],
       futureMeeples: [], pendingFutureMeeples: [],
-      gameOver: false, workPhaseObtainedResources: {},
+      gameOver: false,
     } as unknown as GameState
 
     const listener = findListener('D165-pig-stalker-before-animal-market')
@@ -103,7 +103,7 @@ describe('D165_PigStalker', () => {
       roundActionOrder,
       gameSeed: 1, availableMajorImprovements: [],
       futureMeeples: [], pendingFutureMeeples: [],
-      gameOver: false, workPhaseObtainedResources: {},
+      gameOver: false,
     } as unknown as GameState
 
     const listener = findListener('D165-pig-stalker-before-animal-market')
@@ -127,7 +127,7 @@ describe('D165_PigStalker', () => {
       roundActionOrder: Array.from({ length: 14 }).map(() => null),
       gameSeed: 1, availableMajorImprovements: [],
       futureMeeples: [], pendingFutureMeeples: [],
-      gameOver: false, workPhaseObtainedResources: {},
+      gameOver: false,
     } as unknown as GameState
 
     const listener = findListener('D165-pig-stalker-before-animal-market')

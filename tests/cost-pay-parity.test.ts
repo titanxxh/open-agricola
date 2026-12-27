@@ -205,7 +205,6 @@ const createState = (player: PlayerState, round = 5): GameState => ({
   futureMeeples: [],
   pendingFutureMeeples: [],
   gameOver: false,
-  workPhaseObtainedResources: {},
 } as unknown as GameState)
 
 const createSpace = (id: string): ActionSpace => ({

@@ -2,20 +2,23 @@ import { defineOccupationCard } from '../card-source'
 import type { PaymentPurpose } from '../../contract/events'
 import { sumActualPaidResource } from '../helpers/event-provenance'
 import { gainLeaf } from '../helpers/pay-gain-node'
-import { getWorkPhaseEvents } from '../helpers/work-phase-events'
+import { readWorkPhaseTally, workPhaseTallyListener } from '../helpers/work-phase-tally'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'F117_WoodGatherers'
 const PURPOSES: readonly PaymentPurpose[] = ['major-improvement', 'minor-improvement', 'construct', 'stables', 'fencing']
 
 const cardImpl = {
+  listeners: [workPhaseTallyListener({
+    cardId: CARD_ID,
+    actions: ['pay'],
+    count: (events, owner) => sumActualPaidResource(events, 'wood',
+      event => event.actorPlayerId === owner.id && PURPOSES.includes(event.paymentFor)),
+  })],
   effect: {
     id: CARD_ID,
-    onAllWorkersPlaced: (state, player) => {
-      const spent = sumActualPaidResource(getWorkPhaseEvents(state), 'wood',
-        event => event.actorPlayerId === player.id && PURPOSES.includes(event.paymentFor))
-      return spent >= 4 ? gainLeaf(CARD_ID, { wood: 2 }) : undefined
-    },
+    onAllWorkersPlaced: (state, player) =>
+      readWorkPhaseTally(state, player, CARD_ID) >= 4 ? gainLeaf(CARD_ID, { wood: 2 }) : undefined,
   },
 } satisfies CardImpl
 

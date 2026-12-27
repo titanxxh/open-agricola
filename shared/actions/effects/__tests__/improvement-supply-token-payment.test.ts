@@ -54,7 +54,6 @@ const makeState = (player: PlayerState): GameState => ({
   futureMeeples: [],
   pendingFutureMeeples: [],
   gameOver: false,
-  workPhaseObtainedResources: {},
 } as never)
 
 describe('minor improvement supply-token payment', () => {

@@ -111,7 +111,7 @@ describe('E027_PiggyBank session', () => {
       roundActionOrder: Array.from({ length: 14 }).map(() => null),
       gameSeed: 1, availableMajorImprovements: [],
       futureMeeples: [], pendingFutureMeeples: [],
-      gameOver: false, workPhaseObtainedResources: {},
+      gameOver: false,
     } as GameState
 
     const context: CardListenerContext = {
@@ -139,7 +139,7 @@ describe('E027_PiggyBank session', () => {
       roundActionOrder: Array.from({ length: 14 }).map(() => null),
       gameSeed: 1, availableMajorImprovements: [],
       futureMeeples: [], pendingFutureMeeples: [],
-      gameOver: false, workPhaseObtainedResources: {},
+      gameOver: false,
     } as GameState
 
     const context: CardListenerContext = {
@@ -167,7 +167,7 @@ describe('E027_PiggyBank session', () => {
       roundActionOrder: Array.from({ length: 14 }).map(() => null),
       gameSeed: 1, availableMajorImprovements: [],
       futureMeeples: [], pendingFutureMeeples: [],
-      gameOver: false, workPhaseObtainedResources: {},
+      gameOver: false,
     } as GameState
 
     const context: CardListenerContext = {
@@ -201,7 +201,7 @@ describe('E027_PiggyBank session', () => {
       roundActionOrder: Array.from({ length: 14 }).map(() => null),
       gameSeed: 1, availableMajorImprovements: [],
       futureMeeples: [], pendingFutureMeeples: [],
-      gameOver: false, workPhaseObtainedResources: {},
+      gameOver: false,
     } as GameState
 
     const context: CardListenerContext = {

@@ -95,7 +95,6 @@ import {
   resourceKeyList,
   applyRoundGrowth,
 } from './state-bootstrap.ts'
-import { clearWorkPhaseBuildingResources } from '../session/work-phase-resources.ts'
 import {
   incFirstPlayer,
   incHarvestedGrain,
@@ -4865,7 +4864,6 @@ export class GameCore {
         to: 'home',
       }])
     }
-    this.state.players.forEach((p) => clearWorkPhaseBuildingResources(this.state, p.id))
     recoverInfirmaryWorkers(this.state)
     resetMoorSpecialActionCards(this.state)
     this.state.actionSpaces.forEach((s) => { s.takenBy = [] })
