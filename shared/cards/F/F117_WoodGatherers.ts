@@ -12,8 +12,8 @@ const cardImpl = {
   listeners: [workPhaseTallyListener({
     cardId: CARD_ID,
     actions: ['pay'],
-    count: (events, owner) => sumActualPaidResource(events, 'wood',
-      event => event.actorPlayerId === owner.id && PURPOSES.includes(event.paymentFor)),
+    count: (events, player) => sumActualPaidResource(events, 'wood',
+      event => event.actorPlayerId === player.id && PURPOSES.includes(event.paymentFor)),
   })],
   effect: {
     id: CARD_ID,

@@ -107,7 +107,7 @@ describe('Card conversions and their statistics', () => {
       player.resources.reed = 1
       const buyer = state.players[1]!
       buyer.minorPlayed = ['A053_Claypipe']
-      buyer.cardStates.A053_Claypipe = { extraData: { workPhaseTally: { round: 5, amount: 6 } } }
+      buyer.cardStates.A053_Claypipe = { extraData: { workPhaseTally: { round: 5, amounts: { [buyer.id]: 6 } } } }
     }, playerCount)
     let result = session.takeAnytimeAction(0, 'D159-reed-seller-anytime')
     for (let step = 0; step < 16; step++) {
@@ -128,7 +128,7 @@ describe('Card conversions and their statistics', () => {
     expect(owner.stats.foodFromConversion.reed ?? 0).toBe(buy ? 0 : 3)
     expect(owner.cardStates[seller]?.extraData?.sale).toBeUndefined()
     const buyer = result.state.players[1]!
-    expect(buyer.cardStates.A053_Claypipe?.extraData?.workPhaseTally).toMatchObject({ round: 5, amount: buy ? 7 : 6 })
+    expect(buyer.cardStates.A053_Claypipe?.extraData?.workPhaseTally).toMatchObject({ round: 5, amounts: { [buyer.id]: buy ? 7 : 6 } })
     const after = nextRound(session)
     expect(after.players[1]!.resources.food).toBe(5)
     expect(after.events.filter(e => e.type === 'resource.moved' && e.sourceCardId === 'A053_Claypipe')).toHaveLength(buy ? 1 : 0)

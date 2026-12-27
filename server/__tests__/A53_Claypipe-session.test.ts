@@ -32,7 +32,7 @@ describe('A053_Claypipe session flow', () => {
     const player = state.players[0]!
     player.minorHand = ['A053_Claypipe']
     player.resources.clay = 1
-    player.cardStates.A053_Claypipe = { extraData: { workPhaseTally: { round: 7, amount: 8 } } }
+    player.cardStates.A053_Claypipe = { extraData: { workPhaseTally: { round: 7, amounts: { [player.id]: 8 } } } }
 
     const playResult = session.withCtx(() => playImprovement(state, player, 'minor:A053_Claypipe', 'any', undefined, undefined, session.actionHooks))
     expect(playResult.type).toBe('ok')
@@ -81,7 +81,7 @@ describe('A053_Claypipe session flow', () => {
     let resp = session.takeAction(0, 'hollow-4')
 
     expect(resp.ok).toBe(true)
-    expect(resp.state.players[0]!.cardStates.A053_Claypipe?.extraData?.workPhaseTally).toMatchObject({ round: 7, amount: 8 })
+    expect(resp.state.players[0]!.cardStates.A053_Claypipe?.extraData?.workPhaseTally).toMatchObject({ round: 7, amounts: { [resp.state.players[0]!.id]: 8 } })
     expect(resp.interaction.stateId === 'wait' ? resp.interaction.request.kind : resp.interaction.stateId).toBe('confirm-next-player')
 
     resp = confirmNextPlayer(session)

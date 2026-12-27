@@ -318,7 +318,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 | 本次行动建了哪些房间或马厩 | `helpers/construction-events.ts`（`getRoomsBuiltThisAction`、`getActionRoomConstructions`、`getActionStableConstructions`） | `A093_BedMaker`、`CWM060_Attic` |
 | 本次行动建了哪些围栏、新围住哪些格子 | `helpers/fence-events.ts`（`hasOrdinaryFenceBuiltEvent`、`countNewFenceEdges`、`getActionNewlyEnclosedPastureTiles`） | `CWM026_HedgeMaster` |
 | 哪些农场格变成了已使用 | `events: ['farm.spacesUsed']` 配合 `helpers/farmyard-events.ts` 里的 `getActionNewlyUsedTiles` | `A040_PottersYard`、`CWM103_Raspberries` |
-| 整个工作阶段获得或支付的数量，包含打出此卡之前的部分 | `helpers/work-phase-tally.ts` 的 `workPhaseTallyListener`：`zones: ['hand', 'played']` 的 listener，监听指定的 `actions`（例如 `pay`），只统计该动作自己的事件。用 `readWorkPhaseTally` 读取 | `A053_Claypipe`、`F117_WoodGatherers` |
+| 整个工作阶段获得或支付的数量，包含打出此卡之前的部分 | `helpers/work-phase-tally.ts` 的 `workPhaseTallyListener`：`zones: ['hand', 'played']` 的 listener，监听指定的 `actions`（例如 `pay`），只统计该动作自己的事件。在手牌中时统计每一位玩家，所以换手后仍能读到。用 `readWorkPhaseTally` 读取 | `A053_Claypipe`、`F117_WoodGatherers` |
 | 本 Turn 更早时建过什么 | `helpers/action-snapshot.ts` | `A074_StableTree` |
 | 这是本轮第几个人使用该行动格 | `getSpaceUsePersonPlacementOrdinal`，以及 `helpers/round-placement.ts` 里的其他查询 | `A163_BuildingExpert` |
 | 玩家场上的卡，按类型或能力查 | `helpers/card-type.ts`（`collectCardsAs`、`playerHasCardCapability`）；触发时冻结的数量用 `helpers/trigger-snapshot.ts` | `B133_VillagePeasant`、`B049_Scales` |

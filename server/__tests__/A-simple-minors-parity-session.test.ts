@@ -146,7 +146,7 @@ const setupClaypipeRoundEnd = (buildingResources: number) => {
   player.resources.food = 0
   player.cardStates.A053_Claypipe = {
     infobox: `${buildingResources} / 7`,
-    extraData: { workPhaseTally: { round: 5, amount: buildingResources } },
+    extraData: { workPhaseTally: { round: 5, amounts: { [player.id]: buildingResources } } },
   }
   session.loadState(state)
   return session

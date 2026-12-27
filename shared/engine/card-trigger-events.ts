@@ -17,6 +17,7 @@ const shouldSkipCardTriggered = (
 ): boolean =>
   actionId === 'activate-card-effect' ||
   (actionId === 'special-effect' && (
+    context.params?.silent === true ||
     context.params?.kind === 'emit-card-triggered' ||
     context.params?.kind === 'consume-pending-extra-turns'
   )) ||
