@@ -63,6 +63,28 @@ it('gives Agricultural Labourer clay once for each harvested grain', () => {
   expect(storedOn(response, 'C120_AgriculturalLabourer', 'clay')).toBe(6)
 })
 
+it.each([[2, 1, 2], [0, 0, 3]])('lets Hayloft Barn release food once for %i grain spaces', (spaces, food, left) => {
+  const { response } = harvest(player => {
+    player.minorPlayed = ['B021_HayloftBarn']
+    player.cardStates.B021_HayloftBarn = { extraData: { foodCount: 3 } }
+    player.farmyardSpaceStates = [crop('0-2', 'vegetable', 2), ...['0-3', '0-4'].slice(0, spaces).map(key => crop(key, 'grain', 2))]
+  })
+  expect(goodsOf(response)).toMatchObject({ grain: spaces, food: 16 + food })
+  expect(readCardExtraData(response.state.players[0]!, 'B021_HayloftBarn', 'foodCount')).toBe(left)
+})
+
+it.each([
+  [4, [3, 1], 5, 3], [3, [3], 4, 0], [8, [], 8, 0],
+])('Shaving Horse with %i wood and stacks %j on Forester', (wood, stacks, left, food) => {
+  const { response } = harvest(player => {
+    player.occupationPlayed = [FORESTER]
+    player.minorPlayed = ['A048_ShavingHorse']
+    player.resources.wood = wood
+    player.cardStates[FORESTER] = { extraData: { stacks } }
+  })
+  expect(goodsOf(response)).toMatchObject({ wood: left, food: 16 + food })
+})
+
 it('harvests non-field spaces in an extra field phase', () => {
   const session = start(5, player => {
     player.minorHand = ['E025_BumperCrop']
