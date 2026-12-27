@@ -22,6 +22,7 @@ const CONFIG = {
   }],
   playerCount: 2,
   seed: 42,
+  deckIds: ['A', 'B', 'C', 'D', 'E'],
 }
 
 const sandboxUrl = '/?page=game&player=p1&embedded=1&devMode=1&localSandbox=1'
@@ -141,7 +142,7 @@ test.describe('browser-local sandbox', () => {
       await page.evaluate(config => {
         sessionStorage.setItem('open-agricola-local-sandbox-config', JSON.stringify({
           owner: 'p1',
-          config: { ...config, cardEdition: 'classic', enableCommunityDeck: true },
+          config: { ...config, deckIds: undefined, cardEdition: 'classic', enableCommunityDeck: true },
         }))
       }, CONFIG)
       const alerts: string[] = []
