@@ -4,6 +4,7 @@ import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { getStoredResource } from '../helpers/card-storage'
 import { sumResourceMovedToPlayer } from '../helpers/event-provenance'
 import type { DraftGameEvent, ResourceExchangedEvent } from '../../contract/events'
+import { isHarvestReap } from '../../actions/helpers/reap-listener'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C120_AgriculturalLabourer'
@@ -38,6 +39,7 @@ const gainListener: CardListenerRegistration = {
   phases: ['after' as ActionHookPhase],
   actions: ['gain', 'receive', 'exchange', 'reap'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
+    if (isHarvestReap(context)) return
     const events = context.actionEvents ?? context.transactionEvents
     const movedGrain = sumResourceMovedToPlayer(events, 'grain', context.player.id)
     const exchangedGrain = events.reduce((sum, event) => {

@@ -5,6 +5,7 @@ import type { ActionFlow, PlayerState } from '../../contract/types'
 import { readCardExtraData, writeCardExtraData, writeCardInfobox } from '../helpers/card-state'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import { familySize, hasInactiveWorkerInSupply } from '../../domain/player'
+import { isHarvestReap } from '../../actions/helpers/reap-listener'
 import type { CardImpl } from '../registry'
 import { hasExchangeGained, hasResourceMovedToPlayer } from '../helpers/event-provenance'
 
@@ -57,7 +58,7 @@ const grainGainListener: CardListenerRegistration = {
   phases: ['after' as ActionHookPhase],
   actions: ['collect', 'gain', 'receive', 'exchange', 'reap'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (context.sourceCard === CARD_ID) return
+    if (context.sourceCard === CARD_ID || isHarvestReap(context)) return
     const events = context.actionEvents ?? context.transactionEvents
     const grainGained = hasExchangeGained(events, 'grain') ||
       hasResourceMovedToPlayer(events, 'grain', context.player.id)
