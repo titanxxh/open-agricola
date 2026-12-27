@@ -1,6 +1,6 @@
 import { defineOccupationCard } from '../card-source'
 import type { ActionFlow, PaymentResourceMap } from '../../contract/types'
-import { improvementAction, readImprovementTypes } from '../../actions/effects/improvement'
+import { improvementAction, readAllowedPurchases, readImprovementTypes } from '../../actions/effects/improvement'
 import { improvementExactCost } from '../../actions/helpers/improvement-helpers'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import { getAvailableMajorImprovementIds } from '../major/supply'
@@ -45,8 +45,10 @@ const listeners: CardListenerRegistration[] = [
     actions: ['improvement'],
     phases: ['computeChoiceCandidates'],
     handler: context => {
-      if (!isOpenPlay(context) || readImprovementTypes(context).includes('major')) return
+      if (context.actionContext?.[SWAPPED] === true || readImprovementTypes(context).includes('major')) return
+      const allowed = readAllowedPurchases(context.params)
       const extraOptions = getAvailableMajorImprovementIds(context.state)
+        .filter(value => !allowed || allowed.includes(value))
         .map(value => ({ value, labelKey: `improvements.${value}.name`, sourceCard: CARD_ID }))
       if (extraOptions.length > 0) return { extraOptions, sourceCard: CARD_ID }
     },
