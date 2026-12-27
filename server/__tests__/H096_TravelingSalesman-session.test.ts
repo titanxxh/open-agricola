@@ -79,6 +79,20 @@ describe('H096 Traveling Salesman', () => {
     expect(response.interaction.stateId === 'wait' && response.interaction.request.kind).toBe('confirm-next-player')
   })
 
+  it('keeps a granted improvement a non-action when it is swapped', () => {
+    const session = cardSession({ round: 5 }, (player, state) => {
+      player.occupationPlayed = [CARD_ID, 'H095_WellBuilder']
+      player.minorHand = ['F004_ExtraEffort', FREE_MINOR, 'A016_RammedClay']
+      Object.assign(player.resources, { food: 10, wood: 5, stone: 5 })
+      state.availableMajorImprovements = ['Major_Well']
+    })
+    let response = open(session, 'meeting-place')
+    if (response.state.players[0]!.minorHand.includes('F004_ExtraEffort')) response = ok(session.resolveChoice(0, 'F004_ExtraEffort'))
+    for (let step = 0; step < 4 && !valuesOf(response).includes(FREE_MINOR); step += 1) response = ok(session.resolveChoice(0, swapOption(response)!.value))
+    expect(valuesOf(response)).toContain(FREE_MINOR)
+    expect(valuesOf(response)).not.toContain('Major_Well')
+  })
+
   const quarry = (hand: string[], stone: number) => {
     const session = cardSession({ round: 5, reveal: ['western-quarry'] }, (player, state) => {
       player.occupationPlayed = [CARD_ID]

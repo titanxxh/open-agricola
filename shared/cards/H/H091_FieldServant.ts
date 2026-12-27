@@ -2,10 +2,14 @@ import { defineOccupationCard } from '../card-source'
 import type { CardImpl } from '../registry'
 import type { FarmTilePosition } from '../../contract/types'
 import { registerAdHocAction } from '../../actions/helpers/ad-hoc-action-registry'
-import { getPlowableTiles } from '../../actions/effects/plow'
+import { isActionDoableInFlowContext } from '../../actions/flow'
+import { getActionDefinition } from '../../actions/index'
+import { plowAction } from '../../actions/effects/plow'
+import { createSyntheticActionSpace } from '../../domain/space'
 import { mutateLogicalFields } from '../helpers/card-field'
 import { getActionNewlyUsedTiles } from '../helpers/farmyard-events'
 import { payGainFlow } from '../helpers/pay-gain-node'
+import { evaluateWithReservedResources } from '../helpers/reserved-resources'
 
 const CARD_ID = 'H091_FieldServant'
 const PLANT = 'card_H091_FieldServant_plant'
@@ -27,8 +31,11 @@ registerAdHocAction({
 const cardImpl = {
   effect: {
     id: CARD_ID,
-    onRoundStart: (_state, player) =>
-      player.houseType === 'stone' && player.resources.food >= 2 && getPlowableTiles(player).length > 0
+    onRoundStart: (state, player, context) =>
+      player.houseType === 'stone' && evaluateWithReservedResources(state, player, { food: 2 }, (after, payer) => isActionDoableInFlowContext({
+        state: after, player: payer, actionHooks: context?.actionHooks, space: createSyntheticActionSpace(CARD_ID), sourceCard: CARD_ID,
+        actionId: 'plow', action: plowAction, resolveAction: getActionDefinition,
+      }))
         ? payGainFlow({
             cardId: CARD_ID,
             cost: { food: 2 },
