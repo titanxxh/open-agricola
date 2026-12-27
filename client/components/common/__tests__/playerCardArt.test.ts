@@ -7,6 +7,9 @@ const requiredPublicAssets = new Set(requiredPublicAssetList.files)
 const classicCardIds = Object.keys(import.meta.glob('/shared/cards/classic/*/*.ts'))
   .map((path) => path.slice(path.lastIndexOf('/') + 1, -'.ts'.length))
 
+const fghCardIds = Object.keys(import.meta.glob('/shared/cards/{F,G,H}/*.ts'))
+  .map((path) => path.slice(path.lastIndexOf('/') + 1, -'.ts'.length))
+
 describe('classic card art', () => {
   it.each([
     ['CE203_Shepherd', 'occupation', '/assets/classic/CE/CE203.png'],
@@ -30,6 +33,24 @@ describe('classic card art', () => {
     expect(classicCardIds.length).toBeGreaterThan(0)
     const missing = classicCardIds
       .map((id) => classicCardArtPath(id)?.slice(1))
+      .filter((path) => !path || !requiredPublicAssets.has(path))
+    expect(missing).toEqual([])
+  })
+})
+
+describe('F, G and H card art', () => {
+  it.each([
+    ['F002_PigWallow', 'minor', '/assets/revised/deckF/F002.png'],
+    ['G117_BarrelMaker', 'occupation', '/assets/revised/deckG/G117.png'],
+    ['H168_Smallholder', 'occupation', '/assets/revised/deckH/H168.png'],
+  ] as const)('maps %s to its face', (cardId, cardType, path) => {
+    expect(officialCardArtPath(cardId, cardType)).toBe(path)
+  })
+
+  it('requires the face of all 504 cards in the pinned public assets', () => {
+    expect(fghCardIds).toHaveLength(504)
+    const missing = fghCardIds
+      .map((id) => officialCardArtPath(id, Number(id.slice(1, 4)) > 84 ? 'occupation' : 'minor')?.slice(1))
       .filter((path) => !path || !requiredPublicAssets.has(path))
     expect(missing).toEqual([])
   })
