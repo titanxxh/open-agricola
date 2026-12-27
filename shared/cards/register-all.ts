@@ -1314,6 +1314,7 @@ import { G085_Alumnus } from './G/G085_Alumnus'
 import { G086_Paleontologist } from './G/G086_Paleontologist'
 import { G087_PastureLover } from './G/G087_PastureLover'
 import { G088_DuskWorker } from './G/G088_DuskWorker'
+import { G089_BarnMaster } from './G/G089_BarnMaster'
 import { G090_FieldBarterer } from './G/G090_FieldBarterer'
 import { G091_RestlessFather } from './G/G091_RestlessFather'
 import { G092_Khnum } from './G/G092_Khnum'
@@ -1390,6 +1391,7 @@ import { G166_CattleRancher } from './G/G166_CattleRancher'
 import { G167_BargainingHarvester } from './G/G167_BargainingHarvester'
 import { G168_StudMaster } from './G/G168_StudMaster'
 import { H001_ClayHouseExtension } from './H/H001_ClayHouseExtension'
+import { H002_HouseExtension } from './H/H002_HouseExtension'
 import { H003_Keg } from './H/H003_Keg'
 import { H004_BuildingMaterial } from './H/H004_BuildingMaterial'
 import { H005_ClayStorage } from './H/H005_ClayStorage'
@@ -2997,6 +2999,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'G086_Paleontologist': G086_Paleontologist.impl,
   'G087_PastureLover': G087_PastureLover.impl,
   'G088_DuskWorker': G088_DuskWorker.impl,
+  'G089_BarnMaster': G089_BarnMaster.impl,
   'G090_FieldBarterer': G090_FieldBarterer.impl,
   'G091_RestlessFather': G091_RestlessFather.impl,
   'G092_Khnum': G092_Khnum.impl,
@@ -3073,6 +3076,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'G167_BargainingHarvester': G167_BargainingHarvester.impl,
   'G168_StudMaster': G168_StudMaster.impl,
   'H001_ClayHouseExtension': H001_ClayHouseExtension.impl,
+  'H002_HouseExtension': H002_HouseExtension.impl,
   'H003_Keg': H003_Keg.impl,
   'H004_BuildingMaterial': H004_BuildingMaterial.impl,
   'H005_ClayStorage': H005_ClayStorage.impl,
