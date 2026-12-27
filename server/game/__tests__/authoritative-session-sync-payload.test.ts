@@ -3,7 +3,8 @@ import { requireActiveCardRegistry } from '../../../shared/cards/active-registry
 import { serializeState, serializeSessionSnapshot, rehydrateState } from '../../../shared/session/serialization.ts'
 import { GameSession } from '../authoritative-session.ts'
 import type { SessionResponse } from '../authoritative-session.ts'
-import { createWorkSession } from '../../__tests__/_helpers/session-fixtures'
+import { normalizeRandomIds } from '../../__tests__/_helpers/random-ids'
+import { createWorkSession, revealRoundSpaces } from '../../__tests__/_helpers/session-fixtures'
 
 describe('GameSession.buildSyncPayload', () => {
   it('keeps waiting seats on the frame owner across cross-player handoff confirmation', () => {
@@ -149,6 +150,7 @@ describe('GameSession.buildSyncPayload', () => {
     expect(debug.interaction.stateId === 'wait' && debug.interaction.request.kind).toBe('resource-batch-exchange-select')
     expect(debug.privateEvents ?? []).toEqual([])
     expect(debug.cardAvailability).toEqual(waitResp.cardAvailability)
+    expect(session.buildSyncPayload(resp, [], 'debug').actionAvailability).toEqual(resp.actionAvailability)
 
     expect(player.interaction.stateId === 'wait' && player.interaction.request.kind).toBe('resource-batch-exchange-select')
     expect(player.privateEvents).toEqual([
@@ -160,6 +162,29 @@ describe('GameSession.buildSyncPayload', () => {
       }),
     ])
     expect(session.buildSyncPayload(waitResp, [p0.id], 'viewer')).toEqual(player)
+  })
+
+  it('sends the opponent and spectators the same payload whichever card the acting player holds', () => {
+    const observe = (heldCard: string) => {
+      const session = createWorkSession({ configure(state) {
+        state.round = 4
+        revealRoundSpaces(state, 'major-improvement')
+        Object.assign(state.players[0]!.resources, { wood: 0, clay: 0, reed: 0, stone: 0 })
+        state.players[0]!.minorHand = [heldCard]
+      } })
+      try {
+        const response = session.getState()
+        const payloadFor = (visiblePlayerIds: string[]) =>
+          normalizeRandomIds(JSON.parse(JSON.stringify(session.buildSyncPayload(response, visiblePlayerIds))))
+        return { holder: payloadFor(['p1']), opponent: payloadFor(['p2']), spectator: payloadFor([]) }
+      } finally { session.dispose() }
+    }
+    const playable = observe('D036_BreedRegistry')
+    const unaffordable = observe('A050_MilkJug')
+    expect(playable.holder.actionAvailability['major-improvement']).toBe(true)
+    expect(unaffordable.holder.actionAvailability['major-improvement']).toBe(false)
+    expect(playable.opponent).toEqual(unaffordable.opponent)
+    expect(playable.spectator).toEqual(unaffordable.spectator)
   })
 
   it('includes custom-card runtime warnings only in HTTP debug payloads', () => {

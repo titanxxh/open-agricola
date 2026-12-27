@@ -87,7 +87,7 @@ it('streams public snapshots and history over a third real socket without admitt
   expect(spectator.payload.interaction.allowedCommands).toEqual([])
   expect(spectator.payload).not.toHaveProperty('privateEvents')
   expect(spectator.payload).not.toHaveProperty('cardAvailability')
-  expect(spectator.payload.actionAvailability?.farmland).toBe(true)
+  expect(spectator.payload).not.toHaveProperty('actionAvailability')
   const privateIds = room.session.state.players.flatMap(player => [...player.occupationHand, ...player.minorHand])
   expect(privateIds.length).toBeGreaterThan(0)
   for (const id of privateIds) expect(JSON.stringify(spectator)).not.toContain(id)
@@ -105,6 +105,7 @@ it('streams public snapshots and history over a third real socket without admitt
   const actor = room.players.find(player => player.playerIndex === room.session.state.currentPlayerIndex)!
   const ownerIndex = room.seatOwners!.find(seat => seat.userId === running.user.id)!.playerIndex
   const peer = actor.playerIndex === ownerIndex ? owner : guest.peer
+  expect((await read(peer)).payload.actionAvailability?.farmland).toBe(true)
   const moved = await peer.mutate({ type: 'action', spaceId: 'forest' }, opening)
   const updated = await viewer.peer.wait((event): event is StateUpdateEnvelope => event.type === 'stateUpdate' && event.version === moved.state.version)
   expect(updated.payload.state.players[actor.playerIndex]!.resources.wood).toBeGreaterThan(opening.payload.state.players[actor.playerIndex]!.resources.wood)

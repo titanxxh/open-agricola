@@ -66,7 +66,8 @@ describe('frontend scenario matrix through the GameSession seam', () => {
       expect(actionIds).toContain(playerCountActionId[playerCount])
       expect(actionIds.filter((id) => seasonActionIds.includes(id))).toHaveLength(seasons ? 4 : 0)
       expect(actionIds.includes('moor-infirmary')).toBe(moor)
-      expect(publicInitial.actionAvailability?.farmland).toBe(true)
+      expect(publicInitial.actionAvailability).toBeUndefined()
+      expect(session.buildSyncPayload(initial, [initial.state.players[0]!.id]).actionAvailability?.farmland).toBe(true)
       expect(publicInitial.scores?.map((score) => score.playerId)).toEqual(
         publicInitial.state.players.map((player) => player.id),
       )

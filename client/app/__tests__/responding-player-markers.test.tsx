@@ -6,10 +6,16 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { GameSyncPayload } from '../../../shared/contract/protocol/game'
 import { markAllWorkersUsed } from '../../../shared/domain/player'
 import { t } from '../../../shared/i18n'
-import { createWorkSession } from '../../../server/__tests__/_helpers/session-fixtures'
+import { createWorkSession, revealRoundSpaces } from '../../../server/__tests__/_helpers/session-fixtures'
+import type { MapPlan } from '../../components/board/landscape/sites'
 import { AuthProvider } from '../../contexts/AuthProvider'
 import { LocaleProvider } from '../../contexts/LocaleProvider'
 import { GameContainerApi } from '../GameContainerApi'
+
+vi.mock('../../components/board/landscape/BoardLandscape', () => ({
+  BoardLandscape: ({ sites }: MapPlan) =>
+    <div data-testid="moving-scenes">{sites.filter(site => site.id && !site.disabled).map(site => site.id).join(' ')}</div>,
+}))
 
 const namePlayers = (state: { players: Array<{ name: string; nameIsDefault?: boolean }> }) => {
   state.players[0]!.name = 'Alice'
@@ -29,6 +35,8 @@ const payloads = {
   reactionForBob: null as GameSyncPayload | null,
   feedForAlice: null as GameSyncPayload | null,
   feedForBob: null as GameSyncPayload | null,
+  bobChoosing: null as GameSyncPayload | null,
+  bobPlowing: null as GameSyncPayload | null,
 }
 
 beforeAll(() => {
@@ -75,6 +83,28 @@ beforeAll(() => {
     payloads.feedForAlice = viewOf(feeding, ended, 0)
     payloads.feedForBob = viewOf(feeding, ended, 1)
   } finally { feeding.dispose() }
+
+  const watchBob = (act: (session: ReturnType<typeof createWorkSession>) => ReturnType<ReturnType<typeof createWorkSession>['getState']>) => {
+    const session = createWorkSession({ options: { enableThroughTheSeasons: true }, configure(state) {
+      namePlayers(state)
+      const [alice, bob] = state.players
+      revealRoundSpaces(state, 'fencing')
+      state.throughTheSeasons = { startSeason: 'winter', currentSeason: 'spring' }
+      state.currentPlayerIndex = 1
+      Object.assign(bob!.resources, { wood: 0, clay: 0, reed: 0, stone: 0, food: 0 })
+      const space = (id: string) => state.actionSpaces.find(entry => entry.id === id)!
+      space('forest').takenBy = [{ playerId: alice!.id, workerId: alice!.workers[0]!.id }]
+      space('reed-bank').exclusiveUse = { playerId: alice!.id, sourceCardId: 'CFL011_Towhead', untilRound: 6 }
+      space('clay-pit').exclusiveUse = { playerId: bob!.id, sourceCardId: 'CFL011_Towhead', untilRound: 6 }
+    } })
+    try { return viewOf(session, act(session), 0) } finally { session.dispose() }
+  }
+  payloads.bobChoosing = watchBob(session => {
+    const response = session.getState()
+    expect(response.actionAvailability).toMatchObject({ farmland: true, lessons: false, fencing: false, 'farm-expansion': false })
+    return response
+  })
+  payloads.bobPlowing = watchBob(session => session.takeAction(1, 'farmland'))
 })
 
 class GameSocket {
@@ -323,6 +353,33 @@ describe('responding player markers', () => {
     expect(bob.container.querySelector('.status-badge.your-turn')).toBeTruthy()
     await waitFor(() => expect(document.title).toMatch(turnTitle))
     expect(payloads.feedForBob!.state.players[0]!.minorHand).toEqual(['?'])
+  })
+
+  it('moves every open space for a waiting player without telling what the acting player can use', async () => {
+    window.localStorage.setItem('open-agricola-locale-v2', 'en')
+    window.history.replaceState(null, '', '/?page=game&transport=ws&room=room-1882')
+    vi.stubGlobal('WebSocket', GameSocket)
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+    vi.stubGlobal('fetch', vi.fn(async (url: string | URL) => new Response(JSON.stringify(
+      String(url).includes('/api/rooms/locate') ? { wsPath: '/nodes/local/ws' } : { user: null },
+    ))))
+    const open = ['clay-pit', 'day-laborer', 'farm-expansion', 'farmland', 'fencing', 'fishing', 'grain-seeds', 'lessons', 'meeting-place']
+    const movingScenes = () => screen.getByTestId('moving-scenes').textContent!.split(' ').sort()
+    const springScene = () => alice.container.querySelector('.seasons-board__space-button.is-current')
+
+    expect(payloads.bobChoosing!.interaction.stateId).toBe('idle')
+    expect(payloads.bobChoosing!.actionAvailability).toBeUndefined()
+    const alice = await renderSeat(payloads.bobChoosing!, { mobile: false })
+    expect(movingScenes()).toEqual(open)
+    expect(springScene()).toHaveAttribute('data-season', 'spring')
+    expect(springScene()).toHaveAttribute('data-scene-active', 'true')
+    expect(alice.container.querySelectorAll('.action-card:enabled')).toHaveLength(0)
+    expect(springScene()).toBeDisabled()
+
+    expect(payloads.bobPlowing!.interaction).toMatchObject({ stateId: 'wait', playerIndex: 1 })
+    act(() => GameSocket.snapshot(payloads.bobPlowing!))
+    await waitFor(() => expect(movingScenes()).toEqual(open.filter(id => id !== 'farmland')))
+    expect(springScene()).toHaveAttribute('data-scene-active', 'true')
   })
 
   it('flashes a multi-seat owner of the responder and stays quiet for hotseat', async () => {

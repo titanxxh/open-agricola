@@ -134,7 +134,7 @@ function inspectBoard(board: Locator, actingSpaces?: string[]) {
       const id = holder.dataset.actionId!
       const plot = holder.closest<HTMLElement>('.turn-action-container') ?? holder
       const disabled = available ? !available.includes(id) : button.disabled
-      if (!disabled && id !== 'day-laborer') continue
+      if (!available && !disabled && id !== 'day-laborer') continue
       const pixels = region(base, plot, 15)
       if (id === 'fishing') {
         const scale = base.width / root.clientWidth
@@ -447,15 +447,20 @@ test('three-player winter round 8 animates open spaces for the waiting player wi
     await expect(activeBoard.locator('[data-action-id="fishing"] button')).toBeDisabled()
     await expect(activeBoard.locator('[data-action-id="grain-seeds"] button')).toBeDisabled()
     await expect(activeBoard.locator('[data-action-id="day-laborer"] button')).toBeEnabled()
-    const actingSpaces = await activeBoard.locator('.action-card:enabled').evaluateAll(buttons =>
+    const spaceIds = (cards: Locator) => cards.evaluateAll(buttons =>
       buttons.map(button => button.closest<HTMLElement>('.action-card-holder')!.dataset.actionId!))
+    const closedSpaces = ['grain-seeds', 'fishing', ...session.state.roundActionOrder.slice(session.state.round)]
+    const openSpaces = (await spaceIds(idleBoard.locator('.action-card'))).filter(id => !closedSpaces.includes(id))
+    const usableSpaces = await spaceIds(activeBoard.locator('.action-card:enabled'))
+    expect(openSpaces).toEqual(expect.arrayContaining(usableSpaces))
+    expect(openSpaces.length).toBeGreaterThan(usableSpaces.length)
     const moving = await frame(activeBoard)
     await expect.poll(async () => (await frame(activeBoard)) !== moving).toBe(true)
     await waiting.bringToFront()
     await expect(idleBoard.locator('[data-action-id="grain-seeds"] .farmer-holder')).toBeVisible()
     await expect(idleBoard.locator('[data-action-id="day-laborer"] .farmer-holder')).toBeVisible()
     await expect(idleBoard.locator('[data-action-id="fishing"]')).toHaveAttribute('data-fishing', 'frozen')
-    const inspect = () => inspectBoard(idleBoard, actingSpaces)
+    const inspect = () => inspectBoard(idleBoard, openSpaces)
     const first = await inspect()
     expect(first.issues).toEqual([])
     await expect.poll(async () => {

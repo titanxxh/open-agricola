@@ -244,13 +244,14 @@ describe('buildEnvelope', () => {
     expect(observer.payload.privateEvents ?? []).toEqual([])
   })
 
-  it('only sends hand-card availability to the active viewer', () => {
+  it('only sends action and hand-card availability to the active viewer', () => {
     const session = new GameSession(42)
     const resp = session.withCtx(() => {
       const next = session.getState()
       next.state.players = next.state.players.slice(0, 2)
       next.state.currentPlayerIndex = 0
       next.state.players[0]!.minorHand = ['D036_BreedRegistry']
+      next.actionAvailability = { 'major-improvement': true }
       next.cardAvailability = { 'minor:D036_BreedRegistry': true }
       return next
     })
@@ -282,6 +283,9 @@ describe('buildEnvelope', () => {
       emittedAt: 0,
     })
 
+    expect(active.payload.actionAvailability).toEqual({ 'major-improvement': true })
+    expect(other.payload.actionAvailability).toBeUndefined()
+    expect(observer.payload.actionAvailability).toBeUndefined()
     expect(active.payload.cardAvailability).toEqual({ 'minor:D036_BreedRegistry': true })
     expect(other.payload.cardAvailability).toBeUndefined()
     expect(observer.payload.cardAvailability).toBeUndefined()
