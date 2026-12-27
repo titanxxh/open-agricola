@@ -20,7 +20,7 @@ const cardImpl = {
   id: CARD_ID,
   onAfterReap: (_state, player) => {
     const grainHarvested = _state.harvestReapSummary?.[player.id]?.harvestedCrops
-      ?.filter((entry) => entry.crop === 'grain') ?? []
+      ?.filter((entry) => entry.crop === 'grain' && !entry.nonField) ?? []
     const fields = getLogicalFields(player)
     const costs = grainHarvested.flatMap((harvested) => {
       const depleted = !fields.some((field) => field.slots.some((slot) =>

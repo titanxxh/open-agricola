@@ -5,13 +5,17 @@ import { BASE_SOW_AMOUNT } from '../../domain/sow-amount'
 import { positionKey } from '../../domain/farm'
 import { deriveVirtualTileCol } from '../helpers/card-field'
 import { readCardExtraData, writeCardExtraData } from '../helpers/card-state'
-import { gainLeaf } from '../helpers/pay-gain-node'
-import { recordHarvestedCrops } from '../helpers/reap-crop-spaces'
+import { registerNonFieldCropStore } from '../helpers/non-field-crops'
 import { isSowExtraClosed, unconditionalSowExtra } from '../helpers/unconditional-sow-extra'
 
 const CARD_ID = 'H116_Forester'
 const places = [0, 1, 2, 3].map(slot => ({ row: -1, col: deriveVirtualTileCol(CARD_ID, slot) }))
 const stacks = (player: PlayerState) => readCardExtraData<number[]>(player, CARD_ID, 'stacks') ?? []
+
+registerNonFieldCropStore(CARD_ID, {
+  read: player => stacks(player).map((remaining, slot) => ({ tile: places[slot]!, crop: 'wood', remaining })),
+  takeOneFromEach: player => writeCardExtraData(player, CARD_ID, 'stacks', stacks(player).map(n => n - 1).filter(Boolean)),
+})
 
 const cardImpl = {
   effect: {
@@ -23,15 +27,6 @@ const cardImpl = {
       player.resources.wood -= 1
       writeCardExtraData(player, CARD_ID, 'stacks', [...stacks(player), amount ?? BASE_SOW_AMOUNT.wood])
       return true
-    },
-    onHarvestFieldPhase: (state, player) => {
-      const planted = stacks(player)
-      if (!planted.length) return
-      recordHarvestedCrops(state, player, { wood: planted.length })
-      return { type: 'seq', children: [
-        { type: 'leaf', actionId: 'special-effect', sourceCard: CARD_ID, params: { kind: 'set-extra-data', key: 'stacks', value: planted.map(n => n - 1).filter(Boolean) } },
-        gainLeaf(CARD_ID, { wood: planted.length }),
-      ] }
     },
     getStatePresentation: player => ({ infobox: stacks(player).join(' + ') }),
   },

@@ -2,7 +2,7 @@ import { defineMinorCard } from '../card-source'
 import type { CardImpl } from '../registry'
 import { animalKeysForState } from '../../contract/animals'
 import { harvestRounds } from '../../contract/state-constants'
-import { getLogicalFields } from '../helpers/card-field'
+import { hasHarvestableCrops } from '../helpers/non-field-crops'
 
 const CARD_ID = 'H073_Manure'
 
@@ -11,7 +11,7 @@ const cardImpl = {
   effect: {
     id: CARD_ID,
     onRoundEnd: (s, p) => {
-      if (harvestRounds.includes(s.round) || !getLogicalFields(p).some(f => f.stacks.length)) return
+      if (harvestRounds.includes(s.round) || !hasHarvestableCrops(p)) return
       return { type: 'leaf', actionId: 'reap', sourceCard: CARD_ID, optional: true,
         actionContext: { trigger: { phase: 'private-field-phase' } } }
     },

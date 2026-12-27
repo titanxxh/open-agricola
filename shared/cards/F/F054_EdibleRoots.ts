@@ -13,13 +13,15 @@ const cardImpl = {
     id: CARD_ID + '-last', cardIds: [CARD_ID], actions: ['reap'], phases: ['after'], mandatory: true,
     handler: ctx => {
       const moves = ctx.ownActionEvents ?? ctx.actionEvents ?? []
-      const occupied = getLogicalFields(ctx.player).filter(f => f.stacks.some(stack => stack.remaining > 0))
+      const fields = getLogicalFields(ctx.player)
+      const occupied = fields.filter(f => f.stacks.some(stack => stack.remaining > 0))
       const plantedTiles = new Set(occupied.map(positionKey))
       const last = new Map<string, boolean>()
       for (const event of createEventQuery(moves).filter('resource.moved')) {
         if (event.type !== 'resource.moved' || event.reason !== 'reap') continue
         const origin = event.from
         if ((origin.kind !== 'card' && origin.kind !== 'field') || origin.playerId !== ctx.player.id) continue
+        if (origin.kind === 'card' && !fields.some(f => f.sourceCard === origin.cardId)) continue
         if (origin.kind === 'card' ? occupied.some(f => f.sourceCard === origin.cardId) : plantedTiles.has(positionKey(origin))) continue
         const key = origin.kind === 'card' ? origin.cardId : positionKey(origin)
         last.set(key, event.to.kind === 'player' && event.to.playerId === ctx.player.id)

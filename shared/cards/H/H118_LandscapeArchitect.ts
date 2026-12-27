@@ -6,7 +6,6 @@ import { getFarmyardTilePositions, positionKey } from '../../domain/farm'
 import { addFarmyardSpaceState } from '../../domain/farm-operations'
 import { getFarmyardSpaceStates, getPlacementBlockedFarmyardSpaceKeys } from '../../domain/farmyard-space-states'
 import { getUsedFarmyardTileKeys } from '../../domain/farmyard-usage'
-import { reapCropSpaces } from '../helpers/reap-crop-spaces'
 import { isSowExtraClosed, unconditionalSowExtra } from '../helpers/unconditional-sow-extra'
 
 const CARD_ID = 'H118_LandscapeArchitect'
@@ -31,7 +30,6 @@ const cardImpl = {
       })
       return true
     },
-    onHarvestFieldPhase: (state, player) => reapCropSpaces(state, player, CARD_ID),
   },
   listeners: unconditionalSowExtra(CARD_ID),
 } satisfies CardImpl
