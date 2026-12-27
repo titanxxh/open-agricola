@@ -11,7 +11,7 @@ import { assertRejectedUnchanged } from './_helpers/session-assertions'
 
 
 const setup = (flow: ActionFlow, food = 0) => {
-  const session = new GameSession(830, undefined, { playerCount: 2 })
+  const session = new GameSession(830, undefined, { playerCount: 2, deckIds: ['A', 'B', 'C', 'D', 'E'] })
   for (const player of session.state.players) {
     player.minorHand = ['__test_placeholder__']
     player.occupationHand = ['__test_placeholder__']
@@ -490,7 +490,7 @@ describe('action admission and blocked recovery through public Session commands'
     if (reconnect) {
       const state = JSON.parse(JSON.stringify(session.state))
       const cursor = session.createSessionPrivateCursor()
-      session = new GameSession(830, undefined, { playerCount: 2 })
+      session = new GameSession(830, undefined, { playerCount: 2, deckIds: ['A', 'B', 'C', 'D', 'E'] })
       session.loadState(state)
       session.restoreSessionPrivateCursor(cursor)
       registry = (session as unknown as { registry: ActionRegistry }).registry
