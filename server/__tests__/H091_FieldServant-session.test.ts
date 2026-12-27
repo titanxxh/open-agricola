@@ -67,3 +67,20 @@ it('leaves fields plowed by other means empty', () => {
   const plowed = select(session, opened, { tile: { row: 0, col: 1 } })
   expect(plowed.state.players[0]!.fields).toMatchObject([{ row: 0, col: 1, stacks: [] }])
 })
+
+it.each([[2, false], [3, true]])('counts the winter plow cost after its own fee with %i food', (food, plows) => {
+  const session = cardSession({ round: 6 }, (player, state) => {
+    player.occupationPlayed = [id]
+    player.houseType = 'stone'
+    player.resources.food = food
+    state.enableThroughTheSeasons = true
+    state.throughTheSeasons = { startSeason: 'autumn', currentSeason: 'autumn' }
+  })
+  const response = openRound(session)
+  expect(response.state.throughTheSeasons!.currentSeason).toBe('winter')
+  expect(offersCard(response, id)).toBe(plows)
+  if (!plows) return expect(goodsOf(response).food).toBe(2)
+  const plowed = select(session, accept(session, response), { tile: { row: 0, col: 1 } })
+  expect(goodsOf(plowed).food).toBe(0)
+  expect(plowed.state.players[0]!.fields).toHaveLength(1)
+})

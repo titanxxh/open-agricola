@@ -12,19 +12,26 @@ const SWAPPED = 'travelingSalesmanSwapped'
 const isOpenPlay = (context: CardListenerContext) =>
   context.actionContext?.[SWAPPED] !== true && !Array.isArray(context.params?.allowedPurchases)
 
-const firstMinorContext = ({ actionContext }: CardListenerContext) => {
-  const minimum = actionContext?.minimumResourcesPaid as PaymentResourceMap | undefined
-  return { [SWAPPED]: true, ...(minimum && { minimumResourcesPaid: { ...minimum } }) }
+const swappedPlay = (context: CardListenerContext, keepMinimum: boolean) => {
+  const minimum = keepMinimum ? context.actionContext?.minimumResourcesPaid as PaymentResourceMap | undefined : undefined
+  return {
+    sourceCard: CARD_ID,
+    params: { types: ['minor'] },
+    actionContext: {
+      [SWAPPED]: true,
+      ...(context.trueAction === false && { trueAction: false }),
+      ...(minimum && { minimumResourcesPaid: { ...minimum } }),
+    },
+  }
 }
 
 const canPlayTwoMinors = (context: CardListenerContext) =>
   !context.actionContext?.checkedReplaceAction && isOpenPlay(context) && readImprovementTypes(context).includes('major')
-  && context.player.minorHand.length >= 2 && improvementAction.canBeExecutedByPlayer(context.state, context.player, {
-    ...context, params: { types: ['minor'] }, actionContext: firstMinorContext(context),
-  })
+  && context.player.minorHand.length >= 2
+  && improvementAction.canBeExecutedByPlayer(context.state, context.player, { ...context, ...swappedPlay(context, true) })
 
-const playMinor = (actionContext: Record<string, unknown>): ActionFlow => ({
-  type: 'leaf', actionId: 'improvement', sourceCard: CARD_ID, params: { types: ['minor'] }, actionContext,
+const playMinor = (context: CardListenerContext, keepMinimum: boolean): ActionFlow => ({
+  type: 'leaf', actionId: 'improvement', ...swappedPlay(context, keepMinimum),
 })
 
 const listeners: CardListenerRegistration[] = [
@@ -47,7 +54,7 @@ const listeners: CardListenerRegistration[] = [
     phases: ['computeReplace'],
     handler: context => {
       if (!canPlayTwoMinors(context)) return
-      return { decline: true, alternativeFlow: { type: 'seq', children: [playMinor(firstMinorContext(context)), playMinor({ [SWAPPED]: true })] }, sourceCard: CARD_ID }
+      return { decline: true, alternativeFlow: { type: 'seq', children: [playMinor(context, true), playMinor(context, false)] }, sourceCard: CARD_ID }
     },
   },
   {
