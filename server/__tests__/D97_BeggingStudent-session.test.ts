@@ -17,22 +17,6 @@ import * as audit45Phase from './_helpers/audit/ae-negative-45-phase'
 const CARD_ID = 'D097_BeggingStudent'
 
 describe('D097_BeggingStudent session', () => {
-  it('onBuy gives 1 begging marker', () => {
-    const session = new GameSession(42)
-    const state = session.getState().state
-    state.players = state.players.slice(0, 2)
-
-    const player = state.players[0]!
-    const beggingBefore = player.resources.begging
-
-    session.loadState(state)
-
-    const effect = session.withCtx(() => getCardEffect(CARD_ID))
-    expect(effect).toBeDefined()
-    session.withCtx(() => effect!.onBuy!(state, player))
-    expect(player.resources.begging).toBe(beggingBefore + 1)
-  })
-
   it('onStartHarvest returns optional occupation with exactCost {} when player has occupations in hand', () => {
     const session = new GameSession(42)
     const state = session.getState().state
@@ -147,6 +131,10 @@ describe('D097 Begging Student parity', () => {
     expect(response.ok, response.error).toBe(true)
     expect(response.state.players[0]!.occupationPlayed).toContain(CARD_ID)
     expect(response.state.players[0]!.resources.begging).toBe(1)
+    expect(response.state.events.filter((event) => event.type === 'resource.moved' && event.resources.begging)).toMatchObject([
+      { sourceCardId: CARD_ID, to: { kind: 'player', playerId: response.state.players[0]!.id }, resources: { begging: 1 } },
+    ])
+    expect(response.state.players[0]!.stats.resourcesFromCards.begging).toBe(1)
   })
 
   it('D097 S2: at harvest start an occupation can be played without paying its normal cost', () => {
