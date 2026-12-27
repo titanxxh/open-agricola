@@ -3,7 +3,6 @@ import { GameSession, type SessionResponse } from '../game/authoritative-session
 import { getRoundPersonPlacementOrder, recordRoundPlacement } from '../../shared/cards/helpers/round-placement'
 import { setActiveWorkerCount, setWorkersAtHome, workersAvailable, familySize } from '../../shared/domain/player'
 import { addWorkerRef, removeWorkerRef } from '../../shared/domain/space'
-import { appendImmediateEvents } from '../../shared/events/append'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 
 import '../../shared/cards/A/A025_Bassinet'
@@ -237,21 +236,19 @@ describe('D024 Brotherly Love session', () => {
 
   it('reuses the third worker space when Bassinet placed it beside another worker', () => {
     const session = setup()
-    const state = session.getState().state
-    const player = state.players[0]!
-    const other = state.players[1]!
-    player.minorPlayed.push('A025_Bassinet')
-    const dayLaborer = state.actionSpaces.find((space) => space.id === 'day-laborer')!
-    addWorkerRef(dayLaborer, other.id, '2')
-    appendImmediateEvents(state, [{ type: 'worker.placed', workerId: '2', spaceId: dayLaborer.id }], {
-      actorPlayerId: other.id,
-      sourceActionId: dayLaborer.id,
-    })
+    let state = session.getState().state
+    state.players[0]!.minorPlayed.push('A025_Bassinet')
+    state.currentPlayerIndex = 1
+    session.loadState(state)
+    let response = session.takeAction(1, 'day-laborer')
+    expect(response.ok, response.error).toBe(true)
+    state = session.getState().state
+    state.currentPlayerIndex = 0
     session.loadState(state)
 
-    let response = session.takeAction(0, 'day-laborer')
+    response = session.takeAction(0, 'day-laborer')
     expect(response.ok, response.error).toBe(true)
-    expect(response.state.actionSpaces.find((space) => space.id === dayLaborer.id)?.takenBy)
+    expect(response.state.actionSpaces.find((space) => space.id === 'day-laborer')?.takenBy)
       .toHaveLength(2)
 
     response = acceptOptional(session, response)

@@ -49,6 +49,22 @@ describe('CFL044 Returnee', () => {
   })
 
   it.each([
+    { space: 'lessons', grain: 1 },
+    { space: 'fishing', grain: 0 },
+  ])('the Lessons space it was played on is the last space, so $space gives $grain grain next round', ({ space, grain }) => {
+    const session = cardSession({}, player => {
+      player.occupationHand = [CARD_ID, 'F099_Glutton']
+      player.resources.food = 5
+    })
+    const opponentTurn = nextTurn(session, use(session, 'fishing'), 'clay-pit')
+    nextTurn(session, opponentTurn, 'lessons')
+    const last = nextTurn(session, ok(session.resolveChoice(0, CARD_ID)), 'forest')
+    expect(last.state.players[0]!.occupationPlayed).toEqual([CARD_ID])
+    expect(autoAdvanceRoundEnd(session, { initialResponse: last }).state.round).toBe(2)
+    expect(goodsOf(use(session, space)).grain).toBe(grain)
+  })
+
+  it.each([
     { space: 'clay-pit', grain: 1 },
     { space: 'forest', grain: 0 },
   ])('the second space of Wooden Draisine is the last space, so $space gives $grain grain next round', ({ space, grain }) => {

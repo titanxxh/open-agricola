@@ -1,28 +1,22 @@
 import { defineMinorCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
-import type { ActionChoiceOption, GameState } from '../../contract/types'
+import type { ActionChoiceOption } from '../../contract/types'
 import { findActionSpaceById } from '../../domain/space'
 import { OCCUPIED_SPACE_CHOICE_PREFIX } from '../../actions/helpers/placement-constants'
+import { isAccumulationSpace } from '../helpers/action-space-categories'
+import { readRoundRecord, spaceUseRecordListener } from '../helpers/round-record'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'A025_Bassinet'
 const MEETING_PLACE_ID = 'meeting-place'
 
-function findFirstNonAccumSpaceThisWorkPhase(state: GameState): string | null {
-  if (state.roundPhase !== 'work') return null
-  for (const event of state.events) {
-    if (
-      event.round !== state.round ||
-      event.phase !== 'work' ||
-      event.type !== 'worker.placed'
-    ) continue
-    const space = state.actionSpaces.find((candidate) => candidate.id === event.spaceId)
-    if (!space || Object.keys(space.gainPerRound).length > 0) continue
-    return space.id
-  }
-  return null
-}
+const firstNonAccumulationSpaceListener = spaceUseRecordListener<string>({
+  cardId: CARD_ID,
+  record: (first, { state, space }) =>
+    first === undefined && state.roundPhase === 'work' && !isAccumulationSpace(space)
+      && space.takenBy.some(worker => !worker.synthetic) ? space.id : undefined,
+})
 
 const computeArgsListener: CardListenerRegistration = {
   id: 'A25-bassinet-compute-args-place-farmer',
@@ -30,7 +24,8 @@ const computeArgsListener: CardListenerRegistration = {
   phases: ['computeArgs' as ActionHookPhase],
   actions: ['place-farmer'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    const targetId = findFirstNonAccumSpaceThisWorkPhase(context.state)
+    if (context.state.roundPhase !== 'work') return
+    const targetId = readRoundRecord<string>(context.state, CARD_ID)
     if (!targetId) return
     if (targetId === MEETING_PLACE_ID) return
     if ((findActionSpaceById(context.state, targetId)?.takenBy.length ?? 0) !== 1) return
@@ -45,7 +40,7 @@ const computeArgsListener: CardListenerRegistration = {
 }
 
 const cardImpl = {
-  listeners: [computeArgsListener],
+  listeners: [firstNonAccumulationSpaceListener, computeArgsListener],
   reaches: [] as readonly string[],
 } satisfies CardImpl
 

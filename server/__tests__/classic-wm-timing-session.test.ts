@@ -5,6 +5,7 @@ import type { GameState } from '../../shared/contract/types'
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
 import { playMinor, playOccupation, sessionOptions } from './_helpers/card-regression-session'
 import { wmAction, wmChoose, wmEndRound, wmId as id, wmOk, wmPayment, wmSession } from './_helpers/classic-wm-session'
+import { readTurnScopeToken } from '../../shared/cards/helpers/turn-token'
 import { returnStableAtTile } from '../../shared/cards/helpers/stable-removal'
 import { expectCardRecalls } from './_helpers/worker-recall'
 import { resolveNonSkipChoice } from './_helpers/trigger-select'
@@ -186,6 +187,17 @@ describe('WM timing, identity and limits in four-player sessions', () => {
     session.state.currentPlayerIndex = 0
     session.loadState(session.state)
     r = wmPayment(session, playMinor(session, id(89)))
+    expect(p0(r).minorPlayed).toEqual([id(89)])
+    expect(scheduled(r)).toEqual([])
+  })
+  it('Home Garden schedules nothing for a renovation by another person placed earlier in the Turn', () => {
+    const session = homeGarden()
+    session.state.players[0]!.minorHand = ['C003_CarriageTrip', id(89)]
+    let r = wmChoose(session, wmOk(session.takeAction(0, 'house-redevelopment')), 'action-improvement-2')
+    r = wmAction(session, wmChoose(session, r, 'C003_CarriageTrip'), 'actions.place-farmer.name')
+    r = wmChoose(session, r, 'meeting-place')
+    expect([p0(r).houseType, readTurnScopeToken(p0(r))]).toEqual(['clay', 1])
+    r = wmAction(session, r, 'actions.improvement.name')
     expect(p0(r).minorPlayed).toEqual([id(89)])
     expect(scheduled(r)).toEqual([])
   })

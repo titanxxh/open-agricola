@@ -43,6 +43,22 @@ describe('H112 Returnee', () => {
     expect(goodsOf(use(session, space)).grain).toBe(grain)
   })
 
+  it.each([
+    { space: 'lessons', grain: 1 },
+    { space: 'fishing', grain: 0 },
+  ])('positive: the Lessons space it was played on is the last space, so $space gives $grain grain next round', ({ space, grain }) => {
+    const session = cardSession({}, player => {
+      player.occupationHand = [CARD_ID, 'F099_Glutton']
+      player.resources.food = 5
+    })
+    const opponentTurn = nextTurn(session, use(session, 'fishing'), 'clay-pit')
+    nextTurn(session, opponentTurn, 'lessons')
+    const last = nextTurn(session, ok(session.resolveChoice(0, CARD_ID)), 'forest')
+    expect(last.state.players[0]!.occupationPlayed).toEqual([CARD_ID])
+    expect(autoAdvanceRoundEnd(session, { initialResponse: last }).state.round).toBe(2)
+    expect(goodsOf(use(session, space)).grain).toBe(grain)
+  })
+
   it('negative: an opponent using the space does not get the grain', () => {
     const session = firstRound()
     const response = nextTurn(session, use(session, 'fishing'), 'reed-bank')

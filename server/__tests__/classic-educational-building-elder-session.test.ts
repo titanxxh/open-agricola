@@ -6,6 +6,7 @@ import type { GameSession, SessionResponse } from '../game/authoritative-session
 import { createWorkSession } from './_helpers/session-fixtures'
 import { confirmTurns } from './_helpers/classic-fl'
 import { choose, playImprovement, playOccupation, restoreSession } from './_helpers/card-play-lifecycle'
+import { turn } from './_helpers/whole-round'
 import { expectWait, resolveNonSkipChoice, resolveSkipChoice, resolveTriggerIfPresent } from './_helpers/trigger-select'
 
 const SCHOOL = 'CFL004_EducationalBuilding'
@@ -85,36 +86,49 @@ describe('Educational Building', () => {
     expect(session.takeAction(1, 'day-laborer').ok).toBe(true)
   })
 
-  it('on purchase counts a third person who already worked while the building was still in the deck', () => {
-    const previous = game(state => {
-      state.round = 11
-      setActiveWorkerCount(state.players[0]!, 3)
-      setWorkersAtHome(state, state.players[0]!, 1)
-    })
-    const used = previous.takeAction(0, 'day-laborer')
-    expect(used.ok).toBe(true)
+  const boughtInRound6 = (inHandFromRound: 5 | 6) => {
     const session = game(state => {
-      state.round = 12
-      state.events = [...used.state.events]
-      state.nextEventSeq = used.state.nextEventSeq
+      state.round = 5
+      for (const player of state.players) player.resources.food = 20
       const owner = state.players[0]!
-      owner.minorHand = [SCHOOL]
-      owner.resources.clay = 2
-      owner.resources.reed = 1
+      if (inHandFromRound === 5) owner.minorHand = [SCHOOL]
+      Object.assign(owner.resources, { clay: 2, reed: 1 })
       setActiveWorkerCount(owner, 3)
-      setWorkersAtHome(state, owner, 2)
-      markAllWorkersUsed(state, state.players[1]!)
     })
+    for (const space of ['day-laborer', 'forest', 'fishing', 'clay-pit', 'grain-seeds']) {
+      turn(session, session.state.currentPlayerIndex, space)
+    }
+    expect(session.state.round).toBe(6)
+    if (inHandFromRound === 6) {
+      const state = session.state
+      state.players[0]!.minorHand = [SCHOOL]
+      session.loadState(state)
+    }
+    turn(session, 0, 'forest')
+    turn(session, 1, 'clay-pit')
     const purchased = playImprovement(session, SCHOOL, 'meeting-place')
     expect(purchased.state.players[0]!.resources).toMatchObject({ clay: 0, reed: 0 })
     expect(purchased.state.actionSpaces.filter(space => space.id === SCHOOL)).toHaveLength(1)
-    expect(purchased.state.players[0]!.cardStates[SCHOOL]?.extraData?.['worked-3']).toBe(true)
     const restored = restoreSession(session)
     sessions.push(restored)
-    const nextTurn = confirmTurns(restored, restored.getState())
-    expect(nextTurn.state.currentPlayerIndex).toBe(0)
-    expect(restored.takeAction(0, SCHOOL)).toMatchObject({ ok: false })
-    expect(restored.takeAction(0, 'day-laborer').ok).toBe(true)
+    confirmTurns(restored, restored.getState())
+    turn(restored, 1, 'reed-bank')
+    expect(restored.state.currentPlayerIndex).toBe(0)
+    return restored
+  }
+
+  it('remembers from the hand that the third person already worked in an earlier round', () => {
+    const session = boughtInRound6(5)
+    expect(session.state.players[0]!.cardStates[SCHOOL]?.extraData?.['worked-3']).toBe(true)
+    expect(session.takeAction(0, SCHOOL)).toMatchObject({ ok: false })
+    expect(session.takeAction(0, 'day-laborer').ok).toBe(true)
+  })
+
+  it('admits the third person when the building entered the hand after that placement', () => {
+    const session = boughtInRound6(6)
+    expect(session.state.players[0]!.cardStates[SCHOOL]?.extraData?.['worked-3']).toBeUndefined()
+    expect(session.takeAction(0, SCHOOL).ok).toBe(true)
+    expect(session.state.futureMeeples.filter(entry => entry.cardId === SCHOOL)).toHaveLength(8)
   })
 })
 

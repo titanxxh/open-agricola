@@ -1,20 +1,34 @@
 import { defineMinorCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
+import { readCardExtraData } from '../../helpers/card-state'
 import { gainLeaf, payGainActionFlow } from '../../helpers/pay-gain-node'
 
 const CARD_ID = 'CWM072_Crib'
 
 const cardImpl = {
+  listeners: [
+    {
+      id: CARD_ID + '-growth',
+      cardIds: [CARD_ID],
+      zones: ['hand', 'played'],
+      actions: ['family-growth'],
+      phases: ['after'],
+      mandatory: true,
+      handler: ({ state }) => ({
+        countCardUse: false,
+        flow: {
+          type: 'leaf',
+          actionId: 'special-effect',
+          sourceCard: CARD_ID,
+          params: { kind: 'set-extra-data', key: 'growth', value: state.round, silent: true },
+        },
+      }),
+    },
+  ],
   effect: {
     id: CARD_ID,
-    onAllWorkersPlaced: (state, player, context) =>
-      [...state.events, ...(context?.transactionEvents ?? [])].some(
-        (e) =>
-          e.round === state.round &&
-          e.type === 'worker.placed' &&
-          e.actorPlayerId === player.id &&
-          e.sourceActionId === 'family-growth',
-      )
+    onAllWorkersPlaced: (state, player) =>
+      readCardExtraData(player, CARD_ID, 'growth') === state.round
         ? {
             type: 'xor',
             optional: true,

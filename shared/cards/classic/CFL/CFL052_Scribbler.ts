@@ -1,6 +1,7 @@
 import { defineOccupationCard } from '../../card-source'
 import { getStoredResource } from '../../helpers/card-storage'
 import { gainLeaf } from '../../helpers/pay-gain-node'
+import { readRoundRecord, spaceUseRecordListener } from '../../helpers/round-record'
 import type { CardImpl } from '../../registry'
 
 const CARD_ID = 'CFL052_Scribbler'
@@ -9,9 +10,7 @@ const cardImpl = {
   effect: {
     id: CARD_ID,
     onRoundEnd: (state) => {
-      const used = state.events.some(event => event.type === 'actionSpace.useStarted'
-        && event.round === state.round && event.spaceId === 'day-laborer')
-      if (!used) return { type: 'leaf', actionId: 'store-on-card', sourceCard: CARD_ID, params: { food: 1 } }
+      if (!readRoundRecord(state, CARD_ID)) return { type: 'leaf', actionId: 'store-on-card', sourceCard: CARD_ID, params: { food: 1 } }
     },
     computeBonusScore: (_state, player) => {
       const food = getStoredResource(player, CARD_ID, 'food')
@@ -19,6 +18,11 @@ const cardImpl = {
     },
   },
   listeners: [
+    spaceUseRecordListener<true>({
+      cardId: CARD_ID,
+      actionSpaces: ['day-laborer'],
+      record: used => used ? undefined : true,
+    }),
     {
       id: CARD_ID + '-day-laborer',
       cardIds: [CARD_ID],

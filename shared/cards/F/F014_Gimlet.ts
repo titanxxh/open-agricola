@@ -14,8 +14,6 @@ const cardImpl = {
     id: CARD_ID + '-stable', cardIds: [CARD_ID], actions: ['stables'], phases: ['computeCosts'],
     handler: ({ state, player, params }) => {
       if (readCardExtraData(player, CARD_ID, 'round') === state.round) return
-      if (state.events.some(event => event.type === 'farm.stableBuilt' && event.round === state.round
-        && event.stables.some(s => s.playerId === player.id))) return
       const count = Math.min(2, Number(params?.stableCount ?? 0))
       const unit = params?.stableUnitCost as { wood?: number } | undefined
       if (!count || !unit?.wood) return
@@ -25,12 +23,12 @@ const cardImpl = {
       }] }
     },
   }, {
-    id: CARD_ID + '-used', cardIds: [CARD_ID], actions: ['stables'], phases: ['immediatelyAfter'], mandatory: true,
+    id: CARD_ID + '-used', cardIds: [CARD_ID], zones: ['hand', 'played'], actions: ['stables'], phases: ['immediatelyAfter'], mandatory: true,
     handler: ctx => {
       if (!getActionStableConstructions(ctx, ctx.player.id).length) return
-      return { sourceCard: CARD_ID, flow: {
+      return { sourceCard: CARD_ID, countCardUse: ctx.ownerCardZone === 'played', flow: {
         type: 'leaf', sourceCard: CARD_ID, actionId: 'special-effect',
-        params: { kind: 'set-extra-data', key: 'round', value: ctx.state.round },
+        params: { kind: 'set-extra-data', key: 'round', value: ctx.state.round, silent: true },
       } }
     },
   }],
