@@ -374,7 +374,7 @@ it('recovers an authenticated solo rematch after a lost receipt through allocati
     const first = await connect()
     const firstIdentity = await identity(first)
     await directory.allocate(`user:${user.id}`, firstIdentity.allocationId)
-    first.send(JSON.stringify({ type: 'createRoom', maxPlayers: 1, soloHandMode: 'random', commandContext: firstIdentity, requestId: 'first-solo' }))
+    first.send(JSON.stringify({ type: 'createRoom', deckIds: ['A', 'B', 'C', 'D', 'E'], maxPlayers: 1, soloHandMode: 'random', commandContext: firstIdentity, requestId: 'first-solo' }))
     const opening = await waitForEvent(first, (event): event is StateUpdateEnvelope => event.type === 'stateUpdate')
     expect(opening.payload.state.players).toHaveLength(1)
     const source = backend.registry.get(opening.roomId)!
@@ -452,10 +452,10 @@ it.each(['card-epoch', 'retired-lease', 'lifecycle-read', 'other-active-lease'] 
   }
   try {
     await waitForOpen(peer)
-    const workshopSelection = await create({ type: 'createRoom', maxPlayers: 1, enableCommunityDeck: true, customCardIds: [workshopId] }, 'workshop-selection')
+    const workshopSelection = await create({ type: 'createRoom', deckIds: ['A', 'B', 'C', 'D', 'E'], maxPlayers: 1, enableCommunityDeck: true, customCardIds: [workshopId] }, 'workshop-selection')
     expect(workshopSelection).toMatchObject({ status: 'completed', receipt: { outcome: { ok: false } } })
     expect(await db.prepare('SELECT count(*) AS count FROM rooms WHERE max_players=1').get()).toEqual({ count: 0 })
-    await create({ type: 'createRoom', maxPlayers: 1, enableCommunityDeck: true }, 'original')
+    await create({ type: 'createRoom', deckIds: ['A', 'B', 'C', 'D', 'E'], maxPlayers: 1, enableCommunityDeck: true }, 'original')
     const opening = await waitForEvent(peer, (event): event is StateUpdateEnvelope => event.type === 'stateUpdate')
     const source = backend.registry.get(opening.roomId)!
     const terminal = source.session.loadState({ ...source.session.state, round: 14, gameOver: true })
@@ -469,7 +469,7 @@ it.each(['card-epoch', 'retired-lease', 'lifecycle-read', 'other-active-lease'] 
     if (stale === 'retired-lease') await db.transaction(() => directory.retire(source.id, source.owner!, source.version))()
     let existingActiveRooms = 0
     if (stale === 'other-active-lease') {
-      const other = await create({ type: 'createRoom', maxPlayers: 1 }, 'other-active')
+      const other = await create({ type: 'createRoom', deckIds: ['A', 'B', 'C', 'D', 'E'], maxPlayers: 1 }, 'other-active')
       if (other.status !== 'completed') throw new Error('Expected committed active room')
       const room = backend.registry.get(other.receipt.outcome.roomId!)!
       await db.transaction(() => directory.retire(room.id, room.owner!, room.version))()
@@ -488,7 +488,7 @@ it.each(['card-epoch', 'retired-lease', 'lifecycle-read', 'other-active-lease'] 
         throw new Error('Previous lifecycle read failed after Step 0 commit')
       })
     }
-    const corrected = await create({ type: 'createRoom', maxPlayers: 1, enableCommunityDeck: true, customCardIds: [] }, 'corrected')
+    const corrected = await create({ type: 'createRoom', deckIds: ['A', 'B', 'C', 'D', 'E'], maxPlayers: 1, enableCommunityDeck: true, customCardIds: [] }, 'corrected')
     if (stale === 'lifecycle-read') expect(lifecycleReads).toEqual([{ roomId: source.id, rooms: 1, stepNos: [0] }])
     expect(corrected).toMatchObject({ status: 'completed', receipt: { outcome: { ok: true, stepNo: 0 } } })
     if (corrected.status !== 'completed') throw new Error('Expected completed corrected creation')
@@ -528,7 +528,7 @@ describe('room-manager ws sync', () => {
 
   beforeEach(async () => {
     const resolveSeed = rng.resolveSeed
-    vi.spyOn(rng, 'resolveSeed').mockImplementation((seed) => resolveSeed(seed ?? 42))
+    vi.spyOn(rng, 'resolveSeed').mockImplementation((seed) => resolveSeed(seed ?? 43))
     persistence = new PostgresRoomPersistence(getDb())
     server = createServer()
     wsServerResult = (await createWsServer(server, { persistence, ...recording }))
@@ -585,7 +585,7 @@ describe('room-manager ws sync', () => {
       return socket
     }
     const first = await open(cookies[0]!)
-    await sendCommand(first, { type: 'createRoom', maxPlayers: 2 })
+    await sendCommand(first, { type: 'createRoom', deckIds: ['A', 'B', 'C', 'D', 'E'], maxPlayers: 2 })
     const created = await waitForEvent(first, (event): event is Extract<ServerEvent, { type: 'roomCreated' }> => event.type === 'roomCreated')
     const second = await open(cookies[1]!)
     await sendCommand(second, { type: 'joinRoom', roomId: created.roomId })
@@ -638,7 +638,7 @@ describe('room-manager ws sync', () => {
     attachCollector(ws)
     sockets.push(ws)
     await waitForOpen(ws)
-    await sendCommand(ws, { type: 'createRoom', name: 'P1', maxPlayers: 2 })
+    await sendCommand(ws, { type: 'createRoom', deckIds: ['A', 'B', 'C', 'D', 'E'], name: 'P1', maxPlayers: 2 })
     const created = await waitForEvent(
       ws,
       (event): event is Extract<ServerEvent, { type: 'roomCreated' }> => event.type === 'roomCreated',
@@ -680,7 +680,7 @@ describe('room-manager ws sync', () => {
           .toMatchObject({ userId: user.id, username })
       }
 
-      await sendCommand(ws, { type: 'createRoom', maxPlayers: 2, name: 'WS User' })
+      await sendCommand(ws, { type: 'createRoom', deckIds: ['A', 'B', 'C', 'D', 'E'], maxPlayers: 2, name: 'WS User' })
 
       const msg = await waitForEvent(
         ws,
@@ -799,7 +799,7 @@ describe('room-manager ws sync', () => {
       sockets.push(ws)
       await waitForOpen(ws)
 
-      await sendCommand(ws, { type: 'createRoom', maxPlayers: 2 })
+      await sendCommand(ws, { type: 'createRoom', deckIds: ['A', 'B', 'C', 'D', 'E'], maxPlayers: 2 })
 
       const msg = await waitForEvent(
         ws,
@@ -821,7 +821,7 @@ describe('room-manager ws sync', () => {
     sockets.push(p1)
     await waitForOpen(p1)
 
-    await sendCommand(p1, { type: 'createRoom', name: 'P1', maxPlayers: 2 })
+    await sendCommand(p1, { type: 'createRoom', deckIds: ['A', 'B', 'C', 'D', 'E'], name: 'P1', maxPlayers: 2 })
     const roomCreated = await waitForEvent(
       p1,
       (event): event is Extract<ServerEvent, { type: 'roomCreated' }> => event.type === 'roomCreated',
@@ -928,7 +928,7 @@ describe('room-manager ws sync', () => {
 
     const startTwoSeatGame = async () => {
       const seat0 = await connect()
-      await sendCommand(seat0, { type: 'createRoom', name: 'P1', maxPlayers: 2 })
+      await sendCommand(seat0, { type: 'createRoom', deckIds: ['A', 'B', 'C', 'D', 'E'], name: 'P1', maxPlayers: 2 })
       const { roomId } = await waitForEvent(seat0, (event): event is Extract<ServerEvent, { type: 'roomCreated' }> =>
         event.type === 'roomCreated')
       const seat1 = await connect()
@@ -1016,7 +1016,7 @@ describe('room-manager ws sync', () => {
 
     it('lets the hotseat connection undo for the seat that owns the pending interaction', async () => {
       const table = await connect()
-      await sendCommand(table, { type: 'createRoom', name: 'Table', maxPlayers: 2, hotseat: true })
+      await sendCommand(table, { type: 'createRoom', deckIds: ['A', 'B', 'C', 'D', 'E'], name: 'Table', maxPlayers: 2, hotseat: true })
       const created = await waitForEvent(table, (event): event is Extract<ServerEvent, { type: 'roomCreated' }> =>
         event.type === 'roomCreated')
       expect(created).toMatchObject({ hotseat: true, playerIndex: 0 })
@@ -1230,6 +1230,7 @@ describe('room-manager ws sync', () => {
 
     await sendCommand(p1, {
         type: 'createRoom',
+        deckIds: ['A', 'B', 'C', 'D', 'E'],
         name: 'P1',
         maxPlayers: 2,
         draftMode: 'simultaneous',
@@ -1279,6 +1280,7 @@ describe('room-manager ws sync', () => {
 
     await sendCommand(p1, {
         type: 'createRoom',
+        deckIds: ['A', 'B', 'C', 'D', 'E'],
         name: 'P1',
         maxPlayers: 2,
         draftMode: 'simultaneous',
@@ -1340,7 +1342,7 @@ async function ownedBackend() {
   const create = async (ws: TestSocket, hotseat = false) => {
     const allocation = await directory.allocate('development-anonymous', randomUUID())
     const scope = await new CommandStore(db).issueScope('development-anonymous')
-    ws.send(JSON.stringify({ type: 'createRoom', maxPlayers: 2, name: 'Saved name', hotseat,
+    ws.send(JSON.stringify({ type: 'createRoom', deckIds: ['A', 'B', 'C', 'D', 'E'], maxPlayers: 2, name: 'Saved name', hotseat,
       commandContext: { scopeId: scope.scopeId, commandId: randomUUID(), allocationId: allocation.allocationId } }))
     const event = await waitForEvent(ws, (message): message is Extract<ServerEvent, { type: 'roomCreated' }> => message.type === 'roomCreated')
     return event.roomId

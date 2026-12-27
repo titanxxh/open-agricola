@@ -11,7 +11,7 @@ import * as audit47Cards from './_helpers/audit/ae-negative-47-cards'
 const CARD_ID = 'C108_Layabout'
 
 const setupHarvest = (round: number, layaboutInHand = false) => {
-  const session = new GameSession(42)
+  const session = new GameSession(42, undefined, { deckIds: ['A', 'B', 'C', 'D', 'E'] })
   stabilizeRandomHands(session.state.players)
   const state = session.getState().state
   state.players = state.players.slice(0, 2)
