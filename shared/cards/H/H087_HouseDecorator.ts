@@ -16,6 +16,7 @@ const cardImpl = {
     handler: ctx => {
       if (ctx.sourceCard !== CARD_ID) return
       const key = constructedRoomMaterial(ctx)
+      if (!key) return
       return { bonuses: [sourcedMandatoryBonusChoices(CARD_ID, [0, 1, 2, 3].map(reed => ({ reed, [key]: 3 - reed })))] }
     },
   }],
