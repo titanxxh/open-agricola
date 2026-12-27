@@ -4,7 +4,7 @@ import type { GameState, PlayerState } from '../../shared/contract/types'
 import type { GameSession } from '../game/authoritative-session'
 import { readWorkPhaseTally } from '../../shared/cards/helpers/work-phase-tally'
 import { markAllWorkersUsed } from '../../shared/domain/player'
-import { cardSession, disposeCardSessions, ok, settle, stock, type SingleCardSetup } from './_helpers/single-card-session'
+import { cardSession, disposeCardSessions, field, ok, settle, stock, type SingleCardSetup } from './_helpers/single-card-session'
 import { seenBy } from './_helpers/viewer-payload'
 import { commit, finishRound, goodsFrom, option, turn, wholeRound, type Answer } from './_helpers/whole-round'
 
@@ -13,6 +13,8 @@ const GATHERERS = 'F117_WoodGatherers'
 const LUMBER = 'E076_LumberPile'
 const HORSE = 'A048_ShavingHorse'
 const MOONSHINE = 'B003_Moonshine'
+const BUMPER = 'E025_BumperCrop'
+const WOOD_FIELD = 'D075_WoodField'
 afterEach(disposeCardSessions)
 
 const round = (configure: (player: PlayerState, state: GameState) => void, setup: SingleCardSetup = {}) =>
@@ -118,6 +120,18 @@ describe('Claypipe counts from the hand', () => {
     ok(session.resolveChoice(0, offer.value))
     expect(session.state.players[0]!.resources).toMatchObject({ wood: 0, stone: 1 })
     expect(tally(session, PIPE)).toBe(1)
+  })
+
+  it.each([['hand', 2], ['played', 2]] as const)('counts wood harvested in the work phase but not grain, card in %s', (zone, wood) => {
+    const session = round(player => {
+      player.minorHand = [BUMPER, ...(zone === 'hand' ? [PIPE] : [])]
+      player.minorPlayed = [WOOD_FIELD, ...(zone === 'played' ? [PIPE] : [])]
+      player.fields = [field(0, 1, 'grain', 2), field(0, 2, 'grain', 2)]
+      player.cardStates[WOOD_FIELD] = { extraData: { cardFieldStacks: [{ crop: 'wood', remaining: 3 }, { crop: 'wood', remaining: 3 }] } }
+    })
+    turn(session, 0, 'meeting-place', option('actions.improvement.name'), choose(BUMPER))
+    expect(session.state.players[0]!.resources).toMatchObject({ grain: 2, wood })
+    expect(tally(session, PIPE)).toBe(wood)
   })
 
   it('does not count wood gained in the returning home phase', () => {
