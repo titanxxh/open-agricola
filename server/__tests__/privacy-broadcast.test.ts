@@ -133,6 +133,7 @@ describe('WS broadcast per-viewer filter', () => {
     const p1 = await connectSocket()
     await sendCommand(p1, {
         type: 'createRoom',
+        deckIds: ['A', 'B', 'C', 'D', 'E'],
         name: 'P1',
         maxPlayers: 2,
         ...extraCreate,

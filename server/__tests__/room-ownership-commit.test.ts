@@ -15,7 +15,7 @@ it.each(['playing', 'waiting', 'discard'] as const)('retires a completed owned R
   const persistence = new PostgresRoomPersistence(db, directory)
   const checkpoint = new RoomPersistenceCheckpoint({ persistence })
   const committer = new RoomCommitter({ persistence, viewerBuildId: 'test-viewer', gameBuildId: 'test', viewerBuildExists: () => true })
-  const session = new GameSession(42, undefined, { playerCount: 2, enableParentCards: false })
+  const session = new GameSession(42, undefined, { playerCount: 2, enableParentCards: false, deckIds: ['A', 'B', 'C', 'D', 'E'] })
   for (const player of session.state.players) { player.minorHand = ['__test_placeholder__']; player.occupationHand = ['__test_placeholder__'] }
   cleanup = async () => { committer.shutdown(); session.dispose(); await db.close() }
   await directory.register('a', 'http://127.0.0.1:9001', 'test'); await directory.activate('a')
@@ -36,7 +36,7 @@ it.each(['playing', 'waiting', 'discard'] as const)('retires a completed owned R
     const successor: Room = { ...room, id: 'successor', status: next, version: 0,
       owner: (await directory.replacement('successor', room.id, room.owner!, false)).owner }
     const options = { retireRoomId: room.id, retiredOwner: room.owner, retiredVersion: room.version }
-    successor.session = new GameSession(43, undefined, { playerCount: 2, enableParentCards: false })
+    successor.session = new GameSession(43, undefined, { playerCount: 2, enableParentCards: false, deckIds: ['A', 'B', 'C', 'D', 'E'] })
     for (const player of successor.session.state.players) { player.minorHand = ['__test_placeholder__']; player.occupationHand = ['__test_placeholder__'] }
     try {
       await committer.lockNewRoom(successor)
@@ -57,7 +57,7 @@ it('checks owner/version with metadata and Replay writes, preserving retry ident
   const persistence = new PostgresRoomPersistence(db, directory)
   const checkpoint = new RoomPersistenceCheckpoint({ persistence })
   const committer = new RoomCommitter({ persistence, viewerBuildId: 'test-viewer', gameBuildId: 'test', viewerBuildExists: () => true })
-  const session = new GameSession(42, undefined, { playerCount: 2, enableParentCards: false })
+  const session = new GameSession(42, undefined, { playerCount: 2, enableParentCards: false, deckIds: ['A', 'B', 'C', 'D', 'E'] })
   for (const player of session.state.players) { player.minorHand = ['__test_placeholder__']; player.occupationHand = ['__test_placeholder__'] }
   cleanup = async () => { committer.shutdown(); session.dispose(); await db.close() }
   await directory.register('a', 'http://127.0.0.1:9001', 'test'); await directory.activate('a')
