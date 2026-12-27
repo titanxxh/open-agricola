@@ -1,13 +1,13 @@
 {
   "format": 1,
   "repository": "titanxxh/open-agricola",
-  "baselineMainSha": "a471c16d8374ac5b50e5eb8434de90c3c281583f",
+  "baselineMainSha": "9bd71fc089bce7ec85d182d8b8e3eff14f5afcd4",
   "features": [
     {
       "id": "pre-identity",
       "dependsOn": [],
       "sourceSha": "087e71b429fb2316972ab57db65369f8d928a619",
-      "integratedSha": "dad4cce512c4c1c6c4eca2890c9c28145a08b29c"
+      "integratedSha": "490cd188fc2807ec6e7b9d3896021a4ef3f7f92b"
     },
     {
       "id": "pre-lifecycle",
@@ -15,7 +15,7 @@
         "pre-identity"
       ],
       "sourceSha": "de07e4f5ff291d0d65bd7f9507d52ba15e213ea5",
-      "integratedSha": "693e63b57c45ac856e19e6c8a90ad2e2eee664d7"
+      "integratedSha": "0da2f177bb6a6d9d93799ce5b23936ad02bb2b14"
     },
     {
       "id": "private-replay",
@@ -24,7 +24,7 @@
         "pre-lifecycle"
       ],
       "sourceSha": "de07e4f5ff291d0d65bd7f9507d52ba15e213ea5",
-      "integratedSha": "693e63b57c45ac856e19e6c8a90ad2e2eee664d7"
+      "integratedSha": "0da2f177bb6a6d9d93799ce5b23936ad02bb2b14"
     },
     {
       "id": "team-cooperation",
@@ -32,19 +32,19 @@
         "pre-identity"
       ],
       "sourceSha": "de07e4f5ff291d0d65bd7f9507d52ba15e213ea5",
-      "integratedSha": "296effb74b718f9909f89fad016c4e003e0c6bc8"
+      "integratedSha": "aa7c8167b61b5a74baa00451c93484177581160c"
     },
     {
       "id": "classic-edition",
       "dependsOn": [],
       "sourceSha": "dc2fd8567b884e0cfb1b9ebbc07cad83809b4eb9",
-      "integratedSha": "9243de7007759b139d5b5f1c882533518cbc5b62"
+      "integratedSha": "39af5221c5c364e4b005e78d90948da73a06a829"
     },
     {
       "id": "fgh-decks",
       "dependsOn": [],
       "sourceSha": "2b7c4b8844489233d563ad353764997bc6bfa847",
-      "integratedSha": "99e10289dc0126a5c232986c66c2752d059427e7"
+      "integratedSha": "9df843630c9b9bf22c43588a87b3b3591e58f56c"
     },
     {
       "id": "pre-sandbox",
@@ -52,7 +52,7 @@
         "pre-identity"
       ],
       "sourceSha": "917dd84dbb51182374e63ee9d81f35db40ca2e2b",
-      "integratedSha": "1deca78fb5c8623d5dad4557157092c876d66ec0"
+      "integratedSha": "06cbaed1d840d30d3116cab61822c7f6e8aea7fa"
     }
   ]
 }
