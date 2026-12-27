@@ -1,19 +1,25 @@
 import { defineMinorCard } from '../card-source'
 import { buildFarmyardCardAnimalZone } from '../../domain/animal-zones'
-import { countUnusedFarmyardSpaces } from '../../domain/farmyard-usage'
+import { getFarmyardTilePositions, positionKey } from '../../domain/farm'
+import { getUsedFarmyardTileKeys } from '../../domain/farmyard-usage'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'F011_CowBell'
+const MAX_CATTLE = 4
 
 const cardImpl = {
   effect: {
     id: CARD_ID,
     onComputeAnimalZones: (player, zones) => {
-      const capacity = Math.min(4, 2 * countUnusedFarmyardSpaces(player))
-      if (capacity > 0) zones.push({
-        ...buildFarmyardCardAnimalZone(CARD_ID, { capacity, allowedAnimalType: 'cattle' }),
+      const used = getUsedFarmyardTileKeys(player)
+      const unused = getFarmyardTilePositions(player).filter(tile => !used.has(positionKey(tile)))
+      unused.forEach((farmPosition, index) => zones.push({
+        ...buildFarmyardCardAnimalZone(CARD_ID, {
+          capacity: index + unused.length < MAX_CATTLE ? 2 : 1, allowedAnimalType: 'cattle', farmPosition,
+        }),
         countsFarmyardSpaceAsUnused: true,
-      })
+        occupiedZoneLimit: MAX_CATTLE,
+      }))
     },
   },
 } satisfies CardImpl

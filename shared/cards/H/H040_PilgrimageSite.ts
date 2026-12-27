@@ -12,7 +12,7 @@ registerPlayerActionSpace({
   createDefinition: ownerId => definePlayerActionSpaceFlow({
     id: CARD_ID,
     nameKey: 'cards.H040_PilgrimageSite.name',
-    descriptionKey: 'cards.H040_PilgrimageSite.desc',
+    descriptionKey: `cardFaces.${CARD_ID}.description`,
     canBeExecutedByPlayer: (_state, player) => player.resources.grain >= 1,
     flowFactory: ({ player }) => ({ type: 'seq', children: [
       player.id === ownerId

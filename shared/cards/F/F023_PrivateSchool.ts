@@ -1,6 +1,7 @@
 import { definePlayerActionCard } from '../card-source'
 import { createPlayerActionSpaces, definePlayerActionSpaceFlow, registerPlayerActionSpace } from '../player-action-space'
 import { hasPlayableOccupationChoice } from '../../actions/effects/occupation'
+import { registerOccupationFees } from '../../actions/helpers/occupation-fees'
 import { sumActualPaidResource } from '../helpers/event-provenance'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
@@ -8,13 +9,15 @@ import type { CardImpl } from '../registry'
 const CARD_ID = 'F023_PrivateSchool'
 const PAYABLE = ['food', 'wood', 'clay', 'reed', 'stone'] as const
 
+registerOccupationFees(CARD_ID, player => [player.minorPlayed.includes(CARD_ID) ? 0 : 1])
+
 registerPlayerActionSpace({
   cardId: CARD_ID,
   access: 'all',
   createDefinition: ownerId => definePlayerActionSpaceFlow({
     id: CARD_ID,
     nameKey: `cards.${CARD_ID}.name`,
-    descriptionKey: `cards.${CARD_ID}.desc`,
+    descriptionKey: `cardFaces.${CARD_ID}.description`,
     canBeExecutedByPlayer: (state, player, context) =>
       hasPlayableOccupationChoice(state, player, CARD_ID, undefined, context?.actionHooks),
     flowFactory: ({ player }) => ({
