@@ -71,14 +71,15 @@ describe('D129_LumberVirtuoso session', () => {
     expect(resp.state.players[0]!.resources.wood).toBe(8)
   })
 
-  it('choosing stables: discards excess wood, then prompts stable placement', () => {
+  it('choosing stables: discards excess wood, then prompts stable placement; no room branch without reed', () => {
     const session = setup({ wood: 8, houseType: 'wood' })
     let resp = session.performRoundEnd()
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
 
     const xorOptions = resp.interaction.request.options?.filter((o: ActionChoiceOption) => o.value !== '__skip__') ?? []
-    expect(xorOptions.length).toBe(2)
+    expect(xorOptions.length).toBe(1)
+    expect(JSON.stringify(xorOptions)).not.toContain('construct')
 
     resp = session.resolveChoice(0, xorOptions[0]!.value)
 
@@ -86,6 +87,21 @@ describe('D129_LumberVirtuoso session', () => {
     expect(player.resources.wood).toBe(5)
 
     expect(resp.interaction.stateId).toBe('wait')
+  })
+
+  it('offers no Wood Room branch in a clay house', () => {
+    const session = setup({ wood: 8, houseType: 'clay' })
+    const state = session.getState().state
+    state.players[0]!.resources.reed = 2
+    session.loadState(state)
+
+    const resp = session.performRoundEnd()
+    expect(resp.interaction.stateId).toBe('wait')
+    if (resp.interaction.stateId !== 'wait') return
+    const branches = resp.interaction.request.options?.filter((o: ActionChoiceOption) => o.value !== '__skip__') ?? []
+    expect(branches.length).toBe(1)
+    expect(JSON.stringify(branches)).not.toContain('construct')
+    expect(resp.state.players[0]!.resources.wood).toBe(8)
   })
 
   it('choosing construct (wood rooms): discards excess wood, then prompts room placement', () => {
