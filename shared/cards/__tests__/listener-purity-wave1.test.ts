@@ -150,12 +150,21 @@ const makeD27Context = (
   flagged: boolean,
   improvements: string[] = ['Major_Joinery'],
   availableMajorImprovements: string[] = ['Major_Pottery'],
+  renovatedTurnToken?: number,
 ): CardListenerContext => {
   const player = {
     id: 'p1',
     name: 'P1',
     resources: { wood: 0, clay: 0, reed: 0, stone: 0, food: 0, grain: 0, vegetable: 0, sheep: 0, boar: 0, cattle: 0, begging: 0 },
-    cardStates: flagged ? { [RETRAINING_CARD_ID]: { flagged: true } } : {},
+    cardStates: {
+      __actionSnapshot__: { extraData: { token: 7 } },
+      ...(flagged || renovatedTurnToken !== undefined ? {
+        [RETRAINING_CARD_ID]: {
+          ...(flagged ? { flagged: true } : {}),
+          ...(renovatedTurnToken !== undefined ? { extraData: { renovatedTurnToken } } : {}),
+        },
+      } : {}),
+    },
     improvements: [...improvements],
     minorPlayed: [RETRAINING_CARD_ID],
     occupationPlayed: [],
@@ -399,7 +408,7 @@ describe('listener purity wave 1', () => {
     expect(JSON.stringify(ctx.player.cardStates)).toBe(before)
   })
 
-  it('D27 renovation handler returns set-flag flow without mutating immediately', () => {
+  it('D27 renovation handler returns a turn-token flow without mutating immediately', () => {
     const listener = guardedListener(D027_Retraining_impl.listeners![0]!)
     const ctx = makeD27Context(false)
     ctx.actionId = 'renovate-house'
@@ -412,43 +421,34 @@ describe('listener purity wave 1', () => {
       type: 'leaf',
       actionId: 'special-effect',
       sourceCard: RETRAINING_CARD_ID,
-      params: { kind: 'set-flag', flag: true },
+      params: { kind: 'set-extra-data', key: 'renovatedTurnToken', value: 7 },
     })
     expect(JSON.stringify(ctx.player.cardStates)).toBe(before)
   })
 
-  it('D27 place-farmer handler returns clear-flag plus optional swap without reserving the board', () => {
-    const listener = guardedListener(D027_Retraining_impl.listeners![1]!)
-    const ctx = makeD27Context(true, ['Major_Joinery'], ['Major_Pottery'])
+  const endTurn = (ctx: CardListenerContext) =>
+    D027_Retraining_impl.effect!.onEndTurn!(ctx.state, ctx.player)
+
+  it('D27 end-of-turn effect returns an optional swap without reserving the board', () => {
+    const ctx = makeD27Context(false, ['Major_Joinery'], ['Major_Pottery'], 7)
     const beforePlayer = JSON.stringify(ctx.player)
     const beforeMajors = JSON.stringify(ctx.state.availableMajorImprovements)
 
-    const result = listener.handler(ctx)
+    const result = endTurn(ctx)
 
-    expect(result?.flow).toEqual({
+    expect(result).toEqual({
       type: 'seq',
+      optional: true,
       children: [
         {
           type: 'leaf',
           actionId: 'special-effect',
           sourceCard: RETRAINING_CARD_ID,
-          params: { kind: 'set-flag', flag: false },
-        },
-        {
-          type: 'seq',
-          optional: true,
-          children: [
-            {
-              type: 'leaf',
-              actionId: 'special-effect',
-              sourceCard: RETRAINING_CARD_ID,
-              params: {
-                kind: 'swap-improvement-with-board',
-                from: 'Major_Joinery',
-                to: 'Major_Pottery',
-              },
-            },
-          ],
+          params: {
+            kind: 'swap-improvement-with-board',
+            from: 'Major_Joinery',
+            to: 'Major_Pottery',
+          },
         },
       ],
     })
@@ -456,15 +456,14 @@ describe('listener purity wave 1', () => {
     expect(JSON.stringify(ctx.state.availableMajorImprovements)).toBe(beforeMajors)
   })
 
-  it('D27 place-farmer handler returns only clear-flag when no swap is available', () => {
-    const listener = guardedListener(D027_Retraining_impl.listeners![1]!)
+  it('D27 end-of-turn effect returns only clear-flag for a saved flag when no swap is available', () => {
     const ctx = makeD27Context(true, ['Major_Joinery'], [])
     const beforePlayer = JSON.stringify(ctx.player)
     const beforeMajors = JSON.stringify(ctx.state.availableMajorImprovements)
 
-    const result = listener.handler(ctx)
+    const result = endTurn(ctx)
 
-    expect(result?.flow).toEqual({
+    expect(result).toEqual({
       type: 'leaf',
       actionId: 'special-effect',
       sourceCard: RETRAINING_CARD_ID,
@@ -474,13 +473,12 @@ describe('listener purity wave 1', () => {
     expect(JSON.stringify(ctx.state.availableMajorImprovements)).toBe(beforeMajors)
   })
 
-  it('D27 place-farmer handler returns no flow when not flagged', () => {
-    const listener = guardedListener(D027_Retraining_impl.listeners![1]!)
-    const ctx = makeD27Context(false, ['Major_Joinery'], ['Major_Pottery'])
+  it('D27 end-of-turn effect returns no flow without a renovation this turn', () => {
+    const ctx = makeD27Context(false, ['Major_Joinery'], ['Major_Pottery'], 6)
     const beforePlayer = JSON.stringify(ctx.player)
     const beforeMajors = JSON.stringify(ctx.state.availableMajorImprovements)
 
-    const result = listener.handler(ctx)
+    const result = endTurn(ctx)
 
     expect(result).toBeUndefined()
     expect(JSON.stringify(ctx.player)).toBe(beforePlayer)
