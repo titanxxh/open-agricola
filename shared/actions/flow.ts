@@ -51,6 +51,7 @@ const childCanBeExecutedContext = (context: FlowDoableContext): CanBeExecutedByP
   actionContext: context.actionContext,
   params: context.params,
   space: context.space,
+  completedTransactionEvents: context.transactionEvents ?? context.completedTransactionEvents,
 })
 
 export const wrapOptional = (flow: ActionFlow): ActionFlow => ({

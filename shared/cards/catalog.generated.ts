@@ -20382,7 +20382,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "occupationPrerequisites": {
       "min": 3
     },
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {

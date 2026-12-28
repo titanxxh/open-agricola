@@ -215,3 +215,52 @@ describe('collect source and quantity contract', () => {
     })
   })
 })
+
+describe('collect after another player emptied the space during the use', () => {
+  const useStarted = (playerId: string) => ({ type: 'actionSpace.useStarted', spaceId: 'wood-cutter', actorPlayerId: playerId })
+  const taken = (playerId: string) => ({
+    type: 'resource.moved', reason: 'collect', resources: { wood: 1 },
+    from: { kind: 'actionSpace', spaceId: 'wood-cutter' }, to: { kind: 'player', playerId },
+  })
+  const useBody = { sourceLocation: { kind: 'actionSpace', spaceId: 'wood-cutter' }, targetSpaceId: 'wood-cutter' }
+  const emptied = (events: readonly object[], committed: readonly object[] = [], actionContext: Record<string, unknown> = useBody) => {
+    const ctx = makeCtx(actionContext)
+    ctx.space.resources.wood = 0
+    ctx.state.events = committed as GameState['events']
+    return Object.assign(ctx, { completedTransactionEvents: events as GameState['events'] })
+  }
+  const doable = (ctx: TestContext) => collectAction.canBeExecutedByPlayer(ctx.state, ctx.player, {
+    actionHooks: undefined, space: ctx.space, actionContext: ctx.actionContext, completedTransactionEvents: ctx.completedTransactionEvents,
+  })
+
+  it('runs and takes nothing when another player took the goods after the use started', () => {
+    const ctx = emptied([taken('p2')], [useStarted('p1')])
+    expect(doable(ctx)).toBe(true)
+    expect(collectAction.originalActionCondition?.(ctx)).toBe(true)
+    expect(collectAction.execute(ctx)).toEqual({ type: 'ok', resourcesGained: {} })
+    expect(ctx.capturedEvents).toEqual([])
+    expect(ctx.player.resources.wood).toBe(0)
+  })
+
+  it.each([
+    ['no take', [], [useStarted('p1')]],
+    ['a take by the user', [taken('p1')], [useStarted('p1')]],
+    ['a take before the current use started', [taken('p2'), useStarted('p1')], [useStarted('p1')]],
+    ['a take during another player\'s use', [taken('p2')], [useStarted('p2')]],
+  ])('stays unavailable after %s', (_name, events, committed) => {
+    const ctx = emptied(events, committed)
+    expect(doable(ctx)).toBe(false)
+    expect(collectAction.execute(ctx)).toEqual({ type: 'fail', errorKey: 'log.collectNotEnough' })
+  })
+
+  it('keeps a partial take from the emptied space unavailable', () => {
+    const ctx = emptied([taken('p2')], [useStarted('p1')], { ...useBody, resource: 'wood', amount: 1 })
+    expect(doable(ctx)).toBe(false)
+  })
+
+  it('keeps a whole take outside the use of the emptied space unavailable', () => {
+    const ctx = emptied([taken('p2')], [useStarted('p1')], { targetSpaceId: 'wood-cutter' })
+    expect(doable(ctx)).toBe(false)
+    expect(collectAction.execute(ctx)).toEqual({ type: 'fail', errorKey: 'log.collectNotEnough' })
+  })
+})
