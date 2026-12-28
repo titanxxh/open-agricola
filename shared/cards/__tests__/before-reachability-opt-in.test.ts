@@ -104,7 +104,6 @@ const cases = [
   ['B67-hand-truck-isdoable-bake', 'bake-bread'],
   ['B75-wood-workshop-isdoable-improvement', 'improvement'],
   ['B94-stock-protector-isdoable-fencing', 'fence'],
-  ['C112-thresher-isdoable-sow', 'sow'],
   ['D14-hammer-crusher-isdoable-renovate', 'renovate-house'],
   ['D17-drill-harrow-isdoable-sow', 'sow'],
   ['D49-bookshelf-isdoable-occupation', 'occupation'],

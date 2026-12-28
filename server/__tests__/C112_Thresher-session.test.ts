@@ -148,6 +148,43 @@ describe('C112_Thresher session', () => {
     })
   })
 
+  it('does not open a Sow on the spring space, where no grain can be bought', () => {
+    const session = new GameSession(351, undefined, { playerCount: 2, enableThroughTheSeasons: true })
+    const state = session.getState().state
+    stabilizeRandomHands(state.players)
+    state.currentPlayerIndex = 0
+    state.roundPhase = 'work'
+    state.throughTheSeasons = { startSeason: 'spring', currentSeason: 'spring' }
+    const player = state.players[0]!
+    setWorkersAtHome(state, player, 2)
+    Object.assign(player.resources, { food: 5, grain: 0, vegetable: 0 })
+    player.fields = [{ row: 0, col: 2, stacks: [] }]
+    player.occupationPlayed = ['C112_Thresher']
+    session.loadState(state)
+
+    expect(session.getActionAvailability(0)['season-spring-animal-and-fruit']).toBeFalsy()
+    expect(session.takeAction(0, 'season-spring-animal-and-fruit').ok).toBe(false)
+  })
+
+  it('does not offer Sow after the last grain is baked on grain-utilization', () => {
+    const session = setup({ withCard: true, grain: 1 })
+    const state = session.getState().state
+    state.players[0]!.resources.vegetable = 0
+    state.players[0]!.improvements = ['Major_Fireplace1']
+    session.loadState(state)
+
+    let resp = session.resolveChoice(0, session.takeAction(0, 'grain-utilization').interaction.stateId === 'wait' ? '__skip__' : '')
+    const bake = resp.interaction.stateId === 'wait' ? resp.interaction.request.options?.find((option) => option.labelKey === 'actions.bake-bread.name') : undefined
+    expect(bake).toBeDefined()
+    resp = session.resolveChoice(0, bake!.value)
+    for (let step = 0; step < 4 && resp.interaction.stateId === 'wait' && resp.interaction.request.options?.some((option) => option.value.includes('Fireplace')); step++) {
+      resp = session.resolveChoice(0, resp.interaction.request.options.find((option) => option.value.includes('Fireplace'))!.value)
+    }
+    expect(resp.ok, resp.error).toBe(true)
+    expect(resp.state.players[0]!.resources.grain).toBe(0)
+    expect(resp.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'confirm-next-player' } })
+  })
+
   it('keeps grain-utilization unavailable without the card or a completable child', () => {
     const session = setup({ withCard: false, grain: 0 })
     const state = session.getState().state
