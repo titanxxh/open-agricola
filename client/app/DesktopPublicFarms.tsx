@@ -7,6 +7,7 @@ import { FarmPanel } from '../components/board/PlayerFarmPanel'
 import type { FarmBoardActions, FarmBoardView } from '../components/board/FarmBoard'
 import { buildFarmBoardProjection, infirmaryWorkerCount } from './farm-board-projection'
 import { buildBorrowedPlayedCardDisplays } from './hooks/use-animal-reorg-flow'
+import { NO_SOW_REMAINING } from './farm-selection-draft-presentation'
 
 type PublicView = Pick<FarmBoardView,
   'locale' | 'turnPlayerId' | 'currentStartPlayerId' | 'nextStartPlayerId' | 'futureCardResources'
@@ -73,7 +74,7 @@ const PublicFarm = memo(function PublicFarm({
           pendingPlowTile: null,
           pendingPositionSelections: new Set(),
           pendingSowSelections: {},
-          sowRemaining: { grain: 0, vegetable: 0, wood: 0, stone: 0, reed: 0 },
+          sowRemaining: NO_SOW_REMAINING,
           pendingFenceSet: new Set(),
           isReorgActive: false,
           hasReorgOverflow: false,

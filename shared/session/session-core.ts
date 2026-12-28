@@ -1,6 +1,7 @@
 import { failureStateKey, restoreFailureStateKey, ruleStateKey } from './rule-state-key'
 import { OutcomeRehearsal, rehearsalBoundaryKey, type RehearsalBoundary, type RehearsalPath } from './outcome-rehearsal'
 import type { OutcomeRehearsalCommand, RehearsalStep } from '../contract/protocol/outcome-rehearsal'
+import { isFieldCrop } from '../contract/field-crops'
 import { buildSyncPayload } from './sync-payload'
 import { drawCardPick, readCachedCardPick, withRehearsedCardPick } from '../cards/helpers/card-random'
 import { canAffordMultipleRooms, constructFarmSelection } from '../actions/effects/construct'
@@ -2121,7 +2122,7 @@ export class GameCore {
   }
 
   private countReapedHarvestGood(player: PlayerState, resource: ResourceKey): number {
-    if (resource !== 'grain' && resource !== 'vegetable') return 0
+    if (!isFieldCrop(resource)) return 0
     return player.fields.filter((field) =>
       field.stacks.some((stack) => stack.kind === resource && stack.remaining > 0),
     ).length

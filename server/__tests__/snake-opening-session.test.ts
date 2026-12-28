@@ -10,7 +10,7 @@ const REVERSED_EVENT = 'snakeOpening.reversed'
 const REVERSED_LOG = 'log.snakeOpeningReversed'
 
 const setup = (playerCount: 2 | 3, enableSnakeOpening = true) => {
-  const session = new GameSession(9061, undefined, { playerCount, enableSnakeOpening })
+  const session = new GameSession(9061, undefined, { playerCount, enableSnakeOpening, deckIds: ['A', 'B', 'C', 'D', 'E'] })
   stabilizeRandomHands(session.state.players)
   const state = session.getState().state
   for (const player of state.players) {

@@ -1,4 +1,5 @@
 import type { ActionFlow, PlayerState } from '../../contract/types'
+import type { CollectableResource } from '../../contract/resource-keys'
 import type { CardListenerRegistration } from '../card-listeners'
 import { parsePositionKey, positionKey } from '../../domain/farm'
 import {
@@ -8,7 +9,7 @@ import {
 import { readCardExtraData, writeCardExtraData } from './card-state'
 import { payLeaf } from './pay-gain-node'
 
-export function roomFoodMarkers(cardId: string, mode: 'must-place' | 'may-pay', resource: 'food' | 'wood' = 'food') {
+export function roomFoodMarkers(cardId: string, mode: 'must-place' | 'may-pay', resource: CollectableResource = 'food') {
   const paid = mode === 'may-pay'
   const effectId = cardId + '-mark-room'
   const marked = (player: PlayerState) =>

@@ -27,6 +27,7 @@ import { StageBar } from '../../client/components/board/StageBar'
 import { ParentCardFace } from '../../client/components/common/ParentCardFace'
 import { PlayerCard } from '../../client/components/common/PlayerCard'
 import type { ReplayPerspective } from './types'
+import { NO_SOW_REMAINING } from '../../client/app/farm-selection-draft-presentation'
 
 const idleInteraction: ClientInteractionState = {
   stateId: 'idle',
@@ -263,7 +264,7 @@ function ReplayBoardContent({
     pendingPlowTile: null,
     pendingPositionSelections: new Set<string>(),
     pendingSowSelections: {},
-    sowRemaining: { grain: 0, vegetable: 0, wood: 0, stone: 0, reed: 0 },
+    sowRemaining: NO_SOW_REMAINING,
     isReorgActive: false,
     hasReorgOverflow: false,
     animalReorg: null,

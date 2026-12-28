@@ -1,4 +1,4 @@
-export const FIELD_CROPS = ['grain', 'vegetable', 'wood', 'stone', 'reed'] as const
+export const FIELD_CROPS = ['grain', 'vegetable', 'wood', 'stone', 'reed', 'food'] as const
 
 export type FieldCrop = typeof FIELD_CROPS[number]
 

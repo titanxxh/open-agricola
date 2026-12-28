@@ -78,7 +78,7 @@ import { ExchangeOverlayPresentation, HarvestShortfallDialog } from './exchange-
 import { useExchangeDraftPresentation } from './exchange-draft-presentation'
 import { useReserveCookingDraftPresentation } from './reserve-cooking-draft-presentation'
 import { exchangeSourceLabel } from './exchange-source-label'
-import { useFarmSelectionDraftPresentation } from './farm-selection-draft-presentation'
+import { NO_SOW_REMAINING, useFarmSelectionDraftPresentation } from './farm-selection-draft-presentation'
 import { getCardMeta } from '../services/card-meta'
 import { checkServerAvailability, isServerUnavailableCode, onServerRecovered, useServerAvailability } from '../services/server-availability'
 import {
@@ -2071,7 +2071,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
       pendingPlowTile: null,
       pendingPositionSelections: new Set<string>(),
       pendingSowSelections: {},
-      sowRemaining: { grain: 0, vegetable: 0, wood: 0, stone: 0, reed: 0 },
+      sowRemaining: NO_SOW_REMAINING,
       pendingFenceSet: new Set<string>(),
       pendingFenceSourceMap: undefined,
       pendingPalisadeSet: new Set<string>(),
