@@ -3,6 +3,7 @@ import { installOfficialCardRegistry } from './card-environment'
 installOfficialCardRegistry()
 
 import { describe, expect, it } from 'vitest'
+import { ActionHookRegistry } from '../../actions/hooks'
 import { getRegisteredCardListeners, executeCardListener } from '../card-listeners'
 import type { GameState, PlayerState, ActionSpace , ActionFlow } from '../../contract/types'
 
@@ -16,7 +17,7 @@ const createPlayer = (id = 'p1'): PlayerState =>
   ({
     id, name: 'P1', color: 'red',
     resources: {
-      wood: 0, clay: 0, reed: 0, stone: 0, food: 0,
+      wood: 0, clay: 0, reed: 0, stone: 0, food: 3,
       grain: 0, vegetable: 0, sheep: 0, boar: 0, cattle: 0, begging: 0,
     },
     workers: [
@@ -68,7 +69,7 @@ describe('D017_DrillHarrow', () => {
       expect(listener).toBeDefined()
       const player = createPlayer()
       const result = executeCardListener(listener, {
-        state: createState(player), player, space: createSpace('sow'),
+        state: createState(player), player, space: createSpace('sow'), actionHooks: new ActionHookRegistry(),
         actionId: 'sow', phase: 'before',
       } as unknown as CardListenerContext)
 
@@ -88,7 +89,7 @@ describe('D017_DrillHarrow', () => {
       const listener = findListener('D17-drill-harrow-before-sow')!
       const player = createPlayer()
       const result = executeCardListener(listener, {
-        state: createState(player), player, space: createSpace('sow'),
+        state: createState(player), player, space: createSpace('sow'), actionHooks: new ActionHookRegistry(),
         actionId: 'sow', phase: 'before',
         actionContext: { maxSelections: 1 },
       } as unknown as CardListenerContext)
@@ -100,7 +101,7 @@ describe('D017_DrillHarrow', () => {
       const listener = findListener('D17-drill-harrow-before-sow')!
       const player = createPlayer()
       const result = executeCardListener(listener, {
-        state: createState(player), player, space: createSpace('sow'),
+        state: createState(player), player, space: createSpace('sow'), actionHooks: new ActionHookRegistry(),
         actionId: 'sow', phase: 'before',
         actionContext: { cropType: 'grain' },
       } as unknown as CardListenerContext)
@@ -112,7 +113,7 @@ describe('D017_DrillHarrow', () => {
       const listener = findListener('D17-drill-harrow-before-sow')!
       const player = createPlayer()
       const result = executeCardListener(listener, {
-        state: createState(player), player, space: createSpace('sow'),
+        state: createState(player), player, space: createSpace('sow'), actionHooks: new ActionHookRegistry(),
         actionId: 'sow', phase: 'before',
         actionContext: { checkedReplaceAction: true },
       } as unknown as CardListenerContext)
@@ -129,7 +130,7 @@ describe('D017_DrillHarrow', () => {
       const player = createPlayer()
       player.resources.food = 3
       const result = executeCardListener(listener, {
-        state: createState(player), player, space: createSpace('sow'),
+        state: createState(player), player, space: createSpace('sow'), actionHooks: new ActionHookRegistry(),
         actionId: 'sow', phase: 'isDoable',
         doable: false,
       } as unknown as CardListenerContext)
@@ -138,12 +139,27 @@ describe('D017_DrillHarrow', () => {
       expect(result!.doable).toBe(true)
     })
 
+    it('does not make sow doable when no tile can be plowed', () => {
+      const listener = findListener('D17-drill-harrow-isdoable-sow')!
+      const player = createPlayer()
+      player.fields = [{ row: 0, col: 0, stacks: [] }]
+      player.stableTiles = [{ row: 0, col: 1 }]
+      player.roomTiles = [{ row: 1, col: 0 }, { row: 2, col: 0 }]
+      const result = executeCardListener(listener, {
+        state: createState(player), player, space: createSpace('sow'), actionHooks: new ActionHookRegistry(),
+        actionId: 'sow', phase: 'isDoable',
+        doable: false,
+      } as unknown as CardListenerContext)
+
+      expect(result).toBeUndefined()
+    })
+
     it('does not make sow doable when player has less than 3 food', () => {
       const listener = findListener('D17-drill-harrow-isdoable-sow')!
       const player = createPlayer()
       player.resources.food = 2
       const result = executeCardListener(listener, {
-        state: createState(player), player, space: createSpace('sow'),
+        state: createState(player), player, space: createSpace('sow'), actionHooks: new ActionHookRegistry(),
         actionId: 'sow', phase: 'isDoable',
         doable: false,
       } as unknown as CardListenerContext)
@@ -156,7 +172,7 @@ describe('D017_DrillHarrow', () => {
       const player = createPlayer()
       player.resources.food = 5
       const result = executeCardListener(listener, {
-        state: createState(player), player, space: createSpace('sow'),
+        state: createState(player), player, space: createSpace('sow'), actionHooks: new ActionHookRegistry(),
         actionId: 'sow', phase: 'isDoable',
         doable: true,
       } as unknown as CardListenerContext)
@@ -169,7 +185,7 @@ describe('D017_DrillHarrow', () => {
       const player = createPlayer()
       player.resources.food = 5
       const result = executeCardListener(listener, {
-        state: createState(player), player, space: createSpace('sow'),
+        state: createState(player), player, space: createSpace('sow'), actionHooks: new ActionHookRegistry(),
         actionId: 'sow', phase: 'isDoable',
         doable: false,
         actionContext: { maxSelections: 1 },
