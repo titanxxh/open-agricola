@@ -63,7 +63,7 @@ describe('E086_PenBuilder session', () => {
     expect(anytimeIds).not.toContain('E86-pen-builder-anytime')
   })
 
-  it('pay 1 wood increments discards counter', () => {
+  it('discarding 1 wood increments discards counter', () => {
     const session = setup()
     const state = session.getState().state
     const player = state.players[0]!
@@ -78,6 +78,42 @@ describe('E086_PenBuilder session', () => {
     const updatedPlayer = resp.state.players[0]!
     expect(updatedPlayer.resources.wood).toBe(4)
     expect(updatedPlayer.cardStates?.['E086_PenBuilder']?.counters?.discards).toBe(1)
+  })
+
+  it('records the wood as a discard, not a payment', () => {
+    const session = setup()
+    const state = session.getState().state
+    state.players[0]!.resources.wood = 2
+    session.loadState(state)
+    enterActiveInteraction(session)
+
+    const resp = session.takeAnytimeAction(0, 'E86-pen-builder-anytime')
+
+    expect(resp.ok, resp.error).toBe(true)
+    expect(resp.state.players[0]!.resources.wood).toBe(1)
+    expect(resp.state.events.filter((event) => event.type === 'resource.paid')).toEqual([])
+    expect(resp.state.events).toContainEqual(expect.objectContaining({
+      type: 'resource.moved', reason: 'discard', resources: { wood: 1 },
+      from: { kind: 'player', playerId: resp.state.players[0]!.id }, sourceCardId: 'E086_PenBuilder',
+    }))
+  })
+
+  it('a wood discard does not trigger H078_ReedKnife, which watches reed', () => {
+    const session = setup()
+    const state = session.getState().state
+    const player = state.players[0]!
+    player.occupationPlayed.push('H078_ReedKnife')
+    player.resources.wood = 2
+    player.resources.reed = 2
+    session.loadState(state)
+    enterActiveInteraction(session)
+
+    const resp = session.takeAnytimeAction(0, 'E86-pen-builder-anytime')
+
+    expect(resp.ok, resp.error).toBe(true)
+    expect(resp.state.players[0]!.resources).toMatchObject({ wood: 1, reed: 2 })
+    expect(resp.state.events.filter((event) => 'sourceCardId' in event && event.sourceCardId === 'H078_ReedKnife')).toEqual([])
+    expect(resp.state.futureMeeples ?? []).toEqual(state.futureMeeples ?? [])
   })
 
   it('can use multiple times (not once per round)', () => {

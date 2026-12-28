@@ -1,12 +1,13 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
-import { payLeaf } from '../helpers/pay-gain-node'
+import { canStartGrantedAction } from '../helpers/granted-action'
 import type { CardImpl } from '../registry'
 import type { PlayerState } from '../../contract/types'
 
 const CARD_ID = 'E086_PenBuilder'
 const CAPACITY_RULE = { counter: 'discards', capacityPerUnit: 2 }
+const DISCARD_WOOD = { cardId: CARD_ID, actionId: 'discard-goods', params: { wood: 1 } }
 const readCapacity = (player: PlayerState): number =>
   (player.cardStates?.[CARD_ID]?.counters?.[CAPACITY_RULE.counter] ?? 0) * CAPACITY_RULE.capacityPerUnit
 const anytimeListener: CardListenerRegistration = {
@@ -15,12 +16,12 @@ const anytimeListener: CardListenerRegistration = {
   actions: ['anytime'],
   phases: ['anytime' as ActionHookPhase],
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (context.player.resources.wood < 1) return
+    if (!canStartGrantedAction(DISCARD_WOOD, context.state, context.player, context.actionHooks)) return
     return {
       flow: {
         type: 'seq',
         children: [
-          payLeaf({ cardId: CARD_ID, cost: { wood: 1 } }),
+          { type: 'leaf', actionId: DISCARD_WOOD.actionId, sourceCard: CARD_ID, params: DISCARD_WOOD.params },
           { type: 'leaf', actionId: 'add-animal-capacity', sourceCard: CARD_ID, params: { ...CAPACITY_RULE, amount: 1 } },
         ],
       },

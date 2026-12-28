@@ -1,6 +1,7 @@
 import type { ActionDefinition, GameState, PlayerState, Resource } from '../../contract/types'
 import type { EventSink } from '../../contract/events'
 import { getCardEffect } from '../../cards/card-effects'
+import { REAL_RESOURCE_KEYS } from '../../contract/resource-keys'
 
 export const DISCARDABLE_SUPPLY_GOODS = ['wood', 'clay', 'reed', 'stone', 'grain', 'vegetable', 'food'] as const
 export type DiscardableSupplyGood = typeof DISCARDABLE_SUPPLY_GOODS[number]
@@ -98,6 +99,19 @@ const discardSupplyGoods = (
   return { type: 'ok' as const }
 }
 
+const fixedDiscard = (params: Record<string, unknown> | undefined): Partial<Resource> | undefined => {
+  const keys = Object.keys(params ?? {})
+  if (keys.length === 0 || !keys.every((key) => (REAL_RESOURCE_KEYS as readonly string[]).includes(key))) return undefined
+  const counts = readCounts(params)
+  return counts ? positiveCounts(counts) : {}
+}
+
+const canDiscardExactly = (state: GameState, player: PlayerState, resources: Partial<Resource>): boolean => {
+  const available = voluntaryDiscardAvailability(state, player)
+  return Object.keys(resources).length > 0
+    && DISCARDABLE_SUPPLY_GOODS.every((key) => (resources[key] ?? 0) <= (available[key] ?? 0))
+}
+
 export const discardGoodsAction: ActionDefinition = {
   id: 'discard-goods',
   nameKey: 'actions.discard-goods.name',
@@ -105,8 +119,18 @@ export const discardGoodsAction: ActionDefinition = {
   roundAvailable: 1,
   gainPerRound: {},
   anytime: true,
-  canBeExecutedByPlayer: (state, player) => Object.keys(voluntaryDiscardAvailability(state, player)).length > 0,
-  execute: ({ state, player }) => {
+  previewEffect: ({ params }) => {
+    const fixed = fixedDiscard(params)
+    return fixed && Object.keys(fixed).length > 0 ? { kind: 'payment', resourcesPaid: fixed } : undefined
+  },
+  canBeExecutedByPlayer: (state, player, context) => {
+    const fixed = fixedDiscard(context?.params)
+    if (fixed) return canDiscardExactly(state, player, fixed)
+    return Object.keys(voluntaryDiscardAvailability(state, player)).length > 0
+  },
+  execute: ({ state, player, params, eventSink }) => {
+    const fixed = fixedDiscard(params)
+    if (fixed) return discardSupplyGoods(state, player, fixed, eventSink)
     const availableByResource = voluntaryDiscardAvailability(state, player)
     if (Object.keys(availableByResource).length === 0) {
       return { type: 'fail', errorKey: 'log.discardGoodsFail' }

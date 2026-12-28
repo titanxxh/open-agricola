@@ -6,6 +6,7 @@ import { captureStateWithHistory } from '../../shared/session/history-streams'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { createWorkSession as createFixtureWorkSession } from './_helpers/session-fixtures'
 import { withManualReactionOrder } from './_helpers/trigger-select'
+import { discardGoodsAction } from '../../shared/actions/effects/discard-goods'
 
 const createWorkSession = (options: Parameters<typeof createFixtureWorkSession>[0] = {}) =>
   createFixtureWorkSession(withManualReactionOrder(options))
@@ -427,3 +428,56 @@ function acceptNightworker(session: GameSession, response: SessionResponse, spac
   }
   throw new Error(`Nightworker placement was not offered: ${JSON.stringify(current.interaction)}`)
 }
+
+describe('discard-goods with a fixed amount from the leaf params', () => {
+  const run = (session: GameSession, params: Record<string, unknown> | undefined) => session.withCtx(() => {
+    const state = session.state
+    const player = state.players[0]!
+    const emitted: unknown[] = []
+    const eventSink = { emit: (event: unknown) => { emitted.push(event); return event } } as never
+    const canStart = discardGoodsAction.canBeExecutedByPlayer(state, player, { actionHooks: undefined, ...(params ? { params } : {}) })
+    const result = canStart
+      ? discardGoodsAction.execute({ state, player, params, eventSink } as never)
+      : undefined
+    return { canStart, result, emitted, resources: { ...player.resources } }
+  })
+
+  it('discards exactly the listed amount of any discardable good without a prompt', () => {
+    const session = sessionFor((state) => Object.assign(state.players[0]!.resources, { clay: 3, food: 2 }))
+    const outcome = run(session, { clay: 2, food: 1 })
+    expect(outcome.canStart).toBe(true)
+    expect(outcome.result).toEqual({ type: 'ok' })
+    expect(outcome.resources).toMatchObject({ clay: 1, food: 1 })
+    expect(outcome.emitted).toEqual([expect.objectContaining({
+      type: 'resource.moved', reason: 'discard', resources: { clay: 2, food: 1 }, to: { kind: 'supply' },
+    })])
+  })
+
+  it('cannot start when the supply lacks the listed amount', () => {
+    const session = sessionFor((state) => { state.players[0]!.resources.clay = 1 })
+    expect(run(session, { clay: 2 })).toMatchObject({ canStart: false, resources: { clay: 1 } })
+  })
+
+  it('cannot start when a played card forbids discarding the listed good', () => {
+    const session = sessionFor((state) => {
+      state.players[0]!.occupationPlayed = ['E124_MayorCandidate']
+      Object.assign(state.players[0]!.resources, { wood: 2, clay: 2 })
+    })
+    expect(run(session, { wood: 1 })).toMatchObject({ canStart: false, resources: { wood: 2 } })
+    expect(run(session, { clay: 1 })).toMatchObject({ canStart: true, resources: { clay: 1 } })
+  })
+
+  it('cannot start for a good that is not discardable from the supply', () => {
+    const session = sessionFor()
+    expect(run(session, { sheep: 1 }).canStart).toBe(false)
+  })
+
+  it('without params still opens the quantity prompt', () => {
+    const session = sessionFor((state) => { state.players[0]!.resources.wood = 2 })
+    const outcome = run(session, undefined)
+    expect(outcome.canStart).toBe(true)
+    expect(outcome.result).toMatchObject({ type: 'request', request: { kind: 'resource-quantity-select', availableByResource: { wood: 2 } } })
+    expect(outcome.resources.wood).toBe(2)
+    expect(outcome.emitted).toEqual([])
+  })
+})

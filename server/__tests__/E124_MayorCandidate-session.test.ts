@@ -95,10 +95,20 @@ describe('E124 Mayor Candidate parity', () => {
     expect(mayorCandidateBonus(session, response)).toBe(-3)
   })
 
-  it('E124 S5: Pen Builder still consumes one wood despite Mayor Candidates discard prohibition', () => {
+  it('E124 S5: Pen Builder is not offered while Mayor Candidate forbids discarding wood', () => {
     const session = setup({ played: true, resources: { wood: 1 }, penBuilder: true })
     const active = session.takeAction(0, 'farmland')
     expect(active.interaction.stateId).toBe('wait')
+    expect(active.interaction.anytimeActions.some((action) =>
+      action.sourceCard === 'E086_PenBuilder')).toBe(false)
+    expect(session.takeAnytimeAction(0, 'E86-pen-builder-anytime').ok).toBe(false)
+    expect(session.getState().state.players[0]!.resources.wood).toBe(1)
+    expect(session.getState().state.players[0]!.cardStates.E086_PenBuilder?.counters?.discards ?? 0).toBe(0)
+  })
+
+  it('E124 S6: without Mayor Candidate the same Pen Builder discards one wood', () => {
+    const session = setup({ played: false, resources: { wood: 1 }, penBuilder: true })
+    const active = session.takeAction(0, 'farmland')
     const anytime = active.interaction.anytimeActions.find((action) =>
       action.sourceCard === 'E086_PenBuilder')
     expect(anytime, JSON.stringify(active.interaction, null, 2)).toBeDefined()
