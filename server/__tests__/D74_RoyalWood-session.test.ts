@@ -5,7 +5,7 @@ import { setActiveWorkerCount, setWorkersAtHome } from '../../shared/domain/play
 import { getStoredResource } from '../../shared/cards/helpers/card-storage'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import { resolveTriggerIfPresent } from './_helpers/trigger-select'
-import { playImprovement } from './_helpers/card-play-lifecycle'
+import { playImprovement, restoreSession } from './_helpers/card-play-lifecycle'
 
 import '../../shared/cards/A/A057_MilkingParlor'
 import '../../shared/cards/D/D074_RoyalWood'
@@ -236,6 +236,7 @@ describe('D074 Royal Wood parity', () => {
     const room = response.interaction.request.farm.selectableTiles[0]!
     response = session.commitSelectionChoice(0, { rooms: [room] })
     response = finishRoyalTrigger(session, response)
+    expect(response.state.players[0]!.cardStates[CARD_ID]?.extraData?.woodSpent).toBe(5)
 
     const stableMode = options(response).find((option) => option.labelKey === 'actions.stables.name')
     expect(stableMode).toBeDefined()
@@ -251,6 +252,52 @@ describe('D074 Royal Wood parity', () => {
 
     expect(response.ok, response.error).toBe(true)
     expect(response.state.players[0]!.resources).toMatchObject({ wood: 3, reed: 0 })
+    expect(response.state.players[0]!.cardStates[CARD_ID]?.extraData?.woodSpent ?? 0).toBe(0)
+  })
+
+  it('D074 S7 restored: a session saved between the room and the stable counts each payment once', ({ onTestFinished }) => {
+    const session = setup({ wood: 7, reed: 2 })
+    let response = chooseFarmExpansionMode(session, 'actions.construct.name')
+    if (response.interaction.stateId !== 'wait' || response.interaction.request.farm.farmType !== 'room') {
+      throw new Error(JSON.stringify(response.interaction))
+    }
+    response = session.commitSelectionChoice(0, { rooms: [response.interaction.request.farm.selectableTiles[0]!] })
+    response = finishRoyalTrigger(session, response)
+    expect(response.state.players[0]!.cardStates[CARD_ID]?.extraData?.woodSpent).toBe(5)
+
+    const restored = restoreSession(session)
+    onTestFinished(() => restored.dispose())
+    response = restored.getState()
+    const stableMode = options(response).find((option) => option.labelKey === 'actions.stables.name')
+    expect(stableMode).toBeDefined()
+    response = restored.resolveChoice(response.interaction.playerIndex, stableMode!.value)
+    if (response.interaction.stateId !== 'wait' || response.interaction.request.farm.farmType !== 'stable') {
+      throw new Error(JSON.stringify(response.interaction))
+    }
+    response = restored.commitSelectionChoice(0, { stables: [response.interaction.request.farm.selectableTiles[0]!] })
+    response = finishRoyalTrigger(restored, response)
+
+    expect(response.ok, response.error).toBe(true)
+    expect(response.state.players[0]!.resources).toMatchObject({ wood: 3, reed: 0 })
+    expect(response.state.players[0]!.cardStates[CARD_ID]?.extraData?.woodSpent ?? 0).toBe(0)
+  })
+
+  it('D074 S8 stables: wood paid for C094 Stable Cleaner stables outside Farm Expansion receives no refund', () => {
+    const session = setup({ wood: 2, food: 2 })
+    const state = session.getState().state
+    state.players[0]!.minorPlayed = [CARD_ID, 'C094_StableCleaner']
+    session.loadState(state)
+    const selection = session.takeAnytimeAction(0, 'C94-stable-cleaner-anytime')
+    if (selection.interaction.stateId !== 'wait' || selection.interaction.request.kind !== 'farm-select') {
+      throw new Error(JSON.stringify(selection.interaction))
+    }
+    let response = session.commitSelectionChoice(0, { stables: selection.interaction.request.farm.selectableTiles.slice(0, 2) })
+    expect(response.ok, response.error).toBe(true)
+    expect(response.state.players[0]!.stableTiles).toHaveLength(2)
+    response = session.takeAction(0, 'day-laborer')
+
+    expect(response.ok, response.error).toBe(true)
+    expect(response.state.players[0]!.resources).toMatchObject({ wood: 0, food: 2 })
     expect(response.state.players[0]!.cardStates[CARD_ID]?.extraData?.woodSpent ?? 0).toBe(0)
   })
 

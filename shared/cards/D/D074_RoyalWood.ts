@@ -6,59 +6,52 @@ import { sumActualPaidResource } from '../helpers/event-provenance'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'D074_RoyalWood'
-const FARM_EXPANSION_PURPOSES = new Set(['construct', 'stables'])
 const IMPROVEMENT_PURPOSES = new Set(['major-improvement', 'minor-improvement'])
 
-const afterListener: CardListenerRegistration = {
-  id: 'D74-royal-wood-after',
-  cardIds: [CARD_ID],
-  actionSpaces: ['farm-expansion'],
-  phases: ['after'],
-  handler: (context: CardListenerContext): ActionHookResult | void => {
-    const events = context.actionEvents ?? context.transactionEvents
-    const wood = sumActualPaidResource(events, 'wood', (event) =>
-      FARM_EXPANSION_PURPOSES.has(event.paymentFor),
-    )
-    if (wood <= 0) return
-    const total = (readCardExtraData<number>(context.player, CARD_ID, 'woodSpent') ?? 0) + wood
-    return {
-      flow: {
-        type: 'leaf',
-        actionId: 'special-effect',
-        sourceCard: CARD_ID,
-        params: { kind: 'set-extra-data', key: 'woodSpent', value: total },
-      },
-      sourceCard: CARD_ID,
-    }
-  },
+const isFarmExpansionBody = (actionContext: Record<string, unknown> | undefined): boolean => {
+  const origin = actionContext?.sourceLocation as { kind?: unknown; spaceId?: unknown } | undefined
+  return origin?.kind === 'actionSpace' && origin.spaceId === 'farm-expansion'
 }
+
+const recordWoodSpent = (context: CardListenerContext, purposes: ReadonlySet<string>): ActionHookResult | void => {
+  const events = context.actionEvents ?? context.transactionEvents
+  const wood = sumActualPaidResource(events, 'wood', (event) => purposes.has(event.paymentFor))
+  if (wood <= 0) return
+  const total = (readCardExtraData<number>(context.player, CARD_ID, 'woodSpent') ?? 0) + wood
+  return {
+    flow: {
+      type: 'leaf',
+      actionId: 'special-effect',
+      sourceCard: CARD_ID,
+      params: { kind: 'set-extra-data', key: 'woodSpent', value: total },
+    },
+    sourceCard: CARD_ID,
+  }
+}
+
+const farmExpansionListener = (id: string, action: 'construct' | 'stables'): CardListenerRegistration => ({
+  id,
+  cardIds: [CARD_ID],
+  actions: [action],
+  phases: ['after' as ActionHookPhase],
+  handler: (context: CardListenerContext): ActionHookResult | void =>
+    isFarmExpansionBody(context.actionContext) ? recordWoodSpent(context, new Set([action])) : undefined,
+})
 
 const afterPayListener: CardListenerRegistration = {
   id: 'D74-royal-wood-after-pay',
   cardIds: [CARD_ID],
   actions: ['pay'],
   phases: ['after' as ActionHookPhase],
-  handler: (context: CardListenerContext): ActionHookResult | void => {
-    const events = context.actionEvents ?? context.transactionEvents
-    const wood = sumActualPaidResource(events, 'wood', (event) =>
-      IMPROVEMENT_PURPOSES.has(event.paymentFor),
-    )
-    if (wood <= 0) return
-    const total = (readCardExtraData<number>(context.player, CARD_ID, 'woodSpent') ?? 0) + wood
-    return {
-      flow: {
-        type: 'leaf',
-        actionId: 'special-effect',
-        sourceCard: CARD_ID,
-        params: { kind: 'set-extra-data', key: 'woodSpent', value: total },
-      },
-      sourceCard: CARD_ID,
-    }
-  },
+  handler: (context: CardListenerContext): ActionHookResult | void => recordWoodSpent(context, IMPROVEMENT_PURPOSES),
 }
 
 const cardImpl = {
-  listeners: [afterListener, afterPayListener],
+  listeners: [
+    farmExpansionListener('D74-royal-wood-after', 'construct'),
+    farmExpansionListener('D74-royal-wood-after-stables', 'stables'),
+    afterPayListener,
+  ],
   effect: {
   id: CARD_ID,
   onBuy: (_state, player) => {
