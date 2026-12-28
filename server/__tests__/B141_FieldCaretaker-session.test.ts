@@ -58,9 +58,9 @@ const setup = (options?: {
   return session
 }
 
-describe('B141 FieldCaretaker — cardField bug fix (4 crops)', () => {
-  it.each(['grain', 'vegetable', 'wood', 'stone'] as const)(
-    'allows sowing %s on virtual tile (reference constraints=null)',
+describe('B141 FieldCaretaker — cardField crops', () => {
+  it.each(['grain', 'vegetable'] as const)(
+    'allows sowing %s on virtual tile',
     (crop) => {
       const session = setup({ resources: { [crop]: 2 } })
       const resp = session.takeAction(0, 'grain-utilization')
@@ -252,8 +252,6 @@ describe('B141 Field Caretaker parity', () => {
   for (const { scenario, crop, expected } of [
     { scenario: 'S6a', crop: 'grain' as const, expected: 3 },
     { scenario: 'S6b', crop: 'vegetable' as const, expected: 2 },
-    { scenario: 'S6c', crop: 'wood' as const, expected: 3 },
-    { scenario: 'S6d', crop: 'stone' as const, expected: 2 },
   ]) {
     it(`B141 ${scenario}: the card field accepts one ${crop} seed with its normal stack`, () => {
       const response = sowCardField(setup({ played: true, resources: { [crop]: 1 } }), crop)
@@ -301,4 +299,74 @@ describe('ae-negative-29-exchanges', () => {
       assert.equal(r.scores[0]!.categories.find(c => c.key === 'fields')?.total, -1);
       results.push({ p, bad, r });
   } save('B141-N3', results); });
+})
+
+describe('B141_FieldCaretaker card field takes only crops an ordinary field takes (S6c, S6d)', () => {
+  const CARD = 'B141_FieldCaretaker'
+  const sessions: GameSession[] = []
+  afterEach(() => sessions.splice(0).forEach(s => s.dispose()))
+  const prepare = (configure: (owner: GameSession['state']['players'][number]) => void, round = 5) => {
+    const session = new GameSession(7100 + round, undefined, { playerCount: 3 })
+    sessions.push(session)
+    const state = session.getState().state
+    stabilizeRandomHands(state.players)
+    state.currentPlayerIndex = 0
+    state.round = round
+    state.roundPhase = 'work'
+    state.roundActionOrder = ['grain-utilization', ...state.roundActionOrder.filter(id => id !== 'grain-utilization')]
+    state.actionSpaces.forEach(space => { space.takenBy = [] })
+    state.players.forEach((player, index) => {
+      if (round === 4) markAllWorkersUsed(state, player)
+      else setWorkersAtHome(state, player, index === 0 ? 2 : 0)
+      player.minorHand = ['__test_placeholder__']
+      player.occupationHand = ['__test_placeholder__']
+      player.minorPlayed = []
+      player.occupationPlayed = []
+      player.cardStates = {}
+      player.fields = []
+      Object.assign(player.resources, { food: 20, grain: 0, vegetable: 0, wood: 0, stone: 0 })
+    })
+    const owner = state.players[0]!
+    owner.occupationPlayed = [CARD]
+    configure(owner)
+    session.loadState(state)
+    return session
+  }
+  const cardSlot = (response: SessionResponse) => {
+    if (response.interaction.stateId !== 'wait' || response.interaction.request.kind !== 'farm-select') return undefined
+    const farm = response.interaction.request.farm
+    return farm.farmType === 'sow' ? farm.selectableFields.find(f => f.tile.row === -1 && f.tile.col === 2141) : undefined
+  }
+
+  it.each(['wood', 'stone'] as const)('a plain Sow does not plant %s on the card', crop => {
+    const session = prepare(owner => { owner.resources[crop] = 1 })
+    const response = session.takeAction(0, 'grain-utilization')
+    expect(cardSlot(response)?.allowedCrops ?? []).not.toContain(crop)
+    const planted = session.commitSelectionChoice(0, { crops: [{ row: -1, col: 2141, crop }] })
+    expect(planted.ok).toBe(false)
+    expect(session.state.players[0]!.resources[crop]).toBe(1)
+    expect(session.state.players[0]!.cardStates[CARD]?.extraData?.cardFieldStacks ?? [null]).toEqual([null])
+  })
+
+  it('G116_VineyardLabor lets the card take wood like an ordinary field', () => {
+    const session = prepare(owner => { owner.occupationPlayed.push('G116_VineyardLabor'); owner.resources.wood = 1 })
+    let response = session.takeAction(0, 'grain-utilization')
+    for (let i = 0; i < 4 && response.ok && !cardSlot(response) && response.interaction.stateId === 'wait' && response.interaction.request.kind === 'choice'; i++) {
+      const option = response.interaction.request.options.find(o => o.labelKey === 'actions.sow.name') ?? response.interaction.request.options.find(o => !o.value.startsWith('__'))
+      if (!option) break
+      response = session.resolveChoice(0, option.value)
+    }
+    expect(cardSlot(response)?.allowedCrops).toContain('wood')
+    const planted = session.commitSelectionChoice(0, { crops: [{ row: -1, col: 2141, crop: 'wood' }] })
+    expect(planted.ok, planted.ok ? '' : planted.error).toBe(true)
+    expect(planted.state.players[0]!.cardStates[CARD]?.extraData?.cardFieldStacks).toEqual([{ crop: 'wood', remaining: 3 }])
+  })
+
+  it.each([['wood', 3], ['stone', 2]] as const)('%s already on the card from an old save is still harvested', (crop, remaining) => {
+    const session = prepare(owner => { owner.cardStates[CARD] = { extraData: { cardFieldStacks: [{ crop, remaining }] } } }, 4)
+    const response = autoAdvanceRoundEnd(session)
+    expect(response.ok, response.ok ? '' : response.error).toBe(true)
+    expect(response.state.players[0]!.resources[crop]).toBe(1)
+    expect(response.state.players[0]!.cardStates[CARD]?.extraData?.cardFieldStacks).toEqual([{ crop, remaining: remaining - 1 }])
+  })
 })

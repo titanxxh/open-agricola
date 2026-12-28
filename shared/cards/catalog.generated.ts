@@ -4559,9 +4559,7 @@ const catalogDeckB: readonly GeneratedCatalogCardDefinition[] = [
     "cardField": {
       "allowedCrops": [
         "grain",
-        "vegetable",
-        "wood",
-        "stone"
+        "vegetable"
       ],
       "capacity": 1
     },
@@ -4941,9 +4939,7 @@ const catalogDeckB: readonly GeneratedCatalogCardDefinition[] = [
     "cardField": {
       "allowedCrops": [
         "grain",
-        "vegetable",
-        "wood",
-        "stone"
+        "vegetable"
       ],
       "capacity": 1
     },
