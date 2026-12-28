@@ -1,9 +1,8 @@
-import { countRoomAnimals } from '../../domain/animals'
-import { getPastureAnimalCounts } from '../../domain/pasture'
+import { getAssignedAnimalsByType } from '../../domain/animals'
 import { defineOccupationCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
-import type { ActionFlow, PlayerState } from '../../contract/types'
+import type { ActionFlow, GameState, PlayerState } from '../../contract/types'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import { sumResourcePaid } from '../helpers/event-provenance'
 import { writeCardInfobox, initCardState } from '../helpers/card-state'
@@ -65,25 +64,16 @@ const beforeAccumulationSpaceListener: CardListenerRegistration = {
   },
 }
 
-const computePigsInC148 = (player: PlayerState): number => {
-  const pastureBoars = player.pastures
-    .reduce((sum, p) => sum + getPastureAnimalCounts(p).boar, 0)
-  const houseBoars = countRoomAnimals(player, 'boar')
-  const stableBoars = Object.values(player.stableAnimals ?? {})
-    .reduce((sum, assignment) => sum + (assignment.animalType === 'boar' ? assignment.animalCount : 0), 0)
-  return Math.max(
-    0,
-    (player.resources.boar ?? 0) - pastureBoars - houseBoars - stableBoars,
-  )
-}
+const computePigsInC148 = (player: PlayerState, state?: GameState): number =>
+  Math.max(0, (player.resources.boar ?? 0) - getAssignedAnimalsByType(player, state).boar)
 
-const syncHeldDownwardFlow = (player: PlayerState): ActionFlow | undefined => {
+const syncHeldDownwardFlow = (state: GameState, player: PlayerState): ActionFlow | undefined => {
   const counters = player.cardStates?.[CARD_ID]?.counters
   if (!counters) return undefined
   const held = counters.held ?? 0
   if (held <= 0) return undefined
 
-  const pigsInC148 = computePigsInC148(player)
+  const pigsInC148 = computePigsInC148(player, state)
   if (pigsInC148 >= held) return undefined
   return specialEffect({ kind: 'set-counter', key: 'held', value: pigsInC148 })
 }
@@ -94,7 +84,7 @@ const afterExchangeSyncListener: CardListenerRegistration = {
   phases: ['after' as ActionHookPhase],
   actions: ['exchange'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    const flow = syncHeldDownwardFlow(context.player)
+    const flow = syncHeldDownwardFlow(context.state, context.player)
     return flow ? { flow, sourceCard: CARD_ID } : undefined
   },
 }
@@ -105,7 +95,7 @@ const afterReorgSyncListener: CardListenerRegistration = {
   phases: ['after' as ActionHookPhase],
   actions: ['reorganize'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    const flow = syncHeldDownwardFlow(context.player)
+    const flow = syncHeldDownwardFlow(context.state, context.player)
     return flow ? { flow, sourceCard: CARD_ID } : undefined
   },
 }
@@ -120,7 +110,7 @@ const afterPaySyncListener: CardListenerRegistration = {
     if (!result || result.type !== 'ok') return
     const boarPaid = sumResourcePaid(context.actionEvents ?? context.transactionEvents, 'boar')
     if (boarPaid <= 0) return
-    const flow = syncHeldDownwardFlow(context.player)
+    const flow = syncHeldDownwardFlow(context.state, context.player)
     return flow ? { flow, sourceCard: CARD_ID } : undefined
   },
 }
@@ -135,10 +125,10 @@ const cardImpl = {
     counters.held = 0
     writeCardInfobox(player, CARD_ID, '0 / 4')
   },
-  onComputeAnimalZones: (player, zones, _state) => {
+  onComputeAnimalZones: (player, zones, state) => {
     const held = player.cardStates?.[CARD_ID]?.counters?.held ?? 0
     if (held <= 0) return
-    const pigsInC148 = computePigsInC148(player)
+    const pigsInC148 = computePigsInC148(player, state)
     zones.push({
       id: `card:${CARD_ID}`,
       zoneType: 'card',
