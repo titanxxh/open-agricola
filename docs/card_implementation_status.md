@@ -14,7 +14,7 @@ Reference paths and registration checks use commit `0d90e89d544777a90c108a8e9b8d
 
 `CFL037_RoughBaker` is not implemented. Letting the Clay Oven bake like the Stone Oven, and the reverse, needs the two recipes of one oven to be mutually exclusive within a Bake Bread action, and card exchanges can only add recipes. The maintainer deferred it until a second card needs that mechanism; tracked in [#2107](https://github.com/titanxxh/open-agricola/issues/2107).
 
-The 504 F/G/H cards (`F001`–`H168`) carry their printed metadata and are open in every release (ADR 0072). 495 of them are implemented; the rest are `implemented: false`. Implement them card by card; progress, the single-card closure lists and the classic mapping are tracked in [#2315](https://github.com/titanxxh/open-agricola/issues/2315); an implemented card joins the revised deal pool.
+The 504 F/G/H cards (`F001`–`H168`) carry their printed metadata and are open in every release (ADR 0072). 496 of them are implemented; the rest are `implemented: false`. Implement them card by card; progress, the single-card closure lists and the classic mapping are tracked in [#2315](https://github.com/titanxxh/open-agricola/issues/2315); an implemented card joins the revised deal pool.
 
 ## 2. Accepted differences
 

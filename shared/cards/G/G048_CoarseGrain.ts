@@ -1,11 +1,12 @@
 import { defineMinorCard } from '../card-source'
 import type { CardImpl } from '../registry'
+import { getHeldCropCount } from '../card-rule-contributions'
 import { getStoredResource } from '../helpers/card-storage'
 
 const CARD_ID = 'G048_CoarseGrain'
 
 const cardImpl = {
-  prerequisiteCheck: p => p.resources.grain > 0,
+  prerequisiteCheck: p => p.resources.grain + getHeldCropCount(p, 'grain') > 0,
   effect: {
     id: CARD_ID,
     onBuy: (_, _p, payment) => {

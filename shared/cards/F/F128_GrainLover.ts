@@ -1,5 +1,6 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardImpl } from '../registry'
+import { getHeldCropCount } from '../card-rule-contributions'
 import { getFarmyardFields, getLogicalFields } from '../helpers/card-field'
 import { getPermittedExtraSowableFields } from '../../domain/farmyard-interaction'
 
@@ -19,7 +20,7 @@ const cardImpl = {
       ] }
     },
     computeSharedPostScore: state => {
-      const counts = state.players.map(p => p.resources.grain + getLogicalFields(p).reduce((sum, f) =>
+      const counts = state.players.map(p => p.resources.grain + getHeldCropCount(p, 'grain') + getLogicalFields(p).reduce((sum, f) =>
         sum + f.stacks.reduce((n, stack) => n + (stack.kind === 'grain' ? stack.remaining : 0), 0), 0))
       const best = Math.max(...counts)
       return state.players.flatMap((p, i) => counts[i] === best ? [{ playerId: p.id, score: 2 }] : [])

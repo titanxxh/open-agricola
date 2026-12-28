@@ -1,6 +1,7 @@
 import { defineMinorCard } from '../card-source'
 import { getLogicalFields } from '../helpers/card-field'
 import type { CardImpl } from '../registry'
+import { getHeldCropCount } from '../card-rule-contributions'
 
 const CARD_ID = 'D031_Storeroom'
 
@@ -13,8 +14,8 @@ const cardImpl = {
         .flatMap((field) => field.stacks)
         .filter((stack) => stack.kind === crop)
         .reduce((sum, stack) => sum + stack.remaining, 0)
-    const grain = player.resources.grain + inFields('grain')
-    const veg = player.resources.vegetable + inFields('vegetable')
+    const grain = player.resources.grain + inFields('grain') + getHeldCropCount(player, 'grain')
+    const veg = player.resources.vegetable + inFields('vegetable') + getHeldCropCount(player, 'vegetable')
     const pairs = Math.min(grain, veg)
     return Math.ceil(pairs / 2)
   },

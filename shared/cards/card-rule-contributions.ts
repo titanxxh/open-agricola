@@ -61,6 +61,11 @@ export const getScoringAnimalCounts = (
   return counts
 }
 
+export const getHeldCropCount = (player: PlayerState, crop: 'grain' | 'vegetable'): number =>
+  collectCardRuleContributions(player).reduce(
+    (sum, contribution) => sum + nonNegativeInteger(contribution.heldCrops?.[crop]), 0,
+  )
+
 export const getCardHeldAnimals = (player: PlayerState): { cardId: string; animals: Partial<Record<AnimalKey, number>> }[] => {
   const held: { cardId: string; animals: Partial<Record<AnimalKey, number>> }[] = []
   const sources = new Set([...(player.improvements ?? []), ...(player.minorPlayed ?? []), ...(player.occupationPlayed ?? [])])

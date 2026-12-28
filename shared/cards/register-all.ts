@@ -1381,6 +1381,7 @@ import { G148_AnimalRenovator } from './G/G148_AnimalRenovator'
 import { G149_BoarLord } from './G/G149_BoarLord'
 import { G150_Rogue } from './G/G150_Rogue'
 import { G152_EagerStudent } from './G/G152_EagerStudent'
+import { G153_HenKeeper } from './G/G153_HenKeeper'
 import { G154_SealTrainer } from './G/G154_SealTrainer'
 import { G155_WellSeller } from './G/G155_WellSeller'
 import { G156_ExperiencedFarmer } from './G/G156_ExperiencedFarmer'
@@ -3075,6 +3076,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'G149_BoarLord': G149_BoarLord.impl,
   'G150_Rogue': G150_Rogue.impl,
   'G152_EagerStudent': G152_EagerStudent.impl,
+  'G153_HenKeeper': G153_HenKeeper.impl,
   'G154_SealTrainer': G154_SealTrainer.impl,
   'G155_WellSeller': G155_WellSeller.impl,
   'G156_ExperiencedFarmer': G156_ExperiencedFarmer.impl,
