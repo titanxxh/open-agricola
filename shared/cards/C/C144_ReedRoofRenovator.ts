@@ -1,6 +1,6 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
-import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
+import type { ActionHookResult } from '../../actions/hooks'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
@@ -8,7 +8,7 @@ const CARD_ID = 'C144_ReedRoofRenovator'
 const listener: CardListenerRegistration = {
   id: 'C144-reed-roof-renovator-after-renovate',
   cardIds: [CARD_ID],
-  phases: ['immediatelyAfter' as ActionHookPhase],
+  phases: ['after'],
   actions: ['renovate-house'],
   scope: 'opponent',
   handler: (_context: CardListenerContext): ActionHookResult | void => {
