@@ -4,6 +4,7 @@ import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { readImprovementTypes } from '../../actions/effects/improvement'
 import { getExtraRoomCapacity } from '../card-effects'
 import { familySize } from '../../domain/player'
+import { canStartGrantedAction } from '../helpers/granted-action'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'D021_Recruitment'
@@ -57,6 +58,7 @@ const isDoableListener: CardListenerRegistration = {
     const types = readImprovementTypes(context)
     if (!types.includes('minor')) return
     if (!shouldOfferReplace(context)) return
+    if (!canStartGrantedAction({ cardId: CARD_ID, actionId: 'family-growth' }, context.state, context.player, context.actionHooks)) return
     return { doable: true }
   },
 }
