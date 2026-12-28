@@ -70,6 +70,18 @@ const takeForest = (session: GameSession) => {
   return resp
 }
 
+const bake = (session: GameSession, prompt: SessionResponse): SessionResponse => {
+  if (prompt.interaction.stateId !== 'wait') throw new Error('expected the Steam Machine prompt')
+  const accept = prompt.interaction.request.options?.find((option: ActionChoiceOption) => option.value !== '__skip__')
+  expect(accept).toBeDefined()
+  let resp = session.resolveChoice(0, accept!.value)
+  if (resp.interaction.stateId === 'wait' && resp.interaction.promptKey === 'ui.interactionBakeBreadChoice') {
+    resp = session.resolveChoice(0, 'Major_Fireplace1')
+  }
+  expect(resp.ok, resp.error).toBe(true)
+  return resp
+}
+
 const reqKind = (resp: SessionResponse): string | undefined =>
   resp.interaction.stateId === 'wait' ? resp.interaction.request.kind : undefined
 
@@ -143,7 +155,7 @@ describe('C025_SteamMachine session', () => {
     expect(resp.state.players[0]!.resources.food).toBe(2)
   })
 
-  it('skipping Bake Bread still consumes a pending extra turn', () => {
+  it('skipping Bake Bread keeps a pending extra turn', () => {
     const session = setup({ extraTurnNewborns: 1, food: 1 })
     const before = session.getState()
     expect(session.withCtx(() => hasPendingExtraTurn(before.state, before.state.players[0]!))).toBe(true)
@@ -153,9 +165,10 @@ describe('C025_SteamMachine session', () => {
     resp = session.resolveChoice(0, '__skip__')
 
     expect(resp.ok).toBe(true)
-    expect(resp.state.players[0]!._extraTurnConsumedCountsByCard).toEqual({ [A92]: 1 })
-    expect(session.withCtx(() => hasPendingExtraTurn(resp.state, resp.state.players[0]!))).toBe(false)
-    expect(c25ConsumeEvents(resp)).toHaveLength(1)
+    expect(resp.state.players[0]!._extraTurnConsumedCountsByCard).toBeUndefined()
+    expect(session.withCtx(() => hasPendingExtraTurn(resp.state, resp.state.players[0]!))).toBe(true)
+    expect(c25ConsumeEvents(resp)).toEqual([])
+    expect(resp.state.players[0]!.resources).toMatchObject({ grain: 1, food: 1 })
   })
 
   it('accepting Bake Bread resolves the bake before consuming the pending extra turn', () => {
@@ -179,12 +192,12 @@ describe('C025_SteamMachine session', () => {
     expect(c25ConsumeEvents(resp)).toHaveLength(1)
   })
 
-  it('consumes all pending extra turns when multiple opportunities remain', () => {
+  it('accepting Bake Bread consumes all pending extra turns when multiple opportunities remain', () => {
     const session = setup({ extraTurnNewborns: 2, food: 2 })
 
     let resp = takeForest(session)
     expect(resp.interaction.stateId).toBe('wait')
-    resp = session.resolveChoice(0, '__skip__')
+    resp = bake(session, resp)
 
     expect(resp.ok).toBe(true)
     expect(resp.state.players[0]!._extraTurnConsumedCountsByCard).toEqual({ [A92]: 2 })
@@ -209,8 +222,7 @@ describe('C025_SteamMachine session', () => {
   it('prevents the later extra-turn prompt after the opponent finishes', () => {
     const session = setup({ extraTurnNewborns: 1, food: 1 })
 
-    takeForest(session)
-    let resp = session.resolveChoice(0, '__skip__')
+    let resp = bake(session, takeForest(session))
     drainConfirms(session, resp)
     expect(session.getState().state.currentPlayerIndex).toBe(1)
 
