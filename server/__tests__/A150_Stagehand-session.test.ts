@@ -39,8 +39,9 @@ describe('A150_Stagehand session', () => {
     if (!(resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'confirm-player-switch')) return
     expect(resp.interaction.request.fromPlayerIndex).toBe(1)
     expect(resp.interaction.request.toPlayerIndex).toBe(0)
-    const grantedLog = resp.state.log.find((entry) => entry.key === 'log.cardGrantedAction')
-    expect(grantedLog?.params?.player).toBe(resp.state.players[0]!.name)
+    const owner = confirmPlayerSwitch(session)
+    expect(owner.interaction.stateId === 'wait' && owner.interaction.playerIndex).toBe(0)
+    expect(owner.interaction.stateId === 'wait' && owner.interaction.sourceCard).toBe('A150_Stagehand')
   })
 
   it('triggers when an opponent uses traveling-players-56', () => {

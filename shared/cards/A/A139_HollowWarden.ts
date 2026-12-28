@@ -28,7 +28,6 @@ const cardImpl = {
       actionId: 'improvement',
       optional: true,
       sourceCard: CARD_ID,
-      actionContext: { trueAction: false },
       params: { allowedPurchases: ALLOWED_PURCHASES },
     }),
   },
