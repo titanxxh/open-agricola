@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
-import type { GameState, InteractionState } from '../../shared/contract/types'
+import type { ActionChoiceOption, GameState, InteractionState } from '../../shared/contract/types'
 import type { CardImpl } from '../../shared/cards/registry'
 import { markAllWorkersUsed, setActiveWorkerCount } from '../../shared/domain/player'
 import { createPlayerActionSpaces } from '../../shared/cards/player-action-space'
@@ -94,6 +94,13 @@ const triggered = (response: SessionResponse, cards: string[], round: number) =>
   .map(event => event.sourceCardId)
   .filter((cardId, index, list) => list.indexOf(cardId) === index)
 
+const bellfounderGives = (option: ActionChoiceOption, reward: 'food' | 'bonusVp') => {
+  const description = option.descriptionPreview
+  return description?.kind === 'group' && description.parts.some(part => part.kind === 'action'
+    && part.effectPreview?.kind === 'resourceExchange'
+    && (reward === 'food' ? part.effectPreview.resourcesGained?.food === 3 : part.effectPreview.bonusVp === 1))
+}
+
 describe('the returning home window merges cards printed "in the returning home phase"', () => {
   const bellAndPin = (manual: boolean) => returnHome(2, state => {
     const owner = state.players[0]!
@@ -103,8 +110,7 @@ describe('the returning home window merges cards printed "in the returning home 
     if (manual) orderReactionsManually(state)
   })
   const bellForFood = (session: GameSession, response: SessionResponse) => {
-    const food = waiting(response).request.options?.find(option => option.effectPreview?.kind === 'resourceExchange'
-      && option.effectPreview.resourcesGained?.food === 3)
+    const food = waiting(response).request.options?.find(option => bellfounderGives(option, 'food'))
     expect(food, JSON.stringify(waiting(response).request.options)).toBeDefined()
     return choose(session, response, food!.value)
   }

@@ -1,4 +1,5 @@
 import { defineOccupationCard } from '../card-source'
+import { canStartGrantedAction } from '../helpers/granted-action'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'D107_Bellfounder'
@@ -6,9 +7,11 @@ const CARD_ID = 'D107_Bellfounder'
 const cardImpl = {
   effect: {
   id: CARD_ID,
-  onReturnHome: (_state, player) => {
+  onReturnHome: (state, player, ctx) => {
     const allClay = player.resources.clay ?? 0
     if (allClay < 1) return
+    const discardClay = { cardId: CARD_ID, actionId: 'discard-goods', params: { clay: allClay } }
+    if (!canStartGrantedAction(discardClay, state, player, ctx?.actionHooks)) return
     return {
       type: 'xor',
       optional: true,
@@ -17,14 +20,14 @@ const cardImpl = {
         {
           type: 'seq',
           children: [
-            { type: 'leaf', actionId: 'pay', params: { clay: allClay }, sourceCard: CARD_ID },
+            { type: 'leaf', actionId: discardClay.actionId, params: { ...discardClay.params }, sourceCard: CARD_ID },
             { type: 'leaf', actionId: 'gain', params: { food: 3 }, sourceCard: CARD_ID },
           ],
         },
         {
           type: 'seq',
           children: [
-            { type: 'leaf', actionId: 'pay', params: { clay: allClay }, sourceCard: CARD_ID },
+            { type: 'leaf', actionId: discardClay.actionId, params: { ...discardClay.params }, sourceCard: CARD_ID },
             { type: 'leaf', actionId: 'bonus-vp', params: {}, sourceCard: CARD_ID },
           ],
         },
