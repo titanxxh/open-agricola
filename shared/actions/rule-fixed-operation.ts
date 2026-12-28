@@ -1,4 +1,4 @@
-import type { ActionDefinition, ActionExecutionContext, ActionMutationContext, ActionFlow } from '../contract/types'
+import type { ActionDefinition, ActionExecutionContext, ActionMutationContext, ActionFlow, ActionSpace, Resource } from '../contract/types'
 import type { RuleFixedOperation } from '../contract/rule-fixed-operations'
 import { getLogicalFields, mutateLogicalFields } from '../cards/helpers/card-field'
 import { readCardExtraData, writeCardExtraData } from '../cards/helpers/card-state'
@@ -13,6 +13,7 @@ import { evaluateRuleAmount } from './rule-queries'
 import { bonusVpLeaf, gainLeaf, payLeaf } from '../cards/helpers/pay-gain-node'
 import { renovateHouseAction } from './effects/renovation'
 import { isActionDoableInFlowContext } from './flow'
+import { getPlayerActionSpaceConfig } from '../cards/player-action-space'
 import { getActionDefinition } from './action-definition-lookup'
 import { sourcedMandatoryBonusChoices } from '../cards/helpers/renovation-cost'
 import { breedLeaf } from './effects/breed'
@@ -37,6 +38,9 @@ registerSelectionEffect('rule-take-field-crop', ({ state, player, positions, sou
   }
 })
 
+const boardSpacesHolding = (spaces: readonly ActionSpace[], resources: readonly (keyof Resource)[]): ActionSpace[] =>
+  spaces.filter(space => !getPlayerActionSpaceConfig(space.id) && resources.some(resource => (space.resources[resource] ?? 0) > 0))
+
 const discountedActionLeaf = (sourceCard: string, operation: Extract<RuleFixedOperation, { kind: 'discounted-action' }>): Extract<ActionFlow, { type: 'leaf' }> => ({
   type: 'leaf', actionId: operation.actionId, sourceCard,
   actionContext: { costBonuses: [sourcedMandatoryBonusChoices(sourceCard, operation.discounts.map(discount => ({ ...discount })))] },
@@ -45,7 +49,7 @@ const discountedActionLeaf = (sourceCard: string, operation: Extract<RuleFixedOp
 export const canExecuteFixedRuleOperation = (operation: RuleFixedOperation, context: Pick<ActionExecutionContext, 'actionHooks' | 'state' | 'player' | 'sourceCard'> & Partial<Pick<ActionExecutionContext, 'space'>>): boolean => {
   const { state, player, sourceCard } = context
   switch (operation.kind) {
-    case 'collect-board-resources': return state.actionSpaces.some(space => operation.resources.some(resource => (space.resources[resource] ?? 0) > 0))
+    case 'collect-board-resources': return boardSpacesHolding(state.actionSpaces, operation.resources).length > 0
     case 'discounted-action': {
       if (!sourceCard || !context.space) return false
       const leaf = discountedActionLeaf(sourceCard, operation)
@@ -98,7 +102,7 @@ export const executeFixedRuleOperation = (operation: RuleFixedOperation, context
       return { type: 'ok' }
     }
     case 'collect-board-resources': {
-      const children: ActionFlow[] = state.actionSpaces.filter(space => operation.resources.some(resource => (space.resources[resource] ?? 0) > 0)).map(space => ({
+      const children: ActionFlow[] = boardSpacesHolding(state.actionSpaces, operation.resources).map(space => ({
         type: 'leaf', actionId: 'collect', sourceCard, actionContext: { targetSpaceId: space.id, resourceTypes: [...operation.resources] },
       }))
       return children.length ? { type: 'flow', flow: { type: 'seq', children } } : { type: 'ok' }

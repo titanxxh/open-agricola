@@ -10,6 +10,8 @@ import '../../shared/cards/D/D098_Transactor'
 import '../../shared/cards/D/D146_Porter'
 import '../../shared/cards/B/B162_ForestClearer'
 import '../../shared/cards/A/A142_Cordmaker'
+import '../../shared/cards/D/D116_TreeInspector'
+import { createPlayerActionSpaces } from '../../shared/cards/player-action-space'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit46Final from './_helpers/audit/ae-negative-46-final'
@@ -17,7 +19,7 @@ import * as audit46Final from './_helpers/audit/ae-negative-46-final'
 const CARD_ID = 'D098_Transactor'
 const FOLLOW_UP_CARD = 'TEST_D098FollowUp'
 
-const setupFinalHarvest = (withBuildingResources = true) => {
+const setupFinalHarvest = (withBuildingResources = true, treeInspectorWood = 0) => {
   const session = createWorkSession({ seed: 98 })
   const state = session.getState().state
   state.currentPlayerIndex = 0
@@ -52,6 +54,13 @@ const setupFinalHarvest = (withBuildingResources = true) => {
     quarry.resources.stone = 4
   }
   fishing.resources.food = 5
+  if (treeInspectorWood > 0) {
+    state.players[1]!.occupationPlayed = ['D116_TreeInspector']
+    for (const space of createPlayerActionSpaces(state)) {
+      if (!state.actionSpaces.some((existing) => existing.id === space.id)) state.actionSpaces.push(space)
+    }
+    state.actionSpaces.find((space) => space.id === 'D116_TreeInspector')!.resources.wood = treeInspectorWood
+  }
   session.loadState(state)
   return session
 }
@@ -70,6 +79,29 @@ const spaceResources = (response: SessionResponse, spaceId: string) =>
   response.state.actionSpaces.find((space) => space.id === spaceId)!.resources
 
 describe('D098 Transactor final-harvest choice', () => {
+  it('takes nothing from an action space on a card in front of another player', () => {
+    const session = setupFinalHarvest(true, 3)
+    const offered = session.performRoundEnd()
+    const accept = expectChoice(offered)
+
+    const accepted = session.resolveChoice(0, accept.value)
+
+    expect(accepted.ok, accepted.error).toBe(true)
+    expect(accepted.state.players[0]!.resources).toMatchObject({ wood: 2, clay: 3, reed: 1, stone: 4 })
+    expect(spaceResources(accepted, 'D116_TreeInspector')).toMatchObject({ wood: 3 })
+    expect(spaceResources(accepted, 'forest')).toMatchObject({ wood: 0 })
+  })
+
+  it('offers nothing when only a player card holds building resources', () => {
+    const session = setupFinalHarvest(false, 3)
+    const response = session.performRoundEnd()
+
+    expect(response.ok, response.error).toBe(true)
+    expect(JSON.stringify(response.interaction)).not.toContain(CARD_ID)
+    expect(response.state.players[0]!.resources.wood).toBe(0)
+    expect(spaceResources(response, 'D116_TreeInspector')).toMatchObject({ wood: 3 })
+  })
+
   it('keeps the board unchanged while pending and drains only building resources when accepted', () => {
     const session = setupFinalHarvest()
     const beforeEventCount = session.state.events.length
