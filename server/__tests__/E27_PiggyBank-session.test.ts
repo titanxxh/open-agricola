@@ -95,33 +95,20 @@ describe('E027_PiggyBank session', () => {
   })
 
 
-  it('anytime listener returns flow when 6+ food on card', () => {
-    const ruleRegistry = createOfficialCardRegistry()
-    const listeners = withActiveRegistry(ruleRegistry, () => getRegisteredCardListeners())
-    const anytimeListener = listeners.find((l) => l.id === 'E27-piggy-bank-anytime')
-    expect(anytimeListener).toBeDefined()
+  it.each([[['Major_Fireplace1'], true], [[], false]])('with 6 food on the card and majors %j the anytime action is offered: %s', (majors, offered) => {
+    const session = new GameSession(42)
+    const state = session.getState().state
+    state.players = state.players.slice(0, 2)
+    const player = state.players[0]!
+    player.minorPlayed.push(CARD_ID)
+    player.cardStates = { [CARD_ID]: { counters: { food: 6 } } }
+    state.availableMajorImprovements = majors
+    session.loadState(state)
 
-    const player = createPlayer('p1', {
-      minorPlayed: [CARD_ID],
-      cardStates: { [CARD_ID]: { counters: { food: 6 } } },
-    })
-    const state: GameState = {
-      round: 5, currentPlayerIndex: 0, players: [player],
-      actionSpaces: [], log: [],
-      roundActionOrder: Array.from({ length: 14 }).map(() => null),
-      gameSeed: 1, availableMajorImprovements: [],
-      futureMeeples: [], pendingFutureMeeples: [],
-      gameOver: false,
-    } as GameState
-
-    const context: CardListenerContext = {
-      state, player, space: createSpace('test'),
-      actionId: 'test', phase: 'anytime',
-    } as CardListenerContext
-
-    const result = withActiveRegistry(ruleRegistry, () => executeCardListener(anytimeListener!, context))
-    expect(result).toBeDefined()
-    expect(result!.flow).toBeDefined()
+    const response = session.getState()
+    expect(response.interaction.anytimeActions.some((action) => action.id === 'E27-piggy-bank-anytime')).toBe(offered)
+    if (!offered) assertRejectedUnchanged(session, () => session.takeAnytimeAction(0, 'E27-piggy-bank-anytime'))
+    session.dispose()
   })
 
   it('anytime listener returns nothing when less than 6 food on card', () => {
