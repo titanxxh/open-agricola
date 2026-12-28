@@ -1472,6 +1472,7 @@ import { H070_PotatoDibber } from './H/H070_PotatoDibber'
 import { H071_LiquidManure } from './H/H071_LiquidManure'
 import { H072_PlanterBox } from './H/H072_PlanterBox'
 import { H073_Manure } from './H/H073_Manure'
+import { H074_Spinney } from './H/H074_Spinney'
 import { H075_ClutchDrive } from './H/H075_ClutchDrive'
 import { H076_Sawhorse } from './H/H076_Sawhorse'
 import { H077_FoldingShovel } from './H/H077_FoldingShovel'
@@ -3170,6 +3171,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'H071_LiquidManure': H071_LiquidManure.impl,
   'H072_PlanterBox': H072_PlanterBox.impl,
   'H073_Manure': H073_Manure.impl,
+  'H074_Spinney': H074_Spinney.impl,
   'H075_ClutchDrive': H075_ClutchDrive.impl,
   'H076_Sawhorse': H076_Sawhorse.impl,
   'H077_FoldingShovel': H077_FoldingShovel.impl,

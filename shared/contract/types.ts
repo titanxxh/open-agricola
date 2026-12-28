@@ -691,6 +691,7 @@ export type CanBeExecutedByPlayerContext = {
   space?: ActionSpace
   sourceCard?: string
   actionContext?: ActionContext
+  completedTransactionEvents?: readonly GameEvent[]
 }
 
 export type CanBeExecutedByPlayer = (

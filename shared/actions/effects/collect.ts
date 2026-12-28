@@ -1,4 +1,5 @@
-import type { ActionDefinition, ActionSpace, PlayerState, Resource } from '../../contract/types'
+import type { ActionDefinition, ActionExecutionContext, ActionSpace, GameState, PlayerState, Resource } from '../../contract/types'
+import type { GameEvent } from '../../contract/events'
 import { COLLECTABLE_RESOURCE_KEYS, type CollectableResource } from '../../contract/resource-keys'
 import { addResourcesFromBoard } from '../../session/stats'
 import { findActionSpaceById, type ActionSpaceQueryState } from '../../domain/space'
@@ -70,6 +71,33 @@ export const resolveCollection = (context: CollectStepContext) => {
 
 export const hasCollectableResources = (context: CollectStepContext): boolean => resolveCollection(context).type === 'ok'
 
+const isUseOfSpace = (actionContext: Record<string, unknown> | undefined, spaceId: string): boolean => {
+  const location = actionContext?.sourceLocation as { kind?: unknown; spaceId?: unknown } | undefined
+  return location?.kind === 'actionSpace' && location.spaceId === spaceId
+}
+
+const emptiedByAnotherPlayerDuringUse = (
+  context: CollectStepContext & { state: Pick<GameState, 'actionSpaces' | 'events'>; player: PlayerState },
+  transactionEvents: readonly GameEvent[] = [],
+): boolean => {
+  if (isPartialTake(context.actionContext)) return false
+  const source = getCollectSource(context)
+  if (!source || !isUseOfSpace(context.actionContext, source.id) || Object.keys(availableGoods(source.resources)).length > 0) return false
+  let taken = false
+  for (const events of [transactionEvents, context.state.events ?? []]) {
+    for (let index = events.length - 1; index >= 0; index -= 1) {
+      const event = events[index]!
+      if (event.type === 'actionSpace.useStarted') {
+        return taken && event.spaceId === source.id && event.actorPlayerId === context.player.id
+      }
+      taken ||= event.type === 'resource.moved' && event.reason === 'collect'
+        && event.from.kind === 'actionSpace' && event.from.spaceId === source.id
+        && 'playerId' in event.to && event.to.playerId !== context.player.id
+    }
+  }
+  return false
+}
+
 export const transferCollection = (player: PlayerState, space: ActionSpace, goods: Partial<Resource>) => {
   for (const key of COLLECTABLE_RESOURCE_KEYS) {
     const amount = goods[key]
@@ -88,10 +116,12 @@ export const collectAction: ActionDefinition = {
   descriptionKey: 'actions.collect.description',
   roundAvailable: 1,
   gainPerRound: {},
-  canBeExecutedByPlayer: (state, _player, context) => hasCollectableResources({
-    state, space: context?.space, actionContext: context?.actionContext,
-  }),
-  originalActionCondition: hasCollectableResources,
+  canBeExecutedByPlayer: (state, player, context) => {
+    const step = { state, player, space: context?.space, actionContext: context?.actionContext }
+    return hasCollectableResources(step) || emptiedByAnotherPlayerDuringUse(step, context?.completedTransactionEvents)
+  },
+  originalActionCondition: (context: ActionExecutionContext & { transactionEvents?: readonly GameEvent[] }) =>
+    hasCollectableResources(context) || emptiedByAnotherPlayerDuringUse(context, context.transactionEvents ?? context.completedTransactionEvents),
   previewEffect: context => {
     if (context.previewMode === 'base') {
       const source = getCollectSource(context)
@@ -107,7 +137,7 @@ export const collectAction: ActionDefinition = {
   },
   execute: context => {
     const take = resolveCollection(context)
-    if (take.type === 'fail') return take
+    if (take.type === 'fail') return emptiedByAnotherPlayerDuringUse(context, context.completedTransactionEvents) ? { type: 'ok', resourcesGained: {} } : take
     const { player, eventSink } = context
     const { source, gained } = take
     transferCollection(player, source, gained)
