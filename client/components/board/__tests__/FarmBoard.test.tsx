@@ -583,6 +583,41 @@ describe('FarmBoard', () => {
     expect(container.querySelectorAll('.farm-terrain-marker-arrow')).toHaveLength(1)
   })
 
+  it('shows the goods and points that cards leave on farm spaces', () => {
+    const player = createPlayer('p1', 'Player A', 'red')
+    player.roomTiles = [{ row: 1, col: 0 }, { row: 2, col: 0 }]
+    player.farmyardSpaceStates = [
+      { spaceKey: '0-1', sourceCardId: 'H032_ParkBench', kind: 'blocked-farmyard-space', resources: { wood: 1 }, blocksPlacement: true },
+      { spaceKey: '0-2', sourceCardId: 'M070_MoorArchaeology', kind: 'blocked-farmyard-space', bonusVp: 1, blocksPlacement: true },
+      { spaceKey: '0-3', sourceCardId: 'M092_AridField', kind: 'farmyard-goods-token', resources: { fuel: 1, food: 1 } },
+      { spaceKey: '0-3', sourceCardId: 'A040_PottersYard', kind: 'farmyard-goods-token', resources: { clay: 1 } },
+      { spaceKey: '0-4', sourceCardId: 'M111_NoTillFarming', kind: 'non-field-crop-space', crop: { kind: 'grain', remaining: 2 } },
+    ]
+    player.minorPlayed = ['F039_Cookies']
+    player.cardStates = { F039_Cookies: { extraData: { foodRooms: ['1-0'] } } }
+
+    const { farmCells } = buildFarmBoardProjection({
+      displayPlayer: { ...player, cardStatePresentation: recordedPresentation(player) } as PlayerState,
+      interaction: { stateId: 'idle', allowedCommands: [], anytimeActions: [] },
+      selectionInteraction: null,
+    })
+
+    const { container } = render(<FarmBoard {...createFarmBoardProps(player, { farmCells })} />)
+    const goods = Array.from(container.querySelectorAll('[data-farm-space-goods]')).map(marker => [
+      marker.closest('[data-farm-tile-key]')?.getAttribute('data-farm-tile-key'),
+      marker.getAttribute('title'),
+      Array.from(marker.querySelectorAll('[data-resource]')).map(item => `${item.getAttribute('data-amount')} ${item.getAttribute('data-resource')}`),
+    ])
+
+    expect(goods).toEqual([
+      ['0-1', 'Park Bench', ['1 wood']],
+      ['0-2', 'Moor Archaeology', ['1 bonusVp']],
+      ['0-3', 'Arid Field', ['1 food', '1 fuel']],
+      ['0-3', 'Potter\'s Yard', ['1 clay']],
+      ['1-0', 'Cookies', ['1 food']],
+    ])
+  })
+
   it.each([
     { locale: 'en', labelKey: undefined, expectedLabel: 'Garden Path' },
     { locale: 'en', labelKey: 'cardFaces.M027_GardenPath.name', expectedLabel: 'Garden Path' },

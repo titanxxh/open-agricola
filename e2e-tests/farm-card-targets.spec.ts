@@ -29,6 +29,8 @@ async function prepare(page: Page, request: APIRequestContext, kind: 'sow' | 'oc
       }
     } else {
       player.minorPlayed = ['C011_WildlifeReserve']
+      player.farmyardSpaceStates = [0, 1, 2].flatMap(row => [0, 1, 2, 3, 4].map(col => (
+        { spaceKey: `${row}-${col}`, sourceCardId: 'CWM103_Raspberries', kind: 'farmyard-goods-token', resources: { food: 1 } })))
       Object.assign(player.resources, { sheep: 1, boar: 1, cattle: 1 })
       player.houseAnimals = { '2-0': 'cattle' }
       player.pastures = [{ id: 'nearby-pasture', tiles: [{ row: 0, col: 2 }], animalType: 'sheep', animalCount: 1 }]
@@ -71,6 +73,18 @@ async function visibleFarmAnimalControls(page: Page) {
         : [{ text: node.textContent, top: bounds.top, bottom: bounds.bottom, left: bounds.left, right: bounds.right }]
     })
   })).toEqual([])
+}
+async function goodsStayBelowAnimalPanels(page: Page) {
+  const layers = await farm(page).locator('.pasture-info:has(.pasture-controls)').evaluateAll(panels => panels.flatMap(panel => {
+    const area = panel.getBoundingClientRect()
+    return [...document.querySelectorAll('.farm-grid .farm-space-goods')].flatMap(goods => {
+      const box = goods.getBoundingClientRect()
+      const [x, y] = [box.left + box.width / 2, box.top + box.height / 2]
+      if (x < area.left || x > area.right || y < area.top || y > area.bottom) return []
+      return [goods.contains(document.elementFromPoint(x, y)) ? 'above' : 'below']
+    })
+  }))
+  expect([...new Set(layers)]).toEqual(['below'])
 }
 async function action(page: Page, id: string): Promise<SessionResponse> {
   const committed = page.waitForResponse(response => response.url().endsWith('/api/game/action'))
@@ -164,6 +178,7 @@ for (const viewport of [{ width: 375, height: 812 }, { width: 844, height: 390 }
     expect(collected.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'animal-reorg' } })
     await visibleTargets(page)
     await visibleFarmAnimalControls(page)
+    await goodsStayBelowAnimalPanels(page)
     const pastureSheep = farm(page).locator('[data-farm-tile-key="0-2"] .pasture-control-row').filter({ hasText: 'Sheep' })
     await pastureSheep.getByRole('button', { name: '-', exact: true }).click()
     await expect(pastureSheep.locator('.pasture-control-value')).toHaveText('1')

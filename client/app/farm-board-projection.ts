@@ -14,7 +14,9 @@ import type {
   InteractionFarmSelection,
   InteractionSelection,
   PlayerState,
+  Resource,
 } from '../../shared/contract/types'
+import { REAL_RESOURCE_KEYS } from '../../shared/contract/resource-keys'
 import type { Locale } from '../../shared/i18n'
 import { translateCardText } from '../components/common/cardText'
 import { getPlayerDisplayName } from '../utils/player-name'
@@ -105,6 +107,8 @@ export type FarmBoardProjectionTerrainMarker = {
   col: number
   kind: string
   workerId?: string
+  resources?: Partial<Resource>
+  bonusVp?: number
   sourceCard?: string
 }
 export type ActionBoardPlayerDisplay = Pick<PlayerState, 'id' | 'name' | 'color'>
@@ -197,13 +201,16 @@ const cardPresentation = (player: PlayerState): Record<string, CardStatePresenta
   (player as PlayerState & { cardStatePresentation?: Record<string, CardStatePresentation> }).cardStatePresentation ?? {}
 
 const readFarmTerrainMarkers = (player: PlayerState): FarmBoardProjectionTerrainMarker[] => [
-  ...(player.farmyardSpaceStates ?? []).flatMap(({ spaceKey, pastureBorder, sourceCardId }) => {
+  ...(player.farmyardSpaceStates ?? []).flatMap(({ spaceKey, kind, resources, bonusVp, pastureBorder, sourceCardId }) => {
     const tile = parsePositionKey(spaceKey)
-    return tile && pastureBorder ? [{ ...tile, kind: 'arrow', sourceCard: sourceCardId }] : []
+    return tile && (resources || bonusVp || pastureBorder)
+      ? [{ ...tile, kind: pastureBorder ? 'arrow' : kind, resources, bonusVp, sourceCard: sourceCardId }]
+      : []
   }),
   ...Object.entries(cardPresentation(player)).flatMap(([cardId, facts]) =>
     (facts.farmTerrainMarkers ?? []).map((marker) => ({
       ...marker,
+      ...(REAL_RESOURCE_KEYS.some((key) => key === marker.kind) ? { resources: { [marker.kind]: 1 } } : {}),
       sourceCard: cardId,
     })),
   ),

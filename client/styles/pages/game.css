@@ -4252,6 +4252,38 @@
 .farm-terrain-marker-arrow .res-icon {
   font-size: calc(var(--tile, 60px) * 0.8);
 }
+.farm-space-goods {
+  position: absolute;
+  top: calc(var(--tile, 60px) * 0.04);
+  left: calc(var(--tile, 60px) * 0.04);
+  display: grid;
+  justify-items: start;
+  gap: calc(var(--tile, 60px) * 0.03);
+  z-index: 0;
+}
+.farm-tile:has(> .farm-terrain-marker-arrow) > .farm-space-goods {
+  left: auto;
+  right: calc(var(--tile, 60px) * 0.04);
+}
+.farm-space-goods .resource-inline {
+  gap: 0;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 6px;
+}
+.farm-space-goods .resource-inline-item {
+  padding: 0 2px;
+}
+.farm-space-goods .resource-inline-amount {
+  min-width: 0;
+  font-size: clamp(8px, calc(var(--tile, 60px) * 0.16), 14px);
+}
+.farm-space-goods [data-amount="1"]:not([data-resource="bonusVp"]) .resource-inline-amount {
+  display: none;
+}
+.farm-space-goods .res-icon {
+  font-size: clamp(12px, calc(var(--tile, 60px) * 0.26), 24px);
+}
 .farm-tile.locked {
   position: relative;
 }

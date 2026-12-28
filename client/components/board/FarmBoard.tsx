@@ -67,6 +67,8 @@ type FarmTerrainMarker = {
   col: number
   kind: string
   workerId?: string
+  resources?: Partial<Resource>
+  bonusVp?: number
   sourceCard?: string
 }
 type PublicCardMarkerDisplay = NonNullable<CardStatePresentation['publicCardMarkers']>[number] & { cardId: string }
@@ -1277,6 +1279,7 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
           const terrain = cell.terrain
           const terrainMarkers = cell.terrainMarkers ?? []
           const arrowMarker = terrainMarkers.find((marker) => marker.kind === 'arrow')
+          const goodsMarkers = terrainMarkers.filter((marker) => marker.resources || marker.bonusVp)
           const terrainLabel =
             terrain?.kind === 'forest'
               ? t(locale, 'ui.tileForest')
@@ -1562,6 +1565,19 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
                       })}
                     </div>
                   ) : null}
+                </div>
+              ) : null}
+              {goodsMarkers.length > 0 ? (
+                <div className="farm-space-goods">
+                  {goodsMarkers.map((marker, index) => (
+                    <span
+                      key={`${marker.sourceCard}-${index}`}
+                      data-farm-space-goods={marker.sourceCard}
+                      title={marker.sourceCard ? getCardDisplayName(locale, marker.sourceCard) : undefined}
+                    >
+                      <ResourceLine locale={locale} resources={marker.resources ?? {}} bonusVp={marker.bonusVp} />
+                    </span>
+                  ))}
                 </div>
               ) : null}
               {terrainMarkers.map((marker, index) =>
