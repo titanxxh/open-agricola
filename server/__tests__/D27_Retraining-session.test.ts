@@ -12,9 +12,13 @@ import { setCardFlag, isCardFlagged } from '../../shared/cards/helpers/card-stat
 import { setWorkersAtHome } from '../../shared/domain/player'
 import type { GameState, PlayerState, ActionSpace, ActionChoiceOption } from '../../shared/contract/types'
 
-import '../../shared/cards/D/D027_Retraining'
+import { D027_Retraining_impl } from '../../shared/cards/D/D027_Retraining'
+import { ACTION_SNAPSHOT_CARD_ID } from '../../shared/cards/helpers/action-snapshot-state'
 import assert from 'node:assert/strict'
 import * as audit33Native from './_helpers/audit/ae-negative-33-native'
+import { createWorkSession } from './_helpers/session-fixtures'
+import { markAllWorkersUsed } from '../../shared/domain/player'
+import '../../shared/cards/D/D013_Trowel'
 
 const CARD_ID = 'D027_Retraining'
 
@@ -91,16 +95,30 @@ const setupSwapSession = () => {
 }
 
 describe('D027_Retraining listeners', () => {
-  it('registers both renovation-after and place-farmer-after listeners', () => {
-    const ruleRegistry = createOfficialCardRegistry()
-    expect(findListener(ruleRegistry, 'D27-retraining-after-renovation')).toBeDefined()
-    expect(findListener(ruleRegistry, 'D27-retraining-after-place-farmer')).toBeDefined()
+  const inTurn = (player: PlayerState, token: number) => {
+    player.cardStates = { ...player.cardStates, [ACTION_SNAPSHOT_CARD_ID]: { extraData: { token } } }
+    return player
+  }
+  const endTurn = (ruleRegistry: TestCardRegistry, state: GameState, player: PlayerState) =>
+    withActiveRegistry(ruleRegistry, () => D027_Retraining_impl.effect!.onEndTurn!(state, player))
+  const swapLeaf = (from: string, to: string) => ({
+    type: 'leaf',
+    actionId: 'special-effect',
+    sourceCard: CARD_ID,
+    params: { kind: 'swap-improvement-with-board', from, to },
   })
 
-  it('renovation listener returns a set-flag flow without mutating immediately', () => {
+  it('registers only the renovation listener and an end-of-turn effect', () => {
+    const ruleRegistry = createOfficialCardRegistry()
+    expect(findListener(ruleRegistry, 'D27-retraining-after-renovation')).toBeDefined()
+    expect(findListener(ruleRegistry, 'D27-retraining-after-place-farmer')).toBeUndefined()
+    expect(D027_Retraining_impl.effect?.onEndTurn).toBeDefined()
+  })
+
+  it('renovation listener records the current turn token without mutating immediately', () => {
     const ruleRegistry = createOfficialCardRegistry()
     const listener = findListener(ruleRegistry, 'D27-retraining-after-renovation')!
-    const player = createPlayer('p1')
+    const player = inTurn(createPlayer('p1'), 7)
     player.minorPlayed.push(CARD_ID)
     const state = createState([player])
 
@@ -113,119 +131,73 @@ describe('D027_Retraining listeners', () => {
       type: 'leaf',
       actionId: 'special-effect',
       sourceCard: CARD_ID,
-      params: { kind: 'set-flag', flag: true },
+      params: { kind: 'set-extra-data', key: 'renovatedTurnToken', value: 7 },
     })
-    expect(isCardFlagged(player, CARD_ID)).toBe(false)
+    expect(player.cardStates[CARD_ID]).toBeUndefined()
   })
 
-
-  it('place-farmer listener offers Joinery→Pottery swap without immediate mutation', () => {
+  it('renovation listener records nothing outside a turn', () => {
     const ruleRegistry = createOfficialCardRegistry()
-    const listener = findListener(ruleRegistry, 'D27-retraining-after-place-farmer')!
+    const listener = findListener(ruleRegistry, 'D27-retraining-after-renovation')!
     const player = createPlayer('p1')
     player.minorPlayed.push(CARD_ID)
-    player.improvements.push('Major_Joinery')
-    setCardFlag(player, CARD_ID, true)
-    const state = createState([player], ['Major_Pottery'])
+    const state = createState([player])
 
     const result = withActiveRegistry(ruleRegistry, () => executeCardListener(listener, {
-      state, player, space: createSpace('place-farmer'),
-      actionId: 'place-farmer', phase: 'after',
+      state, player, space: createSpace('renovate-house'),
+      actionId: 'renovate-house', phase: 'after',
     } as unknown as CardListenerContext))
 
-    expect(result).toBeDefined()
-    expect(result!.flow).toEqual({
-      type: 'seq',
-      children: [
-        {
-          type: 'leaf',
-          actionId: 'special-effect',
-          sourceCard: CARD_ID,
-          params: { kind: 'set-flag', flag: false },
-        },
-        {
-          type: 'seq',
-          optional: true,
-          children: [
-            {
-              type: 'leaf',
-              actionId: 'special-effect',
-              sourceCard: CARD_ID,
-              params: {
-                kind: 'swap-improvement-with-board',
-                from: 'Major_Joinery',
-                to: 'Major_Pottery',
-              },
-            },
-          ],
-        },
-      ],
+    expect(result).toBeUndefined()
+  })
+
+  it('end of the renovating turn offers Joinery→Pottery without immediate mutation', () => {
+    const ruleRegistry = createOfficialCardRegistry()
+    const player = inTurn(createPlayer('p1'), 7)
+    player.minorPlayed.push(CARD_ID)
+    player.improvements.push('Major_Joinery')
+    player.cardStates[CARD_ID] = { extraData: { renovatedTurnToken: 7 } }
+    const state = createState([player], ['Major_Pottery'])
+
+    expect(endTurn(ruleRegistry, state, player)).toEqual({
+      type: 'seq', optional: true, children: [swapLeaf('Major_Joinery', 'Major_Pottery')],
     })
-    expect(isCardFlagged(player, CARD_ID)).toBe(true)
     expect(state.availableMajorImprovements).toContain('Major_Pottery')
     expect(player.improvements).toContain('Major_Joinery')
   })
 
-  it('place-farmer listener offers Pottery→Basket when Pottery is played', () => {
+  it('end of the renovating turn offers Pottery→Basket when Pottery is played', () => {
     const ruleRegistry = createOfficialCardRegistry()
-    const listener = findListener(ruleRegistry, 'D27-retraining-after-place-farmer')!
-    const player = createPlayer('p1')
+    const player = inTurn(createPlayer('p1'), 7)
     player.minorPlayed.push(CARD_ID)
     player.improvements.push('Major_Pottery')
-    setCardFlag(player, CARD_ID, true)
+    player.cardStates[CARD_ID] = { extraData: { renovatedTurnToken: 7 } }
     const state = createState([player], ['Major_Basket'])
 
-    const result = withActiveRegistry(ruleRegistry, () => executeCardListener(listener, {
-      state, player, space: createSpace('place-farmer'),
-      actionId: 'place-farmer', phase: 'after',
-    } as unknown as CardListenerContext))
-
-    expect(result).toBeDefined()
-    expect(result!.flow).toEqual({
-      type: 'seq',
-      children: [
-        {
-          type: 'leaf',
-          actionId: 'special-effect',
-          sourceCard: CARD_ID,
-          params: { kind: 'set-flag', flag: false },
-        },
-        {
-          type: 'seq',
-          optional: true,
-          children: [
-            {
-              type: 'leaf',
-              actionId: 'special-effect',
-              sourceCard: CARD_ID,
-              params: {
-                kind: 'swap-improvement-with-board',
-                from: 'Major_Pottery',
-                to: 'Major_Basket',
-              },
-            },
-          ],
-        },
-      ],
+    expect(endTurn(ruleRegistry, state, player)).toEqual({
+      type: 'seq', optional: true, children: [swapLeaf('Major_Pottery', 'Major_Basket')],
     })
-    expect(isCardFlagged(player, CARD_ID)).toBe(true)
-    expect(state.availableMajorImprovements).toContain('Major_Basket')
   })
 
-  it('place-farmer listener clears the flag by flow when no swap is available', () => {
+  it('end of a later turn offers nothing for a renovation in an earlier turn', () => {
     const ruleRegistry = createOfficialCardRegistry()
-    const listener = findListener(ruleRegistry, 'D27-retraining-after-place-farmer')!
-    const player = createPlayer('p1')
+    const player = inTurn(createPlayer('p1'), 8)
+    player.minorPlayed.push(CARD_ID)
+    player.improvements.push('Major_Joinery')
+    player.cardStates[CARD_ID] = { extraData: { renovatedTurnToken: 7 } }
+    const state = createState([player], ['Major_Pottery'])
+
+    expect(endTurn(ruleRegistry, state, player)).toBeUndefined()
+  })
+
+  it('a flag saved before the Turn Scope change is cleared by flow at the next turn end', () => {
+    const ruleRegistry = createOfficialCardRegistry()
+    const player = inTurn(createPlayer('p1'), 8)
     player.minorPlayed.push(CARD_ID)
     setCardFlag(player, CARD_ID, true)
     const state = createState([player], [])
 
-    const result = withActiveRegistry(ruleRegistry, () => executeCardListener(listener, {
-      state, player, space: createSpace('place-farmer'),
-      actionId: 'place-farmer', phase: 'after',
-    } as unknown as CardListenerContext))
-
-    expect(result?.flow).toEqual({
+    expect(endTurn(ruleRegistry, state, player)).toEqual({
       type: 'leaf',
       actionId: 'special-effect',
       sourceCard: CARD_ID,
@@ -234,24 +206,7 @@ describe('D027_Retraining listeners', () => {
     expect(isCardFlagged(player, CARD_ID)).toBe(true)
   })
 
-  it('place-farmer listener does nothing if card is not flagged', () => {
-    const ruleRegistry = createOfficialCardRegistry()
-    const listener = findListener(ruleRegistry, 'D27-retraining-after-place-farmer')!
-    const player = createPlayer('p1')
-    player.minorPlayed.push(CARD_ID)
-    player.improvements.push('Major_Joinery')
-    const state = createState([player], ['Major_Pottery'])
-
-    const result = withActiveRegistry(ruleRegistry, () => executeCardListener(listener, {
-      state, player, space: createSpace('place-farmer'),
-      actionId: 'place-farmer', phase: 'after',
-    } as unknown as CardListenerContext))
-
-    expect(result).toBeUndefined()
-    expect(state.availableMajorImprovements).toContain('Major_Pottery')
-  })
-
-  it('declining the optional swap clears the flag but leaves board and player majors unchanged', () => {
+  it('a saved flag: declining the optional swap clears the flag but leaves board and player majors unchanged', () => {
     const session = setupSwapSession()
 
     const resp = session.takeAction(0, 'forest')
@@ -272,7 +227,7 @@ describe('D027_Retraining listeners', () => {
     expect(declined.state.availableMajorImprovements).not.toContain('Major_Joinery')
   })
 
-  it('accepting the optional swap exchanges the player major with the board', () => {
+  it('a saved flag: accepting the optional swap exchanges the player major with the board', () => {
     const session = setupSwapSession()
 
     const resp = session.takeAction(0, 'forest')
@@ -439,6 +394,61 @@ describe('D027 Retraining parity', () => {
     expect(response.state.players[0]!.improvements).toContain('Major_Joinery')
     expect(response.state.players[1]!.improvements).toContain('Major_Pottery')
     expect(JSON.stringify(response.interaction)).not.toContain(CARD_ID)
+  })
+})
+
+describe('D027 Retraining turn scope', () => {
+  const choices = (response: SessionResponse) => response.interaction.stateId === 'wait'
+    ? response.interaction.request.options ?? []
+    : []
+
+  it('a Trowel renovation in the harvest is outside a turn and offers no swap in the next round', () => {
+    const session = createWorkSession({ options: { playerCount: 2 }, configure: state => {
+      state.round = 4
+      state.currentPlayerIndex = 0
+      const p = state.players[0]!
+      p.minorPlayed = ['D013_Trowel', CARD_ID]
+      p.occupationPlayed = ['A087_Conservator']
+      p.improvements = ['Major_Joinery']
+      state.availableMajorImprovements = state.availableMajorImprovements.filter(c => c !== 'Major_Joinery')
+      Object.assign(p.resources, { stone: 2, reed: 2 })
+      p.fields = [{ row: 0, col: 2, stacks: [{ kind: 'grain', remaining: 2 }] }]
+      state.players.forEach(q => { q.resources.food = 20; markAllWorkersUsed(state, q) })
+    } })
+    try {
+      let response = session.performRoundEnd()
+      let used = false
+      for (let i = 0; i < 40 && response.ok && response.interaction.stateId === 'wait'; i++) {
+        const interaction = response.interaction
+        const at = interaction.playerIndex
+        const trowel = interaction.anytimeActions?.find(a => a.sourceCard === 'D013_Trowel')
+        if (trowel && !used) { used = true; response = session.takeAnytimeAction(at, trowel.id); continue }
+        if (interaction.sourceCard === 'D013_Trowel') {
+          response = session.resolveChoice(at, choices(response).find(o => !o.value.startsWith('__'))!.value)
+          continue
+        }
+        if (interaction.request.kind === 'feed') { response = session.resolveChoice(at, 'confirm', { selections: [] }); continue }
+        if (interaction.request.kind === 'confirm-player-switch') {
+          response = session.resolveChoice(interaction.request.fromPlayerIndex, 'confirm')
+          continue
+        }
+        response = session.resolveChoice(at, choices(response).find(o => o.value.startsWith('__'))?.value ?? 'confirm')
+      }
+      expect(used).toBe(true)
+      expect(response.state.round).toBe(5)
+      expect(response.state.players[0]!.houseType).toBe('stone')
+      if (response.state.currentPlayerIndex === 1) {
+        response = session.takeAction(1, 'forest')
+        if (response.interaction.stateId === 'wait' && response.interaction.request.kind === 'confirm-next-player')
+          response = session.resolveChoice(response.interaction.request.nextPlayerIndex, 'confirm')
+      }
+      response = session.takeAction(0, 'grain-seeds')
+      expect(response.ok, response.error).toBe(true)
+      expect(JSON.stringify(response.interaction)).not.toContain(CARD_ID)
+      expect(response.state.players[0]!.improvements).toEqual(['Major_Joinery'])
+    } finally {
+      session.dispose()
+    }
   })
 })
 

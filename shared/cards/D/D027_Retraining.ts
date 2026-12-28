@@ -2,6 +2,7 @@ import { defineMinorCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { isCardFlagged } from '../helpers/card-state'
+import { isUsedThisTurn, markUsedThisTurnLeaf } from '../helpers/turn-token'
 import type { ActionFlow, GameState, PlayerState } from '../../contract/types'
 import type { CardImpl } from '../registry'
 import { filterAvailableMajorImprovementIds } from '../major/supply'
@@ -21,12 +22,14 @@ const swapOptions = (state: GameState, player: PlayerState) => {
   return options
 }
 
-const setFlagFlow = (flag: boolean): ActionFlow => ({
+const RENOVATED_KEY = 'renovatedTurnToken'
+
+const clearLegacyFlagFlow: ActionFlow = {
   type: 'leaf',
   actionId: 'special-effect',
   sourceCard: CARD_ID,
-  params: { kind: 'set-flag', flag },
-})
+  params: { kind: 'set-flag', flag: false },
+}
 
 const renovationListener: CardListenerRegistration = {
   id: 'D27-retraining-after-renovation',
@@ -34,59 +37,46 @@ const renovationListener: CardListenerRegistration = {
   phases: ['after' as ActionHookPhase],
   actions: ['renovate-house'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (isCardFlagged(context.player, CARD_ID)) return
-    return {
-      flow: setFlagFlow(true),
-      sourceCard: CARD_ID,
-    }
+    if (isUsedThisTurn(context.player, CARD_ID, RENOVATED_KEY)) return
+    const flow = markUsedThisTurnLeaf(context.player, CARD_ID, RENOVATED_KEY)
+    if (!flow) return
+    return { flow, sourceCard: CARD_ID }
   },
 }
 
-const placeFarmerListener: CardListenerRegistration = {
-  id: 'D27-retraining-after-place-farmer',
-  cardIds: [CARD_ID],
-  phases: ['after' as ActionHookPhase],
-  actions: ['place-farmer'],
-  handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (!isCardFlagged(context.player, CARD_ID)) return
-
-    const swaps = swapOptions(context.state, context.player)
-    if (swaps.length === 0) {
-      return {
-        flow: setFlagFlow(false),
-        sourceCard: CARD_ID,
-      }
-    }
-
-    const flow: ActionFlow = {
-      type: 'seq',
-      children: [
-        setFlagFlow(false),
-        {
-          type: swaps.length > 1 ? 'xor' : 'seq',
-          optional: true,
-          children: swaps.map(({ from, to }): ActionFlow => ({
-            type: 'leaf',
-            actionId: 'special-effect',
-            sourceCard: CARD_ID,
-            params: { kind: 'swap-improvement-with-board', from, to },
-            ...(swaps.length > 1 ? {
-              choiceLabelKey: 'ui.interactionUseCard',
-              choiceLabelParams: { card: `${majorCopyLabel(from)} → ${majorCopyLabel(to)}` },
-            } : {}),
-          })),
-        },
-      ],
-    }
-    return {
-      flow,
+const swapFlow = (state: GameState, player: PlayerState): ActionFlow | undefined => {
+  const swaps = swapOptions(state, player)
+  if (swaps.length === 0) return
+  return {
+    type: swaps.length > 1 ? 'xor' : 'seq',
+    optional: true,
+    children: swaps.map(({ from, to }): ActionFlow => ({
+      type: 'leaf',
+      actionId: 'special-effect',
       sourceCard: CARD_ID,
-    }
-  },
+      params: { kind: 'swap-improvement-with-board', from, to },
+      ...(swaps.length > 1 ? {
+        choiceLabelKey: 'ui.interactionUseCard',
+        choiceLabelParams: { card: `${majorCopyLabel(from)} → ${majorCopyLabel(to)}` },
+      } : {}),
+    })),
+  }
+}
+
+const endTurnFlow = (state: GameState, player: PlayerState): ActionFlow | undefined => {
+  const legacyFlag = isCardFlagged(player, CARD_ID)
+  if (!legacyFlag && !isUsedThisTurn(player, CARD_ID, RENOVATED_KEY)) return
+  const swap = swapFlow(state, player)
+  if (!legacyFlag) return swap
+  return swap ? { type: 'seq', children: [clearLegacyFlagFlow, swap] } : clearLegacyFlagFlow
 }
 
 const cardImpl = {
-  listeners: [renovationListener, placeFarmerListener],
+  listeners: [renovationListener],
+  effect: {
+    id: CARD_ID,
+    onEndTurn: (state, player) => endTurnFlow(state, player),
+  },
   reaches: [] as readonly string[],
 } satisfies CardImpl
 
