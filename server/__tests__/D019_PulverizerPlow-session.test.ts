@@ -102,4 +102,23 @@ describe('D019 Pulverizer Plow timing', () => {
     assert.ok(JSON.stringify(next.interaction).includes('A082_WorkCertificate'), JSON.stringify(next.interaction))
     assert.equal(next.state.players[0]!.fields.length, 0)
   })
+
+  it('D019 is not offered when no tile can be plowed', () => {
+    const fullFarm = Array.from({ length: 15 }, (_, i) => ({ row: Math.floor(i / 5), col: i % 5, stacks: [] }))
+      .filter(tile => !(tile.col === 0 && tile.row > 0))
+    const s = createWorkSession({ options: { playerCount: 2 }, configure: state => {
+      state.round = 5
+      const p = state.players[0]!
+      p.minorPlayed = ['D019_PulverizerPlow']
+      p.fields = fullFarm
+      p.resources.clay = 0
+      state.actionSpaces.find(a => a.id === 'clay-pit')!.resources.clay = 2
+    } })
+    sessions.push(s)
+    const response = s.takeAction(0, 'clay-pit')
+    assert.equal(response.ok, true, response.error)
+    assert.ok(!JSON.stringify(response.interaction).includes('D019_PulverizerPlow'), JSON.stringify(response.interaction))
+    assert.equal(response.state.players[0]!.resources.clay, 2)
+    assert.equal(response.state.actionSpaces.find(a => a.id === 'clay-pit')!.resources.clay, 0)
+  })
 })
