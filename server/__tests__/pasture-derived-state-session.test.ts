@@ -79,16 +79,21 @@ const playMinor = (session: GameSession, card = SHELTER) => {
   return response
 }
 
-const acceptStable = (session: GameSession, tiles = [TILE]) => {
+const acceptStable = (session: GameSession, tiles?: Array<{ row: number; col: number }>) => {
   let response = playMinor(session)
   const accept = options(response).find(option => option.value !== '__skip__' && option.value !== 'skip')
   expect(accept).toBeDefined()
   response = session.resolveChoice(0, accept!.value)
   expect(response.ok, response.error).toBe(true)
-  expect(response.interaction).toMatchObject({
-    stateId: 'wait', playerIndex: 0,
-    request: { kind: 'farm-select', farm: { selectableTiles: tiles, maxSelections: 1 } },
-  })
+  if (tiles) {
+    expect(response.interaction).toMatchObject({
+      stateId: 'wait', playerIndex: 0,
+      request: { kind: 'farm-select', farm: { selectableTiles: tiles, maxSelections: 1 } },
+    })
+    return response
+  }
+  expect(response.interaction.stateId === 'wait' && response.interaction.request.kind).not.toBe('farm-select')
+  expect(response.state.players[0]!.stableTiles).toEqual([TILE])
   return response
 }
 
@@ -157,8 +162,7 @@ describe('pasture facts stay derived across authoritative commands', () => {
     const session = setup()
     try {
       expectPasture(session, session.getState(), 2, 0)
-      acceptStable(session)
-      let response = session.commitSelectionChoice(0, { stables: [TILE] })
+      let response = acceptStable(session)
       expect(response.ok, response.error).toBe(true)
       expectPasture(session, response, 4, 1)
       expect(session.state.players[0]!.resources.wood).toBe(0)
@@ -174,8 +178,7 @@ describe('pasture facts stay derived across authoritative commands', () => {
       expect(session.state.players[1]!.minorHand).not.toContain(SHELTER)
       expect(session.state.players[0]!.stableTiles).toEqual([])
 
-      acceptStable(session)
-      response = session.commitSelectionChoice(0, { stables: [TILE] })
+      response = acceptStable(session)
       expect(response.ok, response.error).toBe(true)
       expectPasture(session, response, 4, 1)
       const before = JSON.stringify(session.state)
@@ -206,8 +209,7 @@ describe('pasture facts stay derived across authoritative commands', () => {
     const session = setup({ played: ['A012_DrinkingTrough', 'D011_LawnFertilizer'] })
     try {
       expectPasture(session, session.getState(), 5, 0)
-      acceptStable(session)
-      const response = session.commitSelectionChoice(0, { stables: [TILE] })
+      const response = acceptStable(session)
       expect(response.ok, response.error).toBe(true)
       expectPasture(session, response, 8, 1)
       const before = JSON.stringify(session.state)

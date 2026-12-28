@@ -11,6 +11,14 @@ const getBuiltCardId = (choice: string | undefined): string | undefined => {
   return choice.replace(/^major:/, '').replace(/^minor:/, '')
 }
 
+const playOccupation = (optional: boolean) => ({
+  type: 'leaf' as const,
+  actionId: 'occupation',
+  sourceCard: CARD_ID,
+  params: { exactCost: {} },
+  ...(optional ? { optional } : {}),
+})
+
 const listener: CardListenerRegistration = {
   id: 'A131-craft-teacher-after-improvement',
   cardIds: [CARD_ID],
@@ -22,36 +30,7 @@ const listener: CardListenerRegistration = {
     const built = getCardDefinitionById(builtCardId)
     if (!built?.joineryIdentity && !built?.potteryIdentity && !built?.basketmakerIdentity) return
     return {
-      flow: {
-        type: 'xor',
-        optional: true,
-        children: [
-          {
-            type: 'leaf',
-            actionId: 'occupation',
-            sourceCard: CARD_ID,
-            params: { exactCost: {} },
-          },
-          {
-            type: 'seq',
-            children: [
-              {
-                type: 'leaf',
-                actionId: 'occupation',
-                sourceCard: CARD_ID,
-                params: { exactCost: {} },
-              },
-              {
-                type: 'leaf',
-                actionId: 'occupation',
-                optional: true,
-                sourceCard: CARD_ID,
-                params: { exactCost: {} },
-              },
-            ],
-          },
-        ],
-      },
+      flow: { type: 'seq', optional: true, children: [playOccupation(false), playOccupation(true)] },
       sourceCard: CARD_ID,
     }
   },

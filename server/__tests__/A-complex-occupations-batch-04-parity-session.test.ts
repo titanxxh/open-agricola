@@ -371,10 +371,8 @@ describe('A115 Chief Forester parity', () => {
 
   it('A115 S1: using a wood accumulation space offers a sow for exactly one field', () => {
     const session = setup('forest')
-    let response = chooseNonSkip(session, session.takeAction(0, 'forest'), 'A115_ChiefForester')
-    if (response.interaction.stateId !== 'wait') throw new Error('expected sow selection')
-    const field = response.interaction.request.farm.selectableFields[0]
-    response = session.commitSelectionChoice(0, { crops: [{ ...field!.tile, crop: 'grain' }] })
+    const response = chooseNonSkip(session, session.takeAction(0, 'forest'), 'A115_ChiefForester')
+    expect(response.interaction.stateId === 'wait' && response.interaction.request.kind).not.toBe('farm-select')
     expect(response.state.players[0]!.resources).toMatchObject({ wood: 3, grain: 0 })
   })
 

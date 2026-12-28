@@ -28,7 +28,7 @@ function setup(round: number, source?: string) {
 
 it.each([
   [forester, noTill], [forester, permaculturist], [apiary, noTill], [apiary, permaculturist],
-])('%s allows a real field and rejects the non-field from %s', (grant, source) => {
+])('%s sows only the real field, never the non-field from %s', (grant, source) => {
   const { session, owner } = setup(7, source)
   if (grant === forester) {
     owner.occupationPlayed.push(forester)
@@ -43,6 +43,12 @@ it.each([
   const offer = grant === forester ? session.takeAction(0, 'forest') : session.performRoundEnd()
   const pending = resolveNonSkipChoice(session, offer)
   expect(pending.ok, pending.error).toBe(true)
+  if (grant === forester) {
+    expect(pending.interaction.stateId === 'wait' && pending.interaction.request.kind).not.toBe('farm-select')
+    expect(pending.state.players[0]!.resources.grain).toBe(0)
+    expect(pending.state.players[0]!.fields[0]!.stacks[0]).toMatchObject({ kind: 'grain' })
+    return
+  }
   expect(pending.interaction).toMatchObject({
     stateId: 'wait', request: { kind: 'farm-select', farm: { farmType: 'sow', selectableFields: [{ tile: field, allowedCrops: ['grain'] }] } },
   })
