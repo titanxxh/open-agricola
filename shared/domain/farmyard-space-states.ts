@@ -39,6 +39,7 @@ export const normalizeFarmyardSpaceStates = (input: unknown): FarmyardSpaceState
       ...(typeof raw.bonusVp === 'number' ? { bonusVp: raw.bonusVp } : {}),
       ...(raw.claimPolicy ? { claimPolicy: raw.claimPolicy } : {}),
       ...(raw.blocksPlacement === true ? { blocksPlacement: true } : {}),
+      ...(raw.pastureBorder === true ? { pastureBorder: true } : {}),
     }]
   })
 }
@@ -50,6 +51,13 @@ export const getBlockedFarmyardSpaceKeys = (player: Pick<PlayerState, 'farmyardS
   new Set(
     getFarmyardSpaceStates(player)
       .filter((state) => state.blocksPlacement === true)
+      .map((state) => state.spaceKey),
+  )
+
+export const getPastureBorderKeys = (player: Pick<PlayerState, 'farmyardSpaceStates'>) =>
+  new Set(
+    getFarmyardSpaceStates(player)
+      .filter((state) => state.pastureBorder === true)
       .map((state) => state.spaceKey),
   )
 

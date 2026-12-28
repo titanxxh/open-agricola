@@ -6,7 +6,7 @@ import type { CardImpl } from '../../registry'
 
 const CARD_ID = 'CWM062_BackyardWell'
 
-const token = farmTokenSelection(CARD_ID, { stone: 1 }, { adjacentHouse: true })
+const token = farmTokenSelection(CARD_ID, { resources: { stone: 1 } }, { adjacentHouse: true })
 
 const cardImpl = {
   listeners: [

@@ -6,7 +6,7 @@ import { commitFarmOperation } from '../../../domain/farm-operations'
 
 const CARD_ID = 'CWM064_Bonre'
 
-const token = farmTokenSelection(CARD_ID, { wood: 1 })
+const token = farmTokenSelection(CARD_ID, { resources: { wood: 1 } })
 const cardImpl = {
   prerequisiteCheck: (player) => token.candidates(player).length > 0,
   effect: {

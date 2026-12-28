@@ -1,9 +1,10 @@
 import { defineOccupationCard } from '../card-source'
 import { payLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
-import type { FarmTilePosition, GameState, PlayerState } from '../../contract/types'
+import type { GameState, PlayerState } from '../../contract/types'
 import { PaymentSolver } from '../../actions/payment'
-import { getFarmyardTilePositions, isFarmyardBorderEdge } from '../../domain/farmyard-geometry'
+import { getFarmyardTilePositions, isFarmyardBorderEdge, positionKey } from '../../domain/farmyard-geometry'
+import { getEnclosingEdges } from '../../domain/farmyard-regions'
 import { playerBoard } from '../../domain/player-board'
 import { getAvailableStableSupplyCount, getOwnOrdinaryFenceReserveCount } from '../../domain/supply-tokens'
 import { getCardFallbackFenceSupplies } from '../card-rule-contributions'
@@ -32,13 +33,9 @@ const FENCE_CONTEXT = { trueAction: false, fencePolicy: FENCE_POLICY }
 
 const STABLES_REMOVED = 3
 
-const dominoEdges = ({ row, col }: FarmTilePosition, horizontal: boolean): string[] => horizontal
-  ? [`H-${row}-${col}`, `H-${row}-${col + 1}`, `H-${row + 1}-${col}`, `H-${row + 1}-${col + 1}`, `V-${row}-${col}`, `V-${row}-${col + 2}`]
-  : [`H-${row}-${col}`, `H-${row + 2}-${col}`, `V-${row}-${col}`, `V-${row}-${col + 1}`, `V-${row + 1}-${col}`, `V-${row + 1}-${col + 1}`]
-
 const canFenceTwoSpacePasture = (state: GameState, player: PlayerState): boolean => {
   const farmyard = playerBoard({ ...state, players: [player] }, 0).farmyard
-  const tiles = new Set(getFarmyardTilePositions(player).map(({ row, col }) => `${row}-${col}`))
+  const tiles = new Set(getFarmyardTilePositions(player).map(positionKey))
   const existing = new Set(player.fenceSegments.map((segment) => segment.edge))
   const lockedKeys = collectLockedFarmTileKeys(player)
   const options = {
@@ -53,9 +50,9 @@ const canFenceTwoSpacePasture = (state: GameState, player: PlayerState): boolean
     + getCardFallbackFenceSupplies(player).reduce((sum, supply) => sum + supply.count, 0)
   const palisades = playerCanBuildPalisades(player)
   return getFarmyardTilePositions(player).some((tile) => [true, false].some((horizontal) => {
-    const partner = horizontal ? `${tile.row}-${tile.col + 1}` : `${tile.row + 1}-${tile.col}`
-    if (!tiles.has(partner)) return false
-    const edges = dominoEdges(tile, horizontal).filter((edge) => !existing.has(edge))
+    const partner = horizontal ? { row: tile.row, col: tile.col + 1 } : { row: tile.row + 1, col: tile.col }
+    if (!tiles.has(positionKey(partner))) return false
+    const edges = getEnclosingEdges([tile, partner], player).filter((edge) => !existing.has(edge))
     if (edges.length === 0) return false
     const needed = palisades ? edges.filter((edge) => !isFarmyardBorderEdge(player, edge)).length : edges.length
     return needed <= fences && farmyard.canBuildFence({ edges, freeFences: edges.length, options, lockedKeys }).ok

@@ -427,6 +427,7 @@ export type FarmyardSpaceState = {
   bonusVp?: number
   claimPolicy?: 'when-no-longer-unused' | 'when-sowed'
   blocksPlacement?: boolean
+  pastureBorder?: boolean
 }
 
 export type Pasture = {

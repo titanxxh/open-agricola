@@ -196,13 +196,18 @@ const animalCountsTotal = (counts: Partial<Record<AnimalKey, number>>) =>
 const cardPresentation = (player: PlayerState): Record<string, CardStatePresentation> =>
   (player as PlayerState & { cardStatePresentation?: Record<string, CardStatePresentation> }).cardStatePresentation ?? {}
 
-const readFarmTerrainMarkers = (player: PlayerState): FarmBoardProjectionTerrainMarker[] =>
-  Object.entries(cardPresentation(player)).flatMap(([cardId, facts]) =>
+const readFarmTerrainMarkers = (player: PlayerState): FarmBoardProjectionTerrainMarker[] => [
+  ...(player.farmyardSpaceStates ?? []).flatMap(({ spaceKey, pastureBorder, sourceCardId }) => {
+    const tile = parsePositionKey(spaceKey)
+    return tile && pastureBorder ? [{ ...tile, kind: 'arrow', sourceCard: sourceCardId }] : []
+  }),
+  ...Object.entries(cardPresentation(player)).flatMap(([cardId, facts]) =>
     (facts.farmTerrainMarkers ?? []).map((marker) => ({
       ...marker,
       sourceCard: cardId,
     })),
-  )
+  ),
+]
 
 const buildFarmTerrainMarkerMap = (
   displayPlayer: PlayerState | null | undefined,

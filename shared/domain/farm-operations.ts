@@ -4,6 +4,7 @@ import type { FarmOperationResult, FarmTilePosition, FarmyardExtension, Farmyard
 import type { EventSink, FarmTerrainChangedEvent } from '../contract/events'
 import { parsePositionKey, getFarmyardTilePositions, positionKey } from './farmyard-geometry'
 import { normalizeFarmyardSpaceStates, getFarmyardSpaceStates } from './farmyard-space-states'
+import { getPasturesClosedByBorders } from './farmyard-regions'
 import { getNewlyUsedFarmyardTiles, getUsedFarmyardTileKeys } from './farmyard-usage'
 import { assignStablePieceIds, getOrdinaryStableCount } from './stable-pieces'
 
@@ -111,6 +112,8 @@ export function commitFarmOperation(player: PlayerState, operation: FarmOperatio
       return exhaustive
     }
   }
+  const closedByBorders = getPasturesClosedByBorders(player)
+  if (closedByBorders.length > 0) player.pastures = [...player.pastures, ...closedByBorders]
   const result = {
     playerId: player.id,
     ...(operation.sourceCardId ? { sourceCardId: operation.sourceCardId } : {}),

@@ -1245,6 +1245,7 @@ import { G008_EducatedSheep } from './G/G008_EducatedSheep'
 import { G009_DairySupply } from './G/G009_DairySupply'
 import { G010_BonusRoom } from './G/G010_BonusRoom'
 import { G011_SelfPasture } from './G/G011_SelfPasture'
+import { G012_EelFarm } from './G/G012_EelFarm'
 import { G013_Engineering } from './G/G013_Engineering'
 import { G014_ExpansionPlans } from './G/G014_ExpansionPlans'
 import { G015_UndergroundShed } from './G/G015_UndergroundShed'
@@ -2947,6 +2948,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'G009_DairySupply': G009_DairySupply.impl,
   'G010_BonusRoom': G010_BonusRoom.impl,
   'G011_SelfPasture': G011_SelfPasture.impl,
+  'G012_EelFarm': G012_EelFarm.impl,
   'G013_Engineering': G013_Engineering.impl,
   'G014_ExpansionPlans': G014_ExpansionPlans.impl,
   'G015_UndergroundShed': G015_UndergroundShed.impl,

@@ -347,6 +347,7 @@ A card grants a rule action by returning that action's leaf: `plow`, `sow`, `con
 | A limit on which animals a card zone keeps | `effect.getInvalidAnimals` | `B011_Feedyard` |
 | Pastures that hold several species | `effect.onComputeAnimalZones` setting `allowedAnimalType: null` and `maxAnimalTypes` on the pasture zones ([ADR 0056](adr/0056-pastures-retain-counts-per-species.md)) | `CWM084_FriendlyPastures` |
 | Extra places in pastures or stables for one species only | `effect.onComputeAnimalZones` adding to `reservedCapacity` of the zone | `H011_ShepherdsPipe` |
+| A farmyard space that needs no fence between it and a pasture | `addFarmyardSpaceState` with `pastureBorder` ([Farmyard](architecture/domain.md)) | `G012_EelFarm` |
 | Sowing another good on ordinary fields, as if it were grain | `effect.getRuleContributions` returning `farmyardFieldCrops`; Card Fields keep their own crops | `CWM104_ReedNursery`, `G116_VineyardLabor` |
 | Sowing on other tiles, or a different amount | `effect.onComputeSowableFields` with `onSowExtraField`; `effect.modifySowAmount` | `B072_LoveforAgriculture`, `CFL001_FarmCart` (occupied field at its original coordinates), `E071_CowPatty` |
 | The owner must take the field phase of each Harvest | Declare `meta.forbidsHarvestFieldPhaseSkip`. Check this capability before offering a field-phase skip. | [Card capabilities](architecture/cards.md#naming-capabilities-and-boundaries) |

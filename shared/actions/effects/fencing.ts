@@ -2,6 +2,8 @@ import { parseFenceSelectionPayload } from '../../contract/protocol/farm-selecti
 import type { FenceSelectionPayload, FenceSelectionQuote } from '../../contract/protocol/game'
 import { commitFarmOperation } from '../../domain/farm-operations'
 import { getPastureTileKeys, getNewlyEnclosedPastureTiles } from '../../domain/farmyard-usage'
+import { getEnclosingEdges } from '../../domain/farmyard-regions'
+import { getPastureBorderKeys } from '../../domain/farmyard-space-states'
 import type {
   ActionCostAttribution,
   ActionDefinition,
@@ -261,18 +263,6 @@ const fallbackOrdinaryReserve = (player: PlayerState, policy: FenceActionPolicy)
 
 const farmTiles = (player: PlayerState): Array<{ row: number; col: number }> =>
   getFarmyardTilePositions(player)
-
-const perimeterEdges = (tiles: Array<{ row: number; col: number }>): string[] => {
-  const keys = new Set(tiles.map((tile) => `${tile.row}-${tile.col}`))
-  const edges = new Set<string>()
-  tiles.forEach((tile) => {
-    if (!keys.has(`${tile.row - 1}-${tile.col}`)) edges.add(`H-${tile.row}-${tile.col}`)
-    if (!keys.has(`${tile.row + 1}-${tile.col}`)) edges.add(`H-${tile.row + 1}-${tile.col}`)
-    if (!keys.has(`${tile.row}-${tile.col - 1}`)) edges.add(`V-${tile.row}-${tile.col}`)
-    if (!keys.has(`${tile.row}-${tile.col + 1}`)) edges.add(`V-${tile.row}-${tile.col + 1}`)
-  })
-  return Array.from(edges)
-}
 
 const connected = (tiles: Array<{ row: number; col: number }>): boolean => {
   if (tiles.length <= 1) return true
@@ -828,7 +818,8 @@ function* affordableFencePlans(
       pairs.push([fences, palisades])
     }
   }
-  if (pairs.length === 0 || pairs.every(([fences, palisades]) => fences + palisades < Math.max(1, 4 - existing.size))) return
+  const fewestNewSegments = getPastureBorderKeys(player).size > 0 ? 1 : Math.max(1, 4 - existing.size)
+  if (pairs.length === 0 || pairs.every(([fences, palisades]) => fences + palisades < fewestNewSegments)) return
   const lockedKeys = collectLockedFarmTileKeys(player)
   const occupied = new Set([...player.roomTiles, ...player.fields].map(({ row, col }) => `${row}-${col}`))
   const seen = new Set<string>()
@@ -878,7 +869,7 @@ function* affordableFencePlans(
       || size > (policy.pastureBounds?.newPastureSize?.max ?? Infinity))) continue
     for (const tiles of connectedTileSets(player, size)) {
       if (tiles.some(({ row, col }) => occupied.has(`${row}-${col}`) || lockedKeys.has(`${row}-${col}`))) continue
-      const required = perimeterEdges(tiles).filter((edge) => !existing.has(edge)).sort()
+      const required = getEnclosingEdges(tiles, player).filter((edge) => !existing.has(edge)).sort()
       if (required.some((edge) => !selectable.includes(edge))) continue
       const seed = required.join(',')
       if (seeds.has(seed)) continue

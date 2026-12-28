@@ -28,7 +28,7 @@ import {
   type Pasture as PastureView,
 } from './pasture.ts'
 import { isOwnOrdinaryFenceSegment } from './fence-segments.ts'
-import { computeFencedRegions } from './farmyard-regions.ts'
+import { computeFencedRegions, regionKey } from './farmyard-regions.ts'
 import { BASE_SOW_AMOUNT } from './sow-amount.ts'
 
 export { computeFencedRegions } from './farmyard-regions.ts'
@@ -71,6 +71,7 @@ export type PlayerFarmState = {
   houseType: 'wood' | 'clay' | 'stone'
   fields: FarmField[]
   farmyardExtensions?: PlayerState['farmyardExtensions']
+  farmyardSpaceStates?: PlayerState['farmyardSpaceStates']
   roomTiles: FarmTilePosition[]
   stableTiles: FarmTilePosition[]
   farmTerrain?: PlayerState['farmTerrain']
@@ -246,9 +247,6 @@ const MAX_STABLE_COUNT = 4
 
 const localPositionKey = (pos: FarmTilePosition) => `${pos.row}-${pos.col}`
 
-const regionKey = (tiles: FarmTilePosition[]) =>
-  tiles.map(localPositionKey).sort().join('|')
-
 const getEdgeVertices = (edgeId: string): FarmTilePosition[] => {
   const parsed = parseEdgeId(edgeId)
   if (!parsed) return []
@@ -416,7 +414,6 @@ const settlePastureAnimals = (
 
 const getFencedTileKeys = (player: PlayerFarmState) => {
   const edgeSet = new Set((player.fenceSegments ?? []).map((s) => s.edge))
-  if (edgeSet.size === 0) return new Set<string>()
   const regions = computeFencedRegions(edgeSet, player).filter((region) => region.fenced)
   const fencedKeys = new Set<string>()
   regions.forEach((region) => {

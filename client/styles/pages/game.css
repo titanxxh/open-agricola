@@ -4237,6 +4237,21 @@
   pointer-events: none;
   z-index: 2;
 }
+.farm-terrain-marker-arrow {
+  position: absolute;
+  top: calc(var(--tile, 60px) * 0.1);
+  left: calc(var(--tile, 60px) * 0.1);
+  width: calc(var(--tile, 60px) * 0.5);
+  height: calc(var(--tile, 60px) * 0.5);
+  display: grid;
+  place-items: center;
+  background: #fffdf4;
+  border: 1px solid rgba(0, 0, 0, 0.45);
+  border-radius: 50%;
+}
+.farm-terrain-marker-arrow .res-icon {
+  font-size: calc(var(--tile, 60px) * 0.8);
+}
 .farm-tile.locked {
   position: relative;
 }

@@ -1276,6 +1276,7 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
           const isStable = !!cell.isStable
           const terrain = cell.terrain
           const terrainMarkers = cell.terrainMarkers ?? []
+          const arrowMarker = terrainMarkers.find((marker) => marker.kind === 'arrow')
           const terrainLabel =
             terrain?.kind === 'forest'
               ? t(locale, 'ui.tileForest')
@@ -1572,6 +1573,15 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
                   />
                 ) : null,
               )}
+              {arrowMarker ? (
+                <div
+                  className="farm-terrain-marker-arrow"
+                  data-testid={`farm-terrain-marker-${arrowMarker.sourceCard}-${tileKey}`}
+                  title={arrowMarker.sourceCard ? getCardDisplayName(locale, arrowMarker.sourceCard) : undefined}
+                >
+                  <span className="res-icon res-icon-arrow" />
+                </div>
+              ) : null}
               {farmCardDisplay ? (
                 <div
                   className="pasture-info farm-card-reorg"
@@ -1628,7 +1638,7 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
                   ) : null}
                 </div>
               ) : null}
-              {isTileLocked && (
+              {isTileLocked && !arrowMarker && (
                 <div className="farm-cell-locked-overlay">
                   <span className="farm-cell-lock-icon">🔒</span>
                 </div>
