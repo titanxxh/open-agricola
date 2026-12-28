@@ -137,7 +137,7 @@ F/G/H 的 504 张卡（`F001`–`H168`）已全部实现，在所有发布中开
 | `C173_TopOuter` | 任意玩家使用 house-building-56 前，owner 收取 linked traveling-players-56 当前全部 food；空 food 或非 house-building-56 不触发。 |
 | `C175_VillageTeacher` | owner 使用 Lessons 后立即按当前回合实际 occupied Lessons 数量 1/2/3 给 food/grain/vegetable；linked blocked 格不计数。 |
 | `C180_Trapper` | owner 使用 wood accumulation 后，若实际 occupied wood accumulation 数量为 2/3/4，可选 1 food 购买 sheep/boar/cattle。 |
-| `D074_RoyalWood` | stables 支付因 afterHost slot 通过 after-pay provenance 统计 |
+| `D074_RoyalWood` | stables 支付因 afterHost slot 通过 after-pay provenance 统计；其他行动建造的 stables 在该行动结束时扣回 |
 | `D159_ReedSeller` | OA 已实现公开逐席购买答复、卖方选买家和不预扣款的资源承诺，喂养中也可完成交易。 |
 | `D170_FoldBuilder` | 注册 all-player dynamic action space；non-owner 先支付 owner 1 food，再执行 forbid-cancel fence flow 并获得 1 sheep；owner 使用不自付。 |
 | `D171_SeniorTeacher` | 监听 opponent Lessons occupation payment 的 `pay.after`，通过 `sumActualPaidResource()` 按 `paymentSources` 还原实际 food 支付；非 Lessons、owner 自付、非 food replacement 不触发，实际付 food 时 owner 固定获得 exactly 1 food。 |
