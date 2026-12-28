@@ -13,7 +13,7 @@ const takeWoodFlow = (player: PlayerState): ActionFlow | undefined => {
 const afterOccupationListener: CardListenerRegistration = {
   id: 'D118-bonehead-after-occupation',
   cardIds: [CARD_ID],
-  phases: ['after' as ActionHookPhase],
+  phases: ['immediatelyAfter' as ActionHookPhase],
   actions: ['occupation'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const flow = takeWoodFlow(context.player)
@@ -28,7 +28,7 @@ const afterOccupationListener: CardListenerRegistration = {
 const afterImprovementListener: CardListenerRegistration = {
   id: 'D118-bonehead-after-improvement',
   cardIds: [CARD_ID],
-  phases: ['after' as ActionHookPhase],
+  phases: ['immediatelyAfter' as ActionHookPhase],
   actions: ['improvement'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (context.result?.type !== 'ok' && context.result?.type !== 'flow') return

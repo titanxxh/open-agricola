@@ -12,7 +12,7 @@ const CARD_ID = 'D151_SpinDoctor'
 const listener: CardListenerRegistration = {
   id: 'D151-spin-doctor-after-place-farmer',
   cardIds: [CARD_ID],
-  phases: ['after'],
+  phases: ['immediatelyAfter'],
   actionSpaces: 'all',
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (!isTravelingPlayersSpaceId(context.space?.id)) return
