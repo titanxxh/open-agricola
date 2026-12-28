@@ -21470,7 +21470,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "extraVp": true,
     "players": "3+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {

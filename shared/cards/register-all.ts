@@ -1530,6 +1530,7 @@ import { H128_NewlyRich } from './H/H128_NewlyRich'
 import { H129_FreedomFighter } from './H/H129_FreedomFighter'
 import { H130_CrownPrince } from './H/H130_CrownPrince'
 import { H131_Manufacturer } from './H/H131_Manufacturer'
+import { H132_YeomanFarmer } from './H/H132_YeomanFarmer'
 import { H133_OvenCleaner } from './H/H133_OvenCleaner'
 import { H134_WoodenHutWhittler } from './H/H134_WoodenHutWhittler'
 import { H135_Reeve } from './H/H135_Reeve'
@@ -3229,6 +3230,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'H129_FreedomFighter': H129_FreedomFighter.impl,
   'H130_CrownPrince': H130_CrownPrince.impl,
   'H131_Manufacturer': H131_Manufacturer.impl,
+  'H132_YeomanFarmer': H132_YeomanFarmer.impl,
   'H133_OvenCleaner': H133_OvenCleaner.impl,
   'H134_WoodenHutWhittler': H134_WoodenHutWhittler.impl,
   'H135_Reeve': H135_Reeve.impl,

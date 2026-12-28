@@ -1,7 +1,7 @@
 import { ALL_ANIMAL_KEYS, type AnimalKey } from '../contract/animals'
 import type { CardRuleContributions } from '../contract/card-state'
 import { isFieldCrop, type FieldCrop } from '../contract/field-crops'
-import type { PlayerState, SupplyTokenKey } from '../contract/types'
+import type { PlayerState, ScoreCategoryKey, SupplyTokenKey } from '../contract/types'
 import { getCardEffect } from './card-effects'
 
 export const nonNegativeInteger = (value: unknown): number =>
@@ -36,6 +36,16 @@ export const getCardFarmerScoreAdjustment = (player: PlayerState): number =>
     const adjustment = contribution.farmerScoreAdjustment
     return sum + (typeof adjustment === 'number' && Number.isFinite(adjustment) ? Math.trunc(adjustment) : 0)
   }, 0)
+
+export const getCardNegativeScoreCategories = (player: PlayerState): ReadonlySet<ScoreCategoryKey> | undefined => {
+  let kept: Set<ScoreCategoryKey> | undefined
+  for (const { negativeScoreCategories } of collectCardRuleContributions(player)) {
+    if (!Array.isArray(negativeScoreCategories)) continue
+    const listed = new Set(negativeScoreCategories)
+    kept = new Set(kept ? [...kept].filter((key) => listed.has(key)) : listed)
+  }
+  return kept
+}
 
 export const getWorkshopScoringMaterials = (player: PlayerState) => {
   const materials = { wood: 0, clay: 0, reed: 0 }

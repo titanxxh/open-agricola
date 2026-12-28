@@ -1,5 +1,5 @@
 import type { FieldCrop } from './field-crops'
-import type { CardResourceStats, CropStack, FutureMeepleResourceMap, Resource, SupplyTokenKey } from './types'
+import type { CardResourceStats, CropStack, FutureMeepleResourceMap, Resource, ScoreCategoryKey, SupplyTokenKey } from './types'
 import type { AnimalKey } from './animals'
 
 export type CardRuleContributions = {
@@ -8,6 +8,7 @@ export type CardRuleContributions = {
   fallbackFenceSupply?: { counterKey: string; count: number }
   unusedSpaceReduction?: number
   farmerScoreAdjustment?: number
+  negativeScoreCategories?: readonly ScoreCategoryKey[]
   scoringAnimals?: Partial<Record<AnimalKey, number>>
   workshopScoringMaterials?: Partial<Pick<Resource, 'wood' | 'clay' | 'reed'>>
   heldAnimals?: Partial<Record<AnimalKey, number>>

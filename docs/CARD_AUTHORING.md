@@ -223,6 +223,7 @@ Tests: `E160_KelpGatherer-session.test.ts` (with `confirmPlayerSwitch`) and `A13
 
 - `effect.computeBonusScore(state, player, { categories })` returns a number (`A098_StableArchitect`).
 - Points earned during play use `bonus-vp` leaves.
+- Negative points a card waives: `getRuleContributions().negativeScoreCategories` lists the only categories that still score negative. Scoring raises every other negative entry to 0 before other cards read the scores, and skips negative points other cards give that player (`H132_YeomanFarmer`).
 - In tests, assert the `cardBonusVp` category of `resp.scores`.
 
 ### 4.9 Anytime abilities and conversions

@@ -1,4 +1,15 @@
 import { defineOccupationCard } from '../card-source'
+import type { CardImpl } from '../registry'
+
+const CARD_ID = 'H132_YeomanFarmer'
+
+const cardImpl = {
+  effect: {
+    id: CARD_ID,
+    getRuleContributions: () => ({ negativeScoreCategories: ['empty', 'beggings'] }),
+  },
+  reaches: [] as readonly string[],
+} satisfies CardImpl
 
 export const H132_YeomanFarmer = defineOccupationCard({
   meta: {
@@ -11,6 +22,9 @@ export const H132_YeomanFarmer = defineOccupationCard({
     cost: {},
     extraVp: true,
     players: "3+",
-    implemented: false,
+    implemented: true,
   },
+  impl: cardImpl,
 })
+
+export const H132_YeomanFarmer_impl = H132_YeomanFarmer.impl
