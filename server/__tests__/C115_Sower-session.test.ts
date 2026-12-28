@@ -236,6 +236,8 @@ describe('C115_Sower session', () => {
     if (!player.cardStates.C115_Sower) player.cardStates.C115_Sower = {}
     player.cardStates.C115_Sower.stack = ['reed', 'reed']
     player.cardStates.C115_Sower.infobox = '2 Reed'
+    player.resources.grain = 1
+    player.fields = [{ row: 0, col: 4, stacks: [] }]
     session.loadState(state)
 
     enterActiveInteraction(session)
@@ -318,7 +320,7 @@ describe('C115_Sower session', () => {
     })
   })
 
-  it('Option B: sow branch is available and skips sow when player cannot sow', () => {
+  it('Option B: sow branch is not offered when player cannot sow, so the reed goes to the supply', () => {
     const session = setup()
     const state = session.getState().state
     const player = state.players[0]!
@@ -336,23 +338,10 @@ describe('C115_Sower session', () => {
 
     const resp = session.takeAnytimeAction(0, 'C115-sower-anytime')
     expect(resp.ok).toBe(true)
-    expect(resp.interaction.stateId).toBe('wait')
-    if (resp.interaction.stateId !== 'wait') return
-
-    const optionB = resp.interaction.request.options[1]!
-    expect(collectDescriptionLabelKeys(optionB.descriptionPreview)).toEqual([
-      'actions.pop-card-stack.name',
-      'actions.pay.name',
-      'actions.sow.name',
-    ])
-    const resp2 = session.resolveChoice(0, optionB.value)
-    expect(resp2.ok).toBe(true)
-    expect(resp2.interaction.stateId).toBe('wait')
-    if (resp2.interaction.stateId !== 'wait') return
-    expect(resp2.interaction.promptKey).not.toBe('ui.interactionSowSelect')
-    expect(resp2.state.players[0]!.resources.reed).toBe(0)
-    expect(getCardStack(resp2.state.players[0]!, 'C115_Sower')).toEqual([])
-    expect(resp2.state.players[0]!.cardStates?.C115_Sower?.infobox).toBe('')
+    expect(resp.interaction.stateId === 'wait' && resp.interaction.sourceCard === 'C115_Sower').toBe(false)
+    expect(resp.state.players[0]!.resources.reed).toBe(1)
+    expect(getCardStack(resp.state.players[0]!, 'C115_Sower')).toEqual([])
+    expect(resp.state.players[0]!.cardStates?.C115_Sower?.infobox).toBe('')
   })
 
   it('reed accumulates from multiple major improvements', () => {
@@ -363,6 +352,8 @@ describe('C115_Sower session', () => {
     if (!player.cardStates.C115_Sower) player.cardStates.C115_Sower = {}
     player.cardStates.C115_Sower.stack = ['reed', 'reed', 'reed']
     player.cardStates.C115_Sower.infobox = '3 Reed'
+    player.resources.grain = 1
+    player.fields = [{ row: 0, col: 4, stacks: [] }]
     player.resources.reed = 0
     session.loadState(state)
 
@@ -437,7 +428,7 @@ describe('ae-negative-03-crops', () => {
             const empty = setup(S);
             assertRejectedUnchanged(empty, () => empty.takeAnytimeAction(0, 'C115-sower-anytime'));
             empty.dispose();
-            const s = setup(S, state => { state.players[0]!.cardStates[S] = { stack: ['reed', 'reed'] }; });
+            const s = setup(S, state => { const p = state.players[0]!; p.resources.grain = 1; p.fields = [{ row: 0, col: 4, stacks: [] }]; p.cardStates[S] = { stack: ['reed', 'reed'] }; });
             place(s, 0, 'farmland');
             let r = s.takeAnytimeAction(0, 'C115-sower-anytime');
             wait(r);
@@ -470,13 +461,13 @@ describe('ae-negative-03-crops', () => {
             assertRejectedUnchanged(s, () => s.takeAnytimeAction(0, 'C115-sower-anytime'));
             s.dispose();
         });
-    it('C115 N5 exchanging the last card reed with no legal sow target consumes no inventory reed or crop', () => {
+    it('C115 N5 with no legal sow target the last card reed can only go to the supply and no crop is spent', () => {
             const s = setup(S, state => { state.players[0]!.resources.reed = 4; state.players[0]!.resources.grain = 1; state.players[0]!.cardStates[S] = { stack: ['reed'] }; });
-            let r = s.takeAnytimeAction(0, 'C115-sower-anytime');
-            r = s.resolveChoice(0, choice(r, 1));
+            const r = s.takeAnytimeAction(0, 'C115-sower-anytime');
             assert.equal(r.ok, true, r.error);
+            assert.equal(r.interaction.stateId === 'wait' && r.interaction.sourceCard === S, false);
             assert.deepEqual(stack(r), []);
-            assert.equal(r.state.players[0]!.resources.reed, 4);
+            assert.equal(r.state.players[0]!.resources.reed, 5);
             assert.equal(r.state.players[0]!.resources.grain, 1);
             assert.deepEqual(r.state.players[0]!.fields, []);
             assertRejectedUnchanged(s, () => s.takeAnytimeAction(0, 'C115-sower-anytime'));

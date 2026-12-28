@@ -81,6 +81,7 @@ describe('anytime nesting — sync card listener inside pending', () => {
     p0.minorPlayed.push(SOWER)
     if (!p0.cardStates[SOWER]) p0.cardStates[SOWER] = {}
     p0.cardStates[SOWER]!.stack = ['reed']
+    p0.fields = [{ row: 0, col: 4, stacks: [] }]
     session.loadState(extraState)
 
     expect(session.takeAction(0, 'farmland').ok).toBe(true)

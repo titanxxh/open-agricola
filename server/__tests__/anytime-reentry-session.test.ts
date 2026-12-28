@@ -12,7 +12,7 @@ const SOWER_ANYTIME = 'C115-sower-anytime'
 const TROWEL_ANYTIME = 'D13-trowel-anytime'
 const WHISKY_ANYTIME = 'D106-whisky-distiller-anytime'
 
-const setup = () => {
+const setup = ({ sowable = false } = {}) => {
   const session = new GameSession(42, undefined, { playerCount: 2 })
   const state = session.getState().state
   for (const player of state.players) {
@@ -25,6 +25,7 @@ const setup = () => {
   player.cardStates[SOWER] = { stack: ['reed', 'reed'] }
   player.resources.grain = 2
   player.resources.food = 0
+  if (sowable) player.fields = [{ row: 0, col: 4, stacks: [] }]
   session.loadState(state)
   return session
 }
@@ -158,7 +159,7 @@ describe('anytime reentry', () => {
   })
 
   it.each([false, true])('blocks the active entry and permits another anytime (host=%s)', (hasHost) => {
-    const session = setup()
+    const session = setup({ sowable: true })
     const original = hasHost ? session.takeAction(0, 'farmland') : session.getState()
     const host = structuredClone(original.interaction)
     const started = session.takeAnytimeAction(0, SOWER_ANYTIME)
@@ -244,7 +245,7 @@ describe('anytime reentry', () => {
   })
 
   it('keeps an interrupted ancestor blocked while another anytime is waiting', () => {
-    const session = setup()
+    const session = setup({ sowable: true })
     const state = session.getState().state
     state.players[0]!.minorPlayed.push('D013_Trowel', 'D014_HammerCrusher')
     session.loadState(state)
@@ -299,7 +300,7 @@ describe('anytime reentry', () => {
   })
 
   it('keeps the entry blocked while an animal reorganization frame suspends its completed gain', () => {
-    const session = setup()
+    const session = setup({ sowable: true })
     const cardId = '__TEST_anytime_animals__'
     session.state.players[0]!.minorPlayed.push(cardId)
     session.withCtx(() => requireActiveCardRegistry('anytime reentry test').registerListener({

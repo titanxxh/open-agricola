@@ -6,6 +6,7 @@ import { payLeaf } from '../helpers/pay-gain-node'
 import type { ActionFlow } from '../../contract/types'
 import type { CardImpl } from '../registry'
 import { getCardPrimaryType } from '../helpers/card-type'
+import { canStartGrantedAction } from '../helpers/granted-action'
 
 const CARD_ID = 'C115_Sower'
 const updateInfobox = (reedCount: number): ActionFlow => {
@@ -59,18 +60,22 @@ const anytimeListener: CardListenerRegistration = {
     if (stack.length === 0) return
 
     const remainingAfterPop = stack.length - 1
+    const takeReed: ActionFlow = {
+      type: 'seq',
+      children: [
+        { type: 'leaf', actionId: 'pop-card-stack', sourceCard: CARD_ID },
+        updateInfobox(remainingAfterPop),
+      ],
+    }
+    if (!canStartGrantedAction({ cardId: CARD_ID, actionId: 'sow' }, context.state, context.player, context.actionHooks)) {
+      return { flow: takeReed, sourceCard: CARD_ID }
+    }
 
     return {
       flow: {
         type: 'xor',
         children: [
-          {
-            type: 'seq',
-            children: [
-              { type: 'leaf', actionId: 'pop-card-stack', sourceCard: CARD_ID },
-              updateInfobox(remainingAfterPop),
-            ],
-          } as ActionFlow,
+          takeReed,
           {
             type: 'seq',
             children: [

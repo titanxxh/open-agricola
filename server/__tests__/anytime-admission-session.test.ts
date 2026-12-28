@@ -194,10 +194,11 @@ describe('anytime current-step admission', () => {
   })
 
   it('rebuilds availability after another anytime gains a missing resource without mutating queries', () => {
-    const session = setup({ resources: { stone: 2, reed: 1, food: 2 } })
+    const session = setup({ resources: { stone: 2, reed: 1, food: 2, grain: 1 } })
     const state = session.getState().state
     state.players[0]!.occupationPlayed = ['C115_Sower']
     state.players[0]!.cardStates.C115_Sower = { stack: ['reed'] }
+    state.players[0]!.fields = [{ row: 0, col: 4, stacks: [] }]
     session.loadState(state)
     const before = session.takeAction(0, 'farmland')
     const snapshot = JSON.stringify(before.state)
