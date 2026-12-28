@@ -19,6 +19,7 @@ import '../../shared/cards/E/E112_GrainThief'
 import '../../shared/cards/C/C069_LandConsolidation'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
+import { playMinor } from './_helpers/single-card-session'
 import * as audit41Future from './_helpers/audit/ae-negative-41-future'
 
 const CARD_ID = 'D071_Changeover'
@@ -109,11 +110,13 @@ describe('D071 Changeover session', () => {
       { row: 0, col: 3, stacks: [] },
     ]
     session.loadState(session.state)
+    const eventCount = session.state.events.length
 
     let response = passHarvest(session, session.performRoundEnd())
     expect(response.state.round).toBe(5)
     expect(response.state.roundPhase).toBe('work')
     expect(response.state.players[0]!.fields[0]!.stacks).toEqual([{ kind: 'grain', remaining: 1 }])
+    expect(response.state.events.slice(eventCount).filter((event) => event.type === 'card.triggered' && event.sourceCardId === CARD_ID)).toEqual([])
 
     response = takeChangeover(session, response)
     expect(expectSelection(response)).toEqual([{ row: 0, col: 2 }])
@@ -123,6 +126,48 @@ describe('D071 Changeover session', () => {
     expect(response.ok, response.error).toBe(true)
     expect(response.state.players[0]!.fields[0]!.stacks).toEqual([])
     expect(session.getState().interaction.anytimeActions.map((action) => action.id)).not.toContain(ANYTIME_ID)
+  })
+
+  it('records the harvest while the card is in hand and offers the field once it is played in the next round', () => {
+    const session = setupHarvest()
+    const holder = session.state.players[0]!
+    holder.minorPlayed = []
+    holder.minorHand = [CARD_ID]
+    holder.fields = [
+      { row: 0, col: 2, stacks: [{ kind: 'grain', remaining: 2 }] },
+      { row: 0, col: 3, stacks: [] },
+    ]
+    session.loadState(session.state)
+    const eventCount = session.state.events.length
+
+    let response = passHarvest(session, session.performRoundEnd())
+    expect(response.state.round).toBe(5)
+    expect(response.state.events.slice(eventCount).filter((event) => event.type === 'card.triggered' && event.sourceCardId === CARD_ID)).toEqual([])
+    expect(response.interaction.anytimeActions.map((action) => action.id)).not.toContain(ANYTIME_ID)
+
+    response = playMinor(session, CARD_ID)
+    expect(response.state.players[0]!.minorPlayed).toContain(CARD_ID)
+    response = takeChangeover(session, session.getState())
+    expect(expectSelection(response)).toEqual([{ row: 0, col: 2 }])
+  })
+
+  it('offers a field to the player who plays the card after another player held it at the harvest', () => {
+    const session = setupHarvest()
+    const [holder, opponent] = session.state.players as [typeof session.state.players[0], typeof session.state.players[0]]
+    holder.minorPlayed = []
+    holder.minorHand = [CARD_ID]
+    opponent.fields = [{ row: 0, col: 2, stacks: [{ kind: 'grain', remaining: 2 }] }]
+    session.loadState(session.state)
+
+    passHarvest(session, session.performRoundEnd())
+    const state = session.state
+    state.players[0]!.minorHand = ['__test_placeholder__']
+    state.players[1]!.minorPlayed = [CARD_ID]
+    state.currentPlayerIndex = 1
+    session.loadState(state)
+
+    expect(session.getState().interaction.anytimeActions.map((action) => action.id)).toContain(ANYTIME_ID)
+    expect(expectSelection(session.takeAnytimeAction(1, ANYTIME_ID))).toEqual([{ row: 0, col: 2 }])
   })
 
   it('does not offer a field again after it changed, even when Land Consolidation recreates one vegetable', () => {

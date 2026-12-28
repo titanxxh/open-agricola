@@ -33,6 +33,7 @@ const BIRTHSTONE = 'F029_Birthstone'
 const HOME_GARDEN = 'CWM089_HomeGarden'
 const CARRIER = 'F109_BreadCarrier'
 const FLAGON = 'H052_Flagon'
+const CHANGEOVER = 'D071_Changeover'
 const OTHER_MINOR = 'A050_MilkJug'
 const OTHER_OCCUPATION = 'A132_Publican'
 afterEach(disposeCardSessions)
@@ -151,6 +152,14 @@ const placeThirdPerson = (card: string) => then({
     setWorkersAtHome(state, player, 1)
   }),
 }, session => turn(session, 0, 'fishing'))
+const reapToOne = (card: string) => then({
+  holder: 0,
+  session: storedBeforeBroadcast(wholeRound({ round: 4 }, (player, state) => {
+    for (const seat of state.players) seat.resources.food = 20
+    player.minorHand = [card]
+    player.fields = [{ row: 0, col: 2, stacks: [{ kind: 'grain', remaining: 2 }] }]
+  })),
+}, () => undefined)
 
 describe('What a card stores while in hand', () => {
   it.each<[string, string, string, (card: string) => Played]>([
@@ -185,6 +194,7 @@ describe('What a card stores while in hand', () => {
     ['a family growth its holder takes', CRIB, OTHER_MINOR, growFamily],
     ['a family growth in the round its holder drew it', BIRTHSTONE, OTHER_MINOR, growFamilyAfterDraw],
     ['the first placement of the third person', SCHOOL, OTHER_MINOR, placeThirdPerson],
+    ['a harvest that leaves a field with one good', CHANGEOVER, OTHER_MINOR, reapToOne],
   ])('stays out of sight of the opponent after %s: %s', (_when, card, other, play) => {
     const { session, holder } = play(card)
     expect(Object.keys(session.state.players[holder]!.cardStates[card]?.extraData ?? {})).not.toEqual([])

@@ -22,11 +22,16 @@ const harvestedThisHarvest = (state: GameState, player: PlayerState) => new Set(
 
 const recordOf = (field: LogicalField): HarvestSingle => ({ key: positionKey(field), stacks: JSON.stringify(field.stacks) })
 
-const storedRecords = (player: PlayerState) => readCardExtraData<HarvestSingle[]>(player, CARD_ID, RECORD_KEY) ?? []
+type HarvestSingles = Record<string, HarvestSingle[]>
+
+const recordsKeptBy = (holder: PlayerState) => readCardExtraData<HarvestSingles>(holder, CARD_ID, RECORD_KEY) ?? {}
+
+const storedRecords = (state: GameState, player: PlayerState) =>
+  state.players.flatMap((holder) => recordsKeptBy(holder)[player.id] ?? [])
 
 const singleGoodFields = (state: GameState, player: PlayerState) => {
   const harvested = harvestedThisHarvest(state, player)
-  const stored = storedRecords(player)
+  const stored = storedRecords(state, player)
   return getLogicalFields(player).filter((field) => {
     if (remainingGoods(field) !== 1) return false
     if (harvested.has(positionKey(field))) return true
@@ -47,55 +52,67 @@ const eligibleFields = (state: GameState, player: PlayerState) =>
     }] : []
   })
 
-const recordHarvestSingles = (state: GameState, player: PlayerState): ActionFlow | undefined => {
-  const next = singleGoodFields(state, player).map(recordOf)
-  if (JSON.stringify(next) === JSON.stringify(storedRecords(player))) return
-  return {
-    type: 'leaf',
-    actionId: 'special-effect',
-    sourceCard: CARD_ID,
-    params: { kind: 'set-extra-data', key: RECORD_KEY, value: next },
-  }
+const keepRecords = (holder: PlayerState, value: HarvestSingles): ActionFlow => ({
+  type: 'leaf',
+  actionId: 'special-effect',
+  sourceCard: CARD_ID,
+  targetPlayerId: holder.id,
+  params: { kind: 'set-extra-data', key: RECORD_KEY, value, silent: true },
+})
+
+const inHand = (player: PlayerState) => player.minorHand.includes(CARD_ID)
+
+const recordHarvestSingles = (state: GameState, holder: PlayerState): ActionFlow | undefined => {
+  const seats = inHand(holder) ? state.players : [holder]
+  const next: HarvestSingles = Object.fromEntries(seats.map((seat) => [seat.id, singleGoodFields(state, seat).map(recordOf)] as const)
+    .filter(([, records]) => records.length > 0))
+  if (JSON.stringify(next) === JSON.stringify(recordsKeptBy(holder))) return
+  return keepRecords(holder, next)
 }
 
-const changedFieldKeys = (context: CardListenerContext): Set<string> => {
-  const fields = getLogicalFields(context.player)
-  const keys = new Set<string>()
-  const add = (location: ResourceLocation) => {
-    if (location.kind === 'field' && location.playerId === context.player.id) keys.add(positionKey(location))
+const changedFieldKeys = (context: CardListenerContext): Map<string, Set<string>> => {
+  const changed = new Map<string, Set<string>>()
+  const add = (playerId: string, key: string) => {
+    const keys = changed.get(playerId) ?? new Set<string>()
+    keys.add(key)
+    changed.set(playerId, keys)
+  }
+  const addLocation = (location: ResourceLocation) => {
+    if (location.kind === 'field') add(location.playerId, positionKey(location))
     if (location.kind === 'card') {
-      for (const field of fields) if (field.sourceCard === location.cardId) keys.add(positionKey(field))
+      for (const seat of context.state.players) {
+        for (const field of getLogicalFields(seat)) if (field.sourceCard === location.cardId) add(seat.id, positionKey(field))
+      }
     }
   }
   for (const event of context.actionEvents ?? []) {
-    if (event.type === 'farm.sown' && 'sows' in event) event.sows.forEach((sow) => add(sow.location))
-    if ((event.type === 'farm.cropAdded' || event.type === 'farm.cropRemoved') && 'crops' in event) event.crops.forEach((crop) => add(crop.location))
-    if (event.type === 'resource.moved' && 'from' in event) add(event.from)
+    if (event.type === 'farm.sown' && 'sows' in event) event.sows.forEach((sow) => addLocation(sow.location))
+    if ((event.type === 'farm.cropAdded' || event.type === 'farm.cropRemoved') && 'crops' in event) event.crops.forEach((crop) => addLocation(crop.location))
+    if (event.type === 'resource.moved' && 'from' in event) addLocation(event.from)
   }
-  return keys
+  return changed
 }
 
 const forgetChangedFields: CardListenerRegistration = {
   id: 'D71-changeover-forget-changed-fields',
   cardIds: [CARD_ID],
+  zones: ['hand', 'played'],
   events: ['farm.sown', 'farm.cropAdded', 'farm.cropRemoved', 'resource.moved'],
   phases: ['after'],
+  scope: 'any',
   mandatory: true,
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    const stored = storedRecords(context.player)
-    if (stored.length === 0) return
+    const holder = context.ownerPlayer ?? context.player
+    const stored = recordsKeptBy(holder)
+    if (Object.keys(stored).length === 0) return
     const changed = changedFieldKeys(context)
-    const kept = stored.filter((entry) => !changed.has(entry.key)).map((entry) => ({ ...entry }))
-    if (kept.length === stored.length) return
-    return {
-      flow: {
-        type: 'leaf',
-        actionId: 'special-effect',
-        sourceCard: CARD_ID,
-        params: { kind: 'set-extra-data', key: RECORD_KEY, value: kept },
-      },
-      sourceCard: CARD_ID,
-    }
+    const kept: HarvestSingles = Object.fromEntries(Object.entries(stored)
+      .map(([playerId, records]) => [playerId, records
+        .filter((entry) => !changed.get(playerId)?.has(entry.key))
+        .map((entry) => ({ ...entry }))] as const)
+      .filter(([, records]) => records.length > 0))
+    if (JSON.stringify(kept) === JSON.stringify(stored)) return
+    return { flow: keepRecords(holder, kept), sourceCard: CARD_ID, countCardUse: false }
   },
 }
 
@@ -136,6 +153,7 @@ const cardImpl = {
   listeners: [anytimeListener, forgetChangedFields],
   effect: {
     id: CARD_ID,
+    handHooks: ['onAfterReap'],
     onAfterReap: (state, player) => recordHarvestSingles(state, player),
   },
   reaches: [] as readonly string[],
