@@ -440,9 +440,11 @@ describe('formatCost migrated card flows', () => {
       houseType: 'stone',
       resources: resources({ wood: 3 }),
       occupationPlayed: ['E088_MasterFencer'],
+      pastures: [{ id: 'first', size: 1, tiles: [{ row: 0, col: 1 }], stables: 0, animalType: null, animalCount: 0 }],
+      fenceSegments: ['H-0-1', 'H-1-1', 'V-0-1', 'V-0-2'].map((edge) => ({ edge, type: 'fence' as const })),
     })
     const gameState = state(actor)
-    const flow = getCardEffect('E088_MasterFencer')!.onRoundStart!(gameState, actor)
+    const flow = getCardEffect('E088_MasterFencer')!.onRoundStart!(gameState, actor, { actionHooks })
     const leaves = findLeaves(flow, 'fence')
     expect(leaves).toHaveLength(2)
     expect(leaves[0]!.params).toBeUndefined()

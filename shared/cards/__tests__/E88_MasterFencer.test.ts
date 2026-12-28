@@ -1,3 +1,4 @@
+import { ActionHookRegistry } from '../../actions/hooks'
 import { installOfficialCardRegistry } from './card-environment'
 
 installOfficialCardRegistry()
@@ -21,7 +22,9 @@ const createPlayer = (): PlayerState =>
     fields: [], roomTiles: [], stableTiles: [],
     improvements: [], minorHand: [], minorPlayed: [],
     occupationHand: [], occupationPlayed: [CARD_ID], houseAnimals: {}, stableAnimals: {},
-    newbornCount: 0, pastures: [], fenceSegments: [],
+    newbornCount: 0,
+    pastures: [{ id: 'first', size: 1, tiles: [{ row: 0, col: 1 }], stables: 0, animalType: null, animalCount: 0 }],
+    fenceSegments: ['H-0-1', 'H-1-1', 'V-0-1', 'V-0-2'].map((edge) => ({ edge, type: 'fence' })),
     majorEffects: { wellRounds: 0 }, startPlayer: false,
     cardStates: {},
   }) as unknown as PlayerState
@@ -37,9 +40,9 @@ const createState = (...players: PlayerState[]): GameState =>
   }) as unknown as GameState
 
 describe('E088_MasterFencer', () => {
-  it('passes reference max and free-fence cost through fencePolicy', () => {
+  it('passes reference max and free-fence cost through fencePolicy when both branches can fence', () => {
     const player = createPlayer()
-    const flow = getCardEffect(CARD_ID)!.onRoundStart!(createState(player), player)
+    const flow = getCardEffect(CARD_ID)!.onRoundStart!(createState(player), player, { actionHooks: new ActionHookRegistry() })
 
     expect(flow?.type).toBe('xor')
     if (flow?.type !== 'xor') return
