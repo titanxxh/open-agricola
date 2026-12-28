@@ -28,6 +28,7 @@ import type {
   HarvestPhaseStartedEvent,
   ParentMotherScheduledEvent,
   ResourceAccumulatedEvent,
+  ResourceExchangedEvent,
   ResourcePaidEvent,
   ResourceMovedEvent,
   WorkerPromotedEvent,
@@ -142,6 +143,10 @@ export const logPresentationRowIdentityKey = (identity: LogPresentationRowIdenti
 
 const positiveResources = (resources: Partial<Resource>): Partial<Resource> =>
   Object.fromEntries(Object.entries(resources).filter(([, value]) => typeof value === 'number' && value > 0))
+
+export const isBakeBreadExchange = (event: Pick<ResourceExchangedEvent, 'paid' | 'gained' | 'exchangeSource'>): boolean =>
+  !!event.exchangeSource && (event.paid.grain ?? 0) > 0 && (event.gained.food ?? 0) > 0 &&
+  Object.entries(event.paid).every(([resource, amount]) => resource === 'grain' || !amount)
 
 const resourceSuffix = (resources: Partial<Resource> | undefined): Partial<Resource> =>
   positiveResources(resources ?? {})
@@ -1207,7 +1212,7 @@ export const buildLogPresentationPlan = (
 
       if (event.type === 'resource.exchanged') {
         if (consumedEventSeqs.has(event.seq)) return []
-        if ((event.paid.grain ?? 0) > 0 && (event.gained.food ?? 0) > 0 && event.exchangeSource) {
+        if (isBakeBreadExchange(event)) {
           return presentationRows(event, [{
             key: 'log.bakeBread',
             params: {

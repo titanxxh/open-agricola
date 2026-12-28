@@ -1135,6 +1135,39 @@ describe('eventsToLogEntries', () => {
     ])
   })
 
+  it('maps an exchange that pays other goods with the grain as an exchange, not bake bread', () => {
+    const events = [
+      {
+        schemaVersion: 1,
+        id: '1',
+        seq: 1,
+        round: 1,
+        phase: 'work',
+        type: 'resource.exchanged',
+        visibility: 'public',
+        actorPlayerId: 'p1',
+        paid: { grain: 1, vegetable: 1 },
+        gained: { food: 5 },
+        paidFrom: { kind: 'player', playerId: 'p1' },
+        paidTo: { kind: 'supply' },
+        gainedFrom: { kind: 'supply' },
+        gainedTo: { kind: 'player', playerId: 'p1' },
+        exchangeSource: 'F063_Steamer',
+      },
+    ] satisfies GameEvent[]
+    expect(eventsToLogEntries(events, { playerNames: { p1: 'Alice' } })).toEqual([
+      {
+        key: 'log.actionDetail',
+        playerId: 'p1',
+        params: {
+          player: 'Alice',
+          action: 'F063_Steamer',
+          detailParts: { gains: { food: 5 }, costs: { grain: 1, vegetable: 1 } },
+        },
+      },
+    ])
+  })
+
   it('falls back to exchange action name for exchange events without source', () => {
     const events = [
       {
