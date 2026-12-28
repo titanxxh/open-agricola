@@ -40,6 +40,7 @@ const cardImpl = {
   listeners: [animalsListener],
   effect: {
     id: CARD_ID,
+    stageEligibility: { onRoundStart: (state, player) => reward(state, player) !== undefined },
     onRoundStart: reward,
     onBeforeEndGame: reward,
   },
