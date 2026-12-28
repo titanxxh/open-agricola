@@ -155,6 +155,7 @@ export type FenceValidationOptions = {
   availableOrdinaryFenceTokens?: number
   fenceSources?: Record<string, string>
   nonPastureAnimalCounts?: Partial<Record<AnimalKey, number>>
+  canHouseAllAnimals?: (player: PlayerFarmState) => boolean
   pastureBounds?: {
     newPastures?: Bounds
     changedPastures?: Bounds
@@ -1259,7 +1260,7 @@ export const validateFenceSelection = <T extends PlayerFarmState>(
   }
   const unplacedAnimals = settlePastureAnimals(updated, normalized, options.nonPastureAnimalCounts)
   if (options.preserveAnimalTotals) {
-    if (Object.values(unplacedAnimals).some((count) => (count ?? 0) > 0)) {
+    if (Object.keys(unplacedAnimals).length > 0 && !options.canHouseAllAnimals?.(updated)) {
       return {
         ok: false,
         error: {
@@ -1296,15 +1297,18 @@ export class Farmyard {
   private readonly player: PlayerState
   private readonly state: Readonly<GameState>
   private readonly nonPastureAnimalCounts?: () => Partial<Record<AnimalKey, number>>
+  private readonly canHouseAllAnimals?: (player: PlayerFarmState) => boolean
 
   constructor(
     player: PlayerState,
     state: Readonly<GameState>,
     nonPastureAnimalCounts?: () => Partial<Record<AnimalKey, number>>,
+    canHouseAllAnimals?: (player: PlayerFarmState) => boolean,
   ) {
     this.player = player
     this.state = state
     this.nonPastureAnimalCounts = nonPastureAnimalCounts
+    this.canHouseAllAnimals = canHouseAllAnimals
   }
 
   protected getState(): Readonly<GameState> {
@@ -1331,6 +1335,7 @@ export class Farmyard {
       ...(spec.options ?? {}),
       ...(spec.fenceSources === undefined ? {} : { fenceSources: spec.fenceSources }),
       ...(this.nonPastureAnimalCounts ? { nonPastureAnimalCounts: this.nonPastureAnimalCounts() } : {}),
+      canHouseAllAnimals: this.canHouseAllAnimals,
     }
     return validateFenceSelection(
       this.player,
