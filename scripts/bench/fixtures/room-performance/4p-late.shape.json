@@ -4,13 +4,13 @@
   "rounds": {
     "12": 68,
     "13": 78,
-    "14": 83
+    "14": 82
   },
   "commandTypes": {
     "action": 63,
     "undoAction": 2,
     "selection": 27,
-    "choice": 135,
+    "choice": 134,
     "undoStep": 1,
     "restart": 1
   },
@@ -21,13 +21,13 @@
     "choice": 50,
     "farm-select:room": 6,
     "farm-select:sow": 3,
-    "select-trigger": 11,
+    "select-trigger": 10,
     "animal-reorg": 4,
     "farm-select:stable": 5,
     "confirm-player-switch": 7,
     "feed": 3
   },
-  "commands": 229,
+  "commands": 228,
   "gameOver": true,
   "paymentChoices": 4,
   "eventTypes": {
@@ -62,7 +62,7 @@
     "farm.animalBred": 2,
     "game.ended": 1
   },
-  "finalCanonicalHash": "e508fce398b1de0b2d60b6d52e71bbff5a4b1e838a981779744cf7cdfe48a15a",
+  "finalCanonicalHash": "fe451c8ae6eb571cc2b6abc1bdd9c52799e2284fddae3efcadef69cfb6ee82e8",
   "familySizes": [
     5,
     5,
@@ -214,7 +214,7 @@
     }
   ],
   "initialSnapshotBytes": 674728,
-  "peakSnapshotBytes": 6235537,
+  "peakSnapshotBytes": 6235195,
   "peakUndoDepth": 8,
   "history": {
     "initial": {
@@ -229,10 +229,10 @@
     }
   },
   "hookCalls": {
-    "B012_Stockyard:onComputeAnimalZones": 634,
-    "C011_WildlifeReserve:onComputeAnimalZones": 654,
-    "C012_CattleFarm:onComputeAnimalZones": 590,
-    "A011_MudPatch:onComputeAnimalZones": 639,
+    "B012_Stockyard:onComputeAnimalZones": 632,
+    "C011_WildlifeReserve:onComputeAnimalZones": 652,
+    "C012_CattleFarm:onComputeAnimalZones": 588,
+    "A011_MudPatch:onComputeAnimalZones": 667,
     "C51-fishing-net-isDoable:isDoable": 962,
     "C51-fishing-net-space-isDoable:isDoable": 140,
     "D105-sculptor-before-collect:before": 158,
@@ -259,16 +259,16 @@
     "C88-carpenters-apprentice-costs-construct:computeCosts": 84,
     "C88-carpenters-apprentice-costs-stables:computeCosts": 65,
     "B128-plumber-after-place-farmer-major-improvement:after": 16,
-    "C94-stable-cleaner-anytime:anytime": 88,
+    "C94-stable-cleaner-anytime:anytime": 87,
     "E069_MelonPatch-cardfield-isdoable-sow:isDoable": 14,
     "E150-rock-beater-compute-args-place-farmer:computeArgs": 30,
-    "D144-water-worker-after-collect:after": 28,
-    "D144-water-worker-after-place-farmer:after": 28,
-    "B147-huntsman-after-collect:after": 24,
-    "E15-nail-basket-after-collect:after": 28,
-    "C36-clay-deposit-after-collect:after": 28,
+    "C36-clay-deposit-after-collect:immediatelyAfter": 15,
+    "D144-water-worker-after-collect:after": 26,
+    "D144-water-worker-after-place-farmer:after": 26,
+    "B147-huntsman-after-collect:after": 22,
+    "E15-nail-basket-after-collect:after": 26,
     "D146-porter-after-collect:after": 9,
-    "B79-corf-after-collect:after": 42,
+    "B79-corf-after-collect:after": 40,
     "E118-kindling-gatherer-after-action-space-food:after": 22,
     "B162-forest-clearer-after-collect:after": 8,
     "C51-fishing-net-opponent-fishing:before": 2
