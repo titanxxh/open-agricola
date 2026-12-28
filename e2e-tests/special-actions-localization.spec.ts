@@ -61,7 +61,7 @@ test('English titles remain visible after using and borrowing a special action c
   await page.addInitScript(() => localStorage.setItem('open-agricola-locale-v2', 'en'))
   const game = await postJson(request, `${BACKEND_URL}/api/game/new`, {
     seed: 958, maxPlayers: 2, enableFarmersOfTheMoor: true,
-    allowIncompleteFarmersOfTheMoorMinorDeal: true,
+    allowIncompleteFarmersOfTheMoorMinorDeal: true, deckIds: ['A', 'B', 'C', 'D', 'E'],
   })
   expect(game.ok).toBe(true)
   await page.goto(`${FRONTEND_URL}/?page=game&player=p1&embedded=1&devMode=1`)
