@@ -1,6 +1,6 @@
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
-import { setWorkersAtHome, familySize } from '../../shared/domain/player'
+import { setActiveWorkerCount, setWorkersAtHome, familySize } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 
 import '../../shared/cards/A/A031_DebtSecurity'
@@ -161,6 +161,22 @@ describe('D021 Recruitment parity', () => {
     expect(recruitmentOption(response)).toBeUndefined()
     expect(response.state.players[0]!.minorPlayed).toContain(NORMAL_MINOR_ID)
     expect(response.state.players[0]!.workers.filter((worker) => worker.isActive)).toHaveLength(2)
+  })
+
+  it('D021 S8: with no person left in the supply Recruitment keeps an unusable Improvements space closed', () => {
+    const session = setup({ rooms: 6 })
+    const state = session.state
+    const player = state.players[0]!
+    setActiveWorkerCount(player, 5)
+    player.workers.forEach((worker) => { worker.isNewborn = false })
+    setWorkersAtHome(state, player, 2)
+    session.loadState(state)
+    const before = session.getState()
+
+    expect(session.getActionAvailability(0)['major-improvement']).toBe(false)
+    const response = session.takeAction(0, 'major-improvement')
+    expect(response.ok).toBe(false)
+    expect(response.state).toEqual(before.state)
   })
 })
 
