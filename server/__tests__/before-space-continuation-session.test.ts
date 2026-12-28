@@ -335,6 +335,7 @@ describe('space continuations across other card effects', () => {
     player.houseType = 'clay'
     Object.assign(player.resources, resources)
     session.state.players[1]!.occupationPlayed = ['D128_BuildingTycoon']
+    Object.assign(session.state.players[1]!.resources, { wood: 5, reed: 2 })
     session.loadState(session.state)
     const housing = finishRewards(session, playCrier(session, 'house-redevelopment'))
     const [original] = session.createSessionPrivateCursor().provisionalContinuationScopes
