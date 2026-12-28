@@ -58,6 +58,7 @@ import {
 import { findPlayerById } from '../../domain/player'
 import { collectLockedFarmTileKeys } from '../../cards/card-effects'
 import { buildFenceFarmInteraction } from '../../domain/farmyard-interaction'
+import { computeFencedRegions } from '../../domain/farmyard-regions'
 import { requireActionHookRegistry, type ActionHookRegistry } from '../hooks'
 import { getMatchingListeners, collectFarmChoiceCostAdjustments } from '../../cards/card-listeners'
 import { playerCanBuildPalisades } from '../../cards/helpers/card-type'
@@ -771,6 +772,25 @@ function* selectionSubsets<T>(items: readonly T[], min: number, max: number): Ge
   }
 }
 
+const fencedRegionPattern = (player: PlayerState, edges: Set<string>): string =>
+  computeFencedRegions(edges, player).map((region) => region.fenced).join()
+
+const edgesEnclosingNothingFirst = (
+  player: PlayerState,
+  builtEdges: Iterable<string>,
+  edges: readonly string[],
+): string[] => {
+  const built = new Set(builtEdges)
+  const pattern = fencedRegionPattern(player, built)
+  const enclosingNothing = new Set(edges.filter((edge) => {
+    built.add(edge)
+    if (fencedRegionPattern(player, built) === pattern) return true
+    built.delete(edge)
+    return false
+  }))
+  return [...enclosingNothing, ...edges.filter((edge) => !enclosingNothing.has(edge))]
+}
+
 function* affordableFencePlans(
   context: ActionExecutionContext,
   request: InteractionRequest,
@@ -784,7 +804,10 @@ function* affordableFencePlans(
   const policy = borrowedPolicyWithCurrentCaps(state, player, readFenceActionPolicy(context.actionContext))
   const existing = new Set((player.fenceSegments ?? []).map((segment) => segment.edge))
   const selectable = request.farm.selectableEdges.filter((edge) => !existing.has(edge))
-  const options = fenceValidationOptions(player, playerCanBuildPalisades(player), policy, undefined, context.actionContext, player)
+  const options = {
+    ...fenceValidationOptions(player, playerCanBuildPalisades(player), policy, undefined, context.actionContext, player),
+    preserveAnimalTotals: false,
+  }
   const ordinaryReserve = fallbackOrdinaryReserve(player, policy)
   const capacity = Math.min(sourceOrdinaryCapacity(player, policy, selectedFenceSupplyCount(player, context.actionContext),
     ordinaryReserve === undefined ? 0 : fallbackFenceSupplyCount(player, context.actionContext)),
@@ -903,8 +926,11 @@ function* affordableFencePlans(
           if (fenceCount < requiredFence.length || palisadeCount < requiredPalisades.length) continue
           for (const extraPalisades of selectionSubsets(border.filter((edge) => !required.includes(edge)),
             palisadeCount - requiredPalisades.length, palisadeCount - requiredPalisades.length)) {
+            const extraFenceCount = fenceCount - requiredFence.length
             const remaining = selectable.filter((edge) => !required.includes(edge) && !extraPalisades.includes(edge))
-            for (const extraFences of selectionSubsets(remaining, fenceCount - requiredFence.length, fenceCount - requiredFence.length)) {
+            const candidates = extraFenceCount === 0 ? remaining
+              : edgesEnclosingNothingFirst(player, [...existing, ...required, ...extraPalisades], remaining)
+            for (const extraFences of selectionSubsets(candidates, extraFenceCount, extraFenceCount)) {
               yield* allocate([...requiredFence, ...extraFences], [...requiredPalisades, ...extraPalisades])
             }
           }

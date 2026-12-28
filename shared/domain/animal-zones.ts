@@ -754,6 +754,8 @@ export const canAccommodateAnimalTotals = (
   if (!animals) return false
   const zones = computeAnimalZones(player, state).map((zone) => createAccommodationWorkZone(state, zone))
   const animalKeys = animalKeysForState(state)
+  const waitingFrom = countWaitingAnimals(animals)
+  const reservedTypes = reservedAnimalTypes(zones)
   const failedStates = new Set<string>()
   const stateKey = (index: number, currentZones: AnimalAccommodationWorkZone[]) =>
     `${index}|${currentZones.map((zone) =>
@@ -764,6 +766,7 @@ export const canAccommodateAnimalTotals = (
     if (!type) return areRequiredEmptyZoneGroupsSatisfied(currentZones)
     const key = stateKey(index, currentZones)
     if (failedStates.has(key)) return false
+    if (waitingAnimalBound(currentZones, waitingFrom[index]!, reservedTypes) < animals.length - index) return false
     for (let i = 0; i < currentZones.length; i += 1) {
       const nextZone = canPlaceAnimalInWorkZone(state, player, currentZones, i, currentZones[i]!, type)
       if (!nextZone) continue
@@ -835,6 +838,13 @@ const waitingAnimalBound = (
   return bound
 }
 
+const countWaitingAnimals = (animals: readonly AnimalType[]): Partial<Record<AnimalType, number>>[] =>
+  animals.reduceRight<Partial<Record<AnimalType, number>>[]>(
+    (rows, type) => [{ ...rows[0], [type]: (rows[0]?.[type] ?? 0) + 1 }, ...rows], [{}])
+
+const reservedAnimalTypes = (zones: readonly AnimalZone[]): AnimalType[] =>
+  ALL_ANIMAL_KEYS.filter((type) => zones.some((zone) => (zone.reservedCapacity?.[type] ?? 0) > 0))
+
 export const prefillAnimalZones = (
   state: GameState,
   player: PlayerState,
@@ -868,9 +878,8 @@ export const prefillAnimalZones = (
       Math.max(0, Math.floor(player.resources[type] ?? 0) - (placed[type] ?? 0)),
     ),
   }, () => type))
-  const waitingFrom = animals.reduceRight<Partial<Record<AnimalType, number>>[]>(
-    (rows, type) => [{ ...rows[0], [type]: (rows[0]?.[type] ?? 0) + 1 }, ...rows], [{}])
-  const reservedTypes = keys.filter((type) => workZones.some((zone) => (zone.reservedCapacity?.[type] ?? 0) > 0))
+  const waitingFrom = countWaitingAnimals(animals)
+  const reservedTypes = reservedAnimalTypes(workZones)
   let best = workZones
   let bestAdded = 0
   const seen = new Set<string>()
