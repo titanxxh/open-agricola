@@ -34,6 +34,7 @@ export const F045_UndisturbedPond = defineMinorCard({
     vp: 1,
     prerequisite: "No Occupations",
     occupationPrerequisites: { max: 0 },
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

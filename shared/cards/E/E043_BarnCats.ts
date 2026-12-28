@@ -38,6 +38,7 @@ export const E043_BarnCats = defineMinorCard({
     desc: ['If you have 1/2/3/4 <STABLE>, place 1 <FOOD> on each of the next 2/3/4/5 round spaces. At the start of these rounds, you get the <FOOD>.'],
     vp: 1,
     prerequisite: '1 Stable',
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

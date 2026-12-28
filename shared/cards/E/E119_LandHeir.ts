@@ -36,6 +36,7 @@ export const E119_LandHeir = defineOccupationCard({
     category: 'BUILDING_RESOURCE_PROVIDER',
     desc: ['If you play this card in round 4 or before, place 4 <WOOD> and 4 <CLAY> on the space for round 9. At the start of this round, you get the resources.'],
     players: '1+',
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

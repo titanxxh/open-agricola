@@ -42,6 +42,7 @@ export const D111_InteriorDecorator = defineOccupationCard({
       ],
     cost: {},
     players: '1+',
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

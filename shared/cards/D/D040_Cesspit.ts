@@ -51,6 +51,7 @@ export const D040_Cesspit = defineMinorCard({
     vp: -1,
     prerequisite: '2 Fields and 1 Occupation',
     occupationPrerequisites: { min: 1 },
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

@@ -33,6 +33,7 @@ export const C078_ReedHattedToad = defineMinorCard({
     category: "BUILDING_RESOURCE_PROVIDER",
     desc: ["Add 5, 7, 9, 11, and 13 to the current round and place 1 <REED> on each corresponding round space. At the start of these rounds, you get the <REED>."],
     cost: { food: 1 },
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

@@ -30,6 +30,7 @@ export const G043_FoodStorehouse = defineMinorCard({
     desc: ["Place 2 <FOOD> on each of the remaining spaces for Rounds 8, 10, 12, and 14. At the start of these Rounds, you get the <FOOD>."],
     altCosts: [{ wood: 3 }, { clay: 3 }],
     vp: 1,
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

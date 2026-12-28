@@ -54,6 +54,7 @@ export const F109_BreadCarrier = defineOccupationCard({
     cost: {},
     players: "1+",
     implemented: true,
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

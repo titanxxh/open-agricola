@@ -53,6 +53,7 @@ export const E042_WaterGully = defineMinorCard({
     desc: ['Place 1 <CATTLE>, 1 <GRAIN>, and 1 <CATTLE> on the next 3 round spaces (in that order). At the start of these rounds, you get the respective good.'],
     cost: { stone: 1 },
     prerequisite: 'Major Well',
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

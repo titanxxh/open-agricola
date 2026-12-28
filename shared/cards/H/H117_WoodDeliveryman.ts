@@ -30,6 +30,7 @@ export const H117_WoodDeliveryman = defineOccupationCard({
     desc: ["Place 1 <WOOD> on each remaining space for Rounds 8 to 14. At the start of these Rounds, you get the <WOOD>."],
     cost: {},
     players: "1+",
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

@@ -32,6 +32,7 @@ export const CWM082_FlowerPots = defineMinorCard({
     extraVp: false,
     implemented: true,
     artUrl: '/assets/classic/CWM/CWM082.png',
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

@@ -37,6 +37,7 @@ export const G108_RentKeeper = defineOccupationCard({
     cost: {},
     players: "1+",
     implemented: true,
+    placesFutureRoundGoods: true,
   },
   impl: {
     effect: { id: CARD_ID, onBuy: plan },

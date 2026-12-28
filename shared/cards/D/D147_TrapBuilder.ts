@@ -41,6 +41,7 @@ export const D147_TrapBuilder = defineOccupationCard({
     desc: ['Each time you use the __Day Laborer__ action space, place 1 <FOOD>, 1 <FOOD>, and 1 <PIG> on the next 3 round spaces, respectively. At the start of these rounds, you get the good.'],
     cost: {},
     players: '3+',
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

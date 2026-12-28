@@ -37,6 +37,7 @@ export const D045_SheepWell = defineMinorCard({
     desc: ['Place 1 <FOOD> on each of the next round spaces, up to the number of <SHEEP> you have. At the start of these rounds, you get the <FOOD>.'],
     cost: { stone: 2 },
     vp: 2,
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

@@ -81,6 +81,7 @@ export const CWM008_BreadCarrier = defineOccupationCard({
     extraVp: false,
     implemented: true,
     artUrl: '/assets/classic/CWM/CWM008.png',
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

@@ -59,6 +59,7 @@ export const E041_MuddyWaters = defineMinorCard({
     desc: ['Alternate placing 1 <FOOD> and 1 <CLAY> on each remaining even-numbered round space, starting with <FOOD>. At the start of these rounds, you get the respective good.'],
     vp: 1,
     prerequisite: '5 Cards in Play',
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

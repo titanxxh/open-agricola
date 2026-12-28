@@ -11,5 +11,6 @@ export const G140_Acater = defineOccupationCard({
     cost: {},
     players: "3+",
     implemented: false,
+    placesFutureRoundGoods: true,
   },
 })

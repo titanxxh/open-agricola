@@ -32,6 +32,7 @@ export const E045_FruitLadder = defineMinorCard({
     desc: ['Place 1 <FOOD> on each remaining even-numbered round space. At the start of these rounds, you get the <FOOD>.'],
     vp: 1,
     cost: { wood: 2 },
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

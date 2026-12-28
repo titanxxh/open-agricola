@@ -44,6 +44,7 @@ export const H078_ReedKnife = defineMinorCard({
     desc: ["Each time you pay or discard at least 2 <REED>, place 1 <FOOD>, 1 <FOOD>, and 1 <REED> on the next 3 Round spaces (in that order). At the start of these Rounds, you get the Good."],
     cost: { wood: 1 },
     implemented: true,
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

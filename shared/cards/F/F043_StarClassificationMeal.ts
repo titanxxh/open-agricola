@@ -34,6 +34,7 @@ export const F043_StarClassificationMeal = defineMinorCard({
     cost: {},
     vp: 1,
     prerequisite: "Stone House",
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

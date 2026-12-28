@@ -31,6 +31,7 @@ export const H044_Dovecote = defineMinorCard({
     desc: ["Place 1 <FOOD> each on the remaining spaces for Rounds 10 to 14. At the start of these Rounds, you get the <FOOD>."],
     cost: { stone: 2 },
     vp: 2,
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

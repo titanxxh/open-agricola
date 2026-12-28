@@ -35,6 +35,7 @@ export const G072_MyCabbage = defineMinorCard({
     cost: { clay: 1 },
     vp: 1,
     prerequisite: "Pottery Major Improvement",
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

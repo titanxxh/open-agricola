@@ -29,6 +29,7 @@ export const F070_FlowerPots = defineMinorCard({
     desc: ["If you play this card in Round 6 or before, place 1 <VEGETABLE> on the space for Round 8. At the start of that Round, you get the <VEGETABLE>."],
     cost: { clay: 1 },
     vp: 1,
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

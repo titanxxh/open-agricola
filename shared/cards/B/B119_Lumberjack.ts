@@ -39,6 +39,7 @@ export const B119_Lumberjack = defineOccupationCard({
     desc: ['You immediately get 1 <WOOD>. Additionally, place 1 <WOOD> on each of the next round spaces, up to the number of <FENCE> you built. At the start of these rounds, you get the <WOOD>.'],
     cost: {},
     players: '1+',
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

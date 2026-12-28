@@ -61,6 +61,7 @@ export const CWM044_SiloGirl = defineOccupationCard({
     extraVp: false,
     implemented: true,
     artUrl: '/assets/classic/CWM/CWM044.png',
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

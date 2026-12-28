@@ -35,6 +35,7 @@ export const E046_WaterlilyPond = defineMinorCard({
     vp: 1,
     prerequisite: 'Exactly 2 Occupations',
     occupationPrerequisites: { min: 2, max: 2 },
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

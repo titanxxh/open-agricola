@@ -46,6 +46,7 @@ export const E108_BlackberryFarmer = defineOccupationCard({
       ],
     cost: {},
     players: '1+',
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

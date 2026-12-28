@@ -44,6 +44,7 @@ export const G046_BeanHole = defineMinorCard({
     vp: 1,
     isCookery: true,
     implemented: true,
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

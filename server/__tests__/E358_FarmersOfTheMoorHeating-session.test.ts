@@ -103,6 +103,7 @@ const prepareMajorPurchaseSession = (cardId: string) => {
     playerCount: 2,
     enableFarmersOfTheMoor: true,
     allowIncompleteFarmersOfTheMoorMinorDeal: true,
+    deckIds: ['A', 'B', 'C', 'D', 'E'],
   })
   prepareHands(session)
   const player = session.state.players[0]!

@@ -38,6 +38,7 @@ export const M076_Flatboat = defineMinorCard({
     },
     implemented: true,
     requiresFarmersOfTheMoor: true,
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

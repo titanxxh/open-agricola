@@ -82,6 +82,7 @@ export type CardDefinition = {
   blocksHouseAnimalZones?: boolean
   blocksRenovation?: boolean
   waresSalesmanGains?: readonly Partial<Resource>[]
+  placesFutureRoundGoods?: boolean
   mustBePlayedViaMinorAction?: boolean
   requiresFarmersOfTheMoor?: boolean
   heatingRoomDiscount?: number

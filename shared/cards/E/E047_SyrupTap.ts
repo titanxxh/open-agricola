@@ -55,6 +55,7 @@ export const E047_SyrupTap = defineMinorCard({
     cost: { wood: 1, stone: 1 },
     vp: 1,
     category: 'FOOD_PROVIDER',
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

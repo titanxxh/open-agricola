@@ -55,6 +55,7 @@ export const B107_Manservant = defineOccupationCard({
       ],
     cost: {},
     players: '1+',
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

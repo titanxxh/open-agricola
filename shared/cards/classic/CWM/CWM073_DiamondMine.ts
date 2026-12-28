@@ -35,6 +35,7 @@ export const CWM073_DiamondMine = defineMinorCard({
     extraVp: false,
     implemented: true,
     artUrl: '/assets/classic/CWM/CWM073.png',
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

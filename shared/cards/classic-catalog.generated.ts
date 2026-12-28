@@ -78,6 +78,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "desc": [
       "This card is an additional action space for you only. The first time you send your third or fourth family member to work, you may place that person here. Put alternating <WOOD> and <STONE>, starting with <WOOD>, on each remaining round space. At the start of those rounds, you receive the resource."
     ],
+    "placesFutureRoundGoods": true,
     "kind": "playerAction"
   },
   {
@@ -1194,6 +1195,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "extraVp": false,
     "implemented": true,
     "artUrl": "/assets/classic/CWM/CWM008.png",
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -1844,6 +1846,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "extraVp": false,
     "implemented": true,
     "artUrl": "/assets/classic/CWM/CWM043.png",
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -1862,6 +1865,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "extraVp": false,
     "implemented": true,
     "artUrl": "/assets/classic/CWM/CWM044.png",
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -2185,6 +2189,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     ],
     "artUrl": "assets/classic/CWM/CWM062.png",
     "implemented": true,
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -2413,6 +2418,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "extraVp": false,
     "implemented": true,
     "artUrl": "/assets/classic/CWM/CWM073.png",
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -2593,6 +2599,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "extraVp": false,
     "implemented": true,
     "artUrl": "/assets/classic/CWM/CWM082.png",
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -2747,6 +2754,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "extraVp": false,
     "implemented": true,
     "artUrl": "/assets/classic/CWM/CWM089.png",
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -2963,6 +2971,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "extraVp": false,
     "implemented": true,
     "artUrl": "/assets/classic/CWM/CWM100.png",
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -3222,6 +3231,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "extraVp": false,
     "implemented": true,
     "artUrl": "/assets/classic/CWM/CWM111.png",
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -3281,6 +3291,7 @@ export const classicCardDefinitions: readonly (CardDefinition & {
     "extraVp": false,
     "implemented": true,
     "artUrl": "/assets/classic/CWM/CWM114.png",
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {

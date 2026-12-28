@@ -42,6 +42,7 @@ export const M075_FuelStorage = defineMinorCard({
     vp: 1,
     implemented: true,
     requiresFarmersOfTheMoor: true,
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

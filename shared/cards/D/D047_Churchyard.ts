@@ -35,6 +35,7 @@ export const D047_Churchyard = defineMinorCard({
     cost: { stone: 1, reed: 1 },
     vp: 1,
     prerequisite: '10 Cards* in Front of You',
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

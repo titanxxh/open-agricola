@@ -34,6 +34,7 @@ export const E044_FodderBeets = defineMinorCard({
     desc: ['Place 1 <FOOD> on each remaining odd-numbered round space. At the start of these rounds, you get the <FOOD>.'],
     vp: 1,
     prerequisite: '3 Field Tiles',
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

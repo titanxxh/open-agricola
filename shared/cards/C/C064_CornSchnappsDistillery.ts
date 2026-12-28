@@ -55,6 +55,7 @@ export const C064_CornSchnappsDistillery = defineMinorCard({
     desc: ['Once per round, you can pay 1 <GRAIN> to place 1 <FOOD> on each of the next 4 round spaces. At the start of these rounds, you get the <FOOD>.'],
     cost: { wood: 1, clay: 2 },
     vp: 1,
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

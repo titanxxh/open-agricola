@@ -35,6 +35,7 @@ export const CWM111_UndisturbedPond = defineMinorCard({
     extraVp: false,
     implemented: true,
     artUrl: '/assets/classic/CWM/CWM111.png',
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

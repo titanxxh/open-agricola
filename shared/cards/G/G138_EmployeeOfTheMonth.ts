@@ -87,6 +87,7 @@ export const G138_EmployeeOfTheMonth = defineOccupationCard({
     desc: ["Place different Goods on each of the next Round spaces, up to the number of Occupations you have played before this one. At the start of these Rounds, you get the respective Good."],
     cost: {},
     players: "3+",
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

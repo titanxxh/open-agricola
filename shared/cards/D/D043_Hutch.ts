@@ -37,6 +37,7 @@ export const D043_Hutch = defineMinorCard({
     desc: ['Place 0, 1, 2, and 3 <FOOD> in this order on the next 4 round spaces. At the start of these rounds, you get the <FOOD>.'],
     cost: { wood: 1, reed: 1 },
     vp: 1,
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

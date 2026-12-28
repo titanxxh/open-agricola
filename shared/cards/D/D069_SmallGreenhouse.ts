@@ -38,6 +38,7 @@ export const D069_SmallGreenhouse = defineMinorCard({
     vp: 1,
     prerequisite: '1 Occupation',
     occupationPrerequisites: { min: 1 },
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

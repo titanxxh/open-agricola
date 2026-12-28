@@ -45,6 +45,7 @@ export const CWM100_PlumPatch = defineMinorCard({
     extraVp: false,
     implemented: true,
     artUrl: '/assets/classic/CWM/CWM100.png',
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

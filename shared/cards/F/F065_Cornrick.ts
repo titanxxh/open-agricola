@@ -30,6 +30,7 @@ export const F065_Cornrick = defineMinorCard({
     desc: ["Place 1 <GRAIN> each on the spaces for Rounds 7 and 9. At the start of these Rounds, you get the <GRAIN>."],
     cost: { food: 1 },
     prerequisite: "1 Field",
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

@@ -30,6 +30,7 @@ export const F111_DrinkerOfAbsinthe = defineOccupationCard({
     desc: ["Place 1 <FOOD> each on the spaces for Rounds 7 to 14. At the start of these Rounds, you get the <FOOD>."],
     cost: {},
     players: "1+",
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })
