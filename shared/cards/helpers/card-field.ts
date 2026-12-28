@@ -9,6 +9,7 @@ import { readCardExtraData, writeCardExtraData } from './card-state'
 import { defaultReapTrigger, type ReapTrigger } from '../../actions/helpers/reap-listener'
 import { appendImmediateEvents } from '../../events/append'
 import { BASE_SOW_AMOUNT } from '../../domain/sow-amount'
+import { getOrdinaryFieldCrops } from '../card-rule-contributions'
 
 type Crop = ExtraSowableCrop
 
@@ -40,6 +41,7 @@ export type CardFieldOptions = {
   onReap?: (ctx: CardFieldReapContext) => ActionFlow | void
   onCropRemoved?: (ctx: CardFieldCropRemovedContext) => ActionFlow | void
   extraListeners?: CardListenerRegistration[]
+  acceptsOrdinaryFieldCrops?: true
 }
 
 const RHYTHM: Readonly<Record<Crop, number>> = BASE_SOW_AMOUNT
@@ -101,6 +103,12 @@ const writeSlots = (player: PlayerState, cardId: string, slots: CardFieldSlot[])
   writeCardExtraData(player, cardId, 'cardFieldStacks', slots)
 
 const cardFieldOptions = new Map<string, CardFieldOptions>()
+
+const cardFieldCrops = (cardId: string, player: PlayerState): readonly Crop[] => {
+  const crops = cardFieldDefs.get(cardId)?.allowedCrops ?? []
+  if (!cardFieldOptions.get(cardId)?.acceptsOrdinaryFieldCrops) return crops
+  return [...new Set([...crops, ...getOrdinaryFieldCrops(player)])]
+}
 
 const appendFlowChildren = (children: ActionFlow[], flow: ActionFlow | undefined) => {
   if (!flow) return
@@ -434,7 +442,7 @@ export const mutateLogicalFields = (
     }
     const card = cardTarget(target)
     if (!card) return { ok: false, error: 'invalid-target' }
-    if (!options.allowNonSowCrop && !card.def.allowedCrops.includes(crop)) {
+    if (!options.allowNonSowCrop && !cardFieldCrops(card.cardId, player).includes(crop)) {
       return { ok: false, error: 'invalid-crop' }
     }
     if (card.slots[card.slot]) return { ok: false, error: 'occupied' }
@@ -565,7 +573,7 @@ export const mutateLogicalFields = (
     }
     const card = cardTarget(target)
     if (!card) return { ok: false, error: 'invalid-target' }
-    if (!card.def.allowedCrops.includes(crop)) return { ok: false, error: 'invalid-crop' }
+    if (!cardFieldCrops(card.cardId, player).includes(crop)) return { ok: false, error: 'invalid-crop' }
     const previous = card.slots[card.slot]
     if (!previous) return { ok: false, error: 'empty' }
     card.slots[card.slot] = { crop, remaining: amount, ...(previous.below ? { below: previous.below } : {}) }
@@ -607,7 +615,7 @@ export const makeCardFieldImpl = (
       ) return
       const slots = readSlots(player, cardId, def)
       if (slots.every((slot) => slot !== null)) return
-      const hasAny = def.allowedCrops.some((c) => (player.resources[c] ?? 0) > 0)
+      const hasAny = cardFieldCrops(cardId, player).some((c) => (player.resources[c] ?? 0) > 0)
       if (!hasAny) return
       return { doable: true }
     },
@@ -625,7 +633,7 @@ export const makeCardFieldImpl = (
           if (slots[i]) continue
           entries.push({
             tile: { row: -1, col: baseCol + i },
-            allowedCrops: [...def.allowedCrops],
+            allowedCrops: [...cardFieldCrops(cardId, player)],
             sourceCard: cardId,
             groupKey: def.capacity > 1 ? cardId : undefined,
           })
@@ -636,7 +644,7 @@ export const makeCardFieldImpl = (
       onSowExtraField: (player, tile, crop, amount) => {
         const slotIdx = tileMatchesCard(tile)
         if (slotIdx === null) return false
-        if (!def.allowedCrops.includes(crop)) return false
+        if (!cardFieldCrops(cardId, player).includes(crop)) return false
         const slots = readSlots(player, cardId, def)
         if (slots[slotIdx]) return false
         if ((player.resources[crop] ?? 0) <= 0) return false

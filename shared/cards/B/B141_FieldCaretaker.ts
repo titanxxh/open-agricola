@@ -5,9 +5,9 @@ import type { CardImpl } from '../registry'
 
 const CARD_ID = 'B141_FieldCaretaker'
 const base = makeCardFieldImpl(CARD_ID, {
-  allowedCrops: ['grain', 'vegetable', 'wood', 'stone'],
+  allowedCrops: ['grain', 'vegetable'],
   capacity: 1,
-})
+}, { acceptsOrdinaryFieldCrops: true })
 
 const cardImpl = {
   ...base,
@@ -49,7 +49,7 @@ export const B141_FieldCaretaker = defineOccupationCard({
     cost: {},
     players: '3+',
     isField: true,
-    cardField: { allowedCrops: ['grain', 'vegetable', 'wood', 'stone'], capacity: 1 },
+    cardField: { allowedCrops: ['grain', 'vegetable'], capacity: 1 },
   },
   presentation: { cardFields: true },
   impl: cardImpl,

@@ -5,9 +5,9 @@ import type { CardImpl } from '../registry'
 
 const CARD_ID = 'B113_PatchCaregiver'
 const base = makeCardFieldImpl(CARD_ID, {
-  allowedCrops: ['grain', 'vegetable', 'wood', 'stone'],
+  allowedCrops: ['grain', 'vegetable'],
   capacity: 1,
-})
+}, { acceptsOrdinaryFieldCrops: true })
 
 const cardImpl = {
   ...base,
@@ -48,7 +48,7 @@ export const B113_PatchCaregiver = defineOccupationCard({
     cost: {},
     players: '1+',
     isField: true,
-    cardField: { allowedCrops: ['grain', 'vegetable', 'wood', 'stone'], capacity: 1 },
+    cardField: { allowedCrops: ['grain', 'vegetable'], capacity: 1 },
   },
   presentation: { cardFields: true },
   impl: cardImpl,
