@@ -9,6 +9,7 @@ import type { SessionResponse } from '../../shared/session/session-core'
 import type { GameState } from '../../shared/contract/types'
 import assert from 'node:assert/strict'
 import * as audit51Family from './_helpers/audit/ae-negative-51-family'
+import { createWorkSession } from './_helpers/session-fixtures'
 
 describe('D129_LumberVirtuoso session', () => {
   const setup = (options?: {
@@ -219,5 +220,48 @@ describe('ae-negative-51-family', () => {
       assert.equal(r.state.players[0]!.stableTiles.length, 0)
       save(`D129-N2-${mode}`, r)
     }
+  })
+})
+
+describe('D129 Lumber Virtuoso discards its excess wood', () => {
+  const sessions: GameSession[] = []
+  afterEach(() => sessions.splice(0).forEach(s => s.dispose()))
+  const harvest = (wood: number, minor?: string) => {
+    const s = createWorkSession({ seed: 129, options: { playerCount: 3 }, configure: st => {
+      st.round = 4
+      st.players.forEach(p => { p.minorHand = ['__test_placeholder__']; p.occupationHand = ['__test_placeholder__']; p.resources.food = 30; markAllWorkersUsed(st, p) })
+      const p = st.players[0]!
+      p.occupationPlayed.push('D129_LumberVirtuoso')
+      if (minor) p.minorPlayed.push(minor)
+      p.resources.wood = wood
+      p.resources.reed = 0
+    } })
+    sessions.push(s)
+    const start = s.state.events.length
+    return { s, start, r: s.performRoundEnd() }
+  }
+  const offer = (r: SessionResponse) => r.interaction.stateId === 'wait'
+    && (r.interaction.sourceCard === 'D129_LumberVirtuoso' || (r.interaction.request.options ?? []).some(o => o.sourceCard === 'D129_LumberVirtuoso'))
+
+  it('discards the wood above 5 before the stables', () => {
+    const { s, start, r: first } = harvest(7)
+    assert.ok(offer(first), JSON.stringify(first.interaction))
+    if (first.interaction.stateId !== 'wait') return
+    const stables = first.interaction.request.options!.find(o => o.value !== '__skip__')!
+    const r = s.resolveChoice(0, stables.value)
+    assert.equal(r.ok, true, r.error)
+    assert.equal(r.state.players[0]!.resources.wood, 5)
+    assert.ok(r.state.events.slice(start).some(e => e.type === 'resource.moved' && e.reason === 'discard' && e.resources.wood === 2))
+  })
+
+  it('is not offered when Pine Forest forbids discarding the excess wood', () => {
+    const { r } = harvest(7, 'F075_PineForest')
+    assert.ok(!offer(r), JSON.stringify(r.interaction))
+    assert.equal(r.state.players[0]!.resources.wood, 7)
+  })
+
+  it('is still offered with exactly 5 wood under Pine Forest, since nothing is discarded', () => {
+    const { r } = harvest(5, 'F075_PineForest')
+    assert.ok(offer(r), JSON.stringify(r.interaction))
   })
 })
