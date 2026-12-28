@@ -16,6 +16,7 @@ import { getOrdinaryFieldCrops } from '../../cards/card-rule-contributions'
 import { getLogicalFields, mutateLogicalFields } from '../../cards/helpers/card-field'
 import type { SowTarget } from '../../cards/card-effects'
 import { BASE_SOW_AMOUNT } from '../../domain/sow-amount'
+import { FIELD_CROPS } from '../../contract/field-crops'
 import { validateFarmPositionSelection, buildFarmPositionSelectionRequest } from '../../domain/farm-position-selection'
 import {
   finalSowAmount,
@@ -75,7 +76,7 @@ export const isUnconditionalSow = (
   })) return false
   const permissionPlayer = {
     ...player,
-    resources: { ...player.resources, grain: 1, vegetable: 1, wood: 1, stone: 1, reed: 1 },
+    resources: { ...player.resources, ...Object.fromEntries(FIELD_CROPS.map((crop) => [crop, 1])) },
   }
   const usual = buildSowFarmInteraction(permissionPlayer)
   const constrained = buildSowFarmInteraction(permissionPlayer, actionContext)

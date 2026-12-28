@@ -100,6 +100,8 @@ const cropCount = (
   crop: PendingSowCrop,
 ) => Object.values(selections).filter((value) => value === crop).length
 
+export const NO_SOW_REMAINING = Object.fromEntries(FIELD_CROPS.map((crop) => [crop, 0])) as Record<FieldCrop, number>
+
 export const useFarmSelectionDraftPresentation = ({
   interactionPresentationPlan,
   locale,

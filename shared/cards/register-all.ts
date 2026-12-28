@@ -1346,6 +1346,7 @@ import { G112_RamWrangler } from './G/G112_RamWrangler'
 import { G113_OvenAdmirer } from './G/G113_OvenAdmirer'
 import { G114_Synergizer } from './G/G114_Synergizer'
 import { G115_Villein } from './G/G115_Villein'
+import { G116_VineyardLabor } from './G/G116_VineyardLabor'
 import { G117_BarrelMaker } from './G/G117_BarrelMaker'
 import { G118_PrimitiveMan } from './G/G118_PrimitiveMan'
 import { G119_TimberWorker } from './G/G119_TimberWorker'
@@ -3039,6 +3040,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'G113_OvenAdmirer': G113_OvenAdmirer.impl,
   'G114_Synergizer': G114_Synergizer.impl,
   'G115_Villein': G115_Villein.impl,
+  'G116_VineyardLabor': G116_VineyardLabor.impl,
   'G117_BarrelMaker': G117_BarrelMaker.impl,
   'G118_PrimitiveMan': G118_PrimitiveMan.impl,
   'G119_TimberWorker': G119_TimberWorker.impl,
