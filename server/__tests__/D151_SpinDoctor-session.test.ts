@@ -66,15 +66,6 @@ const choicesOf = (response: SessionResponse) =>
     ? response.interaction.request.options?.map((option) => option.value) ?? []
     : []
 
-const triggerOptionFor = (response: SessionResponse, sourceCard: string) => {
-  expect(response.interaction.stateId).toBe('wait')
-  if (response.interaction.stateId !== 'wait') throw new Error('expected wait')
-  expect(response.interaction.request.kind).toBe('select-trigger')
-  const option = response.interaction.request.options?.find((entry) => entry.sourceCard === sourceCard)
-  expect(option).toBeDefined()
-  return option!
-}
-
 const setupWithBrotherlyLove = () => {
   const session = setup()
   const state = session.getState().state
@@ -217,24 +208,22 @@ describe('D151 Spin Doctor native session', () => {
     finishTurn(session, response)
   })
 
-  it('selects Spin Doctor alongside Brotherly Love and rederives both triggers after undo', () => {
+  it('settles Spin Doctor in its own window before Brotherly Love and rederives it after undo', () => {
     const { session, meetingWorkerId } = setupWithBrotherlyLove()
     const before = snapshot(session.getState())
     let response = session.takeAction(0, 'traveling-players')
-    expect(triggerOptionFor(response, CARD_ID)).toBeDefined()
-    expect(triggerOptionFor(response, BROTHERLY_LOVE_ID)).toBeDefined()
+    expect(response.interaction).toMatchObject({ stateId: 'wait', sourceCard: CARD_ID, request: { kind: 'choice' } })
+    expect(JSON.stringify(response.interaction)).not.toContain(BROTHERLY_LOVE_ID)
 
-    response = session.resolveChoice(0, triggerOptionFor(response, CARD_ID).value)
+    response = advanceToSpinDoctorPlacement(session, response)
     expect(response.interaction.stateId === 'wait' ? response.interaction.sourceCard : undefined)
       .toBe(CARD_ID)
 
     const undone = session.undoStep()
     expect(undone.ok, undone.error).toBe(true)
-    expect(triggerOptionFor(undone, CARD_ID)).toBeDefined()
-    expect(triggerOptionFor(undone, BROTHERLY_LOVE_ID)).toBeDefined()
+    expect(undone.interaction).toMatchObject({ stateId: 'wait', sourceCard: CARD_ID, request: { kind: 'choice' } })
 
-    response = session.resolveChoice(0, triggerOptionFor(undone, CARD_ID).value)
-    response = advanceToSpinDoctorPlacement(session, response)
+    response = advanceToSpinDoctorPlacement(session, undone)
     expect(response.state.actionSpaces.find((space) => space.id === 'meeting-place')?.takenBy)
       .toHaveLength(1)
     expect(choicesOf(response)).toContain('allow-occupied:forest')
@@ -244,6 +233,7 @@ describe('D151 Spin Doctor native session', () => {
     expect(rejected.ok).toBe(false)
     response = session.resolveChoice(0, 'allow-occupied:forest')
     expect(response.ok, response.error).toBe(true)
+    expect(JSON.stringify(response.interaction)).not.toContain(BROTHERLY_LOVE_ID)
     expect(response.state.actionSpaces.find((space) => space.id === 'meeting-place')?.takenBy)
       .toEqual([{ playerId: response.state.players[0]!.id, workerId: meetingWorkerId }])
     expect(response.state.actionSpaces.find((space) => space.id === 'forest')?.takenBy)
@@ -258,14 +248,14 @@ describe('D151 Spin Doctor native session', () => {
     finishTurn(session, response)
   })
 
-  it('selects Brotherly Love alongside Spin Doctor without reopening the exhausted third space', () => {
+  it('offers Brotherly Love after a declined Spin Doctor without reopening the exhausted third space', () => {
     const { session, meetingWorkerId, forestWorkerId } = setupWithBrotherlyLove()
     const before = snapshot(session.getState())
     let response = session.takeAction(0, 'traveling-players')
-    expect(triggerOptionFor(response, CARD_ID)).toBeDefined()
-    expect(triggerOptionFor(response, BROTHERLY_LOVE_ID)).toBeDefined()
+    expect(response.interaction).toMatchObject({ stateId: 'wait', sourceCard: CARD_ID, request: { kind: 'choice' } })
+    expect(choicesOf(response)).toContain('__skip__')
 
-    response = session.resolveChoice(0, triggerOptionFor(response, BROTHERLY_LOVE_ID).value)
+    response = session.resolveChoice(0, '__skip__')
     expect(response.interaction.stateId === 'wait' ? response.interaction.sourceCard : undefined)
       .toBe(BROTHERLY_LOVE_ID)
     const accept = response.interaction.stateId === 'wait'

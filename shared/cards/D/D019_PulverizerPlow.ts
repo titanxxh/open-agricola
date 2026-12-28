@@ -7,7 +7,7 @@ const CARD_ID = 'D019_PulverizerPlow'
 const listener: CardListenerRegistration = {
   id: 'D19-pulverizer-plow-after-collect',
   cardIds: [CARD_ID],
-  phases: ['after'],
+  phases: ['immediatelyAfter'],
   actionSpaces: 'all',
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const gainPerRound = context.space?.gainPerRound ?? {}
