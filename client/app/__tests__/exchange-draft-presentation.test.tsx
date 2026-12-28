@@ -191,6 +191,32 @@ describe('useExchangeDraftPresentation', () => {
     expect(result.current.harvest.selections.map((selection) => selection.sourceId)).toEqual(['B104_SheepWalker', 'Major_Fireplace1'])
   })
 
+  it('limits and summarizes bake recipes by every good they pay', () => {
+    const player = mkPlayer({ resources: { ...emptyResources, grain: 2, reed: 1 } })
+    const options: ActionChoiceOption[] = [
+      { value: 'Major_Fireplace1', labelKey: 'Major_Fireplace1', quantityLimit: 2, effectPreview: { kind: 'resourceExchange', resourcesPaid: { grain: 1 }, resourcesGained: { food: 2 } } },
+      { value: 'G061_PaperOven', labelKey: 'G061_PaperOven', quantityLimit: 1, effectPreview: { kind: 'resourceExchange', resourcesPaid: { reed: 1, grain: 1 }, resourcesGained: { food: 6 } } },
+    ]
+    const pendingChoice = { promptKey: 'ui.interactionBakeBreadChoice', options, playerIndex: 0, spaceId: 'test' }
+    const { result } = renderHook(() => useExchangeDraftPresentation({
+      state: { players: [player] },
+      pendingChoice,
+      interactionPresentationPlan: { kind: 'choice-bar', suppressChoiceOptions: false, pendingChoice },
+      locale: 'en',
+      cardLabel: (id: string) => id,
+      getCardMeta: () => undefined,
+    }))
+
+    expect(result.current.bake.summary).toMatchObject({ grain: 2, reed: 1, food: 0 })
+    act(() => result.current.bake.updateCount('G061_PaperOven', 1))
+    expect(result.current.bake.summary).toMatchObject({ grain: 1, reed: 0, food: 6 })
+    expect(result.current.bake.limitById).toEqual({ Major_Fireplace1: 1, G061_PaperOven: 1 })
+    act(() => result.current.bake.updateCount('Major_Fireplace1', 2))
+    expect(result.current.bake.counts).toEqual({ G061_PaperOven: 1, Major_Fireplace1: 1 })
+    expect(result.current.bake.summary).toMatchObject({ grain: 0, reed: 0, food: 8 })
+    expect(result.current.bake.choice).toBe('bulk:Major_Fireplace1=1,G061_PaperOven=1')
+  })
+
   it('owns bake, anytime exchange, and harvest feed draft counts and payloads', () => {
     const player = mkPlayer({
       resources: { ...emptyResources, grain: 3, vegetable: 1, boar: 2 },

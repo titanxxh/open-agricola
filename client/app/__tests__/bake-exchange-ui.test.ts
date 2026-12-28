@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  bakeCountLimit,
+  bakePaidTotals,
   buildBakeExchangeInfo,
   buildBakeBulkChoice,
   hasSelectedBakeGrain,
+  isGrainOnlyBake,
 } from '../bake-exchange-ui'
 
 describe('bake exchange UI helpers', () => {
@@ -43,6 +46,26 @@ describe('bake exchange UI helpers', () => {
       { value: 'custom', labelKey: 'custom', quantityLimit: 3,
         effectPreview: { kind: 'resourceExchange', resourcesPaid: { grain: 2 }, resourcesGained: { food: 10 } } },
       { value: 'skip', labelKey: 'skip' },
-    ])).toEqual({ Major_ClayOven: { food: 7, max: 1 }, custom: { food: 5, max: 3 } })
+    ])).toEqual({
+      Major_ClayOven: { food: 7, max: 1, paid: { grain: 1 } },
+      custom: { food: 10, max: 3, paid: { grain: 2 } },
+    })
+  })
+
+  it('limits each recipe by every good it pays, after the goods other selected recipes take', () => {
+    const info = buildBakeExchangeInfo([
+      { value: 'Major_Fireplace1', labelKey: 'fireplace', quantityLimit: 3,
+        effectPreview: { kind: 'resourceExchange', resourcesPaid: { grain: 1 }, resourcesGained: { food: 2 } } },
+      { value: 'reedOven', labelKey: 'reed oven', quantityLimit: 2,
+        effectPreview: { kind: 'resourceExchange', resourcesPaid: { reed: 1, grain: 1 }, resourcesGained: { food: 6 } } },
+    ])
+    expect(isGrainOnlyBake(info.Major_Fireplace1!)).toBe(true)
+    expect(isGrainOnlyBake(info.reedOven!)).toBe(false)
+    const resources = { grain: 3, reed: 1 }
+    const totals = bakePaidTotals(info, { Major_Fireplace1: 1, reedOven: 1 })
+    expect(totals).toEqual({ grain: 2, reed: 1 })
+    expect(bakeCountLimit(info.reedOven, 1, resources, totals)).toBe(1)
+    expect(bakeCountLimit(info.Major_Fireplace1, 1, resources, totals)).toBe(2)
+    expect(bakeCountLimit(info.reedOven, 0, resources, bakePaidTotals(info, { Major_Fireplace1: 3 }))).toBe(0)
   })
 })

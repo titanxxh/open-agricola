@@ -287,6 +287,7 @@ describe('Parent Card selection setup', () => {
       enableParentCards: true,
       draftParents: false,
       parentSelectionSeed: 1,
+      deckIds: ['A', 'B', 'C', 'D', 'E'],
     } as never)
 
     expect(session.state.phase).toBe('draft')

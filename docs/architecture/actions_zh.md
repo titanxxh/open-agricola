@@ -152,6 +152,7 @@ type ActionDefinition = {
 - **供应丢弃**：`discard-goods` 把行动玩家个人供应中的木材、砖、芦苇、石头、谷物、蔬菜或食物退回公共供应。动物仍走整理流程。人、栅栏、畜栏、田上的作物和卡上的物资不在此行动内。已打出的卡可以用 `blockedVoluntaryDiscardResources` 禁止某些资源。已承诺的数量不能丢。该行动出现在普通 anytime 窗口，包括回合准备；若丢掉一种建材会让工作阶段前效果变为可执行，则在 `onBeforeWork` 之前额外提供一次。数量提交使用 `resource-quantity-select`。事实是 `reason: 'discard'` 的 `resource.moved`。测试：`server/__tests__/discard-goods-session.test.ts`。 工作阶段前的资格探测为每个候选效果单独克隆状态，保留仅修改状态而不返回 flow 的效果，并只在假设丢弃时扣除未承诺的数量。
 
 - 烤面包的配方与数量请求同时封锁 `exchange` 和 `discard-goods`，保留已提供选项所需的谷物。
+- 烤面包配方是烤面包卡一条 `bake-bread` 兑换的一次使用：付整个 `from`，其中有谷物，也可以有其他货物；数量上限按这些货物和 `max` 允许的次数计（`getPlayerBakeRates()`、`affordableBakeCount()`）。
 
 测试：`shared/session/__tests__/anytime-policy.test.ts`、`server/__tests__/{anytime-reentry-session,anytime-nested-pending,anytime-policy-negative,anytime-admission-session,exchange-batch-session}.test.ts`。
 

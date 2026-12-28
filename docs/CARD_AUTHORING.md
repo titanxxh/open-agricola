@@ -228,7 +228,7 @@ Tests: `E160_KelpGatherer-session.test.ts` (with `confirmPlayerSwitch`) and `A13
 
 ### 4.9 Anytime abilities and conversions
 
-- **Static conversion:** `meta.exchanges: [{ from, to, max?, sourceId, triggers: ['anytime' | 'harvest' | 'bake-bread'] }]` (`C109_SchnappsDistiller`).
+- **Static conversion:** `meta.exchanges: [{ from, to, max?, sourceId, triggers: ['anytime' | 'harvest' | 'bake-bread'] }]` (`C109_SchnappsDistiller`). A `bake-bread` recipe may pay other goods with its grain; each use pays the whole `from`, and `max` counts uses (`G061_PaperOven`).
 - **Conditional recipe:** `actions: ['compute-exchanges'], phases: ['computeExchanges']` returning `{ extraExchanges }` (`B101_FurnitureCarpenter`).
 - **Free-form anytime flow:** `actions: ['anytime'], phases: ['anytime']`. The listener `id` is the anytime action ID passed to `takeAnytimeAction` (`D122_ClayCarrier`).
 - **Before scoring:** `preScoring: true | 'only'`.

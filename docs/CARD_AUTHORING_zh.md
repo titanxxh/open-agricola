@@ -230,7 +230,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 
 ### 4.9 随时能力与兑换
 
-- **静态兑换：** `meta.exchanges: [{ from, to, max?, sourceId, triggers: ['anytime' | 'harvest' | 'bake-bread'] }]`（`C109_SchnappsDistiller`）。
+- **静态兑换：** `meta.exchanges: [{ from, to, max?, sourceId, triggers: ['anytime' | 'harvest' | 'bake-bread'] }]`（`C109_SchnappsDistiller`）。`bake-bread` 配方可以在谷物之外再付其他货物；每用一次付整个 `from`，`max` 按次数计（`G061_PaperOven`）。
 - **有条件的配方：** `actions: ['compute-exchanges'], phases: ['computeExchanges']` 返回 `{ extraExchanges }`（`B101_FurnitureCarpenter`）。
 - **自由形式的随时 flow：** `actions: ['anytime'], phases: ['anytime']`。listener 的 `id` 就是传给 `takeAnytimeAction` 的随时行动 ID（`D122_ClayCarrier`）。
 - **计分之前：** `preScoring: true | 'only'`。

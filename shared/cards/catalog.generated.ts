@@ -17523,7 +17523,23 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     },
     "vp": 1,
     "isBaking": true,
-    "implemented": false,
+    "ovenIdentity": true,
+    "exchanges": [
+      {
+        "from": {
+          "reed": 1,
+          "grain": 1
+        },
+        "to": {
+          "food": 6
+        },
+        "max": 1,
+        "triggers": [
+          "bake-bread"
+        ]
+      }
+    ],
+    "implemented": true,
     "kind": "minor"
   },
   {
