@@ -173,7 +173,6 @@ describe('major action purchase eligibility', () => {
       if (offered.interaction.stateId === 'wait' && offered.interaction.request.kind === 'select-trigger') {
         offered = session.resolveChoice(0, card)
       }
-      offered = choose(session, offered, (option) => option.value !== '__skip__')
     } else {
       offered = session.takeAnytimeAction(0, 'E27-piggy-bank-anytime')
     }

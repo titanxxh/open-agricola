@@ -4,6 +4,7 @@ import { setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 
 import '../../shared/cards/A/A002_ShiftingCultivation'
+import '../../shared/cards/C/C037_DwellingMound'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged, assertUndoRestored, undoRuleSnapshot } from './_helpers/negative-rule-audit'
 import * as audit02Immediate from './_helpers/audit/ae-negative-02-immediate'
@@ -52,18 +53,10 @@ const playMinor = (session: GameSession) => {
   return session.resolveChoice(0, option!.value)
 }
 
-const acceptPlow = (session: GameSession, response: SessionResponse) => {
-  expect(response.interaction).toMatchObject({ stateId: 'wait', sourceCard: CARD_ID })
-  if (response.interaction.stateId !== 'wait') return response
-  const accept = response.interaction.request.options?.find((option) => option.value !== '__skip__')
-  expect(accept).toBeDefined()
-  return session.resolveChoice(0, accept!.value)
-}
-
 describe('A002 Shifting Cultivation parity', () => {
-  it('A002 S1: paid optional plow rejects an occupied tile then accepts a legal retry and passes', () => {
+  it('A002 S1: the paid plow rejects an occupied tile then accepts a legal retry and passes', () => {
     const session = setup(2)
-    let response = acceptPlow(session, playMinor(session))
+    let response = playMinor(session)
 
     expect(response.ok, response.error).toBe(true)
     expect(response.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'farm-select' } })
@@ -85,18 +78,30 @@ describe('A002 Shifting Cultivation parity', () => {
     expect(response.state.players[0]!.fields).toContainEqual({ ...tile, stacks: [] })
   })
 
-  it('A002 S2: paid optional plow can be declined after the card passes', () => {
+  it('A002 S2: the paid plow cannot be declined after the card passes', () => {
     const session = setup(2)
-    let response = playMinor(session)
-    expect(response.interaction.stateId).toBe('wait')
-    if (response.interaction.stateId !== 'wait') throw new Error('expected optional plow')
+    const pending = playMinor(session)
+    expect(pending.interaction).toMatchObject({ stateId: 'wait', sourceCard: CARD_ID, request: { kind: 'farm-select' } })
+    if (pending.interaction.stateId !== 'wait') return
+    expect(pending.interaction.request.options?.some((option) => option.value === '__skip__') ?? false).toBe(false)
 
-    response = session.resolveChoice(0, '__skip__')
+    assertRejectedUnchanged(session, () => session.resolveChoice(0, '__skip__'))
+    assertRejectedUnchanged(session, () => session.commitSelectionChoice(0, {}))
+    expect(session.getState().state.players[0]!.resources.food).toBe(0)
+  })
 
-    expect(response.ok, response.error).toBe(true)
-    expect(response.state.players[0]!.resources.food).toBe(0)
-    expect(response.state.players[0]!.fields).toHaveLength(0)
-    expect(response.state.players[1]!.minorHand).toContain(CARD_ID)
+  it.each([[0, false], [1, true]])('A002 S4: with %i unused farmyard tiles left the card is played: %s', (unused, played) => {
+    const session = setup(2)
+    const player = session.state.players[0]!
+    const rooms = new Set(player.roomTiles.map((tile) => `${tile.row}-${tile.col}`))
+    const free = Array.from({ length: 15 }, (_, index) => ({ row: Math.floor(index / 5), col: index % 5 }))
+      .filter((tile) => !rooms.has(`${tile.row}-${tile.col}`))
+    player.fields = free.slice(unused).map((tile) => ({ ...tile, stacks: [] }))
+    session.loadState(session.state)
+    const response = openMinorPrompt(session)
+    expect(response.state.players[0]!.minorHand.includes(CARD_ID)).toBe(!played)
+    expect(response.state.players[0]!.resources.food).toBe(played ? 0 : 2)
+    expect(response.interaction.stateId === 'wait' && response.interaction.request.kind === 'farm-select').toBe(played)
   })
 
   it('A002 S3: less than two food keeps Shifting Cultivation unavailable', () => {
@@ -108,6 +113,20 @@ describe('A002 Shifting Cultivation parity', () => {
     expect(response.state.players[0]!.fields).toHaveLength(0)
     expect(response.state.players[0]!.minorHand).toContain(CARD_ID)
     expect(response.state.players[1]!.minorHand).not.toContain(CARD_ID)
+  })
+
+  it.each([[2, false], [3, true]])('A002 S5: Dwelling Mound charges 1 food for the plow, so %i food lets the card be played: %s', (food, played) => {
+    const session = setup(food)
+    session.state.players[0]!.minorPlayed = ['C037_DwellingMound']
+    session.loadState(session.state)
+    const response = openMinorPrompt(session)
+    expect(response.state.players[0]!.minorHand.includes(CARD_ID)).toBe(!played)
+    expect(response.state.players[0]!.resources.food).toBe(played ? 1 : 2)
+    if (!played) return
+    const plowed = session.commitSelectionChoice(0, { tile: { row: 0, col: 1 } })
+    expect(plowed.ok, plowed.error).toBe(true)
+    expect(plowed.state.players[0]!.resources.food).toBe(0)
+    expect(plowed.state.players[0]!.fields).toHaveLength(1)
   })
 })
 
@@ -135,7 +154,7 @@ describe('standard solo passing continuation', () => {
     const session = make(playerCount)
     const before = undoRuleSnapshot(session.getState())
     const score = session.getState().scores![0]!.total
-    const pending = acceptPlow(session, playMinor(session))
+    const pending = playMinor(session)
     expect(pending.ok, pending.error).toBe(true)
     expect(pending.interaction).toMatchObject({
       stateId: 'wait', sourceCard: CARD_ID, request: { kind: 'farm-select', farm: { farmType: 'plow' } },
@@ -188,7 +207,7 @@ describe('standard solo passing continuation', () => {
       expect(step.state.players[0]!.fields).toEqual([])
       expect(step.state.players[0]!.minorHand).toEqual([])
       assertUndoRestored(before, restored.undoAction())
-      acceptPlow(restored, playMinor(restored))
+      playMinor(restored)
       const retried = restored.commitSelectionChoice(0, { tile: { row: 0, col: 1 } })
       expect(retried.ok, retried.error).toBe(true)
       expect(retried.state.players[0]!.fields).toEqual([{ row: 0, col: 1, stacks: [] }])
@@ -200,27 +219,26 @@ describe('standard solo passing continuation', () => {
     }
   })
 
-  it('keeps a declined optional plow paid and removes the solo card once', () => {
+  it('removes the solo card once after its forced plow', () => {
     const session = make(1)
-    const pending = playMinor(session)
-    expect(pending.interaction).toMatchObject({ stateId: 'wait', sourceCard: CARD_ID })
-    const response = session.resolveChoice(0, '__skip__')
+    expect(playMinor(session).interaction).toMatchObject({ stateId: 'wait', sourceCard: CARD_ID, request: { kind: 'farm-select' } })
+    const response = session.commitSelectionChoice(0, { tile: { row: 0, col: 1 } })
     expect(response.ok, response.error).toBe(true)
     expect(response.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'confirm-next-player' } })
     expect(response.state.players[0]!.resources.food).toBe(0)
-    expect(response.state.players[0]!.fields).toEqual([])
+    expect(response.state.players[0]!.fields).toEqual([{ row: 0, col: 1, stacks: [] }])
     expect(response.state.players[0]!.minorHand).toEqual([])
     expect(response.state.events.filter(event => event.type === 'card.destroyed' && event.cardId === CARD_ID)).toHaveLength(1)
   })
 })
 
 describe('ae-negative-02-immediate', () => {
-  const { setup, requireWait, play, accept } = audit02Immediate
+  const { setup, requireWait, play } = audit02Immediate
   describe('negative audit 02 immediate effects', () => {
     it('A002 N1: Shifting Cultivation rejects an occupied field then refunds one-field play on undo', () => {
         const session = setup('A002_ShiftingCultivation', state => { state.players[0]!.resources.food = 2 })
         const before = undoRuleSnapshot(session.getState())
-        let response = accept(session, play(session, 'A002_ShiftingCultivation'))
+        let response = play(session, 'A002_ShiftingCultivation')
         const interaction = requireWait(response)
         assert(interaction.request.kind === 'farm-select')
         assert(interaction.request.farm.farmType === 'plow')

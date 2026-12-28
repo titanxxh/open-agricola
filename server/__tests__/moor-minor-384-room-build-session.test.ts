@@ -388,7 +388,7 @@ describe('M091 Routine Work', () => {
     for (const child of seq.children) {
       expect(child.type).toBe('xor')
       if (child.type !== 'xor') continue
-      expect(child.optional).toBe(true)
+      expect(child.optional).toBeUndefined()
       expect(actionIds(child).sort()).toEqual(['gain', 'gain'])
       expect(child.children).toEqual([
         expect.objectContaining({ type: 'leaf', actionId: 'gain', params: { fuel: 1 } }),

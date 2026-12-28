@@ -186,13 +186,19 @@ describe('card activation through onBuy', () => {
     expect(response.state.players[0]!.occupationPlayed).toContain(cardId)
     const remainingFood = paid ? 5 : 6
     expect(response.state.players[0]!.resources.food).toBe(remainingFood)
-    expect(response.interaction).toMatchObject({ stateId: 'wait', sourceCard: cardId, request: { kind: 'choice' } })
+    const optional = cardId !== 'D095_SiteManager'
+    expect(response.interaction).toMatchObject({
+      stateId: 'wait', sourceCard: optional ? cardId : 'Major_Fireplace1', request: { kind: 'choice' },
+    })
     const restored = restoreSession(session)
     sessions.push(restored)
     response = restored.getState()
-    if (response.interaction.stateId !== 'wait') throw new Error('Expected onBuy optional purchase')
-    const accept = response.interaction.request.options!.find((option) => option.value !== '__skip__')!
-    response = choose(restored, response, accept.value)
+    if (response.interaction.stateId !== 'wait') throw new Error('Expected onBuy purchase')
+    expect(response.interaction.request.options!.some((option) => option.value === '__skip__')).toBe(optional)
+    if (optional) {
+      const accept = response.interaction.request.options!.find((option) => option.value !== '__skip__')!
+      response = choose(restored, response, accept.value)
+    }
     if (!response.state.players[0]!.improvements.includes('Major_Fireplace1')) {
       if (response.interaction.stateId !== 'wait') throw new Error('Expected sourced improvement choice')
       expect(response.interaction.request.options?.some((option) => option.value === 'A030_BakingSheet')).toBe(false)
@@ -213,6 +219,7 @@ describe('card activation through onBuy', () => {
     const majorFee = response.state.events.find((event) => event.type === 'resource.paid' && event.sourceCardId === 'Major_Fireplace1')!
     expect(majorFee.seq).toBeGreaterThan(occupation.seq)
     expect(snapshotResponse(restored.undoAction())).toEqual(before)
+    if (!optional) return
     response = choose(restored, playOccupation(restored, cardId), '__skip__')
     expect(response.state.players[0]!.improvements).toEqual([])
     expect(response.state.players[0]!.resources).toMatchObject({ clay: 2, food: remainingFood })

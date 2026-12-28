@@ -474,22 +474,23 @@ describe('authoritative choice previews', () => {
     expect(completed.state.players[0]!.resources.wood).toBe(19)
   })
 
-  it('describes Bunny Breeder choices and permits declining its schedule', () => {
+  it('describes Bunny Breeder choices without a decline', () => {
     const session = setup('E139_BunnyBreeder', 5, false, 3, true)
     const response = session.takeAction(0, 'lessons')
     const options = choices(response)
-    expect(options.filter((option) => option.value !== '__skip__')).toHaveLength(9)
+    expect(options).toHaveLength(9)
+    expect(options.some((option) => option.value === '__skip__')).toBe(false)
     expect(effects(options[8]!.descriptionPreview)).toEqual([
       { kind: 'futureSchedule', entries: [{ round: 14, resources: { food: 9 } }] },
     ])
     const before = JSON.stringify(session.state)
     session.getState()
     expect(JSON.stringify(session.state)).toBe(before)
-    const declined = session.resolveChoice(0, '__skip__')
-    expect(declined.ok).toBe(true)
-    expect(declined.state.futureMeeples).toHaveLength(0)
-    expect(declined.state.players[0]!.resources.food).toBe(20)
-    expect(declined.state.log).toContainEqual(expect.objectContaining({ key: 'log.playOccupation' }))
+    const scheduled = session.resolveChoice(0, options[8]!.value)
+    expect(scheduled.ok).toBe(true)
+    expect(scheduled.state.futureMeeples).toEqual([expect.objectContaining({ round: 14, resources: { food: 9 } })])
+    expect(scheduled.state.players[0]!.resources.food).toBe(20)
+    expect(scheduled.state.log).toContainEqual(expect.objectContaining({ key: 'log.playOccupation' }))
   })
 
   it('keeps Hauberg ordering labels and separate alternating rewards', () => {

@@ -386,7 +386,6 @@ describe('authoritative Exchange Batch', () => {
     { useJoinery: true, reward: 'food', inHand: false, offers: 2, food: 2, fuel: 0 },
     { useJoinery: true, reward: 'fuel', inHand: false, offers: 2, food: 0, fuel: 2 },
     { useJoinery: false, reward: 'food', inHand: false, offers: 3, food: 3, fuel: 0 },
-    { useJoinery: false, reward: 'decline', inHand: false, offers: 3, food: 0, fuel: 0 },
     { useJoinery: false, reward: 'food', inHand: true, offers: 0, food: 0, fuel: 0 },
   ] as const)('rewards only unused craft buildings after real feeding and heating ($reward, used=$useJoinery, hand=$inHand)', ({ useJoinery, reward, inHand, offers, food, fuel }) => {
     const session = createSession((state) => {
@@ -416,8 +415,8 @@ describe('authoritative Exchange Batch', () => {
       if (request.kind === 'feed') response = active.resolveChoice(response.interaction.playerIndex, 'confirm', { selections: [] })
       else if (request.kind === 'heating') response = active.resolveChoice(response.interaction.playerIndex, 'confirm', { fuelUsed: request.required, woodToFuel: 0 })
       else if (request.kind === 'choice' && response.interaction.sourceCard === 'M091_RoutineWork') {
-        const choice = reward === 'decline' ? '__skip__' : request.options.find((entry) =>
-          entry.effectPreview?.resourcesGained?.[reward] === 1)?.value
+        expect(request.options.some((entry) => entry.value === '__skip__')).toBe(false)
+        const choice = request.options.find((entry) => entry.effectPreview?.resourcesGained?.[reward] === 1)?.value
         if (!choice) throw new Error('Expected the Routine Work reward')
         if (offerCount === 0) {
           const interaction = structuredClone(response.interaction)

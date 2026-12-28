@@ -5,7 +5,10 @@ import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 
 import { D095_SiteManager } from '../../shared/cards/D/D095_SiteManager'
 import '../../shared/cards/A/A085_Homekeeper'
+import '../../shared/cards/B/B075_WoodWorkshop'
+import '../../shared/cards/F/F140_Engineer'
 import { occupations } from '../../shared/cards/_lookup'
+import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit45Site from './_helpers/audit/ae-negative-45-site'
 
 const CARD_ID = 'D095_SiteManager'
@@ -131,28 +134,53 @@ const choosePayment = (
 }
 
 describe('D095 Site Manager parity', () => {
-  it('D095 S1: playing Site Manager immediately offers an optional major improvement', () => {
+  it('D095 S1: playing Site Manager immediately offers a major improvement without a skip', () => {
     const response = playSiteManager(setup({ clay: 2 }))
 
     expect(response.state.players[0]!.occupationPlayed).toContain(CARD_ID)
     expect(response.interaction.stateId).toBe('wait')
     if (response.interaction.stateId !== 'wait') return
-    expect(response.interaction.request.options?.some((option) => option.value === '__skip__')).toBe(true)
+    expect(response.interaction.request.options?.some((option) => option.value === '__skip__')).toBe(false)
     expect(JSON.stringify(response.interaction)).toContain(CARD_ID)
   })
 
-  it('D095 S2: the immediate major improvement can be declined', () => {
-    const session = setup({ clay: 2 })
+  it('D095 S2: the immediate major improvement cannot be declined', () => {
+    const session = setup({ clay: 2 }, ['Major_Fireplace1', 'Major_Fireplace2'])
     const offered = playSiteManager(session)
     expect(offered.interaction.stateId).toBe('wait')
-    if (offered.interaction.stateId !== 'wait') return
 
-    const response = session.resolveChoice(offered.interaction.playerIndex, '__skip__')
-
-    expect(response.ok, response.error).toBe(true)
-    expect(response.state.players[0]!.occupationPlayed).toContain(CARD_ID)
+    assertRejectedUnchanged(session, () => session.resolveChoice(0, '__skip__'))
+    const response = selectMajor(session, offered, 'Major_Fireplace2')
     expect(response.state.players[0]!.improvements).not.toContain('Major_Fireplace1')
-    expect(response.state.players[0]!.resources.clay).toBe(2)
+  })
+
+  it('D095 S2 unaffordable: Site Manager is played without an improvement when none can be paid', () => {
+    const response = playSiteManager(setup({ clay: 0, food: 0 }))
+    expect(response.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'confirm-next-player' } })
+    expect(response.state.players[0]!.occupationPlayed).toContain(CARD_ID)
+    expect(response.state.players[0]!.improvements).toEqual([])
+  })
+
+  it.each([
+    ['F140_Engineer', 'occupationPlayed', 'Major_Fireplace1', { clay: 1, food: 1 }],
+    ['B075_WoodWorkshop', 'minorPlayed', 'Major_Joinery', { wood: 1, stone: 2, food: 0 }],
+  ] as const)('D095 S2 funded: %s adds the missing good before the build, so the build is still offered', (funder, zone, major, resources) => {
+    const session = setup(resources, [major])
+    session.state.players[0]![zone] = [funder]
+    session.loadState(session.state)
+    const response = selectMajor(session, playSiteManager(session), major)
+    expect(response.state.players[0]!.improvements).toContain(major)
+  })
+
+  it('D095 S2 unfunded: a build that Wood Workshop cannot fund either may be skipped', () => {
+    const session = setup({ food: 0 }, ['Major_Joinery'])
+    session.state.players[0]!.minorPlayed = ['B075_WoodWorkshop']
+    session.loadState(session.state)
+    const offered = playSiteManager(session)
+    expect(offered.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'choice' } })
+    const response = session.resolveChoice(0, '__skip__')
+    expect(response.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'confirm-next-player' } })
+    expect(response.state.players[0]!.occupationPlayed).toContain(CARD_ID)
   })
 
   it('D095 S3: one food replaces one clay in the immediate Fireplace cost', () => {
@@ -224,26 +252,23 @@ describe('ae-negative-45-site', () => {
   const { CARD_ID, OTHER_OCCUPATION, setup, playSiteManager, selectMajor, choosePayment, sessions, it, optionsOf, actorOf } = audit45Site
   afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
   describe('D095 Site Manager parity', () => {
-    it('D095 S1: playing Site Manager immediately offers an optional major improvement', () => {
+    it('D095 S1: playing Site Manager immediately offers a major improvement without a skip', () => {
       const response = playSiteManager(setup({ clay: 2 }))
       expect(response.state.players[0]!.occupationPlayed).toContain(CARD_ID)
       expect(response.interaction.stateId).toBe('wait')
       if (response.interaction.stateId !== 'wait')
         return
-      expect(optionsOf(response)?.some((option) => option.value === '__skip__')).toBe(true)
+      expect(optionsOf(response)?.some((option) => option.value === '__skip__')).toBe(false)
       expect(JSON.stringify(response.interaction)).toContain(CARD_ID)
     })
-    it('D095 S2: the immediate major improvement can be declined', () => {
+    it('D095 S2: the immediate major improvement cannot be declined', () => {
       const session = setup({ clay: 2 })
       const offered = playSiteManager(session)
       expect(offered.interaction.stateId).toBe('wait')
-      if (offered.interaction.stateId !== 'wait')
-        return
-      const response = session.resolveChoice(actorOf(offered), '__skip__')
-      expect(response.ok, response.error).toBe(true)
-      expect(response.state.players[0]!.occupationPlayed).toContain(CARD_ID)
-      expect(response.state.players[0]!.improvements).not.toContain('Major_Fireplace1')
-      expect(response.state.players[0]!.resources.clay).toBe(2)
+      const rejected = session.resolveChoice(actorOf(offered), '__skip__')
+      expect(rejected.ok).toBe(false)
+      expect(rejected.interaction).toEqual(offered.interaction)
+      expect(rejected.state.players[0]!.resources.clay).toBe(2)
     })
     it('D095 S3: one food replaces one clay in the immediate Fireplace cost', () => {
       const session = setup({ clay: 1, food: 1 })

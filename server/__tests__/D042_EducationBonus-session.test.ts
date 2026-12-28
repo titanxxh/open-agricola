@@ -4,7 +4,7 @@ import { assertRuleOutcome, assertRejectedUnchanged } from './_helpers/negative-
 import * as audit35Education from './_helpers/audit/ae-negative-35-education'
 
 describe('ae-negative-35-education', () => {
-  const { sessions, save, ok, make, choose, pendingCard, trigger, finish, ready, action, buy, accept, OCC, educated, lesson } = audit35Education
+  const { sessions, save, ok, make, pendingCard, trigger, finish, ready, action, buy, accept, OCC, educated, lesson } = audit35Education
   afterEach(() => sessions.splice(0).forEach(s => s.dispose()));
   it('D042 N1 actual two improvement prerequisite purchase pays one food and gives no retroactive earlier occupation rewards', () => {
       const s = educated(3, false), r = finish(s, buy(s, 'D042_EducationBonus'));
@@ -41,13 +41,22 @@ describe('ae-negative-35-education', () => {
       save('D042-N3', { p, a, bad, control, q, attempt, target });
       assertRuleOutcome({ fields: target.state.players[0]!.fields.length, occupations: target.state.players[0]!.occupationPlayed.length }, { fields: 6, occupations: 6 });
   });
-  it('D042 N4 held cards actual opponent occupations seventh occupations and declining the sixth field give no unearned owner reward', () => {
+  it('D042 N4 held cards actual opponent occupations and seventh occupations give no unearned owner reward while the sixth field cannot be declined', () => {
       const hand = educated(1, false), held = lesson(hand, OCC[0]!);
       assert.equal(held.state.players[0]!.resources.grain, 0);
       const s = educated(7), seventh = lesson(s, OCC[6]!);
       assert.deepEqual((['grain', 'clay', 'reed', 'stone', 'vegetable'] as const).map(k => seventh.state.players[0]!.resources[k]), [0, 0, 0, 0, 0]);
-      const t = educated(6, true, 4), p = trigger(t, lesson(t, OCC[5]!, 'D042_EducationBonus'), 'D042_EducationBonus'), decline = finish(t, choose(t, p, o => o.value === '__skip__'));
-      assert.equal(decline.state.players[0]!.fields.length, 4);
+      const t = educated(6, true, 4), p = trigger(t, lesson(t, OCC[5]!, 'D042_EducationBonus'), 'D042_EducationBonus');
+      assert.ok(p.interaction.stateId === 'wait' && p.interaction.request.kind === 'farm-select');
+      assertRejectedUnchanged(t, () => t.resolveChoice(0, '__skip__'));
+      const plowed = finish(t, p);
+      assert.equal(plowed.state.players[0]!.fields.length, 5);
+      const full = educated(6, true, 5);
+      full.state.players[0]!.fields = Array.from({ length: 15 }, (_, i) => ({ row: Math.floor(i / 5), col: i % 5, stacks: [] })).filter(t => !full.state.players[0]!.roomTiles.some(room => room.row === t.row && room.col === t.col));
+      full.loadState(full.state);
+      const blocked = lesson(full, OCC[5]!);
+      assert.ok(blocked.interaction.stateId === 'wait' && blocked.interaction.request.kind === 'confirm-next-player');
+      assert.equal(blocked.state.players[0]!.fields.length, 13);
       const u = make('D042_EducationBonus', true, state => { state.players[0]!.improvements = ['Major_Fireplace1', 'Major_Well']; state.players[1]!.occupationHand = ['A125_Priest']; }), first = action(u, 0, 'reed-bank');
       ready(u);
       let opponent = ok(u.takeAction(1, 'lessons'));
@@ -56,6 +65,6 @@ describe('ae-negative-35-education', () => {
       opponent = finish(u, opponent);
       assert.equal(opponent.state.players[0]!.resources.grain, 0);
       assert.equal(pendingCard(opponent, 'D042_EducationBonus'), false);
-      save('D042-N4', { held, seventh, p, decline, first, opponent });
+      save('D042-N4', { held, seventh, p, plowed, blocked, first, opponent });
   });
 })
