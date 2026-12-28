@@ -19,7 +19,7 @@ import '../../shared/cards/E/E112_GrainThief'
 import '../../shared/cards/C/C069_LandConsolidation'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
-import { playMinor } from './_helpers/single-card-session'
+import { cardSession, disposeCardSessions, offers, offersCard, playMinor, stock } from './_helpers/single-card-session'
 import * as audit41Future from './_helpers/audit/ae-negative-41-future'
 
 const CARD_ID = 'D071_Changeover'
@@ -103,6 +103,8 @@ const passHarvest = (session: GameSession, initial: SessionResponse) => {
 }
 
 describe('D071 Changeover session', () => {
+  afterEach(disposeCardSessions)
+
   it('keeps a field left with one good by the harvest usable in the next round until it is used', () => {
     const session = setupHarvest()
     session.state.players[0]!.fields = [
@@ -196,6 +198,25 @@ describe('D071 Changeover session', () => {
     expect(response.ok, response.error).toBe(true)
     expect(response.state.players[0]!.fields[0]!.stacks).toEqual([{ kind: 'vegetable', remaining: 1 }])
     expect(session.getState().interaction.anytimeActions.map((action) => action.id)).not.toContain(ANYTIME_ID)
+  })
+
+  it.each(['minorHand', 'minorPlayed'] as const)('leaves the offer of another card after Forest as one question while Changeover is in %s', (zone) => {
+    const session = cardSession({ players: 2, round: 5 }, (player, state) => {
+      state.currentPlayerIndex = 0
+      player.minorPlayed = ['B028_ForestryStudies']
+      player[zone] = [...player[zone], CARD_ID]
+      player.occupationHand = ['A125_Priest']
+      stock(state, 'forest', { wood: 3 })
+    })
+
+    const offer = session.takeAction(0, 'forest')
+    expect(offer.interaction).toMatchObject({ stateId: 'wait', sourceCard: 'B028_ForestryStudies', request: { kind: 'choice' } })
+    expect(offers(offer).map((option) => option.value)).toContain('__skip__')
+
+    const declined = session.resolveChoice(0, '__skip__')
+    expect(declined.ok, declined.error).toBe(true)
+    expect(offersCard(declined, 'B028_ForestryStudies')).toBe(false)
+    expect(declined.state.players[0]!.resources.wood).toBe(3)
   })
 
   it('offers in the next round only the field the harvest left with one good', () => {
