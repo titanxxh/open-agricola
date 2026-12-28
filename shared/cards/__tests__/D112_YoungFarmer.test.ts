@@ -97,34 +97,8 @@ describe('D112_YoungFarmer', () => {
     expect(result).toBeUndefined()
   })
 
-  it('computeArgs adds occupied major-improvement as extra option', () => {
-    const listener = findListener('D112-young-farmer-compute-args-place-farmer')!
-    expect(listener).toBeDefined()
-    const player = createPlayer()
-    const state = createState(player)
-
-    const result = executeCardListener(listener, {
-      state, player, space: createSpace('place-farmer'),
-      actionId: 'place-farmer', phase: 'computeArgs',
-      result: { type: 'choice', options: [] },
-    } as unknown as CardListenerContext)
-    expect(result).toBeDefined()
-    expect(result!.extraOptions).toHaveLength(1)
-    expect(result!.extraOptions![0].value).toBe('allow-occupied:major-improvement')
-  })
-
-  it('computeArgs does not add when major-improvement is unoccupied', () => {
-    const listener = findListener('D112-young-farmer-compute-args-place-farmer')!
-    const player = createPlayer()
-    const state = createState(player)
-    const majorSpace = state.actionSpaces.find(s => s.id === 'major-improvement')!
-    majorSpace.takenBy = []
-
-    const result = executeCardListener(listener, {
-      state, player, space: createSpace('place-farmer'),
-      actionId: 'place-farmer', phase: 'computeArgs',
-      result: { type: 'choice', options: [] },
-    } as unknown as CardListenerContext)
-    expect(result).toBeUndefined()
+  it('adds no option to use an occupied Major Improvement space', () => {
+    expect(getRegisteredCardListeners().filter(l => l.cardIds?.includes('D112_YoungFarmer')).map(l => l.id).sort())
+      .toEqual(['D112-young-farmer-after-place-farmer', 'D112-young-farmer-before-place-farmer'])
   })
 })
