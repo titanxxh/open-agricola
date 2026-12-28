@@ -151,11 +151,15 @@ describe('E137-E145 parity', () => {
     }
     expect(r.state.futureMeeples.filter((x) => x.cardId === 'E139_BunnyBreeder')).toEqual([expect.objectContaining({ round: 8, resources: { food: 3 } })])
   })
-  it('E139 S2: the Bunny Breeder schedule may be declined', () => {
+  it('E139 S2: the Bunny Breeder schedule cannot be declined', () => {
     const s = setup({ cardId: 'E139_BunnyBreeder', played: false, playerCount: 3, round: 5 })
     let r = playOccupation(s, 'E139_BunnyBreeder')
-    if (r.interaction.stateId === 'wait') r = s.resolveChoice(r.interaction.playerIndex, '__skip__')
-    expect(r.state.futureMeeples.filter((x) => x.cardId === 'E139_BunnyBreeder')).toEqual([])
+    const values = opts(r).map((option) => option.value)
+    expect(values).toHaveLength(9)
+    expect(values).not.toContain('__skip__')
+    r = s.resolveChoice(0, '__skip__')
+    expect(r.ok).toBe(false)
+    expect(opts(r).map((option) => option.value)).toEqual(values)
   })
   it('E139 S3: scheduled Bunny Breeder food is received at the start of its round', () => {
     const s = setup({ cardId: 'E139_BunnyBreeder', played: false, playerCount: 3, round: 5 })
@@ -201,11 +205,14 @@ describe('E137-E145 parity', () => {
     if (r.interaction.stateId === 'wait') r = choose(s, r, (o) => o.effectPreview?.resourcesGained?.reed === 1)
     expect(r.state.players[0]!.resources).toMatchObject({ clay: 2, reed: 2 })
   })
-  it('E145 S4: when both resources are present the Parvenu gain may be declined', () => {
+  it('E145 S4: when both resources are present the Parvenu gain cannot be declined', () => {
     const s = setup({ cardId: 'E145_Parvenu', played: false, playerCount: 3, round: 7, resources: { clay: 2, reed: 1 } })
     let r = playOccupation(s, 'E145_Parvenu')
-    if (r.interaction.stateId === 'wait') r = s.resolveChoice(r.interaction.playerIndex, '__skip__')
-    expect(r.state.players[0]!.resources).toMatchObject({ clay: 2, reed: 1 })
+    expect(r.interaction).toMatchObject({ stateId: 'wait', sourceCard: 'E145_Parvenu' })
+    expect(opts(r)).toHaveLength(2)
+    r = s.resolveChoice(0, '__skip__')
+    expect(r.ok).toBe(false)
+    expect(r.interaction).toMatchObject({ stateId: 'wait', sourceCard: 'E145_Parvenu' })
   })
 })
 

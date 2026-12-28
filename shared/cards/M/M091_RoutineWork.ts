@@ -83,7 +83,6 @@ const tradeAppliedListener: CardListenerRegistration = {
 
 const rewardChoice = (): ActionFlow => ({
   type: 'xor',
-  optional: true,
   children: [
     gainLeaf(CARD_ID, { fuel: 1 }),
     gainLeaf(CARD_ID, { food: 1 }),

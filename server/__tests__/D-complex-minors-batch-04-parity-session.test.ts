@@ -299,7 +299,7 @@ describe('D042 Education Bonus parity', () => {
     expect(response.state.players[0]!.resources.grain).toBe(1)
   })
 
-  it('D042 S4: the sixth occupation played after Education Bonus may plow one field', () => {
+  it('D042 S4: the sixth occupation played after Education Bonus plows one field', () => {
     const session = setupMinor({ cardId: 'D042_EducationBonus', resources: { food: 1 }, played: true })
     session.state.players[0]!.occupationPlayed = OCCUPATIONS.slice(0, 5)
     session.state.players[0]!.occupationHand = [OCCUPATIONS[5]!]

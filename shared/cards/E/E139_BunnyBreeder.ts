@@ -23,11 +23,7 @@ const cardImpl = {
           }),
         )
       }
-      return {
-        type: 'xor',
-        optional: true,
-        children,
-      }
+      return children.length === 1 ? children[0] : { type: 'xor', children }
     },
   },
   reaches: [] as readonly string[],

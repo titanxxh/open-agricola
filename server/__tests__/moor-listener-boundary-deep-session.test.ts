@@ -20,7 +20,7 @@ describe('Moor remaining listener clauses', () => {
     }
   })
 
-  it.each(['food', 'fuel', 'decline'] as const)('M091 offers one %s reward per unused named craft building at feeding end', (resource) => {
+  it.each(['food', 'fuel'] as const)('M091 offers one %s reward per unused named craft building at feeding end', (resource) => {
     const session = setupMoorAudit(2, 4)
     const player = session.state.players[0]!
     player.minorPlayed = ['M091_RoutineWork']
@@ -40,7 +40,8 @@ describe('Moor remaining listener clauses', () => {
       else if (request.kind === 'choice' && response.interaction.sourceCard === 'M091_RoutineWork') {
         expect(response.state.players[0]!.resources).toMatchObject({ begging: 1, fuel: resource === 'fuel' ? 18 + offers : 18 })
         offers++
-        const choice = resource === 'decline' ? '__skip__' : request.options.find((entry) => entry.effectPreview?.resourcesGained?.[resource] === 1)?.value
+        expect(request.options.some((entry) => entry.value === '__skip__')).toBe(false)
+        const choice = request.options.find((entry) => entry.effectPreview?.resourcesGained?.[resource] === 1)?.value
         expect(choice).toBeDefined()
         response = session.resolveChoice(0, choice!)
       } else if (request.kind === 'choice') response = session.resolveChoice(response.interaction.playerIndex, '__skip__')

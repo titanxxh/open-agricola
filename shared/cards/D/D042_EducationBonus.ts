@@ -21,7 +21,6 @@ const listener: CardListenerRegistration = {
         flow: {
           type: 'leaf',
           actionId: 'plow',
-          optional: true,
           sourceCard: CARD_ID,
         },
         sourceCard: CARD_ID,

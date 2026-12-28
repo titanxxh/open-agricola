@@ -9,8 +9,17 @@ import { readCardResourceStats } from '../../shared/cards/helpers/card-state'
 import { requireActiveCardRegistry } from '../../shared/cards/active-registry'
 import { confirmPlayerSwitch } from './_helpers/pending-confirms'
 import '../../shared/cards/C/C037_DwellingMound'
+import '../../shared/cards/A/A002_ShiftingCultivation'
 import '../../shared/cards/A/A018_WheelPlow'
+import '../../shared/cards/A/A100_Curator'
+import '../../shared/cards/A/A110_Roughcaster'
+import '../../shared/cards/A/A116_WoodCutter'
+import '../../shared/cards/A/A125_Priest'
+import '../../shared/cards/B/B119_Lumberjack'
+import '../../shared/cards/C/C123_Freemason'
 import '../../shared/cards/B/B019_MoldboardPlow'
+import '../../shared/cards/D/D042_EducationBonus'
+import '../../shared/cards/F/F048_GoldenRose'
 
 const sessions: ReturnType<typeof createWorkSession>[] = []
 afterEach(() => { sessions.splice(0).forEach(session => session.dispose()) })
@@ -39,6 +48,51 @@ const restore = (session: GameSession) => {
   expect(recovered.getState().scores).toEqual(session.getState().scores)
   return recovered
 }
+
+describe('winter price of a plow a card forces', () => {
+  it.each([
+    [2, false, []], [3, true, []], [0, false, ['F048_GoldenRose']], [1, true, ['F048_GoldenRose']],
+  ] as [number, boolean, string[]][])('A002 Shifting Cultivation with %i food can be played in winter: %s, with %j', (food, playable, played) => {
+    const session = winterSession(state => {
+      state.players[0]!.minorHand = ['A002_ShiftingCultivation']
+      state.players[0]!.minorPlayed = played
+      state.players[0]!.resources.food = food
+    })
+    let response = session.takeAction(0, 'meeting-place')
+    if (response.state.players[0]!.minorHand.length > 0 && response.interaction.stateId === 'wait') {
+      const improvement = response.interaction.request.options?.find(option => option.value.startsWith('action-improvement-'))
+      if (improvement) response = session.resolveChoice(0, improvement.value)
+    }
+    expect(response.ok, response.error).toBe(true)
+    expect(response.state.players[0]!.minorHand.includes('A002_ShiftingCultivation')).toBe(!playable)
+    expect(response.state.players[0]!.resources.food).toBe(playable ? 1 : food)
+    expect(response.interaction.stateId === 'wait' && response.interaction.request.kind === 'engine-blocked').toBe(false)
+    if (!playable) return
+
+    response = session.commitSelectionChoice(0, { tile: { row: 0, col: 1 } })
+    expect(response.ok, response.error).toBe(true)
+    expect(response.state.players[0]!.resources.food).toBe(0)
+    expect(response.state.players[0]!.fields).toEqual([{ row: 0, col: 1, stacks: [] }])
+  })
+
+  it.each([[0, 0], [1, 1]])('D042 Education Bonus with %i food left plows %i field in winter without blocking', (food, fields) => {
+    const session = winterSession(state => {
+      const player = state.players[0]!
+      player.minorPlayed = ['D042_EducationBonus']
+      player.occupationPlayed = ['A110_Roughcaster', 'A100_Curator', 'C123_Freemason', 'A116_WoodCutter', 'B119_Lumberjack']
+      player.occupationHand = ['A125_Priest']
+      player.resources.food = food + 1
+    })
+    let response = session.takeAction(0, 'lessons')
+    expect(response.ok, response.error).toBe(true)
+    if (response.interaction.stateId === 'wait' && response.interaction.request.kind === 'farm-select') {
+      response = session.commitSelectionChoice(0, { tile: { row: 0, col: 1 } })
+    }
+    expect(response.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'confirm-next-player' } })
+    expect(response.state.players[0]!.fields).toHaveLength(fields)
+    expect(response.state.players[0]!.resources.food).toBe(0)
+  })
+})
 
 describe('winter plow payment explanation', () => {
   it('protects a pending plow payment from supply discard', () => {

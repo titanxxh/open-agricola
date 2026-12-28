@@ -34,7 +34,6 @@ const cardImpl = {
 
     return {
       type: 'xor' as const,
-      optional: true,
       children: [
         {
           type: 'leaf' as const,

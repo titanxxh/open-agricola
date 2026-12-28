@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, it, describe } from 'vitest'
+import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit51Family from './_helpers/audit/ae-negative-51-family'
 
 describe('ae-negative-51-family', () => {
@@ -19,8 +20,8 @@ describe('ae-negative-51-family', () => {
       save(`E126-N1-${key}`, r)
     }
   })
-  it('E126 N2 wood clay hand-only and optional decline give no Tax Collector round-start reward', () => {
-    for (const mode of ['wood', 'clay', 'hand', 'decline']) {
+  it('E126 N2 wood clay and hand-only give no Tax Collector round-start reward', () => {
+    for (const mode of ['wood', 'clay', 'hand']) {
       const s = setup('E126_TaxCollector', 5, state => {
         state.players[0]!.houseType = mode === 'clay' ? 'clay' : mode === 'wood' ? 'wood' : 'stone'
         if (mode === 'hand') {
@@ -35,5 +36,12 @@ describe('ae-negative-51-family', () => {
       assert.equal(r.state.players[0]!.resources.reed, 2)
       save(`E126-N2-${mode}`, r)
     }
+  })
+  it('E126 N3 the round-start reward in a stone house cannot be declined', () => {
+    const s = setup('E126_TaxCollector', 5, state => state.players[0]!.houseType = 'stone')
+    const r = offer(s, completeRound(s, ['grain-seeds', 'forest', 'reed-bank', 'clay-pit']), 'E126_TaxCollector')
+    assert.equal(options(r).length, 4)
+    assert.ok(options(r).every(o => !['__skip__', '__pass__'].includes(o.value)))
+    assertRejectedUnchanged(s, () => s.resolveChoice(0, '__skip__'))
   })
 })

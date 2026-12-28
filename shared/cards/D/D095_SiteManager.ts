@@ -2,7 +2,9 @@ import { defineOccupationCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookPhase } from '../../actions/hooks'
 import type { CardCostCandidate, PaymentResourceKey, PaymentResourceMap } from '../../contract/types'
+import { canStartGrantedAction } from '../helpers/granted-action'
 import type { CardImpl } from '../registry'
+import { isMajorImprovementPlayable } from '../../actions/helpers/improvement-helpers'
 
 const CARD_ID = 'D095_SiteManager'
 const BUILDING_RESOURCES = ['wood', 'clay', 'stone', 'reed'] as const
@@ -47,14 +49,20 @@ const computeCostsListener: CardListenerRegistration = {
 const cardImpl = {
   effect: {
     id: CARD_ID,
-    onBuy: () => ({
-      type: 'leaf',
-      actionId: 'improvement',
-      optional: true,
-      sourceCard: CARD_ID,
-      actionContext: { trueAction: false },
-      params: { types: ['major'] },
-    }),
+    onBuy: (state, player, _payment, context) => {
+      const build = { cardId: CARD_ID, actionId: 'improvement', actionContext: { trueAction: false }, params: { types: ['major'] } }
+      if (!canStartGrantedAction(build, state, player, context?.actionHooks)) return
+      const payable = state.availableMajorImprovements
+        .some((id) => isMajorImprovementPlayable(state, player, id, CARD_ID, undefined, context?.actionHooks))
+      return {
+        type: 'leaf',
+        actionId: 'improvement',
+        sourceCard: CARD_ID,
+        ...(payable ? {} : { optional: true }),
+        actionContext: build.actionContext,
+        params: build.params,
+      }
+    },
   },
   listeners: [computeCostsListener],
   reaches: [] as readonly string[],

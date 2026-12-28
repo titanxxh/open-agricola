@@ -11,7 +11,6 @@ const cardImpl = {
     if (!ctx?.roundPreparation && (player.houseType !== 'stone')) return
     return {
       type: 'xor',
-      optional: true,
       children: [
         { type: 'leaf', actionId: 'gain', params: { wood: 2 }, sourceCard: CARD_ID },
         { type: 'leaf', actionId: 'gain', params: { clay: 2 }, sourceCard: CARD_ID },

@@ -125,7 +125,7 @@ describe('Agricultural Implement adopted actual-action interpretation', () => {
       state.players[0]!.minorPlayed = [CARD]
       state.players[0]!.minorHand = [plow]
     } }))
-    let response = acceptCard(session, buyMinor(session, plow), plow)
+    let response = buyMinor(session, plow)
     expect(response.interaction).toMatchObject({ stateId: 'wait', sourceCard: plow, request: { kind: 'farm-select' } })
     response = session.commitSelectionChoice(0, { tile: { row: 0, col: 2 } })
     expect(response.ok, response.error).toBe(true)
