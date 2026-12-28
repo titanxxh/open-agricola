@@ -505,6 +505,15 @@ describe('D096 Furnisher parity', () => {
       .not.toBe(CARD_ID)
   })
 
+  it('D096 S7: no Furnisher prompt when no improvement can be built after the room', () => {
+    const session = setup({ resources: { wood: 5, reed: 2 } })
+    const response = buildRooms(session, 1)
+
+    expect(response.ok, response.error).toBe(true)
+    expect(response.state.players[0]!.rooms).toBe(3)
+    expect(JSON.stringify(response.interaction)).not.toContain(CARD_ID)
+  })
+
   it('D096 S6: an improvement without a wood cost is still eligible', () => {
     const session = setup({ resources: { wood: 5, reed: 2, clay: 2 }, major: true })
     let response = chooseFurnisherCount(session, buildRooms(session, 1), 1)
