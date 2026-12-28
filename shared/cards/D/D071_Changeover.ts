@@ -88,7 +88,6 @@ const changedFieldKeys = (context: CardListenerContext): Map<string, Set<string>
   for (const event of context.actionEvents ?? []) {
     if (event.type === 'farm.sown' && 'sows' in event) event.sows.forEach((sow) => addLocation(sow.location))
     if ((event.type === 'farm.cropAdded' || event.type === 'farm.cropRemoved') && 'crops' in event) event.crops.forEach((crop) => addLocation(crop.location))
-    if (event.type === 'resource.moved' && 'from' in event) addLocation(event.from)
   }
   return changed
 }
@@ -97,7 +96,7 @@ const forgetChangedFields: CardListenerRegistration = {
   id: 'D71-changeover-forget-changed-fields',
   cardIds: [CARD_ID],
   zones: ['hand', 'played'],
-  events: ['farm.sown', 'farm.cropAdded', 'farm.cropRemoved', 'resource.moved'],
+  events: ['farm.sown', 'farm.cropAdded', 'farm.cropRemoved'],
   phases: ['after'],
   scope: 'any',
   mandatory: true,
