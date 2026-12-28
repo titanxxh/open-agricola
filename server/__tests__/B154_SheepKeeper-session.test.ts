@@ -1,7 +1,8 @@
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { isCardFlagged } from '../../shared/cards/helpers/card-state'
-import { setWorkersAtHome } from '../../shared/domain/player'
+import { markAllWorkersUsed, setWorkersAtHome } from '../../shared/domain/player'
+import { autoAdvanceRoundEnd } from './_helpers/round-end'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 
 import '../../shared/cards/B/B154_SheepKeeper'
@@ -77,6 +78,12 @@ const enterInteraction = (session: GameSession) => {
   return response
 }
 
+const useGrainSeeds = (session: GameSession) => {
+  const response = session.takeAction(0, 'grain-seeds')
+  expect(response.ok, response.error).toBe(true)
+  return response
+}
+
 const anytimeIds = (response: SessionResponse) => response.interaction.anytimeActions
   .map((action) => action.id)
 
@@ -87,13 +94,12 @@ describe('B154 Sheep Keeper parity', () => {
     session.state.actionSpaces.find((space) => space.id === 'sheep-market')!.resources.sheep = 1
     let response = session.takeAction(0, 'sheep-market')
     expect(response.interaction.request.kind).toBe('animal-reorg')
-    expect(anytimeIds(response)).not.toContain(ANYTIME_ID)
+    expect(response.state.players[0]!.cardStates[CARD_ID]?.counters?.bonusVp ?? 0).toBe(0)
     response = session.resolveChoice(0, 'confirm', { zones: [{
       id: 'sheep-keeper-pasture', zoneType: 'pasture', animalType: 'sheep', animalCount: 7,
     }] })
     expect(response.ok, response.error).toBe(true)
-    expect(anytimeIds(response)).toContain(ANYTIME_ID)
-    response = session.takeAnytimeAction(0, ANYTIME_ID)
+    expect(anytimeIds(response)).not.toContain(ANYTIME_ID)
     expect(response.state.players[0]!.resources.food).toBe(2)
     expect(response.state.players[0]!.cardStates[CARD_ID]?.counters?.bonusVp).toBe(3)
   })
@@ -117,9 +123,8 @@ describe('B154 Sheep Keeper parity', () => {
       }
       session.loadState(state)
       if (played) {
-        expect(anytimeIds(enterInteraction(session))).toContain(ANYTIME_ID)
-        const response = session.takeAnytimeAction(0, ANYTIME_ID)
-        expect(response.ok, response.error).toBe(true)
+        const response = useGrainSeeds(session)
+        expect(anytimeIds(response)).not.toContain(ANYTIME_ID)
         expect(response.state.players[0]!.resources.food).toBe(2)
         expect(response.state.players[0]!.cardStates[CARD_ID]?.counters?.bonusVp).toBe(3)
       } else {
@@ -161,25 +166,61 @@ describe('B154 Sheep Keeper parity', () => {
     expect(response.state.players[0]!.cardStates[CARD_ID]?.counters?.bonusVp ?? 0).toBe(0)
   })
 
-  it('B154 S5: seven sheep on the farm grant three bonus points and two food once', () => {
+  it('B154 S5: seven sheep already on the farm grant three bonus points and two food at the next action', () => {
     const session = setup({ farmSheep: 7 })
-    const entered = enterInteraction(session)
-    expect(anytimeIds(entered)).toContain(ANYTIME_ID)
+    const response = useGrainSeeds(session)
 
-    const response = session.takeAnytimeAction(0, ANYTIME_ID)
-
-    expect(response.ok, response.error).toBe(true)
+    expect(anytimeIds(response)).not.toContain(ANYTIME_ID)
     expect(response.state.players[0]!.resources.food).toBe(2)
     expect(response.state.players[0]!.cardStates[CARD_ID]?.counters?.bonusVp).toBe(3)
     expect(isCardFlagged(response.state.players[0]!, CARD_ID)).toBe(true)
   })
 
+  it('B154 S5b: the seventh sheep born in the final breeding still pays before scoring', () => {
+    const session = setup({ farmSheep: 6 })
+    const state = session.getState().state
+    state.round = 14
+    state.players.forEach((player) => {
+      markAllWorkersUsed(state, player)
+      player.resources.food = 20
+    })
+    state.players[0]!.pastures[0]!.size = 2
+    session.loadState(state)
+
+    const response = autoAdvanceRoundEnd(session)
+
+    expect(response.ok, response.error).toBe(true)
+    expect(response.state.players[0]!.resources.sheep).toBe(7)
+    expect(response.state.players[0]!.cardStates[CARD_ID]?.counters?.bonusVp).toBe(3)
+    expect(isCardFlagged(response.state.players[0]!, CARD_ID)).toBe(true)
+  })
+
+  it('B154 S5c: six sheep after the final harvest pay nothing', () => {
+    const session = setup({ farmSheep: 5 })
+    const state = session.getState().state
+    state.round = 14
+    state.players.forEach((player) => {
+      markAllWorkersUsed(state, player)
+      player.resources.food = 20
+    })
+    session.loadState(state)
+
+    const response = autoAdvanceRoundEnd(session)
+
+    expect(response.state.players[0]!.resources.sheep).toBe(6)
+    expect(response.state.players[0]!.cardStates[CARD_ID]?.counters?.bonusVp ?? 0).toBe(0)
+  })
+
   it('B154 S6: a used Sheep Keeper cannot grant its reward again', () => {
     const session = setup({ farmSheep: 7 })
-    enterInteraction(session)
+    useGrainSeeds(session)
+    const state = session.getState().state
+    state.currentPlayerIndex = 0
+    session.loadState(state)
 
-    const response = session.takeAnytimeAction(0, ANYTIME_ID)
+    const response = session.takeAction(0, 'clay-pit')
 
+    expect(response.ok, response.error).toBe(true)
     expect(anytimeIds(response)).not.toContain(ANYTIME_ID)
     expect(response.state.players[0]!.resources.food).toBe(2)
     expect(response.state.players[0]!.cardStates[CARD_ID]?.counters?.bonusVp).toBe(3)
@@ -211,9 +252,9 @@ describe('B154 Sheep Keeper parity', () => {
 })
 
 describe('ae-negative-30-native', () => {
-  const { sessions, commands, ok, save, make, take, choice, opts, finish, play, pasture, pile, res, bonus } = audit30Native
+  const { sessions, commands, save, make, take, choice, opts, finish, play, pasture, pile, res, bonus } = audit30Native
   afterEach(() => { sessions.splice(0).forEach(s => s.dispose()); commands.splice(0); });
-  it('B154 N1 real purchase below seven then seventh placed sheep grants food and points once', () => { const b = make('B154_SheepKeeper', st => pasture(st.players[0]!, 6), false), bought = finish(b, play(b, 'B154_SheepKeeper')), s = make('B154_SheepKeeper', st => { pasture(st.players[0]!, 6); pile(st, 'sheep-market', 'sheep', 1); }), p = take(s, 0, 'sheep-market'); assert.equal(p.interaction.anytimeActions.some(a => a.id === 'B154-sheep-keeper-anytime'), false); const placed = finish(s, p); assert.ok(placed.interaction.anytimeActions.some(a => a.id === 'B154-sheep-keeper-anytime')); const r = ok(s.takeAnytimeAction(0, 'B154-sheep-keeper-anytime')); res(r, { food: 102, sheep: 7 }); assert.equal(bonus(r, 'B154_SheepKeeper'), 3); assert.equal(r.interaction.anytimeActions.some(a => a.id === 'B154-sheep-keeper-anytime'), false); const rejected = assertRejectedUnchanged(s, () => s.takeAnytimeAction(0, 'B154-sheep-keeper-anytime')); save('B154-N1', { bought, p, placed, r, rejected }); });
+  it('B154 N1 real purchase below seven then seventh placed sheep grants food and points once', () => { const b = make('B154_SheepKeeper', st => pasture(st.players[0]!, 6), false), bought = finish(b, play(b, 'B154_SheepKeeper')), s = make('B154_SheepKeeper', st => { pasture(st.players[0]!, 6); pile(st, 'sheep-market', 'sheep', 1); }), p = take(s, 0, 'sheep-market'); assert.equal(p.interaction.anytimeActions.some(a => a.id === 'B154-sheep-keeper-anytime'), false); const placed = finish(s, p); const r = placed; res(r, { food: 102, sheep: 7 }); assert.equal(bonus(r, 'B154_SheepKeeper'), 3); assert.equal(r.interaction.anytimeActions.some(a => a.id === 'B154-sheep-keeper-anytime'), false); const rejected = assertRejectedUnchanged(s, () => s.takeAnytimeAction(0, 'B154-sheep-keeper-anytime')); save('B154-N1', { bought, p, placed, r, rejected }); });
   it('B154 N2 seven or eight placed sheep reject occupation purchase', () => { for (const n of [7, 8]) {
       const s = make('B154_SheepKeeper', st => { pasture(st.players[0]!, n); st.players[0]!.occupationHand = ['B154_SheepKeeper', 'A125_Priest', 'A133_Braggart']; }, false), p = take(s, 0, 'lessons');
       assert.equal(opts(p).some(o => o.value === 'B154_SheepKeeper' && !('disabled' in o && o.disabled)), false);
