@@ -12,7 +12,6 @@ const FREE_SINGLE_ROOM_CONTEXT = {
   maxRooms: 1,
   exactCost: { max: 1 },
   trueAction: false,
-  cancelPolicy: 'forbidCancel',
 }
 
 const cardImpl = {
