@@ -81,6 +81,18 @@ describe('B035_HookKnife session', () => {
     expect(resp.state.players[0]!.resources.sheep).toBe(8)
     expect(resp.state.players[0]!.cardStates?.B035_HookKnife?.counters?.bonusVp).toBe(2)
   })
+
+  it.each([[7, 0], [8, 2]])('%i housed sheep start the next round without a prompt and hold %i VP', (sheep, vp) => {
+    const session = setup(sheep, 2)
+    const state = session.getState().state
+    state.players.forEach(player => { markAllWorkersUsed(state, player); player.resources.grain = 1 })
+    session.loadState(state)
+    const resp = session.performRoundEnd()
+    expect(resp.ok, resp.ok ? '' : resp.error).toBe(true)
+    expect(resp.state.round).toBe(6)
+    expect(resp.interaction.stateId).toBe('idle')
+    expect(resp.state.players[0]!.cardStates?.B035_HookKnife?.counters?.bonusVp ?? 0).toBe(vp)
+  })
 })
 
 describe('ae-negative-19-animals', () => {

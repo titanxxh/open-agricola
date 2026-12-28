@@ -211,6 +211,24 @@ describe('B154 Sheep Keeper parity', () => {
     expect(response.state.players[0]!.cardStates[CARD_ID]?.counters?.bonusVp ?? 0).toBe(0)
   })
 
+  it.each([[6, 0, 0], [7, 2, 3]])('B154 S5d: %i farm sheep start the next round without a prompt, with %i food and %i points', (farmSheep, food, points) => {
+    const session = setup({ farmSheep })
+    const state = session.getState().state
+    state.players.forEach((player) => {
+      markAllWorkersUsed(state, player)
+      player.resources.grain = 1
+    })
+    session.loadState(state)
+
+    const response = session.performRoundEnd()
+
+    expect(response.ok, response.error).toBe(true)
+    expect(response.state.round).toBe(6)
+    expect(response.interaction.stateId).toBe('idle')
+    expect(response.state.players[0]!.resources.food).toBe(food)
+    expect(response.state.players[0]!.cardStates[CARD_ID]?.counters?.bonusVp ?? 0).toBe(points)
+  })
+
   it('B154 S6: a used Sheep Keeper cannot grant its reward again', () => {
     const session = setup({ farmSheep: 7 })
     useGrainSeeds(session)

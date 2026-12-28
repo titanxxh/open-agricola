@@ -42,6 +42,7 @@ const cardImpl = {
   effect: {
     id: CARD_ID,
     onBuy: reward,
+    stageEligibility: { onRoundStart: (state, player) => reward(state, player) !== undefined },
     onRoundStart: reward,
     onBeforeEndGame: reward,
   },
