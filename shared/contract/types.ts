@@ -42,6 +42,7 @@ export type PaymentResourceMap = Partial<Record<PaymentResourceKey, number>>
 export type FutureMeepleResourceMap = Partial<Resource> & {
   field?: number
   stable?: number
+  fence?: number
   forest?: number
   moor?: number
 }
@@ -862,7 +863,7 @@ export type ChoiceEffectPreview =
         round: number
         endRound?: number
         resources: Partial<Resource>
-        actions?: { kind: 'field' | 'stable' | 'forest' | 'moor'; amount: number; resourcesPaid?: Partial<Resource> }[]
+        actions?: { kind: 'field' | 'stable' | 'fence' | 'forest' | 'moor'; amount: number; resourcesPaid?: Partial<Resource> }[]
         resourceCondition?: { kind: 'min-resource'; resource: keyof Resource; amount: number }
         roomType?: FutureMeepleRoomType
       }[]

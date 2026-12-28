@@ -172,6 +172,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 - `handHooks` 让手牌也能触发，`onBuy`、`onEndTurn` 和 `onBeforeEndGame` 除外（§4.20）。
 - 收获开始的范例是 `E110_Dentist`（`onStartHarvest`）。
 - 座位设置开启时（缺省），只获得非动物货物或把货物放到卡上的必选效果，会先于玩家排序自动结算；只做记录的效果无论设置开关都这样结算（[ADR 0055](adr/0055-same-timing-sources-resolve-by-a-seat-setting.md)）；不要依赖出牌顺序。每次收获的记账放在按轮次区分的卡牌状态里（`C062_CookeryExtension`；田地选择带上所属轮次，见 `A112_ScytheWorker`），随机抽取放在 action leaf 里（`M104_WildHarvest`），都不要写在阶段 hook 本身。
+- 阶段 hook 返回的 flow 根节点为 optional 时，整个激活都可跳过；跳过的激活不执行 hook，hook 写入的状态随之丢失。要保留清零计数器这类写入，把 optional leaf 放进 `seq` 再返回（`G151_BuildingPlanner`）。
 - 测试：`E090_E127-parity-session.test.ts` 走到第 4 轮收获（§5）；`harvest-late-reaction-windows-session.test.ts` 用两张同时机的卡测两种顺序。
 
 ### 4.4 "You may pay X to get Y"
@@ -236,6 +237,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 ### 4.10 未来的资源与报价
 
 - 放在未来轮次格上的资源：`futureMeeplesNode`（`A046_ClawKnife`）。
+- 放在未来轮次格上的马厩、栅栏或房间：条目写 `resources: { stable }`、`resources: { fence }` 或 `roomType`。到该轮开始时，核心把每个马厩作为可选建造提供：默认免费，条目设了 `actionContext.exactCost` 时按它支付，其他马厩折扣照常生效（`CWM045_StableDeliveryman`）。`fence` 条目只在轮次格上做标记：卡牌用 `getRuleContributions().reservedSupply.fence` 留住这些栅栏，并在 `onRoundStart` 里提供建造（`G151_BuildingPlanner`）。
 - 卡面写了往未来轮次格放 Goods 的卡，声明 `meta.placesFutureRoundGoods: true`；以后才放、或从玩家自己库存放的卡也要声明。马厩、栅栏、田、房间、人、客人和板块不是 Goods。对这类卡作出反应的卡读取打出卡的定义（`G047_CrystalBall`）。
 - 主人每次从公共供应区往未来轮次格放食物时额外加的食物：`getRuleContributions().futureRoundFoodBonus`。排程点在这次放了食物的每一格上加这些食物，记为该卡自己的条目，放物卡的条件和移除都不影响它们。食物来自玩家自己库存的请求设置 `fromPlayerSupply: true`，不加食物（`B093_Confidant`、`G140_Acater`）。
 - 一次性的未来购买：在 `onBuy` 里用 `scheduleOffersNode`，在 `onRoundStart` 上配 `scheduledOffersRoundStartFlow`（`D069_SmallGreenhouse`）。

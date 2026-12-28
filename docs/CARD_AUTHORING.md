@@ -170,6 +170,7 @@ The gate `shared/cards/__tests__/printed-timing-hooks.test.ts` checks these word
 - `handHooks` lets a hand card fire, except for `onBuy`, `onEndTurn` and `onBeforeEndGame` (§4.20).
 - A harvest-start example is `E110_Dentist` (`onStartHarvest`).
 - With the seat setting on (the default), a mandatory effect that only gains non-animal goods or stores goods on a card resolves before the player orders the rest; one that only keeps a record does so in either setting ([ADR 0055](adr/0055-same-timing-sources-resolve-by-a-seat-setting.md)); do not rely on play-zone order. Keep per-harvest bookkeeping in round-keyed card state (`C062_CookeryExtension`; a field selection tagged with its round, `A112_ScytheWorker`) and random draws in an action leaf (`M104_WildHarvest`), never in the stage hook itself.
+- A stage hook flow with an optional root makes the whole activation skippable, and a skipped activation never runs the hook, so its writes are lost. To keep a write such as clearing a counter, return the optional leaf inside a `seq` (`G151_BuildingPlanner`).
 - Tests: `E090_E127-parity-session.test.ts` reaches the round-4 harvest (§5); `harvest-late-reaction-windows-session.test.ts` orders two same-timing cards both ways.
 
 ### 4.4 "You may pay X to get Y"
@@ -234,6 +235,7 @@ Tests: `E160_KelpGatherer-session.test.ts` (with `confirmPlayerSwitch`) and `A13
 ### 4.10 Future goods and offers
 
 - Goods on future round spaces: `futureMeeplesNode` (`A046_ClawKnife`).
+- Stables, fences or rooms on future round spaces: entries with `resources: { stable }`, `resources: { fence }` or `roomType`. At that round start the core offers each stable as an optional build, free unless the entry sets `actionContext.exactCost`; other stable discounts still apply (`CWM045_StableDeliveryman`). A `fence` entry only marks the round space: the card holds the fences back with `getRuleContributions().reservedSupply.fence` and offers the build from `onRoundStart` (`G151_BuildingPlanner`).
 - A card whose text places Goods on future round spaces declares `meta.placesFutureRoundGoods: true`, also when it places them only later or from the player's own supply. Stables, fences, fields, rooms, people, guests and tiles are not Goods. A reaction to such a card reads the played card's definition (`G047_CrystalBall`).
 - Extra food each time the owner places food from the general supply on future round spaces: `getRuleContributions().futureRoundFoodBonus`. The queue point adds that food to every space the placement gives food, as the card's own entries, so the placing card's conditions and removals do not touch it. A request whose food comes from the player's own supply sets `fromPlayerSupply: true` and gets no extra food (`B093_Confidant`, `G140_Acater`).
 - A one-time future purchase: `scheduleOffersNode` in `onBuy`, with `scheduledOffersRoundStartFlow` on `onRoundStart` (`D069_SmallGreenhouse`).

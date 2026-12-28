@@ -103,6 +103,7 @@ const futureMeepleResourceKeys = new Set([
   ...REAL_RESOURCE_KEYS,
   'field',
   'stable',
+  'fence',
   'forest',
   'moor',
 ])

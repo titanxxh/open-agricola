@@ -23,6 +23,11 @@ describe('executable future request previews', () => {
     ] })
   })
 
+  it('shows fence items as round-space actions', () => {
+    const preview = describeFutureSchedule(7, { cardId: 'test', playerId: 'p1', entries: [{ round: 8, resources: { fence: 4 } }] })
+    expect(preview).toEqual({ kind: 'futureSchedule', entries: [{ round: 8, resources: {}, actions: [{ kind: 'fence', amount: 4 }] }] })
+  })
+
   it('projects consecutive deterministic writes in order for nonlinear source scoring', () => {
     const session = new GameSession(409, undefined, { playerCount: 2 })
     const state = session.state
