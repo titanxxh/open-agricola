@@ -4,6 +4,7 @@ import type { CardListenerRegistration, CardListenerContext } from '../card-list
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import { getActionStableConstructions } from '../helpers/construction-events'
+import { getStableSupplyLimit } from '../../domain/supply-tokens'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C056_FeedFence'
@@ -28,7 +29,7 @@ const afterListener: CardListenerRegistration = {
   actions: ['stables'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const stables = getActionStableConstructions(context)
-    const ownLast = getActionStableConstructions(context, context.player.id).filter(stable => stable.ordinal === 4).length
+    const ownLast = getActionStableConstructions(context, context.player.id).filter(stable => stable.ordinal === getStableSupplyLimit(context.player)).length
     const totalFood = stables.length + ownLast * 2
     if (totalFood === 0) return
     return { flow: gainLeaf(CARD_ID, { food: totalFood }), sourceCard: CARD_ID }
