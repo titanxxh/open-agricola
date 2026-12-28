@@ -335,6 +335,7 @@ A card grants a rule action by returning that action's leaf: `plow`, `sow`, `con
 | Events of this action or of the whole transaction, and who triggered the reaction | `context.actionEvents`, `context.transactionEvents`, `context.eventQuery`; `context.triggerPlayer ?? context.player` | `D171_SeniorTeacher`, `A132_Publican` |
 | Goods a player got, by any route | `actions: ['collect', 'gain', 'receive', 'exchange', 'reap']`, `phases: ['after']`. All but the exchange emit `resource.moved` (`hasResourceMovedToPlayer`); an exchange emits only `resource.exchanged` (`hasExchangeGained`). Check the recipient, not the acting player; `hasExchangeGained` leaves that to its predicate (`gainedTo`). `reap` covers only an extra field phase; for a Harvest also answer `onAfterReap` and read `harvestReapSummary[player.id].resources` | `B021_HayloftBarn` |
 | What a reap took | `actions: ['reap']`: `immediatelyAfter` runs once per crop with `extraData.crop` and `amount`; `after` runs once with `extraData.reapedCropAmounts`. `getReapedCropAmount` in `shared/actions/helpers/reap-listener.ts` reads the latter. A plain `gain` of a crop is not a reap | `B132_EstateMaster` |
+| A card handed into a player's hand by another player, by any action (passing on play, `pass-minor-card-to-left`, a card such as `H025_Dismissal`) | `events: ['card.passed'], phases: ['after']`; read `fromPlayerId`, `toPlayerId` and `cardId` of each `card.passed` in `context.ownActionEvents ?? context.actionEvents`, one event per card | `M093_FarmhandsQuarters` |
 
 ### 4.19 Less common seams
 

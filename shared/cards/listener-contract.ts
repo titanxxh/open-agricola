@@ -45,7 +45,7 @@ export const listenerEventContract = [
   'farm.animalMoved', 'farm.sown', 'farm.cropAdded', 'farm.cropRemoved', 'resource.moved',
   'farm.fieldPlowed', 'farm.roomBuilt', 'farm.stableBuilt', 'farm.fenceBuilt', 'farm.spacesUsed',
   'farm.tilesRemoved', 'worker.useCompleted', 'farm.terrainChanged',
-  'anytime.completed',
+  'anytime.completed', 'card.passed',
 ] as const satisfies readonly GameEvent['type'][]
 Object.freeze(listenerEventContract)
 export type CardListenerEvent = typeof listenerEventContract[number]

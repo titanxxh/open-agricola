@@ -337,6 +337,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 | 本次行动或整个事务的事件，以及是谁触发了反应 | `context.actionEvents`、`context.transactionEvents`、`context.eventQuery`；`context.triggerPlayer ?? context.player` | `D171_SeniorTeacher`、`A132_Publican` |
 | 玩家通过任意途径获得的货物 | `actions: ['collect', 'gain', 'receive', 'exchange', 'reap']`，`phases: ['after']`。除兑换外都产生 `resource.moved`（`hasResourceMovedToPlayer`），兑换只产生 `resource.exchanged`（`hasExchangeGained`）。核对的是收货人，不是行动者；`hasExchangeGained` 要自己传判断 `gainedTo` 的条件。`reap` 只覆盖额外田地阶段；收获时还要响应 `onAfterReap`，读取 `harvestReapSummary[player.id].resources` | `B021_HayloftBarn` |
 | 一次收割收走了什么 | `actions: ['reap']`：`immediatelyAfter` 按作物各运行一次，读取 `extraData.crop` 和 `amount`；`after` 整次运行一次，读取 `extraData.reapedCropAmounts`。后者用 `shared/actions/helpers/reap-listener.ts` 里的 `getReapedCropAmount` 读取。作物的普通 `gain` 不是收割 | `B132_EstateMaster` |
+| 别的玩家通过任何行动把一张卡交到某位玩家手里（打出时传牌、`pass-minor-card-to-left`、`H025_Dismissal` 这类卡） | `events: ['card.passed'], phases: ['after']`；在 `context.ownActionEvents ?? context.actionEvents` 中读取每个 `card.passed` 的 `fromPlayerId`、`toPlayerId` 和 `cardId`，一张卡一个事件 | `M093_FarmhandsQuarters` |
 
 ### 4.19 较少用到的 seam
 
