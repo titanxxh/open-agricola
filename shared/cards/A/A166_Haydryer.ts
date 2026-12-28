@@ -10,7 +10,7 @@ const cardImpl = {
   onBeforeHarvest: (_state, player) => {
     const pastureCount = player.pastures.length
     const cost = Math.max(0, 4 - pastureCount)
-    if (cost === 0) return gainLeaf(CARD_ID, { cattle: 1 })
+    if (cost === 0) return { type: 'seq', optional: true, promptKey: 'ui.interactionHaydryer', children: [gainLeaf(CARD_ID, { cattle: 1 })] }
     return payGainFlow({
       cardId: CARD_ID,
       cost: { food: cost },

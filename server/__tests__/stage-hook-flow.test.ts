@@ -387,7 +387,7 @@ describe('stage hook flows', () => {
     })
   })
 
-  it('makes A166_Haydryer mandatory when four pastures reduce its cost to zero', () => {
+  it('keeps A166_Haydryer optional when four pastures reduce its cost to zero', () => {
     const session = createWorkSession({ seed: 42 })
     stabilizeRandomHands(session.state.players)
     const state = session.getState().state
@@ -411,7 +411,12 @@ describe('stage hook flows', () => {
     }))
     session.loadState(state)
 
-    const response = session.performRoundEnd()
+    const offer = session.performRoundEnd()
+    expect(offer.interaction.stateId === 'wait' && offer.interaction.sourceCard).toBe('A166_Haydryer')
+    expect(offer.state.players[0]!.resources.cattle).toBe(0)
+    const accept = offer.interaction.stateId === 'wait' ? offer.interaction.request.options?.find(o => o.value !== '__skip__') : undefined
+    expect(accept).toBeDefined()
+    const response = session.resolveChoice(0, accept!.value)
 
     expect(response.state.players[0]!.resources.cattle).toBe(1)
     expect(response.interaction.stateId).toBe('wait')
