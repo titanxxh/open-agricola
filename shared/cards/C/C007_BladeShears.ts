@@ -1,4 +1,5 @@
 import { defineMinorCard } from '../card-source'
+import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C007_BladeShears'
@@ -8,6 +9,7 @@ const cardImpl = {
   id: CARD_ID,
   onBuy: (_state, player) => {
     const sheep = player.resources.sheep ?? 0
+    if (sheep <= 3) return gainLeaf(CARD_ID, { food: 3 })
     return {
       type: 'xor' as const,
       children: [
