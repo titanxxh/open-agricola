@@ -20,7 +20,10 @@ const readOccupationBaseCost = (context: CardListenerContext): Partial<Resource>
   return baseCost as Partial<Resource>
 }
 
+const remainingRoundSpaces = (state: GameState): number => Math.max(0, 14 - state.round)
+
 const canAffordMinimumSchedule = (context: CardListenerContext) => {
+  if (remainingRoundSpaces(context.state) < MIN_FUTURE_FOOD) return false
   const baseCost = readOccupationBaseCost(context)
   const options = collectOccupationActionPaymentOptions(
     context.state,
@@ -58,8 +61,8 @@ const minimumScheduleListener: CardListenerRegistration = {
 }
 
 const countChoices = (state: GameState, player: PlayerState): ActionFlow[] => {
-  const max = Math.max(2, Math.min(14 - state.round, 4))
-  return Array.from({ length: max - 1 }, (_, index) => {
+  const max = Math.min(remainingRoundSpaces(state), 4)
+  return Array.from({ length: Math.max(0, max - 1) }, (_, index) => {
     const count = index + 2
     return {
       type: 'seq' as const,
@@ -88,10 +91,9 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   onBuy: (state, player) => {
-    return {
-      type: 'xor' as const,
-      children: countChoices(state, player),
-    }
+    const children = countChoices(state, player)
+    if (children.length === 0) return
+    return { type: 'xor' as const, children }
   },
   timedRules: [{ retainAfterCardLeaves: true, key: 'after-scheduled-food', at: { kind: 'future-source', phase: 'onRoundStart' }, body: {
     kind: 'optional', body: { kind: 'xor', children: [

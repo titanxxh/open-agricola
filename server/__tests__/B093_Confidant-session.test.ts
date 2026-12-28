@@ -98,6 +98,17 @@ describe('B093 Confidant parity', () => {
     expect(scheduledRounds(response)).toEqual([13, 14])
   })
 
+  it.each([13, 14])('B093 S3b: in round %i fewer than two round spaces remain, so Confidant cannot be played', round => {
+    const session = setup({ food: 4, round })
+    const response = play(session)
+
+    expect(response.ok).toBe(false)
+    expect(session.state.players[0]!.occupationHand).toContain(CARD_ID)
+    expect(session.state.players[0]!.occupationPlayed).not.toContain(CARD_ID)
+    expect(session.state.players[0]!.resources.food).toBe(4)
+    expect(scheduledRounds(session.getState())).toEqual([])
+  })
+
   it('B093 S4: one food makes Confidant unavailable without consuming the Lessons action', () => {
     const response = play(setup({ food: 1 }))
 
