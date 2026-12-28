@@ -1,8 +1,10 @@
 import type { ActionSpace } from '../../contract/types'
 
+export const GROVE_SPACE_IDS = ['grove', 'grove-56'] as const
 export const HOLLOW_SPACE_IDS = ['hollow', 'hollow-4', 'hollow-56'] as const
 export const TRAVELING_PLAYERS_SPACE_IDS = ['traveling-players', 'traveling-players-56'] as const
 export const RESOURCE_MARKET_SPACE_IDS = ['resource-market', 'resource-market-4', 'resource-market-56'] as const
+export const WISH_CHILDREN_SPACE_IDS = ['wish-children', 'urgent-wish-children', 'modest-wish-children-56'] as const
 export const EXTENSION_56_ACCUMULATION_SPACE_IDS = ['copse-56', 'traveling-players-56', 'riverbank-forest-56', 'grove-56', 'hollow-56'] as const
 export const EXTENSION_MEEPLE_SPACE_IDS = [
   'lessons-56-2f',

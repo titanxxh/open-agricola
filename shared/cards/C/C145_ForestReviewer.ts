@@ -1,15 +1,13 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookResult } from '../../actions/hooks'
+import { GROVE_SPACE_IDS } from '../helpers/action-space-categories'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import { isSpaceOccupied } from '../../domain/space'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C145_ForestReviewer'
-const PAIRED_SPACE: Record<string, string> = {
-  forest: 'grove',
-  grove: 'forest',
-}
+const PAIR: readonly (readonly string[])[] = [['forest'], GROVE_SPACE_IDS]
 
 const listener: CardListenerRegistration = {
   id: 'C145-forest-reviewer-any-place-farmer',
@@ -18,11 +16,10 @@ const listener: CardListenerRegistration = {
   phases: ['after'],
   scope: 'any',
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    const spaceId = context.space?.id
-    if (!spaceId || !PAIRED_SPACE[spaceId]) return
-    const otherSpaceId = PAIRED_SPACE[spaceId]!
-    const otherSpace = context.state.actionSpaces.find((s) => s.id === otherSpaceId)
-    if (!otherSpace || !isSpaceOccupied(otherSpace)) return
+    const { state, space } = context
+    if (!space || !PAIR.flat().includes(space.id)) return
+    const other = PAIR.find((ids) => !ids.includes(space.id))!
+    if (!state.actionSpaces.some((candidate) => other.includes(candidate.id) && isSpaceOccupied(candidate))) return
     return { flow: gainLeaf(CARD_ID, { reed: 1 }), sourceCard: CARD_ID }
   },
 }

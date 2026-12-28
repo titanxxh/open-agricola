@@ -7,6 +7,7 @@ import type { CardImpl } from '../registry'
 import { constructUnitDiscountTrade, constructedRoomMaterial } from '../helpers/construct-cost'
 
 const CARD_ID = 'E150_RockBeater'
+const STONE_MARKET_IDS: readonly string[] = ['resource-market-4', 'resource-market-56']
 
 const computeArgsListener: CardListenerRegistration = {
   id: 'E150-rock-beater-compute-args-place-farmer',
@@ -14,12 +15,12 @@ const computeArgsListener: CardListenerRegistration = {
   phases: ['computeArgs' as ActionHookPhase],
   actions: ['place-farmer'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    const space = context.state.actionSpaces.find((s) => s.id === 'resource-market-4')
+    const space = context.state.actionSpaces.find(({ id }) => STONE_MARKET_IDS.includes(id))
     if (!space || !space.takenBy.some(worker => worker.playerId !== context.player.id)) return
     if (!space.canBeExecutedByPlayer(context.state, context.player, { actionHooks: context.actionHooks })) return
     const extraOptions: ActionChoiceOption[] = [
       {
-        value: `${OCCUPIED_SPACE_CHOICE_PREFIX}resource-market-4`,
+        value: `${OCCUPIED_SPACE_CHOICE_PREFIX}${space.id}`,
         labelKey: space.nameKey,
         sourceCard: CARD_ID,
       },

@@ -1,34 +1,27 @@
 import { defineOccupationCard } from '../card-source'
-import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
+import type { CardListenerRegistration } from '../card-listeners'
 import type { ActionHookResult } from '../../actions/hooks'
+import { RESOURCE_MARKET_SPACE_IDS } from '../helpers/action-space-categories'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'B156_StorehouseKeeper'
-const RESOURCE_MARKET_SPACES = new Set([
-  'resource-market',
-  'resource-market-4',
-])
 
 const listener: CardListenerRegistration = {
   id: 'B156-storehouse-keeper-before-place-farmer',
   cardIds: [CARD_ID],
   phases: ['before'],
-  actionSpaces: 'all',
-  handler: (context: CardListenerContext): ActionHookResult | void => {
-    const spaceId = context.space?.id
-    if (!spaceId || !RESOURCE_MARKET_SPACES.has(spaceId)) return
-    return {
-      flow: {
-        type: 'xor',
-        children: [
-          gainLeaf(CARD_ID, { clay: 1 }),
-          gainLeaf(CARD_ID, { grain: 1 }),
-        ],
-      },
-      sourceCard: CARD_ID,
-    }
-  },
+  actionSpaces: [...RESOURCE_MARKET_SPACE_IDS],
+  handler: (): ActionHookResult => ({
+    flow: {
+      type: 'xor',
+      children: [
+        gainLeaf(CARD_ID, { clay: 1 }),
+        gainLeaf(CARD_ID, { grain: 1 }),
+      ],
+    },
+    sourceCard: CARD_ID,
+  }),
 }
 
 const cardImpl = {

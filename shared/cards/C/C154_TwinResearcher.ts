@@ -1,7 +1,7 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import type { ActionHookResult } from '../../actions/hooks'
-import type { GameState } from '../../contract/types'
+import { HOLLOW_SPACE_IDS, TRAVELING_PLAYERS_SPACE_IDS } from '../helpers/action-space-categories'
 import { payGainNode } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
@@ -9,47 +9,12 @@ const CARD_ID = 'C154_TwinResearcher'
 
 type ResourceKey = 'wood' | 'clay' | 'food' | 'stone'
 
-const PAIRS: Record<string, { resource: ResourceKey; partners: string[] }> = {
-  forest: { resource: 'wood', partners: ['grove', 'copse', 'copse-add', 'grove-56', 'copse-56'] },
-  grove: { resource: 'wood', partners: ['forest', 'copse', 'copse-add', 'grove-56', 'copse-56'] },
-  copse: { resource: 'wood', partners: ['forest', 'grove', 'copse-add', 'grove-56', 'copse-56'] },
-  'copse-add': { resource: 'wood', partners: ['forest', 'grove', 'copse', 'grove-56', 'copse-56'] },
-  'grove-56': { resource: 'wood', partners: ['forest', 'grove', 'copse', 'copse-add', 'copse-56'] },
-  'copse-56': { resource: 'wood', partners: ['forest', 'grove', 'copse', 'copse-add', 'grove-56'] },
-  'clay-pit': { resource: 'clay', partners: ['hollow', 'hollow-4', 'hollow-56'] },
-  hollow: { resource: 'clay', partners: ['clay-pit', 'hollow-4', 'hollow-56'] },
-  'hollow-4': { resource: 'clay', partners: ['clay-pit', 'hollow', 'hollow-56'] },
-  'hollow-56': { resource: 'clay', partners: ['clay-pit', 'hollow', 'hollow-4'] },
-  fishing: { resource: 'food', partners: ['traveling-players', 'traveling-players-56'] },
-  'traveling-players': { resource: 'food', partners: ['fishing'] },
-  'traveling-players-56': { resource: 'food', partners: ['fishing'] },
-  'eastern-quarry': { resource: 'stone', partners: ['western-quarry'] },
-  'western-quarry': { resource: 'stone', partners: ['eastern-quarry'] },
-}
-
-const getSpaceResourceCount = (
-  state: GameState,
-  spaceId: string,
-  resource: ResourceKey,
-): number | null => {
-  const space = state.actionSpaces.find((s) => s.id === spaceId)
-  if (!space) return null
-  return space.resources[resource] ?? 0
-}
-
-const hasMatchingPartner = (
-  state: GameState,
-  resource: ResourceKey,
-  partners: string[],
-  ownCount: number,
-): boolean => {
-  for (const partnerId of partners) {
-    const partnerCount = getSpaceResourceCount(state, partnerId, resource)
-    if (partnerCount === null) continue
-    if (partnerCount === ownCount) return true
-  }
-  return false
-}
+const SAME_GOOD_SPACES: readonly { resource: ResourceKey; ids: readonly string[] }[] = [
+  { resource: 'wood', ids: ['forest', 'grove', 'copse', 'grove-56', 'copse-56', 'riverbank-forest-56'] },
+  { resource: 'clay', ids: ['clay-pit', ...HOLLOW_SPACE_IDS] },
+  { resource: 'food', ids: ['fishing', ...TRAVELING_PLAYERS_SPACE_IDS] },
+  { resource: 'stone', ids: ['eastern-quarry', 'western-quarry'] },
+]
 
 const listener: CardListenerRegistration = {
   id: 'C154-twin-researcher-before-place-farmer',
@@ -57,13 +22,12 @@ const listener: CardListenerRegistration = {
   phases: ['before'],
   actionSpaces: 'all',
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    const spaceId = context.space?.id
-    if (!spaceId) return
-    const pair = PAIRS[spaceId]
-    if (!pair) return
-    const ownCount = getSpaceResourceCount(context.state, spaceId, pair.resource)
-    if (ownCount === null) return
-    if (!hasMatchingPartner(context.state, pair.resource, pair.partners, ownCount)) return
+    const { state, space } = context
+    const group = SAME_GOOD_SPACES.find(({ ids }) => ids.includes(space.id))
+    if (!group) return
+    const amount = (candidate: typeof space) => candidate.resources[group.resource] ?? 0
+    if (!state.actionSpaces.some((other) =>
+      other.id !== space.id && group.ids.includes(other.id) && amount(other) === amount(space))) return
     if ((context.player.resources.food ?? 0) < 1) return
     return payGainNode({
       cardId: CARD_ID,

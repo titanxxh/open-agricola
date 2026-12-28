@@ -3,6 +3,7 @@ import type { CardListenerRegistration, CardListenerContext } from '../card-list
 import type { ActionHookResult } from '../../actions/hooks'
 import type { ActionFlow } from '../../contract/types'
 import { readCardExtraData, writeCardExtraData } from '../helpers/card-state'
+import { RESOURCE_MARKET_SPACE_IDS } from '../helpers/action-space-categories'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
@@ -18,9 +19,8 @@ const listener: CardListenerRegistration = {
   id: 'D156-retail-dealer-before-place-farmer',
   cardIds: [CARD_ID],
   phases: ['before'],
-  actionSpaces: 'all',
+  actionSpaces: [...RESOURCE_MARKET_SPACE_IDS],
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (context.space?.id !== 'resource-market-4') return
     const remaining = readCardExtraData<number>(context.player, CARD_ID, 'remaining') ?? 0
     if (remaining <= 0) return
     return {

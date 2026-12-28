@@ -188,7 +188,7 @@ describe('C154_TwinResearcher session', () => {
     expect(result).toBeDefined()
   })
 
-  it('triggers on copse-add when it matches forest or grove', () => {
+  it('triggers on copse when it matches forest or grove', () => {
 
     const session = new GameSession(undefined, undefined, { playerCount: 2 })
     const listener = findListener(session, 'C154-twin-researcher-before-place-farmer')!
@@ -200,12 +200,12 @@ describe('C154_TwinResearcher session', () => {
 
     const forest = ensureAccumulationSpace(state, 'forest', 'wood', 4)
     const grove = ensureAccumulationSpace(state, 'grove', 'wood', 5)
-    const copseAdd = ensureAccumulationSpace(state, 'copse-add', 'wood', 4)
+    const copse = ensureAccumulationSpace(state, 'copse', 'wood', 4)
 
     let result = session.withCtx(() => executeCardListener(listener, {
       state,
       player,
-      space: copseAdd,
+      space: copse,
       actionId: 'place-farmer',
       phase: 'before',
     } as unknown as CardListenerContext))
@@ -216,7 +216,7 @@ describe('C154_TwinResearcher session', () => {
     result = session.withCtx(() => executeCardListener(listener, {
       state,
       player,
-      space: copseAdd,
+      space: copse,
       actionId: 'place-farmer',
       phase: 'before',
     } as unknown as CardListenerContext))

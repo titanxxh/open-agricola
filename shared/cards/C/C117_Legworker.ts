@@ -3,89 +3,15 @@ import type { CardListenerContext, CardListenerRegistration } from '../card-list
 import type { ActionHookResult } from '../../actions/hooks'
 import type { GameState } from '../../contract/types'
 import { gainLeaf } from '../helpers/pay-gain-node'
+import { getAdjacentBoardActionSpaceIds } from '../helpers/round-action-topology'
 import { spaceHasPlayer } from '../../domain/space'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C117_Legworker'
 
-const COMMON_ADJACENCY: Record<string, (string | number)[]> = {
-  forest: [1, 5, 'grain-seeds', 'clay-pit'],
-  'clay-pit': [8, 'forest', 'farmland', 'reed-bank'],
-  'reed-bank': [8, 10, 'clay-pit', 'fishing', 'lessons'],
-  fishing: [10, 13, 'reed-bank', 'day-laborer'],
-  'farm-expansion': [1, 'meeting-place', 'copse', 'grove'],
-  'meeting-place': ['farm-expansion', 'grove', 'grain-seeds'],
-  'grain-seeds': ['meeting-place', 'resource-market', 'forest', 'farmland'],
-  farmland: ['grain-seeds', 'lessons', 'clay-pit', 'hollow-4'],
-  lessons: ['farmland', 'lessons-4', 'reed-bank', 'day-laborer'],
-  'day-laborer': [12, 'lessons', 'fishing', 'traveling-players'],
-  copse: ['grove', 'farm-expansion'],
-  grove: ['copse', 'resource-market', 'meeting-place', 'farm-expansion'],
-  'resource-market': ['grove', 'hollow-4', 'grain-seeds'],
-  'resource-market-4': ['grove', 'hollow-4', 'grain-seeds'],
-  'hollow-4': ['resource-market', 'resource-market-4', 'farmland', 'lessons-4'],
-  'lessons-4': ['hollow-4', 'lessons', 'traveling-players'],
-  'traveling-players': ['lessons-4', 'day-laborer'],
-}
-
-const ROUND_ADJACENCY: Record<number, (string | number)[]> = {
-  1: [2, 'farm-expansion', 'forest'],
-  2: [1, 3, 5],
-  3: [2, 4, 6],
-  4: [3, 7],
-  5: [2, 6, 8, 'forest'],
-  6: [3, 5, 7, 9],
-  7: [4, 6],
-  8: [5, 9, 10, 'clay-pit', 'reed-bank'],
-  9: [6, 8, 11],
-  10: [8, 11, 'reed-bank', 'fishing'],
-  11: [9, 10, 14],
-  12: [13, 'day-laborer'],
-  13: [12, 14, 'fishing'],
-  14: [11, 13],
-}
-
-const getRoundPosition = (state: GameState, spaceId: string): number => {
-  const idx = state.roundActionOrder.findIndex((id) => id === spaceId)
-  return idx < 0 ? -1 : idx + 1
-}
-
-const resolveNeighbourIds = (
-  state: GameState,
-  neighbours: (string | number)[] | undefined,
-): string[] => {
-  if (!neighbours) return []
-  const ids: string[] = []
-  for (const entry of neighbours) {
-    if (typeof entry === 'number') {
-      const id = state.roundActionOrder[entry - 1]
-      if (id) ids.push(id)
-    } else if (entry) {
-      ids.push(entry)
-    }
-  }
-  return ids
-}
-
-const getAdjacentSpaceIds = (state: GameState, spaceId: string): string[] => {
-  const common = COMMON_ADJACENCY[spaceId]
-  if (common) return resolveNeighbourIds(state, common)
-  const pos = getRoundPosition(state, spaceId)
-  if (pos < 0) return []
-  return resolveNeighbourIds(state, ROUND_ADJACENCY[pos])
-}
-
-export const hasAdjacentWorker = (
-  state: GameState,
-  playerId: string,
-  spaceId: string,
-): boolean => {
-  const neighbours = getAdjacentSpaceIds(state, spaceId)
-  if (neighbours.length === 0) return false
-  return neighbours.some((adj) => {
-    const space = state.actionSpaces.find((s) => s.id === adj)
-    return !!space && spaceHasPlayer(space, playerId)
-  })
+export const hasAdjacentWorker = (state: GameState, playerId: string, spaceId: string): boolean => {
+  const neighbours = getAdjacentBoardActionSpaceIds(state, spaceId)
+  return state.actionSpaces.some((space) => neighbours.includes(space.id) && spaceHasPlayer(space, playerId))
 }
 
 const listener: CardListenerRegistration = {

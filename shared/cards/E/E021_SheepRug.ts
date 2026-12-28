@@ -4,10 +4,10 @@ import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import type { ActionChoiceOption } from '../../contract/types'
 import { getAssignedAnimalsByType } from '../../domain/animals'
 import { OCCUPIED_SPACE_CHOICE_PREFIX } from '../../actions/helpers/placement-constants'
+import { WISH_CHILDREN_SPACE_IDS } from '../helpers/action-space-categories'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'E021_SheepRug'
-const WISH_SPACE_IDS = ['wish-children', 'urgent-wish-children']
 
 const countNonNewbornPeople = (
   state: CardListenerContext['state'],
@@ -27,7 +27,7 @@ const computeArgsListener: CardListenerRegistration = {
   actions: ['place-farmer'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const extraOptions: ActionChoiceOption[] = []
-    for (const spaceId of WISH_SPACE_IDS) {
+    for (const spaceId of WISH_CHILDREN_SPACE_IDS) {
       const space = context.state.actionSpaces.find((s) => s.id === spaceId)
       if (!space) continue
       if (!space.takenBy.some((worker) => worker.playerId !== context.player.id)) continue

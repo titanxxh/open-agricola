@@ -24,27 +24,13 @@ const computeArgsListener: CardListenerRegistration = {
 
     if (spaceHasPlayer(round13Space, context.player.id)) return
 
-    const n = context.state.players.length
-    if (n === 3) {
-      return {
-        extraOptions: buildExtraOptions(round13Space),
-        sourceCard: CARD_ID,
-      }
-    }
+    const seats = context.state.players.map(({ id }) => id)
+    if (seats.length < 3) return
+    const own = seats.indexOf(context.player.id)
+    const neighbours = [seats[(own + 1) % seats.length], seats.at(own - 1)]
+    if (seats.some((id) => !neighbours.includes(id) && spaceHasPlayer(round13Space, id))) return
 
-    if (n === 4) {
-      const ownerIdx = context.state.players.findIndex((p) => p.id === context.player.id)
-      if (ownerIdx < 0) return
-      const oppositeIdx = (ownerIdx + Math.floor(n / 2)) % n
-      const oppositeId = context.state.players[oppositeIdx]?.id
-      if (oppositeId && spaceHasPlayer(round13Space, oppositeId)) return
-      return {
-        extraOptions: buildExtraOptions(round13Space),
-        sourceCard: CARD_ID,
-      }
-    }
-
-    return
+    return { extraOptions: buildExtraOptions(round13Space), sourceCard: CARD_ID }
   },
 }
 
