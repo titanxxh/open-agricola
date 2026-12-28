@@ -225,6 +225,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 
 - `effect.computeBonusScore(state, player, { categories })` 返回一个数字（`A098_StableArchitect`）。
 - 游戏过程中获得的分数用 `bonus-vp` leaf。
+- 卡免除负分：`getRuleContributions().negativeScoreCategories` 列出仍会计负分的类别。计分在其他卡读取分数前把其余负分条目提到 0，并跳过其他卡给该玩家的负分（`H132_YeomanFarmer`）。
 - 测试里断言 `resp.scores` 的 `cardBonusVp` 分类。
 
 ### 4.9 随时能力与兑换

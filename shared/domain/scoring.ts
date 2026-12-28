@@ -1,13 +1,14 @@
 import {
   getCardFarmerScoreAdjustment,
   getCardHeldAnimals,
+  getCardNegativeScoreCategories,
   getHeldCropCount,
   getScoringAnimalCounts,
   getCardUnusedSpaceReduction,
   getWorkshopScoringMaterials,
 } from '../cards/card-rule-contributions'
 import { getFencedStableCount } from './pasture'
-import type { GameState, PlayerState, Resource } from '../contract/types.ts'
+import type { GameState, PlayerState, Resource, ScoreCategoryKey } from '../contract/types.ts'
 import { getFarmyardTileCount } from '../domain/farm.ts'
 import { getLogicalFields } from '../cards/helpers/card-field.ts'
 import { getUsedFarmyardTileKeys } from './farmyard-usage.ts'
@@ -34,25 +35,6 @@ import { getParentCardDefinition } from '../parents'
 import { readAllPublicCardMarkers } from '../cards/helpers/public-card-markers.ts'
 import { readAnimalHolderCounts, writeAnimalHolderCounts } from './animal-holder-state.ts'
 import { getImprovementPledge } from './pledged-improvement'
-
-type ScoreCategoryKey =
-  | 'fields'
-  | 'pastures'
-  | 'grains'
-  | 'vegetables'
-  | 'sheeps'
-  | 'boars'
-  | 'cattles'
-  | 'horses'
-  | 'empty'
-  | 'stables'
-  | 'clayRooms'
-  | 'stoneRooms'
-  | 'farmers'
-  | 'cards'
-  | 'parentCards'
-  | 'cardBonusVp'
-  | 'beggings'
 
 export type ScoreEntry =
   | { type: 'quantity'; quantity: number; score: number }
@@ -102,6 +84,7 @@ export type SolverInput = {
   ctx: BonusScoringContext
   freeHandlers: { cardId: string; handler: BonusScoreHandler }[]
   costedHandlers: { cardId: string; handler: CostedBonusHandler }[]
+  negativeScoresExempt?: boolean
 }
 
 export type SolverEntry = {
@@ -167,7 +150,8 @@ function subtractResources(
 }
 
 export function solveBonusScoring(input: SolverInput): SolverResult {
-  const { state, player, ctx, freeHandlers, costedHandlers } = input
+  const { state, player, ctx, freeHandlers, costedHandlers, negativeScoresExempt } = input
+  const counted = (score: number) => (negativeScoresExempt ? Math.max(0, score) : score)
   const playerResourcesSnapshot: Partial<Resource> = { ...player.resources }
   const workshopMaterials = costedHandlers.length ? getWorkshopScoringMaterials(player) : {}
   const costedContext = { ...ctx, workshopMaterials }
@@ -211,13 +195,13 @@ export function solveBonusScoring(input: SolverInput): SolverResult {
         resources: { ...player.resources, ...remaining },
       } as PlayerState
       const costedScore = accCombo.reduce(
-        (sum, { level }) => sum + level.score,
+        (sum, { level }) => sum + counted(level.score),
         0,
       )
       let freeScore = 0
       for (const { cardId, handler } of freeHandlers) {
         try {
-          freeScore += handler(state, playerClone, ctx)
+          freeScore += counted(handler(state, playerClone, ctx))
         } catch (err) {
           if (cardId.startsWith('CUSTOM_')) {
             console.warn(
@@ -345,6 +329,20 @@ const improvementCardEntry = (
     : { type: 'card', cardId, cardType, score: printedVp }
 }
 
+const exemptNegativeScores = (
+  categories: ScoreCategoryResult[],
+  kept: ReadonlySet<ScoreCategoryKey> | undefined,
+) => {
+  if (!kept) return
+  for (const category of categories) {
+    if (kept.has(category.key) || category.entries.every((entry) => entry.score >= 0)) continue
+    category.entries = category.key === 'cardBonusVp'
+      ? category.entries.filter((entry) => entry.score >= 0)
+      : category.entries.map((entry) => ({ ...entry, score: Math.max(0, entry.score) }))
+    category.total = category.entries.reduce((sum, entry) => sum + entry.score, 0)
+  }
+}
+
 const applyPostScoreAdjustment = (
   categories: ScoreCategoryResult[],
   score: number,
@@ -396,7 +394,11 @@ export const computeScores = (authoritativeState: GameState): PlayerScoreSummary
   const state = players.some((player, index) => player !== authoritativeState.players[index])
     ? { ...authoritativeState, players }
     : authoritativeState
+  const negativeScoreCategories = new Map(
+    state.players.map((player) => [player.id, getCardNegativeScoreCategories(player)] as const),
+  )
   const summaries = state.players.map((player) => {
+    const keptNegatives = negativeScoreCategories.get(player.id)
     const categories: ScoreCategoryResult[] = []
 
     const fieldCount = player.fields.length
@@ -549,6 +551,7 @@ export const computeScores = (authoritativeState: GameState): PlayerScoreSummary
       ],
     })
 
+    exemptNegativeScores(categories, keptNegatives)
     const bonusCtx: BonusScoringContext = { categories: [...categories] }
     const allCardsForBonus = [
       ...player.improvements,
@@ -599,6 +602,7 @@ export const computeScores = (authoritativeState: GameState): PlayerScoreSummary
       ctx: bonusCtx,
       freeHandlers,
       costedHandlers,
+      negativeScoresExempt: !!keptNegatives && !keptNegatives.has('cardBonusVp'),
     })
 
     const cardEntries: ScoreEntry[] = []
@@ -730,6 +734,7 @@ export const computeScores = (authoritativeState: GameState): PlayerScoreSummary
       ],
     })
 
+    exemptNegativeScores(categories, keptNegatives)
     const total = categories.reduce((sum, category) => sum + category.total, 0)
     return {
       playerId: player.id,
@@ -756,7 +761,8 @@ export const computeScores = (authoritativeState: GameState): PlayerScoreSummary
       const adjustments = effect.computeSharedPostScore(state, owner, summaries)
       adjustments.forEach(({ playerId, score }) => {
         const summary = summariesByPlayerId.get(playerId)
-        if (!summary) return
+        const kept = negativeScoreCategories.get(playerId)
+        if (!summary || (score < 0 && kept && !kept.has('cardBonusVp'))) return
         applyPostScoreAdjustment(
           summary.categories,
           score,

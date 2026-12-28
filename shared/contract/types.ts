@@ -1299,6 +1299,25 @@ type InteractionBase = {
   anytimeActions: AnytimeAction[]
 }
 
+export type ScoreCategoryKey =
+  | 'fields'
+  | 'pastures'
+  | 'grains'
+  | 'vegetables'
+  | 'sheeps'
+  | 'boars'
+  | 'cattles'
+  | 'horses'
+  | 'empty'
+  | 'stables'
+  | 'clayRooms'
+  | 'stoneRooms'
+  | 'farmers'
+  | 'cards'
+  | 'parentCards'
+  | 'cardBonusVp'
+  | 'beggings'
+
 export type PlayerScoreSummaryLite = {
   playerId: string
   total: number
