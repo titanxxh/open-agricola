@@ -3,7 +3,10 @@ import { validatePlowSelection } from '../../domain/farmyard'
 import { collectLockedFarmTileKeys } from '../card-effects'
 import { defineMinorCard } from '../card-source'
 import type { CardImpl } from '../registry'
-import type { PlayerState, FarmTilePosition } from '../../contract/types'
+import type { GameState, PlayerState, FarmTilePosition } from '../../contract/types'
+import type { ActionHookRegistry } from '../../actions/hooks'
+import type { CardListenerRegistration } from '../card-listeners'
+import { canStartGrantedAction } from '../helpers/granted-action'
 import { registerSelectionEffect, registerSelectionValidator } from '../../actions/helpers/selection-effect-registry'
 import { getPlowableTiles } from '../../actions/effects/plow'
 import { listReturnableStableTiles, returnStableAtTile } from '../helpers/stable-removal'
@@ -16,8 +19,15 @@ const canPlowAgain = (player: PlayerState, tile: FarmTilePosition) => {
   const result = validatePlowSelection(player, tile, collectLockedFarmTileKeys(player))
   return result.ok && getPlowableTiles(result.player).length > 0
 }
+const clonePlayer = (player: PlayerState): PlayerState => {
+  try {
+    return structuredClone(player)
+  } catch {
+    return JSON.parse(JSON.stringify(player)) as PlayerState
+  }
+}
 const canFollow = (p: PlayerState, positions: FarmTilePosition[]) => {
-  const preview = structuredClone(p)
+  const preview = clonePlayer(p)
   if (!positions.every(tile => returnStableAtTile(preview, tile))) return false
   return getPlowableTiles(preview).some(tile => positions.length === 1 ||
     canPlowAgain(preview, tile))
@@ -28,6 +38,33 @@ const choices = (p: PlayerState) => {
   const pairs = tiles.flatMap((a, i) => tiles.slice(i + 1).filter(b => canFollow(p, [a, b])).map(b => [a, b]))
   const selectableTiles = tiles.filter(tile => pairs.some(pair => pair.includes(tile)) || canFollow(p, [tile]))
   return { selectableTiles, maxSelections: pairs.length ? 2 : 1 }
+}
+
+const PLOW_FOOD_PRICES = [0, 1, 2, 3]
+const PLOW = { cardId: CARD_ID, actionId: 'plow', actionContext: { trueAction: false } }
+const plowFood = (state: GameState, p: PlayerState, actionHooks?: ActionHookRegistry) => {
+  const prices = listReturnableStableTiles(p).filter(tile => canFollow(p, [tile])).flatMap(tile => {
+    const preview = clonePlayer(p)
+    returnStableAtTile(preview, tile)
+    const food = PLOW_FOOD_PRICES.find(price => canStartGrantedAction(PLOW, state,
+      { ...preview, resources: { ...preview.resources, food: price } }, actionHooks))
+    return food === undefined ? [] : [food]
+  })
+  return prices.length ? Math.min(...prices) : undefined
+}
+
+const keepPlowFood: CardListenerRegistration = {
+  id: 'F1-changing-plans-keep-plow-food',
+  cardIds: [CARD_ID],
+  zones: ['hand'],
+  actions: ['improvement'],
+  phases: ['isDoable'],
+  handler: ({ state, player, choice, actionHooks }) => {
+    if (choice !== CARD_ID) return
+    const food = plowFood(state, player, actionHooks)
+    if (food === undefined) return { doable: false }
+    if (food > 0) return { reserveResources: { food } }
+  },
 }
 
 registerSelectionValidator(selection, ({ player, positions }) => {
@@ -51,6 +88,7 @@ registerSelectionEffect(selection, ({ state, player, positions }) => {
 
 const cardImpl = {
   prerequisiteCheck: p => choices(p).selectableTiles.length > 0,
+  listeners: [keepPlowFood],
   effect: {
     id: CARD_ID,
     onBuy: (_s, p) => ({
