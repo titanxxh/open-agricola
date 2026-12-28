@@ -95,7 +95,7 @@ for (const locale of ['en'] as const) {
     actor.minorPlayed = ['D014_HammerCrusher']
     const responder = state.players[1]
     Object.assign(responder, { name: 'Robin', nameIsDefault: false, occupationPlayed: ['D128_BuildingTycoon'] })
-    responder.resources.food = 1
+    Object.assign(responder.resources, { food: 1, wood: 5, reed: 2 })
     expect((await postJson(request, `${BACKEND_URL}/api/game/load`, { state })).ok).toBe(true)
     await page.goto(`${FRONTEND_URL}/?page=game&player=p1&embedded=1&devMode=1`)
     const name = 'Hammer Crusher'
