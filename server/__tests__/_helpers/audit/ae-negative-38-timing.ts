@@ -135,7 +135,7 @@ export function market(played = true) {
 export function wholesale(round = 5, wood = 2, veg = 2) { return make('D057_WholesaleMarket', false, s => { s.round = round; Object.assign(s.players[0]!.resources, { wood, vegetable: veg }); }); }
 export function future(r: SessionResponse) { return r.state.futureMeeples.filter(e => 'cardId' in e && e.cardId === 'D057_WholesaleMarket').map(e => ({ round: e.round, food: e.resources.food })).sort((a, b) => a.round - b.round); }
 export function roman(clay = 1) { return make('E056_RomanPot', false, s => { s.round = 5; s.players[0]!.resources.clay = clay; }); }
-export function stock(r: SessionResponse) { return r.state.players[0]!.cardStates.E056_RomanPot?.extraData?.foodCount ?? 0; }
+export function stock(r: SessionResponse) { return r.state.players[0]!.cardStates.E056_RomanPot?.counters?.food ?? 0; }
 export function lastOwner(s: GameSession, target: number) {
     for (let n = 0; n < 300; n++) {
         const r = ready(s);

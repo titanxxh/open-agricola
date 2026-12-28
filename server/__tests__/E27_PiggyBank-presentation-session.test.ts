@@ -107,10 +107,16 @@ describe('E027 public presentation through work end, redemption and recovery', (
     expect(response.interaction.anytimeActions.map(action => action.id)).not.toContain(ANYTIME_ID)
     expect(response.scores?.[0]?.categories.find(category => category.key === 'cards')?.entries)
       .toContainEqual(expect.objectContaining({ cardId: 'Major_Joinery', score: 2 }))
-    const receipts = response.state.events.filter(event => event.type === 'resource.moved'
-      && event.from.kind === 'card' && event.from.cardId === CARD_ID)
-    expect(receipts).toHaveLength(1)
-    expect(receipts[0]).toMatchObject({ resources: { food: 6 } })
+    expect(response.state.events.filter(event => event.type === 'resource.moved'
+      && event.from.kind === 'card' && event.from.cardId === CARD_ID)).toEqual([])
+    expect(response.state.events.filter(event => event.type === 'resource.paid' && event.resources.food === 6)).toEqual([])
+    expect(response.state.events).toContainEqual(expect.objectContaining({
+      type: 'card.stateChanged', cardId: CARD_ID, key: 'food',
+    }))
+    const stats = response.state.players[0]!.cardStates[CARD_ID]?.extraData?.resourceStats as
+      { gained?: Record<string, number>; paid?: Record<string, number> } | undefined
+    expect(stats?.gained?.food ?? 0).toBe(0)
+    expect(stats?.paid?.food).toBe(1)
     expect(response.state.events.filter(event => event.type === 'card.played' && event.cardId === 'Major_Joinery')).toHaveLength(1)
     record('redeemed', response)
 

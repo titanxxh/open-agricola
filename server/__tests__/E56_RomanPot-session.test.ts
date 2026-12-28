@@ -1,7 +1,9 @@
+import { cardInfoboxText } from '../../shared/projections/card-infobox'
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { markAllWorkersUsed, setWorkersAtHome } from '../../shared/domain/player'
 import { readCardExtraData, writeCardExtraData, writeCardInfobox } from '../../shared/cards/helpers/card-state'
+import { getStoredResource, setStoredResource } from '../../shared/cards/helpers/card-storage'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import { revealRoundSpaces } from './_helpers/session-fixtures'
 
@@ -14,7 +16,7 @@ const CARD_ID = 'E056_RomanPot'
 const FILLER = '__test_placeholder__'
 
 const setup = ({
-  played = false, clay = 1, food = 20, firstPlayerIndex = 1, round = 1, cardFood = 4,
+  played = false, clay = 1, food = 20, firstPlayerIndex = 1, round = 1, cardFood = 4, legacy = false,
 } = {}) => {
   const session = new GameSession(7056, undefined, { playerCount: 3 })
   stabilizeRandomHands(session.state.players)
@@ -43,8 +45,12 @@ const setup = ({
   owner.minorHand = played ? [FILLER] : [CARD_ID, FILLER]
   if (played) {
     owner.minorPlayed = [CARD_ID]
-    writeCardExtraData(owner, CARD_ID, 'foodCount', cardFood)
-    writeCardInfobox(owner, CARD_ID, `${cardFood} Food`)
+    if (legacy) {
+      writeCardExtraData(owner, CARD_ID, 'foodCount', cardFood)
+      writeCardInfobox(owner, CARD_ID, `${cardFood} Food`)
+    } else {
+      setStoredResource(owner, CARD_ID, 'food', cardFood)
+    }
   }
   state.roundFirstPlayerId = state.players[firstPlayerIndex]!.id
   revealRoundSpaces(state, 'major-improvement')
@@ -76,7 +82,7 @@ const offered = (response: SessionResponse) => response.interaction.stateId === 
   && (response.interaction.request.options?.some((option) => option.value === CARD_ID) ?? false)
 
 const cardFood = (response: SessionResponse) =>
-  readCardExtraData<number>(response.state.players[0]!, CARD_ID, 'foodCount') ?? 0
+  getStoredResource(response.state.players[0]!, CARD_ID, 'food')
 
 const finishRound = (session: GameSession) => {
   const state = session.getState().state
@@ -88,6 +94,50 @@ const finishRound = (session: GameSession) => {
   session.loadState(state)
   return session.performRoundEnd()
 }
+
+describe('E056 Roman Pot keeps its food with the card storage leaves', () => {
+  it('E056 S8: playing stores four food on the card through store-on-card', () => {
+    const response = play(setup())
+
+    expect(response.state.players[0]!.cardStates[CARD_ID]?.counters?.food).toBe(4)
+    expect(readCardExtraData(response.state.players[0]!, CARD_ID, 'foodCount')).toBeUndefined()
+  })
+
+  it('E056 S9: the payout takes one food from the card', () => {
+    const response = finishRound(setup({ played: true, firstPlayerIndex: 1 }))
+
+    expect(response.state.players[0]!.resources.food).toBe(21)
+    expect(cardFood(response)).toBe(3)
+    expect(response.state.events).toContainEqual(expect.objectContaining({
+      type: 'card.stackChanged', cardId: CARD_ID, resources: { food: 1 }, reason: 'take',
+    }))
+    expect(response.state.events).toContainEqual(expect.objectContaining({
+      type: 'resource.moved', sourceCardId: CARD_ID, from: expect.objectContaining({ kind: 'card', cardId: CARD_ID }),
+    }))
+  })
+
+  it.each([
+    { firstPlayerIndex: 1, food: 21, left: 2 },
+    { firstPlayerIndex: 0, food: 20, left: 3 },
+  ])('E056 S10: a retained game with food in foodCount keeps it, first player index $firstPlayerIndex', ({ firstPlayerIndex, food, left }) => {
+    const response = finishRound(setup({ played: true, legacy: true, cardFood: 3, firstPlayerIndex }))
+
+    const owner = response.state.players[0]!
+    expect(owner.resources.food).toBe(food)
+    expect(cardFood(response)).toBe(left)
+    expect(readCardExtraData(owner, CARD_ID, 'foodCount')).toBeUndefined()
+    expect(owner.cardStates[CARD_ID]?.infoboxParts).toBeUndefined()
+    expect(cardInfoboxText(owner.cardStates[CARD_ID], {})).toBe('')
+  })
+
+  it('E056 N4: a retained empty foodCount gives no food and is cleared', () => {
+    const response = finishRound(setup({ played: true, legacy: true, cardFood: 0, firstPlayerIndex: 1 }))
+
+    expect(response.state.players[0]!.resources.food).toBe(20)
+    expect(cardFood(response)).toBe(0)
+    expect(readCardExtraData(response.state.players[0]!, CARD_ID, 'foodCount')).toBeUndefined()
+  })
+})
 
 describe('E056 Roman Pot parity', () => {
   it('E056 S1: paying one clay plays Roman Pot and places four food on it', () => {

@@ -212,10 +212,7 @@ describe('stage hook flows', () => {
     const physicalLastPlayer = state.players[2]!
     for (const player of [frozenLastPlayer, physicalLastPlayer]) {
       player.minorPlayed.push('E056_RomanPot')
-      player.cardStates.E056_RomanPot = {
-        extraData: { foodCount: 4 },
-        infobox: '4 Food',
-      }
+      player.cardStates.E056_RomanPot = { counters: { food: 4 } }
     }
     const frozenLastFood = frozenLastPlayer.resources.food
     const physicalLastFood = physicalLastPlayer.resources.food
@@ -249,8 +246,8 @@ describe('stage hook flows', () => {
     expect(resp.state.players.find((player) => player.startPlayer)?.id).toBe(beforeWorkPlayer.id)
     expect(resp.state.players[0]!.resources.food).toBe(frozenLastFood + 1)
     expect(resp.state.players[2]!.resources.food).toBe(physicalLastFood)
-    expect(resp.state.players[0]!.cardStates.E056_RomanPot?.extraData?.foodCount).toBe(3)
-    expect(resp.state.players[2]!.cardStates.E056_RomanPot?.extraData?.foodCount).toBe(4)
+    expect(getStoredResource(resp.state.players[0]!, 'E056_RomanPot', 'food')).toBe(3)
+    expect(getStoredResource(resp.state.players[2]!, 'E056_RomanPot', 'food')).toBe(4)
 
     const markerEvent = resp.state.events.find((event) => event.type === 'startPlayer.changed')
     const romanPotEvent = resp.state.events.find((event) =>
