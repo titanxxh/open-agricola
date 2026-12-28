@@ -2,6 +2,7 @@ import { defineOccupationCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookResult } from '../../actions/hooks'
 import { gainLeaf } from '../helpers/pay-gain-node'
+import { RESOURCE_MARKET_SPACE_IDS } from '../helpers/action-space-categories'
 import { getSpaceUsePersonPlacementOrdinal } from '../helpers/round-placement'
 import { readActionSnapshotExtraData } from '../helpers/action-snapshot'
 import type { CardImpl } from '../registry'
@@ -21,9 +22,8 @@ const listener: CardListenerRegistration = {
   id: 'A163-building-expert-before-place-farmer',
   cardIds: [CARD_ID],
   phases: ['before'],
-  actionSpaces: ['resource-market-4'],
+  actionSpaces: [...RESOURCE_MARKET_SPACE_IDS],
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (!context.space || context.space.id !== 'resource-market-4') return
     const actionContext = context.actionContext ?? (context.actionSpaceUse?.newPlacement
       ? { placedWorkerId: readActionSnapshotExtraData<string>(context.player, 'placedWorkerId') }
       : undefined)

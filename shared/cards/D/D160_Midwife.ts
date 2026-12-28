@@ -1,12 +1,13 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
+import { WISH_CHILDREN_SPACE_IDS } from '../helpers/action-space-categories'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import { getRoundPersonPlacementOrder } from '../helpers/round-placement'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'D160_Midwife'
-const FAMILY_GROWTH_SPACES = new Set(['wish-children', 'urgent-wish-children'])
+const FAMILY_GROWTH_SPACES = new Set<string>(WISH_CHILDREN_SPACE_IDS)
 
 const listener: CardListenerRegistration = {
   id: 'D160-midwife-opponent-family-growth',

@@ -1,4 +1,5 @@
 import { defineOccupationCard } from '../card-source'
+import { GROVE_SPACE_IDS } from '../helpers/action-space-categories'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import { spaceHasPlayer } from '../../domain/space'
 import type { CardImpl } from '../registry'
@@ -9,10 +10,9 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   onAllWorkersPlaced: (state, player) => {
-    const forest = state.actionSpaces.find((s) => s.id === 'forest')
-    const grove = state.actionSpaces.find((s) => s.id === 'grove')
-    if (!forest || !grove) return
-    if (!spaceHasPlayer(forest, player.id) || !spaceHasPlayer(grove, player.id)) return
+    const used = (ids: readonly string[]) =>
+      state.actionSpaces.some((space) => ids.includes(space.id) && spaceHasPlayer(space, player.id))
+    if (!used(['forest']) || !used(GROVE_SPACE_IDS)) return
     return gainLeaf(CARD_ID, { food: 5 })
   },
 },

@@ -4,7 +4,6 @@ import { canUseLinkedSpace, createLinkedSpaceUseLeaf } from '../helpers/linked-s
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C023_JobContract'
-const LESSONS_SPACE_IDS = ['lessons', 'lessons-4'] as const
 const cardImpl = {
   listeners: [{
     id: 'C23-job-contract-after-day-laborer',
@@ -12,19 +11,15 @@ const cardImpl = {
     phases: ['immediatelyAfter'],
     actionSpaces: ['day-laborer'],
     handler: context => {
-      const { state, player, actionContext, actionSpaceUse, space } = context
+      const { player, actionContext, actionSpaceUse, space } = context
       const workerId = actionSpaceUse?.personUse?.workerId ?? (actionContext?.viaCardJump ? actionContext.workerId : actionContext?.moveFarmerWorkerId ?? actionContext?.placedWorkerId)
       if (typeof workerId !== 'string' || space.takenBy.length !== 1 || !space.takenBy.some(ref =>
         ref.playerId === player.id && ref.workerId === workerId && !ref.synthetic)) return
       const placementOrdinal = actionSpaceUse?.personUse?.placementOrdinal ?? getSpaceUsePersonPlacementOrdinal(player, { workerId })
       if (!placementOrdinal) return
-      const ids = state.players.length === 4 ? ['lessons-4', 'lessons'] : LESSONS_SPACE_IDS
-      for (const targetSpaceId of ids) {
-        const use = { sourceCard: CARD_ID, targetSpaceId, personUse: { workerId, placementOrdinal } }
-        if (canUseLinkedSpace(context, use)) {
-          return { flow: { type: 'seq', optional: true, children: [createLinkedSpaceUseLeaf(use)] }, sourceCard: CARD_ID }
-        }
-      }
+      const use = { sourceCard: CARD_ID, targetSpaceId: 'lessons', personUse: { workerId, placementOrdinal } }
+      if (!canUseLinkedSpace(context, use)) return
+      return { flow: { type: 'seq', optional: true, children: [createLinkedSpaceUseLeaf(use)] }, sourceCard: CARD_ID }
     },
   }],
 } satisfies CardImpl
