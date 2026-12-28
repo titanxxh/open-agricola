@@ -2,6 +2,7 @@ import { defineOccupationCard } from '../card-source'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { readCardExtraData } from '../helpers/card-state'
+import { canStartGrantedAction } from '../helpers/granted-action'
 import { familySize } from '../../domain/player'
 import { getExtraRoomCapacity } from '../card-effects'
 import type { CardImpl } from '../registry'
@@ -19,6 +20,7 @@ const afterPlaceFarmerListener: CardListenerRegistration = {
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (context.state.round < 5) return
     if (effectiveRooms(context.player) <= familySize(context.player)) return
+    if (!canStartGrantedAction({ cardId: CARD_ID, actionId: 'family-growth' }, context.state, context.player, context.actionHooks)) return
 
     return {
       flow: {
