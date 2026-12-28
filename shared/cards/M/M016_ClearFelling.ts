@@ -1,7 +1,10 @@
 import { defineMinorCard } from '../card-source'
-import type { ActionFlow } from '../../contract/types'
+import type { ActionFlow, FarmTilePosition, GameState, PlayerState } from '../../contract/types'
+import { computeAnimalZones, readAnimalCountsForZoneAssignment } from '../../domain/animal-zones'
+import { sumAnimalCounts } from '../../domain/animal-holder-state'
 import type { CardImpl } from '../registry'
-import { buildForestToMoorFlow, getTerrainTiles } from '../../moor/terrain-flow'
+import { buildTerrainSelectionLeaf, getTerrainTiles } from '../../moor/terrain-flow'
+import { hasVisibleTerrainWithoutCovered } from '../../moor/farm-terrain'
 import { gainLeaf } from '../helpers/pay-gain-node'
 
 const CARD_ID = 'M016_ClearFelling'
@@ -12,13 +15,38 @@ const compact = (children: Array<ActionFlow | undefined>): ActionFlow | undefine
   return flows.length === 1 ? flows[0] : { type: 'seq', children: flows }
 }
 
+const sameTile = (a: FarmTilePosition, b: FarmTilePosition) => a.row === b.row && a.col === b.col
+
+const clearFelling = (state: GameState, player: PlayerState): ActionFlow | undefined => {
+  const animalTiles = computeAnimalZones(player, state)
+    .filter((zone) => zone.farmPosition && sumAnimalCounts(readAnimalCountsForZoneAssignment(zone)) > 0)
+    .map((zone) => zone.farmPosition!)
+  const markerTiles = Object.values(player.cardStates ?? {}).flatMap((cardState) => {
+    const markers = cardState?.extraData?.farmTerrainMarkers
+    return Array.isArray(markers) ? markers as FarmTilePosition[] : []
+  })
+  const occupied = [...animalTiles, ...markerTiles]
+  const selectableTiles = getTerrainTiles(player, 'forest').filter((tile) =>
+    hasVisibleTerrainWithoutCovered(player, tile, 'forest') && !occupied.some((other) => sameTile(other, tile)))
+  if (selectableTiles.length === 0) return
+  return buildTerrainSelectionLeaf({
+    sourceCard: CARD_ID,
+    mode: 'replace-kind',
+    fromKind: 'forest',
+    toKind: 'moor',
+    selectableTiles,
+    minSelections: 0,
+    maxSelections: Math.min(2, selectableTiles.length),
+  })
+}
+
 const cardImpl = {
   prerequisiteCheck: (player) => getTerrainTiles(player, 'forest').length <= 3,
   effect: {
     id: CARD_ID,
-    onBuy: (_state, player) => compact([
+    onBuy: (state, player) => compact([
       gainLeaf(CARD_ID, { wood: 2 }),
-      buildForestToMoorFlow(CARD_ID, player, 2),
+      clearFelling(state, player),
     ]),
   },
   reaches: [] as readonly string[],
