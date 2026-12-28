@@ -1,24 +1,28 @@
 import { defineOccupationCard } from '../card-source'
 import { payLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
+import { canStartAfterFee } from '../helpers/granted-action'
 
 const CARD_ID = 'B127_Seducer'
+const FEE = { stone: 1, grain: 1, vegetable: 1, sheep: 1 }
+const GROWTH_CONTEXT = { skipRoomCheck: true }
 
 const cardImpl = {
   effect: {
   id: CARD_ID,
-  onBuy: (state, _player) => {
+  onBuy: (state, player, _payment, ctx) => {
     if (state.round < 5) return
+    if (!canStartAfterFee({ cardId: CARD_ID, fee: FEE, actionId: 'family-growth', actionContext: GROWTH_CONTEXT }, state, player, ctx?.actionHooks)) return
     return {
       type: 'seq' as const,
       optional: true,
       children: [
-        payLeaf({ cardId: CARD_ID, cost: { stone: 1, grain: 1, vegetable: 1, sheep: 1 } }),
+        payLeaf({ cardId: CARD_ID, cost: FEE }),
         {
           type: 'leaf' as const,
           actionId: 'family-growth',
           sourceCard: CARD_ID,
-          actionContext: { skipRoomCheck: true },
+          actionContext: GROWTH_CONTEXT,
         },
       ],
     }
