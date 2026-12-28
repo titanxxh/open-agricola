@@ -1,5 +1,6 @@
 import { defineOccupationCard } from '../card-source'
 import type { ActionFlow } from '../../contract/types'
+import { canStartAfterFee } from '../helpers/granted-action'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'D129_LumberVirtuoso'
@@ -7,12 +8,15 @@ const CARD_ID = 'D129_LumberVirtuoso'
 const cardImpl = {
   effect: {
   id: CARD_ID,
-  onStartHarvest: (_state, player) => {
+  onStartHarvest: (state, player, ctx) => {
     if (player.resources.wood < 5) return
 
     const excessWood = player.resources.wood - 5
 
     const options: ActionFlow[] = []
+    const canStart = (actionId: string, actionContext?: Record<string, unknown>) => canStartAfterFee({
+      cardId: CARD_ID, fee: { wood: excessWood }, actionId, ...(actionContext ? { actionContext } : {}),
+    }, state, player, ctx?.actionHooks)
 
     const stablesFlow: ActionFlow = excessWood > 0
       ? {
@@ -23,7 +27,7 @@ const cardImpl = {
           ],
         }
       : { type: 'leaf', actionId: 'stables', sourceCard: CARD_ID }
-    options.push(stablesFlow)
+    if (canStart('stables')) options.push(stablesFlow)
 
     {
       const roomFlow: ActionFlow = excessWood > 0
@@ -35,7 +39,7 @@ const cardImpl = {
             ],
           }
         : { type: 'leaf', actionId: 'construct', sourceCard: CARD_ID, actionContext: { allowedRoomTypes: ['wood'] } }
-      options.push(roomFlow)
+      if (canStart('construct', { allowedRoomTypes: ['wood'] })) options.push(roomFlow)
     }
 
     if (options.length === 0) return
