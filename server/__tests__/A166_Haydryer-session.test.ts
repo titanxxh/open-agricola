@@ -125,10 +125,13 @@ describe('A166 Haydryer parity', () => {
     expect(response.interaction.stateId).toBe('idle')
   })
 
-  it('A166 S5: four pastures make the cattle gain mandatory and free', () => {
+  it('A166 S5: four pastures make the cattle free but still optional', () => {
     const session = setup({ pastures: 4, food: 4 })
 
     let response = session.performRoundEnd()
+    expect(response.interaction.stateId === 'wait' && response.interaction.sourceCard).toBe(CARD_ID)
+    expect(response.state.players[0]!.resources.cattle).toBe(0)
+    response = acceptHaydryer(session, response)
 
     expect(response.state.players[0]!.resources).toMatchObject({ food: 4, cattle: 1 })
     response = placeCattle(session, response, 4)
@@ -136,6 +139,19 @@ describe('A166 Haydryer parity', () => {
     expect(response.state.players[0]!.pastures[0]).toMatchObject({
       animalType: 'cattle', animalCount: 1,
     })
+  })
+
+  it('A166 S5b: four pastures let the player decline the free cattle', () => {
+    const session = setup({ pastures: 4, food: 4 })
+
+    let response = session.performRoundEnd()
+    expect(response.interaction.stateId === 'wait' && response.interaction.sourceCard).toBe(CARD_ID)
+    response = session.resolveChoice(0, '__skip__')
+
+    expect(response.ok, response.error).toBe(true)
+    expect(response.state.players[0]!.resources.cattle).toBe(0)
+    expect(response.state.players[0]!.resources.food).toBe(0)
+    expect(response.state.round).toBe(5)
   })
 
   it('A166 S6: a round without a harvest does not offer or grant cattle', () => {
