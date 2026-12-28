@@ -29,14 +29,8 @@ const anytimeListener: CardListenerRegistration = {
           { type: 'leaf', actionId: 'special-effect', sourceCard: CARD_ID, params: { kind: 'set-flag', flag: true } },
           {
             type: 'leaf',
-            actionId: 'take-from-card',
-            params: { [FOOD_KEY]: FOOD_THRESHOLD },
-            sourceCard: CARD_ID,
-          },
-          {
-            type: 'leaf',
-            actionId: 'pay',
-            params: { food: FOOD_THRESHOLD },
+            actionId: 'consume-card-counter',
+            params: { counter: FOOD_KEY, amount: FOOD_THRESHOLD },
             sourceCard: CARD_ID,
           },
           {

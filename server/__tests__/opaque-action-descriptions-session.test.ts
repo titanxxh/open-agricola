@@ -333,13 +333,14 @@ describe('opaque actions use executable operation data', () => {
     expect(response.state.players[0]!.resources.grain).toBe(0)
   })
 
-  it('Piggy Bank pays six stored food and chooses a free major while closing the flag', () => {
+  it('Piggy Bank discards six stored food and chooses a free major while closing the flag', () => {
     const card = 'E027_PiggyBank', session = setup(card)
     const state = session.getState().state
     state.players[0]!.cardStates[card] = { counters: { food: 6 } }
     session.loadState(state)
     const action = preview(session, card)
-    expect(action.effects).toContainEqual(expect.objectContaining({ kind: 'resourceMovement', resources: { food: 6 } }))
+    expect(action.effects).toContainEqual({ kind: 'cardCounter', cardId: card, counter: 'food', amount: -6 })
+    expect(action.effects).not.toContainEqual(expect.objectContaining({ kind: 'resourceMovement' }))
     let response = session.takeAnytimeAction(0, action.id)
     expect(response.ok, response.error).toBe(true)
     const option = response.interaction.request.options.find(entry => entry.value === 'major:Major_Fireplace1' || entry.value === 'Major_Fireplace1')
