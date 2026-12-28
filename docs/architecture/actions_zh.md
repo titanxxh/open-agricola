@@ -90,7 +90,7 @@ type ActionDefinition = {
 | `receive` | 已有货物进入供应区的唯一入账方式（[ADR 0030](../adr/0030-existing-goods-enter-supply-through-receive.md)）。它在一次 transaction 中为一名玩家结算到期的未来货物（见 [阶段 hook](hooks_zh.md#阶段-hook)），也为来源动作已从卡上移除的货物入账（`params.fromCard`）。`gain` 只表示从公共供应区获得新货物。 |
 | `activate-card` / `activate-card-effect` / `activate-extra-turn` | listener、阶段效果和额外回合 provider 的激活 leaf，见 [阶段 hook](hooks_zh.md#阶段-hook)与[Listener 纯度](hooks_zh.md#listener-纯度)。 |
 | `guest` | 原生 flow 的食客记账：`grant` 为 leaf 的来源卡增加一名食客，`grant-immediate` 增加一名在同一流程内派遣的食客，`void` 移除所有者放弃的食客。见[轮转、额外回合与供应人物](session_zh.md#轮转额外回合与供应人物)。 |
-| `reap` | 普通收获与私人田间阶段收获，见 [阶段 hook](hooks_zh.md#阶段-hook)。 |
+| `reap` | 普通收获与私人田间阶段收获，见 [阶段 hook](hooks_zh.md#阶段-hook)。`registerHarvestSupplySubstitution()` 覆盖的作物留在田里，不计入收割数量和收获摘要。玩家从公共供应区得到这份收成：完整收获里通过 `gain` leaf；私人田间阶段里在 `reap` 行动内直接获得，因为子 `gain` 会让读取本行动事件的 listener 计两次。本次收割的 Card Field 回调已能在库存里看到这些作物。`plannedReapCrops()` 列出下一次收割从每块田拿走的作物。 |
 
 - 职业可用性、选择提交和直接 / 免费打出共用同一个前置门禁。改良费用预览与支付以授予的 `sourceCard` 或实体行动格 ID 作为 `actionCardId`。
 - 职业与改良的逐卡查询均以卡牌 ID 作为 `choice`。职业将 `reserveResources` 传入支付 leaf。改良在提供和提交候选时先留出这些货物，再检查购买费用。支付 leaf 运行前，`before` listener 可以用掉预留货物。

@@ -1,4 +1,5 @@
 import type { Field, GameState, PlayerState } from '../../contract/types'
+import type { FieldCrop } from '../../contract/field-crops'
 import { fieldTotalRemaining } from '../../domain/field'
 import type { LogicalField } from '../../cards/helpers/card-field'
 
@@ -35,8 +36,16 @@ export type HarvestSelectionThresholdModifier = (
   context: HarvestSelectionThresholdContext,
 ) => HarvestSelectionThresholdModifierResult | undefined
 
+export type HarvestSupplySubstitutionContext = HarvestCountModifierContext & {
+  logicalField: LogicalField
+  crop: FieldCrop
+}
+
+export type HarvestSupplySubstitution = (context: HarvestSupplySubstitutionContext) => boolean
+
 const modifiers = new Map<string, HarvestCountModifier>()
 const selectionThresholdModifiers = new Map<string, HarvestSelectionThresholdModifier>()
+const supplySubstitutions = new Map<string, HarvestSupplySubstitution>()
 
 export const registerHarvestCountModifier = (
   cardId: string,
@@ -54,6 +63,20 @@ export const registerHarvestSelectionThresholdModifier = (
 
 export const unregisterHarvestSelectionThresholdModifier = (cardId: string) => {
   selectionThresholdModifiers.delete(cardId)
+}
+
+export const registerHarvestSupplySubstitution = (
+  cardId: string,
+  substitution: HarvestSupplySubstitution,
+) => {
+  supplySubstitutions.set(cardId, substitution)
+}
+
+export const harvestSupplySource = (context: HarvestSupplySubstitutionContext): string | undefined => {
+  for (const [cardId, substitution] of supplySubstitutions) {
+    if (substitution(context)) return cardId
+  }
+  return undefined
 }
 
 export const computeHarvestCount = (

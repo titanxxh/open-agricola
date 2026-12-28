@@ -524,6 +524,7 @@ describe('Farmers of the Moor heating, sick workers, and Infirmary', () => {
   it('buys Oven Installation by returning Heating Oven to its Farmers of the Moor stack', () => {
     const session = new GameSession(38285, undefined, {
       playerCount: 2,
+      deckIds: ['A', 'B', 'C', 'D', 'E'],
       enableFarmersOfTheMoor: true,
       allowIncompleteFarmersOfTheMoorMinorDeal: true,
     })

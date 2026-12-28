@@ -9,7 +9,7 @@ import { markAllWorkersUsed } from '../../shared/domain/player'
 
 const auditSetup = (options: { draftParents?: boolean; draftMode?: 'simultaneous'; enableParentCards?: boolean; playerCount?: number } = {}) => {
   const session = new GameSession(56124, undefined, {
-    playerCount: 2, parentSelectionSeed: 1, enableParentCards: true, draftPoolSize: 7, ...options,
+    playerCount: 2, parentSelectionSeed: 1, enableParentCards: true, draftPoolSize: 7, deckIds: ['A', 'B', 'C', 'D', 'E'], ...options,
   })
   for (const player of session.state.players) {
     player.minorHand = ['__test_placeholder__']

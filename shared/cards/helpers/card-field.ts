@@ -142,6 +142,7 @@ export type LogicalField = Readonly<{
 export type LogicalFieldTarget = {
   fieldId: string
   slot?: number
+  layer?: number
 }
 
 export type LogicalFieldMutationTarget = LogicalFieldTarget | FarmTilePosition
@@ -516,11 +517,19 @@ export const mutateLogicalFields = (
     if (!card) return { ok: false, error: 'invalid-target' }
     const stack = card.slots[card.slot]
     if (!stack) return { ok: false, error: 'empty' }
-    const amount = requestedAmount ?? stack.remaining
-    if (!validAmount(amount) || amount > stack.remaining) return { ok: false, error: 'invalid-amount' }
-    const crop = stack.crop
-    if (amount === stack.remaining) {
-      const below = stack.below ?? []
+    const below = stack.below ?? []
+    const layer = target.layer ?? below.length
+    if (!Number.isSafeInteger(layer) || layer < 0 || layer > below.length) return { ok: false, error: 'invalid-target' }
+    const removing = layer === below.length ? stack : below[layer]!
+    const amount = requestedAmount ?? removing.remaining
+    if (!validAmount(amount) || amount > removing.remaining) return { ok: false, error: 'invalid-amount' }
+    const crop = removing.crop
+    if (layer < below.length) {
+      const rest = amount === removing.remaining
+        ? below.filter((_, index) => index !== layer)
+        : below.map((entry, index) => index === layer ? { ...entry, remaining: entry.remaining - amount } : entry)
+      card.slots[card.slot] = { crop: stack.crop, remaining: stack.remaining, ...(rest.length ? { below: rest } : {}) }
+    } else if (amount === stack.remaining) {
       const next = below.at(-1)
       card.slots[card.slot] = next
         ? { ...next, ...(below.length > 1 ? { below: below.slice(0, -1) } : {}) }

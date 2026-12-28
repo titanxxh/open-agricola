@@ -208,6 +208,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 | 牧场能容纳更多动物 | `effect.computePastureCapacityModifiers` 返回 `{ sourceCard, kind: 'additive', apply }` | `A012_DrinkingTrough` |
 | 任何东西更便宜、更贵或改用别的资源支付 | 支付管线（§4.14） | `A088_HedgeKeeper`、`A143_Stonecutter` |
 | 收割产量更多 | `registerHarvestCountModifier`；它不过滤归属，所以要检查卡已打出，且所选田地属于本次收获的轮次 | `E073_Scythe` |
+| 改从公共供应区拿田里的作物 | `registerHarvestSupplySubstitution`；它同样不过滤归属。作物留在田里，玩家得到这块田本次会收走的数量，这些作物不算收获。选择只提供 `plannedReapCrops()` 显示本次收割会从中拿走该作物的田，并在 `onHarvestFieldPhase` 询问，使阶段开始时的数量选择已经结算 | `G067_GiantScarecrow`、`H113_Gardener` |
 | 喂养所需更少 | `registerHarvestFeedingRequirementModifier`（只对已打出的卡） | `E159_OldMiser` |
 | 繁殖门槛 | `effect.computeBreedThreshold`；取最小值 | `E084_DollysMother` |
 | 额外的房间容量 | `effect.computeExtraRoomCapacity` | `B010_Caravan` |
