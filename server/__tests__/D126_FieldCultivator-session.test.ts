@@ -11,6 +11,8 @@ import { markAllWorkersUsed, setActiveWorkerCount } from '../../shared/domain/pl
 import '../../shared/cards/D/D126_FieldCultivator'
 import { autoAdvanceRoundEnd } from './_helpers/round-end'
 import '../../shared/cards/B/B068_Beanfield'
+import '../../shared/cards/E/E025_BumperCrop'
+import { createWorkSession } from './_helpers/session-fixtures'
 import assert from 'node:assert/strict'
 import * as audit51Family from './_helpers/audit/ae-negative-51-family'
 
@@ -317,5 +319,54 @@ describe('ae-negative-51-family', () => {
       assert.equal(r.state.players[0]!.resources.grain, mode === 'card' ? 1 : 0)
       save(`D126-N2-${mode}`, r)
     }
+  })
+})
+
+describe('D126 Field Cultivator outside a harvest', () => {
+  const bumperCrop = (withCultivator: boolean, cardField = false) => {
+    const session = createWorkSession({ options: { playerCount: 2 }, configure: state => {
+      state.round = 5
+      const p = state.players[0]!
+      p.minorHand = ['E025_BumperCrop']
+      p.occupationPlayed = withCultivator ? [CARD_ID] : []
+      p.cardStates = withCultivator ? { [CARD_ID]: { stack: ['wood', 'clay', 'reed', 'stone', 'reed', 'clay', 'wood'] } } : {}
+      p.minorPlayed = cardField ? ['B068_Beanfield'] : []
+      if (cardField) p.cardStates.B068_Beanfield = { extraData: { cardFieldStacks: [{ crop: 'vegetable', remaining: 2 }] } }
+      p.fields = [
+        { row: 0, col: 1, stacks: [{ kind: 'grain', remaining: 2 }] },
+        { row: 0, col: 2, stacks: [{ kind: 'grain', remaining: 2 }] },
+        { row: 0, col: 3, stacks: [] },
+      ]
+      Object.assign(p.resources, { wood: 0, clay: 0, reed: 0, stone: 0, grain: 0, food: 10 })
+    } })
+    let response = session.takeAction(0, 'meeting-place')
+    for (let i = 0; i < 8 && response.ok && response.interaction.stateId === 'wait' && response.state.players[0]!.minorHand.includes('E025_BumperCrop'); i++) {
+      const options = response.interaction.request.options ?? []
+      const next = options.find(o => o.value === 'E025_BumperCrop') ?? options.find(o => o.value.startsWith('action-improvement-'))
+      if (!next) break
+      response = session.resolveChoice(response.interaction.playerIndex, next.value)
+    }
+    for (let i = 0; i < 8 && response.ok && response.interaction.stateId === 'wait' && response.interaction.request.kind !== 'confirm-next-player'; i++) {
+      const options = response.interaction.request.options ?? []
+      const next = options.find(o => !o.value.startsWith('__'))
+      if (!next) break
+      response = session.resolveChoice(response.interaction.playerIndex, next.value)
+    }
+    session.dispose()
+    expect(response.ok, response.error).toBe(true)
+    expect(response.state.players[0]!.minorPlayed).toContain('E025_BumperCrop')
+    return response
+  }
+
+  it('takes one top good for each farmyard field the Bumper Crop field phase harvests', () => {
+    const response = bumperCrop(true)
+    expect(response.state.players[0]!.resources.grain).toBe(2)
+    expect(getCardStack(response.state.players[0]!, CARD_ID)).toHaveLength(5)
+    expect(response.state.players[0]!.resources).toMatchObject({ wood: 1, clay: 1 })
+  })
+
+  it('takes nothing for a card field the Bumper Crop field phase harvests', () => {
+    const response = bumperCrop(true, true)
+    expect(getCardStack(response.state.players[0]!, CARD_ID)).toHaveLength(5)
   })
 })
