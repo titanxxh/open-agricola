@@ -113,6 +113,27 @@ describe('fixed-layout animal prefill', () => {
     expect(next[0]).toMatchObject({ animalType: 'sheep', animalCount: 4 })
   })
 
+  it('fills reserved places only with their species, where that leaves the most room for the others', () => {
+    const { session: ruleSession, state, player } = setup()
+    Object.assign(player.resources, { sheep: 10, boar: 10, cattle: 10 })
+    const reservedCapacity = { sheep: 2 }
+    const next = ruleSession.withCtx(() => prefillAnimalZones(state, player,
+      [4, 4, 4, 2, 2].map((capacity, index) => zone(`p${index}`, capacity, { reservedCapacity }))))
+    expect(next.map((z) => [z.animalType, z.animalCount])).toEqual([
+      ['sheep', 6], ['boar', 4], ['boar', 4], ['sheep', 4], ['boar', 2],
+    ])
+  })
+
+  it('adds the reserved places of a zone that several species share only to their species', () => {
+    const { session: ruleSession, state, player } = setup()
+    Object.assign(player.resources, { sheep: 3, boar: 9 })
+    const next = ruleSession.withCtx(() => prefillAnimalZones(state, player, [
+      zone('p', 4, { allowedAnimalType: null, reservedCapacity: { sheep: 2 } }),
+    ]))
+    expect(next[0]).toMatchObject({ animalType: null, animalCount: 6 })
+    expect(next[0]!.animalCounts).toEqual({ sheep: 3, boar: 3 })
+  })
+
   it('gates horse prefill by the variant', () => {
     const { session: ruleSession, state, player } = setup()
     player.resources.horse = 1

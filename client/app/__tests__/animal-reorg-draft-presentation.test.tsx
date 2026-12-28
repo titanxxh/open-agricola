@@ -103,6 +103,41 @@ describe('useAnimalReorgDraftPresentation', () => {
     ])
   })
 
+  it('lets only the species of a reserved place use it, once one of them has an ordinary place', () => {
+    const target = player({ resources: { ...emptyResources, sheep: 20, boar: 20 } })
+    const interaction = animalReorgInteraction()
+    if (interaction.stateId !== 'wait' || interaction.request.kind !== 'animal-reorg') throw new Error('animal-reorg')
+    interaction.request.zones = [
+      { id: 'pasture-1', zoneType: 'pasture', animalType: null, animalCount: 0, capacity: 2, reservedCapacity: { sheep: 2 } },
+      { id: 'pasture-2', zoneType: 'pasture', animalType: null, animalCount: 0, capacity: 2, reservedCapacity: { sheep: 2 } },
+      { id: 'pasture-3', zoneType: 'pasture', animalType: null, animalCount: 0, allowedAnimalType: null, capacity: 2, reservedCapacity: { sheep: 2 } },
+      { id: 'pasture-4', zoneType: 'pasture', animalType: null, animalCount: 0, allowedAnimalType: null, capacity: 2, reservedCapacity: { sheep: 2 } },
+      { id: 'stable:0-0', zoneType: 'stable', animalType: null, animalCount: 0, capacity: 1, reservedCapacity: { sheep: 1 } },
+    ]
+    const { result } = renderHook(() => useAnimalReorgDraftPresentation({
+      state: state(target), pendingAnimalReorg: { playerIndex: 0, spaceId: 'animal-reorg' },
+    }))
+    act(() => result.current.syncFromInteraction(interaction, state(target)))
+    const press = (zoneId: string, type: 'sheep' | 'boar', times: number) => {
+      for (let i = 0; i < times; i += 1) act(() => result.current.controls.adjustAnimal(zoneId, type, 1))
+    }
+    press('pasture-1', 'sheep', 6)
+    press('pasture-2', 'boar', 6)
+    press('pasture-3', 'boar', 1)
+    press('pasture-3', 'sheep', 6)
+    press('pasture-4', 'boar', 6)
+    press('pasture-4', 'sheep', 6)
+    press('stable:0-0', 'sheep', 6)
+
+    expect(result.current.submitDraft.animalReorgZones).toMatchObject([
+      { animalType: 'sheep', animalCount: 4 },
+      { animalType: 'boar', animalCount: 2 },
+      { animalType: null, animalCount: 4, animalCounts: { sheep: 3, boar: 1 } },
+      { animalType: 'boar', animalCount: 2 },
+      { animalType: 'sheep', animalCount: 2 },
+    ])
+  })
+
   it('removes species one by one from a stored mix after the pasture lost its permission to mix', () => {
     const target = player({ resources: { ...emptyResources, sheep: 2, boar: 2, cattle: 0 } })
     const interaction = animalReorgInteraction()
@@ -228,4 +263,22 @@ it('restores the same cooking draft after an intervening player-switch confirmat
   expect(result.current.submitDraft.animalReorgZones?.[0]).toMatchObject({
     id: 'pasture-1', animalType: 'sheep', animalCount: 1,
   })
+})
+
+it('keeps the animals in reserved places when it restores a cooking draft', () => {
+  const holding = (boar: number) => state(player({ resources: { ...emptyResources, sheep: 4, boar } }))
+  const interaction = animalReorgInteraction()
+  if (interaction.stateId !== 'wait' || interaction.request.kind !== 'animal-reorg') throw new Error('animal-reorg')
+  interaction.request.zones = [
+    { id: 'pasture-1', zoneType: 'pasture', animalType: 'sheep', animalCount: 4, capacity: 2, reservedCapacity: { sheep: 2 } },
+  ]
+  const pending = { ...interaction, requestKey: 'market-reorganization' }
+  const { result } = renderHook(() => useAnimalReorgDraftPresentation({
+    state: holding(1), pendingAnimalReorg: { playerIndex: 0, spaceId: 'animal-reorg' },
+  }))
+  act(() => result.current.syncFromInteraction(pending, holding(1)))
+  act(() => result.current.retainForCooking('market-reorganization'))
+  act(() => result.current.syncFromInteraction(pending, holding(0)))
+
+  expect(result.current.submitDraft.animalReorgZones).toMatchObject([{ id: 'pasture-1', animalType: 'sheep', animalCount: 4 }])
 })

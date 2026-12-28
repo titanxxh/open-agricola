@@ -25,7 +25,7 @@ const visibleHeldAnimals = (player: PlayerState, capacity: number) => {
   const existing = player.cardStates?.[CARD_ID]
   const existingExtra = existing?.extraData as Record<string, unknown> | undefined
   const held = readAnimalHolderCounts(existingExtra)
-  return clampAnimalCountsToCapacity(held, capacity).counts
+  return clampAnimalCountsToCapacity(held, { capacity }).counts
 }
 
 const cardImpl = {

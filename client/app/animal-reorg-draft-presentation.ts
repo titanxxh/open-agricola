@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
+import { zoneRoomFor } from '../../shared/contract/animal-zone-capacity'
 import { ALL_ANIMAL_KEYS, type AnimalKey } from '../../shared/contract/animals'
 import type { GameState, InteractionAnimalReorgZone } from '../../shared/contract/types'
 import type { ClientInteractionState } from '../../shared/contract/protocol/game'
@@ -87,15 +88,13 @@ const restoreDraftAssignments = (
       || oldZone.animalOwnerPlayerId !== zone.animalOwnerPlayerId || wouldExceedZoneOccupancyLimit(restored, zone.id)) return
     const previousCounts = zoneAnimalCounts(oldZone)
     const counts = emptyAnimalTotals()
-    let capacity = zone.capacity
     const allowsMixed = zoneAllowsMixedAnimals(zone)
     for (const animal of REORG_ANIMAL_TYPES) {
       if (zone.allowedAnimalType && zone.allowedAnimalType !== animal) continue
       if (zone.allowedAnimalTypes && !zone.allowedAnimalTypes.includes(animal)) continue
-      const count = Math.min(previousCounts[animal], remaining[animal], capacity)
+      const count = Math.min(previousCounts[animal], remaining[animal], zoneRoomFor(zone, counts, animal))
       if (count <= 0 || occupiedSpeciesCount(counts) >= zoneSpeciesLimit(zone)) continue
       counts[animal] = count
-      capacity -= count
       if (!allowsMixed) break
     }
     const emptyZone = restored[index]!
@@ -201,7 +200,6 @@ export const useAnimalReorgDraftPresentation = ({
       if (!player) return prev
       const current = prev.zones.find((zone) => zone.id === zoneId)
       if (!current) return prev
-      const capacity = current.capacity
       const totals = prev.zones.reduce((acc, zone) => {
         addAnimalCounts(acc, zoneAnimalCounts(zone))
         return acc
@@ -223,7 +221,7 @@ export const useAnimalReorgDraftPresentation = ({
 
         if (zoneAllowsMixedAnimals(current)) {
           const nextCounts = { ...currentCounts }
-          if (animalCountsTotal(nextCounts) >= capacity) return prev
+          if (zoneRoomFor(current, nextCounts, animalType) <= 0) return prev
           if (nextCounts[animalType] <= 0 && occupiedSpeciesCount(nextCounts) >= zoneSpeciesLimit(current)) return prev
           nextCounts[animalType] += 1
           const nextTotal = animalCountsTotal(nextCounts)
@@ -239,10 +237,8 @@ export const useAnimalReorgDraftPresentation = ({
           return { ...prev, zones, confirmDiscard: false }
         }
 
-        const nextCount =
-          current.animalType === animalType
-            ? Math.min(capacity, current.animalCount + 1)
-            : Math.min(capacity, 1)
+        const held = current.animalType === animalType ? current.animalCount : 0
+        const nextCount = held + Math.min(1, zoneRoomFor(current, { [animalType]: held }, animalType))
         if (nextCount <= 0) return prev
         const zones = prev.zones.map((zone) => {
           if (zone.id !== zoneId) return zone

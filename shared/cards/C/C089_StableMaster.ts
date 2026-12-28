@@ -21,6 +21,7 @@ const cardImpl = {
       const stableZone = zones.find(z => z.zoneType === 'stable')
       if (stableZone) {
         stableZone.capacity += 2
+        delete stableZone.reservedCapacity
       }
     },
   },

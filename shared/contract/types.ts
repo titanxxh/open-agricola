@@ -1229,6 +1229,7 @@ export type InteractionAnimalReorgZone = {
   allowedAnimalTypes?: AnimalKey[]
   maxAnimalTypes?: number
   capacity: number
+  reservedCapacity?: Partial<Record<AnimalKey, number>>
   farmPosition?: FarmTilePosition
   countsFarmyardSpaceAsUnused?: boolean
   displaySource?: 'played-card' | 'farm-position' | 'borrowed-played-card'

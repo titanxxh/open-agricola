@@ -18,6 +18,8 @@ type AnimalDisplay = {
   allowedAnimalType?: AnimalType | null
   allowedAnimalTypes?: AnimalType[]
   maxAnimalTypes?: number
+  capacity?: number
+  reservedCapacity?: AnimalReorgState['zones'][number]['reservedCapacity']
 }
 
 export type CardAnimalDisplay = AnimalDisplay & {
@@ -145,6 +147,7 @@ export const buildPastureDisplayMap = (
         ...(zone.animalCounts ? { animalCounts: zone.animalCounts } : {}),
         ...(zone.allowedAnimalType !== undefined ? { allowedAnimalType: zone.allowedAnimalType } : {}),
         ...(zone.maxAnimalTypes !== undefined ? { maxAnimalTypes: zone.maxAnimalTypes } : {}),
+        ...(zone.reservedCapacity ? { capacity: zone.capacity, reservedCapacity: zone.reservedCapacity } : {}),
       })
     })
   return map
@@ -160,6 +163,7 @@ export const buildStableDisplayMap = (
       animalType: zone.animalType,
       animalCount: zone.animalCount,
       capacity: zone.capacity,
+      ...(zone.reservedCapacity ? { reservedCapacity: zone.reservedCapacity } : {}),
     })
   })
   animalReorg?.zones
@@ -169,6 +173,7 @@ export const buildStableDisplayMap = (
         animalType: zone.animalType,
         animalCount: zone.animalCount,
         capacity: zone.capacity,
+        ...(zone.reservedCapacity ? { reservedCapacity: zone.reservedCapacity } : {}),
       })
     })
   return map

@@ -19288,7 +19288,6 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "prerequisite": "1 Sheep",
-    "implemented": false,
     "kind": "minor"
   },
   {

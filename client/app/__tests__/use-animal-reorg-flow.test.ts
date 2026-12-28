@@ -182,6 +182,13 @@ describe('use-animal-reorg-flow helpers', () => {
     expect(display.get('0-0')).toEqual({ animalType: null, animalCount: 0, capacity: 1 })
   })
 
+  it('keeps the places a stable reserves for one species outside reorganizing', () => {
+    const display = buildStableDisplayMap({ ...player(), stableAnimalZones: [
+      { id: 'stable:0-0', zoneType: 'stable', animalType: 'sheep', animalCount: 2, capacity: 1, reservedCapacity: { sheep: 1 } },
+    ] }, null)
+    expect(display.get('0-0')).toEqual({ animalType: 'sheep', animalCount: 2, capacity: 1, reservedCapacity: { sheep: 1 } })
+  })
+
   it('builds card display from reorg draft zones while reorganizing', () => {
     const display = buildCardDisplayMap(null, animalReorgState())
     expect(display.get('C148_MudWallower')).toEqual({

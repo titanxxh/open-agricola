@@ -1,5 +1,6 @@
 import { commitFarmOperation } from './farm-operations'
 import { animalZoneOccupancyGroup, areZoneOccupancyLimitsSatisfied, summarizeAnimalZoneGroups } from '../contract/animal-zone-occupancy'
+import { currentZoneCapacity, freeSharedCapacity, reservedRoomFor, zoneRoomFor } from '../contract/animal-zone-capacity'
 import { countRoomAnimals } from './animals'
 import type { GameState, PlayerState, Pasture } from '../contract/types.ts'
 import { ALL_ANIMAL_KEYS, animalKeysForState, type AnimalKey } from '../contract/animals.ts'
@@ -34,6 +35,7 @@ export type AnimalZone = {
   id: string
   zoneType: 'pasture' | 'house' | 'stable' | 'card'
   capacity: number
+  reservedCapacity?: Partial<Record<AnimalType, number>>
   blocked?: boolean
   houseAnimalZone?: boolean
   animalType?: AnimalType | null
@@ -154,6 +156,9 @@ export const readAnimalCountsForZoneAssignment = (value: unknown): AnimalCounts 
   return counts
 }
 
+export const getCurrentAnimalZoneCapacity = (zone: AnimalZone): number =>
+  currentZoneCapacity(zone, readAnimalCountsForZoneAssignment(zone))
+
 export const areRequiredEmptyZoneGroupsSatisfied = (
   zones: readonly Pick<AnimalZone, 'requiredEmptyZoneGroupIds' | 'animalCount' | 'animalCounts'>[],
 ): boolean => {
@@ -264,7 +269,7 @@ export const normalizeAnimalCountsForZone = (
   }
   let counts = raw
   const total = sumAnimalCounts(counts)
-  if (total <= 0) return clampAnimalCountsToCapacity(counts, zone.capacity).counts
+  if (total <= 0) return clampAnimalCountsToCapacity(counts, zone).counts
   const candidateZone: AnimalZone = {
     ...zone,
     animalType: singleAnimalType(counts) ?? fixedType,
@@ -276,7 +281,7 @@ export const normalizeAnimalCountsForZone = (
   for (const meeple of invalid) {
     counts[meeple.type] = Math.max(0, (counts[meeple.type] ?? 0) - 1)
   }
-  counts = clampAnimalCountsToCapacity(counts, zone.capacity).counts
+  counts = clampAnimalCountsToCapacity(counts, zone).counts
   return counts
 }
 
@@ -470,7 +475,7 @@ const reserveCardZoneAnimals = (
   for (const zone of cardZones) {
     const counts = clampAnimalCountsToCapacity(
       readAnimalCountsForZoneAssignment(zone),
-      zone.capacity,
+      zone,
     ).counts
     const kept = createAnimalCounts(state.enableFarmersOfTheMoor === true)
     for (const animalType of animalKeysForState(state)) {
@@ -724,7 +729,7 @@ const canPlaceAnimalInWorkZone = (
   zone: AnimalAccommodationWorkZone,
   type: AnimalType,
 ): AnimalAccommodationWorkZone | null => {
-  if (zone.blocked || zone.animalCount >= zone.capacity) return null
+  if (zone.blocked || zoneRoomFor(zone, zone.animalCounts, type) <= 0) return null
   if (!areZoneOccupancyLimitsSatisfied(zones.map((entry, index) =>
     index === zoneIndex ? { ...entry, animalCount: zone.animalCount + 1 } : entry,
   ))) return null
@@ -789,6 +794,47 @@ export const canAccommodateAllAnimals = (
   return canAccommodateAnimalTotals(state, player, targetCounts)
 }
 
+const sharedRoomIn = (zones: readonly AnimalAccommodationWorkZone[]): number =>
+  zones.reduce((sum, zone) => sum + Math.max(0, freeSharedCapacity(zone, zone.animalCounts)), 0)
+
+const reservedRoomBound = (
+  openZones: readonly AnimalAccommodationWorkZone[],
+  type: AnimalType,
+  waiting: number,
+): number => {
+  const reserving = openZones.filter((zone) => reservedRoomFor(zone, zone.animalCounts, type) > 0)
+  const reservedRooms = reserving.map((zone) => reservedRoomFor(zone, zone.animalCounts, type)).sort((a, b) => b - a)
+  const closedRooms = reserving.map((zone) => allowsMixedAnimalTypes(zone) ? 0 : sharedRoomIn([zone])).sort((a, b) => a - b)
+  let bound = 0
+  let reserved = 0
+  let left = waiting
+  for (let i = 0; i < reserving.length; i += 1) {
+    reserved += reservedRooms[i]!
+    left -= closedRooms[i]!
+    bound = Math.max(bound, Math.min(reserved, left))
+  }
+  return bound
+}
+
+const waitingAnimalBound = (
+  zones: readonly AnimalAccommodationWorkZone[],
+  waiting: Partial<Record<AnimalType, number>>,
+  reservedTypes: readonly AnimalType[],
+): number => {
+  const openZones: AnimalAccommodationWorkZone[] = []
+  const ownRoom: Partial<Record<AnimalType, number>> = {}
+  for (const zone of zones) {
+    if (!zone.animalType || allowsMixedAnimalTypes(zone)) openZones.push(zone)
+    else ownRoom[zone.animalType] = (ownRoom[zone.animalType] ?? 0) + zoneRoomFor(zone, zone.animalCounts, zone.animalType)
+  }
+  let bound = sharedRoomIn(openZones)
+  for (const type of ALL_ANIMAL_KEYS) bound += Math.min(waiting[type] ?? 0, ownRoom[type] ?? 0)
+  for (const type of reservedTypes) {
+    bound += reservedRoomBound(openZones, type, Math.max(0, (waiting[type] ?? 0) - (ownRoom[type] ?? 0)))
+  }
+  return bound
+}
+
 export const prefillAnimalZones = (
   state: GameState,
   player: PlayerState,
@@ -804,7 +850,7 @@ export const prefillAnimalZones = (
   for (const zone of workZones) {
     for (const type of ALL_ANIMAL_KEYS) placed[type] = (placed[type] ?? 0) + (zone.animalCounts[type] ?? 0)
     const occupied = ALL_ANIMAL_KEYS.filter((type) => (zone.animalCounts[type] ?? 0) > 0)
-    if (zone.animalCount > zone.capacity
+    if (freeSharedCapacity(zone, zone.animalCounts) < 0
       || (zone.blocked && zone.animalCount > 0)
       || occupied.some((type) => !keys.includes(type))
       || (!allowsMixedAnimalTypes(zone) && occupied.length > 1)
@@ -816,10 +862,15 @@ export const prefillAnimalZones = (
     || keys.some((type) => (placed[type] ?? 0) > (player.resources[type] ?? 0))
     || !areZoneOccupancyLimitsSatisfied(workZones)) return zones
 
-  const freeCapacity = workZones.reduce((sum, zone) => sum + Math.max(0, zone.capacity - zone.animalCount), 0)
   const animals = keys.flatMap((type) => Array.from({
-    length: Math.min(freeCapacity, Math.max(0, Math.floor(player.resources[type] ?? 0) - (placed[type] ?? 0))),
+    length: Math.min(
+      workZones.reduce((sum, zone) => sum + zoneRoomFor(zone, zone.animalCounts, type), 0),
+      Math.max(0, Math.floor(player.resources[type] ?? 0) - (placed[type] ?? 0)),
+    ),
   }, () => type))
+  const waitingFrom = animals.reduceRight<Partial<Record<AnimalType, number>>[]>(
+    (rows, type) => [{ ...rows[0], [type]: (rows[0]?.[type] ?? 0) + 1 }, ...rows], [{}])
+  const reservedTypes = keys.filter((type) => workZones.some((zone) => (zone.reservedCapacity?.[type] ?? 0) > 0))
   let best = workZones
   let bestAdded = 0
   const seen = new Set<string>()
@@ -832,7 +883,9 @@ export const prefillAnimalZones = (
       bestAdded = added
     }
     if (index === animals.length) return
-    const free = freeCapacity - added
+    const waiting = waitingFrom[index]!
+    const free = sharedRoomIn(current) + reservedTypes.reduce((sum, type) => sum + Math.min(waiting[type] ?? 0,
+      current.reduce((room, zone) => room + reservedRoomFor(zone, zone.animalCounts, type), 0)), 0)
     let capacityBound = free
     for (const group of emptyGroups) {
       const reserved = Math.min(...current.filter((zone) =>
@@ -847,7 +900,7 @@ export const prefillAnimalZones = (
       const emptyCapacities = members.filter((zone) => zone.animalCount === 0)
         .map((zone) => zone.capacity).sort((a, b) => b - a)
       const opened = Math.max(0, zoneLimit - occupied.length)
-      const placeable = occupied.reduce((sum, zone) => sum + zone.capacity - zone.animalCount, 0)
+      const placeable = sharedRoomIn(occupied)
         + emptyCapacities.slice(0, opened).reduce((sum, capacity) => sum + capacity, 0)
       const animalRoom = animalLimit - occupied.reduce((sum, zone) => sum + zone.animalCount, 0)
       exclusiveBound -= emptyCapacities.slice(opened).reduce((sum, capacity) => sum + capacity, 0)
@@ -858,6 +911,7 @@ export const prefillAnimalZones = (
     const key = index + '|' + current.map((zone) => keys.map((type) => zone.animalCounts[type] ?? 0).join(',')).join('|')
     if (seen.has(key)) return
     seen.add(key)
+    if (added + waitingAnimalBound(current, waiting, reservedTypes) <= bestAdded) return
     const type = animals[index]!
     const indices = current.map((_, i) => i).sort((a, b) =>
       Number((current[b]!.animalCounts[type] ?? 0) > 0) - Number((current[a]!.animalCounts[type] ?? 0) > 0) || a - b,
@@ -887,7 +941,8 @@ export const enforceAnimalCapacity = (
   state: GameState = { completedFeedingPhases: 0 } as GameState,
 ) => {
   const zones = computeAnimalZones(player, state)
-  const zoneCapacity = (id: string) => zones.find((z) => z.id === id)?.capacity ?? 0
+  const roomIn = (id: string, counts: Partial<Record<AnimalType, number>>, type: AnimalType) =>
+    zoneRoomFor(zones.find((z) => z.id === id) ?? { capacity: 0 }, counts, type)
 
   const animalKeys = animalKeysForState(state)
   const totals: Partial<Record<AnimalType, number>> = {}
@@ -901,15 +956,13 @@ export const enforceAnimalCapacity = (
     if (assignment) stableAnimals[key] = { ...assignment }
   })
   commitFarmOperation(player, { kind: 'pastures', positions: [], pastures: player.pastures.map((pasture) => {
-    let capacity = zoneCapacity(pasture.id)
     const stored = getPastureAnimalCounts(pasture)
     const kept = createAnimalCounts(state.enableFarmersOfTheMoor === true)
     for (const animalType of animalKeys) {
-      const count = Math.min(stored[animalType] ?? 0, totals[animalType] ?? 0, capacity)
+      const count = Math.min(stored[animalType] ?? 0, totals[animalType] ?? 0, roomIn(pasture.id, kept, animalType))
       if (count <= 0) continue
       kept[animalType] = count
       totals[animalType] = (totals[animalType] ?? 0) - count
-      capacity -= count
     }
     return withPastureAnimalCounts(pasture, kept)
   }) })
@@ -931,18 +984,16 @@ export const enforceAnimalCapacity = (
     const assignment = stableAnimals[key]
     if (!assignment) return
     const type = assignment.animalType
-    const cap = zoneCapacity(`stable:${key}`)
     const remaining = totals[type] ?? 0
-    const count = Math.min(remaining, cap)
+    const count = Math.min(remaining, roomIn(`stable:${key}`, {}, type))
     totals[type] = remaining - count
     if (count > 0) stableAnimals[key] = { animalType: type, animalCount: count }
     else delete stableAnimals[key]
   })
   const fillPasture = (pasture: Pasture, animalType: AnimalType) => {
-    const capacity = zoneCapacity(pasture.id)
     const remaining = totals[animalType] ?? 0
     if (remaining <= 0) return pasture
-    const count = Math.min(remaining, capacity)
+    const count = Math.min(remaining, roomIn(pasture.id, {}, animalType))
     totals[animalType] = remaining - count
     return withPastureAnimalCounts(pasture, { [animalType]: count })
   }
@@ -962,11 +1013,9 @@ export const enforceAnimalCapacity = (
   }
   looseStableKeys.forEach((key) => {
     if (stableAnimals[key]) return
-    const capacity = zoneCapacity(`stable:${key}`)
-    if (capacity <= 0) return
     for (const animalType of animalKeys) {
-      if ((totals[animalType] ?? 0) <= 0) continue
-      const animalCount = Math.min(totals[animalType] ?? 0, capacity)
+      const animalCount = Math.min(totals[animalType] ?? 0, roomIn(`stable:${key}`, {}, animalType))
+      if (animalCount <= 0) continue
       stableAnimals[key] = { animalType, animalCount }
       totals[animalType] = (totals[animalType] ?? 0) - animalCount
       return

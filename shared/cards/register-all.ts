@@ -1411,6 +1411,7 @@ import { H007_Alms } from './H/H007_Alms'
 import { H008_CornSheaf } from './H/H008_CornSheaf'
 import { H009_SheepBreeding } from './H/H009_SheepBreeding'
 import { H010_CheerfulAnticipation } from './H/H010_CheerfulAnticipation'
+import { H011_ShepherdsPipe } from './H/H011_ShepherdsPipe'
 import { H012_AnimalYard } from './H/H012_AnimalYard'
 import { H013_BuildersTrowel } from './H/H013_BuildersTrowel'
 import { H014_ClayRoof } from './H/H014_ClayRoof'
@@ -3112,6 +3113,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'H008_CornSheaf': H008_CornSheaf.impl,
   'H009_SheepBreeding': H009_SheepBreeding.impl,
   'H010_CheerfulAnticipation': H010_CheerfulAnticipation.impl,
+  'H011_ShepherdsPipe': H011_ShepherdsPipe.impl,
   'H012_AnimalYard': H012_AnimalYard.impl,
   'H013_BuildersTrowel': H013_BuildersTrowel.impl,
   'H014_ClayRoof': H014_ClayRoof.impl,
