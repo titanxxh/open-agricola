@@ -177,3 +177,22 @@ it.each([true, false])('Apiary sowing is not a Sow action for G142_ManureShovele
   expect(sown.state.players[0]!.resources.grain).toBe(0)
   expect(sown.state.players[0]!.fields[0]!.stacks).toEqual([{ kind: 'grain', remaining: 3 }])
 })
+
+it('Apiary sows on accept when one field and one crop remain', () => {
+  const { session, response } = lastPlacement({ fields: 1 })
+  const sown = finish(session, response)
+  expect(sown.ok, sown.error).toBe(true)
+  expect(sown.interaction.stateId === 'wait' && sown.interaction.request.kind).not.toBe('farm-select')
+  expect(sown.state.players[0]!.resources.grain).toBe(0)
+  expect(sown.state.players[0]!.fields[0]!.stacks).toEqual([{ kind: 'grain', remaining: 3 }])
+})
+
+it('Apiary still asks which crop when one field can take grain or vegetable', () => {
+  const { session, response } = lastPlacement({ fields: 1, vegetable: 1 })
+  const pending = finish(session, response)
+  expect(pending.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'farm-select', farm: { farmType: 'sow' } } })
+  expect(pending.state.players[0]!.fields[0]!.stacks).toEqual([])
+  const sown = finish(session, session.commitSelectionChoice(0, { crops: [{ row: 0, col: 0, crop: 'vegetable' }] }))
+  expect(sown.ok, sown.error).toBe(true)
+  expect(sown.state.players[0]!.resources).toMatchObject({ grain: 1, vegetable: 0 })
+})

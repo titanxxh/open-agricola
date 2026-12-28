@@ -228,7 +228,7 @@ export const buildTerrainSelectionLeaf = (
   actionContext: {
     selectionKind: 'farm-position',
     selectionEffect: TERRAIN_SELECTION_EFFECT,
-    minSelections: options.minSelections ?? (options.optional ? 0 : 1),
+    minSelections: options.minSelections ?? 1,
     maxSelections: options.maxSelections ?? ('selectableTiles' in options ? options.selectableTiles.length : 1),
     ...('selectableTiles' in options
       ? { selectableTiles: options.selectableTiles }

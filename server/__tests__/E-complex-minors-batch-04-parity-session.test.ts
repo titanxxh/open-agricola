@@ -135,13 +135,10 @@ describe('E023 Apiary parity', () => {
 
   it('E023 S3: at work phase end may sow exactly one crop on one field', () => {
     const session = roundEnd()
-    let response = chooseNonSkip(session, session.performRoundEnd(), 'E023_Apiary')
-    expect(response.interaction.stateId).toBe('wait')
-    if (response.interaction.stateId !== 'wait') return
-    const field = response.interaction.request.farm?.selectableFields[0]?.tile
-    expect(field).toBeDefined()
-    response = session.commitSelectionChoice(0, { crops: [{ ...field!, crop: 'grain' }] })
+    const response = chooseNonSkip(session, session.performRoundEnd(), 'E023_Apiary')
+    expect(response.ok, response.error).toBe(true)
     expect(response.state.players[0]!.resources.grain).toBe(0)
+    expect(response.state.players[0]!.fields[0]!.stacks[0]).toMatchObject({ kind: 'grain' })
   })
 
   it('E023 S4: Apiary sow may be declined', () => {

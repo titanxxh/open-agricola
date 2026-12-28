@@ -128,6 +128,36 @@ describe('atomic terrain operations', () => {
     expect(response.state.events.filter(event => event.type === 'farm.terrainChanged')).toHaveLength(1)
   })
 
+  it.each([
+    { vegetable: 0, prompt: false },
+    { vegetable: 1, prompt: true },
+  ])('M059 sows a single new field on accept only when one crop fits, vegetable=$vegetable', ({ vegetable, prompt }) => {
+    const session = createWorkSession({ options: { enableFarmersOfTheMoor: true }, configure: state => {
+      state.round = 5
+      const player = state.players[0]!
+      player.minorPlayed = ['M059_NaturesFertilizer']
+      player.fields = []
+      player.farmTerrain = [{ row: 0, col: 2, kind: 'forest' }]
+      Object.assign(player.resources, { grain: 1, vegetable })
+    } })
+    sessions.push(session)
+    const special = session.state.farmersOfTheMoor!.specialActionCards.find(card => card.actions.includes('slash-and-burn'))!
+    let response = session.takeSpecialAction(0, special.id, 'slash-and-burn', { tile: { row: 0, col: 2 } })
+    expect(response.interaction.sourceCard).toBe('M059_NaturesFertilizer')
+    response = choose(session, response, options(response).find(option => option.value !== '__skip__')!.value)
+    expect(response.ok, response.error).toBe(true)
+    expect(response.interaction.stateId === 'wait' && response.interaction.request.kind === 'farm-select').toBe(prompt)
+    if (prompt) {
+      expect(response.state.players[0]!.fields).toEqual([{ row: 0, col: 2, stacks: [] }])
+      response = session.commitSelectionChoice(0, { crops: [{ row: 0, col: 2, crop: 'vegetable' }] })
+      expect(response.ok, response.error).toBe(true)
+      expect(response.state.players[0]!.fields).toEqual([{ row: 0, col: 2, stacks: [{ kind: 'vegetable', remaining: 2 }] }])
+    } else {
+      expect(response.state.players[0]!.fields).toEqual([{ row: 0, col: 2, stacks: [{ kind: 'grain', remaining: 3 }] }])
+      expect(response.state.players[0]!.resources.grain).toBe(0)
+    }
+  })
+
   it('M059 sows the new field from an ordinary M015 purchase without a Moor lifecycle', () => {
     const session = createWorkSession({ seed: 1293, options: { playerCount: 2, enableFarmersOfTheMoor: true, allowIncompleteFarmersOfTheMoorMinorDeal: true }, configure: state => {
       state.round = 8
@@ -151,9 +181,9 @@ describe('atomic terrain operations', () => {
     response = session.commitSelectionChoice(0, { positions: [{ row: 0, col: 2 }] })
     expect(response.ok, response.error).toBe(true)
     expect(response.interaction.sourceCard).toBe('M059_NaturesFertilizer')
-    choose(session, response, options(response).find(option => option.value !== '__skip__')!.value)
-    response = session.commitSelectionChoice(0, { crops: [{ row: 0, col: 2, crop: 'grain' }] })
+    response = choose(session, response, options(response).find(option => option.value !== '__skip__')!.value)
     expect(response.ok, response.error).toBe(true)
+    expect(response.interaction.stateId === 'wait' && response.interaction.request.kind).not.toBe('farm-select')
     expect(response.state.players[0]!.resources).toMatchObject({ grain: 0, fuel: 1 })
     expect(response.state.players[0]!.fields).toEqual([{ row: 0, col: 1, stacks: [] }, { row: 0, col: 2, stacks: [{ kind: 'grain', remaining: 3 }] }])
     expect(response.state.players[1]!.minorHand).toContain('M015_PeatBurnOff')
@@ -200,7 +230,7 @@ describe('atomic terrain operations', () => {
       player.minorPlayed = [SOURCE, 'M059_NaturesFertilizer']
       player.fields = [{ row: 0, col: 3, stacks: [] }]
       player.farmTerrain = [{ row: 0, col: 4, kind: 'moor' }, { row: 1, col: 3, kind: 'moor' }]
-      Object.assign(player.resources, { grain: 3, fuel: 0 })
+      Object.assign(player.resources, { grain: 3, vegetable: 1, fuel: 0 })
       player.cardStates.M059_NaturesFertilizer = { extraData: { selectedPositions: ['0-3'] } }
     } })
     sessions.push(session)

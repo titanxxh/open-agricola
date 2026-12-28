@@ -59,25 +59,27 @@ describe('single-layer terrain flow primitives', () => {
     expect(getTerrainTiles(player, 'forest')).toEqual([{ row: 1, col: 0 }])
   })
 
-  it('skips optional terrain placement without changing farmTerrain', () => {
+  it('requires one tile after an optional terrain placement is accepted', () => {
     const player = makePlayer()
     const before = [...player.farmTerrain!]
+    const selectableTiles = getUnusedTerrainTiles(player)
     const leaf = buildTerrainSelectionLeaf({
       sourceCard: 'TEST',
       mode: 'place',
       kind: 'moor',
-      selectableTiles: getUnusedTerrainTiles(player),
+      selectableTiles,
+      maxSelections: 1,
       optional: true,
     })
+    const context = { state: { players: [player] }, player, sourceCard: 'TEST', actionContext: leaf.actionContext } as never
 
-    const result = selectionAction.resolveChoice!(
-      { state: { players: [player] }, player, sourceCard: 'TEST', actionContext: leaf.actionContext } as never,
-      'confirm',
-      { positions: [] },
-    )
-
-    expect(result.type).toBe('ok')
+    expect(leaf.optional).toBe(true)
+    expect(leaf.actionContext?.minSelections).toBe(1)
+    expect(selectionAction.resolveChoice!(context, 'confirm', { positions: [] }).type).toBe('fail')
     expect(player.farmTerrain).toEqual(before)
+    const target = selectableTiles[0]!
+    expect(selectionAction.resolveChoice!(context, 'confirm', { positions: [`${target.row}-${target.col}`] }).type).toBe('ok')
+    expect(player.farmTerrain).toContainEqual({ ...target, kind: 'moor' })
   })
 
   it('limits moor-to-field replacement to moors adjacent to existing fields', () => {

@@ -176,6 +176,45 @@ describe('E141 Vegetable Vendor parity', () => {
   })
 })
 
+describe('E141 Vegetable Vendor asks once on Vegetable Seeds', () => {
+  const vendorPrompt = (response: SessionResponse) => response.interaction.stateId === 'wait'
+    && response.interaction.request.kind === 'choice'
+    && response.interaction.sourceCard === CARD_ID
+    && optionsOf(response).some((option) => option.value === '__skip__')
+
+  it('E141 S8: one accept opens the improvement choice without a second accept or skip prompt', () => {
+    const session = setup({ withMinor: true })
+    const state = session.getState().state
+    state.availableMajorImprovements = []
+    session.loadState(state)
+    let response = session.takeAction(0, 'vegetable-seeds')
+    expect(vendorPrompt(response), JSON.stringify(response.interaction)).toBe(true)
+    const accept = optionsOf(response).find((option) => option.value !== '__skip__')!
+    response = session.resolveChoice(0, accept.value)
+    expect(response.ok, response.error).toBe(true)
+    expect(vendorPrompt(response) && !optionsOf(response).some((option) => option.value === MINOR_ID)).toBe(false)
+    if (!response.state.players[0]!.minorPlayed.includes(MINOR_ID)) {
+      response = session.resolveChoice(0, MINOR_ID)
+      expect(response.ok, response.error).toBe(true)
+    }
+    expect(response.state.players[0]!.minorPlayed).toContain(MINOR_ID)
+  })
+
+  it('E141 S9: with two majors the accept leads straight to the choice between them', () => {
+    const session = setup({ withMinor: false, clay: 3 })
+    const state = session.getState().state
+    state.availableMajorImprovements = ['Major_Fireplace1', 'Major_Fireplace2']
+    session.loadState(state)
+    let response = session.takeAction(0, 'vegetable-seeds')
+    expect(vendorPrompt(response)).toBe(true)
+    response = session.resolveChoice(0, optionsOf(response).find((option) => option.value !== '__skip__')!.value)
+    expect(response.ok, response.error).toBe(true)
+    const values = optionsOf(response).map((option) => option.value)
+    expect(values.includes('Major_Fireplace1') || values.some((value) => value.startsWith('action-improvement-'))).toBe(true)
+    expect(response.state.players[0]!.resources.clay).toBe(3)
+  })
+})
+
 describe('ae-negative-53-cards', () => {
   const { sessions, save, ok, make, finish, ready, resources, improvement } = audit53Cards
   afterEach(() => sessions.splice(0).forEach(s => s.dispose()))

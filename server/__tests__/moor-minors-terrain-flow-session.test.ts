@@ -238,6 +238,51 @@ describe('Farmers of the Moor terrain minor cards', () => {
     expect(resp.state.players[0]!.fields).toContainEqual({ row: terrain.moorA.row, col: terrain.moorA.col, stacks: [] })
   })
 
+  const expectRequiredTile = (session: GameSession, resp: ReturnType<GameSession['takeAction']>) => {
+    expect(resp.interaction.stateId === 'wait' && resp.interaction.request.selection?.minSelections).toBe(1)
+    const before = JSON.stringify(resp.state.players[0]!.farmTerrain)
+    const empty = session.commitSelectionChoice(0, { positions: [] })
+    expect(empty.ok).toBe(false)
+    expect(JSON.stringify(empty.state.players[0]!.farmTerrain)).toBe(before)
+  }
+
+  it('M015 Peat Burn-off asks for a tile once after the accept and cannot be confirmed empty', () => {
+    const session = setup('M015_PeatBurnOff')
+    const offer = playMinor(session, 'M015_PeatBurnOff')
+    expect(offer.interaction.stateId === 'wait' && offer.interaction.request.options?.map((option) => option.value)).toContain('__skip__')
+    const resp = acceptOptional(session, offer)
+    expectRequiredTile(session, resp)
+    const done = commitTerrain(session, resp, [terrain.moorA])
+    expect(done.ok, done.error).toBe(true)
+    expect(done.state.players[0]!.fields).toContainEqual({ row: terrain.moorA.row, col: terrain.moorA.col, stacks: [] })
+  })
+
+  it('M015 Peat Burn-off decline keeps every moor and still gives the fuel', () => {
+    const session = setup('M015_PeatBurnOff')
+    const offer = playMinor(session, 'M015_PeatBurnOff')
+    const before = JSON.stringify(offer.state.players[0]!.farmTerrain)
+    const done = session.resolveChoice(0, '__skip__')
+    expect(done.ok, done.error).toBe(true)
+    expect(done.interaction.stateId === 'wait' && done.interaction.request.selection).toBeFalsy()
+    expect(done.state.players[0]!.resources.fuel).toBe(1)
+    expect(JSON.stringify(done.state.players[0]!.farmTerrain)).toBe(before)
+  })
+
+  it('M042 Deep Plow asks for a tile once after each accept and cannot be confirmed empty', () => {
+    const placedMoor = { row: 1, col: 4 }
+    const session = setup('M042_DeepPlow', (player) => {
+      player.improvements = ['Major_Well', 'Major_Joinery']
+    })
+    let resp = acceptOptional(session, playMinor(session, 'M042_DeepPlow'))
+    expectRequiredTile(session, resp)
+    resp = commitTerrain(session, resp, [placedMoor])
+    expect(resp.state.players[0]!.farmTerrain).toContainEqual({ ...placedMoor, kind: 'moor' })
+    expect(session.resolveChoice(0, 'confirm').ok).toBe(true)
+    expect(session.takeAction(1, 'forest').ok).toBe(true)
+    expect(session.resolveChoice(1, 'confirm').ok).toBe(true)
+    expectRequiredTile(session, acceptOptional(session, session.takeAction(0, 'farmland')))
+  })
+
   it('M066 Land Parcel places a forest and scores unused farmyard spaces', () => {
     const target = { row: 1, col: 4 }
     const session = setup('M066_LandParcel')
