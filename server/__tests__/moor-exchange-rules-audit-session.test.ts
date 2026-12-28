@@ -217,7 +217,7 @@ describe('Moor exchange printed-rule native audit', () => {
   })
 
   it.each([
-    ['M081_PeatBoat', [['fuel', 3, 'wood', 2], ['fuel', 3, 'clay', 2], ['fuel', 4, 'reed', 2], ['fuel', 4, 'stone', 2], ['fuel', 2, 'sheep', 1], ['fuel', 3, 'food', 1]]],
+    ['M081_PeatBoat', [['fuel', 3, 'wood', 2], ['fuel', 3, 'clay', 2], ['fuel', 4, 'reed', 2], ['fuel', 4, 'stone', 2], ['fuel', 2, 'grain', 1], ['fuel', 3, 'vegetable', 1]]],
     ['M105_OpenGrill', [['vegetable', 1, 'food', 2], ['sheep', 1, 'food', 2], ['boar', 1, 'food', 3], ['cattle', 1, 'food', 3], ['horse', 1, 'food', 2]]],
     ['M106_HorseButchery', [['sheep', 1, 'food', 1], ['boar', 1, 'food', 2], ['cattle', 1, 'food', 3], ['horse', 1, 'food', 2], ['horse', 2, 'food', 5]]],
     ['Major_Moor_HorseSlaughterhouse1', [['sheep', 1, 'food', 1], ['boar', 1, 'food', 1], ['cattle', 1, 'food', 2], ['horse', 1, 'food', 2]]],

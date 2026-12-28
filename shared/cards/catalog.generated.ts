@@ -23169,7 +23169,7 @@ const catalogDeckM: readonly GeneratedCatalogCardDefinition[] = [
     "number": 81,
     "category": "GOODS_PROVIDER",
     "desc": [
-      "At any time: 3 <FUEL> <ARROW> 2 <WOOD> or 2 <CLAY>; 4 <FUEL> <ARROW> 2 <REED> or 2 <STONE>; 2 <FUEL> <ARROW> 1 <SHEEP>; 3 <FUEL> <ARROW> 1 <FOOD>. You cannot get only one of a building resource from this."
+      "At any time: 3 <FUEL> <ARROW> 2 <WOOD> or 2 <CLAY>; 4 <FUEL> <ARROW> 2 <REED> or 2 <STONE>; 2 <FUEL> <ARROW> 1 <GRAIN>; 3 <FUEL> <ARROW> 1 <VEGETABLE>. You cannot get only one of a building resource from this."
     ],
     "cost": {
       "wood": 3,
@@ -23230,7 +23230,7 @@ const catalogDeckM: readonly GeneratedCatalogCardDefinition[] = [
           "fuel": 2
         },
         "to": {
-          "sheep": 1
+          "grain": 1
         },
         "sourceId": "M081_PeatBoat",
         "triggers": [
@@ -23242,7 +23242,7 @@ const catalogDeckM: readonly GeneratedCatalogCardDefinition[] = [
           "fuel": 3
         },
         "to": {
-          "food": 1
+          "vegetable": 1
         },
         "sourceId": "M081_PeatBoat",
         "triggers": [

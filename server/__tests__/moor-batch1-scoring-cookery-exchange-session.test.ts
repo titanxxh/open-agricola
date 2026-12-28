@@ -350,8 +350,8 @@ describe('Moor Batch 1 scoring, cookery, and exchange minors', () => {
       { from: { fuel: 3 }, to: { clay: 2 } },
       { from: { fuel: 4 }, to: { reed: 2 } },
       { from: { fuel: 4 }, to: { stone: 2 } },
-      { from: { fuel: 2 }, to: { sheep: 1 } },
-      { from: { fuel: 3 }, to: { food: 1 } },
+      { from: { fuel: 2 }, to: { grain: 1 } },
+      { from: { fuel: 3 }, to: { vegetable: 1 } },
     ])
     expect(session.withCtx(() => getExchangesInWindow(player, 'harvest', session.state)).some((trade) => trade.sourceId === 'M081_PeatBoat')).toBe(false)
   })
