@@ -5,7 +5,7 @@
 [English](README.md) | [中文](README_zh.md)
 
 Open Agricola 项目的目标是支持全部的 Agricola 扩展。目前支持的包括：
-- Revised version A-E 全部888张卡牌
+- 修订版 A–H 全部 1392 张卡牌
 - Parent Cards
 - Through the Seasons
 - Farmers of the Moor
@@ -26,14 +26,22 @@ Open Agricola 项目的目标是支持全部的 Agricola 扩展。目前支持�
 ## Features
 
 - 后端权威 + WebSocket 实时多人同步
-- 2-6 人房间、simultaneous draft、由已合入工坊卡组成的 Community Deck
+- **重绘的生动版图** — 行动版图有田园、河谷、村庄三种画风，可随时切换。行动格配有动态场景，动画可以关闭
+- 单人对局、2–6 人房间，以及同一设备上的热座对局
+- 自选修订版牌组、simultaneous draft、由已合入工坊卡组成的 Community Deck
+- 卡牌百科，对局中也能查阅
+- 逐步回放，对局结束后公开保留 7 天
 - **LLM-Assisted Card Design** — 浏览器内调用 LLM 设计自定义卡牌，自动生成农场主画风的卡牌图片和**实现代码**；配置 GitHub 集成后可从工坊提交 PR
 
 ## Live Demo
 
 https://open-agricola.titanxxh.com/
 
-![Open Agricola 游戏运行截图](docs/assets/gameplay-screenshot.webp)
+![Open Agricola 村庄画风的对局截图](docs/assets/gameplay-screenshot.webp)
+
+三种版图画风，从左到右依次为田园、河谷、村庄：
+
+![田园、河谷、村庄三种画风的行动版图](docs/assets/board-styles.webp)
 
 ## Quick Start
 
@@ -67,7 +75,7 @@ pnpm run lint
 pnpm run build
 ```
 
-CI 根据 PR 或 main 的完整改动选择检查。本地调试使用 `pnpm verify focus <file.test.ts>`，需要时可主动运行 `pnpm verify prepush`，覆盖完整 fast 和 lint。发版需要固定候选 SHA 的 GitHub 全量验证。范围规则和命令见 [CI 操作说明](docs/operations/ci-checks.md)。
+CI 根据 PR 或 main 的完整改动选择检查。本地调试使用 `pnpm verify focus <file.test.ts>`，需要时可主动运行 `pnpm verify prepush`，覆盖完整 fast 和 lint。发版需要固定候选 SHA 的完整验证回执，见[发布证据契约](docs/HOW_TO_DEPLOY.md#release-evidence-contract)。范围规则和命令见 [CI 操作说明](docs/operations/ci-checks.md)。
 
 ## URL Parameters
 
@@ -76,16 +84,23 @@ CI 根据 PR 或 main 的完整改动选择检查。本地调试使用 `pnpm ver
 | `player=p1` / `player=p2` | 锁定玩家视角 |
 | `transport=ws` | 启用 WebSocket 实时同步 |
 | `room=<id>` | 加入指定房间 |
-| `maxPlayers=2..6` | 创建 WS 房间时设置人数 |
+| `maxPlayers=1..6` | 创建 WS 房间时设置人数；`1` 为单人对局 |
+| `soloHandMode=choose-7` | 单人对局自选起始手牌，不随机发牌 |
+| `hotseat=1` | 创建同一设备上的热座对局 |
+| `deckIds=A,B,F` | 创建 WS 房间时只用列出的修订版牌组（`A`–`H`）|
 | `draftMode=simultaneous` | 创建 WS 房间时启用 simultaneous draft |
 | `draftPoolSize=7..10` | 设置 draft 每类牌池大小 |
 | `enableCommunityDeck=true` | 创建 WS 房间时加入 Community Deck |
 | `enableParentCards=true` | 创建 WS 房间时启用 Parent Cards |
+| `draftParents=false` | 随机分发 Parent Cards，不由玩家选择 |
 | `enableThroughTheSeasons=true` | 创建 WS 房间时启用 Through the Seasons |
 | `enableFarmersOfTheMoor=true` | 创建 WS 房间时启用 Farmers of the Moor |
+| `enableMoorBalanceRules=true` | 启用 Moor 平衡规则，须同时设置 `enableFarmersOfTheMoor=true` |
 | `allowIncompleteFarmersOfTheMoorMinorDeal=true` | Farmers of the Moor 小改良池不完整时仍允许开局 |
+| `enableSnakeOpening=true` | 创建 WS 房间时启用蛇形开局 |
 | `devMode=1` | 在固定 dev 房间或 embedded sandbox 启用开发者面板 |
 | `page=workshop` | 打开工坊页面 |
+| `page=encyclopedia` | 打开卡牌百科 |
 | `page=login` | 强制跳登录页（认证后默认跳大厅）|
 
 ## Project Structure
@@ -100,7 +115,7 @@ docs/      架构、部署、平台设计、卡牌进度
 ## Tech Stack
 
 ![Node](https://img.shields.io/badge/node-24.15%2B-brightgreen)
-![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)
+![TypeScript](https://img.shields.io/badge/TypeScript-6-blue)
 ![React](https://img.shields.io/badge/React-19-61dafb)
 ![Vite](https://img.shields.io/badge/Vite-8-646cff)
 ![pnpm](https://img.shields.io/badge/pnpm-10-f69220)
@@ -114,6 +129,7 @@ docs/      架构、部署、平台设计、卡牌进度
 | Architecture | [docs/ARCHITECTURE_zh.md](docs/ARCHITECTURE_zh.md) |
 | Deployment | [docs/HOW_TO_DEPLOY_zh.md](docs/HOW_TO_DEPLOY_zh.md) |
 | Platform & Workshop | [docs/PLATFORM_DESIGN_zh.md](docs/PLATFORM_DESIGN_zh.md) |
+| Card Authoring | [docs/CARD_AUTHORING_zh.md](docs/CARD_AUTHORING_zh.md) |
 | Card Test Template | [docs/CARD_TEST_TEMPLATE_zh.md](docs/CARD_TEST_TEMPLATE_zh.md) |
 | 卡牌实现现状 | [docs/card_implementation_status_zh.md](docs/card_implementation_status_zh.md) |
 | Custom Card Sandbox | [docs/CUSTOM_CARD_SANDBOX_zh.md](docs/CUSTOM_CARD_SANDBOX_zh.md) |
