@@ -31,7 +31,7 @@ const cardImpl = {
           actionId: 'place-farmer',
           optional: true,
           sourceCard: CARD_ID,
-          actionContext: { trueAction: false, extraPlacement: true },
+          actionContext: { trueAction: false },
         },
       ],
     }

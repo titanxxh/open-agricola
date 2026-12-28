@@ -348,10 +348,9 @@ describe('formatCost migrated card flows', () => {
     const flow = getCardEffect('C002_Stable')!.onBuy!(gameState, actor)
     const leaf = expectLeaf(flow, 'stables')
     expect(leaf.params).toBeUndefined()
-    expect(leaf.actionContext).toMatchObject({
+    expect(leaf.actionContext).toEqual({
       max: 1,
       exactCost: { wood: 0, max: 1 },
-      cancelPolicy: 'forbidCancel',
     })
     expectNoLegacyCostFields(leaf)
   })
