@@ -1,21 +1,10 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookResult } from '../../actions/hooks'
-import { COOKING_HEARTH_IDS, FIREPLACE_IDS, OVEN_IDS } from '../helpers/major-copies'
+import { getCardDefinitionById } from '../helpers/card-type'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'E095_Miller'
-const BAKING_IMPROVEMENT_IDS = [
-  ...FIREPLACE_IDS,
-  ...COOKING_HEARTH_IDS,
-  ...OVEN_IDS,
-  'D059_EarthOven',
-  'A060_OrientalFireplace',
-  'D025_WitchesDanceFloor',
-  'D064_BakingCourse',
-  'E063_IronOven',
-  'E064_SimpleOven',
-]
 
 const opponentGrainSeedsListener: CardListenerRegistration = {
   id: 'E95-miller-opponent-grain-seeds',
@@ -41,17 +30,21 @@ const opponentGrainSeedsListener: CardListenerRegistration = {
 const cardImpl = {
   effect: {
     id: CARD_ID,
-    onBuy: () => ({
+    onBuy: (state, player) => ({
       type: 'leaf',
       actionId: 'improvement',
       optional: true,
       sourceCard: CARD_ID,
       actionContext: { trueAction: false },
-      params: { types: ['major', 'minor'], allowedPurchases: BAKING_IMPROVEMENT_IDS },
+      params: {
+        types: ['major', 'minor'],
+        allowedPurchases: [...state.availableMajorImprovements, ...player.minorHand]
+          .filter((cardId) => getCardDefinitionById(cardId)?.isBaking),
+      },
     }),
   },
   listeners: [opponentGrainSeedsListener],
-  reaches: BAKING_IMPROVEMENT_IDS,
+  reaches: [] as readonly string[],
 } satisfies CardImpl
 
 export const E095_Miller = defineOccupationCard({
