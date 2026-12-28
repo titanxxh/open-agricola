@@ -1,48 +1,53 @@
 import { defineMinorCard } from '../card-source'
-import type { ActionFlow } from '../../contract/types'
+import type { ActionFlow, PlayerState } from '../../contract/types'
+import { registerAdHocAction } from '../../actions/helpers/ad-hoc-action-registry'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'E009_BarteringHut'
+const NEXT_TRADE = 'card_E009_BarteringHut_trade'
+const BUILDING_RESOURCES = ['wood', 'clay', 'reed', 'stone'] as const
+const TRADES = [{ animal: 'sheep', cost: 2 }, { animal: 'boar', cost: 3 }, { animal: 'cattle', cost: 4 }] as const
+
+const payOne: ActionFlow = {
+  type: 'xor',
+  children: BUILDING_RESOURCES.map((resource) => ({ type: 'leaf', actionId: 'pay', sourceCard: CARD_ID, params: { [resource]: 1 } })),
+}
+
+const trade = (player: PlayerState, then: ActionFlow[] = []): ActionFlow | undefined => {
+  const held = BUILDING_RESOURCES.reduce((sum, resource) => sum + (player.resources[resource] ?? 0), 0)
+  const affordable = TRADES.filter(({ cost }) => cost <= held)
+  if (affordable.length === 0) return
+  return {
+    type: 'xor',
+    optional: true,
+    children: affordable.map(({ animal, cost }) => ({
+      type: 'seq',
+      children: [
+        { type: 'leaf', actionId: 'gain', sourceCard: CARD_ID, params: { [animal]: 1 } },
+        ...Array.from({ length: cost }, () => payOne),
+        ...then,
+      ],
+    })),
+  }
+}
+
+registerAdHocAction({
+  id: NEXT_TRADE,
+  nameKey: `cards.${CARD_ID}.name`,
+  descriptionKey: `cards.${CARD_ID}.name`,
+  roundAvailable: 1,
+  gainPerRound: {},
+  canBeExecutedByPlayer: () => true,
+  execute: ({ player }) => {
+    const flow = trade(player)
+    return flow ? { type: 'flow', flow } : { type: 'ok' }
+  },
+})
 
 const cardImpl = {
   effect: {
   id: CARD_ID,
-  onBuy: () => {
-    const makeAnimalOption = (animal: 'sheep' | 'boar' | 'cattle', cost: number): ActionFlow => {
-      const payChoices: ActionFlow[] = [
-        { type: 'leaf' as const, actionId: 'pay', sourceCard: CARD_ID, params: { wood: 1 } },
-        { type: 'leaf' as const, actionId: 'pay', sourceCard: CARD_ID, params: { clay: 1 } },
-        { type: 'leaf' as const, actionId: 'pay', sourceCard: CARD_ID, params: { reed: 1 } },
-        { type: 'leaf' as const, actionId: 'pay', sourceCard: CARD_ID, params: { stone: 1 } },
-      ]
-      const paySteps: ActionFlow[] = Array.from({ length: cost }, () => ({
-        type: 'xor' as const,
-        children: payChoices,
-      }))
-      return {
-        type: 'seq' as const,
-        children: [
-          { type: 'leaf' as const, actionId: 'gain', sourceCard: CARD_ID, params: { [animal]: 1 } },
-          ...paySteps,
-        ],
-      }
-    }
-
-    const oneTime: ActionFlow = {
-      type: 'xor' as const,
-      optional: true,
-      children: [
-        makeAnimalOption('sheep', 2),
-        makeAnimalOption('boar', 3),
-        makeAnimalOption('cattle', 4),
-      ],
-    }
-
-    return {
-      type: 'seq' as const,
-      children: [oneTime, oneTime],
-    }
-  },
+  onBuy: (_state, player) => trade(player, [{ type: 'leaf', actionId: NEXT_TRADE, sourceCard: CARD_ID }]),
 },
   reaches: [] as readonly string[],
 } satisfies CardImpl
