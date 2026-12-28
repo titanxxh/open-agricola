@@ -9,7 +9,6 @@ import { registerSelectionEffect, registerSelectionValidator } from '../actions/
 import {
   getVisibleFarmTerrain,
   getVisibleTerrainTiles,
-  hasVisibleTerrainWithoutCovered,
   planTerrainOperation,
   terrainOperationEvent,
   type TerrainOperation,
@@ -123,25 +122,6 @@ export const buildMoorToFieldFlow = (
     selectableTiles,
     maxSelections: 1,
     optional,
-  })
-}
-
-export const buildForestToMoorFlow = (
-  sourceCard: string,
-  player: PlayerState,
-  maxSelections: number,
-): ActionFlow | undefined => {
-  const selectableTiles = getTerrainTiles(player, 'forest').filter((tile) =>
-    hasVisibleTerrainWithoutCovered(player, tile, 'forest'))
-  if (selectableTiles.length === 0) return
-  return buildTerrainSelectionLeaf({
-    sourceCard,
-    mode: 'replace-kind',
-    fromKind: 'forest',
-    toKind: 'moor',
-    selectableTiles,
-    minSelections: 0,
-    maxSelections: Math.min(maxSelections, selectableTiles.length),
   })
 }
 

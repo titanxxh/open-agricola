@@ -8,6 +8,8 @@ import '../../shared/cards/E/E071_CowPatty'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit41Harvest from './_helpers/audit/ae-negative-41-harvest'
+import { createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
+import { getAssignedAnimalsByType } from '../../shared/domain/animals'
 
 const CARD_ID = 'E071_CowPatty'
 const FILLER = '__test_placeholder__'
@@ -257,5 +259,95 @@ describe('ae-negative-41-harvest', () => {
   })
   it('E071 N3 an already played card still adds one adjacent crop when no cattle remain because cattle is a purchase prerequisite',()=>{
    const s=setup('E071_CowPatty',st=>{cowFarm(st,true,0);st.players[0]!.resources.grain=1},true,5),p=sow(s,ok(s.takeAction(0,'grain-utilization')),[{row:0,col:1,crop:'grain'}]),q=source(s,p,'E071_CowPatty','selection'),r=finish(s,ok(s.commitSelectionChoice(0,{positions:[{row:0,col:1}]})));assert.equal(r.state.players[0]!.resources.cattle,0);assert.equal(r.state.players[0]!.fields[0]!.stacks[0]!.remaining,4);save('E071-N3',{p,q,r})
+  })
+})
+
+describe('E071 Cow Patty counts cattle held on cards', () => {
+  const sessions: GameSession[] = []
+  afterEach(() => sessions.splice(0).forEach((session) => session.dispose()))
+
+  const marketSession = () => {
+    const session = createWorkSession({
+      seed: 9112,
+      configure: (state) => {
+        state.round = 12
+        state.currentPlayerIndex = 0
+        revealRoundSpaces(state, 'cattle-market')
+        state.players.forEach((player, index) => {
+          setWorkersAtHome(state, player, index === 0 ? 2 : 0)
+          player.minorHand = [FILLER]
+          player.occupationHand = [FILLER]
+          player.minorPlayed = []
+          player.occupationPlayed = []
+          player.improvements = []
+          player.cardStates = {}
+          player.fields = []
+          player.pastures = []
+          player.fenceSegments = []
+          player.stableTiles = []
+          player.stableAnimals = {}
+          player.houseAnimals = {}
+          Object.assign(player.resources, {
+            wood: 0, clay: 0, reed: 0, stone: 0, food: 10,
+            grain: 0, vegetable: 0, sheep: 0, boar: 0, cattle: 0, begging: 0,
+          })
+        })
+        const owner = state.players[0]!
+        owner.minorHand = [CARD_ID]
+        owner.minorPlayed = ['E011_PettingZoo']
+        owner.pastures = [{ id: 'p1', size: 1, tiles: [{ row: 1, col: 1 }], stables: 0, animalType: null, animalCount: 0 }]
+        owner.fenceSegments = ['H-1-1', 'H-2-1', 'V-1-1', 'V-1-2']
+          .map((edge) => ({ edge, type: 'fence', source: { kind: 'own', ownerPlayerId: owner.id } })) as typeof owner.fenceSegments
+        state.actionSpaces.find((space) => space.id === 'cattle-market')!.resources.cattle = 1
+      },
+    })
+    sessions.push(session)
+    return session
+  }
+
+  const placeCattle = (session: GameSession, zone: { id: string; zoneType: string }) => {
+    let response = session.takeAction(0, 'cattle-market')
+    expect(response.interaction.stateId === 'wait' && response.interaction.request.kind).toBe('animal-reorg')
+    response = session.resolveChoice(0, 'confirm', [
+      { ...zone, animalType: 'cattle', animalCount: 1, animalCounts: { cattle: 1 } },
+    ] as unknown as Record<string, unknown>)
+    if (response.interaction.stateId === 'wait' && response.interaction.request.kind === 'confirm-next-player') {
+      response = session.resolveChoice(0, 'confirm')
+    }
+    expect(response.ok, response.error).toBe(true)
+    const owner = response.state.players[0]!
+    expect(getAssignedAnimalsByType(owner, response.state).cattle).toBe(1)
+    expect(Object.keys(owner.houseAnimals).length).toBe(zone.zoneType === 'house' ? 1 : 0)
+    return response
+  }
+
+  const playAtMeetingPlace = (session: GameSession) => {
+    let response = session.takeAction(0, 'meeting-place')
+    for (let step = 0; step < 4 && response.ok && !offered(response); step += 1) {
+      const branch = options(response).find((option) => option.value.includes('improvement'))
+      if (!branch) break
+      response = session.resolveChoice(0, branch.value)
+    }
+    return offered(response) ? session.resolveChoice(0, CARD_ID) : response
+  }
+
+  it('E071 S11: the only cattle held on Petting Zoo satisfies the prerequisite', () => {
+    const session = marketSession()
+    placeCattle(session, { id: 'card:E011_PettingZoo', zoneType: 'card' })
+
+    const response = playAtMeetingPlace(session)
+
+    expect(response.ok, response.error).toBe(true)
+    expect(response.state.players[0]!.minorPlayed).toContain(CARD_ID)
+  })
+
+  it('E071 S12: the same cattle in the house also satisfies the prerequisite', () => {
+    const session = marketSession()
+    placeCattle(session, { id: 'house:2-0', zoneType: 'house' })
+
+    const response = playAtMeetingPlace(session)
+
+    expect(response.ok, response.error).toBe(true)
+    expect(response.state.players[0]!.minorPlayed).toContain(CARD_ID)
   })
 })

@@ -245,13 +245,12 @@ describe('M052/M053 temporary people', () => {
     }))
   })
 
-  it('M053 unlocks through a real terrain conversion selection', () => {
-    const session = startBoundRound(false, 'M016_ClearFelling')
-    const purchase = playMinor(session, 'M016_ClearFelling')
-    expect(purchase.interaction.stateId).toBe('wait')
-    const converted = session.commitSelectionChoice(0, { positions: [{ row: 0, col: 0 }] })
+  it('M053 unlocks through a real terrain conversion', () => {
+    const session = startBoundRound()
+    const card = findSpecialCard(session, 'slash-and-burn')
+    const converted = session.takeSpecialAction(0, card.id, 'slash-and-burn', { tile: { row: 0, col: 0 } })
     expect(converted.ok, converted.error).toBe(true)
-    expect(converted.state.players[0]!.farmTerrain).toContainEqual({ row: 0, col: 0, kind: 'moor' })
+    expect(converted.state.players[0]!.farmTerrain).not.toContainEqual(expect.objectContaining({ row: 0, col: 0, kind: 'forest' }))
     expect(converted.state.players[0]!.workers.find((worker) => worker.id === '3')?.supplyUse)
       .toMatchObject({ status: 'reserved', returnRound: 5 })
     expect(confirmNextPlayer(session).state.currentPlayerIndex).toBe(1)
@@ -260,6 +259,20 @@ describe('M052/M053 temporary people', () => {
     const pending = chooseSupplyWorkerTurn(session, M053)
     expect(pending.state.players[0]!.workers.find((worker) => worker.id === '3')?.supplyUse?.status).toBe('pending')
     expect(session.resolveChoice(0, 'forest').ok).toBe(true)
+  })
+
+  it('M016 does not offer the forest that holds the Forest Hut person', () => {
+    const session = startBoundRound(false, 'M016_ClearFelling')
+    const purchase = playMinor(session, 'M016_ClearFelling')
+    expect(purchase.interaction.stateId).toBe('wait')
+    if (purchase.interaction.stateId !== 'wait') return
+    expect(purchase.interaction.request.selection?.selectablePositions).toEqual([{ row: 0, col: 1 }])
+    expect(session.commitSelectionChoice(0, { positions: [{ row: 0, col: 0 }] }).ok).toBe(false)
+    const converted = session.commitSelectionChoice(0, { positions: [{ row: 0, col: 1 }] })
+    expect(converted.ok, converted.error).toBe(true)
+    expect(converted.state.players[0]!.farmTerrain).toContainEqual({ row: 0, col: 0, kind: 'forest' })
+    expect(converted.state.players[0]!.farmTerrain).toContainEqual({ row: 0, col: 1, kind: 'moor' })
+    expect(converted.state.players[0]!.workers.find((worker) => worker.id === '3')?.supplyUse?.returnRound).toBeUndefined()
   })
 
   it('M053 keeps its reservation when another forest is removed', () => {

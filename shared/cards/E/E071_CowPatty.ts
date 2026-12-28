@@ -1,23 +1,10 @@
-import { countRoomAnimals } from '../../domain/animals'
-import { getPastureAnimalCounts } from '../../domain/pasture'
+import { getAssignedAnimalsByType } from '../../domain/animals'
 import { defineMinorCard } from '../card-source'
 import type { CardImpl } from '../registry'
 import type { PlayerState } from '../../contract/types'
 import { positionKey } from '../../domain/farm'
 
 const CARD_ID = 'E071_CowPatty'
-
-const countCattleOnBoard = (player: PlayerState): number => {
-  let total = 0
-  for (const pasture of player.pastures) {
-    total += getPastureAnimalCounts(pasture).cattle
-  }
-  total += countRoomAnimals(player, 'cattle')
-  for (const animal of Object.values(player.stableAnimals ?? {})) {
-    if (animal.animalType === 'cattle') total += animal.animalCount
-  }
-  return total
-}
 
 const isAdjacentToPasture = (player: PlayerState, row: number, col: number): boolean => {
   const pastureTileKeys = new Set(player.pastures.flatMap((pasture) => pasture.tiles.map(positionKey)))
@@ -30,7 +17,7 @@ const isAdjacentToPasture = (player: PlayerState, row: number, col: number): boo
 }
 
 const cardImpl = {
-  prerequisiteCheck: (player) => countCattleOnBoard(player) >= 1,
+  prerequisiteCheck: (player, state) => getAssignedAnimalsByType(player, state).cattle >= 1,
   effect: {
     id: CARD_ID,
     modifySowAmount: ({ player, crop, target }) =>
