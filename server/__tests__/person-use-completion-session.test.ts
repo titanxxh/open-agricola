@@ -318,7 +318,7 @@ describe('person-use completion', () => {
     record('opponent-use', response)
   })
 
-  it('does not offer another fourth person when the third person is relocated after the offer was declined', () => {
+  it('offers another fourth person only once when Swagman relocates the third person first', () => {
     const SWAGMAN = 'A129_Swagman'
     const session = setup(state => {
       twoPlaced(state)
@@ -326,27 +326,26 @@ describe('person-use completion', () => {
       state.players[0]!.resources.wood = 2
     })
     let response = ok(session.takeAction(0, 'grain-seeds'))
-    const brotherTrigger = getChoiceOptions(response).find(option => option.sourceCard === BROTHERS)
-    if (source(response) !== BROTHERS) {
-      if (!brotherTrigger) throw new Error('Expected Brotherly Love among third-person reactions')
-      response = choose(session, response, brotherTrigger.value)
-    }
-    response = choose(session, response, '__skip__')
-    for (let step = 0; step < 8 && response.interaction.stateId === 'wait'
+    let brotherOffers = 0
+    for (let step = 0; step < 10 && response.interaction.stateId === 'wait'
       && response.interaction.request.kind !== 'confirm-next-player'; step++) {
-      expect(source(response)).not.toBe(BROTHERS)
       if (response.interaction.request.kind === 'farm-select'
         && response.interaction.request.farm.farmType === 'stable') {
         response = ok(session.commitSelectionChoice(0, { stables: [response.interaction.request.farm.selectableTiles[0]!] }))
         continue
       }
       const options = getChoiceOptions(response)
+      if (source(response) === BROTHERS || options.some(option => option.sourceCard === BROTHERS)) {
+        brotherOffers++
+        response = choose(session, response, '__skip__')
+        continue
+      }
       const option = options.find(entry => (entry.sourceCard === SWAGMAN || source(response) === SWAGMAN)
         && !entry.value.startsWith('__'))
-        ?? options.find(entry => entry.value === '__skip__' || entry.value === 'skip')
-      if (!option) throw new Error(`Expected Swagman or skip: ${JSON.stringify(response.interaction)}`)
+      if (!option) throw new Error(`Expected Swagman: ${JSON.stringify(response.interaction)}`)
       response = choose(session, response, option.value)
     }
+    expect(brotherOffers).toBe(1)
     expect(response.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'confirm-next-player' } })
     expect(getRoundPersonPlacementDetails(response.state.players[0]!)).toEqual([
       { spaceId: 'forest', workerId: '1' }, { spaceId: 'clay-pit', workerId: '2' },

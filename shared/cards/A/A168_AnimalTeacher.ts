@@ -9,7 +9,7 @@ const CARD_ID = 'A168_AnimalTeacher'
 const listener: CardListenerRegistration = {
   id: 'A168-animal-teacher-after-place-farmer',
   cardIds: [CARD_ID],
-  phases: ['after'],
+  phases: ['immediatelyAfter'],
   actionSpaces: 'all',
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (!context.space || !isLessonsSpaceId(context.space.id)) return
