@@ -2,6 +2,7 @@ import { defineMinorCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookResult } from '../../actions/hooks'
 import { payLeaf } from '../helpers/pay-gain-node'
+import { canStartAfterFee } from '../helpers/granted-action'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'E019_OxGoad'
@@ -12,13 +13,14 @@ const listener: CardListenerRegistration = {
   actionSpaces: 'all',
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (context.space?.id !== 'cattle-market') return
+    if (!canStartAfterFee({ cardId: CARD_ID, fee: { food: 2 }, actionId: 'plow' }, context.state, context.player, context.actionHooks)) return
     return {
       flow: {
         type: 'seq',
         optional: true,
         children: [
           payLeaf({ cardId: CARD_ID, cost: { food: 2 } }),
-          { type: 'leaf', actionId: 'plow' },
+          { type: 'leaf', actionId: 'plow', sourceCard: CARD_ID },
         ],
       },
       sourceCard: CARD_ID,

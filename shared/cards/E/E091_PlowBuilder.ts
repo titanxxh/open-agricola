@@ -6,6 +6,7 @@ import type { ActionChoiceOption, ActionFlow } from '../../contract/types'
 import { readCardExtraData } from '../helpers/card-state'
 import { getCardDefinitionById } from '../helpers/card-type'
 import { payLeaf } from '../helpers/pay-gain-node'
+import { canStartAfterFee } from '../helpers/granted-action'
 import type { CardImpl } from '../registry'
 import { getAvailableMajorImprovementIds } from '../major/supply'
 
@@ -68,7 +69,7 @@ const anytimeListener: CardListenerRegistration = {
     const round = context.state.round
     if (readCardExtraData<number>(context.player, CARD_ID, USED_JOINERY_ROUND) !== round) return
     if (readCardExtraData<number>(context.player, CARD_ID, PLOWED_ROUND) === round) return
-    if (context.player.resources.food < 1) return
+    if (!canStartAfterFee({ cardId: CARD_ID, fee: { food: 1 }, actionId: 'plow' }, context.state, context.player, context.actionHooks)) return
     return {
       flow: {
         type: 'seq',
