@@ -58,6 +58,11 @@ Unless the product direction changes, the following are not bugs. Cards without 
 | The maintainer keeps current authored accumulation wording as Clutterer's matching source, rather than the reference's historical target list. | `B100_Clutterer` |
 | The maintainer allows a Publican grain gift to make the pending Sow executable when the sower initially has no crops. | `A132_Publican` |
 | The maintainer retains sheep-history tracking while the card is held or played; a later draw does not reconstruct earlier sheep history. | `D036_BreedRegistry` |
+| The maintainer ruled on 2026-12-29 to keep the stable choices in order: the player picks the +3 round space, then optionally +6, then +9, and cannot pick a later round space alone. | `A089_StablePlanner` |
+| The maintainer ruled on 2026-12-29 to keep the 1 wood tier for 1 complete round left. The English card prints it; the Japanese text (AgricolaDB 201136) does not. | `A136_DrudgeryReeve` |
+| The maintainer ruled on 2026-12-29 to follow the English card: the breeding can be used at any time in a round that does not end with a harvest. The Japanese text allows it only at the end of the round. | `C084_PerennialRye` |
+| The maintainer ruled on 2026-12-29 that goods used from the card count as a discount, not as goods the player paid, so `D074_RoyalWood` does not refund that wood. | `E123_ResourceHoarder` |
+| The maintainer ruled on 2026-12-29 to keep the automatic take: the card prints "you can also take the top good from the pile", but the good is taken without asking, in an ordinary harvest and in a field phase that another card grants alike. | `D126_FieldCultivator` |
 | The maintainer keeps all cards declaring oven identity eligible for Oven Damper scoring. | `M072_OvenDamper` |
 | One shared Garden Path marker moves between holders and applies one -1 to its current holder, rather than accumulating per-purchase penalties. Ordinary negative-score rules exclude the independent marker. | `M027_GardenPath` |
 | Pastoral Letter also gives an owned upgraded Church +1. Removed Village Church cards no longer contribute. | `M063_PastoralLetter` |
