@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, it, describe } from 'vitest'
+import { cardAllowedForPlayerCount } from '../../shared/cards/player-count-filter'
+import { B135_NutritionExpert } from '../../shared/cards/B/B135_NutritionExpert'
 import * as audit29Timing from './_helpers/audit/ae-negative-29-timing'
 
 describe('ae-negative-29-timing', () => {
@@ -18,4 +20,12 @@ describe('ae-negative-29-timing', () => {
       results.push(r);
   } save('B135-N2', { p, decline, results }); });
   it('B135 N3 actual occupation and work phase do not exchange early and missing animal or a held card cannot gain from an accepted round start offer', () => { const s = make('B135_NutritionExpert', false, state => Object.assign(state.players[0]!.resources, { grain: 1, vegetable: 1 })), bought = lesson(s, 'B135_NutritionExpert'); assert.deepEqual([bought.state.players[0]!.resources.food, bought.state.players[0]!.resources.grain, bought.state.players[0]!.resources.vegetable, bonus(bought, 'B135_NutritionExpert')], [100, 1, 1, 0]); const missing = progress(s, 6, 'B135_NutritionExpert'); assert.equal(pendingCard(missing, 'B135_NutritionExpert'), false); const t = nutrition(false), hand = progress(t, 6, 'B135_NutritionExpert'); assert.equal(pendingCard(hand, 'B135_NutritionExpert'), false); assert.equal(hand.state.players[0]!.resources.food, 100); save('B135-N3', { bought, missing, hand }); });
+})
+
+describe('B135_NutritionExpert player count', () => {
+  it('is dealt only in games with 3 or more players', () => {
+    const players = B135_NutritionExpert.meta.players
+    for (const playerCount of [1, 2]) assert.equal(cardAllowedForPlayerCount(players, playerCount), false)
+    for (const playerCount of [3, 4, 5, 6]) assert.equal(cardAllowedForPlayerCount(players, playerCount), true)
+  })
 })
