@@ -1,4 +1,4 @@
-import { countRoomAnimals } from '../../domain/animals'
+import { getAssignedAnimalCount } from '../../domain/animals'
 import { defineMinorCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
@@ -50,17 +50,7 @@ const cardImpl = {
   id: CARD_ID,
   onBuy: (state, player) => queueFoodNextThree(state, player),
 },
-  prerequisiteCheck: (player) => {
-    const inStables = Object.values(player.stableAnimals ?? {}).filter(
-      (animal) => animal.animalCount > 0,
-    ).length
-    const inHouse = countRoomAnimals(player)
-    const inPastures = (player.pastures ?? []).reduce(
-      (sum, pasture) => sum + (pasture.animalCount ?? 0),
-      0,
-    )
-    return inStables + inHouse + inPastures >= 1
-  },
+  prerequisiteCheck: (player, state) => getAssignedAnimalCount(player, state) >= 1,
   reaches: [] as readonly string[],
 } satisfies CardImpl
 

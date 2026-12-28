@@ -1,3 +1,4 @@
+import { createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
@@ -10,7 +11,7 @@ import '../../shared/cards/A/A006_StorageBarn'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged, assertUndoRestored, undoRuleSnapshot } from './_helpers/negative-rule-audit'
 import { getAvailableStableSupplyCount } from '../../shared/domain/supply-tokens'
-import { markAllWorkersUsed } from '../../shared/domain/player'
+import { markAllWorkersUsed, setWorkersAtHome } from '../../shared/domain/player'
 import * as audit07Triggers from './_helpers/audit/ae-negative-07-triggers'
 
 const CARD_ID = 'A043_FarmyardManure'
@@ -150,5 +151,60 @@ describe('ae-negative-07-triggers', () => {
     assertRejectedUnchanged(s,()=>s.commitSelectionChoice(0,{rooms:[],stables:[]}))
     const r=ok(s.commitSelectionChoice(0,{rooms:[{row:0,col:0}],stables:[]}))
     assert.equal(r.state.players[0]!.rooms,3);assert.equal(r.state.players[0]!.stableTiles.length,4);assert.deepEqual(future(r,MANURE),[])
+  })
+})
+
+describe('A043_FarmyardManure counts an animal held on a card', () => {
+  const sessions: GameSession[] = []
+  afterEach(() => sessions.splice(0).forEach(s => s.dispose()))
+  const setup = (zone: { id: string; zoneType: string } | null) => {
+    const s = createWorkSession({ seed: 9107, options: { playerCount: 4 }, configure: state => {
+      state.round = 7
+      state.currentPlayerIndex = 0
+      revealRoundSpaces(state, 'sheep-market')
+      state.players.forEach((p, i) => {
+        setWorkersAtHome(state, p, i === 0 ? 2 : 0)
+        p.minorHand = ['__test_placeholder__']; p.occupationHand = ['__test_placeholder__']; p.minorPlayed = []; p.occupationPlayed = []; p.improvements = []
+        p.cardStates = {}; p.fields = []; p.pastures = []; p.fenceSegments = []; p.stableTiles = []; p.stableAnimals = {}; p.houseAnimals = {}
+        Object.assign(p.resources, { wood: 0, clay: 0, reed: 0, stone: 0, food: 10, grain: 0, vegetable: 0, sheep: 0, boar: 0, cattle: 0 })
+      })
+      const p = state.players[0]!
+      p.minorHand = [CARD_ID]; p.occupationPlayed = ['B148_PetBroker']
+      state.actionSpaces.find(a => a.id === 'sheep-market')!.resources.sheep = zone ? 1 : 0
+    } })
+    sessions.push(s)
+    const market = s.takeAction(0, zone ? 'sheep-market' : 'day-laborer')
+    let r = market
+    if (zone) {
+      assert.equal(market.interaction.stateId === 'wait' && market.interaction.request.kind, 'animal-reorg')
+      r = s.resolveChoice(0, 'confirm', [{ ...zone, animalType: 'sheep', animalCount: 1, animalCounts: { sheep: 1 } }] as unknown as Record<string, unknown>)
+      assert.ok(r.ok, r.ok ? '' : r.error)
+    }
+    if (r.interaction.stateId === 'wait' && r.interaction.request.kind === 'confirm-next-player') s.resolveChoice(0, 'confirm')
+    return s
+  }
+  const buyAtMeetingPlace = (s: GameSession) => {
+    let r = s.takeAction(0, 'meeting-place')
+    for (let i = 0; i < 4 && r.ok && r.interaction.stateId === 'wait' && r.interaction.request.kind === 'choice'; i++) {
+      const options = (r.interaction.request as { options: Array<{ value: string }> }).options
+      if (options.some(o => o.value === CARD_ID)) return s.resolveChoice(0, CARD_ID)
+      const minor = options.find(o => o.value.includes('improvement'))
+      if (!minor) break
+      r = s.resolveChoice(0, minor.value)
+    }
+    return r
+  }
+
+  it('one sheep on B148_PetBroker meets the one animal prerequisite', () => {
+    const s = setup({ id: 'card:B148_PetBroker', zoneType: 'card' })
+    const r = buyAtMeetingPlace(s)
+    assert.ok(r.ok, r.ok ? '' : r.error)
+    assert.ok(r.state.players[0]!.minorPlayed.includes(CARD_ID))
+  })
+
+  it('a player without animals cannot buy it', () => {
+    const s = setup(null)
+    const r = buyAtMeetingPlace(s)
+    assert.ok(!r.state.players[0]!.minorPlayed.includes(CARD_ID))
   })
 })
