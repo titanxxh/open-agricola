@@ -1,6 +1,5 @@
 import { defineOccupationCard } from '../card-source'
-import { addCardResourceGained } from '../helpers/card-state'
-import { addResourcesFromCards } from '../../session/stats'
+import { gainLeaf } from '../helpers/pay-gain-node'
 import { registerSelectionEffect } from '../../actions/helpers/selection-effect-registry'
 import {
   listReturnableStableTiles,
@@ -13,21 +12,13 @@ import type { CardImpl } from '../registry'
 const CARD_ID = 'D102_SampleStableMaker'
 const FIELD_EFFECT = 'sample-stable-maker-return'
 
-registerSelectionEffect(FIELD_EFFECT, ({ player, positions, sourceCard }) => {
+registerSelectionEffect(FIELD_EFFECT, ({ player, positions }) => {
   if (positions.length === 0) return
   const tile = parsePositionKey(positions[0]!)
   if (!tile) return
   const kind = returnStableAtTile(player, tile)
   if (!kind) return
-
-  const gain = { wood: 1, grain: 1, food: 1 } as const
-  player.resources.wood = (player.resources.wood ?? 0) + gain.wood
-  player.resources.grain = (player.resources.grain ?? 0) + gain.grain
-  player.resources.food = (player.resources.food ?? 0) + gain.food
-  if (sourceCard) {
-    addCardResourceGained(player, sourceCard, gain)
-  }
-  addResourcesFromCards(player, gain)
+  return gainLeaf(CARD_ID, { wood: 1, grain: 1, food: 1 })
 })
 
 const cardImpl = {

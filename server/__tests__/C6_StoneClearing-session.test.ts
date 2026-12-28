@@ -6,6 +6,7 @@ import { fieldIsEmpty } from '../../shared/domain/field'
 import { markAllWorkersUsed, setWorkersAtHome } from '../../shared/domain/player'
 import type { ActionFlow } from '../../shared/contract/types'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { gainLeaf } from '../../shared/cards/helpers/pay-gain-node'
 
 import '../../shared/cards/C/C006_StoneClearing'
 import '../../shared/cards/D/D063_Lynchet'
@@ -397,7 +398,8 @@ describe('C006_StoneClearing session (reference-aligned)', () => {
     const result = session.withCtx(() => reap(state, player))
 
     expect(result.reapSummary.resources.stone).toBe(1)
-    expect(player.resources.food - beforeFood).toBe(1)
+    expect(result.reactionFlow).toEqual({ type: 'parallel', children: [{ ...gainLeaf('E072_ArtichokeField', { food: 1 }), targetPlayerId: player.id }] })
+    expect(player.resources.food).toBe(beforeFood)
   })
 })
 

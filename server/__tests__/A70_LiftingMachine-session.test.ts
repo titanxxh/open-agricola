@@ -147,6 +147,11 @@ const declineLiftingMachine = (session: GameSession, response: SessionResponse) 
   return session.commitSelectionChoice(current.interaction.playerIndex, { cancel: true })
 }
 
+const liftingMachineMoves = (response: SessionResponse) => response.state.events
+  .filter((event) => event.type === 'resource.moved' && event.sourceCardId === 'A070_LiftingMachine'
+    && event.to.kind === 'player' && event.to.playerId === response.state.players[0]!.id)
+  .map((event) => event.type === 'resource.moved' ? event.resources : {})
+
 describe('A070 Lifting Machine parity', () => {
   it('A070 S1: three fields and one wood allow playing Lifting Machine', () => {
     const response = playCard(purchaseSession(3))
@@ -171,6 +176,7 @@ describe('A070 Lifting Machine parity', () => {
     expect(response.ok, response.error).toBe(true)
     expect(response.state.players[0]!.fields[0]!.stacks[0]!.remaining).toBe(1)
     expect(response.state.players[0]!.resources.vegetable).toBe(1)
+    expect(liftingMachineMoves(response)).toEqual([{ vegetable: 1 }])
   })
 
   it('A070 S4: the non-harvest round-end move may be declined', () => {
@@ -180,6 +186,7 @@ describe('A070 Lifting Machine parity', () => {
     expect(response.ok, response.error).toBe(true)
     expect(response.state.players[0]!.fields[0]!.stacks[0]!.remaining).toBe(2)
     expect(response.state.players[0]!.resources.vegetable).toBe(0)
+    expect(liftingMachineMoves(response)).toEqual([])
   })
 
   it('A070 S5: a harvest round offers no Lifting Machine move and only performs the normal field phase', () => {

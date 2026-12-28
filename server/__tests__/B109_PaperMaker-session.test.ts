@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
 import { createWorkSession } from './_helpers/session-fixtures'
 import { choose, restoreSession, snapshotResponse } from './_helpers/card-play-lifecycle'
-import { resolveTriggerIfPresent } from './_helpers/trigger-select'
+import { orderReactionsManually, resolveTriggerIfPresent } from './_helpers/trigger-select'
 
 import '../../shared/cards/A/A123_FrameBuilder'
 import '../../shared/cards/B/B109_PaperMaker'
@@ -253,6 +253,7 @@ describe('B109 Paper Maker parity', () => {
     const session = setup({ occupations: 3 })
     const state = session.getState().state
     state.players[0]!.minorPlayed = ['D049_Bookshelf']
+    orderReactionsManually(state)
     session.loadState(state)
     const second = first === CARD_ID ? 'D049_Bookshelf' : CARD_ID
     const sources = (response: SessionResponse) => {
@@ -267,12 +268,15 @@ describe('B109 Paper Maker parity', () => {
       expect(sources(pending)).toEqual([CARD_ID, 'D049_Bookshelf'])
       expect(pending.state.players[0]!.resources).toMatchObject({ food: 0, wood: 1 })
       let response = choose(session, pending, first)
-      if (first === CARD_ID) response = choosePaperMaker(session, response, true)
-      expect(response.state.players[0]!.resources).toMatchObject({ food: 3, wood: first === CARD_ID ? 0 : 1 })
-      expect(response.state.players[0]!.occupationHand).toContain(TARGET)
-      expect(sources(response)).toEqual([second])
-      response = choose(session, response, second)
-      if (second === CARD_ID) response = choosePaperMaker(session, response, true)
+      if (first === CARD_ID) {
+        response = choosePaperMaker(session, response, true)
+        expect(response.interaction).toMatchObject({ stateId: 'wait', promptKey: 'ui.interactionChooseOccupation' })
+      } else {
+        expect(response.state.players[0]!.resources).toMatchObject({ food: 3, wood: 1 })
+        expect(response.state.players[0]!.occupationHand).toContain(TARGET)
+        expect(sources(response)).toEqual([second])
+        response = choosePaperMaker(session, choose(session, response, second), true)
+      }
       expect(response.state.players[0]!.resources).toMatchObject({ food: 6, wood: 0 })
       response = completeOccupation(session, response)
       expect(response.state.players[0]!.resources).toMatchObject({ food: 5, wood: 0 })

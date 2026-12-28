@@ -3,6 +3,7 @@ import { registerSelectionEffect } from '../../actions/helpers/selection-effect-
 import type { CardImpl } from '../registry'
 import { getLogicalFields, mutateLogicalFields } from '../helpers/card-field'
 import { parsePositionKey } from '../../domain/farm'
+import { gainLeaf } from '../helpers/pay-gain-node'
 
 const CARD_ID = 'A070_LiftingMachine'
 
@@ -20,8 +21,8 @@ registerSelectionEffect('take-vegetable', ({ state, player, positions, eventSink
       eventSink,
     }).remove({ fieldId: field.id, slot: top.index }, 1)
     if (!removed.ok) continue
-    player.resources.vegetable = (player.resources.vegetable ?? 0) + 1
-    return removed.flow
+    const gain = gainLeaf(CARD_ID, { vegetable: 1 })
+    return removed.flow ? { type: 'seq', children: [gain, removed.flow] } : gain
   }
 })
 
