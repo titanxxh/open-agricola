@@ -34,7 +34,7 @@ const setup = () => {
     player.fields = []
     player.cardStates = {}
   })
-  return { state, player: state.players[0]! }
+  return { session, state, player: state.players[0]! }
 }
 
 const setCardField = (
@@ -78,14 +78,14 @@ describe('C/D Logical Field consumers', () => {
   })
 
   it('counts crops stored on Card Fields for scoring and round rewards', () => {
-    const { state, player } = setup()
+    const { session, state, player } = setup()
     setCardField(player, 'B113_PatchCaregiver', 'grain', 5, 'occupation')
     setCardField(player, 'B068_Beanfield', 'vegetable', 2)
     player.resources.vegetable = 3
     state.round = 14
 
     expect(C059_SchnappsDistillery_impl.effect.computeBonusScore!(state, player)).toBe(1)
-    expect(D031_Storeroom_impl.effect.computeBonusScore!(state, player)).toBe(3)
+    expect(session.withCtx(() => D031_Storeroom_impl.effect.computeBonusScore!(state, player))).toBe(3)
     expect(D135_GardeningHeadOfficial_impl.effect.computeSharedPostScore!(state, player, []))
       .toContainEqual({ playerId: player.id, score: 2 })
   })

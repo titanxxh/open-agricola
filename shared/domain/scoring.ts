@@ -1,6 +1,7 @@
 import {
   getCardFarmerScoreAdjustment,
   getCardHeldAnimals,
+  getHeldCropCount,
   getScoringAnimalCounts,
   getCardUnusedSpaceReduction,
   getWorkshopScoringMaterials,
@@ -427,7 +428,7 @@ export const computeScores = (authoritativeState: GameState): PlayerScoreSummary
       }
     }
 
-    const grainCount = player.resources.grain + cropsInFields.grain
+    const grainCount = player.resources.grain + cropsInFields.grain + getHeldCropCount(player, 'grain')
     const grainScore = scoreByRanges(grainCount, ['0', '1-3', '4-5', '6-7', '8+'])
     categories.push({
       key: 'grains',
@@ -436,7 +437,7 @@ export const computeScores = (authoritativeState: GameState): PlayerScoreSummary
       entries: [{ type: 'quantity', quantity: grainCount, score: grainScore }],
     })
 
-    const vegetableCount = player.resources.vegetable + cropsInFields.vegetable
+    const vegetableCount = player.resources.vegetable + cropsInFields.vegetable + getHeldCropCount(player, 'vegetable')
     const vegetableScore = scoreByRanges(
       vegetableCount,
       ['0', '1', '2', '3', '4+'],

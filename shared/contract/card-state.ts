@@ -11,6 +11,7 @@ export type CardRuleContributions = {
   scoringAnimals?: Partial<Record<AnimalKey, number>>
   workshopScoringMaterials?: Partial<Pick<Resource, 'wood' | 'clay' | 'reed'>>
   heldAnimals?: Partial<Record<AnimalKey, number>>
+  heldCrops?: Partial<Record<'grain' | 'vegetable', number>>
   farmyardFieldCrops?: FieldCrop[]
 }
 
