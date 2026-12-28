@@ -1,19 +1,19 @@
 import type { ActionHookRegistry } from '../../actions/hooks'
 import { defineOccupationCard } from '../card-source'
 import { canStartFencing } from '../../actions/effects/fencing'
-import { buildRenovationPlan } from '../../actions/effects/renovation'
 import type { ActionFlow, ActionFlowPlanningContext, GameState, PlayerState } from '../../contract/types'
 import { createPlayerActionSpaces, registerPlayerActionSpace, definePlayerActionSpaceFlow } from '../player-action-space'
 import { wrapOptional } from '../../actions/flow'
 import type { CardImpl } from '../registry'
+import { canStartGrantedAction } from '../helpers/granted-action'
 
 const CARD_ID = 'B171_GreenhouseBuilder'
 
 const revealedActionIds = (state: GameState): Set<string> =>
   new Set(state.roundActionOrder.slice(0, state.round).filter((id): id is string => typeof id === 'string'))
 
-const canRenovate = (player: PlayerState) =>
-  buildRenovationPlan(player, 'clay') !== null || buildRenovationPlan(player, 'stone') !== null
+const canRenovate = (actionHooks: ActionHookRegistry | undefined, state: GameState, player: PlayerState) =>
+  canStartGrantedAction({ cardId: CARD_ID, actionId: 'renovate-house' }, state, player, actionHooks)
 
 const greenhouseBranches = (actionHooks: ActionHookRegistry | undefined, state: GameState, player: PlayerState, previewMode?: ActionFlowPlanningContext['previewMode']): ActionFlow[] => {
   const base = previewMode === 'base'
@@ -22,7 +22,7 @@ const greenhouseBranches = (actionHooks: ActionHookRegistry | undefined, state: 
   if (base || (revealed.has('fencing') && canStartFencing(actionHooks, state, player))) {
     branches.push({ type: 'leaf', actionId: 'fence', sourceCard: CARD_ID, choiceLabelKey: 'actions.fencing.name' })
   }
-  if (base || (revealed.has('house-redevelopment') && canRenovate(player))) {
+  if (base || (revealed.has('house-redevelopment') && canRenovate(actionHooks, state, player))) {
     branches.push({
       type: 'seq',
       sourceCard: CARD_ID,

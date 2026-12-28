@@ -2,6 +2,7 @@ import { defineMinorCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookResult } from '../../actions/hooks'
 import type { CardImpl } from '../registry'
+import { canStartAfterFee } from '../helpers/granted-action'
 
 const CARD_ID = 'B028_ForestryStudies'
 const listener: CardListenerRegistration = {
@@ -11,6 +12,7 @@ const listener: CardListenerRegistration = {
   actionSpaces: 'all',
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (context.space?.id !== 'forest') return
+    if (!canStartAfterFee({ cardId: CARD_ID, fee: { wood: 2 }, actionId: 'occupation', params: { exactCost: {} } }, context.state, context.player, context.actionHooks)) return
     return {
       flow: {
         type: 'seq',
