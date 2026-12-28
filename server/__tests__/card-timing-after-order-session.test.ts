@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
-import { createWorkSession as createFixtureWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession as createFixtureWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 import { withManualReactionOrder } from './_helpers/trigger-select'
 
 const createWorkSession = (options: Parameters<typeof createFixtureWorkSession>[0] = {}) =>
@@ -92,25 +92,59 @@ function companion(session: GameSession, selector: Pick<CardListenerRegistration
   }))
 }
 
-describe('reference after reaction ordering', () => {
-  it('Clay Deposit shares the ordinary after window and preserves the chosen order across undo', () => {
+describe('Clay Deposit timing', () => {
+  it('Clay Deposit resolves immediately after Clay Pit, before ordinary after reactions, also after undo', () => {
     const card = 'C036_ClayDeposit'
     const session = setup({ card, configure: state => {
       state.actionSpaces.find(space => space.id === 'clay-pit')!.resources.clay = 3
     } })
     companion(session, { actionSpaces: 'all' })
     let response = session.takeAction(0, 'clay-pit')
-    afterGroup(response, card)
-    response = accept(session, select(session, response, card))
+    expect(response.ok, response.error).toBe(true)
+    expect(response.interaction.stateId === 'wait' && response.interaction.sourceCard, JSON.stringify(response.interaction)).toBe(card)
+    expect(response.interaction.stateId === 'wait' && response.interaction.request.kind).toBe('choice')
+    response = accept(session, response)
     expect(response.state.players[0]!.resources.clay).toBe(2)
     expect(response.state.actionSpaces.find(space => space.id === 'clay-pit')!.resources.clay).toBe(1)
     expect(response.state.players[0]!.cardStates[card]?.counters?.bonusVp).toBe(1)
+    expect(response.interaction.stateId === 'wait' && response.interaction.sourceCard).toBe(AFTER)
+    response = finishCompanion(session, response)
+    expect(response.state.players[0]!.resources).toMatchObject({ food: 1, clay: 2 })
     expect(session.undoAction().ok).toBe(true)
     response = session.takeAction(0, 'clay-pit')
-    afterGroup(response, card)
-    response = accept(session, select(session, response, AFTER))
+    expect(response.interaction.stateId === 'wait' && response.interaction.sourceCard, JSON.stringify(response.interaction)).toBe(card)
+    response = choose(session, response, '__skip__')
+    expect(response.interaction.stateId === 'wait' && response.interaction.sourceCard).toBe(AFTER)
+    response = finishCompanion(session, response)
     expect(response.state.players[0]!.resources).toMatchObject({ food: 1, clay: 3 })
     expect(response.state.players[0]!.cardStates[card]?.counters?.bonusVp ?? 0).toBe(0)
+  }, 30_000)
+})
+
+describe('Reed Roof Renovator timing', () => {
+  it('offers its reed with the owner ordinary after reactions to an opponent renovation', () => {
+    const card = 'C144_ReedRoofRenovator'
+    const session = setup({ card, occupation: true, actor: 1, configure: state => {
+      Object.assign(state.players[1]!.resources, { clay: 2, reed: 1 })
+      revealRoundSpaces(state, 'house-redevelopment')
+    } })
+    companion(session, { actions: ['renovate-house'] }, 'opponent')
+    let response = session.takeAction(1, 'house-redevelopment')
+    for (let step = 0; step < 4 && response.interaction.stateId === 'wait' && response.interaction.playerIndex === 1; step++) {
+      response = response.interaction.request.kind === 'confirm-player-switch'
+        ? choose(session, response, 'confirm')
+        : accept(session, response)
+    }
+    while (response.interaction.stateId === 'wait' && response.interaction.request.kind === 'confirm-player-switch') {
+      response = choose(session, response, 'confirm')
+    }
+    expect(response.state.players[1]!.houseType).toBe('clay')
+    afterGroup(response, card)
+    expect(response.state.players[0]!.resources.reed).toBe(0)
+    response = select(session, response, card)
+    expect(response.state.players[0]!.resources.reed).toBe(1)
+    response = finishCompanion(session, response)
+    expect(response.state.players[0]!.resources).toMatchObject({ reed: 1, food: 1 })
   }, 30_000)
 })
 
