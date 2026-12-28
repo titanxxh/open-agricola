@@ -1,37 +1,50 @@
+import { getAssignedAnimalsByType } from '../../domain/animals'
 import { defineMinorCard } from '../card-source'
-import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
-import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
+import type { CardListenerRegistration } from '../card-listeners'
+import type { ActionFlow, GameState, PlayerState } from '../../contract/types'
 import { isCardFlagged } from '../helpers/card-state'
+import { bonusVpLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'B035_HookKnife'
 const SHEEP_THRESHOLDS = [9, 8, 7, 6, 5, 5]
 
-const anytimeListener: CardListenerRegistration = {
-  id: 'B35-hook-knife-anytime',
+const reward = (state: GameState, player: PlayerState): ActionFlow | undefined => {
+  if (isCardFlagged(player, CARD_ID)) return
+  const threshold = SHEEP_THRESHOLDS[state.players.length - 1] ?? 5
+  if (getAssignedAnimalsByType(player, state).sheep < threshold) return
+  return {
+    type: 'seq',
+    children: [
+      { type: 'leaf', actionId: 'special-effect', sourceCard: CARD_ID, params: { kind: 'set-flag', flag: true } },
+      bonusVpLeaf(CARD_ID, 2),
+    ],
+  }
+}
+
+const rewardOwner: CardListenerRegistration['handler'] = ({ state, ownerPlayer, player }) => {
+  const flow = reward(state, ownerPlayer ?? player)
+  if (flow) return { flow, sourceCard: CARD_ID }
+}
+
+const animalsListener: CardListenerRegistration = {
+  id: 'B35-hook-knife-animals',
   cardIds: [CARD_ID],
-  actions: ['anytime'],
-  phases: ['anytime' as ActionHookPhase],
-  handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (isCardFlagged(context.player, CARD_ID)) return
-    const threshold = SHEEP_THRESHOLDS[context.state.players.length - 1] ?? 5
-    if (context.player.resources.sheep < threshold) return
-    return {
-      flow: {
-        type: 'seq',
-        children: [
-          { type: 'leaf', actionId: 'bonus-vp', sourceCard: CARD_ID },
-          { type: 'leaf', actionId: 'bonus-vp', sourceCard: CARD_ID },
-          { type: 'leaf', actionId: 'special-effect', sourceCard: CARD_ID, params: { kind: 'set-flag', flag: true } },
-        ],
-      },
-      sourceCard: CARD_ID,
-    }
-  },
+  events: ['farm.animalMoved', 'resource.moved'],
+  scope: 'any',
+  phases: ['after'],
+  mandatory: true,
+  handler: rewardOwner,
 }
 
 const cardImpl = {
-  listeners: [anytimeListener],
+  listeners: [animalsListener],
+  effect: {
+    id: CARD_ID,
+    onBuy: reward,
+    onRoundStart: reward,
+    onBeforeEndGame: reward,
+  },
   reaches: [] as readonly string[],
 } satisfies CardImpl
 
