@@ -17571,7 +17571,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "occupationPrerequisites": {
       "min": 2
     },
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -20886,7 +20886,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
-    "implemented": false,
+    "implemented": true,
     "kind": "occupation"
   },
   {

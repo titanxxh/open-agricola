@@ -1,4 +1,14 @@
 import { defineMinorCard } from '../card-source'
+import { registerHarvestSupplySubstitution } from '../../actions/helpers/harvest-count-registry'
+import type { CardImpl } from '../registry'
+
+const CARD_ID = 'G067_GiantScarecrow'
+
+registerHarvestSupplySubstitution(CARD_ID, ({ player, crop }) => crop === 'grain' && player.minorPlayed.includes(CARD_ID))
+
+const cardImpl = {
+  effect: { id: CARD_ID },
+} satisfies CardImpl
 
 export const G067_GiantScarecrow = defineMinorCard({
   meta: {
@@ -12,6 +22,9 @@ export const G067_GiantScarecrow = defineMinorCard({
     vp: 1,
     prerequisite: "2 Occupations",
     occupationPrerequisites: { min: 2 },
-    implemented: false,
+    implemented: true,
   },
+  impl: cardImpl,
 })
+
+export const G067_GiantScarecrow_impl = G067_GiantScarecrow.impl

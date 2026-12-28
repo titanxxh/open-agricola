@@ -3,9 +3,10 @@ import type { ActionHookRegistry } from '../hooks'
 import type { ActionDefinition, ActionExecutionResult, ActionFlow, GameState, HarvestReapSummary, PlayerState } from '../../contract/types'
 import type { EventSink } from '../../contract/events'
 import { fieldTopStack } from '../../domain/field'
-import { computeHarvestCount } from '../helpers/harvest-count-registry'
-import { getLogicalFields, mutateLogicalFields } from '../../cards/helpers/card-field'
+import { computeHarvestCount, harvestSupplySource } from '../helpers/harvest-count-registry'
+import { getLogicalFields, mutateLogicalFields, type LogicalField } from '../../cards/helpers/card-field'
 import { hasHarvestableCrops, takeOneOfEachNonFieldCrop } from '../../cards/helpers/non-field-crops'
+import { grantCardEffectGain } from './gain'
 import {
   defaultReapTrigger,
   dispatchReapListeners,
@@ -81,6 +82,71 @@ const appendHarvestCountApplication = (
   reapSummary.harvestCountApplications!.push({ row, col, crop, count, sources, tags, scope })
 }
 
+const planFieldReap = (
+  state: GameState,
+  player: PlayerState,
+  logicalField: LogicalField,
+  options: ReapOptions,
+) => {
+  const occupiedSlots = logicalField.slots.filter((slot) => slot.stack !== null)
+  if (occupiedSlots.length === 0) return undefined
+  const slots = occupiedSlots.flatMap((slot) => slot.layers.map((stack, layerIndex) => ({
+    ...slot,
+    stack,
+    layerIndex,
+    key: `${slot.index}:${layerIndex}`,
+    top: layerIndex === slot.layers.length - 1,
+  })))
+  const field = {
+    row: logicalField.row,
+    col: logicalField.col,
+    stacks: logicalField.stacks.map((stack) => ({ ...stack })),
+  }
+  const override = options.harvestCounts?.[fieldKey(field.row, field.col)]
+  const harvestCount = override ?? computeHarvestCount(state, player, field, {
+    baseCount: logicalField.kind === 'card' ? occupiedSlots.length : 1,
+    logicalField,
+  })
+  const count = Math.max(0, Math.floor(harvestCount.count))
+  let remainingCount = count
+  const sources = harvestCount.sources?.length ? harvestCount.sources : ['base']
+  const tags = harvestCount.tags ?? []
+  const scope = harvestCount.scope ?? 'top-stack'
+  const supplyInsteadOfField = tags.includes('supply-instead-of-field') && !tags.includes('full-field-reap')
+  const planned = new Map<string, number>()
+  const suppliedTop = supplyInsteadOfField ? fieldTopStack(field) : undefined
+  const suppliedSlot = suppliedTop?.kind === 'grain' && suppliedTop.remaining > 0
+    ? slots.at(-1)
+    : undefined
+  const orderedSlots = logicalField.kind === 'card'
+    ? [...slots].sort((a, b) => a.index - b.index || b.layerIndex - a.layerIndex)
+    : [...slots].reverse()
+  const available = (slot: typeof slots[number]) => Math.max(
+    0,
+    slot.stack.remaining - (slot.key === suppliedSlot?.key ? 1 : 0) - (planned.get(slot.key) ?? 0),
+  )
+  const allocate = (slot: typeof slots[number], limit = remainingCount) => {
+    const amount = Math.min(available(slot), remainingCount, limit)
+    if (amount <= 0) return
+    planned.set(slot.key, (planned.get(slot.key) ?? 0) + amount)
+    remainingCount -= amount
+  }
+  if (logicalField.kind === 'card' && scope !== 'field') {
+    orderedSlots.filter((slot) => slot.top).forEach((slot) => allocate(slot, 1))
+  }
+  orderedSlots.forEach((slot) => allocate(slot))
+  return { field, slots, orderedSlots, planned, count, sources, tags, scope, suppliedSlot }
+}
+
+export const plannedReapCrops = (state: GameState, player: PlayerState, options: ReapOptions = {}) =>
+  getLogicalFields(player).flatMap((logicalField) => {
+    const plan = planFieldReap(state, player, logicalField, options)
+    return (plan?.orderedSlots ?? []).flatMap((slot) => {
+      const amount = plan?.planned.get(slot.key) ?? 0
+      return amount > 0 ? [{ logicalField, slot, crop: slot.stack.kind, amount }] : []
+    })
+  })
+
 export const reap = (
   state: GameState,
   player: PlayerState,
@@ -98,6 +164,7 @@ export const reap = (
     harvestedPositions: [],
   }
   const reapedCropAmounts: Partial<Record<FieldCrop, number>> = {}
+  const suppliedCrops = new Map<string, Partial<Record<FieldCrop, number>>>()
   const countedFieldCrops = new Set<string>()
   const reactionChildren: ActionFlow[] = []
   const ownerReactionChildren: ActionFlow[] = []
@@ -118,35 +185,9 @@ export const reap = (
     deferOwnerCallbacks: true,
   })
   for (const logicalField of getLogicalFields(player)) {
-    const occupiedSlots = logicalField.slots.filter((slot) => slot.stack !== null)
-    if (occupiedSlots.length === 0) continue
-    const slots = occupiedSlots.flatMap((slot) => slot.layers.map((stack, layerIndex) => ({
-      ...slot,
-      stack,
-      layerIndex,
-      key: `${slot.index}:${layerIndex}`,
-      top: layerIndex === slot.layers.length - 1,
-    })))
-    const field = {
-      row: logicalField.row,
-      col: logicalField.col,
-      stacks: logicalField.stacks.map((stack) => ({ ...stack })),
-    }
-    const override = options.harvestCounts?.[fieldKey(field.row, field.col)]
-    const harvestCount = override ?? computeHarvestCount(state, player, field, {
-      baseCount: logicalField.kind === 'card' ? occupiedSlots.length : 1,
-      logicalField,
-    })
-    let remainingCount = Math.max(0, Math.floor(harvestCount.count))
-    const sources = harvestCount.sources?.length ? harvestCount.sources : ['base']
-    const tags = harvestCount.tags ?? []
-    const scope = harvestCount.scope ?? 'top-stack'
-    const supplyInsteadOfField = tags.includes('supply-instead-of-field') && !tags.includes('full-field-reap')
-    const planned = new Map<string, number>()
-    const suppliedTop = supplyInsteadOfField ? fieldTopStack(field) : undefined
-    const suppliedSlot = suppliedTop?.kind === 'grain' && suppliedTop.remaining > 0
-      ? slots.at(-1)
-      : undefined
+    const plan = planFieldReap(state, player, logicalField, options)
+    if (!plan) continue
+    const { field, slots, orderedSlots, planned, count, sources, tags, scope, suppliedSlot } = plan
     if (suppliedSlot?.stack) {
       appendHarvestCountApplication(
         reapSummary,
@@ -159,7 +200,7 @@ export const reap = (
         scope,
       )
     }
-    if (remainingCount === 0 && tags.length > 0) {
+    if (count === 0 && tags.length > 0) {
       const top = slots.at(-1)
       if (top?.stack && top.stack.remaining > 0) {
         appendHarvestCountApplication(
@@ -174,28 +215,18 @@ export const reap = (
         )
       }
     }
-    const orderedSlots = logicalField.kind === 'card'
-      ? [...slots].sort((a, b) => a.index - b.index || b.layerIndex - a.layerIndex)
-      : [...slots].reverse()
-    const available = (slot: typeof slots[number]) => Math.max(
-      0,
-      slot.stack.remaining - (slot.key === suppliedSlot?.key ? 1 : 0) - (planned.get(slot.key) ?? 0),
-    )
-    const allocate = (slot: typeof slots[number], limit = remainingCount) => {
-      const amount = Math.min(available(slot), remainingCount, limit)
-      if (amount <= 0) return
-      planned.set(slot.key, (planned.get(slot.key) ?? 0) + amount)
-      remainingCount -= amount
-    }
-    if (logicalField.kind === 'card' && scope !== 'field') {
-      orderedSlots.filter((slot) => slot.top).forEach((slot) => allocate(slot, 1))
-    }
-    orderedSlots.forEach((slot) => allocate(slot))
 
     for (const slot of orderedSlots) {
       const amount = planned.get(slot.key) ?? 0
       if (amount <= 0 || !slot.stack) continue
-      const removed = mutations.remove({ fieldId: logicalField.id, slot: slot.index }, amount)
+      const supplySource = harvestSupplySource({ state, player, field, logicalField, crop: slot.stack.kind })
+      if (supplySource) {
+        const supplied = suppliedCrops.get(supplySource) ?? {}
+        supplied[slot.stack.kind] = (supplied[slot.stack.kind] ?? 0) + amount
+        suppliedCrops.set(supplySource, supplied)
+        continue
+      }
+      const removed = mutations.remove({ fieldId: logicalField.id, slot: slot.index, layer: slot.layerIndex }, amount)
       if (!removed.ok || !removed.crop) {
         throw new Error(`[reap] failed to persist ${logicalField.id} slot ${slot.index}`)
       }
@@ -260,10 +291,31 @@ export const reap = (
     })
   }
 
+  const pendingCrops: Partial<Record<FieldCrop, number>> = {}
+  for (const [sourceCard, crops] of suppliedCrops) {
+    if (options.afterCompletion === 'action') {
+      grantCardEffectGain(eventSink, player, sourceCard, crops, trigger)
+      continue
+    }
+    reactionChildren.push({ type: 'leaf', actionId: 'gain', sourceCard, targetPlayerId: player.id, params: crops })
+    for (const [crop, amount] of Object.entries(crops) as [FieldCrop, number][]) {
+      pendingCrops[crop] = (pendingCrops[crop] ?? 0) + amount
+    }
+  }
   appendReactionFlow(dispatchReapListeners(state, player, reapedCropAmounts, options, actionHooks))
-  for (const ownerCallback of ownerCallbacks) {
-    const flow = ownerCallback()
-    if (flow) ownerReactionChildren.push({ ...flow, targetPlayerId: flow.targetPlayerId ?? player.id })
+  const shiftPendingCrops = (sign: 1 | -1) => {
+    for (const [crop, amount] of Object.entries(pendingCrops) as [FieldCrop, number][]) {
+      player.resources[crop] = (player.resources[crop] ?? 0) + sign * amount
+    }
+  }
+  shiftPendingCrops(1)
+  try {
+    for (const ownerCallback of ownerCallbacks) {
+      const flow = ownerCallback()
+      if (flow) ownerReactionChildren.push({ ...flow, targetPlayerId: flow.targetPlayerId ?? player.id })
+    }
+  } finally {
+    shiftPendingCrops(-1)
   }
   reactionChildren.push(...ownerReactionChildren)
 

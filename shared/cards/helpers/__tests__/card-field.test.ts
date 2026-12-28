@@ -114,6 +114,22 @@ describe('logical field boundary', () => {
     expect(mutations.place(target, 'grain', 3).ok).toBe(true)
   })
 
+  it('removes a buried layer by index and keeps the crops above it', () => {
+    const cardId = 'A002_BuriedLayerTestField'
+    makeCardFieldImpl(cardId, { allowedCrops: ['grain', 'vegetable'], capacity: 1 })
+    const player = createPlayer({ minorPlayed: [cardId] })
+    const mutations = mutateLogicalFields(createState(player), player)
+    const target = { fieldId: `card:${cardId}`, slot: 0 }
+    expect(mutations.place(target, 'grain', 3).ok).toBe(true)
+    expect(mutations.insertBottom(target, 'vegetable', 2).ok).toBe(true)
+    expect(mutations.remove({ ...target, layer: 2 })).toMatchObject({ ok: false, error: 'invalid-target' })
+    expect(mutations.remove({ ...target, layer: 0 }, 3)).toMatchObject({ ok: false, error: 'invalid-amount' })
+    expect(mutations.remove({ ...target, layer: 0 }, 1)).toMatchObject({ ok: true, crop: 'vegetable', amount: 1 })
+    expect(getLogicalFields(player)[0]!.stacks).toEqual([{ kind: 'vegetable', remaining: 1 }, { kind: 'grain', remaining: 3 }])
+    expect(mutations.remove({ ...target, layer: 0 })).toMatchObject({ ok: true, crop: 'vegetable', amount: 1 })
+    expect(getLogicalFields(player)[0]!.stacks).toEqual([{ kind: 'grain', remaining: 3 }])
+  })
+
   it('projects deterministic immutable Farmyard and Card Fields with fixed stable slots', () => {
     makeCardFieldImpl('D075_WoodField', { allowedCrops: ['wood'], capacity: 2 })
     const player = createPlayer({

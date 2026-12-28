@@ -1,5 +1,6 @@
 import type { ActionDefinition, ActionSpace, GameState, PlayerState, Resource } from '../../contract/types'
 import type { EventSink, ResourceLocation } from '../../contract/events'
+import type { ReapTrigger } from '../helpers/reap-listener'
 import { readSeasonalGrant, type SeasonalGrant } from '../../contract/seasonal-grant'
 import { addCardResourceGained } from '../../cards/helpers/card-state'
 import { gainConfigByActionId } from '../gain-config'
@@ -43,9 +44,10 @@ const emitGainEvent = (
     payer?: { playerId: string; resources: Partial<Resource> }
     sourceLocation?: ResourceLocation
     seasonalGrant?: SeasonalGrant
+    trigger?: ReapTrigger
   } = {},
 ) => {
-  const { sourceCard, sourceActionId, actorPlayerId, payer, sourceLocation, seasonalGrant } = provenance
+  const { sourceCard, sourceActionId, actorPlayerId, payer, sourceLocation, seasonalGrant, trigger } = provenance
   const gained = positiveResources(resources)
   const paid = payer ? positiveResources(payer.resources) : {}
   const usePayer = payer !== undefined && Object.keys(paid).length > 0
@@ -66,7 +68,21 @@ const emitGainEvent = (
     ...(sourceActionId ? { sourceActionId } : {}),
     ...(sourceCard ? { sourceCardId: sourceCard } : {}),
     ...(seasonalGrant ? { seasonalGrant } : {}),
+    ...(trigger ? { trigger } : {}),
   })
+}
+
+export const grantCardEffectGain = (
+  eventSink: EventSink | undefined,
+  player: PlayerState,
+  sourceCard: string,
+  resources: Partial<Resource>,
+  trigger?: ReapTrigger,
+) => {
+  gainResources(player, resources)
+  emitGainEvent(eventSink, player, resources, { sourceCard, actorPlayerId: player.id, trigger })
+  addResourcesFromCards(player, resources)
+  addCardResourceGained(player, sourceCard, resources)
 }
 
 const resolveGain = (

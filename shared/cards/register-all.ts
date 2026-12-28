@@ -1297,6 +1297,7 @@ import { G063_PrivateOven } from './G/G063_PrivateOven'
 import { G064_BoarTrap } from './G/G064_BoarTrap'
 import { G065_Lorelei } from './G/G065_Lorelei'
 import { G066_Bonanza } from './G/G066_Bonanza'
+import { G067_GiantScarecrow } from './G/G067_GiantScarecrow'
 import { G068_Bounty } from './G/G068_Bounty'
 import { G069_GreenPepperPatch } from './G/G069_GreenPepperPatch'
 import { G070_FallenLeaves } from './G/G070_FallenLeaves'
@@ -1504,6 +1505,7 @@ import { H109_ElderlyPerson } from './H/H109_ElderlyPerson'
 import { H110_MasterBrewer } from './H/H110_MasterBrewer'
 import { H111_MasterBaker } from './H/H111_MasterBaker'
 import { H112_Returnee } from './H/H112_Returnee'
+import { H113_Gardener } from './H/H113_Gardener'
 import { H114_Planter } from './H/H114_Planter'
 import { H115_Fieldsman } from './H/H115_Fieldsman'
 import { H116_Forester } from './H/H116_Forester'
@@ -2988,6 +2990,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'G064_BoarTrap': G064_BoarTrap.impl,
   'G065_Lorelei': G065_Lorelei.impl,
   'G066_Bonanza': G066_Bonanza.impl,
+  'G067_GiantScarecrow': G067_GiantScarecrow.impl,
   'G068_Bounty': G068_Bounty.impl,
   'G069_GreenPepperPatch': G069_GreenPepperPatch.impl,
   'G070_FallenLeaves': G070_FallenLeaves.impl,
@@ -3195,6 +3198,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'H110_MasterBrewer': H110_MasterBrewer.impl,
   'H111_MasterBaker': H111_MasterBaker.impl,
   'H112_Returnee': H112_Returnee.impl,
+  'H113_Gardener': H113_Gardener.impl,
   'H114_Planter': H114_Planter.impl,
   'H115_Fieldsman': H115_Fieldsman.impl,
   'H116_Forester': H116_Forester.impl,

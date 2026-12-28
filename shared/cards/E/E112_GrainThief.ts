@@ -1,8 +1,9 @@
 import { defineOccupationCard } from '../card-source'
 import { readCardExtraData } from '../helpers/card-state'
-import type { ActionFlow, PlayerState } from '../../contract/types'
+import type { ActionFlow, GameState, PlayerState } from '../../contract/types'
 import { fieldTopStack } from '../../domain/field'
 import {
+  harvestSupplySource,
   registerHarvestCountModifier,
   registerHarvestSelectionThresholdModifier,
 } from '../../actions/helpers/harvest-count-registry'
@@ -17,9 +18,13 @@ const fieldKey = (field: { row: number; col: number }) => `${field.row}-${field.
 const selectedPositionKeys = (player: PlayerState) =>
   readCardExtraData<string[]>(player, CARD_ID, SELECTED_POSITIONS_KEY) ?? []
 
-const selectableGrainFields = (player: PlayerState) =>
+const selectableGrainFields = (state: GameState, player: PlayerState) =>
   getLogicalFields(player).filter((field) =>
-    field.stacks.at(-1)?.kind === 'grain' && field.stacks.at(-1)!.remaining > 0,
+    field.stacks.at(-1)?.kind === 'grain' && field.stacks.at(-1)!.remaining > 0
+    && !harvestSupplySource({
+      state, player, field: { row: field.row, col: field.col, stacks: field.stacks.map((stack) => ({ ...stack })) },
+      logicalField: field, crop: 'grain',
+    }),
   )
 
 const positionsForFields = (fields: readonly LogicalField[]) =>
@@ -69,8 +74,8 @@ registerHarvestSelectionThresholdModifier(CARD_ID, ({ player, field, logicalFiel
 const cardImpl = {
   effect: {
     id: CARD_ID,
-    onStartHarvestFieldPhase: (_state, player) => {
-      const fields = selectableGrainFields(player)
+    onStartHarvestFieldPhase: (state, player) => {
+      const fields = selectableGrainFields(state, player)
       if (fields.length === 0) return
       return {
         type: 'seq',
