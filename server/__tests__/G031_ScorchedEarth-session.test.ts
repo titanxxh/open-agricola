@@ -26,6 +26,23 @@ it.each([3, 4])('charges for net two pastures after splitting and adding, %i foo
   }
 })
 
+it.each([3, 4])('charges for the space that marks closed before the fences, %i food', food => {
+  const session = mixedSession(6, (_, p) => {
+    Object.assign(p, { minorPlayed: [id, 'G012_EelFarm'], pastures: [], fenceSegments: [] })
+    Object.assign(p.resources, { food, wood: 4 })
+    p.farmyardSpaceStates = ['0-2', '1-1', '1-3', '2-2'].map(spaceKey => ({
+      spaceKey, sourceCardId: 'G012_EelFarm', kind: 'blocked-farmyard-space', blocksPlacement: true, pastureBorder: true,
+    }))
+  })
+  ok(session.takeAction(0, 'fencing'))
+  const r = session.commitSelectionChoice(0, { edges: ['H-0-4', 'V-0-5', 'H-1-4', 'V-0-4'], palisadeEdges: [] })
+  expect(r.ok).toBe(food === 4)
+  if (food === 4) {
+    expect(goodsOf(r)).toMatchObject({ food: 0, wood: 0 })
+    expect(r.state.players[0]!.pastures).toHaveLength(2)
+  }
+})
+
 it.each([0, 1])('fifteen wood and %i food cannot start a new pasture', food => {
   const session = mixedSession(6, (_, p) => {
     p.minorPlayed = [id]

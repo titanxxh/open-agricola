@@ -2,7 +2,7 @@ import { parseFenceSelectionPayload } from '../../contract/protocol/farm-selecti
 import type { FenceSelectionPayload, FenceSelectionQuote } from '../../contract/protocol/game'
 import { commitFarmOperation } from '../../domain/farm-operations'
 import { getPastureTileKeys, getNewlyEnclosedPastureTiles } from '../../domain/farmyard-usage'
-import { getEnclosingEdges } from '../../domain/farmyard-regions'
+import { getEnclosingEdges, getRegionsAwaitingFences } from '../../domain/farmyard-regions'
 import { getPastureBorderKeys } from '../../domain/farmyard-space-states'
 import type {
   ActionCostAttribution,
@@ -886,6 +886,12 @@ function* affordableFencePlans(
       }
     }
     yield* assign(0, {}, {})
+  }
+  if (getRegionsAwaitingFences(player).length > 0) {
+    for (const edge of selectable) {
+      yield* allocate([edge], [])
+      if (border.includes(edge)) yield* allocate([], [edge])
+    }
   }
   for (let size = 1; size <= getFarmyardTileCount(player); size += 1) {
     if (existing.size === 0 && !policy.suppressTerrainRegions && (size < (policy.pastureBounds?.newPastureSize?.min ?? 0)

@@ -4,12 +4,15 @@ import { countUnusedFarmyardSpaces } from '../../shared/domain/farmyard-usage'
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
 import { playMinor } from './_helpers/batch07-card-play'
 import { playOccupation, restoreSession } from './_helpers/card-play-lifecycle'
+import { confirmNextPlayer } from './_helpers/pending-confirms'
 import { assertRejectedUnchanged } from './_helpers/session-assertions'
-import { cardSession, disposeCardSessions, field, ok, settle, stock, waiting } from './_helpers/single-card-session'
+import { cardSession, disposeCardSessions, field, nextTurn, ok, settle, stock, waiting } from './_helpers/single-card-session'
 
 const CARD = 'G012_EelFarm'
 const TILES = [0, 1, 2].flatMap(row => [0, 1, 2, 3, 4].map(col => `${row}-${col}`))
 const ROOMS = ['1-0', '2-0']
+const CLOSED = ['0-2', '1-1', '1-3', '2-2']
+const PEN = ['H-0-4', 'V-0-5', 'H-1-4', 'V-0-4']
 
 afterEach(disposeCardSessions)
 
@@ -29,6 +32,7 @@ const farm = (configure: (player: PlayerState, state: GameState) => void = () =>
 const own = (player: PlayerState, edges: string[]) =>
   edges.map(edge => ({ edge, type: 'fence' as const, source: { kind: 'own' as const, ownerPlayerId: player.id } }))
 const arrowsOf = (player: PlayerState) => (player.farmyardSpaceStates ?? []).map(state => state.spaceKey)
+const pastureScore = (response: SessionResponse) => response.scores[0]!.categories.find(category => category.key === 'pastures')?.quantity
 const pasturesOf = (player: PlayerState) => player.pastures.map(pasture => pasture.tiles.map(({ row, col }) => `${row}-${col}`).sort())
 const choices = (response: SessionResponse) => {
   const { request } = waiting(response)
@@ -38,6 +42,10 @@ const choices = (response: SessionResponse) => {
 const mark = (session: GameSession, spaceKey: string) => {
   ok(session.takeAction(0, 'fishing'))
   return ok(session.commitSelectionChoice(0, { positions: [spaceKey] }))
+}
+const passTurn = (session: GameSession, response: SessionResponse) => {
+  nextTurn(session, response, 'forest')
+  ok(confirmNextPlayer(session))
 }
 const zonesOf = (response: SessionResponse): InteractionAnimalReorgZone[] => {
   const { request } = waiting(response)
@@ -152,7 +160,7 @@ it('is not itself part of a pasture', () => {
   expect(pasturesOf(around.state.players[0]!)).toEqual([['0-4']])
 })
 
-it('turns a space that marked spaces and fences close into a pasture at once', () => {
+it('makes a space that marks close a pasture only when its player next builds fences', () => {
   const session = farm((player, state) => {
     player.resources.wood = 4
     player.stableTiles = [{ row: 1, col: 2 }]
@@ -160,38 +168,90 @@ it('turns a space that marked spaces and fences close into a pasture at once', (
     player.resources.sheep = 1
     stock(state, 'fishing', { food: 1 })
   }, ['0-2', '1-3', '2-2'])
-  const closed = settle(session, mark(session, '1-1'))
-  const player = closed.state.players[0]!
-  expect(pasturesOf(player)).toEqual([['1-2']])
-  expect(player.pastures[0]).toMatchObject({ animalType: 'sheep', animalCount: 1 })
-  expect(player.stableAnimals).toEqual({})
-  expect(player.resources.sheep).toBe(1)
-  expect(closed.pastureCapacities?.[player.id]).toEqual({ [player.pastures[0]!.id]: 4 })
-  expect(closed.scores[0]!.categories.find(category => category.key === 'pastures')?.quantity).toBe(1)
+  const closed = mark(session, '1-1')
+  const before = closed.state.players[0]!
+  expect(before.pastures).toEqual([])
+  expect(before.stableAnimals).toEqual({ '1-2': { animalType: 'sheep', animalCount: 1 } })
+  expect(pastureScore(closed)).toBe(0)
 
-  const marked = ['0-2', '1-3', '2-2', '1-1']
-  const plow = farm(entry => { entry.pastures = [{ id: 'pasture-1', tiles: [{ row: 1, col: 2 }], animalType: null, animalCount: 0 }] }, marked)
-  expect(plowable(plow).toSorted()).toEqual(TILES.filter(tile => ![...ROOMS, ...marked, '1-2'].includes(tile)))
-  assertRejectedUnchanged(plow, () => plow.commitSelectionChoice(0, { tile: { row: 1, col: 2 } }))
+  passTurn(session, closed)
+  const fenced = settle(session, ok(fence(session, PEN)))
+  const after = fenced.state.players[0]!
+  expect(pasturesOf(after).toSorted()).toEqual([['0-4'], ['1-2']])
+  const closedByMarks = after.pastures.find(pasture => pasture.tiles[0]!.row === 1)!
+  expect(after.pastures.reduce((sum, pasture) => sum + pasture.animalCount, 0)).toBe(1)
+  expect(after.stableAnimals).toEqual({})
+  expect(after.resources.sheep).toBe(1)
+  expect(fenced.pastureCapacities?.[after.id]?.[closedByMarks.id]).toBe(4)
+  expect(pastureScore(fenced)).toBe(2)
+})
+
+it('leaves a space that marks close unused until fences are built', () => {
+  const open = (player: PlayerState) => TILES.filter(tile => ![...ROOMS, ...CLOSED, ...pasturesOf(player).flat()].includes(tile))
+  const untouched = farm((_player, state) => stock(state, 'fishing', { food: 1 }), CLOSED)
+  expect(choices(ok(untouched.takeAction(0, 'fishing')))).toContain('1-2')
+  expect(untouched.withCtx(() => countUnusedFarmyardSpaces(untouched.state.players[0]!))).toBe(9)
+
+  const plow = farm(() => {}, CLOSED)
+  expect(plowable(plow).toSorted()).toEqual(open(plow.state.players[0]!))
+  expect(ok(plow.commitSelectionChoice(0, { tile: { row: 1, col: 2 } })).state.players[0]!.fields).toMatchObject([{ row: 1, col: 2 }])
+
+  const pasture = farm(player => {
+    player.pastures = [{ id: 'pasture-1', tiles: [{ row: 1, col: 2 }], animalType: null, animalCount: 0 }]
+  }, CLOSED)
+  expect(plowable(pasture).toSorted()).toEqual(open(pasture.state.players[0]!))
+  assertRejectedUnchanged(pasture, () => pasture.commitSelectionChoice(0, { tile: { row: 1, col: 2 } }))
+})
+
+it('needs only one fence to make a space that marks close a pasture', () => {
+  const build = (arrows: string[]) => farm(player => {
+    player.occupationPlayed = ['B124_Trimmer']
+    player.resources.wood = 1
+  }, arrows)
+  expect(build(CLOSED.slice(2)).getActionAvailability(0).fencing).toBe(false)
+  const session = build(CLOSED)
+  expect(session.getActionAvailability(0).fencing).toBe(true)
+  const player = ok(fence(session, ['V-1-2'])).state.players[0]!
+  expect(pasturesOf(player)).toEqual([['1-2']])
+  expect(player.resources).toMatchObject({ wood: 0, stone: 2 })
+})
+
+it('needs only one palisade when no fence is left to make a space that marks close a pasture', () => {
+  const build = (arrows: string[]) => farm(player => {
+    player.minorPlayed.push('B030_WoodPalisades')
+    player.supplyTokensConsumed = { fence: 15 }
+    player.resources.wood = 2
+  }, arrows)
+  expect(build([]).getActionAvailability(0).fencing).toBe(false)
+  const session = build(CLOSED)
+  expect(session.getActionAvailability(0).fencing).toBe(true)
+  ok(session.takeAction(0, 'fencing'))
+  expect(pasturesOf(ok(session.commitSelectionChoice(0, { edges: [], palisadeEdges: ['H-0-4'] })).state.players[0]!)).toEqual([['1-2']])
+})
+
+it('makes a space that marks close a pasture when fences are built along all its sides', () => {
+  const session = farm(player => { player.resources.wood = 4 }, CLOSED)
+  const player = ok(fence(session, ['H-1-2', 'H-2-2', 'V-1-2', 'V-1-3'])).state.players[0]!
+  expect(pasturesOf(player)).toEqual([['1-2']])
 })
 
 it('closes the spaces on both sides of the last mark', () => {
   const session = farm((player, state) => {
     player.roomTiles = [{ row: 0, col: 0 }, { row: 2, col: 0 }]
+    player.resources.wood = 2
     stock(state, 'fishing', { food: 1 })
   }, ['1-0', '0-1', '2-1', '0-3', '2-3', '1-4'])
-  const player = mark(session, '1-2').state.players[0]!
-  expect(pasturesOf(player)).toEqual([['1-1'], ['1-3']])
-  expect(new Set(player.pastures.map(pasture => pasture.id)).size).toBe(2)
+  const closed = mark(session, '1-2')
+  expect(pasturesOf(closed.state.players[0]!)).toEqual([])
+  passTurn(session, closed)
+  const player = ok(fence(session, ['H-0-4', 'V-0-5'])).state.players[0]!
+  expect(pasturesOf(player).toSorted()).toEqual([['0-4'], ['1-1'], ['1-3']])
+  expect(new Set(player.pastures.map(pasture => pasture.id)).size).toBe(3)
 })
 
 it.each<[string, (player: PlayerState) => void]>([
   ['a room', player => { player.roomTiles = [{ row: 1, col: 0 }, { row: 1, col: 2 }] }],
   ['terrain', player => { player.farmTerrain = [{ row: 1, col: 2, kind: 'forest' }] }],
-  ['terrain with a fence on each side', player => {
-    player.farmTerrain = [{ row: 1, col: 2, kind: 'forest' }]
-    player.fenceSegments = own(player, ['H-1-2', 'H-2-2', 'V-1-2', 'V-1-3'])
-  }],
   ['a space another card blocks', player => { player.farmyardSpaceStates!.push(parkBench('1-2')) }],
   ['a space with crops', player => {
     player.farmyardSpaceStates!.push({ spaceKey: '1-2', sourceCardId: 'M111_NoTillFarming', kind: 'non-field-crop-space', crop: { kind: 'grain', remaining: 2 } })
@@ -199,19 +259,32 @@ it.each<[string, (player: PlayerState) => void]>([
 ])('closes no pasture around %s', (_name, occupy) => {
   const session = farm((player, state) => {
     occupy(player)
+    player.resources.wood = 2
     stock(state, 'fishing', { food: 1 })
   }, ['0-2', '1-3', '2-2'])
-  expect(pasturesOf(mark(session, '1-1').state.players[0]!)).toEqual([])
+  passTurn(session, mark(session, '1-1'))
+  expect(pasturesOf(ok(fence(session, ['H-0-3', 'V-0-4'])).state.players[0]!)).toEqual([['0-3']])
+})
+
+it('keeps terrain with a fence on each side out of the pastures when more fences are built', () => {
+  const session = farm(player => {
+    player.farmTerrain = [{ row: 1, col: 2, kind: 'forest' }]
+    player.pastures = [{ id: 'pasture-1', tiles: [{ row: 1, col: 3 }], animalType: null, animalCount: 0 }]
+    player.fenceSegments = own(player, ['H-1-2', 'H-2-2', 'V-1-2', 'V-1-3', 'H-1-3', 'H-2-3', 'V-1-4'])
+    player.resources.wood = 2
+  }, ['0-2', '1-1', '2-2'])
+  expect(pasturesOf(ok(fence(session, ['H-0-3', 'V-0-4'])).state.players[0]!).toSorted()).toEqual([['0-3'], ['1-3']])
 })
 
 it('closes no pasture around a field and still lets the space beside the field be plowed', () => {
   const ring = ['0-2', '0-3', '2-2', '2-3', '1-1']
   const session = farm((player, state) => {
     player.fields = [field(1, 2)]
+    player.resources.wood = 2
     stock(state, 'fishing', { food: 1 })
   }, ring)
-  const marked = mark(session, '1-4').state.players[0]!
-  expect(pasturesOf(marked)).toEqual([])
+  passTurn(session, mark(session, '1-4'))
+  expect(pasturesOf(ok(fence(session, ['H-0-4', 'V-0-5'])).state.players[0]!)).toEqual([['0-4']])
 
   const plow = farm(player => { player.fields = [field(1, 2)] }, [...ring, '1-4'])
   ok(plow.takeAction(0, 'farmland'))
@@ -224,15 +297,24 @@ it('closes no pasture around a field and still lets the space beside the field b
   expect(pasturesOf(ok(fence(beside, ['V-1-3'])).state.players[0]!)).toEqual([['1-3']])
 })
 
-it('keeps marks and the pastures they close after a restore', () => {
-  const session = farm((_player, state) => stock(state, 'fishing', { food: 1 }), ['0-2', '1-3', '2-2'])
+it('keeps marks, the spaces they close and the pastures they close after a restore', () => {
+  const session = farm((player, state) => {
+    player.resources.wood = 4
+    stock(state, 'fishing', { food: 1 })
+  }, ['0-2', '1-3', '2-2'])
   mark(session, '1-1')
-  const restored = restoreSession(session)
-  const player = restored.state.players[0]!
+  const marked = restoreSession(session)
+  const player = marked.state.players[0]!
   expect(arrowsOf(player)).toEqual(['0-2', '1-3', '2-2', '1-1'])
   expect(player.farmyardSpaceStates!.every(state => state.pastureBorder)).toBe(true)
-  expect(pasturesOf(player)).toEqual([['1-2']])
-  restored.dispose()
+  expect(pasturesOf(player)).toEqual([])
+
+  passTurn(marked, marked.getState())
+  ok(fence(marked, PEN))
+  const fenced = restoreSession(marked)
+  expect(pasturesOf(fenced.state.players[0]!).toSorted()).toEqual([['0-4'], ['1-2']])
+  marked.dispose()
+  fenced.dispose()
 })
 
 it('counts a marked space as closed for cards that fence a pasture of a fixed size', () => {
@@ -249,13 +331,27 @@ it('counts a marked space as closed for cards that fence a pasture of a fixed si
   }
   expect(miniPasture(['0-3'])).toEqual([['0-4']])
   expect(miniPasture([])).toEqual([])
+  expect(miniPasture(['0-3', ...CLOSED]).toSorted()).toEqual([['0-4'], ['1-2']])
 
   const openAir = (arrows: string[]) => setup(arrows, 5, { occupationHand: ['B149_OpenAirFarmer'] })
   expect(openAir([]).getActionAvailability(0).lessons).toBe(false)
-  const farmer = openAir(['0-2'])
-  playOccupation(farmer, 'B149_OpenAirFarmer')
-  const edges = ['H-0-3', 'H-0-4', 'V-0-5', 'H-1-3', 'H-1-4']
-  expect(pasturesOf(ok(farmer.commitSelectionChoice(0, { edges, palisadeEdges: [] })).state.players[0]!)).toEqual([['0-3', '0-4']])
+  const fenced = (arrows: string[], edges: string[]) => {
+    const farmer = openAir(arrows)
+    playOccupation(farmer, 'B149_OpenAirFarmer')
+    return pasturesOf(ok(farmer.commitSelectionChoice(0, { edges, palisadeEdges: [] })).state.players[0]!).toSorted()
+  }
+  expect(fenced(['0-2'], ['H-0-3', 'H-0-4', 'V-0-5', 'H-1-3', 'H-1-4'])).toEqual([['0-3', '0-4']])
+  expect(fenced(CLOSED, ['H-0-3', 'H-0-4', 'V-0-5', 'H-1-4'])).toEqual([['0-3', '0-4'], ['1-2']])
+})
+
+it('does not count a space that marks close as the pasture a card fences', () => {
+  const session = farm(player => {
+    Object.assign(player, { minorHand: ['B002_MiniPasture'], supplyTokensConsumed: { fence: 14 } })
+    player.resources.food = 2
+  }, CLOSED)
+  playMinor(session, 'B002_MiniPasture')
+  expect(session.state.players[0]!.minorHand).toEqual(['B002_MiniPasture'])
+  expect(session.state.players[0]!.pastures).toEqual([])
 })
 
 it('still needs a fence between a marked space and terrain that a card fences in', () => {
@@ -290,4 +386,16 @@ it('keeps a pasture that marked spaces close through an Overhaul', () => {
   expect(pasturesOf(rebuilt).toSorted()).toEqual([['0-4'], ['1-2']])
   expect(rebuilt.resources.sheep).toBe(2)
   expect(rebuilt.pastures.find(pasture => pasture.tiles[0]!.row === 1)).toMatchObject({ animalType: 'sheep', animalCount: 2 })
+})
+
+it('makes a space that marks close a pasture when an Overhaul rebuilds the fences', () => {
+  const session = farm(player => {
+    player.minorHand = ['C001_Overhaul']
+    player.occupationPlayed = ['A098_Priest', 'A099_HedgeKeeper']
+    player.resources.wood = 1
+    player.pastures = [{ id: 'pasture-1', tiles: [{ row: 2, col: 4 }], animalType: null, animalCount: 0 }]
+    player.fenceSegments = own(player, ['H-2-4', 'H-3-4', 'V-2-4', 'V-2-5'])
+  }, CLOSED)
+  playMinor(session, 'C001_Overhaul')
+  expect(pasturesOf(ok(session.commitSelectionChoice(0, { edges: PEN, palisadeEdges: [] })).state.players[0]!).toSorted()).toEqual([['0-4'], ['1-2']])
 })

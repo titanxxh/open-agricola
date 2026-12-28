@@ -1,6 +1,6 @@
 import { defineMinorCard } from '../card-source'
 import type { CardImpl } from '../registry'
-import { computeFencedRegions } from '../../domain/farmyard'
+import { computeFencedRegions, getRegionsAwaitingFences } from '../../domain/farmyard-regions'
 
 const CARD_ID = 'G031_ScorchedEarth'
 
@@ -10,7 +10,7 @@ const cardImpl = {
     id: CARD_ID, cardIds: [CARD_ID], actions: ['fence'], phases: ['computeCosts'], monotoneFenceCost: true,
     handler: ({ player, params }) => {
       const edges = new Set(player.fenceSegments.map(s => s.edge))
-      const before = computeFencedRegions(edges, player).filter(r => r.fenced).length
+      const before = computeFencedRegions(edges, player).filter(r => r.fenced).length - getRegionsAwaitingFences(player).length
       for (const list of [params?.newFenceEdges, params?.newPalisadeEdges]) {
         if (Array.isArray(list)) for (const edge of list) edges.add(edge)
       }

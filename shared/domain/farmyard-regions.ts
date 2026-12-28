@@ -1,4 +1,4 @@
-import type { FarmTilePosition, Pasture, PlayerState } from '../contract/types'
+import type { FarmTilePosition, PlayerState } from '../contract/types'
 import { getFarmyardTilePositions, positionKey } from './farmyard-geometry'
 import { getPastureBorderKeys, getPlacementBlockedFarmyardSpaceKeys } from './farmyard-space-states'
 
@@ -113,12 +113,11 @@ export const computeFencedRegions = (
   return regions
 }
 
-export const getPasturesClosedByBorders = (player: PlayerState): Pasture[] => {
+export const getRegionsAwaitingFences = (
+  player: FencedRegionSource & Pick<PlayerState, 'fenceSegments' | 'pastures'>,
+) => {
   if (getPastureBorderKeys(player).size === 0) return []
   const known = new Set(player.pastures.map((pasture) => regionKey(pasture.tiles)))
   return computeFencedRegions(new Set(player.fenceSegments.map((segment) => segment.edge)), player)
     .filter((region) => region.fenced && region.bordered && !known.has(regionKey(region.tiles)))
-    .map((region, index) => ({
-      id: `pasture-${player.pastures.length + index + 1}`, tiles: region.tiles, animalType: null, animalCount: 0,
-    }))
 }

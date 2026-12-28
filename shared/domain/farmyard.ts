@@ -28,7 +28,7 @@ import {
   type Pasture as PastureView,
 } from './pasture.ts'
 import { isOwnOrdinaryFenceSegment } from './fence-segments.ts'
-import { computeFencedRegions, regionKey } from './farmyard-regions.ts'
+import { computeFencedRegions, getRegionsAwaitingFences, regionKey } from './farmyard-regions.ts'
 import { BASE_SOW_AMOUNT } from './sow-amount.ts'
 
 export { computeFencedRegions } from './farmyard-regions.ts'
@@ -419,6 +419,9 @@ const getFencedTileKeys = (player: PlayerFarmState) => {
   const fencedKeys = new Set<string>()
   regions.forEach((region) => {
     region.tiles.forEach((tile) => fencedKeys.add(localPositionKey(tile)))
+  })
+  getRegionsAwaitingFences(player).forEach((region) => {
+    region.tiles.forEach((tile) => fencedKeys.delete(localPositionKey(tile)))
   })
   return fencedKeys
 }
@@ -1044,6 +1047,7 @@ export const validateFenceSelection = <T extends PlayerFarmState>(
       .filter((region) => region.fenced)
       .map((region) => regionKey(region.tiles)),
   )
+  const awaitingKeys = new Set(getRegionsAwaitingFences(normalized).map((region) => regionKey(region.tiles)))
   const changedRegions = fencedRegions.filter((region) =>
     !previouslyFencedKeys.has(regionKey(region.tiles)),
   )
@@ -1141,7 +1145,7 @@ export const validateFenceSelection = <T extends PlayerFarmState>(
 
   const pastureRegions = fencedRegions.filter((region) => {
     const key = regionKey(region.tiles)
-    if (previouslyFencedKeys.has(key)) return previousPastureKeys.has(key)
+    if (previouslyFencedKeys.has(key)) return previousPastureKeys.has(key) || awaitingKeys.has(key)
     return !(
       options.suppressTerrainRegions &&
       region.tiles.some((tile) => terrainSet.has(localPositionKey(tile)))
@@ -1157,11 +1161,13 @@ export const validateFenceSelection = <T extends PlayerFarmState>(
     const pastureKey = regionKey(pasture.tiles)
     return !previousPastureKeys.has(pastureKey)
   })
-  const newPastureCount = Math.max(0, pastures.length - normalized.pastures.length)
+  const enclosedPastures = newPastures.filter((pasture) => !awaitingKeys.has(regionKey(pasture.tiles)))
+  const awaitedCount = newPastures.length - enclosedPastures.length
+  const newPastureCount = Math.max(0, pastures.length - awaitedCount - normalized.pastures.length)
   const pastureBounds = options.pastureBounds
   const pastureCountError =
     boundError(newPastureCount, pastureBounds?.newPastures) ??
-    boundError(newPastures.length, pastureBounds?.changedPastures)
+    boundError(enclosedPastures.length, pastureBounds?.changedPastures)
   if (pastureCountError) {
     return {
       ok: false,
@@ -1177,7 +1183,7 @@ export const validateFenceSelection = <T extends PlayerFarmState>(
   const sizeBounds = pastureBounds?.newPastureSize
   const pastureSizeError =
     sizeBounds &&
-    newPastures
+    enclosedPastures
       .map((pasture) => boundError(getPastureSize(pasture), sizeBounds))
       .find((error): error is 'TOO_FEW_FENCES' | 'TOO_MANY_FENCES' => error !== undefined)
   if (pastureSizeError) {
@@ -1195,8 +1201,8 @@ export const validateFenceSelection = <T extends PlayerFarmState>(
 
   const newPastureBounds = options.newPastureBounds
   if (newPastureBounds) {
-    const count = newPastures.length
-    const totalSize = newPastures.reduce((sum, pasture) => sum + getPastureSize(pasture), 0)
+    const count = enclosedPastures.length
+    const totalSize = enclosedPastures.reduce((sum, pasture) => sum + getPastureSize(pasture), 0)
     const countBounds = newPastureBounds.count
     const sizeBounds = newPastureBounds.totalSize
     const countTooLow = countBounds?.min !== undefined && count < countBounds.min
