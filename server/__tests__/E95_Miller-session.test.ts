@@ -277,6 +277,33 @@ describe('ae-negative-45-miller', () => {
       response = confirmPlayerSwitch(session)
       expect(response.interaction.stateId === 'wait' ? response.interaction.sourceCard : undefined).toBe('E095_Miller')
     })
+    for (const minor of ['H061_SimpleFireplace', 'E064_SimpleOven']) {
+      it(`E095 S4: with no majors left a baking minor in hand (${minor}) is offered and built`, () => {
+        const session = setupOccupation('E095_Miller', { resources: { clay: 2, stone: 1 } })
+        session.state.availableMajorImprovements = []
+        session.state.players[0]!.minorHand = [minor, 'A031_DebtSecurity']
+        session.loadState(session.state)
+        let response = chooseNonSkip(session, playOccupation(session, 'E095_Miller'), 'E095_Miller')
+        if (response.interaction.stateId === 'wait' && optionsOf(response)?.some((option) => option.value === minor)) {
+          expect(optionsOf(response)?.some((option) => option.value === 'A031_DebtSecurity')).toBe(false)
+          response = session.resolveChoice(0, minor)
+        }
+        expect(response.ok, response.error).toBe(true)
+        expect(response.state.players[0]!.minorPlayed).toContain(minor)
+        expect(response.state.players[0]!.minorPlayed).not.toContain('A031_DebtSecurity')
+      })
+    }
+    it('E095 N5: a non-baking minor alone is not offered when no majors are left', () => {
+      const session = setupOccupation('E095_Miller', { resources: { clay: 2, stone: 1, wood: 2 } })
+      session.state.availableMajorImprovements = []
+      session.state.players[0]!.minorHand = ['A031_DebtSecurity']
+      session.loadState(session.state)
+      const response = playOccupation(session, 'E095_Miller')
+      expect(response.ok, response.error).toBe(true)
+      expect(response.state.players[0]!.occupationPlayed).toContain('E095_Miller')
+      expect(response.state.players[0]!.minorPlayed).not.toContain('A031_DebtSecurity')
+      expect(response.interaction.stateId === 'wait' && response.interaction.sourceCard).not.toBe('E095_Miller')
+    })
     it('E095 N4 non baking affordable Well is excluded before a legal paid Fireplace control', () => {
       const session = available()
       session.state.availableMajorImprovements = ['Major_Fireplace1', 'Major_Well']
