@@ -5,9 +5,12 @@ import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardCostCandidate, PaymentResourceKey, PaymentResourceMap } from '../../contract/types'
 import { getMajorCard } from '../major/index'
 import type { CardImpl } from '../registry'
+import { cardCountsAs } from '../helpers/card-type'
 
 const CARD_ID = 'M093_FarmhandsQuarters'
 const BUILDING_RESOURCES = ['wood', 'clay', 'reed', 'stone'] as const
+
+const isImprovement = (cardId: string) => cardCountsAs(cardId, 'minor') || cardCountsAs(cardId, 'major')
 
 const rightPlayerOf = (context: CardListenerContext) => {
   const owner = context.ownerPlayer
@@ -50,7 +53,7 @@ const rightHandListener: CardListenerRegistration = {
   id: 'M093-farmhands-quarters-right-hand',
   cardIds: [CARD_ID],
   phases: ['after'],
-  actions: ['improvement', 'pass-minor-card-to-left'],
+  events: ['card.passed'],
   scope: 'any',
   mandatory: true,
   handler: (context) => {
@@ -58,13 +61,12 @@ const rightHandListener: CardListenerRegistration = {
     const rightPlayer = rightPlayerOf(context)
     if (!owner || !rightPlayer) return undefined
     if (rightPlayer.id === owner.id) return undefined
-    const events = createEventQuery(context.ownActionEvents ?? context.actionEvents ?? [])
-    const passed = events.has('card.passed', event =>
-      event.toPlayerId === owner.id && event.fromPlayerId === rightPlayer.id,
-    )
-    if (!passed) return undefined
+    const received = createEventQuery(context.ownActionEvents ?? context.actionEvents ?? []).filter('card.passed', event =>
+      event.toPlayerId === owner.id && event.fromPlayerId === rightPlayer.id && isImprovement(event.cardId),
+    ).length
+    if (received === 0) return undefined
     return {
-      flow: gainLeaf(CARD_ID, { food: 1 }),
+      flow: gainLeaf(CARD_ID, { food: received }),
       sourceCard: CARD_ID,
     }
   },
