@@ -121,6 +121,10 @@ const takeTrade = (
   return response
 }
 
+const animalOffers = (response: SessionResponse) => options(response)
+  .flatMap((option) => Object.keys(option.effectPreview?.resourcesGained ?? {}))
+  .filter((key) => ['sheep', 'boar', 'cattle'].includes(key))
+
 const declineTrade = (session: GameSession, response: SessionResponse) => {
   expect(options(response).some((option) => option.value === '__skip__')).toBe(true)
   return session.resolveChoice(response.interaction.stateId === 'wait'
@@ -128,40 +132,40 @@ const declineTrade = (session: GameSession, response: SessionResponse) => {
 }
 
 describe('E009 Bartering Hut parity', () => {
-  it('E009 S1: Bartering Hut is free, passes to the next player, and both trades may be declined', () => {
-    const session = setup()
+  it('E009 S1: Bartering Hut is free, passes to the next player, and declining once ends it', () => {
+    const session = setup({ wood: 2 })
     let response = playMinor(session)
 
     expect(response.state.players[1]!.minorHand).toContain(CARD_ID)
     expect(response.state.players[0]!.minorPlayed).not.toContain(CARD_ID)
     response = declineTrade(session, response)
-    response = declineTrade(session, response)
 
-    expect(response.state.players[0]!.resources).toMatchObject({ sheep: 0, boar: 0, cattle: 0 })
+    expect(animalOffers(response)).toEqual([])
+    expect(response.state.players[0]!.resources).toMatchObject({ wood: 2, sheep: 0, boar: 0, cattle: 0 })
   })
 
   it('E009 S2: two mixed building resources buy one sheep', () => {
     const session = setup({ wood: 1, clay: 1 })
-    let response = takeTrade(session, playMinor(session), 'sheep', ['wood', 'clay'])
-    response = declineTrade(session, response)
+    const response = takeTrade(session, playMinor(session), 'sheep', ['wood', 'clay'])
+    expect(animalOffers(response)).toEqual([])
 
     expect(response.state.players[0]!.resources).toMatchObject({ wood: 0, clay: 0, sheep: 1 })
   })
 
   it('E009 S3: three building resources buy one pig', () => {
     const session = setup({ wood: 1, clay: 1, reed: 1 })
-    let response = takeTrade(session, playMinor(session), 'boar', ['wood', 'clay', 'reed'])
-    response = declineTrade(session, response)
+    const response = takeTrade(session, playMinor(session), 'boar', ['wood', 'clay', 'reed'])
+    expect(animalOffers(response)).toEqual([])
 
     expect(response.state.players[0]!.resources).toMatchObject({ wood: 0, clay: 0, reed: 0, boar: 1 })
   })
 
   it('E009 S4: four building resources buy one cattle', () => {
     const session = setup({ wood: 1, clay: 1, reed: 1, stone: 1 })
-    let response = takeTrade(
+    const response = takeTrade(
       session, playMinor(session), 'cattle', ['wood', 'clay', 'reed', 'stone'],
     )
-    response = declineTrade(session, response)
+    expect(animalOffers(response)).toEqual([])
 
     expect(response.state.players[0]!.resources)
       .toMatchObject({ wood: 0, clay: 0, reed: 0, stone: 0, cattle: 1 })
@@ -180,22 +184,47 @@ describe('E009 Bartering Hut parity', () => {
     expect(anotherAnimalOffer).toBe(false)
   })
 
-  it('E009 S6: declining the first trade still offers the second trade', () => {
-    const session = setup({ wood: 2 })
-    let response = declineTrade(session, playMinor(session))
-    expect(options(response).some((option) => option.effectPreview?.resourcesGained?.sheep === 1))
-      .toBe(true)
-    response = takeTrade(session, response, 'sheep', ['wood', 'wood'])
+  it('E009 S6: declining the first trade offers no second trade', () => {
+    const session = setup({ wood: 4 })
+    const response = declineTrade(session, playMinor(session))
 
-    expect(response.state.players[0]!.resources).toMatchObject({ wood: 0, sheep: 1 })
+    expect(response.ok, response.error).toBe(true)
+    expect(animalOffers(response)).toEqual([])
+    expect(response.state.players[0]!.resources).toMatchObject({ wood: 4, sheep: 0 })
+  })
+})
+
+describe('E009 Bartering Hut offers only trades the player can pay', () => {
+  it.each([
+    [{}, []],
+    [{ wood: 1 }, []],
+    [{ wood: 2 }, ['sheep']],
+    [{ wood: 1, stone: 2 }, ['sheep', 'boar']],
+    [{ wood: 2, clay: 1, reed: 1 }, ['sheep', 'boar', 'cattle']],
+  ] as const)('E009 S7: with %j the first offer is %j', (resources, offered) => {
+    const session = setup(resources)
+    const response = playMinor(session)
+
+    expect(response.ok, response.error).toBe(true)
+    expect(response.state.players[1]!.minorHand).toContain(CARD_ID)
+    expect(animalOffers(response)).toEqual(offered)
+    if (offered.length === 0) expect(response.state.players[0]!.resources).toMatchObject({ ...resources, sheep: 0 })
+  })
+
+  it('E009 S8: after the first trade the second offer reflects what is left', () => {
+    const session = setup({ wood: 3, clay: 1 })
+    const response = takeTrade(session, playMinor(session), 'sheep', ['wood', 'wood'])
+
+    expect(response.state.players[0]!.resources).toMatchObject({ wood: 1, clay: 1, sheep: 1 })
+    expect(animalOffers(response)).toEqual(['sheep'])
   })
 })
 
 describe('ae-negative-26-barter', () => {
   const { CARD, sessions, save, ok, finish, make, buy, trade, decline } = audit26Barter
   afterEach(()=>sessions.splice(0).forEach(s=>s.dispose()))
-  it('E009 N1 real passing purchase mixed building goods pay exact two three or four for legally housed sheep pig or cattle',()=>{for(const[animal,goods]of[['sheep',['wood','clay']],['boar',['wood','clay','reed']],['cattle',['wood','clay','reed','stone']]]as const){const s=make(Object.fromEntries(goods.map(g=>[g,1]))),a=buy(s),paid=trade(s,a.r,animal,[...goods]),r=finish(s,decline(s,paid),false);assert.equal(r.state.players[0]!.resources[animal],1);for(const good of goods)assert.equal(r.state.players[0]!.resources[good],0);assert.equal(r.state.players[0]!.resources.food,100);assert.equal(r.state.players[1]!.resources[animal],0);save(`E009-N1-${animal}`,{a,paid,r})}})
+  it('E009 N1 real passing purchase mixed building goods pay exact two three or four for legally housed sheep pig or cattle',()=>{for(const[animal,goods]of[['sheep',['wood','clay']],['boar',['wood','clay','reed']],['cattle',['wood','clay','reed','stone']]]as const){const s=make(Object.fromEntries(goods.map(g=>[g,1]))),a=buy(s),paid=trade(s,a.r,animal,[...goods]),r=finish(s,paid,false);assert.equal(r.state.players[0]!.resources[animal],1);for(const good of goods)assert.equal(r.state.players[0]!.resources[good],0);assert.equal(r.state.players[0]!.resources.food,100);assert.equal(r.state.players[1]!.resources[animal],0);save(`E009-N1-${animal}`,{a,paid,r})}})
   it('E009 N2 two actual trades permit one sheep and one pig then finish without a third trade',()=>{const s=make({wood:3,clay:2}),a=buy(s),first=trade(s,a.r,'sheep',['wood','clay']),second=trade(s,first,'boar',['wood','wood','clay']),r=finish(s,second,false);assert.equal(r.state.players[0]!.resources.sheep,1);assert.equal(r.state.players[0]!.resources.boar,1);assert.equal(r.state.players[0]!.resources.wood,0);assert.equal(r.state.players[0]!.resources.clay,0);assert.ok(!(r.interaction.stateId==='wait'&&r.interaction.request.kind==='choice'));save('E009-N2',{a,first,second,r})})
-  it('E009 N3 declining first offer retains second and declining both cannot consume food or grain as building resources',()=>{const s=make({wood:2}),a=buy(s),first=decline(s,a.r),paid=trade(s,first,'sheep',['wood','wood']),r=finish(s,paid,false);assert.equal(r.state.players[0]!.resources.sheep,1);save('E009-N3-second',{a,first,paid,r});const empty=make(),b=buy(empty),one=decline(empty,b.r),two=decline(empty,one),end=finish(empty,two,false);assert.equal(end.state.players[0]!.resources.food,100);assert.equal(end.state.players[0]!.resources.sheep+end.state.players[0]!.resources.boar+end.state.players[0]!.resources.cattle,0);save('E009-N3-empty',{b,one,two,end})})
-  it('E009 N4 unknown trade rejects before legal exchange and entire passing purchase undo restores goods animals hand and occupancy',()=>{const s=make({wood:1,clay:1}),before=ok(s.getState()),a=buy(s),error=assertRejectedUnchanged(s,()=>s.resolveChoice(0,'unknown-barter-trade')),paid=trade(s,a.r,'sheep',['wood','clay']),r=finish(s,decline(s,paid),false),undone=ok(s.undoAction());assert.equal(undone.state.players[0]!.resources.wood,1);assert.equal(undone.state.players[0]!.resources.clay,1);assert.equal(undone.state.players[0]!.resources.sheep,0);assert.ok(undone.state.players[0]!.minorHand.includes(CARD));assert.deepEqual(undone.state.actionSpaces,before.state.actionSpaces);save('E009-N4',{before,a,error,paid,r,undone})})
+  it('E009 N3 accepting the first offer and declining the second keeps the rest, and no building resources cannot consume food or grain',()=>{const s=make({wood:4}),a=buy(s),paid=trade(s,a.r,'sheep',['wood','wood']),second=decline(s,paid),r=finish(s,second,false);assert.equal(r.state.players[0]!.resources.sheep,1);assert.equal(r.state.players[0]!.resources.wood,2);save('E009-N3-second',{a,paid,second,r});const empty=make(),b=buy(empty),end=finish(empty,b.r,false);assert.ok(!JSON.stringify(b.r.interaction).includes('resourcesGained'));assert.equal(end.state.players[0]!.resources.food,100);assert.equal(end.state.players[0]!.resources.sheep+end.state.players[0]!.resources.boar+end.state.players[0]!.resources.cattle,0);save('E009-N3-empty',{b,end})})
+  it('E009 N4 unknown trade rejects before legal exchange and entire passing purchase undo restores goods animals hand and occupancy',()=>{const s=make({wood:1,clay:1}),before=ok(s.getState()),a=buy(s),error=assertRejectedUnchanged(s,()=>s.resolveChoice(0,'unknown-barter-trade')),paid=trade(s,a.r,'sheep',['wood','clay']),r=finish(s,paid,false),undone=ok(s.undoAction());assert.equal(undone.state.players[0]!.resources.wood,1);assert.equal(undone.state.players[0]!.resources.clay,1);assert.equal(undone.state.players[0]!.resources.sheep,0);assert.ok(undone.state.players[0]!.minorHand.includes(CARD));assert.deepEqual(undone.state.actionSpaces,before.state.actionSpaces);save('E009-N4',{before,a,error,paid,r,undone})})
 })
