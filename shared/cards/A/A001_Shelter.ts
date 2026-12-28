@@ -15,6 +15,7 @@ const cardImpl = {
       max: 1,
       exactCost: { wood: 0 },
       zoneFilter: 'pasture-1',
+      autoResolveSingleSelection: true,
     },
   }),
 },

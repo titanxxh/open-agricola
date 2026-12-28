@@ -64,20 +64,15 @@ const stableChoice = (response: SessionResponse, accept: boolean) => {
 }
 
 describe('A001 Shelter parity', () => {
-  it('A001 S1: Shelter builds one free stable inside a one-space pasture and passes', () => {
+  it('A001 S1: Shelter builds one free stable inside the only one-space pasture on accept and passes', () => {
     const session = setup(1)
     let response = playMinor(session)
     const accept = stableChoice(response, true)
     expect(accept).toBeDefined()
 
     response = session.resolveChoice(0, accept!.value)
-    expect(response.interaction.stateId).toBe('wait')
-    if (response.interaction.stateId !== 'wait') return
-    expect(response.interaction.request.kind).toBe('farm-select')
-    expect(response.interaction.request.farm.selectableTiles).toEqual([{ row: 0, col: 0 }])
-    response = session.commitSelectionChoice(0, { stables: [{ row: 0, col: 0 }] })
-
     expect(response.ok, response.error).toBe(true)
+    expect(response.interaction.stateId === 'wait' && response.interaction.request.kind).not.toBe('farm-select')
     expect(response.state.players[0]!.stableTiles).toEqual([{ row: 0, col: 0 }])
     expect(response.state.players[0]!.resources.wood).toBe(0)
     expect(response.state.players[1]!.minorHand).toContain(CARD_ID)
@@ -126,6 +121,7 @@ describe('ae-negative-02-immediate', () => {
           state.players[0]!.pastures = [
             { id: 'one', tiles: [{ row: 0, col: 2 }], animalType: null, animalCount: 0 },
             { id: 'two', tiles: [{ row: 1, col: 2 }, { row: 1, col: 3 }], animalType: null, animalCount: 0 },
+            { id: 'three', tiles: [{ row: 0, col: 4 }], animalType: null, animalCount: 0 },
           ]
         })
         const before = undoRuleSnapshot(session.getState())
@@ -163,6 +159,7 @@ describe('ae-negative-02-immediate', () => {
           state.players[0]!.pastures = [
             { id: 'one', tiles: [{ row: 0, col: 2 }], animalType: null, animalCount: 0 },
             { id: 'two', tiles: [{ row: 1, col: 2 }, { row: 1, col: 3 }], animalType: null, animalCount: 0 },
+            { id: 'three', tiles: [{ row: 0, col: 4 }], animalType: null, animalCount: 0 },
           ]
         })
         accept(session, play(session, 'A001_Shelter'))
