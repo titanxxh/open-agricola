@@ -20,6 +20,7 @@ const cardImpl = {
       actionContext: {
         minSelections: 1,
         maxSelections: newbornAnimals,
+        trueAction: false,
         autoResolveSingleSelection: true,
         excludedFields: [],
       },

@@ -6,6 +6,8 @@ import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import '../../shared/cards/D/D008_FernSeeds'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
+import { createWorkSession } from './_helpers/session-fixtures'
+import '../../shared/cards/G/G142_ManureShoveler'
 import * as audit25Crop from './_helpers/audit/ae-negative-25-crop'
 
 const CARD_ID = 'D008_FernSeeds'
@@ -107,4 +109,39 @@ describe('ae-negative-25-crop', () => {
   it('D008 N2 missing empty or second planted field rejects before a real free alternative',()=>{for(const mode of['empty','planted']){const s=make(FERN,mode),pending=menu(s),error=assertRejectedUnchanged(s,()=>s.resolveChoice(0,FERN)),r=finish(s,ok(s.resolveChoice(0,'B004_WoodPile')),false);assert.equal(r.state.players[0]!.resources.food,100);assert.equal(r.state.players[0]!.resources.grain,0);assert.ok(r.state.players[0]!.minorHand.includes(FERN));save(`D008-N2-${mode}`,{pending,error,r})}})
   it('D008 N3 mandatory sow rejects skip vegetable occupied and two targets before legal single grain',()=>{const s=setup(FERN,8,state=>{const p=state.players[0]!;p.fields=[{...FIRST,stacks:[]},{...SECOND,stacks:[{kind:'grain',remaining:2}]},{...THIRD,stacks:[{kind:'vegetable',remaining:2}]},{...FOURTH,stacks:[]}];p.resources.grain=2;p.resources.vegetable=1}),a=fernWithSupply(s),skip=assertRejectedUnchanged(s,()=>s.resolveChoice(0,'__skip__')),vegetable=assertRejectedUnchanged(s,()=>s.commitSelectionChoice(0,{crops:[{...FIRST,crop:'vegetable'}]})),occupied=assertRejectedUnchanged(s,()=>s.commitSelectionChoice(0,{crops:[{...SECOND,crop:'grain'}]})),two=assertRejectedUnchanged(s,()=>s.commitSelectionChoice(0,{crops:[{...FIRST,crop:'grain'},{...FOURTH,crop:'grain'}]})),r=sow(s);assert.equal(r.state.players[0]!.resources.grain,2);assert.equal(r.state.players[0]!.resources.vegetable,1);assert.deepEqual(r.state.players[0]!.fields[3]!.stacks,[]);save('D008-N3',{a,skip,vegetable,occupied,two,r})})
   it('D008 N4 whole purchase and mandatory sow undo restores original fields food grain and passing hand',()=>{const s=make(FERN),before=ok(s.getState()),a=fern(s),r=finish(s,a.chosen,false),undone=ok(s.undoAction());assert.deepEqual(undone.state.players[0]!.fields,before.state.players[0]!.fields);assert.equal(undone.state.players[0]!.resources.food,100);assert.equal(undone.state.players[0]!.resources.grain,0);assert.ok(undone.state.players[0]!.minorHand.includes(FERN));const retry=finish(s,fern(s).chosen,false);assert.equal(retry.state.players[0]!.resources.food,102);save('D008-N4',{before,a,r,undone,retry})})
+})
+
+const manureShovelerGrainAtSow = (card: string, withShoveler: boolean) => {
+  const session = createWorkSession({ options: { playerCount: 3 }, configure: state => {
+    state.round = 5
+    const p = state.players[0]!
+    p.minorHand = [card]
+    p.occupationPlayed = withShoveler ? ['G142_ManureShoveler'] : []
+    p.resources.sheep = 2
+    p.pastures = [{ id: 'sh', animalType: 'sheep', animalCount: 2, size: 2, stables: 0, tiles: [{ row: 1, col: 3 }, { row: 1, col: 4 }] }]
+    p.fields = [
+      { row: 0, col: 1, stacks: [] }, { row: 0, col: 2, stacks: [] },
+      { row: 0, col: 3, stacks: [{ kind: 'grain', remaining: 1 }] }, { row: 0, col: 4, stacks: [{ kind: 'grain', remaining: 1 }] },
+    ]
+    Object.assign(p.resources, { grain: 1, food: 10 })
+  } })
+  try {
+    let r = session.takeAction(0, 'meeting-place')
+    for (let i = 0; i < 8 && r.ok && r.interaction.stateId === 'wait' && r.interaction.request.kind !== 'farm-select'; i++) {
+      const options = r.interaction.request.options ?? []
+      const next = options.find(o => o.value === card) ?? options.find(o => o.value.startsWith('action-improvement-')) ?? options.find(o => !o.value.startsWith('__'))
+      if (!next) break
+      r = session.resolveChoice(r.interaction.playerIndex, next.value)
+    }
+    assert.ok(r.interaction.stateId === 'wait' && r.interaction.request.kind === 'farm-select', JSON.stringify(r.interaction))
+    return r.state.players[0]!.resources.grain
+  } finally {
+    session.dispose()
+  }
+}
+
+describe('D008_FernSeeds sow is not a Sow action', () => {
+  it('gives Manure Shoveler no grain before the card sow', () => {
+    assert.deepEqual([manureShovelerGrainAtSow('D008_FernSeeds', true), manureShovelerGrainAtSow('D008_FernSeeds', false)], [2, 2])
+  })
 })

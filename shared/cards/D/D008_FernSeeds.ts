@@ -25,7 +25,7 @@ const cardImpl = {
           type: 'leaf',
           actionId: 'sow',
           sourceCard: CARD_ID,
-          actionContext: { minSelections: 1, maxSelections: 1, cropType: 'grain', autoResolveSingleSelection: true },
+          actionContext: { minSelections: 1, maxSelections: 1, cropType: 'grain', trueAction: false, autoResolveSingleSelection: true },
         },
       ],
     }

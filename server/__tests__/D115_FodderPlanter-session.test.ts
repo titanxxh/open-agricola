@@ -3,6 +3,7 @@ import { GameSession, type SessionResponse } from '../game/authoritative-session
 import { markAllWorkersUsed, setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import '../../shared/cards/D/D115_FodderPlanter'
+import '../../shared/cards/G/G142_ManureShoveler'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit04Harvest from './_helpers/audit/ae-negative-04-harvest'
@@ -11,8 +12,8 @@ const CARD_ID = 'D115_FodderPlanter'
 
 const FILLER = '__test_placeholder__'
 
-const setup = ({ played = true, species = ['sheep'], grain = 2, fields = 2 } = {}) => {
-  const session = new GameSession(6115, undefined, { playerCount: 2 })
+const setup = ({ played = true, species = ['sheep'], grain = 2, fields = 2, playerCount = 2, extra = [] as string[] } = {}) => {
+  const session = new GameSession(6115, undefined, { playerCount })
   stabilizeRandomHands(session.state.players)
   const state = session.getState().state
   state.currentPlayerIndex = 0
@@ -34,7 +35,7 @@ const setup = ({ played = true, species = ['sheep'], grain = 2, fields = 2 } = {
   })
   const player = state.players[0]!
   player.occupationHand = played ? [FILLER] : [CARD_ID]
-  player.occupationPlayed = played ? [CARD_ID] : []
+  player.occupationPlayed = played ? [CARD_ID, ...extra] : []
   player.resources.grain = grain
   player.fields = Array.from({ length: fields }, (_, col) => ({ row: 0, col, stacks: [] }))
   species.forEach((animalType, index) => {
@@ -151,6 +152,18 @@ describe('D115 Fodder Planter parity', () => {
     expect(response.ok, response.error).toBe(true)
     expect(response.interaction.stateId === 'wait' && response.interaction.request.kind === 'farm-select').toBe(false)
     expect(response.state.players[0]!.fields[0]!.stacks).toEqual([{ kind: 'grain', remaining: 3 }])
+  })
+
+  it('D115 S8: the newborn sow is not a Sow action, so Manure Shoveler gives no grain', () => {
+    const session = setup({ grain: 1, playerCount: 3, extra: ['G142_ManureShoveler'] })
+    session.performRoundEnd()
+    const response = enterSow(session, arrange(session, ['sheep']))
+
+    expect(response.ok, response.error).toBe(true)
+    expect(response.interaction).toMatchObject({
+      stateId: 'wait', request: { farm: { farmType: 'sow', maxSelections: 1 } },
+    })
+    expect(response.state.players[0]!.resources.grain).toBe(1)
   })
 
   it('D115 S4: the newborn-based sow may be declined', () => {
