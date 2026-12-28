@@ -4,37 +4,37 @@
   "rounds": {
     "12": 68,
     "13": 78,
-    "14": 80
+    "14": 83
   },
   "commandTypes": {
     "action": 63,
     "undoAction": 2,
-    "selection": 26,
-    "choice": 133,
+    "selection": 27,
+    "choice": 135,
     "undoStep": 1,
     "restart": 1
   },
   "pendingKinds": {
-    "farm-select:plow": 10,
+    "farm-select:plow": 11,
     "confirm-next-player": 60,
     "farm-select:fence": 6,
-    "choice": 49,
+    "choice": 50,
     "farm-select:room": 6,
     "farm-select:sow": 3,
     "select-trigger": 11,
     "animal-reorg": 4,
     "farm-select:stable": 5,
-    "confirm-player-switch": 6,
+    "confirm-player-switch": 7,
     "feed": 3
   },
-  "commands": 226,
+  "commands": 229,
   "gameOver": true,
   "paymentChoices": 4,
   "eventTypes": {
     "worker.placed": 60,
     "actionSpace.useStarted": 60,
     "farm.spacesUsed": 22,
-    "farm.fieldPlowed": 6,
+    "farm.fieldPlowed": 7,
     "farm.fenceBuilt": 6,
     "resource.paid": 42,
     "farm.roomBuilt": 6,
@@ -42,7 +42,7 @@
     "card.played": 3,
     "farm.sown": 3,
     "action.detailLogged": 3,
-    "card.triggered": 53,
+    "card.triggered": 54,
     "resource.moved": 104,
     "card.stateChanged": 19,
     "card.infoboxChanged": 4,
@@ -62,7 +62,7 @@
     "farm.animalBred": 2,
     "game.ended": 1
   },
-  "finalCanonicalHash": "a8d3de407612309888698ceacc7a0eb9d9401be64d2a12551514c649aea8fa02",
+  "finalCanonicalHash": "e508fce398b1de0b2d60b6d52e71bbff5a4b1e838a981779744cf7cdfe48a15a",
   "familySizes": [
     5,
     5,
@@ -213,8 +213,8 @@
       "count": 11
     }
   ],
-  "initialSnapshotBytes": 676068,
-  "peakSnapshotBytes": 6227643,
+  "initialSnapshotBytes": 674728,
+  "peakSnapshotBytes": 6235537,
   "peakUndoDepth": 8,
   "history": {
     "initial": {
@@ -223,16 +223,16 @@
       "archive": 412
     },
     "final": {
-      "log": 749,
-      "events": 1001,
-      "archive": 673
+      "log": 751,
+      "events": 1003,
+      "archive": 674
     }
   },
   "hookCalls": {
-    "B012_Stockyard:onComputeAnimalZones": 628,
-    "C011_WildlifeReserve:onComputeAnimalZones": 648,
-    "C012_CattleFarm:onComputeAnimalZones": 584,
-    "A011_MudPatch:onComputeAnimalZones": 633,
+    "B012_Stockyard:onComputeAnimalZones": 634,
+    "C011_WildlifeReserve:onComputeAnimalZones": 654,
+    "C012_CattleFarm:onComputeAnimalZones": 590,
+    "A011_MudPatch:onComputeAnimalZones": 639,
     "C51-fishing-net-isDoable:isDoable": 962,
     "C51-fishing-net-space-isDoable:isDoable": 140,
     "D105-sculptor-before-collect:before": 158,
@@ -249,10 +249,10 @@
     "B13-carpenters-parlor-costs-construct:computeCosts": 12,
     "C128-wooden-hut-extender-costs-construct:computeCosts": 12,
     "D121-clay-plasterer-compute-costs-construct:computeCosts": 12,
-    "B48-forest-stone-before-stone-space:before": 137,
+    "B48-forest-stone-before-stone-space:before": 136,
     "B48-forest-stone-before-wood-space:before": 137,
     "C76-wood-cart-before-collect:before": 135,
-    "D143-tree-cutter-before-accumulation-space:before": 136,
+    "D143-tree-cutter-before-accumulation-space:before": 137,
     "E068_CherryOrchard-cardfield-isdoable-sow:isDoable": 14,
     "B128-plumber-compute-costs-renovation:computeCosts": 8,
     "A128-riparian-builder-costs-construct:computeCosts": 84,
@@ -269,7 +269,7 @@
     "C36-clay-deposit-after-collect:after": 28,
     "D146-porter-after-collect:after": 9,
     "B79-corf-after-collect:after": 42,
-    "E118-kindling-gatherer-after-action-space-food:after": 24,
+    "E118-kindling-gatherer-after-action-space-food:after": 22,
     "B162-forest-clearer-after-collect:after": 8,
     "C51-fishing-net-opponent-fishing:before": 2
   },

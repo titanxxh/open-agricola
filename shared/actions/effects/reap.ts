@@ -262,7 +262,8 @@ export const reap = (
 
   appendReactionFlow(dispatchReapListeners(state, player, reapedCropAmounts, options, actionHooks))
   for (const ownerCallback of ownerCallbacks) {
-    appendReactionFlow(ownerCallback(), ownerReactionChildren)
+    const flow = ownerCallback()
+    if (flow) ownerReactionChildren.push({ ...flow, targetPlayerId: flow.targetPlayerId ?? player.id })
   }
   reactionChildren.push(...ownerReactionChildren)
 
