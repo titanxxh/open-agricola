@@ -294,7 +294,8 @@ describe('D151 Spin Doctor native session', () => {
   it('allows declining the extra placement', () => {
     const session = setup()
     const before = snapshot(session.getState())
-    let response = chooseSpinDoctor(session, session.takeAction(0, 'traveling-players'))
+    let response = session.takeAction(0, 'traveling-players')
+    expect(response.interaction).toMatchObject({ stateId: 'wait', sourceCard: CARD_ID })
     expect(choicesOf(response)).toContain('__skip__')
 
     response = session.resolveChoice(0, '__skip__')
@@ -310,6 +311,21 @@ describe('D151 Spin Doctor native session', () => {
       .toHaveLength(1)
     expect(response.scores[0]!.total).toBe(before.score)
     finishTurn(session, response)
+  })
+
+  it('asks once and then lists the action spaces', () => {
+    const session = setup()
+    const offer = session.takeAction(0, 'traveling-players')
+    expect(offer.interaction).toMatchObject({ stateId: 'wait', sourceCard: CARD_ID })
+    expect(choicesOf(offer)).toContain('__skip__')
+    const accept = choicesOf(offer).find((value) => value !== '__skip__')
+    expect(accept).toBeDefined()
+
+    const response = session.resolveChoice(0, accept!)
+
+    expect(response.ok, response.error).toBe(true)
+    expect(choicesOf(response)).toContain('day-laborer')
+    expect(choicesOf(response)).toContain('meeting-place')
   })
 
   it('does not offer an extra placement after another action space', () => {
