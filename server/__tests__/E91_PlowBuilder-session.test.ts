@@ -20,6 +20,7 @@ import type { AnytimeAction } from '../../shared/contract/types'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit44Cards from './_helpers/audit/ae-negative-44-cards'
+import { createWorkSession } from './_helpers/session-fixtures'
 
 const CARD_ID = 'E091_PlowBuilder'
 
@@ -229,8 +230,8 @@ describe('E091_PlowBuilder session', () => {
 
   it.each([
     [{ types: ['minor'], trueAction: false }, undefined],
-    [{ types: ['minor'] }, 'E152_BargainHunter'],
-  ])('does not inject Joinery into a card-derived improvement flow', (actionContext, sourceCard) => {
+    [{ types: ['minor'], trueAction: false }, 'E152_BargainHunter'],
+  ])('does not inject Joinery into an improvement flow that is not a Minor Improvement action', (actionContext, sourceCard) => {
     const session = setupMinorImprovement()
     const state = session.getState().state
     const extras = session.withCtx(() => collectComputeChoiceCandidates(
@@ -415,4 +416,66 @@ describe('ae-negative-44-cards', () => {
   afterEach(() => sessions.splice(0).forEach(s => s.dispose()))
   it('E091 N1 actual Minor Improvement buys Joinery for two wood two stone while card in hand cannot unlock it', () => { const s = make('E091_PlowBuilder', st => { st.players[0]!.minorHand = ['B007_Wage', 'B004_WoodPile']; Object.assign(st.players[0]!.resources, { wood: 2, stone: 2 }) }), p = joineryMenu(s), r = finish(s, choose(s, p, 'Major_Joinery'), false); assert.ok(r.state.players[0]!.improvements.includes('Major_Joinery')); assert.equal(r.state.players[0]!.resources.wood, 0); assert.equal(r.state.players[0]!.resources.stone, 0); const c = make('E091_PlowBuilder', st => { st.players[0]!.minorHand = ['B007_Wage', 'B004_WoodPile']; Object.assign(st.players[0]!.resources, { wood: 2, stone: 2 }) }, false), cp = joineryMenu(c); assert.ok(cp.interaction.stateId === 'wait' && cp.interaction.request.kind === 'choice'); assert.equal(cp.interaction.request.options.some(o => o.value === 'Major_Joinery'), false); const rejected = assertRejectedUnchanged(c, () => c.resolveChoice(0, 'Major_Joinery')), cr = finish(c, choose(c, cp, 'B007_Wage'), false); assert.ok(cr.state.players[1]!.minorHand.includes('B007_Wage')); assert.equal(cr.state.players[0]!.resources.food, 102); save('E091-N1', { p, r, cp, rejected, cr }) })
   it('E091 N2 real harvest Joinery exchange unlocks exactly one one-food plow for that harvest', () => { const s = make('E091_PlowBuilder', st => { st.players[0]!.improvements = ['Major_Joinery']; st.players[0]!.resources.wood = 1; st.players[0]!.resources.food = 5 }, true, 4); let p = end(s); for (let n = 0; n < 12 && p.state.players[0]!.resources.wood === 1; n++) { const i = p.interaction; assert.ok(i.stateId === 'wait' && (i.request.kind === 'choice' || i.request.kind === 'select-trigger'), JSON.stringify(i)); const o = i.request.options.find(o => o.value !== '__skip__' && o.value !== '__pass__'); assert.ok(o); p = ok(s.resolveChoice(i.playerIndex, o.value)) } assert.equal(p.state.roundPhase, 'harvest'); assert.equal(p.state.players[0]!.resources.wood, 0); assert.equal(p.state.players[0]!.resources.food, 7); const a = anytime(s, 'E091_PlowBuilder'); assert.ok(a.interaction.stateId === 'wait' && a.interaction.request.kind === 'farm-select' && a.interaction.request.farm.farmType === 'plow'); const r = ok(s.commitSelectionChoice(0, { tile: a.interaction.request.farm.selectableTiles[0]! })); assert.equal(a.state.players[0]!.resources.food, 6); assert.equal(r.state.players[0]!.resources.food, 2); assert.equal(r.state.players[0]!.fields.length, 1); assert.equal(r.interaction.anytimeActions.some(a => JSON.stringify(a).includes('E091_PlowBuilder')), false); const settled = finish(s, r, false); assert.deepEqual([settled.state.players[0]!.cardStates.E091_PlowBuilder?.extraData?.usedJoineryRound, settled.state.players[0]!.cardStates.E091_PlowBuilder?.extraData?.plowedRound], [4, 4]); save('E091-N2', { p, a, r, settled }) })
+})
+
+describe('E091 Joinery on a card-granted Minor Improvement action', () => {
+  const sessions: GameSession[] = []
+  afterEach(() => sessions.splice(0).forEach((session) => session.dispose()))
+
+  const setupGrant = () => {
+    const session = createWorkSession({
+      seed: 9405,
+      configure: (state) => {
+        state.round = 5
+        state.currentPlayerIndex = 0
+        state.players.forEach((player) => {
+          setWorkersAtHome(state, player, 2)
+          Object.assign(player, {
+            minorHand: ['__test_placeholder__'], occupationHand: ['__test_placeholder__'],
+            minorPlayed: [], occupationPlayed: [], improvements: [], cardStates: {},
+          })
+          Object.assign(player.resources, {
+            wood: 0, clay: 0, reed: 0, stone: 0, food: 10, grain: 0, vegetable: 0, sheep: 0, boar: 0, cattle: 0,
+          })
+        })
+        const owner = state.players[0]!
+        owner.occupationPlayed = [CARD_ID, 'E109_BraidMaker']
+        owner.occupationHand = ['A096_TaskArtisan']
+        Object.assign(owner.resources, { wood: 2, stone: 2, reed: 1 })
+      },
+    })
+    sessions.push(session)
+    return session
+  }
+
+  const values = (response: SessionResponse) => response.interaction.stateId === 'wait'
+    ? (response.interaction.request.options ?? []).map((option) => option.value)
+    : []
+
+  const driveToMajors = (session: GameSession, response: SessionResponse) => {
+    for (let step = 0; step < 12 && response.ok && response.interaction.stateId === 'wait'
+      && !values(response).some((value) => value.startsWith('Major_')); step += 1) {
+      const next = values(response).find((value) => value === 'A096_TaskArtisan')
+        ?? values(response).find((value) => !value.startsWith('__'))
+      if (!next) break
+      response = session.resolveChoice(response.interaction.playerIndex, next)
+    }
+    return response
+  }
+
+  it('E091 S1: the Minor Improvement action granted by A096_TaskArtisan offers Joinery', () => {
+    const session = setupGrant()
+    const response = driveToMajors(session, session.takeAction(0, 'lessons'))
+    expect(response.state.players[0]!.occupationPlayed).toContain('A096_TaskArtisan')
+    expect(values(response).filter((value) => value.startsWith('Major_')).sort()).toEqual(['Major_Basket', 'Major_Joinery'])
+    const built = session.resolveChoice(0, 'Major_Joinery')
+    expect(built.ok, built.error).toBe(true)
+    expect(built.state.players[0]!.improvements).toContain('Major_Joinery')
+  })
+
+  it('E091 S2: Meeting Place offers Joinery as before', () => {
+    const session = setupGrant()
+    const response = driveToMajors(session, session.takeAction(0, 'meeting-place'))
+    expect(values(response).filter((value) => value.startsWith('Major_')).sort()).toEqual(['Major_Basket', 'Major_Joinery'])
+  })
 })

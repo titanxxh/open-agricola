@@ -31,7 +31,6 @@ const cardImpl = {
           actionId: 'family-growth',
           sourceCard: CARD_ID,
           optional: true,
-          actionContext: { trueAction: false },
         }
     },
   },

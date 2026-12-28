@@ -11,6 +11,7 @@ const listener: CardListenerRegistration = {
   cardIds: [CARD_ID],
   phases: ['immediatelyAfter'],
   actions: ['family-growth'],
+  requiresTrueAction: true,
   handler: (_context: CardListenerContext): ActionHookResult => ({
     flow: {
       type: 'seq',

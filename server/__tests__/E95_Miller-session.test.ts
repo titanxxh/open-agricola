@@ -304,6 +304,45 @@ describe('ae-negative-45-miller', () => {
       expect(response.state.players[0]!.minorPlayed).not.toContain('A031_DebtSecurity')
       expect(response.interaction.stateId === 'wait' && response.interaction.sourceCard).not.toBe('E095_Miller')
     })
+    for (const occupation of ['E095_Miller', 'E115_SeedServant']) {
+      it(`E095 S5: baking through ${occupation} counts as a Bake Bread action for H122_BrickBuilder`, () => {
+        const miller = occupation === 'E095_Miller'
+        const session = setupOccupation('E095_Miller', { played: true, resources: { grain: miller ? 1 : 0 } })
+        const owner = session.state.players[0]!
+        owner.occupationPlayed = [occupation, 'H122_BrickBuilder']
+        owner.improvements = ['Major_Fireplace1']
+        session.state.availableMajorImprovements = session.state.availableMajorImprovements.filter((id) => id !== 'Major_Fireplace1')
+        session.state.currentPlayerIndex = miller ? 1 : 0
+        session.loadState(session.state)
+        let response = session.takeAction(miller ? 1 : 0, 'grain-seeds')
+        for (let step = 0; step < 8 && response.ok && response.interaction.stateId === 'wait'
+          && response.interaction.request.kind !== 'confirm-next-player'; step += 1) {
+          if (response.interaction.request.kind === 'confirm-player-switch') {
+            response = confirmPlayerSwitch(session)
+            continue
+          }
+          const option = optionsOf(response)?.find((candidate) => !candidate.value.startsWith('__') && !candidate.disabled)
+          if (!option) break
+          response = session.resolveChoice(response.interaction.playerIndex, option.value)
+        }
+        expect(response.ok, response.error).toBe(true)
+        expect(response.state.players[0]!.resources.grain).toBe(0)
+        expect(response.state.players[0]!.resources.clay).toBe(2)
+      })
+    }
+    it('E095 N6: declining the Miller bake gives no Brick Builder clay', () => {
+      const session = setupOccupation('E095_Miller', { played: true, resources: { grain: 1 } })
+      const owner = session.state.players[0]!
+      owner.occupationPlayed = ['E095_Miller', 'H122_BrickBuilder']
+      owner.improvements = ['Major_Fireplace1']
+      session.state.availableMajorImprovements = session.state.availableMajorImprovements.filter((id) => id !== 'Major_Fireplace1')
+      session.state.currentPlayerIndex = 1
+      session.loadState(session.state)
+      session.takeAction(1, 'grain-seeds')
+      const response = chooseSkip(session, confirmPlayerSwitch(session), 'E095_Miller')
+      expect(response.ok, response.error).toBe(true)
+      expect(response.state.players[0]!.resources).toMatchObject({ grain: 1, clay: 0 })
+    })
     it('E095 N4 non baking affordable Well is excluded before a legal paid Fireplace control', () => {
       const session = available()
       session.state.availableMajorImprovements = ['Major_Fireplace1', 'Major_Well']

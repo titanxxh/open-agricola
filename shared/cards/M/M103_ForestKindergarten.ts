@@ -12,6 +12,7 @@ const listener: CardListenerRegistration = {
   cardIds: [CARD_ID],
   phases: ['immediatelyAfter'],
   actions: ['family-growth'],
+  requiresTrueAction: true,
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const food = countTerrain(context.player, 'forest')
     if (food <= 0) return
