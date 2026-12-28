@@ -176,6 +176,36 @@ describe('D017 Drill Harrow parity', () => {
     expect(response.state.players[0]!.resources.food).toBe(2)
     expect(response.state.players[0]!.fields).toEqual([])
   })
+
+  const withoutPlowableTile = (session: GameSession) => {
+    const owner = session.state.players[0]!
+    owner.fields = [{ row: 0, col: 0, stacks: [] }]
+    owner.stableTiles = [{ row: 0, col: 1 }]
+    session.loadState(session.state)
+    return session
+  }
+
+  it('D017 S6: no offer when no tile can be plowed, and normal Sow continues', () => {
+    const session = withoutPlowableTile(setup({ food: 5, grain: 1 }))
+    const response = enterSow(session)
+
+    expect(response.ok, response.error).toBe(true)
+    expect(JSON.stringify(response.interaction)).not.toContain(CARD_ID)
+    expect(response.interaction).toMatchObject({
+      stateId: 'wait', request: { kind: 'farm-select', farm: { farmType: 'sow' } },
+    })
+    expect(response.state.players[0]!.resources.food).toBe(5)
+  })
+
+  it('D017 S7: no tile to plow keeps an otherwise unusable Sow unavailable', () => {
+    const session = withoutPlowableTile(setup({ food: 5 }))
+    const before = session.getState()
+
+    expect(session.getActionAvailability(0)['grain-utilization']).toBe(false)
+    const response = session.takeAction(0, 'grain-utilization')
+    expect(response.ok).toBe(false)
+    expect(response.state).toEqual(before.state)
+  })
 })
 
 describe('ae-negative-31-plows', () => {

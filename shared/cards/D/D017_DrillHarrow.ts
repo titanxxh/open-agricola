@@ -1,11 +1,15 @@
 import { defineMinorCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
+import { canStartAfterFee } from '../helpers/granted-action'
 import { payLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 import { isUnconditionalSow } from '../../actions/effects/sow'
 
 const CARD_ID = 'D017_DrillHarrow'
+
+const canPlowAfterFee = (context: CardListenerContext) =>
+  canStartAfterFee({ cardId: CARD_ID, fee: { food: 3 }, actionId: 'plow' }, context.state, context.player, context.actionHooks)
 
 const beforeSowListener: CardListenerRegistration = {
   id: 'D17-drill-harrow-before-sow',
@@ -14,6 +18,7 @@ const beforeSowListener: CardListenerRegistration = {
   actions: ['sow'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (!isUnconditionalSow(context.actionContext, context.player)) return
+    if (!canPlowAfterFee(context)) return
     return {
       flow: {
         type: 'seq',
@@ -37,7 +42,7 @@ const isDoableListener: CardListenerRegistration = {
     if (context.doable) return
     if (context.actionContext?.skipBeforeTriggers === true) return
     if (!isUnconditionalSow(context.actionContext, context.player)) return
-    if (context.player.resources.food < 3) return
+    if (!canPlowAfterFee(context)) return
     return { doable: true }
   },
 }
