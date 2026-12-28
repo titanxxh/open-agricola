@@ -1,6 +1,6 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
-import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
+import type { ActionHookResult } from '../../actions/hooks'
 import { payGainNode } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
@@ -22,21 +22,8 @@ const beforeListener: CardListenerRegistration = {
   },
 }
 
-const isDoableListener: CardListenerRegistration = {
-  id: 'C112-thresher-isdoable-sow',
-  cardIds: [CARD_ID],
-  phases: ['isDoable' as ActionHookPhase],
-  actions: ['sow'],
-  handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (context.doable) return
-    if (context.actionContext?.skipBeforeTriggers === true) return
-    if ((context.player.resources.food ?? 0) < 1) return
-    return { doable: true }
-  },
-}
-
 const cardImpl = {
-  listeners: [beforeListener, isDoableListener],
+  listeners: [beforeListener],
   reaches: [] as readonly string[],
 } satisfies CardImpl
 
