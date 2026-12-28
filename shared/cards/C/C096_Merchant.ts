@@ -4,6 +4,7 @@ import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { readImprovementTypes } from '../../actions/effects/improvement'
 import { payThenActionFlow } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
+import { canStartAfterFee } from '../helpers/granted-action'
 
 const CARD_ID = 'C096_Merchant'
 const immediatelyAfterListener: CardListenerRegistration = {
@@ -16,6 +17,8 @@ const immediatelyAfterListener: CardListenerRegistration = {
     if (context.trueAction === false) return
     const types = readImprovementTypes(context)
     const secondTypes = types.length === 1 && types[0] === 'minor' ? ['minor'] : undefined
+    const actionContext = secondTypes ? { types: secondTypes } : undefined
+    if (!canStartAfterFee({ cardId: CARD_ID, fee: { food: 1 }, actionId: 'improvement', actionContext }, context.state, context.player, context.actionHooks)) return
     return payThenActionFlow({
       cardId: CARD_ID,
       cost: { food: 1 },
@@ -26,7 +29,7 @@ const immediatelyAfterListener: CardListenerRegistration = {
         optional: true,
         promptKey: 'ui.interactionMerchantPrompt',
         sourceCard: CARD_ID,
-        ...(secondTypes ? { actionContext: { types: secondTypes } } : {}),
+        ...(actionContext ? { actionContext } : {}),
       },
     })
   },

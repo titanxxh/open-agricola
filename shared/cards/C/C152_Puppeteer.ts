@@ -3,8 +3,10 @@ import type { CardListenerRegistration, CardListenerContext } from '../card-list
 import type { ActionHookResult } from '../../actions/hooks'
 import type { CardImpl } from '../registry'
 import { isTravelingPlayersSpaceId } from '../helpers/action-space-categories'
+import { canStartAfterFee } from '../helpers/granted-action'
 
 const CARD_ID = 'C152_Puppeteer'
+const OCCUPATION_PARAMS = { exactCost: {} }
 const listener: CardListenerRegistration = {
   id: 'C152-puppeteer-opponent-traveling-players',
   cardIds: [CARD_ID],
@@ -14,6 +16,8 @@ const listener: CardListenerRegistration = {
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (!isTravelingPlayersSpaceId(context.space?.id)) return
     const triggerPlayerId = context.triggerPlayer?.id ?? context.player.id
+    const owner = context.ownerPlayer ?? context.player
+    if (!canStartAfterFee({ cardId: CARD_ID, fee: { food: 1 }, actionId: 'occupation', params: OCCUPATION_PARAMS }, context.state, owner, context.actionHooks)) return
     return {
       flow: {
         type: 'seq',
@@ -35,7 +39,7 @@ const listener: CardListenerRegistration = {
             type: 'leaf',
             actionId: 'occupation',
             sourceCard: CARD_ID,
-            params: { exactCost: {} },
+            params: OCCUPATION_PARAMS,
           },
         ],
       },

@@ -289,6 +289,7 @@ describe('formatCost migrated card flows', () => {
       id: 'p1',
       houseType: 'clay',
       occupationPlayed: ['C149_ResourceRecycler'],
+      resources: resources({ food: 2 }),
     })
     const trigger = player({
       id: 'p2',

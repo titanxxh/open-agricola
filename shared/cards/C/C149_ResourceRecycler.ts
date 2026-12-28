@@ -3,8 +3,10 @@ import type { CardListenerRegistration, CardListenerContext } from '../card-list
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { payLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
+import { canStartAfterFee } from '../helpers/granted-action'
 
 const CARD_ID = 'C149_ResourceRecycler'
+const ROOM_CONTEXT = { maxRooms: 1, exactCost: {}, trueAction: false }
 const listener: CardListenerRegistration = {
   id: 'C149-resource-recycler-opponent-renovate-stone',
   cardIds: [CARD_ID],
@@ -16,6 +18,7 @@ const listener: CardListenerRegistration = {
     if (triggerPlayer.houseType !== 'stone') return
     const owner = context.ownerPlayer
     if (!owner || owner.houseType !== 'clay') return
+    if (!canStartAfterFee({ cardId: CARD_ID, fee: { food: 2 }, actionId: 'construct', actionContext: ROOM_CONTEXT }, context.state, owner, context.actionHooks)) return
     return {
       flow: {
         type: 'seq',
@@ -26,7 +29,7 @@ const listener: CardListenerRegistration = {
             type: 'leaf',
             actionId: 'construct',
             sourceCard: CARD_ID,
-            actionContext: { maxRooms: 1, exactCost: {}, trueAction: false },
+            actionContext: ROOM_CONTEXT,
           },
         ],
       },
