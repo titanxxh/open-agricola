@@ -5,9 +5,9 @@ import { markAllWorkersUsed, setActiveWorkerCount } from '../../shared/domain/pl
 import '../../shared/cards/D/D060_LargePottery'
 import '../../shared/cards/B/B104_SheepWalker'
 import '../../shared/cards/E/E058_LunchtimeBeer'
-import '../../shared/cards/M/M081_PeatBoat'
 import { autoAdvanceRoundEnd } from './_helpers/round-end'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
+import { loadTestFuelExchange, TEST_FUEL_EXCHANGE } from './_helpers/test-fuel-exchange'
 describe('harvest session flow', () => {
   it('uses start-player harvest order and logs reap/feed/breed details with begging', () => {
     const session = new GameSession(42)
@@ -358,7 +358,8 @@ describe('harvest session flow', () => {
     state.enableFarmersOfTheMoor = true
     playerA.improvements.push('Major_Fireplace1')
     playerA.occupationPlayed.push('B104_SheepWalker')
-    playerA.minorPlayed.push('M081_PeatBoat')
+    playerA.minorPlayed.push(TEST_FUEL_EXCHANGE)
+    loadTestFuelExchange(session)
     playerA.resources.sheep = 1
     playerA.resources.fuel = 2
     playerA.houseAnimals = Object.fromEntries(playerA.roomTiles.slice(0, 1).map(tile => [`${tile.row}-${tile.col}`, 'sheep']));
@@ -368,14 +369,14 @@ describe('harvest session flow', () => {
       kind: 'feed', placedAnimals: { sheep: 1 }, maxTradeTimesBySourceId: { B104_SheepWalker: 1 },
     } })
     const fireplace = { sourceId: 'Major_Fireplace1', exchangeIndex: 0, count: 1 }
-    const peat = { sourceId: 'M081_PeatBoat', exchangeIndex: 4, count: 1 }
+    const fuelRecipe = { sourceId: TEST_FUEL_EXCHANGE, exchangeIndex: 0, count: 1 }
     const rejected = session.resolveChoice(0, 'confirm', { selections: [
-      peat, fireplace, { sourceId: 'B104_SheepWalker', exchangeIndex: 2, count: 1 },
+      fuelRecipe, fireplace, { sourceId: 'B104_SheepWalker', exchangeIndex: 2, count: 1 },
     ] })
     expect(rejected.ok).toBe(false)
     expect(rejected.state).toEqual(pending.state)
     expect(rejected.interaction).toEqual(pending.interaction)
-    const accepted = session.resolveChoice(0, 'confirm', { selections: [peat, fireplace] })
+    const accepted = session.resolveChoice(0, 'confirm', { selections: [fuelRecipe, fireplace] })
     expect(accepted.ok, accepted.error).toBe(true)
     expect(accepted.state.players[0]!.resources).toMatchObject({ sheep: 1, stone: 0, begging: 0 })
   })
@@ -384,7 +385,8 @@ describe('harvest session flow', () => {
     const { session, state, playerA } = setupSinglePlayerHarvest()
     state.enableFarmersOfTheMoor = true
     playerA.occupationPlayed.push('B104_SheepWalker')
-    playerA.minorPlayed.push('M081_PeatBoat')
+    playerA.minorPlayed.push(TEST_FUEL_EXCHANGE)
+    loadTestFuelExchange(session)
     playerA.resources.fuel = 2
     playerA.resources.sheep = placed
     playerA.houseAnimals = Object.fromEntries(playerA.roomTiles.slice(0, placed).map(tile => [`${tile.row}-${tile.col}`, placed ? 'sheep' : null]));
@@ -393,16 +395,16 @@ describe('harvest session flow', () => {
     expect(pending.interaction).toMatchObject({ stateId: 'wait', request: {
       kind: 'feed', maxTradeTimesBySourceId: { B104_SheepWalker: placed },
     } })
-    const peatTrade = { sourceId: 'M081_PeatBoat', exchangeIndex: 4, count: 1 }
+    const fuelRecipe = { sourceId: TEST_FUEL_EXCHANGE, exchangeIndex: 0, count: 1 }
     const walkerTrade = { sourceId: 'B104_SheepWalker', exchangeIndex: 2, count: 1 }
     const rejected = session.resolveChoice(0, 'confirm', { selections: [
-      peatTrade, ...Array.from({ length: placed + 1 }, () => walkerTrade),
+      fuelRecipe, ...Array.from({ length: placed + 1 }, () => walkerTrade),
     ] })
     expect(rejected.ok).toBe(false)
     expect(rejected.state).toEqual(pending.state)
     expect(rejected.interaction).toEqual(pending.interaction)
     const accepted = session.resolveChoice(0, 'confirm', { selections: [
-      peatTrade, ...Array.from({ length: placed }, () => walkerTrade),
+      fuelRecipe, ...Array.from({ length: placed }, () => walkerTrade),
     ] })
     expect(accepted.ok, accepted.error).toBe(true)
     expect(accepted.state.players[0]!.resources).toMatchObject({ sheep: 1, stone: placed })

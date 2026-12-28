@@ -6,9 +6,11 @@ import { writeCardExtraData } from '../../shared/cards/helpers/card-state'
 import { createWorkSession, forkSession } from './_helpers/session-fixtures'
 import { resolveNonSkipChoice, resolveSkipChoice } from './_helpers/trigger-select'
 import { sessionOptions } from './_helpers/card-regression-session'
+import { TEST_FUEL_EXCHANGE, TEST_FUEL_EXCHANGE_IMPLS } from './_helpers/test-fuel-exchange'
 
 const setup = (round: number, configure: (player: PlayerState, state: GameState) => void, playerCount = 2) => {
   const session = createWorkSession({
+    cardImpls: TEST_FUEL_EXCHANGE_IMPLS,
     options: { playerCount, enableFarmersOfTheMoor: true },
     configure(state) {
       state.round = round
@@ -139,7 +141,7 @@ describe.each(stores)('$card usage counters', ({ card, id }) => {
   it('keeps the heating payment locked while placing an animal earned in that batch', () => {
     const session = storeSession(card, 4, 0)
     const player = session.state.players[0]!
-    player.minorPlayed.push('M081_PeatBoat')
+    player.minorPlayed.push(TEST_FUEL_EXCHANGE)
     player.resources.fuel = 4
     let pending = skipUntilPayment(session, endRound(session))
     if (pending.interaction.stateId === 'wait' && pending.interaction.request.kind === 'feed') {
@@ -147,8 +149,8 @@ describe.each(stores)('$card usage counters', ({ card, id }) => {
     }
     const heat = pending.interaction
     if (heat.stateId !== 'wait' || heat.request.kind !== 'heating') throw new Error('Expected heating')
-    const trade = heat.request.exchangeCatalog.find(entry => entry.sourceId === 'M081_PeatBoat' && entry.to.sheep === 1)
-    if (!trade) throw new Error('Expected Peat Boat')
+    const trade = heat.request.exchangeCatalog.find(entry => entry.sourceId === TEST_FUEL_EXCHANGE && entry.to.sheep === 1)
+    if (!trade) throw new Error('Expected fuel-to-sheep recipe')
     const placing = session.resolveChoice(0, 'confirm', { fuelUsed: 2, selections: [
       { sourceId: trade.sourceId, exchangeIndex: trade.exchangeIndex, count: 1 },
     ] })

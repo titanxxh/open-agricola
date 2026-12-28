@@ -3,6 +3,7 @@ import type { GameState } from '../../shared/contract/types'
 import { markAllWorkersUsed } from '../../shared/domain/player'
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
 import { createWorkSession } from './_helpers/session-fixtures'
+import { TEST_FUEL_EXCHANGE, TEST_FUEL_EXCHANGE_IMPLS } from './_helpers/test-fuel-exchange'
 
 const SHEPHERD = 'CE203_Shepherd'
 const LIVESTOCK_KEEPER = 'CWM034_LivestockKeeper'
@@ -11,7 +12,6 @@ const GIFT_TABLE = 'CFL013_GiftTable'
 const FODDER_PLANTER = 'D115_FodderPlanter'
 const BOG_PONY = 'M084_BogPony'
 const HORSE_BUTCHERY = 'M106_HorseButchery'
-const PEAT_BOAT = 'M081_PeatBoat'
 const NURSERY = 'CWM057_AnimalNursery'
 const DOLLYS_MOTHER = 'E084_DollysMother'
 const SHEEP_WALKER = 'B104_SheepWalker'
@@ -19,7 +19,7 @@ const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 
 function setup(sheep: number, configure?: (state: GameState) => void, moor = false) {
-  const session = createWorkSession({ seed: 2197, options: { enableFarmersOfTheMoor: moor }, configure(state) {
+  const session = createWorkSession({ seed: 2197, options: { enableFarmersOfTheMoor: moor }, cardImpls: TEST_FUEL_EXCHANGE_IMPLS, configure(state) {
     state.round = 4
     for (const player of state.players) {
       player.resources.food = 40
@@ -227,7 +227,7 @@ describe('animals that arrive or leave after the birth', () => {
   })
 
   it('houses the newborn after a sheep bought during the placement is cooked', () => {
-    const session = setup(2, state => { state.players[0]!.minorPlayed = [PEAT_BOAT] }, true)
+    const session = setup(2, state => { state.players[0]!.minorPlayed = [TEST_FUEL_EXCHANGE] }, true)
     const pending = breedingReorganization(session)
     expect(pending.request.reserveCooking).toBeUndefined()
     const bought = exchangeCenter(session, ['fuel', 'sheep'])
@@ -299,7 +299,7 @@ describe('animals that arrive or leave after the birth', () => {
   it('accepts one batch that pays a parent for stone, buys a sheep and cooks a sheep', () => {
     const session = setup(3, state => {
       state.players[0]!.occupationPlayed = [SHEEP_WALKER]
-      state.players[0]!.minorPlayed = [PEAT_BOAT]
+      state.players[0]!.minorPlayed = [TEST_FUEL_EXCHANGE]
     }, true)
     const pending = breedingReorganization(session)
     const owner = pending.state.players[0]!

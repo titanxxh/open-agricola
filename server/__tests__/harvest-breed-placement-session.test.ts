@@ -5,6 +5,7 @@ import type { GameState, PlayerState } from '../../shared/contract/types'
 import { rehydrateState, serializeSessionSnapshot } from '../../shared/session/serialization'
 import { createWorkSession } from './_helpers/session-fixtures'
 import { descriptionEffects } from './_helpers/choice-description'
+import { TEST_FUEL_EXCHANGE, TEST_FUEL_EXCHANGE_IMPLS } from './_helpers/test-fuel-exchange'
 
 function prepareHarvest(state: GameState) {
   state.round = 4
@@ -23,6 +24,7 @@ function prepareHarvest(state: GameState) {
 const setup = (cardId: string, sheep = 2) => {
   const session = createWorkSession({
     seed: 829,
+    cardImpls: TEST_FUEL_EXCHANGE_IMPLS,
     options: { playerCount: cardId === 'E134_Omnifarmer' ? 3 : 2 },
     configure(state) {
       prepareHarvest(state)
@@ -78,13 +80,13 @@ const arrange = (session: GameSession, sheep: number, boar: number) => session.r
   { id: 'boar', zoneType: 'pasture', animalType: 'boar', animalCount: boar },
 ] })
 
-const startBreedingWithExchanges = (withPeatBoat = false) => {
+const startBreedingWithExchanges = (withFuelExchange = false) => {
   const session = setup('D115_FodderPlanter')
   const state = session.getState().state
   state.players[0]!.improvements = ['Major_Fireplace1']
-  if (withPeatBoat) {
+  if (withFuelExchange) {
     state.enableFarmersOfTheMoor = true
-    state.players[0]!.minorPlayed = ['M081_PeatBoat']
+    state.players[0]!.minorPlayed = [TEST_FUEL_EXCHANGE]
     for (const player of state.players) player.resources.fuel = 20
   }
   session.loadState(state)
@@ -128,7 +130,7 @@ describe('harvest rewards count placed newborn animals', () => {
     expect(response.ok, response.error).toBe(true)
     if (response.interaction.stateId !== 'wait') throw new Error('expected exchange')
     const gain = choices(response).find((option) =>
-      option.sourceCard === 'M081_PeatBoat' && option.effectPreview?.kind === 'resourceExchange'
+      option.sourceCard === TEST_FUEL_EXCHANGE && option.effectPreview?.kind === 'resourceExchange'
       && (option.effectPreview.resourcesGained?.sheep ?? 0) > 0,
     )
     expect(gain).toBeDefined()
