@@ -18,7 +18,9 @@ const cardImpl = {
       promptKey: 'ui.interactionFodderPlanterSow',
       sourceCard: CARD_ID,
       actionContext: {
+        minSelections: 1,
         maxSelections: newbornAnimals,
+        autoResolveSingleSelection: true,
         excludedFields: [],
       },
     }

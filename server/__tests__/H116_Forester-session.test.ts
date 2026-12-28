@@ -43,7 +43,7 @@ const furrows = (grain: number, occupations = [id]) => {
   const session = mixedSession(3, (_, p) => {
     p.occupationPlayed = occupations
     p.minorHand = ['D003_Furrows']
-    p.fields = [{ row: 0, col: 1, stacks: [] }]
+    p.fields = [{ row: 0, col: 1, stacks: [] }, { row: 0, col: 2, stacks: [] }]
     Object.assign(p.resources, { wood: 5, grain })
   })
   return { session, r: playMinor(session, 'D003_Furrows') }

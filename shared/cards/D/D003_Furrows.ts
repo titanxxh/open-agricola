@@ -11,7 +11,7 @@ const cardImpl = {
     actionId: 'sow',
     sourceCard: CARD_ID,
     optional: true,
-    actionContext: { maxSelections: 1 },
+    actionContext: { minSelections: 1, maxSelections: 1, autoResolveSingleSelection: true },
   }),
 },
   reaches: [] as readonly string[],

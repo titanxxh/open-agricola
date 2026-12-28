@@ -139,19 +139,17 @@ describe('Countryman sows in exactly one field', () => {
     ])
   })
 
-  it('keeps an actual card field when the farmyard fields are full', () => {
+  it('sows the only actual card field when the farmyard fields are full', () => {
     const session = setup(player => {
       prepare(player, true)
       player.minorPlayed.push('B068_Beanfield')
       player.resources.vegetable = 1
     })
-    const result = resolveNonSkipChoice(session, session.takeAction(0, house))
-    const slot = getLogicalFields(result.state.players[0]!).find(f => f.kind === 'card')!.slots[0]!.tile
-    expect(result.interaction).toMatchObject({ request: { farm: {
-      selectableFields: [{ tile: slot, sourceCard: 'B068_Beanfield' }],
-    } } })
-    const planted = session.commitSelectionChoice(0, { crops: [{ ...slot, crop: 'vegetable' }] })
+    const planted = resolveNonSkipChoice(session, session.takeAction(0, house))
     expect(planted.ok, planted.error).toBe(true)
+    expect(planted.interaction.stateId === 'wait' && planted.interaction.request.kind === 'farm-select').toBe(false)
+    expect(getLogicalFields(planted.state.players[0]!).find(f => f.kind === 'card')!.slots[0]!.stack)
+      .toEqual({ kind: 'vegetable', remaining: 2 })
     expect(planted.state.players[0]!.resources.vegetable).toBe(0)
   })
 })
