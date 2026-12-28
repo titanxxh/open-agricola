@@ -4,6 +4,7 @@ import { D092_ChildOmbudsman_impl } from '../../shared/cards/D/D092_ChildOmbudsm
 import {
   setActiveWorkerCount,
   setNewbornCount,
+  setWorkersAtHome,
   familySize,
 } from '../../shared/domain/player'
 import {
@@ -14,6 +15,7 @@ import type { ActionHookPhase, ActionHookResult } from '../../shared/actions/hoo
 import type { CardListenerContext } from '../../shared/cards/card-listeners'
 import assert from 'node:assert/strict'
 import * as audit45Placement from './_helpers/audit/ae-negative-45-placement'
+import { createWorkSession } from './_helpers/session-fixtures'
 
 const CARD_ID = 'D092_ChildOmbudsman'
 
@@ -137,4 +139,30 @@ describe('ae-negative-45-placement', () => {
     assert.equal(r.state.players[0]!.cardStates.D092_ChildOmbudsman?.extraData?.negativeScore ?? 0, 0)
     save(`D092-N2-${mode}`, r)
   } })
+})
+
+describe('D092 Child Ombudsman session', () => {
+  const sessions: GameSession[] = []
+  afterEach(() => sessions.splice(0).forEach(s => s.dispose()))
+
+  it('is not offered when no person is left in the supply', () => {
+    const session = createWorkSession({ options: { playerCount: 2 }, configure: state => {
+      state.round = 6
+      const player = state.players[0]!
+      player.occupationPlayed = [CARD_ID]
+      setActiveWorkerCount(player, 5)
+      player.workers.forEach(worker => { worker.isNewborn = false })
+      setWorkersAtHome(state, player, 2)
+      player.roomTiles = [0, 1, 2].flatMap(row => [{ row, col: 0 }, { row, col: 1 }])
+      player.rooms = 6
+      state.actionSpaces.find(space => space.id === 'forest')!.resources.wood = 3
+    } })
+    sessions.push(session)
+
+    const response = session.takeAction(0, 'forest')
+    expect(response.ok, response.error).toBe(true)
+    expect(JSON.stringify(response.interaction)).not.toContain(CARD_ID)
+    expect(readCardExtraData(response.state.players[0]!, CARD_ID, 'negativeScore')).toBeUndefined()
+    expect(response.state.players[0]!.resources.wood).toBe(3)
+  })
 })
