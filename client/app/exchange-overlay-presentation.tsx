@@ -7,16 +7,15 @@ import { ResourceLine } from '../components/common/ResourceLine'
 import { translateCardText } from '../components/common/cardText'
 import { useModalDialog } from '../hooks/useModalDialog'
 import type { AnytimeExchangeOption } from './anytime-exchange-ui'
+import { isGrainOnlyBake, type BakeExchangeInfo } from './bake-exchange-ui'
 import type { HarvestFeedOption } from './hooks/use-harvest-flow'
 import type { useReserveCookingDraftPresentation } from './reserve-cooking-draft-presentation'
 import type { PendingChoice } from '../types/ui'
 
-type BakeExchangeInfo = Record<string, { food: number; max: number }>
-
 export type ExchangeOverlayDraft = {
   bake: {
     isActive: boolean
-    info: BakeExchangeInfo
+    info: Record<string, BakeExchangeInfo>
     options: readonly ActionChoiceOption[]
     counts: Record<string, number>
     limitById: Record<string, number>
@@ -390,15 +389,25 @@ export const ExchangeOverlayPresentation = ({
             const info = draft.bake.info[option.value] ?? {
               food: 0,
               max: 0,
+              paid: { grain: 1 },
             }
             const current = draft.bake.counts[option.value] ?? 0
             const limit = draft.bake.limitById[option.value] ?? 0
-            const rateText = Number.isFinite(info.max)
-              ? t(locale, 'ui.bakeBreadRateLimited', {
-                  max: info.max,
-                  food: info.food,
-                })
-              : t(locale, 'ui.bakeBreadRate', { food: info.food })
+            const rateText = !isGrainOnlyBake(info)
+              ? <span className="interaction-resource-exchange">
+                  <ResourceLine locale={locale} mode="payment" resources={resourceMap(info.paid)} hideZero />
+                  <span className="interaction-resource-exchange-arrow" aria-hidden="true">
+                    <span className="res-icon res-icon-arrow" />
+                  </span>
+                  <ResourceLine locale={locale} resources={resourceMap({ food: info.food })} hideZero />
+                  {Number.isFinite(info.max) ? ` (${t(locale, 'ui.ruleQuantityLimit', { amount: info.max })})` : null}
+                </span>
+              : Number.isFinite(info.max)
+                ? t(locale, 'ui.bakeBreadRateLimited', {
+                    max: info.max,
+                    food: info.food,
+                  })
+                : t(locale, 'ui.bakeBreadRate', { food: info.food })
             return (
               <div key={option.value} className="exchange-row">
                 <div className="exchange-name">{cardLabel(option.value)}</div>

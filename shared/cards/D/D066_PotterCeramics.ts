@@ -3,9 +3,13 @@ import type { CardListenerRegistration, CardListenerContext } from '../card-list
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { payLeaf, gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
-import { getPlayerBakeRates } from '../helpers/exchange-registry'
+import { bakeBreadAction } from '../../actions/effects/bake-bread'
+import { evaluateWithGrantedResources } from '../helpers/reserved-resources'
 
 const CARD_ID = 'D066_PotterCeramics'
+
+const canBakeAfterExchange = ({ state, player }: CardListenerContext) =>
+  evaluateWithGrantedResources(state, player, { clay: -1, grain: 1 }, bakeBreadAction.canBeExecutedByPlayer)
 
 const beforeBakeListener: CardListenerRegistration = {
   id: 'D66-potter-ceramics-before-bake',
@@ -13,7 +17,7 @@ const beforeBakeListener: CardListenerRegistration = {
   phases: ['before' as ActionHookPhase],
   actions: ['bake-bread'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (getPlayerBakeRates(context.player).length === 0) return
+    if (!canBakeAfterExchange(context)) return
     return {
       flow: {
         type: 'seq' as const,
@@ -37,9 +41,7 @@ const isDoableListener: CardListenerRegistration = {
     if (context.doable) return
     if (context.actionContext?.skipBeforeTriggers === true) return
     if ((context.player.resources.clay ?? 0) < 1) return
-    if (getPlayerBakeRates(context.player).length > 0) {
-      return { doable: true }
-    }
+    if (canBakeAfterExchange(context)) return { doable: true }
   },
 }
 

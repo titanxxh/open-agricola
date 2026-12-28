@@ -1293,6 +1293,7 @@ import { G057_MasterOven } from './G/G057_MasterOven'
 import { G058_RiverMill } from './G/G058_RiverMill'
 import { G059_FoodBank } from './G/G059_FoodBank'
 import { G060_ShepherdsKitchen } from './G/G060_ShepherdsKitchen'
+import { G061_PaperOven } from './G/G061_PaperOven'
 import { G062_BronzeOven } from './G/G062_BronzeOven'
 import { G063_PrivateOven } from './G/G063_PrivateOven'
 import { G064_BoarTrap } from './G/G064_BoarTrap'
@@ -2993,6 +2994,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'G058_RiverMill': G058_RiverMill.impl,
   'G059_FoodBank': G059_FoodBank.impl,
   'G060_ShepherdsKitchen': G060_ShepherdsKitchen.impl,
+  'G061_PaperOven': G061_PaperOven.impl,
   'G062_BronzeOven': G062_BronzeOven.impl,
   'G063_PrivateOven': G063_PrivateOven.impl,
   'G064_BoarTrap': G064_BoarTrap.impl,

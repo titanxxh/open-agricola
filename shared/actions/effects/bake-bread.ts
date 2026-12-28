@@ -3,12 +3,11 @@ import type {
   ActionDefinition,
   ActionExecutionResult,
   PlayerState,
+  Resource,
 } from '../../contract/types'
 import type { EventSink } from '../../contract/events'
-import { getPlayerBakeRates } from '../../cards/helpers/exchange-registry'
+import { affordableBakeCount, getPlayerBakeRates, type BakeRate } from '../../cards/helpers/exchange-registry'
 import { addFoodFromConversion, incResourceConverted } from '../../session/stats'
-
-type BakeRate = ReturnType<typeof getPlayerBakeRates>[number]
 
 type BakePlanEntry = {
   cardId: string
@@ -25,12 +24,13 @@ const failInvalidBake = (): ActionExecutionResult => ({ type: 'fail', errorKey: 
 })
 
 const canBakeBreadDirectly = (player: PlayerState): boolean =>
-  player.resources.grain > 0 && getPlayerBakeRates(player).length > 0
+  getPlayerBakeRates(player).some((rate) => affordableBakeCount(player, rate) > 0)
 
-export const canBakeBread = (player: PlayerState, cardId: string): boolean => {
-  const rates = getPlayerBakeRates(player)
-  return player.resources.grain > 0 && rates.some((r) => r.cardId === cardId)
-}
+export const canBakeBread = (player: PlayerState, cardId: string): boolean =>
+  getPlayerBakeRates(player).some((rate) => rate.cardId === cardId && affordableBakeCount(player, rate) > 0)
+
+const scalePaid = (paid: Partial<Resource>, times: number): Partial<Resource> =>
+  Object.fromEntries(Object.entries(paid).map(([resource, amount]) => [resource, (amount ?? 0) * times]))
 
 export const bakeBread = (
   player: PlayerState,
@@ -41,17 +41,20 @@ export const bakeBread = (
 ): ActionExecutionResult => {
   const rates = getPlayerBakeRates(player)
   const rate = rates.find((r) => r.cardId === cardId)
-  if (!rate || player.resources.grain <= 0) return { type: 'ok' }
-  const bakeTimes = Math.max(0, Math.min(player.resources.grain, times))
+  if (!rate) return { type: 'ok' }
+  const bakeTimes = Math.max(0, Math.min(affordableBakeCount(player, rate), times))
   if (bakeTimes === 0) return { type: 'ok' }
   const foodGained = rate.rate * bakeTimes
-  player.resources.grain -= bakeTimes
+  const paid = scalePaid(rate.paid, bakeTimes)
+  for (const [resource, amount] of Object.entries(paid) as [keyof Resource, number][]) {
+    player.resources[resource] = (player.resources[resource] ?? 0) - amount
+    incResourceConverted(player, resource, amount)
+  }
   player.resources.food += foodGained
-  incResourceConverted(player, 'grain', bakeTimes)
   addFoodFromConversion(player, 'grain', foodGained)
   eventSink?.emit<'resource.exchanged'>({
     type: 'resource.exchanged',
-    paid: { grain: bakeTimes },
+    paid,
     gained: { food: foodGained },
     paidFrom: { kind: 'player', playerId: player.id },
     paidTo: { kind: 'supply' },
@@ -67,12 +70,12 @@ export const bakeBread = (
 const buildBakeBreadOptions = (player: PlayerState) => {
   const rates = getPlayerBakeRates(player)
   return rates
-    .filter(() => player.resources.grain > 0)
+    .filter((r) => affordableBakeCount(player, r) > 0)
     .map((r) => ({
       value: r.cardId,
       labelKey: r.labelKey,
-      quantityLimit: Math.min(player.resources.grain, r.max),
-      effectPreview: { kind: 'resourceExchange' as const, resourcesPaid: { grain: 1 }, resourcesGained: { food: r.rate } },
+      quantityLimit: affordableBakeCount(player, r),
+      effectPreview: { kind: 'resourceExchange' as const, resourcesPaid: r.paid, resourcesGained: { food: r.rate } },
     })) satisfies ActionChoiceOption[]
 }
 
@@ -93,17 +96,19 @@ const parseBulkBakePlan = (
   }
 
   const plan: BakePlanEntry[] = []
-  let totalGrain = 0
+  const totalPaid: Partial<Record<keyof Resource, number>> = {}
   for (const [cardId, count] of countByCard) {
     const rate = rateMap.get(cardId)
     if (!rate) return null
     if (count > rate.max) return null
-    totalGrain += count
+    for (const [resource, amount] of Object.entries(scalePaid(rate.paid, count)) as [keyof Resource, number][]) {
+      totalPaid[resource] = (totalPaid[resource] ?? 0) + amount
+    }
     plan.push({ cardId, count })
   }
 
   if (plan.length === 0) return null
-  if (totalGrain <= 0 || totalGrain > player.resources.grain) return null
+  if (Object.entries(totalPaid).some(([resource, amount]) => amount > (player.resources[resource as keyof Resource] ?? 0))) return null
   return plan
 }
 
@@ -142,14 +147,13 @@ const resolveBakeBreadChoice = (
     const rate = rateMap.get(cardId!)
     const count = Number(countText)
     if (!rate || !Number.isInteger(count) || count <= 0) return failInvalidBake()
-    if (count > rate.max || count > player.resources.grain) return failInvalidBake()
+    if (count > affordableBakeCount(player, rate)) return failInvalidBake()
     return bakeBread(player, cardId!, count, source, eventSink)
   }
 
   const rate = rateMap.get(choice)
   if (rate) {
-    const grain = player.resources.grain
-    const maxCount = Math.max(0, Math.min(grain, rate.max))
+    const maxCount = Math.max(0, affordableBakeCount(player, rate))
     if (maxCount <= 0) return failInvalidBake()
     if (maxCount <= 1) {
       return bakeBread(player, choice, maxCount, source, eventSink)

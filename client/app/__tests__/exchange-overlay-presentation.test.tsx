@@ -91,7 +91,7 @@ describe('ExchangeOverlayPresentation', () => {
     const confirmBakeExchange = vi.fn()
     draft.bake.isActive = true
     draft.bake.options = [{ value: 'Major_Fireplace1', labelKey: 'Major_Fireplace1' }]
-    draft.bake.info = { Major_Fireplace1: { food: 2, max: 3 } }
+    draft.bake.info = { Major_Fireplace1: { food: 2, max: 3, paid: { grain: 1 } } }
     draft.bake.counts = { Major_Fireplace1: 1 }
     draft.bake.limitById = { Major_Fireplace1: 2 }
     draft.bake.summary = { ...emptyResources, food: 2, grain: 1 }
@@ -104,6 +104,22 @@ describe('ExchangeOverlayPresentation', () => {
     expect(screen.getByText('Major_Fireplace1')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
     expect(confirmBakeExchange).toHaveBeenCalledTimes(1)
+  })
+
+  it('renders a bake recipe that pays more than grain as goods with its use limit', () => {
+    const draft = baseDraft()
+    draft.bake.isActive = true
+    draft.bake.options = [{ value: 'G061_PaperOven', labelKey: 'G061_PaperOven' }]
+    draft.bake.info = { G061_PaperOven: { food: 6, max: 1, paid: { reed: 1, grain: 1 } } }
+    draft.bake.limitById = { G061_PaperOven: 1 }
+
+    const { container } = renderOverlay(draft)
+
+    const rate = container.querySelector('.exchange-rate')
+    expect(rate?.querySelector('.interaction-resource-exchange-arrow')).toBeTruthy()
+    expect(rate?.querySelector('.res-icon-reed')).toBeTruthy()
+    expect(rate?.querySelector('.res-icon-grain')).toBeTruthy()
+    expect(rate?.textContent).toContain('maximum 1')
   })
 
   it('renders anytime exchange overlay rows and disabled confirm state', () => {

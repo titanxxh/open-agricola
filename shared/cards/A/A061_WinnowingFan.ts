@@ -1,5 +1,5 @@
 import { defineMinorCard } from '../card-source'
-import { getPlayerBakeRates } from '../helpers/exchange-registry'
+import { affordableBakeCount, getPlayerBakeRates } from '../helpers/exchange-registry'
 import type { ActionFlow } from '../../contract/types'
 import type { CardImpl } from '../registry'
 
@@ -13,6 +13,8 @@ const cardImpl = {
     if (player.resources.grain < 1) return
 
     const bakeRates = getPlayerBakeRates(player)
+      .filter(rate => rate.paid.grain === 1 && affordableBakeCount(player, rate) > 0)
+      .sort((left, right) => Object.keys(left.paid).length - Object.keys(right.paid).length)
     if (bakeRates.length === 0) return
 
     const children: ActionFlow[] = []
@@ -24,7 +26,7 @@ const cardImpl = {
         children.push({
           type: 'seq',
           children: [
-            { type: 'leaf', actionId: 'pay', params: { grain: 1 }, sourceCard: CARD_ID },
+            { type: 'leaf', actionId: 'pay', params: rate.paid, sourceCard: CARD_ID },
             { type: 'leaf', actionId: 'gain', params: { food }, sourceCard: CARD_ID },
           ],
         })

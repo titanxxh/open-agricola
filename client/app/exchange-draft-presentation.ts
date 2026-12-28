@@ -9,6 +9,8 @@ import {
   type AnytimeExchangeOption,
 } from './anytime-exchange-ui'
 import {
+  bakeCountLimit,
+  bakePaidTotals,
   buildBakeBulkChoice,
   buildBakeExchangeInfo,
   hasSelectedBakeGrain,
@@ -134,9 +136,9 @@ export const useExchangeDraftPresentation = ({
     () => activeCountsFor(bakeExchangeOptionIds, bakeExchangeCounts),
     [bakeExchangeCounts, bakeExchangeOptionIds],
   )
-  const bakeTotalGrain = Object.values(activeBakeExchangeCounts).reduce(
-    (sum, value) => sum + value,
-    0,
+  const bakeTotalPaid = useMemo(
+    () => bakePaidTotals(bakeExchangeInfo, activeBakeExchangeCounts),
+    [activeBakeExchangeCounts, bakeExchangeInfo],
   )
   const bakeTotalFood = Object.entries(activeBakeExchangeCounts).reduce(
     (sum, [id, count]) =>
@@ -144,34 +146,43 @@ export const useExchangeDraftPresentation = ({
     0,
   )
   const bakeBaseFood = bakeExchangePlayer?.resources.food ?? 0
-  const bakeBaseGrain = bakeExchangePlayer?.resources.grain ?? 0
+  const bakePaidResources = new Set<keyof Resource>(['grain'])
+  for (const option of bakeExchangeOptions) {
+    for (const resource of Object.keys(bakeExchangeInfo[option.value]?.paid ?? {}) as (keyof Resource)[]) {
+      bakePaidResources.add(resource)
+    }
+  }
   const bakeSummary = {
     ...emptyResources,
     food: bakeBaseFood + bakeTotalFood,
-    grain: Math.max(0, bakeBaseGrain - bakeTotalGrain),
+    ...Object.fromEntries([...bakePaidResources].map((resource) => [
+      resource,
+      Math.max(0, (bakeExchangePlayer?.resources[resource] ?? 0) - (bakeTotalPaid[resource] ?? 0)),
+    ])),
   }
   const bakeLimitById = useMemo(() => {
     const limits: Record<string, number> = {}
     bakeExchangeOptions.forEach((option) => {
-      const current = activeBakeExchangeCounts[option.value] ?? 0
-      const availableGrain = bakeExchangePlayer?.resources.grain ?? 0
-      const remaining = Math.max(0, availableGrain - bakeTotalGrain)
-      limits[option.value] = Math.min(bakeExchangeInfo[option.value]?.max ?? 0, current + remaining)
+      limits[option.value] = bakeCountLimit(
+        bakeExchangeInfo[option.value],
+        activeBakeExchangeCounts[option.value] ?? 0,
+        bakeExchangePlayer?.resources ?? {},
+        bakeTotalPaid,
+      )
     })
     return limits
-  }, [activeBakeExchangeCounts, bakeExchangeInfo, bakeExchangeOptions, bakeExchangePlayer?.resources, bakeTotalGrain])
+  }, [activeBakeExchangeCounts, bakeExchangeInfo, bakeExchangeOptions, bakeExchangePlayer?.resources, bakeTotalPaid])
   const updateBakeExchangeCount = useCallback((id: string, delta: number) => {
     if (!bakeExchangePlayer) return
     setBakeExchangeCounts((prev) => {
       const current = prev[id] ?? 0
-      const maxUse = bakeExchangeInfo[id]?.max ?? 0
-      const totalSelected = bakeExchangeOptionIds.reduce(
-        (sum, optionId) => sum + (prev[optionId] ?? 0),
-        0,
+      const selected = Object.fromEntries(bakeExchangeOptionIds.map((optionId) => [optionId, prev[optionId] ?? 0]))
+      const limit = bakeCountLimit(
+        bakeExchangeInfo[id],
+        current,
+        bakeExchangePlayer.resources,
+        bakePaidTotals(bakeExchangeInfo, selected),
       )
-      const availableGrain = bakeExchangePlayer.resources.grain
-      const remaining = Math.max(0, availableGrain - totalSelected)
-      const limit = Math.min(maxUse, current + remaining)
       const nextValue = Math.max(0, Math.min(current + delta, limit))
       if (nextValue === current) return prev
       return { ...prev, [id]: nextValue }
@@ -432,7 +443,6 @@ export const useExchangeDraftPresentation = ({
       options: bakeExchangeOptions,
       counts: activeBakeExchangeCounts,
       limitById: bakeLimitById,
-      totalGrain: bakeTotalGrain,
       summary: bakeSummary,
       hasSelection: hasSelectedBakeGrain(activeBakeExchangeCounts),
       hasSummary: bakeSummary.food > 0 || bakeSummary.grain > 0,
