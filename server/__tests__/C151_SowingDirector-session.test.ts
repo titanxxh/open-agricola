@@ -86,6 +86,23 @@ describe('ae-negative-04-animals', () => {
             assert.deepEqual(r.state.players[0]!.fields[0]!.stacks, [{ kind: 'grain', remaining: 3 }]);
             full.dispose();
         });
+    it('C151 N6 the granted Sow is a true Sow action, so Manure Shoveler fires before it', () => {
+            const s = director(state => {
+                const p = state.players[0]!;
+                p.occupationPlayed.push('G142_ManureShoveler');
+                p.resources.sheep = 2;
+                p.pastures = [{ id: 'sh', animalType: 'sheep', animalCount: 2, size: 2, stables: 0, tiles: [{ row: 0, col: 3 }, { row: 0, col: 4 }] }] as never;
+            });
+            let r = opponentSow(s);
+            assert.equal(r.state.players[0]!.resources.grain, 1);
+            r = acceptDirector(s, r);
+            assert.equal(r.state.players[0]!.resources.grain, 2);
+            r = s.commitSelectionChoice(0, { crops: [{ row: 0, col: 2, crop: 'grain' }] });
+            assert.equal(r.ok, true, r.error);
+            assert.equal(r.state.players[0]!.resources.grain, 1);
+            assert.deepEqual(r.state.players[0]!.fields[0]!.stacks, [{ kind: 'grain', remaining: 3 }]);
+            s.dispose();
+        });
     it('C151 N5 declining the owner reaction preserves seeds and later occupied source requests cannot repeat it', () => {
             const s = director();
             let r = opponentSow(s);

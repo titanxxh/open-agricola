@@ -280,7 +280,7 @@ describe('formatCost migrated card flows', () => {
       phase: 'anytime',
     }))
     const leaf = expectLeaf(result?.flow, 'stables')
-    expect(leaf.actionContext).toMatchObject({ exactCost: { wood: 1, food: 1 }, trueAction: false })
+    expect(leaf.actionContext).toEqual({ exactCost: { wood: 1, food: 1 } })
     expectNoLegacyCostFields(leaf)
   })
 

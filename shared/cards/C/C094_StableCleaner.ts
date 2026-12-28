@@ -7,7 +7,7 @@ import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C094_StableCleaner'
 
-const STABLES_CONTEXT = { exactCost: { wood: 1, food: 1 }, trueAction: false }
+const STABLES_CONTEXT = { exactCost: { wood: 1, food: 1 } }
 
 const canBuildCleanerStable = (context: CardListenerContext) => {
   return stablesAction.costPreview?.canExecute?.(

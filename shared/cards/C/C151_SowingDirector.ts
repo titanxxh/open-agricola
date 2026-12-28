@@ -19,7 +19,6 @@ const listener: CardListenerRegistration = {
         actionId: 'sow',
         optional: true,
         sourceCard: CARD_ID,
-        actionContext: { trueAction: false },
       },
       sourceCard: CARD_ID,
     }
