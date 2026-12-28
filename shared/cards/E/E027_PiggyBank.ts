@@ -4,12 +4,14 @@ import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import type { CardCostCandidate } from '../../contract/types'
 import { isCardFlagged } from '../helpers/card-state'
 import { isMajorCardId } from '../helpers/card-type'
+import { canStartGrantedAction } from '../helpers/granted-action'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'E027_PiggyBank'
 const FOOD_KEY = 'food'
 
 const FOOD_THRESHOLD = 6
+const FREE_MAJOR = { types: ['major'], trueAction: false, exactCost: {} }
 
 const anytimeListener: CardListenerRegistration = {
   id: 'E27-piggy-bank-anytime',
@@ -21,6 +23,7 @@ const anytimeListener: CardListenerRegistration = {
     const foodOnCard = context.player.cardStates?.[CARD_ID]?.counters?.[FOOD_KEY] ?? 0
     if (foodOnCard < FOOD_THRESHOLD) return
     if (isCardFlagged(context.player, CARD_ID)) return
+    if (!canStartGrantedAction({ cardId: CARD_ID, actionId: 'improvement', actionContext: FREE_MAJOR }, context.state, context.player, context.actionHooks)) return
 
     return {
       flow: {
@@ -37,7 +40,7 @@ const anytimeListener: CardListenerRegistration = {
             type: 'leaf',
             actionId: 'improvement',
             sourceCard: CARD_ID,
-            actionContext: { types: ['major'], trueAction: false, exactCost: {} },
+            actionContext: FREE_MAJOR,
           },
           { type: 'leaf', actionId: 'special-effect', sourceCard: CARD_ID, params: { kind: 'set-flag', flag: false } },
         ],
