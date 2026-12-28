@@ -5,7 +5,7 @@ import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit51Family from './_helpers/audit/ae-negative-51-family'
 
 describe('ae-negative-51-family', () => {
-  const { sessions, ok, options, save, setup, choose, finish, next, build, offer, take, move } = audit51Family
+  const { sessions, ok, options, save, setup, choose, finish, next, build, offer, take, move, switchActor } = audit51Family
   afterEach(() => sessions.splice(0).forEach(s => s.dispose()))
   it('D128 N1 another player building one or two rooms allows only one paid owner room for one transferred food', () => {
     for (const count of [1, 2]) {
@@ -55,5 +55,16 @@ describe('ae-negative-51-family', () => {
       assert.equal(r.state.players[1]!.resources.food, 20)
       save(`D128-N2-${mode}`, r)
     }
+  })
+  it('D128 N3 an owner who cannot pay for a room after the food is not offered', () => {
+    const s = setup('D128_BuildingTycoon', 14, state => { Object.assign(state.players[0]!.resources, { wood: 4, reed: 2, food: 20 }); Object.assign(state.players[1]!.resources, { wood: 5, reed: 2 }); })
+    move(s, 'grain-seeds')
+    next(s)
+    const r = switchActor(s, build(s, take(s, 'farm-expansion')))
+    assert.equal(r.ok, true, r.error)
+    assert.ok(!JSON.stringify(r.interaction).includes('D128_BuildingTycoon'), JSON.stringify(r.interaction))
+    assert.equal(r.state.players[1]!.rooms, 3)
+    assert.equal(r.state.players[0]!.resources.food, 20)
+    assert.equal(r.state.players[1]!.resources.food, 20)
   })
 })

@@ -59,6 +59,8 @@ const setup = (options: {
   const tycoon = state.players[1]!
   if (options.buildingTycoon !== false) tycoon.occupationPlayed.push('D128_BuildingTycoon')
   tycoon.resources.food = 1
+  tycoon.resources.wood = 5
+  tycoon.resources.reed = 2
   revealRoundSpaces(state, 'house-redevelopment')
 
   session.loadState(state)

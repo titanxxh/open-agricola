@@ -2,9 +2,12 @@ import { defineOccupationCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { getRoomsBuiltThisAction } from '../helpers/construction-events'
+import { canStartAfterFee } from '../helpers/granted-action'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'D128_BuildingTycoon'
+const CONSTRUCT_CONTEXT = { maxRooms: 1, trueAction: false }
+
 const listener: CardListenerRegistration = {
   id: 'D128-building-tycoon-opponent-construct',
   cardIds: [CARD_ID],
@@ -15,6 +18,8 @@ const listener: CardListenerRegistration = {
     const triggerPlayer = context.triggerPlayer ?? context.player
     const roomsBuilt = getRoomsBuiltThisAction(context)
     if (roomsBuilt <= 0) return
+    const owner = context.ownerPlayer ?? context.player
+    if (!canStartAfterFee({ cardId: CARD_ID, fee: { food: 1 }, actionId: 'construct', actionContext: CONSTRUCT_CONTEXT }, context.state, owner, context.actionHooks)) return
     const triggerPlayerId = triggerPlayer.id
     return {
       flow: {
@@ -37,7 +42,7 @@ const listener: CardListenerRegistration = {
             type: 'leaf',
             actionId: 'construct',
             sourceCard: CARD_ID,
-            actionContext: { maxRooms: 1, trueAction: false },
+            actionContext: { ...CONSTRUCT_CONTEXT },
           },
         ],
       },
