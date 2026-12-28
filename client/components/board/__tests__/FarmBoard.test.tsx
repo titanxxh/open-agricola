@@ -562,6 +562,27 @@ describe('FarmBoard', () => {
     expect(htmlWithout).not.toContain('farm-terrain-marker-M053_ForestHut')
   })
 
+  it('shows an arrow instead of the lock on a farm space that borders pastures', () => {
+    const player = createPlayer('p1', 'Player A', 'red')
+    player.farmyardSpaceStates = [
+      { spaceKey: '0-1', sourceCardId: 'G012_EelFarm', kind: 'blocked-farmyard-space', blocksPlacement: true, pastureBorder: true },
+      { spaceKey: '0-2', sourceCardId: 'M070_MoorArchaeology', kind: 'blocked-farmyard-space', blocksPlacement: true },
+    ]
+    const { farmCells } = buildFarmBoardProjection({
+      displayPlayer: { ...player, lockedFarmTileKeys: ['0-1', '0-2'] } as PlayerState,
+      interaction: { stateId: 'idle', allowedCommands: [], anytimeActions: [] },
+      selectionInteraction: null,
+    })
+
+    const { container } = render(<FarmBoard {...createFarmBoardProps(player, { farmCells })} />)
+    const space = (key: string) => container.querySelector(`[data-farm-tile-key="${key}"]`)!
+
+    expect(space('0-1').querySelector('[data-testid="farm-terrain-marker-G012_EelFarm-0-1"]')?.getAttribute('title')).toBe('Eel Farm')
+    expect(space('0-1').querySelector('.farm-cell-lock-icon')).toBeNull()
+    expect(space('0-2').querySelector('.farm-cell-lock-icon')).not.toBeNull()
+    expect(container.querySelectorAll('.farm-terrain-marker-arrow')).toHaveLength(1)
+  })
+
   it.each([
     { locale: 'en', labelKey: undefined, expectedLabel: 'Garden Path' },
     { locale: 'en', labelKey: 'cardFaces.M027_GardenPath.name', expectedLabel: 'Garden Path' },

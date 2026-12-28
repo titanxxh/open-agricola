@@ -6,7 +6,7 @@ import type { CardImpl } from '../../registry'
 
 const CARD_ID = 'CWM081_FishPond'
 
-const token = farmTokenSelection(CARD_ID, { clay: 1 })
+const token = farmTokenSelection(CARD_ID, { resources: { clay: 1 } })
 
 const cardImpl = {
   prerequisiteCheck: (player) => token.candidates(player).length > 0,
