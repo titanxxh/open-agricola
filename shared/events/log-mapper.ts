@@ -516,6 +516,7 @@ const mapFutureMeepleResolved = (
 const futureMeepleActionResourceKeys = [
   'field',
   'stable',
+  'fence',
   'forest',
   'moor',
 ] as const satisfies readonly Exclude<keyof FutureMeepleResourceMap, keyof Resource>[]

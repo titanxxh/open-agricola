@@ -19,7 +19,7 @@ const effectMarkers = (locale: Locale, preview: ChoiceEffectPreview, count: numb
   if (preview.kind === 'timedOperation' && preview.operation === 'receive-guest') return <GuestIcon />
   if (preview.kind === 'futureSchedule') return preview.entries.flatMap((entry, index) => [
     <ResourceLine locale={locale} key={`resources-${index}`} resources={Object.fromEntries(Object.entries(entry.resources).map(([key, value]) => [key, (value ?? 0) * count]))} />,
-    ...(entry.actions ?? []).map((action) => <span key={`${index}-${action.kind}`} className={`res-icon res-icon-${action.kind === 'stable' ? 'barn' : action.kind}`}><b>{action.amount * count}</b></span>),
+    ...(entry.actions ?? []).map((action) => <span key={`${index}-${action.kind}`} className={`res-icon res-icon-${action.kind === 'stable' ? 'barn' : action.kind === 'fence' ? 'fence-icon' : action.kind}`}><b>{action.amount * count}</b></span>),
     ...(entry.roomType ? [<span key={`room-${index}`} className={`res-icon res-icon-room-${entry.roomType}`}><b>{count}</b></span>] : []),
   ])
   if (preview.kind === 'futureOffers') return preview.entries.map((entry, index) => <span key={index} className="future-effect-offer">

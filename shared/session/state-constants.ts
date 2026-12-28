@@ -139,13 +139,13 @@ export const applyFutureMeeples = (
     if (!player) return
     Object.entries(entry.resources).forEach(([key, value]) => {
       const amount = value ?? 0
-      if (key === 'field' || key === 'stable' || key === 'forest' || key === 'moor') return
+      if (key === 'field' || key === 'stable' || key === 'fence' || key === 'forest' || key === 'moor') return
       if (options.skipResourceReceive) return
       player.resources[key as keyof Resource] += amount
     })
     if (options.keepActionTokens) {
       const resources: GameState['futureMeeples'][number]['resources'] = {}
-      for (const key of ['field', 'stable', 'forest', 'moor'] as const) {
+      for (const key of ['field', 'stable', 'fence', 'forest', 'moor'] as const) {
         const amount = entry.resources[key] ?? 0
         if (amount > 0) resources[key] = amount
       }
