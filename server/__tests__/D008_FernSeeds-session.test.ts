@@ -4,6 +4,7 @@ import { setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 
 import '../../shared/cards/D/D008_FernSeeds'
+import '../../shared/cards/D/D075_WoodField'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import { createWorkSession } from './_helpers/session-fixtures'
@@ -12,7 +13,7 @@ import * as audit25Crop from './_helpers/audit/ae-negative-25-crop'
 
 const CARD_ID = 'D008_FernSeeds'
 
-const setup = ({ empty = 1, planted = 2 } = {}) => {
+const setup = ({ empty = 1, planted = 2, woodField = false } = {}) => {
   const session = new GameSession(8, undefined, { playerCount: 2 })
   stabilizeRandomHands(session.state.players)
   const state = session.getState().state
@@ -33,6 +34,7 @@ const setup = ({ empty = 1, planted = 2 } = {}) => {
       stacks: [{ kind: col % 2 === 0 ? 'grain' as const : 'vegetable' as const, remaining: 1 }],
     })),
   ]
+  if (woodField) player.minorPlayed = [...player.minorPlayed, 'D075_WoodField']
   state.players[1]!.minorHand = ['__test_placeholder__']
   state.players[1]!.occupationHand = ['__test_placeholder__']
   session.loadState(state)
@@ -84,6 +86,20 @@ describe('D008 Fern Seeds parity', () => {
 
   it('D008 S3: only one planted field keeps Fern Seeds unavailable', () => {
     expect(cardIsOffered(setup({ empty: 1, planted: 1 }))).toBe(false)
+  })
+
+  it('D008 S5: an empty Wood Field is not an empty field for the grain sow', () => {
+    expect(cardIsOffered(setup({ empty: 0, planted: 2, woodField: true }))).toBe(false)
+  })
+
+  it('D008 S6: an empty Wood Field beside one empty field still sows the grain in that field', () => {
+    const session = setup({ empty: 1, planted: 2, woodField: true })
+    const response = playFernSeeds(session)
+
+    expect(response.ok, response.error).toBe(true)
+    expect(response.interaction.stateId === 'wait' && response.interaction.request.kind === 'farm-select').toBe(false)
+    expect(response.state.players[0]!.fields.find((field) => field.row === 0 && field.col === 0)?.stacks)
+      .toEqual([{ kind: 'grain', remaining: 3 }])
   })
 
   it('D008 S4: the immediate sow cannot be skipped and is limited to one field', () => {

@@ -8,7 +8,8 @@ const CARD_ID = 'D008_FernSeeds'
 const cardImpl = {
   prerequisiteCheck: (player) => {
     const fields = getLogicalFields(player)
-    const empty = fields.filter((field) => field.stacks.length === 0).length
+    const empty = fields.filter((field) =>
+      field.stacks.length === 0 && (field.allowedCrops?.includes('grain') ?? true)).length
     const planted = fields.filter((field) =>
       field.stacks.some((stack) => stack.kind === 'grain' || stack.kind === 'vegetable'),
     ).length
