@@ -99,6 +99,22 @@ describe('C056_FeedFence session', () => {
     expect(resp.scores).toHaveLength(2)
   })
 
+  for (const consumed of [1, 0]) it(`the 3rd stable ${consumed ? 'is' : 'is not'} the last one when ${consumed} stable token was used up`, () => {
+    const { session, state, player } = setupPaymentSession()
+    player.resources.wood = 2
+    player.stableTiles = [{ row: 0, col: 3 }, { row: 0, col: 4 }]
+    if (consumed) player.supplyTokensConsumed = { stable: consumed }
+    session.loadState(state)
+
+    let resp = session.takeAction(0, 'farm-expansion')
+    assert.ok(resp.ok && resp.interaction.stateId === 'wait' && resp.interaction.request.kind === 'farm-select')
+    resp = session.commitSelectionChoice(0, { stables: [{ row: 1, col: 4 }] })
+
+    expect(resp.ok).toBe(true)
+    expect(resp.state.players[0]!.stableTiles).toHaveLength(3)
+    expect(resp.state.players[0]!.resources.food).toBe(consumed ? 3 : 1)
+  })
+
   it('replaces only one stable after Carpenter Apprentice discounts the 3rd and 4th', () => {
     const blocked = setupPaymentSession()
     blocked.player.occupationPlayed.push('C088_CarpentersApprentice')
