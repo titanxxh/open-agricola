@@ -1,5 +1,6 @@
 import { definePlayerActionCard } from '../card-source'
 import { registerPlayerActionSpace, createPlayerActionSpaces, definePlayerActionSpaceFlow } from '../player-action-space'
+import { canStartGrantedAction } from '../helpers/granted-action'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'D023_PioneeringSpirit'
@@ -12,9 +13,11 @@ registerPlayerActionSpace({
     id: CARD_ID,
     nameKey: 'cards.D023_PioneeringSpirit.name',
     descriptionKey: 'cards.D023_PioneeringSpirit.desc',
-    canBeExecutedByPlayer: (state, player) => {
+    canBeExecutedByPlayer: (state, player, context) => {
       if (player.id !== ownerId) return false
-      return state.round >= RENOVATION_ROUNDS.start && state.round <= GOODS_ROUNDS.end
+      if (state.round < RENOVATION_ROUNDS.start || state.round > GOODS_ROUNDS.end) return false
+      return state.round > RENOVATION_ROUNDS.end
+        || canStartGrantedAction({ cardId: CARD_ID, actionId: 'renovate-house' }, state, player, context?.actionHooks)
     },
     flowFactory: ({ state, previewMode }) => {
       const renovation = { type: 'leaf' as const, actionId: 'renovate-house', sourceCard: CARD_ID }
