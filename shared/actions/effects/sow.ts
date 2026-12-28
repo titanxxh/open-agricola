@@ -14,7 +14,7 @@ import { buildFarmPositionSelectionInteraction, buildSowFarmInteraction, getAllo
 import { handleSowExtraField } from '../../cards/card-effects'
 import { getOrdinaryFieldCrops } from '../../cards/card-rule-contributions'
 import { getLogicalFields, mutateLogicalFields } from '../../cards/helpers/card-field'
-import type { SowTarget } from '../../cards/card-effects'
+import type { ExtraSowableField, SowTarget } from '../../cards/card-effects'
 import { BASE_SOW_AMOUNT } from '../../domain/sow-amount'
 import { FIELD_CROPS } from '../../contract/field-crops'
 import { validateFarmPositionSelection, buildFarmPositionSelectionRequest } from '../../domain/farm-position-selection'
@@ -127,9 +127,11 @@ export const validateSow = (
   const idx = ctx.state.players.indexOf(player)
   const board = playerBoard(ctx.state, idx)
   const extraFields = board.farmInteraction.permittedExtraSowableFields(ctx.actionContext)
-  const extraAllowedCrops = new Map(
-    extraFields.map((field) => [positionKey(field.tile), permittedSowCrops(field.allowedCrops, ctx.actionContext)] as const),
-  )
+  const extraAllowedCrops = new Map<string, SowSelection['crop'][]>()
+  for (const field of extraFields) {
+    const key = positionKey(field.tile)
+    extraAllowedCrops.set(key, [...extraAllowedCrops.get(key) ?? [], ...permittedSowCrops(field.allowedCrops, ctx.actionContext)])
+  }
   const extraGroupKeys = new Map(
     extraFields
       .filter((field): field is typeof field & { groupKey: string } =>
@@ -152,17 +154,13 @@ export const validateSow = (
       sowAmounts,
     },
   )
-  const extraSourceCards = new Map(extraFields.map((field) => [positionKey(field.tile), {
-    cardId: field.sourceCard,
-    isField: field.isField === true,
-  }] as const))
-  return { validated, extraAllowedCrops, extraSourceCards }
+  return { validated, extraAllowedCrops, extraFields }
 }
 
 const sowTargets = (
   player: PlayerState,
   crops: readonly SowSelection[],
-  extraSourceCards: ReadonlyMap<string, { cardId: string; isField: boolean }>,
+  extraFields: readonly ExtraSowableField[],
 ) => {
   const logicalFields = getLogicalFields(player)
   const farmyardKeys = new Set(logicalFields.filter(field => field.kind === 'farmyard').map(positionKey))
@@ -174,11 +172,11 @@ const sowTargets = (
   return crops.map((sel) => {
     const key = positionKey({ row: sel.row, col: sel.col })
     const cardSlot = cardSlots.get(key)
-    const extraCard = extraSourceCards.get(key)
+    const extraField = extraFields.find((field) => positionKey(field.tile) === key && field.allowedCrops.includes(sel.crop))
     const target: SowTarget = cardSlot
       ? { kind: 'card-field', row: sel.row, col: sel.col, cardId: cardSlot.cardId, slot: cardSlot.slot }
-      : extraCard && !farmyardKeys.has(key)
-        ? { kind: 'extra', row: sel.row, col: sel.col, cardId: extraCard.cardId, isField: extraCard.isField }
+      : extraField && !farmyardKeys.has(key)
+        ? { kind: 'extra', row: sel.row, col: sel.col, cardId: extraField.sourceCard, isField: extraField.isField === true }
         : { kind: 'farmyard', row: sel.row, col: sel.col }
     const selectionTile = cardSlot
       ? { row: sel.row, col: sel.col, sourceCard: cardSlot.cardId, groupKey: cardSlot.groupKey, cardFieldSlot: cardSlot.slot }
@@ -218,13 +216,13 @@ const continueSow = (
 ): ActionExecutionResult => {
   const ctx = previous ? { ...outerCtx, actionContext: sowActionContext(outerCtx.actionContext, previous) } : outerCtx
   if (!Array.isArray(submittedCrops)) return { type: 'fail', errorKey: 'log.action', recoverable: true }
-  const { validated, extraSourceCards } = validateSow(ctx, submittedCrops)
+  const { validated, extraAllowedCrops, extraFields } = validateSow(ctx, submittedCrops)
   if (!validated.ok) {
     return { type: 'fail', errorKey: validated.error?.code ?? 'log.action', recoverable: true }
   }
-  const crops = canonicalSowSelections(submittedCrops, new Set(extraSourceCards.keys()))
+  const crops = canonicalSowSelections(submittedCrops, new Set(extraAllowedCrops.keys()))
   if (!crops) return { type: 'fail', errorKey: 'INVALID_POSITION', recoverable: true }
-  const targets = sowTargets(ctx.player, crops, extraSourceCards)
+  const targets = sowTargets(ctx.player, crops, extraFields)
   const plans = planSowAmounts({
     state: ctx.state,
     player: ctx.player,
@@ -233,7 +231,7 @@ const continueSow = (
     actionContext: ctx.actionContext,
   })
   const next = optionalSowAmountSources(plans).find(({ cardId }) => !Object.hasOwn(chosen, cardId))
-  if (!next || (!previous && targets.some(target => extraSourceCards.has(target.key)))) {
+  if (!next || (!previous && targets.some(target => extraAllowedCrops.has(target.key)))) {
     const amounts = new Map(plans.map(plan => [plan.key, finalSowAmount(plan, chosen)]))
     const prepared = prepareSow(ctx, crops, amounts)
     if (!prepared.ok) return { type: 'fail', errorKey: prepared.error, recoverable: true }

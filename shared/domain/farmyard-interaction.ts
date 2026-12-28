@@ -287,6 +287,11 @@ export const buildSowFarmInteraction = (
       return true
     })
     if (filteredCrops.length === 0) continue
+    const listed = selectableFields.find((field) => positionKey(field.tile) === positionKey(extra.tile))
+    if (listed) {
+      listed.allowedCrops = [...new Set([...listed.allowedCrops, ...filteredCrops])]
+      continue
+    }
     selectableFields.push({
       tile: extra.tile,
       allowedCrops: filteredCrops,
