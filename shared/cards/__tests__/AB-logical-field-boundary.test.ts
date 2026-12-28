@@ -6,6 +6,7 @@ import type { PlayerState } from '../../contract/types'
 import type { DraftGameEvent } from '../../contract/events'
 import { getCardEffect } from '../card-effects'
 import { readCardExtraData } from '../helpers/card-state'
+import { gainLeaf } from '../helpers/pay-gain-node'
 import { A007_GardenersKnife_impl } from '../A/A007_GardenersKnife'
 import { A011_MudPatch_impl } from '../A/A011_MudPatch'
 import { A030_BakingSheet_impl } from '../A/A030_BakingSheet'
@@ -133,7 +134,8 @@ describe('A/B Logical Field consumers', () => {
         selectableTiles: [expect.objectContaining({ row: -1, col: 2068, sourceCard: 'B068_Beanfield' })],
       },
     })
-    runSelectionEffect('take-vegetable', {
+    const vegetable = player.resources.vegetable
+    const flow = runSelectionEffect('take-vegetable', {
       state,
       player,
       positions: ['-1-2068'],
@@ -141,7 +143,8 @@ describe('A/B Logical Field consumers', () => {
       sourceCard: 'A070_LiftingMachine',
     })
 
-    expect(player.resources.vegetable).toBe(1)
+    expect(flow).toEqual(gainLeaf('A070_LiftingMachine', { vegetable: 1 }))
+    expect(player.resources.vegetable).toBe(vegetable)
     expect(player.cardStates.B068_Beanfield?.extraData?.cardFieldStacks).toEqual([
       { crop: 'vegetable', remaining: 1 },
     ])

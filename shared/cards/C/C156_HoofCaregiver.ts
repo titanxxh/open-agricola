@@ -14,9 +14,19 @@ const cardImpl = {
       if (getRoundActionSlot(state, 'cattle-market') === null) return undefined
       const cattleMarket = state.actionSpaces.find((s) => s.id === 'cattle-market')
       if (!cattleMarket) return undefined
-      cattleMarket.resources.cattle = (cattleMarket.resources.cattle ?? 0) + 1
-      const n = cattleMarket.resources.cattle
-      return gainLeaf(CARD_ID, { grain: n, food: n })
+      const n = (cattleMarket.resources.cattle ?? 0) + 1
+      return {
+        type: 'seq',
+        children: [
+          {
+            type: 'leaf',
+            actionId: 'special-effect',
+            sourceCard: CARD_ID,
+            params: { kind: 'add-resource-to-space', spaceId: 'cattle-market', resource: 'cattle', amount: 1 },
+          },
+          gainLeaf(CARD_ID, { grain: n, food: n }),
+        ],
+      }
     },
   },
   reaches: [] as readonly string[],

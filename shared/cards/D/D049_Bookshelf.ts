@@ -9,6 +9,7 @@ const beforeListener: CardListenerRegistration = {
   id: 'D49-bookshelf-before-occupation',
   cardIds: [CARD_ID],
   phases: ['before' as ActionHookPhase],
+  mandatory: true,
   actions: ['occupation'],
   handler: (_context: CardListenerContext): ActionHookResult | void => {
     return { flow: gainLeaf(CARD_ID, { food: 3 }), sourceCard: CARD_ID }

@@ -1,7 +1,7 @@
 import { createWorkSession } from './_helpers/session-fixtures'
 import { describe, expect, it, afterEach } from 'vitest'
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
-import { setWorkersAtHome } from '../../shared/domain/player'
+import { setActiveWorkerCount, setWorkersAtHome } from '../../shared/domain/player'
 import { getStoredResource } from '../../shared/cards/helpers/card-storage'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import { resolveTriggerIfPresent } from './_helpers/trigger-select'
@@ -236,7 +236,6 @@ describe('D074 Royal Wood parity', () => {
     const room = response.interaction.request.farm.selectableTiles[0]!
     response = session.commitSelectionChoice(0, { rooms: [room] })
     response = finishRoyalTrigger(session, response)
-    expect(response.state.players[0]!.cardStates[CARD_ID]?.extraData?.woodSpent).toBe(5)
 
     const stableMode = options(response).find((option) => option.labelKey === 'actions.stables.name')
     expect(stableMode).toBeDefined()
@@ -294,5 +293,62 @@ describe('ae-negative-41-resources', () => {
   })
   it('D074 N7 a real purchase pays one food and the next actual paid improvement earns a fresh single refund',()=>{
    const s=setup('D074_RoyalWood',st=>{Object.assign(st.players[0]!.resources,{food:1,wood:2,stone:2})},false,5),bought=play(s,'D074_RoyalWood');assert.equal(bought.state.players[0]!.resources.food,0);assert.equal(bought.state.players[0]!.resources.wood,2);next(s,bought);const other=finish(s,ok(s.takeAction(1,'reed-bank')));next(s,other);const r=major(s,'Major_Joinery');assert.equal(r.state.players[0]!.resources.wood,1);save('D074-N7',{bought,r})
+  })
+})
+
+describe('D074 Royal Wood counts only Farm Expansion and improvement payments', () => {
+  const woodSawSessions: GameSession[] = []
+  afterEach(() => woodSawSessions.splice(0).forEach(session => session.dispose()))
+  const woodSawSession = () => {
+    const session = createWorkSession({ seed: 6014, options: { playerCount: 3 }, configure: state => {
+      state.round = 14
+      state.players.forEach((player, index) => {
+        player.minorHand = ['__test_placeholder__']
+        player.occupationHand = ['__test_placeholder__']
+        player.minorPlayed = []
+        player.occupationPlayed = []
+        setActiveWorkerCount(player, [2, 3, 3][index]!)
+        Object.assign(player.resources, { wood: 0, clay: 0, reed: 0, stone: 0, food: 20 })
+      })
+      const owner = state.players[0]!
+      owner.minorPlayed = ['E014_WoodSaw', CARD_ID]
+      owner.cardStates = { [CARD_ID]: { extraData: { woodSpent: 0, woodBefore: 0 } } }
+      Object.assign(owner.resources, { wood: 5, reed: 2 })
+      state.actionSpaces.forEach(actionSpace => { actionSpace.takenBy = [] })
+    } })
+    woodSawSessions.push(session)
+    return session
+  }
+  const finishTurn = (session: GameSession, response: SessionResponse) => {
+    for (let n = 0; n < 8 && response.interaction.stateId === 'wait'; n++) {
+      const request = response.interaction.request
+      if (request.kind === 'confirm-next-player') return response
+      if (request.kind === 'farm-select' && request.farm.farmType === 'plow') {
+        response = session.commitSelectionChoice(0, { tile: request.farm.selectableTiles.at(-1)! })
+      } else if (request.kind === 'choice' || request.kind === 'select-trigger') {
+        const skip = request.options.find(option => option.value === '__skip__' || option.value === '__pass__')
+        response = session.resolveChoice(response.interaction.playerIndex, (skip ?? request.options[0]!).value)
+      } else break
+      assert.equal(response.ok, true, response.error)
+    }
+    return response
+  }
+
+  it('negative: a Wood Saw room built on a Farmland turn gets no wood back', () => {
+    const session = woodSawSession()
+    let response = session.takeAction(0, 'farmland')
+    assert.equal(response.ok, true, response.error)
+    response = session.takeAnytimeAction(0, 'E14-wood-saw-anytime')
+    if (response.interaction.stateId === 'wait' && response.interaction.request.kind === 'choice') {
+      response = session.resolveChoice(0, response.interaction.request.options.find(option => option.value !== '__skip__')!.value)
+    }
+    assert.ok(response.interaction.stateId === 'wait' && response.interaction.request.kind === 'farm-select'
+      && response.interaction.request.farm.farmType === 'room', JSON.stringify(response.interaction))
+    response = session.commitSelectionChoice(0, { rooms: [response.interaction.request.farm.selectableTiles[0]!] })
+    assert.equal(response.ok, true, response.error)
+    assert.equal(response.state.players[0]!.resources.wood, 0)
+    response = finishTurn(session, response)
+    assert.equal(response.state.players[0]!.rooms, 3)
+    assert.equal(response.state.players[0]!.resources.wood, 0)
   })
 })

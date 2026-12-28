@@ -25,7 +25,6 @@ const anytimeListener: CardListenerRegistration = {
         actionId: 'construct',
         optional: true,
         sourceCard: CARD_ID,
-        params: { maxRooms: 1 },
       },
       sourceCard: CARD_ID,
     }

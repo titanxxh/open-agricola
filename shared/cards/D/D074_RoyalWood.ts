@@ -6,19 +6,18 @@ import { sumActualPaidResource } from '../helpers/event-provenance'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'D074_RoyalWood'
-const TRACKED_PAIRED_ACTIONS = ['construct'] satisfies NonNullable<CardListenerRegistration['actions']>
-const TRACKED_PAIRED_PURPOSES = new Set(['construct'])
-const TRACKED_PAY_PURPOSES = new Set(['major-improvement', 'minor-improvement', 'stables'])
+const FARM_EXPANSION_PURPOSES = new Set(['construct', 'stables'])
+const IMPROVEMENT_PURPOSES = new Set(['major-improvement', 'minor-improvement'])
 
 const afterListener: CardListenerRegistration = {
   id: 'D74-royal-wood-after',
   cardIds: [CARD_ID],
-  actions: TRACKED_PAIRED_ACTIONS,
-  phases: ['after' as ActionHookPhase],
+  actionSpaces: ['farm-expansion'],
+  phases: ['after'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const events = context.actionEvents ?? context.transactionEvents
     const wood = sumActualPaidResource(events, 'wood', (event) =>
-      TRACKED_PAIRED_PURPOSES.has(event.paymentFor),
+      FARM_EXPANSION_PURPOSES.has(event.paymentFor),
     )
     if (wood <= 0) return
     const total = (readCardExtraData<number>(context.player, CARD_ID, 'woodSpent') ?? 0) + wood
@@ -42,7 +41,7 @@ const afterPayListener: CardListenerRegistration = {
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const events = context.actionEvents ?? context.transactionEvents
     const wood = sumActualPaidResource(events, 'wood', (event) =>
-      TRACKED_PAY_PURPOSES.has(event.paymentFor),
+      IMPROVEMENT_PURPOSES.has(event.paymentFor),
     )
     if (wood <= 0) return
     const total = (readCardExtraData<number>(context.player, CARD_ID, 'woodSpent') ?? 0) + wood

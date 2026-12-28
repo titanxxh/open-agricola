@@ -11,6 +11,7 @@ const beforeSowListener: CardListenerRegistration = {
   id: 'A65-seed-pellets-before-sow',
   cardIds: [CARD_ID],
   phases: ['before' as ActionHookPhase],
+  mandatory: true,
   actions: ['sow'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (!isUnconditionalSow(context.actionContext, context.player)) return

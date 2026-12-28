@@ -14,6 +14,13 @@ import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit41Private from './_helpers/audit/ae-negative-41-private'
 
+const artichokeFood = (flow: unknown): number => {
+  if (!flow || typeof flow !== 'object') return 0
+  const node = flow as { type?: string; actionId?: string; sourceCard?: string; params?: { food?: number }; children?: unknown[] }
+  const own = node.type === 'leaf' && node.actionId === 'gain' && node.sourceCard === 'E072_ArtichokeField' ? node.params?.food ?? 0 : 0
+  return own + (node.children ?? []).reduce<number>((sum, child) => sum + artichokeFood(child), 0)
+}
+
 const CARD_ID = 'E072_ArtichokeField'
 const ROW = -1
 const COL = 5072
@@ -160,6 +167,9 @@ describe('E072_ArtichokeField session', () => {
       const stacks = playerAfter.cardStates[CARD_ID]?.extraData?.cardFieldStacks as CardFieldSlot[] | undefined
       expect(stacks).toBeDefined()
       expect(stacks?.[0]?.remaining).toBe(2)
+      expect(resp.state.events.filter((event) => event.type === 'resource.moved'
+        && event.sourceCardId === CARD_ID && event.to.kind === 'player' && event.to.playerId === playerAfter.id)
+        .map((event) => event.type === 'resource.moved' ? event.resources : {})).toEqual([{ grain: 1 }, { food: 1 }])
     })
 
     it('crop cleared when remaining reaches 0', () => {
@@ -198,11 +208,13 @@ describe('E072_ArtichokeField session', () => {
       }
       session.loadState(state)
 
+      let bonusFood = 0
       for (let i = 0; i < 4; i++) {
-        session.withCtx(() => reap(state, player))
+        bonusFood += artichokeFood(session.withCtx(() => reap(state, player)).reactionFlow)
       }
       expect(player.resources.grain).toBe(3)
-      expect(player.resources.food).toBe(3)
+      expect(player.resources.food).toBe(0)
+      expect(bonusFood).toBe(3)
       expect(player.cardStates[CARD_ID]?.extraData?.cardFieldStacks ?? []).toEqual([null])
     })
 
@@ -218,11 +230,13 @@ describe('E072_ArtichokeField session', () => {
       }
       session.loadState(state)
 
+      let bonusFood = 0
       for (let i = 0; i < 3; i++) {
-        session.withCtx(() => reap(state, player))
+        bonusFood += artichokeFood(session.withCtx(() => reap(state, player)).reactionFlow)
       }
       expect(player.resources.vegetable).toBe(2)
-      expect(player.resources.food).toBe(2)
+      expect(player.resources.food).toBe(0)
+      expect(bonusFood).toBe(2)
       expect(player.cardStates[CARD_ID]?.extraData?.cardFieldStacks ?? []).toEqual([null])
     })
 
@@ -234,11 +248,12 @@ describe('E072_ArtichokeField session', () => {
       player.resources.food = 0
       session.loadState(state)
 
-      session.withCtx(() => reap(state, player))
+      const result = session.withCtx(() => reap(state, player))
       expect(player.resources.food).toBe(0)
+      expect(artichokeFood(result.reactionFlow)).toBe(0)
     })
 
-    it('harvest gives bonus food via effect hook', () => {
+    it('harvest returns the bonus food as a gain leaf', () => {
       const session = setup()
       const state = session.getState().state
       const player = state.players[0]!
@@ -250,9 +265,10 @@ describe('E072_ArtichokeField session', () => {
 
       const foodBefore = player.resources.food
       const vegBefore = player.resources.vegetable
-      session.withCtx(() => reap(state, player))
+      const result = session.withCtx(() => reap(state, player))
       expect(player.resources.vegetable).toBe(vegBefore + 1)
-      expect(player.resources.food).toBe(foodBefore + 1)
+      expect(player.resources.food).toBe(foodBefore)
+      expect(artichokeFood(result.reactionFlow)).toBe(1)
     })
   })
 })

@@ -1,5 +1,6 @@
 import { defineMinorCard } from '../card-source'
 import { makeCardFieldImpl } from '../helpers/card-field'
+import { gainLeaf } from '../helpers/pay-gain-node'
 
 const CARD_ID = 'E072_ArtichokeField'
 
@@ -7,9 +8,9 @@ const cardImpl = makeCardFieldImpl(
   CARD_ID,
   { allowedCrops: ['grain', 'vegetable'], capacity: 1 },
   {
-    onReap: ({ player, trigger }) => {
+    onReap: ({ trigger }) => {
       if (trigger.phase !== 'harvest') return
-      player.resources.food += 1
+      return gainLeaf(CARD_ID, { food: 1 })
     },
   },
 )

@@ -329,7 +329,7 @@ describe('B85 FarmHand — return-stable lifecycle (#187)', () => {
       state,
     }))
 
-    expect(flow).toBeUndefined()
+    expect(flow).toEqual(gainLeaf('D102_SampleStableMaker', { wood: 1, grain: 1, food: 1 }))
     expect(readFarmHandPosition(player)).toBeUndefined()
     expect(player.cardStates?.[CARD_ID]?.flagged).toBe(true)
     expect(ruleSession.withCtx(() => getExtraRoomCapacity(player))).toBe(0)

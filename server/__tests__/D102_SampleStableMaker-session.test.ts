@@ -11,6 +11,9 @@ import '../../shared/cards/B/B085_FarmHand'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged, assertRuleOutcome, confirmNext } from './_helpers/negative-rule-audit'
 import * as audit03Stables from './_helpers/audit/ae-negative-03-stables'
+import type { GameSession } from '../game/authoritative-session'
+import { createWorkSession } from './_helpers/session-fixtures'
+import '../../shared/cards/A/A048_ShavingHorse'
 
 const CARD_ID = 'D102_SampleStableMaker'
 const FIELD_EFFECT = 'sample-stable-maker-return'
@@ -91,7 +94,7 @@ describe('D102_SampleStableMaker card effect', () => {
     expect(flow.children[1].sourceCard).toBe(CARD_ID)
   })
 
-  it('selection-effect removes exactly 1 stable and grants 1 wood, 1 grain, 1 food', () => {
+  it('selection-effect removes exactly 1 stable and returns a gain of 1 wood, 1 grain, 1 food', () => {
     const ruleRegistry = createOfficialCardRegistry()
     const player = createOwner()
     player.stableTiles = [
@@ -102,16 +105,15 @@ describe('D102_SampleStableMaker card effect', () => {
       grain: player.resources.grain,
       food: player.resources.food,
     }
-    withActiveRegistry(ruleRegistry, () => runSelectionEffect(FIELD_EFFECT, {
+    const reward = withActiveRegistry(ruleRegistry, () => runSelectionEffect(FIELD_EFFECT, {
       player,
       positions: ['0-0'],
       sourceCard: CARD_ID,
     }))
     expect(player.stableTiles).toHaveLength(1)
     expect(player.stableTiles[0]).toEqual({ row: 1, col: 0 })
-    expect(player.resources.wood).toBe(initial.wood + 1)
-    expect(player.resources.grain).toBe(initial.grain + 1)
-    expect(player.resources.food).toBe(initial.food + 1)
+    expect(player.resources).toMatchObject(initial)
+    expect(reward).toMatchObject({ type: 'leaf', actionId: 'gain', sourceCard: CARD_ID, params: { wood: 1, grain: 1, food: 1 } })
   })
 
   it('selection-effect does nothing when no selection is made', () => {
@@ -149,7 +151,7 @@ describe('D102_SampleStableMaker card effect', () => {
     expect(selection.actionContext.selectableTiles).toEqual([{ row: 2, col: 1 }])
   })
 
-  it('returns the B85 FarmHand tile and pays the normal resource reward', () => {
+  it('returns the B85 FarmHand tile and returns the normal resource reward as a gain', () => {
     const ruleRegistry = createOfficialCardRegistry()
     const player = createOwner()
     player.occupationPlayed.push('B085_FarmHand')
@@ -167,7 +169,7 @@ describe('D102_SampleStableMaker card effect', () => {
       food: player.resources.food,
     }
     expect(withActiveRegistry(ruleRegistry, () => getExtraRoomCapacity(player))).toBe(1)
-    withActiveRegistry(ruleRegistry, () => runSelectionEffect(FIELD_EFFECT, {
+    const reward = withActiveRegistry(ruleRegistry, () => runSelectionEffect(FIELD_EFFECT, {
       player,
       positions: ['2-1'],
       sourceCard: CARD_ID,
@@ -176,9 +178,8 @@ describe('D102_SampleStableMaker card effect', () => {
     expect(player.cardStates!.B085_FarmHand!.flagged).toBe(true)
     expect(player.stableTiles).toEqual([])
     expect(withActiveRegistry(ruleRegistry, () => getExtraRoomCapacity(player))).toBe(0)
-    expect(player.resources.wood).toBe(initial.wood + 1)
-    expect(player.resources.grain).toBe(initial.grain + 1)
-    expect(player.resources.food).toBe(initial.food + 1)
+    expect(player.resources).toMatchObject(initial)
+    expect(reward).toMatchObject({ type: 'leaf', actionId: 'gain', sourceCard: CARD_ID, params: { wood: 1, grain: 1, food: 1 } })
   })
 
   it('returning the B85 FarmHand tile releases stable reserve', () => {
@@ -269,5 +270,63 @@ describe('ae-negative-03-stables', () => {
       assert.deepEqual(makerGoods(r), { stables: 0, wood: 0, grain: 1, food: 40 })
       assert.ok(r.interaction.stateId === 'idle')
     })
+  })
+})
+
+describe('D102 Sample Stable Maker goods reach other cards', () => {
+  const horseSessions: GameSession[] = []
+  afterEach(() => horseSessions.splice(0).forEach(session => session.dispose()))
+  const shavingHorseSession = () => {
+    const session = createWorkSession({ seed: 42, configure: state => {
+      state.round = 5
+      state.players.forEach(player => { player.resources.food = 40 })
+      const owner = state.players[0]!
+      owner.occupationPlayed = [CARD_ID]
+      owner.minorPlayed = ['A048_ShavingHorse']
+      owner.minorHand = ['__test_placeholder__']
+      owner.resources.wood = 6
+      owner.stableTiles = [{ row: 0, col: 1 }]
+    } })
+    horseSessions.push(session)
+    return session
+  }
+  const ready = (session: GameSession, actor: number) => {
+    let response = session.getState()
+    if (response.interaction.stateId === 'wait' && response.interaction.request.kind === 'confirm-next-player') response = confirmNext(session, response)
+    assert.equal(response.interaction.stateId, 'idle', JSON.stringify(response.interaction))
+    assert.equal(response.state.currentPlayerIndex, actor)
+  }
+  const turn = (session: GameSession, actor: number, space: string) => {
+    ready(session, actor)
+    const response = session.takeAction(actor, space)
+    assert.equal(response.ok, true, response.error)
+    return response
+  }
+
+  it('positive: the returned stable wood triggers A048 Shaving Horse at 7 wood', () => {
+    const session = shavingHorseSession()
+    turn(session, 0, 'reed-bank'); turn(session, 1, 'forest'); turn(session, 0, 'grain-seeds')
+    const choice = confirmNext(session, turn(session, 1, 'clay-pit'))
+    assert.ok(choice.interaction.stateId === 'wait' && choice.interaction.request.kind === 'choice', JSON.stringify(choice.interaction))
+    const accepted = session.resolveChoice(0, choice.interaction.request.options.find(option => option.value !== '__skip__')!.value)
+    assert.equal(accepted.ok, true, accepted.error)
+    const response = session.commitSelectionChoice(0, { positions: [{ row: 0, col: 1 }] })
+    assert.equal(response.ok, true, response.error)
+    assert.deepEqual(response.state.events.filter(event => event.type === 'resource.moved' && event.sourceCardId === CARD_ID)
+      .map(event => event.type === 'resource.moved' ? event.resources : {}), [{ wood: 1, grain: 1, food: 1 }])
+    assert.equal(response.state.players[0]!.resources.wood, 6)
+    assert.equal(response.state.players[0]!.resources.food, 40 + 1 + 3)
+  })
+
+  it('negative: declining the return keeps the stable and gives A048 nothing to exchange', () => {
+    const session = shavingHorseSession()
+    turn(session, 0, 'reed-bank'); turn(session, 1, 'forest'); turn(session, 0, 'grain-seeds')
+    const choice = confirmNext(session, turn(session, 1, 'clay-pit'))
+    assert.ok(choice.interaction.stateId === 'wait' && choice.interaction.request.kind === 'choice', JSON.stringify(choice.interaction))
+    const response = session.resolveChoice(0, '__skip__')
+    assert.equal(response.ok, true, response.error)
+    assert.equal(response.state.players[0]!.stableTiles.length, 1)
+    assert.equal(response.state.players[0]!.resources.wood, 6)
+    assert.equal(response.state.players[0]!.resources.food, 40)
   })
 })
