@@ -22,6 +22,7 @@ export const B065_GrainDepot = defineMinorCard({
     desc: ["If you paid <WOOD>/<CLAY>/<STONE> for this card, place 1 <GRAIN> on each of the next 2/3/4 round spaces. At the start of these rounds, you get the <GRAIN>."],
     cost: {},
     altCosts: [{ wood: 2 }, { clay: 2 }, { stone: 2 }],
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

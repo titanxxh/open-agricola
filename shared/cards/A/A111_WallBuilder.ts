@@ -15,6 +15,7 @@ export const A111_WallBuilder = defineOccupationCard({
       ],
     cost: {},
     players: '1+',
+    placesFutureRoundGoods: true,
   },
   impl: {
     listeners: [{

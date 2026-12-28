@@ -36,7 +36,7 @@ const errorsOf = (ctx: ReturnType<typeof newCtx>): string[] =>
 
 const createHotseatRoom = async (ctx: ReturnType<typeof newCtx>, maxPlayers = 2, enableParentCards = false) => {
   ctx.currentUserId = 'owner'
-  await dispatch(ctx, { type: 'createRoom', maxPlayers, name: 'Owner', hotseat: true, enableParentCards })
+  await dispatch(ctx, { type: 'createRoom', maxPlayers, name: 'Owner', hotseat: true, enableParentCards, deckIds: ['A', 'B', 'C', 'D', 'E'] })
   return ctx.currentRoom!
 }
 

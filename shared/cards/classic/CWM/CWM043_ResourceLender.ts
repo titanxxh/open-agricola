@@ -149,6 +149,7 @@ export const CWM043_ResourceLender = defineOccupationCard({
     extraVp: false,
     implemented: true,
     artUrl: '/assets/classic/CWM/CWM043.png',
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

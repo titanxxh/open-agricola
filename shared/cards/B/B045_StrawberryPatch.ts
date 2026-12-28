@@ -35,6 +35,7 @@ export const B045_StrawberryPatch = defineMinorCard({
     cost: { wood: 1 },
     vp: 2,
     prerequisite: '2 Vegetable Fields',
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

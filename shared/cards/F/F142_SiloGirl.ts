@@ -62,6 +62,7 @@ export const F142_SiloGirl = defineOccupationCard({
     desc: ["Once you live in a Stone House, place 1 Crop on each remaining Round space: <GRAIN> if the Round is even, <VEGETABLE> if odd. At the start of these Rounds, you get the Crop."],
     cost: {},
     players: "3+",
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

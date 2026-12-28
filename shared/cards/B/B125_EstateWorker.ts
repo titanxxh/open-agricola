@@ -34,6 +34,7 @@ export const B125_EstateWorker = defineOccupationCard({
     desc: ['Place 1 <WOOD>, 1 <CLAY>, 1 <REED>, and 1 <STONE> in this order on the next 4 round spaces. At the start of these rounds, you get the respective building resource.'],
     cost: {},
     players: '1+',
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

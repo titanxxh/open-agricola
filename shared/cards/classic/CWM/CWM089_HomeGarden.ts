@@ -86,6 +86,7 @@ export const CWM089_HomeGarden = defineMinorCard({
     extraVp: false,
     implemented: true,
     artUrl: '/assets/classic/CWM/CWM089.png',
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

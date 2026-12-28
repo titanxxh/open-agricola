@@ -48,6 +48,7 @@ export const M077_DryingField = defineMinorCard({
     vp: 1,
     implemented: true,
     requiresFarmersOfTheMoor: true,
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

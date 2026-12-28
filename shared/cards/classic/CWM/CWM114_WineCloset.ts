@@ -117,6 +117,7 @@ export const CWM114_WineCloset = defineMinorCard({
     extraVp: false,
     implemented: true,
     artUrl: '/assets/classic/CWM/CWM114.png',
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

@@ -82,6 +82,7 @@ export const B157_Salter = defineOccupationCard({
     desc: ['At any time, you can pay 1 <SHEEP>/<PIG>/<CATTLE> from your farm. If you do, place 1 <FOOD> on each of the next 3/5/7 round spaces. At the start of these rounds, you get the <FOOD>.'],
     cost: {},
     players: '4+',
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

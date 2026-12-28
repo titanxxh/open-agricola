@@ -59,6 +59,7 @@ export const D046_PelletPress = defineMinorCard({
     prerequisite: '2 Occupations',
     occupationPrerequisites: { min: 2 },
     waresSalesmanGains: [{ reed: 2 }],
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

@@ -30,6 +30,7 @@ export const F112_GrainSpeculator = defineOccupationCard({
     desc: ["Add 1, 3, and 5 to the current Round and place 1 <GRAIN> on each corresponding Round space. At the start of these Rounds, you get the <GRAIN>."],
     cost: {},
     players: "1+",
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

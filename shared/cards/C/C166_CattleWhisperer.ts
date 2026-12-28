@@ -33,6 +33,7 @@ export const C166_CattleWhisperer = defineOccupationCard({
     category: "LIVESTOCK_PROVIDER",
     desc: ["Add 5 and 8 to the current round and place 1 <CATTLE> on each corresponding round space. At the start of these rounds, you get the <CATTLE>."],
     players: "4+",
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

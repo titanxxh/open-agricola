@@ -29,6 +29,7 @@ export const G114_Synergizer = defineOccupationCard({
     cost: {},
     players: "1+",
     implemented: true,
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

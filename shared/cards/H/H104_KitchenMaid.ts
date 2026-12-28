@@ -62,6 +62,7 @@ export const H104_KitchenMaid = defineOccupationCard({
     desc: ["Once you have a Cooking Hearth, alternate placing 1 <GRAIN> and 1 <FOOD> on each remaining even-numbered Round space. At the start of these Rounds, you get the Good."],
     cost: {},
     players: "1+",
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

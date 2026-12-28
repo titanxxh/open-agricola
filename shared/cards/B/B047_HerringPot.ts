@@ -38,6 +38,7 @@ export const B047_HerringPot = defineMinorCard({
     category: 'FOOD_PROVIDER',
     desc: ['Each time you use the __Fishing__ accumulation space, place 1 <FOOD> on each of the next 3 round spaces. At the start of these rounds, you get the <FOOD>.'],
     cost: { clay: 1 },
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

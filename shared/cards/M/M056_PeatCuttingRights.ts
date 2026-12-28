@@ -46,6 +46,7 @@ export const M056_PeatCuttingRights = defineMinorCard({
     prerequisite: "1 Horse",
     implemented: true,
     requiresFarmersOfTheMoor: true,
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

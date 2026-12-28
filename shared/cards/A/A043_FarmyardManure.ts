@@ -77,6 +77,7 @@ export const A043_FarmyardManure = defineMinorCard({
     cost: {},
     prerequisite: '1 Animal',
     evenMoreSet: true,
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

@@ -33,6 +33,7 @@ export const D078_ReedPond = defineMinorCard({
     cost: {},
     prerequisite: '3 Occupations',
     occupationPrerequisites: { min: 3 },
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

@@ -692,6 +692,7 @@ const catalogDeckA: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "prerequisite": "1 Animal",
     "evenMoreSet": true,
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -712,6 +713,7 @@ const catalogDeckA: readonly GeneratedCatalogCardDefinition[] = [
       "min": 2,
       "max": 2
     },
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -727,6 +729,7 @@ const catalogDeckA: readonly GeneratedCatalogCardDefinition[] = [
       "food": 1
     },
     "prerequisite": "Still in Wooden House",
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -743,6 +746,7 @@ const catalogDeckA: readonly GeneratedCatalogCardDefinition[] = [
     },
     "vp": 1,
     "prerequisite": "Exactly 1 Pasture",
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -757,6 +761,7 @@ const catalogDeckA: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {
       "wood": 1
     },
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -1166,6 +1171,7 @@ const catalogDeckA: readonly GeneratedCatalogCardDefinition[] = [
     "occupationPrerequisites": {
       "min": 2
     },
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -1238,6 +1244,7 @@ const catalogDeckA: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {
       "wood": 1
     },
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -1756,6 +1763,7 @@ const catalogDeckA: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -1873,6 +1881,7 @@ const catalogDeckA: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -3345,6 +3354,7 @@ const catalogDeckB: readonly GeneratedCatalogCardDefinition[] = [
     "occupationPrerequisites": {
       "min": 3
     },
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -3390,6 +3400,7 @@ const catalogDeckB: readonly GeneratedCatalogCardDefinition[] = [
         "clay": 2
       }
     ],
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -3410,6 +3421,7 @@ const catalogDeckB: readonly GeneratedCatalogCardDefinition[] = [
         "clay": 1
       }
     ],
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -3426,6 +3438,7 @@ const catalogDeckB: readonly GeneratedCatalogCardDefinition[] = [
     },
     "vp": 2,
     "prerequisite": "2 Vegetable Fields",
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -3447,6 +3460,7 @@ const catalogDeckB: readonly GeneratedCatalogCardDefinition[] = [
       }
     ],
     "vp": 1,
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -3461,6 +3475,7 @@ const catalogDeckB: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {
       "clay": 1
     },
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -3676,6 +3691,7 @@ const catalogDeckB: readonly GeneratedCatalogCardDefinition[] = [
       "Each time you use the __Fishing__ accumulation space, you can pay 1 <GRAIN> to place 1 <FOOD> on each of the next 6 round spaces. At the start of these rounds, you get the <FOOD>."
     ],
     "cost": {},
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -3759,6 +3775,7 @@ const catalogDeckB: readonly GeneratedCatalogCardDefinition[] = [
         "stone": 2
       }
     ],
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -3777,6 +3794,7 @@ const catalogDeckB: readonly GeneratedCatalogCardDefinition[] = [
     "occupationPrerequisites": {
       "min": 2
     },
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -3832,6 +3850,7 @@ const catalogDeckB: readonly GeneratedCatalogCardDefinition[] = [
       "wood": 2
     },
     "vp": 1,
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -3906,6 +3925,7 @@ const catalogDeckB: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "prerequisite": "5 Clay in Your Supply",
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -3943,6 +3963,7 @@ const catalogDeckB: readonly GeneratedCatalogCardDefinition[] = [
       "min": 1
     },
     "implemented": true,
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -3976,6 +3997,7 @@ const catalogDeckB: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {
       "food": 2
     },
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -4099,6 +4121,7 @@ const catalogDeckB: readonly GeneratedCatalogCardDefinition[] = [
     "occupationPrerequisites": {
       "min": 3
     },
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -4217,6 +4240,7 @@ const catalogDeckB: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -4256,6 +4280,7 @@ const catalogDeckB: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -4444,6 +4469,7 @@ const catalogDeckB: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -4618,6 +4644,7 @@ const catalogDeckB: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -4697,6 +4724,7 @@ const catalogDeckB: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -5133,6 +5161,7 @@ const catalogDeckB: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "4+",
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -5226,6 +5255,7 @@ const catalogDeckB: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "4+",
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -6132,6 +6162,7 @@ const catalogDeckC: readonly GeneratedCatalogCardDefinition[] = [
       "reed": 1
     },
     "vp": 1,
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -6154,6 +6185,7 @@ const catalogDeckC: readonly GeneratedCatalogCardDefinition[] = [
         "reed": 1
       }
     ],
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -6168,6 +6200,7 @@ const catalogDeckC: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {
       "clay": 1
     },
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -6183,6 +6216,7 @@ const catalogDeckC: readonly GeneratedCatalogCardDefinition[] = [
       "wood": 1
     },
     "extraVp": true,
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -6197,6 +6231,7 @@ const catalogDeckC: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {
       "wood": 1
     },
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -6499,6 +6534,7 @@ const catalogDeckC: readonly GeneratedCatalogCardDefinition[] = [
       "clay": 2
     },
     "vp": 1,
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -6519,6 +6555,7 @@ const catalogDeckC: readonly GeneratedCatalogCardDefinition[] = [
         "clay": 3
       }
     ],
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -6664,6 +6701,7 @@ const catalogDeckC: readonly GeneratedCatalogCardDefinition[] = [
     "occupationPrerequisites": {
       "min": 1
     },
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -6710,6 +6748,7 @@ const catalogDeckC: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {
       "food": 1
     },
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -6724,6 +6763,7 @@ const catalogDeckC: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {
       "food": 1
     },
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -6742,6 +6782,7 @@ const catalogDeckC: readonly GeneratedCatalogCardDefinition[] = [
     "occupationPrerequisites": {
       "min": 2
     },
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -7303,6 +7344,7 @@ const catalogDeckC: readonly GeneratedCatalogCardDefinition[] = [
       "Place 1 <WOOD> on each of the next 5 round spaces. At the start of these rounds, you get the <WOOD>."
     ],
     "players": "1+",
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -7964,6 +8006,7 @@ const catalogDeckC: readonly GeneratedCatalogCardDefinition[] = [
       "Add 5 and 8 to the current round and place 1 <CATTLE> on each corresponding round space. At the start of these rounds, you get the <CATTLE>."
     ],
     "players": "4+",
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -8880,6 +8923,7 @@ const catalogDeckD: readonly GeneratedCatalogCardDefinition[] = [
     "occupationPrerequisites": {
       "min": 1
     },
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -8898,6 +8942,7 @@ const catalogDeckD: readonly GeneratedCatalogCardDefinition[] = [
     "occupationPrerequisites": {
       "min": 3
     },
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -8932,6 +8977,7 @@ const catalogDeckD: readonly GeneratedCatalogCardDefinition[] = [
       "reed": 1
     },
     "vp": 1,
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -8952,6 +8998,7 @@ const catalogDeckD: readonly GeneratedCatalogCardDefinition[] = [
     "occupationPrerequisites": {
       "min": 2
     },
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -8967,6 +9014,7 @@ const catalogDeckD: readonly GeneratedCatalogCardDefinition[] = [
       "stone": 2
     },
     "vp": 2,
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -8990,6 +9038,7 @@ const catalogDeckD: readonly GeneratedCatalogCardDefinition[] = [
         "reed": 2
       }
     ],
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -9007,6 +9056,7 @@ const catalogDeckD: readonly GeneratedCatalogCardDefinition[] = [
     },
     "vp": 1,
     "prerequisite": "10 Cards* in Front of You",
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -9173,6 +9223,7 @@ const catalogDeckD: readonly GeneratedCatalogCardDefinition[] = [
       "vegetable": 2
     },
     "vp": 3,
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -9466,6 +9517,7 @@ const catalogDeckD: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {
       "wood": 1
     },
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -9501,6 +9553,7 @@ const catalogDeckD: readonly GeneratedCatalogCardDefinition[] = [
     "occupationPrerequisites": {
       "min": 1
     },
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -9653,6 +9706,7 @@ const catalogDeckD: readonly GeneratedCatalogCardDefinition[] = [
     "occupationPrerequisites": {
       "min": 3
     },
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -10046,6 +10100,7 @@ const catalogDeckD: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -10141,6 +10196,7 @@ const catalogDeckD: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -10259,6 +10315,7 @@ const catalogDeckD: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -10624,6 +10681,7 @@ const catalogDeckD: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "3+",
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -11751,6 +11809,7 @@ const catalogDeckE: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "vp": 1,
     "prerequisite": "5 Cards in Play",
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -11766,6 +11825,7 @@ const catalogDeckE: readonly GeneratedCatalogCardDefinition[] = [
       "stone": 1
     },
     "prerequisite": "Major Well",
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -11779,6 +11839,7 @@ const catalogDeckE: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "vp": 1,
     "prerequisite": "1 Stable",
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -11792,6 +11853,7 @@ const catalogDeckE: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "vp": 1,
     "prerequisite": "3 Field Tiles",
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -11807,6 +11869,7 @@ const catalogDeckE: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {
       "wood": 2
     },
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -11824,6 +11887,7 @@ const catalogDeckE: readonly GeneratedCatalogCardDefinition[] = [
       "min": 2,
       "max": 2
     },
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -11840,6 +11904,7 @@ const catalogDeckE: readonly GeneratedCatalogCardDefinition[] = [
     },
     "vp": 1,
     "category": "FOOD_PROVIDER",
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -12758,6 +12823,7 @@ const catalogDeckE: readonly GeneratedCatalogCardDefinition[] = [
       "If you play this card in round 4 or before, place 3 <VEGETABLE> on the space for round 11. At the start of that round, you get the <VEGETABLE>."
     ],
     "players": "1+",
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -12828,6 +12894,7 @@ const catalogDeckE: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -12990,6 +13057,7 @@ const catalogDeckE: readonly GeneratedCatalogCardDefinition[] = [
       "If you play this card in round 4 or before, place 4 <WOOD> and 4 <CLAY> on the space for round 9. At the start of this round, you get the resources."
     ],
     "players": "1+",
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -13002,6 +13070,7 @@ const catalogDeckE: readonly GeneratedCatalogCardDefinition[] = [
       "Alternate placing 1 <WOOD> and 1 <CLAY> on each of the next 6 round spaces, starting with <WOOD>. At the start of these rounds, you get the respective resource."
     ],
     "players": "1+",
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -13255,6 +13324,7 @@ const catalogDeckE: readonly GeneratedCatalogCardDefinition[] = [
       "Select a future round space, subtract the number of the current round from it, and place this many <FOOD> on that space. At the start of that round, you get the <FOOD>."
     ],
     "players": "3+",
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -14332,6 +14402,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "vp": 1,
     "prerequisite": "Stone House",
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -14347,6 +14418,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
       "wood": 1
     },
     "prerequisite": "7 Animals",
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -14364,6 +14436,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "occupationPrerequisites": {
       "max": 0
     },
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -14378,6 +14451,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "vp": 1,
     "prerequisite": "1 planted Field",
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -14813,6 +14887,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
       "food": 1
     },
     "prerequisite": "1 Field",
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -14889,6 +14964,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
       "clay": 1
     },
     "vp": 1,
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -15127,6 +15203,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
       "wood": 2
     },
     "vp": 1,
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -15472,6 +15549,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "players": "1+",
     "implemented": true,
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -15498,6 +15576,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -15511,6 +15590,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -15934,6 +16014,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "3+",
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -15947,6 +16028,7 @@ const catalogDeckF: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "3+",
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -17079,6 +17161,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
       }
     ],
     "vp": 1,
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -17093,6 +17176,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "vp": 1,
     "prerequisite": "2 Field tiles",
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -17109,6 +17193,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "occupationPrerequisites": {
       "min": 3
     },
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -17128,6 +17213,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "vp": 1,
     "isCookery": true,
     "implemented": true,
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -17152,7 +17238,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "occupationPrerequisites": {
       "min": 2
     },
-    "implemented": false,
+    "implemented": true,
     "kind": "minor"
   },
   {
@@ -17242,6 +17328,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
       "wood": 1,
       "clay": 1
     },
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -17274,6 +17361,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
       "clay": 3
     },
     "vp": 2,
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -17663,6 +17751,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     },
     "vp": 1,
     "prerequisite": "Pottery Major Improvement",
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -17692,6 +17781,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {
       "wood": 2
     },
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -18176,6 +18266,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "players": "1+",
     "implemented": true,
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -18256,6 +18347,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "players": "1+",
     "implemented": true,
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -18592,6 +18684,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "3+",
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -18619,6 +18712,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "players": "3+",
     "implemented": false,
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -19694,6 +19788,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "prerequisite": "1 Occupation and 1 Improvement",
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -19709,6 +19804,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
       "stone": 2
     },
     "vp": 2,
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -19728,6 +19824,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "occupationPrerequisites": {
       "min": 3
     },
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -19743,6 +19840,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
       "stone": 3
     },
     "vp": 3,
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -19762,6 +19860,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     "occupationPrerequisites": {
       "min": 4
     },
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -20343,6 +20442,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
       "wood": 1
     },
     "implemented": true,
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -20737,6 +20837,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -20942,6 +21043,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "1+",
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -21562,6 +21664,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "3+",
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -21853,6 +21956,7 @@ const catalogDeckH: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "4+",
+    "placesFutureRoundGoods": true,
     "kind": "occupation"
   },
   {
@@ -22620,6 +22724,7 @@ const catalogDeckM: readonly GeneratedCatalogCardDefinition[] = [
     "prerequisite": "1 Horse",
     "implemented": true,
     "requiresFarmersOfTheMoor": true,
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -22955,6 +23060,7 @@ const catalogDeckM: readonly GeneratedCatalogCardDefinition[] = [
     "vp": 1,
     "implemented": true,
     "requiresFarmersOfTheMoor": true,
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -22971,6 +23077,7 @@ const catalogDeckM: readonly GeneratedCatalogCardDefinition[] = [
     },
     "implemented": true,
     "requiresFarmersOfTheMoor": true,
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -22988,6 +23095,7 @@ const catalogDeckM: readonly GeneratedCatalogCardDefinition[] = [
     "vp": 1,
     "implemented": true,
     "requiresFarmersOfTheMoor": true,
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -23009,6 +23117,7 @@ const catalogDeckM: readonly GeneratedCatalogCardDefinition[] = [
     },
     "implemented": true,
     "requiresFarmersOfTheMoor": true,
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -23025,6 +23134,7 @@ const catalogDeckM: readonly GeneratedCatalogCardDefinition[] = [
     },
     "implemented": true,
     "requiresFarmersOfTheMoor": true,
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -23363,6 +23473,7 @@ const catalogDeckM: readonly GeneratedCatalogCardDefinition[] = [
     "vp": 1,
     "implemented": true,
     "requiresFarmersOfTheMoor": true,
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -24173,6 +24284,7 @@ const catalogDeckM: readonly GeneratedCatalogCardDefinition[] = [
     "vp": 1,
     "implemented": true,
     "requiresFarmersOfTheMoor": true,
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
 ]

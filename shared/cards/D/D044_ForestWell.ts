@@ -39,6 +39,7 @@ export const D044_ForestWell = defineMinorCard({
     vp: 1,
     prerequisite: '2 Occupations',
     occupationPrerequisites: { min: 2 },
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

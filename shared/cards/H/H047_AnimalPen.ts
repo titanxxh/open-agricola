@@ -34,6 +34,7 @@ export const H047_AnimalPen = defineMinorCard({
     vp: 1,
     prerequisite: "4 Occupations",
     occupationPrerequisites: { min: 4 },
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

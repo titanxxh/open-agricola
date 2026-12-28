@@ -66,6 +66,7 @@ export const B076_Ceilings = defineMinorCard({
     prerequisite: "1 Occupation",
     occupationPrerequisites: {"min": 1},
     implemented: true,
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

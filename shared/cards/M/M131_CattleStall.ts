@@ -66,6 +66,7 @@ export const M131_CattleStall = defineMinorCard({
     vp: 1,
     implemented: true,
     requiresFarmersOfTheMoor: true,
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

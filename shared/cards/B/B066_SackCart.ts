@@ -34,6 +34,7 @@ export const B066_SackCart = defineMinorCard({
     cost: { wood: 2 },
     prerequisite: '2 Occupations',
     occupationPrerequisites: { min: 2 },
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

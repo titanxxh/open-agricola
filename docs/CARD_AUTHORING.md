@@ -234,6 +234,7 @@ Tests: `E160_KelpGatherer-session.test.ts` (with `confirmPlayerSwitch`) and `A13
 ### 4.10 Future goods and offers
 
 - Goods on future round spaces: `futureMeeplesNode` (`A046_ClawKnife`).
+- A card whose text places Goods on future round spaces declares `meta.placesFutureRoundGoods: true`, also when it places them only later or from the player's own supply. Stables, fences, fields, rooms, people, guests and tiles are not Goods. A reaction to such a card reads the played card's definition (`G047_CrystalBall`).
 - A one-time future purchase: `scheduleOffersNode` in `onBuy`, with `scheduledOffersRoundStartFlow` on `onRoundStart` (`D069_SmallGreenhouse`).
 - A single-round formula: `effect.timedRules` (`C155_FoodDistributor`).
 

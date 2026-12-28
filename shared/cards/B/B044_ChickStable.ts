@@ -32,6 +32,7 @@ export const B044_ChickStable = defineMinorCard({
     desc: ['Add 3 and 4 to the current round and place 2 <FOOD> on each corresponding round space. At the start of these rounds, you get the <FOOD>.'],
     cost: {},
     altCosts: [{ wood: 1 }, { clay: 1 }],
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

@@ -35,6 +35,7 @@ export const D120_ClayDeliveryman = defineOccupationCard({
     desc: ['Place 1 <CLAY> on each remaining space for rounds 6 to 14. At the start of these rounds, you get the <CLAY>.'],
     cost: {},
     players: '1+',
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

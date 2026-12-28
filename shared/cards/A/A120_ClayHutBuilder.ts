@@ -68,6 +68,7 @@ export const A120_ClayHutBuilder = defineOccupationCard({
       ],
     cost: {},
     players: '1+',
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

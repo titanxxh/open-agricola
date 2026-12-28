@@ -22,6 +22,7 @@ import '../D/D025_WitchesDanceFloor'
 import '../D/D064_BakingCourse'
 import '../M/M085_OvenInstallation'
 import '../classic/CWM/CWM062_BackyardWell'
+import '../G/G047_CrystalBall'
 
 registerAdHocMinorImprovement(new MinorImprovement({
   id: 'TEST_WaresSingle',
@@ -47,6 +48,15 @@ registerAdHocMinorImprovement(new MinorImprovement({
   deck: 'TEST',
   number: 3,
   desc: [],
+}))
+
+registerAdHocMinorImprovement(new MinorImprovement({
+  id: 'TEST_FutureGoods',
+  name: 'Test Future Goods',
+  deck: 'TEST',
+  number: 4,
+  desc: [],
+  placesFutureRoundGoods: true,
 }))
 
 const makePlayer = (overrides: Partial<PlayerState> = {}): PlayerState =>
@@ -91,6 +101,19 @@ const runWaresSalesman = (choice: string) =>
     actionId: 'improvement',
     phase: 'after',
     choice,
+  } as unknown as CardListenerContext)
+
+const crystalBallListener = () =>
+  getRegisteredCardListeners().find((listener) => listener.id === 'G047_CrystalBall-card-placed')!
+
+const runCrystalBall = (cardId: string) =>
+  crystalBallListener().handler({
+    state,
+    player: makePlayer({ minorPlayed: ['G047_CrystalBall'] }),
+    space: {} as ActionSpace,
+    actionId: 'improvement',
+    phase: 'after',
+    ownActionEvents: [{ type: 'card.played', cardId, cardType: 'minor', payment: { resources: {} } }],
   } as unknown as CardListenerContext)
 
 describe('identity metadata migrations', () => {
@@ -219,6 +242,16 @@ describe('identity metadata migrations', () => {
 
     it('does not trigger for major cards without wares metadata', () => {
       expect(runWaresSalesman('major:Major_Well')).toBeUndefined()
+    })
+  })
+
+  describe('G047_CrystalBall', () => {
+    it('uses card metadata for a card that places goods on future round spaces', () => {
+      expect(runCrystalBall('TEST_FutureGoods')?.flow).toMatchObject({ type: 'leaf', actionId: 'gain', params: { food: 1 } })
+    })
+
+    it('does not trigger for cards without that metadata', () => {
+      expect(runCrystalBall('TEST_WaresNone')).toBeUndefined()
     })
   })
 })

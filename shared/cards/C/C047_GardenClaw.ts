@@ -34,6 +34,7 @@ export const C047_GardenClaw = defineMinorCard({
     category: "FOOD_PROVIDER",
     desc: ["Place 1 <FOOD> on each remaining round space, up to three times the number of planted <FIELD> you have. At the start of these rounds, you get the <FOOD>."],
     cost: { wood: 1 },
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

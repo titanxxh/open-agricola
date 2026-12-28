@@ -44,6 +44,7 @@ export const M078_Barge = defineMinorCard({
     improvementPrerequisites: { min: 2 },
     implemented: true,
     requiresFarmersOfTheMoor: true,
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

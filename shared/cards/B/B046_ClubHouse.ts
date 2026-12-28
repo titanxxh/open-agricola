@@ -36,6 +36,7 @@ export const B046_ClubHouse = defineMinorCard({
     cost: {},
     altCosts: [{ wood: 3 }, { clay: 2 }],
     vp: 1,
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

@@ -64,6 +64,7 @@ export const CFL004_EducationalBuilding = definePlayerActionCard({
     artUrl: 'assets/classic/CFL/CFL004.png',
     cost: { clay: 2, reed: 1 },
     desc: ['This card is an additional action space for you only. The first time you send your third or fourth family member to work, you may place that person here. Put alternating <WOOD> and <STONE>, starting with <WOOD>, on each remaining round space. At the start of those rounds, you receive the resource.'],
+    placesFutureRoundGoods: true,
   },
   impl: {
     listeners: [

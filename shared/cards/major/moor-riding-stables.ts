@@ -38,6 +38,7 @@ export const Major_Moor_RidingStables = defineMajorCard({
       'Place 1 <FOOD> on each remaining round space.',
       'At the start of each round, gain that <FOOD> if you have at least 2<HORSE>.',
     ],
+    placesFutureRoundGoods: true,
   } satisfies CardSourceMetaInput,
   impl: cardImpl,
 })

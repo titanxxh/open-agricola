@@ -48,6 +48,7 @@ export const M079_PeatSled = defineMinorCard({
     },
     implemented: true,
     requiresFarmersOfTheMoor: true,
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

@@ -56,6 +56,7 @@ export const M094_PeatBath = defineMinorCard({
     vp: 1,
     implemented: true,
     requiresFarmersOfTheMoor: true,
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

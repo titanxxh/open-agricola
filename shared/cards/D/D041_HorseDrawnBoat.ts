@@ -50,6 +50,7 @@ export const D041_HorseDrawnBoat = defineMinorCard({
     cost: { wood: 2 },
     prerequisite: '3 Occupations',
     occupationPrerequisites: { min: 3 },
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

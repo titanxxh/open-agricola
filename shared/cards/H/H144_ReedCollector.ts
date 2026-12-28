@@ -29,6 +29,7 @@ export const H144_ReedCollector = defineOccupationCard({
     desc: ["Place 1 <REED> on each of the next 4 Round spaces. At the start of these Rounds, you get the <REED>."],
     cost: {},
     players: "3+",
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

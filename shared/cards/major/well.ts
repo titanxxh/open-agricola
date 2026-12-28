@@ -28,6 +28,7 @@ export const Major_Well = defineMajorCard({
   extraVp: false,
   wellIdentity: true,
   desc: ['[Put 1 <FOOD> on the 5 next turns. At the start of each turn, collect the <FOOD>]'],
+  placesFutureRoundGoods: true,
 },
   impl: buildWellImpl('Major_Well'),
 })
@@ -43,6 +44,7 @@ export const Major_Well2 = defineMajorCard({
   extraVp: false,
   wellIdentity: true,
   desc: ['[Put 1 <FOOD> on the 5 next turns. At the start of each turn, collect the <FOOD>]'],
+  placesFutureRoundGoods: true,
 },
   impl: buildWellImpl('Major_Well2'),
 })

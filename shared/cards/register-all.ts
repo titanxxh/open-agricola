@@ -1279,6 +1279,7 @@ import { G043_FoodStorehouse } from './G/G043_FoodStorehouse'
 import { G044_Potatoes } from './G/G044_Potatoes'
 import { G045_OvergrownPond } from './G/G045_OvergrownPond'
 import { G046_BeanHole } from './G/G046_BeanHole'
+import { G047_CrystalBall } from './G/G047_CrystalBall'
 import { G048_CoarseGrain } from './G/G048_CoarseGrain'
 import { G049_ClayTablet } from './G/G049_ClayTablet'
 import { G050_DovetailJoints } from './G/G050_DovetailJoints'
@@ -2974,6 +2975,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'G044_Potatoes': G044_Potatoes.impl,
   'G045_OvergrownPond': G045_OvergrownPond.impl,
   'G046_BeanHole': G046_BeanHole.impl,
+  'G047_CrystalBall': G047_CrystalBall.impl,
   'G048_CoarseGrain': G048_CoarseGrain.impl,
   'G049_ClayTablet': G049_ClayTablet.impl,
   'G050_DovetailJoints': G050_DovetailJoints.impl,

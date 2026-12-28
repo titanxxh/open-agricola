@@ -32,6 +32,7 @@ export const C074_PrivateForest = defineMinorCard({
     cost: { food: 2 },
     prerequisite: "1 Occupation",
     occupationPrerequisites: { min: 1 },
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

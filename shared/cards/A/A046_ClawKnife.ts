@@ -41,6 +41,7 @@ export const A046_ClawKnife = defineMinorCard({
     cost: { wood: 1 },
     vp: 1,
     prerequisite: 'Exactly 1 Pasture',
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

@@ -42,6 +42,7 @@ export const E139_BunnyBreeder = defineOccupationCard({
     category: 'FOOD_PROVIDER',
     desc: ['Select a future round space, subtract the number of the current round from it, and place this many <FOOD> on that space. At the start of that round, you get the <FOOD>.'],
     players: '3+',
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

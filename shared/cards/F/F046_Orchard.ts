@@ -36,6 +36,7 @@ export const F046_Orchard = defineMinorCard({
     cost: {},
     vp: 1,
     prerequisite: "1 planted Field",
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

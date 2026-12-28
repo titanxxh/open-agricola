@@ -46,6 +46,7 @@ export const C043_FarmBuilding = defineMinorCard({
       ],
     cost: { clay: 1, reed: 1 },
     vp: 1,
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

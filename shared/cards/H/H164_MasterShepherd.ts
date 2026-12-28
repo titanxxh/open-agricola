@@ -32,6 +32,7 @@ export const H164_MasterShepherd = defineOccupationCard({
     desc: ["Place 1 <SHEEP> on each of the next 3 Round spaces. At the start of these Rounds, you get the <SHEEP>."],
     cost: {},
     players: "4+",
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

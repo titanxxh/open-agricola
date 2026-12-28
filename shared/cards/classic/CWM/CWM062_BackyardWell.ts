@@ -61,6 +61,7 @@ export const CWM062_BackyardWell = defineMinorCard({
     ],
     artUrl: 'assets/classic/CWM/CWM062.png',
     implemented: true,
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

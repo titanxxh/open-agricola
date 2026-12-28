@@ -271,6 +271,7 @@ export const majorCardDefinitionsList: readonly (MajorCardDisplay & { kind: 'maj
     "desc": [
       "[Put 1 <FOOD> on the 5 next turns. At the start of each turn, collect the <FOOD>]"
     ],
+    "placesFutureRoundGoods": true,
     "kind": "major"
   },
   {
@@ -591,6 +592,7 @@ export const majorCardDefinitionsList: readonly (MajorCardDisplay & { kind: 'maj
     "desc": [
       "[Put 1 <FOOD> on the 5 next turns. At the start of each turn, collect the <FOOD>]"
     ],
+    "placesFutureRoundGoods": true,
     "kind": "major"
   },
   {
@@ -1048,6 +1050,7 @@ export const majorCardDefinitionsList: readonly (MajorCardDisplay & { kind: 'maj
       "Place 1 <FOOD> on each remaining round space.",
       "At the start of each round, gain that <FOOD> if you have at least 2<HORSE>."
     ],
+    "placesFutureRoundGoods": true,
     "kind": "major"
   },
   {

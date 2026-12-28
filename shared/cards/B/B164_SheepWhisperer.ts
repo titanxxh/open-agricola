@@ -33,6 +33,7 @@ export const B164_SheepWhisperer = defineOccupationCard({
     desc: ['Add 2, 5, 8, and 10 to the current round and place 1 <SHEEP> on each corresponding round space. At the start of these rounds, you get the <SHEEP>.'],
     cost: {},
     players: '4+',
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })

@@ -30,6 +30,7 @@ export const H043_CarpPond = defineMinorCard({
     desc: ["Place 1 <FOOD> on each remaining odd-numbered Round space. At the start of these Rounds, you get the <FOOD>."],
     cost: {},
     prerequisite: "1 Occupation and 1 Improvement",
+    placesFutureRoundGoods: true,
   },
   impl: cardImpl,
 })
