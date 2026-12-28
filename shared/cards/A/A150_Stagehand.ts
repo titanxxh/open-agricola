@@ -19,8 +19,8 @@ const listener: CardListenerRegistration = {
         optional: true,
         children: [
           { type: 'leaf', actionId: 'fence', sourceCard: CARD_ID },
-          { type: 'leaf', actionId: 'stables', sourceCard: CARD_ID, actionContext: { trueAction: false } },
-          { type: 'leaf', actionId: 'construct', sourceCard: CARD_ID, actionContext: { trueAction: false } },
+          { type: 'leaf', actionId: 'stables', sourceCard: CARD_ID },
+          { type: 'leaf', actionId: 'construct', sourceCard: CARD_ID },
         ],
       },
       sourceCard: CARD_ID,
