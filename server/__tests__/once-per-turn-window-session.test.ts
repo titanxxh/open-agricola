@@ -9,33 +9,33 @@ import { chooseSupplyWorkerTurn, takeNormalWorkerTurn } from './_helpers/supply-
 import { goodsOf, ok } from './_helpers/single-card-session'
 
 const SCHOOL = 'CWM112_VillageSchool'
-const BUILDER = 'E086_PenBuilder'
-const PAY = 'E86-pen-builder-anytime'
+const MARKET = 'B069_PottersMarket'
+const PAY = 'B69-potters-market-anytime'
 const HAND = ['A119_FirewoodCollector', 'A131_CraftTeacher', 'A088_HedgeKeeper']
 
 const start = (opponentDone = false) => mixedSession(5, (state, player, opponent) => {
-  player.minorPlayed = [SCHOOL]
-  player.occupationPlayed = [BUILDER]
+  player.minorPlayed = [SCHOOL, MARKET]
+  player.occupationPlayed = []
   player.occupationHand = [...HAND]
   player.minorHand = ['__test_placeholder__']
-  player.resources.wood = 5
+  Object.assign(player.resources, { clay: 15, food: 20 })
   if (opponentDone) markAllWorkersUsed(state, opponent)
 })
 const discount = (response: SessionResponse) => sessionOptions(response).find(option => option.sourceCard === SCHOOL)
 const payWithSchool = (session: GameSession, card: string) => {
-  const before = goodsOf(session.getState()).wood
+  const before = goodsOf(session.getState()).clay
   const offer = ok(session.takeAnytimeAction(0, PAY))
   const option = discount(offer)
   expect(option, JSON.stringify(offer.interaction)).toBeDefined()
   const paid = choose(session, choose(session, offer, option!.value), `occ:${card}`)
-  expect(goodsOf(paid).wood).toBe(before)
+  expect(goodsOf(paid).clay).toBe(before - 2)
   return paid
 }
 const expectFullPrice = (session: GameSession) => {
-  const before = goodsOf(session.getState()).wood
+  const before = goodsOf(session.getState()).clay
   const paid = ok(session.takeAnytimeAction(0, PAY))
   expect(discount(paid)).toBeUndefined()
-  expect(goodsOf(paid).wood).toBe(before - 1)
+  expect(goodsOf(paid).clay).toBe(before - 3)
 }
 
 it('counts a use before placing a person as the use of that turn', () => {
