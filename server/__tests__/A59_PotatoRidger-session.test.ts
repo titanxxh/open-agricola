@@ -1,4 +1,5 @@
 import { describe, expect, it, afterEach } from 'vitest'
+import { cardSession, disposeCardSessions, endRound, field, goodsOf, playMinor, settle } from './_helpers/single-card-session'
 import { GameSession } from '../game/authoritative-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import { runCardEffectHook } from '../../shared/cards/card-effects'
@@ -167,4 +168,44 @@ describe('ae-negative-08-fields', () => {
   it('A059 N5 optional decline at three preserves vegetables and stale exchange is rejected', () => { const s = potato(2); const r = cardFlow(s, end(s), RIDGER, false); assert.deepEqual(potatoResult(r), [3, 36]); assertRejectedUnchanged(s, () => s.resolveChoice(0, 'invalid-exchange-two-vegetables')) })
   it('A059 N6 three actual vegetable fields harvest once and exchange one from stock eight', () => { const s = potato(5, [2, 2, 2]); const r = cardFlow(s, end(s), RIDGER); assert.deepEqual(potatoResult(r), [7, 42]); assert.deepEqual(remaining(r), [1, 1, 1]) })
   it('A059 N8 actual harvest undo capability is recorded with native snapshot and retry', () => { const s = potato(2); const pending = end(s); const snapshot = undoRuleSnapshot(pending); const undone = s.undoStep(); save('A059-N8-undo', { pending, undone }); if (!undone.ok) { assert.deepEqual(JSON.parse(undoRuleSnapshot(undone)), JSON.parse(snapshot)); cardFlow(s, s.getState(), RIDGER); assert.deepEqual(potatoResult(s.getState()), [2, 42]) } else { assert.equal(undone.state.players[0]!.resources.vegetable, 3); const r = cardFlow(s, undone, RIDGER); assert.deepEqual(potatoResult(r), [2, 42]) } })
+})
+
+describe('A059_PotatoRidger reacts to every harvest of vegetables', () => {
+  afterEach(disposeCardSessions)
+  const bumperCrop = (vegetables: number, vegetableFields: number) => {
+    const s = cardSession({ round: 5 }, p => {
+      p.minorHand = ['E025_BumperCrop']; p.minorPlayed = ['A059_PotatoRidger']; p.pastures = []
+      p.resources.vegetable = vegetables; p.resources.food = 0
+      p.fields = [field(0, 1, 'grain', 2), field(0, 2, 'grain', 2), ...Array.from({ length: vegetableFields }, (_, i) => field(0, 3 + i, 'vegetable', 2))]
+    })
+    return { s, r: settle(s, playMinor(s, 'E025_BumperCrop')) }
+  }
+
+  it('the E025_BumperCrop field phase forces the trade at 4+ vegetables', () => {
+    const { r } = bumperCrop(3, 2)
+    expect(goodsOf(r)).toMatchObject({ vegetable: 4, food: 6 })
+  })
+
+  it('the E025_BumperCrop field phase offers the trade at exactly 3 vegetables', () => {
+    const { s, r } = bumperCrop(2, 1)
+    expect(goodsOf(r)).toMatchObject({ vegetable: 3, food: 0 })
+    expect(r.interaction.stateId === 'wait' && r.interaction.sourceCard).toBe('A059_PotatoRidger')
+    const traded = s.resolveChoice(0, (r.interaction.stateId === 'wait' && r.interaction.request.kind === 'choice' && r.interaction.request.options.find(o => o.value !== '__skip__')?.value) || '')
+    expect(traded.ok, traded.ok ? '' : traded.error).toBe(true)
+    expect(goodsOf(traded)).toMatchObject({ vegetable: 2, food: 6 })
+  })
+
+  it('a field phase that takes no vegetables stays silent', () => {
+    const { r } = bumperCrop(4, 0)
+    expect(goodsOf(r)).toMatchObject({ vegetable: 4, food: 0 })
+  })
+
+  it('the harvest trades only once', () => {
+    const s = cardSession({ round: 4 }, (p, st) => {
+      for (const q of st.players) q.resources.food = 20
+      p.minorPlayed = ['A059_PotatoRidger']; p.pastures = []; p.resources.vegetable = 3
+      p.fields = [field(0, 3, 'vegetable', 2)]
+    })
+    expect(goodsOf(endRound(s))).toMatchObject({ vegetable: 3, food: 22 })
+  })
 })

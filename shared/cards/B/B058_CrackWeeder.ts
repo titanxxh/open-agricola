@@ -9,9 +9,11 @@ const cardImpl = {
   id: CARD_ID,
   onBuy: (_state, _player) => gainLeaf(CARD_ID, { food: 1 }),
   onAfterReap: (state, player) => {
-    const vegFields = state.harvestReapSummary?.[player.id]?.vegetableFields ?? 0
-    if (vegFields <= 0) return
-    return gainLeaf(CARD_ID, { food: vegFields })
+    const vegetables = (state.harvestReapSummary?.[player.id]?.harvestedCrops ?? [])
+      .filter((entry) => entry.crop === 'vegetable' && !entry.nonField)
+      .reduce((sum, entry) => sum + entry.amount, 0)
+    if (vegetables <= 0) return
+    return gainLeaf(CARD_ID, { food: vegetables })
   },
 },
   reaches: [] as readonly string[],
