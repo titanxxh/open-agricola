@@ -159,6 +159,7 @@ describe('reap action private-field-phase trigger', () => {
           actionId: 'gain',
           params: { vegetable: 1 },
           sourceCard: 'E068_CherryOrchard',
+          targetPlayerId: 'p1',
           choiceLabelKey: undefined,
           choiceLabelParams: undefined,
         }],
