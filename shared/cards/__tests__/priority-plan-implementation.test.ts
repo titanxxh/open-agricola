@@ -91,6 +91,7 @@ describe('priority plan implementations', () => {
     const player = createPlayer()
     player.minorPlayed = ['A081_InterimStorage']
     const space = createSpace('clay-pit')
+    space.gainPerRound = { clay: 1 }
     space.resources.clay = 2
 
     const result = executeCardListener(listener!, {

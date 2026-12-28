@@ -1,3 +1,6 @@
+import type { GameSession as QuarrySession, SessionResponse as QuarryResponse } from '../game/authoritative-session'
+import { createWorkSession as createQuarrySession, revealRoundSpaces as revealQuarry } from './_helpers/session-fixtures'
+import { setWorkersAtHome as setQuarryWorkersAtHome } from '../../shared/domain/player'
 import { CardRegistry as TestCardRegistry } from '../../shared/cards/registry'
 import { withActiveRegistry } from '../../shared/cards/active-registry'
 import { createOfficialCardRegistry } from '../../shared/cards/__tests__/card-environment'
@@ -54,7 +57,7 @@ const createSpace = (
     nameKey: `actions.${id}.name`,
     descriptionKey: `actions.${id}.description`,
     roundAvailable: 1,
-    gainPerRound: {},
+    gainPerRound: Object.fromEntries(Object.entries(resources).filter(([, count]) => (count ?? 0) > 0).map(([resource]) => [resource, 1])),
     canBeExecutedByPlayer: () => true,
     execute: () => ({ type: 'ok' as const }),
     resources: {
@@ -382,4 +385,56 @@ describe('ae-negative-29-exchanges', () => {
   it('B146 N1 real discard rejects a played card and discards exactly one hand card before receiving one extra wood', () => { const s = illusion(), p = pending(s, ok(s.takeAction(0, 'forest')), 'B146_Illusionist'), accepted = choose(s, p, o => o.value !== '__skip__'), bad = assertRejectedUnchanged(s, () => s.resolveChoice(0, 'occ:B146_Illusionist')), r = finish(s, ok(s.resolveChoice(0, 'occ:A116_WoodCutter'))); assert.equal(r.state.players[0]!.resources.wood, 4); assert.deepEqual(r.state.players[0]!.occupationHand, []); assert.deepEqual(r.state.players[0]!.minorHand, ['C004_WritingBoards']); assert.ok(r.state.players[0]!.occupationPlayed.includes('B146_Illusionist')); save('B146-N1', { p, accepted, bad, r }); });
   it('B146 N2 decline and Lantern House preserve the actual hand without bonus wood', () => { const s = illusion(), p = pending(s, ok(s.takeAction(0, 'forest')), 'B146_Illusionist'), decline = finish(s, choose(s, p, o => o.value === '__skip__')); assert.equal(decline.state.players[0]!.resources.wood, 3); assert.deepEqual(decline.state.players[0]!.occupationHand, ['A116_WoodCutter']); const t = illusion(true, true), blocked = action(t, 0, 'forest'); assert.equal(blocked.state.players[0]!.resources.wood, 3); assert.deepEqual(blocked.state.players[0]!.occupationHand, ['A116_WoodCutter']); save('B146-N2', { p, decline, blocked }); });
   it('B146 N3 held Illusionist actual opponent wood and food accumulation cannot discard the owner hand', () => { const s = illusion(false), hand = action(s, 0, 'forest'); assert.equal(hand.state.players[0]!.resources.wood, 3); const t = illusion(), first = action(t, 0, 'grain-seeds'), opponent = action(t, 1, 'forest'); assert.equal(opponent.state.players[1]!.resources.wood, 3); assert.deepEqual(opponent.state.players[0]!.occupationHand, ['A116_WoodCutter']); const q = illusion(), food = action(q, 0, 'fishing'); assert.deepEqual(food.state.players[0]!.occupationHand, ['A116_WoodCutter']); save('B146-N3', { hand, first, opponent, food }); });
+})
+
+describe('B146_Illusionist reads the accumulating type of the space', () => {
+  const CARD = 'B146_Illusionist'
+  const sessions: QuarrySession[] = []
+  afterEach(() => sessions.splice(0).forEach(s => s.dispose()))
+  const quarrySession = (clay: number) => {
+    const s = createQuarrySession({ seed: 9411, options: { playerCount: 3 }, configure: state => {
+      state.round = 11
+      state.currentPlayerIndex = 0
+      for (const p of state.players) {
+        setQuarryWorkersAtHome(state, p, 2)
+        Object.assign(p, { minorHand: ['__test_placeholder__'], occupationHand: ['__test_placeholder__'], minorPlayed: [], occupationPlayed: [], improvements: [], cardStates: {} })
+        Object.assign(p.resources, { wood: 0, clay: 0, reed: 0, stone: 0, food: 10 })
+      }
+      const owner = state.players[0]!
+      owner.occupationPlayed = [CARD]; owner.occupationHand = ['A116_WoodCutter']
+      revealQuarry(state, 'eastern-quarry')
+      Object.assign(state.actionSpaces.find(a => a.id === 'eastern-quarry')!.resources, { stone: 1, clay })
+    } })
+    sessions.push(s)
+    return s
+  }
+  const useQuarry = (clay: number) => {
+    const s = quarrySession(clay)
+    let r: QuarryResponse = s.takeAction(0, 'eastern-quarry')
+    for (let i = 0; i < 4 && r.ok && r.interaction.stateId === 'wait' && r.interaction.request.kind === 'choice'; i++) {
+      const options = r.interaction.request.options
+      const pick = options.find(o => o.value.startsWith('occ:')) ?? options.find(o => !o.value.startsWith('__'))
+      if (!pick) break
+      r = s.resolveChoice(0, pick.value)
+    }
+    assert.ok(r.ok, r.ok ? '' : r.error)
+    return r
+  }
+
+  it('a Quarry that also holds clay put back by another card gives 1 more stone', () => {
+    const r = useQuarry(2)
+    assert.deepEqual([r.state.players[0]!.resources.stone, r.state.players[0]!.resources.clay], [2, 2])
+  })
+
+  it('a Quarry holding only stone gives 1 more stone', () => {
+    const r = useQuarry(0)
+    assert.deepEqual([r.state.players[0]!.resources.stone, r.state.players[0]!.resources.clay], [2, 0])
+  })
+
+  it('the Meeting Place is not an accumulation space and offers nothing', () => {
+    const s = quarrySession(0)
+    const r = s.takeAction(0, 'meeting-place')
+    assert.ok(r.ok)
+    assert.notEqual(r.interaction.stateId === 'wait' && r.interaction.sourceCard, CARD)
+  })
 })
