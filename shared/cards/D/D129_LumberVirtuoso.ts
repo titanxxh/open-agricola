@@ -1,6 +1,6 @@
 import { defineOccupationCard } from '../card-source'
 import type { ActionFlow } from '../../contract/types'
-import { canStartAfterFee } from '../helpers/granted-action'
+import { canStartAfterFee, canStartGrantedAction } from '../helpers/granted-action'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'D129_LumberVirtuoso'
@@ -12,6 +12,8 @@ const cardImpl = {
     if (player.resources.wood < 5) return
 
     const excessWood = player.resources.wood - 5
+    const discardExcess = { cardId: CARD_ID, actionId: 'discard-goods', params: { wood: excessWood } }
+    if (excessWood > 0 && !canStartGrantedAction(discardExcess, state, player, ctx?.actionHooks)) return
 
     const options: ActionFlow[] = []
     const canStart = (actionId: string, actionContext?: Record<string, unknown>) => canStartAfterFee({
@@ -22,7 +24,7 @@ const cardImpl = {
       ? {
           type: 'seq',
           children: [
-            { type: 'leaf', actionId: 'pay', sourceCard: CARD_ID, params: { wood: excessWood } },
+            { type: 'leaf', actionId: discardExcess.actionId, sourceCard: CARD_ID, params: { ...discardExcess.params } },
             { type: 'leaf', actionId: 'stables', sourceCard: CARD_ID },
           ],
         }
@@ -34,7 +36,7 @@ const cardImpl = {
         ? {
             type: 'seq',
             children: [
-              { type: 'leaf', actionId: 'pay', sourceCard: CARD_ID, params: { wood: excessWood } },
+              { type: 'leaf', actionId: discardExcess.actionId, sourceCard: CARD_ID, params: { ...discardExcess.params } },
               { type: 'leaf', actionId: 'construct', sourceCard: CARD_ID, actionContext: { allowedRoomTypes: ['wood'] } },
             ],
           }
