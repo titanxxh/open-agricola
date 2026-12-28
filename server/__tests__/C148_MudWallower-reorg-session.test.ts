@@ -3,6 +3,7 @@ import { GameSession } from '../game/authoritative-session'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import { revealRoundSpaces } from './_helpers/session-fixtures'
+import { computeAnimalZones } from '../../shared/domain/animal-zones'
 
 const CARD_ID = 'C148_MudWallower'
 
@@ -75,6 +76,53 @@ describe('C148_MudWallower reorg-after sync (zone-based)', () => {
         cardId: CARD_ID,
       }),
     ]))
+  })
+
+  for (const withReserve of [true, false]) it(`counts only its own pig ${withReserve ? 'while Wildlife Reserve holds another boar' : 'without other card animals'}`, () => {
+    const session = new GameSession(148, undefined, { playerCount: 4 })
+    stabilizeRandomHands(session.state.players)
+    const state = session.getState().state
+    state.currentPlayerIndex = 0
+    state.round = 12
+    const player = state.players[0]!
+    setWorkersAtHome(state, player, 2)
+    state.players.forEach((p, index) => {
+      p.minorHand = [`__c148_minor_p${index + 1}__`]
+      p.occupationHand = [`__c148_occupation_p${index + 1}__`]
+    })
+    player.occupationPlayed = [CARD_ID]
+    player.minorPlayed = withReserve ? ['C011_WildlifeReserve'] : []
+    player.houseAnimals = {}
+    player.stableTiles = []
+    player.pastures = [{ id: 'p1', size: 1, tiles: [{ row: 0, col: 4 }], stables: 0, animalType: null, animalCount: 0 }]
+    player.fenceSegments = ['H-0-4', 'H-1-4', 'V-0-4', 'V-0-5'].map(edge => ({ edge, type: 'fence' as const, source: { kind: 'own' as const, ownerPlayerId: player.id } }))
+    player.cardStates = {
+      [CARD_ID]: { counters: { counter: 0, held: 1 } },
+      ...(withReserve ? { C011_WildlifeReserve: { extraData: { animalCounts: { boar: 1 } } } } : {}),
+    }
+    player.resources = { ...player.resources, boar: withReserve ? 2 : 1, sheep: 0 }
+    state.actionSpaces.find(a => a.id === 'sheep-market')!.resources.sheep = 1
+    revealRoundSpaces(state, 'sheep-market')
+    session.loadState(state)
+
+    const zoneCounts = () => session.withCtx(() => computeAnimalZones(session.state.players[0]!, session.state))
+      .filter(zone => zone.zoneType === 'card')
+      .map(zone => [zone.id, zone.animalCount, zone.capacity])
+    const expectedZones = [[`card:${CARD_ID}`, 1, 1], ...(withReserve ? [['card:C011_WildlifeReserve', 1, 3]] : [])]
+    expect(zoneCounts()).toHaveLength(expectedZones.length)
+    expect(zoneCounts()).toEqual(expect.arrayContaining(expectedZones))
+
+    let r = session.takeAction(0, 'sheep-market')
+    expect(r.interaction.stateId === 'wait' && r.interaction.request.kind).toBe('animal-reorg')
+    const one = (id: string, zoneType: string, animalType: string) => ({ id, zoneType, animalType, animalCount: 1, animalCounts: { [animalType]: 1 } })
+    r = session.resolveChoice(0, 'confirm', [
+      one('house:2-0', 'house', 'boar'),
+      one('p1', 'pasture', 'sheep'),
+      ...(withReserve ? [one('card:C011_WildlifeReserve', 'card', 'boar')] : []),
+    ] as unknown as Record<string, unknown>)
+    expect(r.ok, r.error).toBe(true)
+    expect(r.state.players[0]!.cardStates[CARD_ID]?.counters?.held).toBe(0)
+    expect(r.state.players[0]!.resources.boar).toBe(withReserve ? 2 : 1)
   })
 
   it('C148 S3: rejects a sheep card-zone submission atomically and accepts a legal retry', () => {
