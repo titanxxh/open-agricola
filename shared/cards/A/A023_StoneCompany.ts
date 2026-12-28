@@ -9,7 +9,7 @@ const QUARRY_SPACES = new Set(['eastern-quarry', 'western-quarry'])
 const listener: CardListenerRegistration = {
   id: 'A23-stone-company-after-collect',
   cardIds: [CARD_ID],
-  phases: ['after'],
+  phases: ['immediatelyAfter'],
   actionSpaces: 'all',
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (!context.space || !QUARRY_SPACES.has(context.space.id)) return

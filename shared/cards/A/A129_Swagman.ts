@@ -17,7 +17,7 @@ const TRIGGER_PAIRS: Record<string, string> = {
 const listener: CardListenerRegistration = {
   id: 'A129-swagman-after-place-farmer',
   cardIds: [CARD_ID],
-  phases: ['after'],
+  phases: ['immediatelyAfter'],
   actionSpaces: 'all',
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (isJumpChainContains(context, CARD_ID)) return

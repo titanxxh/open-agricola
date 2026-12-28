@@ -92,7 +92,11 @@ describe('releasing the person using two spaces', () => {
       }) } : undefined,
     }] } } })
     sessions.push(session)
-    const pending = session.takeAction(0, 'grain-seeds')
+    const ordered = session.takeAction(0, 'grain-seeds')
+    expect(ordered.interaction.stateId === 'wait' && ordered.interaction.request.kind).toBe('select-trigger')
+    const linked = choose(session, ordered, source)
+    expect(linked.interaction.stateId === 'wait' && linked.interaction.request.kind).toBe('select-trigger')
+    const pending = choose(session, linked, SWAGMAN)
     expect(pending.interaction.stateId === 'wait' && pending.interaction.sourceCard).toBe(SWAGMAN)
     expect(space(pending.state, 'day-laborer').takenBy[0]?.synthetic?.linkedWorkerId).toBe('1')
     expect(space(pending.state, 'fishing').blockedBy).toMatchObject([{ playerId: 'p1', workerId: '1' }])
