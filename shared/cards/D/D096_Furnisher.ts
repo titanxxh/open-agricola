@@ -1,6 +1,7 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
+import { canStartGrantedAction } from '../helpers/granted-action'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 import { PaymentSolver } from '../../actions/payment'
@@ -15,6 +16,7 @@ const afterConstructListener: CardListenerRegistration = {
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const roomsBuilt = getRoomsBuiltThisAction(context)
     if (roomsBuilt <= 0) return
+    if (!canStartGrantedAction({ cardId: CARD_ID, actionId: 'improvement', actionContext: { trueAction: false } }, context.state, context.player, context.actionHooks)) return
 
     return {
       flow: {
