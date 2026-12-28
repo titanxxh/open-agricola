@@ -3,6 +3,10 @@ import type { CardListenerRegistration, CardListenerContext } from '../card-list
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { isCardFlagged } from '../helpers/card-state'
 import { peopleLeftToPlace } from '../../actions/guest-turns'
+import { bakeBreadAction } from '../../actions/effects/bake-bread'
+import { isActionDoableInFlowContext } from '../../actions/flow'
+import { getActionDefinition } from '../../actions/index'
+import { createSyntheticActionSpace } from '../../domain/space'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'E062_SourDough'
@@ -18,6 +22,11 @@ const anytimeListener: CardListenerRegistration = {
       (p) => peopleLeftToPlace(context.state, p, context.actionHooks) > 0,
     )
     if (!allPlayersHaveWorkers) return
+    if (!isActionDoableInFlowContext({
+      state: context.state, player: context.player, actionHooks: context.actionHooks, sourceCard: CARD_ID,
+      space: createSyntheticActionSpace(CARD_ID), actionId: bakeBreadAction.id, action: bakeBreadAction,
+      resolveAction: getActionDefinition,
+    })) return
     return {
       flow: {
         type: 'seq',
