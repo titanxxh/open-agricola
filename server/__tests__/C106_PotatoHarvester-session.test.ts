@@ -66,7 +66,16 @@ describe('C106_PotatoHarvester session', () => {
     player.occupationPlayed.push(CARD_ID)
 
     state.harvestReapSummary = {
-      [player.id]: { resources: { vegetable: 3 }, grainFields: 0, vegetableFields: 3 },
+      [player.id]: {
+        resources: { vegetable: 4 },
+        grainFields: 0,
+        vegetableFields: 2,
+        harvestedCrops: [
+          { row: 0, col: 0, crop: 'vegetable', amount: 2, sources: ['base', 'D072_StableManure'] },
+          { row: 0, col: 1, crop: 'vegetable', amount: 1, sources: ['base'] },
+          { row: 0, col: 4, crop: 'vegetable', amount: 1, sources: ['base'], nonField: true },
+        ],
+      },
     }
 
     const flow = session.withCtx(() => runCardEffectHook(state, player, CARD_ID, 'onAfterReap'))
@@ -112,6 +121,56 @@ describe('C106_PotatoHarvester session', () => {
 
     const player = session.getState().state.players[0]!
     expect(player.resources.food).toBe(foodBefore + 2 - 2)
+  })
+
+  it('integration: Stable Manure taking 2 vegetables from 1 field grants 2 food', () => {
+    const session = setupForHarvest({
+      vegetableFields: [{ row: 0, col: 1, stacks: [{ kind: 'vegetable', remaining: 2 }] }],
+    })
+    const state = session.getState().state
+    state.players[0]!.minorPlayed = ['D072_StableManure']
+    state.players[0]!.stableTiles = [{ row: 2, col: 2 }]
+    session.loadState(state)
+
+    let r = session.performRoundEnd()
+    assert.ok(r.ok && r.interaction.stateId === 'wait')
+    expect(r.interaction.sourceCard).toBe('D072_StableManure')
+    const accept = (r.interaction.request as { options: Array<{ value: string }> }).options[0]!.value
+    r = session.resolveChoice(0, accept)
+    assert.ok(r.ok && r.interaction.stateId === 'wait')
+    r = session.commitSelectionChoice(0, { positions: [{ row: 0, col: 1 }] })
+    assert.ok(r.ok)
+
+    const player = r.state.players[0]!
+    expect(player.resources.vegetable).toBe(2)
+    expect(player.fields[0]!.stacks).toEqual([])
+    const gains = r.state.events
+      .filter(e => e.type === 'resource.moved' && (e as { sourceCardId?: string }).sourceCardId === CARD_ID)
+      .map(e => (e as { resources?: unknown }).resources)
+    expect(gains).toEqual([{ food: 2 }])
+  })
+
+  it('integration: a vegetable reaped from a No-Till farmyard space is not from a field', () => {
+    const session = setupForHarvest({
+      vegetableFields: [{ row: 0, col: 1, stacks: [{ kind: 'vegetable', remaining: 1 }] }],
+    })
+    const state = session.getState().state
+    state.players[0]!.minorPlayed = ['M111_NoTillFarming']
+    state.players[0]!.farmyardSpaceStates = [
+      { spaceKey: '0-4', sourceCardId: 'M111_NoTillFarming', kind: 'non-field-crop-space', crop: { kind: 'vegetable', remaining: 1 } },
+    ]
+    session.loadState(state)
+
+    autoAdvanceRoundEnd(session, {
+      onChoice: (intx, sess) => sess.resolveChoice(intx.playerIndex, 'ok'),
+    })
+
+    const after = session.getState().state
+    expect(after.players[0]!.resources.vegetable).toBe(2)
+    const gains = after.events
+      .filter(e => e.type === 'resource.moved' && (e as { sourceCardId?: string }).sourceCardId === CARD_ID)
+      .map(e => (e as { resources?: unknown }).resources)
+    expect(gains).toEqual([{ food: 1 }])
   })
 
   it('integration: harvest with only grain fields does not trigger', () => {
