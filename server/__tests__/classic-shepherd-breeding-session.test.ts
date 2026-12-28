@@ -4,6 +4,7 @@ import { markAllWorkersUsed } from '../../shared/domain/player'
 import { rehydrateState, serializeSessionSnapshot } from '../../shared/session/serialization'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { createWorkSession } from './_helpers/session-fixtures'
+import { loadTestFuelExchange, TEST_FUEL_EXCHANGE, TEST_FUEL_EXCHANGE_IMPLS } from './_helpers/test-fuel-exchange'
 
 const SHEPHERD = 'CE203_Shepherd'
 const FODDER_PLANTER = 'D115_FodderPlanter'
@@ -24,7 +25,7 @@ function sheepPasture(player: PlayerState, sheep: number) {
 }
 
 function setup(configure?: (state: GameState) => void, moor = false) {
-  const session = createWorkSession({ seed: 203, options: { playerCount: 4, enableFarmersOfTheMoor: moor }, configure(state) {
+  const session = createWorkSession({ seed: 203, cardImpls: TEST_FUEL_EXCHANGE_IMPLS, options: { playerCount: 4, enableFarmersOfTheMoor: moor }, configure(state) {
     state.round = 4
     for (const player of state.players) {
       Object.assign(player.resources, { food: 40, fuel: 40 })
@@ -64,7 +65,7 @@ function advanceToHousing(session: GameSession) {
 }
 
 function restore(session: GameSession) {
-  const restored = new GameSession(rehydrateState(JSON.parse(JSON.stringify(serializeSessionSnapshot(session.state, session)))))
+  const restored = loadTestFuelExchange(new GameSession(rehydrateState(JSON.parse(JSON.stringify(serializeSessionSnapshot(session.state, session))))))
   sessions.push(restored)
   return restored
 }
@@ -144,7 +145,7 @@ describe('classic Shepherd breeding at the authoritative boundary', () => {
   it.each([false, true])('separates bought sheep after all parents are exchanged, restored: %s', restoreAfterPayment => {
     let session = setup(state => {
       state.players[0]!.occupationPlayed.push('B104_SheepWalker')
-      state.players[0]!.minorPlayed = ['M081_PeatBoat']
+      state.players[0]!.minorPlayed = [TEST_FUEL_EXCHANGE]
     }, true)
     const pending = advanceToHousing(session)
     expect(pending.state.players[0]!.resources.sheep).toBe(6)
@@ -153,10 +154,10 @@ describe('classic Shepherd breeding at the authoritative boundary', () => {
     expect(response.state.players[0]!.resources).toMatchObject({ sheep: 2, stone: 4 })
     if (restoreAfterPayment) session = restore(session)
     const fuel = session.state.players[0]!.resources.fuel
-    response = exchangeFor(session, 'M081_PeatBoat', 'sheep', 1)
+    response = exchangeFor(session, TEST_FUEL_EXCHANGE, 'sheep', 1)
     expect(response.state.players[0]!.resources).toMatchObject({ sheep: 3, fuel: fuel - 2 })
     expect(response.state.events).toContainEqual(expect.objectContaining({
-      type: 'resource.exchanged', exchangeSource: 'M081_PeatBoat', paid: { fuel: 2 }, gained: { sheep: 1 },
+      type: 'resource.exchanged', exchangeSource: TEST_FUEL_EXCHANGE, paid: { fuel: 2 }, gained: { sheep: 1 },
     }))
     response = houseSheep(session, 3)
     const owner = response.state.players[0]!

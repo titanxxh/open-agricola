@@ -6,10 +6,12 @@ import { rehydrateState, serializeSessionSnapshot } from '../../shared/session/s
 import { captureStateWithHistory } from '../../shared/session/history-streams'
 import { bonusScore, playImprovement, restoreSession } from './_helpers/card-play-lifecycle'
 import { markAllWorkersUsed } from '../../shared/domain/player'
+import { TEST_FUEL_EXCHANGE, TEST_FUEL_EXCHANGE_IMPLS } from './_helpers/test-fuel-exchange'
 
 const createSession = (configure?: (state: GameState) => void, moor = false) =>
   createWorkSession({
     seed: 42,
+    cardImpls: TEST_FUEL_EXCHANGE_IMPLS,
     options: { playerCount: 2, enableFarmersOfTheMoor: moor },
     configure: (state) => {
       state.round = 4
@@ -547,7 +549,7 @@ describe('authoritative Exchange Batch', () => {
   it('finishes batch reactions before placing remaining animals and paying for feeding', () => {
     const session = createSession((state) => {
       const player = state.players[0]!
-      player.minorPlayed = ['M081_PeatBoat', 'C053_GypsysCrock']
+      player.minorPlayed = [TEST_FUEL_EXCHANGE, 'C053_GypsysCrock']
       player.resources.sheep = 0
       player.houseAnimals = {}
       player.resources.fuel = 6
@@ -556,9 +558,9 @@ describe('authoritative Exchange Batch', () => {
       state.players[1]!.resources.fuel = 2
     }, true)
     const pending = enterFeeding(session)
-    const peat = feedSelection(pending, 'M081_PeatBoat', 'fuel', 3, 'sheep')
+    const fuelRecipe = feedSelection(pending, TEST_FUEL_EXCHANGE, 'fuel', 3, 'sheep')
     const sheep = feedSelection(pending, 'Major_Fireplace1', 'sheep', 2)
-    const placing = session.resolveChoice(0, 'confirm', { selections: [peat, sheep] })
+    const placing = session.resolveChoice(0, 'confirm', { selections: [fuelRecipe, sheep] })
     expect(placing.ok, placing.error).toBe(true)
     expect(placing.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, request: { kind: 'animal-reorg' } })
     expect(placing.state.players[0]!.resources).toMatchObject({ sheep: 1, food: 5, begging: 0 })
@@ -575,10 +577,10 @@ describe('authoritative Exchange Batch', () => {
     session.dispose()
   })
 
-  it('settles the same ordered Peat Boat recipe chain through feeding', () => {
+  it('settles the same ordered fuel recipe chain through feeding', () => {
     const session = createSession((state) => {
       const player = state.players[0]!
-      player.minorPlayed = ['M081_PeatBoat']
+      player.minorPlayed = [TEST_FUEL_EXCHANGE]
       player.resources.sheep = 0
       player.houseAnimals = {}
       player.resources.fuel = 2
@@ -587,16 +589,16 @@ describe('authoritative Exchange Batch', () => {
       state.players[1]!.resources.fuel = 2
     }, true)
     const pending = enterFeeding(session)
-    const peat = feedSelection(pending, 'M081_PeatBoat', 'fuel', 1, 'sheep')
+    const fuelRecipe = feedSelection(pending, TEST_FUEL_EXCHANGE, 'fuel', 1, 'sheep')
     const sheep = feedSelection(pending, 'Major_Fireplace1', 'sheep')
-    assertRejectedUnchanged(session, 'confirm', 0, { selections: [sheep, peat] })
-    assertRejectedUnchanged(session, 'confirm', 0, { selections: [peat, { ...sheep, count: 2 }] })
-    const settled = finishFeeding(session, session.resolveChoice(0, 'confirm', { selections: [peat, sheep] }))
+    assertRejectedUnchanged(session, 'confirm', 0, { selections: [sheep, fuelRecipe] })
+    assertRejectedUnchanged(session, 'confirm', 0, { selections: [fuelRecipe, { ...sheep, count: 2 }] })
+    const settled = finishFeeding(session, session.resolveChoice(0, 'confirm', { selections: [fuelRecipe, sheep] }))
     expect(settled.ok, settled.error).toBe(true)
     expect(settled.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, request: { kind: 'heating' } })
     expect(settled.state.players[0]!.resources).toMatchObject({ fuel: 0, sheep: 0, food: 0, begging: 2, wood: 2 })
     expect(settled.state.events.filter((event) => event.type === 'harvest.feedConverted')).toMatchObject([
-      { source: 'M081_PeatBoat', cost: { fuel: 2 }, food: { sheep: 1 } },
+      { source: TEST_FUEL_EXCHANGE, cost: { fuel: 2 }, food: { sheep: 1 } },
       { source: 'Major_Fireplace1', cost: { sheep: 1 }, food: { food: 2 } },
     ])
     session.dispose()
@@ -883,32 +885,32 @@ describe('authoritative Exchange Batch', () => {
   it('uses earlier recipe goods for later recipes, but rejects the reverse order atomically', () => {
     const session = createSession((state) => {
       const player = state.players[0]!
-      player.minorPlayed = ['M081_PeatBoat']
+      player.minorPlayed = [TEST_FUEL_EXCHANGE]
       player.resources.sheep = 0
       player.resources.fuel = 2
       player.houseAnimals = {}
     }, true)
     const pending = session.takeAnytimeAction(0, 'exchange')
     if (pending.interaction.stateId !== 'wait' || pending.interaction.request.kind !== 'choice') {
-      throw new Error('Expected Peat Boat exchange')
+      throw new Error('Expected fuel exchange')
     }
-    const peat = pending.interaction.request.options.find((entry) =>
-      entry.sourceCard === 'M081_PeatBoat' && entry.effectPreview?.resourcesGained?.sheep === 1,
+    const fuelRecipe = pending.interaction.request.options.find((entry) =>
+      entry.sourceCard === TEST_FUEL_EXCHANGE && entry.effectPreview?.resourcesGained?.sheep === 1,
     )
-    if (!peat) throw new Error('Expected the fuel-to-sheep recipe')
-    const peatIndex = Number(peat.value.split(':')[1])
+    if (!fuelRecipe) throw new Error('Expected the fuel-to-sheep recipe')
+    const fuelRecipeIndex = Number(fuelRecipe.value.split(':')[1])
     const sheepRecipeIndex = 0
-    assertRejectedUnchanged(session, `bulk:${sheepRecipeIndex}=1,${peatIndex}=1`)
-    assertRejectedUnchanged(session, `bulk:${peatIndex}=1,${sheepRecipeIndex}=2`)
-    assertRejectedUnchanged(session, `bulk:${peatIndex}=1,999=1`)
-    assertRejectedUnchanged(session, `bulk:${peatIndex}=1`, 1)
+    assertRejectedUnchanged(session, `bulk:${sheepRecipeIndex}=1,${fuelRecipeIndex}=1`)
+    assertRejectedUnchanged(session, `bulk:${fuelRecipeIndex}=1,${sheepRecipeIndex}=2`)
+    assertRejectedUnchanged(session, `bulk:${fuelRecipeIndex}=1,999=1`)
+    assertRejectedUnchanged(session, `bulk:${fuelRecipeIndex}=1`, 1)
 
-    const settled = session.resolveChoice(0, `bulk:${peatIndex}=1,${sheepRecipeIndex}=1`)
+    const settled = session.resolveChoice(0, `bulk:${fuelRecipeIndex}=1,${sheepRecipeIndex}=1`)
     expect(settled.ok, settled.error).toBe(true)
     expect(settled.state.players[0]!.resources).toMatchObject({ fuel: 0, sheep: 0, food: 2 })
     expect(settled.interaction.stateId).toBe('idle')
     expect(settled.state.events.filter((event) => event.type === 'resource.exchanged')).toMatchObject([
-      { exchangeSource: 'M081_PeatBoat', paid: { fuel: 2 }, gained: { sheep: 1 }, times: 1 },
+      { exchangeSource: TEST_FUEL_EXCHANGE, paid: { fuel: 2 }, gained: { sheep: 1 }, times: 1 },
       { exchangeSource: 'Major_Fireplace1', paid: { sheep: 1 }, gained: { food: 2 }, times: 1 },
     ])
     expect(settled.state.players[0]!.stats?.resourcesConverted).toMatchObject({ fuel: 2, sheep: 1 })
@@ -918,7 +920,7 @@ describe('authoritative Exchange Batch', () => {
   it('does not turn newly acquired unplaced animals into a farmyard payment', () => {
     const session = createSession((state) => {
       const player = state.players[0]!
-      player.minorPlayed = ['M081_PeatBoat']
+      player.minorPlayed = [TEST_FUEL_EXCHANGE]
       player.occupationPlayed = ['B104_SheepWalker']
       player.resources.fuel = 2
     }, true)
@@ -928,13 +930,13 @@ describe('authoritative Exchange Batch', () => {
     if (pending.interaction.stateId !== 'wait' || pending.interaction.request.kind !== 'choice') {
       throw new Error('Expected exchange choice')
     }
-    const peat = pending.interaction.request.options.find((entry) =>
-      entry.sourceCard === 'M081_PeatBoat' && entry.effectPreview?.resourcesGained?.sheep === 1,
+    const fuelRecipe = pending.interaction.request.options.find((entry) =>
+      entry.sourceCard === TEST_FUEL_EXCHANGE && entry.effectPreview?.resourcesGained?.sheep === 1,
     )
-    if (!peat) throw new Error('Missing Peat Boat sheep recipe')
-    const peatIndex = Number(peat.value.split(':')[1])
-    assertRejectedUnchanged(session, `bulk:${peatIndex}=1,${sheep}=1,${walker}=1`)
-    const settled = session.resolveChoice(0, `bulk:${peatIndex}=1,${sheep}=2`)
+    if (!fuelRecipe) throw new Error('Missing fuel-to-sheep recipe')
+    const fuelRecipeIndex = Number(fuelRecipe.value.split(':')[1])
+    assertRejectedUnchanged(session, `bulk:${fuelRecipeIndex}=1,${sheep}=1,${walker}=1`)
+    const settled = session.resolveChoice(0, `bulk:${fuelRecipeIndex}=1,${sheep}=2`)
     expect(settled.ok, settled.error).toBe(true)
     expect(settled.state.players[0]!.resources).toMatchObject({ fuel: 0, sheep: 0, food: 4, boar: 0 })
     expect(Object.values(settled.state.players[0]!.houseAnimals)).not.toContain('sheep')

@@ -5,10 +5,12 @@ import { markAllWorkersUsed } from '../../shared/domain/player'
 import { emptyResources } from '../../shared/contract/state-constants'
 import { captureStateWithHistory } from '../../shared/session/history-streams'
 import type { GameSession } from '../game/authoritative-session'
+import { TEST_FUEL_EXCHANGE, TEST_FUEL_EXCHANGE_IMPLS } from './_helpers/test-fuel-exchange'
 
 const wood = { sourceId: '__basic__', exchangeIndex: 2, count: 1 }
 const createSession = (moor = true, firewood = false, rooms = 2, breeding = false) => createWorkSession({
   seed: 5401,
+  cardImpls: TEST_FUEL_EXCHANGE_IMPLS,
   options: { enableFarmersOfTheMoor: moor, allowIncompleteFarmersOfTheMoorMinorDeal: true },
   configure: state => {
     state.round = 4
@@ -144,11 +146,11 @@ describe('heating through the shared Exchange mechanism', () => {
   it('does not apply a wood heating discount when another recipe consumes all converted fuel', () => {
     const session = createSession(true, true)
     try {
-      session.state.players[0]!.minorPlayed.push('M081_PeatBoat')
+      session.state.players[0]!.minorPlayed.push(TEST_FUEL_EXCHANGE)
       session.state.players[0]!.resources.fuel = 2
       const pending = enterHeating(session)
       if (pending.interaction.stateId !== 'wait' || pending.interaction.request.kind !== 'heating') throw new Error('Expected heating')
-      const food = pending.interaction.request.exchangeCatalog.find(entry => entry.sourceId === 'M081_PeatBoat' && entry.to.food === 1)
+      const food = pending.interaction.request.exchangeCatalog.find(entry => entry.sourceId === TEST_FUEL_EXCHANGE && entry.to.food === 1)
       if (!food) throw new Error('Expected fuel-to-food recipe')
       const settled = session.resolveChoice(0, 'confirm', { fuelUsed: 0, selections: [wood, {
         sourceId: food.sourceId, exchangeIndex: food.exchangeIndex, count: 1,
