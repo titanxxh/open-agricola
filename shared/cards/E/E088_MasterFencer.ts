@@ -1,5 +1,6 @@
 import { defineOccupationCard } from '../card-source'
 import { payLeaf } from '../helpers/pay-gain-node'
+import { canStartAfterFee } from '../helpers/granted-action'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'E088_MasterFencer'
@@ -18,38 +19,23 @@ const freeFencingLeaf = (max: number) => ({
   },
 })
 
+const BRANCHES = [{ wood: 2, fences: 3 }, { wood: 3, fences: 4 }]
+
 const cardImpl = {
   effect: {
   id: CARD_ID,
   stageEligibility: { onRoundStart: (_state, player) => player.houseType === 'stone' },
-  onRoundStart: (_state, player, ctx) => {
+  onRoundStart: (state, player, ctx) => {
     if (!ctx?.roundPreparation && (player.houseType !== 'stone')) return
-
-    const wood = player.resources.wood ?? 0
-    if (wood < 2) return
-
-    const options = []
-
-    if (wood >= 2) {
-      options.push({
+    const options = BRANCHES
+      .filter(({ wood, fences }) => canStartAfterFee({
+        cardId: CARD_ID, fee: { wood }, actionId: 'fence', actionContext: freeFencingLeaf(fences).actionContext,
+      }, state, player, ctx?.actionHooks))
+      .map(({ wood, fences }) => ({
         type: 'seq' as const,
-        children: [
-          payLeaf({ cardId: CARD_ID, cost: { wood: 2 } }),
-          freeFencingLeaf(3),
-        ],
-      })
-    }
-
-    if (wood >= 3) {
-      options.push({
-        type: 'seq' as const,
-        children: [
-          payLeaf({ cardId: CARD_ID, cost: { wood: 3 } }),
-          freeFencingLeaf(4),
-        ],
-      })
-    }
-
+        children: [payLeaf({ cardId: CARD_ID, cost: { wood } }), freeFencingLeaf(fences)],
+      }))
+    if (options.length === 0) return
     return { type: 'xor', optional: true, children: options }
   },
 },

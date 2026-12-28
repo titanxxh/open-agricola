@@ -173,6 +173,44 @@ describe('E088 Master Fencer parity', () => {
   })
 })
 
+describe('E088 Master Fencer offers only branches whose fences can be built', () => {
+  const offer = (response: SessionResponse) => options(response).filter((option) => option.sourceCard === CARD_ID || option.value === CARD_ID)
+
+  it('E088 S7: an empty farm with 2 wood gets no offer, since 3 fences cannot close a pasture', () => {
+    const response = startNextRound(setup({ houseType: 'stone', wood: 2 }))
+
+    expect(response.ok, response.error).toBe(true)
+    expect(response.state.round).toBe(6)
+    expect(offer(response)).toHaveLength(0)
+    expect(response.state.players[0]!.resources.wood).toBe(2)
+  })
+
+  it('E088 S8: an empty farm with 3 wood offers only the 3-wood branch', () => {
+    const session = setup({ houseType: 'stone', wood: 3 })
+    let response = startNextRound(session)
+    if (response.interaction.stateId === 'wait' && response.interaction.request.kind === 'select-trigger') {
+      response = session.resolveChoice(0, options(response).find((option) => option.value === CARD_ID || option.sourceCard === CARD_ID)!.value)
+    }
+    const offered = JSON.stringify(offer(response))
+    expect(offered).toContain('"resourcesPaid":{"wood":3}')
+    expect(offered).not.toContain('"resourcesPaid":{"wood":2}')
+  })
+
+  it('E088 S9: a farm with no room for fences gets no offer even with 3 wood', () => {
+    const session = setup({ houseType: 'stone', wood: 3 })
+    const owner = session.state.players[0]!
+    owner.fields = [0, 1, 2].flatMap((row) => [0, 1, 2, 3, 4].map((col) => ({ row, col })))
+      .filter((tile) => !owner.roomTiles.some((room) => room.row === tile.row && room.col === tile.col))
+      .map((tile) => ({ ...tile, stacks: [] }))
+    session.loadState(session.state)
+    const response = startNextRound(session)
+
+    expect(response.ok, response.error).toBe(true)
+    expect(offer(response)).toHaveLength(0)
+    expect(response.state.players[0]!.resources.wood).toBe(3)
+  })
+})
+
 describe('ae-negative-44-cards', () => {
   const { sessions, save, ok, make, finish, ONE, end } = audit44Cards
   afterEach(() => sessions.splice(0).forEach(s => s.dispose()))
