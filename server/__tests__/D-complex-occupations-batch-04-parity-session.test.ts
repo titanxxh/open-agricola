@@ -5,7 +5,7 @@ import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import { resolveTriggerIfPresent } from './_helpers/trigger-select'
 import { familySize, markAllWorkersUsed, setWorkersAtHome, workersAvailable } from '../../shared/domain/player'
 import { getCardStack, readCardExtraData } from '../../shared/cards/helpers/card-state'
-import type { GameState, Resource } from '../../shared/contract/types'
+import type { ActionChoiceOption, GameState, Resource } from '../../shared/contract/types'
 
 import '../../shared/cards/A/A116_WoodCutter'
 import '../../shared/cards/B/B081_Handcart'
@@ -257,6 +257,13 @@ describe('D086 Sheep Agent parity', () => {
   })
 })
 
+const bellfounderGives = (option: ActionChoiceOption, reward: 'food' | 'bonusVp') => {
+  const description = option.descriptionPreview
+  return description?.kind === 'group' && description.parts.some(part => part.kind === 'action'
+    && part.effectPreview?.kind === 'resourceExchange'
+    && (reward === 'food' ? part.effectPreview.resourcesGained?.food === 3 : part.effectPreview.bonusVp === 1))
+}
+
 describe('D107 Bellfounder parity', () => {
   const finishRound = (clay: number) => {
     const session = setupOccupation('D107_Bellfounder', { played: true, round: 3, resources: { clay, food: 20 } })
@@ -269,7 +276,7 @@ describe('D107 Bellfounder parity', () => {
     let response = resolveTriggerIfPresent(session, initial, 'D107_Bellfounder')
     expect(response.interaction.stateId).toBe('wait')
     if (response.interaction.stateId !== 'wait') return
-    const food = response.interaction.request.options?.find((option) => option.effectPreview?.resourcesGained?.food === 3)
+    const food = response.interaction.request.options?.find((option) => bellfounderGives(option, 'food'))
     expect(food).toBeDefined()
     response = session.resolveChoice(response.interaction.playerIndex, food!.value)
     expect(response.state.players[0]!.resources).toMatchObject({ clay: 0, food: 23 })
@@ -280,8 +287,7 @@ describe('D107 Bellfounder parity', () => {
     let response = resolveTriggerIfPresent(session, initial, 'D107_Bellfounder')
     expect(response.interaction.stateId).toBe('wait')
     if (response.interaction.stateId !== 'wait') return
-    const point = response.interaction.request.options?.find((option) => option.effectPreview?.bonusVpGained === 1)
-      ?? response.interaction.request.options?.find((option) => option.value !== '__skip__' && option.effectPreview?.resourcesGained?.food !== 3)
+    const point = response.interaction.request.options?.find((option) => bellfounderGives(option, 'bonusVp'))
     expect(point).toBeDefined()
     response = session.resolveChoice(response.interaction.playerIndex, point!.value)
     expect(response.state.players[0]!.resources.clay).toBe(0)
