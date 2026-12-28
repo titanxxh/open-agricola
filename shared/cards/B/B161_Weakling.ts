@@ -1,8 +1,9 @@
 import { defineOccupationCard } from '../card-source'
-import type { ActionSpace, Resource } from '../../contract/types'
+import type { ActionFlow, ActionSpace, Resource } from '../../contract/types'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookResult } from '../../actions/hooks'
 import { gainLeaf } from '../helpers/pay-gain-node'
+import { USED_THIS_TURN_KEY, isUsedThisTurn, readTurnScopeToken } from '../helpers/turn-token'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'B161_Weakling'
@@ -23,26 +24,23 @@ const listener: CardListenerRegistration = {
   actions: ['place-farmer'],
   mandatory: true,
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (context.state.roundPhase !== 'work') return
+    if (context.state.roundPhase !== 'work' || isUsedThisTurn(context.player, CARD_ID)) return
     if (
       context.actionContext?.viaCardJump === true &&
       typeof context.actionContext.workerId !== 'string'
     ) return
     const usedSpaceId = context.space?.id
-    const accumulationSpaces = (context.state.actionSpaces ?? []).filter(
-      isAccumulationSpace,
-    )
-    let hasFiveOrMore = false
-    for (const space of accumulationSpaces) {
-      if (totalResources(space.resources) >= 5) {
-        hasFiveOrMore = true
-        if (space.id === usedSpaceId) {
-          return
-        }
-      }
+    const fullSpaces = (context.state.actionSpaces ?? [])
+      .filter(space => isAccumulationSpace(space) && totalResources(space.resources) >= 5)
+    const rewarded = fullSpaces.length > 0 && !fullSpaces.some(space => space.id === usedSpaceId)
+    const token = readTurnScopeToken(context.player)
+    const mark: ActionFlow | undefined = token === undefined ? undefined : {
+      type: 'leaf', actionId: 'special-effect', sourceCard: CARD_ID,
+      params: { kind: 'set-extra-data', key: USED_THIS_TURN_KEY, value: token, silent: true },
     }
-    if (!hasFiveOrMore) return
-    return { flow: gainLeaf(CARD_ID, { vegetable: 1 }), sourceCard: CARD_ID }
+    if (!rewarded) return mark ? { flow: mark, sourceCard: CARD_ID, countCardUse: false } : undefined
+    const gain = gainLeaf(CARD_ID, { vegetable: 1 })
+    return { flow: mark ? { type: 'seq', children: [mark, gain] } : gain, sourceCard: CARD_ID }
   },
 }
 

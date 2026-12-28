@@ -11,6 +11,7 @@ import {
 
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { createWorkSession } from './_helpers/session-fixtures'
+import { cardSession, disposeCardSessions, goodsOf, ok, stock } from './_helpers/single-card-session'
 import { confirmNext } from './_helpers/session-assertions'
 import { requireActiveCardRegistry } from '../../shared/cards/active-registry'
 import { jumpLeaf } from '../../shared/cards/helpers/jump-leaf'
@@ -161,7 +162,7 @@ describe('B161_Weakling session', () => {
     expect(after.resources.vegetable).toBe(before)
   })
 
-  it('gains once for the original space and once for a real-worker Swagman jump', () => {
+  it('gains once in total when a real-worker Swagman jump stays in the same Turn', () => {
     const session = setup()
     const state = session.getState().state
     const player = state.players[0]!
@@ -187,8 +188,8 @@ describe('B161_Weakling session', () => {
     resp = resolveTriggerIfPresent(session, resp, CARD_ID)
     resp = resolveTriggerIfPresent(session, resp, CARD_ID)
 
-    expect(resp.state.players[0]!.resources.vegetable).toBe(before + 2)
-    expect(weaklingGainCount(resp)).toBe(2)
+    expect(resp.state.players[0]!.resources.vegetable).toBe(before + 1)
+    expect(weaklingGainCount(resp)).toBe(1)
   })
 
   it('does not trigger outside the work phase', () => {
@@ -247,4 +248,53 @@ describe('ae-negative-30-native', () => {
       res(r, { vegetable: 0 });
       save(`B161-N3-${mode}`, r);
   } });
+})
+
+describe('B161_Weakling judges only the first placement of a Turn', () => {
+  afterEach(disposeCardSessions)
+  const fenceThenPlace = (second: string, configure: (state: GameSession['state']) => void = () => {}) => {
+    const s = cardSession({ round: 5, reveal: ['fencing'] }, (p, st) => {
+      p.pastures = []
+      p.occupationPlayed = [CARD_ID, 'B094_StockProtector']; p.resources.wood = 2
+      setWorkersAtHome(st, p, 2)
+      stock(st, 'forest', { wood: 5 })
+      configure(st)
+    })
+    let r = ok(s.takeAction(0, 'fencing'))
+    const afterFirst = goodsOf(r).vegetable
+    for (let i = 0; i < 6 && r.interaction.stateId === 'wait' && r.interaction.request.kind !== 'farm-select'; i += 1) {
+      const option = r.interaction.request.options!.find(x => x.value !== '__skip__')!
+      r = ok(s.resolveChoice(0, option.value))
+    }
+    r = ok(s.commitSelectionChoice(0, { edges: ['H-0-2', 'H-1-2', 'V-0-2', 'V-0-3'] }))
+    for (let i = 0; i < 6 && r.interaction.stateId === 'wait' && r.interaction.request.kind !== 'confirm-next-player'; i += 1) {
+      const options = r.interaction.request.options!
+      const option = options.find(x => x.value === second) ?? options.find(x => x.sourceCard === 'B094_StockProtector' && x.value !== '__skip__') ?? options.find(x => x.value !== '__skip__')
+      r = ok(s.resolveChoice(0, option!.value))
+    }
+    expect(r.state.actionSpaces.find(space => space.id === second)!.takenBy.some(ref => ref.playerId === r.state.players[0]!.id)).toBe(true)
+    return { afterFirst, total: goodsOf(r).vegetable }
+  }
+
+  it('a second placement through B094_StockProtector does not pay again', () => {
+    expect(fenceThenPlace('day-laborer')).toEqual({ afterFirst: 1, total: 1 })
+  })
+
+  it('a first placement on a space with 5+ goods pays nothing, and the second placement of that Turn pays nothing either', () => {
+    const s = cardSession({ players: 4, round: 5 }, (p, st) => {
+      p.occupationPlayed = [CARD_ID, 'D151_SpinDoctor']
+      setWorkersAtHome(st, p, 2)
+      stock(st, 'traveling-players', { food: 5 })
+      stock(st, 'forest', { wood: 5 })
+    })
+    let r = ok(s.takeAction(0, 'traveling-players'))
+    expect(goodsOf(r).vegetable).toBe(0)
+    for (let i = 0; i < 6 && r.interaction.stateId === 'wait' && r.interaction.request.kind !== 'confirm-next-player'; i += 1) {
+      const options = r.interaction.request.options!
+      const option = options.find(x => x.value === 'day-laborer') ?? options.find(x => x.value !== '__skip__')
+      r = ok(s.resolveChoice(0, option!.value))
+    }
+    expect(r.state.actionSpaces.find(space => space.id === 'day-laborer')!.takenBy.some(ref => ref.playerId === r.state.players[0]!.id)).toBe(true)
+    expect(goodsOf(r).vegetable).toBe(0)
+  })
 })
