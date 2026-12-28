@@ -1,10 +1,7 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
-import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
-import type { ActionChoiceOption } from '../../contract/types'
+import type { ActionHookResult } from '../../actions/hooks'
 import { gainLeaf } from '../helpers/pay-gain-node'
-import { OCCUPIED_SPACE_CHOICE_PREFIX } from '../../actions/helpers/placement-constants'
-import { isSpaceOccupied } from '../../domain/space'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'D112_YoungFarmer'
@@ -38,29 +35,8 @@ const afterListener: CardListenerRegistration = {
   },
 }
 
-const computeArgsListener: CardListenerRegistration = {
-  id: 'D112-young-farmer-compute-args-place-farmer',
-  cardIds: [CARD_ID],
-  phases: ['computeArgs' as ActionHookPhase],
-  actions: ['place-farmer'],
-  handler: (context: CardListenerContext): ActionHookResult | void => {
-    const majorSpace = context.state.actionSpaces.find((s) => s.id === 'major-improvement')
-    if (!majorSpace) return
-    if (!isSpaceOccupied(majorSpace)) return
-    if (!majorSpace.canBeExecutedByPlayer(context.state, context.player, { actionHooks: context.actionHooks })) return
-    const extraOptions: ActionChoiceOption[] = [
-      {
-        value: `${OCCUPIED_SPACE_CHOICE_PREFIX}major-improvement`,
-        labelKey: majorSpace.nameKey,
-        sourceCard: CARD_ID,
-      },
-    ]
-    return { extraOptions, sourceCard: CARD_ID }
-  },
-}
-
 const cardImpl = {
-  listeners: [beforeListener, afterListener, computeArgsListener],
+  listeners: [beforeListener, afterListener],
   reaches: [] as readonly string[],
 } satisfies CardImpl
 

@@ -31,4 +31,16 @@ describe('ae-negative-48-crops', () => {
     save('D112-N2', r)
   })
   it('D112 N3 building a major Basket from Meeting Place via Braid Maker is not the Major Improvement action space', () => { const s = setup('D112_YoungFarmer', 14, state => { state.players[0]!.occupationPlayed.push('E109_BraidMaker'); Object.assign(state.players[0]!.resources, { reed: 1, stone: 1 }); state.players[0]!.minorHand = ['B007_Wage']; grainField(state, 0); }); const r = improvement(s, ok(s.takeAction(0, 'meeting-place')), 'Major_Basket'); assert.equal(r.state.players[0]!.resources.grain, 0); assert.equal(r.state.players[0]!.fields[0]!.stacks.length, 0); assert.equal(r.state.players[0]!.resources.reed, 0); assert.equal(r.state.players[0]!.resources.stone, 0); save('D112-N3', r); })
+  it('D112 N4 an occupied Major Improvement space stays unavailable to the owner', () => {
+    const s = setup('D112_YoungFarmer', 14, state => {
+      state.players[0]!.resources.clay = 5
+      const opponent = state.players[1]!
+      state.actionSpaces.find(a => a.id === 'major-improvement')!.takenBy = [{ playerId: opponent.id, workerId: opponent.workers[0]!.id }]
+    })
+    assert.equal(s.getActionAvailability(0)['major-improvement'], false)
+    const r = s.takeAction(0, 'major-improvement')
+    assert.equal(r.ok, false)
+    assert.equal(s.state.players[0]!.resources.grain, 0)
+    assert.equal(s.state.actionSpaces.find(a => a.id === 'major-improvement')!.takenBy.length, 1)
+  })
 })
