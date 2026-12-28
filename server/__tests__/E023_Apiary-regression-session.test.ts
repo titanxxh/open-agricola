@@ -1,6 +1,7 @@
 import { afterEach, expect, it } from 'vitest'
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
 import { createWorkSession } from './_helpers/session-fixtures'
+import { setWorkersAtHome } from '../../shared/domain/player'
 
 const CARD = 'E023_Apiary'
 const sessions: GameSession[] = []
@@ -139,4 +140,40 @@ it('Apiary restricted Sow does not earn an unconditional Seaweed bonus', () => {
   const response = finish(session, session.commitSelectionChoice(0, { crops: [{ row: 0, col: 0, crop: 'grain' }] }))
   expect(response.ok, response.error).toBe(true)
   expect(response.state.players[0]!.resources.grain).toBe(1)
+})
+
+function lastPlacement({ g142 = false, playerCount = 2, vegetable = 0, fields = 1 } = {}) {
+  const session = createWorkSession({ seed: 9405, options: { playerCount }, configure(state) {
+    state.round = 5
+    state.currentPlayerIndex = 0
+    state.players.forEach((player, index) => {
+      player.resources.food = 20
+      setWorkersAtHome(state, player, index === 0 ? 1 : 0)
+    })
+    const owner = state.players[0]!
+    owner.minorPlayed = [CARD]
+    owner.occupationPlayed = ['A100_Curator', 'A110_Roughcaster', 'A116_WoodCutter', 'A125_Priest', ...(g142 ? ['G142_ManureShoveler'] : [])]
+    Object.assign(owner.resources, { grain: 1, vegetable, sheep: 2 })
+    owner.pastures = [{ id: 'sheep', animalType: 'sheep', animalCount: 2, size: 2, stables: 0, tiles: [{ row: 0, col: 3 }, { row: 0, col: 4 }] }]
+    owner.fields = Array.from({ length: fields }, (_, col) => ({ row: 0, col, stacks: [] }))
+  } })
+  sessions.push(session)
+  let response = session.takeAction(0, 'day-laborer')
+  expect(response.ok, response.error).toBe(true)
+  if (response.interaction.stateId === 'wait' && response.interaction.request.kind === 'confirm-next-player') {
+    response = session.resolveChoice(response.interaction.request.nextPlayerIndex, 'confirm')
+    expect(response.ok, response.error).toBe(true)
+  }
+  return { session, response }
+}
+
+it.each([true, false])('Apiary sowing is not a Sow action for G142_ManureShoveler, G142 played=%s', (g142) => {
+  const { session, response } = lastPlacement({ g142, playerCount: 3, fields: 2 })
+  const pending = finish(session, response)
+  expect(pending.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'farm-select', farm: { farmType: 'sow' } } })
+  expect(pending.state.players[0]!.resources.grain).toBe(1)
+  const sown = finish(session, session.commitSelectionChoice(0, { crops: [{ row: 0, col: 0, crop: 'grain' }] }))
+  expect(sown.ok, sown.error).toBe(true)
+  expect(sown.state.players[0]!.resources.grain).toBe(0)
+  expect(sown.state.players[0]!.fields[0]!.stacks).toEqual([{ kind: 'grain', remaining: 3 }])
 })

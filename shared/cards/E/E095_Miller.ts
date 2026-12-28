@@ -20,7 +20,6 @@ const opponentGrainSeedsListener: CardListenerRegistration = {
         actionId: 'bake-bread',
         optional: true,
         sourceCard: CARD_ID,
-        actionContext: { trueAction: false },
       },
       sourceCard: CARD_ID,
     }
