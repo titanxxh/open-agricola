@@ -35,6 +35,7 @@ it.each([
     session.state.actionSpaces.find(space => space.id === 'forest')!.resources.wood = 3
   } else {
     owner.minorPlayed.push(apiary)
+    owner.resources.vegetable = 1
     owner.occupationPlayed.push('A087_Conservator', 'A088_HedgeKeeper', 'B097_Scholar')
     if (source === noTill) owner.occupationPlayed.push('A100_Curator')
     for (const player of session.state.players) markAllWorkersUsed(session.state, player)
@@ -50,7 +51,7 @@ it.each([
     return
   }
   expect(pending.interaction).toMatchObject({
-    stateId: 'wait', request: { kind: 'farm-select', farm: { farmType: 'sow', selectableFields: [{ tile: field, allowedCrops: ['grain'] }] } },
+    stateId: 'wait', request: { kind: 'farm-select', farm: { farmType: 'sow', selectableFields: [{ tile: field, allowedCrops: grant === apiary ? ['grain', 'vegetable'] : ['grain'] }] } },
   })
   const rejected = session.commitSelectionChoice(0, { crops: [{ ...nonField, crop: 'grain' }] })
   expect(rejected.ok).toBe(false)

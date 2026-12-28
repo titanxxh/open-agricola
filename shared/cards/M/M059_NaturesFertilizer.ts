@@ -16,6 +16,7 @@ const sowFlow = (context: CardListenerContext, fields: FarmTilePosition[]) => {
   const actionContext = {
     minSelections: 1,
     maxSelections: fields.length,
+    autoResolveSingleSelection: true,
     allowedFields: 'fromSelectedFields',
     sourceCard: CARD_ID,
   }

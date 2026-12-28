@@ -266,7 +266,7 @@ describe('moved cards that depend on the order inside the window', () => {
     let response = session.performRoundEnd()
     expect(values(response)).toEqual([APIARY, '__pass__'])
     response = choose(session, response, APIARY)
-    response = commit(session, response, { crops: [{ row: 0, col: 1, crop: 'grain' }] })
+    expect(response.state.players[0]!.fields[0]!.stacks[0]).toMatchObject({ kind: 'grain' })
     expect(response.state.players[0]!.resources.food).toBe(12)
     expect(triggered(response, [APIARY, FARMYARD_WORKER], 5)).toEqual([APIARY, FARMYARD_WORKER])
   })

@@ -258,6 +258,7 @@ describe('Moor immediate and terrain clause audit', () => {
     session.state.players[0]!.farmTerrain = [MOOR]
     session.state.players[0]!.fields = [{ row: 0, col: 2, stacks: [] }]
     session.state.players[0]!.resources.grain = 2
+    session.state.players[0]!.resources.vegetable = 1
     session.loadState(session.state)
     acceptMoorAuditChoice(session, begin(session, 'M015_PeatBurnOff'))
     let response = session.commitSelectionChoice(0, { positions: [MOOR] })

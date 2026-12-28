@@ -18,17 +18,11 @@ const listener: CardListenerRegistration = {
     if (spaceId === 'vegetable-seeds') {
       return {
         flow: {
-          type: 'seq',
+          type: 'leaf',
+          actionId: 'improvement',
           optional: true,
-          children: [
-            {
-              type: 'leaf',
-              actionId: 'improvement',
-              optional: true,
-              actionContext: { types: ['major', 'minor'] },
-              sourceCard: CARD_ID,
-            },
-          ],
+          actionContext: { types: ['major', 'minor'] },
+          sourceCard: CARD_ID,
         },
         sourceCard: CARD_ID,
       }
