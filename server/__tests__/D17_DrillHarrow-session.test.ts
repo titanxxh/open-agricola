@@ -155,13 +155,11 @@ describe('D017 Drill Harrow parity', () => {
     const accept = options(response).find((option) => option.value !== '__skip__')
     expect(accept).toBeDefined()
     response = session.resolveChoice(response.interaction.playerIndex, accept!.value)
-    expect(response.interaction).toMatchObject({
-      stateId: 'wait', request: { kind: 'farm-select', farm: { farmType: 'sow' } },
-    })
-    response = session.commitSelectionChoice(0, {
-      crops: [{ row: 0, col: 2, crop: 'grain' }],
-    })
 
+    expect(response.ok, response.error).toBe(true)
+    expect(JSON.stringify(response.interaction)).not.toContain(CARD_ID)
+    expect(response.state.players[0]!.fields.find((field) => field.row === 0 && field.col === 2)?.stacks)
+      .toEqual([{ kind: 'grain', remaining: 3 }])
     expect(response.state.players[0]!.resources.food).toBe(3)
     expect(response.state.players[1]!.minorHand).toContain(FURROWS)
   })
@@ -241,7 +239,7 @@ describe('ae-negative-31-plows', () => {
     }
   })
   it('D017 N4 conditional Furrows Sow and hand-only card cannot charge Drill Harrow food', () => {
-    const card = 'D017_DrillHarrow', s = setup(card, 14, st => { st.players[0]!.fields = [{ row: 0, col: 2, stacks: [] }]; st.players[0]!.resources.grain = 1; st.players[0]!.minorHand = ['D003_Furrows']; })
+    const card = 'D017_DrillHarrow', s = setup(card, 14, st => { st.players[0]!.fields = [{ row: 0, col: 2, stacks: [] }, { row: 0, col: 3, stacks: [] }]; st.players[0]!.resources.grain = 1; st.players[0]!.minorHand = ['D003_Furrows']; })
     let r = take(s, 'major-improvement')
     if (r.state.players[0]!.minorHand.includes('D003_Furrows')) {
       if (!options(r).some(o => o.value === 'D003_Furrows'))
@@ -251,7 +249,7 @@ describe('ae-negative-31-plows', () => {
     noSource(r, card)
     r = sow(s, r, [{ row: 0, col: 2, crop: 'grain' }])
     assert.equal(r.state.players[0]!.resources.food, 20)
-    assert.equal(r.state.players[0]!.fields.length, 1)
+    assert.equal(r.state.players[0]!.fields.length, 2)
     assert.deepEqual(r.state.players[0]!.fields[0]!.stacks, [{ kind: 'grain', remaining: 3 }])
     save('D017-N4-furrows', r)
     const t = setup(card, 14, st => { hand(st, card); st.players[0]!.fields = [{ row: 0, col: 2, stacks: [] }]; st.players[0]!.resources.grain = 1; })

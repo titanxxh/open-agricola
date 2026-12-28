@@ -21,7 +21,7 @@ const listener: CardListenerRegistration = {
     const excludedFields = getPermittedExtraSowableFields(owner)
       .filter(extra => !extra.isField && !fieldCards.has(extra.sourceCard))
       .map(extra => extra.tile)
-    const actionContext = { minSelections: 1, maxSelections: 1, trueAction: false, excludedFields }
+    const actionContext = { minSelections: 1, maxSelections: 1, trueAction: false, excludedFields, autoResolveSingleSelection: true }
     const farm = buildSowFarmInteraction(owner, actionContext)
     if (farm.farmType !== 'sow' || farm.selectableFields.length === 0) return
     return {

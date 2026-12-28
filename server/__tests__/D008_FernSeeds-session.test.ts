@@ -64,20 +64,13 @@ const cardIsOffered = (session: GameSession) => {
 }
 
 describe('D008 Fern Seeds parity', () => {
-  it('D008 S1: one empty and two planted fields let the card gain two food and sow its grain', () => {
+  it('D008 S1: one empty and two planted fields let the card gain two food and sow its grain without a prompt', () => {
     const session = setup()
-    let response = playFernSeeds(session)
+    const response = playFernSeeds(session)
 
     expect(response.ok, response.error).toBe(true)
-    expect(response.state.players[0]!.resources).toMatchObject({ food: 2, grain: 1 })
-    expect(response.interaction.stateId).toBe('wait')
-    if (response.interaction.stateId !== 'wait') return
-    expect(response.interaction.request.farm?.farmType).toBe('sow')
-
-    response = session.commitSelectionChoice(0, { crops: [{ row: 0, col: 0, crop: 'grain' }] })
-
-    expect(response.ok, response.error).toBe(true)
-    expect(response.state.players[0]!.resources.grain).toBe(0)
+    expect(response.interaction.stateId === 'wait' && response.interaction.request.kind === 'farm-select').toBe(false)
+    expect(response.state.players[0]!.resources).toMatchObject({ food: 2, grain: 0 })
     expect(response.state.players[0]!.fields.find((field) => field.row === 0 && field.col === 0)?.stacks)
       .toEqual([{ kind: 'grain', remaining: 3 }])
     expect(response.state.players[1]!.minorHand).toContain(CARD_ID)
@@ -110,8 +103,8 @@ describe('D008 Fern Seeds parity', () => {
 describe('ae-negative-25-crop', () => {
   const { FERN, sessions, save, ok, setup, finish, menu, FIRST, SECOND, THIRD, FOURTH, make, fern, sow, fernWithSupply } = audit25Crop
   afterEach(()=>sessions.splice(0).forEach(s=>s.dispose()))
-  it('D008 N1 actual valid passing purchase gains two food and one grain then sows exactly that grain in one empty field',()=>{const s=make(FERN),a=fern(s),r=sow(s);assert.equal(r.state.players[0]!.resources.food,102);assert.equal(r.state.players[0]!.resources.grain,0);assert.deepEqual(r.state.players[0]!.fields[0]!.stacks,[{kind:'grain',remaining:3}]);assert.equal(r.state.players[0]!.fields[1]!.stacks[0]!.remaining,2);assert.ok(r.state.players[1]!.minorHand.includes(FERN));save('D008-N1',{a,r})})
+  it('D008 N1 actual valid passing purchase gains two food and one grain then sows exactly that grain in one empty field',()=>{const s=make(FERN),a=fern(s),r=finish(s,a.chosen,false);assert.equal(r.state.players[0]!.resources.food,102);assert.equal(r.state.players[0]!.resources.grain,0);assert.deepEqual(r.state.players[0]!.fields[0]!.stacks,[{kind:'grain',remaining:3}]);assert.equal(r.state.players[0]!.fields[1]!.stacks[0]!.remaining,2);assert.ok(r.state.players[1]!.minorHand.includes(FERN));save('D008-N1',{a,r})})
   it('D008 N2 missing empty or second planted field rejects before a real free alternative',()=>{for(const mode of['empty','planted']){const s=make(FERN,mode),pending=menu(s),error=assertRejectedUnchanged(s,()=>s.resolveChoice(0,FERN)),r=finish(s,ok(s.resolveChoice(0,'B004_WoodPile')),false);assert.equal(r.state.players[0]!.resources.food,100);assert.equal(r.state.players[0]!.resources.grain,0);assert.ok(r.state.players[0]!.minorHand.includes(FERN));save(`D008-N2-${mode}`,{pending,error,r})}})
   it('D008 N3 mandatory sow rejects skip vegetable occupied and two targets before legal single grain',()=>{const s=setup(FERN,8,state=>{const p=state.players[0]!;p.fields=[{...FIRST,stacks:[]},{...SECOND,stacks:[{kind:'grain',remaining:2}]},{...THIRD,stacks:[{kind:'vegetable',remaining:2}]},{...FOURTH,stacks:[]}];p.resources.grain=2;p.resources.vegetable=1}),a=fernWithSupply(s),skip=assertRejectedUnchanged(s,()=>s.resolveChoice(0,'__skip__')),vegetable=assertRejectedUnchanged(s,()=>s.commitSelectionChoice(0,{crops:[{...FIRST,crop:'vegetable'}]})),occupied=assertRejectedUnchanged(s,()=>s.commitSelectionChoice(0,{crops:[{...SECOND,crop:'grain'}]})),two=assertRejectedUnchanged(s,()=>s.commitSelectionChoice(0,{crops:[{...FIRST,crop:'grain'},{...FOURTH,crop:'grain'}]})),r=sow(s);assert.equal(r.state.players[0]!.resources.grain,2);assert.equal(r.state.players[0]!.resources.vegetable,1);assert.deepEqual(r.state.players[0]!.fields[3]!.stacks,[]);save('D008-N3',{a,skip,vegetable,occupied,two,r})})
-  it('D008 N4 whole purchase and mandatory sow undo restores original fields food grain and passing hand',()=>{const s=make(FERN),before=ok(s.getState()),a=fern(s),r=sow(s),undone=ok(s.undoAction());assert.deepEqual(undone.state.players[0]!.fields,before.state.players[0]!.fields);assert.equal(undone.state.players[0]!.resources.food,100);assert.equal(undone.state.players[0]!.resources.grain,0);assert.ok(undone.state.players[0]!.minorHand.includes(FERN));fern(s);const retry=sow(s);assert.equal(retry.state.players[0]!.resources.food,102);save('D008-N4',{before,a,r,undone,retry})})
+  it('D008 N4 whole purchase and mandatory sow undo restores original fields food grain and passing hand',()=>{const s=make(FERN),before=ok(s.getState()),a=fern(s),r=finish(s,a.chosen,false),undone=ok(s.undoAction());assert.deepEqual(undone.state.players[0]!.fields,before.state.players[0]!.fields);assert.equal(undone.state.players[0]!.resources.food,100);assert.equal(undone.state.players[0]!.resources.grain,0);assert.ok(undone.state.players[0]!.minorHand.includes(FERN));const retry=finish(s,fern(s).chosen,false);assert.equal(retry.state.players[0]!.resources.food,102);save('D008-N4',{before,a,r,undone,retry})})
 })

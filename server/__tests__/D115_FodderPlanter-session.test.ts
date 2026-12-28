@@ -11,7 +11,7 @@ const CARD_ID = 'D115_FodderPlanter'
 
 const FILLER = '__test_placeholder__'
 
-const setup = ({ played = true, species = ['sheep'], grain = 2 } = {}) => {
+const setup = ({ played = true, species = ['sheep'], grain = 2, fields = 2 } = {}) => {
   const session = new GameSession(6115, undefined, { playerCount: 2 })
   stabilizeRandomHands(session.state.players)
   const state = session.getState().state
@@ -36,10 +36,7 @@ const setup = ({ played = true, species = ['sheep'], grain = 2 } = {}) => {
   player.occupationHand = played ? [FILLER] : [CARD_ID]
   player.occupationPlayed = played ? [CARD_ID] : []
   player.resources.grain = grain
-  player.fields = [
-    { row: 0, col: 0, stacks: [] },
-    { row: 0, col: 1, stacks: [] },
-  ]
+  player.fields = Array.from({ length: fields }, (_, col) => ({ row: 0, col, stacks: [] }))
   species.forEach((animalType, index) => {
     const type = animalType as 'sheep' | 'boar'
     player.resources[type] = 2
@@ -133,6 +130,27 @@ describe('D115 Fodder Planter parity', () => {
     expect(response.state.players[0]!.resources.grain).toBe(1)
     expect(response.state.players[0]!.fields[0]!.stacks).toEqual([{ kind: 'grain', remaining: 3 }])
     expect(response.state.players[0]!.fields[1]!.stacks).toEqual([])
+  })
+
+  it('D115 S6: one newborn with one field and one crop sows on accept without a prompt', () => {
+    const session = setup({ grain: 1, fields: 1 })
+    session.performRoundEnd()
+    const response = enterSow(session, arrange(session, ['sheep']))
+
+    expect(response.ok, response.error).toBe(true)
+    expect(response.interaction.stateId === 'wait' && response.interaction.request.kind === 'farm-select').toBe(false)
+    expect(response.state.players[0]!.resources.grain).toBe(0)
+    expect(response.state.players[0]!.fields[0]!.stacks).toEqual([{ kind: 'grain', remaining: 3 }])
+  })
+
+  it('D115 S7: two newborns with one field and one crop sow on accept without a prompt', () => {
+    const session = setup({ species: ['sheep', 'boar'], grain: 1, fields: 1 })
+    session.performRoundEnd()
+    const response = enterSow(session, arrange(session, ['sheep', 'boar']))
+
+    expect(response.ok, response.error).toBe(true)
+    expect(response.interaction.stateId === 'wait' && response.interaction.request.kind === 'farm-select').toBe(false)
+    expect(response.state.players[0]!.fields[0]!.stacks).toEqual([{ kind: 'grain', remaining: 3 }])
   })
 
   it('D115 S4: the newborn-based sow may be declined', () => {

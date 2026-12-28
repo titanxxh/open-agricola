@@ -8,7 +8,7 @@ const HOUSE = 'house-redevelopment'
 const GREENHOUSE = 'B171_GreenhouseBuilder'
 const SPIRIT = 'D023_PioneeringSpirit'
 
-function setup(space: string, playerCount = 2) {
+function setup(space: string, playerCount = 2, fieldCount = 2, grain = 2) {
   const session = createWorkSession({
     options: { playerCount },
     configure(state) {
@@ -18,8 +18,8 @@ function setup(space: string, playerCount = 2) {
       owner.occupationPlayed = space === GREENHOUSE ? [COUNTRYMAN, GREENHOUSE] : [COUNTRYMAN]
       if (space === SPIRIT) owner.minorPlayed = [SPIRIT]
       owner.minorHand = [PLAN]
-      owner.fields = [{ row: 0, col: 1, stacks: [] }, { row: 0, col: 2, stacks: [] }]
-      Object.assign(owner.resources, { food: 5, grain: 2, clay: 2, reed: 2, stone: 2 })
+      owner.fields = [{ row: 0, col: 1, stacks: [] }, { row: 0, col: 2, stacks: [] }].slice(0, fieldCount)
+      Object.assign(owner.resources, { food: 5, grain, clay: 2, reed: 2, stone: 2 })
     },
   })
   onTestFinished(() => session.dispose())
@@ -59,4 +59,17 @@ it.each([
   expect(result.interaction).toMatchObject(sow
     ? { sourceCard: COUNTRYMAN, request: { kind: 'choice' } }
     : { request: { kind: 'confirm-next-player' } })
+})
+
+it('D175 sows the only field and crop on accept without a prompt', () => {
+  const session = setup(HOUSE, 5, 1, 1)
+  const offer = session.takeAction(0, HOUSE)
+  expect(offer.interaction).toMatchObject({ sourceCard: COUNTRYMAN })
+  const result = resolveNonSkipChoice(session, offer)
+  expect(result.ok, result.error).toBe(true)
+  expect(result.interaction.stateId === 'wait' && result.interaction.request.kind === 'farm-select').toBe(false)
+  expect(result.state.players[0]).toMatchObject({
+    resources: { grain: 0 },
+    fields: [{ stacks: [{ kind: 'grain', remaining: 3 }] }],
+  })
 })
