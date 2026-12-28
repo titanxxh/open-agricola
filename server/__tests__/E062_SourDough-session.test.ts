@@ -115,6 +115,41 @@ describe('E062 Sour Dough turn replacement', () => {
     expect(session.takeAnytimeAction(0, ANYTIME_ID).ok).toBe(false)
   })
 
+  it.each([
+    { missing: 'baking improvement', improvements: [], grain: 1 },
+    { missing: 'grain', improvements: [FIREPLACE], grain: 0 },
+  ])('is unavailable while the owner has no $missing to bake with', ({ improvements, grain }) => {
+    const session = setup()
+    const state = session.getState().state
+    const owner = state.players[0]!
+    owner.improvements = improvements
+    owner.resources.grain = grain
+    session.loadState(state)
+
+    expect(offered(session.getState())).toBe(false)
+    assertRejectedUnchanged(session, () => session.takeAnytimeAction(0, ANYTIME_ID))
+  })
+
+  it('stays available while another card can add the missing grain before baking', () => {
+    const session = setup()
+    const state = session.getState().state
+    const owner = state.players[0]!
+    owner.minorPlayed.push('D066_PotterCeramics')
+    owner.improvements = [FIREPLACE]
+    Object.assign(owner.resources, { grain: 0, clay: 1 })
+    session.loadState(state)
+    expect(offered(session.getState())).toBe(true)
+
+    let response = session.takeAnytimeAction(0, ANYTIME_ID)
+    expect(response.interaction).toMatchObject({ stateId: 'wait', sourceCard: 'D066_PotterCeramics' })
+    if (response.interaction.stateId !== 'wait') return
+    response = session.resolveChoice(0, response.interaction.request.options!.find(({ value }) => value !== '__skip__')!.value)
+
+    expect(response.ok, response.error).toBe(true)
+    expect(response.state.players[0]!.resources).toMatchObject({ clay: 0, grain: 0, food: 2 })
+    expect(response.interaction).toMatchObject({ request: { kind: 'confirm-next-player', nextPlayerIndex: 1 } })
+  })
+
   it('cannot be inserted into an action or nested interaction', () => {
     const session = setup()
     const response = session.takeAction(0, 'farmland')
