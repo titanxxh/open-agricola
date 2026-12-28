@@ -42,11 +42,11 @@ const steamMachineListener: CardListenerRegistration = {
     return {
       flow: {
         type: 'seq',
+        optional: true,
         children: [
           {
             type: 'leaf',
             actionId: 'bake-bread',
-            optional: true,
             sourceCard: CARD_ID,
           },
           {
