@@ -96,6 +96,18 @@ export const getCardFallbackFenceSupplies = (player: PlayerState): { cardId: str
   return supplies.sort((left, right) => left.cardId.localeCompare(right.cardId))
 }
 
+export const getCardFutureRoundFoodBonuses = (player: PlayerState): { cardId: string; food: number }[] => {
+  const bonuses: { cardId: string; food: number }[] = []
+  const sources = new Set([...(player.improvements ?? []), ...(player.minorPlayed ?? []), ...(player.occupationPlayed ?? [])])
+  for (const cardId of sources) {
+    const query = getCardEffect(cardId)?.getRuleContributions
+    if (!query) continue
+    const food = nonNegativeInteger(query(JSON.parse(JSON.stringify(player)) as PlayerState)?.futureRoundFoodBonus)
+    if (food > 0) bonuses.push({ cardId, food })
+  }
+  return bonuses.sort((left, right) => left.cardId.localeCompare(right.cardId))
+}
+
 export const getOrdinaryFieldCrops = (player: PlayerState): FieldCrop[] => {
   const crops = new Set<FieldCrop>(['grain', 'vegetable'])
   for (const contribution of collectCardRuleContributions(player)) {

@@ -13,6 +13,7 @@ export type CardRuleContributions = {
   heldAnimals?: Partial<Record<AnimalKey, number>>
   heldCrops?: Partial<Record<'grain' | 'vegetable', number>>
   farmyardFieldCrops?: FieldCrop[]
+  futureRoundFoodBonus?: number
 }
 
 export type CardInfoboxPart = { text: string } | { playerId: string }

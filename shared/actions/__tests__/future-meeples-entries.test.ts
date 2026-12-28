@@ -4,12 +4,16 @@ import {
   removeFutureMeeples,
   buildFutureEntries,
 } from '../effects/internal/future-meeples'
-import type { GameState } from '../../contract/types'
+import type { DraftGameEvent, EventSink } from '../../contract/events'
+import type { GameState, PlayerState } from '../../contract/types'
+import { withActiveRegistry } from '../../cards/active-registry'
+import { createOfficialCardRegistry } from '../../cards/__tests__/card-environment'
 
 const createMinimalState = (overrides: Partial<GameState> = {}): GameState =>
   ({
     round: 3,
     roundActionOrder: Array.from({ length: 14 }, (_, i) => `action-${i + 1}`),
+    players: [],
     pendingFutureMeeples: [],
     futureMeeples: [],
     ...overrides,
@@ -146,6 +150,49 @@ describe('resolveFutureMeepleRequests — entries form', () => {
     resolveFutureMeepleRequests(state)
 
     expect(state.futureMeeples.map((entry) => entry.round)).toEqual([6, 7])
+  })
+})
+
+describe('resolveFutureMeepleRequests — card food bonus', () => {
+  const registry = createOfficialCardRegistry()
+  registry.loadImpl('TEST_FutureFoodBonus', { effect: { id: 'TEST_FutureFoodBonus', getRuleContributions: () => ({ futureRoundFoodBonus: 2 }) }, reaches: [] })
+  const player = (id: string, occupationPlayed: string[]) =>
+    ({ id, improvements: [], minorPlayed: [], occupationPlayed }) as unknown as PlayerState
+  const stateWithBonus = () => createMinimalState({ players: [player('p1', ['TEST_FutureFoodBonus']), player('p2', [])] })
+
+  it('adds the bonus on each space that gets food, as the contributing card\'s own entry', () => {
+    const state = stateWithBonus()
+    state.pendingFutureMeeples = [{
+      cardId: 'Source',
+      playerId: 'p1',
+      entries: [
+        { round: 4, resources: { food: 1 } },
+        { round: 5, resources: { wood: 1 } },
+        { round: 6, resources: { food: 3, reed: 1 } },
+      ],
+    }]
+    const events: DraftGameEvent[] = []
+    const sink: EventSink = { emit: event => { events.push(event) }, emitMany: drafts => { events.push(...drafts) } }
+
+    withActiveRegistry(registry, () => resolveFutureMeepleRequests(state, sink))
+
+    expect(state.futureMeeples.filter(entry => entry.cardId === 'TEST_FutureFoodBonus').map(entry => [entry.round, entry.resources]))
+      .toEqual([[4, { food: 2 }], [6, { food: 2 }]])
+    expect(state.futureMeeples.filter(entry => entry.cardId === 'Source')).toHaveLength(3)
+    expect(events.map(event => [event.type, 'cardId' in event ? event.cardId : undefined]))
+      .toEqual([['futureMeeple.queued', 'Source'], ['futureMeeple.queued', 'TEST_FutureFoodBonus']])
+  })
+
+  it('adds nothing to food from the player\'s own supply or to another player\'s food', () => {
+    const state = stateWithBonus()
+    state.pendingFutureMeeples = [
+      { cardId: 'Own', playerId: 'p1', fromPlayerSupply: true, startRound: 4, count: 2, resources: { food: 1 } },
+      { cardId: 'Other', playerId: 'p2', startRound: 4, count: 2, resources: { food: 1 } },
+    ]
+
+    withActiveRegistry(registry, () => resolveFutureMeepleRequests(state))
+
+    expect(state.futureMeeples.map(entry => entry.cardId)).toEqual(['Own', 'Own', 'Other', 'Other'])
   })
 })
 

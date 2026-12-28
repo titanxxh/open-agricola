@@ -71,6 +71,7 @@ const countChoices = (state: GameState, player: PlayerState): ActionFlow[] => {
           startRound: state.round + 1,
           count,
           resources: { food: 1 },
+          fromPlayerSupply: true,
         }),
       ],
     }
