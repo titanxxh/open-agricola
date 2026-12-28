@@ -16,6 +16,7 @@ import '../../shared/cards/D/D071_Changeover'
 import '../../shared/cards/D/D075_WoodField'
 import '../../shared/cards/E/E070_CropRotationField'
 import '../../shared/cards/E/E112_GrainThief'
+import '../../shared/cards/C/C069_LandConsolidation'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit41Future from './_helpers/audit/ae-negative-41-future'
@@ -84,7 +85,94 @@ const expectHarvestFinished = (response: SessionResponse, round: number) => {
   }
 }
 
+const passHarvest = (session: GameSession, initial: SessionResponse) => {
+  let response = initial
+  for (let step = 0; step < 30 && response.ok && response.interaction.stateId === 'wait'; step += 1) {
+    const interaction = response.interaction
+    if (interaction.request.kind === 'feed') {
+      response = session.resolveChoice(interaction.playerIndex, 'confirm', { selections: [] })
+      continue
+    }
+    const options = (interaction.request.options ?? []).filter((option) => !option.disabled)
+    const pass = options.find((option) => ['__pass__', '__skip__', '__done__', 'confirm'].includes(option.value))
+    response = session.resolveChoice(interaction.playerIndex, pass?.value ?? 'confirm')
+  }
+  expect(response.ok, response.error).toBe(true)
+  return response
+}
+
 describe('D071 Changeover session', () => {
+  it('keeps a field left with one good by the harvest usable in the next round until it is used', () => {
+    const session = setupHarvest()
+    session.state.players[0]!.fields = [
+      { row: 0, col: 2, stacks: [{ kind: 'grain', remaining: 2 }] },
+      { row: 0, col: 3, stacks: [] },
+    ]
+    session.loadState(session.state)
+
+    let response = passHarvest(session, session.performRoundEnd())
+    expect(response.state.round).toBe(5)
+    expect(response.state.roundPhase).toBe('work')
+    expect(response.state.players[0]!.fields[0]!.stacks).toEqual([{ kind: 'grain', remaining: 1 }])
+
+    response = takeChangeover(session, response)
+    expect(expectSelection(response)).toEqual([{ row: 0, col: 2 }])
+    response = session.commitSelectionChoice(0, { positions: [{ row: 0, col: 2 }] })
+    response = resolveSkipChoice(session, response)
+
+    expect(response.ok, response.error).toBe(true)
+    expect(response.state.players[0]!.fields[0]!.stacks).toEqual([])
+    expect(session.getState().interaction.anytimeActions.map((action) => action.id)).not.toContain(ANYTIME_ID)
+  })
+
+  it('does not offer a field again after it changed, even when Land Consolidation recreates one vegetable', () => {
+    const session = setupHarvest({ minorPlayed: ['C069_LandConsolidation'] })
+    session.state.players[0]!.fields = [{ row: 0, col: 2, stacks: [{ kind: 'vegetable', remaining: 2 }] }]
+    session.state.players[0]!.resources.grain = 1
+    session.loadState(session.state)
+
+    let response = passHarvest(session, session.performRoundEnd())
+    expect(response.state.round).toBe(5)
+    expect(response.state.players[0]!.fields[0]!.stacks).toEqual([{ kind: 'vegetable', remaining: 1 }])
+
+    takeChangeover(session, response)
+    response = session.commitSelectionChoice(0, { positions: [{ row: 0, col: 2 }] })
+    expect(resolveNonSkipChoice(session, response).interaction).toMatchObject({ request: { kind: 'farm-select' } })
+    response = session.commitSelectionChoice(0, { crops: [{ row: 0, col: 2, crop: 'grain' }] })
+    expect(response.ok, response.error).toBe(true)
+    expect(response.state.players[0]!.fields[0]!.stacks).toEqual([{ kind: 'grain', remaining: 3 }])
+
+    const consolidation = session.getState().interaction.anytimeActions.find((action) => action.sourceCard === 'C069_LandConsolidation')
+    expect(consolidation).toBeDefined()
+    response = session.takeAnytimeAction(0, consolidation!.id)
+    if (response.interaction.stateId === 'wait' && response.interaction.request.kind === 'selection') {
+      response = session.commitSelectionChoice(0, { positions: [{ row: 0, col: 2 }] })
+    }
+    expect(response.ok, response.error).toBe(true)
+    expect(response.state.players[0]!.fields[0]!.stacks).toEqual([{ kind: 'vegetable', remaining: 1 }])
+    expect(session.getState().interaction.anytimeActions.map((action) => action.id)).not.toContain(ANYTIME_ID)
+  })
+
+  it('offers in the next round only the field the harvest left with one good', () => {
+    const session = setupHarvest({ occupationPlayed: [GRAIN_THIEF] })
+    session.state.players[0]!.fields = [
+      { row: 0, col: 2, stacks: [{ kind: 'grain', remaining: 2 }] },
+      { row: 0, col: 3, stacks: [{ kind: 'grain', remaining: 1 }] },
+    ]
+    session.loadState(session.state)
+
+    let response = session.performRoundEnd()
+    response = resolveTriggerIfPresent(session, response, GRAIN_THIEF)
+    expect(resolveNonSkipChoice(session, response).interaction).toMatchObject({ sourceCard: GRAIN_THIEF })
+    response = session.commitSelectionChoice(0, { positions: [{ row: 0, col: 3 }] })
+    response = passHarvest(session, response)
+    expect(response.state.round).toBe(5)
+    expect(response.state.players[0]!.fields.map((field) => field.stacks[0]?.remaining)).toEqual([1, 1])
+
+    response = takeChangeover(session, response)
+    expect(expectSelection(response)).toEqual([{ row: 0, col: 2 }])
+  })
+
   it('does not offer the action for a field that was not reaped this harvest', () => {
     const session = new GameSession(71)
     const state = session.getState().state
