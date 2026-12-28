@@ -3,13 +3,14 @@ import { getRenovation } from '../../actions/effects/renovation'
 import { getPlowableTiles } from '../../actions/effects/plow'
 import type { ActionFlow } from '../../contract/types'
 import type { CardImpl } from '../registry'
+import { canStartGrantedAction } from '../helpers/granted-action'
 
 const CARD_ID = 'H090_SelfMadeMan'
 
 const cardImpl = {
   effect: {
     id: CARD_ID,
-    onBuy: (_state, player) => {
+    onBuy: (state, player, _payment, context) => {
       if (player.rooms !== 2 || !getRenovation(player)) return
       const renovate: ActionFlow = {
         type: 'leaf',
@@ -20,7 +21,12 @@ const cardImpl = {
       if (getPlowableTiles(player).length === 0) return renovate
       return {
         type: 'seq',
-        children: [renovate, { type: 'leaf', actionId: 'plow', sourceCard: CARD_ID }],
+        children: [renovate, {
+          type: 'leaf',
+          actionId: 'plow',
+          sourceCard: CARD_ID,
+          ...(canStartGrantedAction({ cardId: CARD_ID, actionId: 'plow' }, state, player, context?.actionHooks) ? {} : { optional: true }),
+        }],
       }
     },
   },

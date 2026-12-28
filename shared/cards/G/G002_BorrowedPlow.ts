@@ -5,6 +5,8 @@ import { validatePlowSelection } from '../../domain/farmyard'
 import { collectLockedFarmTileKeys } from '../card-effects'
 import { payLeaf } from '../helpers/pay-gain-node'
 import type { PlayerState } from '../../contract/types'
+import type { CardListenerRegistration } from '../card-listeners'
+import { canStartGrantedAction } from '../helpers/granted-action'
 
 const CARD_ID = 'G002_BorrowedPlow'
 
@@ -16,7 +18,26 @@ const firstTiles = (p: PlayerState) => {
   })
 }
 
+const PLOW_FOOD_PRICES = [0, 1, 2, 3]
+const PLOW = { cardId: CARD_ID, actionId: 'plow', actionContext: { trueAction: false } }
+
+const keepPlowFood: CardListenerRegistration = {
+  id: 'G2-borrowed-plow-keep-plow-food',
+  cardIds: [CARD_ID],
+  zones: ['hand'],
+  actions: ['improvement'],
+  phases: ['isDoable'],
+  handler: ({ state, player, choice, actionHooks }) => {
+    if (choice !== CARD_ID) return
+    const food = PLOW_FOOD_PRICES.find((price) => canStartGrantedAction(PLOW, state,
+      { ...player, resources: { ...player.resources, food: price } }, actionHooks))
+    if (food === undefined) return { doable: false }
+    if (food > 0) return { reserveResources: { food } }
+  },
+}
+
 const cardImpl = {
+  listeners: [keepPlowFood],
   prerequisiteCheck: p => p.resources.wood >= 1 && firstTiles(p).length > 0,
   effect: {
     id: CARD_ID,
