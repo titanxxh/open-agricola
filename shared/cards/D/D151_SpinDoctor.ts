@@ -22,17 +22,11 @@ const listener: CardListenerRegistration = {
       .map((space) => space.id)
     return {
       flow: {
-        type: 'seq',
+        type: 'leaf',
+        actionId: 'place-farmer',
         optional: true,
-        children: [
-          {
-            type: 'leaf',
-            actionId: 'place-farmer',
-            optional: true,
-            sourceCard: CARD_ID,
-            actionContext: { constraints },
-          },
-        ],
+        sourceCard: CARD_ID,
+        actionContext: { constraints },
       },
       sourceCard: CARD_ID,
     }
