@@ -2,10 +2,65 @@ import assert from 'node:assert/strict'
 import { afterEach, it, describe } from 'vitest'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit31Plows from './_helpers/audit/ae-negative-31-plows'
+import { createWorkSession } from './_helpers/session-fixtures'
+
+const fillFarm = (player: { roomTiles: { row: number; col: number }[]; fields: unknown[] }, free = 0) => {
+  const tiles = [0, 1, 2].flatMap(row => [0, 1, 2, 3, 4].map(col => ({ row, col })))
+    .filter(tile => !player.roomTiles.some(room => room.row === tile.row && room.col === tile.col))
+  player.fields = tiles.slice(free).map(tile => ({ ...tile, stacks: [] }))
+}
 
 describe('ae-negative-31-plows', () => {
   const { sessions, ok, options, actor, save, setup, choose, finish, improvement, offer, take, prerequisites, hand, buy, noSource, accept, advanceOwner, minorSetup } = audit31Plows
   afterEach(() => sessions.splice(0).forEach(s => s.dispose()))
+  it.each([[0, false], [1, true]])('E018 S1 with %i free farmyard spaces the plow offer is %s', (free, offered) => {
+    const card = 'E018_SeedAlmanac', s = setup(card, 14, st => {
+      prerequisites(st, 4)
+      st.players[0]!.minorHand = ['E050_WildGreens']
+      Object.assign(st.players[0]!.resources, { food: 5, clay: 2 })
+      fillFarm(st.players[0]!, free)
+    })
+    let r = take(s, 'major-improvement')
+    if (!options(r).some(o => o.value === 'E050_WildGreens'))
+      r = choose(s, r, o => o.value.startsWith('action-improvement-') || o.labelKey === 'actions.improvement.name')
+    r = choose(s, r, o => o.value === 'E050_WildGreens')
+    if (offered) r = offer(s, r, card)
+    else noSource(r, card)
+    assert.equal(JSON.stringify(r.interaction).includes(`"sourceCard":"${card}"`), offered)
+    assert.equal(r.state.players[0]!.resources.food, 5)
+  })
+  it.each([
+    ['C037_DwellingMound', 1, false], ['C037_DwellingMound', 2, true],
+    ['winter', 1, false], ['winter', 2, true],
+  ] as const)('E018 S2 with %s and %i food the plow offer is %s', (extra, food, offered) => {
+    const card = 'E018_SeedAlmanac'
+    const s = createWorkSession({ seed: 4242, options: { playerCount: 2, enableThroughTheSeasons: extra === 'winter' }, configure(st) {
+      st.round = 14
+      if (extra === 'winter') st.throughTheSeasons = { startSeason: 'winter', currentSeason: 'winter' } as never
+      for (const p of st.players) {
+        p.minorHand = ['__test_placeholder__']
+        p.occupationHand = ['__test_placeholder__']
+        Object.assign(p.resources, { food: 20, wood: 0, clay: 0, reed: 0, stone: 0, grain: 0, vegetable: 0 })
+      }
+      const owner = st.players[0]!
+      owner.minorPlayed = [card, ...(extra === 'winter' ? [] : [extra])]
+      prerequisites(st, 4)
+      owner.minorHand = ['E050_WildGreens']
+      Object.assign(owner.resources, { food, clay: 2 })
+    } })
+    sessions.push(s)
+    let r = take(s, 'major-improvement')
+    if (!options(r).some(o => o.value === 'E050_WildGreens'))
+      r = choose(s, r, o => o.value.startsWith('action-improvement-') || o.labelKey === 'actions.improvement.name')
+    r = choose(s, r, o => o.value === 'E050_WildGreens')
+    if (offered) r = offer(s, r, card)
+    else noSource(r, card)
+    assert.equal(JSON.stringify(r.interaction).includes(`"sourceCard":"${card}"`), offered)
+    assert.equal(r.state.players[0]!.resources.food, food)
+    if (!offered) return
+    r = choose(s, r, o => !['__skip__', '__pass__'].includes(o.value))
+    assert.ok(r.interaction.stateId === 'wait' && r.interaction.request.kind === 'farm-select', JSON.stringify(r.interaction))
+  })
   it('E018 N1 real purchase pays printed cost and enforces missing resource or occupation', () => {
     const card = 'E018_SeedAlmanac', s = minorSetup(card, 0, 4, 20)
     s.state.players[0]!.resources.reed = 1

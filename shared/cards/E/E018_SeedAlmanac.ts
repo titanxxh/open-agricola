@@ -2,6 +2,7 @@ import { defineMinorCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { payLeaf } from '../helpers/pay-gain-node'
+import { canStartAfterFee } from '../helpers/granted-action'
 import type { CardImpl } from '../registry'
 import { getCardPrimaryType } from '../helpers/card-type'
 
@@ -15,6 +16,7 @@ const listener: CardListenerRegistration = {
     const choice = context.choice ?? ''
     const builtId = choice.replace(/^major:/, '').replace(/^minor:/, '')
     if (!builtId || builtId === CARD_ID || getCardPrimaryType(builtId, context.player) !== 'minor') return
+    if (!canStartAfterFee({ cardId: CARD_ID, fee: { food: 1 }, actionId: 'plow' }, context.state, context.player, context.actionHooks)) return
     return {
       flow: {
         type: 'seq',
