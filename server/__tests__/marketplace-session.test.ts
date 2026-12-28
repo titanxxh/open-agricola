@@ -3,6 +3,7 @@ import type { MarketplaceTransfer } from '../../shared/contract/marketplace'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { GameState } from '../../shared/contract/types'
 import type { TeamConfiguration } from '../../shared/contract/team'
+import { readWorkPhaseTally } from '../../shared/cards/helpers/work-phase-tally'
 import { GameSession } from '../game/authoritative-session'
 import { assertRejectedUnchanged } from './_helpers/session-assertions'
 import { createWorkSession } from './_helpers/session-fixtures'
@@ -120,6 +121,24 @@ describe('Marketplace goods transfers', () => {
     expect(result.state.log.filter(entry => entry.key === 'log.marketplaceTransfer')).toHaveLength(1)
     expect(result.state.events).toContainEqual(expect.objectContaining({ type: 'resource.moved', reason: 'receive',
       from: { kind: 'player', playerId: 'p1' }, to: { kind: 'player', playerId: 'p3' }, resources: { wood: 3 } }))
+  })
+
+  it('counts building resources from a teammate for Claypipe but not other goods', () => {
+    const progress = (resource: 'wood' | 'grain') => {
+      const session = table(state => {
+        state.players[0]!.resources[resource] = 5
+        state.players[2]!.minorPlayed = ['A053_Claypipe']
+      })
+      expect(session.takeAction(0, 'marketplace').ok).toBe(true)
+      const result = session.commitSelectionChoice(0, { marketplaceTransfers: [
+        { resource, direction: 'give', teammatePlayerId: 'p3', amount: 3 },
+      ] })
+      expect(result.ok, result.error).toBe(true)
+      expect(result.state.players[2]!.resources[resource]).toBe(3)
+      return readWorkPhaseTally(result.state, result.state.players[2]!, 'A053_Claypipe')
+    }
+    expect(progress('wood')).toBe(3)
+    expect(progress('grain')).toBe(0)
   })
 
   it('keeps ordinary games and team configurations without cooperation free of Marketplace', () => {

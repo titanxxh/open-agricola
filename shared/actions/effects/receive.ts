@@ -112,7 +112,6 @@ export const receiveAction: ActionDefinition = {
       && fromPlayer.resources && typeof fromPlayer.resources === 'object') {
       const resources = positiveResources(fromPlayer.resources)
       addResources(player, resources)
-      trackWorkPhaseBuildingResources(state, player.id, resources)
       eventSink?.emit<'resource.moved'>({
         type: 'resource.moved', resources,
         from: { kind: 'player', playerId: fromPlayer.playerId }, to: { kind: 'player', playerId: player.id },
