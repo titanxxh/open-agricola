@@ -70,3 +70,17 @@ it('H114 recipient controls the immediate sow when a visitor pays the owner', ()
   expect(r.state.players[0]!.fields[0]!.stacks).toMatchObject([{ kind: 'grain', remaining: 3 }])
   expect(r.state.players.map(p => p.resources.grain)).toEqual([0, 0])
 })
+
+it.each([true, false])('H114 sow is not a Sow action for G142_ManureShoveler, G142 played=%s', (g142) => {
+  const s = cardSession({ players: 3, round: 5 }, player => {
+    player.occupationPlayed = ['H114_Planter', ...(g142 ? ['G142_ManureShoveler'] : [])]
+    player.pastures = [{ id: 'sheep', animalType: 'sheep', animalCount: 2, size: 2, stables: 0, tiles: [{ row: 0, col: 3 }, { row: 0, col: 4 }] }]
+    player.fields = [{ row: 0, col: 1, stacks: [] }]
+    Object.assign(player.resources, { sheep: 2, grain: 0 })
+  })
+  const r = ok(s.takeAction(0, 'grain-seeds'))
+  expect(r.state.players[0]!.resources.grain).toBe(1)
+  const sown = ok(accept(s, r))
+  expect(sown.state.players[0]!.resources.grain).toBe(0)
+  expect(sown.state.players[0]!.fields[0]!.stacks).toEqual([{ kind: 'grain', remaining: 3 }])
+})

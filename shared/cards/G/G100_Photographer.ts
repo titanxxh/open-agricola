@@ -14,6 +14,7 @@ const familyGrowthListener: CardListenerRegistration = {
   cardIds: [CARD_ID],
   phases: ['after'],
   actions: ['family-growth'],
+  requiresTrueAction: true,
   handler: bonusPoint,
 }
 

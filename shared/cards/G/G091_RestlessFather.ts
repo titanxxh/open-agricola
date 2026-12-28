@@ -9,6 +9,7 @@ const listener: CardListenerRegistration = {
   cardIds: [CARD_ID],
   phases: ['after'],
   actions: ['family-growth'],
+  requiresTrueAction: true,
   handler: () => ({
     flow: { type: 'leaf', actionId: 'plow', optional: true, sourceCard: CARD_ID },
     sourceCard: CARD_ID,
