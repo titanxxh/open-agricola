@@ -4,6 +4,7 @@ import { GameSession, type SessionResponse } from '../game/authoritative-session
 import { markAllWorkersUsed, setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 
+import '../../shared/cards/D/D074_RoyalWood'
 import '../../shared/cards/E/E047_SyrupTap'
 import '../../shared/cards/E/E152_BargainHunter'
 import assert from 'node:assert/strict'
@@ -11,6 +12,7 @@ import * as audit55Phase from './_helpers/audit/ae-negative-55-phase'
 
 const CARD_ID = 'E152_BargainHunter'
 const MINOR_ID = 'E047_SyrupTap'
+const FOOD_MINOR_ID = 'D074_RoyalWood'
 const FILLER = '__test_placeholder__'
 
 const setup = ({
@@ -123,26 +125,25 @@ describe('E152 Bargain Hunter parity', () => {
     expect(travelingFood(response)).toBe(3)
   })
 
-  it('E152 S5: a placeholder-only minor hand still offers Bargain Hunter', () => {
-    const response = startNextRound(setup({ minorCard: null }))
+  it.each([
+    ['a placeholder-only hand', { minorCard: null }],
+    ['a minor improvement the player cannot pay for', {}],
+  ])('E152 S5: %s receives no Bargain Hunter offer and keeps the food', (_label, options) => {
+    const response = startNextRound(setup(options))
 
-    expect(optionsOf(response).some((option) => option.sourceCard === CARD_ID)).toBe(true)
+    expect(response.state.round).toBe(6)
+    expect(optionsOf(response).some((option) => option.sourceCard === CARD_ID)).toBe(false)
     expect(response.state.players[0]!.resources.food).toBe(1)
     expect(travelingFood(response)).toBe(3)
   })
 
-  it('E152 S6: a blocked minor can undo both the food transfer and the attempted action', () => {
-    const session = setup()
-    const response = acceptAndPlayMinor(session, startNextRound(session))
+  it('E152 S6: the offer judges the minor improvement after the food for the space is reserved', () => {
+    for (const [food, offered] of [[1, false], [2, true]] as const) {
+      const response = startNextRound(setup({ food, minorCard: FOOD_MINOR_ID }))
 
-    expect(response.state.players[0]!.minorHand).toContain(MINOR_ID)
-    expect(response.state.players[0]!.resources.food).toBe(0)
-    expect(travelingFood(response)).toBe(4)
-    expect(response.interaction.request.kind).toBe('engine-blocked')
-    const undone = session.undoStep(0)
-    expect(undone.ok, undone.error).toBe(true)
-    expect(undone.state.players[0]!.resources.food).toBe(1)
-    expect(travelingFood(undone)).toBe(3)
+      expect(optionsOf(response).some((option) => option.sourceCard === CARD_ID)).toBe(offered)
+      expect(response.state.players[0]!.resources.food).toBe(food)
+    }
   })
 })
 

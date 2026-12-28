@@ -1,17 +1,19 @@
 import { defineOccupationCard } from '../card-source'
 import { findTravelingPlayersSpace } from '../helpers/action-space-categories'
+import { canStartAfterFee } from '../helpers/granted-action'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'E152_BargainHunter'
+const MINOR_ACTION_CONTEXT = { types: ['minor'], trueAction: false } as const
 
 const cardImpl = {
   effect: {
   id: CARD_ID,
-  onRoundStart: (state, player) => {
+  onRoundStart: (state, player, context) => {
     const space = findTravelingPlayersSpace(state.actionSpaces)
     if (!space) return
-    if ((player.resources.food ?? 0) < 1) return
-    if (player.minorHand.length === 0) return
+    const minor = { cardId: CARD_ID, fee: { food: 1 }, actionId: 'improvement', actionContext: MINOR_ACTION_CONTEXT }
+    if (!canStartAfterFee(minor, state, player, context?.actionHooks)) return
     return {
       type: 'seq',
       optional: true,
@@ -21,7 +23,7 @@ const cardImpl = {
           type: 'leaf',
           actionId: 'improvement',
           sourceCard: CARD_ID,
-          actionContext: { types: ['minor'], trueAction: false },
+          actionContext: MINOR_ACTION_CONTEXT,
         },
       ],
     }

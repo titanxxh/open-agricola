@@ -1,6 +1,7 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookResult } from '../../actions/hooks'
+import { canStartAfterFee } from '../helpers/granted-action'
 import { payLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
@@ -15,6 +16,7 @@ const listener: CardListenerRegistration = {
   actionSpaces: 'all',
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (!isWoodAccumulationSpace(context.space)) return
+    if (!canStartAfterFee({ cardId: CARD_ID, fee: { food: 3 }, actionId: 'plow' }, context.state, context.player, context.actionHooks)) return
     return {
       flow: {
         type: 'seq',
