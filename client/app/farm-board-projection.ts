@@ -1,4 +1,5 @@
 import type { ClientInteractionState } from '../../shared/contract/protocol/game'
+import type { AnimalZoneCapacity } from '../../shared/contract/animal-zone-capacity'
 import { ALL_ANIMAL_KEYS, type AnimalKey } from '../../shared/contract/animals'
 import type {
   ActionSpace,
@@ -68,6 +69,8 @@ export type FarmBoardProjectionAnimalDisplay = {
   animalCounts?: Partial<Record<AnimalKey, number>>
   allowedAnimalType?: AnimalKey | null
   maxAnimalTypes?: number
+  capacity?: number
+  reservedCapacity?: AnimalZoneCapacity['reservedCapacity']
 }
 export type FarmBoardProjectionPastureTile = { pastureId: string; isCorner: boolean }
 export type FarmBoardProjectionAnimalTotals = Record<AnimalKey, number>

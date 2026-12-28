@@ -1,6 +1,7 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardImpl } from '../registry'
 import { playerBoard } from '../../domain'
+import { getCurrentAnimalZoneCapacity } from '../../domain/animal-zones'
 
 const CARD_ID = 'C136_RanchProvost'
 const woodMap: Record<number, number> = {
@@ -24,7 +25,7 @@ const cardImpl = {
   computeSharedPostScore: (state) => {
     const bestPerPlayer = state.players.map((_player, idx) => {
       const zones = playerBoard(state, idx).animals.zones()
-      const pastureCaps = zones.filter((z) => z.zoneType === 'pasture').map((z) => z.capacity)
+      const pastureCaps = zones.filter((z) => z.zoneType === 'pasture').map(getCurrentAnimalZoneCapacity)
       return pastureCaps.length > 0 ? Math.max(...pastureCaps) : 0
     })
     const max = Math.max(...bestPerPlayer)

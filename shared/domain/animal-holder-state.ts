@@ -4,6 +4,7 @@ import {
   type AnimalKey,
   type BaseAnimalKey,
 } from '../contract/animals'
+import { zoneRoomFor, type AnimalZoneCapacity } from '../contract/animal-zone-capacity'
 
 export const ANIMAL_KEYS = BASE_ANIMAL_KEYS
 
@@ -91,18 +92,16 @@ export const writeAnimalHolderCounts = (
 
 export const clampAnimalCountsToCapacity = (
   counts: AnimalCounts,
-  capacity: number,
+  zone: AnimalZoneCapacity,
 ): { counts: AnimalCounts; discarded: AnimalCounts } => {
   const includeHorse = (counts.horse ?? 0) > 0
   const clamped = createAnimalCounts(includeHorse)
   const discarded = createAnimalCounts(includeHorse)
-  let remaining = Math.max(0, Math.floor(capacity))
   for (const key of ALL_ANIMAL_KEYS) {
     const amount = Math.max(0, counts[key] ?? 0)
-    const kept = Math.min(amount, remaining)
+    const kept = Math.min(amount, Math.floor(zoneRoomFor(zone, clamped, key)))
     clamped[key] = kept
     discarded[key] = amount - kept
-    remaining -= kept
   }
   return { counts: clamped, discarded }
 }

@@ -10,7 +10,7 @@ const WIDE_SEED = /^[0-9a-f]{32}$/
 const SAFE_ACTIONS = ['forest', 'clay-pit', 'reed-bank', 'fishing', 'day-laborer', 'grain-seeds']
 
 const newSession = (seed?: number): GameSession => {
-  const session = new GameSession(seed, undefined, { playerCount: 2 })
+  const session = new GameSession(seed, undefined, { playerCount: 2, deckIds: ['A', 'B', 'C', 'D', 'E'] })
   for (const player of session.state.players) {
     player.minorHand = ['__test_placeholder__']
     player.occupationHand = ['__test_placeholder__']

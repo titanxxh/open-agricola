@@ -23,7 +23,7 @@ import type { EngineStackCursor } from '../engine'
 import type { SessionPrivateCursor, StateWithCursor } from './session-core'
 import { ensureCardModifiers } from '../cards/card-modifiers'
 import { collectLockedFarmTileKeys, collectBuiltSpecialStables, type BuiltSpecialStable } from '../cards/card-effects'
-import { computeAnimalZones, type AnimalZone } from '../domain/animal-zones'
+import { computeAnimalZones, getCurrentAnimalZoneCapacity, type AnimalZone } from '../domain/animal-zones'
 import { getPastureSize, getPastureStableCount, type Pasture as PastureView } from '../domain/pasture'
 import type { ActionHookRegistry } from '../actions/hooks'
 
@@ -123,6 +123,7 @@ const serializeAnimalZone = (zone: AnimalZone): InteractionAnimalReorgZone => {
   if (zone.allowedAnimalType !== undefined) out.allowedAnimalType = zone.allowedAnimalType
   if (zone.allowedAnimalTypes) out.allowedAnimalTypes = zone.allowedAnimalTypes
   if (zone.maxAnimalTypes !== undefined) out.maxAnimalTypes = zone.maxAnimalTypes
+  if (zone.reservedCapacity) out.reservedCapacity = zone.reservedCapacity
   if (zone.farmPosition) out.farmPosition = zone.farmPosition
   if (zone.countsFarmyardSpaceAsUnused !== undefined) {
     out.countsFarmyardSpaceAsUnused = zone.countsFarmyardSpaceAsUnused
@@ -151,7 +152,7 @@ const collectPastureCapacities = (
   Object.fromEntries(
     zones
       .filter((zone) => zone.zoneType === 'pasture')
-      .map((zone) => [zone.id, zone.capacity]),
+      .map((zone) => [zone.id, getCurrentAnimalZoneCapacity(zone)]),
   )
 
 const collectPlayedCardAnimalZones = (

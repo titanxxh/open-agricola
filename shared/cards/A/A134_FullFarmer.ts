@@ -1,6 +1,7 @@
 import { defineOccupationCard } from '../card-source'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import { playerBoard } from '../../domain'
+import { getCurrentAnimalZoneCapacity } from '../../domain/animal-zones'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'A134_FullFarmer'
@@ -13,7 +14,7 @@ const cardImpl = {
     const idx = state.players.findIndex((p) => p.id === player.id)
     if (idx < 0) return 0
     const zones = playerBoard(state, idx).animals.zones()
-    return zones.filter((z) => z.zoneType === 'pasture' && z.capacity > 0 && (z.animalCount ?? 0) >= z.capacity).length
+    return zones.filter((z) => z.zoneType === 'pasture' && z.capacity > 0 && (z.animalCount ?? 0) >= getCurrentAnimalZoneCapacity(z)).length
   },
 },
   reaches: [] as readonly string[],

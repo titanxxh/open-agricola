@@ -2,6 +2,7 @@ import { defineOccupationCard } from '../card-source'
 import type { CardImpl } from '../registry'
 import type { ActionFlow, FarmTilePosition, GameState, PlayerState } from '../../contract/types'
 import { playerBoard } from '../../domain'
+import { getCurrentAnimalZoneCapacity } from '../../domain/animal-zones'
 import { positionKey } from '../../domain/farm'
 
 const CARD_ID = 'G089_BarnMaster'
@@ -12,7 +13,7 @@ const freeTilesOfFullPastures = (state: GameState, player: PlayerState): FarmTil
   const stableKeys = new Set(player.stableTiles.map(positionKey))
   return playerBoard(state, idx).animals.zones()
     .flatMap(zone => zone.zoneType === 'pasture' && zone.pastureIndex !== undefined
-      && zone.capacity > 0 && (zone.animalCount ?? 0) >= zone.capacity
+      && zone.capacity > 0 && (zone.animalCount ?? 0) >= getCurrentAnimalZoneCapacity(zone)
       ? [(player.pastures[zone.pastureIndex]?.tiles ?? [])
         .filter(tile => !stableKeys.has(positionKey(tile)))
         .map(({ row, col }) => ({ row, col }))]

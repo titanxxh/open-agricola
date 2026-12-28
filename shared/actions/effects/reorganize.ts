@@ -1,5 +1,6 @@
 import { commitFarmOperation } from '../../domain/farm-operations'
 import { areZoneOccupancyLimitsSatisfied } from '../../contract/animal-zone-occupancy'
+import { largestZoneCapacity, zoneRoomFor } from '../../contract/animal-zone-capacity'
 import { buildAnimalReorgRequest } from '../../domain/animal-reorg'
 import { playerBoard } from '../../domain'
 import { copyHistoryRecordIdentity } from '../../session/history-streams'
@@ -163,7 +164,6 @@ const applyReorganizeMutate = (
 ): void => {
   const idx = state.players.indexOf(player)
   const computed = playerBoard(state, idx).animals.zones()
-  const cap = (id: string) => computed.find((z) => z.id === id)?.capacity ?? 0
   const animalKeys = animalKeysForState(state)
   const resourceTotalsBefore = createAnimalCounts(state.enableFarmersOfTheMoor === true)
   for (const animal of animalKeys) resourceTotalsBefore[animal] = player.resources[animal] ?? 0
@@ -184,11 +184,9 @@ const applyReorganizeMutate = (
     const a = pastureZones.find((z) => z.id === p.id)
     const counts = createAnimalCounts(state.enableFarmersOfTheMoor === true)
     const submitted = readAnimalCountsForZoneAssignment(a)
-    let capacity = Math.max(0, cap(p.id))
+    const zone = computed.find((candidate) => candidate.id === p.id) ?? { capacity: 0 }
     for (const animal of animalKeys) {
-      const count = Math.min(Math.max(0, submitted[animal] ?? 0), capacity)
-      counts[animal] = count
-      capacity -= count
+      counts[animal] = Math.min(Math.max(0, submitted[animal] ?? 0), zoneRoomFor(zone, counts, animal))
     }
     return withPastureAnimalCounts(p, counts)
   }) })
@@ -367,7 +365,7 @@ export const validateAnimalAssignments = (
     const zone = computed.find((candidate) => candidate.id === assignment.id)
     if (!zone || byId.has(zone.id) || zone.zoneType !== assignment.zoneType) return
     if (!Number.isSafeInteger(assignment.animalCount) || assignment.animalCount < 0) return
-    if (assignment.animalCount > zone.capacity) return
+    if (assignment.animalCount > largestZoneCapacity(zone)) return
     if (assignment.animalType !== null && !keys.includes(assignment.animalType)) return
     if (assignment.animalCounts !== undefined) {
       if (!assignment.animalCounts || typeof assignment.animalCounts !== 'object' || Array.isArray(assignment.animalCounts)) return

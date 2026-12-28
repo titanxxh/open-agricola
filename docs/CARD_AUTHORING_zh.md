@@ -348,6 +348,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 | 多个玩家都可能得到的分数 | `effect.computeSharedPostScore` 返回 `{ playerId, score }` 条目 | `A135_AnimalReeve`、`CWM087_GoldMedal` |
 | 限制卡上的区域能留哪些动物 | `effect.getInvalidAnimals` | `B011_Feedyard` |
 | 让牧场容纳多种动物 | `effect.onComputeAnimalZones` 在牧场区设置 `allowedAnimalType: null` 和 `maxAnimalTypes`（[ADR 0056](adr/0056-pastures-retain-counts-per-species.md)） | `CWM084_FriendlyPastures` |
+| 牧场或马厩里只给一种动物的额外位置 | `effect.onComputeAnimalZones` 累加该区域的 `reservedCapacity` | `H011_ShepherdsPipe` |
 | 在普通田上像麦一样播种其他物品 | `effect.getRuleContributions` 返回 `farmyardFieldCrops`；卡牌田保持自身作物 | `CWM104_ReedNursery`、`G116_VineyardLabor` |
 | 在其他格子播种，或播种数量不同 | `effect.onComputeSowableFields` 配合 `onSowExtraField`；`effect.modifySowAmount` | `B072_LoveforAgriculture`、`CFL001_FarmCart`（在已有作物的田上按原坐标播种）、`E071_CowPatty` |
 | 持有者必须执行每次丰收的田地阶段 | 声明 `meta.forbidsHarvestFieldPhaseSkip`。提供跳过田地阶段的选项前检查此能力。 | [卡牌能力](architecture/cards_zh.md#命名能力与边界) |

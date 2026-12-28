@@ -45,6 +45,7 @@ shared/domain/
 - `countAnimalOccupiedFarmyardSpaces()` 保留牧场按格数和动物数较小值计占用的规则，并对本人真实农场范围内有动物的房间、未围畜栏与卡牌区域坐标去重。无农场坐标的纯卡牌区域不算农场格。查询只读取现有区域和安置，不改变安置或容量；覆盖见 `server/__tests__/farmyard-animal-scoring-session.test.ts`。
 - 每个“能否容纳”的问题都使用 `canAccommodateAnimalTotals()` 或 `canAccommodateAllAnimals()`，它们搜索合法的最终安置（允许之后的系统 `reorganize`），并遵守 `occupiedZoneLimit`、`groupAnimalLimit` 与必空组（`requiredEmptyZoneGroupIds`：每组至少一个被标记区域为空）。卡牌从不在局部测试单个区域。会永久降低 holder 容量的候选按支付后的容量过滤。
 - `onComputeAnimalZones(player, zones, state)` 添加区域；`computePastureCapacityModifiers(player, state)` 按打出顺序先返回替换再返回叠加 modifier；`onComputeSharedAnimalZones()` 贡献 Hosted Card Animal Zone，存于卡牌 owner 的 `animalCountsByZone`，但按 `animalOwnerPlayerId`（繁殖时按 `breedingOwnerPlayerId`）结算。每个 holder 写入方都持久化 `cardId`、`ownerPlayerId` 与 `animalOwnerPlayerId`；改写与跨玩家扣减只触及当前 Animal Owner 的条目。`computeAnimalZones` 为缺少 `cardId` 的卡牌区域补上它。固定物种用 `allowedAnimalType`；`animalType` 只表示当前占用。
+- 区域的 `capacity` 是任何允许的物种都能用的位置数。`reservedCapacity` 是给指定物种的额外位置，该物种先有一只占用普通位置后才可用。读取只经过 `shared/contract/animal-zone-capacity.ts`：再放一只用 `zoneRoomFor()`，按当前动物计算的最大数量用 `getCurrentAnimalZoneCapacity()`。客户端的整理草稿使用同一组函数。
 - 由农场位置承载的区域声明 `farmPosition`、`countsFarmyardSpaceAsUnused` 与 `displaySource: 'farm-position'`；客户端只在该位置渲染服务端提供的区域。
 - `buildFarmyardCardAnimalZone()` 构造容量全部来自所有者农场实体格的卡牌区域。绑定单格时传入 `farmPosition`。汇总区域用运行时标记 `farmyardBacked` 记录放置事实，沿用汇总区域的 ID、存储和展示。
 - `isHouseAnimalZone()` / `countHouseAnimals()` 包含标记了 `houseAnimalZone` 的区域；`blocksHouseAnimalZones` 会移除它们。

@@ -10,7 +10,7 @@ import type { RoundPreparationContext } from '../contract/card-effect-hooks'
 import { quoteFenceSelection } from '../actions/effects/fencing'
 import { voluntaryDiscardAvailability } from '../actions/effects/discard-goods'
 import { hasLegalPlaceFarmerTargets } from '../actions/effects/place-farmer'
-import { reconcileOrdinaryHousePet } from '../domain/animal-zones'
+import { getCurrentAnimalZoneCapacity, reconcileOrdinaryHousePet } from '../domain/animal-zones'
 import { parsePlayerPreferences } from '../domain/player-preferences'
 import { createSyntheticActionSpace } from '../domain/space'
 import { createMoorSpecialActionSpace } from '../moor/special-action-space'
@@ -4367,7 +4367,7 @@ export class GameCore {
       this.state.players.forEach((player, idx) => {
         const zones = playerBoard(this.state, idx).animals.zones()
         result[player.id] = Object.fromEntries(
-          zones.filter((z) => z.zoneType === 'pasture').map((z) => [z.id, z.capacity]),
+          zones.filter((z) => z.zoneType === 'pasture').map((z) => [z.id, getCurrentAnimalZoneCapacity(z)]),
         )
       })
       return result

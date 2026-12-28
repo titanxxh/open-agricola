@@ -39,6 +39,7 @@ import { boardContent, sameBoardInput } from './board-render-input'
 import { FarmGroundSprite } from './FarmGroundSprite'
 import { HarvestRequirements } from './HarvestRequirements'
 import { ALL_ANIMAL_KEYS, type AnimalKey } from '../../../shared/contract/animals'
+import { currentZoneCapacity, zoneRoomFor, type AnimalZoneCapacity } from '../../../shared/contract/animal-zone-capacity'
 import { sumAnimalCounts } from '../../../shared/domain/animal-holder-state'
 import { wouldExceedZoneOccupancyLimit } from '../../app/hooks/use-animal-reorg-flow'
 
@@ -426,13 +427,13 @@ export type FarmBoardView = {
       animalCounts?: Partial<Record<AnimalType, number>>
       allowedAnimalType?: AnimalType | null
       maxAnimalTypes?: number
-    }
+    } & Partial<AnimalZoneCapacity>
   >
   pastureCapacityMap: Map<string, number>
   houseDisplayMap: Map<string, { animalType: AnimalType | null; animalCount: number }>
   stableDisplayMap: Map<
     string,
-    { animalType: AnimalType | null; animalCount: number; capacity: number }
+    { animalType: AnimalType | null; animalCount: number } & AnimalZoneCapacity
   >
   cardDisplayMap?: Map<string, CardAnimalDisplay>
   farmCardDisplayMap?: Map<string, CardAnimalDisplay>
@@ -1316,15 +1317,17 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
           const pastureDisplay = pastureInfo
             ? pastureDisplayMap.get(pastureInfo.pastureId)
             : null
-          const pastureCapacity = pastureInfo
-            ? pastureCapacityMap.get(pastureInfo.pastureId) ?? 0
-            : 0
+          const pastureZone = {
+            capacity: pastureDisplay?.capacity ?? pastureCapacityMap.get(pastureInfo?.pastureId ?? '') ?? 0,
+            reservedCapacity: pastureDisplay?.reservedCapacity,
+          }
           const pastureAnimalType = pastureDisplay?.animalType ?? null
           const pastureAnimalCount = pastureDisplay?.animalCount ?? 0
           const pastureAnimalCounts = pastureDisplay?.animalCounts
           const pastureCountOf = (animalType: AnimalType) => pastureAnimalCounts
             ? Math.max(0, pastureAnimalCounts[animalType] ?? 0)
             : pastureAnimalType === animalType ? pastureAnimalCount : 0
+          const pastureCounts = Object.fromEntries(ANIMAL_CONTROL_TYPES.map((animalType) => [animalType, pastureCountOf(animalType)]))
           const pastureSpecies = ANIMAL_CONTROL_TYPES.filter((animalType) => pastureCountOf(animalType) > 0).length
           const pastureMixes = pastureDisplay?.allowedAnimalType === null
           const houseDisplay = houseDisplayMap.get(tileKey)
@@ -1338,7 +1341,8 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
                 : '0/1'
               : null
           const stableDisplay = stableDisplayMap.get(tileKey)
-          const stableCapacity = stableDisplay?.capacity ?? 0
+          const stableCounts = stableDisplay?.animalType ? { [stableDisplay.animalType]: stableDisplay.animalCount } : {}
+          const stableCapacity = stableDisplay ? currentZoneCapacity(stableDisplay, stableCounts) : 0
           const farmCardDisplay = farmCardDisplayMap.get(tileKey)
           const stableLabel = stableDisplay
             ? stableDisplay.animalType
@@ -1431,7 +1435,7 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
               {cropStack}
               {pastureInfo?.isCorner ? (
                 <div className="pasture-info">
-                  <div className="pasture-count"><AnimalCount count={pastureAnimalCount} animalType={pastureAnimalType} animalCounts={pastureAnimalCounts} capacity={pastureCapacity} /></div>
+                  <div className="pasture-count"><AnimalCount count={pastureAnimalCount} animalType={pastureAnimalType} animalCounts={pastureAnimalCounts} capacity={currentZoneCapacity(pastureZone, pastureCounts)} /></div>
                   {isReorgActive ? (
                     <div className="pasture-controls">
                       {ANIMAL_CONTROL_TYPES.map((animalType) => {
@@ -1439,11 +1443,8 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
                         const canDecrease = count > 0
                         const canIncrease =
                           (reorgRemaining?.[animalType] ?? 0) > 0 &&
-                          pastureCapacity > 0 &&
-                          (pastureMixes
-                            ? pastureAnimalCount < pastureCapacity &&
-                              (count > 0 || pastureSpecies < (pastureDisplay?.maxAnimalTypes ?? Infinity))
-                            : pastureAnimalType !== animalType || count < pastureCapacity)
+                          zoneRoomFor(pastureZone, pastureMixes ? pastureCounts : { [animalType]: count }, animalType) > 0 &&
+                          (!pastureMixes || count > 0 || pastureSpecies < (pastureDisplay?.maxAnimalTypes ?? Infinity))
                         return (
                           <div key={animalType} className="pasture-control-row">
                             <span className="pasture-control-label">
@@ -1530,9 +1531,9 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
                           stableDisplay?.animalType === animalType && count > 0
                         const canIncrease =
                           (reorgRemaining?.[animalType] ?? 0) > 0 &&
-                          stableCapacity > 0 &&
-                          (stableDisplay?.animalCount ?? 0) < stableCapacity &&
-                          (!stableDisplay?.animalType || stableDisplay.animalType === animalType)
+                          !!stableDisplay &&
+                          zoneRoomFor(stableDisplay, stableCounts, animalType) > 0 &&
+                          (!stableDisplay.animalType || stableDisplay.animalType === animalType)
                         return (
                           <div key={animalType} className="pasture-control-row">
                             <span className="pasture-control-label">

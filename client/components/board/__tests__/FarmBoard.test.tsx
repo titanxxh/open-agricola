@@ -643,6 +643,37 @@ describe('FarmBoard', () => {
     expect(adjustReorgAnimal).toHaveBeenCalledWith('house:1-0', 'boar', 1)
   })
 
+  it('offers the reserved places of a pasture and an unfenced stable only to their species', () => {
+    const player = createPlayer('p1', 'Player A', 'red')
+    player.stableTiles = [{ row: 0, col: 4 }]
+    player.pastures = [
+      { id: 'full', tiles: [{ row: 2, col: 4 }], animalType: 'sheep', animalCount: 2 },
+      { id: 'boar', tiles: [{ row: 2, col: 3 }], animalType: 'boar', animalCount: 2 },
+    ]
+    const reservedCapacity = { sheep: 2 }
+    const zones: InteractionAnimalReorgZone[] = [
+      { id: 'full', zoneType: 'pasture', animalType: 'sheep', animalCount: 2, capacity: 2, reservedCapacity },
+      { id: 'boar', zoneType: 'pasture', animalType: 'boar', animalCount: 2, capacity: 2, reservedCapacity },
+      { id: 'stable:0-4', zoneType: 'stable', animalType: 'sheep', animalCount: 1, capacity: 1, reservedCapacity: { sheep: 1 } },
+    ]
+    const animalReorg = { zones, confirmDiscard: false }
+    const projection = buildFarmBoardProjection({ displayPlayer: player,
+      interaction: { stateId: 'idle', allowedCommands: [], anytimeActions: [] }, selectionInteraction: null,
+      players: [player], animalReorg,
+    })
+    const { container } = render(<FarmBoard {...createFarmBoardProps(player, {
+      ...projection, isReorgActive: true, animalReorg, reorgRemaining: { sheep: 1, boar: 1, cattle: 0, horse: 0 },
+    })} />)
+    const zoneAt = (tileKey: string) => {
+      const info = container.querySelector<HTMLElement>(`[data-farm-tile-key="${tileKey}"] .pasture-info`)!
+      const [sheep, boar] = within(info).getAllByRole('button', { name: '+' })
+      return { label: info.querySelector('.pasture-count')!.textContent, sheep: !sheep!.hasAttribute('disabled'), boar: !boar!.hasAttribute('disabled') }
+    }
+    expect(zoneAt('2-4')).toEqual({ label: '2/4', sheep: true, boar: true })
+    expect(zoneAt('2-3')).toEqual({ label: '2/2', sheep: true, boar: false })
+    expect(zoneAt('0-4')).toEqual({ label: '1/2', sheep: true, boar: false })
+  })
+
   it('renders horse as a house animal and reorg control when Farmers of the Moor is enabled', () => {
     const player = createPlayer('p1', 'Player A', 'red')
     player.roomTiles = [{ row: 0, col: 0 }]
