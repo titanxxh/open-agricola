@@ -21,4 +21,16 @@ describe('ae-negative-32-supply', () => {
       assert.equal(r.state.players[0]!.resources.vegetable, 0);
       rows.push({ bought, bad, r });
   } const t = pioneer(), hand = assertRejectedUnchanged(t, () => t.takeAction(0, 'D023_PioneeringSpirit')); save('D023-N4', { rows, hand }); });
+  it('D023 N5 round four without a possible renovation keeps the action closed', () => {
+    for (const mode of ['no-clay', 'stone'] as const) {
+      const s = pioneer(4)
+      created(s)
+      const player = s.state.players[0]!
+      if (mode === 'no-clay') player.resources.clay = 0
+      else player.houseType = 'stone'
+      s.loadState(s.state)
+      assert.equal(s.getActionAvailability(0)['D023_PioneeringSpirit'], false, mode)
+      assertRejectedUnchanged(s, () => s.takeAction(0, 'D023_PioneeringSpirit'))
+    }
+  })
 })
