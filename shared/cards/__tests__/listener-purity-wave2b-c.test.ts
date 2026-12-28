@@ -776,6 +776,7 @@ describe('listener purity wave 2b/c', () => {
     const result = listenerById(D074_RoyalWood_impl.listeners, 'D74-royal-wood-after')
       .handler(context(p, {
         state: game,
+        actionContext: { sourceLocation: { kind: 'actionSpace', spaceId: 'farm-expansion' } },
         actionId: 'construct',
         phase: 'after',
         transactionEvents: actionEvents,
