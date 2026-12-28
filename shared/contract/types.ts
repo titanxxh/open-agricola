@@ -556,6 +556,7 @@ export type FutureMeepleRequest =
       cardId: string
       playerId: string
       sourceSummary?: FutureMeepleSourceSummary
+      fromPlayerSupply?: boolean
       startRound: number
       count: number
       resources: FutureMeepleResourceMap
@@ -565,6 +566,7 @@ export type FutureMeepleRequest =
       cardId: string
       playerId: string
       sourceSummary?: FutureMeepleSourceSummary
+      fromPlayerSupply?: boolean
       entries: {
         round: number
         resources?: FutureMeepleResourceMap

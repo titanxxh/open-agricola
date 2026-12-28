@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { queueFutureMeeples, resolveFutureMeepleRequests } from '../../shared/actions/effects/internal/future-meeples'
+import { withActiveRegistry } from '../../shared/cards/active-registry'
+import { createOfficialCardRegistry } from '../../shared/cards/__tests__/card-environment'
 import type { CustomCardData } from '../../shared/cards/session-card-context'
 import type { GameState } from '../../shared/contract/types'
 import { markAllWorkersUsed, setActiveWorkerCount } from '../../shared/domain/player'
@@ -10,6 +12,7 @@ import { confirmTurns } from './_helpers/classic-fl'
 import { createWorkSession } from './_helpers/session-fixtures'
 
 const CARD = 'CFL016_JannekenPis'
+const registry = createOfficialCardRegistry()
 const MAJOR = 'Major_Well'
 const BACKYARD = 'CWM062_BackyardWell'
 const spaceId = (well: string) => `${CARD}:${well}`
@@ -42,7 +45,7 @@ describe('Jeanneke-Pis', () => {
       const owner = state.players[0]!
       owner.improvements = [MAJOR]
       queueFutureMeeples(state, { cardId: MAJOR, playerId: owner.id, startRound: 4, count: 5, resources: { food: 1 } })
-      resolveFutureMeepleRequests(state)
+      withActiveRegistry(registry, () => resolveFutureMeepleRequests(state))
     })
     const purchased = playImprovement(session, CARD, 'meeting-place')
     expect(purchased.state.players[0]!.resources.stone).toBe(0)

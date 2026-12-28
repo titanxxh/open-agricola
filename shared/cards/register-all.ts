@@ -1371,6 +1371,7 @@ import { G136_StableArtificer } from './G/G136_StableArtificer'
 import { G137_Bowyer } from './G/G137_Bowyer'
 import { G138_EmployeeOfTheMonth } from './G/G138_EmployeeOfTheMonth'
 import { G139_JuniorPartner } from './G/G139_JuniorPartner'
+import { G140_Acater } from './G/G140_Acater'
 import { G141_CropRotator } from './G/G141_CropRotator'
 import { G142_ManureShoveler } from './G/G142_ManureShoveler'
 import { G143_EldersDaughter } from './G/G143_EldersDaughter'
@@ -3067,6 +3068,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'G137_Bowyer': G137_Bowyer.impl,
   'G138_EmployeeOfTheMonth': G138_EmployeeOfTheMonth.impl,
   'G139_JuniorPartner': G139_JuniorPartner.impl,
+  'G140_Acater': G140_Acater.impl,
   'G141_CropRotator': G141_CropRotator.impl,
   'G142_ManureShoveler': G142_ManureShoveler.impl,
   'G143_EldersDaughter': G143_EldersDaughter.impl,

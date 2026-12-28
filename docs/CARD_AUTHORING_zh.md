@@ -237,6 +237,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 
 - 放在未来轮次格上的资源：`futureMeeplesNode`（`A046_ClawKnife`）。
 - 卡面写了往未来轮次格放 Goods 的卡，声明 `meta.placesFutureRoundGoods: true`；以后才放、或从玩家自己库存放的卡也要声明。马厩、栅栏、田、房间、人、客人和板块不是 Goods。对这类卡作出反应的卡读取打出卡的定义（`G047_CrystalBall`）。
+- 主人每次从公共供应区往未来轮次格放食物时额外加的食物：`getRuleContributions().futureRoundFoodBonus`。排程点在这次放了食物的每一格上加这些食物，记为该卡自己的条目，放物卡的条件和移除都不影响它们。食物来自玩家自己库存的请求设置 `fromPlayerSupply: true`，不加食物（`B093_Confidant`、`G140_Acater`）。
 - 一次性的未来购买：在 `onBuy` 里用 `scheduleOffersNode`，在 `onRoundStart` 上配 `scheduledOffersRoundStartFlow`（`D069_SmallGreenhouse`）。
 - 只在某一轮生效的公式：`effect.timedRules`（`C155_FoodDistributor`）。
 

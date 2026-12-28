@@ -18711,7 +18711,7 @@ const catalogDeckG: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "players": "3+",
-    "implemented": false,
+    "implemented": true,
     "placesFutureRoundGoods": true,
     "kind": "occupation"
   },

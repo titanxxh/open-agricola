@@ -235,6 +235,7 @@ Tests: `E160_KelpGatherer-session.test.ts` (with `confirmPlayerSwitch`) and `A13
 
 - Goods on future round spaces: `futureMeeplesNode` (`A046_ClawKnife`).
 - A card whose text places Goods on future round spaces declares `meta.placesFutureRoundGoods: true`, also when it places them only later or from the player's own supply. Stables, fences, fields, rooms, people, guests and tiles are not Goods. A reaction to such a card reads the played card's definition (`G047_CrystalBall`).
+- Extra food each time the owner places food from the general supply on future round spaces: `getRuleContributions().futureRoundFoodBonus`. The queue point adds that food to every space the placement gives food, as the card's own entries, so the placing card's conditions and removals do not touch it. A request whose food comes from the player's own supply sets `fromPlayerSupply: true` and gets no extra food (`B093_Confidant`, `G140_Acater`).
 - A one-time future purchase: `scheduleOffersNode` in `onBuy`, with `scheduledOffersRoundStartFlow` on `onRoundStart` (`D069_SmallGreenhouse`).
 - A single-round formula: `effect.timedRules` (`C155_FoodDistributor`).
 
