@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { afterEach, it, describe } from 'vitest'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
+import { createWorkSession } from './_helpers/session-fixtures'
+import '../../shared/cards/G/G142_ManureShoveler'
 import * as audit23Crop from './_helpers/audit/ae-negative-23-crop'
 
 describe('ae-negative-23-crop', () => {
@@ -20,5 +22,40 @@ describe('ae-negative-23-crop', () => {
     assert.ok(!(r.interaction.stateId==='wait'&&r.interaction.request.kind==='farm-select'),JSON.stringify(r.interaction))
     assert.equal(r.state.players[0]!.resources.grain,0)
     assert.deepEqual(r.state.players[0]!.fields[0]!.stacks,[{kind:'grain',remaining:3}])
+  })
+})
+
+const manureShovelerGrainAtSow = (card: string, withShoveler: boolean) => {
+  const session = createWorkSession({ options: { playerCount: 3 }, configure: state => {
+    state.round = 5
+    const p = state.players[0]!
+    p.minorHand = [card]
+    p.occupationPlayed = withShoveler ? ['G142_ManureShoveler'] : []
+    p.resources.sheep = 2
+    p.pastures = [{ id: 'sh', animalType: 'sheep', animalCount: 2, size: 2, stables: 0, tiles: [{ row: 1, col: 3 }, { row: 1, col: 4 }] }]
+    p.fields = [
+      { row: 0, col: 1, stacks: [] }, { row: 0, col: 2, stacks: [] },
+      { row: 0, col: 3, stacks: [{ kind: 'grain', remaining: 1 }] }, { row: 0, col: 4, stacks: [{ kind: 'grain', remaining: 1 }] },
+    ]
+    Object.assign(p.resources, { grain: 1, food: 10 })
+  } })
+  try {
+    let r = session.takeAction(0, 'meeting-place')
+    for (let i = 0; i < 8 && r.ok && r.interaction.stateId === 'wait' && r.interaction.request.kind !== 'farm-select'; i++) {
+      const options = r.interaction.request.options ?? []
+      const next = options.find(o => o.value === card) ?? options.find(o => o.value.startsWith('action-improvement-')) ?? options.find(o => !o.value.startsWith('__'))
+      if (!next) break
+      r = session.resolveChoice(r.interaction.playerIndex, next.value)
+    }
+    assert.ok(r.interaction.stateId === 'wait' && r.interaction.request.kind === 'farm-select', JSON.stringify(r.interaction))
+    return r.state.players[0]!.resources.grain
+  } finally {
+    session.dispose()
+  }
+}
+
+describe('D003_Furrows sow is not a Sow action', () => {
+  it('gives Manure Shoveler no grain before the card sow', () => {
+    assert.deepEqual([manureShovelerGrainAtSow('D003_Furrows', true), manureShovelerGrainAtSow('D003_Furrows', false)], [1, 1])
   })
 })
