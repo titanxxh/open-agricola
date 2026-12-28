@@ -1,6 +1,7 @@
 import { defineMinorCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookResult } from '../../actions/hooks'
+import { canStartAfterFee } from '../helpers/granted-action'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'E015_NailBasket'
@@ -12,6 +13,7 @@ const listener: CardListenerRegistration = {
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const gainPerRound = context.space?.gainPerRound ?? {}
     if ((gainPerRound.wood ?? 0) <= 0) return
+    if (!canStartAfterFee({ cardId: CARD_ID, fee: { stone: 1 }, actionId: 'fence' }, context.state, context.player, context.actionHooks)) return
     return {
       flow: {
         type: 'seq',

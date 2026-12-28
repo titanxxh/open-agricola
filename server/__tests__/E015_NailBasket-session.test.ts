@@ -272,7 +272,7 @@ describe('ae-negative-31-plows', () => {
       save(`E015-N3-${mode}`, r)
     }
   })
-  it('E015 N4 empty wood entry rejects with stone and a legal nonempty entry still rejects an unaffordable four-fence plan', () => {
+  it('E015 N4 empty wood entry rejects with stone and an unreachable fence leaves the stone without an offer', () => {
     const card = 'E015_NailBasket'
     for (const wood of [4, 3]) {
       const s = setup(card, 14, st => { Object.assign(st.players[0]!.resources, { wood, stone: 1 }); st.actionSpaces.find(a => a.id === 'forest')!.resources.wood = 0 })
@@ -283,11 +283,11 @@ describe('ae-negative-31-plows', () => {
       save(`E015-N4-empty-${wood}`, r)
     }
     const t = setup(card, 14, st => { Object.assign(st.players[0]!.resources, { wood: 2, stone: 1 }); st.actionSpaces.find(a => a.id === 'forest')!.resources.wood = 1 })
-    const r = accept(t, take(t, 'forest'), card)
+    const r = take(t, 'forest')
+    assert.ok(r.interaction.stateId === 'wait' && r.interaction.request.kind === 'confirm-next-player')
     assert.equal(r.state.players[0]!.resources.wood, 3)
-    assert.equal(r.state.players[0]!.resources.stone, 0)
-    assertRejectedUnchanged(t, () => t.commitSelectionChoice(actor(r), { edges: boundary([{ row: 0, col: 3 }]) }))
-    assert.equal(t.state.players[0]!.fenceSegments.length, 0)
+    assert.equal(r.state.players[0]!.resources.stone, 1)
+    assert.equal(r.state.actionSpaces.find(a => a.id === 'forest')!.resources.stone, 0)
     save('E015-N4-short', t.getState())
   })
 })

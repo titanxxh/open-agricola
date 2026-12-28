@@ -1,4 +1,5 @@
 import { defineOccupationCard } from '../card-source'
+import { canStartAfterFee } from '../helpers/granted-action'
 import { payLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
@@ -8,9 +9,9 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   stageEligibility: { onRoundStart: (_state, player) => player.houseType === 'stone' },
-  onRoundStart: (_state, player, ctx) => {
+  onRoundStart: (state, player, ctx) => {
     if (!ctx?.roundPreparation && (player.houseType !== 'stone')) return
-    if ((player.resources.food ?? 0) < 1) return
+    if (!canStartAfterFee({ cardId: CARD_ID, fee: { food: 1 }, actionId: 'plow' }, state, player, ctx?.actionHooks)) return
     return {
       type: 'seq',
       optional: true,
