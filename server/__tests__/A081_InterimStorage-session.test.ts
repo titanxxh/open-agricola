@@ -1,3 +1,6 @@
+import type { GameSession as QuarrySession, SessionResponse as QuarryResponse } from '../game/authoritative-session'
+import { createWorkSession as createQuarrySession, revealRoundSpaces as revealQuarry } from './_helpers/session-fixtures'
+import { setWorkersAtHome as setQuarryWorkersAtHome } from '../../shared/domain/player'
 import assert from 'node:assert/strict'
 import fs from './_helpers/audit-evidence-fs'
 import { afterAll, afterEach, it, describe } from 'vitest'
@@ -24,4 +27,56 @@ describe('ae-negative-11-source-storage', () => {
   })
   it('A081 N6 receiving one clay through Work Certificate does not use the clay accumulation space', () => { const s = certificate({ forest: 0 }, state => { state.players[0]!.minorPlayed.push(STORE); stock(state, 'clay-pit', 'clay', 4) }); const r = flow(s, turn(s, 0, 'grain-seeds'), CERT); assert.equal(r.state.players[0]!.resources.clay, 1); assert.equal(r.state.actionSpaces.find(a => a.id === 'clay-pit')!.resources.clay, 3); assert.equal(r.state.actionSpaces.find(a => a.id === 'clay-pit')!.takenBy.length, 0); save('A081-N6-partial-receipt', r); assert.deepEqual(storage(r), { wood: 0, clay: 0, reed: 0 }) })
   it('A081 N7 actual storage use undo restores pile worker goods logs and score before one retry', () => { const s = store(6, state => stock(state, 'clay-pit', 'clay', 2)), before = undoRuleSnapshot(s.getState()); turn(s, 0, 'clay-pit'); const undone = s.undoAction(); save('A081-N7-undo', { before: JSON.parse(before), undone }); assertUndoRestored(before, undone); const r = turn(s, 0, 'clay-pit'); assert.deepEqual(storage(r), { wood: 1, clay: 0, reed: 0 }); assert.equal(r.state.players[0]!.resources.clay, 2); save('A081-N7-retry', r) })
+})
+
+describe('A081_InterimStorage reads the accumulating type of the space', () => {
+  const CARD = 'A081_InterimStorage'
+  const sessions: QuarrySession[] = []
+  afterEach(() => sessions.splice(0).forEach(s => s.dispose()))
+  const quarrySession = (clay: number) => {
+    const s = createQuarrySession({ seed: 9411, options: { playerCount: 2 }, configure: state => {
+      state.round = 11
+      state.currentPlayerIndex = 0
+      for (const p of state.players) {
+        setQuarryWorkersAtHome(state, p, 2)
+        Object.assign(p, { minorHand: ['__test_placeholder__'], occupationHand: ['__test_placeholder__'], minorPlayed: [], occupationPlayed: [], improvements: [], cardStates: {} })
+        Object.assign(p.resources, { wood: 0, clay: 0, reed: 0, stone: 0, food: 10 })
+      }
+      const owner = state.players[0]!
+      owner.minorPlayed = [CARD]
+      revealQuarry(state, 'eastern-quarry')
+      Object.assign(state.actionSpaces.find(a => a.id === 'eastern-quarry')!.resources, { stone: 1, clay })
+    } })
+    sessions.push(s)
+    return s
+  }
+  const useQuarry = (clay: number) => {
+    const s = quarrySession(clay)
+    let r: QuarryResponse = s.takeAction(0, 'eastern-quarry')
+    for (let i = 0; i < 4 && r.ok && r.interaction.stateId === 'wait' && r.interaction.request.kind === 'choice'; i++) {
+      const options = r.interaction.request.options
+      const pick = options.find(o => o.value.startsWith('occ:')) ?? options.find(o => !o.value.startsWith('__'))
+      if (!pick) break
+      r = s.resolveChoice(0, pick.value)
+    }
+    assert.ok(r.ok, r.ok ? '' : r.error)
+    return r
+  }
+
+  it('a Quarry that also holds clay put back by another card still stores 1 reed', () => {
+    const r = useQuarry(2)
+    assert.deepEqual(r.state.players[0]!.cardStates[CARD]!.counters, { reed: 1 })
+  })
+
+  it('a Quarry holding only stone stores 1 reed', () => {
+    const r = useQuarry(0)
+    assert.deepEqual(r.state.players[0]!.cardStates[CARD]!.counters, { reed: 1 })
+  })
+
+  it('the Day Laborer stores nothing', () => {
+    const s = quarrySession(0)
+    const r = s.takeAction(0, 'day-laborer')
+    assert.ok(r.ok)
+    assert.equal(r.state.players[0]!.cardStates[CARD]?.counters, undefined)
+  })
 })

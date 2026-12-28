@@ -18,7 +18,7 @@ const collectListener: CardListenerRegistration = {
   actionSpaces: 'all',
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const storedEntry = Object.entries(COLLECT_MAP).find(
-      ([resource]) => (context.space.resources?.[resource as keyof typeof context.space.resources] ?? 0) > 0,
+      ([resource]) => (context.space.gainPerRound?.[resource as keyof typeof context.space.gainPerRound] ?? 0) > 0,
     )
     if (!storedEntry) return
     const [, storedResource] = storedEntry

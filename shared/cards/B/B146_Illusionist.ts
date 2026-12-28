@@ -75,7 +75,7 @@ const listener: CardListenerRegistration = {
 
     const space = context.space
     if (!space) return
-    const resource = pickAccumulatingResource(space.resources as Record<string, number>)
+    const resource = pickAccumulatingResource(space.gainPerRound as Record<string, number>)
     if (!resource) return
 
     const flow: ActionFlow = {
