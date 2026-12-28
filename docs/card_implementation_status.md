@@ -137,7 +137,7 @@ Detail for cards in [Accepted differences](#2-accepted-differences) whose differ
 | `C173_TopOuter` | Before any player uses house-building-56, the owner takes all current food from the linked traveling-players-56; no food or a space other than house-building-56 means no trigger. |
 | `C175_VillageTeacher` | Immediately after the owner uses Lessons, the actual number of occupied Lessons spaces this round (1 / 2 / 3) pays food / grain / vegetable; linked blocked spaces do not count. |
 | `C180_Trapper` | After the owner uses wood accumulation, if the actual number of occupied wood accumulation spaces is 2 / 3 / 4, they may pay 1 food to buy a sheep / boar / cattle. |
-| `D074_RoyalWood` | Stables payment is counted through after-pay provenance because of the afterHost slot. |
+| `D074_RoyalWood` | Stables payment is counted through after-pay provenance because of the afterHost slot; stables built by another action are subtracted when that action ends. |
 | `D159_ReedSeller` | OA implements public sequential purchase responses, seller-selected buyers and non-prepaid resource commitments; the trade also works during feeding. |
 | `D170_FoldBuilder` | Registers a dynamic Action Space for all players; a non-owner first pays the owner 1 food, then runs a forbid-cancel fence flow and gains 1 sheep; the owner uses it without paying. |
 | `D171_SeniorTeacher` | Listens to `pay.after` of an opponent's Lessons occupation payment and recovers the actual food paid with `sumActualPaidResource()` from `paymentSources`; non-Lessons, owner payments and non-food replacements do not trigger, and when food is actually paid the owner gains exactly 1 food. |

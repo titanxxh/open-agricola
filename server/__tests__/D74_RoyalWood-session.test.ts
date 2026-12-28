@@ -9,6 +9,7 @@ import { playImprovement, restoreSession } from './_helpers/card-play-lifecycle'
 
 import '../../shared/cards/A/A057_MilkingParlor'
 import '../../shared/cards/D/D074_RoyalWood'
+import '../../shared/cards/F/F082_VillageSchool'
 import assert from 'node:assert/strict'
 import * as audit41Resources from './_helpers/audit/ae-negative-41-resources'
 
@@ -279,6 +280,34 @@ describe('D074 Royal Wood parity', () => {
 
     expect(response.ok, response.error).toBe(true)
     expect(response.state.players[0]!.resources).toMatchObject({ wood: 3, reed: 0 })
+    expect(response.state.players[0]!.cardStates[CARD_ID]?.extraData?.woodSpent ?? 0).toBe(0)
+  })
+
+  it('D074 S6 restored: a session saved at the Village School discard counts the paid stable once', ({ onTestFinished }) => {
+    const session = setup({ wood: 2 })
+    const state = session.getState().state
+    state.players[0]!.minorPlayed = [CARD_ID, 'F082_VillageSchool']
+    session.loadState(state)
+    let response = chooseFarmExpansionMode(session, 'actions.stables.name')
+    if (response.interaction.stateId !== 'wait' || response.interaction.request.farm.farmType !== 'stable') {
+      throw new Error(JSON.stringify(response.interaction))
+    }
+    response = session.commitSelectionChoice(0, { stables: [response.interaction.request.farm.selectableTiles[0]!] })
+    expect(options(response).map((option) => option.labelKey)).toEqual([
+      'prompt.selectPaymentOption', 'prompt.selectPaymentOption',
+    ])
+    response = session.resolveChoice(0, options(response)[0]!.value)
+    expect(options(response).map((option) => option.value)).toEqual([`occ:${FILLER}`, `min:${FILLER}`])
+    expect(response.state.players[0]!.resources.wood).toBe(1)
+    expect(response.state.players[0]!.cardStates[CARD_ID]?.extraData?.woodSpent).toBe(1)
+
+    const restored = restoreSession(session)
+    onTestFinished(() => restored.dispose())
+    response = restored.resolveChoice(0, `min:${FILLER}`)
+
+    expect(response.ok, response.error).toBe(true)
+    expect(response.state.players[0]!.stableTiles).toHaveLength(1)
+    expect(response.state.players[0]!.resources.wood).toBe(1)
     expect(response.state.players[0]!.cardStates[CARD_ID]?.extraData?.woodSpent ?? 0).toBe(0)
   })
 
