@@ -9,7 +9,7 @@ import {
   type CardListenerContext,
 } from '../../shared/cards/card-listeners'
 
-import { setWorkersAtHome } from '../../shared/domain/player'
+import { setActiveWorkerCount, setWorkersAtHome } from '../../shared/domain/player'
 import { createWorkSession } from './_helpers/session-fixtures'
 import { cardSession, disposeCardSessions, goodsOf, ok, stock } from './_helpers/single-card-session'
 import { confirmNext } from './_helpers/session-assertions'
@@ -297,4 +297,47 @@ describe('B161_Weakling judges only the first placement of a Turn', () => {
     expect(r.state.actionSpaces.find(space => space.id === 'day-laborer')!.takenBy.some(ref => ref.playerId === r.state.players[0]!.id)).toBe(true)
     expect(goodsOf(r).vegetable).toBe(0)
   })
+})
+
+describe('B161_Weakling record does not admit placements', () => {
+  afterEach(disposeCardSessions)
+  const confirmSwitches = (s: GameSession, r: SessionResponse): SessionResponse => {
+    let cur = r
+    for (let i = 0; i < 8 && cur.interaction.stateId === 'wait'; i += 1) {
+      const { request } = cur.interaction
+      if (request.kind !== 'confirm-player-switch' && request.kind !== 'confirm-next-player') break
+      cur = ok(s.resolveChoice((request as { fromPlayerIndex?: number }).fromPlayerIndex ?? cur.interaction.playerIndex, 'confirm'))
+    }
+    return cur
+  }
+
+  const placementOptions = (card: string, pile: number): string[] => {
+    const s = cardSession({ round: 5, reveal: ['major-improvement', 'grain-utilization', 'fencing', 'vegetable-seeds'] }, (p, st) => {
+      p.pastures = []
+      p.minorPlayed = ['D024_BrotherlyLove']
+      p.occupationHand = [card]
+      p.fields = [{ row: 0, col: 0, stacks: [] }]
+      setActiveWorkerCount(p, 4)
+      setActiveWorkerCount(st.players[1]!, 3)
+      for (const space of st.actionSpaces) space.resources = {} as never
+      stock(st, 'forest', { wood: pile })
+      stock(st, 'fishing', { food: 1 })
+      stock(st, 'reed-bank', { reed: 1 })
+      stock(st, 'clay-pit', { clay: 1 })
+    })
+    for (const [seat, space] of [[0, 'day-laborer'], [1, 'reed-bank'], [0, 'fishing'], [1, 'clay-pit']] as const) confirmSwitches(s, ok(s.takeAction(seat, space)))
+    let r = ok(s.takeAction(0, 'lessons'))
+    for (let i = 0; i < 8 && r.interaction.stateId === 'wait'; i += 1) {
+      const values = (r.interaction.request.options ?? []).map(o => o.value)
+      if (values.includes('forest')) return values
+      const next = values.find(v => v !== '__skip__' && v !== '__pass__')
+      if (!next) break
+      r = ok(s.resolveChoice(r.interaction.playerIndex, next))
+    }
+    throw new Error('no placement prompt')
+  }
+
+  it('B161 played earlier in the turn does not open spaces the holder cannot use', () => {
+    expect(placementOptions('B161_Weakling', 3)).toEqual(placementOptions('A119_FirewoodCollector', 3))
+  }, 60_000)
 })

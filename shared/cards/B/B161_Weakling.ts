@@ -17,35 +17,54 @@ const totalResources = (res?: Partial<Resource>): number => {
   return Object.values(res).reduce<number>((sum, v) => sum + (v ?? 0), 0)
 }
 
-const listener: CardListenerRegistration = {
+const judge = (context: CardListenerContext): { rewarded: boolean; mark?: ActionFlow } | undefined => {
+  if (context.state.roundPhase !== 'work' || isUsedThisTurn(context.player, CARD_ID)) return
+  if (
+    context.actionContext?.viaCardJump === true &&
+    typeof context.actionContext.workerId !== 'string'
+  ) return
+  const usedSpaceId = context.space?.id
+  const fullSpaces = (context.state.actionSpaces ?? [])
+    .filter(space => isAccumulationSpace(space) && totalResources(space.resources) >= 5)
+  const rewarded = fullSpaces.length > 0 && !fullSpaces.some(space => space.id === usedSpaceId)
+  const token = readTurnScopeToken(context.player)
+  const mark: ActionFlow | undefined = token === undefined ? undefined : {
+    type: 'leaf', actionId: 'special-effect', sourceCard: CARD_ID,
+    params: { kind: 'set-extra-data', key: USED_THIS_TURN_KEY, value: token, silent: true },
+  }
+  return { rewarded, mark }
+}
+
+const rewardListener: CardListenerRegistration = {
   id: 'B161-weakling-before-place-farmer',
   cardIds: [CARD_ID],
   phases: ['before'],
   actions: ['place-farmer'],
   mandatory: true,
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (context.state.roundPhase !== 'work' || isUsedThisTurn(context.player, CARD_ID)) return
-    if (
-      context.actionContext?.viaCardJump === true &&
-      typeof context.actionContext.workerId !== 'string'
-    ) return
-    const usedSpaceId = context.space?.id
-    const fullSpaces = (context.state.actionSpaces ?? [])
-      .filter(space => isAccumulationSpace(space) && totalResources(space.resources) >= 5)
-    const rewarded = fullSpaces.length > 0 && !fullSpaces.some(space => space.id === usedSpaceId)
-    const token = readTurnScopeToken(context.player)
-    const mark: ActionFlow | undefined = token === undefined ? undefined : {
-      type: 'leaf', actionId: 'special-effect', sourceCard: CARD_ID,
-      params: { kind: 'set-extra-data', key: USED_THIS_TURN_KEY, value: token, silent: true },
-    }
-    if (!rewarded) return mark ? { flow: mark, sourceCard: CARD_ID, countCardUse: false } : undefined
+    const judged = judge(context)
+    if (!judged?.rewarded) return
     const gain = gainLeaf(CARD_ID, { vegetable: 1 })
-    return { flow: mark ? { type: 'seq', children: [mark, gain] } : gain, sourceCard: CARD_ID }
+    return { flow: judged.mark ? { type: 'seq', children: [judged.mark, gain] } : gain, sourceCard: CARD_ID }
+  },
+}
+
+const recordListener: CardListenerRegistration = {
+  id: 'B161-weakling-before-place-farmer-record',
+  cardIds: [CARD_ID],
+  phases: ['before'],
+  actions: ['place-farmer'],
+  mandatory: true,
+  beforeAdmission: 'triggerOnly',
+  handler: (context: CardListenerContext): ActionHookResult | void => {
+    const judged = judge(context)
+    if (!judged || judged.rewarded || !judged.mark) return
+    return { flow: judged.mark, sourceCard: CARD_ID, countCardUse: false }
   },
 }
 
 const cardImpl = {
-  listeners: [listener],
+  listeners: [rewardListener, recordListener],
   reaches: [] as readonly string[],
 } satisfies CardImpl
 
