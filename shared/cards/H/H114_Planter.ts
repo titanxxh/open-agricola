@@ -27,6 +27,7 @@ function sowGain({ player, ownerPlayer, state, actionEvents, actionId }: CardLis
     targetPlayerId: target.id,
     optional: true,
     actionContext: {
+      trueAction: false,
       cropType: 'grain',
       maxSeedSelections: amount,
       maxSelections: amount,

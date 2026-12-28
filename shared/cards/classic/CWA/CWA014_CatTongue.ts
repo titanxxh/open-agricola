@@ -18,6 +18,7 @@ export const CWA014_CatTongue = defineMinorCard({
       cardIds: [CARD_ID],
       actions: ['family-growth'],
       phases: ['immediatelyAfter'],
+      requiresTrueAction: true,
       handler: ({ state }) => {
         return {
           sourceCard: CARD_ID,

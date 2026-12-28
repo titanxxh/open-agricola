@@ -307,6 +307,30 @@ describe('E070_CropRotationField session', () => {
     })
   })
 
+  describe('the sow is not a Sow action', () => {
+    it.each([true, false])('G142_ManureShoveler does not react to the Crop Rotation Field sow, G142 played=%s', (g142) => {
+      const session = setup({ round: 4, grain: 0, vegetable: 1, cardCrop: { crop: 'grain', remaining: 1 } })
+      const state = session.getState().state
+      const player = state.players[0]!
+      if (g142) player.occupationPlayed.push('G142_ManureShoveler')
+      player.pastures = [{ id: 'sheep', animalType: 'sheep', animalCount: 2, size: 2, stables: 0, tiles: [{ row: 0, col: 3 }, { row: 0, col: 4 }] }]
+      player.resources.sheep = 2
+      session.loadState(state)
+
+      let resp = resolveTriggerIfPresent(session, session.performRoundEnd(), CARD_ID)
+      const sowOption = resp.interaction.stateId === 'wait'
+        ? resp.interaction.request.options?.find((option) => option.value !== '__skip__' && option.sourceCard === CARD_ID)
+        : undefined
+      expect(sowOption, JSON.stringify(resp.interaction)).toBeDefined()
+      resp = session.resolveChoice(0, sowOption!.value)
+
+      expect(resp.ok, resp.error).toBe(true)
+      expect(session.getState().state.players[0]!.resources).toMatchObject({ grain: 1, vegetable: 0 })
+      expect(readCardExtraData(session.getState().state.players[0]!, CARD_ID, 'cardFieldStacks'))
+        .toEqual([{ crop: 'vegetable', remaining: 2 }])
+    })
+  })
+
   describe('harvest', () => {
     it('harvest grain decrements remaining', () => {
       const session = setup({

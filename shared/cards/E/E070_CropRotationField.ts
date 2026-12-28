@@ -20,6 +20,7 @@ const cardImpl = makeCardFieldImpl(
         sourceCard: CARD_ID,
         optional: true,
         actionContext: {
+          trueAction: false,
           allowedFields: 'fromSelectedFields',
           sourceCard: CARD_ID,
           cropType: oppositeCrop,
