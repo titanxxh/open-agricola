@@ -347,7 +347,9 @@ describe('person placement order after a same-person relocation', () => {
     recordRoundPlacement(player, 'farmland', '1', true)
     const space = state.actionSpaces.find((entry) => entry.id === 'farmland')!
 
+    player.resources.food = 1
     const placementResults = session.withCtx(() => runCardListeners({
+      actionHooks: session.actionHooks,
       state,
       player,
       space,

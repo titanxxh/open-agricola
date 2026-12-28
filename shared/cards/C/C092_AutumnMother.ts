@@ -1,15 +1,16 @@
 import { defineOccupationCard } from '../card-source'
 import { familySize } from '../../domain/player'
 import type { CardImpl } from '../registry'
+import { canStartAfterFee } from '../helpers/granted-action'
 
 const CARD_ID = 'C092_AutumnMother'
 
 const cardImpl = {
   effect: {
   id: CARD_ID,
-  onBeforeHarvest: (_state, player) => {
+  onBeforeHarvest: (state, player, context) => {
     if (player.rooms <= familySize(player)) return
-    if (player.resources.food < 3) return
+    if (!canStartAfterFee({ cardId: CARD_ID, fee: { food: 3 }, actionId: 'family-growth' }, state, player, context?.actionHooks)) return
 
     return {
       type: 'seq',

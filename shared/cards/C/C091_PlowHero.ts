@@ -5,6 +5,7 @@ import { payLeaf } from '../helpers/pay-gain-node'
 import { getSpaceUsePersonPlacementOrdinal } from '../helpers/round-placement'
 import { readActionSnapshotExtraData } from '../helpers/action-snapshot'
 import type { CardImpl } from '../registry'
+import { canStartAfterFee } from '../helpers/granted-action'
 
 const CARD_ID = 'C091_PlowHero'
 const listener: CardListenerRegistration = {
@@ -19,6 +20,7 @@ const listener: CardListenerRegistration = {
       ? { placedWorkerId: readActionSnapshotExtraData<string>(context.player, 'placedWorkerId') }
       : undefined)
     if (getSpaceUsePersonPlacementOrdinal(context.player, actionContext) !== 1) return
+    if (!canStartAfterFee({ cardId: CARD_ID, fee: { food: 1 }, actionId: 'plow' }, context.state, context.player, context.actionHooks)) return
     return {
       flow: {
         type: 'seq',

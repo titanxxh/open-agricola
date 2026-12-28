@@ -1,9 +1,10 @@
 import { defineMinorCard } from '../card-source'
 import { readCardExtraData } from '../helpers/card-state'
+import { canStartGrantedAction } from '../helpers/granted-action'
 import type { CardImpl } from '../registry'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
-import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
-import type { ActionFlow, FarmTilePosition, PlayerState } from '../../contract/types'
+import type { ActionHookPhase, ActionHookRegistry, ActionHookResult } from '../../actions/hooks'
+import type { ActionFlow, FarmTilePosition, GameState, PlayerState } from '../../contract/types'
 import { getFarmyardFields } from '../helpers/card-field'
 
 const CARD_ID = 'C016_FieldFences'
@@ -29,6 +30,16 @@ const setFlagFlow = (value: boolean): ActionFlow => ({
   sourceCard: CARD_ID,
   params: { kind: 'set-extra-data', key: FLAG_KEY, value },
 })
+
+const canFenceWithDiscount = (state: GameState, player: PlayerState, actionHooks: ActionHookRegistry | undefined): boolean => {
+  const cardState = player.cardStates?.[CARD_ID]
+  const previewPlayer: PlayerState = {
+    ...player,
+    cardStates: { ...player.cardStates, [CARD_ID]: { ...cardState, extraData: { ...cardState?.extraData, [FLAG_KEY]: true } } },
+  }
+  const preview: GameState = { ...state, players: state.players.map((candidate) => candidate.id === player.id ? previewPlayer : candidate) }
+  return canStartGrantedAction({ cardId: CARD_ID, actionId: 'fence' }, preview, previewPlayer, actionHooks)
+}
 
 const C16FenceListener: CardListenerRegistration = {
   id: 'C16-fence-discount',
@@ -57,15 +68,18 @@ const C16FenceListener: CardListenerRegistration = {
 const cardImpl = {
   effect: {
     id: CARD_ID,
-    onBuy: () => ({
-      type: 'seq' as const,
-      optional: true,
-      children: [
-        setFlagFlow(true),
-        { type: 'leaf' as const, actionId: 'fence', sourceCard: CARD_ID },
-        setFlagFlow(false),
-      ],
-    }),
+    onBuy: (state, player, _payment, context) => {
+      if (!canFenceWithDiscount(state, player, context?.actionHooks)) return
+      return {
+        type: 'seq' as const,
+        optional: true,
+        children: [
+          setFlagFlow(true),
+          { type: 'leaf' as const, actionId: 'fence', sourceCard: CARD_ID },
+          setFlagFlow(false),
+        ],
+      }
+    },
   },
   listeners: [C16FenceListener],
   reaches: [] as readonly string[],

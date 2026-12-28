@@ -6,6 +6,7 @@ import type { CardImpl } from '../registry'
 import { collectLockedFarmTileKeys } from '../card-effects'
 import { positionKey } from '../../domain/farm'
 import { getLogicalFields } from '../helpers/card-field'
+import { canStartGrantedAction } from '../helpers/granted-action'
 
 const CARD_ID = 'C018_RollOverPlow'
 const anytimeListener: CardListenerRegistration = {
@@ -20,6 +21,7 @@ const anytimeListener: CardListenerRegistration = {
     const locked = collectLockedFarmTileKeys(context.player)
     const discardable = plantedFields.filter(field => field.kind !== 'farmyard' || !locked.has(positionKey(field)))
     if (!discardable.length) return
+    if (!canStartGrantedAction({ cardId: CARD_ID, actionId: 'plow' }, context.state, context.player, context.actionHooks)) return
     return {
       flow: {
         type: 'seq',
