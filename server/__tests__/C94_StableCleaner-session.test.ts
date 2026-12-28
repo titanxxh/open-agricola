@@ -141,7 +141,7 @@ describe('C094_StableCleaner — exact cost 1 wood + 1 food', () => {
     expect(stablesLeaf!.actionContext).toBeDefined()
     expect(stablesLeaf!.actionContext!.exactCost).toEqual({ wood: 1, food: 1 })
     expect(stablesLeaf!.actionContext!.costOverride).toBeUndefined()
-    expect(stablesLeaf!.actionContext!.trueAction).toBe(false)
+    expect(stablesLeaf!.actionContext!.trueAction).toBeUndefined()
     expect(stablesLeaf!.sourceCard).toBe(CARD_ID)
   })
 
