@@ -48,6 +48,10 @@ describe('F063 Steamer', () => {
 
     expect(response.ok, response.error).toBe(true)
     expect(response.state.players[0]!.resources).toMatchObject({ grain: 0, vegetable: 0, sheep: 0, food: 9 })
+    expect(response.state.log.filter(entry => entry.key === 'log.bakeBread')).toEqual([])
+    expect(response.state.log.filter(entry => entry.key === 'log.actionDetail')
+      .map(entry => (entry.params?.detailParts as { costs?: unknown } | undefined)?.costs))
+      .toEqual(expect.arrayContaining([{ grain: 1, vegetable: 1 }, { grain: 1, sheep: 1 }]))
   })
 
   it('negative: offers nothing from the card in hand or without grain', () => {

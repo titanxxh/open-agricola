@@ -175,6 +175,7 @@ import {
 } from '../cards/major/supply.ts'
 import { appendImmediateEvents, type ImmediateEventDraft } from '../events/append.ts'
 import { prependDerivedLogEntries } from '../events/log-cache.ts'
+import { isBakeBreadExchange } from '../events/log-mapper.ts'
 import {
   appendPublicEventCanceledPacket,
   assertPublicEventArchiveCanAppend,
@@ -3113,7 +3114,7 @@ export class GameCore {
           return event.actorPlayerId === playerId && (event.sourceActionId ?? 'fence') === actionId
         case 'resource.exchanged':
           if (event.actorPlayerId !== playerId) return false
-          if ((event.paid.grain ?? 0) > 0 && (event.gained.food ?? 0) > 0 && event.exchangeSource) return false
+          if (isBakeBreadExchange(event)) return false
           return (event.sourceActionId ?? event.exchangeSource ?? 'exchange') === actionId
         case 'resource.paid':
           if (event.actorPlayerId !== playerId) return false
