@@ -4,9 +4,11 @@ import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import type { ActionFlow } from '../../contract/types'
 import { isCardFlagged } from '../helpers/card-state'
 import { spaceHasPlayer } from '../../domain/space'
+import { canStartAfterFee } from '../helpers/granted-action'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'D093_SheepInspector'
+const FEE = { sheep: 1, food: 2 }
 const MEETING_PLACE_PREFIX = 'meeting-place'
 
 const isMeetingPlace = (spaceId: string) => spaceId.startsWith(MEETING_PLACE_PREFIX)
@@ -35,6 +37,8 @@ const listener: CardListenerRegistration = {
     const justPlacedSpaceId = context.space?.id
     const candidates = countCandidateSpaces(context, justPlacedSpaceId)
     if (candidates === 0) return
+    const recallParams = { excludeSpaceId: justPlacedSpaceId, excludeMeetingPlace: true }
+    if (!canStartAfterFee({ cardId: CARD_ID, fee: FEE, actionId: 'recall-placed-worker', params: recallParams }, context.state, context.player, context.actionHooks)) return
 
     const flow: ActionFlow = {
       type: 'seq',
@@ -50,16 +54,13 @@ const listener: CardListenerRegistration = {
           type: 'leaf',
           actionId: 'pay',
           sourceCard: CARD_ID,
-          params: { sheep: 1, food: 2 },
+          params: { ...FEE },
         },
         {
           type: 'leaf',
           actionId: 'recall-placed-worker',
           sourceCard: CARD_ID,
-          params: {
-            excludeSpaceId: justPlacedSpaceId,
-            excludeMeetingPlace: true,
-          },
+          params: { ...recallParams },
         },
       ],
     }

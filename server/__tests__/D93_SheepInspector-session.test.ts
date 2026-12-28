@@ -173,19 +173,23 @@ describe('D093_SheepInspector listener', () => {
     const listener = findListener(ruleRegistry)!
     const player = createPlayer('p1')
     player.occupationPlayed.push(CARD_ID)
+    Object.assign(player.resources, { sheep: 1, food: 2 })
 
     const forest = createSpace('forest', player.id)
     const clayPit = createSpace('clay-pit', player.id)
     const justPlaced = createSpace('farmland', player.id)
     const state = createState([player], [forest, clayPit, justPlaced])
 
+    const hookSession = new GameSession(93)
     const result = withActiveRegistry(ruleRegistry, () => executeCardListener(listener, {
+      actionHooks: hookSession.actionHooks,
       state,
       player,
       space: justPlaced,
       actionId: 'place-farmer',
       phase: 'after',
     } as unknown as CardListenerContext))
+    hookSession.dispose()
 
     expect(result).toBeDefined()
     const flow = result!.flow as Extract<ActionFlow, { type: 'seq' }>
@@ -332,6 +336,12 @@ describe('ae-negative-45-placement', () => {
     assert.equal(r.state.actionSpaces.find(a => a.id === (mode === 'meeting' ? 'meeting-place' : 'forest'))!.takenBy.length, 1)
     save(`D093-N2-${mode}`, r)
   } })
+  it('D093 N4 a player without a sheep is not offered the recall', () => {
+    const { s } = inspector('forest', false)
+    const r = ok(s.takeAction(0, 'day-laborer'))
+    assert.ok(!JSON.stringify(r.interaction).includes('D093_SheepInspector'), JSON.stringify(r.interaction))
+    assert.equal(r.state.players[0]!.cardStates['D093_SheepInspector']?.flagged ?? false, false)
+  })
   it('D093 N3 enough remaining sheep and food cannot recall twice and natural new work phase resets usage', () => {
     const s = setup('D093_SheepInspector', state => { const p = state.players[0]!; p.resources.food = 4; p.resources.sheep = 2; p.pastures = [{ id: 'inspector-pen', tiles: [{ row: 0, col: 2 }], animalType: 'sheep', animalCount: 2 }]; p.fenceSegments = ['H-0-2', 'H-1-2', 'V-0-2', 'V-0-3'].map(edge => ({ edge, type: 'fence', source: { kind: 'own', ownerPlayerId: p.id } })); })
     finish(s, ok(s.takeAction(0, 'forest')))
