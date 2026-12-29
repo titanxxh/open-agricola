@@ -22,6 +22,7 @@ describe('independent reactions (#2039)', () => {
   it.each<[string, ActionFlow]>([
     ['an animal gain', gain({ sheep: 1 })],
     ['a payment', { type: 'leaf', actionId: 'pay', params: { cost: { food: 1 } } }],
+    ['storage from personal supply', { type: 'leaf', actionId: 'store-on-card', params: { reed: 1, fromPlayerSupply: true } }],
     ['an optional root', { ...gain({ food: 1 }), optional: true }],
     ['an optional child', { type: 'seq', children: [gain({ food: 1 }), { ...gain({ wood: 1 }), optional: true }] }],
     ['a choice', { type: 'xor', children: [gain({ wood: 1 }), gain({ clay: 1 })] }],

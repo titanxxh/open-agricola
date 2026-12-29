@@ -22,8 +22,9 @@ const isRecordLeaf = (flow: LeafFlow): boolean =>
 
 const isIndependentLeaf = (flow: LeafFlow): boolean => {
   switch (flow.actionId) {
-    case 'gain':
     case 'store-on-card':
+      return flow.params?.fromPlayerSupply !== true && hasNoAnimals(flow.params)
+    case 'gain':
     case 'take-from-card':
       return hasNoAnimals(flow.params)
     case 'bonus-vp':

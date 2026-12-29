@@ -84,6 +84,7 @@ type ActionDefinition = {
 | 授予的规则行动 | 卡牌授予规则行动时直接调用该行动；授予某行动不展开平时提供它的整个行动格。 |
 | `pass-minor-card-to-left` | 把已打出的小改良移入左侧玩家手牌，清除其卡牌状态，发出公开 `card.passed` 与私有手牌变更。后续触发读取 `card.passed`。 |
 | `individual-food-cost` | 职业的强制个人食物费用，独立于职业费用和 PaymentSolver：支付现有食物，缺口用乞讨补；缺粮时需显式确认；预览与结算读取实时库存。 |
+| `store-on-card` | 默认只增加卡牌计数。指定 `fromPlayerSupply: true` 时，先检查全部数量和库存。预览和唯一一条 `resource.moved` 事件都标明玩家和目标卡。存入操作会扣减库存，须与其他反应一起排序。 |
 | `take-from-card` | 先扣来源卡 counter，再把入账交给一个 `receive` 子节点，因此 Receive reaction 能观察从卡上移出的货物，Gain reaction 观察不到。 |
 | `pop-card-stack` / `claim-farmyard-goods-tokens` / `claim-field-goods-tokens` | 移除卡上栈顶或可领取的农场货物标记，把真实货物交给一个 `receive` 子节点入账。农场格标记按来源领取，可选附带已提交坐标；非货物栈项只改变栈。 |
 | `special-effect` | listener 返回 leaf 的通用修改分发器：counter、flag、infobox、卡堆、supply token 与农场格状态。它从不向供应区入账货物。`countCardUse: false` 标记不应计为卡牌使用的整理操作。`set-extra-data` 的 `silent: true` 不产生事件：可能换手的手牌用它保存计数，因为换手后，这些事件会向第三方玩家暴露卡名。 |
