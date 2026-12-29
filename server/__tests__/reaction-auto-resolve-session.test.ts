@@ -6,7 +6,7 @@ import { requireActiveCardRegistry } from '../../shared/cards/active-registry'
 import { readCardResourceStats } from '../../shared/cards/helpers/card-state'
 import { readWorkPhaseTally } from '../../shared/cards/helpers/work-phase-tally'
 import { setActiveWorkerCount, setWorkersAtHome } from '../../shared/domain/player'
-import { createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
+import { createWorkSession, forkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 import { orderReactionsManually } from './_helpers/trigger-select'
 
 const GAIN = 'TEST_AfterGain'
@@ -128,6 +128,104 @@ describe('L1–L2: one owner’s after reactions', () => {
     expect(undone.ok, undone.error).toBe(true)
     const redone = session.takeAction(0, 'forest')
     expect(redone.interaction).toEqual(selector)
+  })
+})
+
+describe('a sole optional fee followed by an action', () => {
+  const plow = 'B017_ForestPlow'
+  const studies = 'B028_ForestryStudies'
+  const occupations = ['A125_Priest', 'A098_StableArchitect']
+  const forest = (minorPlayed: string[], occupationPlayed: string[], hand = occupations) => work(state => {
+    const player = state.players[0]!
+    player.minorPlayed = minorPlayed
+    player.occupationPlayed = occupationPlayed
+    player.occupationHand = [...hand]
+  })
+
+  it.each([
+    { card: plow, dormant: 'B140_FarmyardWorker' },
+    { card: plow, dormant: 'F163_Workaholic' },
+    { card: studies, dormant: 'B035_HookKnife', minor: true },
+    { card: studies, dormant: 'B154_SheepKeeper', hand: [...occupations, 'A110_Roughcaster'] },
+  ])('offers $card once when $dormant is dormant', ({ card, dormant, minor, hand = occupations }) => {
+    const session = minor ? forest([card, dormant], [], hand) : forest([card], [dormant], hand)
+    const offer = session.takeAction(0, 'forest')
+    expect(waiting(offer)).toMatchObject({ sourceCard: card, request: { kind: 'choice' } })
+    const [accept, skip] = waiting(offer).request.options!
+    expect(skip!.value).toBe('__skip__')
+    expect(accept!.descriptionPreview).toMatchObject({
+      kind: 'group', operator: 'sequence', parts: [
+        { kind: 'action', effectPreview: { kind: 'resourceMovement', resources: { wood: 2 }, to: { kind: 'actionSpace', spaceId: 'forest' } } },
+        { kind: 'action', labelKey: card === plow ? 'actions.plow.name' : 'actions.lessons.name' },
+      ],
+    })
+    expect(offer.state.players[0]!.resources.wood).toBe(3)
+    const restored = forkSession(session)
+    sessions.push(restored)
+    const skipped = choose(session, offer, '__skip__')
+    expect(waiting(skipped).request.kind).toBe('confirm-next-player')
+    expect(skipped.state.players[0]!.resources.wood).toBe(3)
+    expect(readCardResourceStats(skipped.state.players[0]!, card)?.used ?? 0).toBe(0)
+    expect(triggered(skipped, [card, dormant])).toEqual([])
+
+    const pending = choose(restored, restored.getState(), accept!.value)
+    expect(pending.state.players[0]!.resources.wood).toBe(1)
+    expect(pending.state.actionSpaces.find(space => space.id === 'forest')!.resources.wood).toBe(2)
+    if (card === plow) {
+      expect(waiting(pending).request).toMatchObject({ kind: 'farm-select', farm: { farmType: 'plow' } })
+      const done = restored.commitSelectionChoice(0, { tile: { row: 0, col: 2 } })
+      expect(waiting(done).request.kind).toBe('confirm-next-player')
+      expect(done.state.players[0]!.fields).toHaveLength(1)
+    } else {
+      expect(values(pending)).toEqual(expect.arrayContaining(hand))
+      const done = choose(restored, pending, occupations[0]!)
+      expect(done.state.players[0]!.occupationPlayed).toContain(occupations[0])
+      expect(done.state.players[0]!.resources.food).toBe(5)
+    }
+    expect(readCardResourceStats(restored.state.players[0]!, card)?.used).toBe(1)
+    const undo = restored.undoAction()
+    expect(undo.ok, undo.error).toBe(true)
+    expect(undo.state.players[0]!.resources.wood).toBe(0)
+    expect(undo.state.actionSpaces.find(space => space.id === 'forest')!.resources.wood).toBe(3)
+  })
+
+  it('keeps ordering and Pass when both actions are available', () => {
+    const session = forest([plow, studies], [])
+    const order = session.takeAction(0, 'forest')
+    expect(waiting(order).request.kind).toBe('select-trigger')
+    expect(values(order)).toEqual([plow, studies, '__pass__'])
+    expect(choose(session, order, '__pass__').state.players[0]!.resources.wood).toBe(3)
+  })
+
+  it('keeps the selector when the second step has its own optional decision', () => {
+    const session = work(state => { state.players[0]!.minorPlayed = ['B035_HookKnife'] })
+    register(session, [forestAfter(OPTIONAL, { type: 'seq', optional: true, children: [
+      { type: 'leaf', actionId: 'pay', params: { food: 1 } },
+      { type: 'leaf', actionId: 'plow', optional: true },
+    ] })])
+    const order = session.takeAction(0, 'forest')
+    expect(waiting(order).request.kind).toBe('select-trigger')
+    expect(values(order)).toEqual([OPTIONAL, '__pass__'])
+    expect(choose(session, order, '__pass__').state.players[0]!.resources.food).toBe(5)
+  })
+
+  it('confirms a payment and plow together, then asks for the tile', () => {
+    const session = work(state => { state.players[0]!.minorPlayed = ['B035_HookKnife'] })
+    register(session, [forestAfter(OPTIONAL, { type: 'seq', optional: true, children: [
+      { type: 'leaf', actionId: 'pay', params: { food: 1 } },
+      { type: 'leaf', actionId: 'plow' },
+    ] })])
+    const offer = session.takeAction(0, 'forest')
+    expect(waiting(offer)).toMatchObject({ sourceCard: OPTIONAL, request: { kind: 'choice' } })
+    expect(waiting(offer).request.options![0]!.descriptionPreview).toMatchObject({
+      kind: 'group', operator: 'sequence', parts: [
+        { effectPreview: { kind: 'payment', resourcesPaid: { food: 1 } } },
+        { labelKey: 'actions.plow.name' },
+      ],
+    })
+    const pending = choose(session, offer, values(offer)[0]!)
+    expect(waiting(pending).request).toMatchObject({ kind: 'farm-select', farm: { farmType: 'plow' } })
+    expect(pending.state.players[0]!.resources.food).toBe(4)
   })
 })
 

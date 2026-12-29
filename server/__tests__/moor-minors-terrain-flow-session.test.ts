@@ -2,6 +2,7 @@ import type { GameSession as SessionRuleOwner } from '../game/authoritative-sess
 import { describe, expect, it } from 'vitest'
 
 import { GameSession } from '../game/authoritative-session'
+import { forkSession } from './_helpers/session-fixtures'
 import { Scoring } from '../../shared/domain'
 import { getAllTilePositions } from '../../shared/domain/farm'
 import { setActiveWorkerCount, setWorkersAtHome } from '../../shared/domain/player'
@@ -194,7 +195,7 @@ describe('Farmers of the Moor terrain minor cards', () => {
     expect(player.farmTerrain?.filter((tile) => tile.kind === 'moor')).toHaveLength(0)
   })
 
-  it('M040 Moor Fire offers anytime moor-to-field only when exactly 1 moor remains', () => {
+  it('M040 Moor Fire converts its sole moor without interrupting the pending plow a second time', () => {
     const session = setup('M040_MoorFire', (player) => {
       player.minorPlayed = ['M040_MoorFire']
       player.minorHand = [FILLER]
@@ -205,10 +206,41 @@ describe('Farmers of the Moor terrain minor cards', () => {
     expect(resp.ok).toBe(true)
     expect(resp.interaction.anytimeActions.map((action) => action.id)).toContain('M040-moor-fire-anytime')
     resp = session.takeAnytimeAction(0, 'M040-moor-fire-anytime')
-    resp = commitTerrain(session, resp, [terrain.moorA])
-
+    expect(resp.ok, resp.error).toBe(true)
+    expect(resp.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'farm-select', farm: { farmType: 'plow' } } })
     expect(resp.state.players[0]!.fields).toContainEqual({ row: terrain.moorA.row, col: terrain.moorA.col, stacks: [] })
     expect(resp.state.players[0]!.farmTerrain).toEqual([])
+    expect(resp.state.players[0]!.cardStates.M040_MoorFire?.extraData?.selectedPositions).toEqual(['0-3'])
+    expect(resp.interaction.anytimeActions.map(action => action.id)).not.toContain('M040-moor-fire-anytime')
+
+    const restored = forkSession(session)
+    const undone = restored.undoStep(0)
+    expect(undone.ok, undone.error).toBe(true)
+    expect(undone.state.players[0]!.fields).toEqual([{ row: 0, col: 2, stacks: [] }])
+    expect(undone.state.players[0]!.farmTerrain).toEqual([terrain.moorA])
+    expect(undone.interaction.anytimeActions.map(action => action.id)).toContain('M040-moor-fire-anytime')
+    expect(restored.takeAnytimeAction(0, 'M040-moor-fire-anytime').ok).toBe(true)
+    const done = restored.commitSelectionChoice(0, { tile: { row: 1, col: 2 } })
+    expect(done.ok, done.error).toBe(true)
+    expect(done.state.players[0]!.fields).toHaveLength(3)
+    expect(done.state.events.filter(event => event.type === 'farm.terrainChanged' && event.sourceCardId === 'M040_MoorFire'))
+      .toMatchObject([{ operation: 'replace-with-field', changes: [{ row: 0, col: 3, fieldCreated: true }] }])
+    restored.dispose()
+  })
+
+  it.each([terrain.moorB, { ...terrain.moorA, covered: 'forest' as const }])('M040 rejects an unusable last moor %o', moor => {
+    const session = setup('M040_MoorFire', player => {
+      player.minorPlayed = ['M040_MoorFire']
+      player.minorHand = [FILLER]
+      player.farmTerrain = [moor]
+    })
+    const offer = session.takeAction(0, 'farmland')
+    expect(offer.ok, offer.error).toBe(true)
+    expect(offer.interaction.anytimeActions.map(action => action.id)).not.toContain('M040-moor-fire-anytime')
+    const rejected = session.takeAnytimeAction(0, 'M040-moor-fire-anytime')
+    expect(rejected.ok).toBe(false)
+    expect(rejected.state.players[0]!.farmTerrain).toEqual([moor])
+    expect(rejected.state.players[0]!.fields).toEqual([{ row: 0, col: 2, stacks: [] }])
   })
 
   it('M042 Deep Plow places a moor on buy and replaces a moor before Farmland', () => {

@@ -227,8 +227,7 @@ describe('Moor room and future terrain clause audit', () => {
     expect(response.ok).toBe(count === 1)
     if (count !== 1) expect(JSON.stringify(response.state)).toBe(before)
     else {
-      response = session.commitSelectionChoice(0, { positions: [{ row: 1, col: 2 }] })
-      expect(response.ok, response.error).toBe(true)
+      expect(response.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'farm-select', farm: { farmType: 'plow' } } })
       expect(response.state.players[0]!.fields).toContainEqual({ row: 1, col: 2, stacks: [] })
       expect(response.state.players[0]!.farmTerrain).toEqual([])
     }

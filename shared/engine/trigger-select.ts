@@ -368,10 +368,15 @@ export const canPassTriggerSelect = (
 const isSimpleOptionalFlow = (flow: ActionFlow): boolean => {
   if (!flow.optional || flow.promptKey || flow.targetPlayerId || flow.anytimeWindow) return false
   if (flow.type === 'leaf') return !flow.spaceUse && !flow.expandFlow
-  return flow.type === 'seq' && canPreviewPureResourceFlow(flow) &&
-    !flow.requiresExplicitChoice && !flow.moorCompletion && !flow.anytimeActionId &&
-    flow.children.every(step => step.type === 'leaf' && !step.optional && !step.targetPlayerId &&
-      !step.anytimeWindow && !step.spaceUse && !step.expandFlow)
+  if (flow.type !== 'seq' || flow.requiresExplicitChoice || flow.moorCompletion || flow.anytimeActionId) return false
+  if (!flow.children.every((step): step is Extract<ActionFlow, { type: 'leaf' }> =>
+    step.type === 'leaf' && !step.optional && !step.targetPlayerId && !step.anytimeWindow && !step.spaceUse && !step.expandFlow)) return false
+  if (canPreviewPureResourceFlow(flow)) return true
+  const [fee, action] = flow.children
+  if (flow.anytimeActivation || flow.children.length !== 2 || !fee || !action) return false
+  if (fee.promptKey || action.promptKey || fee.completionBarrier || action.completionBarrier) return false
+  return (fee.actionId === 'return-to-space' || (fee.actionId === 'pay' && canPreviewPureResourceFlow(fee))) &&
+    (action.actionId === 'plow' || action.actionId === 'occupation')
 }
 
 export const evaluateTriggerSelect = (

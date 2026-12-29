@@ -19,6 +19,7 @@ for (const scenario of [{ locale: 'en', width: 1440 }, { locale: 'en', width: 37
       const cards = ['A123_FrameBuilder', 'B121_Geologist', 'A124_Knapper'].slice(0, count)
       state.players[0]!.occupationHand = cards
       state.players[0]!.minorPlayed = ['B028_ForestryStudies']
+      if (count === 3) state.players[0]!.minorPlayed.push('B035_HookKnife')
       state.players[0]!.resources.wood = 0
       state.players[0]!.resources.food = 5
       const loaded = await request.post(`${BACKEND_URL}/api/game/load`, { headers: browserRequestHeaders(), data: { state } })
@@ -26,6 +27,7 @@ for (const scenario of [{ locale: 'en', width: 1440 }, { locale: 'en', width: 37
       await page.goto('/?page=game&player=p1&embedded=1&devMode=1')
       await page.locator('[data-action-id="forest"] button').first().click()
       const bar = page.locator('.interaction-bar')
+      await expect(bar.locator('[data-choice-value="__skip__"]')).toBeEnabled()
       const offer = bar.locator('[data-choice-value]:not([data-choice-value="__skip__"])')
       await expect(offer).toHaveCount(1)
       const free = 'Free'
