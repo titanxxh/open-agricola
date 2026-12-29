@@ -1,4 +1,5 @@
 // @covers client/app/draft/
+// @covers client/components/board/FarmBoard.tsx client/components/board/harvest-need.ts
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test'
 import { createWorkSession } from '../server/__tests__/_helpers/session-fixtures'
 import type { SessionResponse } from '../server/game/authoritative-session'
@@ -103,9 +104,13 @@ const artisanGains = (response: SessionResponse) => response.state.events.filter
 const expectVisibleResources = async (page: Page, response: SessionResponse) => {
   const owner = response.state.players[response.state.currentPlayerIndex]!
   const resources = page.locator(`[data-player-resource-anchor="${owner.id}"]`)
-  for (const [name, key] of [['Wood', 'wood'], ['Clay', 'clay'], ['Grain', 'grain'], ['Food', 'food']] as const) {
+  for (const [name, key] of [['Wood', 'wood'], ['Clay', 'clay'], ['Grain', 'grain']] as const) {
     await expect(resources.locator(`[aria-label="${name}: ${owner.resources[key]}"]`)).toBeVisible()
   }
+  const label = `Food: ${owner.resources.food} · Feeding requires 4 food · Harvest this round`
+  const food = resources.getByLabel(label, { exact: true })
+  await expect(food).toBeVisible()
+  await expect(food).toHaveText(`${owner.resources.food}/4`)
 }
 
 const reachArtisanImprovement = async (page: Page, request: APIRequestContext, accept: boolean) => {
