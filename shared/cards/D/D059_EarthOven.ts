@@ -20,6 +20,7 @@ export const D059_EarthOven = defineMinorCard({
     cost: {},
     isCookery: true,
     isBaking: true,
+    ovenIdentity: true,
     returnCards: ['Major_Fireplace1', 'Major_Fireplace2'],
     alsoCountsAs: ['major'],
     exchanges: [

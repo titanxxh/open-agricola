@@ -9254,6 +9254,7 @@ const catalogDeckD: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "isCookery": true,
     "isBaking": true,
+    "ovenIdentity": true,
     "returnCards": [
       "Major_Fireplace1",
       "Major_Fireplace2"
