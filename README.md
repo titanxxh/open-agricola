@@ -21,7 +21,7 @@ The project also aims to provide solid infrastructure for players to create new 
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20Me-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/titanxxh)
 [![Afdian](https://img.shields.io/badge/Afdian-Support%20titanxxh-946ce6)](https://afdian.com/a/titanxxh)
 
-> **Disclaimer**: Open Agricola is a fan-made implementation. Agricola © Uwe Rosenberg / Lookout Spiele / Z-Man Games. This project is not affiliated with or endorsed by the rights holders.
+> **Disclaimer**: Open Agricola is a fan-made implementation. Agricola © Uwe Rosenberg / Lookout Spiele / Z-Man Games. This project is not affiliated with or endorsed by the rights holders. The card text of the Special Edition expansion decks (F, G and H) is used with the publisher Awaken Realms' permission, given by email, for non-commercial use; see [NOTICE](NOTICE).
 
 ## Features
 

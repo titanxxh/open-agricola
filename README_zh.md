@@ -21,7 +21,7 @@ Open Agricola 项目的目标是支持全部的 Agricola 扩展。目前支持�
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20Me-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/titanxxh)
 [![爱发电](https://img.shields.io/badge/爱发电-支持titanxxh-946ce6)](https://afdian.com/a/titanxxh)
 
-> **免责声明**：Open Agricola 是一款爱好者自制的实现。Agricola © Uwe Rosenberg / Lookout Spiele / Z-Man Games。本项目与相关权利人无关，也未获得其认可。
+> **免责声明**：Open Agricola 是一款爱好者自制的实现。Agricola © Uwe Rosenberg / Lookout Spiele / Z-Man Games。本项目与相关权利人没有隶属关系，也不代表其认可。Special Edition 扩展（F、G、H 牌组）的游戏文字内容，已通过邮件获得出版社 Awaken Realms（AR）的非商业许可，见 [NOTICE](NOTICE)。
 
 ## Features
 
