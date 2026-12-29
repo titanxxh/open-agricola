@@ -6,7 +6,7 @@ import {
   getPalisadeCount,
 } from './fence-segments'
 import { dispatchableGuests } from './guests'
-import { familySize, getFamilyTokenLimit } from './player'
+import { familySize, getFamilyTokenLimit, workersAvailable } from './player'
 import {
   getAvailableStableSupplyCount,
   getOwnOrdinaryFenceBuildLimit,
@@ -15,6 +15,7 @@ import {
 
 export type PlayerPanelSupplySummary = {
   family: { used: number; limit: number }
+  workers?: { available: number }
   guests?: { pending: number }
   rooms: { count: number }
   housingCapacity: { value: number }
@@ -41,6 +42,7 @@ export const getPlayerPanelSupplySummary = (
   const pendingGuests = dispatchableGuests(state, player).filter(guest => spentExtraTurns(player, guest.id) === 0).length
   return {
     family: { used: familySize(player), limit: getFamilyTokenLimit(player) },
+    workers: { available: workersAvailable(state, player) },
     ...(pendingGuests > 0 ? { guests: { pending: pendingGuests } } : {}),
     rooms: { count: player.rooms },
     housingCapacity: { value: getEffectiveHousingCapacity(player) },

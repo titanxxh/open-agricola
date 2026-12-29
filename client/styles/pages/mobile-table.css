@@ -26,24 +26,10 @@
     font-size: 12px;
   }
   .game-layout__players .desktop-player-overview__resources > span { gap: 1px; }
+  .game-layout__players .desktop-player-overview__harvest-need,
+  .game-layout__players .desktop-player-overview__workers,
   .game-layout__players .desktop-player-overview__family { grid-column: span 2; }
-  .game-layout__players .res-icon,
-  .game-layout__players .harvest-requirements__amount .res-icon { font-size: 14px; }
-  .game-layout__players .harvest-requirements {
-    flex-wrap: nowrap;
-    gap: 6px;
-    margin-top: 4px;
-    padding: 2px 6px;
-    font-size: 11px;
-    white-space: nowrap;
-  }
-  .game-layout__players .harvest-requirements__title,
-  .game-layout__players .harvest-requirements--current .harvest-requirements__title {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: 11px;
-  }
+  .game-layout__players .res-icon { font-size: 14px; }
   .game-layout__right {
     display: flex;
     flex-direction: column;

@@ -1,6 +1,7 @@
 import { infirmaryWorkerCount } from '../../app/farm-board-projection'
 import type { ClientGameState } from '../../services/rehydrate'
 import type { ReactNode } from 'react'
+import { isBeforeHarvestFeeding } from './harvest-need'
 import {
   FarmBoard,
   type FarmBoardActions,
@@ -32,6 +33,7 @@ export function PlayerFarmPanel({ state, viewedPlayerId, ...props }: PlayerFarmP
       currentPlayer={currentPlayer}
       displayPlayer={displayPlayer}
       round={state.round}
+      beforeFeeding={isBeforeHarvestFeeding(state)}
       infirmaryWorkerCount={infirmaryWorkerCount(state, displayPlayer.id)}
     />
   )
@@ -41,10 +43,11 @@ type FarmPanelProps = Omit<PlayerFarmPanelProps, 'state' | 'viewedPlayerId'> &
   Pick<FarmBoardView, 'players' | 'currentPlayer' | 'infirmaryWorkerCount'> & {
     displayPlayer: ClientGameState['players'][number]
     round: number
+    beforeFeeding: boolean
   }
 
 export function FarmPanel({
-  players, currentPlayer, displayPlayer, round, infirmaryWorkerCount, view, ...props
+  players, currentPlayer, displayPlayer, round, beforeFeeding, infirmaryWorkerCount, view, ...props
 }: FarmPanelProps) {
   return (
     <div className="player-farm-panel">
@@ -57,7 +60,7 @@ export function FarmPanel({
           displayPlayer,
           infirmaryWorkerCount,
           playerPanelSummary: displayPlayer.playerPanelSummary,
-          harvest: { currentRound: round, requirements: displayPlayer.harvestRequirements },
+          harvest: { currentRound: round, beforeFeeding, requirements: displayPlayer.harvestRequirements },
         }}
       />
     </div>

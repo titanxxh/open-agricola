@@ -41,12 +41,12 @@ test('workshop sandbox submits a base action from the graphical board', async ({
 
   const dayLaborer = sandbox.locator('[data-action-id="day-laborer"] button').first()
   const food = sandbox.locator('[aria-label^="Food:"]').first()
-  await expect(food).toHaveAttribute('aria-label', 'Food: 2')
-  const foodBefore = Number((await food.getAttribute('aria-label'))?.split(': ')[1])
+  await expect(food).toHaveAttribute('aria-label', /^Food: 2 · /)
+  const foodBefore = Number.parseInt((await food.getAttribute('aria-label'))?.split(': ')[1] ?? '', 10)
   await expect(dayLaborer).toBeEnabled()
   await dayLaborer.click()
 
-  await expect(sandbox.getByLabel(`Food: ${foodBefore + 2}`)).toBeVisible()
+  await expect(sandbox.getByLabel(`Food: ${foodBefore + 2} · `)).toBeVisible()
   await expect(sandbox.locator('.action-board')).toBeVisible()
   await expect(sandbox.locator('.game-layout__center .farm-grid')).toBeVisible()
   await expect(sandbox.locator('.major-improvements')).toBeVisible()

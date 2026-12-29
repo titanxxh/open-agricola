@@ -3,13 +3,16 @@ import type { ClientGameState } from '../../services/rehydrate'
 import { formatScore } from '../../utils/format-score'
 import type { PlayerScoreSummary } from '../../../shared/domain'
 import { GuestIcon } from '../common/GuestIcon'
-import { HarvestRequirements } from './HarvestRequirements'
+import { WorkerIcons } from '../common/WorkerIcons'
+import { HarvestNeedAmount } from './HarvestNeedAmount'
+import { harvestNeedLabel } from './harvest-need'
 
 const resources = ['wood', 'clay', 'reed', 'stone', 'grain', 'vegetable', 'food', 'sheep', 'boar', 'cattle', 'begging', 'fuel', 'horse'] as const
 
 type Props = {
   locale: Locale
   currentRound: number
+  beforeFeeding: boolean
   players: ClientGameState['players']
   playerNames: Record<string, string>
   scores: readonly Pick<PlayerScoreSummary, 'playerId' | 'total'>[]
@@ -18,7 +21,7 @@ type Props = {
   onViewPlayer: (playerId: string) => void
 }
 
-export function DesktopPlayerOverview({ locale, currentRound, players, playerNames, scores, viewedPlayerId, currentPlayerId, onViewPlayer }: Props) {
+export function DesktopPlayerOverview({ locale, currentRound, beforeFeeding, players, playerNames, scores, viewedPlayerId, currentPlayerId, onViewPlayer }: Props) {
   return (
     <div className="desktop-player-overview">
       {players.map(player => (
@@ -29,12 +32,34 @@ export function DesktopPlayerOverview({ locale, currentRound, players, playerNam
             <span className="desktop-player-overview__score">{formatScore(scores.find(summary => summary.playerId === player.id)?.total ?? 0)}</span>
           </button>
           <div className="desktop-player-overview__resources">
-            {resources.filter(resource => player.resources[resource] !== undefined).map(resource => (
-              <span key={resource} title={`${t(locale, `resources.${resource}`)}: ${player.resources[resource]}`}>
-                <span className={`res-icon res-icon-${resource}`} aria-hidden="true" />
-                <span>{player.resources[resource]}</span>
+            {resources.filter(resource => player.resources[resource] !== undefined).map(resource => {
+              const held = player.resources[resource] ?? 0
+              if (resource === 'food' || resource === 'fuel') {
+                const needs = { currentRound, beforeFeeding, requirements: player.harvestRequirements }
+                return (
+                  <span key={resource} role="img" className="desktop-player-overview__harvest-need" title={harvestNeedLabel(locale, resource, held, needs)}>
+                    <span className={`res-icon res-icon-${resource}`} aria-hidden="true" />
+                    <HarvestNeedAmount resource={resource} held={held} needs={needs} />
+                  </span>
+                )
+              }
+              return (
+                <span key={resource} title={`${t(locale, `resources.${resource}`)}: ${held}`}>
+                  <span className={`res-icon res-icon-${resource}`} aria-hidden="true" />
+                  <span>{held}</span>
+                </span>
+              )
+            })}
+            {player.playerPanelSummary.workers ? (
+              <span
+                role="img"
+                className="desktop-player-overview__workers"
+                title={`${t(locale, 'ui.workers')}: ${player.playerPanelSummary.workers.available}`}
+                data-testid="player-available-workers"
+              >
+                <WorkerIcons color={player.color} count={player.playerPanelSummary.workers.available} />
               </span>
-            ))}
+            ) : null}
             <span className="desktop-player-overview__family" title={t(locale, 'ui.family')}><span className="res-icon res-icon-child" aria-hidden="true" /><span>{player.playerPanelSummary.family.used}/{player.playerPanelSummary.family.limit}</span></span>
             {player.playerPanelSummary.guests?.pending ? (
               <span
@@ -46,7 +71,6 @@ export function DesktopPlayerOverview({ locale, currentRound, players, playerNam
               </span>
             ) : null}
           </div>
-          <HarvestRequirements locale={locale} currentRound={currentRound} requirements={player.harvestRequirements} />
         </section>
       ))}
     </div>

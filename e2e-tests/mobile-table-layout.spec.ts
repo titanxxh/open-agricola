@@ -21,6 +21,7 @@ async function prepareExpansions(request: APIRequestContext) {
     player.occupationPlayed = ['D106_WhiskyDistiller', 'B100_Clutterer', 'C146_WorkshopAssistant', 'C120_AgriculturalLabourer']
     player.cardStates.PS01 = { extraData: { fatherCompletedTier: 2 }, infobox: 'Completed' }
   }
+  for (const worker of state.players[1]!.workers) worker.isActive = true
   expect((await postJson(request, `${BACKEND_URL}/api/game/load`, { state })).ok).toBe(true)
 }
 
@@ -64,6 +65,11 @@ for (const width of [320, 390, 768, 1920]) {
     if (width <= 1100) {
       const players = page.locator('.game-layout__players .desktop-player-overview__player')
       await expect(players).toHaveCount(2)
+      const workers = players.getByTestId('player-available-workers')
+      await expect(workers.nth(0).locator('.worker-icon')).toHaveCount(2)
+      await expect(workers.nth(1).locator('.worker-icon')).toHaveCount(5)
+      expect(await workers.evaluateAll(cells => cells.map(cell => cell.scrollWidth - cell.clientWidth))).toEqual([0, 0])
+      await page.locator('.game-layout__players').screenshot({ path: `output/playwright/player-overview-workers-${width}.png` })
       const boxes = await players.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().top))
       expect(boxes[0]).toBeCloseTo(boxes[1]!, 0)
       await expect(page.locator('.desktop-public-farms .hand-cards')).toHaveCount(0)

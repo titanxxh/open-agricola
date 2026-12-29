@@ -67,7 +67,7 @@ const createProps = (
     currentPlayer: player,
     displayPlayer: player,
     visiblePlayerIds: [player.id],
-    playerPanelSummary: getPlayerPanelSupplySummary({ players: [player] } as GameState, player),
+    playerPanelSummary: getPlayerPanelSupplySummary({ players: [player], actionSpaces: [] } as unknown as GameState, player),
     devMode: false,
     currentStartPlayerId: '',
     nextStartPlayerId: '',

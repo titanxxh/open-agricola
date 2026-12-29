@@ -45,6 +45,7 @@ import { actionBoardRailWidth } from '../components/board/action-board-rail'
 import { SeasonsBoard } from '../components/board/SeasonsBoard'
 import { PlayerFarmPanel } from '../components/board/PlayerFarmPanel'
 import { DesktopPlayerOverview } from '../components/board/DesktopPlayerOverview'
+import { isBeforeHarvestFeeding } from '../components/board/harvest-need'
 import { DesktopPublicFarms } from './DesktopPublicFarms'
 import { SectionNav } from './SectionNav'
 import { findSectionTarget, ownHandSectionAvailable, scrollSectionIntoView, sectionNavItems } from './section-nav'
@@ -2306,6 +2307,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     <DesktopPlayerOverview
       locale={locale}
       currentRound={state.round}
+      beforeFeeding={isBeforeHarvestFeeding(state)}
       players={state.players}
       playerNames={playerNames}
       scores={scores ?? []}

@@ -53,4 +53,20 @@ describe('GameSession return-home releases card-held workers', () => {
     expect(getWorkerHeldOnCard(resp.state.players[0]!, 'C022_BasketChair')).toBeUndefined()
     expect(resp.state.players[0]!.cardStates['C022_BasketChair']?.extraData?.['someCounter']).toBe(42)
   })
+
+  it('publishes the workers left to place to every viewer, without the one held on a card', () => {
+    const session = createWorkSession({
+      configure: state => holdWorkerOnCard(state.players[1]!, 'C022_BasketChair', '1'),
+    })
+    sessions.push(session)
+    const published = (viewers: string[]) => session.buildSyncPayload(session.getState(), viewers).state.players
+      .map(player => player.playerPanelSummary.workers)
+    const [first, second] = session.getState().state.players
+
+    expect(published([first!.id])).toEqual([{ available: 2 }, { available: 1 }])
+    const placed = session.takeAction(0, 'forest')
+    expect(placed.ok, placed.error).toBe(true)
+    expect(published([first!.id])).toEqual([{ available: 1 }, { available: 1 }])
+    expect(published([second!.id])).toEqual([{ available: 1 }, { available: 1 }])
+  })
 })
