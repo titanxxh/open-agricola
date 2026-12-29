@@ -5,13 +5,21 @@ This is an unofficial fan implementation of Agricola, a board game
 designed by Uwe Rosenberg and published by Lookout Spiele / Z-Man Games.
 The Agricola name, rules, card text, and artwork are the property of
 their respective copyright holders. This project is not affiliated
-with, endorsed by, or sponsored by Lookout Spiele, Z-Man Games, or
-Asmodee.
+with, endorsed by, or sponsored by Lookout Spiele, Z-Man Games,
+Asmodee, or Awaken Realms.
+
+The card text of the Agricola Special Edition expansion decks (F, G and
+H) is used with permission from the publisher, Awaken Realms, given by
+email in December 2026 for non-commercial use on this project's website.
+The permission is not an endorsement, and the Apache License below does
+not pass it on to anyone else. The card art of these three decks was
+newly made for this project in the style of the originals.
 
 The Apache License below applies to the project's original software.
 It does not grant rights to third-party Agricola card text, names,
-trademarks, or artwork. Their distribution here does not imply permission
-from the respective rights holders.
+trademarks, or artwork. Except for the permission stated above, their
+distribution here does not imply permission from the respective rights
+holders.
 
 Board, card, icon, and font artwork is served from the companion asset
 repository titanxxh/open-agricola-assets. Third-party artwork is NOT
