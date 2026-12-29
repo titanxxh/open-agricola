@@ -3,6 +3,7 @@ import { t } from '../../shared/i18n'
 import { positionKey } from '../../shared/domain/farm'
 import type { ClientGameState } from '../services/rehydrate'
 import { boardContent, sameBoardInput } from '../components/board/board-render-input'
+import { isBeforeHarvestFeeding } from '../components/board/harvest-need'
 import { FarmPanel } from '../components/board/PlayerFarmPanel'
 import type { FarmBoardActions, FarmBoardView } from '../components/board/FarmBoard'
 import { buildFarmBoardProjection, infirmaryWorkerCount } from './farm-board-projection'
@@ -25,6 +26,7 @@ type PublicFarmProps = Pick<FarmBoardView, 'players' | 'currentPlayer' | 'infirm
   content: ReturnType<typeof boardContent>
   player: ClientGameState['players'][number]
   round: number
+  beforeFeeding: boolean
   capacities?: Record<string, number>
   view: PublicView
   actions: Props['actions']
@@ -46,7 +48,7 @@ const readOnlyActions = {
 }
 
 const PublicFarm = memo(function PublicFarm({
-  player, players, currentPlayer, round, infirmaryWorkerCount, borrowedPlayedCardDisplays, capacities, view, actions,
+  player, players, currentPlayer, round, beforeFeeding, infirmaryWorkerCount, borrowedPlayedCardDisplays, capacities, view, actions,
 }: PublicFarmProps) {
   const farm = buildFarmBoardProjection({
     displayPlayer: player,
@@ -61,6 +63,7 @@ const PublicFarm = memo(function PublicFarm({
         currentPlayer={currentPlayer}
         displayPlayer={player}
         round={round}
+        beforeFeeding={beforeFeeding}
         infirmaryWorkerCount={infirmaryWorkerCount}
         showHand={false}
         view={{
@@ -112,6 +115,7 @@ export function DesktopPublicFarms({ state, viewedPlayerId, pastureCapacities, v
             players={players}
             currentPlayer={currentPlayer}
             round={state.round}
+            beforeFeeding={isBeforeHarvestFeeding(state)}
             infirmaryWorkerCount={infirmaryWorkerCount(state, player.id)}
             borrowedPlayedCardDisplays={buildBorrowedPlayedCardDisplays(state, player, null)}
             capacities={pastureCapacities[player.id]}

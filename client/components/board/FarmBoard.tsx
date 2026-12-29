@@ -1,7 +1,7 @@
 import { t as translateMessage } from '../../../shared/i18n'
 import type { CardStatePresentation } from '../../../shared/contract/card-state'
 import { FIELD_CROPS } from '../../../shared/contract/field-crops'
-import { memo, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react'
+import { memo, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { CardPlayOutcome } from '../../hooks/useCardPlayChoice'
 import { useElementWidth } from '../../hooks/useElementWidth'
@@ -29,6 +29,7 @@ import { cardCounterLabel } from './card-counter-label'
 import { formatCardStatsLines, type CardStatLine } from '../common/cardStatsFormat'
 import { CardWithCopy } from '../common/CardWithCopy'
 import { GuestIcon } from '../common/GuestIcon'
+import { WorkerIcons } from '../common/WorkerIcons'
 import { ParentCardFace } from '../common/ParentCardFace'
 import { PlayerCard, type CardType } from '../common/PlayerCard'
 import { getCardDisplayName } from '../common/cardText'
@@ -37,7 +38,8 @@ import { specialStableTopLeftFromCenterKey } from './specialStableCenter'
 import { tileVariant } from './farm-tile-variants'
 import { boardContent, sameBoardInput } from './board-render-input'
 import { FarmGroundSprite } from './FarmGroundSprite'
-import { HarvestRequirements } from './HarvestRequirements'
+import { HarvestNeedAmount } from './HarvestNeedAmount'
+import { harvestNeedLabel, type HarvestNeeds } from './harvest-need'
 import { ALL_ANIMAL_KEYS, type AnimalKey } from '../../../shared/contract/animals'
 import { currentZoneCapacity, zoneRoomFor, type AnimalZoneCapacity } from '../../../shared/contract/animal-zone-capacity'
 import { sumAnimalCounts } from '../../../shared/domain/animal-holder-state'
@@ -226,7 +228,7 @@ const CompactResourceItem = ({
   label,
 }: {
   iconClass: string
-  value: number | string
+  value: ReactNode
   label: string
 }) => (
   <span
@@ -392,7 +394,7 @@ export type FarmBoardView = {
   activePlayerId?: string
   turnPlayerId?: string
   playerPanelSummary: PlayerPanelSupplySummary
-  harvest?: Pick<ComponentProps<typeof HarvestRequirements>, 'currentRound' | 'requirements'>
+  harvest?: HarvestNeeds
   devMode: boolean
   currentStartPlayerId: string
   nextStartPlayerId: string
@@ -925,6 +927,17 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
   const roomIconClass = `res-icon-room-${displayPlayer.houseType}`
   const compactLabels = { "family": translateMessage(locale, "ui.copy.components_board_FarmBoard.family_capacity_cba19b"), "rooms": translateMessage(locale, "ui.copy.components_board_FarmBoard.rooms_ab0d1a"), "housing": translateMessage(locale, "ui.copy.components_board_FarmBoard.housing_capacity_9ccd49"), "fields": translateMessage(locale, "ui.copy.components_board_FarmBoard.fields_839fcb"), "fence": translateMessage(locale, "ui.copy.components_board_FarmBoard.fence_capacity_fc820c"), "stable": translateMessage(locale, "ui.copy.components_board_FarmBoard.stable_supply_516fd2"), "infirmary": translateMessage(locale, "ui.copy.components_board_FarmBoard.infirmary_workers_e1198a") }
 
+  const renderHarvestResource = (resource: 'food' | 'fuel') => {
+    const held = displayPlayer.resources[resource] ?? 0
+    return (
+      <CompactResourceItem
+        iconClass={`res-icon-${resource}`}
+        value={harvest?.requirements ? <HarvestNeedAmount resource={resource} held={held} needs={harvest} /> : held}
+        label={harvest ? harvestNeedLabel(locale, resource, held, harvest) : `${t(locale, `resources.${resource}`)}: ${held}`}
+      />
+    )
+  }
+
   const renderPlayedCardReorg = (cardDisplay: CardAnimalDisplay) => (
     <div className="played-card-reorg">
       <AnimalCount
@@ -1136,7 +1149,7 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
           </span>
           <span className="res-compact-divider" />
           <span className="res-compact-group">
-            <CompactResourceItem iconClass="res-icon-food" value={displayPlayer.resources.food} label={`${t(locale, 'resources.food')}: ${displayPlayer.resources.food}`} />
+            {renderHarvestResource('food')}
             <CompactResourceItem iconClass="res-icon-sheep" value={displayPlayer.resources.sheep} label={`${t(locale, 'resources.sheep')}: ${displayPlayer.resources.sheep}`} />
             <CompactResourceItem iconClass="res-icon-boar" value={displayPlayer.resources.boar} label={`${t(locale, 'resources.boar')}: ${displayPlayer.resources.boar}`} />
             <CompactResourceItem iconClass="res-icon-cattle" value={displayPlayer.resources.cattle} label={`${t(locale, 'resources.cattle')}: ${displayPlayer.resources.cattle}`} />
@@ -1145,12 +1158,22 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
           {displayPlayer.resources.fuel !== undefined || displayPlayer.resources.horse !== undefined ? (<>
             <span className="res-compact-divider" />
             <span className="res-compact-group">
-              <CompactResourceItem iconClass="res-icon-fuel" value={displayPlayer.resources.fuel ?? 0} label={`${t(locale, 'resources.fuel')}: ${displayPlayer.resources.fuel ?? 0}`} />
+              {renderHarvestResource('fuel')}
               <CompactResourceItem iconClass="res-icon-horse" value={displayPlayer.resources.horse ?? 0} label={`${t(locale, 'resources.horse')}: ${displayPlayer.resources.horse ?? 0}`} />
             </span>
           </>) : null}
           <span className="res-compact-divider" />
           <span className="res-compact-group">
+            {summary.workers ? (
+              <span
+                role="img"
+                title={`${t(locale, 'ui.workers')}: ${summary.workers.available}`}
+                className={`res-compact-item ${summary.workers.available === 0 ? 'is-zero' : 'is-nonzero'}`}
+                data-testid="player-available-workers"
+              >
+                <WorkerIcons color={displayPlayer.color} count={summary.workers.available} />
+              </span>
+            ) : null}
             <CompactResourceItem iconClass="res-icon-child" value={`${summary.family.used}/${summary.family.limit}`} label={`${compactLabels.family}: ${summary.family.used}/${summary.family.limit}`} />
             {pendingGuests > 0 ? (
               <span
@@ -1195,7 +1218,6 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
             </span>
           </>) : null}
         </div>
-        {harvest && <HarvestRequirements locale={locale} {...harvest} />}
       </div>
       <div className="player-tabs-container">
         <div className="player-tabs">

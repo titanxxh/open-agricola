@@ -358,7 +358,7 @@ test('rule-critical mobile information stays text and asset based @no-emoji', as
   expect([...criticalText, ...resourceLabels].join(' ')).not.toMatch(
     /\p{Emoji_Presentation}|\uFE0F|\uFFFD/u,
   )
-  expect(resourceLabels).toEqual(expect.arrayContaining(['Wood: 0', 'Food: 2']))
+  expect(resourceLabels).toEqual(expect.arrayContaining(['Wood: 0', 'Food: 2 · Feeding requires 4 food · Harvest in 3 rounds']))
   expect(resourceImages.length).toBeGreaterThan(0)
   expect(resourceImages.every(image => image !== 'none')).toBe(true)
 })

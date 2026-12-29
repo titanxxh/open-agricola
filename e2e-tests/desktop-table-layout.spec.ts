@@ -46,6 +46,14 @@ for (const width of [2239, 1920, 1440]) {
     const sidebar = page.locator('.game-layout__right')
     await expect(sidebar.locator('.score-panel')).toHaveCount(0)
     await expect(sidebar.locator('.desktop-player-overview__score')).toHaveCount(2)
+    const availableWorkers = sidebar.getByTestId('player-available-workers')
+    await expect(availableWorkers.nth(0).locator('.worker-icon')).toHaveCount(1)
+    await expect(availableWorkers.nth(1).locator('.worker-icon')).toHaveCount(2)
+    await expect(page.locator('.game-layout__center').getByTestId('player-available-workers').first().locator('.worker-icon')).toHaveCount(1)
+    if (width === 1920) {
+      await sidebar.locator('.desktop-player-overview').screenshot({ path: 'output/playwright/player-overview-workers.png' })
+      await page.locator('.game-layout__center .player-resources-compact').first().screenshot({ path: 'output/playwright/farm-resources-workers.png' })
+    }
     await sidebar.getByRole('button', { name: 'Scoring Pad', exact: true }).click()
     const scoringBoard = page.locator('.scoring-pad')
     await expect(scoringBoard).toBeVisible()

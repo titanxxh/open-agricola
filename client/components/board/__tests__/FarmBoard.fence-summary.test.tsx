@@ -178,7 +178,7 @@ describe('FarmBoard fence summary display', () => {
       color: 'blue',
       supplyTokensConsumed: { fence: 2 },
     })
-    const state = { players: [borrower, donor], currentPlayerIndex: 0 } as GameState
+    const state = { players: [borrower, donor], actionSpaces: [], currentPlayerIndex: 0 } as unknown as GameState
 
     const borrowerHtml = renderToStaticMarkup(
       <FarmBoard {...farmBoardProps(state, 'p1')} />,
@@ -201,7 +201,7 @@ describe('FarmBoard fence summary display', () => {
       color: 'blue',
       supplyTokensConsumed: { fence: 1 },
     })
-    const state = { players: [borrower, donor], currentPlayerIndex: 0 } as GameState
+    const state = { players: [borrower, donor], actionSpaces: [], currentPlayerIndex: 0 } as unknown as GameState
 
     const html = renderToStaticMarkup(
       <FarmBoard

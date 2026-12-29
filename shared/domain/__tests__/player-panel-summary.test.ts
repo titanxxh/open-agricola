@@ -145,6 +145,24 @@ describe('player panel summary family and housing capacity', () => {
   })
 })
 
+describe('player panel summary available workers', () => {
+  it('counts the people still at home, without newborns, placed people and people held on a card', () => {
+    const p = player({
+      workers: [worker('1', true), worker('2', true), worker('3', true), worker('4', true, true), worker('5', false)],
+    })
+    const s = state(p)
+    const available = () => getPlayerPanelSupplySummary(s, p).workers
+
+    expect(available()).toEqual({ available: 3 })
+    s.actionSpaces[0]!.takenBy = [{ playerId: 'p1', workerId: '1' }]
+    expect(available()).toEqual({ available: 2 })
+    p.cardStates = { C022_BasketChair: { counters: {}, stack: [], extraData: { heldWorkerId: '2' } } }
+    expect(available()).toEqual({ available: 1 })
+    s.actionSpaces[0]!.takenBy.push({ playerId: 'p1', workerId: '3' })
+    expect(available()).toEqual({ available: 0 })
+  })
+})
+
 describe('player panel summary pending Guests', () => {
   const guest = (id: string, overrides: Partial<GuestRecord> = {}): GuestRecord =>
     ({ id, sourceCardId: 'CI073_Guest', round: 4, ...overrides })

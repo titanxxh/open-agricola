@@ -16,7 +16,7 @@
 
 ## 客户端 bundle
 
-收获需求由服务端 `harvestRequirements` 提供。界面测试：`harvest-requirements.spec.ts`。
+食物与燃料按「持有/需求」显示，需求来自服务端 `harvestRequirements`；收获回合数量不足时突出显示，进入喂养阶段后停止，因为各玩家是否已支付并不公开。界面测试：`harvest-requirements.spec.ts`。
 
 | Bundle | 入口 | 路径 | 约束 |
 |---|---|---|---|
@@ -95,7 +95,7 @@
 - 构建开关控制大厅和工坊的卡牌版本选择。旧版牌组的张数按清单和当前人数计算。房间标签使用服务端投影的卡牌版本。
 - `app/use-turn-tab-title.ts` 提醒大厅 Waiting Seat。普通进行中只提醒自有的待回应者：等待中的 Interaction Player，否则是工作轮转玩家。轮抽、父母选择和热座保持原样。顶栏、标签、农场标记和总览使用同一待回应者，不改轮转或 takeAction。大厅座位仍是栈顶帧主人。覆盖：`responding-player-markers.test.tsx`、`lobby-active-games.spec.ts`、`ws-dual-player.spec.ts`、`lobby-my-rooms.test.ts`。
 - `app/solo/SoloHandOverlay.tsx` 按权威候选分组收集一次本地选择并原子提交。重复快照和语言切换保留可编辑勾选；刷新恢复候选并清空未确认勾选。Moor 准备和保留继续使用 `InteractionBar` 原生选择；`SpecialActionsPanel` 读取公开当前牌、弃牌及 `soloSupply` 投影。覆盖见 `standard-solo-ui.spec.ts` 与单人组件测试。
-- 对局布局共用玩家总览与只读公开农场。两处食客计数均读取 `playerPanelSummary.guests.pending`。窄屏把总览放在最前、默认展开的 Action Log 放在最后，详细计分按需打开。`ActionBoard.actionSpaceOutlets` 把原有行动格视图放入扩展面板，复用可用性与工人标记。等待中的玩家和旁观者收不到行动格可用性，其版图按公开信息播放所有空闲行动格的动画，覆盖见 `responding-player-markers.test.tsx`。布局覆盖见 `mobile-table-layout.spec.ts`、`mobile-game-layout.spec.ts` 与 `desktop-table-layout.spec.ts`。
+- 对局布局共用玩家总览与只读公开农场。两处的可用工人数均读取 `playerPanelSummary.workers.available`，食客计数均读取 `guests.pending`；客户端收不到 `cardStates` 中寄存的工人，无法自行推算前者。窄屏把总览放在最前、默认展开的 Action Log 放在最后，详细计分按需打开。`ActionBoard.actionSpaceOutlets` 把原有行动格视图放入扩展面板，复用可用性与工人标记。等待中的玩家和旁观者收不到行动格可用性，其版图按公开信息播放所有空闲行动格的动画，覆盖见 `responding-player-markers.test.tsx`。布局覆盖见 `mobile-table-layout.spec.ts`、`mobile-game-layout.spec.ts` 与 `desktop-table-layout.spec.ts`。
 - 不支持容器单位或 CSS 长度除法的浏览器通过 `useElementWidth` 与 `ResizeObserver` 测量卡牌和农场容器，提供卡牌缩放比例与农场宽度；支持这些特性的浏览器继续使用 CSS 容器尺寸。旧浏览器尺寸、横竖屏切换与农场输入由 `touch-card-play.spec.ts` 覆盖。
 - `common/CardWithCopy.tsx` 负责触屏查看详情和绑定当前请求的出牌确认。`CardDetails.tsx` 使用模态对话框，内容独立滚动，关闭与打出按钮持续可见。`useCardPlayChoice` 防止手牌或供应区重复提交，跟随传输结果解除失败请求的提交锁；提交权限取自当前权威选项与本机座位。提交锁与详情权限使用 `useRequestActivation`：重复快照保留当前激活阶段，离开请求后即使恢复同一标识，也建立新的激活阶段；迟到结果仅影响所属阶段。职业多选保留整组确认。覆盖见 `PlayerCard.touch.test.tsx`、`touch-card-play.spec.ts` 与 `card-play-undo.spec.ts`。
 - `improvement-selection.ts` 将当前可用请求选项与应答玩家手牌、主要改良供应区求交。发展请求有小发展候选时聚焦手牌，仅主要改良合法时展开并聚焦供应区，两者皆无候选时聚焦操作控件。`PlayerFarmPanel.improvementSupply` 将唯一供应区视图放在手牌旁；`GameContainerApi` 持有绑定请求标识的展开状态，重复快照及响应式手牌挂载位置变化都保留该状态。覆盖见 `GameContainerApi.presentation.test.tsx`、`MajorImprovements.test.tsx` 与 `improvement-focus.spec.ts`。

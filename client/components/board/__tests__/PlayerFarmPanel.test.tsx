@@ -126,6 +126,53 @@ describe('PlayerFarmPanel pending Guests', () => {
   })
 })
 
+describe('PlayerFarmPanel available workers', () => {
+  it('shows the people the viewed player can still place, next to the family members', () => {
+    const game = state(0)
+    game.players[0]!.playerPanelSummary.workers = { available: 1 }
+    const { container, rerender } = render(panel(game, 'p1'))
+    const workers = () => container.querySelector('[data-testid="player-available-workers"]')
+
+    expect(workers()?.querySelectorAll('.worker-icon')).toHaveLength(1)
+    expect(workers()?.nextElementSibling).toBe(familyItem(container))
+    expect(familyItem(container)).toHaveTextContent('2/5')
+
+    rerender(panel(game, 'p2'))
+    expect(workers()?.querySelectorAll('.worker-icon')).toHaveLength(2)
+  })
+
+  it('leaves the count out for snapshots recorded without it', () => {
+    const game = state(0)
+    delete game.players[0]!.playerPanelSummary.workers
+    const { container } = render(panel(game, 'p1'))
+
+    expect(container.querySelector('[data-testid="player-available-workers"]')).toBeNull()
+    expect(familyItem(container)).toHaveTextContent('2/5')
+  })
+})
+
+describe('PlayerFarmPanel harvest needs', () => {
+  it('shows the food need in the food amount and highlights a shortage only in the harvest round', () => {
+    const game = state(0)
+    const player = game.players[0]!
+    player.resources.food = 1
+    player.harvestRequirements = { round: 4, food: 4, fuel: null }
+    game.round = 3
+    const { container, rerender } = render(panel(game, 'p1'))
+    const food = () => container.querySelector('.player-resources-compact .res-icon-food')!.closest('.res-compact-item')!
+
+    expect(food()).toHaveTextContent(/^1\/4$/)
+    expect(food().querySelector('.harvest-need--short')).toBeNull()
+
+    rerender(panel({ ...game, round: 4 }, 'p1'))
+    expect(food().querySelector('.harvest-need--short')).toHaveTextContent('1/4')
+    expect(food()).toHaveAttribute('title', 'Food: 1 · Feeding requires 4 food · Harvest this round')
+
+    rerender(panel({ ...game, players: [{ ...player, harvestRequirements: null }, game.players[1]!] }, 'p1'))
+    expect(food()).toHaveTextContent(/^1$/)
+  })
+})
+
 describe('DesktopPublicFarms', () => {
   it('updates turn markers and navigation while keeping hands and selection controls private', () => {
     const game = state(0)

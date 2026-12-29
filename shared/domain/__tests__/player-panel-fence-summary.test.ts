@@ -88,7 +88,7 @@ const player = (overrides: Partial<PlayerState> = {}): PlayerState => ({
   ...overrides,
 })
 
-const state = (players: PlayerState[]): GameState => ({ players } as GameState)
+const state = (players: PlayerState[]): GameState => ({ players, actionSpaces: [] } as unknown as GameState)
 
 describe('player panel fence summary', () => {
   it('summarizes own ordinary fence segments against the ordinary fence limit', () => {
