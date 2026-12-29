@@ -63,7 +63,7 @@ export const H015_WebSaw = defineMinorCard({
                   type: 'leaf',
                   actionId: 'stables',
                   sourceCard: CARD_ID,
-                  actionContext: { max: 1, exactCost: {}, cancelPolicy: 'forbidCancel' },
+                  actionContext: { max: 1, exactCost: {} },
                 },
                 {
                   type: 'or',

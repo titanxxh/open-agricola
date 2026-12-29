@@ -2,13 +2,13 @@ import { withActiveRegistry } from '../../shared/cards/active-registry'
 import { createOfficialCardRegistry } from '../../shared/cards/__tests__/card-environment'
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
+import { createInitialState } from '../../shared/session/state-bootstrap'
 import { getCardEffect } from '../../shared/cards/card-effects'
 import { getRegisteredCardListeners, executeCardListener } from '../../shared/cards/card-listeners'
 import type { CardListenerContext } from '../../shared/cards/card-listeners'
 import type { ActionSpace, GameState, PlayerState, Resource } from '../../shared/contract/types'
 
 import '../../shared/cards/E/E027_PiggyBank'
-import type { ActionFlow } from '../../shared/contract/types'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit33Native from './_helpers/audit/ae-negative-33-native'
@@ -42,6 +42,13 @@ const createPlayer = (id = 'p1', overrides?: Partial<PlayerState>): PlayerState 
   ...overrides,
 } as PlayerState)
 
+const listenerState = (player: PlayerState): GameState => ({
+  ...createInitialState(1, { playerCount: 1, ordinaryCardDeckSeed: 1, parentSelectionSeed: 1 }),
+  round: 5, currentPlayerIndex: 0, players: [player],
+  actionSpaces: [], availableMajorImprovements: [],
+  roundActionOrder: Array.from({ length: 14 }, () => null),
+})
+
 const createSpace = (id: string): ActionSpace => ({
   id,
   nameKey: id,
@@ -70,12 +77,10 @@ describe('E027_PiggyBank session', () => {
     const effect = session.withCtx(() => getCardEffect(CARD_ID))
     expect(effect).toBeDefined()
     const flow = session.withCtx(() => effect!.onAllWorkersPlaced!(state, player))
-    expect(flow).toBeDefined()
-    expect(flow!.type).toBe('seq')
-    expect((flow as Extract<ActionFlow, { type: 'leaf' }>).optional).toBe(true)
-    const children = (flow as Extract<ActionFlow, { type: 'seq' }>).children
-    expect(children[0].actionId).toBe('pay')
-    expect(children[1].actionId).toBe('store-on-card')
+    expect(flow).toEqual({
+      type: 'leaf', actionId: 'store-on-card', optional: true, sourceCard: CARD_ID,
+      params: { food: 1, fromPlayerSupply: true },
+    })
   })
 
   it('onAllWorkersPlaced returns undefined when player has no food', () => {
@@ -120,14 +125,7 @@ describe('E027_PiggyBank session', () => {
       minorPlayed: [CARD_ID],
       cardStates: { [CARD_ID]: { counters: { food: 5 } } },
     })
-    const state: GameState = {
-      round: 5, currentPlayerIndex: 0, players: [player],
-      actionSpaces: [], log: [],
-      roundActionOrder: Array.from({ length: 14 }).map(() => null),
-      gameSeed: 1, availableMajorImprovements: [],
-      futureMeeples: [], pendingFutureMeeples: [],
-      gameOver: false,
-    } as GameState
+    const state = listenerState(player)
 
     const context: CardListenerContext = {
       state, player, space: createSpace('test'),
@@ -148,14 +146,7 @@ describe('E027_PiggyBank session', () => {
       minorPlayed: [CARD_ID],
       cardStates: { [CARD_ID]: { flagged: true } },
     })
-    const state: GameState = {
-      round: 5, currentPlayerIndex: 0, players: [player],
-      actionSpaces: [], log: [],
-      roundActionOrder: Array.from({ length: 14 }).map(() => null),
-      gameSeed: 1, availableMajorImprovements: [],
-      futureMeeples: [], pendingFutureMeeples: [],
-      gameOver: false,
-    } as GameState
+    const state = listenerState(player)
 
     const context: CardListenerContext = {
       state, player, space: createSpace('improvement'),
@@ -182,14 +173,7 @@ describe('E027_PiggyBank session', () => {
       minorPlayed: [CARD_ID],
       cardStates: { [CARD_ID]: {} },
     })
-    const state: GameState = {
-      round: 5, currentPlayerIndex: 0, players: [player],
-      actionSpaces: [], log: [],
-      roundActionOrder: Array.from({ length: 14 }).map(() => null),
-      gameSeed: 1, availableMajorImprovements: [],
-      futureMeeples: [], pendingFutureMeeples: [],
-      gameOver: false,
-    } as GameState
+    const state = listenerState(player)
 
     const context: CardListenerContext = {
       state, player, space: createSpace('improvement'),

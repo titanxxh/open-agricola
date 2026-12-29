@@ -20,7 +20,6 @@ const cardImpl = {
           sourceCard: CARD_ID,
           actionContext: {
             trueAction: false,
-            extraPlacement: true,
             workerSource: { kind: 'supply', disposition: 'remove-from-game' },
           },
         },

@@ -1,12 +1,37 @@
 import assert from 'node:assert/strict'
 import { afterEach, it, describe } from 'vitest'
-import { familySize } from '../../shared/domain/player'
+import { familySize, setActiveWorkerCount, setWorkersAtHome } from '../../shared/domain/player'
 import { confirmNext, passPreparationExchanges } from './_helpers/negative-rule-audit'
 import * as audit45Phase from './_helpers/audit/ae-negative-45-phase'
 
 describe('ae-negative-45-phase', () => {
   const { sessions, save, setup, choice, finish, turn, completeRound, requestOf } = audit45Phase
   afterEach(() => sessions.splice(0).forEach(s => s.dispose()))
+  it('C092 offers growth for a fifth person when Bunk Beds expands a four-room house', () => {
+    const s = setup('C092_AutumnMother', 7, state => {
+      const player = state.players[0]!
+      player.rooms = 4
+      player.roomTiles.push({ row: 0, col: 0 }, { row: 0, col: 1 })
+      player.minorPlayed = ['C010_BunkBeds']
+      setActiveWorkerCount(player, 4)
+      setWorkersAtHome(state, player, 2)
+    })
+    const offered = passPreparationExchanges(s, completeRound(s))
+    assert.equal(offered.interaction.stateId === 'wait' && offered.interaction.sourceCard, 'C092_AutumnMother')
+    const grown = choice(s, offered, option => option.value !== '__skip__')
+    assert.equal(familySize(grown.state.players[0]!), 5)
+    assert.equal(grown.state.players[0]!.resources.food, 8)
+  })
+  it('C092 still needs room even if Country Doctor could waive the growth requirement', () => {
+    const s = setup('C092_AutumnMother', 7, state => {
+      const player = state.players[0]!
+      player.occupationPlayed.push('F085_CountryDoctor')
+      player.fields = [2, 3, 4].map(col => ({ row: 0, col, stacks: [{ kind: 'grain', remaining: 1 }] }))
+    })
+    const result = passPreparationExchanges(s, completeRound(s))
+    assert.equal(result.state.round, 8)
+    assert.equal(familySize(result.state.players[0]!), 2)
+  })
   it('C092 N1 real harvest accepts three food growth and decline preserves family and exact fee', () => { for (const accept of [true, false]) {
     const s = setup('C092_AutumnMother', 4, state => { const p = state.players[0]!; p.rooms = 3; p.roomTiles.push({ row: 0, col: 0 }); })
     let r = completeRound(s)

@@ -37,9 +37,7 @@ export const G023_Woodwork = defineMinorCard({
             sourceCard: CARD_ID,
             actionContext: {
               ...(key === actionId && key === 'stables' && actionContext?.specialStable ? { specialStable: true } : {}),
-              ...(key === 'fence'
-                ? { fencePolicy: { cancelPolicy: 'forbidCancel' } }
-                : { cancelPolicy: 'forbidCancel' }),
+              ...(key === 'fence' ? { fencePolicy: { cancelPolicy: 'forbidCancel' } } : {}),
             },
           })
           return {

@@ -81,12 +81,24 @@ describe('E027 public presentation through work end, redemption and recovery', (
     let response = reachWorkEnd(session)
     expect(response.state.players[0]!.resources.food).toBe(1)
     expect(response.interaction.stateId === 'wait' && response.interaction.sourceCard).toBe(CARD_ID)
+    expect(getChoiceOptions(response).find(option => option.value !== '__skip__')?.effectPreview).toEqual({
+      kind: 'resourceMovement', resources: { food: 1 },
+      from: { kind: 'player' }, to: { kind: 'card', cardId: CARD_ID },
+    })
     expectPublicCardGoods(session, CARD_ID, { infobox: '5 / 6' })
     record('deposit-choice', response)
     session = restore(session)
     response = passPreparationExchanges(session, chooseFirst(session, session.getState()))
     expect(response.state.players[0]!.resources.food).toBe(0)
     expect(response.state.players[0]!.cardStates[CARD_ID]?.counters?.food).toBe(6)
+    const owner = response.state.players[0]!
+    const events = response.state.events.filter(event => event.sourceCardId === CARD_ID)
+    expect(events.filter(event => event.type === 'resource.moved')).toMatchObject([{
+      from: { kind: 'player', playerId: owner.id },
+      to: { kind: 'card', playerId: owner.id, cardId: CARD_ID },
+      reason: 'cardEffect', resources: { food: 1 },
+    }])
+    expect(events.some(event => event.type === 'resource.paid')).toBe(false)
     expect(response.state.players[0]!.cardStates[CARD_ID]?.infobox).toBe('stale')
     expect(response.state.round).toBe(2)
     expectPublicCardGoods(session, CARD_ID, { infobox: '6 / 6', counters: { food: 6 } })
@@ -116,7 +128,7 @@ describe('E027 public presentation through work end, redemption and recovery', (
     const stats = response.state.players[0]!.cardStates[CARD_ID]?.extraData?.resourceStats as
       { gained?: Record<string, number>; paid?: Record<string, number> } | undefined
     expect(stats?.gained?.food ?? 0).toBe(0)
-    expect(stats?.paid?.food).toBe(1)
+    expect(stats?.paid?.food ?? 0).toBe(0)
     expect(response.state.events.filter(event => event.type === 'card.played' && event.cardId === 'Major_Joinery')).toHaveLength(1)
     record('redeemed', response)
 
@@ -150,6 +162,8 @@ describe('E027 public presentation through work end, redemption and recovery', (
     expect(response.state.round).toBe(2)
     expect(response.state.players[0]!.resources.food).toBe(condition === 'no-food' ? 0 : 1)
     expect(response.state.players[0]!.cardStates[CARD_ID]?.counters?.food).toBe(5)
+    expect(response.state.events.some(event => event.sourceCardId === CARD_ID &&
+      (event.type === 'resource.moved' || event.type === 'resource.paid'))).toBe(false)
     expect(response.interaction.anytimeActions.map(action => action.id)).not.toContain(ANYTIME_ID)
     assertRejectedUnchanged(session, () => session.takeAnytimeAction(0, ANYTIME_ID))
   })

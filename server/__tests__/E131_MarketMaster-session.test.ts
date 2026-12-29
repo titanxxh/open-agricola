@@ -2,6 +2,8 @@ import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { setActiveWorkerCount } from '../../shared/domain/player'
 import { findTravelingPlayersSpace } from '../../shared/cards/helpers/action-space-categories'
+import { revisedDealPool } from '../../shared/session/revised-deal-pool'
+import { getChoiceOptions as optionsOf } from './_helpers/session-assertions'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 
 import '../../shared/cards/E/E131_MarketMaster'
@@ -14,13 +16,14 @@ const EXTRA_OCCUPATIONS = ['A106_SlurrySpreader', 'A167_BreederBuyer']
 const FILLER = '__test_placeholder__'
 
 const setup = ({
+  playerCount = 4,
   played = true,
   food = 1,
   travelingFood = 2,
   lastWorker = true,
   extraOccupations = 0,
 } = {}) => {
-  const session = new GameSession(7131, undefined, { playerCount: 4 })
+  const session = new GameSession(7131, undefined, { playerCount })
   stabilizeRandomHands(session.state.players)
   const state = session.getState().state
   state.currentPlayerIndex = 0
@@ -56,16 +59,14 @@ const setup = ({
     farmland.takenBy.push({ playerId: owner.id, workerId: worker.id })
   }
 
-  const travelingPlayers = findTravelingPlayersSpace(state.actionSpaces)
-  if (!travelingPlayers) throw new Error('traveling-players space missing')
-  travelingPlayers.resources = { ...(travelingPlayers.resources ?? {}), food: travelingFood }
+  if (playerCount >= 4) {
+    const travelingPlayers = findTravelingPlayersSpace(state.actionSpaces)
+    if (!travelingPlayers) throw new Error('traveling-players space missing')
+    travelingPlayers.resources = { ...(travelingPlayers.resources ?? {}), food: travelingFood }
+  }
   session.loadState(state)
   return session
 }
-
-const optionsOf = (response: SessionResponse) => response.interaction.stateId === 'wait'
-  ? response.interaction.request.options ?? []
-  : []
 
 const offersMarketMaster = (response: SessionResponse) => {
   if (response.interaction.stateId !== 'wait') return false
@@ -123,6 +124,34 @@ const playMarketMaster = (session: GameSession) => {
 }
 
 describe('E131 Market Master parity', () => {
+  it('E131 enters the occupation pool at three players', () => {
+    expect(revisedDealPool(2, ['E'], false).occupation).not.toContain(CARD_ID)
+    expect(revisedDealPool(3, ['E'], false).occupation).toContain(CARD_ID)
+  })
+
+  it.each([true, false])('E131 at the three-player Resource Market, last person = %s', (lastWorker) => {
+    const session = setup({ playerCount: 3, lastWorker, food: 0 })
+    const market = session.takeAction(0, 'resource-market')
+    const reed = optionsOf(market).find(option => option.labelKey === 'actions.resource-market.option-reed')
+    expect(reed).toBeDefined()
+    const offered = session.resolveChoice(0, reed!.value)
+    expect(offered.ok, offered.error).toBe(true)
+    expect(offersMarketMaster(offered)).toBe(lastWorker)
+    const result = lastWorker ? acceptMarketMaster(session, offered) : offered
+    expect(result.ok, result.error).toBe(true)
+    const owner = result.state.players[0]!
+    expect(owner.occupationPlayed.includes(TARGET_ID)).toBe(lastWorker)
+    expect(owner.resources.reed).toBe(1)
+    expect(owner.resources.food).toBe(lastWorker ? 0 : 1)
+  })
+
+  it('E131 does not trigger on the four-player Resource Market', () => {
+    const result = setup().takeAction(0, 'resource-market-4')
+    expect(result.ok, result.error).toBe(true)
+    expect(offersMarketMaster(result)).toBe(false)
+    expect(result.state.players[0]!.occupationHand).toContain(TARGET_ID)
+  })
+
   it('E131 S1: Market Master can be played as the first occupation in a four-player game', () => {
     const response = playMarketMaster(setup({ played: false, food: 0, lastWorker: false }))
 
@@ -131,10 +160,10 @@ describe('E131 Market Master parity', () => {
     expect(response.state.players[0]!.resources.food).toBe(0)
   })
 
-  it('E131 S2: placing the last person on Traveling Players offers and plays one occupation for one food', () => {
-    const session = setup()
+  it.each([4, 5, 6])('E131 S2: last person on Traveling Players plays one occupation for one food at %i players', (playerCount) => {
+    const session = setup({ playerCount })
 
-    const offered = session.takeAction(0, 'traveling-players')
+    const offered = session.takeAction(0, playerCount === 4 ? 'traveling-players' : 'traveling-players-56')
     expect(offersMarketMaster(offered)).toBe(true)
     const response = acceptMarketMaster(session, offered)
 

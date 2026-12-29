@@ -67,7 +67,7 @@ export const executeActivatedRuleOperation = (operation: RuleActivatedOperation,
     }
     case 'supply-worker-placement': return hasInactiveWorkerInSupply(player) ? { type: 'flow', flow: {
       type: 'leaf', actionId: 'place-farmer', sourceCard,
-      actionContext: { trueAction: false, extraPlacement: true, workerSource: { kind: 'supply', disposition: 'return-to-supply' } },
+      actionContext: { trueAction: false, workerSource: { kind: 'supply', disposition: 'return-to-supply' } },
     } } : { type: 'ok' }
     case 'guest-placement': {
       const count = operation.countFact === undefined ? 1 : readCardExtraData<unknown>(player, sourceCard, operation.countFact)

@@ -3,7 +3,7 @@ import type { CardListenerRegistration, CardListenerContext } from '../card-list
 import type { ActionHookResult } from '../../actions/hooks'
 import { peopleLeftToPlace } from '../../actions/guest-turns'
 import type { CardImpl } from '../registry'
-import { isTravelingPlayersSpaceId } from '../helpers/action-space-categories'
+import { isResourceMarketSpaceId, isTravelingPlayersSpaceId } from '../helpers/action-space-categories'
 
 const CARD_ID = 'E131_MarketMaster'
 const listener: CardListenerRegistration = {
@@ -13,7 +13,10 @@ const listener: CardListenerRegistration = {
   actionSpaces: 'all',
   requiresNewPlacement: true,
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (!isTravelingPlayersSpaceId(context.space?.id)) return
+    const isTargetSpace = context.state.players.length === 3
+      ? isResourceMarketSpaceId(context.space?.id)
+      : isTravelingPlayersSpaceId(context.space?.id)
+    if (!isTargetSpace) return
     if (peopleLeftToPlace(context.state, context.player, context.actionHooks) > 0) return
     return {
       flow: {
@@ -40,9 +43,9 @@ export const E131_MarketMaster = defineOccupationCard({
     deck: 'E',
     number: 131,
     category: 'ACTIONS_BOOSTER',
-    desc: ['Immediately after each time you place your last person in a round on the __Traveling Players__ accumulation space, you can play 1 occupation for an occupation cost of 1 <FOOD>.'],
+    desc: ['Immediately after each time you place your last person in a round on the __Traveling Players__ accumulation space, you can play 1 occupation for an occupation cost of 1 <FOOD>. In a 3-player game, use the __Resource Market__ action space instead.'],
     cost: {},
-    players: '4+',
+    players: '3+',
   },
   impl: cardImpl,
 })
