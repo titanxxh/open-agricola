@@ -1,6 +1,10 @@
-import { describe, expect, it, afterEach } from 'vitest'
+import { describe, expect, it, afterEach, onTestFinished } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { setWorkersAtHome } from '../../shared/domain/player'
+import { takeMajorImprovementFromSupply } from '../../shared/cards/major/supply'
+import { bonusScore, choose, playImprovement } from './_helpers/card-play-lifecycle'
+import { createWorkSession } from './_helpers/session-fixtures'
+import { sessionOptions } from './_helpers/card-regression-session'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 
 import '../../shared/cards/A/A031_DebtSecurity'
@@ -194,6 +198,63 @@ describe('D059 Earth Oven parity', () => {
 
     expect(response.scores[0]!.categories.find((category) => category.key === 'cards')?.entries)
       .toContainEqual(expect.objectContaining({ cardId: CARD_ID, score: 3 }))
+  })
+
+  it.each([
+    { card: CARD_ID, oven: true, stone: 0, clay: 0, carrier: 'CWM008_BreadCarrier' },
+    { card: CARD_ID, oven: true, stone: 0, clay: 0, carrier: 'F109_BreadCarrier' },
+    { card: 'E063_IronOven', oven: true, stone: 2, clay: 0, carrier: 'CWM008_BreadCarrier' },
+    { card: 'E064_SimpleOven', oven: true, stone: 0, clay: 1, carrier: 'CWM008_BreadCarrier' },
+    { card: 'D064_BakingCourse', oven: false, stone: 0, clay: 0, carrier: 'CWM008_BreadCarrier' },
+  ])('Bargaining Baker, Oven Damper and $carrier when building $card', ({ card, oven, stone, clay, carrier }) => {
+    const damper = 'M072_OvenDamper'
+    const session = createWorkSession({
+      options: { enableFarmersOfTheMoor: true, allowIncompleteFarmersOfTheMoorMinorDeal: true },
+      configure: state => {
+        state.round = 8
+        const player = state.players[0]!
+        player.occupationPlayed = ['CWM004_BargainingBakerr']
+        player.minorPlayed = [damper]
+        player.minorHand = [card]
+        Object.assign(player.resources, { stone, clay, grain: 0 })
+        if (card === CARD_ID) {
+          takeMajorImprovementFromSupply(state, FIREPLACE_ID)
+          player.improvements = [FIREPLACE_ID]
+        }
+        state.players[1]!.occupationPlayed = [carrier]
+      },
+    })
+    onTestFinished(() => session.dispose())
+
+    const bought = playImprovement(session, card)
+    const canBake = sessionOptions(bought).some(option => option.effectPreview?.kind === 'bakeRecipes')
+    const response = canBake ? choose(session, bought, '__skip__') : bought
+    const player = response.state.players[0]!
+    expect(player.minorPlayed).toContain(card)
+    expect(player.improvements).not.toContain(FIREPLACE_ID)
+    expect(player.resources).toMatchObject({ grain: 1, stone: 0, clay: 0 })
+    expect.soft(bonusScore(response, damper)).toBe(oven ? 1 : 0)
+    const food = response.state.futureMeeples.filter(entry => entry.cardId === carrier)
+    expect(food.map(entry => [entry.round, entry.playerId, entry.resources])).toEqual(
+      (oven ? [9, 10, 11, 12, 13, 14] : []).map(round => [round, response.state.players[1]!.id, { food: 1 }]),
+    )
+  })
+
+  it('building Earth Oven lets the player retrieve stored Firewood', () => {
+    const firewood = 'C075_Firewood'
+    const session = setupPurchase()
+    onTestFinished(() => session.dispose())
+    const player = session.state.players[0]!
+    player.minorPlayed.push(firewood)
+    player.cardStates[firewood] = { counters: { wood: 2 } }
+
+    const bought = playImprovement(session, CARD_ID)
+    const take = sessionOptions(bought).find(option =>
+      option.effectPreview?.kind === 'resourceMovement' && option.effectPreview.resources.wood === 2)
+    expect(take).toBeDefined()
+    const after = choose(session, bought, take!.value).state.players[0]!
+    expect(after.resources.wood).toBe(2)
+    expect(after.cardStates[firewood]?.counters?.wood ?? 0).toBe(0)
   })
 })
 

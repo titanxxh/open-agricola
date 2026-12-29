@@ -63,6 +63,8 @@ F/G/H 的 504 张卡（`F001`–`H168`）已全部实现，在所有发布中开
 | 维护者 2026-12-29 裁定按英文版：在不以收获结束的回合里，任何时候都能使用这次繁殖。日文版只允许在回合结束时使用。 | `C084_PerennialRye` |
 | 维护者 2026-12-29 裁定从卡上使用的资源按折扣计算，不算玩家付出的资源，所以 `D074_RoyalWood` 不退这部分 wood。 | `E123_ResourceHoarder` |
 | 维护者 2026-12-29 裁定保留自动拿取：卡面写 “you can also take the top good from the pile”，实现为自动拿、不询问，普通收获和其他卡给的田地阶段一致。 | `D126_FieldCultivator` |
+| [#2291 Q16](https://github.com/titanxxh/open-agricola/issues/2291) 周末工人按首次实际取货量翻倍。首次取走的食物也计入。之后退回或新放的货物留在原格。第二次使用行动格仍可触发其他牌。 | `CWM048_SundayWorker`、`F151_SundayWorker` |
+| [#2291 Q18](https://github.com/titanxxh/open-agricola/issues/2291) 土造烤炉具有通用烤炉身份。所有检查 `ovenIdentity` 的牌都将它视为烤炉。升级时仍须归还壁炉。 | `D059_EarthOven` |
 | 维护者保留所有声明 oven 身份的卡均参与该卡额外计分。 | `M072_OvenDamper` |
 | 花园小径只有一个共享标记，转移后仅由当前持有者扣 1 分，不按出牌次数累积扣分。通常负分规则忽略这个独立标记。 | `M027_GardenPath` |
 | 教牧信函也为当前拥有的升级 Church 加 1 分，已移除的 Village Church 不再计入。 | `M063_PastoralLetter` |
