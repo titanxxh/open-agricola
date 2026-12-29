@@ -253,6 +253,7 @@ Tests: `E160_KelpGatherer-session.test.ts` (with `confirmPlayerSwitch`) and `A13
 ### 4.12 Goods, animals or crops on the card
 
 - **Goods:** a `store-on-card` leaf, read back with `getStoredResource` and `take-from-card` (`E052_Cubbyhole`). "Take its goods at any time" is `cardResourceWithdrawal` in `helpers/card-resource-withdrawal.ts` (`CWM096_OakCask`).
+- **Deposits from personal supply:** use `store-on-card` with `params: { fromPlayerSupply: true, food: 1 }` for a transfer to the card (`E027_PiggyBank`). The leaf checks all quantities before moving any goods and emits one `resource.moved`. It accepts positive whole amounts of non-animal goods only.
 - **Goods on the farmyard:** a token on an unused space is `farmTokenSelection` in `helpers/farm-token-selection.ts` (`CWM064_Bonre`); one marker per room is `roomFoodMarkers` in `helpers/room-food-markers.ts` (`CWM071_Cookies`).
 - **Animals:** `meta.animalHolder: true` with `effect.onComputeAnimalZones` adding a `card:<id>` zone (`B012_Stockyard`).
   Use `buildFarmyardCardAnimalZone()` for capacity supplied entirely by physical farmyard spaces. Pass a `farmPosition` for a holder tied to one tile (`M034_HomeWood`), or supply aggregate capacity (`A011_MudPatch`). See [animal zones](architecture/domain.md).

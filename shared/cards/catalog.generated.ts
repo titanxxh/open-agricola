@@ -13206,10 +13206,10 @@ const catalogDeckE: readonly GeneratedCatalogCardDefinition[] = [
     "number": 131,
     "category": "ACTIONS_BOOSTER",
     "desc": [
-      "Immediately after each time you place your last person in a round on the __Traveling Players__ accumulation space, you can play 1 occupation for an occupation cost of 1 <FOOD>."
+      "Immediately after each time you place your last person in a round on the __Traveling Players__ accumulation space, you can play 1 occupation for an occupation cost of 1 <FOOD>. In a 3-player game, use the __Resource Market__ action space instead."
     ],
     "cost": {},
-    "players": "4+",
+    "players": "3+",
     "kind": "occupation"
   },
   {

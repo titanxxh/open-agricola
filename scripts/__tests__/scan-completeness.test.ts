@@ -13,10 +13,15 @@ const fixture = () => {
   return root
 }
 const scripts = path.resolve(import.meta.dirname, '..')
+const runNode = (cwd: string, args: string[]) => {
+  const result = spawnSync(process.execPath, args, { cwd, encoding: 'utf8', timeout: 15_000 })
+  if (result.error) throw result.error
+  return result
+}
 
 it('fails when discovery roots disappear or a test is added outside project globs', () => {
   const root = fixture()
-  const run = () => spawnSync(process.execPath, ['--import', import.meta.resolve('tsx'), path.join(scripts, 'check-test-project-coverage.ts')], { cwd: root, encoding: 'utf8' })
+  const run = () => runNode(root, ['--import', import.meta.resolve('tsx'), path.join(scripts, 'check-test-project-coverage.ts')])
   expect(run().status).toBe(1)
   for (const directory of ['shared', 'server', 'client', 'scripts', 'tests', 'e2e-tests', 'replay-viewer']) fs.mkdirSync(path.join(root, directory))
   expect(run().status).toBe(0)
@@ -32,7 +37,7 @@ it('fails the bundle CLI without build evidence even in loose mode', () => {
   fs.mkdirSync(path.join(root, 'scripts'))
   const script = path.join(root, 'scripts', 'check-bundle-size.ts')
   fs.copyFileSync(path.join(scripts, 'check-bundle-size.ts'), script)
-  const run = () => spawnSync(process.execPath, [script, '--loose'], { cwd: root, encoding: 'utf8' })
+  const run = () => runNode(root, [script, '--loose'])
   expect(run().status).toBe(1)
   fs.mkdirSync(path.join(root, 'dist', 'assets'), { recursive: true })
   expect(run().status).toBe(1)

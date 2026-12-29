@@ -78,22 +78,11 @@ const cardImpl = {
     if ((player.resources.food ?? 0) < 1) return
 
     return {
-      type: 'seq',
+      type: 'leaf',
+      actionId: 'store-on-card',
       optional: true,
-      children: [
-        {
-          type: 'leaf',
-          actionId: 'pay',
-          params: { food: 1 },
-          sourceCard: CARD_ID,
-        },
-        {
-          type: 'leaf',
-          actionId: 'store-on-card',
-          params: { [FOOD_KEY]: 1 },
-          sourceCard: CARD_ID,
-        },
-      ],
+      sourceCard: CARD_ID,
+      params: { food: 1, fromPlayerSupply: true },
     }
   },
 },

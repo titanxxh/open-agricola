@@ -255,6 +255,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 ### 4.12 卡上的资源、动物或作物
 
 - **资源：** `store-on-card` leaf，用 `getStoredResource` 和 `take-from-card` 读回（`E052_Cubbyhole`）。"随时取走卡上的资源"用 `helpers/card-resource-withdrawal.ts` 里的 `cardResourceWithdrawal`（`CWM096_OakCask`）。
+- **从个人库存存入卡牌**时，给 `store-on-card` 传入 `params: { fromPlayerSupply: true, food: 1 }`（`E027_PiggyBank`）。只传非动物货物，数量须为正整数。该步骤先核对全部数量，再一次转移并发出一条 `resource.moved`。
 - **农场上的资源：** 未使用格子上的一个 token 用 `helpers/farm-token-selection.ts` 里的 `farmTokenSelection`（`CWM064_Bonre`）；每个房间一个标记用 `helpers/room-food-markers.ts` 里的 `roomFoodMarkers`（`CWM071_Cookies`）。
 - **动物：** `meta.animalHolder: true`，并用 `effect.onComputeAnimalZones` 添加一个 `card:<id>` 区域（`B012_Stockyard`）。
   容量全部来自实体农场格时使用 `buildFarmyardCardAnimalZone()`。绑定单格的区域传入 `farmPosition`（`M034_HomeWood`），汇总区域传入总容量（`A011_MudPatch`）。见[动物区域](architecture/domain_zh.md)。
