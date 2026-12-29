@@ -12,7 +12,7 @@ import type { CardImpl } from '../registry'
 import { isAccumulationSpace } from './action-space-categories'
 import { readCardExtraData } from './card-state'
 import { isJumpChainContains, jumpLeaf } from './jump-leaf'
-import { createPartialTakeFromSpaceLeaf, isSpaceUseCollection } from './partial-take'
+import { createRepeatedCollectionLeaf, isSpaceUseCollection } from './partial-take'
 import { payGainFlow } from './pay-gain-node'
 import { evaluateWithReservedResources } from './reserved-resources'
 
@@ -23,8 +23,9 @@ type LinkedCollection = PersonUseReceipt & {
 
 type RepeatStock = {
   spaceId: string
-  retained: Resource
+  retained: Partial<Resource>
   collected: Partial<Resource>
+  replacedAfter?: number
 }
 
 const collectedFromSpace = ({ actionEvents, space, player }: CardListenerContext) => {
@@ -70,18 +71,31 @@ export const sundayWorkerImpl = (cardId: string): CardImpl => {
     roundAvailable: 1,
     gainPerRound: {},
     canBeExecutedByPlayer: (_, player, context) => !!context?.space && repeatStock(player)?.spaceId === context.space.id,
-    execute: ({ player, space }) => {
+    execute: ({ player, space, completedTransactionEvents }) => {
       const stock = repeatStock(player)
       if (stock?.spaceId !== space.id) return { type: 'fail', errorKey: 'log.collectNoSpace' }
+      let retained = stock.retained
+      if (stock.replacedAfter !== undefined) {
+        for (const event of completedTransactionEvents ?? []) {
+          if (event.seq <= stock.replacedAfter) continue
+          if (event.type === 'resource.moved' && event.to.kind === 'actionSpace' && event.to.spaceId === space.id) {
+            retained = mergeResources(retained, event.resources)
+          }
+          if (event.type === 'action.accumulated' && event.spaceId === space.id) {
+            retained = mergeResources(retained, event.resources)
+          }
+        }
+      }
       const resources: Partial<Resource> = {}
       for (const key of COLLECTABLE_RESOURCE_KEYS) {
-        const amount = Math.min(stock.collected[key] ?? 0, space.resources[key] - (stock.retained[key] ?? 0))
+        const available = space.resources[key] - (retained[key] ?? 0)
+        const amount = stock.replacedAfter === undefined ? Math.min(stock.collected[key] ?? 0, available) : available
         if (amount > 0) resources[key] = amount
       }
       if (!Object.keys(resources).length) return { type: 'ok' }
       return {
         type: 'flow',
-        flow: createPartialTakeFromSpaceLeaf({ sourceCard: cardId, targetSpaceId: space.id, resources }),
+        flow: createRepeatedCollectionLeaf(cardId, space.id, resources),
       }
     },
   })
@@ -139,10 +153,12 @@ export const sundayWorkerImpl = (cardId: string): CardImpl => {
               params: { kind: 'add-resource-to-space', spaceId, resource, amount },
             })
           }
-          const hasRetainedGoods = accumulation && Object.keys(collected).length > 0
-            && COLLECTABLE_RESOURCE_KEYS.some(key => space.resources[key] > 0)
+          const hasRetainedGoods = accumulation && COLLECTABLE_RESOURCE_KEYS.some(key => space.resources[key] > 0)
           if (hasRetainedGoods) {
-            const stock: RepeatStock = { spaceId, retained: { ...space.resources }, collected }
+            const last = context.actionEvents?.at(-1)
+            const stock: RepeatStock = !Object.keys(collected).length && last && 'seq' in last
+              ? { spaceId, retained: {}, collected, replacedAfter: last.seq }
+              : { spaceId, retained: { ...space.resources }, collected }
             followUp.push(setData('repeatStock', stock, true))
           }
           followUp.push(jumpLeaf({ sourceCard: cardId, targetSpaceId: spaceId }))
