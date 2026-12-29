@@ -575,8 +575,21 @@ const previewOptionalTrigger = (
   const replacement = int.hooks.applyComputeReplace({ ...check, actionId: first.actionId })
   if (replacement.alternatives.length || replacement.actionId !== first.actionId) return undefined
   const options = optionalActionOptions(int, preview, first, execution, true, offer.child.id)
+  const description = options[0]?.descriptionPreview
+  if (description?.kind === 'group' && description.operator === 'sequence' && flow.type === 'seq') {
+    const target = flow.children[1]
+    if (target?.type !== 'leaf' || target.sourceCard !== first.sourceCard || description.parts.length !== 2) return undefined
+    const [fee, action] = description.parts
+    if (fee?.kind !== 'action' || action?.kind !== 'action') return undefined
+    const cost = fee.effectPreview
+    if (cost?.kind !== 'payment' && cost?.kind !== 'resourceMovement') return undefined
+    if (target.actionId === 'plow') return options
+    if (target.actionId === 'occupation' &&
+      (action.effectPreview?.kind === 'payment' || action.effectPreview?.kind === 'cardSelection')) return options
+    return undefined
+  }
   const effect = options[0]?.effectPreview
-  if (!effect || options[0]?.descriptionPreview?.kind !== 'action') return undefined
+  if (!effect || description?.kind !== 'action') return undefined
   if (effect.kind === 'rule' && effect.description.kind === 'group' && !effect.description.parts.length) return undefined
   return options
 }

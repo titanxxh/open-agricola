@@ -2,6 +2,7 @@ import { defineMinorCard } from '../card-source'
 import type { ActionFlow, FarmTilePosition, GameState, PlayerState } from '../../contract/types'
 import { computeAnimalZones, readAnimalCountsForZoneAssignment } from '../../domain/animal-zones'
 import { sumAnimalCounts } from '../../domain/animal-holder-state'
+import { farmyardSpaceStateForTile } from '../../domain/farmyard-space-states'
 import type { CardImpl } from '../registry'
 import { buildTerrainSelectionLeaf, getTerrainTiles } from '../../moor/terrain-flow'
 import { hasVisibleTerrainWithoutCovered } from '../../moor/farm-terrain'
@@ -25,9 +26,11 @@ const clearFelling = (state: GameState, player: PlayerState): ActionFlow | undef
     const markers = cardState?.extraData?.farmTerrainMarkers
     return Array.isArray(markers) ? markers as FarmTilePosition[] : []
   })
-  const occupied = [...animalTiles, ...markerTiles]
+  const occupied = [...player.stableTiles, ...animalTiles, ...markerTiles]
   const selectableTiles = getTerrainTiles(player, 'forest').filter((tile) =>
-    hasVisibleTerrainWithoutCovered(player, tile, 'forest') && !occupied.some((other) => sameTile(other, tile)))
+    hasVisibleTerrainWithoutCovered(player, tile, 'forest')
+    && !occupied.some((other) => sameTile(other, tile))
+    && farmyardSpaceStateForTile(player, tile).length === 0)
   if (selectableTiles.length === 0) return
   return buildTerrainSelectionLeaf({
     sourceCard: CARD_ID,
