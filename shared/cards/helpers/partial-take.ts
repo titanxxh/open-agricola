@@ -50,6 +50,16 @@ export const createPartialTakeFromSpaceLeaf = ({
   return leaf
 }
 
+export const createRepeatedCollectionLeaf = (sourceCard: string, targetSpaceId: string, resources: Partial<Resource>): Leaf => ({
+  type: 'leaf', actionId: 'collect', sourceCard,
+  actionContext: {
+    targetSpaceId, resources,
+    sourceLocation: { kind: 'actionSpace', spaceId: targetSpaceId },
+    repeatedCollection: true,
+    checkedReplaceAction: true,
+  },
+})
+
 export const collectTakeAmount = (context: CollectStepContext, resource: ResourceKey): number => {
   const take = resolveCollection(context)
   return take.type === 'ok' ? take.gained[resource] ?? 0 : 0
@@ -59,7 +69,7 @@ export const isSpaceUseCollection = (
   actionContext?: Record<string, unknown>, includePartial = false,
 ): boolean => {
   const partial = isPartialTake(actionContext)
-  if (partial && !includePartial) return false
+  if (partial && !includePartial && actionContext?.repeatedCollection !== true) return false
   if (actionContext?.targetSpaceId === undefined) return !partial
   const source = actionContext.sourceLocation as ResourceLocation | undefined
   return source?.kind === 'actionSpace' && source.spaceId === actionContext.targetSpaceId

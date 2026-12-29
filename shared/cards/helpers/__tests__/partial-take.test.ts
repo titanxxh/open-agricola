@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { collectTakeAmount, createPartialTakeFromSpaceLeaf, isPartialTake } from '../partial-take'
+import { collectTakeAmount, createPartialTakeFromSpaceLeaf, createRepeatedCollectionLeaf, isPartialTake, isSpaceUseCollection } from '../partial-take'
 import { emptyResources } from '../../../contract/state-constants'
 import { mkActionSpace } from '../../__tests__/fixtures'
 
@@ -35,6 +35,19 @@ describe('createPartialTakeFromSpaceLeaf', () => {
       kind: 'resourceExchange',
       resourcesGained: { reed: 1 },
     })
+  })
+})
+
+describe('isSpaceUseCollection', () => {
+  it('distinguishes a repeated use from a partial take with the same source and amount', () => {
+    const resources = { wood: 4 }
+    const repeated = createRepeatedCollectionLeaf('test', 'forest', resources)
+    const partial = createPartialTakeFromSpaceLeaf({ sourceCard: 'test', targetSpaceId: 'forest', resources })
+    const sourceLocation = { kind: 'actionSpace', spaceId: 'forest' }
+    expect(isSpaceUseCollection(repeated.actionContext)).toBe(true)
+    expect(isSpaceUseCollection({ ...repeated.actionContext, targetSpaceId: 'grove' })).toBe(false)
+    expect(isSpaceUseCollection({ ...partial.actionContext, sourceLocation })).toBe(false)
+    expect(isSpaceUseCollection({ ...partial.actionContext, sourceLocation }, true)).toBe(true)
   })
 })
 

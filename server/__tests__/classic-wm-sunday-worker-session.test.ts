@@ -64,11 +64,28 @@ describe.each([SUNDAY_WORKER, 'F151_SundayWorker'])('%s accumulation repeats', s
     expect(settled.state.actionSpaces.find(space => space.id === spaceId)!.resources[good]).toBe(2)
 
     const repeated = acceptReaction(session, settled, sunday)
-    expect(repeated.state.players[0]!.resources).toMatchObject({ food, wood, reed, boar: 1 })
     expect(repeated.state.actionSpaces.find(space => space.id === spaceId)!.resources[good]).toBe(2)
-    expect(expectWait(repeated).interaction.request.kind).toBe('confirm-next-player')
-    expect(repeated.state.events.filter(event => event.type === 'resource.moved' && event.reason === 'collect'))
+    const offer = resolveTriggerIfPresent(session, repeated, partTime)
+    expect(expectWait(offer).interaction.sourceCard).toBe(partTime)
+    const end = resolveSkipChoice(session, offer)
+    expect(end.state.players[0]!.resources).toMatchObject({ food, wood, reed, boar: 1 })
+    expect(expectWait(end).interaction.request.kind).toBe('confirm-next-player')
+    expect(end.state.actionSpaces.find(space => space.id === spaceId)!.resources[good]).toBe(2)
+    expect(end.state.events.filter(event => event.type === 'resource.moved' && event.reason === 'collect'))
       .toMatchObject([{ resources: { [good]: 4 } }, { resources: { [good]: 4 } }])
+  })
+
+  it('can return half of the second collection for a second boar', () => {
+    const session = mixedSession(7, (state, player) => {
+      player.occupationPlayed = [sunday, partTime]
+      state.actionSpaces.find(space => space.id === 'forest')!.resources.wood = 4
+    }, 5)
+    const settled = exchangeForBoar(session, 'forest')
+    const repeated = acceptReaction(session, settled, sunday)
+    const exchanged = acceptReaction(session, repeated, partTime)
+    expect(expectWait(exchanged).interaction.request.kind).toBe('animal-reorg')
+    expect(exchanged.state.players[0]!.resources).toMatchObject({ wood: 4, food: 9, boar: 2 })
+    expect(exchanged.state.actionSpaces.find(space => space.id === 'forest')!.resources.wood).toBe(4)
   })
 
   it('reserves returned wood even when Spinney takes wood before both collections', () => {
@@ -95,6 +112,27 @@ describe.each([SUNDAY_WORKER, 'F151_SundayWorker'])('%s accumulation repeats', s
     const second = acceptReaction(session, first, sunday)
     expect(sessionOptions(second).some(option => option.sourceCard === pet)).toBe(true)
     expect(second.state.players[0]!.resources.food).toBe(12)
+  })
+
+  it.each([0, 1])('keeps only the new food when Pet Lover leaves a sheep with %i food', originalFood => {
+    const pet = 'D138_PetLover'
+    const session = mixedSession(14, (state, player) => {
+      player.occupationPlayed = [woodWorker, sunday, pet]
+      Object.assign(state.actionSpaces.find(space => space.id === 'sheep-market')!.resources,
+        { sheep: 1, food: originalFood })
+    }, 5)
+    const first = acceptReaction(session, session.takeAction(0, 'sheep-market'), pet)
+    const deposited = acceptReaction(session, first, woodWorker)
+    const repeated = acceptReaction(session, deposited, sunday)
+    const options = sessionOptions(repeated)
+    expect(options.some(option => option.sourceCard === pet)).toBe(true)
+    const normal = options.find(option => option.sourceCard !== pet)
+    assert(normal)
+    const collected = session.resolveChoice(0, normal.value)
+    expect(expectWait(collected).interaction.request.kind).toBe('animal-reorg')
+    expect(collected.state.actionSpaces.find(space => space.id === 'sheep-market')!.resources)
+      .toMatchObject({ sheep: 0, food: 1 })
+    expect(collected.state.players[0]!.resources).toMatchObject({ sheep: 2, food: 11 + originalFood, grain: 1, wood: 1 })
   })
 
   it('cannot repeat an empty collection just because Wood Worker put food on Forest', () => {
