@@ -76,23 +76,21 @@ const isUseOfSpace = (actionContext: Record<string, unknown> | undefined, spaceI
   return location?.kind === 'actionSpace' && location.spaceId === spaceId
 }
 
-const emptiedByAnotherPlayerDuringUse = (
+const emptiedDuringUse = (
   context: CollectStepContext & { state: Pick<GameState, 'actionSpaces' | 'events'>; player: PlayerState },
   transactionEvents: readonly GameEvent[] = [],
 ): boolean => {
   if (isPartialTake(context.actionContext)) return false
   const source = getCollectSource(context)
   if (!source || !isUseOfSpace(context.actionContext, source.id) || Object.keys(availableGoods(source.resources)).length > 0) return false
-  let taken = false
+  let removed = false
   for (const events of [transactionEvents, context.state.events ?? []]) {
     for (let index = events.length - 1; index >= 0; index -= 1) {
       const event = events[index]!
       if (event.type === 'actionSpace.useStarted') {
-        return taken && event.spaceId === source.id && event.actorPlayerId === context.player.id
+        return removed && event.spaceId === source.id && event.actorPlayerId === context.player.id
       }
-      taken ||= event.type === 'resource.moved' && event.reason === 'collect'
-        && event.from.kind === 'actionSpace' && event.from.spaceId === source.id
-        && 'playerId' in event.to && event.to.playerId !== context.player.id
+      removed ||= event.type === 'resource.moved' && event.from.kind === 'actionSpace' && event.from.spaceId === source.id
     }
   }
   return false
@@ -118,10 +116,10 @@ export const collectAction: ActionDefinition = {
   gainPerRound: {},
   canBeExecutedByPlayer: (state, player, context) => {
     const step = { state, player, space: context?.space, actionContext: context?.actionContext }
-    return hasCollectableResources(step) || emptiedByAnotherPlayerDuringUse(step, context?.completedTransactionEvents)
+    return hasCollectableResources(step) || emptiedDuringUse(step, context?.completedTransactionEvents)
   },
   originalActionCondition: (context: ActionExecutionContext & { transactionEvents?: readonly GameEvent[] }) =>
-    hasCollectableResources(context) || emptiedByAnotherPlayerDuringUse(context, context.transactionEvents ?? context.completedTransactionEvents),
+    hasCollectableResources(context) || emptiedDuringUse(context, context.transactionEvents ?? context.completedTransactionEvents),
   previewEffect: context => {
     if (context.previewMode === 'base') {
       const source = getCollectSource(context)
@@ -137,7 +135,7 @@ export const collectAction: ActionDefinition = {
   },
   execute: context => {
     const take = resolveCollection(context)
-    if (take.type === 'fail') return emptiedByAnotherPlayerDuringUse(context, context.completedTransactionEvents) ? { type: 'ok', resourcesGained: {} } : take
+    if (take.type === 'fail') return emptiedDuringUse(context, context.completedTransactionEvents) ? { type: 'ok', resourcesGained: {} } : take
     const { player, eventSink } = context
     const { source, gained } = take
     transferCollection(player, source, gained)

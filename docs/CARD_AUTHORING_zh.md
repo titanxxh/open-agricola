@@ -250,7 +250,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 - `collect` 从 `actionContext.targetSpaceId` 指定的格子取物，省略时取当前格。省略取量参数时拿走整堆。要取指定种类的全部货物，可写 `actionContext: { targetSpaceId, resourceTypes: ['wood', 'clay'] }`。单独取物不会放人或触发用格效果。
 - 同一次从一格拿取多种货物时，用 `resources: { reed: 2, stone: 2 }` 替换 `resource, amount`，每项填写正整数。收取前检查各项库存，只要有一项不足，整次收取就会失败。成功时只产生一笔包含所有所取货物的 `resource.moved`。
 - 卡牌放到非累积格上的货物归下一个使用者，卡面没写也一样。注册 `helpers/next-user-goods.ts` 的 `nextUserCollects(CARD_ID, resource)`（`G119_TimberWorker`）。放货后这张卡自己还要用该格时，先付货，用完再放（`H028_DaycareCenter`）。
-- 其他玩家的 `before` 反应拿走格上最后的货物时，使用者自己的 `collect` 照常执行，但拿不到货物；对这次用格的反应照常结算（`H074_Spinney`）。在其他玩家用格之前从该格拿货的卡，要分别测试格上只剩一件和仍有余量的情况。
+- 空的累积格只拦放人。用格开始时格上有货、随后被某个效果移走最后一件时，使用者自己的 `collect` 照常执行，但拿不到货物；对这次用格的反应照常结算。由谁移走不影响结果：可以是其他玩家的拿取（`H074_Spinney`），也可以是使用者自己的卡（`E166_Roastmaster`）。这样移走货物的卡，要分别测试格上只剩一件和仍有余量的情况。
 
 ### 4.12 卡上的资源、动物或作物
 

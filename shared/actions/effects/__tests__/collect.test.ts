@@ -216,11 +216,15 @@ describe('collect source and quantity contract', () => {
   })
 })
 
-describe('collect after another player emptied the space during the use', () => {
+describe('collect after the space was emptied during the use', () => {
   const useStarted = (playerId: string) => ({ type: 'actionSpace.useStarted', spaceId: 'wood-cutter', actorPlayerId: playerId })
   const taken = (playerId: string) => ({
     type: 'resource.moved', reason: 'collect', resources: { wood: 1 },
     from: { kind: 'actionSpace', spaceId: 'wood-cutter' }, to: { kind: 'player', playerId },
+  })
+  const movedTo = (from: string, to: string) => ({
+    type: 'resource.moved', reason: 'cardEffect', resources: { wood: 1 },
+    from: { kind: 'actionSpace', spaceId: from }, to: { kind: 'actionSpace', spaceId: to },
   })
   const useBody = { sourceLocation: { kind: 'actionSpace', spaceId: 'wood-cutter' }, targetSpaceId: 'wood-cutter' }
   const emptied = (events: readonly object[], committed: readonly object[] = [], actionContext: Record<string, unknown> = useBody) => {
@@ -233,8 +237,12 @@ describe('collect after another player emptied the space during the use', () => 
     actionHooks: undefined, space: ctx.space, actionContext: ctx.actionContext, completedTransactionEvents: ctx.completedTransactionEvents,
   })
 
-  it('runs and takes nothing when another player took the goods after the use started', () => {
-    const ctx = emptied([taken('p2')], [useStarted('p1')])
+  it.each([
+    ['another player took the goods', taken('p2')],
+    ['the user took the goods', taken('p1')],
+    ['a card moved the goods to another space', movedTo('wood-cutter', 'grove')],
+  ])('runs and takes nothing when %s after the use started', (_name, removal) => {
+    const ctx = emptied([removal], [useStarted('p1')])
     expect(doable(ctx)).toBe(true)
     expect(collectAction.originalActionCondition?.(ctx)).toBe(true)
     expect(collectAction.execute(ctx)).toEqual({ type: 'ok', resourcesGained: {} })
@@ -243,10 +251,10 @@ describe('collect after another player emptied the space during the use', () => 
   })
 
   it.each([
-    ['no take', [], [useStarted('p1')]],
-    ['a take by the user', [taken('p1')], [useStarted('p1')]],
+    ['a use that started without goods', [], [useStarted('p1')]],
     ['a take before the current use started', [taken('p2'), useStarted('p1')], [useStarted('p1')]],
     ['a take during another player\'s use', [taken('p2')], [useStarted('p2')]],
+    ['a move from another space', [movedTo('grove', 'clay-pit')], [useStarted('p1')]],
   ])('stays unavailable after %s', (_name, events, committed) => {
     const ctx = emptied(events, committed)
     expect(doable(ctx)).toBe(false)
