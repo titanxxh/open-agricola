@@ -13,6 +13,13 @@ const costs = [
   ['M108_GrainDistillery', [['stone', 2], ['grain', 1]]],
 ] as const
 
+const alternativeCosts = [
+  ['A004_Baseboards', 1, ['2', '1']],
+  ['A064_BarleyMill', 1, ['1', '4', '1', '2']],
+  ['B065_GrainDepot', 2, ['2', '2', '2']],
+  ['D080_BrickHammer', 1, ['1', '1']],
+] as const
+
 for (const locale of ['en', 'zh'] as const) {
   for (const width of [1280, 390]) {
     test(`${locale} printed animal and fuel costs at ${width}px`, matrixVariant(locale === 'en' && width === 1280), async ({ page, request }) => {
@@ -27,7 +34,7 @@ for (const locale of ['en', 'zh'] as const) {
         player.occupationHand = ['__test_placeholder__']
         player.minorHand = ['__test_placeholder__']
       }
-      state.players[0].minorHand = [...costs.map(([id]) => id), 'D080_BrickHammer']
+      state.players[0].minorHand = [...costs, ...alternativeCosts].map(([id]) => id)
       expect((await postJson(request, `${BACKEND_URL}/api/game/load`, { state })).ok).toBe(true)
       await page.goto('/?page=game&player=p1&embedded=1&devMode=1')
       await expect(page.locator('.game-layout')).toBeVisible()
@@ -52,9 +59,24 @@ for (const locale of ['en', 'zh'] as const) {
           expect(rendered.imageWidth).toBeGreaterThan(0)
         }
       }
-      const alternatives = page.locator('.hand-cards [data-id="D080_BrickHammer"] .card-cost-alt')
-      await expect(alternatives.locator('.card-cost-separator')).toHaveCount(1)
-      await expect(alternatives.locator('.res-icon')).toHaveCount(2)
+      for (const [id, separators, amounts] of alternativeCosts) {
+        const alternatives = page.locator(`.hand-cards [data-id="${id}"] .card-cost-alt`)
+        await alternatives.scrollIntoViewIfNeeded()
+        await expect(alternatives.locator('.card-cost-separator')).toHaveCount(separators)
+        await expect(alternatives.locator('.res-icon')).toHaveCount(amounts.length)
+        await expect(alternatives.locator('.card-cost-item')).toHaveText([...amounts])
+        const cutOff = await alternatives.evaluate(area => {
+          const visible = area.getBoundingClientRect()
+          return [...area.querySelectorAll('.card-cost-item')].flatMap(item => {
+            const range = document.createRange()
+            range.selectNodeContents(item)
+            const box = range.getBoundingClientRect()
+            return box.left < visible.left || box.right > visible.right || box.top < visible.top - 1 || box.bottom > visible.bottom + 1
+              ? [item.textContent] : []
+          })
+        })
+        expect(cutOff, id).toEqual([])
+      }
       await page.locator('.hand-cards [data-card-anchor="M032_PeatHut"]').screenshot({
         path: `output/playwright/card-cost-M032-${locale}-${width}.png`,
       })
