@@ -388,6 +388,9 @@ const blockingBeforeHostChildResult = (
   return null
 }
 
+export const awaitsOnlyCommit = (int: EngineInternals, node: EngineNode): boolean =>
+  node instanceof ActionNode && node.deferredHostResult !== undefined && blockingBeforeHostChildResult(int, node) === null
+
 const copyInternalMetadataToPending = (node: ActionNode): void => {
   const pending = node.getPending()
   if (!pending) return
@@ -980,6 +983,30 @@ export const refreshPendingOptions = (
   return affordableChoiceCandidates(int.hooks, { ...executionContext, ...currentEventReadContext(int) }, action, action.id)
 }
 
+const canChooseBranch = (int: EngineInternals, context: EngineContext, menu: OrNode | XorNode, branch: EngineNode): boolean =>
+  canStartNode(int, { ...context, ...currentEventReadContext(int) }, branch) ||
+  (menu instanceof XorNode && branch.id === menu.replacementOriginalNodeId && branch.optional === true)
+
+export const canDeclineBranches = (menu: OrNode | XorNode): boolean =>
+  isInactiveOptionalHost(menu) || (menu instanceof OrNode && menu.canFinish())
+
+export const canStillStart = (int: EngineInternals, context: EngineContext, host: EngineNode): boolean => {
+  if (host instanceof OrNode || host instanceof XorNode) {
+    return canDeclineBranches(host) ||
+      host.children.some(branch => branch.getState() !== 'resolved' && canChooseBranch(int, context, host, branch))
+  }
+  if (!(host instanceof ActionNode)) return true
+  const request = host.getPending()?.request
+  const placesTiles = request?.kind === 'farm-select' && !(request.farm.farmType === 'sow' && request.farm.minSelections === 0)
+  if (host.bodyStarted && !placesTiles) return true
+  const { actionId, sourceCard } = host.resolvedReplacement ?? host
+  const executionContext = nodeExecutionContext(int, context, host)
+  return canActionContinueWithoutBeforeTriggers(int, {
+    ...executionContext, ...currentEventReadContext(int), sourceCard: sourceCard ?? host.sourceCard,
+    actionContext: { ...executionContext.actionContext, checkedReplaceAction: true },
+  }, actionId)
+}
+
 export function engineProceed(
   int: EngineInternals,
   context: EngineContext,
@@ -1045,10 +1072,8 @@ export function engineProceed(
         }
         const action = int.registry.get(entry.actionNode.actionId)
         if (!action) throw new Error(`missing action definition: ${entry.actionNode.actionId}`)
-        const doable = canStartNode(int, { ...executionContext, ...currentEventReadContext(int) }, entry.node)
-        const originalReplacementBranch = entry.nodeId === replacementOriginalNodeId
-        if (!doable && !(originalReplacementBranch && entry.node.optional)) return null
-        if (originalReplacementBranch) {
+        if (!canChooseBranch(int, executionContext, node, entry.node)) return null
+        if (entry.nodeId === replacementOriginalNodeId) {
           return { value: entry.nodeId, labelKey: 'ui.interactionDoNotReplace' }
         }
         const baseLabel = getChoiceLabel(entry.node, int.registry)

@@ -12,11 +12,14 @@ const CARD_ID = 'CFL047_FarmLawyer'
 
 const TRANSFER = 'card_CFL047_FarmLawyer_transfer'
 
-const richerPlayers = (state: GameState, player: PlayerState) =>
-  state.players.filter((other) => other.id !== player.id && other.resources.food > player.resources.food)
+const NO_TARGET: ActionChoiceOption = { value: 'continue', labelKey: 'ui.interactionContinue' }
+
+const targetPlayers = (state: GameState, player: PlayerState) =>
+  !state.ordinaryCardDecks.occupation.length ? []
+    : state.players.filter((other) => other.id !== player.id && other.resources.food > player.resources.food)
 
 const transferOptions = (state: GameState, player: PlayerState): ActionChoiceOption[] =>
-  richerPlayers(state, player).map((other) => ({
+  targetPlayers(state, player).map((other) => ({
     value: other.id,
     labelKey: 'ui.interactionSelection',
     descriptionPreview: {
@@ -42,13 +45,15 @@ registerAdHocAction({
   roundAvailable: 1,
   gainPerRound: {},
   canBeExecutedByPlayer: () => true,
-  projectInteractionRequest: ({ state, player, afterAnytime }, request) =>
-    afterAnytime && request.kind === 'choice'
-      ? { request: { ...request, options: refreshChoiceOptions(request.options, transferOptions(state, player)) } }
-      : { request },
+  projectInteractionRequest: ({ state, player, afterAnytime }, request) => {
+    if (!afterAnytime || request.kind !== 'choice') return { request }
+    const issued = request.options.filter(({ value }) => value !== NO_TARGET.value)
+    const targets = transferOptions(state, player)
+    return { request: { ...request, options: refreshChoiceOptions(issued, targets.length ? targets : [NO_TARGET]) } }
+  },
   execute: ({ state, player }) => {
     const options = transferOptions(state, player)
-    if (!options.length || !state.ordinaryCardDecks.occupation.length) return { type: 'ok' }
+    if (!options.length) return { type: 'ok' }
     return {
       type: 'request',
       promptKey: 'ui.interactionFlowSelect',
@@ -56,10 +61,11 @@ registerAdHocAction({
     }
   },
   resolveChoice: ({ state, player, emitPrivateEvent }, choice) => {
-    const other = richerPlayers(state, player).find(({ id }) => id === choice)
+    const targets = targetPlayers(state, player)
+    if (choice === NO_TARGET.value && !targets.length) return { type: 'ok' }
+    const other = targets.find(({ id }) => id === choice)
     if (!other) return { type: 'fail', errorKey: 'log.actionFail', recoverable: true }
-    if (!player.occupationPlayed.includes(CARD_ID) || !state.ordinaryCardDecks.occupation.length)
-      return { type: 'fail', errorKey: 'log.actionFail' }
+    if (!player.occupationPlayed.includes(CARD_ID)) return { type: 'fail', errorKey: 'log.actionFail' }
     const food = other.resources.food - player.resources.food
     player.occupationPlayed = player.occupationPlayed.filter((id) => id !== CARD_ID)
     other.occupationHand.push(CARD_ID)

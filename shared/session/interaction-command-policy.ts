@@ -1,5 +1,5 @@
 import { authoritativeCommandKey } from '../contract/authoritative-command'
-import type { FarmTilePosition, InteractionCommand, InteractionFarmSelection, InteractionRequest } from '../contract/types'
+import type { FarmTilePosition, InteractionCommand, InteractionFarmSelection, InteractionRequest, Resource } from '../contract/types'
 
 export type InteractionSubmitChannel = 'resolveChoice' | 'commitSelection' | 'none'
 
@@ -56,6 +56,31 @@ export const projectUnrejectedTiles = (
   })
   if (selectableTiles.length === farm.selectableTiles.length) return request
   return { ...request, farm: { ...farm, selectableTiles } }
+}
+
+const hasNone = (amounts: Partial<Resource>): boolean => Object.values(amounts).every(amount => !amount)
+
+export const hasNoAnswer = (request: InteractionRequest): boolean => {
+  switch (request.kind) {
+    case 'engine-blocked':
+      return true
+    case 'resource-quantity-select':
+      return request.requireAtLeastOne === true && hasNone(request.availableByResource)
+    case 'resource-batch-exchange-select':
+      return request.requireAtLeastOne === true && hasNone(request.discardAvailableByResource)
+    case 'selection': {
+      const { selection } = request
+      const targets = selection.kind === 'farm-position' ? selection.selectablePositions : selection.selectableCards
+      return targets.length < (selection.minSelections ?? 1)
+    }
+    case 'choice':
+    case 'select-trigger': {
+      const required = request.kind === 'choice' ? request.multiSelect?.minSelections ?? 1 : 1
+      return request.options.filter(option => !option.disabled).length < required
+    }
+    default:
+      return false
+  }
 }
 
 export const responseOptionsExhausted = (

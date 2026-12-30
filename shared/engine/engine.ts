@@ -46,7 +46,7 @@ import {
   setEngineBlockedPending,
   getNodeDescriptionPreview,
 } from './engine-utils'
-import { buildDeferredHostNode, refreshPendingOptions, engineProceed } from './engine-proceed'
+import { awaitsOnlyCommit, buildDeferredHostNode, canDeclineBranches, canStillStart, refreshPendingOptions, engineProceed } from './engine-proceed'
 import { choiceContinuationAnchor, engineResolveChoice } from './engine-resolve'
 import { getCardEffect } from '../cards/card-effects'
 import { resolveChoiceSourceCard } from './nodes/interaction-helpers'
@@ -55,6 +55,8 @@ import { isProtectedActionCancel } from './protected-action-cancel'
 import { isInjectedAnytimeActionContext, tagInjectedAnytimeFlow } from './action-context-flags'
 import { preserveContinuationEventScopes } from './continuation-events'
 import { actionSpaceQueryContext, startedSpaceBeforeHosts, wrapSpaceUse } from './space-use-nodes'
+
+type InterruptedPrompt = { host: EngineNode; hostId: string; actionId?: string; returned: boolean }
 
 type EngineDeps = {
   registry: ActionRegistry
@@ -362,6 +364,15 @@ const unstartedMandatoryNodes = (
       return true
     })
 
+const isBeforeAnytimeWindow = (node: EngineNode): boolean =>
+  node.getPending()?.syntheticKind === 'before-action-anytime'
+
+const holdsRequiredPrompt = (node: EngineNode): boolean => {
+  if (node.getState() === 'resolved' || node.getPending() === null) return false
+  if (node instanceof ActionNode) return node.bodyStarted || isBeforeAnytimeWindow(node)
+  return (node instanceof OrNode || node instanceof XorNode) && !canDeclineBranches(node)
+}
+
 export class Engine {
   private tree: EngineTree
   private registry: ActionRegistry
@@ -493,9 +504,24 @@ export class Engine {
     return this.tree.allNodes().find((node) => node.getPending() !== null) ?? null
   }
 
-  refreshPendingOptions(context: EngineContext): ActionChoiceOption[] | undefined {
-    const host = this.peekPendingHost()
+  interruptedPrompts(): InterruptedPrompt[] {
+    const next = this.tree.nextUnresolved()
+    return this.tree.allNodes()
+      .filter(host => holdsRequiredPrompt(host) && (host !== next || isBeforeAnytimeWindow(host)))
+      .map(host => ({
+        host,
+        hostId: continuationHostIdOf(host),
+        actionId: host instanceof ActionNode ? host.actionId : undefined,
+        returned: host === next,
+      }))
+  }
+
+  refreshPendingOptions(context: EngineContext, host: EngineNode): ActionChoiceOption[] | undefined {
     return host instanceof ActionNode ? refreshPendingOptions(this._internals(), context, host) : undefined
+  }
+
+  canStillStart(context: EngineContext, host: EngineNode): boolean {
+    return canStillStart(this._internals(), context, host)
   }
 
   peekNextUnresolvedNodeId(): string | null {
@@ -589,6 +615,7 @@ export class Engine {
     const hasNewObservation = (ownerId: string) =>
       options.protectedObservations?.some(observation => !observation.knownToPlayerIds?.includes(ownerId)) === true
     const nodes = unstartedMandatoryNodes(this.tree, (node) => {
+      if (awaitsOnlyCommit(this._internals(), node)) return false
       if (options.activeHostIds?.has(continuationHostIdOf(node))) return true
       if (node instanceof ActionNode && (node.beforePhaseResolved || (node.actionSpaceUse && startedHosts?.has(node.id)))) return true
       return hasNewObservation(ownerOf(node))

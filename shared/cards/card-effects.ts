@@ -325,7 +325,7 @@ export const getCardEffect = (id: string): CardEffect | null => {
   return active.getEffect(id) ?? null
 }
 
-export const resourceCommitmentsSatisfied = (state: GameState): boolean => {
+const committedResources = (state: GameState): Map<string, Partial<Resource>> => {
   const totals = new Map<string, Partial<Resource>>()
   for (const owner of state.players) {
     for (const cardId of [...owner.improvements, ...owner.minorPlayed, ...owner.occupationPlayed]) {
@@ -339,11 +339,32 @@ export const resourceCommitmentsSatisfied = (state: GameState): boolean => {
       }
     }
   }
-  return [...totals].every(([playerId, resources]) => {
+  return totals
+}
+
+export const resourceCommitmentsSatisfied = (state: GameState): boolean =>
+  [...committedResources(state)].every(([playerId, resources]) => {
     const player = state.players.find((entry) => entry.id === playerId)
     return player !== undefined && Object.entries(resources).every(([key, amount]) =>
       (player.resources[key as keyof Resource] ?? 0) >= amount)
   })
+
+export const withoutCommittedResources = <T>(state: GameState, run: () => T): T => {
+  const supplies = state.players.map((player) => ({ player, resources: player.resources }))
+  for (const [playerId, committed] of committedResources(state)) {
+    const player = state.players.find((entry) => entry.id === playerId)
+    if (!player) continue
+    player.resources = { ...player.resources }
+    for (const [key, amount] of Object.entries(committed)) {
+      const resource = key as keyof Resource
+      player.resources[resource] = Math.max(0, (player.resources[resource] ?? 0) - amount)
+    }
+  }
+  try {
+    return run()
+  } finally {
+    for (const { player, resources } of supplies) player.resources = resources
+  }
 }
 
 const isCustomCard = (id: string) => id.startsWith('CUSTOM_')

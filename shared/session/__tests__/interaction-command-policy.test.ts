@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { authoritativeCommandKey } from '../../contract/authoritative-command'
 import type { InteractionCommand, InteractionRequest } from '../../contract/types'
 import {
+  hasNoAnswer,
   interactionSubmitChannel,
   projectUnrejectedTiles,
   responseOptionsExhausted,
@@ -35,6 +36,32 @@ describe('interaction command policy', () => {
     const { channel, commands } = cases[kind]
     expect(interactionSubmitChannel(kind)).toBe(channel)
     expect(waitInteractionInputCommands(kind)).toEqual(commands)
+  })
+})
+
+describe('a prompt without an answer', () => {
+  const options = (...enabled: boolean[]) => enabled.map((on, index) => ({ value: `o${index}`, labelKey: 'o', disabled: !on }))
+  const positions = (count: number) => Array.from({ length: count }, (_, col) => ({ row: 0, col }))
+  const multiSelect = { valuePrefix: 'pick:', minSelections: 2, maxSelections: 3 }
+
+  it.each<[string, InteractionRequest, boolean]>([
+    ['a blocked step', { kind: 'engine-blocked', actionId: 'renovate-house' }, true],
+    ['a menu with an enabled option', { kind: 'choice', options: options(false, true) }, false],
+    ['a menu with disabled options', { kind: 'choice', options: options(false, false) }, true],
+    ['a bulk menu with disabled options', { kind: 'choice', options: options(false), structuredChoicePrefixes: ['bulk:'] }, true],
+    ['a multiple choice with enough options', { kind: 'choice', options: options(true, true, false), multiSelect }, false],
+    ['a multiple choice with too few options', { kind: 'choice', options: options(true, false, false), multiSelect }, true],
+    ['a trigger menu with disabled options', { kind: 'select-trigger', ownerPlayerId: 'p1', options: options(false) }, true],
+    ['enough tiles', { kind: 'selection', selection: { kind: 'farm-position', selectablePositions: positions(2), minSelections: 2, maxSelections: 2 } }, false],
+    ['too few tiles', { kind: 'selection', selection: { kind: 'farm-position', selectablePositions: positions(1), minSelections: 2, maxSelections: 2 } }, true],
+    ['too few hand cards', { kind: 'selection', selection: { kind: 'occupation-hand', selectableCards: ['A'], minSelections: 2, maxSelections: 2 } }, true],
+    ['goods to pay', { kind: 'resource-quantity-select', cardId: 'A', availableByResource: { sheep: 0, boar: 1 }, requireAtLeastOne: true }, false],
+    ['no goods to pay', { kind: 'resource-quantity-select', cardId: 'A', availableByResource: { sheep: 0 }, requireAtLeastOne: true }, true],
+    ['an optional payment without goods', { kind: 'resource-quantity-select', cardId: 'A', availableByResource: { food: 0 } }, false],
+    ['a required batch exchange without goods', { kind: 'resource-batch-exchange-select', cardId: 'A', discardAvailableByResource: {}, receiveResources: ['wood'], maxTotal: 4, requireAtLeastOne: true }, true],
+    ['an animal reorganisation', { kind: 'animal-reorg', zones: [] }, false],
+  ])('judges %s', (_name, request, expected) => {
+    expect(hasNoAnswer(request)).toBe(expected)
   })
 })
 

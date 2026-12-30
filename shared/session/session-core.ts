@@ -86,9 +86,10 @@ import { HOST_OWNED_LISTENER_PHASES_KEY, isInjectedAnytimeResult, tagInjectedAny
 import type { EngineFrame, EngineSource, EngineStackCursor, FeedOpportunityBaseline, SubFlowReason } from '../engine/index.ts'
 import { isProtectedActionCancel } from '../engine/protected-action-cancel.ts'
 import { continuationHostIdOf } from '../engine/continuation-host'
-import { projectUnrejectedTiles, responseOptionsExhausted } from './interaction-command-policy'
+import { hasNoAnswer, projectUnrejectedTiles, responseOptionsExhausted } from './interaction-command-policy'
 import { interactionRequestChoices, isBlockedHostPending } from '../engine/pending-validation.ts'
-import type { PendingCursor, PendingEnvelope } from '../engine/types.ts'
+import { pendingEnvelopeFromHostNode, pendingViewFromEnvelope } from '../engine/engine-utils'
+import type { EngineNode, PendingCursor, PendingEnvelope } from '../engine/types.ts'
 import { refreshChoiceOptions } from '../actions/helpers/refresh-choice-options.ts'
 import type { ReorganizeTrigger } from '../actions/effects/reorganize.ts'
 import {
@@ -138,6 +139,7 @@ import {
   getHarvestBreedOrderPriority,
   getHarvestFeedingOrderPriority,
   resourceCommitmentsSatisfied,
+  withoutCommittedResources,
 } from '../cards/card-effects.ts'
 import { runCardEffectHook } from '../cards/card-effects.ts'
 import { StageDispatch, type StageResumeState } from './stage-dispatch.ts'
@@ -389,6 +391,8 @@ type ContinuationCheckpoint = {
 }
 
 type ContinuationHandoff = ContinuationCheckpoint & { frameId: string; ownerPlayerId: string }
+type FrameContinuationProbe = MandatoryContinuationProbe & { frameId: string; answerable?: boolean }
+type ContinuationProbeOptions = { handoff?: boolean; protectedObservations?: readonly ProtectedObservation[] }
 
 export type ProvisionalContinuationScope = ContinuationCheckpoint & {
   id: string
@@ -396,6 +400,7 @@ export type ProvisionalContinuationScope = ContinuationCheckpoint & {
   hostNodeId: string
   parentScopeId?: string
   guarded: boolean
+  answerable?: boolean
   canRestoreOnExhaustion?: boolean
 }
 
@@ -1134,7 +1139,7 @@ export class GameCore {
 
   private hasUnguardedContinuation(playerIndex: number): boolean {
     return this.provisionalContinuationScopes.some((scope) => {
-      if (scope.guarded) return false
+      if (scope.guarded || scope.answerable) return false
       const frame = this.engineStack.allFrames().find((entry) => entry.frameId === scope.frameId)
       return frame !== undefined && this.effectiveOwnerIndexForFrame(frame, scope.hostNodeId) === playerIndex
     })
@@ -1266,30 +1271,68 @@ export class GameCore {
     return new Set(this.provisionalContinuationScopes.filter(scope => scope.frameId === frameId).map(scope => scope.hostNodeId))
   }
 
-  private mandatoryContinuationProbes(
-    options: { handoff?: boolean; protectedObservations?: readonly ProtectedObservation[] } = {},
-  ): Array<MandatoryContinuationProbe & { frameId: string }> {
+  private mandatoryContinuationProbes(options: ContinuationProbeOptions = {}): FrameContinuationProbe[] {
+    return withoutCommittedResources(this.state, () => this.probeFrameContinuations(options))
+  }
+
+  private probeFrameContinuations(options: ContinuationProbeOptions): FrameContinuationProbe[] {
     const protectedObservations = options.protectedObservations ?? (this.rehearsalTrace
       ? [this.rehearsalTrace.observation]
       : this.activeCommandSettlement?.protectedObservations)
-    const probes: Array<MandatoryContinuationProbe & { frameId: string }> = []
+    const probes: FrameContinuationProbe[] = []
     for (const frame of this.engineStack.allFrames()) {
       if (!frame.frameId) continue
       const space = this.getSpaceById(frame.spaceId) ?? this.createSyntheticSpace(frame.spaceId)
       const ownerPlayerId = this.state.players[frame.ownerPlayerIndex]?.id
       if (!ownerPlayerId) continue
-      probes.push(...frame.engine.probeMandatoryContinuations(
+      const scopes = this.provisionalContinuationScopes.filter(scope => scope.frameId === frame.frameId)
+      const unstarted = frame.engine.probeMandatoryContinuations(
         this.state,
         space,
         ownerPlayerId,
         {
           handoff: options.handoff,
           protectedObservations,
-          activeHostIds: this.activeHostIds(frame.frameId),
+          activeHostIds: new Set(scopes.filter(scope => scope.answerable === undefined).map(scope => scope.hostNodeId)),
         },
-      ).map((probe) => ({ ...probe, frameId: frame.frameId! })))
+      )
+      probes.push(...unstarted.map((probe) => ({ ...probe, frameId: frame.frameId! })))
+      for (const { host, hostId, actionId = frame.spaceId, returned } of frame.engine.interruptedPrompts()) {
+        if (unstarted.some(probe => probe.hostId === hostId)) continue
+        const { id } = this.promptOwner(frame, host)
+        const scope = scopes.find(entry => entry.hostNodeId === hostId)
+        const interrupts = options.handoff || protectedObservations?.some(observation => !observation.knownToPlayerIds?.includes(id))
+        if (!scope && (returned || !interrupts)) continue
+        const issued = host.getPending()!
+        this.refreshPrompt(frame, host, true)
+        const answerable = this.canAnswerPrompt(frame, host)
+        host.setPending(issued)
+        if (returned && answerable) continue
+        probes.push({
+          frameId: frame.frameId, hostId, nodeId: host.id, actionId, ownerPlayerId: id, answerable,
+          strictDoable: answerable && (scope?.guarded === true || !!protectedObservations?.length),
+        })
+      }
     }
     return probes
+  }
+
+  private promptOwner(frame: EngineFrame, host: EngineNode): PlayerState {
+    return this.state.players[this.effectiveOwnerIndexForFrame(frame, host.id, host.getPending())]!
+  }
+
+  private canAnswerPrompt(frame: EngineFrame, host: EngineNode): boolean {
+    if (hasNoAnswer(host.getPending()!.request)) return false
+    const space = this.getSpaceById(frame.spaceId) ?? this.createSyntheticSpace(frame.spaceId)
+    return frame.engine.canStillStart(this.buildEngineExecutionContext(this.promptOwner(frame, host), space), host)
+  }
+
+  private blockUnanswerablePrompt(frame: EngineFrame): boolean {
+    const host = frame.engine.peekPendingHost()
+    if (!host) return false
+    const hostId = continuationHostIdOf(host)
+    const scope = this.provisionalContinuationScopes.find(entry => entry.frameId === frame.frameId && entry.hostNodeId === hostId)
+    return scope?.answerable !== undefined && !this.canAnswerPrompt(frame, host) && this.markProvisionalHostBlocked(frame, hostId)
   }
 
   private updateContinuationHandoffs(settlement: ActiveCommandSettlement, interaction: InteractionState): void {
@@ -1326,7 +1369,7 @@ export class GameCore {
     if (risk === 'handoff') settlement.handedOff = true
     const probes = this.mandatoryContinuationProbes({ handoff: risk === 'handoff' })
     const byHost = new Map(probes.map((probe) => [`${probe.frameId}:${probe.hostId}`, probe]))
-    const depth = (probe: MandatoryContinuationProbe & { frameId: string }): number => {
+    const depth = (probe: FrameContinuationProbe): number => {
       let current = probe
       let result = 0
       const seen = new Set<string>()
@@ -1379,6 +1422,7 @@ export class GameCore {
         rollbackInteractionKey: point.rollbackInteractionKey,
         failedCommandsAtCheckpoint: point.failedCommandsAtCheckpoint,
         guarded: probe.strictDoable,
+        answerable: probe.answerable,
         canRestoreOnExhaustion: risk === 'handoff' && settlement.protectedObservations.length === 0,
       })
       settlement.provisional = true
@@ -1850,6 +1894,7 @@ export class GameCore {
         completedScopeIds.add(scope.id)
         continue
       }
+      scope.answerable = probe.answerable
       if (probe.strictDoable) {
         scope.guarded = true
       } else if (scope.guarded) {
@@ -2629,18 +2674,27 @@ export class GameCore {
 
   private refreshPendingInteractionRequest(resumedNodeId?: string): void {
     const frame = this.engineStack.current()
-    const issued = this.engineStack.peekPendingEnvelope()
-    const view = this.engineStack.peekPendingView()
-    if (!frame || !issued || !view) return
+    const host = this.engineStack.peekPendingHost()
+    if (!frame || !host) return
+    const resumed = resumedNodeId === host.id && host.getPending()?.refreshAfterAnytime === true
+    this.refreshPrompt(frame, host, resumed)
+    if (!resumed) return
+    this.commandEntryForHistory = undefined
+    host.setPending({ ...host.getPending()!, refreshAfterAnytime: undefined })
+  }
+
+  private refreshPrompt(frame: EngineFrame, host: EngineNode, afterAnytime: boolean): void {
+    const issued = pendingEnvelopeFromHostNode(host)
+    const view = pendingViewFromEnvelope(issued)
+    if (!issued || !view) return
     const action = issued.pendingActionId ? this.registry.get(issued.pendingActionId) : undefined
     const project = view.sourceCard ? getCardEffect(view.sourceCard)?.projectInteractionRequest : undefined
     if (!action?.projectInteractionRequest && !action?.getBaseChoiceOptions && !project) return
     const player = this.state.players[this.effectiveOwnerIndexForFrame(frame, issued.hostNodeId, view)]
     if (!player) return
     const space = this.getSpaceById(frame.spaceId) ?? this.createSyntheticSpace(frame.spaceId)
-    const afterAnytime = issued.refreshAfterAnytime === true && resumedNodeId === issued.hostNodeId
-    const available = afterAnytime ? frame.engine.refreshPendingOptions(this.buildEngineExecutionContext(player, space)) : undefined
-    const envelope = this.engineStack.peekPendingEnvelope() ?? issued
+    const available = afterAnytime ? frame.engine.refreshPendingOptions(this.buildEngineExecutionContext(player, space), host) : undefined
+    const envelope = pendingEnvelopeFromHostNode(host) ?? issued
     const snapshot = pendingContextSnapshot(envelope)
     const projection = available ? undefined : action?.projectInteractionRequest?.({
       state: this.state, player, actionHooks: this.actionHooks, sourceCard: view.sourceCard,
@@ -2651,11 +2705,10 @@ export class GameCore {
       ? { ...envelope.request, options: refreshChoiceOptions(envelope.request.options, available) }
       : envelope.request)
     if (project) request = project(this.state, player, request, envelope.pendingActionId)
-    if (!afterAnytime && request === envelope.request && !projection?.promptKey && !projection?.actionContextWrite) return
+    if (request === envelope.request && !projection?.promptKey && !projection?.actionContextWrite) return
     this.commandEntryForHistory = undefined
-    frame.engine.peekPendingHost()?.setPending({
+    host.setPending({
       ...envelope,
-      ...(afterAnytime ? { refreshAfterAnytime: undefined } : {}),
       ...(projection?.actionContextWrite
         ? { contextSnapshot: { ...snapshot, actionContext: { ...snapshot?.actionContext, ...projection.actionContextWrite } } }
         : {}),
@@ -4120,6 +4173,7 @@ export class GameCore {
         const pendingCursor = this.engineStack.peekPendingCursor()
         const hostRequestKind = pendingView?.request.kind ?? null
         if (pendingView?.syntheticKind === 'before-action-anytime') return
+        if (this.blockUnanswerablePrompt(frame)) return
         const isReorgSubFlow =
           frame.source.kind === 'flow'
           && (frame.source.flow as { actionId?: string }).actionId === 'reorganize'
