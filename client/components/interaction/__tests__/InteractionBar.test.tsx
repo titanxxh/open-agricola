@@ -41,6 +41,20 @@ it('lets the player choose a Guest by its source card', () => {
   expect(resolveChoice).toHaveBeenCalledExactlyOnceWith('second')
 })
 
+it.each([['zh', '支付 1 苹果酒，加入森林'], ['en', 'Pay 1 cider to join at Forest']] as const)(
+  'offers cider for an occupied action space in %s', (locale, name) => {
+    const resolveChoice = vi.fn()
+    renderBar(input => {
+      input.locale = locale
+      input.pending.choice = { ...pendingChoice, promptKey: 'ui.interactionOccupiedSpaceEntry', options: [
+        { value: 'with-cider:forest', labelKey: 'ui.interactionDrinkOnSpace', labelParams: { actionNameKey: 'actions.forest.name' } },
+      ] }
+    }, { resolveChoice })
+    fireEvent.click(screen.getByRole('button', { name }))
+    expect(resolveChoice).toHaveBeenCalledExactlyOnceWith('with-cider:forest')
+  },
+)
+
 it.each([['zh', /^钻石矿:\s*接收$/], ['en', /^Diamond Mine:\s*Receive$/]] as const)(
   'names the card of a %s round-start trigger labelled by what it does',
   (locale, receive) => {

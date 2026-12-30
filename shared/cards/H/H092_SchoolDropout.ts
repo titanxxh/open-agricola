@@ -2,7 +2,7 @@ import { defineOccupationCard } from '../card-source'
 import type { CardImpl } from '../registry'
 import type { ActionFlow, GameState, PlayerState } from '../../contract/types'
 import type { ActionHookRegistry } from '../../actions/hooks'
-import { computeAllowedPlacementSpaces } from '../../actions/helpers/placement-availability'
+import { computePersonPlacements } from '../../actions/helpers/placement-availability'
 import { newbornCount, workersAvailable } from '../../domain/player'
 import { readCardExtraData } from '../helpers/card-state'
 
@@ -14,7 +14,7 @@ const earlyRoundSpaces = (state: GameState) => state.roundActionOrder.slice(0, 6
 
 const canUseOffspring = (state: GameState, player: PlayerState, actionHooks?: ActionHookRegistry) =>
   state.roundPhase === 'work' && newbornCount(player) > 0
-  && computeAllowedPlacementSpaces(state, player, { actionHooks, ignoreWorkerAvailability: true })
+  && computePersonPlacements(state, player, { actionHooks, ignoreWorkerAvailability: true })
     .some(({ spaceId }) => !earlyRoundSpaces(state).includes(spaceId))
 
 const mark = (state: GameState, key: string): ActionFlow => ({

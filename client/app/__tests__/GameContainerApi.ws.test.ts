@@ -340,8 +340,11 @@ describe('GameContainerApi WS player identity', () => {
       { value: 'forest', labelKey: 'actions.forest.name' },
       { value: 'allow-occupied:lessons', labelKey: 'actions.lessons.name' },
       { value: 'clay-pit', labelKey: 'actions.clay-pit.name', disabled: true },
+      { value: 'with-cider:lessons', labelKey: 'ui.interactionDrinkOnSpace' },
+      { value: 'with-cider:fishing', labelKey: 'ui.interactionDrinkOnSpace' },
     ])
 
+    expect([...choiceMap.keys()]).toEqual(['forest', 'lessons', 'clay-pit'])
     expect(choiceMap.get('forest')?.value).toBe('forest')
     expect(choiceMap.get('lessons')?.value).toBe('allow-occupied:lessons')
     expect(choiceMap.get('clay-pit')?.disabled).toBe(true)

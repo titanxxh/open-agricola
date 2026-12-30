@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { QueryableGameEvent } from '../../../events/query'
 import {
+  givingSpaceId,
   hasExchangeGained,
   hasResourceMovedFromActionSpace,
   hasResourceMovedToPlayer,
@@ -57,6 +58,13 @@ describe('event provenance helpers', () => {
     expect(hasResourceMovedFromActionSpace([
       moved({ from: { kind: 'card', cardId: 'C162_ForestOwner' } }),
     ], 'grain')).toBe(false)
+  })
+
+  it('names the space that gave the goods, from its pile or from the supply', () => {
+    expect(givingSpaceId(moved())).toBe('grain-seeds')
+    expect(givingSpaceId(moved({ from: { kind: 'supply' }, sourceActionId: 'forest' }))).toBe('forest')
+    expect(givingSpaceId(moved({ from: { kind: 'supply' }, sourceActionId: 'forest', reason: 'gain' }))).toBeUndefined()
+    expect(givingSpaceId(moved({ from: { kind: 'card', cardId: 'C162_ForestOwner' }, sourceActionId: 'forest' }))).toBeUndefined()
   })
 
   it('matches resource exchanges by gained resource and source', () => {

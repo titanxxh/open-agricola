@@ -2,7 +2,7 @@ import { defineOccupationCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
 import { returnToSpaceThenGainFlow } from '../../helpers/pay-gain-node'
 import type { ActionFlow, Resource } from '../../../contract/types'
-import { sumActionSpaceMovedToTriggerPlayerFromSpace } from '../../helpers/event-provenance'
+import { sumGoodsGivenBySpace } from '../../helpers/event-provenance'
 
 const CARD_ID = 'CFL054_ChansonSinger'
 
@@ -14,7 +14,7 @@ const cardImpl = {
       actionSpaces: ['traveling-players', 'traveling-players-56'],
       phases: ['after'],
       handler: (context) => {
-        const max = Math.min(4, sumActionSpaceMovedToTriggerPlayerFromSpace(context, 'food'))
+        const max = Math.min(4, sumGoodsGivenBySpace(context, 'food'))
         if (max === 0) return
         const goods = ['wood', 'clay', 'reed', 'stone'] as const
         const children: ActionFlow[] = Array.from({ length: max }, (_, index) => {

@@ -2,10 +2,11 @@ import type { ActionDefinition, ActionExecutionContext, ActionSpace, GameState, 
 import type { GameEvent } from '../../contract/events'
 import { COLLECTABLE_RESOURCE_KEYS, type CollectableResource } from '../../contract/resource-keys'
 import { addResourcesFromBoard } from '../../session/stats'
+import { readCurrentSpaceUse, type SpaceUseHistory } from '../../domain/action-space-use'
 import { findActionSpaceById, type ActionSpaceQueryState } from '../../domain/space'
 
-export type CollectStepContext = {
-  state: ActionSpaceQueryState
+export type CollectStepContext = SpaceUseHistory & {
+  state: ActionSpaceQueryState & Partial<Pick<GameState, 'enableIrrigation'>>
   space?: ActionSpace
   actionContext?: Record<string, unknown>
 }
@@ -57,43 +58,51 @@ const availableGoods = (stock: Partial<Resource>, types: readonly CollectableRes
   return goods
 }
 
-export const resolveCollection = (context: CollectStepContext) => {
-  const source = getCollectSource(context)
-  if (!source) return { type: 'fail' as const, errorKey: 'log.collectNoSpace' }
-  const take = readCollection(context.actionContext)
-  if (!take) return { type: 'fail' as const, errorKey: 'log.collectInvalidPartial' }
-  const gained = take.kind === 'exact' ? take.amounts : availableGoods(source.resources, take.kind === 'types' ? take.types : undefined)
-  if (!Object.keys(gained).length || COLLECTABLE_RESOURCE_KEYS.some(key => (gained[key] ?? 0) > (source.resources[key] ?? 0))) {
-    return { type: 'fail' as const, errorKey: 'log.collectNotEnough' }
-  }
-  return { type: 'ok' as const, source, gained }
-}
-
-export const hasCollectableResources = (context: CollectStepContext): boolean => resolveCollection(context).type === 'ok'
-
 const isUseOfSpace = (actionContext: Record<string, unknown> | undefined, spaceId: string): boolean => {
   const location = actionContext?.sourceLocation as { kind?: unknown; spaceId?: unknown } | undefined
   return location?.kind === 'actionSpace' && location.spaceId === spaceId
 }
 
-const emptiedDuringUse = (
-  context: CollectStepContext & { state: Pick<GameState, 'actionSpaces' | 'events'>; player: PlayerState },
-  transactionEvents: readonly GameEvent[] = [],
-): boolean => {
+const isPrintedGoodsMove = (event: GameEvent): boolean =>
+  event.type === 'resource.moved' && event.reason === 'collect' && event.from.kind === 'supply'
+
+const printedGoodsForCider = (context: CollectStepContext, source: ActionSpace, types?: readonly CollectableResource[]): Partial<Resource> => {
+  if (context.state.enableIrrigation !== true) return {}
+  if (context.actionContext?.targetSpaceId !== undefined && !isUseOfSpace(context.actionContext, source.id)) return {}
+  const current = readCurrentSpaceUse(context, source.id)
+  if (!current?.use.ciderWith || current.since.some(isPrintedGoodsMove)) return {}
+  return availableGoods(source.gainPerRound, types)
+}
+
+const addGoods = (left: Partial<Resource>, right: Partial<Resource>): Partial<Resource> => {
+  const sum = { ...left }
+  for (const key of COLLECTABLE_RESOURCE_KEYS) if (right[key]) sum[key] = (sum[key] ?? 0) + right[key]
+  return sum
+}
+
+export const resolveCollection = (context: CollectStepContext) => {
+  const source = getCollectSource(context)
+  if (!source) return { type: 'fail' as const, errorKey: 'log.collectNoSpace' }
+  const take = readCollection(context.actionContext)
+  if (!take) return { type: 'fail' as const, errorKey: 'log.collectInvalidPartial' }
+  const types = take.kind === 'types' ? take.types : undefined
+  const taken = take.kind === 'exact' ? take.amounts : availableGoods(source.resources, types)
+  const printed = take.kind === 'exact' ? {} : printedGoodsForCider(context, source, types)
+  const gained = addGoods(taken, printed)
+  if (!Object.keys(gained).length || COLLECTABLE_RESOURCE_KEYS.some(key => (taken[key] ?? 0) > (source.resources[key] ?? 0))) {
+    return { type: 'fail' as const, errorKey: 'log.collectNotEnough' }
+  }
+  return { type: 'ok' as const, source, taken, printed, gained }
+}
+
+export const hasCollectableResources = (context: CollectStepContext): boolean => resolveCollection(context).type === 'ok'
+
+const emptiedDuringUse = (context: CollectStepContext): boolean => {
   if (isPartialTake(context.actionContext)) return false
   const source = getCollectSource(context)
   if (!source || !isUseOfSpace(context.actionContext, source.id) || Object.keys(availableGoods(source.resources)).length > 0) return false
-  let removed = false
-  for (const events of [transactionEvents, context.state.events ?? []]) {
-    for (let index = events.length - 1; index >= 0; index -= 1) {
-      const event = events[index]!
-      if (event.type === 'actionSpace.useStarted') {
-        return removed && event.spaceId === source.id && event.actorPlayerId === context.player.id
-      }
-      removed ||= event.type === 'resource.moved' && event.from.kind === 'actionSpace' && event.from.spaceId === source.id
-    }
-  }
-  return false
+  return readCurrentSpaceUse(context, source.id)?.since.some(event => event.type === 'resource.moved'
+    && (event.from.kind === 'actionSpace' && event.from.spaceId === source.id || isPrintedGoodsMove(event))) === true
 }
 
 export const transferCollection = (player: PlayerState, space: ActionSpace, goods: Partial<Resource>) => {
@@ -115,11 +124,12 @@ export const collectAction: ActionDefinition = {
   roundAvailable: 1,
   gainPerRound: {},
   canBeExecutedByPlayer: (state, player, context) => {
-    const step = { state, player, space: context?.space, actionContext: context?.actionContext }
-    return hasCollectableResources(step) || emptiedDuringUse(step, context?.completedTransactionEvents)
+    const step = { state, player, space: context?.space, actionContext: context?.actionContext,
+      completedTransactionEvents: context?.completedTransactionEvents }
+    return hasCollectableResources(step) || emptiedDuringUse(step)
   },
-  originalActionCondition: (context: ActionExecutionContext & { transactionEvents?: readonly GameEvent[] }) =>
-    hasCollectableResources(context) || emptiedDuringUse(context, context.transactionEvents ?? context.completedTransactionEvents),
+  originalActionCondition: (context: ActionExecutionContext & SpaceUseHistory) =>
+    hasCollectableResources(context) || emptiedDuringUse(context),
   previewEffect: context => {
     if (context.previewMode === 'base') {
       const source = getCollectSource(context)
@@ -135,18 +145,23 @@ export const collectAction: ActionDefinition = {
   },
   execute: context => {
     const take = resolveCollection(context)
-    if (take.type === 'fail') return emptiedDuringUse(context, context.completedTransactionEvents) ? { type: 'ok', resourcesGained: {} } : take
+    if (take.type === 'fail') return emptiedDuringUse(context) ? { type: 'ok', resourcesGained: {} } : take
     const { player, eventSink } = context
-    const { source, gained } = take
-    transferCollection(player, source, gained)
+    const { source, taken, printed, gained } = take
+    transferCollection(player, source, taken)
+    for (const key of COLLECTABLE_RESOURCE_KEYS) {
+      if (printed[key]) player.resources[key] = (player.resources[key] ?? 0) + printed[key]
+    }
     addResourcesFromBoard(player, gained)
-    eventSink?.emit<'resource.moved'>({
-      type: 'resource.moved',
-      resources: gained,
-      from: { kind: 'actionSpace', spaceId: source.id },
-      to: { kind: 'player', playerId: player.id },
-      reason: 'collect',
-    })
+    for (const [resources, from] of [
+      [taken, { kind: 'actionSpace', spaceId: source.id }],
+      [printed, { kind: 'supply' }],
+    ] as const) {
+      if (Object.keys(resources).length) eventSink?.emit<'resource.moved'>({
+        type: 'resource.moved', resources, from, to: { kind: 'player', playerId: player.id }, reason: 'collect',
+        ...(from.kind === 'supply' ? { sourceActionId: source.id } : {}),
+      })
+    }
     return { type: 'ok', resourcesGained: gained }
   },
 }

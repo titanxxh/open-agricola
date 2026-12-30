@@ -35,6 +35,7 @@ export type PromptKey =
   | 'ui.interactionChooseOccupation'
   | 'ui.interactionGrainUtilizationChoice'
   | 'ui.interactionFruitUtilizationChoice'
+  | 'ui.interactionOccupiedSpaceEntry'
   | 'ui.interactionPlaceFarmerExtra'
   | 'ui.interactionRecallPlacedWorker'
   | 'ui.interactionMoveFarmerToSpace'

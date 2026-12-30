@@ -3,6 +3,7 @@
 import { devices, expect, test, type APIRequestContext, type Page, type TestInfo } from '@playwright/test'
 import { createWorkSession, revealRoundSpaces } from '../server/__tests__/_helpers/session-fixtures'
 import { serializeState } from '../shared/session/serialization'
+import { addWorkerRef } from '../shared/domain/space'
 import type { GameState, SessionResponse } from '../shared/contract/types'
 import { browserRequestHeaders, BACKEND_URL } from './fixtures'
 
@@ -217,4 +218,28 @@ test('plants, presses and cuts on a desktop with Farmers of the Moor', async ({ 
   await page.setViewportSize({ width: 1440, height: 1000 })
   await prepare(page, request, { playerCount: 2, moor: true }, orchard)
   await plantPressAndCut(page, testInfo)
+})
+
+test('pays cider to join a person on an empty Forest with Farmers of the Moor', async ({ page, request }, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await prepare(page, request, { playerCount: 2, moor: true }, state => {
+    const friend = state.players[1]!
+    const forest = state.actionSpaces.find(({ id }) => id === 'forest')!
+    friend.workers[0]!.location = { type: 'actionSpace', spaceId: forest.id }
+    addWorkerRef(forest, friend.id, friend.workers[0]!.id)
+    forest.resources.wood = 0
+    state.players[0]!.resources.wood = 0
+  })
+  const forest = page.locator('.action-board [data-action-id="forest"]')
+  const opened = await sendAndRead(page, '/api/game/action', () => forest.locator('button').first().click())
+  expect(opened.ok, opened.error).toBe(true)
+  const cider = page.locator('.interaction-bar').getByRole('button', { name: 'Pay 1 cider to join at Forest' })
+  await expect(cider).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('irrigation-cider-choice.png') })
+  const joined = await sendAndRead(page, '/api/game/choice', () => cider.click())
+  expect(joined.ok, joined.error).toBe(true)
+  expect(joined.state.players[0]!.resources).toMatchObject({ cider: 0, wood: 3 })
+  expect(joined.state.actionSpaces.find(({ id }) => id === 'forest')!.takenBy).toHaveLength(2)
+  await expect(page.locator('body')).toContainText(/drinks 1 cider with .+ at Forest\. Each draws 1 minor improvement/)
+  await page.screenshot({ path: testInfo.outputPath('irrigation-cider-joined.png') })
 })

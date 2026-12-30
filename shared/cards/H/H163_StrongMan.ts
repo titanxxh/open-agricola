@@ -1,6 +1,6 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardImpl } from '../registry'
-import { sumActionSpaceMovedToTriggerPlayerFromSpace } from '../helpers/event-provenance'
+import { sumGoodsGivenBySpace } from '../helpers/event-provenance'
 import { gainLeaf, payGainActionFlow } from '../helpers/pay-gain-node'
 import { TRAVELING_PLAYERS_SPACE_IDS } from '../helpers/action-space-categories'
 
@@ -11,7 +11,7 @@ const cardImpl = {
   listeners: [{
     id: CARD_ID + '-buy', cardIds: [CARD_ID], actionSpaces: [...TRAVELING_PLAYERS_SPACE_IDS], phases: ['after'],
     handler: ctx => {
-      const food = Math.min(ctx.player.resources.food, sumActionSpaceMovedToTriggerPlayerFromSpace(ctx, 'food'))
+      const food = Math.min(ctx.player.resources.food, sumGoodsGivenBySpace(ctx, 'food'))
       const children = materials.map(key => gainLeaf(CARD_ID, { [key]: 1 }))
       const pairs = food < 1 ? [] : materials.flatMap((key, i) => materials.slice(i + 1).map(other =>
         payGainActionFlow({ cardId: CARD_ID, cost: { food: 1 }, gain: { [key]: 1, [other]: 1 }, choiceLabelKey: 'ui.interactionResourceExchange' })))

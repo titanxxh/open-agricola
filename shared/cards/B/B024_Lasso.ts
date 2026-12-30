@@ -2,7 +2,7 @@ import { defineMinorCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import type { ActionFlow } from '../../contract/types'
-import { computeAllowedPlacementSpaces } from '../../actions/helpers/placement-availability'
+import { computePersonPlacements } from '../../actions/helpers/placement-availability'
 import { isCardFlagged } from '../helpers/card-state'
 import { peopleLeftToPlace } from '../../actions/guest-turns'
 import { workersAvailable } from '../../domain/player'
@@ -20,7 +20,7 @@ const listener: CardListenerRegistration = {
     if (isCardFlagged(context.player, CARD_ID)) return
     if (peopleLeftToPlace(context.state, context.player, context.actionHooks) <= 0) return
     const usedMarket = MARKET_SPACES.includes(context.space?.id ?? '')
-    const allowed = computeAllowedPlacementSpaces(context.state, context.player, {
+    const allowed = computePersonPlacements(context.state, context.player, {
       actionHooks: context.actionHooks, sourceCard: CARD_ID, ignoreWorkerAvailability: workersAvailable(context.state, context.player) === 0,
     })
     const constraints = usedMarket

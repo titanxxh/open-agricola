@@ -65,6 +65,30 @@ describe('eventsToLogEntries', () => {
     ])
   })
 
+  it('logs who drinks cider on an occupied space', () => {
+    const use = {
+      schemaVersion: 1, round: 2, phase: 'work', visibility: 'public', actorPlayerId: 'p1', type: 'actionSpace.useStarted',
+      spaceId: 'fishing', accumulation: {}, workPhase: true, newPlacement: true,
+    } as const
+    const events = [
+      { ...use, id: 'friend', seq: 1, useId: 'use:1', ciderWith: 'p2', ciderDraws: 2 },
+      { ...use, id: 'last-card', seq: 2, useId: 'use:2', ciderWith: 'p2', ciderDraws: 1 },
+      { ...use, id: 'no-card', seq: 3, useId: 'use:3', ciderWith: 'p2', ciderDraws: 0 },
+      { ...use, id: 'alone', seq: 4, useId: 'use:4', ciderWith: 'p1', ciderDraws: 1 },
+      { ...use, id: 'alone-no-card', seq: 5, useId: 'use:5', ciderWith: 'p1', ciderDraws: 0 },
+    ] satisfies GameEvent[]
+    const plan = buildLogPresentationPlan(events, {
+      playerNames: { p1: 'Alice', p2: 'Bob' }, actionNames: { fishing: 'actions.fishing.name' },
+    })
+    expect(plan.rows.map(row => [row.logEntry.key, row.logEntry.params])).toEqual([
+      ['log.drinkAloneNoCard', { player: 'Alice', space: 'actions.fishing.name' }],
+      ['log.drinkAlone', { player: 'Alice', space: 'actions.fishing.name' }],
+      ['log.drinkWithFriendNoCard', { player: 'Alice', friend: 'Bob', space: 'actions.fishing.name' }],
+      ['log.drinkWithFriendOneCard', { player: 'Alice', friend: 'Bob', space: 'actions.fishing.name' }],
+      ['log.drinkWithFriend', { player: 'Alice', friend: 'Bob', space: 'actions.fishing.name' }],
+    ])
+  })
+
   it('names a wrapped placement and its goods by the space it lands on, and keeps the source off the board', () => {
     const base = { schemaVersion: 1, round: 2, phase: 'work', visibility: 'public', actorPlayerId: 'p1' } as const
     const events = [

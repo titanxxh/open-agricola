@@ -129,7 +129,7 @@ const renderOptionLabel = (
     )
   }
   if (
-    option.labelKey === 'ui.interactionActionOrReplace' &&
+    (option.labelKey === 'ui.interactionActionOrReplace' || option.labelKey === 'ui.interactionDrinkOnSpace') &&
     option.labelParams &&
     typeof option.labelParams.actionNameKey === 'string'
   ) {

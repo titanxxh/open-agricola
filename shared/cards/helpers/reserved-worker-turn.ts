@@ -1,5 +1,5 @@
 import { registerAdHocAction } from '../../actions/helpers/ad-hoc-action-registry'
-import { computeAllowedPlacementSpaces } from '../../actions/helpers/placement-availability'
+import { computePersonPlacements } from '../../actions/helpers/placement-availability'
 import type { Resource } from '../../contract/types'
 import { hasInactiveWorkerInSupply } from '../../domain/player'
 import { reserveSupplyWorker } from '../../domain/supply-workers'
@@ -32,7 +32,7 @@ export const reservedWorkerTurn = (cardId: string, cost: Partial<Resource>) => {
       if (isCardFlagged(p, cardId)) return
       const worker = p.workers.find(w => w.supplyUse?.sourceCard === cardId
         && w.supplyUse.status === 'reserved' && w.supplyUse.returnRound === s.round)
-      if (!worker || !computeAllowedPlacementSpaces(s, p, { ignoreWorkerAvailability: true, actionHooks: ctx?.actionHooks }).length) return
+      if (!worker || !computePersonPlacements(s, p, { ignoreWorkerAvailability: true, actionHooks: ctx?.actionHooks }).length) return
       return supplyWorkerTurnFlow(s, p, cardId, [], worker.id)
     },
   }

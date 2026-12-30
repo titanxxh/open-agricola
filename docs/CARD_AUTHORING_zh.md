@@ -266,7 +266,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 ### 4.13 还没放置的人，以及 "place another person"
 
 - **还剩几个人、最后一个人、所有人都已放置：** 读取 `actions/guest-turns.ts` 里的 `peopleLeftToPlace()`，不能只看 `workersAvailable()`：待放置的 Guest 也是还没放置的人（`E131_MarketMaster`、`M057_Taps`）。
-- **"Place another person"：** 以 `peopleLeftToPlace() > 0` 为条件，返回一个 `place-farmer` leaf，`sourceCard` 是这张卡；卡上的人则用 `spend-worker`。放置本身会让玩家选家庭成员或待放置的 Guest（`C042_RavenousHunger`、`D103_CanalBoatman`）。没有家庭成员可用时，用 `computeAllowedPlacementSpaces` 计算约束要传 `ignoreWorkerAvailability`。
+- **"Place another person"：** 以 `peopleLeftToPlace() > 0` 为条件，返回一个 `place-farmer` leaf，`sourceCard` 是这张卡；卡上的人则用 `spend-worker`。放置本身会让玩家选家庭成员或待放置的 Guest（`C042_RavenousHunger`、`D103_CanalBoatman`）。没有家庭成员可用时，用 `computePersonPlacements` 计算约束要传 `ignoreWorkerAvailability`；它包含 Irrigation 对局中可用苹果酒进入的格。
 - 测试：`guest-mixed-edition-session.test.ts`。
 
 ### 4.14 费用与支付

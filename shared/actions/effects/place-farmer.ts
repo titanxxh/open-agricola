@@ -24,13 +24,14 @@ import { dispatchableGuests } from '../../domain/guests'
 import { selectWorkerForMoorAction } from '../../moor/heating'
 import { incPlacedFarmers } from '../../session/stats'
 import type { ActionHookRegistry } from '../hooks'
-import { canEnterSpace, computeAllowedPlacementSpaces, personSpaceUseContext } from '../helpers/placement-availability'
+import { canEnterSpace, computeAllowedPlacementSpaces, computePersonPlacements, personSpaceUseContext, type AllowedPlacement } from '../helpers/placement-availability'
 import { refreshChoiceOptions } from '../helpers/refresh-choice-options'
 import { missingBuildingResourceSpaceIds } from '../helpers/missing-building-resource-spaces'
-import { OCCUPIED_SPACE_CHOICE_PREFIX } from '../helpers/placement-constants'
+import { CIDER_CHOICE_PREFIX, OCCUPIED_SPACE_CHOICE_PREFIX } from '../helpers/placement-constants'
 import { declaresPlacementPerson, resolvePlacementPerson, type PlacementPerson } from '../helpers/placement-person'
 import { collectBeforeActionSpaceUseFlows } from '../../cards/card-listeners'
 import { recordActionSpaceUse } from '../../domain/action-space-use'
+import { drinkFlows, personToDrinkWith, playersDrawingAt } from '../../irrigation/cider-placement'
 
 const canUseSpaceWithoutPerson = (state: GameState, player: PlayerState, space: ActionSpace | undefined): space is ActionSpace =>
   space !== undefined && canEnterSpace(space, player, state) && !isSpaceBlocked(space)
@@ -70,7 +71,7 @@ const legalPlacements = (
   actionContext: Record<string, unknown> | undefined,
   person = resolvePlacementPerson({ state, player, actionContext, sourceCard }),
 ) => {
-  const allowed = constrainPlacements(computeAllowedPlacementSpaces(state, player, {
+  const allowed = constrainPlacements(computePersonPlacements(state, player, {
     actionHooks,
     sourceCard,
     actionContext,
@@ -94,13 +95,16 @@ export function hasLegalPlaceFarmerTargets(
   return legalPlacements(state, player, actionHooks, sourceCard, actionContext).length > 0
 }
 
+const placementChoiceValue = ({ spaceId, allowOccupied, withCider }: AllowedPlacement): string =>
+  `${withCider ? CIDER_CHOICE_PREFIX : allowOccupied ? OCCUPIED_SPACE_CHOICE_PREFIX : ''}${spaceId}`
+
 const placementOptions = (
   state: GameState,
-  allowed: { spaceId: string; allowOccupied: boolean; option?: ActionChoiceOption }[],
+  allowed: AllowedPlacement[],
 ): ActionChoiceOption[] => allowed.map((placement) => {
   const space = findActionSpaceById(state, placement.spaceId)!
   return {
-    value: placement.allowOccupied ? `${OCCUPIED_SPACE_CHOICE_PREFIX}${placement.spaceId}` : placement.spaceId,
+    value: placementChoiceValue(placement),
     labelKey: placement.option?.labelKey ?? space.nameKey,
     labelParams: placement.option?.labelParams,
     sourceCard: placement.option?.sourceCard,
@@ -313,27 +317,22 @@ export const placeFarmerAction: ActionDefinition = {
     const options = placementOptions(state, allowed)
     return {
       type: 'request',
-      request: { kind: 'choice', options },
-      promptKey: 'ui.interactionPlaceFarmerExtra',
+      request: { kind: 'choice', options, ...(allowed.some(({ withCider }) => withCider) ? { requiresExplicitChoice: true } : {}) },
+      promptKey: actionContext?.occupiedEntry === true ? 'ui.interactionOccupiedSpaceEntry' : 'ui.interactionPlaceFarmerExtra',
     }
   },
   resolveChoice: ({ actionHooks, state, player, sourceCard, actionContext, eventSink, completedTransactionEvents }, choice) => {
-    const allowOccupied = choice.startsWith(OCCUPIED_SPACE_CHOICE_PREFIX)
-    const targetSpaceId = allowOccupied
-      ? choice.slice(OCCUPIED_SPACE_CHOICE_PREFIX.length)
-      : choice
-    const targetSpace = findActionSpaceById(state, targetSpaceId)
-    if (!targetSpace) return { type: 'fail', errorKey: 'log.placeFarmerFail' }
-
     const person = resolvePlacementPerson({ state, player, actionContext, sourceCard })
     if (declaresPlacementPerson(actionContext) && !person) {
       return { type: 'fail', errorKey: 'log.placeFarmerFail' }
     }
-    const allowed = legalPlacements(state, player, actionHooks, sourceCard, actionContext, person)
-    const allowedPlacement = allowed.find((placement) => placement.spaceId === targetSpaceId)
-    if (!allowedPlacement || allowedPlacement.allowOccupied !== allowOccupied) {
-      return { type: 'fail', errorKey: 'log.placeFarmerFail' }
-    }
+    const placement = legalPlacements(state, player, actionHooks, sourceCard, actionContext, person)
+      .find((entry) => placementChoiceValue(entry) === choice)
+    const targetSpace = findActionSpaceById(state, placement?.spaceId)
+    if (!placement || !targetSpace) return { type: 'fail', errorKey: 'log.placeFarmerFail' }
+    const targetSpaceId = targetSpace.id
+    const ciderWith = placement.withCider ? personToDrinkWith(targetSpace) : undefined
+    const drawingPlayerIds = ciderWith ? playersDrawingAt(state, player, ciderWith) : []
 
     const placeResult = person
       ? placePerson(state, player, targetSpace, person)
@@ -361,7 +360,7 @@ export const placeFarmerAction: ActionDefinition = {
       actionContext.targetSpaceId = targetSpaceId
       actionContext.placedWorkerId = placeResult.workerId
     }
-    const use = recordActionSpaceUse({ state, player, space: targetSpace, eventSink, sourceCard: useSourceCard, completedTransactionEvents }, { newPlacement: true, personUse: placeResult.personUse })
+    const use = recordActionSpaceUse({ state, player, space: targetSpace, eventSink, sourceCard: useSourceCard, completedTransactionEvents }, { newPlacement: true, personUse: placeResult.personUse, ...(ciderWith ? { ciderWith, ciderDraws: drawingPlayerIds.length } : {}) })
     const targetLeaf: ActionFlow = {
       type: 'leaf',
       actionId: targetSpaceId,
@@ -370,7 +369,10 @@ export const placeFarmerAction: ActionDefinition = {
       sourceCard: useSourceCard,
       actionContext: targetActionContext,
     }
-    const beforeFlows = collectBeforeActionSpaceUseFlows(actionHooks, state, player, targetSpace, use, targetActionContext)
+    const beforeFlows = [
+      ...(ciderWith ? drinkFlows(drawingPlayerIds, targetSpaceId) : []),
+      ...collectBeforeActionSpaceUseFlows(actionHooks, state, player, targetSpace, use, targetActionContext),
+    ]
     if (beforeFlows.length > 0) {
       return {
         type: 'flow',

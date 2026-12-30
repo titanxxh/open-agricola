@@ -1,7 +1,7 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardListenerRegistration } from '../card-listeners'
 import { isTravelingPlayersSpaceId } from '../helpers/action-space-categories'
-import { sumActionSpaceMovedToTriggerPlayerFromSpace } from '../helpers/event-provenance'
+import { sumGoodsGivenBySpace } from '../helpers/event-provenance'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
@@ -13,7 +13,7 @@ const listener: CardListenerRegistration = {
   actionSpaces: 'all',
   handler: context => {
     if (!isTravelingPlayersSpaceId(context.space.id)) return
-    const missing = 4 - sumActionSpaceMovedToTriggerPlayerFromSpace(context, 'food')
+    const missing = 4 - sumGoodsGivenBySpace(context, 'food')
     if (missing <= 0) return
     return { flow: gainLeaf(CARD_ID, { food: missing }), sourceCard: CARD_ID }
   },

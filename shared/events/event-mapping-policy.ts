@@ -193,7 +193,7 @@ export const publicEventMappingPolicy = {
     replay: 'replayable',
   },
   'actionSpace.useStarted': {
-    log: conditional('a new placement dispatches a Guest', 'other space uses have no entry log'),
+    log: conditional('a new placement dispatches a Guest or pays cider for an occupied space', 'other space uses have no entry log'),
     notification: silent('space-use entry is a rule fact'),
     highlight: silent('space-use entry has no separate board cue'),
     resourceAnimation: silent('space-use entry moves no resources'),

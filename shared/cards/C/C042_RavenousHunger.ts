@@ -1,7 +1,7 @@
 import { defineMinorCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookResult } from '../../actions/hooks'
-import { computeAllowedPlacementSpaces } from '../../actions/helpers/placement-availability'
+import { computePersonPlacements } from '../../actions/helpers/placement-availability'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import type { ActionFlow, ActionSpace, Resource } from '../../contract/types'
 import { peopleLeftToPlace } from '../../actions/guest-turns'
@@ -10,7 +10,7 @@ import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C042_RavenousHunger'
 const accumulationSpaceIds = (context: CardListenerContext) =>
-  computeAllowedPlacementSpaces(context.state, context.player, {
+  computePersonPlacements(context.state, context.player, {
     actionHooks: context.actionHooks, sourceCard: CARD_ID, ignoreWorkerAvailability: workersAvailable(context.state, context.player) === 0,
   })
     .map((placement) => context.state.actionSpaces.find((space) => space.id === placement.spaceId))

@@ -1,5 +1,6 @@
 import { createEventQuery } from '../../../events/query'
 import { defineMinorCard } from '../../card-source'
+import { givingSpaceId } from '../../helpers/event-provenance'
 import { farmTokenSelection } from '../../helpers/farm-token-selection'
 import { payGainActionFlow } from '../../helpers/pay-gain-node'
 import type { CardImpl } from '../../registry'
@@ -30,8 +31,7 @@ const cardImpl = {
           .filter(
             (event) =>
               event.reason === 'collect'
-              && event.from.kind === 'actionSpace'
-              && event.from.spaceId === 'fishing'
+              && givingSpaceId(event) === 'fishing'
               && event.to.kind === 'player'
               && event.to.playerId === context.player.id,
           )

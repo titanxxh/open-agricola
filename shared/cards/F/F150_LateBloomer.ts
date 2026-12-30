@@ -3,7 +3,7 @@ import type { CardImpl } from '../registry'
 import type { ActionFlow, GameState, PlayerState } from '../../contract/types'
 import type { ActionHookRegistry } from '../../actions/hooks'
 import { registerAdHocAction } from '../../actions/helpers/ad-hoc-action-registry'
-import { computeAllowedPlacementSpaces } from '../../actions/helpers/placement-availability'
+import { computePersonPlacements } from '../../actions/helpers/placement-availability'
 import { familyGrowthAction } from '../../actions/effects/family-growth'
 import { isActionDoableInFlowContext } from '../../actions/flow'
 import { getActionDefinition } from '../../actions/index'
@@ -65,7 +65,7 @@ const cardImpl = {
     id: CARD_ID,
     contributeExtraTurn: (state, player, context) => {
       if (readCardExtraData<number>(player, CARD_ID, DECLINED) === state.round || !canGrow(state, player, context?.actionHooks)) return
-      if (!computeAllowedPlacementSpaces(state, player, { actionHooks: context?.actionHooks, ignoreWorkerAvailability: true }).length) return
+      if (!computePersonPlacements(state, player, { actionHooks: context?.actionHooks, ignoreWorkerAvailability: true }).length) return
       return {
         type: 'xor', promptKey: 'ui.interactionFlowSelect', children: [
           { type: 'seq', choiceLabelKey: 'ui.interactionUseAbility', children: [
