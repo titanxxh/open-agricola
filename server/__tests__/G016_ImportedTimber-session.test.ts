@@ -21,6 +21,18 @@ it.each([1, 4, 5, 14])('completed rounds before round %i', round => {
   expect(done.state.players[0]!.fenceSegments).toHaveLength(4)
 })
 
+it.each([[2, 2], [3, 1], [4, 0]])('offers no fences in round %i when %i wood is one too few', (round, wood) => {
+  const session = mixedSession(round, (_, p) => {
+    p.minorHand = [id]
+    p.resources.wood = 1 + wood
+  })
+  const r = playMinor(session, id)
+  ok(r)
+  expect(r.state.players[0]!.minorPlayed).toContain(id)
+  expect(goodsOf(r).wood).toBe(wood)
+  expect(r.interaction).toMatchObject({ request: { kind: 'confirm-next-player' } })
+})
+
 it('ordinary fence action still costs four wood', () => {
   const session = mixedSession(14, (_, p) => { p.minorPlayed = [id]; p.resources.wood = 4 })
   expect(session.takeAction(0, 'fencing').ok).toBe(true)

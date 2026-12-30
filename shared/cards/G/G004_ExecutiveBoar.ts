@@ -34,7 +34,7 @@ const cardImpl = {
   effect: {
     id: CARD_ID,
     onBuy: (s, p, _payment, ctx) => pick(
-      canStartFencing(ctx?.actionHooks, s, p, undefined, fenceContext, { sourceCard: CARD_ID })),
+      canStartFencing(ctx?.actionHooks, s, p, fenceContext, { sourceCard: CARD_ID })),
   },
 } satisfies CardImpl
 

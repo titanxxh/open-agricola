@@ -23,7 +23,7 @@ const cardImpl = {
       initCardState(p, CARD_ID).fences = 0
       writeCardInfobox(p, CARD_ID, '')
       const actionContext = { trueAction: true }
-      if (!canStartFencing(ctx?.actionHooks, s, p, undefined, actionContext, { sourceCard: CARD_ID })) return
+      if (!canStartFencing(ctx?.actionHooks, s, p, actionContext, { sourceCard: CARD_ID })) return
       return { type: 'leaf', sourceCard: CARD_ID, actionId: 'fence', actionContext }
     },
   },

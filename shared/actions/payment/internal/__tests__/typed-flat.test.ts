@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialPlayerStats } from '../../../../session/stats'
+import { clearPaymentCache } from '../cache'
 import { computeAllBuyableCombinations } from '../enumerate'
 import {
+  canAffordTypedFlatCost,
   executeResolvedTypedFlatPayment,
   resolveTypedFlatPaymentSelection,
 } from '../typed-flat'
@@ -104,6 +106,23 @@ describe('A088_HedgeKeeper fencing regression — scope:action default, max=3, n
       (s) => s.tradesUsed.find((t) => t.trade.sourceId === 'A088_HedgeKeeper')?.times ?? 0,
     )
     expect(Math.max(...swapCounts)).toBe(3)
+  })
+})
+
+describe('typed-flat affordability', () => {
+  it('leaves every payment for the quote that follows a check', () => {
+    const player = mkPlayer({ wood: 5, clay: 2 }, [
+      { type: 'trade', cardId: 'A016_RammedClay', appliesTo: ['fencing'], from: { clay: 1 }, to: { wood: 1 }, max: 2 },
+    ])
+    const cost = { fee: { wood: 5 } }
+    const quote = () => computeAllBuyableCombinations(player, cost, undefined, 'fencing').map(({ resourcesPaid }) => resourcesPaid)
+    clearPaymentCache()
+    expect(canAffordTypedFlatCost(player, cost, 'fencing')).toBe(true)
+    const quoted = quote()
+    expect(quoted.map(({ wood, clay }) => [wood ?? 0, clay ?? 0]).sort()).toEqual([[3, 2], [4, 1], [5, 0]])
+    expect(canAffordTypedFlatCost(player, cost, 'fencing')).toBe(true)
+    clearPaymentCache()
+    expect(quote()).toEqual(quoted)
   })
 })
 

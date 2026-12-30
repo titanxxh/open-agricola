@@ -82,7 +82,7 @@ const cardImpl = {
       cardIds: [CARD_ID],
       actions: ['fence'],
       phases: ['computeCosts'],
-      monotoneFenceCost: true,
+      fenceCostVariesBy: 'count',
       handler: ({ player, params, actionContext }) => {
         if (!canTradeRoom(player)) return
         const edges = (params as { newFenceEdges?: unknown } | undefined)?.newFenceEdges

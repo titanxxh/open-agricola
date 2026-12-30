@@ -21,7 +21,7 @@ const isHouseRedev = (context: CardListenerContext): boolean =>
 
 const farmRedevFenceCostListener: CardListenerRegistration = {
   id: 'D82-hunting-trophy-farm-redevelopment-fence-compute-costs',
-  monotoneFenceCost: true,
+  fenceCostVariesBy: 'nothing',
   cardIds: [CARD_ID],
   phases: ['computeCosts' as ActionHookPhase],
   actions: ['fence'],
@@ -46,7 +46,7 @@ const farmRedevFenceIsDoableListener: CardListenerRegistration = {
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (context.doable) return
     if (!isFarmRedev(context)) return
-    if (!canStartFencing(context.actionHooks, context.state, context.player, undefined, context.actionContext, { space: context.space, sourceCard: context.sourceCard })) return
+    if (!canStartFencing(context.actionHooks, context.state, context.player, context.actionContext, { space: context.space, sourceCard: context.sourceCard })) return
     return { doable: true }
   },
 }

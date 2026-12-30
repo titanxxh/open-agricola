@@ -43,7 +43,7 @@ const canFenceWithDiscount = (state: GameState, player: PlayerState, actionHooks
 
 const C16FenceListener: CardListenerRegistration = {
   id: 'C16-fence-discount',
-  monotoneFenceCost: true,
+  fenceCostVariesBy: 'edge',
   cardIds: [CARD_ID],
   phases: ['computeCosts' as ActionHookPhase],
   actions: ['fence'],
@@ -52,15 +52,8 @@ const C16FenceListener: CardListenerRegistration = {
     const farm = ctx.player
     const fieldEdges = fieldEdgeIds(getFarmyardFields(farm).map(({ row, col }) => ({ row, col })))
     const params = ctx.params as { newFenceEdges?: string[] } | undefined
-    const newFenceEdges = params?.newFenceEdges
-    if (newFenceEdges === undefined) {
-      const built = new Set((farm.fenceSegments ?? []).map((s) => s.edge))
-      let n = 0
-      for (const edge of fieldEdges) if (!built.has(edge)) n += 1
-      const costs = { wood: -n }
-      return { costs, costAttribution: [{ sourceCard: CARD_ID, costs }] }
-    }
-    const costs = { wood: -newFenceEdges.filter((e) => fieldEdges.has(e)).length }
+    const discount = (params?.newFenceEdges ?? []).filter((edge) => fieldEdges.has(edge)).length
+    const costs = { wood: discount === 0 ? 0 : -discount }
     return { costs, costAttribution: [{ sourceCard: CARD_ID, costs }] }
   },
 }

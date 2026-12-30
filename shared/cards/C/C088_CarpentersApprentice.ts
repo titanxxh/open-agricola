@@ -2,11 +2,6 @@ import { defineOccupationCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { Trade } from '../../contract/types'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
-import {
-  canStartFencing,
-  getTotalPastureCells,
-  maxPastureCells,
-} from '../../actions/effects/fencing'
 import { getOwnOrdinaryFenceCount } from '../../domain/fence-segments'
 import { getOwnOrdinaryFenceBuildLimit } from '../../domain/supply-tokens'
 import { getStableCountForCards } from '../../domain/stables'
@@ -58,49 +53,9 @@ const stablesCostListener: CardListenerRegistration = {
   },
 }
 
-const fenceIsDoableListener: CardListenerRegistration = {
-  id: 'C88-carpenters-apprentice-isdoable-fence',
-  cardIds: [CARD_ID],
-  phases: ['isDoable' as ActionHookPhase],
-  actions: ['fence'],
-  handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (context.doable) return
-    const player = context.player
-    const before = getOwnOrdinaryFenceCount(player)
-    const buildLimit = getOwnOrdinaryFenceBuildLimit(player)
-    if (before >= buildLimit) return
-    if (buildLimit < 13) return
-    if (getTotalPastureCells(player) >= maxPastureCells) return
-    const wood = player.resources.wood ?? 0
-    const neededToReach12 = Math.max(0, 12 - before)
-    if (wood < neededToReach12) return
-    if (before >= 12) {
-      const remainingFreeFences = buildLimit - before
-      if (!canStartFencing(context.actionHooks, context.state, player, undefined, {
-        fencePolicy: {
-          allowedSegmentTypes: ['fence'],
-          segmentBounds: {
-            fence: { min: 1, max: remainingFreeFences },
-            total: { min: 1, max: remainingFreeFences },
-          },
-          costPolicy: { fence: { wood: 0 } },
-        },
-      })) return
-      return { doable: true }
-    }
-    const freeFences = Math.max(0, buildLimit - 12)
-    const previewPlayer = {
-      ...player,
-      resources: { ...player.resources, wood: wood + freeFences },
-    }
-    if (!canStartFencing(context.actionHooks, context.state, previewPlayer)) return
-    return { doable: true }
-  },
-}
-
 const fenceCostListener: CardListenerRegistration = {
   id: 'C88-carpenters-apprentice-costs-fence',
-  monotoneFenceCost: true,
+  fenceCostVariesBy: 'count',
   cardIds: [CARD_ID],
   phases: ['computeCosts' as ActionHookPhase],
   actions: ['fence'],
@@ -120,7 +75,7 @@ const fenceCostListener: CardListenerRegistration = {
 }
 
 const cardImpl = {
-  listeners: [constructCostListener, stablesCostListener, fenceIsDoableListener, fenceCostListener],
+  listeners: [constructCostListener, stablesCostListener, fenceCostListener],
   reaches: [] as readonly string[],
 } satisfies CardImpl
 

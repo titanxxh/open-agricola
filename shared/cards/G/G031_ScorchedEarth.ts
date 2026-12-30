@@ -7,7 +7,7 @@ const CARD_ID = 'G031_ScorchedEarth'
 const cardImpl = {
   prerequisiteCheck: (_, state) => !!state && state.round <= 3,
   listeners: [{
-    id: CARD_ID, cardIds: [CARD_ID], actions: ['fence'], phases: ['computeCosts'], monotoneFenceCost: true,
+    id: CARD_ID, cardIds: [CARD_ID], actions: ['fence'], phases: ['computeCosts'], fenceCostVariesBy: 'pasture',
     handler: ({ player, params }) => {
       const edges = new Set(player.fenceSegments.map(s => s.edge))
       const before = computeFencedRegions(edges, player).filter(r => r.fenced).length

@@ -48,17 +48,13 @@ describe('canStartFencing entry-guard', () => {
     expect(canStartFencing(new ActionHookRegistry(), fakeState, player)).toBe(false)
   })
 
-  it('returns true when override.wood discount allows free fences (simulates dispatcher listener output)', () => {
-    const player = createPlayer({
-      resources: {
-        wood: 0, clay: 0, reed: 0, stone: 0, food: 0,
-        grain: 0, vegetable: 0, sheep: 0, boar: 0, cattle: 0, begging: 0,
-      },
-    })
-    expect(canStartFencing(new ActionHookRegistry(), fakeState, player, { wood: -4 })).toBe(true)
+  it.each([[1, false], [2, true]])('needs wood for the inner edges with a border discount: %i wood is enough=%s', (wood, expected) => {
+    const player = createPlayer({ minorPlayed: ['E016_BriarHedge'] })
+    player.resources.wood = wood
+    expect(canStartFencing(new ActionHookRegistry(), fakeState, player)).toBe(expected)
   })
 
-  it('returns false when fence cap is already reached even with override discount', () => {
+  it('returns false when fence cap is already reached even with a border discount', () => {
     const fenceSegments = Array.from({ length: maxFences }, (_, i) => ({
       edge: `H-0-${i}`, type: 'fence' as const,
     }))
@@ -70,7 +66,7 @@ describe('canStartFencing entry-guard', () => {
       minorPlayed: ['E016_BriarHedge'],
       fenceSegments,
     })
-    expect(canStartFencing(new ActionHookRegistry(), fakeState, player, { wood: -4 })).toBe(false)
+    expect(canStartFencing(new ActionHookRegistry(), fakeState, player)).toBe(false)
   })
 
   it('returns true when player has 4+ wood and no card discount', () => {
@@ -108,7 +104,7 @@ describe('canStartFencing entry-guard', () => {
     const state = { actionSpaces: [], players: [player] } as unknown as GameState
 
     expect(
-      canStartFencing(new ActionHookRegistry(), state, player, undefined, {
+      canStartFencing(new ActionHookRegistry(), state, player, {
         fencePolicy: {
           segmentBounds: { total: { min: 6, max: 6 } },
           newPastureBounds: {
@@ -140,7 +136,7 @@ describe('canStartFencing entry-guard', () => {
     const state = { actionSpaces: [], players: [player] } as unknown as GameState
 
     expect(
-      canStartFencing(new ActionHookRegistry(), state, player, undefined, {
+      canStartFencing(new ActionHookRegistry(), state, player, {
         fencePolicy: {
           costPolicy: { fence: { wood: 1 } },
         },

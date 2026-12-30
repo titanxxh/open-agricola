@@ -67,7 +67,7 @@ export const villageSchoolImpl = (cardId: string): CardImpl => {
         cardIds: [cardId],
         actions: ['construct', 'renovate-house', 'fence', 'stables', 'improvement', 'occupation'],
         phases: ['computeCosts'],
-        monotoneFenceCost: true,
+        fenceCostVariesBy: 'nothing',
         handler: (context) => {
           if (!canUse(context.player, context.cardId, context.turnScopeProjection)) return
           return { bonuses: [OPTIONAL_DISCOUNT_BONUS] }

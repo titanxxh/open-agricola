@@ -12,7 +12,7 @@ const cardImpl = {
     cardIds: [CARD_ID],
     actions: ['fence'],
     phases: ['computeCosts'],
-    monotoneFenceCost: true,
+    fenceCostVariesBy: 'nothing',
     requiresTrueAction: true,
     handler: () => ({
       trades: [{

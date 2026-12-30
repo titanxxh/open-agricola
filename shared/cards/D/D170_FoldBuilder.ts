@@ -18,7 +18,7 @@ registerPlayerActionSpace({
     strictCanExecute: true,
     canBeExecutedByPlayer: (state, player, context) => {
       if (player.id !== ownerId && (player.resources.food ?? 0) < 1) return false
-      return canStartFencing(context?.actionHooks, state, player, undefined, FOLD_BUILDER_FENCE_CONTEXT)
+      return canStartFencing(context?.actionHooks, state, player, FOLD_BUILDER_FENCE_CONTEXT)
     },
     flowFactory: ({ player }) => ({ type: 'seq', children: [
       ...(player.id !== ownerId ? [{ type: 'leaf' as const, actionId: 'gain', sourceCard: CARD_ID,

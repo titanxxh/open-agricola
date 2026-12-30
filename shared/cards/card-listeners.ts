@@ -49,6 +49,7 @@ export type CardListenerDispatchInput = CardListenerContextInput & { actionHooks
 export type CardListenerScope = 'player' | 'opponent' | 'any'
 export type CardListenerZone = 'played' | 'hand'
 export type CardListenerOwnerZone = CardListenerZone | 'activated'
+export type FenceCostFactor = 'nothing' | 'count' | 'edge' | 'pasture'
 
 export type CardListenerRegistration = ({
   actions: CardListenerAction[]
@@ -85,7 +86,7 @@ export type CardListenerRegistration = ({
   preScoring?: boolean | 'only'
   allowAnytimeReentry?: boolean
   replacesTurn?: boolean
-  monotoneFenceCost?: boolean
+  fenceCostVariesBy?: FenceCostFactor
   blockedAnytimeInteractionKinds?: readonly InteractionRequest['kind'][]
   deriveCardCostCandidate?: (
     context: CardListenerContext,
@@ -611,6 +612,7 @@ export const collectFarmChoiceCostAdjustments = (
   params: Record<string, unknown>,
   space?: ActionSpace,
   invocation?: Pick<ActionExecutionContext, 'sourceCard' | 'actionContext'>,
+  isIncluded: (registration: CardListenerRegistration) => boolean = () => true,
 ): FarmChoiceCostAdjustments => {
   const ctx: ActionHookContext & Pick<CardListenerDispatchInput, 'actionHooks'> = {
     ...invocation,
@@ -650,6 +652,7 @@ export const collectFarmChoiceCostAdjustments = (
   }
   requireActionHookRegistry(actionHooks).run(ctx).forEach(mergeResult)
   for (const entry of getMatchingListeners(ctx)) {
+    if (!isIncluded(entry.registration)) continue
     const result = executeCardListener(entry.registration, ctx, listenerOwnerOptions(entry))
     if (result) mergeResult(result)
   }

@@ -16,7 +16,7 @@ const cardImpl = {
       cardIds: [CARD_ID],
       actions: ['fence'],
       phases: ['computeCosts'],
-      monotoneFenceCost: true,
+      fenceCostVariesBy: 'count',
       handler: ({ player, params, actionContext, trueAction }) => {
         const fences = params?.newFenceEdges
         if (!Array.isArray(fences) || fences.length < 2) return

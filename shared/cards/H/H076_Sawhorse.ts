@@ -16,7 +16,7 @@ const fencesPlaced = (player: PlayerState, added = 0): number =>
 
 const cardImpl = {
   listeners: [{
-    id: CARD_ID + '-fences', cardIds: [CARD_ID], actions: ['fence'], phases: ['computeCosts'], monotoneFenceCost: true,
+    id: CARD_ID + '-fences', cardIds: [CARD_ID], actions: ['fence'], phases: ['computeCosts'], fenceCostVariesBy: 'count',
     handler: ({ player, params, actionContext }) => {
       const edges = params?.newFenceEdges
       if (!Array.isArray(edges) || !edges.length) return

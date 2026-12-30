@@ -48,6 +48,6 @@ describe('fencing pasture', () => {
     player.resources.wood = 1
     player.occupationPlayed.push('A088_HedgeKeeper')
     const state = { actionSpaces: [], players: [player] } as unknown as GameState
-    expect(canStartFencing(new ActionHookRegistry(), state, player, undefined, { trueAction })).toBe(trueAction)
+    expect(canStartFencing(new ActionHookRegistry(), state, player, { trueAction })).toBe(trueAction)
   })
 })
