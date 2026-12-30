@@ -943,13 +943,15 @@ export const handleSowExtraField = (
   return false
 }
 
-export const collectLockedFarmTileKeys = (player: PlayerState): Set<string> => {
+export const collectLockedFarmTileKeys = (player: PlayerState): Set<string> =>
+  collectCardLockedFarmTileKeys(player, getPlacementBlockedFarmyardSpaceKeys(player))
+
+export const collectCardLockedFarmTileKeys = (player: PlayerState, lockedKeys = new Set<string>()): Set<string> => {
   const allCards = [
     ...player.improvements,
     ...player.minorPlayed,
     ...player.occupationPlayed,
   ]
-  const lockedKeys = getPlacementBlockedFarmyardSpaceKeys(player)
   for (const cardId of allCards) {
     const effect = getCardEffect(cardId)
     if (!effect?.computeLockedFarmTiles) continue

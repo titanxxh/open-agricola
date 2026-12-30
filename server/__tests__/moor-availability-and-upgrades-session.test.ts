@@ -63,8 +63,8 @@ describe('Mandatory results of Moor improvements', () => {
     if (card === 'M017_Reforestation') take(session, 0, 'Major_Fireplace1', 'Major_ClayOven', 'Major_Well')
     session.state.players[1]!.minorPlayed = ['M093_FarmhandsQuarters']
     const player = session.state.players[0]!
-    player.fields = getUnusedTerrainTiles(player).map(tile => ({ ...tile, stacks: [] }))
-    expect(getUnusedTerrainTiles(player)).toEqual([])
+    player.fields = session.withCtx(() => getUnusedTerrainTiles(player)).map(tile => ({ ...tile, stacks: [] }))
+    expect(session.withCtx(() => getUnusedTerrainTiles(player))).toEqual([])
     rejectMinor(session, card)
   })
 

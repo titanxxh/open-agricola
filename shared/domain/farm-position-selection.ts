@@ -1,6 +1,6 @@
 import type { FarmPositionSelectionTarget, FarmTilePosition, PlayerState } from '../contract/types'
 import { positionKey } from './farm'
-import { getUnusedFarmyardTilePositions, getUsedFarmyardTileKeys } from './farmyard-usage-core'
+import { getUsableFarmyardTilePositions, getUsedFarmyardTileKeys } from './farmyard-usage'
 
 export type FarmPositionSelectionRequest = {
   selectablePositions: FarmPositionSelectionTarget[]
@@ -96,7 +96,7 @@ export const buildFarmPositionSelectionRequest = (
     ? normalizePositions(actionContext.selectableTiles)
     : null
   const selectablePositions = actionContext?.liveTerrainPlacement === true
-    ? getUnusedFarmyardTilePositions(player)
+    ? getUsableFarmyardTilePositions(player)
     : explicitSelectablePositions ?? fieldPositionsForFilter(player, actionContext?.positionFilter as string | undefined)
   const minSelections =
     typeof actionContext?.minSelections === 'number' ? actionContext.minSelections : 1

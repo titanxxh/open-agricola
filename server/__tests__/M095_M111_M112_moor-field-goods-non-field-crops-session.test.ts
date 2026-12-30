@@ -317,14 +317,14 @@ describe('Moor field goods and non-field crop spaces', () => {
       .not.toContainEqual({ row: 0, col: 0 })
     expect(session.withCtx(() => playerBoard(resp.state, 0).farmInteraction.selectableTiles('stable')).selectableTiles)
       .not.toContainEqual({ row: 0, col: 0 })
-    expect(getUnusedTerrainTiles(after)).not.toContainEqual({ row: 0, col: 0 })
+    expect(session.withCtx(() => getUnusedTerrainTiles(after))).not.toContainEqual({ row: 0, col: 0 })
     expect(resp.interaction.anytimeActions.map((entry) => entry.id)).toContain(DISCARD_ID)
 
     resp = privateAnytimeDiscard(session, [{ row: 0, col: 0 }])
     after = resp.state.players[0]!
     expect(statesOf(after, 'M111_NoTillFarming', 'non-field-crop-space').map((state) => state.spaceKey))
       .toEqual(['0-1'])
-    expect(getUnusedTerrainTiles(after)).toContainEqual({ row: 0, col: 0 })
+    expect(session.withCtx(() => getUnusedTerrainTiles(after))).toContainEqual({ row: 0, col: 0 })
   })
 
   it('M111 rejects excess spaces before a Tinsmith bonus and keeps the remaining place available on retry', () => {

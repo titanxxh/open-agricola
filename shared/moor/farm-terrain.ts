@@ -1,8 +1,7 @@
 import type { FarmOperationResult, FarmTerrainChange, FarmTilePosition, Field, PlayerState } from '../contract/types'
 import type { DraftGameEvent } from '../contract/events'
 import { commitFarmOperation, type FarmOperation } from '../domain/farm-operations'
-import { getUsedFarmyardTileKeys } from '../domain/farmyard-usage'
-import { getPlacementBlockedFarmyardSpaceKeys } from '../domain/farmyard-space-states'
+import { getUsableFarmyardTilePositions } from '../domain/farmyard-usage'
 import { isWithinFarmyard, positionKey } from '../domain/farm'
 import type { FarmTerrainKind, FarmTerrainTile } from './types'
 
@@ -96,8 +95,7 @@ const hasAdjacentField = (fields: readonly Field[], tile: FarmTilePosition): boo
 export function planTerrainOperation(player: PlayerState, request: TerrainOperation): TerrainPlan {
   let terrain = (player.farmTerrain ?? []).map(tile => ({ ...tile }))
   const fields = player.fields.map(field => ({ ...field, stacks: field.stacks.map(stack => ({ ...stack })) }))
-  const used = getUsedFarmyardTileKeys(player)
-  const blocked = getPlacementBlockedFarmyardSpaceKeys(player)
+  const available = request.mode === 'place' ? new Set(getUsableFarmyardTilePositions(player).map(positionKey)) : undefined
   const seen = new Set<string>()
   const changes: FarmTerrainChange[] = []
   for (const selected of request.positions) {
@@ -112,10 +110,9 @@ export function planTerrainOperation(player: PlayerState, request: TerrainOperat
     let after: FarmTerrainChange['after']
     let fieldCreated = false
     if (request.mode === 'place') {
-      if (used.has(key) || blocked.has(key)) return { ok: false, code: 'OCCUPIED' }
+      if (!available?.has(key)) return { ok: false, code: 'OCCUPIED' }
       after = { kind: request.kind }
       terrain.push({ ...position, ...after })
-      used.add(key)
     } else {
       if (!tile) return { ok: false, code: 'NO_TERRAIN' }
       const fromKind = request.mode === 'remove' ? request.kind : request.fromKind

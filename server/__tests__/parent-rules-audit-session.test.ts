@@ -221,6 +221,32 @@ describe('Parent printed-rule native audit', () => {
     expect(response.state.players[0]!.cardStates.PS04?.extraData?.fatherCompletedTier).toBe(tier)
   })
 
+  it('PS07 keeps its optional one-field limit when No-Till Farming can sow on a reserved space', () => {
+    const session = setup('PR12', 'PS07')
+    const player = session.state.players[0]!
+    player.occupationPlayed = ['A100_Curator', 'A101_CookeryOutfitter']
+    player.fields = [2, 3].map(col => ({ row: 0, col, stacks: [] }))
+    player.resources.grain = 2
+    player.minorPlayed = ['M111_NoTillFarming', 'B038_FutureBuildingSite']
+    player.cardStates.B038_FutureBuildingSite = {
+      extraData: { locked: [{ row: 0, col: 0 }, { row: 1, col: 1 }, { row: 2, col: 1 }] },
+    }
+
+    const { interaction } = complete(session, 'PS07', 1)
+    if (interaction.stateId !== 'wait' || interaction.request.kind !== 'farm-select'
+      || interaction.request.farm.farmType !== 'sow') throw new Error('Expected a sow prompt')
+    const farm = interaction.request.farm
+    expect(farm.selectableFields).toContainEqual(expect.objectContaining({
+      tile: { row: 0, col: 0 }, allowedCrops: ['grain'], sourceCard: 'M111_NoTillFarming',
+    }))
+    expect(farm).toMatchObject({ minSelections: 0, maxSelections: 1 })
+
+    const skipped = session.commitSelectionChoice(0, { crops: [] })
+    expect(skipped.ok, skipped.error).toBe(true)
+    expect(skipped.state.players[0]!.resources.grain).toBe(2)
+    expect(skipped.state.players[0]!.cardStates.PS07?.extraData?.fatherCompletedTier).toBe(1)
+  })
+
   it.each([1, 2, 3])('PS07 tier %i limits one real sow selection and preserves the pending request after an invalid selection', (tier) => {
     const session = setup('PR12', 'PS07')
     const player = session.state.players[0]!

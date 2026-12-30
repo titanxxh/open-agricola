@@ -1,9 +1,9 @@
 import { defineMinorCard } from '../card-source'
 import type { CardImpl } from '../registry'
 import { registerAdHocAction } from '../../actions/helpers/ad-hoc-action-registry'
-import { getFarmyardTilePositions, positionKey } from '../../domain/farm'
+import { positionKey } from '../../domain/farm'
 import { addFarmyardSpaceState } from '../../domain/farm-operations'
-import { getUsedFarmyardTileKeys } from '../../domain/farmyard-usage'
+import { countUnusedFarmyardSpaces, getUsableFarmyardTilePositions } from '../../domain/farmyard-usage'
 import { rollAndCacheCardPick } from '../helpers/card-random'
 import type { PlayerState } from '../../contract/types'
 
@@ -11,10 +11,8 @@ const CARD_ID = 'H032_ParkBench'
 
 const PLACE_ACTION_ID = 'card_' + CARD_ID + '_place'
 
-const unusedSpaces = (player: PlayerState) => {
-  const used = getUsedFarmyardTileKeys(player)
-  return getFarmyardTilePositions(player).map(positionKey).filter(key => !used.has(key))
-}
+const benchSpaces = (player: PlayerState) =>
+  getUsableFarmyardTilePositions(player, { allowNonFieldCrops: true }).map(positionKey)
 
 registerAdHocAction({
   id: PLACE_ACTION_ID,
@@ -22,9 +20,9 @@ registerAdHocAction({
   descriptionKey: 'ui.interactionUseAbility',
   roundAvailable: 1,
   gainPerRound: {},
-  canBeExecutedByPlayer: (_, player) => unusedSpaces(player).length > 0,
+  canBeExecutedByPlayer: (_, player) => benchSpaces(player).length > 0,
   execute: ({ state, player, eventSink, reportProtectedObservation }) => {
-    const spaceKey = rollAndCacheCardPick(state, player, CARD_ID, 'space', unusedSpaces(player), reportProtectedObservation)
+    const spaceKey = rollAndCacheCardPick(state, player, CARD_ID, 'space', benchSpaces(player), reportProtectedObservation)
     return { type: 'ok', farmOperations: [addFarmyardSpaceState(player, {
       spaceKey, sourceCardId: CARD_ID, kind: 'blocked-farmyard-space', resources: { wood: 1 }, blocksPlacement: true,
     }, eventSink)] }
@@ -32,7 +30,7 @@ registerAdHocAction({
 })
 
 const cardImpl = {
-  prerequisiteCheck: player => unusedSpaces(player).length >= 8,
+  prerequisiteCheck: player => countUnusedFarmyardSpaces(player) >= 8,
   effect: {
     id: CARD_ID,
     onBuy: () => ({ type: 'leaf', actionId: PLACE_ACTION_ID, sourceCard: CARD_ID }),

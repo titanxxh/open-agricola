@@ -1,12 +1,9 @@
 import { defineOccupationCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
 import type { PlayerState } from '../../../contract/types'
-import { getFarmyardTilePositions, positionKey, parsePositionKey } from '../../../domain/farm'
-import { getUsedFarmyardTileKeys } from '../../../domain/farmyard-usage'
-import {
-  getFarmyardSpaceStates,
-  getPlacementBlockedFarmyardSpaceKeys,
-} from '../../../domain/farmyard-space-states'
+import { positionKey, parsePositionKey } from '../../../domain/farm'
+import { getUsableFarmyardTilePositions } from '../../../domain/farmyard-usage'
+import { getFarmyardSpaceStates } from '../../../domain/farmyard-space-states'
 import { addFarmyardSpaceState, commitFarmOperation } from '../../../domain/farm-operations'
 import { fieldOperationFlow } from '../../../actions/plans/field-operation'
 
@@ -19,23 +16,17 @@ const ownSpaces = (player: PlayerState) =>
       s.kind === 'non-field-crop-space' &&
       (s.crop?.remaining ?? 0) > 0,
   )
-const available = (player: PlayerState) => {
-  const used = getUsedFarmyardTileKeys(player),
-    blocked = getPlacementBlockedFarmyardSpaceKeys(player)
-  return getFarmyardTilePositions(player).filter(
-    (t) => !used.has(positionKey(t)) && !blocked.has(positionKey(t)),
-  )
-}
+
 const cardImpl = {
   effect: {
     id: CARD_ID,
     onComputeSowableFields: (player) =>
-      available(player).map((tile) => ({ tile, allowedCrops: ['grain'], sourceCard: CARD_ID })),
+      getUsableFarmyardTilePositions(player).map((tile) => ({ tile, allowedCrops: ['grain'], sourceCard: CARD_ID })),
     onSowExtraField: (player, tile, crop) => {
       if (
         crop !== 'grain' ||
         player.resources.grain < 1 ||
-        !available(player).some((t) => positionKey(t) === positionKey(tile))
+        !getUsableFarmyardTilePositions(player).some((t) => positionKey(t) === positionKey(tile))
       )
         return false
       player.resources.grain--

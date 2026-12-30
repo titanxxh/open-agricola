@@ -4,7 +4,7 @@ import {
   positionKey,
 } from '../domain/farm'
 import { commitFarmOperation } from '../domain/farm-operations'
-import { getUnusedFarmyardTilePositions } from '../domain/farmyard-usage-core'
+import { getUsableFarmyardTilePositions } from '../domain/farmyard-usage'
 import { registerSelectionEffect, registerSelectionValidator } from '../actions/helpers/selection-effect-registry'
 import {
   getVisibleFarmTerrain,
@@ -71,7 +71,7 @@ export const getTerrainTiles = (
   kind?: FarmTerrainKind,
 ): FarmTilePosition[] => getVisibleTerrainTiles(player, kind)
 
-export const getUnusedTerrainTiles = getUnusedFarmyardTilePositions
+export const getUnusedTerrainTiles = getUsableFarmyardTilePositions
 
 const hasAdjacentField = (player: PlayerState, tile: FarmTilePosition): boolean => {
   if ((player.fields ?? []).length === 0) return true

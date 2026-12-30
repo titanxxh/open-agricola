@@ -1,7 +1,7 @@
 import type { ActionFlow, FarmTilePosition, FarmyardSpaceState, PlayerState } from '../../contract/types'
 import { positionKey } from '../../domain/farm'
 import { addFarmyardSpaceState } from '../../domain/farm-operations'
-import { getUnusedFarmyardTilePositions } from '../../domain/farmyard-usage-core'
+import { getUsableFarmyardTilePositions } from '../../domain/farmyard-usage'
 import { registerSelectionEffect, registerSelectionValidator } from '../../actions/helpers/selection-effect-registry'
 
 export function farmTokenSelection(
@@ -21,7 +21,7 @@ export function farmTokenSelection(
     for (const key of positions) recordFarmOperation?.(addFarmyardSpaceState(player, placedOn(key), eventSink))
   })
   const candidates = (player: PlayerState): FarmTilePosition[] =>
-    getUnusedFarmyardTilePositions(player).filter(
+    getUsableFarmyardTilePositions(player).filter(
       (tile) =>
         !options.adjacentHouse ||
         player.roomTiles.some(
