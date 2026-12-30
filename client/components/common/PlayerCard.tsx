@@ -9,7 +9,7 @@ import { PAYMENT_RESOURCE_KEYS } from '../../../shared/contract/resource-keys'
 import { getCustomCardArtUrl, getCustomCardNumbering } from '../../../shared/cards/custom-card-metadata'
 import { classicCardDeck, moorMajorDisplayNumber, officialCardDeck, officialCardDisplayNumber } from '../../../shared/projections/card-display-number'
 import { getCardMeta, type CardMeta } from '../../services/card-meta'
-import { MAJOR_ICON_SPRITE_PATH, moorMajorArtPath, officialCardArtPath } from './playerCardArt'
+import { hasNoPrintedArt, MAJOR_ICON_SPRITE_PATH, moorMajorArtPath, officialCardArtPath } from './playerCardArt'
 import { publicAssetUrl } from '../../utils/public-asset-url'
 import { CardWithCopy, type CardTouchInteraction } from './CardWithCopy'
 import type { CardPlayOutcome } from '../../hooks/useCardPlayChoice'
@@ -220,6 +220,7 @@ export const PlayerCard = ({
           backgroundPosition: 'center',
         }
       }
+      if (hasNoPrintedArt(cardId)) return { background: '#e9dfc3' }
       const pos = getMajorIconPosition(cardId)
       return {
         backgroundPosition: `${pos.x} ${pos.y}`,

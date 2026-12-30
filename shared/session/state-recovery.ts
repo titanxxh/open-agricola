@@ -1,4 +1,5 @@
 import { createActionSpaces } from '../actions'
+import { coverActionSpace } from '../cards/action-space-cover'
 import { createPlayerActionSpaces, getPlayerActionSpaceConfig } from '../cards/player-action-space'
 import { restoreCardWorkerSpaces } from '../domain/card-worker-space'
 import { createIrrigationActionSpaces } from '../irrigation/action-spaces'
@@ -10,7 +11,7 @@ import { migrateLegacyDraft } from '../draft/legacy-draft'
 import { migrateLegacyBirths } from './legacy-births'
 import { rebuildLegacyClassicDecks } from './classic-deal-pool'
 
-type ActionDefinitionLookup = (id: string) => ActionDefinition | undefined
+type ActionDefinitionLookup = (id: string) => (ActionDefinition & Pick<ActionSpace, 'coveredBy'>) | undefined
 
 export function restoreSessionState(
   raw: GameState,
@@ -43,13 +44,21 @@ export function restoreSessionState(
     ...dynamicSpaces,
     ...workerSpaces.values(),
   ].map(definition => [definition.id, definition]))
+  for (const { id, coveredBy } of state.actionSpaces) {
+    const definition = definitions.get(id)
+    if (coveredBy && definition) coverActionSpace(definition, coveredBy)
+  }
+  const registeredDefinition = (stored: ActionSpace) => {
+    const known = lookup?.(stored.id)
+    return stored.coveredBy || known?.coveredBy ? undefined : known
+  }
   state.actionSpaces = state.actionSpaces.flatMap(stored => {
     const original = raw.actionSpaces.find(space => space.id === stored.id)
     const workerSpace = workerSpaces.get(stored.id)
     const registered = getPlayerActionSpaceConfig(stored.id)
     const dynamic = registered && definitions.get(stored.id)
     const definition = dynamic ?? workerSpace ?? (original && typeof original.execute === 'function'
-      ? original : lookup?.(stored.id) ?? definitions.get(stored.id))
+      ? original : registeredDefinition(stored) ?? definitions.get(stored.id))
     if (!definition) return []
     const space: ActionSpace = { ...stored,
       ...(workerSpace ? { nameKey: workerSpace.nameKey, descriptionKey: workerSpace.descriptionKey } : {}),

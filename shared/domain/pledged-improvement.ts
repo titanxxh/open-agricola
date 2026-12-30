@@ -11,8 +11,13 @@ export const getImprovementPledge = (
 export const isImprovementPledged = (player: Pick<PlayerState, 'cardStates'>, cardId: string): boolean =>
   getImprovementPledge(player, cardId) !== undefined
 
-export const assertImprovementCanLeave = (player: Pick<PlayerState, 'cardStates' | 'id'>, cardId: string): void => {
-  if (isImprovementPledged(player, cardId)) {
-    throw new Error(`Pledged improvement ${cardId} of player ${player.id} cannot leave play`)
+type ImprovementOwner = Pick<PlayerState, 'cardStates' | 'mills'>
+
+export const canImprovementLeave = (player: ImprovementOwner, cardId: string): boolean =>
+  !isImprovementPledged(player, cardId) && !player.mills?.some(mill => mill.cardId === cardId)
+
+export const assertImprovementCanLeave = (player: ImprovementOwner & Pick<PlayerState, 'id'>, cardId: string): void => {
+  if (!canImprovementLeave(player, cardId)) {
+    throw new Error(`Improvement ${cardId} of player ${player.id} cannot leave play`)
   }
 }

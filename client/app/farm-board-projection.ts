@@ -28,6 +28,7 @@ import {
   positionKey,
 } from '../../shared/domain/farm'
 import { hasCanalBetween, riverEdgeIds } from '../../shared/domain/canals'
+import { getMillLevel } from '../../shared/domain/mills'
 import type { BoardMarker, CardStatePresentation, PublicCardMarker } from '../../shared/contract/card-state'
 import { getLeftBoardActionSpaceId } from '../../shared/cards/helpers/round-action-topology'
 import type { ParentCardId } from '../../shared/parents'
@@ -64,7 +65,10 @@ export type FarmBoardProjectionCell = {
   sowSelectableCrops?: PendingSowCrop[]
   isLocked?: boolean
   treeWood?: number
+  mill?: FarmBoardProjectionMill
 }
+
+export type FarmBoardProjectionMill = { cardId: string; level: number; goods: [string, number][] }
 
 export type FarmBoardProjectionFieldInfo = { stacks: CropStack[]; food?: number }
 export type FarmBoardProjectionAnimalDisplay = {
@@ -506,6 +510,7 @@ const attachTileRenderState = (
     farmTerrainMarkerMap,
     farmInteraction,
     treeWoodByTile,
+    millByTile,
   }: {
     terrainMap: Map<string, NonNullable<PlayerState['farmTerrain']>[number]>
     roomPositions: Set<string>
@@ -522,6 +527,7 @@ const attachTileRenderState = (
     farmTerrainMarkerMap: Map<string, FarmBoardProjectionTerrainMarker[]>
     farmInteraction: InteractionFarmSelection | null | undefined
     treeWoodByTile: Map<string, number>
+    millByTile: Map<string, FarmBoardProjectionMill>
   },
 ): FarmBoardProjectionCell[] => {
   const maxStableSelections =
@@ -532,6 +538,8 @@ const attachTileRenderState = (
     if (cell.type !== 'tile' || cell.tileRow === undefined || cell.tileCol === undefined) return cell
     const tileKey = positionKey({ row: cell.tileRow, col: cell.tileCol })
     const isPendingStable = pendingStableSet.has(tileKey)
+    const treeWood = treeWoodByTile.get(tileKey)
+    const mill = millByTile.get(tileKey)
     return {
       ...cell,
       tileKey,
@@ -548,8 +556,9 @@ const attachTileRenderState = (
         stableSelectableSet.has(tileKey) && (!maxStableReached || isPendingStable),
       isPositionSelectable: positionSelectableSet.has(tileKey),
       sowSelectableCrops: sowSelectableMap.get(tileKey) ?? [],
-      isLocked: lockedTileKeys.has(tileKey),
-      treeWood: treeWoodByTile.get(tileKey),
+      isLocked: lockedTileKeys.has(tileKey) && !treeWood && !mill,
+      treeWood,
+      mill,
     }
   })
 }
@@ -820,6 +829,11 @@ export const buildFarmBoardProjection = ({
     farmTerrainMarkerMap,
     farmInteraction,
     treeWoodByTile: new Map((displayPlayer.fruitTrees ?? []).map(tree => [positionKey(tree), tree.wood])),
+    millByTile: new Map((displayPlayer.mills ?? []).map(mill => [positionKey(mill), {
+      cardId: mill.cardId,
+      level: getMillLevel(displayPlayer, mill.cardId),
+      goods: Object.entries(cardPresentation(displayPlayer)[mill.cardId]?.counters ?? {}).filter(([, amount]) => amount > 0),
+    }])),
   })
   return {
     farmCells,

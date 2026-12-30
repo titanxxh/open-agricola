@@ -1278,6 +1278,393 @@ export const majorCardDefinitionsList: readonly (MajorCardDisplay & { kind: 'maj
     "kind": "major"
   },
   {
+    "id": "Major_Irrigation_FoodPress",
+    "name": "Food Press",
+    "deck": "major",
+    "number": 201,
+    "category": "FOOD_PROVIDER",
+    "cost": {
+      "clay": 2
+    },
+    "vp": 1,
+    "extraVp": false,
+    "requiresIrrigation": true,
+    "exchanges": [
+      {
+        "from": {
+          "grain": 1
+        },
+        "to": {
+          "food": 2
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "vegetable": 1
+        },
+        "to": {
+          "food": 2
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "fruit": 1
+        },
+        "to": {
+          "food": 2
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "fruit": 1
+        },
+        "to": {
+          "cider": 1
+        },
+        "max": 1,
+        "triggers": [
+          "harvest"
+        ]
+      }
+    ],
+    "desc": [
+      "[Anytime]",
+      "<GRAIN> <ARROW> 2<FOOD>      <VEGETABLE> <ARROW> 2<FOOD>      <FRUIT> <ARROW> 2<FOOD>",
+      "[Harvest]",
+      "<FRUIT> <ARROW-1X> <CIDER>"
+    ],
+    "kind": "major"
+  },
+  {
+    "id": "Major_Irrigation_FermentationVat",
+    "name": "Fermentation Vat",
+    "deck": "major",
+    "number": 202,
+    "category": "FOOD_PROVIDER",
+    "cost": {
+      "clay": 1,
+      "stone": 3
+    },
+    "vp": 3,
+    "extraVp": false,
+    "requiresIrrigation": true,
+    "exchanges": [
+      {
+        "from": {
+          "grain": 1
+        },
+        "to": {
+          "food": 2
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "vegetable": 1
+        },
+        "to": {
+          "food": 3
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "fruit": 1
+        },
+        "to": {
+          "food": 3
+        },
+        "triggers": [
+          "anytime"
+        ]
+      },
+      {
+        "from": {
+          "fruit": 1
+        },
+        "to": {
+          "cider": 1
+        },
+        "max": 1,
+        "triggers": [
+          "harvest"
+        ]
+      }
+    ],
+    "desc": [
+      "[Anytime]",
+      "<GRAIN> <ARROW> 2<FOOD>      <VEGETABLE> <ARROW> 3<FOOD>      <FRUIT> <ARROW> 3<FOOD>",
+      "[Harvest]",
+      "<FRUIT> <ARROW-1X> <CIDER>"
+    ],
+    "kind": "major"
+  },
+  {
+    "id": "Major_Irrigation_BrineMill",
+    "name": "Brine Mill",
+    "deck": "major",
+    "number": 203,
+    "category": "GOODS_PROVIDER",
+    "cost": {
+      "wood": 1,
+      "reed": 1
+    },
+    "vp": 0,
+    "extraVp": true,
+    "requiresIrrigation": true,
+    "prerequisite": "Free space next to water",
+    "desc": [
+      "__Fishing__ (all players): take the <FOOD> there and/or build 1 canal for free.",
+      "When built and each time another player goes there, if empty: 1/2/2/3 <FOOD> for 1/2/3/4 water sides, 1 canal for 3 or 4. Take it in the harvest.",
+      "2/4 water sides <ARROW-1X> 1/2 <SCORE>"
+    ],
+    "kind": "major"
+  },
+  {
+    "id": "Major_Irrigation_GrainMill",
+    "name": "Grain Mill",
+    "deck": "major",
+    "number": 204,
+    "category": "GOODS_PROVIDER",
+    "cost": {
+      "wood": 1,
+      "clay": 1
+    },
+    "vp": 0,
+    "extraVp": true,
+    "requiresIrrigation": true,
+    "prerequisite": "Free space next to water",
+    "desc": [
+      "__Grain Seeds__ (all players): get 1 <GRAIN> and can then sow <GRAIN>.",
+      "When built and each time another player goes there, if empty: 1/2/2/3 <FOOD> for 1/2/3/4 water sides, 1 <GRAIN> for 3 or 4. Take it in the harvest.",
+      "2/4 water sides <ARROW-1X> 1/2 <SCORE>"
+    ],
+    "kind": "major"
+  },
+  {
+    "id": "Major_Irrigation_CommonMill",
+    "name": "Common Mill",
+    "deck": "major",
+    "number": 205,
+    "category": "GOODS_PROVIDER",
+    "cost": {
+      "wood": 1,
+      "reed": 1
+    },
+    "vp": 0,
+    "extraVp": true,
+    "requiresIrrigation": true,
+    "prerequisite": "Free space next to water",
+    "desc": [
+      "__Day Laborer__ (all players): take the <FOOD> there. The space accumulates 2 <FOOD> each round.",
+      "When built and each time another player goes there, if empty: 1/2/2/3 <FOOD> for 1/2/3/4 water sides, 1 <GRAIN> for 3 or 4. Take it in the harvest.",
+      "2/4 water sides <ARROW-1X> 1/2 <SCORE>"
+    ],
+    "kind": "major"
+  },
+  {
+    "id": "Major_Irrigation_PugMill",
+    "name": "Pug Mill",
+    "deck": "major",
+    "number": 206,
+    "category": "GOODS_PROVIDER",
+    "cost": {
+      "wood": 1,
+      "clay": 1
+    },
+    "vp": 0,
+    "extraVp": true,
+    "requiresIrrigation": true,
+    "prerequisite": "Free space next to water",
+    "desc": [
+      "__Clay Pit__ (all players): take the <CLAY> there. The space accumulates 2 <CLAY> each round.",
+      "When built and each time another player goes there, if empty: 1/2/2/3 <FOOD> for 1/2/3/4 water sides, 1 <CLAY> for 3 or 4. Take it in the harvest.",
+      "2/4 water sides <ARROW-1X> 1/2 <SCORE>"
+    ],
+    "kind": "major"
+  },
+  {
+    "id": "Major_Irrigation_WoodMill",
+    "name": "Wood Mill",
+    "deck": "major",
+    "number": 207,
+    "category": "GOODS_PROVIDER",
+    "cost": {
+      "clay": 2,
+      "stone": 1
+    },
+    "vp": 0,
+    "extraVp": true,
+    "requiresIrrigation": true,
+    "prerequisite": "Free space next to water",
+    "desc": [
+      "__Forest__ (all players): take the <WOOD> there and get 1 <PIG>.",
+      "When built and each time another player goes there, if empty: 1/2/2/3 <FOOD> for 1/2/3/4 water sides, 1 <PIG> for 3 or 4. Take it in the harvest.",
+      "2/4 water sides <ARROW-1X> 1/2 <SCORE>"
+    ],
+    "kind": "major"
+  },
+  {
+    "id": "Major_Irrigation_FiberMill",
+    "name": "Fiber Mill",
+    "deck": "major",
+    "number": 208,
+    "category": "GOODS_PROVIDER",
+    "cost": {
+      "reed": 1,
+      "clay": 1
+    },
+    "vp": 0,
+    "extraVp": true,
+    "requiresIrrigation": true,
+    "prerequisite": "Free space next to water",
+    "desc": [
+      "__Reed Bank__ (all players): take the goods there. The space accumulates 1 <WOOD> and 1 <REED> each round.",
+      "When built and each time another player goes there, if empty: 1/2/2/3 <FOOD> for 1/2/3/4 water sides, 1 <REED> for 3 or 4. Take it in the harvest.",
+      "2/4 water sides <ARROW-1X> 1/2 <SCORE>"
+    ],
+    "kind": "major"
+  },
+  {
+    "id": "Major_Irrigation_CouncilMill",
+    "name": "Council Mill",
+    "deck": "major",
+    "number": 209,
+    "category": "GOODS_PROVIDER",
+    "cost": {
+      "wood": 2,
+      "reed": 1
+    },
+    "vp": 0,
+    "extraVp": true,
+    "requiresIrrigation": true,
+    "prerequisite": "Free space next to water",
+    "desc": [
+      "__Meeting Place__ (all players): become the starting player and/or play 1 minor improvement for 1 building resource less.",
+      "When built and each time another player goes there, if empty: 1/2/2/3 <FOOD> for 1/2/3/4 water sides, 1 <REED> for 3 or 4. Take it in the harvest.",
+      "2/4 water sides <ARROW-1X> 1/2 <SCORE>"
+    ],
+    "kind": "major"
+  },
+  {
+    "id": "Major_Irrigation_FurrowMill",
+    "name": "Furrow Mill",
+    "deck": "major",
+    "number": 210,
+    "category": "GOODS_PROVIDER",
+    "cost": {
+      "wood": 1,
+      "food": 2
+    },
+    "vp": 0,
+    "extraVp": true,
+    "requiresIrrigation": true,
+    "prerequisite": "Free space next to water",
+    "desc": [
+      "__Farmland__ (all players): plow 1 <FIELD>, or pay 2 <FOOD> to plow exactly 2 <FIELD>.",
+      "When built and each time another player goes there, if empty: 1/2/2/3 <FOOD> for 1/2/3/4 water sides, 1 <VEGETABLE> for 3 or 4. Take it in the harvest.",
+      "2/4 water sides <ARROW-1X> 1/2 <SCORE>"
+    ],
+    "kind": "major"
+  },
+  {
+    "id": "Major_Irrigation_GuildMill",
+    "name": "Guild Mill",
+    "deck": "major",
+    "number": 211,
+    "category": "GOODS_PROVIDER",
+    "cost": {
+      "wood": 1,
+      "clay": 2
+    },
+    "vp": 0,
+    "extraVp": true,
+    "requiresIrrigation": true,
+    "prerequisite": "Free space next to water",
+    "desc": [
+      "__Lessons__ (all players): play 1 occupation and then get 1/2/3/4 <FOOD> for at least 1/3/5/7 occupations in play.",
+      "When built and each time another player goes there, if empty: 1/2/2/3 <FOOD> for 1/2/3/4 water sides, 1 <CLAY> for 3 or 4. Take it in the harvest.",
+      "2/4 water sides <ARROW-1X> 1/2 <SCORE>"
+    ],
+    "kind": "major"
+  },
+  {
+    "id": "Major_Irrigation_OrchardMill",
+    "name": "Orchard Mill",
+    "deck": "major",
+    "number": 212,
+    "category": "GOODS_PROVIDER",
+    "cost": {
+      "wood": 1,
+      "reed": 1
+    },
+    "vp": 0,
+    "extraVp": true,
+    "requiresIrrigation": true,
+    "prerequisite": "Free space next to water",
+    "desc": [
+      "__Fruit Utilization__ (all players): play 1 minor improvement, plant fruit trees for 1 <FRUIT> each and/or press <FRUIT> into <CIDER> with a cooking improvement.",
+      "When built and each time another player goes there, if empty: 1/2/2/3 <FOOD> for 1/2/3/4 water sides, 1 <FRUIT> for 3 or 4. Take it in the harvest.",
+      "2/4 water sides <ARROW-1X> 1/2 <SCORE>"
+    ],
+    "kind": "major"
+  },
+  {
+    "id": "Major_Irrigation_CiderMill",
+    "name": "Cider Mill",
+    "deck": "major",
+    "number": 213,
+    "category": "GOODS_PROVIDER",
+    "cost": {
+      "wood": 1,
+      "reed": 1
+    },
+    "vp": 0,
+    "extraVp": true,
+    "requiresIrrigation": true,
+    "prerequisite": "Free space next to water",
+    "desc": [
+      "__Fruit Seeds__ (all players): get 1 <FRUIT> and 1 <CIDER>.",
+      "When built and each time another player goes there, if empty: 1/2/2/3 <FOOD> for 1/2/3/4 water sides, 1 <CIDER> for 3 or 4. Take it in the harvest.",
+      "2/4 water sides <ARROW-1X> 1/2 <SCORE>"
+    ],
+    "kind": "major"
+  },
+  {
+    "id": "Major_Irrigation_DrainageMill",
+    "name": "Drainage Mill",
+    "deck": "major",
+    "number": 214,
+    "category": "GOODS_PROVIDER",
+    "cost": {
+      "wood": 2,
+      "reed": 1
+    },
+    "vp": 0,
+    "extraVp": true,
+    "requiresIrrigation": true,
+    "prerequisite": "Free space next to water",
+    "desc": [
+      "__Irrigation__ (all players): build up to 4 canals for 1 <WOOD> each and then get 1 <CLAY>, <STONE> or <REED>.",
+      "When built and each time another player goes there, if empty: 1/2/2/3 <FOOD> for 1/2/3/4 water sides, 1 canal for 3 or 4. Take it in the harvest.",
+      "2/4 water sides <ARROW-1X> 1/2 <SCORE>"
+    ],
+    "kind": "major"
+  },
+  {
     "id": "Major_CookingHearth1",
     "name": "Cooking Hearth",
     "deck": "major",

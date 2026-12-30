@@ -1,8 +1,14 @@
 import { definePlayerActionCard } from '../card-source'
 import { registerPlayerActionSpace, createPlayerActionSpaces, definePlayerActionSpaceFlow } from '../player-action-space'
+import { registerAdHocAction } from '../../actions/helpers/ad-hoc-action-registry'
+import { dayLaborer } from '../action/common-day-laborer'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'D127_HardworkingMan'
+const PRINTED_DAY_LABORER = 'card_D127_HardworkingMan_day-laborer'
+
+registerAdHocAction({ ...dayLaborer, id: PRINTED_DAY_LABORER })
+
 registerPlayerActionSpace({
   cardId: CARD_ID,
   access: 'owner',
@@ -15,9 +21,13 @@ registerPlayerActionSpace({
       const otherPlayers = state.players.filter((p) => p.id !== player.id)
       return otherPlayers.length > 0 && otherPlayers.every((p) => p.rooms > player.rooms)
     },
-    flowFactory: () => ({
+    flowFactory: ({ state }) => ({
       type: 'or', children: [
-        { type: 'leaf', actionId: 'day-laborer', sourceCard: CARD_ID },
+        {
+          type: 'leaf',
+          actionId: state.enableIrrigation ? PRINTED_DAY_LABORER : dayLaborer.id,
+          sourceCard: CARD_ID,
+        },
         { type: 'leaf', actionId: 'construct', sourceCard: CARD_ID },
         { type: 'leaf', actionId: 'improvement', sourceCard: CARD_ID, params: { types: ['major'] } },
       ],

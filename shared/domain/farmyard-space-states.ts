@@ -47,13 +47,13 @@ export const normalizeFarmyardSpaceStates = (input: unknown): FarmyardSpaceState
 export const getFarmyardSpaceStates = (player: Pick<PlayerState, 'farmyardSpaceStates'>) =>
   player.farmyardSpaceStates ?? []
 
-type OccupiedSpaces = Pick<PlayerState, 'farmyardSpaceStates' | 'fruitTrees'>
+type OccupiedSpaces = Pick<PlayerState, 'farmyardSpaceStates' | 'fruitTrees' | 'mills'>
 
-const getFruitTreeKeys = (player: OccupiedSpaces) => (player.fruitTrees ?? []).map(positionKey)
+const getTreeAndMillKeys = (player: OccupiedSpaces) => [...player.fruitTrees ?? [], ...player.mills ?? []].map(positionKey)
 
 export const getBlockedFarmyardSpaceKeys = (player: OccupiedSpaces) =>
   new Set([
-    ...getFruitTreeKeys(player),
+    ...getTreeAndMillKeys(player),
     ...getFarmyardSpaceStates(player)
       .filter((state) => state.blocksPlacement === true)
       .map((state) => state.spaceKey),
@@ -68,7 +68,7 @@ export const getPastureBorderKeys = (player: Pick<PlayerState, 'farmyardSpaceSta
 
 export const getPlacementBlockedFarmyardSpaceKeys = (player: OccupiedSpaces) =>
   new Set([
-    ...getFruitTreeKeys(player),
+    ...getTreeAndMillKeys(player),
     ...getFarmyardSpaceStates(player)
       .filter((state) =>
         state.blocksPlacement === true ||

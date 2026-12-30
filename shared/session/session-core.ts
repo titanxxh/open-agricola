@@ -29,6 +29,7 @@ import type {
   ActionChoiceOption,
   ActionExecutionContext,
   ActionFlow,
+  ActionDefinition,
   ActionSpace,
   ActionExecutionResult,
   AnytimeAction,
@@ -1058,8 +1059,9 @@ export class GameCore {
 
   private syncDynamicActionSpaces() {
     for (const space of this.state.actionSpaces) {
-      const registered = this.registry.get(space.id)
-      if (!registered || (registered !== space && getPlayerActionSpaceConfig(space.id))) {
+      const registered: ActionDefinition & Pick<ActionSpace, 'coveredBy'> | undefined = this.registry.get(space.id)
+      if (!registered || (registered !== space
+        && (getPlayerActionSpaceConfig(space.id) || space.coveredBy !== undefined || registered.coveredBy !== undefined))) {
         this.registry.register(space)
       }
     }

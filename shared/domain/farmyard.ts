@@ -80,6 +80,7 @@ export type PlayerFarmState = {
   farmTerrain?: PlayerState['farmTerrain']
   canals?: PlayerState['canals']
   fruitTrees?: PlayerState['fruitTrees']
+  mills?: PlayerState['mills']
   fenceSegments: FenceSegment[]
   pastures: Pasture[]
 }

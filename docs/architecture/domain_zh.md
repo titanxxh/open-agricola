@@ -39,6 +39,7 @@ shared/domain/
 - Farmyard Extension 扩展共享几何；所有农场读取方都使用动态形状。
 - Irrigation 水渠（[ADR 0073](../adr/0073-irrigation-variant-behind-a-switch.md)）是 `PlayerState.canals` 中的边 ID，由 `canals` 农场操作提交。水渠不是围栏，可以与围栏共用一条边。只有 `shared/domain/canals.ts` 回答一格有多少水（`countTileWater()`，含河流）、下一步可建哪些边、一次选择是否合法；未启用该扩展时没有 `canals`，计数恒为零。`countPastureWater()` 计算整块牧场的水量；`hasWaterForSowing()` 决定田能否播种，卡牌田始终放行；卡牌开放的非田格不需要水。播种谷物或蔬菜时，田上按水边数放置 `Field.food`；`shared/domain/field.ts` 负责归还：每个田间阶段 1 份，最后一个作物离开时归还全部。每条会清空农场田的代码路径都调用 `takeFoodFromEmptiedField()`，并以 `resource.moved` 记录这些食物。测试：`shared/domain/__tests__/canals.test.ts`、`server/__tests__/irrigation-canals-session.test.ts`、`server/__tests__/irrigation-harvest-session.test.ts`。
 - Irrigation 果树是 `PlayerState.fruitTrees`，由 `fruit-trees` 农场操作提交，所在格算已使用。`shared/domain/fruit-trees.ts` 计算种植、生长（每个水边 1 木材，最多 4，超过时产 1 水果）和砍伐。`farmyard-geometry.ts` 的 `getNextConnectedPositions()` 与 `keepConnectedPositions()` 供所有要求相连的农场格选择使用。`shared/irrigation/tree-cutting.ts` 判断在取暖、喂养和终局计分前是否值得提供砍树。测试：`shared/domain/__tests__/fruit-trees.test.ts`、`server/__tests__/irrigation-fruit-session.test.ts`、`server/__tests__/irrigation-fruit-cards-session.test.ts`。
+- Irrigation 磨坊是 `PlayerState.mills`，由 `mill` 农场操作提交。`shared/cards/helpers/mill.ts` 把磨坊放到有水的可用空格。`shared/domain/mills.ts` 按水边数推导等级；浏览器引用它，因此它只读取。`pledged-improvement.ts` 的 `canImprovementLeave()` 禁止已放置的磨坊离场。测试：`server/__tests__/irrigation-mills-session.test.ts`。
 
 **动物。**
 

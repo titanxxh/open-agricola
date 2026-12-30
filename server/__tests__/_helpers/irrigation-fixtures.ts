@@ -1,6 +1,8 @@
 import { expect } from 'vitest'
 import type { GameSession, SessionResponse } from '../../game/authoritative-session'
-import type { GameState, PlayerState } from '../../../shared/contract/types'
+import { coverActionSpace } from '../../../shared/cards/action-space-cover'
+import { irrigationMillIds } from '../../../shared/cards/major/supply'
+import type { FarmTilePosition, GameState, PlayerState } from '../../../shared/contract/types'
 import type { InitialStateOptions } from '../../../shared/session/state-bootstrap'
 import { markAllWorkersUsed } from '../../../shared/domain/player'
 import { createWorkSession } from './session-fixtures'
@@ -48,4 +50,36 @@ export const answerHarvest = (session: GameSession, started = session.performRou
     else throw new Error(`Unexpected harvest interaction: ${request.kind}`)
   }
   throw new Error('The harvest did not finish')
+}
+
+export const mill = (name: string) => `Major_Irrigation_${name}Mill`
+export const riverTile: FarmTilePosition = { row: 0, col: 4 }
+export const canalsForLevel = (level: number) => ['H-1-4', 'V-0-4', 'H-0-4'].slice(0, level - 1)
+
+export const space = (state: GameState, id: string) => state.actionSpaces.find(entry => entry.id === id)!
+export const offerMills = (state: GameState, ...names: string[]) => {
+  const others = (id: string) => !irrigationMillIds.includes(id)
+  const cardIds = names.map(mill)
+  if (state.majorImprovementSupply) {
+    state.majorImprovementSupply = [
+      ...state.majorImprovementSupply.filter(stack => others(stack.visibleId ?? '')),
+      ...cardIds.map(id => ({ stackId: id, familyId: id, visibleId: id, cardIds: [id] })),
+    ]
+  }
+  state.availableMajorImprovements = [...state.availableMajorImprovements.filter(others), ...cardIds]
+}
+
+export const ownMill = (
+  state: GameState, seat: number, name: string, spaceId: string,
+  { level = 1, tile = riverTile, goods }: { level?: number; tile?: FarmTilePosition; goods?: Record<string, number> } = {},
+) => {
+  const player = state.players[seat]!
+  const cardId = mill(name)
+  offerMills(state)
+  player.improvements.push(cardId)
+  player.playedCards.push(`major:${cardId}`)
+  player.mills = [...player.mills ?? [], { cardId, ...tile }]
+  player.canals = [...new Set([...player.canals ?? [], ...canalsForLevel(level)])]
+  if (goods) player.cardStates[cardId] = { counters: { ...goods } }
+  coverActionSpace(space(state, spaceId), cardId)
 }

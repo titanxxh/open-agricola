@@ -130,3 +130,6 @@ export const getPrintedImprovementVp = (cardId: string): number => {
   const vp = isMajorCardId(cardId) ? getMajorCard(cardId)?.vp : getRegisteredMinorImprovement(cardId)?.vp
   return typeof vp === 'number' && Number.isFinite(vp) ? vp : 0
 }
+
+export const countOccupations = (player: PlayerState) =>
+  player.occupationPlayed.length + (player.extraOccupationsFromCards?.length ?? 0)

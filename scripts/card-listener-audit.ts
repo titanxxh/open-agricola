@@ -3,6 +3,7 @@ import ts from 'typescript'
 import { moorSpecialActionCardDefinitions } from '../shared/moor/special-action-cards'
 import { createActionSpaces } from '../shared/actions'
 import { createMoorActionSpaces } from '../shared/moor/action-spaces'
+import { irrigationActionDefinitions } from '../shared/irrigation/action-spaces'
 import { createSeasonActionSpaces } from '../shared/seasons/action-spaces'
 import { getRegisteredPlayerActionSpaceIds } from '../shared/cards/player-action-space'
 import { listenerContractError } from '../shared/cards/listener-contract'
@@ -14,6 +15,7 @@ export function collectBoardActionSpaceIds(): string[] {
     ...createActionSpaces().map(space => space.id),
     ...Array.from({ length: 6 }, (_, index) => createMoorActionSpaces(index + 1)).flat().map(space => space.id),
     ...createSeasonActionSpaces().map(space => space.id),
+    ...irrigationActionDefinitions.map(space => space.id),
     ...getRegisteredPlayerActionSpaceIds(),
   ])].sort()
 }

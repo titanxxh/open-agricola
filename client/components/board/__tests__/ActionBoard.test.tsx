@@ -25,6 +25,7 @@ import { registerLanguagePack } from '../../../../shared/i18n'
 import { createActionSpaces } from '../../../../shared/actions'
 import { createMoorActionSpaces } from '../../../../shared/moor/action-spaces'
 import { createBaseActionDescriber } from '../../../../shared/actions/base-description'
+import { coverActionSpace } from '../../../../shared/cards/action-space-cover'
 import {
   loadCardsManifest,
   type CardsManifestPayload,
@@ -244,6 +245,36 @@ describe('ActionBoard', () => {
       expect(description, id).not.toBeNull()
       for (const icon of icons) expect(description?.querySelector(`.res-icon-${icon}`), `${id}: ${icon}`).not.toBeNull()
     }
+  })
+
+  it('marks a space covered by a mill and shows its changed action', () => {
+    vi.stubGlobal('ResizeObserver', class {
+      observe() {}
+      disconnect() {}
+    })
+    const owner = createPlayer('p1', 'Ann', 'blue')
+    const covered = { forest: 'Major_Irrigation_WoodMill', 'day-laborer': 'Major_Irrigation_CommonMill', fishing: 'Major_Irrigation_BrineMill' }
+    owner.mills = Object.values(covered).map((cardId, row) => ({ cardId, row, col: 4 }))
+    const state = createInitialState(6069, { enableIrrigation: true })
+    for (const [id, cardId] of Object.entries(covered)) coverActionSpace(state.actionSpaces.find(space => space.id === id)!, cardId)
+    state.actionSpaces.find(({ id }) => id === 'day-laborer')!.resources.food = 4
+    const describe = createBaseActionDescriber(state)
+    const { container } = render(<ActionBoard locale="en"
+      baseActions={state.actionSpaces.map(space => ({ ...space, baseDescriptionPreview: describe(space) }))}
+      roundSlots={[]} currentPlayer={owner} players={[owner]} futureMeeples={[]}
+      canTakeAction={() => true} takeAction={vi.fn()} currentRound={1} devMode={false} />)
+    const at = (id: string) => container.querySelector(`[data-action-id="${id}"]`)!
+    const marker = screen.getByRole('img', { name: 'Wood Mill (Ann)' })
+    expect(at('forest').contains(marker)).toBe(true)
+    expect(marker.getAttribute('data-player-color')).toBe('blue')
+    expect(at('clay-pit').querySelector('.action-space-mill')).toBeNull()
+    expect(at('forest').querySelector('.action-desc .gain-res-icon.res-icon-wood')).not.toBeNull()
+    expect(at('forest').querySelector('.action-desc .res-icon-boar')).not.toBeNull()
+    expect(at('fishing').querySelector('.action-desc .res-icon-canal')).not.toBeNull()
+    expect(at('day-laborer').querySelector('.action-desc')?.textContent).toBe('2')
+    expect(at('day-laborer').querySelector('.resource-holder')?.getAttribute('data-n')).toBe('4')
+    fireEvent.mouseEnter(at('forest'))
+    expect(document.querySelector('.round-action-tooltip')?.textContent).toContain('Wood Mill (Ann)Take the wood here and get 1 wild boar.')
   })
 
   it.each([['en', 'needs a cooking improvement'], ['zh', '需要带烹饪符号的改良']] as const)(
@@ -777,8 +808,8 @@ describe('ActionBoard', () => {
   })
 
   it.each([
-    ['grain-utilization', 'en', 'Rules', 'Taking this space moves the Start Player Marker immediately'],
-    ['test-supplemental-rules', 'zh', '规则补充', '使用此格会立即转移起始玩家标记'],
+    ['grain-utilization', 'en', 'Rules', 'The Start Player Marker moves immediately'],
+    ['test-supplemental-rules', 'zh', '规则补充', '起始玩家标记会立即转移'],
   ] as const)('renders supplemental rules in the %s tooltip', (id, locale, label, rules) => {
     vi.stubGlobal('ResizeObserver', class {
       observe() {}

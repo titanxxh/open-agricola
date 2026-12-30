@@ -64,6 +64,7 @@ export type CardMeta = {
   placesFutureRoundGoods?: boolean
   mustBePlayedViaMinorAction?: boolean
   requiresFarmersOfTheMoor?: boolean
+  requiresIrrigation?: boolean
   heatingRoomDiscount?: number
   heatingFuelCap?: number
   heatingWoodToFuelDiscount?: number
@@ -98,7 +99,7 @@ const META_FIELDS = new Set([
   'standardCookery', 'fireplaceIdentity', 'cookingHearthIdentity', 'ovenIdentity', 'firewoodBuildTrigger', 'joineryIdentity', 'potteryIdentity', 'basketmakerIdentity', 'replacesPotteryBonus', 'wellIdentity',
   'preventsHandDiscard', 'forbidsHarvestFieldPhaseSkip', 'animalHolder', 'blocksHouseAnimalZones', 'blocksRenovation',
   'waresSalesmanGains', 'placesFutureRoundGoods', 'mustBePlayedViaMinorAction',
-  'requiresFarmersOfTheMoor', 'heatingRoomDiscount', 'heatingFuelCap',
+  'requiresFarmersOfTheMoor', 'requiresIrrigation', 'heatingRoomDiscount', 'heatingFuelCap',
   'heatingWoodToFuelDiscount',
   'moorSpecialActionBonuses',
   'mustBePlayedViaMajorImprovementAction', 'alsoCountsAs', 'cardField',

@@ -1671,6 +1671,24 @@ describe('FarmBoard', () => {
     expect(screen.getByLabelText('Cider: 1')).toBeTruthy()
   })
 
+  it('shows a mill with its water sides and the goods on it', () => {
+    const player = createPlayer('p1', 'Player 1', 'red')
+    player.canals = ['H-1-4', 'V-0-4']
+    player.mills = [{ row: 0, col: 4, cardId: 'Major_Irrigation_PugMill' }]
+    Object.assign(player, { cardStatePresentation: { Major_Irrigation_PugMill: { counters: { food: 2, clay: 1, canal: 0 } } } })
+    const { farmCells } = buildFarmBoardProjection({
+      displayPlayer: player,
+      interaction: { stateId: 'idle', allowedCommands: [], anytimeActions: [] },
+      selectionInteraction: null,
+      farmInteraction: null,
+    })
+    render(<FarmBoard {...createFarmBoardProps(player, { farmCells })} />)
+    const tile = screen.getByLabelText('Pug Mill, 3 water sides, 2 Food, 1 Clay')
+    expect(tile.querySelector('.farm-mill')?.getAttribute('data-mill-level')).toBe('3')
+    expect(tile.querySelector('.farm-mill-level')?.textContent).toBe('3')
+    expect(tile.querySelector('.farm-mill-goods')?.textContent).toBe('21')
+  })
+
   it('offers only the spaces connected to a fruit tree while trees are planted', () => {
     const player = createPlayer('p1', 'Player 1', 'red')
     const { farmCells } = buildFarmBoardProjection({

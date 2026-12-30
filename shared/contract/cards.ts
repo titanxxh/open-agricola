@@ -85,6 +85,7 @@ export type CardDefinition = {
   placesFutureRoundGoods?: boolean
   mustBePlayedViaMinorAction?: boolean
   requiresFarmersOfTheMoor?: boolean
+  requiresIrrigation?: boolean
   heatingRoomDiscount?: number
   heatingFuelCap?: number
   heatingWoodToFuelDiscount?: number

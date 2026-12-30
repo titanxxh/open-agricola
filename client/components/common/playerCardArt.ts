@@ -25,8 +25,10 @@ export const classicCardArtPath = (cardId: string): string | undefined => {
   return match ? `/assets/classic/${match[1]}/${match[1]}${match[2]}.png` : undefined
 }
 
+export const hasNoPrintedArt = (cardId: string): boolean => cardId.startsWith('Major_Irrigation_')
+
 export const officialCardArtPath = (cardId: string, cardType: CardType): string | undefined => {
-  if (cardType === 'major') return moorMajorArtPath(cardId) ?? MAJOR_ICON_SPRITE_PATH
+  if (cardType === 'major') return moorMajorArtPath(cardId) ?? (hasNoPrintedArt(cardId) ? undefined : MAJOR_ICON_SPRITE_PATH)
   const classic = classicCardArtPath(cardId)
   if (classic) return classic
   const numbering = officialCardDisplayNumber(cardId)

@@ -36,12 +36,14 @@ export const isMinorImprovementEligibleForAction = (
 
 export const canPlayMajor = (
   state: GameState,
+  player: PlayerState,
   improvementId: string,
   allowedPurchases?: string[],
 ): boolean => {
   if (!isMajorImprovementAvailable(state, improvementId)) return false
   if (allowedPurchases && !allowedPurchases.includes(improvementId)) return false
-  return true
+  const improvement = getMajorCard(improvementId)
+  return improvement === undefined || meetsCardPrerequisites(player, improvement, state.round, state)
 }
 
 export const canPlayMinor = (
@@ -428,7 +430,7 @@ export const createImprovementChoiceQuery = (context: ActionAvailabilityContext)
   return {
     policyFor,
     canBuy,
-    canBuyFromMajorSupply: (id: string, allowed?: string[]) => canPlayMajor(state, id, allowed) && canBuy('major', id),
+    canBuyFromMajorSupply: (id: string, allowed?: string[]) => canPlayMajor(state, player, id, allowed) && canBuy('major', id),
     canBuyFromMinorHand: (id: string, types?: readonly ImprovementType[], allowed?: string[], trueAction?: boolean) =>
       canPlayMinor(state, player, id, types, allowed, trueAction) && canBuy('minor', id),
   }

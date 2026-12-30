@@ -377,8 +377,8 @@ export const sowAction: ActionDefinition = {
     if (
       ctx.actionContext?.autoResolveSingleSelection === true &&
       farm.farmType === 'sow' &&
-      farm.minSelections === 1 &&
-      farm.maxSelections === 1 &&
+      farm.minSelections !== 0 &&
+      farm.maxSelections !== 0 &&
       farm.selectableFields.length === 1 &&
       farm.selectableFields[0]!.allowedCrops.length === 1
     ) {
