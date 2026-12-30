@@ -4,7 +4,7 @@ import { collectCardsAs } from '../cards/helpers/card-type'
 import { getReturnHomePlacements } from '../cards/helpers/round-placement'
 import { getRoundActionSlot } from '../cards/helpers/round-action-topology'
 import { inactiveWorkersInSupply, familySize } from '../domain/player'
-import { getLogicalFields } from '../cards/helpers/card-field'
+import { countFieldGoods, getLogicalFields } from '../cards/helpers/card-field'
 import { readCardExtraData, isCardFlagged } from '../cards/helpers/card-state'
 
 export const evaluateRuleAmount = (state: GameState, player: PlayerState, amount: RuleAmount, sourceCard?: string): number => {
@@ -13,7 +13,7 @@ export const evaluateRuleAmount = (state: GameState, player: PlayerState, amount
     case 'supply': return player.resources[amount.resource] ?? 0
     case 'fields': return getLogicalFields(player).filter(field => field.stacks.some(stack => stack.kind === amount.crop)).length
     case 'family': return familySize(player)
-    case 'crop-total': return getLogicalFields(player).reduce((count, field) => count + field.stacks.reduce((total, stack) => total + stack.remaining, 0), 0)
+    case 'crop-total': return getLogicalFields(player).reduce((count, field) => count + countFieldGoods(field), 0)
     case 'major-improvements': return collectCardsAs(player, 'major').length
     case 'card-fact': {
       const value = sourceCard ? readCardExtraData<unknown>(player, sourceCard, amount.fact) ?? player.cardStates[sourceCard]?.counters?.[amount.fact] : undefined

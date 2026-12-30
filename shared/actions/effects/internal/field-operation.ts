@@ -107,7 +107,9 @@ export const fieldOperationAction: ActionDefinition = {
     }
     const selected = raw.map(key => findField(context.player, key))
     if (selected.some(field => !field)) return { type: 'fail', errorKey: 'log.actionFail' }
-    const mutations = mutateLogicalFields(context.state, context.player, { sourceCard: context.sourceCard, eventSink: context.eventSink })
+    const mutations = mutateLogicalFields(context.state, context.player, {
+      sourceCard: context.sourceCard, eventSink: context.eventSink, discardsFieldFood: operation.kind === 'discard-all',
+    })
     const children: ActionFlow[] = []
     for (const field of selected) {
       if (!field) return { type: 'fail', errorKey: 'log.actionFail' }

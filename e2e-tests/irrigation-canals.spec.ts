@@ -1,12 +1,23 @@
 // @covers client/components/board/
 // @covers shared/irrigation/
 import { devices, expect, test, type APIRequestContext, type Page, type TestInfo } from '@playwright/test'
-import { createWorkSession } from '../server/__tests__/_helpers/session-fixtures'
+import { createWorkSession, revealRoundSpaces } from '../server/__tests__/_helpers/session-fixtures'
 import { serializeState } from '../shared/session/serialization'
-import type { SessionResponse } from '../shared/contract/types'
+import type { GameState, SessionResponse } from '../shared/contract/types'
 import { browserRequestHeaders, BACKEND_URL } from './fixtures'
 
-async function prepare(page: Page, request: APIRequestContext, options: { playerCount: number; moor?: boolean }, locale = 'en') {
+const oneCanal = (state: GameState) => {
+  state.players[0]!.resources.wood = 5
+  state.players[0]!.canals = ['H-2-4']
+  state.players[0]!.fenceSegments = [{ edge: 'H-2-4', type: 'fence', source: { kind: 'own', ownerPlayerId: 'p1' } }]
+}
+
+async function prepare(
+  page: Page,
+  request: APIRequestContext,
+  options: { playerCount: number; moor?: boolean },
+  configure: (state: GameState) => void = oneCanal,
+) {
   const setup = {
     playerCount: options.playerCount,
     enableFarmersOfTheMoor: options.moor === true,
@@ -15,17 +26,13 @@ async function prepare(page: Page, request: APIRequestContext, options: { player
   expect((await request.post(`${BACKEND_URL}/api/game/new-sandbox`, {
     headers: browserRequestHeaders(), data: { ...setup, seed: 73, customCardIds: [] },
   })).ok()).toBe(true)
-  const fixture = createWorkSession({ seed: 73, options: { ...setup, enableIrrigation: true }, configure: state => {
-    state.players[0]!.resources.wood = 5
-    state.players[0]!.canals = ['H-2-4']
-    state.players[0]!.fenceSegments = [{ edge: 'H-2-4', type: 'fence', source: { kind: 'own', ownerPlayerId: 'p1' } }]
-  } })
+  const fixture = createWorkSession({ seed: 73, options: { ...setup, enableIrrigation: true }, configure })
   try {
     expect((await request.post(`${BACKEND_URL}/api/game/load`, { headers: browserRequestHeaders(),
       data: { state: fixture.withCtx(() => serializeState(fixture.state, { actionHooks: fixture.actionHooks })) },
     })).ok()).toBe(true)
   } finally { fixture.dispose() }
-  await page.addInitScript(value => localStorage.setItem('open-agricola-locale-v2', value), locale)
+  await page.addInitScript(value => localStorage.setItem('open-agricola-locale-v2', value), 'en')
   await page.goto('/?page=game&player=p1&embedded=1&devMode=1')
   await expect(page.locator('.game-layout')).toBeVisible()
 }
@@ -102,4 +109,38 @@ test.describe('phone', () => {
     await prepare(page, request, { playerCount: 2 })
     await buildTwoCanals(page, testInfo)
   })
+})
+
+test('sows only the watered field and moves animals to a watered pasture', async ({ page, request }, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await prepare(page, request, { playerCount: 2, moor: true }, state => {
+    revealRoundSpaces(state, 'grain-utilization')
+    const [player] = state.players
+    Object.assign(player!.resources, { grain: 2, food: 10, sheep: 2 })
+    player!.farmTerrain = []
+    player!.canals = ['H-1-4']
+    player!.fields = [{ row: 0, col: 1, stacks: [] }, { row: 0, col: 4, stacks: [] }]
+    player!.pastures = [
+      { id: 'wet', tiles: [{ row: 1, col: 4 }], animalType: null, animalCount: 0 },
+      { id: 'dry', tiles: [{ row: 2, col: 2 }], animalType: 'sheep', animalCount: 2 },
+    ]
+    player!.fenceSegments = ['H-1-4', 'H-2-4', 'V-1-4', 'V-1-5', 'H-2-2', 'H-3-2', 'V-2-2', 'V-2-3'].map(edge => (
+      { edge, type: 'fence', source: { kind: 'own', ownerPlayerId: 'p1' } }))
+  })
+  const tile = (key: string) => farm(page).locator(`[data-farm-tile-key="${key}"]`)
+
+  const opened = await sendAndRead(page, '/api/game/action', () => page.locator('.action-board [data-action-id="grain-utilization"] button').first().click())
+  expect(opened.ok, opened.error).toBe(true)
+  await expect(tile('0-4').getByRole('radiogroup')).toBeVisible()
+  await expect(tile('0-1').getByRole('radiogroup')).toHaveCount(0)
+  await tile('0-4').getByTitle('Grain').click()
+  const sown = await sendAndRead(page, '/api/game/commit-selection', () => page.locator('.interaction-bar [data-choice-value="confirm"]').click())
+  expect(sown.ok, sown.error).toBe(true)
+  await expect(tile('0-4').locator('.field-food')).toHaveText('2')
+  await farm(page).screenshot({ path: testInfo.outputPath('irrigation-sown.png') })
+
+  const moving = await sendAndRead(page, '/api/game/anytime', () => page.locator('.anytime-bar').getByRole('button', { name: 'Reorganize Animals' }).click())
+  expect(moving.ok, moving.error).toBe(true)
+  await expect(page.locator('.interaction-bar')).toContainText('Animals breed only in pastures with water')
+  await page.screenshot({ path: testInfo.outputPath('irrigation-rearrange.png') })
 })

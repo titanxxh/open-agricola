@@ -268,7 +268,9 @@ const buildBodyModel = (input: InteractionBarPresentationInput): InteractionBarB
     return {
       kind: 'animalReorg',
       title: textKey('ui.interactionReorgAnimalsTitle'),
-      subtitle: textKey('ui.interactionReorgAnimalsSubtitle'),
+      subtitle: textKey(pending.animalReorg.breedsWithWater
+        ? 'ui.interactionReorgWateredBreedingSubtitle'
+        : 'ui.interactionReorgAnimalsSubtitle'),
     }
   }
   if (pending.resourceBatchExchangeSelect) return { kind: 'resourceBatchExchangeSelect' }

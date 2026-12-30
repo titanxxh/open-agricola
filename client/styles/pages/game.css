@@ -4484,6 +4484,19 @@
 .field-crop-icon:first-child {
   margin-bottom: 0;
 }
+.field-food {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  margin-bottom: 3px;
+  padding: 0 3px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.88);
+  color: #4a3415;
+  font-size: clamp(9px, calc(var(--tile, 60px) * 0.18), 15px);
+  font-weight: 700;
+  line-height: 1.2;
+}
 .pasture-info {
   position: absolute;
   right: calc(var(--tile, 60px) * 0.04);

@@ -58,7 +58,8 @@ export const normalizeCardStatePresentation = (value: unknown): CardStatePresent
     const data = record(entry)
     const stacks = Array.isArray(data?.stacks) ? data.stacks.flatMap((stack) => crop(stack) ?? []) : []
     return Number.isInteger(data?.row) && Number.isInteger(data?.col) && stacks.length > 0
-      ? [{ row: Number(data?.row), col: Number(data?.col), stacks }] : []
+      ? [{ row: Number(data?.row), col: Number(data?.col), stacks,
+        ...(integer(data?.food) > 0 ? { food: integer(data?.food) } : {}) }] : []
   })
   if (Array.isArray(input.animalMarkers)) out.animalMarkers = input.animalMarkers.flatMap((marker) => {
     const data = record(marker)

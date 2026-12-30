@@ -58,6 +58,32 @@ export const countTileWater = (farm: Pick<PlayerState, 'canals'>, tile: FarmTile
     ? 0
     : tileEdgeIds(tile).filter(edge => riverEdges.has(edge) || farm.canals!.includes(edge)).length
 
+export const countPastureWater = (
+  farm: Pick<PlayerState, 'canals'>,
+  tiles: readonly FarmTilePosition[],
+): number => {
+  if (farm.canals === undefined) return 0
+  const canals = new Set(farm.canals)
+  return [...new Set(tiles.flatMap(tileEdgeIds))].filter(edge => riverEdges.has(edge) || canals.has(edge)).length
+}
+
+type FieldFarm = Pick<PlayerState, 'canals' | 'fields' | 'pastures'>
+
+const getFieldTiles = ({ fields, pastures }: FieldFarm, tile: FarmTilePosition): readonly FarmTilePosition[] => {
+  const includesTile = (tiles: readonly FarmTilePosition[] = []) =>
+    tiles.some(entry => positionKey(entry) === positionKey(tile))
+  return includesTile(fields) ? [tile] : pastures.find(({ tiles }) => includesTile(tiles))?.tiles ?? [tile]
+}
+
+export const countFieldWater = (farm: FieldFarm, tile: FarmTilePosition): number =>
+  countPastureWater(farm, getFieldTiles(farm, tile))
+
+export const hasWaterForSowing = (
+  farm: FieldFarm & Pick<PlayerState, 'farmyardExtensions'>,
+  tile: FarmTilePosition,
+): boolean =>
+  farm.canals === undefined || !getFarmyardTileKeySet(farm).has(positionKey(tile)) || countFieldWater(farm, tile) > 0
+
 export const countCanalsLeftInSupply = (players: readonly Pick<PlayerState, 'canals'>[]): number =>
   Math.max(0, CANAL_SUPPLY - players.reduce((built, player) => built + (player.canals?.length ?? 0), 0))
 

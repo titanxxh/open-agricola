@@ -1,4 +1,5 @@
 import { commitFarmOperation } from '../../domain/farm-operations'
+import { canMoveAnimalsToWater } from './breed'
 import { areZoneOccupancyLimitsSatisfied } from '../../contract/animal-zone-occupancy'
 import { largestZoneCapacity, zoneRoomFor } from '../../contract/animal-zone-capacity'
 import { buildAnimalReorgRequest } from '../../domain/animal-reorg'
@@ -505,4 +506,18 @@ export const reorganizeAction: ActionDefinition = {
     }
     return { type: 'ok' }
   },
+}
+
+export const rearrangeAnimalsAction: ActionDefinition = {
+  id: 'rearrange-animals',
+  nameKey: 'actions.anytime-reorg.name',
+  descriptionKey: 'actions.anytime-reorg.description',
+  roundAvailable: 1,
+  gainPerRound: {},
+  anytime: true,
+  canBeExecutedByPlayer: canMoveAnimalsToWater,
+  execute: () => ({
+    type: 'flow',
+    flow: { type: 'leaf', actionId: 'reorganize', actionContext: { trigger: 'anytime' } },
+  }),
 }

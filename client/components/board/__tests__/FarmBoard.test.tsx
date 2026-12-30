@@ -1636,6 +1636,24 @@ describe('FarmBoard', () => {
     expect(updateSowSelection).toHaveBeenCalledExactlyOnceWith(tiles[0], 'vegetable')
   })
 
+  it('shows the food that lies on a sown field', () => {
+    const player = createPlayer('p1', 'Player 1', 'red')
+    player.fields = [
+      { row: 0, col: 4, stacks: [{ kind: 'grain', remaining: 3 }], food: 2 },
+      { row: 0, col: 3, stacks: [{ kind: 'grain', remaining: 1 }] },
+    ]
+    const { farmCells } = buildFarmBoardProjection({
+      displayPlayer: player,
+      interaction: { stateId: 'idle', allowedCommands: [], anytimeActions: [] },
+      selectionInteraction: null,
+      farmInteraction: null,
+    })
+    const { container } = render(<FarmBoard {...createFarmBoardProps(player, { farmCells })} />)
+    expect(screen.getByLabelText('Grain 3 · Food 2').querySelector('.field-food')?.textContent).toBe('2')
+    expect(screen.getByLabelText('Grain 1')).toBeTruthy()
+    expect(container.querySelectorAll('.field-food')).toHaveLength(1)
+  })
+
   it('renders a recorded held-worker overlay', () => {
     const player: PlayerState = {
       ...createPlayer('p1', 'Player A', 'red'),

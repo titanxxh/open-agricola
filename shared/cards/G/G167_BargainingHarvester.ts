@@ -1,7 +1,6 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardImpl } from '../registry'
-import { getReapedCropAmount } from '../../actions/helpers/reap-listener'
-import { FIELD_CROPS } from '../../contract/field-crops'
+import { countReapedGoods } from '../../actions/helpers/reap-listener'
 import { animalKeysForState } from '../../contract/animals'
 import { gainLeaf } from '../helpers/pay-gain-node'
 
@@ -11,7 +10,7 @@ const cardImpl = {
   listeners: [{
     id: CARD_ID + '-produce', cardIds: [CARD_ID], actions: ['reap'], phases: ['after'], mandatory: true,
     handler: ctx => {
-      const n = FIELD_CROPS.reduce((sum, crop) => sum + getReapedCropAmount(ctx, crop), 0)
+      const n = countReapedGoods(ctx)
       if (!n) return
       if (n < 4) return {
         sourceCard: CARD_ID, flow: gainLeaf(CARD_ID, n === 1 ? { food: 1 } : n === 2 ? { sheep: 1 } : { boar: 1 }),

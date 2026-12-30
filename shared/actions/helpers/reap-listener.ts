@@ -18,11 +18,12 @@ export type ReapListenerOptions = {
   trigger?: ReapTrigger
   sourceCard?: string
   afterCompletion?: 'manual' | 'action'
+  fieldFood?: number
 }
 
 type ReapCrop = FieldCrop
 export type ReapedCropAmounts = Partial<Record<ReapCrop, number>>
-export type ReapReceipt = { reapedCropAmounts: ReapedCropAmounts; trigger: ReapTrigger; sourceCard?: string }
+export type ReapReceipt = { reapedCropAmounts: ReapedCropAmounts; fieldFood?: number; trigger: ReapTrigger; sourceCard?: string }
 
 export const getReapedCropAmount = (context: CardListenerContext, crop: ReapCrop): number => {
   const extraData = context.result && 'extraData' in context.result ? context.result.extraData : context.extraData
@@ -30,6 +31,12 @@ export const getReapedCropAmount = (context: CardListenerContext, crop: ReapCrop
   if (!amounts || typeof amounts !== 'object') return 0
   const amount: unknown = Reflect.get(amounts, crop)
   return typeof amount === 'number' ? amount : 0
+}
+
+export const countReapedGoods = (context: CardListenerContext): number => {
+  const extraData = context.result && 'extraData' in context.result ? context.result.extraData : context.extraData
+  const fieldFood = typeof extraData?.fieldFood === 'number' ? extraData.fieldFood : 0
+  return FIELD_CROPS.reduce((sum, crop) => sum + getReapedCropAmount(context, crop), fieldFood)
 }
 
 export const isHarvestReap = ({ actionId, extraData }: CardListenerContext): boolean =>
@@ -73,8 +80,14 @@ export const dispatchReapListeners = (
     if (amount <= 0) continue
     appendPhase('immediatelyAfter', { crop, amount, trigger, ...(options.sourceCard ? { sourceCard: options.sourceCard } : {}) })
   }
-  if (options.afterCompletion !== 'action' && Object.values(amounts).some(amount => amount > 0)) {
-    appendPhase('after', { reapedCropAmounts: amounts, trigger, ...(options.sourceCard ? { sourceCard: options.sourceCard } : {}) } satisfies ReapReceipt)
+  const { fieldFood = 0 } = options
+  if (options.afterCompletion !== 'action' && (fieldFood > 0 || Object.values(amounts).some(amount => amount > 0))) {
+    appendPhase('after', {
+      reapedCropAmounts: amounts,
+      ...(fieldFood > 0 ? { fieldFood } : {}),
+      trigger,
+      ...(options.sourceCard ? { sourceCard: options.sourceCard } : {}),
+    } satisfies ReapReceipt)
   }
   if (children.length === 0) return
   return { type: 'seq', children }

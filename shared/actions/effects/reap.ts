@@ -2,9 +2,9 @@ import type { FieldCrop } from '../../contract/field-crops'
 import type { ActionHookRegistry } from '../hooks'
 import type { ActionDefinition, ActionExecutionResult, ActionFlow, GameState, HarvestReapSummary, PlayerState } from '../../contract/types'
 import type { EventSink } from '../../contract/events'
-import { fieldTopStack } from '../../domain/field'
+import { fieldTopStack, harvestFieldFood } from '../../domain/field'
 import { computeHarvestCount, harvestSupplySource } from '../helpers/harvest-count-registry'
-import { getLogicalFields, mutateLogicalFields, type LogicalField } from '../../cards/helpers/card-field'
+import { farmyardFieldAt, fieldFoodCollected, getLogicalFields, mutateLogicalFields, type LogicalField } from '../../cards/helpers/card-field'
 import { hasHarvestableCrops, takeOneOfEachNonFieldCrop } from '../../cards/helpers/non-field-crops'
 import { grantCardEffectGain } from './gain'
 import {
@@ -216,6 +216,18 @@ export const reap = (
       }
     }
 
+    const harvested = planned.size > 0 || suppliedSlot !== undefined
+    const wateredField = harvested && logicalField.kind === 'farmyard' ? farmyardFieldAt(player, logicalField) : undefined
+    let fieldFood = wateredField ? harvestFieldFood(player, wateredField) : 0
+    const collectFieldFood = () => {
+      const collected = fieldFood
+      fieldFood = 0
+      if (collected > 0) {
+        reapSummary.fieldFood = (reapSummary.fieldFood ?? 0) + collected
+        appendHarvestedPosition(reapSummary, logicalField.row, logicalField.col)
+      }
+      return collected
+    }
     for (const slot of orderedSlots) {
       const amount = planned.get(slot.key) ?? 0
       if (amount <= 0 || !slot.stack) continue
@@ -231,6 +243,8 @@ export const reap = (
         throw new Error(`[reap] failed to persist ${logicalField.id} slot ${slot.index}`)
       }
       const kind = removed.crop
+      fieldFood += removed.fieldFood ?? 0
+      const food = collectFieldFood()
       const cropEvent = {
         location: logicalField.kind === 'card'
           ? { kind: 'card' as const, playerId: player.id, cardId: logicalField.sourceCard! }
@@ -265,7 +279,7 @@ export const reap = (
       })
       eventSink?.emit<'resource.moved'>({
         type: 'resource.moved',
-        resources: { [kind]: amount },
+        resources: { [kind]: amount, ...(food > 0 ? { food: food + (kind === 'food' ? amount : 0) } : {}) },
         from: cropEvent.location,
         to: { kind: 'player', playerId: player.id },
         reason: 'reap',
@@ -274,6 +288,10 @@ export const reap = (
       })
       if (removed.ownerCallback) ownerCallbacks.push(removed.ownerCallback)
     }
+    const food = collectFieldFood()
+    if (food > 0) eventSink?.emit<'resource.moved'>({
+      ...fieldFoodCollected(player.id, logicalField, food, options.sourceCard), reason: 'reap', trigger,
+    })
   }
 
   for (const { sourceCard, tile, crop } of options.fieldsOnly ? [] : takeOneOfEachNonFieldCrop(player)) {
@@ -302,7 +320,7 @@ export const reap = (
       pendingCrops[crop] = (pendingCrops[crop] ?? 0) + amount
     }
   }
-  appendReactionFlow(dispatchReapListeners(state, player, reapedCropAmounts, options, actionHooks))
+  appendReactionFlow(dispatchReapListeners(state, player, reapedCropAmounts, { ...options, fieldFood: reapSummary.fieldFood }, actionHooks))
   const shiftPendingCrops = (sign: 1 | -1) => {
     for (const [crop, amount] of Object.entries(pendingCrops) as [FieldCrop, number][]) {
       player.resources[crop] = (player.resources[crop] ?? 0) + sign * amount
@@ -378,6 +396,7 @@ export const reapAction: ActionDefinition = {
     const extraData = {
       reapSummary: result.reapSummary,
       reapedCropAmounts: result.reapSummary.resources,
+      ...(result.reapSummary.fieldFood ? { fieldFood: result.reapSummary.fieldFood } : {}),
       trigger,
       sourceCard,
     } satisfies ReapReceipt & { reapSummary: HarvestReapSummary }

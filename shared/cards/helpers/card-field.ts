@@ -9,6 +9,7 @@ import { readCardExtraData, writeCardExtraData } from './card-state'
 import { defaultReapTrigger, type ReapTrigger } from '../../actions/helpers/reap-listener'
 import { appendImmediateEvents } from '../../events/append'
 import { BASE_SOW_AMOUNT } from '../../domain/sow-amount'
+import { discardFoodFromEmptiedField, takeFoodFromEmptiedField } from '../../domain/field'
 import { getOrdinaryFieldCrops } from '../card-rule-contributions'
 
 type Crop = ExtraSowableCrop
@@ -145,7 +146,11 @@ export type LogicalField = Readonly<{
   sourceCard?: string
   groupKey: string
   allowedCrops?: readonly Crop[]
+  food?: number
 }>
+
+export const countFieldGoods = ({ stacks, food = 0 }: Pick<LogicalField, 'stacks' | 'food'>): number =>
+  stacks.reduce((sum, { remaining }) => sum + remaining, food)
 
 export type LogicalFieldTarget = {
   fieldId: string
@@ -163,11 +168,40 @@ export type LogicalFieldMutationOptions = {
   trigger?: ReapTrigger
   deferOwnerCallbacks?: boolean
   allowNonSowCrop?: boolean
+  discardsFieldFood?: boolean
 }
 
 export type LogicalFieldMutationResult =
-  | { ok: true; crop?: Crop; amount?: number; flow?: ActionFlow; ownerCallback?: () => ActionFlow | undefined }
+  | { ok: true; crop?: Crop; amount?: number; fieldFood?: number; flow?: ActionFlow; ownerCallback?: () => ActionFlow | undefined }
   | { ok: false; error: 'invalid-target' | 'invalid-amount' | 'invalid-crop' | 'occupied' | 'empty' }
+
+export const fieldFoodCollected = (
+  playerId: string,
+  { row, col }: FarmTilePosition,
+  food: number,
+  sourceCardId?: string,
+): DraftGameEvent<'resource.moved'> => ({
+  type: 'resource.moved',
+  ...(sourceCardId ? { sourceCardId } : {}),
+  resources: { food },
+  from: { kind: 'field', playerId, row, col },
+  to: { kind: 'player', playerId },
+  reason: 'cardEffect',
+})
+
+const fieldFoodDiscarded = (
+  playerId: string,
+  { row, col }: FarmTilePosition,
+  food: number,
+  sourceCardId?: string,
+): DraftGameEvent<'resource.moved'> => ({
+  type: 'resource.moved',
+  ...(sourceCardId ? { sourceCardId } : {}),
+  resources: { food },
+  from: { kind: 'field', playerId, row, col },
+  to: { kind: 'supply' },
+  reason: 'discard',
+})
 
 const farmyardFieldId = (field: Pick<Field, 'row' | 'col'>) =>
   `farmyard:${field.row}:${field.col}`
@@ -241,6 +275,7 @@ const toFarmyardLogicalField = (field: Field): LogicalField => {
       layers: Object.freeze([stack]),
     }))),
     groupKey: farmyardFieldId(field),
+    ...(field.food ? { food: field.food } : {}),
   })
 }
 
@@ -379,6 +414,16 @@ export const mutateLogicalFields = (
     }],
     reason: options.reason ?? 'cardEffect',
   })
+  const releaseFieldFood = (field: Field): number => {
+    if (options.discardsFieldFood) {
+      const discarded = discardFoodFromEmptiedField(field)
+      if (discarded > 0) emit(fieldFoodDiscarded(player.id, field, discarded, options.sourceCard))
+      return 0
+    }
+    const food = takeFoodFromEmptiedField(player, field)
+    if (food > 0) emit(fieldFoodCollected(player.id, field, food, options.sourceCard))
+    return food
+  }
   const cardRemovalCallback = (
     cardId: string,
     crop: Crop,
@@ -517,9 +562,10 @@ export const mutateLogicalFields = (
       const crop = stack.kind
       stack.remaining -= amount
       if (stack.remaining === 0) field.stacks.splice(slot, 1)
-      pruneCardFarmyardFields()
       emitRemoved(field, crop, amount)
-      return { ok: true, crop, amount }
+      const fieldFood = releaseFieldFood(field)
+      pruneCardFarmyardFields()
+      return { ok: true, crop, amount, ...(fieldFood > 0 ? { fieldFood } : {}) }
     }
     const card = cardTarget(target)
     if (!card) return { ok: false, error: 'invalid-target' }
@@ -566,8 +612,10 @@ export const mutateLogicalFields = (
       const slot = target.slot ?? field.stacks.length - 1
       const previous = field.stacks[slot]
       if (!previous) return { ok: false, error: 'empty' }
-      field.stacks[slot] = { kind: crop, remaining: amount }
+      field.stacks.splice(slot, 1)
       emitRemoved(field, previous.kind, previous.remaining)
+      releaseFieldFood(field)
+      field.stacks.splice(slot, 0, { kind: crop, remaining: amount })
       emitAdded(field, crop, amount)
       return { ok: true }
     }

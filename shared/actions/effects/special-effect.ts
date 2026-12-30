@@ -13,7 +13,7 @@ import type {
   Resource,
   SupplyTokenKey,
 } from '../../contract/types'
-import type { EventSink } from '../../contract/events'
+import type { DraftGameEvent, EventSink } from '../../contract/events'
 import type { CardInfoboxPart } from '../../contract/card-state'
 import { publishCardInfobox } from '../../cards/helpers/card-infobox'
 import { setCardFlag, readCardExtraData, writeCardExtraData, writePrivateCardData, popFromCardStack, initCardState } from '../../cards/helpers/card-state'
@@ -21,6 +21,7 @@ import {
   fieldFindStackOfKind,
   fieldHasCrop,
   fieldPopIfDepleted,
+  takeFoodFromEmptiedField,
 } from '../../domain/field'
 import { removeFutureMeeples } from './internal/future-meeples'
 import { clearImprovementTypeOverride, findFirstNewborn, findPlayerById } from '../../domain/player'
@@ -48,7 +49,7 @@ import {
   addConsumedSupplyTokenCount,
   getOwnOrdinaryFenceReserveCount,
 } from '../../domain/supply-tokens'
-import { farmyardFieldAt, getLogicalFields, mutateLogicalFields } from '../../cards/helpers/card-field'
+import { farmyardFieldAt, fieldFoodCollected, getLogicalFields, mutateLogicalFields } from '../../cards/helpers/card-field'
 
 export type PlantAdditionalGoodLocation =
   | { kind: 'field'; row: number; col: number }
@@ -436,6 +437,8 @@ export const specialEffectAction: ActionDefinition = {
           ],
           reason: 'cardEffect',
         })
+        const food = takeFoodFromEmptiedField(target, field)
+        if (food > 0) eventSink?.emitMany([fieldFoodCollected(target.id, field, food, sourceCard)])
         return { type: 'ok' }
       }
       case 'remove-field-crops': {
@@ -480,6 +483,7 @@ export const specialEffectAction: ActionDefinition = {
           sourceCard, reason: 'cardEffect', emitEvents: false, deferOwnerCallbacks: true,
         })
         const ownerFlows: ActionFlow[] = []
+        const collectedFood: DraftGameEvent[] = []
         for (const entry of targets) {
           const result = mutations.remove(
             entry.logical.kind === 'card'
@@ -488,6 +492,7 @@ export const specialEffectAction: ActionDefinition = {
             1,
           )
           if (!result.ok) return { type: 'fail', errorKey: 'log.specialEffectFail' }
+          if (result.fieldFood) collectedFood.push(fieldFoodCollected(target.id, entry.logical, result.fieldFood, sourceCard))
           const ownerFlow = result.ownerCallback?.()
           if (ownerFlow) ownerFlows.push(ownerFlow)
         }
@@ -503,6 +508,7 @@ export const specialEffectAction: ActionDefinition = {
           })),
           reason: 'cardEffect',
         })
+        eventSink?.emitMany(collectedFood)
         if (ownerFlows.length === 0) return { type: 'ok' }
         return { type: 'flow', flow: ownerFlows.length === 1 ? ownerFlows[0]! : { type: 'parallel', children: ownerFlows } }
       }

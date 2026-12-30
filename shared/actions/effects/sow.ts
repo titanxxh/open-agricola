@@ -8,12 +8,13 @@ import type {
   PlayerState,
 } from '../../contract/types'
 import { fieldIsEmpty } from '../../domain/field'
+import { countFieldWater } from '../../domain/canals'
 import { positionKey } from '../../domain/farm'
 import { playerBoard, type SowSelection } from '../../domain'
 import { buildFarmPositionSelectionInteraction, buildSowFarmInteraction, getAllowedSelectedFieldKeys, permittedSowCrops } from '../../domain/farmyard-interaction'
 import { handleSowExtraField } from '../../cards/card-effects'
 import { getOrdinaryFieldCrops } from '../../cards/card-rule-contributions'
-import { getLogicalFields, mutateLogicalFields } from '../../cards/helpers/card-field'
+import { farmyardFieldAt, getLogicalFields, mutateLogicalFields } from '../../cards/helpers/card-field'
 import type { ExtraSowableField, SowTarget } from '../../cards/card-effects'
 import { BASE_SOW_AMOUNT } from '../../domain/sow-amount'
 import { FIELD_CROPS } from '../../contract/field-crops'
@@ -285,6 +286,15 @@ const resolveSowBonus = (
   return continueSow(ctx, payload.crops, { ...payload.chosen, [source]: validation.positionStrings }, payload)
 }
 
+const placeFoodOnWateredFields = (player: PlayerState, crops: readonly SowSelection[]) => {
+  for (const { row, col, crop } of crops) {
+    if (crop !== 'grain' && crop !== 'vegetable') continue
+    const water = countFieldWater(player, { row, col })
+    const field = water > 0 ? farmyardFieldAt(player, { row, col }) : undefined
+    if (field) field.food = (field.food ?? 0) + water
+  }
+}
+
 const prepareSow = (
   ctx: ActionMutationContext,
   crops: SowSelection[],
@@ -320,6 +330,7 @@ const prepareSow = (
       }
     }
   }
+  placeFoodOnWateredFields(nextPlayer, crops)
   return { ok: true, player: nextPlayer }
 }
 

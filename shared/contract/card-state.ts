@@ -45,7 +45,7 @@ export type CardStatePresentation = {
   resourceStats?: CardResourceStats
   resourceGroups?: Partial<Resource>[]
   cropLayers?: { stack: CropStack; slotIndex?: number; top?: boolean }[]
-  farmyardCrops?: { row: number; col: number; stacks: CropStack[] }[]
+  farmyardCrops?: { row: number; col: number; stacks: CropStack[]; food?: number }[]
   animalMarkers?: { animal: AnimalKey; count: number; pose?: 'lying' }[]
   heldWorkerId?: string
   reservedActionSpaces?: string[]

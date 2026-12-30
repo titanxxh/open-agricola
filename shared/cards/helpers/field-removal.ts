@@ -31,10 +31,11 @@ export const returnFieldTile = (
   tile: FarmTilePosition,
   sourceCardId: string,
   eventSink?: EventSink,
+  { losesGoods = false }: { losesGoods?: boolean } = {},
 ): FarmOperationResult | null => {
   const field = getFarmyardFields(player).find(entry => positionKey(entry) === positionKey(tile))
   if (!field) return null
-  const mutations = mutateLogicalFields(state, player, { sourceCard: sourceCardId, eventSink })
+  const mutations = mutateLogicalFields(state, player, { sourceCard: sourceCardId, eventSink, discardsFieldFood: losesGoods })
   for (let left = field.stacks.length; left > 0; left -= 1) {
     if (!mutations.remove(tile).ok) return null
   }
